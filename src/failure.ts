@@ -9,7 +9,7 @@ const captions = {
   song: ["TRACK RESULT", "チャレンジ失敗", "最後のフレーズ、難しかったね。"],
   cz: ["CZ RESULT", "セッション失敗", "最後の一音、ずれちゃったね。"],
   high: ["超セッション", "セッション失敗", "あと少し、息が合えば…"],
-  extra: ["LIVE RESULT", "上位CZ失敗", "ライブ終了"],
+  extra: ["祭りのあと", "上位CZ失敗", "太鼓の音、遠くなっちゃったね。"],
   hold: ["HOLD RESULT", "HOLD失敗", "ロングノーツが切れちゃった。"],
 } as const;
 let visible: { spin: Spin; layer: HTMLElement } | undefined;

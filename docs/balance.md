@@ -61,7 +61,7 @@ done
 ```
 
 [セッション CZ](/docs/cz.md)は通常・超が最大 8G、上位が最大 10G です。
-通常・超での当選時は、そのゲームの第 3 停止で「プロローグBONUS」（100 枚）から AT が始まります。
+通常・超での当選時は、そのゲームの第 3 停止で決着し、次のレバーで「プロローグBONUS」（100 枚）から AT が始まります。
 残りの CZ ゲームの投入や払い出しはありません。
 上位 CZ の成功保証があるときは、上位 CZ のゲームを挟まず上位ライブか DUAL DRIVE へ進みます。
 上表の旧版の実測値には、この進行変更は反映されていません。
@@ -82,8 +82,33 @@ done
   同じシートに上下2色を生成し、緑背景を透過して左右の幅と停止位置を揃えました。
 - BAR の黒いプレート、リプレイの青い楕円と音符、花・喫茶店・電波塔は本作用に描いた SVG です。
   BAR にはリールと配列表の両方で「スマスロめるちゃも」のロゴを表示時に重ねます。
-- 物語、登場人物のイラストと3D映像、楽曲、譜面は本作用に制作しました。
+- 物語、登場人物のイラストと3D映像、演奏モードの楽曲と譜面は本作用に制作しました。
 - タイトルには Dela Gothic One のサブセットを使用しています。[フォントのライセンス](/public/fonts/OFL.txt)を同梱しています。
+
+### 遊技中のBGM
+
+- BGM：hitoshi by [Senses Circuit](https://www.senses-circuit.com/)。
+  前兆の練習は[ループ#160](https://www.senses-circuit.com/sounds/bgm/loop160/)、
+  上位CZの和楽器セッションは[ループ#158](https://www.senses-circuit.com/sounds/bgm/loop158/)のイントロなし版です。
+- BGM：TAZ by [Senses Circuit](https://www.senses-circuit.com/)。
+  通常・超セッションは[ループTAZ#04](https://www.senses-circuit.com/sounds/bgm/loop-taz-04/)、
+  自動選曲時のAT・上位ATは[ループTAZ#1](https://www.senses-circuit.com/sounds/bgm/loop-taz-01/)です。
+- 通常・高確、3Gの課題曲、プロローグBONUS、各ボーナス、DUAL DRIVE、フィナーレは既存の曲を使います。
+  ATの曲を手動で指定した場合はその指定を優先します。演出オフでもBGMの音量設定は有効です。
+- [選曲](/src/zone-music.ts)は表示中の場面に従います。当落待ちで次の曲を先に流さず、
+  同じ曲の間は再始動しません。[曲の切替](/src/audio.ts)では新旧の音量を滑らかに変えます。
+
+#### BGMを更新するとき
+
+1. `assets/source/bgm/` に `loop_160.wav`、`Loop_TAZ_04.wav`、
+   `loop_158_loop.wav`、`Loop_TAZ_01.wav` を置きます。
+2. libopus 対応の FFmpeg を用意し、`node tools/pack-music.ts` を実行します。
+3. `node --test test/zone-score.test.ts` で各曲のサンプル数と選曲を確認します。
+
+[作成ツール](/tools/pack-music.ts)は4曲をステレオの Opus に圧縮し、拍数・音量・元の長さとまとめて
+ゲーム用の `assets/stage.score` に保存します。原本と中間ファイルは配布物に含めません。
+[再生時](/src/zone-score.ts)は各曲を元の長さに戻し、両端の1ミリ秒ずつをなじませます。
+パックはゲーム本体の JavaScript と分けて読み込み、オフライン版と単体 HTML にも同梱します。
 
 ### 遊技中の効果音
 

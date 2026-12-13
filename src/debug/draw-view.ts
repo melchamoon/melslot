@@ -93,7 +93,7 @@ function fieldList(flag: Flag, details: Draft) {
   text.textContent =
     plan?.zone === "cz"
       ? plan.preset.kind === "extra"
-        ? "指定Gから開始。上位ATもDUAL DRIVEも次のレバーで告知します。"
+        ? "指定Gから和楽器セッションを開始。結果は次のレバーで告知します。"
         : "指定Gから開始。当選したら次のレバーでプロローグBONUS（100枚）を告知します。"
       : plan?.zone === "at"
         ? "停止後に反映。担当役はLv.2、ST中は全役がLv.1以上になります。"

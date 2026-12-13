@@ -21,7 +21,12 @@
 }
 .failure-card[data-kind="extra"] {
   --still: url(/assets/rooftop.jpg);
-  --tone: #ffdf80;
+  --tone: #ffe095;
+  background:
+    linear-gradient(98deg, #301428ed, #341934a8 34%, #5c1b2320 75%),
+    radial-gradient(circle at 81% 16%, #ffcd763d, transparent 41%),
+    var(--still) center / cover;
+  box-shadow: inset 0 0 0 0.4cqw #e7bb6870;
 }
 .failure-card[data-kind="hold"] {
   --still: url(/assets/stage-red.jpg);
@@ -37,6 +42,14 @@
   color: var(--tone);
   border-block: 0.45cqw solid;
   transform: rotate(-2deg);
+}
+.failure-card[data-kind="extra"] span {
+  font:
+    800 4.4cqw/1.5 "Hiragino Mincho ProN",
+    "Yu Mincho",
+    serif;
+  letter-spacing: 0.25em;
+  padding-inline: 1.4cqw;
 }
 .failure-card b {
   font: 950 7.3cqw/1.8 sans-serif;

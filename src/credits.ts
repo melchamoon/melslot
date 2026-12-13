@@ -4,6 +4,24 @@ export const soundCredit = "効果音：hitoshi by Senses Circuit";
 export const soundSource = "https://www.senses-circuit.com/";
 export const reelSource = "https://github.com/melchamoon/melzon";
 
+const library = soundSource + "sounds/bgm/";
+export const musicCredits = [
+  {
+    label: "BGM：hitoshi by Senses Circuit",
+    songs: [
+      { name: "前兆　ループ#160", url: library + "loop160/" },
+      { name: "上位CZ　ループ#158", url: library + "loop158/" },
+    ],
+  },
+  {
+    label: "BGM：TAZ by Senses Circuit",
+    songs: [
+      { name: "CZ　ループTAZ#04", url: library + "loop-taz-04/" },
+      { name: "AT　ループTAZ#1", url: library + "loop-taz-01/" },
+    ],
+  },
+];
+
 function creditLink(url: string, label: string, note = "") {
   return (
     '<a href="' +
@@ -19,6 +37,16 @@ export function credits() {
   return (
     '<details id="credits"><summary>著作権・クレジット</summary>' +
     creditLink(soundSource, soundCredit) +
+    musicCredits
+      .map(
+        ({ label, songs }) =>
+          '<div class="credit-songs"><strong>' +
+          label +
+          "</strong>" +
+          songs.map(({ name, url }) => creditLink(url, name)).join("") +
+          "</div>",
+      )
+      .join("") +
     creditLink(
       reelSource,
       "図柄：melchamoon/melzon",

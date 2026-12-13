@@ -166,7 +166,7 @@ function update() {
   $("stage").textContent = {
     normal: cue ? practiceStage(cue) : locations[place(view)],
     cz: view.high ? "CZ 超セッション" : "CZ セッション",
-    extra: "上位CZ",
+    extra: "上位CZ 和楽器セッション",
     legend: "DUAL DRIVE",
     rush:
       (view.upper ? "上位AT " : "AT ") +

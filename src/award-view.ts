@@ -38,16 +38,16 @@ function awardCard({ kind, clip }: Win): Card {
       };
     case "extra":
       return {
-        art: "assets/ready",
-        title: "上位セッション",
+        art: "assets/wagakki-entry",
+        title: "和楽器セッション",
         detail: "上位 CZ 突入",
         color: "gold",
       };
     case "upper":
       return {
-        art: "posters/opening",
+        art: "assets/wagakki-win",
         title: "上位ライブRUSH",
-        detail: "上位セッション 成功",
+        detail: "和楽器セッション 成功",
         color: "gold",
       };
     case "opening":
@@ -234,5 +234,5 @@ export function showAward(s: GameState, active: boolean) {
   else image.onload = reveal;
   award.hidden = false;
   if (s.moviesMode === "all" && win.kind !== "upper")
-    queueAwardFilm(award, win.clip);
+    queueAwardFilm(award, win.kind === "extra" ? "wagakki" : win.clip);
 }

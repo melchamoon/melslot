@@ -4,7 +4,9 @@ export { stopSample };
 import { startAwardSound, type AwardSound } from "./guide-sound.ts";
 import { isBonus } from "./engine/rules.ts";
 import { connectOutput } from "./output.ts";
-import type { Track } from "./tracks.ts";
+import { type Track, songTracks } from "./tracks.ts";
+import { isPart, parts } from "./zone-score.ts";
+import { type Music, loadPart, prepareMusic, musicPlan } from "./zone-music.ts";
 import type { Action } from "./dom.ts";
 import type { Instrument, GameState } from "./engine/types.ts";
 import { checkBeats, clickPeriod } from "./timing.ts";
@@ -17,27 +19,16 @@ let ctx: AudioContext,
   fx: GainNode,
   source: AudioBufferSourceNode | null,
   channel: GainNode | null,
-  activeMode: Track | null,
-  target: Track | null,
+  activeMode: Music | null,
+  target: Music | null,
   noise: AudioBuffer;
 let origin = 0;
-import { tracks, songTracks } from "./tracks.ts";
-import { inPractice, practiceDisplay } from "./engine/practice.ts";
-import { gameZone } from "./engine/zone.ts";
-import { displayedScene } from "./scene-view.ts";
-export function soundtrack(state: GameState): Track {
-  const s = displayedScene(state);
-  if (s.legend || s.mode === "legend") return "legend";
-  const cue = practiceDisplay(s);
-  if (cue && !inPractice(cue)) return songTracks[cue.track];
-  const zone = gameZone(s);
-  if (zone !== "at") return zone;
-  if (s.setlist !== "auto") return s.setlist;
-  return s.upper ? "upper" : "rush";
+export function soundtrack(state: GameState) {
+  return musicPlan(state).track;
 }
 export function beat(s: GameState) {
-  const mode = soundtrack(s);
-  const ms = 60000 / tracks[mode][1];
+  const { mode, bpm } = musicPlan(s);
+  const ms = 60000 / bpm;
   const synced =
     activeMode === mode &&
     ctx?.state === "running" &&
@@ -119,9 +110,11 @@ export function syncSound(on: boolean, s: GameState | Track) {
     silenceSamples();
   }
   if (concert) return;
-  const mode = typeof s === "string" ? s : soundtrack(s);
+  const { mode, track } =
+    typeof s === "string" ? { mode: s, track: s } : musicPlan(s);
   if (!ctx || ctx.state === "closed") return;
   if (!on || document.hidden) {
+    target = null;
     master.gain.value = 0;
     ctx.suspend().catch(() => {});
     return;
@@ -132,31 +125,48 @@ export function syncSound(on: boolean, s: GameState | Track) {
   music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
   fx.gain.value = levels.fx / 100;
 
-  target = mode;
+  target = levels.music ? mode : null;
   if (!levels.music) return;
+  if (typeof s !== "string") prepareMusic();
   // Get all three tracks ready before the 8th or 16th practice lever.
-  if (mode === "chance" && typeof s !== "string" && (s.cue?.left ?? 8) <= 2)
+  if (track === "chance" && typeof s !== "string" && (s.cue?.left ?? 8) <= 2)
     for (const id of Object.values(songTracks))
       if (!loops.has(id)) loopBuffer(id).catch(() => {});
   if (activeMode === mode) return;
-  loopBuffer(mode)
+  const job = isPart(mode) ? loadPart(mode) : loopBuffer(mode);
+  job
     .then((buffer) => {
       if (mode === target && activeMode !== mode) playLoop(mode, buffer);
     })
-    .catch(() => loops.delete(mode));
+    .catch(() => {
+      // A missing pack or unsupported decoder should never block play.
+      if (!isPart(mode) || mode !== target || activeMode === track) return;
+      loopBuffer(track)
+        .then((buffer) => {
+          if (mode === target && activeMode !== mode && activeMode !== track)
+            playLoop(track, buffer);
+        })
+        .catch(() => {});
+    });
 }
-function playLoop(mode: Track, buffer: AudioBuffer, offset = 0) {
+function playLoop(mode: Music, buffer: AudioBuffer, offset = 0) {
   const now = ctx.currentTime;
   fadeLoop();
   channel = ctx.createGain();
   channel.connect(music);
   channel.gain.setValueAtTime(0, now);
-  channel.gain.linearRampToValueAtTime(1, now + 0.12);
+  channel.gain.linearRampToValueAtTime(
+    isPart(mode) ? parts[mode].gain : 1,
+    now + 0.12,
+  );
   source = ctx.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
-  // Some decoders retain trailing encoder padding. The chart repeats at bar 17.
-  source.loopEnd = Math.min(buffer.duration, (64 * beatLength(mode)) / 1000);
+  // Original arcade charts repeat after 16 bars. The four production
+  // loops have independent lengths and have already shed codec padding.
+  source.loopEnd = isPart(mode)
+    ? buffer.duration
+    : Math.min(buffer.duration, (64 * beatLength(mode)) / 1000);
   source.connect(channel);
   origin = now - offset;
   source.start(now, offset % source.loopEnd);

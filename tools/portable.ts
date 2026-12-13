@@ -1,7 +1,12 @@
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { extname } from "node:path";
 import { strict as assert } from "node:assert";
-import { soundCredit, soundSource, reelSource } from "../src/credits.ts";
+import {
+  soundCredit,
+  soundSource,
+  musicCredits,
+  reelSource,
+} from "../src/credits.ts";
 type Archive = Record<string, [mime: string, data: string]>;
 const mime: Record<string, string> = {
   ".png": "image/png",
@@ -10,6 +15,7 @@ const mime: Record<string, string> = {
   ".webp": "image/webp",
   ".mp4": "video/mp4",
   ".mp3": "audio/mpeg",
+  ".score": "application/octet-stream",
   ".woff2": "font/woff2",
   ".txt": "text/plain;charset=utf-8",
 };
@@ -17,7 +23,8 @@ const files: Archive = {};
 for (const path of readdirSync("dist", { recursive: true, encoding: "utf8" })) {
   const type = mime[extname(path)];
   if (!type || path.startsWith("icon-")) continue;
-  files[path] = [type, readFileSync("dist/" + path, "base64")];
+  const key = path.endsWith(".score") ? "stage.score" : path;
+  files[key] = [type, readFileSync("dist/" + path, "base64")];
 }
 const source = readFileSync("dist/index.html", "utf8");
 const style = source.match(/<link rel="stylesheet"[^>]+href="([^"]+)">/);
@@ -49,6 +56,10 @@ function unpack(assets: Archive, styles: string) {
 // Keep the notices in the document itself when the HTML is copied alone.
 const notices = [
   soundCredit + " " + soundSource,
+  ...musicCredits.flatMap(({ label, songs }) => [
+    label + " " + soundSource,
+    ...songs.map(({ name, url }) => name + " " + url),
+  ]),
   "Bell, cherry and watermelon symbols from " + reelSource,
   "Red and blue sevens redesigned with Gemini using the melzon symbols and the Melchamo mascot as references.",
   readFileSync("dist/fonts/OFL.txt", "utf8"),

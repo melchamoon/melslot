@@ -3,9 +3,9 @@ import type { GameState } from "./engine/types.ts";
 import { showDrive } from "./drive.ts";
 import { showGifts, lampImage } from "./gift-view.ts";
 import { gameZone } from "./engine/zone.ts";
-import { playSample, soundtrack, stopSample } from "./audio.ts";
+import { playSample, stopSample } from "./audio.ts";
 import { showing } from "./movie.ts";
-import { tracks } from "./tracks.ts";
+import { musicPlan } from "./zone-music.ts";
 import { latest } from "./engine/results.ts";
 import { level, parts } from "./engine/rush.ts";
 import { asset } from "./files.ts";
@@ -142,13 +142,13 @@ export function setScene(
   showRecap(settled);
   showPhrase(s);
   const zone = gameZone(s);
-  const track = soundtrack(s);
+  const { track, bpm } = musicPlan(s);
   cabinet.dataset.mode = s.mode;
   cabinet.dataset.zone = zone;
-  if (cabinet.dataset.music !== track) {
-    cabinet.dataset.music = track;
-    cabinet.style.setProperty("--beat", 60000 / tracks[track][1] + "ms");
-  }
+  cabinet.dataset.music = track;
+  const beatMs = 60000 / bpm + "ms";
+  if (cabinet.style.getPropertyValue("--beat") !== beatMs)
+    cabinet.style.setProperty("--beat", beatMs);
   showRush(s, settled);
   cabinet.dataset.track = s.track;
   cabinet.dataset.upper = String(s.upper);

@@ -8,14 +8,23 @@ const freeze = element("#lock");
 const boost = element("#boost");
 let locked = 0,
   timer: ReturnType<typeof setTimeout>;
-function sessionLine(cut: SessionCut, stage: number) {
+function sessionLine(cut: SessionCut, stage: number, extra: boolean) {
   if (cut.reveal === "revive" && stage === 3) return "二人でもう一曲！";
   const drum = cut.actor === "M";
   const who = drum ? "めるちゃも" : "ナギ";
-  const move = stage === 3 ? "ユニゾン…!?" : drum ? "フィルイン" : "ワイリング";
+  const part = drum ? "和太鼓" : "三味線";
+  const move = extra
+    ? stage === 3
+      ? "合奏…!?"
+      : part
+    : stage === 3
+      ? "ユニゾン…!?"
+      : drum
+        ? "フィルイン"
+        : "ワイリング";
   return who + (cut.echo ? "　×2　" : "　♪　") + move;
 }
-function showLock(stage: number, cut?: SessionCut) {
+function showLock(stage: number, extra: boolean, cut?: SessionCut) {
   const again = cut?.reveal === "revive" && stage === 3;
   const color =
     stage === 1
@@ -26,7 +35,9 @@ function showLock(stage: number, cut?: SessionCut) {
   freeze.dataset.stage = String(stage);
   freeze.dataset.lockColor = wheel.dataset.lockColor = color;
   freeze.toggleAttribute("data-encore", again);
-  element("small", freeze).textContent = cut ? sessionLine(cut, stage) : "";
+  element("small", freeze).textContent = cut
+    ? sessionLine(cut, stage, extra)
+    : "";
   element("b", freeze).textContent = again
     ? "ENCORE!!"
     : ["", "LOCK  1", "LOCK  2", "FREEZE!!"][stage];
@@ -58,7 +69,7 @@ export function showMotion(s: GameState, aligning: boolean) {
     locked = stage;
     freeze.hidden = !stage;
     if (stage) {
-      showLock(stage, spin?.session);
+      showLock(stage, s.mode === "extra", spin?.session);
       brake(stage);
     } else {
       delete wheel.dataset.lockColor;

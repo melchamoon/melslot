@@ -255,3 +255,78 @@
     opacity: 0;
   }
 }
+
+/* Stage placards for the festival. They keep the shamisen neck and the
+   taiko rim above the title clear, even on a 320px-wide cabinet. */
+#awardArt:is([data-kind="extra"], [data-kind="upper"]) {
+  --award-light: #ffe2a1;
+  --award-edge: #b54218;
+  --award-ink: #471318;
+}
+#awardArt[data-kind="upper"] {
+  --award-edge: #1c6571;
+  --award-ink: #031c33;
+}
+#awardArt:is([data-kind="extra"], [data-kind="upper"])::after {
+  background: repeating-radial-gradient(
+      ellipse at 50% 105%,
+      transparent 0 0.65cqw,
+      #ffd268 0.7cqw 0.84cqw
+    )
+    1.7cqw 100% / 5.6cqw 2.9cqw;
+  mask-image: linear-gradient(transparent 76%, #000a);
+}
+#awardArt:is([data-kind="extra"], [data-kind="upper"]) > div {
+  bottom: 2.4cqw;
+  gap: 0.9cqw;
+  transform: none;
+}
+#awardArt:is([data-kind="extra"], [data-kind="upper"]) span {
+  width: auto;
+  padding-inline: 4.8cqw;
+  color: #fff4cd;
+  background: linear-gradient(
+    90deg,
+    var(--award-ink),
+    var(--award-edge),
+    var(--award-ink)
+  );
+  border-block: 0.24cqw solid #ffd480;
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+  font-style: normal;
+}
+#awardArt:is([data-kind="extra"], [data-kind="upper"]) span::after,
+#awardArt:is([data-kind="extra"], [data-kind="upper"]) span::before {
+  width: 1cqw;
+  height: 1cqw;
+  rotate: 45deg;
+  background: #ffe19d;
+}
+#awardArt:is([data-kind="extra"], [data-kind="upper"]) b {
+  font-size: 7.8cqw;
+  transform: none;
+  letter-spacing: 0.08cqw;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* After the introduction, let the player watch both instruments. */
+  #awardArt[data-kind="extra"] > div {
+    transition: transform 280ms ease;
+    transform-origin: center bottom;
+  }
+  #awardArt[data-kind="extra"] span,
+  #awardArt[data-kind="extra"]::before,
+  #awardArt[data-kind="extra"]::after {
+    transition: opacity 205ms ease;
+  }
+  #awardArt[data-kind="extra"]:has(video.ready) > div {
+    transform: translateX(29%) scale(0.56);
+  }
+  #awardArt[data-kind="extra"]:has(video.ready) span,
+  #awardArt[data-kind="extra"]:has(video.ready)::after {
+    opacity: 0;
+  }
+  #awardArt[data-kind="extra"]:has(video.ready)::before {
+    opacity: 0.27;
+  }
+}

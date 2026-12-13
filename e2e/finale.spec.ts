@@ -61,12 +61,8 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   await expect(film).toBeHidden();
   await expect(page.locator("#count")).toHaveText("残り 50 G");
   await expect
-    .poll(() =>
-      page.evaluate(
-        () => window.filmEvents.filter(([d]) => d < 60).at(-1)?.[0],
-      ),
-    )
-    .toBeCloseTo(20, 0);
+    .poll(() => page.evaluate(() => window.filmEvents.at(-1)?.[0]))
+    .toBeCloseTo(2716750 / 44100, 4);
   const played = await page.evaluate(() => window.filmEvents);
   expect(played.some(([d]) => Math.abs(d - 25.6) < 0.2)).toBe(true);
   expect(await page.evaluate(() => window.lines.map(([text]) => text))).toEqual(

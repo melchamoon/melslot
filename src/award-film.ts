@@ -28,7 +28,7 @@ export function clearAwardFilm() {
   document.removeEventListener("visibilitychange", stopFilm);
   reduce.removeEventListener("change", stopFilm);
 }
-export function queueAwardFilm(award: HTMLElement, clip: Clip) {
+export function queueAwardFilm(award: HTMLElement, clip: Clip | "wagakki") {
   clearAwardFilm();
   if (reduce.matches || document.hidden || award.closest("[data-calm]")) return;
   document.addEventListener("visibilitychange", stopFilm);

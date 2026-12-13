@@ -30,7 +30,7 @@ jobs:
           e2e/layout.spec.ts e2e/close.spec.ts e2e/play.spec.ts e2e/portable.spec.ts
           e2e/debug-panel.spec.ts e2e/production.spec.ts e2e/silence.spec.ts
           e2e/controls.spec.ts e2e/cabinet.spec.ts e2e/lever.spec.ts e2e/practice.spec.ts
-          e2e/session-cz.spec.ts e2e/rush.spec.ts e2e/slot-display.spec.ts
+          e2e/session-cz.spec.ts e2e/wagakki.spec.ts e2e/rush.spec.ts e2e/slot-display.spec.ts
           e2e/debug-draw.spec.ts e2e/credits.spec.ts e2e/scene-change.spec.ts e2e/reels.spec.ts
           e2e/suspense.spec.ts e2e/award-view.spec.ts e2e/failure.spec.ts e2e/speech-motion.spec.ts
-          e2e/slot-samples.spec.ts e2e/dialogue-sound.spec.ts e2e/award-sound.spec.ts
+          e2e/slot-samples.spec.ts e2e/dialogue-sound.spec.ts e2e/award-sound.spec.ts e2e/zone-music.spec.ts

@@ -4,6 +4,7 @@ import type { GameState } from "./engine/types.ts";
 import { asset } from "./files.ts";
 import { beat } from "./audio.ts";
 import { gameZone } from "./engine/zone.ts";
+import { showWagakki } from "./wagakki.ts";
 const deck = $("backdrop");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -64,6 +65,7 @@ export function stageFilm(s: GameState, busy: boolean) {
   lastState = s;
   covered = busy;
   frameStill(s, busy);
+  showWagakki(s, busy || document.hidden || reduced.matches);
   const next = busy || document.hidden ? null : camera(s);
   if (!next) {
     if (view) clear();

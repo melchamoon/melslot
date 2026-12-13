@@ -1,0 +1,74 @@
+import { inPractice, practiceDisplay } from "./engine/practice.ts";
+import type { GameState } from "./engine/types.ts";
+import { gameZone } from "./engine/zone.ts";
+import { displayedScene } from "./scene-view.ts";
+import { songTracks, type Track, tracks } from "./tracks.ts";
+import { isPart, type Part, parts, readPart, readScore } from "./zone-score.ts";
+
+export type Music = Track | Part;
+
+// A held scene belongs to the previous spin, even after the real state has
+// advanced. Never let the song, tempo or a preload announce the next prize.
+export function musicPlan(state: GameState) {
+  const s = displayedScene(state);
+  const track = originalScore(s);
+  let mode: Music = track;
+  if (track === "chance") mode = "rehearsal";
+  else if (track === "cz") mode = s.mode === "extra" ? "festival" : "session";
+  else if (s.mode === "rush" && s.setlist === "auto" && !s.legend)
+    mode = "live";
+  const bpm = isPart(mode) ? parts[mode].bpm : tracks[mode][1];
+  return { track, mode, bpm };
+}
+
+function originalScore(s: GameState): Track {
+  if (s.legend || s.mode === "legend") return "legend";
+  const cue = practiceDisplay(s);
+  if (cue && !inPractice(cue)) return songTracks[cue.track];
+  const zone = gameZone(s);
+  if (zone !== "at") return zone;
+  if (s.setlist !== "auto") return s.setlist;
+  return s.upper ? "upper" : "rush";
+}
+
+let sheet: ReturnType<typeof readScore> | undefined;
+function score() {
+  if (sheet) return sheet;
+  const url =
+    globalThis.melslotFiles?.["stage.score"] ??
+    new URL("../assets/stage.score", import.meta.url).href;
+  sheet = fetch(url)
+    .then(async (response) => {
+      if (!response.ok) throw Error("zone score unavailable");
+      return readScore(await response.arrayBuffer());
+    })
+    .catch((error) => {
+      // A failed transfer should not download 5 MB on every reel stop.
+      // The built-in songs play until connectivity returns or the next load.
+      window.addEventListener(
+        "online",
+        () => {
+          sheet = undefined;
+          decoded.clear();
+        },
+        { once: true },
+      );
+      throw error;
+    });
+  return sheet;
+}
+
+// Download the package once. Decode only the requested section. Keep the
+// two most recent long stereo loops to limit memory use on a small phone.
+const decoded = new Map<Part, Promise<AudioBuffer>>();
+export function loadPart(part: Part) {
+  let job = decoded.get(part);
+  if (job) decoded.delete(part);
+  else job = score().then((bank) => readPart(bank.get(part)!));
+  decoded.set(part, job);
+  if (decoded.size > 2) decoded.delete(decoded.keys().next().value!);
+  return job;
+}
+export function prepareMusic() {
+  if (!sheet) score().catch(() => {});
+}

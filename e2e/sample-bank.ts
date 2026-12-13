@@ -5,6 +5,7 @@ declare global {
   interface Window {
     cabinetAudio: {
       loaded: number[];
+      music: number[];
       boosts: number;
       muted: boolean;
     };
@@ -16,6 +17,7 @@ declare global {
 export function observeBank() {
   const audio: Window["cabinetAudio"] = (window.cabinetAudio = {
     loaded: [] as number[],
+    music: [] as number[],
     boosts: 0,
     muted: true,
   });
@@ -32,6 +34,7 @@ export function observeBank() {
   const sources = AudioBufferSourceNode.prototype;
   sources.start = new Proxy(Reflect.get(sources, "start"), {
     apply(start, node: AudioBufferSourceNode, args: number[]) {
+      if (node.loop && node.buffer) audio.music.push(node.buffer.length);
       if (node.buffer && Math.abs(node.buffer.duration - 0.888) < 0.05) {
         audio.boosts++;
         const output = node.context.destination;
@@ -62,6 +65,15 @@ export async function expectBank(page: Page) {
   await expect(page.locator("#boost")).toBeVisible();
   await expect.poll(async () => (await read()).boosts).toBe(1);
   expect((await read()).muted).toBe(true);
+  // A second strong draw while boosted enters practice. The next lever
+  // plays the embedded production score even with networking disabled.
+  await page.click("#menu");
+  await page.selectOption("#moviesMode", "off");
+  await page.click("#ok");
+  await page.click("#lowerPanel");
+  for (const key of "123") await page.keyboard.press(key);
+  await page.click("#lowerPanel");
+  await expect.poll(async () => (await read()).music.at(-1)).toBe(1451521);
 }
 
 // The natural middle cherry has paid out. The award itself is disclosed on

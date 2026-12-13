@@ -35,33 +35,29 @@ for (const [flag, tone, title] of [
       await expect(page.locator("#suspense")).toBeVisible();
       await page.reload();
       await expect(page.locator("#awardArt")).toBeHidden();
-      const timing = page.evaluate(
-        () =>
-          new Promise<{ delay: number; synced: boolean }>((resolve) => {
-            let start = 0;
-            let synced = false;
-            const observer = new MutationObserver(() => {
-              if (!start && document.querySelector(".light-guide")) {
-                start = performance.now();
-                synced =
-                  document.querySelectorAll("#reels .hit-lit").length === 3 &&
-                  !!document.querySelector('.frame[data-reveal="session"]');
-              }
-              if (
-                start &&
-                document.querySelectorAll(".spinning").length === 3
-              ) {
-                observer.disconnect();
-                resolve({ delay: performance.now() - start, synced });
-              }
-            });
-            observer.observe(document.querySelector("main")!, {
-              subtree: true,
-              attributes: true,
-              childList: true,
-            });
-          }),
-      );
+      await page.evaluate(() => {
+        let start = 0;
+        let synced = false;
+        const observer = new MutationObserver(() => {
+          if (!start && document.querySelector(".light-guide")) {
+            start = performance.now();
+            synced =
+              document.querySelectorAll("#reels .hit-lit").length === 3 &&
+              !!document.querySelector('.frame[data-reveal="session"]');
+          }
+          if (!start || document.querySelectorAll(".spinning").length !== 3)
+            return;
+          observer.disconnect();
+          const picture = document.querySelector("#awardArt:not([hidden])");
+          if (synced && picture)
+            document.body.dataset.plateSync = String(performance.now() - start);
+        });
+        observer.observe(document.querySelector("main")!, {
+          subtree: true,
+          attributes: true,
+          childList: true,
+        });
+      });
       await page.click("#lowerPanel");
       await expect(page.locator(".light-guide")).toHaveAttribute(
         "data-tone",
@@ -74,8 +70,9 @@ for (const [flag, tone, title] of [
       await expect(page.locator("#awardArt")).toBeHidden();
       await expect(page.locator(".spinning")).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
-      const { delay, synced } = await timing;
-      expect(synced).toBe(true);
+      const delay = await page.evaluate(() =>
+        Number(document.body.dataset.plateSync),
+      );
       expect(delay).toBeGreaterThanOrEqual(2900);
       expect(delay).toBeLessThan(4000);
       await expect(page.locator("#awardArt b")).toHaveText(title);
@@ -164,4 +161,53 @@ test("16Gレバーで練習曲を開始し、最初の映像フレームが届�
   await page.click("#lowerPanel");
   await expect(film).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(3);
+});
+
+test("上位CZだけは和楽器セッションの絵から専用映像へ。上位ライブ直行には別の成功札を使う", async ({
+  page,
+}, info) => {
+  const films: string[] = [];
+  page.on("request", (req) => {
+    if (/\/(session|live|wagakki)\.mp4$/.test(req.url())) films.push(req.url());
+  });
+  await page.goto("/");
+  await setup(page, "extra");
+  await forceNext(page, "strong");
+  await acceptAward(page);
+  const award = page.locator("#awardArt");
+  await expect(award.locator("b")).toHaveText("和楽器セッション");
+  await expect(award.locator("img")).toHaveAttribute(
+    "src",
+    /wagakki-entry\.jpg$/,
+  );
+  await expect(award.locator("video")).toHaveCount(0);
+  const video = award.locator("video.ready");
+  await expect(video).toHaveAttribute("src", /wagakki[.]mp4$/);
+  await expect(video).toHaveJSProperty("muted", true);
+  await page.screenshot({
+    path: "test-results/" + info.project.name + "/wagakki-entry.png",
+  });
+  for (const key of "123") await page.keyboard.press(key);
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
+  await page.reload();
+  await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
+  await expect(award.locator("b")).toHaveText("上位ライブRUSH");
+  await expect(award.locator("img")).toHaveAttribute(
+    "src",
+    /wagakki-win[.]jpg$/,
+  );
+  await expect(award.locator("span")).toContainText("和楽器セッション 成功");
+  await page.waitForTimeout(1550);
+  await expect(award.locator("video")).toHaveCount(0);
+  await page.screenshot({
+    path: "test-results/" + info.project.name + "/wagakki-clear.png",
+  });
+  await page.keyboard.press("3");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(award).toBeHidden();
+  expect(films.some((url) => /wagakki[.]mp4$/.test(url))).toBe(true);
+  expect(films.filter((url) => !url.endsWith("/wagakki.mp4"))).toEqual([]);
 });

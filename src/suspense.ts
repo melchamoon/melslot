@@ -12,7 +12,8 @@ let previous: GameState | undefined;
 function question(s: GameState) {
   const old = s.scene;
   if (old?.cue && !inPractice(old.cue)) return "最後の一音は…!?";
-  if (old?.mode === "cz" || old?.mode === "extra") return "音は重なるか…!?";
+  if (old?.mode === "extra") return "響き合うか…!?";
+  if (old?.mode === "cz") return "音は重なるか…!?";
   if (old?.phase === "st") return "声は届くか…!?";
   return "つながるか…!?";
 }

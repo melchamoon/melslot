@@ -15,10 +15,12 @@ const debugUI = new RegExp(
 );
 // The game embeds its cabinet sounds. Never ship the originals or a loose bank.
 const privateAudio =
-  /(?:^|\/)(?:[^/]+\.sfx|freeze01_1\.wav|sakibare_01\.wav|power\.mp3|get\.mp3)$/i;
+  /(?:^|\/)(?:[^/]+\.(?:sfx|wav|ogg|opus)|power\.mp3|get\.mp3)$/i;
+if (files.filter((path) => path.endsWith(".score")).length !== 1)
+  throw Error("遊技用の楽曲パックが見つかりません");
 for (const path of files) {
   if (privateAudio.test(path.replaceAll("\\", "/")))
-    throw Error("配信対象に単体の効果音が含まれています " + path);
+    throw Error("配信対象に単体の音源が含まれています " + path);
   const content = readFileSync("dist/" + path);
   if (/\.(?:js|css|html)$/.test(path) && debugUI.test(content.toString()))
     throw Error("本番ファイルにデバッグ用の操作が含まれています " + path);

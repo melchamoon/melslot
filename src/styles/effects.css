@@ -33,6 +33,16 @@
   pointer-events: none;
   text-shadow: 0 0 2cqw var(--energy);
 }
+/* In the duet, the players look at each other across the top half. */
+main[data-mode="extra"] #lock:not([hidden]) {
+  padding-top: 23cqw;
+  background: linear-gradient(
+    174deg,
+    transparent 18%,
+    #19082a38 55%,
+    #150523bf 85%
+  );
+}
 #lock b {
   display: block;
   width: 110%;

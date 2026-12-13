@@ -1,0 +1,179 @@
+/* Lacquer, indigo and gold. The stage name and ten small drums share
+   one line so that the players and their instruments remain visible. */
+main[data-mode="extra"] .lcd {
+  background-image: url(/assets/wagakki.jpg);
+}
+main[data-mode="extra"] :is(#stage, #count) {
+  top: 0.76cqw;
+  height: 5.1cqw;
+  line-height: 4.64cqw;
+}
+main[data-mode="extra"] #stage {
+  padding-inline: 1.8cqw 3cqw;
+  background:
+    radial-gradient(
+        circle at 50% 100%,
+        transparent 0.72cqw,
+        #ffd88126 0.78cqw 0.92cqw,
+        transparent 1cqw 1.37cqw,
+        #ffd88126 1.44cqw 1.57cqw,
+        transparent 1.7cqw
+      )
+      0 0 / 3.7cqw 1.95cqw,
+    linear-gradient(105deg, #511021, #8e251bec);
+  border-color: #ffdb75;
+  color: #fff7df;
+  font-size: 3cqw;
+  letter-spacing: -0.012em;
+}
+main[data-mode="extra"] #count {
+  padding-inline: 2.85cqw 1.75cqw;
+  font-size: 3.3cqw;
+  border-color: #f5cd6a;
+  color: #fff1bb;
+}
+#phrase[data-difficulty="extra"]:not([hidden]) {
+  left: 42.1cqw;
+  right: 23.5cqw;
+  top: 0.76cqw;
+  height: 5.1cqw;
+  padding: 0 1.06cqw;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0;
+  border: 0.24cqw solid #ffd481c7;
+  border-radius: 0.8cqw;
+  background: linear-gradient(#1e3354, #0a132af2);
+  transform: none;
+}
+#phrase[data-difficulty="extra"] i {
+  flex: none;
+  width: 2.65cqw;
+  height: 2.65cqw;
+  border-radius: 50%;
+  border: 0.26cqw solid #e7c893c4;
+  background: #14213c;
+}
+#phrase[data-difficulty="extra"] .past {
+  background: #d9442a;
+  border-color: #ffda80;
+  box-shadow: inset 0 0 0 0.27cqw #8a1d16;
+}
+#phrase[data-difficulty="extra"] .playing {
+  border-color: #fffae0;
+  background: #ffe49d;
+  box-shadow: 0 0 1.3cqw #ffbd4d;
+  outline: none;
+  animation: none;
+}
+/* Keep the expressions above the dialogue and the drumhead below it. */
+main[data-mode="extra"] .lyric:has([data-speaker]) {
+  bottom: 15.7cqw;
+  font-size: 3.75cqw;
+}
+main[data-mode="extra"] #backdrop::after {
+  background:
+    linear-gradient(#0c19384d, transparent 19% 72%, #08132966),
+    linear-gradient(90deg, #75161123, transparent 30% 70%, #0c1a3d26);
+}
+
+[data-wagakki] {
+  position: absolute;
+  z-index: 1;
+  width: 24%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  translate: -50% -50%;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: wagakki-note 450ms ease-out;
+}
+@keyframes wagakki-note {
+  14% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.72;
+  }
+}
+[data-wagakki="taiko"] {
+  left: 27.3%;
+  top: 87.2%;
+  background: radial-gradient(#fff8bc 0%, #ffa64080 22%, transparent 67%);
+  transform: scaleY(0.3);
+  mix-blend-mode: normal;
+}
+[data-wagakki="taiko"] i {
+  position: absolute;
+  inset: 0;
+  border: 0.58cqw solid #fffde3;
+  box-shadow:
+    0 0 0 0.16cqw #ff9846,
+    0 0 1.4cqw 0.3cqw #ff7e39,
+    inset 0 0 1.4cqw #ffd78d;
+  border-radius: 50%;
+  scale: 0;
+  animation: wagakki-echo 360ms ease-out forwards;
+}
+[data-wagakki] i:nth-child(2) {
+  animation-delay: 46ms;
+}
+[data-wagakki] i:nth-child(3) {
+  animation-delay: 84ms;
+}
+@keyframes wagakki-echo {
+  from {
+    scale: 0.2;
+  }
+  to {
+    scale: 1.45;
+    opacity: 0;
+  }
+}
+[data-wagakki="shamisen"] {
+  width: 27%;
+  left: 75%;
+  top: 68.5%;
+  background: radial-gradient(#ffffeb 0%, #ffde8785 15%, transparent 61%);
+  transform: rotate(-48deg);
+}
+[data-wagakki="shamisen"] i {
+  position: absolute;
+  inset: 49% 0 auto;
+  height: 0.43cqw;
+  background: linear-gradient(90deg, transparent, #fff8d1 24% 67%, transparent);
+  box-shadow: 0 0 0.8cqw #ffe06b;
+  border-radius: 50%;
+  scale: 0;
+  animation: wagakki-pluck 350ms ease-out forwards;
+}
+[data-wagakki="shamisen"] i:nth-child(2) {
+  top: 45.6%;
+}
+[data-wagakki="shamisen"] i:nth-child(3) {
+  top: 52.4%;
+}
+@keyframes wagakki-pluck {
+  from {
+    scale: 0.03 1;
+    translate: -15% 0;
+  }
+  37% {
+    scale: 1 1;
+    translate: 7% -110%;
+  }
+  66% {
+    translate: 31% 70%;
+  }
+  to {
+    scale: 0.45 1;
+    translate: 68% 0;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-wagakki] {
+    display: none;
+  }
+}

@@ -92,7 +92,9 @@ test("設定の見出しと×をスクロール中も揃え、ジャンプ先と
   for (const target of ["howto", "controlTitle", "soundTitle", "credits"]) {
     if (target === "credits") {
       await page.click("#credits summary");
-      await expect(page.locator("#ok")).toBeInViewport({ ratio: 0.99 });
+      await expect(page.locator("#credits summary")).toBeInViewport({
+        ratio: 0.99,
+      });
     } else await page.click('[data-jump="' + target + '"]');
     const chapter = await page.locator("#" + target).boundingBox();
     expect(chapter?.y).toBeGreaterThanOrEqual(top.y + top.height - 1);
@@ -100,6 +102,10 @@ test("設定の見出しと×をスクロール中も揃え、ジャンプ先と
     expect(await title.boundingBox()).toEqual(top);
     expect(await close.boundingBox()).toEqual(button);
   }
+  await page.locator("#ok").scrollIntoViewIfNeeded();
+  await expect(page.locator("#ok")).toBeInViewport({ ratio: 0.99 });
+  expect(await title.boundingBox()).toEqual(top);
+  expect(await close.boundingBox()).toEqual(button);
   await pressClose(page, close);
   await page.click("#menu");
   await page.click("#stripGuide");

@@ -135,7 +135,7 @@ for (const [kind, game] of [
   );
 }
 
-test("上位CZは途中当選も最終G復活も次のレバーで上位ATへ直行", async ({
+test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレバーで上位ATへ直行", async ({
   page,
 }) => {
   const movie = page.locator(".lcd > video");
@@ -146,18 +146,19 @@ test("上位CZは途中当選も最終G復活も次のレバーで上位ATへ直
       page,
       "extra",
       result === "now"
-        ? { result, game: "4", role: "replay", lock: "3" }
+        ? { result, game: "4", role: "replay", lock: "3", actor: "M" }
         : { result },
     );
     await page.click("#lowerPanel");
     const lock = page.locator("#lock");
+    await expect(lock).toContainText(result === "now" ? "和太鼓" : "三味線");
     await press(page, "31");
     await expect(lock).toContainText(result === "now" ? "FREEZE" : "ENCORE");
     const prior = await read(page);
     expect(prior.mode).toBe("extra");
     expect(prior.left).toBe(result === "now" ? 7 : 1);
     await press(page, "2");
-    await expect(question).toHaveText("音は重なるか…!?");
+    await expect(question).toHaveText("響き合うか…!?");
     await expect(page.locator(guide)).toHaveCount(0);
     await expect(movie).toBeHidden();
     await expect(award).toBeHidden();

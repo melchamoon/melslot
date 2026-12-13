@@ -76,7 +76,7 @@ dialog #content :is(#howto, #controlTitle, #soundTitle) {
 }
 #credits {
   margin: 14px 0 12px;
-  scroll-margin-block-start: 28px;
+  scroll-margin-block-start: 8px;
 }
 #credits a {
   /* Keep a full touch target even with one line and a border-box divider. */
@@ -98,6 +98,24 @@ dialog #content :is(#howto, #controlTitle, #soundTitle) {
 }
 #credits a > span {
   min-width: 0;
+}
+#credits .credit-songs {
+  border-top: 1px solid #ffffff1f;
+  padding: 13px 0 4px;
+  font-size: 13px;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+#credits .credit-songs strong {
+  display: block;
+  padding: 0 2px 3px;
+  color: #f8e7b8;
+  overflow-wrap: anywhere;
+}
+#credits .credit-songs a {
+  padding-inline-start: 12px;
+  border-top: 0;
+  font-weight: 500;
 }
 #credits small {
   display: block;

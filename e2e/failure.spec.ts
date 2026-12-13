@@ -61,8 +61,10 @@ for (const [flag, kind, title, settings] of cases) {
       await expect(layer.locator("strong")).toHaveText(
         kind === "hold" ? "AT継続" : "通常ステージへ",
       );
-      if (kind === "extra")
+      if (kind === "extra") {
+        await expect(layer.locator("span")).toHaveText("祭りのあと");
         await expect(layer.locator("small")).toContainText("払出");
+      }
       await expect(layer).toHaveCSS("pointer-events", "none");
       await expect(page.locator("#suspense")).toBeHidden();
       await expect(

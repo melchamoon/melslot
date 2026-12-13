@@ -46,6 +46,26 @@ await test("CZごとに有効な役で掛け合い。成功後・共通ベルは
     }
   }
 });
+await test("和楽器セッションは先に入った奏者から応答へ。各自の楽器を取り違えない", () => {
+  for (const actor of ["M", "N"] as const) {
+    const s = draw({ mode: "extra", left: 6 }, "replay");
+    assert(s.spin);
+    s.spin.session = { actor, reveal: "none" };
+    const first = playLine(s);
+    assert.equal(first.speaker, actor);
+    assert.match(first.text, actor === "M" ? /太鼓/ : /三味線/);
+    stop(s, 0);
+    stop(s, 1);
+    const reply = playLine(s);
+    assert.equal(reply.speaker, actor === "M" ? "N" : "M");
+    assert.match(reply.text, actor === "M" ? /三味線/ : /太鼓/);
+    assert.deepEqual(playLine(structuredClone(s)), reply);
+    assert.doesNotMatch(
+      first.text + reply.text,
+      /ギター|リプレイ|ドラム|フリーズ/,
+    );
+  }
+});
 await test("ATはスキルやHOLDに対応、押し順は字幕オフでも優先", () => {
   const rush = { mode: "rush", phase: "main", left: 50 } as const;
   assert.equal(storyBeat(draw(rush, "replay")), undefined);

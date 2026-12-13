@@ -4,6 +4,12 @@ import { expect, test } from "./fixtures.ts";
 
 const credit = "効果音：hitoshi by Senses Circuit";
 const homepage = "https://www.senses-circuit.com/";
+const music = [
+  ["hitoshi", "前兆　ループ#160", "loop160"],
+  ["hitoshi", "上位CZ　ループ#158", "loop158"],
+  ["TAZ", "CZ　ループTAZ#04", "loop-taz-04"],
+  ["TAZ", "AT　ループTAZ#1", "loop-taz-01"],
+];
 
 for (const [edition, path] of [
   ["ローカル", "/"],
@@ -37,6 +43,22 @@ for (const [edition, path] of [
       await expect(sound).toBeHidden();
       await panel.locator("summary").click();
       await expect(sound).toHaveAttribute("href", homepage);
+      for (const [artist, track, id] of music) {
+        const name = "BGM：" + artist + " by Senses Circuit";
+        const section = panel
+          .locator(".credit-songs")
+          .filter({ hasText: name });
+        const url = homepage + "sounds/bgm/" + id + "/";
+        await expect(section.getByText(name, { exact: true })).toBeVisible();
+        await expect(
+          section.locator("a").filter({ hasText: track }),
+        ).toHaveAttribute("href", url);
+        if (standalone) {
+          const notices = page.locator("#notices");
+          await expect(notices).toContainText(name + " " + homepage);
+          await expect(notices).toContainText(track + " " + url);
+        }
+      }
       await expect(panel).toContainText("melchamoon/melzon");
       const font = panel.getByRole("link", { name: /Dela Gothic One/ });
       await expect(font).toContainText(
@@ -44,14 +66,18 @@ for (const [edition, path] of [
       );
       await expect(font).toContainText("SIL Open Font License 1.1");
       const links = panel.getByRole("link");
-      await expect(links).toHaveCount(3);
+      await expect(links).toHaveCount(7);
       for (const link of await links.all()) {
+        await link.evaluate((el) => el.scrollIntoView({ block: "center" }));
         await expect(link).toBeInViewport({ ratio: 0.99 });
+        // Hit testing also catches links obscured by the sticky header.
+        await link.click({ trial: true });
         await expect(link).toHaveAttribute("target", "_blank");
         await expect(link).toHaveAttribute("rel", "noopener noreferrer");
         await expect(link).not.toHaveAttribute("href", /\.(wav|mp3|zip)$/);
       }
       await measureLinks(links, "既定");
+      await page.locator("#ok").scrollIntoViewIfNeeded();
       await expect(page.locator("#ok")).toBeInViewport({ ratio: 0.99 });
       for (const face of ["10px Arial, sans-serif", "16px monospace"]) {
         const style = await page.addStyleTag({
@@ -61,7 +87,7 @@ for (const [edition, path] of [
         await style.evaluate((el) => el.parentNode?.removeChild(el));
       }
       await panel.evaluate((el) => el.scrollIntoView({ block: "start" }));
-      await expect(page.locator("#ok")).toBeInViewport({ ratio: 0.99 });
+      await expect(sound).toBeInViewport({ ratio: 0.99 });
       const license = await font.evaluate(async (a: HTMLAnchorElement) =>
         (await fetch(a.href)).text(),
       );
