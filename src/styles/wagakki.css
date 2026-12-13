@@ -3,8 +3,22 @@
 main[data-mode="extra"] .lcd {
   background-image: url(/assets/wagakki.jpg);
 }
+/* Hold the roofline below the ten beats. The drum and the shamisen stay
+   in the same shot as the focus drifts between the two players. */
+main[data-mode="extra"] .lcd[data-stage-pan] #backdrop {
+  --drift: wagakki-pair 12.8s;
+  transform-origin: 50% 0;
+}
+@keyframes wagakki-pair {
+  from {
+    transform: translateX(0.9%) scale(1.023);
+  }
+  to {
+    transform: translateX(-1.86%) scale(1.044);
+  }
+}
 main[data-mode="extra"] :is(#stage, #count) {
-  top: 0.76cqw;
+  top: 0.41cqw;
   height: 5.1cqw;
   line-height: 4.64cqw;
 }
@@ -35,7 +49,7 @@ main[data-mode="extra"] #count {
 #phrase[data-difficulty="extra"]:not([hidden]) {
   left: 42.1cqw;
   right: 23.5cqw;
-  top: 0.76cqw;
+  top: 0.41cqw;
   height: 5.1cqw;
   padding: 0 1.06cqw;
   align-items: center;

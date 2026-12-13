@@ -7,13 +7,17 @@ test.use({ viewport: { width: 320, height: 568 } });
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0.99;
-    document.addEventListener("animationstart", (event) => {
-      if (!(event.target instanceof HTMLElement)) return;
-      const { wagakki } = event.target.dataset;
-      if (wagakki && event.animationName === "wagakki-note")
-        document.body.dataset.strokes =
-          (document.body.dataset.strokes ?? "") + wagakki[0];
-    });
+    // Catch even a hit removed before the next animation frame.
+    new MutationObserver((changes) => {
+      for (const { addedNodes } of changes)
+        for (const node of addedNodes) {
+          if (!(node instanceof HTMLElement)) continue;
+          const { wagakki } = node.dataset;
+          if (wagakki)
+            document.body.dataset.strokes =
+              (document.body.dataset.strokes ?? "") + wagakki[0];
+        }
+    }).observe(document, { childList: true, subtree: true });
   });
   await page.goto("/");
 });
@@ -32,7 +36,7 @@ async function finish(page: Page) {
   for (const key of "321") await page.keyboard.press(key);
 }
 
-test("上位CZは専用の和楽器の舞台で全10小節。押すたびに太鼓と三味線が応える", async ({
+test("和楽器の打点はレバー時だけ。各停止とメニュー復帰で楽器を光らせない", async ({
   page,
 }) => {
   await begin(page);
@@ -58,14 +62,19 @@ test("上位CZは専用の和楽器の舞台で全10小節。押すたびに太�
   await expect(screen.locator(".lyric")).toContainText(/太鼓|三味線|三の糸/);
   await expect(body).toHaveAttribute("data-strokes", "t");
   await page.keyboard.press("2");
-  await expect(body).toHaveAttribute("data-strokes", "ts");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(screen.locator("[data-wagakki]")).toHaveCount(0);
+  await expect(body).toHaveAttribute("data-strokes", "t");
   await page.click("#menu");
   await page.click("#ok");
   await expect(page.locator("[data-wagakki]")).toHaveCount(0);
   await page.keyboard.press("1");
-  await expect(body).toHaveAttribute("data-strokes", "tst");
+  await expect(page.locator(".spinning")).toHaveCount(1);
+  await expect(body).toHaveAttribute("data-strokes", "t");
   await page.keyboard.press("3");
-  await expect(body).toHaveAttribute("data-strokes", "tsts");
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await expect(body).toHaveAttribute("data-strokes", "t");
+  await expect(screen).toHaveCSS("background-image", /wagakki\.jpg/);
   await expect(phrase.locator(".past")).toHaveCount(1);
   await expect(phrase.locator(".playing")).toHaveCount(1);
   await expect(page.locator("[data-wagakki]")).toHaveCount(0);
@@ -73,8 +82,39 @@ test("上位CZは専用の和楽器の舞台で全10小節。押すたびに太�
   await expect(phrase.locator(".past")).toHaveCount(1);
   await expect(page.locator("[data-wagakki]")).toHaveCount(0);
   await begin(page, "extra", 9);
-  await expect(body).toHaveAttribute("data-strokes", /^(ts|st)$/);
+  await expect(body).toHaveAttribute("data-strokes", "ts");
   await expect(phrase.locator(".past")).toHaveCount(8);
+  await finish(page);
+  await expect(phrase.locator(".past")).toHaveCount(9);
+  await expect(body).toHaveAttribute("data-strokes", "ts");
+  await expect(screen.locator("[data-wagakki]")).toHaveCount(0);
+});
+
+test("和楽器の寄りは停止と次のゲームで巻き戻らず、メニュー中は一時停止する", async ({
+  page,
+}) => {
+  await begin(page);
+  const deck = page.locator("#backdrop");
+  await expect(deck).toHaveCSS("animation-name", "wagakki-pair");
+  const pan = await deck.evaluateHandle((el) => el.getAnimations()[0]);
+  const samePan = async () =>
+    expect(
+      await deck.evaluate((el, a) => el.getAnimations().includes(a), pan),
+    ).toBe(true);
+  for (const key of "231") {
+    await page.keyboard.press(key);
+    await samePan();
+  }
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await page.click("#menu");
+  await expect(deck).toHaveCSS("animation-play-state", "paused");
+  await page.click("#ok");
+  await expect(deck).toHaveCSS("animation-play-state", "running");
+  await samePan();
+  await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator("#count")).toHaveText("残り 9 G");
+  await samePan();
 });
 
 // A real handset keeps its viewport while the debug drawer opens. Create
@@ -95,21 +135,32 @@ for (const width of [320, 390, 1440]) {
           }),
         ),
       );
-      // On the stage illustration the hair starts at 11%, the faces end at
-      // 49% and the drumhead begins at 82%. Keep both clear of the dialogue.
-      const { hud, top, bottom } = await page.locator(".lcd").evaluate((el) => {
-        const lcd = el.getBoundingClientRect();
-        const box = el.querySelector(".lyric")!.getBoundingClientRect();
-        const stage = el.querySelector("#stage")!.getBoundingClientRect();
-        return {
-          hud: (stage.bottom - lcd.top) / lcd.height,
-          top: (box.top - lcd.top) / lcd.height,
-          bottom: (box.bottom - lcd.top) / lcd.height,
-        };
+      // Measure the pictured landmarks in the moving frame, accounting for
+      // the 1152 × 648 source's headroom and the dialogue above the drum.
+      const views = await page.locator("#backdrop").evaluate((art) => {
+        const move = art.getAnimations()[0];
+        const timing = move.effect!.getComputedTiming();
+        move.pause();
+        const lcd = art.closest(".lcd")!;
+        const header = lcd.querySelector("#phrase")!.getBoundingClientRect();
+        const bubble = lcd.querySelector(".lyric")!.getBoundingClientRect();
+        return [0, 0.5, 1].map((t) => {
+          move.currentTime =
+            (timing.delay ?? 0) + (2 + t) * Number(timing.duration);
+          const frame = art.getBoundingClientRect();
+          const y = (pixel: number) => frame.top + (pixel / 648) * frame.height;
+          return {
+            center: frame.left + frame.width / 2,
+            hair: y(68) - header.bottom,
+            chin: bubble.top - y(306),
+            drum: y(536) - bubble.bottom,
+            bridge: lcd.getBoundingClientRect().bottom - y(613),
+          };
+        });
       });
-      expect(hud).toBeLessThan(0.11);
-      expect(top).toBeGreaterThan(0.49);
-      expect(bottom).toBeLessThan(0.82);
+      expect(views[0].center).toBeGreaterThan(views[2].center);
+      for (const { hair, chin, drum, bridge } of views)
+        expect(Math.min(hair, chin, drum, bridge)).toBeGreaterThan(0);
       expect(title.right).toBeLessThanOrEqual(bars.x);
       expect(bars.right).toBeLessThanOrEqual(count.x);
       expect([title.overflow, bars.overflow, count.overflow]).toEqual([
@@ -132,6 +183,10 @@ test("上位CZから通常・超CZに移ると和楽器と10小節の表示を�
       /session\.jpg/,
     );
     await expect(page.locator("[data-wagakki]")).toHaveCount(0);
+    await expect(page.locator("#backdrop")).toHaveCSS(
+      "animation-name",
+      "session-pair",
+    );
     await expect(page.locator("#phrase i")).toHaveCount(8);
   }
 });
@@ -145,6 +200,7 @@ test("軽量・演出オフ・動きの抑制中も上位CZの進み具合は分
     await page.selectOption("#moviesMode", mode);
     await page.click("#ok");
     await begin(page, "extra", 8);
+    await expect(page.locator("#backdrop")).toHaveCSS("animation-name", "none");
     await expect(page.locator("#phrase i.past")).toHaveCount(7);
     await expect(page.locator("#phrase i.playing")).toHaveCSS(
       "animation-name",

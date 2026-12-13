@@ -27,27 +27,28 @@ type Cut = keyof typeof duration;
 function nextCut(s: GameState, held: boolean): Cut | undefined {
   const old = cabinet.dataset;
   const zone = gameZone(s);
+  // A result card can hide a stage that is already updating underneath.
+  // Fade its last frame out even when both location keys are identical.
+  const same = held ? "return" : undefined;
   if (zone === "normal") {
     const next = screenPlace(s);
     if (next === "green-room" || next === "night-park")
-      return old.location === next ? undefined : next;
+      return old.location === next ? same : next;
     if (old.zone !== zone) return "return";
     if (old.location !== next) return "place";
-    if (s.spin?.boostView) return undefined;
+    if (s.spin?.boostView) return same;
   }
   const cue = practiceDisplay(s);
   if (cue && inPractice(cue)) {
     const course = cue.course!;
     if (old.practice === String(course.target))
-      return screen.querySelector("#failure[data-continued]")
-        ? "next"
-        : undefined;
+      return screen.querySelector("#failure[data-continued]") ? "next" : same;
     if (course.target === 8 && !course.marks.length) return "practice";
     return "next";
   }
-  if (held || old.zone !== zone || (zone === "at" && old.track !== s.track))
+  if (old.zone !== zone || (zone === "at" && old.track !== s.track))
     return "return";
-  return undefined;
+  return same;
 }
 
 let current:

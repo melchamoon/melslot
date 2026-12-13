@@ -96,9 +96,12 @@ test("和楽器セッションの失敗画から復帰する先頭でも、屋�
     (layer) => getComputedStyle(layer, "::before").backgroundImage,
   );
   expect(image).toContain("rooftop.jpg");
+  const stage = page.locator("main");
+  await expect(stage).toHaveAttribute("data-location", "night-park");
   await freezeExit(page);
   await page.keyboard.press("Space");
-  const frame = page.locator(".scene-cut > .scene-frame");
+  await expect(stage).toHaveAttribute("data-location", "night-park");
+  const frame = page.locator('.scene-cut[data-cut="return"] > .scene-frame');
   await expect(frame).toContainText("祭りのあと");
   await expect(frame.locator("[id]")).toHaveCount(0);
   await expect(frame.locator(":scope > div > div").first()).toHaveCSS(
@@ -111,6 +114,11 @@ test("和楽器セッションの失敗画から復帰する先頭でも、屋�
   await page.keyboard.press("1");
   await expect(frame).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(2);
+  await page.keyboard.press("2");
+  await page.keyboard.press("3");
+  await page.keyboard.press("Space");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(".scene-cut")).toHaveCount(0);
 });
 
 for (const game of ["8", "16"] as const) {

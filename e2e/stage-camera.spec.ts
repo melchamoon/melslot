@@ -110,6 +110,7 @@ test("練習2面・楽曲・セッション・RUSH全5カットは絵だけが�
       "backstage-pair",
     ],
     [{ mode: "cz", left: 4 }, "session", "session-pair"],
+    [{ mode: "extra", left: 8 }, "wagakki", "wagakki-pair"],
     [rush, "stage-red", "red-stage"],
     [{ ...rush, upper: true, track: "guitar" }, "stage-blue", "blue-stage"],
   ];
@@ -211,7 +212,7 @@ test("動き軽減の4G目でHOLDに入っても、残りGが進む前の再読�
   await expect(stage).toHaveAttribute("data-shot", "rush-drum");
 });
 
-test("STチャンス3話の寄りは演目ごと。結果の絵・和楽器・裏の3枚は動かさない", async ({
+test("STチャンス3話の寄りは演目ごと。結果の絵と裏の3枚は動かさない", async ({
   page,
 }) => {
   const art = page.locator("#stStory > img.ready");
@@ -246,8 +247,6 @@ test("STチャンス3話の寄りは演目ごと。結果の絵・和楽器・�
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(art).toHaveCSS("animation-name", "none");
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await load(page, { mode: "extra", left: 8 });
-  await expect(deck).toHaveCSS("animation-name", "none");
   await load(page, {
     ...rush,
     resultNotice: { won: false, kind: "hold", story: "unison" },

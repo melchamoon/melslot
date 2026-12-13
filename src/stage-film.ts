@@ -76,9 +76,9 @@ function frameStill(s: GameState, busy: boolean) {
   if (enabled && zone === "normal") {
     if (deck.dataset.camera !== state) deck.dataset.camera = state;
   } else delete deck.dataset.camera;
-  // Never pan the video, the traditional instrument accents, or both
-  // layers of the encore. Its three cuts and stories move individually.
-  const stage = zone === "at" || zone === "chance" || s.mode === "cz";
+  // Both CZs pan the art and its accents together. The encore moves its
+  // individual cuts and stories instead, and the bonus has its own camera.
+  const stage = zone === "at" || zone === "chance" || zone === "cz";
   if (enabled && stage) {
     if (lcd.dataset.stagePan !== state) lcd.dataset.stagePan = state;
   } else delete lcd.dataset.stagePan;
