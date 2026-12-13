@@ -74,6 +74,14 @@ async function verifyLoop(page: Page, frames: number) {
     seconds: frames / 44100,
   });
 }
+async function originalSong(page: Page) {
+  await expect
+    .poll(async () => (await played(page)).at(-1)?.seconds, { timeout: 9000 })
+    .toBeCloseTo(180.82, 0);
+  const playing = (await played(page)).at(-1)!;
+  expect(playing).toMatchObject({ stereo: true, rate: 44100, muted: true });
+  expect(playing.loop).toBe(playing.seconds);
+}
 async function turn(page: Page, flag?: string) {
   if (flag) await forceNext(page, flag);
   await page.click("#lowerPanel");
@@ -111,15 +119,16 @@ test("CZと超は曲をつなぎ、上位CZのレバーで和楽器に切り替�
   expect(tails).toHaveLength(2);
   for (const t of tails) expect(t).toBeCloseTo(0.25, 1);
 });
-test("プロローグからAT、ボーナスは別曲で流し、手動選択からの復帰も可能", async ({
+test("プロローグと通常ボーナスは原曲を流し、ATの自動・手動選曲を維持", async ({
   page,
 }) => {
   await forceDetails(page, "at", { phase: "opening", left: "1" });
   await turn(page);
-  await turn(page, "bell");
-  await expect
-    .poll(async () => (await played(page)).at(-1)?.seconds)
-    .toBeCloseTo(3840 / 168, 0);
+  await turn(page, "miss");
+  await forceNext(page, "bell");
+  await page.click("#lowerPanel");
+  await originalSong(page);
+  for (const key of "123") await page.keyboard.press(key);
   await turn(page, "miss");
   await verifyLoop(page, 2716750);
   await page.click("#menu");
@@ -135,9 +144,16 @@ test("プロローグからAT、ボーナスは別曲で流し、手動選択か
   await expect(page.locator("#suspense")).toBeVisible();
   expect(await played(page)).toEqual(at);
   await turn(page);
-  await expect
-    .poll(async () => (await played(page)).at(-1)?.seconds)
-    .toBeCloseTo(3840 / 180, 0);
+  expect(await played(page)).toEqual(at);
+  await turn(page, "miss");
+  await originalSong(page);
+  const heard = await played(page);
+  await page.click("#menu");
+  await page.selectOption("#setlist", "upper");
+  await page.click("#ok");
+  await turn(page, "replay");
+  await turn(page, "bell");
+  expect(await played(page)).toEqual(heard);
 });
 
 test("通信失敗後は元のCZ曲で続け、各停止で再取得せず、復帰時に指定曲へ戻る", async ({
@@ -159,5 +175,49 @@ test("通信失敗後は元のCZ曲で続け、各停止で再取得せず、復
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await turn(page, "miss");
   await verifyLoop(page, 1881600);
+  expect(requests).toBe(2);
+});
+
+test("DUAL DRIVEの告知で先読みし、特化から払い出しまで全曲を一度だけ起動", async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route(/\.encore(?:[?#]|$)/, async (route) => {
+    requests++;
+    await route.continue();
+  });
+  await turn(page, "legend");
+  await expect(page.locator("#suspense")).toBeVisible();
+  expect(requests).toBe(0);
+  await turn(page, "bell");
+  await expect.poll(() => requests).toBe(1);
+  expect((await played(page)).some((e) => e.seconds > 180)).toBe(false);
+  await turn(page, "bell");
+  await originalSong(page);
+  const heard = await played(page);
+  for (let i = 0; i < 6; i++) await turn(page, "bell");
+  await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
+  expect(await played(page)).toEqual(heard);
+  expect(requests).toBe(1);
+});
+test("ボーナス曲の通信失敗時は従来曲を保ち、online復帰で原曲を一度だけ再開", async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route(/\.encore(?:[?#]|$)/, async (route) => {
+    if (++requests === 1) await route.abort();
+    else await route.continue();
+  });
+  await turn(page, "bonus");
+  await turn(page, "miss");
+  await turn(page, "miss");
+  await expect
+    .poll(async () => (await played(page)).at(-1)?.seconds)
+    .toBeCloseTo(3840 / 180, 0);
+  await turn(page, "bell");
+  expect(requests).toBe(1);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await turn(page, "miss");
+  await originalSong(page);
   expect(requests).toBe(2);
 });

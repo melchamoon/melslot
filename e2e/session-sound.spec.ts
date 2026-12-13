@@ -1,0 +1,203 @@
+import type { Page } from "@playwright/test";
+import { forceDetails, forceNext } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+
+interface SessionLog {
+  muted: boolean;
+  samples: { offset: number; leading: number }[];
+  oldTones: number[];
+}
+declare global {
+  interface Window {
+    sessionLog: SessionLog;
+  }
+}
+
+// Keep Web Audio running behind the muted fixture. Measure the decoded
+// stereo buffer at the actual playback offset, including codec padding.
+function monitor() {
+  Math.random = () => 0.98;
+  const log: SessionLog = { muted: true, samples: [], oldTones: [] };
+  window.sessionLog = log;
+  const source = AudioBufferSourceNode.prototype;
+  source.start = new Proxy(Reflect.get(source, "start"), {
+    apply(fn, node: AudioBufferSourceNode, args: number[]) {
+      const data = node.buffer;
+      if (
+        data &&
+        !node.loop &&
+        data.numberOfChannels === 2 &&
+        Math.abs(data.duration - 1.523) < 0.06
+      ) {
+        const output = node.context.destination;
+        log.muted &&= output instanceof GainNode && output.gain.value === 0;
+        const offset = args[1] ?? 0;
+        const channels = [data.getChannelData(0), data.getChannelData(1)];
+        const first = Math.min(
+          ...channels.map((channel) =>
+            channel.findIndex((v) => Math.abs(v) >= 0.05),
+          ),
+        );
+        log.samples.push({ offset, leading: first / data.sampleRate - offset });
+      }
+      return Reflect.apply(fn, node, args);
+    },
+  });
+  // The removed generic rare-role chime used 660 and 880 Hz.
+  const param = AudioParam.prototype;
+  param.setValueAtTime = new Proxy(Reflect.get(param, "setValueAtTime"), {
+    apply(fn, self: AudioParam, args: number[]) {
+      if (args[0] === 660 || args[0] === 880) log.oldTones.push(args[0]);
+      return Reflect.apply(fn, self, args);
+    },
+  });
+}
+const read = (page: Page) => page.evaluate(() => window.sessionLog);
+async function stop(page: Page, order = "123") {
+  for (const key of order) await page.keyboard.press(key);
+}
+async function draw(page: Page, role: string) {
+  await forceNext(page, role);
+  await page.click("#lowerPanel");
+}
+async function count(page: Page, total: number) {
+  await expect.poll(async () => (await read(page)).samples.length).toBe(total);
+  const { samples, muted } = await read(page);
+  expect(muted).toBe(true);
+  for (const { offset, leading } of samples) {
+    expect(offset).toBeGreaterThan(0);
+    expect(offset).toBeLessThan(0.1);
+    expect(leading).toBeCloseTo(0.001, 4);
+  }
+}
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(monitor);
+  const epoch = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60_000);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+});
+
+test("弱・強は第3停止で無音部分を飛ばして1回。途中復元と結果の再表示で二重発音しない", async ({
+  page,
+}) => {
+  await draw(page, "chance");
+  await stop(page, "332");
+  await count(page, 0);
+  await page.reload();
+  await count(page, 0);
+  await stop(page, "11");
+  await count(page, 1);
+  await draw(page, "strong");
+  await stop(page, "21");
+  await count(page, 1);
+  await stop(page, "33");
+  await count(page, 2);
+  await page.reload();
+  await page.click("#menu");
+  await page.click("#ok");
+  await count(page, 0);
+});
+
+test("当落を保留する弱セッション目は入賞時だけ発音。告知の花揃いは無関係", async ({
+  page,
+}) => {
+  await draw(page, "reverse");
+  await stop(page);
+  await expect(page.locator("#suspense")).toBeVisible();
+  await count(page, 1);
+  await draw(page, "miss");
+  await page.clock.fastForward(1000);
+  await expect(page.locator(".frame")).toHaveAttribute(
+    "data-reveal",
+    "session",
+  );
+  await count(page, 1);
+  await page.clock.fastForward(3000);
+  await stop(page, "321");
+  await count(page, 1);
+});
+
+test("通常小役は対象外。チェリー・中段チェリー・スイカの旧2音も出さない", async ({
+  page,
+}) => {
+  // Reduced motion chooses the ideal stop, so both aimed roles actually pay.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const flag of [
+    "cherry",
+    "melon",
+    "replay",
+    "bell",
+    "miss",
+    "middleCherry",
+  ]) {
+    await draw(page, flag);
+    await stop(page);
+    await count(page, 0);
+    if (["cherry", "melon", "middleCherry"].includes(flag)) {
+      const save = await page.evaluate(
+        () => JSON.parse(localStorage.getItem("melslot.v1")!).s,
+      );
+      expect(save).toMatchObject({
+        lastRole: flag,
+        pay: flag === "melon" ? 5 : 2,
+      });
+      expect((await read(page)).oldTones).toEqual([]);
+    }
+  }
+});
+
+test("プレミア直撃だけではセッション入賞音を鳴らさない", async ({ page }) => {
+  await draw(page, "premium");
+  await stop(page);
+  await expect(page.locator("#suspense")).toBeVisible();
+  await count(page, 0);
+});
+
+test("確定画と終了画面はジングル優先。前後に入賞しても予約を残さない", async ({
+  page,
+}) => {
+  await page.click("#menu");
+  await page.selectOption("#moviesMode", "off");
+  await page.click("#ok");
+  await forceDetails(page, "bonus", { fixed: "fixed", left: "2" });
+  await page.click("#lowerPanel");
+  await stop(page);
+  await draw(page, "chance");
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await stop(page);
+  await count(page, 0);
+  await draw(page, "strong");
+  await stop(page);
+  await expect(page.locator("#bonusResult")).toBeVisible();
+  await count(page, 0);
+  await draw(page, "miss");
+  await stop(page);
+  await count(page, 0);
+  await draw(page, "chance");
+  await stop(page);
+  await count(page, 1);
+});
+
+test("ミュート・効果音ゼロを解除しても入賞音をあとから鳴らさない", async ({
+  page,
+}) => {
+  await page.click("#sound");
+  await draw(page, "chance");
+  await stop(page);
+  await page.click("#sound");
+  await count(page, 0);
+  await page.click("#menu");
+  await page.fill("#fx", "0");
+  await page.click("#ok");
+  await draw(page, "strong");
+  await stop(page);
+  await page.click("#menu");
+  await page.fill("#fx", "70");
+  await page.click("#ok");
+  await count(page, 0);
+  await draw(page, "chance");
+  await stop(page);
+  await count(page, 1);
+});

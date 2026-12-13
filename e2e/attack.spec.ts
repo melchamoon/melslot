@@ -129,7 +129,9 @@ test("W BONUSは虹色の花の後に成功絵とPUSHを表示し、オートで
   expect((await read(page)).spin?.stopped).toEqual([]);
   for (let n = 0; n < 3; n++) await page.clock.fastForward(300);
   await expect(page.locator("#games")).toHaveText("2");
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   expect(await read(page)).toMatchObject({
+    bonusNotice: { won: true, kind: "double" },
     totalIn: 6,
     pay: 15,
     hits: 1,

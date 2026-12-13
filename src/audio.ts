@@ -6,7 +6,15 @@ import { isBonus } from "./engine/rules.ts";
 import { connectOutput } from "./output.ts";
 import { type Track, songTracks } from "./tracks.ts";
 import { isPart, parts } from "./zone-score.ts";
-import { type Music, loadPart, prepareMusic, musicPlan } from "./zone-music.ts";
+import { clearBonusTrack } from "./bonus-track.ts";
+import {
+  type Music,
+  loadPart,
+  prepareMusic,
+  prepareReturn,
+  musicPlan,
+  bonusSong,
+} from "./zone-music.ts";
 import type { Action } from "./dom.ts";
 import type { Instrument, GameState } from "./engine/types.ts";
 import { checkBeats, clickPeriod } from "./timing.ts";
@@ -76,6 +84,8 @@ function fadeLoop() {
   source = null;
   activeMode = null;
 }
+type Fanfare = "notice" | "result";
+let fanfare: Fanfare | null = null;
 let concert: { dispose: Action } | null;
 let cancelAward: Action | undefined;
 export function stopAwardSound() {
@@ -93,10 +103,58 @@ function audible() {
     master.gain.value &&
     levels.fx &&
     !document.hidden &&
-    !concert
+    !concert &&
+    !fanfare
   );
 }
-export function playSample(key: Cue) {
+// A bonus card replaces the whole mix. Disconnect both old buses so an
+// oscillator already scheduled for a later stop cannot leak into the card
+// or come back if the player pulls the next lever immediately.
+function connectChannels(context: AudioContext) {
+  music = context.createGain();
+  music.connect(master);
+  fx = context.createGain();
+  fx.gain.value = levels.fx / 100;
+  fx.connect(master);
+}
+export function beginBonusFanfare(fresh: boolean, type: Fanfare) {
+  if (fanfare === type) {
+    // Updating the same card preserves its jingle. Replacing a save or
+    // importing another tab's game cancels even a pending decoded cue.
+    if (!fresh) silenceSamples();
+    return;
+  }
+  const play =
+    fresh && ctx && master.gain.value && levels.fx && !document.hidden;
+  fanfare = type;
+  if (type === "result") clearBonusTrack();
+  target = null;
+  closeStage();
+  stopAwardSound();
+  silenceSamples();
+  if (!ctx || ctx.state === "closed") return;
+  source?.stop();
+  source = null;
+  channel = null;
+  activeMode = null;
+  music.disconnect();
+  fx.disconnect();
+  connectChannels(ctx);
+  if (play) playCue(type, fx);
+  if (
+    type === "notice" &&
+    master.gain.value &&
+    levels.music &&
+    !document.hidden
+  )
+    bonusSong().catch(() => {});
+}
+export function endBonusFanfare() {
+  if (!fanfare) return;
+  fanfare = null;
+  silenceSamples();
+}
+export function playSample(key: Exclude<Cue, Fanfare>) {
   if (audible()) playCue(key, fx);
 }
 export function playAwardSound(kind: AwardSound) {
@@ -121,30 +179,51 @@ export function syncSound(on: boolean, s: GameState | Track) {
   }
   if (ctx.state !== "running") ctx.resume().catch(() => {});
   master.gain.value = 0.76;
+  fx.gain.value = levels.fx / 100;
+  if (fanfare) {
+    if (!levels.music) return;
+    if (fanfare === "notice") bonusSong().catch(() => {});
+    else if (typeof s !== "string") prepareReturn(s);
+    return;
+  }
   music.gain.cancelScheduledValues(ctx.currentTime);
   music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
-  fx.gain.value = levels.fx / 100;
 
   target = levels.music ? mode : null;
   if (!levels.music) return;
-  if (typeof s !== "string") prepareMusic();
+  if (typeof s !== "string" && mode !== "originalBonus") {
+    clearBonusTrack();
+    prepareMusic();
+  }
   // Get all three tracks ready before the 8th or 16th practice lever.
   if (track === "chance" && typeof s !== "string" && (s.cue?.left ?? 8) <= 2)
     for (const id of Object.values(songTracks))
       if (!loops.has(id)) loopBuffer(id).catch(() => {});
   if (activeMode === mode) return;
-  const job = isPart(mode) ? loadPart(mode) : loopBuffer(mode);
+  const job =
+    mode === "originalBonus"
+      ? bonusSong()
+      : isPart(mode)
+        ? loadPart(mode)
+        : loopBuffer(mode);
   job
     .then((buffer) => {
       if (mode === target && activeMode !== mode) playLoop(mode, buffer);
     })
     .catch(() => {
       // A missing pack or unsupported decoder should never block play.
-      if (!isPart(mode) || mode !== target || activeMode === track) return;
-      loopBuffer(track)
+      const bonus = mode === "originalBonus";
+      const fallback = bonus ? "bonus" : track;
+      if (
+        (!isPart(mode) && !bonus) ||
+        mode !== target ||
+        activeMode === fallback
+      )
+        return;
+      loopBuffer(fallback)
         .then((buffer) => {
-          if (mode === target && activeMode !== mode && activeMode !== track)
-            playLoop(track, buffer);
+          if (mode === target && activeMode !== mode && activeMode !== fallback)
+            playLoop(fallback, buffer);
         })
         .catch(() => {});
     });
@@ -156,17 +235,17 @@ function playLoop(mode: Music, buffer: AudioBuffer, offset = 0) {
   channel.connect(music);
   channel.gain.setValueAtTime(0, now);
   channel.gain.linearRampToValueAtTime(
-    isPart(mode) ? parts[mode].gain : 1,
+    mode === "originalBonus" ? 0.69 : isPart(mode) ? parts[mode].gain : 1,
     now + 0.12,
   );
   source = ctx.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
-  // Original arcade charts repeat after 16 bars. The four production
-  // loops have independent lengths and have already shed codec padding.
-  source.loopEnd = isPart(mode)
-    ? buffer.duration
-    : Math.min(buffer.duration, (64 * beatLength(mode)) / 1000);
+  // Only arcade charts stop after 16 bars. The recorded song loops in full.
+  source.loopEnd =
+    mode === "originalBonus" || isPart(mode)
+      ? buffer.duration
+      : Math.min(buffer.duration, (64 * beatLength(mode)) / 1000);
   source.connect(channel);
   origin = now - offset;
   source.start(now, offset % source.loopEnd);
@@ -178,7 +257,7 @@ export function syncFilmTrack(
   isCurrent: () => boolean,
   mode: Track,
 ) {
-  if (!ctx || !master.gain.value || !levels.music || concert) return;
+  if (!ctx || !master.gain.value || !levels.music || concert || fanfare) return;
   target = mode;
   loopBuffer(mode)
     .then((buffer) => {
@@ -199,10 +278,7 @@ export function unlock(on: boolean, s: GameState | Track) {
       const fresh = new AudioContext();
       master = fresh.createGain();
       connectOutput(fresh, master);
-      music = fresh.createGain();
-      music.connect(master);
-      fx = fresh.createGain();
-      fx.connect(master);
+      connectChannels(fresh);
       noise = fresh.createBuffer(1, fresh.sampleRate, fresh.sampleRate);
       ctx = fresh;
       const data = noise.getChannelData(0);
@@ -233,7 +309,7 @@ function tone(
   end = pitch,
   type: OscillatorType = "triangle",
 ) {
-  if (!ctx || !master.gain.value) return;
+  if (!ctx || !master.gain.value || fanfare) return;
   const note = ctx.createOscillator(),
     now = ctx.currentTime + delay;
   note.type = type;
@@ -244,7 +320,7 @@ function tone(
   note.stop(now + duration);
 }
 function hiss(frequency: number, duration: number, volume: number, delay = 0) {
-  if (!ctx || !master.gain.value) return;
+  if (!ctx || !master.gain.value || fanfare) return;
   const src = ctx.createBufferSource(),
     filter = ctx.createBiquadFilter();
   src.buffer = noise;
@@ -336,7 +412,7 @@ export function chime(type: string) {
 // The freeze, fill and downbeat are keyed to playback time, so buffering
 // or backgrounding the tab can't move the fanfare ahead of the picture.
 export function movieScore(cue: string) {
-  if (!ctx) return;
+  if (!ctx || fanfare) return;
   const now = ctx.currentTime;
   switch (cue) {
     case "freeze":
@@ -418,7 +494,7 @@ export function openStage(
   fadeLoop();
   if (!ctx) throw Error("no AudioContext");
   const bus = ctx.createGain();
-  bus.connect(music);
+  if (!fanfare) bus.connect(music);
   const backing = ctx.createBufferSource();
   backing.connect(bus);
   const unit = beatLength(mode) / 1000;
@@ -494,7 +570,7 @@ export function soundCheck(s: GameState) {
   fadeLoop();
   if (!ctx) throw Error("no AudioContext");
   const bus = ctx.createGain();
-  bus.connect(fx);
+  if (!fanfare) bus.connect(fx);
   const interval = clickPeriod / 1000;
   const zero = ctx.currentTime + 0.28 + interval * 4;
   for (let i = -4; i < checkBeats; i++)

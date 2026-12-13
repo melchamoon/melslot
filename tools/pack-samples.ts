@@ -10,6 +10,9 @@ const inputs: Record<Cue, [string, number]> = {
   reveal: ["sakibare_01.wav", 18],
   power: ["power.mp3", 29],
   dialogue: ["get.mp3", 12],
+  notice: ["j_24.mp3", 21],
+  result: ["j_22.mp3", 21],
+  session: ["power_up2.mp3", 16],
 };
 const parts = cues.flatMap((key) => {
   const [name, level] = inputs[key];

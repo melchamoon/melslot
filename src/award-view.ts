@@ -4,12 +4,14 @@ import {
   dismissAwardFilm,
 } from "./award-film.ts";
 import { playAwardSound } from "./audio.ts";
+import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
 import type { GameState, Verdict } from "./engine/types.ts";
 import { asset } from "./files.ts";
 import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import { symbolSource } from "./symbols.ts";
 import "./styles/award-view.css";
+import "./styles/bonus-notice.css";
 
 type Win = Extract<Verdict, { won: true }>;
 interface Card {
@@ -18,6 +20,20 @@ interface Card {
   detail: string;
   color: "gold" | "aqua" | "rose" | "blue" | "red";
   seven?: "red" | "double" | "blue";
+}
+
+function notice(
+  title: string,
+  color: Card["color"] = "gold",
+  seven?: Card["seven"],
+): Card {
+  return {
+    art: "assets/bonus-celebrate",
+    detail: "ボーナス確定",
+    title,
+    color,
+    seven,
+  };
 }
 
 function awardCard({ kind, clip }: Win): Card {
@@ -51,67 +67,22 @@ function awardCard({ kind, clip }: Win): Card {
         color: "gold",
       };
     case "opening":
-      return {
-        art: "posters/live",
-        title: "プロローグBONUS",
-        detail: "AT 確定",
-        color: "gold",
-      };
-    case "bonus":
-      return {
-        art: "assets/clear",
-        title: "BIG BONUS",
-        detail: "赤7 確定",
-        color: "red",
-        seven: "red",
-      };
-    case "double":
-      return {
-        art: "assets/clear",
-        title: "W BONUS",
-        detail: "ダブル確定",
-        color: "red",
-        seven: "double",
-      };
-    case "episode":
-      return {
-        art: "posters/episode",
-        title: "EPISODE",
-        detail: "エピソード確定",
-        color: "gold",
-        seven: "double",
-      };
-    case "blue":
-      return clip === "premium"
-        ? {
-            art: "posters/premium",
-            title: "PREMIUM LIVE",
-            detail: "青7 確定",
-            color: "gold",
-            seven: "blue",
-          }
-        : {
-            art: "assets/solo",
-            title: "BLUE BONUS",
-            detail: "青7 確定",
-            color: "blue",
-            seven: "blue",
-          };
-    case "premium":
-      return {
-        art: "posters/premium",
-        title: "PREMIUM LIVE",
-        detail: "プレミア確定",
-        color: "gold",
-        seven: "red",
-      };
     case "legend":
-      return {
-        art: "posters/legend",
-        title: "DUAL DRIVE",
-        detail: "特化ゾーン突入",
-        color: "gold",
-      };
+      return notice(bonusCaption(kind));
+    case "bonus":
+      return notice(bonusCaption(kind), "red", "red");
+    case "double":
+      return notice(bonusCaption(kind), "red", "double");
+    case "episode":
+      return notice(bonusCaption(kind), "gold", "double");
+    case "blue":
+      return notice(
+        bonusCaption(kind, clip),
+        clip === "premium" ? "gold" : "blue",
+        "blue",
+      );
+    case "premium":
+      return notice(bonusCaption(kind), "gold", "red");
     default:
       throw new Error("Unknown award");
   }
@@ -158,6 +129,8 @@ function removeCard() {
   clearTimeout(fading);
   clearAwardFilm();
   delete award.dataset.leaving;
+  delete award.dataset.confirmed;
+  delete award.dataset.restored;
   award.hidden = true;
   presented = undefined;
   prepared = undefined;
@@ -197,12 +170,13 @@ export function lightAward(s: GameState, short = false) {
   });
 }
 
-// The active spin owns the card. Restore it on reload without replaying
-// a sound or reserving a stop. The first real stop dismisses the card.
+// CZ cards belong to the first stop. The bonus card survives all three
+// stops and BET. Only an accepted lever or a result clears its notice.
 export function showAward(s: GameState, active: boolean) {
   const spin = s.spin;
-  const win = spin?.verdict;
-  if (!active || !spin || spin.stopped.length || !win?.won) {
+  const win =
+    s.bonusNotice ?? (!spin?.stopped.length ? spin?.verdict : undefined);
+  if (!active || !win?.won) {
     if (presented) {
       if (spin?.stopped.length === 1) dismissCard();
       else removeCard();
@@ -221,10 +195,16 @@ export function showAward(s: GameState, active: boolean) {
   prepare(win);
   const card = awardCard(win);
   const image = prepared!;
+  award.toggleAttribute("data-confirmed", !!s.bonusNotice);
+  award.toggleAttribute(
+    "data-restored",
+    !!s.bonusNotice && (!spin || spin.stopped.length > 0),
+  );
   award.dataset.kind = win.kind;
   award.dataset.tone = card.color;
   award.dataset.awardClip = win.clip;
   detail.textContent = card.detail;
+  detail.dataset.headline = card.detail;
   title.textContent = card.title;
   showSevens(card.seven);
   const reveal = () => {
@@ -233,6 +213,11 @@ export function showAward(s: GameState, active: boolean) {
   if (image.complete) reveal();
   else image.onload = reveal;
   award.hidden = false;
-  if (s.moviesMode === "all" && win.kind !== "upper")
+  if (
+    spin &&
+    !spin.stopped.length &&
+    s.moviesMode === "all" &&
+    win.kind !== "upper"
+  )
     queueAwardFilm(award, win.kind === "extra" ? "wagakki" : win.clip);
 }

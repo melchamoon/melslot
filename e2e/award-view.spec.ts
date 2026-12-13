@@ -84,11 +84,12 @@ for (const [flag, tone, title] of [
       });
       await page.getByLabel("右リール停止").click();
       await expect(page.locator(".spinning")).toHaveCount(2);
-      await expect(page.locator("#awardArt")).toBeHidden();
+      const award = page.locator("#awardArt");
+      await expect(award).toBeVisible({ visible: flag === "blue" });
       await expect(page.locator("#attack")).toBeHidden();
       await expect(page.locator("#games")).toHaveText("1");
       await page.reload();
-      await expect(page.locator("#awardArt")).toBeHidden();
+      await expect(award).toBeVisible({ visible: flag === "blue" });
       await expect(page.locator(".spinning")).toHaveCount(2);
     },
   );
@@ -111,7 +112,13 @@ test("軽量・オフ・動き抑制では成功絵から動画を読まない",
     await setup(page, "bonus");
     if (mode === "major") await acceptAward(page);
     else await page.click("#lowerPanel");
-    await expect(page.locator("#awardArt")).toBeVisible();
+    const plate = page.locator("#awardArt[data-confirmed]");
+    await expect(plate).toBeVisible();
+    await expect(plate.locator("span")).toHaveText("ボーナス確定");
+    await expect(plate.locator("span")).toHaveCSS("animation-name", "none");
+    expect(
+      await plate.evaluate((e) => e.getAnimations({ subtree: true }).length),
+    ).toBe(0);
     await expect(page.locator(".spinning")).toHaveCount(3);
     await page.waitForTimeout(1680);
     await expect(page.locator("#awardArt video")).toHaveCount(0);
@@ -210,4 +217,76 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
   await expect(award).toBeHidden();
   expect(films.some((url) => /wagakki[.]mp4$/.test(url))).toBe(true);
   expect(films.filter((url) => !url.endsWith("/wagakki.mp4"))).toEqual([]);
+});
+
+test("虹色の確定画はPUSH・ナビ・3停止・BET・復元を経て次の有効レバーで消える", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await setup(page, "blue");
+  await forceNext(page, "bell");
+  await acceptAward(page);
+  const notice = page.locator("#awardArt[data-confirmed]");
+  const text = notice.locator("span");
+  await expect(text).toHaveText("ボーナス確定");
+  await expect(notice.locator("b")).toHaveText("BLUE BONUS");
+  await expect(notice.locator("> img")).toHaveAttribute(
+    "src",
+    /bonus-celebrate[.]jpg$/,
+  );
+  await expect(notice.locator("i img")).toHaveAttribute("src", /7-blue[.]png$/);
+  const push = page.locator("#attack");
+  const hit = page.locator('button[data-nav="1"]');
+  await expect(push).toBeVisible();
+  await expect(hit).toBeEnabled();
+  // Include the first frame of the entrance, not just its resting position.
+  const clearance = await text.evaluate((headline) => {
+    const bar = document.querySelector("#attack")!;
+    const band = headline.parentElement!;
+    const distance = () =>
+      bar.getBoundingClientRect().top - headline.getBoundingClientRect().bottom;
+    let gap = distance();
+    for (const motion of band.getAnimations()) {
+      const original = motion.currentTime;
+      motion.currentTime = 0;
+      gap = Math.min(gap, distance());
+      motion.currentTime = original;
+    }
+    return gap;
+  });
+  expect(clearance).toBeGreaterThanOrEqual(0);
+  await push.click();
+  await expect(page.locator("#chords .lit")).toHaveCount(1);
+  await expect(notice).toBeVisible();
+  for (const index of [1, 2, 3]) {
+    await page.click('button[data-nav="' + index + '"]');
+    await expect(page.locator(".spinning")).toHaveCount(3 - index);
+    await expect(notice).toBeVisible();
+    await expect(push).toBeHidden();
+  }
+  await expect(page.locator("#games")).toHaveText("2");
+  await page.click("#menu");
+  await page.check("#manualBet");
+  await page.click("#ok");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "bet",
+  );
+  await page.click("#lowerPanel");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "lever",
+  );
+  await expect(notice).toBeVisible();
+  await page.reload();
+  await expect(notice).toBeVisible();
+  await expect(text).toHaveText("ボーナス確定");
+  await expect(notice.locator("video")).toHaveCount(0);
+  await expect(notice).toHaveCSS("animation-name", "none");
+  await expect(notice.locator("> img")).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("hold-confirmed.png") });
+  await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator("#awardArt")).toBeHidden();
 });

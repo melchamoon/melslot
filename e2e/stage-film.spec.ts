@@ -25,7 +25,13 @@ test("3Dループはボーナス専用。メニュー・2倍オート・軽量�
   await expect(page.locator(".lcd>video")).toBeHidden();
   await acceptAward(page);
   await expect(bg).toHaveCount(0);
-  await page.keyboard.press("1");
+  for (const key of "123") {
+    await page.keyboard.press(key);
+    await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+    await expect(bg).toHaveCount(0);
+  }
+  await page.click("#lowerPanel");
+  await expect(page.locator("#awardArt")).toBeHidden();
   await expect(stage).toHaveAttribute("data-zone", "bonus");
   await expect(bg).toHaveClass(/ready/);
   expect(
@@ -35,7 +41,7 @@ test("3Dループはボーナス専用。メニュー・2倍オート・軽量�
       v.duration,
       v.playbackRate,
     ]),
-  ).toEqual([true, true, 4, 1.5]);
+  ).toEqual([true, true, 4, expect.closeTo(155 / 120, 5)]);
   await page.waitForTimeout(520);
   await screenshot(page, info, "bonusLoop");
   await page.click("#data");
@@ -110,6 +116,13 @@ test("通常・前兆・CZ・ATは専用一枚絵と曲を使い、3DのMP4を�
       await acceptAward(page);
     } else await page.click(".lcd>video");
     await check(zone, music, art);
+    if (flag === "top") {
+      for (const key of "123") await page.keyboard.press(key);
+      await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+      await forceNext(page, "bell");
+      await page.click("#lowerPanel");
+      await check(zone, music, art);
+    }
     await page.keyboard.press("1");
     await expect(page.locator("#awardArt")).toBeHidden();
     await screenshot(page, info, zone + "Still");

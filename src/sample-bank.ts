@@ -1,7 +1,19 @@
 // The bank is part of the game program. No public sound files or media URLs.
-export const cues = ["freeze", "reveal", "power", "dialogue"] as const;
+export const cues = [
+  "freeze",
+  "reveal",
+  "power",
+  "dialogue",
+  "notice",
+  "result",
+  "session",
+] as const;
 export type Cue = (typeof cues)[number];
-export type Sample<T = AudioBuffer> = { level: number; buffer: T };
+export type Sample<T = AudioBuffer> = {
+  level: number;
+  buffer: T;
+  offset?: number;
+};
 export type Bank<T = AudioBuffer> = Map<Cue, Sample<T>>;
 
 export async function readBank<T>(
@@ -32,6 +44,27 @@ export async function readBank<T>(
   return bank;
 }
 
+// Different MP3 decoders keep different amounts of padding. Keep 1 ms of
+// headroom before the first clear transient in either stereo channel.
+export function sessionOffset(
+  audio: Pick<
+    AudioBuffer,
+    "sampleRate" | "numberOfChannels" | "getChannelData"
+  >,
+) {
+  const limit = Math.round(audio.sampleRate / 10);
+  let first = limit;
+  for (let channel = 0; channel < audio.numberOfChannels; channel++) {
+    const data = audio.getChannelData(channel);
+    for (let i = 0; i < Math.min(first, data.length); i++) {
+      if (Math.abs(data[i]) < 0.05) continue;
+      first = i;
+      break;
+    }
+  }
+  return first === limit ? 0 : Math.max(0, first / audio.sampleRate - 0.001);
+}
+
 export async function prepareBank() {
   // Eager inlining keeps Vite, the service worker and the single HTML on the
   // same code path. Node can still import audio.ts without a browser or Vite.
@@ -45,5 +78,10 @@ export async function prepareBank() {
   );
   // Decode on page load before the first gesture, without any hardware output.
   const offline = new OfflineAudioContext(1, 1, 44100);
-  return readBank(bytes.buffer, (input) => offline.decodeAudioData(input));
+  const bank = await readBank(bytes.buffer, (input) =>
+    offline.decodeAudioData(input),
+  );
+  const session = bank.get("session");
+  if (session) session.offset = sessionOffset(session.buffer);
+  return bank;
 }

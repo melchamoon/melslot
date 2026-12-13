@@ -20,7 +20,11 @@ function question(s: GameState) {
 export function showSuspense(s: GameState, aligning: boolean, auto = false) {
   const fresh = previous === s;
   previous = s;
-  if (!s.verdict && !(aligning && s.spin?.verdict)) {
+  if (
+    s.bonusResult ||
+    (s.bonusNotice && !aligning) ||
+    (!s.verdict && !(aligning && s.spin?.verdict))
+  ) {
     card.hidden = true;
     return;
   }

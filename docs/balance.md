@@ -93,8 +93,12 @@ done
 - BGM：TAZ by [Senses Circuit](https://www.senses-circuit.com/)。
   通常・超セッションは[ループTAZ#04](https://www.senses-circuit.com/sounds/bgm/loop-taz-04/)、
   自動選曲時のAT・上位ATは[ループTAZ#1](https://www.senses-circuit.com/sounds/bgm/loop-taz-01/)です。
-- 通常・高確、3Gの課題曲、プロローグBONUS、各ボーナス、DUAL DRIVE、フィナーレは既存の曲を使います。
-  ATの曲を手動で指定した場合はその指定を優先します。演出オフでもBGMの音量設定は有効です。
+- ボーナス消化中はオリジナル曲「最高のスリルを抱きしめて」を全曲ループします。
+  プロローグBONUS、DUAL DRIVE の上乗せ中と払い出し中にも使います。
+  確定のジングルに続く次のレバーで始まり、リプレイや小役、メニューの開閉では頭に戻りません。
+  手動選曲は AT 中にだけ反映し、ボーナスの終了画面から次のレバーで AT に復帰します。
+- 通常・高確、3Gの課題曲、フィナーレは既存の曲を使います。
+  演出オフでもBGMの音量設定は有効です。
 - [選曲](/src/zone-music.ts)は表示中の場面に従います。当落待ちで次の曲を先に流さず、
   同じ曲の間は再始動しません。[曲の切替](/src/audio.ts)では新旧の音量を滑らかに変えます。
 
@@ -110,15 +114,30 @@ done
 [再生時](/src/zone-score.ts)は各曲を元の長さに戻し、両端の1ミリ秒ずつをなじませます。
 パックはゲーム本体の JavaScript と分けて読み込み、オフライン版と単体 HTML にも同梱します。
 
+ボーナス曲の原本は `assets/source/bgm/最高のスリルを抱きしめて.mp3` に置きます。
+`node tools/pack-bonus.ts` で曲名・推定テンポ 155 BPM と音源を `assets/bonus.encore` にまとめ、
+`node --test test/bonus-track.test.ts` で原本とのハッシュ一致を確認します。
+再エンコードは行いません。ボーナス確定画面から曲を準備し、終了画面では再生を止めて
+デコード用のキャッシュを解放します。再生できない場合は従来のボーナス曲を使います。
+
 ### 遊技中の効果音
 
 - 効果音：hitoshi by [Senses Circuit](https://www.senses-circuit.com/)。
-  3段ロック、リールの自動整列、変換高確への移行、セリフの表示に使用します。
-  通常のリプレイや擬似導光板などの効果音は Web Audio で合成します。
+  3段ロック、リールの自動整列、変換高確への移行、セリフの表示、弱・強セッション目の入賞に使用します。
+  セッション目は第3停止で実際に揃ったときだけ鳴らします。左右の波形から立ち上がりを検出し、
+  冒頭の無音を飛ばして約1ミリ秒前から再生します。他の効果音の開始位置は変えません。
+- BGM：hitoshi by [Senses Circuit](https://www.senses-circuit.com/)。
+  ボーナス確定画面では[ジングル#24](https://www.senses-circuit.com/sounds/bgm/jingle-24/)、
+  ボーナス終了画面では[ジングル#22](https://www.senses-circuit.com/sounds/bgm/jingle-22/)を一度だけ鳴らします。
+  音量は効果音の設定に従います。
+  どちらも表示中は他の音を止め、曲が終わっても次のレバー操作まで無音です。
+  画面の復元やミュートの解除ではジングルを再生し直しません。
+- 通常のリプレイや擬似導光板などの効果音は Web Audio で合成します。
 - 原本を更新するときだけ、ローカルの `assets/source/se/` に
-  `freeze01_1.wav`、`sakibare_01.wav`、`power.mp3`、`get.mp3` を置き、
+  `freeze01_1.wav`、`sakibare_01.wav`、`power.mp3`、`get.mp3`、
+  `j_24.mp3`、`j_22.mp3`、`power_up2.mp3` を置き、
   `node tools/pack-samples.ts` を実行します。原本は Git と Vercel の送信対象外です。
-- ツールは4音とそれぞれの再生音量をゲーム専用の `assets/cabinet.sfx` にまとめます。
+- ツールは7音とそれぞれの再生音量をゲーム専用の `assets/cabinet.sfx` にまとめます。
   ビルド時にゲーム本体の JavaScript に埋め込むため、通常の開発・ビルドに原本は要りません。
   オフライン版と単体 HTML も同じ処理で再生します。
   [利用案内](https://www.senses-circuit.com/usage/)に従い、素材単体での公開や配布は行いません。

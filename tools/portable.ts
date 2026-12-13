@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { extname } from "node:path";
 import { strict as assert } from "node:assert";
 import {
+  bonusCredit,
   soundCredit,
   soundSource,
   musicCredits,
@@ -16,6 +17,7 @@ const mime: Record<string, string> = {
   ".mp4": "video/mp4",
   ".mp3": "audio/mpeg",
   ".score": "application/octet-stream",
+  ".encore": "application/octet-stream",
   ".woff2": "font/woff2",
   ".txt": "text/plain;charset=utf-8",
 };
@@ -23,7 +25,11 @@ const files: Archive = {};
 for (const path of readdirSync("dist", { recursive: true, encoding: "utf8" })) {
   const type = mime[extname(path)];
   if (!type || path.startsWith("icon-")) continue;
-  const key = path.endsWith(".score") ? "stage.score" : path;
+  const key = path.endsWith(".score")
+    ? "stage.score"
+    : path.endsWith(".encore")
+      ? "bonus.encore"
+      : path;
   files[key] = [type, readFileSync("dist/" + path, "base64")];
 }
 const source = readFileSync("dist/index.html", "utf8");
@@ -55,6 +61,7 @@ function unpack(assets: Archive, styles: string) {
 }
 // Keep the notices in the document itself when the HTML is copied alone.
 const notices = [
+  bonusCredit,
   soundCredit + " " + soundSource,
   ...musicCredits.flatMap(({ label, songs }) => [
     label + " " + soundSource,

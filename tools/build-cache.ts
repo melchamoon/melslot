@@ -1,4 +1,5 @@
 import { install } from "./worker.ts";
+import { bonusTitle } from "../src/bonus-track.ts";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 const files = readdirSync("dist", { recursive: true, encoding: "utf8" })
@@ -15,11 +16,15 @@ const debugUI = new RegExp(
 );
 // The game embeds its cabinet sounds. Never ship the originals or a loose bank.
 const privateAudio =
-  /(?:^|\/)(?:[^/]+\.(?:sfx|wav|ogg|opus)|power\.mp3|get\.mp3)$/i;
+  /(?:^|\/)(?:[^/]+\.(?:sfx|wav|ogg|opus)|(?:power|power_up2|get|j_22|j_24)\.mp3)$/i;
 if (files.filter((path) => path.endsWith(".score")).length !== 1)
   throw Error("遊技用の楽曲パックが見つかりません");
+if (files.filter((path) => path.endsWith(".encore")).length !== 1)
+  throw Error("ボーナス専用の楽曲パックが見つかりません");
 for (const path of files) {
-  if (privateAudio.test(path.replaceAll("\\", "/")))
+  const song =
+    path.normalize("NFC").includes(bonusTitle) && path.endsWith(".mp3");
+  if (song || privateAudio.test(path.replaceAll("\\", "/")))
     throw Error("配信対象に単体の音源が含まれています " + path);
   const content = readFileSync("dist/" + path);
   if (/\.(?:js|css|html)$/.test(path) && debugUI.test(content.toString()))

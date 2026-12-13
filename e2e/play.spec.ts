@@ -56,8 +56,14 @@ for (const [flag, clip] of Object.entries({
       await expect(page.locator(".spinning")).toHaveCount(3);
       await page.keyboard.press("2");
       await expect(page.locator(".spinning")).toHaveCount(2);
-      await expect(art).toBeHidden();
-      await expect(film).toHaveCount(0);
+      if (flag === "cz") {
+        await expect(art).toBeHidden();
+        await expect(film).toHaveCount(0);
+      } else {
+        await expect(art.locator("span")).toHaveText("ボーナス確定");
+        await expect(art).toHaveAttribute("data-confirmed", "");
+        await expect(art).toBeVisible();
+      }
       await expect(page.locator("#attack")).toBeHidden();
     },
   );
@@ -231,7 +237,9 @@ test("楽曲チャレンジを再開してCZに突入", async ({ page }) => {
     "session",
   );
 });
-test("プレミアムライブ告知中も第1停止ですぐに遊技に戻る", async ({ page }) => {
+test("プレミアムライブ確定中も第1停止を受け付け、告知を保持する", async ({
+  page,
+}) => {
   await page.goto("/");
   await forceNext(page, "premium");
   await page.click("#lowerPanel");
@@ -242,6 +250,6 @@ test("プレミアムライブ告知中も第1停止ですぐに遊技に戻る"
   await expect(page.locator("#hits")).toHaveText("1");
   await expect(page.locator("#count")).toContainText("500");
   await page.getByLabel("右リール停止").click();
-  await expect(page.locator("#awardArt")).toBeHidden();
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   await expect(page.locator(".spinning")).toHaveCount(2);
 });

@@ -40,7 +40,7 @@ test("先バレと一発告知の点灯はリロードで復元し第三停止�
     await expect(led).toBeHidden();
   }
 });
-test("AT専用の選曲だけを保存し、上位ATの自動選曲に戻せる", async ({
+test("AT選曲は保存してもプロローグは155 BPMのまま。上位ATの自動選曲に戻せる", async ({
   page,
 }, info) => {
   const errors: string[] = [];
@@ -63,6 +63,10 @@ test("AT専用の選曲だけを保存し、上位ATの自動選曲に戻せる"
   await page.click("#lowerPanel");
   await expect(stage).toHaveAttribute("data-zone", "at");
   await expect(stage).toHaveAttribute("data-music", "rush");
+  // The stage retains the selected AT arrangement. Animation timing follows
+  // the full-length bonus recording until the prologue has ended.
+  const bonusBeat = 60_000 / 155 + "ms";
+  await expect(stage).toHaveCSS("--beat", bonusBeat);
   await page.reload();
   await expect(stage).toHaveAttribute("data-music", "rush");
   await page.click("#menu");
@@ -75,7 +79,7 @@ test("AT専用の選曲だけを保存し、上位ATの自動選曲に戻せる"
   await page.selectOption("#setlist", "auto");
   await page.click("#ok");
   await expect(stage).toHaveAttribute("data-music", "upper");
-  await expect(stage).toHaveCSS("--beat", "312.5ms");
+  await expect(stage).toHaveCSS("--beat", bonusBeat);
   await expect(page.locator("#backdrop video")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

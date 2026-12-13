@@ -217,29 +217,41 @@ async function pendingReveal(page: Page, flag: "bonus" | "cz") {
   expect((await read(page)).revealStops).toHaveLength(0);
 }
 
-test("予告音は次のレバーで1度。成功表示で繰り返さず、本回転の停止を妨げない", async ({
-  page,
-}) => {
-  await pendingReveal(page, "bonus");
-  await page.clock.runFor(1050);
-  await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
-  await expect(page.locator(".frame")).toHaveAttribute(
-    "data-reveal",
-    "session",
+for (const [flag, end] of [
+  ["bonus", "ボーナス確定ジングルの開始"],
+  ["cz", "CZ本回転の最初の停止"],
+] as const) {
+  test(
+    "予告音は次のレバーで1度だけ鳴り、" + end + "で止まる",
+    async ({ page }) => {
+      await pendingReveal(page, flag);
+      await page.clock.runFor(1050);
+      await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
+      await expect(page.locator(".frame")).toHaveAttribute(
+        "data-reveal",
+        "session",
+      );
+      expect((await read(page)).revealStops).toHaveLength(0);
+      await page.clock.runFor(3100);
+      await expect(page.locator("#awardArt")).toHaveAttribute(
+        "data-kind",
+        flag,
+      );
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      expect((await read(page)).revealStops).toEqual(
+        flag === "bonus" ? [0] : [],
+      );
+      await press(page, "2");
+      await expect(page.locator(".spinning")).toHaveCount(2);
+      await stopped(page, ["reveal"]);
+      await press(page, "13");
+      await page.click("#lowerPanel");
+      await page.click("#lowerPanel");
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      await stopped(page, ["reveal"]);
+    },
   );
-  await page.clock.runFor(3100);
-  await expect(page.locator("#awardArt")).toHaveAttribute("data-kind", "bonus");
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  expect((await read(page)).revealStops).toHaveLength(0);
-  await press(page, "2");
-  await expect(page.locator(".spinning")).toHaveCount(2);
-  await stopped(page, ["reveal"]);
-  await press(page, "13");
-  await page.click("#lowerPanel");
-  await page.click("#lowerPanel");
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  await stopped(page, ["reveal"]);
-});
+}
 
 for (const action of ["skip", "menu"]) {
   test(

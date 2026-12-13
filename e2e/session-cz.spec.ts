@@ -214,8 +214,19 @@ test("BONUSの期待演出からレバーで花を揃える。演出オフ・視
     await forceDetails(page, "cz", { result: "now", game: "2", lock: "3" });
     await page.click("#lowerPanel");
     await press(page);
-    await expect(page.locator("#suspense")).toBeVisible();
+    // Forcing a new contest interrupts the current bonus. Only its
+    // result and the teaser may appear before the next accepted lever.
+    const result = page.locator("#bonusResult");
+    await expect(result).toBeVisible();
+    await expect(result).toHaveAttribute(
+      "data-kind",
+      reduced ? "opening" : "bonus",
+    );
+    await expect(result).toContainText("まだ続く…!?");
+    await expect(page.locator("#suspense")).toBeHidden();
+    await expect(page.locator("#awardArt")).toBeHidden();
     await page.click("#lowerPanel");
+    await expect(result).toBeHidden();
     await expect(page.locator("#awardArt")).toContainText("プロローグBONUS");
     await expect(page.locator(guide)).toHaveCount(0);
     await expect(page.locator(".spinning")).toHaveCount(3);

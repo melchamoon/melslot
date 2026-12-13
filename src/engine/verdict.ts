@@ -1,12 +1,25 @@
 import { inPractice } from "./practice.ts";
 import { isBonus } from "./rules.ts";
-import type { Clip, GameState, Spin, Verdict } from "./types.ts";
+import type { BonusNotice, Clip, GameState, Spin, Verdict } from "./types.ts";
 
 type Win = Extract<Verdict, { won: true }>;
 // A return to upper RUSH without a bonus is a success card only.
 export function alignsReels(verdict: Verdict | null | undefined) {
   return !!verdict?.won && verdict.kind !== "upper";
 }
+// Only a new bonus earns a screen and a jingle. Neither entering a CZ
+// nor returning straight to upper AT is itself a bonus.
+export function isBonusNotice(
+  verdict: Verdict | null | undefined,
+): verdict is BonusNotice {
+  return (
+    !!verdict?.won &&
+    (verdict.kind === "opening" ||
+      verdict.kind === "legend" ||
+      isBonus(verdict.kind))
+  );
+}
+
 type Contest = Extract<Verdict, { won: false }>["kind"];
 
 // Capture the last actual challenge before settlement changes the zone.
@@ -21,7 +34,7 @@ export function finalContest(s: GameState, spin: Spin): Contest | null {
   return null;
 }
 
-function checkedAward(kind: Win["kind"], clip: Clip | ""): Win | null {
+export function checkedAward(kind: Win["kind"], clip: Clip | ""): Win | null {
   if (
     (clip === "session" && ["cz", "high", "extra"].includes(kind)) ||
     ((kind === "opening" || kind === "upper") && clip === "live") ||
@@ -85,12 +98,19 @@ function oldTarget({ kind }: Win) {
 }
 
 export function restoreVerdict(s: GameState, saved: GameState) {
+  // An in-flight result is authoritative, including saves from before
+  // the notice field existed. After settlement only the saved notice
+  // identifies the old award: the mode and next verdict may have changed.
+  const active = readVerdict(
+    saved.spin ? saved.spin.verdict : saved.bonusNotice,
+  );
+  s.bonusNotice =
+    (saved.spin || s.games) && isBonusNotice(active) ? active : null;
   const pending = readVerdict(s.verdict);
   s.verdict = null;
   if (saved.spin) {
     if (s.spin) {
-      const shown = readVerdict(s.spin.verdict);
-      if (shown) s.spin.verdict = shown;
+      if (active) s.spin.verdict = active;
       else delete s.spin.verdict;
     }
     return;

@@ -88,4 +88,5 @@ export function stopCabinetSamples() {
   stopSample("reveal");
   stopSample("freeze");
   stopSample("power");
+  stopSample("session");
 }

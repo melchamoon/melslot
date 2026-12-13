@@ -2,11 +2,14 @@ import type { Locator } from "@playwright/test";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "./fixtures.ts";
 
+const bonusCredit = "ボーナス　最高のスリルを抱きしめて";
 const credit = "効果音：hitoshi by Senses Circuit";
 const homepage = "https://www.senses-circuit.com/";
 const music = [
   ["hitoshi", "前兆　ループ#160", "loop160"],
   ["hitoshi", "上位CZ　ループ#158", "loop158"],
+  ["hitoshi", "ボーナス確定　ジングル#24", "jingle-24"],
+  ["hitoshi", "ボーナス終了　ジングル#22", "jingle-22"],
   ["TAZ", "CZ　ループTAZ#04", "loop-taz-04"],
   ["TAZ", "AT　ループTAZ#1", "loop-taz-01"],
 ];
@@ -43,6 +46,17 @@ for (const [edition, path] of [
       await expect(sound).toBeHidden();
       await panel.locator("summary").click();
       await expect(sound).toHaveAttribute("href", homepage);
+      const original = panel.getByText(bonusCredit, { exact: true });
+      await expect(original).toBeVisible();
+      await expect
+        .poll(() =>
+          original.evaluate(
+            (el) => el.scrollWidth <= el.parentElement!.clientWidth,
+          ),
+        )
+        .toBe(true);
+      if (standalone)
+        await expect(page.locator("#notices")).toContainText(bonusCredit);
       for (const [artist, track, id] of music) {
         const name = "BGM：" + artist + " by Senses Circuit";
         const section = panel
@@ -66,7 +80,7 @@ for (const [edition, path] of [
       );
       await expect(font).toContainText("SIL Open Font License 1.1");
       const links = panel.getByRole("link");
-      await expect(links).toHaveCount(7);
+      await expect(links).toHaveCount(9);
       for (const link of await links.all()) {
         await link.evaluate((el) => el.scrollIntoView({ block: "center" }));
         await expect(link).toBeInViewport({ ratio: 0.99 });

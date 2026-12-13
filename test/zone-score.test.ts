@@ -29,7 +29,7 @@ await test("遊技用の4曲は元のフレーム数でループし、曲と譜�
   );
 });
 
-await test("予告、CZ、ATは遊技曲、プロローグ・手動選曲・ボーナスは既存曲。告知前に切替なし", () => {
+await test("前兆・CZ・ATを分け、プロローグと全ボーナスは原曲。前の画面では曲変更なし", () => {
   const s = initial();
   const next = () => musicPlan(s).mode;
   s.boost = 13;
@@ -43,7 +43,7 @@ await test("予告、CZ、ATは遊技曲、プロローグ・手動選曲・ボ�
   s.bonusType = "opening";
   assert.equal(next(), "session");
   delete s.scene;
-  assert.equal(next(), "rush");
+  assert.equal(next(), "originalBonus");
   s.mode = "rush";
   assert.equal(next(), "live");
   s.upper = true;
@@ -54,7 +54,11 @@ await test("予告、CZ、ATは遊技曲、プロローグ・手動選曲・ボ�
   assert.equal(next(), "festival");
   s.mode = "bonus";
   s.bonusType = "blue";
-  assert.equal(next(), "bonus");
+  assert.equal(next(), "originalBonus");
   s.mode = "legend";
-  assert.equal(next(), "legend");
+  assert.equal(next(), "originalBonus");
+  assert.equal(musicPlan(s).bpm, 155);
+  s.mode = "bonus";
+  s.bonusType = "legend";
+  assert.equal(next(), "originalBonus");
 });

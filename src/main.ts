@@ -2,11 +2,12 @@ import { $ } from "./dom.ts";
 import { debugBuild } from "./build.ts";
 import { setupDebug } from "./debug/menu.ts";
 import { cancelAwardView, lightAward, showAward } from "./award-view.ts";
+import { showBonusResult } from "./bonus-result.ts";
 import { showFailure } from "./failure.ts";
 import { showSuspense } from "./suspense.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { practiceDisplay } from "./engine/practice.ts";
-import { signalFor } from "./engine/signal.ts";
+import { payoutCue, signalFor } from "./engine/signal.ts";
 import { alignsReels } from "./engine/verdict.ts";
 import { clearLightGuide } from "./light-guide.ts";
 import type { Snapshot } from "./engine/types.ts";
@@ -34,10 +35,13 @@ import { locations, place } from "./story.ts";
 import { practiceStage, practiceCount } from "./practice-scene.ts";
 import {
   pick,
+  beginBonusFanfare,
+  endBonusFanfare,
   syncSound,
   unlock,
   levels,
   playLane,
+  playSample,
   lever,
   chime,
 } from "./audio.ts";
@@ -77,11 +81,19 @@ function warn(text: string) {
   $("warning").textContent = text;
   $("warning").hidden = false;
 }
+// Only a new, visible card plays a jingle. Loading a card restores its
+// silence; a resolved wager can already exist behind the moving guide.
+function bonusSound(fresh: boolean) {
+  if (s.bonusResult) beginBonusFanfare(fresh, "result");
+  else if (s.bonusNotice) beginBonusFanfare(fresh, "notice");
+  else endBonusFanfare();
+}
 function load() {
   try {
     const saved = restore(localStorage);
     if (!saved) return false;
     ({ s, sound } = saved);
+    bonusSound(false);
     debug?.restore(saved.debug);
     Object.assign(levels, saved.levels);
     if (saved.recovered) warn("予備データから復元しました");
@@ -124,6 +136,7 @@ const reveal = reelReveal(
   reels,
   () => {
     delete s.scene;
+    bonusSound(true);
     resume();
   },
   () => lightAward(s),
@@ -149,6 +162,7 @@ function update() {
     reveal.cancel();
     cancelAwardView();
     if (s.spin) delete s.scene;
+    bonusSound(false);
     syncSound(sound, s);
   }
   if (paused) stopCabinetSamples();
@@ -205,10 +219,13 @@ function update() {
   const lock = showMotion(view, reveal.active);
   setScene(view, reveal.active, s, automatic());
   showFailure(s);
-  showAward(s, !reveal.active && !showing());
+  showAward(s, !reveal.active && !showing() && !s.bonusResult);
+  showBonusResult(s, !showing());
   stageFilm(
     view,
     showing() ||
+      !!s.bonusNotice ||
+      !!s.bonusResult ||
       $("panel").open ||
       !$("recap").hidden ||
       speed > 1 ||
@@ -261,8 +278,10 @@ function play() {
   }
   const from = s.positions.slice();
   const held = s.scene;
-  const previous = held ? s.lastClip : "";
+  const previous = held || s.bonusResult ? s.lastClip : "";
+  const finale = !!s.bonusResult && previous === "finale";
   if (!(debug ? debug.startSpin() : start(s))) return;
+  endBonusFanfare();
   delete s.scene;
   clearSceneChange();
   stopCabinetSamples();
@@ -290,12 +309,14 @@ function play() {
         debug.preferences.autoPause,
       );
     if (align) reveal.start(from, verdict.clip === "session");
+    if (!reveal.active) bonusSound(true);
     if (align && !reveal.active) {
       delete s.scene;
       syncSound(sound, s);
     }
     update();
-    if (!reveal.active && alignsReels(verdict)) lightAward(s, true);
+    if (!reveal.active && !s.bonusNotice && alignsReels(verdict))
+      lightAward(s, true);
     return;
   }
   if (verdict && !verdict.continued) {
@@ -303,9 +324,10 @@ function play() {
     update();
     return;
   }
-  const film = !!introClip(s, previous);
+  const film = finale || !!introClip(s, previous);
   const change = !auto ? captureSceneChange(s, film, !!held) : undefined;
-  playPracticeIntro(s, previous, resume);
+  if (finale && s.moviesMode !== "off") playMovie("finale", resume);
+  else playPracticeIntro(s, previous, resume);
   update();
   change?.();
 }
@@ -348,7 +370,11 @@ function halt(i: number) {
     debug?.finishSpin();
     debug?.auto.result(s, s.verdict ? "never" : debug.preferences.autoPause);
     if (before) holdScene(s, before);
-    const clip = s.verdict || deferredMovie(s.lastClip) ? "" : s.lastClip;
+    bonusSound(true);
+    const clip =
+      s.bonusResult || s.bonusNotice || s.verdict || deferredMovie(s.lastClip)
+        ? ""
+        : s.lastClip;
     syncSound(sound, s);
     if (clip) {
       if (!auto) change = captureSceneChange(s, true);
@@ -361,8 +387,10 @@ function halt(i: number) {
         s.legend.value >= 300 ||
           (previousMode === "legend" && s.mode === "bonus"),
       );
-    } else if (!s.verdict && (s.pay || s.replay))
-      chime(s.replay ? "replay" : s.pay === 15 ? "bell" : "rare");
+    }
+    const cue = payoutCue(s, spin);
+    if (cue === "session") playSample(cue);
+    else if (cue && !clip && !s.legend?.value) chime(cue);
   }
   save();
   update();
@@ -413,6 +441,7 @@ function importSave(next: Snapshot) {
   }
   cancelAwardView();
   ({ s, sound } = next);
+  bonusSound(false);
   debug?.restore(next.debug);
   Object.assign(levels, next.levels);
   $("warning").hidden = true;

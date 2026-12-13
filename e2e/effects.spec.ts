@@ -111,9 +111,13 @@ test("演出オフとモーション抑制は景品や遊技の進行に影響�
   await finish(page);
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator("#reels img")).toHaveCount(12);
-  await expect(page.locator("#suspense")).toBeVisible();
+  // The forced CZ ends the prologue on its first actual game. The result
+  // carries the question until the following lever reveals that CZ.
+  await expect(page.locator("#suspense")).toBeHidden();
+  await expect(page.locator("#bonusResult")).toContainText("まだ続く…!?");
   await expect(page.locator(".lcd>video")).toBeHidden();
   await page.click("#lowerPanel");
+  await expect(page.locator("#bonusResult")).toBeHidden();
   await expect(page.locator("#count")).toHaveText("残り 8 G");
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);

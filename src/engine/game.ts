@@ -27,7 +27,8 @@ import {
   homeCenters,
 } from "./reels.ts";
 import { defaultSetting, roles, isBonus, isRole, isFlag } from "./rules.ts";
-import { finalContest, settleVerdict } from "./verdict.ts";
+import { finalContest, isBonusNotice, settleVerdict } from "./verdict.ts";
+import { activeBonus, settleBonus } from "./bonus-result.ts";
 import { settle, finishLegacyDraw } from "./settlement.ts";
 export { roles, flags, symbols } from "./rules.ts";
 export function initial(): GameState {
@@ -50,6 +51,9 @@ export function initial(): GameState {
     positions: homePositions.slice(),
     lastRole: "",
     verdict: null,
+    bonusNotice: null,
+    bonusProgress: null,
+    bonusResult: null,
     replay: false,
     pay: 0,
     spin: null,
@@ -185,6 +189,8 @@ export function start(
   s.common = false;
   s.lastRole = "";
   const verdict = beginReels(s);
+  s.bonusResult = null;
+  s.bonusNotice = isBonusNotice(verdict) ? verdict : null;
   if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
   if (force || czPreset) s.forced++;
   let revive = false;
@@ -318,8 +324,10 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   s.games++;
   const result = beforeStop(s, spin);
   const contest = finalContest(s, spin);
+  const bonus = activeBonus(s);
   settle(s, spin);
   s.verdict = settleVerdict(s, contest);
+  settleBonus(s, spin, bonus);
   afterStop(s, result);
   if (s.lastClip) s.movies[s.lastClip] = (s.movies[s.lastClip] || 0) + 1;
   if (s.games % 10 === 0) {

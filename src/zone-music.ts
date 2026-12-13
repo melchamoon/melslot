@@ -1,11 +1,16 @@
 import { inPractice, practiceDisplay } from "./engine/practice.ts";
 import type { GameState } from "./engine/types.ts";
+import { bonusBpm, loadBonusTrack } from "./bonus-track.ts";
 import { gameZone } from "./engine/zone.ts";
 import { displayedScene } from "./scene-view.ts";
 import { songTracks, type Track, tracks } from "./tracks.ts";
 import { isPart, type Part, parts, readPart, readScore } from "./zone-score.ts";
 
-export type Music = Track | Part;
+export type Music = Track | Part | "originalBonus";
+
+function autoLive(s: GameState) {
+  return s.mode === "rush" && s.setlist === "auto" && !s.legend;
+}
 
 // A held scene belongs to the previous spin, even after the real state has
 // advanced. Never let the song, tempo or a preload announce the next prize.
@@ -13,11 +18,16 @@ export function musicPlan(state: GameState) {
   const s = displayedScene(state);
   const track = originalScore(s);
   let mode: Music = track;
-  if (track === "chance") mode = "rehearsal";
+  if (s.mode === "bonus" || s.mode === "legend") mode = "originalBonus";
+  else if (track === "chance") mode = "rehearsal";
   else if (track === "cz") mode = s.mode === "extra" ? "festival" : "session";
-  else if (s.mode === "rush" && s.setlist === "auto" && !s.legend)
-    mode = "live";
-  const bpm = isPart(mode) ? parts[mode].bpm : tracks[mode][1];
+  else if (autoLive(s)) mode = "live";
+  const bpm =
+    mode === "originalBonus"
+      ? bonusBpm
+      : isPart(mode)
+        ? parts[mode].bpm
+        : tracks[mode][1];
   return { track, mode, bpm };
 }
 
@@ -71,4 +81,18 @@ export function loadPart(part: Part) {
 }
 export function prepareMusic() {
   if (!sheet) score().catch(() => {});
+}
+
+// Only a completed bonus with no pending result can warm the AT loop.
+// Keep the current scene and the active audio target untouched until start().
+export function prepareReturn(s: GameState) {
+  if (s.bonusResult && !s.verdict && autoLive(s))
+    loadPart("live").catch(() => {});
+}
+
+// The full stereo song occupies about 61 MiB when decoded at 44.1 kHz.
+// Release references to the previous zone loops before warming it up.
+export function bonusSong() {
+  decoded.clear();
+  return loadBonusTrack();
 }

@@ -1,4 +1,4 @@
-import type { GameState } from "./types.ts";
+import type { GameState, Spin } from "./types.ts";
 import { isBonus } from "./rules.ts";
 
 // Read the existing lever draw. A reload can light the same lamp without
@@ -20,4 +20,22 @@ export function signalFor(s: GameState) {
   if (win || phrase || hold || event === "hold" || event === "prelude")
     return "headsUp";
   return "";
+}
+
+// A session win pays one real line even while the separate CZ/bonus
+// verdict is hidden. The flowers on the following lever are only a reveal.
+export function payoutCue(s: GameState, spin: Spin) {
+  const { role, stopped } = spin;
+  if (
+    s.spin ||
+    stopped.length !== 3 ||
+    role !== s.lastRole ||
+    s.bonusNotice ||
+    s.bonusResult
+  )
+    return "";
+  if (role === "chance" || role === "strong") return s.pay > 0 ? "session" : "";
+  if (s.verdict) return "";
+  if (role === "replay" && s.replay) return "replay";
+  return role === "bell" && s.pay > 0 ? "bell" : "";
 }

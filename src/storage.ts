@@ -21,6 +21,7 @@ import { validLive, validSummary } from "./engine/results.ts";
 import { validAttack } from "./engine/attack.ts";
 import { library } from "./collection.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
+import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
 import { restoreReels } from "./engine/reels.ts";
 import { isRole } from "./engine/rules.ts";
@@ -403,6 +404,7 @@ function normalize(saved: Snapshot): Snapshot {
     s.upper &&
     s.left === 50;
   restoreEarnedV(s);
+  restoreBonus(s, saved.s);
   restoreScene(s, saved.s.scene);
   const levels: Partial<Levels> = {};
   for (const k of ["fx", "music"] as const) {

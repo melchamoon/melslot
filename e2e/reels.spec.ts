@@ -255,7 +255,23 @@ for (const [flag, color] of [
       await page.keyboard.press("2");
       await expect(page.locator(".spinning")).toHaveCount(2);
       await page.clock.fastForward(125);
-      await expect(page.locator("#awardArt")).toBeHidden();
+      const card = page.locator("#awardArt[data-confirmed]");
+      await expect(card).toBeVisible();
+      await page.keyboard.press("3");
+      await expect(card).toBeVisible();
+      await page.keyboard.press("1");
+      await expect(card).toBeVisible();
+      expect((await read(page)).bonusNotice).toEqual(prior.verdict);
+      await page.reload();
+      await expect(card).toBeVisible();
+      await expect(
+        page.locator(".light-guide,.frame[data-reveal]"),
+      ).toHaveCount(0);
+      await forceNext(page, "miss");
+      await page.click("#lowerPanel");
+      await expect(card).toBeHidden();
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      expect((await read(page)).bonusNotice).toBeNull();
     },
   );
 }

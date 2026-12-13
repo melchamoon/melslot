@@ -6,6 +6,7 @@ declare global {
     cabinetAudio: {
       loaded: number[];
       music: number[];
+      bonusLoops: number;
       boosts: number;
       muted: boolean;
     };
@@ -18,6 +19,7 @@ export function observeBank() {
   const audio: Window["cabinetAudio"] = (window.cabinetAudio = {
     loaded: [] as number[],
     music: [] as number[],
+    bonusLoops: 0,
     boosts: 0,
     muted: true,
   });
@@ -34,7 +36,15 @@ export function observeBank() {
   const sources = AudioBufferSourceNode.prototype;
   sources.start = new Proxy(Reflect.get(sources, "start"), {
     apply(start, node: AudioBufferSourceNode, args: number[]) {
-      if (node.loop && node.buffer) audio.music.push(node.buffer.length);
+      if (node.loop && node.buffer) {
+        audio.music.push(node.buffer.length);
+        if (
+          node.buffer.numberOfChannels === 2 &&
+          node.buffer.sampleRate === 44100 &&
+          Math.abs(node.loopEnd - 180.82) < 0.15
+        )
+          audio.bonusLoops++;
+      }
       if (node.buffer && Math.abs(node.buffer.duration - 0.888) < 0.05) {
         audio.boosts++;
         const output = node.context.destination;
@@ -54,9 +64,9 @@ export async function expectBank(page: Page) {
     Math.random = () => 0.001;
   });
   const read = () => page.evaluate(() => window.cabinetAudio);
-  await expect.poll(async () => (await read()).loaded.length).toBe(4);
+  await expect.poll(async () => (await read()).loaded.length).toBe(7);
   const before = await read();
-  for (const seconds of [0.888, 0.966, 1.279, 4.726]) {
+  for (const seconds of [0.888, 0.966, 1.279, 1.523, 3.97, 4.465, 4.726]) {
     expect(before.loaded.some((n) => Math.abs(n - seconds) < 0.07)).toBe(true);
   }
   expect(before.boosts).toBe(0);
@@ -99,4 +109,12 @@ export async function expectOfflineAward(page: Page) {
   await expect(page.locator("#hits")).toHaveText("1");
   await expect(page.locator("#coins")).toHaveText("496");
   await expect(page.locator(".spinning")).toHaveCount(3);
+  // Even after restoring a win offline the notice stays silent. Only the
+  // following lever starts the full stereo recording, never the short fallback.
+  const loops = () => page.evaluate(() => window.cabinetAudio.bonusLoops);
+  for (const key of "123") await page.keyboard.press(key);
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  expect(await loops()).toBe(0);
+  await page.click("#lowerPanel");
+  await expect.poll(loops, { timeout: 10000 }).toBe(1);
 }

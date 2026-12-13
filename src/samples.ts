@@ -57,7 +57,8 @@ function play(key: Cue, output: GainNode, sample?: Sample) {
     if (playing.get(key) === voice) playing.delete(key);
     if (fading.get(key) === voice) fading.delete(key);
   };
-  source.start();
+  if (sample.offset) source.start(0, sample.offset);
+  else source.start();
 }
 export function playCue(key: Cue, output: GainNode) {
   stopSample(key);

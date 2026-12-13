@@ -151,6 +151,7 @@ await test("詳細CZの途中で本番へ移すと投入と履歴を保持し、
       ...settled,
       // The local lever already played this cue. A regular redraw cannot repeat it.
       verdict: null,
+      bonusNotice: flag === "at" || flag === "legend" ? settled.verdict : null,
       totalIn: settled.totalIn + 3,
       coins: settled.coins - 3,
       bet: true,

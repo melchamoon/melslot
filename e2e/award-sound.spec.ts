@@ -4,6 +4,7 @@ import { test, expect } from "./fixtures.ts";
 
 declare global {
   interface Window {
+    bonusStart: () => { guide: number; notices: number[] };
     awardNotes: () => {
       session: number;
       bonus: number;
@@ -21,6 +22,18 @@ function observeAwards() {
   const active = new Set<OscillatorNode>();
   const heard = { session: 0, bonus: 0, guide: 0 };
   let muted = true;
+  let guide = 0;
+  const notices: number[] = [];
+  window.bonusStart = () => ({ guide, notices });
+  const samples = AudioBufferSourceNode.prototype;
+  samples.start = new Proxy(Reflect.get(samples, "start"), {
+    apply(fn, node: AudioBufferSourceNode, args: number[]) {
+      // Allow for MP3 padding differences among the three decoders.
+      if (!node.loop && Math.abs((node.buffer?.duration ?? 0) - 4.465) < 0.07)
+        notices.push(performance.now());
+      return Reflect.apply(fn, node, args);
+    },
+  });
   const nodes = OscillatorNode.prototype;
   nodes.start = new Proxy(Reflect.get(nodes, "start"), {
     apply(fn, node: OscillatorNode, args: [number?]) {
@@ -42,6 +55,7 @@ function observeAwards() {
               ? "guide"
               : null;
       if (group && !active.has(node)) {
+        if (group === "guide" && !guide) guide = performance.now();
         heard[group]++;
         const out = node.context.destination;
         muted &&= out instanceof GainNode && out.gain.value === 0;
@@ -96,38 +110,63 @@ test("CZ3種は同じ12粒の高音を一度だけ鳴らし、スキップで止
     await reset(page);
   }
 });
-test("CZ成功時は導光板の音だけ。動画オフ・動き抑制時は短い2段上昇の音だけ", async ({
-  page,
-}) => {
-  for (const view of ["normal", "off", "reduce"]) {
-    await reset(page);
-    if (view === "off") {
-      await page.click("#menu");
-      await page.selectOption("#moviesMode", "off");
-      await page.click("#ok");
-    }
-    if (view === "reduce") await page.emulateMedia({ reducedMotion: "reduce" });
-    await forceDetails(page, "high", {
-      game: "2",
-      result: "now",
-      role: "bell",
-      lock: "1",
-    });
-    await round(page);
-    const guide = view === "normal";
-    expect(await read(page)).toMatchObject({
-      guide: guide ? 5 : 0,
-      bonus: guide ? 0 : 5,
-      session: 0,
-      muted: true,
-    });
-    await expect(page.locator(".lcd > .light-guide")).toHaveCount(
-      guide ? 1 : 0,
-    );
-    await page.click("#lowerPanel");
-    await expect.poll(async () => (await read(page)).active).toBe(0);
-  }
-});
+for (const [view, label] of [
+  ["normal", "通常"],
+  ["major", "軽量"],
+  ["off", "動画オフ"],
+  ["reduce", "動きの抑制"],
+]) {
+  const guide = view === "normal" || view === "major";
+  const step = guide ? "導光板3秒のあと" : "導光板を挟まず";
+  test(
+    "CZ成功の" + label + "時は" + step + "本回転と専用確定音を一度だけ開始",
+    async ({ page }) => {
+      if (view === "off" || view === "major") {
+        await page.click("#menu");
+        await page.selectOption("#moviesMode", view);
+        await page.click("#ok");
+      }
+      if (view === "reduce")
+        await page.emulateMedia({ reducedMotion: "reduce" });
+      await forceDetails(page, "high", {
+        game: "2",
+        result: "now",
+        role: "bell",
+        lock: "1",
+      });
+      await round(page);
+      expect(await read(page)).toMatchObject({
+        guide: guide ? 5 : 0,
+        bonus: 0,
+        session: 0,
+        muted: true,
+      });
+      await expect(page.locator(".lcd > .light-guide")).toHaveCount(
+        guide ? 1 : 0,
+      );
+      if (guide) {
+        expect(await page.evaluate(() => window.bonusStart().notices)).toEqual(
+          [],
+        );
+        await expect(page.locator("#awardArt")).toBeHidden();
+      }
+      await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      await expect(page.locator(".light-guide")).toHaveCount(0);
+      await expect
+        .poll(() => page.evaluate(() => window.bonusStart().notices.length))
+        .toBe(1);
+      const fresh = await page.evaluate(() => window.bonusStart());
+      if (guide) {
+        expect(fresh.guide).toBeGreaterThan(0);
+        expect(fresh.notices[0] - fresh.guide).toBeGreaterThanOrEqual(2950);
+      } else expect(fresh.guide).toBe(0);
+      await page.click("#lowerPanel");
+      expect(await page.evaluate(() => window.bonusStart())).toEqual(fresh);
+      await expect.poll(async () => (await read(page)).active).toBe(0);
+    },
+  );
+}
 test("ボーナスの動画プレビューは短い確定音を1回ずつ。停止、ミュート、SE 0で残さない", async ({
   page,
 }) => {

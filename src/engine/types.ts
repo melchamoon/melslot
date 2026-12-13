@@ -14,6 +14,16 @@ export type Verdict =
     }
   | { won: false; kind: Party | "song" | "hold"; continued?: boolean };
 export type Bonus = keyof typeof amounts;
+export type BonusNotice = Extract<Verdict, { won: true }> & {
+  kind: "opening" | Bonus | "legend";
+};
+export interface BonusResult {
+  kind: BonusNotice["kind"];
+  clip: Clip;
+  paid: number;
+  games: number;
+  partial?: true;
+}
 export type Flag = keyof typeof flags | Role;
 export type Random = () => number;
 export type Mode = "normal" | "cz" | "extra" | "rush" | "bonus" | "legend";
@@ -208,6 +218,11 @@ export interface GameState extends Preferences {
   positions: number[];
   lastRole: Role | "";
   verdict: Verdict | null;
+  // The previous result remains visible through settlement, even when
+  // the next award is already pending in verdict.
+  bonusNotice: BonusNotice | null;
+  bonusProgress: BonusResult | null;
+  bonusResult: BonusResult | null;
   replay: boolean;
   pay: number;
   spin: Spin | null;
