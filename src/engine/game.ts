@@ -65,6 +65,7 @@ export function initial(): GameState {
     upper: false,
     high: false,
     passed: false,
+    upperTicket: false,
     track: "drum",
     resume: 0,
     earned: 0,
@@ -111,7 +112,7 @@ const orders = [
   [2, 1, 0],
 ];
 function draw(mode: Mode, r: number): Role {
-  if ((r -= 1 / 16384) < 0) return "premium";
+  if ((r -= 1 / 16384) < 0) return "middleCherry";
   if ((r -= 1 / 728.2) < 0) return "strong";
   if ((r -= 1 / 89.2) < 0) return "cherry";
   if ((r -= 1 / 89.2) < 0) return "melon";
@@ -120,6 +121,16 @@ function draw(mode: Mode, r: number): Role {
   if (r < (mode === "bonus" || mode === "legend" ? 0.726 : 0.061))
     return "bell";
   return "miss";
+}
+function cherryAward(s: GameState, rng: Random): Outcome {
+  if (s.mode === "extra") return "legend";
+  if (s.mode === "normal" || s.mode === "cz")
+    return rng() < 0.125 ? "legend" : "at";
+  if (s.mode === "rush") {
+    const prize = s.hold?.prize;
+    return prize === "blue" || prize === "episode" ? prize : "double";
+  }
+  return "";
 }
 function resultCenters(role: Role, rng: Random) {
   // Preserve the three independent reel draws on a miss. Only the stop
@@ -182,7 +193,8 @@ export function start(
     }
     role =
       force === "common" ? "bell" : force === "reverse" ? "chance" : "miss";
-  } else if (isBonus(role)) event = role;
+  } else if (role === "middleCherry") event = cherryAward(s, rng);
+  else if (isBonus(role)) event = role;
   else if (s.mode === "rush") {
     rush = rushDraw(s, role, rng);
     event = rush?.event || "";
@@ -199,8 +211,10 @@ export function start(
         rng() < 0.03125))
   )
     event = "legend";
-  if (event === "legend") role = "premium";
-  else if (isBonus(event)) role = event;
+  if (role !== "middleCherry") {
+    if (event === "legend") role = "premium";
+    else if (isBonus(event)) role = event;
+  }
   const nav =
     (s.mode === "bonus" || s.mode === "legend") &&
     role === "bell" &&
@@ -243,7 +257,7 @@ export function start(
     readyForFinale(s, 15)
   )
     s.spin.afterFinale = rng() < 1 / 32;
-  if (force === "reverse") s.spin.reverse = true;
+  if (force === "reverse" || role === "middleCherry") s.spin.reverse = true;
   if (force === "lock") s.spin.lock = 3;
   else if (
     (s.mode === "cz" || s.mode === "extra") &&

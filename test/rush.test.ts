@@ -31,7 +31,7 @@ await test("楽器対応役は必ずHOLDし、確定までG数を消費しない
     assert.deepEqual(s.centers, [0, 0, 0]);
   }
 });
-await test("HOLD中の強チャンス目でダブルへ昇格", () => {
+await test("HOLD中の強セッション目でダブルへ昇格", () => {
   const s = initial();
   round(s, "hold");
   round(s, "strong");

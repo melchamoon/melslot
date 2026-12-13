@@ -53,7 +53,10 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
   await page.selectOption("#signal", "win");
   await page.click("#ok");
   await page.click("#payoutTable");
-  await expect(page.locator(".payout")).toHaveCount(9);
+  const rows = page.locator(".payout");
+  await expect(rows).toHaveCount(10);
+  for (const label of ["中段チェリー", "弱セッション目", "強セッション目"])
+    await expect(rows.filter({ hasText: label })).toHaveCount(1);
   await page.click("#ok");
   await page.click("#data");
   await page.click("#openAnalysis");

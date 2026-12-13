@@ -8,6 +8,7 @@ const floor: Partial<Record<Role, number>> = {
   melon: 300,
   cherry: 300,
   strong: 300,
+  middleCherry: 500,
 };
 export const extended = (role: Role) => (floor[role] ?? 0) >= 200;
 export function legendNote(role: Role, r: number) {
@@ -28,6 +29,7 @@ export function legendNote(role: Role, r: number) {
   return Math.max(floor[role] ?? 50, base);
 }
 export function extraNote(role: Role, r: number) {
+  if (role === "middleCherry") return 500;
   if (role === "strong") return r < 0.5 ? 100 : 300;
   if (role === "cherry" || role === "melon")
     return r < 0.625 ? 30 : r < 0.875 ? 50 : 100;
@@ -46,6 +48,7 @@ export function startLegend(s: GameState) {
   s.mode = "legend";
   s.bonusType = "legend";
   s.doubleNext = false;
+  s.upperTicket = false;
   s.hold = null;
   s.left = 7;
   s.points = 0;
@@ -97,11 +100,13 @@ export function validLegendRoll(s: GameState) {
       value >= (floor[role] ?? 50)
     );
   const validValue =
-    role === "strong"
-      ? [100, 300].includes(value)
-      : role === "cherry" || role === "melon"
-        ? [30, 50, 100].includes(value)
-        : value === 0;
+    role === "middleCherry"
+      ? value === 500
+      : role === "strong"
+        ? [100, 300].includes(value)
+        : role === "cherry" || role === "melon"
+          ? [30, 50, 100].includes(value)
+          : value === 0;
   return (
     validValue &&
     (s.left + value <= 15 ? typeof repeat === "boolean" : repeat == null)

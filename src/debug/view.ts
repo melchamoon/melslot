@@ -36,7 +36,17 @@ const groups: [string, Flag[]][] = [
   ["予告・特殊", ["reverse", "lock", "prelude", "hold", "stamp", "boost"]],
   [
     "成立役",
-    ["miss", "bell", "common", "replay", "cherry", "melon", "chance", "strong"],
+    [
+      "miss",
+      "bell",
+      "common",
+      "replay",
+      "cherry",
+      "middleCherry",
+      "melon",
+      "chance",
+      "strong",
+    ],
   ],
 ];
 

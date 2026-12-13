@@ -1,0 +1,91 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type { Flag, GameState } from "../src/engine/types.ts";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+import { snapshot } from "./support.ts";
+import { tapNote } from "../src/engine/attack.ts";
+import { winningRows, symbolAt } from "../src/engine/reels.ts";
+function play(s: GameState, flag: Flag | "", r = 0.99) {
+  assert(start(s, flag, () => r));
+  const spin = s.spin!;
+  for (const i of spin.nav || [0, 1, 2]) assert(stop(s, i));
+  return spin;
+}
+await test("弱は中段、強は上段のリプレイ・リプレイ・花と左下段チェリー", () => {
+  for (const [role, row] of [
+    ["chance", 0],
+    ["strong", -1],
+  ] as const) {
+    const s = initial();
+    play(s, role);
+    assert.deepEqual(
+      s.positions.map((p, i) => symbolAt(i, p, row)),
+      [6, 6, 7],
+    );
+    for (let i = 0; i < 3; i++)
+      assert(winningRows(role, false, i).includes(row));
+    assert.equal(symbolAt(0, s.positions[0], 1) === 2, role === "strong");
+    assert.equal(s.pay, 1);
+  }
+});
+await test("中段チェリーは1/16384で成立し、左中段に停止。初当たりと記録を復元", () => {
+  const s = initial();
+  let first = true;
+  assert(
+    start(s, "", () => {
+      if (!first) return 0.7;
+      first = false;
+      return 1 / 16384 - 1e-10;
+    }),
+  );
+  assert(stop(s, 0, 165));
+  const t = readTransfer(writeTransfer(snapshot(s))).s;
+  assert.equal(t.spin?.role, "middleCherry");
+  assert.equal(t.centers[0], 2);
+  assert(stop(t, 2));
+  assert(stop(t, 1));
+  assert.equal(t.mode, "bonus");
+  assert.equal(t.at, 1);
+  assert.equal(t.bonusType, "opening");
+  assert.equal(t.pay, 2);
+  assert.equal(
+    readTransfer(writeTransfer(snapshot(t))).s.meters[1].middleCherry,
+    1,
+  );
+  assert.equal(play(initial(), "", 1 / 16384).role, "strong");
+});
+await test("中段チェリーの特典はAT中にダブル以上と上位CZ成功、上位CZ中にDUAL DRIVE", () => {
+  const s = initial();
+  play(s, "at");
+  for (let i = 0; i < 7; i++) play(s, "bell");
+  play(s, "middleCherry");
+  assert.equal(s.bonusType, "double");
+  assert.equal(s.lastRole, "middleCherry");
+  assert.equal(s.points, 1000);
+  assert(s.upperTicket);
+  tapNote(s);
+  s.resume = 1;
+  while (s.mode === "bonus") play(s, "bell");
+  play(s, "miss");
+  assert.equal(s.mode, "extra");
+  assert(s.passed);
+  const t = readTransfer(writeTransfer(snapshot(s))).s;
+  for (let i = 0; i < 10; i++) play(t, "miss");
+  assert.equal(t.mode, "rush");
+  assert.equal(t.upper, true);
+  play(t, "extra");
+  play(t, "middleCherry");
+  assert.equal(t.mode, "legend");
+  assert.equal(t.lastRole, "middleCherry");
+  assert.equal(play(t, "middleCherry").value, 500);
+  assert.equal(t.left, 7);
+});
+await test("通常時のロングフリーズ抽選も中段チェリーの停止形を維持", () => {
+  const s = initial();
+  play(s, "middleCherry", 0.02);
+  assert.equal(s.mode, "legend");
+  assert.equal(s.at, 1);
+  assert.equal(s.centers[0], 2);
+  assert.equal(s.pay, 2);
+});

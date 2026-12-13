@@ -29,6 +29,7 @@ export function emptyMeter() {
     common: 0,
     replay: 0,
     cherry: 0,
+    middleCherry: 0,
     melon: 0,
     chance: 0,
     strong: 0,
@@ -126,8 +127,9 @@ function isCounter(v: unknown) {
 export function sanitizeMeters(source: Meters | undefined) {
   const clean: Meters = {};
   for (let n = 1; n <= 6; n++) {
-    const item = source?.[n];
-    if (!item || typeof item !== "object") continue;
+    const saved = source?.[n];
+    if (!saved || typeof saved !== "object") continue;
+    const item = Object.assign({ middleCherry: 0 }, saved);
     if (!meterNames.every((k) => isCounter(item[k]))) continue;
     if (
       item.spent > item.games * 3 ||
@@ -141,6 +143,7 @@ export function sanitizeMeters(source: Meters | undefined) {
       item.bell +
         item.replay +
         item.cherry +
+        item.middleCherry +
         item.melon +
         item.chance +
         item.strong +

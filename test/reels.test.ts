@@ -65,7 +65,8 @@ await test("各役の停止形と払出が停止順によらず一致する", ()
   for (const [flag, positions, pay] of [
     ["cherry", [16, 10, 5], 2],
     ["chance", [15, 0, 2], 1],
-    ["strong", [16, 10, 6], 1],
+    ["strong", [16, 11, 3], 1],
+    ["middleCherry", [17, 12, 12], 2],
     ["melon", [14, 14, 2], 5],
     ["blue", [1, 17, 16], 0],
   ] as const) {

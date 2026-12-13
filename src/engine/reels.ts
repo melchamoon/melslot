@@ -35,7 +35,8 @@ export function winningRows(role: Role | "", common: boolean, i: number) {
   if (role === "melon" || common) return [down[i]];
   if (role === "bell") return [-1];
   if (role === "cherry") return i === 0 ? [1] : [];
-  if (role === "strong") return i === 0 ? [1] : i === 2 ? [0] : [];
+  if (role === "middleCherry") return i === 0 ? [0] : [];
+  if (role === "strong") return i === 0 ? [-1, 1] : [-1];
   return [0];
 }
 function falseWin(positions: number[]) {
@@ -43,8 +44,8 @@ function falseWin(positions: number[]) {
     const [a, b, c] = line.map((r, i) => symbolAt(i, positions[i], r));
     return (
       (a === b && b === c) ||
-      (line === middle &&
-        ((a === 6 && b === 6 && c === 7) || (a === 1 && b === 4 && c === 5)))
+      (a === 6 && b === 6 && c === 7) ||
+      (line === middle && a === 1 && b === 4 && c === 5)
     );
   });
 }
@@ -70,7 +71,8 @@ const targets = {
   cherry: [16, 10, 5],
   melon: [14, 14, 2],
   chance: [15, 0, 2],
-  strong: [16, 10, 6],
+  strong: [16, 11, 3],
+  middleCherry: [17, 12, 12],
 };
 function preciseStop(role: "melon" | "cherry", i: number, from: number) {
   const target = aimSymbol(role, i);
@@ -89,7 +91,8 @@ function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
     elapsed === undefined && role === "miss"
       ? strips[i].indexOf(spin.centers[i])
       : s.positions[i] - Math.floor(((elapsed ?? 0) * stopCount) / period);
-  if (role === "strong" || role === "chance") return targets[role][i];
+  if (role === "strong" || role === "chance" || role === "middleCherry")
+    return targets[role][i];
   if (role === "melon" || role === "cherry")
     return elapsed === undefined
       ? targets[role][i]

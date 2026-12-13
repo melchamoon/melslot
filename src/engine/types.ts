@@ -169,6 +169,7 @@ export interface GameState extends Preferences {
   upper: boolean;
   high: boolean;
   passed: boolean;
+  upperTicket: boolean;
   track: Instrument;
   resume: number;
   earned: number;

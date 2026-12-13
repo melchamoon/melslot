@@ -142,6 +142,7 @@ function normalize(saved: Snapshot): Snapshot {
   )
     s.lives = [];
   s.retry = enabled(s.retry);
+  s.upperTicket = enabled(s.upperTicket);
   if (
     ![250, 400, 600, 750, 850, null].includes(s.ceiling) ||
     !small(s.boost, 36)

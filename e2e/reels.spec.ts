@@ -26,7 +26,7 @@ test("小役専用の発光・狙え表示はなく、全役で通常速度を�
     await page.click("#start");
     await expect(page.locator("#accent")).toHaveCount(0);
     await expect(lcd).not.toContainText(
-      /狙え|チェリー|スイカ|ベル|リプレイ|チャンス目|BAR/,
+      /狙え|チェリー|スイカ|ベル|リプレイ|セッション目|BAR/,
     );
     const strips = page.locator(".spinning .strip");
     expect(
@@ -49,7 +49,7 @@ test("小役専用の発光・狙え表示はなく、全役で通常速度を�
     await page.keyboard.press("1");
     await expect(page.locator("#accent")).toHaveCount(0);
     await expect(lcd).not.toContainText(
-      /狙え|チェリー|スイカ|ベル|リプレイ|チャンス目|BAR/,
+      /狙え|チェリー|スイカ|ベル|リプレイ|セッション目|BAR/,
     );
   }
 });
@@ -100,4 +100,36 @@ test("CZ突入は単色の逆回転フラッシュ、ATでも虹色を出さな�
     await expect(page.locator(".frame.awarded")).toHaveCount(0);
     await page.click(".lcd > video");
   }
+});
+test("中段チェリーを強制し左下段のシャッターと当選時の出目を復元", async ({
+  page,
+}, info) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.8;
+  });
+  await page.goto("/");
+  await page.click("#menu");
+  await page.selectOption("#moviesMode", "off");
+  await page.click("#ok");
+  await forceNext(page, "middleCherry");
+  await page.click("#start");
+  await page.keyboard.press("1");
+  const left = page.locator("#reels .reel").first();
+  await expect(left.locator(".cell").nth(1)).toHaveAttribute(
+    "data-symbol",
+    "2",
+  );
+  await expect(left.locator(".cell").nth(2)).toHaveClass(/shutter/);
+  await page.reload();
+  await expect(left.locator(".shutter")).toBeVisible();
+  await page.keyboard.press("2");
+  await page.keyboard.press("3");
+  await expect(page.locator("#at")).toHaveText("1");
+  await expect(page.locator("#pay")).toHaveText("2");
+  await expect(page.locator(".rewinding")).toHaveCount(0);
+  await expect(page.locator(".lcd")).not.toContainText(/チェリー|セッション目/);
+  await expect(left.locator('[data-symbol="4"]')).toHaveCount(0);
+  await page.screenshot({
+    path: "test-results/" + info.project.name + "/jackpot-cherry.png",
+  });
 });

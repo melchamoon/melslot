@@ -39,7 +39,8 @@ function beginCZ(s: GameState, type: Party) {
   s.bonusType = "";
   s.phase = "";
   s.high = type === "high";
-  s.passed = false;
+  s.passed = type === "extra" && s.upperTicket;
+  s.upperTicket = false;
   if (type === "extra") {
     if (!s.live && (s.mode === "normal" || s.mode === "cz")) {
       s.earned = 0;
@@ -61,6 +62,7 @@ function beginCZ(s: GameState, type: Party) {
 }
 function beginAT(s: GameState, track: Instrument, upper = false) {
   openLive(s);
+  s.upperTicket = false;
   s.at++;
   s.since = 0;
   s.upper = upper;
@@ -123,6 +125,7 @@ function beginBonus(
   );
 }
 function finishAT(s: GameState) {
+  s.upperTicket = false;
   closeLive(s);
   s.since = 0;
   s.returning = s.upper;
@@ -204,6 +207,14 @@ export function settle(s: GameState, spin: Spin) {
     if (s.live && nominal > s.pay)
       s.live.missed = (s.live.missed ?? 0) + nominal - s.pay;
     s.best = Math.max(s.best, s.earned);
+  }
+  if (
+    role === "middleCherry" &&
+    (s.mode === "rush" || s.mode === "bonus") &&
+    !currentLegend(s)
+  ) {
+    s.points = Math.max(1000, s.points);
+    s.upperTicket = !s.upper;
   }
   if (s.mode === "rush" && settleHold(s, spin.rush)) return;
   if (event && event !== "pass") {

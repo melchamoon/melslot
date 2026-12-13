@@ -9,7 +9,7 @@ import type {
 } from "./types.ts";
 // The active instrument sets the base level. Gifts stack until their role
 // triggers a solo. The double guarantee survives a failed solo.
-export const parts = ["リプレイ", "チェリー", "スイカ", "チャンス目"];
+export const parts = ["リプレイ", "チェリー", "スイカ", "弱セッション目"];
 export function baseSkills() {
   return [0, 0, 0, 0];
 }
