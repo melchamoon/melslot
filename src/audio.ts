@@ -1,3 +1,4 @@
+import { connectOutput } from "./output.ts";
 import type { Track } from "./tracks.ts";
 import type { Action } from "./dom.ts";
 import type { Instrument, GameState } from "./engine/types.ts";
@@ -157,7 +158,7 @@ export function unlock(on: boolean, s: GameState | Track) {
     try {
       const fresh = new AudioContext();
       master = fresh.createGain();
-      master.connect(fresh.destination);
+      connectOutput(fresh, master);
       music = fresh.createGain();
       music.connect(master);
       fx = fresh.createGain();
