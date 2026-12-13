@@ -104,7 +104,7 @@
 #attack[data-kind="countdown"] {
   background:
     radial-gradient(ellipse, #6b237bbd, #000021bf),
-    url(/assets/clear.jpg) center/cover;
+    url(/posters/countdown.jpg) center/cover;
 }
 #riff {
   color: #91f8ff;
@@ -171,7 +171,7 @@
 #attack[data-kind="double"] {
   background:
     linear-gradient(160deg, #250432c0, #560936ba),
-    url(/assets/clear.jpg) center/cover;
+    url(/posters/double.jpg) center/cover;
 }
 dialog p.hint {
   margin: 0 0 9px;

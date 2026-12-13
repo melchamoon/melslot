@@ -1,19 +1,31 @@
 import "./styles/normal-camera.css";
-import { $ } from "./dom.ts";
+import { $, element } from "./dom.ts";
+import { lastFrame } from "./scene-still.ts";
 import type { GameState } from "./engine/types.ts";
 import { asset } from "./files.ts";
 import { beat } from "./audio.ts";
 import { gameZone } from "./engine/zone.ts";
 import { showWagakki } from "./wagakki.ts";
 const deck = $("backdrop");
+const lcd = element(".lcd");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
-// The AT opening shares the payout mode but keeps its own illustrated stage.
-function camera(s: GameState) {
+// Match the still to the live camera even while a menu, reduced motion or a
+// pending media request prevents playback. The prologue keeps its AT stage.
+function camera(s: GameState, busy: boolean) {
+  if (gameZone(s) !== "bonus") {
+    delete lcd.dataset.performance;
+    return undefined;
+  }
   const left = s.scene?.left ?? s.left;
+  const angle =
+    left < 45 || s.bonusType === "double" || s.legend || s.mode === "legend"
+      ? "duo"
+      : s.track;
+  lcd.dataset.performance = angle;
   if (
+    busy ||
     s.mode !== "bonus" ||
-    gameZone(s) !== "bonus" ||
     left <= 0 ||
     s.moviesMode !== "all" ||
     s.attack ||
@@ -21,7 +33,7 @@ function camera(s: GameState) {
     reduced.matches
   )
     return undefined;
-  return left < 45 || s.bonusType === "double" ? "duo" : s.track;
+  return angle;
 }
 
 // Eight beats, rendered at 120 BPM. Align the notes with the current
@@ -39,6 +51,7 @@ function align() {
   if (Math.abs(error) > 0.145) film.currentTime = target;
 }
 function clear() {
+  deck.querySelector(".stage-still")?.remove();
   if (timer !== null) clearInterval(timer);
   if (film) {
     film.onplaying = film.onerror = null;
@@ -66,7 +79,7 @@ export function stageFilm(s: GameState, busy: boolean) {
   covered = busy;
   frameStill(s, busy);
   showWagakki(s, busy || document.hidden || reduced.matches);
-  const next = busy || document.hidden ? null : camera(s);
+  const next = camera(s, busy || document.hidden);
   if (!next) {
     if (view) clear();
     return;
@@ -76,7 +89,15 @@ export function stageFilm(s: GameState, busy: boolean) {
     if (film && film.playbackRate !== rate) film.playbackRate = rate;
     return;
   }
+  // Hold the last decoded frame of a solo while the duet buffers. Release
+  // its decoder now, then dissolve into the new angle once it is playing.
+  const still = film?.classList.contains("ready") ? lastFrame(film) : undefined;
   clear();
+  if (still) {
+    still.className = "stage-still";
+    still.setAttribute("aria-hidden", "true");
+    deck.append(still);
+  }
   view = next;
   const video = document.createElement("video");
   film = video;
@@ -87,6 +108,10 @@ export function stageFilm(s: GameState, busy: boolean) {
   video.setAttribute("aria-hidden", "true");
   video.className = "stageFilm";
   video.dataset.angle = next;
+  if (still)
+    video.addEventListener("transitionend", () => still.remove(), {
+      once: true,
+    });
   video.onplaying = () => {
     if (film !== video) return;
     video.classList.add("ready");

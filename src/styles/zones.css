@@ -33,7 +33,15 @@
   --spot: #ffda68;
 }
 [data-zone="bonus"] .lcd {
-  background-image: url(/assets/clear.jpg);
+  /* Frame zero of the same loop, including the low-motion fallback. */
+  background-color: #100d28;
+  background-image: url(/assets/stage-duo.webp);
+}
+[data-zone="bonus"] .lcd[data-performance="drum"] {
+  background-image: url(/assets/stage-drum.webp);
+}
+[data-zone="bonus"] .lcd[data-performance="guitar"] {
+  background-image: url(/assets/stage-guitar.webp);
 }
 
 @media (prefers-reduced-motion: no-preference) {
