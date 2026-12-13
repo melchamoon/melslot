@@ -268,20 +268,9 @@
   }
 }
 
-/* Only the appearance of each badge starts a movement. Numeric updates
-   must not move the player's eye away from a running reel. */
 @media (prefers-reduced-motion: no-preference) {
-  main[data-zone="normal"]:not([data-calm]) #stamp:not(:empty) {
-    animation: scene-badge 185ms ease-out;
-  }
   main[data-zone="normal"]:not([data-calm]) #event:not(:empty) {
     animation: scene-message 200ms ease-out;
-  }
-}
-@keyframes scene-badge {
-  from {
-    opacity: 0;
-    translate: 0 -0.93cqw;
   }
 }
 @keyframes scene-message {

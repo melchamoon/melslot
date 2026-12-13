@@ -1,0 +1,213 @@
+/* The lighting stays in the moving illustration's coordinate system. The
+   same two face cutouts as the concert rig protect both performers. */
+#stEnding {
+  --key: #9feaff;
+  --turn: 1;
+  --iris: calc(1.32 - 0.78 * var(--focus));
+  --shine: calc(0.32 + 0.39 * var(--focus));
+  position: absolute;
+  inset: 0;
+  mask-composite: intersect;
+  overflow: hidden;
+  pointer-events: none;
+}
+#stEnding[data-reframe] {
+  animation: concert-expose 640ms ease-in both;
+}
+#stEnding > i {
+  position: absolute;
+  display: block;
+  width: 42%;
+  margin-left: -21%;
+  transform-origin: 50% 0;
+  transform: scaleY(var(--turn)) skewX(var(--tilt)) scaleX(var(--iris));
+  opacity: var(--shine);
+  transition:
+    transform 480ms cubic-bezier(0.2, 0.68, 0.2, 1),
+    opacity 470ms ease;
+}
+#stEnding > i + i {
+  --key: #ffda9d;
+  transition-delay: 40ms;
+}
+#stEnding > i::before,
+#stEnding > i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(transparent, #000b 9%, #000a 67%, transparent);
+}
+#stEnding > i::before {
+  /* A broad, softly feathered shaft with two finer louvers at one edge. */
+  background: conic-gradient(
+    from 148deg at 50% 0,
+    transparent 10deg,
+    color-mix(in srgb, var(--key) 25%, transparent) 18deg,
+    transparent 19deg 21deg,
+    color-mix(in srgb, var(--key) 43%, transparent) 23deg,
+    transparent 24deg,
+    var(--key) 32deg,
+    transparent 54deg
+  );
+}
+#stEnding > i::after {
+  mask-image: linear-gradient(transparent, #0005 36%, #000b 92%, transparent);
+  background: conic-gradient(
+    from 173deg at 50% 0,
+    transparent,
+    var(--key) 5.5deg,
+    #fff 7deg,
+    var(--key) 7.5deg,
+    transparent 12deg
+  );
+}
+/* This set has a next act. Sweep up from the stage floor, leaving both
+   the audience and the usual instrument reflections playing normally. */
+#stEnding[data-style="pass"] {
+  --turn: -1;
+  --iris: calc(0.74 + 0.24 * var(--focus));
+  --shine: calc(0.21 + 0.18 * var(--focus));
+}
+#stEnding[data-style="close"]::before,
+#stEnding[data-style="close"]::after {
+  content: "";
+  position: absolute;
+  left: var(--metal-x);
+  top: var(--metal-y);
+  width: 34%;
+  height: 28%;
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(ellipse 43% 7%, #fffef0, transparent),
+    radial-gradient(ellipse 36% 41%, #ffc46d91, transparent);
+  opacity: calc(0.08 + var(--focus) * 0.62);
+  transition: opacity 450ms ease;
+}
+#stEnding[data-style="close"]::after {
+  opacity: 0;
+  height: 17%;
+  background:
+    radial-gradient(ellipse 48% 4%, #fff, transparent),
+    radial-gradient(ellipse 1% 36%, #fffad9, transparent),
+    radial-gradient(ellipse 9% 19%, #fffad9, #ffb36254 48%, transparent);
+}
+#stEnding > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+}
+#stEnding path {
+  opacity: 0;
+  stroke-width: 6;
+  stroke: #fffbe7;
+  stroke-linecap: round;
+  stroke-dasharray: 0.32 1.1;
+  filter: drop-shadow(0 0 6px #ffdd86) drop-shadow(0 0 10px #ff9242);
+}
+#stEnding[data-stroke="up"] path {
+  animation: st-pick-send 440ms ease-out both;
+}
+#stEnding[data-stroke="down"] path {
+  animation: st-pick-return 610ms ease-out both;
+}
+#stEnding[data-style="close"][data-stroke="down"]::after {
+  animation: st-string-resonance 650ms ease-out both;
+}
+/* Separate names restart the stroke even on two very quick stops. */
+@keyframes st-pick-return {
+  from {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+  20%,
+  63% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0.34;
+    opacity: 0;
+  }
+}
+@keyframes st-pick-send {
+  from {
+    stroke-dashoffset: 0.34;
+    opacity: 0;
+  }
+  20%,
+  63% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+@keyframes st-string-resonance {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.36);
+  }
+  38% {
+    opacity: 0.88;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.26);
+  }
+}
+/* Lower the glow sticks, let the foil settle, and take the original moving
+   lights down rather than piling one more set of spotlights on top. */
+.st-concert-house:has(#stEnding[data-style="close"]) {
+  --footlights: 0.55;
+  --haze: 0.34;
+  --sink: 1.4cqw;
+  --dusk: 0.32;
+}
+.st-concert-house:has(#stEnding[data-style="close"][data-stage="gather"]) {
+  --footlights: 0.39;
+  --haze: 0.21;
+  --sink: 2.9cqw;
+  --dusk: 0.5;
+}
+.st-concert-house:has(#stEnding[data-style="close"][data-stage="last"]) {
+  --footlights: 0.23;
+  --haze: 0.07;
+  --sink: 4.6cqw;
+  --dusk: 0.72;
+}
+.st-concert-house:has(#stEnding[data-style="close"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 65% 62% at 50% 39%,
+    transparent 24%,
+    #030517af
+  );
+  opacity: var(--dusk);
+  transition: opacity 650ms ease;
+}
+.st-concert-house:has(#stEnding[data-style="close"]) .concert-row {
+  opacity: var(--footlights);
+  translate: 0 var(--sink);
+  transition:
+    opacity 780ms ease,
+    translate 810ms ease;
+}
+.st-concert-house:has(#stEnding[data-style="close"])
+  :is(.concert-lamp, .concert-foil) {
+  opacity: var(--haze);
+  transition: opacity 730ms ease;
+}
+.st-concert-house:has(#stEnding[data-style="close"]) .concert-rig svg {
+  opacity: var(--haze);
+  transition: opacity 610ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  #stEnding {
+    display: none;
+  }
+}

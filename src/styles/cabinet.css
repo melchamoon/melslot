@@ -40,10 +40,6 @@ svg {
 button:active:enabled {
   filter: brightness(0.84);
 }
-/* Only physical keys on the cabinet travel when pressed. */
-.stops button:active:enabled {
-  transform: translateY(0.6cqw);
-}
 .close-button {
   display: grid;
   place-items: center;

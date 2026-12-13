@@ -1,6 +1,7 @@
 import { $, element } from "./dom.ts";
 import { challengeFrame } from "./challenge-scenes.ts";
 import { stageChallenge } from "./challenge-view.ts";
+import { showPracticeCamera } from "./practice-camera.ts";
 import "./styles/practice-score.css";
 import { symbolNames, symbolSource } from "./symbols.ts";
 import {
@@ -161,6 +162,13 @@ export function displayPractice(cabinet: HTMLElement, s: GameState) {
   // finished pose, without striking the lamp again on BET or menu close.
   const calm = cabinet.hasAttribute("data-calm");
   strike(badge && training ? c : null, !s.spin, calm);
+  const lesson = training && !atEnd && !practiceChange(s) && (s.spin || badge);
+  showPracticeCamera(
+    s,
+    s.spin?.stopped.length,
+    lesson ? c.course : undefined,
+    calm,
+  );
   result.hidden = !badge;
   stageChallenge(
     challengeFrame(c, s.spin?.stopped.length, songEnded(s)),

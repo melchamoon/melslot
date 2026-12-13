@@ -1,0 +1,121 @@
+/* The metal strip stays inside the existing gap between reels and controls.
+   Reserve the width of two digits so the label stays put at 9 → 10. */
+.meter > div:last-child {
+  position: relative;
+  height: 100%;
+  flex: none;
+}
+.meter #pay {
+  /* Two 0.04em spaces plus 0.02em for glyph rounding at small sizes. */
+  flex: none;
+  inline-size: calc(2ch + 0.1em);
+  text-align: right;
+  color: #ffb575;
+  text-shadow:
+    0 0.27cqw #532208,
+    0 0 0.85cqw #fb732645;
+}
+.meter #coins {
+  color: #ffe09a;
+  text-shadow:
+    0 0.27cqw #5e320e,
+    0 0 0.85cqw #f6983045;
+}
+.meter .coin {
+  position: relative;
+  flex: none;
+  background:
+    linear-gradient(128deg, transparent 25%, #ffffde91 40%, transparent 53%),
+    linear-gradient(150deg, #ffedab, #de911e 42%, #ffdc76 72%, #ba6c09);
+  box-shadow:
+    inset 0 0 0 0.28cqw #805311,
+    0 0.24cqw 0 #694712;
+}
+.meter > div:last-child::before,
+.meter .payout-rail {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.06cqw;
+  height: 0.54cqw;
+  pointer-events: none;
+}
+.meter > div:last-child::before {
+  content: "";
+  background: linear-gradient(
+    90deg,
+    #8b744708,
+    #b1996b4d 20%,
+    #8475584d 84%,
+    #af986018
+  );
+  border-radius: 0.16cqw;
+  box-shadow: inset 0 0.18cqw 0 #08090d9c;
+}
+.meter .payout-rail {
+  display: none;
+  direction: rtl;
+  grid-template-columns: repeat(var(--slots), minmax(0, 1fr));
+  gap: 0.33cqw;
+}
+.payout-rail > i {
+  display: block;
+  border-radius: 0.12cqw;
+  background: linear-gradient(#f9d694, #ce883e 68%, #995516);
+}
+.payout-rail > i:last-child {
+  background: linear-gradient(#fffde3, #ffe298 65%, #ffbd69);
+  box-shadow: 0 0 0.47cqw #f2a349b0;
+}
+
+/* Each medal lights one tick. A single highlight travels around the rim
+   when the final tick arrives; the M and both numbers remain motionless. */
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm], [inert]) .meter {
+    & .payout-rail {
+      display: grid;
+    }
+    &[data-deposit] .payout-rail {
+      animation: payout-tail 360ms ease-in both;
+    }
+    &[data-deposit] .coin::after {
+      content: "";
+      position: absolute;
+      inset: -0.4cqw;
+      pointer-events: none;
+      border-radius: 50%;
+      background: conic-gradient(
+        from 6deg,
+        transparent 4%,
+        #ffffdb 16%,
+        #fff 25%,
+        #fff4ca 31%,
+        transparent 47%
+      );
+      mask: radial-gradient(closest-side, transparent 60%, #000 79%);
+      animation: payout-rim 316ms cubic-bezier(0.2, 0.62, 0.34, 1) both;
+    }
+  }
+}
+@keyframes payout-tail {
+  0%,
+  18% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes payout-rim {
+  0% {
+    opacity: 0;
+    transform: rotate(22deg);
+  }
+  28%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-181deg);
+  }
+}

@@ -1,0 +1,99 @@
+/* Keep the short side clear of the longest venue name and the game count.
+   Notches and a row of perforations divide the ticket from its counterfoil. */
+.lcd > #stamp:not(:empty) {
+  position: absolute;
+  top: 1.1cqw;
+  right: 22cqw;
+  z-index: 2;
+  pointer-events: none;
+  color: #fff6dd;
+  filter: drop-shadow(0 0.31cqw 0.38cqw #150a16a6);
+}
+.stamp-stub {
+  --paper: #fff1ca;
+  --ink: #b4264e;
+  display: grid;
+  grid-template-columns: 18.7cqw 13.1cqw;
+  align-items: center;
+  height: 5.85cqw;
+  border-radius: 0.8cqw;
+  background: linear-gradient(104deg, #ffe2a8, var(--paper) 42%, #ffebbc);
+  mask:
+    radial-gradient(circle at 0 50%, transparent 0.69cqw, black 0.82cqw) left /
+      50.1% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent 0.69cqw, black 0.82cqw)
+      right / 50.1% 100% no-repeat;
+}
+.stamp-stub span {
+  display: grid;
+  grid-template-columns: repeat(6, 2cqw);
+  gap: 0.37cqw 0.55cqw;
+  justify-content: center;
+}
+.stamp-stub i {
+  height: 2cqw;
+  border-radius: 50%;
+  background: #f2d097;
+  box-shadow: inset 0 0 0 max(0.19cqw, 0.65px) #a26646;
+}
+.stamp-stub i[data-ink] {
+  background: var(--ink);
+  box-shadow: none;
+  clip-path: polygon(
+    50% 0,
+    63% 17%,
+    86% 13%,
+    84% 37%,
+    100% 50%,
+    84% 63%,
+    86% 87%,
+    63% 83%,
+    50% 100%,
+    37% 83%,
+    14% 87%,
+    16% 63%,
+    0 50%,
+    16% 37%,
+    14% 13%,
+    37% 17%
+  );
+}
+.stamp-stub b {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  padding-right: 0.5cqw;
+  background:
+    radial-gradient(circle at 0 50%, var(--paper) 0.32cqw, transparent 0.4cqw)
+      left / 100% 1.17cqw repeat-y,
+    #8b2346;
+  color: white;
+  font:
+    800 3.55cqw/1 Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.stamp-stub[aria-valuenow="12"] b {
+  background-color: #552041;
+  color: #ffe396;
+}
+/* The first public result already announces the new card. Explain the
+   reward beside that announcement, above the portraits, for this turn. */
+.lcd > #stamp[data-issued]:not(:empty) {
+  z-index: 6;
+  top: 2.1cqw;
+  right: 3cqw;
+  display: grid;
+  justify-items: end;
+  gap: 0.53cqw;
+}
+#stamp small {
+  border-radius: 0.48cqw;
+  padding: 0.34cqw 1.27cqw;
+  color: #ffedc7;
+  background: #24132aee;
+  white-space: nowrap;
+  font-size: 3.21cqw;
+  line-height: 1.32;
+  font-weight: 750;
+}

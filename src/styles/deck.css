@@ -55,39 +55,119 @@
   width: 15cqw;
   height: 100%;
 }
+.stops button:active:enabled {
+  filter: none;
+}
 .stops button:before,
 .stops button:after {
   content: "";
   grid-area: 1/1;
-  width: 7.65cqw;
-  height: 7.65cqw;
+  pointer-events: none;
   border-radius: 50%;
   transform: translateY(-0.9cqw);
 }
+/* The black well cuts out the middle of the brushed metal. Its moving
+   reflection stays on the narrow rim, behind the independent lens. */
 .stops button:before {
+  width: 9.65cqw;
+  height: 9.65cqw;
   background:
-    radial-gradient(ellipse at 50% -6%, #fffc 3%, #fff3 36%, transparent 41%),
-    radial-gradient(circle at 50% 40%, var(--cap) 34%, var(--edge) 90%);
+    radial-gradient(
+      circle closest-side,
+      #04060d 77%,
+      #2a2c38 80%,
+      #06060d 84%,
+      transparent 86%
+    ),
+    linear-gradient(
+        116deg,
+        transparent 41%,
+        #eefbff38 44%,
+        #fff 49%,
+        #ddf5ffb8 52%,
+        transparent 58%
+      )
+      130% 0 / 210% 100% no-repeat,
+    conic-gradient(
+      from -25deg,
+      #e4eafa,
+      #6b6f80 14%,
+      #363847 23%,
+      #a7afba 34%,
+      #fff 40%,
+      #838895 47%,
+      #31303c 60%,
+      #858b98 70%,
+      #444855 81%,
+      #bec9db 92%,
+      #e4eafa
+    );
   box-shadow:
-    inset 0 0.24cqw 0.22cqw #fff9,
-    inset 0 -0.5cqw 0.4cqw var(--edge),
-    0 0 0 0.38cqw var(--edge),
-    0 0 0 0.85cqw #050506,
-    0 -0.21cqw 0 1cqw #6b6f7f,
-    0 0.48cqw 0 1cqw #555762,
-    0 0 2.8cqw 0.48cqw var(--beam);
+    inset 0 0.16cqw 0.12cqw #ffffff94,
+    0 0.33cqw 0 #23232d,
+    0 0.52cqw 0.25cqw #000a,
+    0 0 2.8cqw -0.52cqw var(--beam);
 }
 .stops button:after {
-  pointer-events: none;
-  box-shadow: inset 0 0 0 0.4cqw #fff4;
+  width: 7.65cqw;
+  height: 7.65cqw;
   background:
-    radial-gradient(ellipse at 36% 16%, #ffffffce, #fffc 4%, transparent 14%),
+    radial-gradient(ellipse 28% 9% at 38% 16%, #fff9, #fff5 58%, transparent),
     radial-gradient(
-      circle at 50% 37%,
-      transparent 58%,
-      #f1f6ff39 65%,
-      transparent 69%
-    );
+      ellipse 63% 39% at 46% -3%,
+      #fffc,
+      #ffffff69 63%,
+      #ffffff30 93%,
+      transparent
+    ),
+    radial-gradient(ellipse 43% 19% at 52% 81%, #ffffff54, transparent 91%),
+    radial-gradient(circle at 50% 45%, var(--cap) 22%, var(--edge) 75%);
+  box-shadow:
+    inset 0 0.2cqw 0.18cqw #fffa,
+    inset 0 -0.48cqw 0.25cqw var(--edge),
+    inset 0 0 0 0.23cqw var(--edge),
+    0 0.27cqw 0.22cqw #070710d6;
+}
+.stops button:active:enabled:after {
+  filter: brightness(0.91);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stops button.stop-hit:before {
+    animation: stop-rim 176ms ease-in-out;
+  }
+  .stops button.stop-hit:after {
+    animation: stop-plunge 176ms ease-in-out;
+  }
+}
+@keyframes stop-plunge {
+  0%,
+  100% {
+    transform: translateY(-0.9cqw) scale(1);
+    filter: brightness(1);
+  }
+  26% {
+    transform: translateY(-0.27cqw) scale(0.94, 0.91);
+    filter: brightness(0.78);
+  }
+  69% {
+    transform: translateY(-1.06cqw) scale(1.01, 1.015);
+    filter: brightness(1.04);
+  }
+}
+@keyframes stop-rim {
+  0%,
+  23% {
+    background-position:
+      center,
+      130% 0,
+      center;
+  }
+  100% {
+    background-position:
+      center,
+      -30% 0,
+      center;
+  }
 }
 .stops button:enabled {
   --cap: #60eaff;
@@ -101,7 +181,7 @@
 }
 .stops button.next:enabled:before {
   outline: 0.7cqw solid #fff681;
-  outline-offset: 0.35cqw;
+  outline-offset: -0.65cqw;
 }
 .stops button[data-nav]:enabled:not(.next) {
   filter: brightness(0.73) saturate(0.68);

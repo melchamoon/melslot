@@ -1,0 +1,335 @@
+/* A cut belongs to a single exchange. Keep the art opaque so the previous
+   faces never show through; the regular bubble and LCD readouts stay live. */
+.lcd > #cueShot {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  --settle: cubic-bezier(0.21, 0.69, 0.22, 1);
+  > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  &::before,
+  &::after {
+    position: absolute;
+    content: "";
+    opacity: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+}
+
+/* The stage light first shows in the gap. Part the masking edges in
+   different directions, then let the warm spill die down in the folds. */
+#cueShot[data-kind="curtain"] > img {
+  transform-origin: 49.8% 40%;
+  transform: scale(1.045);
+}
+#cueShot[data-kind="curtain"][data-arrive] {
+  animation: curtain-gap 465ms var(--settle) both;
+  > img {
+    animation: hear-the-hall 1780ms var(--settle) both;
+  }
+  &::before {
+    inset: 0;
+    background:
+      radial-gradient(ellipse 9% 25% at 50.4% 69%, #ffdf9775, transparent),
+      radial-gradient(
+        ellipse 7% 44% at 49.8% 27%,
+        #ffedbe72,
+        #ffbb6029 61%,
+        transparent
+      );
+    animation: spill-light 1520ms ease-out;
+  }
+  &::after {
+    top: 2%;
+    left: 44.4%;
+    width: 10%;
+    height: 87%;
+    background: conic-gradient(
+      from 173deg at 50% 0,
+      transparent,
+      #ffe8b732 4deg,
+      #fff5c097 7deg,
+      #ffe3ac38 10deg,
+      transparent 14deg
+    );
+    transform-origin: top;
+    mask-image: linear-gradient(black 29%, transparent 99%);
+    animation: proscenium-ray 1190ms ease-out;
+  }
+}
+@keyframes curtain-gap {
+  from {
+    clip-path: polygon(49.4% 0, 49.4% 0, 50% 100%, 50% 100%);
+  }
+  28% {
+    clip-path: polygon(41% 0, 58% 0, 70% 100%, 30% 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+@keyframes hear-the-hall {
+  from {
+    transform: none;
+  }
+  to {
+    transform: scale(1.045);
+  }
+}
+@keyframes spill-light {
+  31% {
+    opacity: 0.82;
+  }
+}
+@keyframes proscenium-ray {
+  from {
+    transform: rotate(-0.4deg) scaleX(0.22);
+  }
+  29% {
+    opacity: 0.65;
+  }
+  to {
+    transform: rotate(-1.7deg) scaleX(1.14);
+  }
+}
+
+/* Pick up the offered hands at wrist height. On the next line, warmth
+   passes from one sleeve to the other without replaying the opening. */
+#cueShot[data-kind="hands"] {
+  > img {
+    transform-origin: 50% 100%;
+    transform: scale(1.12);
+  }
+  &[data-arrive] {
+    animation: hand-width 390ms var(--settle) both;
+    > img {
+      animation: reach-over 1020ms var(--settle) both;
+    }
+    &::before {
+      inset: 0;
+      background:
+        radial-gradient(ellipse 12% 10% at 38% 36.5%, #ffedb360, transparent),
+        radial-gradient(ellipse 24% 17% at 53% 55%, #ffd38260, transparent);
+      animation: offer-warmth 1120ms ease-out;
+    }
+  }
+  &[data-answer]::after {
+    inset: 0;
+    transform-origin: 45% 47%;
+    background: radial-gradient(
+      ellipse 23% 28% at 45% 47%,
+      #ffd69270,
+      #ffad6439 57%,
+      transparent
+    );
+    animation: return-warmth 1560ms ease-out;
+  }
+}
+@keyframes hand-width {
+  from {
+    clip-path: inset(47% 0 53%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes reach-over {
+  from {
+    transform: translateX(2.7%) scale(1.155);
+  }
+  to {
+    transform: scale(1.12);
+  }
+}
+@keyframes offer-warmth {
+  from {
+    transform: translate(17%, 1%);
+  }
+  47% {
+    transform: none;
+    opacity: 0.56;
+  }
+  to {
+    transform: translate(-4%, -1%);
+  }
+}
+@keyframes return-warmth {
+  from {
+    transform: translate(5%, 5%) scale(0.45);
+  }
+  35% {
+    transform: none;
+    opacity: 0.57;
+  }
+  to {
+    transform: translate(-18%, -3%) scale(1.34);
+  }
+}
+
+/* An oval aperture from the meeting point. Two reflections converge
+   only when both players actually say the answering phrase. */
+#cueShot[data-kind="park"] {
+  /* The open space between the two index fingers, at 671 × 438. */
+  --contact-x: 49.94%;
+  --contact-y: 57.94%;
+  > img {
+    transform-origin: var(--contact-x) var(--contact-y);
+  }
+  &[data-arrive] {
+    animation: over-the-city 460ms var(--settle) both;
+    > img {
+      animation: meet-in-time 1510ms var(--settle) both;
+    }
+  }
+  &[data-answer] {
+    &::before,
+    &::after {
+      width: 12cqw;
+      height: 9cqw;
+      top: calc(var(--contact-y) - 4.5cqw);
+      left: calc(var(--contact-x) - 6cqw);
+      background:
+        radial-gradient(ellipse 42% 5%, #fffceaaf, transparent),
+        radial-gradient(ellipse 8% 17%, #fffbd2, transparent),
+        radial-gradient(ellipse 49% 49%, var(--glow), transparent);
+      animation: meet-reflection 1250ms ease-out;
+    }
+    &::before {
+      --glow: #ffcc6eb3;
+      --distance: -5.8cqw;
+      --height: 4.3cqw;
+    }
+    &::after {
+      --glow: #82e2ffad;
+      --distance: 5.4cqw;
+      --height: 5.8cqw;
+    }
+  }
+}
+@keyframes over-the-city {
+  from {
+    clip-path: ellipse(0 0 at var(--contact-x) var(--contact-y));
+  }
+  to {
+    clip-path: ellipse(87% 92% at var(--contact-x) var(--contact-y));
+  }
+}
+@keyframes meet-in-time {
+  from {
+    transform: none;
+  }
+  to {
+    transform: scale(1.045);
+  }
+}
+#cueShot[data-kind="park"]:not([data-arrive]) > img {
+  transform: scale(1.045);
+}
+@keyframes meet-reflection {
+  0% {
+    transform: translate(var(--distance), var(--height)) scale(0.48);
+  }
+  28% {
+    transform: translate(
+        calc(var(--distance) * 0.26),
+        calc(var(--height) * 0.26)
+      )
+      scale(0.78);
+    opacity: 0.62;
+  }
+  40% {
+    transform: none;
+    opacity: 0.82;
+  }
+  100% {
+    transform: scale(1.5, 0.74);
+  }
+}
+
+/* The bead at (659, 105) is the pivot as the cue opens. Light follows
+   the varnished shaft back from the hair, then comes to rest at the tip. */
+#cueShot[data-kind="stick"][data-arrive] {
+  --bead-x: 49%;
+  --bead-y: 13.9%;
+  animation: catch-the-stick 272ms var(--settle) both;
+  > img {
+    transform-origin: var(--bead-x) var(--bead-y);
+    animation: find-the-stick 610ms var(--settle) both;
+  }
+  &::before,
+  &::after {
+    top: var(--bead-y);
+    left: var(--bead-x);
+    translate: -50% -50%;
+  }
+  &::before {
+    width: 7.2cqw;
+    height: 1.15cqw;
+    background: radial-gradient(ellipse 50% 42%, #fff4ca, transparent);
+    animation: stick-shaft 285ms 102ms ease-out;
+  }
+  &::after {
+    width: 11cqw;
+    height: 7.2cqw;
+    background:
+      radial-gradient(ellipse 5% 46%, #fffce9cb, transparent),
+      radial-gradient(ellipse 49% 6%, #ffefa7, transparent),
+      radial-gradient(ellipse 33% 48%, #ffca74ab, transparent);
+    animation: stick-varnish 495ms 229ms ease-out;
+  }
+}
+@keyframes catch-the-stick {
+  from {
+    clip-path: polygon(100% 0, 100% 0, 125% 100%, 125% 100%);
+  }
+  to {
+    clip-path: polygon(-25% 0, 100% 0, 125% 100%, 0 100%);
+  }
+}
+@keyframes find-the-stick {
+  from {
+    transform: scale(1.135);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes stick-shaft {
+  from {
+    transform: translate(8.9cqw, 9.22cqw) rotate(46deg) scaleX(0.35);
+  }
+  42% {
+    opacity: 0.87;
+  }
+  to {
+    transform: translate(0.7cqw, 0.73cqw) rotate(46deg) scaleX(0.25);
+  }
+}
+@keyframes stick-varnish {
+  from {
+    transform: rotate(-23deg) scale(0.16);
+  }
+  22% {
+    opacity: 0.86;
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(-6deg) scale(0.62);
+  }
+}
+
+main[data-calm] #cueShot {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lcd > #cueShot {
+    display: none;
+  }
+}

@@ -1,5 +1,6 @@
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
+import { showTicket } from "./stamp-ticket.ts";
 import { showDrive } from "./drive.ts";
 import { showGifts, lampImage } from "./gift-view.ts";
 import { gameZone } from "./engine/zone.ts";
@@ -10,6 +11,8 @@ import { latest } from "./engine/results.ts";
 import { level, parts } from "./engine/rush.ts";
 import { asset } from "./files.ts";
 import { playLine } from "./play-lines.ts";
+import { shotFor } from "./cue-shot.ts";
+import { showCueShot } from "./cue-shots.ts";
 import { showJudge } from "./judge-view.ts";
 import { showStory } from "./st-story-view.ts";
 import { playingResult, rememberVerdict } from "./verdict-still.ts";
@@ -131,6 +134,17 @@ function showExchange(s: GameState, aligning: boolean, game: GameState) {
   lyric.classList.toggle("emphasis", strong);
   if (park) lyric.dataset.park = park;
   else delete lyric.dataset.park;
+  const cut =
+    visible &&
+    recap.hidden &&
+    !showing() &&
+    s.mode === "normal" &&
+    !cabinet.hasAttribute("data-calm");
+  showCueShot(
+    screen,
+    cut ? shotFor({ text, speaker, park }, step) : undefined,
+    advanced && changed,
+  );
   // Film dialogue has its own clock, including the gallery player.
   if (showing()) return;
   if (!speaker || !visible || !recap.hidden || (changed && !advanced))
@@ -164,11 +178,7 @@ export function setScene(
   displayPractice(cabinet, s);
   cabinet.dataset.cue =
     cabinet.dataset.practice === "song" ? practiceDisplay(s)?.track || "" : "";
-  const stamp = $("stamp");
-  stamp.textContent =
-    s.mode === "normal" && !s.cue && s.stamps !== null
-      ? "♪ " + s.stamps + " / 12"
-      : "";
+  showTicket(s, settled, aligning);
   const location = screenPlace(s);
   cabinet.dataset.location = s.mode === "normal" ? location : "";
   rememberVerdict(settled, screen);

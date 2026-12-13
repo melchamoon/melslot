@@ -1,0 +1,195 @@
+/* Studio close-ups. The stick tip and the guitarist's fretting fingers
+   land in the space above the enamel title. A second view of the other
+   hand opens below the badge only on EXCELLENT. */
+.practice-detail {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(118deg, var(--take-ink) 12%, transparent 86%),
+    linear-gradient(157deg, #061022 43%, var(--take-key) 89%);
+  clip-path: polygon(0 0, 49.8% 0, 39.8% 100%, 0 100%);
+  animation: practice-slash var(--take-time) cubic-bezier(0.14, 0.7, 0.19, 1)
+    both;
+}
+.practice-instrument,
+.practice-hand {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.practice-instrument {
+  --take-x: -60%;
+  --take-y: -117.5%;
+  --take-scale: 1.75;
+  mask-image: linear-gradient(174deg, #000 29%, transparent 54%);
+}
+.practice-hand {
+  --take-x: -51%;
+  --take-y: -107%;
+  --take-scale: 1.92;
+  mask-image: linear-gradient(
+    174deg,
+    transparent 42%,
+    #000 58% 78%,
+    transparent 84%
+  );
+  animation: practice-answer var(--take-time) cubic-bezier(0.2, 0.71, 0.2, 1)
+    both;
+}
+.practice-take[data-player="guitar"] .practice-instrument {
+  --take-x: -113.5%;
+  --take-y: -115.3%;
+  --take-scale: 1.76;
+}
+.practice-take[data-player="guitar"] .practice-hand {
+  --take-x: -92%;
+  --take-y: -109%;
+  --take-scale: 1.88;
+  mask-image: linear-gradient(
+    174deg,
+    transparent 37%,
+    #000 57% 73%,
+    transparent 78%
+  );
+}
+.practice-crop {
+  position: absolute;
+  inset: 0;
+  background: var(--take-photo) center/cover;
+  transform-origin: 0 0;
+  transform: translate(var(--take-x), var(--take-y)) scale(var(--take-scale));
+}
+/* Follow the tip of the raised stick down to the curved pad rim. Keep
+   the drummer's free hand just out of this crop until the stronger cut. */
+.practice-pad {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      to bottom,
+      var(--take-ink) 83%,
+      #0e785863 90%,
+      transparent 95%
+    ),
+    var(--take-photo) center/cover;
+  mask-image: linear-gradient(transparent 83%, #000 91% 97%, transparent);
+  transform-origin: 0 0;
+  transform: translate(-51%, -191%) scale(2.83);
+}
+.practice-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(111deg, var(--take-ink), transparent 16%),
+    linear-gradient(
+      176deg,
+      transparent 21%,
+      var(--take-ink) 39% 49%,
+      transparent 65%,
+      var(--take-ink) 88%
+    );
+  opacity: 0.72;
+}
+.practice-take .practice-detail .practice-glint {
+  top: 25%;
+  left: 19.4%;
+  width: 20%;
+  rotate: 29deg;
+  animation-delay: 206ms;
+  z-index: 1;
+}
+.practice-take[data-player="drum"] .practice-detail .practice-glint::after {
+  animation-direction: reverse;
+}
+.practice-take[data-player="guitar"] .practice-detail .practice-glint {
+  top: 14.6%;
+  left: 21%;
+  rotate: -28deg;
+}
+.practice-detail .practice-glint::after {
+  animation-delay: 206ms;
+}
+.practice-edge {
+  position: absolute;
+  top: -1%;
+  left: 43.75%;
+  width: 2.2%;
+  height: 102%;
+  transform: skew(-10.1deg);
+  background: linear-gradient(
+    90deg,
+    transparent 8%,
+    var(--take-ink) 9% 20%,
+    var(--take-key) 21% 33%,
+    var(--take-light) 34% 51%,
+    var(--take-key) 52% 78%,
+    transparent 80%
+  );
+  filter: drop-shadow(0 0 0.45cqw var(--take-key));
+  animation: practice-edge-light var(--take-time) ease-out both;
+}
+.practice-edge::after {
+  position: absolute;
+  content: "";
+  inset: 5% -20% 75%;
+  background: linear-gradient(transparent, var(--take-light), transparent);
+  animation: practice-edge-sweep 510ms 186ms ease-out both;
+}
+.practice-take[data-pan="drop"] .practice-edge::after {
+  animation-direction: reverse;
+}
+@keyframes practice-slash {
+  from {
+    clip-path: polygon(0 0, 0 0, 0 0, 0 100%);
+  }
+  16%,
+  77% {
+    clip-path: polygon(0 0, 49.8% 0, 39.8% 100%, 0 100%);
+    animation-timing-function: ease-in;
+  }
+  89%,
+  to {
+    clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+  }
+}
+@keyframes practice-answer {
+  0%,
+  8% {
+    translate: -18% 1%;
+    opacity: 0;
+  }
+  23% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  77%,
+  to {
+    translate: 2% -1%;
+  }
+}
+@keyframes practice-edge-light {
+  0%,
+  9%,
+  81%,
+  to {
+    opacity: 0;
+  }
+  18%,
+  69% {
+    opacity: 1;
+  }
+}
+@keyframes practice-edge-sweep {
+  from {
+    translate: 0 -130%;
+    opacity: 0;
+  }
+  46% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 455%;
+    opacity: 0;
+  }
+}

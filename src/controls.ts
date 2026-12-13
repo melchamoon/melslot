@@ -9,7 +9,7 @@ export function nextReel(spin: Spin) {
 
 // Keep the real SVG (including its local paint servers) in only one place.
 // The retiring plate is decorative: navigation and speech update immediately.
-let previousOrder: Spin | null = null;
+let paintedSpin: Spin | null = null;
 const retiring = new Set<() => void>();
 
 export function clearStopLights() {
@@ -49,9 +49,8 @@ function paintStopLights(
   s: GameState,
   blocked: boolean,
   digits: NodeListOf<HTMLElement>,
+  previous: Spin | null,
 ) {
-  const previous = previousOrder;
-  previousOrder = s.spin?.nav ? s.spin : null;
   if (!previous && !retiring.size) return;
   if (
     blocked ||
@@ -85,7 +84,19 @@ export function paintStops(
   const next = spin?.nav ? nextReel(spin) : undefined;
   const order = $("bonusOrder");
   const digits = order.querySelectorAll("span");
-  paintStopLights(s, blocked, digits);
+  // All inputs go through stop(). Its third press is still on the old
+  // spin, while a save restored mid-spin always has a new object.
+  const previous = paintedSpin;
+  paintedSpin = s.spin;
+  const fresh = !!s.spin && s.spin !== previous;
+  const landed = fresh ? undefined : previous?.stopped.at(-1);
+  const still =
+    fresh ||
+    s.moviesMode !== "all" ||
+    document.hidden ||
+    $("panel").open ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
+  paintStopLights(s, blocked, digits, previous?.nav ? previous : null);
   order.hidden =
     next === undefined || (s.mode !== "bonus" && s.mode !== "legend");
   if (!order.hidden && spin?.nav) {
@@ -97,6 +108,14 @@ export function paintStops(
   } else order.removeAttribute("aria-label");
 
   stops.forEach((button, i) => {
+    // Check before disabling. A redraw, lock or repeated tap is not a stop.
+    if (still) button.classList.remove("stop-hit");
+    else if (i === landed && !button.disabled) {
+      button.classList.add("stop-hit");
+      const release = () => button.classList.remove("stop-hit");
+      button.onanimationend = release;
+      button.onanimationcancel = release;
+    }
     button.disabled = !spin || spin.stopped.includes(i);
     const action = ["左", "中", "右"][i] + "リール停止";
     if (button.getAttribute("aria-label") !== action)

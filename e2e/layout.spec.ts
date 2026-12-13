@@ -24,8 +24,19 @@ for (const [width, height] of [
     for (const id of ["menu", "data", "story"]) {
       if (id === "story") await page.click("#menu");
       await page.click("#" + id);
-      const panel = page.locator("dialog");
-      if (id === "menu") await page.locator("summary").first().click();
+      const panel = page.locator("dialog#panel");
+      await expect(panel).toBeVisible();
+      if (id === "menu") {
+        const guide = panel.locator("details#howto");
+        const summary = guide.locator(":scope > summary");
+        await expect(summary).toHaveText("遊び方");
+        await expect(guide).toHaveJSProperty("open", false);
+        await summary.click();
+        await expect(guide).toHaveJSProperty("open", true);
+        await expect(
+          guide.getByRole("heading", { name: "LIVE JUDGE", exact: true }),
+        ).toBeVisible();
+      }
       expect(
         await panel.evaluate((el) => el.scrollWidth - el.clientWidth),
       ).toBeLessThanOrEqual(1);
@@ -39,6 +50,7 @@ for (const [width, height] of [
           path: "test-results/" + testInfo.project.name + "/" + id + ".png",
         });
       await page.keyboard.press("Escape");
+      await expect(panel).toBeHidden();
     }
   });
 }

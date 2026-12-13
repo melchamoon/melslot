@@ -1,0 +1,217 @@
+/* A shot lives inside the existing slow studio pan. The eye line stays on
+   the right; the title, both lamp rows and the flying spark are above it. */
+.practice-take {
+  --take-time: 1090ms;
+  --take-ink: #0b285a;
+  --take-key: #64d4ff;
+  --take-light: #e3faff;
+  --take-roll: 0.48deg;
+  --take-spill: 0.74;
+  --take-kick: 0.027;
+  --take-turn: 1;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+  animation: practice-return var(--take-time) linear both;
+}
+.practice-take[data-pan="drop"] {
+  --take-turn: -1;
+}
+.practice-take[data-color="green"] {
+  --take-time: 1660ms;
+  --take-ink: #05292f;
+  --take-key: #3afaa7;
+  --take-light: #efffc7;
+  --take-roll: 1.8deg;
+  --take-kick: 0.065;
+}
+.practice-take[data-color="red"] {
+  --take-time: 2110ms;
+  --take-ink: #400726;
+  --take-key: #ff3f46;
+  --take-light: #ffe791;
+  --take-roll: 2.65deg;
+  --take-kick: 0.095;
+}
+.practice-face {
+  position: absolute;
+  inset: 0;
+  transform-origin: 59% 42%;
+  background: var(--take-portrait, var(--take-photo)) center/cover no-repeat;
+  animation: practice-push var(--take-time) cubic-bezier(0.14, 0.69, 0.23, 1)
+    both;
+}
+.practice-take[data-player="guitar"] .practice-face {
+  transform-origin: 60% 33%;
+}
+.practice-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 22% 76% at 100% 23%, var(--take-key), transparent),
+    linear-gradient(
+      158deg,
+      var(--take-ink) 3%,
+      transparent 48% 68%,
+      var(--take-ink)
+    );
+  opacity: 0;
+  animation: practice-side-light var(--take-time) ease-out both;
+}
+.practice-take[data-color="blue"] .practice-face::after {
+  --take-spill: 0.32;
+}
+.practice-take[data-color="red"] .practice-face::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: conic-gradient(
+    from 254deg at 69% 39%,
+    #ffae6e66,
+    transparent 12deg 16deg,
+    #ffca6452 19deg,
+    transparent 22deg 31deg,
+    #ff6e3952 35deg,
+    transparent 40deg 200deg,
+    #ffe6997d 205deg,
+    transparent 212deg 231deg,
+    #ffd26c88 237deg,
+    transparent 243deg 342deg,
+    #ffae6e66
+  );
+  mask-image: radial-gradient(
+    ellipse 28% 45% at 69% 39%,
+    transparent 63%,
+    #000
+  );
+  animation: practice-side-light var(--take-time) ease-out both;
+}
+
+/* Never crossfade displaced eyes. Return to the precise underlying frame
+   before dissolving any remaining spill from the lamps. */
+@keyframes practice-return {
+  0%,
+  96% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes practice-push {
+  from {
+    transform: none;
+  }
+  15% {
+    transform: rotate(calc(var(--take-roll) * var(--take-turn)))
+      scale(calc(var(--take-lens) + var(--take-kick)));
+  }
+  32% {
+    transform: rotate(calc(-0.24 * var(--take-roll) * var(--take-turn)))
+      scale(var(--take-lens));
+    animation-timing-function: ease-in-out;
+  }
+  77% {
+    transform: rotate(0deg) scale(calc(var(--take-lens) + 0.016));
+    animation-timing-function: cubic-bezier(0.53, 0.02, 0.18, 0.99);
+  }
+  96%,
+  to {
+    transform: none;
+  }
+}
+@keyframes practice-side-light {
+  0%,
+  94%,
+  100% {
+    opacity: 0;
+  }
+  17% {
+    opacity: var(--take-spill);
+  }
+  68% {
+    opacity: calc(var(--take-spill) * 0.65);
+  }
+}
+
+/* A single reflection follows the pad rim or climbs the fingerboard. */
+.practice-glint {
+  position: absolute;
+  top: 18.3%;
+  left: 70.4%;
+  width: 7.6%;
+  height: 0.53cqw;
+  rotate: 31deg;
+  border-radius: 50%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--take-light),
+    transparent
+  );
+  filter: drop-shadow(0 0 0.74cqw var(--take-key));
+  animation: practice-glissando 510ms 102ms cubic-bezier(0.16, 0.6, 0.25, 1)
+    both;
+}
+.practice-take[data-player="guitar"] .practice-glint {
+  top: 69%;
+  left: 81%;
+  width: 12%;
+  rotate: -27deg;
+}
+.practice-glint::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 5cqw;
+  height: 7cqw;
+  translate: -50% -50%;
+  background: var(--take-light);
+  clip-path: polygon(
+    50% 0,
+    57% 42%,
+    100% 50%,
+    57% 58%,
+    50% 100%,
+    43% 58%,
+    0 50%,
+    43% 42%
+  );
+  animation: practice-reflection 510ms 102ms
+    cubic-bezier(0.22, 0.51, 0.28, 0.93) both;
+}
+@keyframes practice-glissando {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  26%,
+  48% {
+    opacity: 1;
+  }
+}
+@keyframes practice-reflection {
+  from {
+    left: 0;
+    transform: scale(0.15);
+  }
+  43% {
+    transform: scale(1);
+  }
+  to {
+    left: 100%;
+    transform: scale(0.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .practice-take {
+    display: none;
+  }
+}
+main[data-calm] .practice-take {
+  display: none;
+}

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { period, stopCount } from "../src/engine/reels.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -131,11 +132,15 @@ test("0枚・リプレイ・押し順ミスでは増やさず、残り1枚での
       left: 100,
       phase: "main",
     } as const;
-    await ready(page, role, role === "bell" ? bonus : {});
+    await ready(page, role, {
+      moviesMode: "all",
+      ...(role === "bell" ? bonus : {}),
+    });
     if (role === "bell")
       expect((await saved(page)).spin?.nav).not.toEqual([0, 1, 2]);
     await finish(page);
     await amounts(page, 497, 0);
+    await expect(page.locator(".payout-rail")).toHaveCount(0);
     await page.clock.runFor(500);
     await amounts(page, 497, 0);
     expect(await saved(page)).toMatchObject({
@@ -164,7 +169,7 @@ test("0枚・リプレイ・押し順ミスでは増やさず、残り1枚での
 test("オートの次ゲームも所持表示の完了を待たず、二重加算しない", async ({
   page,
 }) => {
-  await ready(page);
+  await ready(page, "common", { moviesMode: "all" });
   await toggleAuto(page);
   await page.clock.runFor(180);
   expect(await saved(page)).toMatchObject({
@@ -174,6 +179,7 @@ test("オートの次ゲームも所持表示の完了を待たず、二重加�
   });
   await page.clock.runFor(200);
   await amounts(page, 503, 6);
+  await expect(page.locator(".payout-rail")).toHaveCount(0);
   await page.clock.runFor(120);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await toggleAuto(page);
@@ -208,4 +214,187 @@ test("別タブは確定額を読み、そこでの次レバーは元のタブ�
     totalOut: 15,
   });
   await other.close();
+});
+
+// The page clock drives the count, not the CSS timeline. Keep the return
+// reflection in frame while we check the final value and body geometry.
+async function holdReflection(page: Page) {
+  await page.addStyleTag({
+    content:
+      ".meter .payout-rail, .meter .coin::after {animation-play-state: paused !important}",
+  });
+}
+
+function rim() {
+  const coin = document.querySelector(".meter .coin")!;
+  const style = getComputedStyle(coin, "::after");
+  return [style.animationName, style.animationIterationCount];
+}
+
+test("実際の1・2・5・15枚に沿って右から点灯し、最終枚で所持側の縁に一度だけ映る", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  for (const [role, total] of [
+    ["chance", 1],
+    ["cherry", 2],
+    ["melon", 5],
+    ["common", 15],
+  ] as const) {
+    await ready(page, role, { moviesMode: "all" });
+    await holdReflection(page);
+    const rail = page.locator(".payout-rail");
+    await expect(rail).toHaveCount(0);
+    if (role === "melon") {
+      // Starting at 11, move nine cells so the right reel's bottom
+      // watermelon lines up with the two reels already stopped.
+      await page
+        .locator(".reel")
+        .last()
+        .evaluate(
+          (reel, ms) => {
+            const strip = reel.firstElementChild!.getAnimations()[0];
+            strip.pause();
+            strip.currentTime = ms;
+            if (reel instanceof HTMLElement) reel.click();
+          },
+          (9.5 * period) / stopCount,
+        );
+    } else await finish(page);
+    expect((await saved(page)).pay).toBe(total);
+    await expect(rail).toHaveAttribute("aria-hidden", "true");
+    await expect(rail.locator("i")).toHaveCount(0);
+    for (let n = 1, elapsed = 0; n <= total; n++) {
+      const due = Math.ceil((500 * n) / total);
+      await page.clock.runFor(due - elapsed - 1);
+      await amounts(page, 496 + n, n - 1);
+      await expect(rail.locator("i")).toHaveCount(n - 1);
+      expect((await page.evaluate(rim))[0]).toBe("none");
+      await page.clock.runFor(1);
+      await amounts(page, 497 + n, n);
+      await expect(rail.locator("i")).toHaveCount(n);
+      elapsed = due;
+    }
+    expect(await page.evaluate(rim)).toEqual(["payout-rim", "1"]);
+    const positions = await rail
+      .locator("i")
+      .evaluateAll((ticks) =>
+        ticks.map((tick) => tick.getBoundingClientRect().x),
+      );
+    expect(positions.every((x, i) => !i || x < positions[i - 1])).toBe(true);
+    await rail.evaluate((strip) => strip.getAnimations()[0].finish());
+    await expect(rail).toHaveCount(0);
+    expect((await page.evaluate(rim))[0]).toBe("none");
+    await amounts(page, 497 + total, total);
+  }
+});
+
+function meterLayout() {
+  const rect = (selector: string) =>
+    document.querySelector(selector)!.getBoundingClientRect();
+  const panels = [
+    ".meter .coin",
+    ".meter div:first-child span",
+    "#coins",
+    ".meter div:last-child span",
+    "#pay",
+  ];
+  const boxes = panels.map(rect);
+  const rail = rect(".payout-rail");
+  const meter = rect(".meter");
+  return {
+    aligned: boxes.every(
+      (box, i) =>
+        box.top >= meter.top - 0.1 &&
+        box.bottom <= meter.bottom + 0.1 &&
+        (!i || box.left > boxes[i - 1].right),
+    ),
+    reserved:
+      rail.top >= Math.max(boxes[3].bottom, boxes[4].bottom) - 0.1 &&
+      rail.bottom <= meter.bottom + 0.1 &&
+      rail.bottom <= rect(".console").top + 0.1 &&
+      rail.left > boxes[2].right,
+    fixed: [...boxes, rail].map(({ x, y, width, height }) => [
+      x,
+      y,
+      width,
+      height,
+    ]),
+  };
+}
+
+test("320幅からPCの最大所持枚数でも、数字とラベル、レール、リールと停止ボタンの間隔を保つ", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await ready(page, "common", {
+      coins: Number.MAX_SAFE_INTEGER - 12,
+      moviesMode: "all",
+    });
+    await holdReflection(page);
+    await finish(page);
+    await page.clock.runFor(300);
+    const before = await page.evaluate(meterLayout);
+    expect(before).toMatchObject({ aligned: true, reserved: true });
+    await page.clock.runFor(200);
+    await amounts(page, Number.MAX_SAFE_INTEGER, 15);
+    expect(await page.evaluate(meterLayout)).toEqual(before);
+    await page.locator(".meter").evaluate((meter) => {
+      for (const animation of meter.getAnimations({ subtree: true }))
+        animation.currentTime = 92;
+    });
+    await page
+      .locator(".meter")
+      .screenshot({ path: info.outputPath("pay-" + width + ".png") });
+  }
+});
+
+test("メニュー・軽量・オフ・動きの軽減は数値だけ進め、残像は次レバーや再読込に持ち越さない", async ({
+  page,
+}) => {
+  const rail = page.locator(".payout-rail");
+  for (const mode of [
+    "off",
+    "major",
+    "reduce",
+    "dialog",
+    "next",
+    "reload",
+    "switch",
+  ] as const) {
+    await page.emulateMedia({
+      reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
+    });
+    await ready(page, "common", {
+      moviesMode: mode === "off" || mode === "major" ? mode : "all",
+    });
+    await finish(page);
+    await page.clock.fastForward(100);
+    await amounts(page, 500, 3);
+    const visible = ["dialog", "next", "reload", "switch"].includes(mode);
+    await expect(rail).toHaveCount(Number(visible));
+    if (mode === "dialog") {
+      await page.click("#menu");
+      await expect(rail).toHaveCount(0);
+      await page.click("#ok");
+    }
+    if (mode === "next") await lever(page);
+    if (mode === "reload") await page.reload();
+    if (mode === "switch") {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(rail).toHaveCount(0);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+    }
+    await page.clock.runFor(400);
+    await expect(rail).toHaveCount(0);
+    expect((await page.evaluate(rim))[0]).toBe("none");
+    if (mode === "next") await amounts(page, 509, 0);
+    else await amounts(page, 512, 15);
+  }
 });

@@ -529,22 +529,26 @@ $("sound").onclick = () => {
   save();
   update();
 };
-document.addEventListener("keydown", (e) => {
+function cabinetKey(e: KeyboardEvent) {
+  const space = e.code === "Space";
   if (
+    (e.type === "keyup" && !space) ||
     debug?.handlesKeys(e) ||
-    e.repeat ||
     $("panel").open ||
     e.altKey ||
     e.ctrlKey ||
     e.metaKey
   )
     return;
-  if (e.code === "Space") {
+  if (space) {
+    // Touch can leave a focused button active. Cancel the native click on
+    // release too, so Space cannot press that button as a second action.
     e.preventDefault();
-    play();
-  }
-  if (["1", "2", "3"].includes(e.key)) halt(+e.key - 1);
-});
+    if (e.type === "keydown" && !e.repeat) play();
+  } else if (!e.repeat && ["1", "2", "3"].includes(e.key)) halt(+e.key - 1);
+}
+document.addEventListener("keydown", cabinetKey);
+document.addEventListener("keyup", cabinetKey);
 document.addEventListener("visibilitychange", () => {
   syncSound(sound, s);
   filmVisibility();

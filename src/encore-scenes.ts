@@ -3,6 +3,8 @@ import type { GameState, Instrument } from "./engine/types.ts";
 import { asset } from "./files.ts";
 import { concertOrder } from "./concert-map.ts";
 import { concert } from "./concert.ts";
+import { gameOnStage, lastBeat } from "./st-last.ts";
+import { lastLights } from "./st-last-view.ts";
 import "./styles/encore-scenes.css";
 
 const cabinet = element("main");
@@ -16,7 +18,7 @@ let sequence: ReturnType<typeof createSequence> | undefined;
 function stillGroup(s: GameState) {
   const length = s.phase === "st" ? 10 : s.phase === "intro" ? 20 : 50;
   // A story keeps the same remaining game on screen until its finale.
-  const played = length - s.left - Number(!s.spin && !s.hold);
+  const played = length - gameOnStage(s);
   return Math.floor(Math.max(0, played) / 3);
 }
 
@@ -27,6 +29,7 @@ function createSequence(lead: Instrument, encore: boolean) {
   root.className = encore ? "st-scenes" : "rush-scenes";
   deck.append(root);
   const house = concert(deck);
+  const ending = lastLights(deck);
   const order = concertOrder(lead, encore);
   const shots = order.map((name) => {
     const photo = new Image();
@@ -57,6 +60,7 @@ function createSequence(lead: Instrument, encore: boolean) {
     root.append(photo);
     root.dataset.shot = name;
     house.focus(name);
+    ending.focus(name);
     index = next;
     remaining = duration;
     schedule();
@@ -147,11 +151,15 @@ function createSequence(lead: Instrument, encore: boolean) {
       covered = busy;
       still = reduce || s.moviesMode === "off";
       root.toggleAttribute("data-light", s.moviesMode === "major");
-      house.update(
-        s.phase,
-        !still && s.moviesMode === "all" && !cabinet.hasAttribute("data-calm"),
-      );
+      const animate =
+        !still && s.moviesMode === "all" && !cabinet.hasAttribute("data-calm");
+      house.update(s.phase, animate);
       refresh();
+      ending.update(
+        animate && root.dataset.state === "running"
+          ? lastBeat(s.phase, gameOnStage(s), s.spin?.stopped.length ?? 3)
+          : undefined,
+      );
       const next = stillGroup(s);
       if (group < 0 || !still) {
         group = next;
@@ -170,6 +178,7 @@ function createSequence(lead: Instrument, encore: boolean) {
       observer.disconnect();
       clearTimeout(timer);
       clearTimeout(deadline);
+      ending.clear();
       house.clear();
       root.remove();
     },
