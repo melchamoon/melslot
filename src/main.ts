@@ -183,11 +183,11 @@ function update() {
   const cue = practiceDisplay(view);
   $("stage").textContent = {
     normal: cue ? practiceStage(cue) : locations[place(view)],
-    cz: view.high ? "CZ 超セッション" : "CZ セッション",
-    extra: "上位CZ 和楽器セッション",
+    cz: view.high ? "超セッション" : "セッション",
+    extra: "和楽器セッション",
     legend: "DUAL DRIVE",
     rush:
-      (view.upper ? "上位AT " : "AT ") +
+      (view.upper ? "上位" : "") +
       (view.phase === "st"
         ? "アンコール"
         : view.track === "drum"

@@ -8,7 +8,7 @@ export const songTracks = {
 // Title, tempo, stage name and jacket art for the sound room and the reels.
 export const tracks = {
   normal: ["三日月アーケード", 120, "通常", "arcade"],
-  chance: ["幕の向こう", 132, "前兆", "backstage"],
+  chance: ["幕の向こう", 132, "練習", "backstage"],
   songDrum: [
     challenges.drum[0],
     challengeScores.songDrum.bpm,

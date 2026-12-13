@@ -189,6 +189,39 @@ function decode(raw: string | null) {
   if (!raw) throw Error("missing save");
   return normalize(JSON.parse(raw));
 }
+// Migrate only the two saved captions, keeping mode identifiers and numbers intact.
+function savedLabel(text: string) {
+  return text
+    .replace(/前兆[ 　]*((?:ドラム|ギター)?練習)/g, "$1")
+    .replaceAll("前兆", "練習")
+    .replace(/変換高確中?/g, "高確中")
+    .replaceAll("変換予告", "花揃い当選")
+    .replaceAll("変換フラワー", "セッション柄")
+    .replace(/(加速)[ 　]*[0-9０-９]+[ 　]*[gｇ]/gi, "$1")
+    .replace(/[8８][ 　]*[gｇ][ 　]*通過/gi, "次はギター！")
+    .replace(/[＋+][ 　]*[1１][ 　]*[gｇ]/gi, "延長！")
+    .replace(/(セッション)[ 　]+[cｃ][zｚ]/gi, "$1")
+    .replace(
+      /(?:(上位|高期待度|超|通常)[ 　]*)?[cｃ][zｚ](?:[ 　]*((?:和楽器|超)?セッション))?/gi,
+      (_, type?: string, name?: string) => {
+        if (name) return name;
+        if (type === "上位") return "和楽器セッション";
+        return type === "高期待度" || type === "超"
+          ? "超セッション"
+          : "セッション";
+      },
+    );
+}
+// Keep ATTACK, GREAT and other words intact. Older stage names prefixed
+// the instrument and encore with the machine's internal abbreviation.
+function savedMessage(text: string) {
+  return savedLabel(text)
+    .replace(
+      /(^|[^a-zａ-ｚ])[aａ][tｔ][ 　]*(?=(?:ドラム|ギター)RUSH|アンコール)/gi,
+      "$1",
+    )
+    .replace(/(^|[^a-zａ-ｚ])[aａ][tｔ](?![a-zａ-ｚ])/gi, "$1RUSH");
+}
 function normalize(saved: Snapshot): Snapshot {
   if (!saved?.s || !uint(saved.s.coins) || !uint(saved.s.games))
     throw Error("missing state");
@@ -270,7 +303,7 @@ function normalize(saved: Snapshot): Snapshot {
     !s.boxes.every(validGift)
   )
     throw Error("invalid rewards");
-  if (typeof s.message !== "string") s.message = "";
+  s.message = typeof s.message === "string" ? savedMessage(s.message) : "";
   if (typeof s.lastClip !== "string") s.lastClip = "";
   restoreVerdict(s, saved.s);
   for (const name of [
@@ -380,6 +413,7 @@ function normalize(saved: Snapshot): Snapshot {
     )
   )
     s.history = [];
+  else s.history = s.history.map((h) => ({ ...h, label: savedLabel(h.label) }));
   if (
     s.message === "共通ベル" ||
     Object.values(roles).some((r) => r[0] === s.message)

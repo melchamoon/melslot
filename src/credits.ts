@@ -11,8 +11,8 @@ export const musicCredits = [
   {
     label: "BGM：hitoshi by Senses Circuit",
     songs: [
-      { name: "前兆　ループ#160", url: library + "loop160/" },
-      { name: "上位CZ　ループ#158", url: library + "loop158/" },
+      { name: "練習　ループ#160", url: library + "loop160/" },
+      { name: "和楽器セッション　ループ#158", url: library + "loop158/" },
       { name: "ボーナス確定　ジングル#24", url: library + "jingle-24/" },
       { name: "ボーナス終了　ジングル#22", url: library + "jingle-22/" },
     ],
@@ -20,7 +20,7 @@ export const musicCredits = [
   {
     label: "BGM：TAZ by Senses Circuit",
     songs: [
-      { name: "CZ　ループTAZ#04", url: library + "loop-taz-04/" },
+      { name: "セッション　ループTAZ#04", url: library + "loop-taz-04/" },
       { name: "AT　ループTAZ#1", url: library + "loop-taz-01/" },
     ],
   },

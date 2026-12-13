@@ -7,9 +7,13 @@ const screen = element(".lcd");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const captions = {
   song: ["TRACK RESULT", "チャレンジ失敗", "最後のフレーズ、難しかったね。"],
-  cz: ["CZ RESULT", "セッション失敗", "最後の一音、ずれちゃったね。"],
-  high: ["超セッション", "セッション失敗", "あと少し、息が合えば…"],
-  extra: ["祭りのあと", "上位CZ失敗", "太鼓の音、遠くなっちゃったね。"],
+  cz: ["SESSION RESULT", "セッション失敗", "最後の一音、ずれちゃったね。"],
+  high: ["SESSION RESULT", "超セッション失敗", "あと少し、息が合えば…"],
+  extra: [
+    "祭りのあと",
+    "和楽器セッション失敗",
+    "太鼓の音、遠くなっちゃったね。",
+  ],
   hold: ["HOLD RESULT", "HOLD失敗", "ロングノーツが切れちゃった。"],
 } as const;
 let visible: { spin: Spin; layer: HTMLElement } | undefined;
@@ -73,9 +77,9 @@ export function showFailure(s: GameState) {
   const afterLive =
     (verdict.kind === "extra" || verdict.kind === "hold") &&
     run?.end === s.games;
-  const next = afterLive || s.mode === "normal" ? "通常ステージへ" : "AT継続";
+  const next = afterLive || s.mode === "normal" ? "通常ステージへ" : "RUSH継続";
   const detail = afterLive
-    ? "AT終了　払出 " + run.paid.toLocaleString("ja-JP") + " 枚"
+    ? "RUSH終了　払出 " + run.paid.toLocaleString("ja-JP") + " 枚"
     : verdict.kind === "song" && s.stamps === 0
       ? "スタンプ開始！"
       : line;

@@ -6,7 +6,6 @@ import {
   inPractice,
   practiceChange,
   practiceDisplay,
-  practiceTotal,
   songEnded,
 } from "./engine/practice.ts";
 import type { Cue, GameState, Hint } from "./engine/types.ts";
@@ -29,8 +28,6 @@ function row(id: string) {
 const board = $("practiceBoard");
 const previous = row("practicePrevious");
 const rail = row("practiceRail");
-const total = $("practiceTotal");
-const totalCount = element("b", total);
 const result = $("practiceResult");
 const sub = element("span", result);
 const title = element("b", result);
@@ -38,7 +35,7 @@ const steps = $("songSteps");
 
 export function practiceStage(c: Cue) {
   if (inPractice(c))
-    return c.course?.target === 16 ? "前兆　ギター練習" : "前兆　ドラム練習";
+    return c.course?.target === 16 ? "ギター練習" : "ドラム練習";
   const [song, , stars] = challenges[c.track];
   return "♪ " + song + "　" + "★".repeat(stars) + "☆".repeat(3 - stars);
 }
@@ -56,7 +53,7 @@ function lightRow(
   offset: 0 | 8,
   running: boolean,
 ) {
-  root.setAttribute("aria-label", offset ? "練習 9〜16G" : "練習 1〜8G");
+  root.setAttribute("aria-label", offset ? "練習 後半" : "練習 前半");
   for (const [i, lamp] of lamps.entries()) {
     const n = i + offset + 1;
     const mark = marks[i];
@@ -68,7 +65,7 @@ function lightRow(
     lamp.classList.toggle("playing", active);
     lamp.setAttribute(
       "aria-label",
-      n + "G　" + (name ?? (active ? "練習中" : "未消化")),
+      n + "番　" + (name ?? (active ? "練習中" : "未消化")),
     );
   }
 }
@@ -77,17 +74,10 @@ function lightRail(stage: Cue["course"], running: boolean) {
   if (!stage) return;
   const first = stage.previous;
   board.classList.toggle("double", !!first);
-  previous.root.hidden = total.hidden = !first;
+  previous.root.hidden = !first;
   lightRow(rail, stage.marks, first ? 8 : 0, running);
   if (!first) return;
   lightRow(previous, first, 0, false);
-  const { count, peak } = practiceTotal(stage.marks, first);
-  totalCount.textContent = count + "回";
-  total.dataset.color = hintColors[peak];
-  total.setAttribute(
-    "aria-label",
-    "チャンスアップ合計" + count + "回" + (peak ? "　最高 " + hints[peak] : ""),
-  );
 }
 function review(c: Cue) {
   const stage = c.course!;
@@ -100,7 +90,7 @@ function review(c: Cue) {
     ];
   if (stage.marks.length) return undefined;
   if (stage.continued === "retry") return ["retry", "練習継続！", "GUITAR"];
-  if (stage.continued === "skip") return ["skip", "練習続行！", "8G 通過"];
+  if (stage.continued === "skip") return ["skip", "練習続行！", "次はギター！"];
   return ["entry", "練習開始！", "DRUM"];
 }
 function notice(s: GameState, c: Cue) {
@@ -146,9 +136,7 @@ export function displayPractice(cabinet: HTMLElement, s: GameState) {
     const labels = phrases[c.track];
     steps.setAttribute(
       "aria-label",
-      turn === 3
-        ? "楽曲チャレンジ終了"
-        : "楽曲チャレンジ　" + (turn + 1) + "G目",
+      turn === 3 ? "楽曲チャレンジ終了" : "楽曲チャレンジ　" + labels[turn],
     );
     for (const [i, node] of [...steps.children].entries()) {
       node.textContent = labels[i];

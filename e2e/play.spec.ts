@@ -229,9 +229,9 @@ test("楽曲チャレンジを再開してCZに突入", async ({ page }) => {
     for (const k of "123") await page.keyboard.press(k);
   }
   await expect(movie).toBeHidden();
-  await expect(page.locator("#stage")).not.toContainText("CZ");
+  await expect(page.locator("#stage")).not.toContainText("セッション");
   await acceptAward(page);
-  await expect(page.locator("#stage")).toContainText("CZ");
+  await expect(page.locator("#stage")).toContainText("セッション");
   await expect(page.locator("#awardArt")).toHaveAttribute(
     "data-award-clip",
     "session",

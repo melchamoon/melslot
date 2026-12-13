@@ -18,8 +18,7 @@ main[data-zone="chance"][data-practice] .lcd:after {
   transform: skew(-9deg);
 }
 #practiceBoard.double {
-  grid-template-columns: minmax(0, 1fr) 16%;
-  gap: 0.7cqw 1.2cqw;
+  row-gap: 0.7cqw;
 }
 #practiceBoard [role="list"]:not([hidden]) {
   display: grid;
@@ -28,25 +27,6 @@ main[data-zone="chance"][data-practice] .lcd:after {
 }
 #practiceBoard.double span {
   line-height: 4.75cqw;
-}
-#practiceTotal:not([hidden]) {
-  grid-area: 1 / 2 / 3 / 3;
-  text-align: center;
-  display: grid;
-  place-content: center;
-  color: #fff;
-  font-size: 3.1cqw;
-  font-weight: 850;
-  line-height: 1.15;
-  background: #101930;
-  border: 0.5cqw solid var(--led);
-  border-radius: 0.7cqw;
-  box-shadow: inset 0 0 2.1cqw color-mix(in srgb, var(--led) 33%, transparent);
-}
-#practiceTotal b {
-  font-size: 4.4cqw;
-  line-height: 1;
-  color: var(--led);
 }
 #practiceBoard span {
   position: relative;

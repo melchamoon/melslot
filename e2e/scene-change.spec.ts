@@ -144,7 +144,7 @@ test("練習の寄り絵とタイトルは一度だけ。再開後と8G通過に
   await page.click("#lowerPanel");
   await expect(page.locator('.scene-cut[data-cut="next"]')).toHaveCount(1);
   await expect(card).toHaveCount(0);
-  await expect(badge).toContainText("8G 通過");
+  await expect(badge).toContainText("次はギター！");
   await expect(page.locator(".lcd")).toHaveCSS(
     "background-image",
     /frets[.]jpg/,
@@ -208,7 +208,7 @@ test("CZ・ATの煽り中は前の場所と履歴を維持し、次レバーで�
     );
     await expect(page.locator(".spinning")).toHaveCount(3);
     await expect(page.locator("#stage")).toContainText(
-      flag === "at" ? "プロローグ" : "CZ",
+      flag === "at" ? "プロローグ" : "セッション",
     );
     await expect(page.locator("#at")).toHaveText(flag === "at" ? "1" : "0");
     await expect(page.locator(".scene-cut,.light-guide")).toHaveCount(0);
@@ -265,7 +265,7 @@ test("CZ最終Gの失敗も次レバーまで伏せ、失敗絵と本回転は�
   for (const key of "123") await page.keyboard.press(key);
   await page.reload();
   await expect(page.locator("#suspense")).toBeVisible();
-  await expect(page.locator("#stage")).toContainText("CZ");
+  await expect(page.locator("#stage")).toContainText("セッション");
   await expect(page.locator("main")).toHaveAttribute("data-music", "cz");
   await expect(
     page

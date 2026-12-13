@@ -29,7 +29,8 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await expect(page.locator("#drive")).toBeVisible();
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator("#count")).toHaveText("残り 7 G");
-  await expect(page.locator("#event")).toContainText("＋1G");
+  await expect(page.locator("#event")).toHaveText(/延長！\s*＋[0-9]+枚！/);
+  await expect(page.locator("#event")).not.toContainText(/[0-9]+\s*G/);
   await page.waitForTimeout(425);
   await shot(page, info, "dual");
   await forceNext(page, "bell");

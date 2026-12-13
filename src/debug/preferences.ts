@@ -14,7 +14,7 @@ export interface DebugPreferences {
 export const limits = [0, 10, 30, 100, 300, 1000];
 export const pauses = {
   never: "停止しない",
-  cz: "CZ・AT・大当たり",
+  cz: "セッション・AT・大当たり",
   at: "AT・大当たり",
   bonus: "大当たり",
   premium: "プレミア・特化ゾーン",

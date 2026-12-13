@@ -17,7 +17,7 @@ const titles: Partial<Record<Film, readonly Title[]>> = {
   drum: [{ at: 0.9, text: challenges.drum[0], tag: "DRUM" }],
   guitar: [{ at: 0.96, text: challenges.guitar[0], tag: "GUITAR" }],
   duo: [{ at: 1, text: challenges.duo[0], tag: "SESSION" }],
-  session: [{ at: 1.53, text: "セッション CZ" }],
+  session: [{ at: 1.53, text: "セッション" }],
   live: [{ at: 1.85, text: "ライブ RUSH" }],
   encore: [{ at: 0.85, text: "アンコール！" }],
   // Both short films need a full beat of legible text over the 3 s plate.

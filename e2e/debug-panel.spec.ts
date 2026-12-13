@@ -80,7 +80,7 @@ test("PCは右側に3タブを常設し、下段のボタンやキー入力が�
   await expect(page.locator("#debug-films")).toBeVisible();
   await page.locator("#tab-films").press("Home");
   await forceNext(page, "cz");
-  await expect(page.locator("#debugQueue")).toHaveText("通常CZ");
+  await expect(page.locator("#debugQueue")).toHaveText("セッション");
   await page.click("#cancelFlag");
   await expect(page.locator("#force")).toHaveValue("");
   await expect(page.locator("#queued")).toBeEmpty();

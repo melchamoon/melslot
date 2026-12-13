@@ -49,7 +49,7 @@ test("上位CZは専用の和楽器の舞台で全10小節。押すたびに太�
     return still.naturalWidth / still.naturalHeight;
   });
   expect(ratio).toBeCloseTo(16 / 9, 2);
-  await expect(screen.locator("#stage")).toHaveText("上位CZ 和楽器セッション");
+  await expect(screen.locator("#stage")).toHaveText("和楽器セッション");
   await expect(screen.locator("#count")).toHaveText("残り 10 G");
   const phrase = screen.locator("#phrase");
   await expect(phrase).toHaveAccessibleName("全10小節のうち0小節終了");

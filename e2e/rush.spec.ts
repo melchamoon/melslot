@@ -55,7 +55,7 @@ test("ボーナスのギフトは最後の停止で開封して次のレバー�
     );
   }, s);
   await page.reload();
-  await expect(page.locator("#accel")).toHaveText("加速 4G");
+  await expect(page.locator("#accel")).toHaveText("加速");
   await expect(page.locator('#boxes [data-tone="white"]')).toHaveCount(2);
   await expect(page.locator('#boxes [data-tone="red"]')).toHaveCount(1);
   for (const i of order.slice(0, 2)) await page.keyboard.press(String(i + 1));

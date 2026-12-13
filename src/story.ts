@@ -24,7 +24,7 @@ export const chapters = [
   {
     title: "ふたりの選曲会議",
     image: "selection",
-    requirement: "CZ に突入",
+    requirement: "セッションに突入",
     body: [
       "「あたし、ナギ。ギターのオルタがさ、ドラムの音があると走らないんだ。セッションしない？」",
       "選曲画面で二人のカーソルが止まったのは、同じ曲。「雨上がりのパレード」。",

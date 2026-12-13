@@ -152,7 +152,7 @@ await test("8G通過と1曲目失敗からの続行の区別を、16Gの最後�
     assert.equal(s.cue, null);
   }
 });
-await test("16Gは前半のチャンスアップも合算。8Gの失敗経由でも前半から最終当落を示唆", () => {
+await test("試行集計は2段を通算。8Gの失敗経由でも前半から最終当落を示唆", () => {
   for (const win of [false, true]) {
     let s = initial();
     spin(s, "retry16");
@@ -188,7 +188,7 @@ await test("16Gは前半のチャンスアップも合算。8Gの失敗経由で
     });
   }
 });
-await test("合計は2段の消化済みの色だけを数える。前半の最強色と未消化枠を維持", () => {
+await test("検証ツールは2段の消化済みの色だけを数える。前半の最強色と未消化枠を維持", () => {
   assert.deepEqual(practiceTotal([]), { count: 0, peak: 0 });
   assert.deepEqual(practiceTotal([1, 2], [3, 0, 0, 0, 0, 0, 0, 0]), {
     count: 3,

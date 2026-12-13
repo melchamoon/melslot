@@ -73,7 +73,7 @@ function beginCZ(s: GameState, type: Party, drive = false) {
     s.extra++;
     s.points = 0;
     if (guaranteed) return upperAward(s, drive);
-    announce(s, "session", "上位CZ 突入！");
+    announce(s, "session", "和楽器セッション突入！");
   } else {
     s.live = null;
     s.cz++;
@@ -365,7 +365,7 @@ export function settle(s: GameState, spin: Spin) {
     beginCZ(s, event);
     if (songCleared && event !== "extra")
       s.message =
-        event === "high" ? "CLEAR！　超セッション" : "CLEAR！　CZ突入";
+        event === "high" ? "CLEAR！　超セッション" : "CLEAR！　セッション";
     return;
   }
   if (event === "at" || event === "top")

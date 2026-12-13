@@ -21,8 +21,7 @@ const marks = Array.from({ length: 10 }, () => {
 function displayTrack(s: GameState) {
   const speed = $("accel");
   speed.dataset.level = String(s.accel);
-  const label = ["ギフト", "加速", "超加速"][s.accel];
-  speed.textContent = label + (s.accelLeft ? " " + s.accelLeft + "G" : "");
+  speed.textContent = ["ギフト", "加速", "超加速"][s.accel];
   const earned = Math.min(10, Math.floor(s.points / 100));
   const cleared = earned - s.boxes.length;
   for (const [i, mark] of marks.entries()) {
@@ -55,7 +54,7 @@ function giftNote({ tone, reward }: Gift, i: number) {
 }
 function outcome(s: GameState) {
   if (s.boxes.some((box) => box.reward === "max"))
-    return s.upper ? "上位ライブ　再セット！" : "上位CZ 獲得！";
+    return s.upper ? "上位ライブ　再セット！" : "和楽器セッション獲得！";
   const count = s.boxes.filter(
     (box) => box.reward && box.reward !== "max" && box.reward.kind === "lamp",
   ).length;

@@ -67,7 +67,7 @@ for (const upper of [false, true]) {
       await expect(stage).toHaveCount(0);
       await page.keyboard.press("Space");
       await expect(page.locator("#stage")).toHaveText(
-        (upper ? "上位" : "") + "AT アンコール",
+        (upper ? "上位" : "") + "アンコール",
       );
       await expect(stage).toHaveAttribute("data-state", "running");
       const first = upper ? "guitar" : "drum";

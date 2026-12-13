@@ -8,10 +8,10 @@ export const categories: Record<string, [string, Flag[]]> = {
   session: ["セッション目", ["chance", "strong"]],
   roles: ["その他の役", ["replay", "melon", "miss"]],
   boost: ["高確", ["boost"]],
-  practice: ["前兆", ["practice8", "practice16", "retry16", "fail8", "fail16"]],
+  practice: ["練習", ["practice8", "practice16", "retry16", "fail8", "fail16"]],
   hints: ["チャンスアップ", ["skillUp", "fullCombo", "excellent"]],
   song: ["楽曲", ["songDrum", "songGuitar", "songDuo", "prelude"]],
-  cz: ["CZ", ["cz", "high", "extra"]],
+  cz: ["セッション", ["cz", "high", "extra"]],
   at: ["AT", ["at", "top", "hold"]],
   bonus: [
     "ボーナス",
@@ -23,13 +23,12 @@ export const categories: Record<string, [string, Flag[]]> = {
 const nouns: Partial<Record<Flag, string>> = {
   cherry: "通常チェリー",
   bell: "通常ベル",
-  boost: "変換高確",
-  cz: "通常CZ",
+  boost: "高確",
   at: "通常AT",
   songDrum: challenges.drum[0],
   songGuitar: challenges.guitar[0],
   songDuo: challenges.duo[0],
-  prelude: "合奏・CZ当選",
+  prelude: "合奏・セッション当選",
 };
 export const flagLabel = (flag: Flag) => nouns[flag] ?? flags[flag];
 export function categoryOf(flag: string) {

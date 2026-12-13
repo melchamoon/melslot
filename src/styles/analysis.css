@@ -117,6 +117,10 @@ dialog #content .meter-tabs button[aria-pressed="true"] {
   color: #bec1e1;
 }
 @media (max-width: 355px) {
+  dialog #content #openAnalysis {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
   .counts,
   .counts thead th {
     font-size: 11px;

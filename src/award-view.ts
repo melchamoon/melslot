@@ -43,21 +43,21 @@ function awardCard({ kind, clip }: Win): Card {
       return {
         art: "assets/selection",
         title: "セッション",
-        detail: "CZ 突入",
+        detail: "突入！",
         color: "aqua",
       };
     case "high":
       return {
         art: "assets/encore",
         title: "超セッション",
-        detail: "CZ 突入",
+        detail: "突入！",
         color: "rose",
       };
     case "extra":
       return {
         art: "assets/wagakki-entry",
         title: "和楽器セッション",
-        detail: "上位 CZ 突入",
+        detail: "突入！",
         color: "gold",
       };
     case "upper":
@@ -171,8 +171,8 @@ export function lightAward(s: GameState, short = false) {
   });
 }
 
-// CZ cards belong to the first stop. The bonus card survives all three
-// stops and BET. Only an accepted lever or a result clears its notice.
+// This turn's artwork stays above the stage while the reels are live and
+// after settlement, even if a different verdict is already pending.
 export function showAward(s: GameState, active: boolean) {
   const spin = s.spin;
   const win =

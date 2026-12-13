@@ -2,6 +2,21 @@ import type { Page } from "@playwright/test";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
+async function secondHalf(page: Page) {
+  const board = page.locator("#practiceBoard");
+  await expect(board.locator(":scope > *")).toHaveCount(2);
+  await expect(board.getByRole("list")).toHaveCount(2);
+  await expect(board.getByRole("listitem")).toHaveText(
+    Array.from({ length: 16 }, (_, i) => String(i + 1)),
+  );
+  await expect(board).not.toContainText(/合計|回/);
+  await expect(board.locator('[aria-label*="合計"]')).toHaveCount(0);
+  const rows = await board
+    .getByRole("list")
+    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
+  expect(rows[0].bottom).toBeLessThan(rows[1].top);
+  expect(rows[0].width).toBeCloseTo(rows[1].width, 0);
+}
 async function finish(page: Page) {
   for (const key of "312") await page.keyboard.press(key);
 }
@@ -28,7 +43,7 @@ test("高確は通常画面。第3停止で点灯し、8G通過後は前半を�
   const rail = page.locator("#practiceRail");
   await play(page, "boost");
   await expect(stage).toHaveAttribute("data-zone", "normal");
-  await expect(page.locator("#boost")).toHaveText("変換高確");
+  await expect(page.locator("#boost")).toHaveText("高確中");
   await expect(rail).toBeHidden();
   await play(page, "practice16");
   await expect(rail).toBeHidden();
@@ -37,14 +52,14 @@ test("高確は通常画面。第3停止で点灯し、8G通過後は前半を�
   await page.click("#lowerPanel");
   await expect(page.locator("#practiceResult")).toContainText("練習開始！");
   await expect(stage).toHaveAttribute("data-music", "chance");
+  await expect(page.locator("#stage")).toHaveText("ドラム練習");
   await expect(page.locator(".lcd")).toHaveCSS(
     "background-image",
     /practice[.]jpg/,
   );
   const previous = page.locator("#practicePrevious");
-  const total = page.locator("#practiceTotal");
   await expect(previous).toBeHidden();
-  await expect(total).toBeHidden();
+  await expect(page.locator("#practiceTotal")).toHaveCount(0);
   await expect(rail.getByRole("listitem")).toHaveCount(8);
   await expect(rail.locator('[data-color=""]')).toHaveCount(8);
   await finish(page);
@@ -90,13 +105,16 @@ test("高確は通常画面。第3停止で点灯し、8G通過後は前半を�
     "white",
   );
   await expect(rail.locator('span[data-color=""]')).toHaveCount(8);
-  await expect(total).toContainText("7回");
-  await expect(total).toHaveAttribute("data-color", "red");
-  await expect(page.locator("#practiceResult")).toContainText("8G 通過");
+  await secondHalf(page);
+  await expect(page.locator("#stage")).toHaveText("ギター練習");
+  await expect(page.locator("#practiceResult span")).toHaveText("次はギター！");
+  await expect(page.locator("#practiceResult")).not.toContainText(
+    /前兆|[0-9]+\s*G/,
+  );
   await page.keyboard.press("1");
   await page.reload();
   await expect(page.locator("#count")).toHaveText("8 / 16 G");
-  await expect(total).toContainText("7回");
+  await secondHalf(page);
   await page.keyboard.press("2");
   await page.keyboard.press("3");
   await expect(page.locator(".lcd")).toHaveCSS(
@@ -110,10 +128,13 @@ test("高確は通常画面。第3停止で点灯し、8G通過後は前半を�
   await page.keyboard.press("2");
   await page.reload();
   await expect(rail.locator(".playing")).toHaveText("9");
-  await expect(total).toContainText("7回");
+  await secondHalf(page);
   await page.keyboard.press("1");
   await page.keyboard.press("3");
-  await expect(total).toContainText("8回");
+  await expect(rail.locator("span").first()).toHaveAttribute(
+    "data-color",
+    "red",
+  );
   const first = previous.locator("span");
   for (const [i, color] of [
     "blue",
@@ -131,7 +152,6 @@ test("高確は通常画面。第3停止で点灯し、8G通過後は前半を�
 test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await play(page, "retry16");
-  const total = page.locator("#practiceTotal");
   const previous = page.locator("#practicePrevious");
   for (const target of [8, 16]) {
     await page.click("#lowerPanel");
@@ -140,7 +160,7 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
       await expect(page.locator("#failure")).toBeHidden();
       await expect(page.locator("#suspense")).toBeHidden();
       await expect(page.locator("#count")).toHaveText("9 / 16 G");
-      await expect(total).toContainText("7回");
+      await secondHalf(page);
       await expect(previous.locator('[data-color="red"]')).toHaveCount(7);
       await expect(page.locator('#practiceRail [data-color=""]')).toHaveCount(
         8,
@@ -168,7 +188,7 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
     if (target === 8) await expect(previous).toBeHidden();
     else {
       await page.reload();
-      await expect(total).toContainText("14回");
+      await secondHalf(page);
       await expect(previous.locator('[data-color="red"]')).toHaveCount(7);
       await expect(
         page.locator('#practiceRail [data-color="red"]'),
@@ -198,7 +218,7 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
     await expect(page.locator("#stage")).toContainText("彗星ユニゾン");
     await expect(page.locator("#count")).toHaveText("3 / 3 G");
     if (target === 8) await expect(previous).toBeHidden();
-    else await expect(total).toContainText("14回");
+    else await secondHalf(page);
     await page.reload();
     await expect(page.locator("#suspense")).toHaveText("最後の一音は…!?");
     await expect(page.locator("#suspense")).toBeVisible();
@@ -217,7 +237,7 @@ test("高確残G、上位引き戻し、短縮天井で通常液晶の表示を�
   const lcd = page.locator(".lcd");
   const label = page.locator("#boost");
   const original = await lcd.innerText();
-  await expect(label).toHaveText("変換高確");
+  await expect(label).toHaveText("高確中");
   for (const [boost, returning, ceiling] of [
     [1, true, 850],
     [16, false, 250],
@@ -233,7 +253,7 @@ test("高確残G、上位引き戻し、短縮天井で通常液晶の表示を�
     );
     await page.reload();
     await expect(label).toBeVisible();
-    await expect(label).toHaveText("変換高確");
+    await expect(label).toHaveText("高確中");
     expect(await lcd.innerText()).toEqual(original);
     await expect(lcd).not.toContainText(/残り|復帰|引き戻し|短縮|天井/);
     await expect(page.locator("#returnLight")).toHaveCount(0);

@@ -6,7 +6,7 @@ export const clips = {
   drum: [challenges.drum[0], "ドラムの楽曲に挑戦"],
   guitar: [challenges.guitar[0], "ギターの楽曲に挑戦"],
   duo: [challenges.duo[0], "二人の楽曲に挑戦"],
-  session: ["セッション", "CZに突入"],
+  session: ["セッション", "セッションに突入"],
   live: ["ライブ開幕", "ライブRUSHに突入"],
   bonus: ["フルコンボ", "赤7の100枚に当選"],
   double: ["ダブルボーナス", "赤7ダブルに当選"],

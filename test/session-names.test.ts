@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { initial } from "../src/engine/game.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+
+await test("旧保存と引き継ぎのラベルだけ更新し、ID・集計・回転・当落はそのまま", () => {
+  const s = initial();
+  s.mode = "cz";
+  s.left = 4;
+  s.games = 100;
+  s.cz = 3;
+  s.history = [
+    { g: 100, diff: -18, label: "上位CZ 突入！" },
+    { g: 62, diff: -22, label: "高期待度 ＣＺ" },
+    { g: 35, diff: 50, label: "通常ｃｚ" },
+    { g: 10, diff: 29, label: "CZ セッション" },
+  ];
+  s.message = "CLEAR！　CZ突入";
+  const old = { s, levels: { fx: 1, music: 1 }, sound: false };
+  const data = readTransfer(writeTransfer(old));
+  const expected = [
+    "和楽器セッション 突入！",
+    "超セッション",
+    "セッション",
+    "セッション",
+  ];
+  const history = s.history.map((row, i) => ({ ...row, label: expected[i] }));
+  assert.deepEqual(data.s, {
+    ...s,
+    history,
+    message: "CLEAR！　セッション突入",
+  });
+  assert.deepEqual(readTransfer(writeTransfer(data)), data);
+});
+
+await test("旧セーブの練習、延長、加速の演出を復元してもゲーム数は表示しない", () => {
+  const s = initial();
+  for (const [old, label] of [
+    ["前兆　ドラム練習", "ドラム練習"],
+    ["前兆中", "練習中"],
+    ["変換高確", "高確中"],
+    ["変換高確中", "高確中"],
+    ["変換予告", "花揃い当選"],
+    ["変換フラワー", "セッション柄"],
+    ["8G 通過", "次はギター！"],
+    ["８Ｇ通過", "次はギター！"],
+    ["＋1G　＋300枚！", "延長！　＋300枚！"],
+    ["超加速 4G", "超加速"],
+  ]) {
+    s.message = old;
+    s.history = [{ g: 0, diff: 0, label: old }];
+    const saved = readTransfer(
+      writeTransfer({ s, levels: { fx: 1, music: 1 }, sound: false }),
+    );
+    assert.equal(saved.s.message, label);
+    assert.equal(saved.s.history[0].label, label);
+  }
+});
+
+await test("旧液晶のAT表記を更新し、記録の集計とATTACKなどの単語は維持", () => {
+  const s = initial();
+  for (const [old, label] of [
+    ["上位AT ギターRUSH", "上位ギターRUSH"],
+    ["AT アンコール", "アンコール"],
+    ["AT継続", "RUSH継続"],
+    ["上位ＡＴ終了　払出 320 枚", "上位RUSH終了　払出 320 枚"],
+    ["GREAT！　SOLO ATTACK", "GREAT！　SOLO ATTACK"],
+  ]) {
+    s.message = old;
+    s.history = [{ g: 0, diff: 0, label: old }];
+    const saved = readTransfer(
+      writeTransfer({ s, levels: { fx: 1, music: 1 }, sound: false }),
+    );
+    assert.equal(saved.s.message, label);
+    assert.equal(saved.s.history[0].label, old);
+  }
+});

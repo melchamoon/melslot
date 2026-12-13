@@ -227,7 +227,7 @@ function showRecap(s: GameState) {
   const set = (name: string, text: string) => ($(name).textContent = text);
   set(
     "tourName",
-    retry ? "CZ RESULT" : tier === 2 ? "EXTRA LIVE" : "LIVE RESULT",
+    retry ? "SESSION RESULT" : tier === 2 ? "EXTRA LIVE" : "LIVE RESULT",
   );
   set(
     "tourValue",

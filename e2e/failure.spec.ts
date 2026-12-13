@@ -16,7 +16,8 @@ const concealed = async (page: Page) => {
 
 const cases = [
   ["cz", "cz", "セッション失敗", { result: "fail" }],
-  ["extra", "extra", "上位CZ失敗", { result: "fail" }],
+  ["high", "high", "超セッション失敗", { result: "fail" }],
+  ["extra", "extra", "和楽器セッション失敗", { result: "fail" }],
   [
     "fail8",
     "song",
@@ -59,11 +60,11 @@ for (const [flag, kind, title, settings] of cases) {
       await expect(layer).toHaveAttribute("data-kind", kind);
       await expect(layer.locator("b")).toHaveText(title);
       await expect(layer.locator("strong")).toHaveText(
-        kind === "hold" ? "AT継続" : "通常ステージへ",
+        kind === "hold" ? "RUSH継続" : "通常ステージへ",
       );
       if (kind === "extra") {
         await expect(layer.locator("span")).toHaveText("祭りのあと");
-        await expect(layer.locator("small")).toContainText("払出");
+        await expect(layer.locator("small")).toContainText("RUSH終了　払出");
       }
       await expect(layer).toHaveCSS("pointer-events", "none");
       await expect(page.locator("#suspense")).toBeHidden();

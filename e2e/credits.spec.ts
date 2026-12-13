@@ -6,11 +6,11 @@ const bonusCredit = "ボーナス　最高のスリルを抱きしめて";
 const credit = "効果音：hitoshi by Senses Circuit";
 const homepage = "https://www.senses-circuit.com/";
 const music = [
-  ["hitoshi", "前兆　ループ#160", "loop160"],
-  ["hitoshi", "上位CZ　ループ#158", "loop158"],
+  ["hitoshi", "練習　ループ#160", "loop160"],
+  ["hitoshi", "和楽器セッション　ループ#158", "loop158"],
   ["hitoshi", "ボーナス確定　ジングル#24", "jingle-24"],
   ["hitoshi", "ボーナス終了　ジングル#22", "jingle-22"],
-  ["TAZ", "CZ　ループTAZ#04", "loop-taz-04"],
+  ["TAZ", "セッション　ループTAZ#04", "loop-taz-04"],
   ["TAZ", "AT　ループTAZ#1", "loop-taz-01"],
 ];
 

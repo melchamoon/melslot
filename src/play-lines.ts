@@ -160,15 +160,13 @@ export function playLine(s: GameState): Line {
   if (s.subtitles === "off" || songEnded(s)) return line();
   const change = practiceChange(s);
   if (change)
-    return inPractice(change) ? line() : line("楽曲チャレンジ！　クリアでCZ");
+    return inPractice(change) ? line() : line("クリアでセッションへ！");
   if (s.mode === "normal" && s.cue && !inPractice(s.cue)) {
     if (!spin)
       return line(
-        [
-          "楽曲チャレンジ！　クリアでCZ",
-          "出だしは順調！",
-          "最後までつなごう！",
-        ][3 - s.cue.left],
+        ["クリアでセッションへ！", "出だしは順調！", "最後までつなごう！"][
+          3 - s.cue.left
+        ],
         s.cue.left === 3 ? "" : s.cue.left === 2 ? "M" : "N",
       );
     const [actor, opening, reply] = prelude[s.cue.track][3 - s.cue.left];

@@ -107,7 +107,9 @@ for (const [kind, game] of [
       await page.reload();
       await expect(page.locator(guide)).toHaveCount(0);
       await expect(question).toBeVisible();
-      await expect(page.locator("#stage")).toContainText("CZ");
+      await expect(page.locator("#stage")).toHaveText(
+        kind === "high" ? "超セッション" : "セッション",
+      );
       await forceNext(page, "common");
       await page.click("#lowerPanel");
       await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");

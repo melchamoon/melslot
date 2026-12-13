@@ -44,7 +44,7 @@ function practice(flag: Flag, f: Form): PracticeDetails {
   const game = songGame
     ? f.pick(
         "game",
-        "前兆の長さ",
+        "練習の長さ",
         [
           [8, "8 G"],
           [16, "16 G"],
@@ -58,7 +58,7 @@ function practice(flag: Flag, f: Form): PracticeDetails {
           "route",
           "8G目の経路",
           [
-            ["skip", "楽曲を通過"],
+            ["skip", "ギター練習へ続行"],
             ["retry", "楽曲失敗から継続"],
           ],
           flag === "retry16" ? "retry" : "skip",
@@ -68,7 +68,7 @@ function practice(flag: Flag, f: Form): PracticeDetails {
           "8G目の経路",
           [
             ["short", "楽曲で決着"],
-            ...(!songGame ? [["skip", "楽曲を通過"] as const] : []),
+            ...(!songGame ? [["skip", "ギター練習へ続行"] as const] : []),
             ["retry", "楽曲失敗から継続"],
           ],
           flag === "retry16" ? "retry" : second ? "skip" : "short",
@@ -77,8 +77,8 @@ function practice(flag: Flag, f: Form): PracticeDetails {
     "prize",
     "最終結果",
     [
-      ["cz", "CZ当選"],
-      ["high", "高期待度CZ当選"],
+      ["cz", "セッション当選"],
+      ["high", "超セッション当選"],
       ["", "失敗"],
     ],
     flag.startsWith("fail") ? "" : "cz",
@@ -113,7 +113,7 @@ function practice(flag: Flag, f: Form): PracticeDetails {
 function session(kind: CZPreset["kind"], f: Form) {
   const upper = kind === "extra";
   const length = upper ? 10 : 8;
-  const choice = f.pick("result", "CZの抽選", [
+  const choice = f.pick("result", "セッションの抽選", [
     ["auto", "通常抽選"],
     ["now", "即当選"],
     ["miss", "このGは非当選"],

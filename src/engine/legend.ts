@@ -78,7 +78,7 @@ export function legendGain(s: GameState, spin: Spin) {
   data.plus = note && extended(spin.role);
   if (data.value) {
     data.gains++;
-    s.message = (data.plus ? "＋1G　" : "") + "＋" + spin.value + "枚！";
+    s.message = (data.plus ? "延長！　" : "") + "＋" + spin.value + "枚！";
   }
   if (note) {
     if (!data.plus) s.left--;

@@ -82,17 +82,17 @@ function report(r: Meter, s: GameState) {
     number(r.normal) +
     " G</h3>" +
     table(
-      ["通常時＋CZ", "回数", "出現率"],
+      ["通常＋セッション", "回数", "出現率"],
       [
-        ["CZ全体", number(r.cz), ratio(r.normal, r.cz)],
+        ["セッション計", number(r.cz), ratio(r.normal, r.cz)],
         ["超セッション", number(r.high), ratio(r.normal, r.high)],
         ["AT初当たり", number(r.at), ratio(r.normal, r.at)],
-        ["変換予告", number(r.reverse), ratio(r.normal, r.reverse)],
+        ["花揃い当選", number(r.reverse), ratio(r.normal, r.reverse)],
       ],
     ) +
     "<h3>小役</h3>" +
     table(
-      ["通常時＋CZ", "回数", "出現率"],
+      ["通常＋セッション", "回数", "出現率"],
       normalRates.map(([key, n, id]) => [
         key,
         number(n),
@@ -110,9 +110,9 @@ function report(r: Meter, s: GameState) {
       ["種別", "成功 / 挑戦", "成功率"],
       (
         [
-          ["通常CZ", r.clearance, r.attempts],
+          ["セッション", r.clearance, r.attempts],
           ["超セッション", r.highClear, r.highAttempts],
-          ["上位CZ", r.extraClear, r.extraAttempts],
+          ["和楽器セッション", r.extraClear, r.extraAttempts],
           ["押し順ナビ", r.nav - r.mistakes, r.nav],
         ] as const
       ).map(([name, hits, n]) => [
@@ -137,8 +137,8 @@ function report(r: Meter, s: GameState) {
         ] as const
       ).map(([key, n, id]) => [key, number(n), percent(n, r.hits), id]),
     ) +
-    "<details><summary>集計の条件</summary><p>第3停止が終わったゲームを集計します。CZの成否は決着したゲームで集計します。途中で別のCZへ移った場合は集計しません。</p>" +
-    "<p>初当たりの出現率は通常時とCZの合計ゲーム数から計算します。分母が足りない項目には「—」を表示します。</p>" +
+    "<details><summary>集計の条件</summary><p>第3停止が終わったゲームを集計します。セッションの成否は決着したゲームで集計します。途中で別のセッションへ移った場合は集計しません。</p>" +
+    "<p>初当たりの出現率は通常時とセッションの合計ゲーム数から計算します。分母が足りない項目には「—」を表示します。</p>" +
     "<p>実績出玉率は差枚を全ゲーム数の3倍で割り、100%に加えた値です。借入は差枚から除外し、ボーナス純増にはプロローグBONUSを含めます。ダブルにはカウントダウン当選を含みます。</p>" +
     (s.games !== totalMeter(s.meters).games
       ? "<p>集計機能追加前のゲームは対象外です。</p>"

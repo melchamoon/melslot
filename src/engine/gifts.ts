@@ -161,7 +161,7 @@ export function awardPoints(s: GameState, points: Points) {
   s.boxes.push(...points.gifts);
   if (points.gifts.length) s.message = "ギフト ＋" + points.gifts.length;
   if (s.points === 1000)
-    s.message = s.upper ? "再セット獲得！" : "上位CZ獲得！";
+    s.message = s.upper ? "再セット獲得！" : "和楽器セッション獲得！";
 }
 // An opened row stays on screen until the next lever. No extra wager,
 // timer, tap or random draw is needed after the last payout.

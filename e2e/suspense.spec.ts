@@ -94,7 +94,8 @@ test("最終曲の煽りは二段の記録に重ねず、曲・目盛り・当�
   await end(page);
   await end(page);
   const text = await question(page);
-  await expect(page.locator("#practiceTotal")).toContainText("3回");
+  await expect(page.locator("#practiceBoard span")).toHaveCount(16);
+  await expect(page.locator("#practiceTotal")).toHaveCount(0);
   await expect(page.locator("#suspense")).toHaveText("最後の一音は…!?");
   await page.reload();
   expect(await question(page)).toBe(text);
@@ -108,7 +109,7 @@ test("最終曲の煽りは二段の記録に重ねず、曲・目盛り・当�
   await expect(page.locator("#suspense")).toBeVisible();
   await page.reload();
   await expect(page.locator("#suspense")).toBeHidden();
-  await expect(page.locator("#awardArt")).toContainText("CZ 突入");
+  await expect(page.locator("#awardArt")).toContainText("突入！");
   await expect(page.locator("#games")).toHaveText("2");
   await expect(page.locator("#coins")).toHaveText("491");
 });
