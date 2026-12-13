@@ -31,30 +31,31 @@ test("先バレと一発告知の点灯はリロードで復元し第三停止�
     await expect(led).toBeHidden();
   }
 });
-test("AT中の選曲を保存し、通常に戻したときも映像をBPMに同期", async ({
+test("AT専用の選曲だけを保存し、上位ATの自動選曲に戻せる", async ({
   page,
 }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(err.message));
+  const stage = page.locator("main");
   await page.goto("/");
   await page.click("#fast");
   await page.click("#menu");
-  await page.selectOption("#setlist", "cz");
+  const options = await page
+    .locator("#setlist option")
+    .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("value")));
+  expect(options).toEqual(["auto", "rush", "upper"]);
+  await page.selectOption("#setlist", "rush");
   await page.click("#ok");
   await forceNext(page, "top");
   await page.click("#start");
   for (const n of "123") await page.keyboard.press(n);
   await page.click(".lcd>video");
-  const bg = page.locator("#backdrop video");
-  await expect(bg).toHaveClass(/ready/);
-  const rate = () =>
-    bg.evaluate((video: HTMLVideoElement) => video.playbackRate);
-  expect(await rate()).toBeCloseTo(1.25, 2);
+  await expect(stage).toHaveAttribute("data-zone", "at");
+  await expect(stage).toHaveAttribute("data-music", "rush");
   await page.reload();
-  await expect(bg).toHaveClass(/ready/);
-  expect(await rate()).toBeCloseTo(1.25, 2);
+  await expect(stage).toHaveAttribute("data-music", "rush");
   await page.click("#menu");
-  await expect(page.locator("#setlist")).toHaveValue("cz");
+  await expect(page.locator("#setlist")).toHaveValue("rush");
   await page.click('[data-jump="soundTitle"]');
   await page.waitForTimeout(370);
   await page.screenshot({
@@ -62,7 +63,8 @@ test("AT中の選曲を保存し、通常に戻したときも映像をBPMに同
   });
   await page.selectOption("#setlist", "auto");
   await page.click("#ok");
-  await expect(bg).toHaveClass(/ready/);
-  expect(await rate()).toBeCloseTo(1.6, 2);
+  await expect(stage).toHaveAttribute("data-music", "upper");
+  await expect(stage).toHaveCSS("--beat", "312.5ms");
+  await expect(page.locator("#backdrop video")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -1,6 +1,6 @@
 import { debugBuild } from "./build.ts";
 import { displayMenu, bindDisplayMenu } from "./display-controls.ts";
-import { trackNames, tracks } from "./tracks.ts";
+import { atTracks, tracks } from "./tracks.ts";
 import { instruments } from "./chart.ts";
 import { $, element } from "./dom.ts";
 import type { Action, Dialog } from "./dom.ts";
@@ -219,7 +219,7 @@ export function settings(
       ' ms</output><button id="resetTiming">0 に戻す</button></div><p class="hint">SLOW が多ければ＋、FAST が多ければ−へ。音の遅延に合わせて判定と表示が一緒に動きます。</p>' +
       '<button id="startCheck">8拍タップして補正値を測る</button><p id="checkWarning" class="hint" hidden>サウンドと効果音をオンにしてください。</p>' +
       '<h3 id="soundTitle" tabindex="-1">サウンド</h3>' +
-      '<label>AT中のBGM<select id="setlist"></select></label><p class="hint">選んだ曲のテンポに合わせてノーツとステージも変化します。ボーナスと特化ゾーンは専用曲です。</p>' +
+      '<label>AT中のBGM<select id="setlist"></select></label><p class="hint">AT専用の2曲から選べます。自動なら上位ATで曲が変わります。</p>' +
       audioKeys
         .map(
           (key) =>
@@ -272,7 +272,7 @@ export function settings(
   ]);
   bindChoice("setlist", [
     ["auto", "ステージに合わせる"],
-    ...trackNames.map((id): [typeof id, string] => [id, tracks[id][0]]),
+    ...atTracks.map((id): [typeof id, string] => [id, tracks[id][0]]),
   ]);
   bindChoice("signal", [
     ["normal", "標準"],

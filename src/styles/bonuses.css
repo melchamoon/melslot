@@ -112,12 +112,12 @@
 #attack[data-kind="blue"] {
   background:
     linear-gradient(160deg, #261956ce, #0320759e),
-    url(/assets/nagi0.jpg) center/cover;
+    url(/assets/clear.jpg) center/cover;
 }
 #attack[data-kind="countdown"] {
   background:
     radial-gradient(ellipse, #6b237bbd, #000021bf),
-    url(/assets/nagi2.jpg) center/cover;
+    url(/assets/clear.jpg) center/cover;
 }
 #riff {
   color: #91f8ff;
@@ -189,7 +189,7 @@
 #attack[data-kind="double"] {
   background:
     linear-gradient(160deg, #250432c0, #560936ba),
-    url(/assets/nagi2.jpg) center/cover;
+    url(/assets/clear.jpg) center/cover;
 }
 dialog p.hint {
   margin: 0 0 9px;

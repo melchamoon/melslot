@@ -1,5 +1,5 @@
 import type { DebugPreferences } from "../debug/preferences.ts";
-import type { Track } from "../tracks.ts";
+import type { AtTrack } from "../tracks.ts";
 import type { amounts, flags, roles } from "./rules.ts";
 import type { emptyMeter } from "./counters.ts";
 
@@ -130,7 +130,7 @@ export interface Preferences {
   subtitles: "on" | "off";
   moviesMode: "all" | "major" | "off";
   signal: "normal" | "early" | "win";
-  setlist: Track | "auto";
+  setlist: AtTrack | "auto";
   timing: number;
   rhythm: boolean;
   mirror: boolean;

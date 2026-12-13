@@ -10,7 +10,7 @@ import type {
 } from "./engine/types.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
 import { validLegendRoll, validLegend } from "./engine/legend.ts";
-import { isTrack } from "./tracks.ts";
+import { isAtTrack } from "./tracks.ts";
 import { timingRange } from "./timing.ts";
 import { validScores } from "./chart.ts";
 import { validLive, validSummary } from "./engine/results.ts";
@@ -221,7 +221,7 @@ function normalize(saved: Snapshot): Snapshot {
   if (!["all", "major", "off"].includes(s.moviesMode)) s.moviesMode = "all";
   if (s.subtitles !== "off") s.subtitles = "on";
   if (s.signal !== "early" && s.signal !== "win") s.signal = "normal";
-  if (!isTrack(s.setlist)) s.setlist = "auto";
+  if (!isAtTrack(s.setlist)) s.setlist = "auto";
   if (s.attack && (!validAttack(s.attack) || s.mode !== "bonus" || s.spin))
     throw Error("invalid attack");
   if (s.spin) {

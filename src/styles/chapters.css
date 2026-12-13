@@ -1,18 +1,3 @@
-[data-location="arcade"] .lcd {
-  background-image: url(/assets/story0.jpg);
-}
-[data-location="practice"] .lcd {
-  background-image: url(/assets/story1.jpg);
-}
-[data-location="frets"] .lcd {
-  background-image: url(/assets/nagi1.jpg);
-}
-[data-location="duo"] .lcd {
-  background-image: url(/assets/story2.jpg);
-}
-[data-location="final"] .lcd {
-  background-image: url(/assets/scene0.jpg);
-}
 #menu {
   position: relative;
 }

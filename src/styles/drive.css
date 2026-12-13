@@ -1,6 +1,3 @@
-main.legend:is([data-mode="legend"], [data-mode="bonus"]) .lcd {
-  background-image: url(/assets/legend.jpg);
-}
 main.legend .lcd:after {
   box-shadow:
     inset 0 0 4cqw #ffa031,

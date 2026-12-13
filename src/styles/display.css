@@ -42,21 +42,6 @@ dialog #content .primary {
   background: #900;
   font-size: 12px;
 }
-[data-mode="cz"] .lcd {
-  background-image: url(/assets/scene0.jpg);
-}
-[data-mode="rush"][data-track="drum"] .lcd {
-  background-image: url(/assets/scene0.jpg);
-}
-[data-mode="rush"][data-track="guitar"] .lcd {
-  background-image: url(/assets/nagi0.jpg);
-}
-[data-upper="true"]:is([data-mode="bonus"], [data-mode="rush"]) .lcd {
-  background-image: url(/assets/nagi2.jpg);
-}
-[data-mode="bonus"] .lcd {
-  background-image: url(/assets/scene2.jpg);
-}
 .lcd video {
   position: absolute;
   inset: 0;
@@ -161,9 +146,6 @@ dialog #content .primary {
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: #6cfdff;
-}
-[data-mode="extra"] .lcd {
-  background-image: url(/assets/scene0.jpg);
 }
 .mini {
   position: absolute;

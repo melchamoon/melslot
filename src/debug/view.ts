@@ -7,10 +7,10 @@ import type { Film } from "../movie.ts";
 import { limits, pauses } from "./preferences.ts";
 
 const presets = [
-  ["cz", "scene0", "CZ"],
-  ["at", "scene1", "AT"],
-  ["blue", "nagi0", "青7"],
-  ["legend", "legend", "特化"],
+  ["cz", "session", "CZ"],
+  ["at", "stage-red", "AT"],
+  ["blue", "stage-blue", "青7"],
+  ["legend", "clear", "特化"],
 ] as const;
 const common = [
   ["bell", 1, "ベル"],
@@ -43,9 +43,9 @@ const groups: [string, Flag[]][] = [
 const option = (value: string | number, text: string) =>
   '<option value="' + value + '">' + text + "</option>";
 const backgrounds = new Map([
-  ["stage-drum", "scene0"],
-  ["stage-guitar", "nagi1"],
-  ["stage-duo", "encore-duo"],
+  ["stage-drum", "session"],
+  ["stage-guitar", "frets"],
+  ["stage-duo", "clear"],
 ]);
 function poster(id: string) {
   const background = backgrounds.get(id);

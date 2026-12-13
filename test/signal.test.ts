@@ -60,14 +60,16 @@ await test("CZ内の一発告知は最初の成功ゲームのみで、停止位
 });
 await test("告知と選曲の設定が欠損または不正なら標準に戻す", () => {
   const s = initial();
-  s.setlist = "bonus";
+  s.setlist = "rush";
   s.signal = "early";
   const stored = writeTransfer(snapshot(s));
   const restored = readTransfer(stored).s;
   assert.equal(restored.signal, "early");
-  assert.equal(restored.setlist, "bonus");
+  assert.equal(restored.setlist, "rush");
   const old = JSON.parse(stored);
   delete old.data.s.signal;
+  old.data.s.setlist = "bonus";
+  assert.equal(readTransfer(JSON.stringify(old)).s.setlist, "auto");
   old.data.s.setlist = "__proto__";
   const safe = readTransfer(JSON.stringify(old)).s;
   assert.equal(safe.signal, "normal");

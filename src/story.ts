@@ -3,7 +3,7 @@ import type { GameState } from "./engine/types.ts";
 export const chapters = [
   {
     title: "雨上がりの一曲",
-    image: "story0",
+    image: "arcade",
     requirement: "最初から",
     body: [
       "雨の上がった商店街。めるちゃもは傘をたたむより先に、バッグの中のスティックを確かめた。",
@@ -13,7 +13,7 @@ export const chapters = [
   },
   {
     title: "右足のクセ",
-    image: "story1",
+    image: "practice",
     requirement: "10G 回す",
     body: [
       "ハイハット、スネア、裏バス。サビまでは完璧だった。ところが最後のタムで、またコンボが切れた。",
@@ -23,7 +23,7 @@ export const chapters = [
   },
   {
     title: "ふたりの選曲会議",
-    image: "nagi1",
+    image: "selection",
     requirement: "CZ に突入",
     body: [
       "「あたし、ナギ。ギターのオルタがさ、ドラムの音があると走らないんだ。セッションしない？」",
@@ -33,7 +33,7 @@ export const chapters = [
   },
   {
     title: "ひとつ先のフレーズ",
-    image: "nagi0",
+    image: "frets",
     requirement: "AT に突入",
     body: [
       "イントロの一音で、いつものゲームセンターがライブハウスに変わった。",
@@ -43,7 +43,7 @@ export const chapters = [
   },
   {
     title: "金色のリザルト",
-    image: "story2",
+    image: "clear",
     requirement: "初めての大当たり",
     body: [
       "最後のシンバルとワイリングが、ぴたりと重なった。",
@@ -53,7 +53,7 @@ export const chapters = [
   },
   {
     title: "アンコールの約束",
-    image: "scene1",
+    image: "stage-red",
     requirement: "大当たりを3回達成",
     body: [
       "「次は、そっちを貸して」",
@@ -63,7 +63,7 @@ export const chapters = [
   },
   {
     title: "虹の向こうの新曲",
-    image: "nagi2",
+    image: "stage-blue",
     requirement: "上位AT に突入",
     body: [
       "二人とも、ドラムとギターで金ネーム。いつか虹色になるその日まで、毎週ここで待ち合わせ。",
@@ -73,7 +73,7 @@ export const chapters = [
   },
   {
     title: "ふたりのシグナル",
-    image: "legend",
+    image: "session",
     requirement: "DUAL DRIVE に突入",
     body: [
       "新曲には、まるまる一小節、音のないところがあった。そこまで来るたび、ナギはピックを握ったまま首をかしげた。",
@@ -83,7 +83,7 @@ export const chapters = [
   },
   {
     title: "録音ボタン",
-    image: "encore-duo",
+    image: "encore",
     requirement: "第8話の曲で両パートとも得点",
     body: [
       "ナギの最初の一音。四拍目に鳴るスティック。ふたりで作ったフレーズを、今度は本物の楽器で録った。",

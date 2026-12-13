@@ -13,6 +13,7 @@ export const beatLength = (track: Track) => 60000 / tracks[track][1];
 const roots = {
   finale: [44, 46, 43, 48, 41, 46, 39, 48],
   normal: [41, 43, 40, 45, 41, 43, 45, 48],
+  chance: [40, 38, 36, 35, 40, 43, 45, 35],
   cz: [38, 38, 39, 41, 38, 41, 43, 45],
   rush: [41, 43, 45, 48, 41, 40, 38, 40],
   bonus: [48, 43, 45, 40, 41, 48, 38, 43],
@@ -23,6 +24,21 @@ export function chordRoot(id: Track, bar: number) {
   return roots[id][((bar % 8) + 8) % 8];
 }
 function lead(id: Track, bar: number) {
+  if (id === "chance") {
+    // Glass / guitar call and response in tools/chance.py.
+    const taps = bar % 2 === 0 ? [0, 3, 6, 8, 13] : [0, 4, 7, 10, 14];
+    const pattern = [
+      [0, 1, 2, 2, 1],
+      [2, 1, 0, 0, 1],
+      [0, 1, 1, 2, 1],
+      [1, 0, 1, 1, 2],
+      [2, 2, 1, 0, 1],
+      [0, 1, 1, 2, 1],
+      [2, 1, 1, 0, 0],
+      [0, 1, 1, 2, 2],
+    ][bar % 8];
+    return taps.map((n, i) => [n, pattern[i]]);
+  }
   if (id === "finale") {
     const taps =
       bar % 2 === 0

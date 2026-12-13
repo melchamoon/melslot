@@ -9,8 +9,8 @@ import { courses, rating, instruments, isInstrument } from "./chart.ts";
 import { skillBook, formatSkill as fmt } from "./skill.ts";
 
 const people = {
-  drum: ["めるちゃも", "DRUM", "story1"],
-  guitar: ["ナギ", "GUITAR", "nagi1"],
+  drum: ["めるちゃも", "DRUM", "practice"],
+  guitar: ["ナギ", "GUITAR", "frets"],
 };
 export function members(s: GameState) {
   return (

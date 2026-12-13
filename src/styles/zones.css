@@ -1,0 +1,126 @@
+/* Each location has its own still. The film layer is reserved for a bonus. */
+[data-zone="normal"][data-location="arcade"] .lcd {
+  background-image: url(/assets/arcade.jpg);
+}
+[data-zone="normal"][data-location="practice"] .lcd {
+  background-image: url(/assets/practice.jpg);
+}
+[data-zone="normal"][data-location="frets"] .lcd {
+  background-image: url(/assets/frets.jpg);
+}
+[data-zone="normal"][data-location="duo"] .lcd {
+  background-image: url(/assets/selection.jpg);
+}
+[data-zone="normal"][data-location="final"] .lcd {
+  background-image: url(/assets/ready.jpg);
+}
+
+[data-zone="chance"] .lcd {
+  background-image: url(/assets/backstage.jpg);
+}
+[data-zone="cz"] .lcd {
+  background-image: url(/assets/session.jpg);
+}
+[data-zone="at"][data-track="drum"] .lcd {
+  background-image: url(/assets/stage-red.jpg);
+  --spot: #ff984d;
+}
+[data-zone="at"][data-track="guitar"] .lcd {
+  background-image: url(/assets/stage-blue.jpg);
+  --spot: #6dd5ff;
+}
+[data-zone="at"][data-upper="true"] .lcd {
+  --spot: #ffda68;
+}
+[data-zone="bonus"] .lcd {
+  background-image: url(/assets/clear.jpg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-zone="chance"] #backdrop:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      103deg,
+      transparent 6%,
+      #fec3632b 10%,
+      #fff5cfad 11%,
+      #ffd27727 13%,
+      transparent 29%
+    );
+    transform-origin: 12% 45%;
+    mix-blend-mode: screen;
+    animation: curtain-light calc(var(--beat) * 4) ease-in-out alternate
+      infinite;
+  }
+  [data-zone="cz"] #backdrop:before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 19cqw;
+    aspect-ratio: 1;
+    border: 0.4cqw solid #80e6ff;
+    border-radius: 50%;
+    box-shadow:
+      0 0 1.2cqw #aaeaff,
+      inset 0 0 1.2cqw #77e0ff;
+    animation: session-pulse calc(var(--beat) * 4) ease-out infinite;
+  }
+  [data-zone="at"] #backdrop:before {
+    content: "";
+    position: absolute;
+    inset: -6% -26%;
+    transform-origin: 50% 0;
+    background:
+      conic-gradient(
+        from 164deg at 19% 0,
+        transparent 0deg,
+        var(--spot) 6deg,
+        transparent 16deg
+      ),
+      conic-gradient(
+        from 188deg at 83% 0,
+        transparent 0deg,
+        var(--spot) 8deg,
+        transparent 15deg
+      );
+    mix-blend-mode: screen;
+    animation: live-spots calc(var(--beat) * 8) ease-in-out alternate infinite;
+  }
+}
+@keyframes curtain-light {
+  from {
+    opacity: 0.08;
+    transform: skewX(4deg);
+  }
+  to {
+    opacity: 0.72;
+    transform: skewX(-6deg);
+  }
+}
+@keyframes session-pulse {
+  from {
+    opacity: 0.6;
+    transform: translate(-50%, -50%) scale(0.28);
+  }
+  85%,
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(3.2);
+  }
+}
+@keyframes live-spots {
+  from {
+    opacity: 0.13;
+    transform: skewX(-19deg);
+  }
+  50% {
+    opacity: 0.32;
+  }
+  to {
+    opacity: 0.13;
+    transform: skewX(21deg);
+  }
+}

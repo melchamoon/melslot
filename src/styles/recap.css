@@ -48,9 +48,6 @@
   background: linear-gradient(100deg, #ab0556, #741610d4);
   border-color: #ffe470;
 }
-main[data-mode="cz"]:has(#phrase[data-difficulty="high"]) .lcd {
-  background-image: url(/assets/scene1.jpg);
-}
 #recap:not([hidden]) {
   --accent: #5eefff;
   position: absolute;
@@ -71,14 +68,14 @@ main[data-mode="cz"]:has(#phrase[data-difficulty="high"]) .lcd {
   animation: recapIn 0.4s ease-out;
 }
 #recap[data-tier="0"] {
-  --art: url(/assets/finale0.jpg);
+  --art: url(/assets/session.jpg);
 }
 #recap[data-tier="1"] {
-  --art: url(/assets/finale1.jpg);
+  --art: url(/assets/encore.jpg);
   --accent: #ff89d9;
 }
 #recap[data-tier="2"] {
-  --art: url(/assets/finale2.jpg);
+  --art: url(/assets/rooftop.jpg);
   --accent: #ffde49;
 }
 #tourName {

@@ -41,7 +41,7 @@ test("対象5曲を採用し、スキル帳から同じ曲の譜面を呼び出�
   await page.click('[data-book="guitar"]');
   await expect(page.locator(".artistCard")).toContainText("虹ネーム");
   await expect(page.locator(".ranked")).toHaveCount(5);
-  await expect(page.locator(".skillSong img")).toHaveCount(7);
+  await expect(page.locator(".skillSong img")).toHaveCount(8);
   await page
     .locator(".skillSong img")
     .evaluateAll((imgs: HTMLImageElement[]) =>
@@ -139,7 +139,7 @@ test("小画面の選曲画面で再生中の曲名と演奏ボタンを表示�
   await page.click("#story");
   await page.click("#musicroom");
   await page.click('[data-book="guitar"]');
-  await expect(page.locator("[data-song]")).toHaveCount(7);
-  await expect(page.locator("[data-song]:disabled")).toHaveCount(7);
+  await expect(page.locator("[data-song]")).toHaveCount(8);
+  await expect(page.locator("[data-song]:disabled")).toHaveCount(8);
   await expect(page.locator("dialog")).toContainText("サウンドとBGM");
 });

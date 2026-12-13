@@ -17,16 +17,13 @@ let ctx: AudioContext,
   noise: AudioBuffer;
 let origin = 0;
 import { tracks } from "./tracks.ts";
+import { gameZone } from "./engine/zone.ts";
 export function soundtrack(s: GameState): Track {
-  if (s.legend) return "legend";
-  if (
-    (s.mode === "rush" || (s.mode === "bonus" && s.bonusType === "opening")) &&
-    s.setlist !== "auto"
-  )
-    return s.setlist;
-  if (s.mode === "extra") return "cz";
-  if (s.upper && ["rush", "bonus"].includes(s.mode)) return "upper";
-  return s.mode;
+  if (s.legend || s.mode === "legend") return "legend";
+  const zone = gameZone(s);
+  if (zone !== "at") return zone;
+  if (s.setlist !== "auto") return s.setlist;
+  return s.upper ? "upper" : "rush";
 }
 export function beat(s: GameState) {
   const mode = soundtrack(s);

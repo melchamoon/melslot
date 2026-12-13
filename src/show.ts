@@ -1,6 +1,9 @@
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { showDrive } from "./drive.ts";
+import { gameZone } from "./engine/zone.ts";
+import { soundtrack } from "./audio.ts";
+import { tracks } from "./tracks.ts";
 import { latest } from "./engine/results.ts";
 import { level, parts } from "./engine/rush.ts";
 import { symbolSource } from "./symbols.ts";
@@ -59,6 +62,12 @@ const lines = {
     "次の曲はツーバスだよ！",
     "オルタ、きれいに決めたいな。",
     "目指せ、金ネーム！",
+  ],
+  chance: [
+    "袖まで聴こえてるよ。",
+    "ステージ、空いたみたい！",
+    "一拍、待ってからね。",
+    "静かに……カウントだ。",
   ],
   cz: [
     "8小節、息を合わせて！",
@@ -146,7 +155,14 @@ export function setScene(s: GameState) {
   showDrive(s);
   showRecap(s);
   showPhrase(s);
+  const zone = gameZone(s);
+  const track = soundtrack(s);
   cabinet.dataset.mode = s.mode;
+  cabinet.dataset.zone = zone;
+  if (cabinet.dataset.music !== track) {
+    cabinet.dataset.music = track;
+    cabinet.style.setProperty("--beat", 60000 / tracks[track][1] + "ms");
+  }
   showRush(s);
   cabinet.dataset.track = s.track;
   cabinet.dataset.upper = String(s.upper);
@@ -157,15 +173,19 @@ export function setScene(s: GameState) {
   const location = place(s);
   cabinet.dataset.location = s.mode === "normal" ? location : "";
   const cues =
-    s.mode === "normal"
-      ? location === "night"
-        ? lines.normal
-        : cityCues[location]
-      : s.mode === "rush" && s.track === "drum"
-        ? lines.drumRush
-        : s.mode === "extra"
-          ? lines.cz
-          : lines[s.mode];
+    zone === "chance"
+      ? lines.chance
+      : zone === "at"
+        ? s.track === "drum"
+          ? lines.drumRush
+          : lines.rush
+        : s.mode === "normal"
+          ? location === "night"
+            ? lines.normal
+            : cityCues[location]
+          : s.mode === "extra"
+            ? lines.cz
+            : lines[s.mode];
   $("menu").classList.toggle("unread", hasUnread(s));
   let text = "";
   if (s.spin) {
@@ -184,7 +204,7 @@ export function setScene(s: GameState) {
     else if (s.mode === "cz") text = cues[8 - s.left];
     else if (s.mode === "extra") text = extraLines[10 - s.left];
     else if (s.mode === "rush" && s.left <= 10) text = "ラストフレーズ！";
-    else if (s.mode !== "normal" || s.games % 4 === 0)
+    else if (zone !== "normal" || s.games % 4 === 0)
       text = cues[Math.floor(s.games / 4) % cues.length];
   } else if (!s.message && s.games && s.games % 5 === 0)
     text = cues[s.games % cues.length];
@@ -222,13 +242,14 @@ function showPhrase(s: GameState) {
 }
 const recap = $("recap");
 let readyArt = -1;
+const results = ["session", "encore", "rooftop"];
 function showRecap(s: GameState) {
   if (s.mode !== "normal") {
     const expected = s.upper ? 2 : s.mode === "cz" || !s.chain ? 0 : 1;
     if (readyArt !== expected) {
       readyArt = expected;
       const still = new Image();
-      still.src = asset("assets/finale" + expected + ".jpg");
+      still.src = asset("assets/" + results[expected] + ".jpg");
     }
   }
   const run = latest(s);

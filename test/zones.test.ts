@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { initial } from "../src/engine/game.ts";
+import { gameZone } from "../src/engine/zone.ts";
+import { soundtrack } from "../src/audio.ts";
+import { atTracks, trackNames } from "../src/tracks.ts";
+
+await test("チャンス演出とBGMは非公開の高確を明かさない", () => {
+  const s = initial();
+  const current = () => [gameZone(s), soundtrack(s)];
+  assert.deepEqual(current(), ["normal", "normal"]);
+  s.boost = 20;
+  s.secret = true;
+  assert.deepEqual(current(), ["normal", "normal"]);
+  s.secret = false;
+  assert.deepEqual(current(), ["chance", "chance"]);
+  s.boost = 0;
+  s.cue = { track: "duo", left: 3, prize: "cz" };
+  assert.deepEqual(current(), ["chance", "chance"]);
+});
+await test("上位ATからボーナスに入ったときもATの選曲を引き継がない", () => {
+  const s = initial();
+  const current = () => [gameZone(s), soundtrack(s)];
+  for (const setlist of ["auto", ...atTracks] as const) {
+    s.setlist = setlist;
+    s.mode = "extra";
+    assert.deepEqual(current(), ["cz", "cz"]);
+    for (const upper of [false, true]) {
+      s.upper = upper;
+      const expected =
+        setlist === "auto" ? (upper ? "upper" : "rush") : setlist;
+      s.mode = "rush";
+      assert.deepEqual(current(), ["at", expected]);
+      s.mode = "bonus";
+      s.bonusType = "opening";
+      assert.deepEqual(current(), ["at", expected]);
+      s.bonusType = "bonus";
+      assert.deepEqual(current(), ["bonus", "bonus"]);
+      s.mode = "legend";
+      assert.deepEqual(current(), ["bonus", "legend"]);
+    }
+  }
+  assert.equal(trackNames.length, 8);
+});
