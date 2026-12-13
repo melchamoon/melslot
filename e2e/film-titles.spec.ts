@@ -91,7 +91,10 @@ test("無音デモのロゴは最終カットのみ。下パネル1回で消え�
   await hold(video, 13.8);
   await expect(page.locator(".filmTitle")).toBeHidden();
   await hold(video, 14.8);
-  await expect(page.locator(".filmTitle b")).toHaveText("めるちゃもスロット");
+  const logo = page.locator(".filmTitle");
+  await expect(logo.locator("b")).toHaveText("スマスロめるちゃも");
+  await expect(logo.locator("small")).toHaveText("金ネームへの道");
+  await expect(logo).toHaveText(await page.title());
   await expect(page.locator("#filmLine")).toBeEmpty();
   await page.click("#lowerPanel");
   await expect(video).toHaveCount(0);

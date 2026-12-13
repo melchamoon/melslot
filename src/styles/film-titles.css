@@ -34,7 +34,7 @@
   --edge: #bf6120;
   --light: #ffe992;
 }
-.filmTitle b {
+.filmTitle:not(.machine-logo) b {
   font:
     1000 9cqw / 1.1 Dela,
     "Hiragino Kaku Gothic ProN",
@@ -88,13 +88,9 @@
 .filmTitle[data-film="guitar"] b {
   font-size: 6.8cqw;
 }
-.filmTitle[data-film="opening"] em {
-  font-style: normal;
-  color: #ffcf5f;
-}
-.filmTitle[data-film="opening"] b {
-  font-size: 8.8cqw;
-  letter-spacing: -0.065em;
+.filmTitle.machine-logo:not([hidden]) {
+  font-size: 7.75cqw;
+  padding-bottom: 2.55cqw;
 }
 .filmTitle[data-film="finale"] b {
   letter-spacing: 0.08em;

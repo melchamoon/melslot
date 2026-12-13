@@ -7,8 +7,8 @@
   border-radius: 4.4cqw 4.4cqw 2cqw 2cqw;
   overflow: hidden;
   background:
-    linear-gradient(0deg, #070a18c9, transparent 33%),
-    url(/assets/cabinet.jpg) center 29% / cover;
+    linear-gradient(0deg, #070a18ba, transparent 40%),
+    url(/assets/cabinet.jpg) center 44% / cover;
   box-shadow:
     0 0 0 0.49cqw #ffcdc3,
     0 0 0 0.99cqw #8d2c2c,
@@ -30,37 +30,68 @@
 }
 .faceplate h1 {
   position: absolute;
-  left: 4cqw;
-  bottom: 1.65cqw;
-  width: max-content;
+  inset: auto 0 1.9cqw;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* The opening and the physical plate share the same two-line wordmark. */
+.machine-logo {
+  gap: 0.13em;
   font:
-    900 5.4cqw/1.04 Dela,
+    400 5.85cqw/1.08 Dela,
     "Hiragino Kaku Gothic ProN",
     sans-serif;
-  margin: 0;
-  transform: skewX(-9deg) rotate(-3deg);
-  color: #fff;
-  letter-spacing: -0.04em;
-  -webkit-text-stroke: 1.2cqw #080917;
-  paint-order: stroke fill;
-  filter: drop-shadow(0.25cqw 0.29cqw 0 #d51429)
-    drop-shadow(0 0.41cqw 0.24cqw #0b0e1b);
+  font-synthesis: none;
+  white-space: nowrap;
+  text-align: center;
   pointer-events: none;
 }
-.faceplate h1 span {
-  color: #ffd273;
-  font-size: 0.81em;
+.machine-logo b {
+  font: inherit;
+  letter-spacing: 0.018em;
+  transform: skewX(-7deg);
+  paint-order: stroke fill;
+  color: #fffdf5;
+  -webkit-text-stroke: 0.135em #991332;
+  filter: drop-shadow(0 0.055em 0 #ff6b35) drop-shadow(0 0.095em 0 #500a1c)
+    drop-shadow(0 0.06em 0.075em #12081a);
 }
-.faceplate h1 small {
-  display: block;
-  margin-top: 0.5cqw;
-  color: #f4f8ff;
-  font:
-    italic 900 1.9cqw/1.05 Arial,
-    sans-serif;
-  -webkit-text-stroke: 0.72cqw #0b0e1a;
-  letter-spacing: 0.35em;
-  text-align: center;
+.machine-logo small {
+  display: flex;
+  align-items: center;
+  gap: 0.38em;
+  font-size: 0.79em;
+  letter-spacing: 0.065em;
+  color: #ffe296;
+  background: linear-gradient(
+    #fffce1 12%,
+    #ffde72 36%,
+    #fff9d5 47%,
+    #ffb525 55%,
+    #ffe477 86%
+  );
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 -0.045em 0 #69250e) drop-shadow(0 0.095em 0 #622108)
+    drop-shadow(0 0.06em 0.06em #100516);
+}
+.machine-logo small::before,
+.machine-logo small::after {
+  content: "";
+  width: 1.7em;
+  height: 0.38em;
+  background: linear-gradient(#ffffda, #ffc236);
+  clip-path: polygon(0 50%, 73% 32%, 85% 0, 100% 50%, 85% 100%, 73% 68%);
+}
+.machine-logo small::after {
+  transform: rotate(180deg);
+}
+@media (forced-colors: active) {
+  .machine-logo small {
+    -webkit-text-fill-color: currentColor;
+  }
 }
 #lowerPanel {
   position: absolute;

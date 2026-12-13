@@ -1,4 +1,5 @@
 import { $, element } from "./dom.ts";
+import { machineTitle } from "./brand.ts";
 import type { Track } from "./tracks.ts";
 import type { Action, Dialog } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
@@ -157,7 +158,9 @@ export function gallery(
         '<button id="jamConfig" class="primary" ' +
         (enabled ? "" : "disabled") +
         ">この曲を演奏する</button>" +
-        '<p class="credits">めるちゃも SLOT　Original Soundtrack</p>',
+        '<p class="credits">' +
+        machineTitle +
+        "<br>Original Soundtrack</p>",
     );
     wire();
     for (const btn of document.querySelectorAll<HTMLElement>("[data-book]"))

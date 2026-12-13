@@ -14,6 +14,7 @@ test("途中データを書き出し、読込取消後も元の記録を保持�
   const download = page.waitForEvent("download");
   await page.click("#exportSave");
   const save = await download;
+  expect(save.suggestedFilename()).toMatch(/^melslot-.*G\.json$/);
   const path = testInfo.outputPath("save.json");
   await save.saveAs(path);
   const copy = JSON.parse(await fs.readFile(path, "utf8"));
@@ -32,6 +33,7 @@ test("途中データを書き出し、読込取消後も元の記録を保持�
     buffer: Buffer.from("{}"),
   });
   await expect(page.locator("#importInfo")).toContainText("読み込めません");
+  await expect(page.locator("#importInfo")).toContainText(await page.title());
   await page.setInputFiles("#saveFile", path);
   await expect(page.locator("#importInfo")).toContainText("497 枚");
   await page.click("#cancelImport");

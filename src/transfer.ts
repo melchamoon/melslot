@@ -1,4 +1,5 @@
 import { $ } from "./dom.ts";
+import { machineTitle } from "./brand.ts";
 import type { Action, Dialog } from "./dom.ts";
 import type { GameState, Snapshot } from "./engine/types.ts";
 import { readTransfer, writeTransfer } from "./storage.ts";
@@ -79,7 +80,9 @@ export function transferPanel(
       cancel.focus();
     } catch {
       info.textContent =
-        "ファイルを読み込めません。めるちゃもスロットで書き出した保存ファイルを選んでください。";
+        "ファイルを読み込めません。「" +
+        machineTitle +
+        "」で書き出した保存ファイルを選んでください。";
     }
   };
 }

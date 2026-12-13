@@ -1,4 +1,5 @@
 import { challenges } from "./engine/practice.ts";
+import { shortTitle, subtitle } from "./brand.ts";
 import type { Clip } from "./engine/types.ts";
 
 export type Film =
@@ -36,7 +37,7 @@ const titles: Partial<Record<Film, readonly Title[]>> = {
     { at: 1.64, until: 3.71, text: "PREMIUM LIVE" },
     { at: 7.4, text: "EXCELLENT！" },
   ],
-  opening: [{ at: 14.16, text: "めるちゃもスロット", tag: "RHYTHM SESSION" }],
+  opening: [{ at: 14.16, text: shortTitle, tag: subtitle }],
   finale: [{ at: 11.21, text: "明日の一曲目", tag: "FINALE" }],
 };
 
@@ -52,11 +53,13 @@ function drawTitle(box: HTMLDivElement, title?: Title) {
   if (!title) return;
   const words = document.createElement("b");
   box.classList.toggle("countIn", !!title.counter);
-  if (box.dataset.film === "opening") {
-    const suffix = document.createElement("em");
-    suffix.textContent = title.text.slice(5);
-    words.append(title.text.slice(0, 5), suffix);
-  } else words.textContent = title.text;
+  words.textContent = title.text;
+  if (box.dataset.film === "opening" && title.tag) {
+    const tagline = document.createElement("small");
+    tagline.textContent = title.tag;
+    box.append(words, " ", tagline);
+    return;
+  }
   if (title.tag) {
     const tag = document.createElement("span");
     tag.textContent = title.tag;
@@ -76,6 +79,7 @@ export function followFilm(
   const box = document.createElement("div");
   box.className = "filmTitle";
   box.dataset.film = clip;
+  if (clip === "opening") box.classList.add("machine-logo");
   box.hidden = true;
   player.after(box);
   let last: Title | undefined;

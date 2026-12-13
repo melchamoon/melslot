@@ -3,6 +3,63 @@ import { test, expect, createSave } from "./fixtures.ts";
 import type { GameState } from "../src/engine/types.ts";
 
 test.use({ hasTouch: true });
+
+test("機種名がタブ・ホーム画面・下パネルで揃い、二段ロゴをタップして遊べる", async ({
+  page,
+}) => {
+  const short = "スマスロめるちゃも";
+  const name = short + " 金ネームへの道";
+  await page.goto("/");
+  await expect(page).toHaveTitle(name);
+  await expect(
+    page.locator('meta[name="apple-mobile-web-app-title"]'),
+  ).toHaveAttribute("content", short);
+  const manifest = await page
+    .locator('link[rel="manifest"]')
+    .evaluate(async (link: HTMLLinkElement) => (await fetch(link.href)).json());
+  expect(manifest).toMatchObject({ name, short_name: short });
+
+  const logo = page.locator(".faceplate h1");
+  await expect(logo).toHaveAccessibleName(name);
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [460, 850],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const fits = await logo.evaluate((el) => {
+      const plate = el.parentElement!.getBoundingClientRect();
+      const title = el.querySelector("b")!.getBoundingClientRect();
+      const sub = el.querySelector("small")!.getBoundingClientRect();
+      return (
+        title.top > plate.top + plate.height * 0.63 &&
+        title.bottom < sub.top &&
+        sub.bottom < plate.bottom &&
+        [title, sub].every(
+          (row) =>
+            row.left > plate.left &&
+            row.right < plate.right &&
+            document.elementFromPoint(
+              row.x + row.width / 2,
+              row.y + row.height / 2,
+            )?.id === "lowerPanel",
+        )
+      );
+    });
+    expect(fits).toBe(true);
+  }
+  const line = await logo.locator("small").boundingBox();
+  if (!line) throw Error("機種の副題がありません");
+  await page.touchscreen.tap(line.x + line.width / 2, line.y + line.height / 2);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await page.tap("#menu");
+  await page.tap("#story");
+  await page.tap("#musicroom");
+  await expect(page.locator("dialog .credits")).toContainText(name);
+});
+
 test("下パネル全体が1タップ1操作になり、途中でリールやボタンを直接押せる", async ({
   page,
 }) => {
