@@ -95,14 +95,12 @@ test("音量とミュートを復元し11曲すべてデコードできる", asy
 test("AT押し順と支払いをリロード後にも復元", async ({ page }, testInfo) => {
   await page.goto("/");
 
-  for (const force of ["at", "bell"]) {
-    await forceNext(page, force);
-    await page.click("#lowerPanel");
-    if (force === "at") {
-      for (const key of ["3", "1", "2"]) await page.keyboard.press(key);
-    } else await page.click("#lowerPanel");
-  }
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await forceNext(page, "at");
+  await page.click("#lowerPanel");
+  for (const key of ["3", "1", "2"]) await page.keyboard.press(key);
+  await forceNext(page, "bell");
+  await acceptAward(page);
+  await expect(page.locator(".stops button[data-nav]")).toHaveCount(3);
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/nav.png",
   });

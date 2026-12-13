@@ -15,8 +15,13 @@
 #awardArt[data-confirmed][data-restored] > img {
   animation: none;
 }
+#awardArt[data-confirmed] > img {
+  /* The live PUSH and stop order can raise the picture by up to 7.8cqw.
+     Cover the gap instead of exposing the previous scene beneath it. */
+  box-shadow: 0 9cqw #1d0c2d;
+}
 #awardArt[data-confirmed]::before {
-  background:
+  --award-shade:
     linear-gradient(transparent 45%, #29053830 59%, #160a2fd4),
     radial-gradient(ellipse, transparent 53%, #db327754 83%, #a22ab0);
   box-shadow:
@@ -187,8 +192,8 @@
   }
 }
 
-/* The card opens at 5.000 s. Land the headline and gold stars together
-   335 ms later on the second accent. Never shift the PUSH or navigation. */
+/* The card opens when the three-second guide ends. Land the headline
+   and stars together 335 ms later. Never shift PUSH or the stop order. */
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm]) #awardArt[data-confirmed]:not([data-restored]) span {
     transform-origin: center bottom;

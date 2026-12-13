@@ -76,6 +76,36 @@ function probe(action: "observe" | "rest") {
   return snapshot;
 }
 
+function filament() {
+  const plate = document.querySelector(".light-guide")!;
+  const wire = plate.querySelector(".guide-core")!;
+  const pulse = wire
+    .getAnimations()
+    .find(
+      (a) => a instanceof CSSAnimation && a.animationName === "guide-filament",
+    );
+  if (!pulse) return null;
+  const timing = pulse.effect!.getTiming();
+  // Seek only the white strokes. Neither the panel nor the glass pulses.
+  const prior = pulse.currentTime;
+  const opacity = [0, 50, 100, 1050, 1100].map((t) => {
+    pulse.currentTime = t;
+    return Number(getComputedStyle(wire).opacity);
+  });
+  pulse.currentTime = prior;
+  return {
+    duration: timing.duration,
+    count: timing.iterations,
+    opacity,
+    layers: plate
+      .getAnimations({ subtree: true })
+      .filter(
+        (a) =>
+          a instanceof CSSAnimation && a.animationName === "guide-filament",
+      ).length,
+  };
+}
+
 function saved(page: Page) {
   return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
 }
@@ -101,6 +131,9 @@ async function tryControls(page: Page) {
   }
   await expect(page.locator("#menu")).toBeDisabled();
   await expect(page.locator("#data")).toBeDisabled();
+  await expect(page.locator("#debugToggle")).toBeDisabled();
+  await expect(page.locator("#debugPanel")).toHaveAttribute("inert");
+  await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".stops button:disabled")).toHaveCount(3);
   await expect(page.locator("#panel")).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(0);
@@ -138,6 +171,12 @@ for (const [key, tone, width] of [
         streak: "guide-trace",
         landed: 0,
       });
+      expect(await page.evaluate(filament)).toEqual({
+        duration: 100,
+        count: 30,
+        opacity: [1, 0.92, 1, 0.92, 1],
+        layers: 1,
+      });
       expect(hit.white).toBeGreaterThan(1.4);
       expect(hit.white).toBeLessThan(3.5);
       for (const [i, rail] of hit.rails.entries()) {
@@ -157,8 +196,15 @@ for (const [key, tone, width] of [
       expect((await page.evaluate(probe, "rest" as const)).landed).toBe(3);
       await expect(page.locator(".frame")).toHaveAttribute("data-glow", tone);
       await tryControls(page);
-      await page.click("#sound");
-      await page.click("#sound");
+      const sound = page.locator("#sound");
+      const muted = await sound.getAttribute("aria-pressed");
+      await sound.click();
+      await expect(sound).toHaveAttribute(
+        "aria-pressed",
+        String(muted !== "true"),
+      );
+      await sound.click();
+      await expect(sound).toHaveAttribute("aria-pressed", muted ?? "false");
       await page.clock.runFor(2999 - align);
       await expect(page.locator(".frame")).toHaveAttribute(
         "data-reveal",
@@ -201,6 +247,7 @@ test("軽量時は細い本体だけを残し、動きの軽減に変更する�
   expect(hit.visible).toBe(true);
   expect(hit.rails).toEqual(original.rails);
   expect(hit.streak).toBeFalsy();
+  expect(await page.evaluate(filament)).toBeNull();
   expect(hit.rim).toBe("none");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".light-guide")).toHaveCount(0);

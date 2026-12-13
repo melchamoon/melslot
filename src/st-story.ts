@@ -5,7 +5,6 @@ type Exchange = readonly ["M" | "N", string, string];
 interface Scene {
   title: string;
   rank: string;
-  task: string;
   question: string;
   win: string;
   miss: string;
@@ -19,7 +18,6 @@ export const stories = {
   count: {
     title: "消えたカウント",
     rank: "弱",
-    task: "スティックで拍を戻せ！",
     question: "拍は戻った…!?",
     win: "拍が戻った！",
     miss: "拍を見失った…",
@@ -34,7 +32,6 @@ export const stories = {
   answer: {
     title: "アドリブの応酬",
     rank: "中",
-    task: "ソロをドラムで返せ！",
     question: "ソロはつながる…!?",
     win: "ソロがつながった！",
     miss: "返しが一拍遅れた…",
@@ -49,7 +46,6 @@ export const stories = {
   unison: {
     title: "最後のユニゾン",
     rank: "強",
-    task: "最後の一音を合わせろ！",
     question: "一音に重なるか…!?",
     win: "一音に重なった！",
     miss: "最後の音がずれた…",
@@ -95,6 +91,13 @@ export interface StoryFrame {
   step: "v" | "final" | "suspense" | "win" | "miss" | number;
   guaranteed?: true;
   level: number;
+}
+
+// Keep the rank in the debug selector only. The illustration and the
+// changing light around the LCD carry the tension during live play.
+export function storyTitle({ story, step }: StoryFrame) {
+  if (step === "win" || step === "miss" || step === "v") return "";
+  return stories[story].title;
 }
 
 // A settled result owns the LCD until the next lever, even if another

@@ -47,7 +47,8 @@
   pointer-events: none;
 }
 #awardArt::before {
-  background: linear-gradient(transparent 32%, #11072130 51%, #100717ca 94%);
+  --award-shade: linear-gradient(transparent 32%, #11072130 51%, #100717ca 94%);
+  background: var(--award-shade);
   box-shadow:
     inset 0 0 5cqw -1cqw var(--award-light),
     inset 0 0 1cqw #fff9c3;
@@ -175,8 +176,35 @@
   main:not([data-calm]) #awardArt:not([data-confirmed], [data-restored]) > div {
     animation: awardTitle 240ms cubic-bezier(0.2, 0.74, 0.3, 1);
   }
-  main:not([data-calm]) #awardArt:not([data-restored]) > img {
-    animation: awardStill 460ms ease-out;
+  /* No partial alpha on a portrait. Begin only once the loaded still
+     is inserted. The bright edge travels 144% across a 16:9 display. */
+  main:not([data-calm])
+    #awardArt:not([data-restored], [data-kind="upper"]):has(> img) {
+    --sweep: 200ms cubic-bezier(0.35, 0.14, 0.4, 1);
+    & > img {
+      animation: awardStill var(--sweep);
+    }
+    &::before {
+      background:
+        linear-gradient(
+            109.55deg,
+            transparent 45.8%,
+            #fff6ac45 47.4%,
+            #fff7bdc9 48.7%,
+            #fffdf4 49.85% 50.15%,
+            #fff3bba8 50.8%,
+            #ffd98b47 52.3%,
+            transparent 54%
+          )
+          0 0 / 244% 100% no-repeat,
+        var(--award-shade);
+      animation: awardGlint var(--sweep);
+    }
+  }
+  /* The festival already has its own pair of sliding doors. Exchange
+     the pictures behind them once the doors are fully opaque. */
+  main:not([data-calm]) #awardArt:has(.wagakki-fanfare) > img {
+    animation: awardBehindDoors 115ms step-end;
   }
 }
 @keyframes awardFade {
@@ -193,19 +221,50 @@
 }
 @keyframes awardStill {
   from {
-    opacity: 0;
-    scale: 1.035;
+    clip-path: polygon(-45% 0, -12% 0, -36% 120%, -45% 120%);
+    filter: brightness(1.26) saturate(0.79);
+  }
+  to {
+    clip-path: polygon(-45% 0, 132% 0, 108% 120%, -45% 120%);
+    filter: brightness(1) saturate(1);
+  }
+}
+@keyframes awardGlint {
+  from {
+    background-position:
+      100% 0,
+      0 0,
+      0 0;
+  }
+  to {
+    background-position:
+      0 0,
+      0 0,
+      0 0;
+  }
+}
+@keyframes awardBehindDoors {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
   }
 }
 
 .lcd #awardArt > video {
   z-index: -2;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 205ms ease-out;
+  clip-path: inset(0 50%);
 }
 .lcd #awardArt > video.ready {
-  opacity: 1;
+  clip-path: inset(0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) .lcd #awardArt > video {
+    /* Close before the 220ms media cleanup. The still stays opaque below. */
+    transition: clip-path 205ms cubic-bezier(0.4, 0.1, 0.38, 1);
+  }
 }
 /* Stage placards for the festival. They keep the shamisen neck and the
    taiko rim above the title clear, even on a 320px-wide cabinet. */

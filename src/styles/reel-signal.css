@@ -1,8 +1,8 @@
-/* The physical stop already owns a single, shared landing instant.
-   620ms brings the flower row back before even the 870ms bonus release. */
+/* One white hit at the detent. The half-cycle reply moves only a thin
+   inner rim; the reel surface, symbol and lamp stay at constant opacity. */
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm]) .frame.flash[data-reveal="session"] {
-    --reel-cycle: 620ms;
+    --reel-cycle: 100ms;
 
     & #reels::after {
       content: "";
@@ -26,6 +26,9 @@
         .cell[data-symbol="0"]:is(:first-child, :nth-child(3))
       ) {
       mix-blend-mode: normal;
+      opacity: 1;
+      outline: 0.46cqw solid rgb(255 255 255 / 58%);
+      outline-offset: -0.67cqw;
       background:
         radial-gradient(ellipse, #ffffff9c, transparent 76%), var(--rail);
       box-shadow:
@@ -59,12 +62,10 @@
 }
 @keyframes reelPulse {
   0%,
-  32%,
   100% {
-    opacity: 1;
+    outline-color: rgb(255 255 255 / 66%);
   }
-  50%,
-  82% {
-    opacity: 0.36;
+  50% {
+    outline-color: rgb(255 255 255 / 50%);
   }
 }

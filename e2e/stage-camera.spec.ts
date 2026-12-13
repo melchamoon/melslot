@@ -59,7 +59,7 @@ async function sample(art: Locator) {
       const box = node.getBoundingClientRect();
       const hud = [
         ...screen.querySelectorAll(
-          "#stage,#count,#phrase,#skills,#practiceBoard,#songSteps,.lyric,#stStory b,.st-progress",
+          "#stage,#count,#phrase,#skills,#practiceBoard,#songSteps,.lyric,#stStory b,#points",
         ),
       ].map((el) => {
         const b = el.getBoundingClientRect();
@@ -214,7 +214,7 @@ test("動き軽減の4G目で旧2Gのストーリーに入っても、残りGが
   await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
 });
 
-test("STチャンス3話の寄りは演目ごと。結果の絵と裏の3枚は動かさない", async ({
+test("STの3話の寄りは演目ごと。結果の絵と裏の3枚は動かさない", async ({
   page,
 }) => {
   const art = page.locator("#stStory > img.ready");

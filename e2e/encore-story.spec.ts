@@ -66,9 +66,20 @@ async function rim(page: Page, level: number) {
   await expect(lcd).toHaveAttribute("data-st-level", String(level));
   await expect
     .poll(() =>
-      lcd.evaluate((el) => getComputedStyle(el, "::after").borderTopColor),
+      lcd.evaluate((el) => {
+        const edgeStyle = getComputedStyle(el, "::after");
+        const edge = parseFloat(edgeStyle.borderTopWidth);
+        const shadows = Array.from(
+          edgeStyle.boxShadow.matchAll(/([\d.]+)px ([\d.]+)px ([\d.]+)px/g),
+          (match) => parseFloat(match[3]),
+        );
+        return {
+          color: edgeStyle.borderTopColor,
+          spread: shadows.length >= 3 && Math.max(...shadows) > edge * 5,
+        };
+      }),
     )
-    .toBe(glow[level - 1]);
+    .toEqual({ color: glow[level - 1], spread: true });
 }
 async function reverse(page: Page) {
   const frame = page.locator(".frame[data-chance]");
@@ -171,10 +182,12 @@ for (const [phase, caption, left] of sections) {
             final ? "final" : String(n),
           );
           await expect(stage.locator("b")).toHaveText(script.title);
-          await expect(stage.locator(".st-rate")).toHaveText(
-            "期待度 " + script.rank,
+          await expect(stage).not.toContainText(
+            /STチャンス|期待度|チャンスアップ/,
           );
-          await expect(stage.locator(".st-call")).toHaveText("STチャンス");
+          await expect(
+            stage.locator(".st-call,.st-rate,.st-progress,.st-steps,.st-task"),
+          ).toHaveCount(0);
           await expect(stage.locator(".st-v")).toBeHidden();
           const picture = stage.locator("img");
           await expect(picture).toHaveAttribute(
@@ -194,10 +207,6 @@ for (const [phase, caption, left] of sections) {
           ).toHaveAttribute("data-state", "paused");
           const level = Math.min(n, total - 1);
           await rim(page, level);
-          await expect(stage.locator(".st-steps .lit")).toHaveCount(level);
-          await expect(stage.locator(".st-progress strong")).toHaveText(
-            final ? "決着" : "チャンスアップ",
-          );
           const [, line, answer] = final ? script.final : script.build[n - 1];
           await expect(speech).toContainText(line);
           await stop(page, "12");
@@ -314,8 +323,9 @@ for (const [phase, caption, left] of sections) {
       await expect(stamp).toBeVisible();
       await reverse(page);
       await expect(
-        page.locator("#stStory[data-step='1'][data-v] .st-rate"),
-      ).toHaveText("V確定");
+        page.locator("#stStory[data-step='1'][data-v] > b"),
+      ).toHaveText(stories.unison.title);
+      await expect(page.locator("#stStory .st-rate")).toHaveCount(0);
       await rim(page, 1);
       await stop(page);
       await pull(page);

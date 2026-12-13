@@ -7,6 +7,10 @@ declare global {
     bonusStart: () => {
       align: number;
       landed: number;
+      plates: number;
+      guideAtLanding: boolean;
+      covered: boolean;
+      flowers: number;
       peak: number;
       old: number;
       reveal: number;
@@ -32,25 +36,39 @@ function observeAwards() {
   const timing = {
     align: 0,
     landed: 0,
+    plates: 0,
+    guideAtLanding: false,
+    covered: false,
+    flowers: 0,
     peak: 0,
     old: 0,
     reveal: 0,
     jackpot: [] as number[],
   };
   window.bonusStart = () => timing;
+  let plate: Element | null = null;
   new MutationObserver(() => {
-    if (
-      !timing.align &&
-      document.querySelector(".frame[data-jackpot][data-reveal=align]") &&
-      document.querySelector(".light-guide[data-tone=rainbow]")
-    )
+    const frame = document.querySelector(".frame[data-jackpot]");
+    if (!frame) return;
+    const phase = frame.getAttribute("data-reveal");
+    if (!timing.align && phase === "align") {
       timing.align = performance.now();
-    if (
-      !timing.landed &&
-      document.querySelector(".frame[data-jackpot][data-reveal=session]") &&
-      document.querySelector(".light-guide[data-tone=rainbow]")
-    )
+      plate = document.querySelector(".lcd > .light-guide[data-tone=rainbow]");
+    }
+    if (!timing.landed && phase === "session") {
+      // Record the same frame as the landing time. A later Playwright
+      // round trip may run after the three-second signal has cleared.
       timing.landed = performance.now();
+      timing.plates = document.querySelectorAll(".lcd > .light-guide").length;
+      timing.guideAtLanding =
+        !!plate?.isConnected &&
+        plate.getClientRects().length > 0 &&
+        getComputedStyle(plate).visibility === "visible";
+      timing.covered = !!document.querySelector("#awardArt[hidden]");
+      timing.flowers = frame.querySelectorAll(
+        '.hit-lit[data-symbol="7"]',
+      ).length;
+    }
   }).observe(document, {
     subtree: true,
     childList: true,
@@ -248,18 +266,21 @@ for (const [view, label] of [
           .toBeGreaterThan(0);
       const fresh = await timing(page);
       expect(fresh).toMatchObject({ old: 0, reveal: 0, peak: 2000 });
-      await expect(page.locator(".lcd > .light-guide")).toHaveCount(
-        guide ? 1 : 0,
-      );
       if (guide) {
+        expect(fresh).toMatchObject({
+          plates: 1,
+          guideAtLanding: true,
+          covered: true,
+          flowers: 3,
+        });
         expect(fresh.align).toBeGreaterThan(0);
         const since = fresh.jackpot[0];
         expect(Math.abs(fresh.align - since)).toBeLessThan(150);
         const difference = fresh.landed - (since + fresh.peak);
         expect(difference).toBeGreaterThanOrEqual(-80);
         expect(difference).toBeLessThan(375);
-        await expect(page.locator("#awardArt")).toBeHidden();
       } else {
+        await expect(page.locator(".lcd > .light-guide")).toHaveCount(0);
         expect(fresh.align).toBe(0);
         expect(fresh.landed).toBe(0);
       }

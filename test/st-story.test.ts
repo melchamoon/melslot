@@ -9,13 +9,29 @@ import {
   displayedScene,
   holdScene,
 } from "../src/scene-view.ts";
-import { stories, storyFrame, storyLine, storyTurn } from "../src/st-story.ts";
+import {
+  stories,
+  storyFrame,
+  storyLine,
+  storyTitle,
+  storyTurn,
+} from "../src/st-story.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
 
 const sections = { intro: 20, main: 50, st: 10 } as const;
 const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
 const miss = () => 0.98;
+
+await test("STの見出しは物語名だけを表示し、金V・結果では空にする", () => {
+  for (const story of ["count", "answer", "unison"] as const) {
+    const frame = { story, level: 3, guaranteed: true } as const;
+    for (const step of [1, 3, "final", "suspense"] as const)
+      assert.equal(storyTitle({ ...frame, step }), stories[story].title);
+    for (const step of ["v", "win", "miss"] as const)
+      assert.equal(storyTitle({ ...frame, step }), "");
+  }
+});
 
 function script(
   phase: keyof typeof sections,

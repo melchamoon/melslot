@@ -113,7 +113,11 @@ test("第1停止前の再読込でも、成功画だけ復元し専用映像と�
   await forceNext(page, "miss");
   await acceptAward(page);
   const card = page.locator('#awardArt[data-kind="cz"]');
-  await expect(card.locator("video.ready")).toHaveCount(1);
+  const playing = card.locator("video.ready");
+  await expect(playing).toHaveCount(1);
+  await expect(playing).toHaveCSS("transition-property", "clip-path");
+  await expect(playing).toHaveCSS("opacity", "1");
+  await expect(card.locator("> img")).toHaveCSS("opacity", "1");
   const read = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
   const selected = await read();
@@ -170,7 +174,7 @@ test("軽量・オフ・動き抑制では成功絵から動画を読まない",
   }
 });
 
-test("16Gレバーで練習曲を開始し、最初の映像フレームが届くまで静止画を保持", async ({
+test("16Gの次のレバーで練習曲を開始し、最初の映像フレームが届くまで静止画を保持", async ({
   page,
 }) => {
   let release!: () => void;
@@ -181,6 +185,10 @@ test("16Gレバーで練習曲を開始し、最初の映像フレームが届�
     await pending;
     await route.continue();
   });
+  // The explicit BET below must not be consumed as a replay lever.
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
   await page.goto("/");
   await forceDetails(page, "practice8", { game: "15", track: "drum" });
   await settle(page);
@@ -190,7 +198,26 @@ test("16Gレバーで練習曲を開始し、最初の映像フレームが届�
   await page.reload();
   await expect(page.locator("main")).toHaveAttribute("data-music", "chance");
   await page.click("#lowerPanel");
+  await expect(page.locator("#count")).toHaveText("16 / 16 G");
+  await expect(page.locator("#stage")).toHaveText("ギター練習");
+  await expect(film).toBeHidden();
+  for (const key of "123") await page.keyboard.press(key);
+  await page.click("#menu");
+  await page.check("#manualBet");
+  await page.click("#ok");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "bet",
+  );
+  await page.click("#lowerPanel");
+  await page.reload();
+  await expect(page.locator("#count")).toHaveText("16 / 16 G");
+  await expect(page.locator("#stage")).toHaveText("ギター練習");
+  await expect(film).toBeHidden();
+  await page.click("#lowerPanel");
   try {
+    await expect(page.locator("#songSteps .active")).toHaveText("ビート");
+    await expect(page.locator("#count")).toHaveText("残り 3 G");
     await expect(film).toHaveAttribute("data-waiting-frame", "");
     await expect(film).toHaveCSS("opacity", "0");
     await expect(page.locator(".spinning")).toHaveCount(3);
@@ -209,6 +236,9 @@ test("16Gレバーで練習曲を開始し、最初の映像フレームが届�
   await expect(film).toBeHidden();
   for (const key of "23") await page.keyboard.press(key);
   await expect(film).toBeHidden();
+  await page.click("#menu");
+  await page.uncheck("#manualBet");
+  await page.click("#ok");
   await page.click("#lowerPanel");
   await expect(film).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(3);
@@ -345,4 +375,80 @@ test("虹色の確定画はPUSH・ナビ・3停止・BET・復元を経て次の
   await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#awardArt")).toBeHidden();
+});
+
+test("遅れた確定絵は白金の光の境で不透明に交代し、210ms後に前の顔を残さない", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 430, height: 932 });
+  const now = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
+  await page.goto("/");
+  await page.addStyleTag({
+    content: `#awardArt *, #awardArt::before {
+      animation-play-state: paused !important;
+    }`,
+  });
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/assets/bonus-celebrate.jpg", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  const card = page.locator("#awardArt[data-confirmed]");
+  const still = card.locator("> img");
+  try {
+    await setup(page, "bonus");
+    await forceNext(page, "bell");
+    await acceptAward(page, "paused");
+    await expect(card).toBeVisible();
+    await expect(card).toHaveCSS("opacity", "1");
+    await expect(card).toHaveCSS("background-image", /url\(/);
+    await expect(still).toHaveCount(0);
+    await expect(page.locator("#bonusOrder")).toBeVisible();
+    await expect(page.locator("#bonusResult")).toBeHidden();
+  } finally {
+    release();
+  }
+  await expect(still).toHaveAttribute("src", /bonus-celebrate[.]jpg$/);
+  const samples = await still.evaluate((photo) => {
+    const root = photo.parentElement!;
+    const tracks = root.getAnimations({ subtree: true });
+    const nav = document.getElementById("bonusOrder")!;
+    return [0, 65, 108, 185, 210].map((ms) => {
+      for (const track of tracks) track.currentTime = ms;
+      const image = getComputedStyle(photo);
+      const stop = nav.getBoundingClientRect();
+      return {
+        solid: image.opacity === "1" && getComputedStyle(root).opacity === "1",
+        clip: image.clipPath,
+        rim: getComputedStyle(root, "::before").backgroundPosition,
+        shadow: image.boxShadow,
+        nav: [stop.top, stop.left],
+        label: root.querySelector("b")!.getBoundingClientRect().top,
+      };
+    });
+  });
+  for (const frame of samples) {
+    expect(frame.solid).toBe(true);
+    expect(frame.nav).toEqual(samples[0].nav);
+    expect(frame.label).toBeCloseTo(samples[0].label);
+    expect(frame.shadow).not.toBe("none");
+  }
+  expect(samples[0].clip).toContain("polygon");
+  expect(samples[2].clip).not.toBe(samples[0].clip);
+  expect(samples[2].rim).not.toBe(samples[0].rim);
+  expect(samples[4].clip).toBe("none");
+  await page
+    .locator(".lcd")
+    .screenshot({ path: info.outputPath("opaque-210.png") });
+  await expect(page.locator(".stops button:enabled")).toHaveCount(3);
+  await page.reload();
+  await expect(card).toHaveAttribute("data-restored", "");
+  await expect(still).toHaveCSS("animation-name", "none");
+  await expect(still).toHaveCSS("opacity", "1");
+  await expect(still).toHaveCSS("clip-path", "none");
 });

@@ -85,6 +85,24 @@
 .guide-core {
   animation: guide-engrave var(--guide-duration) ease-out both;
 }
+/* The 100ms cycle belongs only to the thin white engraving. The coloured
+   grooves, artwork, glass and travelling reflection keep their own light. */
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) .light-guide:not([data-light]) > .guide-core {
+    animation:
+      guide-engrave var(--guide-duration) ease-out both,
+      guide-filament 100ms ease-in-out 30;
+  }
+}
+@keyframes guide-filament {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
 .light-guide i {
   position: absolute;
   pointer-events: none;
@@ -191,16 +209,13 @@
 }
 @keyframes guide-engrave {
   0% {
-    opacity: 0.88;
     transform: scale(0.992);
   }
   3%,
   90% {
-    opacity: 1;
     transform: scale(1);
   }
   100% {
-    opacity: 0.4;
     transform: scale(1.014);
   }
 }

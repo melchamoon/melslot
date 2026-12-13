@@ -164,9 +164,7 @@ export function playLine(s: GameState): Line {
   if (exchange) return line(exchange.text, exchange.speaker);
   const challenge = storyLine(s);
   if (challenge) return line(challenge.text, challenge.speaker);
-  const change = practiceChange(s);
-  if (change)
-    return inPractice(change) ? line() : line("クリアでセッションへ！");
+  if (practiceChange(s)) return line();
   if (s.mode === "normal" && s.cue && !inPractice(s.cue)) {
     if (!spin)
       return line(

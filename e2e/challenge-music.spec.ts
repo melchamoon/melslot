@@ -32,6 +32,10 @@ test("練習曲から各3Gの課題曲へ頭出しし、3G中は再始動せずC
     await expect
       .poll(async () => (await current())[0])
       .toBeCloseTo(1451521 / 44100, 4);
+    const practice = await page.evaluate(() => window.filmEvents.length);
+    await play(page);
+    await expect(stage).toHaveAttribute("data-music", "chance");
+    expect(await page.evaluate(() => window.filmEvents.length)).toBe(practice);
     await page.click("#lowerPanel");
     await expect(stage).toHaveAttribute("data-music", id);
     await expect(page.locator(".lcd > video")).toBeHidden();
@@ -48,8 +52,7 @@ test("練習曲から各3Gの課題曲へ頭出しし、3G中は再始動せずC
       await expect(stage).toHaveAttribute("data-music", id);
       expect(await page.evaluate(() => window.filmEvents.length)).toBe(count);
     }
-    await play(page);
-    await expect(stage).toHaveAttribute("data-music", id);
+    await expect(page.locator("#suspense")).toBeVisible();
     await page.click("#lowerPanel");
     await expect(stage).toHaveAttribute("data-music", "cz");
     await expect

@@ -6,6 +6,7 @@ import {
   hints,
   inPractice,
   practiceChange,
+  practiceCheckpoint,
   practiceDisplay,
   songEnded,
 } from "./engine/practice.ts";
@@ -47,6 +48,7 @@ export function practiceCount(c: Cue, running: boolean, s?: GameState) {
   if (s && songEnded(s)) return "3 / 3 G";
   if (!c.course || !inPractice(c)) return "残り " + c.left + " G";
   const { target } = c.course;
+  if (s && practiceCheckpoint(s)) return target + " / " + target + " G";
   const next = running && (!s || !practiceChange(s));
   return target - c.left + Number(next) + " / " + target + " G";
 }
@@ -132,10 +134,15 @@ function notice(s: GameState, c: Cue) {
 export function displayPractice(cabinet: HTMLElement, s: GameState) {
   const c = practiceDisplay(s);
   const training = c && inPractice(c);
-  const badge = c && notice(s, c);
+  const atEnd = practiceCheckpoint(s);
+  const badge = c && !atEnd && notice(s, c);
   result.hidden = !badge;
   steps.hidden = !c || !!training || !$("suspense").hidden;
-  lightRail(c?.course, !!s.spin && !practiceChange(s));
+  const stage = c?.course;
+  lightRail(
+    atEnd && stage ? { ...stage, marks: [...stage.marks, 0] } : stage,
+    !!s.spin && !practiceChange(s),
+  );
   cabinet.dataset.practice = training
     ? String(c.course?.target)
     : c

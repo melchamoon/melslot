@@ -91,9 +91,6 @@ function collisions(lcd: HTMLElement) {
     "#skills",
     "#drive",
     "#stStory > b",
-    "#stStory > .st-call",
-    "#stStory > .st-rate",
-    "#stStory > .st-progress",
     "#giftTrack",
     "#giftCheck",
     "#practiceBoard",
@@ -243,6 +240,11 @@ test("場所とG数を液晶上部に保ち、練習・セッション・ST・�
     if (flag === "at") {
       await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
       await expect(page.locator("#count")).toHaveText("残り 100 枚");
+    }
+    if (flag === "hold") {
+      await expect(page.locator("#stStory > b")).toBeVisible();
+      await expect(page.locator("#points")).toBeVisible();
+      await expect(page.locator("#stStory .st-progress")).toHaveCount(0);
     }
     if (flag === "episode")
       await expect(page.locator("#giftCheck")).toBeVisible();

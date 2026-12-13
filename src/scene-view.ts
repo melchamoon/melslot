@@ -37,8 +37,8 @@ function chapter(cue: GameState["cue"] | undefined) {
   return !cue ? "" : inPractice(cue) ? cue.course?.target : cue.track;
 }
 
-// An 8G/16G checkpoint is already on the LCD during that spin. Compare
-// against the displayed course, not the engine's pre-settlement cue.
+// Compare the screen itself. The 8G pass already shows guitar practice,
+// but a song stays behind the completed practice board until its first G.
 export function holdScene(s: GameState, before: SceneHold) {
   if (s.verdict) {
     s.scene = before;

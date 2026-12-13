@@ -288,7 +288,7 @@ await test("デバッグの高確残G、進行、当落、次の色と曲指定�
   assert.equal(s.mode, "normal");
 });
 
-await test("8GのBETでは7Gのまま。レバーで曲を知らせ、上書きと同じ曲を復元して3G演奏", () => {
+await test("8Gは練習のまま、レア役で上書きした課題曲を復元して次のレバーから3G演奏", () => {
   let s = initial();
   spin(s, "fail8");
   play(s, 7);
@@ -306,11 +306,12 @@ await test("8GのBETでは7Gのまま。レバーで曲を知らせ、上書き�
   assert.equal(song.prize, "cz");
   assert.equal(song.left, 3);
   assert.deepEqual(song.course?.marks, [...before.course.marks, 0]);
-  assert.deepEqual(practiceDisplay(s), song);
+  assert.deepEqual(practiceDisplay(s), before);
   assert.deepEqual(s.cue, before);
   assert(stop(s, 1));
   s = restore(s);
-  assert.deepEqual(practiceChange(s), song);
+  assert.equal(practiceChange(s), null);
+  assert.deepEqual(practiceDisplay(s), before);
   assert(stop(s, 2));
   assert(stop(s, 0));
   assert.deepEqual(s.cue, song);

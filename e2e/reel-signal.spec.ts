@@ -45,9 +45,13 @@ function samples() {
   const reels = document.querySelector("#reels")!;
   const bloom = getComputedStyle(reels, "::after");
   const cells = Array.from(reels.querySelectorAll<HTMLElement>(".cell"));
+  // Browsers serialize interpolated colours differently. Measure the alpha
+  // of the painted outline without assuming a particular colour syntax.
+  const ctx = document.createElement("canvas").getContext("2d")!;
   return {
     fill: bloom.backgroundColor,
     duration: parseFloat(bloom.animationDuration),
+    repeats: bloom.animationIterationCount,
     lit: cells.flatMap((cell, index) => {
       const pulse = cell
         .getAnimations()
@@ -55,11 +59,29 @@ function samples() {
           (a) => a instanceof CSSAnimation && a.animationName === "reelPulse",
         );
       if (!pulse) return [];
-      const levels = [145, 425, 765].map((t) => {
+      pulse.pause();
+      const timing = pulse.effect!.getTiming();
+      const levels = [0, 50, 100, 550, 600].map((t) => {
         pulse.currentTime = t;
-        return Number(getComputedStyle(cell).opacity);
+        const style = getComputedStyle(cell);
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = style.outlineColor;
+        ctx.fillRect(0, 0, 1, 1);
+        return {
+          edge: ctx.getImageData(0, 0, 1, 1).data[3] / 255,
+          surface: Number(style.opacity),
+          width: parseFloat(style.outlineWidth),
+        };
       });
-      return [{ index, symbol: cell.dataset.symbol, levels }];
+      return [
+        {
+          index,
+          symbol: cell.dataset.symbol,
+          levels,
+          period: timing.duration,
+          phase: timing.delay,
+        },
+      ];
     }),
   };
 }
@@ -102,16 +124,26 @@ for (const [flag, tone, end] of [
         await visibility(page, false);
         expect(await page.evaluate(display)).toMatchObject({ paused: 0 });
       }
-      const { fill, duration, lit } = await page.evaluate(samples);
+      const { fill, duration, repeats, lit } = await page.evaluate(samples);
       expect(fill).toBe("rgb(255, 255, 255)");
+      expect(repeats).toBe("1");
       expect(duration).toBeGreaterThan(0);
       expect(duration).toBeLessThanOrEqual(0.16);
       const flowers = lit.filter((c) => c.symbol === "7");
       const reds = lit.filter((c) => c.symbol === "0");
       expect(flowers.map((c) => c.index)).toEqual([1, 5, 9]);
       expect(reds.map((c) => c.index)).toEqual([0, 2, 8, 10]);
-      for (const c of flowers) expect(c.levels).toEqual([1, 0.36, 1]);
-      for (const c of reds) expect(c.levels).toEqual([0.36, 1, 0.36]);
+      for (const cell of lit) {
+        const flower = cell.symbol === "7";
+        expect(cell.period).toBe(100);
+        expect(cell.phase).toBe(flower ? 0 : -50);
+        for (const [i, { edge, surface, width }] of cell.levels.entries()) {
+          expect(surface).toBe(1);
+          expect(width).toBeGreaterThan(0);
+          expect(width).toBeLessThanOrEqual(3);
+          expect(edge).toBeCloseTo(flower === (i % 2 === 0) ? 0.66 : 0.5, 2);
+        }
+      }
       await page.clock.fastForward(2870 - end);
       await expect(frame).toHaveAttribute("data-reveal", "release");
       expect(await page.evaluate(display)).toMatchObject(dark);

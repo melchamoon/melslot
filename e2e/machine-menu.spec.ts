@@ -1,3 +1,4 @@
+import { acceptAward } from "./award-controls.ts";
 import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("設定内でジャンプ・各20コマの配列を表示し、動画ボタンから1回だけ予約", async ({
@@ -47,8 +48,7 @@ test("設定内でジャンプ・各20コマの配列を表示し、動画ボタ
   await page.keyboard.press("3");
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator(".lcd>video")).toBeHidden();
-  await page.click("#lowerPanel");
-  await page.click("#lowerPanel");
+  await acceptAward(page);
   await expect(page.locator("#awardArt")).toHaveAttribute(
     "data-kind",
     "legend",
