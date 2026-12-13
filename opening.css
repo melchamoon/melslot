@@ -1,0 +1,55 @@
+.lcd video.attract {
+  pointer-events: none;
+  z-index: 3;
+}
+.lcd:has(.attract:not([hidden])) #story {
+  z-index: 4;
+}
+dialog #content #opening {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  background: linear-gradient(120deg, #4b398a, #8b2470);
+  color: #fff;
+  padding: 8px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid #fea989;
+}
+#opening img {
+  width: 39%;
+  border-radius: 6px;
+  aspect-ratio: 2;
+  object-fit: cover;
+}
+#opening span {
+  display: grid;
+  gap: 3px;
+  font-size: 14px;
+}
+#opening b {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #ffec85;
+}
+#caption {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 600;
+  align-content: center;
+  justify-items: center;
+  min-height: 4.3em;
+  margin: 3px 0;
+  text-align: center;
+}
+#caption b {
+  font-size: 12px;
+  color: #9bf8ff;
+}
+#caption b[data-voice="M"] {
+  color: #ffbee7;
+}

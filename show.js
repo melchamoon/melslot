@@ -1,9 +1,10 @@
+import { cues as voices } from "./dialogue.js";
 import { showDrive } from "./drive.js";
 import { latest } from "./results.js";
 import { level, parts } from "./rush.js";
 import { symbols } from "./game.js";
 import { asset } from "./files.js";
-import { movieScore, chime, syncDuo, speak, stopVoice } from "./audio.js";
+import { movieScore, chime, syncFilmTrack, speak, stopVoice } from "./audio.js";
 import { cues as cityCues, place, chapterIndex } from "./story.js";
 // The movie never owns game state. A missing codec, skipped clip or reload
 // must leave exactly the same result on the cabinet.
@@ -44,7 +45,18 @@ let finish,
   watchdog,
   cueFrame,
   premium = false;
+const filmTracks = { legend: "legend", opening: "normal" };
 const scores = {
+  opening: [
+    [0.13, "day"],
+    [2.2, "chapter0"],
+    [4.46, "drum"],
+    [6.8, "guitar"],
+    [8.56, "feel"],
+    [11, "ready"],
+    [12.45, "duo"],
+    [14.16, "award"],
+  ],
   legend: [
     [0.06, "signal"],
     [2.19, "answer"],
@@ -77,9 +89,23 @@ const scores = {
   ],
 };
 function scoreMovie(cues) {
+  const caption = film.id === "screening" && document.getElementById("caption");
+  let until = 0;
+  function line(cue, time) {
+    if (!caption) return;
+    const [, duration, who, words] = voices[cue];
+    const actor = document.createElement("b");
+    actor.dataset.voice = who;
+    actor.textContent =
+      who === "M" ? "めるちゃも" : who === "N" ? "ナギ" : "ふたり";
+    caption.replaceChildren(actor, words);
+    until = time + duration + 0.13;
+  }
   let cursor = 0;
   function follow() {
     const time = film.currentTime;
+    if (caption && time > until && caption.childElementCount)
+      caption.replaceChildren();
     while (cursor < cues.length && time >= cues[cursor][0]) {
       const cue = cues[cursor++][1];
       if (cue === "intro" || cue === "downbeat")
@@ -87,11 +113,14 @@ function scoreMovie(cues) {
       if (cue === "downbeat" || cue === "award")
         cabinet.classList.add("rainbow");
       if (time - cues[cursor - 1][0] < 0.32) {
-        if (["signal", "answer", "legend"].includes(cue)) speak(cue);
-        else movieScore(cue);
+        if (Object.hasOwn(voices, cue)) {
+          speak(cue);
+          line(cue, time);
+        } else movieScore(cue);
       }
     }
-    if (cursor < cues.length) cueFrame = requestAnimationFrame(follow);
+    if (cursor < cues.length || (caption && time < until))
+      cueFrame = requestAnimationFrame(follow);
   }
   cueFrame = requestAnimationFrame(follow);
 }
@@ -129,11 +158,12 @@ export function playMovie(clip, done, player = lcdFilm) {
         if (finish === current) endMovie();
       };
   finish = current;
-  if (clip === "legend")
-    film.onplaying = () => syncDuo(film, () => finish === current);
+  const track = filmTracks[clip];
+  if (track)
+    film.onplaying = () => syncFilmTrack(film, () => finish === current, track);
   premium = clip === "premium" || clip === "countdown";
   if (premium) cabinet.classList.add("freeze");
-  else if (clip !== "legend") chime(clip);
+  else if (!track) chime(clip);
   if (scores[clip]) scoreMovie(scores[clip]);
   film.hidden = false;
   film.src = asset("assets/" + clip + ".mp4");
@@ -141,7 +171,10 @@ export function playMovie(clip, done, player = lcdFilm) {
     "rainbow",
     ["live", "bonus", "encore"].includes(clip),
   );
-  watchdog = setTimeout(endMovie, premium || clip === "legend" ? 14500 : 8000);
+  watchdog = setTimeout(
+    endMovie,
+    clip === "opening" ? 21000 : premium || clip === "legend" ? 14500 : 8000,
+  );
   film.play().catch(() => {
     if (finish === current) endMovie();
   });

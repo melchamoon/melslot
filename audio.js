@@ -114,22 +114,21 @@ function playLoop(mode, buffer, offset = 0) {
   source.start(now, offset % buffer.duration);
   activeMode = mode;
 }
-// The concert is animated at 144 BPM. Match the decoded track to the
-// picture on first playback and when playback resumes after buffering.
-export function syncDuo(film, isCurrent) {
+// Re-align the score after a seek or buffering, including device latency.
+export function syncFilmTrack(film, isCurrent, mode) {
   if (!ctx || !master.gain.value || !levels.music || concert) return;
-  target = "legend";
-  loopBuffer("legend")
+  target = mode;
+  loopBuffer(mode)
     .then((buffer) => {
-      if (!isCurrent() || film.paused || target !== "legend") return;
+      if (!isCurrent() || film.paused || target !== mode) return;
       const offset = film.currentTime + (ctx.outputLatency || 0);
       if (
-        activeMode !== "legend" ||
+        activeMode !== mode ||
         Math.abs(ctx.currentTime - origin - offset) > 0.04
       )
-        playLoop("legend", buffer, offset);
+        playLoop(mode, buffer, offset);
     })
-    .catch(() => loops.delete("legend"));
+    .catch(() => loops.delete(mode));
 }
 export function unlock(on, s) {
   if (!on || !window.AudioContext) return;

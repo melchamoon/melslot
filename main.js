@@ -1,3 +1,4 @@
+import { showDemo } from "./opening.js";
 import { showMotion, reverse } from "./effects.js";
 import { leaveSession } from "./session.js";
 import { onLever, onResult } from "./calls.js";
@@ -426,6 +427,7 @@ document.addEventListener("visibilitychange", () => {
 });
 update();
 if (broke(s)) credit();
+else showDemo(s, force);
 if (
   import.meta.env.PROD &&
   "serviceWorker" in navigator &&

@@ -14,7 +14,7 @@ import {
   soundtrack,
 } from "./audio.js";
 export function gallery(s, dialog, save, sound) {
-  const unlocked = chapterIndex(s);
+  let unlocked = chapterIndex(s);
   const sections = [
     ["stories", "物語", list],
     ["theater", "演出図鑑", theater],
@@ -80,18 +80,25 @@ export function gallery(s, dialog, save, sound) {
       btn.onclick = () => screening(btn.dataset.clip);
   }
   function screening(key) {
-    if (!s.movies[key]) return;
+    const intro = key === "opening";
+    if (!intro && !s.movies[key]) return;
     dialog(
-      clips[key][0],
+      intro ? "ふたりで、金ネーム！" : clips[key][0],
       '<div class="preview"><img alt="" src="' +
         asset("posters/" + key + ".jpg") +
         '"><video id="screening" aria-label="収録映像" playsinline muted hidden></video></div>' +
+        (intro || key === "legend" ? '<div id="caption"></div>' : "") +
         '<div class="pager"><button id="back">一覧へ</button><button class="primary" id="again">もう一度</button></div>',
     );
     const again = document.getElementById("again");
     const screen = document.getElementById("screening");
     const back = document.getElementById("back");
     back.onclick = () => {
+      if (intro) {
+        list();
+        document.getElementById("opening").focus();
+        return;
+      }
       theater();
       document.querySelector('[data-clip="' + key + '"]').focus();
     };
@@ -102,6 +109,7 @@ export function gallery(s, dialog, save, sound) {
         key,
         () => {
           again.disabled = false;
+          document.getElementById("caption")?.replaceChildren();
           syncSound(sound, s);
         },
         screen,
@@ -219,10 +227,14 @@ export function gallery(s, dialog, save, sound) {
       document.querySelector("#forward").onclick = () => read(i + 1);
   }
   function list() {
+    unlocked = chapterIndex(s);
     stopVoice();
     dialog(
       "金ネームへの道　" + (unlocked + 1) + " / " + chapters.length,
       tabs("stories") +
+        '<button id="opening"><img alt="" src="' +
+        asset("posters/opening.jpg") +
+        '"><span><b>▶ OPENING　0:16</b>ふたりで、金ネーム！</span></button>' +
         chapters
           .map(
             (ch, i) =>
@@ -239,6 +251,7 @@ export function gallery(s, dialog, save, sound) {
           .join(""),
     );
     wire();
+    document.getElementById("opening").onclick = () => screening("opening");
     document
       .querySelectorAll(".chapter")
       .forEach((btn, i) => (btn.onclick = () => read(i)));
