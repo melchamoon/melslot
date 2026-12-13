@@ -53,6 +53,9 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
     "secret.key",
     "assets/source/se/freeze01_1.wav",
     "assets/source/se/get.mp3",
+    "assets/source/bgm/loop_160.wav",
+    "assets/source/bgm/Loop_TAZ_01.wav",
+    "assets/source/notes.txt",
   ]) {
     assert.equal(allowed(file), false, file);
   }

@@ -7,7 +7,7 @@ async function protectedFiles() {
     { configFile: false, envDir: false },
     "serve",
   );
-  return [...defaults.server.fs.deny, "**/assets/source/se/**"];
+  return [...defaults.server.fs.deny, "**/assets/source/**"];
 }
 
 export default defineConfig(async ({ command, mode }) => ({
