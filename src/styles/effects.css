@@ -1,21 +1,3 @@
-#boost:not([hidden]) {
-  position: absolute;
-  left: 31cqw;
-  top: 1.1cqw;
-  display: flex;
-  align-items: center;
-  gap: 2cqw;
-  padding: 0.5cqw 3cqw;
-  line-height: 4.1cqw;
-  border-block: 1px solid #fff089;
-  background: linear-gradient(110deg, #9b0057, #ee124e, #930138 68%);
-  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
-  color: #fff579;
-  text-shadow: 1px 1px #9c0121;
-  font-size: 3cqw;
-  font-weight: 900;
-  letter-spacing: 0.07em;
-}
 #lock:not([hidden]) {
   position: absolute;
   inset: 0;

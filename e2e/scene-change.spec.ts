@@ -47,7 +47,7 @@ test("精算後は旧背景を保ち、次のレバーで光が横切り、第1�
   await fromGame(page, 9, "common");
   await stopBeforeCut(page);
   await expect(page.locator("#stage")).toHaveText("放課後");
-  await expect(page.locator("#count")).toHaveText("9 G");
+  await expect(page.locator("#count")).toHaveText("10 G");
   await page.keyboard.press("3");
 
   await expect(page.locator("#games")).toHaveText("10");
@@ -74,7 +74,7 @@ test("精算後は旧背景を保ち、次のレバーで光が横切り、第1�
     /arcade[.]jpg/,
   );
   await expect(page.locator("#stage")).toHaveText("ゲームセンター");
-  await expect(page.locator("#count")).toHaveText("10 G");
+  await expect(page.locator("#count")).toHaveText("11 G");
   const clips = await outgoing.locator(".scene-frame").evaluate((el) => {
     const wipe = el.getAnimations()[0];
     wipe.pause();

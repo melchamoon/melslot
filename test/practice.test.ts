@@ -84,10 +84,11 @@ await test("高確は残り1Gまで小役抽選。弱役と強役の変換・書
   }
   const s = initial();
   spin(s, "strong");
-  assert.equal(s.boost, 32);
-  play(s, 32);
+  assert.equal(s.cue?.prize, "");
   assert.equal(s.boost, 0);
-  spin(s, "melon", 0.1);
+  play(s, 32);
+  assert.equal(s.cue, null);
+  spin(s, "melon", 0.9);
   assert.equal(s.cue, null);
 });
 await test("各Gのレバー時点で結果を保持。連打・第1・第2停止・復元で引き直さず、曲は開始時だけ再生", () => {

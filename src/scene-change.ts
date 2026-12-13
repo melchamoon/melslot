@@ -1,10 +1,11 @@
 import type { GameState } from "./engine/types.ts";
 import { gameZone } from "./engine/zone.ts";
 import { inPractice, practiceDisplay } from "./engine/practice.ts";
-import { place } from "./story.ts";
+import { screenPlace } from "./story.ts";
 import { element } from "./dom.ts";
 import { sceneStill, lastFrame } from "./scene-still.ts";
 import "./styles/scene-change.css";
+import "./styles/green-room.css";
 
 const screen = element(".lcd");
 const cabinet = element("main");
@@ -12,6 +13,7 @@ const player = element(HTMLVideoElement, ".lcd > video");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const duration = {
   place: 1140,
+  "green-room": 1420,
   practice: 1630,
   next: 455,
   return: 380,
@@ -24,8 +26,11 @@ function nextCut(s: GameState, held: boolean): Cut | undefined {
   const old = cabinet.dataset;
   const zone = gameZone(s);
   if (zone === "normal") {
+    const next = screenPlace(s);
+    if (next === "green-room" && old.location !== next) return next;
     if (old.zone !== zone) return "return";
-    if (old.location !== place(s)) return "place";
+    if (old.location !== next) return "place";
+    if (next === "green-room" || s.spin?.boostView) return undefined;
   }
   const cue = practiceDisplay(s);
   if (cue && inPractice(cue)) {

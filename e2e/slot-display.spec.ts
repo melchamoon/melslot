@@ -81,8 +81,14 @@ test("押し順と各ステージの進捗を保ち、回転中の液晶には�
           String(i + 1),
         );
     }
-    if (flag === "boost")
-      await expect(page.locator("#boost")).toHaveText("高確中");
+    if (flag === "boost") {
+      await expect(page.locator("#boost")).toHaveCount(0);
+      await expect(page.locator(".lyric")).toBeVisible();
+      await expect(page.locator("main")).not.toHaveAttribute(
+        "data-location",
+        "green-room",
+      );
+    }
     if (flag === "practice8")
       await expect(page.locator("#practiceRail")).toBeVisible();
     if (flag === "cz") await expect(page.locator("#phrase i")).toHaveCount(8);

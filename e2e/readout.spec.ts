@@ -29,7 +29,6 @@ function collisions(lcd: HTMLElement) {
     ".mini",
     "#phrase",
     "#stamp",
-    "#boost",
     "#skills",
     "#drive",
     "#hold",
@@ -107,6 +106,8 @@ test("場所とG数を液晶上部に保ち、練習・CZ・AT・開封の表示
       } else start(s, flag === "hold" ? "replay" : "melon", () => 0.92);
     }
     await load(page, s);
+    if (flag === "boost")
+      await expect(page.locator("#stage")).toHaveText("楽屋ステージ");
     if (flag === "at") {
       await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
       await expect(page.locator("#count")).toHaveText("残り 100 枚");

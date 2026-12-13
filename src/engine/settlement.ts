@@ -10,6 +10,7 @@ import type {
 import { currentLegend, startLegend, legendGain } from "./legend.ts";
 import { inPractice } from "./practice.ts";
 import { winningVerdict } from "./verdict.ts";
+import { boostPhase, settleBoost } from "./boost.ts";
 import { settleNormal } from "./normal.ts";
 import {
   openLive,
@@ -258,6 +259,7 @@ function playFinale(
 }
 export function settle(s: GameState, spin: Spin) {
   const { event, role, track } = spin;
+  s.boostView = spin.boostView ?? boostPhase(s);
   const songCleared =
     s.mode === "normal" && s.cue && !inPractice(s.cue) && s.cue.left === 1;
   const nav = spin.nav;
@@ -295,6 +297,7 @@ export function settle(s: GameState, spin: Spin) {
     s.cue = null;
     s.legend = null;
     s.boost = 0;
+    s.secret = false;
     s.hold = null;
   }
   if (event === "finale") return playFinale(s, track, false);
@@ -341,8 +344,7 @@ export function settle(s: GameState, spin: Spin) {
     }
     s.mode = "normal";
     s.returning = false;
-    s.boost = event === "boost" ? (spin.boost ?? 32) : 0;
-    s.secret = false;
+    if (event === "boost") settleBoost(s, spin);
     s.live = null;
     s.left = 0;
     s.phase = "";

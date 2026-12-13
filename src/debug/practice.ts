@@ -1,3 +1,4 @@
+import { validBoostPhase, type BoostPhase } from "../engine/boost.ts";
 import { debugBuild } from "../build.ts";
 import { inPractice, validCue } from "../engine/practice.ts";
 import type { Cue, Flag, GameState, Hint, Route } from "../engine/types.ts";
@@ -6,6 +7,7 @@ import type { Cue, Flag, GameState, Hint, Route } from "../engine/types.ts";
 // remaining changes are ordinary engine transitions, including after reload.
 export interface PracticeDetails {
   boost?: number;
+  boostPhase?: Exclude<BoostPhase, "">;
   game?: number;
   route?: Route;
   prize?: Cue["prize"];
@@ -63,7 +65,11 @@ export function applyPracticeDetails(
   if (!debugBuild || !spin?.forced || spin.stopped.length) return false;
   if (flag === "boost" && spin.event === "boost") {
     if (details.boost !== undefined && !within(details.boost, 32)) return false;
-    spin.boost = details.boost ?? 32;
+    const phase = details.boostPhase ?? "first";
+    if (!phase || !validBoostPhase(phase)) return false;
+    spin.boostView = phase === "miss" ? "first" : phase;
+    if (phase === "miss") delete spin.boost;
+    else spin.boost = details.boost ?? 32;
     spin.secret = false;
     return true;
   }

@@ -35,14 +35,15 @@ test.beforeEach(async ({ page }) => {
   await page.click("#ok");
 });
 
-test("高確は通常画面。第3停止で点灯し、8G通過後は前半を残して後半を表示", async ({
+test("予告中は通常画面を保ち、練習に入ると前半を残して後半を表示", async ({
   page,
 }) => {
   const stage = page.locator("main");
   const rail = page.locator("#practiceRail");
   await play(page, "boost");
   await expect(stage).toHaveAttribute("data-zone", "normal");
-  await expect(page.locator("#boost")).toHaveText("高確中");
+  await expect(page.locator("#boost")).toHaveCount(0);
+  await expect(page.locator(".lyric")).toBeVisible();
   await expect(rail).toBeHidden();
   await play(page, "practice16");
   await expect(rail).toBeHidden();
@@ -237,14 +238,14 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
   await expect(page.locator("#songSteps")).toBeHidden();
 });
 
-test("高確残G、上位引き戻し、短縮天井で通常液晶の表示を変えない", async ({
+test("楽屋ステージでも残り回数、上位引き戻し、短縮天井を明かさない", async ({
   page,
 }) => {
-  await play(page, "boost");
+  await forceDetails(page, "boost", { boostPhase: "stage", boost: "20" });
+  await play(page);
   const lcd = page.locator(".lcd");
-  const label = page.locator("#boost");
+  await expect(page.locator("#stage")).toHaveText("楽屋ステージ");
   const original = await lcd.innerText();
-  await expect(label).toHaveText("高確中");
   for (const [boost, returning, ceiling] of [
     [1, true, 850],
     [16, false, 250],
@@ -259,8 +260,8 @@ test("高確残G、上位引き戻し、短縮天井で通常液晶の表示を�
       { boost, returning, ceiling },
     );
     await page.reload();
-    await expect(label).toBeVisible();
-    await expect(label).toHaveText("高確中");
+    await expect(page.locator("#stage")).toHaveText("楽屋ステージ");
+    await expect(lcd).not.toContainText("高確中");
     expect(await lcd.innerText()).toEqual(original);
     await expect(lcd).not.toContainText(/残り|復帰|引き戻し|短縮|天井/);
     await expect(page.locator("#returnLight")).toHaveCount(0);

@@ -5,7 +5,6 @@ import { movieScore, playSample, stopSample } from "./audio.ts";
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const wheel = element("#reels");
 const freeze = element("#lock");
-const boost = element("#boost");
 let locked = 0,
   timer: ReturnType<typeof setTimeout>;
 function sessionLine(cut: SessionCut, stage: number, extra: boolean) {
@@ -57,8 +56,6 @@ function brake(stage: number) {
   timer = setTimeout(unlockReels, stage === 3 ? 460 : 190);
 }
 export function showMotion(s: GameState, aligning: boolean) {
-  const normal = s.mode === "normal";
-  boost.hidden = !normal || !!s.cue || !s.boost || s.secret;
   const spin = aligning ? null : s.spin;
   // A one-step tease clears at the first stop. A full lock stays to the end.
   const stage =
@@ -78,15 +75,14 @@ export function showMotion(s: GameState, aligning: boolean) {
   }
   return stage > 0;
 }
-// A restored lock or a high-state indicator uncovered after practice is
-// a redraw. Only an accepted reel stop can start either sample.
-export function playStopSample(wasBoosted: boolean) {
+// Restoring a lock must not replay the freeze sound.
+export function playStopSample() {
   if (freezing()) playSample("freeze");
-  else if (!wasBoosted && !boost.hidden) playSample("power");
 }
-export function stopCabinetSamples() {
+export function stopCabinetSamples(reason?: "stop") {
   stopSample("reveal");
   stopSample("freeze");
-  stopSample("power");
+  // Let the short entrance chime finish even on a quick first stop.
+  if (reason !== "stop") stopSample("power");
   stopSample("session");
 }

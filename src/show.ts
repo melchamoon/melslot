@@ -15,7 +15,7 @@ import { playingResult, rememberVerdict } from "./verdict-still.ts";
 import { say } from "./portrait.ts";
 import { practiceDisplay } from "./engine/practice.ts";
 import { displayPractice } from "./practice-scene.ts";
-import { place, hasUnread } from "./story.ts";
+import { screenPlace, hasUnread } from "./story.ts";
 const screen = element(".lcd");
 const cabinet = element("main");
 const lamps = [...screen.querySelectorAll<HTMLElement>("[data-part]")];
@@ -163,11 +163,12 @@ export function setScene(
     s.mode === "normal" && !s.cue && s.stamps !== null
       ? "♪ " + s.stamps + " / 12"
       : "";
-  const location = place(s);
+  const location = screenPlace(s);
   cabinet.dataset.location = s.mode === "normal" ? location : "";
   rememberVerdict(settled, screen);
   $("menu").classList.toggle("unread", hasUnread(s));
   const judging = !!settled.verdict || !!playingResult(settled);
+  $("greenRoom").hidden = location !== "green-room" || aligning || judging;
   showExchange(s, aligning || judging, settled);
   element(".mini", screen).textContent =
     !s.legend && (s.mode === "rush" || s.mode === "bonus")

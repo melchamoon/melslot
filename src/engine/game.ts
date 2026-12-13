@@ -43,6 +43,7 @@ export function initial(): GameState {
     ceiling: 850,
     returning: false,
     boost: 0,
+    boostView: "",
     secret: false,
     common: false,
     mode: "normal",
@@ -277,6 +278,11 @@ export function start(
         : null,
   };
   if (verdict) s.spin.verdict = verdict;
+  if (event === "boost") {
+    s.spin.boost = 32;
+    s.spin.secret = false;
+    s.spin.boostView = "first";
+  }
   if (upperPass) s.spin.upperDrawn = true;
   if (czPreset) s.spin.sessionOrigin = czPreset.origin;
   if (s.mode === "bonus" && s.bonusType === "opening" && !event) {

@@ -35,7 +35,7 @@ import { drawReel, installReels, reelTime } from "./reel-view.ts";
 import { restore, persist, key } from "./storage.ts";
 import { instrument, scoreTap } from "./rhythm.ts";
 import { settings, showStats } from "./panels.ts";
-import { locations, place } from "./story.ts";
+import { locations, screenPlace } from "./story.ts";
 import { practiceStage, practiceCount } from "./practice-scene.ts";
 import {
   pick,
@@ -182,7 +182,7 @@ function update() {
   const speed = debug?.speed() ?? 1;
   const cue = practiceDisplay(view);
   $("stage").textContent = {
-    normal: cue ? practiceStage(cue) : locations[place(view)],
+    normal: cue ? practiceStage(cue) : locations[screenPlace(view)],
     cz: view.high ? "超セッション" : "セッション",
     extra: "和楽器セッション",
     legend: "DUAL DRIVE",
@@ -212,7 +212,8 @@ function update() {
     view.mode === "normal"
       ? cue
         ? practiceCount(cue, !!view.spin, view)
-        : (s.scene?.readout ? view.since + 1 : s.since) + " G"
+        : (s.scene?.readout ? view.since + 1 : s.since + Number(!!view.spin)) +
+          " G"
       : "残り " + view.left + (view.mode === "bonus" ? " 枚" : " G");
   const signal = signalFor(s);
   $("signalLamp").hidden = !signal;
@@ -280,6 +281,7 @@ function play() {
     update();
     return;
   }
+  const backstage = screenPlace(displayedScene(s)) === "green-room";
   const notice = s.bonusNotice;
   const result = s.resultNotice;
   const story = enteringStory(s);
@@ -348,6 +350,8 @@ function play() {
     update();
     return;
   }
+  if (!film && !backstage && screenPlace(s) === "green-room")
+    playSample("power");
   if (finale && s.moviesMode !== "off")
     playMovie("finale", resume, { rolling: true });
   else playPracticeIntro(s, previous, resume);
@@ -385,13 +389,12 @@ function halt(i: number) {
     unlock(sound, s);
   }
   const spin = s.spin;
-  const wasBoosted = s.mode === "normal" && s.boost > 0;
   const previousMode = s.mode;
   const before = spin.stopped.length === 2 ? beforeSettlement(s) : undefined;
   const attack = s.attack;
   playLane(i, part, s);
   if (!stop(s, i, elapsed)) return;
-  stopCabinetSamples();
+  stopCabinetSamples("stop");
   if (attack) pick(attack.step, total(attack), true);
   let change: ReturnType<typeof captureSceneChange>;
   if (!s.spin) {
@@ -427,7 +430,7 @@ function halt(i: number) {
   }
   save();
   update();
-  if (!s.verdict) playStopSample(wasBoosted);
+  if (!s.verdict) playStopSample();
   change?.();
   if (broke(s)) credit();
 }

@@ -10,6 +10,7 @@ import type {
   Snapshot,
   Levels,
 } from "./engine/types.ts";
+import { restoreBoost, validBoostPhase } from "./engine/boost.ts";
 import { restoreScene } from "./scene-view.ts";
 import { validStory, restoreStory } from "./engine/hold-story.ts";
 import { validCue } from "./engine/practice.ts";
@@ -142,6 +143,7 @@ function validRoll(roll: Spin) {
     (roll.afterFinale == null || typeof roll.afterFinale === "boolean") &&
     (roll.lock == null || [1, 2, 3].includes(roll.lock)) &&
     validSession(roll) &&
+    (roll.boostView === undefined || validBoostPhase(roll.boostView)) &&
     (roll.boost == null ||
       ((roll.forced && roll.event === "boost"
         ? uint(roll.boost) && roll.boost > 0 && roll.boost <= 32
@@ -195,7 +197,7 @@ function savedLabel(text: string) {
   return text
     .replace(/前兆[ 　]*((?:ドラム|ギター)?練習)/g, "$1")
     .replaceAll("前兆", "練習")
-    .replace(/変換高確中?/g, "高確中")
+    .replace(/変換高確中?|高確中/g, "楽屋ステージ")
     .replaceAll("変換予告", "花揃い当選")
     .replaceAll("変換フラワー", "セッション柄")
     .replace(/(加速)[ 　]*[0-9０-９]+[ 　]*[gｇ]/gi, "$1")
@@ -438,6 +440,7 @@ function normalize(saved: Snapshot): Snapshot {
     s.mode === "rush" &&
     s.upper &&
     s.left === 50;
+  restoreBoost(s, saved.s);
   restoreStory(s);
   restoreEarnedV(s);
   restoreBonus(s, saved.s);

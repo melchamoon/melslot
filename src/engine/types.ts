@@ -1,3 +1,4 @@
+import type { BoostPhase } from "./boost.ts";
 import type { Readout } from "../scene-readout.ts";
 import type { SessionOrigin } from "./session-origin.ts";
 import type { DebugPreferences } from "../debug/preferences.ts";
@@ -154,6 +155,7 @@ export interface Spin {
   repeat?: boolean;
   cue?: Cue | null;
   boost?: number;
+  boostView?: BoostPhase;
   secret?: boolean;
   stamps?: number | null;
 }
@@ -227,6 +229,7 @@ export interface GameState extends Preferences {
   ceiling: number | null;
   returning: boolean;
   boost: number;
+  boostView: BoostPhase;
   secret: boolean;
   common: boolean;
   mode: Mode;

@@ -144,34 +144,66 @@ test("復活時のENCOREと演出OFFではフリーズ音を鳴らさない", as
   await stopped(page, []);
 });
 
-test("高確突入の第3停止でのみ発音。予約、継続、復元では鳴らさず、次の突入で鳴る", async ({
+test("楽屋の入場音は3G目のレバーだけ。会話・復元・継続中は鳴らさず、再入場で鳴る", async ({
   page,
 }) => {
-  await forceDetails(page, "boost", { boost: "2" });
+  const room = page.locator('main[data-location="green-room"]');
+  await forceDetails(page, "boost", { boostPhase: "first", boost: "2" });
   await stopped(page, []);
-  await page.click("#lowerPanel");
-  await press(page, "32");
-  await stopped(page, []);
-  await press(page, "1");
-  await expect(page.locator("#boost")).toBeVisible();
-  await history(page).toEqual(["power"]);
+  for (const role of ["first", "second"]) {
+    if (role === "second") await forceNext(page, "miss");
+    await page.click("#lowerPanel");
+    await expect(page.locator(".lyric")).toBeVisible();
+    await press(page, "321");
+    await expect(room).toHaveCount(0);
+    await stopped(page, []);
+  }
   await forceNext(page, "common");
   await page.click("#lowerPanel");
-  await press(page, "321");
-  await expect(page.locator("#boost")).toBeVisible();
-  await stopped(page, ["power"]);
+  await expect(room).toHaveCount(1);
+  await history(page).toEqual(["power"]);
+  await press(page, "3");
   await page.reload();
-  await expect(page.locator("#boost")).toBeVisible();
+  await expect(room).toHaveCount(1);
+  await press(page, "21");
+  await stopped(page, []);
   await forceNext(page, "miss");
   await page.click("#lowerPanel");
   await press(page, "123");
-  await expect(page.locator("#boost")).toBeHidden();
+  await expect(room).toHaveCount(1);
   await stopped(page, []);
-  await forceNext(page, "strong");
+  await forceNext(page, "miss");
   await page.click("#lowerPanel");
+  await expect(room).toHaveCount(0);
   await press(page, "123");
-  await expect(page.locator("#boost")).toBeVisible();
+  await stopped(page, []);
+  await forceDetails(page, "boost", { boostPhase: "stage", boost: "17" });
+  await page.click("#lowerPanel");
+  await expect(room).toHaveCount(1);
   await history(page).toEqual(["power"]);
+});
+
+test("会話だけで終わるときと、会話中に練習へ進んだときは入場音を鳴らさない", async ({
+  page,
+}) => {
+  const room = page.locator('main[data-location="green-room"]');
+  for (const phase of ["miss", "first"]) {
+    await forceDetails(page, "boost", { boostPhase: phase });
+    await page.click("#lowerPanel");
+    await press(page, "123");
+    await forceNext(page, phase === "miss" ? "miss" : "strong");
+    await page.click("#lowerPanel");
+    await press(page, "123");
+    await forceNext(page, "miss");
+    await page.click("#lowerPanel");
+    await expect(room).toHaveCount(0);
+    await expect(page.locator("main")).toHaveAttribute(
+      "data-zone",
+      phase === "miss" ? "normal" : "chance",
+    );
+    await stopped(page, []);
+    await press(page, "123");
+  }
 });
 
 test("HOLD中は当選予定でも逆回転や予告音を出さず、確定した次のレバーで出す", async ({

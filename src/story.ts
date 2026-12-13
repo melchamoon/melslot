@@ -1,3 +1,4 @@
+import { boostPhase } from "./engine/boost.ts";
 import type { GameState } from "./engine/types.ts";
 // Chapters are cumulative. A direct hit also unlocks the earlier scenes.
 export const chapters = [
@@ -116,13 +117,32 @@ export function place(s: Pick<GameState, "since">) {
   const n = s.since % 100;
   return n < 10 ? "night" : n < 45 ? "arcade" : n < 90 ? "duo" : "final";
 }
+// A conversation can span a normal location boundary. Keep its opening
+// background through the reply instead of changing it under the speakers.
+export function screenPlace(s: GameState) {
+  const phase = boostPhase(s);
+  if (phase === "stage") return "green-room";
+  if (!phase) return place(s);
+  const elapsed = phase === "first" ? 0 : phase === "second" ? 1 : 2;
+  const since = s.since - elapsed - Number(!s.spin && !s.scene);
+  return place({ since: Math.max(0, since) });
+}
 export const locations = {
+  "green-room": "楽屋ステージ",
   night: "放課後",
   arcade: "ゲームセンター",
   duo: "ふたりの選曲",
   final: "最終フレーズ",
 };
 export const cues = {
+  "green-room": [
+    ["M", "次、私たちの番だよね？"],
+    ["N", "ピック、もう一枚持ってこ。"],
+    ["M", "カウントは私に任せて！"],
+    ["N", "廊下に足音。迎えかな？"],
+    ["M", "ナギ、手、震えてない？"],
+    ["N", "あ、客席の明かりが消えた！"],
+  ],
   night: [
     ["M", "スネア、もう少し上かな？"],
     ["N", "次の曲はツーバスだよ。"],

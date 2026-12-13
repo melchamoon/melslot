@@ -47,16 +47,22 @@ test("次回レバー予告の途中でスキップしても再抽選なし。�
   await finish(page);
   await expect(page.locator("#count")).toHaveText("残り 7 G");
 });
-test("高確中の表示、右下がりベルの払出と復帰", async ({ page }, info) => {
+test("楽屋ステージで右下がりベルの払出と停止位置を復元", async ({
+  page,
+}, info) => {
   await play(page, "boost");
   await finish(page);
-  await expect(page.locator("#boost")).toBeVisible();
-  await expect(page.locator("#boost")).toHaveText("高確中");
+  await expect(page.locator("#boost")).toHaveCount(0);
+  await play(page, "miss");
+  await finish(page);
   await play(page, "common");
+  await expect(page.locator("main")).toHaveAttribute(
+    "data-location",
+    "green-room",
+  );
   await finish(page);
   await page.reload();
-  await expect(page.locator("#boost")).toBeVisible();
-  await expect(page.locator("#boost")).toHaveText("高確中");
+  await expect(page.locator("#stage")).toHaveText("楽屋ステージ");
   await expect(page.locator(".hit-lit")).toHaveCount(3);
   await expect(page.locator("#pay")).toHaveText("15");
   for (let i = 0; i < 3; i++)

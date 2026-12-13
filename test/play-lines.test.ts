@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { GameState, Role } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { playLine, storyBeat } from "../src/play-lines.ts";
+import { screenPlace } from "../src/story.ts";
 
 function draw(state: Partial<GameState>, role: Role, roll = 0.975) {
   const s = { ...initial(), ...state };
@@ -17,16 +18,67 @@ const roles = [
   "chance",
   "strong",
 ] as const;
-await test("通常時は小役で発光や専用セリフを出さず、非公開の高確も明かさない", () => {
+await test("通常のベル・リプレイは静かにし、レア役は出番の会話。非公開の高確は明かさない", () => {
   for (const state of [{}, { boost: 12, secret: true }, { stamps: 3 }]) {
     for (const role of roles) {
       const s = draw(state, role);
       assert.equal(storyBeat(s), undefined);
-      assert.equal(playLine(s).text, "");
+      const promised = !s.secret && role !== "replay" && role !== "bell";
+      assert.equal(playLine(s).text, promised ? "もうすぐ出番かな？" : "");
     }
   }
   assert.equal(storyBeat(draw({ boost: 10 }, "replay")), undefined);
   assert.equal(storyBeat(draw({ boost: 10 }, "melon")), "backstage");
+});
+await test("出番の4つの会話は当落を先に知らせず、2Gと見送りを停止後も保持する", () => {
+  const pairs = new Set<string>();
+  for (let games = 0; games < 4; games++) {
+    const outcomes: string[][] = [];
+    for (const roll of [0.98, 0.24]) {
+      const s = draw({ games, since: 50 }, "miss", roll);
+      const lines = [];
+      let speaker = "";
+      for (let n = 0; n < 3; n++) {
+        if (n) assert(start(s, "miss", () => 0.98));
+        if (n === 2 && roll < 0.5) {
+          assert.equal(screenPlace(s), "green-room");
+          assert.equal(playLine(s).text, "");
+          break;
+        }
+        const spoken = playLine(s);
+        assert(spoken.speaker);
+        assert.notEqual(spoken.speaker, speaker);
+        assert.doesNotMatch(
+          spoken.text,
+          /高確|セッション目|チェリー|スイカ|リプレイ|ベル|当選/,
+        );
+        assert.equal(playLine({ ...s, subtitles: "off" }).text, "");
+        speaker = spoken.speaker;
+        lines.push(spoken.text);
+        for (const i of [1, 0, 2]) {
+          assert(stop(s, i));
+          assert.deepEqual(playLine(structuredClone(s)), spoken);
+          assert.equal(screenPlace(s), "duo");
+        }
+      }
+      outcomes.push(lines);
+    }
+    assert.equal(outcomes[0].length, 3);
+    assert.deepEqual(outcomes[0].slice(0, 2), outcomes[1]);
+    pairs.add(outcomes[1].join("/"));
+  }
+  assert.equal(pairs.size, 4);
+});
+await test("通常時の区切りをまたいで出番を待つ間は同じ場所で会話する", () => {
+  const s = draw({ since: 9 }, "cherry");
+  for (let n = 0; n < 3; n++) {
+    if (n) assert(start(s, "miss", () => 0.98));
+    assert.equal(screenPlace(s), "night");
+    for (const i of [0, 1, 2]) assert(stop(s, i));
+    assert.equal(screenPlace(s), "night");
+  }
+  assert(start(s, "miss", () => 0.98));
+  assert.equal(screenPlace(s), "arcade");
 });
 await test("CZごとに有効な役で掛け合い。成功後・共通ベルは静かにする", () => {
   const cz = { mode: "cz", left: 5 } as const;

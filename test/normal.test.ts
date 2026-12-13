@@ -24,13 +24,13 @@ await test("通常時の保証ゲーム数と変換。高確中の弱レアは62
     [16, 20, 24, 28, 32],
   );
   const s = initial();
-  s.since = 299;
+  s.since = 300;
   spin(s, "miss");
   assert.equal(s.boost, 32);
   spin(s, "cherry", 0.625);
   assert.equal(s.verdict, null);
   assert(!s.cue);
-  assert.equal(s.boost, 31);
+  assert.equal(s.boost, 32);
   spin(s, "chance", 0.624);
   assert.equal(s.verdict, null);
   assert.equal(s.cue!.left, 8);

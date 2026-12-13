@@ -56,12 +56,13 @@ export function observeBank() {
 }
 
 export async function expectBank(page: Page) {
-  // The preceding round checked save recovery. Start fresh and make the first
-  // draw a strong session pattern in normal mode, without any debug controls.
+  // Start a natural two-line exchange without accessing debug controls.
+  // Cherry, no direct hit, qualify for the room, 20 games, no early practice.
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.evaluate(() => {
-    Math.random = () => 0.001;
+    const draws = [0.009, 0.99, 0.2, 0.3, 0.9];
+    Math.random = () => draws.shift() ?? 0.99;
   });
   const read = () => page.evaluate(() => window.cabinetAudio);
   await expect.poll(async () => (await read()).loaded.length).toBe(7);
@@ -70,12 +71,21 @@ export async function expectBank(page: Page) {
     expect(before.loaded.some((n) => Math.abs(n - seconds) < 0.07)).toBe(true);
   }
   expect(before.boosts).toBe(0);
+  for (let game = 0; game < 2; game++) {
+    await page.click("#lowerPanel");
+    await expect(page.locator(".lyric")).toBeVisible();
+    for (const key of "123") await page.keyboard.press(key);
+    expect((await read()).boosts).toBe(0);
+  }
   await page.click("#lowerPanel");
-  for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  await expect(page.locator("#boost")).toBeVisible();
+  await expect(page.locator("#stage")).toHaveText("楽屋ステージ");
   await expect.poll(async () => (await read()).boosts).toBe(1);
   expect((await read()).muted).toBe(true);
-  // A second strong draw while boosted enters practice. The next lever
+  for (const key of "123") await page.keyboard.press(key);
+  await page.evaluate(() => {
+    Math.random = () => 0.001;
+  });
+  // A strong draw while boosted enters practice. The next lever
   // plays the embedded production score even with networking disabled.
   await page.click("#menu");
   await page.selectOption("#moviesMode", "off");

@@ -32,6 +32,8 @@ function isPause(v: unknown): v is DebugPreferences["autoPause"] {
 // Never copy saved strings or unknown keys directly to form markup.
 function restored(flag: Flag, raw: unknown): Draft | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  if (flag === "boost" && !Object.hasOwn(raw, "boostPhase"))
+    return restored(flag, { ...raw, boostPhase: "first" });
   // Old queues could hold a win until the last game of a CZ.
   if (flag === "cz" || flag === "high" || flag === "extra") {
     const result = Reflect.get(raw, "result");

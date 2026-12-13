@@ -32,8 +32,16 @@ const phases = [
   ["st", "アンコール ST"],
 ] as const;
 function practice(flag: Flag, f: Form): PracticeDetails {
-  if (flag === "boost")
-    return { boost: f.number("boost", "高確の残りG", 1, 32, 32) };
+  if (flag === "boost") {
+    const boostPhase = f.pick("boostPhase", "開始位置", [
+      ["first", "煽り1G目"],
+      ["second", "煽り2G目"],
+      ["stage", "楽屋ステージから"],
+      ["miss", "見送り"],
+    ]);
+    if (boostPhase === "miss") return { boostPhase };
+    return { boostPhase, boost: f.number("boost", "高確の残りG", 1, 32, 32) };
+  }
   const song = flag === "prelude" || flag.startsWith("song");
   const second = flag === "practice16" || flag === "fail16";
   const songGame = f.pick("songGame", "開始位置", [

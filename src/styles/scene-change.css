@@ -264,8 +264,7 @@
 /* Only the appearance of each badge starts a movement. Numeric updates
    must not move the player's eye away from a running reel. */
 @media (prefers-reduced-motion: no-preference) {
-  main[data-zone="normal"]:not([data-calm])
-    :is(#boost:not([hidden]), #stamp:not(:empty)) {
+  main[data-zone="normal"]:not([data-calm]) #stamp:not(:empty) {
     animation: scene-badge 185ms ease-out;
   }
   main[data-zone="normal"]:not([data-calm]) #event:not(:empty) {

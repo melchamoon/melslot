@@ -1,8 +1,9 @@
 import type { Role, Random, Setting, Cue, Spin, GameState } from "./types.ts";
+import { nextBoostPhase, settleBoost } from "./boost.ts";
 import { practiceEntry, advanceCue, inPractice, highRoll } from "./practice.ts";
 // 通常時の抽選。すべてレバー時に確定し、第3停止まで結果を spin に保持する。
 const settings = [
-  // 共通ベル分母、弱セッション目・150Gの高確移行率、400GのCZ率、直撃分母
+  // 共通ベル分母、弱セッション目・151Gの高確移行率、400GのCZ率、直撃分母
   [95.8, 0.383, 0.5, 0.109, 22429.5],
   [95.8, 0.383, 0.5, 0.117, 19006.5],
   [95.8, 0.391, 0.5, 0.145, 15454.1],
@@ -36,12 +37,13 @@ export function direct(s: GameState, rng: Random) {
 export function boostDuration(r: number) {
   return r < 0.25 ? 16 : r < 0.6 ? 20 : r < 0.8 ? 24 : r < 0.92 ? 28 : 32;
 }
-function stageChange(s: GameState, spin: Spin, rng: Random) {
-  if (s.boost > 0 || s.cue || spin.cue) return;
+function stageChange(s: GameState, spin: Spin, rng: Random, reserved: boolean) {
+  spin.boostView = nextBoostPhase(s);
+  if (s.boost || s.cue || reserved) return;
   const g = s.since + 1;
   const row = settings[s.setting - 1];
   const checkpoint =
-    g === 150 ? row[2] : { 50: 0.5, 300: 1, 450: 0.5, 650: 0.25 }[g];
+    g === 151 ? row[2] : { 51: 0.5, 301: 1, 501: 0.5, 701: 0.25 }[g];
   const rare =
     spin.role === "strong"
       ? 1
@@ -50,6 +52,8 @@ function stageChange(s: GameState, spin: Spin, rng: Random) {
         : spin.role === "cherry" || spin.role === "melon"
           ? 0.5
           : 0;
+  if (!checkpoint && !rare) return;
+  if (spin.boostView !== "second") spin.boostView = "first";
   if ((checkpoint && rng() < checkpoint) || (rare && rng() < rare)) {
     spin.boost = boostDuration(rng());
     spin.secret = false;
@@ -81,12 +85,13 @@ export function normalDraw(s: GameState, spin: Spin, rng: Random) {
   // 進行中は別の規定Gと重なっても再抽選しない。レア役と
   // 既に貯めたスタンプの追加抽選だけを前兆の上書きに使う。
   const atBeat = !s.cue && !!check && rng() < check;
-  const rare = s.cue || s.boost ? highRoll(role, rng) : null;
-  const win = rare === true || ((atBeat || nearCeiling) && rng() < 0.25);
-  let result: Cue["prize"] = win ? (rng() < high ? "high" : "cz") : "";
   let stamps = s.stamps;
   if (stamps !== null && role === "replay") stamps++;
   const full = stamps === 12;
+  stageChange(s, spin, rng, atBeat || nearCeiling || full);
+  const rare = s.cue || s.boost || spin.boost ? highRoll(role, rng) : null;
+  const win = rare === true || ((atBeat || nearCeiling) && rng() < 0.25);
+  let result: Cue["prize"] = win ? (rng() < high ? "high" : "cz") : "";
   if (full) {
     if (rng() < 0.14 + 0.015 * s.setting) result = result ? "high" : "cz";
     stamps = null;
@@ -98,14 +103,10 @@ export function normalDraw(s: GameState, spin: Spin, rng: Random) {
     const card = atBeat && stamps === null && rng() < (stampsAt[g] ?? 0.047);
     spin.cue = practiceEntry(result, card, rng);
   }
-  stageChange(s, spin, rng);
   spin.stamps = stamps;
 }
 export function settleNormal(s: GameState, spin: Spin) {
-  if (spin.boost) {
-    s.boost = Math.min(32, spin.boost);
-    s.secret = !!spin.secret;
-  } else if (s.boost > 0) s.boost--;
+  settleBoost(s, spin);
   const prev = s.cue;
   s.cue = spin.cue ?? null;
   if (spin.stamps !== undefined) s.stamps = spin.stamps;
