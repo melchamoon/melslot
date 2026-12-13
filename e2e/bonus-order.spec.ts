@@ -41,13 +41,36 @@ function placement(lcd: HTMLElement) {
   return problems;
 }
 
+// The metal caps used to draw data-nav with ::after. DOM text alone cannot
+// catch that regression, and the lower panel is also a stop control.
+async function checkBlankStops(page: Page) {
+  const controls = page.locator(".stops button, #lowerPanel");
+  const labels = await controls.evaluateAll((nodes) =>
+    nodes.map((node) =>
+      [
+        node.textContent,
+        getComputedStyle(node, "::before").content,
+        getComputedStyle(node, "::after").content,
+      ].join(""),
+    ),
+  );
+  expect(labels).toHaveLength(4);
+  for (const text of labels)
+    expect(text).not.toMatch(/[0-9０-９①②③]|attr\(data-nav/);
+}
+
 async function checkOrder(page: Page, order: number[], stopped: number[] = []) {
-  const next = order.find((i) => !stopped.includes(i));
+  const remaining = order.filter((i) => !stopped.includes(i));
+  const next = remaining[0];
   const expected = [0, 1, 2].map((i) => ({
     nav: stopped.includes(i) ? null : String(order.indexOf(i) + 1),
     next: next === i,
     active: !stopped.includes(i),
   }));
+  await checkBlankStops(page);
+  await expect(page.locator("#bonusOrder")).toHaveAccessibleName(
+    "停止順 " + remaining.map((i) => ["左", "中", "右"][i]).join("、"),
+  );
   const digits = page.locator(".lcd #bonusOrder > span");
   await expect(digits).toHaveText(expected.map(({ nav }) => nav ?? ""));
   expect(
@@ -195,6 +218,7 @@ test("通常とATのベルはナビを表示しない", async ({ page }) => {
     await expect(page.locator("main")).toHaveAttribute("data-mode", mode);
     await expect(page.locator("#bonusOrder")).toBeHidden();
     await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
+    await checkBlankStops(page);
     for (const key of "123") await page.keyboard.press(key);
   }
 });
@@ -219,10 +243,17 @@ for (const [flag, selector] of [
     const hud = page.locator(selector);
     const row = flag === "blue" ? page.locator("#boxes") : hud;
     await expect(hud).toBeVisible();
+    const buttons = page.locator(".stops button");
+    const stopBounds = () =>
+      buttons.evaluateAll((nodes) =>
+        nodes.map((button) => button.getBoundingClientRect().toJSON()),
+      );
+    const original = await stopBounds();
     const frame = await hud.boundingBox();
     const first = await row.boundingBox();
     if (!frame || !first) throw Error("Missing bonus indicators");
     const ensureClear = async (dialogue: boolean) => {
+      expect(await stopBounds()).toEqual(original);
       expect(await hud.boundingBox()).toEqual(frame);
       expect(await row.boundingBox()).toEqual(first);
       const targets = dialogue
