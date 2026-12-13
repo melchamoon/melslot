@@ -1,0 +1,132 @@
+#trend {
+  touch-action: pan-y;
+  cursor: crosshair;
+  display: block;
+  aspect-ratio: 320/116;
+}
+#trend:focus-visible {
+  outline: 1px solid #58ffe3;
+  outline-offset: 2px;
+}
+.chart div span {
+  font-size: 13px;
+  font-weight: 700;
+}
+#plotAmount {
+  font-variant-numeric: tabular-nums;
+}
+dialog #content #openAnalysis {
+  background: linear-gradient(102deg, #304085, #523079);
+  box-shadow: inset 0 0 0 1px #9794dd7d;
+  color: #f6edff;
+  font-size: 14px;
+  margin-top: 11px;
+}
+#openAnalysis:after {
+  content: "›";
+  margin-left: 1em;
+  color: #60fae7;
+}
+.meter-tabs {
+  display: grid;
+  grid-template-columns: 1.39fr repeat(6, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #100b21;
+}
+dialog #content .meter-tabs button {
+  padding: 0;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 800;
+  margin: 0;
+  background: none;
+  color: #d2bedc;
+  border-radius: 9px;
+}
+dialog #content .meter-tabs button[aria-pressed="true"] {
+  color: #2d1443;
+  background: #ffdf73;
+}
+.highlights {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 14px;
+}
+.highlights div {
+  background: #171129;
+  border-radius: 11px;
+  padding: 9px 11px;
+  overflow-wrap: anywhere;
+}
+.highlights b {
+  color: #70ffed;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.highlights small {
+  display: block;
+  font-size: 12px;
+  color: #d9cdef;
+}
+#analysis .notice {
+  color: #ffde84;
+  font-size: 12px;
+  margin: 9px 0;
+}
+#analysis h3 {
+  margin-top: 16px;
+}
+.counts {
+  width: 100%;
+  font-size: 13px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  border-spacing: 0;
+}
+.counts thead {
+  background: #d0baff0c;
+}
+.counts th {
+  font-weight: 600;
+}
+.counts tr > :first-child {
+  text-align: left;
+}
+.counts td:last-child {
+  color: #ffeda3;
+}
+.counts th,
+.counts td {
+  padding: 6px 3px;
+  border-bottom: 1px solid #ffffff1f;
+}
+.counts img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  margin-right: 6px;
+  vertical-align: middle;
+  background: #fff;
+  border-radius: 4px;
+}
+.counts thead th {
+  font-size: 12px;
+  color: #bec1e1;
+}
+@media (max-width: 355px) {
+  .counts,
+  .counts thead th {
+    font-size: 11px;
+  }
+  .counts img {
+    width: 19px;
+    height: 19px;
+    margin-right: 3px;
+  }
+  .highlights b {
+    font-size: 15px;
+  }
+}

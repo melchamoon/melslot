@@ -1,3 +1,4 @@
+import { sanitizeMeters } from "./counters.js";
 import { validLegendRoll, validLegend } from "./legend.js";
 import { timingRange } from "./timing.js";
 import { validScores } from "./chart.js";
@@ -45,6 +46,12 @@ function validStamp(n) {
 function validRoll(roll) {
   const { points, rush } = roll;
   return (
+    (roll.setting === undefined ||
+      (typeof roll.forced === "boolean" &&
+        [0, 3].includes(roll.betCost) &&
+        uint(roll.setting) &&
+        roll.setting >= 1 &&
+        roll.setting <= 6)) &&
     (roll.lock == null || [1, 2, 3].includes(roll.lock)) &&
     (roll.boost == null ||
       ([20, 25, 30, 35].includes(roll.boost) &&
@@ -97,6 +104,7 @@ function normalize(saved) {
   // out of markup, including event labels from other devices.
   for (const name of Object.keys(s))
     if (Object.hasOwn(saved.s, name)) s[name] = saved.s[name];
+  s.meters = sanitizeMeters(saved.s.meters);
   s.movies = library(saved.s);
   s.scores = validScores(saved.s.scores);
   s.timing = timingRange(saved.s.timing);

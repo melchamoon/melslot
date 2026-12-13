@@ -1,3 +1,5 @@
+import { resultsPanel } from "./analysis-panel.js";
+import { trend } from "./trend.js";
 import { asset } from "./files.js";
 import { symbols, flags } from "./game.js";
 import { levels, unlock, speak, pad } from "./audio.js";
@@ -14,40 +16,6 @@ function rows(entries) {
       )
       .join("") +
     "</dl>"
-  );
-}
-function chart(s) {
-  const current = s.coins - s.loan - 500;
-  const values = s.graph.map(Number);
-  if (s.games % 10 || s.spin) values.push(current);
-  const max = Math.max(10, ...values),
-    min = Math.min(-10, ...values);
-  const x = (i) => 10 + (i / Math.max(1, values.length - 1)) * 300;
-  const y = (v) => 12 + ((max - v) / (max - min)) * 94;
-  const line = values.map((v, i) => x(i) + "," + y(v)).join(" ");
-  const last = x(values.length - 1);
-  return (
-    '<section class="chart"><div>差枚 <b>' +
-    signed(current) +
-    " 枚</b></div>" +
-    '<svg viewBox="0 0 320 116" role="img" aria-label="差枚の推移">' +
-    '<defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#39fae5" stop-opacity=".4"/><stop offset="1" stop-color="#39fae5" stop-opacity="0"/></linearGradient></defs>' +
-    '<path d="M10 ' +
-    y(0) +
-    ' H310" stroke="#ada5c7" stroke-dasharray="4 5" stroke-width="1"/>' +
-    '<polygon points="10,115 ' +
-    line +
-    " " +
-    last +
-    ',115" fill="url(#fill)" stroke="none"/>' +
-    '<polyline points="' +
-    line +
-    '" stroke="#48ffdb"/><circle cx="' +
-    last +
-    '" cy="' +
-    y(current) +
-    '" r="3" fill="#fff"/></svg>' +
-    "<small>10Gごとに記録　直近最大2,000G</small></section>"
   );
 }
 function runList(s) {
@@ -80,9 +48,11 @@ function runList(s) {
   );
 }
 export function showStats(s, dialog, transfer) {
+  const plot = trend(s);
   dialog(
     "遊技データ",
-    chart(s) +
+    plot.html +
+      '<button id="openAnalysis">設定別の出玉率・小役・CZ成功率</button>' +
       rows({
         総回転数: number(s.games) + " G",
         AT間: number(s.since) + " G",
@@ -117,6 +87,9 @@ export function showStats(s, dialog, transfer) {
       '<button id="transfer">データ引き継ぎ</button>' +
       '<h3>当選履歴</h3><div id="history"></div>',
   );
+  plot.wire();
+  $("openAnalysis").onclick = () =>
+    resultsPanel(s, dialog, () => showStats(s, dialog, transfer));
   $("transfer").onclick = transfer;
   const history = $("history");
   if (!s.history.length) history.textContent = "まだ当選履歴はありません。";

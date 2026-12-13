@@ -94,6 +94,16 @@ for (const setting of sample) {
   }
   assert.equal(s.coins, 500 + s.loan + s.totalOut - s.totalIn);
   assert.equal(s.games, games);
+  const recorded = s.meters[setting];
+  assert.equal(recorded.spent, s.totalIn);
+  assert.equal(recorded.paid, s.totalOut);
+  assert.equal(recorded.games, games);
+  assert.equal(recorded.normal, normal);
+  assert.equal(recorded.hits, s.hits);
+  assert.equal(recorded.at, s.at);
+  assert.equal(recorded.cz, s.cz);
+  assert.equal(recorded.common, slope);
+  assert.equal(recorded.bonusPaid - recorded.bonusSpent, gain);
   const fmt = (n) => (Number.isFinite(n) ? +n.toFixed(3) : null);
   const success = ([wins, entries]) => fmt((100 * wins) / entries);
   console.log(

@@ -1,3 +1,4 @@
+import { beforeStop, afterStop } from "./counters.js";
 import {
   currentLegend,
   startLegend,
@@ -126,6 +127,7 @@ export function initial() {
     timing: 0,
     scores: {},
     records: {},
+    meters: {},
   };
 }
 const orders = [
@@ -178,6 +180,7 @@ export function maxBet(s) {
 }
 export function start(s, force = "", rng = Math.random) {
   if (s.spin || s.attack || (!s.bet && !s.replay && s.coins < 3)) return false;
+  const betCost = s.replay ? 0 : 3;
   if (!s.replay && !s.bet) {
     s.coins -= 3;
     s.totalIn += 3;
@@ -233,6 +236,9 @@ export function start(s, force = "", rng = Math.random) {
         : "guitar"
       : s.track;
   s.spin = {
+    betCost,
+    forced: Object.hasOwn(flags, force),
+    setting: s.setting,
     role,
     event,
     centers: resultCenters(role, rng),
@@ -539,7 +545,9 @@ export function stop(s, i, elapsed) {
   if (spin.stopped.length !== 3) return true;
   s.spin = null;
   s.games++;
+  const result = beforeStop(s, spin);
   settle(s, spin);
+  afterStop(s, result);
   if (s.lastClip) s.movies[s.lastClip] = (s.movies[s.lastClip] || 0) + 1;
   if (s.games % 10 === 0) {
     s.graph.push(s.coins - 500 - s.loan);
