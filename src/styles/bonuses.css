@@ -57,6 +57,7 @@
   color: #6f2310;
 }
 #points:not([hidden]) {
+  --limit-width: 8.35cqw;
   position: absolute;
   inset: auto 2cqw 0.55cqw;
   height: 1.15cqw;
@@ -82,22 +83,43 @@
 #points.full i {
   background: linear-gradient(90deg, #ffb433, #fffa93, #ff9f22);
 }
-/* Keep all ten divisions aligned. The value shares the gift row, leaving
-   its left half to the lamps and its top edge clear of the stop order. */
-#points b {
+/* The ten gift lamps occupy the first 66cqw. Leave the full gauge below
+   both labels so its last division stays visible even at 1,000 points. */
+#points :is(b, .point-limit) {
   position: absolute;
   right: 0;
   bottom: calc(100% + 1.3cqw);
-  width: 24.6cqw;
+  width: 22.65cqw;
   color: #eef6fc;
   background: #081829e6;
   border-radius: 1cqw;
   text-align: center;
   white-space: nowrap;
   font:
-    700 3.6cqw/5.7cqw Arial,
+    700 3.5cqw/5.7cqw Arial,
     sans-serif;
   font-variant-numeric: tabular-nums;
+}
+#points:has(.point-limit:not([hidden])) b {
+  right: calc(var(--limit-width) + 0.25cqw);
+  border-radius: 1cqw 0 0 1cqw;
+}
+#points .point-limit {
+  width: var(--limit-width);
+  border-radius: 0 0.85cqw 0.85cqw 0;
+  color: #241c20;
+  font-size: 3.04cqw;
+  font-weight: 900;
+  background: linear-gradient(#fff2c4, #dab577);
+}
+#points .point-limit::after {
+  content: "";
+  position: absolute;
+  right: 0.4cqw;
+  bottom: -0.9cqw;
+  border: solid transparent;
+  border-width: 1.1cqw 0 0 1.35cqw;
+  border-top-color: #dab577;
 }
 #points.full b {
   color: #ffebbc;

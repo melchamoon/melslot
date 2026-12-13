@@ -24,6 +24,7 @@ const meter = $("points");
 const limit = Number(meter.getAttribute("aria-valuemax"));
 const fill = element("i", meter);
 const valueLabel = element("b", meter);
+const limitLabel = element(".point-limit", meter);
 for (let i = 0; i < 4; i++) {
   lamps[i].replaceChildren(lampImage(i));
 }
@@ -36,6 +37,7 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
   $("skills").hidden =
     !active || collecting || judge || settled.bonusNotice?.kind === "judge";
   meter.hidden = !active || !!playingResult(settled);
+  limitLabel.hidden = s.mode !== "bonus";
   if (!active) return;
   const points = Math.min(s.points, limit);
   fill.style.width = (points * 100) / limit + "%";
@@ -45,7 +47,7 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
     "aria-valuetext",
     limit + "ポイント中" + points + "ポイント",
   );
-  valueLabel.textContent = points + " / " + limit;
+  valueLabel.textContent = points + "/" + limit + " pt";
   for (let i = 0; i < lamps.length; i++) {
     const value = i < 4 ? level(s, i) : s.doubleNext ? 2 : 0;
     const el = lamps[i];

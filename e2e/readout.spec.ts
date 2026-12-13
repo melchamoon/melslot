@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { decideJudge } from "../src/engine/live-judge.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { test, expect } from "./fixtures.ts";
@@ -86,6 +87,11 @@ function collisions(lcd: HTMLElement) {
     "#count",
     "#points",
     "#points b",
+    "#points .point-limit",
+    "#amountPush",
+    ".judge-hits i:first-child",
+    ".judge-hits i:last-child",
+    ".judge-cue",
     "#phrase",
     "#stamp",
     "#skills",
@@ -110,10 +116,13 @@ function collisions(lcd: HTMLElement) {
       a.left < frame.left - 1 ||
       a.right > frame.right + 1 ||
       a.y < frame.y - 1 ||
-      a.bottom > frame.bottom + 1 ||
-      el.scrollWidth > el.clientWidth + 1
+      a.bottom > frame.bottom + 1
     )
-      issues.push(name + " overflow");
+      issues.push(name + " outside LCD");
+    if (el.scrollWidth > el.clientWidth + 1)
+      issues.push(
+        name + " scroll overflow " + (el.scrollWidth - el.clientWidth),
+      );
     if (
       (name === "#stage" || name === "#count") &&
       a.bottom > frame.top + frame.height * 0.15
@@ -127,7 +136,7 @@ function collisions(lcd: HTMLElement) {
   return issues;
 }
 
-test("STとボーナスは連数を出さず、ゲージの右端に現在値と上限を表示する", async ({
+test("STとボーナスは連数を出さず、ゲージに現在値/上限 pt、ボーナスの右端だけにMAX", async ({
   page,
 }) => {
   await page.goto("/");
@@ -137,6 +146,7 @@ test("STとボーナスは連数を出さず、ゲージの右端に現在値と
     ["intro", 0],
     ["main", 250],
     ["st", 990],
+    ["bonus", 100],
     ["at", 1000],
     ["bonus", 1250], // An older save may contain points over the meter's cap.
   ] as const) {
@@ -158,7 +168,12 @@ test("STとボーナスは連数を出さず、ゲージの右端に現在値と
     await expect(lcd.locator(".mini")).toHaveCount(0);
     expect(await lcd.innerText()).not.toContain("27連");
     const value = Math.min(1000, points);
-    await expect(meter).toHaveText(value + " / 1000");
+    await expect(meter.locator("b")).toHaveText(value + "/1000 pt");
+    const limit = meter.locator(".point-limit");
+    if (bonus) {
+      await expect(limit).toHaveText("MAX");
+      await expect(limit).toBeVisible();
+    } else await expect(limit).toBeHidden();
     await expect(meter).toHaveAttribute("aria-valuenow", String(value));
     await expect(meter).toHaveAttribute("aria-valuemin", "0");
     await expect(meter).toHaveAttribute("aria-valuemax", "1000");
@@ -172,11 +187,15 @@ test("STとボーナスは連数を出さず、ゲージの右端に現在値と
       const position = await meter.evaluate((node) => {
         const bar = node.getBoundingClientRect();
         const label = node.querySelector("b")!.getBoundingClientRect();
+        const cap = node.querySelector(".point-limit:not([hidden])");
+        const end = cap?.getBoundingClientRect() ?? label;
         const nav = document.querySelector("#bonusOrder:not([hidden])");
         return {
           percent:
             node.querySelector("i")!.getBoundingClientRect().width / bar.width,
-          aligned: Math.abs(bar.right - label.right) < 1,
+          aligned:
+            Math.abs(bar.right - end.right) < 1 &&
+            Math.abs(label.top - end.top) < 1,
           gap: (bar.top - label.bottom) / bar.width,
           above: !nav || nav.getBoundingClientRect().bottom < label.top,
         };
@@ -197,9 +216,59 @@ test("STとボーナスは連数を出さず、ゲージの右端に現在値と
   }
 });
 
+test("枚数決定中もMAXと4桁のポイントをPUSHやナビに重ねない", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const kind of ["double", "blue"] as const) {
+    const s = initial();
+    s.moviesMode = "off";
+    play(s, "judge");
+    play(s, "miss");
+    play(s, "miss");
+    expect(decideJudge(s, () => 0.3, kind)).toBe(true);
+    s.points = 1000;
+    expect(start(s, kind === "blue" ? "bell" : "", () => 0.93)).toBe(true);
+    await load(page, s);
+    const lcd = page.locator(".lcd");
+    await expect(lcd.locator("#points b")).toHaveText("1000/1000 pt");
+    await expect(lcd.locator("#points .point-limit")).toBeVisible();
+    const control = kind === "blue" ? "#bonusOrder" : "#amountPush";
+    await expect(lcd.locator(control)).toBeVisible();
+    for (const width of [320, 390, 430, 1440]) {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 920 });
+      expect(await lcd.evaluate(collisions), kind + " " + width).toEqual([]);
+      const top = (await lcd.locator("#points b").boundingBox())!;
+      const above = (await lcd.locator(control).boundingBox())!;
+      expect(above.y + above.height).toBeLessThan(top.y);
+    }
+  }
+});
+
+// Replay just the rail entrance, even if the 180ms animation ended during load.
+async function pinLampEntrance(page: Page) {
+  const board = page.locator("#practiceBoard.double");
+  await board.locator("img").evaluate(async (img) => {
+    if (img instanceof HTMLImageElement) await img.decode();
+  });
+  const count = await board.evaluate((el) => {
+    el.setAttribute("hidden", "");
+    el.getBoundingClientRect();
+    el.removeAttribute("hidden");
+    const lamps = el.getAnimations({ subtree: true });
+    for (const lamp of lamps) {
+      lamp.pause();
+      lamp.currentTime = 0;
+    }
+    return lamps.length;
+  });
+  expect(count).toEqual(16);
+}
+
 test("場所とG数を液晶上部に保ち、練習・セッション・ST・開封の表示や顔と重ねない", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   for (const flag of [
     "boost",
@@ -248,8 +317,10 @@ test("場所とG数を液晶上部に保ち、練習・セッション・ST・�
     }
     if (flag === "episode")
       await expect(page.locator("#giftCheck")).toBeVisible();
-    if (flag === "songGuitar")
+    if (flag === "songGuitar") {
       await expect(page.locator("#practicePrevious")).toBeVisible();
+      await pinLampEntrance(page);
+    }
     for (const [width, height] of [
       [320, 568],
       [390, 844],
@@ -257,6 +328,23 @@ test("場所とG数を液晶上部に保ち、練習・セッション・ST・�
       [1440, 940],
     ]) {
       await page.setViewportSize({ width, height });
+      if (flag === "songGuitar") {
+        const fits = await page.locator("#practiceBoard").evaluate((el) => {
+          const board = el.getBoundingClientRect();
+          const cells = el.querySelectorAll("span, img");
+          return {
+            overflow: el.scrollWidth - el.clientWidth,
+            inside: [...cells].every((cell) => {
+              const box = cell.getBoundingClientRect();
+              return box.left > board.left && box.right < board.right;
+            }),
+          };
+        });
+        expect(fits, "16 lamps at 0ms, width " + width).toEqual({
+          overflow: 0,
+          inside: true,
+        });
+      }
       expect(
         await page.locator(".lcd").evaluate(collisions),
         flag + " " + width,

@@ -96,7 +96,8 @@ main[data-zone="chance"][data-practice] .lcd:after {
 }
 @keyframes lightPractice {
   from {
-    transform: scale(1.22);
+    /* All 16 lamps light up together on restore. Keep each in its 0.8cqw gap. */
+    transform: scale(1.07);
     filter: brightness(1.5);
   }
 }
