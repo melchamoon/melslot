@@ -8,7 +8,8 @@ import { latest } from "./engine/results.ts";
 import { level, parts } from "./engine/rush.ts";
 import { symbolSource } from "./symbols.ts";
 import { asset } from "./files.ts";
-import { cues as cityCues, place, hasUnread } from "./story.ts";
+import { playLine } from "./play-lines.ts";
+import { place, hasUnread } from "./story.ts";
 const screen = element(".lcd");
 const cabinet = element("main");
 const lamps = [...screen.querySelectorAll<HTMLElement>("[data-part]")];
@@ -40,75 +41,6 @@ function showRush(s: GameState) {
   if (s.hold) hold.textContent = "HOLD  ×" + s.hold.left;
 }
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
-const extraLines = [
-  "照明、もう一度！",
-  "ピックを握って…",
-  "ダウンから入ろう！",
-  "オルタ、加速っ！",
-  "ギター、届いてる？",
-  "ドラム、返事して！",
-  "シンバルに合わせて！",
-  "ラストのオルタ！",
-  "あと2小節…",
-  "ワイリングで決めるっ！",
-];
-const lines = {
-  normal: [
-    "スネアの位置、もう少し上かな？",
-    "スティック回して、いくよっ！",
-    "今日は裏バスの練習から！",
-    "ギターの音、聴こえてる？",
-    "ハイハット、刻んでいこう！",
-    "次の曲はツーバスだよ！",
-    "オルタ、きれいに決めたいな。",
-    "目指せ、金ネーム！",
-  ],
-  chance: [
-    "袖まで聴こえてるよ。",
-    "ステージ、空いたみたい！",
-    "一拍、待ってからね。",
-    "静かに……カウントだ。",
-  ],
-  cz: [
-    "8小節、息を合わせて！",
-    "タム回し、決まった！",
-    "ギター、入って！",
-    "一緒にサビまで！",
-    "フレーズ、つなげよう！",
-    "もう一度フィルイン！",
-    "ラストの連打！",
-    "最後の一音、届け！",
-  ],
-  legend: [
-    "ふたりのシグナル！",
-    "一音ずつ、重ねよう！",
-    "リザルトまでつなげて！",
-    "タム回し、せーの！",
-    "同時押しで決めて！",
-    "ピック、上げて！",
-    "ラスト、ふたりで！",
-  ],
-  drumRush: [
-    "四つ打ちから始めよっ！",
-    "ライドに切り替えるよ！",
-    "バスの連打、ついてきて！",
-    "スネアからタムへ！",
-    "シンバル、思い切り！",
-  ],
-  rush: [
-    "ギターソロ、いっくよー！",
-    "ピッキング、もっと速く！",
-    "ロングノーツ、伸ばして！",
-    "ワイリング、決めるよ！",
-    "歓声、もっと聞かせて！",
-  ],
-  bonus: [
-    "フルコンボ達成！",
-    "まだまだ鳴らせるよね？",
-    "みんなの声、届いたよ！",
-    "次の曲も一緒に！",
-  ],
-};
 function showAttack(s: GameState) {
   const attack = $("attack");
   attack.hidden = !s.attack;
@@ -172,43 +104,12 @@ export function setScene(s: GameState) {
     s.mode === "normal" && s.stamps !== null ? "♪ " + s.stamps + " / 12" : "";
   const location = place(s);
   cabinet.dataset.location = s.mode === "normal" ? location : "";
-  const cues =
-    zone === "chance"
-      ? lines.chance
-      : zone === "at"
-        ? s.track === "drum"
-          ? lines.drumRush
-          : lines.rush
-        : s.mode === "normal"
-          ? location === "night"
-            ? lines.normal
-            : cityCues[location]
-          : s.mode === "extra"
-            ? lines.cz
-            : lines[s.mode];
   $("menu").classList.toggle("unread", hasUnread(s));
-  let text = "";
-  if (s.spin) {
-    if (s.cue)
-      text = {
-        drum: ["シンバルを決めて！", "タムを回して！", "スネアから入ろう！"],
-        guitar: ["ワイリング！", "オルタで刻んで！", "ギターソロ、お願い！"],
-        duo: ["ラスト、せーの！", "二人でサビへ！", "ナギ、準備いい？"],
-      }[s.cue.track][s.cue.left - 1];
-    else if (s.hold)
-      text =
-        s.hold.left === 2 ? "ロングノーツをつなげ！" : "最後の一音、決めて！";
-    else if (s.spin.nav) text = "数字の順に叩いて！";
-    else if (s.spin.event === "premium") text = "……音が消えた？";
-    else if (s.mode === "legend") text = lines.legend[7 - s.left];
-    else if (s.mode === "cz") text = cues[8 - s.left];
-    else if (s.mode === "extra") text = extraLines[10 - s.left];
-    else if (s.mode === "rush" && s.left <= 10) text = "ラストフレーズ！";
-    else if (zone !== "normal" || s.games % 4 === 0)
-      text = cues[Math.floor(s.games / 4) % cues.length];
-  } else if (!s.message && s.games && s.games % 5 === 0)
-    text = cues[s.games % cues.length];
-  element(".lyric", screen).textContent = text;
+  const lyric = element(".lyric", screen);
+  const { text, speaker, strong } = playLine(s);
+  if (lyric.textContent !== text) lyric.textContent = text;
+  lyric.dataset.actor = speaker;
+  lyric.classList.toggle("emphasis", strong);
   element(".mini", screen).textContent =
     !s.legend && (s.mode === "rush" || s.mode === "bonus")
       ? s.chain + "連　" + s.points + " pt"

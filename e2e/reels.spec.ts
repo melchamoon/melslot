@@ -1,7 +1,7 @@
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
-test("小役はレバーONで光の合図だけを表示し、通常速度を保つ", async ({
+test("小役専用の発光・狙え表示はなく、全役で通常速度を保つ", async ({
   page,
 }, info) => {
   await page.addInitScript(() => {
@@ -24,8 +24,7 @@ test("小役はレバーONで光の合図だけを表示し、通常速度を保
   ]) {
     await forceNext(page, role);
     await page.click("#start");
-    if (role === "miss") await expect(page.locator("#accent")).toBeHidden();
-    else await expect(page.locator("#accent")).toBeVisible();
+    await expect(page.locator("#accent")).toHaveCount(0);
     await expect(lcd).not.toContainText(
       /狙え|チェリー|スイカ|ベル|リプレイ|チャンス目|BAR/,
     );
@@ -38,17 +37,17 @@ test("小役はレバーONで光の合図だけを表示し、通常速度を保
     await expect(page.locator(".reel .cell:not([class=cell])")).toHaveCount(0);
     if (role === "cherry")
       await page.screenshot({
-        path: "test-results/" + info.project.name + "/accent.png",
+        path: "test-results/" + info.project.name + "/regular-spin.png",
       });
     await page.keyboard.press("3");
     if (role === "melon") {
       await page.reload();
-      await expect(page.locator("#accent")).toBeHidden();
+      await expect(page.locator("#accent")).toHaveCount(0);
     }
     await page.keyboard.press("2");
     await expect(page.locator(".reel .hit-lit")).toHaveCount(0);
     await page.keyboard.press("1");
-    await expect(page.locator("#accent")).toBeHidden();
+    await expect(page.locator("#accent")).toHaveCount(0);
     await expect(lcd).not.toContainText(
       /狙え|チェリー|スイカ|ベル|リプレイ|チャンス目|BAR/,
     );

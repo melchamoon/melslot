@@ -9,9 +9,20 @@
   pointer-events: none;
 }
 #lanes:not([hidden]) ~ .lyric {
-  left: 33%;
+  left: 31.5%;
   right: auto;
-  font-size: 3.2cqw;
+  font-size: 3.6cqw;
+  max-width: 67%;
+}
+main[data-zone="cz"] #lanes {
+  left: 2%;
+  width: 21%;
+  transform: none;
+}
+main[data-zone="cz"] #lanes:not([hidden]) ~ .lyric {
+  left: 24.5%;
+  font-size: 3.8cqw;
+  max-width: 74%;
 }
 .combo {
   left: 4.5cqw;

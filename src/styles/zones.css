@@ -54,20 +54,6 @@
     animation: curtain-light calc(var(--beat) * 4) ease-in-out alternate
       infinite;
   }
-  [data-zone="cz"] #backdrop:before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 19cqw;
-    aspect-ratio: 1;
-    border: 0.4cqw solid #80e6ff;
-    border-radius: 50%;
-    box-shadow:
-      0 0 1.2cqw #aaeaff,
-      inset 0 0 1.2cqw #77e0ff;
-    animation: session-pulse calc(var(--beat) * 4) ease-out infinite;
-  }
   [data-zone="at"] #backdrop:before {
     content: "";
     position: absolute;
@@ -98,17 +84,6 @@
   to {
     opacity: 0.72;
     transform: skewX(-6deg);
-  }
-}
-@keyframes session-pulse {
-  from {
-    opacity: 0.6;
-    transform: translate(-50%, -50%) scale(0.28);
-  }
-  85%,
-  to {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(3.2);
   }
 }
 @keyframes live-spots {

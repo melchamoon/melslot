@@ -1,0 +1,65 @@
+import { forceNext } from "./debug.ts";
+import { test, expect } from "./fixtures.ts";
+
+test("通常時のベルとリプレイ、CZの対象外の役で演出を足さない", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await page.click("#fast");
+  await page.click("#menu");
+  await page.selectOption("#moviesMode", "off");
+  await page.click("#ok");
+  const lyric = page.locator(".lyric");
+  const spin = async (flag: string) => {
+    await forceNext(page, flag);
+    await page.click("#start");
+  };
+  const finish = async () => {
+    for (const key of "123") await page.keyboard.press(key);
+  };
+  for (const role of ["bell", "replay"]) {
+    await spin(role);
+    await expect(lyric).toBeEmpty();
+    await finish();
+    await expect(lyric).toBeEmpty();
+  }
+  await spin("cz");
+  await finish();
+  await spin("replay");
+  await expect(lyric).toBeEmpty();
+  await finish();
+  await spin("cz");
+  await finish();
+  await spin("bell");
+  const speaker = await lyric.getAttribute("data-actor");
+  expect(speaker).toMatch(/^[MN]$/);
+  const first = await lyric.innerText();
+  await page.keyboard.press("2");
+  await expect(lyric).toHaveText(first);
+  await page.keyboard.press("1");
+  await expect(lyric).not.toHaveText(first);
+  const reply = await lyric.innerText();
+  await expect(lyric).toHaveAttribute(
+    "data-actor",
+    speaker === "M" ? "N" : "M",
+  );
+  await expect(lyric).not.toContainText(/ベル|スイカ|チェリー|リプレイ|狙え/);
+  await page.reload();
+  await expect(lyric).toHaveText(reply);
+  await page.screenshot({
+    path: "test-results/" + info.project.name + "/reply.png",
+  });
+  await page.keyboard.press("3");
+  await expect(lyric).toBeEmpty();
+  await spin("extra");
+  await finish();
+  await spin("bell");
+  await expect(lyric).toBeEmpty();
+  await finish();
+  await spin("extra");
+  await finish();
+  await spin("replay");
+  await expect(lyric).not.toBeEmpty();
+  await expect(page.locator("#accent")).toHaveCount(0);
+  await finish();
+});

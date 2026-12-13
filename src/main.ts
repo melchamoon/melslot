@@ -5,7 +5,7 @@ import { signalFor } from "./engine/signal.ts";
 import type { Snapshot } from "./engine/types.ts";
 import { stageFilm } from "./stage-film.ts";
 import { showDemo } from "./opening.ts";
-import { showMotion, reverse, accent } from "./effects.ts";
+import { showMotion, reverse } from "./effects.ts";
 import { leaveSession } from "./session.ts";
 import { transferPanel } from "./transfer.ts";
 import {
@@ -224,9 +224,7 @@ function play() {
   s.started = Date.now();
   unlock(sound, s);
   const signal = signalFor(s);
-  const small = accent(s);
   if (signal) chime(signal);
-  else if (small) chime("accent");
   else lever();
   save();
   update();
