@@ -6,6 +6,7 @@ import { asset } from "./files.ts";
 import { beat } from "./audio.ts";
 import { gameZone } from "./engine/zone.ts";
 import { showWagakki } from "./wagakki.ts";
+import { showEncore } from "./encore-scenes.ts";
 const deck = $("backdrop");
 const lcd = element(".lcd");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -78,6 +79,7 @@ export function stageFilm(s: GameState, busy: boolean) {
   lastState = s;
   covered = busy;
   frameStill(s, busy);
+  showEncore(s, busy || document.hidden, reduced.matches);
   showWagakki(s, busy || document.hidden || reduced.matches);
   const next = camera(s, busy || document.hidden);
   if (!next) {

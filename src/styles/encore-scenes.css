@@ -1,0 +1,76 @@
+/* Layer only the decoded artwork under the existing LCD and its text. */
+#backdrop:has(> .st-scenes)::before {
+  content: none;
+}
+.st-scenes,
+.st-scenes > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.st-scenes {
+  overflow: hidden;
+}
+.st-scenes > img {
+  object-fit: cover;
+  animation: var(--move) 4.15s ease-in-out alternate infinite;
+}
+.st-scenes > img[data-shot="drum"] {
+  --move: st-drum;
+  transform-origin: 38% 32%;
+}
+.st-scenes > img[data-shot="guitar"] {
+  --move: st-guitar;
+  transform-origin: 62% 32%;
+}
+.st-scenes > img[data-shot="duet"] {
+  --move: st-duet;
+  transform-origin: 50% 36%;
+}
+.st-scenes > img.arrive {
+  animation:
+    var(--move) 4.15s ease-in-out alternate infinite,
+    st-arrive 700ms ease-in-out both;
+}
+.st-scenes[data-light] > img {
+  --move: none;
+}
+.st-scenes:is([data-state="paused"], [data-state="still"]) img {
+  animation-play-state: paused;
+}
+.st-scenes[data-state="still"] img {
+  animation-name: none;
+}
+@keyframes st-drum {
+  from {
+    transform: scale(1.017) translate(0.3%, 0.2%);
+  }
+  to {
+    transform: scale(1.068) translate(-1.35%, 0.5%);
+  }
+}
+@keyframes st-guitar {
+  from {
+    transform: scale(1.064) translate(1.4%, 0.6%);
+  }
+  to {
+    transform: scale(1.014) translate(-0.14%, 0.15%);
+  }
+}
+@keyframes st-duet {
+  from {
+    transform: scale(1.035) translate(0, 0.9%);
+  }
+  to {
+    transform: scale(1.003);
+  }
+}
+@keyframes st-arrive {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
