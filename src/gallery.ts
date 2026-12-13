@@ -10,7 +10,7 @@ import { chapters, chapterIndex } from "./story.ts";
 import { isInstrument } from "./chart.ts";
 import { clips, isClip } from "./collection.ts";
 import { tracks, isTrack } from "./tracks.ts";
-import { playMovie } from "./show.ts";
+import { playMovie, hasCaption } from "./movie.ts";
 import {
   speak,
   stopVoice,
@@ -99,9 +99,7 @@ export function gallery(
       '<div class="preview"><img alt="" src="' +
         asset("posters/" + key + ".jpg") +
         '"><video id="screening" aria-label="収録映像" playsinline muted hidden></video></div>' +
-        (intro || key === "legend" || key === "finale"
-          ? '<div id="caption"></div>'
-          : "") +
+        (hasCaption(key) ? '<div id="caption"></div>' : "") +
         '<div class="pager"><button id="back">一覧へ</button><button class="primary" id="again">もう一度</button></div>',
     );
     const again = $("again");

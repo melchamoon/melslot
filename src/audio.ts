@@ -362,6 +362,13 @@ export function movieScore(cue: string) {
       tone(988, 0.09, 0.5, 0, 1175);
       hiss(3100, 0.12, 0.25);
       break;
+    case "highFive":
+      hiss(1140, 0.058, 0.45);
+      hiss(2700, 0.07, 0.28, 0.013);
+      hiss(3750, 0.096, 0.23, 0.036);
+      tone(264, 0.28, 0.093, 0, 111);
+      tone(1690, 0.085, 0.09, 0.13, 1200);
+      break;
     case "award":
       tone(100, 0.7, 0.41, 0, 43, "sine");
       hiss(3150, 0.8, 0.58);

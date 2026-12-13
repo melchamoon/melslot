@@ -41,10 +41,10 @@ import {
   showing,
   playMovie,
   endMovie,
-  setScene,
   filmVisibility,
   resumeFilmScore,
-} from "./show.ts";
+} from "./movie.ts";
+import { setScene } from "./show.ts";
 import {
   initial,
   maxBet,
