@@ -1,3 +1,12 @@
+import {
+  syncSound,
+  unlock,
+  levels,
+  pad,
+  lever,
+  chime,
+  speak,
+} from "./audio.js";
 import { showing, playMovie, endMovie, setScene } from "./show.js";
 import { initial, start, stop, broke, borrow, symbols, roles } from "./game.js";
 const $ = (id) => document.getElementById(id);
@@ -7,34 +16,22 @@ let s = initial(),
   sound = true,
   auto = false,
   force = "",
-  timer,
-  ctx;
+  timer;
 try {
   const saved = JSON.parse(localStorage.getItem(key));
-  if (saved) ({ s, fast, sound } = saved);
+  if (saved) {
+    ({ s, fast, sound } = saved);
+    Object.assign(levels, saved.levels);
+  }
 } catch {
   $("warning").hidden = false;
 }
 function save() {
   try {
-    localStorage.setItem(key, JSON.stringify({ s, fast, sound }));
+    localStorage.setItem(key, JSON.stringify({ s, fast, sound, levels }));
   } catch {
     $("warning").hidden = false;
   }
-}
-function beep(f, d = 0.09) {
-  if (!sound) return;
-  ctx ??= new AudioContext();
-  if (ctx.state === "suspended") ctx.resume();
-  const o = ctx.createOscillator(),
-    g = ctx.createGain();
-  o.frequency.value = f;
-  o.type = "triangle";
-  g.gain.setValueAtTime(0.14, ctx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d);
-  o.connect(g).connect(ctx.destination);
-  o.start();
-  o.stop(ctx.currentTime + d);
 }
 const stops = [...document.querySelectorAll(".stops button")];
 const reels = stops.map((btn, i) => {
@@ -117,7 +114,8 @@ function play() {
   start(s, force);
   force = "";
   s.started = Date.now();
-  beep(220, 0.22);
+  unlock(sound, s.mode);
+  lever();
   save();
   update();
 }
@@ -130,9 +128,14 @@ function halt(i) {
       { cz: "session", at: "live", bonus: "bonus", premium: "premium" }[
         event
       ] || (before === "bonus" && s.mode === "rush" ? "encore" : "");
-    if (clip) playMovie(clip, update);
+    syncSound(sound, s.mode);
+    if (clip) {
+      chime(clip);
+      playMovie(clip, update);
+    } else if (s.pay || s.replay)
+      chime(s.replay ? "replay" : s.pay === 15 ? "bell" : "rare");
   }
-  beep(!s.spin && s.pay ? 988 : 440 + i * 110, 0.15);
+  pad(i);
   save();
   update();
   if (broke(s)) credit();
@@ -179,8 +182,34 @@ $("data").onclick = () =>
 $("menu").onclick = () => {
   dialog(
     "遊び方・設定",
-    '<p>START で3枚掛け。光ったボタンを好きな順に押して全リールを止めよう。中段の横1ラインが有効です。</p><p>ピエロでリプレイ。CZでセッションに成功するとATに突入！ AT中に赤7が揃えばボーナス。</p><label>次のゲームの強制フラグ<select id="force"></select></label><p>強制フラグの結果も遊技データに含まれます。</p><button class="primary" id="ok">戻る</button>',
+    Object.entries({ music: "BGM", fx: "効果音", voice: "ボイス" })
+      .map(
+        ([key, label]) =>
+          '<label class="volume">' +
+          label +
+          '<input type="range" id="' +
+          key +
+          '" min="0" max="100" value="' +
+          levels[key] +
+          '"><output>' +
+          levels[key] +
+          "</output></label>",
+      )
+      .join("") +
+      '<p>START で3枚掛け。光ったボタンを好きな順に押して全リールを止めよう。中段の横1ラインが有効です。</p><p>ピエロでリプレイ。CZでセッションに成功するとATに突入！ AT中に赤7が揃えばボーナス。</p><label>次のゲームの強制フラグ<select id="force"></select></label><p>強制フラグの結果も遊技データに含まれます。</p><button class="primary" id="ok">戻る</button>',
   );
+  for (const key of Object.keys(levels)) {
+    $(key).oninput = (e) => {
+      levels[key] = e.target.valueAsNumber;
+      e.target.nextElementSibling.value = levels[key];
+      unlock(sound, s.mode);
+      save();
+    };
+    $(key).onchange = () => {
+      if (key === "voice") speak("セッション、スタート！");
+      if (key === "fx") pad(1);
+    };
+  }
   for (const [v, label] of Object.entries({
     "": "通常抽選",
     cz: "CZ",
@@ -199,14 +228,18 @@ $("fast").onclick = () => {
 };
 $("sound").onclick = () => {
   sound = !sound;
-  beep(880);
+  if (sound) {
+    unlock(true, s.mode);
+    chime("on");
+  } else syncSound(false, s.mode);
   save();
   update();
 };
 $("auto").onclick = () => {
   if (broke(s)) return credit();
   auto = !auto;
-  beep(660);
+  unlock(sound, s.mode);
+  chime("auto");
   update();
 };
 document.addEventListener("keydown", (e) => {
@@ -218,6 +251,7 @@ document.addEventListener("keydown", (e) => {
   if (["1", "2", "3"].includes(e.key)) halt(+e.key - 1);
 });
 document.addEventListener("visibilitychange", () => {
+  syncSound(sound, s.mode);
   if (document.hidden) {
     auto = false;
     update();

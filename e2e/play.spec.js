@@ -51,3 +51,27 @@ test("CZ、AT、ボーナス、プレミアの動画を再生できる", async (
     await expect(page.locator("video")).toBeHidden();
   }
 });
+test("音量とミュートを復元し4曲すべてデコードできる", async ({ page }) => {
+  await page.goto("/");
+  await page.click("#menu");
+  await page.locator("#music").fill("70");
+  await page.click("#ok");
+  await page.click("#sound");
+  await page.reload();
+  await expect(page.locator("#sound")).toHaveAttribute("aria-pressed", "false");
+  await page.click("#menu");
+  await expect(page.locator("#music")).toHaveValue("70");
+  const durations = await page.evaluate(async () => {
+    const ctx = new AudioContext();
+    const lengths = [];
+    for (const mode of ["normal", "cz", "rush", "bonus"]) {
+      const audio = await fetch("./audio/" + mode + ".mp3");
+      lengths.push(
+        (await ctx.decodeAudioData(await audio.arrayBuffer())).duration,
+      );
+    }
+    await ctx.close();
+    return lengths;
+  });
+  expect(durations.every((d) => d >= 20)).toBe(true);
+});

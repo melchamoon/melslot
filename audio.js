@@ -1,0 +1,162 @@
+// One audio context for gapless music, cabinet sounds and the drum pads.
+let ctx, master, music, fx, source, activeMode, target, noise;
+const loops = new Map();
+const synth = window.speechSynthesis;
+const calls = {
+  session: "セッション、スタート！",
+  live: "ライブ、ラッシュ！",
+  encore: "アンコール、いくよ！",
+  bonus: "フルコンボ！",
+  premium: "やったね！エクセレント！",
+};
+export const levels = { music: 36, fx: 65, voice: 65 };
+export function syncSound(on, mode) {
+  if (!ctx || ctx.state === "closed") return;
+  if (!on || document.hidden) {
+    master.gain.value = 0;
+    synth?.cancel();
+    ctx.suspend().catch(() => {});
+    return;
+  }
+  if (ctx.state !== "running") ctx.resume().catch(() => {});
+  master.gain.value = 0.76;
+  music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
+  fx.gain.value = levels.fx / 100;
+  target = mode;
+  if (activeMode === mode || !levels.music) return;
+  if (!loops.has(mode))
+    loops.set(
+      mode,
+      fetch("./audio/" + mode + ".mp3")
+        .then((r) => r.arrayBuffer())
+        .then((data) => ctx.decodeAudioData(data)),
+    );
+  loops
+    .get(mode)
+    .then((buffer) => {
+      if (mode !== target || activeMode === mode) return;
+      source?.stop();
+      source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(music);
+      source.start();
+      activeMode = mode;
+    })
+    .catch(() => loops.delete(mode));
+}
+export function unlock(on, mode) {
+  if (!on || !window.AudioContext) return;
+  if (!ctx) {
+    try {
+      ctx = new AudioContext();
+      master = ctx.createGain();
+      master.connect(ctx.destination);
+      music = ctx.createGain();
+      music.connect(master);
+      fx = ctx.createGain();
+      fx.connect(master);
+      noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    } catch {
+      ctx = null;
+      return;
+    }
+  }
+  syncSound(on, mode);
+}
+function envelope(node, when, duration, volume) {
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, when);
+  gain.gain.linearRampToValueAtTime(volume, when + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  node.connect(gain).connect(fx);
+}
+function tone(
+  pitch,
+  volume = 0.35,
+  duration = 0.28,
+  delay = 0,
+  end = pitch,
+  type = "triangle",
+) {
+  if (!ctx || !master.gain.value) return;
+  const note = ctx.createOscillator(),
+    now = ctx.currentTime + delay;
+  note.type = type;
+  note.frequency.setValueAtTime(pitch, now);
+  note.frequency.exponentialRampToValueAtTime(end, now + duration * 0.3);
+  envelope(note, now, duration, volume);
+  note.start(now);
+  note.stop(now + duration);
+}
+function hiss(frequency, duration, volume, delay = 0) {
+  if (!ctx || !master.gain.value) return;
+  const src = ctx.createBufferSource(),
+    filter = ctx.createBiquadFilter();
+  src.buffer = noise;
+  filter.type = "highpass";
+  filter.frequency.value = frequency;
+  const now = ctx.currentTime + delay;
+  src.connect(filter);
+  envelope(filter, now, duration, volume);
+  src.start(now);
+  src.stop(now + duration);
+}
+export function pad(i) {
+  if (i === 0) {
+    tone(185, 0.92, 0.27, 0, 46, "sine");
+    hiss(3000, 0.04, 0.22);
+  }
+  if (i === 1) {
+    tone(240, 0.55, 0.17, 0, 172);
+    hiss(1200, 0.25, 0.6);
+  }
+  if (i === 2) {
+    hiss(5900, 0.48, 0.5);
+    tone(3170, 0.07, 0.14, 0, 3180);
+  }
+}
+export function lever() {
+  hiss(920, 0.12, 0.24);
+  tone(140, 0.5, 0.17, 0, 72);
+  tone(392, 0.22, 0.2, 0.06, 784);
+}
+export function chime(type) {
+  const notes = {
+    bell: [988, 1319, 1568],
+    replay: [784, 523],
+    session: [330, 494, 659, 988],
+    live: [392, 494, 587, 784, 988, 1175],
+    bonus: [523, 659, 784, 1047, 1318, 1568, 2093],
+    encore: [659, 784, 880, 988, 1175, 1318],
+    premium: [262, 330, 392, 523, 659, 784, 1047, 1318, 1568, 2093],
+  }[type] || [660, 880];
+  notes.forEach((pitch, i) => tone(pitch, 0.28, 0.52, i * 0.078));
+  if (calls[type]) {
+    hiss(4700, 0.95, 0.25, 0.12);
+    speak(calls[type]);
+  }
+}
+export function speak(text) {
+  if (
+    !ctx ||
+    !master.gain.value ||
+    !synth ||
+    !levels.voice ||
+    !window.SpeechSynthesisUtterance
+  )
+    return;
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "ja-JP";
+  const local = synth
+    .getVoices()
+    .find((v) => v.localService && v.lang.startsWith("ja"));
+  if (local) utterance.voice = local;
+  utterance.volume = levels.voice / 100;
+  utterance.pitch = 1.28;
+  utterance.rate = 1.12;
+  synth.cancel();
+  synth.speak(utterance);
+}
