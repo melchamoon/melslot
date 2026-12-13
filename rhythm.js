@@ -13,7 +13,7 @@ function instrument(s) {
   return s.track;
 }
 function draw(s) {
-  const { phase } = beat(s.mode);
+  const { phase } = beat(s);
   const up = instrument(s) === "guitar";
   const frac = phase - Math.floor(phase);
   const hit = up ? 44 : 276;
@@ -65,7 +65,7 @@ export function displayRhythm(s, paused) {
 }
 export function scoreTap(s) {
   if (lanes.hidden) return;
-  const { phase, ms } = beat(s.mode);
+  const { phase, ms } = beat(s);
   const distance = Math.abs(phase - Math.round(phase)) * ms;
   const key = instrument(s);
   const record = (s.records[key] ??= {

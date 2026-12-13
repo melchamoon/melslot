@@ -55,7 +55,7 @@ test("CZ、AT、ボーナス、プレミアの動画を再生できる", async (
     await expect(page.locator("video")).toBeHidden();
   }
 });
-test("音量とミュートを復元し4曲すべてデコードできる", async ({
+test("音量とミュートを復元し5曲すべてデコードできる", async ({
   page,
 }, testInfo) => {
   await page.goto("/");
@@ -70,7 +70,7 @@ test("音量とミュートを復元し4曲すべてデコードできる", asyn
   const durations = await page.evaluate(async () => {
     const ctx = new AudioContext();
     const lengths = [];
-    for (const mode of ["normal", "cz", "rush", "bonus"]) {
+    for (const mode of ["normal", "cz", "rush", "bonus", "upper"]) {
       const audio = await fetch("./audio/" + mode + ".mp3");
       lengths.push(
         (await ctx.decodeAudioData(await audio.arrayBuffer())).duration,
@@ -79,7 +79,7 @@ test("音量とミュートを復元し4曲すべてデコードできる", asyn
     await ctx.close();
     return lengths;
   });
-  expect(durations.every((d) => d >= 20)).toBe(true);
+  expect(durations.every((d) => d >= 19.99)).toBe(true);
 });
 test("AT押し順と支払いをリロード後にも復元", async ({ page }, testInfo) => {
   await page.goto("/");

@@ -54,7 +54,7 @@ window.addEventListener("storage", (e) => {
   auto = false;
   endMovie();
   if ($("panel").open) $("panel").close();
-  syncSound(sound, s.mode);
+  syncSound(sound, s);
   update();
   if (broke(s)) credit();
 });
@@ -174,7 +174,7 @@ function play() {
   start(s, force);
   force = "";
   s.started = Date.now();
-  unlock(sound, s.mode);
+  unlock(sound, s);
   lever();
   save();
   update();
@@ -185,7 +185,7 @@ function halt(i) {
   if (!stop(s, i, performance.now() - reels[i].started)) return;
   if (!s.spin) {
     const clip = s.lastClip;
-    syncSound(sound, s.mode);
+    syncSound(sound, s);
     if (clip) {
       chime(clip);
       playMovie(clip, update);
@@ -242,16 +242,16 @@ $("fast").onclick = () => {
 $("sound").onclick = () => {
   sound = !sound;
   if (sound) {
-    unlock(true, s.mode);
+    unlock(true, s);
     chime("on");
-  } else syncSound(false, s.mode);
+  } else syncSound(false, s);
   save();
   update();
 };
 $("auto").onclick = () => {
   if (broke(s)) return credit();
   auto = !auto;
-  unlock(sound, s.mode);
+  unlock(sound, s);
   chime("auto");
   update();
 };
@@ -264,7 +264,7 @@ document.addEventListener("keydown", (e) => {
   if (["1", "2", "3"].includes(e.key)) halt(+e.key - 1);
 });
 document.addEventListener("visibilitychange", () => {
-  syncSound(sound, s.mode);
+  syncSound(sound, s);
   if (document.hidden) {
     auto = false;
     update();

@@ -1,5 +1,6 @@
 """Render original instrumental loops. Requires numpy, scipy and ffmpeg."""
 from pathlib import Path
+import sys
 from subprocess import run
 from functools import lru_cache
 
@@ -73,6 +74,7 @@ progressions = {
     'normal': (120, [(41,4),(43,4),(40,3),(45,3),(41,4),(43,4),(45,3),(48,4)]),
     'cz': (150, [(38,3),(38,3),(39,4),(41,4),(38,3),(41,4),(43,3),(45,4)]),
     'rush': (168, [(41,4),(43,4),(45,3),(48,4),(41,4),(40,3),(38,3),(40,4)]),
+    'upper': (192, [(38,3),(46,4),(41,4),(48,4),(38,3),(46,4),(43,3),(45,4)]),
     'bonus': (180, [(48,4),(43,4),(45,3),(40,3),(41,4),(48,4),(38,3),(43,4)]),
 }
 
@@ -133,6 +135,15 @@ def render(mode):
             rhythm = [(i*2,j) for i,j in rhythm]
         if bar>=8:
             rhythm=[(i,5-j) for i,j in rhythm]
+        if mode=='upper':
+            rhythm = [(0,1),(2,2),(4,3),(7,4),(10,3),(12,2),(14,3)] if bar%2==0 else [(0,5),(6,4),(8,3),(11,1),(14,2)]
+            if bar%4==3:
+                rhythm = [(i*2,j) for i,j in enumerate([0,1,2,3,5,4,3,2])]
+            for i,j in rhythm:
+                note('keys',chord[max(0,j-1)]+24,pos+i,2.4,.12,-.33)
+            if bar>=8:
+                for i in [1,5,9,13]:
+                    mix(drums['kick'],pos+i,.43)
         for i,j in rhythm:
             if calm and bar%4 in (0,3):
                 continue
@@ -146,5 +157,5 @@ def render(mode):
          '-i','-','-b:a','160k',str(OUT/(mode+'.mp3'))],input=track.astype('<f4').tobytes(),check=True)
 
 
-for mode in progressions:
+for mode in sys.argv[1:] or progressions:
     render(mode)

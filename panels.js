@@ -168,7 +168,7 @@ export function settings(s, dialog, save, options) {
     $(key).oninput = (e) => {
       levels[key] = e.target.valueAsNumber;
       e.target.nextElementSibling.value = levels[key];
-      unlock(options.sound, s.mode);
+      unlock(options.sound, s);
       save();
     };
     $(key).onchange = () => {

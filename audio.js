@@ -1,9 +1,14 @@
 // One audio context for gapless music, cabinet sounds and the drum pads.
-let ctx, master, music, fx, source, activeMode, target, noise;
+let ctx, master, music, fx, source, channel, activeMode, target, noise;
 let origin = 0;
-const bpm = { normal: 120, cz: 150, rush: 168, bonus: 180 };
-export function beat(mode) {
-  if (mode === "extra") mode = "cz";
+const bpm = { normal: 120, cz: 150, rush: 168, bonus: 180, upper: 192 };
+function soundtrack(s) {
+  if (s.mode === "extra") return "cz";
+  if (s.upper && ["rush", "bonus"].includes(s.mode)) return "upper";
+  return s.mode;
+}
+export function beat(s) {
+  const mode = soundtrack(s);
   const ms = 60000 / bpm[mode];
   const synced =
     activeMode === mode &&
@@ -28,7 +33,8 @@ const calls = {
   premium: "やったね！エクセレント！",
 };
 export const levels = { music: 36, fx: 65, voice: 65 };
-export function syncSound(on, mode) {
+export function syncSound(on, s) {
+  const mode = soundtrack(s);
   if (!ctx || ctx.state === "closed") return;
   if (!on || document.hidden) {
     master.gain.value = 0;
@@ -38,9 +44,10 @@ export function syncSound(on, mode) {
   }
   if (ctx.state !== "running") ctx.resume().catch(() => {});
   master.gain.value = 0.76;
+  music.gain.cancelScheduledValues(ctx.currentTime);
   music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
   fx.gain.value = levels.fx / 100;
-  if (mode === "extra") mode = "cz";
+
   target = mode;
   if (activeMode === mode || !levels.music) return;
   if (!loops.has(mode))
@@ -54,18 +61,27 @@ export function syncSound(on, mode) {
     .get(mode)
     .then((buffer) => {
       if (mode !== target || activeMode === mode) return;
-      source?.stop();
+      const now = ctx.currentTime;
+      if (source) {
+        channel.gain.cancelScheduledValues(now);
+        channel.gain.setTargetAtTime(0, now, 0.04);
+        source.stop(now + 0.25);
+      }
+      channel = ctx.createGain();
+      channel.connect(music);
+      channel.gain.setValueAtTime(0, now);
+      channel.gain.linearRampToValueAtTime(1, now + 0.12);
       source = ctx.createBufferSource();
       source.buffer = buffer;
       source.loop = true;
-      source.connect(music);
+      source.connect(channel);
       origin = ctx.currentTime;
       source.start(origin);
       activeMode = mode;
     })
     .catch(() => loops.delete(mode));
 }
-export function unlock(on, mode) {
+export function unlock(on, s) {
   if (!on || !window.AudioContext) return;
   if (!ctx) {
     try {
@@ -84,7 +100,7 @@ export function unlock(on, mode) {
       return;
     }
   }
-  syncSound(on, mode);
+  syncSound(on, s);
 }
 function envelope(node, when, duration, volume) {
   const gain = ctx.createGain();
@@ -145,6 +161,9 @@ export function lever() {
 }
 export function chime(type) {
   const notes = {
+    drum: [220, 330, 392, 494, 587],
+    guitar: [392, 523, 659, 784, 1047],
+    duo: [330, 392, 523, 659, 784, 988, 1319],
     bell: [988, 1319, 1568],
     replay: [784, 523],
     session: [330, 494, 659, 988],
@@ -168,6 +187,10 @@ export function speak(text) {
     !window.SpeechSynthesisUtterance
   )
     return;
+  const now = ctx.currentTime;
+  music.gain.cancelScheduledValues(now);
+  music.gain.setTargetAtTime(levels.music / 260, now, 0.025);
+  music.gain.setTargetAtTime(levels.music / 100, now + 1.25, 0.18);
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "ja-JP";
   const local = synth
