@@ -14,6 +14,9 @@ import { validAttack } from "./engine/attack.ts";
 import { library } from "./collection.ts";
 import { initial, flags, roles } from "./engine/game.ts";
 export const key = "melslot.v1";
+// Only literal booleans may enable options in imported JSON.
+const enabled = (v: unknown) => v === true;
+const unmuted = (v: unknown) => v !== false;
 const fallback = key + ".backup";
 const uint = (n: unknown): n is number =>
   typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
@@ -120,7 +123,7 @@ function normalize(saved: Snapshot): Snapshot {
   s.movies = library(saved.s);
   s.scores = validScores(saved.s.scores);
   s.timing = timingRange(saved.s.timing);
-  s.mirror = s.mirror === true;
+  s.mirror = enabled(s.mirror);
   if (![0.75, 1, 1.25, 1.5, 2].includes(s.scrollRate)) s.scrollRate = 1;
   if (!validLegend(s)) throw Error("invalid legend");
   if (!validLive(s)) s.live = null;
@@ -130,7 +133,7 @@ function normalize(saved: Snapshot): Snapshot {
     !s.lives.every(validSummary)
   )
     s.lives = [];
-  s.retry = s.retry === true;
+  s.retry = enabled(s.retry);
   if (
     ![250, 400, 600, 750, 850, null].includes(s.ceiling) ||
     !small(s.boost, 36)
@@ -208,7 +211,7 @@ function normalize(saved: Snapshot): Snapshot {
   if (typeof s.bet !== "boolean" || (s.bet && (s.replay || s.spin || s.attack)))
     throw Error("invalid bet");
   for (const option of ["manualBet", "vibrate"] as const)
-    s[option] = s[option] === true;
+    s[option] = enabled(s[option]);
   if (![1, 2, 4].includes(s.autoSpeed)) s.autoSpeed = 1;
   if (![0, 10, 30, 100, 300, 1000].includes(s.autoLimit)) s.autoLimit = 0;
   if (!["never", "cz", "at", "bonus", "premium"].includes(s.autoPause))
@@ -283,15 +286,15 @@ function normalize(saved: Snapshot): Snapshot {
   return {
     s,
     levels,
-    sound: saved.sound !== false,
-    fast: saved.fast === true,
+    sound: unmuted(saved.sound),
+    fast: enabled(saved.fast),
     force:
       typeof saved.force === "string" && Object.hasOwn(flags, saved.force)
         ? saved.force
         : "",
   };
 }
-export function restore(store: Storage) {
+export function restore(store: Pick<Storage, "getItem">) {
   const raw = store.getItem(key);
   if (!raw && !store.getItem(fallback)) return null;
   try {
@@ -301,7 +304,7 @@ export function restore(store: Storage) {
     return { ...recovered, recovered: true };
   }
 }
-export function persist(store: Storage, data: Snapshot) {
+export function persist(store: Pick<Storage, "setItem">, data: Snapshot) {
   const raw = JSON.stringify(data);
   // Store the current spin independently so a bad primary entry can't reroll it.
   store.setItem(key, raw);

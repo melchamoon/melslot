@@ -1,0 +1,134 @@
+import type { GameState, Flag } from "../src/engine/types.ts";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { initial, start, stop, borrow, broke } from "../src/engine/game.ts";
+function round(s: GameState, flag: Flag | "") {
+  assert(start(s, flag, () => 0.99));
+  assert(!start(s));
+  const [a, b, c] = s.spin!.nav || [1, 2, 0];
+  assert(stop(s, a));
+  assert(!stop(s, a));
+  assert(stop(s, b));
+  assert(stop(s, c));
+}
+await test("3枚掛けとリプレイ、貸出は不足時のみ", () => {
+  const s = initial();
+  round(s, "bell");
+  assert.equal(s.coins, 512);
+  s.coins = 3;
+  round(s, "replay");
+  assert(!broke(s));
+  round(s, "miss");
+  assert(broke(s));
+  assert(!start(s));
+  borrow(s);
+  borrow(s);
+  assert.equal(s.loan, 500);
+  assert.equal(s.coins, 500);
+});
+await test("CZ、AT、ボーナスと復帰", () => {
+  const s = initial();
+  round(s, "cz");
+  assert.equal(s.left, 8);
+  round(s, "at");
+  assert.equal(s.left, 100);
+  for (let i = 0; i < 7; i++) round(s, "bell");
+  assert.equal(s.left, 20);
+  round(s, "bonus");
+  assert.equal(s.left, 100);
+  for (let i = 0; i < 7; i++) round(s, "bell");
+  assert.equal(s.left, 50);
+  assert.equal(s.hits, 1);
+  assert.equal(s.at, 1);
+});
+await test("CZ成功判定を8G目に告知し天井は850G", () => {
+  const s = initial();
+  round(s, "high");
+  round(s, "strong");
+  for (let i = 0; i < 6; i++) round(s, "miss");
+  assert.equal(s.left, 1);
+  assert.equal(s.at, 0);
+  round(s, "miss");
+  assert.equal(s.at, 1);
+  const t = initial();
+  t.since = 849;
+  round(t, "miss");
+  assert.equal(t.at, 1);
+});
+await test("前半は残数を維持し後半は10Gに戻す", () => {
+  const s = initial();
+  round(s, "bonus");
+  for (let i = 0; i < 7; i++) round(s, "bell");
+  round(s, "miss");
+  round(s, "bonus");
+  for (let i = 0; i < 7; i++) round(s, "bell");
+  assert.equal(s.left, 48);
+  for (let i = 0; i < 49; i++) round(s, "miss");
+  assert.equal(s.phase, "st");
+  assert.equal(s.left, 9);
+  round(s, "bonus");
+  for (let i = 0; i < 7; i++) round(s, "bell");
+  assert.equal(s.left, 10);
+  for (let i = 0; i < 10; i++) round(s, "miss");
+  assert.equal(s.mode, "normal");
+});
+await test("ナビミス時の払い出しは1枚", () => {
+  const s = initial();
+  round(s, "at");
+  start(s, "bell", () => 0.1);
+  const [a, b, c] = s.spin!.nav!;
+  stop(s, b);
+  stop(s, a);
+  stop(s, c);
+  assert.equal(s.pay, 1);
+  assert.equal(s.left, 99);
+});
+await test("1000ptから上位CZを経て上位AT、虹の再セット", () => {
+  const s = initial();
+  round(s, "bonus");
+  for (let i = 0; i < 7; i++) round(s, "bell");
+  s.points = 1000;
+  s.left = 1;
+  round(s, "miss");
+  assert.equal(s.mode, "extra");
+  assert.equal(s.left, 10);
+  round(s, "strong");
+  for (let i = 0; i < 9; i++) round(s, "miss");
+  assert(s.upper);
+  assert.equal(s.left, 50);
+  s.points = 1000;
+  s.left = 1;
+  round(s, "miss");
+  assert.equal(s.left, 50);
+  assert.equal(s.points, 0);
+});
+await test("スタンプはリプレイ12回で追加抽選し予告を3G消化", () => {
+  const s = initial();
+  round(s, "stamp");
+  for (let i = 1; i <= 11; i++) {
+    round(s, "replay");
+    assert.equal(s.stamps, i);
+  }
+  round(s, "replay");
+  assert.equal(s.stamps, null);
+  assert.equal(s.cue!.left, 3);
+  for (let i = 0; i < 3; i++) round(s, "miss");
+  assert(!s.cue);
+  assert.equal(s.mode, "normal");
+});
+await test("予告中の再当選で超セッション、天井は予告に優先", () => {
+  const s = initial();
+  round(s, "prelude");
+  start(s, "strong", () => 0.5);
+  for (const i of [0, 1, 2]) stop(s, i);
+  assert.equal(s.cue!.prize, "high");
+  round(s, "miss");
+  round(s, "miss");
+  assert.equal(s.mode, "cz");
+  assert.equal(s.high, true);
+  round(s, "prelude");
+  s.since = 849;
+  round(s, "miss");
+  assert.equal(s.mode, "bonus");
+  assert.equal(s.cue, null);
+});

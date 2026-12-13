@@ -13,7 +13,7 @@ import { cues as cityCues, place, chapterIndex } from "./story.ts";
 // The movie never owns game state. A missing codec, skipped clip or reload
 // must leave exactly the same result on the cabinet.
 const screen = element(".lcd");
-const lcdFilm = element<HTMLVideoElement>(".lcd > video");
+const lcdFilm = element(HTMLVideoElement, ".lcd > video");
 let film = lcdFilm;
 const cabinet = element("main");
 const lamps = [...screen.querySelectorAll<HTMLElement>("[data-part]")];
@@ -133,7 +133,7 @@ function scoreMovie(cues: MovieCues) {
         cabinet.classList.add("rainbow");
       if (time - cues[cursor - 1][0] < 0.32) {
         if (Object.hasOwn(voices, cue)) {
-          speak(cue);
+          void speak(cue);
           line(cue, time);
         } else movieScore(cue);
       }

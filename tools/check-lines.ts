@@ -42,7 +42,7 @@ export function inspect(text: string): Finding[] {
   return findings;
 }
 export async function check(root: string) {
-  const files = execFileSync(
+  const files: string[] = execFileSync(
     "git",
     ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
     { cwd: root, encoding: "utf8" },

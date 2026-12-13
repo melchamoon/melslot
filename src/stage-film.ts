@@ -9,7 +9,8 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 // measures, show both players on stage together. Remain on the illustrated
 // backgrounds when moving pictures have been turned down.
 function camera(s: GameState) {
-  if (s.moviesMode !== "all" || s.attack || s.legend || reduced.matches) return;
+  if (s.moviesMode !== "all" || s.attack || s.legend || reduced.matches)
+    return undefined;
   switch (s.mode) {
     case "normal": {
       if (s.cue) return s.cue.track;
@@ -29,6 +30,7 @@ function camera(s: GameState) {
       if (s.left > 0)
         return s.left < 45 || s.bonusType === "double" ? "duo" : s.track;
   }
+  return undefined;
 }
 
 // Eight beats, rendered at 120 BPM. Align the notes with the current

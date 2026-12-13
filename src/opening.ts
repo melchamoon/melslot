@@ -29,7 +29,7 @@ export function showDemo(s: GameState, force: Flag | "") {
     }
   };
   const timer = setTimeout(() => {
-    if (document.hidden || element<HTMLDialogElement>("dialog").open)
+    if (document.hidden || element(HTMLDialogElement, "dialog").open)
       return cleanup();
     video = document.createElement("video");
     video.className = "attract";

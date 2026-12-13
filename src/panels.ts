@@ -12,7 +12,7 @@ import { asset } from "./files.ts";
 import { symbols, flags } from "./engine/game.ts";
 import { levels, unlock, speak, pad } from "./audio.ts";
 
-const number = (n: number) => Number(n).toLocaleString("ja-JP");
+const number = (n: number) => n.toLocaleString("ja-JP");
 const signed = (n: number) => (n > 0 ? "+" : "") + number(n);
 function rows(entries: Record<string, string>) {
   return (
@@ -215,9 +215,9 @@ export function settings(
             '<input type="range" id="' +
             key +
             '" min="0" max="100" value="' +
-            Number(levels[key]) +
+            levels[key] +
             '"><output>' +
-            Number(levels[key]) +
+            levels[key] +
             "</output></label>",
         )
         .join("") +
@@ -237,7 +237,7 @@ export function settings(
   function bindChoice<
     K extends "autoLimit" | "autoSpeed" | "autoPause" | "moviesMode",
   >(id: K, choices: [GameState[K], string][]) {
-    const select = element<HTMLSelectElement>("#" + id);
+    const select = element(HTMLSelectElement, "#" + id);
     for (const [key, title] of choices)
       select.add(new Option(title, String(key), false, s[id] === key));
     select.onchange = () => {
@@ -298,7 +298,7 @@ export function settings(
       save();
     };
     $(key).onchange = () => {
-      if (key === "voice") speak("session");
+      if (key === "voice") void speak("session");
       if (key === "fx") pad(1);
     };
   }

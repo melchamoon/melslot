@@ -15,13 +15,16 @@ function muteTestPage() {
       }
     };
   }
-  HTMLMediaElement.prototype.play = new Proxy(HTMLMediaElement.prototype.play, {
-    apply(play, media: HTMLMediaElement, args: []) {
-      media.volume = 0;
-      if (media.volume !== 0) media.muted = true;
-      return Reflect.apply(play, media, args);
+  HTMLMediaElement.prototype.play = new Proxy(
+    Reflect.get(HTMLMediaElement.prototype, "play"),
+    {
+      apply(play, media: HTMLMediaElement, args: []) {
+        media.volume = 0;
+        if (media.volume !== 0) media.muted = true;
+        return Reflect.apply(play, media, args);
+      },
     },
-  });
+  );
 }
 
 export const test = base.extend({

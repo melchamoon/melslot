@@ -1,0 +1,148 @@
+import { initial, start, stop, borrow } from "../src/engine/game.ts";
+import { tapNote } from "../src/engine/attack.ts";
+import assert from "node:assert/strict";
+const games = Number(process.argv[2] || 1_000_000);
+const sample = process.argv[3] ? [Number(process.argv[3])] : [1, 2, 3, 4, 5, 6];
+const salt = Number(process.argv[4] || 1234567);
+assert(Number.isSafeInteger(games) && games > 0, "ゲーム数は正の整数です");
+assert(
+  Number.isSafeInteger(salt) && salt >= 1 && salt <= 0x7fffffff,
+  "シードは1〜2147483647です",
+);
+function validSetting(n: number): n is 1 | 2 | 3 | 4 | 5 | 6 {
+  return Number.isInteger(n) && n >= 1 && n <= 6;
+}
+function finishAttack(s: ReturnType<typeof initial>) {
+  while (s.attack) tapNote(s);
+}
+for (const setting of sample) {
+  assert(validSetting(setting), "設定は1〜6です");
+  const s = initial();
+  s.setting = setting;
+  let seed = salt ^ (setting << 28) || 1;
+  function random() {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) / 4294967296;
+  }
+  let sets = 0,
+    notes = 0,
+    length = 0;
+  let slope = 0,
+    ceilings = 0,
+    direct = 0,
+    rematch = 0,
+    reverse = 0,
+    boosted = 0;
+  let normal = 0,
+    cost = 0,
+    bonus = 0,
+    gain = 0,
+    first = 0,
+    intros = 0,
+    blue = 0,
+    targets = 0,
+    stages = 0,
+    mainHits = 0,
+    hold = 0;
+  const cz = { regular: [0, 0], high: [0, 0], extra: [0, 0] };
+  for (let i = 0; i < games; i++) {
+    finishAttack(s);
+    borrow(s);
+    const { coins, mode, high, phase } = s;
+    if (mode === "rush" && s.hold) hold++;
+    start(s, "", random);
+    assert(s.spin, "spin did not start");
+    const { nav } = s.spin;
+    if (mode === "legend") length++;
+    if (s.spin.common) slope++;
+    if (s.spin.reverse) reverse++;
+    if (s.boost > 0) boosted++;
+    if (
+      (mode === "normal" || mode === "cz") &&
+      s.since + 1 >= (s.ceiling ?? 850)
+    )
+      ceilings++;
+    else if (mode === "normal" && s.spin.event === "at") direct++;
+    const returning = s.returning;
+    for (const index of nav || [0, 1, 2]) stop(s, index);
+    if (mode === "normal" || mode === "cz") {
+      normal++;
+      if (returning && s.upper) rematch++;
+      cost += coins - s.coins;
+    }
+    if ((mode === "cz" || mode === "extra") && s.mode !== mode) {
+      const pass = cz[mode === "extra" ? "extra" : high ? "high" : "regular"];
+      pass[1]++;
+      if (s.mode === "bonus" || s.mode === "rush" || s.mode === "legend")
+        pass[0]++;
+    }
+    if (mode === "legend" && s.mode === "bonus" && s.legend) {
+      sets++;
+      notes += s.left;
+    }
+    if (mode === "bonus") {
+      bonus++;
+      gain += s.coins - coins;
+    }
+    if (mode === "rush" && phase === "intro" && s.mode !== "rush") {
+      intros++;
+      if (s.mode === "bonus") first++;
+    }
+    if (mode === "rush" && phase !== "intro") {
+      if (!s.hold) stages++;
+      if (s.mode === "bonus") mainHits++;
+    }
+    if (s.attack?.kind === "blue") {
+      blue++;
+      targets += s.left;
+    }
+  }
+  assert.equal(s.coins, 500 + s.loan + s.totalOut - s.totalIn);
+  assert.equal(s.games, games);
+  const recorded = s.meters[setting];
+  assert.equal(recorded.spent, s.totalIn);
+  assert.equal(recorded.paid, s.totalOut);
+  assert.equal(recorded.games, games);
+  assert.equal(recorded.normal, normal);
+  assert.equal(recorded.hits, s.hits);
+  assert.equal(recorded.at, s.at);
+  assert.equal(recorded.cz, s.cz);
+  assert.equal(recorded.common, slope);
+  assert.equal(recorded.bonusPaid - recorded.bonusSpent, gain);
+  const fmt = (n: number) => (Number.isFinite(n) ? +n.toFixed(3) : null);
+  const success = ([wins, entries]: number[]) => fmt((100 * wins) / entries);
+  console.log(
+    JSON.stringify({
+      setting,
+      games,
+      seed: salt,
+      normal,
+      cz: fmt(normal / s.cz),
+      at: fmt(normal / s.at),
+      base: fmt((50 * normal) / cost),
+      high: fmt(normal / cz.high[1]),
+      common: fmt(normal / slope),
+      direct: fmt(normal / direct),
+      ceiling: fmt((100 * ceilings) / s.at),
+      rematch: fmt((100 * rematch) / s.at),
+      reverse: fmt(normal / reverse),
+      boost: fmt((100 * boosted) / normal),
+      czPass: success(cz.regular),
+      highPass: success(cz.high),
+      extraPass: success(cz.extra),
+      first: fmt((100 * first) / intros),
+      rush: fmt(stages / mainHits),
+      hold,
+      blue: fmt(targets / blue),
+      gain: fmt(gain / bonus),
+      rtp: fmt(100 * (1 + (s.totalOut - s.totalIn) / (games * 3))),
+      top: s.top,
+      endings: s.movies.finale || 0,
+      legends: s.legends,
+      legendAverage: fmt(notes / sets),
+      length: fmt(length / sets),
+    }),
+  );
+}

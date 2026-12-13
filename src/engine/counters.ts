@@ -48,7 +48,7 @@ export function beforeStop(s: GameState, spin: Spin) {
   const setting = spin.setting;
   // A save from before these counters existed can have a spin in progress.
   // Do not guess the cost or the setting of that already committed roll.
-  if (!setting) return;
+  if (!setting) return undefined;
   const r = (s.meters[setting] ??= emptyMeter());
   r.games++;
   r.spent += spin.betCost;
@@ -116,7 +116,10 @@ export function afterStop(
     if (clear) r[extra ? "extraClear" : high ? "highClear" : "clearance"]++;
   }
 }
-const meterNames = Object.keys(emptyMeter()) as (keyof Meter)[];
+const allCounters = emptyMeter();
+const meterNames = Object.keys(allCounters).filter((key): key is keyof Meter =>
+  Object.hasOwn(allCounters, key),
+);
 function isCounter(v: unknown) {
   return typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
 }

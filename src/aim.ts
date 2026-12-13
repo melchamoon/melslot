@@ -31,7 +31,7 @@ export function showReach(s: GameState) {
   cue.src = asset("assets/reels/" + symbols[id] + ".png");
   cue.alt = { 0: "赤7", 3: "青7", 7: "金7" }[id];
   chime("aim");
-  speak({ 0: "aimRed", 3: "aimBlue", 7: "aimGold" }[id]);
+  void speak({ 0: "aimRed", 3: "aimBlue", 7: "aimGold" }[id]);
   if (!motion.matches && s.moviesMode === "all") {
     clip = document.createElement("video");
     clip.playsInline = true;

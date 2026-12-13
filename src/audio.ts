@@ -165,7 +165,7 @@ export function unlock(on: boolean, s: GameState | Track) {
       return;
     }
   }
-  if (levels.voice) prepareVoices(ctx);
+  if (levels.voice) void prepareVoices(ctx);
   syncSound(on, s);
 }
 function envelope(
@@ -282,11 +282,12 @@ export function chime(type: string) {
   notes.forEach((pitch, i) => tone(pitch, 0.28, 0.52, i * 0.078));
   if (calls.has(type)) {
     hiss(4700, 0.95, 0.25, 0.12);
-    speak(type);
+    void speak(type);
   }
 }
 export function speak(line: string, finished?: Action) {
-  if (!ctx || !master.gain.value || !levels.voice) return;
+  if (!ctx || !master.gain.value || !levels.voice)
+    return Promise.resolve(false);
   return playVoice(line, {
     ctx,
     output: master,
@@ -298,7 +299,7 @@ export function speak(line: string, finished?: Action) {
       music.gain.setTargetAtTime(levels.music / 235, now, 0.025);
       music.gain.setTargetAtTime(levels.music / 100, now + duration, 0.14);
     },
-  });
+  }).catch(() => false);
 }
 export function stopVoice() {
   silenceVoice();

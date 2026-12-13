@@ -255,8 +255,10 @@ function play() {
     const amount = tapNote(s);
     pick(step, amount, !s.attack);
     if (!s.attack)
-      speak({ blue: "soloEnd", double: "duetEnd", countdown: "jackpot" }[kind]);
-    else if (!auto && !step) speak("soloStart");
+      void speak(
+        { blue: "soloEnd", double: "duetEnd", countdown: "jackpot" }[kind],
+      );
+    else if (!auto && !step) void speak("soloStart");
     if (!auto) feedback(s, s.attack ? "push" : "win");
     save();
     update();
@@ -279,7 +281,7 @@ function play() {
   unlock(sound, s);
   lever();
   const call = onLever(s, auto);
-  if (call) speak(call);
+  if (call) void speak(call);
   save();
   update();
 }
@@ -336,7 +338,7 @@ function halt(i: number) {
       chime(s.replay ? "replay" : s.pay === 15 ? "bell" : "rare");
     if (auto && autoTarget && s.games >= autoTarget) auto = false;
     const call = onResult(s, prior, auto);
-    if (call) speak(call);
+    if (call) void speak(call);
   }
   save();
   update();
@@ -372,7 +374,7 @@ function credit() {
   $("borrow").onclick = () => {
     borrow(s);
     unlock(sound, s);
-    speak("coin");
+    void speak("coin");
     save();
     $("panel").close();
     update();

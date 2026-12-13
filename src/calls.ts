@@ -5,12 +5,12 @@ import { latest } from "./engine/results.ts";
 // Announce a stop order first. Longer banter is limited to manual play and
 // specific bars so a quick auto session doesn't constantly interrupt itself.
 export function onLever(s: GameState, auto: boolean) {
-  if (!s.spin) return;
+  if (!s.spin) return undefined;
   if (s.spin.nav && !auto) return ["left", "center", "right"][s.spin.nav[0]];
   if (!auto && s.spin.lock === 3) return "threeLock";
   if (!s.games) return "start";
   if (s.upper && s.mode === "rush" && s.left === 50 && !s.hold) return "upper";
-  if (auto) return;
+  if (auto) return undefined;
   if (["cz", "extra"].includes(s.mode)) {
     if (s.left === 1) return s.mode === "extra" ? "lastPick" : "lastNote";
     if (s.left === 5) return s.mode === "extra" ? "link" : "eight";
@@ -28,6 +28,7 @@ export function onLever(s: GameState, auto: boolean) {
     };
     return times[s.since % 100];
   }
+  return undefined;
 }
 export function onResult(s: GameState, prior: Prior, auto: boolean) {
   if (s.lastClip === "session") {
@@ -39,7 +40,7 @@ export function onResult(s: GameState, prior: Prior, auto: boolean) {
     return s.legend ? "legend" : "longLive";
   if (s.lastClip === "legend" && s.moviesMode === "off")
     return prior.mode === "bonus" && prior.legend ? "loop" : "legend";
-  if (s.lastClip) return;
+  if (s.lastClip) return undefined;
   if (prior.mode === "legend" && s.mode === "bonus") return "legendEnd";
   if (s.legend?.plus) return "legendRoll";
   if ((s.legend?.value ?? 0) >= 300) return "legendLarge";
@@ -54,13 +55,14 @@ export function onResult(s: GameState, prior: Prior, auto: boolean) {
   if (prior.phase !== "st" && s.phase === "st") return "st";
   if (s.doubleNext && !prior.doubleNext) return "doubleNext";
   if (s.hold && prior.up) return "upgrade";
-  if (auto) return;
+  if (auto) return undefined;
   if (s.boost && !s.secret && !prior.boost)
     return s.boost === 35 ? "limit" : "overdrive";
   if (s.common) return "common";
   if (s.hold && !prior.hold) return "hold";
   if (s.skills.join() !== prior.skills && s.mode === "bonus") return "skill";
   if (prior.role === "strong") return "strong";
+  return undefined;
 }
 type Prior = Pick<
   GameState,

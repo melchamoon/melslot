@@ -9,7 +9,7 @@ export const tracks = {
   finale: ["明日の一曲目", 150, "フィナーレ", "rooftop"],
 } as const;
 export type Track = keyof typeof tracks;
-export const trackNames = Object.keys(tracks) as Track[];
+export const trackNames = Object.keys(tracks).filter(isTrack);
 export function isTrack(value: unknown): value is Track {
   return typeof value === "string" && Object.hasOwn(tracks, value);
 }

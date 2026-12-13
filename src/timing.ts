@@ -60,11 +60,11 @@ function median(sorted: number[]) {
 }
 export function estimate(taps: Map<number, number>) {
   const values = [...taps.values()].sort((a, b) => a - b);
-  if (values.length < 5) return;
+  if (values.length < 5) return undefined;
   const center = median(values);
   const spread = median(
     values.map((x) => Math.abs(x - center)).sort((a, b) => a - b),
   );
-  if (spread > 55) return;
+  if (spread > 55) return undefined;
   return { offset: Math.round(center / 5) * 5, spread: Math.round(spread) };
 }

@@ -38,9 +38,18 @@ export const flags = {
   at: "AT",
   extra: "上位CZ",
   top: "上位AT",
-  ...(Object.fromEntries(
-    Object.entries(roles).map(([k, r]) => [k, r[0]]),
-  ) as Record<keyof typeof roles, string>),
+  miss: roles.miss[0],
+  bell: roles.bell[0],
+  replay: roles.replay[0],
+  cherry: roles.cherry[0],
+  melon: roles.melon[0],
+  chance: roles.chance[0],
+  strong: roles.strong[0],
+  premium: roles.premium[0],
+  bonus: roles.bonus[0],
+  double: roles.double[0],
+  episode: roles.episode[0],
+  blue: roles.blue[0],
 };
 export const amounts = {
   bonus: 100,

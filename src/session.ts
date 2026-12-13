@@ -246,7 +246,7 @@ export function session(
         (next.tint === "rainbow" || next.tint === "gold")
       ) {
         const other = skillBook(s.scores, part === "drum" ? "guitar" : "drum");
-        speak(
+        void speak(
           next.tint === "rainbow"
             ? "rainbow"
             : other.value >= 59000
@@ -256,11 +256,11 @@ export function session(
         return;
       }
       if (!full) {
-        speak("target");
+        void speak("target");
         return;
       }
     }
-    speak(
+    void speak(
       score === 1000000
         ? "premium"
         : full

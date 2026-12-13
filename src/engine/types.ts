@@ -118,7 +118,7 @@ export interface Score {
   max: number;
   full: boolean;
 }
-export type Scores = Record<string, Score>;
+export type Scores = Partial<Record<string, Score>>;
 export type Levels = Record<"music" | "voice" | "fx", number>;
 export interface Preferences {
   manualBet: boolean;

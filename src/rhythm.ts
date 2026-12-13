@@ -89,9 +89,9 @@ export function scoreTap(s: GameState, lane: number) {
   record[grade]++;
   recordTiming(s, grade);
   record.combo = grade === "good" ? 0 : record.combo + 1;
-  if (record.combo === 10) speak("rhythm");
-  if (record.combo === 25) speak("great");
-  if (record.combo === 50) speak("gold");
+  if (record.combo === 10) void speak("rhythm");
+  if (record.combo === 25) void speak("great");
+  if (record.combo === 50) void speak("gold");
   record.best = Math.max(record.best, record.combo);
   judge.textContent = grade.toUpperCase();
   judge.dataset.grade = grade;

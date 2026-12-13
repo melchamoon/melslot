@@ -25,4 +25,4 @@ jobs:
       - run: npm ci
       - run: npm run check
       - name: Chrome smoke tests
-        run: npm run e2e -- --project=chrome e2e/layout.spec.js e2e/play.spec.js e2e/portable.spec.js e2e/silence.spec.js
+        run: npm run e2e -- --project=chrome e2e/layout.spec.ts e2e/play.spec.ts e2e/portable.spec.ts e2e/silence.spec.ts

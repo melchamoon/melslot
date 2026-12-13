@@ -71,7 +71,7 @@ export function reverse(s: GameState) {
   };
 }
 export function showMotion(s: GameState) {
-  if (s.spin || s.bet || element<HTMLDialogElement>("#panel").open)
+  if (s.spin || s.bet || element(HTMLDialogElement, "#panel").open)
     cancelReverse();
   frame.classList.toggle("common", s.common && !s.spin && !s.bet);
   const normal = s.mode === "normal";

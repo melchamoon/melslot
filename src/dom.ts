@@ -56,12 +56,26 @@ export function $(id: string) {
   if (!control) throw new Error("Missing control #" + id);
   return control;
 }
-export function element<T extends Element = HTMLElement>(
+export function element<T extends Element>(
+  type: new () => T,
   selector: string,
-  root: ParentNode = document,
+): T;
+export function element(selector: string, root?: ParentNode): HTMLElement;
+export function element(
+  target: string | (new () => Element),
+  parent?: ParentNode | string,
 ) {
-  const found = root.querySelector<T>(selector);
-  if (!found) throw new Error("Missing element " + selector);
+  const root = typeof parent === "object" ? parent : document;
+  const selector =
+    typeof target === "string"
+      ? target
+      : typeof parent === "string"
+        ? parent
+        : "";
+  const expected = typeof target === "string" ? HTMLElement : target;
+  const found = root.querySelector(selector);
+  if (!(found instanceof expected))
+    throw new Error("Missing element " + selector);
   return found;
 }
 export type Dialog = (title: string, html: string) => void;

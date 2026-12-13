@@ -133,7 +133,7 @@ export function board(
           open(b.dataset.song, part, Number(b.dataset.retry));
       };
     else b.disabled = true;
-  element<HTMLButtonElement>("#songSelect").onclick = back;
+  element(HTMLButtonElement, "#songSelect").onclick = back;
 }
 export function resultSkill(previous: SkillBook, next: SkillBook) {
   const gain = next.value - previous.value;

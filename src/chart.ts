@@ -341,7 +341,7 @@ export function bestScore(
     score: Math.max(previous?.score || 0, score),
     plays: (previous?.plays || 0) + 1,
     max: Math.max(previous?.max || 0, take.stats.max),
-    full: !!(previous?.full || full),
+    full: previous?.full || full,
   };
   return {
     record,

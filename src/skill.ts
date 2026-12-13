@@ -1,5 +1,5 @@
 import type { Track } from "./tracks.ts";
-import type { Instrument, Scores } from "./engine/types.ts";
+import type { Instrument } from "./engine/types.ts";
 import { trackNames } from "./tracks.ts";
 import { instruments, courses } from "./chart.ts";
 
@@ -67,7 +67,10 @@ export function color(value: number) {
     target: next?.[1],
   };
 }
-export function skillBook(scores: Scores, part: Instrument) {
+export function skillBook(
+  scores: Partial<Record<string, { score: number; full?: boolean }>>,
+  part: Instrument,
+) {
   const all = trackNames.map((id) => {
     const records = courses.map((_, course) => {
       const current = scores[[id, part, course].join("-")];

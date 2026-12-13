@@ -53,7 +53,7 @@ export function cast(s: GameState, sound: boolean, open: Dialog) {
         playing = null;
       }
     };
-    Promise.resolve(speak(key, done)).then((ok) => {
+    void speak(key, done).then((ok) => {
       if (!ok) done();
     });
   }

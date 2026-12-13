@@ -53,7 +53,7 @@ function stageChange(s: GameState, spin: Spin, rng: Random) {
   }
 }
 // 本作独自の配分。通常変換、規定G、高期待度CZ、天井まで170G未満の変換、
-// 天井20G前の最終予告の順。終盤の抽選を含む初当たりを tools/simulate.js で計測。
+// 天井20G前の最終予告の順。終盤の抽選を含む初当たりを tools/simulate.ts で計測。
 const balance = [
   [0.0127, 0.099, 0.026, 0.61, 0.76],
   [0.017, 0.111, 0.03, 0.56, 0.7],

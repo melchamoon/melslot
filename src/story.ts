@@ -95,7 +95,7 @@ export const chapters = [
 export function bothParts(s: GameState) {
   return ["drum", "guitar"].every((part) =>
     [0, 1, 2].some(
-      (course) => s.scores["legend-" + part + "-" + course]?.score > 0,
+      (course) => (s.scores["legend-" + part + "-" + course]?.score ?? 0) > 0,
     ),
   );
 }

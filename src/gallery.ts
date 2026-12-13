@@ -114,7 +114,7 @@ export function gallery(
         return;
       }
       theater();
-      element<HTMLButtonElement>('[data-clip="' + key + '"]').focus();
+      element(HTMLButtonElement, '[data-clip="' + key + '"]').focus();
     };
     again.onclick = () => {
       again.disabled = true;
@@ -247,9 +247,9 @@ export function gallery(
           : "") +
         "</div>",
     );
-    element<HTMLButtonElement>("#listen").onclick = () => {
+    element(HTMLButtonElement, "#listen").onclick = () => {
       unlock(sound, s);
-      speak("chapter" + i);
+      void speak("chapter" + i);
     };
     const playChapter =
       document.querySelector<HTMLButtonElement>("#playChapter");
@@ -258,9 +258,9 @@ export function gallery(
         selected = "legend";
         session(s, selected, dialog, save, soundRoom);
       };
-    element<HTMLButtonElement>("#back").onclick = list;
+    element(HTMLButtonElement, "#back").onclick = list;
     if (i < unlocked)
-      element<HTMLButtonElement>("#forward").onclick = () => read(i + 1);
+      element(HTMLButtonElement, "#forward").onclick = () => read(i + 1);
   }
   function list() {
     unlocked = chapterIndex(s);

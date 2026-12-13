@@ -1,0 +1,39 @@
+import { test, expect } from "./fixtures.ts";
+import { pathToFileURL } from "node:url";
+test("単体HTMLをローカルで開き、動画と保存を確認", async ({
+  page,
+  context,
+}) => {
+  const errors: string[] = [];
+  page.on("request", (r) => {
+    if (/^https?:/.test(r.url())) errors.push(r.url());
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  await context.setOffline(true);
+  await page.goto(pathToFileURL("standalone/melslot.html").href);
+  await expect(page.locator("#coins")).toHaveText("500");
+  await page
+    .locator(".reel img")
+    .evaluateAll((images: HTMLImageElement[]) =>
+      Promise.all(images.map((img) => img.decode())),
+    );
+  await page.click("#menu");
+  await page.selectOption("#force", "bonus");
+  await page.click("#ok");
+  await page.click("#start");
+  for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
+  await page.waitForFunction(
+    () => document.querySelector<HTMLVideoElement>("video")!.currentTime > 0.1,
+  );
+  await page.click("video");
+  await page.reload();
+  await expect(page.locator("#hits")).toHaveText("1");
+  await expect(page.locator("#coins")).toHaveText("497");
+  await page.click("#story");
+  await page
+    .locator(".chapter img")
+    .evaluateAll((images: HTMLImageElement[]) =>
+      Promise.all(images.map((img) => img.decode())),
+    );
+  expect(errors).toEqual([]);
+});
