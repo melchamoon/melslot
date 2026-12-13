@@ -1,8 +1,10 @@
+import "./styles/normal-camera.css";
 import { $ } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { asset } from "./files.ts";
 import { beat } from "./audio.ts";
 import { gameZone } from "./engine/zone.ts";
+const deck = $("backdrop");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
 // The AT opening shares the payout mode but keeps its own illustrated stage.
@@ -46,9 +48,21 @@ function clear() {
   view = film = null;
 }
 
+// Pause the existing pan under a movie or menu. Recreating the animation
+// on every reel stop would visibly jump back to its first frame.
+function frameStill(s: GameState, busy: boolean) {
+  if (reduced.matches || s.moviesMode !== "all" || gameZone(s) !== "normal") {
+    deck.removeAttribute("data-camera");
+    return;
+  }
+  const state = busy || document.hidden ? "paused" : "running";
+  if (deck.dataset.camera !== state) deck.dataset.camera = state;
+}
+
 export function stageFilm(s: GameState, busy: boolean) {
   lastState = s;
   covered = busy;
+  frameStill(s, busy);
   const next = busy || document.hidden ? null : camera(s);
   if (!next) {
     if (view) clear();
@@ -85,7 +99,6 @@ export function stageFilm(s: GameState, busy: boolean) {
     view = next;
   }
   video.onerror = fallback;
-  const deck = $("backdrop");
   deck.append(video);
   timer = null;
   video.src = asset("assets/stage-" + next + ".mp4");
