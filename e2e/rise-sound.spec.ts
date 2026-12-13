@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { forceNext } from "./debug.ts";
+import { forceNext, forceDetails } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 type Cue = "reveal" | "rise" | "jackpot" | "session";
@@ -102,6 +102,7 @@ async function prepare(
   flag: "cz" | "hold" | "judge" | "",
   mode: "all" | "major" | "off" = "all",
   reduced = false,
+  state = initial(),
 ) {
   const now = Date.UTC(2026, 1, 1);
   await page.clock.install({ time: now });
@@ -109,7 +110,6 @@ async function prepare(
   await page.emulateMedia({
     reducedMotion: reduced ? "reduce" : "no-preference",
   });
-  const state = initial();
   state.moviesMode = mode;
   if (flag) {
     expect(start(state, flag, () => 0.94)).toBe(true);
@@ -399,3 +399,106 @@ test("回転中に動きの軽減へ変更しても、花の着地音だけを�
   await expect(page.locator(".spinning")).toHaveCount(3);
   await sounds(page, "reveal");
 });
+
+for (const [phase, roll] of [
+  ["intro", 0.008],
+  ["main", 0.014],
+  ["st", 0.00001],
+] as const) {
+  test(
+    phase + "のV確定は第3停止に1度。次の花揃いとは別の昇格音",
+    async ({ page }) => {
+      const state = initial();
+      state.mode = "rush";
+      state.phase = phase;
+      state.games = 80;
+      state.at = 1;
+      state.left = 4;
+      state.track = phase === "main" ? "guitar" : "drum";
+      expect(start(state, "", () => roll)).toBe(true);
+      await prepare(page, "", "all", false, state);
+      const medal = page.locator("#stStory[data-step=v] .st-v");
+      for (const key of "21") await page.keyboard.press(key);
+      await expect(medal).toHaveCount(0);
+      await sounds(page);
+      const end = await page.evaluate(() => performance.now());
+      await page.keyboard.press("3");
+      await expect(medal).toHaveText("V確定");
+      const [event] = await sounds(page, "rise");
+      expect(event).toMatchObject({ when: end, offset: 0 });
+      expect(event.level).toBeCloseTo(0.12, 5);
+      await page.click("#menu");
+      await page.click("#ok");
+      await sounds(page, "rise");
+      await page.reload();
+      await ready(page);
+      await expect(medal).toBeVisible();
+      await sounds(page);
+      await pull(page);
+      await page.clock.runFor(999);
+      await sounds(page, "reveal");
+      await page.clock.runFor(1);
+      const [, flowers] = await sounds(page, "reveal", "rise");
+      expect(flowers).toMatchObject({
+        stage: "session",
+        tone: "silver",
+        flowers: 3,
+      });
+    },
+  );
+}
+
+test("ST失敗中の次回V確定は強セッション目の入賞音と同時。復帰時は静か", async ({
+  page,
+}) => {
+  await prepare(page, "", "off");
+  await forceDetails(page, "hold", {
+    phase: "st",
+    hold: "",
+    story: "count",
+    holdTotal: "2",
+    holdLeft: "1",
+  });
+  for (let i = 0; i < 2; i++) {
+    await pull(page);
+    await finish(page);
+  }
+  await forceNext(page, "strong");
+  await pull(page);
+  const seal = page.locator("#failure .next-v");
+  for (const key of "13") await page.keyboard.press(key);
+  await expect(seal).toHaveCount(0);
+  await sounds(page);
+  await page.keyboard.press("2");
+  await expect(seal).toHaveText("次回 V確定");
+  const [role, medal] = await sounds(page, "session", "rise");
+  expect(medal.when).toBe(role.when);
+  await page.reload();
+  await ready(page);
+  await expect(seal).toBeVisible();
+  await sounds(page);
+});
+
+for (const muted of [false, true]) {
+  test(
+    "デバッグのV確定" +
+      (muted ? "を消音し、解除後も重ねない" : "で1回だけ発音"),
+    async ({ page }) => {
+      await prepare(page, "", "off");
+      await forceDetails(page, "hold", {
+        phase: "intro",
+        hold: "judge",
+        story: "unison",
+        holdV: "on",
+      });
+      if (muted) await page.click("#sound");
+      await pull(page);
+      await finish(page);
+      await expect(page.locator("#stStory[data-step=v] .st-v")).toBeVisible();
+      if (muted) {
+        await page.click("#sound");
+        await sounds(page);
+      } else await sounds(page, "rise");
+    },
+  );
+}

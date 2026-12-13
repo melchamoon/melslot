@@ -12,7 +12,7 @@ import { showSuspense } from "./suspense.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { cabinetReadout } from "./cabinet-readout.ts";
 import { storyAccent } from "./st-story.ts";
-import { payoutCue, practiceCue } from "./engine/signal.ts";
+import { payoutCue, practiceCue, victoryCue } from "./engine/signal.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { alignsReels } from "./engine/verdict.ts";
 import { enteringStory } from "./engine/hold-story.ts";
@@ -449,6 +449,8 @@ function halt(i: number) {
     } else if (cue) playSample(cue);
     const upgrade = practiceCue(s, before?.cue);
     if (upgrade) playSample(upgrade);
+    const victory = victoryCue(s, spin);
+    if (victory) playSample(victory);
   }
   save();
   update();

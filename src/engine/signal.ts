@@ -1,3 +1,4 @@
+import { enteringStory } from "./hold-story.ts";
 import { inPractice } from "./practice.ts";
 import type { Cue, GameState, Spin } from "./types.ts";
 import { isBonus } from "./rules.ts";
@@ -33,6 +34,22 @@ export function payoutCue(s: GameState, spin: Spin) {
   if (!s.pay) return "";
   if (role === "chance" || role === "strong") return "session";
   return role === "bell" || role === "cherry" || role === "melon" ? role : "";
+}
+
+// The new V can be a full card or a seal on the previous loss. Neither
+// depends on collecting the trigger symbol, or on the persistent skill lamp.
+export function victoryCue(s: GameState, spin: Spin) {
+  const prior = s.resultNotice;
+  if (
+    spin.stopped.length !== 3 ||
+    s.bonusResult ||
+    s.bonusNotice ||
+    (prior && (prior.won || !prior.story)) ||
+    !s.hold?.guaranteed ||
+    enteringStory(s) !== "unison"
+  )
+    return "";
+  return "rise";
 }
 
 // Compare the current row before and after this stop. Restored lamps,
