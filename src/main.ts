@@ -1,4 +1,5 @@
 import { $ } from "./dom.ts";
+import { keepScreen } from "./display-controls.ts";
 import { signalFor } from "./engine/signal.ts";
 import type { Flag, Snapshot } from "./engine/types.ts";
 import { stageFilm } from "./stage-film.ts";
@@ -9,6 +10,7 @@ import { onLever, onResult } from "./calls.ts";
 import { transferPanel } from "./transfer.ts";
 import {
   bindCenter,
+  waitLeft,
   buttonAction,
   paint,
   nextReel,
@@ -141,13 +143,13 @@ function drawReel(i: number, running: boolean) {
   }
   el.replaceChildren(strip);
 }
-const wait = () =>
-  fast ? 0 : Math.max(0, (s.started || 0) + 4100 - Date.now());
+const wait = () => waitLeft(s.started, fast);
 function action() {
   return buttonAction(s, { auto, waiting: wait() > 0, movie: showing() });
 }
 function update() {
   clearTimeout(timer);
+  keepScreen(auto && !document.hidden && !$("panel").open);
   for (const id of ["games", "at", "hits", "coins", "pay"] as const)
     $(id).textContent = s[id].toLocaleString();
   for (const [id, on] of Object.entries({ fast, auto, sound }))

@@ -1,3 +1,4 @@
+import { waitLeft } from "../src/controls.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -60,4 +61,13 @@ await test("オートの停止条件は指定した当選のみを含む", () =>
   assert(!autoPause("bonus", "live"));
   assert(autoPause("bonus", "blue"));
   assert(!autoPause("cz", "encore"));
+});
+test("時計が巻き戻っても4.1秒を超えるウェイトが残らない", () => {
+  assert.equal(waitLeft(20000, false, 20000), 4100);
+  assert.equal(waitLeft(20000, false, 22200), 1900);
+  assert.equal(waitLeft(20000, false, 24100), 0);
+  assert.equal(waitLeft(20000, false, 1200), 0);
+  assert.equal(waitLeft(20000, true, 20005), 0);
+  assert.equal(waitLeft(undefined, false, 22000), 0);
+  assert.equal(waitLeft(NaN, false, 22000), 0);
 });

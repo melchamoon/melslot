@@ -1,3 +1,4 @@
+import { displayMenu, bindDisplayMenu } from "./display-controls.ts";
 import { trackNames, tracks } from "./tracks.ts";
 import { instruments } from "./chart.ts";
 import { isFlag } from "./engine/rules.ts";
@@ -192,7 +193,9 @@ export function settings(
       guide +
       "<details><summary>リズムセッション</summary><p>ドラムやギターの練習中、CZ・ATの手動プレイで、光るラインとノーツが重なるタイミングに合わせてリールを停止。ドラムは下へ、ギターは上へ流れます。" +
       "PERFECT・GREATでコンボが続きます。演奏成績はメダルや抽選に影響しません。曲だけを演奏したいときは、液晶右上の本をタップし、楽曲から選んでください。</p></details>" +
-      '<h3 id="controlTitle" tabindex="-1">操作・演出</h3><label class="switch">MAX BETとレバーを分ける' +
+      '<h3 id="controlTitle" tabindex="-1">操作・演出</h3>' +
+      displayMenu() +
+      '<label class="switch">MAX BETとレバーを分ける' +
       '<input id="manualBet" type="checkbox"></label><p class="hint">3枚を投入したら、レバーをタップするか下に引いてください。リプレイ・オート中は自動で投入します。</p>' +
       (typeof navigator.vibrate === "function"
         ? '<label class="switch">タップ時に振動<input id="vibrate" type="checkbox"></label>'
@@ -228,6 +231,7 @@ export function settings(
       '<p class="credits">音声合成　VOICEVOX Nemo</p>' +
       '<button class="primary" id="ok">戻る</button>',
   );
+  bindDisplayMenu();
   bindMenu(s, dialog, options.choose, () => settings(s, dialog, save, options));
   for (const id of ["manualBet", "rhythm", "vibrate"] as const) {
     const input = document.querySelector<HTMLInputElement>("#" + id);

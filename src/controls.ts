@@ -1,5 +1,22 @@
 import type { Action } from "./dom.ts";
 import type { Spin, GameState } from "./engine/types.ts";
+// Clock corrections and saves moved between devices must never put the
+// player into a wait longer than a regular lever cycle.
+export function waitLeft(
+  started: number | undefined,
+  fast: boolean,
+  now = Date.now(),
+) {
+  if (
+    fast ||
+    started === undefined ||
+    !Number.isFinite(started) ||
+    started > now
+  )
+    return 0;
+  return Math.max(0, 4100 - (now - started));
+}
+
 // The central button follows one deterministic priority order. Its label,
 // pointer handler and Space shortcut share the same decision.
 export function nextReel(spin: Spin) {
