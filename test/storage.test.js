@@ -46,3 +46,18 @@ test("初期版の遊技記録と設定を引き継ぐ", () => {
   assert.equal(result.s.resume, 50);
   assert(result.fast);
 });
+test("演出図鑑は第三停止でのみ解禁し、直撃時の中間演出を含めない", () => {
+  const store = memory(),
+    s = initial();
+  start(s, "blue");
+  stop(s, 0);
+  stop(s, 1);
+  assert.deepEqual(s.movies, {});
+  stop(s, 2);
+  assert.deepEqual(s.movies, { blue: 1 });
+  persist(store, { s });
+  assert.deepEqual(restore(store).s.movies, { blue: 1 });
+  delete s.movies;
+  persist(store, { s });
+  assert.deepEqual(restore(store).s.movies, { blue: 1 });
+});

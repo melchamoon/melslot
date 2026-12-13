@@ -231,7 +231,9 @@ function dialog(title, html) {
   update();
 }
 $("panel").onclose = () => {
+  endMovie();
   stopVoice();
+  syncSound(sound, s);
   update();
 };
 $("story").onclick = () => gallery(s, dialog, save, sound);

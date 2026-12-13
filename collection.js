@@ -1,0 +1,26 @@
+// Unlock only the clip selected at the end of a completed spin.
+// Two state transitions in the same game may share an announcement.
+export const clips = {
+  drum: ["ドラムソロ", "ドラムの予告に突入"],
+  guitar: ["ギターソロ", "ギターの予告に突入"],
+  duo: ["デュエット", "2人の予告に突入"],
+  session: ["セッション", "CZに突入"],
+  live: ["ライブ開幕", "ライブRUSHに突入"],
+  bonus: ["フルコンボ", "赤7の100枚に当選"],
+  double: ["ダブルボーナス", "赤7の200枚に当選"],
+  episode: ["金色のリザルト", "赤7の300枚に当選"],
+  blue: ["ブルーソロ", "青7に当選"],
+  encore: ["アンコール", "ボーナスを完走"],
+  premium: ["プレミアライブ", "プレミア当選か上位CZ成功"],
+};
+
+export function library(saved) {
+  const result = {};
+  // Retain the most recent clip from saves made before the theater existed.
+  for (const key of Object.keys(clips)) {
+    const count = saved.movies?.[key];
+    if (Number.isSafeInteger(count) && count > 0) result[key] = count;
+    else if (!saved.movies && saved.lastClip === key) result[key] = 1;
+  }
+  return result;
+}

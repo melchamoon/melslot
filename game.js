@@ -70,6 +70,7 @@ export function initial() {
     history: [],
     graph: [0],
     lastClip: "",
+    movies: {},
     stamps: null,
     cue: null,
     rhythm: true,
@@ -436,6 +437,7 @@ export function stop(s, i, elapsed) {
   s.spin = null;
   s.games++;
   settle(s, spin);
+  if (s.lastClip) s.movies[s.lastClip] = (s.movies[s.lastClip] || 0) + 1;
   if (s.games % 10 === 0) {
     s.graph.push(s.coins - 500 - s.loan);
     if (s.graph.length > 201) s.graph.shift();

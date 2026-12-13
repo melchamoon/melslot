@@ -8,15 +8,15 @@ import { asset } from "./files.js";
 // One audio context for gapless music, cabinet sounds and the drum pads.
 let ctx, master, music, fx, source, channel, activeMode, target, noise;
 let origin = 0;
-const bpm = { normal: 120, cz: 150, rush: 168, bonus: 180, upper: 192 };
-function soundtrack(s) {
+import { tracks } from "./tracks.js";
+export function soundtrack(s) {
   if (s.mode === "extra") return "cz";
   if (s.upper && ["rush", "bonus"].includes(s.mode)) return "upper";
   return s.mode;
 }
 export function beat(s) {
   const mode = soundtrack(s);
-  const ms = 60000 / bpm[mode];
+  const ms = 60000 / tracks[mode][1];
   const synced =
     activeMode === mode &&
     ctx?.state === "running" &&

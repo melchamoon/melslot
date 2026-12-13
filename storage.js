@@ -1,3 +1,4 @@
+import { library } from "./collection.js";
 import { initial, flags, roles } from "./game.js";
 export const key = "melslot.v1";
 const fallback = key + ".backup";
@@ -18,7 +19,7 @@ function decode(raw) {
   const saved = JSON.parse(raw);
   if (!saved?.s || !uint(saved.s.coins) || !uint(saved.s.games))
     throw Error("missing state");
-  const s = { ...initial(), ...saved.s };
+  const s = { ...initial(), ...saved.s, movies: library(saved.s) };
   for (const name of [
     "coins",
     "loan",

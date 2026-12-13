@@ -4,7 +4,8 @@ import { cues as cityCues, place, chapterIndex } from "./story.js";
 // The movie never owns game state. A missing codec, skipped clip or reload
 // must leave exactly the same result on the cabinet.
 const screen = document.querySelector(".lcd");
-const film = document.querySelector("video");
+const lcdFilm = document.querySelector(".lcd video");
+let film = lcdFilm;
 const cabinet = document.querySelector("main");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let finish,
@@ -61,15 +62,21 @@ export function endMovie() {
   cabinet.classList.remove("rainbow", "freeze");
   done();
 }
-film.onended = film.onerror = film.onclick = endMovie;
-export function playMovie(clip, done) {
+export function playMovie(clip, done, player = lcdFilm) {
   if (!clip) return;
-  if (motion.matches) {
+  if (motion.matches && player === lcdFilm) {
     chime(clip);
     return;
   }
   endMovie();
+  film = player;
   const current = () => done();
+  film.onended =
+    film.onerror =
+    film.onclick =
+      () => {
+        if (finish === current) endMovie();
+      };
   finish = current;
   premium = clip === "premium";
   if (premium) cabinet.classList.add("freeze");

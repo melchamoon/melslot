@@ -1,8 +1,152 @@
 import { asset } from "./files.js";
 import { chapters, chapterIndex } from "./story.js";
-import { speak, stopVoice, levels, unlock } from "./audio.js";
+import { clips } from "./collection.js";
+import { tracks } from "./tracks.js";
+import { playMovie } from "./show.js";
+import {
+  speak,
+  stopVoice,
+  levels,
+  unlock,
+  syncSound,
+  soundtrack,
+} from "./audio.js";
 export function gallery(s, dialog, save, sound) {
   const unlocked = chapterIndex(s);
+  const sections = [
+    ["stories", "物語", list],
+    ["theater", "演出図鑑", theater],
+    ["musicroom", "楽曲", soundRoom],
+  ];
+  function tabs(current) {
+    return (
+      '<nav class="library" aria-label="コレクション">' +
+      sections
+        .map(
+          ([id, label]) =>
+            '<button id="' +
+            id +
+            '" ' +
+            (id === current ? 'aria-current="page"' : "") +
+            ">" +
+            label +
+            "</button>",
+        )
+        .join("") +
+      "</nav>"
+    );
+  }
+  function wire() {
+    for (const [id, , render] of sections)
+      document.getElementById(id).onclick = () => {
+        syncSound(sound, s);
+        render();
+      };
+  }
+  function theater() {
+    stopVoice();
+    dialog(
+      "演出図鑑　" +
+        Object.keys(s.movies).length +
+        " / " +
+        Object.keys(clips).length,
+      tabs("theater") +
+        '<div class="shelf">' +
+        Object.entries(clips)
+          .map(([key, [title, hint]]) => {
+            const count = s.movies[key];
+            return (
+              '<button class="movie" data-clip="' +
+              key +
+              '" ' +
+              (count ? "" : "disabled") +
+              '><img alt="" src="' +
+              asset("posters/" + key + ".jpg") +
+              '"><b>' +
+              title +
+              "</b><small>" +
+              (count ? "▶　出現 " + count.toLocaleString() + " 回" : hint) +
+              "</small></button>"
+            );
+          })
+          .join("") +
+        "</div><p>遊技で出現した動画を何度でも再生できます。強制フラグでも解禁されます。</p>",
+    );
+    wire();
+    for (const btn of document.querySelectorAll(".movie:enabled"))
+      btn.onclick = () => screening(btn.dataset.clip);
+  }
+  function screening(key) {
+    if (!s.movies[key]) return;
+    dialog(
+      clips[key][0],
+      '<div class="preview"><img alt="" src="' +
+        asset("posters/" + key + ".jpg") +
+        '"><video id="screening" aria-label="収録映像" playsinline muted hidden></video></div>' +
+        '<div class="pager"><button id="back">一覧へ</button><button class="primary" id="again">もう一度</button></div>',
+    );
+    const again = document.getElementById("again");
+    const screen = document.getElementById("screening");
+    const back = document.getElementById("back");
+    back.onclick = () => {
+      theater();
+      document.querySelector('[data-clip="' + key + '"]').focus();
+    };
+    again.onclick = () => {
+      again.disabled = true;
+      unlock(sound, s);
+      playMovie(
+        key,
+        () => {
+          again.disabled = false;
+        },
+        screen,
+      );
+    };
+    again.click();
+  }
+  function soundRoom() {
+    stopVoice();
+    const enabled = sound && levels.music > 0;
+    dialog(
+      "サウンドルーム",
+      tabs("musicroom") +
+        "<p>" +
+        (enabled
+          ? "好きな曲を選んで試聴できます。"
+          : "試聴するにはサウンドとBGMをオンにしてください。") +
+        "</p>" +
+        Object.entries(tracks)
+          .map(
+            ([id, [title, bpm, label, jacket]]) =>
+              '<button class="track" data-track="' +
+              id +
+              '" ' +
+              (enabled ? "" : "disabled") +
+              '><img src="' +
+              asset("assets/" + jacket + ".jpg") +
+              '" alt=""><span><small>' +
+              label +
+              "　BPM " +
+              bpm +
+              "</small>" +
+              title +
+              '</span><i aria-hidden="true"></i></button>',
+          )
+          .join("") +
+        '<p class="credits">めるちゃも SLOT　Original Soundtrack</p>',
+    );
+    wire();
+    const tracksList = document.querySelectorAll(".track");
+    function play(id) {
+      if (!enabled) return;
+      for (const btn of tracksList)
+        btn.setAttribute("aria-pressed", String(btn.dataset.track === id));
+      unlock(sound, { mode: id });
+    }
+    for (const btn of tracksList) btn.onclick = () => play(btn.dataset.track);
+    play(soundtrack(s));
+  }
   function read(i) {
     stopVoice();
     const chapter = chapters[i];
@@ -52,21 +196,23 @@ export function gallery(s, dialog, save, sound) {
     stopVoice();
     dialog(
       "金ネームへの道　" + (unlocked + 1) + " / " + chapters.length,
-      chapters
-        .map(
-          (ch, i) =>
-            '<button class="chapter" ' +
-            (i > unlocked ? "disabled" : "") +
-            '><img alt="" src="' +
-            asset("assets/" + ch.image + ".jpg") +
-            '"><span><small>第' +
-            (i + 1) +
-            "話</small>" +
-            (i > unlocked ? ch.requirement : ch.title) +
-            "</span></button>",
-        )
-        .join(""),
+      tabs("stories") +
+        chapters
+          .map(
+            (ch, i) =>
+              '<button class="chapter" ' +
+              (i > unlocked ? "disabled" : "") +
+              '><img alt="" src="' +
+              asset("assets/" + ch.image + ".jpg") +
+              '"><span><small>第' +
+              (i + 1) +
+              "話</small>" +
+              (i > unlocked ? ch.requirement : ch.title) +
+              "</span></button>",
+          )
+          .join(""),
     );
+    wire();
     document
       .querySelectorAll(".chapter")
       .forEach((btn, i) => (btn.onclick = () => read(i)));
