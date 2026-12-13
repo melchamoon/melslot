@@ -43,3 +43,11 @@ main.legend .lcd #queued:not(:empty) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.lcd:has(#practiceBoard.double:not([hidden])) #queued:not(:empty) {
+  top: 15.4cqw;
+  line-height: 1.1;
+  padding: 0.45cqw 1cqw;
+}
+.lcd:has(#songSteps:not([hidden])) #queued:not(:empty) {
+  max-width: 19cqw;
+}

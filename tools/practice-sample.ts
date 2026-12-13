@@ -1,6 +1,11 @@
 import { initial, start, stop, borrow } from "../src/engine/game.ts";
 import { tapNote } from "../src/engine/attack.ts";
-import { inPractice, hints, challenges } from "../src/engine/practice.ts";
+import {
+  inPractice,
+  hints,
+  challenges,
+  practiceTotal,
+} from "../src/engine/practice.ts";
 import assert from "node:assert/strict";
 const games = Number(process.argv[2] ?? 3000000);
 const setting = ([1, 2, 3, 4, 5, 6] as const).find(
@@ -23,6 +28,17 @@ function count(key: string, win: boolean) {
   pair[0]++;
   if (win) pair[1]++;
   counts.set(key, pair);
+}
+// Group the sparse tails to make comparisons meaningful over a few
+// million games. The first half is also reported for each 16G route.
+function tally(
+  group: string,
+  total: ReturnType<typeof practiceTotal>,
+  win: boolean,
+) {
+  const { count: n, peak } = total;
+  count(group + " 最高 " + (hints[peak] || "白"), win);
+  count(group + " 発生 " + (n >= 7 ? "7回以上" : n + "回"), win);
 }
 let base = 0,
   boost = 0,
@@ -65,10 +81,16 @@ for (let i = 0; i < games; i++) {
     count(label, win);
     count(challenges[prev.track][0], win);
     count(label + " " + challenges[prev.track][0], win);
-    const top = Math.max(...prev.course.marks);
-    count("最高 " + (hints[top] || "白"), win);
-    const raises = prev.course.marks.filter(Boolean).length;
-    count("発生 " + (raises >= 4 ? "4回以上" : raises + "回"), win);
+    const { previous, marks, continued } = prev.course;
+    const total = practiceTotal(marks, previous);
+    tally("全体", total, win);
+    tally(label + " 通算", total, win);
+    if (previous) {
+      const route = continued === "retry" ? "8G失敗後" : "8G通過後";
+      count("16G " + route, win);
+      tally("16G " + route + " 通算", total, win);
+      tally("16G " + route + " 前半", practiceTotal(previous), win);
+    }
   }
 }
 const fmt = (v: number) => Math.round(v * 100) / 100;

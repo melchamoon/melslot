@@ -33,9 +33,16 @@ function isPause(v: unknown): v is DebugPreferences["autoPause"] {
 function restored(flag: Flag, raw: unknown) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const { plan, data } = describe(flag, raw);
+  // Older direct second-half reservations could only start with a white
+  // first block. A partially saved or out-of-range block is still invalid.
+  const legacy = !Object.keys(raw).some((key) => key.startsWith("markFirst"));
   if (
     !plan ||
-    !Object.keys(data).every((key) => Reflect.get(raw, key) === data[key])
+    !Object.keys(data).every(
+      (key) =>
+        (legacy && key.startsWith("markFirst") && data[key] === "0") ||
+        Reflect.get(raw, key) === data[key],
+    )
   )
     return undefined;
   return data;

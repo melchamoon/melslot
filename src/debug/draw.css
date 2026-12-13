@@ -138,6 +138,21 @@
   font-size: 12px;
   --ink: white;
 }
+.draw-boundary {
+  order: 1;
+  color: #d3cfde;
+}
+.draw-boundary span {
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  border: 1px dashed #8e86a9;
+  border-radius: 8px;
+  font-size: 14px;
+}
+#drawFields :is(select, input) {
+  scroll-margin-block-start: 60px;
+}
 .draw-mark[data-level="1"] {
   --ink: #62b0ff;
 }

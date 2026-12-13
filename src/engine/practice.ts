@@ -45,7 +45,8 @@ export function inPractice(cue: Cue) {
 function retrying(cue: Cue) {
   return cue.course?.target === 8 && cue.course.route === "retry";
 }
-function winsHere(cue: Cue) {
+// A retry can lose its first song and still win the whole practice.
+function clearsThisSong(cue: Cue) {
   return !!cue.prize && !retrying(cue);
 }
 export function challengeTrack(win: boolean, r: number): Cue["track"] {
@@ -86,6 +87,22 @@ function hint(win: boolean, r: number): Hint {
   if (win) return r < 0.48 ? 0 : r < 0.75 ? 1 : r < 0.93 ? 2 : 3;
   return r < 0.8 ? 0 : r < 0.956 ? 1 : r < 0.994 ? 2 : 3;
 }
+// The two white checkpoints and the time spent playing a song never
+// contribute. Only settled lamps are public, even with a draw in progress.
+export function practiceTotal(
+  marks: readonly Hint[],
+  previous: readonly Hint[] = [],
+) {
+  let count = 0;
+  let peak: Hint = 0;
+  for (const row of [previous, marks]) {
+    for (const mark of row.slice(0, 7)) {
+      if (mark) count++;
+      if (peak < mark) peak = mark;
+    }
+  }
+  return { count, peak };
+}
 function secondHalf(c: Cue, marks: Hint[]): Cue {
   return {
     ...c,
@@ -104,7 +121,7 @@ function secondHalf(c: Cue, marks: Hint[]): Cue {
 function practiceStep(c: Cue, rng: Random, forced?: Hint): Cue {
   const stage = c.course!;
   const mark =
-    c.left === 1 ? 0 : (forced ?? stage.nextHint ?? hint(winsHere(c), rng()));
+    c.left === 1 ? 0 : (forced ?? stage.nextHint ?? hint(!!c.prize, rng()));
   const marks = [...stage.marks, mark];
   if (c.left === 1 && stage.route === "skip") return secondHalf(c, marks);
   const next = { ...stage, marks };
@@ -113,7 +130,7 @@ function practiceStep(c: Cue, rng: Random, forced?: Hint): Cue {
     ...c,
     track:
       c.left === 1
-        ? (stage.fixedTrack ?? challengeTrack(winsHere(c), rng()))
+        ? (stage.fixedTrack ?? challengeTrack(clearsThisSong(c), rng()))
         : c.track,
     left: c.left === 1 ? 3 : c.left - 1,
     course: next,

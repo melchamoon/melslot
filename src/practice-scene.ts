@@ -4,21 +4,30 @@ import {
   hintColors,
   hints,
   inPractice,
+  practiceTotal,
 } from "./engine/practice.ts";
-import type { Cue, GameState } from "./engine/types.ts";
+import type { Cue, GameState, Hint } from "./engine/types.ts";
 
 const phrases = {
   drum: ["ビート", "フィル", "シンバル"],
   guitar: ["リフ", "ソロ", "ワイリング"],
   duo: ["ドラム", "ギター", "ユニゾン"],
 };
-const rail = $("practiceRail");
-const lamps = Array.from({ length: 8 }, () => {
-  const lamp = document.createElement("span");
-  lamp.setAttribute("role", "listitem");
-  rail.append(lamp);
-  return lamp;
-});
+function row(id: string) {
+  const root = $(id);
+  const lamps = Array.from({ length: 8 }, () => {
+    const lamp = document.createElement("span");
+    lamp.setAttribute("role", "listitem");
+    root.append(lamp);
+    return lamp;
+  });
+  return { root, lamps };
+}
+const board = $("practiceBoard");
+const previous = row("practicePrevious");
+const rail = row("practiceRail");
+const total = $("practiceTotal");
+const totalCount = element("b", total);
 const result = $("practiceResult");
 const sub = element("span", result);
 const title = element("b", result);
@@ -36,15 +45,13 @@ export function practiceCount(c: Cue, running: boolean) {
   return target - c.left + Number(running) + " / " + target + " G";
 }
 
-function lightRail(c: Cue, running: boolean) {
-  const stage = c.course;
-  rail.hidden = !stage;
-  if (!stage) return;
-  // Show the complete 1–8 record during the transition. The next lever
-  // changes all eight positions together and starts at number 9.
-  const back = !running && !stage.marks.length && stage.continued;
-  const marks = (back && stage.previous) || stage.marks;
-  const offset = back ? 0 : stage.target - 8;
+function lightRow(
+  { lamps, root }: ReturnType<typeof row>,
+  marks: Hint[],
+  offset: 0 | 8,
+  running: boolean,
+) {
+  root.setAttribute("aria-label", offset ? "練習 9〜16G" : "練習 1〜8G");
   for (const [i, lamp] of lamps.entries()) {
     const n = i + offset + 1;
     const mark = marks[i];
@@ -59,6 +66,23 @@ function lightRail(c: Cue, running: boolean) {
       n + "G　" + (name ?? (active ? "練習中" : "未消化")),
     );
   }
+}
+function lightRail(stage: Cue["course"], running: boolean) {
+  board.hidden = !stage;
+  if (!stage) return;
+  const first = stage.previous;
+  board.classList.toggle("double", !!first);
+  previous.root.hidden = total.hidden = !first;
+  lightRow(rail, stage.marks, first ? 8 : 0, running);
+  if (!first) return;
+  lightRow(previous, first, 0, false);
+  const { count, peak } = practiceTotal(stage.marks, first);
+  totalCount.textContent = count + "回";
+  total.dataset.color = hintColors[peak];
+  total.setAttribute(
+    "aria-label",
+    "チャンスアップ合計" + count + "回" + (peak ? "　最高 " + hints[peak] : ""),
+  );
 }
 function review(c: Cue) {
   const stage = c.course!;
@@ -81,14 +105,13 @@ export function displayPractice(cabinet: HTMLElement, s: GameState) {
   const badge = training && !s.spin && review(c);
   result.hidden = !badge;
   steps.hidden = !c || !!training;
-  rail.hidden = !c;
+  lightRail(c ? c.course : undefined, !!s.spin);
   cabinet.dataset.practice = training
     ? String(c.course?.target)
     : c
       ? "song"
       : "";
   if (!c) return;
-  lightRail(c, !!s.spin);
   if (badge) {
     result.dataset.color = badge[0];
     title.textContent = badge[1];

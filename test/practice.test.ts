@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { inPractice, highRoll, validCue } from "../src/engine/practice.ts";
+import {
+  inPractice,
+  highRoll,
+  validCue,
+  practiceTotal,
+} from "../src/engine/practice.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -144,6 +149,57 @@ await test("8G通過と1曲目失敗からの続行の区別を、16Gの最後�
     if (flag === "fail16") assert.match(s.message, /未クリア/);
     assert.equal(s.cue, null);
   }
+});
+await test("16Gは前半のチャンスアップも合算。8Gの失敗経由でも前半から最終当落を示唆", () => {
+  for (const win of [false, true]) {
+    let s = initial();
+    spin(s, "retry16");
+    assert(s.cue);
+    if (!win) s.cue.prize = "";
+    // This draw gives green on a winning course, blue on a losing one.
+    for (let i = 0; i < 8; i++) spin(s, "miss", 0.8);
+    const first = [...Array<1 | 2>(7).fill(win ? 2 : 1), 0];
+    assert.deepEqual(s.cue?.course?.marks, first);
+    // The first song still follows the losing distribution on a retry.
+    assert.equal(s.cue?.track, "guitar");
+    play(s, 3);
+    s = restore(s);
+    assert.deepEqual(s.cue?.course?.previous, first);
+    assert(start(s, "strong", () => 0.1));
+    assert(stop(s, 1));
+    s = restore(s);
+    assert.deepEqual(s.cue?.course?.marks, []);
+    assert.deepEqual(s.spin?.cue?.course?.previous, first);
+    assert(stop(s, 0));
+    assert(stop(s, 2));
+    assert.equal(s.cue?.prize, win ? "high" : "cz");
+    assert.deepEqual(s.cue?.course?.previous, first);
+    spin(s, "excellent");
+    play(s, 6);
+    const stage = restore(s).cue?.course;
+    assert(stage);
+    assert.deepEqual(stage.previous, first);
+    assert.equal(stage.marks[7], 0);
+    assert.deepEqual(practiceTotal(stage.marks, stage.previous), {
+      count: 13,
+      peak: 3,
+    });
+  }
+});
+await test("合計は2段の消化済みの色だけを数える。前半の最強色と未消化枠を維持", () => {
+  assert.deepEqual(practiceTotal([]), { count: 0, peak: 0 });
+  assert.deepEqual(practiceTotal([1, 2], [3, 0, 0, 0, 0, 0, 0, 0]), {
+    count: 3,
+    peak: 3,
+  });
+  assert.deepEqual(practiceTotal([0, 1, 0], [0, 0, 0, 0, 0, 0, 0, 0]), {
+    count: 1,
+    peak: 1,
+  });
+  assert.deepEqual(
+    practiceTotal([3, 3, 3, 3, 3, 3, 3, 0], [2, 2, 2, 2, 2, 2, 2, 0]),
+    { count: 14, peak: 3 },
+  );
 });
 await test("曲ごとの3Gは各停止で異なる会話。字幕を切っても選曲・成否は変わらない", () => {
   const lines = new Set<string>();

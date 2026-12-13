@@ -65,6 +65,26 @@ function readDraft(form: HTMLFormElement) {
     if (typeof value === "string") data[key] = value;
   return data;
 }
+function marksBlock(
+  container: HTMLElement,
+  block: "previous" | "later" | "current",
+) {
+  const heading = document.createElement("p");
+  heading.textContent =
+    block === "previous"
+      ? "前半の目盛り（8G目は白固定）"
+      : block === "later"
+        ? "後半の目盛り"
+        : "消化済みの目盛り";
+  const marks = document.createElement("div");
+  marks.dataset.block = block;
+  marks.className = "draw-marks";
+  if (block === "previous")
+    marks.innerHTML =
+      '<span class="draw-mark draw-boundary">8G<span>白</span></span>';
+  container.append(heading, marks);
+  return marks;
+}
 function fieldList(flag: Flag, details: Draft) {
   const { fields, plan } = describe(flag, details);
   const container = $("drawFields");
@@ -78,6 +98,7 @@ function fieldList(flag: Flag, details: Draft) {
         : "第3停止後に指定した状態へ移ります。";
   container.append(text);
   let marks: HTMLElement | undefined;
+  const later = plan?.zone === "practice" && !!plan.details.previous;
   for (const field of fields) {
     const label = document.createElement("label");
     label.textContent = field.label;
@@ -102,13 +123,12 @@ function fieldList(flag: Flag, details: Draft) {
     control.value = field.value;
     label.append(control);
     if (mark) {
-      if (!marks) {
-        const heading = document.createElement("p");
-        heading.textContent = "消化済みの目盛り";
-        marks = document.createElement("div");
-        marks.className = "draw-marks";
-        container.append(heading, marks);
-      }
+      const block = field.id.startsWith("markFirst")
+        ? "previous"
+        : later
+          ? "later"
+          : "current";
+      if (marks?.dataset.block !== block) marks = marksBlock(container, block);
       label.dataset.level = field.value;
       marks.append(label);
     } else container.append(label);
@@ -137,6 +157,23 @@ function detailSummary(flag: Flag, details: Draft) {
     .join(" ・ ");
 }
 
+// When crossing 8G in the editor, keep the colors on the same game numbers.
+function changeBlock(data: Draft, id: string) {
+  if (id !== "draw-game" && id !== "draw-songGame") return;
+  const previous = Object.hasOwn(data, "markFirst0");
+  const later = Number(data.game) > 8;
+  if (id === "draw-songGame" && data.songGame !== "0")
+    data.game = later ? "16" : "8";
+  if (previous === later) return;
+  for (let i = 0; i < 7; i++) {
+    const key = "mark" + i;
+    const first = "markFirst" + i;
+    if (later) {
+      data[first] = data[key] ?? "0";
+      delete data[key];
+    } else data[key] = data[first];
+  }
+}
 export function setupDraw(prefs: DebugPreferences, commit: () => void) {
   const buttons =
     document.querySelectorAll<HTMLButtonElement>("[data-force-group]");
@@ -175,7 +212,14 @@ export function setupDraw(prefs: DebugPreferences, commit: () => void) {
     const node = event.target;
     if (!(node instanceof HTMLSelectElement) || !isFlag(choices.value)) return;
     const id = node.id;
-    fieldList(choices.value, readDraft(form));
+    const mark = node.closest<HTMLElement>(".draw-mark");
+    if (mark) {
+      mark.dataset.level = node.value;
+      return;
+    }
+    const draft = readDraft(form);
+    changeBlock(draft, id);
+    fieldList(choices.value, draft);
     document.getElementById(id)?.focus({ preventScroll: true });
   };
   form.onsubmit = (event) => {

@@ -208,3 +208,63 @@ await test("改変された設定・形式違いの値は復元せず、設定�
     undefined,
   );
 });
+
+await test("後半へ直接入る両経路で前半7色と白い区切りを保持し、後半・課題曲の目盛りと混在しない", () => {
+  const colors = ["3", "1", "0", "2", "1", "2", "3"];
+  const fields = Object.fromEntries(
+    colors.map((value, i) => ["markFirst" + i, value]),
+  );
+  for (const route of ["skip", "retry"]) {
+    for (const game of [9, 12, 16]) {
+      const details = {
+        ...fields,
+        route,
+        game: String(game),
+        mark0: "1",
+        mark6: "2",
+      };
+      const practice = setup("practice16", details).cue?.course;
+      assert.deepEqual(practice?.previous, [3, 1, 0, 2, 1, 2, 3, 0]);
+      assert.equal(practice?.continued, route);
+      assert.deepEqual(
+        practice?.marks,
+        [1, 0, 0, 0, 0, 0, 2].slice(0, game - 9),
+      );
+    }
+    const song = setup("songGuitar", {
+      ...fields,
+      route,
+      game: "16",
+      songGame: "2",
+      mark0: "2",
+      mark6: "1",
+    }).cue;
+    assert.equal(song?.left, 2);
+    assert.deepEqual(song?.course?.previous, [3, 1, 0, 2, 1, 2, 3, 0]);
+    assert.deepEqual(song?.course?.marks, [2, 0, 0, 0, 0, 0, 1, 0]);
+    assert.equal(song?.course?.continued, route);
+  }
+  const early = setup("practice8", { ...fields, game: "6", mark0: "3" });
+  assert.equal(early.cue?.course?.previous, undefined);
+  assert.deepEqual(early.cue?.course?.marks, [3, 0, 0, 0, 0]);
+});
+
+await test("旧予約の前半は白で移行し、改変された色や欠けた前半は受理しない", () => {
+  const prefs = queued("retry16", { game: "15", hint: "2", mark5: "3" });
+  const original = prefs.details!;
+  const legacy = Object.fromEntries(
+    Object.entries(original).filter(([key]) => !key.startsWith("markFirst")),
+  );
+  const migrated = restored(initial(), { ...prefs, details: legacy });
+  assert.deepEqual(migrated.debug.details, original);
+  assert(startDebug(migrated.s, migrated.debug));
+  complete(migrated.s, migrated.debug);
+  const course = migrated.s.cue?.course;
+  assert.deepEqual(course?.previous, [0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(course?.marks[5], 3);
+  assert.equal(course?.nextHint, 2);
+  for (const value of ["9", "", undefined]) {
+    const debug = { ...prefs, details: { ...original, markFirst4: value } };
+    assert.equal(debugPreferences({ debug }).details, undefined);
+  }
+});

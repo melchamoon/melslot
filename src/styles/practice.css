@@ -1,12 +1,10 @@
-/* A row of numbered lamps stays on the glass from the first practice
-   game through the last note. The active slot is still unlit. */
+/* Keep the first eight lamps visible throughout the second half and its song. */
 main[data-zone="chance"][data-practice] .lcd:after {
   box-shadow: inset 0 0 3cqw #06132580;
 }
-#practiceRail:not([hidden]) {
+#practiceBoard:not([hidden]) {
   position: absolute;
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
   width: 94%;
   left: 3%;
   top: 1.6cqw;
@@ -19,7 +17,38 @@ main[data-zone="chance"][data-practice] .lcd:after {
     0 0.75cqw 1.8cqw #060e2199;
   transform: skew(-9deg);
 }
-#practiceRail span {
+#practiceBoard.double {
+  grid-template-columns: minmax(0, 1fr) 16%;
+  gap: 0.7cqw 1.2cqw;
+}
+#practiceBoard [role="list"]:not([hidden]) {
+  display: grid;
+  gap: 0.8cqw;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+#practiceBoard.double span {
+  line-height: 4.75cqw;
+}
+#practiceTotal:not([hidden]) {
+  grid-area: 1 / 2 / 3 / 3;
+  text-align: center;
+  display: grid;
+  place-content: center;
+  color: #fff;
+  font-size: 3.1cqw;
+  font-weight: 850;
+  line-height: 1.15;
+  background: #101930;
+  border: 0.5cqw solid var(--led);
+  border-radius: 0.7cqw;
+  box-shadow: inset 0 0 2.1cqw color-mix(in srgb, var(--led) 33%, transparent);
+}
+#practiceTotal b {
+  font-size: 4.4cqw;
+  line-height: 1;
+  color: var(--led);
+}
+#practiceBoard span {
   position: relative;
   font:
     900 3.65cqw / 5.3cqw Arial,
@@ -30,19 +59,19 @@ main[data-zone="chance"][data-practice] .lcd:after {
   box-shadow: inset 0 0 0 0.28cqw #50637d;
   border-radius: 0.45cqw;
 }
-#practiceRail [data-color="white"] {
+#practiceBoard [data-color="white"] {
   --led: #f4f9ff;
 }
-:is(#practiceRail span, #practiceResult)[data-color="blue"] {
+:is(#practiceBoard [data-color], #practiceResult)[data-color="blue"] {
   --led: #36b0ff;
 }
-:is(#practiceRail span, #practiceResult)[data-color="green"] {
+:is(#practiceBoard [data-color], #practiceResult)[data-color="green"] {
   --led: #47e681;
 }
-:is(#practiceRail span, #practiceResult)[data-color="red"] {
+:is(#practiceBoard [data-color], #practiceResult)[data-color="red"] {
   --led: #ff414b;
 }
-#practiceRail span:not([data-color=""]) {
+#practiceBoard span:not([data-color=""]) {
   color: #08182a;
   background:
     linear-gradient(#fff9, transparent 36%, #0001 66%, #fff4), var(--led);
@@ -138,8 +167,11 @@ main[data-zone="chance"][data-practice] .lcd:after {
   font-weight: 900;
   font-size: 3.2cqw;
 }
-#practiceRail:not([hidden]) ~ #songSteps {
+#practiceBoard:not([hidden]) ~ #songSteps {
   top: 10.2cqw;
+}
+#practiceBoard.double:not([hidden]) ~ #songSteps {
+  top: 14.8cqw;
 }
 #songSteps span {
   flex: 1;

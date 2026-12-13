@@ -97,11 +97,17 @@ function practice(flag: Flag, f: Form): PracticeDetails {
     !songGame && game % 8
       ? f.pick<"auto" | Hint>("hint", "次の目盛り", [auto, ...colors])
       : "auto";
+  const previous =
+    game > 8
+      ? Array.from({ length: 7 }, (_, i) =>
+          f.pick("markFirst" + i, i + 1 + "G", colors),
+        )
+      : undefined;
   const count = songGame ? 7 : (game - 1) % 8;
   const marks: Hint[] = Array.from({ length: count }, (_, i) =>
     f.pick("mark" + i, (game > 8 ? 9 : 1) + i + "G", colors),
   );
-  return { game, route, prize, track, songGame, hint, marks };
+  return { game, route, prize, track, songGame, hint, previous, marks };
 }
 
 function session(kind: CZPreset["kind"], f: Form) {

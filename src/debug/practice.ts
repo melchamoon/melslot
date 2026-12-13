@@ -11,6 +11,7 @@ export interface PracticeDetails {
   prize?: Cue["prize"];
   track?: "auto" | Cue["track"];
   marks?: Hint[];
+  previous?: Hint[];
   hint?: "auto" | Hint;
   songGame?: 0 | 1 | 2 | 3;
 }
@@ -36,7 +37,10 @@ function configure(c: Cue, d: PracticeDetails): Cue {
     route: target === 16 || (song && route === "skip") ? "short" : route,
   };
   if (target === 16) {
-    course.previous = c.course?.previous ?? [0, 0, 0, 0, 0, 0, 0, 0];
+    const previous = d.previous ?? c.course?.previous;
+    course.previous = Array.from({ length: 8 }, (_, i) =>
+      i < 7 ? (previous?.[i] ?? 0) : 0,
+    );
     course.continued = route === "retry" ? "retry" : "skip";
   }
   if (fixedTrack) course.fixedTrack = fixedTrack;

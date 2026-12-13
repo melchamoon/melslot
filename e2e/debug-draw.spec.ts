@@ -45,6 +45,9 @@ test("後半の練習回数・目盛りを指定し、予約前と回転途中�
     track: "guitar",
     prize: "high",
     hint: "3",
+    markFirst0: "3",
+    markFirst2: "1",
+    markFirst6: "2",
     mark0: "1",
     mark1: "2",
     mark2: "3",
@@ -53,6 +56,9 @@ test("後半の練習回数・目盛りを指定し、予約前と回転途中�
   await openDebug(page, "draw");
   await expect(page.locator("#force")).toHaveValue("retry16");
   await expect(page.locator("#drawSummary")).toContainText("12 G");
+  await expect(page.locator("#draw-markFirst0")).toHaveValue("3");
+  await expect(page.locator("#draw-markFirst2")).toHaveValue("1");
+  await expect(page.locator("#draw-markFirst6")).toHaveValue("2");
   await expect(page.locator("#draw-mark2")).toHaveValue("3");
   await page.locator("#draw-mark2").scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("practice-options.png") });
@@ -70,12 +76,22 @@ test("後半の練習回数・目盛りを指定し、予約前と回転途中�
     course: {
       target: 16,
       marks: [1, 2, 3],
+      previous: [3, 0, 1, 0, 0, 0, 2, 0],
       continued: "retry",
       fixedTrack: "guitar",
       nextHint: 3,
     },
   });
   expect(after.debug?.force).toEqual("boost");
+  const first = page.locator("#practicePrevious span");
+  await expect(first).toHaveCount(8);
+  await expect(first.first()).toHaveAttribute("data-color", "red");
+  await expect(first.last()).toHaveAttribute("data-color", "white");
+  await expect(page.locator("#practiceTotal")).toContainText("6回");
+  const board = await page.locator("#practiceBoard").boundingBox();
+  const queued = await page.locator("#queued").boundingBox();
+  if (!board || !queued) throw Error("missing practice or queue");
+  expect(queued.y).toBeGreaterThanOrEqual(board.y + board.height);
   await play(page);
   expect((await read(page)).s.boost).toBe(18);
 });
@@ -181,4 +197,62 @@ test("擬似導光板は遊技記録に影響せず単独で一度だけ点灯�
   await expect(plate).toHaveCount(1);
   await expect(plate).toHaveCount(0);
   expect(await read(page)).toEqual(before);
+});
+
+test("小画面で8G分岐を切り替え、前半の色を後半直行・再読込・オート中も保持する", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await selectFlag(page, "practice16");
+  await page.check("#useDetails");
+  await page.selectOption("#draw-game", "8");
+  await page.selectOption("#draw-mark0", "1");
+  await page.selectOption("#draw-mark3", "2");
+  await page.selectOption("#draw-mark6", "3");
+  await page.selectOption("#draw-game", "16");
+  const front = page.locator('.draw-marks[data-block="previous"]');
+  await expect(front.locator("select")).toHaveCount(7);
+  await expect(front.locator(".draw-boundary")).toContainText("8G白");
+  await expect(page.locator("#draw-markFirst6")).toHaveValue("3");
+  await expect(page.locator("#draw-mark0")).toHaveValue("0");
+  await page.selectOption("#draw-route", "retry");
+  await page.selectOption("#draw-route", "skip");
+  await page.selectOption("#draw-game", "9");
+  await expect(page.locator("#draw-mark0")).toHaveCount(0);
+  await expect(page.locator("#draw-markFirst0")).toHaveValue("1");
+  await expect(page.locator("#draw-markFirst3")).toHaveValue("2");
+  const seventh = page.locator("#draw-markFirst6");
+  await seventh.scrollIntoViewIfNeeded();
+  await seventh.click({ trial: true });
+  await seventh.selectOption("3");
+  await expect(seventh).toBeInViewport();
+  expect(
+    await page
+      .locator("#debug-draw")
+      .evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: info.outputPath("color-options-mobile.png") });
+  await page.click("#queueFlag");
+  await play(page);
+  await page.reload();
+  await expect(page.locator("#practicePrevious span")).toHaveCount(8);
+  await expect(page.locator("#practiceTotal")).toContainText("3回");
+  const prior = [1, 0, 0, 2, 0, 0, 3, 0];
+  expect((await read(page)).s.cue?.course).toMatchObject({
+    previous: prior,
+    continued: "skip",
+    marks: [],
+  });
+  await page.evaluate(() => {
+    Math.random = () => 0.98;
+  });
+  await openDebug(page, "run");
+  await page.selectOption("#autoSpeed", "4");
+  await page.selectOption("#autoLimit", "10");
+  await page.click("#auto");
+  await expect(page.locator("#games")).toHaveText("11", { timeout: 10_000 });
+  await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
+  const after = await read(page);
+  expect(after.s.cue?.course?.previous).toEqual(prior);
+  expect(after.s.cue?.left).toBe(1);
 });
