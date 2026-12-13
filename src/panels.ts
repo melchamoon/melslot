@@ -1,4 +1,5 @@
 import { debugBuild } from "./build.ts";
+import { credits } from "./credits.ts";
 import { displayMenu, bindDisplayMenu } from "./display-controls.ts";
 import { atTracks, tracks } from "./tracks.ts";
 import { instruments } from "./chart.ts";
@@ -243,8 +244,13 @@ export function settings(
             "</output></label>",
         )
         .join("") +
+      credits() +
       '<button class="primary" id="ok">戻る</button>',
   );
+  const notices = element(HTMLDetailsElement, "#credits");
+  notices.ontoggle = () => {
+    if (notices.open) notices.scrollIntoView({ block: "start" });
+  };
   bindDisplayMenu();
   $("story").onclick = () => gallery(s, dialog, save, sound);
   const back = () => settings(s, dialog, save, sound);

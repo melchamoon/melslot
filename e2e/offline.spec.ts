@@ -1,9 +1,12 @@
+import { observeBank, expectBank } from "./sample-bank.ts";
 import { test, expect } from "./fixtures.ts";
 test("通信がなくてもリロードして動画付きでプレイ", async ({
   page,
   context,
 }) => {
   // A natural gold 7 with a DUAL DRIVE follow-up, without any debug UI.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(observeBank);
   await page.addInitScript(() => {
     Math.random = () => 0;
   });
@@ -34,4 +37,5 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
   await page.click("video");
   await page.reload();
   await expect(page.locator("#hits")).toHaveText("1");
+  await expectBank(page);
 });

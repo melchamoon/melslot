@@ -1,8 +1,19 @@
-import { defineConfig } from "vite";
+import { defineConfig, resolveConfig } from "vite";
 
-export default defineConfig(({ command, mode }) => ({
+// A custom fs.deny replaces Vite's list. Keep its full, version-specific
+// defaults for keys, credentials and local Git metadata.
+async function protectedFiles() {
+  const defaults = await resolveConfig(
+    { configFile: false, envDir: false },
+    "serve",
+  );
+  return [...defaults.server.fs.deny, "**/assets/source/se/**"];
+}
+
+export default defineConfig(async ({ command, mode }) => ({
   // Builds and browser tests can run alongside a live game.
   server: {
+    fs: command === "serve" ? { deny: await protectedFiles() } : undefined,
     watch: {
       ignored: [
         "**/dist-local/**",

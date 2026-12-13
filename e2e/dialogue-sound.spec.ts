@@ -1,0 +1,193 @@
+import type { Page } from "@playwright/test";
+import { forceDetails, forceNext } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+
+declare global {
+  interface Window {
+    bubbles: () => {
+      played: number;
+      active: number;
+      muted: boolean;
+      overlap: boolean;
+    };
+  }
+}
+// get.mp3 is the only mono sample near 1.28 s. Keep the actual decoder,
+// scheduling and zero-gain destination. Count starts, not DOM changes.
+function observeBubbles() {
+  const active = new Set<AudioBufferSourceNode>();
+  const ending = new WeakSet<AudioBufferSourceNode>();
+  let overlap = false;
+  let played = 0;
+  let muted = true;
+  window.bubbles = () => ({ played, active: active.size, muted, overlap });
+  const nodes = AudioBufferSourceNode.prototype;
+  nodes.stop = new Proxy(Reflect.get(nodes, "stop"), {
+    apply(fn, node: AudioBufferSourceNode, args: [number?]) {
+      if (!args[0] || args[0] <= node.context.currentTime + 0.04)
+        ending.add(node);
+      return Reflect.apply(fn, node, args);
+    },
+  });
+  nodes.start = new Proxy(Reflect.get(nodes, "start"), {
+    apply(
+      fn,
+      node: AudioBufferSourceNode,
+      args: Parameters<AudioBufferSourceNode["start"]>,
+    ) {
+      const sample = node.buffer;
+      if (
+        sample?.numberOfChannels === 1 &&
+        Math.abs(sample.duration - 1.28) < 0.09
+      ) {
+        const out = node.context.destination;
+        muted &&= out instanceof GainNode && out.gain.value === 0;
+        overlap ||= [...active].some((voice) => !ending.has(voice));
+        played++;
+        active.add(node);
+        node.addEventListener("ended", () => active.delete(node));
+      }
+      return Reflect.apply(fn, node, args);
+    },
+  });
+}
+const read = (page: Page) => page.evaluate(() => window.bubbles());
+const played = (page: Page, n: number) =>
+  expect
+    .poll(() => read(page))
+    .toMatchObject({ played: n, muted: true, overlap: false });
+async function talk(page: Page, lock = "0") {
+  await forceDetails(page, "high", { result: "miss", role: "replay", lock });
+  await page.click("#lowerPanel");
+}
+async function movie(page: Page) {
+  await forceNext(page, "episode");
+  await page.click("#lowerPanel");
+  for (const key of "123") await page.keyboard.press(key);
+}
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(observeBubbles);
+  await page.goto("/");
+});
+
+test("吹き出しが現れた時と話者の交代で各1回。メニュー、同じセリフ、再読込では鳴らない", async ({
+  page,
+}) => {
+  await talk(page);
+  const line = page.locator(".lyric");
+  await expect(line.locator("img")).toBeVisible();
+  const speaker = await line.getAttribute("data-actor");
+  await played(page, 1);
+  await page.keyboard.press("1");
+  await page.click("#menu");
+  await expect.poll(() => read(page)).toMatchObject({ active: 0 });
+  await page.click("#ok");
+  await expect(line).toHaveAttribute("data-actor", speaker!);
+  await page.keyboard.press("2");
+  await expect(line).not.toHaveAttribute("data-actor", speaker!);
+  await played(page, 2);
+  await page.reload();
+  await expect(line.locator("img")).toBeVisible();
+  await page.click("#sound");
+  await page.click("#sound");
+  await page.keyboard.press("3");
+  await expect(line).toBeEmpty();
+  await played(page, 0);
+});
+test("ロック中は吹き出しを待ち、全体ミュートとSEゼロで停止する", async ({
+  page,
+}) => {
+  await talk(page, "1");
+  await expect(page.locator("#lock")).toBeVisible();
+  await played(page, 0);
+  await page.keyboard.press("1");
+  await expect(page.locator(".lyric img")).toBeVisible();
+  await played(page, 1);
+  await page.click("#sound");
+  await page.keyboard.press("2");
+  await page.keyboard.press("3");
+  await page.click("#sound");
+  await page.click("#menu");
+  await page.locator("#fx").press("Home");
+  await expect(page.locator("#fx")).toHaveValue("0");
+  await page.click("#ok");
+  await talk(page);
+  await expect(page.locator(".lyric img")).toBeVisible();
+  for (const key of "123") await page.keyboard.press(key);
+  await expect
+    .poll(() => read(page))
+    .toEqual({ played: 1, active: 0, muted: true, overlap: false });
+});
+test("動画とシアターも字幕に同期。スキップで止まり、同じ字幕の再表示で重ならない", async ({
+  page,
+}) => {
+  await movie(page);
+  await expect(page.locator("#filmLine")).toContainText("名前見て");
+  await played(page, 1);
+  await page.click("#lowerPanel");
+  await expect(page.locator("#filmLine")).toBeEmpty();
+  await expect.poll(() => read(page)).toMatchObject({ active: 0 });
+  await page.click("#menu");
+  await page.click("#story");
+  await page.click("#theater");
+  await page.click('[data-clip="episode"]');
+  await expect(page.locator("#caption")).toContainText("名前見て");
+  await played(page, 2);
+  await page.click("#screening");
+  await expect
+    .poll(() => read(page))
+    .toEqual({ played: 2, active: 0, muted: true, overlap: false });
+});
+test("字幕オフでは会話SEを鳴らさず、途中で表示に戻しても同じ発話は無音", async ({
+  page,
+}) => {
+  await page.click("#menu");
+  await page.selectOption("#subtitles", "off");
+  await page.click("#ok");
+  await movie(page);
+  await expect(page.locator("#filmLine")).toContainText("名前見て");
+  await expect(page.locator("#filmLine")).toBeHidden();
+  await page.click("#lowerPanel");
+  await page.click("#menu");
+  await page.click("#story");
+  await page.click("#theater");
+  await page.click('[data-clip="episode"]');
+  await expect(page.locator("#caption")).toContainText("名前見て");
+  await page.click("#screening");
+  await page.click("#panel .close-button");
+  await played(page, 0);
+  await talk(page);
+  await expect(page.locator(".lyric")).toBeEmpty();
+  await page.click("#menu");
+  await page.selectOption("#subtitles", "on");
+  await page.click("#ok");
+  await expect(page.locator(".lyric img")).toBeVisible();
+  await page.keyboard.press("1");
+  await played(page, 0);
+  await page.keyboard.press("2");
+  await played(page, 1);
+});
+test("押し順ナビと演出結果は無音。続けて話者を切り替える時は前の効果音を止める", async ({
+  page,
+}) => {
+  await page.click("#menu");
+  await page.selectOption("#moviesMode", "off");
+  await page.click("#ok");
+  await forceNext(page, "at");
+  await page.click("#lowerPanel");
+  for (const key of "132") await page.keyboard.press(key);
+  await forceNext(page, "bell");
+  await page.click("#lowerPanel");
+  await expect(page.locator(".lyric")).toHaveText("数字の順に叩いて！");
+  for (const key of "123") await page.keyboard.press(key);
+  await played(page, 0);
+  await talk(page);
+  await played(page, 1);
+  await page.keyboard.press("1");
+  await page.keyboard.press("3");
+  await played(page, 2);
+  await page.keyboard.press("2");
+  await expect
+    .poll(() => read(page))
+    .toEqual({ played: 2, active: 0, muted: true, overlap: false });
+});

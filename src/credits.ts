@@ -1,0 +1,34 @@
+import { asset } from "./files.ts";
+
+export const soundCredit = "効果音：hitoshi by Senses Circuit";
+export const soundSource = "https://www.senses-circuit.com/";
+export const reelSource = "https://github.com/melchamoon/melzon";
+
+function creditLink(url: string, label: string, note = "") {
+  return (
+    '<a href="' +
+    url +
+    '" target="_blank" rel="noopener noreferrer" title="新しいタブで開く"><span>' +
+    label +
+    (note ? "<small>" + note + "</small>" : "") +
+    '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h7v7M20 4 10 14M9 5H4v15h15v-5"/></svg></a>'
+  );
+}
+
+export function credits() {
+  return (
+    '<details id="credits"><summary>著作権・クレジット</summary>' +
+    creditLink(soundSource, soundCredit) +
+    creditLink(
+      reelSource,
+      "図柄：melchamoon/melzon",
+      "ベル・チェリー・スイカ",
+    ) +
+    creditLink(
+      asset("fonts/OFL.txt"),
+      "書体：Dela Gothic One",
+      "Copyright 2020 The Dela Gothic Project Authors<br>SIL Open Font License 1.1",
+    ) +
+    "</details>"
+  );
+}

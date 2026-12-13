@@ -1,0 +1,257 @@
+import type { Page } from "@playwright/test";
+import { forceDetails, forceNext } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+
+type Cue = "power" | "reveal" | "freeze";
+declare global {
+  interface Window {
+    slotSamples: () => {
+      played: Cue[];
+      muted: boolean;
+      active: Cue[];
+      revealStops: number[];
+    };
+  }
+}
+
+// Inspect the actual decoded samples. The fixture still routes the last
+// gain to zero, including on reload. Skip music loops and 1 s hiss buffers.
+function observeSamples() {
+  Math.random = () => 0.98;
+  const playing = new Map<AudioBufferSourceNode, Cue>();
+  const played: Cue[] = [];
+  const revealStops: number[] = [];
+  let muted = true;
+  const source = AudioBufferSourceNode.prototype;
+  source.start = new Proxy(Reflect.get(source, "start"), {
+    apply(fn, node: AudioBufferSourceNode, args: number[]) {
+      const t = node.buffer?.duration ?? 0;
+      const cue =
+        Math.abs(t - 0.966) < 0.01
+          ? "freeze"
+          : Math.abs(t - 4.726) < 0.01
+            ? "reveal"
+            : Math.abs(t - 0.888) < 0.05
+              ? "power"
+              : null;
+      if (cue && !node.loop) {
+        const output = node.context.destination;
+        muted &&= output instanceof GainNode && output.gain.value === 0;
+        played.push(cue);
+        playing.set(node, cue);
+        node.addEventListener("ended", () => playing.delete(node));
+      }
+      return Reflect.apply(fn, node, args);
+    },
+  });
+  // A check for silence alone would pass after the 4.7 s clip ends naturally.
+  source.stop = new Proxy(Reflect.get(source, "stop"), {
+    apply(fn, node: AudioBufferSourceNode, args: number[]) {
+      if (playing.get(node) === "reveal") {
+        const now = node.context.currentTime;
+        revealStops.push((args[0] ?? now) - now);
+      }
+      return Reflect.apply(fn, node, args);
+    },
+  });
+  window.slotSamples = () => ({
+    played,
+    muted,
+    active: [...playing.values()],
+    revealStops,
+  });
+}
+
+const read = (page: Page) => page.evaluate(() => window.slotSamples());
+const history = (page: Page) =>
+  expect.poll(async () => (await read(page)).played);
+async function stopped(page: Page, played: Cue[]) {
+  await expect
+    .poll(() => read(page))
+    .toMatchObject({ played, active: [], muted: true });
+  if (played.includes("reveal")) {
+    const { revealStops } = await read(page);
+    expect(revealStops).toHaveLength(1);
+    expect(revealStops[0]).toBeLessThan(0.05);
+  }
+}
+async function press(page: Page, keys: string) {
+  for (const key of keys) await page.keyboard.press(key);
+}
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(observeSamples);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const epoch = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60_000);
+  await page.goto("/");
+});
+
+test("実際のFREEZE表示で1度鳴り、第3停止では導光板に引き継ぐ", async ({
+  page,
+}) => {
+  await forceDetails(page, "cz", { result: "now", lock: "3" });
+  await page.click("#lowerPanel");
+  await press(page, "1");
+  await expect(page.locator("#lock")).toContainText("LOCK 2");
+  await stopped(page, []);
+  await press(page, "2");
+  await expect(page.locator("#lock")).toContainText("FREEZE!!");
+  await history(page).toEqual(["freeze"]);
+  await press(page, "23");
+  await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
+  await stopped(page, ["freeze"]);
+});
+
+test("ロックの再表示・復帰でフリーズ音を二度鳴らさない", async ({ page }) => {
+  await forceNext(page, "lock");
+  await page.click("#lowerPanel");
+  await press(page, "31");
+  await history(page).toEqual(["freeze"]);
+  await page.click("#menu");
+  await page.click("#ok");
+  await stopped(page, ["freeze"]);
+  await page.reload();
+  await expect(page.locator("#lock")).toHaveText("FREEZE!!");
+  await press(page, "2");
+  await stopped(page, []);
+});
+
+test("復活時のENCOREと演出OFFではフリーズ音を鳴らさない", async ({ page }) => {
+  await forceDetails(page, "extra", { result: "revive" });
+  await page.click("#lowerPanel");
+  await press(page, "23");
+  await expect(page.locator("#lock")).toContainText("ENCORE!!");
+  await press(page, "1");
+  await page.click(".lcd > video");
+  await page.click("#menu");
+  await page.selectOption("#moviesMode", "off");
+  await page.click("#ok");
+  await forceNext(page, "lock");
+  await page.click("#lowerPanel");
+  await press(page, "12");
+  await expect(page.locator("#lock")).toBeHidden();
+  await press(page, "3");
+  await stopped(page, []);
+});
+
+test("高確突入の第3停止でのみ発音。予約、継続、復元では鳴らさず、次の突入で鳴る", async ({
+  page,
+}) => {
+  await forceDetails(page, "boost", { boost: "2" });
+  await stopped(page, []);
+  await page.click("#lowerPanel");
+  await press(page, "32");
+  await stopped(page, []);
+  await press(page, "1");
+  await expect(page.locator("#boost")).toBeVisible();
+  await history(page).toEqual(["power"]);
+  await forceNext(page, "common");
+  await page.click("#lowerPanel");
+  await press(page, "321");
+  await expect(page.locator("#boost")).toBeVisible();
+  await stopped(page, ["power"]);
+  await page.reload();
+  await expect(page.locator("#boost")).toBeVisible();
+  await forceNext(page, "miss");
+  await page.click("#lowerPanel");
+  await press(page, "123");
+  await expect(page.locator("#boost")).toBeHidden();
+  await stopped(page, []);
+  await forceNext(page, "strong");
+  await page.click("#lowerPanel");
+  await press(page, "123");
+  await expect(page.locator("#boost")).toBeVisible();
+  await history(page).toEqual(["power"]);
+});
+
+async function pendingReveal(page: Page, flag: "bonus" | "cz") {
+  await page.click("#menu");
+  await page.check("#manualBet");
+  await page.click("#ok");
+  await forceNext(page, flag);
+  await page.click("#lowerPanel");
+  await page.click("#lowerPanel");
+  await press(page, "231");
+  await page.click(".lcd > video");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "lever",
+  );
+  await stopped(page, []);
+  await page.click("#lowerPanel");
+  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
+  await history(page).toEqual(["reveal"]);
+  expect((await read(page)).revealStops).toHaveLength(0);
+}
+
+test("予告音は次のレバーで1度。7揃いで繰り返さず、本回転の停止を妨げない", async ({
+  page,
+}) => {
+  await pendingReveal(page, "bonus");
+  await page.clock.runFor(1790);
+  await expect(page.locator(".frame.awarded")).toHaveAttribute(
+    "data-reveal",
+    "red",
+  );
+  await page.clock.runFor(480);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  expect((await read(page)).revealStops).toHaveLength(0);
+  await press(page, "2");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await stopped(page, ["reveal"]);
+  await press(page, "13");
+  await page.click("#lowerPanel");
+  await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await stopped(page, ["reveal"]);
+});
+
+for (const action of ["skip", "menu"]) {
+  test(
+    "予告音を" +
+      (action === "skip" ? "スキップ" : "設定メニュー") +
+      "で止め、復帰や再読込で再生しない",
+    async ({ page }) => {
+      await pendingReveal(page, "cz");
+      if (action === "skip") await page.click("#lowerPanel");
+      else {
+        await page.click("#menu");
+        await page.click("#ok");
+      }
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      await stopped(page, ["reveal"]);
+      await page.reload();
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      await press(page, "1");
+      await stopped(page, []);
+    },
+  );
+}
+
+test("予告音の途中で消音し、音をオンに戻しても再開しない", async ({ page }) => {
+  await pendingReveal(page, "cz");
+  await page.click("#sound");
+  const stops = (await read(page)).revealStops;
+  expect(stops).toEqual([0]);
+  await page.click("#sound");
+  await stopped(page, ["reveal"]);
+});
+
+for (const setting of ["ミュート", "SEゼロ"]) {
+  test(setting + "では3段ロックの効果音を予約しない", async ({ page }) => {
+    if (setting === "ミュート") await page.click("#sound");
+    else {
+      await page.click("#menu");
+      await page.fill("#fx", "0");
+      await page.click("#ok");
+    }
+    await forceDetails(page, "cz", { result: "now", lock: "3" });
+    await page.click("#lowerPanel");
+    await press(page, "123");
+    await stopped(page, []);
+    if (setting === "ミュート") await page.click("#sound");
+    await stopped(page, []);
+  });
+}

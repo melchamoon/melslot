@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { extname } from "node:path";
 import { strict as assert } from "node:assert";
+import { soundCredit, soundSource, reelSource } from "../src/credits.ts";
 type Archive = Record<string, [mime: string, data: string]>;
 const mime: Record<string, string> = {
   ".png": "image/png",
@@ -10,6 +11,7 @@ const mime: Record<string, string> = {
   ".mp4": "video/mp4",
   ".mp3": "audio/mpeg",
   ".woff2": "font/woff2",
+  ".txt": "text/plain;charset=utf-8",
 };
 const files: Archive = {};
 for (const path of readdirSync("dist", { recursive: true, encoding: "utf8" })) {
@@ -46,7 +48,8 @@ function unpack(assets: Archive, styles: string) {
 }
 // Keep the notices in the document itself when the HTML is copied alone.
 const notices = [
-  "Bell, cherry and watermelon symbols from https://github.com/melchamoon/melzon",
+  soundCredit + " " + soundSource,
+  "Bell, cherry and watermelon symbols from " + reelSource,
   "Red and blue sevens redesigned with Gemini using the melzon symbols and the Melchamo mascot as references.",
   readFileSync("dist/fonts/OFL.txt", "utf8"),
 ]

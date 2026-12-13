@@ -1,4 +1,4 @@
-import { movieScore } from "./audio.ts";
+import { movieScore, playSample, stopSample } from "./audio.ts";
 import { $, element } from "./dom.ts";
 import { revealPositions, stopCount, wrap } from "./engine/reels.ts";
 import type { ReelReveal } from "./engine/types.ts";
@@ -31,6 +31,11 @@ export function reelReveal(reels: HTMLElement[], resume: () => void) {
     resume();
   }
 
+  function skip() {
+    stopSample("reveal");
+    finish();
+  }
+
   function release(to: number[], next: ReelReveal | null) {
     frame.dataset.reveal = "release";
     frame.classList.remove("flash");
@@ -49,7 +54,8 @@ export function reelReveal(reels: HTMLElement[], resume: () => void) {
     const durations = rank.map((place) => (flowers ? 420 + place * 90 : 360));
     frame.dataset.reveal = flowers ? "align" : "seven";
     frame.classList.remove("flash");
-    movieScore(flowers ? "wind" : "tick");
+    if (flowers) playSample("reveal");
+    else movieScore("tick");
     reels.forEach((reel, i) => {
       const cells = wrap(to[i] - from[i]) || stopCount;
       const strip = makeStrip(i, from[i], cells);
@@ -93,7 +99,7 @@ export function reelReveal(reels: HTMLElement[], resume: () => void) {
     );
   }
   motion.addEventListener("change", () => {
-    if (motion.matches && active) finish();
+    if (motion.matches && active) skip();
   });
   return {
     get active() {
@@ -106,6 +112,6 @@ export function reelReveal(reels: HTMLElement[], resume: () => void) {
       align(from, "session", reveal === "session" ? null : reveal);
     },
     cancel,
-    finish,
+    skip,
   };
 }

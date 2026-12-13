@@ -8,7 +8,7 @@ import type { Snapshot } from "./engine/types.ts";
 import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
 import { stageFilm } from "./stage-film.ts";
 import { showDemo } from "./opening.ts";
-import { showMotion } from "./effects.ts";
+import { showMotion, playStopSample, stopCabinetSamples } from "./effects.ts";
 import { reelReveal } from "./reel-reveal.ts";
 import { leaveSession } from "./session.ts";
 import { transferPanel } from "./transfer.ts";
@@ -97,6 +97,7 @@ function save() {
 window.addEventListener("storage", (e) => {
   if (e.key !== key || !load()) return;
   reveal.cancel();
+  stopCabinetSamples();
   clearSceneChange();
   clearLightGuide();
   debug?.stop();
@@ -118,8 +119,9 @@ function update() {
   clearTimeout(autoTimer);
   if (s.spin || s.bet || automatic() || $("panel").open || document.hidden)
     clearSceneChange();
-  if (showing() || $("panel").open || document.hidden || !s.spin)
-    reveal.cancel();
+  const paused = showing() || $("panel").open || document.hidden;
+  if (paused || !s.spin) reveal.cancel();
+  if (paused) stopCabinetSamples();
   for (const id of ["games", "at", "hits", "coins", "pay"] as const)
     $(id).textContent = s[id].toLocaleString();
   $("sound").setAttribute("aria-pressed", String(sound));
@@ -163,6 +165,7 @@ function update() {
   $("signalLamp").dataset.light = signal;
   $("signalLamp").textContent =
     signal === "victory" ? "V  LIVE !!" : "♪  CHANCE";
+  const lock = showMotion(s, reveal.active);
   setScene(s, reveal.active);
   stageFilm(s, showing() || $("panel").open || !$("recap").hidden || speed > 1);
   stops.forEach((b, i) => {
@@ -177,7 +180,6 @@ function update() {
     );
     if (!reveal.active) drawReel(s, reels[i], i, running);
   });
-  const lock = showMotion(s, reveal.active);
   paintControls(action());
   const next = debug?.refresh({ lock });
   if (next !== undefined && !$("panel").open && !showing() && !reveal.active)
@@ -187,7 +189,7 @@ function play() {
   if ($("panel").open) return;
   const auto = automatic();
   const command = action();
-  if (command === "skip") return reveal.active ? reveal.finish() : endMovie();
+  if (command === "skip") return reveal.active ? reveal.skip() : endMovie();
   if (command === "stop") return stopNext();
   if (command === "credit") return credit();
   if (command === "push" && s.attack) {
@@ -213,6 +215,7 @@ function play() {
   const pending = s.pendingReveal;
   const from = pending ? s.positions.slice() : null;
   if (!(debug ? debug.startSpin() : start(s))) return;
+  stopCabinetSamples();
   clearLightGuide();
   strikeLever();
   if (!auto) feedback(s, "lever");
@@ -247,6 +250,7 @@ function halt(i: number) {
     unlock(sound, s);
   }
   const spin = s.spin;
+  const wasBoosted = s.mode === "normal" && s.boost > 0;
   const prior = {
     hits: s.hits,
     mode: s.mode,
@@ -256,6 +260,7 @@ function halt(i: number) {
   };
   playLane(i, part, s);
   if (!stop(s, i, auto ? undefined : reelTime(reels[i]))) return;
+  stopCabinetSamples();
   const change = !s.spin && !auto ? captureSceneChange(s) : undefined;
   const announced = confirmed(prior, spin, s);
   if (!s.spin) {
@@ -288,6 +293,7 @@ function halt(i: number) {
   }
   save();
   update();
+  playStopSample(wasBoosted);
   change?.();
   if (lightsOnAward(prior, spin, s))
     playLightGuide({ light: s.moviesMode === "major", shortFallback: true });

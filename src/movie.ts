@@ -10,7 +10,14 @@ import type { Clip } from "./engine/types.ts";
 import { isCaption, captions } from "./dialogue.ts";
 import { asset } from "./files.ts";
 import { portrait } from "./portrait.ts";
-import { movieScore, chime, syncFilmTrack, awardForClip } from "./audio.ts";
+import {
+  movieScore,
+  chime,
+  syncFilmTrack,
+  awardForClip,
+  playSample,
+  stopSample,
+} from "./audio.ts";
 // The movie never owns game state. A missing codec, skipped clip or reload
 // must leave exactly the same result on the cabinet.
 const lcdFilm = element(HTMLVideoElement, ".lcd > video");
@@ -104,6 +111,7 @@ function scoreMovie(cues: MovieCues) {
     // Short audio accents are consumed once, never replayed after a pause.
     const next = lines.findLast(({ at, until }) => time >= at && time < until);
     if (caption && current !== next) {
+      if (current) stopSample("dialogue");
       current = next;
       if (caption === filmLine)
         caption.classList.toggle(
@@ -120,7 +128,10 @@ function scoreMovie(cues: MovieCues) {
       const [at, cue] = cues[cursor++];
       if (cue === "intro" || cue === "downbeat")
         cabinet.classList.remove("freeze");
-      if (!isCaption(cue) && time - at < 0.32) movieScore(cue);
+      if (time - at >= 0.32) continue;
+      if (!isCaption(cue)) movieScore(cue);
+      else if (caption && !filmLine.hidden && next?.at === at && !film.paused)
+        playSample("dialogue");
     }
   };
 }
@@ -152,6 +163,7 @@ export function endMovie() {
   if (!finish) return;
   const done = finish;
   finish = null;
+  stopSample("dialogue");
   clearLightGuide();
   leaveSceneFilm(film);
   suspended = false;
@@ -186,6 +198,7 @@ export function playMovie(
     if (!announced) chime(clip);
     return;
   }
+  stopSample("dialogue");
   film = player;
   const current = () => done();
   film.onended =

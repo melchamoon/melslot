@@ -72,3 +72,37 @@ test.describe("タッチ操作", () => {
     await expect(page.locator("#games")).toHaveText("0");
   });
 });
+
+test("設定の見出しと×をスクロール中も揃え、ジャンプ先とクレジットを隠さない", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await page.click("#menu");
+  const panel = page.locator("#panel");
+  const title = panel.locator("h2");
+  const close = panel.locator(".close-button");
+  const bounds = await panel.boundingBox();
+  const top = await title.boundingBox();
+  const button = await close.boundingBox();
+  if (!top || !button) throw Error("missing settings header");
+  await expect(title).toHaveCSS("background-color", /^rgb\(/);
+  expect(button.y).toBeGreaterThanOrEqual(top.y);
+  expect(button.y + button.height).toBeLessThanOrEqual(top.y + top.height);
+  for (const target of ["howto", "controlTitle", "soundTitle", "credits"]) {
+    if (target === "credits") {
+      await page.click("#credits summary");
+      await expect(page.locator("#ok")).toBeInViewport({ ratio: 0.99 });
+    } else await page.click('[data-jump="' + target + '"]');
+    const chapter = await page.locator("#" + target).boundingBox();
+    expect(chapter?.y).toBeGreaterThanOrEqual(top.y + top.height - 1);
+    expect(await panel.boundingBox()).toEqual(bounds);
+    expect(await title.boundingBox()).toEqual(top);
+    expect(await close.boundingBox()).toEqual(button);
+  }
+  await pressClose(page, close);
+  await page.click("#menu");
+  await page.click("#stripGuide");
+  await expect(title).toHaveText("リール配列");
+  await expect(title).toHaveCSS("position", "static");
+});

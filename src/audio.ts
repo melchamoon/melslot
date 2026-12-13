@@ -1,3 +1,6 @@
+import type { Cue } from "./sample-bank.ts";
+import { playCue, silenceSamples, stopSample } from "./samples.ts";
+export { stopSample };
 import { startAwardSound, type AwardSound } from "./guide-sound.ts";
 import { isBonus } from "./engine/rules.ts";
 import { connectOutput } from "./output.ts";
@@ -90,21 +93,29 @@ export function awardForClip(clip: string) {
   if (clip === "session") return "session";
   return isBonus(clip) || clip === "countdown" ? "bonus" : null;
 }
+function audible() {
+  return (
+    ctx &&
+    ctx.state !== "closed" &&
+    master.gain.value &&
+    levels.fx &&
+    !document.hidden &&
+    !concert
+  );
+}
+export function playSample(key: Cue) {
+  if (audible()) playCue(key, fx);
+}
 export function playAwardSound(kind: AwardSound) {
   stopAwardSound();
-  if (
-    !ctx ||
-    ctx.state === "closed" ||
-    !master.gain.value ||
-    !levels.fx ||
-    document.hidden ||
-    concert
-  )
-    return;
+  if (!audible()) return;
   cancelAward = startAwardSound(ctx, fx, kind);
 }
 export function syncSound(on: boolean, s: GameState | Track) {
-  if (!on || !levels.fx || document.hidden) stopAwardSound();
+  if (!on || !levels.fx || document.hidden) {
+    stopAwardSound();
+    silenceSamples();
+  }
   if (concert) return;
   const mode = typeof s === "string" ? s : soundtrack(s);
   if (!ctx || ctx.state === "closed") return;
@@ -322,11 +333,6 @@ export function movieScore(cue: string) {
       music.gain.setTargetAtTime(0, now, 0.045);
       tone(190, 0.24, 0.65, 0, 36, "sine");
       break;
-    case "wind":
-      tone(196, 0.33, 0.41, 0, 988, "triangle");
-      tone(65, 0.27, 0.24, 0.02, 41, "sine");
-      for (let i = 0; i < 7; i++) hiss(1700 + 420 * i, 0.033, 0.09, 0.055 * i);
-      break;
     case "bloom":
       tone(104, 0.47, 0.21, 0, 43, "sine");
       hiss(3400, 0.08, 0.14);
@@ -448,6 +454,7 @@ export function openStage(
       concert = null;
     },
   };
+  silenceSamples();
   concert = owner;
   return owner;
 }
@@ -488,6 +495,7 @@ export function soundCheck(s: GameState) {
       concert = null;
     },
   };
+  silenceSamples();
   concert = owner;
   return owner;
 }

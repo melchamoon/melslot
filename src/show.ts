@@ -3,7 +3,8 @@ import type { GameState } from "./engine/types.ts";
 import { showDrive } from "./drive.ts";
 import { showGifts, lampImage } from "./gift-view.ts";
 import { gameZone } from "./engine/zone.ts";
-import { soundtrack } from "./audio.ts";
+import { playSample, soundtrack, stopSample } from "./audio.ts";
+import { showing } from "./movie.ts";
 import { tracks } from "./tracks.ts";
 import { latest } from "./engine/results.ts";
 import { level, parts } from "./engine/rush.ts";
@@ -93,6 +94,35 @@ function showAttack(s: GameState) {
   }
   $("prompt").textContent = blue ? "PUSH　連打！" : "PUSH";
 }
+// A load, settings change or repaint can put words on screen without
+// advancing the reels. Only a new line reached in play gets a sound.
+let lastGame: GameState | undefined;
+let lastStop: number | undefined;
+function showExchange(s: GameState, aligning: boolean) {
+  const step = aligning ? -1 : (s.spin?.stopped.length ?? 3);
+  const advanced = s === lastGame && lastStop !== step;
+  const visible = !$("panel").open && !document.hidden;
+  lastGame = s;
+  lastStop = step;
+  const lyric = element(".lyric", screen);
+  // Keep navigation and the next exchange in step with the stop buttons.
+  const { text, speaker, strong } =
+    aligning || !$("lock").hidden
+      ? { text: "", speaker: "" as const, strong: false }
+      : playLine(s);
+  const changed = lyric.textContent !== text || speaker !== lyric.dataset.actor;
+  if (changed) {
+    lyric.dataset.actor = speaker;
+    if (speaker) lyric.replaceChildren(portrait(speaker), text);
+    else lyric.textContent = text;
+  }
+  lyric.classList.toggle("emphasis", strong);
+  // Film dialogue has its own clock, including the gallery player.
+  if (showing()) return;
+  if (!speaker || !visible || !recap.hidden || (changed && !advanced))
+    stopSample("dialogue");
+  else if (changed) playSample("dialogue");
+}
 export function setScene(s: GameState, aligning: boolean) {
   showAttack(s);
   showDrive(s);
@@ -120,17 +150,7 @@ export function setScene(s: GameState, aligning: boolean) {
   const location = place(s);
   cabinet.dataset.location = s.mode === "normal" ? location : "";
   $("menu").classList.toggle("unread", hasUnread(s));
-  const lyric = element(".lyric", screen);
-  // Keep navigation and the next exchange in step with the stop buttons.
-  const { text, speaker, strong } = aligning
-    ? { text: "", speaker: "" as const, strong: false }
-    : playLine(s);
-  if (lyric.textContent !== text || speaker !== lyric.dataset.actor) {
-    lyric.dataset.actor = speaker;
-    if (speaker) lyric.replaceChildren(portrait(speaker), text);
-    else lyric.textContent = text;
-  }
-  lyric.classList.toggle("emphasis", strong);
+  showExchange(s, aligning);
   element(".mini", screen).textContent =
     !s.legend && (s.mode === "rush" || s.mode === "bonus")
       ? s.chain + "連　" + s.points + " pt"

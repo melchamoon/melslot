@@ -1,6 +1,6 @@
 import { element } from "./dom.ts";
 import type { GameState, SessionCut } from "./engine/types.ts";
-import { movieScore } from "./audio.ts";
+import { movieScore, playSample, stopSample } from "./audio.ts";
 
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const wheel = element("#reels");
@@ -36,8 +36,11 @@ function unlockReels() {
   clearTimeout(timer);
   wheel.classList.remove("brake");
 }
+function freezing() {
+  return locked === 3 && !freeze.hasAttribute("data-encore");
+}
 function brake(stage: number) {
-  movieScore("stop" + stage);
+  if (!freezing()) movieScore("stop" + stage);
   if (motion.matches) return;
   unlockReels();
   wheel.classList.add("brake");
@@ -64,4 +67,15 @@ export function showMotion(s: GameState, aligning: boolean) {
     }
   }
   return stage > 0;
+}
+// A restored lock or a high-state indicator uncovered after practice is
+// a redraw. Only an accepted reel stop can start either sample.
+export function playStopSample(wasBoosted: boolean) {
+  if (freezing()) playSample("freeze");
+  else if (!wasBoosted && !boost.hidden) playSample("power");
+}
+export function stopCabinetSamples() {
+  stopSample("reveal");
+  stopSample("freeze");
+  stopSample("power");
 }
