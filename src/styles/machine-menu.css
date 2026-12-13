@@ -79,7 +79,8 @@ dialog #content :is(#howto, #controlTitle, #soundTitle) {
   scroll-margin-block-start: 28px;
 }
 #credits a {
-  min-height: 44px;
+  /* Keep a full touch target even with one line and a border-box divider. */
+  min-height: 48px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -94,6 +95,9 @@ dialog #content :is(#howto, #controlTitle, #soundTitle) {
   text-decoration: none;
   border-top: 1px solid #ffffff1f;
   touch-action: manipulation;
+}
+#credits a > span {
+  min-width: 0;
 }
 #credits small {
   display: block;

@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "./fixtures.ts";
 
@@ -49,12 +50,17 @@ for (const [edition, path] of [
         await expect(link).toHaveAttribute("target", "_blank");
         await expect(link).toHaveAttribute("rel", "noopener noreferrer");
         await expect(link).not.toHaveAttribute("href", /\.(wav|mp3|zip)$/);
-        expect(
-          await link.evaluate(
-            (el) => el.clientHeight >= 44 && el.scrollWidth <= el.clientWidth,
-          ),
-        ).toBe(true);
       }
+      await measureLinks(links, "既定");
+      await expect(page.locator("#ok")).toBeInViewport({ ratio: 0.99 });
+      for (const face of ["10px Arial, sans-serif", "16px monospace"]) {
+        const style = await page.addStyleTag({
+          content: "#credits a { font: " + face + "; }",
+        });
+        await measureLinks(links, face);
+        await style.evaluate((el) => el.parentNode?.removeChild(el));
+      }
+      await panel.evaluate((el) => el.scrollIntoView({ block: "start" }));
       await expect(page.locator("#ok")).toBeInViewport({ ratio: 0.99 });
       const license = await font.evaluate(async (a: HTMLAnchorElement) =>
         (await fetch(a.href)).text(),
@@ -82,4 +88,27 @@ for (const [edition, path] of [
       await expect(page.locator("#games")).toHaveText("1");
     },
   );
+}
+
+async function measureLinks(links: Locator, font: string) {
+  const sizes = await links.evaluateAll((rows) =>
+    rows.map((link) => {
+      const { clientHeight, scrollWidth, clientWidth } = link;
+      const text = link.querySelector("span")!.getBoundingClientRect();
+      const icon = link.querySelector("svg")!.getBoundingClientRect();
+      return {
+        label: link.textContent,
+        clientHeight,
+        scrollWidth,
+        clientWidth,
+        gap: icon.left - text.right,
+      };
+    }),
+  );
+  for (const size of sizes) {
+    const info = font + " " + JSON.stringify(size);
+    expect(size.clientHeight, info).toBeGreaterThanOrEqual(44);
+    expect(size.scrollWidth, info).toBeLessThanOrEqual(size.clientWidth);
+    expect(size.gap, info).toBeGreaterThan(0);
+  }
 }
