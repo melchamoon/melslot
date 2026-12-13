@@ -50,7 +50,7 @@ dialog #content #opening {
   font-size: 12px;
   color: #9bf8ff;
 }
-#caption b[data-voice="M"] {
+#caption b[data-speaker="M"] {
   color: #ffbee7;
 }
 
@@ -85,9 +85,9 @@ dialog #content #opening {
   margin-right: 1.6cqw;
   white-space: nowrap;
 }
-#filmLine b[data-voice="M"] {
+#filmLine b[data-speaker="M"] {
   color: #ffabdc;
 }
-#filmLine b[data-voice="MN"] {
+#filmLine b[data-speaker="MN"] {
   color: #ffe771;
 }

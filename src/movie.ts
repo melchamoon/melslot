@@ -2,9 +2,9 @@ import { element } from "./dom.ts";
 import type { Track } from "./tracks.ts";
 import type { Action } from "./dom.ts";
 import type { Clip } from "./engine/types.ts";
-import { isVoice, cues as voices } from "./dialogue.ts";
+import { isCaption, captions } from "./dialogue.ts";
 import { asset } from "./files.ts";
-import { movieScore, chime, syncFilmTrack, speak, stopVoice } from "./audio.ts";
+import { movieScore, chime, syncFilmTrack } from "./audio.ts";
 // The movie never owns game state. A missing codec, skipped clip or reload
 // must leave exactly the same result on the cabinet.
 const lcdFilm = element(HTMLVideoElement, ".lcd > video");
@@ -80,17 +80,17 @@ const scores: Partial<Record<Film, MovieCues>> = {
   ],
 };
 export function hasCaption(clip: Clip | "opening") {
-  return scores[clip]?.some(([, key]) => isVoice(key)) ?? false;
+  return scores[clip]?.some(([, key]) => isCaption(key)) ?? false;
 }
 function scoreMovie(cues: MovieCues) {
   const caption =
     film === lcdFilm ? filmLine : document.getElementById("caption");
   let until = 0;
-  function line(cue: keyof typeof voices, time: number) {
+  function line(cue: keyof typeof captions, time: number) {
     if (!caption) return;
-    const [, duration, who, words] = voices[cue];
+    const [duration, who, words] = captions[cue];
     const actor = document.createElement("b");
-    actor.dataset.voice = who;
+    actor.dataset.speaker = who;
     actor.textContent =
       who === "M" ? "めるちゃも" : who === "N" ? "ナギ" : "ふたり";
     if (caption === filmLine)
@@ -110,10 +110,9 @@ function scoreMovie(cues: MovieCues) {
       // A busy phone may miss several frames at the first decode. A
       // spoken line remains relevant for its whole subtitle interval.
       // Keep short effects on the beat and never replay expired dialogue.
-      if (isVoice(cue)) {
-        const remaining = at + voices[cue][1] - time;
+      if (isCaption(cue)) {
+        const remaining = at + captions[cue][0] - time;
         if (remaining > 0) line(cue, at);
-        if (remaining > 0.25) void speak(cue);
       } else if (time - at < 0.32) movieScore(cue);
     }
     if (cursor < cues.length || (caption && time < until))
@@ -151,7 +150,6 @@ export function endMovie() {
   finish = null;
   suspended = false;
   clearTimeout(watchdog);
-  if (film.onplaying) stopVoice();
   film.onplaying = null;
   film.pause();
   film.hidden = true;

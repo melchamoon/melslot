@@ -17,9 +17,12 @@ test("金色のリザルトで2人の掛け合いを映像に合わせ、図鑑�
   await expect(screen).toHaveJSProperty("duration", 8);
   await expect(screen).toBeHidden({ timeout: 13000 });
   await expect(page.locator("#count")).toContainText("300");
-  expect(
-    await page.evaluate(() => window.cues.map(([start]) => start)),
-  ).toEqual(expect.arrayContaining([33.0267, 49.5867]));
+  expect(await page.evaluate(() => window.lines.map(([text]) => text))).toEqual(
+    [
+      expect.stringContaining("名前見て"),
+      expect.stringContaining("金ネームだよ"),
+    ],
+  );
   const saved = () => page.evaluate(() => localStorage.getItem("melslot.v1"));
   const before = await saved();
   await page.click("#story");
@@ -36,7 +39,7 @@ test("金色のリザルトで2人の掛け合いを映像に合わせ、図鑑�
   expect(await saved()).toEqual(before);
   expect(errors).toEqual([]);
 });
-test("重い端末で最初のフレームが遅れても、発話中の字幕と声を取りこぼさない", async ({
+test("重い端末で最初のフレームが遅れても、表示中の字幕を取りこぼさない", async ({
   page,
 }) => {
   await page.addInitScript(listenForAudio);
@@ -56,8 +59,8 @@ test("重い端末で最初のフレームが遅れても、発話中の字幕�
   await page.click("#opening");
   await expect(page.locator("#caption")).toContainText("開店ダッシュ");
   await expect
-    .poll(() => page.evaluate(() => window.cues.map(([offset]) => offset)))
-    .toContain(118.4773);
+    .poll(() => page.evaluate(() => window.lines.map(([text]) => text)))
+    .toContain("開店ダッシュ、成功っ！");
   await page.click("#screening");
   await expect(page.locator("#caption")).toBeEmpty();
 });

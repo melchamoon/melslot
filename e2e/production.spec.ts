@@ -99,7 +99,7 @@ test("本番は予備セーブ・旧設定・別タブから強制フラグを�
   expect(saved.s.autoPause).toBeUndefined();
   expect(saved.force).toBeUndefined();
   expect(saved.debug).toBeUndefined();
-  expect(saved.levels.voice).toBe(36);
+  expect(saved.levels).toEqual({ music: 36, fx: 65 });
   const other = await context.newPage();
   await other.goto(production);
   await other.evaluate(

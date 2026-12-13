@@ -77,10 +77,12 @@ test("10秒のライブ映像と掛け合いが最後まで再生されてから
   await expect(film).toBeHidden();
   await expect(page.locator("#start")).toHaveText("START");
   expect(await film.evaluate((el: HTMLVideoElement) => el.ended)).toBe(true);
-  const lines = await page.evaluate(() =>
-    window.lines.filter(([offset]) => offset >= 133),
-  );
-  expect(lines.map(([offset]) => Math.round(offset))).toEqual([134, 136, 138]);
+  const lines = await page.evaluate(() => window.lines);
+  expect(lines.map(([text]) => text)).toEqual([
+    "ドラムから、合図を送るよっ！",
+    "その音、受け取った！",
+    "デュアル、ドライブ！",
+  ]);
   expect(lines[1][1]).toBeCloseTo(2.19, 0);
   expect(lines[2][1]).toBeCloseTo(8.41, 0);
   await page.click("#story");

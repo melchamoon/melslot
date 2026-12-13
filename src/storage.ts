@@ -219,7 +219,7 @@ function normalize(saved: Snapshot): Snapshot {
   for (const option of ["manualBet", "vibrate"] as const)
     s[option] = enabled(s[option]);
   if (!["all", "major", "off"].includes(s.moviesMode)) s.moviesMode = "all";
-  if (s.subtitles !== "on" && s.subtitles !== "off") s.subtitles = "auto";
+  if (s.subtitles !== "off") s.subtitles = "on";
   if (s.signal !== "early" && s.signal !== "win") s.signal = "normal";
   if (!isTrack(s.setlist)) s.setlist = "auto";
   if (s.attack && (!validAttack(s.attack) || s.mode !== "bonus" || s.spin))
@@ -286,7 +286,7 @@ function normalize(saved: Snapshot): Snapshot {
   }
   if (!uint(s.started) || s.started > Date.now()) s.started = 0;
   const levels: Partial<Levels> = {};
-  for (const k of ["fx", "voice", "music"] as const) {
+  for (const k of ["fx", "music"] as const) {
     const v = saved.levels?.[k];
     if (uint(v) && v <= 100) levels[k] = v;
   }

@@ -17,11 +17,9 @@ type Controls = {
     | "back"
     | "again"
     | "jamStart"
-    | "listen"
     | "playChapter";
   input:
     | "music"
-    | "voice"
     | "fx"
     | "reverseLane"
     | "manualBet"

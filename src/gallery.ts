@@ -4,21 +4,13 @@ import type { Action, Dialog } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { members, board } from "./skill-board.ts";
 import { session } from "./session.ts";
-import { cast } from "./cast.ts";
 import { asset } from "./files.ts";
 import { chapters, chapterIndex } from "./story.ts";
 import { isInstrument } from "./chart.ts";
 import { clips, isClip } from "./collection.ts";
 import { tracks, isTrack } from "./tracks.ts";
 import { playMovie, hasCaption } from "./movie.ts";
-import {
-  speak,
-  stopVoice,
-  levels,
-  unlock,
-  syncSound,
-  soundtrack,
-} from "./audio.ts";
+import { levels, unlock, syncSound, soundtrack } from "./audio.ts";
 export function gallery(
   s: GameState,
   dialog: Dialog,
@@ -30,7 +22,6 @@ export function gallery(
     ["stories", "物語", list],
     ["theater", "演出図鑑", theater],
     ["musicroom", "楽曲", soundRoom],
-    ["cast", "ボイス", voiceRoom],
   ] as const;
   function tabs(current: (typeof sections)[number][0]) {
     return (
@@ -58,7 +49,6 @@ export function gallery(
       };
   }
   function theater() {
-    stopVoice();
     dialog(
       "演出図鑑　" +
         Object.keys(s.movies).length +
@@ -129,13 +119,8 @@ export function gallery(
     };
     again.click();
   }
-  function voiceRoom() {
-    cast(s, sound, (title, html) => dialog(title, tabs("cast") + html));
-    wire();
-  }
   let selected = soundtrack(s);
   function soundRoom() {
-    stopVoice();
     const enabled = sound && levels.music > 0;
     dialog(
       "サウンドルーム",
@@ -204,7 +189,6 @@ export function gallery(
       session(s, selected, dialog, save, soundRoom);
   }
   function read(i: number) {
-    stopVoice();
     const chapter = chapters[i];
     if (i > unlocked || !chapter) return;
     s.read = Math.max(s.read ?? -1, i);
@@ -214,25 +198,6 @@ export function gallery(
       '<img class="cover" src="' +
         asset("assets/" + chapter.image + ".jpg") +
         '" alt="">' +
-        '<button id="listen" ' +
-        (sound && levels.voice ? "" : "disabled") +
-        ">" +
-        (sound && levels.voice
-          ? "▶　" +
-            [
-              "めるちゃも",
-              "ナギ",
-              "ナギ",
-              "めるちゃも",
-              "ナギ",
-              "めるちゃも",
-              "ふたり",
-              "めるちゃも",
-              "ふたり",
-            ][i] +
-            "のボイス"
-          : "ボイスはオフです") +
-        "</button>" +
         chapter.body
           .map((line) => '<p class="prose">' + line + "</p>")
           .join("") +
@@ -245,10 +210,6 @@ export function gallery(
           : "") +
         "</div>",
     );
-    element(HTMLButtonElement, "#listen").onclick = () => {
-      unlock(sound, s);
-      void speak("chapter" + i);
-    };
     const playChapter =
       document.querySelector<HTMLButtonElement>("#playChapter");
     if (playChapter)
@@ -262,7 +223,6 @@ export function gallery(
   }
   function list() {
     unlocked = chapterIndex(s);
-    stopVoice();
     dialog(
       "金ネームへの道　" + (unlocked + 1) + " / " + chapters.length,
       tabs("stories") +

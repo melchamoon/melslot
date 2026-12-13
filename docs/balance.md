@@ -67,6 +67,4 @@ done
 - 7種類のリール図柄は [melchamoon/melzon の slot ディレクトリ](https://github.com/melchamoon/melzon/tree/7c3f4c59956f31d0d1bc22f0cb96efefdd7f563b/public/games/slot)
   から取得した PNG を使用しています。花・喫茶店・電波塔は本作用に描いた SVG です。
 - 物語、登場人物のイラストと3D映像、楽曲、譜面、効果音は本作用に制作しました。
-- 音声合成は VOICEVOX Nemo（女声5・女声1）です。再利用する場合は
-  [VOICEVOX Nemo の利用規約](https://voicevox.hiroshiba.jp/nemo/term/)を確認してください。
 - タイトルには Dela Gothic One のサブセットを使用しています。[フォントのライセンス](/public/fonts/OFL.txt)を同梱しています。

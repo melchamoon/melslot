@@ -4,12 +4,6 @@ import type { Action } from "./dom.ts";
 import type { Instrument, GameState } from "./engine/types.ts";
 import { checkBeats, clickPeriod } from "./timing.ts";
 import { beatLength, chordRoot } from "./chart.ts";
-import {
-  playVoice,
-  prepareVoices,
-  isSpeaking,
-  silenceVoice,
-} from "./voices.ts";
 import { asset } from "./files.ts";
 // One audio context for gapless music, cabinet sounds and the drum pads.
 let ctx: AudioContext,
@@ -48,7 +42,7 @@ export function beat(s: GameState) {
   return { phase: (elapsed - (s.timing || 0)) / ms, ms };
 }
 const loops = new Map<Track, Promise<AudioBuffer>>();
-const calls = new Set([
+const accents = new Set([
   "drum",
   "guitar",
   "duo",
@@ -61,7 +55,7 @@ const calls = new Set([
   "blue",
   "premium",
 ]);
-export const levels = { music: 36, fx: 65, voice: 65 };
+export const levels = { music: 36, fx: 65 };
 function loopBuffer(mode: Track) {
   if (!loops.has(mode))
     loops.set(
@@ -96,17 +90,13 @@ export function syncSound(on: boolean, s: GameState | Track) {
   if (!ctx || ctx.state === "closed") return;
   if (!on || document.hidden) {
     master.gain.value = 0;
-    silenceVoice();
     ctx.suspend().catch(() => {});
     return;
   }
   if (ctx.state !== "running") ctx.resume().catch(() => {});
   master.gain.value = 0.76;
-  if (!levels.voice) silenceVoice();
-  if (!isSpeaking() || !levels.music) {
-    music.gain.cancelScheduledValues(ctx.currentTime);
-    music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
-  }
+  music.gain.cancelScheduledValues(ctx.currentTime);
+  music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
   fx.gain.value = levels.fx / 100;
 
   target = mode;
@@ -171,7 +161,6 @@ export function unlock(on: boolean, s: GameState | Track) {
       return;
     }
   }
-  if (levels.voice) void prepareVoices(ctx);
   syncSound(on, s);
 }
 function envelope(
@@ -288,32 +277,9 @@ export function chime(type: string) {
     premium: [262, 330, 392, 523, 659, 784, 1047, 1318, 1568, 2093],
   }[type] || [660, 880];
   notes.forEach((pitch, i) => tone(pitch, 0.28, 0.52, i * 0.078));
-  if (calls.has(type)) {
+  if (accents.has(type)) {
     hiss(4700, 0.95, 0.25, 0.12);
-    void speak(type);
   }
-}
-export function speak(line: string, finished?: Action) {
-  if (!ctx || !master.gain.value || !levels.voice)
-    return Promise.resolve(false);
-  return playVoice(line, {
-    ctx,
-    output: master,
-    level: levels.voice,
-    finished,
-    duck(duration) {
-      const now = ctx.currentTime;
-      music.gain.cancelScheduledValues(now);
-      music.gain.setTargetAtTime(levels.music / 235, now, 0.025);
-      music.gain.setTargetAtTime(levels.music / 100, now + duration, 0.14);
-    },
-  }).catch(() => false);
-}
-export function stopVoice() {
-  silenceVoice();
-  if (!ctx) return;
-  music.gain.cancelScheduledValues(ctx.currentTime);
-  music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.06);
 }
 // The freeze, fill and downbeat are keyed to playback time, so buffering
 // or backgrounding the tab can't move the fanfare ahead of the picture.
@@ -322,7 +288,6 @@ export function movieScore(cue: string) {
   const now = ctx.currentTime;
   switch (cue) {
     case "freeze":
-      silenceVoice();
       music.gain.cancelScheduledValues(now);
       music.gain.setTargetAtTime(0, now, 0.045);
       tone(190, 0.24, 0.65, 0, 36, "sine");
@@ -397,7 +362,6 @@ export function openStage(
 ) {
   closeStage();
   unlock(true, mode);
-  stopVoice();
   target = null;
   fadeLoop();
   if (!ctx) throw Error("no AudioContext");
@@ -473,7 +437,6 @@ function metronomeClick(bus: GainNode, t: number, accent: boolean) {
 export function soundCheck(s: GameState) {
   closeStage();
   unlock(true, s);
-  stopVoice();
   target = null;
   fadeLoop();
   if (!ctx) throw Error("no AudioContext");

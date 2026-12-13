@@ -11,7 +11,7 @@ import { bindMenu, quickMenu } from "./machine-menu.ts";
 import { resultsPanel } from "./analysis-panel.ts";
 import { trend } from "./trend.ts";
 import { symbolSource } from "./symbols.ts";
-import { levels, unlock, speak, pad } from "./audio.ts";
+import { levels, unlock, pad } from "./audio.ts";
 
 const number = (n: number) => n.toLocaleString("ja-JP");
 const signed = (n: number) => (n > 0 ? "+" : "") + number(n);
@@ -185,8 +185,8 @@ const guide =
   "<h3>グランドフィナーレ</h3><p>1回のライブで差枚が＋2,400枚以上になり、ボーナスの払い出しを終えると、屋上の花火と新曲「明日の一曲目」が流れます。その後は上位ATの前半50Gへ。1/32でDUAL DRIVEに入ります。</p>" +
   "<p>次の完走までの差枚は、フィナーレが発生した時点から数えます。借りたメダルは差枚に含みません。現在の差枚は遊技データで確認できます。</p>" +
   "<p>実機の公開情報を参考にした独自の抽選です。</p></details>";
-const audioKeys = ["music", "fx", "voice"] as const;
-const soundNames = { music: "BGM", fx: "効果音", voice: "ボイス" };
+const audioKeys = ["music", "fx"] as const;
+const soundNames = { music: "BGM", fx: "効果音" };
 export function settings(
   s: GameState,
   dialog: Dialog,
@@ -233,7 +233,6 @@ export function settings(
             "</output></label>",
         )
         .join("") +
-      '<p class="credits">音声合成　VOICEVOX Nemo</p>' +
       '<button class="primary" id="ok">戻る</button>',
   );
   bindDisplayMenu();
@@ -266,7 +265,6 @@ export function settings(
     ["off", "再生しない"],
   ]);
   bindChoice("subtitles", [
-    ["auto", "ミュート・声量0のとき"],
     ["on", "常に表示"],
     ["off", "表示しない"],
   ]);
@@ -320,7 +318,6 @@ export function settings(
       save();
     };
     $(key).onchange = () => {
-      if (key === "voice") void speak("session");
       if (key === "fx") pad(1);
     };
   }

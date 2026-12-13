@@ -7,7 +7,6 @@ import { stageFilm } from "./stage-film.ts";
 import { showDemo } from "./opening.ts";
 import { showMotion, reverse, accent } from "./effects.ts";
 import { leaveSession } from "./session.ts";
-import { onLever, onResult } from "./calls.ts";
 import { transferPanel } from "./transfer.ts";
 import {
   bindCenter,
@@ -32,8 +31,6 @@ import {
   playLane,
   lever,
   chime,
-  speak,
-  stopVoice,
 } from "./audio.ts";
 import {
   showing,
@@ -123,12 +120,7 @@ function update() {
     $(id).textContent = s[id].toLocaleString();
   for (const [id, on] of Object.entries({ fast, sound }))
     $(id).setAttribute("aria-pressed", String(on));
-  $("filmLine").hidden =
-    s.subtitles === "off" ||
-    (s.subtitles === "auto" &&
-      sound &&
-      levels.voice > 0 &&
-      !!window.AudioContext);
+  $("filmLine").hidden = s.subtitles === "off";
   const speed = debug?.speed() ?? 1;
   $("stage").textContent = {
     normal: s.cue ? "セッション予告" : locations[place(s)],
@@ -209,14 +201,9 @@ function play() {
   reserved = false;
   if (command === "push" && s.attack) {
     unlock(sound, s);
-    const { step, kind } = s.attack;
+    const { step } = s.attack;
     const amount = tapNote(s);
     pick(step, amount, !s.attack);
-    if (!s.attack)
-      void speak(
-        { blue: "soloEnd", double: "duetEnd", countdown: "jackpot" }[kind],
-      );
-    else if (!auto && !step) void speak("soloStart");
     if (!auto) feedback(s, s.attack ? "push" : "win");
     save();
     update();
@@ -242,8 +229,6 @@ function play() {
   if (signal) chime(signal);
   else if (small) chime("accent");
   else lever();
-  const call = onLever(s, auto);
-  if (call) void speak(call);
   save();
   update();
 }
@@ -263,21 +248,7 @@ function halt(i: number) {
     unlock(sound, s);
   }
   const spin = s.spin;
-  const prior = {
-    hits: s.hits,
-    boost: s.boost,
-    legend: !!s.legend,
-    reverse: s.spin.reverse,
-    mode: s.mode,
-    phase: s.phase,
-    role: s.spin.role,
-    points: s.points,
-    skills: s.skills.join(),
-    doubleNext: s.doubleNext,
-    hold: s.hold,
-    stamps: s.stamps,
-    up: s.spin.rush?.up,
-  };
+  const prior = { hits: s.hits, reverse: spin.reverse, mode: s.mode };
   playLane(i, part, s);
   if (!stop(s, i, auto ? undefined : reelTime(reels[i]))) return;
   if (!s.spin) {
@@ -302,8 +273,6 @@ function halt(i: number) {
       );
     } else if (s.pay || s.replay)
       chime(s.replay ? "replay" : s.pay === 15 ? "bell" : "rare");
-    const call = onResult(s, prior, automatic());
-    if (call) void speak(call);
   }
   save();
   update();
@@ -326,7 +295,6 @@ function dialog(title: string, html: string) {
 $("panel").onclose = () => {
   leaveSession();
   endMovie();
-  stopVoice();
   syncSound(sound, s);
   update();
 };
@@ -343,7 +311,6 @@ function credit() {
   $("borrow").onclick = () => {
     borrow(s);
     unlock(sound, s);
-    void speak("coin");
     save();
     $("panel").close();
     update();

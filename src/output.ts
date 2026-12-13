@@ -1,4 +1,4 @@
-// Preserve the dynamics of a normal mix. When a chord, a voice and a hit
+// Preserve the dynamics of a normal mix. When a chord and a hit
 // coincide, bend the peaks smoothly toward 0.9 before hardware clipping.
 const range = 4;
 const knee = 0.625;

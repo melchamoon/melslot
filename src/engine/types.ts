@@ -123,11 +123,11 @@ export interface Score {
   full: boolean;
 }
 export type Scores = Partial<Record<string, Score>>;
-export type Levels = Record<"music" | "voice" | "fx", number>;
+export type Levels = Record<"music" | "fx", number>;
 export interface Preferences {
   manualBet: boolean;
   vibrate: boolean;
-  subtitles: "auto" | "on" | "off";
+  subtitles: "on" | "off";
   moviesMode: "all" | "major" | "off";
   signal: "normal" | "early" | "win";
   setlist: Track | "auto";

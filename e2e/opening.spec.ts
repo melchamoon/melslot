@@ -5,7 +5,7 @@ const shot = (page: Page, info: TestInfo, name: string) =>
   page.screenshot({
     path: "test-results/" + info.project.name + "/" + name + ".png",
   });
-test("初回からOPを声と字幕付きで最後まで再生でき、メダルは使わない", async ({
+test("初回からOPを字幕付きで最後まで再生でき、メダルは使わない", async ({
   page,
 }, info) => {
   test.setTimeout(42000);
@@ -33,9 +33,13 @@ test("初回からOPを声と字幕付きで最後まで再生でき、メダル
   );
   await shot(page, info, "title");
   await expect(film).toBeHidden();
-  expect(
-    await page.evaluate(() => window.cues.map(([offset]) => offset)),
-  ).toEqual(expect.arrayContaining([18.904, 1.7467, 3.2907]));
+  expect(await page.evaluate(() => window.lines.map(([text]) => text))).toEqual(
+    expect.arrayContaining([
+      "今日は、あの曲から逃げない！",
+      "ギター、任せて！",
+      "一緒に、合わせよう！",
+    ]),
+  );
   await expect(page.locator("#again")).toBeEnabled();
   await page.click("#again");
   await expect(film).toBeVisible();

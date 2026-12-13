@@ -92,7 +92,7 @@ export function initial(): GameState {
     manualBet: false,
     bet: false,
     vibrate: false,
-    subtitles: "auto",
+    subtitles: "on",
     moviesMode: "all",
     signal: "normal",
     setlist: "auto",

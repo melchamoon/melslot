@@ -22,5 +22,3 @@ npm run dev
 本番版は `npm run preview:production` で確認できます。
 
 [遊び方・引き継ぎ・開発手順](/docs/game.md) ／ [抽選の検証と参考資料](/docs/balance.md)
-
-音声合成に VOICEVOX Nemo を使用しています。

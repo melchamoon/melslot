@@ -1,13 +1,13 @@
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
-test("ミュートで筐体にセリフを出し、音の復帰とスキップで消す", async ({
+test("字幕は初期状態で表示し、音量に影響されずスキップで消える", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
   await page.click("#sound");
   await page.click("#menu");
-  await expect(page.locator("#subtitles")).toHaveValue("auto");
+  await expect(page.locator("#subtitles")).toHaveValue("on");
   await page.click("#ok");
   await forceNext(page, "episode");
   await page.click("#start");
@@ -22,7 +22,7 @@ test("ミュートで筐体にセリフを出し、音の復帰とスキップ�
     true,
   );
   await page.click("#sound");
-  await expect(line).toBeHidden();
+  await expect(line).toBeVisible();
   await page.click("#sound");
   await expect(line).toBeVisible();
   await page.click("#start");

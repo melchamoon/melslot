@@ -3,7 +3,7 @@ import type { Action } from "../dom.ts";
 import type { Flag, GameState } from "../engine/types.ts";
 import { flags, isFlag, defaultSetting } from "../engine/rules.ts";
 import { broke } from "../engine/game.ts";
-import { chime, stopVoice } from "../audio.ts";
+import { chime } from "../audio.ts";
 import { endMovie, playMovie, resumeFilmScore, showing } from "../movie.ts";
 import type { Film } from "../movie.ts";
 import { AutoPlay } from "./auto.ts";
@@ -114,7 +114,6 @@ export function setupDebug(host: Cabinet) {
     auto.stop("プレビューで停止");
     host.cancelReservation();
     endMovie();
-    stopVoice();
     host.unlock();
     preview = id;
     playMovie(

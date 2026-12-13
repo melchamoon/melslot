@@ -19,15 +19,7 @@ import {
 import { tracks } from "./tracks.ts";
 import { asset } from "./files.ts";
 import { buildField } from "./session-field.ts";
-import {
-  openStage,
-  closeStage,
-  speak,
-  stopVoice,
-  playLane,
-  syncSound,
-  chime,
-} from "./audio.ts";
+import { openStage, closeStage, playLane, syncSound, chime } from "./audio.ts";
 
 const fmt = (n: number) => n.toLocaleString("ja-JP");
 const partTitle = { drum: "ドラム", guitar: "ギター" };
@@ -72,7 +64,6 @@ export function session(
     "</div></div>";
   function setup() {
     leaveSession();
-    stopVoice();
     syncSound(true, id);
     dialog(
       "リズムセッション",
@@ -240,40 +231,8 @@ export function session(
     $("changePart").onclick = setup;
     $("songSelect").onclick = back;
     if (score >= 600000) chime("reward");
-    if (!drill && next.value > previous.value) {
-      if (
-        next.tint !== previous.tint &&
-        (next.tint === "rainbow" || next.tint === "gold")
-      ) {
-        const other = skillBook(s.scores, part === "drum" ? "guitar" : "drum");
-        void speak(
-          next.tint === "rainbow"
-            ? "rainbow"
-            : other.value >= 59000
-              ? "goldPlate"
-              : "gold",
-        );
-        return;
-      }
-      if (!full) {
-        void speak("target");
-        return;
-      }
-    }
-    void speak(
-      score === 1000000
-        ? "premium"
-        : full
-          ? "fullcombo"
-          : score >= 600000
-            ? "playClear"
-            : drill
-              ? "practice"
-              : "tryAgain",
-    );
   }
   async function perform() {
-    stopVoice();
     const piece = plan();
     dialog(
       title,

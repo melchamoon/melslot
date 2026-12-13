@@ -1,7 +1,7 @@
 import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import { listenForAudio } from "./observe.ts";
 import { test, expect } from "./fixtures.ts";
-test("完走は動画の終了前に保存。離席で一時停止し、声と映像の後に上位50Gへ戻る", async ({
+test("完走は動画の終了前に保存。離席で一時停止し、字幕付き映像の後に上位50Gへ戻る", async ({
   page,
 }, info) => {
   test.setTimeout(46000);
@@ -69,8 +69,13 @@ test("完走は動画の終了前に保存。離席で一時停止し、声と�
     .toBeCloseTo(20, 0);
   const played = await page.evaluate(() => window.filmEvents);
   expect(played.some(([d]) => Math.abs(d - 25.6) < 0.2)).toBe(true);
-  expect(played.map(([, t]) => t)).toEqual(
-    expect.arrayContaining([165.328, 167.0427, 172.6907, 174.9787]),
+  expect(await page.evaluate(() => window.lines.map(([text]) => text))).toEqual(
+    expect.arrayContaining([
+      "ナギ、花火だよっ！",
+      "あ、今の音、あの曲の最後みたい。",
+      "明日の一曲目は？",
+      "雨上がりのパレード！",
+    ]),
   );
   await page.reload();
   expect((await game()).games).toBe(1);

@@ -47,7 +47,6 @@ function unpack(assets: Archive, styles: string) {
 // Keep the notices in the document itself when the HTML is copied alone.
 const notices = [
   "7 reel symbols from https://github.com/melchamoon/melzon",
-  readFileSync("dist/audio/voices.txt", "utf8"),
   readFileSync("dist/fonts/OFL.txt", "utf8"),
 ]
   .join("\n")
