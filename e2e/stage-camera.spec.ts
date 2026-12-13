@@ -194,7 +194,7 @@ test("停止と手動BETでリセットせず、設定や裏画面では照明�
   await expect(picture).toHaveCSS("animation-name", "none");
 });
 
-test("動き軽減の4G目でHOLDに入っても、残りGが進む前の再読込で前の絵に戻らない", async ({
+test("動き軽減の4G目で旧2Gのストーリーに入っても、残りGが進む前の再読込で前の絵に戻らない", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -207,9 +207,11 @@ test("動き軽減の4G目でHOLDに入っても、残りGが進む前の再読�
   await expect(stage).toHaveAttribute("data-shot", "rush-drum");
   await page.keyboard.press("Space");
   await expect(stage).toHaveAttribute("data-shot", "rush-drum");
+  await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
   for (const key of "123") await page.keyboard.press(key);
   await page.reload();
   await expect(stage).toHaveAttribute("data-shot", "rush-drum");
+  await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
 });
 
 test("STチャンス3話の寄りは演目ごと。結果の絵と裏の3枚は動かさない", async ({

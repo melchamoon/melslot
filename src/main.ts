@@ -3,6 +3,7 @@ import { showMedals } from "./payout-counter.ts";
 import { debugBuild } from "./build.ts";
 import { setupDebug } from "./debug/menu.ts";
 import { cancelAwardView, lightAward, showAward } from "./award-view.ts";
+import { liveStart, syncLiveEntry } from "./live-entry.ts";
 import { showBonusResult } from "./bonus-result.ts";
 import { bonusStart, syncBonusStart } from "./bonus-start.ts";
 import { showFailure } from "./failure.ts";
@@ -19,6 +20,8 @@ import { stageFilm } from "./stage-film.ts";
 import { showDemo } from "./opening.ts";
 import { showMotion, playStopSample, stopCabinetSamples } from "./effects.ts";
 import { reelReveal } from "./reel-reveal.ts";
+import { revealGuard } from "./reveal-guard.ts";
+import { leverAccent } from "./reveal-timing.ts";
 import { leaveSession } from "./session.ts";
 import { transferPanel } from "./transfer.ts";
 import {
@@ -33,7 +36,7 @@ import {
 import { tapNote, total } from "./engine/attack.ts";
 import { drawReel, installReels, reelTime } from "./reel-view.ts";
 import { restore, persist, key } from "./storage.ts";
-import { instrument, scoreTap } from "./rhythm.ts";
+import { scoreTap } from "./rhythm.ts";
 import { settings, showStats } from "./panels.ts";
 import { locations, screenPlace } from "./story.ts";
 import { practiceStage, practiceCount } from "./practice-scene.ts";
@@ -44,7 +47,6 @@ import {
   syncSound,
   unlock,
   levels,
-  playLane,
   playSample,
   lever,
   chime,
@@ -87,12 +89,12 @@ function warn(text: string) {
   $("warning").textContent = text;
   $("warning").hidden = false;
 }
-// Only a new, visible card plays a jingle. Loading a card restores its
-// silence; a resolved wager can already exist behind the moving guide.
+// An award starts on the result lever. The end jingle belongs to settlement.
+// Restoring either screen must not replay its audio.
 function bonusSound(fresh: boolean) {
   if (s.bonusResult) beginBonusFanfare(fresh, "result");
   else if (s.bonusNotice) beginBonusFanfare(fresh, "notice");
-  else endBonusFanfare();
+  else endBonusFanfare(fresh);
 }
 function load() {
   try {
@@ -138,6 +140,7 @@ window.addEventListener("storage", (e) => {
   if (broke(s)) credit();
 });
 const { stops, reels } = installReels(halt);
+const lockControls = revealGuard();
 const reveal = reelReveal(
   reels,
   () => {
@@ -145,12 +148,13 @@ const reveal = reelReveal(
     bonusSound(true);
     resume();
   },
-  () => lightAward(s),
+  (cue, onset) => lightAward(s, cue, onset),
 );
 function action() {
   return buttonAction(s, {
     auto: automatic(),
-    movie: blockingMovie() || reveal.active,
+    movie: blockingMovie(),
+    reveal: reveal.active,
   });
 }
 function update() {
@@ -165,13 +169,10 @@ function update() {
     clearSceneChange();
   const paused = showing() || $("panel").open || document.hidden;
   syncBonusStart(s, paused);
-  if (reveal.active && (paused || !s.spin)) {
-    reveal.cancel();
-    cancelAwardView();
-    if (s.spin) delete s.scene;
-    bonusSound(false);
-    syncSound(sound, s);
-  }
+  syncLiveEntry(s, blockingMovie() || $("panel").open || document.hidden);
+  if (reveal.active && !s.spin) reveal.cancel();
+  reveal.pause(document.hidden);
+  lockControls(reveal.active);
   if (paused) stopCabinetSamples();
   const view = displayedScene(s);
   for (const id of ["games", "at", "hits"] as const)
@@ -245,7 +246,7 @@ function update() {
   if (!reveal.active)
     reels.forEach((el, i) => drawReel(s, el, i, !stops[i].disabled));
   paintControls(action());
-  const next = debug?.refresh({ lock });
+  const next = debug?.refresh({ lock, reveal: reveal.active });
   if (
     next !== undefined &&
     !$("panel").open &&
@@ -258,7 +259,8 @@ function play() {
   if ($("panel").open) return;
   const auto = automatic();
   const command = action();
-  if (command === "skip") return reveal.active ? reveal.skip() : endMovie();
+  if (command === "wait" || document.hidden) return;
+  if (command === "skip") return endMovie();
   if (command === "stop") return stopNext();
   if (command === "credit") return credit();
   if (command === "push" && s.attack) {
@@ -297,7 +299,7 @@ function play() {
   strikeLever();
   if (!auto) feedback(s, "lever");
   // The lever has already drawn (and paid for) exactly one game.
-  // Animation, skip and reload all lead to the same saved reel positions.
+  // Playback and reload both lead to the same saved reel positions.
   const verdict = s.spin?.verdict;
   liveVerdict = verdict;
   const chance =
@@ -318,12 +320,13 @@ function play() {
   save();
   if (align && held) s.scene = held;
   unlock(sound, s);
-  const signal = signalFor(s);
-  if (signal) chime(signal);
+  const accent = leverAccent(s);
+  const onset = performance.now();
+  if (accent) playSample(accent);
   else lever();
   if (chance) {
     // The ST introduction never announces a result, even for a held V.
-    if (align) reveal.start(from, "chance");
+    if (align) reveal.start(from, "chance", onset);
     update();
     return;
   }
@@ -334,15 +337,17 @@ function play() {
         debug.preferences.autoPause,
       );
     if (align)
-      reveal.start(from, verdict.clip === "session" ? "session" : "bonus");
+      reveal.start(
+        from,
+        verdict.clip === "session" ? "session" : "bonus",
+        onset,
+      );
     if (!reveal.active) bonusSound(true);
     if (align && !reveal.active) {
       delete s.scene;
       syncSound(sound, s);
     }
     update();
-    if (!reveal.active && !s.bonusNotice && alignsReels(verdict))
-      lightAward(s, true);
     return;
   }
   if (verdict) {
@@ -354,10 +359,11 @@ function play() {
     playSample("power");
   if (finale && s.moviesMode !== "off")
     playMovie("finale", resume, { rolling: true });
-  else playPracticeIntro(s, previous, resume);
+  else playPracticeIntro(s, previous, resume, accent === "stEntry");
   update();
   if (notice && !film) bonusStart(s, notice, (debug?.speed() ?? 1) > 1);
   change?.();
+  if (accent === "stEntry" && !auto && !finale) liveStart(s);
 }
 function resume() {
   syncSound(sound, s);
@@ -382,7 +388,6 @@ function halt(i: number) {
   // switching the soundtrack. The same press stops the chosen reel.
   const elapsed = auto ? undefined : reelTime(reels[i]);
   if (showing()) endMovie();
-  const part = instrument(s);
   if (!auto) {
     feedback(s, "stop");
     scoreTap(s, i);
@@ -392,9 +397,10 @@ function halt(i: number) {
   const previousMode = s.mode;
   const before = spin.stopped.length === 2 ? beforeSettlement(s) : undefined;
   const attack = s.attack;
-  playLane(i, part, s);
   if (!stop(s, i, elapsed)) return;
   stopCabinetSamples("stop");
+  // The closing hit shares the new result bus with its jingle.
+  if (!s.bonusResult) playSample("reelStop");
   if (attack) pick(attack.step, total(attack), true);
   let change: ReturnType<typeof captureSceneChange>;
   if (!s.spin) {
@@ -435,6 +441,7 @@ function halt(i: number) {
   if (broke(s)) credit();
 }
 function dialog(title: string, html: string) {
+  if (reveal.active) return;
   debug?.stop();
   clearLightGuide();
   endMovie();
@@ -527,7 +534,7 @@ document.addEventListener("visibilitychange", () => {
   filmVisibility();
   if (!document.hidden) update();
   if (document.hidden) {
-    clearLightGuide();
+    if (!reveal.active) clearLightGuide();
     debug?.auto.stop();
     update();
   }

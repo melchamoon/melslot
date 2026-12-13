@@ -1,0 +1,241 @@
+import type { Page } from "@playwright/test";
+import { initial } from "../src/engine/game.ts";
+import { forceDetails, forceNext } from "./debug.ts";
+import { test, expect } from "./fixtures.ts";
+
+test.use({ viewport: { width: 320, height: 650 } });
+
+const cut = ".wagakki-fanfare, #encoreStart";
+const bad = ".light-guide, .frame[data-reveal], main.rainbow";
+const lever = (page: Page) => page.keyboard.press("Space");
+
+async function halt(page: Page, keys = "231") {
+  for (const key of keys) await page.keyboard.press(key);
+}
+
+// Count each insertion even if an immediate stop removes it in the same frame.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((selector) => {
+    Math.random = () => 0.98;
+    new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes) {
+          if (node instanceof HTMLElement && node.matches(selector)) {
+            const root = document.documentElement.dataset;
+            root.cuts = String(Number(root.cuts ?? 0) + 1);
+          }
+        }
+    }).observe(document, { childList: true, subtree: true });
+  }, cut);
+});
+
+async function win(page: Page) {
+  await page.goto("/");
+  await forceDetails(page, "extra", {
+    result: "now",
+    role: "miss",
+    game: "4",
+    lock: "0",
+  });
+  await lever(page);
+  await halt(page);
+  await expect(page.locator("#suspense")).toContainText("響き合うか");
+  await expect(page.locator(cut)).toHaveCount(0);
+  await forceNext(page, "miss");
+}
+
+test("和楽器成功で襖・金箔・二段の見出し。停止と復元で成功画だけを保つ", async ({
+  page,
+}) => {
+  await win(page);
+  const card = page.locator('#awardArt[data-kind="upper"]');
+  const phase = await page.locator("#lowerPanel").evaluate((button) => {
+    if (!(button instanceof HTMLButtonElement)) throw Error("Lower panel");
+    button.click();
+    const layer = document.querySelector(".wagakki-fanfare");
+    const css = (part: string) =>
+      getComputedStyle(document.querySelector("#awardArt " + part)!);
+    return {
+      doors: layer?.querySelectorAll(":scope > i").length,
+      foil: layer?.querySelectorAll("em i").length,
+      hit: layer && getComputedStyle(layer).pointerEvents,
+      first: css("span").animationName,
+      second: css("b").animationName,
+      delays: ["span", "b"].map((tag) => parseFloat(css(tag).animationDelay)),
+    };
+  });
+  expect(phase).toMatchObject({
+    doors: 2,
+    foil: 16,
+    hit: "none",
+    first: "wa-banner",
+    second: "wa-title",
+  });
+  expect(phase.delays[0]).toBeLessThan(phase.delays[1]);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator("#count")).toHaveText("残り 50 G");
+  await expect(card.locator("span")).toHaveText("和楽器セッション 成功");
+  await expect(card.locator("b")).toHaveText("上位ライブRUSH");
+  await expect(card.locator("img")).toHaveAttribute("src", /wagakki-win\.jpg$/);
+  await expect(page.locator(bad)).toHaveCount(0);
+  await halt(page, "3");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await halt(page, "12");
+  await expect(page.locator(cut)).toHaveCount(0);
+  await expect(card).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-cuts", "1");
+  await page.reload();
+  await expect(card).toHaveAttribute("data-restored");
+  await expect(card.locator("b")).toBeVisible();
+  await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
+  await lever(page);
+  await expect(card).toBeHidden();
+});
+
+async function beforeEncore(page: Page, upper: boolean) {
+  const state = {
+    ...initial(),
+    mode: "rush",
+    phase: "main",
+    left: 1,
+    games: 80,
+    at: 1,
+    upper,
+    manualBet: true,
+  };
+  await page.addInitScript((s) => {
+    if (!localStorage.getItem("melslot.v1"))
+      localStorage.setItem(
+        "melslot.v1",
+        JSON.stringify({ s, levels: {}, sound: false }),
+      );
+  }, state);
+  await page.goto("/");
+  await lever(page);
+  await lever(page);
+  await halt(page);
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "bet",
+  );
+  await lever(page);
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "lever",
+  );
+  await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
+}
+for (const upper of [false, true])
+  test(
+    (upper ? "上位" : "通常") + "のアンコールは新しい10Gのレバーで一度開演",
+    async ({ page }) => {
+      await beforeEncore(page, upper);
+      const entry = await page.locator("#lowerPanel").evaluate((el) => {
+        if (!(el instanceof HTMLButtonElement)) throw Error("Lower panel");
+        el.click();
+        const card = document.querySelector<HTMLElement>("#encoreStart");
+        return {
+          phase: card?.dataset.phase,
+          tier: card?.dataset.tier,
+          title: card?.textContent,
+          clicks: card && getComputedStyle(card).pointerEvents,
+          folds: card && getComputedStyle(card, "::before").animationName,
+        };
+      });
+      expect(entry).toEqual({
+        phase: "st",
+        tier: upper ? "upper" : "regular",
+        title: (upper ? "上位" : "") + "アンコール開演！",
+        clicks: "none",
+        folds: "encore-wings",
+      });
+      await expect(page.locator("#count")).toHaveText("残り 10 G");
+      await expect(page.locator(bad)).toHaveCount(0);
+      await halt(page, "2");
+      await expect(page.locator(".spinning")).toHaveCount(2);
+      await page.click("#menu");
+      await page.click("#ok");
+      await expect(page.locator(cut)).toHaveCount(0);
+      await expect(page.locator("html")).toHaveAttribute("data-cuts", "1");
+      await page.reload();
+      await expect(page.locator(".spinning")).toHaveCount(2);
+      await halt(page, "13");
+      await lever(page);
+      await lever(page);
+      await expect(page.locator("#count")).toHaveText("残り 9 G");
+      await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
+    },
+  );
+
+test("動きの抑制中は成功画に直接移り、手動停止を受け付ける", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await win(page);
+  await lever(page);
+  await expect(page.locator("#awardArt b")).toHaveText("上位ライブRUSH");
+  await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
+  await halt(page);
+  await expect(page.locator("#awardArt")).toBeVisible();
+});
+
+for (const [phase, upper, left] of [
+  ["intro", false, 20],
+  ["main", false, 50],
+  ["main", true, 50],
+] as const) {
+  test(
+    (upper ? "上位" : "通常") +
+      left +
+      "GのSTは先頭レバーだけで開演。BET・停止・残りG復帰は開演しない",
+    async ({ page }) => {
+      const state = {
+        ...initial(),
+        mode: "rush",
+        phase,
+        left,
+        upper,
+        games: 80,
+        at: 1,
+        manualBet: true,
+      };
+      await page.addInitScript((s) => {
+        if (!localStorage.getItem("melslot.v1"))
+          localStorage.setItem(
+            "melslot.v1",
+            JSON.stringify({ s, sound: false, levels: {} }),
+          );
+      }, state);
+      await page.goto("/");
+      await lever(page);
+      await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
+      const entry = await page.locator("#lowerPanel").evaluate((panel) => {
+        if (!(panel instanceof HTMLButtonElement)) throw Error("Lower panel");
+        panel.click();
+        const card = document.querySelector<HTMLElement>("#encoreStart");
+        return {
+          phase: card?.dataset.phase,
+          tier: card?.dataset.tier,
+          title: card?.textContent,
+        };
+      });
+      expect(entry).toEqual({
+        phase,
+        tier: upper ? "upper" : "regular",
+        title: (upper ? "上位" : "") + "ライブRUSH！",
+      });
+      await expect(page.locator(bad)).toHaveCount(0);
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      await halt(page);
+      await expect(page.locator("html")).toHaveAttribute("data-cuts", "1");
+      await expect(page.locator(cut)).toHaveCount(0);
+      await page.reload();
+      await lever(page);
+      await lever(page);
+      await expect(page.locator("#count")).toHaveText(
+        "残り " + (left - 1) + " G",
+      );
+      await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
+    },
+  );
+}

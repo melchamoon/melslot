@@ -1,46 +1,60 @@
 import { playSample, stopSample } from "./audio.ts";
 import { $, element } from "./dom.ts";
-import { revealDistance, revealPositions } from "./engine/reels.ts";
+import { reverseMoves, type Reveal } from "./reveal-timing.ts";
 import { makeStrip } from "./reel-view.ts";
+import { clearLightGuide } from "./light-guide.ts";
+import { guideClock, guideTone } from "./guide-timing.ts";
 
-type Reveal = "session" | "bonus" | "chance";
-
-// The draw is already saved. A skip or refresh always resumes the same
-// wager and must not replay the guide, the alignment or the award.
+// The wager is already saved. Only the last beat unlocks the physical
+// reels. A replacement save cancels the old sequence without resuming it.
 export function reelReveal(
   reels: HTMLElement[],
   resume: () => void,
-  landed: () => void,
+  light: (cue: Reveal, onset: number) => void,
 ) {
   const frame = element(".frame");
   const wheel = $("reels");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  let timer: number | undefined;
-  let active = false;
+  let clock: ReturnType<typeof guideClock> | undefined;
   const moves: Animation[] = [];
-
   function clearMoves() {
     while (moves.length) moves.pop()?.cancel();
   }
   function reset() {
-    active = false;
-    clearTimeout(timer);
+    clock?.cancel();
+    clock = undefined;
+    clearLightGuide();
     clearMoves();
     delete frame.dataset.reveal;
     delete frame.dataset.glow;
     delete frame.dataset.chance;
+    delete frame.dataset.jackpot;
+    delete frame.dataset.revealPaused;
     frame.classList.remove("flash");
     wheel.removeAttribute("aria-busy");
   }
   function cancel() {
-    if (!active) return;
+    if (!clock) return;
     stopSample("reveal");
     reset();
   }
-  function skip() {
-    if (!active) return;
-    cancel();
-    resume();
+  function pause(hidden: boolean) {
+    if (!clock || clock.paused === hidden) return;
+    clock.pause(hidden);
+    frame.toggleAttribute("data-reveal-paused", hidden);
+    for (const move of moves) {
+      if (hidden) move.pause();
+      else if (!motion.matches) {
+        // A shorter wheel may already be at rest. play() on a finished
+        // animation would rewind it just before the final wheel lands.
+        const duration = Number(move.effect?.getTiming().duration);
+        if (clock.elapsed() >= duration) move.finish();
+        else {
+          move.play();
+          move.currentTime = clock.elapsed();
+        }
+      }
+    }
   }
   function release() {
     frame.dataset.reveal = "release";
@@ -49,79 +63,69 @@ export function reelReveal(
       reel.classList.remove("paid");
       reel.querySelector(".hit-lit")?.classList.remove("hit-lit");
     }
-    timer = window.setTimeout(() => {
-      reset();
-      resume();
-    }, 130);
   }
   function lockFlowers(to: number[], cue: Reveal) {
     clearMoves();
     frame.dataset.reveal = "session";
-    frame.dataset.glow = cue === "bonus" ? "rainbow" : "cyan";
-    frame.classList.add("flash");
+    frame.dataset.glow = guideTone[cue];
+    if (!motion.matches) frame.classList.add("flash");
     reels.forEach((reel, i) => {
       const strip = makeStrip(i, to[i], 0);
       strip.children[1].classList.add("hit-lit");
       reel.classList.add("paid");
       reel.replaceChildren(strip);
     });
-    // Only a verdict lights the guide. An ST story is still undecided.
-    if (cue !== "chance") landed();
-    if (active)
-      timer = window.setTimeout(
-        () => {
-          if (cue === "chance") stopSample("reveal");
-          release();
-        },
-        cue === "chance" ? 450 : 2870,
-      );
   }
-  function start(from: number[], cue: Reveal) {
-    if (motion.matches || active) return;
-    active = true;
+  function start(from: number[], cue: Reveal, onset = performance.now()) {
+    if (motion.matches || clock) return;
     wheel.setAttribute("aria-busy", "true");
     frame.dataset.reveal = "align";
     frame.toggleAttribute("data-chance", cue === "chance");
-    playSample("reveal");
-    const to = revealPositions();
-    // Alternate right–left–centre and centre–left–right without another draw.
-    const rank = (from[0] + from[2]) % 2 ? [1, 2, 0] : [1, 0, 2];
-    const durations = rank.map((place) => 820 + place * 90);
+    frame.toggleAttribute("data-jackpot", cue === "bonus");
+    if (cue !== "bonus") playSample("reveal");
+    const plan = reverseMoves(from, cue);
+    const landing = Math.max(...plan.map(({ duration }) => duration));
+    clock = guideClock(onset, landing, {
+      flowers: () =>
+        lockFlowers(
+          plan.map(({ end }) => end),
+          cue,
+        ),
+      release: () => {
+        if (cue === "chance") stopSample("reveal");
+        release();
+      },
+      play: () => {
+        reset();
+        resume();
+      },
+    });
+    light(cue, onset);
     reels.forEach((reel, i) => {
-      const cells = revealDistance(from[i], to[i]);
+      const { cells, frames, duration } = plan[i];
       const strip = makeStrip(i, from[i], cells);
       reel.dataset.id = "reveal";
       reel.classList.remove("spinning", "paid");
       reel.replaceChildren(strip);
-      const offset = (-100 * cells) / 3;
-      moves.push(
-        strip.animate(
-          [
-            {
-              transform: "translateY(0)",
-              easing: "cubic-bezier(.25,.07,.64,.94)",
-            },
-            { transform: "translateY(" + (offset - 1.6) + "%)", offset: 0.9 },
-            { transform: "translateY(" + offset + "%)" },
-          ],
-          { duration: durations[i], fill: "both" },
-        ),
-      );
+      moves.push(strip.animate(frames, { duration, fill: "both" }));
     });
-    timer = window.setTimeout(
-      () => lockFlowers(to, cue),
-      Math.max(...durations),
-    );
+    const elapsed = clock.elapsed();
+    if (elapsed) for (const move of moves) move.currentTime = elapsed;
   }
   motion.addEventListener("change", () => {
-    if (motion.matches && active) skip();
+    // Prefer a still frame without unlocking the reels early.
+    if (motion.matches && clock) {
+      for (const move of moves) move.pause();
+      frame.classList.remove("flash");
+      clearLightGuide();
+    }
   });
   return {
     get active() {
-      return active;
+      return !!clock;
     },
     start,
     cancel,
-    skip,
+    pause,
   };
 }

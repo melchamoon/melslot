@@ -113,7 +113,7 @@ for (const [kind, game] of [
       await forceNext(page, "common");
       await page.click("#lowerPanel");
       await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-      await expect(question).toBeVisible();
+      await expect(question).toBeHidden();
       await expect(page.locator("#lock")).toBeHidden();
       await expect(page.locator(guide)).toHaveCount(1);
       await expect(question).toBeHidden();
@@ -204,7 +204,6 @@ test("BONUSの期待演出からレバーで花を揃える。演出オフ・視
   await expect(page.locator(guide)).toHaveCount(0);
   await page.click("#lowerPanel");
   await expect(page.locator(guide + " .guide-burst")).toHaveCount(1);
-  await page.click("#lowerPanel");
   await expect(page.locator(guide)).toHaveCount(0);
   await expect(page.locator("#awardArt")).toContainText("BIG BONUS");
   await press(page);
@@ -237,7 +236,7 @@ test("BONUSの期待演出からレバーで花を揃える。演出オフ・視
   }
 });
 
-test("軽量設定でも花揃いで導光板の白芯と虹を残し、スキップしても1Gのまま", async ({
+test("軽量設定でも花揃いで導光板の白芯と虹を残し、連打しても1Gのまま", async ({
   page,
 }) => {
   await page.click("#menu");
@@ -250,7 +249,8 @@ test("軽量設定でも花揃いで導光板の白芯と虹を残し、スキ�
   const plate = page.locator(guide);
   await expect(plate.locator(".guide-core, .guide-prism")).toHaveCount(2);
   await expect(plate.locator(".guide-burst, i")).toHaveCount(0);
-  await page.click("#lowerPanel");
+  await page.keyboard.press("Space");
+  await expect(plate).toHaveCount(1);
   await expect(plate).toHaveCount(0);
   await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
   await expect(page.locator("#games")).toHaveText("1");

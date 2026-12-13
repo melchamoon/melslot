@@ -10,7 +10,6 @@ export function enteringStory(s: GameState) {
     !s.spin &&
     !s.verdict &&
     s.mode === "rush" &&
-    s.phase === "st" &&
     hold &&
     hold.left === hold.total
   )
@@ -63,30 +62,4 @@ export function validStory(hold: Hold) {
     guaranteed === undefined ||
     (enabled(guaranteed) && !!prize && story === "unison")
   );
-}
-
-// Legacy ST conversions always had two games. Propagate the same presentation
-// through a saved in-flight upgrade, even when that draw changed the prize.
-export function restoreStory(s: GameState) {
-  const next = s.spin?.rush?.hold;
-  if (s.mode !== "rush" || s.phase !== "st") {
-    if (s.hold?.total || next?.total) throw Error("story outside ST");
-    return;
-  }
-  if (s.hold && !s.hold.total) s.hold = withStory(s, { ...s.hold, total: 2 });
-  if (!next) return;
-  if (!next.total) {
-    next.total = 2;
-    next.story = s.hold?.story ?? withStory(s, next).story;
-  }
-  if (!s.hold && next.left !== next.total) throw Error("invalid ST entry");
-  if (
-    s.hold &&
-    (next.total !== s.hold.total ||
-      next.left !== s.hold.left - 1 ||
-      next.story !== s.hold.story ||
-      (s.hold.middle && !next.middle) ||
-      next.guaranteed !== s.hold.guaranteed)
-  )
-    throw Error("inconsistent ST progress");
 }

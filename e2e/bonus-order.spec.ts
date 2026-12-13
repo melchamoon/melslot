@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
-import { forceNext } from "./debug.ts";
+import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 function play(s: GameState, flag: Flag) {
@@ -217,7 +217,6 @@ test("逆回転を終えてから確定画にナビを重ね、右下がりベ�
   await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
   await expect(page.locator("#bonusOrder")).toBeHidden();
   await expect(page.locator(".stops button:enabled")).toHaveCount(0);
-  await page.click("#lowerPanel");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   await expect(page.locator("#bonusOrder > span:visible")).toHaveCount(3);
   for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
@@ -250,11 +249,11 @@ test("DUAL DRIVEとDUAL BONUSは共に押し順を表示する", async ({ page }
   await expect(page.locator(".lyric")).toBeEmpty();
 });
 
-test("通常とATのベルはナビを表示しない", async ({ page }) => {
+test("通常と初回STのベルはナビを表示しない", async ({ page }) => {
   await page.goto("/");
   for (const mode of ["normal", "rush"]) {
     if (mode === "rush") {
-      await forceNext(page, "hold");
+      await forceDetails(page, "at", { phase: "intro", left: "11" });
       for (let i = 0; i < 4; i++) await page.click("#lowerPanel");
     }
     await forceNext(page, "bell");

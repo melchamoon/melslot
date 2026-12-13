@@ -1,0 +1,251 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { initial, start, stop, maxBet } from "../src/engine/game.ts";
+import { revealPositions, stopCount, symbolAt } from "../src/engine/reels.ts";
+import { signalFor } from "../src/engine/signal.ts";
+import type { Flag, GameState } from "../src/engine/types.ts";
+import { leverAccent, reverseMoves } from "../src/reveal-timing.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+import { snapshot } from "./support.ts";
+
+function travel(frame: { transform: string }) {
+  const m = /^translateY\((-?[\d.]+)%\)$/.exec(frame.transform);
+  assert(m);
+  if (m[1] === "0") return 0;
+  return Math.round(((-Number(m[1]) * 3) / 100) * 1000) / 1000;
+}
+
+await test("逆回転は当選音の2秒で全3本を中段の花へ。全60起点で2周以上、先に止まらない", () => {
+  for (let origin = 0; origin < stopCount; origin++) {
+    const from = [origin, (origin + 1) % stopCount, (origin + 4) % stopCount];
+    const bonus = reverseMoves(from, "bonus");
+    assert.deepEqual(
+      bonus.map((m) => m.end),
+      revealPositions(),
+    );
+    for (const [i, { cells, frames, duration }] of bonus.entries()) {
+      assert.equal(duration, 2000);
+      assert(cells >= 40 && cells <= 59);
+      assert.equal(symbolAt(i, from[i], cells), 7);
+      const positions = frames.map(travel);
+      assert.equal(positions[0], 0);
+      assert.deepEqual(positions.slice(-2), [cells - 1, cells]);
+      for (let j = 1; j < positions.length; j++)
+        assert(positions[j] > positions[j - 1]);
+    }
+  }
+});
+await test("通常セッションとSTの物語は従来通り1周以上・最後が1秒・交互の停止順", () => {
+  for (const from of [
+    [1, 3, 6],
+    [6, 0, 8],
+  ]) {
+    const session = reverseMoves(from, "session");
+    assert.deepEqual(session, reverseMoves(from, "chance"));
+    assert.deepEqual(
+      session.map((m) => m.duration),
+      from[0] === 1 ? [910, 1000, 820] : [910, 820, 1000],
+    );
+    for (const { cells, frames } of session) {
+      assert(cells >= 20 && cells < 40);
+      assert(travel(frames[1]) > cells && travel(frames[1]) < cells + 1);
+      assert.equal(travel(frames[2]), cells);
+    }
+  }
+});
+
+function lever(s: GameState, flag: Flag, rate = 0.98) {
+  assert(start(s, flag, () => rate));
+  return leverAccent(s);
+}
+function finish(s: GameState) {
+  assert(s.spin);
+  for (const reel of s.spin.nav ?? [2, 1, 0]) {
+    assert(stop(s, reel));
+    assert.equal(leverAccent(s), undefined);
+  }
+}
+function reload(s: GameState) {
+  return readTransfer(writeTransfer(snapshot(s))).s;
+}
+
+await test("発表レバーでボーナス・和楽器成功のみ専用音。セッション開始は通常のレバー", () => {
+  for (const award of [
+    "at",
+    "top",
+    "bonus",
+    "episode",
+    "blue",
+    "double",
+    "countdown",
+    "premium",
+    "legend",
+    "cz",
+    "high",
+    "extra",
+  ] as const) {
+    const s = initial();
+    assert.equal(lever(s, award), undefined);
+    finish(s);
+    const t = reload(s);
+    assert(maxBet(t));
+    assert.equal(leverAccent(t), undefined);
+    const jackpot = !["cz", "high", "extra"].includes(award);
+    assert.equal(lever(t, "common"), jackpot ? "jackpot" : undefined);
+    assert.equal(start(t, "common"), false);
+    finish(t);
+    const u = reload(t);
+    if (award === "extra") {
+      assert.equal(lever(u, "strong"), undefined);
+      finish(u);
+      assert.equal(u.verdict?.kind, "upper");
+    }
+    assert.equal(lever(u, "common"), award === "extra" ? "stEntry" : undefined);
+    finish(u);
+    assert.equal(lever(u, "miss"), undefined);
+  }
+});
+
+await test("告知ランプの赤と金は光る。専用音は追加せず、当選音の選択も変えない", () => {
+  for (const award of ["cz", "high", "extra", "bonus"] as const) {
+    const s = initial();
+    s.signal = "early";
+    assert.equal(lever(s, award), undefined);
+    assert.equal(signalFor(s), "headsUp");
+    finish(s);
+    s.signal = "win";
+    assert.equal(lever(s, "common"), award === "bonus" ? "jackpot" : undefined);
+    assert.equal(signalFor(s), "victory");
+    assert.equal(signalFor(reload(s)), "victory");
+    finish(s);
+  }
+});
+
+await test("前半ST最終→アンコールST。発展して残り10Gを保つ間は復元しても突入音なし", () => {
+  const s: GameState = { ...initial(), mode: "rush", phase: "main", left: 1 };
+  assert.equal(lever(s, "miss"), undefined);
+  finish(s);
+  assert.equal(s.phase, "st");
+  assert.equal(s.left, 10);
+  assert(maxBet(s));
+  let t = reload(s);
+  assert.equal(lever(t, "replay", 0.3), "stEntry");
+  finish(t);
+  assert(t.hold && !t.hold.prize);
+  while (t.hold) {
+    t = reload(t);
+    assert.equal(t.left, 10);
+    assert.equal(lever(t, "miss"), undefined);
+    finish(t);
+  }
+  assert.equal(t.left, 9);
+  assert.equal(lever(t, "miss"), undefined);
+  finish(t);
+});
+
+await test("上位のSTでボーナスを消化すると新しい10Gの最初のレバーで再び突入音", () => {
+  const s: GameState = {
+    ...initial(),
+    mode: "rush",
+    phase: "main",
+    left: 1,
+    upper: true,
+  };
+  lever(s, "miss");
+  finish(s);
+  assert.equal(lever(s, "bonus"), "stEntry");
+  finish(s);
+  assert.equal(lever(s, "common"), "jackpot");
+  finish(s);
+  for (let count = 0; s.mode === "bonus" && count < 10; count++) {
+    assert.equal(lever(s, "common"), undefined);
+    finish(s);
+  }
+  assert.equal(s.mode, "rush");
+  assert.equal(s.phase, "st");
+  assert.equal(s.left, 10);
+  assert(s.bonusResult);
+  assert.equal(lever(s, "miss"), "stEntry");
+  finish(s);
+  assert.equal(lever(s, "miss"), undefined);
+});
+
+function collect(s: GameState) {
+  for (let i = 0; i < 20 && s.mode === "bonus"; i++) {
+    const opening = !!s.verdict;
+    assert.equal(lever(s, "common"), opening ? "jackpot" : undefined);
+    finish(s);
+  }
+  assert.equal(s.mode, "rush");
+  assert(s.bonusResult);
+}
+
+await test("プロローグから初回ST・上位STへ。新セットのレバーだけ鳴り、前半STの途中復帰は静か", () => {
+  for (const flag of ["at", "top"] as const) {
+    const s = initial();
+    assert.equal(lever(s, flag), undefined);
+    finish(s);
+    collect(s);
+    assert.equal(s.phase, flag === "at" ? "intro" : "main");
+    assert.equal(s.left, flag === "at" ? 20 : 50);
+    assert(maxBet(s));
+    const t = reload(s);
+    assert.equal(leverAccent(t), undefined);
+    assert.equal(lever(t, "miss"), "stEntry");
+    const u = reload(t);
+    assert.equal(start(u, "miss"), false);
+    finish(u);
+    assert.equal(lever(u, "bonus"), undefined);
+    finish(u);
+    collect(u);
+    assert.equal(u.phase, "main");
+    assert.equal(u.left, flag === "at" ? 50 : 48);
+    assert.equal(lever(u, "miss"), flag === "at" ? "stEntry" : undefined);
+    finish(u);
+    assert.equal(lever(u, "miss"), undefined);
+  }
+});
+
+await test("初回・前半STの最初の1Gで物語へ。満タンのまま連続するレバーで鳴らし直さない", () => {
+  for (const phase of ["intro", "main"] as const) {
+    const left = phase === "intro" ? 20 : 50;
+    let s: GameState = { ...initial(), mode: "rush", phase, left };
+    assert.equal(lever(s, "replay", 0.3), "stEntry");
+    finish(s);
+    assert(s.hold?.story);
+    while (s.hold) {
+      s = reload(s);
+      assert.equal(s.left, left);
+      assert.equal(lever(s, "miss"), undefined);
+      finish(s);
+    }
+    assert.equal(s.left, left - 1);
+    assert.equal(lever(s, "miss"), undefined);
+  }
+});
+await test("上位STの1000pt復活は新しい50G。BETや途中の20G・10Gと区別", () => {
+  for (const phase of ["st", "main"] as const) {
+    const s: GameState = {
+      ...initial(),
+      mode: "rush",
+      phase,
+      upper: true,
+      points: 1000,
+      left: 1,
+    };
+    assert.equal(lever(s, "miss"), undefined);
+    finish(s);
+    assert.equal(s.phase, "main");
+    assert.equal(s.left, 50);
+    assert.equal(s.points, 0);
+    assert(maxBet(s));
+    const t = reload(s);
+    assert.equal(leverAccent(t), undefined);
+    for (let left = 50; left > 0; left--) {
+      assert.equal(t.left, left);
+      assert.equal(lever(t, "miss"), left === 50 ? "stEntry" : undefined);
+      finish(t);
+    }
+    assert.equal(lever(t, "miss"), "stEntry");
+  }
+});

@@ -12,7 +12,7 @@ export function drawBurst(ctx: CanvasRenderingContext2D, session: boolean) {
   for (let i = 0; i < 88; i++) {
     const r = 201 + 104 * Math.sin(i * 3.46) ** 2;
     const long = i % 5 === 0;
-    const width = long ? 13 : 3;
+    const width = long ? 9 : 2.25;
     const tip = r + (long ? 220 : 82);
     ctx.rotate(Math.PI / 44);
     ctx.globalAlpha = long ? 0.86 : 0.7;
@@ -29,7 +29,7 @@ export function drawBurst(ctx: CanvasRenderingContext2D, session: boolean) {
   }
   for (const r of [242, 253, 379]) {
     ctx.globalAlpha = r === 242 ? 0.7 : 0.4;
-    ctx.lineWidth = r === 253 ? 5 : 2;
+    ctx.lineWidth = r === 253 ? 3.4 : 1.5;
     ctx.setLineDash(r === 253 ? [1, 8] : []);
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);

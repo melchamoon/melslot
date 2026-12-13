@@ -1,5 +1,5 @@
 // One disposable mix per award, scheduled entirely on the Web Audio clock.
-export type AwardSound = "session" | "bonus" | "guide";
+export type AwardSound = "bonus" | "guide";
 function gesture(ctx: BaseAudioContext, output: AudioNode) {
   const bus = ctx.createGain();
   bus.connect(output);
@@ -25,35 +25,6 @@ function gesture(ctx: BaseAudioContext, output: AudioNode) {
   return { voice, bus, now, release };
 }
 type Gesture = ReturnType<typeof gesture>;
-
-// Three distinct four-note replies climb from D to E to G. Each has
-// a small breath before the next attack, including on a phone speaker.
-const trills = [
-  [1174.66, 1479.98, 1760, 2349.32],
-  [1318.51, 1661.22, 1975.53, 2637.02],
-  [1567.98, 1975.53, 2349.32, 3135.96],
-] as const;
-function session(ctx: BaseAudioContext, mix: Gesture) {
-  const { now, bus, voice, release } = mix;
-  for (const [group, notes] of trills.entries()) {
-    for (const [i, pitch] of notes.entries()) {
-      const delay = group * 0.221 + i * 0.043;
-      const at = now + delay;
-      const final = group === 2 && i === 3;
-      const length = final ? 0.255 : 0.119;
-      const osc = voice("sine", delay, length);
-      osc.frequency.setValueAtTime(pitch * 0.968, at);
-      osc.frequency.exponentialRampToValueAtTime(pitch, at + 0.012);
-      const amp = ctx.createGain();
-      amp.gain.setValueAtTime(0, at);
-      amp.gain.linearRampToValueAtTime(i === 0 ? 0.183 : 0.154, at + 0.004);
-      amp.gain.exponentialRampToValueAtTime(0.063, at + 0.036);
-      amp.gain.exponentialRampToValueAtTime(0.00001, at + length - 0.003);
-      osc.connect(amp).connect(bus);
-      if (final) osc.onended = release;
-    }
-  }
-}
 
 // Both versions share exactly the same two upward bends. The brief zero
 // between them hides the pitch reset. The long tail meets both light peaks.
@@ -177,7 +148,6 @@ export function startAwardSound(
   kind: AwardSound,
 ) {
   const mix = gesture(ctx, output);
-  if (kind === "session") session(ctx, mix);
-  else win(ctx, mix, kind === "guide");
+  win(ctx, mix, kind === "guide");
   return mix.release;
 }

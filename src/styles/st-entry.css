@@ -1,0 +1,112 @@
+/* The 20G opening is a pair of moving spotlights. Keep the top lamps
+   off the faces and fan the beams out across the front of the stage. */
+#encoreStart[data-phase="intro"] {
+  --lit: #e5fff4;
+  --edge: #25dcbc;
+  --ink: #071c3b;
+}
+#encoreStart[data-phase="intro"]:not([data-still]) {
+  &::before,
+  &::after {
+    inset: -4% auto auto -9%;
+    width: 55%;
+    height: 132%;
+    transform-origin: 50% 2%;
+    background:
+      radial-gradient(ellipse 16% 10% at 50% 3%, white 15%, transparent 92%),
+      conic-gradient(
+        from 157deg at 50% 2%,
+        transparent 3deg,
+        #cdffee3b 8deg,
+        #a4ffeb9e 12deg,
+        #ffffffe8 18deg,
+        #9be8ffba 24deg,
+        #63ffff64 29deg,
+        transparent 41deg
+      );
+    box-shadow: none;
+    mix-blend-mode: screen;
+    animation: st-spotlight 1280ms cubic-bezier(0.22, 0.64, 0.27, 1) both;
+  }
+
+  &::after {
+    inset-inline: auto -9%;
+  }
+}
+@keyframes st-spotlight {
+  from {
+    opacity: 0;
+    transform: rotate(19deg);
+  }
+  26% {
+    opacity: 0.88;
+    transform: rotate(-39deg);
+  }
+  61% {
+    opacity: 0.64;
+    transform: rotate(-17deg);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(-27deg);
+  }
+}
+
+/* The 50G set opens with a diagonal sweep from each side. The lettering
+   shares the encore's title-safe area, also on the short return movie. */
+#encoreStart[data-phase="main"][data-tier="regular"] {
+  --lit: #fff2ef;
+  --edge: #ef5276;
+  --ink: #390831;
+}
+#encoreStart[data-phase="main"]:not([data-still]) {
+  &::before,
+  &::after {
+    inset: -12% 0;
+    background: linear-gradient(
+      116deg,
+      transparent 26%,
+      var(--edge) 35%,
+      transparent 35.4% 37%,
+      var(--lit) 37.15%,
+      transparent 37.5%,
+      var(--edge) 45%,
+      var(--lit) 48.5%,
+      white 49%,
+      var(--lit) 49.2%,
+      transparent 56% 59%,
+      var(--edge) 59.5%,
+      transparent 60%
+    );
+    box-shadow: none;
+    mix-blend-mode: screen;
+    animation: st-cross 980ms cubic-bezier(0.19, 0.56, 0.42, 1) both;
+  }
+}
+@keyframes st-cross {
+  from {
+    opacity: 0;
+    transform: translateX(-82%);
+  }
+  28% {
+    opacity: 0.72;
+  }
+  62% {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(85%);
+  }
+}
+
+/* Leave room for the counters in 開 and 演 on small screens. */
+#encoreStart strong span {
+  font-family:
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic",
+    "Noto Sans CJK JP", sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  margin-left: 0.08em;
+  paint-order: stroke fill;
+}

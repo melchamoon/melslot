@@ -84,12 +84,16 @@ function collisions(lcd: HTMLElement) {
   const areas = [
     "#stage",
     "#count",
-    ".mini",
+    "#points",
+    "#points b",
     "#phrase",
     "#stamp",
     "#skills",
     "#drive",
-    "#hold",
+    "#stStory > b",
+    "#stStory > .st-call",
+    "#stStory > .st-rate",
+    "#stStory > .st-progress",
     "#giftTrack",
     "#giftCheck",
     "#practiceBoard",
@@ -126,7 +130,77 @@ function collisions(lcd: HTMLElement) {
   return issues;
 }
 
-test("場所とG数を液晶上部に保ち、練習・CZ・AT・開封の表示や顔と重ねない", async ({
+test("STとボーナスは連数を出さず、ゲージの右端に現在値と上限を表示する", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const lcd = page.locator(".lcd");
+  const meter = page.getByRole("meter", { name: "ライブポイント" });
+  for (const [part, points] of [
+    ["intro", 0],
+    ["main", 250],
+    ["st", 990],
+    ["at", 1000],
+    ["bonus", 1250], // An older save may contain points over the meter's cap.
+  ] as const) {
+    const s = initial();
+    s.moviesMode = "off";
+    const bonus = part === "at" || part === "bonus";
+    if (bonus) {
+      play(s, part);
+      play(s, "common");
+    } else {
+      s.mode = "rush";
+      s.phase = part;
+      s.left = 9;
+    }
+    s.points = points;
+    s.chain = 27;
+    start(s, bonus ? "bell" : "cherry", () => 0.93);
+    await load(page, s);
+    await expect(lcd.locator(".mini")).toHaveCount(0);
+    expect(await lcd.innerText()).not.toContain("27連");
+    const value = Math.min(1000, points);
+    await expect(meter).toHaveText(value + " / 1000");
+    await expect(meter).toHaveAttribute("aria-valuenow", String(value));
+    await expect(meter).toHaveAttribute("aria-valuemin", "0");
+    await expect(meter).toHaveAttribute("aria-valuemax", "1000");
+    await expect(lcd.locator(bonus ? "#bonusOrder" : ".lyric")).toBeVisible();
+    await expect(
+      lcd.locator(part === "bonus" ? "#giftTrack" : "#skills"),
+    ).toBeVisible();
+    for (const width of [320, 430, 1440]) {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 920 });
+      expect(await lcd.evaluate(collisions), part + " " + width).toEqual([]);
+      const position = await meter.evaluate((node) => {
+        const bar = node.getBoundingClientRect();
+        const label = node.querySelector("b")!.getBoundingClientRect();
+        const nav = document.querySelector("#bonusOrder:not([hidden])");
+        return {
+          percent:
+            node.querySelector("i")!.getBoundingClientRect().width / bar.width,
+          aligned: Math.abs(bar.right - label.right) < 1,
+          gap: (bar.top - label.bottom) / bar.width,
+          above: !nav || nav.getBoundingClientRect().bottom < label.top,
+        };
+      });
+      expect(position.percent).toBeCloseTo(value / 1000, 2);
+      expect(position.aligned).toBe(true);
+      expect(position.above).toBe(true);
+      expect(position.gap).toBeGreaterThan(0);
+      expect(position.gap).toBeLessThan(0.02);
+    }
+    if (points > 1000) {
+      await page.keyboard.press("3");
+      const saved = await page.evaluate(
+        () => JSON.parse(localStorage.getItem("melslot.v1")!).s,
+      );
+      expect(saved).toMatchObject({ chain: 27, points });
+    }
+  }
+});
+
+test("場所とG数を液晶上部に保ち、練習・セッション・ST・開封の表示や顔と重ねない", async ({
   page,
 }) => {
   await page.goto("/");

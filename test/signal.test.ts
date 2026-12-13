@@ -83,7 +83,7 @@ await test("告知と選曲の設定が欠損または不正なら標準に戻�
   assert.equal(safe.setlist, "auto");
 });
 
-await test("STの先バレは2〜5Gの新規発展で鳴り、物語の続きでは繰り返さない", () => {
+await test("STの先バレは2〜5Gの新規発展で点灯し、物語の続きでは繰り返さない", () => {
   for (const [total, draw] of [
     [2, 0.25],
     [3, 0.254],

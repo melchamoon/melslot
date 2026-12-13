@@ -117,8 +117,9 @@ export function paintStops(
 
 export function buttonAction(
   s: GameState,
-  { auto, movie }: { auto: boolean; movie: boolean },
+  { auto, movie, reveal }: { auto: boolean; movie: boolean; reveal?: boolean },
 ) {
+  if (reveal) return "wait";
   if (movie) return "skip";
   if (s.attack && !s.verdict) return "push";
   if (s.spin) return "stop";
@@ -128,6 +129,7 @@ export function buttonAction(
   return s.replay ? "replay" : "start";
 }
 const labels = {
+  wait: "演出中",
   skip: "演出をスキップ",
   stop: "リール停止",
   push: "PUSH",

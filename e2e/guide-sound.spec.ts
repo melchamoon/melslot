@@ -117,7 +117,7 @@ test("ミュート後の再開・SE音量ゼロ・動き抑制・リロードで
   expect(await read(page)).toEqual({ active: 0, started: 0, muted: true });
 });
 
-test("CZ最終ゲームは次レバーで花が揃った瞬間に鳴り、スキップで停止する", async ({
+test("セッション最終ゲームの虹色導光板は専用音と合成音を重ねず、再入力でも合成音を始めない", async ({
   page,
 }) => {
   await forceDetails(page, "high", {
@@ -135,10 +135,11 @@ test("CZ最終ゲームは次レバーで花が揃った瞬間に鳴り、スキ
   expect((await read(page)).started).toBe(0);
   await page.click("#lowerPanel");
   await expect(page.locator(plate)).toHaveAttribute("data-tone", "rainbow");
-  const playing = await read(page);
-  expect(playing.muted).toBe(true);
-  expect(playing.active).toBeGreaterThan(2);
-  await page.click("#lowerPanel");
+  const silent = { active: 0, started: 0, muted: true };
+  expect(await read(page)).toEqual(silent);
+  await page.keyboard.press("Space");
+  await expect(page.locator(plate)).toHaveCount(1);
   await expect(page.locator(plate)).toHaveCount(0);
-  expect(await read(page)).toEqual({ ...playing, active: 0 });
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  expect(await read(page)).toEqual(silent);
 });

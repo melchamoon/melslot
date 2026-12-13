@@ -221,3 +221,56 @@ test("ボーナス曲の通信失敗時は従来曲を保ち、online復帰で�
   await originalSong(page);
   expect(requests).toBe(2);
 });
+
+test("夜の公園では会話や停止で曲を戻さず、再読込後も公園の最終停止まで続ける", async ({
+  page,
+}) => {
+  await forceDetails(page, "park", {
+    gate: "101",
+    left: "4",
+    destination: "practice",
+    tone: "red",
+  });
+  await turn(page);
+  await verifyLoop(page, 2194245);
+  const park = await played(page);
+  await expect(page.locator("main")).toHaveCSS("--beat", 60000 / 82 + "ms");
+  await turn(page, "miss");
+  await page.click("#lowerPanel");
+  await page.keyboard.press("2");
+  expect(await played(page)).toEqual(park);
+  await page.reload();
+  await expect(page.locator("#stage")).toHaveText("夜の公園ステージ");
+  await page.keyboard.press("1");
+  await verifyLoop(page, 2194245);
+  const resumed = await played(page);
+  await page.keyboard.press("3");
+  await turn(page, "miss");
+  await expect(page.locator("#stage")).toHaveText("夜の公園ステージ");
+  expect(await played(page)).toEqual(resumed);
+  await turn(page, "miss");
+  await verifyLoop(page, 1451521);
+  await expect(page.locator("main")).toHaveAttribute("data-music", "chance");
+});
+
+test("公園で通信に失敗しても通常曲を重ねず、オンライン復帰で専用曲へ移る", async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route(/\.score(?:[?#]|$)/, async (route) => {
+    if (++requests === 1) await route.abort();
+    else await route.continue();
+  });
+  await turn(page);
+  await expect
+    .poll(async () => (await played(page)).at(-1)?.seconds)
+    .toBeCloseTo(32, 0);
+  const fallback = await played(page);
+  await turn(page);
+  expect(await played(page)).toEqual(fallback);
+  expect(requests).toBe(1);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await turn(page);
+  await verifyLoop(page, 2194245);
+  expect(requests).toBe(2);
+});

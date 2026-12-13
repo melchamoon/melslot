@@ -14,8 +14,8 @@ export interface DebugPreferences {
 export const limits = [0, 10, 30, 100, 300, 1000];
 export const pauses = {
   never: "停止しない",
-  cz: "セッション・AT・大当たり",
-  at: "AT・大当たり",
+  cz: "セッション・ST・大当たり",
+  at: "ST・大当たり",
   bonus: "大当たり",
   premium: "プレミア・特化ゾーン",
 };
@@ -47,7 +47,7 @@ function restored(flag: Flag, raw: unknown): Draft | undefined {
   // Saved ST reservations used the original fixed two-game HOLD.
   if (
     (flag === "hold" || flag === "at" || flag === "top") &&
-    Reflect.get(raw, "phase") === "st" &&
+    ["intro", "main", "st"].includes(String(Reflect.get(raw, "phase"))) &&
     Object.hasOwn(raw, "holdLeft") &&
     !Object.hasOwn(raw, "story") &&
     !Object.hasOwn(raw, "holdTotal")

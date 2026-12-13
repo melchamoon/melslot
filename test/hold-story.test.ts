@@ -23,7 +23,7 @@ function play(s: GameState, flag: Flag | "", rng: Random = () => 0.98) {
   complete(s);
 }
 
-await test("STのみ同一抽選でリプレイ50%、非Vレア80%。当選境界と乱数回数は維持", () => {
+await test("アンコールのみ同一抽選でリプレイ50%、非Vレア80%。当選境界と乱数回数は維持", () => {
   for (const [role, win, entry] of [
     ["replay", 0.25, 0.5],
     ["cherry", 0.5, 0.8],
@@ -42,11 +42,14 @@ await test("STのみ同一抽選でリプレイ50%、非Vレア80%。当選境�
     }
     s.phase = "main";
     s.skills.fill(1);
-    assert.deepEqual(rushDraw(s, role, () => 0.98)?.hold, {
-      left: 2,
-      part: ["replay", "cherry", "melon", "chance"].indexOf(role),
-      prize: "",
-    });
+    const story = rushDraw(s, role, () => 0.98)?.hold;
+    assert(story?.story && story.total);
+    assert.equal(story.left, story.total);
+    assert.equal(story.prize, "");
+    assert.equal(
+      story.part,
+      ["replay", "cherry", "melon", "chance"].indexOf(role),
+    );
   }
   for (const role of ["bell", "miss"] as const)
     assert.equal(

@@ -140,10 +140,6 @@ function cherryAward(s: GameState, rng: Random): Outcome {
   if (s.mode === "extra") return "legend";
   if (s.mode === "normal" || s.mode === "cz")
     return rng() < 0.125 ? "legend" : "at";
-  if (s.mode === "rush") {
-    const prize = s.hold?.prize;
-    return prize === "blue" || prize === "episode" ? prize : "double";
-  }
   return "";
 }
 function resultCenters(role: Role, rng: Random) {
@@ -222,10 +218,7 @@ export function start(
     }
     role =
       force === "common" ? "bell" : force === "reverse" ? "chance" : "miss";
-  } else if (
-    role === "middleCherry" &&
-    !(s.mode === "rush" && s.phase === "st")
-  )
+  } else if (role === "middleCherry" && s.mode !== "rush")
     event = cherryAward(s, rng);
   else if (isBonus(role)) event = role;
   else if (s.mode === "rush") {
@@ -349,7 +342,7 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   const result = beforeStop(s, spin);
   const contest = finalContest(s, spin);
   const stamp = contest === "song" && !!s.cue?.card && spin.stamps === 0;
-  const challenge = spin.rush?.final && s.phase === "st" ? s.hold : null;
+  const challenge = spin.rush?.final ? s.hold : null;
   const bonus = activeBonus(s);
   settle(s, spin);
   s.verdict = settleVerdict(s, contest, stamp);

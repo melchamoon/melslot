@@ -1,0 +1,70 @@
+/* The physical stop already owns a single, shared landing instant.
+   620ms brings the flower row back before even the 870ms bonus release. */
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) .frame.flash[data-reveal="session"] {
+    --reel-cycle: 620ms;
+
+    & #reels::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: white;
+      box-shadow: inset 0 0 2cqw 0.65cqw var(--rim);
+      animation: reelBloom 145ms ease-out both;
+    }
+
+    /* A parked strip has a fourth, off-screen overshoot cell. Only red
+       sevens actually visible above or below the payline join its reply. */
+    & .cell[data-symbol="0"]:is(:first-child, :nth-child(3)) {
+      --reply: calc(var(--reel-cycle) / -2);
+    }
+    &
+      :is(
+        .cell.hit-lit[data-symbol="7"],
+        .cell[data-symbol="0"]:is(:first-child, :nth-child(3))
+      ) {
+      mix-blend-mode: normal;
+      background:
+        radial-gradient(ellipse, #ffffff9c, transparent 76%), var(--rail);
+      box-shadow:
+        inset 0 0 0 0.24cqw var(--rim),
+        inset 0 0 1.38cqw #fff;
+      animation: reelPulse var(--reel-cycle) ease-in-out var(--reply, 0s)
+        infinite;
+
+      &::after {
+        display: none;
+      }
+      & img {
+        filter: brightness(1.09) saturate(1.24) drop-shadow(0 0 0.3cqw white)
+          drop-shadow(0 0 0.72cqw var(--glow));
+      }
+    }
+    &[data-reveal-paused] .cell {
+      animation-play-state: paused !important;
+    }
+  }
+}
+
+@keyframes reelBloom {
+  0%,
+  12% {
+    opacity: 0.84;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes reelPulse {
+  0%,
+  32%,
+  100% {
+    opacity: 1;
+  }
+  50%,
+  82% {
+    opacity: 0.36;
+  }
+}

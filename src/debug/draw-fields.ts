@@ -13,7 +13,7 @@ export const categories: Record<string, [string, Flag[]]> = {
   hints: ["チャンスアップ", ["skillUp", "fullCombo", "excellent"]],
   song: ["楽曲", ["songDrum", "songGuitar", "songDuo", "prelude"]],
   cz: ["セッション", ["cz", "high", "extra"]],
-  at: ["AT", ["at", "top", "hold"]],
+  at: ["ST", ["at", "top", "hold"]],
   bonus: [
     "ボーナス",
     ["bonus", "double", "episode", "blue", "premium", "countdown"],
@@ -25,7 +25,7 @@ const nouns: Partial<Record<Flag, string>> = {
   cherry: "通常チェリー",
   bell: "通常ベル",
   boost: "高確",
-  at: "通常AT",
+  at: "通常ST",
   songDrum: challenges.drum[0],
   songGuitar: challenges.guitar[0],
   songDuo: challenges.duo[0],

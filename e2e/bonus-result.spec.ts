@@ -166,7 +166,10 @@ test("ボーナス中の連続当選は前回の結果だけを表示し、次�
   await page.click("#lowerPanel");
   await expect(result).toBeHidden();
   await expect(page.locator(".frame[data-reveal]")).toBeVisible();
-  await page.click("#lowerPanel");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "wait",
+  );
   await expect(page.locator("#awardArt[data-confirmed]")).toContainText(
     "BLUE BONUS",
   );

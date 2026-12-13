@@ -1,3 +1,5 @@
+@import "./guide-lamps.css";
+
 .lcd > .light-guide {
   position: absolute;
   inset: 0;
@@ -35,6 +37,38 @@
 .light-guide[data-tone="cyan"] .guide-prism {
   animation-name: guide-cyan;
 }
+/* A story signals a chance, never the rainbow of a confirmed bonus. */
+.lcd > .light-guide[data-tone="silver"] {
+  background: radial-gradient(
+    ellipse at 46% 48%,
+    #080f204f,
+    #0b1a336b 65%,
+    #6579a960
+  );
+  box-shadow:
+    inset 0 0 4.2cqw #9ebce4ab,
+    inset 0 0 1.5cqw #cfebffea,
+    inset 0 0 0 0.38cqw #eff7ffde;
+}
+.light-guide[data-tone="silver"] .guide-prism {
+  animation-name: guide-silver;
+}
+.light-guide[data-tone="silver"] .guide-burst {
+  filter: saturate(0.24);
+}
+@keyframes guide-silver {
+  0%,
+  22%,
+  54%,
+  100% {
+    filter: brightness(1.02);
+  }
+  5%,
+  35%,
+  71.67% {
+    filter: brightness(1.26);
+  }
+}
 @keyframes guide-cyan {
   0%,
   22%,
@@ -63,7 +97,7 @@
     #9ceeff81 32%,
     transparent
   );
-  animation: guide-glint 1050ms ease-out 3 both;
+  animation: guide-glint 620ms ease-out 5 both;
 }
 .light-guide i::before,
 .light-guide i::after {
@@ -85,22 +119,10 @@
 .light-guide i::after {
   transform: rotate(45deg) scale(0.56);
 }
-.light-guide::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    115deg,
-    transparent 34%,
-    #eafaff4a 41%,
-    #f4ffff65 45%,
-    #ffffffe6 45.99%,
-    transparent 46.4%,
-    #cbffff75 49%,
-    transparent 55%
-  );
-  animation: guide-glisten var(--guide-duration)
-    cubic-bezier(0.19, 0.58, 0.72, 0.94) both;
+/* Lightweight mode keeps just the two engraved layers, without running
+   light across the illustration or the side lamps. */
+.lcd > .light-guide[data-light] canvas {
+  animation: none;
 }
 /* Keep the original cut and title clock. The shortest award film is only
    3.2 s, so lower-third lettering needs to be visible during the engraving. */
@@ -126,10 +148,10 @@
 }
 @keyframes guide-reveal {
   from {
-    opacity: 0;
-    scale: 1.1;
+    opacity: 0.78;
+    scale: 1.025;
   }
-  4%,
+  3%,
   90% {
     opacity: 1;
     scale: 1;
@@ -169,10 +191,10 @@
 }
 @keyframes guide-engrave {
   0% {
-    opacity: 0.4;
-    transform: scale(0.96);
+    opacity: 0.88;
+    transform: scale(0.992);
   }
-  4%,
+  3%,
   90% {
     opacity: 1;
     transform: scale(1);
@@ -184,20 +206,21 @@
 }
 @keyframes guide-rush {
   0%,
-  29%,
-  65% {
+  31%,
+  68% {
     transform: scale(0.79);
     opacity: 0;
   }
-  5%,
+  2.75%,
   35%,
   71.67% {
     transform: scale(1);
     opacity: 1;
   }
-  25%,
-  60%,
-  98% {
+  17%,
+  49%,
+  86%,
+  100% {
     transform: scale(1.58);
     opacity: 0;
   }
@@ -218,31 +241,14 @@
     transform: rotate(39deg) scale(0.41);
   }
 }
-@keyframes guide-glisten {
-  0% {
-    transform: translateX(-81%);
-  }
-  23%,
-  28% {
-    transform: translateX(81%);
-  }
-  49%,
-  62% {
-    transform: translateX(-81%);
-  }
-  90%,
-  100% {
-    transform: translateX(81%);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .lcd > .light-guide {
     display: none;
   }
 }
-/* The session symbol closes the question. Leave only the illustration
-   behind the engraving until the first spin and its award title take over. */
-main:has(.frame:is([data-reveal="session"], [data-reveal="release"]))
+/* The glass lights at the first reverse frame. Keep the old stage under
+   its outline until normal play and the new card start together. */
+main:has(.frame[data-reveal])
   .lcd
   > :is(
     #stage,

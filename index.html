@@ -37,7 +37,6 @@
       </header>
       <div class="crown" aria-hidden="true"><i></i></div>
       <section class="lcd">
-        <div class="mini"></div>
         <div id="skills" hidden>
           <span data-part="0" aria-label="リプレイ">再</span>
           <span data-part="1" aria-label="チェリー">桜</span>
@@ -45,7 +44,6 @@
           <span data-part="3" aria-label="チャンス目">紫</span>
           <span data-part="4" aria-label="ダブル以上">W</span>
         </div>
-        <div id="hold" hidden></div>
         <div id="giftTrack" hidden>
           <b id="accel"></b>
           <span id="boxes"></span>
@@ -55,7 +53,18 @@
           <div id="giftNotes"></div>
           <strong id="giftLine"></strong>
         </div>
-        <div id="points" hidden><i></i></div>
+        <div
+          id="points"
+          role="meter"
+          aria-label="ライブポイント"
+          aria-valuemin="0"
+          aria-valuemax="1000"
+          aria-valuenow="0"
+          hidden
+        >
+          <span aria-hidden="true"><i></i></span>
+          <b aria-hidden="true">0 / 1000</b>
+        </div>
         <div id="drive" hidden>
           <div id="segments"></div>
           <b id="driveTotal"></b>

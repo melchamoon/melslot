@@ -1,68 +1,160 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { initial, start, stop } from "../src/engine/game.ts";
-import type { Hold, HoldStory } from "../src/engine/types.ts";
+import { initial, maxBet, start, stop } from "../src/engine/game.ts";
+import { enteringStory } from "../src/engine/hold-story.ts";
+import type { GameState, Hold, HoldStory } from "../src/engine/types.ts";
 import { playLine } from "../src/play-lines.ts";
-import { stories, storyLine, storyTurn } from "../src/st-story.ts";
+import {
+  beforeSettlement,
+  displayedScene,
+  holdScene,
+} from "../src/scene-view.ts";
+import { stories, storyFrame, storyLine, storyTurn } from "../src/st-story.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+import { snapshot } from "./support.ts";
+
+const sections = { intro: 20, main: 50, st: 10 } as const;
+const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
+const miss = () => 0.98;
 
 function script(
+  phase: keyof typeof sections,
   story: HoldStory,
   total: NonNullable<Hold["total"]>,
   prize: Hold["prize"],
 ) {
   const s = initial();
   s.mode = "rush";
-  s.phase = "st";
-  s.left = 10;
+  s.phase = phase;
+  s.left = sections[phase];
   s.hold = { story, total, left: total, prize, part: -1 };
   assert.equal(storyTurn(s)?.beat, 0);
   assert.equal(storyLine(s), undefined);
+  assert.equal(enteringStory(s), story);
+  assert.equal(storyFrame(s, false), undefined);
+  assert(maxBet(s));
+  assert.equal(storyFrame(s, false), undefined);
   const lines: string[] = [];
   for (let i = 1; i <= total; i++) {
-    assert(start(s, "miss", () => 0.98));
+    assert.equal(enteringStory(s), i === 1 ? story : undefined);
+    assert(start(s, "miss", miss));
+    if (i === 1) assert.equal(storyFrame(s, true), undefined);
     const beat = storyTurn(s);
     assert.equal(beat?.beat, i);
     assert.equal(beat?.final, i === total);
+    const frame = storyFrame(s, false);
+    assert.equal(frame?.step, i === total ? "final" : i);
+    assert.equal(frame?.level, Math.min(i, total - 1));
     const lead = playLine(s);
     assert(lead.text);
     assert.equal(playLine({ ...s, subtitles: "off" }).text, "");
-    stop(s, 2);
+    assert(stop(s, 2));
     assert.deepEqual(playLine(s), lead);
-    stop(s, 0);
+    assert(stop(s, 0));
     const reply = playLine(s);
     assert(reply.text);
     assert.notEqual(lead.speaker, reply.speaker);
-    assert.deepEqual(playLine(structuredClone(s)), reply);
+    const resumed = reload(s);
+    assert.deepEqual(playLine(resumed), reply);
+    assert.deepEqual(storyFrame(resumed, false), frame);
     lines.push(lead.text, reply.text);
-    stop(s, 1);
-    if (i !== total) assert.deepEqual(playLine(s), reply);
+    const prior = beforeSettlement(s);
+    assert(stop(s, 1));
+    holdScene(s, prior);
+    if (i !== total) {
+      assert.deepEqual(playLine(s), reply);
+      assert.deepEqual(storyFrame(s, false), frame);
+      assert.equal(s.left, sections[phase]);
+    }
   }
   assert.equal(s.verdict?.story, story);
   assert.equal(s.verdict?.won, !!prize);
   assert.equal(new Set(lines).size, total * 2);
+  const pending = reload(s);
+  const final = storyFrame(pending, false);
+  assert.equal(final?.step, "suspense");
+  assert.equal(final?.story, story);
+  assert.equal(final?.level, total - 1);
+  assert.equal(pending.scene?.phase, phase);
+  assert(maxBet(pending));
+  assert.deepEqual(storyFrame(pending, false), final);
+  assert(start(pending, "miss", miss));
+  if (prize) assert.deepEqual(storyFrame(pending, true), final);
+  delete pending.scene;
+  const result = { story, step: prize ? "win" : "miss", level: 0 };
+  assert.deepEqual(storyFrame(pending, false), result);
+  for (const reel of [1, 0, 2]) {
+    assert(stop(pending, reel));
+    assert.deepEqual(storyFrame(reload(pending), false), result);
+  }
+  assert(start(pending, "miss", miss));
+  assert.equal(storyFrame(pending, false), undefined);
   return lines;
 }
 
-for (const story of ["count", "answer", "unison"] as const) {
-  await test(
-    stories[story].title + "はどの長さでも結末を伏せ、各Gに異なる一往復がある",
-    () => {
-      const long = script(story, 5, "");
-      for (const total of [2, 3, 4, 5] as const) {
-        const lines = script(story, total, "bonus");
-        assert.deepEqual(script(story, total, ""), lines);
-        assert.deepEqual(lines.slice(0, -2), long.slice(0, total * 2 - 2));
-        assert.deepEqual(lines.slice(-2), long.slice(-2));
-      }
-    },
-  );
-}
-await test("ST外の通常HOLDでは物語の台詞を流さない", () => {
-  const s = initial();
-  s.mode = "rush";
-  s.phase = "main";
-  s.hold = { left: 1, part: 1, prize: "bonus" };
-  assert(start(s, "miss", () => 0.98));
-  assert.equal(storyTurn(s), undefined);
-  assert.equal(storyLine(s), undefined);
+for (const phase of ["intro", "main", "st"] as const)
+  for (const story of ["count", "answer", "unison"] as const) {
+    await test(
+      sections[phase] +
+        "G ST「" +
+        stories[story].title +
+        "」は決着まで当落を伏せ、各Gの会話・枠色・次の1Gの結果を復元",
+      () => {
+        const long = script(phase, story, 5, "");
+        for (const total of [2, 3, 4, 5] as const) {
+          const lines = script(phase, story, total, "bonus");
+          assert.deepEqual(script(phase, story, total, ""), lines);
+          assert.deepEqual(lines.slice(0, -2), long.slice(0, total * 2 - 2));
+          assert.deepEqual(lines.slice(-2), long.slice(-2));
+        }
+      },
+    );
+  }
+await test("前の結果を出す1Gで次の物語が確定しても、新しい絵は次レバーまで出さない", () => {
+  for (const phase of ["intro", "main", "st"] as const) {
+    const s = initial();
+    s.mode = "rush";
+    s.phase = phase;
+    s.left = sections[phase];
+    s.hold = { story: "count", total: 2, left: 1, part: 0, prize: "" };
+    assert(start(s, "miss", miss));
+    for (const reel of [0, 1, 2]) assert(stop(s, reel));
+    assert(start(s, "strong", miss));
+    for (const reel of [0, 1, 2]) assert(stop(s, reel));
+    const held = reload(s);
+    assert.equal(enteringStory(held), "unison");
+    assert.deepEqual(storyFrame(held, false), {
+      story: "count",
+      step: "miss",
+      level: 0,
+    });
+    assert(start(held, "miss", miss));
+    assert.equal(storyFrame(held, true)?.step, "v");
+    assert.equal(storyFrame(held, false)?.step, 1);
+    assert.equal(storyFrame(held, false)?.story, "unison");
+  }
+});
+
+await test("ST最終Gは、演奏終了やアンコールへの移行を決着前に見せない", () => {
+  for (const phase of ["intro", "main", "st"] as const) {
+    const s = initial();
+    s.mode = "rush";
+    s.phase = phase;
+    s.left = 1;
+    s.hold = { story: "answer", total: 4, left: 1, part: 3, prize: "" };
+    assert(start(s, "miss", miss));
+    assert(stop(s, 0));
+    assert(stop(s, 1));
+    const prior = beforeSettlement(s);
+    assert(stop(s, 2));
+    holdScene(s, prior);
+    const t = reload(s);
+    assert.equal(t.phase, phase === "main" ? "st" : "");
+    assert.equal(displayedScene(t).phase, phase);
+    assert.equal(storyFrame(t, false)?.level, 3);
+    assert.equal(storyFrame(t, false)?.step, "suspense");
+    assert(start(t, "miss", miss));
+    delete t.scene;
+    assert.equal(storyFrame(t, false)?.step, "miss");
+  }
 });

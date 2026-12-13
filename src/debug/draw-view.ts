@@ -96,7 +96,7 @@ function fieldList(flag: Flag, details: Draft) {
         ? "指定Gから和楽器セッションを開始。結果は次のレバーで告知します。"
         : "指定Gから開始。当選したら次のレバーでプロローグBONUS（100枚）を告知します。"
       : plan?.zone === "at"
-        ? "停止後に反映。担当役はLv.2、ST中は全役がLv.1以上になります。"
+        ? "第3停止後に反映。担当役はLv.2、アンコールでは全役がLv.1以上になります。"
         : "第3停止後に指定した状態へ移ります。";
   container.append(text);
   let marks: HTMLElement | undefined;
@@ -221,6 +221,15 @@ export function setupDraw(prefs: DebugPreferences, commit: () => void) {
     }
     const draft = readDraft(form);
     changeBlock(draft, id);
+    // A new section or new story length starts from its first game.
+    if (
+      id === "draw-phase" ||
+      (id === "draw-rank" && draft.phase === "intro")
+    ) {
+      if (categoryOf(choices.value) === "at") delete draft.left;
+      else delete draft.resume;
+    }
+    if (id === "draw-holdTotal") delete draft.holdLeft;
     fieldList(choices.value, draft);
     document.getElementById(id)?.focus({ preventScroll: true });
   };

@@ -201,17 +201,23 @@ interface Playback {
   player?: HTMLVideoElement;
   explicit?: boolean;
   rolling?: boolean;
+  entrySound?: boolean;
 }
 export function playMovie(
   clip: Film,
   done: Action,
-  { player = lcdFilm, explicit = false, rolling = false }: Playback = {},
+  {
+    player = lcdFilm,
+    explicit = false,
+    rolling = false,
+    entrySound = false,
+  }: Playback = {},
 ) {
   if (!clip) return;
   endMovie();
   clearSceneChange();
   if (motion.matches && player === lcdFilm && !explicit) {
-    chime(clip);
+    if (!entrySound) chime(clip);
     return;
   }
   stopSample("dialogue");
@@ -235,11 +241,20 @@ export function playMovie(
   };
   premium = clip === "premium" || clip === "countdown";
   if (premium) cabinet.classList.add("freeze");
-  if (awardForClip(clip) || (!track && !clip.startsWith("stage-"))) chime(clip);
+  if (
+    !entrySound &&
+    (awardForClip(clip) || (!track && !clip.startsWith("stage-")))
+  )
+    chime(clip);
   film.hidden = false;
   film.src = asset("assets/" + clip + ".mp4");
   const cues = scores[clip];
-  stopFollowing = followFilm(film, clip, cues && scoreMovie(cues));
+  // A fresh ST title is already on the live reels. Only a mid-set return
+  // or an explicit preview uses the original encore lettering.
+  stopFollowing =
+    entrySound && clip === "encore"
+      ? null
+      : followFilm(film, clip, cues && scoreMovie(cues));
   cabinet.classList.toggle(
     "rainbow",
     player === lcdFilm &&
@@ -272,13 +287,14 @@ export function playPracticeIntro(
   s: GameState,
   previous: Clip | "",
   onEnd: Action,
+  entrySound = false,
 ) {
   const clip = introClip(s, previous);
   if (!clip) return false;
   if (s.moviesMode !== "all") {
-    chime(clip);
+    if (!entrySound) chime(clip);
     return false;
   }
-  playMovie(clip, onEnd, { rolling: true });
+  playMovie(clip, onEnd, { rolling: true, entrySound });
   return showing();
 }

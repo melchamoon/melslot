@@ -13,7 +13,7 @@ let sequence: ReturnType<typeof createSequence> | undefined;
 // additional saved state or random draw is needed in reduced motion.
 function stillGroup(s: GameState) {
   const length = s.phase === "st" ? 10 : s.phase === "intro" ? 20 : 50;
-  // During a HOLD the same remaining game stays on screen until its finale.
+  // A story keeps the same remaining game on screen until its finale.
   const played = length - s.left - Number(!s.spin && !s.hold);
   return Math.floor(Math.max(0, played) / 3);
 }

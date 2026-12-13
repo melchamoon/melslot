@@ -60,10 +60,6 @@ const scenes = {
     ["N", "オルタで駆け上がるよ！", "最後はシンバルで！"],
     ["M", "ギター、前に出て！", "この音、受け取って！"],
   ],
-  hold: [
-    ["N", "まだ音を切らないで。", "タムを重ねてみるね！"],
-    ["M", "右手、もう疲れた？", "もう一段上げられる！"],
-  ],
   encore: [
     ["M", "手拍子が速くなる！", "テンポは私が取るよ。"],
     ["N", "最後の一曲、いい？", "もちろん、あの曲だよね。"],
@@ -117,8 +113,7 @@ export function storyBeat(s: GameState): keyof typeof scenes | undefined {
       if (!s.passed && (special || role === "replay")) return "extra";
       break;
     case "rush":
-      if (!special && role !== "replay") return undefined;
-      if (s.hold) return "hold";
+      if (s.hold || (!special && role !== "replay")) return undefined;
       if (role === "replay" && !level(s, 0) && !spin.rush?.hold)
         return undefined;
       return s.phase === "st" ? "encore" : "rush";
@@ -167,8 +162,8 @@ export function playLine(s: GameState): Line {
   if (park) return park.quiet ? line() : parkLine(park);
   const exchange = greenRoomLine(s);
   if (exchange) return line(exchange.text, exchange.speaker);
-  const encore = storyLine(s);
-  if (encore) return line(encore.text, encore.speaker);
+  const challenge = storyLine(s);
+  if (challenge) return line(challenge.text, challenge.speaker);
   const change = practiceChange(s);
   if (change)
     return inPractice(change) ? line() : line("クリアでセッションへ！");
@@ -211,8 +206,6 @@ export function playLine(s: GameState): Line {
       drum ? "M" : "N",
     );
   }
-  if (s.hold && s.mode === "rush" && s.hold.left === 1)
-    return line("最後の一音、決めて！", "M");
   if (
     spin.role === "miss" &&
     s.mode === "normal" &&

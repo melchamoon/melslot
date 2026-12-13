@@ -1,48 +1,8 @@
 import { element } from "./dom.ts";
 import { asset } from "./files.ts";
 import type { GameState, HoldStory } from "./engine/types.ts";
-import { playingResult } from "./verdict-still.ts";
-import { stories, storyTurn } from "./st-story.ts";
+import { stories, storyFrame, type StoryFrame } from "./st-story.ts";
 import "./styles/st-story.css";
-
-type Step = "v" | "final" | "suspense" | "win" | "miss" | number;
-interface Frame {
-  story: HoldStory;
-  step: Step;
-  guaranteed?: true;
-  beat?: number;
-}
-
-function frame(s: GameState, aligning: boolean): Frame | undefined {
-  if (s.bonusResult) return undefined;
-  const verdict = playingResult(s);
-  if (verdict && !aligning) {
-    if (!verdict.story) return undefined;
-    return { story: verdict.story, step: verdict.won ? "win" : "miss" };
-  }
-  const prior = s.scene;
-  if ((s.verdict || aligning) && prior?.story)
-    return {
-      story: prior.story,
-      step: "suspense",
-      guaranteed: prior.guaranteed,
-      beat: prior.storyLevel ?? 1,
-    };
-  if (verdict?.story)
-    return {
-      story: verdict.story,
-      step: "suspense",
-      guaranteed: verdict.guaranteed,
-      beat: 1,
-    };
-  const turn = storyTurn(s);
-  if (!turn) return undefined;
-  if (!turn.beat || aligning) {
-    if (turn.guaranteed) return { ...turn, beat: 0, step: "v" };
-    return undefined;
-  }
-  return { ...turn, step: turn.final ? "final" : turn.beat };
-}
 
 const layer = document.createElement("div");
 layer.id = "stStory";
@@ -78,10 +38,9 @@ function prepare(story: HoldStory) {
 }
 
 let key = "";
-function showFrame({ story, step, guaranteed, beat = 0 }: Frame) {
+function showFrame({ story, step, guaranteed, level }: StoryFrame) {
   const script = stories[story];
   const draw = step === "final" || step === "suspense";
-  const level = step === "final" ? beat - 1 : beat;
   if (level) screen.dataset.stLevel = String(level);
   else delete screen.dataset.stLevel;
   prepare(story);
@@ -94,7 +53,7 @@ function showFrame({ story, step, guaranteed, beat = 0 }: Frame) {
     : "期待度 " + script.rank;
   victory.innerHTML = step === "v" ? "<strong>V</strong>確定" : "";
   outcome.textContent = step === "win" ? "成功　" + script.win : "";
-  const label = draw ? "決着" : guaranteed ? "アンコール" : "チャンスアップ";
+  const label = draw ? "決着" : "チャンスアップ";
   progress.dataset.level = String(level);
   element("strong", progress).textContent = label;
   stars.forEach((star, index) => star.classList.toggle("lit", index < level));
@@ -107,9 +66,9 @@ function showFrame({ story, step, guaranteed, beat = 0 }: Frame) {
 }
 
 export function showStory(s: GameState, aligning: boolean) {
-  if (s.hold?.story) prepare(s.hold.story);
-  const next = frame(s, aligning);
+  const next = storyFrame(s, aligning);
   if (!next) {
+    if (s.hold?.story) prepare(s.hold.story);
     if (!key) return;
     delete screen.dataset.stLevel;
     layer.hidden = true;
@@ -122,7 +81,9 @@ export function showStory(s: GameState, aligning: boolean) {
     key = "";
     return;
   }
-  const nextKey = [next.story, next.step, next.guaranteed, next.beat].join("-");
+  const nextKey = [next.story, next.step, next.guaranteed, next.level].join(
+    "-",
+  );
   if (key === nextKey) return;
   key = nextKey;
   showFrame(next);

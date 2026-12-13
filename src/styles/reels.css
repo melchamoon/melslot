@@ -1,3 +1,5 @@
+@import "./reel-signal.css";
+
 .strip {
   height: 100%;
 }
@@ -116,6 +118,14 @@
     0 0 2cqw var(--glow),
     0 0 5cqw color-mix(in srgb, var(--glow) 45%, transparent);
 }
+.frame.flash[data-glow="silver"] {
+  --rim: #e7f4ff;
+  --glow: #a2c8ff;
+  --rail: linear-gradient(120deg, #789aca, #ffffff 50%, #b6d8f7);
+}
+.frame.flash[data-glow="silver"] .reel {
+  background: linear-gradient(#89a1c0, #071830 28%, #0c1c36 70%, #99aecd);
+}
 .frame.flash[data-glow="rainbow"] {
   --rim: #fff29d;
   --glow: #ff4393;
@@ -154,8 +164,7 @@
   mix-blend-mode: multiply;
   opacity: 0.68;
 }
-/* Keep the red sevens legible against both the cyan and rainbow rails.
-   The two adjacent rows stay dimmer than the illuminated centre line. */
+/* Static landing for light mode. Keep the red sevens legible. */
 .frame.flash .cell[data-symbol="0"]:not(.hit-lit) {
   mix-blend-mode: normal;
   opacity: 0.76;
@@ -175,29 +184,79 @@
 .frame.flash .cell.hit-lit:after {
   display: none;
 }
-.frame.flash #reels:after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  inset: 0;
-  z-index: 2;
-  background: var(--rail);
-  box-shadow: inset 0 0 1.6cqw 0.38cqw var(--rim);
-  animation: reelBloom 0.23s ease-out forwards;
-}
-@keyframes reelBloom {
-  from {
-    opacity: 0.41;
-  }
-  to {
-    opacity: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .spinning .strip {
     filter: blur(0.25cqw);
   }
-  .frame.flash #reels:after {
-    opacity: 0.2;
+}
+
+/* A narrow amber edge climbs with the reverse spin. Reserve the full
+   rainbow and the illuminated centre row for the actual 2 s downbeat. */
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) .frame[data-jackpot][data-reveal="align"] {
+    animation: reverse-charge 2s ease-out both;
+  }
+  main:not([data-calm]) .frame[data-jackpot][data-reveal="align"]::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+        transparent,
+        #ffb13183 25%,
+        #fff9c9 46%,
+        #fff 50%,
+        #ffad4187 69%,
+        transparent
+      )
+      0 0 / 100% 48% no-repeat;
+    padding: 0.62cqw;
+    mask:
+      linear-gradient(white 0 0) content-box,
+      linear-gradient(white 0 0);
+    mask-composite: exclude;
+    animation: reverse-rim 2s linear both;
+  }
+}
+@keyframes reverse-charge {
+  0% {
+    box-shadow:
+      0 0 0 0.6cqw #14151a,
+      0 0 1.8cqw #fff3;
+  }
+  36% {
+    box-shadow:
+      0 0 0 0.5cqw #61313f,
+      0 0 1.5cqw #ffb34766;
+  }
+  76% {
+    box-shadow:
+      0 0 0 0.32cqw #c7583d,
+      0 0 2.9cqw #ff9c45ad;
+  }
+  100% {
+    box-shadow:
+      0 0 0 0.4cqw #ffe7b2,
+      0 0 4.4cqw #ffa736;
+  }
+}
+@keyframes reverse-rim {
+  0%,
+  43%,
+  76% {
+    background-position-y: 200%;
+    opacity: 0;
+  }
+  22%,
+  58%,
+  90% {
+    opacity: 1;
+  }
+  42%,
+  75%,
+  100% {
+    background-position-y: -100%;
+    opacity: 0;
   }
 }

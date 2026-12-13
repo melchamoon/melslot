@@ -177,7 +177,8 @@ test("BET・途中停止・再読込では会話を送らず、入場は3回転�
   await expect(page.locator("#greenRoom")).toBeHidden();
   await pull(page);
   await pull(page);
-  await pull(page);
+  await expect(page.locator(".light-guide[data-tone=rainbow]")).toBeVisible();
+  await page.clock.runFor(3000);
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   await expect(page.locator("#greenRoom")).toBeHidden();
   await expect(page.locator(room)).toHaveCount(0);

@@ -92,7 +92,11 @@ test("押し順と各ステージの進捗を保ち、回転中の液晶には�
     if (flag === "practice8")
       await expect(page.locator("#practiceRail")).toBeVisible();
     if (flag === "cz") await expect(page.locator("#phrase i")).toHaveCount(8);
-    if (flag === "hold") await expect(page.locator("#hold")).toBeVisible();
+    if (flag === "hold") {
+      await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
+      await expect(page.locator(".st-steps .lit")).toHaveCount(1);
+      await expect(page.locator("#hold")).toHaveCount(0);
+    }
     if (flag === "songDrum")
       await expect(page.locator("#songSteps")).toBeVisible();
     await noJudgement(page);

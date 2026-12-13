@@ -181,7 +181,83 @@ test("CZの1G目から開始、当該Gだけ外す、最終G失敗と上位最�
   await expect(page.locator("#phrase")).toBeHidden();
   expect(["rush", "legend"]).toContain((await read(page)).s.mode);
 });
-test("上位ATの途中開始と、次のボーナス詳細を同時に記憶できる", async ({
+test("STの区間・残りGと3つのストーリーを指定し、開始時のVだけを予約できる", async ({
+  page,
+}) => {
+  await selectFlag(page, "hold");
+  await expect(page.locator('[data-force-group="at"]')).toHaveText("ST");
+  await expect(page.locator("#force option")).toHaveText([
+    "通常ST",
+    "上位ST",
+    "ストーリー",
+  ]);
+  await page.check("#useDetails");
+  await expect(page.locator("#draw-phase option")).toHaveText([
+    "初回ST 20G",
+    "前半ST 50G",
+    "アンコールST 10G",
+  ]);
+  const left = page.locator("#draw-left");
+  await expect(page.locator("#draw-story option")).toHaveText([
+    "自動",
+    "弱・消えたカウント",
+    "中・アドリブの応酬",
+    "強・最後のユニゾン",
+  ]);
+  for (const [phase, max] of [
+    ["intro", "20"],
+    ["main", "50"],
+    ["st", "10"],
+  ]) {
+    await page.selectOption("#draw-phase", phase);
+    await expect(left).toHaveAttribute("min", "1");
+    await expect(left).toHaveAttribute("max", max);
+    await expect(left).toHaveValue(max);
+    await left.fill("1");
+  }
+  await page.selectOption("#draw-phase", "intro");
+  await page.selectOption("#draw-rank", "top");
+  await expect(page.locator("#draw-phase option")).toHaveText([
+    "前半ST 50G",
+    "アンコールST 10G",
+  ]);
+  await expect(left).toHaveValue("50");
+  await page.selectOption("#draw-story", "count");
+  await expect(page.locator("#draw-holdV")).toHaveCount(0);
+  await page.selectOption("#draw-story", "unison");
+  await page.selectOption("#draw-hold", "");
+  await expect(page.locator("#draw-holdV")).toHaveCount(0);
+  await page.selectOption("#draw-hold", "episode");
+  await page.selectOption("#draw-holdV", "on");
+  for (const n of [2, 3, 4, 5]) {
+    await page.selectOption("#draw-holdTotal", String(n));
+    await expect(page.locator("#draw-holdLeft option")).toHaveCount(n);
+    await expect(page.locator("#draw-holdLeft")).toHaveValue(String(n));
+    await page.selectOption("#draw-holdLeft", "1");
+  }
+  await page.selectOption("#draw-holdLeft", "5");
+  await left.fill("21");
+  await expect(page.locator("#drawFields")).not.toContainText(/AT|HOLD/);
+  await page.click("#queueFlag");
+  await page.reload();
+  await expect(page.locator("#queued")).toContainText("ストーリー");
+  await play(page);
+  expect((await read(page)).s).toMatchObject({
+    phase: "main",
+    left: 21,
+    upper: true,
+    hold: {
+      total: 5,
+      left: 5,
+      story: "unison",
+      guaranteed: true,
+      prize: "episode",
+    },
+  });
+  await expect(page.locator("#stStory[data-step='v']")).toBeVisible();
+});
+
+test("上位STの途中開始と、次のボーナス詳細を同時に記憶できる", async ({
   page,
 }) => {
   await forceDetails(page, "top", {

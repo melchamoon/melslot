@@ -60,6 +60,11 @@
   position: absolute;
   inset: auto 2cqw 0.55cqw;
   height: 1.15cqw;
+  pointer-events: none;
+}
+#points span {
+  display: block;
+  height: 100%;
   border-radius: 0.6cqw;
   overflow: hidden;
   background: repeating-linear-gradient(
@@ -76,6 +81,26 @@
 }
 #points.full i {
   background: linear-gradient(90deg, #ffb433, #fffa93, #ff9f22);
+}
+/* Keep all ten divisions aligned. The value shares the gift row, leaving
+   its left half to the lamps and its top edge clear of the stop order. */
+#points b {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 1.3cqw);
+  width: 24.6cqw;
+  color: #eef6fc;
+  background: #081829e6;
+  border-radius: 1cqw;
+  text-align: center;
+  white-space: nowrap;
+  font:
+    700 3.6cqw/5.7cqw Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#points.full b {
+  color: #ffebbc;
 }
 #attack:not([hidden]) {
   position: absolute;
@@ -165,7 +190,7 @@
 }
 
 .lcd:has(#attack:not([hidden]))
-  > :is(#skills, #event, #count, #stage, .mini, #points) {
+  > :is(#skills, #event, #count, #stage, #points) {
   visibility: hidden;
 }
 #attack[data-kind="double"] {
@@ -180,28 +205,6 @@ dialog p.hint {
   color: #c1b6dc;
 }
 
-/* A held phrase keeps its instrument lamp framed until the second beat. */
-#skills .sustained {
-  outline: 0.5cqw solid #ffed8c;
-  outline-offset: 0.5cqw;
-}
-#hold:not([hidden]) {
-  position: absolute;
-  right: 3cqw;
-  bottom: 2.9cqw;
-  padding: 1.1cqw 3.4cqw 1cqw 2.8cqw;
-  background: linear-gradient(105deg, #0b1d35eb, #092445f5);
-  border-bottom: 0.55cqw solid #62f3e9;
-  clip-path: polygon(9% 0, 100% 0, 90% 100%, 0 100%);
-  filter: none;
-  color: #93ffef;
-  -webkit-text-stroke: 0;
-  font: italic 1000 3.8cqw/1.2 Arial;
-}
-#hold[data-left="1"]:not([hidden]) {
-  color: #fff3b1;
-  border-color: #ffd267;
-}
 #giftTrack:not([hidden]) {
   position: absolute;
   bottom: 3cqw;

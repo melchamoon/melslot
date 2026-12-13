@@ -196,7 +196,7 @@ test("ソロの読み込みが遅く合奏絵が欠けても舞台を残し、�
     await stop(page);
     await expect(page.locator("#suspense")).toBeVisible();
     await shot(page, "stage-red");
-    await acceptAward(page);
+    await acceptAward(page, "paused");
     await expect(page.locator(deck)).toHaveCount(0);
   } finally {
     release();

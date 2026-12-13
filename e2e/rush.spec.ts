@@ -1,8 +1,8 @@
 import { acceptAward } from "./award-controls.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { forceNext } from "./debug.ts";
+import { forceDetails, forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
-test("HOLD中の残りゲーム数と昇格をリロード後も維持", async ({
+test("初回STのストーリー中に残りG数と昇格をリロード後も維持", async ({
   page,
 }, testInfo) => {
   await page.goto("/");
@@ -13,10 +13,23 @@ test("HOLD中の残りゲーム数と昇格をリロード後も維持", async (
     await expect(page.locator(".spinning")).toHaveCount(3);
     for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   };
-  await step("hold");
+  await forceDetails(page, "hold", {
+    phase: "intro",
+    story: "answer",
+    hold: "bonus",
+    holdTotal: "2",
+  });
+  await page.click("#lowerPanel");
+  for (const key of "123") await page.keyboard.press(key);
   await forceNext(page, "strong");
   await page.click("#lowerPanel");
-  await expect(page.locator("#hold")).toContainText("×2");
+  await expect(page.locator(".frame[data-chance]")).toHaveAttribute(
+    "data-reveal",
+    "align",
+  );
+  await expect(page.locator(".light-guide[data-tone=silver]")).toBeVisible();
+  await expect(page.locator("#stStory")).toHaveAttribute("data-step", "1");
+  await expect(page.locator("#hold")).toHaveCount(0);
   await expect(page.locator('#skills [data-level="2"]')).toHaveCount(1);
   await expect(page.locator("#count")).toHaveText("残り 20 G");
   await page.screenshot({
@@ -25,14 +38,27 @@ test("HOLD中の残りゲーム数と昇格をリロード後も維持", async (
   for (const key of "123") await page.keyboard.press(key);
   await page.reload();
   await expect(page.locator("#count")).toHaveText("残り 20 G");
-  await expect(page.locator("#hold")).toContainText("×1");
+  const held = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("melslot.v1")!).s.hold,
+  );
+  expect(held).toMatchObject({
+    left: 1,
+    total: 2,
+    story: "answer",
+    prize: "double",
+  });
+  await expect(page.locator("#stStory")).toHaveAttribute(
+    "data-story",
+    "answer",
+  );
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/hold-up.png",
   });
   await step("miss");
   await acceptAward(page);
   await expect(page.locator("#stage")).toHaveText("W BONUS");
-  await expect(page.locator("#hold")).toBeHidden();
+  await expect(page.locator("#stStory .st-win")).toBeVisible();
+  await expect(page.locator("#hold")).toHaveCount(0);
 });
 
 test("ボーナスのギフトは最後の停止で開封して次のレバーまで表示", async ({

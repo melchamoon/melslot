@@ -28,7 +28,7 @@ export function makeStrip(i: number, pos: number, distance: number) {
   const strip = document.createElement("div");
   strip.className = "strip";
   // Three visible cells plus one below the window cover the slight
-  // overshoot at the end of a reverse spin, even at the 39-cell maximum.
+  // overshoot at the end of a reverse spin, including the extra bonus lap.
   for (let row = -1; row < distance + 3; row++) {
     const id = symbolAt(i, pos, row);
     const cell = document.createElement("div");

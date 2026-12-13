@@ -69,8 +69,10 @@ test("CZ最終Gの当たりとハズレは同じ煽り。下パネルのBET・�
         "data-reveal",
         "align",
       );
-      await expect(page.locator("#suspense")).toBeVisible();
-      await page.click("#lowerPanel");
+      await expect(page.locator("#suspense")).toBeHidden();
+      await expect(
+        page.locator(".light-guide[data-tone=rainbow]"),
+      ).toBeVisible();
       await expect(page.locator("#awardArt")).toContainText("プロローグBONUS");
     } else {
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
@@ -106,7 +108,8 @@ test("最終曲の煽りは二段の記録に重ねず、曲・目盛り・当�
   const rail = await page.locator("#practiceBoard").boundingBox();
   expect(card && rail && card.y + card.height < rail.y).toBe(true);
   await page.click("#lowerPanel");
-  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator("#suspense")).toBeHidden();
+  await expect(page.locator(".light-guide[data-tone=cyan]")).toBeVisible();
   await page.reload();
   await expect(page.locator("#suspense")).toBeHidden();
   await expect(page.locator("#awardArt")).toContainText("突入！");

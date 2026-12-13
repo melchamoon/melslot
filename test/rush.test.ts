@@ -42,7 +42,7 @@ await test("HOLD中の強セッション目でダブルへ昇格", () => {
   round(s, "hold");
   round(s, "strong");
   assert.equal(s.hold!.prize, "double");
-  round(s, "miss");
+  for (let i = s.hold!.left; i > 0; i--) round(s, "miss");
   assert.equal(s.left, 200);
   assert.equal(s.lastClip, "double");
 });
@@ -54,8 +54,7 @@ await test("一時スキルとWを外れHOLDで失わず、次のボーナスで
   assert.equal(level(s, 0), 1);
   assert(s.hold);
   assert(!s.hold.prize);
-  round(s, "miss");
-  round(s, "miss");
+  for (let i = s.hold.left; i > 0; i--) round(s, "miss");
   assert.equal(s.left, 19);
   assert(s.doubleNext);
   assert.deepEqual(s.skills, [1, 0, 2, 1]);

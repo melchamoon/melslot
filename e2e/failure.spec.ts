@@ -30,7 +30,12 @@ const cases = [
     "チャレンジ失敗",
     { songGame: "3", game: "16", route: "retry", prize: "" },
   ],
-  ["hold", "hold", "HOLD失敗", { hold: "", holdLeft: "1" }],
+  [
+    "hold",
+    "hold",
+    "チャレンジ失敗",
+    { phase: "intro", hold: "", story: "count", holdTotal: "2", holdLeft: "1" },
+  ],
 ] as const;
 for (const [flag, kind, title, settings] of cases) {
   test(
@@ -44,7 +49,7 @@ for (const [flag, kind, title, settings] of cases) {
       await forceDetails(page, flag, settings);
       await page.click("#lowerPanel");
       for (const k of "213") await page.keyboard.press(k);
-      // The local song and HOLD reservations first enter the challenge.
+      // The local song and story reservations first enter the challenge.
       if (kind === "song" || kind === "hold") {
         await page.click("#lowerPanel");
         for (const k of "132") await page.keyboard.press(k);
@@ -59,9 +64,11 @@ for (const [flag, kind, title, settings] of cases) {
       const layer = page.locator("#failure");
       await expect(layer).toHaveAttribute("data-kind", kind);
       await expect(layer.locator("b")).toHaveText(title);
-      await expect(layer.locator("strong")).toHaveText(
-        kind === "hold" ? "RUSH継続" : "通常ステージへ",
-      );
+      if (kind === "hold") {
+        await expect(layer.locator("span")).toHaveText("消えたカウント");
+        await expect(layer.locator("strong")).toHaveText("拍を見失った…");
+        await expect(layer.locator("small")).toHaveText("ST継続");
+      } else await expect(layer.locator("strong")).toHaveText("通常ステージへ");
       if (kind === "extra") {
         await expect(layer.locator("span")).toHaveText("祭りのあと");
         await expect(layer.locator("small")).toContainText("払出");

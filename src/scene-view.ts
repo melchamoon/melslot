@@ -130,7 +130,7 @@ export function restoreScene(s: GameState, old?: SceneHold) {
   // A display hint may repeat a public ST story, never invent one.
   if (
     old.mode !== "rush" ||
-    old.phase !== "st" ||
+    !old.phase ||
     !isHoldStory(old.story) ||
     old.story !== s.verdict?.story
   )

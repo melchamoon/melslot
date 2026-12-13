@@ -1,3 +1,4 @@
+import { parkDisplay } from "./engine/park.ts";
 import { inPractice, practiceDisplay } from "./engine/practice.ts";
 import type { GameState } from "./engine/types.ts";
 import { bonusBpm, loadBonusTrack } from "./bonus-track.ts";
@@ -19,6 +20,7 @@ export function musicPlan(state: GameState) {
   const track = originalScore(s);
   let mode: Music = track;
   if (s.mode === "bonus" || s.mode === "legend") mode = "originalBonus";
+  else if (track === "normal" && parkDisplay(s)) mode = "park";
   else if (track === "chance") mode = "rehearsal";
   else if (track === "cz") mode = s.mode === "extra" ? "festival" : "session";
   else if (autoLive(s)) mode = "live";
@@ -53,7 +55,7 @@ function score() {
       return readScore(await response.arrayBuffer());
     })
     .catch((error) => {
-      // A failed transfer should not download 5 MB on every reel stop.
+      // A failed transfer should not download the entire score on every reel stop.
       // The built-in songs play until connectivity returns or the next load.
       window.addEventListener(
         "online",

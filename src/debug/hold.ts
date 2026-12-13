@@ -11,7 +11,7 @@ const lengths = [
 ] as const;
 const ranks = ["count", "answer", "unison"] as const;
 
-export function holdDetails(f: Form, prize: Hold["prize"], st: boolean) {
+export function holdDetails(f: Form, prize: Hold["prize"]) {
   const hold: Hold = {
     prize,
     left: 2,
@@ -20,34 +20,31 @@ export function holdDetails(f: Form, prize: Hold["prize"], st: boolean) {
       ...parts.map((name, i) => [i, name] as const),
     ]),
   };
-  if (st) {
-    const story = f.pick("story", "チャンス演出", [
-      ["auto", "自動"],
-      ...ranks.map(
-        (id) => [id, stories[id].rank + "・" + stories[id].title] as const,
-      ),
-    ]);
-    if (story !== "auto") hold.story = story;
-    if (
-      prize &&
-      (story === "auto" || story === "unison") &&
-      f.pick("holdV", "V確定演出", [
-        ["off", "なし"],
-        ["on", "あり（強）"],
-      ]) === "on"
-    )
-      hold.guaranteed = true;
-    const total = f.pick<NonNullable<Hold["total"]> | "auto">(
-      "holdTotal",
-      "HOLDの総G数",
-      [["auto", "自動（先頭から）"], ...lengths],
-    );
-    if (total === "auto") return hold;
-    hold.total = total;
-  }
-  const max = hold.total ?? 2;
-  hold.left = f.pick("holdLeft", "HOLD残り", [
-    ...lengths.filter(([n]) => n <= max).reverse(),
+  const story = f.pick("story", "期待度と演目", [
+    ["auto", "自動"],
+    ...ranks.map(
+      (id) => [id, stories[id].rank + "・" + stories[id].title] as const,
+    ),
+  ]);
+  if (story !== "auto") hold.story = story;
+  if (
+    prize &&
+    (story === "auto" || story === "unison") &&
+    f.pick("holdV", "V確定演出", [
+      ["off", "なし"],
+      ["on", "あり（強）"],
+    ]) === "on"
+  )
+    hold.guaranteed = true;
+  const total = f.pick<NonNullable<Hold["total"]> | "auto">(
+    "holdTotal",
+    "ストーリーの総G数",
+    [["auto", "自動（先頭から）"], ...lengths],
+  );
+  if (total === "auto") return hold;
+  hold.total = total;
+  hold.left = f.pick("holdLeft", "ストーリー残り", [
+    ...lengths.filter(([n]) => n <= total).reverse(),
     [1, "1 G"],
   ]);
   return hold;

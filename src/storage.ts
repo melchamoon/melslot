@@ -13,7 +13,8 @@ import type {
 import { validatePark } from "./engine/park.ts";
 import { restoreBoost, validBoostPhase } from "./engine/boost.ts";
 import { restoreScene } from "./scene-view.ts";
-import { validStory, restoreStory } from "./engine/hold-story.ts";
+import { validStory } from "./engine/hold-story.ts";
+import { restoreStory } from "./engine/rush.ts";
 import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
 import { validLegendRoll, validLegend } from "./engine/legend.ts";
@@ -200,6 +201,7 @@ function savedLabel(text: string) {
     .replaceAll("前兆", "練習")
     .replace(/変換高確中?|高確中/g, "楽屋ステージ")
     .replaceAll("変換予告", "花揃い当選")
+    .replace(/(^|[^a-z])HOLD(?![a-z])/gi, "$1ストーリー")
     .replaceAll("変換フラワー", "セッション柄")
     .replace(/(加速)[ 　]*[0-9０-９]+[ 　]*[gｇ]/gi, "$1")
     .replace(/[8８][ 　]*[gｇ][ 　]*通過/gi, "次はギター！")

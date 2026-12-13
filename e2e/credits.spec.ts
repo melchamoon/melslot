@@ -6,12 +6,12 @@ const bonusCredit = "ボーナス　最高のスリルを抱きしめて";
 const credit = "効果音：hitoshi by Senses Circuit";
 const homepage = "https://www.senses-circuit.com/";
 const music = [
+  ["hitoshi", "夜の公園　ループ#164", "loop164"],
   ["hitoshi", "練習　ループ#160", "loop160"],
   ["hitoshi", "和楽器セッション　ループ#158", "loop158"],
-  ["hitoshi", "ボーナス確定　ジングル#24", "jingle-24"],
   ["hitoshi", "ボーナス終了　ジングル#22", "jingle-22"],
   ["TAZ", "セッション　ループTAZ#04", "loop-taz-04"],
-  ["TAZ", "AT　ループTAZ#1", "loop-taz-01"],
+  ["TAZ", "ST　ループTAZ#1", "loop-taz-01"],
 ];
 
 for (const [edition, path] of [
@@ -80,7 +80,10 @@ for (const [edition, path] of [
       );
       await expect(font).toContainText("SIL Open Font License 1.1");
       const links = panel.getByRole("link");
-      await expect(links).toHaveCount(9);
+      await expect(links).toHaveCount(music.length + 3);
+      await expect(panel).not.toContainText("ジングル#24");
+      if (standalone)
+        await expect(page.locator("#notices")).not.toContainText("jingle-24");
       for (const link of await links.all()) {
         await link.evaluate((el) => el.scrollIntoView({ block: "center" }));
         await expect(link).toBeInViewport({ ratio: 0.99 });

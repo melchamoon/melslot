@@ -160,7 +160,7 @@ await test("旧版の後告知・告知済みの予約は即当選に移し、�
     assert.equal(s.bonusType, "opening");
   }
 });
-await test("残高不足や回転途中は予約を消費せず、次回予約と適用中のAT詳細を別に復元", () => {
+await test("残高不足や回転途中は予約を消費せず、次回予約と適用中のST詳細を別に復元", () => {
   const s = initial();
   const prefs = queued("top", {
     track: "guitar",
@@ -200,14 +200,24 @@ await test("残高不足や回転途中は予約を消費せず、次回予約�
   assert.equal(saved.debug.force, "");
   assert.equal(saved.debug.inFlight, undefined);
 });
-await test("HOLDとボーナス残数、PUSH通常継続、特化途中からの開始に対応", () => {
+await test("ストーリーとボーナス残数、PUSH通常継続、特化途中からの開始に対応", () => {
   const hold = setup("hold", {
     rank: "top",
     hold: "double",
     part: "2",
+    story: "answer",
+    holdTotal: "4",
     holdLeft: "1",
   });
-  assert.deepEqual(hold.hold, { prize: "double", left: 1, part: 2 });
+  assert.equal(hold.upper, true);
+  assert.equal(hold.phase, "main");
+  assert.deepEqual(hold.hold, {
+    prize: "double",
+    left: 1,
+    part: 2,
+    story: "answer",
+    total: 4,
+  });
   const bonus = setup("blue", {
     fixed: "fixed",
     left: "91",
@@ -314,59 +324,83 @@ await test("旧予約の前半は白で移行し、改変された色や欠け�
   }
 });
 
-await test("STのHOLDは演目、総G、残りGと当落を個別に予約して途中復元", () => {
-  for (const story of ["count", "answer", "unison"]) {
-    for (const total of [2, 3, 4, 5]) {
-      for (const hold of ["", "bonus"]) {
-        const prefs = queued("hold", {
-          phase: "st",
-          story,
-          hold,
-          holdTotal: String(total),
-          holdLeft: String(total - 1),
-        });
-        const a = restored(initial(), prefs);
-        assert(startDebug(a.s, a.debug, () => 0.9));
-        const b = restored(a.s, a.debug);
-        complete(b.s, b.debug);
-        assert.deepEqual(b.s.hold, {
-          part: -1,
-          story,
-          total,
-          left: total - 1,
-          prize: hold,
-        });
+for (const [phase, left] of [
+  ["intro", 20],
+  ["main", 50],
+  ["st", 10],
+] as const) {
+  await test(phase + "のSTは全演目、2〜5G、成功・失敗の予約を途中復元", () => {
+    for (const story of ["count", "answer", "unison"]) {
+      for (const total of [2, 3, 4, 5]) {
+        for (const hold of ["", "bonus"]) {
+          const prefs = queued("hold", {
+            phase,
+            story,
+            hold,
+            holdTotal: String(total),
+            holdLeft: String(total - 1),
+          });
+          const a = restored(initial(), prefs);
+          assert(startDebug(a.s, a.debug, () => 0.9));
+          const b = restored(a.s, a.debug);
+          complete(b.s, b.debug);
+          const c = restored(b.s, b.debug).s;
+          assert.equal(c.phase, phase);
+          assert.equal(c.left, left);
+          assert.deepEqual(c.hold, {
+            part: -1,
+            story,
+            total,
+            left: total - 1,
+            prize: hold,
+          });
+        }
       }
     }
-  }
-});
-await test("STの自動振り分けとV確定、旧2Gの予約を引き継ぐ", () => {
-  const auto = setup("hold", { phase: "st", hold: "bonus", holdV: "on" });
-  assert(auto.hold);
-  assert.equal(auto.hold.story, "unison");
-  assert.equal(auto.hold.guaranteed, true);
-  assert.equal(auto.hold.left, auto.hold.total);
-  assert(auto.hold.total && auto.hold.total >= 2 && auto.hold.total <= 5);
-  const weak = setup("hold", {
-    phase: "st",
-    hold: "",
-    story: "count",
-    holdV: "on",
   });
-  assert.equal(weak.hold?.story, "count");
-  assert.equal(weak.hold?.guaranteed, undefined);
-  const prefs = queued("hold", {
-    phase: "st",
-    hold: "double",
-    holdTotal: "2",
-    holdLeft: "1",
-  });
-  assert(prefs.details);
-  delete prefs.details.story;
-  delete prefs.details.holdV;
-  delete prefs.details.holdTotal;
-  const old = restored(initial(), prefs);
-  assert.equal(old.debug.details?.holdTotal, "2");
-  assert.equal(old.debug.details?.holdLeft, "1");
-  assert.equal(old.debug.details?.story, "auto");
-});
+  await test(
+    phase + "のSTは自動振り分けとV確定、予約中・適用中の旧2Gの指定を引き継ぐ",
+    () => {
+      const auto = setup("hold", { phase, hold: "bonus", holdV: "on" });
+      assert(auto.hold);
+      assert.equal(auto.hold.story, "unison");
+      assert.equal(auto.hold.guaranteed, true);
+      assert.equal(auto.hold.left, auto.hold.total);
+      assert(auto.hold.total && auto.hold.total >= 2 && auto.hold.total <= 5);
+      const weak = setup("hold", {
+        phase,
+        hold: "",
+        story: "count",
+        holdV: "on",
+      });
+      assert.equal(weak.hold?.story, "count");
+      assert.equal(weak.hold?.guaranteed, undefined);
+      for (const flag of ["hold", "at", "top"] as const) {
+        if (phase === "intro" && flag === "top") continue;
+        const prefs = queued(flag, {
+          phase,
+          hold: "double",
+          holdTotal: "2",
+          holdLeft: "1",
+        });
+        assert(prefs.details);
+        delete prefs.details.story;
+        delete prefs.details.holdV;
+        delete prefs.details.holdTotal;
+        const old = restored(initial(), prefs);
+        assert.equal(old.debug.details?.holdTotal, "2");
+        assert.equal(old.debug.details?.holdLeft, "1");
+        assert.equal(old.debug.details?.story, "auto");
+        assert(startDebug(old.s, old.debug, () => 0.9));
+        assert(old.debug.inFlight);
+        old.debug.inFlight.details = prefs.details;
+        const resumed = restored(old.s, old.debug);
+        complete(resumed.s, resumed.debug);
+        assert.equal(resumed.s.phase, phase);
+        assert.equal(resumed.s.hold?.total, 2);
+        assert.equal(resumed.s.hold?.left, 1);
+        assert.equal(resumed.s.hold?.prize, "double");
+      }
+    },
+  );
+}

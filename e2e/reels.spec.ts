@@ -98,9 +98,9 @@ function centers(page: Page) {
     .evaluateAll((els) => els.map((cell) => cell.getAttribute("data-symbol")));
 }
 
-// Sample each rendered transform, including the small rebound beneath the
-// detent. The additional bottom cell must cover the viewport throughout.
-async function reverseTravel(page: Page) {
+// Session reels rebound briefly. Bonus reels make one extra revolution and
+// converge on the downbeat. In both cases the bottom cell covers the viewport.
+async function reverseTravel(page: Page, jackpot = false) {
   const travel = await page.locator(".reel .strip").evaluateAll((els) =>
     els.map((strip) => {
       const [motion] = strip.getAnimations();
@@ -116,11 +116,11 @@ async function reverseTravel(page: Page) {
         covered &&= top <= start.top && last.bottom >= start.bottom;
         return ((start.top - top) * 3) / start.height;
       });
-      return { cells, covered, length: strip.childElementCount };
+      return { cells, covered, duration, length: strip.childElementCount };
     }),
   );
   expect(travel).toHaveLength(3);
-  for (const { cells, covered, length } of travel) {
+  for (const { cells, covered, duration, length } of travel) {
     expect(covered).toBe(true);
     const [start, quarter, middle, late, rebound, end] = cells;
     expect(start).toBe(0);
@@ -128,10 +128,14 @@ async function reverseTravel(page: Page) {
     expect(middle).toBeGreaterThan(quarter);
     expect(late).toBeGreaterThan(middle);
     expect(end).toBeGreaterThan(late);
-    expect(rebound).toBeGreaterThan(end);
+    if (jackpot) {
+      expect(duration).toBe(2000);
+      expect(rebound).toBeGreaterThan(late);
+      expect(rebound).toBeLessThan(end);
+    } else expect(rebound).toBeGreaterThan(end);
     expect(end).toBeCloseTo(length - 4, 1);
-    expect(Math.round(end)).toBeGreaterThanOrEqual(20);
-    expect(Math.round(end)).toBeLessThan(40);
+    expect(Math.round(end)).toBeGreaterThanOrEqual(jackpot ? 40 : 20);
+    expect(Math.round(end)).toBeLessThan(jackpot ? 60 : 40);
   }
 }
 
@@ -152,6 +156,10 @@ test("CZは次のレバーだけで中段に3つの花。MAX BETと途中の停�
   await page.click("#lever");
   const frame = page.locator(".frame");
   await expect(frame).toHaveAttribute("data-reveal", "align");
+  await expect(page.locator(".light-guide")).toHaveAttribute(
+    "data-tone",
+    "cyan",
+  );
   expect(await centers(page)).toEqual(prior.centers.map(String));
   await expect(page.locator(".stops button:disabled")).toHaveCount(3);
   await expect(page.locator(".spinning")).toHaveCount(0);
@@ -190,7 +198,7 @@ test("CZは次のレバーだけで中段に3つの花。MAX BETと途中の停�
     verdict: null,
     spin: { stopped: [], forced: true, verdict: prior.verdict },
   });
-  await page.clock.fastForward(2869);
+  await page.clock.fastForward(1869);
   await expect(frame).toHaveAttribute("data-reveal", "session");
   await page.clock.fastForward(1);
   await expect(frame).toHaveAttribute("data-reveal", "release");
@@ -223,9 +231,20 @@ for (const [flag, color] of [
       expect(prior.verdict).toMatchObject({ won: true, kind: flag });
       await expect(page.locator("#attack")).toBeHidden();
       await page.keyboard.press("Space");
-      await reverseTravel(page);
-      await page.clock.fastForward(999);
-      await expect(page.locator(".light-guide")).toHaveCount(0);
+      await expect(page.locator(".frame[data-jackpot]")).toHaveAttribute(
+        "data-reveal",
+        "align",
+      );
+      const guide = page.locator(".light-guide");
+      await expect(guide).toHaveAttribute("data-tone", "rainbow");
+      await reverseTravel(page, true);
+      await page.clock.fastForward(1999);
+      await expect(guide).toBeVisible();
+      await expect(page.locator(".frame[data-jackpot]")).toHaveAttribute(
+        "data-reveal",
+        "align",
+      );
+      await expect(page.locator(".hit-lit")).toHaveCount(0);
       await page.clock.fastForward(1);
       const frame = page.locator(".frame.flash");
       await expect(frame).toHaveAttribute("data-reveal", "session");
@@ -233,7 +252,11 @@ for (const [flag, color] of [
       await expect(page.locator(".light-guide")).toBeVisible();
       expect(await centers(page)).toEqual(["7", "7", "7"]);
       await expect(page.locator("#awardArt")).toBeHidden();
-      await page.clock.fastForward(2870);
+      await page.clock.fastForward(870);
+      await expect(page.locator(".frame")).toHaveAttribute(
+        "data-reveal",
+        "release",
+      );
       await expect(page.locator(".spinning")).toHaveCount(0);
       await page.clock.fastForward(130);
       await expect(page.locator(".spinning")).toHaveCount(3);
@@ -242,7 +265,7 @@ for (const [flag, color] of [
         page.locator('#awardArt img[src$="7-' + color + '.png"]'),
       ).toHaveCount(1);
       await expect(
-        page.locator(".frame[data-reveal],.light-guide"),
+        page.locator(".frame[data-reveal],.frame[data-jackpot],.light-guide"),
       ).toHaveCount(0);
       expect(await read(page)).toMatchObject({
         hits: 1,
@@ -275,36 +298,39 @@ for (const [flag, color] of [
     },
   );
 }
-test("予告中にメニューを開くと同じ回転へ復帰。再読込でも予告やBETを繰り返さない", async ({
+test("予告中のメニューは無効。終了後の開閉や再読込でも予告とBETを繰り返さない", async ({
   page,
 }) => {
   await prepare(page, "at");
   await page.click("#lowerPanel");
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
   const spin = await read(page);
+  await expect(page.locator("#menu")).toBeDisabled();
+  await page.clock.runFor(3000);
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await page.click("#menu");
   await page.click("#ok");
-  await page.clock.fastForward(5000);
-  await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   expect(await read(page)).toEqual(spin);
   await page.reload();
   await expect(page.locator(".spinning")).toHaveCount(3);
   expect(await read(page)).toEqual(spin);
 });
-test("予告中の再読込は入賞済みの進捗と次の1Gの予約を保ち、予告を重ねない", async ({
+test("予告中の再読込は入賞済みの進捗を保つ。次の1Gの予約は復帰後に有効", async ({
   page,
 }) => {
   await prepare(page, "cz");
   await page.click("#lowerPanel");
   await page.clock.fastForward(1000);
   await expect(page.locator(".frame.flash")).toBeVisible();
-  await forceNext(page, "common");
   const spin = await read(page);
   await page.reload();
-  await expect(page.locator("#queued")).toContainText("右下がりベル");
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
+  await expect(page.locator(".frame[data-reveal],.light-guide")).toHaveCount(0);
+  expect(await read(page)).toEqual(spin);
+  await forceNext(page, "common");
+  await page.reload();
+  await expect(page.locator("#queued")).toContainText("右下がりベル");
   expect(await read(page)).toEqual(spin);
   for (const key of "123") await page.keyboard.press(key);
   await page.click("#lowerPanel");

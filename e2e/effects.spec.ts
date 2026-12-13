@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto("/");
 });
-test("次回レバー予告の途中でスキップしても再抽選なし。停止は通常回転から", async ({
+test("次回レバー予告の途中で再入力しても抽選は一度だけ。停止は通常回転から", async ({
   page,
 }) => {
   await play(page, "reverse");
@@ -35,10 +35,11 @@ test("次回レバー予告の途中でスキップしても再抽選なし。�
   await page.keyboard.press("Space");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "skip",
+    "wait",
   );
   await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
   await page.keyboard.press("Space");
+  await expect(page.locator(".light-guide")).toBeVisible();
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await page.reload();
@@ -94,7 +95,7 @@ test("リールロックが停止ごとに昇格し、再読込後も第3停止�
   await expect(page.locator(".lcd>video")).toBeHidden();
   await page.click("#lowerPanel");
   await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-  await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#at")).toHaveText("1");
   await expect(page.locator("#awardArt")).toBeVisible();
   await expect(page.locator("#stage")).toHaveText("プロローグBONUS");

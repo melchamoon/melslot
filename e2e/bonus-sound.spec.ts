@@ -5,6 +5,7 @@ import { expect, test } from "./fixtures.ts";
 interface Snapshot {
   starts: string[];
   tones: number[];
+  reelStops: number;
   active: string[];
   ended: number[];
   muted: boolean;
@@ -24,6 +25,7 @@ function listen() {
   Math.random = () => 0.98;
   const starts: string[] = [];
   const tones: number[] = [];
+  let reelStops = 0;
   const pitch = new WeakMap<AudioParam, number>();
   const params = AudioParam.prototype;
   params.setValueAtTime = new Proxy(Reflect.get(params, "setValueAtTime"), {
@@ -81,14 +83,22 @@ function listen() {
           node instanceof AudioBufferSourceNode
             ? (node.buffer?.duration ?? 0)
             : 0;
+        if (
+          duration === 2 &&
+          node instanceof AudioBufferSourceNode &&
+          !node.loop
+        )
+          reelStops++;
         const name =
-          Math.abs(duration - 4.465) < 0.07
-            ? "notice"
-            : Math.abs(duration - 3.97) < 0.07
-              ? "result"
-              : node instanceof AudioBufferSourceNode && node.loop
-                ? "bgm"
-                : "fx";
+          duration === 10
+            ? "jackpot"
+            : Math.abs(duration - 4.465) < 0.07
+              ? "retired"
+              : Math.abs(duration - 3.97) < 0.07
+                ? "result"
+                : node instanceof AudioBufferSourceNode && node.loop
+                  ? "bgm"
+                  : "fx";
         if (
           node instanceof AudioBufferSourceNode &&
           node.buffer &&
@@ -98,7 +108,7 @@ function listen() {
         if (node instanceof OscillatorNode)
           tones.push(pitch.get(node.frequency) ?? 0);
         starts.push(name);
-        if (name === "notice" || name === "result") {
+        if (name === "jackpot" || name === "result") {
           active.add(name);
           const at = node.context.currentTime;
           node.addEventListener("ended", () => {
@@ -123,6 +133,7 @@ function listen() {
     return {
       starts,
       tones,
+      reelStops,
       active: [...active],
       ended,
       peak,
@@ -142,22 +153,23 @@ async function draw(page: Page, left = "90", next = "bell") {
   await page.click("#lowerPanel");
   await stops(page);
   await expect(page.locator("#suspense")).toBeVisible();
-  expect((await read(page)).starts).not.toContain("notice");
+  expect((await read(page)).starts).not.toContain("jackpot");
   await forceNext(page, next);
   await page.click("#lowerPanel");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
 }
-async function jingle(page: Page, kind: "notice" | "result") {
+async function jingle(page: Page, kind: "jackpot" | "result") {
   await expect.poll(async () => (await read(page)).active).toEqual([kind]);
   await expect.poll(async () => (await read(page)).peak).toBeGreaterThan(0.001);
   const snapshot = await read(page);
   expect(snapshot.muted).toBe(true);
+  expect(snapshot.starts).not.toContain("retired");
   expect(snapshot.starts.at(-1)).toBe(kind);
   return snapshot.starts;
 }
 async function quiet(page: Page, starts: string[]) {
   await expect
-    .poll(async () => (await read(page)).active, { timeout: 8500 })
+    .poll(async () => (await read(page)).active, { timeout: 13000 })
     .toEqual([]);
   await expect.poll(async () => (await read(page)).peak).toBeLessThan(0.00001);
   expect((await read(page)).starts).toEqual(starts);
@@ -182,15 +194,15 @@ test("確定中もリール停止と入賞・BETは鳴り、BGMだけは次の�
   page,
 }) => {
   await draw(page);
-  const started = await jingle(page, "notice");
+  const started = await jingle(page, "jackpot");
   const order: number[] = await page.evaluate(
     () =>
       JSON.parse(localStorage.getItem("melslot.v1")!).s.spin.nav ?? [0, 1, 2],
   );
   await page.keyboard.press(String(order[0] + 1));
   const during = await onlyEffects(page, started);
-  expect((await read(page)).active).toEqual(["notice"]);
-  expect((await read(page)).tones.at(-1)).toBe([185, 240, 3170][order[0]]);
+  expect((await read(page)).active).toEqual(["jackpot"]);
+  expect((await read(page)).reelStops).toBe(4);
   await page.click("#menu");
   await page.fill("#music", "99");
   await page.fill("#fx", "80");
@@ -203,7 +215,7 @@ test("確定中もリール停止と入賞・BETは鳴り、BGMだけは次の�
   // attack even if the 500 ms medal animation outlasts a polling interval.
   await page.evaluate(() => window.bonusMix(32768));
   await quiet(page, preview);
-  expect((await read(page)).ended[0]).toBeGreaterThan(4.3);
+  expect((await read(page)).ended[0]).toBeGreaterThan(9.8);
   const audible = () =>
     expect
       .poll(async () => (await read(page)).peak, {
@@ -219,6 +231,7 @@ test("確定中もリール停止と入賞・BETは鳴り、BGMだけは次の�
   await audible();
   const paid = await onlyEffects(page, second);
   expect((await read(page)).tones.slice(-3)).toEqual([988, 1319, 1568]);
+  expect((await read(page)).reelStops).toBe(6);
   await expect(page.locator("#pay")).toHaveText("15");
   const panel = page.locator("#lowerPanel");
   await expect(panel).toHaveAttribute("data-action", "bet");
@@ -234,12 +247,13 @@ test("最終払い出しは終了の#22で置き換え、鳴り終わっても�
   page,
 }) => {
   await draw(page, "1");
-  await jingle(page, "notice");
+  await jingle(page, "jackpot");
   await stops(page);
   const started = await jingle(page, "result");
+  expect((await read(page)).reelStops).toBe(6);
   expect(
-    started.filter((type) => type === "notice" || type === "result"),
-  ).toEqual(["notice", "result"]);
+    started.filter((type) => type === "jackpot" || type === "result"),
+  ).toEqual(["jackpot", "result"]);
   await quiet(page, started);
   expect((await read(page)).ended.at(-1)).toBeGreaterThan(3.8);
   expect(await read(page)).toMatchObject({ prepared: 1, liveStarts: 0 });
@@ -251,11 +265,12 @@ test("最終払い出しは終了の#22で置き換え、鳴り終わっても�
   await page.click("#lowerPanel");
   await expect.poll(async () => (await read(page)).starts).toContain("bgm");
 });
-test("効果音ゼロでジングルを中断。確定画面の再読込後は新たな停止音だけ鳴る", async ({
+test("効果音ゼロで大当り音を中断。確定画面の再読込後は新たな停止音だけ鳴る", async ({
   page,
 }) => {
-  await draw(page);
-  const started = await jingle(page, "notice");
+  // A miss isolates the stop samples from regular payout notes.
+  await draw(page, "90", "miss");
+  const started = await jingle(page, "jackpot");
   await page.click("#menu");
   await page.fill("#fx", "0");
   await quiet(page, started);
@@ -264,8 +279,17 @@ test("効果音ゼロでジングルを中断。確定画面の再読込後は�
   await quiet(page, await onlyEffects(page, started));
   await page.reload();
   await quiet(page, []);
-  await stops(page);
-  await onlyEffects(page, []);
+  // Don't wait for the sound bank before accepting the first tap. During a
+  // cold decode the stop sample starts from its own readiness callback.
+  for (const [i, key] of Array.from("123").entries()) {
+    await page.keyboard.press(key);
+    await expect
+      .poll(async () => (await read(page)).reelStops, {
+        intervals: [10, 20, 40, 80],
+      })
+      .toBe(i + 1);
+    expect((await read(page)).starts).toEqual(Array(i + 1).fill("fx"));
+  }
 });
 test("終了ジングルの途中で有効なレバーを引くと残響を切って遊技に戻る", async ({
   page,
@@ -291,6 +315,7 @@ for (const mode of ["ミュート", "効果音ゼロ"]) {
       await draw(page, "1");
       const starts = (await read(page)).starts;
       await stops(page);
+      expect((await read(page)).reelStops).toBe(0);
       if (mode === "ミュート") await page.click("#sound");
       else {
         await page.click("#menu");
@@ -298,16 +323,16 @@ for (const mode of ["ミュート", "効果音ゼロ"]) {
         await page.click("#ok");
       }
       await quiet(page, starts);
-      expect(starts).not.toContain("notice");
+      expect(starts).not.toContain("jackpot");
     },
   );
 }
 
-test("同じ確定画面を別タブの保存で置き換えたら、先のジングルを終了して無音で復元", async ({
+test("同じ確定画面を別タブの保存で置き換えたら、先の大当り音を終了して無音で復元", async ({
   page,
 }) => {
   await draw(page);
-  const started = await jingle(page, "notice");
+  const started = await jingle(page, "jackpot");
   await page.evaluate(() =>
     window.dispatchEvent(new StorageEvent("storage", { key: "melslot.v1" })),
   );
@@ -318,13 +343,13 @@ test("同じ確定画面を別タブの保存で置き換えたら、先のジ�
   await onlyEffects(page, started);
 });
 
-test("青7のPUSHとリプレイの音は確定ジングルと共存する", async ({ page }) => {
+test("青7のPUSHとリプレイの音は大当り音と共存する", async ({ page }) => {
   await forceNext(page, "blue");
   await page.click("#lowerPanel");
   await stops(page);
   await forceNext(page, "replay");
   await page.click("#lowerPanel");
-  const started = await jingle(page, "notice");
+  const started = await jingle(page, "jackpot");
   const attack = page.locator("#attack");
   await expect(attack).toBeVisible();
   await attack.click();

@@ -33,7 +33,7 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   // The gallery entry becomes public when the next lever reveals the award.
   await page.click("#lowerPanel");
   await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-  await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#awardArt")).toContainText("EPISODE");
   await page.click("#menu");
   await page.selectOption("#subtitles", "off");

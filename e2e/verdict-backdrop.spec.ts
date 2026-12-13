@@ -199,7 +199,7 @@ test("成功絵の読み込みは3停止を妨げず次のレバー後に届い�
     await pin(page);
     await page.click("#lowerPanel");
     await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-    await page.click("#lowerPanel");
+    await page.clock.runFor(3000);
     await covered(page, "#awardArt", /backstage[.]jpg/);
     await expect(page.locator("#awardArt > img")).toHaveCount(0);
     await page

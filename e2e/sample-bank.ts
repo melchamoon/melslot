@@ -8,6 +8,8 @@ declare global {
       music: number[];
       bonusLoops: number;
       boosts: number;
+      jackpots: number;
+      reelStops: number;
       muted: boolean;
     };
   }
@@ -21,9 +23,32 @@ export function observeBank() {
     music: [] as number[],
     bonusLoops: 0,
     boosts: 0,
+    jackpots: 0,
+    reelStops: 0,
     muted: true,
   });
   const ctx = OfflineAudioContext.prototype;
+  // The first stop is ready synchronously, including after a mid-spin reload.
+  // Verify both PCM channels after the game has filled them in this task.
+  ctx.createBuffer = new Proxy(Reflect.get(ctx, "createBuffer"), {
+    apply(fn, context: OfflineAudioContext, args: [number, number, number]) {
+      const buffer: AudioBuffer = Reflect.apply(fn, context, args);
+      if (
+        buffer.numberOfChannels === 2 &&
+        buffer.length === 88200 &&
+        buffer.sampleRate === 44100
+      )
+        queueMicrotask(() => {
+          if (
+            [0, 1].every((i) =>
+              buffer.getChannelData(i).some((v) => Math.abs(v) > 0.5),
+            )
+          )
+            audio.loaded.push(buffer.duration);
+        });
+      return buffer;
+    },
+  });
   ctx.decodeAudioData = new Proxy(Reflect.get(ctx, "decodeAudioData"), {
     apply(fn, context: OfflineAudioContext, args: [ArrayBuffer]) {
       const task: Promise<AudioBuffer> = Reflect.apply(fn, context, args);
@@ -36,6 +61,8 @@ export function observeBank() {
   const sources = AudioBufferSourceNode.prototype;
   sources.start = new Proxy(Reflect.get(sources, "start"), {
     apply(start, node: AudioBufferSourceNode, args: number[]) {
+      if (!node.loop && node.buffer?.duration === 10) audio.jackpots++;
+      if (!node.loop && node.buffer?.duration === 2) audio.reelStops++;
       if (node.loop && node.buffer) {
         audio.music.push(node.buffer.length);
         if (
@@ -65,11 +92,15 @@ export async function expectBank(page: Page) {
     Math.random = () => draws.shift() ?? 0.99;
   });
   const read = () => page.evaluate(() => window.cabinetAudio);
-  await expect.poll(async () => (await read()).loaded.length).toBe(7);
+  await expect.poll(async () => (await read()).loaded.length).toBe(9);
   const before = await read();
-  for (const seconds of [0.888, 0.966, 1.279, 1.523, 3.97, 4.465, 4.726]) {
+  expect(before.loaded[0]).toBe(2);
+  for (const seconds of [0.888, 0.966, 1.279, 1.523, 3.97, 4.726]) {
     expect(before.loaded.some((n) => Math.abs(n - seconds) < 0.07)).toBe(true);
   }
+  for (const seconds of [2, 7, 10])
+    expect(before.loaded.filter((n) => n === seconds)).toHaveLength(1);
+  expect(before.loaded.some((n) => Math.abs(n - 4.465) < 0.07)).toBe(false);
   expect(before.boosts).toBe(0);
   for (let game = 1; game <= 16; game++) {
     await page.keyboard.press("Space");
@@ -125,7 +156,8 @@ export async function expectOfflineAward(page: Page) {
   await expect(page.locator("#suspense")).toBeVisible();
   await page.click("#lowerPanel");
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
-  await page.click("#lowerPanel");
+  const counts = () => page.evaluate(() => window.cabinetAudio);
+  await expect.poll(async () => (await counts()).jackpots).toBe(1);
   const award = page.locator("#awardArt");
   await expect(award).toHaveAttribute("data-kind", "legend");
   await expect(page.locator(".spinning")).toHaveCount(3);
@@ -134,16 +166,23 @@ export async function expectOfflineAward(page: Page) {
     const video = document.querySelector<HTMLVideoElement>("#awardArt video");
     return video && video.currentTime > 0.1;
   });
+  expect((await counts()).jackpots).toBe(1);
   await page.reload();
   await expect(page.locator("#hits")).toHaveText("1");
   await expect(page.locator("#coins")).toHaveText("496");
   await expect(page.locator(".spinning")).toHaveCount(3);
-  // Even after restoring a win offline the notice stays silent. Only the
-  // following lever starts the full stereo recording, never the short fallback.
-  const loops = () => page.evaluate(() => window.cabinetAudio.bonusLoops);
+  // Let all three stops arrive together even on a cold offline reload.
+  // Only the next lever can start the full stereo recording.
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator(".spinning")).toHaveCount(0);
-  expect(await loops()).toBe(0);
+  await expect.poll(counts).toMatchObject({
+    bonusLoops: 0,
+    jackpots: 0,
+    reelStops: 3,
+  });
   await page.click("#lowerPanel");
-  await expect.poll(loops, { timeout: 10000 }).toBe(1);
+  await expect
+    .poll(async () => (await counts()).bonusLoops, { timeout: 10000 })
+    .toBe(1);
+  expect((await counts()).jackpots).toBe(0);
 }

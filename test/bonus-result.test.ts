@@ -128,7 +128,7 @@ await test("本当にボーナスへ入る当選だけ確定。停止・読込�
   }
 });
 
-await test("CZ・高確・上位AT直行には確定も終了もなく、HOLDは成功した後だけ告知", () => {
+await test("CZ・高確・上位AT直行には確定も終了もなく、ストーリーは成功した後だけ告知", () => {
   for (const flag of [
     "cz",
     "high",
@@ -156,8 +156,8 @@ await test("CZ・高確・上位AT直行には確定も終了もなく、HOLDは
   assert.equal(upper.bonusResult, null);
   const success = initial();
   play(success, "hold");
-  play(success, "miss");
-  play(success, "miss");
+  assert(success.hold?.total);
+  for (let i = success.hold.total; i > 0; i--) play(success, "miss");
   assert.equal(success.bonusNotice, null);
   assert.equal(success.verdict?.kind, "bonus");
   play(success, "miss");

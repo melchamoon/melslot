@@ -169,7 +169,7 @@
 }
 
 .lcd:has(#bonusResult:not([hidden]))
-  :is(#skills, #points, #giftTrack, .mini, #phrase, #drive, #hold) {
+  :is(#skills, #points, #giftTrack, #phrase, #drive) {
   visibility: hidden;
 }
 

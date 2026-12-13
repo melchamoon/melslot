@@ -226,7 +226,7 @@ test("プレビューに切り替えるとオートは停止し、途中のリ�
   for (const key of ["1", "3"]) await page.keyboard.press(key);
   await page.clock.fastForward(500);
   await expect(page.locator("#coins")).toHaveText("512");
-  await expect(page.locator("#queued")).toContainText("AT");
+  await expect(page.locator("#queued")).toContainText("通常ST");
   await toggleAuto(page);
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "true");
   await openDebug(page, "films");
@@ -234,7 +234,7 @@ test("プレビューに切り替えるとオートは停止し、途中のリ�
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
   await page.click(".lcd > video");
   await page.clock.fastForward(5000);
-  await expect(page.locator("#queued")).toContainText("AT");
+  await expect(page.locator("#queued")).toContainText("通常ST");
   await expect(page.locator("#games")).toHaveText("1");
   await expect(page.locator(".spinning")).toHaveCount(0);
 

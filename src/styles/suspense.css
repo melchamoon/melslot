@@ -48,14 +48,12 @@
   :is(
     #skills,
     #drive,
-    #hold,
     #points,
     #stamp,
     #giftTrack,
     #giftCheck,
     #attack,
-    #lock,
-    .mini
+    #lock
   ) {
   display: none;
 }

@@ -4,7 +4,14 @@ import { test, expect } from "./fixtures.ts";
 
 declare global {
   interface Window {
-    bonusStart: () => { guide: number; notices: number[] };
+    bonusStart: () => {
+      align: number;
+      landed: number;
+      peak: number;
+      old: number;
+      reveal: number;
+      jackpot: number[];
+    };
     awardNotes: () => {
       session: number;
       bonus: number;
@@ -22,15 +29,66 @@ function observeAwards() {
   const active = new Set<OscillatorNode>();
   const heard = { session: 0, bonus: 0, guide: 0 };
   let muted = true;
-  let guide = 0;
-  const notices: number[] = [];
-  window.bonusStart = () => ({ guide, notices });
+  const timing = {
+    align: 0,
+    landed: 0,
+    peak: 0,
+    old: 0,
+    reveal: 0,
+    jackpot: [] as number[],
+  };
+  window.bonusStart = () => timing;
+  new MutationObserver(() => {
+    if (
+      !timing.align &&
+      document.querySelector(".frame[data-jackpot][data-reveal=align]") &&
+      document.querySelector(".light-guide[data-tone=rainbow]")
+    )
+      timing.align = performance.now();
+    if (
+      !timing.landed &&
+      document.querySelector(".frame[data-jackpot][data-reveal=session]") &&
+      document.querySelector(".light-guide[data-tone=rainbow]")
+    )
+      timing.landed = performance.now();
+  }).observe(document, {
+    subtree: true,
+    childList: true,
+    attributeFilter: ["data-jackpot", "data-reveal", "data-tone"],
+  });
+  // Locate the sharp rise of the actual stereo cue. A 5 ms first-difference
+  // RMS responds to the high notes even while the bass is already loud.
+  function highNote(b: AudioBuffer) {
+    if (b.sampleRate !== 44100 || b.numberOfChannels !== 2) return -1;
+    const channels = [b.getChannelData(0), b.getChannelData(1)];
+    for (let ms = 1800; ms <= 2100; ms += 5) {
+      const first = Math.round((ms * b.sampleRate) / 1000);
+      const last = Math.round(((ms + 5) * b.sampleRate) / 1000);
+      let energy = 0;
+      for (const channel of channels)
+        for (let i = first; i < last; i++)
+          energy += (channel[i] - channel[i - 1]) ** 2;
+      if (Math.sqrt(energy / (2 * (last - first))) > 0.3) return ms;
+    }
+    return -1;
+  }
   const samples = AudioBufferSourceNode.prototype;
   samples.start = new Proxy(Reflect.get(samples, "start"), {
     apply(fn, node: AudioBufferSourceNode, args: number[]) {
-      // Allow for MP3 padding differences among the three decoders.
-      if (!node.loop && Math.abs((node.buffer?.duration ?? 0) - 4.465) < 0.07)
-        notices.push(performance.now());
+      const seconds = node.buffer?.duration ?? 0;
+      if (!node.loop && node.buffer) {
+        if (Math.abs(seconds - 4.465) < 0.07) timing.old++;
+        if (Math.abs(seconds - 4.726) < 0.01) timing.reveal++;
+        if (seconds === 10) {
+          // Include any delay scheduled inside Web Audio, not only the JS call.
+          const delay = Math.max(0, (args[0] ?? 0) - node.context.currentTime);
+          const offset = args[1] ?? 0;
+          timing.jackpot.push(performance.now() + (delay - offset) * 1000);
+          timing.peak = highNote(node.buffer);
+          const out = node.context.destination;
+          muted &&= out instanceof GainNode && out.gain.value === 0;
+        }
+      }
       return Reflect.apply(fn, node, args);
     },
   });
@@ -55,7 +113,6 @@ function observeAwards() {
               ? "guide"
               : null;
       if (group && !active.has(node)) {
-        if (group === "guide" && !guide) guide = performance.now();
         heard[group]++;
         const out = node.context.destination;
         muted &&= out instanceof GainNode && out.gain.value === 0;
@@ -68,6 +125,7 @@ function observeAwards() {
   window.awardNotes = () => ({ ...heard, active: active.size, muted });
 }
 const read = (page: Page) => page.evaluate(() => window.awardNotes());
+const timing = (page: Page) => page.evaluate(() => window.bonusStart());
 const silence = { session: 0, bonus: 0, guide: 0, active: 0, muted: true };
 async function round(page: Page) {
   await page.click("#lowerPanel");
@@ -76,6 +134,7 @@ async function round(page: Page) {
   expect(await read(page)).toEqual(silence);
   await page.keyboard.press("3");
   expect(await read(page)).toEqual(silence);
+  expect((await timing(page)).jackpot).toEqual([]);
   await page.click("#lowerPanel");
   if ((await page.locator("#reels").getAttribute("aria-busy")) === "true")
     await expect(page.locator(".light-guide")).toBeVisible();
@@ -89,14 +148,14 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
 });
-test("CZ3種は同じ12粒の高音を一度だけ鳴らし、スキップで止める", async ({
+test("セッション3種は予告音だけで青く点灯。旧12音を重ねず、再入力でも鳴らさない", async ({
   page,
 }) => {
   for (const flag of ["cz", "high", "extra"]) {
     await forceNext(page, flag);
     await round(page);
     expect(await read(page)).toMatchObject({
-      session: 12,
+      session: 0,
       bonus: 0,
       guide: 0,
       muted: true,
@@ -105,7 +164,13 @@ test("CZ3種は同じ12粒の高音を一度だけ鳴らし、スキップで止
       "data-tone",
       "cyan",
     );
-    await page.click("#lowerPanel");
+    expect(await timing(page)).toMatchObject({
+      jackpot: [],
+      reveal: 1,
+      old: 0,
+    });
+    await page.keyboard.press("Space");
+    await expect(page.locator(".light-guide")).toBeVisible();
     await expect.poll(async () => (await read(page)).active).toBe(0);
     await reset(page);
   }
@@ -119,7 +184,7 @@ test("突入札を消さずに音を切り替え、停止・メニュー・復�
   await page.reload();
   await forceNext(page, "cz");
   await round(page);
-  await page.click("#lowerPanel");
+  expect(await timing(page)).toMatchObject({ jackpot: [], old: 0, reveal: 1 });
   const card = page.locator('#awardArt[data-kind="cz"]');
   await expect(card).toBeVisible();
   await expect(page.locator("main")).toHaveAttribute("data-music", "cz");
@@ -136,7 +201,7 @@ test("突入札を消さずに音を切り替え、停止・メニュー・復�
   await page.click("#ok");
   for (const key of "21") await page.keyboard.press(key);
   await expect(card).toBeVisible();
-  expect(await read(page)).toMatchObject({ ...silence, session: 12 });
+  expect(await read(page)).toEqual(silence);
   await page.reload();
   await expect(card).toBeVisible();
   await page.click("#lowerPanel");
@@ -153,9 +218,9 @@ for (const [view, label] of [
   ["reduce", "動きの抑制"],
 ]) {
   const guide = view === "normal" || view === "major";
-  const step = guide ? "導光板3秒のあと" : "導光板を挟まず";
+  const step = guide ? "逆回転の開始から2秒で花が揃う" : "導光板を挟まず本回転";
   test(
-    "CZ成功の" + label + "時は" + step + "本回転と専用確定音を一度だけ開始",
+    "セッション成功の" + label + "時はレバーで大当り音が一度だけ鳴り、" + step,
     async ({ page }) => {
       if (view === "off" || view === "major") {
         await page.click("#menu");
@@ -171,34 +236,39 @@ for (const [view, label] of [
         lock: "1",
       });
       await round(page);
-      expect(await read(page)).toMatchObject({
-        guide: guide ? 5 : 0,
-        bonus: 0,
-        session: 0,
-        muted: true,
-      });
+      expect(await read(page)).toEqual(silence);
+      await expect
+        .poll(async () => (await timing(page)).jackpot.length)
+        .toBe(1);
+      if (guide)
+        await expect
+          .poll(async () => (await timing(page)).landed, {
+            intervals: [50, 100, 125],
+          })
+          .toBeGreaterThan(0);
+      const fresh = await timing(page);
+      expect(fresh).toMatchObject({ old: 0, reveal: 0, peak: 2000 });
       await expect(page.locator(".lcd > .light-guide")).toHaveCount(
         guide ? 1 : 0,
       );
       if (guide) {
-        expect(await page.evaluate(() => window.bonusStart().notices)).toEqual(
-          [],
-        );
+        expect(fresh.align).toBeGreaterThan(0);
+        const since = fresh.jackpot[0];
+        expect(Math.abs(fresh.align - since)).toBeLessThan(150);
+        const difference = fresh.landed - (since + fresh.peak);
+        expect(difference).toBeGreaterThanOrEqual(-80);
+        expect(difference).toBeLessThan(375);
         await expect(page.locator("#awardArt")).toBeHidden();
+      } else {
+        expect(fresh.align).toBe(0);
+        expect(fresh.landed).toBe(0);
       }
       await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
       await expect(page.locator(".spinning")).toHaveCount(3);
       await expect(page.locator(".light-guide")).toHaveCount(0);
-      await expect
-        .poll(() => page.evaluate(() => window.bonusStart().notices.length))
-        .toBe(1);
-      const fresh = await page.evaluate(() => window.bonusStart());
-      if (guide) {
-        expect(fresh.guide).toBeGreaterThan(0);
-        expect(fresh.notices[0] - fresh.guide).toBeGreaterThanOrEqual(2950);
-      } else expect(fresh.guide).toBe(0);
       await page.click("#lowerPanel");
-      expect(await page.evaluate(() => window.bonusStart())).toEqual(fresh);
+      expect(await timing(page)).toEqual(fresh);
+      expect(await read(page)).toEqual(silence);
       await expect.poll(async () => (await read(page)).active).toBe(0);
     },
   );
@@ -206,6 +276,11 @@ for (const [view, label] of [
 test("ボーナスの動画プレビューは短い確定音を1回ずつ。停止、ミュート、SE 0で残さない", async ({
   page,
 }) => {
+  await openDebug(page, "films");
+  await page.click('[data-preview="session"]');
+  expect(await read(page)).toEqual(silence);
+  await page.click("#lowerPanel");
+  expect(await read(page)).toEqual(silence);
   let bonus = 0;
   for (const clip of [
     "bonus",
@@ -222,6 +297,7 @@ test("ボーナスの動画プレビューは短い確定音を1回ずつ。停�
     await page.click("#lowerPanel");
     expect(await read(page)).toEqual({ ...silence, bonus });
   }
+  expect((await timing(page)).jackpot).toEqual([]);
   await page.click("#sound");
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
@@ -236,6 +312,7 @@ test("ボーナスの動画プレビューは短い確定音を1回ずつ。停�
   await forceNext(page, "blue");
   await round(page);
   expect(await read(page)).toEqual(silence);
+  expect((await timing(page)).jackpot).toEqual([]);
 });
 
 test("上位CZから直接ライブに復帰するときは、煽りの後も導光板とBONUS確定音を使わない", async ({
@@ -252,4 +329,5 @@ test("上位CZから直接ライブに復帰するときは、煽りの後も導
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
   expect(await read(page)).toEqual(silence);
+  expect(await timing(page)).toMatchObject({ jackpot: [], reveal: 0, old: 0 });
 });

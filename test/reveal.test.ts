@@ -101,8 +101,9 @@ await test("第3停止を維持し、確定した特典だけを次のレバー�
     assert.deepEqual(saved.verdict, s.verdict);
     assert(start(saved, "bell", () => 0.2));
     assert.equal(saved.verdict, null);
-    assert.deepEqual(saved.positions, expect ? revealPositions() : s.positions);
-    if (expect) assert.deepEqual(saved.centers, [7, 7, 7]);
+    const align = expect || flag === "hold";
+    assert.deepEqual(saved.positions, align ? revealPositions() : s.positions);
+    if (align) assert.deepEqual(saved.centers, [7, 7, 7]);
     assert.deepEqual(saved.spin?.verdict ?? null, s.verdict);
     assert.deepEqual(
       saved.centers,
@@ -148,7 +149,7 @@ await test("8G・16G・再挑戦でも、曲の成功と失敗を次レバーへ
     assert.equal(s.mode, flag.startsWith("fail") ? "normal" : "cz");
   }
 });
-await test("高確からの前兆とHOLDでは当否や書き換えに関係なく逆回転しない", () => {
+await test("練習は逆回転なし。前半STの外れ演目も初回レバーにだけ花を揃える", () => {
   const s = initial();
   play(s, "boost");
   play(s, "cherry", 0.4);
@@ -164,12 +165,18 @@ await test("高確からの前兆とHOLDでは当否や書き換えに関係な�
   play(t, "replay", 0.3);
   assert.equal(t.hold?.prize, "");
   assert.equal(t.verdict, null);
-  play(t, "replay", 0.5);
-  assert.equal(t.hold?.left, 1);
-  assert.equal(t.verdict, null);
-  play(t, "miss");
+  const story = t.hold?.story;
+  assert(story && t.hold?.total);
+  const total = t.hold.total;
+  for (let i = 0; i < total; i++) {
+    const before = t.positions.slice();
+    assert(start(t, i === 0 ? "replay" : "miss", () => 0.5));
+    assert.deepEqual(t.positions, i ? before : revealPositions());
+    finish(t);
+    if (i + 1 !== total) assert.equal(t.verdict, null);
+  }
   assert.equal(t.left, 10);
-  assert.deepEqual(t.verdict, { won: false, kind: "hold" });
+  assert.deepEqual(t.verdict, { won: false, kind: "hold", story });
   assert.deepEqual(restore(t).verdict, t.verdict);
 });
 await test("PUSH、貸し出し、BETで未消費の予約を維持。回転再開で再抽選も再予約もしない", () => {
@@ -322,7 +329,11 @@ await test("古い前兆・HOLDと開始済みの上位ATの予告を復元し�
     const t = restore(legacy);
     assert.deepEqual(t, s);
     assert(start(t, "miss", () => 0.99));
-    assert.deepEqual(t.positions, s.positions);
+    assert.deepEqual(
+      t.positions,
+      flag === "hold" ? revealPositions() : s.positions,
+    );
+    assert.equal(t.spin?.verdict, undefined);
   }
   const s = initial();
   assert(start(s, "hold"));
@@ -332,7 +343,8 @@ await test("古い前兆・HOLDと開始済みの上位ATの予告を復元し�
   assert(!Object.hasOwn(t.spin!, "reverse"));
   finish(t);
   assert.equal(t.verdict, null);
-  assert.equal(t.hold?.left, 2);
+  assert(t.hold?.total);
+  assert.equal(t.hold.left, t.hold.total);
   assert.equal(t.games, 1);
   assert.equal(t.totalIn, 3);
 });

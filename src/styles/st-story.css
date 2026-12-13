@@ -184,8 +184,7 @@
   > :is(.st-call, b, .st-rate) {
   display: none;
 }
-.lcd:has(#stStory:not([hidden]))
-  :is(#stage, #count, #event, #skills, #points, .mini) {
+.lcd:has(#stStory:not([hidden])) :is(#stage, #count, #event, #skills, #points) {
   display: none;
 }
 .lcd:has(#stStory:not([hidden])) .lyric:not(:empty) {

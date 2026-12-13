@@ -1,5 +1,12 @@
 import { drawBurst, glints } from "./light-guide-burst.ts";
-import { accents, lashes, outlines, silhouette } from "./light-guide-lines.ts";
+import type { GuideTone } from "./guide-timing.ts";
+import {
+  accents,
+  expression,
+  lashes,
+  outlines,
+  silhouette,
+} from "./light-guide-lines.ts";
 
 type Brush = CanvasRenderingContext2D;
 
@@ -11,22 +18,25 @@ function layer(name: string) {
   return surface;
 }
 
-function edgeColor(ctx: Brush, session: boolean) {
+const palette = {
+  silver: ["#8faed8", "#e5f3ff", "#fff", "#b5d4f8", "#fff", "#98b9f1"],
+  cyan: ["#087fff", "#3dfaff", "#efffff", "#32dfff", "#008fff", "#80fffc"],
+  rainbow: [
+    "#fc0a53",
+    "#ff8a00",
+    "#ffcf00",
+    "#16e35d",
+    "#00ddd8",
+    "#149dff",
+    "#a052ff",
+    "#fe26cc",
+    "#fc0a53",
+    "#ffa215",
+  ],
+};
+function edgeColor(ctx: Brush, tone: GuideTone) {
   const light = ctx.createLinearGradient(80, 87, 851, 488);
-  const colors = session
-    ? ["#087fff", "#3dfaff", "#efffff", "#32dfff", "#008fff", "#80fffc"]
-    : [
-        "#fc0a53",
-        "#ff8a00",
-        "#ffcf00",
-        "#16e35d",
-        "#00ddd8",
-        "#149dff",
-        "#a052ff",
-        "#fe26cc",
-        "#fc0a53",
-        "#ffa215",
-      ];
+  const colors = palette[tone];
   colors.forEach((color, i) =>
     light.addColorStop(i / (colors.length - 1), color),
   );
@@ -74,13 +84,13 @@ function beams(color: Brush, core: Brush, figure: Path2D) {
     if (ctx === color) {
       ctx.globalAlpha = 0.38;
       ctx.fill(fringe);
-      stroke(ctx, long, 14, 0.34);
-      stroke(ctx, long, 4, 0.9);
-      stroke(ctx, short, 2.5, 0.53);
+      stroke(ctx, long, 8.5, 0.28);
+      stroke(ctx, long, 2.7, 0.85);
+      stroke(ctx, short, 1.5, 0.5);
     } else {
-      etched(ctx, long, 6.5, 3.0);
+      etched(ctx, long, 6.5, 2.2);
       ctx.setLineDash([0.1, 6.5]);
-      stroke(ctx, short, 1.85, 0.52);
+      stroke(ctx, short, 1.45, 0.52);
     }
     ctx.restore();
   }
@@ -122,7 +132,7 @@ function reflections(color: Brush, core: Brush) {
 
 // The etched plates never change. Rasterize once, then let the compositor
 // move the colored light without repainting the paths over a playing video.
-function engraving(session: boolean) {
+function engraving(tone: GuideTone) {
   const prism = layer("guide-prism");
   const white = layer("guide-core");
   const color = prism.getContext("2d");
@@ -133,64 +143,93 @@ function engraving(session: boolean) {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
   }
-  const face = new Path2D(outlines);
+  const outline = new Path2D(outlines);
+  const face = new Path2D(expression);
   const strands = new Path2D(accents);
   const lashesPath = new Path2D(lashes);
   const figure = new Path2D(silhouette);
 
-  color.fillStyle = "#080928a8";
+  color.fillStyle = "#08091bbe";
   color.fill(figure);
-  color.strokeStyle = "#030729";
-  stroke(color, face, 13, 0.37);
-  stroke(color, strands, 6, 0.42);
-  color.fillStyle = color.strokeStyle = edgeColor(color, session);
+  color.strokeStyle = "#070522";
+  stroke(color, outline, 10, 0.42);
+  stroke(color, face, 8.3, 0.63);
+  stroke(color, strands, 4.7, 0.42);
+  color.fillStyle = color.strokeStyle = edgeColor(color, tone);
   core.fillStyle = core.strokeStyle = "#fff";
   beams(color, core, figure);
-  // Cut a narrow separation into the halo to retain a double neon rim.
-  stroke(color, face, 45, 0.1);
-  stroke(color, face, 28, 0.21);
-  stroke(color, face, 18.75, 0.51);
-  color.strokeStyle = "#160a34";
-  stroke(color, face, 14.75, 0.75);
+
+  // In 960px artwork the flat white core is ~0.6 to 0.8 CSS pixels on
+  // a phone. The two thin coloured grooves carry it at lower resolutions.
+  stroke(color, outline, 28, 0.085);
+  stroke(color, outline, 17, 0.23);
+  stroke(color, outline, 11.5, 0.57);
+  color.strokeStyle = "#150a30";
+  stroke(color, outline, 8.7, 0.87);
   color.strokeStyle = color.fillStyle;
-  stroke(color, face, 9.7, 0.96);
-  stroke(color, strands, 12, 0.47);
-  stroke(color, strands, 5.7, 1);
-  stroke(color, lashesPath, 7.8, 1);
+  stroke(color, outline, 5.75, 1);
+  stroke(color, strands, 7.4, 0.36);
+  stroke(color, strands, 3.35, 1);
+  stroke(core, outline, 3.8, 0.21);
+  stroke(core, outline, 1.9, 1);
+  stroke(core, strands, 1.24, 0.88);
+  etched(core, outline, 6.5, 2.75);
+  etched(core, strands, 6.2, 1.85);
+
+  // Unbroken lines leave the iris, wink and smile legible even in the
+  // brightest reflection. Lashes and the small pupil retain a solid fill.
+  stroke(color, face, 10.2, 0.17);
+  stroke(color, face, 4.6, 0.98);
+  stroke(color, lashesPath, 3.6, 0.95);
   color.fill(lashesPath);
-  stroke(core, face, 6.5, 0.19);
-  stroke(core, face, 3.1, 1);
-  stroke(core, strands, 1.9, 0.9);
-  etched(core, face, 6.85, 5.1);
-  etched(core, strands, 6.2, 3.2);
+  stroke(core, face, 1.75, 1);
   core.fill(lashesPath);
   reflections(color, core);
   return [prism, white];
 }
 
+// Sweep a narrow reflection over only the etched linework. Its mask moves
+// independently of the face; do not clear and redraw curves on every frame.
+function reflection() {
+  const surface = layer("guide-current");
+  const ctx = surface.getContext("2d");
+  if (ctx) {
+    ctx.strokeStyle = "#fff";
+    ctx.lineCap = ctx.lineJoin = "round";
+    const outline = new Path2D(outlines);
+    stroke(ctx, outline, 9, 0.28);
+    stroke(ctx, outline, 4.2, 1);
+    stroke(ctx, new Path2D(accents), 3, 0.86);
+  }
+  return surface;
+}
+
+let current: HTMLCanvasElement | undefined;
 let plates: HTMLCanvasElement[] | undefined;
-let blue = false;
+let cachedTone: GuideTone | undefined;
 let burst: HTMLCanvasElement | undefined;
 let stars: HTMLElement[] | undefined;
 export function drawLightGuide(
   plate: HTMLDivElement,
   light: boolean,
-  session: boolean,
+  tone: GuideTone,
 ) {
-  if (!plates || blue !== session) {
-    blue = session;
-    plates = engraving(session);
+  if (!plates || cachedTone !== tone) {
+    cachedTone = tone;
+    plates = engraving(tone);
     burst = undefined;
   }
   if (light) {
+    plate.toggleAttribute("data-light", true);
     plate.append(...plates);
     return;
   }
   if (!burst) {
     burst = layer("guide-burst");
     const ctx = burst.getContext("2d");
-    if (ctx) drawBurst(ctx, session);
+    if (ctx) drawBurst(ctx, tone !== "rainbow");
   }
   stars ??= glints();
-  plate.append(burst, ...plates, ...stars);
+  current ??= reflection();
+  plate.append(burst, ...plates, current, ...stars);
 }

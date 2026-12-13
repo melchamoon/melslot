@@ -20,7 +20,7 @@ for (const [flag, tone, title] of [
   ["blue", "rainbow", "BLUE BONUS"],
 ] as const) {
   test(
-    flag + "は次のレバーで中段点灯と導光板を同期し、3秒後の第1停止を受け付ける",
+    flag + "は次のレバーで逆回転と導光板を同期し、3秒後の第1停止を受け付ける",
     async ({ page }, info) => {
       await page.goto("/");
       await setup(page, flag);
@@ -37,19 +37,30 @@ for (const [flag, tone, title] of [
       await expect(page.locator("#awardArt")).toBeHidden();
       await page.evaluate(() => {
         let start = 0;
-        let synced = false;
+        let plate: Element | null = null;
+        let landed = false;
         const observer = new MutationObserver(() => {
-          if (!start && document.querySelector(".light-guide")) {
+          const guide = document.querySelector(".light-guide");
+          if (
+            !start &&
+            guide &&
+            document.querySelector('.frame[data-reveal="align"]')
+          ) {
             start = performance.now();
-            synced =
-              document.querySelectorAll("#reels .hit-lit").length === 3 &&
-              !!document.querySelector('.frame[data-reveal="session"]');
+            plate = guide;
           }
+          if (
+            guide &&
+            guide === plate &&
+            document.querySelector('.frame[data-reveal="session"]') &&
+            document.querySelectorAll("#reels .hit-lit").length === 3
+          )
+            landed = true;
           if (!start || document.querySelectorAll(".spinning").length !== 3)
             return;
           observer.disconnect();
           const picture = document.querySelector("#awardArt:not([hidden])");
-          if (synced && picture)
+          if (landed && picture && !guide)
             document.body.dataset.plateSync = String(performance.now() - start);
         });
         observer.observe(document.querySelector("main")!, {

@@ -3,6 +3,12 @@ import type { GameState } from "../src/engine/types.ts";
 import { forceNext, toggleAuto } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
+test.beforeEach(async ({ page }) => {
+  const epoch = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60_000);
+});
+
 async function read(page: Page): Promise<GameState> {
   return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
 }
@@ -23,7 +29,11 @@ async function settle(page: Page, flag: string) {
 async function begin(page: Page) {
   await page.click("#lowerPanel");
   await expect(page.locator(".frame[data-reveal]")).toBeVisible();
-  await page.click("#lowerPanel");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "wait",
+  );
+  await page.clock.runFor(3000);
   await expect(page.locator("#attack")).toBeVisible();
   await expect(page.locator(".spinning")).toHaveCount(3);
 }
@@ -107,19 +117,20 @@ test("W BONUSは虹色の花の後に成功絵とPUSHを表示し、オートで
   page,
 }, info) => {
   await page.setViewportSize({ width: 360, height: 780 });
-  const epoch = Date.UTC(2026, 0, 1);
-  await page.clock.install({ time: epoch });
-  await page.clock.pauseAt(epoch + 60_000);
   await settle(page, "double");
   await toggleAuto(page);
   await page.clock.fastForward(1000);
   await expect(page.locator("#attack")).toBeHidden();
-  await page.clock.fastForward(1000);
+  await page.clock.fastForward(2000);
   await expect(page.locator(".frame")).toHaveAttribute("data-glow", "rainbow");
   await expect(page.locator(".hit-lit")).toHaveCount(3);
   await expect(page.locator("#attack")).toBeHidden();
-  await page.clock.fastForward(2870);
-  await page.clock.fastForward(130);
+  const locked = await read(page);
+  await page.clock.runFor(999);
+  await expect(page.locator("#attack")).toBeHidden();
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  expect(await read(page)).toEqual(locked);
+  await page.clock.runFor(1);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator('#awardArt img[src$="7-red.png"]')).toHaveCount(2);
   await expect(page.locator("#attack")).toBeVisible();

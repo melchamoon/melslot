@@ -118,12 +118,12 @@ const sticks = `
   M 763 375 L 773 382
   M 786 348 L 792 353
 `;
+// Keep the eyelids, brows and smile separate from the dotted outer edge.
+export const expression = face + " " + eyes;
 export const outlines = [
   hair,
   pigtails,
   pads,
-  face,
-  eyes,
   headphones,
   jacket,
   hand,

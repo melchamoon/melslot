@@ -29,8 +29,8 @@ const songs = [
   ["duo", challenges.duo[0]],
 ] as const;
 const phases = [
-  ["main", "メイン"],
-  ["st", "アンコール ST"],
+  ["main", "前半ST 50G"],
+  ["st", "アンコールST 10G"],
 ] as const;
 function practice(flag: Flag, f: Form): PracticeDetails {
   if (flag === "boost") {
@@ -207,14 +207,14 @@ function skillSet(f: Form) {
 function rush(flag: Flag, f: Form) {
   const upper =
     flag === "hold"
-      ? f.pick("rank", "ATの種類", [
-          ["at", "通常AT"],
-          ["top", "上位AT"],
+      ? f.pick("rank", "STの種類", [
+          ["at", "通常ST"],
+          ["top", "上位ST"],
         ]) === "top"
       : flag === "top";
   const phase = f.pick("phase", "開始区間", [
     ...(flag !== "hold" ? [["opening", "プロローグBONUS"] as const] : []),
-    ...(!upper ? [["intro", "初回20G"] as const] : []),
+    ...(!upper ? [["intro", "初回ST 20G"] as const] : []),
     ...phases,
   ]);
   const max =
@@ -236,15 +236,15 @@ function rush(flag: Flag, f: Form) {
   const prize =
     phase === "opening"
       ? "none"
-      : f.pick("hold", "HOLDの結果", [
-          ...(flag !== "hold" ? [["none", "HOLDなし"] as const] : []),
+      : f.pick("hold", "ストーリーの結果", [
+          ...(flag !== "hold" ? [["none", "ストーリーなし"] as const] : []),
           ...(!upper ? [["bonus", "赤7"] as const] : []),
           ["double", "ダブル"],
           ["episode", "エピソード"],
           ["blue", "青7"],
           ["", "失敗"],
         ]);
-  const hold = prize === "none" ? null : holdDetails(f, prize, phase === "st");
+  const hold = prize === "none" ? null : holdDetails(f, prize);
   return {
     zone: "at",
     upper,

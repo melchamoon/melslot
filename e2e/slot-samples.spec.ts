@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
-type Cue = "power" | "reveal" | "freeze";
+type Cue = "power" | "reveal" | "freeze" | "jackpot";
 declare global {
   interface Window {
     slotSamples: () => {
@@ -27,13 +27,15 @@ function observeSamples() {
     apply(fn, node: AudioBufferSourceNode, args: number[]) {
       const t = node.buffer?.duration ?? 0;
       const cue =
-        Math.abs(t - 0.966) < 0.01
-          ? "freeze"
-          : Math.abs(t - 4.726) < 0.01
-            ? "reveal"
-            : Math.abs(t - 0.888) < 0.05
-              ? "power"
-              : null;
+        t === 10
+          ? "jackpot"
+          : Math.abs(t - 0.966) < 0.01
+            ? "freeze"
+            : Math.abs(t - 4.726) < 0.01
+              ? "reveal"
+              : Math.abs(t - 0.888) < 0.05
+                ? "power"
+                : null;
       if (cue && !node.loop) {
         const output = node.context.destination;
         muted &&= output instanceof GainNode && output.gain.value === 0;
@@ -105,9 +107,10 @@ test("FREEZEで1度鳴り、第3停止では保留し次のレバー後の導光
   await expect(page.locator(".lcd > .light-guide")).toHaveCount(0);
   await stopped(page, ["freeze"]);
   await page.click("#lowerPanel");
-  await page.clock.runFor(1050);
+  await history(page).toEqual(["freeze", "jackpot"]);
+  await page.clock.runFor(2050);
   await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
-  await history(page).toEqual(["freeze", "reveal"]);
+  await history(page).toEqual(["freeze", "jackpot"]);
 });
 
 test("ロックの再表示・復帰でフリーズ音を二度鳴らさない", async ({ page }) => {
@@ -206,25 +209,41 @@ test("会話だけで終わるときと、会話中に練習へ進んだとき�
   }
 });
 
-test("HOLD中は当選予定でも逆回転や予告音を出さず、確定した次のレバーで出す", async ({
+test("STの物語は初回だけ通常予告音。大当り専用音は結果の次レバーまで鳴らさない", async ({
   page,
 }) => {
-  await forceNext(page, "hold");
+  await forceDetails(page, "hold", {
+    phase: "intro",
+    hold: "bonus",
+    story: "count",
+    holdTotal: "2",
+  });
   await page.click("#lowerPanel");
   await press(page, "321");
-  for (const _ of [1, 2]) {
+  for (const turn of [1, 2]) {
     await forceNext(page, "miss");
     await page.click("#lowerPanel");
+    if (turn === 1) {
+      await expect(page.locator(".frame[data-chance]")).toHaveAttribute(
+        "data-reveal",
+        "align",
+      );
+      await history(page).toEqual(["reveal"]);
+      await page.clock.runFor(3000);
+    }
     await expect(page.locator(".spinning")).toHaveCount(3);
     await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
     await press(page, "231");
-    await stopped(page, []);
+    await stopped(page, ["reveal"]);
   }
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator(".lcd > video")).toBeHidden();
   await page.click("#lowerPanel");
-  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
-  await history(page).toEqual(["reveal"]);
+  await expect(page.locator(".frame[data-jackpot]")).toHaveAttribute(
+    "data-reveal",
+    "align",
+  );
+  await history(page).toEqual(["reveal", "jackpot"]);
 });
 
 async function pendingReveal(page: Page, flag: "bonus" | "cz") {
@@ -245,67 +264,77 @@ async function pendingReveal(page: Page, flag: "bonus" | "cz") {
   await stopped(page, []);
   await page.click("#lowerPanel");
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
-  await history(page).toEqual(["reveal"]);
+  await history(page).toEqual([flag === "bonus" ? "jackpot" : "reveal"]);
   expect((await read(page)).revealStops).toHaveLength(0);
 }
 
-for (const [flag, end] of [
-  ["bonus", "ボーナス確定ジングルの開始"],
-  ["cz", "CZ本回転の最初の停止"],
-] as const) {
-  test(
-    "予告音は次のレバーで1度だけ鳴り、" + end + "で止まる",
-    async ({ page }) => {
-      await pendingReveal(page, flag);
-      await page.clock.runFor(1050);
-      await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
-      await expect(page.locator(".frame")).toHaveAttribute(
-        "data-reveal",
-        "session",
-      );
-      expect((await read(page)).revealStops).toHaveLength(0);
-      await page.clock.runFor(3100);
-      await expect(page.locator("#awardArt")).toHaveAttribute(
-        "data-kind",
-        flag,
-      );
-      await expect(page.locator(".spinning")).toHaveCount(3);
-      expect((await read(page)).revealStops).toEqual(
-        flag === "bonus" ? [0] : [],
-      );
-      await press(page, "2");
-      await expect(page.locator(".spinning")).toHaveCount(2);
-      await stopped(page, ["reveal"]);
-      await press(page, "13");
-      await page.click("#lowerPanel");
-      await page.click("#lowerPanel");
-      await expect(page.locator(".spinning")).toHaveCount(3);
-      await stopped(page, ["reveal"]);
-    },
-  );
+for (const flag of ["bonus", "cz"] as const) {
+  const bonus = flag === "bonus";
+  const name = bonus
+    ? "ボーナスの専用音は逆回転から停止・BETまで続き、次のレバーで終了"
+    : "セッションの予告音は次のレバーで一度だけ鳴り、本回転の第1停止で終了";
+  test(name, async ({ page }) => {
+    await pendingReveal(page, flag);
+    const cue: Cue = bonus ? "jackpot" : "reveal";
+    const duration = bonus ? 2000 : 1000;
+    await expect(page.locator(".lcd > .light-guide")).toHaveAttribute(
+      "data-tone",
+      bonus ? "rainbow" : "cyan",
+    );
+    await page.clock.runFor(duration - 1);
+    await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
+    await expect(page.locator(".frame")).toHaveAttribute(
+      "data-reveal",
+      "align",
+    );
+    await page.clock.runFor(1);
+    await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
+    await expect(page.locator(".frame")).toHaveAttribute(
+      "data-reveal",
+      "session",
+    );
+    expect((await read(page)).revealStops).toHaveLength(0);
+    await page.clock.runFor(3000 - duration);
+    await expect(page.locator(".light-guide")).toHaveCount(0);
+    await expect(page.locator("#awardArt")).toHaveAttribute("data-kind", flag);
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    expect(await read(page)).toMatchObject({
+      played: [cue],
+      active: [cue],
+      revealStops: [],
+    });
+    await press(page, "2");
+    await expect(page.locator(".spinning")).toHaveCount(2);
+    if (bonus) expect((await read(page)).active).toEqual([cue]);
+    else await stopped(page, [cue]);
+    await press(page, "13");
+    await page.click("#lowerPanel");
+    if (bonus) expect((await read(page)).active).toEqual([cue]);
+    await page.click("#lowerPanel");
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    await stopped(page, [cue]);
+  });
 }
 
-for (const action of ["skip", "menu"]) {
-  test(
-    "予告音を" +
-      (action === "skip" ? "スキップ" : "設定メニュー") +
-      "で止め、復帰や再読込で再生しない",
-    async ({ page }) => {
-      await pendingReveal(page, "cz");
-      if (action === "skip") await page.click("#lowerPanel");
-      else {
-        await page.click("#menu");
-        await page.click("#ok");
-      }
-      await expect(page.locator(".spinning")).toHaveCount(3);
-      await stopped(page, ["reveal"]);
-      await page.reload();
-      await expect(page.locator(".spinning")).toHaveCount(3);
-      await press(page, "1");
-      await stopped(page, []);
-    },
-  );
-}
+test("予告中のメニュー・連打は無効。終了後のメニューで予告音を止め復帰や再読込では繰り返さない", async ({
+  page,
+}) => {
+  await pendingReveal(page, "cz");
+  await expect(page.locator("#menu")).toBeDisabled();
+  await page.keyboard.press("Space");
+  await page.clock.runFor(2999);
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  expect((await read(page)).revealStops).toEqual([]);
+  await page.clock.runFor(1);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await page.click("#menu");
+  await stopped(page, ["reveal"]);
+  await page.click("#ok");
+  await page.reload();
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await press(page, "1");
+  await stopped(page, []);
+});
 
 test("予告音の途中で消音し、音をオンに戻しても再開しない", async ({ page }) => {
   await pendingReveal(page, "cz");

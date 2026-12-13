@@ -1,0 +1,187 @@
+/* The glass never strobes on and off. A narrow reflected edge makes
+   six quick passes in three seconds. All tracks are tied to the same
+   mounted guide. Removing it restores the cabinet's red lenses. */
+@media (prefers-reduced-motion: no-preference) {
+  main:has(> .lcd > .light-guide:not([data-light])) {
+    --guide-circuit: 500ms linear 6 both;
+    --filament: #84fbff;
+    --lens: linear-gradient(#133775, #008fd2 34%, #1454ad 66%, #127eaa);
+  }
+  main:has(> .lcd > .light-guide[data-tone="silver"]:not([data-light])) {
+    --filament: #f0f5ff;
+    --lens: linear-gradient(#344f78, #c0d9ef 34%, #576d94 65%, #9bb7d5);
+  }
+  main:has(> .lcd > .light-guide[data-tone="rainbow"]:not([data-light])) {
+    --filament: #fff1bb;
+    --lens: linear-gradient(
+      #bc1257,
+      #d25114 12%,
+      #d2a610 23%,
+      #0fad84 35%,
+      #008bcd 47%,
+      #4c46b6 60%,
+      #a121be 71%,
+      #d52172 86%,
+      #ac3215
+    );
+  }
+
+  /* These are the actual side lenses from cabinet.css. Keep their fixed
+     chrome, clipped outline, stacking order and mirrored right side. */
+  main:has(> .lcd > .light-guide:not([data-light]))::before,
+  main:has(> .lcd > .light-guide:not([data-light]))::after {
+    background:
+      linear-gradient(
+        90deg,
+        #050811 1%,
+        #97a8c6 9%,
+        #101331cf 15%,
+        #07091a50 26%,
+        transparent 36%,
+        #ecffffa6 54%,
+        transparent 61%,
+        #09061d99 78%,
+        #515463 90%,
+        #0b0c15
+      ),
+      linear-gradient(
+          transparent,
+          #ffffff1c 22%,
+          var(--filament) 53%,
+          white 60% 66%,
+          var(--filament) 71%,
+          transparent 79%
+        )
+        50% -10% / 100% 19% no-repeat,
+      repeating-linear-gradient(
+        161deg,
+        #00012b37 0 0.19cqw,
+        transparent 0.29cqw 1.8cqw
+      ),
+      var(--lens);
+    animation: lamp-chase var(--guide-circuit);
+  }
+
+  .light-guide:not([data-light])::before,
+  .light-guide:not([data-light])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .light-guide:not([data-light])::before {
+    z-index: 1;
+    --across: linear-gradient(
+      90deg,
+      transparent,
+      var(--filament),
+      white 76%,
+      transparent 100%
+    );
+    --down: linear-gradient(
+      transparent,
+      var(--filament),
+      white 76%,
+      transparent 100%
+    );
+    background:
+      var(--across) 0 0 / 23% 0.69cqw no-repeat,
+      var(--across) 0 100% / 23% 0.69cqw no-repeat,
+      var(--down) 0 0 / 0.69cqw 32% no-repeat,
+      var(--down) 100% 0 / 0.69cqw 32% no-repeat;
+    filter: drop-shadow(0 0 0.65cqw var(--filament));
+    animation: rim-chase var(--guide-circuit);
+  }
+  .light-guide:not([data-light])::after {
+    background: linear-gradient(
+      108deg,
+      transparent 45%,
+      #c0faff1f 48%,
+      #ecffff30 49%,
+      #ffffffe0 49.54%,
+      transparent 49.87%,
+      #b2f9ff38 51%,
+      transparent 52%
+    );
+    animation: guide-sheen var(--guide-circuit);
+  }
+  .guide-current {
+    mask-image: linear-gradient(
+      108deg,
+      transparent 44%,
+      #0005 47%,
+      #000 49% 51%,
+      transparent 53%
+    );
+    mask-size: 270% 100%;
+    mask-repeat: no-repeat;
+    animation: guide-trace var(--guide-circuit);
+  }
+}
+@keyframes lamp-chase {
+  from {
+    background-position:
+      0 0,
+      50% -10%,
+      0 0,
+      0 0;
+  }
+  55%,
+  to {
+    background-position:
+      0 0,
+      50% 124%,
+      0 0,
+      0 0;
+  }
+}
+@keyframes rim-chase {
+  from {
+    background-position:
+      -18% 0,
+      -18% 100%,
+      0 -29%,
+      100% -29%;
+  }
+  55%,
+  to {
+    background-position:
+      131% 0,
+      131% 100%,
+      0 148%,
+      100% 148%;
+  }
+}
+@keyframes guide-sheen {
+  from {
+    transform: translateX(-63%);
+  }
+  55%,
+  to {
+    transform: translateX(63%);
+  }
+}
+@keyframes guide-trace {
+  from {
+    mask-position: 87% 50%;
+  }
+  55%,
+  to {
+    mask-position: 13% 50%;
+  }
+}
+
+/* Keep the etched highlights, both chrome lenses and the reel return
+   in the same phase while the player is away. */
+main:has(.frame[data-reveal-paused])::before,
+main:has(.frame[data-reveal-paused])::after,
+main:has(.frame[data-reveal-paused]) .light-guide,
+main:has(.frame[data-reveal-paused]) .light-guide::before,
+main:has(.frame[data-reveal-paused]) .light-guide::after,
+main:has(.frame[data-reveal-paused]) .light-guide > *,
+.frame[data-reveal-paused],
+.frame[data-reveal-paused]::after,
+.frame[data-reveal-paused] .reel,
+.frame[data-reveal-paused] #reels::after {
+  animation-play-state: paused !important;
+}

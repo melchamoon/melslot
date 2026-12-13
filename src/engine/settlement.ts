@@ -287,9 +287,7 @@ export function settle(s: GameState, spin: Spin) {
     s.upperTicket = !s.upper;
   }
   const guaranteedFloor =
-    spin.rush?.final &&
-    s.phase === "st" &&
-    (s.hold?.middle || role === "middleCherry");
+    spin.rush?.final && (s.hold?.middle || role === "middleCherry");
   if (s.mode === "rush" && settleHold(s, spin.rush)) return;
   if (event && event !== "pass") {
     s.park = null;

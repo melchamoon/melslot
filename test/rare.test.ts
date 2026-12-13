@@ -60,10 +60,16 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
   play(s, "at");
   for (let i = 0; i < 7; i++) play(s, "bell");
   play(s, "middleCherry");
-  assert.equal(s.bonusType, "double");
   assert.equal(s.lastRole, "middleCherry");
+  assert.equal(s.hold?.guaranteed, true);
+  assert.equal(s.hold?.prize, "double");
   assert.equal(s.points, 1000);
   assert(s.upperTicket);
+  assert(s.hold?.total);
+  for (let i = s.hold.total; i > 0; i--) play(s, "miss");
+  assert.equal(s.bonusType, "double");
+  assert.equal(s.left, 500);
+  assert.equal(s.resume, 50);
   tapNote(s);
   s.resume = 1;
   while (s.mode === "bonus") play(s, "bell");

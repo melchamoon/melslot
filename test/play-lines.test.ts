@@ -118,7 +118,7 @@ await test("和楽器セッションは先に入った奏者から応答へ。�
     );
   }
 });
-await test("ATはスキルやHOLDに対応する", () => {
+await test("STのスキルに応じて会話し、物語中は役別の会話を重ねない", () => {
   const rush = { mode: "rush", phase: "main", left: 50 } as const;
   assert.equal(storyBeat(draw(rush, "replay")), undefined);
   assert.equal(storyBeat(draw(rush, "bell")), undefined);
@@ -126,12 +126,21 @@ await test("ATはスキルやHOLDに対応する", () => {
     storyBeat(draw({ ...rush, skills: [1, 0, 0, 0] }, "replay")),
     "rush",
   );
-  const hold = { left: 2, prize: "", part: 1 } as const;
-  assert.equal(storyBeat(draw({ ...rush, hold }, "replay")), "hold");
-  assert.equal(
-    storyBeat(draw({ ...rush, hold: { ...hold, left: 1 } }, "melon")),
-    "hold",
-  );
+  const hold = {
+    left: 2,
+    total: 2,
+    story: "count",
+    prize: "",
+    part: 1,
+  } as const;
+  for (const phase of ["intro", "main", "st"] as const) {
+    const call = draw({ ...rush, phase, hold }, "replay");
+    assert.equal(storyBeat(call), undefined);
+    assert.equal(playLine(call).text, "停電？　音が消えた！");
+    const last = draw({ ...rush, phase, hold: { ...hold, left: 1 } }, "melon");
+    assert.equal(storyBeat(last), undefined);
+    assert.equal(playLine(last).text, "いち、に、さん…！");
+  }
 });
 await test("ボーナスとDUAL DRIVEの押し順は字幕の有無にかかわらず会話を出さない", () => {
   for (const subtitles of ["on", "off"] as const) {

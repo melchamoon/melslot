@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { awardForClip } from "../src/audio.ts";
+import { accents, chimeNotes } from "../src/chime-notes.ts";
 
-await test("CZ突入とボーナスを別の音に振り、通常の演奏や特化ゾーンには重ねない", () => {
-  assert.equal(awardForClip("session"), "session");
+await test("ボーナスのプレビューだけが旧告知音を使い、セッションや通常の演奏には重ねない", () => {
   for (const clip of [
     "bonus",
     "double",
@@ -16,6 +16,7 @@ await test("CZ突入とボーナスを別の音に振り、通常の演奏や特
   }
   for (const clip of [
     "",
+    "session",
     "live",
     "legend",
     "downbeat",
@@ -27,4 +28,16 @@ await test("CZ突入とボーナスを別の音に振り、通常の演奏や特
   ]) {
     assert.equal(awardForClip(clip), null, clip);
   }
+});
+
+await test("先バレ・一発告知・セッションは汎用の2音にも置き換えない", () => {
+  for (const cue of ["headsUp", "victory", "session", "unknown"]) {
+    assert.equal(awardForClip(cue), null);
+    assert.deepEqual(chimeNotes(cue), []);
+    assert.equal(accents.has(cue), false);
+  }
+  assert.deepEqual(chimeNotes("bet"), [1318, 1568, 1760]);
+  assert.deepEqual(chimeNotes("bell"), [988, 1319, 1568]);
+  assert.deepEqual(chimeNotes("on"), [660, 880]);
+  assert.ok(accents.has("encore"));
 });

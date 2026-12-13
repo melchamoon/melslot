@@ -116,3 +116,24 @@ await test("停止の直後に次の回転へ移り、演出とPUSHを優先す�
   assert.equal(s.attack, null);
   assert.equal(action(), "stop");
 });
+
+await test("逆回転と発光は通常の動画より優先。消灯後の入力でPUSH・停止を再開", () => {
+  const s = initial();
+  const locked = (auto: boolean, movie: boolean) =>
+    buttonAction(s, { auto, movie, reveal: true });
+  for (const auto of [true, false]) {
+    assert.equal(locked(auto, true), "wait");
+    assert.equal(locked(auto, false), "wait");
+  }
+  assert(start(s, "blue", () => 0.98));
+  for (const i of [0, 1, 2]) assert(stop(s, i));
+  assert(start(s, "miss", () => 0.98));
+  assert(s.attack);
+  for (const auto of [true, false]) {
+    assert.equal(locked(auto, false), "wait");
+    assert.equal(buttonAction(s, { auto, movie: false }), "push");
+    assert.equal(buttonAction(s, { auto, movie: true }), "skip");
+  }
+  assert.equal(s.attack.step, 0);
+  assert.deepEqual(s.spin?.stopped, []);
+});

@@ -17,6 +17,7 @@ const inputs = {
   session: "Loop_TAZ_04.wav",
   festival: "loop_158_loop.wav",
   live: "Loop_TAZ_01.wav",
+  park: "loop164.wav",
 };
 const pcm = ["-f", "s16le", "-ar", String(scoreRate), "-ac", "2"];
 function render(args: string[], input?: Buffer) {

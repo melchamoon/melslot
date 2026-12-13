@@ -20,7 +20,9 @@ const screen = element(".lcd");
 const cabinet = element("main");
 const lamps = [...screen.querySelectorAll<HTMLElement>("[data-part]")];
 const meter = $("points");
-const hold = $("hold");
+const limit = Number(meter.getAttribute("aria-valuemax"));
+const fill = element("i", meter);
+const valueLabel = element("b", meter);
 for (let i = 0; i < 4; i++) {
   lamps[i].replaceChildren(lampImage(i));
 }
@@ -31,15 +33,20 @@ function showRush(s: GameState, settled: GameState) {
   // Open earned boxes at payout while the outgoing stage is still held.
   showGifts(settled, collecting && !settled.scene);
   $("skills").hidden = !active || collecting;
-  meter.hidden = !active;
-  hold.hidden = !s.hold || !!s.hold.story;
+  meter.hidden = !active || !!playingResult(settled);
   if (!active) return;
-  element("i", meter).style.width = Math.min(100, s.points / 10) + "%";
-  meter.classList.toggle("full", s.points >= 1000);
+  const points = Math.min(s.points, limit);
+  fill.style.width = (points * 100) / limit + "%";
+  meter.classList.toggle("full", points === limit);
+  meter.setAttribute("aria-valuenow", String(points));
+  meter.setAttribute(
+    "aria-valuetext",
+    limit + "ポイント中" + points + "ポイント",
+  );
+  valueLabel.textContent = points + " / " + limit;
   for (let i = 0; i < lamps.length; i++) {
     const value = i < 4 ? level(s, i) : s.doubleNext ? 2 : 0;
     const el = lamps[i];
-    el.classList.toggle("sustained", s.hold?.part === i);
     if (el.dataset.level !== String(value)) {
       el.dataset.level = String(value);
       const label =
@@ -50,10 +57,6 @@ function showRush(s: GameState, settled: GameState) {
             : "ダブル消灯";
       el.setAttribute("aria-label", label);
     }
-  }
-  if (s.hold && !hold.hidden) {
-    hold.textContent = "HOLD  ×" + s.hold.left;
-    hold.dataset.left = String(s.hold.left);
   }
 }
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -172,12 +175,8 @@ export function setScene(
   const judging = !!settled.verdict || !!playingResult(settled);
   $("greenRoom").hidden = location !== "green-room" || aligning || judging;
   showExchange(s, aligning || judging, settled);
-  element(".mini", screen).textContent =
-    !s.legend && (s.mode === "rush" || s.mode === "bonus")
-      ? s.chain + "連　" + s.points + " pt"
-      : "";
   const result = $("event");
-  const message = s.cue || judging || s.hold?.story ? "" : s.message;
+  const message = s.cue || judging || s.hold || aligning ? "" : s.message;
   if (result.textContent !== message) result.textContent = message;
   result.classList.toggle("small", !!s.pay || s.replay);
 }

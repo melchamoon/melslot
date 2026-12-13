@@ -1,9 +1,10 @@
 import type { Cue } from "./sample-bank.ts";
-import { playCue, silenceSamples, stopSample } from "./samples.ts";
+import { playCue, fadeSamples, silenceSamples, stopSample } from "./samples.ts";
 export { stopSample };
 import { startAwardSound, type AwardSound } from "./guide-sound.ts";
 import { isBonus } from "./engine/rules.ts";
 import { connectOutput } from "./output.ts";
+import { accents, chimeNotes } from "./chime-notes.ts";
 import { type Track, songTracks } from "./tracks.ts";
 import { isPart, parts } from "./zone-score.ts";
 import { clearBonusTrack } from "./bonus-track.ts";
@@ -48,14 +49,6 @@ export function beat(s: GameState) {
   return { phase: (elapsed - (s.timing || 0)) / ms, ms };
 }
 const loops = new Map<Track, Promise<AudioBuffer>>();
-const accents = new Set([
-  "drum",
-  "guitar",
-  "duo",
-  "live",
-  "encore",
-  "downbeat",
-]);
 export const levels = { music: 36, fx: 65 };
 function loopBuffer(mode: Track) {
   if (!loops.has(mode))
@@ -93,7 +86,6 @@ export function stopAwardSound() {
   cancelAward = undefined;
 }
 export function awardForClip(clip: string) {
-  if (clip === "session") return "session";
   return isBonus(clip) || clip === "countdown" ? "bonus" : null;
 }
 function effectsOn() {
@@ -122,37 +114,38 @@ export function beginBonusFanfare(fresh: boolean, type: Fanfare) {
     if (!fresh) silenceSamples();
     return;
   }
-  const play =
-    fresh && ctx && master.gain.value && levels.fx && !document.hidden;
+  const audible = ctx && master.gain.value && !document.hidden;
+  const play = fresh && audible && levels.fx;
   fanfare = type;
   if (type === "result") clearBonusTrack();
   target = null;
   closeStage();
   stopAwardSound();
-  silenceSamples();
+  if (play && type === "notice") fadeSamples(0.08);
+  else silenceSamples();
   if (!ctx || ctx.state === "closed") return;
   source?.stop();
   source = null;
   channel = null;
   activeMode = null;
-  music.disconnect();
-  fx.disconnect();
-  connectChannels(ctx);
-  if (play) playCue(type, fx);
-  if (
-    type === "notice" &&
-    master.gain.value &&
-    levels.music &&
-    !document.hidden
-  )
-    bonusSong().catch(() => {});
+  if (!play || type === "result") {
+    music.disconnect();
+    fx.disconnect();
+    connectChannels(ctx);
+  }
+  if (play && type === "result") {
+    playCue("reelStop", fx);
+    playCue("result", fx);
+  } else if (play) playCue("jackpot", fx);
+  if (type === "notice" && audible && levels.music) bonusSong().catch(() => {});
 }
-export function endBonusFanfare() {
-  if (!fanfare) return;
+export function endBonusFanfare(fresh = true) {
+  if (!fresh || fanfare === "result") silenceSamples();
+  else if (fanfare === "notice") stopSample("jackpot", 0.09);
   fanfare = null;
-  silenceSamples();
 }
-export function playSample(key: Exclude<Cue, Fanfare>) {
+export function playSample(key: Exclude<Cue, "result">) {
+  if (key === "jackpot") return beginBonusFanfare(true, "notice");
   if (!concert && effectsOn()) playCue(key, fx);
 }
 export function playAwardSound(kind: AwardSound) {
@@ -166,6 +159,10 @@ export function syncSound(on: boolean, s: GameState | Track) {
     silenceSamples();
   }
   if (concert) return;
+  // A settled game can keep the previous stage through BET. Replacing a
+  // set starts a fresh sample, but pausing on a story keeps the same tail.
+  if (typeof s !== "string" && (s.scene ?? s).mode !== "rush")
+    stopSample("stEntry", 0.09);
   const { mode, track } =
     typeof s === "string" ? { mode: s, track: s } : musicPlan(s);
   if (!ctx || ctx.state === "closed") return;
@@ -187,6 +184,7 @@ export function syncSound(on: boolean, s: GameState | Track) {
   music.gain.cancelScheduledValues(ctx.currentTime);
   music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
 
+  const wasPark = target === "park";
   target = levels.music ? mode : null;
   if (!levels.music) return;
   if (typeof s !== "string" && mode !== "originalBonus") {
@@ -198,6 +196,9 @@ export function syncSound(on: boolean, s: GameState | Track) {
     for (const id of Object.values(songTracks))
       if (!loops.has(id)) loopBuffer(id).catch(() => {});
   if (activeMode === mode) return;
+  // The first park visit can still be waiting for the packed score. Fade
+  // the old location now. Keep the fallback running if decoding failed.
+  if (activeMode === "park" || (mode === "park" && !wasPark)) fadeLoop();
   const job =
     mode === "originalBonus"
       ? bonusSong()
@@ -388,20 +389,7 @@ export function chime(type: string) {
   }
   const award = awardForClip(type);
   if (award) return playAwardSound(award);
-  const notes = {
-    headsUp: [740, 1319, 988, 1976],
-    victory: [659, 784, 988, 1319, 1568, 1976, 2637],
-    finale: [311, 466, 622, 784, 932, 1244, 1568, 1865],
-    legend: [659, 988, 1318, 1976, 2637],
-    bet: [1318, 1568, 1760],
-    drum: [220, 330, 392, 494, 587],
-    guitar: [392, 523, 659, 784, 1047],
-    duo: [330, 392, 523, 659, 784, 988, 1319],
-    bell: [988, 1319, 1568],
-    live: [392, 494, 587, 784, 988, 1175],
-    encore: [659, 784, 880, 988, 1175, 1318],
-    downbeat: [262, 330, 392, 523, 659, 784, 1047, 1318, 1568, 2093],
-  }[type] || [660, 880];
+  const notes = chimeNotes(type);
   notes.forEach((pitch, i) => tone(pitch, 0.28, 0.52, i * 0.078));
   if (accents.has(type)) {
     hiss(4700, 0.95, 0.25, 0.12);

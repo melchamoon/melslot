@@ -186,3 +186,60 @@
       100% 0;
   }
 }
+
+/* The card opens at 5.000 s. Land the headline and gold stars together
+   335 ms later on the second accent. Never shift the PUSH or navigation. */
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) #awardArt[data-confirmed]:not([data-restored]) span {
+    transform-origin: center bottom;
+    animation: bonus-headline 500ms ease-out both;
+  }
+  main:not([data-calm])
+    #awardArt[data-confirmed]:not([data-restored])
+    > div::before,
+  main:not([data-calm])
+    #awardArt[data-confirmed]:not([data-restored])
+    > div::after {
+    animation: bonus-star 500ms ease-out both;
+  }
+}
+@keyframes bonus-headline {
+  0% {
+    opacity: 0.4;
+    translate: 0 -2.4cqw;
+    scale: 0.91;
+  }
+  40% {
+    opacity: 1;
+    translate: 0 -1.1cqw;
+    scale: 1.018;
+  }
+  67% {
+    translate: 0 0;
+    scale: 1.024 0.963;
+  }
+  85% {
+    scale: 0.997 1.009;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes bonus-star {
+  0%,
+  35% {
+    opacity: 0.25;
+    scale: 0.28;
+    rotate: -35deg;
+  }
+  67% {
+    opacity: 1;
+    scale: 1.32;
+    rotate: -8deg;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}

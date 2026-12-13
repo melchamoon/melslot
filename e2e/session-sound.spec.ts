@@ -114,7 +114,7 @@ test("当落を保留する弱セッション目は入賞時だけ発音。告�
     "session",
   );
   await count(page, 1);
-  await page.clock.fastForward(3000);
+  await page.clock.runFor(2000);
   await stop(page, "321");
   await count(page, 1);
 });

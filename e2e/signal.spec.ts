@@ -60,7 +60,7 @@ test("AT選曲は保存してもプロローグは155 BPMのまま。上位ATの
   for (const n of "123") await page.keyboard.press(n);
   await page.click("#lowerPanel");
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
-  await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(stage).toHaveAttribute("data-zone", "at");
   await expect(stage).toHaveAttribute("data-music", "rush");
   // The stage retains the selected AT arrangement. Animation timing follows
@@ -84,26 +84,49 @@ test("AT選曲は保存してもプロローグは155 BPMのまま。上位ATの
   expect(errors).toEqual([]);
 });
 
-test("一発告知の7音と金色のVは当選発表のレバーだけ。BET・再表示・再読込で鳴らさない", async ({
+function observeLever() {
+  Math.random = () => 0.98;
+  const notes: number[] = [];
+  const param = AudioParam.prototype;
+  param.setValueAtTime = new Proxy(Reflect.get(param, "setValueAtTime"), {
+    apply(fn, node: AudioParam, args: [number, number]) {
+      if (args[0] > 100) notes.push(args[0]);
+      return Reflect.apply(fn, node, args);
+    },
+  });
+  Object.defineProperty(window, "leverNotes", { value: notes });
+}
+
+test("先バレはランプだけ。通常のレバー音は残し、旧4音を重ねない", async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    const notes: number[] = [];
-    const param = AudioParam.prototype;
-    param.setValueAtTime = new Proxy(Reflect.get(param, "setValueAtTime"), {
-      apply(fn, node: AudioParam, args: [number, number]) {
-        if (args[0] > 100) notes.push(args[0]);
-        return Reflect.apply(fn, node, args);
-      },
-    });
-    // Read scheduled pitches, not output audio. The shared fixture mutes
-    // every AudioContext, including one created on reload.
-    Object.defineProperty(window, "lampChimes", {
-      get: () =>
-        notes.join(",").split("659,784,988,1319,1568,1976,2637").length - 1,
-    });
-  });
-  const heard = () => page.evaluate(() => Reflect.get(window, "lampChimes"));
+  await page.addInitScript(observeLever);
+  await page.goto("/");
+  await page.click("#menu");
+  await page.selectOption("#signal", "early");
+  await page.click("#ok");
+  await forceNext(page, "prelude");
+  await page.click("#lowerPanel");
+  const lamp = page.locator("#signalLamp");
+  await expect(lamp).toHaveAttribute("data-light", "headsUp");
+  await expect(lamp).toBeVisible();
+  const notes = await page.evaluate(() => Reflect.get(window, "leverNotes"));
+  expect(notes).toEqual([140, 392]);
+  for (const key of "123") await page.keyboard.press(key);
+  await expect(lamp).toBeHidden();
+});
+
+test("一発告知のVは発表レバーで点灯。旧7音はBET・発表・再表示・再読込のすべてで鳴らさない", async ({
+  page,
+}) => {
+  await page.addInitScript(observeLever);
+  const heard = async () => {
+    const notes: number[] = await page.evaluate(() =>
+      Reflect.get(window, "leverNotes"),
+    );
+    expect(notes.join(",")).not.toContain("659,784,988,1319,1568,1976,2637");
+    return notes.filter((n) => n === 140).length;
+  };
   await page.goto("/");
   await page.click("#menu");
   await page.check("#manualBet");
@@ -112,22 +135,22 @@ test("一発告知の7音と金色のVは当選発表のレバーだけ。BET・
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
   await page.click("#lever");
-  expect(await heard()).toBe(0);
+  expect(await heard()).toBe(1);
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator("#suspense")).toBeVisible();
   await page.click("#lowerPanel");
   await expect(page.locator("#signalLamp")).toBeHidden();
-  expect(await heard()).toBe(0);
+  expect(await heard()).toBe(1);
   await page.click("#lever");
   await expect(page.locator("#signalLamp")).toHaveAttribute(
     "data-light",
     "victory",
   );
-  expect(await heard()).toBe(1);
-  await page.click("#lowerPanel");
+  expect(await heard()).toBe(2);
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await page.click("#menu");
   await page.click("#ok");
-  expect(await heard()).toBe(1);
+  expect(await heard()).toBe(2);
   await page.reload();
   await expect(page.locator("#signalLamp")).toBeVisible();
   expect(await heard()).toBe(0);

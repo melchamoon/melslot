@@ -84,8 +84,7 @@ export function rushDraw(
   rng: Random,
 ): RushDraw | null {
   if (s.hold) return follow(s, s.hold, role, rng);
-  const st = s.phase === "st";
-  if (st && role === "middleCherry")
+  if (role === "middleCherry")
     return {
       hold: withStory(s, {
         left: 2,
@@ -100,20 +99,21 @@ export function rushDraw(
   const lv = level(s, part);
   const roll = rng();
   const chance = win[lv];
-  // ST gates the same conversion draw without shrinking its prize interval.
-  const enter = st
-    ? chance === 1
-      ? 1
-      : role === "replay"
-        ? 0.5
-        : 0.8
-    : lv
-      ? 1
-      : display;
+  // Only the encore has a dedicated entry rate. All three sections use
+  // the same winning interval and keep their own skill floor.
+  const enter =
+    s.phase === "st"
+      ? chance === 1
+        ? 1
+        : role === "replay"
+          ? 0.5
+          : 0.8
+      : lv
+        ? 1
+        : display;
   if (roll >= enter) return null;
   const prize = roll < chance ? drawBonus(s, rng()) : "";
   const hold: Hold = { left: 2, prize, part };
-  if (!st) return { hold };
   if (chance === 1) hold.guaranteed = true;
   const residual = prize ? roll / chance : (roll - chance) / (enter - chance);
   return { hold: withStory(s, hold, residual) };
@@ -125,11 +125,54 @@ export function settleHold(s: GameState, draw: RushDraw | null) {
     if (draw?.final && !draw.event) s.message = "次のフレーズへ";
     return false;
   }
-  if (s.phase === "st" && !draw.hold.total) s.hold = withStory(s, draw.hold);
+  if (!draw.hold.total) s.hold = withStory(s, draw.hold);
   s.message = draw.up
     ? "アレンジ成功！"
     : draw.hold.left > 1
       ? "音をつないで！"
       : "ラスト、つなげて！";
   return true;
+}
+
+// Every legacy story had two turns. The old save did not distinguish a
+// strong session mark from a weak one later in the story, so only restore
+// a public V when the original trigger or its skill confirms it.
+function legacyStory(s: GameState, hold: Hold, role?: Role | "") {
+  const guaranteed =
+    hold.prize &&
+    hold.part >= 0 &&
+    (level(s, hold.part) === 2 || (hold.part === 3 && role === "strong"));
+  return withStory(s, {
+    ...hold,
+    total: 2,
+    ...(guaranteed ? { guaranteed: true } : {}),
+  });
+}
+
+export function restoreStory(s: GameState) {
+  const next = s.spin?.rush?.hold;
+  if (s.mode !== "rush") {
+    if (s.hold?.total || next?.total) throw Error("story outside ST");
+    return;
+  }
+  if (s.hold && !s.hold.total)
+    s.hold = legacyStory(s, s.hold, s.hold.left === 2 ? s.lastRole : "");
+  if (!next) return;
+  if (!next.total) {
+    // The in-flight draw may have changed the prize. Only copy its presentation.
+    const first = s.hold ?? legacyStory(s, next, s.spin?.role);
+    next.total = 2;
+    next.story = first.story;
+    if (first.guaranteed) next.guaranteed = true;
+  }
+  if (!s.hold && next.left !== next.total) throw Error("invalid ST entry");
+  if (
+    s.hold &&
+    (next.total !== s.hold.total ||
+      next.left !== s.hold.left - 1 ||
+      next.story !== s.hold.story ||
+      (s.hold.middle && !next.middle) ||
+      next.guaranteed !== s.hold.guaranteed)
+  )
+    throw Error("inconsistent ST progress");
 }

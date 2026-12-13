@@ -1,4 +1,5 @@
 import type { GameState, HoldStory } from "./engine/types.ts";
+import { playingResult } from "./verdict-still.ts";
 
 type Exchange = readonly ["M" | "N", string, string];
 interface Scene {
@@ -64,9 +65,9 @@ export const stories = {
 
 export function storyTurn(s: GameState) {
   const h = s.hold;
-  if (s.mode !== "rush" || s.phase !== "st" || !h?.story) return undefined;
+  if (s.mode !== "rush" || !s.phase || !h?.story) return undefined;
   const total = h.total ?? 2;
-  // The next hold is already committed at the third stop. Keep the old
+  // The next beat is already committed at the third stop. Keep the old
   // illustration and its reply until the following lever is accepted.
   const beat = total - h.left + Number(!!s.spin);
   return {
@@ -87,4 +88,55 @@ export function storyLine(s: GameState) {
   const reply = !s.spin || s.spin.stopped.length >= 2;
   if (!reply) return { text: call, speaker: lead };
   return { text: answer, speaker: lead === "M" ? "N" : "M" } as const;
+}
+
+export interface StoryFrame {
+  story: HoldStory;
+  step: "v" | "final" | "suspense" | "win" | "miss" | number;
+  guaranteed?: true;
+  level: number;
+}
+
+// A settled result owns the LCD until the next lever, even if another
+// story was drawn during its game. Never use that next draw for this cut.
+export function storyFrame(
+  s: GameState,
+  aligning: boolean,
+): StoryFrame | undefined {
+  if (s.bonusResult) return undefined;
+  const verdict = playingResult(s);
+  if (verdict && !aligning) {
+    if (!verdict.story) return undefined;
+    return {
+      story: verdict.story,
+      step: verdict.won ? "win" : "miss",
+      level: 0,
+    };
+  }
+  const prior = s.scene;
+  if ((s.verdict || aligning) && prior?.story)
+    return {
+      story: prior.story,
+      step: "suspense",
+      guaranteed: prior.guaranteed,
+      level: prior.storyLevel ?? 1,
+    };
+  if (verdict?.story)
+    return {
+      story: verdict.story,
+      step: "suspense",
+      guaranteed: verdict.guaranteed,
+      level: 1,
+    };
+  const turn = storyTurn(s);
+  if (!turn) return undefined;
+  const { story, guaranteed, beat, final } = turn;
+  if (!beat || aligning)
+    return guaranteed ? { story, guaranteed, level: 0, step: "v" } : undefined;
+  return {
+    story,
+    guaranteed,
+    step: final ? "final" : beat,
+    level: final ? beat - 1 : beat,
+  };
 }

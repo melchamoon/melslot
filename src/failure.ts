@@ -15,7 +15,7 @@ const captions = {
     "和楽器セッション失敗",
     "太鼓の音、遠くなっちゃったね。",
   ],
-  hold: ["HOLD RESULT", "HOLD失敗", "ロングノーツが切れちゃった。"],
+  hold: ["STチャンス", "チャレンジ失敗", "次の一音で合わせよう！"],
 } as const;
 let visible: { verdict: Verdict; layer: HTMLElement } | undefined;
 
@@ -65,7 +65,7 @@ export function showFailure(s: GameState, fresh = false) {
     ? "練習継続！"
     : verdict.kind !== "hold" || afterLive
       ? "通常ステージへ"
-      : "RUSH継続";
+      : "ST継続";
   const detail = verdict.continued
     ? "次はギターで、もう一度！"
     : afterLive
@@ -75,7 +75,7 @@ export function showFailure(s: GameState, fresh = false) {
         : line;
   for (const [tag, text] of [
     ["span", story?.title ?? label],
-    ["b", story ? "チャレンジ失敗" : title],
+    ["b", title],
     ["strong", story?.miss ?? next],
     ["small", story && !afterLive ? next : detail],
   ]) {
