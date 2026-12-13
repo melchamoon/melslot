@@ -197,3 +197,19 @@ test("プレビューに切り替えるとオートは停止し、途中のリ�
   await expect(page.locator("#queued")).toContainText("AT");
   await expect(page.locator("#games")).toHaveText("1");
 });
+
+test("再読み込み直後の最初の入力を取りこぼさず回転を再開する", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" }));
+    });
+  });
+  await page.goto("/");
+  await expect(page.locator("#start")).toHaveText("STOP");
+  await expect(page.locator("#coins")).toHaveText("497");
+  await page.reload();
+  await expect(page.locator(".stops button:enabled")).toHaveCount(2);
+  await expect(page.locator("#coins")).toHaveText("497");
+});

@@ -1,5 +1,6 @@
 import { $ } from "./dom.ts";
 import { debugBuild } from "./build.ts";
+import { setupDebug } from "./debug/menu.ts";
 import { signalFor } from "./engine/signal.ts";
 import type { Snapshot } from "./engine/types.ts";
 import { stageFilm } from "./stage-film.ts";
@@ -61,8 +62,9 @@ let s = initial(),
   reserved = false,
   timer: ReturnType<typeof setTimeout>;
 
+// Input handlers must be ready when the initial document finishes loading.
 const debug = SLOT_LOCAL_DEBUG
-  ? (await import("./debug/menu.ts")).setupDebug({
+  ? setupDebug({
       state: () => s,
       fast: () => fast,
       save,

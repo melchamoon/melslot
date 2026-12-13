@@ -12,7 +12,7 @@ import { isFilm } from "./view.ts";
 import { debugPreferences } from "./preferences.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { keepScreen, setupScreen } from "./screen.ts";
-import "./menu.css";
+import styles from "./menu.css?inline";
 
 interface Cabinet {
   state: () => GameState;
@@ -26,6 +26,10 @@ interface Cabinet {
 }
 
 export function setupDebug(host: Cabinet) {
+  // Keep local styles inside the same build-time branch as the controls.
+  const style = document.createElement("style");
+  style.textContent = styles;
+  document.head.append(style);
   const view = drawer();
   const auto = new AutoPlay();
   const preferences = debugPreferences();

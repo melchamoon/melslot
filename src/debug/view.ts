@@ -133,17 +133,19 @@ const extras = {
   "stage-guitar": "ギター背景",
   "stage-duo": "合奏背景",
 };
-const films = {
-  opening: "オープニング",
-  ...Object.fromEntries(
-    Object.entries(clips).map(([id, info]) => [id, info[0]]),
-  ),
-  ...extras,
-};
 export function isFilm(id: string): id is Film {
-  return Object.hasOwn(films, id);
+  return (
+    id === "opening" || Object.hasOwn(clips, id) || Object.hasOwn(extras, id)
+  );
 }
 function previewPane() {
+  const films = {
+    opening: "オープニング",
+    ...Object.fromEntries(
+      Object.entries(clips).map(([id, info]) => [id, info[0]]),
+    ),
+    ...extras,
+  };
   return (
     '<div class="debug-heading"><h3>演出プレビュー</h3><button id="endPreview" disabled>再生停止</button></div>' +
     "<p>選ぶと液晶ですぐに再生します。未解禁の演出も試せます。メダル・履歴・図鑑は変わりません。</p>" +
