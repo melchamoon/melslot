@@ -1,4 +1,5 @@
 import { $ } from "./dom.ts";
+import { showMedals } from "./payout-counter.ts";
 import { debugBuild } from "./build.ts";
 import { setupDebug } from "./debug/menu.ts";
 import { cancelAwardView, lightAward, showAward } from "./award-view.ts";
@@ -173,12 +174,9 @@ function update() {
   }
   if (paused) stopCabinetSamples();
   const view = displayedScene(s);
-  for (const id of ["games", "at", "hits", "coins", "pay"] as const)
+  for (const id of ["games", "at", "hits"] as const)
     $(id).textContent = view[id].toLocaleString();
-  $("coins").style.setProperty(
-    "--characters",
-    String($("coins").textContent.length),
-  );
+  showMedals(s);
   $("sound").setAttribute("aria-pressed", String(sound));
   $("filmLine").hidden = s.subtitles === "off";
   const speed = debug?.speed() ?? 1;
@@ -397,6 +395,7 @@ function halt(i: number) {
   if (attack) pick(attack.step, total(attack), true);
   let change: ReturnType<typeof captureSceneChange>;
   if (!s.spin) {
+    showMedals(s, true);
     debug?.finishSpin();
     debug?.auto.result(s, s.verdict ? "never" : debug.preferences.autoPause);
     if (before) holdScene(s, before);

@@ -91,6 +91,7 @@ for (const [flag, title, sevens] of variants) {
     await expect(intro).toBeVisible();
     await press(page);
     await expect(intro).toHaveCount(0);
+    await page.clock.fastForward(500);
     await expect(page.locator("#pay")).toHaveText("15");
     await press(page);
     await press(page);

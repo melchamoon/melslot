@@ -224,6 +224,7 @@ test("プレビューに切り替えるとオートは停止し、途中のリ�
   await expect(page.locator(".stops button:enabled")).toHaveCount(2);
   expect(await saved(page)).toBe(before);
   for (const key of ["1", "3"]) await page.keyboard.press(key);
+  await page.clock.fastForward(500);
   await expect(page.locator("#coins")).toHaveText("512");
   await expect(page.locator("#queued")).toContainText("AT");
   await toggleAuto(page);
