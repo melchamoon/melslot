@@ -1,9 +1,10 @@
 import { install } from "./worker.ts";
 import { bonusTitle } from "../src/bonus-track.ts";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-const files = readdirSync("dist", { recursive: true, encoding: "utf8" })
-  .filter((f) => f !== "sw.js" && statSync("dist/" + f).isFile())
+import { readFileSync, writeFileSync } from "node:fs";
+import { distributionFiles } from "./public-files.ts";
+const files = distributionFiles("dist")
+  .filter((f) => f !== "sw.js")
   .sort();
 const worker = install.toString();
 const hash = createHash("sha256").update(worker);

@@ -1,4 +1,7 @@
-import { defineConfig, resolveConfig } from "vite";
+import { cpSync, existsSync } from "node:fs";
+import { relative } from "node:path";
+import { defineConfig, resolveConfig, type Plugin } from "vite";
+import { publishable } from "./tools/public-files.ts";
 
 // A custom fs.deny replaces Vite's list. Keep its full, version-specific
 // defaults for keys, credentials and local Git metadata.
@@ -9,6 +12,22 @@ async function protectedFiles() {
   );
   return [...defaults.server.fs.deny, "**/assets/source/**"];
 }
+
+const copyPublic: Plugin = {
+  name: "melslot:copy-public",
+  apply: "build",
+  // Vite has prepared the output directory; bundled chunks are written
+  // after this hook, so they still take precedence over public files.
+  generateBundle({ dir }, _bundle, write) {
+    const { publicDir } = this.environment.config;
+    if (!write || !dir || !publicDir || !existsSync(publicDir)) return;
+    cpSync(publicDir, dir, {
+      recursive: true,
+      dereference: true,
+      filter: (file) => publishable(relative(publicDir, file)),
+    });
+  },
+};
 
 export default defineConfig(async ({ command, mode }) => ({
   // Builds and browser tests can run alongside a live game.
@@ -23,6 +42,8 @@ export default defineConfig(async ({ command, mode }) => ({
       ],
     },
   },
+  build: { copyPublicDir: false },
+  plugins: [copyPublic],
   define: {
     SLOT_LOCAL_DEBUG:
       process.env.VERCEL !== "1" &&

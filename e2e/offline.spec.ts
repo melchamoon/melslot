@@ -4,17 +4,21 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
   page,
   context,
 }) => {
+  // キャッシュの初期構築と複数回の再読込を含め、実時間で20G以上を遊技する。
+  test.setTimeout(90_000);
   // A natural middle cherry with a DUAL DRIVE follow-up, without any debug UI.
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(observeBank);
   await page.addInitScript(() => {
     Math.random = () => 0;
   });
-  await page.goto("http://127.0.0.1:4374/");
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
+  await test.step("初回読込とオフラインキャッシュの準備", async () => {
+    await page.goto("http://127.0.0.1:4374/");
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   });
-  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
 
   await page.click("#menu");
   await expect(page.locator("#force, #auto, #setting")).toHaveCount(0);
@@ -31,6 +35,8 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
   expect(range).toEqual([206, 100]);
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  await expectOfflineAward(page);
-  await expectBank(page);
+  await test.step("再読込を挟んで当選動画とボーナス曲を確認", () =>
+    expectOfflineAward(page));
+  await test.step("再読込後に夜の公園から楽屋・練習まで音源を確認", () =>
+    expectBank(page));
 });

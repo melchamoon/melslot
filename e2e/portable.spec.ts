@@ -5,6 +5,8 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   page,
   context,
 }) => {
+  // 約77MBの単体HTMLを複数回読み込み、実時間で20G以上を遊技する。
+  test.setTimeout(90_000);
   const errors: string[] = [];
   page.on("request", (r) => {
     if (/^https?:/.test(r.url())) errors.push(r.url());
@@ -17,7 +19,8 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   await page.addInitScript(() => {
     Math.random = () => 0;
   });
-  await page.goto(pathToFileURL("standalone/melslot.html").href);
+  await test.step("単体HTMLの初回読込", () =>
+    page.goto(pathToFileURL("standalone/melslot.html").href));
   const notices = page.locator("#notices");
   await expect(notices).toContainText("SIL OPEN FONT LICENSE");
   await expect(notices).not.toContainText("VOICEVOX");
@@ -51,7 +54,8 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   await expect(
     page.locator(".reel:first-child > .strip:first-child > .cell:nth-child(2)"),
   ).toHaveAttribute("data-symbol", "2");
-  await expectOfflineAward(page);
+  await test.step("再読込を挟んで当選動画とボーナス曲を確認", () =>
+    expectOfflineAward(page));
   await page.click("#menu");
   await page.click("#story");
   await page
@@ -60,6 +64,7 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
       Promise.all(images.map((img) => img.decode())),
     );
   await page.getByRole("button", { name: "閉じる", exact: true }).click();
-  await expectBank(page);
+  await test.step("再読込後に夜の公園から楽屋・練習まで音源を確認", () =>
+    expectBank(page));
   expect(errors).toEqual([]);
 });

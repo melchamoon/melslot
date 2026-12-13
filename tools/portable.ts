@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { distributionFiles } from "./public-files.ts";
 import { extname } from "node:path";
 import { strict as assert } from "node:assert";
 import {
@@ -22,7 +23,7 @@ const mime: Record<string, string> = {
   ".txt": "text/plain;charset=utf-8",
 };
 const files: Archive = {};
-for (const path of readdirSync("dist", { recursive: true, encoding: "utf8" })) {
+for (const path of distributionFiles("dist")) {
   const type = mime[extname(path)];
   if (!type || path.startsWith("icon-")) continue;
   const key = path.endsWith(".score")
