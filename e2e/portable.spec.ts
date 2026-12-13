@@ -10,7 +10,7 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   });
   page.on("pageerror", (e) => errors.push(e.message));
   await context.setOffline(true);
-  // A natural gold 7 with a DUAL DRIVE follow-up, without any debug UI.
+  // A natural middle cherry pays two medals and leads to the freeze movie.
   await page.addInitScript(() => {
     Math.random = () => 0;
   });
@@ -30,13 +30,17 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   await page.click("#ok");
   await page.click("#start");
   for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
+  await expect(page.locator("#pay")).toHaveText("2");
+  await expect(
+    page.locator(".reel:first-child > .strip:first-child > .cell:nth-child(2)"),
+  ).toHaveAttribute("data-symbol", "2");
   await page.waitForFunction(
     () => document.querySelector<HTMLVideoElement>("video")!.currentTime > 0.1,
   );
   await page.click("video");
   await page.reload();
   await expect(page.locator("#hits")).toHaveText("1");
-  await expect(page.locator("#coins")).toHaveText("497");
+  await expect(page.locator("#coins")).toHaveText("499");
   await page.click("#menu");
   await page.click("#story");
   await page

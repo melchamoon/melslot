@@ -152,8 +152,16 @@
   transform: translateY(calc(var(--throw, 0px) - 1.05cqw));
   transition: transform 0.1s;
 }
-#lever:active:after {
-  transform: translateY(calc(var(--throw, 0px) + 0.45cqw));
+#lever:active {
+  filter: none;
+}
+#lever.strike:after {
+  animation: leverStrike 0.21s ease-in-out;
+}
+@keyframes leverStrike {
+  40% {
+    transform: translateY(0.45cqw);
+  }
 }
 .vents {
   position: absolute;

@@ -71,6 +71,18 @@ export function paintControls(
       Math.min(100, 100 - delay / 41) + "%",
     );
 }
+// Key, touch, automatic play and a queued spin all hit the same knob.
+// Keep the lever base still and leave the manual drag gesture independent.
+export function strikeLever() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const lever = $("lever");
+  if (lever.classList.contains("strike")) {
+    lever.classList.remove("strike");
+    lever.getBoundingClientRect(); // Restart a rapid second spin before the knob resets.
+  }
+  lever.classList.add("strike");
+  lever.onanimationend = () => lever.classList.remove("strike");
+}
 export function feedback(
   s: GameState,
   mode: "stop" | "lever" | "bet" | "push" | "win",

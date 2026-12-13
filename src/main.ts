@@ -10,6 +10,7 @@ import { leaveSession } from "./session.ts";
 import { transferPanel } from "./transfer.ts";
 import {
   bindCenter,
+  strikeLever,
   waitLeft,
   buttonAction,
   paintControls,
@@ -218,8 +219,9 @@ function play() {
     update();
     return;
   }
-  if (!auto) feedback(s, "lever");
   if (!start(s, debug?.preferences.force)) return;
+  strikeLever();
+  if (!auto) feedback(s, "lever");
   if (debug) debug.preferences.force = "";
   s.started = Date.now();
   unlock(sound, s);
