@@ -43,7 +43,20 @@ function unpack(assets: Archive, styles: string) {
   document.head.append(sheet);
   document.currentScript?.remove();
 }
+// Keep the notices in the document itself when the HTML is copied alone.
+const notices = [
+  "8 reel symbols from https://github.com/melchamoon/melzon",
+  readFileSync("dist/audio/voices.txt", "utf8"),
+  readFileSync("dist/fonts/OFL.txt", "utf8"),
+]
+  .join("\n")
+  .replaceAll("&", "&amp;")
+  .replaceAll("<", "&lt;");
 const html = source
+  .replace(
+    "</body>",
+    () => '<pre id="notices" hidden>' + notices + "</pre>\n</body>",
+  )
   .replace(style[0], "")
   .replace(/<link rel="(?:apple-touch-icon|manifest)"[^>]+>/g, "")
   .replace(

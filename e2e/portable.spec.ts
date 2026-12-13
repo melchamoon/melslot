@@ -11,6 +11,10 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await context.setOffline(true);
   await page.goto(pathToFileURL("standalone/melslot.html").href);
+  const notices = page.locator("#notices");
+  await expect(notices).toContainText("SIL OPEN FONT LICENSE");
+  await expect(notices).toContainText("VOICEVOX Nemo");
+  await expect(notices).toContainText("melchamoon/melzon");
   await expect(page.locator("#coins")).toHaveText("500");
   await page
     .locator(".reel img")
