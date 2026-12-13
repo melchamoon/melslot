@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { bonusInput, loopInputs, sampleInputs } from "../tools/sound-inputs.ts";
 import { packSamples } from "../tools/pack-samples.ts";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -160,30 +161,32 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
   const config = await resolveConfig({ envDir: false }, "serve");
   const allowed = (path: string) => isFileServingAllowed(config, resolve(path));
   assert.equal(allowed("src/audio.ts"), true);
+  const raw = await readFile("assets/source/README.md", "utf8");
+  const rows = [...raw.matchAll(/^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|/gm)];
+  assert.equal(rows.length, 23);
+  assert.equal(new Set(rows.map((row) => row[1])).size, 23);
+  assert.equal(new Set(rows.map((row) => row[2])).size, 23);
+  const local: string[] = [];
+  const bgm = new Set([...Object.values(loopInputs), bonusInput]);
+  const se = new Set(cues.map((cue) => sampleInputs[cue][0]));
+  for (const [index, [, name, original]] of rows.entries()) {
+    const group = index < Object.keys(loopInputs).length + 1 ? "bgm" : "se";
+    assert.match(name, /^[a-z]+(?:-[a-z]+)*\.(?:wav|mp3)$/);
+    local.push(
+      "assets/source/" + group + "/" + name,
+      "assets/source/" + group + "/" + original,
+    );
+    if (group === "bgm") assert(bgm.delete(name), name);
+    else if (!se.delete(name)) assert.match(name, /-unused\.mp3$/);
+  }
+  assert.equal(bgm.size + se.size, 0);
   for (const file of [
     ".env",
     ".env.local",
     ".git/config",
     ".npmrc",
     "secret.key",
-    "assets/source/se/freeze01_1.wav",
-    "assets/source/se/get.mp3",
-    "assets/source/se/j_22.mp3",
-    "assets/source/se/j_24.mp3",
-    "assets/source/se/power_up2.mp3",
-    "assets/source/se/titlecall.mp3",
-    "assets/source/se/get_5.mp3",
-    "assets/source/se/start_game.mp3",
-    "assets/source/se/get_3.mp3",
-    "assets/source/se/get_4.mp3",
-    "assets/source/se/hanatsu (1).mp3",
-    "assets/source/se/PSV09_003_停止音.wav",
-    "assets/source/se/PSV09_006_大当り.wav",
-    "assets/source/se/PSV09_008_図柄昇格.wav",
-    "assets/source/se/PSV09_009_ST.wav",
-    "assets/source/bgm/最高のスリルを抱きしめて.mp3",
-    "assets/source/bgm/loop_160.wav",
-    "assets/source/bgm/Loop_TAZ_01.wav",
+    ...local,
     "assets/source/notes.txt",
   ]) {
     assert.equal(allowed(file), false, file);
@@ -297,24 +300,12 @@ await test("実際の16音を再パックしても先行停止音と残り15音�
   const pcm = bank.get("reelStop")!.buffer;
   header.writeUInt32LE(pcm.length + 36, 4);
   header.writeUInt32LE(pcm.length, 40);
-  const files = new Map([
-    ["PSV09_003_停止音.wav", Buffer.concat([header, pcm])],
-    ["PSV09_006_大当り.wav", bank.get("jackpot")!.buffer],
-    ["PSV09_008_図柄昇格.wav", bank.get("rise")!.buffer],
-    ["PSV09_009_ST.wav", bank.get("stEntry")!.buffer],
-    ["freeze01_1.wav", bank.get("freeze")!.buffer],
-    ["sakibare_01.wav", bank.get("reveal")!.buffer],
-    ["power.mp3", bank.get("power")!.buffer],
-    ["get.mp3", bank.get("dialogue")!.buffer],
-    ["j_22.mp3", bank.get("result")!.buffer],
-    ["power_up2.mp3", bank.get("session")!.buffer],
-    ["titlecall.mp3", bank.get("bell")!.buffer],
-    ["get_5.mp3", bank.get("melon")!.buffer],
-    ["start_game.mp3", bank.get("cherry")!.buffer],
-    ["get_3.mp3", bank.get("skillUp")!.buffer],
-    ["get_4.mp3", bank.get("fullCombo")!.buffer],
-    ["hanatsu (1).mp3", bank.get("excellent")!.buffer],
-  ]);
+  const files = new Map(
+    cues.map((cue) => [
+      sampleInputs[cue][0],
+      cue === "reelStop" ? Buffer.concat([header, pcm]) : bank.get(cue)!.buffer,
+    ]),
+  );
   const rebuilt = packSamples((name) => files.get(name)!);
   const fresh = await readBank(
     Uint8Array.from(rebuilt).buffer,

@@ -7,4 +7,5 @@ standalone/
 playwright-report/
 .vercel/
 
-/assets/source/
+/assets/source/*
+!/assets/source/README.md

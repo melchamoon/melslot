@@ -10,15 +10,10 @@ import {
   scoreRate,
 } from "../src/zone-score.ts";
 
+import { loopInputs as inputs } from "./sound-inputs.ts";
+
 // Only for updating the embedded soundtrack. Production and CI never need
 // ffmpeg or the original WAVs. No song or intermediate file is written out.
-const inputs = {
-  rehearsal: "loop_160.wav",
-  session: "Loop_TAZ_04.wav",
-  festival: "loop_158_loop.wav",
-  live: "Loop_TAZ_01.wav",
-  park: "loop164.wav",
-};
 const pcm = ["-f", "s16le", "-ar", String(scoreRate), "-ac", "2"];
 function render(args: string[], input?: Buffer) {
   return execFileSync(

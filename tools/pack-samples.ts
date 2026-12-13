@@ -1,31 +1,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { deflateSync } from "node:zlib";
-import { cues, type Cue, bankVersion, prefixSize } from "../src/sample-bank.ts";
+import { cues, bankVersion, prefixSize } from "../src/sample-bank.ts";
+
+import { sampleInputs as inputs } from "./sound-inputs.ts";
 
 // A local-only authoring step. CI and Vercel use the existing game bank.
 const directory = process.argv[2] || "assets/source/se";
-const inputs: Record<Cue, [string, number, number?]> = {
-  freeze: ["freeze01_1.wav", 21],
-  reveal: ["sakibare_01.wav", 18],
-  power: ["power.mp3", 29],
-  dialogue: ["get.mp3", 12],
-  result: ["j_22.mp3", 21],
-  session: ["power_up2.mp3", 16],
-  // Measured in LUFS before gain: -9.4, +2.1, -0.4 and -0.2.
-  reelStop: ["PSV09_003_停止音.wav", 18, 2],
-  jackpot: ["PSV09_006_大当り.wav", 14, 10],
-  rise: ["PSV09_008_図柄昇格.wav", 12, 4],
-  stEntry: ["PSV09_009_ST.wav", 18, 7],
-  // Before gain: -15.4, -12.1, -19.3, -15.8, -14.6, -9.4 LUFS. Leave
-  // headroom for a simultaneous reel strike and practice upgrade.
-  bell: ["titlecall.mp3", 22],
-  melon: ["get_5.mp3", 17],
-  cherry: ["start_game.mp3", 30],
-  skillUp: ["get_3.mp3", 20],
-  fullCombo: ["get_4.mp3", 21],
-  excellent: ["hanatsu (1).mp3", 14],
-};
 
 // The purchased cues contain production metadata (iXML, JUNK). Retain only
 // their original PCM format and samples, including the timing of the tails.

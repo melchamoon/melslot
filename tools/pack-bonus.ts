@@ -2,6 +2,7 @@
 // byte-for-byte: no second lossy encode, playback trimming or downmix.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { bonusInput } from "./sound-inputs.ts";
 import { deflateSync } from "node:zlib";
 import {
   bonusBpm,
@@ -13,7 +14,7 @@ import {
 } from "../src/bonus-track.ts";
 
 const dir = process.argv[2] ?? "assets/source/bgm";
-const song = readFileSync(join(dir, bonusTitle + ".mp3"));
+const song = readFileSync(join(dir, bonusInput));
 const title = Buffer.from(bonusTitle);
 const header = Buffer.alloc(bonusHeader);
 header.writeUInt32BE(bonusVersion, 0);

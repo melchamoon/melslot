@@ -1,0 +1,53 @@
+# ゲーム用音源の原本
+
+ここは音源の差し替え・再パックに使うローカルの保管場所です。
+Git ではこの一覧だけを管理します。音声ファイルは公開せず、必要な場合だけ正規の原本を用意してください。
+通常の開発・ビルド・オフライン版の作成では、リポジトリ内の作成済みパックを使います。
+
+原本は下の「現在のファイル名」にそろえ、旧名のコピーは残しません。
+[パックの入力名](/tools/sound-inputs.ts)はゲーム内の曲名・クレジットと独立しています。
+再パックの方法と各音の使用条件は[音源の更新手順](/docs/balance.md)を参照してください。
+
+## BGM 6 点
+
+`assets/source/bgm/` の WAV 5 点を `assets/stage.score` にまとめます。
+「最高のスリルを抱きしめて」は再エンコードせず、`assets/bonus.encore` に収めます。
+
+| 現在のファイル名      | 元のファイル名                 | 用途             |
+| --------------------- | ------------------------------ | ---------------- |
+| `night-park.wav`      | `loop164.wav`                  | 夜の公園         |
+| `practice.wav`        | `loop_160.wav`                 | 練習             |
+| `session.wav`         | `Loop_TAZ_04.wav`              | セッション・超   |
+| `wagakki-session.wav` | `loop_158_loop.wav`            | 和楽器セッション |
+| `live-rush.wav`       | `Loop_TAZ_01.wav`              | ST 自動選曲      |
+| `bonus-theme.mp3`     | `最高のスリルを抱きしめて.mp3` | ボーナス全般     |
+
+## 効果音 17 点
+
+`assets/source/se/` のうち 16 点を `assets/cabinet.sfx` に収めます。
+旧確定音はパックへ収録せず、そのまま保管します。
+
+| 現在のファイル名          | 元のファイル名           | 用途               |
+| ------------------------- | ------------------------ | ------------------ |
+| `reel-stop.wav`           | `PSV09_003_停止音.wav`   | リール停止         |
+| `jackpot.wav`             | `PSV09_006_大当り.wav`   | ボーナス確定       |
+| `symbol-upgrade.wav`      | `PSV09_008_図柄昇格.wav` | 図柄昇格・V 確定   |
+| `st-entry.wav`            | `PSV09_009_ST.wav`       | 各 ST の開始       |
+| `reel-lock.wav`           | `freeze01_1.wav`         | リールロック       |
+| `reel-reverse.wav`        | `sakibare_01.wav`        | 逆回転の開始       |
+| `green-room-entry.mp3`    | `power.mp3`              | 楽屋へ移るとき     |
+| `dialogue.mp3`            | `get.mp3`                | セリフの表示       |
+| `bonus-result.mp3`        | `j_22.mp3`               | ボーナス終了       |
+| `session-accent.mp3`      | `power_up2.mp3`          | セッション目・枠色 |
+| `bell-win.mp3`            | `titlecall.mp3`          | ベル入賞           |
+| `watermelon-win.mp3`      | `get_5.mp3`              | スイカ入賞         |
+| `cherry-win.mp3`          | `start_game.mp3`         | 通常チェリー入賞   |
+| `practice-blue.mp3`       | `get_3.mp3`              | スキルアップ       |
+| `practice-green.mp3`      | `get_4.mp3`              | フルコンボ         |
+| `practice-red.mp3`        | `hanatsu (1).mp3`        | エクセレント       |
+| `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管）   |
+
+`symbol-upgrade.wav` の花揃い音はセッション突入と ST ストーリー開始で使います。
+LIVE JUDGE の開始レバーと、ST の V 確定を知らせる第3停止でも同じ音を鳴らします。
+ボーナス確定の花揃いには `jackpot.wav` の高音を合わせるので、図柄昇格音を重ねません。
+`session-accent.mp3` は弱・強セッション目の入賞と ST の物語の枠色が変わるときに使います。
