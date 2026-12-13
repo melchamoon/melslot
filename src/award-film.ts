@@ -36,6 +36,7 @@ export function queueAwardFilm(award: HTMLElement, clip: Clip | "wagakki") {
       return;
     const video = document.createElement("video");
     film = video;
+    video.defaultMuted = true;
     video.muted = true;
     video.playsInline = true;
     video.setAttribute("aria-hidden", "true");

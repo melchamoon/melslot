@@ -1,4 +1,6 @@
 import "./styles/normal-camera.css";
+import "./styles/normal-atmosphere.css";
+import { showAtmosphere } from "./normal-atmosphere.ts";
 import "./styles/stage-camera.css";
 import { $, element } from "./dom.ts";
 import { lastFrame } from "./scene-still.ts";
@@ -76,6 +78,12 @@ function frameStill(s: GameState, busy: boolean) {
   if (enabled && zone === "normal") {
     if (deck.dataset.camera !== state) deck.dataset.camera = state;
   } else delete deck.dataset.camera;
+  showAtmosphere(
+    deck,
+    deck.dataset.camera && !cabinet.hasAttribute("data-calm")
+      ? cabinet.dataset.location
+      : undefined,
+  );
   // Both CZs pan the art and its accents together. The encore moves its
   // individual cuts and stories instead, and the bonus has its own camera.
   const stage = zone === "at" || zone === "chance" || zone === "cz";
@@ -112,6 +120,7 @@ export function stageFilm(s: GameState, busy: boolean) {
   view = next;
   const video = document.createElement("video");
   film = video;
+  video.defaultMuted = true;
   video.muted = true;
   video.loop = true;
   video.playsInline = true;
@@ -125,6 +134,8 @@ export function stageFilm(s: GameState, busy: boolean) {
     });
   video.onplaying = () => {
     if (film !== video) return;
+    // WebKit may reset muted as playback starts at the score’s non-unit rate.
+    video.muted = true;
     video.classList.add("ready");
     if (timer === null) {
       align();

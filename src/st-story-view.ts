@@ -1,5 +1,6 @@
 import { element } from "./dom.ts";
 import { asset } from "./files.ts";
+import { directStory } from "./st-cut.ts";
 import type { GameState, HoldStory } from "./engine/types.ts";
 import {
   stories,
@@ -53,6 +54,7 @@ function showFrame(frame: StoryFrame) {
 
 export function showStory(s: GameState, aligning: boolean) {
   const next = storyFrame(s, aligning);
+  directStory(layer, s, next, aligning);
   if (!next) {
     if (s.hold?.story) prepare(s.hold.story);
     if (!key) return;

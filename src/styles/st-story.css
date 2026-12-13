@@ -73,7 +73,7 @@
   translate: 0 5%;
   transform-origin: 50% 23%;
 }
-#stStory[data-story="count"]:not([hidden], [data-step="win"]) {
+#stStory[data-story="count"]:not([hidden], [data-step="win"]):has(> img.ready) {
   background: #080e20;
 }
 #stStory > img:not(.ready) {
@@ -89,6 +89,7 @@
 }
 #stStory > b {
   position: absolute;
+  z-index: 1;
   inset: 0.72cqw 0 auto;
   line-height: 7.5cqw;
   font-size: 4.5cqw;

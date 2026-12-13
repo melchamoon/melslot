@@ -42,3 +42,21 @@ jobs:
           e2e/signal.spec.ts e2e/guide-lamps.spec.ts e2e/reel-signal.spec.ts
           e2e/encore-art.spec.ts e2e/encore-story.spec.ts e2e/rush-art.spec.ts e2e/session-names.spec.ts
           e2e/stage-camera.spec.ts e2e/lever-roll.spec.ts e2e/stage-location.spec.ts e2e/verdict-backdrop.spec.ts
+
+  motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Chrome motion tests
+        run: |
+          set -- e2e/normal-atmosphere.spec.ts e2e/st-cut.spec.ts
+          for spec in "$@"; do
+            test -f "$spec" || { echo "Missing test file: $spec" >&2; exit 1; }
+          done
+          npm run e2e -- --project=chrome "$@"

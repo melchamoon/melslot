@@ -1,0 +1,296 @@
+@import "./normal-park.css";
+@import "./normal-lights.css";
+
+/* One plane beneath the characters' HUD, moving with the image, not the
+   viewport. Each pass ends out of shot or invisible before starting over. */
+.normal-atmosphere {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.normal-atmosphere > div {
+  position: absolute;
+}
+#backdrop[data-camera="paused"] .normal-atmosphere > div,
+main[inert] .normal-atmosphere > div {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .normal-atmosphere {
+    display: none;
+  }
+}
+
+/* After school. The window ends at 20% of the picture. Two swifts bank
+   across the sunset just above the skyline, behind the wooden sash. */
+.evening-cloud {
+  top: 39%;
+  left: 0;
+  width: 12%;
+  height: 13%;
+  background:
+    radial-gradient(ellipse 45% 40% at 46% 44%, #fffbeb9e, transparent),
+    radial-gradient(ellipse 35% 20% at 66% 58%, #ffe4c382, transparent),
+    radial-gradient(ellipse 36% 16% at 30% 63%, #fff9d6c2, transparent);
+  animation: sunset-drift 18s ease-in-out -4s infinite alternate;
+}
+@keyframes sunset-drift {
+  from {
+    transform: translateX(-42%);
+    opacity: 0.68;
+  }
+  to {
+    transform: translateX(63%);
+    opacity: 0.95;
+  }
+}
+.distant-swift,
+.trailing-swift {
+  left: 0;
+  top: 45%;
+  width: 2.3cqw;
+  height: 0.87cqw;
+  background: #63505d;
+  clip-path: polygon(
+    0 0,
+    28% 13%,
+    49% 59%,
+    73% 24%,
+    100% 22%,
+    73% 49%,
+    47% 100%,
+    25% 39%
+  );
+  animation: fly-home 12.8s linear -2.75s infinite;
+}
+.trailing-swift {
+  top: 40%;
+  width: 1.6cqw;
+  height: 0.65cqw;
+  animation-delay: -2.1s;
+}
+@keyframes fly-home {
+  0% {
+    opacity: 0;
+    transform: translate(-3cqw, 2.5cqw) rotate(9deg);
+  }
+  8% {
+    opacity: 0.59;
+    transform: translate(2cqw, 0.7cqw) rotate(-7deg);
+  }
+  16% {
+    opacity: 0.7;
+    transform: translate(7cqw, 0) rotate(9deg);
+  }
+  24% {
+    opacity: 0.69;
+    transform: translate(12cqw, -1.3cqw) rotate(-8deg);
+  }
+  32% {
+    opacity: 0.5;
+    transform: translate(16.3cqw, -3.3cqw) rotate(-13deg);
+  }
+  35%,
+  100% {
+    opacity: 0;
+    transform: translate(17.45cqw, -3.6cqw) rotate(-9deg);
+  }
+}
+/* Late light catches motes inside the window, then the brushed cymbal. */
+.sun-dust {
+  left: 31%;
+  top: 51%;
+  width: 0.4cqw;
+  height: 0.4cqw;
+  border-radius: 50%;
+  color: #ffe8a6b8;
+  background: currentColor;
+  box-shadow:
+    5cqw 8cqw 0.24cqw,
+    0.6cqw 4cqw 0.13cqw,
+    8.1cqw 1.8cqw 0.11cqw,
+    4cqw -3cqw 0.23cqw;
+  animation: window-motes 8.5s ease-in-out -5.7s infinite;
+}
+@keyframes window-motes {
+  0% {
+    opacity: 0;
+    transform: translate(1cqw, 10cqw) rotate(5deg);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(-1cqw, 3cqw) rotate(-7deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, -4cqw) rotate(2deg);
+  }
+}
+.brass-glint {
+  left: 2%;
+  top: 94%;
+  width: 7%;
+  height: 8%;
+  background:
+    radial-gradient(ellipse 56% 14% at 50% 47%, #fff7cbcc, transparent),
+    radial-gradient(ellipse 30% 50%, #ffdc8077, transparent);
+  animation: cymbal-light 7.3s ease-in-out -3.5s infinite;
+}
+@keyframes cymbal-light {
+  0%,
+  66%,
+  100% {
+    opacity: 0;
+    transform: translate(-2cqw, -1.3cqw) rotate(11deg);
+  }
+  26% {
+    opacity: 0.86;
+    transform: translate(4cqw, 0) rotate(14deg);
+  }
+  53% {
+    opacity: 0;
+    transform: translate(11cqw, 1.6cqw) rotate(18deg);
+  }
+}
+
+/* Arcade street. The headlights and their long reflection follow the
+   vanishing point on the wet lane. The guard rail is to their right. */
+.street-headlights,
+.street-reflection {
+  left: 27%;
+  top: 54%;
+  width: 9cqw;
+  height: 3.4cqw;
+  background:
+    radial-gradient(ellipse 8% 12% at 27% 50%, #fffec7, transparent),
+    radial-gradient(ellipse 8% 12% at 73% 50%, #fffec7, transparent),
+    radial-gradient(ellipse 29% 48% at 27% 50%, #ffcc7ead, transparent),
+    radial-gradient(ellipse 29% 48% at 73% 50%, #ffcc7ead, transparent);
+  animation: passing-car 10.9s linear -2.4s infinite;
+}
+.street-reflection {
+  top: 60%;
+  height: 7.7cqw;
+  background:
+    radial-gradient(ellipse 12% 47% at 27% 48%, #ffe3a1ad, transparent),
+    radial-gradient(ellipse 12% 47% at 73% 48%, #ffda8b99, transparent);
+  mask-image: repeating-linear-gradient(
+    176deg,
+    #0006,
+    #000 8%,
+    #000b 11%,
+    #0002 12%
+  );
+  transform-origin: center top;
+}
+@keyframes passing-car {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  9% {
+    opacity: 0.68;
+    transform: translate(-2.2cqw, 0.6cqw) scale(0.46);
+  }
+  23% {
+    opacity: 0.92;
+    transform: translate(-9.6cqw, 2.55cqw) scale(0.87);
+  }
+  35% {
+    opacity: 0.95;
+    transform: translate(-22cqw, 5.4cqw) scale(1.45);
+  }
+  46%,
+  100% {
+    opacity: 0;
+    transform: translate(-43cqw, 9.3cqw) scale(2.4);
+  }
+}
+.awning-drip {
+  left: 12%;
+  top: 36%;
+  width: 0.23cqw;
+  height: 1.7cqw;
+  background: linear-gradient(transparent, #ffeecddd);
+  border-radius: 50%;
+  animation: pavement-drop 5.9s cubic-bezier(0.54, 0.04, 0.86, 0.34) -1s
+    infinite;
+}
+@keyframes pavement-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  5% {
+    opacity: 0.7;
+  }
+  18% {
+    opacity: 0.84;
+    transform: translateY(20.5cqw);
+  }
+  19%,
+  100% {
+    opacity: 0;
+    transform: translateY(20.5cqw);
+  }
+}
+.road-ripple {
+  top: 74.5%;
+  left: 7.5%;
+  width: 9%;
+  height: 3%;
+  border-radius: 50%;
+  border: 0.19cqw solid #fff2bc;
+  box-shadow:
+    0 0 0.27cqw #ffefcc8f,
+    inset 0 0 0.6cqw #fff48659;
+  animation: wet-surface 5.9s ease-out -1s infinite;
+}
+@keyframes wet-surface {
+  0%,
+  18% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  20% {
+    opacity: 0.7;
+    transform: scale(0.2);
+  }
+  41%,
+  100% {
+    opacity: 0;
+    transform: scale(1.24);
+  }
+}
+.shop-glass {
+  right: 0;
+  top: 14%;
+  width: 4.8%;
+  height: 44%;
+  background: linear-gradient(
+    165deg,
+    transparent 12%,
+    #fff3c3b0 26%,
+    transparent 44%,
+    #ffeddc55 51%,
+    transparent 56%
+  );
+  animation: shop-passing 10.9s ease-in-out -2.4s infinite;
+}
+@keyframes shop-passing {
+  0%,
+  16% {
+    opacity: 0;
+    transform: translateY(-13%);
+  }
+  33% {
+    opacity: 0.72;
+    transform: translateY(32%);
+  }
+  49%,
+  100% {
+    opacity: 0;
+    transform: translateY(55%);
+  }
+}

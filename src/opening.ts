@@ -38,6 +38,7 @@ export function showDemo(s: GameState, force: Flag | "") {
     video = document.createElement("video");
     video.className = "attract";
     video.playsInline = true;
+    video.defaultMuted = true;
     video.muted = true;
     video.setAttribute("aria-hidden", "true");
     video.hidden = true;

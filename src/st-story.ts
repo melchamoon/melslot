@@ -22,12 +22,12 @@ export const stories = {
     win: "拍が戻った！",
     miss: "拍を見失った…",
     build: [
-      ["N", "停電？　音が消えた！", "スティックの音を聴いて！"],
-      ["M", "カッ、カッ。聴こえる？", "うん、こっちにも届いた！"],
-      ["N", "客席からも手拍子が！", "みんなで拍を刻もう！"],
-      ["M", "もう少し大きく叩くよ！", "私も足で数えるね！"],
+      ["N", "停電？　音が消えた！", "スティックの音、聴いて！"],
+      ["M", "カッ、カッ。届く？", "もう一度！　今の速さで！"],
+      ["N", "待って、客席からも…", "手拍子だ！　借りるね！"],
+      ["M", "手、震えてきちゃった。", "隣にいるよ。顔を上げて！"],
     ],
-    final: ["M", "いち、に、さん…！", "次の拍で入るよ！"],
+    final: ["M", "いち、に、さん…！", "次の拍、信じるよ！"],
   },
   answer: {
     title: "アドリブの応酬",
@@ -36,12 +36,12 @@ export const stories = {
     win: "ソロがつながった！",
     miss: "返しが一拍遅れた…",
     build: [
-      ["N", "ギターソロ、受けてみて！", "アドリブ勝負だね！"],
-      ["N", "今の三連、返せる？", "タタタッ！　どう？"],
-      ["M", "次は裏から叩くよ！", "じゃあ私も裏から！"],
-      ["N", "弦を弾いたら交代ね！", "その音、逃さないよ！"],
+      ["N", "このソロ、返せる？", "その挑戦、受けた！"],
+      ["N", "一音、余らせたよ。", "そこにスネアだ！"],
+      ["M", "今度は私から！　裏拍！", "ふふっ、そう来たか！"],
+      ["N", "指が追いつかない…！", "走っていいよ、拾うから！"],
     ],
-    final: ["N", "ラストのソロ、いくよ！", "スネアで返す！"],
+    final: ["N", "最後のソロ、いくよ！", "その先は私の番！"],
   },
   unison: {
     title: "最後のユニゾン",
@@ -50,14 +50,44 @@ export const stories = {
     win: "一音に重なった！",
     miss: "最後の音がずれた…",
     build: [
-      ["M", "最後の一音、二人で！", "目を合わせていこう！"],
-      ["N", "私の右手、見える？", "うん、ピックの先まで！"],
-      ["M", "息を吸うのも一緒にね。", "すうっ…、ふたりで。"],
-      ["N", "客席が静かになったね。", "二人の音で埋めよう！"],
+      ["M", "あの日、外したラスト…", "今日こそ、二人で！"],
+      ["N", "ピックの先、見える？", "うん。目、離さないよ。"],
+      ["M", "息まで合わせよう。", "すうっ……今、同じ。"],
+      ["N", "会場が静かになった。", "ここに、私たちの音を。"],
     ],
-    final: ["M", "スティックを下ろしたら…", "せーのっ！"],
+    final: ["M", "ナギ、私を見て！", "せーのっ！"],
   },
 } as const satisfies Record<HoldStory, Scene>;
+
+// Keep each line short enough for a single bubble. The guitarist's route
+// shares the same cue order, so a close-up always follows its speaker.
+type Reprise = readonly [string, string];
+const guitar = {
+  count: [
+    ["アンプが…真っ暗だ！", "ナギ、私の音を追って！"],
+    ["カッ、カッ。聴こえる？", "もう少しだけ、強く！"],
+    ["今、後ろでも鳴った！", "みんな、手を貸して！"],
+    ["速くなってるかも…", "大丈夫。こっちを見て。"],
+    ["いち、に……今！", "この一音から戻す！"],
+  ],
+  answer: [
+    ["このフレーズ、覚えてる？", "初めて組んだ日の！"],
+    ["あの頃より速いよ。", "私だって！　聴いてて！"],
+    ["ここでタムを回す！", "じゃあ私は弾き上げる！"],
+    ["まだ先があるんだ。", "まさか、あの連打？"],
+    ["続き、預けたよ！", "絶対、落とさない！"],
+  ],
+  unison: [
+    ["この曲が終わったら…", "笑って、二人で帰ろう。"],
+    ["もう手がくたくただよ。", "じゃ、最後は一発だけ！"],
+    ["目が合ったら、吸って。", "ふふ、息まで一緒だ。"],
+    ["もう客席も見えない。", "私の合図だけ見て。"],
+    ["今度こそ、ぴったりに！", "うん。せーのっ！"],
+  ],
+} as const satisfies Record<
+  HoldStory,
+  readonly [Reprise, Reprise, Reprise, Reprise, Reprise]
+>;
 
 export function storyTurn(s: GameState) {
   const h = s.hold;
@@ -88,9 +118,12 @@ export function storyLine(s: GameState) {
   const turn = storyTurn(s);
   if (!turn?.beat) return undefined;
   const story = stories[turn.story];
-  const [lead, call, answer] = turn.final
-    ? story.final
-    : story.build[turn.beat - 1];
+  const exchange = turn.final ? story.final : story.build[turn.beat - 1];
+  const [lead] = exchange;
+  const [call, answer] =
+    s.track === "guitar"
+      ? guitar[turn.story][turn.final ? 4 : turn.beat - 1]
+      : [exchange[1], exchange[2]];
   const reply = !s.spin || s.spin.stopped.length >= 2;
   if (!reply) return { text: call, speaker: lead };
   return { text: answer, speaker: lead === "M" ? "N" : "M" } as const;

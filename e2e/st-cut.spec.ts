@@ -1,0 +1,260 @@
+import type { Page } from "@playwright/test";
+import { initial } from "../src/engine/game.ts";
+import type { GameState, HoldStory } from "../src/engine/types.ts";
+import { finishReveal } from "./award-controls.ts";
+import { expect, test } from "./fixtures.ts";
+
+const moment = "#stStory .st-moment";
+
+async function arrive(
+  page: Page,
+  story: HoldStory,
+  phase: "intro" | "main" | "st",
+  mode: GameState["moviesMode"] = "all",
+) {
+  const game: GameState = {
+    ...initial(),
+    mode: "rush",
+    phase,
+    games: 80,
+    at: 1,
+    left: 4,
+    points: 125,
+    track: phase === "main" ? "guitar" : "drum",
+    moviesMode: mode,
+    hold: { total: 2, left: 2, part: -1, prize: "", pending: true, story },
+  };
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript((s) => {
+    Math.random = () => 0.98;
+    if (!localStorage.getItem("melslot.v1"))
+      localStorage.setItem(
+        "melslot.v1",
+        JSON.stringify({ s, levels: {}, sound: false }),
+      );
+    // Observe the real asynchronous decodes without preloading test images.
+    const decode: typeof HTMLImageElement.prototype.decode =
+      Object.getOwnPropertyDescriptor(
+        HTMLImageElement.prototype,
+        "decode",
+      )!.value;
+    const shots = new Set<string>();
+    HTMLImageElement.prototype.decode = async function () {
+      await decode.call(this);
+      if (/\/assets\/cut-.+[.]jpg$/.test(this.src)) {
+        shots.add(this.src);
+        document.documentElement.dataset.cutsDecoded = String(shots.size);
+      }
+    };
+  }, game);
+  const now = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  // The page clock controls the reversal, not compositor animations. Hold
+  // the latter so a busy runner can inspect even the shortest light cue.
+  await page.addStyleTag({
+    content: `
+    .st-moment, .st-moment *, .st-moment *::before, .st-moment *::after {
+      animation-play-state: paused !important;
+    }
+  `,
+  });
+  await page.keyboard.press("Space");
+  await expect(page.locator(moment)).toHaveCount(0);
+  if (await page.locator(".frame[data-reveal]").count())
+    await finishReveal(page, "paused");
+  await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
+}
+
+async function shotAtMidpoint(page: Page, close: string) {
+  const cut = page.locator(moment);
+  await expect(cut).toHaveCount(1);
+  await expect(cut).toHaveAttribute("aria-hidden", "true");
+  await expect(cut).toHaveCSS("pointer-events", "none");
+  await expect(cut).toHaveAttribute("data-face", close);
+  const result = await cut.evaluate((el) => {
+    const band = el.querySelector(".st-glance")!;
+    const moves = el.getAnimations({ subtree: true });
+    const duration = Number(el.getAnimations()[0].effect!.getTiming().duration);
+    function sample(fraction: number) {
+      // Keep the short zoom and each delayed stroke on the same timeline.
+      for (const entry of moves) entry.currentTime = fraction * duration;
+      const style = getComputedStyle(band);
+      return [style.translate, style.scale, style.clipPath];
+    }
+    const before = sample(0);
+    const middle = sample(0.5);
+    const box = band.getBoundingClientRect();
+    const top = document.querySelector("#stStory > b")!.getBoundingClientRect();
+    const edges = [
+      ...document.querySelectorAll(
+        ".lyric:not(:empty), .lyric b, #points, #suspense",
+      ),
+    ].filter((node) => node.getClientRects().length);
+    return {
+      image: getComputedStyle(band, "::before").backgroundImage,
+      visible: getComputedStyle(el).opacity,
+      upright:
+        getComputedStyle(band).transform === "none" &&
+        getComputedStyle(band, "::before").transform === "none",
+      before,
+      middle,
+      clear:
+        box.top >= top.bottom &&
+        edges.every((item) => item.getBoundingClientRect().top > box.bottom),
+    };
+  });
+  expect(result.image).toContain("cut-" + close + ".jpg");
+  expect(result.visible).toBe("1");
+  expect(result.upright).toBe(true);
+  expect(result.before).not.toEqual(result.middle);
+  expect(result.clear).toBe(true);
+}
+
+for (const [phase, story, lever, first, reply] of [
+  ["intro", "count", "search", "", "drum"],
+  ["main", "answer", "strum", "string", "drum"],
+  ["st", "unison", "cross", "drum", "string"],
+] as const) {
+  test(
+    phase +
+      "の" +
+      story +
+      "。各停止と視線が連動し、320pxで台詞とポイントを覆わない",
+    async ({ page }, info) => {
+      await arrive(page, story, phase);
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-cuts-decoded",
+        "3",
+      );
+      const cut = page.locator(moment);
+      await expect(cut).toHaveAttribute("data-light", lever);
+      await expect(page.locator("#points b")).toHaveText("125/1000 pt");
+      if (phase === "main")
+        await expect(page.locator(".lyric")).toContainText(
+          "このフレーズ、覚えてる？",
+        );
+      await page.keyboard.press("3");
+      if (first) await shotAtMidpoint(page, first);
+      else {
+        await expect(cut).toHaveAttribute("data-light", "knock");
+        await expect(cut.locator(".st-glance")).toHaveCount(0);
+      }
+      await page.keyboard.press("1");
+      await shotAtMidpoint(page, reply);
+      await expect(page.locator(".lyric b")).toHaveAttribute(
+        "data-speaker",
+        reply === "drum" ? "M" : "N",
+      );
+      await page
+        .locator(".lcd")
+        .screenshot({ path: info.outputPath(story + "-reply.png") });
+      await page.keyboard.press("2");
+      if (story === "unison") await shotAtMidpoint(page, "duo");
+      else await expect(cut.locator(".st-glance")).toHaveCount(0);
+      await expect(page.locator("#stStory")).toHaveAttribute("data-step", "1");
+      await page.keyboard.press("Space");
+      await expect(page.locator("#stStory")).toHaveAttribute(
+        "data-step",
+        "final",
+      );
+      for (const key of "123") await page.keyboard.press(key);
+      await expect(page.locator("#suspense")).toBeVisible();
+      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
+      await expect(
+        page.locator(
+          "#failure:visible, #awardArt:visible, [data-tone=rainbow]",
+        ),
+      ).toHaveCount(0);
+      if (story === "unison") {
+        await shotAtMidpoint(page, "duo");
+        await page
+          .locator(".lcd")
+          .screenshot({ path: info.outputPath("unison-duo.png") });
+      }
+      await expect(cut).toHaveCount(1);
+      await page.keyboard.press("Space");
+      await expect(page.locator("#failure")).toBeVisible();
+      await expect(cut).toHaveCount(0);
+    },
+  );
+}
+
+test("画像の到着が遅れたら光だけ。その場で絵を差し替えず、次の合図から使う", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const pending = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route("**/cut-string.jpg", async (route) => {
+    await pending;
+    await route.continue();
+  });
+  try {
+    await arrive(page, "answer", "main");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-cuts-decoded",
+      "2",
+    );
+    await page.keyboard.press("1");
+    await expect(page.locator(".st-glance")).toHaveCount(0);
+    await expect(page.locator(moment)).toHaveAttribute("data-light", "strum");
+  } finally {
+    release();
+  }
+  await expect(page.locator("html")).toHaveAttribute("data-cuts-decoded", "3");
+  await expect(page.locator(".st-glance")).toHaveCount(0);
+  await page.keyboard.press("2");
+  await shotAtMidpoint(page, "drum");
+  await page.keyboard.press("3");
+  await page.keyboard.press("Space");
+  await page.keyboard.press("1");
+  await shotAtMidpoint(page, "string");
+});
+
+test("連打と復帰では過去のカットが残らない。途中の静止画に戻っても新しい入力は有効", async ({
+  page,
+}) => {
+  await arrive(page, "unison", "st");
+  await expect(page.locator("html")).toHaveAttribute("data-cuts-decoded", "3");
+  const cut = page.locator(moment);
+  await page.keyboard.press("1");
+  const first = await cut.elementHandle();
+  await page.keyboard.press("2");
+  expect(await first?.evaluate((node) => node.isConnected)).toBe(false);
+  await shotAtMidpoint(page, "string");
+  await page.click("#menu");
+  await page.click("#ok");
+  await expect(cut).toHaveCount(0);
+  await page.reload();
+  await expect(cut).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(1);
+  await expect(page.locator("html")).toHaveAttribute("data-cuts-decoded", "3");
+  await page.addStyleTag({
+    content: ".st-moment { animation-play-state: paused !important }",
+  });
+  await page.keyboard.press("3");
+  await expect(cut).toHaveAttribute("data-face", "duo");
+  await cut.evaluate((el) => el.getAnimations()[0].finish());
+  await expect(cut).toHaveCount(0);
+});
+
+for (const mode of ["major", "off", "reduce"] as const) {
+  test(
+    mode + "は台詞と青枠を維持しカットや光の移動を増やさない",
+    async ({ page }) => {
+      if (mode === "reduce")
+        await page.emulateMedia({ reducedMotion: "reduce" });
+      await arrive(page, "unison", "st", mode === "reduce" ? "all" : mode);
+      for (const key of "123") {
+        await page.keyboard.press(key);
+        await expect(page.locator(moment)).toHaveCount(0);
+      }
+      await expect(page.locator(".lyric")).toContainText("今日こそ、二人で！");
+      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
+      await expect(page.locator("#stStory > img.ready")).toBeVisible();
+    },
+  );
+}

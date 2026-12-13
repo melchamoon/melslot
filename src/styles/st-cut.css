@@ -1,0 +1,317 @@
+/* One short exposure per accepted input. The title, point meter, and
+   dialogue stay in front of the highlights and are never transformed. */
+.st-moment {
+  --ink: #80d9ff;
+  --across: 1;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+  animation: st-moment var(--shot-time) linear both;
+}
+.st-moment[data-side="right"] {
+  --across: -1;
+}
+.st-moment[data-light="strum"] {
+  --ink: #84ffda;
+}
+.st-moment[data-light="cross"] {
+  --ink: #ffcf67;
+}
+.st-moment[data-face] {
+  background: radial-gradient(ellipse at 50% 37%, transparent 35%, #060c23ab);
+}
+/* Dim the other mouth under a solo close-up. The dialogue and its badge
+   sit outside the story layer and remain at full intensity. */
+.st-moment[data-face]:not([data-face="duo"]) {
+  background:
+    linear-gradient(
+      180deg,
+      #050b2280,
+      transparent 36%,
+      #070c23ee 55% 64%,
+      #070c2375 86%
+    ),
+    radial-gradient(ellipse at 50% 37%, transparent 35%, #060c23aa);
+}
+.st-moment > i {
+  position: absolute;
+}
+.st-moment > i::before,
+.st-moment > i::after {
+  content: "";
+  position: absolute;
+}
+@keyframes st-moment {
+  from {
+    opacity: 0;
+  }
+  8%,
+  73% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Keep the image upright inside the oblique matte. Its glossy rim passes
+   the audience before the close-up settles, then trails off the edge. */
+.st-glance {
+  --eyes: 58%;
+  --edge: #ff8571;
+  --span: 88%;
+  --mask: polygon(0 13%, 100% 0, 91% 87%, 0 100%);
+  --enter: polygon(0 46%, 0 46%, 0 54%, 0 54%);
+  --leave: polygon(100% 42%, 100% 42%, 100% 43%, 100% 43%);
+  left: 0;
+  top: 9cqw;
+  width: var(--span);
+  height: 24.6cqw;
+  clip-path: var(--mask);
+  overflow: hidden;
+  background: linear-gradient(
+    100deg,
+    var(--edge) 20%,
+    #fff8e3 63%,
+    var(--ink) 93%
+  );
+  box-shadow: inset 0 0 0 0.12cqw #fff;
+  animation: st-wipe var(--shot-time) cubic-bezier(0.16, 0.62, 0.21, 1) both;
+}
+.st-moment[data-face="string"] .st-glance {
+  --edge: #6cbfff;
+  --eyes: 21%;
+  --mask: polygon(0 0, 100% 13%, 100% 100%, 9% 87%);
+  --enter: polygon(100% 46%, 100% 46%, 100% 54%, 100% 54%);
+  --leave: polygon(0 42%, 0 42%, 0 43%, 0 43%);
+  left: auto;
+  right: 0;
+}
+.st-moment[data-face="duo"] .st-glance {
+  --span: 100%;
+  --eyes: 42%;
+  --edge: #ffe492;
+  --mask: polygon(0 9%, 100% 0, 100% 91%, 0 100%);
+  --enter: polygon(42% 50%, 58% 50%, 58% 50%, 42% 50%);
+  --leave: polygon(0 54%, 100% 45%, 100% 46%, 0 55%);
+}
+.st-glance::before {
+  inset: 0.53cqw 0;
+  clip-path: var(--mask);
+  background:
+    linear-gradient(90deg, #1d0b2d52, transparent 16% 84%, #07051d54),
+    var(--still) 50% var(--eyes) / cover no-repeat;
+  transform-origin: 50% 50%;
+  animation: st-close calc(var(--shot-time) * 0.22) ease-out;
+}
+.st-glance::after {
+  inset: 0;
+  background: linear-gradient(
+    113deg,
+    transparent 39%,
+    #fff3 50%,
+    #fff7 52%,
+    transparent 55%
+  );
+  animation: st-glint var(--shot-time) linear both;
+}
+@keyframes st-wipe {
+  from {
+    clip-path: var(--enter);
+  }
+  23%,
+  79% {
+    clip-path: var(--mask);
+  }
+  to {
+    clip-path: var(--leave);
+  }
+}
+@keyframes st-close {
+  from {
+    transform: scale(1.15) translateX(calc(var(--across) * -3%));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes st-glint {
+  0%,
+  22% {
+    translate: calc(var(--across) * -80%) 0;
+  }
+  68%,
+  100% {
+    translate: calc(var(--across) * 80%) 0;
+  }
+}
+
+/* A searchlight narrows on the crossed tips. Each audible count is
+   answered by two staggered, cool rings in the dark. */
+.st-ray {
+  inset: 0;
+  color: var(--ink);
+}
+[data-light="search"] > .st-ray {
+  background: radial-gradient(
+    ellipse at 50% 35%,
+    transparent 13%,
+    #020721c9 70%
+  );
+  animation: st-blackout var(--shot-time) ease-out both;
+}
+[data-light="search"] > .st-ray::before,
+[data-light="search"] > .st-ray::after {
+  inset: -7% 36% -32%;
+  background: linear-gradient(180deg, #dffaff91, #6dcfff1a 64%, transparent);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  transform-origin: center top;
+  animation: st-search var(--shot-time) ease-in-out both;
+}
+[data-light="search"] > .st-ray::after {
+  --across: -1;
+}
+[data-light="search"] > .st-ray::before {
+  --across: 1;
+}
+@keyframes st-blackout {
+  15% {
+    opacity: 0.92;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes st-search {
+  from {
+    rotate: calc(var(--across) * 51deg);
+  }
+  62% {
+    rotate: calc(var(--across) * 9deg);
+  }
+  to {
+    rotate: calc(var(--across) * 18deg);
+  }
+}
+[data-light="knock"] > .st-ray::before,
+[data-light="knock"] > .st-ray::after {
+  inset: 9.6cqw auto auto 51%;
+  translate: -50% -50%;
+  width: 47cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0.34cqw solid #e7f8ff;
+  box-shadow:
+    0 0 0.8cqw currentColor,
+    inset 0 0 1.2cqw currentColor;
+  animation: st-knock var(--shot-time) cubic-bezier(0.15, 0.59, 0.33, 1) both;
+}
+[data-light="knock"] > .st-ray::after {
+  animation-delay: calc(var(--shot-time) * 0.19);
+  animation-duration: calc(var(--shot-time) * 0.81);
+  border-width: 0.13cqw;
+}
+@keyframes st-knock {
+  from {
+    scale: 0.06;
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.95;
+  }
+  to {
+    scale: 2.28;
+    opacity: 0;
+  }
+}
+
+/* A plucked chord follows the rising line of the guitar neck. The
+   drummer's answer travels back across the stage in the other direction. */
+[data-light="strum"] > .st-ray {
+  transform: skewY(-15deg);
+}
+[data-light="strum"] > .st-ray::before,
+[data-light="strum"] > .st-ray::after {
+  inset: 58% 1% auto;
+  height: 0.38cqw;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    currentColor 25%,
+    #fff 50%,
+    transparent 99%
+  );
+  box-shadow:
+    0 0 0.6cqw currentColor,
+    0 -1cqw 0.16cqw currentColor,
+    0 1.1cqw 0.22cqw currentColor;
+  animation: st-pluck var(--shot-time) cubic-bezier(0.2, 0.55, 0.41, 1) both;
+}
+[data-light="strum"] > .st-ray::after {
+  top: 48%;
+  animation-duration: calc(var(--shot-time) * 0.86);
+  animation-delay: calc(var(--shot-time) * 0.14);
+  opacity: 0.54;
+}
+@keyframes st-pluck {
+  from {
+    translate: calc(var(--across) * -103%) 1cqw;
+  }
+  46% {
+    translate: 0 -0.46cqw;
+  }
+  54% {
+    translate: 0 0.31cqw;
+  }
+  to {
+    translate: calc(var(--across) * 108%) 0;
+  }
+}
+
+/* Two warm spotlights cross on the shared downbeat. Their intersection
+   is centred between the players rather than on either portrait. */
+[data-light="cross"] > .st-ray {
+  background: radial-gradient(ellipse at 50% 44%, #ffeaba82, transparent 56%);
+}
+[data-light="cross"] > .st-ray::before,
+[data-light="cross"] > .st-ray::after {
+  inset: -52% auto -15% 48.5%;
+  width: 3%;
+  background: linear-gradient(90deg, transparent, #fff9d4aa 55%, transparent);
+  border-left: 0.26cqw solid currentColor;
+  box-shadow:
+    -0.93cqw 0 0.25cqw -0.9cqw currentColor,
+    0 0 1.3cqw currentColor;
+  animation: st-cross var(--shot-time) cubic-bezier(0.17, 0.51, 0.34, 0.99) both;
+}
+[data-light="cross"] > .st-ray::before {
+  --across: 1;
+}
+[data-light="cross"] > .st-ray::after {
+  --across: -1;
+}
+@keyframes st-cross {
+  from {
+    transform: translateX(calc(var(--across) * 49cqw))
+      rotate(calc(var(--across) * 36deg));
+  }
+  52% {
+    transform: translateX(0) rotate(calc(var(--across) * 47deg));
+  }
+  to {
+    transform: translateX(calc(var(--across) * -12cqw))
+      rotate(calc(var(--across) * 64deg));
+    opacity: 0;
+  }
+}
+
+main[data-calm] .st-moment {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-moment {
+    display: none;
+  }
+}

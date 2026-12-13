@@ -1,0 +1,201 @@
+/* The curved path recedes behind the lamp. Keep the moving pool strictly
+   to the left of the post and the people seated on the bench. */
+.lantern-pool {
+  left: -6%;
+  top: 73%;
+  width: 26%;
+  height: 14%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 46% 33% at 63% 37%, #ffdb9257, transparent),
+    radial-gradient(ellipse 33% 18% at 32% 67%, #ffbe7350, transparent);
+  animation: canopy-shadow 5.7s ease-in-out -1.4s alternate infinite;
+}
+@keyframes canopy-shadow {
+  from {
+    opacity: 0.38;
+    transform: translate(0, -2%) rotate(-9deg);
+  }
+  48% {
+    opacity: 0.82;
+    transform: translate(5%, 5%) rotate(-16deg);
+  }
+  to {
+    opacity: 0.55;
+    transform: translate(1%, 4%) rotate(-13deg);
+  }
+}
+
+/* A small leaf drops in the distant trees. A nearer one turns through the
+   amber pool. Separate flights rather than a uniform particle curtain. */
+.park-leaf,
+.park-leaf-near {
+  top: 14%;
+  left: 13%;
+  width: 1.47cqw;
+  height: 0.78cqw;
+  border-radius: 85% 0 85% 0;
+  background: linear-gradient(156deg, #7c9656 43%, #dfd98b 51%, #6f8344 55%);
+  animation: slope-leaf 11.3s linear -6.7s infinite;
+}
+.park-leaf-near {
+  top: 24%;
+  left: 5%;
+  width: 2.52cqw;
+  height: 1.46cqw;
+  background: linear-gradient(
+    154deg,
+    #a69a50 43%,
+    #f5db85 49%,
+    #968537 53%,
+    #6c682c
+  );
+  animation: path-leaf 9.4s linear -2.2s infinite;
+}
+@keyframes slope-leaf {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(22deg);
+  }
+  11% {
+    opacity: 0.71;
+    transform: translate(2.3cqw, 2.8cqw) rotate(58deg);
+  }
+  23% {
+    opacity: 0.84;
+    transform: translate(7.8cqw, 6.2cqw) rotate(34deg);
+  }
+  35% {
+    opacity: 0.63;
+    transform: translate(8.7cqw, 10.3cqw) rotate(102deg);
+  }
+  52% {
+    opacity: 0.52;
+    transform: translate(4.3cqw, 14.6cqw) rotate(130deg);
+  }
+  65% {
+    opacity: 0.52;
+    transform: translate(3cqw, 19.1cqw) rotate(89deg);
+  }
+  77%,
+  100% {
+    opacity: 0;
+    transform: translate(6cqw, 21.5cqw) rotate(45deg);
+  }
+}
+@keyframes path-leaf {
+  0% {
+    opacity: 0;
+    transform: translate(-4.5cqw, 0) rotate(8deg);
+  }
+  10% {
+    opacity: 0.55;
+    transform: translate(0.3cqw, 2.8cqw) rotate(21deg);
+  }
+  21% {
+    opacity: 0.74;
+    transform: translate(5.7cqw, 5.3cqw) rotate(58deg);
+  }
+  30% {
+    opacity: 0.62;
+    transform: translate(6.8cqw, 8.7cqw) rotate(122deg);
+  }
+  43% {
+    opacity: 0.48;
+    transform: translate(4.2cqw, 13.4cqw) rotate(128deg);
+  }
+  52% {
+    opacity: 0.58;
+    transform: translate(4.8cqw, 17.6cqw) rotate(71deg);
+  }
+  61% {
+    opacity: 0.77;
+    transform: translate(9.6cqw, 21.4cqw) rotate(33deg);
+  }
+  67% {
+    opacity: 0.81;
+    transform: translate(10.8cqw, 23.8cqw) rotate(115deg);
+  }
+  80% {
+    opacity: 0.69;
+    transform: translate(6.8cqw, 28.4cqw) rotate(154deg);
+  }
+  88% {
+    opacity: 0.83;
+    transform: translate(5.8cqw, 31.9cqw) rotate(188deg);
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: translate(5.2cqw, 32.1cqw) rotate(194deg);
+  }
+}
+
+.park-firefly,
+.park-firefly-far {
+  left: 10%;
+  top: 58%;
+  width: 0.61cqw;
+  height: 0.61cqw;
+  border-radius: 50%;
+  color: #faffb2;
+  background: currentColor;
+  box-shadow:
+    0 0 0.5cqw 0.15cqw,
+    0 0 1.26cqw 0.64cqw #c7eb7590;
+  animation: meadow-light 6.7s ease-in-out -1.45s infinite;
+}
+.park-firefly-far {
+  top: 54%;
+  left: 26.2%;
+  width: 0.41cqw;
+  height: 0.41cqw;
+  color: #cbf4b2;
+  animation: far-grove 8.3s ease-in-out -5.82s infinite;
+}
+@keyframes meadow-light {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(-3cqw, 2cqw);
+  }
+  19% {
+    opacity: 0.76;
+    transform: translate(0, 0);
+  }
+  38% {
+    opacity: 0.38;
+    transform: translate(3cqw, 1cqw);
+  }
+  55% {
+    opacity: 0.16;
+    transform: translate(7.4cqw, -1.3cqw);
+  }
+  73% {
+    opacity: 0.93;
+    transform: translate(6cqw, -3.4cqw);
+  }
+  89% {
+    opacity: 0;
+    transform: translate(3.8cqw, -4.6cqw);
+  }
+}
+@keyframes far-grove {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 2cqw);
+  }
+  32% {
+    opacity: 0.61;
+    transform: translate(4cqw, 0);
+  }
+  57% {
+    opacity: 0.24;
+    transform: translate(2.1cqw, -2.8cqw);
+  }
+  72% {
+    opacity: 0.76;
+    transform: translate(-1.6cqw, -1.9cqw);
+  }
+}
