@@ -3,7 +3,10 @@ export default defineConfig({
   testDir: "./e2e",
   workers: 3,
   projects: [
-    { name: "chrome", use: { channel: "chrome" } },
+    {
+      name: "chrome",
+      use: { channel: "chrome", launchOptions: { args: ["--mute-audio"] } },
+    },
     {
       name: "webkit",
       use: {
@@ -13,7 +16,13 @@ export default defineConfig({
         deviceScaleFactor: 2,
       },
     },
-    { name: "firefox", use: { browserName: "firefox" } },
+    {
+      name: "firefox",
+      use: {
+        browserName: "firefox",
+        launchOptions: { firefoxUserPrefs: { "media.volume_scale": "0.0" } },
+      },
+    },
   ],
   use: {
     baseURL: "http://127.0.0.1:4173/",

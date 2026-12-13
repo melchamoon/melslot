@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 const key = "melslot.v1";
 async function play(page, flag, movies = "all") {
   await page.click("#menu");

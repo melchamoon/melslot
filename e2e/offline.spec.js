@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 test("通信がなくてもリロードして動画付きでプレイ", async ({
   page,
   context,

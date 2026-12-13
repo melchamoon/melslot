@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 for (const [width, height] of [
   [320, 568],
   [375, 667],

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 async function spin(page, flag) {
   await page.goto("/");
   await page.click("#fast");

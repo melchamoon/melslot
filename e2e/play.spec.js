@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 test("回転中にリロードしても続きから遊べる", async ({ page }, testInfo) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));

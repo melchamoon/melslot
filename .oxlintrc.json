@@ -1,7 +1,10 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript"],
-  "categories": { "correctness": "error", "suspicious": "error" },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
   "rules": {
     "typescript/no-explicit-any": "error"
   },
@@ -12,5 +15,24 @@
     "playwright-report/**",
     "public/**",
     ".vercel/**"
+  ],
+  "overrides": [
+    {
+      "files": ["e2e/*.spec.*"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@playwright/test",
+                "importNames": ["test"],
+                "message": "テストの音声出力をミュートするため ./fixtures.ts から test を読み込んでください。"
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 test("演出図鑑の解禁と再生でメダル・履歴が変わらない", async ({
   page,
 }, testInfo) => {

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 test("二つ止めた時点で狙う7を表示し、動画を待たずに最後のリールを停止", async ({
   page,
 }, testInfo) => {

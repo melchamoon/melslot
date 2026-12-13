@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 import fs from "node:fs/promises";
 test("途中データを書き出し、読込取消後も元の記録を保持、確認後に復元", async ({
   page,

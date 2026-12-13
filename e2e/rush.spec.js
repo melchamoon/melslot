@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 test("HOLD中の残りゲーム数と昇格をリロード後も維持", async ({
   page,
 }, testInfo) => {

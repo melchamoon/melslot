@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 test("設定内でジャンプ・各21コマの配列を表示し、動画ボタンから1回だけ予約", async ({
   page,
 }, info) => {

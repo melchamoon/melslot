@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 test("完走は動画の終了前に保存。離席で一時停止し、声と映像の後に上位50Gへ戻る", async ({
   page,
 }, info) => {

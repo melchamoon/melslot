@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 test("12発のメトロノームを音声クロックで予約し、測定後に適用した補正値だけを保存する", async ({
   page,
 }, info) => {

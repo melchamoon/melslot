@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 async function choose(page, id) {
   await page.click("#story");
   await page.click("#musicroom");

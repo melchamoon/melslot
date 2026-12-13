@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 test("8小節の進行と最終音、不成功画面を次のレバーで抜ける", async ({
   page,
 }, testInfo) => {

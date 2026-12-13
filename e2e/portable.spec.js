@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 import { pathToFileURL } from "node:url";
 test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   page,

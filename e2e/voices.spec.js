@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 test("ストーリーと押し順に対応したボイスを再生し、ミュートで止める", async ({
   page,
 }) => {

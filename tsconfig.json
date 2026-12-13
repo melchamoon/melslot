@@ -18,6 +18,7 @@
     "src/**/*.ts",
     "tools/**/*.ts",
     "test/**/*.ts",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "e2e/fixtures.ts"
   ]
 }

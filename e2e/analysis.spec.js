@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 test("設定変更・復元後に差枚グラフと設定別の実測値を確認", async ({
   page,
 }, info) => {

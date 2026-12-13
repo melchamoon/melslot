@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 const shot = (page, info, name) =>
   page.screenshot({
     path: "test-results/" + info.project.name + "/" + name + ".png",

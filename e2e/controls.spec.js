@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 const read = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")).s);
 test("最後の3枚を投入後リロードし、下に引くレバーで1回転", async ({
