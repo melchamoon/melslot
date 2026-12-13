@@ -1,0 +1,23 @@
+#!/bin/sh
+
+[ "$1" = prepared ] || exit 0
+
+while read -r old_value new_value ref; do
+    case "$ref" in
+        refs/heads/main)
+            case "$new_value" in
+                *[!0]*) continue ;;
+            esac
+            printf 'melslot: main は削除・改名できません\n' >&2
+            exit 1
+            ;;
+        refs/heads/*)
+            case "$new_value" in
+                *[!0]*) ;;
+                *) continue ;;
+            esac
+            printf 'melslot: main 以外のローカルブランチは作成・更新できません (%s)\n' "$ref" >&2
+            exit 1
+            ;;
+    esac
+done
