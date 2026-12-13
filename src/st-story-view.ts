@@ -1,5 +1,6 @@
 import { element } from "./dom.ts";
 import { asset } from "./files.ts";
+import { showVictory } from "./st-victory.ts";
 import { directStory } from "./st-cut.ts";
 import type { GameState, HoldStory } from "./engine/types.ts";
 import {
@@ -47,7 +48,6 @@ function showFrame(frame: StoryFrame) {
   layer.dataset.step = String(step);
   layer.toggleAttribute("data-v", !!guaranteed);
   heading.textContent = storyTitle(frame);
-  victory.innerHTML = step === "v" ? "<strong>V</strong>確定" : "";
   outcome.textContent = step === "win" ? "成功　" + stories[story].win : "";
   layer.hidden = false;
 }
@@ -55,6 +55,7 @@ function showFrame(frame: StoryFrame) {
 export function showStory(s: GameState, aligning: boolean) {
   const next = storyFrame(s, aligning);
   directStory(layer, s, next, aligning);
+  showVictory(victory, s, next?.step === "v", aligning);
   if (!next) {
     if (s.hold?.story) prepare(s.hold.story);
     if (!key) return;
@@ -63,7 +64,6 @@ export function showStory(s: GameState, aligning: boolean) {
     delete layer.dataset.step;
     delete layer.dataset.story;
     delete layer.dataset.v;
-    victory.replaceChildren();
     outcome.replaceChildren();
     heading.replaceChildren();
     key = "";

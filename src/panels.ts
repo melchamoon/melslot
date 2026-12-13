@@ -12,7 +12,7 @@ import { gallery } from "./gallery.ts";
 import { bindMenu, quickMenu } from "./machine-menu.ts";
 import { resultsPanel } from "./analysis-panel.ts";
 import { trend } from "./trend.ts";
-import { symbolSource } from "./symbols.ts";
+import { showPayouts } from "./payout-guide.ts";
 import { levels, unlock, pad } from "./audio.ts";
 
 const number = (n: number) => n.toLocaleString("ja-JP");
@@ -40,8 +40,7 @@ function runList(s: GameState) {
         const text = r.longest > 0 ? "　最大 " + r.longest + " COMBO" : "";
         return (
           '<div class="run"><b>' +
-          (r.upper ? "上位" : "") +
-          "AT　" +
+          (r.upper ? "上位ライブ　" : "ライブRUSH　") +
           r.chain +
           "連　" +
           number(r.paid) +
@@ -66,13 +65,13 @@ export function showStats(s: GameState, dialog: Dialog, transfer: Action) {
       '<button id="openAnalysis">出玉率・小役・セッション成功率</button>' +
       rows({
         総回転数: number(s.games) + " G",
-        AT間: number(s.since) + " G",
+        ライブRUSH間: number(s.since) + " G",
         セッション突入: number(s.cz) + " 回",
-        AT初当たり: number(s.at) + " 回",
+        ライブRUSH初当たり: number(s.at) + " 回",
         大当たり: number(s.hits) + " 回",
         "DUAL DRIVE": number(s.legends) + " 回",
         和楽器セッション: number(s.extra) + " 回",
-        上位AT: number(s.top) + " 回",
+        上位ライブ突入: number(s.top) + " 回",
         フィナーレ: number(s.movies.finale || 0) + " 回",
         ...(s.live
           ? {
@@ -83,7 +82,7 @@ export function showStats(s: GameState, dialog: Dialog, transfer: Action) {
                 ) + " 枚",
             }
           : {}),
-        最大AT払い出し: number(s.best) + " 枚",
+        ライブ最大払い出し: number(s.best) + " 枚",
         累計借入: number(s.loan) + " 枚",
         ...(debugBuild ? { 強制フラグ使用: number(s.forced) + " 回" } : {}),
       }) +
@@ -117,7 +116,11 @@ export function showStats(s: GameState, dialog: Dialog, transfer: Action) {
   if (!s.history.length) history.textContent = "まだ当選履歴はありません。";
   for (const { g, label, diff } of s.history) {
     const row = document.createElement("div");
-    for (const text of [number(g) + "G", label, signed(diff) + "枚"]) {
+    // Keep imported history intact. Translate old names only in this menu.
+    const caption = label
+      .replace(/上位[ 　]*[aａ][tｔ](?![a-zａ-ｚ])/gi, "上位ライブ")
+      .replace(/(^|[^a-zａ-ｚ])[aａ][tｔ](?![a-zａ-ｚ])/gi, "$1ライブRUSH");
+    for (const text of [number(g) + "G", caption, signed(diff) + "枚"]) {
       const cell = document.createElement("span");
       cell.textContent = text;
       row.append(cell);
@@ -125,54 +128,13 @@ export function showStats(s: GameState, dialog: Dialog, transfer: Action) {
     history.append(row);
   }
 }
-const reelGuide =
-  "<p>セッションで二人が掛け合いを始めたら、次の一音に注目。チェリーは左下段（BARの下）、スイカは右下がりです。最大4コマ引き込みます。</p>" +
-  "<p>ベルは上段、共通ベルは右下がり、リプレイは中段。弱セッション目は中段にリプレイ・リプレイ・花。強セッション目は同じ並びが上段に揃い、左下段にチェリーが止まります。</p>" +
-  "<p>目押しや押し順を外すとそのゲームの払い出しは0枚です。セッションや上乗せの抽選結果は変わりません。7はボーナスの種類を表します。目押しは不要です。</p>";
-function payouts() {
-  return (
-    [
-      [[1], "ベル・共通ベル", "15枚"],
-      [[6], "リプレイ", "再遊技"],
-      [[2], "チェリー", "2枚"],
-      [[4], "スイカ", "5枚"],
-      [[6, 6, 7], "弱セッション目", "1枚"],
-      [[6, 6, 7], "強セッション目", "1枚"],
-      [[2], "中段チェリー", "2枚"],
-      [[0], "赤7", "100枚 / W 200枚"],
-      [[3], "青7", "300枚到達後も加算"],
-      [[3], "上位の青7", "同じ配当・プレミア演出"],
-    ] as const
-  )
-    .map(
-      ([ids, label, amount]) =>
-        '<div class="payout">' +
-        ids.map((i) => '<img alt="" src="' + symbolSource(i) + '">').join("") +
-        "<span>" +
-        label +
-        "</span><b>" +
-        amount +
-        "</b></div>",
-    )
-    .join("");
-}
-function showPayouts(dialog: Dialog, back: Action) {
-  dialog(
-    "配当表",
-    payouts() +
-      reelGuide +
-      "<p>7の枚数はボーナスの払い出し目標です。青7は300枚到達の次のゲームまで上乗せし、押し順ベル以外の小役でさらに継続します。</p>" +
-      '<button id="backToMenu">設定へ戻る</button>',
-  );
-  $("backToMenu").onclick = back;
-}
 const guide =
   '<details id="howto"><summary>遊び方</summary>' +
   "<p>下のイラストか左のレバーをタップすると3枚で回転開始。もう一度タップするたびに、液晶の数字の順でリールが1つ止まります。数字がなければ左から止まります。</p>" +
   "<p>青いボタンやリールを直接タップしても止められます。数字が出たら1→2→3の順で15枚。すべて止めたら、すぐ次のゲームを始められます。</p>" +
   "<p>PCではスペースキーが下のイラストと同じ操作です。1・2・3キーで左・中・右のリールを止められます。</p>" +
   "<p>楽曲やアンコールの動画中もすぐに止められます。動画だけ飛ばすときは液晶をタップしてください。</p>" +
-  "<p>左中段チェリーの確率は1/16,384。通常時はAT直撃かDUAL DRIVE、AT中はダブル以上と1,000ptを獲得。和楽器セッションではDUAL DRIVEへ進みます。</p>" +
+  "<p>左中段チェリーの確率は1/16,384。通常時はライブRUSH直撃かDUAL DRIVE、ST中はダブル以上と1,000ptを獲得。和楽器セッションではDUAL DRIVEへ進みます。</p>" +
   "<h3>LIVE JUDGE</h3><p>STでボーナスが確定したら、次のレバーで1GのLIVE JUDGE。3つのリールを止め、その次のレバーで初めて種類を抽選します。このレバーにはメダルを使いません。</p>" +
   "<p>赤7シングルは100枚、赤7ダブルは200枚固定。どちらも7が揃った次のレバーで払い出しを始めます。</p>" +
   "<p>青7はレバーと3回の停止で、それぞれ5〜50枚を加算。300枚に届いたら次のゲームで終了します。押し順ベル以外の小役を引くと、さらにもう1ゲーム続きます。</p>" +
@@ -185,27 +147,27 @@ const guide =
   "<p>通常時の750G目やレア役で、直接練習に進むこともあります。</p>" +
   "<p>何G目かは右上で確認できます。目盛りの暗い枠はこれから。白は予告なし、青はスキルアップ、緑はフルコンボ、赤はエクセレント。色付きの目盛りが多いほど、とくに赤が出ると期待大！</p>" +
   "<p>後半は、前半最後の「？」は白い光だけになり、下段に後半の目盛りが出ます。最後の花はセッションへの挑戦の印です。成功は曲の最後に判明します。</p>" +
-  "<p>8G目のレバーで楽曲に挑むか、練習を続けて16G目のレバーで勝負。曲名横の★が多いほどチャンス。3Gでクリアすればセッションへ！</p>" +
+  "<p>8G目にそのまま後半の練習へ進むことがあります。楽曲に挑むときは、8G目か16G目を止めた次のレバーでスタート。曲名横の★が多いほどチャンス。3Gでクリアすればセッションへ！</p>" +
   "<p>練習中のレア役でも当選のチャンス。スタンプカードが出たらリプレイ12回で追加抽選。練習中にもう一度当選すると超セッションへ。</p>" +
   "<h3>結果の見方</h3><p>「最後の一音は…!?」などの合図が出たら、次のレバーで結果が分かります。MAX BETだけでは進みません。最初の曲を逃しても「練習継続！」で後半に進むことがあります。</p>" +
   "<p>当選時はリールが逆回転して中段に花が3つ揃います。導光板が水色ならセッション、虹色ならボーナス！ そのまま次のゲームが回り始めます。</p>" +
-  "<h3>セッションの進み方</h3><p>セッションと超セッションは最大8G。当選したら残りの小節を待たず、次のレバーでAT開始の「プロローグBONUS」（100枚）をお知らせします。</p>" +
+  "<h3>セッションの進み方</h3><p>セッションと超セッションは最大8G。当選したら残りの小節を待たず、次のレバーで「プロローグBONUS」（100枚）からライブRUSHが始まります。</p>" +
   "<p>超セッションではリプレイやベルにも注目。強レア役は成功、最終Gは弱レア役でも成功します。ロックは最大3段階。2G続けて同じ奏者が登場すると期待大。FREEZEで成功です。</p>" +
   "<p>和楽器セッションは和太鼓と三味線で最大10Gの合奏。リプレイや弱レア役でチャンス。最終Gの復活はENCORE。「響き合うか…!?」の次のレバーで結果が分かります。</p>" +
-  "<h3>天井と引き戻し</h3><p>AT間の天井は最大850G。初回STで終了すると600G、和楽器セッション失敗後は250Gに短縮。通常ATのアンコールST終了時にも短縮を抽選します。天井22G前は本作独自の最終予告のチャンス。天井は予告中・セッション中も有効です。</p>" +
-  "<p>上位AT終了後、100G以内の当選で上位に復帰。101G目に夜の公園へ進んだら、公園から練習を経て入るセッションの結果まで有効です。</p>" +
+  "<h3>天井と引き戻し</h3><p>ライブRUSH間の天井は最大850G。初回STで終了すると600G、和楽器セッション失敗後は250Gに短縮。通常ライブのアンコールST終了時にも短縮を抽選します。天井22G前は本作独自の最終予告のチャンス。天井は予告中・セッション中も有効です。</p>" +
+  "<p>上位ライブ終了後、100G以内の当選で上位に復帰。101G目に夜の公園へ進んだら、公園から練習を経て入るセッションの結果まで有効です。</p>" +
   "<h3>ライブRUSHの3つのST</h3><p>「プロローグBONUS」100枚の間に、レア役でスキルを抽選します。続く初回ST（20G）でボーナスを引くと前半ST（50G）へ。前半はボーナス後も残りG数を引き継ぎます。アンコールST（10G）はボーナスごとに10Gへ戻ります。</p>" +
-  "<h3>スキルランプ</h3><p>左からリプレイ・チェリー・スイカ・弱セッション目。対応役を引くと点灯中はチャンス、Vならボーナス確定。ドラムはチェリー、ギターはスイカが常時V。上位ATでは両方がVです。</p>" +
+  "<h3>スキルランプ</h3><p>左からリプレイ・チェリー・スイカ・弱セッション目。対応役を引くと点灯中はチャンス、Vならボーナス確定。ドラムはチェリー、ギターはスイカが常時V。上位ライブでは両方がVです。</p>" +
   "<p>アンコールSTでは4つの対応役がすべてLv.1以上。Lv.1のリプレイは50%、レア役は80%で物語へ。どのSTも、V対応役・強セッション目・中段チェリーなら第3停止で金のVが出て、必ず物語に進みます。</p>" +
   "<h3>ストーリー</h3><p>どのSTでも、レバーでリールが逆回転して花が3つ揃うと、2〜5Gの物語が始まります。「消えたカウント」「アドリブの応酬」「最後のユニゾン」の3つの物語があります。</p>" +
   "<p>物語の間はSTの残りG数を保ち、リプレイやレア役で当選・昇格を抽選します。液晶の枠は青→黄→緑→赤。長く続くほど期待大ですが、赤でも確定ではありません。</p>" +
   "<p>決着の次のレバーで結果を1G表示します。外れても、スキルと次回ダブル以上のWは次のボーナスまで残ります。</p>" +
   "<h3>ギフトチェック</h3><p>ボーナスでは100ptごとにギフトを集めて、最後にまとめて開封。白は33%、赤は必ず特典を獲得。Wやスキルのランプをチェックしよう。赤7シングルは全ゲーム、青7とエピソードは最初の5Gが加速状態です。</p>" +
-  "<h3>上位ライブ</h3><p>ボーナスで1,000ptを集めて前半STを終えると和楽器セッションへ。アンコールSTで達成するとボーナス終了後に突入します。和楽器セッションに成功すると全ボーナスが200枚以上の上位ATへ。上位ATでは1,000ptで前半STが復活します。</p>" +
+  "<h3>上位ライブ</h3><p>ボーナスで1,000ptを集めて前半STを終えると和楽器セッションへ。アンコールSTで達成するとボーナス終了後に突入します。和楽器セッションに成功すると全ボーナスが200枚以上の上位ライブへ。上位ライブでは1,000ptで前半STが復活します。</p>" +
   "<h3>DUAL DRIVE</h3><p>通常時やセッション中の中段チェリーの一部、和楽器セッション中の中段チェリー、和楽器セッション成功の一部で特別ライブへ。</p>" +
   "<p>新曲に合わせて7Gの上乗せに挑戦。毎回50枚以上、リプレイは100枚以上、弱セッション目は200枚以上、チェリー・スイカ・強セッション目は300枚以上。レア役は残りG数を減らしません。</p>" +
-  "<p>7つのランプを点灯して専用ボーナスへ。ここでもチェリー、スイカ、強セッション目で枚数を上乗せし、払い出し完了で上位ATかDUAL DRIVE再演へ進みます。</p>" +
-  "<h3>グランドフィナーレ</h3><p>1回のライブで差枚が＋2,400枚以上になり、ボーナスの払い出しを終えると、屋上の花火と新曲「明日の一曲目」が流れます。その後は上位ATの前半ST（50G）へ。1/32でDUAL DRIVEに入ります。</p>" +
+  "<p>7つのランプを点灯して専用ボーナスへ。ここでもチェリー、スイカ、強セッション目で枚数を上乗せし、払い出し完了で上位ライブかDUAL DRIVE再演へ進みます。</p>" +
+  "<h3>グランドフィナーレ</h3><p>1回のライブで差枚が＋2,400枚以上になり、ボーナスの払い出しを終えると、屋上の花火と新曲「明日の一曲目」が流れます。その後は上位ライブの前半ST（50G）へ。1/32でDUAL DRIVEに入ります。</p>" +
   "<p>次の完走までの差枚は、フィナーレが発生した時点から数えます。借りたメダルは差枚に含みません。現在の差枚は遊技データで確認できます。</p>" +
   "<p>実機の公開情報を参考にした独自の抽選です。</p></details>";
 const audioKeys = ["music", "fx"] as const;
@@ -220,7 +182,7 @@ export function settings(
     "遊び方・設定",
     quickMenu(s) +
       guide +
-      "<details><summary>演奏とリズム記録</summary><p>楽曲チャレンジ、セッション、AT、ボーナスで手動停止したときのリズムを記録できます。「遊技データ」の「演奏記録」で確認できます。記録はメダルや抽選に影響しません。</p>" +
+      "<details><summary>演奏とリズム記録</summary><p>楽曲チャレンジ、セッション、ST、ボーナスで手動停止したときのリズムを記録できます。「遊技データ」の「演奏記録」で確認できます。記録はメダルや抽選に影響しません。</p>" +
       "<p>スロットの演出では音楽ゲームの画面は表示しません。譜面を見ながら演奏できるのは、サウンドルームの単独演奏だけです。「金ネームへの道」から「楽曲」を選んでください。</p></details>" +
       '<h3 id="controlTitle" tabindex="-1">操作・演出</h3>' +
       displayMenu() +
@@ -267,7 +229,8 @@ export function settings(
   $("story").onclick = () => gallery(s, dialog, save, sound);
   const back = () => settings(s, dialog, save, sound);
   bindMenu(s, dialog, back);
-  $("payoutTable").onclick = () => showPayouts(dialog, back);
+  $("payoutTable").onclick = () =>
+    showPayouts(dialog, back, s.moviesMode === "all");
   for (const id of ["manualBet", "rhythm", "vibrate"] as const) {
     const input = document.querySelector<HTMLInputElement>("#" + id);
     if (!input) continue;
@@ -292,7 +255,7 @@ export function settings(
   }
   bindChoice("moviesMode", [
     ["all", "すべて再生"],
-    ["major", "セッション・AT・大当たり"],
+    ["major", "セッション・ST・大当たり"],
     ["off", "再生しない"],
   ]);
   bindChoice("subtitles", [

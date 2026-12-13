@@ -1,0 +1,140 @@
+<svg class="st-v-medal" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 562.5"
+  aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="stv-edge" x1="0" y1="0" x2=".18" y2="1">
+      <stop stop-color="#fffaaf"/>
+      <stop offset=".2" stop-color="#ff9a19"/>
+      <stop offset=".39" stop-color="#fffab8"/>
+      <stop offset=".44" stop-color="#fffefd"/>
+      <stop offset=".52" stop-color="#d66405"/>
+      <stop offset=".73" stop-color="#ffc932"/>
+      <stop offset=".9" stop-color="#fff5aa"/>
+      <stop offset="1" stop-color="#db660b"/>
+    </linearGradient>
+    <linearGradient id="stv-gold" x1=".35" y1="0" x2=".43" y2=".96">
+      <stop stop-color="#fff8c8"/>
+      <stop offset=".12" stop-color="#ffdf46"/>
+      <stop offset=".262" stop-color="#ffb112"/>
+      <stop offset=".39" stop-color="#ffeb6b"/>
+      <stop offset=".433" stop-color="#ffffec"/>
+      <stop offset=".46" stop-color="#fff5ad"/>
+      <stop offset=".467" stop-color="#c45703"/>
+      <stop offset=".55" stop-color="#ff910b"/>
+      <stop offset=".69" stop-color="#ffcf15"/>
+      <stop offset=".9" stop-color="#fff8ad"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <linearGradient id="stv-red" x1="0" y1=".22" x2="0" y2=".96">
+      <stop stop-color="#ae0423"/>
+      <stop offset=".12" stop-color="#ed1927"/>
+      <stop offset=".39" stop-color="#d80e1c"/>
+      <stop offset=".43" stop-color="#b8081b"/>
+      <stop offset=".75" stop-color="#780d1a"/>
+      <stop offset="1" stop-color="#ba0d1b"/>
+    </linearGradient>
+    <linearGradient id="stv-canyon" x1=".15" y1="0" x2=".92" y2=".7">
+      <stop stop-color="#7b230c"/>
+      <stop offset=".19" stop-color="#ff7f08"/>
+      <stop offset=".55" stop-color="#ad3506"/>
+      <stop offset=".86" stop-color="#ffab16"/>
+      <stop offset="1" stop-color="#7c1f0c"/>
+    </linearGradient>
+    <linearGradient id="stv-blade" x1=".5" y1="0" x2=".5" y2="1">
+      <stop stop-color="#fc8e16"/>
+      <stop offset=".26" stop-color="#fff3a6"/>
+      <stop offset=".5" stop-color="#ffcd32"/>
+      <stop offset=".73" stop-color="#fff8c6"/>
+      <stop offset="1" stop-color="#cd6210"/>
+    </linearGradient>
+    <linearGradient id="stv-sweep">
+      <stop stop-color="#fff5a5" stop-opacity="0"/>
+      <stop offset=".34" stop-color="#ffffd9" stop-opacity=".9"/>
+      <stop offset=".39" stop-color="white"/>
+      <stop offset=".62" stop-color="#fff8db" stop-opacity=".28"/>
+      <stop offset=".73" stop-color="#fffdeb" stop-opacity=".83"/>
+      <stop offset="1" stop-color="#fff8db" stop-opacity="0"/>
+    </linearGradient>
+    <path id="stv-cut" d="M281 42H424L444 59L500 213L556 59L576 42H719L698 78L673 88L550 355L500 386L450 355L327 88L302 78Z"/>
+    <clipPath id="stv-mirror"><use href="#stv-cut"/></clipPath>
+    <path id="stv-plaque" d="M347 361H653L691 422L652 491H348L309 422Z"/>
+    <g id="stv-quill" transform="translate(0 24) scale(1 .9)">
+      <path d="M391 372Q160 364 12 259L28 302L91 349L64 345L103 388L155 413L122 409L179 454L240 466L228 477L329 485L415 419Z"
+        fill="#290b24" stroke="#2c0d20" stroke-width="9"/>
+      <path d="M401 382Q134 361 11 258Q62 357 190 389L338 414L313 435L216 412L119 390Q186 470 371 471Z"
+        fill="#9d3c0f" stroke="#ffcf4d" stroke-width="5"/>
+      <path d="M402 376Q134 351 10 254Q112 370 391 394Z" fill="#fff7c4"/>
+      <path d="M393 396Q131 369 11 255L35 299Q133 376 345 408Z" fill="url(#stv-blade)"/>
+      <path d="M377 396Q166 371 68 323Q154 375 354 407Z" fill="#ff9b13"/>
+      <path d="M339 411Q172 386 65 339L114 385Q229 432 355 433Z" fill="url(#stv-blade)" stroke="#ffdf70" stroke-width="4"/>
+      <path d="M338 414Q173 391 72 346Q138 387 326 417Z" fill="#fff9d2"/>
+      <path d="M307 432L154 397L200 423L306 447Z" fill="#54091d"/>
+      <path d="M343 452Q222 440 131 407L176 448L255 468L228 473L328 480L374 446Z"
+        fill="url(#stv-blade)" stroke="#fac33d" stroke-width="4"/>
+      <path d="M338 455L204 437L270 458L236 465L325 468Z" fill="#9d2a07"/>
+      <path d="M96 354Q168 391 301 409L265 416Q147 391 96 354Z" fill="#cc001f"/>
+      <path d="M229 383L242 372L294 382L305 408L267 413Z" fill="#762108" stroke="#ffe89c" stroke-width="4"/>
+      <path d="M239 382L246 378L289 387L297 402L270 405Z" fill="#ed1027"/>
+      <path d="M239 382L246 378L289 387L276 392Z" fill="#ffb09b"/>
+      <path d="M270 405L277 392L297 402Z" fill="#aa0018"/>
+    </g>
+    <g id="stv-fin">
+      <path d="M289 48H422L442 63L500 226L500 286L424 83L415 74L351 74L461 343L500 377L455 352L332 83L307 74Z"
+        fill="url(#stv-canyon)"/>
+      <path d="M289 48H421L440 62L419 74L352 74L331 83L307 74Z" fill="#ffed81"/>
+      <path d="M290 47H421L414 58L307 61Z" fill="#fffef0"/>
+      <path d="M306 62L414 58L419 74L352 74L330 82Z" fill="#ffa908"/>
+      <path d="M307 63L335 63L347 75L331 81Z" fill="#ad3710"/>
+      <path d="M420 47L441 63L500 226L500 280L474 208L426 79Z" fill="#fff4a6"/>
+      <path d="M441 64L500 226L500 241L431 72Z" fill="#fff"/>
+      <path d="M343 80L366 108L466 335L499 372L455 352L335 83Z" fill="url(#stv-edge)"/>
+      <path d="M339 91L361 107L460 345L452 339Z" fill="#7d180a"/>
+      <path d="M346 96L357 103L451 322L444 307Z" fill="#ff2930"/>
+      <path d="M346 74L415 71L429 81L500 274L500 359L471 339Z" fill="url(#stv-gold)"/>
+      <path d="M348 75L414 73L428 82L409 80Z" fill="#fff"/>
+      <path d="M351 76L383 98L470 333Z" fill="#fff4aa" opacity=".64"/>
+      <path d="M435 254L478 245L500 313L500 356L472 338Z" fill="#fff2a4" opacity=".2"/>
+      <path d="M425 80L500 275L500 291L415 77Z" fill="#ff9500" opacity=".86"/>
+      <path d="M454 351L472 338L500 358L500 377Z" fill="#fffbd8"/>
+    </g>
+    <path id="stv-star" transform="scale(.77)" d="M0 -46L5 -6L42 0L5 5L0 46L-5 5L-42 0L-5 -6Z"/>
+  </defs>
+  <g fill="none" stroke="url(#stv-edge)" stroke-width="3">
+    <path d="M-8 112L54 18H229L279 -5M1008 112L946 18H771L721 -5"/>
+    <path d="M-6 82L44 8H222M1006 82L956 8H778" stroke-width="6"/>
+    <path d="M0 453L45 501H200M1000 453L969 487"/>
+  </g>
+  <g class="st-v-wing-left"><use href="#stv-quill"/></g>
+  <g class="st-v-wing-right"><use href="#stv-quill" transform="translate(1000) scale(-1 1)"/></g>
+  <g class="st-v-metal">
+    <use href="#stv-cut" fill="#2f0c20" stroke="#2e0b1b" stroke-width="28" transform="translate(0 17)"/>
+    <use href="#stv-cut" fill="#731414" stroke="#fe9310" stroke-width="21" transform="translate(0 11)"/>
+    <use href="#stv-cut" fill="#bb061b" stroke="#4b0b16" stroke-width="20" transform="translate(0 6)"/>
+    <use href="#stv-cut" fill="#ffd43a" stroke="url(#stv-edge)" stroke-width="15"/>
+    <use href="#stv-cut" fill="#ffdd81" stroke="#ac160e" stroke-width="8"/>
+    <use href="#stv-fin"/><use href="#stv-fin" transform="translate(1000) scale(-1 1)"/>
+    <path d="M400 54H421L435 69L429 76L414 62H400Z" fill="#fff2aa"/>
+    <path d="M667 58L621 53L576 54L568 64L588 59Z" fill="#fff1a9"/>
+    <g clip-path="url(#stv-mirror)">
+      <path class="st-v-reflection" d="M-40 0H115L-24 411H-179Z" fill="url(#stv-sweep)"/>
+    </g>
+    <g transform="translate(0 -21)">
+    <path d="M478 352L500 317L522 352L500 373Z" fill="#ffed79" stroke="#a12504" stroke-width="4"/>
+    <path d="M485 351L500 329L515 351L500 367Z" fill="#de081c"/>
+    <path d="M485 351L500 329L504 345Z" fill="#fff1b1"/>
+    <path d="M485 351L504 345L500 367Z" fill="#ff6731"/>
+    </g>
+  </g>
+  <g class="st-v-cartouche">
+    <use href="#stv-plaque" fill="#2e091e" stroke="#2e091e" stroke-width="21" transform="translate(0 9)"/>
+    <use href="#stv-plaque" fill="#9f3610" stroke="url(#stv-edge)" stroke-width="15"/>
+    <path d="M350 369H650L680 422L648 483H352L320 422Z" fill="url(#stv-red)" stroke="#440c1b" stroke-width="6"/>
+    <path d="M357 374H643L668 421L645 475H355L332 421Z" fill="none" stroke="#ffb743" stroke-width="3"/>
+    <path d="M349 371H651L671 409L651 396L632 379H368L349 397L328 409Z" fill="#fff3bc" opacity=".37"/>
+    <path d="M347 422L359 402L371 422L359 443ZM653 422L641 402L629 422L641 443Z" fill="#ffdf55"/>
+    <path d="M347 422L359 402L359 422ZM653 422L641 402L641 422Z" fill="#fff"/>
+  </g>
+  <g fill="#ffffec">
+    <use class="st-v-flash" href="#stv-star" x="354" y="52"/>
+    <use class="st-v-flash" href="#stv-star" x="649" y="475"/>
+  </g>
+</svg>

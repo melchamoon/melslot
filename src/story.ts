@@ -36,7 +36,7 @@ export const chapters = [
   {
     title: "ひとつ先のフレーズ",
     image: "frets",
-    requirement: "AT に突入",
+    requirement: "ライブRUSHに突入",
     body: [
       "イントロの一音で、いつものゲームセンターがライブハウスに変わった。",
       "ピックが弦を往復する。その裏に、右足をひとつ。今まで追いかけていたノーツが、今日は向こうからやってくる。",
@@ -66,7 +66,7 @@ export const chapters = [
   {
     title: "虹の向こうの新曲",
     image: "stage-blue",
-    requirement: "上位AT に突入",
+    requirement: "上位ライブに突入",
     body: [
       "二人とも、ドラムとギターで金ネーム。いつか虹色になるその日まで、毎週ここで待ち合わせ。",
       "「新曲、もう聴いた？」「ううん、初見で合わせようよ」",

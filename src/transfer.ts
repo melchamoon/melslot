@@ -91,7 +91,7 @@ function summary(s: GameState) {
     fmt(s.games) +
     " G　所持 " +
     fmt(s.coins) +
-    " 枚　AT " +
+    " 枚　ライブRUSH " +
     fmt(s.at) +
     " 回" +
     (s.spin

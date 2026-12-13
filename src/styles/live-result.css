@@ -1,0 +1,337 @@
+@import "./tour-motion.css";
+
+/* The old CZ result has no live, image switch, or record. */
+#recap.failed :is(#tourToggle, #tourStill, #tourShade, #tourLabel, #tourBest) {
+  display: none;
+}
+#recap:not([hidden], .failed) {
+  --tint: #71e9ff;
+  --depth: #008db9;
+  --ink: #08244a;
+  --paper: #142a51;
+  --art-origin: 72% 42%;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 0.42cqw 0.85cqw #040616;
+  font:
+    800 3.65cqw/1.18 "Hiragino Kaku Gothic ProN",
+    "Yu Gothic",
+    sans-serif;
+  background: linear-gradient(124deg, #070d22, var(--paper) 64%, var(--depth));
+}
+#recap:not(.failed)[data-tier="1"] {
+  --tint: #ffbbdc;
+  --depth: #c94887;
+  --ink: #4c153e;
+  --paper: #5e2b58;
+  --art-origin: 68% 40%;
+}
+#recap:not(.failed)[data-tier="2"] {
+  --tint: #ffe695;
+  --depth: #ed9329;
+  --ink: #58204a;
+  --paper: #793e3d;
+  --art-origin: 75% 33%;
+}
+#tourStill,
+#tourShade,
+#tourStill img {
+  position: absolute;
+  inset: 0;
+}
+#tourStill {
+  z-index: -2;
+}
+#tourStill img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: var(--art-origin);
+}
+#tourStill img:not([data-ready]) {
+  visibility: hidden;
+}
+#tourShade {
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #070611ea, #090d2877 12%, transparent 25%),
+    linear-gradient(
+      101deg,
+      #050c23f7 2%,
+      #080d26e8 22%,
+      #080a22c7 35%,
+      #080c2582 44%,
+      transparent 57%
+    ),
+    radial-gradient(ellipse 36% 95% at 0 30%, var(--paper), transparent);
+}
+#tourShade::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 30% 22% at 18% -5%, var(--depth), transparent),
+    radial-gradient(ellipse 20% 52% at -9% 56%, var(--depth), transparent),
+    linear-gradient(98deg, transparent 39%, #fffa 39.1%, transparent 39.6%) left
+      0 top 0/100% 0.56cqw no-repeat;
+  opacity: 0.58;
+}
+#recap:not(.failed)
+  :is(#tourName, #tourValue, #tourLabel, #tourDiff, #tourChain, #tourLine) {
+  position: absolute;
+  left: 3.75cqw;
+}
+#recap:not(.failed) #tourName {
+  top: 2.05cqw;
+  padding-right: 1.35cqw;
+  color: #fff;
+  font:
+    400 5cqw/1.26 Dela,
+    sans-serif;
+  letter-spacing: -0.012em;
+  transform: skewX(-10deg);
+  text-shadow:
+    0 0.42cqw 0 var(--depth),
+    0 0 1.7cqw var(--depth);
+}
+#recap:not(.failed) #tourName::after {
+  content: "";
+  display: block;
+  height: 0.57cqw;
+  margin-top: 0.58cqw;
+  background: linear-gradient(
+    90deg,
+    var(--tint) 17%,
+    white 24%,
+    var(--depth) 79%,
+    transparent
+  );
+  box-shadow: 0 0.22cqw 1.6cqw #ffffff42;
+  transform-origin: left;
+}
+#tourLabel {
+  top: 10.75cqw;
+  color: var(--tint);
+  padding-left: 0.26cqw;
+  font-size: 3.65cqw;
+  letter-spacing: 0.13em;
+}
+#recap:not(.failed) #tourValue {
+  top: 15.45cqw;
+  display: flex;
+  align-items: center;
+  height: 12.6cqw;
+  font:
+    400 min(12.85cqw, calc(42.5cqw / var(--places))) / 1 Dela,
+    sans-serif;
+  letter-spacing: -0.045em;
+  text-shadow:
+    0 0.4cqw 0 #cb7b36,
+    0 0.73cqw 0 #6e3530,
+    0 1.07cqw 1.25cqw #040720;
+  color: #ffedab;
+}
+#tourValue [data-figure] {
+  display: inline-block;
+  position: relative;
+  transform: skewX(-6deg);
+  transform-origin: center 80%;
+}
+#tourValue [data-figure]::after {
+  content: attr(data-figure);
+  content: attr(data-figure) / "";
+  position: absolute;
+  inset: 0;
+  text-shadow: none;
+  background: linear-gradient(white 20%, #fffbc7 40%, #ffda6f 58%, #fff7ad 85%);
+  color: transparent;
+  background-clip: text;
+}
+#tourValue span:last-child {
+  margin: 0.64em 0 0 0.28em;
+  padding: 0.11em 0.19em 0.14em;
+  border-radius: 0.22em;
+  color: #fff9df;
+  background: #090d22e8;
+  letter-spacing: 0;
+  font:
+    700 clamp(3.8cqw, 0.52em, 5.15cqw) / 1.13 "Hiragino Kaku Gothic ProN",
+    "Yu Gothic",
+    sans-serif;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+#recap:not(.failed) #tourDiff {
+  top: 29.75cqw;
+  padding: 0.56cqw 2cqw 0.82cqw 1.65cqw;
+  border-left: 0.58cqw solid var(--tint);
+  background: linear-gradient(120deg, #0a132edb, #0b0d24a8);
+  border-radius: 0 1cqw 1cqw 0;
+}
+#tourDiff:empty {
+  display: none;
+}
+#tourDiff span {
+  padding-inline: 0.68cqw;
+  font:
+    400 4.35cqw/1.08 Dela,
+    sans-serif;
+  color: var(--tint);
+}
+#recap:not(.failed) #tourChain {
+  top: 37.85cqw;
+  font-size: 3.85cqw;
+  line-height: 1.33;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.015em;
+}
+#tourChain span:not(:only-child):last-child {
+  padding-left: 2.25cqw;
+  border-left: 0.25cqw solid #ffffff61;
+}
+#recap:not(.failed) #tourLine {
+  bottom: 2.6cqw;
+  font-size: 3.9cqw;
+  font-weight: 800;
+  text-shadow:
+    0 0.32cqw 0.86cqw #050616,
+    0 0 1.2cqw #04091c;
+  letter-spacing: 0.025em;
+}
+#recap:not(.failed) #tourLine::before {
+  content: "";
+  display: inline-block;
+  width: 1.4cqw;
+  height: 1.4cqw;
+  margin: 0 1.65cqw 0.62cqw 0.4cqw;
+  transform: rotate(45deg);
+  background: #fff;
+  box-shadow: 0 0 1.4cqw 0.45cqw var(--tint);
+}
+#tourBest:not([hidden]) {
+  position: absolute;
+  top: 2.5cqw;
+  right: 1.75cqw;
+  display: flex;
+  align-items: center;
+  gap: 1.14cqw;
+  padding: 0.95cqw 1.9cqw 1cqw;
+  border: 0.4cqw solid #fff2ad;
+  border-radius: 1cqw;
+  color: #fff5bd;
+  background: linear-gradient(
+    168deg,
+    #84162c,
+    #db3b32 47%,
+    #86141d 49%,
+    #bc372b
+  );
+  box-shadow:
+    0 0.4cqw 0 #a75a13,
+    0 0.65cqw 1.25cqw #36100898,
+    inset 0 0 1.25cqw #560919;
+  text-shadow: 0 0.4cqw 0.24cqw #741419;
+  font:
+    400 3.1cqw/1.13 Dela,
+    sans-serif;
+  transform: rotate(-3deg);
+  overflow: hidden;
+}
+#tourBest::before {
+  content: "";
+  width: 4.4cqw;
+  height: 3.3cqw;
+  background: linear-gradient(#fffde2, #ffcb4f 75%, #fff5b8);
+  clip-path: polygon(
+    0 14%,
+    31% 48%,
+    50% 0,
+    69% 48%,
+    100% 14%,
+    86% 80%,
+    14% 80%,
+    14% 91%,
+    86% 91%,
+    86% 100%,
+    14% 100%
+  );
+}
+#tourToggle {
+  position: absolute;
+  right: 1.7cqw;
+  bottom: 1.12cqw;
+  z-index: 1;
+  pointer-events: auto;
+  font-size: 3.46cqw;
+  font-weight: 750;
+  letter-spacing: 0.022em;
+  border-radius: 5cqw;
+  border: 0.26cqw solid #fff8;
+  box-shadow: 0 0 1cqw #060b1b73;
+  padding: 0.3cqw 2.2cqw 0.54cqw;
+  line-height: 6.3cqw;
+  min-width: 20.5cqw;
+  background: #0c152bcf;
+}
+#tourToggle::after {
+  content: "";
+  position: absolute;
+  inset: -2.4cqw -1cqw -1cqw;
+}
+#tourToggle:focus-visible {
+  outline-offset: -0.8cqw;
+  outline-width: 0.53cqw;
+}
+#recap:not(:has(#tourStill [data-ready])) #tourToggle {
+  visibility: hidden;
+}
+#recap[data-picture] > :not(#tourStill, #tourToggle) {
+  visibility: hidden;
+}
+.lcd:has(#queued:not(:empty)) #tourToggle {
+  bottom: 6.2cqw;
+}
+
+/* Keep the full integer on very long runs and imported summaries.
+   Make room underneath the faces rather than truncating a digit. */
+#recap[data-wide] #tourShade {
+  background:
+    linear-gradient(transparent 56%, #0a0d26fc 70%),
+    linear-gradient(98deg, #060b21f5 4%, #080d24cb 38%, transparent 57%);
+}
+#recap[data-wide] #tourChain {
+  top: 11.7cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqw;
+  font-size: 3.6cqw;
+}
+#recap[data-wide] #tourChain span {
+  border-left: none;
+  padding-left: 0;
+}
+#recap[data-wide] #tourLabel {
+  top: 30.55cqw;
+}
+#recap[data-wide] #tourValue {
+  top: 35.6cqw;
+  height: 9cqw;
+  font-size: min(8.6cqw, calc(86cqw / var(--places)));
+}
+#recap[data-wide] #tourDiff {
+  top: 46.9cqw;
+  font-size: 3.36cqw;
+}
+#recap[data-wide] #tourDiff span {
+  font-size: 3.42cqw;
+  letter-spacing: -0.034em;
+}
+#recap[data-wide] #tourLine {
+  display: none;
+}

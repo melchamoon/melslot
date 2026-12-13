@@ -46,14 +46,14 @@
   background: linear-gradient(100deg, #ab0556, #741610d4);
   border-color: #ffe470;
 }
-#recap:not([hidden]) {
+#recap.failed:not([hidden]) {
   --accent: #5eefff;
   position: absolute;
   z-index: 2;
   inset: 0;
   background:
     linear-gradient(90deg, #10093cdb, transparent 64%),
-    var(--art) center/cover;
+    url(/assets/session.jpg) center/cover;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -64,18 +64,7 @@
   font-size: 4cqw;
   letter-spacing: 0.01em;
 }
-#recap[data-tier="0"] {
-  --art: url(/assets/session.jpg);
-}
-#recap[data-tier="1"] {
-  --art: url(/assets/encore.jpg);
-  --accent: #ff89d9;
-}
-#recap[data-tier="2"] {
-  --art: url(/assets/rooftop.jpg);
-  --accent: #ffde49;
-}
-#tourName {
+#recap.failed #tourName {
   border-block: 0.5cqw solid var(--accent);
   color: var(--accent);
   font:
@@ -83,54 +72,29 @@
     sans-serif;
   transform: rotate(-3deg);
 }
-#tourValue {
-  font:
-    italic 7.2cqw/1.65 Dela,
-    sans-serif;
-  color: #fff692;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 1.35cqw #8d2145;
-}
 #recap.failed #tourValue {
   font: 950 7.3cqw/1.9 sans-serif;
+  paint-order: stroke fill;
   color: white;
   -webkit-text-stroke: 1.1cqw #252149;
 }
 #recap.failed #tourChain {
   color: #d2eeff;
   font-size: 4.5cqw;
-}
-#tourChain,
-#tourDiff {
   line-height: 1.43;
 }
-#tourLine {
+#recap.failed #tourLine {
   font-size: 3.45cqw;
   padding: 1cqw 3cqw;
   background: #111038c4;
   margin-top: 2.7cqw;
   border-left: 0.9cqw solid var(--accent);
 }
-#recap.record:after {
-  content: "NEW BEST";
-  position: absolute;
-  bottom: 4cqw;
-  right: 4cqw;
-  background: linear-gradient(130deg, #e02171, #d2270a);
-  color: #ffefa7;
-  border: 0.45cqw solid #fffcab;
-  box-shadow: 0 0 1.25cqw #ff6687;
-  padding: 1cqw 2.4cqw;
-  font:
-    italic 3.3cqw Dela,
-    sans-serif;
-  transform: rotate(-9deg);
-}
 #recap:not([hidden]) ~ :is(#count, #stage, #event) {
   visibility: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #recap:not([hidden]) {
+  main:not([data-calm]) #recap.failed:not([hidden]) {
     animation: recapIn 280ms ease-out;
   }
 }

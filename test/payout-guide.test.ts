@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { decideJudge } from "../src/engine/live-judge.ts";
+import { period, stopCount, symbolAt, wrap } from "../src/engine/reels.ts";
+import { isFlag } from "../src/engine/rules.ts";
+import { payoutCells, payoutExamples } from "../src/payout-examples.ts";
+
+await test("配当表の小役8例は実際の第3停止後と全9マス・払い出しが一致する", () => {
+  const entries = payoutExamples.filter((e) => !e.bonus);
+  assert.equal(entries.length, 8);
+  for (const entry of entries) {
+    assert(isFlag(entry.key));
+    const s = initial();
+    assert(start(s, entry.key, () => 0.98));
+    const aims = entry.key === "melon" ? [14, 14, 2] : [16, 10, 5];
+    for (const i of [2, 1, 0]) {
+      const passed = wrap(s.positions[i] - aims[i]);
+      assert(stop(s, i, ((passed + 0.5) * period) / stopCount));
+    }
+    assert.equal(s.lastRole, entry.role);
+    assert.equal(s.common, entry.key === "common");
+    assert.deepEqual(s.positions, entry.positions);
+    const cells = payoutCells(entry);
+    assert.equal(cells.length, 9);
+    for (const [i, cell] of cells.entries())
+      assert.equal(
+        cell.symbol,
+        entry.key === "middleCherry" && i === 6
+          ? null
+          : symbolAt(i % 3, s.positions[i % 3], Math.floor(i / 3) - 1),
+      );
+    assert.equal(entry.amount, s.replay ? "再遊技" : s.pay + "枚");
+  }
+});
+
+await test("7の見本4例は種類を決める無賭けレバーの停止位置と同じ。上位の青も配当は共通", () => {
+  const entries = payoutExamples.filter((e) => e.bonus);
+  assert.equal(entries.length, 4);
+  for (const entry of entries) {
+    const s = initial();
+    s.upper = entry.key === "upperBlue";
+    s.judge = { step: "ready", floor: s.upper ? "double" : "bonus" };
+    assert(
+      decideJudge(s, () =>
+        entry.role === "bonus" ? 0.97 : entry.role === "double" ? 0.4 : 0.05,
+      ),
+    );
+    assert.equal(s.bonusType, entry.role);
+    assert.deepEqual(s.positions, entry.positions);
+    assert.equal(s.pay, 0);
+    assert.equal(s.coins, 500);
+    assert.equal(s.games, 0);
+    assert.equal(
+      entry.amount,
+      entry.role === "blue" ? "300枚＋" : s.left + "枚",
+    );
+    const lit = payoutCells(entry).filter((cell) => cell.lit);
+    assert.equal(lit.length, entry.role === "double" ? 5 : 3);
+    assert(
+      lit.every((cell) => cell.symbol === (entry.role === "blue" ? 3 : 0)),
+    );
+  }
+});
+
+await test("見本の左列に未成立スイカやチェリーが見えず、余分な入賞ラインや7リーチがない", () => {
+  const lines = [
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 4, 8],
+    [6, 4, 2],
+  ];
+  for (const entry of payoutExamples) {
+    const cells = payoutCells(entry);
+    const left = [0, 3, 6].map((i) => cells[i].symbol);
+    assert.equal(left.indexOf(4), entry.role === "melon" ? 0 : -1, entry.key);
+    assert.equal(
+      left.indexOf(2),
+      entry.role === "middleCherry"
+        ? 1
+        : entry.role === "cherry" || entry.role === "strong"
+          ? 2
+          : -1,
+      entry.key,
+    );
+    const covered = cells.flatMap((c, i) => (c.symbol === null ? [i] : []));
+    assert.deepEqual(
+      covered,
+      entry.role === "middleCherry" ? [6] : [],
+      entry.key,
+    );
+    if (covered.length) {
+      assert.equal(symbolAt(0, entry.positions[0], 1), 4);
+      assert.equal(cells[6].lit, false);
+    }
+    const sevens = new Set(
+      cells.flatMap((c, i) =>
+        c.symbol === 0 || c.symbol === 3 ? [i % 3] : [],
+      ),
+    );
+    if (entry.bonus) assert.equal(sevens.size, 3, entry.key);
+    else assert(sevens.size <= 1, entry.key);
+    for (const line of lines) {
+      const [a, b, c] = line.map((i) => cells[i].symbol);
+      if (
+        (a === b && b === c) ||
+        (a === 6 && b === 6 && c === 7) ||
+        (line[0] === 3 && a === 1 && b === 4 && c === 5)
+      )
+        assert(
+          line.every((i) => cells[i].lit),
+          entry.key + " " + line.join("-"),
+        );
+    }
+  }
+});

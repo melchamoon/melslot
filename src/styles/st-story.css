@@ -138,46 +138,7 @@
   padding-inline: 3.2cqw;
   font-size: 3.3cqw;
 }
-#stStory[data-step="v"] .st-light {
-  background:
-    repeating-conic-gradient(from 12deg, #fff2 1deg, transparent 8deg 17deg),
-    radial-gradient(ellipse at 50% 60%, #ffed9e9e, #64161273 70%, #170927b0);
-}
-.st-v {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font:
-    italic 12cqw/1 Dela,
-    sans-serif;
-  color: #fff4ba;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 2cqw #671022;
-  filter: drop-shadow(0 0.65cqw #ffbd45) drop-shadow(0 1cqw 1.25cqw #420d18);
-}
-.st-v strong {
-  font:
-    italic 1000 40cqw/1 "Arial Black",
-    sans-serif;
-  background: linear-gradient(
-    178deg,
-    #fff6b1 18%,
-    #ffd648 23%,
-    #fffde5 39%,
-    #e79410 48%,
-    #fff884 68%
-  );
-  background-clip: text;
-  color: transparent;
-  margin-right: 4cqw;
-  -webkit-text-stroke: 0.55cqw #772104;
-}
-#stStory[data-step="v"]:not([hidden]) {
-  background: transparent;
-}
-#stStory[data-step="v"] > img {
+#stStory[data-step="v"] > :is(img, .st-light) {
   visibility: hidden;
 }
 .lcd .failure-card[data-kind="hold"][data-story] {
@@ -210,11 +171,8 @@
     background-size: 105% auto;
     background-position: center 2.16cqw;
   }
-  main:not([data-calm]) #stStory:not([hidden]) {
+  main:not([data-calm]) #stStory:not([hidden], [data-step="v"]) {
     animation: st-entry 275ms cubic-bezier(0.21, 0.7, 0.36, 1) both;
-  }
-  main:not([data-calm]) #stStory[data-step="v"] .st-v {
-    animation: st-seal 410ms cubic-bezier(0.19, 0.55, 0.23, 1) both;
   }
   main:not([data-calm]) .lcd[data-st-level]::after {
     transition:
@@ -251,15 +209,5 @@
 @keyframes st-entry {
   from {
     opacity: 0;
-  }
-}
-@keyframes st-seal {
-  0% {
-    opacity: 0;
-    scale: 1.4;
-  }
-  64% {
-    opacity: 1;
-    scale: 0.97;
   }
 }

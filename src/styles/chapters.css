@@ -134,7 +134,6 @@ dialog dl {
   margin: 12px 0 16px;
 }
 dialog dl div,
-.payout,
 .chart div {
   display: flex;
   align-items: center;
@@ -142,7 +141,6 @@ dialog dl div,
   gap: 5px;
 }
 dialog dl div,
-.payout,
 #history div {
   min-height: 36px;
   border-bottom: 1px solid #ffffff18;
@@ -152,19 +150,6 @@ dialog dd {
   margin: 0;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-.payout img {
-  width: 24px;
-  height: 24px;
-  object-fit: contain;
-  border-radius: 4px;
-}
-.payout span {
-  flex: 1;
-}
-.payout b {
-  color: #ffd876;
-  font-size: 13px;
 }
 .chart {
   background: #0e0b22;

@@ -12,6 +12,7 @@ async function arrive(
   phase: "intro" | "main" | "st",
   mode: GameState["moviesMode"] = "all",
   upper = false,
+  total: 2 | 5 = 2,
 ) {
   const game: GameState = {
     ...initial(),
@@ -24,7 +25,7 @@ async function arrive(
     points: 125,
     track: phase === "main" ? "guitar" : "drum",
     moviesMode: mode,
-    hold: { total: 2, left: 2, part: -1, prize: "", pending: true, story },
+    hold: { total, left: total, part: -1, prize: "", pending: true, story },
   };
   await page.setViewportSize({ width: 320, height: 568 });
   await page.addInitScript((s) => {
@@ -88,14 +89,39 @@ async function shotAtMidpoint(page: Page, close: string) {
     const before = sample(0);
     const middle = sample(0.5);
     const box = band.getBoundingClientRect();
-    const top = document.querySelector("#stStory > b")!.getBoundingClientRect();
+    const story = document.querySelector<HTMLElement>("#stStory")!;
+    const title = story.querySelector("b")!;
+    const top = title.getBoundingClientRect();
+    const panorama = story.dataset.step === "suspense";
+    const mask = getComputedStyle(band).getPropertyValue("--mask").trim();
+    const crop = parseFloat(getComputedStyle(band).getPropertyValue("--crop"));
+    // The last duo opens to all four edges. In the source photograph the
+    // highest eyes and lowest lip span 31–57% of its height. Project those
+    // landmarks underneath the actual heading and the tilted question.
+    const picture = getComputedStyle(band, "::before");
+    const anchor = parseFloat(picture.getPropertyValue("--eyes")) / 100;
+    const height = (box.width * crop * 9) / 1600;
+    const offset = box.top + (box.height - height) * anchor;
+    const question = document.querySelector("#suspense")!;
+    const lcd = story.getBoundingClientRect();
+    const open =
+      Math.abs(box.top - lcd.top) < 1 &&
+      Math.abs(box.bottom - lcd.bottom) < 1 &&
+      Math.abs(box.width - lcd.width) < 1 &&
+      Number(getComputedStyle(title).zIndex) > 0 &&
+      Number(getComputedStyle(question).zIndex) >
+        Number(getComputedStyle(story).zIndex);
     const edges = [
       ...document.querySelectorAll(
         ".lyric:not(:empty), .lyric b, #points, #suspense",
       ),
     ].filter((node) => node.getClientRects().length);
     return {
-      image: getComputedStyle(band, "::before").backgroundImage,
+      image: picture.backgroundImage,
+      mask,
+      sourceWidth: (box.width * crop) / lcd.width,
+      panorama,
+      open,
       visible: getComputedStyle(el).opacity,
       upright:
         getComputedStyle(band).transform === "none" &&
@@ -103,8 +129,12 @@ async function shotAtMidpoint(page: Page, close: string) {
       before,
       middle,
       clear:
-        box.top >= top.bottom &&
-        edges.every((item) => item.getBoundingClientRect().top > box.bottom),
+        (panorama ? offset + height * 0.31 : box.top) >= top.bottom &&
+        edges.every(
+          (item) =>
+            item.getBoundingClientRect().top >
+            (panorama ? offset + height * 0.57 : box.bottom),
+        ),
     };
   });
   expect(result.image).toContain("cut-" + close + ".jpg");
@@ -112,6 +142,12 @@ async function shotAtMidpoint(page: Page, close: string) {
   expect(result.upright).toBe(true);
   expect(result.before).not.toEqual(result.middle);
   expect(result.clear).toBe(true);
+  if (result.panorama) {
+    expect(close).toBe("duo");
+    expect(result.open).toBe(true);
+    expect(result.middle[2]).toMatch(/^polygon/);
+  }
+  return result;
 }
 
 for (const [phase, story, lever, first, reply] of [
@@ -317,3 +353,56 @@ for (const mode of ["major", "off", "reduce"] as const) {
     },
   );
 }
+
+test("5Gのユニゾンは話者のまま寄りと切り返しを変え、最後の二人は画面いっぱいに開く", async ({
+  page,
+}, info) => {
+  await arrive(page, "unison", "st", "all", false, 5);
+  await expect(page.locator("html")).toHaveAttribute("data-cuts-decoded", "3");
+  const masks = { drum: new Set(), string: new Set(), duo: new Set() };
+  const widths = {
+    drum: [] as number[],
+    string: [] as number[],
+    duo: [] as number[],
+  };
+  for (const step of [1, 2, 3, 4, "final"] as const) {
+    if (step !== 1) await page.keyboard.press("Space");
+    await expect(page.locator("#stStory")).toHaveAttribute(
+      "data-step",
+      String(step),
+    );
+    const first = step === 2 || step === 4 ? "string" : "drum";
+    const second = first === "string" ? "drum" : "string";
+    for (const [key, face] of [
+      ["1", first],
+      ["2", second],
+      ["3", "duo"],
+    ] as const) {
+      await page.keyboard.press(key);
+      const shot = await shotAtMidpoint(page, face);
+      masks[face].add(shot.mask);
+      widths[face].push(shot.sourceWidth);
+      if (face !== "duo")
+        await expect(page.locator(".lyric b")).toHaveAttribute(
+          "data-speaker",
+          face === "drum" ? "M" : "N",
+        );
+      if (face === "drum" || (step === "final" && face === "duo"))
+        await page.locator(".lcd").screenshot({
+          path: info.outputPath("gaze-" + step + "-" + face + ".png"),
+        });
+    }
+  }
+  for (const face of ["drum", "string", "duo"] as const) {
+    expect(masks[face].size).toBe(5);
+    const [blue, yellow, green, red, ending] = widths[face];
+    expect(blue).toBeLessThan(yellow);
+    expect(yellow).toBeLessThan(green);
+    expect(green).toBeLessThan(red);
+    expect(ending).toBeLessThan(red);
+  }
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator("#failure:visible, #awardArt:visible")).toHaveCount(
+    0,
+  );
+});

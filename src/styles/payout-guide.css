@@ -1,0 +1,277 @@
+/* Keep the example in view while the roles scroll. Use an independent
+   window, not cabinet selectors that also run while real reels are moving. */
+#panel:has(#payoutBook) {
+  padding: 0;
+  max-width: 94vw;
+  overflow: hidden;
+}
+#panel:has(#payoutBook) .close-button {
+  right: 6px;
+  top: 4px;
+}
+#panel:has(#payoutBook) #content {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  max-height: calc(90dvh - 2px);
+}
+#panel:has(#payoutBook) h2 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 54px 0 14px;
+  margin: 0;
+}
+#panel:has(#payoutBook) h2 small {
+  padding: 2px 7px;
+  font-size: 12px;
+  color: #abf2ff;
+  border-radius: 5px;
+  background: #82edff17;
+}
+#payoutExample {
+  --sample-tint: #f4a625;
+  display: grid;
+  grid-template-columns: 53% 1fr;
+  gap: 11px;
+  align-items: center;
+  padding: 3px 12px 12px;
+  border-bottom: 1px solid #ffffff26;
+  background: linear-gradient(transparent, #0f0b29a6);
+  box-shadow: 0 3px 9px #09032342;
+}
+#payoutExample:is(
+  [data-pick="replay"],
+  [data-pick="blue"],
+  [data-pick="upperBlue"]
+) {
+  --sample-tint: #2fafff;
+}
+#payoutExample[data-pick="melon"] {
+  --sample-tint: #17c98c;
+}
+#payoutExample[data-pick="chance"] {
+  --sample-tint: #ad6aff;
+}
+#payoutExample[data-pick="strong"] {
+  --sample-tint: #ef50a3;
+}
+#payoutExample:is(
+  [data-pick="cherry"],
+  [data-pick="middleCherry"],
+  [data-pick="bonus"],
+  [data-pick="double"]
+) {
+  --sample-tint: #ed4560;
+}
+.payout-reels {
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  column-gap: 3px;
+  aspect-ratio: 1.95;
+  width: 100%;
+  padding: 3px;
+  background: #0e0e21;
+  border-radius: 7px;
+  box-shadow:
+    0 0 0 1px #a4a4bf,
+    0 2px 5px #09041b;
+}
+.payout-reels i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #adb0c1;
+}
+/* The cabinet's gold shutter fills one grid square, not a third of a strip. */
+.payout-reels .shutter {
+  height: 100%;
+}
+.payout-reels img,
+.payout-mark img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+.payout-reels .bar-label {
+  font-size: clamp(6px, 1.95vw, 8px);
+}
+.payout-reels i:not([data-lit]) img {
+  opacity: 0.76;
+}
+.payout-reels i[data-lit] {
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse,
+    #fff 32%,
+    #fffef4 47%,
+    var(--sample-tint)
+  );
+  box-shadow: inset 0 0 0 1px var(--sample-tint);
+}
+.payout-reels::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 3px;
+  background: linear-gradient(#0a052750, transparent 21% 79%, #0a052750);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #panel[open] #payoutExample[data-animate] [data-lit]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      106deg,
+      transparent 22%,
+      white 47% 53%,
+      transparent 78%
+    );
+    animation: payout-sample-light 370ms var(--sample-delay, 0ms) ease-out both;
+  }
+  #payoutExample [data-lit]:nth-child(3n + 2)::before {
+    --sample-delay: 75ms;
+  }
+  #payoutExample [data-lit]:nth-child(3n)::before {
+    --sample-delay: 150ms;
+  }
+}
+@keyframes payout-sample-light {
+  from {
+    transform: translateX(-90%);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(90%);
+    opacity: 0;
+  }
+}
+.payout-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.34;
+  gap: 2px;
+  font-size: clamp(12px, 3.28vw, 13px);
+  font-variant-numeric: tabular-nums;
+}
+.payout-info strong {
+  font-size: clamp(14px, 4.1vw, 16px);
+}
+.payout-info b {
+  color: #ffe185;
+  font-size: 15px;
+}
+.payout-info span {
+  min-height: 3lh;
+  text-wrap: pretty;
+  color: #e9e5fa;
+}
+
+#payoutBook {
+  padding: 2px 11px 13px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 9px;
+  scrollbar-width: thin;
+}
+#payoutBook h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #e7dffd;
+  margin: 9px 0 6px;
+}
+#payoutBook h3 small {
+  font-size: 11px;
+  color: #bed2ef;
+  font-weight: 500;
+}
+.payout-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+#content #payoutBook .payout {
+  display: grid;
+  align-items: center;
+  grid-template-columns: clamp(31px, 9.85vw, 42px) 1fr;
+  gap: 2px 6px;
+  text-align: left;
+  font-size: clamp(12px, 3.32vw, 14px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  background: #ffffff0e;
+  box-shadow: inset 0 0 0 1px #b6a8f23b;
+  border-radius: 8px;
+  margin: 0;
+  padding: 6px;
+}
+#content #payoutBook .payout[aria-pressed="true"] {
+  background: linear-gradient(112deg, #594464, #4d373d);
+  box-shadow: inset 0 0 0 2px #ffd07f;
+}
+#payoutBook .payout:focus-visible {
+  outline-offset: 0;
+}
+#payoutBook .payout b {
+  font-size: 12px;
+  color: #ffdc8f;
+}
+.payout-mark {
+  position: relative;
+  grid-row: 1 / 3;
+  isolation: isolate;
+  height: 30px;
+  border-radius: 5px;
+  background: #fcf6f3;
+  overflow: hidden;
+}
+.payout-mark img {
+  inset: 0;
+  padding: 1px;
+}
+.payout[data-pick="double"] img {
+  width: 80%;
+  height: 70%;
+  padding: 0;
+}
+.payout[data-pick="double"] img + img {
+  inset: auto 0 0 auto;
+}
+.payout:is([data-pick="chance"], [data-pick="strong"]) img {
+  padding: 0;
+  inset: 25% auto auto 0;
+  width: 33.333%;
+  height: 50%;
+}
+.payout[data-pick="strong"] img {
+  top: 4%;
+}
+.payout .payout-mark img:nth-child(2):not(:last-child) {
+  left: 33.333%;
+}
+.payout .payout-mark img:nth-child(3) {
+  left: 66.666%;
+}
+.payout .payout-mark img:nth-child(4) {
+  top: 50%;
+  left: 0;
+}
+#payoutBook p {
+  font-size: 13px;
+  margin: 12px 3px;
+}

@@ -75,10 +75,34 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
   await page.click("#menu");
   await page.click("#payoutTable");
   const rows = page.locator(".payout");
-  await expect(rows).toHaveCount(10);
+  await expect(rows).toHaveCount(12);
+  await expect(missing).toHaveCount(0);
+  await expect(page.locator("#payoutBook")).not.toContainText(
+    /強制フラグ|オート|台設定/,
+  );
   await expect(page.locator('.payout img[src$="/replay.svg"]')).toHaveCount(5);
-  for (const label of ["中段チェリー", "弱セッション目", "強セッション目"])
+  for (const label of [
+    "中段チェリー",
+    "弱セッション目",
+    "強セッション目",
+    "共通ベル",
+    "赤7ダブル",
+    "上位の青7",
+  ])
     await expect(rows.filter({ hasText: label })).toHaveCount(1);
+  await rows.filter({ hasText: "強セッション目" }).click();
+  const example = page.locator("#payoutExample");
+  await expect(example.locator("img")).toHaveCount(9);
+  await expect(example.locator("[data-lit]")).toHaveCount(4);
+  await expect(
+    example.locator('i:nth-child(7)[data-lit] img[src$="/cherry.png"]'),
+  ).toHaveCount(1);
+  await rows.filter({ hasText: "赤7ダブル" }).click();
+  await expect(
+    example.locator('[data-lit] img[src$="/7-red.png"]'),
+  ).toHaveCount(5);
+  await expect(example).toContainText("目標 200枚");
+  await expect(missing).toHaveCount(0);
   await page.click("#backToMenu");
   await page.click("#ok");
   await page.click("#data");

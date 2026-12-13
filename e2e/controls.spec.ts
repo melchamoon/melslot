@@ -84,13 +84,31 @@ test("配当表は設定から開ける。開閉でメダルや回転数を変�
   await expect(guide).toContainText("5〜50枚");
   await expect(guide).not.toContainText(/STチャンス|期待度は弱|7音で/);
   await page.click("#panel #payoutTable");
-  await expect(page.locator(".payout")).toHaveCount(10);
-  await expect(
-    page.locator(".payout").filter({ hasText: "赤7" }),
-  ).toContainText("W 200枚");
-  await expect(
-    page.locator(".payout").filter({ hasText: "300枚到達後も加算" }),
-  ).toContainText("青7");
+  await expect(page.locator(".payout")).toHaveCount(12);
+  for (const [label, amount] of [
+    ["赤7シングル", "100枚"],
+    ["赤7ダブル", "200枚"],
+    ["青7", "300枚＋"],
+    ["上位の青7", "300枚＋"],
+  ]) {
+    const card = page
+      .locator(".payout")
+      .filter({ has: page.getByText(label, { exact: true }) });
+    await expect(card).toContainText(amount);
+    await card.click();
+    await expect(page.locator("#payoutExample")).toContainText(
+      "目標 " + amount,
+    );
+  }
+  const notes = page.locator("#payoutBook");
+  await expect(notes).toContainText("300枚到達後も加算");
+  await expect(notes).toContainText(
+    "目押しや押し順を外すと、そのゲームの払い出しは0枚",
+  );
+  await expect(notes).toContainText(
+    "セッションや上乗せの抽選結果は変わりません",
+  );
+  await expect(notes).toContainText("7の枚数はボーナスの払い出し目標");
   await expect(
     page.locator(".payout").filter({ hasText: "リプレイ" }),
   ).toContainText("再遊技");

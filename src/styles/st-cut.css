@@ -56,19 +56,20 @@
   }
 }
 
-/* Keep the image upright inside the oblique matte. Its glossy rim passes
-   the audience before the close-up settles, then trails off the edge. */
+/* Only the beat that is already on the LCD changes the lens. Keep the
+   photographs upright and move the aperture, not the actor's expression. */
 .st-glance {
-  --eyes: 58%;
   --edge: #ff8571;
-  --span: 88%;
-  --mask: polygon(0 13%, 100% 0, 91% 87%, 0 100%);
+  --anchor: 50%;
+  --crop: 100%;
+  --rush: 1.1;
+  --drift: -1.6%;
   --enter: polygon(0 46%, 0 46%, 0 54%, 0 54%);
   --leave: polygon(100% 42%, 100% 42%, 100% 43%, 100% 43%);
   left: 0;
   top: 9cqw;
-  width: var(--span);
-  height: 24.6cqw;
+  width: 100%;
+  height: 24.25cqw;
   clip-path: var(--mask);
   overflow: hidden;
   background: linear-gradient(
@@ -80,29 +81,138 @@
   box-shadow: inset 0 0 0 0.12cqw #fff;
   animation: st-wipe var(--shot-time) cubic-bezier(0.16, 0.62, 0.21, 1) both;
 }
-.st-moment[data-face="string"] .st-glance {
+[data-face="string"] .st-glance {
   --edge: #6cbfff;
-  --eyes: 21%;
-  --mask: polygon(0 0, 100% 13%, 100% 100%, 9% 87%);
   --enter: polygon(100% 46%, 100% 46%, 100% 54%, 100% 54%);
   --leave: polygon(0 42%, 0 42%, 0 43%, 0 43%);
   left: auto;
   right: 0;
 }
-.st-moment[data-face="duo"] .st-glance {
-  --span: 100%;
-  --eyes: 42%;
+[data-face="duo"] .st-glance {
   --edge: #ffe492;
-  --mask: polygon(0 9%, 100% 0, 100% 91%, 0 100%);
   --enter: polygon(42% 50%, 58% 50%, 58% 50%, 42% 50%);
   --leave: polygon(0 54%, 100% 45%, 100% 46%, 0 55%);
+  --drift: 0%;
+}
+
+/* First glance. Keep the stick or pick on the outer edge of a short
+   horizontal strip and bring the answering pair together in the middle. */
+[data-step="1"] .st-glance {
+  --eyes: 54%;
+  --mask: polygon(0 3%, 100% 3%, 90% 97%, 0 97%);
+  top: 13.1cqw;
+  height: 16.3cqw;
+  width: 76%;
+}
+[data-step="1"] [data-face="string"] .st-glance {
+  --eyes: 30%;
+  --mask: polygon(0 3%, 100% 3%, 100% 97%, 10% 97%);
+}
+[data-step="1"] [data-face="duo"] .st-glance {
+  --mask: polygon(0 0, 100% 0, 96% 100%, 4% 100%);
+  --eyes: 38%;
+  left: 9%;
+  width: 82%;
+  top: 11.6cqw;
+  height: 19.2cqw;
+}
+
+/* The return stroke opens from the opposite end of the first slit. */
+[data-step="2"] .st-glance {
+  --mask: polygon(0 0, 100% 19%, 91% 100%, 0 80%);
+  --enter: polygon(100% 19%, 100% 19%, 91% 100%, 91% 100%);
+  --leave: polygon(0 0, 0 0, 0 80%, 0 80%);
+  --eyes: 68.5%;
+  --crop: 105%;
+  --drift: 2.6%;
+  width: 90%;
+}
+[data-step="2"] [data-face="string"] .st-glance {
+  --mask: polygon(0 19%, 100% 0, 100% 80%, 9% 100%);
+  --enter: polygon(0 19%, 0 19%, 9% 100%, 9% 100%);
+  --leave: polygon(100% 0, 100% 0, 100% 80%, 100% 80%);
+  --eyes: 27%;
+}
+[data-step="2"] [data-face="duo"] .st-glance {
+  --mask: polygon(0 0, 100% 16%, 100% 100%, 0 84%);
+  --enter: polygon(0 0, 0 0, 0 84%, 0 84%);
+  --leave: polygon(100% 16%, 100% 16%, 100% 100%, 100% 100%);
+  --eyes: 41%;
+  width: 100%;
+}
+
+/* Push in to the eyes from below. Each source has a different gaze line. */
+[data-step="3"] .st-glance {
+  --mask: polygon(0 24%, 100% 0, 85% 78%, 0 100%);
+  --enter: polygon(0 100%, 85% 78%, 85% 78%, 0 100%);
+  --leave: polygon(0 24%, 100% 0, 100% 0, 0 24%);
+  --anchor: 67%;
+  --eyes: 56%;
+  --crop: 140%;
+  --rush: 1.16;
+  top: 10.2cqw;
+  height: 22.4cqw;
+  width: 84%;
+}
+[data-step="3"] [data-face="string"] .st-glance {
+  --mask: polygon(0 0, 100% 24%, 100% 100%, 15% 78%);
+  --enter: polygon(15% 78%, 100% 100%, 100% 100%, 15% 78%);
+  --leave: polygon(0 0, 100% 24%, 100% 24%, 0 0);
+  --anchor: 78%;
+  --eyes: 23%;
+}
+[data-step="3"] [data-face="duo"] .st-glance {
+  --mask: polygon(0 15%, 100% 0, 100% 85%, 0 100%);
+  --enter: polygon(0 100%, 100% 85%, 100% 85%, 0 100%);
+  --leave: polygon(0 15%, 100% 0, 100% 0, 0 15%);
+  --eyes: 42%;
+  --anchor: 50%;
+  --crop: 120%;
+  width: 100%;
+}
+
+/* The last build beat fills the width from both sides. */
+[data-step="4"] .st-glance {
+  --mask: polygon(0 3%, 100% 0, 100% 96%, 0 100%);
+  --enter: polygon(47% 2%, 53% 2%, 53% 98%, 47% 98%);
+  --leave: polygon(0 51%, 100% 47%, 100% 47%, 0 51%);
+  --crop: 158%;
+  --anchor: 60%;
+  --eyes: 56%;
+  --rush: 1.05;
+  --drift: 0%;
+}
+[data-step="4"] [data-face="string"] .st-glance {
+  --anchor: 78%;
+  --eyes: 30%;
+}
+[data-step="4"] [data-face="duo"] .st-glance {
+  --anchor: 50%;
+  --eyes: 44%;
+  --crop: 131%;
+}
+
+/* Widen to show both the eyes and lips for the final shouted cue. */
+[data-step="final"] .st-glance {
+  --eyes: 66%;
+  --mask: polygon(0 0, 93% 0, 100% 100%, 0 100%);
+  --enter: polygon(0 0, 0 0, 100% 100%, 100% 100%);
+  --leave: polygon(0 0, 0 0, 100% 100%, 100% 100%);
+  --rush: 1.18;
+  width: 98%;
+}
+[data-step="final"] [data-face="string"] .st-glance {
+  --eyes: 30%;
+  --mask: polygon(7% 0, 100% 0, 100% 100%, 0 100%);
+  --enter: polygon(100% 0, 100% 0, 0 100%, 0 100%);
+  --leave: polygon(100% 0, 100% 0, 0 100%, 0 100%);
 }
 .st-glance::before {
   inset: 0.53cqw 0;
   clip-path: var(--mask);
   background:
     linear-gradient(90deg, #1d0b2d52, transparent 16% 84%, #07051d54),
-    var(--still) 50% var(--eyes) / cover no-repeat;
+    var(--still) var(--anchor) var(--eyes) / var(--crop) auto no-repeat;
   transform-origin: 50% 50%;
   animation: st-close calc(var(--shot-time) * 0.22) ease-out;
 }
@@ -131,7 +241,7 @@
 }
 @keyframes st-close {
   from {
-    transform: scale(1.15) translateX(calc(var(--across) * -3%));
+    transform: scale(var(--rush)) translateX(calc(var(--across) * var(--drift)));
   }
   to {
     transform: none;
@@ -146,6 +256,29 @@
   100% {
     translate: calc(var(--across) * 80%) 0;
   }
+}
+
+/* On the unanswered final beat the matte opens into the auditorium.
+   Hold the full composition through the fade: no edge, no second mouth. */
+[data-step="suspense"] .st-glance {
+  --mask: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  --enter: polygon(0 44%, 100% 36%, 100% 38%, 0 46%);
+  --leave: var(--mask);
+  --rush: 1.06;
+  --eyes: 51%;
+  --crop: 108%;
+  inset: 0;
+  height: 100%;
+  background: transparent;
+  box-shadow: none;
+}
+[data-step="suspense"] .st-glance::before {
+  inset: 0;
+  background-image:
+    linear-gradient(#09091fc9, transparent 25% 58%, #08071dcc 94%), var(--still);
+}
+[data-step="suspense"] .st-glance::after {
+  display: none;
 }
 
 /* A searchlight narrows on the crossed tips. Each audible count is

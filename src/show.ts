@@ -7,9 +7,8 @@ import { gameZone } from "./engine/zone.ts";
 import { playSample, stopSample } from "./audio.ts";
 import { showing } from "./movie.ts";
 import { musicPlan } from "./zone-music.ts";
-import { latest } from "./engine/results.ts";
+import { showRecap } from "./tour-view.ts";
 import { level, parts } from "./engine/rush.ts";
-import { asset } from "./files.ts";
 import { playLine } from "./play-lines.ts";
 import { shotFor } from "./cue-shot.ts";
 import { showCueShot } from "./cue-shots.ts";
@@ -215,64 +214,3 @@ function showPhrase(s: GameState, covered: boolean) {
   phrase.classList.toggle("last", s.left === 1);
 }
 const recap = $("recap");
-let readyArt = -1;
-const results = ["session", "encore", "rooftop"];
-function showRecap(s: GameState) {
-  if (s.mode !== "normal") {
-    const expected = s.upper ? 2 : s.mode === "cz" || !s.chain ? 0 : 1;
-    if (readyArt !== expected) {
-      readyArt = expected;
-      const still = new Image();
-      still.src = asset("assets/" + results[expected] + ".jpg");
-    }
-  }
-  const covered = s.verdict || playingResult(s);
-  const run = covered ? null : latest(s);
-  const retry = !covered && s.retry && !s.spin && s.mode === "normal";
-  recap.hidden = !(run || retry);
-  if (recap.hidden) {
-    recap.removeAttribute("data-id");
-    return;
-  }
-  const id = run ? JSON.stringify(run) : "retry";
-  if (recap.dataset.id === id) return;
-  recap.dataset.id = id;
-  recap.classList.toggle("failed", retry);
-  const tier = run?.upper ? 2 : run?.chain ? 1 : 0;
-  recap.dataset.tier = String(tier);
-  const set = (name: string, text: string) => ($(name).textContent = text);
-  set(
-    "tourName",
-    retry ? "SESSION RESULT" : tier === 2 ? "EXTRA LIVE" : "LIVE RESULT",
-  );
-  set(
-    "tourValue",
-    retry || !run ? "セッション失敗" : run.paid.toLocaleString("ja-JP") + " 枚",
-  );
-  set(
-    "tourChain",
-    retry || !run
-      ? "通常ステージへ"
-      : (run.games == null ? "" : run.games + " G　") +
-          (run.chain ? run.chain + " 連" : "初回のみ"),
-  );
-  set(
-    "tourDiff",
-    run?.net != null
-      ? "差枚 " +
-          (run.net > 0 ? "+" : "") +
-          run.net.toLocaleString("ja-JP") +
-          " 枚"
-      : "",
-  );
-  const text =
-    retry || !run
-      ? "最後の一音、ずれちゃったね。"
-      : tier === 2
-        ? "今日の音、きっと忘れない！"
-        : tier === 1
-          ? "今日のベストショットだね！"
-          : "雨、あがりそうだよ。";
-  set("tourLine", text);
-  recap.classList.toggle("record", !!run?.best && s.at > 1);
-}
