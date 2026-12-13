@@ -110,12 +110,12 @@ const rare = { strong: 1, chance: 0.62, cherry: 0.46, melon: 0.46 };
 const checkpoints = { 100: 0.19, 250: 0.22, 400: 0.1, 600: 0.22, 750: 0.1 };
 const settingData = [
   // 通常CZの倍率、直撃確率、高期待度CZの割合
-  [1.116, 0.000015, 0.01],
-  [1.127, 0.00003, 0.02],
-  [1.16, 0.00007, 0.04],
-  [1.21, 0.000205, 0.07],
-  [1.26, 0.00029, 0.095],
-  [1.31, 0.00036, 0.115],
+  [1.115, 0.000015, 0.01],
+  [1.122, 0.000029, 0.02],
+  [1.154, 0.000064, 0.04],
+  [1.206, 0.000195, 0.07],
+  [1.261, 0.00028, 0.095],
+  [1.315, 0.000346, 0.115],
 ];
 function draw(mode, r) {
   if ((r -= 1 / 16384) < 0) return "premium";
@@ -142,7 +142,7 @@ function lottery(s, role, rng) {
     }
     case "cz":
     case "extra": {
-      const base = s.mode === "extra" ? 0.091 : s.high ? 0.175 : 0.069;
+      const base = s.mode === "extra" ? 0.094 : s.high ? 0.183 : 0.069;
       if (s.passed || rng() < (power || base)) return "pass";
       break;
     }

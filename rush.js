@@ -12,10 +12,11 @@ export function level(s, i) {
     return 2;
   return s.skills[i];
 }
+const doubleCutoffs = [0.635, 0.636, 0.652, 0.715, 0.783, 0.845];
 function drawBonus(s, r) {
   if (r < 0.125 + s.setting * 0.008) return "blue";
   if (r < 0.25 + s.setting * 0.023) return "episode";
-  return s.upper || s.doubleNext || r < 0.585 + s.setting * 0.034
+  return s.upper || s.doubleNext || r < doubleCutoffs[s.setting - 1]
     ? "double"
     : "bonus";
 }
@@ -43,7 +44,7 @@ export function rushDraw(s, role, rng) {
   if (s.hold) return follow(s, role, rng);
   const part = index[role];
   const lv = part == null ? 0 : level(s, part);
-  const base = s.phase === "intro" ? 0.0158 : 0.025;
+  const base = s.phase === "intro" ? 0.0151 : 0.02485;
   const rate =
     role === "strong" || lv === 2
       ? 1

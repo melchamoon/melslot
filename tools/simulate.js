@@ -1,25 +1,43 @@
 import { initial, start, stop, borrow } from "../game.js";
-let seed = 1234567;
-function random() {
-  seed ^= seed << 13;
-  seed ^= seed >>> 17;
-  seed ^= seed << 5;
-  return (seed >>> 0) / 4294967296;
-}
-const games = Number(process.argv[2] || 1000000);
-for (let setting = 1; setting <= 6; setting++) {
+import assert from "node:assert/strict";
+const games = Number(process.argv[2] || 1_000_000);
+const sample = process.argv[3] ? [Number(process.argv[3])] : [1, 2, 3, 4, 5, 6];
+const salt = Number(process.argv[4] || 1234567);
+assert(Number.isSafeInteger(games) && games > 0, "ゲーム数は正の整数です");
+assert(
+  Number.isSafeInteger(salt) && salt >= 1 && salt <= 0x7fffffff,
+  "シードは1〜2147483647です",
+);
+for (const setting of sample) {
+  assert(
+    Number.isInteger(setting) && setting >= 1 && setting <= 6,
+    "設定は1〜6です",
+  );
   const s = initial();
   s.setting = setting;
+  let seed = salt ^ (setting << 28) || 1;
+  function random() {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) / 4294967296;
+  }
   let normal = 0,
     cost = 0,
     bonus = 0,
     gain = 0,
     first = 0,
-    czPass = 0,
-    czCount = 0;
+    intros = 0,
+    blue = 0,
+    targets = 0,
+    stages = 0,
+    mainHits = 0,
+    hold = 0;
+  const cz = { regular: [0, 0], high: [0, 0], extra: [0, 0] };
   for (let i = 0; i < games; i++) {
     borrow(s);
     const { coins, mode, high, phase } = s;
+    if (mode === "rush" && s.hold) hold++;
     start(s, "", random);
     const { nav } = s.spin;
     for (const index of nav || [0, 1, 2]) stop(s, index);
@@ -27,26 +45,51 @@ for (let setting = 1; setting <= 6; setting++) {
       normal++;
       cost += coins - s.coins;
     }
-    if (mode === "cz" && !high && s.mode !== "cz") {
-      czCount++;
-      if (s.mode === "bonus") czPass++;
+    if ((mode === "cz" || mode === "extra") && s.mode !== mode) {
+      const pass = cz[mode === "extra" ? "extra" : high ? "high" : "regular"];
+      pass[1]++;
+      if (s.mode === "bonus" || s.mode === "rush") pass[0]++;
     }
     if (mode === "bonus") {
       bonus++;
       gain += s.coins - coins;
     }
-    if (mode === "rush" && phase === "intro" && s.mode === "bonus") first++;
+    if (mode === "rush" && phase === "intro" && s.mode !== "rush") {
+      intros++;
+      if (s.mode === "bonus") first++;
+    }
+    if (mode === "rush" && phase !== "intro") {
+      if (!s.hold) stages++;
+      if (s.mode === "bonus") mainHits++;
+    }
+    if (s.attack?.kind === "blue") {
+      blue++;
+      targets += s.left;
+    }
   }
-  const fmt = (n) => n.toFixed(2);
-  console.log({
-    setting,
-    cz: fmt(normal / s.cz),
-    at: fmt(normal / s.at),
-    base: fmt((50 * normal) / cost),
-    czPass: fmt((100 * czPass) / czCount),
-    first: fmt((100 * first) / s.at),
-    gain: fmt(gain / bonus),
-    rtp: fmt(100 * (1 + (s.coins - s.loan - 500) / (games * 3))),
-    top: s.top,
-  });
+  assert.equal(s.coins, 500 + s.loan + s.totalOut - s.totalIn);
+  assert.equal(s.games, games);
+  const fmt = (n) => (Number.isFinite(n) ? +n.toFixed(3) : null);
+  const success = ([wins, entries]) => fmt((100 * wins) / entries);
+  console.log(
+    JSON.stringify({
+      setting,
+      games,
+      seed: salt,
+      normal,
+      cz: fmt(normal / s.cz),
+      at: fmt(normal / s.at),
+      base: fmt((50 * normal) / cost),
+      czPass: success(cz.regular),
+      highPass: success(cz.high),
+      extraPass: success(cz.extra),
+      first: fmt((100 * first) / intros),
+      rush: fmt(stages / mainHits),
+      hold,
+      blue: fmt(targets / blue),
+      gain: fmt(gain / bonus),
+      rtp: fmt(100 * (1 + (s.totalOut - s.totalIn) / (games * 3))),
+      top: s.top,
+    }),
+  );
 }
