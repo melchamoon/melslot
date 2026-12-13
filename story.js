@@ -22,7 +22,7 @@ export const chapters = [
   },
   {
     title: "ふたりの選曲会議",
-    image: "scene0",
+    image: "nagi1",
     requirement: "CZ に突入",
     body: [
       "「あたし、ナギ。ギターのオルタがさ、ドラムの音があると走らないんだ。セッションしない？」",
@@ -32,7 +32,7 @@ export const chapters = [
   },
   {
     title: "ひとつ先のフレーズ",
-    image: "scene1",
+    image: "nagi0",
     requirement: "AT に突入",
     body: [
       "イントロの一音で、いつものゲームセンターがライブハウスに変わった。",
@@ -52,7 +52,7 @@ export const chapters = [
   },
   {
     title: "アンコールの約束",
-    image: "scene2",
+    image: "scene1",
     requirement: "大当たりを3回達成",
     body: [
       "「次は、そっちを貸して」",
@@ -62,7 +62,7 @@ export const chapters = [
   },
   {
     title: "虹の向こうの新曲",
-    image: "night",
+    image: "nagi2",
     requirement: "上位AT に突入",
     body: [
       "二人とも、ドラムとギターで金ネーム。いつか虹色になるその日まで、毎週ここで待ち合わせ。",
@@ -86,7 +86,9 @@ export function place(s) {
     : n < 35
       ? "arcade"
       : n < 70
-        ? "practice"
+        ? s.since % 200 < 100
+          ? "practice"
+          : "frets"
         : n < 90
           ? "duo"
           : "final";
@@ -95,6 +97,7 @@ export const locations = {
   night: "リハーサル",
   arcade: "ゲームセンター",
   practice: "ドラム練習中",
+  frets: "ギター練習中",
   duo: "セッション待機",
   final: "最終フレーズ",
 };
@@ -110,6 +113,12 @@ export const cues = {
     "左足、つられないで！",
     "今のフィル、もう一回！",
     "フレーズコンボ、取れたっ！",
+  ],
+  frets: [
+    "オルタ、右手の力を抜いて！",
+    "ロングノーツは最後まで。",
+    "ラストは上にワイリング！",
+    "ピックの音、そろってきた！",
   ],
   duo: [
     "「ナギ、次の曲お願い！」",

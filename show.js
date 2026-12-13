@@ -1,3 +1,5 @@
+import { level, parts } from "./rush.js";
+import { symbols } from "./game.js";
 import { asset } from "./files.js";
 import { movieScore, chime } from "./audio.js";
 import { cues as cityCues, place, chapterIndex } from "./story.js";
@@ -7,6 +9,34 @@ const screen = document.querySelector(".lcd");
 const lcdFilm = document.querySelector(".lcd video");
 let film = lcdFilm;
 const cabinet = document.querySelector("main");
+const lamps = [...screen.querySelectorAll("[data-part]")];
+const meter = screen.querySelector("#points");
+const hold = screen.querySelector("#hold");
+for (let i = 0; i < 4; i++) {
+  const image = new Image();
+  image.src = asset("assets/reels/" + symbols[[6, 2, 4, 5][i]] + ".png");
+  image.alt = "";
+  lamps[i].replaceChildren(image);
+}
+function showRush(s) {
+  const active = ["rush", "bonus"].includes(s.mode);
+  screen.querySelector("#skills").hidden = !active;
+  meter.hidden = !active;
+  hold.hidden = !s.hold;
+  if (!active) return;
+  meter.firstElementChild.style.width = Math.min(100, s.points / 10) + "%";
+  meter.classList.toggle("full", s.points >= 1000);
+  for (let i = 0; i < lamps.length; i++) {
+    const value = i < 4 ? level(s, i) : s.doubleNext ? 2 : 0;
+    const el = lamps[i];
+    if (el.dataset.level !== String(value)) {
+      el.dataset.level = value;
+      el.title = i < 4 ? parts[i] + " Lv." + value : "次回ダブル以上";
+      el.setAttribute("aria-label", el.title);
+    }
+  }
+  if (s.hold) hold.textContent = "HOLD  ×" + s.hold.left;
+}
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let finish,
   watchdog,
@@ -114,6 +144,13 @@ const lines = {
     "ラストの連打！",
     "最後の一音、届け！",
   ],
+  drumRush: [
+    "四つ打ちから始めよっ！",
+    "ライドに切り替えるよ！",
+    "バスの連打、ついてきて！",
+    "スネアからタムへ！",
+    "シンバル、思い切り！",
+  ],
   rush: [
     "ギターソロ、いっくよー！",
     "ピッキング、もっと速く！",
@@ -130,6 +167,9 @@ const lines = {
 };
 export function setScene(s) {
   cabinet.dataset.mode = s.mode;
+  showRush(s);
+  cabinet.dataset.track = s.track;
+  cabinet.dataset.upper = String(s.upper);
   cabinet.dataset.cue = s.cue?.track || "";
   const stamp = document.getElementById("stamp");
   stamp.textContent =
@@ -144,7 +184,9 @@ export function setScene(s) {
   const cues =
     s.mode === "normal"
       ? cityCues[location] || lines.normal
-      : lines[s.mode] || lines.cz;
+      : s.mode === "rush" && s.track === "drum"
+        ? lines.drumRush
+        : lines[s.mode] || lines.cz;
   const chapter = chapterIndex(s);
   document
     .getElementById("story")
@@ -157,6 +199,9 @@ export function setScene(s) {
         guitar: ["ワイリング！", "オルタで刻んで！", "ギターソロ、お願い！"],
         duo: ["ラスト、せーの！", "二人でサビへ！", "ナギ、準備いい？"],
       }[s.cue.track][s.cue.left - 1];
+    else if (s.hold)
+      text =
+        s.hold.left === 2 ? "ロングノーツをつなげ！" : "最後の一音、決めて！";
     else if (s.spin.nav) text = "数字の順に叩いて！";
     else if (s.spin.event === "premium") text = "……音が消えた？";
     else if (

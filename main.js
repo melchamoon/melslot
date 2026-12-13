@@ -190,7 +190,9 @@ function play() {
   else if (!s.games) speak("start");
   else if (s.upper && s.mode === "rush" && s.left === 50) speak("upper");
   else if (s.mode === "normal" && !s.cue && !auto) {
-    const call = { 35: "step", 70: "ready" }[s.since % 100];
+    const call = { 35: place(s) === "frets" ? "guitar" : "step", 70: "ready" }[
+      s.since % 100
+    ];
     if (call) speak(call);
   }
   save();

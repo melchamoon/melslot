@@ -8,7 +8,8 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const palette = ["#ff3377", "#60ffc3", "#40baff"];
 let frame, timer;
 function instrument(s) {
-  if (s.mode === "normal" || s.mode === "cz") return "drum";
+  if (s.mode === "normal") return place(s) === "frets" ? "guitar" : "drum";
+  if (s.mode === "cz") return "drum";
   if (s.mode === "extra") return "guitar";
   return s.track;
 }
@@ -49,7 +50,7 @@ export function displayRhythm(s, paused) {
     s.rhythm &&
     !paused &&
     s.spin &&
-    (s.mode !== "normal" || place(s) === "practice") &&
+    (s.mode !== "normal" || ["practice", "frets"].includes(place(s))) &&
     !reduced.matches;
   lanes.hidden = !active;
   combo.textContent = "";

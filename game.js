@@ -1,3 +1,10 @@
+import {
+  baseSkills,
+  rushDraw,
+  settleHold,
+  pointDraw,
+  awardPoints,
+} from "./rush.js";
 import { land } from "./reels.js";
 export const symbols = [
   "7-red",
@@ -25,6 +32,7 @@ export const roles = {
 };
 export const flags = {
   prelude: "連続演出（CZ当選）",
+  hold: "HOLD（ボーナス当選）",
   stamp: "スタンプカード",
   cz: "CZ",
   high: "高期待度CZ",
@@ -53,6 +61,9 @@ export function initial() {
     setting: 1,
     phase: "",
     points: 0,
+    skills: baseSkills(),
+    doubleNext: false,
+    hold: null,
     chain: 0,
     upper: false,
     high: false,
@@ -113,11 +124,6 @@ function draw(mode, r) {
   if (r < (mode === "bonus" ? 0.726 : 0.061)) return "bell";
   return "miss";
 }
-function bonusDraw(upper, r, setting) {
-  if (r < 0.125 + setting * 0.008) return "blue";
-  if (r < 0.25 + setting * 0.023) return "episode";
-  return upper || r < 0.585 + setting * 0.034 ? "double" : "bonus";
-}
 function lottery(s, role, rng) {
   const [scale, direct, high] = settingData[s.setting - 1];
   const power = rare[role] || 0;
@@ -135,15 +141,6 @@ function lottery(s, role, rng) {
     case "extra": {
       const base = s.mode === "extra" ? 0.091 : s.high ? 0.175 : 0.069;
       if (s.passed || rng() < (power || base)) return "pass";
-      break;
-    }
-    case "rush": {
-      const match =
-        (role === "cherry" && (s.upper || s.track === "drum")) ||
-        (role === "melon" && (s.upper || s.track === "guitar"));
-      const base = s.phase === "intro" ? 0.018 : 0.029;
-      if (rng() < (match ? 0.88 : power || base))
-        return bonusDraw(s.upper, rng(), s.setting);
       break;
     }
   }
@@ -207,12 +204,15 @@ export function start(s, force = "", rng = Math.random) {
   s.lastClip = "";
   if (Object.hasOwn(flags, force)) s.forced++;
   let role = Object.hasOwn(roles, force) ? force : draw(s.mode, rng());
-  let event;
+  let event, rush;
   if (force && Object.hasOwn(flags, force) && !Object.hasOwn(roles, force)) {
     event = force;
     role = "miss";
   } else if (Object.hasOwn(amounts, role)) event = role;
-  else event = lottery(s, role, rng);
+  else if (s.mode === "rush") {
+    rush = rushDraw(s, role, rng);
+    event = rush?.event || "";
+  } else event = lottery(s, role, rng);
   if (Object.hasOwn(amounts, event)) role = event;
   const nav =
     s.mode === "bonus" && role === "bell"
@@ -231,6 +231,11 @@ export function start(s, force = "", rng = Math.random) {
     stopped: [],
     nav,
     track,
+    rush: rush ?? null,
+    points:
+      s.mode === "bonus" && s.bonusType !== "opening" && !event
+        ? pointDraw(s, role, rng)
+        : null,
   };
   if (
     s.mode === "normal" &&
@@ -270,6 +275,9 @@ function beginAT(s, track, upper = false) {
   s.at++;
   s.since = 0;
   s.upper = upper;
+  s.skills = baseSkills();
+  s.doubleNext = false;
+  s.hold = null;
   s.track = track;
   s.points = 0;
   s.chain = 0;
@@ -297,6 +305,7 @@ function beginBonus(s, event, track) {
     s.resume = 50;
   } else if (s.phase === "st") s.resume = 10;
   else if (s.mode === "rush") s.resume = s.left - 1;
+  s.doubleNext = false;
   s.hits++;
   s.chain++;
   s.mode = "bonus";
@@ -355,6 +364,25 @@ function settle(s, spin) {
     s.earned += s.pay;
     s.best = Math.max(s.best, s.earned);
   }
+  if (s.mode === "rush" && settleHold(s, spin.rush)) return;
+  if (event === "hold") {
+    if (s.mode !== "rush") {
+      beginAT(s, track);
+      s.lastClip = "";
+      s.mode = "rush";
+      s.left = 20;
+      s.cue = null;
+      s.stamps = null;
+    }
+    settleHold(s, {
+      hold: {
+        prize: s.upper || s.doubleNext ? "double" : "bonus",
+        part: -1,
+        left: 2,
+      },
+    });
+    return;
+  }
   if (event === "prelude" || event === "stamp") {
     s.mode = "normal";
     s.since = 0;
@@ -411,8 +439,15 @@ function settle(s, spin) {
       break;
     case "bonus":
       s.left -= s.pay;
-      if (s.bonusType !== "opening")
-        s.points += rare[role] ? 30 : s.replay ? 10 : 5;
+      if (s.bonusType !== "opening") {
+        awardPoints(
+          s,
+          spin.points ?? {
+            gain: rare[role] ? 30 : s.replay ? 10 : 5,
+            gifts: [],
+          },
+        );
+      }
       if (s.left <= 0) {
         s.mode = "rush";
         s.left = s.resume;
