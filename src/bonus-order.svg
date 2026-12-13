@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 244 108" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- The chrome drum rim uses two opposing reflections and a thin inner lip. -->
+    <linearGradient id="dial-metal" x1=".22" y1="0" x2=".31" y2="1">
+      <stop stop-color="var(--shaft)"/>
+      <stop offset=".08" stop-color="var(--ivory)"/>
+      <stop offset=".19" stop-color="var(--tint)"/>
+      <stop offset=".36" stop-color="var(--trim)"/>
+      <stop offset=".46" stop-color="var(--recess)"/>
+      <stop offset=".53" stop-color="var(--trim)"/>
+      <stop offset=".62" stop-color="var(--tint)"/>
+      <stop offset=".69" stop-color="var(--paper)"/>
+      <stop offset=".8" stop-color="var(--trim)"/>
+      <stop offset=".94" stop-color="var(--shadow)"/>
+      <stop offset="1" stop-color="var(--tint)"/>
+    </linearGradient>
+    <linearGradient id="dial-rolled" x1="0" y1=".1" x2="1" y2=".45">
+      <stop stop-color="var(--shadow)"/>
+      <stop offset=".12" stop-color="var(--tint)"/>
+      <stop offset=".22" stop-color="#fff"/>
+      <stop offset=".35" stop-color="var(--shaft)"/>
+      <stop offset=".51" stop-color="var(--shadow)"/>
+      <stop offset=".73" stop-color="var(--trim)"/>
+      <stop offset=".87" stop-color="var(--tint)"/>
+      <stop offset=".92" stop-color="var(--ivory)"/>
+      <stop offset="1" stop-color="var(--trim)"/>
+    </linearGradient>
+    <radialGradient id="dial-glass" cx=".5" cy=".15" r=".92">
+      <stop stop-color="var(--hot)"/>
+      <stop offset=".35" stop-color="var(--ink)"/>
+      <stop offset=".7" stop-color="var(--recess)"/>
+      <stop offset=".92" stop-color="var(--ink)"/>
+      <stop offset="1" stop-color="var(--hot)"/>
+    </radialGradient>
+    <linearGradient id="dial-digit" x1=".35" y1="0" x2=".39" y2="1">
+      <stop stop-color="var(--ivory)"/>
+      <stop offset=".2" stop-color="var(--paper)"/>
+      <stop offset=".37" stop-color="var(--paper)"/>
+      <stop offset=".49" stop-color="var(--paper)"/>
+      <stop offset=".51" stop-color="var(--shaft)"/>
+      <stop offset=".72" stop-color="var(--tint)"/>
+      <stop offset=".92" stop-color="var(--ivory)"/>
+      <stop offset="1" stop-color="var(--ivory)"/>
+    </linearGradient>
+    <linearGradient id="dial-lamp" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="var(--ivory)"/>
+      <stop offset=".19" stop-color="var(--hot)"/>
+      <stop offset=".58" stop-color="var(--ink)"/>
+      <stop offset="1" stop-color="var(--hot)"/>
+    </linearGradient>
+    <!-- Mirrored tuning pegs at the ends of the three inset rails. -->
+    <g id="dial-peg">
+      <circle r="8" fill="var(--recess)" stroke="var(--tint)" stroke-width="1.4"/>
+      <circle r="6" fill="url(#dial-metal)"/>
+      <path d="m-3 2 6-4" stroke="var(--shadow)" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g id="dial-wing" stroke-linejoin="round">
+      <path d="M92 15C52 22 32 18 4 12Q0 24 15 39L9 40Q15 55 31 61L25 64Q42 82 91 88Z"
+            fill="url(#dial-metal)" stroke="#130e1d" stroke-width="4"/>
+      <path d="M85 20Q41 28 7 18Q13 33 29 40L16 42Q28 55 48 60L33 65Q52 78 88 80Z"
+            fill="var(--shadow)"/>
+      <path d="M84 24Q47 31 14 24Q26 38 72 42L65 48L23 45Q38 60 72 60L67 65L43 65Q56 75 79 76Z"
+            fill="url(#dial-lamp)"/>
+      <path d="M5 15Q38 24 84 18M13 42Q34 44 63 44M31 64L66 63" fill="none"
+            stroke="var(--tint)" stroke-width="2.4"/>
+      <path d="M26 31Q40 36 70 36M35 51L65 55M51 70L68 71" fill="none"
+            stroke="var(--shaft)" stroke-width="2.4"/>
+      <path d="M81 20Q62 34 62 49T80 82L67 76Q51 53 55 34L65 22Z" fill="url(#dial-rolled)"/>
+      <use href="#dial-peg" x="57" y="48"/>
+    </g>
+    <path id="dial-1" d="M88 34Q109 28 115 16H139V76H154V89H90V76H109V43L88 49Z"/>
+    <path id="dial-2" d="M88 39Q88 14 123 14Q157 14 157 36C157 56 130 59 112 72H155V89H87V76
+      C87 58 132 50 132 36Q132 29 122 29Q111 29 111 39Z"/>
+    <path id="dial-3" d="M88 37Q89 14 123 14Q155 14 155 34Q155 47 141 50Q157 53 157 68
+      Q157 91 122 91Q88 91 87 67H111Q112 76 122 76Q132 76 132 67Q132 58 120 58H108V44H122
+      Q132 44 132 36Q132 29 122 29Q113 29 112 37Z"/>
+  </defs>
+  <use href="#dial-wing"/>
+  <use href="#dial-wing" transform="translate(244) scale(-1 1)"/>
+  <ellipse cx="122" cy="53" rx="64" ry="50" fill="url(#dial-metal)" stroke="#140d1a" stroke-width="4"/>
+  <ellipse cx="122" cy="51" rx="61" ry="48" fill="url(#dial-rolled)" stroke="var(--tint)" stroke-width="2"/>
+  <ellipse cx="122" cy="51" rx="56" ry="44" fill="var(--shadow)"/>
+  <ellipse cx="122" cy="51" rx="52" ry="41" fill="url(#dial-glass)" stroke="var(--hot)" stroke-width="3"/>
+  <path d="M74 43C78 5 147 1 169 34Q136 57 74 43Z" fill="#fff" opacity=".09"/>
+  <path d="M74 65C91 94 151 101 170 61" fill="none" stroke="var(--hot)" stroke-width="3"/>
+  <!-- The type sits proud of the face. Keep the counters open at 26px high. -->
+  <g transform="translate(122 51) skewX(-8) translate(-122 -51)" stroke-linejoin="round">
+    <g class="one number">
+      <use href="#dial-1" y="4" fill="var(--shadow)" stroke="var(--shadow)" stroke-width="12"/>
+      <use href="#dial-1" y="3" fill="var(--trim)" stroke="url(#dial-metal)" stroke-width="8"/>
+      <use href="#dial-1" fill="var(--recess)" stroke="var(--recess)" stroke-width="7"/>
+      <use href="#dial-1" fill="url(#dial-digit)" stroke="var(--ivory)" stroke-width="1.7"/>
+    </g>
+    <g class="two number">
+      <use href="#dial-2" y="4" fill="var(--shadow)" stroke="var(--shadow)" stroke-width="12"/>
+      <use href="#dial-2" y="3" fill="var(--trim)" stroke="url(#dial-metal)" stroke-width="8"/>
+      <use href="#dial-2" fill="var(--recess)" stroke="var(--recess)" stroke-width="7"/>
+      <use href="#dial-2" fill="url(#dial-digit)" stroke="var(--ivory)" stroke-width="1.7"/>
+    </g>
+    <g class="three number">
+      <use href="#dial-3" y="4" fill="var(--shadow)" stroke="var(--shadow)" stroke-width="12"/>
+      <use href="#dial-3" y="3" fill="var(--trim)" stroke="url(#dial-metal)" stroke-width="8"/>
+      <use href="#dial-3" fill="var(--recess)" stroke="var(--recess)" stroke-width="7"/>
+      <use href="#dial-3" fill="url(#dial-digit)" stroke="var(--ivory)" stroke-width="1.7"/>
+    </g>
+    <path class="one" d="M94 36Q112 32 117 19L136 19M113 75V42" fill="none" stroke="#fff" stroke-width="3"/>
+    <path class="two" d="M92 36Q94 17 124 17Q146 17 152 29M98 74H152" fill="none" stroke="#fff" stroke-width="3"/>
+    <path class="three" d="M93 34Q98 15 127 17Q145 18 150 27M113 47H124" fill="none" stroke="#fff" stroke-width="3"/>
+  </g>
+  <g class="lead" stroke-linejoin="round">
+    <path d="M93 89H151L122 106Z" fill="#fff9ca" stroke="#48130a" stroke-width="3"/>
+    <path d="M100 91H144L122 103Z" fill="#ffbf07"/>
+    <path d="M100 91L122 103V95Z" fill="#ff5000"/>
+    <path d="M144 91L122 103V95Z" fill="#d83000"/>
+    <path d="M13 23L42 28L36 34L52 46L27 39L32 34Z" fill="#ffdd53"/>
+    <path d="M231 23L202 28L208 34L192 46L217 39L212 34Z" fill="#ffdd53"/>
+    <path class="flare" d="M53 5L57 21L76 24L57 28L52 45L49 29L30 25L49 22Z" fill="#fff"/>
+  </g>
+</svg>

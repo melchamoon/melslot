@@ -73,6 +73,34 @@ async function checkOrder(page: Page, order: number[], stopped: number[] = []) {
   );
   const digits = page.locator(".lcd #bonusOrder > span");
   await expect(digits).toHaveText(expected.map(({ nav }) => nav ?? ""));
+  // Check the actual paths as well as the label. SVG <use> can paint the
+  // wrong character if the selection rules apply inside its shadow tree.
+  const art = await digits.evaluateAll((nodes) =>
+    nodes.map((n) => {
+      const visible = (el: Element) => el.getBoundingClientRect().height > 0;
+      const glyphs = [...n.querySelectorAll("svg[aria-hidden=true] .number")]
+        .filter(visible)
+        .map((g) => {
+          const face = g.querySelector("use:last-child")!;
+          const link = face.getAttribute("href")!;
+          const path = document.getElementById(link.slice(1));
+          if (
+            !path ||
+            !n.contains(path) ||
+            face.getBoundingClientRect().height < 15
+          )
+            return "unreadable";
+          return link.slice(-1);
+        });
+      return { glyphs, marker: visible(n.querySelector(".lead")!) };
+    }),
+  );
+  expect(art).toEqual(
+    expected.map(({ nav, next: marker }) => ({
+      glyphs: nav ? [nav] : [],
+      marker,
+    })),
+  );
   expect(
     await digits.evaluateAll((nodes) =>
       nodes.map((n) => ({
@@ -125,6 +153,19 @@ for (const [index, [flag, keys, width, height]] of variants.entries()) {
     else await expect(notice).toBeHidden();
     if (s.attack) await expect(page.locator("#attack")).toBeVisible();
     await checkOrder(page, order);
+    await expect(page.locator("#bonusOrder > .next svg")).toHaveCSS(
+      "animation-name",
+      "none",
+    );
+    const plates = await page.locator("#bonusOrder").boundingBox();
+    if (!plates) throw Error("Missing order indicators");
+    for (const sel of ["#attack", "#awardArt[data-confirmed] span"]) {
+      const element = page.locator(sel);
+      if (!(await element.isVisible())) continue;
+      const title = await element.boundingBox();
+      if (!title) throw Error("Missing " + sel);
+      expect(title.y + title.height).toBeLessThanOrEqual(plates.y + 0.5);
+    }
     await expect
       .poll(() => page.locator(".lcd").evaluate(placement))
       .toEqual([]);
@@ -279,3 +320,34 @@ for (const [flag, selector] of [
       await expect(page.locator("#accel")).toHaveText("ギフト");
   });
 }
+
+test("押し順の光は次の一枚に渡り、軽減設定では静止した印だけを残す", async ({
+  page,
+}) => {
+  const s = initial();
+  play(s, "bonus");
+  play(s, "common");
+  const order = [2, 0, 1];
+  s.moviesMode = "all";
+  start(s, "bell", () => 0.74);
+  expect(s.spin?.nav).toEqual(order);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await resume(page, s);
+  const next = page.locator("#bonusOrder > .next");
+  await expect(next.locator("svg")).toHaveCSS("animation-name", "order-light");
+  await expect(
+    page.locator("#bonusOrder > span:not(.next) svg").first(),
+  ).toHaveCSS("animation-name", "none");
+  await checkOrder(page, order);
+  await page.keyboard.press("3");
+  await checkOrder(page, order, [2]);
+  await expect(next.locator(".flare")).toHaveCSS(
+    "animation-name",
+    "light-cross",
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.keyboard.press("1");
+  await checkOrder(page, order, [2, 0]);
+  await expect(next.locator(".flare")).toHaveCSS("animation-name", "none");
+  await expect(next.locator("svg")).toHaveCSS("animation-name", "none");
+});

@@ -9,7 +9,7 @@ import { symbolSource } from "./symbols.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import "./styles/award-view.css";
 import "./styles/bonus-notice.css";
-import "./styles/bonus-order.css";
+import "./bonus-order.ts";
 
 type Win = Extract<Verdict, { won: true }>;
 interface Card {

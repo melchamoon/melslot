@@ -41,7 +41,8 @@ export function paintStops(
     if (digit.hidden) delete digit.dataset.nav;
     else digit.dataset.nav = number;
     const text = digit.hidden ? "" : number;
-    if (digit.textContent !== text) digit.textContent = text;
+    const label = digit.querySelector("b")!;
+    if (label.textContent !== text) label.textContent = text;
   });
 }
 
