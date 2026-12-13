@@ -55,7 +55,8 @@ jobs:
       - run: npm ci
       - name: Chrome motion tests
         run: |
-          set -- e2e/normal-atmosphere.spec.ts e2e/st-cut.spec.ts
+          set -- e2e/normal-atmosphere.spec.ts e2e/st-cut.spec.ts \
+            e2e/session-cuts.spec.ts e2e/reward-motion.spec.ts e2e/verdict-motion.spec.ts
           for spec in "$@"; do
             test -f "$spec" || { echo "Missing test file: $spec" >&2; exit 1; }
           done

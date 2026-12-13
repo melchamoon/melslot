@@ -1,0 +1,101 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { initial, start, stop } from "../src/engine/game.ts";
+import type { Flag, GameState } from "../src/engine/types.ts";
+import { payoutSteps, rewardStep } from "../src/reward-steps.ts";
+import { beforeSettlement } from "../src/scene-view.ts";
+
+function play(s: GameState, flag: Flag, rate = 0.5, wrong = false) {
+  assert(start(s, flag, () => rate));
+  const spin = s.spin!;
+  const order = [...(spin.nav ?? [0, 1, 2])];
+  if (wrong) order.reverse();
+  for (const i of order.slice(0, 2)) assert(stop(s, i));
+  const before = beforeSettlement(s);
+  assert(stop(s, order[2]));
+  return rewardStep(s, before, spin);
+}
+
+function bonus(flag: Flag, points = 0) {
+  const s = initial();
+  assert.equal(play(s, flag), undefined);
+  assert.equal(play(s, "miss"), undefined);
+  s.points = points;
+  return s;
+}
+
+await test("払出各桁は小計を経ずに元の実額を構成し、区切りは左の数字と一緒に着地する", () => {
+  for (const paid of [0, 1, 15, 99, 100, 299, 300, 514, 1005, 9999999]) {
+    const { text, digits, strength, places } = payoutSteps(paid);
+    assert.equal(text, paid.toLocaleString("ja-JP"));
+    assert.equal(digits.join(""), text);
+    assert.equal(digits.length, String(paid).length);
+    assert(digits.every((n) => /^\d,?$/.test(n)));
+    assert(places >= digits.length);
+    if (!paid) assert.equal(strength, "quiet");
+  }
+  assert.deepEqual(payoutSteps(1005).digits, ["1,", "0", "0", "5"]);
+  assert.equal(payoutSteps(15).strength, "single");
+  assert.equal(payoutSteps(100).strength, "band");
+  assert.equal(payoutSteps(514).strength, "hall");
+});
+await test("増えた分だけをゲージへ移す。新たに届いたギフト以外は光らない", () => {
+  const s = bonus("bonus", 95);
+  const first = play(s, "bell", 0.5, true);
+  assert.equal(s.pay, 0);
+  assert.equal(s.points, 100);
+  assert.equal(first?.value, 5);
+  assert.equal(first.pulse, "small");
+  assert.deepEqual(first.lamps, [0]);
+  assert.equal(first.landing, 9.6);
+  const medium = play(s, "cherry", 0.5);
+  assert.equal(medium?.value, 50);
+  assert.equal(medium.pulse, "medium");
+  assert.deepEqual(medium.lamps, []);
+  const strong = play(s, "strong", 0.999);
+  assert.equal(strong?.value, 300);
+  assert.equal(strong.pulse, "large");
+  assert.deepEqual(strong.lamps, [1, 2, 3]);
+  assert.equal(strong.landing, 43.2);
+  assert.equal(strong.travel + 95.5, 2 + strong.landing);
+  assert.equal(play(s, "miss"), undefined);
+});
+await test("995ptから+5で最終ランプ、直撃では架空のギフトを点灯しない", () => {
+  const s = bonus("episode", 995);
+  assert.deepEqual(play(s, "bell", 0.91), {
+    value: 5,
+    pulse: "full",
+    lamps: [9],
+    travel: 2.5,
+    landing: 96,
+  });
+  assert.equal(s.points, 1000);
+  assert.equal(play(s, "strong"), undefined);
+  const direct = bonus("bonus");
+  const step = play(direct, "middleCherry");
+  assert.equal(step?.pulse, "full");
+  assert.equal(step.value, 1000);
+  assert.deepEqual(step.lamps, []);
+  assert.deepEqual(direct.boxes, []);
+});
+await test("特別ギフトの中身は開封前に示唆しない。消費後は直前の残り分で判定する", () => {
+  const s = bonus("premium", 90);
+  Object.assign(s, { phase: "st", left: 20 });
+  const first = play(s, "bell", 0.01);
+  assert.equal(s.boxes[0].reward, "max");
+  assert.equal(first?.pulse, "small");
+  assert.equal(first.value, 20);
+  assert.deepEqual(first.lamps, [0]);
+  const final = play(s, "bell");
+  assert.equal(s.points, 0);
+  assert.equal(final?.pulse, "full");
+  assert.equal(final.value, 890);
+  assert.deepEqual(final.lamps, []);
+  assert.equal(s.bonusResult?.paid, 30);
+});
+await test("ST・プロローグ・DUALはボーナス中のギフト演出を発火しない", () => {
+  for (const kind of ["at", "top", "legend"] as const) {
+    const s = bonus(kind);
+    assert.equal(play(s, "bell"), undefined);
+  }
+});

@@ -1,0 +1,298 @@
+/* A pair of strings converge on the question. Keep the whole arrangement
+   inside the existing strip so that a two-row practice chart still fits. */
+#suspense[data-motif]:not([hidden]) {
+  --glow: #ffba6d;
+  --velvet: #331438;
+  --ribbon: #8a3652;
+  --gather: gather-wings;
+  --strike: 370ms;
+  --rest: 3.1s;
+  isolation: isolate;
+  background:
+    linear-gradient(90deg, transparent, var(--ribbon) 28% 72%, transparent)
+      center / 100% 92% no-repeat,
+    linear-gradient(90deg, transparent, #130c29a1 12% 88%, transparent);
+}
+#suspense[data-motif="session"]:not([hidden]) {
+  --glow: #7cf1ff;
+  --velvet: #061a3c;
+  --ribbon: #0a5d80;
+}
+#suspense[data-motif="encore"]:not([hidden]) {
+  --glow: #ffacd6;
+  --velvet: #300f30;
+  --ribbon: #91224d;
+  --gather: cross-picks;
+  --strike: 320ms;
+  --rest: 2.65s;
+}
+#suspense[data-motif="song"]:not([hidden]) {
+  --glow: #ffe09c;
+  --velvet: #251038;
+  --ribbon: #6b3069;
+  --gather: pluck-strings;
+  --strike: 435ms;
+}
+#suspense[data-motif="festival"]:not([hidden]) {
+  --glow: #ffd493;
+  --velvet: #201132;
+  --ribbon: #7d2728;
+  --gather: rolling-wave;
+  --strike: 465ms;
+  --rest: 3.75s;
+  transform: rotate(-1deg);
+}
+#suspense[data-motif="story"]:not([hidden]) {
+  --glow: var(--st-rim, #b8ddff);
+  --velvet: #090e26;
+  --ribbon: color-mix(in srgb, var(--glow) 41%, #131029);
+  --gather: cross-picks;
+  --strike: 340ms;
+  bottom: 4.25cqw;
+  transform: skewX(-8deg) rotate(-1.35deg);
+}
+#suspense[data-motif] b {
+  position: relative;
+  z-index: 1;
+  /* Open counters in 音 and 重. Cast the bevel from the dark edge, never
+     from a second, offset copy of the light strokes inside the glyph. */
+  font-family:
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic",
+    "Noto Sans CJK JP", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fffdf3;
+  -webkit-text-stroke: 0.74cqw var(--velvet);
+  text-shadow: none;
+  filter: drop-shadow(
+      0 0.38cqw 0 color-mix(in srgb, var(--glow) 52%, var(--velvet))
+    )
+    drop-shadow(0 0.35cqw 0.2cqw #0a0c24);
+}
+#suspense[data-motif]::before,
+#suspense[data-motif]::after {
+  width: 96%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--glow) 21%,
+    #fffcde 48% 52%,
+    var(--glow) 79%,
+    transparent
+  );
+  transform-origin: left center;
+}
+#suspense[data-motif]::after {
+  transform-origin: right center;
+}
+#suspense .question-wings {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 2%,
+    var(--velvet) 25% 75%,
+    transparent 98%
+  );
+  overflow: hidden;
+}
+.question-wings > i {
+  --side: -1;
+  position: absolute;
+  top: 10%;
+  left: 1%;
+  height: 80%;
+  width: 29%;
+  color: var(--glow);
+  background:
+    linear-gradient(
+      104deg,
+      transparent 26%,
+      currentColor 26.3% 27.4%,
+      transparent 27.8% 32%,
+      currentColor 32.4% 36%,
+      transparent 36.3% 40%,
+      currentColor 40.3% 41.4%,
+      transparent 41.8%
+    ),
+    radial-gradient(ellipse 48% 8% at 69% 48%, #ffffed, transparent),
+    radial-gradient(ellipse 56% 33% at 55% 50%, currentColor, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 39%, transparent 90%);
+  opacity: 0.78;
+}
+.question-wings > i + i {
+  --side: 1;
+  left: auto;
+  right: 1%;
+  transform: scaleX(-1);
+}
+/* A pick's reflection climbs the strings on the final song. */
+#suspense[data-motif="song"] .question-wings > i {
+  background:
+    linear-gradient(122deg, transparent 32%, #fff6d9 38%, transparent 42%),
+    repeating-linear-gradient(
+      171deg,
+      transparent 0 14%,
+      currentColor 15% 16%,
+      transparent 18% 23%
+    );
+}
+#suspense[data-motif="encore"] .question-wings > i {
+  background:
+    radial-gradient(ellipse 54% 15% at 45% 67%, #fff4e8, transparent),
+    repeating-linear-gradient(
+      137deg,
+      currentColor 0 2%,
+      transparent 4% 8%,
+      currentColor 8.5% 9%,
+      transparent 10% 17%
+    );
+}
+#suspense[data-motif="festival"] .question-wings > i {
+  background:
+    radial-gradient(ellipse 44% 6% at 43% 59%, #fff5c1, transparent),
+    repeating-radial-gradient(
+      ellipse at 25% 110%,
+      transparent 0 1.78cqw,
+      currentColor 1.86cqw 2.06cqw,
+      transparent 2.16cqw 2.7cqw
+    );
+}
+#suspense[data-motif="story"] .question-wings > i {
+  background:
+    linear-gradient(
+      114deg,
+      transparent 31%,
+      currentColor 32% 36%,
+      transparent 37% 44%,
+      currentColor 45% 46%,
+      transparent 47%
+    ),
+    linear-gradient(10deg, transparent 42%, currentColor 48%, transparent 51%),
+    linear-gradient(165deg, transparent 42%, #fff5d7 48%, transparent 51%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) #suspense[data-enter] {
+    & b {
+      animation: last-note var(--strike) cubic-bezier(0.3, 0, 0.18, 1) both;
+    }
+    &::before,
+    &::after {
+      animation: draw-strings var(--strike) ease-out both;
+    }
+    & .question-wings > i {
+      animation: var(--gather) var(--strike) ease-out both;
+    }
+  }
+  main:not([data-calm]) #suspense[data-enter] .question-wings {
+    animation: waiting-breath var(--rest) ease-in-out alternate infinite;
+  }
+  main[inert] #suspense[data-enter] .question-wings {
+    animation-play-state: paused;
+  }
+}
+@keyframes last-note {
+  0% {
+    opacity: 0.15;
+    translate: 0 0.6cqw;
+    scale: 0.89;
+  }
+  24% {
+    opacity: 0.54;
+    scale: 0.94;
+  }
+  53% {
+    opacity: 1;
+    translate: 0 -0.35cqw;
+    scale: 1.05;
+  }
+  76% {
+    translate: 0 0;
+    scale: 0.985;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes draw-strings {
+  from {
+    opacity: 0.16;
+    scale: 0.22 1;
+  }
+  52% {
+    opacity: 1;
+    scale: 1 1;
+  }
+}
+@keyframes gather-wings {
+  0% {
+    opacity: 0;
+    translate: calc(var(--side) * 16cqw);
+  }
+  54% {
+    opacity: 0.98;
+    translate: calc(var(--side) * -4cqw);
+  }
+  100% {
+    opacity: 0.78;
+    translate: 0;
+  }
+}
+@keyframes pluck-strings {
+  from {
+    opacity: 0.05;
+    scale: 1 0.2;
+    translate: calc(var(--side) * 6cqw) 4cqw;
+  }
+  50% {
+    opacity: 0.97;
+    scale: 1 1.1;
+    translate: calc(var(--side) * -2cqw) -1.5cqw;
+  }
+  to {
+    opacity: 0.78;
+    scale: 1;
+    translate: 0;
+  }
+}
+@keyframes cross-picks {
+  0% {
+    opacity: 0.05;
+    translate: calc(var(--side) * 11cqw) calc(var(--side) * 7cqw);
+  }
+  58% {
+    opacity: 0.92;
+    translate: calc(var(--side) * -3cqw) calc(var(--side) * -1.25cqw);
+  }
+  100% {
+    opacity: 0.78;
+    translate: 0;
+  }
+}
+@keyframes rolling-wave {
+  0% {
+    opacity: 0;
+    translate: 0 8cqw;
+    scale: 0.35;
+  }
+  70% {
+    opacity: 1;
+    translate: 0 -0.36cqw;
+    scale: 1.03;
+  }
+  100% {
+    opacity: 0.78;
+    translate: 0;
+    scale: 1;
+  }
+}
+@keyframes waiting-breath {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.76;
+  }
+}

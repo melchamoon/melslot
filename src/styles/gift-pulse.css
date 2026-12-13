@@ -1,0 +1,177 @@
+/* Gift and counter positions never move. The little glint touches the same
+   point on the live meter as the number above, including a capped gain. */
+#points[data-pulse] {
+  --finish: #ffe87c;
+  --radius: 3cqw;
+}
+#points[data-pulse="medium"] {
+  --radius: 4.4cqw;
+}
+#points[data-pulse="large"] {
+  --radius: 5.7cqw;
+}
+#points[data-pulse="full"] {
+  --radius: 6.5cqw;
+  --finish: #fff4a6;
+}
+#boxes [data-arrived] {
+  position: relative;
+}
+.lcd:has(#giftTrack:not([hidden])) #points > span > i {
+  transition: none;
+}
+
+/* Do not restart the opening on another tab, on load, or after changing
+   motion settings. The dedicated result format lives in bonus-result.css. */
+.lcd:has(#bonusResult:not([hidden]))
+  :is(#giftCheck, #giftCheck > b, #giftNotes > span) {
+  animation: none;
+}
+.lcd:has(#bonusResult:not([hidden])) #giftNotes > [data-reward] {
+  background: linear-gradient(140deg, #6b4016, #38112b 64%, #8e4c11);
+  color: #fff4ac;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) .lcd:has(#giftTrack:not([hidden])) {
+    & #points[data-pulse] > span > i {
+      transition: width 405ms 298ms cubic-bezier(0.17, 0.68, 0.19, 1);
+    }
+    & #points[data-pulse]::after {
+      content: "";
+      position: absolute;
+      left: var(--landing);
+      bottom: 50%;
+      width: var(--radius);
+      height: var(--radius);
+      pointer-events: none;
+      translate: -50% 50%;
+      background:
+        radial-gradient(ellipse 46% 7%, #fff, transparent),
+        radial-gradient(ellipse 7% 49%, #fff, transparent),
+        radial-gradient(circle, var(--finish), transparent 60%);
+      animation: meter-glint 260ms 694ms ease-out both;
+    }
+    & #points[data-pulse] b {
+      animation: meter-contact 290ms 685ms ease-out;
+    }
+    & #points[data-pulse="full"] b {
+      animation: full-gauge 620ms 305ms ease-out;
+    }
+    & #points[data-pulse="full"] span i {
+      background: linear-gradient(
+          102deg,
+          #ff9722,
+          #ffeb75 35%,
+          #fff 50%,
+          #fff080 65%,
+          #ffa027
+        )
+        150% 0 / 260% 100%;
+      animation: point-comet 535ms 380ms ease-out both;
+    }
+    & #boxes [data-arrived] {
+      animation: gift-catch 257ms calc(486ms + 90ms * var(--arrival-step))
+        ease-out both;
+    }
+    & #boxes [data-arrived]::before {
+      content: "";
+      position: absolute;
+      inset: -0.56cqw;
+      border: 0.33cqw solid var(--tone, #fbffff);
+      border-radius: 22%;
+      box-shadow: 0 0 0.64cqw var(--tone, #d1ffff);
+      animation: gift-orbit 290ms calc(482ms + 90ms * var(--arrival-step))
+        ease-out both;
+    }
+  }
+  main:not([data-calm]) .lcd:has(#bonusResult[data-arrival]:not([hidden])) {
+    & #giftNotes > span {
+      transform-origin: 50% 82%;
+      animation: gift-open 285ms calc(295ms + 54ms * var(--i))
+        cubic-bezier(0.2, 0.68, 0.32, 1) both;
+    }
+    & #giftNotes > [data-reward] {
+      animation-name: rare-open;
+    }
+    & #giftLine {
+      animation: gift-underline 450ms 450ms ease-out both;
+    }
+  }
+}
+@keyframes meter-glint {
+  from {
+    scale: 0.1;
+    opacity: 0;
+  }
+  40% {
+    scale: 1.35;
+    opacity: 1;
+  }
+  to {
+    scale: 1.5;
+    opacity: 0;
+  }
+}
+@keyframes meter-contact {
+  28% {
+    color: var(--finish);
+    box-shadow:
+      0 0 1cqw #ffac28,
+      inset 0 0 0.24cqw var(--finish);
+  }
+}
+@keyframes full-gauge {
+  30%,
+  74% {
+    color: #381203;
+    background: #ffdb5b;
+    box-shadow:
+      0 0 1.3cqw #ffc738,
+      inset 0 0 0.84cqw white;
+  }
+}
+@keyframes gift-catch {
+  from {
+    scale: 0.9;
+  }
+  55% {
+    scale: 1.12;
+    filter: brightness(1.3);
+  }
+}
+@keyframes gift-orbit {
+  from {
+    opacity: 0;
+    scale: 0.65;
+  }
+  36% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.65;
+  }
+}
+@keyframes gift-open {
+  from {
+    transform: perspective(25cqw) rotateX(41deg) scale(0.75);
+  }
+  63% {
+    transform: perspective(25cqw) rotateX(-4deg) scale(1.035);
+  }
+}
+@keyframes rare-open {
+  from {
+    transform: perspective(28cqw) rotateY(-50deg) scale(0.8);
+  }
+  58% {
+    transform: scale(1.06);
+    filter: brightness(1.62);
+  }
+}
+@keyframes gift-underline {
+  42% {
+    color: #ffe786;
+    text-shadow: 0 0 1cqw #ffa326;
+  }
+}

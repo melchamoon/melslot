@@ -1,7 +1,7 @@
 import { $ } from "./dom.ts";
 import { parts } from "./engine/rush.ts";
 import type { GameState, Gift, SceneHold, Spin } from "./engine/types.ts";
-import { pointGain } from "./point-gain.ts";
+import { rewardStep } from "./reward-steps.ts";
 import "./styles/point-gain.css";
 import { symbolSource } from "./symbols.ts";
 
@@ -15,6 +15,8 @@ const ribbon = $("giftTrack");
 const boxes = $("boxes");
 const opened = $("giftCheck");
 const notes = $("giftNotes");
+const meter = $("points");
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const marks = Array.from({ length: 10 }, () => {
   const mark = document.createElement("i");
   boxes.append(mark);
@@ -41,9 +43,11 @@ function giftNote({ tone, reward }: Gift, i: number) {
     note.textContent = "–";
     note.setAttribute("aria-label", "空箱");
   } else if (reward === "max") {
+    note.dataset.reward = "full";
     note.textContent = "MAX";
     note.setAttribute("aria-label", "1,000ポイント達成");
   } else if (reward.kind === "double") {
+    note.dataset.reward = "double";
     note.textContent = "W";
     note.setAttribute("aria-label", "次回ダブル以上");
   } else {
@@ -68,22 +72,60 @@ function outcome(s: GameState) {
 // A fresh third stop owns the callout. A load, repaint, or storage event
 // never recreates it, even if the other tab just won exactly the same points.
 let gain: { state: GameState; node: HTMLElement; timer: number } | undefined;
+let lastOpen: GameState | undefined;
+function clearPulse() {
+  delete meter.dataset.pulse;
+  meter.style.removeProperty("--landing");
+  for (const mark of marks) {
+    delete mark.dataset.arrived;
+    mark.style.removeProperty("--arrival-step");
+  }
+}
+motion.addEventListener("change", clearGain);
 function clearGain() {
   if (!gain) return;
   clearTimeout(gain.timer);
   gain.node.remove();
+  clearPulse();
   gain = undefined;
 }
 export function showPointGain(s: GameState, before: SceneHold, spin: Spin) {
   clearGain();
-  const value = pointGain(before, spin, s);
-  if (value <= 0 || document.hidden) return;
+  const step = rewardStep(s, before, spin);
+  if (!step || document.hidden) return;
+  const { value, pulse, lamps, landing, travel } = step;
   const node = document.createElement("output");
   node.id = "pointGain";
   node.textContent = "+" + value;
   node.setAttribute("aria-label", "ライブポイント " + value + "ポイント獲得");
   node.toggleAttribute("data-order", !!spin.nav);
-  $("points").after(node);
+  node.dataset.pulse = pulse;
+  // Only travel to a meter the player can actually see. The result sleeve
+  // and the confirmation illustration each have a dedicated open corner.
+  if (
+    !s.bonusResult &&
+    !s.bonusNotice &&
+    !s.verdict &&
+    !s.resultNotice &&
+    !s.judge &&
+    !s.amount &&
+    !s.amountResult &&
+    s.mode === "bonus" &&
+    s.moviesMode === "all" &&
+    !motion.matches &&
+    !meter.closest("[data-calm]")
+  ) {
+    meter.dataset.pulse = pulse;
+    meter.style.setProperty("--landing", landing + "cqw");
+    node.setAttribute("data-flight", "");
+    node.style.setProperty("--travel", travel + "cqw");
+    lamps.forEach((slot, i) => {
+      const mark = marks[slot];
+      mark.dataset.arrived = "";
+      mark.style.setProperty("--arrival-step", String(i));
+    });
+  }
+  meter.after(node);
   gain = { state: s, node, timer: window.setTimeout(clearGain, 1000) };
 }
 export function showGifts(s: GameState, collecting: boolean) {
@@ -99,9 +141,11 @@ export function showGifts(s: GameState, collecting: boolean) {
   opened.hidden = !reveal;
   if (!reveal) {
     delete opened.dataset.round;
+    lastOpen = undefined;
     return;
   }
-  if (opened.dataset.round === String(s.games)) return;
+  if (lastOpen === s && opened.dataset.round === String(s.games)) return;
+  lastOpen = s;
   opened.dataset.round = String(s.games);
   notes.replaceChildren(...s.boxes.map(giftNote));
   $("giftLine").textContent = outcome(s);

@@ -7,14 +7,10 @@ import "./styles/failure.css";
 
 const screen = element(".lcd");
 const captions = {
-  song: ["TRACK RESULT", "チャレンジ失敗", "最後のフレーズ、難しかったね。"],
-  cz: ["SESSION RESULT", "セッション失敗", "最後の一音、ずれちゃったね。"],
-  high: ["SESSION RESULT", "超セッション失敗", "あと少し、息が合えば…"],
-  extra: [
-    "祭りのあと",
-    "和楽器セッション失敗",
-    "太鼓の音、遠くなっちゃったね。",
-  ],
+  song: ["TRACK RESULT", "チャレンジ失敗", "あのフレーズ、もう一度やろう。"],
+  cz: ["SESSION RESULT", "セッション失敗", "次は、一緒に息を吸ってから！"],
+  high: ["SESSION RESULT", "超セッション失敗", "あと少し。次こそ決めよう！"],
+  extra: ["祭りのあと", "和楽器セッション失敗", "次は太鼓の音を合図にしよう。"],
   hold: ["演奏結果", "チャレンジ失敗", "次の一音で合わせよう！"],
 } as const;
 let visible: { verdict: Verdict; layer: HTMLElement } | undefined;
@@ -83,6 +79,10 @@ export function showFailure(s: GameState, fresh = false) {
     part.textContent = text;
     layer.append(part);
   }
+  const echo = document.createElement("div");
+  echo.className = "last-echo";
+  echo.setAttribute("aria-hidden", "true");
+  layer.append(echo);
   showNextV(s, layer);
   screen.append(layer);
   visible = { verdict, layer };

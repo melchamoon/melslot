@@ -11,6 +11,7 @@ import { symbolSource } from "./symbols.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import "./styles/award-view.css";
 import "./styles/bonus-notice.css";
+import "./styles/award-lights.css";
 import "./bonus-order.ts";
 
 type Win = Extract<Verdict, { won: true }>;
@@ -102,6 +103,26 @@ band.append(detail, title);
 award.append(band);
 lcd.append(award);
 
+// Keep the two outer lighting rigs apart from the text and the real
+// video. Its arrival and departure must never recreate either portrait.
+function awardLights() {
+  const wings = document.createElement("section");
+  wings.className = "award-lights";
+  wings.setAttribute("aria-hidden", "true");
+  for (const edge of ["left", "right"]) {
+    const side = document.createElement("div");
+    side.className = "award-wing " + edge;
+    for (const item of ["crown", "thread", "flecks"]) {
+      const accent = document.createElement("div");
+      accent.className = "award-" + item;
+      side.append(accent);
+    }
+    wings.append(side);
+  }
+  return wings;
+}
+const lights = awardLights();
+
 function showSevens(seven: Card["seven"]) {
   if (!seven) return;
   const row = document.createElement("i");
@@ -128,6 +149,7 @@ function prepare(win: Win) {
 }
 function removeCard() {
   clearAwardFilm();
+  lights.remove();
   delete award.dataset.confirmed;
   delete award.dataset.restored;
   award.hidden = true;
@@ -193,6 +215,7 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
   };
   if (image.complete) reveal();
   else image.onload = reveal;
+  if (win.kind !== "upper") award.insertBefore(lights, band);
   award.hidden = false;
   if (fresh && win.kind === "upper") wagakkiWin(award, s);
   if (

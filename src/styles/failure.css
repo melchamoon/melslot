@@ -1,90 +1,147 @@
+/* Keep a solid copy beneath the incoming image for every load state.
+   Only the incoming layer can move. Both faces stay clear of the caption. */
 .failure-card {
   --still: url(/assets/session.jpg);
-  --tone: #7dedff;
+  --tone: #a2e4ff;
+  --night: #101536;
+  --ink: #0c1736;
   position: absolute;
   z-index: 5;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  padding-left: 4cqw;
-  /* Keep the whole LCD covered from the lever. Only the new text and
-     lighting should fade, never the underlying stage or its HUD. */
   isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  gap: 1.55cqw;
+  padding: 0 2.7cqw 2.55cqw 4.5cqw;
+  white-space: nowrap;
   background: var(--outgoing, var(--still)) center / cover #11152e;
-  text-shadow: 0 0.5cqw 0.8cqw #000a;
+  text-shadow: 0 0.28cqw 0.65cqw #000c;
 }
 .failure-card::before {
   content: "";
   position: absolute;
-  z-index: -1;
+  z-index: -2;
   inset: 0;
   background:
-    linear-gradient(95deg, #0c1030ec, #171435aa 37%, #15162d16 73%),
+    linear-gradient(
+      180deg,
+      #0b1021a3,
+      #090c2008 28%,
+      transparent 43%,
+      #0d0a2245 54%,
+      var(--night) 92%
+    ),
     var(--still) center / cover;
 }
 .failure-card[data-kind="song"] {
   --still: url(/assets/backstage.jpg);
-  --tone: #ffd69c;
+  --tone: #ffcf8c;
+  --night: #25102a;
 }
-.failure-card[data-continued] strong {
-  color: #91f6ff;
-  font-size: 5.5cqw;
-  text-shadow:
-    0 0.35cqw #124168,
-    0 0 1.4cqw #0797bf;
+.failure-card[data-kind="high"] {
+  --tone: #ffaed2;
+  --night: #25102c;
 }
 .failure-card[data-kind="extra"] {
   --still: url(/assets/rooftop.jpg);
   --tone: #ffe095;
-}
-.failure-card[data-kind="extra"]::before {
-  background:
-    linear-gradient(98deg, #301428ed, #341934a8 34%, #5c1b2320 75%),
-    radial-gradient(circle at 81% 16%, #ffcd763d, transparent 41%),
-    var(--still) center / cover;
+  --night: #21152b;
+  --ink: #311532;
   box-shadow: inset 0 0 0 0.4cqw #e7bb6870;
 }
 .failure-card[data-kind="hold"] {
   --still: url(/assets/stage-red.jpg);
-  --tone: #ffb7df;
+  --tone: #ffc0d8;
 }
 [data-track="guitar"] .failure-card[data-kind="hold"] {
   --still: url(/assets/stage-blue.jpg);
 }
 .failure-card span {
-  font:
-    italic 4.3cqw/1.55 Dela,
-    sans-serif;
+  position: absolute;
+  left: 2.7cqw;
+  top: 2.25cqw;
+  padding: 0 4.1cqw 0 1.5cqw;
   color: var(--tone);
-  border-block: 0.45cqw solid;
-  transform: rotate(-2deg);
+  font:
+    400 3.6cqw/1.55 Dela,
+    sans-serif;
+  letter-spacing: 0.11cqw;
+  border-left: 0.64cqw solid;
+  background: linear-gradient(90deg, var(--ink), #120f2cc7 80%, transparent);
 }
 .failure-card[data-kind="extra"] span {
   font:
-    800 4.4cqw/1.5 "Hiragino Mincho ProN",
+    850 3.95cqw/1.47 "Hiragino Mincho ProN",
     "Yu Mincho",
     serif;
   letter-spacing: 0.25em;
-  padding-inline: 1.4cqw;
 }
 .failure-card b {
-  font: 950 7.3cqw/1.8 sans-serif;
+  position: absolute;
+  left: 4.3cqw;
+  bottom: 10.4cqw;
+  font:
+    700 7.65cqw/1.21 "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN",
+    "Yu Gothic",
+    "Noto Sans CJK JP",
+    sans-serif;
+  letter-spacing: 0.035em;
+  transform: skewX(-6deg);
+  transform-origin: 0 100%;
   paint-order: stroke fill;
-  -webkit-text-stroke: 1.1cqw #221e47;
+  -webkit-text-stroke: 0.68cqw var(--ink);
+  color: #eff4ff;
+  text-shadow: none;
+  filter: drop-shadow(0 0.36cqw 0 #616780) drop-shadow(0 0.7cqw 0.75cqw #02061b);
+}
+.failure-card[data-kind="extra"] b {
+  font-size: 7.1cqw;
+}
+.failure-card strong,
+.failure-card small {
+  display: block;
+  line-height: 5.5cqw;
 }
 .failure-card strong {
-  font-size: 4.4cqw;
-  color: #e2f1ff;
+  color: var(--tone);
+  font-size: 3.86cqw;
+  font-weight: 900;
 }
 .failure-card small {
-  margin-top: 3cqw;
-  padding: 1.1cqw 2.5cqw;
-  font: 750 3.6cqw/1.35 sans-serif;
-  border-left: 0.8cqw solid var(--tone);
-  background: #0f1033ce;
+  font-size: 3.34cqw;
+  font-weight: 720;
+  color: #f0f3ff;
+  padding-left: 1.65cqw;
+  border-left: 0.3cqw solid #ffffff70;
+}
+.failure-card[data-continued] strong {
+  color: #91f6ff;
+  text-shadow:
+    0 0.35cqw #124168,
+    0 0 1.4cqw #0797bf;
+}
+.failure-card .last-echo {
+  position: absolute;
+  z-index: -1;
+  bottom: 8.92cqw;
+  left: 4.5cqw;
+  width: 91%;
+  height: 0.23cqw;
+  background: linear-gradient(90deg, var(--tone), #fff4 33%, transparent);
+  transform-origin: left center;
+}
+.last-echo::after {
+  content: "";
+  position: absolute;
+  left: 4%;
+  bottom: -0.9cqw;
+  width: 25%;
+  height: 2cqw;
+  background: radial-gradient(ellipse 48% 23%, var(--tone), transparent);
+  opacity: 0.46;
 }
 .failure-card .next-v {
   position: absolute;
@@ -122,21 +179,89 @@
   -webkit-text-stroke: 0.48cqw #fff1ab;
 }
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .failure-card:not([data-restored])::before {
-    animation: failure-shade 190ms ease-out;
+  main:not([data-calm]) .failure-card:not([data-restored]) {
+    &::before {
+      animation: dim-stage 255ms cubic-bezier(0.22, 0.56, 0.27, 1);
+    }
+    & span {
+      animation: quiet-label 260ms ease-out both;
+    }
+    & b {
+      animation: offbeat 320ms cubic-bezier(0.17, 0.59, 0.39, 1) both;
+    }
+    & .last-echo {
+      animation: echo-line 420ms cubic-bezier(0.19, 0.65, 0.19, 1) both;
+    }
+    & strong {
+      animation: next-line 260ms 75ms ease-out both;
+    }
+    & small {
+      animation: next-line 265ms 135ms ease-out both;
+    }
   }
-  main:not([data-calm]) .failure-card:not([data-restored]) > :not(.next-v) {
-    animation: resultIn 210ms ease-out;
+  main:not([data-calm]) .failure-card:not([data-restored]) .last-echo::after {
+    animation: echo-drift 4.6s ease-in-out alternate infinite;
+  }
+  main[inert] .failure-card:not([data-restored]) .last-echo::after {
+    animation-play-state: paused;
   }
 }
-@keyframes failure-shade {
+/* A diagonal curtain exchanges two opaque images. Cross-fading faces
+   would momentarily draw both pairs of eyes on a festival-to-rooftop cut. */
+@keyframes dim-stage {
   from {
-    opacity: 0;
+    clip-path: polygon(-5% -35%, 105% -35%, 105% -24%, -5% 0%);
+  }
+  to {
+    clip-path: polygon(-5% -35%, 105% -35%, 105% 102%, -5% 126%);
   }
 }
-@keyframes resultIn {
+@keyframes quiet-label {
   from {
     opacity: 0;
-    transform: translateY(1.2cqw);
+    translate: -2.8cqw 0;
+  }
+}
+@keyframes offbeat {
+  0% {
+    opacity: 0.03;
+    translate: 0 -2.8cqw;
+    scale: 1.06;
+  }
+  53% {
+    opacity: 1;
+    translate: 0 0.34cqw;
+    scale: 0.997;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes echo-line {
+  from {
+    opacity: 0;
+    scale: 0.05 1;
+  }
+  68% {
+    opacity: 1;
+    scale: 1 1;
+  }
+}
+@keyframes next-line {
+  from {
+    opacity: 0;
+    translate: -1.75cqw 0;
+  }
+}
+@keyframes echo-drift {
+  from {
+    opacity: 0.38;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0.85;
+    transform: translateX(210%);
   }
 }

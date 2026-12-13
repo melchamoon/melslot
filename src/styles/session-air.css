@@ -1,0 +1,162 @@
+/* Keep the public room lit even on a quiet spin. These are children of
+   the existing pan so the beam sources never slide away from the set. */
+.session-air {
+  --lamp: #85e5ff;
+  --rim: #a182ff;
+  --swing: 3.8s;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  mix-blend-mode: screen;
+  opacity: 0.55;
+}
+.session-air[data-room="high"] {
+  --lamp: #ff375c;
+  --rim: #ffb252;
+  --swing: 2.75s;
+  opacity: 0.84;
+  background:
+    radial-gradient(ellipse at 51% -17%, #f9bd68be, transparent 32%),
+    radial-gradient(ellipse at 50% 126%, #fa2352ac, transparent 44%);
+}
+.session-air[data-finale] {
+  opacity: 1;
+}
+.session-air::before,
+.session-air::after {
+  content: "";
+  position: absolute;
+  inset: -8% -7% -38%;
+}
+.session-air:not([data-room="paper"])::before,
+.session-air:not([data-room="paper"])::after {
+  --beam: var(--lamp);
+  --tilt: 1;
+  --offset: 0%;
+  transform-origin: 12% 3%;
+  background:
+    radial-gradient(ellipse 23% 25% at 12% 5%, var(--beam), transparent),
+    conic-gradient(
+      from 124deg at 12% 3%,
+      transparent 15deg,
+      color-mix(in srgb, var(--beam) 38%, transparent) 27deg,
+      transparent 29deg 34deg,
+      color-mix(in srgb, var(--beam) 52%, transparent) 37deg,
+      transparent 54deg
+    );
+  mask-image: linear-gradient(#000, #0005 26%, #0001 70%);
+}
+.session-air:not([data-room="paper"])::after {
+  --beam: var(--rim);
+  --tilt: -1;
+  --offset: 76%;
+  transform: translateX(76%) scaleX(-1);
+}
+.session-air[data-room="paper"] {
+  /* A widening strip of daylight between the two paper doors. */
+  background:
+    radial-gradient(ellipse 13% 47% at 50% 46%, #fff3bd80, transparent),
+    linear-gradient(116deg, transparent 36%, #ffdf9a45 45%, transparent 51%);
+  mix-blend-mode: screen;
+}
+.session-air[data-room="paper"]::before {
+  inset: -12% -15%;
+  background: repeating-linear-gradient(
+    118deg,
+    transparent 0 21cqw,
+    #ffe7a46b 23cqw 28cqw,
+    transparent 30cqw 32cqw,
+    #fff2cd44 33cqw 34cqw,
+    transparent 35cqw 48cqw
+  );
+  mask-image: linear-gradient(90deg, #000, #0001 27% 73%, #000);
+}
+.session-air[data-room="paper"]::after {
+  inset: -22% -25%;
+  background:
+    radial-gradient(
+      ellipse 0.56cqw 0.29cqw at 24% 46%,
+      #fff3a9 68%,
+      transparent
+    ),
+    radial-gradient(
+      ellipse 0.48cqw 0.62cqw at 46% 51%,
+      #ffbe45 74%,
+      transparent
+    ),
+    radial-gradient(
+      ellipse 0.35cqw 0.64cqw at 70% 42%,
+      #fff9c8 63%,
+      transparent
+    ),
+    radial-gradient(
+      ellipse 0.63cqw 0.34cqw at 76% 64%,
+      #ffdb83 72%,
+      transparent
+    ),
+    radial-gradient(
+      ellipse 0.43cqw 0.25cqw at 52% 32%,
+      #ffdd81 78%,
+      transparent
+    ),
+    radial-gradient(
+      ellipse 0.49cqw 0.65cqw at 29% 69%,
+      #ffe688 73%,
+      transparent
+    );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lcd[data-stage-pan] .session-air::before,
+  .lcd[data-stage-pan] .session-air::after {
+    animation: session-swing var(--swing) -1s ease-in-out alternate infinite;
+    animation-play-state: var(--stage-play, running);
+  }
+  .lcd[data-stage-pan] .session-air::after {
+    animation-delay: -3.2s;
+  }
+  .lcd[data-stage-pan] .session-air[data-room="paper"]::before {
+    animation-name: session-sun;
+    animation-duration: 4.8s;
+  }
+  .lcd[data-stage-pan] .session-air[data-room="paper"]::after {
+    animation-name: session-breeze;
+    animation-duration: 5.6s;
+    animation-direction: normal;
+    animation-timing-function: linear;
+  }
+}
+@keyframes session-swing {
+  from {
+    transform: translateX(var(--offset)) scaleX(var(--tilt)) rotate(-12deg);
+  }
+  to {
+    transform: translateX(var(--offset)) scaleX(var(--tilt)) rotate(13deg);
+  }
+}
+@keyframes session-sun {
+  from {
+    opacity: 0.38;
+    translate: -10%;
+  }
+  to {
+    translate: 6%;
+  }
+}
+@keyframes session-breeze {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  26%,
+  72% {
+    opacity: 1;
+  }
+  from {
+    transform: translate(-15%, -13%) rotate(-4deg);
+  }
+  to {
+    transform: translate(14%, 13%) rotate(9deg);
+  }
+}

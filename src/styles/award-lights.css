@@ -1,0 +1,455 @@
+/* Keep the full portrait opaque and leave the centre open. The two rigs
+   sit behind the caption. They are never part of the PUSH or reel targets. */
+.award-lights {
+  --light: var(--award-light);
+  --opening: lift-prism;
+  --arc: 540ms;
+  --trail: 4.1s;
+  --grain: #d9fcff;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.award-wing {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 18%;
+}
+.award-wing.right {
+  inset: 0 0 0 auto;
+  transform: scaleX(-1);
+}
+.award-crown {
+  position: absolute;
+  bottom: -1cqw;
+  left: 0;
+  width: 19cqw;
+  height: 47cqw;
+  opacity: 0.84;
+  transform-origin: left bottom;
+  background:
+    linear-gradient(66deg, transparent 52%, #fffcdf99 52.5%, transparent 53%),
+    linear-gradient(
+      73deg,
+      transparent 23%,
+      #fff9 24%,
+      var(--light) 25%,
+      transparent 39%
+    ),
+    linear-gradient(107deg, var(--light), transparent 54%);
+  mask-image: linear-gradient(transparent 0, #000 54%, transparent 100%);
+}
+.award-thread {
+  position: absolute;
+  top: 60%;
+  left: -12%;
+  width: 23cqw;
+  height: 8cqw;
+  transform: rotate(13deg);
+  background:
+    radial-gradient(ellipse 13% 27% at 29% 50%, var(--grain), transparent),
+    radial-gradient(ellipse 50% 4%, #fffee3 36%, transparent),
+    radial-gradient(ellipse 55% 17% at 40% 50%, var(--light), transparent);
+}
+.award-flecks {
+  position: absolute;
+  top: 27%;
+  left: 37%;
+  color: var(--grain);
+  background: currentColor;
+  width: 0.67cqw;
+  height: 0.67cqw;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0.6cqw 0.24cqw var(--light),
+    1.9cqw 5.8cqw 0.08cqw,
+    4.1cqw -4.4cqw 0 0.11cqw,
+    -3cqw 9.1cqw 0.2cqw 0.13cqw,
+    4.4cqw 17.6cqw 0.18cqw,
+    -1.85cqw 21cqw 0.12cqw,
+    6.7cqw 11.2cqw 0.09cqw;
+}
+
+/* An overdriven guitar solo throws a separate pair of rose-coloured
+   trails back into the wings. No spectrum outside a confirmed bonus. */
+#awardArt[data-kind="high"] .award-lights {
+  --opening: cross-streaks;
+  --grain: #fff3c6;
+  --arc: 625ms;
+  --trail: 3.6s;
+}
+#awardArt[data-kind="high"] .award-crown {
+  top: 9%;
+  width: 18cqw;
+  background:
+    repeating-linear-gradient(
+      118deg,
+      transparent 0 3%,
+      #fff8 3.4%,
+      transparent 4.1% 9%
+    ),
+    linear-gradient(
+      122deg,
+      #d60d7f,
+      transparent 38%,
+      #f45a95a8 62%,
+      transparent 87%
+    );
+  mask-image: linear-gradient(93deg, black, transparent 91%);
+}
+#awardArt[data-kind="high"] .award-thread {
+  top: 44%;
+  transform: rotate(-25deg);
+}
+
+/* A gold fan opens from each taiko-stage corner, below the moon and
+   the players' faces. The success doors on the next act use their own rig. */
+#awardArt[data-kind="extra"] .award-lights {
+  --opening: festival-fan;
+  --light: #f9c264;
+  --grain: #fff2b0;
+  --arc: 690ms;
+  --trail: 5.4s;
+}
+#awardArt[data-kind="extra"] .award-crown {
+  bottom: 0;
+  width: 24cqw;
+  height: 24cqw;
+  background:
+    radial-gradient(
+      circle at 0 100%,
+      transparent 47%,
+      #fff5ae 48%,
+      transparent 49% 63%,
+      #ffc160 64%,
+      transparent 66%
+    ),
+    repeating-conic-gradient(
+      from 0deg at 0% 100%,
+      #943117a8 0deg,
+      var(--light) 6deg,
+      #fffac4 7deg,
+      #bd4d2c96 8deg 12deg
+    );
+  clip-path: circle(66% at 0 100%);
+  mask-image: radial-gradient(
+    circle at 0 100%,
+    #0003 16%,
+    #000 58%,
+    #000b 66%,
+    transparent 68%
+  );
+}
+#awardArt[data-kind="extra"] .award-thread {
+  top: 72%;
+  transform: rotate(0deg);
+}
+#awardArt[data-kind="extra"] .award-flecks {
+  border-radius: 0;
+  width: 0.79cqw;
+  height: 1.17cqw;
+}
+
+/* The lower two corners echo the glasses of the confirmation border.
+   Keep the light well outside the eyes, the 7 plate and the word itself. */
+#awardArt[data-confirmed] .award-lights {
+  --light: #ffe160;
+  --grain: #ffffe0;
+  --opening: curtain-call;
+  --arc: 760ms;
+}
+#awardArt[data-confirmed] .award-crown {
+  width: 21cqw;
+  height: 42cqw;
+  bottom: 0;
+  background:
+    repeating-conic-gradient(
+      from -85deg at 130% 116%,
+      transparent 0deg 6deg,
+      #fff5d996 7deg,
+      transparent 10deg 13deg
+    ),
+    linear-gradient(103deg, #ffb042bb 3%, transparent 57%);
+  mask-image: linear-gradient(93deg, #000, transparent 93%);
+}
+#awardArt[data-confirmed] .award-thread {
+  top: 33%;
+  left: -45%;
+  width: 20cqw;
+  transform: rotate(-34deg);
+}
+#awardArt[data-confirmed] .award-flecks {
+  width: 1.17cqw;
+  height: 1.45cqw;
+  border-radius: 12%;
+  color: #ffbd31;
+  background: linear-gradient(120deg, #fc8227, #fffaf2 61%, #ffdc83);
+  box-shadow:
+    0 9.3cqw #f72c65,
+    5.8cqw 13cqw #fff8a2,
+    -2cqw -5.4cqw 0 -0.1cqw #fff19b,
+    -3.7cqw 17cqw #ffd875,
+    4.1cqw 1.4cqw #fffdf0,
+    0.7cqw 27cqw 0 -0.13cqw #ffc152;
+}
+#awardArt[data-confirmed] .right .award-flecks {
+  top: 21%;
+  color: #90eaff;
+  box-shadow:
+    0.7cqw -3cqw #ffb14f,
+    3cqw 8cqw #fff8d9,
+    -2.4cqw 12cqw #ff6581,
+    6.3cqw 22cqw #ffee83,
+    -2.7cqw 20cqw 0 -0.09cqw #fff;
+}
+
+/* Light and lettering move independently of the card. Changes to the
+   stop order still have a fixed target at time zero. */
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) #awardArt:not([data-restored]) {
+    & .award-crown {
+      animation: var(--opening) var(--arc) cubic-bezier(0.21, 0.62, 0.22, 1)
+        both;
+    }
+    & .right .award-crown {
+      animation-delay: 58ms;
+    }
+    & .award-thread {
+      animation: side-light 3.85s ease-in-out infinite alternate;
+    }
+    & .award-flecks {
+      animation: house-dust var(--trail) ease-in-out -1.7s infinite;
+    }
+    & .right .award-flecks {
+      animation-delay: -3.4s;
+    }
+    & .right .award-thread {
+      animation-delay: -2.5s;
+    }
+    & .award-lights {
+      transition: opacity 290ms ease;
+    }
+    &:has(> video.ready) .award-lights {
+      opacity: 0.16;
+    }
+    &:is([data-kind="cz"], [data-kind="high"], [data-kind="extra"]) b {
+      transform-origin: center bottom;
+      animation: matching-chord 490ms cubic-bezier(0.22, 0.55, 0.28, 1) both;
+    }
+    &:is([data-kind="cz"], [data-kind="high"]) span::before,
+    &:is([data-kind="cz"], [data-kind="high"]) span::after {
+      animation: meet-sign 530ms ease-out both;
+    }
+    &[data-kind="extra"] span {
+      animation: unfold-banner 485ms ease-out both;
+    }
+    &[data-confirmed] .award-flecks {
+      animation-name: foil-fall;
+    }
+    &[data-confirmed] > div span::before {
+      content: attr(data-headline);
+      content: attr(data-headline) / "";
+      position: absolute;
+      display: block;
+      inset: 0;
+      box-sizing: border-box;
+      width: 100%;
+      height: 100%;
+      padding: inherit;
+      color: transparent;
+      -webkit-text-stroke: 0;
+      background: linear-gradient(
+          109deg,
+          transparent 43%,
+          #fffacd9c 47%,
+          #fff9 49%,
+          transparent 52%
+        )
+        0 0 / 280% 100% no-repeat;
+      background-clip: text;
+      box-shadow: none;
+      z-index: 1;
+      animation: polished-letters 4.9s ease-in-out infinite;
+    }
+  }
+  main[inert] #awardArt:not([data-restored]) .award-lights > .award-wing > div,
+  main[inert]
+    #awardArt[data-confirmed]:not([data-restored])
+    > div
+    span::before {
+    animation-play-state: paused;
+  }
+}
+main[data-calm] .award-lights,
+#awardArt[data-restored] .award-lights {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .award-lights {
+    display: none;
+  }
+}
+@keyframes matching-chord {
+  0% {
+    opacity: 0.4;
+    translate: 0 1.45cqw;
+    scale: 0.88;
+  }
+  52% {
+    opacity: 1;
+    translate: 0 -0.3cqw;
+    scale: 1.055;
+  }
+  73% {
+    translate: 0 0;
+    scale: 0.986;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes meet-sign {
+  from {
+    opacity: 0;
+    scale: 0.1 1;
+  }
+  52% {
+    opacity: 1;
+    scale: 1.24 1;
+  }
+}
+@keyframes unfold-banner {
+  from {
+    opacity: 0;
+    scale: 0.25 1;
+  }
+  60% {
+    opacity: 1;
+    scale: 1.05 1;
+  }
+}
+@keyframes lift-prism {
+  from {
+    opacity: 0;
+    transform: translate(-2.3cqw, 8cqw) rotate(26deg);
+  }
+  65% {
+    opacity: 0.97;
+    transform: translate(0, -1.45cqw) rotate(-5deg);
+  }
+  to {
+    opacity: 0.66;
+    transform: none;
+  }
+}
+@keyframes cross-streaks {
+  from {
+    opacity: 0;
+    translate: -6cqw -10cqw;
+  }
+  61% {
+    opacity: 0.96;
+    translate: 0.6cqw 0;
+  }
+  to {
+    opacity: 0.62;
+    translate: 0 0;
+  }
+}
+@keyframes festival-fan {
+  from {
+    opacity: 0;
+    rotate: 69deg;
+  }
+  67% {
+    opacity: 0.9;
+    rotate: -4deg;
+  }
+  to {
+    opacity: 0.68;
+    rotate: 0;
+  }
+}
+@keyframes curtain-call {
+  from {
+    opacity: 0.13;
+    scale: 0.38;
+  }
+  58% {
+    opacity: 0.98;
+    scale: 1.05;
+  }
+  to {
+    opacity: 0.6;
+    scale: 1;
+  }
+}
+@keyframes side-light {
+  from {
+    opacity: 0.38;
+    translate: -2cqw 2cqw;
+  }
+  to {
+    opacity: 0.96;
+    translate: 0.8cqw -1.7cqw;
+  }
+}
+@keyframes house-dust {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 4cqw);
+  }
+  30% {
+    opacity: 0.73;
+    transform: translate(1.6cqw, -0.2cqw);
+  }
+  72% {
+    opacity: 0.84;
+    transform: translate(-2cqw, -6cqw);
+  }
+  94% {
+    opacity: 0;
+    transform: translate(-1cqw, -9.4cqw);
+  }
+}
+@keyframes foil-fall {
+  0% {
+    opacity: 0;
+    translate: 0 -12cqw;
+    rotate: -14deg;
+  }
+  24% {
+    opacity: 1;
+    translate: 2.5cqw -6cqw;
+    rotate: 5deg;
+  }
+  60% {
+    opacity: 0.84;
+    translate: -1cqw 7cqw;
+    rotate: 1deg;
+  }
+  84% {
+    opacity: 0.75;
+    translate: 1.8cqw 12cqw;
+    rotate: -7deg;
+  }
+  100% {
+    opacity: 0;
+    translate: 1cqw 19cqw;
+    rotate: 3deg;
+  }
+}
+@keyframes polished-letters {
+  0%,
+  11% {
+    background-position: 100% 0;
+  }
+  43%,
+  100% {
+    background-position: 0 0;
+  }
+}

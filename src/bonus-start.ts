@@ -1,6 +1,7 @@
 import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
 import type { BonusNotice, GameState } from "./engine/types.ts";
+import { marquee } from "./reward-marquee.ts";
 import { symbolSource } from "./symbols.ts";
 import "./styles/bonus-start.css";
 
@@ -67,8 +68,19 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
     type.prepend(seven);
   }
   const word = document.createElement("strong");
-  word.dataset.word = "BONUS START";
-  word.textContent = word.dataset.word;
+  const words = ["BONUS", "START"].map((text) => {
+    const part = document.createElement("span");
+    part.textContent = part.dataset.word = text;
+    return part;
+  });
+  word.append(words[0], " ", words[1]);
+  // Once the lettering has landed the marquee folds into the top of the
+  // same strip. A first stop may fold it sooner, even with rapid inputs.
+  words[1].onanimationend = (event) => {
+    if (event.animationName === "opening-drum") card.dataset.folded = "";
+  };
+  if (card.hasAttribute("data-still")) card.dataset.folded = "";
+  card.innerHTML = marquee;
   card.append(type, word);
   screen.append(card);
   active = { card, game: s.spin };
@@ -78,5 +90,13 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
 // A first or second stop keeps the start legible. The third stop, a
 // modal, a transfer or another film immediately gets the stage back.
 export function syncBonusStart(s: GameState, paused: boolean) {
-  if (active && (paused || active.game !== s.spin)) dismiss();
+  if (!active) return;
+  if (paused || active.game !== s.spin) return dismiss();
+  // Retarget the two moving beams on a fast first or second stop. The
+  // banner itself never moves into the stop lanes or resets its clock.
+  const reel = s.spin?.stopped.at(-1);
+  if (reel != null) {
+    active.card.dataset.reel = String(reel);
+    active.card.dataset.folded = "";
+  }
 }

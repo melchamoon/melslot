@@ -1,6 +1,13 @@
-/* Floats above the live total without reflowing its numerals or the gift lamps. */
+@import "./gift-pulse.css";
+
+/* The numeric gain starts just above the right-hand total. On a navigated
+   bell leave the whole span of the retreating stop light free for 230ms. */
 #pointGain {
   --rise: -3.5cqw;
+  --pop: 1.06;
+  --flight: 10.25cqw;
+  --scale: 6.85cqw;
+  --halo: #ffa526;
   position: absolute;
   bottom: 11.4cqw;
   right: 4.5cqw;
@@ -8,7 +15,7 @@
   pointer-events: none;
   color: #ffe48a;
   font:
-    italic 900 6.85cqw/1.08 Arial,
+    italic 900 var(--scale)/1.08 Arial,
     sans-serif;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.035em;
@@ -18,7 +25,7 @@
   text-shadow:
     0 0.055em #9e510f,
     0 0.095em #42130b,
-    0 0 0.24em #ffa526;
+    0 0 0.24em var(--halo);
 }
 #pointGain::after {
   content: "pt";
@@ -28,17 +35,55 @@
   color: #fff6d1;
   -webkit-text-stroke-width: 0.2em;
 }
+#pointGain[data-flight] {
+  transform-origin: right bottom;
+}
+#pointGain[data-flight][data-pulse="medium"] {
+  --scale: 8.05cqw;
+  --pop: 1.09;
+}
+#pointGain[data-flight]:is([data-pulse="large"], [data-pulse="full"]) {
+  --scale: 9.4cqw;
+  --pop: 1.12;
+  --halo: #ff870b;
+}
+#pointGain[data-flight][data-pulse="full"] {
+  --scale: 10.3cqw;
+  color: #fffbc2;
+}
+#pointGain[data-flight]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -6% -12%;
+  background:
+    linear-gradient(112deg, transparent 29%, #fff5b8 42% 48%, transparent 51%)
+      130% 0 / 240% 100%,
+    repeating-linear-gradient(
+      transparent 0 20%,
+      #ffd96388 21% 23%,
+      transparent 25% 28%
+    ),
+    linear-gradient(105deg, transparent, #5a1a17a8 40% 78%, transparent);
+  clip-path: polygon(8% 38%, 99% 1%, 88% 87%, 0 100%, 13% 63%, 3% 62%);
+}
 @media (prefers-reduced-motion: no-preference) {
-  /* The last badge leaves a short trail above the gauge. */
   main:not([data-calm]) #pointGain[data-order] {
     bottom: 22cqw;
+    --flight: 20.85cqw;
   }
   main:not([data-calm]) #pointGain {
-    animation: point-rise 980ms ease-out both;
+    animation: point-rest 980ms ease-out both;
+  }
+  main:not([data-calm]) #pointGain[data-flight] {
+    animation-name: point-rise;
+  }
+  main:not([data-calm]) #pointGain[data-flight]::before {
+    animation: point-comet 430ms ease-out both;
   }
 }
-/* The result covers the gauge. Use the open corner beside its footer,
-   leaving the entire gift ribbon free, including a full row of ten. */
+/* Result and confirmation cover the track. Keep all digits and the entire
+   row of ten boxes legible by using only the unoccupied corner. */
 .lcd:has(#bonusResult:not([hidden])) #pointGain {
   --rise: -1.2cqw;
   right: 3.3cqw;
@@ -52,14 +97,51 @@
   top: 6.5cqw;
   bottom: auto;
 }
+@keyframes point-comet {
+  to {
+    background-position:
+      -25% 0,
+      0 0,
+      0 0;
+  }
+}
 @keyframes point-rise {
   from {
-    opacity: 0.5;
-    transform: scale(0.8);
+    transform: translate(-1.6cqw, -0.5cqw) scale(0.64) rotate(-5deg);
+  }
+  14% {
+    transform: translateY(-1cqw) scale(var(--pop));
+  }
+  36% {
+    transform: translateY(-1.9cqw);
+  }
+  50% {
+    transform: translateY(-2.5cqw);
+    animation-timing-function: cubic-bezier(0.33, 0, 0.4, 1);
+  }
+  69% {
+    opacity: 1;
+    transform: translate(calc(var(--travel) * 0.92), -0.62cqw) scale(0.5);
+    animation-timing-function: cubic-bezier(0.56, 0.04, 0.87, 0.28);
+  }
+  79% {
+    opacity: 0.8;
+    transform: translate(var(--travel), var(--flight)) scale(0.08);
+  }
+  84%,
+  to {
+    opacity: 0;
+    transform: translate(var(--travel), var(--flight)) scale(0.04);
+  }
+}
+@keyframes point-rest {
+  from {
+    opacity: 0.68;
+    transform: scale(0.86);
   }
   18% {
     opacity: 1;
-    transform: translateY(calc(var(--rise) * 0.36)) scale(1.075);
+    transform: translateY(calc(var(--rise) * 0.36)) scale(1.045);
   }
   72% {
     opacity: 1;

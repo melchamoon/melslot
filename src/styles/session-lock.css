@@ -1,0 +1,208 @@
+/* Keep the game count and the row of eight or ten lights on the glass,
+   with the picture and typography below them. */
+.lcd:has(#lock[data-session]:not([hidden])) > :is(#phrase, #stage, #count) {
+  z-index: 4;
+}
+main .lcd #lock[data-session]:not([hidden]) {
+  --label-x: 50%;
+  --gold: #ffdf84;
+  --shadow: #071326;
+  --type-depth: #12426d;
+  isolation: isolate;
+  padding: 0;
+  display: block;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+main .lcd #lock[data-session="high"]:not([hidden]) {
+  --shadow: #280822;
+  --type-depth: #921036;
+}
+main .lcd #lock[data-session="paper"]:not([hidden]) {
+  --shadow: #211521;
+  --type-depth: #83232a;
+}
+main .lcd #lock[data-shot="solo"][data-lead="left"]:not([hidden]) {
+  --label-x: 72%;
+}
+main .lcd #lock[data-shot="solo"][data-lead="right"]:not([hidden]) {
+  --label-x: 28%;
+}
+#lock[data-session] > span {
+  display: none;
+}
+main .lcd #lock[data-session] > small:not(:empty),
+main .lcd #lock[data-session] > b {
+  position: absolute;
+  left: var(--label-x);
+  width: max-content;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  transform: translateX(-50%);
+  background: transparent;
+  color: #fff;
+  text-align: center;
+  white-space: nowrap;
+  animation: none;
+}
+main .lcd #lock[data-session] > small:not(:empty) {
+  bottom: 1.5cqw;
+  padding-inline: 1.4cqw;
+  font:
+    650 3.95cqw/1.2 "Hiragino Kaku Gothic ProN",
+    "Yu Gothic",
+    sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0.28cqw 0.52cqw #030811;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #080d1e91 9% 91%,
+    transparent
+  );
+}
+#lock[data-session] > small em {
+  font-style: normal;
+  color: #ffcca9;
+}
+#lock[data-session] > small em[data-player="N"] {
+  color: #9fe9ff;
+}
+#lock[data-session] > small u {
+  font-size: 0.83em;
+  color: var(--gold);
+  text-decoration: none;
+}
+main .lcd #lock[data-session] > b {
+  bottom: 8.55cqw;
+  font:
+    400 7.3cqw/1 Dela,
+    sans-serif;
+  letter-spacing: -0.045em;
+  --title-skew: -10deg;
+  transform: translateX(-50%) skewX(var(--title-skew));
+  transform-origin: center;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.88cqw var(--shadow);
+  text-shadow:
+    0 0.32cqw 0 var(--type-depth),
+    0 0.88cqw 0 var(--shadow),
+    0 1cqw 2cqw var(--shadow);
+}
+#lock[data-session] > b strong {
+  display: inline-block;
+  font:
+    400 15cqw/0.91 Dela,
+    sans-serif;
+  color: color-mix(in srgb, var(--energy) 35%, white);
+  text-shadow:
+    0 0.44cqw var(--energy),
+    0 1.05cqw var(--shadow),
+    0 0 2.6cqw var(--energy);
+  transform-origin: center 80%;
+}
+#lock[data-session][data-shot="reply"] > b strong {
+  font-size: 16.2cqw;
+}
+#lock[data-session] > b::after {
+  content: "";
+  position: absolute;
+  inset: auto -7% -1.05cqw;
+  height: 0.47cqw;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--energy) 19%,
+    white 58%,
+    var(--energy) 81%,
+    transparent
+  );
+  filter: drop-shadow(0 0 0.52cqw var(--energy));
+}
+main .lcd #lock[data-session="paper"] > b {
+  font-family: "Times New Roman", Georgia, serif;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  --title-skew: -4deg;
+}
+#lock[data-session="paper"] > b strong {
+  font-family: inherit;
+  font-weight: 900;
+}
+main .lcd #lock[data-session][data-shot="together"] > b {
+  bottom: 8.45cqw;
+  font-size: 10.4cqw;
+  color: #fff4bf;
+  text-shadow:
+    0 0.38cqw var(--gold),
+    0 1.1cqw #920c20,
+    0 1.5cqw 1.5cqw #260b1e;
+}
+main .lcd #lock[data-session="paper"][data-shot="together"] > b {
+  font-size: 11.1cqw;
+  letter-spacing: 0.025em;
+}
+
+/* Use a new entrance per visible step. Changing sound, opening a menu or
+   restoring a spin never assigns a second entrance to the current title. */
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) .lcd #lock[data-take][data-shot="solo"] > b strong {
+    animation: lock-bass 280ms cubic-bezier(0.14, 0.68, 0.26, 1) both;
+  }
+  main:not([data-calm]) .lcd #lock[data-take][data-shot="reply"] > b strong {
+    animation: lock-punch 330ms cubic-bezier(0.16, 0.66, 0.2, 1) both;
+  }
+  main:not([data-calm]) .lcd #lock[data-take][data-shot="together"] > b {
+    animation: lock-finish 370ms ease-out both;
+  }
+  main:not([data-calm]) .lcd #lock[data-take][data-shot] > b,
+  #lock[data-take] > b strong {
+    animation-play-state: var(--stage-play, running);
+  }
+}
+@keyframes lock-bass {
+  from {
+    transform: scale(1.36);
+    opacity: 0.25;
+  }
+  60% {
+    transform: scale(0.94);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes lock-punch {
+  from {
+    transform: rotate(-9deg) scale(1.52);
+    opacity: 0.22;
+  }
+  58% {
+    transform: rotate(-3.78deg) scale(0.89);
+  }
+  78% {
+    transform: rotate(-1.98deg) scale(1.055);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes lock-finish {
+  from {
+    transform: translateX(-50%) skewX(var(--title-skew)) scale(1.16);
+    opacity: 0.26;
+  }
+  48% {
+    transform: translateX(-50%) skewX(var(--title-skew)) scale(0.92);
+  }
+  78% {
+    transform: translateX(-50%) skewX(var(--title-skew)) scale(1.03);
+  }
+  to {
+    transform: translateX(-50%) skewX(var(--title-skew)) scale(1);
+  }
+}

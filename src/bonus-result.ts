@@ -1,6 +1,8 @@
 import { bonusCaption } from "./bonus-caption.ts";
-import { element } from "./dom.ts";
+import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
+import { medalWings } from "./reward-marquee.ts";
+import { payoutSteps } from "./reward-steps.ts";
 import "./styles/bonus-result.css";
 
 const result = document.createElement("div");
@@ -15,6 +17,8 @@ const title = document.createElement("b");
 const payout = document.createElement("strong");
 const medals = document.createElement("span");
 medals.dataset.paid = "";
+medals.setAttribute("aria-hidden", "true");
+payout.setAttribute("role", "group");
 payout.append("払出", medals, "枚");
 const games = document.createElement("span");
 games.dataset.games = "";
@@ -23,18 +27,50 @@ const footer = document.createElement("div");
 footer.append(games, next);
 const lights = document.createElement("i");
 lights.setAttribute("aria-hidden", "true");
+lights.innerHTML = medalWings;
 result.append(lights, title, payout, footer);
 
+function displayPaid(paid: number) {
+  const { text, digits, places, strength } = payoutSteps(paid);
+  result.dataset.strength = strength;
+  payout.setAttribute("aria-label", "払出 " + text + "枚");
+  medals.style.setProperty("--places", String(places));
+  medals.replaceChildren(
+    ...digits.map((part, i) => {
+      const digit = document.createElement("span");
+      digit.dataset.digit = digit.textContent = part;
+      digit.style.setProperty("--step", String(i));
+      return digit;
+    }),
+  );
+}
+
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+motion.addEventListener("change", () => result.removeAttribute("data-arrival"));
 let previous: GameState["bonusResult"] = null;
+let game: GameState | undefined;
 export function showBonusResult(s: GameState, active: boolean) {
   const card = s.bonusResult;
   result.hidden = !card || !active;
+  const fresh = s === game;
+  game = s;
+  const moving =
+    fresh &&
+    !result.hidden &&
+    !document.hidden &&
+    !$("panel").open &&
+    !motion.matches &&
+    !result.closest("[data-calm]");
+  if (!moving) result.removeAttribute("data-arrival");
   if (previous === card) return;
   previous = card;
   if (!card) return;
+  // A live stop reuses the in-memory state. A reload, import or another
+  // tab's settlement provides a new state and shows the completed sleeve.
+  result.toggleAttribute("data-arrival", moving);
   result.dataset.kind = card.kind;
   title.textContent = bonusCaption(card.kind, card.clip) + "　RESULT";
-  medals.textContent = card.paid.toLocaleString();
+  displayPaid(card.paid);
   games.textContent =
     (card.partial ? "復元後 " : "") +
     "消化 " +

@@ -1,6 +1,8 @@
 /* The counters above and the physical stop order below stay in view. */
 #bonusStart {
   --accent: #ffbf36;
+  --velvet: #730b21;
+  --stage-ink: #180b23;
   position: absolute;
   inset: 8.4cqw 0 auto;
   height: 23.1cqw;
@@ -8,14 +10,15 @@
   isolation: isolate;
   pointer-events: none;
   overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
   display: grid;
   justify-items: center;
   align-content: center;
   gap: 0.55cqw;
   background:
     radial-gradient(ellipse at 50% 105%, #ed78296b, transparent 54%),
-    linear-gradient(103deg, transparent, #180b23ef 20% 80%, transparent),
-    linear-gradient(180deg, #160e26ef, #410d18de 87%, #eea122c7);
+    linear-gradient(103deg, transparent, var(--stage-ink) 25% 75%, transparent),
+    linear-gradient(180deg, var(--stage-ink), var(--velvet) 87%, var(--accent));
   border-block: 0.43cqw solid #ffe9a4;
   box-shadow:
     0 0 1.1cqw #fc9425,
@@ -25,6 +28,40 @@
 }
 #bonusStart[data-kind="blue"] {
   --accent: #74e9ff;
+  --velvet: #0e51a7;
+  --stage-ink: #071633;
+}
+#bonusStart:is(
+  [data-kind="episode"],
+  [data-kind="premium"],
+  [data-kind="legend"]
+) {
+  --accent: #fff0a9;
+  --velvet: #9b3667;
+  --stage-ink: #2c0d3d;
+}
+#bonusStart > svg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  color: var(--accent);
+}
+#bonusStart .opening-flood {
+  transform-origin: 74px 13px;
+}
+#bonusStart[data-reel="0"] {
+  --swing: 23deg;
+}
+#bonusStart[data-reel="1"] {
+  --swing: -12deg;
+}
+#bonusStart[data-reel="2"] {
+  --swing: -23deg;
+}
+#bonusStart svg > g:nth-child(2) {
+  --reflect: -1;
 }
 #bonusStart::before,
 #bonusStart::after {
@@ -105,7 +142,12 @@
   filter: drop-shadow(0 -0.32cqw 0 #fff2b0) drop-shadow(0 0.48cqw 0 #fa9c18)
     drop-shadow(0 0.4cqw 0.25cqw #240421);
 }
-#bonusStart strong::after {
+#bonusStart strong span {
+  position: relative;
+  display: inline-block;
+  transform-origin: 50% 70%;
+}
+#bonusStart strong span::after {
   content: attr(data-word);
   content: attr(data-word) / "";
   position: absolute;
@@ -125,26 +167,69 @@
     );
   background-clip: text;
 }
-@media (prefers-reduced-motion: no-preference) {
-  #bonusStart:not([data-still]) {
-    animation: openBonus 1250ms ease-out both;
+/* Top 8.8cqw only once the type has struck. The musicians' eyes, gifts,
+   lane feedback and the real count are all free on the first stop. */
+#bonusStart[data-folded] {
+  clip-path: polygon(13% 0, 87% 0, 82% 38%, 18% 38%);
+  & b {
+    opacity: 0;
   }
-  #bonusStart:not([data-still]) strong::after {
-    animation: sweepBonus 780ms ease-out 130ms both;
+  & strong {
+    translate: 0 -10.25cqw;
+    scale: 0.56;
+  }
+  & > svg {
+    scale: 0.74 0.38;
+    transform-origin: 50% 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) #bonusStart:not([data-still]) {
+    --fold: 205ms cubic-bezier(0.38, 0.02, 0.14, 1);
+    transition: clip-path var(--fold);
+    animation: openBonus 1250ms ease-out both;
+    & > svg,
+    & strong {
+      transition:
+        translate var(--fold),
+        scale var(--fold);
+    }
+    & b {
+      transition: opacity 92ms ease-out;
+    }
+    & .opening-flood {
+      rotate: calc(var(--swing, 0deg) * var(--reflect, 1));
+      transition: rotate 180ms ease-out;
+      animation: opening-light 740ms ease-out both;
+    }
+    & b {
+      animation: opening-crest 430ms 85ms cubic-bezier(0.2, 0.74, 0.25, 1) both;
+    }
+    & strong span {
+      --edge: -1;
+      animation: opening-drum 415ms cubic-bezier(0.18, 0.72, 0.15, 1) both;
+    }
+    & strong span:last-child {
+      --edge: 1;
+      animation-delay: 55ms;
+    }
+    & strong span::after {
+      animation: sweepBonus 470ms ease-out 260ms both;
+    }
+    & strong span:last-child::after {
+      animation-delay: 445ms;
+    }
   }
 }
 @keyframes openBonus {
   from {
-    clip-path: inset(0 41%);
     opacity: 0.55;
   }
   14%,
   84% {
-    clip-path: inset(0);
     opacity: 1;
   }
   to {
-    clip-path: inset(0);
     opacity: 0;
     translate: 0 -0.8cqw;
   }
@@ -154,5 +239,40 @@
     background-position:
       -35% 0,
       0 0;
+  }
+}
+
+@keyframes opening-drum {
+  from {
+    transform: translateX(calc(var(--edge) * 50%)) scale(1.08, 0.63);
+  }
+  52% {
+    transform: translateX(calc(var(--edge) * -2%)) scale(0.96, 1.08);
+  }
+  79% {
+    transform: translateX(0) scale(1.015, 0.98);
+  }
+}
+@keyframes opening-light {
+  from {
+    transform: rotate(-27deg);
+    opacity: 0.25;
+  }
+  58% {
+    transform: rotate(8deg);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(0);
+    opacity: 0.82;
+  }
+}
+@keyframes opening-crest {
+  from {
+    scale: 0.64;
+    translate: 0 -1cqw;
+  }
+  45% {
+    scale: 1.045;
   }
 }

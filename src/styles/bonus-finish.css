@@ -1,0 +1,161 @@
+/* The old record sleeve stays opaque. Each actual figure settles from left
+   to right. Its text never cycles through a made-up value, even mid-flight. */
+#bonusResult {
+  --fall: -0.21em;
+  --strike: 1.06;
+  --lights: 0.58;
+}
+#bonusResult[data-strength="band"] {
+  --fall: -0.28em;
+  --strike: 1.1;
+  --lights: 0.76;
+}
+#bonusResult[data-strength="hall"] {
+  --fall: -0.35em;
+  --strike: 1.14;
+  --lights: 0.93;
+}
+#bonusResult > i svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--metal);
+  opacity: var(--lights);
+}
+#bonusResult[data-strength="quiet"] > i svg {
+  display: none;
+}
+#bonusResult .reward-wing {
+  opacity: 0.48;
+  filter: drop-shadow(0 3px var(--rim));
+}
+#bonusResult .reward-foil {
+  opacity: 0.42;
+}
+#bonusResult [data-digit] {
+  position: relative;
+  display: inline-block;
+  transform-origin: 50% 76%;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0.042em 0 var(--glint),
+    0 0.075em 0 var(--lacquer),
+    0 0.095em 0.16em #080a27;
+}
+#bonusResult [data-digit]::after {
+  content: attr(data-digit);
+  content: attr(data-digit) / "";
+  position: absolute;
+  inset: 0;
+  text-shadow: none;
+  -webkit-text-stroke: 0.015em white;
+  background:
+    linear-gradient(114deg, transparent 39%, #fff 48%, transparent 57%) 148% 0 /
+      250% 100%,
+    linear-gradient(white 28%, #fff4ad 48%, #ffce5e 49%, #fff8e1 68%, #ffce78);
+  background-clip: text;
+  color: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) #bonusResult[data-arrival]:not([hidden]) {
+    animation: result-sleeve 235ms ease-out both;
+    & > b {
+      animation: result-marquee 315ms cubic-bezier(0.14, 0.57, 0.24, 1.1) both;
+    }
+    &:not([data-strength="quiet"]) {
+      & [data-digit] {
+        animation: result-digit 356ms calc(60ms + 75ms * var(--step))
+          cubic-bezier(0.2, 0.7, 0.3, 1) both;
+      }
+      & [data-digit]::after {
+        animation: medal-sweep 390ms calc(390ms + 76ms * var(--step)) ease-out
+          both;
+      }
+      & .reward-wing {
+        animation: medal-wings 540ms 170ms cubic-bezier(0.19, 0.71, 0.33, 1.15)
+          both;
+      }
+      & .reward-foil path {
+        animation: medal-fall 1120ms calc(18ms * var(--n)) ease-out both;
+      }
+      & > i {
+        animation: result-light 1980ms ease-in-out infinite alternate;
+      }
+      &::before {
+        animation: lacquer 980ms ease-out both;
+      }
+    }
+  }
+  main:not([data-calm])
+    #bonusResult[data-strength="hall"][data-arrival]
+    .reward-foil {
+    opacity: 0.76;
+  }
+}
+@keyframes result-sleeve {
+  from {
+    filter: brightness(1.24) saturate(0.71);
+  }
+}
+@keyframes result-light {
+  from {
+    opacity: 0.76;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes result-marquee {
+  from {
+    scale: 0.9;
+    translate: 0 -0.75cqw;
+  }
+}
+@keyframes result-digit {
+  from {
+    transform: translateY(var(--fall)) scale(0.75) rotate(-5deg);
+    filter: brightness(1.15);
+  }
+  47% {
+    transform: translateY(0.02em) scale(var(--strike), 0.92);
+  }
+  73% {
+    transform: translateY(-0.03em) scale(0.97, 1.07);
+  }
+}
+@keyframes medal-sweep {
+  to {
+    background-position:
+      -42% 0,
+      0 0;
+  }
+}
+@keyframes medal-wings {
+  from {
+    opacity: 0.1;
+    translate: 50px 0;
+  }
+  60% {
+    opacity: 0.92;
+  }
+}
+@keyframes medal-fall {
+  from {
+    opacity: 0;
+    translate: 28px -120px;
+  }
+  34% {
+    opacity: 1;
+    translate: -14px -35px;
+  }
+  74% {
+    translate: 6px -8px;
+  }
+}
+@keyframes lacquer {
+  from {
+    scale: 1.16;
+    opacity: 0.5;
+  }
+}
