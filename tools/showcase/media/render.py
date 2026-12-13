@@ -81,6 +81,7 @@ def flower_frame(video, guide):
 
 def lamps(work, out):
     captures = {}
+    engravings = []
     chapters = []
     filters = [MASK + "crop=1008:1368:0:6", FLAT]
     frames = 0
@@ -98,13 +99,18 @@ def lamps(work, out):
                 ]
             )
         chapters.append(cue(label, frames))
-        frames += captures[source].lights[color][1]
+        guide, count = captures[source].lights[color]
+        engravings.append((guide, frames / FPS + LEAD))
+        frames += count
     silent = work / "lamps-silent.mp4"
     with encoder(silent, ",".join(filters), crf=15) as stream:
         for color, *_ in LAMPS:
             with (work / f"lamp-{color}.mjpeg").open("rb") as clip:
                 shutil.copyfileobj(clip, stream)
-    publish(work, out, "lamps", ["-i", silent], frames, chapters, cuts=cuts, shape=(1008, 1368))
+    publish(
+        work, out, "lamps", ["-i", silent], frames, chapters,
+        cuts=cuts, shape=(1008, 1368), engravings=engravings,
+    )
     silver, _ = captures["intro"].lights["silver"]
     still(silent, out / FILMS["lamps"]["poster"], frame=flower_frame(silent, silver))
 

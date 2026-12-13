@@ -2,13 +2,13 @@
 
 import json
 import shutil
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from math import ceil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from soundtrack import timeline
-from video import FILMS, FLAT, FPS, MASK, SERIES, cue, encoder, publish, still, validate_video
+from video import FILMS, FLAT, FPS, GLASS_FRAMES, MASK, SERIES, cue, encoder, publish, pulse_count, read_levels, still, validate_video
 
 # Follow the recorded release. A longer reversal must never cut the
 # reel pulses short or put the chapter transition over the final landing.
@@ -23,6 +23,45 @@ TAIL = 0.40
 
 def lamp_frames(event):
     return ceil((event["end"] - event["time"] + LEAD + TAIL) * FPS)
+
+
+def glass_frames(clock, levels, label):
+    """Place the nearest real light/dark frame at each 30 fps sample.
+
+    Screencast timestamps refer to the compositor, not the lever. Either
+    phase can be first. Pick one for the whole shot, keep frames in order
+    and never borrow a missing flash from a later cycle.
+    """
+    if len(clock) != len(levels) or not clock:
+        raise ValueError(f"{label}: incomplete engraving capture")
+    ordered = sorted(levels)
+    middle = (ordered[len(levels) // 4] + ordered[3 * len(levels) // 4]) / 2
+
+    def sequence(first):
+        # At 60 Hz there are usually four candidates in this two-frame
+        # window. Keep the best route to each to avoid backwards cuts.
+        paths = {-1: (0, [])}
+        for i in range(FPS * 3):
+            center = (i + 0.5) / FPS
+            begin = bisect_left(clock, center - 1 / FPS)
+            end = bisect_right(clock, center + 1 / FPS)
+            # Hold the preceding real frame across a dropped capture.
+            normal = max(0, bisect_right(clock, center) - 1)
+            following = {}
+            for j in set(range(begin, end)) | {normal}:
+                previous = [path for last, path in paths.items() if last <= j]
+                if previous:
+                    cost, path = min(previous)
+                    mismatch = (levels[j] > middle) != (first == i % 2)
+                    error = abs(clock[j] - center) * FPS
+                    following[j] = (cost + error + 4 * mismatch, [*path, j])
+            paths = following
+        return min(paths.values())
+
+    _, chosen = min(sequence(0), sequence(1))
+    margin = (len(chosen) - GLASS_FRAMES) // 2
+    pulse_count([levels[i] for i in chosen[margin:margin + GLASS_FRAMES]], label)
+    return chosen
 
 
 class Capture:
@@ -41,6 +80,7 @@ class Capture:
         if self.count <= 8 or len(self.clock) <= self.count * 0.68 or self.clock != sorted(self.clock):
             raise ValueError(f"Incomplete or disordered frames for {name}")
         self.lights = {}
+        self.glass = {}
         for color, source, _ in LAMPS:
             if source != name:
                 continue
@@ -57,10 +97,31 @@ class Capture:
         index = max(1, bisect_right(self.clock, timestamp))
         return self.folder / f"{index}.jpg"
 
+    def guide_frames(self, guide):
+        onset = guide["time"]
+        if onset not in self.glass:
+            first = bisect_left(self.clock, onset)
+            end = bisect_left(self.clock, onset + 3)
+            if end <= first:
+                raise ValueError(f"{self.name}: missing guide")
+            source = ["-f", "image2", "-start_number", str(first + 1), "-i", self.folder / "%d.jpg"]
+            levels = read_levels(source, guide, end - first)
+            times = [t - onset for t in self.clock[first:end]]
+            indices = glass_frames(times, levels, self.name + " " + guide["kind"])
+            self.glass[onset] = [self.folder / f"{first + i + 1}.jpg" for i in indices]
+        return self.glass[onset]
+
     def send(self, stream, start, count):
-        for frame in range(count):
-            at = start + (frame + 0.5) / FPS
-            stream.write(self.nearest(at).read_bytes())
+        # Use the same source frames in the full film and the silent short.
+        frames = [self.nearest(start + (i + 0.5) / FPS) for i in range(count)]
+        for guide in self.data["guides"]:
+            first = round((guide["time"] - start) * FPS)
+            if 0 <= first < count:
+                if first + FPS * 3 > count:
+                    raise ValueError(f"{self.name}: truncated guide")
+                frames[first:first + FPS * 3] = self.guide_frames(guide)
+        for path in frames:
+            stream.write(path.read_bytes())
 
     def extras(self, dest):
         if self.name == "curtain":
@@ -102,7 +163,7 @@ def sequence(work, out, key):
     chapters = []
     events = []
     cuts = []
-    colors = []
+    engravings = []
     parts = SERIES[key]
     for name in parts:
         segment = Capture(work, name)
@@ -115,7 +176,8 @@ def sequence(work, out, key):
             if at >= segment.count:
                 raise ValueError(f"Chapter outside {name}: {chapter['name']}")
             chapters.append(cue(chapter["name"], frames + at, chapter["bgm"]))
-        colors.extend(g["kind"] for g in shot["guides"])
+        for guide in shot["guides"]:
+            engravings.append((guide, frames / FPS + (guide["time"] - segment.first)))
         for event in timeline(name, shot, segment.count / FPS):
             event["at"] += frames / FPS
             event["end"] += frames / FPS
@@ -126,13 +188,17 @@ def sequence(work, out, key):
         if key == "play"
         else ["rainbow"]
     )
+    colors = [guide["kind"] for guide, _ in engravings]
     if colors != expected:
         raise ValueError(f"{key}: unexpected light-guide order {colors}")
     playlist = work / f"{key}.ffconcat"
     playlist.write_text(
         "ffconcat version 1.0\n" + "".join(f"file '{name}.mp4'\n" for name in parts), encoding="utf-8"
     )
-    publish(work, out, key, ["-f", "concat", "-i", playlist], frames, chapters, cuts=cuts, events=events)
+    publish(
+        work, out, key, ["-f", "concat", "-i", playlist], frames, chapters,
+        cuts=cuts, events=events, engravings=engravings,
+    )
     target = out / FILMS[key]["poster"]
     if key == "play":
         still(work / "cabinet.png", target)

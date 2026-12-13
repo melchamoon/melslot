@@ -25,6 +25,13 @@ export interface Guide {
   viewport?: number[];
   cells?: (string | number | undefined)[][];
   clock?: ReturnType<typeof pulseClock>;
+  engraving?: {
+    rect: number[];
+    duration: number;
+    iterations: number;
+    isolated: boolean;
+  };
+  engravingClock?: ReturnType<typeof pulseClock>;
 }
 declare global {
   interface Window {
@@ -67,6 +74,32 @@ export function observe() {
     if (!current) return;
     if (!current.landed && state === "session") {
       current.landed = wall();
+      // At landing the glass is at its natural scale. Save its position
+      // in video pixels so the editor can inspect the actual encoded linework.
+      const ink = guide?.querySelector<HTMLElement>(
+        ":scope > .guide-engraving",
+      );
+      if (ink && guide) {
+        const style = getComputedStyle(ink);
+        const rect = ink.getBoundingClientRect();
+        current.engraving = {
+          rect: [rect.x, rect.y, rect.width, rect.height].map(
+            (x) => x * devicePixelRatio,
+          ),
+          duration: parseFloat(style.animationDuration),
+          iterations: Number(style.animationIterationCount),
+          isolated:
+            style.animationName === "guide-filament" &&
+            ["prism", "core", "current"].every((name) =>
+              ink.querySelector(".guide-" + name),
+            ) &&
+            !!guide.querySelector(":scope > .guide-shade") &&
+            !!guide.querySelector(":scope > .guide-burst") &&
+            !guide
+              .getAnimations()
+              .some((a) => Number(a.effect?.getTiming().duration) <= 100),
+        };
+      }
       current.cells = [
         ...container.querySelectorAll<HTMLElement>(
           '.reel .cell.hit-lit[data-symbol="7"],.reel .cell[data-symbol="0"]:is(:first-child,:nth-child(3))',
@@ -108,6 +141,12 @@ export function observe() {
     subtree: true,
   });
 }
+export function checkEngraving(art: Guide["engraving"]) {
+  assert(art?.isolated, "Only the engraved artwork should pulse");
+  assert(Math.abs(art.duration - 1 / 15) < 0.000001, "Expected 15 Hz line art");
+  assert.equal(art.iterations, (guideDuration / 1000) * 15);
+}
+
 // Every starting position reaches the same final downbeat.
 export function flowerTime(tone: string) {
   const cue =
@@ -163,6 +202,13 @@ export async function readGuide(
     release: event.release,
     dimmed: event.dimmed,
   };
+  checkEngraving(event.engraving);
+  complete.engravingClock = pulseClock(
+    kind + " glass",
+    time,
+    event.dimmed,
+    samples,
+  );
   complete.clock = pulseClock(kind, landed, event.release, samples);
   return complete;
 }

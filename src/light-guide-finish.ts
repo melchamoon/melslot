@@ -1,14 +1,56 @@
 import type { GuideTone } from "./guide-timing.ts";
-import { engrave } from "./light-guide-paint.ts";
+import { engrave, guideWidth, guideHeight } from "./light-guide-paint.ts";
+import { silhouette } from "./light-guide-lines.ts";
 
-type Paint = (prism: CanvasImageSource, core?: CanvasImageSource) => void;
+export type FinishedLayer = HTMLCanvasElement | Uint8ClampedArray<ArrayBuffer>;
+type Paint = (prism: FinishedLayer, core?: FinishedLayer) => void;
+
+// Both engraved layers cross the middle scanline. Reject an incomplete
+// hand-off before either canvas can lose the lever's first light.
+function hasStroke(pixels: Uint8ClampedArray | undefined) {
+  const row = guideWidth * 4;
+  if (
+    !(pixels instanceof Uint8ClampedArray) ||
+    pixels.length !== row * guideHeight
+  )
+    return false;
+  const middle = row * Math.floor(guideHeight / 2);
+  for (let i = middle + 3; i < middle + row; i += 4) if (pixels[i]) return true;
+  return false;
+}
 
 export function layer(name: string) {
   const surface = document.createElement("canvas");
   surface.className = name;
-  surface.width = 960;
-  surface.height = 540;
+  surface.width = guideWidth;
+  surface.height = guideHeight;
   return surface;
+}
+
+// Keep the dark glass under the face steady. Only the shared light from
+// the grooves, their white filament and the moving reflection switches off.
+export function mountEngraving(
+  plate: HTMLDivElement,
+  prism: HTMLCanvasElement,
+  core: HTMLCanvasElement,
+  current?: HTMLCanvasElement,
+) {
+  const ns = "http://www.w3.org/2000/svg";
+  const shade = document.createElementNS(ns, "svg");
+  shade.setAttribute("class", "guide-shade");
+  shade.setAttribute("viewBox", "0 0 960 540");
+  shade.setAttribute("preserveAspectRatio", "none");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", silhouette);
+  shade.append(path);
+
+  // Create one animation target per presentation. A worker reply replaces
+  // only pixels inside the group, so it cannot rephase the three lights.
+  const light = document.createElement("div");
+  light.className = "guide-engraving";
+  light.append(prism, core);
+  if (current) light.append(current);
+  plate.append(shade, light);
 }
 
 // Old WebViews and restrictive script policies can still get the same
@@ -50,15 +92,12 @@ export function finishGuide(
     stop();
     cancelFrame = inFrames(tone, white, paint);
   }
-  function receive({ data }: MessageEvent<ImageBitmap[]>) {
-    try {
-      if (!worker) return;
-      if (!data[0] || (white && !data[1])) return fallback();
-      stop();
-      paint(data[0], data[1]);
-    } finally {
-      for (const image of data) image.close();
-    }
+  function receive({ data }: MessageEvent<Uint8ClampedArray<ArrayBuffer>[]>) {
+    if (!worker) return;
+    const [prism, lines] = data;
+    if (!hasStroke(prism) || (white && !hasStroke(lines))) return fallback();
+    stop();
+    paint(prism, lines);
   }
   try {
     worker = create();

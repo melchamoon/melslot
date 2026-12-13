@@ -160,7 +160,71 @@ def seek_markers(chapters, cuts, *, lamps=False):
     return [dict(c, at=c["at"] + skip if c["at"] in cuts else c["at"]) for c in chapters]
 
 
-def publish(work, out, key, video_input, total, chapters, *, cuts=(), events=(), shape=(1008, 1792)):
+# Delivery uses one frame per half-cycle. Leave the opening and closing
+# sweeps outside the inspection window, including the short's six-pixel crop.
+GLASS_FRAMES = 72
+
+
+def pulse_count(levels, label):
+    """Verify actual 15 Hz alternation, not just a 30 fps container."""
+    if len(levels) != GLASS_FRAMES or FPS != 30:
+        raise ValueError(f"{label}: incomplete engraving clock")
+    ordered = sorted(levels)
+    low, high = ordered[GLASS_FRAMES // 4], ordered[3 * GLASS_FRAMES // 4]
+    lit = [level > (low + high) / 2 for level in levels]
+    rises = sum(not a and b for a, b in zip(lit, lit[1:]))
+    # At either starting phase, all 36 pairs should alternate. Allow a
+    # couple of dropped captures, never a frozen patch or a 10 Hz run.
+    matches = sum(value == (i % 2 == 0) for i, value in enumerate(lit))
+    missed = min(matches, len(lit) - matches)
+    freeze = any(len(set(lit[i:i + 5])) == 1 for i in range(len(lit) - 4))
+    if high - low < 24 or not 33 <= rises <= 36 or missed > 3 or freeze:
+        raise ValueError(
+            f"{label}: expected 15 Hz engraving, got {rises} rises in 2.4s, "
+            f"{missed} off-phase frames, contrast {high - low:.1f}"
+        )
+    return rises
+
+
+def line_contrast(gray):
+    """Brightest strokes against adjacent glass, insensitive to uniform flashes."""
+    levels = sorted(gray)
+    ink = len(levels) // 8
+    return sum(levels[-ink:]) / ink - levels[len(levels) // 4]
+
+
+def facial_filter(guide, crop_top):
+    """Measure only the eyes and smile, away from the reels and lamps."""
+    if "engraving" not in guide:
+        raise ValueError("Missing engraved artwork bounds; repeat the capture")
+    left, top, width, height = guide["engraving"]["rect"]
+    # Artwork coordinates in src/light-guide-lines.ts, projected from the
+    # recording's LCD bounds. The silent short trims six pixels at the top.
+    x = round(left + width * 332 / 960)
+    y = round(top + height * 203 / 540) - crop_top
+    w, h = round(width * 216 / 960), round(height * 130 / 540)
+    return f"crop={w}:{h}:{x}:{y},scale=96:64:flags=area,format=gray"
+
+
+def read_levels(source, guide, count, crop_top=0):
+    output = subprocess.check_output([
+        *FF, *source, "-frames:v", str(count), "-vf", facial_filter(guide, crop_top),
+        "-f", "rawvideo", "pipe:1",
+    ])
+    size = 96 * 64
+    if len(output) != count * size:
+        raise ValueError("Incomplete engraving frame sequence")
+    return [line_contrast(output[i:i + size]) for i in range(0, len(output), size)]
+
+
+def check_engraving(movie, guide, start, crop_top):
+    levels = read_levels(["-ss", str(start + 0.25), "-i", movie], guide, GLASS_FRAMES, crop_top)
+    label = f"{movie.name} {guide['kind']} at {start:.3f}s"
+    rises = pulse_count(levels, label)
+    print(f"{label}: engraving {rises} rises in 2.4s", flush=True)
+
+
+def publish(work, out, key, video_input, total, chapters, *, cuts=(), events=(), shape=(1008, 1792), engravings=()):
     """Mux video, optional score and chapter track without writing any music files."""
     film = FILMS[key]
     silent = key == "lamps"
@@ -218,6 +282,8 @@ def publish(work, out, key, video_input, total, chapters, *, cuts=(), events=(),
                 or abs(float(chapter["start_time"]) - mark["at"] / FPS) > 0.001
             ):
                 raise ValueError(f"Chapter changed during mux: {mark}")
+        for guide, start in engravings:
+            check_engraving(target, guide, start, 6 if silent else 0)
         target.replace(out / film["movie"])
     print(f"{film['movie']}: {total} frames, {len(markers)} chapters", flush=True)
 

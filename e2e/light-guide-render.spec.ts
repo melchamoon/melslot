@@ -1,4 +1,6 @@
 import { initial, start, stop } from "../src/engine/game.ts";
+import { openDebug } from "./debug.ts";
+import { expectEngraving } from "./engraving.ts";
 import { expect, test } from "./fixtures.ts";
 
 function detail() {
@@ -48,7 +50,8 @@ for (const fallback of [false, true]) {
         const face = ctx.getImageData(333, 316, 53, 1).data;
         let jaw = 0;
         for (let i = 3; i < face.length; i += 4) jaw += face[i] / 255;
-        const shimmer = core
+        const shimmer = plate
+          .querySelector(".guide-engraving")!
           .getAnimations()
           .find(
             (a) =>
@@ -76,11 +79,93 @@ for (const fallback of [false, true]) {
       await expect(page.locator(".light-guide")).toHaveCount(1);
       expect(
         await page
-          .locator(".guide-core")
+          .locator(".guide-engraving")
           .evaluate((node) =>
             node.getAnimations().some((a) => a.id === "initial-shimmer"),
           ),
       ).toBe(true);
+      await expectEngraving(page);
+    },
+  );
+}
+
+test("単独プレビューも線画だけを3秒45回点滅させる", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await openDebug(page, "films");
+  await page.click("#previewGuide");
+  await expect(page.locator('.light-guide[data-tone="rainbow"]')).toBeVisible();
+  await expectEngraving(page);
+});
+
+for (const blank of [false, true]) {
+  test(
+    blank
+      ? "透明な仕上げが届いても最初の線を消さず点刻を描き直す"
+      : "再読込後の虹の初回レバーで、画素を先読みしなくても色と白の両方が残る",
+    async ({ page }) => {
+      const state = initial();
+      expect(start(state, "bonus", () => 0.92)).toBe(true);
+      for (const i of [0, 1, 2]) expect(stop(state, i)).toBe(true);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.goto("/");
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate((s) => {
+        localStorage.setItem(
+          "melslot.v1",
+          JSON.stringify({ s, sound: false, levels: {} }),
+        );
+      }, state);
+      await page.reload();
+      await expect(page.locator("#suspense")).toBeVisible();
+      if (blank) {
+        await page.evaluate(() => {
+          // Deliver two correctly sized but empty plates. Do not inspect
+          // the canvases until after the real receive callback has run.
+          window.Worker = class extends Worker {
+            override postMessage() {
+              queueMicrotask(() => {
+                const data = [
+                  new Uint8ClampedArray(960 * 540 * 4),
+                  new Uint8ClampedArray(960 * 540 * 4),
+                ];
+                this.onmessage?.(new MessageEvent("message", { data }));
+                const strokes = [
+                  ...document.querySelectorAll<HTMLCanvasElement>(
+                    ".guide-prism,.guide-core",
+                  ),
+                ].every((canvas) => {
+                  const row = canvas
+                    .getContext("2d")!
+                    .getImageData(333, 316, 53, 1).data;
+                  return row.some((value, i) => i % 4 === 3 && value > 0);
+                });
+                document.documentElement.dataset.heldStroke = String(strokes);
+              });
+            }
+          };
+        });
+      }
+      await page.locator("#lowerPanel").click();
+      if (blank)
+        await expect(page.locator("html")).toHaveAttribute(
+          "data-held-stroke",
+          "true",
+        );
+      await page.waitForFunction(
+        () => {
+          const pulse = document
+            .querySelector(".guide-engraving")
+            ?.getAnimations()[0];
+          return Number(pulse?.currentTime) >= 450;
+        },
+        undefined,
+        { timeout: 1800 },
+      );
+      await expect
+        .poll(() => page.evaluate(detail), { timeout: 1200 })
+        .toBeGreaterThan(80);
+      await expectEngraving(page);
     },
   );
 }

@@ -20,6 +20,8 @@
     inset 0 0 0 0.38cqw #efffffde;
   animation: guide-reveal var(--guide-duration) ease-out both;
 }
+.light-guide .guide-shade,
+.guide-engraving,
 .light-guide canvas {
   position: absolute;
   inset: 0;
@@ -27,6 +29,10 @@
   height: 100%;
   pointer-events: none;
   transform-origin: 46.56% 48.33%;
+}
+.light-guide .guide-shade {
+  fill: #08091bbe;
+  stroke: none;
 }
 .guide-burst {
   animation: guide-rush var(--guide-duration) linear both;
@@ -85,22 +91,22 @@
 .guide-core {
   animation: guide-engrave var(--guide-duration) ease-out both;
 }
-/* The 100ms cycle belongs only to the thin white engraving. The coloured
-   grooves, artwork, glass and travelling reflection keep their own light. */
+/* Keep all 45 cycles on the same compositor timeline as the 3 s plate.
+   Each half lasts 1/30 s. No JS timer or per-pulse canvas work. */
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .light-guide:not([data-light]) > .guide-core {
-    animation:
-      guide-engrave var(--guide-duration) ease-out both,
-      guide-filament 100ms ease-in-out 30;
+  main:not([data-calm]) .light-guide:not([data-light]) > .guide-engraving {
+    --guide-pulses: 45;
+    animation: guide-filament calc(var(--guide-duration) / var(--guide-pulses))
+      steps(1, end) var(--guide-pulses) both;
   }
 }
 @keyframes guide-filament {
-  0%,
-  100% {
+  0% {
     opacity: 1;
   }
-  50% {
-    opacity: 0.92;
+  50%,
+  100% {
+    opacity: 0.03;
   }
 }
 .light-guide i {
@@ -179,8 +185,8 @@
     scale: 1.035;
   }
 }
-/* Strong accents on attack, 1.05 s and 2.15 s. Keep the white core on
-   while the colored edges flare, with no full-screen luminance cuts. */
+/* The color track keeps running between flashes so each bright half
+   shows the current hue. Its timing is independent of the white core. */
 @keyframes guide-prism-flow {
   0% {
     filter: hue-rotate(0deg) brightness(1.28) saturate(1.75);

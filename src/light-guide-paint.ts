@@ -7,6 +7,8 @@ import {
   silhouette,
 } from "./light-guide-lines.ts";
 
+export const guideWidth = 960;
+export const guideHeight = 540;
 export type Brush =
   CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -132,8 +134,6 @@ export function firstLight(color: Brush, core: Brush | null, tone: GuideTone) {
   const outline = new Path2D(outlines);
   const face = new Path2D(expression);
   const strands = new Path2D(accents);
-  color.fillStyle = "#08091bbe";
-  color.fill(new Path2D(silhouette));
   color.strokeStyle = edgeColor(color, tone);
   for (const ctx of [color, core]) {
     if (!ctx) continue;
@@ -161,8 +161,6 @@ export function* engrave(color: Brush, core: Brush | null, tone: GuideTone) {
   const lashesPath = new Path2D(lashes);
   const figure = new Path2D(silhouette);
 
-  color.fillStyle = "#08091bbe";
-  color.fill(figure);
   color.strokeStyle = "#070522";
   stroke(color, outline, 10, 0.42);
   stroke(color, face, 8.3, 0.63);

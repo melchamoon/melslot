@@ -1,6 +1,11 @@
 import { drawBurst, glints } from "./light-guide-burst.ts";
 import { firstLight, reflection } from "./light-guide-paint.ts";
-import { layer, finishGuide } from "./light-guide-finish.ts";
+import {
+  layer,
+  finishGuide,
+  mountEngraving,
+  type FinishedLayer,
+} from "./light-guide-finish.ts";
 import type { GuideTone } from "./guide-timing.ts";
 import Etcher from "./light-guide-worker.ts?worker&inline";
 
@@ -21,7 +26,12 @@ let stars: HTMLElement[] | undefined;
 // Repaint the pixels, keeping the original nodes, animation start times
 // and any pause applied by the reel clock. The same white lines suit all
 // three tones, so only the colored plate changes on the next award.
-function update(ctx: CanvasRenderingContext2D, image: CanvasImageSource) {
+function update(ctx: CanvasRenderingContext2D, image: FinishedLayer) {
+  if (image instanceof Uint8ClampedArray) {
+    const { width, height } = ctx.canvas;
+    ctx.putImageData(new ImageData(image, width, height), 0, 0);
+    return;
+  }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = "copy";
   ctx.drawImage(image, 0, 0);
@@ -41,7 +51,7 @@ export function drawLightGuide(
   const { prism, lines, color, core } = sheet;
   if (light) {
     plate.toggleAttribute("data-light", true);
-    plate.append(prism, lines);
+    mountEngraving(plate, prism, lines);
   } else {
     if (!burst) {
       burst = layer("guide-burst");
@@ -54,7 +64,9 @@ export function drawLightGuide(
       if (ctx) reflection(ctx);
     }
     stars ??= glints();
-    plate.append(burst, prism, lines, current, ...stars);
+    plate.append(burst);
+    mountEngraving(plate, prism, lines, current);
+    plate.append(...stars);
   }
   if (sheet.ready || !color) return undefined;
   return finishGuide(

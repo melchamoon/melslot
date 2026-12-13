@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import test, { type TestContext } from "node:test";
 import release from "../tools/showcase/release.json" with { type: "json" };
+import { checkEngraving } from "../tools/showcase/capture/observe.ts";
 import { rehearse } from "../tools/showcase/capture/rehearse.ts";
 import { segments } from "../tools/showcase/capture/segments.ts";
 import { checkCapabilities } from "../tools/showcase/preflight.ts";
@@ -22,6 +23,20 @@ import {
   recordSegments,
   stageRelease,
 } from "../tools/showcase/staging.ts";
+
+await test("線画だけが毎秒15回、3秒45回点滅する素材を収録する", () => {
+  const art = {
+    duration: 0.0666667,
+    iterations: 45,
+    isolated: true,
+    rect: [0, 0, 960, 540],
+  };
+  checkEngraving(art);
+  assert.throws(() => checkEngraving({ ...art, duration: 0.1 }));
+  assert.throws(() => checkEngraving({ ...art, iterations: 30 }));
+  assert.throws(() => checkEngraving({ ...art, isolated: false }));
+  assert.throws(() => checkEngraving(undefined));
+});
 
 function scratch(t: TestContext) {
   const root = mkdtempSync(resolve(tmpdir(), "melslot release "));

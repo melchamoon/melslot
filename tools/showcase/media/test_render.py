@@ -9,9 +9,9 @@ from unittest import TestCase, main
 from unittest.mock import patch
 
 from banks import CHANNELS, CUES, RATE, REWARDS, ROOT, ZONES, onset
-from segments import Capture, lamp_frames
+from segments import Capture, glass_frames, lamp_frames
 from soundtrack import draw_cues, mix, score, timeline
-from video import FILMS, FPS, cue, metadata, seek_markers
+from video import FILMS, FPS, GLASS_FRAMES, check_engraving, cue, line_contrast, metadata, pulse_count, seek_markers
 
 
 def blue_capture():
@@ -32,6 +32,61 @@ def blue_capture():
         )
     shot["draws"].append(dict(lever=9.25, time=10.5, payout="", practice="", storyBeat=None))
     return shot
+
+
+class EngravingTests(TestCase):
+    def test_two_frames_per_period_with_either_phase_and_one_dropped_capture(self):
+        for phase in range(2):
+            frames = [202 if (i + phase) % 2 else 18 for i in range(GLASS_FRAMES)]
+            self.assertIn(pulse_count(frames, "ink"), (35, 36))
+            frames[12] = frames[11]
+            self.assertIn(pulse_count(frames, "ink"), (34, 35))
+
+    def test_phase_is_locked_to_eyes_in_jittery_60_fps_frames(self):
+        # The compositor lags the lever. A time-only decimation at a phase
+        # boundary skips alternate half-cycles as timestamps drift.
+        for phase in range(4):
+            clock = [(i + (0.9 if i % 4 == 2 else 0.1)) / 60 for i in range(180)]
+            values = [220 if (i + phase) % 4 < 2 else 17 for i in range(len(clock))]
+            frames = glass_frames(clock, values, "sweep")
+            self.assertEqual(frames, sorted(frames))
+            self.assertEqual(len(frames), 90)
+            self.assertTrue(all(abs(clock[j] * 30 - i - 0.5) <= 1 for i, j in enumerate(frames)))
+            changes = [values[i] for i in frames]
+            self.assertTrue(all(a != b for a, b in zip(changes[1:-2], changes[2:-1])))
+
+    def test_a_missed_60_fps_frame_is_not_borrowed_from_another_cycle(self):
+        pairs = [((i + 0.25) / 60, 190 if i % 4 < 2 else 20) for i in range(180) if i not in (72, 73)]
+        clock, levels = zip(*pairs)
+        indices = glass_frames(clock, levels, "one missing half")
+        self.assertEqual(indices, sorted(indices))
+        self.assertTrue(all(abs(clock[index] * FPS - i - 0.5) <= 1 for i, index in enumerate(indices)))
+        self.assertEqual(levels[indices[36]], 20)
+
+    def test_static_or_wrong_rate_cannot_pass_a_regular_recording_clock(self):
+        burst_and_freeze = [18, 188] * 24 + [18] * 24
+        for loop in ([175], [38, 40, 41], [18, 188, 188], [18, 18, 18, 188, 188, 188], burst_and_freeze):
+            with self.assertRaisesRegex(ValueError, "15 Hz engraving"):
+                pulse_count([loop[i % len(loop)] for i in range(GLASS_FRAMES)], "ink")
+        for loop in ([100], [20, 20, 20, 200, 200, 200], [20, 200] * 60 + [20] * 60):
+            with self.assertRaisesRegex(ValueError, "15 Hz engraving"):
+                glass_frames([i / 60 for i in range(180)], [loop[i % len(loop)] for i in range(180)], "source")
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            pulse_count([5, 250, 250] * 23, "ink")
+        self.assertEqual(line_contrast(bytes([20] * 7 + [80])), line_contrast(bytes([80] * 7 + [140])))
+
+    @patch("video.subprocess.check_output")
+    def test_completed_film_and_cropped_short_read_the_same_face(self, ff):
+        guide = {"kind": "silver", "engraving": {"rect": [24, 160, 960, 540]}}
+        ff.return_value = b"".join(bytes([15] * 7 + [v]) * 768 for v in [230, 18] * 36)
+        for trim in (0, 6):
+            check_engraving(Path("test.mp4"), guide, 8.5, trim)
+            args = ff.call_args.args[0]
+            self.assertEqual(args[args.index("-ss") + 1], "8.75")
+            self.assertIn(f"crop=216:130:356:{363-trim},", args[args.index("-vf") + 1])
+        ff.return_value = b"".join(bytes([v]) * 6144 for v in [230, 18] * 36)
+        with self.assertRaisesRegex(ValueError, "15 Hz engraving"):
+            check_engraving(Path("test.mp4"), guide, 8.5, 0)
 
 
 class RenderTests(TestCase):

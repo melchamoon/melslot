@@ -8,6 +8,7 @@ import {
   releaseSpan,
 } from "./reveal-times.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { expectEngraving } from "./engraving.ts";
 import { test, expect } from "./fixtures.ts";
 
 async function prepare(
@@ -84,36 +85,6 @@ function probe(action: "observe" | "rest") {
   return snapshot;
 }
 
-function filament() {
-  const plate = document.querySelector(".light-guide")!;
-  const wire = plate.querySelector(".guide-core")!;
-  const pulse = wire
-    .getAnimations()
-    .find(
-      (a) => a instanceof CSSAnimation && a.animationName === "guide-filament",
-    );
-  if (!pulse) return null;
-  const timing = pulse.effect!.getTiming();
-  // Seek only the white strokes. Neither the panel nor the glass pulses.
-  const prior = pulse.currentTime;
-  const opacity = [0, 50, 100, 1050, 1100].map((t) => {
-    pulse.currentTime = t;
-    return Number(getComputedStyle(wire).opacity);
-  });
-  pulse.currentTime = prior;
-  return {
-    duration: timing.duration,
-    count: timing.iterations,
-    opacity,
-    layers: plate
-      .getAnimations({ subtree: true })
-      .filter(
-        (a) =>
-          a instanceof CSSAnimation && a.animationName === "guide-filament",
-      ).length,
-  };
-}
-
 function saved(page: Page) {
   return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
 }
@@ -168,6 +139,7 @@ for (const [key, tone, width] of [
       await prepare(page, key);
       const original = await page.evaluate(probe, "rest" as const);
       const hit = await page.evaluate(probe, "observe" as const);
+      await expectEngraving(page);
       const accepted = await saved(page);
       const plate = await page.locator(".light-guide").elementHandle();
       expect(accepted.spin.stopped).toEqual([]);
@@ -179,11 +151,6 @@ for (const [key, tone, width] of [
         streak: "guide-trace",
         landed: 0,
       });
-      const line = await page.evaluate(filament);
-      expect(line).toMatchObject({ duration: 100, count: 30, layers: 1 });
-      // WebKit can interpolate ~0.000061 short of an exact keyframe.
-      for (const [i, value] of [1, 0.92, 1, 0.92, 1].entries())
-        expect(line?.opacity[i]).toBeCloseTo(value, 3);
       expect(hit.white).toBeGreaterThan(1.4);
       expect(hit.white).toBeLessThan(3.5);
       for (const [i, rail] of hit.rails.entries()) {
@@ -260,7 +227,18 @@ test("軽量時は細い本体だけを残し、動きの軽減に変更する�
   expect(hit.visible).toBe(true);
   expect(hit.rails).toEqual(original.rails);
   expect(hit.streak).toBeFalsy();
-  expect(await page.evaluate(filament)).toBeNull();
+  const glass = page.locator(".light-guide");
+  await expect(glass.locator("canvas")).toHaveCount(2);
+  expect(
+    await glass.evaluate((el) =>
+      el
+        .getAnimations({ subtree: true })
+        .some(
+          (a) =>
+            a instanceof CSSAnimation && a.animationName === "guide-filament",
+        ),
+    ),
+  ).toBe(false);
   expect(hit.rim).toBe("none");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".light-guide")).toHaveCount(0);
@@ -282,9 +260,12 @@ test("逆回転中のタブ離脱では時計も止まり、戻ってから残�
   await page.clock.runFor(beforePause);
   await visibility(page, true);
   await expect(frame).toHaveAttribute("data-reveal-paused");
+  const art = page.locator(".light-guide > .guide-engraving");
+  await expect(art).toHaveCSS("animation-play-state", "paused");
   await page.clock.runFor(5000);
   await expect(frame).toHaveAttribute("data-reveal", "align");
   await visibility(page, false);
+  await expect(art).toHaveCSS("animation-play-state", "running");
   await page.clock.runFor(flowerLanding - beforePause - 1);
   await expect(frame).toHaveAttribute("data-reveal", "align");
   await page.clock.runFor(1);

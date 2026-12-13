@@ -1,6 +1,5 @@
-/* The glass never strobes on and off. A narrow reflected edge makes
-   six quick passes in three seconds. All tracks are tied to the same
-   mounted guide. Removing it restores the cabinet's red lenses. */
+/* The edge makes six passes in three seconds, independently of the
+   engraving's shorter pulse. Removing the guide restores the red lenses. */
 @media (prefers-reduced-motion: no-preference) {
   main:has(> .lcd > .light-guide:not([data-light])) {
     --guide-circuit: 500ms linear 6 both;
@@ -178,7 +177,7 @@ main:has(.frame[data-reveal-paused])::after,
 main:has(.frame[data-reveal-paused]) .light-guide,
 main:has(.frame[data-reveal-paused]) .light-guide::before,
 main:has(.frame[data-reveal-paused]) .light-guide::after,
-main:has(.frame[data-reveal-paused]) .light-guide > *,
+main:has(.frame[data-reveal-paused]) .light-guide *,
 .frame[data-reveal-paused],
 .frame[data-reveal-paused]::after,
 .frame[data-reveal-paused] .reel,
