@@ -8,7 +8,7 @@ for (const [width, height] of [
   [1440, 900],
   [844, 390],
 ]) {
-  test("画面内に収まる " + width + "x" + height, async ({ page }) => {
+  test("画面内に収まる " + width + "x" + height, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
@@ -16,7 +16,10 @@ for (const [width, height] of [
     expect(rect.height).toBeLessThanOrEqual(height + 1);
     expect(rect.width).toBeLessThanOrEqual(Math.min(width, 510));
     expect(rect.y).toBeGreaterThanOrEqual(-1);
-    await page.screenshot({ path: "test-results/screen-" + width + ".png" });
+    await page.screenshot({
+      path:
+        "test-results/" + testInfo.project.name + "/screen-" + width + ".png",
+    });
     for (const id of ["menu", "data", "story"]) {
       await page.click("#" + id);
       const panel = page.locator("dialog");
@@ -30,7 +33,9 @@ for (const [width, height] of [
           Promise.all(images.map((img) => img.decode())),
         );
       if (width === 390)
-        await page.screenshot({ path: "test-results/" + id + ".png" });
+        await page.screenshot({
+          path: "test-results/" + testInfo.project.name + "/" + id + ".png",
+        });
       await page.keyboard.press("Escape");
     }
   });

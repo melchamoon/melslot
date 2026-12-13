@@ -1,3 +1,4 @@
+import { restore, persist, key } from "./storage.js";
 import { displayRhythm, scoreTap } from "./rhythm.js";
 import { settings, showStats } from "./panels.js";
 import { locations, place } from "./story.js";
@@ -5,39 +6,58 @@ import { gallery } from "./gallery.js";
 import { period, position, strips, wrap } from "./reels.js";
 import { syncSound, unlock, levels, pad, lever, chime } from "./audio.js";
 import { showing, playMovie, endMovie, setScene } from "./show.js";
-import { initial, start, stop, broke, borrow, symbols, roles } from "./game.js";
+import {
+  initial,
+  start,
+  stop,
+  broke,
+  borrow,
+  symbols,
+  roles,
+  flags,
+} from "./game.js";
 const $ = (id) => document.getElementById(id);
-const key = "melslot.v1";
+
 let s = initial(),
   fast = false,
   sound = true,
   auto = false,
   force = "",
   timer;
-try {
-  const saved = JSON.parse(localStorage.getItem(key));
-  if (saved) {
-    ({ s, fast, sound } = saved);
-    s = { ...initial(), ...s };
-    if (s.mode === "rush" && !s.phase)
-      s.phase = s.left <= 20 ? "intro" : "main";
-    if (s.mode === "bonus" && !s.phase) {
-      s.phase = "main";
-      s.resume = 50;
-      s.bonusType = "bonus";
-    }
-    Object.assign(levels, saved.levels);
-  }
-} catch {
+function warn(text) {
+  $("warning").textContent = text;
   $("warning").hidden = false;
 }
-function save() {
+function load() {
   try {
-    localStorage.setItem(key, JSON.stringify({ s, fast, sound, levels }));
+    const saved = restore(localStorage);
+    if (!saved) return false;
+    ({ s, fast, sound, force } = saved);
+    Object.assign(levels, saved.levels);
+    if (saved.recovered) warn("予備データから復元しました");
+    return true;
   } catch {
-    $("warning").hidden = false;
+    warn("保存データを読み込めませんでした");
+    return false;
   }
 }
+load();
+function save() {
+  try {
+    persist(localStorage, { s, fast, sound, levels, force });
+  } catch {
+    warn("保存できません。この画面でのみ遊べます。");
+  }
+}
+window.addEventListener("storage", (e) => {
+  if (e.key !== key || !load()) return;
+  auto = false;
+  endMovie();
+  if ($("panel").open) $("panel").close();
+  syncSound(sound, s.mode);
+  update();
+  if (broke(s)) credit();
+});
 const stops = [...document.querySelectorAll(".stops button")];
 const reels = stops.map((btn, i) => {
   btn.onclick = () => halt(i);
@@ -103,6 +123,7 @@ function update() {
       ? s.since + " G"
       : "残り " + s.left + (s.mode === "bonus" ? " 枚" : " G");
   setScene(s);
+  $("queued").textContent = force ? "次回　" + flags[force] : "";
   displayRhythm(s, auto || showing() || $("panel").open);
   stops.forEach((b, i) => {
     const running = !!s.spin && !s.spin.stopped.includes(i);
@@ -207,6 +228,7 @@ $("menu").onclick = () =>
     force,
     choose: (value) => {
       force = value;
+      save();
     },
   });
 $("start").onclick = play;

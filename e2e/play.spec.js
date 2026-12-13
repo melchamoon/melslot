@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-test("回転中にリロードしても続きから遊べる", async ({ page }) => {
+test("回転中にリロードしても続きから遊べる", async ({ page }, testInfo) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("response", (r) => {
@@ -7,7 +7,9 @@ test("回転中にリロードしても続きから遊べる", async ({ page }) 
   });
   await page.goto("/");
   const click = (id) => page.locator("#" + id).click();
-  await page.screenshot({ path: "test-results/start.png" });
+  await page.screenshot({
+    path: "test-results/" + testInfo.project.name + "/start.png",
+  });
   await click("fast");
   await click("menu");
   await page.selectOption("#force", "bell");
@@ -24,7 +26,9 @@ test("回転中にリロードしても続きから遊べる", async ({ page }) 
   await expect(page.locator("#coins")).toHaveText("512");
   expect(errors).toEqual([]);
 });
-test("CZ、AT、ボーナス、プレミアの動画を再生できる", async ({ page }) => {
+test("CZ、AT、ボーナス、プレミアの動画を再生できる", async ({
+  page,
+}, testInfo) => {
   await page.goto("/");
   await page.click("#fast");
   for (const [flag, clip] of Object.entries({
@@ -51,7 +55,9 @@ test("CZ、AT、ボーナス、プレミアの動画を再生できる", async (
     await expect(page.locator("video")).toBeHidden();
   }
 });
-test("音量とミュートを復元し4曲すべてデコードできる", async ({ page }) => {
+test("音量とミュートを復元し4曲すべてデコードできる", async ({
+  page,
+}, testInfo) => {
   await page.goto("/");
   await page.click("#menu");
   await page.locator("#music").fill("70");
@@ -75,7 +81,7 @@ test("音量とミュートを復元し4曲すべてデコードできる", asyn
   });
   expect(durations.every((d) => d >= 20)).toBe(true);
 });
-test("AT押し順と支払いをリロード後にも復元", async ({ page }) => {
+test("AT押し順と支払いをリロード後にも復元", async ({ page }, testInfo) => {
   await page.goto("/");
   await page.click("#fast");
   for (const force of ["at", "bell"]) {
@@ -88,7 +94,9 @@ test("AT押し順と支払いをリロード後にも復元", async ({ page }) =
       await page.click("video");
     }
   }
-  await page.screenshot({ path: "test-results/nav.png" });
+  await page.screenshot({
+    path: "test-results/" + testInfo.project.name + "/nav.png",
+  });
   await page.click('button[data-nav="1"]');
   await page.reload();
   await page.click('button[data-nav="2"]');
@@ -96,7 +104,7 @@ test("AT押し順と支払いをリロード後にも復元", async ({ page }) =
   await expect(page.locator("#pay")).toHaveText("15");
   await expect(page.locator("#count")).toContainText("85");
 });
-test("貸出前の確認を閉じても所持枚数を変えない", async ({ page }) => {
+test("貸出前の確認を閉じても所持枚数を変えない", async ({ page }, testInfo) => {
   await page.goto("/");
   await page.click("#fast");
   await page.evaluate(() => {
@@ -117,7 +125,7 @@ test("貸出前の確認を閉じても所持枚数を変えない", async ({ pa
   await page.click("#data");
   await expect(page.locator("dialog")).toContainText("累計借入500 枚");
 });
-test("ストーリーの解禁と読了を保存", async ({ page }) => {
+test("ストーリーの解禁と読了を保存", async ({ page }, testInfo) => {
   await page.goto("/");
   await page.click("#story");
   await expect(page.locator(".chapter:enabled")).toHaveCount(1);
@@ -137,7 +145,9 @@ test("ストーリーの解禁と読了を保存", async ({ page }) => {
   await page.reload();
   await expect(page.locator("#story")).not.toHaveClass(/unread/);
 });
-test("リズム判定は手動だけ記録、設定でオフにできる", async ({ page }) => {
+test("リズム判定は手動だけ記録、設定でオフにできる", async ({
+  page,
+}, testInfo) => {
   await page.goto("/");
   await page.click("#fast");
   await page.click("#menu");
@@ -161,4 +171,20 @@ test("リズム判定は手動だけ記録、設定でオフにできる", async
   await page.click("#ok");
   await page.click("#start");
   await expect(page.locator("#lanes")).toBeHidden();
+});
+test("別タブでも同じ抽選結果と残高を共有", async ({ page, context }) => {
+  await page.goto("/");
+  const second = await context.newPage();
+  await second.goto("/");
+  await page.click("#menu");
+  await page.selectOption("#force", "bell");
+  await page.click("#ok");
+  await page.reload();
+  await expect(page.locator("#queued")).toContainText("ベル");
+  await page.click("#start");
+  await expect(second.locator("#coins")).toHaveText("497");
+  for (const key of ["1", "2", "3"]) await second.keyboard.press(key);
+  await expect(page.locator("#coins")).toHaveText("512");
+  await expect(page.locator("#games")).toHaveText("1");
+  await second.close();
 });
