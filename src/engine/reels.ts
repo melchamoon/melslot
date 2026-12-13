@@ -151,7 +151,8 @@ export function revealDistance(from: number, to: number) {
   return stopCount + wrap(to - from);
 }
 export function revealPositions() {
-  return [7, 2, 12];
+  // Both outer flowers sit between red sevens. Real payline targets stay separate.
+  return [7, 2, 7];
 }
 
 // The same alignment starts every CZ or bonus win. The stored wager and

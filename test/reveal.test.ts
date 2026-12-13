@@ -35,6 +35,24 @@ function play(s: GameState, flag: Flag, rate = 0.99) {
   assert.equal(s.verdict, null);
   return finish(s);
 }
+await test("CZ・ボーナス予告は左右とも赤7・花・赤7。実入賞は別の出目と払い出し", () => {
+  for (const flag of ["cz", "bonus"] as const) {
+    const s = initial();
+    play(s, flag);
+    const out = s.totalOut;
+    assert(start(s, "chance", () => 0.99));
+    assert.deepEqual(s.positions, [7, 2, 7]);
+    assert.deepEqual(s.centers, [7, 7, 7]);
+    for (const i of [0, 2]) {
+      const column = [-1, 0, 1].map((row) => symbolAt(i, s.positions[i], row));
+      assert.deepEqual(column, [0, 7, 0]);
+    }
+    assert.equal(s.totalOut, out);
+    finish(s);
+    assert.deepEqual(s.positions, [15, 0, 2]);
+    assert.equal(s.pay, 1);
+  }
+});
 await test("第3停止を維持し、確定した特典だけを次のレバーへ渡す", () => {
   const cases: [Flag, Verdict["kind"] | null][] = [
     ["miss", null],

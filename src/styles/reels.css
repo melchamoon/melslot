@@ -154,6 +154,13 @@
   mix-blend-mode: multiply;
   opacity: 0.68;
 }
+/* Keep the red sevens legible against both the cyan and rainbow rails.
+   The two adjacent rows stay dimmer than the illuminated centre line. */
+.frame.flash .cell[data-symbol="0"]:not(.hit-lit) {
+  mix-blend-mode: normal;
+  opacity: 0.76;
+  background: #080f248c;
+}
 .frame.flash .cell:not(.hit-lit):after {
   background: #08113044;
 }
