@@ -34,10 +34,21 @@ export function land(s, i, elapsed) {
   for (let slide = 0; slide < 21; slide++) {
     const index = wrap(start - slide);
     const symbol = strip[index];
-    if (spin.role === "miss") {
+    if (spin.common) {
+      if (strip[wrap(index + i - 1)] !== 1) continue;
+      spin.centers[i] = symbol;
+    } else if (spin.role === "miss") {
       const centers = spin.centers.slice();
       centers[i] = symbol;
-      if (spin.stopped.length === 2 && falseWin(centers)) continue;
+      if (
+        spin.stopped.length === 2 &&
+        (falseWin(centers) ||
+          strips.every(
+            (row, k) =>
+              row[wrap((k === i ? index : s.positions[k]) + k - 1)] === 1,
+          ))
+      )
+        continue;
       spin.centers[i] = symbol;
     } else if (symbol !== spin.centers[i]) continue;
     s.positions[i] = index;

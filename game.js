@@ -1,3 +1,11 @@
+import {
+  nextCeiling,
+  direct,
+  passage,
+  normalDraw,
+  settleNormal,
+  commonBell,
+} from "./normal.js";
 import { openLive, closeLive } from "./results.js";
 import { soloFor, total } from "./attack.js";
 import {
@@ -33,6 +41,10 @@ export const roles = {
   blue: ["青7ボーナス", 0, 3],
 };
 export const flags = {
+  reverse: "逆回転（CZ当選）",
+  boost: "変換高確",
+  lock: "3段ロック（AT当選）",
+  common: "右下がりベル",
   prelude: "連続演出（CZ当選）",
   hold: "HOLD（ボーナス当選）",
   countdown: "カウントダウン",
@@ -53,6 +65,11 @@ export function initial() {
     hits: 0,
     cz: 0,
     since: 0,
+    ceiling: 850,
+    returning: false,
+    boost: 0,
+    secret: false,
+    common: false,
     mode: "normal",
     left: 0,
     centers: [2, 0, 1],
@@ -118,16 +135,6 @@ const amounts = {
   premium: 500,
 };
 const rare = { strong: 1, chance: 0.62, cherry: 0.46, melon: 0.46 };
-const checkpoints = { 100: 0.19, 250: 0.22, 400: 0.1, 600: 0.22, 750: 0.1 };
-const settingData = [
-  // 通常CZの倍率、直撃確率、高期待度CZの割合
-  [1.115, 0.000015, 0.01],
-  [1.122, 0.000029, 0.02],
-  [1.154, 0.000064, 0.04],
-  [1.206, 0.000195, 0.07],
-  [1.261, 0.00028, 0.095],
-  [1.315, 0.000346, 0.115],
-];
 function draw(mode, r) {
   if ((r -= 1 / 16384) < 0) return "premium";
   if ((r -= 1 / 728.2) < 0) return "strong";
@@ -137,28 +144,6 @@ function draw(mode, r) {
   if ((r -= 1 / 7.3) < 0) return "replay";
   if (r < (mode === "bonus" ? 0.726 : 0.061)) return "bell";
   return "miss";
-}
-function lottery(s, role, rng) {
-  const [scale, direct, high] = settingData[s.setting - 1];
-  const power = rare[role] || 0;
-  switch (s.mode) {
-    case "normal": {
-      if (s.since >= 849 || rng() < direct) return "at";
-      const rate =
-        { strong: 0.65, chance: 0.056, cherry: 0.046, melon: 0.046 }[role] ??
-        0.00049;
-      if (rng() < (rate + (checkpoints[s.since + 1] || 0)) * scale)
-        return rng() < high ? "high" : "cz";
-      break;
-    }
-    case "cz":
-    case "extra": {
-      const base = s.mode === "extra" ? 0.094 : s.high ? 0.183 : 0.069;
-      if (s.passed || rng() < (power || base)) return "pass";
-      break;
-    }
-  }
-  return "";
 }
 function resultCenters(role, rng) {
   if (role === "strong") return [5, 2, 5];
@@ -172,39 +157,6 @@ function resultCenters(role, rng) {
     b,
     (a === b && b === c) || (a === 5 && b === 2 && c === 5) ? (c + 1) % 8 : c,
   ];
-}
-// CZの抽選と告知を分離する。残りゲーム中も通常抽選を続け、当選を上書きしない。
-function preview(s, spin, rng) {
-  const { role, event } = spin;
-  const check = checkpoints[s.since + 1];
-  let stamps = s.stamps;
-  let result = event;
-  if (stamps !== null && role === "replay") stamps++;
-  const full = stamps === 12;
-  if (full) {
-    if (rng() < 0.14 + 0.015 * s.setting) result = event ? "high" : "cz";
-    stamps = null;
-  }
-  if (stamps === null && check && !result && rng() < 0.33) stamps = 0;
-  spin.stamps = stamps;
-  if (s.cue) {
-    const prize = s.cue.prize && result ? "high" : s.cue.prize || result;
-    const left = s.cue.left - 1;
-    spin.cue = left ? { ...s.cue, left, prize } : null;
-    spin.event = left ? "" : prize;
-  } else if (result || check || full || (rare[role] && rng() < 0.24)) {
-    const track = full
-      ? "duo"
-      : role === "cherry"
-        ? "drum"
-        : role === "melon"
-          ? "guitar"
-          : rng() < 0.5
-            ? "drum"
-            : "guitar";
-    spin.cue = { prize: result, track, left: 3 };
-    spin.event = "";
-  }
 }
 export function maxBet(s) {
   if (s.spin || s.bet || s.replay || s.coins < 3 || s.attack) return false;
@@ -227,20 +179,28 @@ export function start(s, force = "", rng = Math.random) {
   s.attack = null;
   s.message = "";
   s.lastClip = "";
+  s.common = false;
+  if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
   if (Object.hasOwn(flags, force)) s.forced++;
   let role = Object.hasOwn(roles, force) ? force : draw(s.mode, rng());
   let event, rush;
   if (force && Object.hasOwn(flags, force) && !Object.hasOwn(roles, force)) {
-    event = force === "countdown" ? "double" : force;
-    role = "miss";
+    event =
+      { countdown: "double", common: "", lock: "at", reverse: "prelude" }[
+        force
+      ] ?? force;
+    role =
+      force === "common" ? "bell" : force === "reverse" ? "chance" : "miss";
   } else if (Object.hasOwn(amounts, role)) event = role;
   else if (s.mode === "rush") {
     rush = rushDraw(s, role, rng);
     event = rush?.event || "";
-  } else event = lottery(s, role, rng);
+  } else if (s.mode === "normal") event = direct(s, rng) ? "at" : "";
+  else if (s.mode === "cz" || s.mode === "extra") event = passage(s, role, rng);
+  else event = "";
   if (Object.hasOwn(amounts, event)) role = event;
   const nav =
-    s.mode === "bonus" && role === "bell"
+    s.mode === "bonus" && role === "bell" && force !== "common"
       ? orders[Math.floor(rng() * 6)]
       : null;
   const track =
@@ -263,13 +223,24 @@ export function start(s, force = "", rng = Math.random) {
         ? pointDraw(s, role, rng)
         : null,
   };
+  if (s.mode === "normal" && !event) normalDraw(s, s.spin, rng);
+  if (force === "reverse") s.spin.reverse = true;
+  if (force === "lock") s.spin.lock = 3;
+  else if (
+    (s.mode === "cz" || s.mode === "extra") &&
+    s.left === 1 &&
+    ["pass", ""].includes(event)
+  ) {
+    s.spin.lock = event === "pass" ? 3 : rng() < 0.4 ? 2 : 1;
+  }
   if (
-    s.mode === "normal" &&
-    ["", "cz", "high"].includes(event) &&
-    force !== "cz" &&
-    force !== "high"
+    force === "common" ||
+    (!force &&
+      (s.mode === "normal" || s.mode === "cz") &&
+      role === "bell" &&
+      commonBell(s, rng))
   )
-    preview(s, s.spin, rng);
+    s.spin.common = true;
   return true;
 }
 function log(s, label) {
@@ -308,6 +279,8 @@ function beginAT(s, track, upper = false) {
   s.at++;
   s.since = 0;
   s.upper = upper;
+  s.ceiling = 850;
+  s.returning = false;
   s.skills = baseSkills();
   s.doubleNext = false;
   s.hold = null;
@@ -361,6 +334,10 @@ function beginBonus(s, event, track, attack) {
 }
 function finishAT(s) {
   closeLive(s);
+  s.since = 0;
+  s.returning = s.upper;
+  s.ceiling =
+    s.mode === "extra" ? 250 : s.upper ? 850 : s.phase === "intro" ? 600 : null;
   s.mode = "normal";
   s.left = 0;
   s.phase = "";
@@ -396,12 +373,22 @@ function settle(s, spin) {
   s.totalOut += s.pay;
   s.replay = role === "replay";
   s.message = mistake ? "押し順ミス" : role === "miss" ? "" : roles[role][0];
+  if (spin.common) {
+    s.common = true;
+    s.message = "共通ベル";
+  }
   if (s.mode === "normal" || s.mode === "cz") s.since++;
   else {
     s.earned += s.pay;
     s.best = Math.max(s.best, s.earned);
   }
   if (s.mode === "rush" && settleHold(s, spin.rush)) return;
+  if (event && event !== "pass") {
+    s.stamps = null;
+    s.cue = null;
+    s.boost = 0;
+    s.hold = null;
+  }
   if (event === "hold") {
     if (s.mode !== "rush") {
       beginAT(s, track);
@@ -420,9 +407,13 @@ function settle(s, spin) {
     });
     return;
   }
-  if (event === "prelude" || event === "stamp") {
+  if (event === "prelude" || event === "stamp" || event === "boost") {
     s.mode = "normal";
     s.since = 0;
+    s.ceiling = 850;
+    s.returning = false;
+    s.boost = event === "boost" ? 35 : 0;
+    s.secret = false;
     s.live = null;
     s.left = 0;
     s.phase = "";
@@ -430,38 +421,26 @@ function settle(s, spin) {
     s.stamps = event === "stamp" ? 0 : null;
     s.cue = event === "prelude" ? { track: "duo", left: 3, prize: "cz" } : null;
     if (s.cue) s.lastClip = s.cue.track;
-    s.message = event === "prelude" ? "セッション予告！" : "スタンプ開始！";
+    s.message =
+      event === "boost"
+        ? "変換高確！"
+        : event === "prelude"
+          ? "セッション予告！"
+          : "スタンプ開始！";
     return;
   }
-  if (s.mode === "normal") {
-    const previous = s.cue;
-    s.cue = spin.cue ?? null;
-    if (spin.stamps !== undefined) s.stamps = spin.stamps;
-    if (s.cue && !previous) s.lastClip = s.cue.track;
-    if (s.cue && !previous)
-      s.message =
-        s.cue.track === "duo"
-          ? "セッション予告！"
-          : s.cue.track === "drum"
-            ? "ドラムソロ！"
-            : "ギターソロ！";
-    else if (previous && !s.cue && !event) s.message = "次の曲へ…";
-  }
-  if (event && event !== "pass") {
-    s.stamps = null;
-    s.cue = null;
-  }
+  if (s.mode === "normal" && !event) settleNormal(s, spin);
   if (event === "cz" || event === "high" || event === "extra")
     return beginCZ(s, event);
   if (event === "at" || event === "top")
-    return beginAT(s, track, event === "top");
+    return beginAT(s, track, event === "top" || s.returning);
   if (Object.hasOwn(amounts, event))
     return beginBonus(s, event, track, spin.attack);
   switch (s.mode) {
     case "extra":
     case "cz":
       if (event === "pass") s.passed = true;
-      if (--s.left === 0 || (s.mode === "cz" && s.since >= 850)) {
+      if (--s.left === 0 || (s.mode === "cz" && s.since >= s.ceiling)) {
         if (s.mode === "extra") {
           if (!s.passed) return finishAT(s);
           s.upper = true;
@@ -471,7 +450,9 @@ function settle(s, spin) {
           s.left = 50;
           return announce(s, "premium", "上位ライブRUSH！");
         }
-        if (s.passed || s.since >= 850) return beginAT(s, track);
+        if (s.passed || s.since >= s.ceiling)
+          return beginAT(s, track, s.returning);
+        if (s.since >= 100) s.returning = false;
         s.mode = "normal";
         s.message = "リハーサルへ";
         s.retry = true;
@@ -505,7 +486,7 @@ function settle(s, spin) {
 export function stop(s, i, elapsed) {
   const spin = s.spin;
   if (!spin || ![0, 1, 2].includes(i) || spin.stopped.includes(i)) return false;
-  if (Number.isFinite(elapsed)) land(s, i, elapsed);
+  if (Number.isFinite(elapsed) || spin.common) land(s, i, elapsed ?? 0);
   s.centers[i] = spin.centers[i];
   spin.stopped.push(i);
   if (spin.stopped.length !== 3) return true;

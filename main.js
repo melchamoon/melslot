@@ -1,3 +1,4 @@
+import { showMotion, reverse } from "./effects.js";
 import { leaveSession } from "./session.js";
 import { onLever, onResult } from "./calls.js";
 import { transferPanel } from "./transfer.js";
@@ -174,6 +175,7 @@ function update() {
     );
     drawReel(i, running);
   });
+  const lock = showMotion(s);
   const delay = wait();
   paint($("start"), action(), delay, reserved);
   // The inter-game pause and the cabinet wait run concurrently.
@@ -186,7 +188,17 @@ function update() {
   if (auto && s.spin)
     timer = setTimeout(
       () => halt(nextReel(s.spin)),
-      reach ? (fast ? 560 : 1480) : fast ? 180 : 420,
+      lock
+        ? fast
+          ? 395
+          : 840
+        : reach
+          ? fast
+            ? 560
+            : 1480
+          : fast
+            ? 180
+            : 420,
     );
   else if (s.spin) return;
   else if (s.attack) {
@@ -254,6 +266,7 @@ function halt(i) {
     unlock(sound, s);
   }
   const prior = {
+    reverse: s.spin.reverse,
     mode: s.mode,
     phase: s.phase,
     role: s.spin.role,
@@ -282,6 +295,7 @@ function halt(i) {
   }
   save();
   update();
+  if (prior.reverse && !s.spin) reverse(s);
   if (broke(s)) credit();
 }
 function dialog(title, html) {

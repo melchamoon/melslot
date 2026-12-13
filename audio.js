@@ -269,6 +269,22 @@ export function movieScore(cue) {
       music.gain.setTargetAtTime(0, now, 0.045);
       tone(190, 0.24, 0.65, 0, 36, "sine");
       break;
+    case "scratch":
+      tone(1440, 0.21, 0.81, 0, 100, "sawtooth");
+      tone(130, 0.32, 0.79, 0.35, 1175, "triangle");
+      for (let i = 0; i < 10; i++) hiss(2900 + i * 220, 0.06, 0.19, 0.079 * i);
+      break;
+    case "stop1":
+    case "stop2":
+    case "stop3": {
+      const n = Number(cue.at(-1));
+      tone(170, 0.6, 0.23, 0, 40, "sine");
+      tone(264 * n, 0.25, 0.26, 0, 285 * n, "triangle");
+      hiss(1390, 0.14, 0.32);
+      if (n === 3)
+        [352, 528, 704].forEach((f) => tone(f, 0.19, 0.73, 0.05, f * 1.018));
+      break;
+    }
     case "tick":
       tone(880, 0.3, 0.37, 0, 870, "sine");
       tone(114, 0.53, 0.33, 0, 46);

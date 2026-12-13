@@ -23,6 +23,12 @@ for (const setting of sample) {
     seed ^= seed << 5;
     return (seed >>> 0) / 4294967296;
   }
+  let slope = 0,
+    ceilings = 0,
+    direct = 0,
+    rematch = 0,
+    reverse = 0,
+    boosted = 0;
   let normal = 0,
     cost = 0,
     bonus = 0,
@@ -42,9 +48,17 @@ for (const setting of sample) {
     if (mode === "rush" && s.hold) hold++;
     start(s, "", random);
     const { nav } = s.spin;
+    if (s.spin.common) slope++;
+    if (s.spin.reverse) reverse++;
+    if (s.boost > 0) boosted++;
+    if ((mode === "normal" || mode === "cz") && s.since + 1 >= s.ceiling)
+      ceilings++;
+    else if (mode === "normal" && s.spin.event === "at") direct++;
+    const returning = s.returning;
     for (const index of nav || [0, 1, 2]) stop(s, index);
     if (mode === "normal" || mode === "cz") {
       normal++;
+      if (returning && s.upper) rematch++;
       cost += coins - s.coins;
     }
     if ((mode === "cz" || mode === "extra") && s.mode !== mode) {
@@ -82,6 +96,13 @@ for (const setting of sample) {
       cz: fmt(normal / s.cz),
       at: fmt(normal / s.at),
       base: fmt((50 * normal) / cost),
+      high: fmt(normal / cz.high[1]),
+      common: fmt(normal / slope),
+      direct: fmt(normal / direct),
+      ceiling: fmt((100 * ceilings) / s.at),
+      rematch: fmt((100 * rematch) / s.at),
+      reverse: fmt(normal / reverse),
+      boost: fmt((100 * boosted) / normal),
       czPass: success(cz.regular),
       highPass: success(cz.high),
       extraPass: success(cz.extra),

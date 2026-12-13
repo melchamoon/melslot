@@ -1,0 +1,114 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { initial, start, stop, borrow } from "../game.js";
+import { boostDuration, nextCeiling } from "../normal.js";
+import { strips, wrap } from "../reels.js";
+import { readTransfer, writeTransfer } from "../storage.js";
+
+function end(s) {
+  const roll = s.spin;
+  for (const i of roll.nav || [0, 2, 1]) assert(stop(s, i));
+  return roll;
+}
+function spin(s, flag, rate = 0.99) {
+  borrow(s);
+  assert(start(s, flag, () => rate));
+  return end(s);
+}
+test("通常時の保証ゲーム数と変換。高確中の弱レアは62.5%、前兆中は逆回転しない", () => {
+  assert.deepEqual(
+    [0, 0.555, 0.836, 0.934].map(boostDuration),
+    [20, 25, 30, 35],
+  );
+  const s = initial();
+  s.since = 299;
+  spin(s, "miss");
+  assert.equal(s.boost, 35);
+  assert.equal(spin(s, "cherry", 0.625).reverse, undefined);
+  assert.equal(s.boost, 34);
+  assert(spin(s, "chance", 0.624).reverse);
+  assert.equal(s.cue.left, 3);
+  const t = readTransfer(writeTransfer({ s })).s;
+  assert(!spin(t, "strong", 0.39).reverse);
+  assert.equal(t.cue.prize, "cz");
+  spin(t, "miss");
+  spin(t, "miss");
+  assert.equal(t.mode, "cz");
+  assert.equal(t.boost, 0);
+});
+test("短縮天井は設定とAT終了条件から選択し、最終GのCZ中も有効", () => {
+  for (const setting of [1, 2, 3, 4, 5, 6]) {
+    const bins = new Map();
+    for (let n = 0; n < 1000; n++) {
+      const g = nextCeiling(setting, (n + 0.5) / 1000);
+      bins.set(g, (bins.get(g) || 0) + 1);
+    }
+    assert.equal(bins.get(750), 74);
+    assert.equal(bins.get(850), [883, 879, 867, 832, 798, 766][setting - 1]);
+    assert.equal(bins.size, 5);
+  }
+  const s = initial();
+  spin(s, "at");
+  for (let n = 0; n < 7; n++) spin(s, "bell");
+  for (let n = 0; n < 20; n++) spin(s, "miss");
+  assert.equal(s.ceiling, 600);
+  s.since = 598;
+  spin(s, "cz");
+  spin(s, "miss");
+  assert.equal(s.mode, "bonus");
+  assert.equal(s.since, 0);
+  spin(s, "extra");
+  for (let n = 0; n < 10; n++) spin(s, "miss");
+  assert.equal(s.ceiling, 250);
+  assert.equal(s.mode, "normal");
+  s.since = 249;
+  spin(s, "replay");
+  assert.equal(s.mode, "bonus");
+  assert(s.replay);
+});
+test("上位終了後は100Gの予告からのCZまで引き戻し有効。失敗したら通常に戻る", () => {
+  for (const win of [true, false]) {
+    const s = { ...initial(), mode: "rush", phase: "st", left: 1, upper: true };
+    spin(s, "miss");
+    assert(s.returning);
+    s.since = 99;
+    spin(s, "miss", 0.09);
+    assert(s.cue);
+    for (let i = 0; i < 3; i++) spin(s, "miss");
+    assert.equal(s.mode, "cz");
+    for (let i = 0; i < 7; i++) spin(s, "miss");
+    const last = spin(s, win ? "cherry" : "miss");
+    assert.equal(last.lock, win ? 3 : 1);
+    assert.equal(s.upper, win);
+    assert.equal(s.returning, false);
+    assert.equal(s.mode, win ? "bonus" : "normal");
+  }
+});
+test("6通りの押し順・全21コマで共通ベルを右下がりに引き込み、ハズレで再現しない", () => {
+  const slope = (s) =>
+    s.positions.every((p, i) => strips[i][wrap(p + i - 1)] === 1);
+  for (const order of ["012", "021", "102", "120", "201", "210"]) {
+    for (let n = 0; n < 21; n++) {
+      const s = initial();
+      for (const role of ["common", "miss", "bell", "miss"]) {
+        start(s, role, () => 0.98);
+        for (const i of order) stop(s, Number(i), (n * 750) / 21);
+        assert.equal(slope(s), role === "common");
+        assert.equal(s.common, role === "common");
+        assert.equal(s.pay, role === "miss" ? 0 : 15);
+      }
+    }
+  }
+});
+test("高確・ロックの壊れた引き継ぎデータを拒否", () => {
+  const s = initial();
+  start(s, "lock");
+  for (const patch of [
+    { ceiling: 1 },
+    { boost: 36 },
+    { spin: { ...s.spin, lock: 4 } },
+    { spin: { ...s.spin, common: true } },
+  ]) {
+    assert.throws(() => readTransfer(writeTransfer({ s: { ...s, ...patch } })));
+  }
+});

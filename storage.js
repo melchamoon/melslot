@@ -44,6 +44,13 @@ function validStamp(n) {
 function validRoll(roll) {
   const { points, rush } = roll;
   return (
+    (roll.lock == null || [1, 2, 3].includes(roll.lock)) &&
+    (roll.boost == null ||
+      ([20, 25, 30, 35].includes(roll.boost) &&
+        typeof roll.secret === "boolean")) &&
+    (roll.reverse == null || typeof roll.reverse === "boolean") &&
+    (roll.common == null ||
+      (typeof roll.common === "boolean" && roll.role === "bell")) &&
     validCue(roll.cue) &&
     validStamp(roll.stamps) &&
     (!points ||
@@ -67,6 +74,7 @@ function validRoll(roll) {
         "hold",
         "prelude",
         "stamp",
+        "boost",
         "premium",
         "bonus",
         "double",
@@ -98,6 +106,11 @@ function normalize(saved) {
   )
     s.lives = [];
   s.retry = s.retry === true;
+  if (
+    ![250, 400, 600, 750, 850, null].includes(s.ceiling) ||
+    !small(s.boost, 36)
+  )
+    throw Error("invalid zone");
   if (small(saved.s.read, 7)) s.read = saved.s.read;
   s.started = saved.s.started;
   if (!validCue(s.cue) || !validStamp(s.stamps) || !validHold(s.hold))
@@ -118,6 +131,9 @@ function normalize(saved) {
   if (typeof s.message !== "string") s.message = "";
   if (typeof s.lastClip !== "string") s.lastClip = "";
   for (const name of [
+    "returning",
+    "common",
+    "secret",
     "replay",
     "high",
     "passed",

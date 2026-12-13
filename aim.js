@@ -13,7 +13,7 @@ function symbolAtReach(s) {
   return id;
 }
 export function showReach(s) {
-  const id = s.moviesMode === "off" ? -1 : symbolAtReach(s);
+  const id = s.moviesMode === "off" || s.spin?.lock ? -1 : symbolAtReach(s);
   if (id < 0) {
     if (clip) {
       clip.pause();
