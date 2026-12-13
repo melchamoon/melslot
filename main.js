@@ -1,26 +1,10 @@
+import { settings, showStats } from "./panels.js";
 import { locations, place } from "./story.js";
 import { gallery } from "./gallery.js";
 import { period, position, strips, wrap } from "./reels.js";
-import {
-  syncSound,
-  unlock,
-  levels,
-  pad,
-  lever,
-  chime,
-  speak,
-} from "./audio.js";
+import { syncSound, unlock, levels, pad, lever, chime } from "./audio.js";
 import { showing, playMovie, endMovie, setScene } from "./show.js";
-import {
-  initial,
-  start,
-  stop,
-  broke,
-  borrow,
-  symbols,
-  roles,
-  flags,
-} from "./game.js";
+import { initial, start, stop, broke, borrow, symbols, roles } from "./game.js";
 const $ = (id) => document.getElementById(id);
 const key = "melslot.v1";
 let s = initial(),
@@ -213,66 +197,15 @@ function credit() {
     update();
   };
 }
-$("data").onclick = () =>
-  dialog(
-    "遊技データ",
-    Object.entries({
-      総回転数: s.games + " G",
-      AT間: s.since + " G",
-      CZ突入: s.cz + " 回",
-      AT初当たり: s.at + " 回",
-      大当たり: s.hits + " 回",
-      累計借入: s.loan + " 枚",
-      差枚: s.coins - 500 - s.loan + " 枚",
-    })
-      .map(([k, v]) => "<p>" + k + '<b style="float:right">' + v + "</b></p>")
-      .join(""),
-  );
-$("menu").onclick = () => {
-  dialog(
-    "遊び方・設定",
-    Object.entries({ music: "BGM", fx: "効果音", voice: "ボイス" })
-      .map(
-        ([key, label]) =>
-          '<label class="volume">' +
-          label +
-          '<input type="range" id="' +
-          key +
-          '" min="0" max="100" value="' +
-          levels[key] +
-          '"><output>' +
-          levels[key] +
-          "</output></label>",
-      )
-      .join("") +
-      '<p>START で3枚掛け。光ったボタンを好きな順に押して全リールを止めよう。中段の横1ラインが有効です。</p><p>数字が出たら1→2→3の順で15枚。押し順ミスは1枚。ピエロでリプレイ。CZでセッションに成功するとATに突入！ AT中に赤7が揃えばボーナス。</p><label>台設定<select id="setting"></select></label><label>次のゲームの強制フラグ<select id="force"></select></label><p>強制フラグの結果も遊技データに含まれます。</p><button class="primary" id="ok">戻る</button>',
-  );
-  for (const key of Object.keys(levels)) {
-    $(key).oninput = (e) => {
-      levels[key] = e.target.valueAsNumber;
-      e.target.nextElementSibling.value = levels[key];
-      unlock(sound, s.mode);
-      save();
-    };
-    $(key).onchange = () => {
-      if (key === "voice") speak("セッション、スタート！");
-      if (key === "fx") pad(1);
-    };
-  }
-  for (const [v, label] of Object.entries({
-    "": "通常抽選",
-    ...flags,
-  }))
-    $("force").add(new Option(label, v, false, v === force));
-  for (let i = 1; i <= 6; i++)
-    $("setting").add(new Option("設定 " + i, i, false, s.setting === i));
-  $("setting").onchange = (e) => {
-    s.setting = Number(e.target.value);
-    save();
-  };
-  $("force").onchange = (e) => (force = e.target.value);
-  $("ok").onclick = () => $("panel").close();
-};
+$("data").onclick = () => showStats(s, dialog);
+$("menu").onclick = () =>
+  settings(s, dialog, save, {
+    sound,
+    force,
+    choose: (value) => {
+      force = value;
+    },
+  });
 $("start").onclick = play;
 $("fast").onclick = () => {
   fast = !fast;

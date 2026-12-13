@@ -1,0 +1,164 @@
+import { symbols, flags } from "./game.js";
+import { levels, unlock, speak, pad } from "./audio.js";
+const $ = (id) => document.getElementById(id);
+const number = (n) => Number(n).toLocaleString("ja-JP");
+const signed = (n) => (n > 0 ? "+" : "") + number(n);
+function rows(entries) {
+  return (
+    "<dl>" +
+    Object.entries(entries)
+      .map(
+        ([label, value]) =>
+          "<div><dt>" + label + "</dt><dd>" + value + "</dd></div>",
+      )
+      .join("") +
+    "</dl>"
+  );
+}
+function chart(s) {
+  const current = s.coins - s.loan - 500;
+  const values = s.graph.map(Number);
+  if (s.games % 10 || s.spin) values.push(current);
+  const max = Math.max(10, ...values),
+    min = Math.min(-10, ...values);
+  const x = (i) => 10 + (i / Math.max(1, values.length - 1)) * 300;
+  const y = (v) => 12 + ((max - v) / (max - min)) * 94;
+  const line = values.map((v, i) => x(i) + "," + y(v)).join(" ");
+  const last = x(values.length - 1);
+  return (
+    '<section class="chart"><div>差枚 <b>' +
+    signed(current) +
+    " 枚</b></div>" +
+    '<svg viewBox="0 0 320 116" role="img" aria-label="差枚の推移">' +
+    '<defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#39fae5" stop-opacity=".4"/><stop offset="1" stop-color="#39fae5" stop-opacity="0"/></linearGradient></defs>' +
+    '<path d="M10 ' +
+    y(0) +
+    ' H310" stroke="#ada5c7" stroke-dasharray="4 5" stroke-width="1"/>' +
+    '<polygon points="10,115 ' +
+    line +
+    " " +
+    last +
+    ',115" fill="url(#fill)" stroke="none"/>' +
+    '<polyline points="' +
+    line +
+    '" stroke="#48ffdb"/><circle cx="' +
+    last +
+    '" cy="' +
+    y(current) +
+    '" r="3" fill="#fff"/></svg>' +
+    "<small>10Gごとに記録　直近最大2,000G</small></section>"
+  );
+}
+export function showStats(s, dialog) {
+  dialog(
+    "遊技データ",
+    chart(s) +
+      rows({
+        総回転数: number(s.games) + " G",
+        AT間: number(s.since) + " G",
+        CZ突入: number(s.cz) + " 回",
+        AT初当たり: number(s.at) + " 回",
+        大当たり: number(s.hits) + " 回",
+        "上位CZ / 上位AT": number(s.extra) + " / " + number(s.top) + " 回",
+        最大AT払い出し: number(s.best) + " 枚",
+        累計借入: number(s.loan) + " 枚",
+        強制フラグ使用: number(s.forced) + " 回",
+      }) +
+      '<h3>当選履歴</h3><div id="history"></div>',
+  );
+  const history = $("history");
+  if (!s.history.length) history.textContent = "まだ当選履歴はありません。";
+  for (const { g, label, diff } of s.history) {
+    const row = document.createElement("div");
+    for (const text of [number(g) + "G", label, signed(diff) + "枚"]) {
+      const cell = document.createElement("span");
+      cell.textContent = text;
+      row.append(cell);
+    }
+    history.append(row);
+  }
+}
+function payouts() {
+  return [
+    [[1], "ベル", "15枚"],
+    [[6], "ピエロ", "リプレイ"],
+    [[2], "チェリー", "2枚"],
+    [[4], "スイカ", "5枚"],
+    [[5], "チャンス目", "1枚"],
+    [[5, 2, 5], "強チャンス目", "1枚"],
+    [[0], "赤7", "100 / 200 / 300枚"],
+    [[3], "青7", "385枚"],
+    [[7], "プレミア", "500枚＋上位AT"],
+  ]
+    .map(
+      ([ids, label, amount]) =>
+        '<div class="payout">' +
+        ids
+          .map(
+            (i) => '<img alt="" src="./assets/reels/' + symbols[i] + '.png">',
+          )
+          .join("") +
+        "<span>" +
+        label +
+        "</span><b>" +
+        amount +
+        "</b></div>",
+    )
+    .join("");
+}
+const guide =
+  "<details><summary>遊び方と配当</summary>" +
+  "<p>START で3枚掛け。青く光ったボタンかリールをタップして停止。中央の横1ラインが有効です。PCではスペースキーで開始、1・2・3で左・中・右を停止できます。</p>" +
+  "<p>数字が出たら1→2→3の順で15枚。順番を間違えると1枚です。オートはナビに従います。通常のウェイトは前回の開始から4.1秒です。</p>" +
+  "<p>同じ図柄を3つ揃えます。強チャンス目のみ「BAR・チェリー・BAR」。7はボーナスの払い出し目標です。</p>" +
+  payouts() +
+  "<p>メダルは無料で、課金・換金はありません。残りが3枚未満になると、リプレイ消化後に500枚ずつ借りられます。</p></details>" +
+  "<details><summary>CZ・AT・上位ライブの流れ</summary>" +
+  "<h3>セッション CZ</h3><p>レア役や規定ゲーム数で突入。8Gのうちに成功を引くと最終ゲームでライブが開幕。通常CZの成功期待度は約53%、超セッションは約83%。AT間850Gで天井です。</p>" +
+  "<h3>ライブRUSH AT</h3><p>オープニングで100枚以上払い出した後、20Gのライブ。ドラムはチェリー、ギターはスイカがチャンス。初ボーナスの後は前半50Gと後半10G。前半は残りG数を引き継ぎ、後半はボーナスごとに10Gへ戻ります。</p>" +
+  "<h3>上位ライブ</h3><p>ボーナスで1,000ptを集めて前半を終えると上位CZへ。後半で達成するとボーナス終了後に突入します。10Gの上位CZに成功すると全ボーナスが200枚以上の上位ATへ。上位ATでは1,000ptで前半が復活します。</p>" +
+  "<p>実機の公開情報を参考にした独自の抽選です。設定によってCZ、AT、ボーナスの振り分けが変わります。</p></details>";
+export function settings(s, dialog, save, options) {
+  dialog(
+    "遊び方・設定",
+    guide +
+      "<h3>サウンド</h3>" +
+      Object.entries({ music: "BGM", fx: "効果音", voice: "ボイス" })
+        .map(
+          ([key, label]) =>
+            '<label class="volume">' +
+            label +
+            '<input type="range" id="' +
+            key +
+            '" min="0" max="100" value="' +
+            Number(levels[key]) +
+            '"><output>' +
+            Number(levels[key]) +
+            "</output></label>",
+        )
+        .join("") +
+      '<h3>シミュレーター</h3><label>台設定<select id="setting"></select></label><label>次のゲームの強制フラグ<select id="force"></select></label><p>強制フラグは1回限りです。結果は遊技データとストーリーに反映されます。</p><button class="primary" id="ok">戻る</button>',
+  );
+  for (const key of Object.keys(levels)) {
+    $(key).oninput = (e) => {
+      levels[key] = e.target.valueAsNumber;
+      e.target.nextElementSibling.value = levels[key];
+      unlock(options.sound, s.mode);
+      save();
+    };
+    $(key).onchange = () => {
+      if (key === "voice") speak("セッション、スタート！");
+      if (key === "fx") pad(1);
+    };
+  }
+  for (const [v, label] of Object.entries({ "": "通常抽選", ...flags }))
+    $("force").add(new Option(label, v, false, v === options.force));
+  for (let i = 1; i <= 6; i++)
+    $("setting").add(new Option("設定 " + i, i, false, s.setting === i));
+  $("setting").onchange = (e) => {
+    s.setting = Number(e.target.value);
+    save();
+  };
+  $("force").onchange = (e) => options.choose(e.target.value);
+  $("ok").onclick = () => $("panel").close();
+}

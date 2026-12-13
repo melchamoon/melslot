@@ -1,0 +1,37 @@
+import { test, expect } from "@playwright/test";
+for (const [width, height] of [
+  [320, 568],
+  [375, 667],
+  [390, 844],
+  [430, 932],
+  [1366, 768],
+  [1440, 900],
+  [844, 390],
+]) {
+  test("画面内に収まる " + width + "x" + height, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const rect = await page.locator("main").boundingBox();
+    expect(rect.height).toBeLessThanOrEqual(height + 1);
+    expect(rect.width).toBeLessThanOrEqual(Math.min(width, 510));
+    expect(rect.y).toBeGreaterThanOrEqual(-1);
+    await page.screenshot({ path: "test-results/screen-" + width + ".png" });
+    for (const id of ["menu", "data", "story"]) {
+      await page.click("#" + id);
+      const panel = page.locator("dialog");
+      if (id === "menu") await page.locator("summary").first().click();
+      expect(
+        await panel.evaluate((el) => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1);
+      await panel
+        .locator("img")
+        .evaluateAll((images) =>
+          Promise.all(images.map((img) => img.decode())),
+        );
+      if (width === 390)
+        await page.screenshot({ path: "test-results/" + id + ".png" });
+      await page.keyboard.press("Escape");
+    }
+  });
+}
