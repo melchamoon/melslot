@@ -281,6 +281,15 @@ export function lever() {
   tone(392, 0.22, 0.2, 0.06, 784);
 }
 export function chime(type: string) {
+  if (type === "replay") {
+    if (!levels.fx) return;
+    // A quick E–A–C♯ pickup. Only the last note has a glassy octave.
+    tone(1295, 0.21, 0.2, 0, 1319, "sine");
+    tone(1739, 0.205, 0.21, 0.062, 1760, "sine");
+    tone(2217, 0.185, 0.36, 0.13, 2217, "sine");
+    tone(4438, 0.032, 0.14, 0.13, 4434, "sine");
+    return;
+  }
   const notes = {
     headsUp: [740, 1319, 988, 1976],
     victory: [659, 784, 988, 1319, 1568, 1976, 2637],
@@ -291,7 +300,6 @@ export function chime(type: string) {
     guitar: [392, 523, 659, 784, 1047],
     duo: [330, 392, 523, 659, 784, 988, 1319],
     bell: [988, 1319, 1568],
-    replay: [784, 523],
     session: [330, 494, 659, 988],
     live: [392, 494, 587, 784, 988, 1175],
     bonus: [523, 659, 784, 1047, 1318, 1568, 2093],

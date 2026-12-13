@@ -7,7 +7,7 @@
       <stop offset="1" stop-color="#f1f9ff"/>
     </linearGradient>
   </defs>
-  <g stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="#535767" fill="url(#steel)">
+  <g transform="translate(7.2 4.8) scale(.9)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="#535767" fill="url(#steel)">
     <path d="M7 82V53H21V32H37V56H51V81M137 82V51H119V29H106V46H94V82" stroke="#888d9a"/>
     <path d="M72 4L78 37L92 72L114 89H90Q72 58 54 89H30L52 72L66 37Z"/>
     <path d="M67 40L85 62H59L78 40M52 63H91M43 76H101" fill="none"/>

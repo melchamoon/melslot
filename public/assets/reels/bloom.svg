@@ -21,9 +21,11 @@
       <path d="M43 60L70 54L47 72Z" fill="#ffe3ee"/>
     </g>
   </defs>
-  <use href="#wing"/>
-  <use href="#wing" transform="translate(156) scale(-1 1)"/>
-  <path d="M78 4Q87 22 101 32L94 64L78 92L62 64L55 32Q69 22 78 4Z" fill="url(#petal)" stroke="#810057" stroke-width="4"/>
-  <path d="M78 20L85 42L107 49L85 57L78 81L71 57L49 49L71 42Z" fill="url(#gold)" stroke="#9e1754" stroke-width="3"/>
-  <path d="M78 34L82 46L94 49L82 53L78 66L74 53L62 49L74 46Z" fill="white"/>
+  <g transform="translate(7.8 4.8) scale(.9)">
+    <use href="#wing"/>
+    <use href="#wing" transform="translate(156) scale(-1 1)"/>
+    <path d="M78 4Q87 22 101 32L94 64L78 92L62 64L55 32Q69 22 78 4Z" fill="url(#petal)" stroke="#810057" stroke-width="4"/>
+    <path d="M78 20L85 42L107 49L85 57L78 81L71 57L49 49L71 42Z" fill="url(#gold)" stroke="#9e1754" stroke-width="3"/>
+    <path d="M78 34L82 46L94 49L82 53L78 66L74 53L62 49L74 46Z" fill="white"/>
+  </g>
 </svg>
