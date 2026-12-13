@@ -1,0 +1,119 @@
+/* Spotlights are aligned with the physical reels (one pitch is about
+   25.4cqw). A fresh hit swings its beam from the previous stop to this one. */
+.judge-lights {
+  --glow: var(--streak, var(--shine));
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-evenly;
+  margin-inline: -0.8cqw;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+#judgeView[data-step="seven"] .judge-lights {
+  display: none;
+}
+.judge-lights span {
+  position: relative;
+  width: 0;
+  height: 100%;
+  opacity: 0.18;
+}
+.judge-lights span::before,
+.judge-lights span::after {
+  content: "";
+  position: absolute;
+  top: -1%;
+  left: 0;
+  translate: -50% 0;
+}
+.judge-lights span::before {
+  width: 30cqw;
+  height: 62%;
+  clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%);
+  background: linear-gradient(var(--glow), transparent);
+  transform-origin: 50% 0;
+  rotate: var(--aim, 0deg);
+}
+.judge-lights span::after {
+  width: 25cqw;
+  height: 10cqw;
+  background:
+    radial-gradient(ellipse 37% 6% at 50% 12%, white, transparent),
+    radial-gradient(ellipse 24% 78% at 50% 8%, var(--glow), transparent);
+}
+.judge-shots:has(> div:not([hidden])) + .judge-lights span::before {
+  mask-image: linear-gradient(black 8%, transparent 62%);
+}
+.judge-lights span:first-child {
+  --aim: -28deg;
+}
+.judge-lights span:last-child {
+  --aim: 28deg;
+}
+#judgeView[data-lamp="left"] {
+  --pan: 1.65%;
+}
+#judgeView[data-lamp="right"] {
+  --pan: -1.65%;
+}
+#judgeView[data-lamp="center"] {
+  --pan: 0%;
+}
+#judgeView[data-cut="focus"] .judge-lights span {
+  opacity: 0.54;
+}
+#judgeView[data-lamp="left"] .judge-lights span:first-child,
+#judgeView[data-lamp="center"] .judge-lights span:nth-child(2),
+#judgeView[data-lamp="right"] .judge-lights span:last-child {
+  opacity: 0.64;
+}
+#judgeView[data-beat] .cut-solo img {
+  translate: clamp(-1%, var(--pan, 0%), 1%) 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) #judgeView[data-motion] {
+    & .judge-lights span {
+      transition: opacity 250ms ease-out;
+    }
+    & .cut-solo img {
+      transition-property: scale, translate;
+    }
+    & .judge-lights span::before {
+      animation: judge-roving 2350ms alternate infinite ease-in-out;
+    }
+    &[data-lamp="left"] .judge-lights span:first-child,
+    &[data-lamp="center"] .judge-lights span:nth-child(2),
+    &[data-lamp="right"] .judge-lights span:last-child {
+      animation: judge-ignition 440ms ease-out;
+      &::before {
+        animation: judge-rake 650ms cubic-bezier(0.23, 0.81, 0.22, 1);
+      }
+    }
+  }
+}
+@keyframes judge-ignition {
+  0% {
+    opacity: 0.32;
+  }
+  25% {
+    opacity: 0.98;
+  }
+}
+@keyframes judge-roving {
+  from {
+    rotate: calc(var(--aim, 0deg) - 13deg);
+  }
+  to {
+    rotate: calc(var(--aim, 0deg) + 13deg);
+  }
+}
+@keyframes judge-rake {
+  from {
+    rotate: calc(var(--aim, -12deg) * -1);
+    scale: 0.5 0.45;
+  }
+  38% {
+    scale: 1.2 1.26;
+  }
+}

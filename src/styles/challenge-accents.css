@@ -1,0 +1,145 @@
+/* A snare's pair of broken circles, a pick sliding up a blue string and
+   two trails crossing on the duet. The middle of each portrait stays clear. */
+.challenge-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  mix-blend-mode: screen;
+}
+.challenge-sparks > i {
+  position: absolute;
+  opacity: 0;
+}
+.challenge-sparks i::before,
+.challenge-sparks i::after {
+  position: absolute;
+  content: "";
+}
+.challenge-strike {
+  width: 40cqw;
+  aspect-ratio: 1;
+  left: 3%;
+  top: 15%;
+  border-radius: 50%;
+  border: 0.5cqw solid #effbff;
+  border-right-color: transparent;
+  box-shadow:
+    inset 1cqw 0 1.5cqw #92e3ff,
+    -0.8cqw 0 2cqw #62d0ff;
+  mask-image: linear-gradient(55deg, #000 43%, transparent 92%);
+}
+.challenge-strike::before {
+  inset: 6%;
+  border-radius: 50%;
+  border: 0.19cqw solid #fff;
+  border-bottom: 1.2cqw solid #a7e8ff;
+}
+.challenge-strike::after {
+  inset: -11%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#a1ddff 0 1deg, transparent 1deg 11deg);
+  mask-image: radial-gradient(circle closest-side, transparent 81%, black 94%);
+}
+[data-cut="split"] .challenge-strike {
+  left: 65%;
+  top: 27%;
+}
+.challenge-slide,
+.challenge-comet {
+  width: 83%;
+  height: 0.55cqw;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #72fefe 47%,
+    white 88%,
+    transparent
+  );
+  top: 48%;
+  left: 36%;
+  rotate: -31deg;
+  box-shadow:
+    0 1.4cqw 0 -0.11cqw #a3fff8b5,
+    0 3.5cqw 0 -0.17cqw #6ffffbb8;
+  filter: drop-shadow(0 0 0.74cqw #56fbff);
+}
+.challenge-slide::after,
+.challenge-comet::after {
+  width: 5cqw;
+  aspect-ratio: 1;
+  top: -2.25cqw;
+  right: 12%;
+  background: #fff;
+  clip-path: polygon(
+    50% 0,
+    56% 43%,
+    100% 50%,
+    56% 57%,
+    50% 100%,
+    43% 57%,
+    0 50%,
+    43% 43%
+  );
+}
+.challenge-comet {
+  left: 2%;
+  top: 41%;
+  width: 96%;
+  rotate: -15deg;
+  background: linear-gradient(
+    90deg,
+    transparent 3%,
+    #ffb057 63%,
+    white 83%,
+    transparent
+  );
+  box-shadow: 0 1.6cqw 0 -0.21cqw #f7db71b5;
+  filter: drop-shadow(0 0 0.8cqw #ff9665);
+}
+.challenge-comet::before {
+  inset: 0;
+  transform: rotate(28deg);
+  background: linear-gradient(90deg, transparent, #ffbad6, #fff, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) .challenge-strike {
+    animation: snare-wave 465ms cubic-bezier(0.17, 0.56, 0.28, 1) both;
+  }
+  main:not([data-calm]) .challenge-slide,
+  main:not([data-calm]) .challenge-comet {
+    animation: pick-run 420ms cubic-bezier(0.2, 0.5, 0.31, 1) both;
+  }
+  main:not([data-calm]) .challenge-comet {
+    animation-duration: 530ms;
+  }
+  main:not([data-calm]) .challenge-sparks > i {
+    animation-play-state: var(--stage-play, running);
+  }
+}
+@keyframes snare-wave {
+  from {
+    transform: scale(0.18) rotate(-36deg);
+    opacity: 0;
+  }
+  19% {
+    opacity: 0.86;
+  }
+  to {
+    transform: scale(1.5) rotate(19deg);
+    opacity: 0;
+  }
+}
+@keyframes pick-run {
+  from {
+    transform: translateX(-96%) scaleX(0.48);
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.85;
+  }
+  to {
+    transform: translateX(34%) scaleX(1.14);
+    opacity: 0;
+  }
+}

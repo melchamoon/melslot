@@ -134,21 +134,26 @@ export function storyBeat(s: GameState): keyof typeof scenes | undefined {
 }
 const prelude = {
   drum: [
-    ["M", "右足で四つ刻むよ。", "そのまま加速して！"],
-    ["N", "ここ、左手から！", "タムまでつないだ！"],
-    ["M", "次は両手で！", "最後の一発！"],
+    ["M", "右足で拍を刻むよ。", "その裏で入るね！"],
+    ["N", "次のタム、届く？", "左手をくぐらせて！"],
+    ["M", "ここで一度、止める。", "今！　シンバル！"],
   ],
   guitar: [
-    ["N", "低い音からいくよ。", "指、軽くなってる！"],
-    ["M", "ソロ、任せたよ。", "全部オルタで！"],
-    ["N", "あと一音、伸ばす！", "今、振り上げて！"],
+    ["N", "低い弦から駆け上がる！", "もう一度、そのリフ！"],
+    ["M", "ソロの頭、空けるね。", "隙間に滑り込む！"],
+    ["N", "最後の音、伸ばすよ。", "そのまま振り上げて！"],
   ],
   duo: [
-    ["M", "合図、聞いててね。", "バスの裏で入る！"],
-    ["N", "私の音、届く？", "ぴったり重なった！"],
-    ["M", "二人で止めよう。", "せーのっ！"],
+    ["M", "スネアを合図に！", "裏から重ねるよ！"],
+    ["N", "今度は私から！", "そのリフに返す！"],
+    ["M", "息を合わせて…", "せーのっ！"],
   ],
 } as const satisfies Record<string, readonly Exchange[]>;
+const bridges = {
+  drum: ["足はこのまま！", "次は右だよ！"],
+  guitar: ["リフが返ってきた！", "まだ弦が震えてる…"],
+  duo: ["ナギ、聞こえた！", "次は同じ音で！"],
+};
 
 const practiceLines = [
   ["まずは片足ずつ。", "今度は両足で！", "次はタム回し。", "通しで叩くよ！"],
@@ -166,13 +171,13 @@ export function playLine(s: GameState): Line {
   if (challenge) return line(challenge.text, challenge.speaker);
   if (practiceChange(s)) return line();
   if (s.mode === "normal" && s.cue && !inPractice(s.cue)) {
-    if (!spin)
+    if (!spin) {
+      if (s.cue.left === 3) return line("クリアでセッションへ！");
       return line(
-        ["クリアでセッションへ！", "出だしは順調！", "最後までつなごう！"][
-          3 - s.cue.left
-        ],
-        s.cue.left === 3 ? "" : s.cue.left === 2 ? "M" : "N",
+        bridges[s.cue.track][2 - s.cue.left],
+        s.cue.left === 2 ? "M" : "N",
       );
+    }
     const [actor, opening, reply] = prelude[s.cue.track][3 - s.cue.left];
     return spin.stopped.length < 2
       ? line(opening, actor)

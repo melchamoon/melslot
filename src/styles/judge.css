@@ -1,5 +1,7 @@
 @import "./judge-score.css";
 @import "./judge-art.css";
+@import "./judge-cuts.css";
+@import "./judge-lights.css";
 /* The lower 21cqw of the 56.25cqw glass are reserved for the three
    navigation plates and the points display, including glowing stop trails. */
 #judgeView:not([hidden]) {
@@ -8,8 +10,6 @@
   --trace: #ffa748;
   --ink: #2b0a41;
   --deep: #110d2e;
-  --lift: 4.6cqw;
-  --spread: 2.8cqw;
   position: absolute;
   z-index: 3;
   inset: 0;
@@ -90,10 +90,6 @@
   mask-image: radial-gradient(ellipse at 50% 68%, transparent 9%, #000 48%);
   transform-origin: 50% 68%;
 }
-.lcd:has(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) #judgeView {
-  --lift: 0cqw;
-  --spread: 0cqw;
-}
 .lcd:has(#judgeView:not([hidden])) {
   & :is(#stage, #count, #event, #giftTrack, #giftCheck, #skills, .lyric) {
     display: none;
@@ -107,8 +103,7 @@
 }
 .judge-score {
   position: absolute;
-  inset: var(--lift) 0 auto;
-  height: 34cqw;
+  inset: 0;
   white-space: nowrap;
   text-align: center;
 }
@@ -117,22 +112,7 @@
   left: 50%;
   translate: -50% 0;
 }
-.judge-badge:not([hidden]) {
-  top: 2.4cqw;
-  display: block;
-  min-width: 29cqw;
-  padding-inline: 4cqw;
-  border-block: 0.22cqw solid #fffada;
-  clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%);
-  background: linear-gradient(100deg, #452261, #130f39 40% 60%, #184275);
-  font-size: 3.23cqw;
-  font-weight: 900;
-  letter-spacing: 0.14cqw;
-  line-height: 4.92cqw;
-  color: #ffecae;
-}
 .judge-title {
-  top: calc(8.75cqw + var(--spread) * 0.5);
   font:
     400 9.9cqw/1.24 Dela,
     sans-serif;
@@ -163,7 +143,6 @@
   color: transparent;
 }
 .judge-hits:not([hidden]) {
-  top: calc(23.3cqw + var(--spread) * 0.74);
   display: flex;
   gap: 2.4cqw;
 }
@@ -185,8 +164,6 @@
   box-shadow: 0 0 0.97cqw #ffba41;
 }
 .judge-cue {
-  top: calc(27.85cqw + var(--spread));
-  min-width: 58cqw;
   padding-inline: 5.3cqw;
   font-size: 4.48cqw;
   font-weight: 1000;
@@ -203,20 +180,13 @@
     0 0 0.8cqw var(--trace);
   -webkit-text-stroke: 0.12cqw;
 }
-#judgeView:is([data-step="ready"], [data-step="align"]) .judge-cue {
-  color: #ffe893;
-  font-size: 4.95cqw;
-}
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #judgeView:not([hidden]) {
+  main:not([data-calm]) #judgeView[data-motion] {
     & .judge-sweep {
       animation: judge-sweep 17s linear infinite;
     }
     & .judge-stars {
       animation: judge-star 1.8s ease-in-out infinite alternate;
-    }
-    &:not([data-step="seven"]) .judge-title {
-      animation: judge-intro 255ms cubic-bezier(0.16, 0.72, 0.24, 1) both;
     }
     & .judge-hits .latest {
       animation: judge-stamp 210ms ease-out;
@@ -228,13 +198,9 @@
       animation-duration: 4s;
     }
   }
-  main:not([data-calm])
-    .lcd:not(:has(#bonusOrder:not([hidden]), #orderTrails:not(:empty)))
-    #judgeView
-    .judge-score {
-    transition: top 180ms ease-out;
-  }
-  body:has(dialog[open]) #judgeView * {
+  body:has(dialog[open]) #judgeView *,
+  body:has(dialog[open]) #judgeView *::before,
+  body:has(dialog[open]) #judgeView *::after {
     animation-play-state: paused !important;
   }
 }
@@ -249,12 +215,6 @@
   }
   to {
     opacity: 1;
-  }
-}
-@keyframes judge-intro {
-  from {
-    opacity: 0;
-    scale: 0.83;
   }
 }
 @keyframes judge-stamp {

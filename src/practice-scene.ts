@@ -1,4 +1,7 @@
 import { $, element } from "./dom.ts";
+import { challengeFrame } from "./challenge-scenes.ts";
+import { stageChallenge } from "./challenge-view.ts";
+import "./styles/practice-score.css";
 import { symbolNames, symbolSource } from "./symbols.ts";
 import {
   challenges,
@@ -131,12 +134,39 @@ function notice(s: GameState, c: Cue) {
     return review(c);
   return undefined;
 }
+const spark = document.createElement("i");
+spark.className = "practice-spark";
+spark.setAttribute("aria-hidden", "true");
+let watching = false;
+function strike(c: Cue | null, stopped: boolean, calm: boolean) {
+  const marks = c?.course?.marks;
+  const mark = marks?.at(-1);
+  if (!marks || !mark || calm) {
+    result.removeAttribute("data-hit");
+    spark.remove();
+  } else if (watching && stopped) {
+    result.setAttribute("data-hit", "");
+    spark.dataset.color = hintColors[mark];
+    spark.style.setProperty("--index", String(marks.length - 1));
+    result.after(spark);
+  }
+  watching = !stopped;
+}
 export function displayPractice(cabinet: HTMLElement, s: GameState) {
   const c = practiceDisplay(s);
   const training = c && inPractice(c);
   const atEnd = practiceCheckpoint(s);
   const badge = c && !atEnd && notice(s, c);
+  // Reveal only a settled hint. Restoring an existing badge shows its
+  // finished pose, without striking the lamp again on BET or menu close.
+  const calm = cabinet.hasAttribute("data-calm");
+  strike(badge && training ? c : null, !s.spin, calm);
   result.hidden = !badge;
+  stageChallenge(
+    challengeFrame(c, s.spin?.stopped.length, songEnded(s)),
+    calm,
+    !!training,
+  );
   steps.hidden = !c || !!training || !$("suspense").hidden;
   const stage = c?.course;
   lightRail(

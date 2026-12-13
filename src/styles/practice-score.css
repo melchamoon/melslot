@@ -1,0 +1,262 @@
+/* Build the three results around the same clear space on the left of the
+   studio. The English chip, line of type and enamel rail have separate depth. */
+#practiceResult:is(
+    [data-color="blue"],
+    [data-color="green"],
+    [data-color="red"]
+  ):not([hidden]) {
+  --ink: #061834;
+  --tail: #236bd4;
+  --sheen: #ccefff;
+  --angle: -4deg;
+  --stroke: 1.35cqw;
+  --span: 290ms;
+  top: 31%;
+  left: 3%;
+  width: 46%;
+  padding: 0 0 0.7cqw;
+  transform: skew(-8deg) rotate(var(--angle));
+  background: none;
+  animation: none;
+  isolation: isolate;
+  &::before,
+  &::after {
+    position: absolute;
+    z-index: -1;
+    content: "";
+    pointer-events: none;
+  }
+  &::before {
+    top: 6%;
+    left: 0;
+    right: 0;
+    bottom: -8%;
+    transform: skew(-14deg);
+    clip-path: polygon(
+      7% 0,
+      100% 0,
+      97% 17%,
+      99% 17%,
+      89% 100%,
+      0 100%,
+      3% 77%,
+      1% 77%
+    );
+    background:
+      linear-gradient(114deg, #fff6, transparent 26% 71%, #fff3),
+      linear-gradient(
+        var(--sheen) 2%,
+        var(--tail) 6%,
+        var(--ink) 19% 70%,
+        var(--tail) 83%,
+        var(--led) 88%,
+        var(--ink) 90%,
+        var(--sheen) 98%
+      );
+  }
+  &::after {
+    left: 0;
+    right: 0;
+    top: -1.8cqw;
+    height: 22cqw;
+    background: repeating-conic-gradient(
+      from 22deg,
+      var(--led) 0deg 2deg,
+      transparent 4deg 16deg
+    );
+    mask-image: radial-gradient(ellipse closest-side, #000 37%, transparent);
+    opacity: 0;
+    z-index: -2;
+  }
+  & b {
+    position: relative;
+    font-size: 6.8cqw;
+    line-height: 1.32;
+    letter-spacing: -0.055em;
+    -webkit-text-stroke: var(--stroke) var(--ink);
+    color: #fff;
+    text-shadow: 0 0.33cqw var(--sheen);
+    filter: drop-shadow(0 0.67cqw var(--tail))
+      drop-shadow(0 0.44cqw 0.55cqw #020614c9);
+  }
+  & span {
+    font:
+      italic 1000 3.65cqw/1.2 Arial,
+      sans-serif;
+    letter-spacing: 0.11em;
+    padding-inline: 2.6cqw;
+    border: none;
+    background: linear-gradient(180deg, #fff, var(--sheen) 66%, var(--led));
+    box-shadow:
+      0 0 0 0.25cqw var(--ink),
+      0 0.55cqw 0 var(--tail),
+      0 0 1.05cqw var(--led);
+  }
+  & span::before,
+  & span::after {
+    content: "";
+    position: absolute;
+    top: 1.16cqw;
+    width: 4.2cqw;
+    height: 1.6cqw;
+    background: linear-gradient(
+      var(--sheen) 34%,
+      transparent 34% 55%,
+      var(--led) 55%
+    );
+    filter: drop-shadow(0 0.1cqw 0.21cqw #040b22);
+  }
+  & span::before {
+    left: 2.1cqw;
+  }
+  & span::after {
+    right: 2.1cqw;
+  }
+}
+#practiceResult[data-color="green"]:not([hidden]) {
+  --ink: #02242c;
+  --tail: #00744f;
+  --sheen: #e8ffd6;
+  --angle: -6deg;
+  --span: 370ms;
+}
+#practiceResult[data-color="red"]:not([hidden]) {
+  --ink: #420722;
+  --tail: #bb062e;
+  --sheen: #ffdf88;
+  --angle: -8deg;
+  --span: 430ms;
+  --stroke: 1.56cqw;
+}
+#practiceResult[data-color="red"]:not([hidden]) b {
+  color: #fff9cf;
+  filter: drop-shadow(0 0.27cqw 0 #ffd16c) drop-shadow(0 0.46cqw #d40b27)
+    drop-shadow(0 0.6cqw 0.44cqw #3c010d);
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) #practiceResult[data-hit]:not([hidden]) {
+    animation: score-swipe var(--span) cubic-bezier(0.22, 0.81, 0.26, 1) both;
+    animation-play-state: var(--stage-play, running);
+  }
+  main:not([data-calm]) #practiceResult[data-hit]::before {
+    animation: chrome-wing var(--span) ease-out both;
+    animation-play-state: var(--stage-play, running);
+  }
+  main:not([data-calm]) #practiceResult[data-hit][data-color="green"] b {
+    animation: combo-join var(--span) ease-out both;
+    animation-play-state: var(--stage-play, running);
+  }
+  main:not([data-calm]) #practiceResult[data-hit][data-color="red"] {
+    animation-name: score-strike;
+  }
+  main:not([data-calm])
+    #practiceResult[data-hit]:not([data-color="blue"])::after {
+    animation: score-rays 545ms 58ms ease-out both;
+    animation-play-state: var(--stage-play, running);
+  }
+}
+@keyframes score-swipe {
+  from {
+    opacity: 0;
+    translate: -29% 3%;
+  }
+  64% {
+    opacity: 1;
+    translate: 2% 0;
+  }
+}
+@keyframes chrome-wing {
+  from {
+    opacity: 0;
+    scale: 0.34 0.7;
+  }
+  70% {
+    scale: 1.06 1;
+  }
+}
+@keyframes combo-join {
+  from {
+    opacity: 0;
+    translate: 27% 0;
+  }
+  60% {
+    opacity: 1;
+    translate: -2% 0;
+  }
+}
+@keyframes score-strike {
+  from {
+    opacity: 0;
+    translate: 8% -5%;
+    scale: 1.28;
+  }
+  38% {
+    opacity: 1;
+    translate: 0 1%;
+    scale: 0.93;
+  }
+  64% {
+    scale: 1.055;
+  }
+}
+@keyframes score-rays {
+  from {
+    scale: 0.45;
+  }
+  35% {
+    opacity: 0.84;
+  }
+  to {
+    opacity: 0;
+    scale: 1.51;
+    rotate: -12deg;
+  }
+}
+
+/* The rail occupies 94cqw with a 1cqw gutter, seven 0.8cqw gaps and
+   eight 10.8cqw lamps. Target the lit row in either single or double mode. */
+.practice-spark {
+  --landing: calc(9.4cqw + var(--index) * 11.6cqw);
+  --throw: calc(26cqw - var(--landing));
+  position: absolute;
+  width: 3cqw;
+  height: 3cqw;
+  bottom: 4.55cqw;
+  left: calc(var(--landing) - 1.5cqw);
+  pointer-events: none;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(white 12%, var(--led) 49%, transparent 71%);
+  box-shadow: 0 0 1.4cqw 0.4cqw var(--led);
+}
+.practice-spark::after {
+  position: absolute;
+  inset: 20% -48%;
+  content: "";
+  background: white;
+  clip-path: polygon(0 50%, 50% 15%, 100% 50%, 50% 85%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) .practice-spark {
+    animation: land-hint 475ms 115ms cubic-bezier(0.38, 0.02, 0.52, 1) both;
+    animation-play-state: var(--stage-play, running);
+  }
+}
+@keyframes land-hint {
+  from {
+    opacity: 0;
+    transform: translate(var(--throw), -18cqw) scale(0.58);
+  }
+  24% {
+    opacity: 1;
+    transform: translate(calc(var(--throw) * 0.74), -19.3cqw) scale(1.08);
+  }
+  68% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.93);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}

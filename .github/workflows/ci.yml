@@ -56,7 +56,8 @@ jobs:
       - name: Chrome motion tests
         run: |
           set -- e2e/normal-atmosphere.spec.ts e2e/st-cut.spec.ts \
-            e2e/session-cuts.spec.ts e2e/reward-motion.spec.ts e2e/verdict-motion.spec.ts
+            e2e/session-cuts.spec.ts e2e/reward-motion.spec.ts e2e/verdict-motion.spec.ts \
+            e2e/challenge-scenes.spec.ts e2e/light-guide-render.spec.ts e2e/judge-motion.spec.ts
           for spec in "$@"; do
             test -f "$spec" || { echo "Missing test file: $spec" >&2; exit 1; }
           done

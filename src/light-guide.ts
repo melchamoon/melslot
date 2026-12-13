@@ -10,15 +10,18 @@ interface Options {
   silent?: boolean;
   onEnd?: () => void;
 }
-let active: { plate: HTMLDivElement; onEnd?: () => void } | undefined;
+let active:
+  | { plate: HTMLDivElement; onEnd?: () => void; stopDrawing?: () => void }
+  | undefined;
 let expires: ReturnType<typeof setTimeout> | undefined;
 let motion: MediaQueryList | undefined;
 
 export function clearLightGuide() {
   stopAwardSound();
   if (!active) return;
-  const { plate, onEnd } = active;
+  const { plate, onEnd, stopDrawing } = active;
   active = undefined;
+  stopDrawing?.();
   clearTimeout(expires);
   motion?.removeEventListener("change", clearLightGuide);
   plate.remove();
@@ -42,14 +45,14 @@ export function playLightGuide({
   plate.setAttribute("aria-hidden", "true");
   plate.style.setProperty("--guide-duration", guideDuration + "ms");
   plate.dataset.tone = tone;
-  drawLightGuide(plate, light, tone);
+  const stopDrawing = drawLightGuide(plate, light, tone);
   if (onset !== undefined) {
     const elapsed = Math.max(0, performance.now() - onset);
     plate.style.animationDelay = -elapsed + "ms";
   }
   lcd.append(plate);
   motion.addEventListener("change", clearLightGuide);
-  active = { plate, onEnd };
+  active = { plate, onEnd, stopDrawing };
   if (!silent && tone === "rainbow") playAwardSound("guide");
   // Live play uses the reel clock, including its hidden-tab suspension.
   // Only the standalone preview owns an independent timeout.

@@ -1,0 +1,307 @@
+/* Two cameras facing each other across one travelling diagonal. The position
+   of the edge and both masks stay in LCD space, independent of the zoom. */
+.judge-shots:not([hidden]),
+.judge-shots > div {
+  position: absolute;
+  inset: 0;
+}
+.judge-shots:not([hidden]) {
+  z-index: -1;
+  overflow: hidden;
+}
+.judge-shots img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#judgeView[data-cut] {
+  /* Keep the two stick tips (74% and 76% across the count shot)
+     inside the gold seam, with both mouths above the lower third. */
+  --seam: 54.2%;
+  --lens: 1.02;
+  --count-x: -24.4%;
+  --pick-x: 17%;
+  --streak: #fff1ae;
+  --banner: #2e1645;
+  --edge: #a14c83;
+  --title-scale: 0.85;
+  --tilt: -1.65deg;
+}
+/* The diagonal spans ±8% of the glass. A half point of overscan is
+   enough: sweeping further can uncover the bare rig near a top corner
+   before the underlying image has moved all the way across. */
+#judgeView[data-cut="count"] {
+  --seam: 108.5%;
+  --lens: 1.15;
+  --count-x: 4.7%;
+  --streak: #ffedbe;
+  --banner: #560d32;
+  --edge: #d95742;
+}
+#judgeView[data-cut="pick"] {
+  --seam: -8.5%;
+  --lens: 1.16;
+  --pick-x: 0%;
+  --streak: #d6fbff;
+  --banner: #071c4b;
+  --edge: #198dcb;
+  --title-scale: 0.91;
+  --tilt: 1.65deg;
+}
+#judgeView:is([data-cut="unison"], [data-cut="focus"]) {
+  --seam: 55.4%;
+  --lens: 1.18;
+  --count-x: -27.9%;
+  --pick-x: 17%;
+  --streak: #fff2a3;
+  --edge: #ffc147;
+  --title-scale: 1.05;
+}
+#judgeView[data-cut="focus"] {
+  --lens: 1.3;
+  --count-x: -29.5%;
+  --title-scale: 0.99;
+}
+.judge-count img {
+  transform-origin: 45% 68%;
+}
+.judge-pick img {
+  transform-origin: 60% 41%;
+}
+/* When either image is missing, the other fills the opening. If neither
+   arrives, the illustrated loudspeakers and the complete score stay visible. */
+#judgeView[data-cut] .judge-rig {
+  transform: translateX(var(--pan, 0%)) scale(var(--lens));
+  transform-origin: 50% 37%;
+}
+#judgeView[data-cut="count"] .judge-rig {
+  transform-origin: 15% 37%;
+}
+#judgeView[data-cut="pick"] .judge-rig {
+  transform-origin: 85% 37%;
+}
+.judge-shots:has(.judge-count:not([hidden])):has(.judge-pick:not([hidden])) {
+  & .judge-pick {
+    clip-path: polygon(
+      calc(var(--seam) + 8%) 0,
+      100% 0,
+      100% 100%,
+      calc(var(--seam) - 8%) 100%
+    );
+  }
+  & .judge-count img {
+    transform: translateX(calc(var(--count-x) + var(--pan, 0%)))
+      scale(var(--lens));
+  }
+  & .judge-pick img {
+    transform: translateX(calc(var(--pick-x) + var(--pan, 0%)))
+      scale(var(--lens));
+  }
+  &::before {
+    content: "";
+    position: absolute;
+    top: -12%;
+    bottom: -12%;
+    z-index: 1;
+    left: calc(var(--seam) - 0.22cqw);
+    width: 0.44cqw;
+    transform: skewX(-15.9deg);
+    background: white;
+    box-shadow:
+      0 0 0.9cqw 0.18cqw var(--streak),
+      0 0 3.4cqw 0.45cqw var(--edge),
+      0.85cqw 0 0 -0.1cqw var(--streak),
+      -0.85cqw 0 0 -0.1cqw var(--streak);
+  }
+}
+#judgeView[data-cut] .judge-shots::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background:
+    linear-gradient(transparent 54%, #0c081b36 64%, #0d0823ee 87%),
+    radial-gradient(ellipse at 50% 42%, transparent 49%, #0a081c63);
+  box-shadow: inset 0 0 0.48cqw var(--streak);
+}
+#judgeView[data-cut] .judge-score {
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 35.3cqw -5% auto;
+    height: 9.85cqw;
+    transform: rotate(var(--tilt));
+    border-block: 0.24cqw solid var(--streak);
+    background:
+      linear-gradient(135deg, #fff2 48%, transparent 48%) 50% / 2.7cqw 100%,
+      linear-gradient(90deg, var(--edge), var(--banner) 21% 79%, var(--edge));
+    box-shadow:
+      0 0.4cqw 1.2cqw #171025,
+      inset 0 0 2cqw #12072c;
+    opacity: 0.91;
+  }
+  &::after {
+    opacity: 0;
+    border: 0;
+    box-shadow: none;
+    background: linear-gradient(
+      115deg,
+      transparent 40%,
+      #fffbc8b3 50%,
+      transparent 57%
+    );
+  }
+  & .judge-title {
+    top: 34.25cqw;
+    font-size: 9.1cqw;
+    rotate: var(--tilt);
+    scale: var(--title-scale);
+    filter: drop-shadow(0 0.52cqw 0 var(--banner))
+      drop-shadow(0 0.38cqw 0 var(--streak)) drop-shadow(0 0 0.7cqw var(--edge));
+  }
+  & .judge-badge {
+    top: 1.75cqw;
+    left: 0;
+    translate: none;
+    min-width: 25cqw;
+    padding: 0.25cqw 5.4cqw 0.25cqw 2.65cqw;
+    border-bottom: 0.32cqw solid var(--streak);
+    clip-path: polygon(0 0, 97% 0, 85% 100%, 0 100%);
+    background: linear-gradient(115deg, var(--banner) 62%, var(--edge));
+    color: var(--streak);
+    font:
+      italic 1000 4.6cqw/1.18 "Arial Black",
+      sans-serif;
+    text-shadow: 0 0.36cqw #0a0b2d;
+  }
+  & .judge-hits {
+    top: 3cqw;
+    left: auto;
+    right: 3cqw;
+    gap: 0.82cqw;
+    translate: none;
+    padding: 0.8cqw 1.8cqw;
+    background: #090724d9;
+    clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+  }
+  & .judge-hits i {
+    width: 6.5cqw;
+    height: 3.4cqw;
+    border-width: 0.27cqw;
+  }
+  & .judge-cue {
+    top: 46.55cqw;
+    left: 49%;
+    color: var(--streak);
+    font-size: 4.15cqw;
+    line-height: 6.2cqw;
+    padding-inline: 2.3cqw;
+    text-shadow: 0 0.24cqw 0.16cqw #130824;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      #0b061bd9 12% 88%,
+      transparent
+    );
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) #judgeView[data-motion][data-cut] {
+    --wipe: 340ms cubic-bezier(0.3, 0.03, 0.15, 1);
+    & .judge-pick {
+      transition: clip-path var(--wipe);
+    }
+    & .judge-shots::before {
+      transition: left var(--wipe);
+    }
+    & .judge-rig,
+    & .judge-shots img {
+      transition:
+        transform var(--wipe),
+        transform-origin var(--wipe);
+    }
+    & .judge-badge {
+      animation: count-badge 260ms ease-out;
+    }
+    &[data-stops="1"] .judge-badge,
+    &[data-stops="3"] .judge-badge {
+      animation-name: count-pop;
+    }
+    & .judge-title {
+      transition:
+        scale 270ms ease-out,
+        rotate var(--wipe);
+    }
+    & .judge-score::after {
+      animation: count-flare 475ms ease-out;
+    }
+    &[data-cut="duet"] .judge-shots {
+      animation: count-open 390ms cubic-bezier(0.16, 0.67, 0.15, 1);
+    }
+    &[data-cut="unison"] .judge-title {
+      animation: count-strike 400ms ease-out;
+    }
+    &[data-cut="focus"] .judge-shots img {
+      transition-duration: 1250ms;
+    }
+    &[data-cut="focus"] .judge-shots::after {
+      animation: count-iris 1150ms ease-in-out alternate infinite;
+    }
+  }
+}
+@keyframes count-badge {
+  from {
+    translate: -70% 0;
+  }
+}
+@keyframes count-pop {
+  from {
+    scale: 1.13;
+    translate: -15% 0;
+  }
+  70% {
+    scale: 0.94;
+  }
+}
+@keyframes count-flare {
+  0% {
+    translate: -62% 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  to {
+    translate: 64% 0;
+    opacity: 0;
+  }
+}
+@keyframes count-open {
+  from {
+    clip-path: polygon(0 22%, 100% 40%, 100% 59%, 0 76%);
+  }
+  to {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+@keyframes count-strike {
+  from {
+    scale: 1.24;
+  }
+  52% {
+    scale: 0.96;
+  }
+}
+@keyframes count-iris {
+  from {
+    box-shadow:
+      inset 0 0 0.6cqw var(--streak),
+      inset 0 0 3.6cqw 0.4cqw var(--edge);
+  }
+  to {
+    box-shadow:
+      inset 0 0 0.6cqw var(--streak),
+      inset 0 0 9cqw 1.6cqw var(--edge);
+  }
+}
