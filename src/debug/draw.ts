@@ -19,10 +19,17 @@ export function startDebug(
   const plan = force && details ? describe(force, details).plan : undefined;
   if (plan?.zone === "cz") prepareCZ(s, plan.preset);
   const role = plan?.zone === "cz" ? plan.role : force;
-  if (!start(s, role, rng)) return false;
+  if (!start(s, role, rng, plan?.zone === "park" ? plan.preset : undefined))
+    return false;
   delete prefs.inFlight;
   if (plan?.zone === "practice") applyPracticeDetails(s, force, plan.details);
-  else if (force && details && plan && plan.zone !== "cz") {
+  else if (
+    force &&
+    details &&
+    plan &&
+    plan.zone !== "cz" &&
+    plan.zone !== "park"
+  ) {
     prefs.inFlight = { flag: force, details };
   }
   prefs.force = "";
@@ -37,7 +44,13 @@ export function finishDebug(s: GameState, prefs: DebugPreferences) {
   const { flag, details } = prefs.inFlight;
   delete prefs.inFlight;
   const { plan } = describe(flag, details);
-  if (!plan || plan.zone === "practice" || plan.zone === "cz") return;
+  if (
+    !plan ||
+    plan.zone === "practice" ||
+    plan.zone === "cz" ||
+    plan.zone === "park"
+  )
+    return;
   if (plan.zone === "special") {
     if (
       (flag === "legend" && s.mode === "legend") ||

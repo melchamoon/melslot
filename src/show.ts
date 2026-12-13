@@ -116,9 +116,9 @@ function showExchange(s: GameState, aligning: boolean, game: GameState) {
   lastStop = step;
   const lyric = element(".lyric", screen);
   // Keep navigation and the next exchange in step with the stop buttons.
-  const { text, speaker, strong } =
+  const { text, speaker, strong, park } =
     aligning || !$("lock").hidden
-      ? { text: "", speaker: "" as const, strong: false }
+      ? { text: "", speaker: "" as const, strong: false, park: undefined }
       : playLine(s);
   const changed = lyric.textContent !== text || speaker !== lyric.dataset.actor;
   if (changed) {
@@ -126,6 +126,8 @@ function showExchange(s: GameState, aligning: boolean, game: GameState) {
     say(lyric, speaker, text, advanced && visible && !showing());
   }
   lyric.classList.toggle("emphasis", strong);
+  if (park) lyric.dataset.park = park;
+  else delete lyric.dataset.park;
   // Film dialogue has its own clock, including the gallery player.
   if (showing()) return;
   if (!speaker || !visible || !recap.hidden || (changed && !advanced))

@@ -56,12 +56,12 @@ export function observeBank() {
 }
 
 export async function expectBank(page: Page) {
-  // Start a natural two-line exchange without accessing debug controls.
-  // Cherry, no direct hit, qualify for the room, 20 games, no early practice.
+  // A real opening walk, entirely offline. Replay, no direct award,
+  // 16 games in the park and an ordinary exit. No developer controls.
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.evaluate(() => {
-    const draws = [0.009, 0.99, 0.2, 0.3, 0.9];
+    const draws = [0.18, 0.99, 0.18, 0.99];
     Math.random = () => draws.shift() ?? 0.99;
   });
   const read = () => page.evaluate(() => window.cabinetAudio);
@@ -71,6 +71,25 @@ export async function expectBank(page: Page) {
     expect(before.loaded.some((n) => Math.abs(n - seconds) < 0.07)).toBe(true);
   }
   expect(before.boosts).toBe(0);
+  for (let game = 1; game <= 16; game++) {
+    await page.keyboard.press("Space");
+    if (game === 1) {
+      await expect(page.locator("#stage")).toHaveText("夜の公園ステージ");
+      await page.locator(".lcd").evaluate(async (lcd) => {
+        const art = new Image();
+        const url = getComputedStyle(lcd).backgroundImage;
+        art.src = url.slice(5, -2);
+        await art.decode();
+      });
+    }
+    for (const key of "123") await page.keyboard.press(key);
+  }
+  await expect(page.locator("#count")).toHaveText("16 G");
+  // Cherry, no direct hit, qualify for the room, 20 games, no early practice.
+  await page.evaluate(() => {
+    const draws = [0.009, 0.99, 0.2, 0.3, 0.9];
+    Math.random = () => draws.shift() ?? 0.99;
+  });
   for (let game = 0; game < 2; game++) {
     await page.click("#lowerPanel");
     await expect(page.locator(".lyric")).toBeVisible();

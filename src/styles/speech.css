@@ -37,6 +37,22 @@
     --bubble: #fff3ce;
     color: #921531;
   }
+  &[data-park].emphasis {
+    --voice: #e32a41;
+    --bubble: #fff9ee;
+    color: #bc0927;
+    font-weight: 900;
+  }
+  &[data-park="special"].emphasis {
+    --voice: #ffbf5e;
+    --bubble: #fff3ca;
+    color: #b2102d;
+    box-shadow:
+      inset 0 0 0 0.11em #fff4d6,
+      0 0 0 0.13em #f99142,
+      0 0 0.8em #ff992ea1,
+      0 0.24em 0.5em #01061699;
+  }
   &:has(b[data-speaker="MN"]) {
     --offset: 6.84em;
     --voice: #ffda53;

@@ -30,8 +30,9 @@ function play(s: GameState, count: number) {
   for (let i = 0; i < count; i++) spin(s, "miss");
 }
 
-await test("規定Gは抽選。高確とスタンプが同時でも当選を失わず、前兆中の規定Gで再抽選しない", () => {
-  for (const g of [100, 250, 400, 600, 750]) {
+await test("750Gで練習抽選。楽屋とスタンプが重なっても当選を失わず、練習中は再抽選しない", () => {
+  {
+    const g = 750;
     const s = initial();
     s.ceiling = 850;
     s.since = g - 1;
@@ -47,7 +48,7 @@ await test("規定Gは抽選。高確とスタンプが同時でも当選を失�
     assert.equal(s.cue?.prize, "");
   }
   const s = initial();
-  s.since = 99;
+  s.since = 749;
   s.stamps = 11;
   s.boost = 1;
   spin(s, "replay", 0.2);

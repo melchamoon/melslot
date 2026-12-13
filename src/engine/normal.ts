@@ -1,9 +1,11 @@
 import type { Role, Random, Setting, Cue, Spin, GameState } from "./types.ts";
-import { nextBoostPhase, settleBoost } from "./boost.ts";
+import { parkDraw, settlePark, type ParkPreset } from "./park.ts";
+import { boostDuration, nextBoostPhase, settleBoost } from "./boost.ts";
+export { boostDuration };
 import { practiceEntry, advanceCue, inPractice, highRoll } from "./practice.ts";
 // 通常時の抽選。すべてレバー時に確定し、第3停止まで結果を spin に保持する。
 const settings = [
-  // 共通ベル分母、弱セッション目・151Gの高確移行率、400GのCZ率、直撃分母
+  // 共通ベル分母、弱セッション目・151Gの高確移行率、401Gの公園係数、直撃分母
   [95.8, 0.383, 0.5, 0.109, 22429.5],
   [95.8, 0.383, 0.5, 0.117, 19006.5],
   [95.8, 0.391, 0.5, 0.145, 15454.1],
@@ -33,9 +35,6 @@ export function direct(s: GameState, rng: Random) {
   return (
     s.since + 1 >= (s.ceiling ?? 850) || rng() < 1 / settings[s.setting - 1][4]
   );
-}
-export function boostDuration(r: number) {
-  return r < 0.25 ? 16 : r < 0.6 ? 20 : r < 0.8 ? 24 : r < 0.92 ? 28 : 32;
 }
 function stageChange(s: GameState, spin: Spin, rng: Random, reserved: boolean) {
   spin.boostView = nextBoostPhase(s);
@@ -68,23 +67,31 @@ const rates = [
   [0.92, 0.051],
   [1, 0.061],
 ];
-const stampsAt: Partial<Record<number, number>> = {
-  100: 0.098,
-  250: 0.204,
-  400: 0.098,
-};
-export function normalDraw(s: GameState, spin: Spin, rng: Random) {
+export function normalDraw(
+  s: GameState,
+  spin: Spin,
+  rng: Random,
+  preset?: ParkPreset,
+) {
   const { role } = spin;
   const g = s.since + 1;
   const [entry, high] = rates[s.setting - 1];
-  const check =
-    g === 400
-      ? settings[s.setting - 1][3] * 4
-      : { 100: entry, 250: entry + 0.08, 600: entry + 0.08, 750: entry }[g];
   const nearCeiling = !s.cue && (s.ceiling ?? 850) - g === 22;
+  if (
+    !s.cue &&
+    !nearCeiling &&
+    parkDraw(
+      s,
+      spin,
+      rng,
+      { entry, high, fourth: settings[s.setting - 1][3] },
+      preset,
+    )
+  )
+    return;
   // 進行中は別の規定Gと重なっても再抽選しない。レア役と
   // 既に貯めたスタンプの追加抽選だけを前兆の上書きに使う。
-  const atBeat = !s.cue && !!check && rng() < check;
+  const atBeat = !s.cue && g === 750 && rng() < entry;
   let stamps = s.stamps;
   if (stamps !== null && role === "replay") stamps++;
   const full = stamps === 12;
@@ -100,7 +107,7 @@ export function normalDraw(s: GameState, spin: Spin, rng: Random) {
     advanceCue(s.cue, spin, result, rng);
     if (!spin.cue && !spin.event && s.cue.card && stamps === null) stamps = 0;
   } else if (rare !== null || atBeat || nearCeiling || full) {
-    const card = atBeat && stamps === null && rng() < (stampsAt[g] ?? 0.047);
+    const card = atBeat && stamps === null && rng() < 0.047;
     spin.cue = practiceEntry(result, card, rng);
   }
   spin.stamps = stamps;
@@ -108,7 +115,7 @@ export function normalDraw(s: GameState, spin: Spin, rng: Random) {
 export function settleNormal(s: GameState, spin: Spin) {
   settleBoost(s, spin);
   const prev = s.cue;
-  s.cue = spin.cue ?? null;
+  s.cue = settlePark(s, spin);
   if (spin.stamps !== undefined) s.stamps = spin.stamps;
   if (s.cue && !inPractice(s.cue) && (!prev || inPractice(prev))) {
     s.lastClip = s.cue.track;
@@ -118,7 +125,7 @@ export function settleNormal(s: GameState, spin: Spin) {
         ? "チャレンジ失敗　スタンプ開始！"
         : "チャレンジ失敗";
   }
-  if (!spin.event && s.returning && !s.cue && s.since >= 100)
+  if (!spin.event && s.returning && !s.cue && !s.park?.left && s.since >= 101)
     s.returning = false;
 }
 export function passage(s: GameState, role: Role, rng: Random): "pass" | "" {

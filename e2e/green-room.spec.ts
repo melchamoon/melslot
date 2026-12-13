@@ -222,7 +222,7 @@ test("旧保存の楽屋は残り回数から、非告知なら非表示で復�
   page,
 }) => {
   for (const secret of [false, true]) {
-    await load(page, { boost: 6, secret });
+    await load(page, { since: 37, boost: 6, secret });
     await page.evaluate(() => {
       const save = JSON.parse(localStorage.getItem("melslot.v1")!);
       delete save.s.boostView;

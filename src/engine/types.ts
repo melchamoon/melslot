@@ -1,3 +1,4 @@
+import type { Park } from "./park.ts";
 import type { BoostPhase } from "./boost.ts";
 import type { Readout } from "../scene-readout.ts";
 import type { SessionOrigin } from "./session-origin.ts";
@@ -154,6 +155,7 @@ export interface Spin {
   value?: number;
   repeat?: boolean;
   cue?: Cue | null;
+  park?: Park;
   boost?: number;
   boostView?: BoostPhase;
   secret?: boolean;
@@ -204,6 +206,7 @@ export interface Preferences {
   scrollRate: number;
 }
 export interface SceneHold {
+  parkTurn?: number;
   storyLevel?: 1 | 2 | 3 | 4;
   story?: HoldStory;
   guaranteed?: true;
@@ -228,6 +231,7 @@ export interface GameState extends Preferences {
   since: number;
   ceiling: number | null;
   returning: boolean;
+  park: Park | null;
   boost: number;
   boostView: BoostPhase;
   secret: boolean;

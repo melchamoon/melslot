@@ -1,0 +1,270 @@
+import { boostDuration, stageLengths } from "./boost.ts";
+import { sessionOrigin } from "./session-origin.ts";
+import { highRoll, practiceEntry, validCue } from "./practice.ts";
+import type { Cue, GameState, Random, Spin } from "./types.ts";
+
+export const parkGates = [1, 101, 251, 401, 601] as const;
+type Gate = (typeof parkGates)[number];
+export type ParkTone = "normal" | "red" | "special";
+
+export interface ParkPreset {
+  gate: Gate;
+  left: number;
+  destination: "auto" | "normal" | "practice" | "cz" | "high";
+  tone: "auto" | ParkTone;
+}
+
+export interface Park {
+  gate: Gate;
+  total: number;
+  left: number;
+  cue: Cue | null;
+  tone: ParkTone;
+  line: number;
+  gap: 0 | 1 | 2;
+}
+
+// Only the current line is public. Never infer the destination or remaining
+// length from a displayed counter. Keep the last line through BET and reload.
+export function parkDisplay(s: GameState) {
+  if (s.mode !== "normal") return null;
+  // A direct award interrupts the visit. Keep the park behind the
+  // suspense overlay without replaying the previous character's line.
+  const interrupted = s.spin ? interruptedPark(s) : s.scene?.parkTurn;
+  if (interrupted)
+    return { quiet: true, tone: "normal" as const, line: 0, turn: interrupted };
+  const p = s.spin ? s.spin.park : s.park;
+  if (!p) return null;
+  return {
+    quiet: !!p.gap,
+    tone: p.tone,
+    line: p.line,
+    turn: p.total - p.left + (s.spin ? 1 : 0),
+  };
+}
+
+export function interruptedPark(s: GameState) {
+  const p = s.park;
+  const event = s.spin?.event;
+  if (!event || ["boost", "stamp", "prelude", "hold"].includes(event))
+    return undefined;
+  return p?.left && s.mode === "normal" ? p.total - p.left + 1 : undefined;
+}
+
+const cards = { 1: 0.047, 101: 0.098, 251: 0.204, 401: 0.098, 601: 0.047 };
+
+function rate(g: Gate, entry: number, fourth: number) {
+  if (g === 1) return 0.48 + (entry - 0.72) * 0.5;
+  if (g === 401) return Math.min(0.95, fourth * 4);
+  return Math.min(0.95, entry + (g === 101 ? 0 : 0.08));
+}
+
+function entryCue(
+  s: GameState,
+  gate: Gate,
+  rng: Random,
+  chance: number,
+  high: number,
+  destination: ParkPreset["destination"] = "auto",
+) {
+  if (destination === "normal") return null;
+  if (destination !== "auto") {
+    return practiceEntry(
+      destination === "practice" ? "" : destination,
+      false,
+      rng,
+    );
+  }
+  if (rng() >= chance) return null;
+  const prize = rng() < 0.25 ? (rng() < high ? "high" : "cz") : "";
+  return practiceEntry(prize, s.stamps === null && rng() < cards[gate], rng);
+}
+
+// Only a fresh rare role or the 12th stamp can upgrade a sealed route.
+// A missed upgrade never cancels or delays a previously awarded practice.
+function promote(cue: Cue | null, prize: Cue["prize"], rng: Random): Cue {
+  if (!cue) return practiceEntry(prize, false, rng);
+  if (!prize) return cue;
+  const course = cue.course!;
+  return {
+    ...cue,
+    prize: cue.prize ? "high" : prize,
+    course: course.route === "retry" ? { ...course, route: "short" } : course,
+  };
+}
+
+function toneFor(hit: boolean, left: number, r: number): ParkTone {
+  // Both branches have a nonzero chance of every line, even on the last spin.
+  const n = r / (left === 1 ? 4 : left <= 5 ? 2 : 1);
+  if (n < (hit ? 0.005 : 0.0005)) return "special";
+  return n < (hit ? 0.023 : 0.0045) ? "red" : "normal";
+}
+function pause(previous: Park | null, tone: ParkTone, left: number) {
+  if (!previous || left <= 2 || tone !== "normal") return 0;
+  if (previous.gap === 0) return 1;
+  return previous.gap === 1 && previous.line % 2 ? 2 : 0;
+}
+function nextLine(previous: Park | null, tone: ParkTone, r: number) {
+  if (!previous || previous.tone !== tone) return Math.floor(r * 8);
+  // There are eight normal and red lines, and two special lines by parity.
+  const skip = tone === "special" ? 1 : 1 + Math.floor(r * 7);
+  return (previous.line + skip) % 8;
+}
+
+export function parkDraw(
+  s: GameState,
+  spin: Spin,
+  rng: Random,
+  rates: { entry: number; fourth: number; high: number },
+  preset?: ParkPreset,
+) {
+  const previous = s.park?.left ? s.park : null;
+  const g = s.since + 1;
+  // A local flag at the first lever previews its own scene. A real wager,
+  // including a rare role, always enters the park unless it has a direct hit.
+  if (
+    !previous &&
+    !preset &&
+    g === 1 &&
+    ((spin.forced && !spin.sessionOrigin) ||
+      (s.forced && (s.boostView || s.stamps !== null)))
+  )
+    return false;
+  const gate = previous?.gate ?? preset?.gate ?? parkGates.find((n) => n === g);
+  if (!gate) return false;
+  const total =
+    previous?.total ??
+    (preset ? previewLength(preset.left) : boostDuration(rng()));
+  const left = previous?.left ?? preset?.left ?? total;
+  let cue = previous
+    ? previous.cue
+    : entryCue(
+        s,
+        gate,
+        rng,
+        rate(gate, rates.entry, rates.fourth),
+        rates.high,
+        preset?.destination,
+      );
+  const rare = highRoll(spin.role, rng);
+  if (rare !== null) {
+    const prize = rare ? (rng() < rates.high ? "high" : "cz") : "";
+    cue = promote(cue, prize, rng);
+  }
+  let stamps = s.stamps;
+  if (stamps !== null && spin.role === "replay" && ++stamps === 12) {
+    cue = promote(cue, rng() < 0.14 + 0.015 * s.setting ? "cz" : "", rng);
+    stamps = null;
+  }
+  const tone =
+    preset && preset.tone !== "auto"
+      ? preset.tone
+      : toneFor(!!cue, left, rng());
+  const gap = pause(previous, tone, left);
+  const line =
+    previous && gap ? previous.line : nextLine(previous, tone, rng());
+  spin.park = { gate, total, left, cue, tone, line, gap };
+  spin.boostView = "";
+  spin.stamps = stamps;
+  return true;
+}
+
+function previewLength(left: number) {
+  return stageLengths.find((n) => n >= left) ?? 32;
+}
+
+export function settlePark(s: GameState, spin: Spin) {
+  const p = spin.park;
+  s.park = p ? { ...p, left: p.left - 1 } : null;
+  if (p) {
+    s.boost = 0;
+    s.secret = false;
+  }
+  return p?.left === 1 ? p.cue : (spin.cue ?? null);
+}
+
+function validPark(p: Park, running: boolean) {
+  return (
+    !!p &&
+    parkGates.includes(p.gate) &&
+    stageLengths.includes(p.total) &&
+    Number.isInteger(p.left) &&
+    p.left >= (running ? 1 : 0) &&
+    p.left <= p.total - (running ? 0 : 1) &&
+    [0, 1, 2].includes(p.gap) &&
+    (!p.gap ||
+      (p.tone === "normal" &&
+        p.left > (running ? 2 : 1) &&
+        p.left < p.total - (running ? 0 : 1))) &&
+    Number.isInteger(p.line) &&
+    p.line >= 0 &&
+    p.line < 8 &&
+    ["normal", "red", "special"].includes(p.tone) &&
+    (p.cue === null ||
+      (validCue(p.cue) && p.cue?.course?.target === 8 && p.cue.left === 8))
+  );
+}
+
+function committedCue(p: Park, cue: Cue | null) {
+  if (p.left || !p.cue) return cue === null;
+  return (
+    cue?.left === 8 &&
+    cue.prize === p.cue.prize &&
+    cue.track === p.cue.track &&
+    cue.card === p.cue.card &&
+    cue.course?.target === 8 &&
+    cue.course.route === p.cue.course?.route
+  );
+}
+
+export function validatePark(s: GameState) {
+  const next = s.spin?.park;
+  const p = s.park;
+  if (
+    p !== null &&
+    (s.mode !== "normal" ||
+      !validPark(p, false) ||
+      p.gate + p.total - p.left !== s.since + 1 ||
+      !committedCue(p, s.cue))
+  )
+    throw Error("invalid park");
+  if (
+    next !== undefined &&
+    (s.mode !== "normal" ||
+      !validPark(next, true) ||
+      next.gate + next.total - next.left !== s.since + 1 ||
+      s.cue ||
+      s.spin?.cue ||
+      s.spin?.event ||
+      (!p && !s.spin?.sessionOrigin && next.left !== next.total) ||
+      (p?.left &&
+        (p.left !== next.left ||
+          p.total !== next.total ||
+          p.gate !== next.gate ||
+          (p.cue && !next.cue) ||
+          (p.cue?.prize && !next.cue?.prize) ||
+          (p.cue?.prize === "high" && next.cue?.prize !== "high"))))
+  )
+    throw Error("invalid park draw");
+  if (p?.left && s.spin && !s.spin.event && !next)
+    throw Error("missing park draw");
+}
+
+// Only the local flag calls this after the wager has passed all guards.
+// Retain the old zone so importing an unfinished preview into production
+// rolls back the scene as well as the forced draw, preserving the bet.
+export function enterParkPreview(s: GameState, preset?: ParkPreset) {
+  const origin = sessionOrigin(s);
+  s.mode = "normal";
+  s.since = preset
+    ? preset.gate - 1 + previewLength(preset.left) - preset.left
+    : 0;
+  s.ceiling = 850;
+  s.phase = s.bonusType = s.czActor = s.boostView = "";
+  s.park = s.cue = s.stamps = s.live = s.legend = s.hold = null;
+  s.left = s.boost = s.points = s.accel = s.accelLeft = 0;
+  s.upper = s.high = s.passed = s.czAnnounced = s.upperTicket = false;
+  s.returning = s.secret = false;
+  s.boxes = [];
+  return origin;
+}

@@ -1,3 +1,4 @@
+import { enterParkPreview, type ParkPreset } from "./park.ts";
 import { isPracticeFlag, presetCue } from "./practice.ts";
 import { debugBuild } from "../build.ts";
 import { takeCZ, sessionDraw, sessionEffect } from "./session-cz.ts";
@@ -42,6 +43,7 @@ export function initial(): GameState {
     since: 0,
     ceiling: 850,
     returning: false,
+    park: null,
     boost: 0,
     boostView: "",
     secret: false,
@@ -165,6 +167,7 @@ export function start(
   s: GameState,
   requested: Flag | "" = "",
   rng: Random = Math.random,
+  parkPreset?: ParkPreset,
 ) {
   if (
     s.spin ||
@@ -176,6 +179,7 @@ export function start(
   if (s.legacyUpgrade) finishLegacyDraw(s, rng());
   const czPreset = debugBuild ? takeCZ(s) : undefined;
   const force = debugBuild && isFlag(requested) ? requested : "";
+  const origin = force === "park" ? enterParkPreview(s, parkPreset) : undefined;
   const betCost = s.replay ? 0 : 3;
   if (!s.replay && !s.bet) {
     s.coins -= 3;
@@ -203,6 +207,7 @@ export function start(
       case "countdown":
         event = "double";
         break;
+      case "park":
       case "common":
         event = "";
         break;
@@ -285,12 +290,14 @@ export function start(
   }
   if (upperPass) s.spin.upperDrawn = true;
   if (czPreset) s.spin.sessionOrigin = czPreset.origin;
+  if (origin) s.spin.sessionOrigin = origin;
   if (s.mode === "bonus" && s.bonusType === "opening" && !event) {
     const skill = prologueSkill(s, role, rng);
     if (skill) s.spin.openingSkill = skill;
   }
   if (force && isPracticeFlag(force)) s.spin.cue = presetCue(s, force, rng);
-  if (s.mode === "normal" && !event) normalDraw(s, s.spin, rng);
+  if (s.mode === "normal" && !event)
+    normalDraw(s, s.spin, rng, origin ? parkPreset : undefined);
   rollLegend(s, s.spin, rng);
   if (
     !event &&

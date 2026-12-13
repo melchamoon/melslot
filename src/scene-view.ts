@@ -1,3 +1,4 @@
+import { interruptedPark } from "./engine/park.ts";
 import { inPractice, practiceDisplay, validCue } from "./engine/practice.ts";
 import type { GameState, SceneHold } from "./engine/types.ts";
 import { deferredMovie } from "./intro-clip.ts";
@@ -12,6 +13,7 @@ const storyLevels = { 2: 1, 3: 2, 4: 3, 5: 4 } as const;
 export function beforeSettlement(s: GameState): SceneHold {
   const { mode, phase, since, upper, bonusType, left } = s;
   const cue = practiceDisplay(s);
+  const parkTurn = interruptedPark(s);
   return {
     mode,
     phase,
@@ -21,6 +23,7 @@ export function beforeSettlement(s: GameState): SceneHold {
     left,
     readout: beforeReadout(s),
     ...(cue ? { cue } : {}),
+    ...(parkTurn ? { parkTurn } : {}),
     ...(s.hold?.story ? { story: s.hold.story } : {}),
     ...(s.hold?.guaranteed ? { guaranteed: true } : {}),
     ...(s.hold?.story && s.hold.left === 1
@@ -114,6 +117,16 @@ export function restoreScene(s: GameState, old?: SceneHold) {
     )
       return;
   }
+  if (
+    old.parkTurn !== undefined &&
+    (!s.verdict?.won ||
+      old.mode !== "normal" ||
+      old.cue ||
+      !Number.isSafeInteger(old.parkTurn) ||
+      old.parkTurn < 2 ||
+      old.parkTurn > 32)
+  )
+    delete old.parkTurn;
   // A display hint may repeat a public ST story, never invent one.
   if (
     old.mode !== "rush" ||

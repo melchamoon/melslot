@@ -1,3 +1,4 @@
+import { parkDisplay } from "./engine/park.ts";
 import { boostPhase } from "./engine/boost.ts";
 import type { GameState } from "./engine/types.ts";
 // Chapters are cumulative. A direct hit also unlocks the earlier scenes.
@@ -120,6 +121,7 @@ export function place(s: Pick<GameState, "since">) {
 // A conversation can span a normal location boundary. Keep its opening
 // background through the reply instead of changing it under the speakers.
 export function screenPlace(s: GameState) {
+  if (parkDisplay(s)) return "night-park";
   const phase = boostPhase(s);
   if (phase === "stage") return "green-room";
   if (!phase) return place(s);
@@ -128,6 +130,7 @@ export function screenPlace(s: GameState) {
   return place({ since: Math.max(0, since) });
 }
 export const locations = {
+  "night-park": "夜の公園ステージ",
   "green-room": "楽屋ステージ",
   night: "放課後",
   arcade: "ゲームセンター",

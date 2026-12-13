@@ -292,6 +292,7 @@ export function settle(s: GameState, spin: Spin) {
     (s.hold?.middle || role === "middleCherry");
   if (s.mode === "rush" && settleHold(s, spin.rush)) return;
   if (event && event !== "pass") {
+    s.park = null;
     resetGifts(s);
     s.stamps = null;
     s.cue = null;
@@ -399,7 +400,7 @@ export function settle(s: GameState, spin: Spin) {
       }
       if (--s.left > 0) return;
       if (s.mode === "extra") return finishAT(s);
-      if (s.since >= 100) s.returning = false;
+      if (s.since >= 101) s.returning = false;
       s.mode = "normal";
       s.message = "リハーサルへ";
       s.retry = true;

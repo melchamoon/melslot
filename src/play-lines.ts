@@ -4,13 +4,16 @@ import { inPractice, practiceChange, songEnded } from "./engine/practice.ts";
 import { level } from "./engine/rush.ts";
 import { storyLine } from "./st-story.ts";
 import { screenPlace, cues } from "./story.ts";
+import { parkDisplay, type ParkTone } from "./engine/park.ts";
+import { parkLine } from "./night-park.ts";
 import { greenRoomLine } from "./green-room.ts";
 
 type Speaker = "M" | "N" | "";
 interface Line {
   text: string;
-  speaker: Speaker;
+  speaker: Speaker | "MN";
   strong: boolean;
+  park?: ParkTone;
 }
 function line(text = "", speaker: Speaker = "", strong = false): Line {
   return { text, speaker, strong };
@@ -160,6 +163,8 @@ export function playLine(s: GameState): Line {
   const spin = s.spin;
   if (spin?.nav) return line();
   if (s.subtitles === "off" || songEnded(s)) return line();
+  const park = parkDisplay(s);
+  if (park) return park.quiet ? line() : parkLine(park);
   const exchange = greenRoomLine(s);
   if (exchange) return line(exchange.text, exchange.speaker);
   const encore = storyLine(s);
@@ -216,7 +221,11 @@ export function playLine(s: GameState): Line {
     s.games % 4 === 0
   ) {
     const loc = screenPlace(s);
-    if (loc === "green-room" && s.boostView !== "stage") return line();
+    if (
+      loc === "night-park" ||
+      (loc === "green-room" && s.boostView !== "stage")
+    )
+      return line();
     const lines = cues[loc];
     const [speaker, words] = lines[Math.floor(s.games / 4) % lines.length];
     return line(words, speaker);

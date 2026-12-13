@@ -71,7 +71,8 @@ for (const [game, title, width] of [
   [10, "ゲームセンター", 320],
   [45, "ふたりの選曲", 390],
   [90, "最終フレーズ", 430],
-  [100, "放課後", 1280],
+  // 101 now opens the park. The next ordinary return home occurs at 201.
+  [200, "放課後", 1280],
 ] as const) {
   test(
     title + "の表示は中央から左上へ移動し、台詞・顔・G数と交差しない",

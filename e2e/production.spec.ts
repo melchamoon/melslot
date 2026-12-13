@@ -223,3 +223,52 @@ test("ローカルの強制CZを途中で移しても確定済みの前兆と投
   });
   expect(saved.debug).toBeUndefined();
 });
+
+test("本番復元で未精算の公園指定を外し、元の散歩と投入を引き継ぐ", async ({
+  page,
+}) => {
+  const s = initial();
+  const miss = () => 0.98;
+  start(s, "", miss);
+  for (const index of [1, 0, 2]) stop(s, index);
+  const original = s.park;
+  expect(original).toMatchObject({ gate: 1, left: 31, cue: null });
+  start(s, "park", miss, {
+    gate: 401,
+    left: 1,
+    destination: "high",
+    tone: "special",
+  });
+  stop(s, 1);
+  expect(s.spin?.park).toMatchObject({
+    gate: 401,
+    left: 1,
+    cue: { prize: "high" },
+  });
+  await page.goto(production);
+  await page.evaluate(
+    ({ k, saved }) =>
+      localStorage.setItem(
+        k,
+        JSON.stringify({ s: saved, levels: {}, sound: false }),
+      ),
+    { k: key, saved: s },
+  );
+  await page.reload();
+  await expect(page.locator("#stage")).toHaveText("夜の公園ステージ");
+  await expect(page.locator("#count")).toHaveText("1 G");
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await expect(page.locator("#coins")).toHaveText("494");
+  await page.click("#lowerPanel");
+  const current = (await read(page)).s;
+  expect(current).toMatchObject({
+    since: 1,
+    games: 1,
+    forced: 0,
+    coins: 494,
+    totalIn: 6,
+    park: original,
+    spin: { forced: false, park: { gate: 1, left: 31, cue: null } },
+  });
+  await expect(page.locator("#count")).toHaveText("2 G");
+});

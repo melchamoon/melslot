@@ -1,5 +1,11 @@
 import type { GameState, Spin } from "./types.ts";
 
+export const stageLengths = [16, 20, 24, 28, 32];
+export function boostDuration(r: number) {
+  const index = r < 0.25 ? 0 : r < 0.6 ? 1 : r < 0.8 ? 2 : r < 0.92 ? 3 : 4;
+  return stageLengths[index];
+}
+
 export type BoostPhase = "" | "first" | "second" | "stage" | "miss";
 
 export function validBoostPhase(value: unknown): value is BoostPhase {
@@ -11,7 +17,7 @@ export function validBoostPhase(value: unknown): value is BoostPhase {
 // The committed view survives the last stop, BET and reload. Rendering must
 // never infer a win from the private counter during either line of dialogue.
 export function boostPhase(s: GameState): BoostPhase {
-  if (s.mode !== "normal" || s.cue) return "";
+  if (s.mode !== "normal" || s.cue || s.spin?.park) return "";
   if (s.spin?.boostView !== undefined) return s.spin.boostView;
   if (s.secret) return "";
   return s.boostView || (s.boost ? "stage" : "");

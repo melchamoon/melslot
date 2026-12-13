@@ -10,6 +10,7 @@ import type {
   Snapshot,
   Levels,
 } from "./engine/types.ts";
+import { validatePark } from "./engine/park.ts";
 import { restoreBoost, validBoostPhase } from "./engine/boost.ts";
 import { restoreScene } from "./scene-view.ts";
 import { validStory, restoreStory } from "./engine/hold-story.ts";
@@ -240,7 +241,10 @@ function normalize(saved: Snapshot): Snapshot {
     if (
       !s.spin.forced ||
       !validRoll(s.spin) ||
-      !["cz", "extra"].includes(s.mode)
+      !(
+        ["cz", "extra"].includes(s.mode) ||
+        (s.mode === "normal" && s.spin.park)
+      )
     )
       throw Error("invalid session roll");
     lockCabinet(s);
@@ -440,6 +444,7 @@ function normalize(saved: Snapshot): Snapshot {
     s.mode === "rush" &&
     s.upper &&
     s.left === 50;
+  validatePark(s);
   restoreBoost(s, saved.s);
   restoreStory(s);
   restoreEarnedV(s);

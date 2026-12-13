@@ -1,3 +1,4 @@
+import { parkGates } from "../engine/park.ts";
 import { holdDetails } from "./hold.ts";
 import { Form } from "./draw-fields.ts";
 import { parts } from "../engine/rush.ts";
@@ -310,6 +311,28 @@ function bonus(flag: keyof typeof amounts | "countdown", f: Form) {
   } as const;
 }
 function build(flag: Flag, f: Form) {
+  if (flag === "park") {
+    const gate = f.pick(
+      "gate",
+      "開始地点",
+      parkGates.map((g) => [g, g + " G"] as const),
+    );
+    const left = f.number("left", "公園の残りG", 1, 32, 16);
+    const destination = f.pick("destination", "行き先", [
+      auto,
+      ["normal", "通常へ"],
+      ["practice", "練習へ"],
+      ["cz", "練習 → セッション"],
+      ["high", "練習 → 超セッション"],
+    ]);
+    const tone = f.pick("tone", "セリフ", [
+      auto,
+      ["normal", "通常"],
+      ["red", "赤文字"],
+      ["special", "特別"],
+    ]);
+    return { zone: "park", preset: { gate, left, destination, tone } } as const;
+  }
   if (
     flag === "boost" ||
     flag === "prelude" ||

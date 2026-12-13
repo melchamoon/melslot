@@ -6,6 +6,7 @@ import { element } from "./dom.ts";
 import { sceneStill, lastFrame } from "./scene-still.ts";
 import "./styles/scene-change.css";
 import "./styles/green-room.css";
+import "./styles/night-park.css";
 
 const screen = element(".lcd");
 const cabinet = element("main");
@@ -14,6 +15,7 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const duration = {
   place: 1140,
   "green-room": 1420,
+  "night-park": 1320,
   practice: 1630,
   next: 455,
   return: 380,
@@ -27,10 +29,11 @@ function nextCut(s: GameState, held: boolean): Cut | undefined {
   const zone = gameZone(s);
   if (zone === "normal") {
     const next = screenPlace(s);
-    if (next === "green-room" && old.location !== next) return next;
+    if (next === "green-room" || next === "night-park")
+      return old.location === next ? undefined : next;
     if (old.zone !== zone) return "return";
     if (old.location !== next) return "place";
-    if (next === "green-room" || s.spin?.boostView) return undefined;
+    if (s.spin?.boostView) return undefined;
   }
   const cue = practiceDisplay(s);
   if (cue && inPractice(cue)) {

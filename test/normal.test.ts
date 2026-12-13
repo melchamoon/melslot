@@ -75,7 +75,7 @@ await test("短縮天井は設定とAT終了条件から選択し、最終GのCZ
   assert.equal(s.mode, "bonus");
   assert(s.replay);
 });
-await test("上位終了後は100Gの予告からのCZまで引き戻し有効。失敗したら通常に戻る", () => {
+await test("上位後は101Gの公園から練習・セッションまで引き戻し有効。失敗時は通常に戻る", () => {
   for (const win of [true, false]) {
     const s: GameState = {
       ...initial(),
@@ -88,6 +88,14 @@ await test("上位終了後は100Gの予告からのCZまで引き戻し有効�
     assert(s.returning);
     s.since = 99;
     spin(s, "miss", 0.09);
+    assert.equal(s.since, 100);
+    assert.equal(s.cue?.left, undefined);
+    assert(s.returning);
+    for (let i = 0; i < 16; i++) {
+      spin(s, "miss", 0.09);
+      assert.equal(s.park?.left, 15 - i);
+      assert(s.returning);
+    }
     assert.equal(s.cue?.course?.target, 8);
     for (let i = 0; i < 11; i++) spin(s, "miss");
     assert.equal(s.mode, "cz");

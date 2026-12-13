@@ -1,6 +1,6 @@
 import type { GameState } from "./types.ts";
 
-// A direct CZ starts in the requested zone before the first stop. An
+// A direct CZ or park preview starts in the requested zone before the first stop. An
 // uncommitted draw can therefore change more than the current roll.
 // Keep a strict allowlist: balances, wagers, history and settings are never
 // copied from an imported roll.
@@ -21,6 +21,10 @@ function zone(s: GameState) {
     cue: s.cue,
     stamps: s.stamps,
     boost: s.boost,
+    park: s.park,
+    boostView: s.boostView,
+    secret: s.secret,
+    returning: s.returning,
     points: s.points,
     boxes: s.boxes,
     accel: s.accel,
@@ -48,11 +52,19 @@ export function sessionOrigin(s: GameState): SessionOrigin {
 
 export function restoreSession(s: GameState, origin: SessionOrigin) {
   const keys = Object.keys(zone(s));
+  // Session snapshots created before the park did not copy these fields.
+  const prior = {
+    park: null,
+    boostView: "",
+    secret: s.secret,
+    returning: s.returning,
+    ...(origin as Partial<SessionOrigin>),
+  };
   if (
     !origin ||
     typeof origin !== "object" ||
-    !keys.every((key) => Object.hasOwn(origin, key))
+    !keys.every((key) => Object.hasOwn(prior, key))
   )
     throw Error("invalid session origin");
-  for (const key of keys) Reflect.set(s, key, Reflect.get(origin, key));
+  for (const key of keys) Reflect.set(s, key, Reflect.get(prior, key));
 }

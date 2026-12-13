@@ -1,0 +1,73 @@
+/* A slow move from the pool of lamplight across the two players. The
+   duplicate background underneath the camera always covers the LCD. */
+main[data-zone="normal"][data-location="night-park"] .lcd {
+  background-color: #0a1f32;
+  background-image: url(/assets/night-park.jpg);
+}
+[data-location="night-park"] #backdrop[data-camera] {
+  --pan: park-stroll 16.5s;
+  --glow-time: 6.4s;
+  --illumination:
+    radial-gradient(ellipse 10% 17% at 22.5% 20.2%, #ffdf8385, transparent),
+    radial-gradient(ellipse 23% 80% at 98% 32%, #56c4d329, transparent);
+  transform-origin: 51% 36%;
+}
+@keyframes park-stroll {
+  from {
+    transform: translate(1.4%, -0.1%) scale(1.041);
+  }
+  to {
+    transform: translate(-2.5%, 0.7%) scale(1.069);
+  }
+}
+[data-location="night-park"] .lcd > #stage {
+  background: linear-gradient(109deg, #051528 9%, #0c3c48f5 78%, #104950);
+  border-color: #84e7d7;
+  color: #fff7dc;
+  letter-spacing: 0.03em;
+  text-shadow: 0 0.2cqw 0.38cqw #010f20;
+}
+/* A short wash of warm light reveals the park. Only the existing area
+   label moves, leaving room for a single-line hint and both portraits. */
+.lcd:has(> .scene-cut[data-cut="night-park"]) > #stage {
+  --at-centre: translateX(calc(50cqw - 50%));
+  z-index: 3;
+  transform-origin: center;
+  animation:
+    arrive-label 1320ms both,
+    park-rise 1320ms both;
+}
+/* Clear the drummer's face before following the lamp post upward. */
+@keyframes park-rise {
+  0%,
+  82% {
+    translate: 0 calc(34.1cqw - 50%);
+    animation-timing-function: cubic-bezier(0.38, 0, 0.24, 1);
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+.scene-cut[data-cut="night-park"] > .scene-frame {
+  animation-duration: 520ms;
+}
+.scene-cut[data-cut="night-park"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  background:
+    radial-gradient(ellipse 30% 59% at 22.5% 20.2%, #ffe7b1ba, transparent),
+    linear-gradient(112deg, #1554589c, transparent 80%);
+  animation: lamplight 790ms ease-out both;
+}
+@keyframes lamplight {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  32% {
+    opacity: 0.88;
+  }
+}

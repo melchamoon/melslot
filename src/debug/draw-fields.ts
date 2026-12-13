@@ -8,6 +8,7 @@ export const categories: Record<string, [string, Flag[]]> = {
   session: ["セッション目", ["chance", "strong"]],
   roles: ["その他の役", ["replay", "melon", "miss"]],
   boost: ["高確", ["boost"]],
+  park: ["夜の公園", ["park"]],
   practice: ["練習", ["practice8", "practice16", "retry16", "fail8", "fail16"]],
   hints: ["チャンスアップ", ["skillUp", "fullCombo", "excellent"]],
   song: ["楽曲", ["songDrum", "songGuitar", "songDuo", "prelude"]],

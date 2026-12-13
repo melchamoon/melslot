@@ -1,0 +1,279 @@
+import type { Page } from "@playwright/test";
+import { initial } from "../src/engine/game.ts";
+import type { GameState } from "../src/engine/types.ts";
+import { forceDetails, forceNext } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+
+const location = 'main[data-location="night-park"]';
+const title = "夜の公園ステージ";
+const speech = ".lcd > .lyric[data-park]";
+const cut = '.scene-cut[data-cut="night-park"]';
+const lever = (page: Page) => page.keyboard.press("Space");
+const saved = (page: Page): Promise<GameState> =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+async function stop(page: Page, keys = "213") {
+  for (const key of keys) await page.keyboard.press(key);
+}
+
+async function from(page: Page, since: number, manualBet = false) {
+  const s = { ...initial(), since, games: since + 800, manualBet };
+  await page.evaluate(
+    (state) =>
+      localStorage.setItem(
+        "melslot.v1",
+        JSON.stringify({ s: state, sound: false, levels: {} }),
+      ),
+    s,
+  );
+  await page.reload();
+}
+
+async function park(page: Page, game: number, quiet = false) {
+  await expect(page.locator(location)).toHaveCount(1);
+  await expect(page.locator("#stage")).toHaveText(title);
+  await expect(page.locator("#count")).toHaveText(game + " G");
+  if (quiet) {
+    await expect(page.locator(".lcd > .lyric")).toBeEmpty();
+    await expect(page.locator(speech)).toHaveCount(0);
+  } else await expect(page.locator(speech)).toBeVisible();
+  await expect(page.locator("#practiceBoard")).toBeHidden();
+  await expect(page.locator("#greenRoom")).toBeHidden();
+  await expect(page.locator(".lcd")).not.toContainText(
+    /当選|落選|高確|前兆|残り|練習確定/,
+  );
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
+  const epoch = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60000);
+  await page.goto("/");
+});
+
+test("初遊技と101・251・401・601回転目の当該レバーで公園と3リールを同時に開始", async ({
+  page,
+}) => {
+  for (const game of [1, 101, 251, 401, 601]) {
+    if (game !== 1) {
+      await from(page, game - 2);
+      await lever(page);
+      await expect(page.locator("#count")).toHaveText(game - 1 + " G");
+      await stop(page);
+    } else {
+      await expect(page.locator("#stage")).toHaveText("放課後");
+      await expect(page.locator("#coins")).toHaveText("500");
+    }
+    await expect(page.locator(location)).toHaveCount(0);
+    await lever(page);
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    await park(page, game);
+    await expect(page.locator(".lcd")).toHaveCSS(
+      "background-image",
+      /night-park[.]jpg/,
+    );
+    await expect(page.locator("#backdrop")).toHaveCSS(
+      "animation-name",
+      "park-stroll",
+    );
+    await expect(page.locator(cut)).toHaveCount(1);
+    const before = await saved(page);
+    expect(before.since).toBe(game - 1);
+    expect(before.spin).toMatchObject({
+      forced: false,
+      role: "miss",
+      park: { gate: game, left: 32, total: 32, cue: null },
+    });
+    const text = await page.locator(speech).innerText();
+    await stop(page, "2");
+    await expect(page.locator(cut)).toHaveCount(0);
+    await expect(page.locator(".spinning")).toHaveCount(2);
+    await stop(page, "13");
+    await expect(page.locator(speech)).toHaveText(text);
+    expect((await saved(page)).park).toMatchObject({ gate: game, left: 31 });
+  }
+});
+
+test("公園の初回抽選を保持し、16回転で練習へ、32回転で通常へ。最終停止と再読込では舞台を保つ", async ({
+  page,
+}) => {
+  for (const length of [16, 32]) {
+    await from(page, 0);
+    await page.evaluate(
+      (n) => {
+        Math.random = () => n;
+      },
+      length === 16 ? 0.18 : 0.98,
+    );
+    await lever(page);
+    const draw = (await saved(page)).spin!.park!;
+    expect(draw.total).toBe(length);
+    if (length === 16)
+      expect(draw.cue).toMatchObject({
+        left: 8,
+        course: { target: 8, marks: [] },
+      });
+    else expect(draw.cue).toBeNull();
+    // Reverse the luck after entry using ordinary misses. The reserved
+    // practice course must survive the entire walk, including a reload.
+    await page.evaluate(
+      (n) => {
+        Math.random = () => n;
+      },
+      length === 16 ? 0.98 : 0.3,
+    );
+    const speaking: number[] = [];
+    for (let turn = 1; turn <= length; turn++) {
+      if (turn > 1) await lever(page);
+      await expect(page.locator("#stage")).toHaveText(title);
+      const current = (await saved(page)).spin!.park!;
+      expect(current.left).toBe(length + 1 - turn);
+      expect(current.cue).toEqual(draw.cue);
+      if (current.gap === 0) {
+        speaking.push(turn);
+        await expect(page.locator(speech)).toBeVisible();
+      } else {
+        await expect(page.locator(speech)).toHaveCount(0);
+        await expect(page.locator(".lcd > .lyric")).toBeEmpty();
+      }
+      await stop(page);
+      const result = await saved(page);
+      expect(result.park?.left).toBe(length - turn);
+      expect(result.cue).toEqual(turn === length ? draw.cue : null);
+      if (turn === 2 || turn === 7) {
+        await page.reload();
+        await park(page, turn, current.gap !== 0);
+        expect((await saved(page)).park).toEqual(result.park);
+      }
+    }
+    expect(speaking[0]).toBe(1);
+    expect(speaking.slice(-2)).toEqual([length - 1, length]);
+    for (let i = 1; i < speaking.length; i++) {
+      const interval = speaking[i] - speaking[i - 1];
+      expect(interval).toBeLessThanOrEqual(3);
+      if (speaking[i] < length - 1) expect(interval).toBeGreaterThanOrEqual(2);
+    }
+    await park(page, length);
+    await page.reload();
+    await park(page, length);
+    await lever(page);
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    await expect(page.locator(location + ", " + speech)).toHaveCount(0);
+    await expect(page.locator("#stage")).not.toHaveText(title);
+    if (draw.cue) {
+      await expect(page.locator("#practiceBoard")).toBeVisible();
+      await expect(page.locator("#count")).toHaveText("1 / 8 G");
+    } else {
+      await expect(page.locator("#practiceBoard")).toBeHidden();
+      await expect(page.locator("#count")).toHaveText(length + 1 + " G");
+    }
+  }
+});
+
+test("デバッグの通常・赤・二人の声を小画面で読み分ける。結果を先に出さずBET・停止・再読込でも同じ台詞", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const [tone, destination, color] of [
+    ["normal", "practice", "rgb(20, 36, 63)"],
+    ["red", "cz", "rgb(188, 9, 39)"],
+    ["special", "normal", "rgb(178, 16, 45)"],
+    ["special", "high", "rgb(178, 16, 45)"],
+  ] as const) {
+    await from(page, 26, true);
+    await forceDetails(page, "park", {
+      gate: "101",
+      left: "1",
+      destination,
+      tone,
+    });
+    await page.reload();
+    await expect(page.locator("#queued")).toContainText("夜の公園");
+    await lever(page);
+    await expect(page.locator(location)).toHaveCount(0);
+    await expect(page.locator(".spinning")).toHaveCount(0);
+    await lever(page);
+    await park(page, 116);
+    const lyric = page.locator(speech);
+    await expect(lyric).toHaveAttribute("data-park", tone);
+    await expect(lyric).toHaveCSS("color", color);
+    await expect(lyric.locator("[data-speaker] img")).toHaveCount(
+      tone === "special" ? 2 : 1,
+    );
+    if (tone === "special") {
+      await expect(lyric.locator('[data-speaker="MN"]')).toBeVisible();
+      await expect(lyric).toHaveText(
+        /せーの、あの曲をもう一度！|今なら、ふたりでつながる！/,
+      );
+    }
+    const inside = await lyric.evaluate((el) => {
+      const lcd = el.closest(".lcd")!.getBoundingClientRect();
+      return [el, ...el.querySelectorAll("[data-speaker] span")].every(
+        (node) => {
+          const box = node.getBoundingClientRect();
+          return (
+            box.left >= lcd.left &&
+            box.right <= lcd.right &&
+            box.top >= lcd.top &&
+            box.bottom <= lcd.bottom
+          );
+        },
+      );
+    });
+    expect(inside).toBe(true);
+    const text = await lyric.innerText();
+    const pending = (await saved(page)).spin?.park;
+    expect(pending?.cue?.prize).toBe(
+      destination === "normal"
+        ? undefined
+        : destination === "practice"
+          ? ""
+          : destination,
+    );
+    await stop(page, "13");
+    await page.reload();
+    await park(page, 116);
+    await expect(page.locator(".spinning")).toHaveCount(1);
+    await expect(lyric).toHaveText(text);
+    expect((await saved(page)).spin?.park).toEqual(pending);
+    await stop(page, "2");
+    await park(page, 116);
+    await expect(page.locator(cut)).toHaveCount(0);
+    await lever(page);
+    await page.reload();
+    await expect(lyric).toHaveText(text);
+    await park(page, 116);
+    expect((await saved(page)).park?.left).toBe(0);
+    await lever(page);
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    await expect(page.locator(location + ", " + speech)).toHaveCount(0);
+    await expect(page.locator("#practiceBoard")).toBeVisible({
+      visible: destination !== "normal",
+    });
+  }
+});
+
+test("先頭の強制ハズレは通常、101回転目のハズレは公園。夜の公園単独指定は1回転目から", async ({
+  page,
+}) => {
+  await forceNext(page, "miss");
+  await lever(page);
+  await expect(page.locator(location)).toHaveCount(0);
+  await stop(page);
+  await from(page, 100);
+  await forceNext(page, "miss");
+  await lever(page);
+  await park(page, 101);
+  await stop(page);
+  await from(page, 17);
+  await forceNext(page, "park");
+  await lever(page);
+  await park(page, 1);
+  expect((await saved(page)).spin?.park).toMatchObject({
+    gate: 1,
+    left: 32,
+    total: 32,
+  });
+});

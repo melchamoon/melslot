@@ -33,6 +33,7 @@ export const flags = {
   finale: "グランドフィナーレ",
   reverse: "次回の花揃い（セッション当選）",
   boost: "高確",
+  park: "夜の公園",
   lock: "3段ロック（AT当選）",
   common: "右下がりベル",
   prelude: "楽曲チャレンジ（セッション当選）",

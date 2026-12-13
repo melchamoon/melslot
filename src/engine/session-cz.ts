@@ -46,6 +46,9 @@ export function takeCZ(s: GameState) {
   s.phase = s.bonusType = "";
   s.hold = s.legend = s.cue = s.stamps = null;
   s.boost = s.points = 0;
+  s.boostView = "";
+  s.secret = false;
+  s.park = null;
   resetGifts(s);
   if (extra) {
     if (!s.live) {
