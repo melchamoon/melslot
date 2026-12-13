@@ -61,11 +61,18 @@ for (const upper of [false, true]) {
       if (!upper) await page.setViewportSize({ width: 320, height: 568 });
       await load(page, "main", 1, upper);
       const stage = page.locator(deck);
+      const main = page.locator("#backdrop > .rush-scenes");
       await expect(stage).toHaveCount(0);
+      await expect(main).toHaveAttribute(
+        "data-shot",
+        upper ? "stage-blue" : "stage-red",
+      );
       await page.keyboard.press("Space");
       await finish(page);
       await expect(stage).toHaveCount(0);
+      await expect(main).toHaveCount(1);
       await page.keyboard.press("Space");
+      await expect(main).toHaveCount(0);
       await expect(page.locator("#stage")).toHaveText(
         (upper ? "上位" : "") + "アンコール",
       );
@@ -247,4 +254,23 @@ test("ST背景の読み込み中でも最終ゲームを停止でき、退出後
   await page.clock.fastForward(8000);
   await expect(page.locator(deck)).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
+});
+
+test("動き軽減のアンコールは4・7・10G目の有効なレバーだけで静かに切り替える", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await load(page, "st", 10);
+  await shot(page, "drum");
+  await page.waitForLoadState();
+  const stage = page.locator(deck);
+  for (let i = 0; i < 10; i++) {
+    const expected = ["drum", "guitar", "duet", "drum"][Math.floor(i / 3)];
+    await page.keyboard.press("Space");
+    await expect(stage).toHaveAttribute("data-shot", expected);
+    await expect(stage.locator("img")).toHaveCSS("animation-name", "none");
+    await page.clock.fastForward(8000);
+    await finish(page);
+    await expect(stage).toHaveAttribute("data-shot", expected);
+  }
 });

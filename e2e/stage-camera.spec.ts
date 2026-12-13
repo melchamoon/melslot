@@ -81,10 +81,26 @@ async function sample(art: Locator) {
   });
 }
 
-test("練習2面・楽曲・セッション・RUSH2面は写真だけが動き、端と文字は固定", async ({
+async function cameraFrames(picture: Locator, pan: string, player: boolean) {
+  const views = await sample(picture);
+  expect(views[0].duration).toBeGreaterThanOrEqual(player ? 5000 : 10000);
+  expect(views[0].zoom).not.toBeCloseTo(views[4].zoom, 3);
+  for (const view of views) {
+    expect(view.full, pan).toBe(true);
+    expect(view.zoom).toBeCloseTo(view.dy, 3);
+    expect(view.zoom).toBeLessThan(1.09);
+    expect(view.hud).toEqual(views[0].hud);
+  }
+  return views[0].hud;
+}
+
+test("練習2面・楽曲・セッション・RUSH全5カットは絵だけが動き、端と文字は固定", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
+  const now = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
   const shots: [Partial<GameState>, string, string][] = [
     [training(8), "practice", "practice-drum"],
     [training(16), "frets", "practice-frets"],
@@ -100,19 +116,21 @@ test("練習2面・楽曲・セッション・RUSH2面は写真だけが動き�
   const deck = page.locator("#backdrop");
   for (const [s, still, pan] of shots) {
     await load(page, s);
-    await expect(deck).toHaveCSS("animation-name", pan);
-    await expect(deck).toHaveCSS(
-      "background-image",
-      new RegExp(still + "[.]jpg"),
-    );
-    const views = await sample(deck);
-    expect(views[0].duration).toBeGreaterThanOrEqual(10000);
-    expect(views[0].zoom).not.toBeCloseTo(views[4].zoom, 3);
-    for (const view of views) {
-      expect(view.full, pan).toBe(true);
-      expect(view.zoom).toBeCloseTo(view.dy, 3);
-      expect(view.zoom).toBeLessThan(1.09);
-      expect(view.hud).toEqual(views[0].hud);
+    const player = s.mode === "rush";
+    const picture = player
+      ? deck.locator(".rush-scenes > img:first-child")
+      : deck;
+    await expect(picture).toHaveCSS("animation-name", pan);
+    const source = new RegExp(still + "[.]jpg");
+    if (player) await expect(picture).toHaveAttribute("src", source);
+    else await expect(deck).toHaveCSS("background-image", source);
+    const hud = await cameraFrames(picture, pan, player);
+    if (!player) continue;
+    for (const cut of ["rush-" + s.track, "rush-band"]) {
+      await page.clock.fastForward(4000);
+      const next = deck.locator('.rush-scenes img[data-shot="' + cut + '"]');
+      await expect(next).toBeVisible();
+      expect(await cameraFrames(next, cut, true)).toEqual(hud);
     }
   }
 });
@@ -120,13 +138,19 @@ test("練習2面・楽曲・セッション・RUSH2面は写真だけが動き�
 test("停止と手動BETでリセットせず、設定や裏画面では照明ごと一時停止", async ({
   page,
 }) => {
+  const now = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
   await load(page, { ...rush, manualBet: true });
   const deck = page.locator("#backdrop");
-  await expect(deck).toHaveCSS("animation-name", "red-stage");
-  const motion = await deck.evaluateHandle((node) => node.getAnimations()[0]);
+  const picture = deck.locator(".rush-scenes > img:first-child");
+  await expect(picture).toHaveCSS("animation-name", "red-stage");
+  const motion = await picture.evaluateHandle(
+    (node) => node.getAnimations()[0],
+  );
   const sameMotion = async () => {
     expect(
-      await deck.evaluate(
+      await picture.evaluate(
         (node, a) => node.getAnimations().includes(a),
         motion,
       ),
@@ -134,7 +158,7 @@ test("停止と手動BETでリセットせず、設定や裏画面では照明�
   };
   const paused = async (yes: boolean) => {
     const state = yes ? "paused" : "running";
-    await expect(deck).toHaveCSS("animation-play-state", state);
+    await expect(picture).toHaveCSS("animation-play-state", state);
     expect(
       await deck.evaluate(
         (el) => getComputedStyle(el, "::before").animationPlayState,
@@ -160,13 +184,31 @@ test("停止と手動BETでリセットせず、設定や裏画面では照明�
   }
   for (const mode of ["major", "off", "all"] as const) {
     await load(page, { ...rush, moviesMode: mode });
-    await expect(deck).toHaveCSS(
+    await expect(picture).toHaveCSS(
       "animation-name",
       mode === "all" ? "red-stage" : "none",
     );
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(deck).toHaveCSS("animation-name", "none");
+  await expect(picture).toHaveCSS("animation-name", "none");
+});
+
+test("動き軽減の4G目でHOLDに入っても、残りGが進む前の再読込で前の絵に戻らない", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await load(page, {
+    ...rush,
+    left: 47,
+    hold: { left: 2, part: 0, prize: "" },
+  });
+  const stage = page.locator(".rush-scenes");
+  await expect(stage).toHaveAttribute("data-shot", "rush-drum");
+  await page.keyboard.press("Space");
+  await expect(stage).toHaveAttribute("data-shot", "rush-drum");
+  for (const key of "123") await page.keyboard.press(key);
+  await page.reload();
+  await expect(stage).toHaveAttribute("data-shot", "rush-drum");
 });
 
 test("STチャンス3話の寄りは演目ごと。結果の絵・和楽器・裏の3枚は動かさない", async ({
@@ -211,7 +253,10 @@ test("STチャンス3話の寄りは演目ごと。結果の絵・和楽器・�
     resultNotice: { won: false, kind: "hold", story: "unison" },
   });
   await expect(page.locator("#failure")).toBeVisible();
-  await expect(deck).toHaveCSS("animation-play-state", "paused");
+  await expect(deck.locator(".rush-scenes")).toHaveAttribute(
+    "data-state",
+    "paused",
+  );
   await expect(page.locator("#stStory > img")).toHaveCSS(
     "animation-name",
     "none",

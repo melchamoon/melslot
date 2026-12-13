@@ -1,6 +1,6 @@
 /* The LCD underneath keeps its full bleed still. Only the artwork moves,
    so the location, count, speech, stop order and progress rails stay put. */
-.lcd[data-stage-pan] #backdrop:not(:has(.st-scenes)) {
+.lcd[data-stage-pan] #backdrop:not(:has(.st-scenes, .rush-scenes)) {
   background: inherit;
   animation: var(--drift) ease-in-out -3s alternate infinite;
   animation-play-state: var(--stage-play, running);
