@@ -67,8 +67,15 @@
   filter: drop-shadow(0 0.42cqw 0.3cqw #310d0d)
     drop-shadow(0 0 0.95cqw #ffca46d9);
 }
-.lcd:has(#bonusOrder:not([hidden])) :is(#giftTrack, #skills):not([hidden]) {
-  bottom: 13.6cqw;
+/* Keep the HUD anchored to the points bar for the entire bonus.
+   Numbers use the same space as dialogue, never the gift or skill row. */
+.lcd:has(:is(#giftTrack, #skills):not([hidden])) #bonusOrder:not([hidden]) {
+  bottom: 10.9cqw;
+}
+#giftTrack #accel {
+  width: 19.4cqw;
+  padding-inline: 0.5cqw;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Reserve the lower strip even during a bonus announcement. Keep the
@@ -82,7 +89,7 @@
 .lcd:has(#bonusOrder:not([hidden])) #awardArt[data-confirmed] > img {
   translate: 0 -3.2cqw;
 }
-.lcd:has(#awardArt[data-confirmed]:not([hidden])) #bonusOrder {
+.lcd:has(#awardArt[data-confirmed]:not([hidden])) #bonusOrder:not([hidden]) {
   bottom: 1.45cqw;
 }
 .lcd:has(#bonusOrder:not([hidden])):has(#attack:not([hidden]))
