@@ -26,13 +26,7 @@ export function signalFor(s: GameState) {
 // verdict is hidden. The flowers on the following lever are only a reveal.
 export function payoutCue(s: GameState, spin: Spin) {
   const { role, stopped } = spin;
-  if (
-    s.spin ||
-    stopped.length !== 3 ||
-    role !== s.lastRole ||
-    s.bonusNotice ||
-    s.bonusResult
-  )
+  if (s.spin || stopped.length !== 3 || role !== s.lastRole || s.bonusResult)
     return "";
   if (role === "chance" || role === "strong") return s.pay > 0 ? "session" : "";
   if (s.verdict) return "";

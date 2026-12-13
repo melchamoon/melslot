@@ -155,7 +155,7 @@ test("プレミア直撃だけではセッション入賞音を鳴らさない",
   await count(page, 0);
 });
 
-test("確定画と終了画面はジングル優先。前後に入賞しても予約を残さない", async ({
+test("確定画面の実入賞は通常どおり。終了リザルトだけは入賞音を止めて持ち越さない", async ({
   page,
 }) => {
   await page.click("#menu");
@@ -167,17 +167,17 @@ test("確定画と終了画面はジングル優先。前後に入賞しても�
   await draw(page, "chance");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   await stop(page);
-  await count(page, 0);
+  await count(page, 1);
   await draw(page, "strong");
   await stop(page);
   await expect(page.locator("#bonusResult")).toBeVisible();
-  await count(page, 0);
+  await count(page, 1);
   await draw(page, "miss");
   await stop(page);
-  await count(page, 0);
+  await count(page, 1);
   await draw(page, "chance");
   await stop(page);
-  await count(page, 1);
+  await count(page, 2);
 });
 
 test("ミュート・効果音ゼロを解除しても入賞音をあとから鳴らさない", async ({

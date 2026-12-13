@@ -52,10 +52,10 @@ await test("当落保留の実入賞も鳴り、次のレバーの花揃いと�
   assert.equal(play(s, "miss"), "");
 });
 
-await test("確定画・リザルトでは実入賞があっても専用ジングルを妨げない", () => {
+await test("確定画では実際の入賞音を重ね、最終リザルトはジングルだけ", () => {
   const s = initial();
   assert.equal(play(s, "bonus"), "");
-  assert.equal(play(s, "strong"), "");
+  assert.equal(play(s, "strong"), "session");
   assert(s.bonusNotice);
   assert.equal(s.pay, 1);
   assert.equal(play(s, "chance"), "session");
@@ -63,4 +63,19 @@ await test("確定画・リザルトでは実入賞があっても専用ジン�
   assert.equal(play(s, "strong"), "");
   assert.equal(s.pay, 1);
   assert(s.bonusResult);
+});
+
+await test("確定画面のベル・リプレイ・弱セッション目は成立時の音を使い、チェリーとスイカは無音", () => {
+  for (const [role, sound] of [
+    ["bell", "bell"],
+    ["replay", "replay"],
+    ["chance", "session"],
+    ["cherry", ""],
+    ["melon", ""],
+  ] as const) {
+    const s = initial();
+    play(s, "bonus");
+    assert.equal(play(s, role), sound);
+    assert(s.bonusNotice);
+  }
 });

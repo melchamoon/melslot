@@ -96,20 +96,18 @@ export function awardForClip(clip: string) {
   if (clip === "session") return "session";
   return isBonus(clip) || clip === "countdown" ? "bonus" : null;
 }
-function audible() {
+function effectsOn() {
   return (
     ctx &&
     ctx.state !== "closed" &&
     master.gain.value &&
     levels.fx &&
     !document.hidden &&
-    !concert &&
-    !fanfare
+    fanfare !== "result"
   );
 }
-// A bonus card replaces the whole mix. Disconnect both old buses so an
-// oscillator already scheduled for a later stop cannot leak into the card
-// or come back if the player pulls the next lever immediately.
+// Clear the old mix on entry. The notice keeps new reel and payout sounds
+// alongside its jingle. Only the final result silences subsequent effects.
 function connectChannels(context: AudioContext) {
   music = context.createGain();
   music.connect(master);
@@ -155,11 +153,11 @@ export function endBonusFanfare() {
   silenceSamples();
 }
 export function playSample(key: Exclude<Cue, Fanfare>) {
-  if (audible()) playCue(key, fx);
+  if (!concert && effectsOn()) playCue(key, fx);
 }
 export function playAwardSound(kind: AwardSound) {
   stopAwardSound();
-  if (!audible()) return;
+  if (concert || !effectsOn()) return;
   cancelAward = startAwardSound(ctx, fx, kind);
 }
 export function syncSound(on: boolean, s: GameState | Track) {
@@ -309,7 +307,7 @@ function tone(
   end = pitch,
   type: OscillatorType = "triangle",
 ) {
-  if (!ctx || !master.gain.value || fanfare) return;
+  if (!effectsOn()) return;
   const note = ctx.createOscillator(),
     now = ctx.currentTime + delay;
   note.type = type;
@@ -320,7 +318,7 @@ function tone(
   note.stop(now + duration);
 }
 function hiss(frequency: number, duration: number, volume: number, delay = 0) {
-  if (!ctx || !master.gain.value || fanfare) return;
+  if (!effectsOn()) return;
   const src = ctx.createBufferSource(),
     filter = ctx.createBiquadFilter();
   src.buffer = noise;
@@ -412,7 +410,7 @@ export function chime(type: string) {
 // The freeze, fill and downbeat are keyed to playback time, so buffering
 // or backgrounding the tab can't move the fanfare ahead of the picture.
 export function movieScore(cue: string) {
-  if (!ctx || fanfare) return;
+  if (!ctx || fanfare === "result") return;
   const now = ctx.currentTime;
   switch (cue) {
     case "freeze":
