@@ -25,6 +25,6 @@ export function symbolSource(id: number) {
 // Keep the plate text as a live, scalable overlay in the cabinet and guide.
 export function barLabel(id: number) {
   return id === 5
-    ? '<span class="bar-label" aria-hidden="true">BAR</span>'
+    ? '<span class="bar-label" aria-hidden="true">スマスロめるちゃも</span>'
     : "";
 }

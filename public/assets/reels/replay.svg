@@ -19,9 +19,11 @@
       <path d="M79 41L105 36V54C105 61 91 64 90 58C89 53 94 50 99 50V44L85 47V59C85 66 71 69 70 63C69 58 74 55 79 55Z"/>
     </g>
   </defs>
-  <ellipse cx="88" cy="48" rx="85" ry="45" fill="url(#edge)" stroke="#081c67" stroke-width="4"/>
-  <ellipse cx="88" cy="48" rx="79" ry="39" fill="url(#blue)" stroke="#0050db" stroke-width="2"/>
-  <path d="M13 42C25 4 143 1 162 40C128 31 83 49 13 42Z" fill="#b4f6ff" opacity=".23"/>
-  <use href="#mark" transform="translate(0 3)" fill="#002986" stroke="#002986" stroke-width="3" stroke-linejoin="round"/>
-  <use href="#mark" fill="white" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>
+  <g transform="translate(15.84 3.84) scale(.82 .92)">
+    <ellipse cx="88" cy="48" rx="85" ry="45" fill="url(#edge)" stroke="#081c67" stroke-width="4"/>
+    <ellipse cx="88" cy="48" rx="79" ry="39" fill="url(#blue)" stroke="#0050db" stroke-width="2"/>
+    <path d="M13 42C25 4 143 1 162 40C128 31 83 49 13 42Z" fill="#b4f6ff" opacity=".23"/>
+    <use href="#mark" transform="translate(0 3)" fill="#002986" stroke="#002986" stroke-width="3" stroke-linejoin="round"/>
+    <use href="#mark" fill="white" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
 </svg>

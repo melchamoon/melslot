@@ -29,9 +29,9 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   await expect(page.locator("#force, #auto, #setting")).toHaveCount(0);
   await page.click("#stripGuide");
   await expect(page.locator(".strip-layout .bar-label")).toHaveText([
-    "BAR",
-    "BAR",
-    "BAR",
+    "スマスロめるちゃも",
+    "スマスロめるちゃも",
+    "スマスロめるちゃも",
   ]);
   const symbols = page.locator(
     '.strip-layout img[alt^="BAR"], .strip-layout img[alt^="リプレイ"]',

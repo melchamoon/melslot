@@ -40,18 +40,31 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  translate: -50% -52%;
-  color: white;
+  transform: translate(-50%, -50%) scaleX(0.62);
   font:
-    1000 5.55cqw/1 Dela,
-    "Arial Black",
+    700 2.8cqw/1.25 "Hiragino Kaku Gothic ProN",
+    "Yu Gothic",
     sans-serif;
-  letter-spacing: 0.025em;
-  text-shadow: 0 0.04em 0 #788598;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+  color: white;
   pointer-events: none;
 }
+@supports (background-clip: text) {
+  .bar-label {
+    background: linear-gradient(
+      90deg,
+      #ff90b8 11%,
+      white 11% 44%,
+      #6cf5ed 44% 55%,
+      white 55%
+    );
+    background-clip: text;
+    color: transparent;
+  }
+}
 .strip-layout .bar-label {
-  font-size: 15px;
+  font-size: 8px;
 }
 .spinning .strip {
   animation: spin 0.75s linear infinite;
