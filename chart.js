@@ -10,12 +10,73 @@ const roots = {
   cz: [38, 38, 39, 41, 38, 41, 43, 45],
   rush: [41, 43, 45, 48, 41, 40, 38, 40],
   bonus: [48, 43, 45, 40, 41, 48, 38, 43],
+  legend: [40, 43, 38, 45, 48, 38, 40, 47],
   upper: [38, 46, 41, 48, 38, 46, 43, 45],
 };
 export function chordRoot(id, bar) {
   return roots[id][((bar % 8) + 8) % 8];
 }
 function lead(id, bar) {
+  if (id === "legend") {
+    // The lead in tools/legend.py jumps two frets on the bent notes.
+    return [
+      [
+        [0, 0],
+        [3, 1],
+        [5, 2],
+        [8, 1],
+        [10, 2],
+      ],
+      [
+        [0, 2],
+        [2, 1],
+        [4, 0],
+        [7, 1],
+        [10, 2],
+        [12, 0],
+      ],
+      [
+        [0, 0],
+        [6, 1],
+        [8, 0],
+        [12, 2],
+        [14, 1],
+      ],
+      [
+        [0, 2],
+        [8, 1],
+        [10, 0],
+        [12, 1],
+      ],
+      [
+        [0, 0],
+        [3, 1],
+        [5, 2],
+        [7, 0],
+        [12, 2],
+        [14, 1],
+      ],
+      [
+        [0, 2],
+        [4, 1],
+        [8, 0],
+      ],
+      [
+        [0, 0],
+        [2, 1],
+        [4, 2],
+        [8, 1],
+        [10, 2],
+        [12, 0],
+      ],
+      [
+        [0, 2],
+        [3, 1],
+        [6, 0],
+        [10, 2],
+      ],
+    ][bar % 8];
+  }
   if (id === "upper") {
     if (bar % 4 === 3)
       return [0, 1, 2, 3, 5, 4, 3, 2].map((n, i) => [2 * i, n]);
@@ -63,7 +124,7 @@ function lead(id, bar) {
   return bar >= 8 ? notes.map(([t, n]) => [t, 5 - n]) : notes;
 }
 function drum(id, bar, course) {
-  const fill = bar % 4 === 3;
+  const fill = id === "legend" ? bar % 8 === 7 : bar % 4 === 3;
   if (!course) {
     // Four hits every bar. The third beat in the calmer rehearsal track
     // lands on the hat. Every fourth measure opens on a crash.
@@ -83,6 +144,10 @@ function drum(id, bar, course) {
         ? [0, 3, 6, 8, 10, 11, 14]
         : [0, 6, 8, 10];
   for (let n = 0; n < 16; n++) {
+    if (id === "legend" && (bar % 8 === 2 || (bar % 8 === 4 && n >= 8))) {
+      if (fast || n % 2 === 0) part.push([n, [1, 2, 1, 2, 0, 1, 2, 0][n % 8]]);
+      continue;
+    }
     if (fill && n >= 12) {
       if (fast || n % 2 === 0) part.push([n, [1, 2, 1, 0][n - 12]]);
       continue;

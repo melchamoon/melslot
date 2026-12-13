@@ -157,5 +157,6 @@ def render(mode):
          '-i','-','-b:a','160k',str(OUT/(mode+'.mp3'))],input=track.astype('<f4').tobytes(),check=True)
 
 
-for mode in sys.argv[1:] or progressions:
-    render(mode)
+if __name__=="__main__":
+    for mode in sys.argv[1:] or progressions:
+        render(mode)

@@ -70,8 +70,36 @@ export const chapters = [
       "窓の外に三日月が昇る。いつもの四拍が、今日も一曲目の合図だ。",
     ],
   },
+  {
+    title: "ふたりのシグナル",
+    image: "legend",
+    requirement: "DUAL DRIVE に突入",
+    body: [
+      "新曲には、まるまる一小節、音のないところがあった。そこまで来るたび、ナギはピックを握ったまま首をかしげた。",
+      "「一小節ぶん、ドラムを空けるから。そこは、ナギの好きに弾いて！」",
+      "ナギの細かいオルタに、めるちゃもがバスを二発返す。隣の筐体の向こうで、ナギの目が笑った。二人だけの合図ができた。",
+    ],
+  },
+  {
+    title: "録音ボタン",
+    image: "encore-duo",
+    requirement: "第8話の曲で両パートとも得点",
+    body: [
+      "ナギの最初の一音。四拍目に鳴るスティック。ふたりで作ったフレーズを、今度は本物の楽器で録った。",
+      "「今日のリザルト、写真撮らなくていいの？」「うん。今度は、音で残せたから！」",
+      "再生を押すと、イントロよりも先に二人の笑い声が流れた。そこだけは録り直さずにおいた。",
+    ],
+  },
 ];
+export function bothParts(s) {
+  return ["drum", "guitar"].every((part) =>
+    [0, 1, 2].some(
+      (course) => s.scores["legend-" + part + "-" + course]?.score > 0,
+    ),
+  );
+}
 export function chapterIndex(s) {
+  if (s.legends) return bothParts(s) ? 8 : 7;
   if (s.top) return 6;
   if (s.hits >= 3) return 5;
   if (s.hits) return 4;

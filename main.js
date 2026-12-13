@@ -141,6 +141,7 @@ function update() {
     normal: s.cue ? "セッション予告" : locations[place(s)],
     cz: s.high ? "CZ 超セッション" : "CZ セッション",
     extra: "上位CZ",
+    legend: "DUAL DRIVE",
     rush:
       (s.upper ? "上位AT " : "AT ") +
       (s.phase === "st"
@@ -151,7 +152,9 @@ function update() {
     bonus:
       s.bonusType === "opening"
         ? "AT オープニング"
-        : roles[s.bonusType]?.[0] || "ボーナス",
+        : s.bonusType === "legend"
+          ? "DUAL BONUS"
+          : roles[s.bonusType]?.[0] || "ボーナス",
   }[s.mode];
   $("count").textContent =
     s.mode === "normal"
@@ -266,6 +269,8 @@ function halt(i) {
     unlock(sound, s);
   }
   const prior = {
+    boost: s.boost,
+    legend: !!s.legend,
     reverse: s.spin.reverse,
     mode: s.mode,
     phase: s.phase,
@@ -288,6 +293,13 @@ function halt(i) {
       if (s.moviesMode === "off" || (s.moviesMode === "major" && prelude))
         chime(clip);
       else playMovie(clip, update);
+    } else if (s.legend?.value) {
+      pick(
+        (s.legend.gains - 1) % 7,
+        s.legend.value,
+        s.legend.value >= 300 ||
+          (prior.mode === "legend" && s.mode === "bonus"),
+      );
     } else if (s.pay || s.replay)
       chime(s.replay ? "replay" : s.pay === 15 ? "bell" : "rare");
     const call = onResult(s, prior, auto);

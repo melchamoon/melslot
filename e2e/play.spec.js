@@ -61,7 +61,7 @@ test("CZ、AT、ボーナス、プレミアの動画を再生できる", async (
       await page.click("#attack");
   }
 });
-test("音量とミュートを復元し5曲すべてデコードできる", async ({
+test("音量とミュートを復元し6曲すべてデコードできる", async ({
   page,
 }, testInfo) => {
   await page.goto("/");
@@ -76,7 +76,7 @@ test("音量とミュートを復元し5曲すべてデコードできる", asyn
   const durations = await page.evaluate(async () => {
     const ctx = new AudioContext();
     const lengths = [];
-    for (const mode of ["normal", "cz", "rush", "bonus", "upper"]) {
+    for (const mode of ["normal", "cz", "rush", "bonus", "upper", "legend"]) {
       const audio = await fetch("./audio/" + mode + ".mp3");
       lengths.push(
         (await ctx.decodeAudioData(await audio.arrayBuffer())).duration,

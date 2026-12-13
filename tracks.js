@@ -4,5 +4,6 @@ export const tracks = {
   cz: ["走れ！ツーバス", 150, "セッション", "story1"],
   rush: ["雨上がりのパレード", 168, "ライブRUSH", "scene1"],
   bonus: ["ハイタッチ！", 180, "ボーナス", "story2"],
+  legend: ["ふたりのシグナル", 144, "DUAL DRIVE", "legend"],
   upper: ["虹の向こうへ", 192, "上位ライブ", "nagi2"],
 };

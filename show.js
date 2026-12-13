@@ -1,8 +1,9 @@
+import { showDrive } from "./drive.js";
 import { latest } from "./results.js";
 import { level, parts } from "./rush.js";
 import { symbols } from "./game.js";
 import { asset } from "./files.js";
-import { movieScore, chime } from "./audio.js";
+import { movieScore, chime, syncDuo, speak, stopVoice } from "./audio.js";
 import { cues as cityCues, place, chapterIndex } from "./story.js";
 // The movie never owns game state. A missing codec, skipped clip or reload
 // must leave exactly the same result on the cabinet.
@@ -20,7 +21,7 @@ for (let i = 0; i < 4; i++) {
   lamps[i].replaceChildren(image);
 }
 function showRush(s) {
-  const active = ["rush", "bonus"].includes(s.mode);
+  const active = !s.legend && ["rush", "bonus"].includes(s.mode);
   screen.querySelector("#skills").hidden = !active;
   meter.hidden = !active;
   hold.hidden = !s.hold;
@@ -44,6 +45,12 @@ let finish,
   cueFrame,
   premium = false;
 const scores = {
+  legend: [
+    [0.06, "signal"],
+    [2.19, "answer"],
+    [8.32, "award"],
+    [8.41, "legend"],
+  ],
   countdown: [
     [0, "freeze"],
     [0.5, "tick"],
@@ -79,7 +86,10 @@ function scoreMovie(cues) {
         cabinet.classList.remove("freeze");
       if (cue === "downbeat" || cue === "award")
         cabinet.classList.add("rainbow");
-      if (time - cues[cursor - 1][0] < 0.32) movieScore(cue);
+      if (time - cues[cursor - 1][0] < 0.32) {
+        if (["signal", "answer", "legend"].includes(cue)) speak(cue);
+        else movieScore(cue);
+      }
     }
     if (cursor < cues.length) cueFrame = requestAnimationFrame(follow);
   }
@@ -93,6 +103,8 @@ export function endMovie() {
   const done = finish;
   finish = null;
   clearTimeout(watchdog);
+  if (film.onplaying) stopVoice();
+  film.onplaying = null;
   film.pause();
   film.hidden = true;
   cancelAnimationFrame(cueFrame);
@@ -117,9 +129,11 @@ export function playMovie(clip, done, player = lcdFilm) {
         if (finish === current) endMovie();
       };
   finish = current;
+  if (clip === "legend")
+    film.onplaying = () => syncDuo(film, () => finish === current);
   premium = clip === "premium" || clip === "countdown";
   if (premium) cabinet.classList.add("freeze");
-  else chime(clip);
+  else if (clip !== "legend") chime(clip);
   if (scores[clip]) scoreMovie(scores[clip]);
   film.hidden = false;
   film.src = asset("assets/" + clip + ".mp4");
@@ -127,7 +141,7 @@ export function playMovie(clip, done, player = lcdFilm) {
     "rainbow",
     ["live", "bonus", "encore"].includes(clip),
   );
-  watchdog = setTimeout(endMovie, premium ? 14500 : 8000);
+  watchdog = setTimeout(endMovie, premium || clip === "legend" ? 14500 : 8000);
   film.play().catch(() => {
     if (finish === current) endMovie();
   });
@@ -164,6 +178,15 @@ const lines = {
     "もう一度フィルイン！",
     "ラストの連打！",
     "最後の一音、届け！",
+  ],
+  legend: [
+    "ふたりのシグナル！",
+    "一音ずつ、重ねよう！",
+    "リザルトまでつなげて！",
+    "タム回し、せーの！",
+    "同時押しで決めて！",
+    "ピック、上げて！",
+    "ラスト、ふたりで！",
   ],
   drumRush: [
     "四つ打ちから始めよっ！",
@@ -238,6 +261,7 @@ function showAttack(s) {
 }
 export function setScene(s) {
   showAttack(s);
+  showDrive(s);
   showRecap(s);
   showPhrase(s);
   cabinet.dataset.mode = s.mode;
@@ -283,6 +307,7 @@ export function setScene(s) {
       s.centers[s.spin.stopped[0]] === s.centers[s.spin.stopped[1]]
     )
       text = "ラストノーツ！";
+    else if (s.mode === "legend") text = lines.legend[7 - s.left];
     else if (s.mode === "cz") text = cues[8 - s.left];
     else if (s.mode === "extra") text = extraLines[10 - s.left];
     else if (s.mode === "rush" && s.left <= 10) text = "ラストフレーズ！";
@@ -292,7 +317,7 @@ export function setScene(s) {
     text = cues[s.games % cues.length];
   screen.querySelector(".lyric").textContent = text;
   screen.querySelector(".mini").textContent =
-    s.mode === "rush" || s.mode === "bonus"
+    !s.legend && (s.mode === "rush" || s.mode === "bonus")
       ? s.chain + "連　" + s.points + " pt"
       : "";
   const result = document.getElementById("event");

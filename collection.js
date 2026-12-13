@@ -13,6 +13,7 @@ export const clips = {
   encore: ["アンコール", "ボーナスを完走"],
   countdown: ["エクストラトラック", "カウントダウンが発生"],
   premium: ["プレミアライブ", "プレミア当選か上位CZ成功"],
+  legend: ["ふたりのシグナル", "DUAL DRIVEに突入"],
 };
 
 export function library(saved) {

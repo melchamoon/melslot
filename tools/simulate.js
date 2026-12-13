@@ -23,6 +23,9 @@ for (const setting of sample) {
     seed ^= seed << 5;
     return (seed >>> 0) / 4294967296;
   }
+  let sets = 0,
+    notes = 0,
+    length = 0;
   let slope = 0,
     ceilings = 0,
     direct = 0,
@@ -48,6 +51,7 @@ for (const setting of sample) {
     if (mode === "rush" && s.hold) hold++;
     start(s, "", random);
     const { nav } = s.spin;
+    if (mode === "legend") length++;
     if (s.spin.common) slope++;
     if (s.spin.reverse) reverse++;
     if (s.boost > 0) boosted++;
@@ -64,7 +68,12 @@ for (const setting of sample) {
     if ((mode === "cz" || mode === "extra") && s.mode !== mode) {
       const pass = cz[mode === "extra" ? "extra" : high ? "high" : "regular"];
       pass[1]++;
-      if (s.mode === "bonus" || s.mode === "rush") pass[0]++;
+      if (s.mode === "bonus" || s.mode === "rush" || s.mode === "legend")
+        pass[0]++;
+    }
+    if (mode === "legend" && s.mode === "bonus" && s.legend) {
+      sets++;
+      notes += s.left;
     }
     if (mode === "bonus") {
       bonus++;
@@ -113,6 +122,9 @@ for (const setting of sample) {
       gain: fmt(gain / bonus),
       rtp: fmt(100 * (1 + (s.totalOut - s.totalIn) / (games * 3))),
       top: s.top,
+      legends: s.legends,
+      legendAverage: fmt(notes / sets),
+      length: fmt(length / sets),
     }),
   );
 }

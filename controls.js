@@ -39,7 +39,7 @@ export function paint(button, action, delay, queued) {
 }
 export function autoPause(option, clip) {
   if (!clip || option === "never") return false;
-  if (["premium", "countdown"].includes(clip)) return true;
+  if (["premium", "countdown", "legend"].includes(clip)) return true;
   if (option === "premium") return false;
   if (["bonus", "blue", "double", "episode"].includes(clip)) return true;
   if (option === "bonus") return false;

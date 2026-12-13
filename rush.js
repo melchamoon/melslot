@@ -12,7 +12,7 @@ export function level(s, i) {
     return 2;
   return s.skills[i];
 }
-const doubleCutoffs = [0.599, 0.599, 0.618, 0.68, 0.745, 0.79];
+const doubleCutoffs = [0.598, 0.587, 0.608, 0.671, 0.723, 0.775];
 function drawBonus(s, r) {
   if (r < 0.125 + s.setting * 0.008) return "blue";
   if (r < 0.25 + s.setting * 0.023) return "episode";

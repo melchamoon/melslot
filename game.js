@@ -1,4 +1,10 @@
 import {
+  currentLegend,
+  startLegend,
+  rollLegend,
+  legendGain,
+} from "./legend.js";
+import {
   nextCeiling,
   direct,
   passage,
@@ -41,6 +47,7 @@ export const roles = {
   blue: ["青7ボーナス", 0, 3],
 };
 export const flags = {
+  legend: "DUAL DRIVE（特化ゾーン）",
   reverse: "逆回転（CZ当選）",
   boost: "変換高確",
   lock: "3段ロック（AT当選）",
@@ -102,6 +109,8 @@ export function initial() {
     forced: 0,
     extra: 0,
     top: 0,
+    legends: 0,
+    legend: null,
     history: [],
     graph: [0],
     lastClip: "",
@@ -142,7 +151,8 @@ function draw(mode, r) {
   if ((r -= 1 / 89.2) < 0) return "melon";
   if ((r -= 1 / 50.3) < 0) return "chance";
   if ((r -= 1 / 7.3) < 0) return "replay";
-  if (r < (mode === "bonus" ? 0.726 : 0.061)) return "bell";
+  if (r < (mode === "bonus" || mode === "legend" ? 0.726 : 0.061))
+    return "bell";
   return "miss";
 }
 function resultCenters(role, rng) {
@@ -198,9 +208,22 @@ export function start(s, force = "", rng = Math.random) {
   } else if (s.mode === "normal") event = direct(s, rng) ? "at" : "";
   else if (s.mode === "cz" || s.mode === "extra") event = passage(s, role, rng);
   else event = "";
-  if (Object.hasOwn(amounts, event)) role = event;
+  // 通常の金7の一部と上位CZ成功時の一部で専用の7Gへ。
+  if (
+    !force &&
+    ((event === "premium" && rng() < 0.125) ||
+      (s.mode === "extra" &&
+        s.left === 1 &&
+        event === "pass" &&
+        rng() < 0.03125))
+  )
+    event = "legend";
+  if (event === "legend") role = "premium";
+  else if (Object.hasOwn(amounts, event)) role = event;
   const nav =
-    s.mode === "bonus" && role === "bell" && force !== "common"
+    (s.mode === "bonus" || s.mode === "legend") &&
+    role === "bell" &&
+    force !== "common"
       ? orders[Math.floor(rng() * 6)]
       : null;
   const track =
@@ -219,11 +242,15 @@ export function start(s, force = "", rng = Math.random) {
     rush: rush ?? null,
     attack: soloFor(event, force, rng),
     points:
-      s.mode === "bonus" && s.bonusType !== "opening" && !event
+      s.mode === "bonus" &&
+      !currentLegend(s) &&
+      s.bonusType !== "opening" &&
+      !event
         ? pointDraw(s, role, rng)
         : null,
   };
   if (s.mode === "normal" && !event) normalDraw(s, s.spin, rng);
+  rollLegend(s, s.spin, rng);
   if (force === "reverse") s.spin.reverse = true;
   if (force === "lock") s.spin.lock = 3;
   else if (
@@ -253,6 +280,9 @@ function announce(s, clip, label) {
   log(s, label);
 }
 function beginCZ(s, type) {
+  s.upper = false;
+  s.bonusType = "";
+  s.phase = "";
   s.high = type === "high";
   s.passed = false;
   if (type === "extra") {
@@ -301,7 +331,7 @@ function beginAT(s, track, upper = false) {
   announce(s, "live", upper ? "上位ライブRUSH！" : "ライブRUSH！");
 }
 function beginBonus(s, event, track, attack) {
-  if (s.mode !== "rush" && s.mode !== "bonus") beginAT(s, track);
+  if (!["rush", "bonus", "legend"].includes(s.mode)) beginAT(s, track);
   if (event === "premium" && !s.upper) {
     s.upper = true;
     s.top++;
@@ -386,8 +416,25 @@ function settle(s, spin) {
   if (event && event !== "pass") {
     s.stamps = null;
     s.cue = null;
+    s.legend = null;
     s.boost = 0;
     s.hold = null;
+  }
+  if (event === "legend") {
+    if (s.mode === "normal" || s.mode === "cz") beginAT(s, track, true);
+    startLegend(s);
+    return announce(s, "legend", "DUAL DRIVE！");
+  }
+  if (!event && currentLegend(s)) {
+    if (!legendGain(s, spin)) return;
+    if (spin.repeat) {
+      startLegend(s);
+      return announce(s, "legend", "DUAL DRIVE 再演！");
+    }
+    s.mode = "rush";
+    s.legend = null;
+    s.left = 50;
+    return announce(s, "encore", "上位ライブRUSH！");
   }
   if (event === "hold") {
     if (s.mode !== "rush") {

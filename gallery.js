@@ -102,6 +102,7 @@ export function gallery(s, dialog, save, sound) {
         key,
         () => {
           again.disabled = false;
+          syncSound(sound, s);
         },
         screen,
       );
@@ -185,6 +186,8 @@ export function gallery(s, dialog, save, sound) {
               "ナギ",
               "めるちゃも",
               "ふたり",
+              "めるちゃも",
+              "ふたり",
             ][i] +
             "のボイス"
           : "ボイスはオフです") +
@@ -193,6 +196,9 @@ export function gallery(s, dialog, save, sound) {
           .map((line) => '<p class="prose">' + line + "</p>")
           .join("") +
         '<div class="pager"><button id="back">一覧へ</button>' +
+        (i === 7 && sound && levels.music
+          ? '<button id="playChapter">この曲を演奏</button>'
+          : "") +
         (i < unlocked
           ? '<button class="primary" id="forward">次の話へ</button>'
           : "") +
@@ -202,6 +208,12 @@ export function gallery(s, dialog, save, sound) {
       unlock(sound, s);
       speak("chapter" + i);
     };
+    const playChapter = document.getElementById("playChapter");
+    if (playChapter)
+      playChapter.onclick = () => {
+        selected = "legend";
+        session(s, selected, dialog, save, soundRoom);
+      };
     document.querySelector("#back").onclick = list;
     if (i < unlocked)
       document.querySelector("#forward").onclick = () => read(i + 1);

@@ -1,0 +1,99 @@
+main.legend:is([data-mode="legend"], [data-mode="bonus"]) .lcd {
+  background-image: url(/assets/legend.jpg);
+}
+main.legend .lcd:after {
+  box-shadow:
+    inset 0 0 4cqw #ffa031,
+    inset 0 0 2cqw #ffc827;
+}
+main.legend .frame {
+  background: linear-gradient(
+    127deg,
+    #fff2a1,
+    #c57f29 14%,
+    #fee990 23%,
+    #86482a 47%,
+    #ffef99 68%,
+    #fcd153 74%,
+    #86482a 88%,
+    #ffe9b4
+  );
+}
+main.legend #stage {
+  font-style: italic;
+  color: #ffef84;
+  border-color: #fff388;
+  text-shadow: 0 0 1cqw #ff9539;
+  background: linear-gradient(108deg, #44111f, #760c38);
+}
+main.legend #count {
+  background: linear-gradient(110deg, #980b0f, #30112e);
+  border-color: #ffdb41;
+}
+main.legend .lcd #event:not(:empty) {
+  background: none;
+  inset: auto 0 10.64cqw;
+  font:
+    italic 1000 7.2cqw/1.26 "Arial Black",
+    "Hiragino Sans",
+    sans-serif;
+  letter-spacing: -0.02em;
+  color: #fff693;
+  -webkit-text-stroke: 1.12cqw #a7082f;
+  filter: drop-shadow(0 0.4cqw 0.15cqw #500014);
+  text-shadow: 0 0 3cqw #ff4c00;
+}
+main.legend .lcd:has(#event:not(:empty)) #judge {
+  display: none;
+}
+main.legend .lcd #queued:not(:empty) {
+  top: 9cqw;
+  left: 33cqw;
+}
+#drive:not([hidden]) {
+  position: absolute;
+  right: 13.2cqw;
+  top: 2.4cqw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.56cqw 2.3cqw;
+  background: linear-gradient(110deg, #16061de6, #670d31eb);
+  border: 0.36cqw solid #ffdc6b;
+  border-radius: 1.5cqw;
+  gap: 2.6cqw;
+  transform: skewX(-6deg);
+}
+#driveTotal {
+  font:
+    italic 1000 4.28cqw/1.28 Arial,
+    sans-serif;
+  color: #ffeb75;
+  text-shadow: 0 0 1cqw #ff5151;
+}
+#segments {
+  display: flex;
+  gap: 0.62cqw;
+}
+#segments i {
+  display: block;
+  width: 2.7cqw;
+  height: 3.77cqw;
+  border: 0.3cqw solid #fff8f6ab;
+  transform: skewX(-5deg);
+  background: #100829;
+}
+#segments .clear {
+  background: linear-gradient(#fff7c7, #ffd340 66%, #ff8826);
+  border-color: #ffffc8;
+  box-shadow: 0 0 0.85cqw #ffbe32;
+}
+#segments .active {
+  background: #fe3f7c;
+  box-shadow: 0 0 1.1cqw #ff2871;
+}
+main.legend #drive:has(i:last-child.clear) #segments .clear {
+  background: linear-gradient(to right, #2edfff, #fff);
+  border-color: #e1ffff;
+  box-shadow: 0 0 1cqw #0bdeff;
+}

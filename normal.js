@@ -147,6 +147,6 @@ export function passage(s, role, rng) {
         ? 0.004
         : role === "bell"
           ? 0.078
-          : 0.0754;
+          : 0.076;
   return rng() < power ? "pass" : "";
 }

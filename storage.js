@@ -1,3 +1,4 @@
+import { validLegendRoll, validLegend } from "./legend.js";
 import { timingRange } from "./timing.js";
 import { validScores } from "./chart.js";
 import { validLive, validSummary } from "./results.js";
@@ -73,6 +74,7 @@ function validRoll(roll) {
         "top",
         "hold",
         "prelude",
+        "legend",
         "stamp",
         "boost",
         "premium",
@@ -98,6 +100,7 @@ function normalize(saved) {
   s.movies = library(saved.s);
   s.scores = validScores(saved.s.scores);
   s.timing = timingRange(saved.s.timing);
+  if (!validLegend(s)) throw Error("invalid legend");
   if (!validLive(s)) s.live = null;
   if (
     !Array.isArray(s.lives) ||
@@ -111,7 +114,7 @@ function normalize(saved) {
     !small(s.boost, 36)
   )
     throw Error("invalid zone");
-  if (small(saved.s.read, 7)) s.read = saved.s.read;
+  if (small(saved.s.read, 9)) s.read = saved.s.read;
   s.started = saved.s.started;
   if (!validCue(s.cue) || !validStamp(s.stamps) || !validHold(s.hold))
     throw Error("invalid phase data");
@@ -123,9 +126,16 @@ function normalize(saved) {
     throw Error("invalid lamps");
   if (
     !["", "intro", "main", "st"].includes(s.phase) ||
-    !["", "opening", "premium", "bonus", "double", "episode", "blue"].includes(
-      s.bonusType,
-    )
+    ![
+      "",
+      "opening",
+      "premium",
+      "bonus",
+      "double",
+      "episode",
+      "blue",
+      "legend",
+    ].includes(s.bonusType)
   )
     throw Error("invalid bonus");
   if (typeof s.message !== "string") s.message = "";
@@ -158,6 +168,7 @@ function normalize(saved) {
     "totalOut",
     "top",
     "extra",
+    "legends",
     "forced",
     "best",
     "earned",
@@ -165,7 +176,7 @@ function normalize(saved) {
   ])
     if (!uint(s[name])) throw Error(name);
   if (
-    !["normal", "cz", "rush", "bonus", "extra"].includes(s.mode) ||
+    !["normal", "cz", "rush", "bonus", "extra", "legend"].includes(s.mode) ||
     !centers(s.centers) ||
     !uint(s.setting) ||
     s.setting < 1 ||
@@ -186,6 +197,7 @@ function normalize(saved) {
     const { role, stopped, nav } = s.spin;
     if (
       !validRoll(s.spin) ||
+      !validLegendRoll(s) ||
       typeof role !== "string" ||
       !Object.hasOwn(roles, role) ||
       !centers(s.spin.centers) ||

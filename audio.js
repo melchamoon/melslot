@@ -11,6 +11,7 @@ let ctx, master, music, fx, source, channel, activeMode, target, noise;
 let origin = 0;
 import { tracks } from "./tracks.js";
 export function soundtrack(s) {
+  if (s.legend) return "legend";
   if (s.mode === "extra") return "cz";
   if (s.upper && ["rush", "bonus"].includes(s.mode)) return "upper";
   return s.mode;
@@ -94,22 +95,41 @@ export function syncSound(on, s) {
   if (activeMode === mode || !levels.music) return;
   loopBuffer(mode)
     .then((buffer) => {
-      if (mode !== target || activeMode === mode) return;
-      const now = ctx.currentTime;
-      fadeLoop();
-      channel = ctx.createGain();
-      channel.connect(music);
-      channel.gain.setValueAtTime(0, now);
-      channel.gain.linearRampToValueAtTime(1, now + 0.12);
-      source = ctx.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      source.connect(channel);
-      origin = ctx.currentTime;
-      source.start(origin);
-      activeMode = mode;
+      if (mode === target && activeMode !== mode) playLoop(mode, buffer);
     })
     .catch(() => loops.delete(mode));
+}
+function playLoop(mode, buffer, offset = 0) {
+  const now = ctx.currentTime;
+  fadeLoop();
+  channel = ctx.createGain();
+  channel.connect(music);
+  channel.gain.setValueAtTime(0, now);
+  channel.gain.linearRampToValueAtTime(1, now + 0.12);
+  source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+  source.connect(channel);
+  origin = now - offset;
+  source.start(now, offset % buffer.duration);
+  activeMode = mode;
+}
+// The concert is animated at 144 BPM. Match the decoded track to the
+// picture on first playback and when playback resumes after buffering.
+export function syncDuo(film, isCurrent) {
+  if (!ctx || !master.gain.value || !levels.music || concert) return;
+  target = "legend";
+  loopBuffer("legend")
+    .then((buffer) => {
+      if (!isCurrent() || film.paused || target !== "legend") return;
+      const offset = film.currentTime + (ctx.outputLatency || 0);
+      if (
+        activeMode !== "legend" ||
+        Math.abs(ctx.currentTime - origin - offset) > 0.04
+      )
+        playLoop("legend", buffer, offset);
+    })
+    .catch(() => loops.delete("legend"));
 }
 export function unlock(on, s) {
   if (!on || !window.AudioContext) return;
@@ -212,6 +232,7 @@ export function lever() {
 }
 export function chime(type) {
   const notes = {
+    legend: [659, 988, 1318, 1976, 2637],
     bet: [1318, 1568, 1760],
     cue: [660, 988],
     cancel: [494, 330],
