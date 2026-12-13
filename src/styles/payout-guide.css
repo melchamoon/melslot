@@ -34,7 +34,9 @@
   --sample-tint: #f4a625;
   display: grid;
   grid-template-columns: 53% 1fr;
-  gap: 11px;
+  /* Leave ten full-width glyphs for each hint at 320px, keeping the
+     three-row label and the selection buttons still between taps. */
+  gap: 8px;
   align-items: center;
   padding: 3px 12px 12px;
   border-bottom: 1px solid #ffffff26;
@@ -175,7 +177,7 @@
 }
 .payout-info span {
   min-height: 3lh;
-  text-wrap: pretty;
+  text-wrap: balance;
   color: #e9e5fa;
 }
 

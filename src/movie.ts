@@ -222,7 +222,7 @@ interface Playback {
     track: Music | null;
     rate: number;
     original: boolean;
-    tick: (at: number) => void;
+    watch?: (video: HTMLVideoElement) => void;
   };
   player?: HTMLVideoElement;
   explicit?: boolean;
@@ -282,19 +282,13 @@ export function playMovie(
   film.src = asset("assets/" + clip + ".mp4");
   const cues = scores[clip];
   const play = cues && scoreMovie(cues, original);
-  const follow =
-    score && clip === "session"
-      ? (time: number) => {
-          play?.(time);
-          score.tick(time);
-        }
-      : play;
+  score?.watch?.(film);
   // A fresh ST title is already on the live reels. Only a mid-set return
   // or an explicit preview uses the original encore lettering.
   stopFollowing =
     entrySound === "start" && clip === "encore"
       ? null
-      : followFilm(film, clip, follow);
+      : followFilm(film, clip, play);
   cabinet.classList.toggle(
     "rainbow",
     player === lcdFilm &&

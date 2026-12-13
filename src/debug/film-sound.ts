@@ -15,6 +15,77 @@ interface Playback {
   setlist: GameState["setlist"];
 }
 
+type MediaClock = EventTarget &
+  Pick<
+    HTMLVideoElement,
+    | "currentTime"
+    | "playbackRate"
+    | "paused"
+    | "seeking"
+    | "ended"
+    | "hidden"
+    | "readyState"
+  > & { ownerDocument: EventTarget & Pick<Document, "hidden"> };
+
+// A dropped animation frame must not drop the arrival. The timer only
+// wakes the listener: a stalled video cannot trigger a cue by wall time.
+function listenForLanding(player: MediaClock, play: Action) {
+  const page = player.ownerDocument;
+  const control = new AbortController();
+  const { signal } = control;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let running = false;
+  const remaining = () => sessionLanding - player.currentTime * 1000;
+  function stop() {
+    clearTimeout(timer);
+    control.abort();
+  }
+  function pause() {
+    clearTimeout(timer);
+    running = false;
+    if (remaining() <= 0) stop();
+  }
+  function check() {
+    clearTimeout(timer);
+    if (!running || signal.aborted) return;
+    if (
+      page.hidden ||
+      player.hidden ||
+      player.paused ||
+      player.seeking ||
+      player.ended
+    )
+      return pause();
+    if (player.readyState < 2 || player.playbackRate <= 0) return;
+    const left = remaining();
+    if (left > 0) {
+      timer = setTimeout(check, Math.max(12, left / player.playbackRate));
+      return;
+    }
+    stop();
+    if (left > -320) play();
+  }
+  function begin() {
+    // A seek or a resumed tab may already have crossed the landing.
+    if (!running && remaining() <= 0) return stop();
+    running = true;
+    check();
+  }
+  player.addEventListener("playing", begin, { signal });
+  player.addEventListener("timeupdate", check, { signal });
+  player.addEventListener("ratechange", check, { signal });
+  player.addEventListener("pause", pause, { signal });
+  player.addEventListener("seeking", pause, { signal });
+  page.addEventListener(
+    "visibilitychange",
+    () => {
+      if (page.hidden) pause();
+    },
+    { signal },
+  );
+  return stop;
+}
+
 // These are the *events* the short films introduce. They don't place a
 // wager, alter a bonus, or select the music of the cabinet underneath.
 export function filmScore(clip: Film, audio: Playback) {
@@ -23,7 +94,7 @@ export function filmScore(clip: Film, audio: Playback) {
   let track: Music | null = null;
   let rate = 1;
   let original = false;
-  let flowers = false;
+  let watch: ((player: MediaClock) => void) | undefined;
   switch (clip) {
     case "opening":
     case "finale":
@@ -46,7 +117,15 @@ export function filmScore(clip: Film, audio: Playback) {
     case "session":
       track = "session";
       pending.push(audio.previewSample("reveal"));
-      flowers = true;
+      watch = (player) => {
+        const accent = flowerAccent("session", false);
+        if (accent)
+          pending.push(
+            listenForLanding(player, () => {
+              pending.push(audio.previewSample(accent));
+            }),
+          );
+      };
       break;
     case "live":
     case "encore":
@@ -71,16 +150,8 @@ export function filmScore(clip: Film, audio: Playback) {
     original,
     rate,
     track,
-    tick(seconds: number) {
-      const elapsed = seconds * 1000 - sessionLanding;
-      if (!flowers || elapsed < 0) return;
-      flowers = false;
-      // Seeking or a suspended renderer must not replay an old arrival.
-      const accent = flowerAccent("session", false);
-      if (accent && elapsed < 320) pending.push(audio.previewSample(accent));
-    },
+    watch,
     dispose() {
-      flowers = false;
       for (const release of pending.splice(0)) release();
       stop();
     },

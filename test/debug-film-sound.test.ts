@@ -64,6 +64,7 @@ await test("演出プレビュー18本に現行の曲、ST突入音、大当り�
     const [track, cue] = cases[clip];
     const { score, log } = preview(clip);
     assert.equal(score.track, track, clip);
+    assert.equal(!!score.watch, clip === "session", clip);
     assert.equal(score.original, ["opening", "finale"].includes(clip), clip);
     assert.deepEqual(log, ["open", ...(cue ? [cue] : [])], clip);
     const rate = clip.startsWith("stage-") ? 155 / 120 : 1;
@@ -91,17 +92,44 @@ await test("ライブ開幕・アンコールはSEゼロでSTの実曲に切り�
   }
 });
 
-await test("セッションの試聴では花が揃う実時刻に一度だけ昇格音。停止後とシーク直後には鳴らさない", () => {
-  const landing =
-    Math.max(
-      ...reverseMoves([0, 0, 1], "session").map(({ duration }) => duration),
-    ) / 1000;
-  assert.equal(landing, 1.68);
+function audition() {
   const { score, log } = preview("session");
-  score.tick(landing - 0.001);
+  const page = Object.assign(new EventTarget(), { hidden: false });
+  const video = Object.assign(new EventTarget(), {
+    currentTime: 0,
+    paused: false,
+    seeking: false,
+    ended: false,
+    hidden: false,
+    readyState: 4,
+    playbackRate: 1,
+    ownerDocument: page,
+  });
+  assert.ok(score.watch);
+  score.watch(video);
+  const emit = (event: string) => video.dispatchEvent(new Event(event));
+  emit("playing");
+  return { video, page, emit, score, log };
+}
+
+await test("描画も timeupdate も止まっていても、映像が着地に進んだときだけ一度鳴る", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const landing = Math.max(
+    ...reverseMoves([0, 0, 1], "session").map(({ duration }) => duration),
+  );
+  assert.equal(landing, 1680);
+  const { video, emit, score, log } = audition();
+  video.currentTime = 1.679;
+  t.mock.timers.tick(landing);
   assert.deepEqual(log, ["open", "reveal"]);
-  for (const t of [landing, landing + 0.002, 0, landing]) score.tick(t);
+  video.currentTime = 1.68;
+  t.mock.timers.tick(12);
   assert.deepEqual(log, ["open", "reveal", "rise"]);
+  for (const time of [1.682, 0, 1.68]) {
+    video.currentTime = time;
+    emit("playing");
+    emit("timeupdate");
+  }
   score.dispose();
   assert.deepEqual(log, [
     "open",
@@ -111,11 +139,65 @@ await test("セッションの試聴では花が揃う実時刻に一度だけ�
     "stop:rise",
     "close",
   ]);
-  for (const skip of [false, true]) {
-    const replay = preview("session");
-    if (skip) replay.score.tick(2.4);
-    else replay.score.dispose();
-    replay.score.tick(landing);
-    assert.equal(replay.log.includes("rise"), false);
+});
+
+await test("描画が遅れても動画の通知で補完し、320ms以上遅れた着地は破棄する", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const time of [1.68, 1.999, 2, 2.4]) {
+    const { video, emit, score, log } = audition();
+    video.currentTime = time;
+    emit("timeupdate");
+    video.currentTime = 1.68;
+    emit("timeupdate");
+    t.mock.timers.tick(2000);
+    assert.equal(log.filter((x) => x === "rise").length, time < 2 ? 1 : 0);
+    score.dispose();
   }
+});
+
+await test("離脱・非表示・シーク・一時停止中に通過した着地は復帰後も鳴らさない", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const route of ["close", "hide", "seek", "pause"]) {
+    const { video, page, emit, score, log } = audition();
+    video.currentTime = 1.67;
+    if (route === "close") score.dispose();
+    if (route === "hide") {
+      page.hidden = true;
+      page.dispatchEvent(new Event("visibilitychange"));
+    }
+    if (route === "seek") {
+      video.seeking = true;
+      emit("seeking");
+    }
+    if (route === "pause") {
+      video.paused = true;
+      emit("pause");
+    }
+    video.currentTime = 1.71;
+    emit("timeupdate");
+    t.mock.timers.tick(2000);
+    page.hidden = video.paused = video.seeking = false;
+    page.dispatchEvent(new Event("visibilitychange"));
+    emit("playing");
+    emit("timeupdate");
+    assert.equal(log.includes("rise"), false, route);
+    if (route !== "close") score.dispose();
+  }
+});
+
+await test("一時停止前に未到達なら、復帰後も動画の残り時間に合わせて着地する", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { video, emit, score, log } = audition();
+  video.currentTime = 1;
+  video.paused = true;
+  emit("pause");
+  t.mock.timers.tick(3000);
+  video.paused = false;
+  emit("playing");
+  t.mock.timers.tick(679);
+  assert.deepEqual(log, ["open", "reveal"]);
+  video.currentTime = 1.68;
+  t.mock.timers.tick(1);
+  assert.deepEqual(log, ["open", "reveal", "rise"]);
+  score.dispose();
 });
