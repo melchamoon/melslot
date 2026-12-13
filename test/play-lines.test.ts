@@ -66,7 +66,7 @@ await test("和楽器セッションは先に入った奏者から応答へ。�
     );
   }
 });
-await test("ATはスキルやHOLDに対応、押し順は字幕オフでも優先", () => {
+await test("ATはスキルやHOLDに対応する", () => {
   const rush = { mode: "rush", phase: "main", left: 50 } as const;
   assert.equal(storyBeat(draw(rush, "replay")), undefined);
   assert.equal(storyBeat(draw(rush, "bell")), undefined);
@@ -80,12 +80,24 @@ await test("ATはスキルやHOLDに対応、押し順は字幕オフでも優�
     storyBeat(draw({ ...rush, hold: { ...hold, left: 1 } }, "melon")),
     "hold",
   );
-  const s = draw(
-    { mode: "bonus", left: 90, bonusType: "opening", subtitles: "off" },
-    "bell",
-  );
-  assert.equal(playLine(s).text, "数字の順に叩いて！");
-  assert.equal(storyBeat(s), undefined);
+});
+await test("ボーナスとDUAL DRIVEの押し順は字幕の有無にかかわらず会話を出さない", () => {
+  for (const subtitles of ["on", "off"] as const) {
+    for (const flag of ["at", "bonus", "legend"] as const) {
+      const s = initial();
+      s.subtitles = subtitles;
+      assert(start(s, flag, () => 0.98));
+      for (const i of [0, 1, 2]) assert(stop(s, i));
+      assert(start(s, "bell", () => 0.95));
+      assert(s.spin?.nav);
+      for (const i of s.spin.nav) {
+        assert.equal(storyBeat(s), undefined);
+        assert.equal(playLine(s).text, "");
+        assert.equal(playLine(s).speaker, "");
+        stop(s, i);
+      }
+    }
+  }
 });
 await test("DUAL DRIVEはリプレイやレア役、専用ボーナスは上乗せ時だけ", () => {
   const bonus = { mode: "bonus", bonusType: "legend", left: 100 } as const;

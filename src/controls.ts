@@ -6,6 +6,45 @@ import type { Spin, GameState } from "./engine/types.ts";
 export function nextReel(spin: Spin) {
   return (spin.nav || [0, 1, 2]).find((i) => !spin.stopped.includes(i));
 }
+// The buttons and LCD share one stop order. Keep the original numbers even
+// when the player stops a reel out of order or reloads between stops.
+export function paintStops(
+  s: GameState,
+  stops: HTMLButtonElement[],
+  blocked: boolean,
+) {
+  const spin = blocked ? null : s.spin;
+  const next = spin?.nav ? nextReel(spin) : undefined;
+  const order = $("bonusOrder");
+  const digits = order.querySelectorAll("span");
+  order.hidden =
+    next === undefined || (s.mode !== "bonus" && s.mode !== "legend");
+  if (!order.hidden && spin?.nav) {
+    const remaining = spin.nav.filter((i) => !spin.stopped.includes(i));
+    order.setAttribute(
+      "aria-label",
+      "停止順 " + remaining.map((i) => ["左", "中", "右"][i]).join("、"),
+    );
+  } else order.removeAttribute("aria-label");
+
+  stops.forEach((button, i) => {
+    button.disabled = !spin || spin.stopped.includes(i);
+    const number =
+      !button.disabled && spin?.nav ? String(spin.nav.indexOf(i) + 1) : "";
+    if (number) button.dataset.nav = number;
+    else delete button.dataset.nav;
+    button.classList.toggle("next", next === i);
+
+    const digit = digits[i];
+    digit.hidden = order.hidden || !number;
+    digit.classList.toggle("next", !digit.hidden && next === i);
+    if (digit.hidden) delete digit.dataset.nav;
+    else digit.dataset.nav = number;
+    const text = digit.hidden ? "" : number;
+    if (digit.textContent !== text) digit.textContent = text;
+  });
+}
+
 export function buttonAction(
   s: GameState,
   { auto, movie }: { auto: boolean; movie: boolean },

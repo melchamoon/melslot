@@ -156,7 +156,7 @@ const practiceLines = [
 ];
 export function playLine(s: GameState): Line {
   const spin = s.spin;
-  if (spin?.nav) return line("数字の順に叩いて！");
+  if (spin?.nav) return line();
   if (s.subtitles === "off" || songEnded(s)) return line();
   const change = practiceChange(s);
   if (change)

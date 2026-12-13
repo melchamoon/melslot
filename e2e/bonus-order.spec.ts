@@ -1,0 +1,200 @@
+import type { Page } from "@playwright/test";
+import { initial, start, stop } from "../src/engine/game.ts";
+import type { Flag, GameState } from "../src/engine/types.ts";
+import { forceNext } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+
+function play(s: GameState, flag: Flag) {
+  expect(start(s, flag, () => 0.92)).toBe(true);
+  for (const i of s.spin!.nav ?? [0, 1, 2]) expect(stop(s, i)).toBe(true);
+}
+
+async function resume(page: Page, state: GameState) {
+  await page.addInitScript((s) => {
+    if (!localStorage.getItem("melslot.v1"))
+      localStorage.setItem(
+        "melslot.v1",
+        JSON.stringify({ s, levels: {}, sound: false }),
+      );
+  }, state);
+  await page.goto("/");
+  await expect(page.locator(".stops button:enabled")).toHaveCount(3);
+}
+
+// Use the physical reels as the reference, not a nominal third of the LCD.
+// The two frames have different widths, and the reel window has gaps.
+function placement(lcd: HTMLElement) {
+  const screen = lcd.getBoundingClientRect();
+  const reels = document.querySelectorAll("#reels > .reel");
+  const digits = lcd.querySelectorAll("#bonusOrder > span");
+  const problems: string[] = [];
+  digits.forEach((digit, i) => {
+    const a = digit.getBoundingClientRect();
+    const b = reels[i].getBoundingClientRect();
+    const shift = (a.left + a.right - b.left - b.right) / 2;
+    if (Math.abs(shift) > 2) problems.push(i + ": center off by " + shift);
+    if (a.top < screen.top || a.bottom > screen.bottom || a.bottom > b.top)
+      problems.push(i + ": outside LCD");
+    if (!a.width || !a.height || a.left < b.left || a.right > b.right)
+      problems.push(i + ": outside reel column");
+  });
+  return problems;
+}
+
+async function checkOrder(page: Page, order: number[], stopped: number[] = []) {
+  const next = order.find((i) => !stopped.includes(i));
+  const expected = [0, 1, 2].map((i) => ({
+    nav: stopped.includes(i) ? null : String(order.indexOf(i) + 1),
+    next: next === i,
+    active: !stopped.includes(i),
+  }));
+  const digits = page.locator(".lcd #bonusOrder > span");
+  await expect(digits).toHaveText(expected.map(({ nav }) => nav ?? ""));
+  expect(
+    await digits.evaluateAll((nodes) =>
+      nodes.map((n) => ({
+        nav: n.getAttribute("data-nav"),
+        next: n.classList.contains("next"),
+        active:
+          !!n.getBoundingClientRect().height &&
+          getComputedStyle(n).visibility === "visible",
+      })),
+    ),
+  ).toEqual(expected);
+  expect(
+    await page.locator(".stops button").evaluateAll((nodes) =>
+      nodes.map((n) => ({
+        nav: n.getAttribute("data-nav"),
+        next: n.classList.contains("next"),
+        active: !n.matches(":disabled"),
+      })),
+    ),
+  ).toEqual(expected);
+  await expect(page.locator(".lyric")).toBeEmpty();
+}
+
+// Six distinct engine draws, with the expected physical stop order independent
+// of the CSS, saved navigation and whatever the stop buttons show.
+const variants = [
+  ["at", "123", 320, 568],
+  ["bonus", "132", 390, 844],
+  ["double", "213", 430, 932],
+  ["episode", "231", 1440, 940],
+  ["blue", "312", 320, 640],
+  ["premium", "321", 390, 844],
+] as const;
+for (const [index, [flag, keys, width, height]] of variants.entries()) {
+  test(`${flag}・${width}pxで押し順${keys}を各リールの真上に表示し、停止済みだけ消す`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const s = initial();
+    s.moviesMode = "off";
+    if (index % 2) s.subtitles = "off";
+    play(s, flag);
+    if (index % 2) play(s, "common");
+    const order = keys.split("").map((key) => Number(key) - 1);
+    expect(start(s, "bell", () => (index + 0.5) / 6)).toBe(true);
+    expect(s.spin?.nav).toEqual(order);
+    await resume(page, s);
+    const notice = page.locator("#awardArt[data-confirmed]");
+    if (s.bonusNotice) await expect(notice).toBeVisible();
+    else await expect(notice).toBeHidden();
+    if (s.attack) await expect(page.locator("#attack")).toBeVisible();
+    await checkOrder(page, order);
+    await expect
+      .poll(() => page.locator(".lcd").evaluate(placement))
+      .toEqual([]);
+    const stopped: number[] = [];
+    for (const reel of order) {
+      await page.locator(".stops button").nth(reel).click();
+      stopped.push(reel);
+      if (stopped.length < 3) await checkOrder(page, order, stopped);
+    }
+    await expect(page.locator("#bonusOrder")).toBeHidden();
+    await expect(page.locator("#pay")).toHaveText("15");
+  });
+}
+
+test("押し間違いと再読込でも残った数字を振り直さず、次の停止先を示す", async ({
+  page,
+}) => {
+  const s = initial();
+  play(s, "at");
+  play(s, "common");
+  start(s, "bell", () => 0.58);
+  const order = [1, 2, 0];
+  expect(s.spin?.nav).toEqual(order);
+  await resume(page, s);
+  await page.locator(".reel").nth(2).click();
+  await checkOrder(page, order, [2]);
+  await page.reload();
+  await checkOrder(page, order, [2]);
+  await page.keyboard.press("3");
+  await checkOrder(page, order, [2]);
+  await page.click("#lowerPanel");
+  await checkOrder(page, order, [2, 1]);
+  await page.click("#lowerPanel");
+  await expect(page.locator("#bonusOrder")).toBeHidden();
+  await expect(page.locator("#pay")).toHaveText("0");
+});
+
+test("逆回転を終えてから確定画にナビを重ね、右下がりベルでは出さない", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await forceNext(page, "bonus");
+  for (let i = 0; i < 4; i++) await page.click("#lowerPanel");
+  await forceNext(page, "bell");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("#bonusOrder")).toBeHidden();
+  await expect(page.locator(".stops button:enabled")).toHaveCount(0);
+  await page.click("#lowerPanel");
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await expect(page.locator("#bonusOrder > span:visible")).toHaveCount(3);
+  for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
+  await expect(page.locator("#bonusOrder")).toBeHidden();
+  await forceNext(page, "common");
+  await page.click("#lowerPanel");
+  await expect(page.locator("main")).toHaveAttribute("data-mode", "bonus");
+  await expect(page.locator("#bonusOrder")).toBeHidden();
+  await expect(page.locator(".stops button:enabled")).toHaveCount(3);
+  await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
+});
+
+test("DUAL DRIVEとDUAL BONUSは共に押し順を表示する", async ({ page }) => {
+  const s = initial();
+  s.moviesMode = "off";
+  play(s, "legend");
+  start(s, "bell", () => 0.92);
+  await resume(page, s);
+  await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
+  await checkOrder(page, [2, 1, 0]);
+  for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
+  for (let i = 0; i < 6; i++) {
+    await forceNext(page, "common");
+    for (let j = 0; j < 4; j++) await page.click("#lowerPanel");
+  }
+  await forceNext(page, "bell");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
+  await expect(page.locator("#bonusOrder > span:visible")).toHaveCount(3);
+  await expect(page.locator(".lyric")).toBeEmpty();
+});
+
+test("通常とATのベルはナビを表示しない", async ({ page }) => {
+  await page.goto("/");
+  for (const mode of ["normal", "rush"]) {
+    if (mode === "rush") {
+      await forceNext(page, "hold");
+      for (let i = 0; i < 4; i++) await page.click("#lowerPanel");
+    }
+    await forceNext(page, "bell");
+    await page.click("#lowerPanel");
+    await expect(page.locator("main")).toHaveAttribute("data-mode", mode);
+    await expect(page.locator("#bonusOrder")).toBeHidden();
+    await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
+    for (const key of "123") await page.keyboard.press(key);
+  }
+});

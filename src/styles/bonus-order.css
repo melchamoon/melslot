@@ -1,0 +1,125 @@
+/* A reel pitch is one third of the frame minus one gap. The LCD has
+   its own container, so translate from cabinet width to screen width. */
+#bonusOrder:not([hidden]) {
+  position: absolute;
+  z-index: 7;
+  pointer-events: none;
+  inset: auto 0 2.2cqw;
+  margin-inline: auto;
+  width: calc(100% * (var(--reel-frame) - var(--reel-gap)) / var(--lcd-width));
+  height: 10cqw;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  justify-items: center;
+}
+#bonusOrder span {
+  --rim: linear-gradient(#d7f0ff 8%, #54839d 56%, #97def9 94%);
+  --enamel: linear-gradient(#224d70 3%, #122d4e 48%, #031936 49%, #153256 88%);
+  --metal: #bcdeef;
+  --edge: #062138;
+  position: relative;
+  isolation: isolate;
+  grid-row: 1;
+  place-self: center;
+  min-width: 14cqw;
+  color: var(--metal);
+  text-align: center;
+  padding-right: 0.55cqw;
+  padding-bottom: 1.2cqw;
+  font:
+    italic 1000 8.9cqw/8.8cqw "Arial Black",
+    Arial,
+    sans-serif;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.85cqw var(--edge);
+  text-shadow: 0 0.55cqw var(--edge);
+  filter: drop-shadow(0 0.4cqw 0.3cqw #080415d9);
+}
+#bonusOrder span:nth-child(1) {
+  grid-column: 1;
+}
+#bonusOrder span:nth-child(2) {
+  grid-column: 2;
+}
+#bonusOrder span:nth-child(3) {
+  grid-column: 3;
+}
+#bonusOrder span::before,
+#bonusOrder span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rim);
+  clip-path: polygon(0 0, 100% 0, 88% 75%, 50% 100%, 12% 75%);
+}
+#bonusOrder span::after {
+  inset: 0.43cqw 0.65cqw 0.62cqw;
+  background: var(--enamel);
+}
+#bonusOrder .next {
+  --rim: linear-gradient(120deg, #ed940d, #fffca9 28%, white 56%, #ffc655 83%);
+  --enamel: linear-gradient(#b93710, #e85c09 44%, #a31a06 47%, #ff9700 90%);
+  --metal: #ffffca;
+  --edge: #762103;
+  min-width: 17.2cqw;
+  font-size: 9.8cqw;
+  filter: drop-shadow(0 0.42cqw 0.3cqw #310d0d)
+    drop-shadow(0 0 0.95cqw #ffca46d9);
+}
+.lcd:has(#bonusOrder:not([hidden])) :is(#giftTrack, #skills):not([hidden]) {
+  bottom: 13.6cqw;
+}
+
+/* Reserve the lower strip even during a bonus announcement. Keep the
+   PUSH button and its running total on one row above the numbers. */
+.lcd:has(#bonusOrder:not([hidden])) #awardArt[data-confirmed] {
+  --title-base: 12.3cqw;
+}
+.lcd:has(#bonusOrder:not([hidden])) #awardArt[data-confirmed] span {
+  font-size: 9.65cqw;
+}
+.lcd:has(#bonusOrder:not([hidden])) #awardArt[data-confirmed] > img {
+  translate: 0 -3.2cqw;
+}
+.lcd:has(#awardArt[data-confirmed]:not([hidden])) #bonusOrder {
+  bottom: 1.45cqw;
+}
+.lcd:has(#bonusOrder:not([hidden])):has(#attack:not([hidden]))
+  #awardArt[data-confirmed] {
+  --title-base: 21.2cqw;
+}
+.lcd:has(#bonusOrder:not([hidden])):has(#attack:not([hidden]))
+  #awardArt[data-confirmed]
+  span {
+  font-size: 8.25cqw;
+}
+.lcd:has(#bonusOrder:not([hidden])):has(#attack:not([hidden]))
+  #awardArt[data-confirmed]
+  > img {
+  translate: 0 -7.8cqw;
+}
+.lcd:has(#bonusOrder:not([hidden])) #attack:not([hidden]) {
+  inset: auto 0 11.8cqw;
+  grid-template-columns: 1fr 27cqw 22cqw;
+  grid-template-rows: 1fr;
+  height: 8.4cqw;
+  gap: 1cqw;
+  padding: 0 1.9cqw;
+  border-block: 0.28cqw solid #ffdf91;
+}
+.lcd:has(#bonusOrder:not([hidden])) #attack #note {
+  grid-area: 1 / 2;
+  font-size: 3.52cqw;
+  white-space: nowrap;
+}
+.lcd:has(#bonusOrder:not([hidden])) #attack #prompt {
+  grid-area: 1 / 3;
+  width: 21cqw;
+  line-height: 5.5cqw;
+  font-size: 3.05cqw;
+}
+.lcd:has(#bonusOrder:not([hidden])) #attack #chords i {
+  width: 5.4cqw;
+  font-size: 2.95cqw;
+}

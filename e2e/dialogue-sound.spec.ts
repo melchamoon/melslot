@@ -188,7 +188,8 @@ test("押し順ナビと演出結果は無音。続けて話者を切り替え�
   for (const key of "132") await page.keyboard.press(key);
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
-  await expect(page.locator(".lyric")).toHaveText("数字の順に叩いて！");
+  await expect(page.locator('#bonusOrder > [data-nav="1"].next')).toBeVisible();
+  await expect(page.locator(".lyric")).toBeEmpty();
   for (const key of "123") await page.keyboard.press(key);
   await played(page, 0);
   await talk(page);

@@ -171,6 +171,7 @@ test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビ�
   play(nav, "common");
   start(nav, "bell", () => 0.93);
   await load(page, nav);
-  await expect(line).toHaveText("数字の順に叩いて！");
+  await expect(page.locator("#bonusOrder > span")).toHaveText(["3", "2", "1"]);
+  await expect(line).toBeEmpty();
   await expect(portrait).toHaveCount(0);
 });

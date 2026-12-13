@@ -23,6 +23,7 @@ import {
   strikeLever,
   buttonAction,
   paintControls,
+  paintStops,
   nextReel,
   feedback,
 } from "./controls.ts";
@@ -231,19 +232,9 @@ function update() {
       speed > 1 ||
       (s.spin?.verdict?.won && !s.spin.stopped.length) === true,
   );
-  stops.forEach((b, i) => {
-    const running =
-      !reveal.active && !showing() && !!s.spin && !s.spin.stopped.includes(i);
-    b.disabled = !running;
-    if (s.spin?.nav && running)
-      b.dataset.nav = String(s.spin.nav.indexOf(i) + 1);
-    else delete b.dataset.nav;
-    b.classList.toggle(
-      "next",
-      running && !!s.spin?.nav && nextReel(s.spin) === i,
-    );
-    if (!reveal.active) drawReel(s, reels[i], i, running);
-  });
+  paintStops(s, stops, reveal.active || showing());
+  if (!reveal.active)
+    reels.forEach((el, i) => drawReel(s, el, i, !stops[i].disabled));
   paintControls(action());
   const next = debug?.refresh({ lock });
   if (next !== undefined && !$("panel").open && !showing() && !reveal.active)

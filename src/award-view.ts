@@ -12,6 +12,7 @@ import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import { symbolSource } from "./symbols.ts";
 import "./styles/award-view.css";
 import "./styles/bonus-notice.css";
+import "./styles/bonus-order.css";
 
 type Win = Extract<Verdict, { won: true }>;
 interface Card {

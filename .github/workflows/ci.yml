@@ -34,5 +34,5 @@ jobs:
           e2e/debug-draw.spec.ts e2e/credits.spec.ts e2e/scene-change.spec.ts e2e/reels.spec.ts
           e2e/suspense.spec.ts e2e/award-view.spec.ts e2e/failure.spec.ts e2e/speech-motion.spec.ts
           e2e/slot-samples.spec.ts e2e/dialogue-sound.spec.ts e2e/award-sound.spec.ts e2e/zone-music.spec.ts
-          e2e/bonus-sound.spec.ts e2e/bonus-result.spec.ts
+          e2e/bonus-sound.spec.ts e2e/bonus-result.spec.ts e2e/bonus-order.spec.ts
           e2e/session-sound.spec.ts
