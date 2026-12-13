@@ -91,7 +91,13 @@ for (const [points, flag, rate, total, level, marks] of [
       const meter = page.locator("#points b");
       const anchor = await meter.boundingBox();
       await stopAll(page, s);
-      await expect(meter).toHaveText(total + "/1000 pt");
+      await expect(meter).toHaveText(
+        total === 1000 ? "MAX" : total + "/1000 pt",
+      );
+      if (level === "full") {
+        await expect(meter).toHaveCSS("animation-name", "none");
+        await expect(meter).not.toHaveCSS("text-shadow", "none");
+      }
       await expect(page.locator("#pointGain[data-flight]")).toHaveText(
         "+" + (total - points),
       );

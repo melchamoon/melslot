@@ -122,6 +122,53 @@ test("第3停止で初めて金色の加算分を表示。押し順・ギフト�
   await expect(total).toHaveText("100/1000 pt");
 });
 
+test("満タンのMAXは第3停止で一度だけ現れ、加算・再読込・次のナビでも位置と光が一定", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const order = await prepare(page, "bonus", "bell", { points: 995 });
+  const meter = page.getByRole("meter", { name: "ライブポイント" });
+  const label = meter.locator("b");
+  const gain = page.locator("#pointGain");
+  const nav = page.locator("#bonusOrder");
+  const lcd = page.locator(".lcd");
+  await expect(nav).toBeVisible();
+  await expect(label).toHaveText("995/1000 pt");
+  const anchor = await label.boundingBox();
+  await press(page, order.slice(0, 2));
+  await expect(meter).toHaveText("995/1000 pt");
+  await press(page, order.slice(2));
+  await expect(gain).toHaveText("+5");
+  expect(await lcd.evaluate(conflicts)).toEqual([]);
+  expect(await saved(page)).toMatchObject({ points: 1000, pay: 15 });
+  await expect(label).not.toHaveCSS("text-shadow", "none");
+  const glow = await label.evaluate((el) => getComputedStyle(el).textShadow);
+  const steady = async () => {
+    await expect(meter).toHaveText("MAX");
+    await expect(label).toHaveText("MAX");
+    await expect(meter).toHaveAttribute("aria-valuenow", "1000");
+    await expect(label).toHaveCSS("text-shadow", glow);
+    await expect(label).toHaveCSS("animation-name", "none");
+    expect(await label.boundingBox()).toEqual(anchor);
+  };
+  await steady();
+  await page.clock.runFor(1050);
+  await expect(gain).toHaveCount(0);
+  await steady();
+  await page.reload();
+  await expect(gain).toHaveCount(0);
+  await steady();
+  await page.keyboard.press("Space");
+  await expect(nav).toBeVisible();
+  await expect(nav.locator("[data-nav]")).toHaveCount(3);
+  await steady();
+  const orderArea = (await nav.boundingBox())!;
+  expect(orderArea.y + orderArea.height).toBeLessThan(anchor!.y);
+  await press(page, (await saved(page)).spin!.nav!);
+  await expect(gain).toHaveCount(0);
+  await steady();
+});
+
 test("最終ゲームの差分はMAX開封と共存し、上限消費後の保存や再読込で繰り返さない", async ({
   page,
 }, info) => {
@@ -180,7 +227,9 @@ test("上限・ハズレ・プロローグでは加算表示を作らない", as
     const order = await prepare(page, kind, role, { points });
     await press(page, order);
     await expect(page.locator("#pointGain")).toHaveCount(0);
-    await expect(page.locator("#points")).toHaveText(points + "/1000 pt");
+    await expect(page.locator("#points")).toHaveText(
+      points === 1000 ? "MAX" : points + "/1000 pt",
+    );
   }
 });
 

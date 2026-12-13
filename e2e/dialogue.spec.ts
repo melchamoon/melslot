@@ -50,7 +50,8 @@ test("通常時のベルとリプレイ、CZの対象外の役で演出を足さ
     path: "test-results/" + info.project.name + "/reply.png",
   });
   await page.keyboard.press("3");
-  await expect(lyric).toBeEmpty();
+  await expect(lyric).toHaveText(reply);
+  await expect(lyric.locator("img")).toBeVisible();
   await session("extra", "bell");
   await expect(lyric).toBeEmpty();
   await finish();
@@ -58,4 +59,21 @@ test("通常時のベルとリプレイ、CZの対象外の役で演出を足さ
   await expect(lyric).not.toBeEmpty();
   await expect(page.locator("#accent")).toHaveCount(0);
   await finish();
+
+  // A deciding stop must clear even a real reply, not leave it under the result.
+  await forceDetails(page, "high", {
+    result: "fail",
+    role: "replay",
+    lock: "0",
+  });
+  await page.click("#lowerPanel");
+  await page.keyboard.press("1");
+  await page.keyboard.press("3");
+  await expect(lyric.locator("img")).toBeVisible();
+  await page.keyboard.press("2");
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(lyric).toBeEmpty();
+  await page.click("#lowerPanel");
+  await expect(page.locator("#failure")).toBeVisible();
+  await expect(lyric).toBeEmpty();
 });

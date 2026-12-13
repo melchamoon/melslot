@@ -1,9 +1,35 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { GameState, Role } from "../src/engine/types.ts";
-import { initial, start, stop } from "../src/engine/game.ts";
-import { playLine, storyBeat } from "../src/play-lines.ts";
+import { initial, maxBet, start, stop } from "../src/engine/game.ts";
+import {
+  closingReply,
+  keepReply,
+  playLine,
+  storyBeat,
+} from "../src/play-lines.ts";
 import { screenPlace } from "../src/story.ts";
+import { prepareCZ } from "../src/engine/session-cz.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+import {
+  beforeSettlement,
+  displayedScene,
+  holdScene,
+} from "../src/scene-view.ts";
+import { malformed, snapshot } from "./support.ts";
+
+function restored(s: GameState) {
+  return readTransfer(writeTransfer(snapshot(s))).s;
+}
+
+function third(s: GameState, key: number) {
+  const before = beforeSettlement(s);
+  const reply = closingReply(s);
+  assert(stop(s, key));
+  holdScene(s, before);
+  keepReply(s, reply);
+  return playLine(displayedScene(s));
+}
 
 function draw(state: Partial<GameState>, role: Role, roll = 0.975) {
   const s = { ...initial(), ...state };
@@ -175,7 +201,7 @@ await test("DUAL DRIVEはリプレイやレア役、専用ボーナスは上乗�
     assert.equal(!!storyBeat(s), Boolean(s.spin?.value));
   }
 });
-await test("会話はレバーと第2停止で交代し、第3停止で終わる。抽選を変えない", () => {
+await test("レバーと第2停止で話者が交代。第3停止は同じ返事を保ち、抽選を変えない", () => {
   const s = draw({ mode: "cz", left: 5 }, "cherry");
   const old = structuredClone(s);
   const a = playLine(s);
@@ -191,6 +217,129 @@ await test("会話はレバーと第2停止で交代し、第3停止で終わる
   s.subtitles = "off";
   assert.equal(playLine(s).text, "");
   s.subtitles = "on";
-  stop(s, 0);
-  assert.equal(playLine(s).text, "");
+  const withoutSpeech = structuredClone(s);
+  assert(stop(withoutSpeech, 0));
+  assert.deepEqual(third(s, 0), b);
+  assert.deepEqual(playLine(restored(s)), b);
+  const absent = structuredClone(s);
+  delete absent.reply;
+  assert.deepEqual(absent, withoutSpeech);
+});
+
+await test("通常の一言は全停止・BET・再読込まで。次の静かなレバーには残さない", () => {
+  const s = draw({ games: 4, since: 4 }, "miss");
+  const lead = playLine(s);
+  assert.equal(lead.text, "次の曲はツーバスだよ。");
+  for (const i of [2, 0]) {
+    assert(stop(s, i));
+    assert.deepEqual(playLine(s), lead);
+  }
+  assert.deepEqual(third(s, 1), lead);
+  assert(maxBet(s));
+  const saved = restored(s);
+  assert.deepEqual(playLine(saved), lead);
+  saved.subtitles = "off";
+  assert.equal(playLine(saved).text, "");
+  saved.subtitles = "on";
+  assert.deepEqual(playLine(saved), lead);
+  assert(start(saved, "bell", () => 0.98));
+  assert.equal(playLine(saved).text, "");
+  for (const i of [0, 1]) assert(stop(saved, i));
+  assert.equal(third(saved, 2).text, "");
+  assert.equal(restored(saved).reply, undefined);
+});
+
+await test("練習中の一言・楽屋・ST・和楽器で二人目の表情と強調を精算後も保つ", () => {
+  const training = {
+    track: "drum",
+    left: 7,
+    prize: "",
+    course: { target: 8, route: "short", marks: [0] },
+  } satisfies NonNullable<GameState["cue"]>;
+  const cases = [
+    draw({ cue: training }, "miss"),
+    draw({ cue: training }, "melon"),
+    draw({ boost: 10, boostView: "stage", games: 3, since: 90 }, "cherry"),
+    draw({ mode: "rush", phase: "main", left: 36 }, "melon"),
+    draw({ mode: "rush", phase: "st", left: 9 }, "melon"),
+    draw({ mode: "extra", left: 6 }, "replay"),
+    draw({ mode: "extra", left: 6 }, "cherry"),
+    draw({ games: 8, since: 9 }, "miss"),
+  ];
+  for (const s of cases) {
+    for (const i of [1, 2]) assert(stop(s, i));
+    const reply = playLine(s);
+    assert(reply.speaker);
+    const resumed = restored(s);
+    assert.deepEqual(third(resumed, 0), reply);
+    assert.deepEqual(playLine(displayedScene(restored(resumed))), reply);
+  }
+});
+
+await test("超セッションの赤い返事は赤のまま。LOCK・当落・V確定・加算結果の上に重ねない", () => {
+  for (const lock of [0, 1, 2, 3] as const) {
+    const s = initial();
+    prepareCZ(s, {
+      kind: "high",
+      game: 2,
+      result: "miss",
+      lock,
+      actor: "N",
+      color: "green",
+    });
+    assert(start(s, "cherry", () => 0.98));
+    assert(stop(s, 2));
+    assert(stop(s, 0));
+    const reply = playLine(s);
+    assert(reply.strong);
+    const final = third(s, 1);
+    if (lock === 3) assert.equal(final.text, "");
+    else {
+      assert.deepEqual(final, reply);
+      assert.deepEqual(playLine(restored(s)), reply);
+    }
+  }
+  for (const s of [
+    draw({ mode: "cz", left: 1 }, "bell"),
+    draw({ mode: "cz", left: 5 }, "cherry", 0.5),
+    draw({ mode: "rush", phase: "st", left: 7 }, "strong"),
+    draw(
+      {
+        mode: "legend",
+        left: 6,
+        legend: { total: 100, gains: 1, value: 0, plus: false },
+      },
+      "replay",
+    ),
+  ]) {
+    assert(stop(s, 0));
+    assert(stop(s, 1));
+    assert(playLine(s).text);
+    assert.equal(third(s, 2).text, "");
+    assert.equal(s.reply, undefined);
+  }
+});
+
+await test("別ゲームや台本にないセリフは復元せず、保存済みの精算値は維持する", () => {
+  const s = draw({ games: 4, since: 4 }, "miss");
+  assert(stop(s, 0));
+  assert(stop(s, 1));
+  third(s, 2);
+  assert(s.reply);
+  for (const patch of [
+    { text: "<strong>追加のメッセージ</strong>" },
+    { game: s.games - 1 },
+    { strong: "true" },
+  ]) {
+    const saved: GameState = readTransfer(
+      malformed({
+        ...snapshot(s),
+        s: { ...s, reply: { ...s.reply, ...patch } },
+      }),
+    ).s;
+    assert.equal(saved.coins, s.coins);
+    assert.equal(saved.games, s.games);
+    assert.equal(saved.reply, undefined);
+    assert.equal(playLine(saved).text, "");
+  }
 });

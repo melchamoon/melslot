@@ -201,10 +201,12 @@ test("話し続ける間は枠を保ち、心情の変化で内側だけを傾�
   const actor = page.locator(face);
   await load(page, backstage(4));
   const first = await image.elementHandle();
-  await page.keyboard.press("1");
-  await expect(page.locator(box)).toHaveText("足音がこっちに！");
-  expect(await first.evaluate((el) => el.isConnected)).toBe(true);
-  expect(await events()).toEqual([]);
+  for (const key of "123") {
+    await page.keyboard.press(key);
+    await expect(page.locator(box)).toHaveText("足音がこっちに！");
+    expect(await first.evaluate((el) => el.isConnected)).toBe(true);
+    expect(await events()).toEqual([]);
+  }
   await load(page, park("red", 6));
   const before = await image.elementHandle();
   await page.keyboard.press("1");

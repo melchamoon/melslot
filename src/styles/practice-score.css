@@ -19,6 +19,16 @@
   background: none;
   animation: none;
   isolation: isolate;
+  /* Fit the badge between the stage header and the raised portrait.
+     The second row of lamps lifts the dialogue by another 4.9cqw. */
+  &:has(~ .lyric:not(:empty)) {
+    --strike: 1.06;
+    top: 24%;
+    transform: skew(-8deg) rotate(-3deg) scale(0.92);
+  }
+  #practiceBoard.double ~ &:has(~ .lyric:not(:empty)) {
+    top: 16.8%;
+  }
   &::before,
   &::after {
     position: absolute;
@@ -188,7 +198,7 @@
   from {
     opacity: 0;
     translate: 8% -5%;
-    scale: 1.28;
+    scale: var(--strike, 1.28);
   }
   38% {
     opacity: 1;

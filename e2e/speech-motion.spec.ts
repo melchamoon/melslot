@@ -40,10 +40,10 @@ async function frame(page: Page, ms: number) {
     };
   }, ms);
 }
-async function talk(page: Page) {
+async function talk(page: Page, role = "replay") {
   await forceDetails(page, "high", {
     result: "miss",
-    role: "replay",
+    role,
     lock: "0",
   });
   await page.click("#lowerPanel");
@@ -59,7 +59,7 @@ test("顔と吹き出しを交代時だけ左右からフェード。第1停止�
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await talk(page);
+  await talk(page, "cherry");
   const roots = page.locator(".lcd");
   for (const speaker of [1, 2]) {
     expect(await count(page)).toBe(speaker);
@@ -90,8 +90,25 @@ test("顔と吹き出しを交代時だけ左右からフェード。第1停止�
       );
     }
   }
+  const reply = page.locator(".lyric");
+  const face = reply.locator("b");
+  const reference = await face.elementHandle();
+  const describe = () =>
+    reply.evaluate((el) => ({
+      words: el.textContent,
+      actor: el.getAttribute("data-actor"),
+      mood: el.querySelector("b")?.dataset.expression,
+      color: getComputedStyle(el).color,
+    }));
+  const spoken = await describe();
+  expect(spoken.color).toBe("rgb(146, 21, 49)");
+  await page.keyboard.press("3");
+  expect(await describe()).toEqual(spoken);
+  expect(await reference.evaluate((el) => el.isConnected)).toBe(true);
+  expect(await count(page)).toBe(2);
   await page.reload();
   await expect(page.locator(".lyric img")).toBeVisible();
+  expect(await describe()).toEqual(spoken);
   expect(await count(page)).toBe(0);
 });
 test("動画の字幕は1回だけフェード。スキップで話者ごと消える", async ({

@@ -1,4 +1,6 @@
 import type { GameState, Role } from "./engine/types.ts";
+import { latest } from "./engine/results.ts";
+import { playingResult } from "./verdict-still.ts";
 import { gameZone } from "./engine/zone.ts";
 import { inPractice, practiceChange, songEnded } from "./engine/practice.ts";
 import { level } from "./engine/rush.ts";
@@ -164,6 +166,59 @@ const practiceLines = [
   ["まずは片足ずつ。", "今度は両足で！", "次はタム回し。", "通しで叩くよ！"],
   ["ピックは浅く。", "オルタに切り替え！", "ここから三連！", "あとは本番！"],
 ];
+// These exchanges need information from the spin (including missed roles)
+// that is gone after settlement. Re-read the speaker from the published
+// script so an old or edited save cannot add text to the screen.
+const speakers = new Map<string, Speaker>();
+for (const scene of Object.values(scenes))
+  for (const [lead, , reply] of scene)
+    speakers.set(reply, lead === "M" ? "N" : "M");
+for (const location of Object.values(cues))
+  for (const [lead, words, reply] of location)
+    speakers.set(reply ?? words, reply ? (lead === "M" ? "N" : "M") : lead);
+for (const [i, practice] of practiceLines.entries())
+  for (const words of practice) speakers.set(words, i ? "N" : "M");
+
+export function closingReply(s: GameState): GameState["reply"] {
+  const spin = s.spin;
+  if (
+    spin?.stopped.length !== 2 ||
+    (spin.lock === 3 && s.moviesMode !== "off") ||
+    playingResult(s) ||
+    s.judge ||
+    s.amount
+  )
+    return undefined;
+  const { text, speaker, strong } = playLine(s);
+  if (!speaker || speakers.get(text) !== speaker) return undefined;
+  return { game: s.games + 1, text, strong };
+}
+
+export function keepReply(s: GameState, reply: GameState["reply"]) {
+  delete s.reply;
+  if (
+    !reply ||
+    reply.game !== s.games ||
+    !s.games ||
+    s.spin ||
+    !speakers.has(reply.text) ||
+    typeof reply.strong !== "boolean" ||
+    s.verdict ||
+    playingResult(s) ||
+    s.bonusResult ||
+    s.judge ||
+    s.amount ||
+    s.amountResult ||
+    s.legend?.value ||
+    s.scene?.legend?.value ||
+    (s.mode === "bonus" && s.message) ||
+    latest(s) ||
+    (s.hold?.guaranteed && s.hold.left === s.hold.total)
+  )
+    return;
+  s.reply = { game: s.games, text: reply.text, strong: reply.strong };
+}
+
 export function playLine(s: GameState): Line {
   const spin = s.spin;
   if (spin?.nav) return line();
@@ -189,7 +244,11 @@ export function playLine(s: GameState): Line {
       ? line(opening, actor)
       : line(reply, actor === "M" ? "N" : "M");
   }
-  if (!spin) return line();
+  if (!spin) {
+    const held = s.reply;
+    const speaker = held?.game === s.games && speakers.get(held.text);
+    return held && speaker ? line(held.text, speaker, held.strong) : line();
+  }
   if (spin.event === "premium") return line("……音が消えた？", "N");
   const scene = storyBeat(s);
   if (scene) {

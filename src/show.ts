@@ -3,6 +3,7 @@ import type { GameState } from "./engine/types.ts";
 import { showTicket } from "./stamp-ticket.ts";
 import { showDrive } from "./drive.ts";
 import { showGifts, lampImage } from "./gift-view.ts";
+import { pointMeter } from "./point-gain.ts";
 import { gameZone } from "./engine/zone.ts";
 import { playSample, stopSample } from "./audio.ts";
 import { showing } from "./movie.ts";
@@ -38,16 +39,15 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
   $("skills").hidden =
     !active || collecting || judge || settled.bonusNotice?.kind === "judge";
   meter.hidden = !active || !!playingResult(settled);
+  const total = pointMeter(active ? s.points : 0, limit);
+  if (meter.getAttribute("aria-valuetext") !== total.spoken) {
+    fill.style.width = (total.value * 100) / limit + "%";
+    meter.classList.toggle("full", total.full);
+    meter.setAttribute("aria-valuenow", String(total.value));
+    meter.setAttribute("aria-valuetext", total.spoken);
+    valueLabel.textContent = total.label;
+  }
   if (!active) return;
-  const points = Math.min(s.points, limit);
-  fill.style.width = (points * 100) / limit + "%";
-  meter.classList.toggle("full", points === limit);
-  meter.setAttribute("aria-valuenow", String(points));
-  meter.setAttribute(
-    "aria-valuetext",
-    limit + "ポイント中" + points + "ポイント",
-  );
-  valueLabel.textContent = points + "/" + limit + " pt";
   for (let i = 0; i < lamps.length; i++) {
     const value = i < 4 ? level(s, i) : s.doubleNext ? 2 : 0;
     const el = lamps[i];

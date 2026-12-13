@@ -104,7 +104,11 @@
   font-size: 4cqw;
 }
 #points.full b {
-  color: #ffebbc;
+  color: #fff0cd;
+  letter-spacing: 0.09em;
+  text-shadow:
+    0 0 0.28cqw #fff3d455,
+    0 0 0.85cqw #ffc36380;
 }
 #attack:not([hidden]) {
   position: absolute;

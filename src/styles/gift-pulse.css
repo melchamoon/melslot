@@ -51,11 +51,9 @@
         radial-gradient(circle, var(--finish), transparent 60%);
       animation: meter-glint 260ms 694ms ease-out both;
     }
-    & #points[data-pulse] b {
+    /* At the cap only the bar catches the arrival. MAX stays still. */
+    & #points[data-pulse]:not(.full) b {
       animation: meter-contact 290ms 685ms ease-out;
-    }
-    & #points[data-pulse="full"] b {
-      animation: full-gauge 620ms 305ms ease-out;
     }
     & #points[data-pulse="full"] span i {
       background: linear-gradient(
@@ -118,16 +116,6 @@
     box-shadow:
       0 0 1cqw #ffac28,
       inset 0 0 0.24cqw var(--finish);
-  }
-}
-@keyframes full-gauge {
-  30%,
-  74% {
-    color: #381203;
-    background: #ffdb5b;
-    box-shadow:
-      0 0 1.3cqw #ffc738,
-      inset 0 0 0.84cqw white;
   }
 }
 @keyframes gift-catch {

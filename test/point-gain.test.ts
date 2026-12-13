@@ -3,7 +3,19 @@ import assert from "node:assert/strict";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { beforeSettlement } from "../src/scene-view.ts";
-import { pointGain } from "../src/point-gain.ts";
+import { pointGain, pointMeter } from "../src/point-gain.ts";
+
+await test("ライブポイントは満タンの間だけMAX。再表示・上限超過・消費後も読み上げは実数", () => {
+  for (const points of [0, 125, 995, 999, 1000, 1000, 1250, 0, 995]) {
+    const value = Math.min(1000, points);
+    assert.deepEqual(pointMeter(points, 1000), {
+      value,
+      full: points >= 1000,
+      label: points < 1000 ? points + "/1000 pt" : "MAX",
+      spoken: "1000ポイント中" + value + "ポイント",
+    });
+  }
+});
 
 function turn(s: GameState, role: Flag, roll = 0.5, wrong = false) {
   assert(start(s, role, () => roll));
@@ -45,11 +57,12 @@ await test("表示値はボーナス消化中に増えたライブポイント�
     assert.equal(turn(bonus(type), "bell"), 0);
 });
 
-await test("上限直前の加算と中段チェリーの到達分。MAX・旧セーブの超過分は表示しない", () => {
+await test("上限直前と中段チェリーは満タンまでの差分だけ加算。超過分は増やさない", () => {
   const s = bonus("bonus");
   s.points = 995;
   assert.equal(turn(s, "strong", 0.99), 5);
   assert.equal(s.points, 1000);
+  assert.equal(pointMeter(s.points, 1000).label, "MAX");
   assert.equal(turn(s, "bell"), 0);
   s.points = 1250;
   assert.equal(turn(s, "strong"), 0);
@@ -65,6 +78,7 @@ await test("最終Gで和楽器か上位再セットに消費しても、そのG
     assert.equal(turn(s, "bell", 0.91), 5);
     assert.equal(s.mode, upper ? "rush" : "extra");
     assert.equal(s.points, 0);
+    assert.equal(pointMeter(s.points, 1000).label, "0/1000 pt");
     assert.equal(s.boxes.at(-1)?.reward, "max");
     assert(s.bonusResult);
   }

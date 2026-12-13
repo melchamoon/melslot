@@ -1,5 +1,5 @@
 /* A single plate below the performers. The bottom line leaves the right
-   third for the full 1000/1000 pt readout, even at 320px. */
+   third for the live point total or MAX, even at 320px. */
 #judgeView[data-step="seven"] {
   --enamel: #d00d31;
   --rim: #ffd486;

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
@@ -134,7 +134,31 @@ function collisions(lcd: HTMLElement) {
   return issues;
 }
 
-test("STとボーナスは連数を出さず、ゲージの右端に現在値/上限 ptだけを表示", async ({
+async function expectPointLabel(meter: Locator, value: number) {
+  const text = value === 1000 ? "MAX" : value + "/1000 pt";
+  await expect(meter.locator("b")).toHaveText(text);
+  await expect(meter).toHaveText(text);
+  await expect(meter.locator(".point-limit")).toHaveCount(0);
+  await expect(meter).toHaveAttribute("aria-valuenow", String(value));
+  await expect(meter).toHaveAttribute("aria-valuemin", "0");
+  await expect(meter).toHaveAttribute("aria-valuemax", "1000");
+  await expect(meter).toHaveAttribute(
+    "aria-valuetext",
+    "1000ポイント中" + value + "ポイント",
+  );
+  // A second right-hand MAX rendered in generated content would be
+  // invisible to textContent and to accessibility assertions.
+  const duplicate = await meter.evaluate((node) =>
+    [node, ...node.querySelectorAll("*")].some((el) =>
+      ["::before", "::after"].some((side) =>
+        getComputedStyle(el, side).content.includes("MAX"),
+      ),
+    ),
+  );
+  expect(duplicate).toBe(false);
+}
+
+test("STとボーナスは連数を出さず、ゲージの現在値だけを満タンでMAXに切り替える", async ({
   page,
 }) => {
   await page.goto("/");
@@ -143,7 +167,8 @@ test("STとボーナスは連数を出さず、ゲージの右端に現在値/�
   for (const [part, points] of [
     ["intro", 0],
     ["main", 250],
-    ["st", 990],
+    ["st", 995],
+    ["main", 1000],
     ["bonus", 100],
     ["at", 1000],
     ["bonus", 1250], // An older save may contain points over the meter's cap.
@@ -166,12 +191,7 @@ test("STとボーナスは連数を出さず、ゲージの右端に現在値/�
     await expect(lcd.locator(".mini")).toHaveCount(0);
     expect(await lcd.innerText()).not.toContain("27連");
     const value = Math.min(1000, points);
-    await expect(meter.locator("b")).toHaveText(value + "/1000 pt");
-    await expect(meter).toHaveText(value + "/1000 pt");
-    await expect(meter.locator(".point-limit")).toHaveCount(0);
-    await expect(meter).toHaveAttribute("aria-valuenow", String(value));
-    await expect(meter).toHaveAttribute("aria-valuemin", "0");
-    await expect(meter).toHaveAttribute("aria-valuemax", "1000");
+    await expectPointLabel(meter, value);
     await expect(lcd.locator(bonus ? "#bonusOrder" : ".lyric")).toBeVisible();
     await expect(
       lcd.locator(part === "bonus" ? "#giftTrack" : "#skills"),
@@ -207,7 +227,7 @@ test("STとボーナスは連数を出さず、ゲージの右端に現在値/�
   }
 });
 
-test("Wの払い出しと青7の上乗せ中に4桁のポイントをナビに重ねない", async ({
+test("Wの払い出しと青7の上乗せ中に満タン表示をナビに重ねない", async ({
   page,
 }) => {
   await page.goto("/");
@@ -226,8 +246,7 @@ test("Wの払い出しと青7の上乗せ中に4桁のポイントをナビに�
     } else expect(s.amount).toMatchObject({ kind, step: 1 });
     await load(page, s);
     const lcd = page.locator(".lcd");
-    await expect(lcd.locator("#points b")).toHaveText("1000/1000 pt");
-    await expect(lcd.locator("#points")).toHaveText("1000/1000 pt");
+    await expectPointLabel(lcd.locator("#points"), 1000);
     const nav = lcd.locator("#bonusOrder");
     await expect(nav).toBeVisible();
     for (const width of [320, 390, 430, 1440]) {

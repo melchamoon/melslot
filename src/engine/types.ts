@@ -240,6 +240,8 @@ export interface SceneHold {
 }
 export interface GameState extends Preferences {
   scene?: SceneHold;
+  // A public line on the idle reels, never a second copy of a draw.
+  reply?: { game: number; text: string; strong: boolean };
   coins: number;
   loan: number;
   games: number;

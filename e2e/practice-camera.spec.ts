@@ -3,7 +3,7 @@ import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { hintColors } from "../src/engine/practice.ts";
 import type { GameState, Hint } from "../src/engine/types.ts";
-import { toggleAuto } from "./debug.ts";
+import { forceDetails, forceNext, toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 const take = "#backdrop > .practice-take";
@@ -79,6 +79,64 @@ async function pauseTake(page: Page) {
   await page.addStyleTag({
     content:
       ".practice-take,.practice-take *{animation-play-state:paused!important}",
+  });
+}
+
+for (const [game, hint] of [
+  ["3", "1"],
+  ["11", "2"],
+  ["11", "3"],
+]) {
+  test(`練習${game}Gの${hintColors[Number(hint)]}は第2停止の顔とセリフを隠さない`, async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      Math.random = () => 0.88;
+    });
+    await forceDetails(page, "practice8", { game, hint, track: "guitar" });
+    await page.click("#lowerPanel");
+    for (const key of "123") await page.keyboard.press(key);
+    await forceNext(page, "strong");
+    await page.click("#lowerPanel");
+    for (const key of "12") await page.keyboard.press(key);
+    const caption = page.locator(".lyric");
+    await expect(caption.locator("[data-speaker]")).toBeVisible();
+    const words = await caption.innerText();
+    expect(words.length).toBeGreaterThan(0);
+    await page.keyboard.press("3");
+    const badge = page.locator("#practiceResult");
+    await expect(badge).toHaveAttribute("data-color", hintColors[Number(hint)]);
+    await expect(badge.locator("b")).toBeVisible();
+    await expect(badge.locator("span")).toBeVisible();
+    await expect(caption).toHaveText(words);
+    await expect(caption.locator("[data-speaker]")).toBeVisible();
+    const bounds = await badge.evaluate((label) => {
+      const box = (q: string) =>
+        document.querySelector(q)!.getBoundingClientRect();
+      const header = Math.max(box("#stage").bottom, box("#count").bottom);
+      const speech = box(".lyric");
+      const face = box(".lyric [data-speaker]");
+      const board = box("#practiceBoard");
+      const moves = label.getAnimations({ subtree: true });
+      const steps = [1, 65, 175, 280, 500].map((at) => {
+        for (const move of moves) {
+          move.pause();
+          move.currentTime = at;
+        }
+        const score = label.getBoundingClientRect();
+        return {
+          at,
+          headroom: score.top - header,
+          gap: Math.min(speech.top, face.top) - score.bottom,
+        };
+      });
+      return { steps, gap: board.top - Math.max(speech.bottom, face.bottom) };
+    });
+    for (const step of bounds.steps) {
+      expect(step.headroom, step.at + "ms 見出し").toBeGreaterThan(0);
+      expect(step.gap, step.at + "ms セリフ").toBeGreaterThan(0);
+    }
+    expect(bounds.gap).toBeGreaterThan(0);
   });
 }
 

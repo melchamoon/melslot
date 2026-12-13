@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { blueGains } from "./blue-gains.ts";
 import { storyAccent } from "../../../src/st-story.ts";
+import { displayedScene } from "../../../src/scene-view.ts";
 import {
   practiceCue,
   payoutCue,
@@ -235,17 +236,17 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       { timeout: 5500 },
     );
     await wait(100);
-    const spin = (await snapshot()).spin;
+    const running = await snapshot();
+    const spin = running.spin;
     assert.ok(spin, "Expected running spin " + flag);
     const nav = spin.nav || [0, 1, 2];
-    if (
-      active.mode === "bonus" &&
-      !active.bonusNotice &&
-      (await page.locator("#points").isVisible())
-    ) {
-      const text = await page.locator("#points").innerText();
-      assert(!text.includes("MAX"), text);
-      assert.match(text, /\d+\s*\/\s*1000\s*pt/);
+    const meter = page.locator("#points");
+    if (await meter.isVisible()) {
+      const value = Math.min(displayedScene(running).points, 1000);
+      const expected = value === 1000 ? "MAX" : value + "/1000 pt";
+      assert.equal(await meter.innerText(), expected);
+      assert.equal(await meter.locator("b").innerText(), expected);
+      assert.equal(await meter.getAttribute("aria-valuenow"), String(value));
     }
     if (spin.nav) {
       assert.equal(await page.locator("#orderTrails:not(:empty)").count(), 0);

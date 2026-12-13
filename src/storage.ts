@@ -17,6 +17,7 @@ import type {
 import { validatePark } from "./engine/park.ts";
 import { restoreBoost, validBoostPhase } from "./engine/boost.ts";
 import { restoreScene } from "./scene-view.ts";
+import { keepReply } from "./play-lines.ts";
 import { validStory } from "./engine/hold-story.ts";
 import { restoreStory } from "./engine/rush.ts";
 import { validCue } from "./engine/practice.ts";
@@ -472,6 +473,7 @@ function normalize(saved: Snapshot): Snapshot {
   restoreBonus(s, saved.s);
   if (!validJudge(s) || !validAmount(s)) throw Error("invalid live judge");
   restoreScene(s, saved.s.scene);
+  keepReply(s, saved.s.reply);
   const levels: Partial<Levels> = {};
   for (const k of ["fx", "music"] as const) {
     const v = saved.levels?.[k];

@@ -73,6 +73,7 @@ import {
   resumeFilmScore,
 } from "./movie.ts";
 import { setScene } from "./show.ts";
+import { closingReply, keepReply } from "./play-lines.ts";
 import { initial, maxBet, start, stop, broke, borrow } from "./engine/game.ts";
 
 let s = initial(),
@@ -309,6 +310,7 @@ function play() {
   const priorBlue = blueTotal(s);
   if (!(debug ? debug.startSpin() : start(s))) return;
   endBonusFanfare();
+  delete s.reply;
   delete s.scene;
   clearSceneChange();
   stopCabinetSamples();
@@ -415,6 +417,7 @@ function halt(i: number) {
   const spin = s.spin;
   const previousMode = s.mode;
   const before = spin.stopped.length === 2 ? beforeSettlement(s) : undefined;
+  const reply = before && closingReply(s);
   const attack = s.attack;
   const priorBlue = blueTotal(s);
   if (!stop(s, i, elapsed)) return;
@@ -431,6 +434,7 @@ function halt(i: number) {
     debug?.finishSpin();
     debug?.auto.result(s, s.verdict ? "never" : debug.preferences.autoPause);
     if (before) holdScene(s, before);
+    keepReply(s, reply);
     bonusSound(true);
     const clip =
       s.bonusResult ||

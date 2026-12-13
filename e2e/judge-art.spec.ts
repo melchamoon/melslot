@@ -38,7 +38,7 @@ for (const [kind, name, roll, lip, label] of [
   ["blue", "blue", 0.01, 0.594, "BLUE BONUS"],
 ] as const) {
   test(
-    name + "の7着地と復元で顔・案内・1000/1000 ptが重ならない",
+    name + "の7着地と復元で顔・案内・満タン時のMAXが重ならない",
     async ({ page }) => {
       const now = Date.UTC(2026, 1, 1);
       await page.clock.install({ time: now });
@@ -70,7 +70,7 @@ for (const [kind, name, roll, lip, label] of [
       await expect(page.locator(".judge-sevens img")).toHaveCount(
         kind === "double" ? 2 : 1,
       );
-      await expect(page.locator("#points b")).toHaveText("1000/1000 pt");
+      await expect(page.locator("#points.full > b")).toHaveText("MAX");
       await page.clock.runFor(lightSpan);
       await page.evaluate(() => document.fonts.ready.then(() => true));
       for (const width of [320, 390, 1440]) {
@@ -115,6 +115,7 @@ for (const [kind, name, roll, lip, label] of [
       );
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
       await expect(page.locator(".judge-title")).toHaveText(label);
+      await expect(page.locator("#points")).toHaveText("MAX");
       await page.click(panel);
       await expect(art).toHaveCount(0);
     },

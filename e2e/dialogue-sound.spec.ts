@@ -1,4 +1,5 @@
-import { observeChimes } from "./chimes.ts";
+import { initial } from "../src/engine/game.ts";
+import { observeChimes, readyChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, forceNext, openDebug } from "./debug.ts";
 import { createSave, expect, test } from "./fixtures.ts";
@@ -95,11 +96,56 @@ test("吹き出しが現れた時と話者の交代で各1回。メニュー、�
   await page.keyboard.press("2");
   await expect(line).not.toHaveAttribute("data-actor", speaker!);
   await played(page, 2);
+  const reply = await line.innerText();
   await page.reload();
+  await readyChimes(page);
   await expect(line.locator("img")).toBeVisible();
   await page.click("#sound");
   await page.click("#sound");
   await page.keyboard.press("3");
+  await expect(line).toHaveText(reply);
+  await expect(line.locator("img")).toBeVisible();
+  await played(page, 0);
+});
+test("一人のセリフは3停止・BET・読込をまたいで一度だけ鳴り、会話のない次レバーで消える", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
+  await page.evaluate(
+    (s) => {
+      localStorage.setItem("melslot.v1", JSON.stringify({ s, sound: true }));
+    },
+    { ...initial(), games: 4, since: 4, manualBet: true },
+  );
+  await page.reload();
+  await readyChimes(page);
+  await forceNext(page, "miss");
+  await page.click("#lowerPanel");
+  await page.click("#lowerPanel");
+  const line = page.locator(".lcd > .lyric");
+  const words = "次の曲はツーバスだよ。";
+  await expect(line).toHaveText(words);
+  const face = await line.locator("img[alt=ナギ]").elementHandle();
+  await played(page, 1);
+  for (const key of ["1", "2", "3", "Space"]) {
+    await page.keyboard.press(key);
+    await expect(line).toHaveText(words);
+    expect(await face.evaluate((el) => el.isConnected)).toBe(true);
+    await played(page, 1);
+  }
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "lever",
+  );
+  await page.reload();
+  await readyChimes(page);
+  await expect(line).toHaveText(words);
+  await expect(line.locator("img[alt=ナギ]")).toBeVisible();
+  await played(page, 0);
+  await forceNext(page, "bell");
+  await page.click("#lowerPanel");
   await expect(line).toBeEmpty();
   await played(page, 0);
 });
