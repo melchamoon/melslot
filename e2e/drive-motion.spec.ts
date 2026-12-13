@@ -276,3 +276,94 @@ test("軽量、動画OFF、動きを減らす設定、絵の取得失敗でも�
     await expect(page.locator("#driveTotal")).toHaveText("350 枚");
   }
 });
+
+// Check decoded frames as well as the composited LCD. A running clock can
+// otherwise hide both a frozen decoder and a poster left over the movie.
+async function expectMovingDuet(page: Page) {
+  const movie = page.locator('#backdrop video.stageFilm[data-angle="duo"]');
+  await expect(movie).toHaveCount(1);
+  await expect(movie).toHaveAttribute("src", /stage-duo\.mp4$/);
+  await expect(movie).toHaveCSS("opacity", "1");
+  await expect(movie).toBeVisible();
+  await expect(page.locator("#driveStage, #backdrop .stage-still")).toHaveCount(
+    0,
+  );
+  const clip = await movie.evaluate((video: HTMLVideoElement) => {
+    const { x, y, width, height } = video.getBoundingClientRect();
+    return {
+      x: x + width * 0.2,
+      y: y + height * 0.3,
+      width: width * 0.6,
+      height: height * 0.3,
+    };
+  });
+  const screen = await page.screenshot({ clip });
+  const frame = () =>
+    movie.evaluate((video: HTMLVideoElement) => {
+      if (video.paused || video.seeking || video.readyState < 2) return null;
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(video, 0, 0, 32, 18);
+      return Array.from(ctx.getImageData(0, 0, 32, 18).data);
+    });
+  let first: number[] | undefined;
+  await expect
+    .poll(async () => {
+      const next = await frame();
+      if (!next) return 0;
+      // Ignore a transient seek around beat resynchronisation, including
+      // one in progress exactly when we try to read the reference frame.
+      const reference = (first ??= next);
+      return next.filter((v, i) => Math.abs(v - reference[i]) > 8).length;
+    })
+    .toBeGreaterThan(32);
+  await expect
+    .poll(async () => screen.equals(await page.screenshot({ clip })))
+    .toBe(false);
+}
+
+test("DUAL DRIVEの7灯目からDUAL BONUSに入り、停止・次ゲーム・途中復帰でも共演映像が動く", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
+  await page.goto("/");
+  await load(page, draw(0, "miss", 6));
+  await stopAll(page);
+  await expect(page.locator("#segments .clear")).toHaveCount(7);
+  await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
+  await expect(page.locator("#backdrop video")).toHaveCount(0);
+
+  await page.click("#lowerPanel");
+  await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
+  await expectMovingDuet(page);
+  const film = await page.locator("#backdrop video").elementHandle();
+  if (!film) throw Error("missing duet");
+  for (const key of ["1", "3", "2", "Space", "2"]) {
+    await page.keyboard.press(key);
+    expect(
+      await film.evaluate(
+        (v: HTMLVideoElement) =>
+          v.isConnected && v.loop && v.muted && !v.paused,
+      ),
+    ).toBe(true);
+  }
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await page.reload();
+  await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await expectMovingDuet(page);
+  await page.click("#menu");
+  await page.selectOption("#moviesMode", "off");
+  await page.click("#ok");
+  await expect(page.locator("#backdrop video")).toHaveCount(0);
+  await expect(page.locator(".lcd")).toHaveCSS(
+    "background-image",
+    /stage-duo\.webp/,
+  );
+  for (const key of "13") await page.keyboard.press(key);
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await expect(page.locator("#backdrop video")).toHaveCount(0);
+});

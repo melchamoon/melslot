@@ -7,6 +7,7 @@ import { lastFrame } from "./scene-still.ts";
 import type { GameState } from "./engine/types.ts";
 import { asset } from "./files.ts";
 import { beat } from "./audio.ts";
+import { currentLegend } from "./engine/legend.ts";
 import { gameZone } from "./engine/zone.ts";
 import { showWagakki } from "./wagakki.ts";
 import { showRushScenes } from "./encore-scenes.ts";
@@ -23,10 +24,10 @@ function camera(s: GameState, busy: boolean) {
     return undefined;
   }
   const left = s.scene?.left ?? s.left;
+  // DRIVE and its payout share a ledger and a duet camera. Only the
+  // displayed mode changes on the lever that starts DUAL BONUS.
   const angle =
-    left < 45 || s.bonusType === "double" || s.legend || s.mode === "legend"
-      ? "duo"
-      : s.track;
+    left < 45 || s.bonusType === "double" || currentLegend(s) ? "duo" : s.track;
   lcd.dataset.performance = angle;
   if (
     busy ||
@@ -34,7 +35,6 @@ function camera(s: GameState, busy: boolean) {
     left <= 0 ||
     s.moviesMode !== "all" ||
     s.attack ||
-    s.legend ||
     reduced.matches
   )
     return undefined;
