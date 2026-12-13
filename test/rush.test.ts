@@ -31,6 +31,9 @@ await test("楽器対応役は必ずHOLDし、確定までG数を消費しない
     assert.equal(s.hold, null);
     assert.equal(s.resume, 19);
     assert.equal(s.hits, 1);
+    assert.equal(s.pendingReveal, "red");
+    assert.equal(s.lastRole, "miss");
+    assert(start(s, "bell", () => 0.99));
     assert.deepEqual(s.centers, [0, 0, 0]);
   }
 });
@@ -164,8 +167,9 @@ await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役
   assert.equal(t.pay, 1);
   assert.equal(t.resume, 19);
   assert.equal(t.left, 500);
-  assert.equal(t.lastRole, "double");
-  assert.deepEqual(t.centers, [7, 0, 7]);
+  assert.equal(t.lastRole, "strong");
+  assert.equal(t.pendingReveal, "double");
+  assert.deepEqual(t.positions, [16, 11, 3]);
   assert.equal(tapNote(t), 500);
 });
 await test("最終HOLDで取りこぼしても付与・昇格・VとAT残数を維持", () => {
@@ -182,9 +186,11 @@ await test("最終HOLDで取りこぼしても付与・昇格・VとAT残数を�
   assert.equal(s.pay, 5);
   assert.equal(t.pay, 0);
   assert.equal(s.coins - t.coins, 5);
+  assert.equal(s.lastRole, "melon");
+  assert.equal(t.lastRole, "miss");
   for (const k of [
     "resume",
-    "lastRole",
+    "pendingReveal",
     "bonusType",
     "left",
     "hits",
@@ -203,7 +209,8 @@ await test("最終HOLDのリプレイで当選したら次のBETは無料", () =
   round(s, "replay");
   assert(s.replay);
   assert.equal(s.mode, "bonus");
-  assert.equal(s.lastRole, "bonus");
+  assert.equal(s.lastRole, "replay");
+  assert.equal(s.pendingReveal, "red");
   const coins = s.coins;
   round(s, "miss");
   assert.equal(s.coins, coins);

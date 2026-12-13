@@ -31,60 +31,23 @@ dialog #content #opening {
   letter-spacing: 0.08em;
   color: #ffec85;
 }
+/* Keep a constant space below the preview between lines. */
 #caption {
-  display: grid;
-  gap: 2px;
+  position: relative;
+  min-height: 3.5em;
   font-size: 14px;
-  line-height: 1.45;
-  font-weight: 600;
-  align-content: center;
-  justify-items: center;
-  min-height: 4.3em;
+  display: grid;
+  place-items: center;
   margin: 3px 0;
-  text-align: center;
 }
-#caption b {
-  font-size: 12px;
-  color: #9bf8ff;
-}
-#caption b[data-speaker="M"] {
-  color: #ffbee7;
-}
-
-/* Keep the payout, drum kit and actor's face visible. The last line
-   switches to the top of the LCD when a title takes the lower third. */
 #filmLine:not([hidden]):not(:empty) {
   position: absolute;
   z-index: 7;
-  inset: auto 0 2.4cqw;
-  width: fit-content;
-  max-width: 96%;
-  margin: auto;
-  background: #090820e8;
-  text-align: center;
-  box-shadow: 0 0.5cqw 1.9cqw #0007;
-  border: 1px solid #dfd8ff55;
-  border-radius: 2cqw;
-  padding: 1.2cqw 2.4cqw;
-  font-size: 3.4cqw;
-  font-weight: 800;
-  line-height: 1.38;
-  pointer-events: none;
-  text-wrap: balance;
-  -webkit-font-smoothing: antialiased;
+  bottom: 4.4cqw;
+  left: 4cqw;
+  font-size: 3.65cqw;
 }
 #filmLine.above:not([hidden]):not(:empty) {
-  top: 2.4cqw;
+  top: 4.4cqw;
   bottom: auto;
-}
-#filmLine b {
-  color: #86eeff;
-  margin-right: 1.6cqw;
-  white-space: nowrap;
-}
-#filmLine b[data-speaker="M"] {
-  color: #ffabdc;
-}
-#filmLine b[data-speaker="MN"] {
-  color: #ffe771;
 }

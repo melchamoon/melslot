@@ -14,12 +14,6 @@ function line(text = "", speaker: Speaker = "", strong = false): Line {
   return { text, speaker, strong };
 }
 type Exchange = readonly [Speaker, string, string];
-const rehearsal = [
-  "スネア、もう少し上かな？",
-  "次の曲はツーバスだよ。",
-  "ハイハット、刻んでみて。",
-  "目指せ、金ネーム！",
-];
 // This is presentation only. A reply follows the second stop, even on a
 // restored spin. Choosing a line never advances the lottery's random stream.
 const scenes = {
@@ -171,6 +165,7 @@ export function playLine(s: GameState): Line {
           "出だしは順調！",
           "最後までつなごう！",
         ][3 - s.cue.left],
+        s.cue.left === 3 ? "" : s.cue.left === 2 ? "M" : "N",
       );
     const [actor, opening, reply] = prelude[s.cue.track][3 - s.cue.left];
     return spin.stopped.length < 2
@@ -204,7 +199,7 @@ export function playLine(s: GameState): Line {
     );
   }
   if (s.hold && s.mode === "rush" && s.hold.left === 1)
-    return line("最後の一音、決めて！");
+    return line("最後の一音、決めて！", "M");
   if (
     spin.role === "miss" &&
     s.mode === "normal" &&
@@ -213,8 +208,9 @@ export function playLine(s: GameState): Line {
     s.games % 4 === 0
   ) {
     const loc = place(s);
-    const lines = loc === "night" ? rehearsal : cues[loc];
-    return line(lines[Math.floor(s.games / 4) % lines.length]);
+    const lines = cues[loc];
+    const [speaker, words] = lines[Math.floor(s.games / 4) % lines.length];
+    return line(words, speaker);
   }
   return line();
 }

@@ -53,48 +53,21 @@ dialog #content .primary {
 }
 .lyric:not(:empty) {
   position: absolute;
-  bottom: 12cqw;
-  background: #0e062bd9;
+  bottom: 4.4cqw;
   left: 4cqw;
-  border-left: 1cqw solid #ff419a;
+  font-size: 3.95cqw;
+}
+.lyric[data-actor=""]:not(:empty) {
+  background: #0e062be8;
+  border-left: 1cqw solid #ffc748;
   border-radius: 1cqw;
   padding: 1.2cqw 3cqw;
-  font-size: 3.8cqw;
   font-weight: 800;
   line-height: 1.3;
   max-width: 91%;
 }
-.lyric[data-actor="M"],
-.lyric[data-actor="N"] {
-  border-radius: 0.7cqw;
-  border-left: 0.8cqw solid var(--cast);
-  background: linear-gradient(100deg, #090f1ffc, #0b1427de);
-  padding: 1.65cqw 2.1cqw;
-  color: white;
-  letter-spacing: 0;
-}
-.lyric[data-actor="M"] {
-  --cast: #ffc5ab;
-}
-.lyric[data-actor="N"] {
-  --cast: #8ddbff;
-}
-.lyric[data-actor="M"]:before,
-.lyric[data-actor="N"]:before {
-  color: var(--cast);
-  font-size: 0.84em;
-  margin-right: 1.7cqw;
-}
-.lyric[data-actor="M"]:before {
-  content: "めるちゃも";
-}
-.lyric[data-actor="N"]:before {
-  content: "ナギ";
-}
-.lyric.emphasis:not(:empty) {
-  background: linear-gradient(100deg, #790e23f7, #400b1be6);
-  border-left-color: #ffb153;
-  --cast: #ffeab7;
+.lcd:has(:is(#skills, #giftTrack, #hold):not([hidden])) .lyric {
+  bottom: 12.5cqw;
 }
 #event.small:not(:empty) {
   inset: auto auto 12cqw 4cqw;
@@ -172,9 +145,11 @@ dialog #content .primary {
 }
 .mini {
   position: absolute;
-  right: 2cqw;
-  top: 2cqw;
-  background: #170539d9;
+  right: 45%;
+  transform: translateX(50%);
+  top: 1.15cqw;
+  line-height: 4.3cqw;
+  background: #170539e8;
   padding: 0.6cqw 2cqw;
   border-radius: 1.2cqw;
   font-size: 3.1cqw;
@@ -183,10 +158,6 @@ dialog #content .primary {
 }
 .mini:empty {
   display: none;
-}
-#stage,
-#count {
-  white-space: nowrap;
 }
 @font-face {
   font-family: Dela;

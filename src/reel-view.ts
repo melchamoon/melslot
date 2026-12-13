@@ -62,13 +62,13 @@ export function drawReel(s: GameState, el: Reel, i: number, running: boolean) {
       el.started = performance.now();
       strip.style.animationDuration = period + "ms";
       strip.style.setProperty("--turn", -((100 * stopCount) / 3) + "%");
-    } else if (active) strip.classList.add("land");
+    } else if (active && s.spin) strip.classList.add("land");
     el.replaceChildren(strip);
   }
   const hit = !s.spin && !s.bet && !!s.lastRole && s.lastRole !== "miss";
   const lit = hit ? winningRows(s.lastRole, s.common, i) : [];
-  // Only update the stationary strip. Reverse motion is a transient layer.
   const strip = el.firstElementChild!;
+  if (!s.spin) strip.classList.remove("land");
   el.classList.toggle("paid", hit);
   if (!running)
     for (let row = 0; row < 3; row++) {

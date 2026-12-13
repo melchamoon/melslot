@@ -91,7 +91,7 @@ test("後半の練習回数・目盛りを指定し、予約前と回転途中�
   const board = await page.locator("#practiceBoard").boundingBox();
   const queued = await page.locator("#queued").boundingBox();
   if (!board || !queued) throw Error("missing practice or queue");
-  expect(queued.y).toBeGreaterThanOrEqual(board.y + board.height);
+  expect(queued.y + queued.height).toBeLessThanOrEqual(board.y);
   await play(page);
   expect((await read(page)).s.boost).toBe(18);
 });

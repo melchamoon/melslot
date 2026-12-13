@@ -325,10 +325,15 @@ export function movieScore(cue: string) {
       music.gain.setTargetAtTime(0, now, 0.045);
       tone(190, 0.24, 0.65, 0, 36, "sine");
       break;
-    case "scratch":
-      tone(1440, 0.21, 0.81, 0, 100, "sawtooth");
-      tone(130, 0.32, 0.79, 0.35, 1175, "triangle");
-      for (let i = 0; i < 10; i++) hiss(2900 + i * 220, 0.06, 0.19, 0.079 * i);
+    case "wind":
+      tone(196, 0.33, 0.41, 0, 988, "triangle");
+      tone(65, 0.27, 0.24, 0.02, 41, "sine");
+      for (let i = 0; i < 7; i++) hiss(1700 + 420 * i, 0.033, 0.09, 0.055 * i);
+      break;
+    case "bloom":
+      tone(104, 0.47, 0.21, 0, 43, "sine");
+      hiss(3400, 0.08, 0.14);
+      for (const pitch of [659, 988, 1319]) tone(pitch, 0.34, 0.19);
       break;
     case "stop1":
     case "stop2":

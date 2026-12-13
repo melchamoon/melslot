@@ -4,6 +4,7 @@ import { forceDetails, forceNext } from "./debug.ts";
 
 const guide = ".lcd > .light-guide";
 async function press(page: Page, keys = "123") {
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   for (const key of keys) await page.keyboard.press(key);
 }
 test.beforeEach(async ({ page }) => {

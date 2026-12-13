@@ -7,7 +7,7 @@ main[data-zone="chance"][data-practice] .lcd:after {
   display: grid;
   width: 94%;
   left: 3%;
-  top: 1.6cqw;
+  bottom: 2.7cqw;
   gap: 0.8cqw;
   padding: 0.8cqw 1cqw;
   background: linear-gradient(#07111f, #242f44);
@@ -158,20 +158,14 @@ main[data-zone="chance"][data-practice] .lcd:after {
 #songSteps:not([hidden]) {
   position: absolute;
   display: flex;
-  top: 2cqw;
+  top: 7.9cqw;
   right: 2%;
-  width: 71%;
+  width: 65%;
   gap: 0.6cqw;
   transform: skew(-10deg);
   line-height: 5.4cqw;
   font-weight: 900;
   font-size: 3.2cqw;
-}
-#practiceBoard:not([hidden]) ~ #songSteps {
-  top: 10.2cqw;
-}
-#practiceBoard.double:not([hidden]) ~ #songSteps {
-  top: 14.8cqw;
 }
 #songSteps span {
   flex: 1;
@@ -194,12 +188,11 @@ main[data-zone="chance"][data-practice] .lcd:after {
 }
 [data-practice="song"] #stage {
   color: #ffeb9a;
-  font-size: 3.85cqw;
   border-color: #ffca5a;
 }
-[data-practice="song"] #count {
-  font-size: 4cqw;
+#practiceBoard:not([hidden]) ~ .lyric:not(:empty) {
+  bottom: 13.1cqw;
 }
-main[data-zone="chance"] .lcd .lyric:not(:empty) {
-  bottom: 12cqw;
+#practiceBoard.double:not([hidden]) ~ .lyric:not(:empty) {
+  bottom: 18cqw;
 }

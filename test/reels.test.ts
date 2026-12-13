@@ -68,7 +68,6 @@ await test("各役の停止形と払出が停止順によらず一致する", ()
     ["strong", [16, 11, 3], 1],
     ["middleCherry", [17, 12, 12], 2],
     ["melon", [14, 14, 2], 5],
-    ["blue", [1, 17, 16], 0],
   ] as const) {
     for (const order of orders) {
       const s = initial();
@@ -138,16 +137,13 @@ await test("第1停止から第3停止まで非成立のスイカと7のテン�
         const spin = s.spin!;
         for (const n of order) {
           stop(s, Number(n), (k * period) / stopCount);
-          if (!spin.revealFrom) assertWindow(s, flag === "melon", spin.stopped);
+          assertWindow(s, flag === "melon", spin.stopped);
         }
-        if (spin.revealFrom) {
-          assertWindow(
-            { ...s, positions: spin.revealFrom },
-            false,
-            spin.stopped,
-          );
+        if (["bonus", "blue", "double", "premium"].includes(flag)) {
           assert.equal(s.hits, 1);
-          assert.equal(s.lastRole, flag);
+          assert.equal(s.lastRole, "miss");
+          assert.deepEqual(s.centers, spin.centers);
+          checkMiss(s);
         }
       }
 });
@@ -171,6 +167,8 @@ await test("スイカとBARは止めた位置から4コマまで引き込む。�
         a.mode = "cz";
         a.left = 7;
       } else a.boost = 15;
+      // Pin a known origin so the inputs cover exactly 0, 4 and 5 cells.
+      a.pendingReveal = null;
       a.positions = flag === "melon" ? [14, 14, 2] : [16, 10, 5];
       a.centers = at(a, [0, 0, 0]);
       const results = [0, 4, 5].map((gap) => {

@@ -24,8 +24,9 @@ await test("強制なしの青7。通常と上位で確定動画だけを切り�
     assert.equal(s.bonusType, "blue");
     assert.equal(s.message, "BLUE BONUS");
     assert.equal(s.history[0].label, "BLUE BONUS");
-    assert.equal(s.lastRole, "blue");
-    assert.deepEqual(s.centers, [3, 3, 3]);
+    assert.equal(s.lastRole, "bell");
+    assert.equal(s.pendingReveal, "blue");
+    assert.deepEqual(s.centers, spin.centers);
     assert.equal(s.meters[s.setting].blue, 1);
     assert.equal(s.meters[s.setting].premium, 0);
     assert.equal(s.hits, hits + 1);
@@ -44,6 +45,10 @@ await test("強制なしの青7。通常と上位で確定動画だけを切り�
     assert.equal(restored.left, 490);
     assert.equal(restored.coins, s.coins);
     assert.equal(restored.games, s.games);
+    assert.equal(restored.pendingReveal, "blue");
+    assert(start(restored, "bell", () => 0.97));
+    assert.equal(restored.pendingReveal, null);
+    assert.deepEqual(restored.centers, [3, 3, 3]);
   }
 });
 

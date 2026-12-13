@@ -138,8 +138,8 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
         board &&
           progress &&
           words &&
-          board.y + board.height < progress.y &&
-          progress.y + progress.height < words.y,
+          progress.y + progress.height < words.y &&
+          words.y + words.height < board.y,
       ).toBe(true);
     }
     for (const label of ["ドラム", "ギター", "ユニゾン"]) {

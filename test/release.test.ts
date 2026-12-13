@@ -149,6 +149,8 @@ await test("詳細CZの途中で本番へ移すと投入と履歴を保持し、
     lockCabinet(saved);
     assert.deepEqual(saved, {
       ...settled,
+      // The local lever already played this cue. A regular redraw cannot repeat it.
+      pendingReveal: null,
       totalIn: settled.totalIn + 3,
       coins: settled.coins - 3,
       bet: true,

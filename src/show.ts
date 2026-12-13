@@ -9,6 +9,7 @@ import { latest } from "./engine/results.ts";
 import { level, parts } from "./engine/rush.ts";
 import { asset } from "./files.ts";
 import { playLine } from "./play-lines.ts";
+import { portrait } from "./portrait.ts";
 import { displayPractice } from "./practice-scene.ts";
 import { place, hasUnread } from "./story.ts";
 const screen = element(".lcd");
@@ -92,7 +93,7 @@ function showAttack(s: GameState) {
   }
   $("prompt").textContent = blue ? "PUSH　連打！" : "PUSH";
 }
-export function setScene(s: GameState) {
+export function setScene(s: GameState, aligning: boolean) {
   showAttack(s);
   showDrive(s);
   showRecap(s);
@@ -120,9 +121,15 @@ export function setScene(s: GameState) {
   cabinet.dataset.location = s.mode === "normal" ? location : "";
   $("menu").classList.toggle("unread", hasUnread(s));
   const lyric = element(".lyric", screen);
-  const { text, speaker, strong } = playLine(s);
-  if (lyric.textContent !== text) lyric.textContent = text;
-  lyric.dataset.actor = speaker;
+  // Keep navigation and the next exchange in step with the stop buttons.
+  const { text, speaker, strong } = aligning
+    ? { text: "", speaker: "" as const, strong: false }
+    : playLine(s);
+  if (lyric.textContent !== text || speaker !== lyric.dataset.actor) {
+    lyric.dataset.actor = speaker;
+    if (speaker) lyric.replaceChildren(portrait(speaker), text);
+    else lyric.textContent = text;
+  }
   lyric.classList.toggle("emphasis", strong);
   element(".mini", screen).textContent =
     !s.legend && (s.mode === "rush" || s.mode === "bonus")

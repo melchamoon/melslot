@@ -9,6 +9,7 @@ test("HOLD中の残りゲーム数と昇格をリロード後も維持", async (
   const step = async (flag: string) => {
     await forceNext(page, flag);
     await page.click("#lowerPanel");
+    await expect(page.locator(".spinning")).toHaveCount(3);
     for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   };
   await step("hold");

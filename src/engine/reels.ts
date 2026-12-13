@@ -1,4 +1,4 @@
-import type { GameState, Role, Spin } from "./types.ts";
+import type { GameState, ReelReveal, Role, Spin } from "./types.ts";
 import { isBonus } from "./rules.ts";
 
 // Physical order from the top of the guide (20) to the bottom (01).
@@ -129,19 +129,11 @@ export function land(s: GameState, i: number, elapsed?: number) {
   if (s.spin) seat(s, i, stopIndex(s, s.spin, i, elapsed));
 }
 
-// An awarded seven is a presentation after all three stops. No player
-// timing or saved partial stop can cancel or expose the automatic reveal.
+// Only the player's stopped line can pay or light up. A synthetic seven
+// is a presentation on the next lever, never a second stop on this game.
 export function completeReels(s: GameState, spin: Spin): Role {
   const { role, nav } = spin;
-  if (isBonus(role)) {
-    spin.revealFrom = s.positions.slice();
-    const p = crossed(role)
-      ? [7, 7, 7]
-      : role === "blue"
-        ? [1, 17, 16]
-        : [6, 7, 6];
-    p.forEach((n, i) => seat(s, i, n));
-  }
+  if (isBonus(role)) return "miss";
   if (nav && spin.stopped.some((n, i) => n !== nav[i])) return "miss";
   if (role === "cherry" && symbolAt(0, s.positions[0], 1) !== 2) return "miss";
   if (
@@ -150,6 +142,47 @@ export function completeReels(s: GameState, spin: Spin): Role {
   )
     return "miss";
   return role;
+}
+
+const revealStops: Record<ReelReveal, number[]> = {
+  session: [7, 2, 12],
+  red: [6, 7, 6],
+  blue: [1, 17, 16],
+  double: [7, 7, 7],
+};
+export function isReelReveal(value: unknown): value is ReelReveal {
+  return typeof value === "string" && Object.hasOwn(revealStops, value);
+}
+export function revealPositions(reveal: ReelReveal) {
+  return revealStops[reveal].slice();
+}
+
+// Queue one visual, never the prize itself. HOLD can pay the actual role
+// and award a different bonus. The upper blue seven has a premium movie.
+export function nextReveal(s: GameState, spin: Spin): ReelReveal | null {
+  const role = isBonus(spin.event) ? spin.event : spin.role;
+  if (isBonus(role))
+    return crossed(role) ? "double" : role === "blue" ? "blue" : "red";
+  if (spin.reverse || spin.event === "legend") return "session";
+  switch (s.lastClip) {
+    case "drum":
+    case "guitar":
+    case "duo":
+    case "session":
+    case "live":
+      return "session";
+    default:
+      return null;
+  }
+}
+
+// The visible strip and the stop clock must start on the same cell.
+// The player cannot accidentally replay the cue by restoring a spinning save.
+export function beginReels(s: GameState) {
+  if (!s.pendingReveal) return;
+  s.positions = revealPositions(s.pendingReveal);
+  s.centers = s.positions.map((p, i) => symbolAt(i, p));
+  s.pendingReveal = null;
 }
 export const homePositions = [6, 0, 11];
 export const homeCenters = () => homePositions.map((p, i) => symbolAt(i, p));

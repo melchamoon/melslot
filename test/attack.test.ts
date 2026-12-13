@@ -14,11 +14,16 @@ await test("青7の7音はいずれも50枚以上で、PUSHは賭けとゲーム
   assert.equal(s.coins, 497);
   assert.equal(s.games, 1);
 });
-await test("ダブル・エピソード・カウントダウンの赤7は斜め2本でX字に揃う", () => {
+await test("ダブル・エピソード・カウントダウンの赤7は次のレバーでX字に揃う", () => {
   for (const flag of ["double", "episode", "bonus", "countdown"] as const) {
     const s = initial();
     start(s, flag, () => 0.9);
     for (const i of [2, 0, 1]) stop(s, i, 251);
+    assert.equal(s.pendingReveal, flag === "bonus" ? "red" : "double");
+    assert.equal(s.lastRole, "miss");
+    while (s.attack) tapNote(s);
+    assert(start(s, "bell", () => 0.9));
+    assert.equal(s.pendingReveal, null);
     const at = (n: number) => s.positions.map((p, i) => strips[i][wrap(p + n)]);
     if (flag === "bonus") {
       assert.deepEqual(at(0), [0, 0, 0]);

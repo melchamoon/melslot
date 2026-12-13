@@ -1,24 +1,14 @@
 #queued:not(:empty) {
   position: absolute;
-  top: 1cqw;
+  top: 8cqw;
   left: 1.5cqw;
   font-weight: 800;
   font-size: 2.8cqw;
-  padding: 0.7cqw 2cqw;
+  line-height: 1.2;
+  padding: 0.7cqw 1.6cqw;
   background: #ffe887;
   border-radius: 1cqw;
   color: #3f1f05;
-}
-.lcd:has(#queued:not(:empty)) #boost {
-  display: none;
-}
-.lcd:has(#phrase:not([hidden])) #queued:not(:empty) {
-  left: 33cqw;
-  top: 9cqw;
-}
-main.legend .lcd #queued:not(:empty) {
-  top: 9cqw;
-  left: 33cqw;
 }
 .lcd:has(#recap:not([hidden])) #queued:not(:empty) {
   z-index: 3;
@@ -30,24 +20,13 @@ main.legend .lcd #queued:not(:empty) {
 .lcd:has(#attack:not([hidden])) #queued {
   visibility: hidden;
 }
-.lcd:has(#skills:not([hidden])) #queued:not(:empty) {
-  top: 9cqw;
-  left: 33cqw;
-}
 [data-zone="chance"] .lcd #queued:not(:empty) {
-  top: 11cqw;
-  left: 2cqw;
-  max-width: 48cqw;
-  font-size: 2.35cqw;
+  font-size: 2.55cqw;
+  max-width: 50cqw;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.lcd:has(#practiceBoard.double:not([hidden])) #queued:not(:empty) {
-  top: 15.4cqw;
-  line-height: 1.1;
-  padding: 0.45cqw 1cqw;
-}
 .lcd:has(#songSteps:not([hidden])) #queued:not(:empty) {
-  max-width: 19cqw;
+  max-width: 29cqw;
 }

@@ -22,6 +22,8 @@ import {
   strips,
   stopCount,
   completeReels,
+  beginReels,
+  nextReveal,
   homePositions,
   homeCenters,
 } from "./reels.ts";
@@ -47,6 +49,7 @@ export function initial(): GameState {
     centers: homeCenters(),
     positions: homePositions.slice(),
     lastRole: "",
+    pendingReveal: null,
     replay: false,
     pay: 0,
     spin: null,
@@ -174,6 +177,7 @@ export function start(
   s.lastClip = "";
   s.common = false;
   s.lastRole = "";
+  beginReels(s);
   if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
   if (force || czPreset) s.forced++;
   let revive = false;
@@ -296,13 +300,7 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   s.games++;
   const result = beforeStop(s, spin);
   settle(s, spin);
-  // The judge spin still pays for the actual symbol line. A seven is
-  // presented only after settlement, even when that line was missed.
-  if (spin.rush?.final && isBonus(spin.event) && spin.role !== spin.event) {
-    const seven = { ...spin, role: spin.event };
-    s.lastRole = completeReels(s, seven);
-    spin.revealFrom = seven.revealFrom;
-  }
+  s.pendingReveal = nextReveal(s, spin);
   afterStop(s, result);
   if (s.lastClip) s.movies[s.lastClip] = (s.movies[s.lastClip] || 0) + 1;
   if (s.games % 10 === 0) {

@@ -8,6 +8,7 @@ const screenshot = (page: Page, info: TestInfo, name: string) =>
 async function force(page: Page, key: string) {
   await forceNext(page, key);
   await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
   for (const stop of ["1", "2", "3"]) await page.keyboard.press(stop);
 }
 test("3Dループはボーナス専用。メニュー・2倍オート・軽量設定で映像を休止", async ({

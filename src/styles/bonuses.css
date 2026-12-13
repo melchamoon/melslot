@@ -1,7 +1,7 @@
 #skills:not([hidden]) {
   position: absolute;
-  top: 1.4cqw;
-  left: 1.6cqw;
+  bottom: 3.9cqw;
+  left: 2.6cqw;
   display: flex;
   gap: 0.75cqw;
   pointer-events: none;
@@ -187,7 +187,7 @@ dialog p.hint {
 }
 #hold:not([hidden]) {
   position: absolute;
-  right: 28cqw;
+  right: 3cqw;
   bottom: 2.9cqw;
   padding: 1.1cqw 3.4cqw 1cqw 2.8cqw;
   background: linear-gradient(105deg, #0b1d35eb, #092445f5);
@@ -204,8 +204,8 @@ dialog p.hint {
 }
 #giftTrack:not([hidden]) {
   position: absolute;
-  top: 1.6cqw;
-  left: 1.8cqw;
+  bottom: 3cqw;
+  left: 2.6cqw;
   display: flex;
   gap: 1.6cqw;
   align-items: center;

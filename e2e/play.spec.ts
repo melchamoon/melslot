@@ -39,6 +39,7 @@ test("CZ、AT、ボーナス、プレミアの動画を再生できる", async (
   })) {
     await forceNext(page, flag);
     await page.click("#lowerPanel");
+    await expect(page.locator(".spinning")).toHaveCount(3);
     await page.keyboard.press("1");
     await page.keyboard.press("2");
     await page.keyboard.press("3");
@@ -92,6 +93,7 @@ test("AT押し順と支払いをリロード後にも復元", async ({ page }, t
       await page.click(".lcd > video");
     }
   }
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/nav.png",
   });
@@ -155,6 +157,7 @@ test("リズム判定は手動だけ記録、設定でオフにできる", async
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   await page.click(".lcd > video");
   await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#lanes, #judge, .lcd .combo")).toHaveCount(0);
   await page.keyboard.press("2");
   await expect(page.locator(".lcd")).not.toContainText(
@@ -199,6 +202,9 @@ test("楽曲チャレンジを再開してCZに突入", async ({ page }) => {
   await forceNext(page, "prelude");
   for (let i = 0; i < 4; i++) {
     await page.click("#lowerPanel");
+    if (i === 1)
+      await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
+    await expect(page.locator(".spinning")).toHaveCount(3);
     for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
     if (i === 0) {
       await expect(page.locator(".lcd > video")).toHaveAttribute(

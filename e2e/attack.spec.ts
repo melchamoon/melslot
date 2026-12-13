@@ -40,13 +40,40 @@ test("青7の7音連打は再読み込みで結果を変えず、追加の賭け
   );
 });
 test("ダブルの斜め2本揃いとオートのPUSH", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  const epoch = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60_000);
   await spin(page, "double");
+  await expect(page.locator(".hit-lit")).toHaveCount(0);
+  await toggleAuto(page);
+  await page.clock.fastForward(1000);
+  await expect(page.locator("#attack")).toBeHidden();
+  await page.clock.fastForward(1000);
+  await page.clock.fastForward(600);
+  await expect(page.locator(".frame")).toHaveAttribute(
+    "data-reveal",
+    "session",
+  );
+  await page.clock.fastForward(700);
+  await page.clock.fastForward(130);
+  await page.clock.fastForward(360);
+  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "double");
   await expect(page.locator(".hit-lit")).toHaveCount(5);
+  await expect(page.locator(".lyric")).toBeEmpty();
+  await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
   await expect(page.locator(".hit-lit img[src$='7-red.png']")).toHaveCount(5);
+  const layers = await page.locator("#reels").evaluate((wheel) => {
+    const ink = [...wheel.querySelectorAll(".hit-lit img")];
+    const glow = Number(getComputedStyle(wheel, "::after").zIndex);
+    return ink.every((el) => Number(getComputedStyle(el).zIndex) > glow);
+  });
+  expect(layers).toBe(true);
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/double.png",
   });
-  await toggleAuto(page);
-  await expect(page.locator("#attack")).toBeHidden();
+  await page.clock.fastForward(480);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  for (let i = 0; i < 3; i++) await page.clock.fastForward(1000);
   await expect(page.locator("#games")).toHaveText("2");
 });

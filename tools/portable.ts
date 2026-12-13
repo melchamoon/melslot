@@ -46,7 +46,8 @@ function unpack(assets: Archive, styles: string) {
 }
 // Keep the notices in the document itself when the HTML is copied alone.
 const notices = [
-  "5 reel symbols (red 7, blue 7, bell, cherry, watermelon) from https://github.com/melchamoon/melzon",
+  "Bell, cherry and watermelon symbols from https://github.com/melchamoon/melzon",
+  "Red and blue sevens redesigned with Gemini using the melzon symbols and the Melchamo mascot as references.",
   readFileSync("dist/fonts/OFL.txt", "utf8"),
 ]
   .join("\n")

@@ -7,7 +7,8 @@ import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import type { Snapshot } from "./engine/types.ts";
 import { stageFilm } from "./stage-film.ts";
 import { showDemo } from "./opening.ts";
-import { showMotion, reverse } from "./effects.ts";
+import { showMotion } from "./effects.ts";
+import { reelReveal } from "./reel-reveal.ts";
 import { leaveSession } from "./session.ts";
 import { transferPanel } from "./transfer.ts";
 import {
@@ -93,6 +94,7 @@ function save() {
 }
 window.addEventListener("storage", (e) => {
   if (e.key !== key || !load()) return;
+  reveal.cancel();
   clearLightGuide();
   debug?.stop();
   endMovie();
@@ -102,14 +104,17 @@ window.addEventListener("storage", (e) => {
   if (broke(s)) credit();
 });
 const { stops, reels } = installReels(halt);
+const reveal = reelReveal(reels, update);
 function action() {
   return buttonAction(s, {
     auto: automatic(),
-    movie: showing(),
+    movie: showing() || reveal.active,
   });
 }
 function update() {
   clearTimeout(autoTimer);
+  if (showing() || $("panel").open || document.hidden || !s.spin)
+    reveal.cancel();
   for (const id of ["games", "at", "hits", "coins", "pay"] as const)
     $(id).textContent = s[id].toLocaleString();
   $("sound").setAttribute("aria-pressed", String(sound));
@@ -153,28 +158,31 @@ function update() {
   $("signalLamp").dataset.light = signal;
   $("signalLamp").textContent =
     signal === "victory" ? "V  LIVE !!" : "♪  CHANCE";
-  setScene(s);
+  setScene(s, reveal.active);
   stageFilm(s, showing() || $("panel").open || !$("recap").hidden || speed > 1);
   stops.forEach((b, i) => {
-    const running = !!s.spin && !s.spin.stopped.includes(i);
+    const running = !reveal.active && !!s.spin && !s.spin.stopped.includes(i);
     b.disabled = !running || showing();
     if (s.spin?.nav && running)
       b.dataset.nav = String(s.spin.nav.indexOf(i) + 1);
     else delete b.dataset.nav;
-    b.classList.toggle("next", !!s.spin?.nav && nextReel(s.spin) === i);
-    drawReel(s, reels[i], i, running);
+    b.classList.toggle(
+      "next",
+      running && !!s.spin?.nav && nextReel(s.spin) === i,
+    );
+    if (!reveal.active) drawReel(s, reels[i], i, running);
   });
-  const lock = showMotion(s);
+  const lock = showMotion(s, reveal.active);
   paintControls(action());
   const next = debug?.refresh({ lock });
-  if (next !== undefined && !$("panel").open && !showing())
+  if (next !== undefined && !$("panel").open && !showing() && !reveal.active)
     autoTimer = setTimeout(play, next);
 }
 function play() {
   if ($("panel").open) return;
   const auto = automatic();
   const command = action();
-  if (command === "skip") return endMovie();
+  if (command === "skip") return reveal.active ? reveal.finish() : endMovie();
   if (command === "stop") return stopNext();
   if (command === "credit") return credit();
   if (command === "push" && s.attack) {
@@ -197,6 +205,8 @@ function play() {
     update();
     return;
   }
+  const pending = s.pendingReveal;
+  const from = pending ? s.positions.slice() : null;
   if (!(debug ? debug.startSpin() : start(s))) return;
   clearLightGuide();
   strikeLever();
@@ -206,6 +216,8 @@ function play() {
   if (signal) chime(signal);
   else lever();
   save();
+  if (pending && from && s.moviesMode !== "off" && (debug?.speed() ?? 1) === 1)
+    reveal.start(pending, from);
   update();
 }
 function stopNext() {
@@ -214,7 +226,13 @@ function stopNext() {
   if (i !== undefined) halt(i);
 }
 function halt(i: number) {
-  if ($("panel").open || showing() || !s.spin || s.spin.stopped.includes(i))
+  if (
+    $("panel").open ||
+    showing() ||
+    reveal.active ||
+    !s.spin ||
+    s.spin.stopped.includes(i)
+  )
     return;
   const auto = automatic();
   const part = instrument(s);
@@ -226,7 +244,6 @@ function halt(i: number) {
   const spin = s.spin;
   const prior = {
     hits: s.hits,
-    reverse: spin.reverse,
     mode: s.mode,
     bonusType: s.bonusType,
     czAnnounced: s.czAnnounced,
@@ -259,11 +276,6 @@ function halt(i: number) {
   }
   save();
   update();
-  if (
-    !s.spin &&
-    (prior.reverse || s.lastClip === "session" || s.hits > prior.hits)
-  )
-    reverse(s, spin.revealFrom, s.hits > prior.hits);
   if (lightsOnAward(prior, spin, s))
     playLightGuide({ light: s.moviesMode === "major" });
   if (broke(s)) credit();

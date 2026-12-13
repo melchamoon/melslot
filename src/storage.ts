@@ -20,7 +20,7 @@ import { validLive, validSummary } from "./engine/results.ts";
 import { validAttack } from "./engine/attack.ts";
 import { library } from "./collection.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
-import { restoreReels } from "./engine/reels.ts";
+import { isReelReveal, restoreReels } from "./engine/reels.ts";
 import { isRole } from "./engine/rules.ts";
 export const key = "melslot.v1";
 // Only literal booleans may enable options in imported JSON.
@@ -204,6 +204,7 @@ function normalize(saved: Snapshot): Snapshot {
       throw Error("invalid session roll");
     lockCabinet(s);
   }
+  if (saved.s.spin || !isReelReveal(s.pendingReveal)) s.pendingReveal = null;
   s.meters = sanitizeMeters(saved.s.meters);
   s.movies = library(saved.s);
   s.scores = validScores(saved.s.scores);

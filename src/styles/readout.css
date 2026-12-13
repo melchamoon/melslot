@@ -1,23 +1,26 @@
 #stage,
 #count {
   position: absolute;
-  bottom: 2.5cqw;
-  line-height: 7cqw;
+  top: 1.1cqw;
+  white-space: nowrap;
+  line-height: 5.25cqw;
   font-weight: 900;
-  font-size: 3.3cqw;
-  filter: drop-shadow(0 1px 2px #140527);
-  background: linear-gradient(100deg, #071322ee, #071929ac);
-  padding: 0 4cqw;
-  border-bottom: 2px solid #55eeff;
+  font-size: 3.05cqw;
+  background: linear-gradient(106deg, #081728f7, #0a2034cb);
+  padding: 0 3.1cqw 0 2.35cqw;
+  border-bottom: 0.43cqw solid #63e1fc;
+  text-shadow: 0 0.28cqw 0.4cqw #081627;
   left: 0;
-  clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 1.5cqw) 100%, 0 100%);
 }
 #count {
   right: 0;
   left: auto;
-  clip-path: polygon(6% 0, 100% 0, 100% 100%, 0 100%);
-  border-color: #ff494e;
-  font-size: 4cqw;
+  font-variant-numeric: tabular-nums;
+  padding-inline: 3.2cqw 2.2cqw;
+  clip-path: polygon(1.5cqw 0, 100% 0, 100% 100%, 0 100%);
+  border-color: #ffb966;
+  font-size: 3.4cqw;
 }
 #event {
   position: absolute;

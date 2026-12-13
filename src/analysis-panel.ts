@@ -87,7 +87,7 @@ function report(r: Meter, s: GameState) {
         ["CZ全体", number(r.cz), ratio(r.normal, r.cz)],
         ["超セッション", number(r.high), ratio(r.normal, r.high)],
         ["AT初当たり", number(r.at), ratio(r.normal, r.at)],
-        ["逆回転", number(r.reverse), ratio(r.normal, r.reverse)],
+        ["変換予告", number(r.reverse), ratio(r.normal, r.reverse)],
       ],
     ) +
     "<h3>小役</h3>" +

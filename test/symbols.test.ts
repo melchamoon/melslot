@@ -17,3 +17,18 @@ await test("全図柄を解決し、BARとリプレイは文字を焼き込ま�
     assert.equal(barLabel(id).includes("スマスロめるちゃも"), id === 5);
   }
 });
+
+await test("赤7と青7は同じ横長の透過PNGでリールに収める", async () => {
+  const shapes = [];
+  for (const id of [0, 3]) {
+    const url = new URL("../public/" + symbolSource(id), import.meta.url);
+    const png = await readFile(url);
+    assert.equal(png.toString("ascii", 12, 16), "IHDR");
+    const width = png.readUInt32BE(16);
+    const height = png.readUInt32BE(20);
+    assert.ok(width > height * 1.5);
+    assert.equal(png[25], 6, "RGBA");
+    shapes.push([width, height]);
+  }
+  assert.deepEqual(shapes[0], shapes[1]);
+});

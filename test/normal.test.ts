@@ -18,7 +18,7 @@ function spin(s: GameState, flag: Flag | "", rate = 0.99) {
   assert(start(s, flag, () => rate));
   return end(s);
 }
-await test("通常時の保証ゲーム数と変換。高確中の弱レアは62.5%、前兆中は逆回転しない", () => {
+await test("通常時の保証ゲーム数と変換。高確中の弱レアは62.5%、前兆中は再変換しない", () => {
   assert.deepEqual(
     [0, 0.25, 0.6, 0.8, 0.92].map(boostDuration),
     [16, 20, 24, 28, 32],

@@ -5,6 +5,7 @@ import type { amounts, flags, roles } from "./rules.ts";
 import type { emptyMeter } from "./counters.ts";
 
 export type Role = keyof typeof roles;
+export type ReelReveal = "session" | "red" | "blue" | "double";
 export type Bonus = keyof typeof amounts;
 export type Flag = keyof typeof flags | Role;
 export type Random = () => number;
@@ -103,7 +104,6 @@ export interface Spin {
   event: Outcome;
   centers: number[];
   stopped: number[];
-  revealFrom?: number[];
   nav: number[] | null;
   track: Instrument;
   rush: RushDraw | null;
@@ -185,6 +185,7 @@ export interface GameState extends Preferences {
   centers: number[];
   positions: number[];
   lastRole: Role | "";
+  pendingReveal: ReelReveal | null;
   replay: boolean;
   pay: number;
   spin: Spin | null;

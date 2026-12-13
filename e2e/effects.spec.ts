@@ -23,21 +23,23 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto("/");
 });
-test("逆回転の途中でスキップしても再抽選なし。次のGで通常の3リールへ", async ({
+test("次回レバー予告の途中でスキップしても再抽選なし。停止は通常回転から", async ({
   page,
-}, info) => {
+}) => {
   await play(page, "reverse");
   await finish(page);
-  await expect(page.locator(".frame.reverse")).toHaveCount(1);
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator("#pay")).toHaveText("1");
   await expect(page.locator("#coins")).toHaveText("498");
-  await expect(
-    page.locator("#reels .rewinding").first().locator("img"),
-  ).toHaveCount(24);
-  await shot(page, info.project, "rewind");
   await page.keyboard.press("Space");
   await page.keyboard.press("Space");
-  await expect(page.locator(".frame.reverse")).toHaveCount(0);
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "skip",
+  );
+  await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
+  await page.keyboard.press("Space");
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await page.reload();
   await expect(page.locator("#games")).toHaveText("1");
@@ -102,7 +104,11 @@ test("演出オフとモーション抑制は景品や遊技の進行に影響�
   await page.emulateMedia({ reducedMotion: "reduce" });
   await play(page, "reverse");
   await finish(page);
-  await expect(page.locator(".frame.reverse")).toHaveCount(0);
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator("#reels img")).toHaveCount(12);
   await expect(page.locator("#count")).toHaveText("残り 3 G");
+  await expect(page.locator(".lcd>video")).toBeHidden();
+  await page.click("#lowerPanel");
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
 });

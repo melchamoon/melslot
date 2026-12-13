@@ -8,6 +8,7 @@ import type { Action } from "./dom.ts";
 import type { Clip } from "./engine/types.ts";
 import { isCaption, captions } from "./dialogue.ts";
 import { asset } from "./files.ts";
+import { portrait } from "./portrait.ts";
 import { movieScore, chime, syncFilmTrack } from "./audio.ts";
 // The movie never owns game state. A missing codec, skipped clip or reload
 // must leave exactly the same result on the cabinet.
@@ -111,11 +112,7 @@ function scoreMovie(cues: MovieCues) {
       if (!next) caption.replaceChildren();
       else {
         const [, who, words] = captions[next.key];
-        const actor = document.createElement("b");
-        actor.dataset.speaker = who;
-        actor.textContent =
-          who === "M" ? "めるちゃも" : who === "N" ? "ナギ" : "ふたり";
-        caption.replaceChildren(actor, words);
+        caption.replaceChildren(portrait(who), words);
       }
     }
     while (cursor < cues.length && time >= cues[cursor][0]) {
