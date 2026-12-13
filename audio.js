@@ -347,7 +347,7 @@ export function movieScore(cue) {
 // A practice run uses the same output and master gain as the slot. The
 // backing track and count-in share the audio clock. Menus and tab changes
 // can dispose it before decoding completes without launching a stale song.
-export function openStage(mode) {
+export function openStage(mode, { start = 0, bars = 16, rate = 1 } = {}) {
   closeStage();
   unlock(true, { mode });
   stopVoice();
@@ -358,7 +358,8 @@ export function openStage(mode) {
   bus.connect(music);
   const backing = ctx.createBufferSource();
   backing.connect(bus);
-  const step = beatLength(mode) / 1000;
+  const unit = beatLength(mode) / 1000;
+  const step = unit / rate;
   let zero,
     paused = false;
   const owner = {
@@ -380,7 +381,13 @@ export function openStage(mode) {
         click.start(t);
         click.stop(t + 0.1);
       }
-      backing.start(zero, 0, Math.min(buffer.duration, step * 64));
+      backing.playbackRate.value = rate;
+      const offset = unit * 4 * start;
+      backing.start(
+        zero,
+        offset,
+        Math.min(buffer.duration - offset, unit * 4 * bars),
+      );
       return true;
     },
     now() {

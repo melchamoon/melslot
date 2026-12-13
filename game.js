@@ -120,6 +120,8 @@ export function initial() {
     stamps: null,
     cue: null,
     rhythm: true,
+    mirror: false,
+    scrollRate: 1,
     manualBet: false,
     bet: false,
     vibrate: false,

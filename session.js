@@ -1,6 +1,7 @@
+import { skillBook, level, formatSkill as fmtSkill } from "./skill.js";
+import { resultSkill } from "./skill-board.js";
+import { rehearsal, drills } from "./practice.js";
 import {
-  chart,
-  beatLength,
   newTake,
   hit,
   points,
@@ -40,9 +41,11 @@ export function leaveSession() {
   active?.();
   active = null;
 }
-export function session(s, id, dialog, save, back) {
-  let part = "drum",
-    course = 0;
+export function session(s, id, dialog, save, back, part = "drum", course = 0) {
+  let rate = 1,
+    section = -1;
+  const plan = () =>
+    rehearsal(id, part, course, { section, rate, mirror: s.mirror });
   const [title, bpm, , image] = tracks[id];
   const key = () => [id, part, course].join("-");
   const band =
@@ -68,6 +71,7 @@ export function session(s, id, dialog, save, back) {
           "course",
         ) +
         '</div><div id="takeInfo"></div>' +
+        drills +
         '<p id="takeHelp"></p><p class="hint">画面下の3つのパッド、またはPCの Z・X・C か 1・2・3 で演奏します。メダルの消費はありません。</p>' +
         '<button class="primary" id="jamStart">演奏スタート</button><button id="songSelect">選曲へ戻る</button>',
     );
@@ -81,26 +85,31 @@ export function session(s, id, dialog, save, back) {
           "aria-pressed",
           String(Number(b.dataset.course) === course),
         );
-      const notes = chart(id, part, course);
+      const { notes, bars, step, drill } = plan();
       const best = s.scores[key()];
       $("takeInfo").innerHTML =
-        "<b>" +
+        "<b>Lv. " +
+        fmtSkill(level(id, part, course)) +
+        "　" +
         notes.length +
         " NOTES</b>　" +
-        Math.round((64 * beatLength(id)) / 1000) +
+        Math.round((bars * 4 * step) / 1000) +
         " 秒<br>" +
-        (best
-          ? "<strong>" +
-            rating(best.score) +
-            "　" +
-            fmt(best.score) +
-            (best.full ? "　FULL COMBO" : "") +
-            "</strong><br>最大 " +
-            best.max +
-            " COMBO　" +
-            fmt(best.plays) +
-            " 回演奏"
-          : "この譜面の記録はまだありません");
+        (drill
+          ? "区間・スロー練習　記録対象外"
+          : best
+            ? "<strong>" +
+              rating(best.score) +
+              "　" +
+              fmt(best.score) +
+              (best.full ? "　FULL COMBO" : "") +
+              "</strong><br>最大 " +
+              best.max +
+              " COMBO　" +
+              fmt(best.plays) +
+              " 回演奏"
+            : "この譜面の記録はまだありません");
+      $("jamStart").textContent = drill ? "練習スタート" : "演奏スタート";
       $("takeHelp").textContent =
         part === "drum"
           ? "上から流れるノーツが下の白いラインと重なったら、同じ色のパッドを叩こう。"
@@ -116,14 +125,42 @@ export function session(s, id, dialog, save, back) {
         course = Number(btn.dataset.course);
         info();
       };
+    $("reverseLane").checked = s.mirror;
+    $("scrollRate").value = String(s.scrollRate);
+    $("practiceSection").value = String(section);
+    $("musicRate").value = String(rate);
+    $("reverseLane").onchange = (e) => {
+      s.mirror = e.target.checked;
+      save();
+      info();
+    };
+    $("scrollRate").onchange = (e) => {
+      s.scrollRate = Number(e.target.value);
+      save();
+    };
+    $("musicRate").onchange = (e) => {
+      rate = Number(e.target.value);
+      info();
+    };
+    $("practiceSection").onchange = (e) => {
+      section = Number(e.target.value);
+      info();
+    };
     $("jamStart").onclick = perform;
     $("songSelect").onclick = back;
     info();
   }
   function finish(take) {
     leaveSession();
-    const { record, score, full, grade, delta } = bestScore(s, key(), take);
-    save();
+    const { drill } = plan();
+    const previous = skillBook(s.scores, part);
+    const { record, score, full, grade, delta } = bestScore(
+      drill ? { scores: {} } : s,
+      key(),
+      take,
+    );
+    const next = skillBook(s.scores, part);
+    if (!drill) save();
     const { perfect, great, good, miss, max, early, late } = take.stats;
     const achievement = (score / 10000).toFixed(2);
     const rows = Object.entries({
@@ -144,7 +181,7 @@ export function session(s, id, dialog, save, back) {
       )
       .join("");
     dialog(
-      "演奏リザルト",
+      drill ? "練習リザルト" : "演奏リザルト",
       band +
         '<div class="rankCard" data-grad="' +
         grade +
@@ -162,12 +199,15 @@ export function session(s, id, dialog, save, back) {
         max +
         " COMBO</p><span>" +
         (full ? "FULL COMBO　" : "") +
-        (record
-          ? "NEW BEST"
-          : delta === 0
-            ? "自己ベストタイ"
-            : "自己ベスト比 " + fmt(delta)) +
+        (drill
+          ? "練習　記録対象外"
+          : record
+            ? "NEW BEST"
+            : delta === 0
+              ? "自己ベストタイ"
+              : "自己ベスト比 " + fmt(delta)) +
         "</span></div>" +
+        (drill ? "" : resultSkill(previous, next)) +
         rows +
         '<p class="hint">FAST ' +
         early +
@@ -182,6 +222,26 @@ export function session(s, id, dialog, save, back) {
     $("changePart").onclick = setup;
     $("songSelect").onclick = back;
     if (score >= 600000) chime("reward");
+    if (!drill && next.value > previous.value) {
+      if (
+        next.tint !== previous.tint &&
+        (next.tint === "rainbow" || next.tint === "gold")
+      ) {
+        const other = skillBook(s.scores, part === "drum" ? "guitar" : "drum");
+        speak(
+          next.tint === "rainbow"
+            ? "rainbow"
+            : other.value >= 59000
+              ? "goldPlate"
+              : "gold",
+        );
+        return;
+      }
+      if (!full) {
+        speak("target");
+        return;
+      }
+    }
     speak(
       score === 1000000
         ? "premium"
@@ -189,11 +249,14 @@ export function session(s, id, dialog, save, back) {
           ? "fullcombo"
           : score >= 600000
             ? "playClear"
-            : "tryAgain",
+            : drill
+              ? "practice"
+              : "tryAgain",
     );
   }
   async function perform() {
     stopVoice();
+    const piece = plan();
     dialog(
       title,
       '<div class="concert"><div class="setInfo"><span>' +
@@ -206,7 +269,7 @@ export function session(s, id, dialog, save, back) {
         partTitle[part] +
         '演奏レーン"></canvas></div>' +
         '<div id="pads">' +
-        labels[part]
+        (s.mirror ? labels[part].slice().reverse() : labels[part])
           .map(
             (name, i) =>
               '<button data-pad="' +
@@ -225,9 +288,10 @@ export function session(s, id, dialog, save, back) {
     const lane = $("field");
     $("highway").style.backgroundImage =
       'url("' + asset("assets/" + image + ".jpg") + '")';
-    const field = buildField(lane, part === "guitar");
-    const step = beatLength(id);
-    const take = newTake(chart(id, part, course));
+    const field = buildField(lane, part === "guitar", s.mirror);
+    $("pads").classList.toggle("mirrored", s.mirror);
+    const { step, bars } = piece;
+    const take = newTake(piece.notes);
     const pads = [...document.querySelectorAll("#pads button")];
     const progress = document.querySelector(".setProgress i");
     const control = new AbortController();
@@ -239,7 +303,8 @@ export function session(s, id, dialog, save, back) {
       paused = false,
       ready = false,
       clock;
-    const horizon = course === 2 ? 870 : course === 1 ? 1090 : 1400;
+    const horizon =
+      (course === 2 ? 870 : course === 1 ? 1090 : 1400) / s.scrollRate;
     const advance = () => clock.now() - s.timing;
     function cleanup() {
       control.abort();
@@ -253,9 +318,9 @@ export function session(s, id, dialog, save, back) {
       const now = advance();
       if (!paused) {
         if (expire(take, now)) feedback = { result: "miss", when: now };
-        if (now >= step * 64 + 250) return finish(take);
+        if (now >= step * bars * 4 + 250) return finish(take);
         progress.style.transform =
-          "scaleX(" + Math.max(0, Math.min(1, now / step / 64)) + ")";
+          "scaleX(" + Math.max(0, Math.min(1, now / step / (bars * 4))) + ")";
       }
       field.draw(take, now, step, horizon, feedback, paused);
       if (!paused) frame = requestAnimationFrame(draw);
@@ -288,7 +353,12 @@ export function session(s, id, dialog, save, back) {
         { duration: 100 },
       );
       field.strike(i, now, result);
-      playLane(i, part, { mode: id }, Math.floor(Math.max(0, now) / step / 4));
+      playLane(
+        s.mirror ? 2 - i : i,
+        part,
+        { mode: id },
+        piece.start + Math.floor(Math.max(0, now) / step / 4),
+      );
     }
     for (const [i, b] of pads.entries()) {
       b.onpointerdown = (e) => {
@@ -334,7 +404,7 @@ export function session(s, id, dialog, save, back) {
     $("stopSet").onclick = setup;
     pause.onclick = toggle;
     try {
-      clock = openStage(id);
+      clock = openStage(id, piece);
       ready = await clock.begin();
       if (!ready || signal.aborted) return;
       pause.disabled = false;

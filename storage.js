@@ -110,6 +110,8 @@ function normalize(saved) {
   s.movies = library(saved.s);
   s.scores = validScores(saved.s.scores);
   s.timing = timingRange(saved.s.timing);
+  s.mirror = s.mirror === true;
+  if (![0.75, 1, 1.25, 1.5, 2].includes(s.scrollRate)) s.scrollRate = 1;
   if (!validLegend(s)) throw Error("invalid legend");
   if (!validLive(s)) s.live = null;
   if (

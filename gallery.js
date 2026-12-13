@@ -1,3 +1,4 @@
+import { members, board } from "./skill-board.js";
 import { session } from "./session.js";
 import { cast } from "./cast.js";
 import { asset } from "./files.js";
@@ -130,6 +131,7 @@ export function gallery(s, dialog, save, sound) {
     dialog(
       "サウンドルーム",
       tabs("musicroom") +
+        members(s) +
         "<p>" +
         (enabled
           ? "好きな曲を選んで、ドラムかギターで演奏しよう。"
@@ -159,10 +161,27 @@ export function gallery(s, dialog, save, sound) {
         '<p class="credits">めるちゃも SLOT　Original Soundtrack</p>',
     );
     wire();
+    for (const btn of document.querySelectorAll("[data-book]"))
+      btn.onclick = () => {
+        board(
+          s,
+          btn.dataset.book,
+          dialog,
+          soundRoom,
+          !enabled
+            ? null
+            : (id, part, course) => {
+                selected = id;
+                session(s, id, dialog, save, soundRoom, part, course);
+              },
+        );
+      };
     const tracksList = document.querySelectorAll(".track");
     function play(id) {
       if (!enabled) return;
       selected = id;
+      document.getElementById("jamConfig").textContent =
+        tracks[id][0] + " を演奏";
       for (const btn of tracksList)
         btn.setAttribute("aria-pressed", String(btn.dataset.track === id));
       unlock(sound, { mode: id });

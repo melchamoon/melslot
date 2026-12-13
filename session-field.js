@@ -1,6 +1,6 @@
 // Scrolling notes use the music clock on every frame, not a pixel counter.
 // The layout and hit windows therefore stay in sync at 60 and 120 Hz.
-const inks = ["#ff3d75", "#52ffac", "#35cbff"];
+const palette = ["#ff3d75", "#52ffac", "#35cbff"];
 const W = 720,
   H = 900;
 const centers = [125, 360, 595];
@@ -24,7 +24,8 @@ function stamp(c, word, y, size, color = "#fff") {
   c.fillText(word, 0, 0, 680);
   c.restore();
 }
-export function buildField(canvas, up) {
+export function buildField(canvas, up, mirror = false) {
+  const inks = mirror ? palette.slice().reverse() : palette;
   canvas.width = W;
   canvas.height = H;
   const c = canvas.getContext("2d");
