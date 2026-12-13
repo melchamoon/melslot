@@ -53,3 +53,41 @@ dialog #content #opening {
 #caption b[data-voice="M"] {
   color: #ffbee7;
 }
+
+/* Keep the payout, drum kit and actor's face visible. The last line
+   switches to the top of the LCD when a title takes the lower third. */
+#filmLine:not([hidden]):not(:empty) {
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 2.4cqw;
+  width: fit-content;
+  max-width: 96%;
+  margin: auto;
+  background: #090820e8;
+  text-align: center;
+  box-shadow: 0 0.5cqw 1.9cqw #0007;
+  border: 1px solid #dfd8ff55;
+  border-radius: 2cqw;
+  padding: 1.2cqw 2.4cqw;
+  font-size: 3.4cqw;
+  font-weight: 800;
+  line-height: 1.38;
+  pointer-events: none;
+  text-wrap: balance;
+  -webkit-font-smoothing: antialiased;
+}
+#filmLine.above:not([hidden]):not(:empty) {
+  top: 2.4cqw;
+  bottom: auto;
+}
+#filmLine b {
+  color: #86eeff;
+  margin-right: 1.6cqw;
+  white-space: nowrap;
+}
+#filmLine b[data-voice="M"] {
+  color: #ffabdc;
+}
+#filmLine b[data-voice="MN"] {
+  color: #ffe771;
+}

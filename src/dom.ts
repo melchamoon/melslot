@@ -35,6 +35,7 @@ type Controls = {
     | "autoSpeed"
     | "autoLimit"
     | "autoPause"
+    | "subtitles"
     | "moviesMode";
   output: "offsetLabel";
   canvas: "lanes" | "field";

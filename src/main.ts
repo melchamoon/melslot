@@ -154,6 +154,12 @@ function update() {
     $(id).textContent = s[id].toLocaleString();
   for (const [id, on] of Object.entries({ fast, auto, sound }))
     $(id).setAttribute("aria-pressed", String(on));
+  $("filmLine").hidden =
+    s.subtitles === "off" ||
+    (s.subtitles === "auto" &&
+      sound &&
+      levels.voice > 0 &&
+      !!window.AudioContext);
   const speed = fast && auto ? s.autoSpeed : 1;
   const remaining = auto && autoTarget ? Math.max(0, autoTarget - s.games) : 0;
   $("auto").querySelector("span")!.textContent = remaining

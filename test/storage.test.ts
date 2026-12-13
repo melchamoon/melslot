@@ -54,6 +54,7 @@ await test("初期版の遊技記録と設定を引き継ぐ", () => {
   assert.equal(result.s.games, 456);
   assert.equal(result.s.coins, 123);
   assert.equal(result.s.resume, 50);
+  assert.equal(result.s.subtitles, "auto");
   assert(result.fast);
 });
 await test("演出図鑑は第三停止でのみ解禁し、直撃時の中間演出を含めない", () => {

@@ -127,6 +127,7 @@ export interface Preferences {
   autoSpeed: 1 | 2 | 4;
   autoLimit: number;
   autoPause: "never" | "cz" | "at" | "bonus" | "premium";
+  subtitles: "auto" | "on" | "off";
   moviesMode: "all" | "major" | "off";
   signal: "normal" | "early" | "win";
   setlist: Track | "auto";

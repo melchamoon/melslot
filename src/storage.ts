@@ -218,6 +218,7 @@ function normalize(saved: Snapshot): Snapshot {
   if (!["never", "cz", "at", "bonus", "premium"].includes(s.autoPause))
     s.autoPause = "never";
   if (!["all", "major", "off"].includes(s.moviesMode)) s.moviesMode = "all";
+  if (s.subtitles !== "on" && s.subtitles !== "off") s.subtitles = "auto";
   if (s.signal !== "early" && s.signal !== "win") s.signal = "normal";
   if (!isTrack(s.setlist)) s.setlist = "auto";
   if (s.attack && (!validAttack(s.attack) || s.mode !== "bonus" || s.spin))

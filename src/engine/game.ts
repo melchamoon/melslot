@@ -86,6 +86,7 @@ export function initial(): GameState {
     autoSpeed: 1,
     autoLimit: 0,
     autoPause: "never",
+    subtitles: "auto",
     moviesMode: "all",
     signal: "normal",
     setlist: "auto",

@@ -203,6 +203,7 @@ export function settings(
       '<label>ウェイト解除中のオート速度<select id="autoSpeed"></select></label><label>オートの回転上限' +
       '<select id="autoLimit"></select></label><label>オートを止めるタイミング<select id="autoPause"></select></label><label>演出動画' +
       '<select id="moviesMode"></select></label>' +
+      '<label>遊技中のセリフ字幕<select id="subtitles"></select></label>' +
       '<label>告知ランプ<select id="signal"></select></label>' +
       '<p class="hint" id="signalHint"></p>' +
       '<label class="switch">リズム判定<input id="rhythm" type="checkbox"></label>' +
@@ -247,6 +248,7 @@ export function settings(
       | "autoLimit"
       | "autoSpeed"
       | "autoPause"
+      | "subtitles"
       | "moviesMode"
       | "signal"
       | "setlist",
@@ -284,6 +286,11 @@ export function settings(
     ["all", "すべて再生"],
     ["major", "CZ・AT・大当たりのみ"],
     ["off", "再生しない"],
+  ]);
+  bindChoice("subtitles", [
+    ["auto", "ミュート・声量0のとき"],
+    ["on", "常に表示"],
+    ["off", "表示しない"],
   ]);
   bindChoice("setlist", [
     ["auto", "ステージに合わせる"],

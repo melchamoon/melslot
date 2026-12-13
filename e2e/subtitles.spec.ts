@@ -1,0 +1,62 @@
+import { expect, test } from "./fixtures.ts";
+test("ミュートで筐体にセリフを出し、音の復帰とスキップで消す", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await page.click("#sound");
+  await page.click("#menu");
+  await expect(page.locator("#subtitles")).toHaveValue("auto");
+  await page.selectOption("#force", "episode");
+  await page.click("#ok");
+  await page.click("#start");
+  for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
+  const line = page.locator("#filmLine");
+  await expect(line).toBeVisible();
+  await expect(line).toContainText("名前見て");
+  await page.screenshot({
+    path: "test-results/" + info.project.name + "/subtitles.png",
+  });
+  expect(await line.evaluate((el) => el.scrollWidth === el.clientWidth)).toBe(
+    true,
+  );
+  await page.click("#sound");
+  await expect(line).toBeHidden();
+  await page.click("#sound");
+  await expect(line).toBeVisible();
+  await page.click("#start");
+  await expect(line).toBeEmpty();
+  await expect(page.locator("#count")).toContainText("300");
+  await page.click("#menu");
+  await page.selectOption("#subtitles", "off");
+  await page.click("#ok");
+  await page.reload();
+  await page.click("#menu");
+  await expect(page.locator("#subtitles")).toHaveValue("off");
+  await page.click("#ok");
+  await page.click("#story");
+  await page.click("#theater");
+  await page.click('[data-clip="episode"]');
+  await expect(page.locator("#caption")).toContainText("名前見て");
+});
+test("金7の掛け合いは音を出して遊ぶときも字幕を常時表示できる", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await page.click("#menu");
+  await page.selectOption("#subtitles", "on");
+  await page.selectOption("#force", "legend");
+  await page.click("#ok");
+  await page.reload();
+  await page.click("#start");
+  for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
+  const line = page.locator("#filmLine");
+  await expect(line).toBeVisible();
+  await expect(line).toContainText("合図");
+  await expect(line).toContainText("ドライブ", { timeout: 11600 });
+  await expect(line).toHaveClass("above");
+  await page.screenshot({
+    path: "test-results/" + info.project.name + "/topline.png",
+  });
+  await expect(line).toBeEmpty();
+});

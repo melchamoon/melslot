@@ -10,6 +10,7 @@ import { movieScore, chime, syncFilmTrack, speak, stopVoice } from "./audio.ts";
 const lcdFilm = element(HTMLVideoElement, ".lcd > video");
 let film = lcdFilm;
 const cabinet = element("main");
+const filmLine = element("#filmLine");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let finish: Action | null,
   suspended = false,
@@ -80,7 +81,8 @@ export function hasCaption(clip: Clip | "opening") {
   return scores[clip]?.some(([, key]) => isVoice(key)) ?? false;
 }
 function scoreMovie(cues: MovieCues) {
-  const caption = film.id === "screening" && document.getElementById("caption");
+  const caption =
+    film === lcdFilm ? filmLine : document.getElementById("caption");
   let until = 0;
   function line(cue: keyof typeof voices, time: number) {
     if (!caption) return;
@@ -89,6 +91,8 @@ function scoreMovie(cues: MovieCues) {
     actor.dataset.voice = who;
     actor.textContent =
       who === "M" ? "めるちゃも" : who === "N" ? "ナギ" : "ふたり";
+    if (caption === filmLine)
+      caption.classList.toggle("above", cue === "legend" || cue === "parade");
     caption.replaceChildren(actor, words);
     until = time + duration + 0.13;
   }
@@ -151,6 +155,7 @@ export function endMovie() {
   film.onplaying = null;
   film.pause();
   film.hidden = true;
+  filmLine.replaceChildren();
   cancelAnimationFrame(cueFrame);
   if (premium) movieScore("end");
   premium = false;
