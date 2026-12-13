@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
-  workers: 3,
+  workers: process.platform === "darwin" && !process.env.CI ? 1 : 3,
   projects: [
     {
       name: "chrome",

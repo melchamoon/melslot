@@ -14,7 +14,7 @@ interface Snapshot {
 }
 declare global {
   interface Window {
-    bonusMix: () => Snapshot;
+    bonusMix: (windowSize?: number) => Snapshot;
   }
 }
 
@@ -36,7 +36,7 @@ function listen() {
   const ended: number[] = [];
   let muted = true;
   let meter: AnalyserNode | undefined;
-  const waveform = new Float32Array(2048);
+  let waveform = new Float32Array(2048);
   // The AT loop is cropped from a padded decode. Count the finished buffers
   // without retaining PCM, and check that the same one starts after the lever.
   const live = new WeakSet<AudioBuffer>();
@@ -110,7 +110,11 @@ function listen() {
       },
     });
   }
-  window.bonusMix = () => {
+  window.bonusMix = (windowSize) => {
+    if (windowSize && meter) {
+      meter.fftSize = windowSize;
+      waveform = new Float32Array(windowSize);
+    }
     meter?.getFloatTimeDomainData(waveform);
     const peak = waveform.reduce(
       (v, sample) => Math.max(v, Math.abs(sample)),
@@ -195,13 +199,27 @@ test("確定中もリール停止と入賞・BETは鳴り、BGMだけは次の�
   // Moving the effects slider plays a snare preview, without restarting music.
   const preview = await onlyEffects(page, during);
   expect((await read(page)).tones.at(-1)).toBe(240);
+  // Keep a rolling window of ~680 ms at 48 kHz, enough for the bell
+  // attack even if the 500 ms medal animation outlasts a polling interval.
+  await page.evaluate(() => window.bonusMix(32768));
   await quiet(page, preview);
   expect((await read(page)).ended[0]).toBeGreaterThan(4.3);
-  for (const i of order.slice(1)) await page.keyboard.press(String(i + 1));
-  await expect(page.locator("#pay")).toHaveText("15");
-  const paid = await onlyEffects(page, preview);
+  const audible = () =>
+    expect
+      .poll(async () => (await read(page)).peak, {
+        intervals: [16, 32, 64, 100],
+      })
+      .toBeGreaterThan(0.001);
+  await page.keyboard.press(String(order[1] + 1));
+  const second = await onlyEffects(page, preview);
+  await audible();
+  // The second stop must have cleared the whole window before the third.
+  await quiet(page, second);
+  await page.keyboard.press(String(order[2] + 1));
+  await audible();
+  const paid = await onlyEffects(page, second);
   expect((await read(page)).tones.slice(-3)).toEqual([988, 1319, 1568]);
-  await expect.poll(async () => (await read(page)).peak).toBeGreaterThan(0.001);
+  await expect(page.locator("#pay")).toHaveText("15");
   const panel = page.locator("#lowerPanel");
   await expect(panel).toHaveAttribute("data-action", "bet");
   await panel.click();

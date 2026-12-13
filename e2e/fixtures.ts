@@ -2,13 +2,19 @@ import type { Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 
 // Keep the actual clock, decoder, note scheduling and volume automation.
-// Silence only the final output of each context created by a test page.
-// Nothing is written to the player's preferences or the system mixer.
+// Request a silent sink at construction, before a physical output can open.
+// The final zero gain also protects browsers without Web Audio sink selection.
 function muteTestPage() {
   if (window.AudioContext) {
+    const supportsSink =
+      "sinkId" in AudioContext.prototype &&
+      "setSinkId" in AudioContext.prototype;
     window.AudioContext = class extends AudioContext {
       constructor(options?: AudioContextOptions) {
-        super(options);
+        const config = supportsSink
+          ? { ...options, sinkId: { type: "none" } }
+          : options;
+        super(config);
         const muted = this.createGain();
         muted.gain.value = 0;
         muted.connect(this.destination);
