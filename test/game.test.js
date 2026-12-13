@@ -101,3 +101,33 @@ test("1000ptから上位CZを経て上位AT、虹の再セット", () => {
   assert.equal(s.left, 50);
   assert.equal(s.points, 0);
 });
+test("スタンプはリプレイ12回で追加抽選し予告を3G消化", () => {
+  const s = initial();
+  round(s, "stamp");
+  for (let i = 1; i <= 11; i++) {
+    round(s, "replay");
+    assert.equal(s.stamps, i);
+  }
+  round(s, "replay");
+  assert.equal(s.stamps, null);
+  assert.equal(s.cue.left, 3);
+  for (let i = 0; i < 3; i++) round(s, "miss");
+  assert(!s.cue);
+  assert.equal(s.mode, "normal");
+});
+test("予告中の再当選で超セッション、天井は予告に優先", () => {
+  const s = initial();
+  round(s, "prelude");
+  start(s, "strong", () => 0.5);
+  for (const i of [0, 1, 2]) stop(s, i);
+  assert.equal(s.cue.prize, "high");
+  round(s, "miss");
+  round(s, "miss");
+  assert.equal(s.mode, "cz");
+  assert.equal(s.high, true);
+  round(s, "prelude");
+  s.since = 849;
+  round(s, "miss");
+  assert.equal(s.mode, "bonus");
+  assert.equal(s.cue, null);
+});

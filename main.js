@@ -103,7 +103,7 @@ function update() {
   for (const [id, on] of Object.entries({ fast, auto, sound }))
     $(id).setAttribute("aria-pressed", on);
   $("stage").textContent = {
-    normal: locations[place(s)],
+    normal: s.cue ? "セッション予告" : locations[place(s)],
     cz: s.high ? "CZ 超セッション" : "CZ セッション",
     extra: "上位CZ",
     rush:
@@ -120,7 +120,9 @@ function update() {
   }[s.mode];
   $("count").textContent =
     s.mode === "normal"
-      ? s.since + " G"
+      ? s.cue
+        ? "残り " + s.cue.left + " G"
+        : s.since + " G"
       : "残り " + s.left + (s.mode === "bonus" ? " 枚" : " G");
   setScene(s);
   $("queued").textContent = force ? "次回　" + flags[force] : "";

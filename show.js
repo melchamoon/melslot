@@ -26,7 +26,10 @@ export function playMovie(clip, done) {
   finish = done;
   film.hidden = false;
   film.src = "./assets/" + clip + ".mp4";
-  cabinet.classList.toggle("rainbow", clip !== "session");
+  cabinet.classList.toggle(
+    "rainbow",
+    ["live", "premium", "bonus", "encore"].includes(clip),
+  );
   watchdog = setTimeout(endMovie, 8000);
   film.play().catch(() => {
     if (finish === done) endMovie();
@@ -69,6 +72,10 @@ const lines = {
 };
 export function setScene(s) {
   cabinet.dataset.mode = s.mode;
+  cabinet.dataset.cue = s.cue?.track || "";
+  const stamp = document.getElementById("stamp");
+  stamp.textContent =
+    s.mode === "normal" && s.stamps !== null ? "♪ " + s.stamps + " / 12" : "";
   cabinet.classList.toggle(
     "win",
     !s.spin && s.centers.every((n) => n === s.centers[0]) && s.games > 0,
@@ -86,7 +93,13 @@ export function setScene(s) {
     .classList.toggle("unread", chapter > 0 && chapter > (s.read ?? -1));
   let text = "";
   if (s.spin) {
-    if (s.spin.nav) text = "数字の順に叩いて！";
+    if (s.cue)
+      text = {
+        drum: ["シンバルを決めて！", "タムを回して！", "スネアから入ろう！"],
+        guitar: ["ワイリング！", "オルタで刻んで！", "ギターソロ、お願い！"],
+        duo: ["ラスト、せーの！", "二人でサビへ！", "ナギ、準備いい？"],
+      }[s.cue.track][s.cue.left - 1];
+    else if (s.spin.nav) text = "数字の順に叩いて！";
     else if (s.spin.event === "premium") text = "……音が消えた？";
     else if (
       active === 2 &&

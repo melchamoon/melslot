@@ -24,6 +24,8 @@ export const roles = {
   blue: ["青7ボーナス", 0, 3],
 };
 export const flags = {
+  prelude: "連続演出（CZ当選）",
+  stamp: "スタンプカード",
   cz: "CZ",
   high: "高期待度CZ",
   at: "AT",
@@ -68,6 +70,8 @@ export function initial() {
     history: [],
     graph: [0],
     lastClip: "",
+    stamps: null,
+    cue: null,
     rhythm: true,
     records: {},
   };
@@ -111,7 +115,7 @@ function draw(mode, r) {
 function bonusDraw(upper, r, setting) {
   if (r < 0.125 + setting * 0.008) return "blue";
   if (r < 0.25 + setting * 0.023) return "episode";
-  return upper || r < 0.577 + setting * 0.034 ? "double" : "bonus";
+  return upper || r < 0.585 + setting * 0.034 ? "double" : "bonus";
 }
 function lottery(s, role, rng) {
   const [scale, direct, high] = settingData[s.setting - 1];
@@ -121,7 +125,7 @@ function lottery(s, role, rng) {
       if (s.since >= 849 || rng() < direct) return "at";
       const rate =
         { strong: 0.65, chance: 0.056, cherry: 0.046, melon: 0.046 }[role] ??
-        0.00058;
+        0.00049;
       if (rng() < (rate + (checkpoints[s.since + 1] || 0)) * scale)
         return rng() < high ? "high" : "cz";
       break;
@@ -156,6 +160,39 @@ function resultCenters(role, rng) {
     b,
     (a === b && b === c) || (a === 5 && b === 2 && c === 5) ? (c + 1) % 8 : c,
   ];
+}
+// CZの抽選と告知を分離する。残りゲーム中も通常抽選を続け、当選を上書きしない。
+function preview(s, spin, rng) {
+  const { role, event } = spin;
+  const check = checkpoints[s.since + 1];
+  let stamps = s.stamps;
+  let result = event;
+  if (stamps !== null && role === "replay") stamps++;
+  const full = stamps === 12;
+  if (full) {
+    if (rng() < 0.14 + 0.015 * s.setting) result = event ? "high" : "cz";
+    stamps = null;
+  }
+  if (stamps === null && check && !result && rng() < 0.33) stamps = 0;
+  spin.stamps = stamps;
+  if (s.cue) {
+    const prize = s.cue.prize && result ? "high" : s.cue.prize || result;
+    const left = s.cue.left - 1;
+    spin.cue = left ? { ...s.cue, left, prize } : null;
+    spin.event = left ? "" : prize;
+  } else if (result || check || full || (rare[role] && rng() < 0.24)) {
+    const track = full
+      ? "duo"
+      : role === "cherry"
+        ? "drum"
+        : role === "melon"
+          ? "guitar"
+          : rng() < 0.5
+            ? "drum"
+            : "guitar";
+    spin.cue = { prize: result, track, left: 3 };
+    spin.event = "";
+  }
 }
 export function start(s, force = "", rng = Math.random) {
   if (s.spin || (!s.replay && s.coins < 3)) return false;
@@ -194,6 +231,13 @@ export function start(s, force = "", rng = Math.random) {
     nav,
     track,
   };
+  if (
+    s.mode === "normal" &&
+    ["", "cz", "high"].includes(event) &&
+    force !== "cz" &&
+    force !== "high"
+  )
+    preview(s, s.spin, rng);
   return true;
 }
 function log(s, label) {
@@ -309,6 +353,36 @@ function settle(s, spin) {
   else {
     s.earned += s.pay;
     s.best = Math.max(s.best, s.earned);
+  }
+  if (event === "prelude" || event === "stamp") {
+    s.mode = "normal";
+    s.since = 0;
+    s.left = 0;
+    s.phase = "";
+    s.upper = false;
+    s.stamps = event === "stamp" ? 0 : null;
+    s.cue = event === "prelude" ? { track: "duo", left: 3, prize: "cz" } : null;
+    if (s.cue) s.lastClip = s.cue.track;
+    s.message = event === "prelude" ? "セッション予告！" : "スタンプ開始！";
+    return;
+  }
+  if (s.mode === "normal") {
+    const previous = s.cue;
+    s.cue = spin.cue ?? null;
+    if (spin.stamps !== undefined) s.stamps = spin.stamps;
+    if (s.cue && !previous) s.lastClip = s.cue.track;
+    if (s.cue && !previous)
+      s.message =
+        s.cue.track === "duo"
+          ? "セッション予告！"
+          : s.cue.track === "drum"
+            ? "ドラムソロ！"
+            : "ギターソロ！";
+    else if (previous && !s.cue && !event) s.message = "次の曲へ…";
+  }
+  if (event && event !== "pass") {
+    s.stamps = null;
+    s.cue = null;
   }
   if (event === "cz" || event === "high" || event === "extra")
     return beginCZ(s, event);

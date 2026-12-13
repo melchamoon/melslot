@@ -188,3 +188,25 @@ test("別タブでも同じ抽選結果と残高を共有", async ({ page, conte
   await expect(page.locator("#games")).toHaveText("1");
   await second.close();
 });
+test("セッション予告を再開してCZに突入", async ({ page }) => {
+  await page.goto("/");
+  await page.click("#fast");
+  await page.click("#menu");
+  await page.selectOption("#force", "prelude");
+  await page.click("#ok");
+  for (let i = 0; i < 4; i++) {
+    await page.click("#start");
+    for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
+    if (i === 0) {
+      await expect(page.locator("video")).toHaveAttribute(
+        "src",
+        "./assets/duo.mp4",
+      );
+      await page.click("video");
+      await page.reload();
+    }
+    if (i < 3)
+      await expect(page.locator("#count")).toContainText(String(3 - i));
+  }
+  await expect(page.locator("#stage")).toContainText("CZ");
+});

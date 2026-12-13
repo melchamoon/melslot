@@ -18,6 +18,9 @@ export function beat(mode) {
 const loops = new Map();
 const synth = window.speechSynthesis;
 const calls = {
+  drum: "フィルイン、いくよ！",
+  guitar: "ギター、お願い！",
+  duo: "一緒に、合わせよう！",
   session: "セッション、スタート！",
   live: "ライブ、ラッシュ！",
   encore: "アンコール、いくよ！",
