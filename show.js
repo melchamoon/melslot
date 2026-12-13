@@ -1,3 +1,4 @@
+import { latest } from "./results.js";
 import { level, parts } from "./rush.js";
 import { symbols } from "./game.js";
 import { asset } from "./files.js";
@@ -131,6 +132,18 @@ export function playMovie(clip, done, player = lcdFilm) {
     if (finish === current) endMovie();
   });
 }
+const extraLines = [
+  "照明、もう一度！",
+  "ピックを握って…",
+  "ダウンから入ろう！",
+  "オルタ、加速っ！",
+  "ギター、届いてる？",
+  "ドラム、返事して！",
+  "シンバルに合わせて！",
+  "ラストのオルタ！",
+  "あと2小節…",
+  "ワイリングで決めるっ！",
+];
 const lines = {
   normal: [
     "スネアの位置、もう少し上かな？",
@@ -225,6 +238,8 @@ function showAttack(s) {
 }
 export function setScene(s) {
   showAttack(s);
+  showRecap(s);
+  showPhrase(s);
   cabinet.dataset.mode = s.mode;
   showRush(s);
   cabinet.dataset.track = s.track;
@@ -269,6 +284,7 @@ export function setScene(s) {
     )
       text = "ラストノーツ！";
     else if (s.mode === "cz") text = cues[8 - s.left];
+    else if (s.mode === "extra") text = extraLines[10 - s.left];
     else if (s.mode === "rush" && s.left <= 10) text = "ラストフレーズ！";
     else if (s.mode !== "normal" || s.games % 4 === 0)
       text = cues[Math.floor(s.games / 4) % cues.length];
@@ -278,10 +294,89 @@ export function setScene(s) {
   screen.querySelector(".mini").textContent =
     s.mode === "rush" || s.mode === "bonus"
       ? s.chain + "連　" + s.points + " pt"
-      : s.mode === "extra"
-        ? "EXTRA STAGE"
-        : "";
+      : "";
   const result = document.getElementById("event");
   if (result.textContent !== s.message) result.textContent = s.message;
   result.classList.toggle("small", !!s.pay || s.replay);
+}
+
+const phrase = document.getElementById("phrase");
+function showPhrase(s) {
+  const length = s.mode === "extra" ? 10 : s.mode === "cz" ? 8 : 0;
+  phrase.hidden = !length;
+  if (!length) return;
+  phrase.dataset.difficulty =
+    length === 10 ? "extra" : s.high ? "high" : "normal";
+  phrase.setAttribute(
+    "aria-label",
+    "全" + length + "小節のうち" + (length - s.left) + "小節クリア",
+  );
+  if (phrase.children.length !== length) {
+    phrase.replaceChildren();
+    for (let n = 0; n < length; n++) phrase.append(document.createElement("i"));
+  }
+  for (let i = 0; i < length; i++) {
+    const offset = i - (length - s.left);
+    phrase.children[i].className =
+      offset === 0 ? "playing" : offset < 0 ? "past" : "";
+  }
+  phrase.classList.toggle("last", s.left === 1);
+}
+const recap = document.getElementById("recap");
+let readyArt = -1;
+function showRecap(s) {
+  if (s.mode !== "normal") {
+    const expected = s.upper ? 2 : s.mode === "cz" || !s.chain ? 0 : 1;
+    if (readyArt !== expected) {
+      readyArt = expected;
+      const still = new Image();
+      still.src = asset("assets/finale" + expected + ".jpg");
+    }
+  }
+  const run = latest(s);
+  const retry = s.retry && !s.spin && !s.bet && s.mode === "normal";
+  recap.hidden = !(run || retry);
+  if (recap.hidden) {
+    recap.removeAttribute("data-id");
+    return;
+  }
+  const id = run ? JSON.stringify(run) : "retry";
+  if (recap.dataset.id === id) return;
+  recap.dataset.id = id;
+  const tier = run?.upper ? 2 : run?.chain ? 1 : 0;
+  recap.dataset.tier = tier;
+  const set = (name, text) =>
+    (document.getElementById(name).textContent = text);
+  set(
+    "tourName",
+    retry ? "SESSION" : tier === 2 ? "EXTRA LIVE" : "LIVE RESULT",
+  );
+  set("tourValue", retry ? "RETRY" : run.paid.toLocaleString("ja-JP") + " 枚");
+  set(
+    "tourChain",
+    retry
+      ? "あと一音…"
+      : (run.games == null ? "" : run.games + " G　") +
+          (run.chain ? run.chain + " 連" : "初回のみ"),
+  );
+  set(
+    "tourDiff",
+    run?.net != null
+      ? "差枚 " +
+          (run.net > 0 ? "+" : "") +
+          run.net.toLocaleString("ja-JP") +
+          " 枚"
+      : "",
+  );
+  const text = retry
+    ? "また、あの曲から始めよう。"
+    : run.longest >= 10
+      ? "MAX COMBO　" + run.longest
+      : tier === 2
+        ? "今日の音、きっと忘れない！"
+        : tier === 1
+          ? "今日のベストショットだね！"
+          : "雨、あがりそうだよ。";
+  set("tourLine", text);
+  recap.classList.toggle("record", !!run?.best && s.at > 1);
 }

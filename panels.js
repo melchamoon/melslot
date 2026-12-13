@@ -50,6 +50,35 @@ function chart(s) {
     "<small>10Gごとに記録　直近最大2,000G</small></section>"
   );
 }
+function runList(s) {
+  if (!s.lives.length) return "";
+  return (
+    "<details><summary>ライブリザルト　直近" +
+    s.lives.length +
+    "件</summary>" +
+    s.lives
+      .map((r) => {
+        const text = r.longest > 0 ? "　最大 " + r.longest + " COMBO" : "";
+        return (
+          '<div class="run"><b>' +
+          (r.upper ? "上位" : "") +
+          "AT　" +
+          r.chain +
+          "連　" +
+          number(r.paid) +
+          "枚払出</b><br>" +
+          (r.net == null ? "" : r.games + " G　差枚 " + signed(r.net) + " 枚") +
+          "<small>" +
+          number(r.end) +
+          " G 終了" +
+          text +
+          "</small></div>"
+        );
+      })
+      .join("") +
+    "</details>"
+  );
+}
 export function showStats(s, dialog, transfer) {
   dialog(
     "遊技データ",
@@ -65,6 +94,7 @@ export function showStats(s, dialog, transfer) {
         累計借入: number(s.loan) + " 枚",
         強制フラグ使用: number(s.forced) + " 回",
       }) +
+      runList(s) +
       "<details><summary>演奏記録</summary>" +
       ["drum", "guitar"]
         .map((k) => {

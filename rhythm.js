@@ -1,3 +1,4 @@
+import { recordTiming } from "./results.js";
 import { beat, speak } from "./audio.js";
 import { place } from "./story.js";
 const lanes = document.getElementById("lanes");
@@ -78,6 +79,7 @@ export function scoreTap(s) {
   });
   const grade = distance <= 50 ? "perfect" : distance <= 100 ? "great" : "good";
   record[grade]++;
+  recordTiming(s, grade);
   record.combo = grade === "good" ? 0 : record.combo + 1;
   if (record.combo === 10) speak("rhythm");
   if (record.combo === 50) speak("gold");

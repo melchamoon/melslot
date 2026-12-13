@@ -1,3 +1,4 @@
+import { openLive, closeLive } from "./results.js";
 import { soloFor, total } from "./attack.js";
 import {
   baseSkills,
@@ -75,6 +76,9 @@ export function initial() {
     resume: 0,
     earned: 0,
     best: 0,
+    live: null,
+    lives: [],
+    retry: false,
     bonusType: "",
     totalIn: 0,
     totalOut: 0,
@@ -214,6 +218,7 @@ export function start(s, force = "", rng = Math.random) {
     s.coins -= 3;
     s.totalIn += 3;
   }
+  s.retry = false;
   s.bet = false;
   s.replay = false;
   s.pay = 0;
@@ -278,12 +283,18 @@ function beginCZ(s, type) {
   s.high = type === "high";
   s.passed = false;
   if (type === "extra") {
+    if (!s.live && (s.mode === "normal" || s.mode === "cz")) {
+      s.earned = 0;
+      s.chain = 0;
+      openLive(s);
+    }
     s.mode = "extra";
     s.left = 10;
     s.extra++;
     s.points = 0;
     announce(s, "session", "上位CZ 突入！");
   } else {
+    s.live = null;
     s.cz++;
     s.mode = "cz";
     s.left = 8;
@@ -291,6 +302,7 @@ function beginCZ(s, type) {
   }
 }
 function beginAT(s, track, upper = false) {
+  openLive(s);
   s.at++;
   s.since = 0;
   s.upper = upper;
@@ -346,13 +358,14 @@ function beginBonus(s, event, track, attack) {
   );
 }
 function finishAT(s) {
+  closeLive(s);
   s.mode = "normal";
   s.left = 0;
   s.phase = "";
   s.upper = false;
   s.points = 0;
   s.message = "ライブ終了　" + s.earned + "枚";
-  log(s, s.chain + "連　" + s.earned + "枚獲得");
+  log(s, (s.chain ? s.chain + "連　" : "") + "払出 " + s.earned + "枚");
 }
 function advanceRush(s) {
   if (
@@ -408,6 +421,7 @@ function settle(s, spin) {
   if (event === "prelude" || event === "stamp") {
     s.mode = "normal";
     s.since = 0;
+    s.live = null;
     s.left = 0;
     s.phase = "";
     s.upper = false;
@@ -458,6 +472,7 @@ function settle(s, spin) {
         if (s.passed || s.since >= 850) return beginAT(s, track);
         s.mode = "normal";
         s.message = "リハーサルへ";
+        s.retry = true;
       } else if (s.passed && rare[role]) s.message = "PERFECT！";
       break;
     case "bonus":

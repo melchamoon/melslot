@@ -176,7 +176,10 @@ function update() {
   paint($("start"), action(), delay, reserved);
   // The inter-game pause and the cabinet wait run concurrently.
   if (!auto || s.spin || showing() || s.attack) autoAt = 0;
-  else if (!autoAt) autoAt = Date.now() + (fast ? 320 : 650);
+  else if (!autoAt)
+    autoAt =
+      Date.now() +
+      (!$("recap").hidden ? (fast ? 1450 : 3000) : fast ? 320 : 650);
   if ($("panel").open || showing()) return;
   if (auto && s.spin)
     timer = setTimeout(

@@ -1,3 +1,4 @@
+import { validLive, validSummary } from "./results.js";
 import { validAttack } from "./attack.js";
 import { library } from "./collection.js";
 import { initial, flags, roles } from "./game.js";
@@ -85,6 +86,14 @@ function normalize(saved) {
   for (const name of Object.keys(s))
     if (Object.hasOwn(saved.s, name)) s[name] = saved.s[name];
   s.movies = library(saved.s);
+  if (!validLive(s)) s.live = null;
+  if (
+    !Array.isArray(s.lives) ||
+    s.lives.length > 10 ||
+    !s.lives.every(validSummary)
+  )
+    s.lives = [];
+  s.retry = s.retry === true;
   if (small(saved.s.read, 7)) s.read = saved.s.read;
   s.started = saved.s.started;
   if (!validCue(s.cue) || !validStamp(s.stamps) || !validHold(s.hold))

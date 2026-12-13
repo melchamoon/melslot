@@ -1535,3 +1535,167 @@ dialog p.hint {
   border-color: #66edff;
   color: #85f4ff;
 }
+
+/* A row of stage lights marks one bar per CZ game. */
+#phrase:not([hidden]) {
+  position: absolute;
+  display: flex;
+  gap: 0.8cqw;
+  left: 33cqw;
+  right: 15cqw;
+  top: 2cqw;
+  padding: 1cqw 1.5cqw;
+  background: #110c32df;
+  border: 0.25cqw solid #b497e788;
+  border-radius: 1.25cqw;
+  transform: skew(-13deg);
+  --glow: #51edff;
+}
+#phrase[data-difficulty="high"] {
+  --glow: #ff4c79;
+}
+#phrase[data-difficulty="extra"] {
+  --glow: #ffcd4e;
+}
+#phrase i {
+  flex: 1;
+  height: 3.6cqw;
+  background: linear-gradient(#4f436e, #332553);
+  border-radius: 0.4cqw;
+}
+#phrase .past {
+  background: linear-gradient(white, var(--glow) 39%, var(--glow));
+  box-shadow: 0 0 1.6cqw var(--glow);
+}
+#phrase .playing {
+  outline: 0.45cqw solid var(--glow);
+  animation: playBar 0.8s ease-in-out infinite alternate;
+}
+@keyframes playBar {
+  to {
+    background: #fffeec;
+    box-shadow: 0 0 1.7cqw var(--glow);
+  }
+}
+#phrase.last ~ #count {
+  color: #ffffbd;
+  border-color: #ffbb37;
+  background: linear-gradient(110deg, #ff1348, #950421);
+  text-shadow: 0 0.45cqw 0.3cqw #86102d;
+}
+#phrase[data-difficulty="high"] ~ #stage {
+  background: linear-gradient(100deg, #ab0556, #741610d4);
+  border-color: #ffe470;
+}
+main[data-mode="cz"]:has(#phrase[data-difficulty="high"]) .lcd {
+  background-image: url(/assets/scene1.jpg);
+}
+#recap:not([hidden]) {
+  --accent: #5eefff;
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #10093cdb, transparent 64%),
+    var(--art) center/cover;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 3cqw 0 0 4.6cqw;
+  color: white;
+  text-shadow: 0 0.6cqw 0.75cqw #100834;
+  font-weight: 900;
+  font-size: 4cqw;
+  letter-spacing: 0.01em;
+  animation: recapIn 0.4s ease-out;
+}
+#recap[data-tier="0"] {
+  --art: url(/assets/finale0.jpg);
+}
+#recap[data-tier="1"] {
+  --art: url(/assets/finale1.jpg);
+  --accent: #ff89d9;
+}
+#recap[data-tier="2"] {
+  --art: url(/assets/finale2.jpg);
+  --accent: #ffde49;
+}
+#tourName {
+  border-block: 0.5cqw solid var(--accent);
+  color: var(--accent);
+  font:
+    italic 4.8cqw/1.55 Dela,
+    sans-serif;
+  transform: rotate(-3deg);
+}
+#tourValue {
+  font:
+    italic 7.2cqw/1.65 Dela,
+    sans-serif;
+  color: #fff692;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.35cqw #8d2145;
+}
+#tourChain,
+#tourDiff {
+  line-height: 1.43;
+}
+#tourLine {
+  font-size: 3.45cqw;
+  padding: 1cqw 3cqw;
+  background: #111038c4;
+  margin-top: 2.7cqw;
+  border-left: 0.9cqw solid var(--accent);
+}
+#recap.record:after {
+  content: "NEW BEST";
+  position: absolute;
+  bottom: 4cqw;
+  right: 4cqw;
+  background: linear-gradient(130deg, #e02171, #d2270a);
+  color: #ffefa7;
+  border: 0.45cqw solid #fffcab;
+  box-shadow: 0 0 1.25cqw #ff6687;
+  padding: 1cqw 2.4cqw;
+  font:
+    italic 3.3cqw Dela,
+    sans-serif;
+  transform: rotate(-9deg);
+}
+#recap:not([hidden]) ~ :is(#count, #stage, #event) {
+  visibility: hidden;
+}
+@keyframes recapIn {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+.run {
+  background: #1a1033;
+  padding: 11px 14px;
+  border: 1px solid #554674;
+  border-radius: 10px;
+  margin: 9px 0;
+  font-size: 13px;
+  color: #e6ddff;
+}
+.run b {
+  font-size: 15px;
+  color: #ffdd84;
+}
+.run small {
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.lcd:has(#recap:not([hidden])) :is(#judge, .stars, .lyric) {
+  visibility: hidden;
+}
+.lcd:has(#recap:not([hidden])) #queued:not(:empty) {
+  z-index: 3;
+  top: auto;
+  bottom: 1cqw;
+  left: auto;
+  right: 2cqw;
+}
