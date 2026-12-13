@@ -1,0 +1,187 @@
+import { pathToFileURL } from "node:url";
+import type { Page } from "@playwright/test";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { decideJudge } from "../src/engine/live-judge.ts";
+import type { GameState } from "../src/engine/types.ts";
+import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
+import { forceNext } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+
+const read = (page: Page): Promise<GameState> =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+const pull = (page: Page) => page.click("#lowerPanel");
+const gain = "skillUp";
+
+// Build both checkpoints with played games. A reload must resume the most
+// recent real input, never reapply the original checkpoint or its sound.
+async function prepare(page: Page, at: "ready" | "300", roll: number) {
+  const s = initial();
+  s.moviesMode = "off";
+  function spin(flag: "judge" | "miss" | "", r: number) {
+    expect(start(s, flag, () => r)).toBe(true);
+    for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
+  }
+  for (const flag of ["judge", "miss", "miss"] as const) spin(flag, 0.98);
+  expect(s.judge?.step).toBe("ready");
+  if (at === "300") {
+    expect(decideJudge(s, () => 0.01)).toBe(true);
+    spin("", 0.98); // 4 × 50
+    spin("", 0.48); // 4 × 25
+    expect(s.amount).toMatchObject({ kind: "blue", value: 300, step: 4 });
+    expect(s.bonusProgress?.games).toBe(2);
+  } else s.manualBet = true;
+  await page.addInitScript(observeChimes);
+  await page.addInitScript(
+    ({ seed, random }) => {
+      if (!localStorage.getItem("melslot.v1"))
+        localStorage.setItem(
+          "melslot.v1",
+          JSON.stringify({ s: seed, sound: true }),
+        );
+      Math.random = () => random;
+    },
+    { seed: s, random: roll },
+  );
+}
+
+async function check(page: Page, value: number, ...sounds: string[]) {
+  await expect(page.locator(".judge-value")).toHaveText(String(value));
+  await expectChimes(page, ...sounds);
+}
+
+async function reload(page: Page, value: number) {
+  const before = await read(page);
+  await page.reload();
+  await readyChimes(page);
+  await check(page, value);
+  const after = await read(page);
+  expect(after.amount).toEqual(before.amount);
+  expect(after.amountResult).toEqual(before.amountResult);
+  expect(after.spin).toEqual(before.spin);
+  expect(after.bonusProgress).toEqual(before.bonusProgress);
+}
+
+test("青7は300枚後も共通ベルで継続。4加算・入賞・最終停止が鳴り、無効入力と復元は無音", async ({
+  page,
+}) => {
+  await prepare(page, "300", 0.01);
+  await page.goto("/");
+  await readyChimes(page);
+  await check(page, 300);
+  await forceNext(page, "common");
+  await pull(page);
+  await check(page, 305, gain);
+  await page.keyboard.press("2");
+  await check(page, 310, gain, gain);
+  await page.keyboard.press("2");
+  await check(page, 310, gain, gain);
+  await reload(page, 310);
+  await page.keyboard.press("2");
+  await check(page, 310);
+  await page.keyboard.press("3");
+  await check(page, 315, gain);
+  await page.keyboard.press("1");
+  await check(page, 320, gain, gain, "bell");
+  expect(await read(page)).toMatchObject({
+    amount: { kind: "blue", step: 4, done: false, value: 320 },
+    amountResult: null,
+    bonusProgress: { games: 3, paid: 15 },
+    common: true,
+    pay: 15,
+  });
+  await reload(page, 320);
+  await page.evaluate(() => {
+    Math.random = () => 0.98;
+  });
+  await pull(page);
+  await check(page, 370, gain);
+  await page.keyboard.press("3");
+  await check(page, 420, gain, gain);
+  await page.keyboard.press("1");
+  await check(page, 470, gain, gain, gain);
+  await page.keyboard.press("2");
+  await check(page, 520, gain, gain, gain, gain);
+  expect(await read(page)).toMatchObject({
+    amount: null,
+    amountResult: { kind: "blue", value: 520, last: 50 },
+    bonusProgress: { games: 4, paid: 15 },
+    left: 520,
+  });
+  await page.keyboard.press("2");
+  await check(page, 520, gain, gain, gain, gain);
+  await reload(page, 520);
+  await forceNext(page, "miss");
+  await pull(page);
+  for (const key of "213") await page.keyboard.press(key);
+  expect(await read(page)).toMatchObject({
+    bonusType: "blue",
+    amount: null,
+    amountResult: null,
+    // The four blue amount rounds count towards the live result.
+    bonusProgress: { games: 5, paid: 15 },
+  });
+  await expectChimes(page);
+});
+
+test("消音・SEゼロの青7加算は後追いせず、解除後の新しい加算から1回鳴る", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await prepare(page, "300", 0.98);
+  await page.goto("/");
+  await readyChimes(page);
+  await page.click("#sound");
+  await pull(page);
+  await check(page, 350);
+  await page.keyboard.press("1");
+  await check(page, 400);
+  await page.click("#sound");
+  await check(page, 400);
+  await page.click("#menu");
+  await page.fill("#fx", "0");
+  await page.click("#ok");
+  await page.keyboard.press("3");
+  await check(page, 450);
+  await page.click("#menu");
+  await page.fill("#fx", "60");
+  await page.click("#ok");
+  await check(page, 450);
+  await page.keyboard.press("2");
+  await check(page, 500, gain);
+  expect((await read(page)).amountResult?.last).toBe(50);
+});
+
+test("オフラインの単体HTMLは青7判明と手動BETで鳴らさず、初回の4加算で各1回鳴らす", async ({
+  page,
+  context,
+}) => {
+  await context.setOffline(true);
+  await prepare(page, "ready", 0.01);
+  await page.goto(pathToFileURL("standalone/melslot.html").href);
+  await readyChimes(page);
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "judge",
+  );
+  await pull(page);
+  await expect(page.locator(".judge-title")).toHaveText("BLUE BONUS");
+  await expectChimes(page);
+  await page.evaluate(() => {
+    Math.random = () => 0.98;
+  });
+  await pull(page);
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "lever",
+  );
+  expect((await read(page)).bet).toBe(true);
+  await expectChimes(page);
+  await pull(page);
+  await check(page, 50, gain);
+  await page.keyboard.press("1");
+  await check(page, 100, gain, gain);
+  await page.keyboard.press("3");
+  await check(page, 150, gain, gain, gain);
+  await page.keyboard.press("2");
+  await check(page, 200, gain, gain, gain, gain);
+});

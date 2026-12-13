@@ -28,6 +28,40 @@ LEVELS = {
 }
 
 
+def blue_additions(segment, recording, cues):
+    """The play guide shows four turns, including the last +25 before payout."""
+    marks = [e for e in recording.get("evidence", []) if e["kind"] == "blue-add"]
+    notes = [e for e in cues if e.get("trigger") == "blue-add"]
+    if not marks and not notes and segment != "premium":
+        return
+    if len(marks) != 16 or len(notes) != len(marks):
+        raise ValueError(f"{segment}: expected four turns of four BLUE BONUS additions")
+    draws = recording["draws"]
+    by_lever = {draw["lever"]: i for i, draw in enumerate(draws)}
+    total = 0
+    for first in range(0, len(marks), 4):
+        lever = marks[first]["time"]
+        index = by_lever.get(lever)
+        if index is None:
+            raise ValueError(f"{segment}: BLUE BONUS addition outside a lever at {lever}")
+        finish = draws[index]["time"]
+        stops = sorted(e["time"] for e in cues if e["key"] == "reelStop" and lever < e["time"] <= finish)
+        if len(stops) != 3 or stops[-1] != finish:
+            raise ValueError(f"{segment}: incomplete BLUE BONUS stops at {lever}")
+        for step, at in enumerate([lever, *stops], 1):
+            mark, note = marks[first + step - 1], notes[first + step - 1]
+            total += mark["added"]
+            if mark["step"] != step or mark["value"] != total or mark["added"] not in range(5, 51, 5):
+                raise ValueError(f"{segment}: inconsistent BLUE BONUS total at {at}")
+            if mark["time"] != at or note["time"] != at or note["key"] != "skillUp":
+                raise ValueError(f"{segment}: BLUE BONUS sound out of sync at {at}")
+            if sum(e["key"] == "skillUp" and abs(e["time"] - at) < 0.005 for e in cues) != 1:
+                raise ValueError(f"{segment}: duplicated BLUE BONUS sound at {at}")
+        # The payout lever clears any remaining tail of the fourth chime.
+        if index + 1 < len(draws):
+            notes[first + 3]["cap"] = draws[index + 1]["lever"] - finish + 0.025
+
+
 def draw_cues(segment, recording):
     """Supplement captured events with sounds caused by the final stop."""
     cues = [cue.copy() for cue in recording["effects"]]
@@ -79,14 +113,19 @@ def draw_cues(segment, recording):
     for light in recording["guides"]:
         if light["kind"] in ("silver", "cyan"):
             emit("rise", light["landed"], "session-triple")
-    for event in cues:
-        if event.get("trigger") != "seven-landing":
-            continue
+    # A captured landing must have exactly one stronger accent on the
+    # reel-stop sample. Alignment is by wall time, never a rounded frame.
+    accents = [e for e in cues if e.get("trigger") == "seven-landing"]
+    landings = [e["time"] for e in recording.get("evidence", []) if e["kind"] == "seven-landing"]
+    if "evidence" in recording and sorted(landings) != sorted(e["time"] for e in accents):
+        raise ValueError(f"{segment}: seven accents do not match the captured landings")
+    for event in accents:
         when = event["time"]
         if event["key"] != "rise" or not any(e["time"] == when and e["key"] == "reelStop" for e in cues):
             raise ValueError(f"{segment}: seven accent without a matching reel stop at {when}")
         if sum(e["key"] == "rise" and abs(e["time"] - when) < 0.005 for e in cues) != 1:
             raise ValueError(f"{segment}: duplicated seven accent at {when}")
+    blue_additions(segment, recording, cues)
     if len(cues) != len({(e["time"], e["key"]) for e in cues}):
         raise ValueError(f"{segment}: duplicate sound cues")
     return sorted(cues, key=lambda event: event["time"])
@@ -116,7 +155,10 @@ def timeline(segment, recording, duration):
                 end, fade = at, 0.035 if name == "result" else 0.08
                 break
             if (key == "reveal" and name == "reelStop") or (key != "reelStop" and name == key):
-                end, fade = at, 0.025
+                # Repeated additions start immediately. The old skillUp
+                # fades from that instant, as it does in cabinetPlayer.
+                end = at + 0.025 if event.get("trigger") == "blue-add" else at
+                fade = 0.025
                 break
         for chapter in recording["chapters"]:
             at = chapter["time"] - first

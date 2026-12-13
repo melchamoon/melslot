@@ -43,7 +43,7 @@ export interface Controls extends Omit<Timeline, "choose" | "visibleTitle"> {
     key: string;
     time: number;
     cap?: number;
-    trigger?: "seven-landing";
+    trigger?: "seven-landing" | "blue-add";
   }[];
 }
 export type Evidence = {

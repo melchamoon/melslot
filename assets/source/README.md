@@ -42,7 +42,7 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 | `bell-win.mp3`            | `titlecall.mp3`          | ベル入賞           |
 | `watermelon-win.mp3`      | `get_5.mp3`              | スイカ入賞         |
 | `cherry-win.mp3`          | `start_game.mp3`         | 通常チェリー入賞   |
-| `practice-blue.mp3`       | `get_3.mp3`              | スキルアップ       |
+| `practice-blue.mp3`       | `get_3.mp3`              | スキルアップ・青7  |
 | `practice-green.mp3`      | `get_4.mp3`              | フルコンボ         |
 | `practice-red.mp3`        | `hanatsu (1).mp3`        | エクセレント       |
 | `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管）   |
@@ -51,4 +51,5 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 LIVE JUDGE の開始レバーと、ST の V 確定を知らせる第3停止でも同じ音を鳴らします。
 LIVE JUDGE で赤7シングル・赤7ダブル・青7が揃った瞬間だけ、図柄昇格音を通常の1.5倍のゲインで停止音に重ねます。
 ボーナス確定の花揃いには `jackpot.wav` の高音を合わせるので、図柄昇格音を重ねません。
+`practice-blue.mp3` は練習の青と、青7で枚数が増えるたびに同じ音量で鳴らします。
 `session-accent.mp3` は弱・強セッション目の入賞と ST の物語の枠色が変わるときに使います。

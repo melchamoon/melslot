@@ -2,15 +2,21 @@
 // presentation cues, timing, and the reel-stop positions are left to Chrome.
 import assert from "node:assert/strict";
 import { decideJudge } from "../../../src/engine/live-judge.ts";
+import { blueGains } from "./blue-gains.ts";
 import { checkpoint } from "./checkpoint.ts";
 import { judgeRoll, playAward } from "./decisions.ts";
 import { showPlan } from "./showplan.ts";
-import type { Timeline } from "./plan.ts";
+import type { Controls, Evidence, Timeline } from "./plan.ts";
 import type { Segment } from "./segments.ts";
 
 export async function rehearse(segment: Segment) {
   const live = checkpoint(segment);
   const start = live.snapshot();
+  const gains: Evidence[] = [];
+  const effects: Controls["effects"] = [];
+  const gain = blueGains(start.s, effects, gains);
+  let input = 0;
+  live.onInput = (s, step) => gain(s, step, ++input);
   const play: Timeline["play"] = (flag, options = {}) => {
     const roll = options.rng ?? 0.84;
     const result = options.scene
@@ -30,5 +36,26 @@ export async function rehearse(segment: Segment) {
     wait: () => Promise.resolve(),
     visibleTitle: () => Promise.resolve(),
   });
+  // The four blue games are consecutive. Replays, practice, the next
+  // paying bell and every other segment must leave this track silent.
+  const hits = segment === "premium" ? [45, 35, 10, 25] : [];
+  assert.equal(gains.length, hits.length * 4);
+  let value = 0;
+  const expected = hits.flatMap((added, round) =>
+    [1, 2, 3, 4].map((step) => {
+      const time = gains[0].time + round * 4 + step - 1;
+      value += added;
+      return { kind: "blue-add", time, step, added, value };
+    }),
+  );
+  assert.deepEqual(gains, expected);
+  assert.deepEqual(
+    effects,
+    expected.map(({ time }) => ({
+      key: "skillUp",
+      time,
+      trigger: "blue-add",
+    })),
+  );
   return { start, end: live.s };
 }

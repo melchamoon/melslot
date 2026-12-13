@@ -12,7 +12,13 @@ import { showSuspense } from "./suspense.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { cabinetReadout } from "./cabinet-readout.ts";
 import { storyAccent } from "./st-story.ts";
-import { payoutCue, practiceCue, victoryCue } from "./engine/signal.ts";
+import {
+  blueGainCue,
+  blueTotal,
+  payoutCue,
+  practiceCue,
+  victoryCue,
+} from "./engine/signal.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { alignsReels } from "./engine/verdict.ts";
 import { enteringStory } from "./engine/hold-story.ts";
@@ -300,6 +306,7 @@ function play() {
   const held = s.scene;
   const previous = held || s.bonusResult ? s.lastClip : "";
   const finale = !!s.bonusResult && previous === "finale";
+  const priorBlue = blueTotal(s);
   if (!(debug ? debug.startSpin() : start(s))) return;
   endBonusFanfare();
   delete s.scene;
@@ -333,6 +340,8 @@ function play() {
   const onset = performance.now();
   if (accent) playAccent(accent, s);
   else lever();
+  const gain = blueGainCue(s, priorBlue);
+  if (gain) playSample(gain);
   // A reversal defers the first rise to the actual story opening.
   if (chance && align) reveal.start(from, "chance", onset);
   if (!reveal.active && storyAccent(s)) playSample("session");
@@ -407,10 +416,13 @@ function halt(i: number) {
   const previousMode = s.mode;
   const before = spin.stopped.length === 2 ? beforeSettlement(s) : undefined;
   const attack = s.attack;
+  const priorBlue = blueTotal(s);
   if (!stop(s, i, elapsed)) return;
   stopCabinetSamples("stop");
   // The closing hit shares the new result bus with its jingle.
   if (!s.bonusResult) playSample("reelStop");
+  const gain = blueGainCue(s, priorBlue);
+  if (gain) playSample(gain);
   if (attack) pick(attack.step, total(attack), true);
   let change: ReturnType<typeof captureSceneChange>;
   if (!s.spin) {

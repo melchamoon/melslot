@@ -8,10 +8,30 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 from unittest.mock import patch
 
-from banks import CHANNELS, CUES, RATE, REWARDS, ROOT, ZONES
+from banks import CHANNELS, CUES, RATE, REWARDS, ROOT, ZONES, onset
 from segments import Capture, lamp_frames
 from soundtrack import draw_cues, mix, score, timeline
 from video import FILMS, FPS, cue, metadata, seek_markers
+
+
+def blue_capture():
+    shot = dict(zero=1, effects=[], evidence=[], chapters=[], draws=[], guides=[])
+    value = 0
+    for i, added in enumerate((45, 35, 10, 25)):
+        lever = 1.25 + 2 * i
+        times = [lever, lever + 0.5, lever + 0.875, lever + 1.25]
+        for step, at in enumerate(times, 1):
+            value += added
+            if step > 1:
+                shot["effects"].append(dict(key="reelStop", time=at))
+            shot["effects"].append(dict(key="skillUp", trigger="blue-add", time=at))
+            shot["evidence"].append(dict(kind="blue-add", step=step, added=added, time=at, value=value))
+        shot["draws"].append(
+            dict(lever=lever, time=times[-1], payout="bell" if i >= 2 else "", pay=15 if i >= 2 else 0,
+                 role="bell", last="bell", practice="", result=False, storyBeat=None)
+        )
+    shot["draws"].append(dict(lever=9.25, time=10.5, payout="", practice="", storyBeat=None))
+    return shot
 
 
 class RenderTests(TestCase):
@@ -93,6 +113,7 @@ class RenderTests(TestCase):
                 shot = {
                     "zero": 1,
                     "draws": [],
+                    "evidence": [{"kind": "seven-landing", "time": at}],
                     "guides": [{"kind": "cyan", "landed": 2.68}],
                     "chapters": [{"name": "LIVE JUDGE・運命の1ゲーム", "time": 3.7, "bgm": "live"}],
                     "effects": [
@@ -115,6 +136,53 @@ class RenderTests(TestCase):
                 shot["effects"] = shot["effects"][1:2]
                 with self.assertRaisesRegex(ValueError, "matching reel stop"):
                     draw_cues("sample", shot)
+                shot["effects"] = []
+                with self.assertRaisesRegex(ValueError, "captured landings"):
+                    draw_cues("sample", shot)
+
+    def test_blue_bonus_keeps_the_final_chime_and_the_cabinet_fade(self):
+        shot = blue_capture()
+        pad = array("f", [0]) * (100 * CHANNELS)
+        clip = onset("skillUp", pad + array("f", [0, 0.01, 0, 0]))
+        self.assertEqual(len(clip), (RATE // 1000 + 2) * CHANNELS)
+        self.assertAlmostEqual(clip[RATE // 1000 * CHANNELS + 1], 0.01)
+        silence = (array("f", [0, 0]), 0)
+        bank = {"skillUp": (array("f", [1]) * (RATE * CHANNELS), 0.2), "bell": silence, "reelStop": silence}
+        with patch("soundtrack.effects", return_value=bank):
+            events = timeline("premium", shot, 10)
+            notes = [e for e in events if e["key"] == "skillUp"]
+            self.assertEqual(len(notes), 16)
+            sound = mix(10 * FPS, FPS, [], events)
+        unit = 0.2 * 1.72
+        self.assertAlmostEqual(sound[round(notes[0]["at"] * RATE) * CHANNELS], unit)
+        for i, note in enumerate(notes):
+            self.assertEqual(note["at"], shot["evidence"][i]["time"] - shot["zero"])
+            next_at = notes[i + 1]["at"] if i < 15 else 8.25
+            self.assertAlmostEqual(note["end"], next_at + 0.025)
+            half = round((next_at + 0.0125) * RATE) * CHANNELS
+            self.assertAlmostEqual(sound[half], unit * (1.5 if i < 15 else 0.5))
+        final = [e["key"] for e in events if e["at"] == notes[-1]["at"]]
+        self.assertEqual(final, ["reelStop", "skillUp", "bell"])
+        self.assertEqual(shot["evidence"][-1]["value"], 460)
+
+    def test_blue_bonus_rejects_missing_mistimed_or_duplicate_additions(self):
+        for defect in ("missing", "wrong key", "late", "double", "wrong step", "wrong value"):
+            shot = blue_capture()
+            notes = shot["effects"]
+            if defect == "missing":
+                notes.pop()
+            elif defect == "wrong key":
+                notes[-1]["key"] = "excellent"
+            elif defect == "late":
+                notes[-1]["time"] += 0.0001
+            elif defect == "double":
+                notes.append(dict(key="skillUp", time=notes[-1]["time"] + 0.001))
+            elif defect == "wrong step":
+                shot["evidence"][-1]["step"] = 3
+            else:
+                shot["evidence"][-1]["value"] = 435
+            with self.subTest(defect=defect), self.assertRaisesRegex(ValueError, "BLUE BONUS"):
+                draw_cues("premium", shot)
 
     def test_capture_with_a_live_audio_context_cannot_be_encoded(self):
         with TemporaryDirectory() as folder:

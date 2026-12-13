@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { blueGains } from "./blue-gains.ts";
 import { storyAccent } from "../../../src/st-story.ts";
 import {
   practiceCue,
@@ -65,6 +66,8 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     const hit = (sound: string, time: number, cap?: number) =>
       effects.push({ key: sound, time, cap });
     if (keyAudio) hit(keyAudio, lever);
+    const gain = blueGains(previous, effects, evidence);
+    gain(active, 1, lever);
     if (launch) mark(...launch, lever);
     const judging = previous.bonusNotice?.kind === "judge";
     if (judging) {
@@ -281,6 +284,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       if (i === 1 && spin.lock === 3 && spin.session?.reveal !== "revive")
         hit("freeze", settled);
       if (i < 2) {
+        if (active.amount) gain(await snapshot(), i + 2, settled);
         await proof(page, opts.proof, i + 1, evidence);
         if (opts.ending) await closingBeat(page, opts.ending, i + 1, evidence);
         await wait(opts.rests?.[i] ?? tick);
@@ -288,6 +292,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     }
 
     const s = await snapshot();
+    if (active.amount) gain(s, 4, settled);
     const oldMarks = previous.cue?.course?.marks,
       newMarks = s.cue?.course?.marks;
     const crossed =

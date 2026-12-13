@@ -36,6 +36,16 @@ export function payoutCue(s: GameState, spin: Spin) {
   return role === "bell" || role === "cherry" || role === "melon" ? role : "";
 }
 
+// On the closing stop the amount moves to the result card. Compare
+// totals only across a successful input, never while drawing that card.
+export function blueTotal(s: GameState) {
+  const current = s.amount ?? s.amountResult;
+  return current?.kind === "blue" ? current.value : 0;
+}
+export function blueGainCue(s: GameState, previous: number) {
+  return blueTotal(s) > previous ? "skillUp" : "";
+}
+
 // The new V can be a full card or a seal on the previous loss. Neither
 // depends on collecting the trigger symbol, or on the persistent skill lamp.
 export function victoryCue(s: GameState, spin: Spin) {

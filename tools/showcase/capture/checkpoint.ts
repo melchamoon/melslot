@@ -10,7 +10,7 @@ import { debugPreferences } from "../../../src/debug/preferences.ts";
 import { highlights, unavailable } from "../../../src/debug/scenes.ts";
 import { restore } from "../../../src/storage.ts";
 
-import type { Flag, JudgeKind } from "../../../src/engine/types.ts";
+import type { Flag, GameState, JudgeKind } from "../../../src/engine/types.ts";
 import type { Draft } from "../../../src/debug/draw-fields.ts";
 import type { Segment } from "./segments.ts";
 import type { Action } from "./plan.ts";
@@ -25,6 +25,7 @@ export class Checkpoint {
   s = initial();
   debug = debugPreferences();
   count = 0;
+  onInput?: (s: GameState, step: number) => void;
   turn(flag: Action, roll = 0.94, details?: Draft) {
     const { s, debug } = this;
     if (broke(s)) borrow(s);
@@ -42,9 +43,12 @@ export class Checkpoint {
     );
     delete s.scene;
     assert(s.spin);
+    this.onInput?.(s, 1);
     for (const reel of s.spin.nav ?? [0, 1, 2]) {
       const before = s.spin.stopped.length === 2 ? beforeSettlement(s) : null;
+      const step = s.spin.stopped.length + 2;
       assert(stop(s, reel), flag + " stop " + reel);
+      this.onInput?.(s, step);
       if (!s.spin) {
         finishDebug(s, debug);
         if (before) holdScene(s, before);
