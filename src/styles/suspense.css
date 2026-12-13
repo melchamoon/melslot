@@ -1,0 +1,66 @@
+/* Keep the last illustration and any settled practice lamps in view. */
+#suspense:not([hidden]) {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  inset: auto 0 5cqw;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(90deg, #090c2300, #120e2de8 30% 70%, #090c2300);
+  font:
+    900 7.55cqw / 1.6 Dela,
+    "Hiragino Kaku Gothic ProN",
+    sans-serif;
+  color: #fffdf3;
+  transform: skew(-8deg) rotate(-2deg);
+}
+#suspense b {
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.4cqw #170e37;
+  text-shadow: 0 0.83cqw #54236a;
+  filter: drop-shadow(0 0.6cqw 0 #f9ac6b) drop-shadow(0 0 2cqw #0d1126);
+}
+#suspense::before,
+#suspense::after {
+  content: "";
+  width: 92%;
+  height: 0.44cqw;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffa647,
+    #fff 50%,
+    #ffa647,
+    transparent
+  );
+}
+.lcd:has(#practiceBoard:not([hidden])) #suspense {
+  bottom: 13cqw;
+}
+.lcd:has(#practiceBoard.double:not([hidden])) #suspense {
+  bottom: 16.85cqw;
+  font-size: 7.05cqw;
+  line-height: 1.5;
+}
+.lcd:has(#suspense:not([hidden]))
+  :is(
+    #skills,
+    #drive,
+    #hold,
+    #points,
+    #stamp,
+    #boost,
+    #giftTrack,
+    #giftCheck,
+    #attack,
+    #lock,
+    .mini
+  ) {
+  display: none;
+}
+main:has(.frame:is([data-reveal="session"], [data-reveal="release"])) #suspense,
+.lcd:has(> video:not([hidden])) #suspense {
+  display: none;
+}

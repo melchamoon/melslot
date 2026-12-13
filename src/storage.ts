@@ -10,6 +10,7 @@ import type {
   Snapshot,
   Levels,
 } from "./engine/types.ts";
+import { restoreScene } from "./scene-view.ts";
 import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
 import { validLegendRoll, validLegend } from "./engine/legend.ts";
@@ -20,7 +21,8 @@ import { validLive, validSummary } from "./engine/results.ts";
 import { validAttack } from "./engine/attack.ts";
 import { library } from "./collection.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
-import { isReelReveal, restoreReels } from "./engine/reels.ts";
+import { restoreVerdict } from "./engine/verdict.ts";
+import { restoreReels } from "./engine/reels.ts";
 import { isRole } from "./engine/rules.ts";
 import { restoreEarnedV } from "./engine/settlement.ts";
 export const key = "melslot.v1";
@@ -143,7 +145,6 @@ function validRoll(roll: Spin) {
         ? uint(roll.boost) && roll.boost > 0 && roll.boost <= 32
         : [16, 20, 24, 28, 32, 25, 30, 35].includes(roll.boost)) &&
         typeof roll.secret === "boolean")) &&
-    (roll.reverse == null || typeof roll.reverse === "boolean") &&
     (roll.ticketDrive === undefined || typeof roll.ticketDrive === "boolean") &&
     (roll.upperDrawn === undefined || typeof roll.upperDrawn === "boolean") &&
     (roll.common == null ||
@@ -207,7 +208,6 @@ function normalize(saved: Snapshot): Snapshot {
       throw Error("invalid session roll");
     lockCabinet(s);
   }
-  if (saved.s.spin || !isReelReveal(s.pendingReveal)) s.pendingReveal = null;
   s.meters = sanitizeMeters(saved.s.meters);
   s.movies = library(saved.s);
   s.scores = validScores(saved.s.scores);
@@ -271,6 +271,7 @@ function normalize(saved: Snapshot): Snapshot {
     throw Error("invalid rewards");
   if (typeof s.message !== "string") s.message = "";
   if (typeof s.lastClip !== "string") s.lastClip = "";
+  restoreVerdict(s, saved.s);
   for (const name of [
     "returning",
     "common",
@@ -313,7 +314,7 @@ function normalize(saved: Snapshot): Snapshot {
     (debugBuild && (!uint(s.setting) || s.setting < 1 || s.setting > 6))
   )
     throw Error("invalid cabinet");
-  if (typeof s.bet !== "boolean" || (s.bet && (s.replay || s.spin || s.attack)))
+  if (typeof s.bet !== "boolean" || (s.bet && (s.replay || s.spin)))
     throw Error("invalid bet");
   for (const option of ["manualBet", "vibrate"] as const)
     s[option] = enabled(s[option]);
@@ -321,9 +322,16 @@ function normalize(saved: Snapshot): Snapshot {
   if (s.subtitles !== "off") s.subtitles = "on";
   if (s.signal !== "early" && s.signal !== "win") s.signal = "normal";
   if (!isAtTrack(s.setlist)) s.setlist = "auto";
-  if (s.attack && (!validAttack(s.attack) || s.mode !== "bonus" || s.spin))
+  if (
+    s.attack &&
+    (!validAttack(s.attack) ||
+      (s.mode !== "bonus" && s.spin?.sessionOrigin?.mode !== "bonus") ||
+      (s.spin && (!s.spin.verdict?.won || s.spin.stopped?.length)))
+  )
     throw Error("invalid attack");
   if (s.spin) {
+    // Pre-award saves carried a transient tease unrelated to actual prizes.
+    Reflect.deleteProperty(s.spin, "reverse");
     if (s.spin.attack && !validAttack(s.spin.attack))
       throw Error("invalid solo");
     if (
@@ -395,6 +403,7 @@ function normalize(saved: Snapshot): Snapshot {
     s.upper &&
     s.left === 50;
   restoreEarnedV(s);
+  restoreScene(s, saved.s.scene);
   const levels: Partial<Levels> = {};
   for (const k of ["fx", "music"] as const) {
     const v = saved.levels?.[k];

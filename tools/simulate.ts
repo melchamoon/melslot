@@ -1,3 +1,4 @@
+import { alignsReels } from "../src/engine/verdict.ts";
 import { initial, start, stop, borrow } from "../src/engine/game.ts";
 import { tapNote } from "../src/engine/attack.ts";
 import assert from "node:assert/strict";
@@ -57,7 +58,6 @@ for (const setting of sample) {
     const { nav } = s.spin;
     if (mode === "legend") length++;
     if (s.spin.common) slope++;
-    if (s.spin.reverse) reverse++;
     if (s.boost > 0) boosted++;
     if (
       (mode === "normal" || mode === "cz") &&
@@ -69,6 +69,7 @@ for (const setting of sample) {
     for (const index of nav || [0, 1, 2]) stop(s, index);
     if (mode === "normal" || mode === "cz") {
       normal++;
+      if (alignsReels(s.verdict)) reverse++;
       if (returning && s.upper) rematch++;
       cost += coins - s.coins;
     }

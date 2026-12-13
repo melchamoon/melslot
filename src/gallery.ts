@@ -5,6 +5,7 @@ import type { GameState } from "./engine/types.ts";
 import { members, board } from "./skill-board.ts";
 import { session } from "./session.ts";
 import { asset } from "./files.ts";
+import { displayedScene } from "./scene-view.ts";
 import { chapters, chapterIndex } from "./story.ts";
 import { isInstrument } from "./chart.ts";
 import { clips, isClip } from "./collection.ts";
@@ -17,7 +18,8 @@ export function gallery(
   save: Action,
   sound: boolean,
 ) {
-  let unlocked = chapterIndex(s);
+  const progress = displayedScene(s);
+  let unlocked = chapterIndex(progress);
   const sections = [
     ["stories", "物語", list],
     ["theater", "演出図鑑", theater],
@@ -51,14 +53,14 @@ export function gallery(
   function theater() {
     dialog(
       "演出図鑑　" +
-        Object.keys(s.movies).length +
+        Object.keys(progress.movies).length +
         " / " +
         Object.keys(clips).length,
       tabs("theater") +
         '<div class="shelf">' +
         Object.entries(clips)
           .map(([key, [title, hint]]) => {
-            const count = isClip(key) ? s.movies[key] : 0;
+            const count = isClip(key) ? progress.movies[key] : 0;
             return (
               '<button class="movie" data-clip="' +
               key +
@@ -83,7 +85,7 @@ export function gallery(
   function screening(key: string | undefined) {
     if (key !== "opening" && !isClip(key)) return;
     const intro = key === "opening";
-    if (!intro && !s.movies[key]) return;
+    if (!intro && !progress.movies[key]) return;
     dialog(
       intro ? "ふたりで、金ネーム！" : clips[key][0],
       '<div class="preview"><img alt="" src="' +
@@ -225,7 +227,7 @@ export function gallery(
       element(HTMLButtonElement, "#forward").onclick = () => read(i + 1);
   }
   function list() {
-    unlocked = chapterIndex(s);
+    unlocked = chapterIndex(progress);
     dialog(
       "金ネームへの道　" + (unlocked + 1) + " / " + chapters.length,
       tabs("stories") +

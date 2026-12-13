@@ -52,7 +52,7 @@ export function closeLive(s: GameState) {
   s.live = null;
 }
 export function latest(s: GameState) {
-  if (s.mode !== "normal" || s.bet || s.spin) return null;
+  if (s.mode !== "normal" || s.spin) return null;
   const run = s.lives[0];
   return run?.end === s.games ? run : null;
 }

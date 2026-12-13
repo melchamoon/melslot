@@ -1,6 +1,6 @@
 import { forceNext } from "./debug.ts";
 import { test, expect, createSave } from "./fixtures.ts";
-test("8小節の進行と最終音、不成功画面を次のレバーで抜ける", async ({
+test("8小節の最終音からMAX BET・再読込まで当落を保留し、レバーで初めて失敗を表示", async ({
   page,
 }, testInfo) => {
   await page.addInitScript(() => {
@@ -16,8 +16,10 @@ test("8小節の進行と最終音、不成功画面を次のレバーで抜け�
     for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
   };
   await spin();
-  await expect(page.locator("#phrase i")).toHaveCount(8);
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator("#phrase")).toBeHidden();
   for (let i = 0; i < 7; i++) await spin();
+  await expect(page.locator("#phrase i")).toHaveCount(8);
   await expect(page.locator("#phrase .past")).toHaveCount(7);
   await page.reload();
   await page.keyboard.press("Space");
@@ -26,7 +28,15 @@ test("8小節の進行と最終音、不成功画面を次のレバーで抜け�
     path: "test-results/" + testInfo.project.name + "/phrase.png",
   });
   for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
-  await expect(page.locator("#recap")).toContainText("RETRY");
+  const concealed = async () => {
+    await expect(page.locator("#suspense")).toBeVisible();
+    await expect(
+      page.locator("#recap,#failure,#awardArt").filter({ visible: true }),
+    ).toHaveCount(0);
+    await expect(page.locator("#event")).toBeEmpty();
+    await expect(page.locator(".lcd")).not.toContainText("セッション失敗");
+  };
+  await concealed();
   const read = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
   expect(await read()).toMatchObject({
@@ -35,23 +45,43 @@ test("8小節の進行と最終音、不成功画面を次のレバーで抜け�
     mode: "normal",
     retry: true,
     spin: null,
-    pendingReveal: null,
+    verdict: { won: false, kind: "high" },
   });
   await expect(page.locator("#judge, #lanes, .lcd .combo")).toHaveCount(0);
   await page.screenshot({
     animations: "disabled",
-    path: "test-results/" + testInfo.project.name + "/retry.png",
+    path: "test-results/" + testInfo.project.name + "/concealed.png",
   });
+  await page.click("#menu");
+  await page.check("#manualBet");
+  await page.click("#ok");
+  await page.keyboard.press("Space");
+  expect((await read()).bet).toBe(true);
+  await concealed();
+  await page.reload();
+  await concealed();
   await page.keyboard.press("Space");
   await expect(page.locator("#recap")).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator("#failure b")).toHaveText("セッション失敗");
+  await expect(page.locator("#failure strong")).toHaveText("通常ステージへ");
+  await expect(page.locator("#failure")).not.toContainText("RETRY");
+  await page.screenshot({
+    animations: "disabled",
+    path: "test-results/" + testInfo.project.name + "/failure.png",
+  });
   expect(await read()).toMatchObject({
     games: 9,
     at: 0,
     mode: "normal",
     retry: false,
-    spin: { stopped: [] },
+    spin: { stopped: [], verdict: { won: false, kind: "high" } },
   });
+  await page.reload();
+  await expect(page.locator("#failure b")).toHaveText("セッション失敗");
+  await page.click(".stops button:last-child");
+  await expect(page.locator("#failure")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(2);
 });
 test("ライブリザルトの表示と復元、履歴", async ({ page }, testInfo) => {
   await page.addInitScript(() => {

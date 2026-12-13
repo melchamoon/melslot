@@ -3,13 +3,14 @@ import type { Action, Dialog } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { barLabel, symbolSource, symbolNames } from "./symbols.ts";
 import { strips, position } from "./engine/reels.ts";
+import { displayedScene } from "./scene-view.ts";
 import { hasUnread } from "./story.ts";
 export function quickMenu(s: GameState) {
   return (
     '<button id="story" aria-label="金ネームへの道">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>' +
     "<span>金ネームへの道<small>物語・演出図鑑・楽曲</small></span>" +
-    (hasUnread(s) ? "<b>未読</b>" : "") +
+    (hasUnread(displayedScene(s)) ? "<b>未読</b>" : "") +
     '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>' +
     '<nav class="library jumps" aria-label="設定メニュー">' +
     '<button data-jump="howto">遊び方</button><button data-jump="controlTitle">操作</button>' +
@@ -68,7 +69,7 @@ function showStrips(s: GameState, dialog: Dialog, back: Action) {
       '<div class="strip-layout"><table><thead><tr><th>NO.</th><th>左</th><th>中</th><th>右</th></tr></thead><tbody>' +
       cells +
       "</tbody></table></div>" +
-      '<p class="hint">目押し中も回転速度は変わりません。BARは左中段、スイカは左上・中段・右下を狙います。7は自動で揃います。</p>' +
+      '<p class="hint">目押し中も回転速度は変わりません。BARは左中段、スイカは左上・中段・右下を狙います。当選を知らせる花の3つ揃いは自動です。7の目押しは不要です。</p>' +
       '<button id="backToMenu">設定へ戻る</button>',
   );
   $("backToMenu").onclick = back;

@@ -87,7 +87,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("実際のFREEZE表示で1度鳴り、第3停止では導光板に引き継ぐ", async ({
+test("FREEZEで1度鳴り、第3停止では保留し次のレバー後の導光板に引き継ぐ", async ({
   page,
 }) => {
   await forceDetails(page, "cz", { result: "now", lock: "3" });
@@ -97,10 +97,17 @@ test("実際のFREEZE表示で1度鳴り、第3停止では導光板に引き継
   await stopped(page, []);
   await press(page, "2");
   await expect(page.locator("#lock")).toContainText("FREEZE!!");
+  await expect(page.locator("#lock")).toContainText("ユニゾン…!?");
+  await expect(page.locator("#lock")).not.toContainText(/成功|確定/);
   await history(page).toEqual(["freeze"]);
   await press(page, "23");
-  await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator(".lcd > .light-guide")).toHaveCount(0);
   await stopped(page, ["freeze"]);
+  await page.click("#lowerPanel");
+  await page.clock.runFor(1050);
+  await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
+  await history(page).toEqual(["freeze", "reveal"]);
 });
 
 test("ロックの再表示・復帰でフリーズ音を二度鳴らさない", async ({ page }) => {
@@ -123,7 +130,9 @@ test("復活時のENCOREと演出OFFではフリーズ音を鳴らさない", as
   await press(page, "23");
   await expect(page.locator("#lock")).toContainText("ENCORE!!");
   await press(page, "1");
-  await page.click(".lcd > video");
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator(".lcd > video")).toBeHidden();
+  await expect(page.locator("#awardArt")).toBeHidden();
   await page.click("#menu");
   await page.selectOption("#moviesMode", "off");
   await page.click("#ok");
@@ -165,6 +174,27 @@ test("高確突入の第3停止でのみ発音。予約、継続、復元では�
   await history(page).toEqual(["power"]);
 });
 
+test("HOLD中は当選予定でも逆回転や予告音を出さず、確定した次のレバーで出す", async ({
+  page,
+}) => {
+  await forceNext(page, "hold");
+  await page.click("#lowerPanel");
+  await press(page, "321");
+  for (const _ of [1, 2]) {
+    await forceNext(page, "miss");
+    await page.click("#lowerPanel");
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
+    await press(page, "231");
+    await stopped(page, []);
+  }
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator(".lcd > video")).toBeHidden();
+  await page.click("#lowerPanel");
+  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
+  await history(page).toEqual(["reveal"]);
+});
+
 async function pendingReveal(page: Page, flag: "bonus" | "cz") {
   await page.click("#menu");
   await page.check("#manualBet");
@@ -173,7 +203,8 @@ async function pendingReveal(page: Page, flag: "bonus" | "cz") {
   await page.click("#lowerPanel");
   await page.click("#lowerPanel");
   await press(page, "231");
-  await page.click(".lcd > video");
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator(".lcd > video")).toBeHidden();
   await page.click("#lowerPanel");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
@@ -186,16 +217,18 @@ async function pendingReveal(page: Page, flag: "bonus" | "cz") {
   expect((await read(page)).revealStops).toHaveLength(0);
 }
 
-test("予告音は次のレバーで1度。7揃いで繰り返さず、本回転の停止を妨げない", async ({
+test("予告音は次のレバーで1度。成功表示で繰り返さず、本回転の停止を妨げない", async ({
   page,
 }) => {
   await pendingReveal(page, "bonus");
-  await page.clock.runFor(1790);
-  await expect(page.locator(".frame.awarded")).toHaveAttribute(
+  await page.clock.runFor(1050);
+  await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
+  await expect(page.locator(".frame")).toHaveAttribute(
     "data-reveal",
-    "red",
+    "session",
   );
-  await page.clock.runFor(480);
+  await page.clock.runFor(3100);
+  await expect(page.locator("#awardArt")).toHaveAttribute("data-kind", "bonus");
   await expect(page.locator(".spinning")).toHaveCount(3);
   expect((await read(page)).revealStops).toHaveLength(0);
   await press(page, "2");

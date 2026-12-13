@@ -191,7 +191,7 @@ await test("満タンなら前半の残数消化後、後半なら払い出し�
   }
 });
 
-await test("プロローグで得た上位CZ成功の権利を初回20G終了で失わない", () => {
+await test("プロローグBONUSで得た上位CZ成功の権利を初回20G終了で失わない", () => {
   const s = initial();
   play(s, "at");
   play(s, "middleCherry");

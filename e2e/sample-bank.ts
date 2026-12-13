@@ -63,3 +63,28 @@ export async function expectBank(page: Page) {
   await expect.poll(async () => (await read()).boosts).toBe(1);
   expect((await read()).muted).toBe(true);
 }
+
+// The natural middle cherry has paid out. The award itself is disclosed on
+// the next lever. Its film now plays behind the card with all reels active.
+export async function expectOfflineAward(page: Page) {
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator("#hits")).toHaveText("0");
+  await expect(page.locator("#coins")).toHaveText("499");
+  await page.reload();
+  await expect(page.locator("#suspense")).toBeVisible();
+  await page.click("#lowerPanel");
+  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
+  await page.click("#lowerPanel");
+  const award = page.locator("#awardArt");
+  await expect(award).toHaveAttribute("data-kind", "legend");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(award.locator("video")).toHaveAttribute("src", /.+/);
+  await page.waitForFunction(() => {
+    const video = document.querySelector<HTMLVideoElement>("#awardArt video");
+    return video && video.currentTime > 0.1;
+  });
+  await page.reload();
+  await expect(page.locator("#hits")).toHaveText("1");
+  await expect(page.locator("#coins")).toHaveText("496");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+}

@@ -6,13 +6,15 @@ import { isBonus } from "./rules.ts";
 export function signalFor(s: GameState) {
   const { spin, signal } = s;
   if (!spin || signal === "normal") return "";
+  // The gold lamp belongs to the result announced on this lever. The
+  // current draw may only produce a red pre-alert, never a confirmed V.
+  if (signal === "win") return spin.verdict?.won ? "victory" : "";
   const { event } = spin;
   const firstPass = event === "pass" && !s.passed;
   const win =
     firstPass ||
     isBonus(event) ||
     ["cz", "high", "extra", "at", "top", "legend", "finale"].includes(event);
-  if (signal === "win") return win ? "victory" : "";
   const phrase = !s.cue && !!spin.cue;
   const hold = !s.hold && spin.rush?.hold?.left === 2;
   if (win || phrase || hold || event === "hold" || event === "prelude")

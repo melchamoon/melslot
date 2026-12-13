@@ -1,13 +1,13 @@
 // Radiant ribbons travel out from the bridge of the nose. Cache each shape
 // once so the browser can composite the bursts while the movie decodes.
-export function drawBurst(ctx: CanvasRenderingContext2D) {
+export function drawBurst(ctx: CanvasRenderingContext2D, session: boolean) {
   ctx.translate(447, 261);
   const rays = ctx.createRadialGradient(0, 0, 150, 0, 0, 515);
   rays.addColorStop(0, "#5136ff00");
   rays.addColorStop(0.26, "#1deaff80");
   rays.addColorStop(0.54, "#fff");
-  rays.addColorStop(0.76, "#ff77f8d9");
-  rays.addColorStop(1, "#ffde8633");
+  rays.addColorStop(0.76, session ? "#41caffd9" : "#ff77f8d9");
+  rays.addColorStop(1, session ? "#1c86ff33" : "#ffde8633");
   ctx.fillStyle = ctx.strokeStyle = rays;
   for (let i = 0; i < 88; i++) {
     const r = 201 + 104 * Math.sin(i * 3.46) ** 2;

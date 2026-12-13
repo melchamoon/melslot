@@ -182,6 +182,7 @@ await test("残高不足や回転途中は予約を消費せず、次回予約�
   const saved = restored(s, prefs);
   complete(saved.s, saved.debug);
   assert.equal(saved.s.mode, "rush");
+  assert.equal(saved.s.verdict, null);
   assert.equal(saved.s.phase, "st");
   assert.equal(saved.s.track, "guitar");
   assert.equal(saved.s.points, 990);

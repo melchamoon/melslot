@@ -170,16 +170,21 @@
 }
 @keyframes hit1 {
   from {
-    scale: 1.5;
+    opacity: 0;
+    translate: -3.5cqw;
+    scale: 1.025;
   }
 }
 @keyframes hit2 {
   from {
-    scale: 1.65;
+    opacity: 0.4;
+    translate: -2cqw;
+    scale: 1.055;
   }
 }
 @keyframes hit3 {
   from {
-    scale: 1.9;
+    opacity: 0.5;
+    scale: 1.095;
   }
 }

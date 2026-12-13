@@ -171,3 +171,60 @@ test("メダル帯はリール・3灯の下、ボタンの上。大きな枚数�
     });
   }
 });
+
+test("結果と貸出を短くフェードし、軽量・演出オフ・動き抑制では省略する", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => (Math.random = () => 0.98));
+  await page.goto("/");
+  await createSave(page);
+  for (const mode of ["all", "major", "off", "reduce"]) {
+    await page.emulateMedia({
+      reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
+    });
+    await page.evaluate((selected) => {
+      const save = JSON.parse(localStorage.getItem("melslot.v1")!);
+      // Old saves already disclosed the result and have no pending verdict.
+      delete save.s.verdict;
+      Object.assign(save.s, {
+        coins: 2,
+        loan: 0,
+        retry: true,
+        moviesMode: selected === "reduce" ? "all" : selected,
+      });
+      localStorage.setItem("melslot.v1", JSON.stringify(save));
+    }, mode);
+    await page.reload();
+    const animation = (selector: string) =>
+      page
+        .locator(selector)
+        .evaluate((el) => getComputedStyle(el).animationName);
+    const smooth = mode === "all";
+    await expect(page.locator("#borrow")).toBeVisible();
+    expect(await animation("#panel")).toBe(smooth ? "creditIn" : "none");
+    expect(await animation("#recap")).toBe(smooth ? "recapIn" : "none");
+    if (smooth)
+      await page.screenshot({
+        animations: "disabled",
+        path: "test-results/" + info.project.name + "/loan-320.png",
+      });
+    await page.tap("#borrow");
+    await expect(page.locator("#coins")).toHaveText("502");
+    await expect(page.locator("#pay")).toHaveText("0");
+    await expect(page.locator("#panel")).toBeHidden();
+    expect(await animation("main")).toBe(smooth ? "creditReturn" : "none");
+    await expect(page.locator("#tourValue")).toHaveText("セッション失敗");
+    await expect(page.locator("#tourChain")).toHaveText("通常ステージへ");
+    if (smooth)
+      await page.screenshot({
+        animations: "disabled",
+        path: "test-results/" + info.project.name + "/failure-320.png",
+      });
+    await page.tap("#lowerPanel");
+    await expect(page.locator("#recap")).toBeHidden();
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    await page.reload();
+    for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
+  }
+});

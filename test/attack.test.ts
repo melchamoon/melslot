@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { blueNote, soloFor, tapNote, total } from "../src/engine/attack.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { strips, wrap } from "../src/engine/reels.ts";
 await test("青7の7音はいずれも50枚以上で、PUSHは賭けとゲーム数を増やさない", () => {
   const s = initial();
   start(s, "blue", () => 0.9);
@@ -14,26 +13,26 @@ await test("青7の7音はいずれも50枚以上で、PUSHは賭けとゲーム
   assert.equal(s.coins, 497);
   assert.equal(s.games, 1);
 });
-await test("ダブル・エピソード・カウントダウンの赤7は次のレバーでX字に揃う", () => {
+await test("ダブル・エピソード・カウントダウンも次のレバーで中段セッション目が揃う", () => {
   for (const flag of ["double", "episode", "bonus", "countdown"] as const) {
     const s = initial();
     start(s, flag, () => 0.9);
     for (const i of [2, 0, 1]) stop(s, i, 251);
-    assert.equal(s.pendingReveal, flag === "bonus" ? "red" : "double");
+    assert.deepEqual(s.verdict, {
+      won: true,
+      kind: flag === "countdown" ? "double" : flag,
+      clip: flag,
+    });
     assert.equal(s.lastRole, "miss");
-    while (s.attack) tapNote(s);
+    const attack = structuredClone(s.attack);
     assert(start(s, "bell", () => 0.9));
-    assert.equal(s.pendingReveal, null);
-    const at = (n: number) => s.positions.map((p, i) => strips[i][wrap(p + n)]);
-    if (flag === "bonus") {
-      assert.deepEqual(at(0), [0, 0, 0]);
-      assert.notEqual(at(1)[1], 0);
-      assert.notEqual(at(-1)[1], 0);
-    } else {
-      assert.deepEqual(at(-1), [0, 1, 0]);
-      assert.deepEqual(at(0), [7, 0, 7]);
-      assert.deepEqual(at(1), [0, 1, 0]);
-    }
+    assert.equal(s.verdict, null);
+    assert.deepEqual(s.centers, [7, 7, 7]);
+    assert.deepEqual(s.attack, attack);
+    assert(!stop(s, 5));
+    assert.deepEqual(s.attack, attack);
+    assert(stop(s, s.spin!.nav![0]));
+    assert.equal(s.attack, null);
   }
 });
 await test("自然発生するカウントダウンと強制時の3種類の枚数", () => {

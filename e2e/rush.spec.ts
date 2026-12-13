@@ -1,3 +1,4 @@
+import { acceptAward } from "./award-controls.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
@@ -13,13 +14,15 @@ test("HOLD中の残りゲーム数と昇格をリロード後も維持", async (
     for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   };
   await step("hold");
+  await forceNext(page, "strong");
+  await page.click("#lowerPanel");
   await expect(page.locator("#hold")).toContainText("×2");
   await expect(page.locator('#skills [data-level="2"]')).toHaveCount(1);
   await expect(page.locator("#count")).toHaveText("残り 20 G");
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/hold.png",
   });
-  await step("strong");
+  for (const key of "123") await page.keyboard.press(key);
   await page.reload();
   await expect(page.locator("#count")).toHaveText("残り 20 G");
   await expect(page.locator("#hold")).toContainText("×1");
@@ -27,7 +30,7 @@ test("HOLD中の残りゲーム数と昇格をリロード後も維持", async (
     path: "test-results/" + testInfo.project.name + "/hold-up.png",
   });
   await step("miss");
-  await page.click(".lcd video");
+  await acceptAward(page);
   await expect(page.locator("#stage")).toHaveText("W BONUS");
   await expect(page.locator("#hold")).toBeHidden();
 });
@@ -62,9 +65,10 @@ test("ボーナスのギフトは最後の停止で開封して次のレバー�
   await expect(page.locator("#giftCheck")).toBeVisible();
   await expect(page.locator("#giftNotes > span")).toHaveCount(3);
   await expect(page.locator("#giftLine")).toHaveText("スキル ×1");
-  await expect(page.locator("#count")).toHaveText("残り 50 G");
+  await expect(page.locator("#count")).toHaveText("残り 0 枚");
   await page.reload();
   await expect(page.locator("#giftCheck")).toBeVisible();
   await page.click("#lowerPanel");
   await expect(page.locator("#giftCheck")).toBeHidden();
+  await expect(page.locator("#count")).toHaveText("残り 50 G");
 });

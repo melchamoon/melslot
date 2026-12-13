@@ -12,8 +12,7 @@ function sessionLine(cut: SessionCut, stage: number) {
   if (cut.reveal === "revive" && stage === 3) return "二人でもう一曲！";
   const drum = cut.actor === "M";
   const who = drum ? "めるちゃも" : "ナギ";
-  const move =
-    stage === 3 ? "ユニゾン成功！" : drum ? "フィルイン" : "ワイリング";
+  const move = stage === 3 ? "ユニゾン…!?" : drum ? "フィルイン" : "ワイリング";
   return who + (cut.echo ? "　×2　" : "　♪　") + move;
 }
 function showLock(stage: number, cut?: SessionCut) {

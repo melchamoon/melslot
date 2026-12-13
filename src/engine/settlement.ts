@@ -9,6 +9,7 @@ import type {
 } from "./types.ts";
 import { currentLegend, startLegend, legendGain } from "./legend.ts";
 import { inPractice } from "./practice.ts";
+import { winningVerdict } from "./verdict.ts";
 import { settleNormal } from "./normal.ts";
 import {
   openLive,
@@ -130,7 +131,7 @@ export function restoreEarnedV(s: GameState) {
     }
     beginAT(s, s.track, s.returning);
   }
-  s.pendingReveal = "session";
+  s.verdict = winningVerdict(s);
   s.movies.live = (s.movies.live || 0) + 1;
 }
 
@@ -139,6 +140,7 @@ export function finishLegacyDraw(s: GameState, roll: number) {
   s.legacyUpgrade = false;
   if (roll >= 1 / 32) return;
   startLegend(s);
+  s.verdict = { won: true, kind: "legend", clip: "legend" };
   log(s, "DUAL DRIVE！");
   s.movies.legend = (s.movies.legend || 0) + 1;
   const r = s.meters[s.setting];

@@ -1,3 +1,4 @@
+import { acceptAward, previewFilm } from "./award-controls.ts";
 import type { Locator, Page } from "@playwright/test";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -29,6 +30,8 @@ test("楽曲名は字幕オフでも表示。スキップ時と演出図鑑を�
   await page.selectOption("#subtitles", "off");
   await page.click("#ok");
   await roll(page, "songGuitar");
+  await expect(page.locator(".lcd > video")).toBeHidden();
+  await page.click("#lowerPanel");
   const title = page.locator(".filmTitle b");
   const video = page.locator(".lcd > video");
   await hold(video, 1.48);
@@ -37,6 +40,7 @@ test("楽曲名は字幕オフでも表示。スキップ時と演出図鑑を�
   await page.click("#lowerPanel");
   await expect(page.locator(".filmTitle")).toHaveCount(0);
   await expect(page.locator("#stage")).toContainText("群青リフレイン");
+  for (const k of "123") await page.keyboard.press(k);
   await page.click("#menu");
   await page.click("#story");
   await page.click("#theater");
@@ -53,7 +57,7 @@ test("字幕は現在のカットだけを表示し、終盤のタイトルに�
   page,
 }) => {
   await page.goto("/");
-  await roll(page, "legend");
+  await previewFilm(page, "legend");
   const video = page.locator(".lcd > video");
   const title = page.locator(".filmTitle b");
   const caption = page.locator("#filmLine");
@@ -100,6 +104,9 @@ test("長い会話と二人同時のセリフは本人の顔を表示し、図�
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
   await roll(page, "episode");
+  await acceptAward(page);
+  await page.keyboard.press("1");
+  await previewFilm(page, "episode");
   const line = page.locator("#filmLine");
   const movie = page.locator(".lcd > video");
   await hold(movie, 0.76);
@@ -132,10 +139,7 @@ test("長い会話と二人同時のセリフは本人の顔を表示し、図�
   await preview.click();
   await expect(words).toBeEmpty();
   await page.click("#panel .close-button");
-  await forceNext(page, "finale");
-  await page.click("#lowerPanel");
-  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-  for (const key of "123") await page.keyboard.press(key);
+  await previewFilm(page, "finale");
   await expect(line).toContainText("花火");
   await hold(movie, 11.86);
   await expect(line.locator("img")).toHaveCount(2);

@@ -31,7 +31,7 @@ test("次回レバー予告の途中でスキップしても再抽選なし。�
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator("#pay")).toHaveText("1");
   await expect(page.locator("#coins")).toHaveText("498");
-  await page.keyboard.press("Space");
+  await expect(page.locator("#suspense")).toBeVisible();
   await page.keyboard.press("Space");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
@@ -45,7 +45,7 @@ test("次回レバー予告の途中でスキップしても再抽選なし。�
   await expect(page.locator("#games")).toHaveText("1");
   await expect(page.locator("#coins")).toHaveText("495");
   await finish(page);
-  await expect(page.locator("#count")).toHaveText("残り 2 G");
+  await expect(page.locator("#count")).toHaveText("残り 7 G");
 });
 test("変換高確の表示、右下がりベルの払出と復帰", async ({ page }, info) => {
   await play(page, "boost");
@@ -69,7 +69,7 @@ test("変換高確の表示、右下がりベルの払出と復帰", async ({ pa
   await page.click("#lowerPanel");
   await expect(page.locator(".hit-lit")).toHaveCount(0);
 });
-test("リールロックが停止ごとに昇格し再読込後も第三停止で開幕", async ({
+test("リールロックが停止ごとに昇格し、再読込後も第3停止の煽りを経て次のレバーで開幕", async ({
   page,
 }, info) => {
   await play(page, "lock");
@@ -83,10 +83,15 @@ test("リールロックが停止ごとに昇格し再読込後も第三停止�
   await shot(page, info.project, "freeze");
   await page.keyboard.press("2");
   await expect(page.locator("#lock")).toBeHidden();
+  await expect(page.locator("#at")).toHaveText("0");
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator(".lcd>video")).toBeHidden();
+  await page.click("#lowerPanel");
+  await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
+  await page.click("#lowerPanel");
   await expect(page.locator("#at")).toHaveText("1");
-  await expect(page.locator(".lcd>video")).toBeVisible();
-  await page.click(".lcd>video");
-  await expect(page.locator("#stage")).toContainText("AT");
+  await expect(page.locator("#awardArt")).toBeVisible();
+  await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
   expect(
     await page.evaluate(
       (k) => JSON.parse(localStorage.getItem(k)!).s.forced,
@@ -106,9 +111,10 @@ test("演出オフとモーション抑制は景品や遊技の進行に影響�
   await finish(page);
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator("#reels img")).toHaveCount(12);
-  await expect(page.locator("#count")).toHaveText("残り 3 G");
+  await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator(".lcd>video")).toBeHidden();
   await page.click("#lowerPanel");
+  await expect(page.locator("#count")).toHaveText("残り 8 G");
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
 });

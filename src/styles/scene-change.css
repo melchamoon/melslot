@@ -256,3 +256,38 @@
     display: none;
   }
 }
+
+/* Only the appearance of each badge starts a movement. Numeric updates
+   must not move the player's eye away from a running reel. */
+@media (prefers-reduced-motion: no-preference) {
+  main[data-zone="normal"]:not([data-calm])
+    :is(#boost:not([hidden]), #stamp:not(:empty)) {
+    animation: scene-badge 185ms ease-out;
+  }
+  main[data-zone="normal"]:not([data-calm]) #event:not(:empty) {
+    animation: scene-message 200ms ease-out;
+  }
+}
+@keyframes scene-badge {
+  from {
+    opacity: 0;
+    translate: 0 -0.93cqw;
+  }
+}
+@keyframes scene-message {
+  from {
+    opacity: 0;
+    translate: 0 1.35cqw;
+    scale: 1.035;
+  }
+}
+main[data-calm] #event:not(:empty),
+main[data-calm] #lock[data-stage] b,
+main[data-calm] #lock[data-encore] {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  main #event:not(:empty) {
+    animation: none;
+  }
+}

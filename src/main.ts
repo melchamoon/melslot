@@ -1,9 +1,14 @@
 import { $ } from "./dom.ts";
 import { debugBuild } from "./build.ts";
 import { setupDebug } from "./debug/menu.ts";
+import { cancelAwardView, lightAward, showAward } from "./award-view.ts";
+import { showFailure } from "./failure.ts";
+import { showSuspense } from "./suspense.ts";
+import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
+import { practiceDisplay } from "./engine/practice.ts";
 import { signalFor } from "./engine/signal.ts";
-import { confirmed, lightsOnAward } from "./engine/light-cue.ts";
-import { clearLightGuide, playLightGuide } from "./light-guide.ts";
+import { alignsReels } from "./engine/verdict.ts";
+import { clearLightGuide } from "./light-guide.ts";
 import type { Snapshot } from "./engine/types.ts";
 import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
 import { stageFilm } from "./stage-film.ts";
@@ -20,7 +25,7 @@ import {
   nextReel,
   feedback,
 } from "./controls.ts";
-import { tapNote } from "./engine/attack.ts";
+import { tapNote, total } from "./engine/attack.ts";
 import { drawReel, installReels, reelTime } from "./reel-view.ts";
 import { restore, persist, key } from "./storage.ts";
 import { instrument, scoreTap } from "./rhythm.ts";
@@ -29,7 +34,6 @@ import { locations, place } from "./story.ts";
 import { practiceStage, practiceCount } from "./practice-scene.ts";
 import {
   pick,
-  playAwardSound,
   syncSound,
   unlock,
   levels,
@@ -40,6 +44,9 @@ import {
 import {
   showing,
   playMovie,
+  introClip,
+  deferredMovie,
+  playPracticeIntro,
   endMovie,
   filmVisibility,
   resumeFilmScore,
@@ -64,6 +71,7 @@ const debug = SLOT_LOCAL_DEBUG
     })
   : undefined;
 const automatic = () => debug?.auto.running ?? false;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
 function warn(text: string) {
   $("warning").textContent = text;
@@ -85,7 +93,10 @@ function load() {
 }
 load();
 function snapshot(): Snapshot {
-  return { s, sound, levels, debug: debug?.preferences };
+  // A resumed spin starts at the real reels. The transient alignment and
+  // the outgoing artwork do not replay after a reload or transfer.
+  const state = s.spin && s.scene ? { ...s, scene: undefined } : s;
+  return { s: state, sound, levels, debug: debug?.preferences };
 }
 function save() {
   try {
@@ -97,6 +108,7 @@ function save() {
 window.addEventListener("storage", (e) => {
   if (e.key !== key || !load()) return;
   reveal.cancel();
+  cancelAwardView();
   stopCabinetSamples();
   clearSceneChange();
   clearLightGuide();
@@ -108,7 +120,14 @@ window.addEventListener("storage", (e) => {
   if (broke(s)) credit();
 });
 const { stops, reels } = installReels(halt);
-const reveal = reelReveal(reels, update);
+const reveal = reelReveal(
+  reels,
+  () => {
+    delete s.scene;
+    resume();
+  },
+  () => lightAward(s),
+);
 function action() {
   return buttonAction(s, {
     auto: automatic(),
@@ -117,13 +136,25 @@ function action() {
 }
 function update() {
   clearTimeout(autoTimer);
-  if (s.spin || s.bet || automatic() || $("panel").open || document.hidden)
+  if (
+    s.spin?.stopped.length ||
+    s.bet ||
+    automatic() ||
+    $("panel").open ||
+    document.hidden
+  )
     clearSceneChange();
   const paused = showing() || $("panel").open || document.hidden;
-  if (paused || !s.spin) reveal.cancel();
+  if (reveal.active && (paused || !s.spin)) {
+    reveal.cancel();
+    cancelAwardView();
+    if (s.spin) delete s.scene;
+    syncSound(sound, s);
+  }
   if (paused) stopCabinetSamples();
+  const view = displayedScene(s);
   for (const id of ["games", "at", "hits", "coins", "pay"] as const)
-    $(id).textContent = s[id].toLocaleString();
+    $(id).textContent = view[id].toLocaleString();
   $("coins").style.setProperty(
     "--characters",
     String($("coins").textContent.length),
@@ -131,50 +162,62 @@ function update() {
   $("sound").setAttribute("aria-pressed", String(sound));
   $("filmLine").hidden = s.subtitles === "off";
   const speed = debug?.speed() ?? 1;
+  const cue = practiceDisplay(view);
   $("stage").textContent = {
-    normal: s.cue ? practiceStage(s.cue) : locations[place(s)],
-    cz: s.high ? "CZ 超セッション" : "CZ セッション",
+    normal: cue ? practiceStage(cue) : locations[place(view)],
+    cz: view.high ? "CZ 超セッション" : "CZ セッション",
     extra: "上位CZ",
     legend: "DUAL DRIVE",
     rush:
-      (s.upper ? "上位AT " : "AT ") +
-      (s.phase === "st"
+      (view.upper ? "上位AT " : "AT ") +
+      (view.phase === "st"
         ? "アンコール"
-        : s.track === "drum"
+        : view.track === "drum"
           ? "ドラムRUSH"
           : "ギターRUSH"),
     bonus:
-      s.bonusType === "opening"
-        ? "AT オープニング"
-        : s.bonusType === "legend"
+      view.bonusType === "opening"
+        ? "プロローグBONUS"
+        : view.bonusType === "legend"
           ? "DUAL BONUS"
-          : s.bonusType
+          : view.bonusType
             ? {
                 premium: "PREMIUM LIVE",
                 bonus: "BIG BONUS",
                 double: "W BONUS",
                 blue: "BLUE BONUS",
                 episode: "EPISODE",
-              }[s.bonusType]
+              }[view.bonusType]
             : "ボーナス",
-  }[s.mode];
+  }[view.mode];
   $("count").textContent =
-    s.mode === "normal"
-      ? s.cue
-        ? practiceCount(s.cue, !!s.spin)
-        : s.since + " G"
-      : "残り " + s.left + (s.mode === "bonus" ? " 枚" : " G");
+    view.mode === "normal"
+      ? cue
+        ? practiceCount(cue, !!view.spin, view)
+        : (s.scene?.readout ? view.since + 1 : s.since) + " G"
+      : "残り " + view.left + (view.mode === "bonus" ? " 枚" : " G");
   const signal = signalFor(s);
   $("signalLamp").hidden = !signal;
   $("signalLamp").dataset.light = signal;
   $("signalLamp").textContent =
     signal === "victory" ? "V  LIVE !!" : "♪  CHANCE";
-  const lock = showMotion(s, reveal.active);
-  setScene(s, reveal.active);
-  stageFilm(s, showing() || $("panel").open || !$("recap").hidden || speed > 1);
+  showSuspense(s, reveal.active, automatic());
+  const lock = showMotion(view, reveal.active);
+  setScene(view, reveal.active, s, automatic());
+  showFailure(s);
+  showAward(s, !reveal.active && !showing());
+  stageFilm(
+    view,
+    showing() ||
+      $("panel").open ||
+      !$("recap").hidden ||
+      speed > 1 ||
+      (s.spin?.verdict?.won && !s.spin.stopped.length) === true,
+  );
   stops.forEach((b, i) => {
-    const running = !reveal.active && !!s.spin && !s.spin.stopped.includes(i);
-    b.disabled = !running || showing();
+    const running =
+      !reveal.active && !showing() && !!s.spin && !s.spin.stopped.includes(i);
+    b.disabled = !running;
     if (s.spin?.nav && running)
       b.dataset.nav = String(s.spin.nav.indexOf(i) + 1);
     else delete b.dataset.nav;
@@ -216,20 +259,58 @@ function play() {
     update();
     return;
   }
-  const pending = s.pendingReveal;
-  const from = pending ? s.positions.slice() : null;
+  const from = s.positions.slice();
+  const held = s.scene;
+  const previous = held ? s.lastClip : "";
   if (!(debug ? debug.startSpin() : start(s))) return;
+  delete s.scene;
+  clearSceneChange();
   stopCabinetSamples();
-  clearLightGuide();
+  cancelAwardView();
   strikeLever();
   if (!auto) feedback(s, "lever");
+  // The lever has already drawn (and paid for) exactly one game.
+  // Animation, skip and reload all lead to the same saved reel positions.
+  const verdict = s.spin?.verdict;
+  const align =
+    alignsReels(verdict) &&
+    s.moviesMode !== "off" &&
+    !reduce.matches &&
+    (debug?.speed() ?? 1) === 1;
+  save();
+  if (align && held) s.scene = held;
   unlock(sound, s);
   const signal = signalFor(s);
   if (signal) chime(signal);
   else lever();
-  save();
-  if (pending && from && s.moviesMode !== "off" && (debug?.speed() ?? 1) === 1)
-    reveal.start(pending, from);
+  if (verdict?.won) {
+    if (auto)
+      debug?.auto.result(
+        { ...s, lastClip: verdict.clip },
+        debug.preferences.autoPause,
+      );
+    if (align) reveal.start(from, verdict.clip === "session");
+    if (align && !reveal.active) {
+      delete s.scene;
+      syncSound(sound, s);
+    }
+    update();
+    if (!reveal.active && alignsReels(verdict)) lightAward(s, true);
+    return;
+  }
+  if (verdict && !verdict.continued) {
+    // The failure card owns this cut. Never cover it with another transition.
+    update();
+    return;
+  }
+  const film = !!introClip(s, previous);
+  const change = !auto ? captureSceneChange(s, film, !!held) : undefined;
+  playPracticeIntro(s, previous, resume);
+  update();
+  change?.();
+}
+function resume() {
+  syncSound(sound, s);
   update();
 }
 function stopNext() {
@@ -255,53 +336,38 @@ function halt(i: number) {
   }
   const spin = s.spin;
   const wasBoosted = s.mode === "normal" && s.boost > 0;
-  const prior = {
-    hits: s.hits,
-    mode: s.mode,
-    bonusType: s.bonusType,
-    czAnnounced: s.czAnnounced,
-    extra: s.extra,
-  };
+  const previousMode = s.mode;
+  const before = spin.stopped.length === 2 ? beforeSettlement(s) : undefined;
+  const attack = s.attack;
   playLane(i, part, s);
   if (!stop(s, i, auto ? undefined : reelTime(reels[i]))) return;
   stopCabinetSamples();
-  const change = !s.spin && !auto ? captureSceneChange(s) : undefined;
-  const announced = confirmed(prior, spin, s);
+  if (attack) pick(attack.step, total(attack), true);
+  let change: ReturnType<typeof captureSceneChange>;
   if (!s.spin) {
     debug?.finishSpin();
-    debug?.auto.result(s, debug.preferences.autoPause);
-    const clip = s.lastClip;
+    debug?.auto.result(s, s.verdict ? "never" : debug.preferences.autoPause);
+    if (before) holdScene(s, before);
+    const clip = s.verdict || deferredMovie(s.lastClip) ? "" : s.lastClip;
     syncSound(sound, s);
     if (clip) {
-      const prelude = ["drum", "guitar", "duo", "encore"].includes(clip);
-      if (s.moviesMode === "off" || (s.moviesMode === "major" && prelude)) {
-        if (!announced) chime(clip);
-      } else
-        playMovie(
-          clip,
-          () => {
-            syncSound(sound, s);
-            update();
-          },
-          { announced },
-        );
-    } else if (s.legend?.value) {
+      if (!auto) change = captureSceneChange(s, true);
+      if (s.moviesMode === "off") chime(clip);
+      else playMovie(clip, resume);
+    } else if (!s.verdict && s.legend?.value) {
       pick(
         (s.legend.gains - 1) % 7,
         s.legend.value,
         s.legend.value >= 300 ||
-          (prior.mode === "legend" && s.mode === "bonus"),
+          (previousMode === "legend" && s.mode === "bonus"),
       );
-    } else if (!announced && (s.pay || s.replay))
+    } else if (!s.verdict && (s.pay || s.replay))
       chime(s.replay ? "replay" : s.pay === 15 ? "bell" : "rare");
   }
   save();
   update();
-  playStopSample(wasBoosted);
+  if (!s.verdict) playStopSample(wasBoosted);
   change?.();
-  if (lightsOnAward(prior, spin, s))
-    playLightGuide({ light: s.moviesMode === "major", shortFallback: true });
-  else if (announced) playAwardSound("bonus");
   if (broke(s)) credit();
 }
 function dialog(title: string, html: string) {
@@ -345,7 +411,7 @@ function importSave(next: Snapshot) {
   } catch {
     return false;
   }
-  clearLightGuide();
+  cancelAwardView();
   ({ s, sound } = next);
   debug?.restore(next.debug);
   Object.assign(levels, next.levels);
@@ -356,7 +422,9 @@ function importSave(next: Snapshot) {
   return true;
 }
 function data() {
-  showStats(s, dialog, () => transferPanel(snapshot, dialog, importSave, data));
+  showStats(displayedScene(s), dialog, () =>
+    transferPanel(snapshot, dialog, importSave, data),
+  );
 }
 $("data").onclick = data;
 $("menu").onclick = () => settings(s, dialog, save, sound);

@@ -1,3 +1,4 @@
+import { winningVerdict } from "../engine/verdict.ts";
 import { start, broke } from "../engine/game.ts";
 import { prepareCZ } from "../engine/session-cz.ts";
 import type { GameState, Random } from "../engine/types.ts";
@@ -12,7 +13,7 @@ export function startDebug(
   prefs: DebugPreferences,
   rng: Random = Math.random,
 ) {
-  if (s.spin || s.attack || broke(s)) return false;
+  if (s.spin || (s.attack && !s.verdict) || broke(s)) return false;
   const { force, details } = prefs;
   const plan = force && details ? describe(force, details).plan : undefined;
   if (plan?.zone === "cz") prepareCZ(s, plan.preset);
@@ -51,6 +52,7 @@ export function finishDebug(s: GameState, prefs: DebugPreferences) {
     const opening = plan.phase === "opening";
     s.mode = opening ? "bonus" : "rush";
     s.bonusType = opening ? "opening" : "";
+    s.verdict = opening ? winningVerdict(s) : null;
     s.upper = plan.upper;
     s.phase =
       plan.phase === "opening" ? (plan.upper ? "main" : "intro") : plan.phase;

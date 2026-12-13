@@ -22,12 +22,14 @@ let ctx: AudioContext,
   noise: AudioBuffer;
 let origin = 0;
 import { tracks, songTracks } from "./tracks.ts";
-import { inPractice } from "./engine/practice.ts";
+import { inPractice, practiceDisplay } from "./engine/practice.ts";
 import { gameZone } from "./engine/zone.ts";
-export function soundtrack(s: GameState): Track {
+import { displayedScene } from "./scene-view.ts";
+export function soundtrack(state: GameState): Track {
+  const s = displayedScene(state);
   if (s.legend || s.mode === "legend") return "legend";
-  if (s.mode === "normal" && s.cue && !inPractice(s.cue))
-    return songTracks[s.cue.track];
+  const cue = practiceDisplay(s);
+  if (cue && !inPractice(cue)) return songTracks[cue.track];
   const zone = gameZone(s);
   if (zone !== "at") return zone;
   if (s.setlist !== "auto") return s.setlist;
@@ -132,9 +134,8 @@ export function syncSound(on: boolean, s: GameState | Track) {
 
   target = mode;
   if (!levels.music) return;
-  // The song is chosen on the last practice stop. Decode ahead of that stop
-  // so its opening riff can start immediately, including after a 16G route.
-  if (mode === "chance" && typeof s !== "string" && s.cue?.left === 1)
+  // Get all three tracks ready before the 8th or 16th practice lever.
+  if (mode === "chance" && typeof s !== "string" && (s.cue?.left ?? 8) <= 2)
     for (const id of Object.values(songTracks))
       if (!loops.has(id)) loopBuffer(id).catch(() => {});
   if (activeMode === mode) return;

@@ -1,0 +1,85 @@
+import type { Page } from "@playwright/test";
+import { forceDetails } from "./debug.ts";
+import { test, expect } from "./fixtures.ts";
+
+const concealed = async (page: Page) => {
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator("#failure")).toHaveCount(0);
+  await expect(page.locator("#recap")).toBeHidden();
+  await expect(page.locator("#awardArt")).toBeHidden();
+  await expect(page.locator("#event")).toBeEmpty();
+  await expect(page.locator(".lcd .lyric")).toBeEmpty();
+  await expect(page.locator(".light-guide, .frame[data-reveal]")).toHaveCount(
+    0,
+  );
+};
+
+const cases = [
+  ["cz", "cz", "セッション失敗", { result: "fail" }],
+  ["extra", "extra", "上位CZ失敗", { result: "fail" }],
+  [
+    "fail8",
+    "song",
+    "チャレンジ失敗",
+    { songGame: "3", game: "8", route: "short", prize: "" },
+  ],
+  [
+    "fail16",
+    "song",
+    "チャレンジ失敗",
+    { songGame: "3", game: "16", route: "retry", prize: "" },
+  ],
+  ["hold", "hold", "HOLD失敗", { hold: "", holdLeft: "1" }],
+] as const;
+for (const [flag, kind, title, settings] of cases) {
+  test(
+    flag + " 失敗は第3停止で伏せ、レバーから第1停止までだけ見せる",
+    async ({ page }, info) => {
+      await page.addInitScript(() => {
+        Math.random = () => 0.98;
+      });
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto("/");
+      await forceDetails(page, flag, settings);
+      await page.click("#lowerPanel");
+      for (const k of "213") await page.keyboard.press(k);
+      // The local song and HOLD reservations first enter the challenge.
+      if (kind === "song" || kind === "hold") {
+        await page.click("#lowerPanel");
+        for (const k of "132") await page.keyboard.press(k);
+      }
+      await concealed(page);
+      await page.click("#menu");
+      await page.click("#ok");
+      await concealed(page);
+      await page.reload();
+      await concealed(page);
+      await page.click("#lowerPanel");
+      const layer = page.locator("#failure");
+      await expect(layer).toHaveAttribute("data-kind", kind);
+      await expect(layer.locator("b")).toHaveText(title);
+      await expect(layer.locator("strong")).toHaveText(
+        kind === "hold" ? "AT継続" : "通常ステージへ",
+      );
+      if (kind === "extra")
+        await expect(layer.locator("small")).toContainText("払出");
+      await expect(layer).toHaveCSS("pointer-events", "none");
+      await expect(page.locator("#suspense")).toBeHidden();
+      await expect(
+        page.locator(".light-guide,.frame[data-reveal]"),
+      ).toHaveCount(0);
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      await expect(page.locator(".stops button:enabled")).toHaveCount(3);
+      await page.screenshot({
+        animations: "disabled",
+        path: "test-results/" + info.project.name + "/failure-" + flag + ".png",
+      });
+      await page.click(".reel:nth-child(2)");
+      await expect(page.locator("#failure")).toHaveCount(0);
+      await expect(page.locator(".spinning")).toHaveCount(2);
+      await page.reload();
+      await expect(page.locator("#failure")).toHaveCount(0);
+      await expect(page.locator(".spinning")).toHaveCount(2);
+    },
+  );
+}

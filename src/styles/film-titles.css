@@ -117,7 +117,27 @@
 @keyframes filmLetter {
   from {
     opacity: 0;
-    scale: 1.18;
-    translate: 0 1.6cqw;
+    scale: 1.065;
+    translate: 0 0.8cqw;
+  }
+}
+
+/* While decoding, the player is still a tap target for skipping. */
+video[data-waiting-frame] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lcd:not(:has(.scene-cut)) > video:not(.attract, [data-waiting-frame]),
+  .preview video:not([data-waiting-frame]) {
+    transition: opacity 155ms ease-out;
+  }
+  .filmTitle:not([hidden], .countIn) {
+    animation: titleReveal 155ms ease-out;
+  }
+}
+@keyframes titleReveal {
+  from {
+    opacity: 0;
+    translate: 0 0.65cqw;
   }
 }

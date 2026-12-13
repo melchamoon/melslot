@@ -83,6 +83,9 @@ test("後半の練習回数・目盛りを指定し、予約前と回転途中�
     },
   });
   expect(after.debug?.force).toEqual("boost");
+  await expect(page.locator("#practiceBoard")).toBeHidden();
+  await page.click("#lowerPanel");
+  await forceNext(page, "miss");
   const first = page.locator("#practicePrevious span");
   await expect(first).toHaveCount(8);
   await expect(first.first()).toHaveAttribute("data-color", "red");
@@ -92,7 +95,7 @@ test("後半の練習回数・目盛りを指定し、予約前と回転途中�
   const queued = await page.locator("#queued").boundingBox();
   if (!board || !queued) throw Error("missing practice or queue");
   expect(queued.y + queued.height).toBeLessThanOrEqual(board.y);
-  await play(page);
+  for (const key of "123") await page.keyboard.press(key);
   expect((await read(page)).s.boost).toBe(18);
 });
 test("CZの5G目から指定した役・ロック・色・担当で開始し途中停止を復元", async ({
@@ -124,6 +127,9 @@ test("CZの5G目から指定した役・ロック・色・担当で開始し途�
   await expect(page.locator("#phrase")).toBeVisible();
   await page.keyboard.press("1");
   await expect(page.locator("#phrase")).toBeHidden();
+  await expect(page.locator("#count")).toHaveText("残り 3 G");
+  await expect(page.locator("#suspense")).toBeVisible();
+  await page.click("#lowerPanel");
   await expect(page.locator("#count")).toHaveText("残り 100 枚");
   expect((await read(page)).s).toMatchObject({
     mode: "bonus",
@@ -300,8 +306,7 @@ test("小画面で8G分岐を切り替え、前半の色を後半直行・再読
   await page.click("#queueFlag");
   await play(page);
   await page.reload();
-  await expect(page.locator("#practicePrevious span")).toHaveCount(8);
-  await expect(page.locator("#practiceTotal")).toContainText("3回");
+  await expect(page.locator("#practiceBoard")).toBeHidden();
   const prior = [1, 0, 0, 2, 0, 0, 3, 0];
   expect((await read(page)).s.cue?.course).toMatchObject({
     previous: prior,
@@ -311,6 +316,9 @@ test("小画面で8G分岐を切り替え、前半の色を後半直行・再読
   await page.evaluate(() => {
     Math.random = () => 0.98;
   });
+  await page.click("#lowerPanel");
+  await expect(page.locator("#practicePrevious span")).toHaveCount(8);
+  await expect(page.locator("#practiceTotal")).toContainText("3回");
   await openDebug(page, "run");
   await page.selectOption("#autoSpeed", "4");
   await page.selectOption("#autoLimit", "10");

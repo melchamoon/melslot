@@ -38,26 +38,32 @@ await test("先バレは外れる予告やHOLDも対象にし、一発告知は�
   t.signal = "win";
   assert.equal(signalFor(t), "");
 });
-await test("CZ内の一発告知は最初の成功ゲームのみで、停止位置と結果は不変", () => {
+await test("CZ内の一発告知は成功を発表する次レバーだけ。停止位置と結果は不変", () => {
   const s = initial();
   s.mode = "cz";
   s.left = 8;
   s.signal = "win";
   start(s, "strong");
   const first = structuredClone(s);
-  assert.equal(signalFor(s), "victory");
+  assert.equal(signalFor(s), "");
   assert.deepEqual(first, s);
   stop(s, 1);
-  assert.equal(signalFor(s), "victory");
+  assert.equal(signalFor(s), "");
   const saved = readTransfer(writeTransfer(snapshot(s))).s;
-  assert.equal(signalFor(saved), "victory");
+  assert.equal(signalFor(saved), "");
   stop(saved, 2);
   stop(saved, 0);
   assert.equal(signalFor(saved), "");
   assert.equal(saved.bonusType, "opening");
   assert.equal(saved.left, 100);
   start(saved, "strong");
-  assert.equal(signalFor(saved), "");
+  assert.equal(signalFor(saved), "victory");
+  const next = readTransfer(writeTransfer(snapshot(saved))).s;
+  assert.equal(signalFor(next), "victory");
+  for (const i of [2, 0, 1]) assert(stop(next, i));
+  assert.equal(signalFor(next), "");
+  assert(start(next, "miss"));
+  assert.equal(signalFor(next), "");
 });
 await test("告知と選曲の設定が欠損または不正なら標準に戻す", () => {
   const s = initial();

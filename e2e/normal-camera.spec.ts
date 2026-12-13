@@ -94,6 +94,8 @@ test("高確の第3停止まで同じ動きが続き、メニューと映像の�
       () => JSON.parse(localStorage.getItem("melslot.v1")!).s.boost,
     ),
   ).toBeGreaterThan(0);
+  const boost = page.locator("#boost");
+  await expect(boost).toHaveCSS("animation-name", "scene-badge");
   await expect(deck).toHaveCSS("animation-play-state", "running");
   await page.click("#menu");
   await expect(deck).toHaveCSS("animation-play-state", "paused");
@@ -106,6 +108,8 @@ test("高確の第3停止まで同じ動きが続き、メニューと映像の�
   await page.click(".lcd > video");
   await expect(deck).toHaveCSS("animation-play-state", "running");
   await samePan();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(boost).toHaveCSS("animation-name", "none");
 });
 
 test("視差効果を抑えた端末、軽量設定、演出オフ、前兆では通常のカメラが止まる", async ({
@@ -131,6 +135,8 @@ test("視差効果を抑えた端末、軽量設定、演出オフ、前兆で�
   await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(3);
   for (const key of "123") await page.keyboard.press(key);
+  await expect(deck).toHaveCSS("animation-name", "after-school");
+  await page.click("#lowerPanel");
   await expect(page.locator("main")).toHaveAttribute("data-zone", "chance");
   await expect(deck).toHaveCSS("animation-name", "none");
   await expect(deck).toHaveCSS("background-image", "none");

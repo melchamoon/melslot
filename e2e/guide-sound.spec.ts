@@ -117,7 +117,7 @@ test("ミュート後の再開・SE音量ゼロ・動き抑制・リロードで
   expect(await read(page)).toEqual({ active: 0, started: 0, muted: true });
 });
 
-test("CZ最終ゲームの第3停止で点灯と同時に鳴り、動画スキップで停止する", async ({
+test("CZ最終ゲームは次レバーで花が揃った瞬間に鳴り、スキップで停止する", async ({
   page,
 }) => {
   await forceDetails(page, "high", {
@@ -131,11 +131,14 @@ test("CZ最終ゲームの第3停止で点灯と同時に鳴り、動画スキ�
   await page.keyboard.press("2");
   expect((await read(page)).started).toBe(0);
   await page.keyboard.press("3");
-  await expect(page.locator(plate)).toHaveCount(1);
+  await expect(page.locator(plate)).toHaveCount(0);
+  expect((await read(page)).started).toBe(0);
+  await page.click("#lowerPanel");
+  await expect(page.locator(plate)).toHaveAttribute("data-tone", "rainbow");
   const playing = await read(page);
   expect(playing.muted).toBe(true);
   expect(playing.active).toBeGreaterThan(2);
-  await page.locator(".lcd > video").click();
+  await page.click("#lowerPanel");
   await expect(page.locator(plate)).toHaveCount(0);
   expect(await read(page)).toEqual({ ...playing, active: 0 });
 });

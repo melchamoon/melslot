@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initial, start, stop } from "../src/engine/game.ts";
+import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import {
   inPractice,
+  practiceDisplay,
+  practiceChange,
   highRoll,
   validCue,
   practiceTotal,
@@ -146,7 +148,7 @@ await test("8G通過と1曲目失敗からの続行の区別を、16Gの最後�
     assert.equal(s.cue?.course?.marks.length, 8);
     play(s, 3);
     assert.equal(s.mode, flag === "fail16" ? "normal" : "cz");
-    if (flag === "fail16") assert.match(s.message, /未クリア/);
+    if (flag === "fail16") assert.match(s.message, /チャレンジ失敗/);
     assert.equal(s.cue, null);
   }
 });
@@ -282,4 +284,36 @@ await test("デバッグの高確残G、進行、当落、次の色と曲指定�
   assert.equal(s.cue?.left, 2);
   play(s, 2);
   assert.equal(s.mode, "normal");
+});
+
+await test("8GのBETでは7Gのまま。レバーで曲を知らせ、上書きと同じ曲を復元して3G演奏", () => {
+  let s = initial();
+  spin(s, "fail8");
+  play(s, 7);
+  const before = structuredClone(s.cue);
+  assert(before?.course);
+  assert.equal(before.prize, "");
+  assert.equal(before.course.marks.length, 7);
+  assert(maxBet(s));
+  s = restore(s);
+  assert.equal(practiceChange(s), null);
+  assert.deepEqual(practiceDisplay(s), before);
+  assert(start(s, "strong", () => 0.1));
+  const song = structuredClone(s.spin?.cue);
+  assert(song && !inPractice(song));
+  assert.equal(song.prize, "cz");
+  assert.equal(song.left, 3);
+  assert.deepEqual(song.course?.marks, [...before.course.marks, 0]);
+  assert.deepEqual(practiceDisplay(s), song);
+  assert.deepEqual(s.cue, before);
+  assert(stop(s, 1));
+  s = restore(s);
+  assert.deepEqual(practiceChange(s), song);
+  assert(stop(s, 2));
+  assert(stop(s, 0));
+  assert.deepEqual(s.cue, song);
+  assert.equal(practiceChange(s), null);
+  play(s, 3);
+  assert.equal(s.mode, "cz");
+  assert.equal(s.games, 12);
 });

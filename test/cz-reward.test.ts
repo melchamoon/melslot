@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
-import { confirmed } from "../src/engine/light-cue.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot, malformed } from "./support.ts";
@@ -12,12 +11,11 @@ function restore(s: GameState) {
 function finish(s: GameState) {
   assert(s.spin);
   const spin = s.spin;
-  const prior = structuredClone(s);
   for (const i of spin.nav ?? [0, 2, 1]) {
     if (!spin.stopped.includes(i)) assert(stop(s, i));
   }
   assert.deepEqual(s.centers, spin.centers);
-  return confirmed(prior, spin, s);
+  return s.verdict?.won;
 }
 function previous(mode: "cz" | "extra", announced: boolean): GameState {
   return {
@@ -36,12 +34,12 @@ function previous(mode: "cz" | "extra", announced: boolean): GameState {
 }
 function legacy(s: GameState) {
   const old = structuredClone(s);
-  for (const name of ["pendingReveal", "legacyUpgrade"])
+  for (const name of ["verdict", "legacyUpgrade"])
     Reflect.deleteProperty(old, name);
   if (old.spin) Reflect.deleteProperty(old.spin, "upperDrawn");
   return readTransfer(malformed(snapshot(old))).s;
 }
-await test("旧CZのVは投入済みBET・無料リプレイ・残高を保ったまま即プロローグへ。繰り返し復元しても1回", () => {
+await test("旧CZのVは投入済みBET・無料リプレイ・残高を保ったまま即プロローグBONUSへ。繰り返し復元しても1回", () => {
   for (const announced of [false, true])
     for (const wager of ["none", "bet", "replay"]) {
       const s = previous("cz", announced);
@@ -51,7 +49,7 @@ await test("旧CZのVは投入済みBET・無料リプレイ・残高を保っ�
       assert.equal(t.mode, "bonus");
       assert.equal(t.bonusType, "opening");
       assert.equal(t.left, 100);
-      assert.equal(t.pendingReveal, "session");
+      assert.equal(t.verdict?.kind, "opening");
       assert.equal(t.at, 1);
       assert.equal(t.movies.live, 1);
       assert.equal(t.history.length, 1);
@@ -88,11 +86,13 @@ await test("旧上位CZのVは移行後に未実施の1/32だけ引く。回転�
       assert.equal(first.left, 50);
       assert.equal(first.top, 1);
       assert(first.legacyUpgrade);
+      assert.equal(first.verdict?.kind, "upper");
       const t = restore(restore(first));
       assert.deepEqual(first, t);
       const rolls = [roll, 0.99];
       assert(start(t, "", () => rolls.shift() ?? 0.9));
       assert.equal(t.legacyUpgrade, false);
+      assert.deepEqual(t.centers, roll < 1 / 32 ? [7, 7, 7] : s.centers);
       assert.equal(t.mode, roll < 1 / 32 ? "legend" : "rush");
       assert.equal(t.legends, roll < 1 / 32 ? 1 : 0);
       assert.equal(t.top, 1);
@@ -122,7 +122,7 @@ await test("旧上位CZのVは移行後に未実施の1/32だけ引く。回転�
       assert.equal(calls, roll < 1 / 32 ? 5 : 4);
     }
 });
-await test("旧セーブが第2停止ならその役を精算。すでに告知したVは再点灯せず未告知時だけ光らせる", () => {
+await test("旧セーブが第2停止ならその役の精算後に次の有効レバーへ当選結果を引き継ぐ", () => {
   for (const announced of [false, true])
     for (const mode of ["cz", "extra"] as const) {
       const s = previous(mode, announced);
@@ -133,11 +133,11 @@ await test("旧セーブが第2停止ならその役を精算。すでに告知�
       const t = legacy(s);
       assert.deepEqual(t.spin?.stopped, [1, 0]);
       assert.equal(t.mode, mode);
-      assert.equal(finish(t), !announced);
+      assert(finish(t));
       assert.equal(t.games, s.games + 1);
       assert.equal(t.pay, 15);
       assert.equal(t.coins, s.coins + 15);
-      assert.equal(t.pendingReveal, "session");
+      assert.equal(t.verdict?.kind, mode === "cz" ? "opening" : "upper");
       assert.equal(t.mode, mode === "cz" ? "bonus" : "rush");
       assert.equal(t.legacyUpgrade, mode === "extra");
       assert.deepEqual(restore(t), t);
@@ -161,7 +161,7 @@ await test("上位CZの1/32は当選したGで抽選。最初・途中・最終G
       assert.equal(t.top, 1);
       assert.equal(t.meters[1].extraAttempts, 1);
       assert.equal(t.meters[1].extraClear, 1);
-      assert.equal(t.pendingReveal, "session");
+      assert.equal(t.verdict?.kind, roll < 1 / 32 ? "legend" : "upper");
       assert(!restore(t).legacyUpgrade);
     }
 });
@@ -188,7 +188,7 @@ await test("上位V保証は突入時のレバーで1/32を保存。追加のCZ�
     assert.equal(t.extra, 1);
     assert.equal(t.left, roll < 1 / 32 ? 7 : 50);
     assert.equal(t.totalIn, 3);
-    assert.equal(t.pendingReveal, "session");
+    assert.equal(t.verdict?.kind, roll < 1 / 32 ? "legend" : "upper");
     assert.equal(t.upperTicket, false);
     assert.equal(t.meters[1].extraAttempts, 1);
     assert.equal(t.meters[1].extraClear, 1);

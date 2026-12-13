@@ -61,6 +61,10 @@ async function round(page: Page) {
   for (const key of ["2", "1"]) await page.keyboard.press(key);
   expect(await read(page)).toEqual(silence);
   await page.keyboard.press("3");
+  expect(await read(page)).toEqual(silence);
+  await page.click("#lowerPanel");
+  if ((await page.locator("#reels").getAttribute("aria-busy")) === "true")
+    await expect(page.locator(".light-guide")).toBeVisible();
 }
 async function reset(page: Page) {
   await page.evaluate(() => localStorage.clear());
@@ -83,8 +87,12 @@ test("CZ3種は同じ12粒の高音を一度だけ鳴らし、スキップで止
       guide: 0,
       muted: true,
     });
+    await expect(page.locator(".light-guide")).toHaveAttribute(
+      "data-tone",
+      "cyan",
+    );
     await page.click("#lowerPanel");
-    expect((await read(page)).active).toBe(0);
+    await expect.poll(async () => (await read(page)).active).toBe(0);
     await reset(page);
   }
 });
@@ -117,7 +125,7 @@ test("CZ成功時は導光板の音だけ。動画オフ・動き抑制時は短
       guide ? 1 : 0,
     );
     await page.click("#lowerPanel");
-    expect((await read(page)).active).toBe(0);
+    await expect.poll(async () => (await read(page)).active).toBe(0);
   }
 });
 test("ボーナスの動画プレビューは短い確定音を1回ずつ。停止、ミュート、SE 0で残さない", async ({
@@ -143,6 +151,8 @@ test("ボーナスの動画プレビューは短い確定音を1回ずつ。停�
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
+  await page.click("#lowerPanel");
+  await expect(page.locator(".light-guide")).toBeVisible();
   expect(await read(page)).toEqual({ ...silence, bonus });
   await reset(page);
   await page.click("#menu");
@@ -150,5 +160,21 @@ test("ボーナスの動画プレビューは短い確定音を1回ずつ。停�
   await page.click("#ok");
   await forceNext(page, "blue");
   await round(page);
+  expect(await read(page)).toEqual(silence);
+});
+
+test("上位CZから直接ライブに復帰するときは、煽りの後も導光板とBONUS確定音を使わない", async ({
+  page,
+}) => {
+  await forceDetails(page, "extra", {
+    result: "now",
+    game: "4",
+    role: "replay",
+    lock: "3",
+  });
+  await round(page);
+  await expect(page.locator("#awardArt[data-kind=upper]")).toBeVisible();
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
   expect(await read(page)).toEqual(silence);
 });

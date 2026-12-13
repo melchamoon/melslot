@@ -89,7 +89,7 @@
         </button>
         <video muted playsinline hidden aria-label="ライブ演出"></video>
         <div id="backdrop" aria-hidden="true"></div>
-        <div id="recap" hidden>
+        <div id="recap" role="status" aria-atomic="true" hidden>
           <div id="tourName"></div>
           <b id="tourValue"></b>
           <div id="tourChain"></div>
@@ -99,6 +99,9 @@
         <div id="stage"></div>
         <div id="count"></div>
         <div id="event" aria-live="polite"></div>
+        <div id="suspense" role="status" aria-atomic="true" hidden>
+          <b></b>
+        </div>
         <div id="filmLine" hidden></div>
       </section>
       <div class="signal-strip">

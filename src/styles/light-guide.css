@@ -32,6 +32,22 @@
 .guide-prism {
   animation: guide-prism-flow var(--guide-duration) linear both;
 }
+.light-guide[data-tone="cyan"] .guide-prism {
+  animation-name: guide-cyan;
+}
+@keyframes guide-cyan {
+  0%,
+  22%,
+  54%,
+  100% {
+    filter: brightness(1.03) saturate(1.25);
+  }
+  5%,
+  35%,
+  71.67% {
+    filter: brightness(1.45) saturate(1.5);
+  }
+}
 .guide-core {
   animation: guide-engrave var(--guide-duration) ease-out both;
 }
@@ -223,4 +239,20 @@
   .lcd > .light-guide {
     display: none;
   }
+}
+/* The session symbol closes the question. Leave only the illustration
+   behind the engraving until the first spin and its award title take over. */
+main:has(.frame:is([data-reveal="session"], [data-reveal="release"]))
+  .lcd
+  > :is(
+    #stage,
+    #count,
+    #phrase,
+    #practiceBoard,
+    #practiceResult,
+    #songSteps,
+    #event,
+    #suspense
+  ) {
+  visibility: hidden;
 }

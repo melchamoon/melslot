@@ -121,7 +121,7 @@ await test("全種類のCZで1G目から最終Gまで、当選したそのゲー
         play(s, "miss");
         assert.equal(s.left, max - n);
         assert.equal(s.mode, kind === "extra" ? "extra" : "cz");
-        assert.equal(s.pendingReveal, null);
+        assert.equal(s.verdict, null);
       }
       const first = play(s, "strong");
       assert.equal(first.lock, 3);
@@ -132,13 +132,15 @@ await test("全種類のCZで1G目から最終Gまで、当選したそのゲー
       assert.equal(s.upper, kind === "extra");
       assert.equal(s.games, g);
       assert.equal(s.coins, 500 - g * 3 + 1);
-      assert.equal(s.pendingReveal, "session");
+      assert.equal(s.verdict?.kind, kind === "extra" ? "upper" : "opening");
       assert.equal(s.movies.live, 1);
       const t = reload(s);
       assert(start(t, "bell", noWin));
-      assert.equal(t.pendingReveal, null);
-      assert.deepEqual(t.centers, [7, 7, 7]);
-      for (const i of t.spin!.nav ?? [2, 0, 1]) stop(t, i);
+      assert.equal(t.verdict, null);
+      assert(t.spin);
+      assert.deepEqual(t.spin.verdict, s.verdict);
+      assert.deepEqual(t.centers, kind === "extra" ? s.centers : [7, 7, 7]);
+      for (const i of t.spin.nav ?? [2, 0, 1]) stop(t, i);
       assert.equal(t.movies.live, 1);
       assert.equal(t.games, g + 1);
       assert.equal(t.left, kind === "extra" ? 49 : 85);
@@ -165,7 +167,7 @@ await test("ロックなしでもスイカ成立時に即移行し、途中復�
     assert.equal(s.bonusType, "opening");
     assert.equal(s.left, 100);
     assert.equal(s.at, 1);
-    assert.equal(s.pendingReveal, "session");
+    assert.deepEqual(s.verdict, { won: true, kind: "opening", clip: "live" });
     assert.equal(s.games, 1);
     assert.equal(s.meters[1].clearance, 1);
   }

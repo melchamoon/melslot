@@ -99,7 +99,7 @@ await test("旧21コマの第2停止から赤7のダブルを再抽選・再投�
   assert.equal(stop(saved, 0), false);
   stop(saved, 1);
   assert.notDeepEqual(saved.positions, [7, 7, 7]);
-  assert.equal(saved.pendingReveal, "double");
+  assert.equal(saved.verdict?.kind, "double");
   assert.equal(saved.hits, 1);
   assert.equal(saved.games, 1);
   assert.equal(saved.coins, 497);

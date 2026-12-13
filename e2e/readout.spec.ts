@@ -79,6 +79,7 @@ test("場所とG数を液晶上部に保ち、練習・CZ・AT・開封の表示
     "songGuitar",
     "high",
     "hold",
+    "at",
     "bonus",
     "episode",
     "legend",
@@ -106,6 +107,10 @@ test("場所とG数を液晶上部に保ち、練習・CZ・AT・開封の表示
       } else start(s, flag === "hold" ? "replay" : "melon", () => 0.92);
     }
     await load(page, s);
+    if (flag === "at") {
+      await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
+      await expect(page.locator("#count")).toHaveText("残り 100 枚");
+    }
     if (flag === "episode")
       await expect(page.locator("#giftCheck")).toBeVisible();
     if (flag === "songGuitar")
@@ -146,6 +151,7 @@ test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビ�
   const t = initial();
   t.moviesMode = "off";
   play(t, "cz");
+  play(t, "miss");
   start(t, "bell", () => 0.93);
   await load(page, t);
   const name = await portrait.getAttribute("alt");
@@ -162,6 +168,7 @@ test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビ�
   const nav = initial();
   nav.moviesMode = "off";
   play(nav, "at");
+  play(nav, "common");
   start(nav, "bell", () => 0.93);
   await load(page, nav);
   await expect(line).toHaveText("数字の順に叩いて！");

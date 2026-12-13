@@ -203,8 +203,8 @@ function rush(flag: Flag, f: Form) {
         ]) === "top"
       : flag === "top";
   const phase = f.pick("phase", "開始区間", [
-    ...(flag !== "hold" ? [["opening", "オープニング"] as const] : []),
-    ...(!upper ? [["intro", "プロローグ"] as const] : []),
+    ...(flag !== "hold" ? [["opening", "プロローグBONUS"] as const] : []),
+    ...(!upper ? [["intro", "初回20G"] as const] : []),
     ...phases,
   ]);
   const max =

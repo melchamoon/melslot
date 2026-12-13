@@ -23,11 +23,11 @@ import {
   stopCount,
   completeReels,
   beginReels,
-  nextReveal,
   homePositions,
   homeCenters,
 } from "./reels.ts";
 import { defaultSetting, roles, isBonus, isRole, isFlag } from "./rules.ts";
+import { finalContest, settleVerdict } from "./verdict.ts";
 import { settle, finishLegacyDraw } from "./settlement.ts";
 export { roles, flags, symbols } from "./rules.ts";
 export function initial(): GameState {
@@ -49,7 +49,7 @@ export function initial(): GameState {
     centers: homeCenters(),
     positions: homePositions.slice(),
     lastRole: "",
-    pendingReveal: null,
+    verdict: null,
     replay: false,
     pay: 0,
     spin: null,
@@ -147,7 +147,8 @@ function resultCenters(role: Role, rng: Random) {
   return [id, id, id];
 }
 export function maxBet(s: GameState) {
-  if (s.spin || s.bet || s.replay || s.coins < 3 || s.attack) return false;
+  if (s.spin || s.bet || s.replay || s.coins < 3 || (s.attack && !s.verdict))
+    return false;
   s.bet = true;
   s.coins -= 3;
   s.totalIn += 3;
@@ -159,7 +160,12 @@ export function start(
   requested: Flag | "" = "",
   rng: Random = Math.random,
 ) {
-  if (s.spin || s.attack || (!s.bet && !s.replay && s.coins < 3)) return false;
+  if (
+    s.spin ||
+    (s.attack && !s.verdict) ||
+    (!s.bet && !s.replay && s.coins < 3)
+  )
+    return false;
   if (!debugBuild) s.setting = defaultSetting;
   if (s.legacyUpgrade) finishLegacyDraw(s, rng());
   const czPreset = debugBuild ? takeCZ(s) : undefined;
@@ -174,12 +180,11 @@ export function start(
   s.bet = false;
   s.replay = false;
   s.pay = 0;
-  s.attack = null;
   s.message = "";
   s.lastClip = "";
   s.common = false;
   s.lastRole = "";
-  beginReels(s);
+  const verdict = beginReels(s);
   if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
   if (force || czPreset) s.forced++;
   let revive = false;
@@ -197,7 +202,7 @@ export function start(
         event = "at";
         break;
       case "reverse":
-        event = "prelude";
+        event = "cz";
         break;
       default:
         event = isPracticeFlag(force) ? "prelude" : force;
@@ -254,13 +259,13 @@ export function start(
         ? pointDraw(s, role, rng)
         : null,
   };
+  if (verdict) s.spin.verdict = verdict;
   if (upperPass) s.spin.upperDrawn = true;
   if (czPreset) s.spin.sessionOrigin = czPreset.origin;
   if (s.mode === "bonus" && s.bonusType === "opening" && !event) {
     const skill = prologueSkill(s, role, rng);
     if (skill) s.spin.openingSkill = skill;
   }
-  if (rush?.hold?.left === 2 || event === "hold") s.spin.reverse = true;
   if (force && isPracticeFlag(force)) s.spin.cue = presetCue(s, force, rng);
   if (s.mode === "normal" && !event) normalDraw(s, s.spin, rng);
   rollLegend(s, s.spin, rng);
@@ -286,7 +291,6 @@ export function start(
         !readyForFinale(s, roles[role][1])))
   )
     s.spin.ticketDrive = rng() < 1 / 32;
-  if (force === "reverse" || role === "middleCherry") s.spin.reverse = true;
   if (
     force === "common" ||
     (!force &&
@@ -303,6 +307,9 @@ export function start(
 export function stop(s: GameState, i: number, elapsed?: number) {
   const spin = s.spin;
   if (!spin || ![0, 1, 2].includes(i) || spin.stopped.includes(i)) return false;
+  // Direct STOP collects every remaining PUSH. The full award is already
+  // included in the balance, so collecting it cannot change this draw.
+  s.attack = null;
   land(s, i, elapsed);
   spin.stopped.push(i);
   if (spin.stopped.length !== 3) return true;
@@ -310,8 +317,9 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   s.spin = null;
   s.games++;
   const result = beforeStop(s, spin);
+  const contest = finalContest(s, spin);
   settle(s, spin);
-  s.pendingReveal = nextReveal(s, spin);
+  s.verdict = settleVerdict(s, contest);
   afterStop(s, result);
   if (s.lastClip) s.movies[s.lastClip] = (s.movies[s.lastClip] || 0) + 1;
   if (s.games % 10 === 0) {
@@ -321,7 +329,9 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   return true;
 }
 export function broke(s: GameState) {
-  return !s.spin && !s.bet && !s.attack && !s.replay && s.coins < 3;
+  return (
+    !s.spin && !s.bet && (!s.attack || !!s.verdict) && !s.replay && s.coins < 3
+  );
 }
 export function borrow(s: GameState) {
   if (broke(s)) {

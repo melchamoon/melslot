@@ -111,7 +111,7 @@ export function sceneStill(screen: HTMLElement) {
     if (
       child === backdrop ||
       child.hasAttribute("hidden") ||
-      child.matches("video, .scene-cut, .light-guide") ||
+      child.matches("video, .scene-cut, .light-guide, #queued") ||
       !child.hasChildNodes()
     )
       continue;

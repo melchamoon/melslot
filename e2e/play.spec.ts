@@ -1,3 +1,4 @@
+import { acceptAward } from "./award-controls.ts";
 import { trackNames } from "../src/tracks.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect, createSave } from "./fixtures.ts";
@@ -24,40 +25,43 @@ test("回転中にリロードしても続きから遊べる", async ({ page }, 
   await expect(page.locator("#coins")).toHaveText("512");
   expect(errors).toEqual([]);
 });
-test("CZ、AT、ボーナス、プレミアの動画を再生できる", async ({ page }) => {
-  await page.goto("/");
-
-  for (const [flag, clip] of Object.entries({
-    cz: "session",
-    at: "live",
-    bonus: "bonus",
-    double: "double",
-    episode: "episode",
-    blue: "blue",
-    countdown: "countdown",
-    premium: "premium",
-  })) {
-    await forceNext(page, flag);
-    await page.click("#lowerPanel");
-    await expect(page.locator(".spinning")).toHaveCount(3);
-    await page.keyboard.press("1");
-    await page.keyboard.press("2");
-    await page.keyboard.press("3");
-    await expect(page.locator(".lcd > video")).toHaveAttribute(
-      "src",
-      "./assets/" + clip + ".mp4",
-    );
-    await page.waitForFunction(
-      () =>
-        document.querySelector<HTMLVideoElement>(".lcd > video")!.currentTime >
-        0.1,
-    );
-    await page.click(".lcd > video");
-    await expect(page.locator(".lcd > video")).toBeHidden();
-    for (let j = 0; j < ({ double: 1, countdown: 1, blue: 7 }[flag] || 0); j++)
-      await page.click("#attack");
-  }
-});
+for (const [flag, clip] of Object.entries({
+  cz: "session",
+  at: "live",
+  bonus: "bonus",
+  double: "double",
+  episode: "episode",
+  blue: "blue",
+  countdown: "countdown",
+  premium: "premium",
+})) {
+  test(
+    flag + "の成功絵の後は同じ当選動画を無音で重ね、第1停止を受け付ける",
+    async ({ page }) => {
+      await page.goto("/");
+      await forceNext(page, flag);
+      await page.click("#lowerPanel");
+      for (const key of "123") await page.keyboard.press(key);
+      await expect(page.locator(".lcd > video")).toBeHidden();
+      await expect(page.locator(".light-guide")).toHaveCount(0);
+      await acceptAward(page);
+      const art = page.locator("#awardArt");
+      const film = art.locator("video");
+      await expect(art).toHaveAttribute("data-award-clip", clip);
+      await expect(film).toHaveCount(0);
+      await expect(film).toHaveAttribute("src", "./assets/" + clip + ".mp4");
+      await expect(film).toHaveClass(/ready/);
+      await expect(film).toHaveJSProperty("muted", true);
+      await expect(page.locator(".lcd > video")).toBeHidden();
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      await page.keyboard.press("2");
+      await expect(page.locator(".spinning")).toHaveCount(2);
+      await expect(art).toBeHidden();
+      await expect(film).toHaveCount(0);
+      await expect(page.locator("#attack")).toBeHidden();
+    },
+  );
+}
 test("音量とミュートを復元し11曲すべてデコードできる", async ({ page }) => {
   await page.goto("/");
   await page.click("#menu");
@@ -90,8 +94,7 @@ test("AT押し順と支払いをリロード後にも復元", async ({ page }, t
     await page.click("#lowerPanel");
     if (force === "at") {
       for (const key of ["3", "1", "2"]) await page.keyboard.press(key);
-      await page.click(".lcd > video");
-    }
+    } else await page.click("#lowerPanel");
   }
   await expect(page.locator(".spinning")).toHaveCount(3);
   await page.screenshot({
@@ -134,7 +137,7 @@ test("ストーリーの解禁と読了を保存", async ({ page }) => {
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  await page.click(".lcd > video");
+  await acceptAward(page);
   await page.click("#menu");
   await expect(page.locator("#menu")).toHaveClass(/unread/);
   await expect(page.locator("dialog #story")).toContainText("未読");
@@ -155,8 +158,7 @@ test("リズム判定は手動だけ記録、設定でオフにできる", async
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  await page.click(".lcd > video");
-  await page.click("#lowerPanel");
+  await acceptAward(page);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#lanes, #judge, .lcd .combo")).toHaveCount(0);
   await page.keyboard.press("2");
@@ -200,36 +202,46 @@ test("楽曲チャレンジを再開してCZに突入", async ({ page }) => {
   await page.goto("/");
 
   await forceNext(page, "prelude");
-  for (let i = 0; i < 4; i++) {
-    await page.click("#lowerPanel");
-    if (i === 1)
-      await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
+  const movie = page.locator(".lcd > video");
+  await page.click("#lowerPanel");
+  for (const k of "123") await page.keyboard.press(k);
+  await expect(movie).toBeHidden();
+  await page.reload();
+  await expect(movie).toBeHidden();
+  await page.click("#lowerPanel");
+  await expect(movie).toBeVisible();
+  await expect(movie).toHaveAttribute("src", "./assets/duo.mp4");
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await page.reload();
+  await expect(movie).toBeHidden();
+  await expect(page.locator("#reels")).not.toHaveAttribute("aria-busy", "true");
+  for (let g = 0; g < 3; g++) {
+    if (g > 0) await page.click("#lowerPanel");
     await expect(page.locator(".spinning")).toHaveCount(3);
-    for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
-    if (i === 0) {
-      await expect(page.locator(".lcd > video")).toHaveAttribute(
-        "src",
-        "./assets/duo.mp4",
-      );
-      await page.click(".lcd > video");
-      await page.reload();
-    }
-    if (i < 3)
-      await expect(page.locator("#count")).toContainText(String(3 - i));
+    await expect(page.locator("#count")).toContainText(String(3 - g));
+    await expect(movie).toBeHidden();
+    for (const k of "123") await page.keyboard.press(k);
   }
+  await expect(movie).toBeHidden();
+  await expect(page.locator("#stage")).not.toContainText("CZ");
+  await acceptAward(page);
   await expect(page.locator("#stage")).toContainText("CZ");
+  await expect(page.locator("#awardArt")).toHaveAttribute(
+    "data-award-clip",
+    "session",
+  );
 });
-test("フリーズから3Dライブに移行し演出終了後に操作が戻る", async ({ page }) => {
+test("プレミアムライブ告知中も第1停止ですぐに遊技に戻る", async ({ page }) => {
   await page.goto("/");
   await forceNext(page, "premium");
   await page.click("#lowerPanel");
-  for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
-  const main = page.locator("main");
-  await expect(main).toHaveClass(/freeze/);
-  await expect(main).toHaveClass(/rainbow/, { timeout: 7500 });
-  await expect(page.locator(".lcd > video")).toBeHidden({ timeout: 13000 });
-  await expect(main).not.toHaveClass(/freeze|rainbow/);
-  await expect(page.locator("#lowerPanel")).toBeEnabled();
+  for (const key of "123") await page.keyboard.press(key);
+  await expect(page.locator("#hits")).toHaveText("0");
+  await acceptAward(page);
+  await expect(page.locator("#awardArt b")).toHaveText("PREMIUM LIVE");
   await expect(page.locator("#hits")).toHaveText("1");
   await expect(page.locator("#count")).toContainText("500");
+  await page.getByLabel("右リール停止").click();
+  await expect(page.locator("#awardArt")).toBeHidden();
+  await expect(page.locator(".spinning")).toHaveCount(2);
 });

@@ -4,7 +4,10 @@ import {
   hintColors,
   hints,
   inPractice,
+  practiceChange,
+  practiceDisplay,
   practiceTotal,
+  songEnded,
 } from "./engine/practice.ts";
 import type { Cue, GameState, Hint } from "./engine/types.ts";
 
@@ -39,10 +42,12 @@ export function practiceStage(c: Cue) {
   const [song, , stars] = challenges[c.track];
   return "♪ " + song + "　" + "★".repeat(stars) + "☆".repeat(3 - stars);
 }
-export function practiceCount(c: Cue, running: boolean) {
+export function practiceCount(c: Cue, running: boolean, s?: GameState) {
+  if (s && songEnded(s)) return "3 / 3 G";
   if (!c.course || !inPractice(c)) return "残り " + c.left + " G";
   const { target } = c.course;
-  return target - c.left + Number(running) + " / " + target + " G";
+  const next = running && (!s || !practiceChange(s));
+  return target - c.left + Number(next) + " / " + target + " G";
 }
 
 function lightRow(
@@ -94,18 +99,37 @@ function review(c: Cue) {
       ["", "SKILL UP", "FULL COMBO", "EXCELLENT"][mark],
     ];
   if (stage.marks.length) return undefined;
-  if (stage.continued === "retry")
-    return ["retry", "もう一曲！", "1曲目  未クリア"];
+  if (stage.continued === "retry") return ["retry", "練習継続！", "GUITAR"];
   if (stage.continued === "skip") return ["skip", "練習続行！", "8G 通過"];
   return ["entry", "練習開始！", "DRUM"];
 }
+function notice(s: GameState, c: Cue) {
+  if (!$("suspense").hidden) return undefined;
+  if (songEnded(s))
+    return [
+      "failed",
+      "チャレンジ失敗",
+      c.card && s.stamps === 0 ? "スタンプ開始！" : "演奏終了",
+    ];
+  if (!inPractice(c)) return undefined;
+  if (!s.spin || practiceChange(s)) return review(c);
+  // The opening badge now belongs to the first lever. The 8G pass
+  // already showed its message on that checkpoint, not on the 9G lever.
+  if (
+    !s.spin.stopped.length &&
+    !c.course?.marks.length &&
+    c.course?.continued !== "skip"
+  )
+    return review(c);
+  return undefined;
+}
 export function displayPractice(cabinet: HTMLElement, s: GameState) {
-  const c = s.mode === "normal" && s.cue;
+  const c = practiceDisplay(s);
   const training = c && inPractice(c);
-  const badge = training && !s.spin && review(c);
+  const badge = c && notice(s, c);
   result.hidden = !badge;
-  steps.hidden = !c || !!training;
-  lightRail(c ? c.course : undefined, !!s.spin);
+  steps.hidden = !c || !!training || !$("suspense").hidden;
+  lightRail(c?.course, !!s.spin && !practiceChange(s));
   cabinet.dataset.practice = training
     ? String(c.course?.target)
     : c
@@ -117,10 +141,15 @@ export function displayPractice(cabinet: HTMLElement, s: GameState) {
     title.textContent = badge[1];
     sub.textContent = badge[2];
   }
-  if (!training) {
-    const turn = 3 - c.left;
+  if (!steps.hidden) {
+    const turn = songEnded(s) ? 3 : 3 - c.left;
     const labels = phrases[c.track];
-    steps.setAttribute("aria-label", "楽曲チャレンジ　" + (turn + 1) + "G目");
+    steps.setAttribute(
+      "aria-label",
+      turn === 3
+        ? "楽曲チャレンジ終了"
+        : "楽曲チャレンジ　" + (turn + 1) + "G目",
+    );
     for (const [i, node] of [...steps.children].entries()) {
       node.textContent = labels[i];
       node.classList.toggle("done", i < turn);

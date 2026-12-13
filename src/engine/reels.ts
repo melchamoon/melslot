@@ -1,5 +1,6 @@
-import type { GameState, ReelReveal, Role, Spin } from "./types.ts";
+import type { GameState, Role, Spin } from "./types.ts";
 import { isBonus } from "./rules.ts";
+import { alignsReels } from "./verdict.ts";
 
 // Physical order from the top of the guide (20) to the bottom (01).
 // A downward movement brings the preceding index to the centre.
@@ -129,8 +130,8 @@ export function land(s: GameState, i: number, elapsed?: number) {
   if (s.spin) seat(s, i, stopIndex(s, s.spin, i, elapsed));
 }
 
-// Only the player's stopped line can pay or light up. A synthetic seven
-// is a presentation on the next lever, never a second stop on this game.
+// Bonus flags use the next lever’s award art. They do not change the
+// player’s stopped symbols or grant a second line payout.
 export function completeReels(s: GameState, spin: Spin): Role {
   const { role, nav } = spin;
   if (isBonus(role)) return "miss";
@@ -144,46 +145,25 @@ export function completeReels(s: GameState, spin: Spin): Role {
   return role;
 }
 
-const revealStops: Record<ReelReveal, number[]> = {
-  session: [7, 2, 12],
-  red: [6, 7, 6],
-  blue: [1, 17, 16],
-  double: [7, 7, 7],
-};
-export function isReelReveal(value: unknown): value is ReelReveal {
-  return typeof value === "string" && Object.hasOwn(revealStops, value);
+export function revealDistance(from: number, to: number) {
+  // Normal spin moves the strip down. For the reverse spin, travel upward
+  // through a whole strip before aligning the destination, even next door.
+  return stopCount + wrap(to - from);
 }
-export function revealPositions(reveal: ReelReveal) {
-  return revealStops[reveal].slice();
+export function revealPositions() {
+  return [7, 2, 12];
 }
 
-// Queue one visual, never the prize itself. HOLD can pay the actual role
-// and award a different bonus. The upper blue seven has a premium movie.
-export function nextReveal(s: GameState, spin: Spin): ReelReveal | null {
-  const role = isBonus(spin.event) ? spin.event : spin.role;
-  if (isBonus(role))
-    return crossed(role) ? "double" : role === "blue" ? "blue" : "red";
-  if (spin.reverse || spin.event === "legend") return "session";
-  switch (s.lastClip) {
-    case "drum":
-    case "guitar":
-    case "duo":
-    case "session":
-    case "live":
-    case "legend":
-      return "session";
-    default:
-      return null;
-  }
-}
-
-// The visible strip and the stop clock must start on the same cell.
-// The player cannot accidentally replay the cue by restoring a spinning save.
+// The same alignment starts every CZ or bonus win. The stored wager and
+// the stop clock begin from those same flowers, including after a reload.
 export function beginReels(s: GameState) {
-  if (!s.pendingReveal) return;
-  s.positions = revealPositions(s.pendingReveal);
-  s.centers = s.positions.map((p, i) => symbolAt(i, p));
-  s.pendingReveal = null;
+  const verdict = s.verdict;
+  s.verdict = null;
+  if (alignsReels(verdict)) {
+    s.positions = revealPositions();
+    s.centers = s.positions.map((p, i) => symbolAt(i, p));
+  }
+  return verdict;
 }
 export const homePositions = [6, 0, 11];
 export const homeCenters = () => homePositions.map((p, i) => symbolAt(i, p));

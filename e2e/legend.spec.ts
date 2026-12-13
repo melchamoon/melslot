@@ -1,3 +1,4 @@
+import { acceptAward, previewFilm } from "./award-controls.ts";
 import { forceNext } from "./debug.ts";
 import { listenForAudio } from "./observe.ts";
 import type { Page, TestInfo } from "@playwright/test";
@@ -21,10 +22,12 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await page.selectOption("#moviesMode", "off");
   await page.click("#ok");
   await spin(page, "legend");
+  await forceNext(page, "strong");
+  await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#count")).toHaveText("残り 7 G");
   await expect(page.locator("#drive")).toBeVisible();
-  await spin(page, "strong");
+  for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator("#count")).toHaveText("残り 7 G");
   await expect(page.locator("#event")).toContainText("＋1G");
   await page.waitForTimeout(425);
@@ -40,7 +43,7 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await expect(page.locator("#pay")).toHaveText("15");
   for (let i = 0; i < 6; i++) await spin(page, "bell");
   await expect(page.locator("#segments i.clear")).toHaveCount(7);
-  await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
+  await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await page.waitForTimeout(420);
   await shot(page, info, "dualend");
   const state = () =>
@@ -48,7 +51,11 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   const saved = await state();
   expect(saved.left).toBeGreaterThanOrEqual(650);
   await page.reload();
-  await spin(page, "bell");
+  await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
+  await forceNext(page, "bell");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   expect((await state()).left).toBe(saved.left - 15);
   await page.click("#menu");
   await page.click("#story");
@@ -66,11 +73,15 @@ test("10秒のライブ映像と掛け合いが最後まで再生されてから
   await page.goto("/");
 
   await spin(page, "legend");
-  const film = page.locator(".lcd video");
+  await acceptAward(page);
+  await page.keyboard.press("1");
+  await previewFilm(page, "legend");
+  const film = page.locator(".lcd > video");
   await expect(film).toBeVisible();
   await page.waitForFunction(
     () =>
-      document.querySelector<HTMLVideoElement>(".lcd video")!.currentTime > 8.7,
+      document.querySelector<HTMLVideoElement>(".lcd > video")!.currentTime >
+      8.7,
     null,
     { timeout: 14000 },
   );
@@ -78,7 +89,7 @@ test("10秒のライブ映像と掛け合いが最後まで再生されてから
   await expect(film).toBeHidden();
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "start",
+    "stop",
   );
   expect(await film.evaluate((el: HTMLVideoElement) => el.ended)).toBe(true);
   const lines = await page.evaluate(() => window.lines);

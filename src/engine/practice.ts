@@ -42,6 +42,34 @@ export const challenges = {
 export function inPractice(cue: Cue) {
   return !!cue.course && cue.course.marks.length < 8;
 }
+// The 8th/16th lever reveals the selected song or the next practice room.
+// Settlement still owns the checkpoint. A preview is derived entirely from
+// the stored draw, so a resumed spin needs neither a timer nor another roll.
+export function practiceChange(s: GameState): Cue | null {
+  const { cue, spin } = s;
+  if (
+    s.mode !== "normal" ||
+    !cue ||
+    !inPractice(cue) ||
+    cue.left !== 1 ||
+    !spin?.cue
+  )
+    return null;
+  const next = spin.cue;
+  if (!inPractice(next)) return next.left === 3 ? next : null;
+  return cue.course?.target === 8 &&
+    next.course?.target === 16 &&
+    next.course.continued === "skip"
+    ? next
+    : null;
+}
+export function practiceDisplay(s: GameState) {
+  return s.mode === "normal" ? (practiceChange(s) ?? s.cue) : null;
+}
+export function songEnded(s: GameState) {
+  const last = s.scene?.cue;
+  return !!last && !s.spin && last.left === 1 && !inPractice(last);
+}
 function retrying(cue: Cue) {
   return cue.course?.target === 8 && cue.course.route === "retry";
 }

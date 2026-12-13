@@ -1,4 +1,4 @@
-import { forceNext } from "./debug.ts";
+import { forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 test("字幕は初期状態で表示し、音量に影響されずスキップで消える", async ({
   page,
@@ -9,9 +9,8 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   await page.click("#menu");
   await expect(page.locator("#subtitles")).toHaveValue("on");
   await page.click("#ok");
-  await forceNext(page, "episode");
-  await page.click("#lowerPanel");
-  for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
+  await openDebug(page, "films");
+  await page.click('[data-preview="episode"]');
   const line = page.locator("#filmLine");
   await expect(line).toBeVisible();
   await expect(line).toContainText("名前見て");
@@ -27,7 +26,15 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   await expect(line).toBeVisible();
   await page.click("#lowerPanel");
   await expect(line).toBeEmpty();
-  await expect(page.locator("#count")).toContainText("300");
+  await expect(page.locator("#games")).toHaveText("0");
+  await forceNext(page, "episode");
+  await page.click("#lowerPanel");
+  for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
+  // The gallery entry becomes public when the next lever reveals the award.
+  await page.click("#lowerPanel");
+  await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#awardArt")).toContainText("EPISODE");
   await page.click("#menu");
   await page.selectOption("#subtitles", "off");
   await page.click("#ok");
@@ -48,10 +55,9 @@ test("プレミアの掛け合いは音を出して遊ぶときも字幕を常�
   await page.click("#menu");
   await page.selectOption("#subtitles", "on");
   await page.click("#ok");
-  await forceNext(page, "legend");
   await page.reload();
-  await page.click("#lowerPanel");
-  for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
+  await openDebug(page, "films");
+  await page.click('[data-preview="legend"]');
   const line = page.locator("#filmLine");
   await expect(line).toBeVisible();
   await expect(line).toContainText("合図");

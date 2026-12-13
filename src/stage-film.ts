@@ -9,17 +9,18 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
 // The AT opening shares the payout mode but keeps its own illustrated stage.
 function camera(s: GameState) {
+  const left = s.scene?.left ?? s.left;
   if (
     s.mode !== "bonus" ||
     gameZone(s) !== "bonus" ||
-    s.left <= 0 ||
+    left <= 0 ||
     s.moviesMode !== "all" ||
     s.attack ||
     s.legend ||
     reduced.matches
   )
     return undefined;
-  return s.left < 45 || s.bonusType === "double" ? "duo" : s.track;
+  return left < 45 || s.bonusType === "double" ? "duo" : s.track;
 }
 
 // Eight beats, rendered at 120 BPM. Align the notes with the current

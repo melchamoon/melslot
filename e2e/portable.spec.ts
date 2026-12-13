@@ -1,4 +1,4 @@
-import { observeBank, expectBank } from "./sample-bank.ts";
+import { observeBank, expectBank, expectOfflineAward } from "./sample-bank.ts";
 import { test, expect } from "./fixtures.ts";
 import { pathToFileURL } from "node:url";
 test("単体HTMLをローカルで開き、動画と保存を確認", async ({
@@ -51,13 +51,7 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   await expect(
     page.locator(".reel:first-child > .strip:first-child > .cell:nth-child(2)"),
   ).toHaveAttribute("data-symbol", "2");
-  await page.waitForFunction(
-    () => document.querySelector<HTMLVideoElement>("video")!.currentTime > 0.1,
-  );
-  await page.click("video");
-  await page.reload();
-  await expect(page.locator("#hits")).toHaveText("1");
-  await expect(page.locator("#coins")).toHaveText("499");
+  await expectOfflineAward(page);
   await page.click("#menu");
   await page.click("#story");
   await page

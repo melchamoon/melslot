@@ -45,7 +45,18 @@ test("設定内でジャンプ・各20コマの配列を表示し、動画ボタ
   await page.keyboard.press("Escape");
   await page.keyboard.press("1");
   await page.keyboard.press("3");
-  await expect(page.locator(".lcd>video")).toHaveAttribute("src", /legend.mp4/);
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator(".lcd>video")).toBeHidden();
+  await page.click("#lowerPanel");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#awardArt")).toHaveAttribute(
+    "data-kind",
+    "legend",
+  );
+  await expect(page.locator("#awardArt video")).toHaveAttribute(
+    "src",
+    /legend.mp4/,
+  );
 });
 test("設定を復元し、4倍速で指定した10Gを消化して自動停止する", async ({
   page,

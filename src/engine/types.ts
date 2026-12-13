@@ -1,3 +1,4 @@
+import type { Readout } from "../scene-readout.ts";
 import type { SessionOrigin } from "./session-origin.ts";
 import type { DebugPreferences } from "../debug/preferences.ts";
 import type { AtTrack } from "../tracks.ts";
@@ -5,7 +6,13 @@ import type { amounts, flags, roles } from "./rules.ts";
 import type { emptyMeter } from "./counters.ts";
 
 export type Role = keyof typeof roles;
-export type ReelReveal = "session" | "red" | "blue" | "double";
+export type Verdict =
+  | {
+      won: true;
+      kind: Party | "opening" | "upper" | Bonus | "legend";
+      clip: Clip;
+    }
+  | { won: false; kind: Party | "song" | "hold"; continued?: boolean };
 export type Bonus = keyof typeof amounts;
 export type Flag = keyof typeof flags | Role;
 export type Random = () => number;
@@ -97,6 +104,7 @@ export interface Cue {
 // The lever captures the wager and the entire random outcome once. All
 // fields needed at the third stop must survive a reload during the spin.
 export interface Spin {
+  verdict?: Verdict;
   setting: Setting;
   betCost: number;
   forced: boolean;
@@ -114,7 +122,6 @@ export interface Spin {
   // A V ticket can skip all ten extra games. Store its 1/32 at the lever.
   ticketDrive?: boolean;
   upperDrawn?: boolean;
-  reverse?: boolean;
   lock?: 1 | 2 | 3;
   session?: SessionCut;
   sessionOrigin?: SessionOrigin;
@@ -170,7 +177,19 @@ export interface Preferences {
   mirror: boolean;
   scrollRate: number;
 }
+export interface SceneHold {
+  readout?: Readout;
+  mode: Mode;
+  phase: GameState["phase"];
+  since: number;
+  upper: boolean;
+  bonusType: GameState["bonusType"];
+  left: number;
+  cue?: Cue;
+  legend?: NonNullable<GameState["legend"]>;
+}
 export interface GameState extends Preferences {
+  scene?: SceneHold;
   coins: number;
   loan: number;
   games: number;
@@ -188,7 +207,7 @@ export interface GameState extends Preferences {
   centers: number[];
   positions: number[];
   lastRole: Role | "";
-  pendingReveal: ReelReveal | null;
+  verdict: Verdict | null;
   replay: boolean;
   pay: number;
   spin: Spin | null;

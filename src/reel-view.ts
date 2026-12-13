@@ -27,6 +27,8 @@ export function reelTime(el: Reel) {
 export function makeStrip(i: number, pos: number, distance: number) {
   const strip = document.createElement("div");
   strip.className = "strip";
+  // Three visible cells plus one below the window cover the slight
+  // overshoot at the end of a reverse spin, even at the 39-cell maximum.
   for (let row = -1; row < distance + 3; row++) {
     const id = symbolAt(i, pos, row);
     const cell = document.createElement("div");
@@ -65,7 +67,8 @@ export function drawReel(s: GameState, el: Reel, i: number, running: boolean) {
     } else if (active && s.spin) strip.classList.add("land");
     el.replaceChildren(strip);
   }
-  const hit = !s.spin && !s.bet && !!s.lastRole && s.lastRole !== "miss";
+  const hit =
+    !s.verdict && !s.spin && !s.bet && !!s.lastRole && s.lastRole !== "miss";
   const lit = hit ? winningRows(s.lastRole, s.common, i) : [];
   const strip = el.firstElementChild!;
   if (!s.spin) strip.classList.remove("land");

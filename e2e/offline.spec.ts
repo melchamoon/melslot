@@ -1,10 +1,10 @@
-import { observeBank, expectBank } from "./sample-bank.ts";
+import { observeBank, expectBank, expectOfflineAward } from "./sample-bank.ts";
 import { test, expect } from "./fixtures.ts";
 test("通信がなくてもリロードして動画付きでプレイ", async ({
   page,
   context,
 }) => {
-  // A natural gold 7 with a DUAL DRIVE follow-up, without any debug UI.
+  // A natural middle cherry with a DUAL DRIVE follow-up, without any debug UI.
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(observeBank);
   await page.addInitScript(() => {
@@ -31,11 +31,6 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
   expect(range).toEqual([206, 100]);
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  await page.waitForFunction(
-    () => document.querySelector<HTMLVideoElement>("video")!.currentTime > 0.2,
-  );
-  await page.click("video");
-  await page.reload();
-  await expect(page.locator("#hits")).toHaveText("1");
+  await expectOfflineAward(page);
   await expectBank(page);
 });

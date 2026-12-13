@@ -84,7 +84,6 @@ export function normalDraw(s: GameState, spin: Spin, rng: Random) {
   const rare = s.cue || s.boost ? highRoll(role, rng) : null;
   const win = rare === true || ((atBeat || nearCeiling) && rng() < 0.25);
   let result: Cue["prize"] = win ? (rng() < high ? "high" : "cz") : "";
-  if (rare !== null && !s.cue) spin.reverse = true;
   let stamps = s.stamps;
   if (stamps !== null && role === "replay") stamps++;
   const full = stamps === 12;
@@ -115,8 +114,8 @@ export function settleNormal(s: GameState, spin: Spin) {
   } else if (prev && !s.cue && !spin.event) {
     s.message =
       prev.card && s.stamps === 0
-        ? "未クリア　スタンプ開始！"
-        : "あと一音…　未クリア";
+        ? "チャレンジ失敗　スタンプ開始！"
+        : "チャレンジ失敗";
   }
   if (!spin.event && s.returning && !s.cue && s.since >= 100)
     s.returning = false;

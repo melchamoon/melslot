@@ -6,10 +6,12 @@ import type { Film } from "./film-titles.ts";
 export type { Film } from "./film-titles.ts";
 import type { Track } from "./tracks.ts";
 import type { Action } from "./dom.ts";
-import type { Clip } from "./engine/types.ts";
+import type { Clip, GameState } from "./engine/types.ts";
+import { introClip } from "./intro-clip.ts";
+export { introClip, deferredMovie } from "./intro-clip.ts";
 import { isCaption, captions } from "./dialogue.ts";
 import { asset } from "./files.ts";
-import { portrait } from "./portrait.ts";
+import { say } from "./portrait.ts";
 import {
   movieScore,
   chime,
@@ -121,7 +123,12 @@ function scoreMovie(cues: MovieCues) {
       if (!next) caption.replaceChildren();
       else {
         const [, who, words] = captions[next.key];
-        caption.replaceChildren(portrait(who), words);
+        say(
+          caption,
+          who,
+          words,
+          !filmLine.hidden && !film.paused && time - next.at < 0.32,
+        );
       }
     }
     while (cursor < cues.length && time >= cues[cursor][0]) {
@@ -169,6 +176,7 @@ export function endMovie() {
   suspended = false;
   clearTimeout(watchdog);
   film.onplaying = null;
+  delete film.dataset.waitingFrame;
   film.pause();
   film.hidden = true;
   stopFollowing?.();
@@ -184,18 +192,17 @@ export function endMovie() {
 interface Playback {
   player?: HTMLVideoElement;
   explicit?: boolean;
-  announced?: boolean;
 }
 export function playMovie(
   clip: Film,
   done: Action,
-  { player = lcdFilm, explicit = false, announced = false }: Playback = {},
+  { player = lcdFilm, explicit = false }: Playback = {},
 ) {
   if (!clip) return;
   endMovie();
   clearSceneChange();
   if (motion.matches && player === lcdFilm && !explicit) {
-    if (!announced) chime(clip);
+    chime(clip);
     return;
   }
   stopSample("dialogue");
@@ -209,17 +216,16 @@ export function playMovie(
       };
   finish = current;
   const track = filmTracks[clip];
-  if (track)
-    film.onplaying = () => syncFilmTrack(film, () => finish === current, track);
+  // Keep the previous still visible while the player loads its first frame.
+  film.dataset.waitingFrame = "";
+  film.onplaying = () => {
+    if (finish !== current || film.readyState < 2) return;
+    delete film.dataset.waitingFrame;
+    if (track) syncFilmTrack(film, () => finish === current, track);
+  };
   premium = clip === "premium" || clip === "countdown";
   if (premium) cabinet.classList.add("freeze");
-  // The light plate owns its full three-second gesture. Do not start the
-  // shorter award cue or the old AT fanfare underneath it.
-  if (
-    !announced &&
-    (awardForClip(clip) || (!track && !clip.startsWith("stage-")))
-  )
-    chime(clip);
+  if (awardForClip(clip) || (!track && !clip.startsWith("stage-"))) chime(clip);
   film.hidden = false;
   film.src = asset("assets/" + clip + ".mp4");
   const cues = scores[clip];
@@ -248,4 +254,21 @@ export function playMovie(
   film.play().catch(() => {
     if (finish === current && !suspended) endMovie();
   });
+}
+
+// Only a newly accepted lever can start this film. Reloading mid-roll
+// restores its song and running reels without replaying the title or chime.
+export function playPracticeIntro(
+  s: GameState,
+  previous: Clip | "",
+  onEnd: Action,
+) {
+  const clip = introClip(s, previous);
+  if (!clip) return false;
+  if (s.moviesMode !== "all") {
+    chime(clip);
+    return false;
+  }
+  playMovie(clip, onEnd);
+  return showing();
 }

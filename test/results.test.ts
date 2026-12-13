@@ -2,7 +2,7 @@ import { snapshot } from "./support.ts";
 import type { GameState, Flag } from "../src/engine/types.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { initial, borrow, start, stop } from "../src/engine/game.ts";
+import { initial, borrow, start, stop, maxBet } from "../src/engine/game.ts";
 import { recordTiming, latest } from "../src/engine/results.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 
@@ -36,6 +36,8 @@ await test("AT終了の集計は突入後から。貸出は除外し、リプレ
     perfect: 1,
   });
   assert.equal(s.coins, 527);
+  assert(maxBet(s));
+  assert.equal(latest(s)?.paid, 105);
   spin(s, "miss");
   assert.equal(latest(s), null);
 });

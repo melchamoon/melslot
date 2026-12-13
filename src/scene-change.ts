@@ -1,6 +1,6 @@
 import type { GameState } from "./engine/types.ts";
 import { gameZone } from "./engine/zone.ts";
-import { inPractice } from "./engine/practice.ts";
+import { inPractice, practiceDisplay } from "./engine/practice.ts";
 import { place } from "./story.ts";
 import { element } from "./dom.ts";
 import { sceneStill, lastFrame } from "./scene-still.ts";
@@ -20,21 +20,21 @@ const duration = {
 };
 type Cut = keyof typeof duration;
 
-function nextCut(s: GameState): Cut | undefined {
-  if (s.lastClip) return "film";
+function nextCut(s: GameState, held: boolean): Cut | undefined {
   const old = cabinet.dataset;
   const zone = gameZone(s);
   if (zone === "normal") {
     if (old.zone !== zone) return "return";
     if (old.location !== place(s)) return "place";
   }
-  if (zone === "chance" && s.cue && inPractice(s.cue)) {
-    const course = s.cue.course!;
+  const cue = practiceDisplay(s);
+  if (cue && inPractice(cue)) {
+    const course = cue.course!;
     if (old.practice === String(course.target)) return undefined;
     if (course.target === 8 && !course.marks.length) return "practice";
     return "next";
   }
-  if (old.zone !== zone || (zone === "at" && old.track !== s.track))
+  if (held || old.zone !== zone || (zone === "at" && old.track !== s.track))
     return "return";
   return undefined;
 }
@@ -101,12 +101,12 @@ function display(kind: Cut, photo: HTMLElement) {
   screen.append(cut);
 }
 
-// Called only on the third stop, while the live DOM still shows the
-// previous stage. The returned callback runs after the same turn's update.
-export function captureSceneChange(s: GameState) {
+// Capture the outgoing live DOM on the accepted lever (or an immediate
+// award). Paint the new DOM before mounting the outgoing frame above it.
+export function captureSceneChange(s: GameState, film: boolean, held = false) {
   if (s.moviesMode !== "all" || reduce.matches || document.hidden)
     return undefined;
-  const kind = nextCut(s);
+  const kind = film ? "film" : nextCut(s, held);
   if (!kind) return undefined;
   const photo = sceneStill(screen);
   return () => display(kind, photo);

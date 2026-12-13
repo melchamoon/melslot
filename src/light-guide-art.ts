@@ -11,20 +11,22 @@ function layer(name: string) {
   return surface;
 }
 
-function rainbow(ctx: Brush) {
+function edgeColor(ctx: Brush, session: boolean) {
   const light = ctx.createLinearGradient(80, 87, 851, 488);
-  const colors = [
-    "#fc0a53",
-    "#ff8a00",
-    "#ffcf00",
-    "#16e35d",
-    "#00ddd8",
-    "#149dff",
-    "#a052ff",
-    "#fe26cc",
-    "#fc0a53",
-    "#ffa215",
-  ];
+  const colors = session
+    ? ["#087fff", "#3dfaff", "#efffff", "#32dfff", "#008fff", "#80fffc"]
+    : [
+        "#fc0a53",
+        "#ff8a00",
+        "#ffcf00",
+        "#16e35d",
+        "#00ddd8",
+        "#149dff",
+        "#a052ff",
+        "#fe26cc",
+        "#fc0a53",
+        "#ffa215",
+      ];
   colors.forEach((color, i) =>
     light.addColorStop(i / (colors.length - 1), color),
   );
@@ -120,7 +122,7 @@ function reflections(color: Brush, core: Brush) {
 
 // The etched plates never change. Rasterize once, then let the compositor
 // move the colored light without repainting the paths over a playing video.
-function engraving() {
+function engraving(session: boolean) {
   const prism = layer("guide-prism");
   const white = layer("guide-core");
   const color = prism.getContext("2d");
@@ -141,7 +143,7 @@ function engraving() {
   color.strokeStyle = "#030729";
   stroke(color, face, 13, 0.37);
   stroke(color, strands, 6, 0.42);
-  color.fillStyle = color.strokeStyle = rainbow(color);
+  color.fillStyle = color.strokeStyle = edgeColor(color, session);
   core.fillStyle = core.strokeStyle = "#fff";
   beams(color, core, figure);
   // Cut a narrow separation into the halo to retain a double neon rim.
@@ -167,10 +169,19 @@ function engraving() {
 }
 
 let plates: HTMLCanvasElement[] | undefined;
+let blue = false;
 let burst: HTMLCanvasElement | undefined;
 let stars: HTMLElement[] | undefined;
-export function drawLightGuide(plate: HTMLDivElement, light: boolean) {
-  plates ??= engraving();
+export function drawLightGuide(
+  plate: HTMLDivElement,
+  light: boolean,
+  session: boolean,
+) {
+  if (!plates || blue !== session) {
+    blue = session;
+    plates = engraving(session);
+    burst = undefined;
+  }
   if (light) {
     plate.append(...plates);
     return;
@@ -178,7 +189,7 @@ export function drawLightGuide(plate: HTMLDivElement, light: boolean) {
   if (!burst) {
     burst = layer("guide-burst");
     const ctx = burst.getContext("2d");
-    if (ctx) drawBurst(ctx);
+    if (ctx) drawBurst(ctx, session);
   }
   stars ??= glints();
   plate.append(burst, ...plates, ...stars);

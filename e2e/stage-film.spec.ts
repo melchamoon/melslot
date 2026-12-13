@@ -1,3 +1,4 @@
+import { acceptAward } from "./award-controls.ts";
 import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import type { Page, TestInfo } from "@playwright/test";
 import { test, expect, createSave } from "./fixtures.ts";
@@ -21,9 +22,10 @@ test("3Dループはボーナス専用。メニュー・2倍オート・軽量�
   const stage = page.locator("main");
   const bg = page.locator("#backdrop video");
   await force(page, "bonus");
-  await expect(page.locator(".lcd>video")).toBeVisible();
+  await expect(page.locator(".lcd>video")).toBeHidden();
+  await acceptAward(page);
   await expect(bg).toHaveCount(0);
-  await page.click(".lcd>video");
+  await page.keyboard.press("1");
   await expect(stage).toHaveAttribute("data-zone", "bonus");
   await expect(bg).toHaveClass(/ready/);
   expect(
@@ -99,9 +101,19 @@ test("通常・前兆・CZ・ATは専用一枚絵と曲を使い、3DのMP4を�
     ["top", "at", "upper", /stage-(red|blue)[.]jpg/],
   ] as const) {
     await force(page, flag);
-    await page.click(".lcd>video");
+    if (flag === "prelude") {
+      await expect(page.locator(".lcd>video")).toBeHidden();
+      await page.click("#lowerPanel");
+    }
+    if (flag !== "prelude") {
+      await forceNext(page, "miss");
+      await acceptAward(page);
+    } else await page.click(".lcd>video");
     await check(zone, music, art);
+    await page.keyboard.press("1");
+    await expect(page.locator("#awardArt")).toBeHidden();
     await screenshot(page, info, zone + "Still");
+    for (const k of "23") await page.keyboard.press(k);
   }
   await force(page, "hold");
   await expect(stage).toHaveAttribute("data-zone", "at");

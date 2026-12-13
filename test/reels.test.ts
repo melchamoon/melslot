@@ -168,7 +168,7 @@ await test("スイカとBARは止めた位置から4コマまで引き込む。�
         a.left = 7;
       } else a.boost = 15;
       // Pin a known origin so the inputs cover exactly 0, 4 and 5 cells.
-      a.pendingReveal = null;
+      a.verdict = null;
       a.positions = flag === "melon" ? [14, 14, 2] : [16, 10, 5];
       a.centers = at(a, [0, 0, 0]);
       const results = [0, 4, 5].map((gap) => {

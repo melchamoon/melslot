@@ -81,7 +81,11 @@ async function prepare(page: Page, flag: string, manualBet = false) {
   expect(state.spin).toBeNull();
   expect(await centers(page)).toEqual(state.centers.map(String));
   await expect(page.locator(".lcd")).not.toContainText("狙え");
-  await page.click(".lcd > video");
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(
+    page.locator(".lcd > video:visible, .light-guide, .hit-lit"),
+  ).toHaveCount(0);
+  await expect(page.locator("#awardArt")).toBeHidden();
   return state;
 }
 
@@ -94,15 +98,52 @@ function centers(page: Page) {
     .evaluateAll((els) => els.map((cell) => cell.getAttribute("data-symbol")));
 }
 
+// Sample each rendered transform, including the small rebound beneath the
+// detent. The additional bottom cell must cover the viewport throughout.
+async function reverseTravel(page: Page) {
+  const travel = await page.locator(".reel .strip").evaluateAll((els) =>
+    els.map((strip) => {
+      const [motion] = strip.getAnimations();
+      const duration = Number(motion.effect!.getTiming().duration);
+      motion.pause();
+      motion.currentTime = 0;
+      const start = strip.getBoundingClientRect();
+      let covered = true;
+      const cells = [0, 0.25, 0.5, 0.75, 0.9, 1].map((time) => {
+        motion.currentTime = duration * time;
+        const last = strip.lastElementChild!.getBoundingClientRect();
+        const top = strip.getBoundingClientRect().top;
+        covered &&= top <= start.top && last.bottom >= start.bottom;
+        return ((start.top - top) * 3) / start.height;
+      });
+      return { cells, covered, length: strip.childElementCount };
+    }),
+  );
+  expect(travel).toHaveLength(3);
+  for (const { cells, covered, length } of travel) {
+    expect(covered).toBe(true);
+    const [start, quarter, middle, late, rebound, end] = cells;
+    expect(start).toBe(0);
+    expect(quarter).toBeGreaterThan(start);
+    expect(middle).toBeGreaterThan(quarter);
+    expect(late).toBeGreaterThan(middle);
+    expect(end).toBeGreaterThan(late);
+    expect(rebound).toBeGreaterThan(end);
+    expect(end).toBeCloseTo(length - 4, 1);
+    expect(Math.round(end)).toBeGreaterThanOrEqual(20);
+    expect(Math.round(end)).toBeLessThan(40);
+  }
+}
+
 test("CZは次のレバーだけで中段に3つの花。MAX BETと途中の停止入力で進まない", async ({
   page,
 }, info) => {
   const prior = await prepare(page, "cz", true);
-  expect(prior.pendingReveal).toBe("session");
+  expect(prior.verdict).toEqual({ won: true, kind: "cz", clip: "session" });
   await page.reload();
   await forceNext(page, "miss");
   await page.click("#lowerPanel");
-  expect((await read(page)).pendingReveal).toBe("session");
+  expect((await read(page)).verdict).toEqual(prior.verdict);
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
     "lever",
@@ -122,11 +163,13 @@ test("CZは次のレバーだけで中段に3つの花。MAX BETと途中の停�
     .evaluateAll((els) =>
       els.map((el) => el.getAnimations()[0]?.effect?.getTiming().duration),
     );
-  expect(durations).toEqual(expect.arrayContaining([420, 510, 600]));
-  await page.clock.fastForward(600);
+  expect(durations).toEqual(expect.arrayContaining([820, 910, 1000]));
+  await reverseTravel(page);
+  await page.clock.fastForward(1000);
   await expect(frame).toHaveAttribute("data-reveal", "session");
   await expect(frame).toHaveClass(/flash/);
-  await expect(frame).not.toHaveClass(/awarded/);
+  await expect(frame).toHaveAttribute("data-glow", "cyan");
+  await expect(page.locator(".light-guide")).toBeVisible();
   await expect(page.locator("main")).not.toHaveClass(/rainbow/);
   expect(await centers(page)).toEqual(["7", "7", "7"]);
   await expect(page.locator(".cell.hit-lit")).toHaveCount(3);
@@ -144,10 +187,10 @@ test("CZは次のレバーだけで中段に3つの花。MAX BETと途中の停�
     games: 1,
     coins: prior.coins - 3,
     totalIn: prior.totalIn + 3,
-    pendingReveal: null,
-    spin: { stopped: [], forced: true },
+    verdict: null,
+    spin: { stopped: [], forced: true, verdict: prior.verdict },
   });
-  await page.clock.fastForward(699);
+  await page.clock.fastForward(2869);
   await expect(frame).toHaveAttribute("data-reveal", "session");
   await page.clock.fastForward(1);
   await expect(frame).toHaveAttribute("data-reveal", "release");
@@ -174,44 +217,48 @@ for (const [flag, color] of [
   ["premium", "red"],
 ]) {
   test(
-    flag + "の7は第3停止で揃えず、次のレバーで花の後に自動整列",
+    flag + "も逆回転は中段の花1回。虹と導光板の後、本回転中に成功絵で7を表示",
     async ({ page }) => {
       const prior = await prepare(page, flag);
-      expect(prior.pendingReveal).toBe(color);
-      await expect(page.locator(".hit-lit")).toHaveCount(0);
-      if (prior.attack)
-        for (const _ of prior.attack.notes) await page.keyboard.press("Space");
+      expect(prior.verdict).toMatchObject({ won: true, kind: flag });
+      await expect(page.locator("#attack")).toBeHidden();
       await page.keyboard.press("Space");
-      await page.clock.fastForward(600);
-      await expect(page.locator(".frame.flash")).toHaveAttribute(
-        "data-reveal",
-        "session",
-      );
+      await reverseTravel(page);
+      await page.clock.fastForward(999);
+      await expect(page.locator(".light-guide")).toHaveCount(0);
+      await page.clock.fastForward(1);
+      const frame = page.locator(".frame.flash");
+      await expect(frame).toHaveAttribute("data-reveal", "session");
+      await expect(frame).toHaveAttribute("data-glow", "rainbow");
+      await expect(page.locator(".light-guide")).toBeVisible();
       expect(await centers(page)).toEqual(["7", "7", "7"]);
-      await page.clock.fastForward(700);
+      await expect(page.locator("#awardArt")).toBeHidden();
+      await page.clock.fastForward(2870);
+      await expect(page.locator(".spinning")).toHaveCount(0);
       await page.clock.fastForward(130);
-      await page.clock.fastForward(360);
-      await expect(page.locator(".frame.awarded")).toHaveAttribute(
-        "data-reveal",
-        color,
-      );
-      await expect(
-        page.locator('.hit-lit img[src$="7-' + color + '.png"]'),
-      ).toHaveCount(3);
-      await page.clock.fastForward(500);
       await expect(page.locator(".spinning")).toHaveCount(3);
+      await expect(page.locator("#awardArt")).toBeVisible();
+      await expect(
+        page.locator('#awardArt img[src$="7-' + color + '.png"]'),
+      ).toHaveCount(1);
+      await expect(
+        page.locator(".frame[data-reveal],.light-guide"),
+      ).toHaveCount(0);
       expect(await read(page)).toMatchObject({
         hits: 1,
         games: 1,
         coins: prior.coins - 3,
         totalIn: prior.totalIn + 3,
-        pendingReveal: null,
-        spin: { stopped: [] },
+        verdict: null,
+        spin: { stopped: [], verdict: prior.verdict },
       });
+      await page.keyboard.press("2");
+      await expect(page.locator(".spinning")).toHaveCount(2);
+      await page.clock.fastForward(125);
+      await expect(page.locator("#awardArt")).toBeHidden();
     },
   );
 }
-
 test("予告中にメニューを開くと同じ回転へ復帰。再読込でも予告やBETを繰り返さない", async ({
   page,
 }) => {
@@ -234,7 +281,7 @@ test("予告中の再読込は入賞済みの進捗と次の1Gの予約を保ち
 }) => {
   await prepare(page, "cz");
   await page.click("#lowerPanel");
-  await page.clock.fastForward(600);
+  await page.clock.fastForward(1000);
   await expect(page.locator(".frame.flash")).toBeVisible();
   await forceNext(page, "common");
   const spin = await read(page);
@@ -271,7 +318,8 @@ test("中段チェリーを強制し左下段のシャッターと当選時の�
   await expect(left.locator(".shutter")).toBeVisible();
   await page.keyboard.press("2");
   await page.keyboard.press("3");
-  await expect(page.locator("#at")).toHaveText("1");
+  await expect(page.locator("#at")).toHaveText("0");
+  expect((await read(page)).at).toBe(1);
   await expect(page.locator("#pay")).toHaveText("2");
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator(".lcd")).not.toContainText(/チェリー|セッション目/);

@@ -39,7 +39,7 @@
   -webkit-text-stroke: 0.8cqw #480d71;
   paint-order: stroke fill;
 }
-main:has(#signalLamp:not([hidden])) .frame {
+main:has(#signalLamp:not([hidden])) .frame:not([data-reveal]) {
   background: linear-gradient(
     120deg,
     #ff191c,
@@ -53,7 +53,7 @@ main:has(#signalLamp:not([hidden])) .frame {
     0 0 2cqw 0.3cqw #f32,
     0 0 4cqw #f21447;
 }
-main:has(#signalLamp[data-light="victory"]) .frame {
+main:has(#signalLamp[data-light="victory"]) .frame:not([data-reveal]) {
   background: linear-gradient(
     120deg,
     #b45a06,

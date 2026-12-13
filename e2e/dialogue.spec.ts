@@ -1,4 +1,4 @@
-import { forceNext } from "./debug.ts";
+import { forceDetails, forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
 test("通常時のベルとリプレイ、CZの対象外の役で演出を足さない", async ({
@@ -14,6 +14,10 @@ test("通常時のベルとリプレイ、CZの対象外の役で演出を足さ
     await forceNext(page, flag);
     await page.click("#lowerPanel");
   };
+  const session = async (kind: "cz" | "extra", role: "bell" | "replay") => {
+    await forceDetails(page, kind, { result: "miss", role, lock: "0" });
+    await page.click("#lowerPanel");
+  };
   const finish = async () => {
     for (const key of "123") await page.keyboard.press(key);
   };
@@ -23,14 +27,10 @@ test("通常時のベルとリプレイ、CZの対象外の役で演出を足さ
     await finish();
     await expect(lyric).toBeEmpty();
   }
-  await spin("cz");
-  await finish();
-  await spin("replay");
+  await session("cz", "replay");
   await expect(lyric).toBeEmpty();
   await finish();
-  await spin("cz");
-  await finish();
-  await spin("bell");
+  await session("cz", "bell");
   const speaker = await lyric.getAttribute("data-actor");
   expect(speaker).toMatch(/^[MN]$/);
   const first = await lyric.innerText();
@@ -51,14 +51,10 @@ test("通常時のベルとリプレイ、CZの対象外の役で演出を足さ
   });
   await page.keyboard.press("3");
   await expect(lyric).toBeEmpty();
-  await spin("extra");
-  await finish();
-  await spin("bell");
+  await session("extra", "bell");
   await expect(lyric).toBeEmpty();
   await finish();
-  await spin("extra");
-  await finish();
-  await spin("replay");
+  await session("extra", "replay");
   await expect(lyric).not.toBeEmpty();
   await expect(page.locator("#accent")).toHaveCount(0);
   await finish();

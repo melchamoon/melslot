@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures.ts";
 import { listenForAudio } from "./observe.ts";
-import { forceNext } from "./debug.ts";
+import { forceNext, openDebug } from "./debug.ts";
 import { key } from "../src/storage.ts";
 import { initial } from "../src/engine/game.ts";
 
@@ -48,11 +48,26 @@ test("旧データのボイス設定を破棄し、BGM・効果音の音量と�
   await forceNext(page, "episode");
   await page.click("#lowerPanel");
   for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
-  await expect(page.locator("#filmLine")).toContainText("名前見て");
+  // The third stop only teases the result. Play the full captioned clip
+  // independently without spending the next wager or announcing its prize.
+  const line = page.locator("#filmLine");
+  const film = page.locator(".lcd > video");
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(line).toBeEmpty();
+  await expect(film).toBeHidden();
+  await expect(page.locator(".lcd")).not.toContainText("名前見て");
+  await openDebug(page, "films");
+  await page.click('[data-preview="episode"]');
+  await expect(film).toBeVisible();
+  await expect(film).toHaveJSProperty("muted", true);
+  await expect(line).toBeVisible();
+  await expect(line).toContainText("名前見て");
   await expect
     .poll(() => page.evaluate(() => window.filmEvents.length))
     .toBeGreaterThan(0);
-  await page.click("#lowerPanel");
+  await film.click();
+  await expect(line).toBeEmpty();
+  await expect(page.locator("#suspense")).toBeVisible();
   expect(
     await page.evaluate(
       (k) => JSON.parse(localStorage.getItem(k) ?? "{}").levels,

@@ -112,7 +112,7 @@ export function chapterIndex(s: GameState) {
   if (s.cz) return 2;
   return s.games >= 10 ? 1 : 0;
 }
-export function place(s: GameState) {
+export function place(s: Pick<GameState, "since">) {
   const n = s.since % 100;
   return n < 10 ? "night" : n < 45 ? "arcade" : n < 90 ? "duo" : "final";
 }

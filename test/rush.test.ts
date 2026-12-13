@@ -31,10 +31,10 @@ await test("楽器対応役は必ずHOLDし、確定までG数を消費しない
     assert.equal(s.hold, null);
     assert.equal(s.resume, 19);
     assert.equal(s.hits, 1);
-    assert.equal(s.pendingReveal, "red");
+    assert.equal(s.verdict?.kind, "bonus");
     assert.equal(s.lastRole, "miss");
     assert(start(s, "bell", () => 0.99));
-    assert.deepEqual(s.centers, [0, 0, 0]);
+    assert.deepEqual(s.centers, [7, 7, 7]);
   }
 });
 await test("HOLD中の強セッション目でダブルへ昇格", () => {
@@ -103,7 +103,7 @@ await test("レベルごとに100等分して変換・ボーナス・フェイ�
     );
 });
 
-await test("プロローグのスキルを初回20Gへ継承し、前半50Gのあと後半10Gでは全ランプを点灯", () => {
+await test("プロローグBONUSのスキルを初回20Gへ継承し、前半50Gのあと後半10Gでは全ランプを点灯", () => {
   const s = initial();
   round(s, "at");
   assert.equal(s.left, 100);
@@ -144,21 +144,21 @@ await test("プロローグのスキルを初回20Gへ継承し、前半50Gの�
   assert.equal(s.left, 300);
 });
 
-await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役と7を別に精算", () => {
+await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役とボーナスを別に精算", () => {
   const s = live();
   assert(start(s, "replay", () => 0.2));
-  assert(s.spin?.reverse);
+  assert.equal(s.spin?.rush?.hold?.left, 2);
   for (const i of [1, 0, 2]) stop(s, i);
   assert.equal(s.hold?.prize, "");
+  assert.equal(s.verdict, null);
   assert.equal(s.left, 20);
   assert(start(s, "cherry", () => 0.99));
-  assert(!s.spin?.reverse);
   assert.equal(s.spin?.rush?.hold?.prize, "bonus");
   for (const i of [0, 1, 2]) stop(s, i);
   assert.equal(s.left, 20);
   assert.equal(s.hold?.left, 1);
+  assert.equal(s.verdict, null);
   assert(start(s, "strong", () => 0.99));
-  assert(!s.spin?.reverse);
   assert.equal(s.spin?.event, "double");
   assert.equal(s.spin?.role, "strong");
   stop(s, 0);
@@ -168,7 +168,7 @@ await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役
   assert.equal(t.resume, 19);
   assert.equal(t.left, 500);
   assert.equal(t.lastRole, "strong");
-  assert.equal(t.pendingReveal, "double");
+  assert.equal(t.verdict?.kind, "double");
   assert.deepEqual(t.positions, [16, 11, 3]);
   assert.equal(tapNote(t), 500);
 });
@@ -190,13 +190,13 @@ await test("最終HOLDで取りこぼしても付与・昇格・VとAT残数を�
   assert.equal(t.lastRole, "miss");
   for (const k of [
     "resume",
-    "pendingReveal",
+    "verdict",
     "bonusType",
     "left",
     "hits",
     "replay",
   ] as const)
-    assert.equal(t[k], s[k]);
+    assert.deepEqual(t[k], s[k]);
   assert.equal(s.bonusType, "double");
   assert.equal(s.left, 300);
   assert.equal(s.resume, 19);
@@ -210,7 +210,7 @@ await test("最終HOLDのリプレイで当選したら次のBETは無料", () =
   assert(s.replay);
   assert.equal(s.mode, "bonus");
   assert.equal(s.lastRole, "replay");
-  assert.equal(s.pendingReveal, "red");
+  assert.equal(s.verdict?.kind, "bonus");
   const coins = s.coins;
   round(s, "miss");
   assert.equal(s.coins, coins);

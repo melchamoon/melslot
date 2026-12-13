@@ -1,3 +1,4 @@
+import { alignsReels } from "./verdict.ts";
 import type { Meter, Meters, Spin, GameState } from "./types.ts";
 // Counters use the setting and the actual wager from lever time, even if
 // the player changes settings or refreshes before the last stop.
@@ -63,7 +64,6 @@ export function beforeStop(s: GameState, spin: Spin) {
     r.normal++;
     r.normalSpent += spin.betCost;
     if (spin.common) r.common++;
-    if (spin.reverse) r.reverse++;
     const role = spin.role;
     if (
       role === "bonus" ||
@@ -96,7 +96,10 @@ export function afterStop(
   if (!previous) return;
   const { r, mode, ordinary, high, cz, at, hits } = previous;
   r.paid += s.pay;
-  if (ordinary) r.normalPaid += s.pay;
+  if (ordinary) {
+    r.normalPaid += s.pay;
+    if (alignsReels(s.verdict)) r.reverse++;
+  }
   if (mode === "bonus") r.bonusPaid += s.pay;
   if (s.cz > cz) {
     r.cz++;

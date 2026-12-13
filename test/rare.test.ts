@@ -71,15 +71,17 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
   assert.equal(s.extra, 1);
   assert.equal(s.top, 1);
   assert.equal(s.left, 50);
-  assert.equal(s.pendingReveal, "session");
+  assert.deepEqual(s.verdict, { won: true, kind: "upper", clip: "live" });
   const t = readTransfer(writeTransfer(snapshot(s))).s;
   assert.equal(t.mode, "rush");
   assert.equal(t.upper, true);
   play(t, "extra");
   play(t, "middleCherry");
   assert.equal(t.mode, "legend");
+  assert.equal(t.verdict?.kind, "legend");
   assert.equal(t.lastRole, "middleCherry");
   assert.equal(play(t, "middleCherry").value, 500);
+  assert.equal(t.verdict, null);
   assert.equal(t.left, 7);
 });
 await test("通常時のロングフリーズ抽選も中段チェリーの停止形を維持", () => {

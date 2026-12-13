@@ -1,3 +1,4 @@
+import { acceptAward, previewFilm } from "./award-controls.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 import { listenForAudio } from "./observe.ts";
@@ -12,6 +13,10 @@ test("金色のリザルトで2人の掛け合いを映像に合わせ、図鑑�
   await forceNext(page, "episode");
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
+  await acceptAward(page);
+  await expect(page.locator("#count")).toContainText("300");
+  await page.keyboard.press("1");
+  await previewFilm(page, "episode");
   const screen = page.locator(".lcd > video");
   await expect(screen).toHaveAttribute("src", /episode\.mp4$/);
   await expect(screen).toHaveJSProperty("duration", 8);

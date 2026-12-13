@@ -108,103 +108,79 @@
   }
 }
 .frame.flash {
-  background: #ff832c;
+  --rim: #9cfaff;
+  --glow: #00c6ff;
+  --rail: linear-gradient(120deg, #009ce1, #ebffff 50%, #04d6ff);
+  background: var(--rail);
   box-shadow:
-    0 0 2cqw #ff380a,
-    0 0 5cqw #ff441267;
+    0 0 2cqw var(--glow),
+    0 0 5cqw color-mix(in srgb, var(--glow) 45%, transparent);
+}
+.frame.flash[data-glow="rainbow"] {
+  --rim: #fff29d;
+  --glow: #ff4393;
+  --rail: linear-gradient(
+    115deg,
+    #ff174d,
+    #ffbd0a 14%,
+    #fbff5b 26%,
+    #57ff8c 37%,
+    #13ecff 49%,
+    #5570ff 62%,
+    #eb2aff 75%,
+    #ff3154 90%
+  );
 }
 .frame[data-reveal="release"] .reel {
   animation: lampReturn 0.13s ease-out;
 }
 @keyframes lampReturn {
   from {
-    filter: brightness(0.35) sepia(0.7);
+    filter: brightness(0.5);
   }
   to {
     filter: none;
   }
 }
 .frame.flash .reel {
-  background: linear-gradient(#db170b, #200204 27%, #180407 70%, #ae0f04);
+  background: linear-gradient(#008ac4, #01132b 28%, #031429 70%, #0090c8);
+}
+.frame.flash[data-glow="rainbow"] .reel {
+  background:
+    linear-gradient(#07133133, #07051ceb 27%, #060421eb 70%, #07133133),
+    var(--rail);
 }
 .frame.flash .cell:not(.hit-lit) {
   mix-blend-mode: multiply;
   opacity: 0.68;
 }
 .frame.flash .cell:not(.hit-lit):after {
-  background: #2d030333;
+  background: #08113044;
 }
 .frame.flash .cell.hit-lit {
-  background: radial-gradient(ellipse, #92150077, transparent 73%);
+  background: radial-gradient(ellipse, #d7fcff4a, transparent 72%), var(--rail);
   box-shadow: none;
 }
 .frame.flash .cell.hit-lit img {
-  filter: hue-rotate(18deg) saturate(1.7) drop-shadow(0 0 0.32cqw #ffbf23)
-    drop-shadow(0 0 1.3cqw #fb2d04);
+  filter: saturate(1.3) drop-shadow(0 0 0.32cqw var(--rim))
+    drop-shadow(0 0 0.95cqw var(--glow));
 }
 .frame.flash .cell.hit-lit:after {
   display: none;
 }
-.frame.flash #reels:after,
-.frame.awarded #reels:after {
+.frame.flash #reels:after {
   content: "";
   position: absolute;
   pointer-events: none;
   inset: 0;
   z-index: 2;
-  background: linear-gradient(120deg, #df1105a6, #ffdd88c0, #d7080480);
-  box-shadow: inset 0 0 1.6cqw 0.38cqw #ffb14f;
+  background: var(--rail);
+  box-shadow: inset 0 0 1.6cqw 0.38cqw var(--rim);
   animation: reelBloom 0.23s ease-out forwards;
-}
-.frame.awarded,
-.frame.awarded #reels:after {
-  background: linear-gradient(
-    120deg,
-    #f60058,
-    #ffbf00,
-    #fefd53,
-    #2eff76,
-    #22ebfc,
-    #5350fa,
-    #f814df,
-    #ff1233
-  );
-  box-shadow:
-    0 0 2cqw #ff2299,
-    0 0 5cqw #ffda5387;
-}
-/* Keep rainbow reflections on the reel paper, under the printed sevens. */
-.frame.awarded .cell.hit-lit img {
-  z-index: 3;
-  filter: saturate(1.05) drop-shadow(0 0.12cqw 0.18cqw #46131d94);
-}
-.frame.awarded .cell.hit-lit:after {
-  animation-duration: 0.48s;
-}
-.frame.awarded #reels:after {
-  opacity: 0.31;
-  mix-blend-mode: hard-light;
-  animation: prism 0.48s linear;
-}
-@keyframes prism {
-  0% {
-    filter: hue-rotate(0);
-    opacity: 0.33;
-  }
-  45% {
-    opacity: 0.24;
-  }
-  80% {
-    opacity: 0.41;
-  }
-  100% {
-    filter: hue-rotate(360deg);
-    opacity: 0.33;
-  }
 }
 @keyframes reelBloom {
   from {
-    opacity: 0.62;
+    opacity: 0.41;
   }
   to {
     opacity: 0;

@@ -61,7 +61,7 @@ for (const [kind, game] of [
     kind +
       "の" +
       game +
-      "G当選時は第3停止で100枚のプロローグ。追加のCZ消化なし",
+      "Gの第3停止で当落を伏せ、次のレバーでプロローグBONUS。追加のCZ消化なし",
     async ({ page }) => {
       await forceDetails(page, kind, {
         result: "now",
@@ -84,9 +84,13 @@ for (const [kind, game] of [
       });
       await page.reload();
       await press(page, "3");
-      await expect(page.locator(guide)).toHaveCount(1);
+      const question = page.locator("#suspense");
+      await expect(question).toHaveText("音は重なるか…!?");
+      await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-      await expect(page.locator(".lcd > video")).toBeVisible();
+      await expect(page.locator(".lcd > video")).toBeHidden();
+      await expect(page.locator("#at")).toHaveText("0");
+      await expect(page.locator("#signalLamp")).toBeHidden();
       await expect(page.locator("#phrase")).toBeHidden();
       const prior = await read(page);
       expect(prior).toMatchObject({
@@ -96,18 +100,25 @@ for (const [kind, game] of [
         games: 1,
         at: 1,
         lastClip: "live",
-        pendingReveal: "session",
+        verdict: { won: true, kind: "opening", clip: "live" },
         spin: null,
         totalIn: 3,
       });
       await page.reload();
       await expect(page.locator(guide)).toHaveCount(0);
-      await expect(page.locator("#stage")).toContainText("オープニング");
-      await expect(page.locator("#count")).toContainText("100 枚");
+      await expect(question).toBeVisible();
+      await expect(page.locator("#stage")).toContainText("CZ");
       await forceNext(page, "common");
       await page.click("#lowerPanel");
       await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
+      await expect(question).toBeVisible();
       await expect(page.locator("#lock")).toBeHidden();
+      await expect(page.locator(guide)).toHaveCount(1);
+      await expect(question).toBeHidden();
+      await expect(page.locator("#awardArt")).toHaveText(/プロローグBONUS/);
+      await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
+      await expect(page.locator("#count")).toContainText("100 枚");
+      await expect(page.locator("#at")).toHaveText("1");
       await press(page);
       await expect(page.locator(guide)).toHaveCount(0);
       expect(await read(page)).toMatchObject({
@@ -118,16 +129,18 @@ for (const [kind, game] of [
         totalIn: 6,
         left: 85,
         spin: null,
-        pendingReveal: null,
+        verdict: null,
       });
     },
   );
 }
 
-test("上位CZは途中当選も最終G復活も第3停止で上位AT。導光板の上から映像を閉じられる", async ({
+test("上位CZは途中当選も最終G復活も次のレバーで上位ATへ直行", async ({
   page,
 }) => {
   const movie = page.locator(".lcd > video");
+  const question = page.locator("#suspense");
+  const award = page.locator('#awardArt[data-kind="upper"]');
   for (const result of ["now", "revive"]) {
     await forceDetails(
       page,
@@ -137,16 +150,17 @@ test("上位CZは途中当選も最終G復活も第3停止で上位AT。導光�
         : { result },
     );
     await page.click("#lowerPanel");
+    const lock = page.locator("#lock");
     await press(page, "31");
-    await expect(page.locator("#lock")).toContainText(
-      result === "now" ? "FREEZE" : "ENCORE",
-    );
+    await expect(lock).toContainText(result === "now" ? "FREEZE" : "ENCORE");
     const prior = await read(page);
     expect(prior.mode).toBe("extra");
     expect(prior.left).toBe(result === "now" ? 7 : 1);
     await press(page, "2");
-    await expect(page.locator(guide)).toHaveCSS("pointer-events", "none");
-    await expect(movie).toBeVisible();
+    await expect(question).toHaveText("音は重なるか…!?");
+    await expect(page.locator(guide)).toHaveCount(0);
+    await expect(movie).toBeHidden();
+    await expect(award).toBeHidden();
     expect(await read(page)).toMatchObject({
       games: prior.games + 1,
       mode: "rush",
@@ -154,59 +168,61 @@ test("上位CZは途中当選も最終G復活も第3停止で上位AT。導光�
       upper: true,
       left: 50,
       lastClip: "live",
-      pendingReveal: "session",
+      verdict: { won: true, kind: "upper", clip: "live" },
     });
-    await movie.click();
+    await page.reload();
+    await expect(question).toBeVisible();
+    await forceNext(page, "miss");
+    await page.click("#lowerPanel");
+    await expect(award).toContainText("上位ライブRUSH");
+    await expect(question).toBeHidden();
+    await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
     await expect(movie).toBeHidden();
     await expect(page.locator(guide)).toHaveCount(0);
+    await press(page);
+    await expect(award).toBeHidden();
+    expect(await read(page)).toMatchObject({
+      games: prior.games + 2,
+      upper: true,
+      left: 49,
+      verdict: null,
+    });
   }
 });
 
-test("ATのボーナス確定時に点灯し、演出オフと視差効果の抑制時は出さない", async ({
+test("BONUSの期待演出からレバーで花を揃える。演出オフ・視差効果の抑制時はすぐに成功画面", async ({
   page,
 }) => {
-  await forceNext(page, "at");
-  await page.click("#lowerPanel");
-  await press(page);
-  await expect(page.locator(guide)).toHaveCount(0);
-  await page.locator(".lcd > video").click();
   await forceNext(page, "bonus");
   await page.click("#lowerPanel");
   await press(page);
-  const plate = page.locator(guide);
-  await expect(plate.locator(".guide-burst")).toHaveCount(1);
-  const title = page.locator('.lcd > .filmTitle[data-film="bonus"]');
-  await expect(title).toBeVisible();
-  const z = (el: Element) => Number(getComputedStyle(el).zIndex);
-  expect(await title.evaluate(z)).toBeGreaterThan(await plate.evaluate(z));
+  await expect(page.locator("#suspense")).toHaveText("つながるか…!?");
+  await expect(page.locator(guide)).toHaveCount(0);
   await page.click("#lowerPanel");
-  await expect(plate).toHaveCount(0);
-  await expect(title).toHaveCount(0);
-  await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
-  await page.click("#ok");
+  await expect(page.locator(guide + " .guide-burst")).toHaveCount(1);
+  await page.click("#lowerPanel");
+  await expect(page.locator(guide)).toHaveCount(0);
+  await expect(page.locator("#awardArt")).toContainText("BIG BONUS");
+  await press(page);
+
   for (const reduced of [false, true]) {
-    if (reduced) {
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.click("#menu");
-      await page.selectOption("#moviesMode", "all");
-      await page.click("#ok");
-    }
+    if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.click("#menu");
+    await page.selectOption("#moviesMode", reduced ? "all" : "off");
+    await page.click("#ok");
     await forceDetails(page, "cz", { result: "now", game: "2", lock: "3" });
     await page.click("#lowerPanel");
     await press(page);
+    await expect(page.locator("#suspense")).toBeVisible();
+    await page.click("#lowerPanel");
+    await expect(page.locator("#awardArt")).toContainText("プロローグBONUS");
     await expect(page.locator(guide)).toHaveCount(0);
-    await expect(page.locator("#phrase")).toBeHidden();
-    expect(await read(page)).toMatchObject({
-      mode: "bonus",
-      bonusType: "opening",
-      left: 100,
-      spin: null,
-    });
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    await press(page);
   }
 });
 
-test("軽量設定でも当選の白芯と虹を残し、次のレバーで点灯を終了する", async ({
+test("軽量設定でも花揃いで導光板の白芯と虹を残し、スキップしても1Gのまま", async ({
   page,
 }) => {
   await page.click("#menu");
@@ -215,17 +231,14 @@ test("軽量設定でも当選の白芯と虹を残し、次のレバーで点�
   await forceDetails(page, "cz", { result: "now", game: "2", lock: "3" });
   await page.click("#lowerPanel");
   await press(page);
+  await page.click("#lowerPanel");
   const plate = page.locator(guide);
   await expect(plate.locator(".guide-core, .guide-prism")).toHaveCount(2);
   await expect(plate.locator(".guide-burst, i")).toHaveCount(0);
   await page.click("#lowerPanel");
   await expect(plate).toHaveCount(0);
-  await expect(page.locator("#stage")).toContainText("オープニング");
-  await page.click("#lowerPanel");
-  await expect(page.locator(".frame")).toHaveAttribute(
-    "data-reveal",
-    "session",
-  );
+  await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
+  await expect(page.locator("#games")).toHaveText("1");
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
 
@@ -237,7 +250,6 @@ test("旧版でV獲得後のCZを復元すると残りGを消化せず、AT回�
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
   await press(page);
-  await page.click(".lcd > video");
   await page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem("melslot.v1")!);
     Object.assign(data.s, {
@@ -252,7 +264,8 @@ test("旧版でV獲得後のCZを復元すると残りGを消化せず、AT回�
       pay: 0,
       lastRole: "miss",
     });
-    delete data.s.pendingReveal;
+    delete data.s.scene;
+    delete data.s.verdict;
     localStorage.setItem("melslot.v1", JSON.stringify(data));
   });
   await page.reload();
@@ -269,7 +282,7 @@ test("旧版でV獲得後のCZを復元すると残りGを消化せず、AT回�
     at: 1,
     games: 4,
     totalIn: 12,
-    pendingReveal: "session",
+    verdict: { won: true, kind: "opening", clip: "live" },
     spin: null,
   });
   await page.click("#lowerPanel");
@@ -279,7 +292,7 @@ test("旧版でV獲得後のCZを復元すると残りGを消化せず、AT回�
     games: 4,
     totalIn: 15,
     coins: 485,
-    pendingReveal: null,
+    verdict: null,
     spin: { stopped: [] },
   });
 });

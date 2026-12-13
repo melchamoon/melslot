@@ -10,7 +10,8 @@ import { latest } from "./engine/results.ts";
 import { level, parts } from "./engine/rush.ts";
 import { asset } from "./files.ts";
 import { playLine } from "./play-lines.ts";
-import { portrait } from "./portrait.ts";
+import { say } from "./portrait.ts";
+import { practiceDisplay } from "./engine/practice.ts";
 import { displayPractice } from "./practice-scene.ts";
 import { place, hasUnread } from "./story.ts";
 const screen = element(".lcd");
@@ -21,11 +22,12 @@ const hold = $("hold");
 for (let i = 0; i < 4; i++) {
   lamps[i].replaceChildren(lampImage(i));
 }
-function showRush(s: GameState) {
+function showRush(s: GameState, settled: GameState) {
   const active = !s.legend && ["rush", "bonus"].includes(s.mode);
   const collecting =
     s.mode === "bonus" && s.bonusType !== "opening" && !s.legend;
-  showGifts(s, collecting);
+  // Open earned boxes at payout while the outgoing stage is still held.
+  showGifts(settled, collecting && !settled.scene);
   $("skills").hidden = !active || collecting;
   meter.hidden = !active;
   hold.hidden = !s.hold;
@@ -53,10 +55,10 @@ function showRush(s: GameState) {
   }
 }
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
-function showAttack(s: GameState) {
+function showAttack(s: GameState, hidden: boolean) {
   const attack = $("attack");
-  attack.hidden = !s.attack;
-  if (!s.attack) {
+  attack.hidden = hidden || !s.attack;
+  if (hidden || !s.attack) {
     attack.removeAttribute("data-current");
     return;
   }
@@ -77,10 +79,16 @@ function showAttack(s: GameState) {
       ? "7音で決めろ！"
       : "一撃で決めろ！";
   if (!motion.matches && step)
-    mark.animate([{ transform: "scale(1.45)" }, { transform: "scale(1)" }], {
-      duration: 210,
-      easing: "ease-out",
-    });
+    mark.animate(
+      [
+        { scale: "1.13", opacity: 0.72 },
+        { scale: "1", opacity: 1 },
+      ],
+      {
+        duration: 210,
+        easing: "ease-out",
+      },
+    );
   const chords = $("chords");
   chords.replaceChildren();
   if (blue) {
@@ -98,11 +106,11 @@ function showAttack(s: GameState) {
 // advancing the reels. Only a new line reached in play gets a sound.
 let lastGame: GameState | undefined;
 let lastStop: number | undefined;
-function showExchange(s: GameState, aligning: boolean) {
+function showExchange(s: GameState, aligning: boolean, game: GameState) {
   const step = aligning ? -1 : (s.spin?.stopped.length ?? 3);
-  const advanced = s === lastGame && lastStop !== step;
+  const advanced = game === lastGame && lastStop !== step;
   const visible = !$("panel").open && !document.hidden;
-  lastGame = s;
+  lastGame = game;
   lastStop = step;
   const lyric = element(".lyric", screen);
   // Keep navigation and the next exchange in step with the stop buttons.
@@ -113,8 +121,7 @@ function showExchange(s: GameState, aligning: boolean) {
   const changed = lyric.textContent !== text || speaker !== lyric.dataset.actor;
   if (changed) {
     lyric.dataset.actor = speaker;
-    if (speaker) lyric.replaceChildren(portrait(speaker), text);
-    else lyric.textContent = text;
+    say(lyric, speaker, text, advanced && visible && !showing());
   }
   lyric.classList.toggle("emphasis", strong);
   // Film dialogue has its own clock, including the gallery player.
@@ -123,10 +130,16 @@ function showExchange(s: GameState, aligning: boolean) {
     stopSample("dialogue");
   else if (changed) playSample("dialogue");
 }
-export function setScene(s: GameState, aligning: boolean) {
-  showAttack(s);
+export function setScene(
+  s: GameState,
+  aligning: boolean,
+  settled = s,
+  auto = false,
+) {
+  cabinet.toggleAttribute("data-calm", auto || settled.moviesMode !== "all");
+  showAttack(s, aligning || !!settled.verdict);
   showDrive(s);
-  showRecap(s);
+  showRecap(settled);
   showPhrase(s);
   const zone = gameZone(s);
   const track = soundtrack(s);
@@ -136,12 +149,12 @@ export function setScene(s: GameState, aligning: boolean) {
     cabinet.dataset.music = track;
     cabinet.style.setProperty("--beat", 60000 / tracks[track][1] + "ms");
   }
-  showRush(s);
+  showRush(s, settled);
   cabinet.dataset.track = s.track;
   cabinet.dataset.upper = String(s.upper);
   displayPractice(cabinet, s);
   cabinet.dataset.cue =
-    cabinet.dataset.practice === "song" ? s.cue?.track || "" : "";
+    cabinet.dataset.practice === "song" ? practiceDisplay(s)?.track || "" : "";
   const stamp = $("stamp");
   stamp.textContent =
     s.mode === "normal" && !s.cue && s.stamps !== null
@@ -150,13 +163,16 @@ export function setScene(s: GameState, aligning: boolean) {
   const location = place(s);
   cabinet.dataset.location = s.mode === "normal" ? location : "";
   $("menu").classList.toggle("unread", hasUnread(s));
-  showExchange(s, aligning);
+  const judging =
+    !!settled.verdict ||
+    (!!settled.spin?.verdict && !settled.spin.stopped.length);
+  showExchange(s, aligning || judging, settled);
   element(".mini", screen).textContent =
     !s.legend && (s.mode === "rush" || s.mode === "bonus")
       ? s.chain + "連　" + s.points + " pt"
       : "";
   const result = $("event");
-  const message = s.cue ? "" : s.message;
+  const message = s.cue || judging ? "" : s.message;
   if (result.textContent !== message) result.textContent = message;
   result.classList.toggle("small", !!s.pay || s.replay);
 }
@@ -164,8 +180,8 @@ export function setScene(s: GameState, aligning: boolean) {
 const phrase = $("phrase");
 function showPhrase(s: GameState) {
   const length = s.mode === "extra" ? 10 : s.mode === "cz" ? 8 : 0;
-  phrase.hidden = !length;
-  if (!length) return;
+  phrase.hidden = !length || !$("suspense").hidden;
+  if (phrase.hidden) return;
   phrase.dataset.difficulty =
     length === 10 ? "extra" : s.high ? "high" : "normal";
   phrase.setAttribute(
@@ -195,8 +211,8 @@ function showRecap(s: GameState) {
       still.src = asset("assets/" + results[expected] + ".jpg");
     }
   }
-  const run = latest(s);
-  const retry = s.retry && !s.spin && !s.bet && s.mode === "normal";
+  const run = s.verdict ? null : latest(s);
+  const retry = !s.verdict && s.retry && !s.spin && s.mode === "normal";
   recap.hidden = !(run || retry);
   if (recap.hidden) {
     recap.removeAttribute("data-id");
@@ -205,21 +221,22 @@ function showRecap(s: GameState) {
   const id = run ? JSON.stringify(run) : "retry";
   if (recap.dataset.id === id) return;
   recap.dataset.id = id;
+  recap.classList.toggle("failed", retry);
   const tier = run?.upper ? 2 : run?.chain ? 1 : 0;
   recap.dataset.tier = String(tier);
   const set = (name: string, text: string) => ($(name).textContent = text);
   set(
     "tourName",
-    retry ? "SESSION" : tier === 2 ? "EXTRA LIVE" : "LIVE RESULT",
+    retry ? "CZ RESULT" : tier === 2 ? "EXTRA LIVE" : "LIVE RESULT",
   );
   set(
     "tourValue",
-    retry || !run ? "RETRY" : run.paid.toLocaleString("ja-JP") + " 枚",
+    retry || !run ? "セッション失敗" : run.paid.toLocaleString("ja-JP") + " 枚",
   );
   set(
     "tourChain",
     retry || !run
-      ? "あと一音…"
+      ? "通常ステージへ"
       : (run.games == null ? "" : run.games + " G　") +
           (run.chain ? run.chain + " 連" : "初回のみ"),
   );
@@ -234,7 +251,7 @@ function showRecap(s: GameState) {
   );
   const text =
     retry || !run
-      ? "また、あの曲から始めよう。"
+      ? "最後の一音、ずれちゃったね。"
       : tier === 2
         ? "今日の音、きっと忘れない！"
         : tier === 1

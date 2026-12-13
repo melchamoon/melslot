@@ -11,8 +11,8 @@ export function buttonAction(
   { auto, movie }: { auto: boolean; movie: boolean },
 ) {
   if (movie) return "skip";
+  if (s.attack && !s.verdict) return "push";
   if (s.spin) return "stop";
-  if (s.attack) return "push";
   if (!s.bet && !s.replay && s.coins < 3) return "credit";
   if (s.manualBet && !s.bet && !s.replay && !auto) return "bet";
   if (s.manualBet && !auto) return "lever";

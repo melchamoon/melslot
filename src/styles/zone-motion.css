@@ -1,0 +1,49 @@
+/* Keep counters, stop order and PUSH hit areas fixed. Only enter when the
+   containing display changes, never on the next stop or a counter update. */
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm])
+    :is(#phrase, #drive, #skills, #giftTrack, #hold):not([hidden]) {
+    animation: zoneLabel 160ms ease-out;
+  }
+  main:not([data-calm]) :is(#giftCheck, #attack):not([hidden]),
+  main:not([data-calm]) #lock:not([hidden], [data-encore]) {
+    animation: zoneOverlay 175ms ease-out;
+  }
+  main:not([data-calm]) :is(#riff, #giftCheck > b, #lock small:not(:empty)) {
+    animation: zoneLabel 190ms ease-out;
+  }
+  main:not([data-calm])
+    :is(#skills span, #lock i, #boxes i, #segments i, #accel, #hold) {
+    transition:
+      background-color 135ms ease-out,
+      border-color 135ms ease-out,
+      box-shadow 150ms ease-out,
+      filter 150ms ease-out,
+      color 135ms ease-out;
+  }
+  main:not([data-calm]) #skills [data-level="2"]:not(:last-child)::after {
+    animation: zoneLabel 165ms ease-out;
+  }
+  main:is([data-zone="at"], [data-zone="bonus"], [data-zone="cz"])
+    #event:not(:empty) {
+    animation: zoneAward 225ms ease-out;
+  }
+}
+@keyframes zoneLabel {
+  from {
+    opacity: 0;
+    translate: 0 1.15cqw;
+  }
+}
+@keyframes zoneOverlay {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes zoneAward {
+  from {
+    opacity: 0;
+    scale: 1.055;
+    translate: 0 1.1cqw;
+  }
+}

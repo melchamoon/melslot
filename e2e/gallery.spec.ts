@@ -1,3 +1,4 @@
+import { acceptAward } from "./award-controls.ts";
 import { beforeBlue } from "../test/blue-flow.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
@@ -16,7 +17,7 @@ test("演出図鑑の解禁と再生でメダル・履歴が変わらない", as
   await forceNext(page, "blue");
   await page.click("#lowerPanel");
   for (const i of ["1", "2", "3"]) await page.keyboard.press(i);
-  await page.click(".lcd video");
+  await acceptAward(page);
   await page.reload();
   const saved = () => page.evaluate(() => localStorage.getItem("melslot.v1"));
   const before = await saved();
@@ -95,8 +96,9 @@ test("自然抽選の青7は上位ATのときだけプレミアライブを再�
     await page.reload();
     await expect(page.locator(".lcd > video")).toBeHidden();
     await page.keyboard.press("2");
-    const film = page.locator(".lcd > video");
-    await expect(film).toBeVisible();
+    await acceptAward(page);
+    const film = page.locator("#awardArt > video");
+    await expect(film).toHaveClass(/ready/);
     await expect(film).toHaveAttribute(
       "src",
       new RegExp("/" + clip + "[.]mp4$"),
@@ -105,7 +107,7 @@ test("自然抽選の青7は上位ATのときだけプレミアライブを再�
     await expect
       .poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime))
       .toBeGreaterThan(0.1);
-    await film.click();
+    await expect(film).toHaveJSProperty("muted", true);
     await expect(page.locator("#stage")).toHaveText("BLUE BONUS");
     await expect(page.locator("#attack")).toBeVisible();
     await page.reload();

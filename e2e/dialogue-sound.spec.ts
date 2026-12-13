@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { forceDetails, forceNext } from "./debug.ts";
-import { expect, test } from "./fixtures.ts";
+import { forceDetails, forceNext, openDebug } from "./debug.ts";
+import { createSave, expect, test } from "./fixtures.ts";
 
 declare global {
   interface Window {
@@ -61,9 +61,15 @@ async function talk(page: Page, lock = "0") {
   await page.click("#lowerPanel");
 }
 async function movie(page: Page) {
-  await forceNext(page, "episode");
-  await page.click("#lowerPanel");
-  for (const key of "123") await page.keyboard.press(key);
+  await createSave(page);
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("melslot.v1")!);
+    data.s.movies.episode = 1;
+    localStorage.setItem("melslot.v1", JSON.stringify(data));
+  });
+  await page.reload();
+  await openDebug(page, "films");
+  await page.click('[data-preview="episode"]');
 }
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(observeBubbles);
@@ -175,6 +181,10 @@ test("押し順ナビと演出結果は無音。続けて話者を切り替え�
   await page.click("#ok");
   await forceNext(page, "at");
   await page.click("#lowerPanel");
+  for (const key of "132") await page.keyboard.press(key);
+  await forceNext(page, "common");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#awardArt")).toContainText("プロローグBONUS");
   for (const key of "132") await page.keyboard.press(key);
   await forceNext(page, "bell");
   await page.click("#lowerPanel");

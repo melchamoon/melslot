@@ -1,6 +1,6 @@
 import type { GameState, Role } from "./engine/types.ts";
 import { gameZone } from "./engine/zone.ts";
-import { inPractice } from "./engine/practice.ts";
+import { inPractice, practiceChange, songEnded } from "./engine/practice.ts";
 import { level } from "./engine/rush.ts";
 import { place, cues } from "./story.ts";
 
@@ -156,7 +156,10 @@ const practiceLines = [
 export function playLine(s: GameState): Line {
   const spin = s.spin;
   if (spin?.nav) return line("数字の順に叩いて！");
-  if (s.subtitles === "off") return line();
+  if (s.subtitles === "off" || songEnded(s)) return line();
+  const change = practiceChange(s);
+  if (change)
+    return inPractice(change) ? line() : line("楽曲チャレンジ！　クリアでCZ");
   if (s.mode === "normal" && s.cue && !inPractice(s.cue)) {
     if (!spin)
       return line(

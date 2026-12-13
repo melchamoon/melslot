@@ -1,12 +1,15 @@
-import { movieScore, playSample, stopSample } from "./audio.ts";
+import { playSample, stopSample } from "./audio.ts";
 import { $, element } from "./dom.ts";
-import { revealPositions, stopCount, wrap } from "./engine/reels.ts";
-import type { ReelReveal } from "./engine/types.ts";
+import { revealDistance, revealPositions } from "./engine/reels.ts";
 import { makeStrip } from "./reel-view.ts";
 
-// Keep the visual alignment separate from the saved spin. A page refresh
-// or interruption resumes the real spin without any further draw or bet.
-export function reelReveal(reels: HTMLElement[], resume: () => void) {
+// The draw is already saved. A skip or refresh always resumes the same
+// wager and must not replay the guide, the alignment or the award.
+export function reelReveal(
+  reels: HTMLElement[],
+  resume: () => void,
+  landed: () => void,
+) {
   const frame = element(".frame");
   const wheel = $("reels");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -17,47 +20,64 @@ export function reelReveal(reels: HTMLElement[], resume: () => void) {
   function clearMoves() {
     while (moves.length) moves.pop()?.cancel();
   }
-  function cancel() {
-    if (!active) return;
+  function reset() {
     active = false;
     clearTimeout(timer);
     clearMoves();
     delete frame.dataset.reveal;
-    frame.classList.remove("flash", "awarded");
+    delete frame.dataset.glow;
+    frame.classList.remove("flash");
     wheel.removeAttribute("aria-busy");
   }
-  function finish() {
+  function cancel() {
+    if (!active) return;
+    stopSample("reveal");
+    reset();
+  }
+  function skip() {
+    if (!active) return;
     cancel();
     resume();
   }
-
-  function skip() {
-    stopSample("reveal");
-    finish();
-  }
-
-  function release(to: number[], next: ReelReveal | null) {
+  function release() {
     frame.dataset.reveal = "release";
     frame.classList.remove("flash");
     for (const reel of reels) {
       reel.classList.remove("paid");
       reel.querySelector(".hit-lit")?.classList.remove("hit-lit");
     }
-    timer = window.setTimeout(next ? () => align(to, next, null) : finish, 130);
+    timer = window.setTimeout(() => {
+      reset();
+      resume();
+    }, 130);
   }
-  function align(from: number[], target: ReelReveal, next: ReelReveal | null) {
-    const flowers = target === "session";
-    const to = revealPositions(target);
-    // Alternate right–left–centre and centre–left–right from the old
-    // detents. A visual flourish must never consume the next random draw.
-    const rank = (from[0] + from[2]) % 2 ? [1, 2, 0] : [1, 0, 2];
-    const durations = rank.map((place) => (flowers ? 420 + place * 90 : 360));
-    frame.dataset.reveal = flowers ? "align" : "seven";
-    frame.classList.remove("flash");
-    if (flowers) playSample("reveal");
-    else movieScore("tick");
+  function lockFlowers(to: number[], session: boolean) {
+    clearMoves();
+    frame.dataset.reveal = "session";
+    frame.dataset.glow = session ? "cyan" : "rainbow";
+    frame.classList.add("flash");
     reels.forEach((reel, i) => {
-      const cells = wrap(to[i] - from[i]) || stopCount;
+      const strip = makeStrip(i, to[i], 0);
+      strip.children[1].classList.add("hit-lit");
+      reel.classList.add("paid");
+      reel.replaceChildren(strip);
+    });
+    // Start the guide in the exact DOM update that lights the third flower.
+    landed();
+    if (active) timer = window.setTimeout(release, 2870);
+  }
+  function start(from: number[], session: boolean) {
+    if (motion.matches || active) return;
+    active = true;
+    wheel.setAttribute("aria-busy", "true");
+    frame.dataset.reveal = "align";
+    playSample("reveal");
+    const to = revealPositions();
+    // Alternate right–left–centre and centre–left–right without another draw.
+    const rank = (from[0] + from[2]) % 2 ? [1, 2, 0] : [1, 0, 2];
+    const durations = rank.map((place) => 820 + place * 90);
+    reels.forEach((reel, i) => {
+      const cells = revealDistance(from[i], to[i]);
       const strip = makeStrip(i, from[i], cells);
       reel.dataset.id = "reveal";
       reel.classList.remove("spinning", "paid");
@@ -68,7 +88,7 @@ export function reelReveal(reels: HTMLElement[], resume: () => void) {
           [
             {
               transform: "translateY(0)",
-              easing: "cubic-bezier(.24,.04,.61,.92)",
+              easing: "cubic-bezier(.25,.07,.64,.94)",
             },
             { transform: "translateY(" + (offset - 1.6) + "%)", offset: 0.9 },
             { transform: "translateY(" + offset + "%)" },
@@ -78,23 +98,7 @@ export function reelReveal(reels: HTMLElement[], resume: () => void) {
       );
     });
     timer = window.setTimeout(
-      () => {
-        clearMoves();
-        frame.dataset.reveal = target;
-        frame.classList.add(flowers ? "flash" : "awarded");
-        movieScore(flowers ? "bloom" : "stop3");
-        reels.forEach((reel, i) => {
-          const strip = makeStrip(i, to[i], 0);
-          const rows = target === "double" && i !== 1 ? [0, 2] : [1];
-          for (const row of rows) strip.children[row].classList.add("hit-lit");
-          reel.classList.add("paid");
-          reel.replaceChildren(strip);
-        });
-        timer = window.setTimeout(
-          flowers ? () => release(to, next) : finish,
-          flowers ? 700 : 480,
-        );
-      },
+      () => lockFlowers(to, session),
       Math.max(...durations),
     );
   }
@@ -105,12 +109,7 @@ export function reelReveal(reels: HTMLElement[], resume: () => void) {
     get active() {
       return active;
     },
-    start(reveal: ReelReveal, from: number[]) {
-      if (motion.matches) return;
-      active = true;
-      wheel.setAttribute("aria-busy", "true");
-      align(from, "session", reveal === "session" ? null : reveal);
-    },
+    start,
     cancel,
     skip,
   };

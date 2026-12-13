@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { forceNext } from "./debug.ts";
+import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 async function finish(page: Page) {
@@ -31,6 +31,11 @@ test("高確は通常画面。第3停止で点灯し、8G通過後は前半を�
   await expect(page.locator("#boost")).toHaveText("変換高確");
   await expect(rail).toBeHidden();
   await play(page, "practice16");
+  await expect(rail).toBeHidden();
+  await expect(stage).toHaveAttribute("data-music", "normal");
+  await forceNext(page, "skillUp");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#practiceResult")).toContainText("練習開始！");
   await expect(stage).toHaveAttribute("data-music", "chance");
   await expect(page.locator(".lcd")).toHaveCSS(
     "background-image",
@@ -42,8 +47,9 @@ test("高確は通常画面。第3停止で点灯し、8G通過後は前半を�
   await expect(total).toBeHidden();
   await expect(rail.getByRole("listitem")).toHaveCount(8);
   await expect(rail.locator('[data-color=""]')).toHaveCount(8);
+  await finish(page);
+  await expect(page.locator("#practiceResult")).toContainText("スキルアップ");
   for (const [flag, label] of [
-    ["skillUp", "スキルアップ"],
     ["fullCombo", "フルコンボ"],
     ["excellent", "エクセレント"],
   ]) {
@@ -62,7 +68,13 @@ test("高確は通常画面。第3停止で点灯し、8G通過後は前半を�
   await expect(rail.locator(".playing")).toHaveText("4");
   await page.keyboard.press("1");
   await page.keyboard.press("2");
-  for (let i = 0; i < 4; i++) await play(page);
+  for (let i = 0; i < 3; i++) await play(page);
+  await expect(page.locator("#count")).toHaveText("7 / 8 G");
+  await expect(previous).toBeHidden();
+  await expect(rail.locator("span").last()).toHaveAttribute("data-color", "");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#count")).toHaveText("8 / 16 G");
+  await expect(rail.locator(".playing")).toHaveCount(0);
   await expect(previous.locator("span")).toHaveText([
     "1",
     "2",
@@ -81,7 +93,12 @@ test("高確は通常画面。第3停止で点灯し、8G通過後は前半を�
   await expect(total).toContainText("7回");
   await expect(total).toHaveAttribute("data-color", "red");
   await expect(page.locator("#practiceResult")).toContainText("8G 通過");
+  await page.keyboard.press("1");
   await page.reload();
+  await expect(page.locator("#count")).toHaveText("8 / 16 G");
+  await expect(total).toContainText("7回");
+  await page.keyboard.press("2");
+  await page.keyboard.press("3");
   await expect(page.locator(".lcd")).toHaveCSS(
     "background-image",
     /frets[.]jpg/,
@@ -117,7 +134,35 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
   const total = page.locator("#practiceTotal");
   const previous = page.locator("#practicePrevious");
   for (const target of [8, 16]) {
-    for (let i = 0; i < 8; i++) await play(page);
+    await page.click("#lowerPanel");
+    if (target === 16) {
+      await expect(page.locator("#practiceResult")).toContainText("練習継続");
+      await expect(page.locator("#failure")).toBeHidden();
+      await expect(page.locator("#suspense")).toBeHidden();
+      await expect(page.locator("#count")).toHaveText("9 / 16 G");
+      await expect(total).toContainText("7回");
+      await expect(previous.locator('[data-color="red"]')).toHaveCount(7);
+      await expect(page.locator('#practiceRail [data-color=""]')).toHaveCount(
+        8,
+      );
+    }
+    await finish(page);
+    for (let i = 1; i < 7; i++) await play(page);
+    await expect(page.locator("#count")).toHaveText(
+      target - 1 + " / " + target + " G",
+    );
+    await expect(page.locator("#stage")).toContainText("練習");
+    await expect(page.locator("#practiceResult")).toContainText("エクセレント");
+    await expect(page.locator("#songSteps")).toBeHidden();
+    await page.click("#lowerPanel");
+    await expect(page.locator("#stage")).toContainText("彗星ユニゾン");
+    await expect(page.locator("#count")).toHaveText("残り 3 G");
+    await expect(page.locator("#songSteps .active")).toHaveText("ドラム");
+    await page.keyboard.press("3");
+    await page.reload();
+    await expect(page.locator("#stage")).toContainText("彗星ユニゾン");
+    await page.keyboard.press("1");
+    await page.keyboard.press("2");
     await expect(page.locator("main")).toHaveAttribute("data-music", "songDuo");
     await expect(page.locator("#stage")).toContainText("彗星ユニゾン");
     if (target === 8) await expect(previous).toBeHidden();
@@ -146,17 +191,20 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
       await expect(page.locator("#songSteps .active")).toHaveText(label);
       await play(page);
     }
-    if (target === 8) {
-      await expect(page.locator("#practiceResult")).toContainText("未クリア");
-      await expect(page.locator("#practiceResult")).toContainText("もう一曲");
-      await expect(page.locator("#count")).toHaveText("8 / 16 G");
-      await expect(total).toContainText("7回");
-      await expect(previous.locator('[data-color="red"]')).toHaveCount(7);
-      await expect(page.locator('#practiceRail [data-color=""]')).toHaveCount(
-        8,
-      );
-    }
+    await expect(page.locator("#suspense")).toHaveText("最後の一音は…!?");
+    await expect(page.locator("#practiceResult")).toBeHidden();
+    await expect(page.locator("#songSteps")).toBeHidden();
+    await expect(page.locator(".lyric")).toBeEmpty();
+    await expect(page.locator("#stage")).toContainText("彗星ユニゾン");
+    await expect(page.locator("#count")).toHaveText("3 / 3 G");
+    if (target === 8) await expect(previous).toBeHidden();
+    else await expect(total).toContainText("14回");
+    await page.reload();
+    await expect(page.locator("#suspense")).toHaveText("最後の一音は…!?");
+    await expect(page.locator("#suspense")).toBeVisible();
   }
+  await page.click("#lowerPanel");
+  await expect(page.locator("#suspense")).toBeHidden();
   await expect(page.locator("main")).toHaveAttribute("data-zone", "cz");
   await expect(page.locator("#practiceRail")).toBeHidden();
   await expect(page.locator("#songSteps")).toBeHidden();
@@ -190,4 +238,52 @@ test("高確残G、上位引き戻し、短縮天井で通常液晶の表示を�
     await expect(lcd).not.toContainText(/残り|復帰|引き戻し|短縮|天井/);
     await expect(page.locator("#returnLight")).toHaveCount(0);
   }
+});
+
+test("7Gの札はBET・再読込でも維持。8Gのレバーで選曲し、失敗後も次のレバーで通常へ戻る", async ({
+  page,
+}) => {
+  await forceDetails(page, "fail8", { game: "7", track: "guitar", hint: "2" });
+  await play(page);
+  await play(page);
+  const label = page.locator("#practiceResult");
+  const stage = page.locator("#stage");
+  await expect(label).toContainText("フルコンボ");
+  await page.click("#menu");
+  await page.check("#manualBet");
+  await page.click("#ok");
+  await page.click("#lowerPanel");
+  await page.reload();
+  await expect(stage).toContainText("ドラム練習");
+  await expect(label).toContainText("フルコンボ");
+  await expect(page.locator("#count")).toHaveText("7 / 8 G");
+  const coins = await page.locator("#coins").innerText();
+  await page.click("#lowerPanel");
+  await expect(page.locator("#coins")).toHaveText(coins);
+  await expect(stage).toContainText("群青リフレイン");
+  await expect(page.locator("#count")).toHaveText("残り 3 G");
+  await finish(page);
+  await page.click("#menu");
+  await page.uncheck("#manualBet");
+  await page.click("#ok");
+  for (let i = 0; i < 3; i++) await play(page);
+  const suspense = page.locator("#suspense");
+  await expect(suspense).toHaveText("最後の一音は…!?");
+  await expect(label).toBeHidden();
+  await expect(stage).toContainText("群青リフレイン");
+  await page.click("#menu");
+  await page.check("#manualBet");
+  await page.click("#ok");
+  await page.click("#lowerPanel");
+  await expect(suspense).toBeVisible();
+  await page.reload();
+  await expect(suspense).toBeVisible();
+  await expect(page.locator("#failure")).toBeHidden();
+  await page.click("#lowerPanel");
+  await expect(suspense).toBeHidden();
+  await expect(page.locator("#failure b")).toHaveText("チャレンジ失敗");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(stage).not.toContainText("群青リフレイン");
+  await expect(page.locator("#practiceBoard")).toBeHidden();
+  await expect(page.locator("main")).toHaveAttribute("data-zone", "normal");
 });
