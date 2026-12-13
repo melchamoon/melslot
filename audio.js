@@ -1,3 +1,4 @@
+import { beatLength, chordRoot } from "./chart.js";
 import {
   playVoice,
   prepareVoices,
@@ -25,7 +26,7 @@ export function beat(s) {
   const elapsed = synced
     ? (ctx.currentTime - origin - (ctx.outputLatency || 0)) * 1000
     : performance.now();
-  return { phase: elapsed / ms, ms };
+  return { phase: (elapsed - (s.timing || 0)) / ms, ms };
 }
 const loops = new Map();
 const calls = new Set([
@@ -42,7 +43,36 @@ const calls = new Set([
   "premium",
 ]);
 export const levels = { music: 36, fx: 65, voice: 65 };
+function loopBuffer(mode) {
+  if (!loops.has(mode))
+    loops.set(
+      mode,
+      fetch(asset("audio/" + mode + ".mp3"))
+        .then((r) => {
+          if (!r.ok) throw Error("track");
+          return r.arrayBuffer();
+        })
+        .then((data) => ctx.decodeAudioData(data))
+        .catch((error) => {
+          loops.delete(mode);
+          throw error;
+        }),
+    );
+  return loops.get(mode);
+}
+function fadeLoop() {
+  if (!source) return;
+  const now = ctx.currentTime;
+  channel.gain.cancelScheduledValues(now);
+  channel.gain.setTargetAtTime(0, now, 0.04);
+  source.stop(now + 0.25);
+  channel = null;
+  source = null;
+  activeMode = null;
+}
+let concert;
 export function syncSound(on, s) {
+  if (concert) return;
   const mode = soundtrack(s);
   if (!ctx || ctx.state === "closed") return;
   if (!on || document.hidden) {
@@ -62,23 +92,11 @@ export function syncSound(on, s) {
 
   target = mode;
   if (activeMode === mode || !levels.music) return;
-  if (!loops.has(mode))
-    loops.set(
-      mode,
-      fetch(asset("audio/" + mode + ".mp3"))
-        .then((r) => r.arrayBuffer())
-        .then((data) => ctx.decodeAudioData(data)),
-    );
-  loops
-    .get(mode)
+  loopBuffer(mode)
     .then((buffer) => {
       if (mode !== target || activeMode === mode) return;
       const now = ctx.currentTime;
-      if (source) {
-        channel.gain.cancelScheduledValues(now);
-        channel.gain.setTargetAtTime(0, now, 0.04);
-        source.stop(now + 0.25);
-      }
+      fadeLoop();
       channel = ctx.createGain();
       channel.connect(music);
       channel.gain.setValueAtTime(0, now);
@@ -166,6 +184,18 @@ export function pad(i) {
     hiss(5900, 0.48, 0.5);
     tone(3170, 0.07, 0.14, 0, 3180);
   }
+}
+export function playLane(lane, part, s, bar) {
+  if (part === "drum") return pad(lane);
+  const measure = bar ?? Math.floor(beat(s).phase / 4);
+  const root = chordRoot(soundtrack(s), measure) + 12;
+  const frequency = 440 * 2 ** ((root + [0, 7, 12][lane] - 69) / 12);
+  // Pluck plus a softer octave. Detuning and a short pick attack distinguish
+  // the guitar from the bell and payout arpeggios.
+  tone(frequency, 0.31, 0.42, 0, frequency * 1.007, "triangle");
+  tone(frequency * 2.006, 0.095, 0.28, 0, frequency * 2, "sawtooth");
+  tone(frequency * 3.008, 0.08, 0.2, 0, frequency * 3);
+  hiss(2600, 0.044, 0.15);
 }
 export function pick(step, amount, last) {
   const f = [392, 494, 587, 740, 784, 988, 1175][step] || 1175;
@@ -275,4 +305,70 @@ export function movieScore(cue) {
       music.gain.setTargetAtTime(levels.music / 100, now, 0.15);
       break;
   }
+}
+
+// A practice run uses the same output and master gain as the slot. The
+// backing track and count-in share the audio clock. Menus and tab changes
+// can dispose it before decoding completes without launching a stale song.
+export function openStage(mode) {
+  closeStage();
+  unlock(true, { mode });
+  stopVoice();
+  target = null;
+  fadeLoop();
+  if (!ctx) throw Error("no AudioContext");
+  const bus = ctx.createGain();
+  bus.connect(music);
+  const backing = ctx.createBufferSource();
+  backing.connect(bus);
+  const step = beatLength(mode) / 1000;
+  let zero,
+    paused = false;
+  const owner = {
+    async begin() {
+      const buffer = await loopBuffer(mode);
+      if (concert !== owner) return false;
+      backing.buffer = buffer;
+      const now = ctx.currentTime + 0.12;
+      zero = now + 4 * step;
+      for (let n = 0; n < 4; n++) {
+        const t = now + n * step;
+        const click = ctx.createOscillator();
+        const volume = ctx.createGain();
+        volume.gain.setValueAtTime(0, t);
+        volume.gain.linearRampToValueAtTime(0.48, t + 0.002);
+        volume.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
+        click.frequency.value = n === 0 ? 1670 : 1230;
+        click.connect(volume).connect(bus);
+        click.start(t);
+        click.stop(t + 0.1);
+      }
+      backing.start(zero, 0, Math.min(buffer.duration, step * 64));
+      return true;
+    },
+    now() {
+      return (ctx.currentTime - zero - (ctx.outputLatency || 0)) * 1000;
+    },
+    pause() {
+      if (paused || concert !== owner) return;
+      paused = true;
+      ctx.suspend().catch(() => {});
+    },
+    resume() {
+      if (concert !== owner) return;
+      paused = false;
+      ctx.resume().catch(() => {});
+    },
+    dispose() {
+      bus.disconnect();
+      if (backing.buffer) backing.stop();
+      backing.disconnect();
+      concert = null;
+    },
+  };
+  concert = owner;
+  return owner;
+}
+export function closeStage() {
+  concert?.dispose();
 }

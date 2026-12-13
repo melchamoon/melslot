@@ -97,6 +97,8 @@ export function initial() {
     vibrate: false,
     autoPause: "never",
     moviesMode: "all",
+    timing: 0,
+    scores: {},
     records: {},
   };
 }

@@ -1,3 +1,5 @@
+import { timingRange } from "./timing.js";
+import { validScores } from "./chart.js";
 import { validLive, validSummary } from "./results.js";
 import { validAttack } from "./attack.js";
 import { library } from "./collection.js";
@@ -86,6 +88,8 @@ function normalize(saved) {
   for (const name of Object.keys(s))
     if (Object.hasOwn(saved.s, name)) s[name] = saved.s[name];
   s.movies = library(saved.s);
+  s.scores = validScores(saved.s.scores);
+  s.timing = timingRange(saved.s.timing);
   if (!validLive(s)) s.live = null;
   if (
     !Array.isArray(s.lives) ||

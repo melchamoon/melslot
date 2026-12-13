@@ -1,3 +1,4 @@
+import { session } from "./session.js";
 import { cast } from "./cast.js";
 import { asset } from "./files.js";
 import { chapters, chapterIndex } from "./story.js";
@@ -111,6 +112,7 @@ export function gallery(s, dialog, save, sound) {
     cast(s, sound, (title, html) => dialog(title, tabs("cast") + html));
     wire();
   }
+  let selected = soundtrack(s);
   function soundRoom() {
     stopVoice();
     const enabled = sound && levels.music > 0;
@@ -119,7 +121,7 @@ export function gallery(s, dialog, save, sound) {
       tabs("musicroom") +
         "<p>" +
         (enabled
-          ? "好きな曲を選んで試聴できます。"
+          ? "好きな曲を選んで、ドラムかギターで演奏しよう。"
           : "試聴するにはサウンドとBGMをオンにしてください。") +
         "</p>" +
         Object.entries(tracks)
@@ -140,18 +142,24 @@ export function gallery(s, dialog, save, sound) {
               '</span><i aria-hidden="true"></i></button>',
           )
           .join("") +
+        '<button id="jamConfig" class="primary" ' +
+        (enabled ? "" : "disabled") +
+        ">この曲を演奏する</button>" +
         '<p class="credits">めるちゃも SLOT　Original Soundtrack</p>',
     );
     wire();
     const tracksList = document.querySelectorAll(".track");
     function play(id) {
       if (!enabled) return;
+      selected = id;
       for (const btn of tracksList)
         btn.setAttribute("aria-pressed", String(btn.dataset.track === id));
       unlock(sound, { mode: id });
     }
     for (const btn of tracksList) btn.onclick = () => play(btn.dataset.track);
-    play(soundtrack(s));
+    play(selected);
+    document.getElementById("jamConfig").onclick = () =>
+      session(s, selected, dialog, save, soundRoom);
   }
   function read(i) {
     stopVoice();

@@ -186,6 +186,11 @@ export function settings(s, dialog, save, options) {
         : "") +
       '<label>オートを止めるタイミング<select id="autoPause"></select></label><label>演出動画<select id="moviesMode"></select></label>' +
       '<label class="switch">リズム判定<input id="rhythm" type="checkbox"></label>' +
+      '<label for="timing">演奏タイミング補正</label><div class="adjust"><input type="range" min="-250" max="250" step="5" id="timing" value="' +
+      s.timing +
+      '"><output id="offsetLabel">' +
+      s.timing +
+      ' ms</output><button id="resetTiming">0 に戻す</button></div><p class="hint">SLOW が多ければ＋、FAST が多ければ−へ。音の遅延に合わせて判定と表示が一緒に動きます。</p>' +
       "<h3>サウンド</h3>" +
       Object.entries({ music: "BGM", fx: "効果音", voice: "ボイス" })
         .map(
@@ -234,6 +239,15 @@ export function settings(s, dialog, save, options) {
       save();
     };
   }
+  $("timing").oninput = () => {
+    s.timing = $("timing").valueAsNumber;
+    $("offsetLabel").value = s.timing + " ms";
+    save();
+  };
+  $("resetTiming").onclick = () => {
+    $("timing").value = 0;
+    $("timing").oninput();
+  };
   for (const key of Object.keys(levels)) {
     $(key).oninput = (e) => {
       levels[key] = e.target.valueAsNumber;

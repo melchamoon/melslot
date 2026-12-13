@@ -1,3 +1,4 @@
+import { leaveSession } from "./session.js";
 import { onLever, onResult } from "./calls.js";
 import { transferPanel } from "./transfer.js";
 import {
@@ -12,7 +13,7 @@ import { showReach } from "./aim.js";
 import { tapNote } from "./attack.js";
 import { asset } from "./files.js";
 import { restore, persist, key } from "./storage.js";
-import { displayRhythm, scoreTap } from "./rhythm.js";
+import { instrument, displayRhythm, scoreTap } from "./rhythm.js";
 import { settings, showStats } from "./panels.js";
 import { locations, place } from "./story.js";
 import { gallery } from "./gallery.js";
@@ -22,7 +23,7 @@ import {
   syncSound,
   unlock,
   levels,
-  pad,
+  playLane,
   lever,
   chime,
   speak,
@@ -246,9 +247,10 @@ function play() {
 }
 function halt(i) {
   if ($("panel").open || !s.spin || s.spin.stopped.includes(i)) return;
+  const part = instrument(s);
   if (!auto) {
     feedback(s, "stop");
-    scoreTap(s);
+    scoreTap(s, i);
     unlock(sound, s);
   }
   const prior = {
@@ -262,6 +264,7 @@ function halt(i) {
     stamps: s.stamps,
     up: s.spin.rush?.up,
   };
+  playLane(i, part, s);
   if (!stop(s, i, performance.now() - reels[i].started)) return;
   if (!s.spin) {
     const clip = s.lastClip;
@@ -277,7 +280,6 @@ function halt(i) {
     const call = onResult(s, prior, auto);
     if (call) speak(call);
   }
-  pad(i);
   save();
   update();
   if (broke(s)) credit();
@@ -292,6 +294,7 @@ function dialog(title, html) {
   update();
 }
 $("panel").onclose = () => {
+  leaveSession();
   endMovie();
   stopVoice();
   syncSound(sound, s);

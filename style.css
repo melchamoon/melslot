@@ -1,3 +1,4 @@
+@import "./session.css";
 * {
   box-sizing: border-box;
 }
@@ -1759,4 +1760,34 @@ dialog #content #voiceList [aria-pressed="true"] {
 dialog #content .library button {
   font-size: clamp(12px, 3.45vw, 14px);
   white-space: nowrap;
+}
+
+#judge[data-timing]:not([data-timing=""]):before {
+  content: attr(data-timing);
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  font-size: 2.65cqw;
+  color: #fff;
+  -webkit-text-stroke: 0.7cqw #33115c;
+}
+.adjust {
+  display: grid;
+  grid-template-columns: 1fr 64px 76px;
+  gap: 6px;
+  font-size: 13px;
+  align-items: center;
+}
+.adjust input {
+  width: 100%;
+  min-width: 0;
+  accent-color: #f53c89;
+}
+.adjust output {
+  text-align: right;
+}
+dialog #content #resetTiming {
+  font-size: 12px;
+  padding: 4px;
+  min-height: 35px;
 }

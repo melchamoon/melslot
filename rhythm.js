@@ -1,3 +1,4 @@
+import { offsets, nearest } from "./timing.js";
 import { recordTiming } from "./results.js";
 import { beat, speak } from "./audio.js";
 import { place } from "./story.js";
@@ -8,7 +9,7 @@ const combo = document.querySelector(".combo");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const palette = ["#ff3377", "#60ffc3", "#40baff"];
 let frame, timer;
-function instrument(s) {
+export function instrument(s) {
   if (s.mode === "normal") return place(s) === "frets" ? "guitar" : "drum";
   if (s.mode === "cz") return "drum";
   if (s.mode === "extra") return "guitar";
@@ -16,8 +17,8 @@ function instrument(s) {
 }
 function draw(s) {
   const { phase } = beat(s);
-  const up = instrument(s) === "guitar";
-  const frac = phase - Math.floor(phase);
+  const part = instrument(s);
+  const up = part === "guitar";
   const hit = up ? 44 : 276;
   ctx.clearRect(0, 0, 240, 320);
   ctx.fillStyle = "#090522c4";
@@ -28,11 +29,13 @@ function draw(s) {
     ctx.fillRect(x, 0, 2, 320);
     if (s.spin.stopped.includes(i)) continue;
     ctx.fillStyle = palette[i];
-    ctx.globalAlpha = 0.35 + 0.65 * Math.pow(Math.abs(2 * frac - 1), 4);
+    ctx.globalAlpha =
+      0.25 + 0.75 * Math.max(0, 1 - 4 * Math.abs(nearest(part, i, phase)));
     ctx.fillRect(x + 2, hit - 10, 76, 20);
     ctx.globalAlpha = 1;
-    for (let row = 0; row < 4; row++) {
-      const y = hit + (frac - row) * (up ? -106 : 106);
+    for (const delta of offsets(part, i, phase)) {
+      const y = hit + delta * (up ? 88 : -88);
+      if (y < -12 || y > 332) continue;
       ctx.fillStyle = palette[i];
       ctx.beginPath();
       ctx.roundRect(x + 7, y - 11, 66, 22, up ? 2 : 10);
@@ -65,11 +68,12 @@ export function displayRhythm(s, paused) {
       : "GUITAR";
   draw(s);
 }
-export function scoreTap(s) {
+export function scoreTap(s, lane) {
   if (lanes.hidden) return;
   const { phase, ms } = beat(s);
-  const distance = Math.abs(phase - Math.round(phase)) * ms;
   const key = instrument(s);
+  const delta = -nearest(key, lane, phase) * ms;
+  const distance = Math.abs(delta);
   const record = (s.records[key] ??= {
     perfect: 0,
     great: 0,
@@ -82,10 +86,12 @@ export function scoreTap(s) {
   recordTiming(s, grade);
   record.combo = grade === "good" ? 0 : record.combo + 1;
   if (record.combo === 10) speak("rhythm");
+  if (record.combo === 25) speak("great");
   if (record.combo === 50) speak("gold");
   record.best = Math.max(record.best, record.combo);
   judge.textContent = grade.toUpperCase();
   judge.dataset.grade = grade;
+  judge.dataset.timing = distance < 50 ? "" : delta < 0 ? "FAST" : "SLOW";
   judge.animate([{ transform: "scale(1.25)" }, { transform: "scale(1)" }], {
     duration: 200,
   });
