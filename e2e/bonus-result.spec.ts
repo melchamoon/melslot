@@ -189,12 +189,14 @@ test("ボーナス終了のフィナーレは結果画面の次レバーまで�
   await expect(page.locator("#bonusResult")).toBeVisible();
   await page.click("#lowerPanel");
   await expect(film).toHaveAttribute("src", /finale\.mp4$/);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(".stops button:enabled")).toHaveCount(3);
   await page.click("#lowerPanel");
   await expect(film).toBeHidden();
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(".spinning")).toHaveCount(2);
   await page.reload();
   await expect(film).toBeHidden();
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(".spinning")).toHaveCount(2);
 });
 
 test("ギフト10個とMAXを払い出しやタイトルと重ねず、320pxで同時に表示", async ({

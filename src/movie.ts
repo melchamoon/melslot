@@ -29,6 +29,7 @@ const filmLine = element("#filmLine");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let finish: Action | null,
   suspended = false,
+  duringSpin = false,
   watchdog: ReturnType<typeof setTimeout>,
   stopFollowing: Action | null = null,
   premium = false;
@@ -145,6 +146,12 @@ function scoreMovie(cues: MovieCues) {
 export function showing() {
   return !!finish;
 }
+// Story clips started by an accepted lever share the screen with a live
+// spin. The gallery, deliberate previews and fixed freezes keep their own
+// controls, even if opened from the middle of a game.
+export function blockingMovie() {
+  return showing() && !duringSpin;
+}
 // Preserve the cut when the phone is locked. While a film is suspended
 // it owns neither a timeout nor the next queued spin.
 export function resumeFilmScore() {
@@ -170,6 +177,7 @@ export function endMovie() {
   if (!finish) return;
   const done = finish;
   finish = null;
+  duringSpin = false;
   stopSample("dialogue");
   clearLightGuide();
   leaveSceneFilm(film);
@@ -192,11 +200,12 @@ export function endMovie() {
 interface Playback {
   player?: HTMLVideoElement;
   explicit?: boolean;
+  rolling?: boolean;
 }
 export function playMovie(
   clip: Film,
   done: Action,
-  { player = lcdFilm, explicit = false }: Playback = {},
+  { player = lcdFilm, explicit = false, rolling = false }: Playback = {},
 ) {
   if (!clip) return;
   endMovie();
@@ -215,6 +224,7 @@ export function playMovie(
         if (finish === current) endMovie();
       };
   finish = current;
+  duringSpin = rolling;
   const track = filmTracks[clip];
   // Keep the previous still visible while the player loads its first frame.
   film.dataset.waitingFrame = "";
@@ -269,6 +279,6 @@ export function playPracticeIntro(
     chime(clip);
     return false;
   }
-  playMovie(clip, onEnd);
+  playMovie(clip, onEnd, { rolling: true });
   return showing();
 }

@@ -151,7 +151,8 @@ test("16Gレバーで練習曲を開始し、最初の映像フレームが届�
   try {
     await expect(film).toHaveAttribute("data-waiting-frame", "");
     await expect(film).toHaveCSS("opacity", "0");
-    await expect(page.locator(".spinning")).toHaveCount(0);
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    await expect(page.locator(".stops button:enabled")).toHaveCount(3);
     await expect(page.locator("main")).toHaveAttribute(
       "data-music",
       "songDrum",
@@ -162,8 +163,9 @@ test("16Gレバーで練習曲を開始し、最初の映像フレームが届�
   await expect(film).toHaveCSS("opacity", "1");
   await expect(page.locator("#filmLine")).toContainText("刻むよっ");
   await page.click("#lowerPanel");
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  for (const key of "123") await page.keyboard.press(key);
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(film).toBeHidden();
+  for (const key of "23") await page.keyboard.press(key);
   await expect(film).toBeHidden();
   await page.click("#lowerPanel");
   await expect(film).toBeHidden();

@@ -292,13 +292,13 @@ test("楽曲の予告はレバーの動画だけにつなぎ、スキップで�
   await expect(video).toBeHidden();
   await expect(page.locator("#stage")).toHaveText("放課後");
   await page.click("#lowerPanel");
-  await expect(page.locator(".spinning")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(video).toBeVisible();
   await expect(video).toHaveAttribute("src", /drum[.]mp4/);
   await expect(page.locator(".scene-cut")).toHaveAttribute("data-cut", "film");
   await expect(page.locator(".scene-frame")).toContainText("放課後");
   await expect(page.locator(".practice-card")).toHaveCount(0);
-  await page.click("#lowerPanel");
+  await video.click();
   await expect(video).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator(".scene-cut")).toHaveCount(0);

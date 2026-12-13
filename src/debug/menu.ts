@@ -5,7 +5,12 @@ import { defaultSetting } from "../engine/rules.ts";
 import { initial, borrow, broke } from "../engine/game.ts";
 import { chime } from "../audio.ts";
 import { clearLightGuide, playLightGuide } from "../light-guide.ts";
-import { endMovie, playMovie, resumeFilmScore, showing } from "../movie.ts";
+import {
+  blockingMovie,
+  endMovie,
+  playMovie,
+  resumeFilmScore,
+} from "../movie.ts";
 import type { Film } from "../movie.ts";
 import { setupDraw } from "./draw-view.ts";
 import { startDebug, finishDebug } from "./draw.ts";
@@ -208,7 +213,7 @@ export function setupDebug(host: Cabinet) {
     displayAuto(s);
     return auto.delay(s, speed(), {
       ...pace,
-      movie: showing(),
+      movie: blockingMovie(),
       recap: !$("recap").hidden,
     });
   }

@@ -1,0 +1,102 @@
+import { initial, start, stop } from "../src/engine/game.ts";
+import type { Flag, GameState } from "../src/engine/types.ts";
+import { beforeSettlement, holdScene } from "../src/scene-view.ts";
+import { expect, test } from "./fixtures.ts";
+
+function play(s: GameState, flag: Flag) {
+  expect(start(s, flag, () => 0.97)).toBe(true);
+  const before = beforeSettlement(s);
+  for (const reel of s.spin!.nav ?? [0, 1, 2]) expect(stop(s, reel)).toBe(true);
+  holdScene(s, before);
+}
+
+const clips = [
+  ["bonus", "encore", 2],
+  ["songDrum", "drum", 0],
+  ["songGuitar", "guitar", 1],
+  ["songDuo", "duo", 2],
+] as const;
+
+for (const [flag, clip, index] of clips) {
+  test(`${clip}の動画を受信する前のレバー操作と同じフレームで回転し、その場で第1停止を受ける`, async ({
+    page,
+  }) => {
+    const s = initial();
+    play(s, flag);
+    if (flag === "bonus") {
+      s.phase = "st";
+      s.left = 1;
+      s.resume = 10;
+      play(s, "common");
+      expect(s.bonusResult?.games).toBe(1);
+      expect(s.mode).toBe("rush");
+      expect(s.phase).toBe("st");
+    }
+    expect(s.lastClip).toBe(clip);
+    await page.addInitScript((saved) => {
+      if (!localStorage.getItem("melslot.v1"))
+        localStorage.setItem(
+          "melslot.v1",
+          JSON.stringify({ s: saved, sound: false, levels: {} }),
+        );
+    }, s);
+    let unblock!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      unblock = resolve;
+    });
+    await page.route("**/assets/" + clip + ".mp4", async (route) => {
+      await pending;
+      await route.continue();
+    });
+    await page.goto("/");
+    const film = page.locator(".lcd > video");
+    if (flag === "bonus")
+      await expect(page.locator("#bonusResult")).toBeVisible();
+    try {
+      const observed = await page.evaluate(() => {
+        const lever = document.querySelector<HTMLButtonElement>("#lever")!;
+        lever.click();
+        const spinning = document.querySelectorAll(".reel.spinning .strip");
+        return {
+          moving: [...spinning].map((el) => getComputedStyle(el).animationName),
+          enabled: document.querySelectorAll(".stops button:enabled").length,
+          action: lever.dataset.action,
+          waiting: !!document.querySelector(
+            ".lcd > video[data-waiting-frame]:not([hidden])",
+          ),
+          result: !!document.querySelector("#bonusResult:not([hidden])"),
+        };
+      });
+      expect(observed).toEqual({
+        moving: ["spin", "spin", "spin"],
+        enabled: 3,
+        action: "stop",
+        waiting: true,
+        result: false,
+      });
+      await expect(film).toHaveAttribute("src", "./assets/" + clip + ".mp4");
+      if (flag === "bonus") await page.locator(".reel").nth(index).click();
+      else if (index === 0) await page.click("#lowerPanel");
+      else if (index === 1)
+        await page.locator(".stops button").nth(index).click();
+      else await page.keyboard.press(String(index + 1));
+      await expect(film).toBeHidden();
+      await expect(page.locator(".scene-cut")).toHaveCount(0);
+      await expect(page.locator(".reel.spinning")).toHaveCount(2);
+      const saved: GameState = await page.evaluate(
+        () => JSON.parse(localStorage.getItem("melslot.v1")!).s,
+      );
+      expect(saved.spin?.stopped).toEqual([index]);
+      expect(saved.games).toBe(s.games);
+      expect(saved.coins).toBe(s.coins - 3);
+    } finally {
+      unblock();
+    }
+    await page.reload();
+    await expect(film).toBeHidden();
+    await expect(page.locator(".reel.spinning")).toHaveCount(2);
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Space");
+    await expect(page.locator("#games")).toHaveText(String(s.games + 1));
+  });
+}

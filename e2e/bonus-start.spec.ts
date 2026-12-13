@@ -1,0 +1,169 @@
+import type { Page } from "@playwright/test";
+import { initial, start, stop } from "../src/engine/game.ts";
+import type { Flag, GameState } from "../src/engine/types.ts";
+import { forceNext, openDebug } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+
+function game(s: GameState, flag: Flag) {
+  expect(start(s, flag, () => 0.73)).toBe(true);
+  for (const reel of s.spin!.nav ?? [0, 1, 2]) expect(stop(s, reel)).toBe(true);
+}
+
+function announced(flag: Flag, end = false) {
+  const s = initial();
+  s.manualBet = true;
+  game(s, flag);
+  if (end) s.left = 1;
+  game(s, "common");
+  if (end) expect(s.bonusResult).toBeTruthy();
+  else expect(s.bonusNotice).toBeTruthy();
+  return s;
+}
+
+async function resume(page: Page, state: GameState) {
+  await page.addInitScript((s) => {
+    if (!localStorage.getItem("melslot.v1"))
+      localStorage.setItem(
+        "melslot.v1",
+        JSON.stringify({ s, levels: {}, sound: false }),
+      );
+  }, state);
+  const date = Date.UTC(2026, 3, 24);
+  await page.clock.install({ time: date });
+  await page.clock.pauseAt(date + 30000);
+  await page.goto("/");
+}
+
+const press = (page: Page) => page.keyboard.press("Space");
+const startCard = "#bonusStart";
+const variants = [
+  ["at", "プロローグBONUS", 0],
+  ["blue", "BLUE BONUS", 1],
+  ["double", "W BONUS", 2],
+  ["legend", "DUAL DRIVE", 0],
+] as const;
+
+for (const [flag, title, sevens] of variants) {
+  test(`確定画から${title}を一度だけ開始し、押し順と同時に表示する`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const s = announced(flag);
+    await resume(page, s);
+    const intro = page.locator(startCard);
+    const notice = page.locator("#awardArt[data-confirmed]");
+    await expect(notice).toBeVisible();
+    await expect(intro).toHaveCount(0);
+    await forceNext(page, "bell");
+    await press(page);
+    await expect(notice).toBeVisible();
+    await expect(page.locator("#lowerPanel")).toHaveAttribute(
+      "data-action",
+      "lever",
+    );
+    await expect(intro).toHaveCount(0);
+    await press(page);
+    await expect(notice).toBeHidden();
+    await expect(intro.locator("strong")).toHaveText("BONUS START");
+    await expect(intro.locator("b")).toHaveText(title);
+    await expect(intro.locator("img")).toHaveCount(sevens);
+    await expect(page.locator(".stops button:enabled")).toHaveCount(3);
+    await expect(page.locator("#bonusOrder [data-nav]")).toHaveCount(3);
+    await expect(page.locator(".scene-cut")).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready);
+    const places = await intro.evaluate((card) => {
+      const get = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect();
+      const box = card.getBoundingClientRect();
+      const word = get("#bonusStart strong");
+      return [
+        box.top - get("#count").bottom,
+        get("#bonusOrder").top - box.bottom,
+        word.left - box.left,
+        box.right - word.right,
+      ];
+    });
+    expect(Math.min(...places)).toBeGreaterThanOrEqual(0);
+    await press(page);
+    await expect(page.locator(".reel.spinning")).toHaveCount(2);
+    await expect(intro).toBeVisible();
+    await press(page);
+    await expect(intro).toBeVisible();
+    await press(page);
+    await expect(intro).toHaveCount(0);
+    await expect(page.locator("#pay")).toHaveText("15");
+    await press(page);
+    await press(page);
+    await expect(intro).toHaveCount(0);
+  });
+}
+
+test("軽量と視差軽減は静止表示にし、時間満了や回転中の再読込で再演しない", async ({
+  page,
+}) => {
+  const s = announced("bonus");
+  s.moviesMode = "major";
+  await resume(page, s);
+  await press(page);
+  await press(page);
+  const intro = page.locator(startCard);
+  await expect(intro).toHaveAttribute("data-still", "");
+  await expect(intro).toHaveCSS("animation-name", "none");
+  await page.clock.fastForward(1260);
+  await expect(intro).toHaveCount(0);
+  await expect(page.locator(".reel.spinning")).toHaveCount(3);
+  await page.evaluate(
+    (saved) => {
+      localStorage.setItem(
+        "melslot.v1",
+        JSON.stringify({ s: saved, levels: {}, sound: false }),
+      );
+    },
+    { ...s, moviesMode: "all" },
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await press(page);
+  await press(page);
+  await expect(intro).toHaveAttribute("data-still", "");
+  await page.reload();
+  await expect(intro).toHaveCount(0);
+  await expect(page.locator(".reel.spinning")).toHaveCount(3);
+});
+
+test("確定中に1Gで終了した場合はリザルト後に開始表示を出さない", async ({
+  page,
+}) => {
+  await resume(page, announced("bonus", true));
+  await expect(page.locator("#bonusResult")).toBeVisible();
+  await press(page);
+  await press(page);
+  await expect(page.locator("#bonusResult")).toBeHidden();
+  await expect(page.locator(startCard)).toHaveCount(0);
+});
+
+test("演出オフや高速オートで開始を待たせない", async ({ page }) => {
+  const state = announced("episode");
+  state.moviesMode = "off";
+  await resume(page, state);
+  await press(page);
+  await press(page);
+  await expect(page.locator(".stops button:enabled")).toHaveCount(3);
+  await expect(page.locator(startCard)).toHaveCount(0);
+  await page.evaluate(
+    (saved) => {
+      localStorage.setItem(
+        "melslot.v1",
+        JSON.stringify({ s: saved, levels: {}, sound: false }),
+      );
+    },
+    { ...state, moviesMode: "all" },
+  );
+  await page.reload();
+  await openDebug(page, "run");
+  await page.selectOption("#autoSpeed", "2");
+  await page.click("#auto");
+  await page.clock.fastForward(170);
+  await expect(page.locator(".stops button:enabled")).toHaveCount(3);
+  await expect(page.locator(startCard)).toHaveCount(0);
+});

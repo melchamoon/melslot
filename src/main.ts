@@ -3,6 +3,7 @@ import { debugBuild } from "./build.ts";
 import { setupDebug } from "./debug/menu.ts";
 import { cancelAwardView, lightAward, showAward } from "./award-view.ts";
 import { showBonusResult } from "./bonus-result.ts";
+import { bonusStart, syncBonusStart } from "./bonus-start.ts";
 import { showFailure } from "./failure.ts";
 import { showSuspense } from "./suspense.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
@@ -48,6 +49,7 @@ import {
 } from "./audio.ts";
 import {
   showing,
+  blockingMovie,
   playMovie,
   introClip,
   deferredMovie,
@@ -145,7 +147,7 @@ const reveal = reelReveal(
 function action() {
   return buttonAction(s, {
     auto: automatic(),
-    movie: showing() || reveal.active,
+    movie: blockingMovie() || reveal.active,
   });
 }
 function update() {
@@ -159,6 +161,7 @@ function update() {
   )
     clearSceneChange();
   const paused = showing() || $("panel").open || document.hidden;
+  syncBonusStart(s, paused);
   if (reveal.active && (paused || !s.spin)) {
     reveal.cancel();
     cancelAwardView();
@@ -232,12 +235,17 @@ function update() {
       speed > 1 ||
       (s.spin?.verdict?.won && !s.spin.stopped.length) === true,
   );
-  paintStops(s, stops, reveal.active || showing());
+  paintStops(s, stops, reveal.active || blockingMovie());
   if (!reveal.active)
     reels.forEach((el, i) => drawReel(s, el, i, !stops[i].disabled));
   paintControls(action());
   const next = debug?.refresh({ lock });
-  if (next !== undefined && !$("panel").open && !showing() && !reveal.active)
+  if (
+    next !== undefined &&
+    !$("panel").open &&
+    !blockingMovie() &&
+    !reveal.active
+  )
     autoTimer = setTimeout(play, next);
 }
 function play() {
@@ -267,6 +275,7 @@ function play() {
     update();
     return;
   }
+  const notice = s.bonusNotice;
   const from = s.positions.slice();
   const held = s.scene;
   const previous = held || s.bonusResult ? s.lastClip : "";
@@ -316,10 +325,13 @@ function play() {
     return;
   }
   const film = finale || !!introClip(s, previous);
-  const change = !auto ? captureSceneChange(s, film, !!held) : undefined;
-  if (finale && s.moviesMode !== "off") playMovie("finale", resume);
+  const change =
+    !auto && !notice ? captureSceneChange(s, film, !!held) : undefined;
+  if (finale && s.moviesMode !== "off")
+    playMovie("finale", resume, { rolling: true });
   else playPracticeIntro(s, previous, resume);
   update();
+  if (notice && !film) bonusStart(s, notice, (debug?.speed() ?? 1) > 1);
   change?.();
 }
 function resume() {
@@ -334,13 +346,17 @@ function stopNext() {
 function halt(i: number) {
   if (
     $("panel").open ||
-    showing() ||
+    blockingMovie() ||
     reveal.active ||
     !s.spin ||
     s.spin.stopped.includes(i)
   )
     return;
   const auto = automatic();
+  // Sample the reel at the actual press, before dismissing an intro or
+  // switching the soundtrack. The same press stops the chosen reel.
+  const elapsed = auto ? undefined : reelTime(reels[i]);
+  if (showing()) endMovie();
   const part = instrument(s);
   if (!auto) {
     feedback(s, "stop");
@@ -353,7 +369,7 @@ function halt(i: number) {
   const before = spin.stopped.length === 2 ? beforeSettlement(s) : undefined;
   const attack = s.attack;
   playLane(i, part, s);
-  if (!stop(s, i, auto ? undefined : reelTime(reels[i]))) return;
+  if (!stop(s, i, elapsed)) return;
   stopCabinetSamples();
   if (attack) pick(attack.step, total(attack), true);
   let change: ReturnType<typeof captureSceneChange>;

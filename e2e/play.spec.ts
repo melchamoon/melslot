@@ -217,7 +217,7 @@ test("楽曲チャレンジを再開してCZに突入", async ({ page }) => {
   await page.click("#lowerPanel");
   await expect(movie).toBeVisible();
   await expect(movie).toHaveAttribute("src", "./assets/duo.mp4");
-  await expect(page.locator(".spinning")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await page.reload();
   await expect(movie).toBeHidden();
   await expect(page.locator("#reels")).not.toHaveAttribute("aria-busy", "true");
