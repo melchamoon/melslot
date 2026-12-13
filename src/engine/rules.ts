@@ -7,7 +7,9 @@ export const symbols = [
   "watermelon",
   "bar",
   "pierrot",
-  "7-gold",
+  "bloom",
+  "cafe",
+  "tower",
 ];
 export const roles = {
   miss: ["ハズレ", 0],
@@ -15,9 +17,9 @@ export const roles = {
   replay: ["リプレイ", 0, 6],
   cherry: ["チェリー", 2, 2],
   melon: ["スイカ", 5, 4],
-  chance: ["チャンス目", 1, 5],
+  chance: ["チャンス目", 1, 7],
   strong: ["強チャンス目", 1],
-  premium: ["プレミア", 0, 7],
+  premium: ["プレミア", 0, 0],
   bonus: ["赤7ボーナス", 0, 0],
   double: ["ダブルボーナス", 0, 0],
   episode: ["エピソード", 0, 0],

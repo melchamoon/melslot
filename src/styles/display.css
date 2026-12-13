@@ -126,10 +126,6 @@ main:not([data-mode="normal"]) h1,
 #event:not(:empty) {
   font-size: 7.2cqw;
 }
-.win #reels:after {
-  box-shadow: inset 0 0 2cqw #ffde24;
-  border: 2px solid #ffb52b;
-}
 .rainbow:after {
   content: "";
   position: absolute;

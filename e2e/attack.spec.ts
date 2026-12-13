@@ -36,9 +36,10 @@ test("青7の7音連打は再読み込みで結果を変えず、追加の賭け
   await expect(page.locator("#event")).toContainText("合計");
   await expect(page.locator("#start")).toHaveText("START");
 });
-test("ダブルの下段揃いとオートのPUSH", async ({ page }, testInfo) => {
+test("ダブルの斜め2本揃いとオートのPUSH", async ({ page }, testInfo) => {
   await spin(page, "double");
-  await expect(page.locator("main")).toHaveClass(/two-lines/);
+  await expect(page.locator(".hit-lit")).toHaveCount(5);
+  await expect(page.locator(".hit-lit img[src$='7-red.png']")).toHaveCount(5);
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/double.png",
   });

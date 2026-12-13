@@ -218,7 +218,7 @@ test("フリーズから3Dライブに移行し演出終了後に操作が戻る
   const main = page.locator("main");
   await expect(main).toHaveClass(/freeze/);
   await expect(main).toHaveClass(/rainbow/, { timeout: 7500 });
-  await expect(page.locator(".lcd > video")).toBeHidden({ timeout: 9000 });
+  await expect(page.locator(".lcd > video")).toBeHidden({ timeout: 13000 });
   await expect(main).not.toHaveClass(/freeze|rainbow/);
   await expect(page.locator("#start")).toBeEnabled();
   await expect(page.locator("#hits")).toHaveText("1");

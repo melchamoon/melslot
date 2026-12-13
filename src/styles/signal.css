@@ -31,16 +31,7 @@
 }
 #signalLamp[data-light="victory"] {
   --lamp: #ffcb17;
-  background: linear-gradient(
-    110deg,
-    #ff2424,
-    #f8a000,
-    #00d976,
-    #007ff3,
-    #8032eb,
-    #ff00ba,
-    #ff2424
-  );
+  background: linear-gradient(#ffe69e, #dd7c00 46%, #b44600 51%, #ffb21b);
   text-shadow:
     0 0 0.6cqw #76004a,
     0 0.4cqw #350044;
@@ -64,13 +55,11 @@ main:has(#signalLamp:not([hidden])) .frame {
 main:has(#signalLamp[data-light="victory"]) .frame {
   background: linear-gradient(
     120deg,
-    #ff364e,
-    #ffdd2b,
-    #60ff91,
-    #18d5ff,
-    #745bff,
-    #ed31f4,
-    #ff203f
+    #b45a06,
+    #ffbd18,
+    #fff8cc,
+    #ffae15,
+    #a94800
   );
   box-shadow: 0 0 3cqw #ffdf42;
 }

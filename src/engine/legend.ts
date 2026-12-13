@@ -1,3 +1,4 @@
+import { roles } from "./rules.ts";
 import type { Role, Random, Spin, GameState } from "./types.ts";
 // Seven charged beats. Rare roles add another beat as well as a larger
 // minimum, while a second roll powers the later payout sequence.
@@ -58,8 +59,6 @@ export function rollLegend(s: GameState, spin: Spin, rng: Random) {
   if (s.mode === "legend") spin.value = legendNote(spin.role, rng());
   else {
     spin.value = extraNote(spin.role, rng());
-    // A wrong order can leave one or more medals unpaid. Only the actual
-    // last payout can use this trigger.
     if (s.left + spin.value <= 15) spin.repeat = rng() < 0.03125;
   }
 }
@@ -83,7 +82,7 @@ export function legendGain(s: GameState, spin: Spin) {
     }
     return false;
   }
-  s.left += spin.value - s.pay;
+  s.left += spin.value - roles[spin.role][1];
   return s.left <= 0;
 }
 export function validLegendRoll(s: GameState) {

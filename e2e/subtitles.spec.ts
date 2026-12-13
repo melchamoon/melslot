@@ -40,7 +40,7 @@ test("ミュートで筐体にセリフを出し、音の復帰とスキップ�
   await page.click('[data-clip="episode"]');
   await expect(page.locator("#caption")).toContainText("名前見て");
 });
-test("金7の掛け合いは音を出して遊ぶときも字幕を常時表示できる", async ({
+test("プレミアの掛け合いは音を出して遊ぶときも字幕を常時表示できる", async ({
   page,
 }, info) => {
   await page.goto("/");

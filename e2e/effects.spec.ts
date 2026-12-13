@@ -33,8 +33,8 @@ test("逆回転の途中でスキップしても再抽選なし。次のGで通�
   await expect(page.locator("#pay")).toHaveText("1");
   await expect(page.locator("#coins")).toHaveText("498");
   await expect(
-    page.locator("#reels .strip").first().locator("img"),
-  ).toHaveCount(25);
+    page.locator("#reels .rewinding").first().locator("img"),
+  ).toHaveCount(24);
   await shot(page, info.project, "rewind");
   await page.keyboard.press("Space");
   await page.keyboard.press("Space");
@@ -54,15 +54,17 @@ test("変換高確の表示、右下がりベルの払出と復帰", async ({ pa
   await finish(page);
   await page.reload();
   await expect(page.locator("#boost")).toContainText("34 G");
-  await expect(page.locator(".frame.common")).toBeVisible();
+  await expect(page.locator(".hit-lit")).toHaveCount(3);
   await expect(page.locator("#pay")).toHaveText("15");
   for (let i = 0; i < 3; i++)
     await expect(
       page.locator(".reel").nth(i).locator("img").nth(i),
     ).toHaveAttribute("src", /bell\.png$/);
+  await expect(page.locator(".hit-lit img")).toHaveCount(3);
+  await expect(page.locator("#event")).not.toContainText("ベル");
   await shot(page, info.project, "slope");
   await page.click("#start");
-  await expect(page.locator(".frame.common")).toHaveCount(0);
+  await expect(page.locator(".hit-lit")).toHaveCount(0);
 });
 test("リールロックが停止ごとに昇格し再読込後も第三停止で開幕", async ({
   page,

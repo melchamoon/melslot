@@ -107,8 +107,6 @@ function scoreMovie(cues: MovieCues) {
       const [at, cue] = cues[cursor++];
       if (cue === "intro" || cue === "downbeat")
         cabinet.classList.remove("freeze");
-      if (cue === "downbeat" || cue === "award")
-        cabinet.classList.add("rainbow");
       // A busy phone may miss several frames at the first decode. A
       // spoken line remains relevant for its whole subtitle interval.
       // Keep short effects on the beat and never replay expired dialogue.
@@ -196,7 +194,16 @@ export function playMovie(
   film.src = asset("assets/" + clip + ".mp4");
   cabinet.classList.toggle(
     "rainbow",
-    ["live", "bonus", "encore"].includes(clip),
+    player === lcdFilm &&
+      [
+        "bonus",
+        "blue",
+        "premium",
+        "countdown",
+        "episode",
+        "double",
+        "legend",
+      ].includes(clip),
   );
   watchdog = setTimeout(
     endMovie,

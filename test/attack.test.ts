@@ -17,18 +17,21 @@ await test("青7を1万等分で検算し、7音の平均を385枚にする", ()
   assert.equal(s.coins, 497);
   assert.equal(s.games, 1);
 });
-await test("ダブルとエピソードの赤7だけが中・下2段揃う", () => {
+await test("ダブル・エピソード・カウントダウンの赤7は斜め2本でX字に揃う", () => {
   for (const flag of ["double", "episode", "bonus", "countdown"] as const) {
     const s = initial();
     start(s, flag, () => 0.9);
     for (const i of [2, 0, 1]) stop(s, i, 251);
     const at = (n: number) => s.positions.map((p, i) => strips[i][wrap(p + n)]);
-    assert.deepEqual(at(0), [0, 0, 0]);
-    assert.notDeepEqual(at(-1), [0, 0, 0]);
-    assert.equal(
-      at(1).every((id) => id === 0),
-      flag !== "bonus",
-    );
+    if (flag === "bonus") {
+      assert.deepEqual(at(0), [0, 0, 0]);
+      assert.notEqual(at(1)[1], 0);
+      assert.notEqual(at(-1)[1], 0);
+    } else {
+      assert.deepEqual(at(-1), [0, 1, 0]);
+      assert.deepEqual(at(0), [7, 0, 7]);
+      assert.deepEqual(at(1), [0, 1, 0]);
+    }
   }
 });
 await test("自然発生するカウントダウンと強制時の3種類の枚数", () => {

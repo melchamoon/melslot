@@ -20,7 +20,14 @@ import {
 import { readyForFinale } from "./results.ts";
 import { soloFor } from "./attack.ts";
 import { baseSkills, rushDraw, pointDraw } from "./rush.ts";
-import { land, navMiss } from "./reels.ts";
+import {
+  land,
+  strips,
+  stopCount,
+  completeReels,
+  homePositions,
+  homeCenters,
+} from "./reels.ts";
 import { defaultSetting, roles, isBonus, isRole, isFlag } from "./rules.ts";
 import { settle } from "./settlement.ts";
 export { roles, flags, symbols } from "./rules.ts";
@@ -40,8 +47,9 @@ export function initial(): GameState {
     common: false,
     mode: "normal",
     left: 0,
-    centers: [2, 0, 1],
-    positions: [1, 1, 1],
+    centers: homeCenters(),
+    positions: homePositions.slice(),
+    lastRole: "",
     replay: false,
     pay: 0,
     spin: null,
@@ -114,17 +122,12 @@ function draw(mode: Mode, r: number): Role {
   return "miss";
 }
 function resultCenters(role: Role, rng: Random) {
-  if (role === "strong") return [5, 2, 5];
-  const id = roles[role][2];
-  if (id !== undefined) return [id, id, id];
-  const a = Math.floor(rng() * 8),
-    b = Math.floor(rng() * 8),
-    c = Math.floor(rng() * 8);
-  return [
-    a,
-    b,
-    (a === b && b === c) || (a === 5 && b === 2 && c === 5) ? (c + 1) % 8 : c,
-  ];
+  // Preserve the three independent reel draws on a miss. Only the stop
+  // timing changes the displayed positions, never a subsequent lottery.
+  if (role === "miss")
+    return strips.map((row) => row[Math.floor(rng() * stopCount)]);
+  const id = roles[role][2] ?? 0;
+  return [id, id, id];
 }
 export function maxBet(s: GameState) {
   if (s.spin || s.bet || s.replay || s.coins < 3 || s.attack) return false;
@@ -155,6 +158,7 @@ export function start(
   s.message = "";
   s.lastClip = "";
   s.common = false;
+  s.lastRole = "";
   if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
   if (force) s.forced++;
   let role = force && isRole(force) ? force : draw(s.mode, rng());
@@ -185,7 +189,7 @@ export function start(
   } else if (s.mode === "normal") event = direct(s, rng) ? "at" : "";
   else if (s.mode === "cz" || s.mode === "extra") event = passage(s, role, rng);
   else event = "";
-  // 通常の金7の一部と上位CZ成功時の一部で専用の7Gへ。
+  // 通常のプレミアの一部と上位CZ成功時の一部で専用の7Gへ。
   if (
     !force &&
     ((event === "premium" && rng() < 0.125) ||
@@ -261,11 +265,10 @@ export function start(
 export function stop(s: GameState, i: number, elapsed?: number) {
   const spin = s.spin;
   if (!spin || ![0, 1, 2].includes(i) || spin.stopped.includes(i)) return false;
-  if (Number.isFinite(elapsed) || spin.common || navMiss(spin, i))
-    land(s, i, elapsed ?? 0);
-  s.centers[i] = spin.centers[i];
+  land(s, i, elapsed);
   spin.stopped.push(i);
   if (spin.stopped.length !== 3) return true;
+  s.lastRole = completeReels(s, spin);
   s.spin = null;
   s.games++;
   const result = beforeStop(s, spin);

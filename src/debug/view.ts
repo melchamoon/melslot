@@ -1,6 +1,7 @@
 import { clips } from "../collection.ts";
 import { asset } from "../files.ts";
-import { flags, symbols } from "../engine/rules.ts";
+import { symbolSource } from "../symbols.ts";
+import { flags } from "../engine/rules.ts";
 import type { Flag } from "../engine/types.ts";
 import type { Film } from "../movie.ts";
 import { limits, pauses } from "./preferences.ts";
@@ -89,7 +90,7 @@ function forcePane() {
           '<button data-demo="' +
           flag +
           '"><img alt="" src="' +
-          asset("assets/reels/" + symbols[id] + ".png") +
+          symbolSource(id) +
           '">' +
           label +
           "</button>",
@@ -128,7 +129,7 @@ function autoPane() {
 }
 
 const extras = {
-  aim: "7を狙え",
+  aim: "ターゲット演出",
   "stage-drum": "ドラム背景",
   "stage-guitar": "ギター背景",
   "stage-duo": "合奏背景",

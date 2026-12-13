@@ -71,3 +71,27 @@ await test("演出図鑑は第三停止でのみ解禁し、直撃時の中間�
   store.setItem(key, JSON.stringify({ s: { ...s, movies: undefined } }));
   assert.deepEqual(restore(store)?.s.movies, { blue: 1 });
 });
+
+await test("旧21コマの第2停止から赤7のダブルを再抽選・再投入せずに復帰", () => {
+  const store = memory();
+  const s = initial();
+  start(s, "double", () => 0.9);
+  stop(s, 2);
+  stop(s, 0);
+  const old = { ...snapshot(s) };
+  Reflect.deleteProperty(s, "lastRole");
+  s.positions = [6, 20, 4];
+  s.centers = [0, 5, 0];
+  s.spin!.centers = [0, 0, 0];
+  store.setItem(key, JSON.stringify(old));
+  const saved = restore(store)!.s;
+  assert.deepEqual(saved.spin?.stopped, [2, 0]);
+  assert.equal(saved.coins, 497);
+  assert.equal(saved.games, 0);
+  assert.equal(stop(saved, 0), false);
+  stop(saved, 1);
+  assert.deepEqual(saved.positions, [7, 7, 7]);
+  assert.equal(saved.hits, 1);
+  assert.equal(saved.games, 1);
+  assert.equal(saved.coins, 497);
+});

@@ -72,7 +72,7 @@ await test("前半は残数を維持し後半は10Gに戻す", () => {
   for (let i = 0; i < 10; i++) round(s, "miss");
   assert.equal(s.mode, "normal");
 });
-await test("ナビミス時の払い出しは1枚", () => {
+await test("ナビミスは今回の払出のみ失い、ATの進行には影響しない", () => {
   const s = initial();
   round(s, "at");
   start(s, "bell", () => 0.1);
@@ -80,8 +80,8 @@ await test("ナビミス時の払い出しは1枚", () => {
   stop(s, b);
   stop(s, a);
   stop(s, c);
-  assert.equal(s.pay, 1);
-  assert.equal(s.left, 99);
+  assert.equal(s.pay, 0);
+  assert.equal(s.left, 85);
 });
 await test("1000ptから上位CZを経て上位AT、虹の再セット", () => {
   const s = initial();

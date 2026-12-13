@@ -3,7 +3,7 @@ import type { GameState } from "./engine/types.ts";
 import { showDrive } from "./drive.ts";
 import { latest } from "./engine/results.ts";
 import { level, parts } from "./engine/rush.ts";
-import { symbols } from "./engine/game.ts";
+import { symbolSource } from "./symbols.ts";
 import { asset } from "./files.ts";
 import { cues as cityCues, place, chapterIndex } from "./story.ts";
 const screen = element(".lcd");
@@ -13,7 +13,7 @@ const meter = $("points");
 const hold = $("hold");
 for (let i = 0; i < 4; i++) {
   const image = new Image();
-  image.src = asset("assets/reels/" + symbols[[6, 2, 4, 5][i]] + ".png");
+  image.src = symbolSource([6, 2, 4, 7][i]);
   image.alt = "";
   lamps[i].replaceChildren(image);
 }
@@ -103,13 +103,6 @@ const lines = {
 function showAttack(s: GameState) {
   const attack = $("attack");
   attack.hidden = !s.attack;
-  cabinet.classList.toggle(
-    "two-lines",
-    !s.spin &&
-      ["double", "episode"].includes(s.bonusType) &&
-      s.centers.every((n) => n === 0) &&
-      s.mode === "bonus",
-  );
   if (!s.attack) {
     attack.removeAttribute("data-current");
     return;
@@ -161,11 +154,6 @@ export function setScene(s: GameState) {
   const stamp = $("stamp");
   stamp.textContent =
     s.mode === "normal" && s.stamps !== null ? "♪ " + s.stamps + " / 12" : "";
-  cabinet.classList.toggle(
-    "win",
-    !s.spin && s.centers.every((n) => n === s.centers[0]) && s.games > 0,
-  );
-  const active = s.spin?.stopped.length || 0;
   const location = place(s);
   cabinet.dataset.location = s.mode === "normal" ? location : "";
   const cues =
@@ -196,11 +184,6 @@ export function setScene(s: GameState) {
         s.hold.left === 2 ? "ロングノーツをつなげ！" : "最後の一音、決めて！";
     else if (s.spin.nav) text = "数字の順に叩いて！";
     else if (s.spin.event === "premium") text = "……音が消えた？";
-    else if (
-      active === 2 &&
-      s.centers[s.spin.stopped[0]] === s.centers[s.spin.stopped[1]]
-    )
-      text = "ラストノーツ！";
     else if (s.mode === "legend") text = lines.legend[7 - s.left];
     else if (s.mode === "cz") text = cues[8 - s.left];
     else if (s.mode === "extra") text = extraLines[10 - s.left];

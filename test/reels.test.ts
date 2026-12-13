@@ -1,37 +1,90 @@
 import type { GameState } from "../src/engine/types.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { strips, period } from "../src/engine/reels.ts";
+import { strips, period, wrap, stopCount } from "../src/engine/reels.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
-await test("21コマの全リールに全図柄がある", () => {
-  for (const strip of strips) {
-    assert.equal(strip.length, 21);
-    assert.equal(new Set(strip).size, 8);
+
+await test("配列表の20番から01番。金7を足さず、3本で10種類", () => {
+  const names = "赤鈴桜青瓜黒再花茶塔";
+  assert.deepEqual(
+    strips.map((strip) => strip.map((i) => names[i]).join("")),
+    [
+      "再青茶瓜鈴再赤花赤鈴再塔花瓜鈴再黒桜瓜鈴",
+      "再塔花鈴茶再鈴赤鈴瓜再塔黒鈴瓜再鈴青鈴茶",
+      "鈴黒花瓜再鈴赤花赤再鈴茶花瓜再鈴青花瓜再",
+    ],
+  );
+  assert.equal(new Set(strips.flat()).size, 10);
+  assert.equal(stopCount, 20);
+  assert.equal(wrap(-1), 19);
+  assert.equal(wrap(20), 0);
+});
+
+const orders = ["012", "021", "102", "120", "201", "210"];
+const at = (s: GameState, rows: number[]) =>
+  s.positions.map((p, i) => strips[i][wrap(p + rows[i])]);
+function checkMiss(s: GameState) {
+  for (const line of [
+    [-1, -1, -1],
+    [0, 0, 0],
+    [1, 1, 1],
+    [-1, 0, 1],
+    [1, 0, -1],
+  ]) {
+    const ids = at(s, line);
+    assert.notEqual(ids[0], 2);
+    assert.notEqual(ids[0], 4);
+    assert(new Set(ids).size > 1);
+  }
+  assert.notDeepEqual(s.centers, [6, 6, 7]);
+  assert.notDeepEqual(s.centers, [1, 4, 5]);
+}
+
+await test("全停止順、各20コマの独立した停止入力でハズレが入賞形にならない", () => {
+  const s = initial();
+  const times = Array.from(
+    { length: stopCount },
+    (_, i) => ((i + 0.5) * period) / stopCount,
+  );
+  for (const order of orders) {
+    for (const a of times)
+      for (const b of times)
+        for (const c of times) {
+          s.coins = 500;
+          s.since = 0;
+          start(s, "miss", () => 0.99);
+          const input = [a, b, c];
+          for (const digit of order)
+            stop(s, Number(digit), input[Number(digit)]);
+          assert.deepEqual(s.centers, at(s, [0, 0, 0]));
+          checkMiss(s);
+        }
   }
 });
-await test("ハズレを同時押ししても成立役なし、当選時は引き込み", () => {
-  for (let frame = 0; frame < 21; frame++) {
-    const s = initial();
-    for (const role of ["miss", "bell", "strong", "replay"] as const) {
-      start(s, role, () => 0.9);
-      for (const i of [1, 0, 2]) stop(s, i, (frame * period) / 21);
-      assert.deepEqual(
-        s.centers,
-        s.positions.map((pos, i) => strips[i][pos]),
-      );
-      if (role === "miss") {
-        assert(new Set(s.centers).size > 1);
-        assert.notDeepEqual(s.centers, [5, 2, 5]);
-      } else if (role === "strong") assert.deepEqual(s.centers, [5, 2, 5]);
-      else assert(s.centers.every((n) => n === s.centers[0]));
+await test("各役の停止形と払出が停止順によらず一致する", () => {
+  for (const [flag, positions, pay] of [
+    ["cherry", [16, 10, 5], 2],
+    ["chance", [15, 0, 2], 1],
+    ["strong", [16, 10, 6], 1],
+    ["melon", [14, 14, 2], 5],
+    ["blue", [1, 17, 16], 0],
+  ] as const) {
+    for (const order of orders) {
+      const s = initial();
+      start(s, flag, () => 0.9);
+      for (const digit of order) stop(s, Number(digit));
+      assert.deepEqual(s.positions, positions);
+      assert.deepEqual(s.centers, at(s, [0, 0, 0]));
+      assert.equal(s.pay, pay);
+      assert.equal(s.lastRole, flag);
     }
   }
 });
-await test("ナビ順に違反したリールは中段と右下がりの両ラインでベルを外す", () => {
-  const orders = ["012", "021", "102", "120", "201", "210"];
+
+await test("ナビ順に違反したリールは横3本と斜め2本で入賞を外す", () => {
   for (let i = 0; i < 6; i++) {
     for (const sequence of orders)
-      for (let pos = 0; pos < 21; pos++) {
+      for (let pos = 0; pos < stopCount; pos++) {
         const s: GameState = {
           ...initial(),
           mode: "bonus",
@@ -41,20 +94,119 @@ await test("ナビ順に違反したリールは中段と右下がりの両ラ�
         start(s, "bell", () => (i + 0.5) / 6);
         assert.equal(s.spin!.nav!.join(""), orders[i]);
         for (const index of sequence)
-          stop(s, Number(index), ((pos + 0.5) * period) / 21);
+          stop(s, Number(index), ((pos + 0.5) * period) / stopCount);
         const win = sequence === orders[i];
-        assert.equal(s.pay, win ? 15 : 1);
+        assert.equal(s.pay, win ? 15 : 0);
         assert.equal(
-          s.centers.every((v) => v === 1),
+          at(s, [-1, -1, -1]).every((v) => v === 1),
           win,
         );
         assert.equal(s.meters[1].mistakes, Number(!win));
-        if (!win) {
-          assert(new Set(s.centers).size > 1);
-          assert(
-            !s.positions.every((p, j) => strips[j][(p + j + 20) % 21] === 1),
+        assert.equal(s.lastRole, win ? "bell" : "miss");
+        if (!win) checkMiss(s);
+      }
+  }
+});
+
+function assertWindow(s: GameState, melon: boolean, settled: number[]) {
+  const ids = (i: number) =>
+    [-1, 0, 1].map((r) => strips[i][wrap(s.positions[i] + r)]);
+  if (!melon && settled.includes(0)) assert(!ids(0).includes(4));
+  const sevens = settled.filter((i) => ids(i).some((v) => v === 0 || v === 3));
+  assert.ok(sevens.length <= 1, "確定前に2本のリールに7が見えている");
+}
+await test("第1停止から第3停止まで非成立のスイカと7のテンパイを出さない", () => {
+  for (const flag of [
+    "bell",
+    "replay",
+    "cherry",
+    "melon",
+    "chance",
+    "strong",
+    "miss",
+    "common",
+    "bonus",
+    "blue",
+    "premium",
+    "double",
+  ] as const)
+    for (const order of orders)
+      for (let k = 0; k < stopCount; k++) {
+        const s = initial();
+        start(s, flag, () => 0.91);
+        const spin = s.spin!;
+        for (const n of order) {
+          stop(s, Number(n), k * 90);
+          if (!spin.revealFrom) assertWindow(s, flag === "melon", spin.stopped);
+        }
+        if (spin.revealFrom) {
+          assertWindow(
+            { ...s, positions: spin.revealFrom },
+            false,
+            spin.stopped,
           );
+          assert.equal(s.hits, 1);
+          assert.equal(s.lastRole, flag);
         }
       }
+});
+await test("スイカとBARは止めた位置から4コマまで引き込む。目押しは払出以外を変えない", () => {
+  for (const flag of ["melon", "cherry"] as const) {
+    for (const mode of ["normal", "rush", "cz", "bonus", "legend"] as const) {
+      const a = initial();
+      if (mode === "legend") {
+        start(a, "legend", () => 0.4);
+        for (const i of [0, 1, 2]) stop(a, i);
+      } else if (mode === "rush") {
+        a.mode = "rush";
+        a.left = 30;
+        a.phase = "main";
+        a.track = flag === "melon" ? "guitar" : "drum";
+      } else if (mode === "bonus") {
+        a.mode = "bonus";
+        a.bonusType = "bonus";
+        a.left = 75;
+      } else if (mode === "cz") {
+        a.mode = "cz";
+        a.left = 7;
+      } else a.boost = 15;
+      a.positions = flag === "melon" ? [14, 14, 2] : [16, 10, 5];
+      a.centers = at(a, [0, 0, 0]);
+      const results = [0, 4, 5].map((gap) => {
+        const s = structuredClone(a);
+        start(s, flag, () => 0.13);
+        const times = [(20 - gap) * 90 + 10, 1810, 1810];
+        // For watermelon, the next left target is only 5 stops away.
+        // Offset the middle instead to place it in the 10-stop gap.
+        if (flag === "melon") {
+          times[0] = 1810;
+          times[1] = (20 - gap) * 90 + 10;
+        }
+        for (const i of [2, 0, 1]) stop(s, i, times[i]);
+        return s;
+      });
+      const [perfect, pulled, failed] = results;
+      assert.deepEqual(perfect, pulled);
+      assert.equal(perfect.pay, flag === "melon" ? 5 : 2);
+      assert.equal(failed.pay, 0);
+      assert.equal(failed.lastRole, "miss");
+      assert.equal(perfect.coins - failed.coins, perfect.pay);
+      for (const key of [
+        "mode",
+        "left",
+        "hold",
+        "skills",
+        "points",
+        "legend",
+        "cue",
+        "passed",
+        "boost",
+        "lastClip",
+        "since",
+      ] as const)
+        assert.deepEqual(failed[key], perfect[key]);
+      if (mode === "normal") assert.equal(failed.cue?.prize, "cz");
+      if (mode === "rush") assert(failed.hold);
+    }
   }
 });

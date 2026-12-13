@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 96">
+  <defs>
+    <linearGradient id="petal" x2="0" y2="1">
+      <stop stop-color="#ffdeff"/>
+      <stop offset=".28" stop-color="#ff4bb3"/>
+      <stop offset=".56" stop-color="#f70070"/>
+      <stop offset="1" stop-color="#980254"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff9c1"/>
+      <stop offset=".38" stop-color="#ffb20f"/>
+      <stop offset=".57" stop-color="#fff19a"/>
+      <stop offset="1" stop-color="#d35b0c"/>
+    </linearGradient>
+    <g id="wing" stroke-linejoin="round">
+      <path d="M75 80Q32 90 17 57L32 63Q9 49 3 16L24 33L21 15Q56 29 75 80Z" fill="url(#gold)" stroke="#79234e" stroke-width="4"/>
+      <path d="M67 75Q42 40 29 35L48 62L14 34Q27 62 67 75Z" fill="#ec0078"/>
+      <path d="M47 22Q55 11 49 7Q71 9 75 34L76 66Q27 61 27 20Q41 21 47 30Z" fill="url(#petal)" stroke="#8a0751" stroke-width="4"/>
+      <path d="M37 30L67 53L56 16Q70 29 72 60Q52 54 37 30Z" fill="#ff9cd9"/>
+      <path d="M72 54Q39 40 26 64Q44 61 40 82Q62 82 76 64Z" fill="url(#petal)" stroke="#9a0147" stroke-width="4"/>
+      <path d="M43 60L70 54L47 72Z" fill="#ffe3ee"/>
+    </g>
+  </defs>
+  <use href="#wing"/>
+  <use href="#wing" transform="translate(156) scale(-1 1)"/>
+  <path d="M78 4Q87 22 101 32L94 64L78 92L62 64L55 32Q69 22 78 4Z" fill="url(#petal)" stroke="#810057" stroke-width="4"/>
+  <path d="M78 20L85 42L107 49L85 57L78 81L71 57L49 49L71 42Z" fill="url(#gold)" stroke="#9e1754" stroke-width="3"/>
+  <path d="M78 34L82 46L94 49L82 53L78 66L74 53L62 49L74 46Z" fill="white"/>
+</svg>

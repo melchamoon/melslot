@@ -325,26 +325,6 @@ em {
   );
   box-shadow: inset 0 0 2cqw #27184555;
 }
-.reel img {
-  width: 100%;
-  height: 33.3333%;
-  display: block;
-  object-fit: contain;
-  padding: 0.7cqw;
-  pointer-events: none;
-}
-.strip {
-  height: 100%;
-}
-.spinning .strip {
-  animation: spin 0.75s linear infinite;
-  filter: blur(0.5cqw);
-}
-@keyframes spin {
-  from {
-    transform: translateY(-700%);
-  }
-}
 .stops {
   height: 27cqw;
   background:

@@ -16,7 +16,9 @@ import { validScores } from "./chart.ts";
 import { validLive, validSummary } from "./engine/results.ts";
 import { validAttack } from "./engine/attack.ts";
 import { library } from "./collection.ts";
-import { initial, roles } from "./engine/game.ts";
+import { initial, roles, symbols } from "./engine/game.ts";
+import { restoreReels } from "./engine/reels.ts";
+import { isRole } from "./engine/rules.ts";
 export const key = "melslot.v1";
 // Only literal booleans may enable options in imported JSON.
 const enabled = (v: unknown) => v === true;
@@ -26,7 +28,9 @@ const uint = (n: unknown): n is number =>
   typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
 function centers(ids: unknown) {
   return (
-    Array.isArray(ids) && ids.length === 3 && ids.every((n) => uint(n) && n < 8)
+    Array.isArray(ids) &&
+    ids.length === 3 &&
+    ids.every((n) => uint(n) && n < symbols.length)
   );
 }
 function order(ids: unknown) {
@@ -263,12 +267,13 @@ function normalize(saved: Snapshot): Snapshot {
     )
   )
     s.history = [];
-  if (!(
-    Array.isArray(s.positions) &&
-    s.positions.length === 3 &&
-    s.positions.every((n) => uint(n) && n < 21)
-  ))
-    s.positions = initial().positions;
+  if (
+    s.message === "共通ベル" ||
+    Object.values(roles).some((r) => r[0] === s.message)
+  )
+    s.message = "";
+  if (!isRole(s.lastRole)) s.lastRole = "";
+  restoreReels(s, !Object.hasOwn(saved.s, "lastRole"));
   if (!["drum", "guitar"].includes(s.track)) s.track = "drum";
   if (!record(s.records)) s.records = {};
   for (const instrument of ["drum", "guitar"] as const) {

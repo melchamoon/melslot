@@ -3,8 +3,7 @@ import { $ } from "./dom.ts";
 import type { Action, Dialog } from "./dom.ts";
 import type { Meter, GameState } from "./engine/types.ts";
 import { emptyMeter, totalMeter } from "./engine/counters.ts";
-import { asset } from "./files.ts";
-import { symbols } from "./engine/game.ts";
+import { symbolSource } from "./symbols.ts";
 
 const number = (v: number) => v.toLocaleString("ja-JP");
 const ratio = (games: number, total: number) =>
@@ -27,9 +26,7 @@ function table(head: string[], entries: (string | number | undefined)[][]) {
         ([label, total, rate, image]) =>
           '<tr><th scope="row">' +
           (image != null
-            ? '<img alt="" src="' +
-              asset("assets/reels/" + symbols[Number(image)] + ".png") +
-              '">'
+            ? '<img alt="" src="' + symbolSource(Number(image)) + '">'
             : "") +
           label +
           "</th><td>" +
@@ -62,9 +59,9 @@ function report(r: Meter, s: GameState) {
     ["リプレイ", r.replay, 6],
     ["チェリー", r.cherry, 2],
     ["スイカ", r.melon, 4],
-    ["チャンス目", r.chance, 5],
-    ["強チャンス目", r.strong, 5],
-    ["金7", r.gold, 7],
+    ["チャンス目", r.chance, 7],
+    ["強チャンス目", r.strong, 2],
+    ["プレミア", r.gold, 0],
     ["ハズレ", r.miss],
   ];
   if (r.seven) normalRates.push(["赤・青7", r.seven, 0]);

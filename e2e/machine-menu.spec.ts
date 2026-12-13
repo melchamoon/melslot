@@ -1,6 +1,6 @@
 import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
-test("設定内でジャンプ・各21コマの配列を表示し、動画ボタンから1回だけ予約", async ({
+test("設定内でジャンプ・各20コマの配列を表示し、動画ボタンから1回だけ予約", async ({
   page,
 }, info) => {
   await page.goto("/");
@@ -11,7 +11,7 @@ test("設定内でジャンプ・各21コマの配列を表示し、動画ボタ
     path: "test-results/" + info.project.name + "/machine.png",
   });
   await page.click("#stripGuide");
-  await expect(page.locator(".strip-layout img")).toHaveCount(63);
+  await expect(page.locator(".strip-layout img")).toHaveCount(60);
   await expect(page.locator(".centerCell")).toHaveCount(3);
   await page.screenshot({
     path: "test-results/" + info.project.name + "/strips.png",
@@ -35,7 +35,13 @@ test("設定内でジャンプ・各21コマの配列を表示し、動画ボタ
   await expect(page.locator("#force")).toHaveValue("");
   await page.click("#stripGuide");
   await expect(page.locator(".centerCell")).toHaveCount(1);
-  await expect(page.locator(".centerCell img")).toHaveAttribute("alt", /金7/);
+  const source = await page
+    .locator(".reel")
+    .nth(1)
+    .locator("img")
+    .nth(1)
+    .getAttribute("src");
+  await expect(page.locator(".centerCell img")).toHaveAttribute("src", source!);
   await page.keyboard.press("Escape");
   await page.keyboard.press("1");
   await page.keyboard.press("3");

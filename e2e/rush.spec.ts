@@ -26,6 +26,6 @@ test("HOLD中の残りゲーム数と昇格をリロード後も維持", async (
   });
   await step("miss");
   await page.click(".lcd video");
-  await expect(page.locator("#stage")).toHaveText("ダブルボーナス");
+  await expect(page.locator("#stage")).toHaveText("W BONUS");
   await expect(page.locator("#hold")).toBeHidden();
 });

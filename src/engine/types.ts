@@ -75,6 +75,7 @@ export interface Spin {
   event: Outcome;
   centers: number[];
   stopped: number[];
+  revealFrom?: number[];
   nav: number[] | null;
   track: Instrument;
   rush: RushDraw | null;
@@ -98,6 +99,7 @@ interface Performance extends Record<Grade, number> {
 interface Live extends Performance {
   game: number;
   anchor: number;
+  missed?: number;
   spent: number;
   best: number;
   longest: number;
@@ -151,6 +153,7 @@ export interface GameState extends Preferences {
   left: number;
   centers: number[];
   positions: number[];
+  lastRole: Role | "";
   replay: boolean;
   pay: number;
   spin: Spin | null;

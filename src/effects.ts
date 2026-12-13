@@ -1,8 +1,7 @@
 import { element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
-import { asset } from "./files.ts";
-import { symbols } from "./engine/game.ts";
-import { position, strips, wrap } from "./engine/reels.ts";
+import { makeStrip } from "./reel-view.ts";
+import { stopCount, wrap } from "./engine/reels.ts";
 import { movieScore } from "./audio.ts";
 
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -25,55 +24,62 @@ function brake(stage: number) {
   wheel.classList.add("brake");
   timer = setTimeout(unlockReels, stage === 3 ? 460 : 190);
 }
+let glowTimer: ReturnType<typeof setTimeout>;
 function cancelReverse() {
-  if (!rolling) return;
-  for (const { strip, move } of rolling) {
+  clearTimeout(glowTimer);
+  frame.classList.remove("reverse", "awarded", "flash");
+  for (const { strip, move } of rolling ?? []) {
     move.cancel();
-    while (strip.children.length > 4) strip.lastElementChild!.remove();
+    strip.remove();
   }
   rolling = null;
-  frame.classList.remove("reverse");
 }
-export function reverse(s: GameState) {
-  if (s.moviesMode !== "all" || motion.matches) return;
+export function reverse(s: GameState, from?: number[], award = false) {
   cancelReverse();
-  movieScore("scratch");
+  frame.classList.add(award ? "awarded" : "flash");
+  glowTimer = setTimeout(cancelReverse, award ? 3100 : 1720);
+  if (motion.matches) return;
+  if (s.moviesMode !== "off") movieScore("scratch");
   frame.classList.add("reverse");
-  // Run each physical 21-stop strip one revolution backwards, returning to
-  // the awarded symbols. Never perform another draw or change credits.
+  // The logical outcome has already been saved. Scroll a second, disposable
+  // strip from the actual last stop to the final position, then uncover it.
   rolling = [...wheel.children].map((el, i) => {
-    const strip = element(".strip", el);
-    strip.classList.remove("land");
-    const pos = position(s, i);
-    for (let row = 3; row < 24; row++) {
-      const img = new Image();
-      img.alt = "";
-      img.src = asset(
-        "assets/reels/" + symbols[strips[i][wrap(pos + row)]] + ".png",
-      );
-      strip.append(img);
-    }
+    const end = s.positions[i],
+      start = from?.[i] ?? end;
+    const steps = stopCount + wrap(end - start);
+    const strip = makeStrip(i, start, steps);
+    strip.classList.add("rewinding");
+    strip.setAttribute("aria-hidden", "true");
+    el.append(strip);
+    const distance = (-100 * steps) / 3;
     const move = strip.animate(
       [
-        { transform: "translateY(0)", filter: "blur(0)", offset: 0 },
-        { transform: "translateY(-16%)", offset: 0.13 },
-        { transform: "translateY(-649%)", filter: "blur(2px)", offset: 0.8 },
-        { transform: "translateY(-703%)", filter: "blur(0)", offset: 0.95 },
-        { transform: "translateY(-700%)", offset: 1 },
+        { transform: "translateY(0)", offset: 0 },
+        { transform: "translateY(4%)", offset: 0.08 },
+        {
+          transform: "translateY(" + (distance + 60) + "%)",
+          filter: "blur(2px)",
+          offset: 0.76,
+        },
+        {
+          transform: "translateY(" + (distance - 4) + "%)",
+          filter: "none",
+          offset: 0.94,
+        },
+        { transform: "translateY(" + distance + "%)", offset: 1 },
       ],
-      { duration: 850 + i * 125, fill: "forwards" },
+      { duration: 860 + i * 155, fill: "forwards", easing: "ease-in-out" },
     );
+    move.onfinish = () => {
+      strip.remove();
+      if (i === 2) frame.classList.remove("reverse");
+    };
     return { strip, move };
   });
-  const group = rolling;
-  group[2].move.onfinish = () => {
-    if (group === rolling) cancelReverse();
-  };
 }
 export function showMotion(s: GameState) {
   if (s.spin || s.bet || element(HTMLDialogElement, "#panel").open)
     cancelReverse();
-  frame.classList.toggle("common", s.common && !s.spin && !s.bet);
   const normal = s.mode === "normal";
   boost.hidden = !normal || !s.boost || s.secret;
   if (!boost.hidden) boost.lastElementChild!.textContent = s.boost + " G";

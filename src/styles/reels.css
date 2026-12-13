@@ -1,0 +1,195 @@
+.strip {
+  height: 100%;
+}
+.strip.rewinding {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+}
+.cell {
+  height: calc(100% / 3);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  position: relative;
+}
+.cell img {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 0.25cqw;
+  pointer-events: none;
+}
+.spinning .strip {
+  animation: spin 0.75s linear infinite;
+  filter: blur(0.35cqw);
+  will-change: transform;
+}
+@keyframes spin {
+  from {
+    transform: translateY(var(--turn));
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.spinning.aiming .strip {
+  filter: none;
+}
+.aiming .cell:not(.target-lit) img {
+  filter: blur(0.4cqw) saturate(0.36);
+}
+.paid .cell:not(.hit-lit):after,
+.aiming .cell:not(.target-lit):after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #06143986;
+}
+.aiming .cell:not(.target-lit):after {
+  background: #08153366;
+}
+.cell:is(.target-lit, .caught, .hit-lit) {
+  background: radial-gradient(ellipse, #fff 33%, #fffdda 72%, #ffba1d);
+  box-shadow:
+    inset 0 0 0 0.42cqw #f39816,
+    inset 0 0 1.4cqw #ffd61b;
+}
+.cell:is(.target-lit, .caught, .hit-lit) img {
+  filter: drop-shadow(0 0 0.7cqw #ffe600) brightness(1.09) saturate(1.18);
+}
+.cell.hit-lit:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+      110deg,
+      transparent 28%,
+      #fff9 48%,
+      transparent 67%
+    )
+    165% 0 / 290% 100%;
+  animation: glint 0.88s ease-out 3;
+}
+@keyframes glint {
+  to {
+    background-position: -55% 0;
+  }
+}
+#aim:not([hidden]) {
+  pointer-events: none;
+  position: absolute;
+  inset: auto 0 4%;
+  display: flex;
+  justify-content: center;
+  z-index: 4;
+  animation: aimIn 0.19s ease-out;
+}
+@keyframes aimIn {
+  from {
+    transform: translateY(18%);
+    opacity: 0.76;
+  }
+}
+#aim strong {
+  display: flex;
+  align-items: center;
+  gap: 1.7cqw;
+  padding: 0.5cqw 4cqw 0.5cqw 1cqw;
+  font: italic 1000 5.1cqw/1.2 sans-serif;
+  color: #fff;
+  text-shadow: 0 0.4cqw 0.5cqw #541405;
+  background: linear-gradient(115deg, #a22505, #e44409, #8b140b);
+  border: 0.5cqw solid #ffde63;
+  border-radius: 1.3cqw;
+  box-shadow: 0 0.4cqw 2cqw #26091391;
+}
+#target {
+  width: 13cqw;
+  height: 8.5cqw;
+  background: white;
+  object-fit: contain;
+  border-radius: 1cqw;
+}
+.lcd:has(#aim:not([hidden])) :is(.lyric, h1) {
+  display: none;
+}
+.frame.flash,
+.frame.awarded {
+  background: #e9fcff;
+  box-shadow:
+    0 0 3cqw #16c0f9,
+    0 0 7cqw #16c0f990;
+}
+.frame.flash #reels:after,
+.frame.awarded #reels:after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(120deg, #0670aa77, #e6ffffc0, #23cdff77);
+  box-shadow: inset 0 0 1.6cqw 0.38cqw #afffff;
+  animation: reelBloom 1.6s ease-out forwards;
+}
+.frame.awarded,
+.frame.awarded #reels:after {
+  background: linear-gradient(
+    120deg,
+    #f60058,
+    #ffbf00,
+    #fefd53,
+    #2eff76,
+    #22ebfc,
+    #5350fa,
+    #f814df,
+    #ff1233
+  );
+  box-shadow:
+    0 0 2cqw #ff2299,
+    0 0 5cqw #ffda5387;
+}
+.frame.awarded #reels:after {
+  opacity: 0.41;
+  mix-blend-mode: hard-light;
+  animation: prism 1.5s linear 2;
+}
+@keyframes prism {
+  0% {
+    filter: hue-rotate(0);
+    opacity: 0.45;
+  }
+  45% {
+    opacity: 0.24;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    filter: hue-rotate(360deg);
+    opacity: 0.45;
+  }
+}
+@keyframes reelBloom {
+  0%,
+  60% {
+    opacity: 0;
+  }
+  18%,
+  78% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinning .strip {
+    filter: blur(0.25cqw);
+  }
+  .frame.flash #reels:after {
+    opacity: 0.2;
+  }
+}

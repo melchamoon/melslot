@@ -1,73 +1,183 @@
-import type { Spin, GameState } from "./types.ts";
-// Symbol indices follow rules.ts. The strip runs downwards, so the next
-// symbol to cross the payline is the one preceding the current index.
+import type { GameState, Role, Spin } from "./types.ts";
+import { isBonus } from "./rules.ts";
+
+// Physical order from the top of the guide (20) to the bottom (01).
+// A downward movement brings the preceding index to the centre.
 export const strips = [
-  [1, 2, 4, 5, 6, 1, 0, 0, 2, 1, 4, 5, 6, 1, 3, 4, 6, 2, 1, 7, 5],
-  [3, 0, 1, 4, 6, 5, 1, 2, 6, 0, 0, 1, 7, 2, 6, 5, 1, 4, 2, 1, 5],
-  [6, 1, 5, 4, 0, 0, 2, 2, 7, 1, 4, 6, 5, 1, 3, 2, 1, 6, 4, 5, 6],
+  [6, 3, 8, 4, 1, 6, 0, 7, 0, 1, 6, 9, 7, 4, 1, 6, 5, 2, 4, 1],
+  [6, 9, 7, 1, 8, 6, 1, 0, 1, 4, 6, 9, 5, 1, 4, 6, 1, 3, 1, 8],
+  [1, 5, 7, 4, 6, 1, 0, 7, 0, 6, 1, 8, 7, 4, 6, 1, 3, 7, 4, 6],
 ];
+export const stopCount = strips[0].length;
 export const period = 750;
-export const wrap = (n: number) => ((n % 21) + 21) % 21;
-export function navMiss(spin: Spin, i: number) {
-  return !!spin.nav && spin.nav[spin.stopped.length] !== i;
+export const wrap = (n: number) => ((n % stopCount) + stopCount) % stopCount;
+export const position = (s: GameState, i: number) => s.positions[i];
+export const crossed = (role: Role | "") =>
+  role === "double" || role === "episode";
+export const rows = [-1, 0, 1];
+export const symbolAt = (reel: number, center: number, row = 0) =>
+  strips[reel][wrap(center + row)];
+export function aimSymbol(role: Role, i: number) {
+  if (role === "melon") return 4;
+  return role === "cherry" && i === 0 ? 5 : null;
 }
-function falseWin(centers: number[]) {
-  return centers.every((v) => v === centers[0]) || centers.join() === "5,2,5";
+export function spinPeriod(spin: Spin, i: number) {
+  return aimSymbol(spin.role, i) === null ? period : 1800;
 }
-export function position(s: GameState, i: number) {
-  const last = s.positions?.[i];
-  return strips[i][last] === s.centers[i]
-    ? last
-    : strips[i].indexOf(s.centers[i]);
+
+// Row offsets within the three windows, in left to right order.
+const top = [-1, -1, -1],
+  middle = [0, 0, 0],
+  bottom = [1, 1, 1];
+const down = [-1, 0, 1],
+  up = [1, 0, -1];
+const lines = [top, middle, bottom, down, up];
+export function winningRows(role: Role | "", common: boolean, i: number) {
+  if (!role || role === "miss") return [];
+  if (crossed(role)) return i === 1 ? [0] : [-1, 1];
+  if (role === "melon" || common) return [down[i]];
+  if (role === "bell") return [-1];
+  if (role === "cherry") return i === 0 ? [1] : [];
+  if (role === "strong") return i === 0 ? [1] : i === 2 ? [0] : [];
+  return [0];
 }
-export function land(s: GameState, i: number, elapsed: number) {
+function falseWin(positions: number[]) {
+  return lines.some((line) => {
+    const [a, b, c] = line.map((r, i) => symbolAt(i, positions[i], r));
+    return (
+      (a === b && b === c) ||
+      (line === middle &&
+        ((a === 6 && b === 6 && c === 7) || (a === 1 && b === 4 && c === 5)))
+    );
+  });
+}
+function wrongOrder(spin: Spin, i: number) {
+  const { nav, stopped } = spin;
+  return (
+    !!nav && (nav[stopped.length] !== i || stopped.some((n, k) => nav[k] !== n))
+  );
+}
+const windows = strips.map((row, i) =>
+  row.map((_, p) => {
+    const view = rows.map((r) => symbolAt(i, p, r));
+    return {
+      seven: view.includes(0) || view.includes(3),
+      left: view.includes(2) || view.includes(4),
+    };
+  }),
+);
+
+// Preserve the actual stop timing for the two highlighted targets. The
+// automatic game driver (no time argument) models perfect play.
+const targets = {
+  cherry: [16, 10, 5],
+  melon: [14, 14, 2],
+  chance: [15, 0, 2],
+  strong: [16, 10, 6],
+};
+function preciseStop(role: "melon" | "cherry", i: number, from: number) {
+  const target = aimSymbol(role, i);
+  if (target === null) return targets[role][i];
+  const row = role === "melon" ? down[i] : 0;
+  for (let slide = 0; slide <= 4; slide++) {
+    const p = wrap(from - slide);
+    if (symbolAt(i, p, row) === target) return p;
+  }
+  // Deliberately lose the payline. Never manufacture a different win.
+  return role === "cherry" ? 15 : [10, 12, 11][i];
+}
+function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
+  const { role, stopped } = spin;
+  const from =
+    elapsed === undefined && role === "miss"
+      ? strips[i].indexOf(spin.centers[i])
+      : s.positions[i] -
+        Math.floor(((elapsed ?? 0) * stopCount) / spinPeriod(spin, i));
+  if (role === "strong" || role === "chance") return targets[role][i];
+  if (role === "melon" || role === "cherry")
+    return elapsed === undefined
+      ? targets[role][i]
+      : preciseStop(role, i, from);
+  const mistake = wrongOrder(spin, i);
+  const lose = role === "miss" || isBonus(role) || mistake;
+  const hasSeven = stopped.some((n) => windows[n][s.positions[n]].seven);
+  for (let slide = 0; slide < stopCount; slide++) {
+    const p = wrap(from - slide);
+    const window = windows[i][p];
+    if ((i === 0 && window.left) || (hasSeven && window.seven)) continue;
+    if (lose) {
+      if (stopped.length === 2) {
+        const candidate = s.positions.slice();
+        candidate[i] = p;
+        if (falseWin(candidate)) continue;
+      }
+    } else if (
+      role === "replay"
+        ? symbolAt(i, p) !== 6
+        : symbolAt(i, p, spin.common ? down[i] : -1) !== 1
+    )
+      continue;
+    return p;
+  }
+  throw Error("No legal stop for " + role);
+}
+function seat(s: GameState, i: number, p: number) {
+  s.positions[i] = p;
+  s.centers[i] = symbolAt(i, p);
+  if (s.spin) s.spin.centers[i] = s.centers[i];
+}
+export function land(s: GameState, i: number, elapsed?: number) {
+  if (s.spin) seat(s, i, stopIndex(s, s.spin, i, elapsed));
+}
+
+// An awarded seven is a presentation after all three stops. No player
+// timing or saved partial stop can cancel or expose the automatic reveal.
+export function completeReels(s: GameState, spin: Spin): Role {
+  const { role, nav } = spin;
+  if (isBonus(role)) {
+    spin.revealFrom = s.positions.slice();
+    const p = crossed(role)
+      ? [7, 7, 7]
+      : role === "blue"
+        ? [1, 17, 16]
+        : [6, 7, 6];
+    p.forEach((n, i) => seat(s, i, n));
+  }
+  if (nav && spin.stopped.some((n, i) => n !== nav[i])) return "miss";
+  if (role === "cherry" && symbolAt(0, s.positions[0], 1) !== 2) return "miss";
+  if (
+    role === "melon" &&
+    down.some((r, i) => symbolAt(i, s.positions[i], r) !== 4)
+  )
+    return "miss";
+  return role;
+}
+export const homePositions = [6, 0, 11];
+export const homeCenters = () => homePositions.map((p, i) => symbolAt(i, p));
+
+// Re-seat legacy saves without drawing, betting or recording a game.
+export function restoreReels(s: GameState, legacy: boolean) {
+  if (
+    !legacy &&
+    Array.isArray(s.positions) &&
+    s.positions.length === 3 &&
+    s.positions.every(
+      (p, i) =>
+        Number.isInteger(p) &&
+        p >= 0 &&
+        p < stopCount &&
+        symbolAt(i, p) === s.centers[i],
+    )
+  )
+    return;
+  s.positions = homePositions.slice();
+  s.centers = homeCenters();
   const spin = s.spin;
   if (!spin) return;
-  const strip = strips[i];
-  if (
-    spin.role === "double" ||
-    spin.role === "episode" ||
-    spin.role === "bonus"
-  ) {
-    // Offset the middle strip on a single red seven so only one row aligns.
-    s.positions[i] =
-      strip.findIndex((n, k) => n === 0 && strip[k + 1] === 0) +
-      (spin.role === "bonus" && i === 1 ? 1 : 0);
-    return;
-  }
-  const start = wrap(position(s, i) - Math.floor((elapsed * 21) / period));
-  for (let slide = 0; slide < 21; slide++) {
-    const index = wrap(start - slide);
-    const symbol = strip[index];
-    if (navMiss(spin, i)) {
-      // A broken order pays one medal. Stop the offending reel away
-      // from both the regular line and the common bell's diagonal.
-      if (symbol === 1 || strip[wrap(index + i - 1)] === 1) continue;
-      if (symbol === 5 || symbol === 2) continue;
-      if (
-        spin.stopped.length === 2 &&
-        spin.stopped.every((n) => spin.centers[n] === symbol)
-      )
-        continue;
-      spin.centers[i] = symbol;
-    } else if (spin.common) {
-      if (strip[wrap(index + i - 1)] !== 1) continue;
-      spin.centers[i] = symbol;
-    } else if (spin.role === "miss") {
-      const centers = spin.centers.slice();
-      centers[i] = symbol;
-      if (
-        spin.stopped.length === 2 &&
-        (falseWin(centers) ||
-          strips.every(
-            (row, k) =>
-              row[wrap((k === i ? index : s.positions[k]) + k - 1)] === 1,
-          ))
-      )
-        continue;
-      spin.centers[i] = symbol;
-    } else if (symbol !== spin.centers[i]) continue;
-    s.positions[i] = index;
-    return;
+  const order = spin.stopped;
+  spin.stopped = [];
+  for (const i of order) {
+    land(s, i);
+    spin.stopped.push(i);
   }
 }

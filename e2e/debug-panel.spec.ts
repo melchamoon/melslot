@@ -113,9 +113,16 @@ test("小画面では右下から開き、Esc・画面の回転・予約後に�
     await page.click("#debugClose");
     expect(await slot.boundingBox()).toEqual(rect);
   }
-  await page.click("#start");
-  await page.click("#start");
-  await page.click("#start");
+  await page
+    .locator(".reel")
+    .first()
+    .evaluate((reel) => {
+      // Start the normal game at index 6, stop on BAR at index 16.
+      const spin = reel.querySelector(".strip")!.getAnimations()[0];
+      spin.pause();
+      spin.currentTime = 945;
+    });
+  for (let i = 0; i < 3; i++) await page.click("#start");
   await expect(page.locator("#pay")).toHaveText("2");
   await page.reload();
   await openDebug(page, "draw");

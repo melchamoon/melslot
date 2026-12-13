@@ -93,15 +93,15 @@ await test("上位終了後は100Gの予告からのCZまで引き戻し有効�
     assert.equal(s.mode, win ? "bonus" : "normal");
   }
 });
-await test("6通りの押し順・全21コマで共通ベルを右下がりに引き込み、ハズレで再現しない", () => {
+await test("6通りの押し順・全20コマで共通ベルを右下がりに引き込み、ハズレで再現しない", () => {
   const slope = (s: GameState) =>
     s.positions.every((p, i) => strips[i][wrap(p + i - 1)] === 1);
   for (const order of ["012", "021", "102", "120", "201", "210"]) {
-    for (let n = 0; n < 21; n++) {
+    for (let n = 0; n < 20; n++) {
       const s = initial();
       for (const role of ["common", "miss", "bell", "miss"] as const) {
         start(s, role, () => 0.98);
-        for (const i of order) stop(s, Number(i), (n * 750) / 21);
+        for (const i of order) stop(s, Number(i), (n * 750) / 20);
         assert.equal(slope(s), role === "common");
         assert.equal(s.common, role === "common");
         assert.equal(s.pay, role === "miss" ? 0 : 15);

@@ -69,16 +69,14 @@ await test("すべての獲得段階と専用ボーナス中の上乗せ分布",
   assert.equal(extraNote("strong", 0.4999), 100);
   assert.equal(extraNote("chance", 0), 0);
 });
-await test("特化ゾーン再演はナビに従って払い出しが終了した時だけ", () => {
+await test("押し順ミスでも特化ゾーンの再演抽選を失わない", () => {
   const s = initial();
   round(s, "legend");
   for (let i = 0; i < 7; i++) round(s, "bell");
   s.left = 15;
   start(s, "bell", () => 0);
   for (const n of [1, 0, 2]) stop(s, n);
-  assert.equal(s.left, 14);
-  assert.equal(s.legends, 1);
-  round(s, "bell", 0.02);
+  assert.equal(s.pay, 0);
   assert.equal(s.left, 7);
   assert.equal(s.legends, 2);
   assert.equal(s.hits, 2);
@@ -87,7 +85,7 @@ await test("特化ゾーン再演はナビに従って払い出しが終了し�
   assert.equal(s.legend!.total, 0);
   assert.equal(s.movies.legend, 2);
 });
-await test("自然抽選の金7の一部と上位CZでの当選の一部から7Gに突入", () => {
+await test("自然抽選のプレミアの一部と上位CZでの当選の一部から7Gに突入", () => {
   const s = initial();
   round(s, "", 0);
   assert.equal(s.mode, "legend");

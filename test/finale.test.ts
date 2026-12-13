@@ -59,20 +59,19 @@ await test("差枚2400枚到達時は全額を消化してから再スタート�
   assert.equal(s.live!.anchor, liveNet(s));
   assert.equal(s.coins - s.loan, 3 + s.totalOut - s.totalIn);
 });
-await test("最後の1枚の押し順ミスでは発生せず、次の正しい払い出しで再判定", () => {
+await test("押し順を外してもフィナーレとその後の抽選を維持し、差枚は実払いで集計", () => {
   const s = initial();
   run(s, "countdown", 0.01);
   for (let i = 0; i < 199; i++) run(s, "bell");
   start(s, "bell", () => 0.003);
   assert(s.spin!.afterFinale);
   for (const i of [1, 0, 2]) stop(s, i);
-  assert.equal(liveNet(s), 2386);
-  assert.equal(s.left, 14);
-  assert.equal(s.mode, "bonus");
-  run(s, "bell");
-  assert.equal(liveNet(s), 2398);
-  assert.equal(s.lastClip, "encore");
-  assert.equal(s.movies.finale, undefined);
+  assert.equal(liveNet(s), 2385);
+  assert.equal(s.live!.anchor, 2400);
+  assert.equal(s.pay, 0);
+  assert.equal(s.mode, "legend");
+  assert.equal(s.lastClip, "finale");
+  assert.equal(s.movies.finale, 1);
 });
 await test("フィナーレの特化ゾーン抽選をレバーで決定し、再読込でも維持", () => {
   let s = initial();

@@ -4,6 +4,7 @@ import { strict as assert } from "node:assert";
 type Archive = Record<string, [mime: string, data: string]>;
 const mime: Record<string, string> = {
   ".png": "image/png",
+  ".svg": "image/svg+xml",
   ".jpg": "image/jpeg",
   ".webp": "image/webp",
   ".mp4": "video/mp4",
@@ -45,7 +46,7 @@ function unpack(assets: Archive, styles: string) {
 }
 // Keep the notices in the document itself when the HTML is copied alone.
 const notices = [
-  "8 reel symbols from https://github.com/melchamoon/melzon",
+  "7 reel symbols from https://github.com/melchamoon/melzon",
   readFileSync("dist/audio/voices.txt", "utf8"),
   readFileSync("dist/fonts/OFL.txt", "utf8"),
 ]

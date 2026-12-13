@@ -10,7 +10,12 @@ import type {
 } from "./types.ts";
 import { currentLegend, startLegend, legendGain } from "./legend.ts";
 import { settleNormal } from "./normal.ts";
-import { openLive, closeLive, liveNet, readyForFinale } from "./results.ts";
+import {
+  openLive,
+  closeLive,
+  qualifyingNet,
+  readyForFinale,
+} from "./results.ts";
 import { total } from "./attack.ts";
 import { baseSkills, settleHold, awardPoints } from "./rush.ts";
 import { roles, amounts, isBonus } from "./rules.ts";
@@ -150,8 +155,7 @@ function advanceRush(s: GameState) {
     s.message = "ラストフレーズ！";
   } else finishAT(s);
 }
-// Wait for the last actual payout, including extensions. A new threshold
-// starts at the settled net, so a loan or replay cannot trigger two endings.
+// Charge subsequent thresholds from the same nominal balance as the first.
 function playFinale(
   s: GameState,
   track: Instrument,
@@ -161,7 +165,7 @@ function playFinale(
     beginAT(s, track, true);
   if (!s.upper) s.top++;
   if (!s.live) throw new Error("Missing live at finale");
-  s.live.anchor = liveNet(s) ?? 0;
+  s.live.anchor = qualifyingNet(s);
   s.upper = true;
   s.skills = baseSkills();
   s.hold = null;
@@ -187,18 +191,18 @@ export function settle(s: GameState, spin: Spin) {
   const { event, role, track } = spin;
   const nav = spin.nav;
   const mistake = nav && spin.stopped.some((n, i) => n !== nav[i]);
-  s.pay = mistake ? 1 : roles[role][1];
+  const nominal = roles[role][1];
+  s.pay = s.lastRole === role ? nominal : 0;
   s.coins += s.pay;
   s.totalOut += s.pay;
   s.replay = role === "replay";
-  s.message = mistake ? "押し順ミス" : role === "miss" ? "" : roles[role][0];
-  if (spin.common) {
-    s.common = true;
-    s.message = "共通ベル";
-  }
+  s.message = mistake ? "押し順ミス" : "";
+  s.common = !!spin.common;
   if (s.mode === "normal" || s.mode === "cz") s.since++;
   else {
     s.earned += s.pay;
+    if (s.live && nominal > s.pay)
+      s.live.missed = (s.live.missed ?? 0) + nominal - s.pay;
     s.best = Math.max(s.best, s.earned);
   }
   if (s.mode === "rush" && settleHold(s, spin.rush)) return;
@@ -288,7 +292,7 @@ export function settle(s: GameState, spin: Spin) {
           s.mode = "rush";
           s.phase = "main";
           s.left = 50;
-          return announce(s, "premium", "上位ライブRUSH！");
+          return announce(s, "live", "上位ライブRUSH！");
         }
         if (s.passed || s.since >= (s.ceiling ?? 850))
           return beginAT(s, track, s.returning);
@@ -299,7 +303,7 @@ export function settle(s: GameState, spin: Spin) {
       } else if (s.passed && rare[role]) s.message = "PERFECT！";
       break;
     case "bonus":
-      s.left -= s.pay;
+      s.left -= nominal;
       if (s.bonusType !== "opening") {
         awardPoints(
           s,

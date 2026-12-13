@@ -17,9 +17,13 @@ export function openLive(s: GameState) {
 export function liveNet(s: GameState) {
   return s.live ? s.earned - (s.totalIn - s.live.spent) : null;
 }
+// Misses only affect the wallet and the displayed net.
+export function qualifyingNet(s: GameState) {
+  return (liveNet(s) ?? 0) + (s.live?.missed ?? 0);
+}
 export function readyForFinale(s: GameState, potential = 0) {
   return (
-    !!s.live && (liveNet(s) ?? 0) + potential - (s.live.anchor ?? 0) >= 2400
+    !!s.live && qualifyingNet(s) + potential - (s.live.anchor ?? 0) >= 2400
   );
 }
 export function recordTiming(s: GameState, grade: Grade) {
@@ -71,6 +75,7 @@ export function validLive(s: GameState) {
     ).every((k) => uint(r[k])) &&
       r.game <= s.games &&
       r.spent <= s.totalIn &&
+      (r.missed === undefined || uint(r.missed)) &&
       (r.anchor === undefined || Number.isSafeInteger(r.anchor)))
   );
 }

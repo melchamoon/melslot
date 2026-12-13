@@ -17,15 +17,15 @@ import {
   nextReel,
   feedback,
 } from "./controls.ts";
-import { showReach } from "./aim.ts";
+import { showAim } from "./aim.ts";
 import { tapNote } from "./engine/attack.ts";
-import { asset } from "./files.ts";
+import { drawReel, installReels, reelTime } from "./reel-view.ts";
 import { restore, persist, key } from "./storage.ts";
 import { instrument, displayRhythm, scoreTap } from "./rhythm.ts";
 import { settings, showStats, showPayouts } from "./panels.ts";
 import { locations, place } from "./story.ts";
 import { gallery } from "./gallery.ts";
-import { period, position, strips, wrap } from "./engine/reels.ts";
+import { aimSymbol } from "./engine/reels.ts";
 import {
   pick,
   syncSound,
@@ -45,16 +45,7 @@ import {
   resumeFilmScore,
 } from "./movie.ts";
 import { setScene } from "./show.ts";
-import {
-  initial,
-  maxBet,
-  start,
-  stop,
-  broke,
-  borrow,
-  symbols,
-  roles,
-} from "./engine/game.ts";
+import { initial, maxBet, start, stop, broke, borrow } from "./engine/game.ts";
 
 let s = initial(),
   fast = false,
@@ -118,45 +109,7 @@ window.addEventListener("storage", (e) => {
   update();
   if (broke(s)) credit();
 });
-const stops = [
-  ...document.querySelectorAll<HTMLButtonElement>(".stops button"),
-];
-const reels = stops.map((btn, i) => {
-  btn.onclick = () => halt(i);
-  const el = document.createElement("div");
-  el.className = "reel";
-  el.onclick = () => halt(i);
-  $("reels").append(el);
-  return Object.assign(el, { started: 0 });
-});
-function drawReel(i: number, running: boolean) {
-  const el = reels[i];
-  const pos = position(s, i);
-  const id = running ? "spin" : String(pos);
-  if (el.dataset.id === id) return;
-  const justStopped = el.dataset.id === "spin" && !running;
-  el.dataset.id = id;
-  el.classList.toggle("spinning", running);
-  const strip = document.createElement("div");
-  strip.className = "strip";
-  if (running) {
-    el.started = performance.now();
-    strip.style.animationDuration = period + "ms";
-  }
-  if (justStopped) strip.classList.add("land");
-  for (let n = -1; n < (running ? 23 : 3); n++) {
-    const img = new Image();
-    const index = strips[i][wrap(pos + n)];
-    img.src = asset("assets/reels/" + symbols[index] + ".png");
-    img.alt =
-      running || n === 2
-        ? ""
-        : (Object.values(roles).find((r) => r[2] === index)?.[0] ??
-          symbols[index]);
-    strip.append(img);
-  }
-  el.replaceChildren(strip);
-}
+const { stops, reels } = installReels(halt);
 const wait = () => waitLeft(s.started, fast);
 function action() {
   return buttonAction(s, {
@@ -197,7 +150,13 @@ function update() {
         : s.bonusType === "legend"
           ? "DUAL BONUS"
           : s.bonusType
-            ? roles[s.bonusType][0]
+            ? {
+                premium: "PREMIUM LIVE",
+                bonus: "BIG BONUS",
+                double: "W BONUS",
+                blue: "BLUE BONUS",
+                episode: "EPISODE",
+              }[s.bonusType]
             : "ボーナス",
   }[s.mode];
   $("count").textContent =
@@ -212,7 +171,7 @@ function update() {
   $("signalLamp").textContent =
     signal === "victory" ? "V  LIVE !!" : "♪  CHANCE";
   setScene(s);
-  const reach = showReach(s);
+  const reach = showAim(s);
   stageFilm(
     s,
     reach || showing() || $("panel").open || !$("recap").hidden || speed > 1,
@@ -225,7 +184,7 @@ function update() {
       b.dataset.nav = String(s.spin.nav.indexOf(i) + 1);
     else delete b.dataset.nav;
     b.classList.toggle("next", !!s.spin?.nav && nextReel(s.spin) === i);
-    drawReel(i, running);
+    drawReel(s, reels[i], i, running);
   });
   const lock = showMotion(s);
   const delay = wait();
@@ -285,7 +244,8 @@ function play() {
   s.started = Date.now();
   unlock(sound, s);
   const signal = signalFor(s);
-  if (signal) chime(signal);
+  if (s.spin && aimSymbol(s.spin.role, 0) !== null) chime("aim");
+  else if (signal) chime(signal);
   else lever();
   const call = onLever(s, auto);
   if (call) void speak(call);
@@ -307,7 +267,9 @@ function halt(i: number) {
     scoreTap(s, i);
     unlock(sound, s);
   }
+  const spin = s.spin;
   const prior = {
+    hits: s.hits,
     boost: s.boost,
     legend: !!s.legend,
     reverse: s.spin.reverse,
@@ -322,7 +284,7 @@ function halt(i: number) {
     up: s.spin.rush?.up,
   };
   playLane(i, part, s);
-  if (!stop(s, i, performance.now() - reels[i].started)) return;
+  if (!stop(s, i, auto ? undefined : reelTime(reels[i]))) return;
   if (!s.spin) {
     debug?.auto.result(s, debug.preferences.autoPause);
     const clip = s.lastClip;
@@ -350,7 +312,11 @@ function halt(i: number) {
   }
   save();
   update();
-  if (prior.reverse && !s.spin) reverse(s);
+  if (
+    !s.spin &&
+    (prior.reverse || s.lastClip === "session" || s.hits > prior.hits)
+  )
+    reverse(s, spin.revealFrom, s.hits > prior.hits);
   if (broke(s)) credit();
 }
 function dialog(title: string, html: string) {

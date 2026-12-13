@@ -1,8 +1,7 @@
 import { $ } from "./dom.ts";
 import type { Action, Dialog } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
-import { asset } from "./files.ts";
-import { symbols } from "./engine/game.ts";
+import { symbolSource, symbolNames } from "./symbols.ts";
 import { strips, position } from "./engine/reels.ts";
 export function quickMenu() {
   return (
@@ -25,16 +24,7 @@ export function bindMenu(s: GameState, dialog: Dialog, back: Action) {
   $("stripGuide").onclick = () => showStrips(s, dialog, back);
 }
 function showStrips(s: GameState, dialog: Dialog, back: Action) {
-  const names = [
-    "赤7",
-    "ベル",
-    "チェリー",
-    "青7",
-    "スイカ",
-    "BAR",
-    "ピエロ",
-    "金7",
-  ];
+  const names = symbolNames;
   const center = strips.map((_, i) =>
     s.spin && !s.spin.stopped.includes(i) ? null : position(s, i),
   );
@@ -42,7 +32,7 @@ function showStrips(s: GameState, dialog: Dialog, back: Action) {
     .map(
       (_, k) =>
         '<tr><th scope="row">' +
-        (k + 1) +
+        String(strips[0].length - k).padStart(2, "0") +
         "</th>" +
         strips
           .map((row, i) => {
@@ -55,7 +45,7 @@ function showStrips(s: GameState, dialog: Dialog, back: Action) {
               names[symbol] +
               (active ? "（停止中段）" : "") +
               '" src="' +
-              asset("assets/reels/" + symbols[symbol] + ".png") +
+              symbolSource(symbol) +
               '"></td>'
             );
           })
@@ -65,11 +55,11 @@ function showStrips(s: GameState, dialog: Dialog, back: Action) {
     .join("");
   dialog(
     "リール配列",
-    '<p class="hint">各21コマ。金枠は停止中の中段です。図柄は上から下へ流れ、1番の次に21番が中段を通ります。</p>' +
+    '<p class="hint">各20コマ。金枠は停止中の中段です。図柄は上から下へ流れ、20番の次は01番です。</p>' +
       '<div class="strip-layout"><table><thead><tr><th>NO.</th><th>左</th><th>中</th><th>右</th></tr></thead><tbody>' +
       cells +
       "</tbody></table></div>" +
-      '<p class="hint">本編では当選図柄を自動で引き込みます。ベルの押し順を間違えると1枚です。</p>' +
+      '<p class="hint">光る図柄が目印です。BARは左中段、スイカは左上・中段・右下を狙います。7は自動で揃います。</p>' +
       '<button id="backToMenu">設定へ戻る</button>',
   );
   $("backToMenu").onclick = back;

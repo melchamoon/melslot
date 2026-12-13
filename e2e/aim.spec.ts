@@ -1,38 +1,91 @@
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
-test("二つ止めた時点で狙う7を表示し、動画を待たずに最後のリールを停止", async ({
+
+test("レバーONから狙う図柄だけが光り、停止・再読込で指示が増えない", async ({
   page,
-}, testInfo) => {
+}, info) => {
   await page.goto("/");
   await page.click("#fast");
-  for (const [item, label] of [
-    ["bonus", "赤7"],
-    ["blue", "青7"],
-    ["premium", "金7"],
-  ] as const) {
-    await forceNext(page, item);
+  await forceNext(page, "cherry");
+  await page.click("#start");
+  await expect(page.locator("#target")).toHaveAttribute("alt", "BAR");
+  await expect(page.locator("#aim")).toBeVisible();
+  await expect(page.locator(".aiming")).toHaveCount(1);
+  await expect(page.locator(".target-lit img").first()).toHaveAttribute(
+    "src",
+    /bar.png$/,
+  );
+  await page.keyboard.press("1");
+  await expect(page.locator("#aim")).toBeHidden();
+  await page.reload();
+  await expect(page.locator("#aim")).toBeHidden();
+  await page.keyboard.press("2");
+  await page.keyboard.press("3");
+  await expect(page.locator("#event")).not.toHaveText("チェリー");
+  if (await page.locator(".lcd>video").isVisible())
+    await page.click(".lcd>video");
+  await forceNext(page, "melon");
+  await page.click("#start");
+  await expect(page.locator("#target")).toHaveAttribute("alt", "スイカ");
+  await expect(page.locator("#aim")).toContainText("右下がり");
+  await expect(page.locator(".aiming")).toHaveCount(3);
+  await page.screenshot({
+    path: "test-results/" + info.project.name + "/aim.png",
+  });
+  await page.keyboard.press("3");
+  await page.reload();
+  await expect(page.locator(".aiming")).toHaveCount(2);
+  await page.keyboard.press("1");
+  await page.keyboard.press("2");
+  await expect(page.locator("#aim")).toBeHidden();
+  await expect(page.locator("#event")).not.toHaveText("スイカ");
+});
+
+test("ボーナスは指示なしで第三停止後に逆回転し、7が自動で光る", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.click("#fast");
+  for (const [flag, color] of [
+    ["bonus", "red"],
+    ["blue", "blue"],
+    ["premium", "red"],
+  ]) {
+    await forceNext(page, flag);
     await page.click("#start");
-    await page.keyboard.press("3");
-    await expect(page.locator("#aim")).toBeHidden();
-    await page.keyboard.press("2");
-    await expect(page.locator("#target")).toHaveAttribute("alt", label);
-    if (item === "bonus") {
-      await page.waitForFunction(
-        () =>
-          document.querySelector<HTMLVideoElement>("#aim video")!.currentTime >
-          0.5,
-      );
-      await page.screenshot({
-        path: "test-results/" + testInfo.project.name + "/aim.png",
-      });
-      await page.reload();
-      await expect(page.locator("#aim")).toBeVisible();
+    for (const digit of ["3", "2"]) {
+      await page.keyboard.press(digit);
+      await expect(page.locator("#aim")).toBeHidden();
     }
     await page.keyboard.press("1");
-    await expect(page.locator("#aim video")).toHaveCount(0);
+    await expect(page.locator(".frame.reverse.awarded")).toBeVisible();
+    await expect(page.locator("main")).toHaveClass(/rainbow/);
+    await expect(page.locator(".hit-lit")).toHaveCount(3);
+    for (const symbol of await page.locator(".hit-lit img").all()) {
+      await expect(symbol).toHaveAttribute(
+        "src",
+        new RegExp("7-" + color + ".png$"),
+      );
+    }
     await page.click(".lcd > video");
-    if (item === "blue")
-      for (let n = 0; n < 7; n++) await page.keyboard.press("Space");
+    if (flag === "blue")
+      for (let i = 0; i < 7; i++) await page.keyboard.press("Space");
   }
   await expect(page.locator("#hits")).toHaveText("3");
+});
+test("CZ突入は単色の逆回転フラッシュ、ATでも虹色を出さない", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.click("#fast");
+  for (const flag of ["cz", "at"]) {
+    await forceNext(page, flag);
+    await page.click("#start");
+    for (const key of "123") await page.keyboard.press(key);
+    if (flag === "cz")
+      await expect(page.locator(".frame.reverse.flash")).toBeVisible();
+    await expect(page.locator("main")).not.toHaveClass(/rainbow/);
+    await expect(page.locator(".frame.awarded")).toHaveCount(0);
+    await page.click(".lcd > video");
+  }
 });
