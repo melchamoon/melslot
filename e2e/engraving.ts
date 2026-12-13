@@ -4,21 +4,20 @@ import { expect } from "./fixtures.ts";
 // Only the engraving may pulse. Measure both strokes on the face itself,
 // independently of the lamp-chase, rim light or bright travelling glints.
 export async function expectEngraving(page: Page) {
-  // Sample every bright and dark half at its center, plus both sides of
-  // the first and last edges. Avoid relying on rounded 66.67 ms intervals.
+  // Sample every bright/dark half at its center. Check both ends of the
+  // first and last halves too, without rounding a 1/30 s edge to 32/34 ms.
+  // The exact switch point is checked separately on the actual keyframes.
   const times = [
-    ...Array.from({ length: 90 }, (_, i) => ((i + 0.5) * 1000) / 30),
-    1,
-    32,
-    34,
-    65,
-    68,
-    2932,
-    2935,
-    2965,
-    2968,
-    2999,
-  ];
+    ...Array.from({ length: 90 }, (_, i) => i + 0.5),
+    0.25,
+    0.75,
+    1.25,
+    1.75,
+    88.25,
+    88.75,
+    89.25,
+    89.75,
+  ].map((half) => (half * 1000) / 30);
   const seen = await page.locator(".light-guide").evaluate((glass, samples) => {
     const art = glass.querySelector<HTMLElement>(":scope > .guide-engraving")!;
     const pulse = art
@@ -28,7 +27,15 @@ export async function expectEngraving(page: Page) {
           a instanceof CSSAnimation && a.animationName === "guide-filament",
       );
     if (!pulse) throw Error("導光板の線画が点滅していません");
-    const timing = pulse.effect!.getTiming();
+    const effect = pulse.effect;
+    if (!(effect instanceof KeyframeEffect))
+      throw Error("導光板の点滅にキーフレームがありません");
+    const timing = effect.getTiming();
+    const edges = effect
+      .getKeyframes()
+      .filter((key) => key.opacity !== undefined)
+      .map((key) => key.computedOffset);
+    const state = pulse.playState;
     function stroke(selector: string) {
       const surface = art.querySelector<HTMLCanvasElement>(selector);
       if (!surface || !surface.getClientRects().length) return 0;
@@ -47,15 +54,21 @@ export async function expectEngraving(page: Page) {
     }
     const white = stroke(".guide-core");
     const color = stroke(".guide-prism");
-    // Seek within the same task. Wall time and worker scheduling should not
-    // decide which side of each 1/30 s edge a browser happens to sample.
+    // A running WebKit compositor can advance between a seek and the style
+    // read even within one JS task. Hold the real animation for this probe.
     const previous = pulse.currentTime;
+    pulse.pause();
     const opacity = samples.map((t) => {
       pulse.currentTime = t;
       return Number(getComputedStyle(art).opacity);
     });
     pulse.currentTime = previous;
+    if (state === "running") pulse.play();
     return {
+      state,
+      rate: pulse.playbackRate,
+      delay: timing.delay,
+      edges,
       duration: timing.duration,
       count: timing.iterations,
       layers: glass
@@ -74,6 +87,10 @@ export async function expectEngraving(page: Page) {
   }, times);
   expect(seen.duration).toBeCloseTo(1000 / 15, 2);
   expect(seen).toMatchObject({
+    state: "running",
+    rate: 1,
+    delay: 0,
+    edges: [0, 0.5, 1],
     count: 45,
     layers: 1,
     trace: true,
