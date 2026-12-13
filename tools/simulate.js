@@ -1,4 +1,5 @@
 import { initial, start, stop, borrow } from "../game.js";
+import { tapNote } from "../attack.js";
 import assert from "node:assert/strict";
 const games = Number(process.argv[2] || 1_000_000);
 const sample = process.argv[3] ? [Number(process.argv[3])] : [1, 2, 3, 4, 5, 6];
@@ -35,6 +36,7 @@ for (const setting of sample) {
     hold = 0;
   const cz = { regular: [0, 0], high: [0, 0], extra: [0, 0] };
   for (let i = 0; i < games; i++) {
+    while (s.attack) tapNote(s);
     borrow(s);
     const { coins, mode, high, phase } = s;
     if (mode === "rush" && s.hold) hold++;

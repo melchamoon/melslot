@@ -88,6 +88,11 @@ export function initial() {
     stamps: null,
     cue: null,
     rhythm: true,
+    manualBet: false,
+    bet: false,
+    vibrate: false,
+    autoPause: "never",
+    moviesMode: "all",
     records: {},
   };
 }
@@ -195,12 +200,21 @@ function preview(s, spin, rng) {
     spin.event = "";
   }
 }
+export function maxBet(s) {
+  if (s.spin || s.bet || s.replay || s.coins < 3 || s.attack) return false;
+  s.bet = true;
+  s.coins -= 3;
+  s.totalIn += 3;
+  s.pay = 0;
+  return true;
+}
 export function start(s, force = "", rng = Math.random) {
-  if (s.spin || (!s.replay && s.coins < 3)) return false;
-  if (!s.replay) {
+  if (s.spin || s.attack || (!s.bet && !s.replay && s.coins < 3)) return false;
+  if (!s.replay && !s.bet) {
     s.coins -= 3;
     s.totalIn += 3;
   }
+  s.bet = false;
   s.replay = false;
   s.pay = 0;
   s.attack = null;
@@ -489,7 +503,7 @@ export function stop(s, i, elapsed) {
   return true;
 }
 export function broke(s) {
-  return !s.spin && !s.replay && s.coins < 3;
+  return !s.spin && !s.bet && !s.attack && !s.replay && s.coins < 3;
 }
 export function borrow(s) {
   if (broke(s)) {

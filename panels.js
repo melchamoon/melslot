@@ -130,8 +130,8 @@ function payouts() {
 }
 const guide =
   "<details><summary>遊び方と配当</summary>" +
-  "<p>START で3枚掛け。青く光ったボタンかリールをタップして停止。中央の横1ラインが有効です。PCではスペースキーで開始、1・2・3で左・中・右を停止できます。</p>" +
-  "<p>数字が出たら1→2→3の順で15枚。順番を間違えると1枚です。オートはナビに従います。通常のウェイトは前回の開始から4.1秒です。</p>" +
+  "<p>START で3枚掛け。青いボタンかリールをタップして停止。中央の横1ラインが有効です。中央のSTOPでも1つずつナビ順に止まります。PCではスペースキーで中央ボタンを操作、1・2・3で左・中・右を停止できます。</p>" +
+  "<p>数字が出たら1→2→3の順で15枚。順番を間違えると1枚です。オートはナビに従います。通常のウェイトは前回の開始から4.1秒です。WAITを押すと次の1Gを予約し、もう一度押すと取り消します。</p>" +
   "<p>同じ図柄を3つ揃えます。強チャンス目のみ「BAR・チェリー・BAR」。7はボーナスの払い出し目標です。</p>" +
   payouts() +
   "<p>赤7は中段と下段のダブル揃いで200枚以上。エピソードは300枚、カウントダウン発生時は1,000・2,000・3,000枚のいずれかです。青7は7回のPUSHで1音につき50〜500枚を加算します。PUSHは演出のみで、メダルを消費せず、速さも結果に影響しません。</p>" +
@@ -148,6 +148,11 @@ export function settings(s, dialog, save, options) {
     "遊び方・設定",
     guide +
       "<details><summary>リズムセッション</summary><p>ドラムやギターの練習中、CZ・ATの手動プレイで、光るラインとノーツが重なるタイミングに合わせてリールを停止。ドラムは下へ、ギターは上へ流れます。PERFECT・GREATでコンボが続きます。演奏成績はメダルや抽選に影響しません。</p></details>" +
+      '<h3>操作・演出</h3><label class="switch">MAX BETとレバーを分ける<input id="manualBet" type="checkbox"></label><p class="hint">3枚を投入したら、レバーをタップするか下に引いてください。リプレイ・オート中は自動で投入します。</p>' +
+      (typeof navigator.vibrate === "function"
+        ? '<label class="switch">タップ時に振動<input id="vibrate" type="checkbox"></label>'
+        : "") +
+      '<label>オートを止めるタイミング<select id="autoPause"></select></label><label>演出動画<select id="moviesMode"></select></label>' +
       '<label class="switch">リズム判定<input id="rhythm" type="checkbox"></label>' +
       "<h3>サウンド</h3>" +
       Object.entries({ music: "BGM", fx: "効果音", voice: "ボイス" })
@@ -167,11 +172,36 @@ export function settings(s, dialog, save, options) {
       '<p class="credits">音声合成　VOICEVOX Nemo</p>' +
       '<h3>シミュレーター</h3><label>台設定<select id="setting"></select></label><label>次のゲームの強制フラグ<select id="force"></select></label><p>強制フラグは1回限りです。結果は遊技データとストーリーに反映されます。</p><button class="primary" id="ok">戻る</button>',
   );
-  $("rhythm").checked = s.rhythm;
-  $("rhythm").onchange = (e) => {
-    s.rhythm = e.target.checked;
-    save();
-  };
+  for (const id of ["manualBet", "rhythm", "vibrate"]) {
+    if (!$(id)) continue;
+    $(id).checked = s[id];
+    $(id).onchange = (e) => {
+      s[id] = e.target.checked;
+      save();
+    };
+  }
+  for (const [id, options] of Object.entries({
+    autoPause: {
+      never: "停止しない",
+      cz: "CZ・AT・大当たり",
+      at: "AT・大当たり",
+      bonus: "大当たり",
+      premium: "プレミア・カウントダウン",
+    },
+    moviesMode: {
+      all: "すべて再生",
+      major: "CZ・AT・大当たりのみ",
+      off: "再生しない",
+    },
+  })) {
+    const select = $(id);
+    for (const [key, title] of Object.entries(options))
+      select.add(new Option(title, key, false, s[id] === key));
+    select.onchange = () => {
+      s[id] = select.value;
+      save();
+    };
+  }
   for (const key of Object.keys(levels)) {
     $(key).oninput = (e) => {
       levels[key] = e.target.valueAsNumber;

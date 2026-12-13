@@ -47,6 +47,12 @@ function decode(raw) {
     s.setting > 6
   )
     throw Error("invalid cabinet");
+  if (typeof s.bet !== "boolean" || (s.bet && (s.replay || s.spin || s.attack)))
+    throw Error("invalid bet");
+  for (const option of ["manualBet", "vibrate"]) s[option] = s[option] === true;
+  if (!["never", "cz", "at", "bonus", "premium"].includes(s.autoPause))
+    s.autoPause = "never";
+  if (!["all", "major", "off"].includes(s.moviesMode)) s.moviesMode = "all";
   if (s.attack && (!validAttack(s.attack) || s.mode !== "bonus" || s.spin))
     throw Error("invalid attack");
   if (s.spin) {

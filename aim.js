@@ -13,7 +13,7 @@ function symbolAtReach(s) {
   return id;
 }
 export function showReach(s) {
-  const id = symbolAtReach(s);
+  const id = s.moviesMode === "off" ? -1 : symbolAtReach(s);
   if (id < 0) {
     if (clip) {
       clip.pause();
@@ -28,7 +28,7 @@ export function showReach(s) {
   cue.src = asset("assets/reels/" + symbols[id] + ".png");
   cue.alt = { 0: "赤7", 3: "青7", 7: "金7" }[id];
   chime("aim");
-  if (!motion.matches) {
+  if (!motion.matches && s.moviesMode === "all") {
     clip = document.createElement("video");
     clip.playsInline = true;
     clip.muted = true;

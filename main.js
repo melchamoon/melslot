@@ -1,3 +1,11 @@
+import {
+  bindCenter,
+  buttonAction,
+  paint,
+  nextReel,
+  autoPause,
+  feedback,
+} from "./controls.js";
 import { showReach } from "./aim.js";
 import { tapNote } from "./attack.js";
 import { asset } from "./files.js";
@@ -21,6 +29,7 @@ import {
 import { showing, playMovie, endMovie, setScene } from "./show.js";
 import {
   initial,
+  maxBet,
   start,
   stop,
   broke,
@@ -35,6 +44,8 @@ let s = initial(),
   fast = false,
   sound = true,
   auto = false,
+  autoAt = 0,
+  reserved = false,
   force = "",
   timer;
 function warn(text) {
@@ -64,12 +75,13 @@ function save() {
 }
 window.addEventListener("storage", (e) => {
   if (e.key !== key || !load()) return;
+  reserved = false;
   auto = false;
   endMovie();
   if ($("panel").open) $("panel").close();
   syncSound(sound, s);
   update();
-  if (!s.attack && broke(s)) credit();
+  if (broke(s)) credit();
 });
 const stops = [...document.querySelectorAll(".stops button")];
 const reels = stops.map((btn, i) => {
@@ -109,6 +121,9 @@ function drawReel(i, running) {
 }
 const wait = () =>
   fast ? 0 : Math.max(0, (s.started || 0) + 4100 - Date.now());
+function action() {
+  return buttonAction(s, { auto, waiting: wait() > 0, movie: showing() });
+}
 function update() {
   clearTimeout(timer);
   for (const id of ["games", "at", "hits", "coins", "pay"])
@@ -153,54 +168,62 @@ function update() {
     );
     drawReel(i, running);
   });
-  const delay = s.attack ? 0 : wait();
-  $("start").disabled = !!s.spin || delay > 0;
-  $("start").classList.toggle("push", !!s.attack);
-  $("start").textContent = s.attack
-    ? "PUSH"
-    : s.spin
-      ? "STOP !"
-      : delay
-        ? "WAIT " + (delay / 1000).toFixed(1)
-        : broke(s)
-          ? "借りる"
-          : s.replay
-            ? "REPLAY"
-            : "START";
-  if ($("panel").open) return;
-  if (showing()) {
-    if (delay) timer = setTimeout(update, Math.min(delay, 100));
-    return;
-  }
+  const delay = wait();
+  paint($("start"), action(), delay, reserved);
+  // The inter-game pause and the cabinet wait run concurrently.
+  if (!auto || s.spin || showing() || s.attack) autoAt = 0;
+  else if (!autoAt) autoAt = Date.now() + (fast ? 320 : 650);
+  if ($("panel").open || showing()) return;
   if (auto && s.spin)
     timer = setTimeout(
-      () =>
-        halt(
-          s.spin.nav?.find((n) => !s.spin.stopped.includes(n)) ??
-            stops.findIndex((b) => !b.disabled),
-        ),
+      () => halt(nextReel(s.spin)),
       reach ? (fast ? 560 : 1480) : fast ? 180 : 420,
     );
-  else if (!s.spin && delay) timer = setTimeout(update, Math.min(delay, 100));
-  else if (auto) timer = setTimeout(play, fast ? 320 : 650);
+  else if (s.spin) return;
+  else if (s.attack) {
+    if (auto) timer = setTimeout(play, fast ? 165 : 320);
+  } else if (delay) timer = setTimeout(update, Math.min(delay, 100));
+  else if (reserved) timer = setTimeout(play, 0);
+  else if (auto) timer = setTimeout(play, Math.max(0, autoAt - Date.now()));
 }
 function play() {
-  if (s.spin || $("panel").open) return;
-  if (s.attack) {
-    endMovie();
+  if ($("panel").open) return;
+  const command = action();
+  if (command === "skip") return endMovie();
+  if (command === "stop") return halt(nextReel(s.spin));
+  if (command === "credit") return credit();
+  if (command === "wait") {
+    if (!auto) {
+      reserved = !reserved;
+      unlock(sound, s);
+      chime(reserved ? "cue" : "cancel");
+      update();
+    }
+    return;
+  }
+  reserved = false;
+  if (command === "push") {
     unlock(sound, s);
     const step = s.attack.step;
     const amount = tapNote(s);
     pick(step, amount, !s.attack);
+    if (!auto) feedback(s, s.attack ? "push" : "win");
     save();
     update();
-    if (!s.attack && broke(s)) credit();
+    if (broke(s)) credit();
     return;
   }
-  if (wait()) return;
-  if (!s.attack && broke(s)) return credit();
-  endMovie();
-  start(s, force);
+  if (command === "bet") {
+    if (!maxBet(s)) return;
+    unlock(sound, s);
+    chime("bet");
+    feedback(s, "bet");
+    save();
+    update();
+    return;
+  }
+  if (!auto) feedback(s, "lever");
+  if (!start(s, force)) return;
   force = "";
   s.started = Date.now();
   unlock(sound, s);
@@ -219,7 +242,11 @@ function play() {
 }
 function halt(i) {
   if ($("panel").open || !s.spin || s.spin.stopped.includes(i)) return;
-  if (!auto) scoreTap(s);
+  if (!auto) {
+    feedback(s, "stop");
+    scoreTap(s);
+    unlock(sound, s);
+  }
   const priorMode = s.mode,
     priorPhase = s.phase,
     priorRole = s.spin.role;
@@ -228,7 +255,11 @@ function halt(i) {
     const clip = s.lastClip;
     syncSound(sound, s);
     if (clip) {
-      playMovie(clip, update);
+      if (autoPause(s.autoPause, clip)) auto = false;
+      const prelude = ["drum", "guitar", "duo", "encore"].includes(clip);
+      if (s.moviesMode === "off" || (s.moviesMode === "major" && prelude))
+        chime(clip);
+      else playMovie(clip, update);
     } else if (s.pay || s.replay)
       chime(s.replay ? "replay" : s.pay === 15 ? "bell" : "rare");
     if (!clip) {
@@ -241,9 +272,10 @@ function halt(i) {
   pad(i);
   save();
   update();
-  if (!s.attack && broke(s)) credit();
+  if (broke(s)) credit();
 }
 function dialog(title, html) {
+  reserved = false;
   auto = false;
   endMovie();
   $("content").innerHTML = "<h2>" + title + "</h2>" + html;
@@ -284,9 +316,11 @@ $("menu").onclick = () =>
       save();
     },
   });
-$("start").onclick = play;
+bindCenter($("start"), play);
 $("attack").onclick = play;
 $("fast").onclick = () => {
+  reserved = false;
+  autoAt = 0;
   fast = !fast;
   save();
   update();
@@ -301,7 +335,8 @@ $("sound").onclick = () => {
   update();
 };
 $("auto").onclick = () => {
-  if (!s.attack && broke(s)) return credit();
+  if (broke(s)) return credit();
+  reserved = false;
   auto = !auto;
   unlock(sound, s);
   chime("auto");
@@ -318,12 +353,13 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("visibilitychange", () => {
   syncSound(sound, s);
   if (document.hidden) {
+    reserved = false;
     auto = false;
     update();
   }
 });
 update();
-if (!s.attack && broke(s)) credit();
+if (broke(s)) credit();
 if (
   import.meta.env.PROD &&
   "serviceWorker" in navigator &&

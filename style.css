@@ -1449,3 +1449,89 @@ main:has(#aim:not([hidden])) .stops button:enabled {
     0 0 4cqw #fff26b,
     inset 0 0.4cqw 1.4cqw #ddfeff;
 }
+
+dialog p.hint {
+  margin: 0 0 9px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #c1b6dc;
+}
+#start[data-action="stop"] {
+  background: linear-gradient(#92faff, #21baff 42%, #0d7ae9 48%, #17c0ff);
+  border-color: #d7fbff;
+  box-shadow:
+    0 0.95cqw #2043b2,
+    0 1.4cqw 0 1cqw #100a20,
+    0 0 4cqw #1398ff99,
+    inset 0 -0.45cqw 0.6cqw #68ddff;
+  color: white;
+  text-shadow: 0.2cqw 0.5cqw #154599;
+}
+#start[data-action="bet"] {
+  background: linear-gradient(#ff9e9c, #ff3342 45%, #bd072b 53%, #f81c42);
+  color: white;
+  border-color: #ffedcf;
+  text-shadow: 0 0.55cqw #830825;
+  font-size: 5.3cqw;
+  box-shadow:
+    0 0.95cqw #860e1f,
+    0 1.4cqw 0 1cqw #100a20,
+    0 0 4cqw #ff183977;
+}
+#start[data-action="lever"] {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  background: linear-gradient(0deg, #636285, #211f3d 40%, #100c23 52%, #524f6a);
+  color: #fff;
+  border-color: #b8b4d3;
+  text-shadow: 0 0.45cqw #21194a;
+  font-size: 5.05cqw;
+  padding-left: 11.5cqw;
+  box-shadow:
+    0 1cqw #373053,
+    0 1.4cqw 0 1cqw #100a20;
+}
+#start[data-action="lever"]:before {
+  content: "";
+  position: absolute;
+  width: 13cqw;
+  height: 13cqw;
+  left: 0.45cqw;
+  top: -0.6cqw;
+  background: radial-gradient(
+    circle at 30% 24%,
+    white,
+    #e4e8ff 4%,
+    #555c75 15%,
+    #070a17 44%,
+    #10122c 59%,
+    #686e92 72%,
+    #0d1020
+  );
+  border-radius: 50%;
+  box-shadow:
+    0 0.3cqw 0.45cqw #030316,
+    0 1.6cqw 0 -0.4cqw #60607d,
+    0 2.1cqw 0 -0.2cqw #9d9bbb;
+  transform: translateY(var(--throw, 0));
+}
+#start:is([data-action="wait"], [data-action="skip"]) {
+  color: #edeaff;
+  font-size: 5.35cqw;
+  text-shadow: 0 0.45cqw #140e29;
+  border-color: #a79ac6;
+  box-shadow:
+    0 1cqw #37284e,
+    0 1.4cqw 0 1cqw #100a20;
+  background:
+    linear-gradient(90deg, #7481ec75 var(--elapsed, 0%), transparent 0),
+    linear-gradient(#6b6390, #393358 50%, #281f46 51%, #493a6c);
+}
+#start[data-action="skip"] {
+  --elapsed: 0% !important;
+}
+#start.reserved {
+  border-color: #66edff;
+  color: #85f4ff;
+}
