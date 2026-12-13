@@ -100,22 +100,26 @@
   }
 }
 
-/* One continuous title, never a second copy of the new location name. */
-.lcd:has(> .scene-cut[data-cut="place"]) #stage {
+/* Move the live badge itself. Offsetting its own centre keeps every name
+   centred on the LCD, with room below for the dialogue and portrait. */
+.lcd:has(> .scene-cut[data-cut="place"]) > #stage {
+  --at-centre: translate(calc(50cqw - 50%), calc(32cqw - 50%));
   z-index: 3;
-  transform-origin: 0 0;
-  animation: arrive-label 1140ms cubic-bezier(0.16, 0.68, 0.25, 1) both;
+  transform-origin: center;
+  animation: arrive-label 1140ms both;
 }
 @keyframes arrive-label {
   0%,
-  14% {
-    transform: translate(-64%, 36cqw) scale(1.75);
+  19% {
+    transform: var(--at-centre) scale(1.35);
     opacity: 0;
+    animation-timing-function: cubic-bezier(0.16, 0.68, 0.25, 1);
   }
-  35%,
-  74% {
-    transform: translate(0, 36cqw) scale(1.75);
+  38%,
+  67% {
+    transform: var(--at-centre) scale(1.6);
     opacity: 1;
+    animation-timing-function: cubic-bezier(0.4, 0.01, 0.2, 1);
   }
   100% {
     transform: translate(0, 0) scale(1);
