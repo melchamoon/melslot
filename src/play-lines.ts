@@ -3,7 +3,7 @@ import { latest } from "./engine/results.ts";
 import { playingResult } from "./verdict-still.ts";
 import { gameZone } from "./engine/zone.ts";
 import { inPractice, practiceChange, songEnded } from "./engine/practice.ts";
-import { level } from "./engine/rush.ts";
+import { stageVoice, stageVoices } from "./st-voices.ts";
 import { storyLine } from "./st-story.ts";
 import { screenPlace, cues } from "./story.ts";
 import { parkDisplay, type ParkTone } from "./engine/park.ts";
@@ -62,15 +62,7 @@ const scenes = {
     ["M", "もう一度、頭から！", "今度はピックも揃った。"],
     ["N", "スネア、少し前に出す？", "その音なら入りやすい！"],
   ],
-  rush: [
-    ["M", "ここ、左手から！", "じゃあ私もアップから！"],
-    ["N", "オルタで駆け上がるよ！", "最後はシンバルで！"],
-    ["M", "ギター、前に出て！", "この音、受け取って！"],
-  ],
-  encore: [
-    ["M", "手拍子が速くなる！", "テンポは私が取るよ。"],
-    ["N", "最後の一曲、いい？", "もちろん、あの曲だよね。"],
-  ],
+  ...stageVoices,
   bonus: [
     ["M", "今の、両足で踏めた！", "記録、伸びてるよ！"],
     ["N", "次の小節、見て！", "まだ上に行けるね！"],
@@ -120,10 +112,9 @@ export function storyBeat(s: GameState): keyof typeof scenes | undefined {
       if (!s.passed && (special || role === "replay")) return "extra";
       break;
     case "rush":
-      if (s.hold || (!special && role !== "replay")) return undefined;
-      if (role === "replay" && !level(s, 0) && !spin.rush?.hold)
+      if (s.hold || (!special && role !== "replay" && role !== "middleCherry"))
         return undefined;
-      return s.phase === "st" ? "encore" : "rush";
+      return stageVoice(s);
     case "legend":
       if (special || role === "replay") return "drive";
       break;
@@ -254,13 +245,18 @@ export function playLine(s: GameState): Line {
   if (scene) {
     const variations: readonly Exchange[] = scenes[scene];
     const actor = spin.session?.actor;
+    const index =
+      s.games +
+      (s.mode === "rush" ? Number(s.track === "guitar") : s.since % 3);
     const [speaker, opening, reply, pickup] =
       (actor && variations.find(([who]) => who === actor)) ||
-      variations[(s.games + (s.since % 3)) % variations.length];
+      variations[index % variations.length];
     const red =
-      scene === "break" ||
-      spin.role === "strong" ||
-      (scene === "extra" && rare(spin.role));
+      s.mode === "rush"
+        ? !!spin.rush?.hold?.guaranteed
+        : scene === "break" ||
+          spin.role === "strong" ||
+          (scene === "extra" && rare(spin.role));
     return spin.stopped.length < 2
       ? line(spin.stopped.length && pickup ? pickup : opening, speaker, red)
       : line(reply, speaker === "M" ? "N" : "M", red);

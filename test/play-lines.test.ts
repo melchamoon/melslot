@@ -144,9 +144,9 @@ await test("和楽器セッションは先に入った奏者から応答へ。�
     );
   }
 });
-await test("STのスキルに応じて会話し、物語中は役別の会話を重ねない", () => {
+await test("STのリプレイはLv.0でも会話し、物語中は役別の会話を重ねない", () => {
   const rush = { mode: "rush", phase: "main", left: 50 } as const;
-  assert.equal(storyBeat(draw(rush, "replay")), undefined);
+  assert.equal(storyBeat(draw(rush, "replay")), "rush");
   assert.equal(storyBeat(draw(rush, "bell")), undefined);
   assert.equal(
     storyBeat(draw({ ...rush, skills: [1, 0, 0, 0] }, "replay")),
@@ -342,4 +342,126 @@ await test("別ゲームや台本にないセリフは復元せず、保存済�
     assert.equal(saved.reply, undefined);
     assert.equal(playLine(saved).text, "");
   }
+});
+
+const sections = ["intro", "main", "st"] as const;
+const stage = {
+  mode: "rush",
+  left: 6,
+  games: 18,
+  at: 1,
+  track: "drum",
+} as const;
+
+await test("各STのリプレイは発展なし・失敗・内部当選が同じ色と台詞。Lv.2だけ赤く出る", () => {
+  for (const phase of sections) {
+    const state = { ...stage, phase };
+    const miss = draw(state, "replay", 0.99);
+    const story = draw(state, "replay", 0.34);
+    const won = draw(state, "replay", 0.04);
+    assert(!miss.spin!.rush?.hold);
+    assert(story.spin?.rush?.hold && !story.spin.rush.hold.right);
+    assert(won.spin?.rush?.hold?.right && !won.spin.rush.hold.guaranteed);
+    const first = playLine(miss);
+    assert(first.text && !first.strong);
+    for (const s of [miss, story, won]) {
+      assert.deepEqual(playLine(s), first);
+      assert(stop(s, 2));
+      assert.deepEqual(playLine(s), first);
+      assert(stop(s, 0));
+    }
+    const reply = playLine(miss);
+    assert(reply.text && !reply.strong && reply.speaker !== first.speaker);
+    for (const s of [miss, story, won]) {
+      assert.deepEqual(playLine(s), reply);
+      assert.deepEqual(playLine(restored(s)), reply);
+      assert.deepEqual(third(s, 1), reply);
+      assert.deepEqual(playLine(restored(s)), reply);
+    }
+    const lv2 = draw({ ...state, skills: [2, 0, 0, 0] }, "replay");
+    assert(playLine(lv2).strong);
+  }
+});
+
+await test("STのV確定は中段チェリー、強セッション目、担当楽器とLv.2の対応役に限り赤", () => {
+  for (const phase of sections) {
+    for (const role of [
+      "replay",
+      "cherry",
+      "melon",
+      "chance",
+      "middleCherry",
+      "strong",
+    ] as const) {
+      for (const [track, upper] of [
+        ["drum", false],
+        ["guitar", false],
+        ["guitar", true],
+      ] as const) {
+        for (const lv of [0, 1, 2]) {
+          const s = draw(
+            { ...stage, phase, track, upper, skills: [lv, lv, lv, lv] },
+            role,
+            0.01,
+          );
+          const red =
+            role === "strong" ||
+            role === "middleCherry" ||
+            lv === 2 ||
+            (role === "cherry" && (upper || track === "drum")) ||
+            (role === "melon" && (upper || track === "guitar"));
+          assert(s.spin!.rush?.hold?.right);
+          const first = playLine(s);
+          assert(first.speaker && first.text);
+          assert.equal(first.strong, red);
+          assert.deepEqual(playLine(restored(s)), first);
+          assert(stop(s, 0) && stop(s, 1));
+          const second = playLine(s);
+          assert(
+            second.speaker && second.text && second.speaker !== first.speaker,
+          );
+          assert.equal(second.strong, red);
+          assert.equal(third(s, 2).text, red ? "" : second.text);
+          assert.equal(playLine(restored(s)).text, red ? "" : second.text);
+        }
+      }
+    }
+    for (const role of ["bell", "miss"] as const)
+      assert.equal(playLine(draw({ ...stage, phase }, role)).text, "");
+    const off = draw({ ...stage, phase, subtitles: "off" }, "strong");
+    assert.equal(playLine(off).text, "");
+    assert(stop(off, 0) && stop(off, 1));
+    assert.equal(playLine(off).text, "");
+  }
+});
+
+await test("通常とVの各掛け合いは楽器と区間ごとに移り、役名や当落を語らず、返事の話者を保つ", () => {
+  const unique = new Set<string>();
+  for (const phase of sections) {
+    for (const [role, count] of [
+      ["replay", 6],
+      ["strong", 4],
+    ] as const) {
+      const leads = new Set<string>();
+      for (let games = 0; games < count; games++) {
+        const s = draw({ ...stage, phase, games }, role);
+        const first = playLine(s);
+        leads.add(first.speaker);
+        assert(stop(s, 0) && stop(s, 1));
+        const second = playLine(s);
+        assert.notEqual(first.speaker, second.speaker);
+        for (const text of [first.text, second.text]) {
+          assert.doesNotMatch(
+            text,
+            /リプレイ|ベル|スイカ|チェリー|セッション目|期待度|当選|確定|ハズレ|[0-9０-９]/,
+          );
+          assert(text.length > 0 && text.length <= 14);
+          unique.add(text);
+        }
+        if (role === "replay") assert.deepEqual(third(s, 2), second);
+      }
+      assert.deepEqual([...leads].sort(), ["M", "N"]);
+    }
+  }
+  assert.equal(unique.size, 60);
 });
