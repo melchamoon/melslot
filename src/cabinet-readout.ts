@@ -20,12 +20,11 @@ export function cabinetReadout(
     extra: "和楽器セッション",
     legend: "DUAL DRIVE",
     rush:
-      (view.upper ? "上位" : "") +
-      (view.phase === "st"
+      view.phase === "st"
         ? "アンコール"
         : view.track === "drum"
           ? "ドラムRUSH"
-          : "ギターRUSH"),
+          : "ギターRUSH",
     bonus:
       view.bonusType === "opening"
         ? "プロローグBONUS"

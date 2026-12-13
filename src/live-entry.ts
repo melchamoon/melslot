@@ -83,7 +83,6 @@ export function liveStart(s: GameState) {
   );
   if (!card.hasAttribute("data-still")) card.append(overture(s, lcd));
   const title = document.createElement("strong");
-  if (s.upper) title.append("上位");
   if (s.phase === "st") {
     const call = document.createElement("span");
     call.textContent = "開演";

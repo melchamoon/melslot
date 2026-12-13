@@ -139,7 +139,7 @@ for (const tour of tours) {
       await expect(page.locator("#tourValue")).toHaveCSS("transform", "none");
       await expect(page.locator("#tourValue")).toHaveAttribute(
         "aria-label",
-        (tour.tier === 2 ? "上位ライブ　" : "") + "総払出 " + number + " 枚",
+        "総払出 " + number + " 枚",
       );
       await expect(page.locator("#tourDiff")).toHaveText(
         "差枚 " + tour.net + " 枚",

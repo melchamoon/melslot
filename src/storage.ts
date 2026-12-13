@@ -33,7 +33,7 @@ import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
 import { restoreReels } from "./engine/reels.ts";
 import { isRole } from "./engine/rules.ts";
-import { restoreEarnedV } from "./engine/settlement.ts";
+import { liveCaption, restoreEarnedV } from "./engine/settlement.ts";
 export const key = "melslot.v1";
 // Only literal booleans may enable options in imported JSON.
 const enabled = (v: unknown) => v === true;
@@ -231,12 +231,13 @@ function savedLabel(text: string) {
 // Keep ATTACK, GREAT and other words intact. Older stage names prefixed
 // the instrument and encore with the machine's internal abbreviation.
 function savedMessage(text: string) {
-  return savedLabel(text)
+  const label = savedLabel(text)
     .replace(
       /(^|[^a-zａ-ｚ])[aａ][tｔ][ 　]*(?=(?:ドラム|ギター)RUSH|アンコール)/gi,
       "$1",
     )
     .replace(/(^|[^a-zａ-ｚ])[aａ][tｔ](?![a-zａ-ｚ])/gi, "$1RUSH");
+  return liveCaption(label);
 }
 function normalize(saved: Snapshot): Snapshot {
   if (!saved?.s || !uint(saved.s.coins) || !uint(saved.s.games))

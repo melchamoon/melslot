@@ -177,7 +177,7 @@ test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレ�
     await expect(question).toBeVisible();
     await forceNext(page, "miss");
     await page.click("#lowerPanel");
-    await expect(award).toContainText("上位ライブRUSH");
+    await expect(award.locator("b")).toHaveText("ライブRUSH");
     await expect(question).toBeHidden();
     await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
     await expect(movie).toBeHidden();

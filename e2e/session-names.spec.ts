@@ -116,7 +116,7 @@ test("旧履歴と保存メッセージの表記を更新。320pxのメニュー
   await labels(page, "#debugPanel");
 });
 
-test("RUSH回数を保ち、通常と上位の楽器別ステージやアンコールはATを表示しない", async ({
+test("RUSH回数を保ち、楽器別ステージやアンコールにATと上位の接頭辞を表示しない", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -127,7 +127,6 @@ test("RUSH回数を保ち、通常と上位の楽器別ステージやアンコ�
   s.at = 17;
   s.games = 200;
   s.left = 8;
-  s.message = "AT継続";
   for (const upper of [false, true]) {
     for (const [phase, track, name] of [
       ["main", "drum", "ドラムRUSH"],
@@ -140,19 +139,17 @@ test("RUSH回数を保ち、通常と上位の楽器別ステージやアンコ�
             "melslot.v1",
             JSON.stringify({ s: state, levels: {}, sound: false }),
           ),
-        { ...s, upper, phase, track },
+        { ...s, upper, phase, track, message: upper ? "上位AT継続" : "AT継続" },
       );
       await page.reload();
       await expect(page.locator("header .stat:has(#at) small")).toHaveText(
         "RUSH",
       );
       await expect(page.locator("#at")).toHaveText("17");
-      await expect(page.locator("#stage")).toHaveText(
-        (upper ? "上位" : "") + name,
-      );
+      await expect(page.locator("#stage")).toHaveText(name);
       await expect(page.locator("#event")).toHaveText("RUSH継続");
       await expect(page.locator(".lcd")).not.toContainText(
-        /(^|[^a-zａ-ｚ])[aａ][tｔ](?![a-zａ-ｚ])/i,
+        /上位|(^|[^a-zａ-ｚ])[aａ][tｔ](?![a-zａ-ｚ])/i,
       );
     }
   }

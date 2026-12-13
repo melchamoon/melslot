@@ -83,7 +83,7 @@ function display(run: LiveSummary, visits: number) {
   best.textContent = card.record ? "NEW BEST" : "";
   still.replaceChildren(image(card.tier));
   $("tourName").textContent = "LIVE RESULT";
-  label.textContent = run.upper ? "上位ライブ　総払出" : "総払出";
+  label.textContent = "総払出";
   amount.setAttribute("role", "group");
   amount.setAttribute(
     "aria-label",

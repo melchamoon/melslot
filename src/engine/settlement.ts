@@ -34,9 +34,15 @@ function log(s: GameState, label: string) {
   s.history.unshift({ g: s.games, label, diff: s.coins - 500 - s.loan });
   if (s.history.length > 30) s.history.pop();
 }
+// Keep tier information in the history, never in a live or restored LCD cue.
+export function liveCaption(label: string) {
+  return label
+    .replace(/上位ライブ[ 　]*再セット/g, "再セット")
+    .replace(/上位[ 　]*/g, "");
+}
 function announce(s: GameState, clip: Clip, label: string) {
   s.lastClip = clip;
-  s.message = label;
+  s.message = liveCaption(label);
   log(s, label);
 }
 function leaveCZ(s: GameState) {

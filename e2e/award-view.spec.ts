@@ -282,7 +282,7 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
   await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
-  await expect(award.locator("b")).toHaveText("上位ライブRUSH");
+  await expect(award.locator("b")).toHaveText("ライブRUSH");
   await expect(award.locator("img")).toHaveAttribute(
     "src",
     /wagakki-win[.]jpg$/,

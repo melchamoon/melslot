@@ -75,7 +75,7 @@ test("和楽器成功で襖・金箔・二段の見出し。停止と復元で�
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#count")).toHaveText("残り 50 G");
   await expect(card.locator("span")).toHaveText("和楽器セッション 成功");
-  await expect(card.locator("b")).toHaveText("上位ライブRUSH");
+  await expect(card.locator("b")).toHaveText("ライブRUSH");
   await expect(card.locator("img")).toHaveAttribute("src", /wagakki-win\.jpg$/);
   await expect(page.locator(bad)).toHaveCount(0);
   await halt(page, "3");
@@ -145,7 +145,7 @@ for (const upper of [false, true])
       expect(entry).toEqual({
         phase: "st",
         tier: upper ? "upper" : "regular",
-        title: (upper ? "上位" : "") + "アンコール開演！",
+        title: "アンコール開演！",
         clicks: "none",
         folds: "encore-wings",
       });
@@ -173,7 +173,7 @@ test("動きの抑制中は成功画に直接移り、手動停止を受け付�
   await page.emulateMedia({ reducedMotion: "reduce" });
   await win(page);
   await lever(page);
-  await expect(page.locator("#awardArt b")).toHaveText("上位ライブRUSH");
+  await expect(page.locator("#awardArt b")).toHaveText("ライブRUSH");
   await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
   await halt(page);
   await expect(page.locator("#awardArt")).toBeVisible();
@@ -222,7 +222,7 @@ for (const [phase, upper, left] of [
       expect(entry).toEqual({
         phase,
         tier: upper ? "upper" : "regular",
-        title: (upper ? "上位" : "") + "ライブRUSH！",
+        title: "ライブRUSH！",
       });
       await expect(page.locator(bad)).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);

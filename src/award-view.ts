@@ -63,7 +63,7 @@ function awardCard({ kind, clip }: Win): Card {
     case "upper":
       return {
         art: "assets/wagakki-win",
-        title: "上位ライブRUSH",
+        title: "ライブRUSH",
         detail: "和楽器セッション 成功",
         color: "gold",
       };

@@ -60,7 +60,7 @@ function giftNote({ tone, reward }: Gift, i: number) {
 }
 function outcome(s: GameState) {
   if (s.boxes.some((box) => box.reward === "max"))
-    return s.upper ? "上位ライブ　再セット！" : "和楽器セッション獲得！";
+    return s.upper ? "再セット！" : "和楽器セッション獲得！";
   const count = s.boxes.filter(
     (box) => box.reward && box.reward !== "max" && box.reward.kind === "lamp",
   ).length;

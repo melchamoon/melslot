@@ -204,7 +204,7 @@ for (const upper of [false, true]) {
       await forceNext(page, "strong");
       await lever(page);
       const stage = page.locator("#stage");
-      await expect(stage).toHaveText((upper ? "上位" : "") + "アンコール");
+      await expect(stage).toHaveText("アンコール");
       await tally(page).toEqual(["strike", "strike", "strike", "encore"]);
       await page.click("#menu");
       await page.click("#ok");
