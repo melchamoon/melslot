@@ -1,3 +1,4 @@
+import type { Track } from "../tracks.ts";
 import type { amounts, flags, roles } from "./rules.ts";
 import type { emptyMeter } from "./counters.ts";
 
@@ -127,6 +128,8 @@ export interface Preferences {
   autoLimit: number;
   autoPause: "never" | "cz" | "at" | "bonus" | "premium";
   moviesMode: "all" | "major" | "off";
+  signal: "normal" | "early" | "win";
+  setlist: Track | "auto";
   timing: number;
   rhythm: boolean;
   mirror: boolean;

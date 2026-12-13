@@ -87,6 +87,8 @@ export function initial(): GameState {
     autoLimit: 0,
     autoPause: "never",
     moviesMode: "all",
+    signal: "normal",
+    setlist: "auto",
     timing: 0,
     scores: {},
     records: {},

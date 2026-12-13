@@ -1,3 +1,4 @@
+import { trackNames, tracks } from "./tracks.ts";
 import { instruments } from "./chart.ts";
 import { isFlag } from "./engine/rules.ts";
 import { $, element } from "./dom.ts";
@@ -199,6 +200,8 @@ export function settings(
       '<label>ウェイト解除中のオート速度<select id="autoSpeed"></select></label><label>オートの回転上限' +
       '<select id="autoLimit"></select></label><label>オートを止めるタイミング<select id="autoPause"></select></label><label>演出動画' +
       '<select id="moviesMode"></select></label>' +
+      '<label>告知ランプ<select id="signal"></select></label>' +
+      '<p class="hint" id="signalHint"></p>' +
       '<label class="switch">リズム判定<input id="rhythm" type="checkbox"></label>' +
       '<label for="timing">演奏タイミング補正</label><div class="adjust"><input type="range" min="-250" max="250" step="5" id="timing" value="' +
       s.timing +
@@ -207,6 +210,7 @@ export function settings(
       ' ms</output><button id="resetTiming">0 に戻す</button></div><p class="hint">SLOW が多ければ＋、FAST が多ければ−へ。音の遅延に合わせて判定と表示が一緒に動きます。</p>' +
       '<button id="startCheck">8拍タップして補正値を測る</button><p id="checkWarning" class="hint" hidden>サウンドと効果音をオンにしてください。</p>' +
       '<h3 id="soundTitle" tabindex="-1">サウンド</h3>' +
+      '<label>AT中のBGM<select id="setlist"></select></label><p class="hint">選んだ曲のテンポに合わせてノーツとステージも変化します。ボーナスと特化ゾーンは専用曲です。</p>' +
       audioKeys
         .map(
           (key) =>
@@ -235,7 +239,13 @@ export function settings(
     };
   }
   function bindChoice<
-    K extends "autoLimit" | "autoSpeed" | "autoPause" | "moviesMode",
+    K extends
+      | "autoLimit"
+      | "autoSpeed"
+      | "autoPause"
+      | "moviesMode"
+      | "signal"
+      | "setlist",
   >(id: K, choices: [GameState[K], string][]) {
     const select = element(HTMLSelectElement, "#" + id);
     for (const [key, title] of choices)
@@ -271,6 +281,30 @@ export function settings(
     ["major", "CZ・AT・大当たりのみ"],
     ["off", "再生しない"],
   ]);
+  bindChoice("setlist", [
+    ["auto", "ステージに合わせる"],
+    ...trackNames.map((id): [typeof id, string] => [id, tracks[id][0]]),
+  ]);
+  bindChoice("signal", [
+    ["normal", "標準"],
+    ["early", "先バレ"],
+    ["win", "一発告知"],
+  ]);
+  function describe() {
+    $("signalHint").textContent = {
+      normal:
+        "予告とリールの動きでチャンスを知らせます。告知方法を変えても当選率は変わりません。",
+      early:
+        "レバーで赤い音符が点灯すれば、セッション予告・HOLD・CZ・AT・ボーナスのいずれか。予告とHOLDは失敗することもあります。",
+      win: "CZ・AT・ボーナスなどの当選ゲームで虹色のVが点灯。CZ中は成功を引いた瞬間にお知らせします。",
+    }[s.signal];
+  }
+  describe();
+  $("signal").addEventListener("change", describe);
+  $("setlist").addEventListener("change", () => {
+    if (s.mode === "rush" || s.bonusType === "opening")
+      unlock(options.sound, s);
+  });
   $("startCheck").onclick = () => {
     if (!options.sound || !levels.fx) {
       $("checkWarning").hidden = false;

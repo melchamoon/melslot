@@ -1,4 +1,5 @@
 import { $ } from "./dom.ts";
+import { signalFor } from "./engine/signal.ts";
 import type { Flag, Snapshot } from "./engine/types.ts";
 import { stageFilm } from "./stage-film.ts";
 import { showDemo } from "./opening.ts";
@@ -184,6 +185,11 @@ function update() {
         ? "残り " + s.cue.left + " G"
         : s.since + " G"
       : "残り " + s.left + (s.mode === "bonus" ? " 枚" : " G");
+  const signal = signalFor(s);
+  $("signalLamp").hidden = !signal;
+  $("signalLamp").dataset.light = signal;
+  $("signalLamp").textContent =
+    signal === "victory" ? "V  LIVE !!" : "♪  CHANCE";
   setScene(s);
   const reach = showReach(s);
   stageFilm(
@@ -279,7 +285,9 @@ function play() {
   force = "";
   s.started = Date.now();
   unlock(sound, s);
-  lever();
+  const signal = signalFor(s);
+  if (signal) chime(signal);
+  else lever();
   const call = onLever(s, auto);
   if (call) void speak(call);
   save();

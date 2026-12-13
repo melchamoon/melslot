@@ -24,6 +24,11 @@ let origin = 0;
 import { tracks } from "./tracks.ts";
 export function soundtrack(s: GameState): Track {
   if (s.legend) return "legend";
+  if (
+    (s.mode === "rush" || (s.mode === "bonus" && s.bonusType === "opening")) &&
+    s.setlist !== "auto"
+  )
+    return s.setlist;
   if (s.mode === "extra") return "cz";
   if (s.upper && ["rush", "bonus"].includes(s.mode)) return "upper";
   return s.mode;
@@ -259,6 +264,8 @@ export function lever() {
 }
 export function chime(type: string) {
   const notes = {
+    headsUp: [740, 1319, 988, 1976],
+    victory: [659, 784, 988, 1319, 1568, 1976, 2637],
     finale: [311, 466, 622, 784, 932, 1244, 1568, 1865],
     legend: [659, 988, 1318, 1976, 2637],
     bet: [1318, 1568, 1760],
