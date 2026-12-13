@@ -50,11 +50,20 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
   await expect(page.locator("#panel")).not.toContainText(
     /オート|台設定|強制フラグ/,
   );
+  await page.click("#stripGuide");
+  await expect(
+    page.locator('.strip-layout img[src$="/bar.svg"] + .bar-label'),
+  ).toHaveCount(3);
+  await expect(
+    page.locator('.strip-layout img[src$="/replay.svg"]'),
+  ).toHaveCount(12);
+  await page.click("#backToMenu");
   await page.selectOption("#signal", "win");
   await page.click("#ok");
   await page.click("#payoutTable");
   const rows = page.locator(".payout");
   await expect(rows).toHaveCount(10);
+  await expect(page.locator('.payout img[src$="/replay.svg"]')).toHaveCount(5);
   for (const label of ["中段チェリー", "弱セッション目", "強セッション目"])
     await expect(rows.filter({ hasText: label })).toHaveCount(1);
   await page.click("#ok");

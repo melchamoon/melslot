@@ -1,7 +1,7 @@
 import { $ } from "./dom.ts";
 import type { Action, Dialog } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
-import { symbolSource, symbolNames } from "./symbols.ts";
+import { barLabel, symbolSource, symbolNames } from "./symbols.ts";
 import { strips, position } from "./engine/reels.ts";
 import { hasUnread } from "./story.ts";
 export function quickMenu(s: GameState) {
@@ -52,7 +52,9 @@ function showStrips(s: GameState, dialog: Dialog, back: Action) {
               (active ? "（停止中段）" : "") +
               '" src="' +
               symbolSource(symbol) +
-              '"></td>'
+              '">' +
+              barLabel(symbol) +
+              "</td>"
             );
           })
           .join("") +

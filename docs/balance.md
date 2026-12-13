@@ -64,7 +64,9 @@ done
   [GITADORA の遊び方](https://p.eagate.573.jp/game/gfdm/gitadora_galaxywave/s/howto/howto.html)と
   [スキルの仕組み](https://p.eagate.573.jp/game/gfdm/gitadora_galaxywave/p/howto/skill.html)を参考にしました。
   本作では各パートごとに新曲2曲と通常曲の上位3曲を集計します。
-- 7種類のリール図柄は [melchamoon/melzon の slot ディレクトリ](https://github.com/melchamoon/melzon/tree/7c3f4c59956f31d0d1bc22f0cb96efefdd7f563b/public/games/slot)
-  から取得した PNG を使用しています。花・喫茶店・電波塔は本作用に描いた SVG です。
+- 赤7・青7・ベル・チェリー・スイカの5種類は [melchamoon/melzon の slot ディレクトリ](https://github.com/melchamoon/melzon/tree/7c3f4c59956f31d0d1bc22f0cb96efefdd7f563b/public/games/slot)
+  から取得した PNG を使用しています。
+- BAR の黒いプレート、リプレイの青い楕円と音符、花・喫茶店・電波塔は本作用に描いた SVG です。
+  BAR の文字はリールと配列表の両方で表示時に重ねます。
 - 物語、登場人物のイラストと3D映像、楽曲、譜面、効果音は本作用に制作しました。
 - タイトルには Dela Gothic One のサブセットを使用しています。[フォントのライセンス](/public/fonts/OFL.txt)を同梱しています。

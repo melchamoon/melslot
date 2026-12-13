@@ -35,6 +35,24 @@
   padding: 0.25cqw;
   pointer-events: none;
 }
+/* BAR and the plate share a centre and move on the same strip. */
+.bar-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -52%;
+  color: white;
+  font:
+    1000 5.55cqw/1 Dela,
+    "Arial Black",
+    sans-serif;
+  letter-spacing: 0.025em;
+  text-shadow: 0 0.04em 0 #788598;
+  pointer-events: none;
+}
+.strip-layout .bar-label {
+  font-size: 15px;
+}
 .spinning .strip {
   animation: spin 0.75s linear infinite;
   filter: blur(0.17cqw);

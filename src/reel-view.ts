@@ -1,7 +1,7 @@
 import { $ } from "./dom.ts";
 import { period, stopCount, symbolAt, winningRows } from "./engine/reels.ts";
 import type { GameState } from "./engine/types.ts";
-import { symbolNames, symbolSource } from "./symbols.ts";
+import { barLabel, symbolNames, symbolSource } from "./symbols.ts";
 
 type Reel = HTMLDivElement & { started: number };
 export function installReels(halt: (i: number) => void) {
@@ -45,6 +45,7 @@ export function makeStrip(i: number, pos: number, distance: number) {
     image.src = symbolSource(id);
     image.alt = distance || row === 2 ? "" : symbolNames[id];
     cell.append(image);
+    if (id === 5) cell.insertAdjacentHTML("beforeend", barLabel(id));
     strip.append(cell);
   }
   return strip;

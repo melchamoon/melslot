@@ -27,6 +27,20 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
     );
   await page.click("#menu");
   await expect(page.locator("#force, #auto, #setting")).toHaveCount(0);
+  await page.click("#stripGuide");
+  await expect(page.locator(".strip-layout .bar-label")).toHaveText([
+    "BAR",
+    "BAR",
+    "BAR",
+  ]);
+  const symbols = page.locator(
+    '.strip-layout img[alt^="BAR"], .strip-layout img[alt^="リプレイ"]',
+  );
+  await expect(symbols).toHaveCount(15);
+  await symbols.evaluateAll((images: HTMLImageElement[]) =>
+    Promise.all(images.map((img) => img.decode())),
+  );
+  await page.click("#backToMenu");
   await page.click("#ok");
   await page.click("#start");
   for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
