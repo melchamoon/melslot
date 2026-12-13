@@ -16,11 +16,103 @@ function order(ids) {
     ids.every((n) => uint(n) && n < 3)
   );
 }
+const small = (v, limit) => uint(v) && v < limit;
+const record = (value) =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+function validCue(cue) {
+  return (
+    !cue ||
+    (["drum", "guitar", "duo"].includes(cue.track) &&
+      [1, 2, 3].includes(cue.left) &&
+      ["", "cz", "high"].includes(cue.prize))
+  );
+}
+function validHold(hold) {
+  return (
+    !hold ||
+    ([1, 2].includes(hold.left) &&
+      [-1, 0, 1, 2, 3].includes(hold.part) &&
+      ["", "bonus", "double", "blue", "episode"].includes(hold.prize))
+  );
+}
+function validStamp(n) {
+  return n == null || small(n, 12);
+}
+function validRoll(roll) {
+  const { points, rush } = roll;
+  return (
+    validCue(roll.cue) &&
+    validStamp(roll.stamps) &&
+    (!points ||
+      ([5, 10, 30, 100, 300].includes(points.gain) &&
+        Array.isArray(points.gifts) &&
+        points.gifts.length <= 3 &&
+        points.gifts.every((n) => small(n, 5)))) &&
+    (!rush ||
+      (record(rush) &&
+        validHold(rush.hold) &&
+        (rush.consume == null || small(rush.consume, 4)))) &&
+    (roll.event == null ||
+      [
+        "",
+        "pass",
+        "at",
+        "extra",
+        "high",
+        "cz",
+        "top",
+        "hold",
+        "prelude",
+        "stamp",
+        "premium",
+        "bonus",
+        "double",
+        "episode",
+        "blue",
+      ].includes(roll.event)) &&
+    (roll.track == null || ["drum", "guitar"].includes(roll.track))
+  );
+}
 function decode(raw) {
-  const saved = JSON.parse(raw);
+  return normalize(JSON.parse(raw));
+}
+function normalize(saved) {
   if (!saved?.s || !uint(saved.s.coins) || !uint(saved.s.games))
     throw Error("missing state");
-  const s = { ...initial(), ...saved.s, movies: library(saved.s) };
+  const s = initial();
+  // Only restore state fields the game actually understands. User text stays
+  // out of markup, including event labels from other devices.
+  for (const name of Object.keys(s))
+    if (Object.hasOwn(saved.s, name)) s[name] = saved.s[name];
+  s.movies = library(saved.s);
+  if (small(saved.s.read, 7)) s.read = saved.s.read;
+  s.started = saved.s.started;
+  if (!validCue(s.cue) || !validStamp(s.stamps) || !validHold(s.hold))
+    throw Error("invalid phase data");
+  if (
+    !Array.isArray(s.skills) ||
+    s.skills.length !== 4 ||
+    !s.skills.every((n) => small(n, 3))
+  )
+    throw Error("invalid lamps");
+  if (
+    !["", "intro", "main", "st"].includes(s.phase) ||
+    !["", "opening", "premium", "bonus", "double", "episode", "blue"].includes(
+      s.bonusType,
+    )
+  )
+    throw Error("invalid bonus");
+  if (typeof s.message !== "string") s.message = "";
+  if (typeof s.lastClip !== "string") s.lastClip = "";
+  for (const name of [
+    "replay",
+    "high",
+    "passed",
+    "upper",
+    "doubleNext",
+    "rhythm",
+  ])
+    if (typeof s[name] !== "boolean") throw Error("invalid switch");
   for (const name of [
     "coins",
     "loan",
@@ -37,6 +129,10 @@ function decode(raw) {
     "totalOut",
     "top",
     "extra",
+    "forced",
+    "best",
+    "earned",
+    "resume",
   ])
     if (!uint(s[name])) throw Error(name);
   if (
@@ -60,6 +156,8 @@ function decode(raw) {
       throw Error("invalid solo");
     const { role, stopped, nav } = s.spin;
     if (
+      !validRoll(s.spin) ||
+      typeof role !== "string" ||
       !Object.hasOwn(roles, role) ||
       !centers(s.spin.centers) ||
       !order(stopped) ||
@@ -78,12 +176,20 @@ function decode(raw) {
   if (
     !Array.isArray(s.graph) ||
     !s.graph.length ||
+    s.graph.length > 201 ||
     !s.graph.every(Number.isSafeInteger)
   )
     s.graph = [s.coins - 500 - s.loan];
   if (
     !Array.isArray(s.history) ||
-    s.history.some((h) => !h || typeof h.label !== "string")
+    s.history.length > 30 ||
+    s.history.some(
+      (h) =>
+        !h ||
+        typeof h.label !== "string" ||
+        !uint(h.g) ||
+        !Number.isSafeInteger(h.diff),
+    )
   )
     s.history = [];
   if (!(
@@ -93,7 +199,7 @@ function decode(raw) {
   ))
     s.positions = initial().positions;
   if (!["drum", "guitar"].includes(s.track)) s.track = "drum";
-  if (!s.records || typeof s.records !== "object") s.records = {};
+  if (!record(s.records)) s.records = {};
   for (const instrument of ["drum", "guitar"]) {
     if (
       !["combo", "best", "great", "perfect", "good"].every((k) =>
@@ -112,7 +218,10 @@ function decode(raw) {
     levels,
     sound: saved.sound !== false,
     fast: saved.fast === true,
-    force: Object.hasOwn(flags, saved.force) ? saved.force : "",
+    force:
+      typeof saved.force === "string" && Object.hasOwn(flags, saved.force)
+        ? saved.force
+        : "",
   };
 }
 export function restore(store) {
@@ -134,4 +243,14 @@ export function persist(store, data) {
   } catch {
     /* The primary write succeeded. */
   }
+}
+
+export function writeTransfer(snapshot) {
+  return JSON.stringify({ format: "melslot", version: 1, data: snapshot });
+}
+export function readTransfer(text) {
+  const file = JSON.parse(text);
+  if (file?.format !== "melslot" || file.version !== 1 || !record(file.data?.s))
+    throw Error("invalid file");
+  return normalize(file.data);
 }

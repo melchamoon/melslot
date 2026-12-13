@@ -1,3 +1,4 @@
+import { transferPanel } from "./transfer.js";
 import {
   bindCenter,
   buttonAction,
@@ -66,9 +67,12 @@ function load() {
   }
 }
 load();
+function snapshot() {
+  return { s, fast, sound, levels, force };
+}
 function save() {
   try {
-    persist(localStorage, { s, fast, sound, levels, force });
+    persist(localStorage, snapshot());
   } catch {
     warn("保存できません。この画面でのみ遊べます。");
   }
@@ -306,7 +310,25 @@ function credit() {
     update();
   };
 }
-$("data").onclick = () => showStats(s, dialog);
+function importSave(next) {
+  try {
+    persist(localStorage, next);
+  } catch {
+    return false;
+  }
+  ({ s, fast, sound, force } = next);
+  Object.assign(levels, next.levels);
+  reserved = auto = false;
+  $("warning").hidden = true;
+  $("panel").close();
+  update();
+  if (broke(s)) credit();
+  return true;
+}
+function data() {
+  showStats(s, dialog, () => transferPanel(snapshot, dialog, importSave, data));
+}
+$("data").onclick = data;
 $("menu").onclick = () =>
   settings(s, dialog, save, {
     sound,

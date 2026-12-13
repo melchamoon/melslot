@@ -50,7 +50,7 @@ function chart(s) {
     "<small>10Gごとに記録　直近最大2,000G</small></section>"
   );
 }
-export function showStats(s, dialog) {
+export function showStats(s, dialog, transfer) {
   dialog(
     "遊技データ",
     chart(s) +
@@ -83,8 +83,10 @@ export function showStats(s, dialog) {
         })
         .join("") +
       "</details>" +
+      '<button id="transfer">データ引き継ぎ</button>' +
       '<h3>当選履歴</h3><div id="history"></div>',
   );
+  $("transfer").onclick = transfer;
   const history = $("history");
   if (!s.history.length) history.textContent = "まだ当選履歴はありません。";
   for (const { g, label, diff } of s.history) {
