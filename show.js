@@ -1,3 +1,4 @@
+import { movieScore, chime } from "./audio.js";
 import { cues as cityCues, place, chapterIndex } from "./story.js";
 // The movie never owns game state. A missing codec, skipped clip or reload
 // must leave exactly the same result on the cabinet.
@@ -5,7 +6,31 @@ const screen = document.querySelector(".lcd");
 const film = document.querySelector("video");
 const cabinet = document.querySelector("main");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
-let finish, watchdog;
+let finish,
+  watchdog,
+  cueFrame,
+  premium = false;
+function scorePremium() {
+  const cues = [
+    [0, "freeze"],
+    [1.64, "intro"],
+    [2.51, "fill"],
+    [3.71, "downbeat"],
+    [5.26, "fill"],
+  ];
+  let cursor = 0;
+  function follow() {
+    const time = film.currentTime;
+    while (cursor < cues.length && time >= cues[cursor][0]) {
+      const cue = cues[cursor++][1];
+      if (cue === "intro") cabinet.classList.remove("freeze");
+      if (cue === "downbeat") cabinet.classList.add("rainbow");
+      if (time - cues[cursor - 1][0] < 0.32) movieScore(cue);
+    }
+    if (cursor < cues.length) cueFrame = requestAnimationFrame(follow);
+  }
+  cueFrame = requestAnimationFrame(follow);
+}
 export function showing() {
   return !!finish;
 }
@@ -16,23 +41,36 @@ export function endMovie() {
   clearTimeout(watchdog);
   film.pause();
   film.hidden = true;
-  cabinet.classList.remove("rainbow");
+  cancelAnimationFrame(cueFrame);
+  if (premium) movieScore("end");
+  premium = false;
+  cabinet.classList.remove("rainbow", "freeze");
   done();
 }
 film.onended = film.onerror = film.onclick = endMovie;
 export function playMovie(clip, done) {
-  if (!clip || motion.matches) return;
+  if (!clip) return;
+  if (motion.matches) {
+    chime(clip);
+    return;
+  }
   endMovie();
-  finish = done;
+  const current = () => done();
+  finish = current;
+  premium = clip === "premium";
+  if (premium) {
+    cabinet.classList.add("freeze");
+    scorePremium();
+  } else chime(clip);
   film.hidden = false;
   film.src = "./assets/" + clip + ".mp4";
   cabinet.classList.toggle(
     "rainbow",
-    ["live", "premium", "bonus", "encore"].includes(clip),
+    ["live", "bonus", "encore"].includes(clip),
   );
-  watchdog = setTimeout(endMovie, 8000);
+  watchdog = setTimeout(endMovie, premium ? 14500 : 8000);
   film.play().catch(() => {
-    if (finish === done) endMovie();
+    if (finish === current) endMovie();
   });
 }
 const lines = {

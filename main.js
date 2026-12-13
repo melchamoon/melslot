@@ -187,7 +187,6 @@ function halt(i) {
     const clip = s.lastClip;
     syncSound(sound, s);
     if (clip) {
-      chime(clip);
       playMovie(clip, update);
     } else if (s.pay || s.replay)
       chime(s.replay ? "replay" : s.pay === 15 ? "bell" : "rare");

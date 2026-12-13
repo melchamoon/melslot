@@ -210,3 +210,19 @@ test("セッション予告を再開してCZに突入", async ({ page }) => {
   }
   await expect(page.locator("#stage")).toContainText("CZ");
 });
+test("フリーズから3Dライブに移行し演出終了後に操作が戻る", async ({ page }) => {
+  await page.goto("/");
+  await page.click("#menu");
+  await page.selectOption("#force", "premium");
+  await page.click("#ok");
+  await page.click("#start");
+  for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
+  const main = page.locator("main");
+  await expect(main).toHaveClass(/freeze/);
+  await expect(main).toHaveClass(/rainbow/, { timeout: 7500 });
+  await expect(page.locator("video")).toBeHidden({ timeout: 9000 });
+  await expect(main).not.toHaveClass(/freeze|rainbow/);
+  await expect(page.locator("#start")).toBeEnabled();
+  await expect(page.locator("#hits")).toHaveText("1");
+  await expect(page.locator("#count")).toContainText("500");
+});

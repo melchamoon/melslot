@@ -203,3 +203,37 @@ export function speak(text) {
   synth.cancel();
   synth.speak(utterance);
 }
+// The freeze, fill and downbeat are keyed to playback time, so buffering
+// or backgrounding the tab can't move the fanfare ahead of the picture.
+export function movieScore(cue) {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  switch (cue) {
+    case "freeze":
+      music.gain.cancelScheduledValues(now);
+      music.gain.setTargetAtTime(0, now, 0.045);
+      tone(190, 0.24, 0.65, 0, 36, "sine");
+      break;
+    case "intro":
+      tone(70, 0.72, 1.35, 0, 39, "sine");
+      hiss(4600, 0.8, 0.55);
+      break;
+    case "fill":
+      for (let i = 0; i < 8; i++) {
+        const pitch = 315 - 18 * i;
+        tone(pitch, 0.36, 0.2, 0.096 * i, pitch * 0.53);
+        hiss(1200, 0.085, 0.24, i * 0.096);
+      }
+      break;
+    case "downbeat":
+      music.gain.setTargetAtTime(levels.music / 100, now, 0.1);
+      tone(175, 0.75, 0.43, 0, 40, "sine");
+      hiss(2600, 1, 0.6);
+      chime("premium");
+      break;
+    case "end":
+      music.gain.cancelScheduledValues(now);
+      music.gain.setTargetAtTime(levels.music / 100, now, 0.15);
+      break;
+  }
+}
