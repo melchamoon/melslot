@@ -120,58 +120,41 @@ test("途中復帰・二重押し・別タブでも決定レバーまで種類�
   expect((await read(page)).coins).toBe(before.coins - 3);
 });
 
-test("Wは押した時だけ増え、長押しの場外中断と復帰を挟んでも端数まで1回だけ払出を予約", async ({
+test("赤7ダブルは200枚確定。復帰後の次レバーから3リールで払い出す", async ({
   page,
 }) => {
-  await seven(page, { kind: "double", fixed: "fixed", target: "253" });
+  await seven(page, { kind: "double" });
   await expect(page.locator(".judge-title")).toHaveText("W BONUS");
-  await pull(page);
-  await step(page, "amount");
-  const a = await read(page);
-  const push = page.locator("#amountPush");
-  await expect(push).toBeVisible();
-  await amount(page, 0);
-  await push.click();
-  await amount(page, 10);
-  await push.hover();
-  await page.mouse.down();
-  await page.clock.runFor(350);
-  await amount(page, 40);
-  await page.mouse.move(1, 1);
-  await page.clock.runFor(500);
-  await page.mouse.up();
-  await amount(page, 40);
-  await push.hover();
-  await page.mouse.down();
-  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
-  await page.clock.runFor(500);
-  await page.mouse.up();
-  await amount(page, 50);
-  await page.reload();
-  await amount(page, 50);
-  await page.click("#menu");
-  await stop(page, "132");
-  await page.click("#ok");
-  await amount(page, 50);
-  await push.hover();
-  await page.mouse.down();
-  await page.clock.runFor(3000);
-  await page.mouse.up();
-  await step(page, "result");
-  await amount(page, 253);
-  await expect(push).toBeHidden();
-  const settled = await read(page);
-  expect(budget(settled)).toEqual(budget(a));
-  expect(settled).toMatchObject({
-    left: 253,
+  await expect(page.locator(".judge-cue")).toContainText("200枚");
+  const won = await read(page);
+  expect(won).toMatchObject({
+    left: 200,
+    bonusType: "double",
     amount: null,
-    amountResult: { kind: "double", value: 253 },
+    amountResult: null,
   });
   await page.reload();
-  await amount(page, 253);
+  await step(page, "seven");
+  await expect(page.locator(".judge-cue")).toContainText("200枚");
+  await forceNext(page, "bell");
   await pull(page);
+  await expect(page.locator(panel)).toBeHidden();
+  await expect(page.locator("#attack")).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(3);
-  expect((await read(page)).amountResult).toBeNull();
+  await expect(page.locator("#bonusOrder")).toBeVisible();
+  await expect(page.getByLabel("中リール停止")).toBeEnabled();
+  const started = await read(page);
+  expect(started.games).toBe(won.games);
+  expect(started.totalIn - won.totalIn).toBe(won.replay ? 0 : 3);
+  expect(started.spin?.nav).toHaveLength(3);
+  for (const i of started.spin!.nav!) await page.keyboard.press(String(i + 1));
+  expect(await read(page)).toMatchObject({
+    left: 185,
+    games: won.games + 1,
+    amount: null,
+    amountResult: null,
+    bonusProgress: { kind: "double", games: 1, paid: 15 },
+  });
 });
 
 for (const outcome of ["bell", "cross", "common", "replay"]) {
@@ -234,7 +217,7 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     expect((await read(page)).amountResult?.value).toBe(value + 200);
   });
 }
-test("残高0でも種類判定を完了し、次の枚数決定ゲームから500枚を借りて1回だけ賭ける", async ({
+test("残高0でも種類判定を完了し、次のW消化ゲームから500枚を借りて1回だけ賭ける", async ({
   page,
 }) => {
   await page.evaluate(
@@ -250,12 +233,14 @@ test("残高0でも種類判定を完了し、次の枚数決定ゲームから5
   await page.click("#borrow");
   await step(page, "seven");
   await pull(page);
-  await step(page, "amount");
+  await expect(page.locator(".spinning")).toHaveCount(3);
   expect(await read(page)).toMatchObject({
     coins: 497,
     loan: 500,
     totalIn: 12,
-    games: 4,
+    left: 200,
+    amount: null,
+    games: 3,
   });
 });
 

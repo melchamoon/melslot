@@ -407,8 +407,7 @@ export function settle(s: GameState, spin: Spin) {
     return beginAT(s, track, event === "top" || s.returning);
   if (isBonus(event)) {
     beginBonus(s, event, track, spin.attack);
-    // W and blue use the original middle cherry in the PUSH draw. A
-    // promotion to the fixed episode award must retain the same minimum.
+    // Only the legacy episode award retains its middle cherry minimum.
     if (guaranteedFloor && event === "episode") s.left = Math.max(500, s.left);
     return;
   }

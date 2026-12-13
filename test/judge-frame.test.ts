@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { pushAmount } from "../src/engine/bonus-amount.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import type { GameState, JudgeKind } from "../src/engine/types.ts";
@@ -60,20 +59,14 @@ await test("ST当選の確定画とLIVE JUDGEは種類を伏せ、着地だけ�
   assert.deepEqual(frames[1], frames[2]);
 });
 
-await test("連打中の表示はWの停止目標を含めず、表示を読み直しても進まない", () => {
+await test("Wは着地で200枚と表示し、次のレバーでは通常のボーナスへ進む", () => {
   const s = selected("double");
-  assert(start(s, "miss", rng));
-  assert.equal(view(s)?.value, 0);
-  assert.equal(pushAmount(s), 10);
-  const pending = view(s);
-  assert.equal(pending?.value, 10);
-  assert(s.amount?.kind === "double");
-  const { target } = s.amount;
-  assert.deepEqual(view(s), pending);
-  assert(!JSON.stringify(pending).includes(String(target)));
-  while (s.amount) assert(pushAmount(s));
-  assert.equal(view(s)?.step, "result");
-  assert.equal(view(s)?.value, target);
+  assert.equal(view(s)?.cue, "200枚　レバーONで開始！");
+  assert.equal(view(s)?.step, "seven");
+  assert(start(s, "bell", rng));
+  assert.equal(view(s), undefined);
+  assert(s.spin?.nav);
+  assert.equal(s.left, 200);
 });
 
 await test("青7はレバーと各停止済みの分だけ表示し、最終停止の加算も結果に残す", () => {

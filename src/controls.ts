@@ -82,7 +82,6 @@ export function paintStops(
   blocked: boolean,
 ) {
   const spin = blocked ? null : s.spin;
-  const push = !blocked && !spin && s.amount?.kind === "double";
   const next = spin?.nav ? nextReel(spin) : undefined;
   const order = $("bonusOrder");
   const digits = order.querySelectorAll("span");
@@ -98,9 +97,8 @@ export function paintStops(
   } else order.removeAttribute("aria-label");
 
   stops.forEach((button, i) => {
-    button.disabled = !push && (!spin || spin.stopped.includes(i));
-    const action =
-      ["左", "中", "右"][i] + (push ? "ボタンでPUSH" : "リール停止");
+    button.disabled = !spin || spin.stopped.includes(i);
+    const action = ["左", "中", "右"][i] + "リール停止";
     if (button.getAttribute("aria-label") !== action)
       button.setAttribute("aria-label", action);
     const number =
@@ -127,7 +125,7 @@ export function buttonAction(
   if (reveal) return "wait";
   if (movie) return "skip";
   if (s.judge?.step === "ready") return "judge";
-  if (s.amount?.kind === "double" || (s.attack && !s.verdict)) return "push";
+  if (s.attack && !s.verdict) return "push";
   if (s.spin) return "stop";
   if (!s.bet && !s.replay && s.coins < 3) return "credit";
   if (s.manualBet && !s.bet && !s.replay && !auto) return "bet";

@@ -1,6 +1,8 @@
 import { $ } from "./dom.ts";
 import { parts } from "./engine/rush.ts";
-import type { GameState, Gift } from "./engine/types.ts";
+import type { GameState, Gift, SceneHold, Spin } from "./engine/types.ts";
+import { pointGain } from "./point-gain.ts";
+import "./styles/point-gain.css";
 import { symbolSource } from "./symbols.ts";
 
 export function lampImage(part: number) {
@@ -63,7 +65,33 @@ function outcome(s: GameState) {
   if (s.doubleNext) awards.push("次回 W 以上");
   return awards.join("　＋　") || "次の曲に、もう一度！";
 }
+// A fresh third stop owns the callout. A load, repaint, or storage event
+// never recreates it, even if the other tab just won exactly the same points.
+let gain: { state: GameState; node: HTMLElement; timer: number } | undefined;
+function clearGain() {
+  if (!gain) return;
+  clearTimeout(gain.timer);
+  gain.node.remove();
+  gain = undefined;
+}
+export function showPointGain(s: GameState, before: SceneHold, spin: Spin) {
+  clearGain();
+  const value = pointGain(before, spin, s);
+  if (value <= 0 || document.hidden) return;
+  const node = document.createElement("output");
+  node.id = "pointGain";
+  node.textContent = "+" + value;
+  node.setAttribute("aria-label", "ライブポイント " + value + "ポイント獲得");
+  node.toggleAttribute("data-order", !!spin.nav);
+  $("points").after(node);
+  gain = { state: s, node, timer: window.setTimeout(clearGain, 1000) };
+}
 export function showGifts(s: GameState, collecting: boolean) {
+  if (
+    gain &&
+    (s !== gain.state || s.spin || $("panel").open || document.hidden)
+  )
+    clearGain();
   ribbon.hidden = !collecting || !!s.attack;
   if (!ribbon.hidden) displayTrack(s);
   const reveal =

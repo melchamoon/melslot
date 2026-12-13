@@ -21,14 +21,6 @@ export function judgeDetails(f: Form, upper = false) {
     ["double", "赤7ダブル"],
     ["blue", "青7"],
   ]);
-  if (kind === "double") {
-    const fixed = f.pick("fixed", "獲得枚数", [auto, ["fixed", "指定"]]);
-    const target =
-      fixed === "fixed"
-        ? f.number("target", "最終枚数", 200, 350, 250)
-        : undefined;
-    return { zone, kind, target } as const;
-  }
   if (kind !== "blue") return { zone, kind } as const;
   const outcome = f.pick("outcome", "枚数決定の開始条件", [
     ["auto", "0枚から通常抽選"],
@@ -51,15 +43,13 @@ export function judgeDetails(f: Form, upper = false) {
 }
 
 // Edit only the just-drawn amount round. The ordinary input, settlement
-// and validation paths still handle all later pushes, stops and reloads.
+// and validation paths still handle all later stops and reloads.
 export function previewAmount(
   s: GameState,
   plan: ReturnType<typeof judgeDetails>,
 ) {
   const a = s.amount;
-  if (a?.kind === "double" && plan.kind === "double" && plan.target) {
-    a.target = Math.max(a.minimum, plan.target);
-  } else if (a?.kind === "blue" && s.spin && plan.kind === "blue") {
+  if (a?.kind === "blue" && s.spin && plan.kind === "blue") {
     if (!s.spin.forced && plan.hits.some((n) => n !== "auto")) {
       s.spin.forced = true;
       s.forced++;

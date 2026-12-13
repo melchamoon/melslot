@@ -1,5 +1,4 @@
 import { decideJudge } from "../src/engine/live-judge.ts";
-import { pushAmount } from "../src/engine/bonus-amount.ts";
 import type { GameState, Flag, Instrument } from "../src/engine/types.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -18,11 +17,6 @@ function choose(s: GameState, roll = 0.99) {
   assert.equal(s.bonusNotice?.kind, "judge");
   round(s, "miss");
   assert(decideJudge(s, () => roll));
-}
-function collectDouble(s: GameState, roll = 0) {
-  assert.equal(s.bonusType, "double");
-  assert(start(s, "", () => roll));
-  while (s.amount) assert(pushAmount(s));
 }
 function live(track: Instrument = "drum"): GameState {
   return { ...initial(), mode: "rush", phase: "main", left: 20, track };
@@ -59,7 +53,7 @@ await test("HOLD中の強セッション目でダブルへ昇格", () => {
   for (let i = s.hold!.left; i > 0; i--) round(s, "miss");
   choose(s);
   assert.equal(s.lastClip, "double");
-  collectDouble(s);
+  assert.equal(s.bonusType, "double");
   assert.equal(s.left, 200);
 });
 await test("一時スキルとWを外れHOLDで失わず、次のボーナスでまとめて消灯", () => {
@@ -93,7 +87,7 @@ await test("上位は常にチェリーとスイカがVで、当選は200枚以�
   round(s, "miss");
   round(s, "miss");
   choose(s);
-  collectDouble(s);
+  assert.equal(s.bonusType, "double");
   assert.equal(s.left, 200);
 });
 
@@ -160,9 +154,9 @@ await test("プロローグBONUSのスキルを初回20Gへ継承し、前半50G
   round(s, "miss");
   round(s, "cherry");
   choose(s);
-  collectDouble(s, 100 / 151);
+  assert.equal(s.bonusType, "double");
   assert.equal(s.resume, 10);
-  assert.equal(s.left, 300);
+  assert.equal(s.left, 200);
 });
 
 await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役とボーナスを別に精算", () => {
@@ -192,8 +186,8 @@ await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役
   assert.equal(t.verdict?.kind, "judge");
   assert.deepEqual(t.positions, [16, 11, 3]);
   choose(t);
-  collectDouble(t, 0.999);
-  assert.equal(t.left, 350);
+  assert.equal(t.bonusType, "double");
+  assert.equal(t.left, 200);
 });
 await test("最終HOLDで取りこぼしても付与・昇格・VとAT残数を維持", () => {
   const s = live();
@@ -221,7 +215,7 @@ await test("最終HOLDで取りこぼしても付与・昇格・VとAT残数を�
   ] as const)
     assert.deepEqual(t[k], s[k]);
   assert.equal(s.bonusType, "double");
-  assert.equal(s.left, 300);
+  assert.equal(s.left, 200);
   assert.equal(s.resume, 19);
   assert.deepEqual(t.attack, s.attack);
 });

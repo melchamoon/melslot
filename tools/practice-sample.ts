@@ -1,5 +1,4 @@
 import { decideJudge } from "../src/engine/live-judge.ts";
-import { pushAmount } from "../src/engine/bonus-amount.ts";
 import { initial, start, stop, borrow } from "../src/engine/game.ts";
 import { tapNote } from "../src/engine/attack.ts";
 import {
@@ -59,10 +58,6 @@ for (let i = 0; i < games; i++) {
   if (normal || s.mode === "cz") base++;
   if (normal && s.boost && !prev) boost++;
   assert(start(s, "", rng));
-  if (s.amount?.kind === "double") {
-    while (s.amount) assert(pushAmount(s));
-    continue;
-  }
   const spin = s.spin!;
   for (const n of spin.nav ?? [0, 1, 2]) stop(s, n);
   if (!normal) continue;

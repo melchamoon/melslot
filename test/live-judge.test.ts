@@ -11,7 +11,6 @@ import {
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { sevenPositions, symbolAt } from "../src/engine/reels.ts";
 import { totalMeter } from "../src/engine/counters.ts";
-import { pushAmount } from "../src/engine/bonus-amount.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { lockCabinet } from "../src/release.ts";
@@ -135,7 +134,10 @@ await test("通常STは当選・昇格権だけを先に抽選。最後のレバ
     assert.equal(t.totalIn, s.totalIn);
     assert.equal(t.totalOut, s.totalOut);
     assert.equal(t.games, s.games);
-    assert.equal(t.left, expected === "bonus" ? 100 : 0);
+    assert.equal(
+      t.left,
+      expected === "bonus" ? 100 : expected === "double" ? 200 : 0,
+    );
     assert.equal(t.meters[1].judging, 0);
     assert.equal(t.meters[1][expected === "bonus" ? "red" : expected], 1);
     assert.equal(t.meters[1].hits, 1);
@@ -191,11 +193,7 @@ await test("7判定からの各ボーナスは枚数決定分も含め実際の�
     assert(decideJudge(s, () => roll));
     const { games, totalOut, totalIn } = s;
     assert.equal(s.bonusType, kind);
-    if (kind === "double") {
-      assert(start(s, "", () => 0.5));
-      while (s.amount) assert(pushAmount(s));
-      assert.equal(s.left, 275);
-    }
+    if (kind === "double") assert.equal(s.left, 200);
     if (kind === "blue") {
       play(s, "bell", 0.99);
       play(s, "miss", 0.99);
@@ -206,9 +204,10 @@ await test("7判定からの各ボーナスは枚数決定分も含め実際の�
       assert.equal(s.bonusProgress?.games, 4);
     }
     s = reload(s);
-    assert.equal(s.judge?.step, kind === "bonus" ? "seven" : undefined);
+    assert.equal(s.judge?.step, kind === "blue" ? undefined : "seven");
     const payout = s.left;
     const allocated = s.games - games;
+    assert.equal(allocated, kind === "blue" ? 4 : 0);
     assert(start(s, "bell", () => 0));
     assert(stop(s, 2)); // deliberately miss the first guided payout
     finish(s);

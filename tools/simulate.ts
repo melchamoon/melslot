@@ -1,5 +1,4 @@
 import { decideJudge } from "../src/engine/live-judge.ts";
-import { pushAmount } from "../src/engine/bonus-amount.ts";
 import { alignsReels } from "../src/engine/verdict.ts";
 import { initial, start, stop, borrow } from "../src/engine/game.ts";
 import { tapNote } from "../src/engine/attack.ts";
@@ -58,12 +57,6 @@ for (const setting of sample) {
     if (mode === "rush" && s.hold) hold++;
     const revealing = !!s.judge;
     assert(start(s, "", random));
-    if (s.amount?.kind === "double") {
-      while (s.amount) assert(pushAmount(s));
-      bonus++;
-      gain += s.coins - coins;
-      continue;
-    }
     assert(s.spin, "spin did not start");
     const { nav } = s.spin;
     if (mode === "legend") length++;

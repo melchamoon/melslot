@@ -1,4 +1,5 @@
 import { $ } from "./dom.ts";
+import { bonusCaption } from "./bonus-caption.ts";
 import type { GameState } from "./engine/types.ts";
 import { signalFor } from "./engine/signal.ts";
 import { practiceDisplay } from "./engine/practice.ts";
@@ -34,7 +35,12 @@ export function cabinetReadout(
             ? {
                 premium: "PREMIUM LIVE",
                 bonus: "BIG BONUS",
-                double: "W BONUS",
+                double: bonusCaption(
+                  "double",
+                  view.bonusNotice?.clip ??
+                    view.bonusProgress?.clip ??
+                    view.lastClip,
+                ),
                 blue: "BLUE BONUS",
                 episode: "EPISODE",
               }[view.bonusType]

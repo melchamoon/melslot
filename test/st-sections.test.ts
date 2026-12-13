@@ -1,5 +1,4 @@
 import { decideJudge } from "../src/engine/live-judge.ts";
-import { pushAmount } from "../src/engine/bonus-amount.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
@@ -168,9 +167,7 @@ await test("各STで中段チェリーからW以上。青優遇後も本抽選�
       assert.equal(blue.bonusType, "blue");
       assert(decideJudge(s, () => 0.99));
       assert.equal(s.bonusType, "double");
-      assert(start(s));
-      while (s.amount) assert(pushAmount(s));
-      assert.equal(s.left, 350);
+      assert.equal(s.left, 200);
     }
 });
 

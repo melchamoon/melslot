@@ -40,6 +40,7 @@ const variants = [
   ["at", "プロローグBONUS", 0],
   ["blue", "BLUE BONUS", 1],
   ["double", "W BONUS", 2],
+  ["countdown", "EXTRA TRACK", 2],
   ["legend", "DUAL DRIVE", 0],
 ] as const;
 

@@ -1,5 +1,4 @@
 import { decideJudge } from "../src/engine/live-judge.ts";
-import { pushAmount } from "../src/engine/bonus-amount.ts";
 import { malformed, snapshot } from "./support.ts";
 import { isFlag } from "../src/engine/rules.ts";
 import type { GameState } from "../src/engine/types.ts";
@@ -55,9 +54,7 @@ await test("強制フラグを順番に使用しても設定別の差枚・初�
     borrow(s);
     s.setting = ([1, 2, 3, 4, 5, 6] as const)[i % 6];
     assert(start(s, s.judge || s.amount ? "" : queue.shift() || "", rng));
-    if (s.amount?.kind === "double") {
-      while (s.amount) assert(pushAmount(s));
-    } else finish(s);
+    finish(s);
     if (i % 1000 === 0) {
       assert.deepEqual(sanitizeMeters(s.meters), s.meters);
       s = readTransfer(writeTransfer(snapshot(s))).s;

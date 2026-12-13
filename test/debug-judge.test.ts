@@ -5,7 +5,6 @@ import { finishDebug, startDebug } from "../src/debug/draw.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
 import { initial, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
-import { pushAmount } from "../src/engine/bonus-amount.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import type { Draft } from "../src/debug/draw-fields.ts";
@@ -73,25 +72,28 @@ await test("STストーリーは初回・前半・アンコールで7の種類�
     }
 });
 
-await test("赤7の再抽選は不可、赤ダブルは端数と上下限を再読込後も保持", () => {
-  const single = ready({ kind: "bonus" });
-  assert.equal(single.s.left, 100);
-  for (const target of [200, 253, 350]) {
-    const { s, debug } = ready({
-      kind: "double",
-      fixed: "fixed",
-      target: String(target),
-    });
+await test("赤7は種類だけ指定でき、Wは旧予約の枚数指定に関係なく200枚から開始", () => {
+  assert.equal(ready({ kind: "bonus" }).s.left, 100);
+  for (const target of ["200", "253", "350"]) {
+    const legacy = { kind: "double", fixed: "fixed", target };
+    const { s, debug } = ready(legacy);
+    assert.deepEqual(debug.judge, { kind: "double" });
+    assert.equal(s.left, 200);
     debug.force = "legend";
     assert(startDebug(s, debug));
     assert.equal(debug.judge, undefined);
     assert.equal(debug.force, "legend");
-    assert.equal(pushAmount(s), 10);
     const copy = restore(s, debug);
-    while (pushAmount(copy.s));
-    assert.equal(copy.s.amountResult?.value, target);
-    assert.equal(copy.s.left, target);
+    assert(copy.s.spin);
+    assert.equal(copy.s.amount, null);
+    assert.equal(copy.s.left, 200);
     assert.equal(copy.debug.force, "legend");
+    const direct = queued("double", { fixed: "fixed", left: target });
+    assert(!direct.details?.fixed && !direct.details?.left);
+    const t = initial();
+    spin(t, direct);
+    assert.equal(t.left, 200);
+    assert.equal(t.attack, null);
   }
 });
 
@@ -136,7 +138,6 @@ await test("青7の各停止を独立指定し、300枚をまたぐゲームと�
 
 await test("対象外の予約は捨てず、壊れた種類・加算・枚数は復元しない", () => {
   for (const data of [
-    { kind: "double", fixed: "fixed", target: "351" },
     { kind: "blue", outcome: "miss", lever: "55" },
     { kind: "invalid" },
   ]) {

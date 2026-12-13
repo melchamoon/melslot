@@ -1,5 +1,6 @@
 import { element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
+import { showJudgeArt } from "./judge-art.ts";
 import { judgeFrame, type JudgeFrame } from "./judge-frame.ts";
 import { symbolSource } from "./symbols.ts";
 import stage from "./judge-stage.svg?raw";
@@ -19,8 +20,7 @@ layer.innerHTML = `
     <span class="judge-add"></span>
     <div class="judge-hits"><i></i><i></i><i></i><i></i></div>
     <span class="judge-cue"></span>
-  </div>
-  <button id="amountPush" type="button" hidden>PUSH<small>連打・長押し</small></button>`;
+  </div>`;
 element(".lcd").append(layer);
 const badge = element(".judge-badge", layer);
 const title = element(".judge-title", layer);
@@ -30,7 +30,6 @@ const medals = element(".judge-medals", layer);
 const value = element(".judge-value", layer);
 const addition = element(".judge-add", layer);
 const hits = element(".judge-hits", layer);
-const push = element("#amountPush", layer);
 
 function drawSevens(frame: JudgeFrame) {
   sevens.replaceChildren();
@@ -67,12 +66,12 @@ export function showJudge(s: GameState, turning: boolean) {
   if (key === previous) return !!frame;
   previous = key;
   layer.hidden = !frame;
+  showJudgeArt(layer, frame);
   const { step, kind, stops } = frame ?? {};
   if (kind) layer.dataset.kind = kind;
   else delete layer.dataset.kind;
   if (stops != null) layer.dataset.stops = String(stops);
   else delete layer.dataset.stops;
-  push.hidden = step !== "amount" || kind !== "double";
   if (!frame) {
     delete layer.dataset.step;
     sevens.replaceChildren();
@@ -86,8 +85,7 @@ export function showJudge(s: GameState, turning: boolean) {
     : step === "live"
       ? "1G勝負"
       : "運命の一音";
-  cue.textContent = push.hidden ? frame.cue : "";
-  cue.hidden = !push.hidden;
+  cue.textContent = frame.cue;
   medals.hidden = frame.value == null;
   value.textContent = frame.value?.toLocaleString("ja-JP") ?? "";
   addition.textContent = frame.last ? "＋" + frame.last : "";

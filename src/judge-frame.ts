@@ -42,11 +42,9 @@ export function judgeFrame(
       kind,
       title: bonusCaption(kind),
       cue:
-        kind === "bonus"
-          ? s.left + "枚　レバーONで開始！"
-          : kind === "double"
-            ? "次はPUSHで枚数決定！"
-            : "次はレバーと停止で上乗せ！",
+        kind === "blue"
+          ? "次はレバーと停止で上乗せ！"
+          : s.left + "枚　レバーONで開始！",
     };
   }
   if (amountResult) {
@@ -68,7 +66,6 @@ export function judgeFrame(
     title: bonusCaption(kind),
     step: "amount",
   } as const;
-  if (kind === "double") return { ...basic, cue: "連打・長押し" };
   const hits = amount.hits.slice(0, amount.step);
   const prior = value - hits.reduce((total, n) => total + n, 0);
   return {

@@ -114,7 +114,7 @@ test("残りのPUSHは停止ボタン・リール・数字キーで一括受取�
   }
 });
 
-test("W BONUSは虹色の花の後に成功絵とPUSHを表示し、オートで払い出しまで進む", async ({
+test("直行Wは虹色の花の後に200枚で始まり、オートでそのまま払い出す", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 360, height: 780 });
@@ -136,16 +136,16 @@ test("W BONUSは虹色の花の後に成功絵とPUSHを表示し、オートで
   await page.clock.runFor(1);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator('#awardArt img[src$="7-red.png"]')).toHaveCount(2);
-  await expect(page.locator("#attack")).toBeVisible();
-  await page.screenshot({ path: info.outputPath("double.png") });
-  await page.clock.fastForward(300);
   await expect(page.locator("#attack")).toBeHidden();
+  expect(await read(page)).toMatchObject({ attack: null, left: 200 });
+  await page.screenshot({ path: info.outputPath("double.png") });
   expect((await read(page)).spin?.stopped).toEqual([]);
   for (let n = 0; n < 3; n++) await page.clock.fastForward(300);
   await expect(page.locator("#games")).toHaveText("2");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   expect(await read(page)).toMatchObject({
     bonusNotice: { won: true, kind: "double" },
+    left: 185,
     totalIn: 6,
     pay: 15,
     hits: 1,

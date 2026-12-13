@@ -267,18 +267,18 @@ function bonus(flag: keyof typeof amounts | "countdown", f: Form) {
   const phase = f.pick("phase", "復帰区間", phases);
   const limit = phase === "st" ? 10 : 50;
   const resume = f.number("resume", "復帰時の残りG", 1, limit, limit);
-  const fixed = f.pick("fixed", "枚数の決め方", [
-    ["auto", "通常・PUSHあり"],
-    ["fixed", "残枚数を指定"],
-  ]);
+  const fixed =
+    flag === "double"
+      ? "auto"
+      : f.pick("fixed", "枚数の決め方", [
+          [
+            "auto",
+            flag === "blue" || flag === "countdown" ? "通常・PUSHあり" : "通常",
+          ],
+          ["fixed", "残枚数を指定"],
+        ]);
   const max =
-    flag === "countdown"
-      ? 3000
-      : flag === "blue"
-        ? 3500
-        : flag === "double"
-          ? 500
-          : amounts[flag];
+    flag === "countdown" ? 3000 : flag === "blue" ? 3500 : amounts[flag];
   const left =
     fixed === "fixed"
       ? f.number(

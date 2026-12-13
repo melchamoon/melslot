@@ -1,4 +1,8 @@
-import { startAmount, startBlueTurn, stopBlueTurn } from "./bonus-amount.ts";
+import {
+  startBlueAmount,
+  startBlueTurn,
+  stopBlueTurn,
+} from "./bonus-amount.ts";
 import { enterParkPreview, type ParkPreset } from "./park.ts";
 import { isPracticeFlag, presetCue } from "./practice.ts";
 import { debugBuild } from "../build.ts";
@@ -12,7 +16,7 @@ import type {
   RushDraw,
   GameState,
 } from "./types.ts";
-import { beforeStop, afterStop, countPushRound } from "./counters.ts";
+import { beforeStop, afterStop } from "./counters.ts";
 import { currentLegend, rollLegend } from "./legend.ts";
 import { nextCeiling, direct, normalDraw, commonBell } from "./normal.ts";
 import { readyForFinale } from "./results.ts";
@@ -155,7 +159,7 @@ function resultCenters(role: Role, rng: Random) {
   return [id, id, id];
 }
 function exclusive(s: GameState) {
-  return s.judge?.step === "ready" || s.amount?.kind === "double";
+  return s.judge?.step === "ready";
 }
 export function maxBet(s: GameState) {
   if (
@@ -214,17 +218,9 @@ export function start(
   s.bonusResult = null;
   s.amountResult = null;
   if (s.judge?.step === "seven") {
-    const { kind, middle } = s.judge;
+    const { kind } = s.judge;
     s.judge = null;
-    if (kind === "double" || kind === "blue") {
-      startAmount(s, kind, rng, kind === "double" && middle ? 350 : 100);
-      if (kind === "double") {
-        showVerdict(s, null);
-        countPushRound(s, betCost);
-        recordGraph(s);
-        return true;
-      }
-    }
+    if (kind === "blue") startBlueAmount(s);
   } else if (s.judge && !verdict) s.judge.step = "live";
   showVerdict(s, verdict);
   if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());

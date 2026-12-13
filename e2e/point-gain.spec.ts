@@ -1,0 +1,207 @@
+import type { Page } from "@playwright/test";
+import { initial, start, stop } from "../src/engine/game.ts";
+import type { Flag, GameState } from "../src/engine/types.ts";
+import { toggleAuto } from "./debug.ts";
+import { test, expect } from "./fixtures.ts";
+
+test.beforeEach(async ({ page }) => {
+  const now = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
+  await page.addInitScript(() => {
+    Math.random = () => 0.5;
+  });
+  await page.goto("/");
+});
+
+async function prepare(
+  page: Page,
+  kind: Flag,
+  role: Flag,
+  extra: Partial<GameState> = {},
+  rate = 0.5,
+) {
+  const s = initial();
+  for (const flag of [kind, "miss"] as const) {
+    expect(start(s, flag, () => 0.5)).toBe(true);
+    for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
+  }
+  Object.assign(s, extra);
+  expect(start(s, role, () => rate)).toBe(true);
+  await page.evaluate((state) => {
+    localStorage.setItem(
+      "melslot.v1",
+      JSON.stringify({ s: state, sound: false, levels: {} }),
+    );
+  }, s);
+  await page.reload();
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  // Page clock controls cleanup, while CSS normally runs on the compositor.
+  // Hold a frame at its full size for geometry checks and captures.
+  await page.addStyleTag({
+    content:
+      "#pointGain { animation-play-state: paused !important; animation-delay: -250ms !important }",
+  });
+  return s.spin!.nav ?? [0, 1, 2];
+}
+
+async function press(page: Page, order: number[]) {
+  for (const i of order) await page.keyboard.press(String(i + 1));
+}
+
+function conflicts(lcd: HTMLElement) {
+  const note = lcd.querySelector<HTMLElement>("#pointGain")!;
+  const a = note.getBoundingClientRect();
+  const frame = lcd.getBoundingClientRect();
+  const bad = [];
+  if (
+    a.left < frame.left ||
+    a.right > frame.right ||
+    a.top < frame.top ||
+    a.bottom > frame.bottom
+  )
+    bad.push("outside");
+  for (const selector of [
+    "#points b",
+    "#giftTrack",
+    "#giftCheck",
+    "#bonusOrder",
+    "#orderTrails > span",
+    "#bonusResult > b",
+    "#bonusResult > strong",
+    "#bonusResult > div",
+  ]) {
+    for (const el of lcd.querySelectorAll<HTMLElement>(selector)) {
+      if (!el.offsetHeight || getComputedStyle(el).visibility === "hidden")
+        continue;
+      const b = el.getBoundingClientRect();
+      if (
+        a.left < b.right &&
+        a.right > b.left &&
+        a.top < b.bottom &&
+        a.bottom > b.top
+      )
+        bad.push(selector);
+    }
+  }
+  return bad;
+}
+const saved = (page: Page): Promise<GameState> =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+
+test("第3停止で初めて金色の加算分を表示。押し順・ギフト・ゲージと重ならない", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const order = await prepare(page, "bonus", "bell", { points: 95 });
+  const gain = page.locator("#pointGain");
+  const lcd = page.locator(".lcd");
+  const total = page.locator("#points b");
+  const anchor = await total.boundingBox();
+  await expect(page.locator("#bonusOrder")).toBeVisible();
+  await press(page, order.slice(0, 2));
+  await expect(gain).toHaveCount(0);
+  await expect(total).toHaveText("95/1000 pt");
+  await press(page, order.slice(2));
+  await expect(gain).toHaveText("+5");
+  await expect(gain).toHaveCSS("pointer-events", "none");
+  await expect(gain).toHaveCSS("animation-name", "point-rise");
+  await expect(gain).toHaveCSS("color", "rgb(255, 228, 138)");
+  await expect(total).toHaveText("100/1000 pt");
+  expect(await total.boundingBox()).toEqual(anchor);
+  expect(await saved(page)).toMatchObject({ points: 100, pay: 15 });
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 920 });
+    expect(await lcd.evaluate(conflicts)).toEqual([]);
+    await lcd.screenshot({ path: info.outputPath("gain-" + width + ".png") });
+  }
+  await page.clock.runFor(999);
+  await expect(gain).toHaveCount(1);
+  await page.clock.runFor(1);
+  await expect(gain).toHaveCount(0);
+  await expect(total).toHaveText("100/1000 pt");
+});
+
+test("最終ゲームの差分はMAX開封と共存し、上限消費後の保存や再読込で繰り返さない", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const order = await prepare(
+    page,
+    "episode",
+    "bell",
+    { points: 995, phase: "st", left: 15 },
+    0.91,
+  );
+  expect((await saved(page)).spin?.points?.gain).toBe(10);
+  await press(page, order);
+  await expect(page.locator("#pointGain")).toHaveText("+5");
+  await expect(page.locator("#bonusResult")).toBeVisible();
+  await expect(page.locator("#giftNotes > span")).toHaveText("MAX");
+  expect(await saved(page)).toMatchObject({ mode: "extra", points: 0 });
+  const lcd = page.locator(".lcd");
+  expect(await lcd.evaluate(conflicts)).toEqual([]);
+  await lcd.screenshot({ path: info.outputPath("gain-final.png") });
+  await page.reload();
+  await expect(page.locator("#giftCheck")).toBeVisible();
+  await expect(page.locator("#pointGain")).toHaveCount(0);
+});
+
+test("連続加算時は次レバーですぐ切り替え、メニューや再描画で再表示しない", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const order = await prepare(page, "double", "replay");
+  const gain = page.locator("#pointGain");
+  await press(page, order);
+  await expect(gain).toHaveText("+10");
+  await expect(gain).toHaveCSS("animation-name", "none");
+  await page.clock.runFor(250);
+  await page.keyboard.press("Space");
+  await expect(gain).toHaveCount(0);
+  const nav = (await saved(page)).spin!.nav!;
+  await press(page, nav.slice().reverse());
+  await expect(gain).toHaveText("+5");
+  expect(await saved(page)).toMatchObject({ points: 15, pay: 0 });
+  await page.clock.runFor(750);
+  await expect(gain).toHaveText("+5");
+  await page.click("#menu");
+  await page.click("#ok");
+  await expect(gain).toHaveCount(0);
+  await expect(page.locator("#points b")).toHaveText("15/1000 pt");
+});
+
+test("上限・ハズレ・プロローグでは加算表示を作らない", async ({ page }) => {
+  for (const [kind, role, points] of [
+    ["bonus", "strong", 1000],
+    ["bonus", "miss", 25],
+    ["at", "bell", 0],
+  ] as const) {
+    const order = await prepare(page, kind, role, { points });
+    await press(page, order);
+    await expect(page.locator("#pointGain")).toHaveCount(0);
+    await expect(page.locator("#points")).toHaveText(points + "/1000 pt");
+  }
+});
+
+test("オートは加点後も通常の間隔で次レバーへ。別タブでは合計だけ更新", async ({
+  page,
+  context,
+}) => {
+  const order = await prepare(page, "blue", "bell", { moviesMode: "off" });
+  await press(page, order.slice(0, 2));
+  const other = await context.newPage();
+  await other.goto("/");
+  await page.bringToFront();
+  await toggleAuto(page);
+  await page.clock.runFor(180);
+  await expect(page.locator("#pointGain")).toHaveText("+5");
+  await expect(page.locator("#pointGain")).toHaveCSS("animation-name", "none");
+  await expect(other.locator("#points b")).toHaveText("5/1000 pt");
+  await expect(other.locator("#pointGain")).toHaveCount(0);
+  await page.clock.runFor(320);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator("#pointGain")).toHaveCount(0);
+  await toggleAuto(page);
+  await other.close();
+});

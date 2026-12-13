@@ -166,7 +166,7 @@ await test("5Gの弱い物語でも道中で昇格。再HOLD・残数延長・�
   assert(!s.verdict?.guaranteed);
 });
 
-await test("旧保存では中段チェリーの500枚以上を維持、新規はW以上＋上位権利", () => {
+await test("旧保存の中段チェリーからもWは200枚、青7・エピソードと上位権利は維持", () => {
   for (const prize of ["", "bonus", "double", "episode", "blue"] as const)
     for (const steps of [0, 2, 4]) {
       let s = five(prize);
@@ -175,7 +175,8 @@ await test("旧保存では中段チェリーの500枚以上を維持、新規�
       s = reload(s);
       while (s.hold) play(s, "miss");
       assert.equal(s.mode, "bonus");
-      assert(s.left >= 500);
+      if (s.bonusType === "double") assert.equal(s.left, 200);
+      else assert(s.left >= 500);
       assert(s.upperTicket);
       assert.equal(s.points, 1000);
       assert.equal(s.resume, 10);

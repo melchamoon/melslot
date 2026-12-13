@@ -1,4 +1,5 @@
 import { $ } from "./dom.ts";
+import { showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
 import { debugBuild } from "./build.ts";
 import { setupDebug } from "./debug/menu.ts";
@@ -13,8 +14,6 @@ import { cabinetReadout } from "./cabinet-readout.ts";
 import { storyAccent } from "./st-story.ts";
 import { payoutCue, practiceCue } from "./engine/signal.ts";
 import { decideJudge } from "./engine/live-judge.ts";
-import { pushAmount } from "./engine/bonus-amount.ts";
-import { bindAmountPush } from "./amount-push.ts";
 import { alignsReels } from "./engine/verdict.ts";
 import { enteringStory } from "./engine/hold-story.ts";
 import { clearLightGuide } from "./light-guide.ts";
@@ -272,21 +271,6 @@ function play() {
   if (command === "judge") return judgeSevens();
   if (command === "stop") return stopNext();
   if (command === "credit") return credit();
-  if (command === "push" && s.amount?.kind === "double") {
-    if (!pushAmount(s)) return;
-    save();
-    unlock(sound, s);
-    // Long presses repeat every 70 ms. Leave room for the last accent.
-    if (s.amountResult) {
-      playSample("power");
-      // W uses a PUSH-only game with no third stop at which to check the cap.
-      debug?.auto.result(s, "never");
-    } else if (s.amount.value % 50 === 10) playSample("reelStop");
-    if (!auto) feedback(s, s.amountResult ? "win" : "push");
-    update();
-    if (broke(s)) credit();
-    return;
-  }
   if (command === "push" && s.attack) {
     unlock(sound, s);
     const { step } = s.attack;
@@ -400,7 +384,6 @@ function stopNext() {
   if (i !== undefined) halt(i);
 }
 function halt(i: number) {
-  if (s.amount?.kind === "double" && !s.spin) return play();
   if (
     $("panel").open ||
     blockingMovie() ||
@@ -431,6 +414,7 @@ function halt(i: number) {
   let change: ReturnType<typeof captureSceneChange>;
   if (!s.spin) {
     showMedals(s, true);
+    if (before) showPointGain(s, before, spin);
     debug?.finishSpin();
     debug?.auto.result(s, s.verdict ? "never" : debug.preferences.autoPause);
     if (before) holdScene(s, before);
@@ -535,11 +519,6 @@ $("menu").onclick = () => settings(s, dialog, save, sound);
 for (const id of ["lever", "lowerPanel"] as const)
   bindCabinetControl($(id), play);
 $("attack").onclick = play;
-bindAmountPush(
-  $("amountPush"),
-  () => s.amount?.kind === "double" && !$("panel").open && action() === "push",
-  play,
-);
 $("sound").onclick = () => {
   sound = !sound;
   if (sound) {

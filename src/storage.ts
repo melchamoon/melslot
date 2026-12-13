@@ -1,4 +1,5 @@
 import { validAmount } from "./engine/bonus-amount.ts";
+import { restoreDouble } from "./engine/legacy-double.ts";
 import { validJudge } from "./engine/live-judge.ts";
 import { validStoryRight } from "./engine/judge-right.ts";
 import { debugBuild } from "./build.ts";
@@ -381,6 +382,7 @@ function normalize(saved: Snapshot): Snapshot {
   if (s.subtitles !== "off") s.subtitles = "on";
   if (s.signal !== "early" && s.signal !== "win") s.signal = "normal";
   if (!isAtTrack(s.setlist)) s.setlist = "auto";
+  restoreDouble(s);
   if (
     s.attack &&
     (!validAttack(s.attack) ||

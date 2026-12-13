@@ -18,12 +18,11 @@ motion.addEventListener("change", dismiss);
 
 type Banner = Pick<BonusNotice, "kind" | "clip">;
 
-// Snapshot the card before the first paid lever consumes it. W and blue
-// first play for the amount, so neither starts at the seven landing.
+// Red sevens enter payout on their next spin. Blue plays for its amount first.
 export function openingAward(s: GameState): Banner | null {
   const kind =
-    s.judge?.step === "seven" && s.judge.kind === "bonus"
-      ? "bonus"
+    s.judge?.step === "seven" && s.judge.kind !== "blue"
+      ? s.judge.kind
       : s.amountResult?.kind;
   return kind ? { kind, clip: kind } : s.bonusNotice;
 }

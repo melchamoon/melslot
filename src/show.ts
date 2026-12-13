@@ -24,7 +24,6 @@ const meter = $("points");
 const limit = Number(meter.getAttribute("aria-valuemax"));
 const fill = element("i", meter);
 const valueLabel = element("b", meter);
-const limitLabel = element(".point-limit", meter);
 for (let i = 0; i < 4; i++) {
   lamps[i].replaceChildren(lampImage(i));
 }
@@ -37,7 +36,6 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
   $("skills").hidden =
     !active || collecting || judge || settled.bonusNotice?.kind === "judge";
   meter.hidden = !active || !!playingResult(settled);
-  limitLabel.hidden = s.mode !== "bonus";
   if (!active) return;
   const points = Math.min(s.points, limit);
   fill.style.width = (points * 100) / limit + "%";
@@ -78,9 +76,7 @@ function showAttack(s: GameState, hidden: boolean) {
   const blue = kind === "blue";
   $("riff").textContent = blue
     ? "SOLO ATTACK　" + step + " / 7"
-    : kind === "double"
-      ? "DUET ATTACK"
-      : "EXTRA TRACK";
+    : "EXTRA TRACK";
   const mark = $("note");
   mark.textContent = step
     ? "＋" + notes[step - 1] + " 枚"

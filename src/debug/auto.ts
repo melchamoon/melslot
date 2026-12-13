@@ -50,7 +50,7 @@ export class AutoPlay {
   // Only automatic play schedules a gap between actions.
   delay(s: GameState, speed: number, pace: Pace, now = Date.now()) {
     const { lock, movie, recap } = pace;
-    const push = s.attack || s.amount?.kind === "double";
+    const push = s.attack;
     if (!this.running || s.spin || push || movie) this.nextAt = 0;
     if (!this.running || movie) return undefined;
     if (s.spin) return (lock ? 395 : 180) / speed;

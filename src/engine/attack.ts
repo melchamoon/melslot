@@ -18,11 +18,6 @@ export function blueNote(r: number, role: Role) {
   if (role === "replay" && r < 0.05) return 100;
   return r < 0.25 ? 70 : 50;
 }
-function doubleFloor(role: Role) {
-  if (role === "strong" || role === "middleCherry") return 500;
-  if (role === "cherry" || role === "melon") return 300;
-  return role === "chance" ? 250 : 200;
-}
 export function soloFor(
   bonus: Outcome,
   force: Flag | "",
@@ -39,21 +34,14 @@ export function soloFor(
         return blueNote(rng(), role);
       }),
     };
-  if (bonus !== "double") return null;
-  const r = rng();
-  if (force === "countdown" || (!force && r < 0.001)) {
-    const tier = rng();
-    return {
-      kind: "countdown",
-      step: 0,
-      notes: [tier < 0.05 ? 3000 : tier < 0.2 ? 2000 : 1000],
-    };
-  }
-  const amount = r < 0.0024 ? 500 : r < 0.0248 ? 300 : r < 0.0447 ? 250 : 200;
+  // The extra track has its own direct preset and award. A double never
+  // generates another amount roll, even in an older preselected story.
+  if (bonus !== "double" || force !== "countdown") return null;
+  const tier = rng();
   return {
-    kind: "double",
+    kind: "countdown",
     step: 0,
-    notes: [Math.max(amount, doubleFloor(trigger))],
+    notes: [tier < 0.05 ? 3000 : tier < 0.2 ? 2000 : 1000],
   };
 }
 export function total(solo: Attack) {
@@ -71,7 +59,6 @@ export function tapNote(s: GameState) {
 }
 export function validAttack(attack: Attack | null) {
   const values = {
-    double: [200, 250, 300, 500],
     blue: [50, 70, 100, 300, 500],
     countdown: [1000, 2000, 3000],
   };

@@ -87,8 +87,6 @@ function collisions(lcd: HTMLElement) {
     "#count",
     "#points",
     "#points b",
-    "#points .point-limit",
-    "#amountPush",
     ".judge-hits i:first-child",
     ".judge-hits i:last-child",
     ".judge-cue",
@@ -136,7 +134,7 @@ function collisions(lcd: HTMLElement) {
   return issues;
 }
 
-test("STとボーナスは連数を出さず、ゲージに現在値/上限 pt、ボーナスの右端だけにMAX", async ({
+test("STとボーナスは連数を出さず、ゲージの右端に現在値/上限 ptだけを表示", async ({
   page,
 }) => {
   await page.goto("/");
@@ -169,11 +167,8 @@ test("STとボーナスは連数を出さず、ゲージに現在値/上限 pt�
     expect(await lcd.innerText()).not.toContain("27連");
     const value = Math.min(1000, points);
     await expect(meter.locator("b")).toHaveText(value + "/1000 pt");
-    const limit = meter.locator(".point-limit");
-    if (bonus) {
-      await expect(limit).toHaveText("MAX");
-      await expect(limit).toBeVisible();
-    } else await expect(limit).toBeHidden();
+    await expect(meter).toHaveText(value + "/1000 pt");
+    await expect(meter.locator(".point-limit")).toHaveCount(0);
     await expect(meter).toHaveAttribute("aria-valuenow", String(value));
     await expect(meter).toHaveAttribute("aria-valuemin", "0");
     await expect(meter).toHaveAttribute("aria-valuemax", "1000");
@@ -187,15 +182,11 @@ test("STとボーナスは連数を出さず、ゲージに現在値/上限 pt�
       const position = await meter.evaluate((node) => {
         const bar = node.getBoundingClientRect();
         const label = node.querySelector("b")!.getBoundingClientRect();
-        const cap = node.querySelector(".point-limit:not([hidden])");
-        const end = cap?.getBoundingClientRect() ?? label;
         const nav = document.querySelector("#bonusOrder:not([hidden])");
         return {
           percent:
             node.querySelector("i")!.getBoundingClientRect().width / bar.width,
-          aligned:
-            Math.abs(bar.right - end.right) < 1 &&
-            Math.abs(label.top - end.top) < 1,
+          aligned: Math.abs(bar.right - label.right) < 1,
           gap: (bar.top - label.bottom) / bar.width,
           above: !nav || nav.getBoundingClientRect().bottom < label.top,
         };
@@ -216,7 +207,7 @@ test("STとボーナスは連数を出さず、ゲージに現在値/上限 pt�
   }
 });
 
-test("枚数決定中もMAXと4桁のポイントをPUSHやナビに重ねない", async ({
+test("Wの払い出しと青7の上乗せ中に4桁のポイントをナビに重ねない", async ({
   page,
 }) => {
   await page.goto("/");
@@ -228,18 +219,22 @@ test("枚数決定中もMAXと4桁のポイントをPUSHやナビに重ねない
     play(s, "miss");
     expect(decideJudge(s, () => 0.3, kind)).toBe(true);
     s.points = 1000;
-    expect(start(s, kind === "blue" ? "bell" : "", () => 0.93)).toBe(true);
+    expect(start(s, "bell", () => 0.93)).toBe(true);
+    if (kind === "double") {
+      expect(s.left).toBe(200);
+      expect(s.amount).toBeNull();
+    } else expect(s.amount).toMatchObject({ kind, step: 1 });
     await load(page, s);
     const lcd = page.locator(".lcd");
     await expect(lcd.locator("#points b")).toHaveText("1000/1000 pt");
-    await expect(lcd.locator("#points .point-limit")).toBeVisible();
-    const control = kind === "blue" ? "#bonusOrder" : "#amountPush";
-    await expect(lcd.locator(control)).toBeVisible();
+    await expect(lcd.locator("#points")).toHaveText("1000/1000 pt");
+    const nav = lcd.locator("#bonusOrder");
+    await expect(nav).toBeVisible();
     for (const width of [320, 390, 430, 1440]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 920 });
       expect(await lcd.evaluate(collisions), kind + " " + width).toEqual([]);
       const top = (await lcd.locator("#points b").boundingBox())!;
-      const above = (await lcd.locator(control).boundingBox())!;
+      const above = (await nav.boundingBox())!;
       expect(above.y + above.height).toBeLessThan(top.y);
     }
   }

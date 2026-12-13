@@ -57,7 +57,6 @@
   color: #6f2310;
 }
 #points:not([hidden]) {
-  --limit-width: 8.35cqw;
   position: absolute;
   inset: auto 2cqw 0.55cqw;
   height: 1.15cqw;
@@ -83,9 +82,7 @@
 #points.full i {
   background: linear-gradient(90deg, #ffb433, #fffa93, #ff9f22);
 }
-/* The ten gift lamps occupy the first 66cqw. Leave the full gauge below
-   both labels so its last division stays visible even at 1,000 points. */
-#points :is(b, .point-limit) {
+#points b {
   position: absolute;
   right: 0;
   bottom: calc(100% + 1.3cqw);
@@ -100,26 +97,11 @@
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
-#points:has(.point-limit:not([hidden])) b {
-  right: calc(var(--limit-width) + 0.25cqw);
-  border-radius: 1cqw 0 0 1cqw;
-}
-#points .point-limit {
-  width: var(--limit-width);
-  border-radius: 0 0.85cqw 0.85cqw 0;
-  color: #241c20;
-  font-size: 3.04cqw;
-  font-weight: 900;
-  background: linear-gradient(#fff2c4, #dab577);
-}
-#points .point-limit::after {
-  content: "";
-  position: absolute;
-  right: 0.4cqw;
-  bottom: -0.9cqw;
-  border: solid transparent;
-  border-width: 1.1cqw 0 0 1.35cqw;
-  border-top-color: #dab577;
+/* The ten gift lamps occupy the first 66cqw. Give the remaining space
+   to the live total, with its right edge aligned to the end of the bar. */
+.lcd:has(#giftTrack:not([hidden])) #points b {
+  width: 30.6cqw;
+  font-size: 4cqw;
 }
 #points.full b {
   color: #ffebbc;
@@ -214,11 +196,6 @@
 .lcd:has(#attack:not([hidden]))
   > :is(#skills, #event, #count, #stage, #points) {
   visibility: hidden;
-}
-#attack[data-kind="double"] {
-  background:
-    linear-gradient(160deg, #250432c0, #560936ba),
-    url(/posters/double.jpg) center/cover;
 }
 dialog p.hint {
   margin: 0 0 9px;

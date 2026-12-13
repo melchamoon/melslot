@@ -1,0 +1,164 @@
+/* A single plate below the performers. The bottom line leaves the right
+   third for the full 1000/1000 pt readout, even at 320px. */
+#judgeView[data-step="seven"] {
+  --enamel: #d00d31;
+  --rim: #ffd486;
+  --metal: #e46145;
+  --matte: #350316;
+
+  &[data-kind="double"] {
+    --enamel: #dc6e00;
+    --rim: #fff5b2;
+    --metal: #ffa51e;
+    --matte: #3e0b0c;
+  }
+  &[data-kind="blue"] {
+    --enamel: #054dcb;
+    --rim: #a6faff;
+    --metal: #55c4ff;
+    --matte: #051c54;
+  }
+  & .judge-sweep,
+  & .judge-art ~ .judge-rig {
+    display: none;
+  }
+  & .judge-art {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform-origin: center 34%;
+    background: var(--matte);
+  }
+  &[data-kind="bonus"] .judge-art {
+    top: -1.85cqw;
+  }
+  &[data-kind="blue"] .judge-art {
+    top: -1.25cqw;
+  }
+  &::before {
+    inset: 0;
+    width: auto;
+    height: auto;
+    z-index: -1;
+    background: linear-gradient(transparent 55%, #0b051333 61%, #0b0618 83%);
+    box-shadow:
+      inset 0 0 0.33cqw 0.19cqw var(--rim),
+      inset 0 0 5.8cqw -1.3cqw var(--enamel);
+  }
+  & .judge-score {
+    inset: auto 0 9.5cqw;
+    height: 12.4cqw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    isolation: isolate;
+  }
+  & .judge-score::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-block: 0.34cqw solid var(--rim);
+    box-shadow:
+      inset 0 0 0.8cqw var(--rim),
+      0 -0.14cqw 0.8cqw var(--enamel);
+    background:
+      linear-gradient(174deg, #fff3, transparent 52%),
+      linear-gradient(
+        115deg,
+        var(--enamel),
+        var(--matte) 17%,
+        var(--enamel) 56%,
+        var(--matte) 84%,
+        var(--enamel)
+      );
+  }
+  & .judge-score::after {
+    content: "";
+    position: absolute;
+    inset: 0.6cqw 0;
+    z-index: -1;
+    background: repeating-linear-gradient(
+      115deg,
+      transparent 0 1.25cqw,
+      var(--rim) 1.3cqw 1.86cqw
+    );
+    mask-image: linear-gradient(90deg, #0008, transparent 12% 88%, #0008);
+  }
+  & :is(.judge-sevens, .judge-title) {
+    position: relative;
+    inset: auto;
+    translate: none;
+  }
+  & .judge-sevens {
+    display: flex;
+    filter: drop-shadow(0 0 0.35cqw white)
+      drop-shadow(0 0.45cqw 0.45cqw var(--ink));
+  }
+  & .judge-sevens img {
+    width: 23.2cqw;
+    height: 13.05cqw;
+    object-fit: contain;
+  }
+  & .judge-sevens img + img {
+    margin-left: -9.4cqw;
+    translate: 0 0.34cqw;
+  }
+  & .judge-title {
+    font-size: 8.25cqw;
+    line-height: 1.15;
+    letter-spacing: -0.23cqw;
+    -webkit-text-stroke-width: 1.35cqw;
+    filter: drop-shadow(0 -0.23cqw 0 var(--rim))
+      drop-shadow(0 0.5cqw 0.06cqw var(--ink));
+  }
+  & .judge-title::after {
+    background-image: linear-gradient(
+      var(--rim) 4%,
+      white 32%,
+      #fffcf8 46%,
+      var(--metal) 51%,
+      var(--rim) 75%,
+      white 89%
+    );
+  }
+  & .judge-cue {
+    inset: 13.1cqw auto auto 1.6cqw;
+    translate: none;
+    width: 64cqw;
+    padding: 0;
+    font-size: 3.94cqw;
+    line-height: 5.75cqw;
+    background: transparent;
+    color: #fff9e7;
+    text-shadow: 0 0.35cqw 0.26cqw #000;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]):has(.frame[data-reveal="seven"])
+    #judgeView[data-step="seven"] {
+    & .judge-score {
+      animation: judge-strike 360ms ease-out both;
+    }
+    & .judge-art {
+      animation: judge-focus 540ms ease-out both;
+    }
+  }
+}
+@keyframes judge-strike {
+  from {
+    translate: 0 1.35cqw;
+    filter: brightness(1.44);
+  }
+  50% {
+    filter: brightness(1.1);
+  }
+}
+@keyframes judge-focus {
+  from {
+    scale: 1.023;
+  }
+}

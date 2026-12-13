@@ -30,13 +30,13 @@ jobs:
           e2e/layout.spec.ts e2e/close.spec.ts e2e/play.spec.ts e2e/portable.spec.ts
           e2e/debug-panel.spec.ts e2e/production.spec.ts e2e/silence.spec.ts
           e2e/controls.spec.ts e2e/cabinet.spec.ts e2e/payout-counter.spec.ts e2e/lever.spec.ts e2e/practice.spec.ts
-          e2e/green-room.spec.ts e2e/night-park.spec.ts e2e/readout.spec.ts
+          e2e/green-room.spec.ts e2e/night-park.spec.ts e2e/readout.spec.ts e2e/point-gain.spec.ts
           e2e/session-cz.spec.ts e2e/wagakki.spec.ts e2e/wagakki-live.spec.ts e2e/rush.spec.ts e2e/slot-display.spec.ts
           e2e/debug-draw.spec.ts e2e/credits.spec.ts e2e/scene-change.spec.ts e2e/reels.spec.ts
           e2e/suspense.spec.ts e2e/award-view.spec.ts e2e/failure.spec.ts e2e/speech-motion.spec.ts
           e2e/slot-samples.spec.ts e2e/dialogue-sound.spec.ts e2e/award-sound.spec.ts e2e/zone-music.spec.ts e2e/fanfare.spec.ts
           e2e/bonus-sound.spec.ts e2e/reel-sound.spec.ts e2e/bonus-result.spec.ts e2e/bonus-order.spec.ts
-          e2e/live-judge.spec.ts e2e/judge-reels.spec.ts e2e/judge-sync.spec.ts
+          e2e/live-judge.spec.ts e2e/judge-reels.spec.ts e2e/judge-sync.spec.ts e2e/judge-art.spec.ts
           e2e/bonus-start.spec.ts e2e/bonus-backdrop.spec.ts e2e/attack.spec.ts e2e/session-sound.spec.ts
           e2e/replay-sound.spec.ts e2e/payout-sound.spec.ts e2e/rise-sound.spec.ts e2e/offline.spec.ts
           e2e/signal.spec.ts e2e/guide-lamps.spec.ts e2e/reel-signal.spec.ts

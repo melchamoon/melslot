@@ -74,7 +74,7 @@ function awardCard({ kind, clip }: Win): Card {
     case "bonus":
       return notice(bonusCaption(kind), "red", "red");
     case "double":
-      return notice(bonusCaption(kind), "red", "double");
+      return notice(bonusCaption(kind, clip), "red", "double");
     case "episode":
       return notice(bonusCaption(kind), "gold", "double");
     case "blue":

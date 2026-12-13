@@ -143,38 +143,23 @@ for (const [kind, landing, line] of [
       expect(next.totalIn - entered.totalIn).toBe(entered.replay ? 0 : 3);
       expect(next.judge).toBeNull();
       await expect(page.locator(".frame[data-seven]")).toHaveCount(0);
-      if (kind !== "bonus")
+      expect(next.spin?.stopped).toEqual([]);
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      if (kind === "blue") {
+        expect(next.amount).toMatchObject({ kind, step: 1 });
         await expect(page.locator("#bonusStart")).toHaveCount(0);
-      if (kind === "double") {
-        expect(next.amount?.kind).toBe("double");
-        await expect(page.locator("#amountPush")).toBeVisible();
-        await expect(page.getByLabel("中ボタンでPUSH")).toBeEnabled();
-        await expect(page.locator(".spinning")).toHaveCount(0);
-        await page.click("#amountPush");
-        expect((await saved(page)).amount?.value).toBe(10);
-        await page.keyboard.press("2");
-        expect((await saved(page)).amount?.value).toBe(20);
-        expect(budget(await saved(page))).toEqual(budget(next));
-      } else {
-        expect(next.spin?.stopped).toEqual([]);
-        await expect(page.locator(".spinning")).toHaveCount(3);
-        if (kind === "blue")
-          expect(next.amount).toMatchObject({ kind, step: 1 });
-        else expect(next.amount).toBeNull();
-      }
-      if (kind !== "bonus") {
-        // Continue exactly this award. The seeded blue game adds four
-        // 50-medal increments and draws a miss on each paid spin.
-        for (let n = 0; n < 35 && (await saved(page)).amount; n++) {
-          if (kind === "double") await page.keyboard.press("Space");
-          else {
-            if (!(await saved(page)).spin) await page.click("#lowerPanel");
-            await stopAll(page);
-          }
+        // Each seeded blue turn adds four 50-medal increments.
+        for (let n = 0; n < 3 && (await saved(page)).amount; n++) {
+          if (!(await saved(page)).spin) await page.click("#lowerPanel");
+          await stopAll(page);
         }
-        expect((await saved(page)).amountResult?.kind).toBe(kind);
+        expect((await saved(page)).amountResult?.kind).toBe("blue");
         await expect(page.locator("#bonusStart")).toHaveCount(0);
         await page.click("#lowerPanel");
+      } else {
+        expect(next.amount).toBeNull();
+        expect(next.left).toBe(kind === "double" ? 200 : 100);
+        expect(next.games).toBe(entered.games);
       }
       await expect(page.getByLabel("中リール停止")).toBeEnabled();
       await expect(page.locator("#bonusStart")).toHaveAttribute(

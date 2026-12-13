@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  pushAmount,
-  startAmount,
+  startBlueAmount,
   startBlueTurn,
   stopBlueTurn,
   validAmount,
@@ -10,11 +9,11 @@ import {
 import { initial, start } from "../src/engine/game.ts";
 import type { GameState, Role, Spin } from "../src/engine/types.ts";
 
-function game(kind: "double" | "blue") {
+function game() {
   const s = initial();
   s.mode = "bonus";
   s.phase = "main";
-  s.bonusType = kind;
+  s.bonusType = "blue";
   return s;
 }
 function roll(role: Role, common = false) {
@@ -37,35 +36,9 @@ function turn(s: GameState, spin: Spin, r = 0) {
   assert(validAmount(s));
 }
 
-await test("Wは200〜350枚で止まる。連打、長押しと復帰で同じ総額になる", () => {
-  for (let n = 0; n <= 150; n++) {
-    let s = game("double");
-    let draws = 0;
-    startAmount(s, "double", () => (++draws, (n + 0.5) / 151));
-    startAmount(s, "double", () => ++draws);
-    for (let total = 0; total < 200 + n; total += 10) {
-      assert(validAmount(s));
-      s = structuredClone(s);
-      assert.equal(s.amount?.value, total);
-      assert.equal(pushAmount(s), Math.min(10, 200 + n - total));
-    }
-    assert.equal(draws, 1);
-    assert.equal(pushAmount(s), 0);
-    assert.deepEqual(s.amountResult, { kind: "double", value: 200 + n });
-    assert.equal(s.left, 200 + n);
-    assert.equal(s.games, 0);
-    assert.equal(s.coins, 500);
-    assert(validAmount(s));
-  }
-  const middle = game("double");
-  startAmount(middle, "double", () => 0, 350);
-  while (middle.amount) pushAmount(middle);
-  assert.equal(middle.left, 350);
-});
-
 await test("青7のレバーと3停止は各1回だけ加算。復帰による再抽選なし", () => {
-  let s = game("blue");
-  startAmount(s, "blue", () => assert.fail("premature roll"));
+  let s = game();
+  startBlueAmount(s);
   const values = [0, 0.9999, 0.199, 0.811];
   s.spin = roll("miss");
   startBlueTurn(s, s.spin, () => values.shift()!);
@@ -88,8 +61,8 @@ await test("青7のレバーと3停止は各1回だけ加算。復帰による�
 });
 
 await test("300枚に達したゲームは続行し、次のハズレでも4操作すべて加算する", () => {
-  const s = game("blue");
-  startAmount(s, "blue", () => 0);
+  const s = game();
+  startBlueAmount(s);
   turn(s, roll("miss"), 0.99);
   turn(s, roll("miss"), 0.99);
   assert.equal(s.amount?.value, 400);
@@ -101,8 +74,8 @@ await test("300枚に達したゲームは続行し、次のハズレでも4操�
 });
 
 await test("300枚以上は取りこぼしでも小役の内部成立で延長。ナビベルは誤押しでも終了", () => {
-  const s = game("blue");
-  startAmount(s, "blue", () => 0);
+  const s = game();
+  startBlueAmount(s);
   turn(s, roll("miss"), 0.99);
   turn(s, roll("bell"), 0.4);
   assert.equal(s.amount?.value, 300);
@@ -125,8 +98,8 @@ await test("300枚以上は取りこぼしでも小役の内部成立で延長�
 });
 
 await test("復元時にはレバー・停止・役と矛盾する加算や確定額を拒否する", () => {
-  const s = game("blue");
-  startAmount(s, "blue", () => 0);
+  const s = game();
+  startBlueAmount(s);
   const spin = roll("miss");
   s.spin = spin;
   startBlueTurn(s, spin, () => 0.1);
@@ -144,21 +117,12 @@ await test("復元時にはレバー・停止・役と矛盾する加算や確�
   a.done = false;
   s.amountResult = { kind: "blue", value: 320, last: 5 };
   assert(!validAmount(s));
-  const w = game("double");
-  startAmount(w, "double", () => 0.1);
-  const b = w.amount;
-  assert(b?.kind === "double");
-  b.target = 351;
-  assert(!validAmount(w));
-  b.target = 225;
-  b.value = 225;
-  assert(!validAmount(w));
 });
 
 await test("本番で強制青の抽選を取り消したときは、賭けだけを保って通常の4回加算に戻る", () => {
   for (const replay of [false, true]) {
-    const s = game("blue");
-    startAmount(s, "blue", () => 0);
+    const s = game();
+    startBlueAmount(s);
     const a = s.amount;
     assert(a?.kind === "blue");
     a.value = 315;

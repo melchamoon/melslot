@@ -1,4 +1,5 @@
 import test from "node:test";
+import { bonusCaption } from "../src/bonus-caption.ts";
 import assert from "node:assert/strict";
 import { blueNote, soloFor, tapNote, total } from "../src/engine/attack.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -35,9 +36,7 @@ await test("ダブル・エピソード・カウントダウンも次のレバ�
     assert.equal(s.attack, null);
   }
 });
-await test("自然発生するカウントダウンと強制時の3種類の枚数", () => {
-  const natural = soloFor("double", "", () => 0);
-  assert.equal(natural?.kind, "countdown");
+await test("エクストラトラックの専用フラグでは3種類の枚数を保持", () => {
   for (const [r, amount] of [
     [0.01, 3000],
     [0.16, 2000],
@@ -47,24 +46,33 @@ await test("自然発生するカウントダウンと強制時の3種類の枚�
     start(s, "countdown", () => r);
     for (const i of [1, 0, 2]) stop(s, i, 33);
     assert.equal(s.lastClip, "countdown");
+    assert.equal(bonusCaption("double", s.lastClip), "EXTRA TRACK");
     assert.equal(s.left, amount);
     assert.equal(tapNote(s), amount);
     assert.equal(s.hits, 1);
   }
 });
 
-await test("赤Wの最低枚数と青7の最初の音は判定Gの役を参照する", () => {
-  for (const [role, w, blue] of [
-    ["miss", 200, 50],
-    ["replay", 200, 50],
-    ["chance", 250, 70],
-    ["cherry", 300, 100],
-    ["melon", 300, 100],
-    ["strong", 500, 300],
-    ["middleCherry", 500, 500],
+await test("赤Wは直行でも200枚固定。判定役は青7の最初の音にだけ反映", () => {
+  for (const [role, blue] of [
+    ["miss", 50],
+    ["replay", 50],
+    ["chance", 70],
+    ["cherry", 100],
+    ["melon", 100],
+    ["strong", 300],
+    ["middleCherry", 500],
   ] as const) {
     const rng = () => 0.99;
-    assert.equal(soloFor("double", "", rng, role)!.notes[0], w);
+    assert.equal(
+      soloFor("double", "", () => assert.fail("unexpected draw"), role),
+      null,
+    );
+    const s = initial();
+    assert(start(s, "double", rng));
+    for (const i of [0, 2, 1]) assert(stop(s, i));
+    assert.equal(s.left, 200);
+    assert.equal(s.attack, null);
     assert.deepEqual(soloFor("blue", "", rng, role, () => "chance")!.notes, [
       blue,
       70,

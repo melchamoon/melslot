@@ -47,17 +47,6 @@ export function emptyMeter() {
     legend: 0,
   };
 }
-// A W allocation is one paid game without any reel stops. The lever
-// books it once. PUSH only discloses the amount already awarded.
-export function countPushRound(s: GameState, cost: number) {
-  s.games++;
-  const meter = (s.meters[s.setting] ??= emptyMeter());
-  meter.games++;
-  meter.spent += cost;
-  meter.bonusGames++;
-  meter.bonusSpent += cost;
-  s.bonusProgress = { kind: "double", clip: "double", games: 1, paid: 0 };
-}
 export function beforeStop(s: GameState, spin: Spin) {
   const setting = spin.setting;
   // A save from before these counters existed can have a spin in progress.

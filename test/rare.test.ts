@@ -1,5 +1,4 @@
 import { decideJudge } from "../src/engine/live-judge.ts";
-import { pushAmount } from "../src/engine/bonus-amount.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Flag, GameState } from "../src/engine/types.ts";
@@ -74,10 +73,8 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
   play(s, "miss");
   assert(decideJudge(s, () => 0.99));
   assert.equal(s.bonusType, "double");
-  assert(start(s));
   assert.equal(s.resume, 50);
-  while (s.amount) assert(pushAmount(s));
-  assert.equal(s.left, 350);
+  assert.equal(s.left, 200);
   s.resume = 1;
   while (s.mode === "bonus") play(s, "bell");
   play(s, "miss");

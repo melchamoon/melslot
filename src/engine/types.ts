@@ -92,7 +92,7 @@ export interface SessionCut {
   second?: LockColor;
 }
 export interface Attack {
-  kind: "blue" | "double" | "countdown";
+  kind: "blue" | "countdown";
   step: number;
   notes: number[];
 }
@@ -269,7 +269,7 @@ export interface GameState extends Preferences {
   judge: LiveJudge | null;
   amount: BonusAmount | null;
   amountResult: {
-    kind: "double" | "blue";
+    kind: "blue";
     value: number;
     last?: number;
   } | null;

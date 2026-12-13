@@ -1,0 +1,72 @@
+/* Floats above the live total without reflowing its numerals or the gift lamps. */
+#pointGain {
+  --rise: -3.5cqw;
+  position: absolute;
+  bottom: 11.4cqw;
+  right: 4.5cqw;
+  z-index: 8;
+  pointer-events: none;
+  color: #ffe48a;
+  font:
+    italic 900 6.85cqw/1.08 Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  -webkit-text-stroke: 0.13em #471f15;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.055em #9e510f,
+    0 0.095em #42130b,
+    0 0 0.24em #ffa526;
+}
+#pointGain::after {
+  content: "pt";
+  margin-left: 0.15em;
+  font-size: 0.56em;
+  letter-spacing: 0;
+  color: #fff6d1;
+  -webkit-text-stroke-width: 0.2em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The last badge leaves a short trail above the gauge. */
+  main:not([data-calm]) #pointGain[data-order] {
+    bottom: 22cqw;
+  }
+  main:not([data-calm]) #pointGain {
+    animation: point-rise 980ms ease-out both;
+  }
+}
+/* The result covers the gauge. Use the open corner beside its footer,
+   leaving the entire gift ribbon free, including a full row of ten. */
+.lcd:has(#bonusResult:not([hidden])) #pointGain {
+  --rise: -1.2cqw;
+  right: 3.3cqw;
+  bottom: 5.5cqw;
+  font-size: 4.12cqw;
+}
+.lcd:has(#bonusResult:not([hidden])):has(#giftCheck:not([hidden])) #pointGain {
+  bottom: 22.1cqw;
+}
+.lcd:has(#awardArt[data-confirmed]:not([hidden])) #pointGain {
+  top: 6.5cqw;
+  bottom: auto;
+}
+@keyframes point-rise {
+  from {
+    opacity: 0.5;
+    transform: scale(0.8);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(calc(var(--rise) * 0.36)) scale(1.075);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(calc(var(--rise) * 0.63));
+  }
+  to {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
+}

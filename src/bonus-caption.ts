@@ -13,6 +13,7 @@ const captions = {
 
 // A blue 7 won during an upper RUSH has its own presentation.
 export function bonusCaption(kind: BonusNotice["kind"], clip?: Clip | "") {
+  if (kind === "double" && clip === "countdown") return "EXTRA TRACK";
   return kind === "blue" && clip === "premium"
     ? captions.premium
     : captions[kind];

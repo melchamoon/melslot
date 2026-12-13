@@ -1,4 +1,4 @@
-import { defaultSetting, isBonus } from "./rules.ts";
+import { amounts, defaultSetting, isBonus } from "./rules.ts";
 import { debugBuild } from "../build.ts";
 import { beginRewards } from "./gifts.ts";
 import { sevenPositions, symbolAt } from "./reels.ts";
@@ -29,6 +29,10 @@ function result(judge: LiveJudge, setting: Setting, roll: number): JudgeKind {
     : "bonus";
 }
 
+function sevenAmount(kind: JudgeKind) {
+  return kind === "blue" ? 0 : amounts[kind];
+}
+
 // Only the lever after all three JUDGE stops can enter here. This lever
 // neither wagers nor spins; a replay from the preceding round survives it.
 export function decideJudge(
@@ -53,7 +57,7 @@ export function decideJudge(
   s.mode = "bonus";
   if (s.phase === "intro") s.phase = "main";
   s.bonusType = kind;
-  s.left = kind === "bonus" ? 100 : 0;
+  s.left = sevenAmount(kind);
   beginRewards(s);
   s.lastClip = kind;
   // The alternate gallery film has no effect on the paid blue bonus.
@@ -129,7 +133,7 @@ export function validJudge(s: GameState) {
       s.mode === "bonus" &&
       s.phase !== "intro" &&
       s.bonusType === k &&
-      s.left === (k === "bonus" ? 100 : 0) &&
+      s.left === sevenAmount(k) &&
       sevenPositions(k).every((p, i) => s.positions[i] === p)
     );
   }
