@@ -22,7 +22,7 @@ import {
   pointDraw,
   awardPoints,
 } from "./rush.js";
-import { land } from "./reels.js";
+import { land, navMiss } from "./reels.js";
 export const symbols = [
   "7-red",
   "bell",
@@ -122,6 +122,8 @@ export function initial() {
     manualBet: false,
     bet: false,
     vibrate: false,
+    autoSpeed: 1,
+    autoLimit: 0,
     autoPause: "never",
     moviesMode: "all",
     timing: 0,
@@ -539,7 +541,8 @@ function settle(s, spin) {
 export function stop(s, i, elapsed) {
   const spin = s.spin;
   if (!spin || ![0, 1, 2].includes(i) || spin.stopped.includes(i)) return false;
-  if (Number.isFinite(elapsed) || spin.common) land(s, i, elapsed ?? 0);
+  if (Number.isFinite(elapsed) || spin.common || navMiss(spin, i))
+    land(s, i, elapsed ?? 0);
   s.centers[i] = spin.centers[i];
   spin.stopped.push(i);
   if (spin.stopped.length !== 3) return true;

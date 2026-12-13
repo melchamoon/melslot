@@ -49,6 +49,7 @@ let s = initial(),
   sound = true,
   auto = false,
   autoAt = 0,
+  autoTarget = 0,
   reserved = false,
   force = "",
   timer;
@@ -137,6 +138,12 @@ function update() {
     $(id).textContent = s[id].toLocaleString();
   for (const [id, on] of Object.entries({ fast, auto, sound }))
     $(id).setAttribute("aria-pressed", on);
+  const speed = fast && auto ? s.autoSpeed : 1;
+  const remaining = auto && autoTarget ? Math.max(0, autoTarget - s.games) : 0;
+  $("auto").querySelector("span").textContent = remaining
+    ? "残り" + remaining + "G"
+    : "オート";
+  $("auto").querySelector("i").textContent = speed > 1 ? "×" + speed : "⟳";
   $("stage").textContent = {
     normal: s.cue ? "セッション予告" : locations[place(s)],
     cz: s.high ? "CZ 超セッション" : "CZ セッション",
@@ -186,12 +193,12 @@ function update() {
   else if (!autoAt)
     autoAt =
       Date.now() +
-      (!$("recap").hidden ? (fast ? 1450 : 3000) : fast ? 320 : 650);
+      (!$("recap").hidden ? (fast ? 1450 : 3000) : fast ? 320 : 650) / speed;
   if ($("panel").open || showing()) return;
   if (auto && s.spin)
     timer = setTimeout(
       () => halt(nextReel(s.spin)),
-      lock
+      (lock
         ? fast
           ? 395
           : 840
@@ -201,11 +208,11 @@ function update() {
             : 1480
           : fast
             ? 180
-            : 420,
+            : 420) / speed,
     );
   else if (s.spin) return;
   else if (s.attack) {
-    if (auto) timer = setTimeout(play, fast ? 165 : 320);
+    if (auto) timer = setTimeout(play, (fast ? 165 : 320) / speed);
   } else if (delay) timer = setTimeout(update, Math.min(delay, 100));
   else if (reserved) timer = setTimeout(play, 0);
   else if (auto) timer = setTimeout(play, Math.max(0, autoAt - Date.now()));
@@ -302,6 +309,7 @@ function halt(i) {
       );
     } else if (s.pay || s.replay)
       chime(s.replay ? "replay" : s.pay === 15 ? "bell" : "rare");
+    if (auto && autoTarget && s.games >= autoTarget) auto = false;
     const call = onResult(s, prior, auto);
     if (call) speak(call);
   }
@@ -395,6 +403,7 @@ $("auto").onclick = () => {
   if (broke(s)) return credit();
   reserved = false;
   auto = !auto;
+  autoTarget = auto && s.autoLimit ? s.games + s.autoLimit : 0;
   unlock(sound, s);
   chime("auto");
   update();

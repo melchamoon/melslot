@@ -1,0 +1,110 @@
+dialog #content .jumps button {
+  font-size: 14px;
+}
+dialog #content .demoHeading {
+  margin: 10px 0;
+  font-size: 14px;
+}
+.preset {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+dialog #content .preset button {
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+  color: white;
+  background: linear-gradient(180deg, #554777, #463562);
+  font-size: 14px;
+  box-shadow: inset 0 0 0 1px #d0bdf63d;
+}
+.preset img {
+  width: 100%;
+  aspect-ratio: 1.46;
+  object-fit: cover;
+  display: block;
+}
+.preset span {
+  display: block;
+  padding: 4px 0 6px;
+}
+.queue {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 5px;
+}
+dialog #content .queue button {
+  flex: 0 0 auto;
+  width: 66px;
+  background: linear-gradient(120deg, #ffed82, #ffbe47);
+  color: #341031;
+}
+dialog .queue select {
+  min-width: 0;
+}
+dialog label.machineSetting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  margin: 6px 0;
+  border-block: 1px solid #a895dd44;
+  font-size: 15px;
+  font-weight: 600;
+}
+.machineSetting select {
+  width: 66%;
+}
+dialog #content :is(#howto, #controlTitle, #soundTitle) {
+  scroll-margin-top: 8px;
+}
+.strip-layout {
+  margin: 0 auto;
+  max-width: 288px;
+}
+.strip-layout table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px 1px;
+  text-align: center;
+}
+.strip-layout th {
+  font-size: 12px;
+  min-width: 26px;
+  color: #dacceb;
+}
+.strip-layout td {
+  width: 29%;
+  position: relative;
+  background: #fdf9ff;
+  height: 35px;
+  border-radius: 3px;
+}
+.strip-layout td img {
+  display: block;
+  margin: auto;
+  object-fit: contain;
+  height: 31px;
+  width: 54px;
+}
+.strip-layout .centerCell {
+  background: #fff0ab;
+  box-shadow:
+    inset 0 0 0 3px #ffaf27,
+    0 0 6px #ffbe26;
+}
+.strip-layout .centerCell:after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: calc(50% - 5px);
+  border-left: 7px solid #d73222;
+  border-block: 5px solid transparent;
+}
+#auto span {
+  white-space: nowrap;
+}

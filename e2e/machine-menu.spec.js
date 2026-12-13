@@ -1,0 +1,63 @@
+import { test, expect } from "@playwright/test";
+test("設定内でジャンプ・各21コマの配列を表示し、動画ボタンから1回だけ予約", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await page.click("#menu");
+  const panel = page.locator("#panel");
+  await page.screenshot({
+    path: "test-results/" + info.project.name + "/machine.png",
+  });
+  await page.selectOption("#force", "melon");
+  await page.click("#stripGuide");
+  await expect(page.locator(".strip-layout img")).toHaveCount(63);
+  await expect(page.locator(".centerCell")).toHaveCount(3);
+  await page.screenshot({
+    path: "test-results/" + info.project.name + "/strips.png",
+  });
+  await page.click("#backToMenu");
+  await expect(page.locator("#force")).toHaveValue("melon");
+  await page.click('[data-jump="howto"]');
+  await expect(page.locator("#howto")).toHaveAttribute("open", "");
+  await page.click('[data-jump="soundTitle"]');
+  await expect(page.locator("#music")).toBeInViewport();
+  await page.click('[data-demo="legend"]');
+  await expect(panel).not.toBeVisible();
+  await expect(page.locator("#queued")).toContainText("DUAL DRIVE");
+  await page.reload();
+  await page.click("#start");
+  await expect(page.locator("#queued")).toBeEmpty();
+  await page.keyboard.press("2");
+  await page.click("#menu");
+  await expect(page.locator("#force")).toHaveValue("");
+  await page.click("#stripGuide");
+  await expect(page.locator(".centerCell")).toHaveCount(1);
+  await expect(page.locator(".centerCell img")).toHaveAttribute("alt", /金7/);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("1");
+  await page.keyboard.press("3");
+  await expect(page.locator(".lcd>video")).toHaveAttribute("src", /legend.mp4/);
+});
+test("ウェイト解除時だけ4倍速で回し、指定した10Gで自動停止する", async ({
+  page,
+}) => {
+  await page.addInitScript(() => (Math.random = () => 0.94));
+  await page.goto("/");
+  await page.click("#menu");
+  await page.selectOption("#autoSpeed", "4");
+  await page.selectOption("#autoLimit", "10");
+  await page.selectOption("#moviesMode", "off");
+  await page.click("#ok");
+  await page.reload();
+  await page.click("#auto");
+  await expect(page.locator("#auto i")).not.toHaveText("×4");
+  await page.click("#fast");
+  await expect(page.locator("#auto i")).toHaveText("×4");
+  await expect(page.locator("#games")).toHaveText("10", { timeout: 8000 });
+  await page.waitForTimeout(600);
+  await expect(page.locator("#games")).toHaveText("10");
+  await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
+  await page.click("#menu");
+  await expect(page.locator("#autoSpeed")).toHaveValue("4");
+  await expect(page.locator("#autoLimit")).toHaveValue("10");
+});

@@ -7,6 +7,9 @@ export const strips = [
 ];
 export const period = 750;
 export const wrap = (n) => ((n % 21) + 21) % 21;
+export function navMiss(spin, i) {
+  return !!spin.nav && spin.nav[spin.stopped.length] !== i;
+}
 function falseWin(centers) {
   return centers.every((v) => v === centers[0]) || centers.join() === "5,2,5";
 }
@@ -34,7 +37,18 @@ export function land(s, i, elapsed) {
   for (let slide = 0; slide < 21; slide++) {
     const index = wrap(start - slide);
     const symbol = strip[index];
-    if (spin.common) {
+    if (navMiss(spin, i)) {
+      // A broken order pays one medal. Stop the offending reel away
+      // from both the regular line and the common bell's diagonal.
+      if (symbol === 1 || strip[wrap(index + i - 1)] === 1) continue;
+      if (symbol === 5 || symbol === 2) continue;
+      if (
+        spin.stopped.length === 2 &&
+        spin.stopped.every((n) => spin.centers[n] === symbol)
+      )
+        continue;
+      spin.centers[i] = symbol;
+    } else if (spin.common) {
       if (strip[wrap(index + i - 1)] !== 1) continue;
       spin.centers[i] = symbol;
     } else if (spin.role === "miss") {

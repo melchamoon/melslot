@@ -194,6 +194,8 @@ function normalize(saved) {
   if (typeof s.bet !== "boolean" || (s.bet && (s.replay || s.spin || s.attack)))
     throw Error("invalid bet");
   for (const option of ["manualBet", "vibrate"]) s[option] = s[option] === true;
+  if (![1, 2, 4].includes(s.autoSpeed)) s.autoSpeed = 1;
+  if (![0, 10, 30, 100, 300, 1000].includes(s.autoLimit)) s.autoLimit = 0;
   if (!["never", "cz", "at", "bonus", "premium"].includes(s.autoPause))
     s.autoPause = "never";
   if (!["all", "major", "off"].includes(s.moviesMode)) s.moviesMode = "all";
