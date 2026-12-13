@@ -48,20 +48,20 @@ test("CZ、AT、ボーナス、プレミアの動画を再生できる", async (
     await page.keyboard.press("1");
     await page.keyboard.press("2");
     await page.keyboard.press("3");
-    await expect(page.locator("video")).toHaveAttribute(
+    await expect(page.locator(".lcd > video")).toHaveAttribute(
       "src",
       "./assets/" + clip + ".mp4",
     );
     await page.waitForFunction(
-      () => document.querySelector("video").currentTime > 0.1,
+      () => document.querySelector(".lcd > video").currentTime > 0.1,
     );
-    await page.click("video");
-    await expect(page.locator("video")).toBeHidden();
+    await page.click(".lcd > video");
+    await expect(page.locator(".lcd > video")).toBeHidden();
     for (let j = 0; j < ({ double: 1, countdown: 1, blue: 7 }[flag] || 0); j++)
       await page.click("#attack");
   }
 });
-test("音量とミュートを復元し6曲すべてデコードできる", async ({
+test("音量とミュートを復元し7曲すべてデコードできる", async ({
   page,
 }, testInfo) => {
   await page.goto("/");
@@ -76,7 +76,15 @@ test("音量とミュートを復元し6曲すべてデコードできる", asyn
   const durations = await page.evaluate(async () => {
     const ctx = new AudioContext();
     const lengths = [];
-    for (const mode of ["normal", "cz", "rush", "bonus", "upper", "legend"]) {
+    for (const mode of [
+      "normal",
+      "cz",
+      "rush",
+      "bonus",
+      "upper",
+      "legend",
+      "finale",
+    ]) {
       const audio = await fetch("./audio/" + mode + ".mp3");
       lengths.push(
         (await ctx.decodeAudioData(await audio.arrayBuffer())).duration,
@@ -97,7 +105,7 @@ test("AT押し順と支払いをリロード後にも復元", async ({ page }, t
     await page.click("#start");
     if (force === "at") {
       for (const key of ["3", "1", "2"]) await page.keyboard.press(key);
-      await page.click("video");
+      await page.click(".lcd > video");
     }
   }
   await page.screenshot({
@@ -141,7 +149,7 @@ test("ストーリーの解禁と読了を保存", async ({ page }, testInfo) =>
   await page.click("#ok");
   await page.click("#start");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  await page.click("video");
+  await page.click(".lcd > video");
   await page.click("#story");
   await expect(page.locator(".chapter:enabled")).toHaveCount(3);
   await page.locator(".chapter").first().click();
@@ -161,7 +169,7 @@ test("リズム判定は手動だけ記録、設定でオフにできる", async
   await page.click("#ok");
   await page.click("#start");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  await page.click("video");
+  await page.click(".lcd > video");
   await page.click("#start");
   await expect(page.locator("#lanes")).toBeVisible();
   await page.keyboard.press("2");
@@ -207,11 +215,11 @@ test("セッション予告を再開してCZに突入", async ({ page }) => {
     await page.click("#start");
     for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
     if (i === 0) {
-      await expect(page.locator("video")).toHaveAttribute(
+      await expect(page.locator(".lcd > video")).toHaveAttribute(
         "src",
         "./assets/duo.mp4",
       );
-      await page.click("video");
+      await page.click(".lcd > video");
       await page.reload();
     }
     if (i < 3)
@@ -229,7 +237,7 @@ test("フリーズから3Dライブに移行し演出終了後に操作が戻る
   const main = page.locator("main");
   await expect(main).toHaveClass(/freeze/);
   await expect(main).toHaveClass(/rainbow/, { timeout: 7500 });
-  await expect(page.locator("video")).toBeHidden({ timeout: 9000 });
+  await expect(page.locator(".lcd > video")).toBeHidden({ timeout: 9000 });
   await expect(main).not.toHaveClass(/freeze|rainbow/);
   await expect(page.locator("#start")).toBeEnabled();
   await expect(page.locator("#hits")).toHaveText("1");

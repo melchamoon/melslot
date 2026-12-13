@@ -1,3 +1,4 @@
+import { stageFilm } from "./stage-film.js";
 import { showDemo } from "./opening.js";
 import { showMotion, reverse } from "./effects.js";
 import { leaveSession } from "./session.js";
@@ -179,6 +180,10 @@ function update() {
       : "残り " + s.left + (s.mode === "bonus" ? " 枚" : " G");
   setScene(s);
   const reach = showReach(s);
+  stageFilm(
+    s,
+    reach || showing() || $("panel").open || !$("recap").hidden || speed > 1,
+  );
   $("queued").textContent = force ? "次回　" + flags[force] : "";
   displayRhythm(s, auto || showing() || $("panel").open);
   stops.forEach((b, i) => {
@@ -433,6 +438,7 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("visibilitychange", () => {
   syncSound(sound, s);
   filmVisibility();
+  if (!document.hidden) update();
   if (document.hidden) {
     reserved = false;
     auto = false;

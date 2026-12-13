@@ -1,3 +1,4 @@
+@import "./stage-film.css";
 @import "./skill.css";
 @import "./opening.css";
 @import "./machine-menu.css";
@@ -1768,7 +1769,7 @@ dialog #content .library button {
   white-space: nowrap;
 }
 
-#judge[data-timing]:not([data-timing=""]):before {
+#judge:not(:empty)[data-timing]:not([data-timing=""]):before {
   content: attr(data-timing);
   position: absolute;
   bottom: 100%;
