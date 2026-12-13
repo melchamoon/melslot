@@ -1,6 +1,7 @@
 import { $ } from "./dom.ts";
 import { showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
+import { showLoan } from "./loan.ts";
 import { debugBuild } from "./build.ts";
 import { setupDebug } from "./debug/menu.ts";
 import { cancelAwardView, lightAward, showAward } from "./award-view.ts";
@@ -492,15 +493,7 @@ $("panel").onclose = () => {
   update();
 };
 function showCredit(state: typeof s, confirm: () => void) {
-  dialog(
-    "安心めるちゃもクレジット",
-    "<p>3枚掛けに必要なメダルが足りません。</p><p>所持 " +
-      state.coins +
-      " 枚　累計借入 " +
-      state.loan +
-      ' 枚</p><button class="primary" id="borrow">500枚借りる</button><p>ゲーム内専用の無料メダルです。課金・換金はありません。</p>',
-  );
-  $("borrow").onclick = confirm;
+  showLoan(dialog, state, confirm);
 }
 function credit() {
   showCredit(s, () => {

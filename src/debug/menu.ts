@@ -137,12 +137,13 @@ export function setupDebug(host: Cabinet) {
     });
     $("borrow").insertAdjacentHTML(
       "beforebegin",
-      '<p id="creditPreviewNote">プレビューのため、借りても所持メダルや記録は変わりません。</p>',
+      '<p id="creditPreviewNote"><b>プレビュー</b> 残高・記録は変わりません。</p>',
     );
     $("borrow").insertAdjacentHTML(
       "afterend",
       '<button id="cancelCreditPreview">キャンセル</button>',
     );
+    $("borrow").setAttribute("aria-describedby", "creditPreviewNote loanTerms");
     $("cancelCreditPreview").onclick = () => $("panel").close();
   };
   function previewFilm(id: Film) {

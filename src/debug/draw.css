@@ -199,10 +199,27 @@
   font-weight: 500;
   color: var(--muted);
 }
-#creditPreviewNote {
-  color: #fbe68b;
+#content .loan-actions:has(#cancelCreditPreview) {
+  grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr);
+  gap: 8px;
 }
-#cancelCreditPreview {
-  min-height: 44px;
-  width: 100%;
+#creditPreviewNote {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: #ffedbe;
+}
+#creditPreviewNote b {
+  display: inline-block;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #ffdf9c;
+  color: #452618;
+  font: inherit;
+  font-weight: 800;
+}
+#content .loan-actions #cancelCreditPreview {
+  font-size: 14px;
+  border: 1px solid #8aa99e;
+  color: #fff4d6;
+  background: #103331;
 }

@@ -1,0 +1,221 @@
+/* A brass nameplate over the office. Neither the close target nor the
+   headline is over the actors, even while the dialog is being scrolled. */
+#panel:has(.loan-desk) {
+  --brass: #ebc780;
+  --ivory: #fff4d6;
+  --nameplate: 54px;
+  --leaf: clamp(14px, 4.8vw, 22px);
+  padding: 0;
+  max-width: 94vw;
+  border: 1px solid #bc935b;
+  border-radius: 15px;
+  background: #081d1e;
+  color: var(--ivory);
+  box-shadow: 0 15px 55px #000b;
+  scroll-padding-block-start: var(--nameplate);
+}
+#panel:has(.loan-desk) > form {
+  z-index: 2;
+}
+#panel:has(.loan-desk) .close-button {
+  right: 5px;
+  top: calc((var(--nameplate) - 44px) / 2);
+  background: radial-gradient(circle, #041719 52%, transparent 54%);
+  color: #ffe7ba;
+}
+#panel:has(.loan-desk) .close-button:focus-visible {
+  outline: 3px solid #ffdb88;
+  outline-offset: -4px;
+}
+#panel:has(.loan-desk) h2 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 4px 51px 4px var(--leaf);
+  min-height: var(--nameplate);
+  color: #ffe0a4;
+  font:
+    800 clamp(14px, 5vw, 21px) / 1.4 "Yu Mincho",
+    "Hiragino Mincho ProN",
+    serif;
+  letter-spacing: 0.045em;
+  text-shadow: 0 2px 2px #0009;
+  background: linear-gradient(106deg, #154442, #092324 85%);
+  border-bottom: 1px solid #a97c46;
+  box-shadow: inset 0 2px #fff0ac20;
+}
+.loan-office {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  background:
+    radial-gradient(ellipse at 50% 10%, #3281754a, transparent 66%),
+    repeating-linear-gradient(135deg, transparent 0 6px, #d3b4680a 6px 7px),
+    #0a2424;
+}
+/* A quiet gilt medal behind the illustration doubles as the offline
+   fallback. No second image request or change in layout is needed. */
+.loan-office::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  height: 37%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px double #be9756;
+  box-shadow:
+    0 0 0 5px #091f1d,
+    0 0 0 6px #b59a6066;
+  background:
+    radial-gradient(circle, #193736 20%, #deb777 21% 24%, transparent 25%),
+    repeating-conic-gradient(#42261844 0 2deg, transparent 2deg 7.5deg),
+    linear-gradient(140deg, #613b1b, #fed793, #81582a);
+}
+.loan-office img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.loan-office::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 -10px 18px -11px #000d;
+  border-bottom: 1px solid #b1854f;
+}
+.loan-ledger {
+  min-width: 0;
+  padding: 13px var(--leaf) 15px;
+  background: linear-gradient(180deg, #163b37, #092626 68%);
+  container-type: inline-size;
+}
+.loan-ledger p {
+  margin: 0;
+  color: var(--ivory);
+  font-size: clamp(13px, 4.5cqi, 15px);
+  line-height: 1.45;
+  text-align: center;
+}
+.loan-ledger dl {
+  margin: 11px 0 14px;
+  border-block: 1px solid #be975690;
+}
+.loan-ledger dl > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 6px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.loan-ledger dl > div + div {
+  border-top: 1px solid #9caa8544;
+}
+.loan-ledger dt {
+  color: #cee3d7;
+  font-weight: 700;
+}
+.loan-ledger dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.loan-ledger b {
+  color: var(--brass);
+  font:
+    700 20px/1.3 Georgia,
+    serif;
+  font-variant-numeric: tabular-nums;
+}
+.loan-ledger .many {
+  font:
+    700 clamp(12px, 5.1cqi, 17px) / 1.3 Arial,
+    sans-serif;
+}
+.loan-actions {
+  display: grid;
+}
+#content .loan-actions button {
+  margin: 0;
+  padding: 8px 6px;
+  min-height: 48px;
+  border-radius: 8px;
+}
+#content .loan-actions #borrow {
+  color: #40220f;
+  font-size: clamp(16px, 5.5cqi, 19px);
+  letter-spacing: 0.04em;
+  background: linear-gradient(#ffe6a7, #e9b86c 82%, #ebc07d);
+  border: 1px solid #f3d398;
+  box-shadow:
+    inset 0 0 0 2px #fce3aa,
+    inset 0 0 0 3px #ad713a,
+    0 3px #724023,
+    0 6px 10px #02081144;
+}
+#content .loan-actions #borrow:active {
+  box-shadow: inset 0 2px 6px #4c241b80;
+}
+#loanTerms {
+  margin-top: 13px;
+  font-size: 12px;
+  color: #ccded7;
+}
+#loanTerms span {
+  display: inline-block;
+}
+@media (max-height: 480px) and (min-width: 510px) {
+  #panel:has(.loan-desk) {
+    --nameplate: 46px;
+    --leaf: 12px;
+    width: min(
+      720px,
+      100vw - env(safe-area-inset-left) - env(safe-area-inset-right)
+    );
+  }
+  .loan-desk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(min(259px, 62%), 45%);
+    align-items: center;
+  }
+  .loan-office::after {
+    border-block: 1px solid #b1854f;
+  }
+  .loan-ledger {
+    padding-block: 8px;
+  }
+  .loan-ledger dl {
+    margin-block: 5px 8px;
+  }
+  .loan-ledger dl > div {
+    padding-block: 2px;
+  }
+  #loanTerms {
+    margin-top: 8px;
+  }
+}
+/* Keep the extra preview line and both buttons on the same screen when
+   the short edge is phone-sized. Preserve the full illustration width. */
+@media (min-width: 510px) and (max-height: 350px) {
+  .loan-ledger {
+    padding: 6px 10px;
+  }
+  .loan-ledger dl {
+    margin-block: 4px 7px;
+  }
+  .loan-ledger dl > div {
+    padding-block: 1px;
+  }
+  #content .loan-actions button {
+    min-height: 44px;
+  }
+}
