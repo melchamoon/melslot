@@ -6,7 +6,7 @@ import { cues as cityCues, place, chapterIndex } from "./story.js";
 // The movie never owns game state. A missing codec, skipped clip or reload
 // must leave exactly the same result on the cabinet.
 const screen = document.querySelector(".lcd");
-const lcdFilm = document.querySelector(".lcd video");
+const lcdFilm = document.querySelector(".lcd > video");
 let film = lcdFilm;
 const cabinet = document.querySelector("main");
 const lamps = [...screen.querySelectorAll("[data-part]")];

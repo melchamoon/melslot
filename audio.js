@@ -182,6 +182,7 @@ export function lever() {
 }
 export function chime(type) {
   const notes = {
+    aim: [494, 622, 740, 988, 1245, 1480, 1976],
     drum: [220, 330, 392, 494, 587],
     guitar: [392, 523, 659, 784, 1047],
     duo: [330, 392, 523, 659, 784, 988, 1319],

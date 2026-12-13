@@ -1,3 +1,4 @@
+import { showReach } from "./aim.js";
 import { tapNote } from "./attack.js";
 import { asset } from "./files.js";
 import { restore, persist, key } from "./storage.js";
@@ -137,6 +138,7 @@ function update() {
         : s.since + " G"
       : "残り " + s.left + (s.mode === "bonus" ? " 枚" : " G");
   setScene(s);
+  const reach = showReach(s);
   $("queued").textContent = force ? "次回　" + flags[force] : "";
   displayRhythm(s, auto || showing() || $("panel").open);
   stops.forEach((b, i) => {
@@ -177,7 +179,7 @@ function update() {
           s.spin.nav?.find((n) => !s.spin.stopped.includes(n)) ??
             stops.findIndex((b) => !b.disabled),
         ),
-      fast ? 180 : 420,
+      reach ? (fast ? 560 : 1480) : fast ? 180 : 420,
     );
   else if (!s.spin && delay) timer = setTimeout(update, Math.min(delay, 100));
   else if (auto) timer = setTimeout(play, fast ? 320 : 650);
