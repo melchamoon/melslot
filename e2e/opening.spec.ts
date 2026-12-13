@@ -1,4 +1,3 @@
-import { listenForAudio } from "./observe.ts";
 import type { Page, TestInfo } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
 const shot = (page: Page, info: TestInfo, name: string) =>
@@ -11,7 +10,6 @@ test("初回からOPを字幕付きで最後まで再生でき、メダルは使
   test.setTimeout(42000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.addInitScript(listenForAudio);
   await page.goto("/");
   await page.click("#menu");
   await page.click("#story");
@@ -19,6 +17,21 @@ test("初回からOPを字幕付きで最後まで再生でき、メダルは使
     .locator("#opening img")
     .evaluate((img: HTMLImageElement) => img.decode());
   await shot(page, info, "book");
+  // The gallery replaces its content on open. Consecutive lines from the
+  // same speaker can update Text.data without inserting another text node.
+  const captions = await page.locator("#content").evaluateHandle((root) => {
+    const lines: string[] = [];
+    const observer = new MutationObserver(() => {
+      const text = root.querySelector("#caption")?.textContent;
+      if (text && text !== lines.at(-1)) lines.push(text);
+    });
+    observer.observe(root, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    return { lines, observer };
+  });
   await page.click("#opening");
   const film = page.locator("#screening");
   await expect(film).toBeVisible();
@@ -34,7 +47,12 @@ test("初回からOPを字幕付きで最後まで再生でき、メダルは使
   );
   await shot(page, info, "title");
   await expect(film).toBeHidden();
-  expect(await page.evaluate(() => window.lines.map(([text]) => text))).toEqual(
+  const recorded = await captions.evaluate(({ lines, observer }) => {
+    observer.disconnect();
+    return lines;
+  });
+  await captions.dispose();
+  expect(recorded).toEqual(
     expect.arrayContaining([
       "今日は、あの曲から逃げない！",
       "ギター、任せて！",
