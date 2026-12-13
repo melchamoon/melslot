@@ -1057,3 +1057,17 @@ main[data-cue]:not([data-cue=""]) .lcd:after {
 .rainbow .stops:after {
   animation: hue 1.15s linear infinite;
 }
+dialog #content #listen {
+  margin: 6px 0;
+  font-size: 14px;
+  color: #8affeb;
+  border: 1px solid #87fdf040;
+  background: #17142c;
+}
+dialog #content #listen:disabled {
+  color: #c3bcd6;
+}
+dialog .credits {
+  font-size: 12px;
+  color: #bdb4d3;
+}

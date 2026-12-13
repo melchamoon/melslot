@@ -1,3 +1,9 @@
+import {
+  playVoice,
+  prepareVoices,
+  isSpeaking,
+  silenceVoice,
+} from "./voices.js";
 import { asset } from "./files.js";
 // One audio context for gapless music, cabinet sounds and the drum pads.
 let ctx, master, music, fx, source, channel, activeMode, target, noise;
@@ -22,34 +28,36 @@ export function beat(s) {
   return { phase: elapsed / ms, ms };
 }
 const loops = new Map();
-const synth = window.speechSynthesis;
-const calls = {
-  drum: "フィルイン、いくよ！",
-  guitar: "ギター、お願い！",
-  duo: "一緒に、合わせよう！",
-  session: "セッション、スタート！",
-  live: "ライブ、ラッシュ！",
-  encore: "アンコール、いくよ！",
-  bonus: "フルコンボ！",
-  double: "二人そろって、ダブルボーナス！",
-  episode: "最後の一音まで、一緒に！",
-  blue: "ギターソロ、いくよ！",
-  premium: "やったね！エクセレント！",
-};
+const calls = new Set([
+  "drum",
+  "guitar",
+  "duo",
+  "session",
+  "live",
+  "encore",
+  "bonus",
+  "double",
+  "episode",
+  "blue",
+  "premium",
+]);
 export const levels = { music: 36, fx: 65, voice: 65 };
 export function syncSound(on, s) {
   const mode = soundtrack(s);
   if (!ctx || ctx.state === "closed") return;
   if (!on || document.hidden) {
     master.gain.value = 0;
-    synth?.cancel();
+    silenceVoice();
     ctx.suspend().catch(() => {});
     return;
   }
   if (ctx.state !== "running") ctx.resume().catch(() => {});
   master.gain.value = 0.76;
-  music.gain.cancelScheduledValues(ctx.currentTime);
-  music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
+  if (!levels.voice) silenceVoice();
+  if (!isSpeaking() || !levels.music) {
+    music.gain.cancelScheduledValues(ctx.currentTime);
+    music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
+  }
   fx.gain.value = levels.fx / 100;
 
   target = mode;
@@ -104,6 +112,7 @@ export function unlock(on, s) {
       return;
     }
   }
+  if (levels.voice) prepareVoices(ctx);
   syncSound(on, s);
 }
 function envelope(node, when, duration, volume) {
@@ -180,35 +189,30 @@ export function chime(type) {
     premium: [262, 330, 392, 523, 659, 784, 1047, 1318, 1568, 2093],
   }[type] || [660, 880];
   notes.forEach((pitch, i) => tone(pitch, 0.28, 0.52, i * 0.078));
-  if (calls[type]) {
+  if (calls.has(type)) {
     hiss(4700, 0.95, 0.25, 0.12);
-    speak(calls[type]);
+    speak(type);
   }
 }
-export function speak(text) {
-  if (
-    !ctx ||
-    !master.gain.value ||
-    !synth ||
-    !levels.voice ||
-    !window.SpeechSynthesisUtterance
-  )
-    return;
-  const now = ctx.currentTime;
-  music.gain.cancelScheduledValues(now);
-  music.gain.setTargetAtTime(levels.music / 260, now, 0.025);
-  music.gain.setTargetAtTime(levels.music / 100, now + 1.25, 0.18);
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "ja-JP";
-  const local = synth
-    .getVoices()
-    .find((v) => v.localService && v.lang.startsWith("ja"));
-  if (local) utterance.voice = local;
-  utterance.volume = levels.voice / 100;
-  utterance.pitch = 1.28;
-  utterance.rate = 1.12;
-  synth.cancel();
-  synth.speak(utterance);
+export function speak(line) {
+  if (!ctx || !master.gain.value || !levels.voice) return;
+  return playVoice(line, {
+    ctx,
+    output: master,
+    level: levels.voice,
+    duck(duration) {
+      const now = ctx.currentTime;
+      music.gain.cancelScheduledValues(now);
+      music.gain.setTargetAtTime(levels.music / 235, now, 0.025);
+      music.gain.setTargetAtTime(levels.music / 100, now + duration, 0.14);
+    },
+  });
+}
+export function stopVoice() {
+  silenceVoice();
+  if (!ctx) return;
+  music.gain.cancelScheduledValues(ctx.currentTime);
+  music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.06);
 }
 // The freeze, fill and downbeat are keyed to playback time, so buffering
 // or backgrounding the tab can't move the fanfare ahead of the picture.
@@ -217,6 +221,7 @@ export function movieScore(cue) {
   const now = ctx.currentTime;
   switch (cue) {
     case "freeze":
+      silenceVoice();
       music.gain.cancelScheduledValues(now);
       music.gain.setTargetAtTime(0, now, 0.045);
       tone(190, 0.24, 0.65, 0, 36, "sine");

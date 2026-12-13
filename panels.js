@@ -161,6 +161,7 @@ export function settings(s, dialog, save, options) {
             "</output></label>",
         )
         .join("") +
+      '<p class="credits">音声合成　VOICEVOX Nemo</p>' +
       '<h3>シミュレーター</h3><label>台設定<select id="setting"></select></label><label>次のゲームの強制フラグ<select id="force"></select></label><p>強制フラグは1回限りです。結果は遊技データとストーリーに反映されます。</p><button class="primary" id="ok">戻る</button>',
   );
   $("rhythm").checked = s.rhythm;
@@ -176,7 +177,7 @@ export function settings(s, dialog, save, options) {
       save();
     };
     $(key).onchange = () => {
-      if (key === "voice") speak("セッション、スタート！");
+      if (key === "voice") speak("session");
       if (key === "fx") pad(1);
     };
   }

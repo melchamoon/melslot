@@ -1,4 +1,4 @@
-import { beat } from "./audio.js";
+import { beat, speak } from "./audio.js";
 import { place } from "./story.js";
 const lanes = document.getElementById("lanes");
 const ctx = lanes.getContext("2d");
@@ -78,6 +78,8 @@ export function scoreTap(s) {
   const grade = distance <= 50 ? "perfect" : distance <= 100 ? "great" : "good";
   record[grade]++;
   record.combo = grade === "good" ? 0 : record.combo + 1;
+  if (record.combo === 10) speak("rhythm");
+  if (record.combo === 50) speak("gold");
   record.best = Math.max(record.best, record.combo);
   judge.textContent = grade.toUpperCase();
   judge.dataset.grade = grade;

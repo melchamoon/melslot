@@ -5,7 +5,16 @@ import { settings, showStats } from "./panels.js";
 import { locations, place } from "./story.js";
 import { gallery } from "./gallery.js";
 import { period, position, strips, wrap } from "./reels.js";
-import { syncSound, unlock, levels, pad, lever, chime } from "./audio.js";
+import {
+  syncSound,
+  unlock,
+  levels,
+  pad,
+  lever,
+  chime,
+  speak,
+  stopVoice,
+} from "./audio.js";
 import { showing, playMovie, endMovie, setScene } from "./show.js";
 import {
   initial,
@@ -177,12 +186,22 @@ function play() {
   s.started = Date.now();
   unlock(sound, s);
   lever();
+  if (s.spin.nav && !auto) speak(["left", "center", "right"][s.spin.nav[0]]);
+  else if (!s.games) speak("start");
+  else if (s.upper && s.mode === "rush" && s.left === 50) speak("upper");
+  else if (s.mode === "normal" && !s.cue && !auto) {
+    const call = { 35: "step", 70: "ready" }[s.since % 100];
+    if (call) speak(call);
+  }
   save();
   update();
 }
 function halt(i) {
   if ($("panel").open || !s.spin || s.spin.stopped.includes(i)) return;
   if (!auto) scoreTap(s);
+  const priorMode = s.mode,
+    priorPhase = s.phase,
+    priorRole = s.spin.role;
   if (!stop(s, i, performance.now() - reels[i].started)) return;
   if (!s.spin) {
     const clip = s.lastClip;
@@ -191,6 +210,12 @@ function halt(i) {
       playMovie(clip, update);
     } else if (s.pay || s.replay)
       chime(s.replay ? "replay" : s.pay === 15 ? "bell" : "rare");
+    if (!clip) {
+      if (["extra", "rush"].includes(priorMode) && s.mode === "normal")
+        speak("finish");
+      else if (s.phase === "st" && priorPhase !== "st") speak("st");
+      else if (priorRole === "strong") speak("strong");
+    }
   }
   pad(i);
   save();
@@ -205,8 +230,11 @@ function dialog(title, html) {
   $("panel").scrollTop = 0;
   update();
 }
-$("panel").onclose = update;
-$("story").onclick = () => gallery(s, dialog, save);
+$("panel").onclose = () => {
+  stopVoice();
+  update();
+};
+$("story").onclick = () => gallery(s, dialog, save, sound);
 function credit() {
   dialog(
     "安心めるちゃもクレジット",

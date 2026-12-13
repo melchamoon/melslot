@@ -1,8 +1,10 @@
 import { asset } from "./files.js";
 import { chapters, chapterIndex } from "./story.js";
-export function gallery(s, dialog, save) {
+import { speak, stopVoice, levels, unlock } from "./audio.js";
+export function gallery(s, dialog, save, sound) {
   const unlocked = chapterIndex(s);
   function read(i) {
+    stopVoice();
     const chapter = chapters[i];
     if (i > unlocked || !chapter) return;
     s.read = Math.max(s.read ?? -1, i);
@@ -12,6 +14,23 @@ export function gallery(s, dialog, save) {
       '<img class="cover" src="' +
         asset("assets/" + chapter.image + ".jpg") +
         '" alt="">' +
+        '<button id="listen" ' +
+        (sound && levels.voice ? "" : "disabled") +
+        ">" +
+        (sound && levels.voice
+          ? "▶　" +
+            [
+              "めるちゃも",
+              "ナギ",
+              "ナギ",
+              "めるちゃも",
+              "ナギ",
+              "めるちゃも",
+              "ふたり",
+            ][i] +
+            "のボイス"
+          : "ボイスはオフです") +
+        "</button>" +
         chapter.body
           .map((line) => '<p class="prose">' + line + "</p>")
           .join("") +
@@ -21,11 +40,16 @@ export function gallery(s, dialog, save) {
           : "") +
         "</div>",
     );
+    document.querySelector("#listen").onclick = () => {
+      unlock(sound, s);
+      speak("chapter" + i);
+    };
     document.querySelector("#back").onclick = list;
     if (i < unlocked)
       document.querySelector("#forward").onclick = () => read(i + 1);
   }
   function list() {
+    stopVoice();
     dialog(
       "金ネームへの道　" + (unlocked + 1) + " / " + chapters.length,
       chapters
