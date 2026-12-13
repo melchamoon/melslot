@@ -85,7 +85,7 @@ def lamps(work, out):
     filters = [MASK + "crop=1008:1368:0:6", FLAT]
     frames = 0
     cuts = []
-    for _color, source, label, count in LAMPS:
+    for color, source, label in LAMPS:
         if source not in captures:
             captures[source] = Capture(work, source)
             captures[source].compress()
@@ -98,7 +98,7 @@ def lamps(work, out):
                 ]
             )
         chapters.append(cue(label, frames))
-        frames += count
+        frames += captures[source].lights[color][1]
     silent = work / "lamps-silent.mp4"
     with encoder(silent, ",".join(filters), crf=15) as stream:
         for color, *_ in LAMPS:

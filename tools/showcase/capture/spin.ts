@@ -13,7 +13,8 @@ import {
   liveResult,
   duoPosition,
 } from "./detail-proof.ts";
-import { readGuide } from "./observe.ts";
+import { reelFlashDuration } from "../../../src/guide-timing.ts";
+import { flowerTime, readGuide } from "./observe.ts";
 import type { Action, Controls, Chapter, Options } from "./plan.ts";
 import type { Take } from "./take.ts";
 const changes = (opening: boolean): Record<string, Chapter> => ({
@@ -106,7 +107,9 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     }
     if (entrance || (won && !upperReturn)) {
       const tone = entrance ? "silver" : key === "session" ? "cyan" : "rainbow";
-      state.criticalUntil = lever + (tone === "rainbow" ? 4.78 : 3.78);
+      state.criticalFrom = lever;
+      state.criticalUntil =
+        lever + flowerTime(tone) + reelFlashDuration / 1000 + 0.28;
       assert.equal(
         await page.locator(".light-guide").getAttribute("data-tone"),
         tone,

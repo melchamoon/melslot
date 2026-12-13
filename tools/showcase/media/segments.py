@@ -3,19 +3,26 @@
 import json
 import shutil
 from bisect import bisect_right
+from math import ceil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from soundtrack import timeline
 from video import FILMS, FLAT, FPS, MASK, SERIES, cue, encoder, publish, still, validate_video
 
-# A 4.27 s excerpt per teaser, plus one extra second for the bonus alignment.
+# Follow the recorded release. A longer reversal must never cut the
+# reel pulses short or put the chapter transition over the final landing.
 LAMPS = (
-    ("silver", "intro", "白青・STの物語", 128),
-    ("cyan", "intro", "水色・セッション", 128),
-    ("rainbow", "double", "虹色・ボーナス確定", 158),
+    ("silver", "intro", "白青・STの物語"),
+    ("cyan", "intro", "水色・セッション"),
+    ("rainbow", "double", "虹色・ボーナス確定"),
 )
 LEAD = 0.24
+TAIL = 0.40
+
+
+def lamp_frames(event):
+    return ceil((event["end"] - event["time"] + LEAD + TAIL) * FPS)
 
 
 class Capture:
@@ -34,13 +41,14 @@ class Capture:
         if self.count <= 8 or len(self.clock) <= self.count * 0.68 or self.clock != sorted(self.clock):
             raise ValueError(f"Incomplete or disordered frames for {name}")
         self.lights = {}
-        for color, source, _, length in LAMPS:
+        for color, source, _ in LAMPS:
             if source != name:
                 continue
             event = next((g for g in self.data["guides"] if g["kind"] == color), None)
             if not event:
                 raise ValueError(f"{name} is missing {color} guide")
             start = event["time"] - LEAD
+            length = lamp_frames(event)
             if start < self.clock[0] or start + length / FPS >= self.clock[-1]:
                 raise ValueError(f"Incomplete {color} guide")
             self.lights[color] = (event, length)

@@ -39,7 +39,12 @@ export interface Controls extends Omit<Timeline, "choose" | "visibleTitle"> {
   snapshot: () => Promise<GameState>;
   tap: (selector: string, delay?: number) => Promise<number>;
   setFlag: (flag: Action, rng?: number, scene?: string) => Promise<void>;
-  effects: { key: string; time: number; cap?: number }[];
+  effects: {
+    key: string;
+    time: number;
+    cap?: number;
+    trigger?: "seven-landing";
+  }[];
 }
 export type Evidence = {
   kind: string;

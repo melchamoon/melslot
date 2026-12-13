@@ -79,6 +79,14 @@ def draw_cues(segment, recording):
     for light in recording["guides"]:
         if light["kind"] in ("silver", "cyan"):
             emit("rise", light["landed"], "session-triple")
+    for event in cues:
+        if event.get("trigger") != "seven-landing":
+            continue
+        when = event["time"]
+        if event["key"] != "rise" or not any(e["time"] == when and e["key"] == "reelStop" for e in cues):
+            raise ValueError(f"{segment}: seven accent without a matching reel stop at {when}")
+        if sum(e["key"] == "rise" and abs(e["time"] - when) < 0.005 for e in cues) != 1:
+            raise ValueError(f"{segment}: duplicated seven accent at {when}")
     if len(cues) != len({(e["time"], e["key"]) for e in cues}):
         raise ValueError(f"{segment}: duplicate sound cues")
     return sorted(cues, key=lambda event: event["time"])
@@ -209,6 +217,8 @@ def mix(frames, fps, tracks, events):
         tail = max(1, min(size, round(event["fade"] * RATE) * CHANNELS))
         # Web Audio leaves extra headroom. The complete mix is limited at mux time.
         gain *= 1.72
+        if event.get("trigger") == "seven-landing":
+            gain *= 1.5
         for i, sample in enumerate(memoryview(clip)[:size]):
             output[start + i] += sample * gain * (1 if i < size - tail else (size - i) / tail)
     return output

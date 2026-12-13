@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 import assert from "node:assert/strict";
+import { guideDuration, reelFlashDuration } from "../../../src/guide-timing.ts";
+import { reverseMoves } from "../../../src/reveal-timing.ts";
 
 // This runs in the isolated page. Use the CDP wall clock so post-production
 // can place actual lever and stop events even on a slower rendering machine.
@@ -22,13 +24,14 @@ export interface Guide {
   points?: string | null;
   viewport?: number[];
   cells?: (string | number | undefined)[][];
-  clock?: ReturnType<typeof sampleGuide>;
+  clock?: ReturnType<typeof pulseClock>;
 }
 declare global {
   interface Window {
     shotTap: number;
     shotLog: Partial<Guide>[];
     sevenLanded: number | null;
+    sevenReleased: number | null;
     cameraWitness: Witness;
     playguideAudioContexts: number;
   }
@@ -40,6 +43,7 @@ export function observe() {
   window.shotTap = 0;
 
   window.sevenLanded = null;
+  window.sevenReleased = null;
 
   document.addEventListener(
     "click",
@@ -54,6 +58,8 @@ export function observe() {
     const state = container.dataset.reveal;
     const guide = document.querySelector<HTMLElement>(".light-guide");
     if (state === "seven" && !window.sevenLanded) window.sevenLanded = wall();
+    if (!state && window.sevenLanded && !window.sevenReleased)
+      window.sevenReleased = wall();
     if (!current && state === "align" && guide) {
       current = { time: wall(), kind: guide.dataset.tone };
       window.shotLog.push(current);
@@ -102,6 +108,15 @@ export function observe() {
     subtree: true,
   });
 }
+// Every starting position reaches the same final downbeat.
+export function flowerTime(tone: string) {
+  const cue =
+    tone === "silver" ? "chance" : tone === "cyan" ? "session" : "bonus";
+  return (
+    Math.max(...reverseMoves([0, 0, 0], cue).map((m) => m.duration)) / 1000
+  );
+}
+
 export async function readGuide(
   page: Page,
   lever: number,
@@ -129,10 +144,10 @@ export async function readGuide(
     );
   assert.equal(kind, tone);
   near(time - lever, 0, 0.15);
-  near(landed - time, tone === "rainbow" ? 2 : 1, 0.265);
-  near(event.dimmed - time, 3, 0.245);
-  near(event.release - landed, 2.5, 0.2);
-  near(end - time, tone === "rainbow" ? 4.63 : 3.63, 0.265);
+  near(landed - time, flowerTime(tone), 0.265);
+  near(event.dimmed - time, guideDuration / 1000, 0.245);
+  near(event.release - landed, reelFlashDuration / 1000, 0.2);
+  near(end - event.release, 0.13, 0.16);
   assert.equal(flowers, 3);
   assert.equal(stoppable, 0);
   assert.equal(spinning, 3);
@@ -148,7 +163,7 @@ export async function readGuide(
     release: event.release,
     dimmed: event.dimmed,
   };
-  complete.clock = sampleGuide(complete, samples);
+  complete.clock = pulseClock(kind, landed, event.release, samples);
   return complete;
 }
 
@@ -191,9 +206,12 @@ export function syncCorners() {
   return live();
 }
 
-function sampleGuide(light: Guide, raw: number[]) {
-  const hit = light.landed;
-  const ending = light.release;
+export function pulseClock(
+  kind: string,
+  hit: number,
+  ending: number,
+  raw: number[],
+) {
   const moments = raw.filter((t) => hit <= t && t <= ending);
   const frames = [hit, ...moments, ending];
   const intervals = frames
@@ -205,6 +223,6 @@ function sampleGuide(light: Guide, raw: number[]) {
     maxGapMs: Math.max(...intervals),
     missedBeats: intervals.filter((x) => x >= 80).length,
   };
-  console.log("Frame clock", light.kind, JSON.stringify(rate));
+  console.log("Frame clock", kind, JSON.stringify(rate));
   return rate;
 }

@@ -18,6 +18,7 @@ export class SlowCapture extends Error {}
 export interface Take {
   segment: Segment;
   sampleTimes: number[];
+  criticalFrom: number;
   criticalUntil: number;
   guides: Guide[];
   draws: Record<string, unknown>[];
@@ -26,15 +27,15 @@ export interface Take {
 
 async function screen(page: Page, state: Take, output: string) {
   const client = await page.context().newCDPSession(page);
-  const frames: number[] = [];
+  const frames = state.sampleTimes;
   let fault: unknown;
   client.on("Page.screencastFrame", ({ metadata, sessionId, data }) => {
     void client.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
     const time = metadata.timestamp;
     if (!time || fault) return;
-    state.sampleTimes.push(time);
     // Keep each distinct 60 Hz flash frame. The rest is edited at 30 fps.
-    const gap = time <= state.criticalUntil ? 0.007 : 0.019;
+    const gap =
+      time >= state.criticalFrom && time <= state.criticalUntil ? 0.007 : 0.019;
     if (frames.length && time - frames.at(-1)! < gap) return;
     try {
       frames.push(time);
@@ -117,6 +118,7 @@ export async function capture(
     draws: [],
     evidence: [],
     guides: [],
+    criticalFrom: 0,
     criticalUntil: 0,
     sampleTimes: [],
   };
@@ -140,7 +142,7 @@ export async function capture(
     },
   };
   const play = spins(controller, state);
-  const choose = liveJudge({ ...controller, play });
+  const choose = liveJudge({ ...controller, play }, state);
   const stop = await screen(page, state, output);
   const zero = now();
   await showPlan(segment, {

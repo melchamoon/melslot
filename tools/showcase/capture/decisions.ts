@@ -1,8 +1,10 @@
 // The metadata bookends use the actual on-screen event, including the
 // three different seven landings and every blue increment.
 import assert from "node:assert/strict";
-import { sevenLanding } from "../../../src/reveal-timing.ts";
+import { sevenHold, sevenLanding } from "../../../src/reveal-timing.ts";
 import type { Controls } from "./plan.ts";
+import type { Take } from "./take.ts";
+import { pulseClock } from "./observe.ts";
 import type { JudgeKind } from "../../../src/engine/types.ts";
 const cueNames = {
   bonus: "赤7・BIG BONUS",
@@ -10,16 +12,10 @@ const cueNames = {
   blue: "青7・BLUE BONUS",
 };
 export const judgeRoll = { bonus: 0.95, double: 0.42, blue: 0.07 };
-export function liveJudge({
-  page,
-  snapshot,
-  tap,
-  wait,
-  play,
-  setFlag,
-  mark,
-  effects,
-}: Controls) {
+export function liveJudge(
+  { page, snapshot, tap, wait, play, setFlag, mark, effects }: Controls,
+  state: Take,
+) {
   async function choose(kind: JudgeKind) {
     const before = await snapshot();
     assert.equal(before.judge?.step, "ready");
@@ -30,6 +26,11 @@ export function liveJudge({
     assert.equal(await page.locator("#judgeView .judge-art").count(), 0);
     await setFlag("", judgeRoll[kind]);
     const lever = await tap("#lowerPanel", 0);
+    // Save every available 60 Hz frame across the 10 Hz payline pulses.
+    // The preceding long blue reverse spin is still delivered at 30 fps.
+    const expected = lever + sevenLanding[kind] / 1000;
+    state.criticalFrom = expected - 0.12;
+    state.criticalUntil = expected + sevenHold / 1000 + 0.28;
     const s = await snapshot();
     assert.equal(s.judge?.step, "seven");
     assert.equal(s.judge.kind, kind);
@@ -41,19 +42,41 @@ export function liveJudge({
     assert(shown);
     assert(Math.abs(1000 * (shown - lever) - sevenLanding[kind]) < 280);
     assert.equal(await frame.getAttribute("data-seven"), kind);
-    assert.equal(
-      await page.locator(".reel.paid .hit-lit").count(),
-      kind === "double" ? 5 : 3,
-    );
+    const lamps = await frame
+      .locator(".reel.paid .hit-lit")
+      .evaluateAll((cells) =>
+        cells.map((cell) => {
+          const style = getComputedStyle(cell);
+          return [
+            style.animationName,
+            parseFloat(style.animationDuration),
+            Number(style.animationIterationCount),
+          ];
+        }),
+      );
+    assert.equal(lamps.length, kind === "double" ? 5 : 3);
+    for (const lamp of lamps) assert.deepEqual(lamp, ["reelPulse", 0.1, 25]);
     effects.push(
       { key: "reveal", time: lever, cap: shown - lever },
       { key: "reelStop", time: shown },
+      { key: "rise", time: shown, trigger: "seven-landing" },
     );
     await frame.waitFor({ state: "detached" });
     await page
       .locator("#judgeView[data-step=seven]")
       .waitFor({ state: "visible" });
+    const release = await page.evaluate(() => window.sevenReleased);
+    assert(release && Math.abs((release - shown) * 1000 - sevenHold) < 260);
     await wait(1800);
+    const clock = pulseClock(kind, shown, release, state.sampleTimes);
+    state.evidence.push({
+      kind: "seven-landing",
+      result: kind,
+      time: shown,
+      release,
+      lever,
+      clock,
+    });
     const award = page.locator("#judgeView[data-step=seven]");
     assert(!/PUSH|連打|長押し/.test(await award.innerText()));
     const artwork = award.locator(":scope > img.judge-art");

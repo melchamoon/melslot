@@ -2,14 +2,15 @@
 
 import json
 import re
+from array import array
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 from unittest.mock import patch
 
-from banks import CUES, REWARDS, ROOT, ZONES
-from segments import Capture
-from soundtrack import draw_cues, score
+from banks import CHANNELS, CUES, RATE, REWARDS, ROOT, ZONES
+from segments import Capture, lamp_frames
+from soundtrack import draw_cues, mix, score, timeline
 from video import FILMS, FPS, cue, metadata, seek_markers
 
 
@@ -68,15 +69,52 @@ class RenderTests(TestCase):
         self.assertAlmostEqual(tracks[2]["at"] / FPS, 2.001 + 5.25)
 
     def test_guide_lamp_markers_use_the_fully_visible_frame(self):
-        cues = [cue("白青", 0), cue("水色", 128), cue("虹", 256)]
-        moved = seek_markers(cues, [128, 256], lamps=True)
-        self.assertEqual([e["at"] for e in moved], [0, 133, 261])
-        meta = metadata(FILMS["lamps"], 414, moved)
-        self.assertIn("START=4433", meta)
-        self.assertIn("START=8700", meta)
-        self.assertIn("END=13800", meta)
+        # Include a delayed cyan take. The next cue must move by the same
+        # number of frames as the captured clip, even on slower machines.
+        sizes = [lamp_frames({"time": 1, "end": at}) for at in (5.31, 5.35, 5.63)]
+        self.assertEqual(sizes, [149, 150, 159])
+        cuts = [sizes[0], sum(sizes[:2])]
+        cues = [cue("白青", 0), cue("水色", cuts[0]), cue("虹", cuts[1])]
+        moved = seek_markers(cues, cuts, lamps=True)
+        self.assertEqual([e["at"] for e in moved], [0, 154, 304])
+        meta = metadata(FILMS["lamps"], sum(sizes), moved)
+        self.assertIn("START=5133", meta)
+        self.assertIn("START=10133", meta)
+        self.assertIn("END=15267", meta)
         with self.assertRaises(ValueError):
-            metadata(FILMS["lamps"], 414, cues[1:])
+            metadata(FILMS["lamps"], sum(sizes), cues[1:])
+
+    def test_seven_accent_tracks_the_actual_stop_and_only_boosts_that_hit(self):
+        click = array("f", [1, 1]) + array("f", [0]) * (RATE // 5)
+        bank = {"rise": (click, 0.12), "reelStop": (click, 0.18)}
+        with patch("soundtrack.effects", return_value=bank):
+            for duration in (1.50, 1.65, 3.25):
+                at = 5.017 + duration
+                shot = {
+                    "zero": 1,
+                    "draws": [],
+                    "guides": [{"kind": "cyan", "landed": 2.68}],
+                    "chapters": [{"name": "LIVE JUDGE・運命の1ゲーム", "time": 3.7, "bgm": "live"}],
+                    "effects": [
+                        {"time": at, "key": "reelStop"},
+                        {"time": at, "key": "rise", "trigger": "seven-landing"},
+                    ],
+                }
+                events = timeline("sample", shot, 8)
+                self.assertEqual([e["key"] for e in events], ["rise", "rise", "reelStop", "rise"])
+                sound = mix(8 * FPS, FPS, [], events)
+                for time, gain in ((2.68, 0.12), (3.7, 0.12), (at, 0.18 + 0.18)):
+                    pos = round((time - shot["zero"]) * RATE) * CHANNELS
+                    self.assertEqual(sound[pos - 1], 0)
+                    self.assertAlmostEqual(sound[pos], gain * 1.72)
+                    self.assertAlmostEqual(sound[pos + 1], gain * 1.72)
+                    self.assertEqual(sound[pos + 2], 0)
+                shot["effects"].append({"time": at + 0.001, "key": "rise"})
+                with self.assertRaisesRegex(ValueError, "duplicated seven accent"):
+                    draw_cues("sample", shot)
+                shot["effects"] = shot["effects"][1:2]
+                with self.assertRaisesRegex(ValueError, "matching reel stop"):
+                    draw_cues("sample", shot)
 
     def test_capture_with_a_live_audio_context_cannot_be_encoded(self):
         with TemporaryDirectory() as folder:
