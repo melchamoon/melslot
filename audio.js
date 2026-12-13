@@ -206,12 +206,13 @@ export function chime(type) {
     speak(type);
   }
 }
-export function speak(line) {
+export function speak(line, finished) {
   if (!ctx || !master.gain.value || !levels.voice) return;
   return playVoice(line, {
     ctx,
     output: master,
     level: levels.voice,
+    finished,
     duck(duration) {
       const now = ctx.currentTime;
       music.gain.cancelScheduledValues(now);

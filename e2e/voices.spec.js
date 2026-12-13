@@ -47,3 +47,29 @@ test("ストーリーと押し順に対応したボイスを再生し、ミュ�
   await expect(page.locator("#listen")).toBeDisabled();
   expect(failures).toEqual([]);
 });
+test("二人のボイスを切り替え、再生停止や自然終了で表示を戻す", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/");
+  await page.click("#story");
+  await page.click("#cast");
+  const play = page.locator('[data-voice="lastNote"]');
+  await play.click();
+  await expect(play).toHaveAttribute("aria-pressed", "true");
+  await play.click();
+  await expect(play).toHaveAttribute("aria-pressed", "false");
+  await page.click('[data-artist="N"]');
+  const last = page.locator('[data-voice="lastPick"]');
+  await last.click();
+  await expect(last).toHaveAttribute("aria-pressed", "true");
+  await expect(last).toHaveAttribute("aria-pressed", "false", {
+    timeout: 5000,
+  });
+  await page.locator("dialog").evaluate((d) => (d.scrollTop = 0));
+  await page.screenshot({
+    path: "test-results/" + testInfo.project.name + "/cast.png",
+  });
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#games")).toHaveText("0");
+  await expect(page.locator("#coins")).toHaveText("500");
+});

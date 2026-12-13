@@ -1,3 +1,4 @@
+import { onLever, onResult } from "./calls.js";
 import { transferPanel } from "./transfer.js";
 import {
   bindCenter,
@@ -211,9 +212,12 @@ function play() {
   reserved = false;
   if (command === "push") {
     unlock(sound, s);
-    const step = s.attack.step;
+    const { step, kind } = s.attack;
     const amount = tapNote(s);
     pick(step, amount, !s.attack);
+    if (!s.attack)
+      speak({ blue: "soloEnd", double: "duetEnd", countdown: "jackpot" }[kind]);
+    else if (!auto && !step) speak("soloStart");
     if (!auto) feedback(s, s.attack ? "push" : "win");
     save();
     update();
@@ -235,15 +239,8 @@ function play() {
   s.started = Date.now();
   unlock(sound, s);
   lever();
-  if (s.spin.nav && !auto) speak(["left", "center", "right"][s.spin.nav[0]]);
-  else if (!s.games) speak("start");
-  else if (s.upper && s.mode === "rush" && s.left === 50) speak("upper");
-  else if (s.mode === "normal" && !s.cue && !auto) {
-    const call = { 35: place(s) === "frets" ? "guitar" : "step", 70: "ready" }[
-      s.since % 100
-    ];
-    if (call) speak(call);
-  }
+  const call = onLever(s, auto);
+  if (call) speak(call);
   save();
   update();
 }
@@ -254,9 +251,17 @@ function halt(i) {
     scoreTap(s);
     unlock(sound, s);
   }
-  const priorMode = s.mode,
-    priorPhase = s.phase,
-    priorRole = s.spin.role;
+  const prior = {
+    mode: s.mode,
+    phase: s.phase,
+    role: s.spin.role,
+    points: s.points,
+    skills: s.skills.join(),
+    doubleNext: s.doubleNext,
+    hold: s.hold,
+    stamps: s.stamps,
+    up: s.spin.rush?.up,
+  };
   if (!stop(s, i, performance.now() - reels[i].started)) return;
   if (!s.spin) {
     const clip = s.lastClip;
@@ -269,12 +274,8 @@ function halt(i) {
       else playMovie(clip, update);
     } else if (s.pay || s.replay)
       chime(s.replay ? "replay" : s.pay === 15 ? "bell" : "rare");
-    if (!clip) {
-      if (["extra", "rush"].includes(priorMode) && s.mode === "normal")
-        speak("finish");
-      else if (s.phase === "st" && priorPhase !== "st") speak("st");
-      else if (priorRole === "strong") speak("strong");
-    }
+    const call = onResult(s, prior, auto);
+    if (call) speak(call);
   }
   pad(i);
   save();
@@ -308,6 +309,8 @@ function credit() {
   );
   $("borrow").onclick = () => {
     borrow(s);
+    unlock(sound, s);
+    speak("coin");
     save();
     $("panel").close();
     update();

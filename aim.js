@@ -1,6 +1,6 @@
 import { asset } from "./files.js";
 import { symbols } from "./game.js";
-import { chime } from "./audio.js";
+import { chime, speak } from "./audio.js";
 const panel = document.getElementById("aim");
 const cue = document.getElementById("target");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -28,6 +28,7 @@ export function showReach(s) {
   cue.src = asset("assets/reels/" + symbols[id] + ".png");
   cue.alt = { 0: "赤7", 3: "青7", 7: "金7" }[id];
   chime("aim");
+  speak({ 0: "aimRed", 3: "aimBlue", 7: "aimGold" }[id]);
   if (!motion.matches && s.moviesMode === "all") {
     clip = document.createElement("video");
     clip.playsInline = true;

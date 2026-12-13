@@ -1,3 +1,4 @@
+import { cast } from "./cast.js";
 import { asset } from "./files.js";
 import { chapters, chapterIndex } from "./story.js";
 import { clips } from "./collection.js";
@@ -17,6 +18,7 @@ export function gallery(s, dialog, save, sound) {
     ["stories", "物語", list],
     ["theater", "演出図鑑", theater],
     ["musicroom", "楽曲", soundRoom],
+    ["cast", "ボイス", voiceRoom],
   ];
   function tabs(current) {
     return (
@@ -104,6 +106,10 @@ export function gallery(s, dialog, save, sound) {
       );
     };
     again.click();
+  }
+  function voiceRoom() {
+    cast(s, sound, (title, html) => dialog(title, tabs("cast") + html));
+    wire();
   }
   function soundRoom() {
     stopVoice();
