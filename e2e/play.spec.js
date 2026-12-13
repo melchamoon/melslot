@@ -117,3 +117,23 @@ test("貸出前の確認を閉じても所持枚数を変えない", async ({ pa
   await page.click("#data");
   await expect(page.locator("dialog")).toContainText("累計借入500 枚");
 });
+test("ストーリーの解禁と読了を保存", async ({ page }) => {
+  await page.goto("/");
+  await page.click("#story");
+  await expect(page.locator(".chapter:enabled")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await page.click("#menu");
+  await page.selectOption("#force", "cz");
+  await page.click("#ok");
+  await page.click("#start");
+  for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
+  await page.click("video");
+  await page.click("#story");
+  await expect(page.locator(".chapter:enabled")).toHaveCount(3);
+  await page.locator(".chapter").first().click();
+  await page.click("#forward");
+  await page.click("#forward");
+  await expect(page.locator("h2")).toContainText("ふたりの選曲会議");
+  await page.reload();
+  await expect(page.locator("#story")).not.toHaveClass(/unread/);
+});

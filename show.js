@@ -1,3 +1,4 @@
+import { cues as cityCues, place, chapterIndex } from "./story.js";
 // The movie never owns game state. A missing codec, skipped clip or reload
 // must leave exactly the same result on the cabinet.
 const screen = document.querySelector(".lcd");
@@ -73,7 +74,16 @@ export function setScene(s) {
     !s.spin && s.centers.every((n) => n === s.centers[0]) && s.games > 0,
   );
   const active = s.spin?.stopped.length || 0;
-  const cues = lines[s.mode] || lines.cz;
+  const location = place(s);
+  cabinet.dataset.location = s.mode === "normal" ? location : "";
+  const cues =
+    s.mode === "normal"
+      ? cityCues[location] || lines.normal
+      : lines[s.mode] || lines.cz;
+  const chapter = chapterIndex(s);
+  document
+    .getElementById("story")
+    .classList.toggle("unread", chapter > 0 && chapter > (s.read ?? -1));
   let text = "";
   if (s.spin) {
     if (s.spin.nav) text = "数字の順に叩いて！";

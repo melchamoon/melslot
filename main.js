@@ -1,3 +1,5 @@
+import { locations, place } from "./story.js";
+import { gallery } from "./gallery.js";
 import { period, position, strips, wrap } from "./reels.js";
 import {
   syncSound,
@@ -96,7 +98,7 @@ function update() {
   for (const [id, on] of Object.entries({ fast, auto, sound }))
     $(id).setAttribute("aria-pressed", on);
   $("stage").textContent = {
-    normal: "リハーサル",
+    normal: locations[place(s)],
     cz: s.high ? "CZ 超セッション" : "CZ セッション",
     extra: "上位CZ",
     rush:
@@ -190,9 +192,11 @@ function dialog(title, html) {
   endMovie();
   $("content").innerHTML = "<h2>" + title + "</h2>" + html;
   $("panel").showModal();
+  $("panel").scrollTop = 0;
   update();
 }
 $("panel").onclose = update;
+$("story").onclick = () => gallery(s, dialog, save);
 function credit() {
   dialog(
     "安心めるちゃもクレジット",

@@ -743,3 +743,82 @@ h1 em {
     box-shadow: 0 0 12px #09051c;
   }
 }
+[data-location="arcade"] .lcd {
+  background-image: url(/assets/story0.jpg);
+}
+[data-location="practice"] .lcd {
+  background-image: url(/assets/story1.jpg);
+}
+[data-location="duo"] .lcd {
+  background-image: url(/assets/story2.jpg);
+}
+[data-location="final"] .lcd {
+  background-image: url(/assets/scene0.jpg);
+}
+main:not([data-location="night"]) h1 {
+  display: none;
+}
+#story {
+  position: absolute;
+  top: 2cqw;
+  right: 2.3cqw;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 9.5cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #110938bd;
+  border: 1px solid #ffffff91;
+}
+#story.unread:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 2.3cqw;
+  height: 2.3cqw;
+  border-radius: 100%;
+  background: #ff2180;
+  border: 1px solid white;
+}
+#story svg {
+  width: 5cqw;
+}
+.mini {
+  right: 13cqw;
+}
+#content .chapter {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+}
+.chapter img {
+  width: 32%;
+  border-radius: 6px;
+}
+.chapter:disabled img {
+  filter: grayscale(1) brightness(0.42);
+}
+.chapter:disabled span {
+  color: #c6bdd5;
+  font-weight: 500;
+  font-size: 14px;
+}
+.chapter small {
+  font-size: 12px;
+}
+.cover {
+  width: 100%;
+  border-radius: 10px;
+}
+dialog .prose {
+  font-size: 16px;
+  line-height: 1.85;
+  color: #fff;
+}
+.pager {
+  display: flex;
+  gap: 12px;
+}
