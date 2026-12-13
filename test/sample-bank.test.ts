@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { deflateSync, inflateSync } from "node:zlib";
+import { cabinetPlayer } from "../src/samples.ts";
 import { stMusicDelay } from "../src/st-music.ts";
 import { isFileServingAllowed, resolveConfig } from "vite";
 import {
@@ -84,6 +85,35 @@ await test("組み込んだ16音の波形・割り当てとセリフの音量を
     assert.equal(hash.digest("hex"), checksums[key], key);
     assert.ok(entry.level > 0 && entry.level <= 0.3);
   }
+});
+
+await test("7揃いの実PCMは停止音と昇格音が重なっても出力圧縮の開始レベルに達しない", () => {
+  // Decode the bank in memory. Check both channels, with no audio device.
+  const mixed = new Float64Array(4 * 44100 * 2);
+  const played: number[] = [];
+  const cabinet = cabinetPlayer<{ duration: number; pcm: Buffer }, null>(
+    async (receive) => {
+      for (const id of ["reelStop", "rise"] as const) {
+        const { buffer, level } = bank.get(id)!;
+        const pcm = id === "rise" ? buffer.subarray(44) : buffer;
+        receive(id, {
+          level,
+          buffer: { duration: pcm.length / (4 * 44100), pcm },
+        });
+      }
+    },
+    (_, { buffer, level }) => {
+      played.push(level);
+      for (let i = 0; i < buffer.pcm.length / 2; i++)
+        mixed[i] += (buffer.pcm.readInt16LE(i * 2) * level) / 32768;
+      return undefined;
+    },
+  );
+  cabinet.playCue("seven", null);
+  assert.deepEqual(played, [0.18, 0.18]);
+  const peak = mixed.reduce((v, sample) => Math.max(v, Math.abs(sample)), 0);
+  // The signal remains below the output knee even before master gain.
+  assert.ok(peak > 0.3 && peak < 0.625, String(peak));
 });
 
 await test("専用ゲインをかけたST突入音は曲の頭出し時に小さな余韻だけ残る", () => {

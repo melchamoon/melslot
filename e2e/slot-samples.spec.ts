@@ -1,3 +1,11 @@
+import {
+  flowerLanding,
+  bonusLanding,
+  lightSpan,
+  releaseSpan,
+  plateEnd,
+  flowerUnlock,
+} from "./reveal-times.ts";
 import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, forceNext } from "./debug.ts";
@@ -277,7 +285,7 @@ for (const flag of ["bonus", "cz"] as const) {
   test(name, async ({ page }) => {
     await pendingReveal(page, flag);
     const cue: Cue = bonus ? "jackpot" : "reveal";
-    const duration = bonus ? 2000 : 1000;
+    const duration = bonus ? bonusLanding : flowerLanding;
     await expect(page.locator(".lcd > .light-guide")).toHaveAttribute(
       "data-tone",
       bonus ? "rainbow" : "cyan",
@@ -295,11 +303,11 @@ for (const flag of ["bonus", "cz"] as const) {
       "session",
     );
     expect((await read(page)).revealStops).toHaveLength(0);
-    await page.clock.runFor(3000 - duration);
+    await page.clock.runFor(plateEnd - duration);
     await expect(page.locator(".light-guide")).toHaveCount(0);
     await expect(page.locator(".spinning")).toHaveCount(0);
     await expect(page.locator("#awardArt")).toBeHidden();
-    await page.clock.runFor(duration + 2630 - 3000);
+    await page.clock.runFor(duration + lightSpan + releaseSpan - plateEnd);
     await expect(page.locator("#awardArt")).toHaveAttribute("data-kind", flag);
     await expect(page.locator(".spinning")).toHaveCount(3);
     expect(await read(page)).toMatchObject({
@@ -326,10 +334,10 @@ test("予告中のメニュー・連打は無効。終了後のメニューで�
   await pendingReveal(page, "cz");
   await expect(page.locator("#menu")).toBeDisabled();
   await page.keyboard.press("Space");
-  await page.clock.runFor(3000);
+  await page.clock.runFor(plateEnd);
   await expect(page.locator(".light-guide")).toHaveCount(0);
   await page.keyboard.press("Space");
-  await page.clock.runFor(629);
+  await page.clock.runFor(flowerUnlock - plateEnd - 1);
   await expect(page.locator(".spinning")).toHaveCount(0);
   expect((await read(page)).revealStops).toEqual([]);
   await page.clock.runFor(1);

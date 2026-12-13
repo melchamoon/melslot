@@ -1,4 +1,13 @@
+import {
+  flowerLanding,
+  flowerUnlock,
+  bonusLanding,
+  bonusUnlock,
+  judgeLanding,
+  lightSpan,
+} from "./reveal-times.ts";
 import type { Page } from "@playwright/test";
+import { visibility } from "./reel-pulse.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { forceNext, forceDetails } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -15,7 +24,7 @@ interface Strike {
 }
 declare global {
   interface Window {
-    accents: { ready: Cue[]; hits: Strike[]; silent: boolean };
+    accents: { ready: Cue[]; hits: Strike[]; silent: boolean; stops: number[] };
   }
 }
 
@@ -31,6 +40,7 @@ function intercept() {
   const record: Window["accents"] = (window.accents = {
     ready: [] as Cue[],
     hits: [] as Strike[],
+    stops: [] as number[],
     silent: true,
   });
   const clips = new WeakMap<AudioBuffer, Cue>();
@@ -62,6 +72,20 @@ function intercept() {
   });
   source.start = new Proxy(Reflect.get(source, "start"), {
     apply(fn, node: AudioBufferSourceNode, args: number[]) {
+      const b = node.buffer;
+      // The synchronous reel strike comes from 2 s of stereo PCM, not
+      // decodeAudioData. Count it separately from the four encoded cues.
+      if (
+        b &&
+        !node.loop &&
+        b.numberOfChannels === 2 &&
+        b.sampleRate === 44100 &&
+        b.length === 88200
+      ) {
+        const output = node.context.destination;
+        record.silent &&= output instanceof GainNode && output.gain.value === 0;
+        record.stops.push(performance.now());
+      }
       const cue = node.buffer && clips.get(node.buffer);
       if (cue) {
         const output = node.context.destination;
@@ -147,7 +171,7 @@ for (const [flag, tone, mode] of [
     async ({ page }) => {
       await prepare(page, flag, mode);
       const now = await pull(page);
-      await page.clock.runFor(999);
+      await page.clock.runFor(flowerLanding - 1);
       await expect(page.locator(".frame")).toHaveAttribute(
         "data-reveal",
         "align",
@@ -157,7 +181,7 @@ for (const [flag, tone, mode] of [
       await page.clock.runFor(1);
       const [, hit] = await sounds(page, "reveal", "rise");
       expect(hit).toMatchObject({
-        when: now + 1000,
+        when: now + flowerLanding,
         stage: "session",
         tone,
         flowers: 3,
@@ -165,7 +189,7 @@ for (const [flag, tone, mode] of [
       });
       expect(hit.level).toBeCloseTo(0.12, 5);
       await page.keyboard.press("Space");
-      await page.clock.runFor(2629);
+      await page.clock.runFor(flowerUnlock - flowerLanding - 1);
       await sounds(page, "reveal", "rise");
       await page.clock.runFor(1);
       await expect(page.locator(".spinning")).toHaveCount(3);
@@ -175,7 +199,7 @@ for (const [flag, tone, mode] of [
           "1",
         );
         const [, , blue] = await sounds(page, "reveal", "rise", "session");
-        expect(blue.when).toBe(now + 3630);
+        expect(blue.when).toBe(now + flowerUnlock);
       } else await sounds(page, "reveal", "rise");
       await page.reload();
       await ready(page);
@@ -186,12 +210,12 @@ for (const [flag, tone, mode] of [
 }
 
 for (const [kind, roll, landing] of [
-  ["bonus", 0.94, 1300],
-  ["double", 0.4, 1650],
-  ["blue", 0.01, 3250],
+  ["bonus", 0.94, judgeLanding.bonus],
+  ["double", 0.4, judgeLanding.double],
+  ["blue", 0.01, judgeLanding.blue],
 ] as const) {
   test(
-    "虹は始動時の大当りのみ。次のLIVE JUDGEで昇格音が鳴り、7揃いでは再発音しない " +
+    "LIVE JUDGEは通常の昇格音で始まり、7が揃う瞬間だけ停止音と強めの昇格音 " +
       kind,
     async ({ page }) => {
       await prepare(page, "judge");
@@ -201,13 +225,13 @@ for (const [kind, roll, landing] of [
       expect(sound.offset).toBe(0);
       expect(sound.level).toBeCloseTo(0.14, 5);
       const frame = page.locator(".frame");
-      await page.clock.runFor(1999);
+      await page.clock.runFor(bonusLanding - 1);
       await expect(frame).toHaveAttribute("data-reveal", "align");
       await page.clock.runFor(1);
       await expect(frame).toHaveAttribute("data-glow", "rainbow");
       await expect(frame.locator('.hit-lit[data-symbol="7"]')).toHaveCount(3);
       await sounds(page, "jackpot");
-      await page.clock.runFor(2630);
+      await page.clock.runFor(bonusUnlock - bonusLanding);
       await finish(page);
       await sounds(page, "jackpot");
       const entered = await pull(page);
@@ -228,12 +252,49 @@ for (const [kind, roll, landing] of [
       await page.evaluate((value) => {
         Math.random = () => value;
       }, roll);
-      await pull(page);
+      const { stops } = await read(page);
+      const decision = await pull(page);
       await sounds(page, "jackpot", "rise", "reveal");
-      await page.clock.runFor(landing);
+      await page.clock.runFor(landing - 1);
+      expect((await read(page)).stops).toEqual(stops);
+      await sounds(page, "jackpot", "rise", "reveal");
+      const away = kind === "double" ? 8000 : 0;
+      if (away) {
+        await visibility(page, true);
+        await page.clock.fastForward(away);
+        await sounds(page, "jackpot", "rise", "reveal");
+        expect((await read(page)).stops).toEqual(stops);
+        await visibility(page, false);
+      }
+      await page.clock.runFor(1);
       await expect(frame).toHaveAttribute("data-reveal", "seven");
       await expect(frame).toHaveAttribute("data-seven", kind);
-      await sounds(page, "jackpot", "rise", "reveal");
+      const seated = [...stops, decision + landing + away];
+      expect((await read(page)).stops).toEqual(seated);
+      const accents = ["jackpot", "rise", "reveal", "rise"] as const;
+      const landed = (await sounds(page, ...accents))[3];
+      expect(landed).toMatchObject({
+        when: decision + landing + away,
+        stage: "seven",
+        offset: 0,
+      });
+      expect(landed.level).toBeCloseTo(0.18, 5);
+      if (kind === "blue") {
+        await visibility(page, true);
+        await page.clock.runFor(1000);
+        await visibility(page, false);
+        await sounds(page, ...accents);
+      }
+      await page.keyboard.press("Space");
+      await page.clock.runFor(lightSpan);
+      await expect(page.locator("#lowerPanel")).toBeEnabled();
+      expect((await read(page)).stops).toEqual(seated);
+      await sounds(page, ...accents);
+      await page.reload();
+      await ready(page);
+      await expect(frame).toHaveAttribute("data-seven", kind);
+      expect((await read(page)).stops).toEqual([]);
+      await sounds(page);
     },
   );
 }
@@ -252,9 +313,17 @@ test("演出オフ・動き軽減でもLIVE JUDGE開始で1度。停止前の再
   await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
   await expect(page.locator(".spinning")).toHaveCount(3);
   await finish(page);
-  await pull(page);
-  await expect(page.locator(".frame")).toHaveAttribute("data-seven", "bonus");
   await sounds(page);
+  const prior = (await read(page)).stops;
+  const when = await pull(page);
+  await expect(page.locator(".frame")).toHaveAttribute("data-seven", "bonus");
+  const [hit] = await sounds(page, "rise");
+  expect(hit.when).toBe(when);
+  expect(hit.level).toBeCloseTo(0.18, 5);
+  expect((await read(page)).stops).toEqual([...prior, when]);
+  await page.click("#menu");
+  await page.click("#ok");
+  await sounds(page, "rise");
 });
 
 for (const mute of ["sound", "fx"] as const) {
@@ -287,6 +356,17 @@ for (const mute of ["sound", "fx"] as const) {
         "ready",
       );
       await sounds(page, "jackpot");
+      await toggle(false);
+      const { stops } = await read(page);
+      await pull(page);
+      await expect(page.locator(".frame")).toHaveAttribute(
+        "data-seven",
+        "bonus",
+      );
+      await toggle(true);
+      await page.clock.runFor(lightSpan);
+      await sounds(page, "jackpot");
+      expect((await read(page)).stops).toEqual(stops);
     },
   );
 }
@@ -296,7 +376,7 @@ test("着地後の非表示・復帰と再読み込みで昇格音を繰り返�
 }) => {
   await prepare(page, "cz");
   await pull(page);
-  await page.clock.runFor(1000);
+  await page.clock.runFor(flowerLanding);
   await sounds(page, "reveal", "rise");
   for (const hidden of [true, false]) {
     await page.evaluate((value) => {
@@ -312,7 +392,7 @@ test("着地後の非表示・復帰と再読み込みで昇格音を繰り返�
   }
   await page.reload();
   await ready(page);
-  await page.clock.runFor(4000);
+  await page.clock.runFor(flowerUnlock);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await sounds(page);
 });
@@ -353,10 +433,10 @@ test("逆回転中に消音しても、着地後に音を戻した際の後追�
   await pull(page);
   await page.clock.runFor(700);
   await page.click("#sound");
-  await page.clock.runFor(300);
+  await page.clock.runFor(flowerLanding - 700);
   await expect(page.locator(".frame")).toHaveAttribute("data-glow", "cyan");
   await page.click("#sound");
-  await page.clock.runFor(2630);
+  await page.clock.runFor(flowerUnlock - flowerLanding);
   await sounds(page, "reveal");
 });
 
@@ -368,9 +448,9 @@ test("SEゼロでも銀の花は揃い、音量を戻しても昇格と青の音
   await page.fill("#fx", "0");
   await page.click("#ok");
   await pull(page);
-  await page.clock.runFor(1000);
+  await page.clock.runFor(flowerLanding);
   await expect(page.locator(".frame")).toHaveAttribute("data-glow", "silver");
-  await page.clock.runFor(2630);
+  await page.clock.runFor(flowerUnlock - flowerLanding);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await sounds(page);
   await page.click("#menu");
@@ -388,12 +468,12 @@ test("回転中に動きの軽減へ変更しても、花の着地音だけを�
   await page.clock.runFor(700);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".light-guide")).toHaveCount(0);
-  await page.clock.runFor(300);
+  await page.clock.runFor(flowerLanding - 700);
   await expect(page.locator(".frame")).toHaveAttribute(
     "data-reveal",
     "session",
   );
-  await page.clock.runFor(2629);
+  await page.clock.runFor(flowerUnlock - flowerLanding - 1);
   await expect(page.locator(".spinning")).toHaveCount(0);
   await page.clock.runFor(1);
   await expect(page.locator(".spinning")).toHaveCount(3);
@@ -435,7 +515,7 @@ for (const [phase, roll] of [
       await expect(medal).toBeVisible();
       await sounds(page);
       await pull(page);
-      await page.clock.runFor(999);
+      await page.clock.runFor(flowerLanding - 1);
       await sounds(page, "reveal");
       await page.clock.runFor(1);
       const [, flowers] = await sounds(page, "reveal", "rise");

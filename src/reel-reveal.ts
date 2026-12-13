@@ -1,10 +1,9 @@
-import { playSample, stopSample } from "./audio.ts";
+import { playSample, playSevenLanding, stopSample } from "./audio.ts";
 import { $, element } from "./dom.ts";
 import {
   reverseMoves,
   sevenMoves,
-  sevenLanding,
-  sevenHold,
+  sevenClock,
   type Reveal,
 } from "./reveal-timing.ts";
 import { winningRows } from "./engine/reels.ts";
@@ -12,12 +11,7 @@ import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
 import { makeStrip } from "./reel-view.ts";
 import { clearLightGuide } from "./light-guide.ts";
-import {
-  flowerAccent,
-  guideClock,
-  guideTone,
-  reelClock,
-} from "./guide-timing.ts";
+import { flowerAccent, guideClock, guideTone } from "./guide-timing.ts";
 
 // The wager is already saved. Only the last beat unlocks the physical
 // reels. A replacement save cancels the old sequence without resuming it.
@@ -46,6 +40,7 @@ export function reelReveal(
     delete frame.dataset.jackpot;
     delete frame.dataset.revealPaused;
     delete frame.dataset.judging;
+    delete frame.dataset.blueRun;
     frame.classList.remove("flash");
     wheel.removeAttribute("aria-busy");
   }
@@ -141,9 +136,14 @@ export function reelReveal(
   function lockSevens(kind: JudgeKind, to: number[]) {
     clearMoves();
     stopSample("reveal");
-    playSample("reelStop");
+    delete frame.dataset.blueRun;
     frame.dataset.reveal = "seven";
     frame.dataset.seven = kind;
+    playSevenLanding();
+    // A restored card has no live clock. If motion was disabled during
+    // the spin, the remaining time also stays still after re-enabling it.
+    if (frame.hasAttribute("data-judging") && !motion.matches)
+      frame.classList.add("flash");
     reels.forEach((reel, i) => {
       const strip = makeStrip(i, to[i], 0);
       for (const row of winningRows(kind, false, i))
@@ -158,28 +158,24 @@ export function reelReveal(
     if (motion.matches || clock) return;
     const onset = performance.now();
     const plan = sevenMoves(from, kind);
-    const landing = sevenLanding[kind];
     wheel.setAttribute("aria-busy", "true");
     frame.dataset.reveal = "align";
     frame.toggleAttribute("data-judging", true);
+    frame.toggleAttribute("data-blue-run", kind === "blue");
     playSample("reveal");
-    clock = reelClock(onset, [
-      [
-        landing,
-        () =>
-          lockSevens(
-            kind,
-            plan.map(({ end }) => end),
-          ),
-      ],
-      [
-        landing + sevenHold,
-        () => {
-          reset();
-          resume();
-        },
-      ],
-    ]);
+    clock = sevenClock(
+      onset,
+      kind,
+      () =>
+        lockSevens(
+          kind,
+          plan.map(({ end }) => end),
+        ),
+      () => {
+        reset();
+        resume();
+      },
+    );
     animateStrips(from, plan);
   }
   // Only a landing or a restored result may light the static payline.
@@ -191,6 +187,8 @@ export function reelReveal(
     // Prefer a still frame without unlocking the reels early.
     if (motion.matches && clock) {
       for (const move of moves) move.pause();
+      delete frame.dataset.blueRun;
+      delete frame.dataset.judging;
       frame.classList.remove("flash");
       clearLightGuide();
     }

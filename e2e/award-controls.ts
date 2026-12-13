@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
+import { bonusUnlock, flowerUnlock } from "./reveal-times.ts";
 import { openDebug } from "./debug.ts";
 
 // An accepted wager stays locked through the full reveal. Advance only a
@@ -14,7 +15,7 @@ export async function finishReveal(
   );
   if (clock === "paused") {
     const jackpot = await page.locator(".frame[data-jackpot]").count();
-    await page.clock.runFor(jackpot ? 4630 : 3630);
+    await page.clock.runFor(jackpot ? bonusUnlock : flowerUnlock);
   }
   await expect(page.locator(".frame[data-reveal], .light-guide")).toHaveCount(
     0,

@@ -51,6 +51,7 @@ import {
   levels,
   playAccent,
   playSample,
+  playSevenLanding,
   lever,
   chime,
 } from "./audio.ts";
@@ -258,7 +259,7 @@ function judgeSevens() {
   unlock(sound, s);
   if (s.moviesMode !== "off" && !reduce.matches && (debug?.speed() ?? 1) === 1)
     reveal.seven(from, kind);
-  else playSample("reelStop");
+  else playSevenLanding();
   update();
 }
 

@@ -1,7 +1,8 @@
 /* A single white impact, then two alternating banks of miniature side
    lamps. The symbols stay opaque on a midnight-blue drum throughout. */
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .frame.flash[data-reveal="session"] {
+  main:not([data-calm])
+    .frame.flash:is([data-reveal="session"], [data-reveal="seven"]) {
     --reel-cycle: 100ms;
 
     & #reels::after {
@@ -19,29 +20,77 @@
       background: linear-gradient(#0c1732, #172744 50%, #0c1732);
     }
 
-    /* The fourth cell sits below the window. Only the four visible
-       sevens answer, at the opposite peak of each 100 ms cycle. */
+    /* The middle seven leads. For both the single line and the double
+       cross, the outer winning sevens answer half a cycle later. */
+    &[data-reveal="seven"] {
+      & #reels {
+        isolation: isolate;
+      }
+      /* Keep the white impact around each lens. The printed sevens
+         sit above the light, including both diagonals of the cross. */
+      & #reels::after {
+        mask: radial-gradient(
+            ellipse 70% 68%,
+            transparent 33%,
+            #0001 57%,
+            #0009 100%
+          )
+          0 0 / calc(100% / 3) calc(100% / 3);
+      }
+      & .reel {
+        background: #04091a;
+      }
+      & .cell:not(.hit-lit) {
+        opacity: 0.23;
+      }
+      & .cell.hit-lit img {
+        z-index: 3;
+        filter: saturate(1.12) drop-shadow(0 0.16cqw 0.12cqw #070c24)
+          drop-shadow(0 0 0.45cqw var(--gem));
+      }
+      & .cell.hit-lit::before {
+        box-shadow: inset 0 0 0.55cqw 0.09cqw currentColor;
+      }
+    }
+    &[data-reveal="seven"] .cell.hit-lit {
+      --led-on: var(--rim);
+      --led-off: color-mix(in srgb, var(--rim) 8.63%, transparent);
+      --bright: #601733;
+      --dim: #03071a;
+    }
+    &[data-seven="double"] .cell.hit-lit {
+      --bright: #602715;
+    }
+    &[data-seven="blue"] .cell.hit-lit {
+      --bright: #053e75;
+    }
+
+    /* A flower reveal also lights the four visible red sevens, never
+       the extra cell below the window used for mechanical overshoot. */
     & .cell.hit-lit[data-symbol="7"] {
       --led-on: #9dfaff;
       --led-off: #9dfaff16;
       --bright: #18345a;
       --dim: #0d1a35;
     }
-    & .cell[data-symbol="0"]:is(:first-child, :nth-child(3)) {
+    &[data-reveal="session"]
+      .cell[data-symbol="0"]:is(:first-child, :nth-child(3)) {
       --led-on: #ffe8a3;
       --led-off: #ffe8a316;
       --bright: #30324c;
       --dim: #101932;
+    }
+    &[data-reveal="session"]
+      .cell[data-symbol="0"]:is(:first-child, :nth-child(3)),
+    &[data-reveal="seven"] .reel:not(:nth-child(2)) .cell.hit-lit {
       --response-on: var(--led-off);
       --response-off: var(--led-on);
       --response-bright: var(--dim);
       --response-dim: var(--bright);
     }
-    &
-      :is(
-        .cell.hit-lit[data-symbol="7"],
-        .cell[data-symbol="0"]:is(:first-child, :nth-child(3))
-      ) {
+    & .cell.hit-lit,
+    &[data-reveal="session"]
+      .cell[data-symbol="0"]:is(:first-child, :nth-child(3)) {
       mix-blend-mode: normal;
       opacity: 1;
       background: var(--dim);

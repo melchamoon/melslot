@@ -8,12 +8,12 @@ import {
 } from "../src/guide-timing.ts";
 import { reverseMoves } from "../src/reveal-timing.ts";
 
-await test("着地は1秒・当たりは2秒。導光板だけ3秒で消え、リールは着地から全25周期点灯", (t) => {
+await test("着地は1.68秒・当たりは2秒。導光板だけ3秒で消え、リールは着地から全25周期点灯", (t) => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
   const at: number[] = [];
   for (const [cue, tone, hit] of [
-    ["chance", "silver", 1000],
-    ["session", "cyan", 1000],
+    ["chance", "silver", 1680],
+    ["session", "cyan", 1680],
     ["bonus", "rainbow", 2000],
   ] as const) {
     assert.equal(guideTone[cue], tone);
@@ -52,7 +52,7 @@ await test("逆回転中・花揃い後・消灯直前の非表示時間を除�
   const events: string[] = [];
   const clock = guideClock(
     Date.now(),
-    1000,
+    1680,
     {
       flowers: () => events.push("花"),
       glassOff: () => events.push("消灯"),
@@ -62,9 +62,9 @@ await test("逆回転中・花揃い後・消灯直前の非表示時間を除�
     Date.now,
   );
   for (const [gap, n] of [
-    [999, 0],
-    [1999, 1],
-    [499, 2],
+    [1679, 0],
+    [1319, 1],
+    [1179, 2],
     [129, 3],
   ] as const) {
     t.mock.timers.tick(gap);

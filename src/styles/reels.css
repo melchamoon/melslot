@@ -92,24 +92,7 @@
 .cell.hit-lit img {
   filter: drop-shadow(0 0 0.7cqw #ffe600) brightness(1.09) saturate(1.18);
 }
-.frame[data-seven] .cell.hit-lit:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-      110deg,
-      transparent 28%,
-      #fff9 48%,
-      transparent 67%
-    )
-    165% 0 / 290% 100%;
-}
-@keyframes glint {
-  to {
-    background-position: -55% 0;
-  }
-}
-.frame.flash {
+.frame.flash:where([data-reveal="session"]) {
   --rim: #9cfaff;
   --glow: #00c6ff;
   --rail: linear-gradient(120deg, #009ce1, #ebffff 50%, #04d6ff);
@@ -152,7 +135,7 @@
     filter: none;
   }
 }
-.frame.flash .reel {
+.frame.flash:where([data-reveal="session"]) .reel {
   background: linear-gradient(#008ac4, #01132b 28%, #031429 70%, #0090c8);
 }
 .frame.flash[data-glow="rainbow"] .reel {
@@ -160,28 +143,29 @@
     linear-gradient(#07133133, #07051ceb 27%, #060421eb 70%, #07133133),
     var(--rail);
 }
-.frame.flash .cell:not(.hit-lit) {
+.frame.flash:where([data-reveal="session"]) .cell:not(.hit-lit) {
   mix-blend-mode: multiply;
   opacity: 0.68;
 }
 /* Static landing for light mode. Keep the red sevens legible. */
-.frame.flash .cell[data-symbol="0"]:not(.hit-lit) {
+.frame.flash:where([data-reveal="session"])
+  .cell[data-symbol="0"]:not(.hit-lit) {
   mix-blend-mode: normal;
   opacity: 0.76;
   background: #080f248c;
 }
-.frame.flash .cell:not(.hit-lit):after {
+.frame.flash:where([data-reveal="session"]) .cell:not(.hit-lit):after {
   background: #08113044;
 }
-.frame.flash .cell.hit-lit {
+.frame.flash:where([data-reveal="session"]) .cell.hit-lit {
   background: radial-gradient(ellipse, #d7fcff4a, transparent 72%), var(--rail);
   box-shadow: none;
 }
-.frame.flash .cell.hit-lit img {
+.frame.flash:where([data-reveal="session"]) .cell.hit-lit img {
   filter: saturate(1.3) drop-shadow(0 0 0.32cqw var(--rim))
     drop-shadow(0 0 0.95cqw var(--glow));
 }
-.frame.flash .cell.hit-lit:after {
+.frame.flash:where([data-reveal="session"]) .cell.hit-lit:after {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {

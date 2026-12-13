@@ -144,10 +144,12 @@ export function playAccent(key: LeverAccent, game: GameState) {
   opening.begin(game);
   playCue(key, fx);
 }
-export function playSample(
-  key: Exclude<Cue, "result" | "stEntry" | "jackpot">,
-) {
+type Effect = Exclude<Cue, "result" | "stEntry" | "jackpot">;
+export function playSample(key: Effect) {
   if (!concert && effectsOn()) playCue(key, fx);
+}
+export function playSevenLanding() {
+  if (!concert && effectsOn()) playCue("seven", fx);
 }
 export function playAwardSound(kind: AwardSound) {
   stopAwardSound();

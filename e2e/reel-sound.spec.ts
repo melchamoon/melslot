@@ -1,4 +1,10 @@
 import type { Page } from "@playwright/test";
+import {
+  bonusUnlock,
+  flowerLanding,
+  flowerUnlock,
+  plateEnd,
+} from "./reveal-times.ts";
 import { initial } from "../src/engine/game.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
@@ -200,6 +206,9 @@ for (const upper of [false, true]) {
     (upper ? "上位" : "通常") +
       "アンコールの初回レバーだけで専用曲。BET・メニュー・保留・再読込では重ねない",
     async ({ page }) => {
+      const epoch = Date.UTC(2026, 1, 1);
+      await page.clock.install({ time: epoch });
+      await page.clock.pauseAt(epoch + 60000);
       await beforeEncore(page, upper);
       await forceNext(page, "strong");
       await lever(page);
@@ -217,6 +226,16 @@ for (const upper of [false, true]) {
       await expect(
         page.locator(".light-guide[data-tone=silver]"),
       ).toBeVisible();
+      await page.clock.runFor(flowerLanding);
+      await expect(page.locator(".frame")).toHaveAttribute(
+        "data-glow",
+        "silver",
+      );
+      await page.clock.runFor(plateEnd - flowerLanding);
+      await expect(page.locator(".light-guide")).toHaveCount(0);
+      await page.clock.runFor(flowerUnlock - plateEnd - 1);
+      await expect(page.locator(".spinning")).toHaveCount(0);
+      await page.clock.runFor(1);
       await expect(page.locator(".spinning")).toHaveCount(3);
       await tally(page).toEqual([
         "strike",
@@ -275,7 +294,7 @@ test("大当り音は初回の逆回転から。連打しても一度だけ流�
   await tally(page).toEqual(["strike", "strike", "strike", "jackpot"]);
   await lever(page);
   await expect(page.locator(".light-guide")).toBeVisible();
-  await page.clock.runFor(4629);
+  await page.clock.runFor(bonusUnlock - 1);
   const confirmed = page.locator("#awardArt[data-confirmed]");
   await expect(confirmed).toBeHidden();
   await page.clock.runFor(1);

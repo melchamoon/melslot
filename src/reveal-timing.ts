@@ -4,6 +4,7 @@ import {
   sevenPositions,
   stopCount,
 } from "./engine/reels.ts";
+import { reelClock, reelFlashDuration } from "./guide-timing.ts";
 import type { GameState, JudgeKind } from "./engine/types.ts";
 
 export type Reveal = "session" | "bonus" | "chance";
@@ -27,22 +28,37 @@ function shift(cells: number) {
   return "translateY(" + (-100 * cells) / 3 + "%)";
 }
 
-// Keep the audio timestamps fixed and fit extra whole turns into the
-// existing time. Speeds below are in cells per animation, not cells/ms.
+// Each metric refers to one reel. Average speed includes acceleration
+// and braking, but not the flash after landing.
+const minSeconds = 1.5;
+const minRps = 2.25;
 const reverseRate = 1.5;
+const minRunIn = 4; // cells of travel to accelerate and again to brake
 
-// The initial pickup and final brake both integrate to half the cruise
-// speed. Their duration absorbs the rounding to a whole number of laps.
 function motion(
   cells: number,
-  wraps: number,
-  oldCruise: number,
+  original: { duration: number; travel: number; cruise: number },
+  duration: number,
   rebound: number,
   settle: number,
 ) {
-  const speed = oldCruise * reverseRate;
+  // Add only complete laps, preserving the symbol and at least the
+  // previous average speed even when this lever has a longer run.
+  const required = Math.max(
+    (minRps * stopCount * duration) / 1000,
+    (original.travel * duration) / original.duration,
+  );
+  const wraps = Math.ceil((required - cells) / stopCount);
   const travel = cells + wraps * stopCount;
   const peak = 1 - settle;
+
+  // Speed is expressed in cells per full animation. Both quadratic
+  // ramps integrate to half the cruising speed. Raise the old cruise
+  // only if the extra laps would leave less than four cells per ramp.
+  const speed = Math.max(
+    (original.cruise * reverseRate * duration) / original.duration,
+    (travel + rebound + 2 * minRunIn) / peak,
+  );
   const ramp = peak - (travel + rebound) / speed;
   const runIn = (speed * ramp) / 2;
   const frames = [
@@ -54,7 +70,7 @@ function motion(
     { transform: shift(runIn), offset: ramp, easing: "linear" },
   ];
 
-  // Pairs of identical windows at equal timestamps keep the blue strips
+  // Pairs of identical windows at equal timestamps keep the strips
   // bounded at 39 + 4 cells even at over twenty turns per reveal.
   for (let lap = 1; lap <= wraps; lap++) {
     const offset = ramp + (lap * stopCount - runIn) / speed;
@@ -73,35 +89,71 @@ function motion(
   );
   if (settle)
     frames.push({ offset: 1, transform: shift(cells), easing: "linear" });
-  return { cells, travel, frames };
+  return { cells, travel, frames, duration };
 }
 
 export function reverseMoves(from: number[], cue: Reveal) {
   const rank = (from[0] + from[2]) % 2 ? [1, 2, 0] : [1, 0, 2];
   return revealPositions().map((end, i) => {
-    const distance = revealDistance(from[i], end);
+    const cells = revealDistance(from[i], end);
     if (cue === "bonus") {
-      const previous = distance + stopCount;
-      const cruise = (previous * (0.88 - 0.075)) / (0.81 - 0.12);
-      return {
-        end,
+      const original = {
         duration: jackpotRise,
-        ...motion(previous + stopCount, 0, cruise, 0, 0),
+        travel: cells + 2 * stopCount,
+        cruise: ((cells + stopCount) * (0.88 - 0.075)) / (0.81 - 0.12),
       };
+      return { end, ...motion(cells, original, jackpotRise, 0, 0) };
     }
     // The old session curve had no straight section. Use dy/dx at t=.5
     // of cubic-bezier(.25,.07,.64,.94), before its 10% settling period.
-    const cruise = ((distance + 0.048) * (1.87 / 1.39)) / 0.9;
+    const offset = rank[i] * 90;
+    const original = {
+      duration: 820 + offset,
+      travel: cells + stopCount,
+      cruise: ((cells + 0.048) * (1.87 / 1.39)) / 0.9,
+    };
     return {
       end,
-      duration: 820 + rank[i] * 90,
-      ...motion(distance + stopCount, 0, cruise, 0.048, 0.04),
+      ...motion(cells, original, minSeconds * 1000 + offset, 0.048, 0.04),
     };
   });
 }
 
-export const sevenLanding = { bonus: 1300, double: 1650, blue: 3250 };
-export const sevenHold = 620;
+export const sevenLanding = {
+  bonus: minSeconds * 1000,
+  double: 1650,
+  blue: 3250,
+};
+export const sevenHold = reelFlashDuration;
+
+// The next wager is unlocked a full 25 pulses after the actual landing.
+// A late timer must not eat the last beats, even after a tab switch.
+export function sevenClock(
+  onset: number,
+  kind: JudgeKind,
+  land: () => void,
+  finish: () => void,
+  now = () => performance.now(),
+) {
+  const landing = sevenLanding[kind];
+  const last: [number, () => void] = [landing + sevenHold, finish];
+  const clock: ReturnType<typeof reelClock> = reelClock(
+    onset,
+    [
+      [
+        landing,
+        () => {
+          last[0] = clock.elapsed() + sevenHold;
+          land();
+        },
+      ],
+      last,
+    ],
+    now,
+  );
+  return clock;
+}
+
 const laps = { bonus: 1, double: 2, blue: 12 };
 
 export function sevenMoves(from: number[], kind: JudgeKind) {
@@ -110,10 +162,12 @@ export function sevenMoves(from: number[], kind: JudgeKind) {
     const previous = cells + laps[kind] * stopCount;
     const cruise = previous + 16;
     const extra = Math.round((previous * (reverseRate - 1)) / stopCount);
-    return {
-      end,
-      duration: sevenLanding[kind],
-      ...motion(cells, laps[kind] + extra, cruise, 0.06, 0.7 / cruise),
+    const duration = sevenLanding[kind];
+    const original = {
+      duration: kind === "bonus" ? 1300 : duration,
+      travel: previous + extra * stopCount,
+      cruise,
     };
+    return { end, ...motion(cells, original, duration, 0.06, 0.7 / cruise) };
   });
 }

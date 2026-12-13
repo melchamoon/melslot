@@ -16,7 +16,7 @@ function travel(frame: { transform: string }) {
   return Math.round(((-Number(m[1]) * 3) / 100) * 1000) / 1000;
 }
 
-await test("逆回転は当選音の2秒で全3本を中段の花へ。全60起点で3周以上、先に止まらない", () => {
+await test("逆回転は当選音の2秒で全3本を中段の花へ。全60起点で4.5周以上、先に止まらない", () => {
   for (let origin = 0; origin < stopCount; origin++) {
     const from = [origin, (origin + 1) % stopCount, (origin + 4) % stopCount];
     const bonus = reverseMoves(from, "bonus");
@@ -24,19 +24,26 @@ await test("逆回転は当選音の2秒で全3本を中段の花へ。全60起�
       bonus.map((m) => m.end),
       revealPositions(),
     );
-    for (const [i, { cells, frames, duration }] of bonus.entries()) {
+    for (const [
+      i,
+      { cells, frames, duration, travel: distance },
+    ] of bonus.entries()) {
       assert.equal(duration, 2000);
-      assert(cells >= 60 && cells <= 79);
+      assert(distance >= 90 && distance <= 109);
+      assert(cells >= stopCount && cells < stopCount * 2);
       assert.equal(symbolAt(i, from[i], cells), 7);
       const positions = frames.map(travel);
       assert.equal(positions[0], 0);
       assert.equal(positions.at(-1), cells);
-      for (let j = 1; j < positions.length; j++)
-        assert(positions[j] > positions[j - 1]);
+      for (let j = 1; j < positions.length; j++) {
+        if (frames[j].offset === frames[j - 1].offset) {
+          assert.deepEqual(positions.slice(j - 1, j + 1), [stopCount, 0]);
+        } else assert(positions[j] > positions[j - 1]);
+      }
     }
   }
 });
-await test("通常セッションとSTの物語は2周以上・最後が1秒・交互の停止順", () => {
+await test("通常セッションとSTの物語は4周以上・最後が1.68秒・交互の停止順", () => {
   for (const from of [
     [1, 3, 6],
     [6, 0, 8],
@@ -45,10 +52,10 @@ await test("通常セッションとSTの物語は2周以上・最後が1秒・�
     assert.deepEqual(session, reverseMoves(from, "chance"));
     assert.deepEqual(
       session.map((m) => m.duration),
-      from[0] === 1 ? [910, 1000, 820] : [910, 820, 1000],
+      from[0] === 1 ? [1590, 1680, 1500] : [1590, 1500, 1680],
     );
-    for (const { cells, frames } of session) {
-      assert(cells >= 40 && cells < 60);
+    for (const { cells, frames, travel: distance } of session) {
+      assert(distance >= 80 && distance < 120);
       const rebound = travel(frames.at(-2)!);
       assert(rebound > cells && rebound < cells + 1);
       assert.equal(travel(frames.at(-1)!), cells);
@@ -108,7 +115,7 @@ await test("発表レバーでボーナス・和楽器成功のみ専用音。�
   }
 });
 
-await test("LIVE JUDGE開始レバーでだけ昇格音。確定ゲーム、3停止、擬似7には重ねない", () => {
+await test("LIVE JUDGEのレバー音は開始時だけ。7着地音にレバー音を重ねない", () => {
   for (const kind of ["bonus", "double", "blue"] as const) {
     const s = initial();
     assert.equal(lever(s, "judge"), undefined);

@@ -1,4 +1,12 @@
 import type { Page } from "@playwright/test";
+import {
+  bonusLanding,
+  bonusUnlock,
+  flowerLanding,
+  plateEnd,
+  lightSpan,
+  releaseSpan,
+} from "./reveal-times.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { test, expect } from "./fixtures.ts";
 
@@ -35,7 +43,7 @@ function probe(action: "observe" | "rest") {
   const panel = document.querySelector<HTMLButtonElement>("#lowerPanel")!;
   if (action !== "rest") {
     // Synchronous inspection prevents a guide that first appears on
-    // flower alignment (one or two seconds late) from passing this check.
+    // flower alignment instead of the lever from passing this check.
     panel.click();
     if (!main.querySelector(".frame[data-reveal=align]"))
       throw new Error("逆回転の初期状態ではありません");
@@ -185,7 +193,7 @@ for (const [key, tone, width] of [
         expect(rail.interval).toBeGreaterThanOrEqual(0.5);
         expect(rail.interval * rail.count).toBeCloseTo(3, 2);
       }
-      const align = key === "bonus" ? 2000 : 1000;
+      const align = key === "bonus" ? bonusLanding : flowerLanding;
       await page.clock.runFor(align - 1);
       await expect(page.locator(".frame")).toHaveAttribute(
         "data-reveal",
@@ -204,7 +212,7 @@ for (const [key, tone, width] of [
       );
       await sound.click();
       await expect(sound).toHaveAttribute("aria-pressed", muted ?? "false");
-      await page.clock.runFor(2999 - align);
+      await page.clock.runFor(plateEnd - align - 1);
       const frame = page.locator(".frame");
       await expect(frame).toHaveAttribute("data-reveal", "session");
       expect(
@@ -217,9 +225,9 @@ for (const [key, tone, width] of [
       await expect(page.locator(".light-guide")).toHaveCount(0);
       await expect(frame).toHaveAttribute("data-reveal", "session");
       await tryControls(page);
-      await page.clock.runFor(align + 2500 - 3000);
+      await page.clock.runFor(align + lightSpan - plateEnd);
       await expect(frame).toHaveAttribute("data-reveal", "release");
-      await page.clock.runFor(129);
+      await page.clock.runFor(releaseSpan - 1);
       await tryControls(page);
       expect(await saved(page)).toEqual(accepted);
       const box = await page.locator(".reel").first().boundingBox();
@@ -257,7 +265,7 @@ test("軽量時は細い本体だけを残し、動きの軽減に変更する�
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".light-guide")).toHaveCount(0);
   await tryControls(page);
-  await page.clock.runFor(4629);
+  await page.clock.runFor(bonusUnlock - 1);
   await expect(page.locator(".spinning")).toHaveCount(0);
   await page.clock.runFor(1);
   await expect(page.locator(".spinning")).toHaveCount(3);
@@ -270,26 +278,27 @@ test("逆回転中のタブ離脱では時計も止まり、戻ってから残�
   await page.click("#lowerPanel");
   const accepted = await saved(page);
   const frame = page.locator(".frame");
-  await page.clock.runFor(680);
+  const beforePause = 680;
+  await page.clock.runFor(beforePause);
   await visibility(page, true);
   await expect(frame).toHaveAttribute("data-reveal-paused");
   await page.clock.runFor(5000);
   await expect(frame).toHaveAttribute("data-reveal", "align");
   await visibility(page, false);
-  await page.clock.runFor(319);
+  await page.clock.runFor(flowerLanding - beforePause - 1);
   await expect(frame).toHaveAttribute("data-reveal", "align");
   await page.clock.runFor(1);
   await expect(frame).toHaveAttribute("data-reveal", "session");
-  await page.clock.runFor(1999);
+  await page.clock.runFor(plateEnd - flowerLanding - 1);
   await expect(page.locator(".light-guide")).toHaveCount(1);
   await page.clock.runFor(1);
   await expect(page.locator(".light-guide")).toHaveCount(0);
   await visibility(page, true);
   await page.clock.runFor(5000);
   await visibility(page, false);
-  await page.clock.runFor(499);
+  await page.clock.runFor(flowerLanding + lightSpan - plateEnd - 1);
   await expect(frame).toHaveAttribute("data-reveal", "session");
-  await page.clock.runFor(130);
+  await page.clock.runFor(releaseSpan);
   await expect(frame).toHaveAttribute("data-reveal", "release");
   await page.clock.runFor(1);
   await expect(page.locator(".spinning")).toHaveCount(3);

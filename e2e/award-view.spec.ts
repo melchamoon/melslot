@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { forceNext, forceDetails } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
+import { bonusUnlock, flowerUnlock } from "./reveal-times.ts";
 import { acceptAward } from "./award-controls.ts";
 
 async function settle(page: Page) {
@@ -85,7 +86,7 @@ for (const [flag, tone, title] of [
       const delay = await page.evaluate(() =>
         Number(document.body.dataset.plateSync),
       );
-      const expected = flag === "blue" ? 4630 : 3630;
+      const expected = flag === "blue" ? bonusUnlock : flowerUnlock;
       expect(delay).toBeGreaterThanOrEqual(expected - 100);
       expect(delay).toBeLessThan(expected + 1000);
       await expect(page.locator("#awardArt b")).toHaveText(title);

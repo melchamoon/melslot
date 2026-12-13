@@ -1,3 +1,12 @@
+import {
+  bonusLanding,
+  bonusUnlock,
+  flowerLanding,
+  plateEnd,
+  lightSpan,
+  releaseSpan,
+} from "./reveal-times.ts";
+import { expectFlowerTravel } from "./flower-travel.ts";
 import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import type { GameState, HoldStory } from "../src/engine/types.ts";
@@ -96,24 +105,10 @@ async function reverse(page: Page) {
   const plate = page.locator(".light-guide");
   await expect(plate).toHaveAttribute("data-tone", "silver");
   const spin = await read(page);
-  // Inspect the rendered reverse travel in reel cells, not an engine flag.
-  const travel = await page.locator(".reel .strip").evaluateAll((strips) =>
-    strips.map((strip) => {
-      const animation = strip.getAnimations()[0];
-      animation.pause();
-      animation.currentTime = 0;
-      const start = strip.getBoundingClientRect();
-      animation.currentTime = Number(animation.effect!.getTiming().duration);
-      return Math.round(
-        (3 * (start.top - strip.getBoundingClientRect().top)) / start.height,
-      );
-    }),
-  );
-  expect(travel).toHaveLength(3);
-  for (const distance of travel) expect(distance).toBeGreaterThanOrEqual(20);
+  await expectFlowerTravel(page);
   await stop(page, "1");
   await expect(page.locator(".spinning")).toHaveCount(0);
-  await page.clock.fastForward(999);
+  await page.clock.fastForward(flowerLanding - 1);
   await expect(frame).toHaveAttribute("data-reveal", "align");
   await expect(page.locator(".hit-lit")).toHaveCount(0);
   await page.clock.fastForward(1);
@@ -138,16 +133,16 @@ async function reverse(page: Page) {
       );
     expect(sides).toEqual(["0", "7", "0"]);
   }
-  await page.clock.runFor(1999);
+  await page.clock.runFor(plateEnd - flowerLanding - 1);
   await expect(plate).toHaveCount(1);
   await page.clock.runFor(1);
   await expect(plate).toHaveCount(0);
   await page.keyboard.press("Space");
-  await page.clock.runFor(499);
+  await page.clock.runFor(flowerLanding + lightSpan - plateEnd - 1);
   await expect(frame).toHaveAttribute("data-reveal", "session");
   await page.clock.runFor(1);
   await expect(frame).toHaveAttribute("data-reveal", "release");
-  await page.clock.runFor(129);
+  await page.clock.runFor(releaseSpan - 1);
   await expect(page.locator(".spinning")).toHaveCount(0);
   await expect(plate).toHaveCount(0);
   await page.clock.runFor(1);
@@ -276,16 +271,16 @@ for (const [phase, caption, left] of sections) {
             "data-tone",
             "rainbow",
           );
-          await page.clock.fastForward(2000);
+          await page.clock.fastForward(bonusLanding);
           await expect(page.locator(".frame")).toHaveAttribute(
             "data-glow",
             "rainbow",
           );
           await expect(page.locator(".light-guide")).toBeVisible();
-          await page.clock.runFor(1000);
+          await page.clock.runFor(plateEnd - bonusLanding);
           await expect(page.locator(".light-guide")).toHaveCount(0);
           await expect(page.locator("#awardArt")).toBeHidden();
-          await page.clock.runFor(1630);
+          await page.clock.runFor(bonusUnlock - plateEnd);
           const card = page.locator(
             "#awardArt[data-confirmed][data-kind=judge]",
           );

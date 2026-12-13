@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
+import { flowerUnlock } from "./reveal-times.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
@@ -220,15 +221,16 @@ test("開演中のストーリー発展と選曲変更は開始時刻を動か�
   await forceNext(page, "strong");
   const t = await entry(page);
   await stop(page);
-  await page.clock.runFor(300);
+  const beforeStory = 300;
+  await page.clock.runFor(beforeStory);
   await page.click("#menu");
   await page.selectOption("#setlist", "upper");
   await page.click("#ok");
   await lever(page);
   await expect(page.locator(".frame[data-chance]")).toHaveCount(1);
-  await page.clock.runFor(3630);
+  await page.clock.runFor(flowerUnlock);
   await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
-  await page.clock.runFor(startAt - 3930 - 1);
+  await page.clock.runFor(startAt - beforeStory - flowerUnlock - 1);
   await heard(page, 1, 0);
   await page.clock.runFor(1);
   const song = await playing(page, 1);

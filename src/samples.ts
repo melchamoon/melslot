@@ -2,7 +2,7 @@ import { prepareBank } from "./sample-bank.ts";
 import type { Bank, Cue, Receiver, Sample } from "./sample-bank.ts";
 
 type Voice = { key: Cue; stop: (fade: number) => void };
-type Request<Output> = { key: Cue; output: Output; time: number };
+type Request<Output> = { key: Cue; output: Output; time: number; gain: number };
 type Start<Buffer, Output> = (
   bus: Output,
   sample: Sample<Buffer>,
@@ -46,7 +46,7 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     }
   }
   function sound(
-    { key, output }: Request<Output>,
+    { key, output, gain }: Request<Output>,
     sample: Sample<Buffer> | undefined,
     late = 0,
     delay = 0,
@@ -56,7 +56,11 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     const long = key === "jackpot" || key === "stEntry";
     if (long ? late >= sample.buffer.duration : late > 0.25) return;
     const offset = (sample.offset ?? 0) + (long ? late : 0);
-    const stop = start(output, sample, offset, delay, () => {
+    // Never modify the shared sample. Session and V cues keep their
+    // usual gain, including after a seven or an asynchronous bank load.
+    const take =
+      gain === 1 ? sample : { ...sample, level: sample.level * gain };
+    const stop = start(output, take, offset, delay, () => {
       active.delete(voice);
       fading.delete(voice);
     });
@@ -68,9 +72,16 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     }
     active.add(voice);
   }
-  function playCue(key: Cue, output: Output) {
+  function playCue(event: Cue | "seven", output: Output) {
+    // A seven is a single landing event. Keep the physical strike
+    // unchanged and bring the existing rise forward by 3.52 dB.
+    if (event !== "seven") return playSingle(event, output);
+    playSingle("reelStop", output);
+    playSingle("rise", output, 1.5);
+  }
+  function playSingle(key: Cue, output: Output, gain = 1) {
     if (key !== "reelStop") stopSample(key);
-    const req = { key, output, time: clock() };
+    const req = { key, output, time: clock(), gain };
     if (!warming || samples.has(key)) return sound(req, samples.get(key));
     // Separate the attacks of buttons pressed during initial decoding.
     // Once warm, each tap above starts immediately in its own callback.

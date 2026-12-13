@@ -13,17 +13,18 @@ import {
 } from "../src/engine/reels.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { buttonAction } from "../src/controls.ts";
-import { reelClock } from "../src/guide-timing.ts";
+import { reelFlashDuration } from "../src/guide-timing.ts";
 import {
   leverAccent,
   reverseMoves,
+  sevenClock,
   sevenHold,
   sevenLanding,
   sevenMoves,
 } from "../src/reveal-timing.ts";
 
 const patterns = [
-  ["bonus", [[0], [0], [0]], 0, 1300],
+  ["bonus", [[0], [0], [0]], 0, 1500],
   ["double", [[-1, 1], [0], [-1, 1]], 0, 1650],
   ["blue", [[0], [0], [0]], 3, 3250],
 ] as const;
@@ -77,45 +78,95 @@ for (const [kind, shape, face, duration] of patterns) {
   );
 }
 
-// Infer speed from the rendered keyframes and their offsets. Ignore the
-// zero-time lap seam and both acceleration phases, but test every linear run.
+// Infer speed from the actual CSS offsets, in cells per millisecond.
+// A zero-length lap seam can jump back exactly one complete strip only.
 function compareCruise(
   plan: ReturnType<typeof sevenMoves>[number],
   old: number,
+  oldDuration: number,
+  previous: number,
 ) {
-  let count = 0;
+  const { cells, travel, duration, frames } = plan;
+  const required = Math.max(
+    (2.25 * stopCount * duration) / 1000,
+    (previous * duration) / oldDuration,
+  );
+  assert(travel >= required && travel < required + stopCount);
+  assert(duration >= 1500);
+  assert(travel * 1000 >= 2.25 * stopCount * duration);
   const cell = (transform: string) =>
     (-3 * parseFloat(transform.slice(11))) / 100;
-  for (const [i, end] of plan.frames.entries()) {
-    const prior = plan.frames[i - 1];
-    if (!prior || prior.offset === end.offset || prior.easing !== "linear")
+  let seams = 0;
+  let cruise = 0;
+  for (const [i, end] of frames.entries()) {
+    const prior = frames[i - 1];
+    if (!prior) continue;
+    const priorCell = cell(prior.transform);
+    const finish = cell(end.transform);
+    assert(end.offset >= prior.offset);
+    assert(finish >= 0 && finish < cells + 1);
+    if (end.offset === prior.offset) {
+      assert.equal(priorCell, stopCount);
+      assert(finish === 0);
+      seams++;
       continue;
-    const speed =
-      (cell(end.transform) - cell(prior.transform)) /
-      (end.offset - prior.offset);
-    assert(Math.abs(speed / old - 1.5) < 1e-8);
-    count++;
+    }
+    if (prior.easing === "ease-out") {
+      assert.equal(i, frames.length - 1);
+      assert(priorCell > finish && priorCell - finish < 0.1);
+      continue;
+    }
+    assert(finish > priorCell);
+    if (prior.easing !== "linear") continue;
+    const speed = (finish - priorCell) / (end.offset - prior.offset) / duration;
+    if (cruise) assert(Math.abs(speed - cruise) < 1e-8);
+    else cruise = speed;
   }
-  assert(count > 0);
+  assert.equal(seams * stopCount + cells, travel);
+  assert(cruise + 1e-8 >= (1.5 * old) / oldDuration);
+  // Enter/exit speed of the quadratic ramps is the neighbouring cruise.
+  const ramp = frames[1];
+  assert(
+    Math.abs((2 * cell(ramp.transform)) / ramp.offset / duration - cruise) <
+      1e-8,
+  );
+  const brake = frames.findIndex(
+    (f) => f.easing.startsWith("cubic-bezier") && f.offset > 0,
+  );
+  const a = frames[brake];
+  const b = frames[brake + 1];
+  assert(
+    Math.abs(
+      (2 * (cell(b.transform) - cell(a.transform))) /
+        (b.offset - a.offset) /
+        duration -
+        cruise,
+    ) < 1e-8,
+  );
 }
 
-await test("全20始点の逆回転だけを従来の1.5倍にし、近い図柄も遠い図柄も合図まで走り切る", () => {
+await test("逆回転は各20始点・両停止順で1.50秒以上、平均2.25回転/秒以上。巡航と1周の継ぎ目に減速なし", () => {
   assert.equal(period, 750);
   for (let origin = 0; origin < stopCount; origin++) {
     const from = [origin, origin, origin];
-    for (const cue of ["session", "bonus", "chance"] as const)
-      for (const plan of reverseMoves(from, cue)) {
-        const d = revealDistance(origin, plan.end);
-        // Midpoint slope of the original session curve and the original
-        // bonus run between 12% and 81% of its two-second rise.
-        const baseline =
-          cue === "bonus"
-            ? ((d + 20) * 0.805) / 0.69
-            : ((d + 0.048) * (1 + 0.94 - 0.07)) / (1 + 0.64 - 0.25) / 0.9;
-        compareCruise(plan, baseline);
-        assert.equal(wrap(origin + plan.travel), plan.end);
-        assert.equal(plan.travel - d, cue === "bonus" ? 40 : 20);
-      }
+    for (const right of [origin, wrap(origin + 1)]) {
+      const origins = [origin, origin, right];
+      for (const cue of ["session", "bonus", "chance"] as const)
+        for (const [i, plan] of reverseMoves(origins, cue).entries()) {
+          const d = revealDistance(origins[i], plan.end);
+          const baseline =
+            cue === "bonus"
+              ? ((d + 20) * 0.805) / 0.69
+              : ((d + 0.048) * (1 + 0.94 - 0.07)) / (1 + 0.64 - 0.25) / 0.9;
+          compareCruise(
+            plan,
+            baseline,
+            cue === "bonus" ? 2000 : plan.duration - 680,
+            d + (cue === "bonus" ? 40 : 20),
+          );
+          assert.equal(wrap(origins[i] + plan.travel), plan.end);
+        }
+    }
     for (const [kind, laps] of [
       ["bonus", 1],
       ["double", 2],
@@ -123,8 +174,12 @@ await test("全20始点の逆回転だけを従来の1.5倍にし、近い図柄
     ] as const)
       for (const plan of sevenMoves(from, kind)) {
         const previous = revealDistance(origin, plan.end) + laps * 20;
-        compareCruise(plan, previous + 16);
-        assert(plan.travel > previous);
+        compareCruise(
+          plan,
+          previous + 16,
+          kind === "bonus" ? 1300 : plan.duration,
+          previous + Math.round(previous / 40) * 20,
+        );
         assert.equal(wrap(origin + plan.travel), plan.end);
       }
   }
@@ -132,14 +187,13 @@ await test("全20始点の逆回転だけを従来の1.5倍にし、近い図柄
 
 await test("逆回転中と着地後の非表示は時間に含めず、結果と解放は一度ずつ", (t) => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
-  for (const [, , , landing] of patterns) {
+  for (const [kind, , , landing] of patterns) {
     const steps: number[] = [];
-    const clock = reelClock(
+    const clock = sevenClock(
       Date.now(),
-      [
-        [landing, () => steps.push(1)],
-        [landing + sevenHold, () => steps.push(2)],
-      ],
+      kind,
+      () => steps.push(1),
+      () => steps.push(2),
       Date.now,
     );
     for (const [delay, done] of [
@@ -158,7 +212,8 @@ await test("逆回転中と着地後の非表示は時間に含めず、結果�
     t.mock.timers.tick(10000);
     assert.deepEqual(steps, [1, 2]);
   }
-  assert.equal(sevenHold, 620);
+  assert.equal(sevenHold, reelFlashDuration);
+  assert.equal(sevenHold, 2500);
   assert.equal(sevenLanding.blue, 3250);
 });
 
@@ -188,4 +243,35 @@ await test("LIVE JUDGEは残り50Gでも昇格音のみ。メダル0枚・手動
   assert(!decideJudge(s, () => assert.fail("二重抽選")));
   assert.equal(action(), "credit");
   assert.deepEqual([s.games, s.totalIn, s.coins], [3, 9, 0]);
+});
+
+await test("7着地のタイマーが遅れても点灯は25周期。別の保存に切り替えたら解放も点灯も再開しない", (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+  for (const [kind, , , landing] of patterns) {
+    const events: string[] = [];
+    const startClock = () =>
+      sevenClock(
+        Date.now(),
+        kind,
+        () => events.push("land"),
+        () => events.push("unlock"),
+        Date.now,
+      );
+    startClock();
+    t.mock.timers.tick(landing + 135);
+    t.mock.timers.tick(2499);
+    assert.deepEqual(events, ["land"]);
+    t.mock.timers.tick(1);
+    assert.deepEqual(events, ["land", "unlock"]);
+    for (const landed of [false, true]) {
+      events.length = 0;
+      const clock = startClock();
+      t.mock.timers.tick(landed ? landing + 120 : landing - 1);
+      clock.pause(true);
+      clock.cancel();
+      clock.pause(false);
+      t.mock.timers.tick(10000);
+      assert.deepEqual(events, landed ? ["land"] : []);
+    }
+  }
 });

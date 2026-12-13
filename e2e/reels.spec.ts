@@ -1,3 +1,11 @@
+import {
+  bonusLanding,
+  flowerLanding,
+  plateEnd,
+  lightSpan,
+  releaseSpan,
+} from "./reveal-times.ts";
+import { expectFlowerTravel } from "./flower-travel.ts";
 import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
@@ -99,47 +107,6 @@ function centers(page: Page) {
     .evaluateAll((els) => els.map((cell) => cell.getAttribute("data-symbol")));
 }
 
-// Session reels rebound briefly. Bonus reels make one extra revolution and
-// converge on the downbeat. In both cases the bottom cell covers the viewport.
-async function reverseTravel(page: Page, jackpot = false) {
-  const travel = await page.locator(".reel .strip").evaluateAll((els) =>
-    els.map((strip) => {
-      const [motion] = strip.getAnimations();
-      const duration = Number(motion.effect!.getTiming().duration);
-      motion.pause();
-      motion.currentTime = 0;
-      const start = strip.getBoundingClientRect();
-      let covered = true;
-      const cells = [0, 0.25, 0.5, 0.75, 0.96, 1].map((time) => {
-        motion.currentTime = duration * time;
-        const last = strip.lastElementChild!.getBoundingClientRect();
-        const top = strip.getBoundingClientRect().top;
-        covered &&= top <= start.top && last.bottom >= start.bottom;
-        return ((start.top - top) * 3) / start.height;
-      });
-      return { cells, covered, duration, length: strip.childElementCount };
-    }),
-  );
-  expect(travel).toHaveLength(3);
-  for (const { cells, covered, duration, length } of travel) {
-    expect(covered).toBe(true);
-    const [start, quarter, middle, late, rebound, end] = cells;
-    expect(start).toBe(0);
-    expect(quarter).toBeGreaterThan(start);
-    expect(middle).toBeGreaterThan(quarter);
-    expect(late).toBeGreaterThan(middle);
-    expect(end).toBeGreaterThan(late);
-    if (jackpot) {
-      expect(duration).toBe(2000);
-      expect(rebound).toBeGreaterThan(late);
-      expect(rebound).toBeLessThan(end);
-    } else expect(rebound).toBeGreaterThan(end);
-    expect(end).toBeCloseTo(length - 4, 1);
-    expect(Math.round(end)).toBeGreaterThanOrEqual(jackpot ? 60 : 40);
-    expect(Math.round(end)).toBeLessThan(jackpot ? 80 : 60);
-  }
-}
-
 test("CZは次のレバーだけで中段に3つの花。MAX BETと途中の停止入力で進まない", async ({
   page,
 }, info) => {
@@ -167,14 +134,11 @@ test("CZは次のレバーだけで中段に3つの花。MAX BETと途中の停�
   await expect(page.locator("#queued")).toBeEmpty();
   await page.keyboard.press("1");
   await page.locator(".reel").last().click();
-  const durations = await page
-    .locator(".reel .strip")
-    .evaluateAll((els) =>
-      els.map((el) => el.getAnimations()[0]?.effect?.getTiming().duration),
-    );
-  expect(durations).toEqual(expect.arrayContaining([820, 910, 1000]));
-  await reverseTravel(page);
-  await page.clock.fastForward(1000);
+  await expectFlowerTravel(page);
+  await page.clock.fastForward(flowerLanding - 1);
+  await expect(frame).toHaveAttribute("data-reveal", "align");
+  await expect(page.locator(".hit-lit")).toHaveCount(0);
+  await page.clock.fastForward(1);
   await expect(frame).toHaveAttribute("data-reveal", "session");
   await expect(frame).toHaveClass(/flash/);
   await expect(frame).toHaveAttribute("data-glow", "cyan");
@@ -199,15 +163,15 @@ test("CZは次のレバーだけで中段に3つの花。MAX BETと途中の停�
     verdict: null,
     spin: { stopped: [], forced: true, verdict: prior.verdict },
   });
-  await page.clock.fastForward(2000);
+  await page.clock.fastForward(plateEnd - flowerLanding);
   await expect(page.locator(".light-guide")).toHaveCount(0);
   await expect(frame).toHaveClass(/flash/);
-  await page.clock.fastForward(499);
+  await page.clock.fastForward(flowerLanding + lightSpan - plateEnd - 1);
   await expect(frame).toHaveAttribute("data-reveal", "session");
   await page.clock.fastForward(1);
   await expect(frame).toHaveAttribute("data-reveal", "release");
   await expect(page.locator(".spinning")).toHaveCount(0);
-  await page.clock.fastForward(130);
+  await page.clock.fastForward(releaseSpan);
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   const strips = page.locator(".spinning .strip");
   expect(
@@ -241,8 +205,8 @@ for (const [flag, color] of [
       );
       const guide = page.locator(".light-guide");
       await expect(guide).toHaveAttribute("data-tone", "rainbow");
-      await reverseTravel(page, true);
-      await page.clock.fastForward(1999);
+      await expectFlowerTravel(page, true);
+      await page.clock.fastForward(bonusLanding - 1);
       await expect(guide).toBeVisible();
       await expect(page.locator(".frame[data-jackpot]")).toHaveAttribute(
         "data-reveal",
@@ -256,9 +220,9 @@ for (const [flag, color] of [
       await expect(page.locator(".light-guide")).toBeVisible();
       expect(await centers(page)).toEqual(["7", "7", "7"]);
       await expect(page.locator("#awardArt")).toBeHidden();
-      await page.clock.fastForward(1000);
+      await page.clock.fastForward(plateEnd - bonusLanding);
       await expect(page.locator(".light-guide")).toHaveCount(0);
-      await page.clock.fastForward(1499);
+      await page.clock.fastForward(bonusLanding + lightSpan - plateEnd - 1);
       await expect(frame).toHaveAttribute("data-reveal", "session");
       await page.clock.fastForward(1);
       await expect(page.locator(".frame")).toHaveAttribute(
@@ -266,7 +230,7 @@ for (const [flag, color] of [
         "release",
       );
       await expect(page.locator(".spinning")).toHaveCount(0);
-      await page.clock.fastForward(130);
+      await page.clock.fastForward(releaseSpan);
       await expect(page.locator(".spinning")).toHaveCount(3);
       await expect(page.locator("#awardArt")).toBeVisible();
       await expect(
@@ -329,7 +293,7 @@ test("予告中の再読込は入賞済みの進捗を保つ。次の1Gの予約
 }) => {
   await prepare(page, "cz");
   await page.click("#lowerPanel");
-  await page.clock.fastForward(1000);
+  await page.clock.fastForward(flowerLanding);
   await expect(page.locator(".frame.flash")).toBeVisible();
   const spin = await read(page);
   await page.reload();

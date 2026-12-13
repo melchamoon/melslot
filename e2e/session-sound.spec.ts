@@ -1,3 +1,4 @@
+import { flowerLanding, flowerUnlock } from "./reveal-times.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -108,13 +109,13 @@ test("当落を保留する弱セッション目は入賞時だけ発音。告�
   await expect(page.locator("#suspense")).toBeVisible();
   await count(page, 1);
   await draw(page, "miss");
-  await page.clock.fastForward(1000);
+  await page.clock.fastForward(flowerLanding);
   await expect(page.locator(".frame")).toHaveAttribute(
     "data-reveal",
     "session",
   );
   await count(page, 1);
-  await page.clock.runFor(2630);
+  await page.clock.runFor(flowerUnlock - flowerLanding);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await stop(page, "321");
   await count(page, 1);
@@ -224,7 +225,7 @@ for (const phase of ["intro", "main", "st"]) {
         if (turn === 2) await forceNext(page, "chance");
         await page.keyboard.press("Space");
         if (reverse && turn === 1) {
-          await page.clock.runFor(3629);
+          await page.clock.runFor(flowerUnlock - 1);
           await expect(page.locator(".spinning")).toHaveCount(0);
           await count(page, 0);
           await page.clock.runFor(1);

@@ -1,3 +1,4 @@
+import { bonusLanding, bonusUnlock, plateEnd } from "./reveal-times.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, openDebug } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
@@ -120,6 +121,10 @@ test("ミュート後の再開・SE音量ゼロ・動き抑制・リロードで
 test("セッション最終ゲームの虹色導光板は専用音と合成音を重ねず、再入力でも合成音を始めない", async ({
   page,
 }) => {
+  const epoch = Date.UTC(2026, 1, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60000);
+  await page.reload();
   await forceDetails(page, "high", {
     game: "8",
     role: "bell",
@@ -139,7 +144,19 @@ test("セッション最終ゲームの虹色導光板は専用音と合成音�
   expect(await read(page)).toEqual(silent);
   await page.keyboard.press("Space");
   await expect(page.locator(plate)).toHaveCount(1);
+  await page.clock.runFor(bonusLanding);
+  await expect(page.locator(".frame")).toHaveAttribute(
+    "data-reveal",
+    "session",
+  );
+  expect(await read(page)).toEqual(silent);
+  await page.clock.runFor(plateEnd - bonusLanding - 1);
+  await expect(page.locator(plate)).toHaveCount(1);
+  await page.clock.runFor(1);
   await expect(page.locator(plate)).toHaveCount(0);
+  await page.clock.runFor(bonusUnlock - plateEnd - 1);
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeHidden();
+  await page.clock.runFor(1);
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   expect(await read(page)).toEqual(silent);
 });

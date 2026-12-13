@@ -1,7 +1,7 @@
 import { pathToFileURL } from "node:url";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { sevenHold, sevenLanding } from "../src/reveal-timing.ts";
+import { lightSpan, judgeLanding } from "./reveal-times.ts";
 import { test, expect } from "./fixtures.ts";
 
 const artwork = "#judgeView > .judge-art";
@@ -55,7 +55,7 @@ for (const [kind, name, roll, lip, label] of [
       const art = page.locator(artwork);
       await expect(art).toHaveCount(0);
       await page.click(panel);
-      await page.clock.runFor(sevenLanding[kind] - 1);
+      await page.clock.runFor(judgeLanding[kind] - 1);
       await expect(page.locator("#judgeView")).toHaveAttribute(
         "data-step",
         "align",
@@ -71,7 +71,7 @@ for (const [kind, name, roll, lip, label] of [
         kind === "double" ? 2 : 1,
       );
       await expect(page.locator("#points b")).toHaveText("1000/1000 pt");
-      await page.clock.runFor(sevenHold);
+      await page.clock.runFor(lightSpan);
       await page.evaluate(() => document.fonts.ready.then(() => true));
       for (const width of [320, 390, 1440]) {
         await page.setViewportSize({
