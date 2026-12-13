@@ -1,3 +1,4 @@
+import { expectMarks } from "./practice-marks.ts";
 import type { Page } from "@playwright/test";
 import type { Snapshot } from "../src/engine/types.ts";
 import { forceDetails, forceNext, openDebug, selectFlag } from "./debug.ts";
@@ -88,6 +89,7 @@ test("後半の練習回数・目盛りを指定し、予約前と回転途中�
   await forceNext(page, "miss");
   const first = page.locator("#practicePrevious span");
   await expect(first).toHaveCount(8);
+  await expectMarks(page, 16);
   await expect(first.first()).toHaveAttribute("data-color", "red");
   await expect(first.last()).toHaveAttribute("data-color", "white");
   await expect(
@@ -328,11 +330,21 @@ test("小画面で8G分岐を切り替え、前半の色を後半直行・再読
   await page.click("#lowerPanel");
   await expect(page.locator("#practicePrevious span")).toHaveCount(8);
   await expect(page.locator("#practiceTotal")).toHaveCount(0);
-  await expect(
-    page.locator(
-      '#practicePrevious :is([data-color="red"],[data-color="green"],[data-color="blue"])',
-    ),
-  ).toHaveText(["1", "4", "7"]);
+  await expectMarks(page, 16);
+  const history = page.locator("#practicePrevious span");
+  const colors = await history.evaluateAll((items) =>
+    items.map((cell) => cell.getAttribute("data-color")),
+  );
+  expect(colors).toEqual([
+    "blue",
+    "white",
+    "white",
+    "green",
+    "white",
+    "white",
+    "red",
+    "white",
+  ]);
   await openDebug(page, "run");
   await page.selectOption("#autoSpeed", "4");
   await page.selectOption("#autoLimit", "10");

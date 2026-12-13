@@ -1,4 +1,5 @@
 import { $, element } from "./dom.ts";
+import { symbolNames, symbolSource } from "./symbols.ts";
 import {
   challenges,
   hintColors,
@@ -32,6 +33,9 @@ const result = $("practiceResult");
 const sub = element("span", result);
 const title = element("b", result);
 const steps = $("songSteps");
+const bloom = document.createElement("img");
+bloom.src = symbolSource(7);
+bloom.alt = symbolNames[7];
 
 export function practiceStage(c: Cue) {
   if (inPractice(c))
@@ -47,6 +51,17 @@ export function practiceCount(c: Cue, running: boolean, s?: GameState) {
   return target - c.left + Number(next) + " / " + target + " G";
 }
 
+// The checkpoint is a hint, independent of the settled lamp and the draw.
+// Only the last lamp on the live row gets a marker. The older row stays blank.
+function checkpoint(lamp: HTMLElement, secondHalf: boolean) {
+  const marker = secondHalf ? "session" : "question";
+  if (lamp.dataset.marker !== marker) {
+    lamp.dataset.marker = marker;
+    lamp.replaceChildren(secondHalf ? bloom : "？");
+  }
+  return secondHalf ? "　" + bloom.alt : "　？";
+}
+
 function lightRow(
   { lamps, root }: ReturnType<typeof row>,
   marks: Hint[],
@@ -60,12 +75,13 @@ function lightRow(
     const color = hintColors[mark] ?? "";
     const active = running && i === marks.length;
     const name = hints[mark] === "" ? "予告なし" : hints[mark];
-    lamp.textContent = String(n);
+    const marker =
+      i === 7 && root === rail.root ? checkpoint(lamp, !!offset) : "";
     lamp.dataset.color = color;
     lamp.classList.toggle("playing", active);
     lamp.setAttribute(
       "aria-label",
-      n + "番　" + (name ?? (active ? "練習中" : "未消化")),
+      n + "番　" + (name ?? (active ? "練習中" : "未消化")) + marker,
     );
   }
 }

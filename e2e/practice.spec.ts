@@ -1,14 +1,13 @@
 import type { Page } from "@playwright/test";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { expectMarks } from "./practice-marks.ts";
 
 async function secondHalf(page: Page) {
   const board = page.locator("#practiceBoard");
   await expect(board.locator(":scope > *")).toHaveCount(2);
   await expect(board.getByRole("list")).toHaveCount(2);
-  await expect(board.getByRole("listitem")).toHaveText(
-    Array.from({ length: 16 }, (_, i) => String(i + 1)),
-  );
+  await expectMarks(page, 16);
   await expect(board).not.toContainText(/合計|回/);
   await expect(board.locator('[aria-label*="合計"]')).toHaveCount(0);
   const rows = await board
@@ -60,7 +59,8 @@ test("高確は通常画面。第3停止で点灯し、8G通過後は前半を�
   const previous = page.locator("#practicePrevious");
   await expect(previous).toBeHidden();
   await expect(page.locator("#practiceTotal")).toHaveCount(0);
-  await expect(rail.getByRole("listitem")).toHaveCount(8);
+  await expectMarks(page, 8);
+  await expect(page.locator("#count")).toHaveText("1 / 8 G");
   await expect(rail.locator('[data-color=""]')).toHaveCount(8);
   await finish(page);
   await expect(page.locator("#practiceResult")).toContainText("スキルアップ");
@@ -80,7 +80,10 @@ test("高確は通常画面。第3停止で点灯し、8G通過後は前半を�
       color,
     );
   }
-  await expect(rail.locator(".playing")).toHaveText("4");
+  await expectMarks(page, 8);
+  await expect(rail.locator("span").nth(3)).toHaveClass(/playing/);
+  await expect(rail.locator(".playing")).toHaveAccessibleName(/4番.*練習中/);
+  await expect(page.locator("#count")).toHaveText("4 / 8 G");
   await page.keyboard.press("1");
   await page.keyboard.press("2");
   for (let i = 0; i < 3; i++) await play(page);
@@ -90,16 +93,7 @@ test("高確は通常画面。第3停止で点灯し、8G通過後は前半を�
   await page.click("#lowerPanel");
   await expect(page.locator("#count")).toHaveText("8 / 16 G");
   await expect(rail.locator(".playing")).toHaveCount(0);
-  await expect(previous.locator("span")).toHaveText([
-    "1",
-    "2",
-    "3",
-    "4",
-    "5",
-    "6",
-    "7",
-    "8",
-  ]);
+  await expect(previous.locator("span")).toHaveText(Array(8).fill(""));
   await expect(previous.locator("span").last()).toHaveAttribute(
     "data-color",
     "white",
@@ -122,12 +116,16 @@ test("高確は通常画面。第3停止で点灯し、8G通過後は前半を�
     /frets[.]jpg/,
   );
   await page.click("#lowerPanel");
-  await expect(rail.locator(".playing")).toHaveText("9");
-  await expect(rail.locator("span").last()).toHaveText("16");
+  await expect(rail.locator("span").first()).toHaveClass(/playing/);
+  await expect(rail.locator(".playing")).toHaveAccessibleName(/9番.*練習中/);
+  await expect(page.locator("#count")).toHaveText("9 / 16 G");
+  await expectMarks(page, 16);
   await expect(rail.locator('[data-color=""]')).toHaveCount(8);
   await page.keyboard.press("2");
   await page.reload();
-  await expect(rail.locator(".playing")).toHaveText("9");
+  await expect(rail.locator("span").first()).toHaveClass(/playing/);
+  await expect(rail.locator(".playing")).toHaveAccessibleName(/9番.*練習中/);
+  await expect(page.locator("#count")).toHaveText("9 / 16 G");
   await secondHalf(page);
   await page.keyboard.press("1");
   await page.keyboard.press("3");
@@ -181,6 +179,7 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
     await expect(page.locator("#stage")).toContainText("練習");
     await expect(page.locator("#practiceResult")).toContainText("エクセレント");
     await expect(page.locator("#songSteps")).toBeHidden();
+    await expectMarks(page, target === 8 ? 8 : 16);
     await page.click("#lowerPanel");
     await expect(page.locator("#stage")).toContainText("彗星ユニゾン");
     await expect(page.locator("#count")).toHaveText("残り 3 G");
@@ -200,9 +199,10 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
       await expect(
         page.locator('#practiceRail [data-color="red"]'),
       ).toHaveCount(7);
-      await expect(
-        page.locator('#practiceBoard [data-color="white"]'),
-      ).toHaveText(["8", "16"]);
+      const white = page.locator('#practiceBoard [data-color="white"]');
+      await expect(white).toHaveCount(2);
+      await expect(white.first()).toHaveAccessibleName(/^8番/);
+      await expect(white.last()).toHaveAccessibleName(/^16番.*セッション柄/);
       const board = await page.locator("#practiceBoard").boundingBox();
       const progress = await page.locator("#songSteps").boundingBox();
       const words = await page.locator(".lyric").boundingBox();
