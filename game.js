@@ -15,9 +15,20 @@ export const roles = {
   cherry: ["チェリー", 2, 2],
   melon: ["スイカ", 5, 4],
   chance: ["チャンス目", 1, 5],
-  strong: ["強チャンス目", 1, 3],
+  strong: ["強チャンス目", 1],
   premium: ["プレミア", 0, 7],
-  bonus: ["ボーナス", 0, 0],
+  bonus: ["赤7ボーナス", 0, 0],
+  double: ["ダブルボーナス", 0, 0],
+  episode: ["エピソード", 0, 0],
+  blue: ["青7ボーナス", 0, 3],
+};
+export const flags = {
+  cz: "CZ",
+  high: "高期待度CZ",
+  at: "AT",
+  extra: "上位CZ",
+  top: "上位AT",
+  ...Object.fromEntries(Object.entries(roles).map(([k, r]) => [k, r[0]])),
 };
 export function initial() {
   return {
@@ -35,55 +46,307 @@ export function initial() {
     pay: 0,
     spin: null,
     message: "",
+    setting: 1,
+    phase: "",
+    points: 0,
+    chain: 0,
+    upper: false,
+    high: false,
+    passed: false,
+    track: "drum",
+    resume: 0,
+    earned: 0,
+    best: 0,
+    bonusType: "",
+    totalIn: 0,
+    totalOut: 0,
+    forced: 0,
+    extra: 0,
+    top: 0,
+    history: [],
+    graph: [0],
+    lastClip: "",
   };
 }
+const orders = [
+  [0, 1, 2],
+  [0, 2, 1],
+  [1, 0, 2],
+  [1, 2, 0],
+  [2, 0, 1],
+  [2, 1, 0],
+];
+const amounts = {
+  bonus: 100,
+  double: 200,
+  episode: 300,
+  blue: 385,
+  premium: 500,
+};
+const rare = { strong: 1, chance: 0.62, cherry: 0.46, melon: 0.46 };
+const checkpoints = { 100: 0.19, 250: 0.22, 400: 0.1, 600: 0.22, 750: 0.1 };
+const settingData = [
+  // 通常CZの倍率、直撃確率、高期待度CZの割合
+  [1.116, 0.000015, 0.01],
+  [1.127, 0.00003, 0.02],
+  [1.16, 0.00007, 0.04],
+  [1.21, 0.000205, 0.07],
+  [1.26, 0.00029, 0.095],
+  [1.31, 0.00036, 0.115],
+];
 function draw(mode, r) {
-  const odds = [
-    ["premium", 1 / 16384],
-    ["strong", 1 / 728.2],
-    ["cherry", 1 / 89.2],
-    ["melon", 1 / 89.2],
-    ["chance", 1 / 50.3],
-    ["replay", 1 / 7.3],
-    ["bell", mode === "bonus" ? 0.75 : 0.061],
-  ];
-  for (const [key, p] of odds) if ((r -= p) < 0) return key;
+  if ((r -= 1 / 16384) < 0) return "premium";
+  if ((r -= 1 / 728.2) < 0) return "strong";
+  if ((r -= 1 / 89.2) < 0) return "cherry";
+  if ((r -= 1 / 89.2) < 0) return "melon";
+  if ((r -= 1 / 50.3) < 0) return "chance";
+  if ((r -= 1 / 7.3) < 0) return "replay";
+  if (r < (mode === "bonus" ? 0.726 : 0.061)) return "bell";
   return "miss";
+}
+function bonusDraw(upper, r, setting) {
+  if (r < 0.125 + setting * 0.008) return "blue";
+  if (r < 0.25 + setting * 0.023) return "episode";
+  return upper || r < 0.577 + setting * 0.034 ? "double" : "bonus";
+}
+function lottery(s, role, rng) {
+  const [scale, direct, high] = settingData[s.setting - 1];
+  const power = rare[role] || 0;
+  switch (s.mode) {
+    case "normal": {
+      if (s.since >= 849 || rng() < direct) return "at";
+      const rate =
+        { strong: 0.65, chance: 0.056, cherry: 0.046, melon: 0.046 }[role] ??
+        0.00058;
+      if (rng() < (rate + (checkpoints[s.since + 1] || 0)) * scale)
+        return rng() < high ? "high" : "cz";
+      break;
+    }
+    case "cz":
+    case "extra": {
+      const base = s.mode === "extra" ? 0.091 : s.high ? 0.175 : 0.069;
+      if (s.passed || rng() < (power || base)) return "pass";
+      break;
+    }
+    case "rush": {
+      const match =
+        (role === "cherry" && (s.upper || s.track === "drum")) ||
+        (role === "melon" && (s.upper || s.track === "guitar"));
+      const base = s.phase === "intro" ? 0.018 : 0.029;
+      if (rng() < (match ? 0.88 : power || base))
+        return bonusDraw(s.upper, rng(), s.setting);
+      break;
+    }
+  }
+  return "";
+}
+function resultCenters(role, rng) {
+  if (role === "strong") return [5, 2, 5];
+  const id = roles[role][2];
+  if (id !== undefined) return [id, id, id];
+  const a = Math.floor(rng() * 8),
+    b = Math.floor(rng() * 8),
+    c = Math.floor(rng() * 8);
+  return [
+    a,
+    b,
+    (a === b && b === c) || (a === 5 && b === 2 && c === 5) ? (c + 1) % 8 : c,
+  ];
 }
 export function start(s, force = "", rng = Math.random) {
   if (s.spin || (!s.replay && s.coins < 3)) return false;
-  if (!s.replay) s.coins -= 3;
+  if (!s.replay) {
+    s.coins -= 3;
+    s.totalIn += 3;
+  }
   s.replay = false;
   s.pay = 0;
   s.message = "";
+  s.lastClip = "";
+  if (Object.hasOwn(flags, force)) s.forced++;
   let role = Object.hasOwn(roles, force) ? force : draw(s.mode, rng());
-  let event = force === "cz" || force === "at" ? force : "";
-  if (role === "premium" || role === "bonus") event = role;
-  if (!event) {
-    const p = { strong: 0.95, chance: 0.14, cherry: 0.12, melon: 0.12 }[role];
-    switch (s.mode) {
-      case "normal":
-        if (s.since >= 849) event = "at";
-        else if (rng() < (p ?? 0.003)) event = "cz";
-        break;
-      case "cz":
-        if (rng() < (p ? Math.min(1, p * 4) : 0.07)) event = "at";
-        break;
-      case "rush":
-        if (rng() < (p ? Math.min(1, p * 3) : 0.026)) event = "bonus";
-        break;
-    }
-  }
-  if (event === "bonus") role = "bonus";
-  const idx = roles[role][2];
-  const centers =
-    idx === undefined
-      ? Array.from({ length: 3 }, () => Math.floor(rng() * symbols.length))
-      : [idx, idx, idx];
-  if (idx === undefined && centers.every((n) => n === centers[0]))
-    centers[2] = (centers[2] + 1) % symbols.length;
-  s.spin = { role, event, centers, stopped: [] };
+  let event;
+  if (force && Object.hasOwn(flags, force) && !Object.hasOwn(roles, force)) {
+    event = force;
+    role = "miss";
+  } else if (Object.hasOwn(amounts, role)) event = role;
+  else event = lottery(s, role, rng);
+  if (Object.hasOwn(amounts, event)) role = event;
+  const nav =
+    s.mode === "bonus" && role === "bell"
+      ? orders[Math.floor(rng() * 6)]
+      : null;
+  const track =
+    event === "at" || event === "pass" || event === "top"
+      ? rng() < 0.5
+        ? "drum"
+        : "guitar"
+      : s.track;
+  s.spin = {
+    role,
+    event,
+    centers: resultCenters(role, rng),
+    stopped: [],
+    nav,
+    track,
+  };
   return true;
+}
+function log(s, label) {
+  s.history.unshift({ g: s.games, label, diff: s.coins - 500 - s.loan });
+  if (s.history.length > 30) s.history.pop();
+}
+function announce(s, clip, label) {
+  s.lastClip = clip;
+  s.message = label;
+  log(s, label);
+}
+function beginCZ(s, type) {
+  s.high = type === "high";
+  s.passed = false;
+  if (type === "extra") {
+    s.mode = "extra";
+    s.left = 10;
+    s.extra++;
+    s.points = 0;
+    announce(s, "session", "上位CZ 突入！");
+  } else {
+    s.cz++;
+    s.mode = "cz";
+    s.left = 8;
+    announce(s, "session", s.high ? "超セッション！" : "セッション開始！");
+  }
+}
+function beginAT(s, track, upper = false) {
+  s.at++;
+  s.since = 0;
+  s.upper = upper;
+  s.track = track;
+  s.points = 0;
+  s.chain = 0;
+  s.earned = 0;
+  s.phase = "intro";
+  s.resume = 20;
+  s.left = 100;
+  s.mode = "bonus";
+  s.bonusType = "opening";
+  if (upper) {
+    s.top++;
+    s.phase = "main";
+    s.resume = 50;
+  }
+  announce(s, "live", upper ? "上位ライブRUSH！" : "ライブRUSH！");
+}
+function beginBonus(s, event, track) {
+  if (s.mode !== "rush" && s.mode !== "bonus") beginAT(s, track);
+  if (event === "premium" && !s.upper) {
+    s.upper = true;
+    s.top++;
+  }
+  if (s.phase === "intro" || event === "premium") {
+    s.phase = "main";
+    s.resume = 50;
+  } else if (s.phase === "st") s.resume = 10;
+  else if (s.mode === "rush") s.resume = s.left - 1;
+  s.hits++;
+  s.chain++;
+  s.mode = "bonus";
+  s.bonusType = event;
+  s.left = amounts[event];
+  announce(
+    s,
+    event === "premium" ? "premium" : "bonus",
+    {
+      premium: "EXCELLENT！",
+      bonus: "BIG BONUS",
+      double: "W BONUS",
+      episode: "EPISODE",
+      blue: "BLUE BONUS",
+    }[event],
+  );
+}
+function finishAT(s) {
+  s.mode = "normal";
+  s.left = 0;
+  s.phase = "";
+  s.upper = false;
+  s.points = 0;
+  s.message = "ライブ終了　" + s.earned + "枚";
+  log(s, s.chain + "連　" + s.earned + "枚獲得");
+}
+function advanceRush(s) {
+  if (
+    s.phase !== "intro" &&
+    s.points >= 1000 &&
+    (s.phase === "st" || !s.left)
+  ) {
+    if (!s.upper) return beginCZ(s, "extra");
+    s.points -= 1000;
+    s.phase = "main";
+    s.left = 50;
+    announce(s, "encore", "上位RUSH 復活！");
+  }
+  if (s.left > 0) return;
+  if (s.phase === "main") {
+    s.phase = "st";
+    s.left = 10;
+    s.message = "ラストフレーズ！";
+  } else finishAT(s);
+}
+function settle(s, spin) {
+  const { event, role, track } = spin;
+  const mistake = spin.nav && spin.stopped.some((n, i) => n !== spin.nav[i]);
+  s.pay = mistake ? 1 : roles[role][1];
+  s.coins += s.pay;
+  s.totalOut += s.pay;
+  s.replay = role === "replay";
+  s.message = mistake ? "押し順ミス" : role === "miss" ? "" : roles[role][0];
+  if (s.mode === "normal" || s.mode === "cz") s.since++;
+  else {
+    s.earned += s.pay;
+    s.best = Math.max(s.best, s.earned);
+  }
+  if (event === "cz" || event === "high" || event === "extra")
+    return beginCZ(s, event);
+  if (event === "at" || event === "top")
+    return beginAT(s, track, event === "top");
+  if (Object.hasOwn(amounts, event)) return beginBonus(s, event, track);
+  switch (s.mode) {
+    case "extra":
+    case "cz":
+      if (event === "pass") s.passed = true;
+      if (--s.left === 0 || (s.mode === "cz" && s.since >= 850)) {
+        if (s.mode === "extra") {
+          if (!s.passed) return finishAT(s);
+          s.upper = true;
+          s.top++;
+          s.mode = "rush";
+          s.phase = "main";
+          s.left = 50;
+          return announce(s, "premium", "上位ライブRUSH！");
+        }
+        if (s.passed || s.since >= 850) return beginAT(s, track);
+        s.mode = "normal";
+        s.message = "リハーサルへ";
+      } else if (s.passed && rare[role]) s.message = "PERFECT！";
+      break;
+    case "bonus":
+      s.left -= s.pay;
+      if (s.bonusType !== "opening")
+        s.points += rare[role] ? 30 : s.replay ? 10 : 5;
+      if (s.left <= 0) {
+        s.mode = "rush";
+        s.left = s.resume;
+        if (s.bonusType === "opening") s.message = "演奏スタート！";
+        else announce(s, "encore", "アンコール！");
+        advanceRush(s);
+      }
+      break;
+    case "rush":
+      s.left--;
+      advanceRush(s);
+      break;
+  }
 }
 export function stop(s, i) {
   const spin = s.spin;
@@ -93,40 +356,10 @@ export function stop(s, i) {
   if (spin.stopped.length !== 3) return true;
   s.spin = null;
   s.games++;
-  const { role, event } = spin;
-  s.pay = roles[role][1];
-  s.coins += s.pay;
-  s.replay = role === "replay";
-  s.message = role === "miss" ? "" : roles[role][0];
-  if (s.mode === "normal" || s.mode === "cz") s.since++;
-  if (event === "cz") {
-    s.mode = "cz";
-    s.left = 8;
-    s.cz++;
-    s.message = "チャンスゾーン！";
-  } else if (event === "at") {
-    s.mode = "rush";
-    s.left = 20;
-    s.at++;
-    s.since = 0;
-    s.message = "めるちゃもRUSH！";
-  } else if (event === "bonus" || event === "premium") {
-    if (s.mode !== "rush" && s.mode !== "bonus") s.at++;
-    s.since = 0;
-    s.hits++;
-    s.mode = "bonus";
-    s.left = event === "premium" ? 500 : 100;
-    s.message = event === "premium" ? "PREMIUM BONUS" : "BIG BONUS";
-  } else if (s.mode === "bonus") {
-    s.left -= s.pay;
-    if (s.left <= 0) {
-      s.mode = "rush";
-      s.left = 60;
-      s.message = "RUSH 継続！";
-    }
-  } else if (s.mode !== "normal" && --s.left <= 0) {
-    s.message = s.mode === "cz" ? "チャレンジ終了" : "RUSH 終了";
-    s.mode = "normal";
+  settle(s, spin);
+  if (s.games % 10 === 0) {
+    s.graph.push(s.coins - 500 - s.loan);
+    if (s.graph.length > 201) s.graph.shift();
   }
   return true;
 }

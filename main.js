@@ -8,7 +8,16 @@ import {
   speak,
 } from "./audio.js";
 import { showing, playMovie, endMovie, setScene } from "./show.js";
-import { initial, start, stop, broke, borrow, symbols, roles } from "./game.js";
+import {
+  initial,
+  start,
+  stop,
+  broke,
+  borrow,
+  symbols,
+  roles,
+  flags,
+} from "./game.js";
 const $ = (id) => document.getElementById(id);
 const key = "melslot.v1";
 let s = initial(),
@@ -21,6 +30,14 @@ try {
   const saved = JSON.parse(localStorage.getItem(key));
   if (saved) {
     ({ s, fast, sound } = saved);
+    s = { ...initial(), ...s };
+    if (s.mode === "rush" && !s.phase)
+      s.phase = s.left <= 20 ? "intro" : "main";
+    if (s.mode === "bonus" && !s.phase) {
+      s.phase = "main";
+      s.resume = 50;
+      s.bonusType = "bonus";
+    }
     Object.assign(levels, saved.levels);
   }
 } catch {
@@ -69,9 +86,19 @@ function update() {
     $(id).setAttribute("aria-pressed", on);
   $("stage").textContent = {
     normal: "リハーサル",
-    cz: "CZ セッション",
-    rush: "AT ライブRUSH",
-    bonus: "ボーナス",
+    cz: s.high ? "CZ 超セッション" : "CZ セッション",
+    extra: "上位CZ",
+    rush:
+      (s.upper ? "上位AT " : "AT ") +
+      (s.phase === "st"
+        ? "アンコール"
+        : s.track === "drum"
+          ? "ドラムRUSH"
+          : "ギターRUSH"),
+    bonus:
+      s.bonusType === "opening"
+        ? "AT オープニング"
+        : roles[s.bonusType]?.[0] || "ボーナス",
   }[s.mode];
   $("count").textContent =
     s.mode === "normal"
@@ -81,6 +108,13 @@ function update() {
   stops.forEach((b, i) => {
     const running = !!s.spin && !s.spin.stopped.includes(i);
     b.disabled = !running;
+    if (s.spin?.nav && running) b.dataset.nav = s.spin.nav.indexOf(i) + 1;
+    else delete b.dataset.nav;
+    b.classList.toggle(
+      "next",
+      !!s.spin?.nav &&
+        s.spin.nav.find((n) => !s.spin.stopped.includes(n)) === i,
+    );
     drawReel(i, running);
   });
   const delay = wait();
@@ -101,7 +135,11 @@ function update() {
   }
   if (auto && s.spin)
     timer = setTimeout(
-      () => halt(stops.findIndex((b) => !b.disabled)),
+      () =>
+        halt(
+          s.spin.nav?.find((n) => !s.spin.stopped.includes(n)) ??
+            stops.findIndex((b) => !b.disabled),
+        ),
       fast ? 180 : 420,
     );
   else if (!s.spin && delay) timer = setTimeout(update, Math.min(delay, 100));
@@ -120,14 +158,9 @@ function play() {
   update();
 }
 function halt(i) {
-  const before = s.mode;
-  const event = s.spin?.event;
   if ($("panel").open || !stop(s, i)) return;
   if (!s.spin) {
-    const clip =
-      { cz: "session", at: "live", bonus: "bonus", premium: "premium" }[
-        event
-      ] || (before === "bonus" && s.mode === "rush" ? "encore" : "");
+    const clip = s.lastClip;
     syncSound(sound, s.mode);
     if (clip) {
       chime(clip);
@@ -196,7 +229,7 @@ $("menu").onclick = () => {
           "</output></label>",
       )
       .join("") +
-      '<p>START で3枚掛け。光ったボタンを好きな順に押して全リールを止めよう。中段の横1ラインが有効です。</p><p>ピエロでリプレイ。CZでセッションに成功するとATに突入！ AT中に赤7が揃えばボーナス。</p><label>次のゲームの強制フラグ<select id="force"></select></label><p>強制フラグの結果も遊技データに含まれます。</p><button class="primary" id="ok">戻る</button>',
+      '<p>START で3枚掛け。光ったボタンを好きな順に押して全リールを止めよう。中段の横1ラインが有効です。</p><p>数字が出たら1→2→3の順で15枚。押し順ミスは1枚。ピエロでリプレイ。CZでセッションに成功するとATに突入！ AT中に赤7が揃えばボーナス。</p><label>台設定<select id="setting"></select></label><label>次のゲームの強制フラグ<select id="force"></select></label><p>強制フラグの結果も遊技データに含まれます。</p><button class="primary" id="ok">戻る</button>',
   );
   for (const key of Object.keys(levels)) {
     $(key).oninput = (e) => {
@@ -212,11 +245,15 @@ $("menu").onclick = () => {
   }
   for (const [v, label] of Object.entries({
     "": "通常抽選",
-    cz: "CZ",
-    at: "AT",
-    ...Object.fromEntries(Object.entries(roles).map(([k, r]) => [k, r[0]])),
+    ...flags,
   }))
     $("force").add(new Option(label, v, false, v === force));
+  for (let i = 1; i <= 6; i++)
+    $("setting").add(new Option("設定 " + i, i, false, s.setting === i));
+  $("setting").onchange = (e) => {
+    s.setting = Number(e.target.value);
+    save();
+  };
   $("force").onchange = (e) => (force = e.target.value);
   $("ok").onclick = () => $("panel").close();
 };

@@ -22,6 +22,7 @@ export function syncSound(on, mode) {
   master.gain.value = 0.76;
   music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
   fx.gain.value = levels.fx / 100;
+  if (mode === "extra") mode = "cz";
   target = mode;
   if (activeMode === mode || !levels.music) return;
   if (!loops.has(mode))

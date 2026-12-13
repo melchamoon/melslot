@@ -73,10 +73,11 @@ export function setScene(s) {
     !s.spin && s.centers.every((n) => n === s.centers[0]) && s.games > 0,
   );
   const active = s.spin?.stopped.length || 0;
-  const cues = lines[s.mode];
+  const cues = lines[s.mode] || lines.cz;
   let text = "";
   if (s.spin) {
-    if (s.spin.event === "premium") text = "……音が消えた？";
+    if (s.spin.nav) text = "数字の順に叩いて！";
+    else if (s.spin.event === "premium") text = "……音が消えた？";
     else if (
       active === 2 &&
       s.centers[s.spin.stopped[0]] === s.centers[s.spin.stopped[1]]
@@ -91,6 +92,12 @@ export function setScene(s) {
   screen.querySelector(".lyric").textContent = text;
   screen.querySelector(".combo").textContent =
     s.mode === "cz" ? (8 - s.left) * 3 + active + " COMBO" : "";
+  screen.querySelector(".mini").textContent =
+    s.mode === "rush" || s.mode === "bonus"
+      ? s.chain + "連　" + s.points + " pt"
+      : s.mode === "extra"
+        ? "EXTRA STAGE"
+        : "";
   const result = document.getElementById("event");
   if (result.textContent !== s.message) result.textContent = s.message;
   result.classList.toggle("small", !!s.pay || s.replay);

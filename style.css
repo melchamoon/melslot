@@ -622,3 +622,44 @@ main:not([data-mode="normal"]) h1,
   font-variant-numeric: tabular-nums;
   color: #6cfdff;
 }
+[data-mode="extra"] .lcd {
+  background-image: url(/assets/scene0.jpg);
+}
+.stops button[data-nav]:enabled:after {
+  content: attr(data-nav);
+  height: auto;
+  width: auto;
+  line-height: 1;
+  font-size: 10cqw;
+  font-weight: 1000;
+  font-style: italic;
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 0.6cqw #0c154c;
+}
+.stops button[data-nav]:enabled:not(.next) {
+  filter: brightness(0.72) saturate(0.64);
+}
+.stops button.next:enabled {
+  outline: 1cqw solid #fff777;
+  outline-offset: 1.3cqw;
+  filter: hue-rotate(215deg);
+}
+.mini {
+  position: absolute;
+  right: 2cqw;
+  top: 2cqw;
+  background: #170539d9;
+  padding: 0.6cqw 2cqw;
+  border-radius: 1.2cqw;
+  font-size: 3.1cqw;
+  color: #fff2a2;
+  font-weight: 900;
+}
+.mini:empty {
+  display: none;
+}
+#stage,
+#count {
+  white-space: nowrap;
+}

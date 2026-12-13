@@ -75,3 +75,45 @@ test("音量とミュートを復元し4曲すべてデコードできる", asyn
   });
   expect(durations.every((d) => d >= 20)).toBe(true);
 });
+test("AT押し順と支払いをリロード後にも復元", async ({ page }) => {
+  await page.goto("/");
+  await page.click("#fast");
+  for (const force of ["at", "bell"]) {
+    await page.click("#menu");
+    await page.selectOption("#force", force);
+    await page.click("#ok");
+    await page.click("#start");
+    if (force === "at") {
+      for (const key of ["3", "1", "2"]) await page.keyboard.press(key);
+      await page.click("video");
+    }
+  }
+  await page.screenshot({ path: "test-results/nav.png" });
+  await page.click('button[data-nav="1"]');
+  await page.reload();
+  await page.click('button[data-nav="2"]');
+  await page.click('button[data-nav="3"]');
+  await expect(page.locator("#pay")).toHaveText("15");
+  await expect(page.locator("#count")).toContainText("85");
+});
+test("貸出前の確認を閉じても所持枚数を変えない", async ({ page }) => {
+  await page.goto("/");
+  await page.click("#fast");
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem("melslot.v1"));
+    save.s.coins = 2;
+    localStorage.setItem("melslot.v1", JSON.stringify(save));
+  });
+  await page.reload();
+  await expect(page.locator("dialog")).toContainText(
+    "安心めるちゃもクレジット",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#coins")).toHaveText("2");
+  await page.click("#start");
+  await page.click("#borrow");
+  await page.reload();
+  await expect(page.locator("#coins")).toHaveText("502");
+  await page.click("#data");
+  await expect(page.locator("dialog")).toContainText("累計借入500 枚");
+});
