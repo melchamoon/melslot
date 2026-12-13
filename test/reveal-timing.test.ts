@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, start, stop, maxBet } from "../src/engine/game.ts";
 import { revealPositions, stopCount, symbolAt } from "../src/engine/reels.ts";
+import { decideJudge } from "../src/engine/live-judge.ts";
 import { signalFor } from "../src/engine/signal.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { leverAccent, reverseMoves } from "../src/reveal-timing.ts";
@@ -104,6 +105,28 @@ await test("発表レバーでボーナス・和楽器成功のみ専用音。�
     assert.equal(lever(u, "common"), award === "extra" ? "stEntry" : undefined);
     finish(u);
     assert.equal(lever(u, "miss"), undefined);
+  }
+});
+
+await test("LIVE JUDGE開始レバーでだけ昇格音。確定ゲーム、3停止、擬似7には重ねない", () => {
+  for (const kind of ["bonus", "double", "blue"] as const) {
+    const s = initial();
+    assert.equal(lever(s, "judge"), undefined);
+    finish(s);
+    assert.equal(lever(s, "common"), "jackpot");
+    finish(s);
+    const next = reload(s);
+    assert(maxBet(next));
+    assert.equal(leverAccent(next), undefined);
+    assert.equal(lever(next, "common"), "rise");
+    assert.equal(next.judge?.step, "live");
+    assert.equal(start(next, "common"), false);
+    finish(next);
+    assert.equal(next.judge?.step, "ready");
+    assert(decideJudge(next, Math.random, kind));
+    assert.equal(next.judge?.kind, kind);
+    assert.equal(leverAccent(next), undefined);
+    assert.equal(leverAccent(reload(next)), undefined);
   }
 });
 

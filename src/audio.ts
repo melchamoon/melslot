@@ -1,3 +1,4 @@
+import type { LeverAccent } from "./reveal-timing.ts";
 import type { Cue } from "./sample-bank.ts";
 import { playCue, fadeSamples, silenceSamples, stopSample } from "./samples.ts";
 export { stopSample };
@@ -10,6 +11,7 @@ import { isPart } from "./zone-score.ts";
 import { clearBonusTrack } from "./bonus-track.ts";
 import {
   type Music,
+  loopBuffer,
   loopGain,
   loadPart,
   prepareMusic,
@@ -21,7 +23,7 @@ import type { Action } from "./dom.ts";
 import type { Instrument, GameState } from "./engine/types.ts";
 import { checkBeats, clickPeriod } from "./timing.ts";
 import { beatLength, chordRoot } from "./chart.ts";
-import { asset } from "./files.ts";
+import { stOpening } from "./st-music.ts";
 // One audio context for gapless music, cabinet sounds and the drum pads.
 let ctx: AudioContext,
   master: GainNode,
@@ -49,25 +51,7 @@ export function beat(s: GameState) {
     : performance.now();
   return { phase: (elapsed - (s.timing || 0)) / ms, ms };
 }
-const loops = new Map<Track, Promise<AudioBuffer>>();
 export const levels = { music: 36, fx: 65 };
-function loopBuffer(mode: Track) {
-  if (!loops.has(mode))
-    loops.set(
-      mode,
-      fetch(asset("audio/" + mode + ".mp3"))
-        .then((r) => {
-          if (!r.ok) throw Error("track");
-          return r.arrayBuffer();
-        })
-        .then((data) => ctx.decodeAudioData(data))
-        .catch((error) => {
-          loops.delete(mode);
-          throw error;
-        }),
-    );
-  return loops.get(mode)!;
-}
 function fadeLoop() {
   if (!source || !channel) return;
   const now = ctx.currentTime;
@@ -109,6 +93,7 @@ function connectChannels(context: AudioContext) {
   fx.connect(master);
 }
 export function beginBonusFanfare(fresh: boolean, type: Fanfare) {
+  opening.cancel();
   if (fanfare === type) {
     // Updating the same card preserves its jingle. Replacing a save or
     // importing another tab's game cancels even a pending decoded cue.
@@ -141,12 +126,27 @@ export function beginBonusFanfare(fresh: boolean, type: Fanfare) {
   if (type === "notice" && audible && levels.music) bonusSong().catch(() => {});
 }
 export function endBonusFanfare(fresh = true) {
+  if (!fresh) opening.cancel();
   if (!fresh || fanfare === "result") silenceSamples();
   else if (fanfare === "notice") stopSample("jackpot", 0.09);
   fanfare = null;
 }
-export function playSample(key: Exclude<Cue, "result">) {
+const opening = stOpening((game) => {
+  // A finale can temporarily own the score. Its completion resyncs the game.
+  if (!target && !concert && !fanfare) syncSound(true, game);
+});
+export function playAccent(key: LeverAccent, game: GameState) {
+  if (key === "rise") return playSample(key);
   if (key === "jackpot") return beginBonusFanfare(true, "notice");
+  if (concert || !effectsOn()) return;
+  target = null;
+  fadeLoop();
+  opening.begin(game);
+  playCue(key, fx);
+}
+export function playSample(
+  key: Exclude<Cue, "result" | "stEntry" | "jackpot">,
+) {
   if (!concert && effectsOn()) playCue(key, fx);
 }
 export function playAwardSound(kind: AwardSound) {
@@ -162,7 +162,8 @@ export function syncSound(on: boolean, s: GameState | Track) {
   if (concert) return;
   // A settled game can keep the previous stage through BET. Replacing a
   // set starts a fresh sample, but pausing on a story keeps the same tail.
-  if (typeof s !== "string" && (s.scene ?? s).mode !== "rush")
+  const waiting = opening.waiting(s, on && !!levels.fx && !document.hidden);
+  if (typeof s === "string" || (s.scene ?? s).mode !== "rush")
     stopSample("stEntry", 0.09);
   const { mode, track } =
     typeof s === "string" ? { mode: s, track: s } : musicPlan(s);
@@ -185,6 +186,11 @@ export function syncSound(on: boolean, s: GameState | Track) {
   music.gain.cancelScheduledValues(ctx.currentTime);
   music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
 
+  if (waiting) {
+    target = null;
+    fadeLoop();
+    return;
+  }
   const wasPark = target === "park";
   target = levels.music ? mode : null;
   if (!levels.music) return;
@@ -195,7 +201,7 @@ export function syncSound(on: boolean, s: GameState | Track) {
   // Get all three tracks ready before the 8th or 16th practice lever.
   if (track === "chance" && typeof s !== "string" && (s.cue?.left ?? 8) <= 2)
     for (const id of Object.values(songTracks))
-      if (!loops.has(id)) loopBuffer(id).catch(() => {});
+      loopBuffer(ctx, id).catch(() => {});
   selectMix(mode, typeof s !== "string");
   if (activeMode === mode) return;
   // The first park visit can still be waiting for the packed score. Fade
@@ -206,7 +212,7 @@ export function syncSound(on: boolean, s: GameState | Track) {
       ? bonusSong()
       : isPart(mode)
         ? loadPart(mode)
-        : loopBuffer(mode);
+        : loopBuffer(ctx, mode);
   job
     .then((buffer) => {
       if (mode === target && activeMode !== mode) playLoop(mode, buffer);
@@ -221,7 +227,7 @@ export function syncSound(on: boolean, s: GameState | Track) {
         activeMode === fallback
       )
         return;
-      loopBuffer(fallback)
+      loopBuffer(ctx, fallback)
         .then((buffer) => {
           if (mode === target && activeMode !== mode && activeMode !== fallback)
             playLoop(fallback, buffer);
@@ -273,7 +279,7 @@ export function syncFilmTrack(
 ) {
   if (!ctx || !master.gain.value || !levels.music || concert || fanfare) return;
   target = mode;
-  loopBuffer(mode)
+  loopBuffer(ctx, mode)
     .then((buffer) => {
       if (!isCurrent() || film.paused || target !== mode) return;
       selectMix(mode, false);
@@ -284,7 +290,7 @@ export function syncFilmTrack(
       )
         playLoop(mode, buffer, offset);
     })
-    .catch(() => loops.delete(mode));
+    .catch(() => {});
 }
 export function unlock(on: boolean, s: GameState | Track) {
   if (!on || !window.AudioContext) return;
@@ -505,7 +511,7 @@ export function openStage(
     paused = false;
   const owner = {
     async begin() {
-      const buffer = await loopBuffer(mode);
+      const buffer = await loopBuffer(ctx, mode);
       if (concert !== owner) return false;
       backing.buffer = buffer;
       const now = ctx.currentTime + 0.12;
@@ -543,6 +549,7 @@ export function openStage(
       concert = null;
     },
   };
+  opening.cancel();
   silenceSamples();
   concert = owner;
   return owner;
@@ -584,6 +591,7 @@ export function soundCheck(s: GameState) {
       concert = null;
     },
   };
+  opening.cancel();
   silenceSamples();
   concert = owner;
   return owner;

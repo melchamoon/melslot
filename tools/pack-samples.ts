@@ -16,7 +16,7 @@ const inputs: Record<Cue, [string, number, number?]> = {
   reelStop: ["PSV09_003_停止音.wav", 18, 2],
   jackpot: ["PSV09_006_大当り.wav", 14, 10],
   rise: ["PSV09_008_図柄昇格.wav", 12, 4],
-  stEntry: ["PSV09_009_ST.wav", 13, 7],
+  stEntry: ["PSV09_009_ST.wav", 18, 7],
   // Before gain: -15.4, -12.1, -19.3, -15.8, -14.6, -9.4 LUFS. Leave
   // headroom for a simultaneous reel strike and practice upgrade.
   bell: ["titlecall.mp3", 22],

@@ -12,11 +12,12 @@ export const jackpotRise = 2000;
 // The first paid game, including an upper-session win, can have several
 // story levers at full count. Only the initial accepted lever opens the set.
 const lengths = { intro: 20, main: 50, st: 10 } as const;
-export function leverAccent(s: GameState) {
+export type LeverAccent = "jackpot" | "stEntry" | "rise";
+export function leverAccent(s: GameState): LeverAccent | undefined {
   if (!s.spin || s.spin.stopped.length) return undefined;
   if (s.bonusNotice) return "jackpot";
   // LIVE JUDGE borrows the ST state without opening a fresh set.
-  if (s.judge) return undefined;
+  if (s.judge) return s.judge.step === "live" ? "rise" : undefined;
   if (s.mode === "rush" && !s.hold && s.phase && s.left === lengths[s.phase])
     return "stEntry";
   return undefined;

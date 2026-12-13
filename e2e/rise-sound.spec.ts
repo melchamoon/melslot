@@ -185,36 +185,111 @@ for (const [flag, tone, mode] of [
   );
 }
 
-test("虹は始動時の大当りのみ。2秒で揃い、判明後の赤7にも昇格音を重ねない", async ({
+for (const [kind, roll, landing] of [
+  ["bonus", 0.94, 1300],
+  ["double", 0.4, 1650],
+  ["blue", 0.01, 3250],
+] as const) {
+  test(
+    "虹は始動時の大当りのみ。次のLIVE JUDGEで昇格音が鳴り、7揃いでは再発音しない " +
+      kind,
+    async ({ page }) => {
+      await prepare(page, "judge");
+      const now = await pull(page);
+      const [sound] = await sounds(page, "jackpot");
+      expect(sound.when).toBe(now);
+      expect(sound.offset).toBe(0);
+      expect(sound.level).toBeCloseTo(0.14, 5);
+      const frame = page.locator(".frame");
+      await page.clock.runFor(1999);
+      await expect(frame).toHaveAttribute("data-reveal", "align");
+      await page.clock.runFor(1);
+      await expect(frame).toHaveAttribute("data-glow", "rainbow");
+      await expect(frame.locator('.hit-lit[data-symbol="7"]')).toHaveCount(3);
+      await sounds(page, "jackpot");
+      await page.clock.runFor(2630);
+      await finish(page);
+      await sounds(page, "jackpot");
+      const entered = await pull(page);
+      const [, hit] = await sounds(page, "jackpot", "rise");
+      expect(hit).toMatchObject({ when: entered, offset: 0, flowers: 0 });
+      expect(hit.level).toBeCloseTo(0.12, 5);
+      await expect(page.locator("#judgeView")).toHaveAttribute(
+        "data-step",
+        "live",
+      );
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      await finish(page);
+      await expect(page.locator("#judgeView")).toHaveAttribute(
+        "data-step",
+        "ready",
+      );
+      await sounds(page, "jackpot", "rise");
+      await page.evaluate((value) => {
+        Math.random = () => value;
+      }, roll);
+      await pull(page);
+      await sounds(page, "jackpot", "rise", "reveal");
+      await page.clock.runFor(landing);
+      await expect(frame).toHaveAttribute("data-reveal", "seven");
+      await expect(frame).toHaveAttribute("data-seven", kind);
+      await sounds(page, "jackpot", "rise", "reveal");
+    },
+  );
+}
+
+test("演出オフ・動き軽減でもLIVE JUDGE開始で1度。停止前の再読込では追いかけない", async ({
   page,
 }) => {
-  await prepare(page, "judge");
-  const now = await pull(page);
-  const [sound] = await sounds(page, "jackpot");
-  expect(sound.when).toBe(now);
-  expect(sound.offset).toBe(0);
-  expect(sound.level).toBeCloseTo(0.14, 5);
-  const frame = page.locator(".frame");
-  await page.clock.runFor(1999);
-  await expect(frame).toHaveAttribute("data-reveal", "align");
-  await page.clock.runFor(1);
-  await expect(frame).toHaveAttribute("data-glow", "rainbow");
-  await expect(frame.locator('.hit-lit[data-symbol="7"]')).toHaveCount(3);
+  await prepare(page, "judge", "off", true);
+  await pull(page);
+  await finish(page);
   await sounds(page, "jackpot");
-  await page.clock.runFor(2630);
+  await pull(page);
+  await sounds(page, "jackpot", "rise");
+  await page.reload();
+  await ready(page);
+  await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await finish(page);
   await pull(page);
-  await finish(page);
-  await expect(page.locator("#judgeView")).toHaveAttribute(
-    "data-step",
-    "ready",
-  );
-  await pull(page);
-  await page.clock.runFor(1300);
-  await expect(frame).toHaveAttribute("data-reveal", "seven");
-  await expect(frame).toHaveAttribute("data-seven", "bonus");
-  await sounds(page, "jackpot", "reveal");
+  await expect(page.locator(".frame")).toHaveAttribute("data-seven", "bonus");
+  await sounds(page);
 });
+
+for (const mute of ["sound", "fx"] as const) {
+  test(
+    "LIVE JUDGE開始時に消音。その場で音を戻しても昇格音は鳴らない " + mute,
+    async ({ page }) => {
+      await prepare(page, "judge", "off");
+      await pull(page);
+      await finish(page);
+      await sounds(page, "jackpot");
+      async function toggle(enabled: boolean) {
+        if (mute === "sound") await page.click("#sound");
+        else {
+          await page.click("#menu");
+          await page.fill("#fx", enabled ? "65" : "0");
+          await page.click("#ok");
+        }
+      }
+      await toggle(false);
+      await pull(page);
+      await expect(page.locator("#judgeView")).toHaveAttribute(
+        "data-step",
+        "live",
+      );
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      await toggle(true);
+      await finish(page);
+      await expect(page.locator("#judgeView")).toHaveAttribute(
+        "data-step",
+        "ready",
+      );
+      await sounds(page, "jackpot");
+    },
+  );
+}
 
 test("着地後の非表示・復帰と再読み込みで昇格音を繰り返さない", async ({
   page,

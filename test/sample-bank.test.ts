@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { deflateSync, inflateSync } from "node:zlib";
+import { stMusicDelay } from "../src/st-music.ts";
 import { isFileServingAllowed, resolveConfig } from "vite";
 import {
   cues,
@@ -44,7 +45,7 @@ const wav = [
   ["reelStop", 2, 0.18],
   ["jackpot", 10, 0.14],
   ["rise", 4, 0.12],
-  ["stEntry", 7, 0.13],
+  ["stEntry", 7, 0.18],
 ] as const;
 // Pass the real PCM through the same channel conversion as the browser,
 // then reassemble it for a bit-exact comparison with the source hash.
@@ -82,6 +83,22 @@ await test("組み込んだ16音の波形・割り当てとセリフの音量を
     assert.equal(hash.digest("hex"), checksums[key], key);
     assert.ok(entry.level > 0 && entry.level <= 0.3);
   }
+});
+
+await test("専用ゲインをかけたST突入音は曲の頭出し時に小さな余韻だけ残る", () => {
+  const { buffer, level } = bank.get("stEntry")!;
+  const rms = (ms: number) => {
+    const first = 44 + 4 * Math.round((ms * 44100) / 1000);
+    const samples = 2 * 2205; // Both channels over 50 ms.
+    let power = 0;
+    for (let i = 0; i < samples; i++)
+      power += ((buffer.readInt16LE(first + i * 2) * level) / 32768) ** 2;
+    return 10 * Math.log10(power / samples);
+  };
+  const tail = rms(stMusicDelay);
+  assert.ok(tail > -47 && tail < -44, String(tail));
+  assert.ok(rms(stMusicDelay - 1000) > tail + 12);
+  assert.ok(rms(stMusicDelay + 300) < tail - 5);
 });
 
 await test("購入4音は制作情報を含めず、ステレオPCMの秒数と個別音量を守る", () => {

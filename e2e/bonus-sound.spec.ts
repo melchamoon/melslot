@@ -254,6 +254,16 @@ test("確定中もリール停止と入賞・BETは鳴り、BGMだけは次の�
     .poll(async () => (await read(page)).starts.slice(bet.length))
     .toContain("bgm");
 });
+// A full 50G return starts the entry jingle before the prepared ST loop.
+async function startSet(page: Page) {
+  const epoch = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60000);
+  await page.click("#lowerPanel");
+  await page.clock.runFor(5249);
+  expect((await read(page)).liveStarts).toBe(0);
+  await page.clock.runFor(1);
+}
 test("最終払い出しは終了の#22で置き換え、鳴り終わっても設定や復元で再開しない", async ({
   page,
 }) => {
@@ -276,7 +286,7 @@ test("最終払い出しは終了の#22で置き換え、鳴り終わっても�
   await page.fill("#music", "100");
   await page.click("#ok");
   await quiet(page, []);
-  await page.click("#lowerPanel");
+  await startSet(page);
   await expect.poll(async () => (await read(page)).starts).toContain("bgm");
 });
 test("効果音ゼロで大当り音を中断。確定画面の再読込後は新たな停止音だけ鳴る", async ({
@@ -311,7 +321,7 @@ test("終了ジングルの途中で有効なレバーを引くと残響を切�
   await draw(page, "1");
   await stops(page);
   await jingle(page, "result");
-  await page.click("#lowerPanel");
+  await startSet(page);
   await expect.poll(async () => (await read(page)).active).toEqual([]);
   expect((await read(page)).ended.at(-1)).toBeLessThan(3.8);
   await expect.poll(async () => (await read(page)).starts.at(-1)).toBe("bgm");
@@ -411,7 +421,7 @@ test("終了画面はBGMゼロ・手動選曲ではAT曲を準備せず、自動
   await page.click("#ok");
   await expect.poll(async () => (await read(page)).prepared).toBe(1);
   await quiet(page, started);
-  await page.click("#lowerPanel");
+  await startSet(page);
   await expect.poll(async () => (await read(page)).liveStarts).toBe(1);
   expect((await read(page)).prepared).toBe(1);
   expect(songs).toBe(1);

@@ -4,7 +4,14 @@ import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
 type Clip = "strike" | "jackpot" | "encore";
+interface Fade {
+  from: [number, number][];
+  to: [number, number][];
+  stops: { at: number; onLever: boolean }[];
+}
 interface SoundLog {
+  fade: Fade;
+  clock?: { start: number; now: number; state: AudioContextState };
   played: Clip[];
   playing: Clip[];
   drums: number[];
@@ -25,6 +32,34 @@ function listen() {
     drums: number[] = [];
   let muted = true;
   const samples = AudioBufferSourceNode.prototype;
+  const buses = new WeakMap<AudioBufferSourceNode, AudioParam>();
+  let jackpot: AudioBufferSourceNode | undefined;
+  let gain: AudioParam | undefined;
+  let leverKey: KeyboardEvent | undefined;
+  let started = 0;
+  const fade: Fade = { from: [], to: [], stops: [] };
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.code === "Space") leverKey = event;
+    },
+    true,
+  );
+  samples.connect = new Proxy(Reflect.get(samples, "connect"), {
+    apply(fn, node: AudioBufferSourceNode, args: [AudioNode]) {
+      const result = Reflect.apply(fn, node, args);
+      if (args[0] instanceof GainNode) buses.set(node, args[0].gain);
+      return result;
+    },
+  });
+  samples.stop = new Proxy(Reflect.get(samples, "stop"), {
+    apply(fn, node: AudioBufferSourceNode, args: number[]) {
+      const result = Reflect.apply(fn, node, args);
+      if (node === jackpot)
+        fade.stops.push({ at: args[0], onLever: !!leverKey?.eventPhase });
+      return result;
+    },
+  });
   samples.start = new Proxy(Reflect.get(samples, "start"), {
     apply(start, node: AudioBufferSourceNode, args: number[]) {
       const b = node.buffer;
@@ -43,6 +78,11 @@ function listen() {
                 ? "jackpot"
                 : null;
         if (clip) {
+          if (clip === "jackpot") {
+            jackpot = node;
+            gain = buses.get(node);
+            started = node.context.currentTime;
+          }
           playing.set(node, clip);
           played.push(clip);
           node.addEventListener("ended", () => playing.delete(node));
@@ -56,11 +96,28 @@ function listen() {
   const params = AudioParam.prototype;
   params.setValueAtTime = new Proxy(Reflect.get(params, "setValueAtTime"), {
     apply(fn, param: AudioParam, args: number[]) {
+      if (param === gain) fade.from.push([args[0], args[1]]);
       if ([185, 240, 3170].includes(args[0])) drums.push(args[0]);
       return Reflect.apply(fn, param, args);
     },
   });
+  params.linearRampToValueAtTime = new Proxy(
+    Reflect.get(params, "linearRampToValueAtTime"),
+    {
+      apply(fn, param: AudioParam, args: number[]) {
+        const result = Reflect.apply(fn, param, args);
+        if (param === gain) fade.to.push([args[0], args[1]]);
+        return result;
+      },
+    },
+  );
   window.reelCues = () => ({
+    fade,
+    clock: jackpot && {
+      start: started,
+      now: jackpot.context.currentTime,
+      state: jackpot.context.state,
+    },
     played,
     playing: [...playing.values()],
     drums,
@@ -198,7 +255,13 @@ test("アンコール初回を消音したら停止も無音。解除後は次�
 
 test("大当り音は初回の逆回転から。連打しても一度だけ流れ、次のレバーで消える", async ({
   page,
+  browserName,
 }) => {
+  // Use the game clock for the 4.63s reveal, never the audio clock.
+  const epoch = Date.UTC(2026, 1, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60000);
+  await page.reload();
   await forceNext(page, "bonus");
   await lever(page);
   await stop(page);
@@ -212,7 +275,11 @@ test("大当り音は初回の逆回転から。連打しても一度だけ流�
   await tally(page).toEqual(["strike", "strike", "strike", "jackpot"]);
   await lever(page);
   await expect(page.locator(".light-guide")).toBeVisible();
-  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await page.clock.runFor(4629);
+  const confirmed = page.locator("#awardArt[data-confirmed]");
+  await expect(confirmed).toBeHidden();
+  await page.clock.runFor(1);
+  await expect(confirmed).toBeVisible();
   await stop(page);
   expect((await read(page)).playing).toContain("jackpot");
   await tally(page).toEqual([
@@ -224,13 +291,38 @@ test("大当り音は初回の逆回転から。連打しても一度だけ流�
     "strike",
     "strike",
   ]);
+  const before = await read(page);
+  expect(before.fade).toEqual({ from: [], to: [], stops: [] });
   await lever(page);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  const { played, fade, clock, muted } = await read(page);
+  expect(muted).toBe(true);
+  expect(played.filter((c) => c === "jackpot")).toHaveLength(1);
+  expect(fade.from).toHaveLength(1);
+  expect(fade.to).toHaveLength(1);
+  expect(fade.stops).toHaveLength(1);
+  const [[volume, from]] = fade.from;
+  const [[zero, to]] = fade.to;
+  const [stopped] = fade.stops;
+  expect(volume).toBeCloseTo(0.14, 5);
+  expect(zero).toBe(0);
+  expect(to - from).toBeCloseTo(0.09, 5);
+  expect(stopped.at - to).toBeCloseTo(0.001, 5);
+  expect(stopped.onLever).toBe(true);
+  expect(from).toBeGreaterThanOrEqual(before.clock!.now);
+  expect(from).toBeLessThanOrEqual(clock!.now);
+  // A headless Firefox without an audio device may accept stop() but
+  // run no render quanta. Observe ended whenever its clock actually runs.
+  if (browserName === "firefox" && clock && clock.now === clock.start) {
+    test.info().annotations.push({
+      type: "audio-clock",
+      description: JSON.stringify({ clock, fade }),
+    });
+    return;
+  }
   await expect
     .poll(async () => (await read(page)).playing)
     .not.toContain("jackpot");
-  expect((await read(page)).played.filter((c) => c === "jackpot")).toHaveLength(
-    1,
-  );
 });
 
 for (const [phase, left, upper] of [

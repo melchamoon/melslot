@@ -168,6 +168,7 @@ test("CZと超は曲をつなぎ、上位CZのレバーで和楽器に切り替�
 test("プロローグと通常ボーナスは原曲を流し、ATの自動・手動選曲を維持", async ({
   page,
 }) => {
+  await page.clock.install();
   await forceDetails(page, "at", { phase: "opening", left: "1" });
   await turn(page);
   await turn(page, "miss");
@@ -176,6 +177,7 @@ test("プロローグと通常ボーナスは原曲を流し、ATの自動・手
   await originalSong(page);
   for (const key of "123") await page.keyboard.press(key);
   await turn(page, "miss");
+  await page.clock.fastForward(5250);
   await verifyLoop(page, 2716750);
   await mix(page, 0.76);
   await page.click("#menu");

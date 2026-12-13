@@ -6,6 +6,26 @@ import { gameZone } from "./engine/zone.ts";
 import { displayedScene } from "./scene-view.ts";
 import { songTracks, type Track, tracks } from "./tracks.ts";
 import { isPart, type Part, parts, readPart, readScore } from "./zone-score.ts";
+import { asset } from "./files.ts";
+
+const loops = new Map<Track, Promise<AudioBuffer>>();
+export function loopBuffer(ctx: BaseAudioContext, mode: Track) {
+  if (!loops.has(mode))
+    loops.set(
+      mode,
+      fetch(asset("audio/" + mode + ".mp3"))
+        .then((r) => {
+          if (!r.ok) throw Error("track");
+          return r.arrayBuffer();
+        })
+        .then((data) => ctx.decodeAudioData(data))
+        .catch((error) => {
+          loops.delete(mode);
+          throw error;
+        }),
+    );
+  return loops.get(mode)!;
+}
 
 export type Music = Track | Part | "originalBonus";
 

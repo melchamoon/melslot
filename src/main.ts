@@ -50,6 +50,7 @@ import {
   syncSound,
   unlock,
   levels,
+  playAccent,
   playSample,
   lever,
   chime,
@@ -345,7 +346,7 @@ function play() {
   unlock(sound, s);
   const accent = leverAccent(s);
   const onset = performance.now();
-  if (accent) playSample(accent);
+  if (accent) playAccent(accent, s);
   else lever();
   // A reversal defers the first rise to the actual story opening.
   if (chance && align) reveal.start(from, "chance", onset);
