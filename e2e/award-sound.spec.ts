@@ -177,7 +177,7 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
 });
-test("セッション3種は予告音だけで青く点灯。旧12音を重ねず、再入力でも鳴らさない", async ({
+test("セッション3種は予告音で青く点灯。旧12音を重ねず、再入力でも鳴らさない", async ({
   page,
 }) => {
   for (const flag of ["cz", "high", "extra"]) {

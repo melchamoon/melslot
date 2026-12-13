@@ -12,7 +12,12 @@ import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
 import { makeStrip } from "./reel-view.ts";
 import { clearLightGuide } from "./light-guide.ts";
-import { guideClock, guideTone, reelClock } from "./guide-timing.ts";
+import {
+  flowerAccent,
+  guideClock,
+  guideTone,
+  reelClock,
+} from "./guide-timing.ts";
 
 // The wager is already saved. Only the last beat unlocks the physical
 // reels. A replacement save cancels the old sequence without resuming it.
@@ -47,6 +52,7 @@ export function reelReveal(
   function cancel() {
     if (!clock) return;
     stopSample("reveal");
+    stopSample("rise");
     reset();
   }
   function pause(hidden: boolean) {
@@ -86,6 +92,8 @@ export function reelReveal(
       reel.classList.add("paid");
       reel.replaceChildren(strip);
     });
+    const accent = flowerAccent(cue, motion.matches);
+    if (accent) playSample(accent);
   }
   function start(from: number[], cue: Reveal, onset = performance.now()) {
     if (motion.matches || clock) return;

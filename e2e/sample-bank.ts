@@ -99,14 +99,16 @@ export async function expectBank(page: Page) {
     Math.random = () => draws.shift() ?? 0.99;
   });
   const read = () => page.evaluate(() => window.cabinetAudio);
-  await expect.poll(async () => (await read()).loaded.length).toBe(15);
+  await expect.poll(async () => (await read()).loaded.length).toBe(16);
   await readyChimes(page);
   const before = await read();
   expect(before.loaded[0]).toBe(2);
   for (const seconds of [0.888, 0.966, 1.279, 1.523, 3.97, 4.726]) {
-    expect(before.loaded.some((n) => Math.abs(n - seconds) < 0.07)).toBe(true);
+    expect(
+      before.loaded.some((n) => n !== 4 && Math.abs(n - seconds) < 0.07),
+    ).toBe(true);
   }
-  for (const seconds of [2, 7, 10])
+  for (const seconds of [2, 4, 7, 10])
     expect(before.loaded.filter((n) => n === seconds)).toHaveLength(1);
   expect(before.loaded.some((n) => Math.abs(n - 4.465) < 0.07)).toBe(false);
   expect(before.boosts).toBe(0);

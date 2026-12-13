@@ -12,9 +12,10 @@ const inputs: Record<Cue, [string, number, number?]> = {
   dialogue: ["get.mp3", 12],
   result: ["j_22.mp3", 21],
   session: ["power_up2.mp3", 16],
-  // Measured in LUFS before gain: -9.4, +2.1 and -0.2, respectively.
+  // Measured in LUFS before gain: -9.4, +2.1, -0.4 and -0.2.
   reelStop: ["PSV09_003_停止音.wav", 18, 2],
-  jackpot: ["PSV09_006_大当り.wav", 10, 10],
+  jackpot: ["PSV09_006_大当り.wav", 14, 10],
+  rise: ["PSV09_008_図柄昇格.wav", 12, 4],
   stEntry: ["PSV09_009_ST.wav", 13, 7],
   // Before gain: -15.4, -12.1, -19.3, -15.8, -14.6, -9.4 LUFS. Leave
   // headroom for a simultaneous reel strike and practice upgrade.

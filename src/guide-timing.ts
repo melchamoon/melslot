@@ -10,6 +10,13 @@ export const guideTone = {
 } as const satisfies Record<Reveal, string>;
 export type GuideTone = (typeof guideTone)[Reveal];
 
+// The rainbow cue already has a landing accent in its jackpot recording.
+export function flowerAccent(cue: Reveal, reduced: boolean) {
+  return !reduced && (cue === "chance" || cue === "session")
+    ? "rise"
+    : undefined;
+}
+
 // Landing follows the audio cue. Glass goes dark after three seconds,
 // while the reel lights keep a full 25 cycles from that landing.
 export function guideClock(

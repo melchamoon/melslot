@@ -96,7 +96,7 @@ function listen() {
             ? "jackpot"
             : Math.abs(duration - 4.465) < 0.07
               ? "retired"
-              : Math.abs(duration - 3.97) < 0.07
+              : duration !== 4 && Math.abs(duration - 3.97) < 0.07
                 ? "result"
                 : node instanceof AudioBufferSourceNode && node.loop
                   ? "bgm"

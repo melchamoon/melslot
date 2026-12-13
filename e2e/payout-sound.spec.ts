@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { period, stopCount } from "../src/engine/reels.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import { forceNext } from "./debug.ts";
@@ -67,18 +68,29 @@ for (const role of ["cherry", "melon"]) {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await pull(page, role);
     expect((await game(page)).spin?.role).toBe(role);
-    // On the first spin the initial left reel position is outside both
-    // pull-in ranges. Pause its actual strip there, then stop it last.
-    await page
-      .locator(".reel")
-      .first()
-      .evaluate((el) => {
-        const motion = el.firstElementChild!.getAnimations()[0];
+    // Left starts at index 6. At t=0 it can still slide two cells and hit
+    // melon. Stop the other two right on their targets, then leave only
+    // the left at index 11, beyond the four-cell pull for either prize.
+    // Seek and tap synchronously so a delayed frame cannot move the aim.
+    await page.locator(".reel").evaluateAll((reels, cellMs) => {
+      for (const [index, cells] of [
+        [1, 6.5],
+        [2, 9.5],
+        [0, 15.5],
+      ]) {
+        const reel = reels[index];
+        if (!(reel instanceof HTMLElement)) throw Error("No reel");
+        const motion = reel.firstElementChild!.getAnimations()[0];
         motion.pause();
-        motion.currentTime = 0;
-      });
-    await press(page, "231");
-    expect(await game(page)).toMatchObject({ pay: 0, lastRole: "miss" });
+        motion.currentTime = cells * cellMs;
+        reel.click();
+      }
+    }, period / stopCount);
+    expect(await game(page)).toMatchObject({
+      pay: 0,
+      lastRole: "miss",
+      positions: role === "melon" ? [10, 14, 2] : [15, 10, 5],
+    });
     await expectChimes(page);
   });
 }

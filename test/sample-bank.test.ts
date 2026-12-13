@@ -37,11 +37,13 @@ const checksums = {
   reelStop: "005de598ceee536a0e419c20c235ab110ed1b2dad8292519792f733161721aab",
   jackpot: "3f29fcc3f1ebafd0074a7ca59c4f4b53e003bc288e66b3eaa7607b11340f3e06",
   stEntry: "4ab8d4a23638b719f99be8a6513d8cde046e2ee5cd0144487e0e3bdfdf8ffc63",
+  rise: "b548e16712c9d459593486cd41368c7ffc1c470e2810bedeb139e9255018c86d",
 };
 
 const wav = [
   ["reelStop", 2, 0.18],
-  ["jackpot", 10, 0.1],
+  ["jackpot", 10, 0.14],
+  ["rise", 4, 0.12],
   ["stEntry", 7, 0.13],
 ] as const;
 // Pass the real PCM through the same channel conversion as the browser,
@@ -69,20 +71,20 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ15音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ16音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 15);
+  assert.equal(bank.size, 16);
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
     const entry = bank.get(key)!;
-    const start = key === "jackpot" || key === "stEntry" ? 44 : 0;
+    const start = key !== "reelStop" && wav.some(([id]) => key === id) ? 44 : 0;
     const hash = createHash("sha256").update(entry.buffer.subarray(start));
     assert.equal(hash.digest("hex"), checksums[key], key);
     assert.ok(entry.level > 0 && entry.level <= 0.3);
   }
 });
 
-await test("購入3音は制作情報を含めず、ステレオPCMの秒数と個別音量を守る", () => {
+await test("購入4音は制作情報を含めず、ステレオPCMの秒数と個別音量を守る", () => {
   for (const [key, seconds, level] of wav) {
     const entry = bank.get(key)!;
     const buffer = entry.buffer;
@@ -118,7 +120,7 @@ await test("一部の音源を再生できなくても他の効果音は使え�
   );
   assert.deepEqual(
     [...supported.keys()],
-    ["reelStop", "freeze", "reveal", "jackpot", "stEntry"],
+    ["reelStop", "freeze", "reveal", "jackpot", "stEntry", "rise"],
   );
 });
 
@@ -160,6 +162,7 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
     "assets/source/se/hanatsu (1).mp3",
     "assets/source/se/PSV09_003_停止音.wav",
     "assets/source/se/PSV09_006_大当り.wav",
+    "assets/source/se/PSV09_008_図柄昇格.wav",
     "assets/source/se/PSV09_009_ST.wav",
     "assets/source/bgm/最高のスリルを抱きしめて.mp3",
     "assets/source/bgm/loop_160.wav",
@@ -214,6 +217,7 @@ await test("入賞3種と練習の青緑赤はモノラルの弱い立ち上が�
       "reveal",
       "reelStop",
       "stEntry",
+      "rise",
       "dialogue",
       "power",
       "result",
@@ -228,7 +232,7 @@ await test("入賞3種と練習の青緑赤はモノラルの弱い立ち上が�
   }
 });
 
-await test("初回入力の前に停止音を同期で引き渡し、他14音の解凍とデコード完了には依存しない", async () => {
+await test("初回入力の前に停止音を同期で引き渡し、他15音の解凍とデコード完了には依存しない", async () => {
   const observed: string[] = [];
   let calls = 0;
   const task = readBank(
@@ -243,7 +247,7 @@ await test("初回入力の前に停止音を同期で引き渡し、他14音の
   assert.deepEqual(observed, ["reelStop"]);
   assert.equal(calls, 0);
   await task;
-  assert.equal(calls, 14);
+  assert.equal(calls, 15);
   assert.deepEqual(observed, [
     "reelStop",
     ...cues.filter((key) => key !== "reelStop"),
@@ -271,7 +275,7 @@ await test("同期停止音の形式・長さ・音量が不正なバンクは�
   }
 });
 
-await test("実際の15音を再パックしても先行停止音と残り14音の並びと波形を保つ", async () => {
+await test("実際の16音を再パックしても先行停止音と残り15音の並びと波形を保つ", async () => {
   const header = Buffer.from(bank.get("jackpot")!.buffer.subarray(0, 44));
   const pcm = bank.get("reelStop")!.buffer;
   header.writeUInt32LE(pcm.length + 36, 4);
@@ -279,6 +283,7 @@ await test("実際の15音を再パックしても先行停止音と残り14音�
   const files = new Map([
     ["PSV09_003_停止音.wav", Buffer.concat([header, pcm])],
     ["PSV09_006_大当り.wav", bank.get("jackpot")!.buffer],
+    ["PSV09_008_図柄昇格.wav", bank.get("rise")!.buffer],
     ["PSV09_009_ST.wav", bank.get("stEntry")!.buffer],
     ["freeze01_1.wav", bank.get("freeze")!.buffer],
     ["sakibare_01.wav", bank.get("reveal")!.buffer],

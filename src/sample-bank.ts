@@ -18,6 +18,7 @@ export const cues = [
   "jackpot",
   "stEntry",
   ...rewardCues,
+  "rise",
 ] as const;
 export type Cue = (typeof cues)[number];
 export type Sample<T = AudioBuffer> = {

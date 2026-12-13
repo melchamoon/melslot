@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { guideClock, guideDuration, guideTone } from "../src/guide-timing.ts";
+import {
+  flowerAccent,
+  guideClock,
+  guideDuration,
+  guideTone,
+} from "../src/guide-timing.ts";
 import { reverseMoves } from "../src/reveal-timing.ts";
 
 await test("着地は1秒・当たりは2秒。導光板だけ3秒で消え、リールは着地から全25周期点灯", (t) => {
@@ -92,5 +97,49 @@ await test("セーブの差替えで取消しても以前のタイマーから�
     clock.cancel();
     clock.pause(false);
     t.mock.timers.tick(10000);
+  }
+});
+
+await test("図柄昇格音は白青・水色の花だけ。着地の前後でタブを切り替えても1回、取消・動き抑制は無音", (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+  for (const cue of ["chance", "session", "bonus"] as const) {
+    const landing = Math.max(
+      ...reverseMoves([19, 4, 11], cue).map(({ duration }) => duration),
+    );
+    for (const scenario of ["normal", "cancel", "reduce"] as const) {
+      const sounds: string[] = [];
+      let reduced = false;
+      const clock = guideClock(
+        Date.now(),
+        landing,
+        {
+          flowers: () => {
+            const key = flowerAccent(cue, reduced);
+            if (key) sounds.push(key);
+          },
+          glassOff: () => {},
+          release: () => {},
+          play: () => {},
+        },
+        Date.now,
+      );
+      t.mock.timers.tick(landing - 1);
+      assert.deepEqual(sounds, []);
+      clock.pause(true);
+      t.mock.timers.tick(6000);
+      if (scenario === "cancel") clock.cancel();
+      if (scenario === "reduce") reduced = true;
+      clock.pause(false);
+      assert.deepEqual(sounds, []);
+      t.mock.timers.tick(1);
+      const expected = cue !== "bonus" && scenario === "normal" ? ["rise"] : [];
+      assert.deepEqual(sounds, expected);
+      clock.pause(true);
+      t.mock.timers.tick(4000);
+      clock.pause(false);
+      clock.pause(false);
+      t.mock.timers.tick(6000);
+      assert.deepEqual(sounds, expected);
+    }
   }
 });
