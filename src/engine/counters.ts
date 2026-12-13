@@ -18,6 +18,7 @@ export function emptyMeter() {
     bonusPaid: 0,
     at: 0,
     hits: 0,
+    judging: 0,
     cz: 0,
     high: 0,
     clearance: 0,
@@ -45,6 +46,17 @@ export function emptyMeter() {
     premium: 0,
     legend: 0,
   };
+}
+// A W allocation is one paid game without any reel stops. The lever
+// books it once. PUSH only discloses the amount already awarded.
+export function countPushRound(s: GameState, cost: number) {
+  s.games++;
+  const meter = (s.meters[s.setting] ??= emptyMeter());
+  meter.games++;
+  meter.spent += cost;
+  meter.bonusGames++;
+  meter.bonusSpent += cost;
+  s.bonusProgress = { kind: "double", clip: "double", games: 1, paid: 0 };
 }
 export function beforeStop(s: GameState, spin: Spin) {
   const setting = spin.setting;
@@ -108,9 +120,12 @@ export function afterStop(
   if (s.at > at) r.at++;
   if (s.hits > hits) {
     r.hits++;
-    if (!s.bonusType || s.bonusType === "opening")
-      throw new Error("Unexpected bonus type");
-    r[s.bonusType === "bonus" ? "red" : s.bonusType]++;
+    if (s.judge?.step === "win") r.judging++;
+    else {
+      if (!s.bonusType || s.bonusType === "opening")
+        throw new Error("Unexpected bonus type");
+      r[s.bonusType === "bonus" ? "red" : s.bonusType]++;
+    }
   }
   if (s.extra > previous.extra && s.upper) {
     // The ticket cleared the extra CZ on entry, without a CZ wager.
@@ -139,7 +154,7 @@ export function sanitizeMeters(source: Meters | undefined) {
   for (let n = 1; n <= 6; n++) {
     const saved = source?.[n];
     if (!saved || typeof saved !== "object") continue;
-    const item = Object.assign({ middleCherry: 0 }, saved);
+    const item = Object.assign({ middleCherry: 0, judging: 0 }, saved);
     if (!meterNames.every((k) => isCounter(item[k]))) continue;
     if (
       item.spent > item.games * 3 ||
@@ -169,6 +184,7 @@ export function sanitizeMeters(source: Meters | undefined) {
         item.blue +
         item.episode +
         item.premium +
+        item.judging +
         item.legend
     )
       continue;

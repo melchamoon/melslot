@@ -82,6 +82,7 @@ export function paintStops(
   blocked: boolean,
 ) {
   const spin = blocked ? null : s.spin;
+  const push = !blocked && !spin && s.amount?.kind === "double";
   const next = spin?.nav ? nextReel(spin) : undefined;
   const order = $("bonusOrder");
   const digits = order.querySelectorAll("span");
@@ -97,7 +98,11 @@ export function paintStops(
   } else order.removeAttribute("aria-label");
 
   stops.forEach((button, i) => {
-    button.disabled = !spin || spin.stopped.includes(i);
+    button.disabled = !push && (!spin || spin.stopped.includes(i));
+    const action =
+      ["左", "中", "右"][i] + (push ? "ボタンでPUSH" : "リール停止");
+    if (button.getAttribute("aria-label") !== action)
+      button.setAttribute("aria-label", action);
     const number =
       !button.disabled && spin?.nav ? String(spin.nav.indexOf(i) + 1) : "";
     if (number) button.dataset.nav = number;
@@ -121,7 +126,8 @@ export function buttonAction(
 ) {
   if (reveal) return "wait";
   if (movie) return "skip";
-  if (s.attack && !s.verdict) return "push";
+  if (s.judge?.step === "ready") return "judge";
+  if (s.amount?.kind === "double" || (s.attack && !s.verdict)) return "push";
   if (s.spin) return "stop";
   if (!s.bet && !s.replay && s.coins < 3) return "credit";
   if (s.manualBet && !s.bet && !s.replay && !auto) return "bet";
@@ -130,6 +136,7 @@ export function buttonAction(
 }
 const labels = {
   wait: "演出中",
+  judge: "LIVE JUDGE 7揃い",
   skip: "演出をスキップ",
   stop: "リール停止",
   push: "PUSH",
@@ -177,6 +184,8 @@ export function feedback(
 // The same gesture can dispatch a click after pointerup. Suppress only that
 // click so it cannot also stop the first reel.
 export function bindCabinetControl(button: HTMLButtonElement, play: Action) {
+  const canPull = () =>
+    button.dataset.action === "lever" || button.dataset.action === "judge";
   let press: { id: number; y: number } | null = null,
     dragged = false;
   const reset = () => {
@@ -186,7 +195,7 @@ export function bindCabinetControl(button: HTMLButtonElement, play: Action) {
   button.onpointerdown = (event) => {
     if (!event.isPrimary || event.button !== 0) return;
     dragged = false;
-    if (button.dataset.action !== "lever") return;
+    if (!canPull()) return;
     press = { id: event.pointerId, y: event.clientY };
     button.setPointerCapture(event.pointerId);
   };
@@ -199,7 +208,7 @@ export function bindCabinetControl(button: HTMLButtonElement, play: Action) {
     if (press?.id !== event.pointerId) return;
     dragged = event.clientY - press.y >= 20;
     reset();
-    if (dragged && button.dataset.action === "lever") play();
+    if (dragged && canPull()) play();
   };
   button.onpointercancel = reset;
   button.onlostpointercapture = reset;

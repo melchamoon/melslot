@@ -1,3 +1,4 @@
+import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import type { GameState, HoldStory } from "../src/engine/types.ts";
 import { stories } from "../src/st-story.ts";
@@ -43,7 +44,7 @@ async function hold(
 ) {
   await forceDetails(page, "hold", {
     phase,
-    hold: win ? "bonus" : "",
+    hold: win ? "judge" : "",
     story,
     holdTotal: String(total),
     holdLeft: String(total),
@@ -53,7 +54,14 @@ async function hold(
   await expect(page.locator(art)).toBeHidden();
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   const initial = await read(page);
-  expect(initial.hold).toMatchObject({ story, total, left: total });
+  expect(initial.hold).toMatchObject({
+    story,
+    total,
+    left: total,
+    pending: true,
+    prize: "",
+  });
+  expect(!!initial.hold?.right).toBe(win);
   expect(initial.hold?.guaranteed).toBeUndefined();
   return initial;
 }
@@ -129,13 +137,18 @@ async function reverse(page: Page) {
       );
     expect(sides).toEqual(["0", "7", "0"]);
   }
-  await page.clock.runFor(1869);
+  await page.clock.runFor(1999);
+  await expect(plate).toHaveCount(1);
+  await page.clock.runFor(1);
+  await expect(plate).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await page.clock.runFor(499);
   await expect(frame).toHaveAttribute("data-reveal", "session");
   await page.clock.runFor(1);
   await expect(frame).toHaveAttribute("data-reveal", "release");
   await page.clock.runFor(129);
   await expect(page.locator(".spinning")).toHaveCount(0);
-  await expect(plate).toHaveCount(1);
+  await expect(plate).toHaveCount(0);
   await page.clock.runFor(1);
   await expect(plate).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
@@ -258,7 +271,15 @@ for (const [phase, caption, left] of sections) {
           );
           await expect(page.locator(".light-guide")).toBeVisible();
           await page.clock.runFor(1000);
-          await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+          await expect(page.locator(".light-guide")).toHaveCount(0);
+          await expect(page.locator("#awardArt")).toBeHidden();
+          await page.clock.runFor(1630);
+          const card = page.locator(
+            "#awardArt[data-confirmed][data-kind=judge]",
+          );
+          await expect(card).toBeVisible();
+          await expect(card).toContainText("LIVE JUDGE");
+          expect((await read(page)).judge?.kind).toBeUndefined();
           await expect(stage.locator(".st-win")).toContainText(script.win);
         } else {
           await expect(
@@ -290,6 +311,10 @@ for (const [phase, caption, left] of sections) {
         expect((await read(page)).games).toBe(held.games);
         await pull(page);
         await expect(outcome).toBeHidden();
+        if (won)
+          await expect(
+            page.locator("#judgeView[data-step=live]"),
+          ).toBeVisible();
         await expect(page.locator(".spinning")).toHaveCount(3);
         await stop(page, "3");
         await expect(page.locator(".spinning")).toHaveCount(2);
@@ -368,7 +393,7 @@ for (const action of [
           await expect(
             page.locator(".light-guide[data-light][data-tone=silver]"),
           ).toHaveCount(1);
-          await page.clock.runFor(3000);
+          await finishReveal(page, "paused");
         }
       }
       await expect(

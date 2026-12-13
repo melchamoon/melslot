@@ -1,3 +1,5 @@
+import { decideJudge } from "../src/engine/live-judge.ts";
+import { pushAmount } from "../src/engine/bonus-amount.ts";
 import { alignsReels } from "../src/engine/verdict.ts";
 import { initial, start, stop, borrow } from "../src/engine/game.ts";
 import { tapNote } from "../src/engine/attack.ts";
@@ -50,14 +52,22 @@ for (const setting of sample) {
   const cz = { regular: [0, 0], high: [0, 0], extra: [0, 0] };
   for (let i = 0; i < games; i++) {
     finishAttack(s);
+    if (s.judge?.step === "ready") assert(decideJudge(s, random));
     borrow(s);
     const { coins, mode, high, phase } = s;
     if (mode === "rush" && s.hold) hold++;
-    start(s, "", random);
+    const revealing = !!s.judge;
+    assert(start(s, "", random));
+    if (s.amount?.kind === "double") {
+      while (s.amount) assert(pushAmount(s));
+      bonus++;
+      gain += s.coins - coins;
+      continue;
+    }
     assert(s.spin, "spin did not start");
     const { nav } = s.spin;
     if (mode === "legend") length++;
-    if (s.spin.common) slope++;
+    if ((mode === "normal" || mode === "cz") && s.spin.common) slope++;
     if (s.boost > 0) boosted++;
     if (
       (mode === "normal" || mode === "cz") &&
@@ -87,15 +97,17 @@ for (const setting of sample) {
       bonus++;
       gain += s.coins - coins;
     }
-    if (mode === "rush" && phase === "intro" && s.mode !== "rush") {
-      intros++;
-      if (s.mode === "bonus") first++;
+    if (mode === "rush" && !revealing) {
+      const won = s.judge?.step === "win";
+      if (phase === "intro" && (won || s.mode !== "rush")) {
+        intros++;
+        if (won) first++;
+      } else if (phase !== "intro") {
+        if (!s.hold) stages++;
+        if (won) mainHits++;
+      }
     }
-    if (mode === "rush" && phase !== "intro") {
-      if (!s.hold) stages++;
-      if (s.mode === "bonus") mainHits++;
-    }
-    if (s.attack?.kind === "blue") {
+    if (s.amountResult?.kind === "blue") {
       blue++;
       targets += s.left;
     }

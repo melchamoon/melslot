@@ -16,7 +16,8 @@ test("初回STのストーリー中に残りG数と昇格をリロード後も�
   await forceDetails(page, "hold", {
     phase: "intro",
     story: "answer",
-    hold: "bonus",
+    hold: "judge",
+    kind: "double",
     holdTotal: "2",
   });
   await page.click("#lowerPanel");
@@ -45,7 +46,9 @@ test("初回STのストーリー中に残りG数と昇格をリロード後も�
     left: 1,
     total: 2,
     story: "answer",
-    prize: "double",
+    prize: "",
+    pending: true,
+    right: { floor: "double" },
   });
   await expect(page.locator("#stStory")).toHaveAttribute(
     "data-story",
@@ -56,8 +59,20 @@ test("初回STのストーリー中に残りG数と昇格をリロード後も�
   });
   await step("miss");
   await acceptAward(page);
-  await expect(page.locator("#stage")).toHaveText("W BONUS");
+  await expect(page.locator("#awardArt[data-kind=judge]")).toContainText(
+    "LIVE JUDGE",
+  );
   await expect(page.locator("#stStory .st-win")).toBeVisible();
+  for (const key of "123") await page.keyboard.press(key);
+  await step("miss");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
+  await page.click("#lowerPanel");
+  await expect(
+    page.locator("#judgeView[data-step=seven] .judge-title"),
+  ).toHaveText("W BONUS");
   await expect(page.locator("#hold")).toHaveCount(0);
 });
 

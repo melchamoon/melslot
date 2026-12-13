@@ -16,14 +16,27 @@ function dismiss() {
 }
 motion.addEventListener("change", dismiss);
 
-// Only the accepted lever after a complete award card can call this.
-// The banner neither controls reel timing nor survives a reload.
-export function bonusStart(s: GameState, award: BonusNotice, fast: boolean) {
+type Banner = Pick<BonusNotice, "kind" | "clip">;
+
+// Snapshot the card before the first paid lever consumes it. W and blue
+// first play for the amount, so neither starts at the seven landing.
+export function openingAward(s: GameState): Banner | null {
+  const kind =
+    s.judge?.step === "seven" && s.judge.kind === "bonus"
+      ? "bonus"
+      : s.amountResult?.kind;
+  return kind ? { kind, clip: kind } : s.bonusNotice;
+}
+
+export function bonusStart(s: GameState, award: Banner, fast: boolean) {
   if (
+    award.kind === "judge" ||
     !s.spin ||
     s.spin.verdict ||
     s.bonusResult ||
     s.bonusNotice ||
+    s.judge ||
+    s.amount ||
     (s.mode !== "bonus" && s.mode !== "legend") ||
     s.bonusType !== award.kind ||
     s.moviesMode === "off" ||

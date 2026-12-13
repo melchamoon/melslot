@@ -1,0 +1,69 @@
+<svg class="judge-rig" aria-hidden="true" viewBox="0 0 960 540" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="jr-chrome" x2=".23" y2="1">
+      <stop stop-color="#fffffa"/>
+      <stop offset=".22" stop-color="#27334e"/>
+      <stop offset=".49" stop-color="#76859b"/>
+      <stop offset=".54" stop-color="#0b0b15"/>
+      <stop offset=".89" stop-color="#485372"/>
+      <stop offset="1" stop-color="#c8d6ee"/>
+    </linearGradient>
+    <radialGradient id="jr-cone">
+      <stop stop-color="#697080"/>
+      <stop offset=".47" stop-color="#171627"/>
+      <stop offset=".73" stop-color="#24233a"/>
+      <stop offset=".84" stop-color="#34384b"/>
+      <stop offset=".92" stop-color="#080814"/>
+      <stop offset="1" stop-color="#303044"/>
+    </radialGradient>
+    <pattern id="jr-floor" width="26" height="17" patternUnits="userSpaceOnUse">
+      <path d="M3 4H20" stroke="#bac8ed" opacity=".25" stroke-width="3"/>
+    </pattern>
+    <linearGradient id="jr-beam" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".9"/>
+      <stop offset=".24" stop-color="#ffe6f4" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#bfe9ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="jr-rig" x2="1" y2="0">
+      <stop stop-color="#e1c59b"/>
+      <stop offset="1" stop-color="#b3c4ff" stop-opacity=".12"/>
+    </linearGradient>
+    <path id="jr-star" d="M-32 0Q-3-3 0-41Q3-3 32 0Q3 3 0 41Q-3 3-32 0" fill="#fffce0"/>
+    <g id="jr-light">
+      <path d="M-16-10H16V8L11 15H-11L-16 8Z" fill="#100d22" stroke="url(#jr-chrome)" stroke-width="3"/>
+      <ellipse cy="13" rx="12" ry="6" fill="#fff"/>
+      <path d="M-10 14L-77 337H92L10 14Z" fill="url(#jr-beam)" opacity=".72"/>
+    </g>
+    <g id="jr-side">
+      <path d="M-24 92L275-20M-24 121L347-19M-24 91L18 104L44 68L82 81L106 44L144 58L169 21L209 33L231-3L270 11"
+        stroke="url(#jr-rig)" stroke-width="4" opacity=".84"/>
+      <use href="#jr-light" transform="translate(45 101) rotate(-49) scale(1.7)"/>
+      <use href="#jr-light" transform="translate(155 61) rotate(-27) scale(1.33)"/>
+      <use href="#jr-light" transform="translate(246 27) rotate(-16) scale(1.11)"/>
+      <path d="M0 104L142 171L173 370L0 438" fill="#0b0919" stroke="url(#jr-chrome)" stroke-width="4"/>
+      <g transform="translate(26 263) skewY(4) scale(.92 1)">
+        <circle r="131" fill="#04040e" stroke="url(#jr-chrome)" stroke-width="8"/>
+        <circle r="119" stroke="currentColor" stroke-width="3"/>
+        <circle r="112" fill="url(#jr-cone)" stroke="#14101f" stroke-width="4"/>
+        <circle r="97" stroke="currentColor" stroke-width="1" opacity=".65"/>
+        <circle r="80" stroke="#b6aacc" opacity=".26" stroke-width="5" stroke-dasharray="1 4"/>
+        <circle r="50" fill="url(#jr-chrome)" stroke="#050616" stroke-width="8"/>
+        <circle r="40" fill="#0e0d22" stroke="currentColor" stroke-width="3"/>
+        <path d="M-23 10L-10-12L0 6L11-19L24 3" stroke="currentColor" stroke-width="5"/>
+      </g>
+      <path d="M0 409L180 357L372 367L200 402L0 480Z" fill="currentColor" opacity=".16"/>
+      <path d="M0 459L153 401L378 366M0 493L168 417L368 380" stroke="currentColor" stroke-width="4"/>
+    </g>
+  </defs>
+  <path d="M0 393H960V540H0Z" fill="url(#jr-floor)"/>
+  <path d="M-52 528L402 333M120 551L428 333M304 558L456 333M480 557V333M1012 528L558 333M840 551L532 333M656 558L504 333"
+    stroke="#adadd9" stroke-width="2" opacity=".22"/>
+  <use href="#jr-side" class="judge-left"/>
+  <use href="#jr-side" class="judge-right" transform="translate(960 0) scale(-1 1)"/>
+  <g class="judge-stars">
+    <use href="#jr-star" transform="translate(174 97) scale(.7)"/>
+    <use href="#jr-star" transform="translate(760 125) scale(.44)"/>
+    <use href="#jr-star" transform="translate(830 406) scale(.55)"/>
+    <use href="#jr-star" transform="translate(228 375) scale(.41)"/>
+  </g>
+</svg>

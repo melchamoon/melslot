@@ -1,3 +1,4 @@
+import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -214,7 +215,7 @@ test("STの物語は初回だけ通常予告音。大当り専用音は結果の
 }) => {
   await forceDetails(page, "hold", {
     phase: "intro",
-    hold: "bonus",
+    hold: "judge",
     story: "count",
     holdTotal: "2",
   });
@@ -229,7 +230,7 @@ test("STの物語は初回だけ通常予告音。大当り専用音は結果の
         "align",
       );
       await history(page).toEqual(["reveal"]);
-      await page.clock.runFor(3000);
+      await finishReveal(page, "paused");
     }
     await expect(page.locator(".spinning")).toHaveCount(3);
     await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
@@ -296,6 +297,9 @@ for (const flag of ["bonus", "cz"] as const) {
     expect((await read(page)).revealStops).toHaveLength(0);
     await page.clock.runFor(3000 - duration);
     await expect(page.locator(".light-guide")).toHaveCount(0);
+    await expect(page.locator(".spinning")).toHaveCount(0);
+    await expect(page.locator("#awardArt")).toBeHidden();
+    await page.clock.runFor(duration + 2630 - 3000);
     await expect(page.locator("#awardArt")).toHaveAttribute("data-kind", flag);
     await expect(page.locator(".spinning")).toHaveCount(3);
     expect(await read(page)).toMatchObject({
@@ -322,7 +326,10 @@ test("予告中のメニュー・連打は無効。終了後のメニューで�
   await pendingReveal(page, "cz");
   await expect(page.locator("#menu")).toBeDisabled();
   await page.keyboard.press("Space");
-  await page.clock.runFor(2999);
+  await page.clock.runFor(3000);
+  await expect(page.locator(".light-guide")).toHaveCount(0);
+  await page.keyboard.press("Space");
+  await page.clock.runFor(629);
   await expect(page.locator(".spinning")).toHaveCount(0);
   expect((await read(page)).revealStops).toEqual([]);
   await page.clock.runFor(1);

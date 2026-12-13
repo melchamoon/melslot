@@ -58,6 +58,7 @@ export function setupDebug(host: Cabinet) {
     auto.stop();
     delete preferences.details;
     delete preferences.inFlight;
+    delete preferences.judge;
     Object.assign(preferences, next ?? debugPreferences());
     if (!host.state().spin?.forced) delete preferences.inFlight;
   }
@@ -224,6 +225,13 @@ export function setupDebug(host: Cabinet) {
 
   return {
     preferences,
+    judgeKind() {
+      if (host.state().judge?.step !== "ready") return undefined;
+      const kind = preferences.judge?.kind;
+      return kind === "bonus" || kind === "double" || kind === "blue"
+        ? kind
+        : undefined;
+    },
     startSpin: () => startDebug(host.state(), preferences),
     finishSpin: () => finishDebug(host.state(), preferences),
     restore,

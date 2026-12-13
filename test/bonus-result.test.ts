@@ -159,9 +159,9 @@ await test("CZ・高確・上位AT直行には確定も終了もなく、スト�
   assert(success.hold?.total);
   for (let i = success.hold.total; i > 0; i--) play(success, "miss");
   assert.equal(success.bonusNotice, null);
-  assert.equal(success.verdict?.kind, "bonus");
+  assert.equal(success.verdict?.kind, "judge");
   play(success, "miss");
-  assert.equal(reload(success).bonusNotice?.kind, "bonus");
+  assert.equal(reload(success).bonusNotice?.kind, "judge");
   const rush = initial();
   Object.assign(rush, { mode: "rush", phase: "st", left: 1 });
   play(rush, "miss");

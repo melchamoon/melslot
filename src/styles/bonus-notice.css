@@ -192,7 +192,7 @@
   }
 }
 
-/* The card opens when the three-second guide ends. Land the headline
+/* The card opens after the reel lights fade. Land the headline
    and stars together 335 ms later. Never shift PUSH or the stop order. */
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm]) #awardArt[data-confirmed]:not([data-restored]) span {

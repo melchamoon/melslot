@@ -1,5 +1,5 @@
-/* One white hit at the detent. The half-cycle reply moves only a thin
-   inner rim; the reel surface, symbol and lamp stay at constant opacity. */
+/* A single white impact, then two alternating banks of miniature side
+   lamps. The symbols stay opaque on a midnight-blue drum throughout. */
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm]) .frame.flash[data-reveal="session"] {
     --reel-cycle: 100ms;
@@ -15,10 +15,27 @@
       animation: reelBloom 145ms ease-out both;
     }
 
-    /* A parked strip has a fourth, off-screen overshoot cell. Only red
-       sevens actually visible above or below the payline join its reply. */
+    & .reel {
+      background: linear-gradient(#0c1732, #172744 50%, #0c1732);
+    }
+
+    /* The fourth cell sits below the window. Only the four visible
+       sevens answer, at the opposite peak of each 100 ms cycle. */
+    & .cell.hit-lit[data-symbol="7"] {
+      --led-on: #9dfaff;
+      --led-off: #9dfaff16;
+      --bright: #18345a;
+      --dim: #0d1a35;
+    }
     & .cell[data-symbol="0"]:is(:first-child, :nth-child(3)) {
-      --reply: calc(var(--reel-cycle) / -2);
+      --led-on: #ffe8a3;
+      --led-off: #ffe8a316;
+      --bright: #30324c;
+      --dim: #101932;
+      --response-on: var(--led-off);
+      --response-off: var(--led-on);
+      --response-bright: var(--dim);
+      --response-dim: var(--bright);
     }
     &
       :is(
@@ -27,22 +44,45 @@
       ) {
       mix-blend-mode: normal;
       opacity: 1;
-      outline: 0.46cqw solid rgb(255 255 255 / 58%);
-      outline-offset: -0.67cqw;
-      background:
-        radial-gradient(ellipse, #ffffff9c, transparent 76%), var(--rail);
-      box-shadow:
-        inset 0 0 0 0.24cqw var(--rim),
-        inset 0 0 1.38cqw #fff;
-      animation: reelPulse var(--reel-cycle) ease-in-out var(--reply, 0s)
-        infinite;
+      background: var(--dim);
+      box-shadow: inset 0 0 0 0.2cqw #060e24;
+      animation: reelPulse var(--reel-cycle) ease-in-out 25 both;
 
+      /* currentColor drives two short lens cores and the scattered light.
+         The broad glow is capped at 18%, away from the printed artwork. */
+      &::before {
+        --lamp: linear-gradient(transparent, currentColor 18% 82%, transparent);
+        --spread: color-mix(in srgb, currentColor 18%, transparent);
+        --frost: color-mix(in srgb, currentColor 43%, transparent);
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          var(--lamp) left 5% center / 3.3% 48% no-repeat,
+          var(--lamp) right 5% center / 3.3% 48% no-repeat,
+          radial-gradient(
+            ellipse 10% 49% at 6.5% 50%,
+            var(--frost),
+            transparent
+          ),
+          radial-gradient(
+            ellipse 10% 49% at 93.5% 50%,
+            var(--frost),
+            transparent
+          ),
+          radial-gradient(
+            ellipse at 50% 50%,
+            transparent 22%,
+            var(--spread) 53%,
+            transparent 79%
+          );
+      }
       &::after {
         display: none;
       }
       & img {
-        filter: brightness(1.09) saturate(1.24) drop-shadow(0 0 0.3cqw white)
-          drop-shadow(0 0 0.72cqw var(--glow));
+        filter: saturate(1.08) drop-shadow(0 0 0.3cqw #cceaffbc);
       }
     }
     &[data-reveal-paused] .cell {
@@ -63,9 +103,11 @@
 @keyframes reelPulse {
   0%,
   100% {
-    outline-color: rgb(255 255 255 / 66%);
+    color: var(--response-on, var(--led-on));
+    background-color: var(--response-bright, var(--bright));
   }
   50% {
-    outline-color: rgb(255 255 255 / 50%);
+    color: var(--response-off, var(--led-off));
+    background-color: var(--response-dim, var(--dim));
   }
 }

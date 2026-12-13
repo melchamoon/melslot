@@ -38,6 +38,7 @@ export const flags = {
   common: "右下がりベル",
   prelude: "楽曲チャレンジ（セッション当選）",
   hold: "ストーリー",
+  judge: "LIVE JUDGE",
   countdown: "カウントダウン",
   stamp: "スタンプカード",
   cz: "セッション",

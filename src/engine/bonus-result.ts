@@ -76,7 +76,7 @@ function readResult(s: GameState, raw: BonusResult | null, running = false) {
   )
     return null;
   const win = checkedAward(raw.kind, raw.clip);
-  if (!isBonusNotice(win)) return null;
+  if (!isBonusNotice(win) || win.kind === "judge") return null;
   const value: BonusResult = {
     kind: win.kind,
     clip: win.clip,
@@ -94,7 +94,9 @@ export function restoreBonus(s: GameState, saved: GameState) {
   // A completed bonus can coincide with a new pending award. Never
   // infer a result from the current balance, mode or last movie.
   s.bonusResult = saved.spin ? null : readResult(s, s.bonusResult);
-  if (s.bonusResult || s.bonusNotice?.kind !== kind) s.bonusNotice = null;
+  const judging = s.judge?.step === "win" && s.bonusNotice?.kind === "judge";
+  if (s.bonusResult || (!judging && s.bonusNotice?.kind !== kind))
+    s.bonusNotice = null;
   if (s.bonusResult || s.bonusNotice) s.resultNotice = null;
   if (
     !Object.hasOwn(saved, "bonusProgress") &&

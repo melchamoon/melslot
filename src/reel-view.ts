@@ -67,9 +67,13 @@ export function drawReel(s: GameState, el: Reel, i: number, running: boolean) {
     } else if (active && s.spin) strip.classList.add("land");
     el.replaceChildren(strip);
   }
+  const seven = s.judge?.step === "seven" ? s.judge.kind : undefined;
   const hit =
-    !s.verdict && !s.spin && !s.bet && !!s.lastRole && s.lastRole !== "miss";
-  const lit = hit ? winningRows(s.lastRole, s.common, i) : [];
+    !!seven ||
+    (!s.verdict && !s.spin && !s.bet && !!s.lastRole && s.lastRole !== "miss");
+  const lit = hit
+    ? winningRows(seven ?? s.lastRole, !seven && s.common, i)
+    : [];
   const strip = el.firstElementChild!;
   if (!s.spin) strip.classList.remove("land");
   el.classList.toggle("paid", hit);

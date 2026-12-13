@@ -1,3 +1,4 @@
+import type { BonusAmount } from "./bonus-amount.ts";
 import type { Park } from "./park.ts";
 import type { BoostPhase } from "./boost.ts";
 import type { Readout } from "../scene-readout.ts";
@@ -9,12 +10,23 @@ import type { emptyMeter } from "./counters.ts";
 
 export type Role = keyof typeof roles;
 export type HoldStory = "count" | "answer" | "unison";
+export type JudgeKind = "bonus" | "double" | "blue";
+export interface JudgeRight {
+  floor: "bonus" | "double";
+  boost?: 1 | 2;
+  middle?: true;
+}
+export interface LiveJudge extends JudgeRight {
+  step: "win" | "live" | "ready" | "seven";
+  kind?: JudgeKind;
+  setting?: Setting;
+}
 export type Verdict =
   | {
       won: true;
       story?: HoldStory;
       guaranteed?: true;
-      kind: Party | "opening" | "upper" | Bonus | "legend";
+      kind: Party | "judge" | "opening" | "upper" | Bonus | "legend";
       clip: Clip;
     }
   | {
@@ -27,10 +39,10 @@ export type Verdict =
     };
 export type Bonus = keyof typeof amounts;
 export type BonusNotice = Extract<Verdict, { won: true }> & {
-  kind: "opening" | Bonus | "legend";
+  kind: "judge" | "opening" | Bonus | "legend";
 };
 export interface BonusResult {
-  kind: BonusNotice["kind"];
+  kind: Exclude<BonusNotice["kind"], "judge">;
   clip: Clip;
   paid: number;
   games: number;
@@ -58,6 +70,7 @@ export type Outcome =
   | "at"
   | "top"
   | "hold"
+  | "judge"
   | "pass"
   | "legend"
   | "finale"
@@ -84,6 +97,10 @@ export interface Attack {
   notes: number[];
 }
 export interface Hold {
+  // A live story carries an entitlement only. prize is for legacy saves
+  // and direct developer presets that already picked a specific bonus.
+  pending?: true;
+  right?: JudgeRight;
   story?: HoldStory;
   guaranteed?: true;
   middle?: true;
@@ -93,6 +110,7 @@ export interface Hold {
   part: number;
 }
 export interface RushDraw {
+  right?: JudgeRight;
   hold?: Hold;
   final?: boolean;
   event?: Hold["prize"];
@@ -248,6 +266,13 @@ export interface GameState extends Preferences {
   bonusNotice: BonusNotice | null;
   bonusProgress: BonusResult | null;
   bonusResult: BonusResult | null;
+  judge: LiveJudge | null;
+  amount: BonusAmount | null;
+  amountResult: {
+    kind: "double" | "blue";
+    value: number;
+    last?: number;
+  } | null;
   replay: boolean;
   pay: number;
   spin: Spin | null;

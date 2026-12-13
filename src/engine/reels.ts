@@ -1,4 +1,4 @@
-import type { GameState, Role, Spin } from "./types.ts";
+import type { GameState, JudgeKind, Role, Spin } from "./types.ts";
 import { isBonus } from "./rules.ts";
 import { alignsReels } from "./verdict.ts";
 import { enteringStory } from "./hold-story.ts";
@@ -154,6 +154,15 @@ export function revealDistance(from: number, to: number) {
 export function revealPositions() {
   // Both outer flowers sit between red sevens. Real payline targets stay separate.
   return [7, 2, 7];
+}
+
+// Presentation only. These are physical centre indices in the existing
+// strips, not an extra paying line. The two 7s on each side of the flower
+// form the two diagonals through the middle reel's single red 7.
+export function sevenPositions(kind: JudgeKind) {
+  if (kind === "double") return [7, 7, 7];
+  if (kind === "blue") return [1, 17, 16];
+  return [6, 7, 6];
 }
 
 // A CZ or bonus win and the first ST story lever share the same line.

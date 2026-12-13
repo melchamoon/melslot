@@ -1,3 +1,5 @@
+import { decideJudge } from "../src/engine/live-judge.ts";
+import { pushAmount } from "../src/engine/bonus-amount.ts";
 import { malformed, snapshot } from "./support.ts";
 import { isFlag } from "../src/engine/rules.ts";
 import { test } from "node:test";
@@ -15,9 +17,17 @@ await test("全フラグを含む遊技を途中で引き継いでも抽選と�
   const queue = Object.keys(flags).filter(isFlag);
   for (let n = 0; n < 2500; n++) {
     if (s.attack) while (s.attack) tapNote(s);
+    if (s.judge?.step === "ready") assert(decideJudge(s, rng));
     borrow(s);
-    const flag = queue.shift() || "";
+    const flag = s.judge || s.amount ? "" : queue.shift() || "";
     assert(start(s, flag, rng));
+    if (s.amount?.kind === "double") {
+      const t = readTransfer(writeTransfer(snapshot(s))).s;
+      while (s.amount) assert.equal(pushAmount(s), pushAmount(t));
+      assert.equal(s.left, t.left);
+      s = t;
+      continue;
+    }
     const [a, b, c] = s.spin!.nav || [0, 2, 1];
     stop(s, a, 23);
     const t = readTransfer(writeTransfer(snapshot(s))).s;

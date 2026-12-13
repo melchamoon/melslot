@@ -15,7 +15,7 @@ function travel(frame: { transform: string }) {
   return Math.round(((-Number(m[1]) * 3) / 100) * 1000) / 1000;
 }
 
-await test("逆回転は当選音の2秒で全3本を中段の花へ。全60起点で2周以上、先に止まらない", () => {
+await test("逆回転は当選音の2秒で全3本を中段の花へ。全60起点で3周以上、先に止まらない", () => {
   for (let origin = 0; origin < stopCount; origin++) {
     const from = [origin, (origin + 1) % stopCount, (origin + 4) % stopCount];
     const bonus = reverseMoves(from, "bonus");
@@ -25,17 +25,17 @@ await test("逆回転は当選音の2秒で全3本を中段の花へ。全60起�
     );
     for (const [i, { cells, frames, duration }] of bonus.entries()) {
       assert.equal(duration, 2000);
-      assert(cells >= 40 && cells <= 59);
+      assert(cells >= 60 && cells <= 79);
       assert.equal(symbolAt(i, from[i], cells), 7);
       const positions = frames.map(travel);
       assert.equal(positions[0], 0);
-      assert.deepEqual(positions.slice(-2), [cells - 1, cells]);
+      assert.equal(positions.at(-1), cells);
       for (let j = 1; j < positions.length; j++)
         assert(positions[j] > positions[j - 1]);
     }
   }
 });
-await test("通常セッションとSTの物語は従来通り1周以上・最後が1秒・交互の停止順", () => {
+await test("通常セッションとSTの物語は2周以上・最後が1秒・交互の停止順", () => {
   for (const from of [
     [1, 3, 6],
     [6, 0, 8],
@@ -47,9 +47,10 @@ await test("通常セッションとSTの物語は従来通り1周以上・最�
       from[0] === 1 ? [910, 1000, 820] : [910, 820, 1000],
     );
     for (const { cells, frames } of session) {
-      assert(cells >= 20 && cells < 40);
-      assert(travel(frames[1]) > cells && travel(frames[1]) < cells + 1);
-      assert.equal(travel(frames[2]), cells);
+      assert(cells >= 40 && cells < 60);
+      const rebound = travel(frames.at(-2)!);
+      assert(rebound > cells && rebound < cells + 1);
+      assert.equal(travel(frames.at(-1)!), cells);
     }
   }
 });

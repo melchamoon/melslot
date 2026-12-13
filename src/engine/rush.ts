@@ -1,3 +1,4 @@
+import { improveRight, rightFor, blueRate, doubleRate } from "./judge-right.ts";
 import { withStory } from "./hold-story.ts";
 import type {
   Role,
@@ -22,11 +23,10 @@ export function level(s: GameState, i: number) {
     return 2;
   return Math.max(s.skills[i], s.phase === "st" ? 1 : 0);
 }
-const doubleCutoffs = [0.593, 0.579, 0.604, 0.661, 0.717, 0.761];
-function drawBonus(s: GameState, r: number): Exclude<Bonus, "premium"> {
-  if (r < 0.125 + s.setting * 0.008) return "blue";
+function legacyBonus(s: GameState, r: number): Exclude<Bonus, "premium"> {
+  if (r < blueRate(s.setting)) return "blue";
   if (r < 0.25 + s.setting * 0.023) return "episode";
-  return s.upper || s.doubleNext || r < doubleCutoffs[s.setting - 1]
+  return s.upper || s.doubleNext || r < doubleRate(s.setting)
     ? "double"
     : "bonus";
 }
@@ -51,7 +51,13 @@ function isTrigger(role: Role): role is Trigger {
   return Object.hasOwn(conversion, role);
 }
 const previous = { 2: 1, 3: 2, 4: 3, 5: 4 } as const;
-function follow(s: GameState, hold: Hold, role: Role, rng: Random): RushDraw {
+// Preserve the type already drawn in an older save or a direct preset.
+function legacyFollow(
+  s: GameState,
+  hold: Hold,
+  role: Role,
+  rng: Random,
+): RushDraw {
   const { left, prize } = hold;
   let result = prize;
   const middle = role === "middleCherry";
@@ -60,7 +66,8 @@ function follow(s: GameState, hold: Hold, role: Role, rng: Random): RushDraw {
   } else if (isTrigger(role)) {
     const rates = conversion[role];
     if (!prize) {
-      if (rng() < rates.win[level(s, rates.part)]) result = drawBonus(s, rng());
+      if (rng() < rates.win[level(s, rates.part)])
+        result = legacyBonus(s, rng());
     } else if (role === "strong" || rng() < (role === "replay" ? 0.095 : 0.5)) {
       result = upgrade[prize];
     }
@@ -78,6 +85,30 @@ function follow(s: GameState, hold: Hold, role: Role, rng: Random): RushDraw {
         up,
       };
 }
+function follow(s: GameState, hold: Hold, role: Role, rng: Random): RushDraw {
+  if (!hold.pending) return legacyFollow(s, hold, role, rng);
+  let right = hold.right;
+  if (role === "middleCherry") {
+    right = { ...right, floor: "double", middle: true };
+  } else if (isTrigger(role)) {
+    const rates = conversion[role];
+    if (!right) {
+      if (rng() < rates.win[level(s, rates.part)]) right = rightFor(s);
+    } else if (role === "strong" || rng() < (role === "replay" ? 0.095 : 0.5))
+      right = improveRight(right);
+  }
+  const up = right !== hold.right;
+  if (hold.left === 1) return { final: true, up, ...(right ? { right } : {}) };
+  return {
+    hold: {
+      ...hold,
+      left: previous[hold.left],
+      ...(right ? { right } : {}),
+      ...(right?.middle ? { middle: true } : {}),
+    },
+    up,
+  };
+}
 export function rushDraw(
   s: GameState,
   role: Role,
@@ -88,7 +119,9 @@ export function rushDraw(
     return {
       hold: withStory(s, {
         left: 2,
-        prize: "double",
+        prize: "",
+        pending: true,
+        right: rightFor(s, true),
         part: 1,
         middle: true,
         guaranteed: true,
@@ -112,10 +145,11 @@ export function rushDraw(
         ? 1
         : display;
   if (roll >= enter) return null;
-  const prize = roll < chance ? drawBonus(s, rng()) : "";
-  const hold: Hold = { left: 2, prize, part };
+  const won = roll < chance;
+  const hold: Hold = { left: 2, prize: "", pending: true, part };
+  if (won) hold.right = rightFor(s);
   if (chance === 1) hold.guaranteed = true;
-  const residual = prize ? roll / chance : (roll - chance) / (enter - chance);
+  const residual = won ? roll / chance : (roll - chance) / (enter - chance);
   return { hold: withStory(s, hold, residual) };
 }
 
@@ -150,7 +184,38 @@ function legacyStory(s: GameState, hold: Hold, role?: Role | "") {
 }
 
 export function restoreStory(s: GameState) {
-  const next = s.spin?.rush?.hold;
+  const spin = s.spin;
+  const draw = spin?.rush;
+  const next = draw?.hold;
+  if (
+    draw?.right &&
+    (!s.hold?.pending || s.hold.left !== 1 || spin?.event || spin?.attack)
+  )
+    throw Error("invalid story award");
+  if (s.hold?.pending && draw) {
+    const prior = s.hold.right;
+    const right = draw.right ?? next?.right;
+    if (
+      (next && !next.pending) ||
+      (s.hold.left > 1 &&
+        (!next || draw.final || draw.event || spin?.event || spin?.attack)) ||
+      (s.hold.left === 1 &&
+        (!draw.final || draw.event || spin?.event || spin?.attack)) ||
+      (!!prior &&
+        (!right ||
+          (prior.middle && !right.middle) ||
+          (prior.floor === "double" && right.floor !== "double") ||
+          (prior.boost ?? 0) > (right.boost ?? 0)))
+    )
+      throw Error("lost story award");
+  }
+  if (
+    (s.upper || s.doubleNext) &&
+    [s.hold?.right, draw?.right, next?.right].some(
+      (right) => right?.floor === "bonus",
+    )
+  )
+    throw Error("lost double award");
   if (s.mode !== "rush") {
     if (s.hold?.total || next?.total) throw Error("story outside ST");
     return;

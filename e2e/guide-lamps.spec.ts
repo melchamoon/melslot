@@ -154,7 +154,7 @@ for (const [key, tone, width] of [
 ] as const) {
   test(
     tone +
-      "の導光板と両ランプが逆回転と同時に点灯。連打や押し続けでも3秒間は停止しない",
+      "の導光板と両ランプが逆回転と同時に点灯。連打や押し続けでもリール点灯完了まで停止しない",
     async ({ page }) => {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 932 });
       await prepare(page, key);
@@ -171,12 +171,11 @@ for (const [key, tone, width] of [
         streak: "guide-trace",
         landed: 0,
       });
-      expect(await page.evaluate(filament)).toEqual({
-        duration: 100,
-        count: 30,
-        opacity: [1, 0.92, 1, 0.92, 1],
-        layers: 1,
-      });
+      const line = await page.evaluate(filament);
+      expect(line).toMatchObject({ duration: 100, count: 30, layers: 1 });
+      // WebKit can interpolate ~0.000061 short of an exact keyframe.
+      for (const [i, value] of [1, 0.92, 1, 0.92, 1].entries())
+        expect(line?.opacity[i]).toBeCloseTo(value, 3);
       expect(hit.white).toBeGreaterThan(1.4);
       expect(hit.white).toBeLessThan(3.5);
       for (const [i, rail] of hit.rails.entries()) {
@@ -206,15 +205,21 @@ for (const [key, tone, width] of [
       await sound.click();
       await expect(sound).toHaveAttribute("aria-pressed", muted ?? "false");
       await page.clock.runFor(2999 - align);
-      await expect(page.locator(".frame")).toHaveAttribute(
-        "data-reveal",
-        "release",
-      );
+      const frame = page.locator(".frame");
+      await expect(frame).toHaveAttribute("data-reveal", "session");
       expect(
         await plate?.evaluate(
           (el) => el === document.querySelector(".light-guide"),
         ),
       ).toBe(true);
+      await tryControls(page);
+      await page.clock.runFor(1);
+      await expect(page.locator(".light-guide")).toHaveCount(0);
+      await expect(frame).toHaveAttribute("data-reveal", "session");
+      await tryControls(page);
+      await page.clock.runFor(align + 2500 - 3000);
+      await expect(frame).toHaveAttribute("data-reveal", "release");
+      await page.clock.runFor(129);
       await tryControls(page);
       expect(await saved(page)).toEqual(accepted);
       const box = await page.locator(".reel").first().boundingBox();
@@ -252,7 +257,7 @@ test("軽量時は細い本体だけを残し、動きの軽減に変更する�
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".light-guide")).toHaveCount(0);
   await tryControls(page);
-  await page.clock.runFor(2999);
+  await page.clock.runFor(4629);
   await expect(page.locator(".spinning")).toHaveCount(0);
   await page.clock.runFor(1);
   await expect(page.locator(".spinning")).toHaveCount(3);
@@ -279,6 +284,14 @@ test("逆回転中のタブ離脱では時計も止まり、戻ってから残�
   await expect(page.locator(".light-guide")).toHaveCount(1);
   await page.clock.runFor(1);
   await expect(page.locator(".light-guide")).toHaveCount(0);
+  await visibility(page, true);
+  await page.clock.runFor(5000);
+  await visibility(page, false);
+  await page.clock.runFor(499);
+  await expect(frame).toHaveAttribute("data-reveal", "session");
+  await page.clock.runFor(130);
+  await expect(frame).toHaveAttribute("data-reveal", "release");
+  await page.clock.runFor(1);
   await expect(page.locator(".spinning")).toHaveCount(3);
   expect(await saved(page)).toEqual(accepted);
 });

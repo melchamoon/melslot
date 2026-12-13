@@ -1,3 +1,4 @@
+import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
@@ -178,7 +179,7 @@ test("BET・途中停止・再読込では会話を送らず、入場は3回転�
   await pull(page);
   await pull(page);
   await expect(page.locator(".light-guide[data-tone=rainbow]")).toBeVisible();
-  await page.clock.runFor(3000);
+  await finishReveal(page, "paused");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   await expect(page.locator("#greenRoom")).toBeHidden();
   await expect(page.locator(room)).toHaveCount(0);

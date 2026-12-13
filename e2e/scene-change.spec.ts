@@ -1,3 +1,4 @@
+import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import { createSave, expect, test } from "./fixtures.ts";
 import { forceNext, forceDetails, toggleAuto } from "./debug.ts";
@@ -201,7 +202,7 @@ test("CZ・ATの煽り中は前の場所と履歴を維持し、次レバーで�
     await expect(page.locator("#stage")).toHaveText("放課後");
     await expect(page.locator("#stage")).toBeHidden();
     await expect(page.locator("#awardArt")).toBeHidden();
-    await page.clock.runFor(3000);
+    await finishReveal(page, "paused");
     await expect(page.locator("#suspense")).toBeHidden();
     await expect(page.locator("#awardArt")).toHaveAttribute(
       "data-award-clip",
@@ -300,7 +301,7 @@ test("突入札を出したまま3停止し、貸出後の有効レバーだけ�
   await finishSpin(page);
   await forceNext(page, "miss");
   await page.click("#lowerPanel");
-  await page.clock.runFor(3000);
+  await finishReveal(page, "paused");
   const card = page.locator('#awardArt[data-kind="cz"]');
   await expect(card).toBeVisible();
   for (const key of "123") await page.keyboard.press(key);

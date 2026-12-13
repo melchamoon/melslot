@@ -1,10 +1,12 @@
+import { decideJudge } from "../src/engine/live-judge.ts";
+import { pushAmount } from "../src/engine/bonus-amount.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
-import { tapNote } from "../src/engine/attack.ts";
+
 import { winningRows, symbolAt } from "../src/engine/reels.ts";
 function play(s: GameState, flag: Flag | "", r = 0.99) {
   assert(start(s, flag, () => r));
@@ -62,15 +64,20 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
   play(s, "middleCherry");
   assert.equal(s.lastRole, "middleCherry");
   assert.equal(s.hold?.guaranteed, true);
-  assert.equal(s.hold?.prize, "double");
+  assert.equal(s.hold?.right?.floor, "double");
   assert.equal(s.points, 1000);
   assert(s.upperTicket);
   assert(s.hold?.total);
   for (let i = s.hold.total; i > 0; i--) play(s, "miss");
+  assert.equal(s.judge?.floor, "double");
+  play(s, "miss");
+  play(s, "miss");
+  assert(decideJudge(s, () => 0.99));
   assert.equal(s.bonusType, "double");
-  assert.equal(s.left, 500);
+  assert(start(s));
   assert.equal(s.resume, 50);
-  tapNote(s);
+  while (s.amount) assert(pushAmount(s));
+  assert.equal(s.left, 350);
   s.resume = 1;
   while (s.mode === "bonus") play(s, "bell");
   play(s, "miss");

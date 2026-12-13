@@ -23,7 +23,7 @@ function play(s: GameState, flag: Flag | "", rng: Random = () => 0.98) {
   complete(s);
 }
 
-await test("アンコールのみ同一抽選でリプレイ50%、非Vレア80%。当選境界と乱数回数は維持", () => {
+await test("アンコールのみ同一抽選でリプレイ50%、非Vレア80%。当選境界は維持、種類は後で抽選", () => {
   for (const [role, win, entry] of [
     ["replay", 0.25, 0.5],
     ["cherry", 0.5, 0.8],
@@ -36,8 +36,8 @@ await test("アンコールのみ同一抽選でリプレイ50%、非Vレア80%�
       let calls = 0;
       const hold = rushDraw(s, role, () => (calls++ ? 0.98 : value))?.hold;
       assert.equal(!!hold, value < entry);
-      assert.equal(!!hold?.prize, value < win);
-      assert.equal(calls, value < win ? 2 : 1);
+      assert.equal(!!hold?.right, value < win);
+      assert.equal(calls, 1);
       assert(!hold?.guaranteed);
     }
     s.phase = "main";
@@ -68,7 +68,7 @@ await test("当選区間と失敗区間を各1万等分。演目と長さは条�
       const roll = (hit ? 0 : 0.25) + (0.25 * (cell + 0.5)) / 10000;
       const hold = rushDraw(s, "replay", () => roll)?.hold;
       assert(hold?.story && hold.total);
-      assert.equal(!!hold.prize, hit);
+      assert.equal(!!hold.right, hit);
       assert.equal(hold.left, hold.total);
       counts[["count", "answer", "unison"].indexOf(hold.story)][
         hold.total - 2
@@ -99,7 +99,7 @@ await test("すべてのVと確定役が必ず強へ。初回だけ3輪が中段
     s = reload(s);
     complete(s);
     const triggered = s.hold;
-    assert(triggered?.guaranteed && triggered.prize);
+    assert(triggered?.guaranteed && triggered.right);
     assert.equal(enteringStory(s), "unison");
     assert.equal(s.verdict, null);
     const cost = s.replay ? 0 : 3;
@@ -166,7 +166,7 @@ await test("5Gの弱い物語でも道中で昇格。再HOLD・残数延長・�
   assert(!s.verdict?.guaranteed);
 });
 
-await test("中段チェリーは初回・道中・最終でも500枚以上。昇格後も上位権利を保持", () => {
+await test("旧保存では中段チェリーの500枚以上を維持、新規はW以上＋上位権利", () => {
   for (const prize of ["", "bonus", "double", "episode", "blue"] as const)
     for (const steps of [0, 2, 4]) {
       let s = five(prize);
@@ -192,8 +192,10 @@ await test("中段チェリーは初回・道中・最終でも500枚以上。�
   play(s, "strong");
   s = reload(s);
   while (s.hold) play(s, "miss");
-  assert.equal(s.bonusType, "episode");
-  assert.equal(s.left, 500);
+  assert.equal(s.judge?.floor, "double");
+  assert.equal(s.judge?.middle, true);
+  assert.equal(s.judge?.boost, 1);
+  assert.equal(s.judge?.kind, undefined);
   assert(s.upperTicket);
   assert.equal(s.points, 1000);
 });
@@ -275,7 +277,7 @@ await test("STの書換込み成功率は弱＜中＜強かつ2G＜3G＜4G＜5G�
     while (s.hold) play(s, "", random);
     group.n++;
     group.hit += Number(!!s.verdict?.won);
-    if (hold.prize) assert(s.verdict?.won);
+    if (hold.right) assert(s.verdict?.won);
   }
   for (const { n, hit } of groups.flat()) assert(hit > 0 && hit < n);
   const byLength = groups[0].map((_, i) => groups.map((row) => row[i]));

@@ -1,6 +1,8 @@
 import type { Reveal } from "./reveal-timing.ts";
 
 export const guideDuration = 3000;
+export const reelFlashDuration = 2500;
+const reelReleaseDuration = 130;
 export const guideTone = {
   chance: "silver",
   session: "cyan",
@@ -8,22 +10,41 @@ export const guideTone = {
 } as const satisfies Record<Reveal, string>;
 export type GuideTone = (typeof guideTone)[Reveal];
 
-// All three milestones count from the same lever. A delayed landing or
-// an expensive first canvas draw must not extend the sequence.
+// Landing follows the audio cue. Glass goes dark after three seconds,
+// while the reel lights keep a full 25 cycles from that landing.
 export function guideClock(
   onset: number,
   landing: number,
-  actions: { flowers: () => void; release: () => void; play: () => void },
+  actions: {
+    flowers: () => void;
+    glassOff: () => void;
+    release: () => void;
+    play: () => void;
+  },
+  now = () => performance.now(),
+) {
+  const release = landing + reelFlashDuration;
+  return reelClock(
+    onset,
+    [
+      [landing, actions.flowers],
+      [guideDuration, actions.glassOff],
+      [release, actions.release],
+      [release + reelReleaseDuration, actions.play],
+    ],
+    now,
+  );
+}
+
+// Flower and seven presentations obey the same hide/resume/cancel contract.
+export function reelClock(
+  onset: number,
+  steps: ReadonlyArray<readonly [number, () => void]>,
   now = () => performance.now(),
 ) {
   let origin = onset;
   let suspended: number | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const steps = [
-    [landing, actions.flowers],
-    [guideDuration - 130, actions.release],
-    [guideDuration, actions.play],
-  ] as const;
   let index = 0;
   const elapsed = () => Math.max(0, (suspended ?? now()) - origin);
   function schedule() {

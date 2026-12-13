@@ -1,0 +1,134 @@
+/* W uses a real, fixed target so neither a new value nor a long press
+   can move focus. The blue variant leaves a row for every accepted hit. */
+#judgeView:is([data-step="amount"], [data-step="result"]) .judge-title {
+  top: 0.6cqw;
+  font-size: 5.35cqw;
+  letter-spacing: 0.01cqw;
+  -webkit-text-stroke-width: 1.08cqw;
+}
+.judge-medals:not([hidden]) {
+  top: 7.85cqw;
+  display: flex;
+  align-items: baseline;
+  gap: 0.85cqw;
+  letter-spacing: -0.65cqw;
+  font:
+    italic 1000 13.5cqw/1 Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: white;
+  text-shadow:
+    0 0.68cqw #691235,
+    0 0 1.55cqw var(--trace);
+  -webkit-text-stroke: 0.82cqw var(--ink);
+  paint-order: stroke fill;
+}
+.judge-medals small {
+  font-size: 5.3cqw;
+  letter-spacing: 0;
+  color: #fff9c7;
+}
+.judge-value {
+  min-width: 12cqw;
+  font-weight: inherit;
+}
+#judgeView[data-step="amount"][data-kind="blue"] {
+  & .judge-hits {
+    top: 21.95cqw;
+    gap: 1.13cqw;
+  }
+  & .judge-hits i {
+    width: 13cqw;
+    height: 5.54cqw;
+    border-radius: 0.42cqw;
+    font:
+      900 3.5cqw/5.04cqw Arial,
+      sans-serif;
+  }
+  & .judge-hits .lit {
+    color: #002763;
+    background: linear-gradient(#ddfaff 14%, #7addee);
+    border-color: #fff;
+    box-shadow: 0 0 1cqw #19dcff;
+  }
+  & .judge-hits .latest {
+    background: linear-gradient(white, #ffda4c);
+    color: #5c280f;
+    box-shadow: 0 0 1cqw #ffcd33;
+  }
+  & .judge-cue {
+    top: calc(28.1cqw + var(--spread));
+    font-size: 3.71cqw;
+  }
+}
+#judgeView[data-step="result"] {
+  & .judge-medals {
+    top: 9.2cqw;
+    font-size: 16.7cqw;
+    color: #ffe683;
+  }
+  & .judge-cue {
+    top: 29.5cqw;
+    font-size: 5.4cqw;
+  }
+}
+.judge-score .judge-add:not(:empty) {
+  top: 4.6cqw;
+  left: 81%;
+  padding: 0.32cqw 1.74cqw;
+  border: 0.25cqw solid #ffffdc;
+  border-radius: 0.69cqw;
+  transform: skewX(-12deg);
+  font:
+    1000 4.6cqw/1.14 Arial,
+    sans-serif;
+  color: #431808;
+  background: linear-gradient(white, #ffd148);
+  box-shadow: 0 0 1.5cqw var(--trace);
+}
+#amountPush:not([hidden]) {
+  position: absolute;
+  z-index: 1;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  inset: 27.9cqw auto auto 50%;
+  translate: -50% 0;
+  width: 50cqw;
+  height: 17.4cqw;
+  border: 0.75cqw solid transparent;
+  border-radius: 10cqw;
+  background:
+    linear-gradient(#ffefb1 0%, #e83c28 22%, #961022 49%, #bc061c 52%, #ff6a12)
+      padding-box,
+    linear-gradient(white, #617080 60%, #fff7d3) border-box;
+  box-shadow:
+    0 1.2cqw #36070b,
+    0 0 2.4cqw var(--trace),
+    inset 0 0 0 0.46cqw #72091d,
+    inset 0 0 1.1cqw white;
+  color: #fffdf3;
+  font:
+    italic 1000 7.05cqw/1.16 Arial,
+    sans-serif;
+  text-shadow: 0 0.45cqw #72091d;
+}
+#amountPush small {
+  display: block;
+  font: normal 900 3.48cqw/1.4 sans-serif;
+  pointer-events: none;
+}
+#amountPush:active:enabled {
+  filter: brightness(1.22);
+  translate: -50% 0.5cqw;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) #judgeView[data-step="result"] {
+    & .judge-medals,
+    & .judge-add {
+      animation: judge-stamp 235ms ease-out both;
+    }
+  }
+}

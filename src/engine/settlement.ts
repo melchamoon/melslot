@@ -1,3 +1,5 @@
+import { beginJudge } from "./live-judge.ts";
+import { rightFor } from "./judge-right.ts";
 import type {
   Bonus,
   Instrument,
@@ -286,6 +288,32 @@ export function settle(s: GameState, spin: Spin) {
     s.points = Math.max(1000, s.points);
     s.upperTicket = !s.upper;
   }
+  // A paid reveal and the one LIVE JUDGE game settle their real small
+  // roles. Neither advances the ST timer or starts a second story.
+  if (s.judge) {
+    if (s.judge.step === "live") s.judge.step = "ready";
+    if (role === "middleCherry") {
+      s.judge.floor = "double";
+      s.judge.middle = true;
+    }
+    return;
+  }
+  if (s.amount?.kind === "blue" || s.amountResult?.kind === "blue") return;
+  if (spin.rush?.right || event === "judge") {
+    if (event === "judge") {
+      if (s.mode !== "rush") beginAT(s, track);
+      s.mode = "rush";
+      s.phase = "main";
+      s.left = 50;
+      s.cue = s.park = s.legend = s.stamps = null;
+      s.boost = 0;
+      s.boostView = "";
+      s.secret = false;
+      s.attack = null;
+    }
+    beginJudge(s, spin.rush?.right ?? rightFor(s), spin.setting ?? s.setting);
+    return announce(s, "bonus", "ボーナス確定！");
+  }
   const guaranteedFloor =
     spin.rush?.final && (s.hold?.middle || role === "middleCherry");
   if (s.mode === "rush" && settleHold(s, spin.rush)) return;
@@ -329,7 +357,9 @@ export function settle(s: GameState, spin: Spin) {
     }
     settleHold(s, {
       hold: {
-        prize: s.upper || s.doubleNext ? "double" : "bonus",
+        prize: "",
+        pending: true,
+        right: rightFor(s),
         part: -1,
         left: 2,
       },

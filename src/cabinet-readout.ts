@@ -1,0 +1,65 @@
+import { $ } from "./dom.ts";
+import type { GameState } from "./engine/types.ts";
+import { signalFor } from "./engine/signal.ts";
+import { practiceDisplay } from "./engine/practice.ts";
+import { practiceStage, practiceCount } from "./practice-scene.ts";
+import { locations, screenPlace } from "./story.ts";
+
+// Keep the type and payout out of the HUD until the sevens land.
+// A restored seven is already settled and does not need another reveal.
+export function cabinetReadout(
+  view: GameState,
+  s: GameState,
+  turning: boolean,
+) {
+  const cue = practiceDisplay(view);
+  $("stage").textContent = {
+    normal: cue ? practiceStage(cue) : locations[screenPlace(view)],
+    cz: view.high ? "超セッション" : "セッション",
+    extra: "和楽器セッション",
+    legend: "DUAL DRIVE",
+    rush:
+      (view.upper ? "上位" : "") +
+      (view.phase === "st"
+        ? "アンコール"
+        : view.track === "drum"
+          ? "ドラムRUSH"
+          : "ギターRUSH"),
+    bonus:
+      view.bonusType === "opening"
+        ? "プロローグBONUS"
+        : view.bonusType === "legend"
+          ? "DUAL BONUS"
+          : view.bonusType
+            ? {
+                premium: "PREMIUM LIVE",
+                bonus: "BIG BONUS",
+                double: "W BONUS",
+                blue: "BLUE BONUS",
+                episode: "EPISODE",
+              }[view.bonusType]
+            : "ボーナス",
+  }[view.mode];
+  $("count").textContent =
+    view.mode === "normal"
+      ? cue
+        ? practiceCount(cue, !!view.spin, view)
+        : (s.scene?.readout ? view.since + 1 : s.since + Number(!!view.spin)) +
+          " G"
+      : "残り " + view.left + (view.mode === "bonus" ? " 枚" : " G");
+  const step = s.judge?.step;
+  if (step === "live" || step === "ready" || (step === "seven" && turning)) {
+    $("stage").textContent = "LIVE JUDGE";
+    $("count").textContent = "";
+  } else if (s.bonusNotice?.kind === "judge") {
+    $("stage").textContent = "ボーナス";
+    $("count").textContent = "";
+  } else if ((step === "seven" && !s.left) || s.amount) {
+    $("count").textContent = "枚数決定";
+  }
+  const signal = signalFor(s);
+  $("signalLamp").hidden = !signal;
+  $("signalLamp").dataset.light = signal;
+  $("signalLamp").textContent =
+    signal === "victory" ? "V  LIVE !!" : "♪  CHANCE";
+}

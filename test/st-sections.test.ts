@@ -1,3 +1,5 @@
+import { decideJudge } from "../src/engine/live-judge.ts";
+import { pushAmount } from "../src/engine/bonus-amount.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
@@ -53,10 +55,10 @@ await test("初回と前半の抽選境界は従来通り。演目と長さの�
         )) {
           let calls = 0;
           const hold = rushDraw(s, role, () => (calls++ ? 0.99 : roll))?.hold;
-          assert.equal(calls, roll < win ? 2 : 1);
+          assert.equal(calls, 1);
           assert.equal(!!hold, roll < gate);
           if (!hold) continue;
-          assert.equal(!!hold.prize, roll < win);
+          assert.equal(!!hold.right, roll < win);
           assert.equal(!!hold.guaranteed, win === 1);
           if (win === 1) assert.equal(hold.story, "unison");
           assert(hold.total && hold.story);
@@ -121,7 +123,8 @@ await test("全区間で3演目×2〜5Gの当落を保つ。花は入口だけ�
           assert.equal(s.hits, Number(won));
           assert.equal(s.verdict?.story, story);
           assert.equal(s.verdict?.won, won);
-          assert.equal(s.mode, won ? "bonus" : "rush");
+          assert.equal(s.mode, "rush");
+          assert.equal(s.judge?.step, won ? "win" : undefined);
           if (won) assert.equal(s.resume, resume);
           else assert.equal(s.left, left - 1);
           const verdict = s.verdict;
@@ -135,7 +138,7 @@ await test("全区間で3演目×2〜5Gの当落を保つ。花は入口だけ�
         }
 });
 
-await test("各STで中段チェリーから500枚以上。道中でエピソード・青へ昇格しても最低保証を維持", () => {
+await test("各STで中段チェリーからW以上。青優遇後も本抽選前に種類が決まらない", () => {
   for (const [phase, left, upper, resume] of sections)
     for (const promotions of [0, 1, 2]) {
       let s = live(phase, left, upper);
@@ -151,18 +154,32 @@ await test("各STで中段チェリーから500枚以上。道中でエピソー
         s = reload(s);
         play(s, i < promotions ? "strong" : "miss");
       }
-      assert.equal(s.bonusType, ["double", "episode", "blue"][promotions]);
+      assert.equal(s.bonusType, "");
+      assert.equal(s.judge?.floor, "double");
+      assert.equal(s.judge?.boost, promotions || undefined);
       assert.equal(s.hits, 1);
       assert.equal(s.resume, resume);
-      assert(s.left >= 500);
-      if (s.bonusType === "blue") assert.equal(s.attack?.notes[0], 500);
       assert.equal(s.upperTicket, !upper);
       assert.equal(s.verdict?.guaranteed, true);
+      play(s, "miss");
+      play(s, "miss");
+      const blue = reload(s);
+      assert(decideJudge(blue, () => 0.01));
+      assert.equal(blue.bonusType, "blue");
+      assert(decideJudge(s, () => 0.99));
+      assert.equal(s.bonusType, "double");
+      assert(start(s));
+      while (s.amount) assert(pushAmount(s));
+      assert.equal(s.left, 350);
     }
 });
 
 function legacy(hold: Hold) {
-  return { left: hold.left, part: hold.part, prize: hold.prize };
+  return {
+    left: hold.left,
+    part: hold.part,
+    prize: hold.right?.floor ?? hold.prize,
+  };
 }
 function balances(s: GameState) {
   return [s.coins, s.loan, s.totalIn, s.totalOut, s.games, s.hits, s.left];

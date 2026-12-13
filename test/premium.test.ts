@@ -6,7 +6,7 @@ import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { beforeBlue } from "./blue-flow.ts";
 import { snapshot } from "./support.ts";
 
-await test("強制なしの青7。通常と上位で確定動画だけを切り替え、当選役と7音・押し順・特典を保つ", () => {
+await test("旧保存で当選済みの青7。通常と上位で確定動画だけを切り替え、当選役と7音・押し順・特典を保つ", () => {
   for (const upper of [false, true]) {
     const s = readTransfer(writeTransfer(snapshot(beforeBlue(upper)))).s;
     const { coins, hits, top, spin } = s;

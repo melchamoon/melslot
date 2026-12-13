@@ -1,9 +1,18 @@
 import { playSample, stopSample } from "./audio.ts";
 import { $, element } from "./dom.ts";
-import { reverseMoves, type Reveal } from "./reveal-timing.ts";
+import {
+  reverseMoves,
+  sevenMoves,
+  sevenLanding,
+  sevenHold,
+  type Reveal,
+} from "./reveal-timing.ts";
+import { winningRows } from "./engine/reels.ts";
+import type { JudgeKind } from "./engine/types.ts";
+import "./styles/judge-reels.css";
 import { makeStrip } from "./reel-view.ts";
 import { clearLightGuide } from "./light-guide.ts";
-import { guideClock, guideTone } from "./guide-timing.ts";
+import { guideClock, guideTone, reelClock } from "./guide-timing.ts";
 
 // The wager is already saved. Only the last beat unlocks the physical
 // reels. A replacement save cancels the old sequence without resuming it.
@@ -11,6 +20,7 @@ export function reelReveal(
   reels: HTMLElement[],
   resume: () => void,
   light: (cue: Reveal, onset: number) => void,
+  update: () => void,
 ) {
   const frame = element(".frame");
   const wheel = $("reels");
@@ -30,6 +40,7 @@ export function reelReveal(
     delete frame.dataset.chance;
     delete frame.dataset.jackpot;
     delete frame.dataset.revealPaused;
+    delete frame.dataset.judging;
     frame.classList.remove("flash");
     wheel.removeAttribute("aria-busy");
   }
@@ -91,6 +102,7 @@ export function reelReveal(
           plan.map(({ end }) => end),
           cue,
         ),
+      glassOff: clearLightGuide,
       release: () => {
         if (cue === "chance") stopSample("reveal");
         release();
@@ -101,6 +113,12 @@ export function reelReveal(
       },
     });
     light(cue, onset);
+    animateStrips(from, plan);
+  }
+  function animateStrips(
+    from: number[],
+    plan: ReturnType<typeof reverseMoves>,
+  ) {
     reels.forEach((reel, i) => {
       const { cells, frames, duration } = plan[i];
       const strip = makeStrip(i, from[i], cells);
@@ -109,8 +127,57 @@ export function reelReveal(
       reel.replaceChildren(strip);
       moves.push(strip.animate(frames, { duration, fill: "both" }));
     });
-    const elapsed = clock.elapsed();
+    const elapsed = clock?.elapsed();
     if (elapsed) for (const move of moves) move.currentTime = elapsed;
+  }
+  function lockSevens(kind: JudgeKind, to: number[]) {
+    clearMoves();
+    stopSample("reveal");
+    playSample("reelStop");
+    frame.dataset.reveal = "seven";
+    frame.dataset.seven = kind;
+    reels.forEach((reel, i) => {
+      const strip = makeStrip(i, to[i], 0);
+      for (const row of winningRows(kind, false, i))
+        strip.children[row + 1].classList.add("hit-lit");
+      reel.dataset.id = String(to[i]);
+      reel.classList.add("paid");
+      reel.replaceChildren(strip);
+    });
+    update();
+  }
+  function seven(from: number[], kind: JudgeKind) {
+    if (motion.matches || clock) return;
+    const onset = performance.now();
+    const plan = sevenMoves(from, kind);
+    const landing = sevenLanding[kind];
+    wheel.setAttribute("aria-busy", "true");
+    frame.dataset.reveal = "align";
+    frame.toggleAttribute("data-judging", true);
+    playSample("reveal");
+    clock = reelClock(onset, [
+      [
+        landing,
+        () =>
+          lockSevens(
+            kind,
+            plan.map(({ end }) => end),
+          ),
+      ],
+      [
+        landing + sevenHold,
+        () => {
+          reset();
+          resume();
+        },
+      ],
+    ]);
+    animateStrips(from, plan);
+  }
+  // Only a landing or a restored result may light the static payline.
+  function showSeven(kind?: JudgeKind) {
+    if (kind && frame.dataset.reveal !== "align") frame.dataset.seven = kind;
+    else delete frame.dataset.seven;
   }
   motion.addEventListener("change", () => {
     // Prefer a still frame without unlocking the reels early.
@@ -121,10 +188,15 @@ export function reelReveal(
     }
   });
   return {
+    get turning() {
+      return frame.dataset.reveal === "align";
+    },
     get active() {
       return !!clock;
     },
     start,
+    seven,
+    showSeven,
     cancel,
     pause,
   };

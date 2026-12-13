@@ -1,3 +1,4 @@
+import { startAmount, startBlueTurn, stopBlueTurn } from "./bonus-amount.ts";
 import { enterParkPreview, type ParkPreset } from "./park.ts";
 import { isPracticeFlag, presetCue } from "./practice.ts";
 import { debugBuild } from "../build.ts";
@@ -11,7 +12,7 @@ import type {
   RushDraw,
   GameState,
 } from "./types.ts";
-import { beforeStop, afterStop } from "./counters.ts";
+import { beforeStop, afterStop, countPushRound } from "./counters.ts";
 import { currentLegend, rollLegend } from "./legend.ts";
 import { nextCeiling, direct, normalDraw, commonBell } from "./normal.ts";
 import { readyForFinale } from "./results.ts";
@@ -58,6 +59,9 @@ export function initial(): GameState {
     bonusNotice: null,
     bonusProgress: null,
     bonusResult: null,
+    judge: null,
+    amount: null,
+    amountResult: null,
     replay: false,
     pay: 0,
     spin: null,
@@ -150,8 +154,18 @@ function resultCenters(role: Role, rng: Random) {
   const id = roles[role][2] ?? 0;
   return [id, id, id];
 }
+function exclusive(s: GameState) {
+  return s.judge?.step === "ready" || s.amount?.kind === "double";
+}
 export function maxBet(s: GameState) {
-  if (s.spin || s.bet || s.replay || s.coins < 3 || (s.attack && !s.verdict))
+  if (
+    s.spin ||
+    exclusive(s) ||
+    s.bet ||
+    s.replay ||
+    s.coins < 3 ||
+    (s.attack && !s.verdict)
+  )
     return false;
   s.bet = true;
   s.coins -= 3;
@@ -167,14 +181,20 @@ export function start(
 ) {
   if (
     s.spin ||
+    exclusive(s) ||
     (s.attack && !s.verdict) ||
     (!s.bet && !s.replay && s.coins < 3)
   )
     return false;
   if (!debugBuild) s.setting = defaultSetting;
   if (s.legacyUpgrade) finishLegacyDraw(s, rng());
-  const czPreset = debugBuild ? takeCZ(s) : undefined;
-  const force = debugBuild && isFlag(requested) ? requested : "";
+  const reserved = !!s.judge || !!s.amount;
+  const czPreset = debugBuild && !reserved ? takeCZ(s) : undefined;
+  const allowed =
+    !reserved ||
+    requested === "common" ||
+    (isRole(requested) && !isBonus(requested));
+  const force = debugBuild && allowed && isFlag(requested) ? requested : "";
   const origin = force === "park" ? enterParkPreview(s, parkPreset) : undefined;
   const betCost = s.replay ? 0 : 3;
   if (!s.replay && !s.bet) {
@@ -192,13 +212,38 @@ export function start(
   s.lastRole = "";
   const verdict = beginReels(s);
   s.bonusResult = null;
+  s.amountResult = null;
+  if (s.judge?.step === "seven") {
+    const { kind, middle } = s.judge;
+    s.judge = null;
+    if (kind === "double" || kind === "blue") {
+      startAmount(s, kind, rng, kind === "double" && middle ? 350 : 100);
+      if (kind === "double") {
+        showVerdict(s, null);
+        countPushRound(s, betCost);
+        recordGraph(s);
+        return true;
+      }
+    }
+  } else if (s.judge && !verdict) s.judge.step = "live";
   showVerdict(s, verdict);
   if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
   if (force || czPreset) s.forced++;
   let revive = false;
-  let role = force && isRole(force) ? force : draw(s.mode, rng());
+  const blueTurn = s.amount?.kind === "blue";
+  const deciding = blueTurn || !!s.judge;
+  let role =
+    force && isRole(force) ? force : draw(blueTurn ? "rush" : s.mode, rng());
   let event: Outcome, rush: RushDraw | null | undefined;
-  if (force && !isRole(force)) {
+  if (deciding) {
+    if (force === "common") role = "bell";
+    event = "";
+  } else if (force === "common" && s.mode === "rush") {
+    // A forced common bell still advances an in-progress ST story.
+    role = "bell";
+    rush = rushDraw(s, role, rng);
+    event = rush?.event ?? "";
+  } else if (force && !isRole(force)) {
     switch (force) {
       case "countdown":
         event = "double";
@@ -237,10 +282,11 @@ export function start(
     if (event === "legend" && s.mode !== "extra") role = "premium";
     else if (isBonus(event) && !rush?.final) role = event;
   }
+  const common =
+    force === "common" ||
+    (blueTurn && !force && role === "bell" && commonBell(s, rng));
   const nav =
-    (s.mode === "bonus" || s.mode === "legend") &&
-    role === "bell" &&
-    force !== "common"
+    (s.mode === "bonus" || s.mode === "legend") && role === "bell" && !common
       ? orders[Math.floor(rng() * 6)]
       : null;
   const track =
@@ -268,6 +314,7 @@ export function start(
       () => draw("bonus", rng()),
     ),
     points:
+      !deciding &&
       s.mode === "bonus" &&
       !currentLegend(s) &&
       s.bonusType !== "opening" &&
@@ -276,6 +323,11 @@ export function start(
         : null,
   };
   if (verdict) s.spin.verdict = verdict;
+  if (deciding) {
+    if (common) s.spin.common = true;
+    if (blueTurn) startBlueTurn(s, s.spin, rng);
+    return true;
+  }
   if (event === "boost") {
     s.spin.boost = 32;
     s.spin.secret = false;
@@ -304,6 +356,7 @@ export function start(
   if (
     !force &&
     !event &&
+    !rush?.right &&
     !s.upper &&
     (s.upperTicket || role === "middleCherry") &&
     ((s.mode === "rush" && (s.left === 1 || s.phase === "st") && !rush?.hold) ||
@@ -335,6 +388,7 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   s.attack = null;
   land(s, i, elapsed);
   spin.stopped.push(i);
+  if (s.amount?.kind === "blue") stopBlueTurn(s, spin);
   if (spin.stopped.length !== 3) return true;
   s.lastRole = completeReels(s, spin);
   s.spin = null;
@@ -349,23 +403,34 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   if (
     challenge?.story &&
     s.verdict &&
-    (s.verdict.won ? isBonus(s.verdict.kind) : s.verdict.kind === "hold")
+    (s.verdict.won
+      ? s.verdict.kind === "judge" || isBonus(s.verdict.kind)
+      : s.verdict.kind === "hold")
   ) {
     s.verdict.story = challenge.story;
     if (challenge.guaranteed) s.verdict.guaranteed = true;
   }
   settleBonus(s, spin, bonus);
   afterStop(s, result);
-  if (s.lastClip) s.movies[s.lastClip] = (s.movies[s.lastClip] || 0) + 1;
+  if (s.lastClip && !s.judge)
+    s.movies[s.lastClip] = (s.movies[s.lastClip] || 0) + 1;
+  recordGraph(s);
+  return true;
+}
+function recordGraph(s: GameState) {
   if (s.games % 10 === 0) {
     s.graph.push(s.coins - 500 - s.loan);
     if (s.graph.length > 201) s.graph.shift();
   }
-  return true;
 }
 export function broke(s: GameState) {
   return (
-    !s.spin && !s.bet && (!s.attack || !!s.verdict) && !s.replay && s.coins < 3
+    !s.spin &&
+    !exclusive(s) &&
+    !s.bet &&
+    (!s.attack || !!s.verdict) &&
+    !s.replay &&
+    s.coins < 3
   );
 }
 export function borrow(s: GameState) {

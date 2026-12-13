@@ -15,7 +15,7 @@ const captions = {
     "和楽器セッション失敗",
     "太鼓の音、遠くなっちゃったね。",
   ],
-  hold: ["STチャンス", "チャレンジ失敗", "次の一音で合わせよう！"],
+  hold: ["演奏結果", "チャレンジ失敗", "次の一音で合わせよう！"],
 } as const;
 let visible: { verdict: Verdict; layer: HTMLElement } | undefined;
 

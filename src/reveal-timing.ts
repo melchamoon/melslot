@@ -1,5 +1,10 @@
-import { revealDistance, revealPositions, stopCount } from "./engine/reels.ts";
-import type { GameState } from "./engine/types.ts";
+import {
+  revealDistance,
+  revealPositions,
+  sevenPositions,
+  stopCount,
+} from "./engine/reels.ts";
+import type { GameState, JudgeKind } from "./engine/types.ts";
 
 export type Reveal = "session" | "bonus" | "chance";
 export const jackpotRise = 2000;
@@ -10,6 +15,8 @@ const lengths = { intro: 20, main: 50, st: 10 } as const;
 export function leverAccent(s: GameState) {
   if (!s.spin || s.spin.stopped.length) return undefined;
   if (s.bonusNotice) return "jackpot";
+  // LIVE JUDGE borrows the ST state without opening a fresh set.
+  if (s.judge) return undefined;
   if (s.mode === "rush" && !s.hold && s.phase && s.left === lengths[s.phase])
     return "stEntry";
   return undefined;
@@ -19,20 +26,53 @@ function shift(cells: number) {
   return "translateY(" + (-100 * cells) / 3 + "%)";
 }
 
-// Keep the bonus moving all the way to the attack. A short pickup and
-// a sustained reverse spin precede the last braking tooth on all 3 reels.
-function jackpotMotion(cells: number) {
-  return [
-    { transform: shift(0), easing: "cubic-bezier(.42,.03,.73,.51)" },
-    { transform: shift(cells * 0.075), offset: 0.12 },
+// Keep the audio timestamps fixed and fit extra whole turns into the
+// existing time. Speeds below are in cells per animation, not cells/ms.
+const reverseRate = 1.5;
+
+// The initial pickup and final brake both integrate to half the cruise
+// speed. Their duration absorbs the rounding to a whole number of laps.
+function motion(
+  cells: number,
+  wraps: number,
+  oldCruise: number,
+  rebound: number,
+  settle: number,
+) {
+  const speed = oldCruise * reverseRate;
+  const travel = cells + wraps * stopCount;
+  const peak = 1 - settle;
+  const ramp = peak - (travel + rebound) / speed;
+  const runIn = (speed * ramp) / 2;
+  const frames = [
     {
-      transform: shift(cells * 0.88),
-      offset: 0.81,
-      easing: "cubic-bezier(.23,.4,.54,.72)",
+      transform: shift(0),
+      offset: 0,
+      easing: "cubic-bezier(.333333,0,.666667,.333333)",
     },
-    { transform: shift(cells - 1), offset: 0.967 },
-    { transform: shift(cells) },
+    { transform: shift(runIn), offset: ramp, easing: "linear" },
   ];
+
+  // Pairs of identical windows at equal timestamps keep the blue strips
+  // bounded at 39 + 4 cells even at over twenty turns per reveal.
+  for (let lap = 1; lap <= wraps; lap++) {
+    const offset = ramp + (lap * stopCount - runIn) / speed;
+    frames.push(
+      { offset, transform: shift(stopCount), easing: "linear" },
+      { offset, transform: shift(0), easing: "linear" },
+    );
+  }
+  frames.push(
+    {
+      offset: peak - ramp,
+      transform: shift(cells + rebound - runIn),
+      easing: "cubic-bezier(.333333,.666667,.666667,1)",
+    },
+    { offset: peak, transform: shift(cells + rebound), easing: "ease-out" },
+  );
+  if (settle)
+    frames.push({ offset: 1, transform: shift(cells), easing: "linear" });
+  return { cells, travel, frames };
 }
 
 export function reverseMoves(from: number[], cue: Reveal) {
@@ -40,21 +80,39 @@ export function reverseMoves(from: number[], cue: Reveal) {
   return revealPositions().map((end, i) => {
     const distance = revealDistance(from[i], end);
     if (cue === "bonus") {
-      // An extra lap keeps the longer rise brisk without replacing symbols.
-      const cells = distance + stopCount;
+      const previous = distance + stopCount;
+      const cruise = (previous * (0.88 - 0.075)) / (0.81 - 0.12);
       return {
         end,
-        cells,
         duration: jackpotRise,
-        frames: jackpotMotion(cells),
+        ...motion(previous + stopCount, 0, cruise, 0, 0),
       };
     }
-    // The ordinary reveal keeps its stagger and small mechanical rebound.
-    const frames = [
-      { transform: shift(0), easing: "cubic-bezier(.25,.07,.64,.94)" },
-      { transform: shift(distance + 0.048), offset: 0.9 },
-      { transform: shift(distance) },
-    ];
-    return { end, cells: distance, duration: 820 + rank[i] * 90, frames };
+    // The old session curve had no straight section. Use dy/dx at t=.5
+    // of cubic-bezier(.25,.07,.64,.94), before its 10% settling period.
+    const cruise = ((distance + 0.048) * (1.87 / 1.39)) / 0.9;
+    return {
+      end,
+      duration: 820 + rank[i] * 90,
+      ...motion(distance + stopCount, 0, cruise, 0.048, 0.04),
+    };
+  });
+}
+
+export const sevenLanding = { bonus: 1300, double: 1650, blue: 3250 };
+export const sevenHold = 620;
+const laps = { bonus: 1, double: 2, blue: 12 };
+
+export function sevenMoves(from: number[], kind: JudgeKind) {
+  return sevenPositions(kind).map((end, i) => {
+    const cells = revealDistance(from[i], end);
+    const previous = cells + laps[kind] * stopCount;
+    const cruise = previous + 16;
+    const extra = Math.round((previous * (reverseRate - 1)) / stopCount);
+    return {
+      end,
+      duration: sevenLanding[kind],
+      ...motion(cells, laps[kind] + extra, cruise, 0.06, 0.7 / cruise),
+    };
   });
 }

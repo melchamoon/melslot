@@ -1,3 +1,4 @@
+import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
 import { forceNext } from "./debug.ts";
@@ -109,7 +110,7 @@ async function reverseTravel(page: Page, jackpot = false) {
       motion.currentTime = 0;
       const start = strip.getBoundingClientRect();
       let covered = true;
-      const cells = [0, 0.25, 0.5, 0.75, 0.9, 1].map((time) => {
+      const cells = [0, 0.25, 0.5, 0.75, 0.96, 1].map((time) => {
         motion.currentTime = duration * time;
         const last = strip.lastElementChild!.getBoundingClientRect();
         const top = strip.getBoundingClientRect().top;
@@ -134,8 +135,8 @@ async function reverseTravel(page: Page, jackpot = false) {
       expect(rebound).toBeLessThan(end);
     } else expect(rebound).toBeGreaterThan(end);
     expect(end).toBeCloseTo(length - 4, 1);
-    expect(Math.round(end)).toBeGreaterThanOrEqual(jackpot ? 40 : 20);
-    expect(Math.round(end)).toBeLessThan(jackpot ? 60 : 40);
+    expect(Math.round(end)).toBeGreaterThanOrEqual(jackpot ? 60 : 40);
+    expect(Math.round(end)).toBeLessThan(jackpot ? 80 : 60);
   }
 }
 
@@ -198,7 +199,10 @@ test("CZは次のレバーだけで中段に3つの花。MAX BETと途中の停�
     verdict: null,
     spin: { stopped: [], forced: true, verdict: prior.verdict },
   });
-  await page.clock.fastForward(1869);
+  await page.clock.fastForward(2000);
+  await expect(page.locator(".light-guide")).toHaveCount(0);
+  await expect(frame).toHaveClass(/flash/);
+  await page.clock.fastForward(499);
   await expect(frame).toHaveAttribute("data-reveal", "session");
   await page.clock.fastForward(1);
   await expect(frame).toHaveAttribute("data-reveal", "release");
@@ -252,7 +256,11 @@ for (const [flag, color] of [
       await expect(page.locator(".light-guide")).toBeVisible();
       expect(await centers(page)).toEqual(["7", "7", "7"]);
       await expect(page.locator("#awardArt")).toBeHidden();
-      await page.clock.fastForward(870);
+      await page.clock.fastForward(1000);
+      await expect(page.locator(".light-guide")).toHaveCount(0);
+      await page.clock.fastForward(1499);
+      await expect(frame).toHaveAttribute("data-reveal", "session");
+      await page.clock.fastForward(1);
       await expect(page.locator(".frame")).toHaveAttribute(
         "data-reveal",
         "release",
@@ -306,7 +314,7 @@ test("予告中のメニューは無効。終了後の開閉や再読込でも�
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
   const spin = await read(page);
   await expect(page.locator("#menu")).toBeDisabled();
-  await page.clock.runFor(3000);
+  await finishReveal(page, "paused");
   await expect(page.locator(".spinning")).toHaveCount(3);
   await page.click("#menu");
   await page.click("#ok");

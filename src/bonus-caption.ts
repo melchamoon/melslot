@@ -1,6 +1,7 @@
 import type { BonusNotice, Clip } from "./engine/types.ts";
 
 const captions = {
+  judge: "LIVE JUDGE",
   opening: "プロローグBONUS",
   bonus: "BIG BONUS",
   double: "W BONUS",

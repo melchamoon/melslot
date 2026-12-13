@@ -1,0 +1,293 @@
+import type { Page } from "@playwright/test";
+import { initial } from "../src/engine/game.ts";
+import type { GameState } from "../src/engine/types.ts";
+import { forceDetails, forceNext } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+
+function read(page: Page): Promise<GameState> {
+  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+}
+const pull = (page: Page) => page.click("#lowerPanel");
+async function stop(page: Page, keys = "213") {
+  for (const key of keys) await page.keyboard.press(key);
+}
+const panel = "#judgeView";
+const step = (page: Page, name: string) =>
+  expect(page.locator(panel)).toHaveAttribute("data-step", name);
+const amount = (page: Page, n: number) =>
+  expect(page.locator(".judge-value")).toHaveText(String(n));
+const budget = (s: GameState) => [
+  s.games,
+  s.totalIn,
+  s.totalOut,
+  s.coins,
+  s.replay,
+  s.bet,
+];
+
+test.beforeEach(async ({ page }) => {
+  const now = Date.UTC(2026, 1, 1);
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
+  await page.goto("/");
+  await page.click("#menu");
+  await page.selectOption("#moviesMode", "off");
+  await page.click("#ok");
+});
+async function live(page: Page, settings: Record<string, string>) {
+  await forceDetails(page, "judge", settings);
+  await pull(page);
+  await stop(page);
+  await pull(page);
+  const art = page.locator("#awardArt[data-confirmed][data-kind=judge]");
+  await expect(art).toContainText("ボーナス確定");
+  await expect(art).toContainText("NEXT　LIVE JUDGE");
+  await expect(art.locator('img[src*="7-"]')).toHaveCount(0);
+  await expect(page.locator("#skills")).toBeHidden();
+  await expect(page.locator("#attack")).toBeHidden();
+  await expect(page.locator("#bonusOrder")).toBeHidden();
+  expect((await read(page)).judge?.kind).toBeUndefined();
+  await stop(page);
+  await pull(page);
+  await step(page, "live");
+  await expect(page.locator(panel)).toHaveAttribute("data-stops", "0");
+}
+async function seven(page: Page, settings: Record<string, string>) {
+  await live(page, settings);
+  await stop(page);
+  await step(page, "ready");
+  const before = await read(page);
+  expect(before.judge?.kind).toBeUndefined();
+  await pull(page);
+  await step(page, "seven");
+  const type = page.locator(panel);
+  await expect(type).toHaveAttribute("data-kind", settings.kind);
+  await expect(type.locator(".judge-sevens img")).toHaveCount(
+    settings.kind === "double" ? 2 : 1,
+  );
+  expect(budget(await read(page))).toEqual(budget(before));
+}
+test("途中復帰・二重押し・別タブでも決定レバーまで種類を出さず、BETを増やさない", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await live(page, { kind: "bonus" });
+  await stop(page, "33");
+  const first = await read(page);
+  await page.reload();
+  await step(page, "live");
+  await expect(page.locator(panel)).toHaveAttribute("data-stops", "1");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  expect((await read(page)).spin).toEqual(first.spin);
+  await stop(page, "12");
+  await step(page, "ready");
+  await expect(
+    page.locator("#judgeView[data-kind],.judge-sevens img"),
+  ).toHaveCount(0);
+  await expect(page.locator(".judge-title")).toHaveText("LIVE JUDGE");
+  await page.click("#menu");
+  await page.check("#manualBet");
+  await page.click("#ok");
+  const before = await read(page);
+  expect(before.judge?.kind).toBeUndefined();
+  const other = await context.newPage();
+  await other.goto("/");
+  await step(other, "ready");
+  await page.bringToFront();
+  await pull(page);
+  await step(page, "seven");
+  await step(other, "seven");
+  await expect(other.locator(".judge-title")).toHaveText("BIG BONUS");
+  await expect(other.locator(".judge-sevens img[alt=赤7]")).toHaveCount(1);
+  await expect(other.locator(".judge-title")).toBeInViewport({ ratio: 1 });
+  expect(budget(await read(other))).toEqual(budget(before));
+  await other.bringToFront();
+  await pull(other);
+  await expect(other.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "lever",
+  );
+  await step(page, "seven");
+  expect((await read(page)).coins).toBe(before.coins - 3);
+  await other.close();
+  await page.bringToFront();
+  await pull(page);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  expect((await read(page)).coins).toBe(before.coins - 3);
+});
+
+test("Wは押した時だけ増え、長押しの場外中断と復帰を挟んでも端数まで1回だけ払出を予約", async ({
+  page,
+}) => {
+  await seven(page, { kind: "double", fixed: "fixed", target: "253" });
+  await expect(page.locator(".judge-title")).toHaveText("W BONUS");
+  await pull(page);
+  await step(page, "amount");
+  const a = await read(page);
+  const push = page.locator("#amountPush");
+  await expect(push).toBeVisible();
+  await amount(page, 0);
+  await push.click();
+  await amount(page, 10);
+  await push.hover();
+  await page.mouse.down();
+  await page.clock.runFor(350);
+  await amount(page, 40);
+  await page.mouse.move(1, 1);
+  await page.clock.runFor(500);
+  await page.mouse.up();
+  await amount(page, 40);
+  await push.hover();
+  await page.mouse.down();
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await page.clock.runFor(500);
+  await page.mouse.up();
+  await amount(page, 50);
+  await page.reload();
+  await amount(page, 50);
+  await page.click("#menu");
+  await stop(page, "132");
+  await page.click("#ok");
+  await amount(page, 50);
+  await push.hover();
+  await page.mouse.down();
+  await page.clock.runFor(3000);
+  await page.mouse.up();
+  await step(page, "result");
+  await amount(page, 253);
+  await expect(push).toBeHidden();
+  const settled = await read(page);
+  expect(budget(settled)).toEqual(budget(a));
+  expect(settled).toMatchObject({
+    left: 253,
+    amount: null,
+    amountResult: { kind: "double", value: 253 },
+  });
+  await page.reload();
+  await amount(page, 253);
+  await pull(page);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  expect((await read(page)).amountResult).toBeNull();
+});
+
+for (const outcome of ["bell", "cross", "common", "replay"]) {
+  test("青7の4加算と300枚判定を内部役で分ける " + outcome, async ({ page }) => {
+    await seven(page, {
+      kind: "blue",
+      outcome,
+      lever: "5",
+      first: "10",
+      second: "25",
+      third: "50",
+    });
+    await expect(page.locator(".judge-title")).toHaveText("BLUE BONUS");
+    const base = outcome === "cross" ? 295 : 300;
+    await pull(page);
+    await step(page, "amount");
+    const hits = page.locator(".judge-hits i.lit");
+    await expect(hits).toHaveText(["＋5"]);
+    await amount(page, base + 5);
+    if (outcome === "bell" || outcome === "cross")
+      await expect(page.locator("#bonusOrder")).toBeVisible();
+    else await expect(page.locator("#bonusOrder")).toBeHidden();
+    await stop(page, "33");
+    await expect(hits).toHaveText(["＋5", "＋10"]);
+    await amount(page, base + 15);
+    await page.reload();
+    await amount(page, base + 15);
+    await stop(page, "1");
+    await expect(hits).toHaveText(["＋5", "＋10", "＋25"]);
+    await amount(page, base + 40);
+    await stop(page, "2");
+    const value = base + 90;
+    await amount(page, value);
+    if (outcome === "bell") {
+      await step(page, "result");
+      await expect(page.locator(".judge-add")).toHaveText("＋50");
+      expect((await read(page)).amountResult).toMatchObject({
+        kind: "blue",
+        value,
+      });
+      return;
+    }
+    await step(page, "amount");
+    await expect(hits).toHaveText(["＋5", "＋10", "＋25", "＋50"]);
+    const saved = await read(page);
+    expect(saved.amount).toMatchObject({
+      kind: "blue",
+      value,
+      step: 4,
+      done: false,
+    });
+    await forceNext(page, "miss");
+    await pull(page);
+    expect((await read(page)).totalIn).toBe(
+      saved.totalIn + (outcome === "replay" ? 0 : 3),
+    );
+    await stop(page);
+    await step(page, "result");
+    await amount(page, value + 200);
+    expect((await read(page)).amountResult?.value).toBe(value + 200);
+  });
+}
+test("残高0でも種類判定を完了し、次の枚数決定ゲームから500枚を借りて1回だけ賭ける", async ({
+  page,
+}) => {
+  await page.evaluate(
+    (s) =>
+      localStorage.setItem("melslot.v1", JSON.stringify({ s, sound: false })),
+    { ...initial(), moviesMode: "off", coins: 9 },
+  );
+  await page.reload();
+  await seven(page, { kind: "double" });
+  expect(await read(page)).toMatchObject({ coins: 0, games: 3, loan: 0 });
+  await pull(page);
+  await expect(page.locator("#borrow")).toBeVisible();
+  await page.click("#borrow");
+  await step(page, "seven");
+  await pull(page);
+  await step(page, "amount");
+  expect(await read(page)).toMatchObject({
+    coins: 497,
+    loan: 500,
+    totalIn: 12,
+    games: 4,
+  });
+});
+
+test("同じベルでも汎用の確定札とLIVE JUDGEはナビなし。赤7の消化開始から初めて3つのナビが出る", async ({
+  page,
+}) => {
+  await forceDetails(page, "judge", { kind: "bonus" });
+  await pull(page);
+  await stop(page);
+  for (const confirmed of [true, false]) {
+    await forceNext(page, "bell");
+    await pull(page);
+    if (confirmed)
+      await expect(
+        page.locator("#awardArt[data-confirmed][data-kind=judge]"),
+      ).toBeVisible();
+    else await step(page, "live");
+    expect((await read(page)).spin).toMatchObject({ role: "bell", nav: null });
+    await expect(
+      page.locator(
+        "#bonusOrder:visible,.stops [data-nav],#bonusStart,#encoreStart",
+      ),
+    ).toHaveCount(0);
+    await stop(page);
+  }
+  await pull(page);
+  await step(page, "seven");
+  await forceNext(page, "bell");
+  await pull(page);
+  await expect(page.locator("#judgeView")).toBeHidden();
+  await expect(page.locator("#bonusOrder > span:visible")).toHaveCount(3);
+  await expect(page.locator(".stops button[data-nav]")).toHaveCount(3);
+  await stop(page, "321");
+  expect((await read(page)).pay).toBe(15);
+});

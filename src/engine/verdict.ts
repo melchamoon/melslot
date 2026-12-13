@@ -15,7 +15,8 @@ export function isBonusNotice(
 ): verdict is BonusNotice {
   return (
     !!verdict?.won &&
-    (verdict.kind === "opening" ||
+    (verdict.kind === "judge" ||
+      verdict.kind === "opening" ||
       verdict.kind === "legend" ||
       isBonus(verdict.kind))
   );
@@ -37,6 +38,7 @@ export function finalContest(s: GameState, spin: Spin): Contest | null {
 
 export function checkedAward(kind: Win["kind"], clip: Clip | ""): Win | null {
   if (
+    (kind === "judge" && clip === "bonus") ||
     (clip === "session" && ["cz", "high", "extra"].includes(kind)) ||
     ((kind === "opening" || kind === "upper") && clip === "live") ||
     (kind === "legend" && (clip === "legend" || clip === "finale")) ||
@@ -52,6 +54,8 @@ export function checkedAward(kind: Win["kind"], clip: Clip | ""): Win | null {
 // one-shot clip excludes ongoing bonus games, RUSH returns and opening teasers.
 export function winningVerdict(s: GameState): Win | null {
   const { mode, bonusType, lastClip: clip } = s;
+  if (mode === "rush" && s.judge?.step === "win")
+    return checkedAward("judge", clip);
   if (mode === "rush" && s.upper) return checkedAward("upper", clip);
   if (mode === "cz") return checkedAward(s.high ? "high" : "cz", clip);
   if (mode === "extra" || mode === "legend") return checkedAward(mode, clip);
@@ -93,7 +97,7 @@ function readVerdict(value: Verdict | null | undefined): Verdict | null {
     return { won, kind };
   if (!won || typeof value.clip !== "string") return null;
   const win = checkedAward(kind, value.clip);
-  if (win && isBonus(kind) && isHoldStory(value.story)) {
+  if (win && (kind === "judge" || isBonus(kind)) && isHoldStory(value.story)) {
     win.story = value.story;
     if (win.story === "unison" && value.guaranteed === true)
       win.guaranteed = true;

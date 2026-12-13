@@ -16,6 +16,7 @@ declare global {
       reveal: number;
       jackpot: number[];
     };
+    awardFlash: () => { afterglow: boolean; release: number };
     awardNotes: () => {
       session: number;
       bonus: number;
@@ -46,6 +47,8 @@ function observeAwards() {
     jackpot: [] as number[],
   };
   window.bonusStart = () => timing;
+  const flash = { afterglow: false, release: 0 };
+  window.awardFlash = () => flash;
   let plate: Element | null = null;
   new MutationObserver(() => {
     const frame = document.querySelector(".frame[data-jackpot]");
@@ -55,6 +58,14 @@ function observeAwards() {
       timing.align = performance.now();
       plate = document.querySelector(".lcd > .light-guide[data-tone=rainbow]");
     }
+    if (phase === "session" && timing.landed && plate && !plate.isConnected) {
+      flash.afterglow ||=
+        frame.classList.contains("flash") &&
+        frame.querySelectorAll(".hit-lit").length === 3 &&
+        !document.querySelector("#awardArt:not([hidden]),.spinning");
+    }
+    if (phase === "release" && !flash.release)
+      flash.release = performance.now();
     if (!timing.landed && phase === "session") {
       // Record the same frame as the landing time. A later Playwright
       // round trip may run after the three-second signal has cleared.
@@ -284,7 +295,16 @@ for (const [view, label] of [
         expect(fresh.align).toBe(0);
         expect(fresh.landed).toBe(0);
       }
-      await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+      await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible({
+        timeout: 6500,
+      });
+      const flash = await page.evaluate(() => window.awardFlash());
+      if (guide) {
+        expect(flash.afterglow).toBe(true);
+        const release = flash.release - (fresh.jackpot[0] + fresh.peak + 2500);
+        expect(release).toBeGreaterThanOrEqual(-80);
+        expect(release).toBeLessThan(375);
+      } else expect(flash).toEqual({ afterglow: false, release: 0 });
       await expect(page.locator(".spinning")).toHaveCount(3);
       await expect(page.locator(".light-guide")).toHaveCount(0);
       await page.click("#lowerPanel");

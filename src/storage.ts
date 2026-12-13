@@ -1,3 +1,6 @@
+import { validAmount } from "./engine/bonus-amount.ts";
+import { validJudge } from "./engine/live-judge.ts";
+import { validStoryRight } from "./engine/judge-right.ts";
 import { debugBuild } from "./build.ts";
 import { debugPreferences } from "./debug/preferences.ts";
 import { lockCabinet } from "./release.ts";
@@ -162,6 +165,11 @@ function validRoll(roll: Spin) {
     (!rush ||
       (record(rush) &&
         validHold(rush.hold) &&
+        (rush.right === undefined ||
+          (rush.final === true &&
+            !rush.event &&
+            !rush.hold &&
+            validStoryRight(rush.right))) &&
         (rush.up == null || typeof rush.up === "boolean") &&
         (rush.final == null || typeof rush.final === "boolean") &&
         (rush.event === undefined ||
@@ -176,6 +184,7 @@ function validRoll(roll: Spin) {
         "cz",
         "top",
         "hold",
+        "judge",
         "prelude",
         "legend",
         "finale",
@@ -314,6 +323,13 @@ function normalize(saved: Snapshot): Snapshot {
     throw Error("invalid rewards");
   s.message = typeof s.message === "string" ? savedMessage(s.message) : "";
   if (typeof s.lastClip !== "string") s.lastClip = "";
+  if (
+    !s.judge &&
+    (s.verdict?.kind === "judge" ||
+      s.bonusNotice?.kind === "judge" ||
+      s.spin?.verdict?.kind === "judge")
+  )
+    throw Error("missing live judge");
   restoreVerdict(s, saved.s);
   for (const name of [
     "returning",
@@ -451,6 +467,7 @@ function normalize(saved: Snapshot): Snapshot {
   restoreStory(s);
   restoreEarnedV(s);
   restoreBonus(s, saved.s);
+  if (!validJudge(s) || !validAmount(s)) throw Error("invalid live judge");
   restoreScene(s, saved.s.scene);
   const levels: Partial<Levels> = {};
   for (const k of ["fx", "music"] as const) {
@@ -464,8 +481,10 @@ function normalize(saved: Snapshot): Snapshot {
     ...(debugBuild ? { debug: debugPreferences(saved) } : {}),
   };
 }
-export function restore(store: Pick<Storage, "getItem">) {
-  const raw = store.getItem(key);
+export function restore(
+  store: Pick<Storage, "getItem">,
+  raw = store.getItem(key),
+) {
   if (!raw && !store.getItem(fallback)) return null;
   try {
     return decode(raw);
@@ -483,6 +502,7 @@ export function persist(store: Pick<Storage, "setItem">, data: Snapshot) {
   } catch {
     /* The primary write succeeded. */
   }
+  return raw;
 }
 
 export function writeTransfer(snapshot: Snapshot) {

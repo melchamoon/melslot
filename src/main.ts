@@ -5,12 +5,15 @@ import { setupDebug } from "./debug/menu.ts";
 import { cancelAwardView, lightAward, showAward } from "./award-view.ts";
 import { liveStart, syncLiveEntry } from "./live-entry.ts";
 import { showBonusResult } from "./bonus-result.ts";
-import { bonusStart, syncBonusStart } from "./bonus-start.ts";
+import { bonusStart, openingAward, syncBonusStart } from "./bonus-start.ts";
 import { showFailure } from "./failure.ts";
 import { showSuspense } from "./suspense.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
-import { practiceDisplay } from "./engine/practice.ts";
-import { payoutCue, signalFor } from "./engine/signal.ts";
+import { cabinetReadout } from "./cabinet-readout.ts";
+import { payoutCue } from "./engine/signal.ts";
+import { decideJudge } from "./engine/live-judge.ts";
+import { pushAmount } from "./engine/bonus-amount.ts";
+import { bindAmountPush } from "./amount-push.ts";
 import { alignsReels } from "./engine/verdict.ts";
 import { enteringStory } from "./engine/hold-story.ts";
 import { clearLightGuide } from "./light-guide.ts";
@@ -38,8 +41,7 @@ import { drawReel, installReels, reelTime } from "./reel-view.ts";
 import { restore, persist, key } from "./storage.ts";
 import { scoreTap } from "./rhythm.ts";
 import { settings, showStats } from "./panels.ts";
-import { locations, screenPlace } from "./story.ts";
-import { practiceStage, practiceCount } from "./practice-scene.ts";
+import { screenPlace } from "./story.ts";
 import {
   pick,
   beginBonusFanfare,
@@ -96,10 +98,16 @@ function bonusSound(fresh: boolean) {
   else if (s.bonusNotice) beginBonusFanfare(fresh, "notice");
   else endBonusFanfare(fresh);
 }
-function load() {
+// Track the exact primary record seen by this tab. A failed write must
+// not make the old on-disk state look like another player's new input.
+let lastRecord: string | null = null;
+function load(onlyChanged = false) {
   try {
-    const saved = restore(localStorage);
-    if (!saved) return false;
+    const raw = localStorage.getItem(key);
+    if (onlyChanged && (!raw || raw === lastRecord)) return false;
+    const saved = restore(localStorage, raw);
+    if (!saved || (onlyChanged && saved.recovered)) return false;
+    lastRecord = raw;
     ({ s, sound } = saved);
     bonusSound(false);
     debug?.restore(saved.debug);
@@ -120,13 +128,13 @@ function snapshot(): Snapshot {
 }
 function save() {
   try {
-    persist(localStorage, snapshot());
+    lastRecord = persist(localStorage, snapshot());
   } catch {
     warn("保存できません。この画面でのみ遊べます。");
   }
 }
-window.addEventListener("storage", (e) => {
-  if (e.key !== key || !load()) return;
+function syncOtherTab(onlyChanged = false) {
+  if (!load(onlyChanged)) return false;
   reveal.cancel();
   cancelAwardView();
   stopCabinetSamples();
@@ -138,6 +146,10 @@ window.addEventListener("storage", (e) => {
   syncSound(sound, s);
   update();
   if (broke(s)) credit();
+  return true;
+}
+window.addEventListener("storage", (e) => {
+  if (e.key === key) syncOtherTab();
 });
 const { stops, reels } = installReels(halt);
 const lockControls = revealGuard();
@@ -149,6 +161,7 @@ const reveal = reelReveal(
     resume();
   },
   (cue, onset) => lightAward(s, cue, onset),
+  update,
 );
 function action() {
   return buttonAction(s, {
@@ -170,8 +183,10 @@ function update() {
   const paused = showing() || $("panel").open || document.hidden;
   syncBonusStart(s, paused);
   syncLiveEntry(s, blockingMovie() || $("panel").open || document.hidden);
-  if (reveal.active && !s.spin) reveal.cancel();
+  const seven = s.judge?.step === "seven" ? s.judge.kind : undefined;
+  if (reveal.active && !s.spin && !seven) reveal.cancel();
   reveal.pause(document.hidden);
+  reveal.showSeven(seven);
   lockControls(reveal.active);
   if (paused) stopCabinetSamples();
   const view = displayedScene(s);
@@ -181,46 +196,7 @@ function update() {
   $("sound").setAttribute("aria-pressed", String(sound));
   $("filmLine").hidden = s.subtitles === "off";
   const speed = debug?.speed() ?? 1;
-  const cue = practiceDisplay(view);
-  $("stage").textContent = {
-    normal: cue ? practiceStage(cue) : locations[screenPlace(view)],
-    cz: view.high ? "超セッション" : "セッション",
-    extra: "和楽器セッション",
-    legend: "DUAL DRIVE",
-    rush:
-      (view.upper ? "上位" : "") +
-      (view.phase === "st"
-        ? "アンコール"
-        : view.track === "drum"
-          ? "ドラムRUSH"
-          : "ギターRUSH"),
-    bonus:
-      view.bonusType === "opening"
-        ? "プロローグBONUS"
-        : view.bonusType === "legend"
-          ? "DUAL BONUS"
-          : view.bonusType
-            ? {
-                premium: "PREMIUM LIVE",
-                bonus: "BIG BONUS",
-                double: "W BONUS",
-                blue: "BLUE BONUS",
-                episode: "EPISODE",
-              }[view.bonusType]
-            : "ボーナス",
-  }[view.mode];
-  $("count").textContent =
-    view.mode === "normal"
-      ? cue
-        ? practiceCount(cue, !!view.spin, view)
-        : (s.scene?.readout ? view.since + 1 : s.since + Number(!!view.spin)) +
-          " G"
-      : "残り " + view.left + (view.mode === "bonus" ? " 枚" : " G");
-  const signal = signalFor(s);
-  $("signalLamp").hidden = !signal;
-  $("signalLamp").dataset.light = signal;
-  $("signalLamp").textContent =
-    signal === "victory" ? "V  LIVE !!" : "♪  CHANCE";
+  cabinetReadout(view, s, reveal.turning);
   showSuspense(s, reveal.active, automatic());
   const lock = showMotion(view, reveal.active);
   setScene(view, reveal.active, s, automatic());
@@ -238,13 +214,18 @@ function update() {
       !!s.bonusNotice ||
       !!s.bonusResult ||
       !!s.resultNotice ||
+      !!s.judge ||
+      !!s.amount ||
+      !!s.amountResult ||
       $("panel").open ||
       !$("recap").hidden ||
       speed > 1,
   );
   paintStops(s, stops, reveal.active || blockingMovie());
   if (!reveal.active)
-    reels.forEach((el, i) => drawReel(s, el, i, !stops[i].disabled));
+    reels.forEach((el, i) =>
+      drawReel(s, el, i, !!s.spin && !stops[i].disabled),
+    );
   paintControls(action());
   const next = debug?.refresh({ lock, reveal: reveal.active });
   if (
@@ -255,14 +236,54 @@ function update() {
   )
     autoTimer = setTimeout(play, next);
 }
+// This lever selects the type once. Its saved position is the resting
+// seven pattern, even if the tab is reloaded during the reverse spin.
+function judgeSevens() {
+  // Another tab may have decided and bet before its storage event arrives.
+  // Adopt that save and discard this stale gesture, even if play is ready.
+  if (syncOtherTab(true)) return;
+  const from = s.positions.slice();
+  if (!decideJudge(s, Math.random, debug?.judgeKind())) return;
+  const kind = s.judge?.kind;
+  if (!kind) return;
+  delete s.scene;
+  save();
+  clearSceneChange();
+  cancelAwardView();
+  stopCabinetSamples();
+  strikeLever();
+  if (!automatic()) feedback(s, "lever");
+  unlock(sound, s);
+  if (s.moviesMode !== "off" && !reduce.matches && (debug?.speed() ?? 1) === 1)
+    reveal.seven(from, kind);
+  else playSample("reelStop");
+  update();
+}
+
 function play() {
   if ($("panel").open) return;
   const auto = automatic();
   const command = action();
   if (command === "wait" || document.hidden) return;
   if (command === "skip") return endMovie();
+  if (command === "judge") return judgeSevens();
   if (command === "stop") return stopNext();
   if (command === "credit") return credit();
+  if (command === "push" && s.amount?.kind === "double") {
+    if (!pushAmount(s)) return;
+    save();
+    unlock(sound, s);
+    // Long presses repeat every 70 ms. Leave room for the last accent.
+    if (s.amountResult) {
+      playSample("power");
+      // W uses a PUSH-only game with no third stop at which to check the cap.
+      debug?.auto.result(s, "never");
+    } else if (s.amount.value % 50 === 10) playSample("reelStop");
+    if (!auto) feedback(s, s.amountResult ? "win" : "push");
+    update();
+    if (broke(s)) credit();
+    return;
+  }
   if (command === "push" && s.attack) {
     unlock(sound, s);
     const { step } = s.attack;
@@ -284,7 +305,7 @@ function play() {
     return;
   }
   const backstage = screenPlace(displayedScene(s)) === "green-room";
-  const notice = s.bonusNotice;
+  const notice = openingAward(s);
   const result = s.resultNotice;
   const story = enteringStory(s);
   const from = s.positions.slice();
@@ -375,6 +396,7 @@ function stopNext() {
   if (i !== undefined) halt(i);
 }
 function halt(i: number) {
+  if (s.amount?.kind === "double" && !s.spin) return play();
   if (
     $("panel").open ||
     blockingMovie() ||
@@ -414,6 +436,9 @@ function halt(i: number) {
       s.bonusNotice ||
       s.resultNotice ||
       s.verdict ||
+      s.judge ||
+      s.amount ||
+      s.amountResult ||
       deferredMovie(s.lastClip)
         ? ""
         : s.lastClip;
@@ -478,7 +503,7 @@ function credit() {
 }
 function importSave(next: Snapshot) {
   try {
-    persist(localStorage, next);
+    lastRecord = persist(localStorage, next);
   } catch {
     return false;
   }
@@ -503,6 +528,11 @@ $("menu").onclick = () => settings(s, dialog, save, sound);
 for (const id of ["lever", "lowerPanel"] as const)
   bindCabinetControl($(id), play);
 $("attack").onclick = play;
+bindAmountPush(
+  $("amountPush"),
+  () => s.amount?.kind === "double" && !$("panel").open && action() === "push",
+  play,
+);
 $("sound").onclick = () => {
   sound = !sound;
   if (sound) {

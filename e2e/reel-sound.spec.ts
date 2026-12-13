@@ -278,3 +278,40 @@ for (const [phase, left, upper] of [
     },
   );
 }
+
+test("LIVE JUDGEは確定の大当り音を1度だけ再生し、判定レバーの着地と各停止を区別する", async ({
+  page,
+}) => {
+  await page.click("#menu");
+  await page.selectOption("#moviesMode", "off");
+  await page.click("#ok");
+  await forceNext(page, "judge");
+  await lever(page);
+  await stop(page);
+  const taps = ["strike", "strike", "strike"];
+  await tally(page).toEqual(taps);
+  await lever(page);
+  await tally(page).toEqual([...taps, "jackpot"]);
+  await stop(page);
+  await lever(page);
+  await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
+  await stop(page, "3312");
+  const heard = [...taps, "jackpot", ...taps, ...taps];
+  await tally(page).toEqual(heard);
+  await lever(page);
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "seven",
+  );
+  await tally(page).toEqual([...heard, "strike"]);
+  await page.reload();
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "seven",
+  );
+  expect(await read(page)).toMatchObject({
+    played: [],
+    drums: [],
+    muted: true,
+  });
+});

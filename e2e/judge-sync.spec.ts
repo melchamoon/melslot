@@ -1,0 +1,103 @@
+import type { Page } from "@playwright/test";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { expect, test } from "./fixtures.ts";
+
+// Build a real JUDGE state with no reserved type in either tab.
+function checkpoint(stops = 3) {
+  const s = initial();
+  s.manualBet = true;
+  s.moviesMode = "off";
+  for (const flag of ["judge", "miss", "miss"] as const) {
+    expect(start(s, flag, () => 0.98)).toBe(true);
+    const count = s.judge?.step === "live" ? stops : 3;
+    for (let i = 0; i < count; i++) expect(stop(s, i)).toBe(true);
+  }
+  return { s, sound: false, levels: {} };
+}
+
+const record = (page: Page) =>
+  page.evaluate(() => localStorage.getItem("melslot.v1"));
+
+test("更新通知より先に古い判定レバーを操作しても、別タブの7揃いと手動BETを保つ", async ({
+  page,
+  context,
+}) => {
+  const ready = checkpoint();
+  await page.addInitScript((saved) => {
+    localStorage.setItem("melslot.v1", JSON.stringify(saved));
+    // Hold back the notification, not the underlying shared save.
+    window.addEventListener(
+      "storage",
+      (e) => e.stopImmediatePropagation(),
+      true,
+    );
+    Math.random = () => 0.01; // A second draw would incorrectly produce blue.
+  }, ready);
+  await page.goto("/");
+  const panel = page.locator("#lowerPanel");
+  await expect(panel).toHaveAttribute("data-action", "judge");
+
+  const other = await context.newPage();
+  await other.addInitScript(() => (Math.random = () => 0.98));
+  await other.goto("/");
+  await other.bringToFront();
+  await other.click("#lowerPanel");
+  await expect(other.locator("#judgeView")).toHaveAttribute(
+    "data-kind",
+    "bonus",
+  );
+  await other.click("#lowerPanel");
+  await expect(other.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "lever",
+  );
+  const saved = await record(other);
+  expect(JSON.parse(saved!).s).toMatchObject({
+    coins: ready.s.coins - 3,
+    totalIn: ready.s.totalIn + 3,
+    games: ready.s.games,
+    bet: true,
+  });
+
+  await page.bringToFront();
+  await expect.poll(() => record(page)).toBe(saved);
+  await expect(panel).toHaveAttribute("data-action", "judge");
+  await panel.click();
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-kind",
+    "bonus",
+  );
+  await expect(panel).toHaveAttribute("data-action", "lever");
+  expect(await record(page)).toBe(saved);
+  await panel.click();
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  expect(JSON.parse((await record(page))!).s.totalIn).toBe(ready.s.totalIn + 3);
+});
+
+test("保存に失敗した1タブの未保存の第3停止は取り消さずに判定する", async ({
+  page,
+}) => {
+  await page.addInitScript((saved) => {
+    localStorage.setItem("melslot.v1", JSON.stringify(saved));
+    Math.random = () => 0.98;
+  }, checkpoint(2));
+  await page.goto("/");
+  await expect(page.locator("#judgeView")).toHaveAttribute("data-stops", "2");
+  const saved = await record(page);
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Storage full", "QuotaExceededError");
+    };
+  });
+  await page.keyboard.press("3");
+  const panel = page.locator("#lowerPanel");
+  await expect(panel).toHaveAttribute("data-action", "judge");
+  await expect(page.locator("#warning")).toContainText("保存できません");
+  await panel.click();
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-kind",
+    "bonus",
+  );
+  await expect(panel).toHaveAttribute("data-action", "bet");
+  expect(await record(page)).toBe(saved);
+});

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
 
-// Walk from the very first lever to the second stop of a winning HOLD.
+// Recreate a save from before LIVE JUDGE. In that format the winning
+// story already carried a blue award, including a seven-note attack.
 // The supplied values drive the ordinary lottery without a debug flag.
 export function beforeBlue(upper: boolean) {
   const s = initial();
@@ -19,7 +20,9 @@ export function beforeBlue(upper: boolean) {
   assert.equal(s.mode, "rush");
   assert.equal(s.upper, upper);
   assert.equal(round(0.001).role, "strong");
-  assert.equal(s.hold?.prize, "blue");
+  assert(s.hold?.right);
+  const { part, left, total, story, guaranteed } = s.hold;
+  s.hold = { part, left, total, story, guaranteed, prize: "blue" };
   assert.equal(round(0.98).role, "miss");
   assert.equal(s.hold?.left, 1);
   assert(start(s, "", () => 0.2));

@@ -3,7 +3,7 @@ import test from "node:test";
 import { guideClock, guideDuration, guideTone } from "../src/guide-timing.ts";
 import { reverseMoves } from "../src/reveal-timing.ts";
 
-await test("銀の物語・シアンのセッション・虹のボーナスは同じ3秒内に着地と復帰を終える", (t) => {
+await test("着地は1秒・当たりは2秒。導光板だけ3秒で消え、リールは着地から全25周期点灯", (t) => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
   const at: number[] = [];
   for (const [cue, tone, hit] of [
@@ -24,19 +24,21 @@ await test("銀の物語・シアンのセッション・虹のボーナスは�
     guideClock(
       onset,
       landing,
-      { flowers: mark, release: mark, play: mark },
+      { flowers: mark, glassOff: mark, release: mark, play: mark },
       Date.now,
     );
     t.mock.timers.tick(hit - 38);
     assert.deepEqual(at, []);
     t.mock.timers.tick(1);
     assert.deepEqual(at, [hit]);
-    t.mock.timers.tick(2870 - hit);
-    assert.deepEqual(at, [hit, 2870]);
+    t.mock.timers.tick(3000 - hit);
+    assert.deepEqual(at, [hit, 3000]);
+    t.mock.timers.tick(hit + 2500 - 3000);
+    assert.deepEqual(at, [hit, 3000, hit + 2500]);
     t.mock.timers.tick(129);
-    assert.equal(at.length, 2);
+    assert.equal(at.length, 3);
     t.mock.timers.tick(1);
-    assert.deepEqual(at, [hit, 2870, 3000]);
+    assert.deepEqual(at, [hit, 3000, hit + 2500, hit + 2630]);
   }
   assert.equal(guideDuration, 3000);
 });
@@ -48,6 +50,7 @@ await test("逆回転中・花揃い後・消灯直前の非表示時間を除�
     1000,
     {
       flowers: () => events.push("花"),
+      glassOff: () => events.push("消灯"),
       release: () => events.push("復帰"),
       play: () => events.push("本回転"),
     },
@@ -55,8 +58,9 @@ await test("逆回転中・花揃い後・消灯直前の非表示時間を除�
   );
   for (const [gap, n] of [
     [999, 0],
-    [1869, 1],
-    [129, 2],
+    [1999, 1],
+    [499, 2],
+    [129, 3],
   ] as const) {
     t.mock.timers.tick(gap);
     const elapsed = clock.elapsed();
@@ -71,7 +75,7 @@ await test("逆回転中・花揃い後・消灯直前の非表示時間を除�
     assert.equal(events.length, n + 1);
   }
   t.mock.timers.tick(10000);
-  assert.deepEqual(events, ["花", "復帰", "本回転"]);
+  assert.deepEqual(events, ["花", "消灯", "復帰", "本回転"]);
 });
 await test("セーブの差替えで取消しても以前のタイマーから再始動しない", (t) => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
@@ -80,7 +84,7 @@ await test("セーブの差替えで取消しても以前のタイマーから�
     const clock = guideClock(
       Date.now(),
       2000,
-      { flowers: fail, release: fail, play: fail },
+      { flowers: fail, glassOff: fail, release: fail, play: fail },
       Date.now,
     );
     t.mock.timers.tick(1150);

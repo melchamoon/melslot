@@ -6,6 +6,7 @@ import { isFlag } from "../engine/rules.ts";
 export interface DebugPreferences {
   force: Flag | "";
   details?: Draft;
+  judge?: Draft;
   inFlight?: { flag: Flag; details: Draft };
   autoSpeed: 1 | 2 | 4;
   autoLimit: number;
@@ -102,10 +103,14 @@ export function debugPreferences(saved?: SavedOptions): DebugPreferences {
     ? restored(selected, saved?.debug?.details)
     : undefined;
   const active = inFlight(saved?.debug?.inFlight);
+  const judge = saved?.debug?.judge
+    ? restored("judge", saved.debug.judge)
+    : undefined;
   return {
     force: selected,
     ...(details ? { details } : {}),
     ...(active ? { inFlight: active } : {}),
+    ...(judge ? { judge } : {}),
     autoSpeed: autoSpeed === 2 || autoSpeed === 4 ? autoSpeed : 1,
     autoLimit:
       typeof autoLimit === "number" && limits.includes(autoLimit)

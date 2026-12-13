@@ -1,0 +1,294 @@
+@import "./judge-score.css";
+/* The lower 21cqw of the 56.25cqw glass are reserved for the three
+   navigation plates and the points display, including glowing stop trails. */
+#judgeView:not([hidden]) {
+  --left: #fe387c;
+  --right: #28cbff;
+  --trace: #ffa748;
+  --ink: #2b0a41;
+  --deep: #110d2e;
+  --lift: 4.6cqw;
+  --spread: 2.8cqw;
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: none;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 50% 64%, #10102f 0 12%, transparent 62%),
+    radial-gradient(ellipse at 3% 27%, var(--left), transparent 52%),
+    radial-gradient(ellipse at 97% 27%, var(--right), transparent 52%),
+    linear-gradient(180deg, #0c0b21, var(--deep));
+  box-shadow:
+    inset 0 0 1.3cqw #eefbff,
+    inset 0 0 0.42cqw white;
+}
+#judgeView[data-kind="bonus"] {
+  --left: #fa1747;
+  --right: #ff9561;
+  --ink: #4d0018;
+  --trace: #ffae48;
+  --deep: #270612;
+}
+#judgeView[data-kind="double"] {
+  --left: #ff3742;
+  --right: #f79a15;
+  --ink: #540c17;
+  --trace: #ffe761;
+  --deep: #2b0313;
+}
+#judgeView[data-kind="blue"] {
+  --left: #007cff;
+  --right: #39dbff;
+  --trace: #60eaff;
+  --ink: #0a1563;
+  --deep: #071536;
+}
+#judgeView::before,
+#judgeView::after {
+  content: "";
+  position: absolute;
+  width: 74%;
+  left: 13%;
+  top: 0;
+  height: 0.55cqw;
+  background: linear-gradient(90deg, transparent, #fff, transparent);
+  box-shadow: 0 0.45cqw 2cqw white;
+}
+#judgeView::after {
+  top: auto;
+  bottom: 0;
+}
+#judgeView .judge-rig {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  stroke: none;
+}
+.judge-left {
+  color: var(--left);
+}
+.judge-right {
+  color: var(--right);
+}
+.judge-sweep {
+  position: absolute;
+  inset: -48% -10% 0;
+  z-index: -1;
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from -8deg at 50% 68%,
+    transparent 0deg 11deg,
+    #ffeae519 12deg,
+    transparent 15deg 24deg
+  );
+  mask-image: radial-gradient(ellipse at 50% 68%, transparent 9%, #000 48%);
+  transform-origin: 50% 68%;
+}
+.lcd:has(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) #judgeView {
+  --lift: 0cqw;
+  --spread: 0cqw;
+}
+.lcd:has(#judgeView:not([hidden])) {
+  & :is(#stage, #count, #event, #giftTrack, #giftCheck, #skills, .lyric) {
+    display: none;
+  }
+  & #points:not([hidden]) {
+    z-index: 5;
+  }
+  & :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
+    bottom: 10.9cqw;
+  }
+}
+.judge-score {
+  position: absolute;
+  inset: var(--lift) 0 auto;
+  height: 34cqw;
+  white-space: nowrap;
+  text-align: center;
+}
+.judge-score > :not([hidden]) {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+.judge-badge:not([hidden]) {
+  top: 2.4cqw;
+  display: block;
+  min-width: 29cqw;
+  padding-inline: 4cqw;
+  border-block: 0.22cqw solid #fffada;
+  clip-path: polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%);
+  background: linear-gradient(100deg, #452261, #130f39 40% 60%, #184275);
+  font-size: 3.23cqw;
+  font-weight: 900;
+  letter-spacing: 0.14cqw;
+  line-height: 4.92cqw;
+  color: #ffecae;
+}
+.judge-title {
+  top: calc(8.75cqw + var(--spread) * 0.5);
+  font:
+    400 9.9cqw/1.24 Dela,
+    sans-serif;
+  letter-spacing: -0.31cqw;
+  padding-inline: 0.85cqw;
+  transform: skewX(-10deg);
+  -webkit-text-stroke: 1.68cqw var(--ink);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 0.67cqw #651034) drop-shadow(0 0.43cqw #ffedb0)
+    drop-shadow(0 0 1cqw var(--trace));
+}
+.judge-title::after {
+  content: attr(data-face);
+  content: attr(data-face) / "";
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  -webkit-text-stroke: 0.195cqw white;
+  background: linear-gradient(
+    #fffdc0 5%,
+    #fff 34%,
+    #bad7fb 48%,
+    #687ba3 49%,
+    #f9faff 68%,
+    var(--trace) 87%
+  );
+  background-clip: text;
+  color: transparent;
+}
+.judge-hits:not([hidden]) {
+  top: calc(23.3cqw + var(--spread) * 0.74);
+  display: flex;
+  gap: 2.4cqw;
+}
+.judge-hits i {
+  display: block;
+  width: 7.4cqw;
+  height: 2.85cqw;
+  border: 0.22cqw solid #99acd6;
+  background: #120d23;
+  transform: skewX(-18deg);
+  box-shadow: inset 0 0 1cqw black;
+}
+#judgeView[data-stops] i:nth-child(4) {
+  display: none;
+}
+.judge-hits .lit {
+  border-color: #fffdab;
+  background: linear-gradient(#fff 8%, #ffd957 67%, #ff9318);
+  box-shadow: 0 0 0.97cqw #ffba41;
+}
+.judge-cue {
+  top: calc(27.85cqw + var(--spread));
+  min-width: 58cqw;
+  padding-inline: 5.3cqw;
+  font-size: 4.48cqw;
+  font-weight: 1000;
+  line-height: 6.4cqw;
+  color: #fffbd7;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #0c052be8 17% 83%,
+    transparent
+  );
+  text-shadow:
+    0 0.36cqw 0.14cqw #200e39,
+    0 0 0.8cqw var(--trace);
+  -webkit-text-stroke: 0.12cqw;
+}
+#judgeView:is([data-step="ready"], [data-step="align"]) .judge-cue {
+  color: #ffe893;
+  font-size: 4.95cqw;
+}
+.judge-sevens:not([hidden]) {
+  top: -0.8cqw;
+  display: flex;
+  justify-content: center;
+  filter: drop-shadow(0 0.14cqw 0.55cqw #fff) drop-shadow(0 0 2cqw var(--trace));
+}
+.judge-sevens img {
+  width: 34.5cqw;
+  height: 19.4cqw;
+  object-fit: contain;
+}
+.judge-sevens img + img {
+  z-index: 1;
+  translate: 0.5cqw 1cqw;
+  margin-left: -15cqw;
+}
+#judgeView[data-step="seven"] .judge-title {
+  top: 17.2cqw;
+  font-size: 8.4cqw;
+}
+#judgeView[data-step="seven"] .judge-cue {
+  font-size: 3.98cqw;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) #judgeView:not([hidden]) {
+    & .judge-sweep {
+      animation: judge-sweep 17s linear infinite;
+    }
+    & .judge-stars {
+      animation: judge-star 1.8s ease-in-out infinite alternate;
+    }
+    & .judge-title {
+      animation: judge-intro 255ms cubic-bezier(0.16, 0.72, 0.24, 1) both;
+    }
+    & .judge-sevens:not([hidden]) {
+      animation: judge-stamp 300ms ease-out both;
+    }
+    & .judge-hits .latest {
+      animation: judge-stamp 210ms ease-out;
+    }
+    &[data-step="ready"] .judge-cue {
+      animation: judge-stamp 175ms ease-out;
+    }
+    &[data-step="align"] .judge-sweep {
+      animation-duration: 4s;
+    }
+  }
+  main:not([data-calm])
+    .lcd:not(:has(#bonusOrder:not([hidden]), #orderTrails:not(:empty)))
+    #judgeView
+    .judge-score {
+    transition: top 180ms ease-out;
+  }
+  body:has(dialog[open]) #judgeView * {
+    animation-play-state: paused !important;
+  }
+}
+@keyframes judge-sweep {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes judge-star {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes judge-intro {
+  from {
+    opacity: 0;
+    scale: 0.83;
+  }
+}
+@keyframes judge-stamp {
+  from {
+    opacity: 0.3;
+    scale: 1.2;
+  }
+  58% {
+    opacity: 1;
+    scale: 0.96;
+  }
+}

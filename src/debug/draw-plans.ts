@@ -1,4 +1,5 @@
 import { parkGates } from "../engine/park.ts";
+import { judgeDetails } from "./judge.ts";
 import { holdDetails } from "./hold.ts";
 import { Form } from "./draw-fields.ts";
 import { parts } from "../engine/rush.ts";
@@ -238,21 +239,27 @@ function rush(flag: Flag, f: Form) {
       ? "none"
       : f.pick("hold", "ストーリーの結果", [
           ...(flag !== "hold" ? [["none", "ストーリーなし"] as const] : []),
-          ...(!upper ? [["bonus", "赤7"] as const] : []),
-          ["double", "ダブル"],
-          ["episode", "エピソード"],
-          ["blue", "青7"],
+          ["judge", "成功 → LIVE JUDGE"],
           ["", "失敗"],
+          ...(!upper ? [["bonus", "直行・赤7"] as const] : []),
+          ["double", "直行・ダブル"],
+          ["episode", "直行・エピソード"],
+          ["blue", "直行・青7"],
         ]);
   const hold = prize === "none" ? null : holdDetails(f, prize);
+  const skills = skillSet(f);
+  const elevated = upper || skills.doubleNext;
+  if (hold?.right && elevated) hold.right.floor = "double";
+  const judge = prize === "judge" ? judgeDetails(f, elevated) : undefined;
   return {
     zone: "at",
+    judge,
     upper,
     phase,
     left,
     track,
     hold,
-    ...skillSet(f),
+    ...skills,
   } as const;
 }
 function bonus(flag: keyof typeof amounts | "countdown", f: Form) {
@@ -311,6 +318,7 @@ function bonus(flag: keyof typeof amounts | "countdown", f: Form) {
   } as const;
 }
 function build(flag: Flag, f: Form) {
+  if (flag === "judge") return judgeDetails(f);
   if (flag === "park") {
     const gate = f.pick(
       "gate",

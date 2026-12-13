@@ -332,7 +332,7 @@ for (const [phase, left] of [
   await test(phase + "のSTは全演目、2〜5G、成功・失敗の予約を途中復元", () => {
     for (const story of ["count", "answer", "unison"]) {
       for (const total of [2, 3, 4, 5]) {
-        for (const hold of ["", "bonus"]) {
+        for (const hold of ["", "judge", "bonus"]) {
           const prefs = queued("hold", {
             phase,
             story,
@@ -352,7 +352,9 @@ for (const [phase, left] of [
             story,
             total,
             left: total - 1,
-            prize: hold,
+            prize: hold === "bonus" ? hold : "",
+            ...(hold !== "bonus" ? { pending: true } : {}),
+            ...(hold === "judge" ? { right: { floor: "bonus" } } : {}),
           });
         }
       }

@@ -1,3 +1,4 @@
+import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -199,7 +200,7 @@ test("成功絵の読み込みは3停止を妨げず次のレバー後に届い�
     await pin(page);
     await page.click("#lowerPanel");
     await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-    await page.clock.runFor(3000);
+    await finishReveal(page);
     await covered(page, "#awardArt", /backstage[.]jpg/);
     await expect(page.locator("#awardArt > img")).toHaveCount(0);
     await page
@@ -288,9 +289,19 @@ for (const flag of ["strong", "replay"] as const) {
         page.evaluate(
           () => JSON.parse(localStorage.getItem("melslot.v1")!).s.hold,
         );
-      expect((await read()).prize).toBeTruthy();
-      expect(!!(await read()).guaranteed).toBe(flag === "strong");
+      const next = await read();
+      expect(next).toMatchObject({
+        pending: true,
+        prize: "",
+        right: { floor: "bonus" },
+        part: flag === "strong" ? 3 : 0,
+      });
+      expect(!!next.guaranteed).toBe(flag === "strong");
       const check = async () => {
+        expect(await read()).toEqual(next);
+        await expect(
+          page.locator("#judgeView,#awardArt").filter({ visible: true }),
+        ).toHaveCount(0);
         await expect(card).toBeVisible();
         await expect(card.locator("span,b,strong,small")).toHaveText(script);
         await expect(

@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { decideJudge } from "../src/engine/live-judge.ts";
+import { describe } from "../src/debug/draw-plans.ts";
+import { previewAmount } from "../src/debug/judge.ts";
 import { prepareCZ } from "../src/engine/session-cz.ts";
 import { key } from "../src/storage.ts";
 
@@ -271,4 +274,111 @@ test("本番復元で未精算の公園指定を外し、元の散歩と投入�
     spin: { forced: false, park: { gate: 1, left: 31, cue: null } },
   });
   await expect(page.locator("#count")).toHaveText("2 G");
+});
+
+test("本番のLIVE JUDGEは旧設定6や予約中の青7を引き継がず、種類抽選レバーでは賭けない", async ({
+  page,
+}) => {
+  const s = initial();
+  s.setting = 6;
+  s.moviesMode = "off";
+  for (const flag of ["judge", "miss", "miss"] as const) {
+    expect(start(s, flag, () => 0.98)).toBe(true);
+    for (const i of [2, 1, 0]) expect(stop(s, i)).toBe(true);
+  }
+  expect(s.judge).toMatchObject({ step: "ready", floor: "bonus", setting: 6 });
+  const data = {
+    s,
+    sound: false,
+    debug: {
+      force: "judge",
+      judge: {
+        kind: "blue",
+        outcome: "bell",
+        lever: "50",
+        first: "25",
+        second: "50",
+        third: "5",
+      },
+    },
+  };
+  await page.goto(production);
+  await page.evaluate(
+    ({ key: k, data: snapshot }) =>
+      localStorage.setItem(k, JSON.stringify(snapshot)),
+    { key, data },
+  );
+  await page.reload();
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
+  // 0.69 is red under setting 1, W under setting 6. The saved preview wants blue.
+  await page.evaluate(() => {
+    Math.random = () => 0.69;
+  });
+  await page.click("#lowerPanel");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-kind",
+    "bonus",
+  );
+  const saved = await read(page);
+  expect(saved.s).toMatchObject({
+    setting: 1,
+    coins: s.coins,
+    totalIn: s.totalIn,
+    games: s.games,
+    judge: { step: "seven", kind: "bonus" },
+  });
+  expect(saved.debug).toBeUndefined();
+});
+
+test("本番復元は青7の強制途中だけを巻き戻し、同じBETで役と加算を引き直す", async ({
+  page,
+}) => {
+  const s = initial();
+  s.moviesMode = "off";
+  for (const flag of ["judge", "miss", "miss"] as const) {
+    expect(start(s, flag, () => 0.98)).toBe(true);
+    for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
+  }
+  expect(decideJudge(s, () => 0.98, "blue")).toBe(true);
+  const { plan } = describe("judge", {
+    kind: "blue",
+    outcome: "bell",
+    lever: "15",
+    first: "20",
+    second: "25",
+    third: "30",
+  });
+  if (plan?.zone !== "judge" || plan.kind !== "blue")
+    throw Error("missing debug amount");
+  expect(start(s, plan.role, () => 0.98)).toBe(true);
+  previewAmount(s, plan);
+  expect(stop(s, 0)).toBe(true);
+  expect(s.amount).toMatchObject({ kind: "blue", done: true, value: 335 });
+  await page.goto(production);
+  await page.evaluate(
+    ({ k, save }) =>
+      localStorage.setItem(k, JSON.stringify({ s: save, sound: false })),
+    { k: key, save: s },
+  );
+  await page.reload();
+  await expect(
+    page.locator("#judgeView[data-step=amount] .judge-value"),
+  ).toHaveText("0");
+  await expect(
+    page.locator(".spinning,#bonusOrder:visible,.judge-hits .lit"),
+  ).toHaveCount(0);
+  await page.click("#lowerPanel");
+  await expect(page.locator(".judge-hits .lit")).toHaveText(["＋50"]);
+  const saved = await read(page);
+  expect(saved.s).toMatchObject({
+    coins: s.coins,
+    totalIn: s.totalIn,
+    games: s.games,
+    spin: { forced: false, role: "miss", nav: null, stopped: [] },
+    amount: { kind: "blue", hits: [50, 50, 50, 50], value: 50 },
+  });
+  expect(saved.debug).toBeUndefined();
 });

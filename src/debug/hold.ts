@@ -11,15 +11,19 @@ const lengths = [
 ] as const;
 const ranks = ["count", "answer", "unison"] as const;
 
-export function holdDetails(f: Form, prize: Hold["prize"]) {
+export function holdDetails(f: Form, prize: Hold["prize"] | "judge") {
   const hold: Hold = {
-    prize,
+    prize: prize === "judge" ? "" : prize,
     left: 2,
     part: f.pick("part", "契機役", [
       [-1, "指定なし"],
       ...parts.map((name, i) => [i, name] as const),
     ]),
   };
+  if (prize === "judge" || !prize) hold.pending = true;
+  if (prize === "judge") {
+    hold.right = { floor: "bonus" };
+  }
   const story = f.pick("story", "期待度と演目", [
     ["auto", "自動"],
     ...ranks.map(

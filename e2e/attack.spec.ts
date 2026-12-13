@@ -1,3 +1,4 @@
+import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
 import { forceNext, toggleAuto } from "./debug.ts";
@@ -33,7 +34,7 @@ async function begin(page: Page) {
     "data-action",
     "wait",
   );
-  await page.clock.runFor(3000);
+  await finishReveal(page, "paused");
   await expect(page.locator("#attack")).toBeVisible();
   await expect(page.locator(".spinning")).toHaveCount(3);
 }
@@ -126,7 +127,9 @@ test("W BONUSは虹色の花の後に成功絵とPUSHを表示し、オートで
   await expect(page.locator(".hit-lit")).toHaveCount(3);
   await expect(page.locator("#attack")).toBeHidden();
   const locked = await read(page);
-  await page.clock.runFor(999);
+  await page.clock.runFor(1000);
+  await expect(page.locator(".light-guide")).toHaveCount(0);
+  await page.clock.runFor(1629);
   await expect(page.locator("#attack")).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(0);
   expect(await read(page)).toEqual(locked);

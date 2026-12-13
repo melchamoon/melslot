@@ -40,14 +40,20 @@ function display() {
 }
 
 // The game clock determines the window for the reveal. Seek the CSS
-// animations separately so each engine paints the same three instants.
+// animations separately so each engine paints the same instants.
 function samples() {
   const reels = document.querySelector("#reels")!;
   const bloom = getComputedStyle(reels, "::after");
   const cells = Array.from(reels.querySelectorAll<HTMLElement>(".cell"));
-  // Browsers serialize interpolated colours differently. Measure the alpha
-  // of the painted outline without assuming a particular colour syntax.
+  // Normalize the animated lamp and backdrop colours without assuming
+  // that the browser serializes intermediate values as rgba().
   const ctx = document.createElement("canvas").getContext("2d")!;
+  function pixel(color: string) {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+  }
   return {
     fill: bloom.backgroundColor,
     duration: parseFloat(bloom.animationDuration),
@@ -61,16 +67,20 @@ function samples() {
       if (!pulse) return [];
       pulse.pause();
       const timing = pulse.effect!.getTiming();
-      const levels = [0, 50, 100, 550, 600].map((t) => {
+      const levels = [0, 50, 100, 550, 600, 2450, 2500].map((t) => {
         pulse.currentTime = t;
         const style = getComputedStyle(cell);
-        ctx.clearRect(0, 0, 1, 1);
-        ctx.fillStyle = style.outlineColor;
-        ctx.fillRect(0, 0, 1, 1);
+        const lamp = getComputedStyle(cell, "::before");
         return {
-          edge: ctx.getImageData(0, 0, 1, 1).data[3] / 255,
+          lamp: pixel(lamp.color),
+          backdrop: pixel(style.backgroundColor),
+          sources: (lamp.backgroundImage.match(/gradient\(/g) ?? []).length,
+          sizes: lamp.backgroundSize
+            .split(",")
+            .slice(0, 2)
+            .map((v) => v.trim()),
+          ink: Number(getComputedStyle(cell.querySelector("img")!).opacity),
           surface: Number(style.opacity),
-          width: parseFloat(style.outlineWidth),
         };
       });
       return [
@@ -79,7 +89,7 @@ function samples() {
           symbol: cell.dataset.symbol,
           levels,
           period: timing.duration,
-          phase: timing.delay,
+          cycles: timing.iterations,
         },
       ];
     }),
@@ -136,15 +146,35 @@ for (const [flag, tone, end] of [
       for (const cell of lit) {
         const flower = cell.symbol === "7";
         expect(cell.period).toBe(100);
-        expect(cell.phase).toBe(flower ? 0 : -50);
-        for (const [i, { edge, surface, width }] of cell.levels.entries()) {
+        expect(cell.cycles).toBe(25);
+        const on = cell.levels[flower ? 0 : 1];
+        const off = cell.levels[flower ? 1 : 0];
+        const [r, g, b] = on.lamp;
+        expect(flower ? b - r : r - b).toBeGreaterThan(80);
+        expect(g).toBeGreaterThan(210);
+        for (const [
+          i,
+          { surface, ink, lamp, backdrop, sources, sizes },
+        ] of cell.levels.entries()) {
           expect(surface).toBe(1);
-          expect(width).toBeGreaterThan(0);
-          expect(width).toBeLessThanOrEqual(3);
-          expect(edge).toBeCloseTo(flower === (i % 2 === 0) ? 0.66 : 0.5, 2);
+          expect(ink).toBe(1);
+          expect(sources).toBe(5);
+          expect(sizes).toEqual(["3.3% 48%", "3.3% 48%"]);
+          const bright = flower === (i % 2 === 0);
+          expect(lamp[3] / 255).toBeCloseTo(bright ? 1 : 22 / 255, 2);
+          expect(backdrop[3]).toBe(255);
+          expect(Math.max(...backdrop.slice(0, 3))).toBeLessThan(100);
+          expect(backdrop[1]).toBeCloseTo((bright ? on : off).backdrop[1], 0);
         }
+        const rise = on.backdrop[1] - off.backdrop[1];
+        expect(rise).toBeGreaterThan(16);
+        expect(rise).toBeLessThan(30);
       }
-      await page.clock.fastForward(2870 - end);
+      await page.clock.runFor(2499);
+      await expect(page.locator(".light-guide")).toHaveCount(0);
+      await expect(frame).toHaveAttribute("data-reveal", "session");
+      await expect(page.locator(".stops button:disabled")).toHaveCount(3);
+      await page.clock.runFor(1);
       await expect(frame).toHaveAttribute("data-reveal", "release");
       expect(await page.evaluate(display)).toMatchObject(dark);
       await page.clock.fastForward(130);

@@ -20,7 +20,8 @@ for (const [flag, tone, title] of [
   ["blue", "rainbow", "BLUE BONUS"],
 ] as const) {
   test(
-    flag + "は次のレバーで逆回転と導光板を同期し、3秒後の第1停止を受け付ける",
+    flag +
+      "は次のレバーで逆回転と導光板を同期し、花揃いを2.5秒保ってから第1停止を受け付ける",
     async ({ page }, info) => {
       await page.goto("/");
       await setup(page, flag);
@@ -80,12 +81,13 @@ for (const [flag, tone, title] of [
       await expect(page.locator("#suspense")).toBeHidden();
       await expect(page.locator("#awardArt")).toBeHidden();
       await expect(page.locator(".spinning")).toHaveCount(0);
-      await expect(page.locator(".spinning")).toHaveCount(3);
+      await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 6500 });
       const delay = await page.evaluate(() =>
         Number(document.body.dataset.plateSync),
       );
-      expect(delay).toBeGreaterThanOrEqual(2900);
-      expect(delay).toBeLessThan(4000);
+      const expected = flag === "blue" ? 4630 : 3630;
+      expect(delay).toBeGreaterThanOrEqual(expected - 100);
+      expect(delay).toBeLessThan(expected + 1000);
       await expect(page.locator("#awardArt b")).toHaveText(title);
       await expect(page.locator("#awardArt>img")).toBeVisible();
       await expect(page.locator("#awardArt>video,.light-guide")).toHaveCount(0);

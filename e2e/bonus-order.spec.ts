@@ -206,7 +206,7 @@ test("押し間違いと再読込でも残った数字を振り直さず、次�
   await expect(page.locator("#pay")).toHaveText("0");
 });
 
-test("逆回転を終えてから確定画にナビを重ね、右下がりベルでは出さない", async ({
+test("直接プレビューは逆回転後の確定画にナビを重ね、右下がりベルでは出さない", async ({
   page,
 }) => {
   await page.goto("/");

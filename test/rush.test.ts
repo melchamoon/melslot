@@ -1,14 +1,28 @@
+import { decideJudge } from "../src/engine/live-judge.ts";
+import { pushAmount } from "../src/engine/bonus-amount.ts";
 import type { GameState, Flag, Instrument } from "../src/engine/types.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { level, rushDraw } from "../src/engine/rush.ts";
-import { tapNote } from "../src/engine/attack.ts";
+
 import { snapshot } from "./support.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 function round(s: GameState, flag: Flag | "", rng = () => 0.99) {
   assert(start(s, flag, rng));
   for (const i of s.spin!.nav || [0, 1, 2]) assert(stop(s, i));
+}
+function choose(s: GameState, roll = 0.99) {
+  assert.equal(s.judge?.step, "win");
+  round(s, "miss");
+  assert.equal(s.bonusNotice?.kind, "judge");
+  round(s, "miss");
+  assert(decideJudge(s, () => roll));
+}
+function collectDouble(s: GameState, roll = 0) {
+  assert.equal(s.bonusType, "double");
+  assert(start(s, "", () => roll));
+  while (s.amount) assert(pushAmount(s));
 }
 function live(track: Instrument = "drum"): GameState {
   return { ...initial(), mode: "rush", phase: "main", left: 20, track };
@@ -27,11 +41,11 @@ await test("楽器対応役は必ずHOLDし、確定までG数を消費しない
     assert.equal(s.left, 20);
     assert.equal(s.hold!.left, 1);
     round(s, "miss");
-    assert.equal(s.mode, "bonus");
+    assert.equal(s.mode, "rush");
     assert.equal(s.hold, null);
     assert.equal(s.resume, 19);
     assert.equal(s.hits, 1);
-    assert.equal(s.verdict?.kind, "bonus");
+    assert.equal(s.verdict?.kind, "judge");
     assert.equal(s.lastRole, "miss");
     assert(start(s, "bell", () => 0.99));
     assert.deepEqual(s.centers, [7, 7, 7]);
@@ -41,10 +55,12 @@ await test("HOLD中の強セッション目でダブルへ昇格", () => {
   const s = initial();
   round(s, "hold");
   round(s, "strong");
-  assert.equal(s.hold!.prize, "double");
+  assert.equal(s.hold!.right?.floor, "double");
   for (let i = s.hold!.left; i > 0; i--) round(s, "miss");
-  assert.equal(s.left, 200);
+  choose(s);
   assert.equal(s.lastClip, "double");
+  collectDouble(s);
+  assert.equal(s.left, 200);
 });
 await test("一時スキルとWを外れHOLDで失わず、次のボーナスでまとめて消灯", () => {
   const s = live();
@@ -61,6 +77,8 @@ await test("一時スキルとWを外れHOLDで失わず、次のボーナスで
   round(s, "cherry");
   round(s, "miss");
   round(s, "miss");
+  assert(s.doubleNext);
+  choose(s);
   assert.equal(s.bonusType, "double");
   assert(!s.doubleNext);
   assert.deepEqual(s.skills, [0, 0, 0, 0]);
@@ -74,6 +92,8 @@ await test("上位は常にチェリーとスイカがVで、当選は200枚以�
   round(s, "melon");
   round(s, "miss");
   round(s, "miss");
+  choose(s);
+  collectDouble(s);
   assert.equal(s.left, 200);
 });
 
@@ -92,7 +112,7 @@ await test("レベルごとに100等分して変換・ボーナス・フェイ�
         rushDraw(s, role, () => (i + 0.5) / 100),
       );
       assert.equal(draws.filter((d) => d?.hold).length, lv ? 100 : display);
-      assert.equal(draws.filter((d) => d?.hold?.prize).length, expected);
+      assert.equal(draws.filter((d) => d?.hold?.right).length, expected);
     }
   }
   for (const role of ["bell", "miss"] as const)
@@ -139,7 +159,8 @@ await test("プロローグBONUSのスキルを初回20Gへ継承し、前半50G
   assert.equal(s.left, 9);
   round(s, "miss");
   round(s, "cherry");
-  assert.equal(s.bonusType, "double");
+  choose(s);
+  collectDouble(s, 100 / 151);
   assert.equal(s.resume, 10);
   assert.equal(s.left, 300);
 });
@@ -153,24 +174,26 @@ await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役
   assert.equal(s.verdict, null);
   assert.equal(s.left, 20);
   assert(start(s, "cherry", () => 0.99));
-  assert.equal(s.spin?.rush?.hold?.prize, "bonus");
+  assert.equal(s.spin?.rush?.hold?.right?.floor, "bonus");
   for (const i of [0, 1, 2]) stop(s, i);
   assert.equal(s.left, 20);
   assert.equal(s.hold?.left, 1);
   assert.equal(s.verdict, null);
   assert(start(s, "strong", () => 0.99));
-  assert.equal(s.spin?.event, "double");
+  assert.equal(s.spin?.rush?.right?.floor, "double");
   assert.equal(s.spin?.role, "strong");
   stop(s, 0);
   const t = readTransfer(writeTransfer(snapshot(s))).s;
   for (const i of [1, 2]) stop(t, i);
   assert.equal(t.pay, 1);
   assert.equal(t.resume, 19);
-  assert.equal(t.left, 500);
+  assert.equal(t.judge?.floor, "double");
   assert.equal(t.lastRole, "strong");
-  assert.equal(t.verdict?.kind, "double");
+  assert.equal(t.verdict?.kind, "judge");
   assert.deepEqual(t.positions, [16, 11, 3]);
-  assert.equal(tapNote(t), 500);
+  choose(t);
+  collectDouble(t, 0.999);
+  assert.equal(t.left, 350);
 });
 await test("最終HOLDで取りこぼしても付与・昇格・VとAT残数を維持", () => {
   const s = live();

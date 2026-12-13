@@ -69,6 +69,8 @@ function awardCard({ kind, clip }: Win): Card {
     case "opening":
     case "legend":
       return notice(bonusCaption(kind));
+    case "judge":
+      return notice("NEXT　" + bonusCaption(kind));
     case "bonus":
       return notice(bonusCaption(kind), "red", "red");
     case "double":
@@ -198,6 +200,7 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
     spin &&
     !spin.stopped.length &&
     s.moviesMode === "all" &&
+    win.kind !== "judge" &&
     win.kind !== "upper"
   )
     queueAwardFilm(award, win.kind === "extra" ? "wagakki" : win.clip);

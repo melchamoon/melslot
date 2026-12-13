@@ -12,7 +12,10 @@ export async function finishReveal(
     "data-action",
     "wait",
   );
-  if (clock === "paused") await page.clock.runFor(3000);
+  if (clock === "paused") {
+    const jackpot = await page.locator(".frame[data-jackpot]").count();
+    await page.clock.runFor(jackpot ? 4630 : 3630);
+  }
   await expect(page.locator(".frame[data-reveal], .light-guide")).toHaveCount(
     0,
     { timeout: 6500 },

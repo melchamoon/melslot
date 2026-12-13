@@ -10,6 +10,7 @@ import { latest } from "./engine/results.ts";
 import { level, parts } from "./engine/rush.ts";
 import { asset } from "./files.ts";
 import { playLine } from "./play-lines.ts";
+import { showJudge } from "./judge-view.ts";
 import { showStory } from "./st-story-view.ts";
 import { playingResult, rememberVerdict } from "./verdict-still.ts";
 import { say } from "./portrait.ts";
@@ -26,13 +27,14 @@ const valueLabel = element("b", meter);
 for (let i = 0; i < 4; i++) {
   lamps[i].replaceChildren(lampImage(i));
 }
-function showRush(s: GameState, settled: GameState) {
+function showRush(s: GameState, settled: GameState, judge: boolean) {
   const active = !s.legend && ["rush", "bonus"].includes(s.mode);
   const collecting =
     s.mode === "bonus" && s.bonusType !== "opening" && !s.legend;
   // Open earned boxes at payout while the outgoing stage is still held.
-  showGifts(settled, collecting && !settled.scene);
-  $("skills").hidden = !active || collecting;
+  showGifts(settled, !judge && collecting && !settled.scene);
+  $("skills").hidden =
+    !active || collecting || judge || settled.bonusNotice?.kind === "judge";
   meter.hidden = !active || !!playingResult(settled);
   if (!active) return;
   const points = Math.min(s.points, limit);
@@ -144,7 +146,8 @@ export function setScene(
   auto = false,
 ) {
   cabinet.toggleAttribute("data-calm", auto || settled.moviesMode !== "all");
-  showAttack(s, aligning || !!settled.verdict);
+  const judge = showJudge(settled, aligning);
+  showAttack(s, aligning || !!settled.verdict || judge);
   showDrive(s);
   showRecap(settled);
   showPhrase(s, !!playingResult(settled));
@@ -156,7 +159,7 @@ export function setScene(
   const beatMs = 60000 / bpm + "ms";
   if (cabinet.style.getPropertyValue("--beat") !== beatMs)
     cabinet.style.setProperty("--beat", beatMs);
-  showRush(s, settled);
+  showRush(s, settled, judge);
   showStory(settled, aligning);
   cabinet.dataset.track = s.track;
   cabinet.dataset.upper = String(s.upper);
@@ -172,7 +175,7 @@ export function setScene(
   cabinet.dataset.location = s.mode === "normal" ? location : "";
   rememberVerdict(settled, screen);
   $("menu").classList.toggle("unread", hasUnread(s));
-  const judging = !!settled.verdict || !!playingResult(settled);
+  const judging = judge || !!settled.verdict || !!playingResult(settled);
   $("greenRoom").hidden = location !== "green-room" || aligning || judging;
   showExchange(s, aligning || judging, settled);
   const result = $("event");

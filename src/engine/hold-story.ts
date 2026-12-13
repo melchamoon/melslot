@@ -1,3 +1,4 @@
+import { validStoryRight } from "./judge-right.ts";
 import type { GameState, Hold, HoldStory } from "./types.ts";
 
 export function isHoldStory(value: unknown): value is HoldStory {
@@ -35,7 +36,7 @@ export function withStory(s: GameState, hold: Hold, residual?: number): Hold {
   const seed = Math.imul(s.games + 1, 0x9e3779b1) >>> 0;
   const normalized = residual ?? seed / 2 ** 32;
   const cell = Math.min(9999, Math.floor(normalized * 10000));
-  const hit = !!hold.prize;
+  const hit = !!(hold.prize || hold.right);
   const total = hold.total ?? turns(hit, cell % 100);
   return {
     ...hold,
@@ -49,17 +50,31 @@ export function withStory(s: GameState, hold: Hold, residual?: number): Hold {
 
 const enabled = (v: unknown) => v === true;
 export function validStory(hold: Hold) {
-  const { total, story, left, guaranteed, middle, prize } = hold;
+  const { total, story, left, guaranteed, middle, prize, right, pending } =
+    hold;
+  if (pending !== undefined) {
+    if (
+      !enabled(pending) ||
+      !total ||
+      prize !== "" ||
+      (right !== undefined && !validStoryRight(right)) ||
+      !!middle !== !!right?.middle
+    )
+      return false;
+  } else if (right !== undefined) return false;
   if (!Number.isInteger(left) || left < 1 || left > (total ?? 2)) return false;
   if (total === undefined)
     return (
       story === undefined && guaranteed === undefined && middle === undefined
     );
   if (![2, 3, 4, 5].includes(total) || !isHoldStory(story)) return false;
-  if (middle !== undefined && (!enabled(middle) || !prize || prize === "bonus"))
+  if (
+    middle !== undefined &&
+    (!enabled(middle) || (!right && (!prize || prize === "bonus")))
+  )
     return false;
   return (
     guaranteed === undefined ||
-    (enabled(guaranteed) && !!prize && story === "unison")
+    (enabled(guaranteed) && !!(prize || right) && story === "unison")
   );
 }
