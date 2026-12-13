@@ -10,6 +10,10 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   });
   page.on("pageerror", (e) => errors.push(e.message));
   await context.setOffline(true);
+  // A natural gold 7 with a DUAL DRIVE follow-up, without any debug UI.
+  await page.addInitScript(() => {
+    Math.random = () => 0;
+  });
   await page.goto(pathToFileURL("standalone/melslot.html").href);
   const notices = page.locator("#notices");
   await expect(notices).toContainText("SIL OPEN FONT LICENSE");
@@ -22,7 +26,7 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
       Promise.all(images.map((img) => img.decode())),
     );
   await page.click("#menu");
-  await page.selectOption("#force", "bonus");
+  await expect(page.locator("#force, #auto, #setting")).toHaveCount(0);
   await page.click("#ok");
   await page.click("#start");
   for (const k of ["1", "2", "3"]) await page.keyboard.press(k);

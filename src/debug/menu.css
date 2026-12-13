@@ -1,0 +1,265 @@
+@import "./keys.css";
+@import "./queue.css";
+
+body.local-cabinet:not(.compact-debug) {
+  --gap: clamp(14px, 1.6vw, 28px);
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+}
+.local-cabinet:not(.compact-debug) main {
+  grid-area: 1 / 2;
+}
+.local-cabinet:not(.compact-debug) #debugPanel {
+  grid-area: 1 / 3;
+  justify-self: start;
+  margin-left: var(--gap);
+  width: min(380px, 100% - var(--gap) - 14px);
+}
+#debugPanel {
+  --ice: #74e8ff;
+  --gold: #ffdd73;
+  --muted: #c4bcda;
+  --line: #9d90c843;
+  --edge: clamp(14px, 1.4vw, 20px);
+  --key: linear-gradient(180deg, #3b345a, #292445);
+  position: relative;
+  isolation: isolate;
+  align-self: stretch;
+  width: 100%;
+  min-height: 0;
+  container-type: size;
+  font-size: 14px;
+  font-weight: 650;
+  background: linear-gradient(115deg, #231e43ef, #16122dea 58%, #1e1938f7);
+  backdrop-filter: blur(20px);
+  border-radius: 19px;
+  border: 1px solid #887fa6;
+  box-shadow:
+    0 0 0 5px #100d26,
+    0 20px 70px #07031bb3,
+    inset 0 1px 1px #dad0ff66;
+  overflow: hidden;
+}
+#debugPanel:not([hidden]) {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.debug-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--edge);
+  min-height: 56px;
+  background: linear-gradient(#40386099, #241e41);
+}
+.debug-title h2 {
+  font-size: 17px;
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+.debug-title svg {
+  color: var(--ice);
+  width: 20px;
+  height: 20px;
+}
+.debug-title span {
+  margin-left: auto;
+  color: var(--ice);
+  font-size: 12px;
+}
+.debug-title span:before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  vertical-align: 2px;
+  margin-right: 6px;
+  background: currentColor;
+  border-radius: 100%;
+  box-shadow: 0 0 8px #54e3ff99;
+}
+.debug-tabs {
+  display: flex;
+  background: #100d24;
+  border-bottom: 1px solid var(--line);
+}
+.debug-tabs button {
+  line-height: 44px;
+  flex: 1;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  font-weight: 750;
+  position: relative;
+}
+.debug-tabs [aria-selected="true"] {
+  background: linear-gradient(#322958a8, #53418480);
+  color: white;
+  box-shadow: inset 0 -3px var(--ice);
+}
+#debugPanel button:focus-visible,
+#debugPanel select:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+#debugPanel button:active:enabled {
+  transform: translateY(1px);
+}
+.debug-pane {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--edge);
+  scrollbar-width: thin;
+  scrollbar-color: #645983 transparent;
+}
+.debug-pane h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+.debug-pane p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+  font-weight: 500;
+}
+.debug-heading,
+.debug-row,
+.debug-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.debug-heading {
+  min-height: 24px;
+  margin-bottom: 10px;
+}
+.debug-heading span {
+  font-size: 12px;
+  color: var(--ice);
+}
+.debug-row + .debug-heading {
+  margin-top: 16px;
+}
+.debug-check {
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  margin: 8px 0 14px;
+}
+.debug-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ice);
+}
+.debug-field {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+#debugPanel select {
+  display: block;
+  margin: 0;
+  padding: 6px 9px;
+  font: inherit;
+  font-size: 14px;
+  min-height: 42px;
+  border-radius: 8px;
+  background: #100e25;
+  border: 1px solid #716a91;
+  color: white;
+  text-overflow: ellipsis;
+}
+#debugPanel .debug-row select {
+  width: 62%;
+}
+#debugPanel select:disabled {
+  opacity: 0.6;
+}
+#debug-run p + label {
+  margin-top: 18px;
+}
+#debugPanel #wakeOption {
+  margin-top: 12px;
+}
+#debugClose,
+.local-cabinet .deck #debugToggle {
+  display: none;
+}
+.compact-debug {
+  .deck #payoutTable {
+    display: none;
+  }
+  .deck #debugToggle {
+    display: grid;
+    color: #95f0ff;
+  }
+  .deck #debugToggle.active {
+    color: #ffe16e;
+    outline: 2px solid currentColor;
+  }
+  #debugShade {
+    position: fixed;
+    z-index: 9;
+    inset: 0;
+    background: #050114a8;
+  }
+  #debugPanel {
+    position: fixed;
+    z-index: 10;
+    inset: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) auto;
+    height: auto;
+    max-height: 930px;
+    width: min(390px, 96vw);
+    margin-block: auto;
+    border-radius: 18px 0 0 18px;
+  }
+  #debugClose {
+    display: block;
+    min-width: 40px;
+    min-height: 44px;
+    font: 24px Arial;
+    margin-right: -9px;
+  }
+  #debugPanel select {
+    font-size: 16px;
+  }
+  .debug-title {
+    gap: 7px;
+  }
+}
+@media (max-height: 590px) {
+  .debug-title {
+    min-height: 40px;
+  }
+  .debug-tabs button {
+    line-height: 38px;
+  }
+}
+@container (max-width: 300px) {
+  .debug-title {
+    gap: 5px;
+  }
+  .debug-title h2 {
+    font-size: 15px;
+  }
+  .debug-row,
+  .debug-field {
+    min-width: 0;
+  }
+  .debug-field select {
+    width: 100%;
+    min-width: 0;
+  }
+  .debug-roles {
+    gap: 5px;
+  }
+  #auto {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+}

@@ -1,11 +1,12 @@
+import { forceNext } from "./debug.ts";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
 const key = "melslot.v1";
 async function play(page: Page, flag: string, movies = "all") {
   await page.click("#menu");
-  await page.selectOption("#force", flag);
   await page.selectOption("#moviesMode", movies);
   await page.click("#ok");
+  await forceNext(page, flag);
   await page.click("#start");
 }
 async function finish(page: Page) {

@@ -1,7 +1,7 @@
 import type { GameState, Snapshot } from "../src/engine/types.ts";
 
 export function snapshot(s: GameState): Snapshot {
-  return { s, sound: true, fast: false, levels: {}, force: "" };
+  return { s, sound: true, fast: false, levels: {} };
 }
 
 // Encode invalid or older records without weakening the production writer.

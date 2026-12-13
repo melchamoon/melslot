@@ -1,3 +1,4 @@
+export const defaultSetting = 1;
 export const symbols = [
   "7-red",
   "bell",

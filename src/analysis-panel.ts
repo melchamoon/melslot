@@ -1,3 +1,4 @@
+import { debugBuild } from "./build.ts";
 import { $ } from "./dom.ts";
 import type { Action, Dialog } from "./dom.ts";
 import type { Meter, GameState } from "./engine/types.ts";
@@ -74,7 +75,7 @@ function report(r: Meter, s: GameState) {
       ["実績出玉率", percent(3 * r.games + r.paid - r.spent, 3 * r.games)],
       ["ボーナス純増", unit(r.bonusPaid - r.bonusSpent, r.bonusGames)],
     ]) +
-    (r.forced
+    (debugBuild && r.forced
       ? '<p class="notice">強制フラグ使用 ' +
         number(r.forced) +
         " Gを含む実績です。</p>"
@@ -138,8 +139,8 @@ function report(r: Meter, s: GameState) {
         ] as const
       ).map(([key, n, id]) => [key, number(n), percent(n, r.hits), id]),
     ) +
-    "<details><summary>集計の条件</summary><p>第3停止が終わったゲームを、レバーを入れたときの設定で集計します。設定を切り替えても遊技の状態を引き継ぎます。CZの成否は決着したゲームで集計します。途中で別のCZへ移った場合は集計しません。</p>" +
-    "<p>初当たりの出現率は通常時とCZの合計ゲーム数から計算します。強制フラグで他のモードから突入した場合も回数に含めます。分母が足りない項目には「—」を表示します。</p>" +
+    "<details><summary>集計の条件</summary><p>第3停止が終わったゲームを集計します。CZの成否は決着したゲームで集計します。途中で別のCZへ移った場合は集計しません。</p>" +
+    "<p>初当たりの出現率は通常時とCZの合計ゲーム数から計算します。分母が足りない項目には「—」を表示します。</p>" +
     "<p>実績出玉率は差枚を全ゲーム数の3倍で割り、100%に加えた値です。借入は差枚から除外し、ボーナス純増にはATオープニングを含めます。ダブルにはカウントダウン当選を含みます。</p>" +
     (s.games !== totalMeter(s.meters).games
       ? "<p>集計機能追加前のゲームは対象外です。</p>"
@@ -148,6 +149,16 @@ function report(r: Meter, s: GameState) {
   );
 }
 export function resultsPanel(s: GameState, dialog: Dialog, back: Action) {
+  if (!debugBuild) {
+    dialog(
+      "遊技実績",
+      '<div id="analysis">' +
+        report(totalMeter(s.meters), s) +
+        '</div><button id="returnStats">遊技データへ</button>',
+    );
+    $("returnStats").onclick = back;
+    return;
+  }
   dialog(
     "設定別の遊技実績",
     '<nav class="meter-tabs" aria-label="集計する設定">' +

@@ -1,0 +1,153 @@
+import type { Page } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { key } from "../src/storage.ts";
+
+const production = "http://127.0.0.1:4374/";
+const legacy = {
+  s: {
+    ...initial(),
+    setting: 6,
+    games: 72,
+    coins: 243,
+    autoLimit: 10,
+    autoPause: "at",
+    autoSpeed: 4,
+  },
+  fast: true,
+  sound: false,
+  force: "premium",
+  levels: { voice: 36 },
+  debug: { force: "legend", autoSpeed: 4, autoLimit: 10, autoPause: "at" },
+};
+
+const read = (page: Page) =>
+  page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key);
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.97;
+  });
+});
+test("本番は台だけを中央に表示し、URLやメニューからデバッグ機能を呼び出せない", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(production + "?debug=1&setting=6&force=at&auto=true");
+  await expect(page.locator("#coins")).toHaveText("500");
+  const missing = page.locator(
+    "#debugPanel,#debugToggle,#queued,#auto,#setting,#force,#autoSpeed,#autoLimit,#autoPause,#keepAwake,[data-demo],[data-preview],[data-setting]",
+  );
+  await expect(missing).toHaveCount(0);
+  const cabinet = await page.locator("main").boundingBox();
+  if (!cabinet) throw Error("missing cabinet");
+  expect(cabinet.x + cabinet.width / 2).toBeCloseTo(683, 0);
+  await page.screenshot({
+    path: "test-results/" + info.project.name + "/production.png",
+  });
+  await page.click("#menu");
+  await expect(missing).toHaveCount(0);
+  await expect(page.locator("#panel")).not.toContainText(
+    /オート|台設定|強制フラグ/,
+  );
+  await page.selectOption("#signal", "win");
+  await page.click("#ok");
+  await page.click("#payoutTable");
+  await expect(page.locator(".payout")).toHaveCount(9);
+  await page.click("#ok");
+  await page.click("#data");
+  await page.click("#openAnalysis");
+  await expect(missing).toHaveCount(0);
+  await expect(page.locator("#analysis")).not.toContainText("強制フラグ");
+  await page.keyboard.press("Escape");
+  await page.click("#start");
+  await page.keyboard.press("2");
+  await page.reload();
+  await expect(page.getByLabel("中リール停止")).toBeDisabled();
+  for (const k of ["1", "3"]) await page.keyboard.press(k);
+  await expect(page.locator("#games")).toHaveText("1");
+  await expect(page.locator("#coins")).toHaveText("497");
+});
+
+test("本番は予備セーブ・旧設定・別タブから強制フラグを引き継がない", async ({
+  page,
+  context,
+}) => {
+  await page.goto(production);
+  await page.evaluate(
+    ({ k, data }) => {
+      localStorage.setItem(k, "{");
+      localStorage.setItem(k + ".backup", JSON.stringify(data));
+    },
+    { k: key, data: legacy },
+  );
+  await page.reload();
+  await expect(page.locator("#coins")).toHaveText("243");
+  await expect(page.locator("#sound")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#warning")).toContainText("予備データ");
+  await page.click("#start");
+  const saved = await read(page);
+  expect(saved.s.spin).toMatchObject({
+    forced: false,
+    setting: 1,
+    role: "miss",
+    event: "",
+  });
+  expect(saved.s.setting).toBe(1);
+  expect(saved.s.autoSpeed).toBeUndefined();
+  expect(saved.s.autoLimit).toBeUndefined();
+  expect(saved.s.autoPause).toBeUndefined();
+  expect(saved.force).toBeUndefined();
+  expect(saved.debug).toBeUndefined();
+  expect(saved.levels.voice).toBe(36);
+  const other = await context.newPage();
+  await other.goto(production);
+  await other.evaluate(
+    ({ k, data }) => localStorage.setItem(k, JSON.stringify(data)),
+    { k: key, data: legacy },
+  );
+  await expect(page.locator("#start")).toHaveText("START");
+  await page.click("#start");
+  expect((await read(page)).s.spin).toMatchObject({
+    setting: 1,
+    forced: false,
+    role: "miss",
+  });
+});
+
+test("本番の引き継ぎで強制当選の途中結果は無効になり、同じ3枚で通常抽選できる", async ({
+  page,
+}) => {
+  const s = initial();
+  s.setting = 6;
+  start(s, "premium");
+  stop(s, 1);
+  const file = { format: "melslot", version: 1, data: { ...legacy, s } };
+  await page.goto(production);
+  await page.click("#data");
+  await page.click("#transfer");
+  await page.setInputFiles("#saveFile", {
+    name: "debug.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(file)),
+  });
+  await expect(page.locator("#importInfo")).toContainText("投入済み");
+  await page.click("#confirmImport");
+  await expect(page.locator("#coins")).toHaveText("497");
+  await expect(page.locator(".stops button:enabled")).toHaveCount(0);
+  await page.reload();
+  for (let j = 0; j < 4; j++) await page.click("#start");
+  await expect(page.locator("#coins")).toHaveText("497");
+  await expect(page.locator("#hits")).toHaveText("0");
+  const saved = await read(page);
+  expect(saved.s).toMatchObject({
+    games: 1,
+    totalIn: 3,
+    setting: 1,
+    forced: 0,
+    mode: "normal",
+    movies: {},
+  });
+  expect(saved.force).toBeUndefined();
+  expect(saved.debug).toBeUndefined();
+});

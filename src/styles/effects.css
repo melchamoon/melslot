@@ -36,13 +36,8 @@
   bottom: 17cqw;
 }
 .lcd:has(#recap:not([hidden])) #returnLight,
-.lcd:has(#queued:not(:empty)) #boost,
 .lcd:has(#boost:not([hidden])) .combo {
   display: none;
-}
-.lcd:has(#phrase:not([hidden])) #queued:not(:empty) {
-  left: 33cqw;
-  top: 9cqw;
 }
 #lock:not([hidden]) {
   --energy: #00b7ff;

@@ -1,3 +1,4 @@
+import { forceNext } from "./debug.ts";
 import { listenForAudio } from "./observe.ts";
 import { test, expect } from "./fixtures.ts";
 test("ストーリーと押し順に対応したボイスを再生し、ミュートで止める", async ({
@@ -18,8 +19,8 @@ test("ストーリーと押し順に対応したボイスを再生し、ミュ�
   for (const force of ["at", "bell"]) {
     await page.click("#menu");
     await expect(page.locator("dialog")).toContainText("VOICEVOX Nemo");
-    await page.selectOption("#force", force);
     await page.click("#ok");
+    await forceNext(page, force);
     await page.click("#start");
     if (force === "at") {
       for (const key of ["1", "2", "3"]) await page.keyboard.press(key);

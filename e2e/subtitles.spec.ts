@@ -1,3 +1,4 @@
+import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 test("ミュートで筐体にセリフを出し、音の復帰とスキップで消す", async ({
   page,
@@ -7,8 +8,8 @@ test("ミュートで筐体にセリフを出し、音の復帰とスキップ�
   await page.click("#sound");
   await page.click("#menu");
   await expect(page.locator("#subtitles")).toHaveValue("auto");
-  await page.selectOption("#force", "episode");
   await page.click("#ok");
+  await forceNext(page, "episode");
   await page.click("#start");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   const line = page.locator("#filmLine");
@@ -45,8 +46,8 @@ test("金7の掛け合いは音を出して遊ぶときも字幕を常時表示�
   await page.goto("/");
   await page.click("#menu");
   await page.selectOption("#subtitles", "on");
-  await page.selectOption("#force", "legend");
   await page.click("#ok");
+  await forceNext(page, "legend");
   await page.reload();
   await page.click("#start");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);

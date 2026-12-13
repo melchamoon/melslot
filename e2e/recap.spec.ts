@@ -1,3 +1,4 @@
+import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("8小節の進行と最終音、不成功画面を次のレバーで抜ける", async ({
   page,
@@ -9,8 +10,8 @@ test("8小節の進行と最終音、不成功画面を次のレバーで抜け�
   await page.click("#fast");
   await page.click("#menu");
   await page.selectOption("#moviesMode", "off");
-  await page.selectOption("#force", "high");
   await page.click("#ok");
+  await forceNext(page, "high");
   const spin = async () => {
     for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
   };

@@ -1,0 +1,36 @@
+#queued:not(:empty) {
+  position: absolute;
+  top: 1cqw;
+  left: 1.5cqw;
+  font-weight: 800;
+  font-size: 2.8cqw;
+  padding: 0.7cqw 2cqw;
+  background: #ffe887;
+  border-radius: 1cqw;
+  color: #3f1f05;
+}
+.lcd:has(#queued:not(:empty)) #boost {
+  display: none;
+}
+.lcd:has(#phrase:not([hidden])) #queued:not(:empty) {
+  left: 33cqw;
+  top: 9cqw;
+}
+main.legend .lcd #queued:not(:empty) {
+  top: 9cqw;
+  left: 33cqw;
+}
+.lcd:has(#recap:not([hidden])) #queued:not(:empty) {
+  z-index: 3;
+  top: auto;
+  bottom: 1cqw;
+  left: auto;
+  right: 2cqw;
+}
+.lcd:has(#attack:not([hidden])) #queued {
+  visibility: hidden;
+}
+.lcd:has(#skills:not([hidden])) #queued:not(:empty) {
+  top: 9cqw;
+  left: 33cqw;
+}

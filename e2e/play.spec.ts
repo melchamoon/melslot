@@ -1,3 +1,4 @@
+import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("回転中にリロードしても続きから遊べる", async ({ page }, testInfo) => {
   const errors: string[] = [];
@@ -11,9 +12,7 @@ test("回転中にリロードしても続きから遊べる", async ({ page }, 
     path: "test-results/" + testInfo.project.name + "/start.png",
   });
   await click("fast");
-  await click("menu");
-  await page.selectOption("#force", "bell");
-  await click("ok");
+  await forceNext(page, "bell");
   await click("start");
   await page.getByLabel("中リール停止").click();
   await page.reload();
@@ -39,9 +38,7 @@ test("CZ、AT、ボーナス、プレミアの動画を再生できる", async (
     countdown: "countdown",
     premium: "premium",
   })) {
-    await page.click("#menu");
-    await page.selectOption("#force", flag);
-    await page.click("#ok");
+    await forceNext(page, flag);
     await page.click("#start");
     await page.keyboard.press("1");
     await page.keyboard.press("2");
@@ -97,9 +94,7 @@ test("AT押し順と支払いをリロード後にも復元", async ({ page }, t
   await page.goto("/");
   await page.click("#fast");
   for (const force of ["at", "bell"]) {
-    await page.click("#menu");
-    await page.selectOption("#force", force);
-    await page.click("#ok");
+    await forceNext(page, force);
     await page.click("#start");
     if (force === "at") {
       for (const key of ["3", "1", "2"]) await page.keyboard.press(key);
@@ -142,9 +137,7 @@ test("ストーリーの解禁と読了を保存", async ({ page }) => {
   await page.click("#story");
   await expect(page.locator(".chapter:enabled")).toHaveCount(1);
   await page.keyboard.press("Escape");
-  await page.click("#menu");
-  await page.selectOption("#force", "cz");
-  await page.click("#ok");
+  await forceNext(page, "cz");
   await page.click("#start");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   await page.click(".lcd > video");
@@ -153,16 +146,14 @@ test("ストーリーの解禁と読了を保存", async ({ page }) => {
   await page.locator(".chapter").first().click();
   await page.click("#forward");
   await page.click("#forward");
-  await expect(page.locator("h2")).toContainText("ふたりの選曲会議");
+  await expect(page.locator("#panel h2")).toContainText("ふたりの選曲会議");
   await page.reload();
   await expect(page.locator("#story")).not.toHaveClass(/unread/);
 });
 test("リズム判定は手動だけ記録、設定でオフにできる", async ({ page }) => {
   await page.goto("/");
   await page.click("#fast");
-  await page.click("#menu");
-  await page.selectOption("#force", "cz");
-  await page.click("#ok");
+  await forceNext(page, "cz");
   await page.click("#start");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   await page.click(".lcd > video");
@@ -186,9 +177,7 @@ test("別タブでも同じ抽選結果と残高を共有", async ({ page, conte
   await page.goto("/");
   const second = await context.newPage();
   await second.goto("/");
-  await page.click("#menu");
-  await page.selectOption("#force", "bell");
-  await page.click("#ok");
+  await forceNext(page, "bell");
   await page.reload();
   await expect(page.locator("#queued")).toContainText("ベル");
   await page.click("#start");
@@ -204,9 +193,7 @@ test("セッション予告を再開してCZに突入", async ({ page }) => {
   });
   await page.goto("/");
   await page.click("#fast");
-  await page.click("#menu");
-  await page.selectOption("#force", "prelude");
-  await page.click("#ok");
+  await forceNext(page, "prelude");
   for (let i = 0; i < 4; i++) {
     await page.click("#start");
     for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
@@ -225,9 +212,7 @@ test("セッション予告を再開してCZに突入", async ({ page }) => {
 });
 test("フリーズから3Dライブに移行し演出終了後に操作が戻る", async ({ page }) => {
   await page.goto("/");
-  await page.click("#menu");
-  await page.selectOption("#force", "premium");
-  await page.click("#ok");
+  await forceNext(page, "premium");
   await page.click("#start");
   for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
   const main = page.locator("main");

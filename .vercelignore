@@ -2,3 +2,4 @@ standalone/
 test-results/
 playwright-report/
 dist/
+dist-local/

@@ -1,3 +1,4 @@
+import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("二つ止めた時点で狙う7を表示し、動画を待たずに最後のリールを停止", async ({
   page,
@@ -9,9 +10,7 @@ test("二つ止めた時点で狙う7を表示し、動画を待たずに最後�
     ["blue", "青7"],
     ["premium", "金7"],
   ] as const) {
-    await page.click("#menu");
-    await page.selectOption("#force", item);
-    await page.click("#ok");
+    await forceNext(page, item);
     await page.click("#start");
     await page.keyboard.press("3");
     await expect(page.locator("#aim")).toBeHidden();

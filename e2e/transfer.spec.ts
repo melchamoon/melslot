@@ -1,3 +1,4 @@
+import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 import fs from "node:fs/promises";
 test("途中データを書き出し、読込取消後も元の記録を保持、確認後に復元", async ({
@@ -5,9 +6,7 @@ test("途中データを書き出し、読込取消後も元の記録を保持�
 }, testInfo) => {
   await page.goto("/");
   await page.click("#fast");
-  await page.click("#menu");
-  await page.selectOption("#force", "bell");
-  await page.click("#ok");
+  await forceNext(page, "bell");
   await page.click("#start");
   await page.keyboard.press("2");
   await page.click("#data");

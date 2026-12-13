@@ -1,3 +1,4 @@
+import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("HOLD中の残りゲーム数と昇格をリロード後も維持", async ({
   page,
@@ -5,9 +6,7 @@ test("HOLD中の残りゲーム数と昇格をリロード後も維持", async (
   await page.goto("/");
   await page.click("#fast");
   const step = async (flag: string) => {
-    await page.click("#menu");
-    await page.selectOption("#force", flag);
-    await page.click("#ok");
+    await forceNext(page, flag);
     await page.click("#start");
     for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   };

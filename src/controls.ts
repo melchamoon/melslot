@@ -64,18 +64,6 @@ export function paint(
       Math.min(100, 100 - delay / 41) + "%",
     );
 }
-export function autoPause(
-  option: GameState["autoPause"],
-  clip: GameState["lastClip"],
-) {
-  if (!clip || option === "never") return false;
-  if (["premium", "countdown", "legend", "finale"].includes(clip)) return true;
-  if (option === "premium") return false;
-  if (["bonus", "blue", "double", "episode"].includes(clip)) return true;
-  if (option === "bonus") return false;
-  if (clip === "live") return true;
-  return option === "cz" && clip === "session";
-}
 export function feedback(
   s: GameState,
   mode: "stop" | "lever" | "bet" | "push" | "win",

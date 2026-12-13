@@ -25,12 +25,19 @@ export default defineConfig({
     },
   ],
   use: {
-    baseURL: "http://127.0.0.1:4173/",
+    baseURL: "http://127.0.0.1:4373/",
     viewport: { width: 390, height: 844 },
   },
-  webServer: {
-    command:
-      "npm run portable && npx vite preview --host 127.0.0.1 --port 4173 --strictPort",
-    port: 4173,
-  },
+  webServer: [
+    {
+      command:
+        "npm run build:local && vite preview --host 127.0.0.1 --port 4373 --strictPort --bypass-lock --outDir dist-local",
+      port: 4373,
+    },
+    {
+      command:
+        "npm run portable && vite preview --host 127.0.0.1 --port 4374 --strictPort --bypass-lock --outDir dist",
+      port: 4374,
+    },
+  ],
 });

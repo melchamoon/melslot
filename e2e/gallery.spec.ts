@@ -1,3 +1,4 @@
+import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("演出図鑑の解禁と再生でメダル・履歴が変わらない", async ({
   page,
@@ -10,9 +11,7 @@ test("演出図鑑の解禁と再生でメダル・履歴が変わらない", as
   await expect(page.locator(".movie")).toHaveCount(14);
   await expect(page.locator(".movie:enabled")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await page.click("#menu");
-  await page.selectOption("#force", "blue");
-  await page.click("#ok");
+  await forceNext(page, "blue");
   await page.click("#start");
   for (const i of ["1", "2", "3"]) await page.keyboard.press(i);
   await page.click(".lcd video");

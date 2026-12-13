@@ -1,3 +1,4 @@
+import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import { listenForAudio } from "./observe.ts";
 import { test, expect } from "./fixtures.ts";
 test("完走は動画の終了前に保存。離席で一時停止し、声と映像の後に上位50Gへ戻る", async ({
@@ -8,11 +9,10 @@ test("完走は動画の終了前に保存。離席で一時停止し、声と�
   page.on("pageerror", (err) => errors.push(err.message));
   await page.addInitScript(listenForAudio);
   await page.goto("/");
-  await page.click("#menu");
-  await page.selectOption("#force", "finale");
+  await forceNext(page, "finale");
+  await openDebug(page, "run");
   await page.selectOption("#autoPause", "premium");
-  await page.click("#ok");
-  await page.click("#auto");
+  await toggleAuto(page);
   const film = page.locator(".lcd>video");
   await expect(film).toBeVisible({ timeout: 6000 });
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");

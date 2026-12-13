@@ -1,3 +1,4 @@
+import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import type { Page, TestInfo } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
 const screenshot = (page: Page, info: TestInfo, name: string) =>
@@ -5,9 +6,7 @@ const screenshot = (page: Page, info: TestInfo, name: string) =>
     path: "test-results/" + info.project.name + "/" + name + ".png",
   });
 async function force(page: Page, key: string) {
-  await page.click("#menu");
-  await page.selectOption("#force", key);
-  await page.click("#ok");
+  await forceNext(page, key);
   await page.click("#start");
   for (const stop of ["1", "2", "3"]) await page.keyboard.press(stop);
 }
@@ -44,12 +43,11 @@ test("CZと上位ATの演奏をBPMに合わせ、メニュー・大演出・2倍
   ).toBeCloseTo(1.6, 2);
   await page.waitForTimeout(380);
   await screenshot(page, info, "topLoop");
-  await page.click("#menu");
+  await openDebug(page, "run");
   await page.selectOption("#autoSpeed", "2");
-  await page.click("#ok");
-  await page.click("#auto");
+  await toggleAuto(page);
   await expect(bg).toHaveCount(0);
-  await page.click("#auto");
+  await toggleAuto(page);
   await expect(bg).toHaveClass(/ready/);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(bg).toHaveCount(0);
@@ -74,7 +72,7 @@ test("楽器練習の終盤で背景がループし、通常時と押し順の�
   ] as const) {
     await page.evaluate((g) => {
       const state = JSON.parse(localStorage.getItem("melslot.v1")!);
-      state.force = "common";
+      state.debug.force = "common";
       state.s.since = g;
       state.s.games = g;
       state.s.cue = null;

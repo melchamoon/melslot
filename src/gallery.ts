@@ -84,7 +84,7 @@ export function gallery(
             );
           })
           .join("") +
-        "</div><p>遊技で出現した動画を何度でも再生できます。強制フラグでも解禁されます。</p>",
+        "</div><p>遊技で出現した動画を何度でも再生できます。</p>",
     );
     wire();
     for (const btn of document.querySelectorAll<HTMLElement>(".movie:enabled"))

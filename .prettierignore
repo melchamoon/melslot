@@ -2,6 +2,7 @@ node_modules/
 public/
 standalone/
 dist/
+dist-local/
 test-results/
 .vercel/
 playwright-report/

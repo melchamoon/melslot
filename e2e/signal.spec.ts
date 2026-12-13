@@ -1,3 +1,4 @@
+import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("先バレと一発告知の点灯はリロードで復元し第三停止で消灯する", async ({
   page,
@@ -10,9 +11,9 @@ test("先バレと一発告知の点灯はリロードで復元し第三停止�
   ] as const) {
     await page.click("#menu");
     await page.selectOption("#signal", mode);
-    await page.selectOption("#force", flag);
     await page.selectOption("#moviesMode", "off");
     await page.click("#ok");
+    await forceNext(page, flag);
     await page.click("#start");
     const led = page.locator("#signalLamp");
     await expect(led).toHaveAttribute("data-light", lamp);
@@ -39,8 +40,8 @@ test("AT中の選曲を保存し、通常に戻したときも映像をBPMに同
   await page.click("#fast");
   await page.click("#menu");
   await page.selectOption("#setlist", "cz");
-  await page.selectOption("#force", "top");
   await page.click("#ok");
+  await forceNext(page, "top");
   await page.click("#start");
   for (const n of "123") await page.keyboard.press(n);
   await page.click(".lcd>video");

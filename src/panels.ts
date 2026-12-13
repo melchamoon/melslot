@@ -1,17 +1,17 @@
+import { debugBuild } from "./build.ts";
 import { displayMenu, bindDisplayMenu } from "./display-controls.ts";
 import { trackNames, tracks } from "./tracks.ts";
 import { instruments } from "./chart.ts";
-import { isFlag } from "./engine/rules.ts";
 import { $, element } from "./dom.ts";
 import type { Action, Dialog } from "./dom.ts";
-import type { Flag, GameState } from "./engine/types.ts";
+import type { GameState } from "./engine/types.ts";
 import { calibrate } from "./soundcheck.ts";
 import { liveNet } from "./engine/results.ts";
 import { bindMenu, quickMenu } from "./machine-menu.ts";
 import { resultsPanel } from "./analysis-panel.ts";
 import { trend } from "./trend.ts";
 import { asset } from "./files.ts";
-import { symbols, flags } from "./engine/game.ts";
+import { symbols } from "./engine/game.ts";
 import { levels, unlock, speak, pad } from "./audio.ts";
 
 const number = (n: number) => n.toLocaleString("ja-JP");
@@ -62,7 +62,7 @@ export function showStats(s: GameState, dialog: Dialog, transfer: Action) {
   dialog(
     "遊技データ",
     plot.html +
-      '<button id="openAnalysis">設定別の出玉率・小役・CZ成功率</button>' +
+      '<button id="openAnalysis">出玉率・小役・CZ成功率</button>' +
       rows({
         総回転数: number(s.games) + " G",
         AT間: number(s.since) + " G",
@@ -83,7 +83,7 @@ export function showStats(s: GameState, dialog: Dialog, transfer: Action) {
           : {}),
         最大AT払い出し: number(s.best) + " 枚",
         累計借入: number(s.loan) + " 枚",
-        強制フラグ使用: number(s.forced) + " 回",
+        ...(debugBuild ? { 強制フラグ使用: number(s.forced) + " 回" } : {}),
       }) +
       runList(s) +
       "<details><summary>演奏記録</summary>" +
@@ -156,10 +156,20 @@ function payouts() {
     )
     .join("");
 }
+export function showPayouts(dialog: Dialog) {
+  dialog(
+    "配当表",
+    payouts() +
+      "<p>基本は中段の横1ラインです。共通ベルは右下がり、押し順ベルはナビどおりで15枚、順番を間違えると1枚です。</p>" +
+      "<p>7の枚数はボーナスの払い出し目標です。赤7のエピソードは300枚、カウントダウンなら1,000〜3,000枚です。</p>" +
+      '<button class="primary" id="ok">戻る</button>',
+  );
+  $("ok").onclick = () => $("panel").close();
+}
 const guide =
   '<details id="howto"><summary>遊び方と配当</summary>' +
   "<p>START で3枚掛け。青いボタンかリールをタップして停止。基本は中央の横1ラインで、共通ベルは右下がりに揃います。中央のSTOPでも1つずつナビ順に止まります。PCではスペースキーで中央ボタンを操作、1・2・3で左・中・右を停止できます。</p>" +
-  "<p>数字が出たら1→2→3の順で15枚。順番を間違えると1枚です。オートはナビに従います。通常のウェイトは前回の開始から4.1秒です。WAITを押すと次の1Gを予約し、もう一度押すと取り消します。</p>" +
+  "<p>数字が出たら1→2→3の順で15枚。順番を間違えると1枚です。通常のウェイトは前回の開始から4.1秒です。WAITを押すと次の1Gを予約し、もう一度押すと取り消します。</p>" +
   "<p>同じ図柄を3つ揃えます。強チャンス目のみ「BAR・チェリー・BAR」。7はボーナスの払い出し目標です。</p>" +
   payouts() +
   "<p>赤7は中段と下段のダブル揃いで200枚以上。エピソードは300枚、カウントダウン発生時は1,000・2,000・3,000枚のいずれかです。青7は7回のPUSHで1音につき50〜500枚を加算します。PUSHは演出のみで、メダルを消費せず、速さも結果に影響しません。</p>" +
@@ -178,14 +188,14 @@ const guide =
   "<p>7つのランプを点灯して専用ボーナスへ。ここでもチェリー、スイカ、強チャンス目で枚数を上乗せし、払い出し完了で上位ATかDUAL DRIVE再演へ進みます。</p>" +
   "<h3>グランドフィナーレ</h3><p>1回のライブで差枚が＋2,400枚以上になり、ボーナスの払い出しを終えると、屋上の花火と新曲「明日の一曲目」が流れます。その後は上位ATの前半50Gへ。1/32でDUAL DRIVEに入ります。</p>" +
   "<p>次の完走までの差枚は、フィナーレが発生した時点から数えます。借りたメダルは差枚に含みません。現在の差枚は遊技データで確認できます。</p>" +
-  "<p>実機の公開情報を参考にした独自の抽選です。設定によってCZ、AT、ボーナスの振り分けが変わります。</p></details>";
+  "<p>実機の公開情報を参考にした独自の抽選です。</p></details>";
 const audioKeys = ["music", "fx", "voice"] as const;
 const soundNames = { music: "BGM", fx: "効果音", voice: "ボイス" };
 export function settings(
   s: GameState,
   dialog: Dialog,
   save: Action,
-  options: SettingsOptions,
+  sound: boolean,
 ) {
   dialog(
     "遊び方・設定",
@@ -196,13 +206,11 @@ export function settings(
       '<h3 id="controlTitle" tabindex="-1">操作・演出</h3>' +
       displayMenu() +
       '<label class="switch">MAX BETとレバーを分ける' +
-      '<input id="manualBet" type="checkbox"></label><p class="hint">3枚を投入したら、レバーをタップするか下に引いてください。リプレイ・オート中は自動で投入します。</p>' +
+      '<input id="manualBet" type="checkbox"></label><p class="hint">3枚を投入したら、レバーをタップするか下に引いてください。リプレイ時は追加の投入が不要です。</p>' +
       (typeof navigator.vibrate === "function"
         ? '<label class="switch">タップ時に振動<input id="vibrate" type="checkbox"></label>'
         : "") +
-      '<label>ウェイト解除中のオート速度<select id="autoSpeed"></select></label><label>オートの回転上限' +
-      '<select id="autoLimit"></select></label><label>オートを止めるタイミング<select id="autoPause"></select></label><label>演出動画' +
-      '<select id="moviesMode"></select></label>' +
+      '<label>演出動画<select id="moviesMode"></select></label>' +
       '<label>遊技中のセリフ字幕<select id="subtitles"></select></label>' +
       '<label>告知ランプ<select id="signal"></select></label>' +
       '<p class="hint" id="signalHint"></p>' +
@@ -233,7 +241,7 @@ export function settings(
       '<button class="primary" id="ok">戻る</button>',
   );
   bindDisplayMenu();
-  bindMenu(s, dialog, options.choose, () => settings(s, dialog, save, options));
+  bindMenu(s, dialog, () => settings(s, dialog, save, sound));
   for (const id of ["manualBet", "rhythm", "vibrate"] as const) {
     const input = document.querySelector<HTMLInputElement>("#" + id);
     if (!input) continue;
@@ -244,18 +252,11 @@ export function settings(
     };
   }
   function bindChoice<
-    K extends
-      | "autoLimit"
-      | "autoSpeed"
-      | "autoPause"
-      | "subtitles"
-      | "moviesMode"
-      | "signal"
-      | "setlist",
+    K extends "subtitles" | "moviesMode" | "signal" | "setlist",
   >(id: K, choices: [GameState[K], string][]) {
     const select = element(HTMLSelectElement, "#" + id);
     for (const [key, title] of choices)
-      select.add(new Option(title, String(key), false, s[id] === key));
+      select.add(new Option(title, key, false, s[id] === key));
     select.onchange = () => {
       const choice = choices[select.selectedIndex];
       if (!choice) return;
@@ -263,25 +264,6 @@ export function settings(
       save();
     };
   }
-  bindChoice(
-    "autoLimit",
-    [0, 10, 30, 100, 300, 1000].map((n) => [
-      n,
-      n ? number(n) + " G" : "上限なし",
-    ]),
-  );
-  bindChoice("autoSpeed", [
-    [1, "標準"],
-    [2, "2倍"],
-    [4, "4倍"],
-  ]);
-  bindChoice("autoPause", [
-    ["never", "停止しない"],
-    ["cz", "CZ・AT・大当たり"],
-    ["at", "AT・大当たり"],
-    ["bonus", "大当たり"],
-    ["premium", "プレミア・特化ゾーン"],
-  ]);
   bindChoice("moviesMode", [
     ["all", "すべて再生"],
     ["major", "CZ・AT・大当たりのみ"],
@@ -313,15 +295,14 @@ export function settings(
   describe();
   $("signal").addEventListener("change", describe);
   $("setlist").addEventListener("change", () => {
-    if (s.mode === "rush" || s.bonusType === "opening")
-      unlock(options.sound, s);
+    if (s.mode === "rush" || s.bonusType === "opening") unlock(sound, s);
   });
   $("startCheck").onclick = () => {
-    if (!options.sound || !levels.fx) {
+    if (!sound || !levels.fx) {
       $("checkWarning").hidden = false;
       return;
     }
-    calibrate(s, dialog, save, () => settings(s, dialog, save, options));
+    calibrate(s, dialog, save, () => settings(s, dialog, save, sound));
   };
   const updateTiming = () => {
     s.timing = $("timing").valueAsNumber;
@@ -339,7 +320,7 @@ export function settings(
       levels[key] = input.valueAsNumber;
       if (input.nextElementSibling instanceof HTMLOutputElement)
         input.nextElementSibling.value = String(levels[key]);
-      unlock(options.sound, s);
+      unlock(sound, s);
       save();
     };
     $(key).onchange = () => {
@@ -347,27 +328,5 @@ export function settings(
       if (key === "fx") pad(1);
     };
   }
-  for (const [v, label] of Object.entries({ "": "通常抽選", ...flags }))
-    $("force").add(new Option(label, v, false, v === options.force));
-  const settingsList = [1, 2, 3, 4, 5, 6] as const;
-  for (const i of settingsList)
-    $("setting").add(
-      new Option("設定 " + i, String(i), false, s.setting === i),
-    );
-  $("setting").onchange = () => {
-    s.setting = settingsList[$("setting").selectedIndex] ?? s.setting;
-    save();
-  };
-  $("force").onchange = () => {
-    const flag = $("force").value;
-    if (flag !== "" && !isFlag(flag)) return;
-    options.force = flag;
-    options.choose(flag);
-  };
   $("ok").onclick = () => $("panel").close();
-}
-interface SettingsOptions {
-  sound: boolean;
-  force: Flag | "";
-  choose: (flag: Flag | "") => void;
 }

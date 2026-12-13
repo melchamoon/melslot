@@ -1,7 +1,7 @@
 import { $ } from "./dom.ts";
-import { keepScreen } from "./display-controls.ts";
+import { debugBuild } from "./build.ts";
 import { signalFor } from "./engine/signal.ts";
-import type { Flag, Snapshot } from "./engine/types.ts";
+import type { Snapshot } from "./engine/types.ts";
 import { stageFilm } from "./stage-film.ts";
 import { showDemo } from "./opening.ts";
 import { showMotion, reverse } from "./effects.ts";
@@ -14,7 +14,6 @@ import {
   buttonAction,
   paint,
   nextReel,
-  autoPause,
   feedback,
 } from "./controls.ts";
 import { showReach } from "./aim.ts";
@@ -22,7 +21,7 @@ import { tapNote } from "./engine/attack.ts";
 import { asset } from "./files.ts";
 import { restore, persist, key } from "./storage.ts";
 import { instrument, displayRhythm, scoreTap } from "./rhythm.ts";
-import { settings, showStats } from "./panels.ts";
+import { settings, showStats, showPayouts } from "./panels.ts";
 import { locations, place } from "./story.ts";
 import { gallery } from "./gallery.ts";
 import { period, position, strips, wrap } from "./engine/reels.ts";
@@ -54,18 +53,30 @@ import {
   borrow,
   symbols,
   roles,
-  flags,
 } from "./engine/game.ts";
 
 let s = initial(),
   fast = false,
   sound = true,
-  auto = false,
-  autoAt = 0,
-  autoTarget = 0,
   reserved = false,
-  force: Flag | "" = "",
   timer: ReturnType<typeof setTimeout>;
+
+const debug = SLOT_LOCAL_DEBUG
+  ? (await import("./debug/menu.ts")).setupDebug({
+      state: () => s,
+      fast: () => fast,
+      save,
+      update,
+      credit,
+      cancelReservation: () => {
+        reserved = false;
+      },
+      unlock: () => unlock(sound, s),
+      resume: () => syncSound(sound, s),
+    })
+  : undefined;
+const automatic = () => debug?.auto.running ?? false;
+
 function warn(text: string) {
   $("warning").textContent = text;
   $("warning").hidden = false;
@@ -74,7 +85,8 @@ function load() {
   try {
     const saved = restore(localStorage);
     if (!saved) return false;
-    ({ s, fast, sound, force } = saved);
+    ({ s, fast, sound } = saved);
+    debug?.restore(saved.debug);
     Object.assign(levels, saved.levels);
     if (saved.recovered) warn("予備データから復元しました");
     return true;
@@ -85,7 +97,7 @@ function load() {
 }
 load();
 function snapshot(): Snapshot {
-  return { s, fast, sound, levels, force };
+  return { s, fast, sound, levels, debug: debug?.preferences };
 }
 function save() {
   try {
@@ -97,7 +109,7 @@ function save() {
 window.addEventListener("storage", (e) => {
   if (e.key !== key || !load()) return;
   reserved = false;
-  auto = false;
+  debug?.stop();
   endMovie();
   if ($("panel").open) $("panel").close();
   syncSound(sound, s);
@@ -145,14 +157,18 @@ function drawReel(i: number, running: boolean) {
 }
 const wait = () => waitLeft(s.started, fast);
 function action() {
-  return buttonAction(s, { auto, waiting: wait() > 0, movie: showing() });
+  return buttonAction(s, {
+    auto: automatic(),
+    waiting: wait() > 0,
+    movie: showing(),
+  });
 }
 function update() {
   clearTimeout(timer);
-  keepScreen(auto && !document.hidden && !$("panel").open);
+  const auto = automatic();
   for (const id of ["games", "at", "hits", "coins", "pay"] as const)
     $(id).textContent = s[id].toLocaleString();
-  for (const [id, on] of Object.entries({ fast, auto, sound }))
+  for (const [id, on] of Object.entries({ fast, sound }))
     $(id).setAttribute("aria-pressed", String(on));
   $("filmLine").hidden =
     s.subtitles === "off" ||
@@ -160,12 +176,7 @@ function update() {
       sound &&
       levels.voice > 0 &&
       !!window.AudioContext);
-  const speed = fast && auto ? s.autoSpeed : 1;
-  const remaining = auto && autoTarget ? Math.max(0, autoTarget - s.games) : 0;
-  $("auto").querySelector("span")!.textContent = remaining
-    ? "残り" + remaining + "G"
-    : "オート";
-  $("auto").querySelector("i")!.textContent = speed > 1 ? "×" + speed : "⟳";
+  const speed = debug?.speed() ?? 1;
   $("stage").textContent = {
     normal: s.cue ? "セッション予告" : locations[place(s)],
     cz: s.high ? "CZ 超セッション" : "CZ セッション",
@@ -204,11 +215,10 @@ function update() {
     s,
     reach || showing() || $("panel").open || !$("recap").hidden || speed > 1,
   );
-  $("queued").textContent = force ? "次回　" + flags[force] : "";
   displayRhythm(s, auto || showing() || $("panel").open);
   stops.forEach((b, i) => {
     const running = !!s.spin && !s.spin.stopped.includes(i);
-    b.disabled = !running;
+    b.disabled = !running || showing();
     if (s.spin?.nav && running)
       b.dataset.nav = String(s.spin.nav.indexOf(i) + 1);
     else delete b.dataset.nav;
@@ -218,37 +228,16 @@ function update() {
   const lock = showMotion(s);
   const delay = wait();
   paint($("start"), action(), delay, reserved);
-  // The inter-game pause and the cabinet wait run concurrently.
-  if (!auto || s.spin || showing() || s.attack) autoAt = 0;
-  else if (!autoAt)
-    autoAt =
-      Date.now() +
-      (!$("recap").hidden ? (fast ? 1450 : 3000) : fast ? 320 : 650) / speed;
+  const next = debug?.refresh({ lock, reach, waiting: delay > 0 });
   if ($("panel").open || showing()) return;
-  if (auto && s.spin)
-    timer = setTimeout(
-      stopNext,
-      (lock
-        ? fast
-          ? 395
-          : 840
-        : reach
-          ? fast
-            ? 560
-            : 1480
-          : fast
-            ? 180
-            : 420) / speed,
-    );
-  else if (s.spin) return;
-  else if (s.attack) {
-    if (auto) timer = setTimeout(play, (fast ? 165 : 320) / speed);
-  } else if (delay) timer = setTimeout(update, Math.min(delay, 100));
+  if (next !== undefined) timer = setTimeout(play, next);
+  else if (s.spin || s.attack) return;
+  else if (delay) timer = setTimeout(update, Math.min(delay, 100));
   else if (reserved) timer = setTimeout(play, 0);
-  else if (auto) timer = setTimeout(play, Math.max(0, autoAt - Date.now()));
 }
 function play() {
   if ($("panel").open) return;
+  const auto = automatic();
   const command = action();
   if (command === "skip") return endMovie();
   if (command === "stop") return stopNext();
@@ -289,8 +278,8 @@ function play() {
     return;
   }
   if (!auto) feedback(s, "lever");
-  if (!start(s, force)) return;
-  force = "";
+  if (!start(s, debug?.preferences.force)) return;
+  if (debug) debug.preferences.force = "";
   s.started = Date.now();
   unlock(sound, s);
   const signal = signalFor(s);
@@ -307,7 +296,9 @@ function stopNext() {
   if (i !== undefined) halt(i);
 }
 function halt(i: number) {
-  if ($("panel").open || !s.spin || s.spin.stopped.includes(i)) return;
+  if ($("panel").open || showing() || !s.spin || s.spin.stopped.includes(i))
+    return;
+  const auto = automatic();
   const part = instrument(s);
   if (!auto) {
     feedback(s, "stop");
@@ -331,10 +322,10 @@ function halt(i: number) {
   playLane(i, part, s);
   if (!stop(s, i, performance.now() - reels[i].started)) return;
   if (!s.spin) {
+    debug?.auto.result(s, debug.preferences.autoPause);
     const clip = s.lastClip;
     syncSound(sound, s);
     if (clip) {
-      if (autoPause(s.autoPause, clip)) auto = false;
       const prelude = ["drum", "guitar", "duo", "encore"].includes(clip);
       if (s.moviesMode === "off" || (s.moviesMode === "major" && prelude))
         chime(clip);
@@ -352,8 +343,7 @@ function halt(i: number) {
       );
     } else if (s.pay || s.replay)
       chime(s.replay ? "replay" : s.pay === 15 ? "bell" : "rare");
-    if (auto && autoTarget && s.games >= autoTarget) auto = false;
-    const call = onResult(s, prior, auto);
+    const call = onResult(s, prior, automatic());
     if (call) void speak(call);
   }
   save();
@@ -363,7 +353,7 @@ function halt(i: number) {
 }
 function dialog(title: string, html: string) {
   reserved = false;
-  auto = false;
+  debug?.stop();
   endMovie();
   $("content").innerHTML = "<h2>" + title + "</h2>" + html;
   $("panel").showModal();
@@ -402,9 +392,10 @@ function importSave(next: Snapshot) {
   } catch {
     return false;
   }
-  ({ s, fast, sound, force } = next);
+  ({ s, fast, sound } = next);
+  debug?.restore(next.debug);
   Object.assign(levels, next.levels);
-  reserved = auto = false;
+  reserved = false;
   $("warning").hidden = true;
   $("panel").close();
   update();
@@ -415,20 +406,13 @@ function data() {
   showStats(s, dialog, () => transferPanel(snapshot, dialog, importSave, data));
 }
 $("data").onclick = data;
-$("menu").onclick = () =>
-  settings(s, dialog, save, {
-    sound,
-    force,
-    choose: (value) => {
-      force = value;
-      save();
-    },
-  });
+$("menu").onclick = () => settings(s, dialog, save, sound);
+$("payoutTable").onclick = () => showPayouts(dialog);
 bindCenter($("start"), play);
 $("attack").onclick = play;
 $("fast").onclick = () => {
   reserved = false;
-  autoAt = 0;
+  if (debug) debug.auto.nextAt = 0;
   fast = !fast;
   save();
   update();
@@ -443,18 +427,16 @@ $("sound").onclick = () => {
   save();
   update();
 };
-$("auto").onclick = () => {
-  if (broke(s)) return credit();
-  reserved = false;
-  auto = !auto;
-  autoTarget = auto && s.autoLimit ? s.games + s.autoLimit : 0;
-  unlock(sound, s);
-  resumeFilmScore();
-  chime("auto");
-  update();
-};
 document.addEventListener("keydown", (e) => {
-  if (e.repeat || $("panel").open || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (
+    debug?.handlesKeys(e) ||
+    e.repeat ||
+    $("panel").open ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey
+  )
+    return;
   if (e.code === "Space") {
     e.preventDefault();
     play();
@@ -467,15 +449,16 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) update();
   if (document.hidden) {
     reserved = false;
-    auto = false;
+    debug?.auto.stop();
     update();
   }
 });
 update();
 if (broke(s)) credit();
-else showDemo(s, force);
+else showDemo(s, debug?.preferences.force ?? "");
 if (
   import.meta.env.PROD &&
+  !debugBuild &&
   "serviceWorker" in navigator &&
   location.protocol !== "file:"
 ) {

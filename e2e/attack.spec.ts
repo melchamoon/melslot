@@ -1,11 +1,10 @@
+import { forceNext, toggleAuto } from "./debug.ts";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
 async function spin(page: Page, flag: string) {
   await page.goto("/");
   await page.click("#fast");
-  await page.click("#menu");
-  await page.selectOption("#force", flag);
-  await page.click("#ok");
+  await forceNext(page, flag);
   await page.click("#start");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   await page.click(".lcd video");
@@ -43,7 +42,7 @@ test("ダブルの下段揃いとオートのPUSH", async ({ page }, testInfo) =
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/double.png",
   });
-  await page.click("#auto");
+  await toggleAuto(page);
   await expect(page.locator("#attack")).toBeHidden();
   await expect(page.locator("#games")).toHaveText("2");
 });

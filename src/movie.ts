@@ -17,14 +17,16 @@ let finish: Action | null,
   watchdog: ReturnType<typeof setTimeout>,
   cueFrame: number,
   premium = false;
+export type Film =
+  Clip | "opening" | "aim" | "stage-duo" | "stage-drum" | "stage-guitar";
 type MovieCues = [number, string][];
-const filmTracks: Partial<Record<Clip | "opening", Track>> = {
+const filmTracks: Partial<Record<Film, Track>> = {
   episode: "bonus",
   legend: "legend",
   opening: "normal",
   finale: "finale",
 };
-const scores: Partial<Record<Clip | "opening", MovieCues>> = {
+const scores: Partial<Record<Film, MovieCues>> = {
   finale: [
     [1.03, "firework"],
     [2.81, "likeLast"],
@@ -163,12 +165,13 @@ export function endMovie() {
   done();
 }
 export function playMovie(
-  clip: Clip | "opening",
+  clip: Film,
   done: Action,
   player = lcdFilm,
+  explicit = false,
 ) {
   if (!clip) return;
-  if (motion.matches && player === lcdFilm) {
+  if (motion.matches && player === lcdFilm && !explicit) {
     chime(clip);
     return;
   }
@@ -187,7 +190,7 @@ export function playMovie(
     film.onplaying = () => syncFilmTrack(film, () => finish === current, track);
   premium = clip === "premium" || clip === "countdown";
   if (premium) cabinet.classList.add("freeze");
-  else if (!track) chime(clip);
+  else if (!track && !clip.startsWith("stage-")) chime(clip);
   if (scores[clip]) scoreMovie(scores[clip]);
   film.hidden = false;
   film.src = asset("assets/" + clip + ".mp4");

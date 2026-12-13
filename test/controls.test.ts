@@ -10,7 +10,8 @@ import {
   broke,
 } from "../src/engine/game.ts";
 import { tapNote } from "../src/engine/attack.ts";
-import { buttonAction, nextReel, autoPause } from "../src/controls.ts";
+import { autoPause } from "../src/debug/auto.ts";
+import { buttonAction, nextReel } from "../src/controls.ts";
 await test("3枚ちょうどでMAX BET後はレバー分を再投入せず、リプレイも無料", () => {
   const s = initial();
   s.coins = 3;
@@ -62,7 +63,7 @@ await test("オートの停止条件は指定した当選のみを含む", () =>
   assert(autoPause("bonus", "blue"));
   assert(!autoPause("cz", "encore"));
 });
-test("時計が巻き戻っても4.1秒を超えるウェイトが残らない", () => {
+await test("時計が巻き戻っても4.1秒を超えるウェイトが残らない", () => {
   assert.equal(waitLeft(20000, false, 20000), 4100);
   assert.equal(waitLeft(20000, false, 22200), 1900);
   assert.equal(waitLeft(20000, false, 24100), 0);

@@ -10,6 +10,7 @@
   },
   "ignorePatterns": [
     "dist/**",
+    "dist-local/**",
     "standalone/**",
     "test-results/**",
     "playwright-report/**",

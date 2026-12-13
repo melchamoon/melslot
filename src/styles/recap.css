@@ -153,10 +153,3 @@ main[data-mode="cz"]:has(#phrase[data-difficulty="high"]) .lcd {
 .lcd:has(#recap:not([hidden])) :is(#judge, .stars, .lyric) {
   visibility: hidden;
 }
-.lcd:has(#recap:not([hidden])) #queued:not(:empty) {
-  z-index: 3;
-  top: auto;
-  bottom: 1cqw;
-  left: auto;
-  right: 2cqw;
-}

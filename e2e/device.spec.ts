@@ -1,3 +1,4 @@
+import { openDebug, toggleAuto } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
 declare global {
@@ -34,23 +35,22 @@ test("オートが停止してから画面の点灯が許可されても、す�
     });
   });
   await page.goto("/");
-  await page.click("#menu");
+  await openDebug(page, "run");
   await expect(page.locator("#keepAwake")).not.toBeChecked();
   await page.check("#keepAwake");
-  await page.click("#ok");
   const events = () => page.evaluate(() => window.locks);
   expect(await events()).toEqual([]);
-  await page.click("#auto");
-  await page.click("#auto");
+  await toggleAuto(page);
+  await toggleAuto(page);
   await page.evaluate(() => window.grant());
   await expect.poll(events).toEqual(["screen", "release"]);
-  await page.click("#auto");
+  await toggleAuto(page);
   await page.evaluate(() => window.grant());
   await page.click("#menu");
   await expect.poll(events).toEqual(["screen", "release", "screen", "release"]);
   await expect(page.locator("#keepAwake")).toBeChecked();
   await page.reload();
-  await page.click("#menu");
+  await openDebug(page, "run");
   await expect(page.locator("#keepAwake")).not.toBeChecked();
 });
 test("全画面の開始と解除。非対応のブラウザでは項目を表示しない", async ({
@@ -89,11 +89,12 @@ test("省電力などで点灯を維持できない場合はゲームを続行�
   await page.goto("/");
   await page.click("#menu");
   await expect(page.locator("#fullscreen")).toHaveCount(0);
-  await page.check("#keepAwake");
   await page.click("#ok");
-  await page.click("#auto");
+  await openDebug(page, "run");
+  await page.check("#keepAwake");
+  await toggleAuto(page);
   await expect(page.locator("#games")).toHaveText("1");
-  await page.click("#menu");
+  await openDebug(page, "run");
   await expect(page.locator("#deviceInfo")).toContainText("維持できません");
   expect(errors).toEqual([]);
 });

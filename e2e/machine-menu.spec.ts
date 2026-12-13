@@ -1,14 +1,15 @@
+import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("設定内でジャンプ・各21コマの配列を表示し、動画ボタンから1回だけ予約", async ({
   page,
 }, info) => {
   await page.goto("/");
+  await forceNext(page, "melon");
   await page.click("#menu");
   const panel = page.locator("#panel");
   await page.screenshot({
     path: "test-results/" + info.project.name + "/machine.png",
   });
-  await page.selectOption("#force", "melon");
   await page.click("#stripGuide");
   await expect(page.locator(".strip-layout img")).toHaveCount(63);
   await expect(page.locator(".centerCell")).toHaveCount(3);
@@ -21,6 +22,8 @@ test("設定内でジャンプ・各21コマの配列を表示し、動画ボタ
   await expect(page.locator("#howto")).toHaveAttribute("open", "");
   await page.click('[data-jump="soundTitle"]');
   await expect(page.locator("#music")).toBeInViewport();
+  await page.click("#ok");
+  await openDebug(page, "draw");
   await page.click('[data-demo="legend"]');
   await expect(panel).not.toBeVisible();
   await expect(page.locator("#queued")).toContainText("DUAL DRIVE");
@@ -44,12 +47,13 @@ test("ウェイト解除時だけ4倍速で回し、指定した10Gで自動停�
   await page.addInitScript(() => (Math.random = () => 0.94));
   await page.goto("/");
   await page.click("#menu");
-  await page.selectOption("#autoSpeed", "4");
-  await page.selectOption("#autoLimit", "10");
   await page.selectOption("#moviesMode", "off");
   await page.click("#ok");
+  await openDebug(page, "run");
+  await page.selectOption("#autoSpeed", "4");
+  await page.selectOption("#autoLimit", "10");
   await page.reload();
-  await page.click("#auto");
+  await toggleAuto(page);
   await expect(page.locator("#auto i")).not.toHaveText("×4");
   await page.click("#fast");
   await expect(page.locator("#auto i")).toHaveText("×4");
@@ -57,7 +61,7 @@ test("ウェイト解除時だけ4倍速で回し、指定した10Gで自動停�
   await page.waitForTimeout(600);
   await expect(page.locator("#games")).toHaveText("10");
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
-  await page.click("#menu");
+  await openDebug(page, "run");
   await expect(page.locator("#autoSpeed")).toHaveValue("4");
   await expect(page.locator("#autoLimit")).toHaveValue("10");
 });

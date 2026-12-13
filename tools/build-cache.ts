@@ -6,8 +6,15 @@ const files = readdirSync("dist", { recursive: true, encoding: "utf8" })
   .sort();
 const worker = install.toString();
 const hash = createHash("sha256").update(worker);
-for (const path of files)
-  hash.update(path).update(readFileSync("dist/" + path));
+// Refuse to publish local controls, even in an unreferenced chunk.
+const debugUI =
+  /debugPanel|debugToggle|autoLimit|autoPause|autoSpeed|data-demo|data-preview|強制フラグ|オート開始/;
+for (const path of files) {
+  const content = readFileSync("dist/" + path);
+  if (/\.(?:js|css|html)$/.test(path) && debugUI.test(content.toString()))
+    throw Error("本番ファイルにデバッグ用の操作が含まれています " + path);
+  hash.update(path).update(content);
+}
 const revision = hash.digest("hex").slice(0, 16);
 writeFileSync(
   "dist/sw.js",

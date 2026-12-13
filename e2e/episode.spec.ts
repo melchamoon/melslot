@@ -1,3 +1,4 @@
+import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 import { listenForAudio } from "./observe.ts";
 
@@ -8,9 +9,7 @@ test("金色のリザルトで2人の掛け合いを映像に合わせ、図鑑�
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(listenForAudio);
   await page.goto("/");
-  await page.click("#menu");
-  await page.selectOption("#force", "episode");
-  await page.click("#ok");
+  await forceNext(page, "episode");
   await page.click("#start");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   const screen = page.locator(".lcd > video");

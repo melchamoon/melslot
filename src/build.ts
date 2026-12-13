@@ -1,0 +1,10 @@
+declare global {
+  const SLOT_LOCAL_DEBUG: boolean;
+}
+
+// Vite replaces the constant with a literal. The Node CLI runs without
+// Vite and needs the full engine to simulate all six settings.
+export const debugBuild =
+  typeof SLOT_LOCAL_DEBUG === "boolean"
+    ? SLOT_LOCAL_DEBUG
+    : typeof window === "undefined";

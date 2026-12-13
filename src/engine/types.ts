@@ -1,3 +1,4 @@
+import type { DebugPreferences } from "../debug/preferences.ts";
 import type { Track } from "../tracks.ts";
 import type { amounts, flags, roles } from "./rules.ts";
 import type { emptyMeter } from "./counters.ts";
@@ -124,9 +125,6 @@ export type Levels = Record<"music" | "voice" | "fx", number>;
 export interface Preferences {
   manualBet: boolean;
   vibrate: boolean;
-  autoSpeed: 1 | 2 | 4;
-  autoLimit: number;
-  autoPause: "never" | "cz" | "at" | "bonus" | "premium";
   subtitles: "auto" | "on" | "off";
   moviesMode: "all" | "major" | "off";
   signal: "normal" | "early" | "win";
@@ -202,5 +200,5 @@ export interface Snapshot {
   fast: boolean;
   sound: boolean;
   recovered?: boolean;
-  force: Flag | "";
+  debug?: DebugPreferences;
 }

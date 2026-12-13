@@ -1,3 +1,4 @@
+import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
 const read = (page: Page) =>
@@ -8,8 +9,8 @@ test("最後の3枚を投入後リロードし、下に引くレバーで1回転
   await page.goto("/");
   await page.click("#menu");
   await page.check("#manualBet");
-  await page.selectOption("#force", "miss");
   await page.click("#ok");
+  await forceNext(page, "miss");
   await page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem("melslot.v1")!);
     data.s.coins = 3;
@@ -45,9 +46,7 @@ test("ウェイト中に次の1回を予約、取消、再予約しても4.1秒�
   page,
 }) => {
   await page.goto("/");
-  await page.click("#menu");
-  await page.selectOption("#force", "miss");
-  await page.click("#ok");
+  await forceNext(page, "miss");
   const button = page.locator("#start");
   for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
   const first = await read(page);
@@ -67,17 +66,16 @@ test("オートをATで解除し、中央STOPは15枚ナビにも従う", async 
   await page.goto("/");
   await page.click("#fast");
   await page.click("#menu");
-  await page.selectOption("#autoPause", "at");
   await page.selectOption("#moviesMode", "off");
-  await page.selectOption("#force", "at");
   await page.click("#ok");
-  await page.click("#auto");
+  await forceNext(page, "at");
+  await openDebug(page, "run");
+  await page.selectOption("#autoPause", "at");
+  await toggleAuto(page);
   await expect(page.locator("#at")).toHaveText("1");
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".lcd>video")).toBeHidden();
-  await page.click("#menu");
-  await page.selectOption("#force", "bell");
-  await page.click("#ok");
+  await forceNext(page, "bell");
   const button = page.locator("#start");
   await button.click();
   const order = (await read(page)).spin.nav;

@@ -1,3 +1,4 @@
+import { debugBuild } from "../build.ts";
 import type {
   Role,
   Flag,
@@ -20,7 +21,7 @@ import { readyForFinale } from "./results.ts";
 import { soloFor } from "./attack.ts";
 import { baseSkills, rushDraw, pointDraw } from "./rush.ts";
 import { land, navMiss } from "./reels.ts";
-import { roles, isBonus, isRole, isFlag } from "./rules.ts";
+import { defaultSetting, roles, isBonus, isRole, isFlag } from "./rules.ts";
 import { settle } from "./settlement.ts";
 export { roles, flags, symbols } from "./rules.ts";
 export function initial(): GameState {
@@ -45,7 +46,7 @@ export function initial(): GameState {
     pay: 0,
     spin: null,
     message: "",
-    setting: 1,
+    setting: defaultSetting,
     phase: "",
     points: 0,
     skills: baseSkills(),
@@ -83,9 +84,6 @@ export function initial(): GameState {
     manualBet: false,
     bet: false,
     vibrate: false,
-    autoSpeed: 1,
-    autoLimit: 0,
-    autoPause: "never",
     subtitles: "auto",
     moviesMode: "all",
     signal: "normal",
@@ -138,10 +136,12 @@ export function maxBet(s: GameState) {
 }
 export function start(
   s: GameState,
-  force: Flag | "" = "",
+  requested: Flag | "" = "",
   rng: Random = Math.random,
 ) {
   if (s.spin || s.attack || (!s.bet && !s.replay && s.coins < 3)) return false;
+  if (!debugBuild) s.setting = defaultSetting;
+  const force = debugBuild && isFlag(requested) ? requested : "";
   const betCost = s.replay ? 0 : 3;
   if (!s.replay && !s.bet) {
     s.coins -= 3;
@@ -156,10 +156,10 @@ export function start(
   s.lastClip = "";
   s.common = false;
   if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
-  if (isFlag(force)) s.forced++;
-  let role = isRole(force) ? force : draw(s.mode, rng());
+  if (force) s.forced++;
+  let role = force && isRole(force) ? force : draw(s.mode, rng());
   let event: Outcome, rush: RushDraw | null | undefined;
-  if (force && isFlag(force) && !isRole(force)) {
+  if (force && !isRole(force)) {
     switch (force) {
       case "countdown":
         event = "double";
@@ -211,7 +211,7 @@ export function start(
       : s.track;
   s.spin = {
     betCost,
-    forced: isFlag(force),
+    forced: !!force,
     setting: s.setting,
     role,
     event,

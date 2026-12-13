@@ -97,10 +97,6 @@
     #ef4aff
   );
 }
-.lcd:has(#skills:not([hidden])) #queued:not(:empty) {
-  top: 9cqw;
-  left: 33cqw;
-}
 .two-lines #reels:before {
   content: "";
   position: absolute;
@@ -203,7 +199,7 @@
 }
 
 .lcd:has(#attack:not([hidden]))
-  > :is(#skills, #event, #count, #stage, .mini, #points, #queued, #judge) {
+  > :is(#skills, #event, #count, #stage, .mini, #points, #judge) {
   visibility: hidden;
 }
 #attack[data-kind="double"] {

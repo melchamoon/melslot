@@ -46,10 +46,6 @@ main.legend .lcd #event:not(:empty) {
 main.legend .lcd:has(#event:not(:empty)) #judge {
   display: none;
 }
-main.legend .lcd #queued:not(:empty) {
-  top: 9cqw;
-  left: 33cqw;
-}
 #drive:not([hidden]) {
   position: absolute;
   right: 13.2cqw;

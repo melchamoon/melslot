@@ -3,18 +3,22 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
   page,
   context,
 }) => {
-  await page.goto("/");
+  // A natural gold 7 with a DUAL DRIVE follow-up, without any debug UI.
+  await page.addInitScript(() => {
+    Math.random = () => 0;
+  });
+  await page.goto("http://127.0.0.1:4374/");
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await page.click("#fast");
   await page.click("#menu");
-  await page.selectOption("#force", "premium");
+  await expect(page.locator("#force, #auto, #setting")).toHaveCount(0);
   await page.click("#ok");
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator("#queued")).toContainText("プレミア");
+  await expect(page.locator("#queued, #debugPanel")).toHaveCount(0);
   const range = await page.evaluate(async () => {
     const response = await fetch("./assets/premium.mp4", {
       headers: { Range: "bytes=0-99" },

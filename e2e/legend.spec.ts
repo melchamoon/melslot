@@ -1,3 +1,4 @@
+import { forceNext } from "./debug.ts";
 import { listenForAudio } from "./observe.ts";
 import type { Page, TestInfo } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
@@ -6,9 +7,7 @@ const shot = (page: Page, info: TestInfo, name: string) =>
     path: "test-results/" + info.project.name + "/" + name + ".png",
   });
 const spin = async (page: Page, role: string) => {
-  await page.click("#menu");
-  await page.selectOption("#force", role);
-  await page.click("#ok");
+  await forceNext(page, role);
   for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
 };
 test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ", async ({
@@ -30,9 +29,7 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await expect(page.locator("#event")).toContainText("＋1G");
   await page.waitForTimeout(425);
   await shot(page, info, "dual");
-  await page.click("#menu");
-  await page.selectOption("#force", "bell");
-  await page.click("#ok");
+  await forceNext(page, "bell");
   await page.click("#start");
   await page.keyboard.press("Space");
   await shot(page, info, "dualnav");

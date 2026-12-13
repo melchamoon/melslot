@@ -1,3 +1,6 @@
+import { debugBuild } from "./build.ts";
+import { debugPreferences } from "./debug/preferences.ts";
+import { lockCabinet } from "./release.ts";
 import type {
   Hold,
   Spin,
@@ -13,7 +16,7 @@ import { validScores } from "./chart.ts";
 import { validLive, validSummary } from "./engine/results.ts";
 import { validAttack } from "./engine/attack.ts";
 import { library } from "./collection.ts";
-import { initial, flags, roles } from "./engine/game.ts";
+import { initial, roles } from "./engine/game.ts";
 export const key = "melslot.v1";
 // Only literal booleans may enable options in imported JSON.
 const enabled = (v: unknown) => v === true;
@@ -204,19 +207,13 @@ function normalize(saved: Snapshot): Snapshot {
   if (
     !["normal", "cz", "rush", "bonus", "extra", "legend"].includes(s.mode) ||
     !centers(s.centers) ||
-    !uint(s.setting) ||
-    s.setting < 1 ||
-    s.setting > 6
+    (debugBuild && (!uint(s.setting) || s.setting < 1 || s.setting > 6))
   )
     throw Error("invalid cabinet");
   if (typeof s.bet !== "boolean" || (s.bet && (s.replay || s.spin || s.attack)))
     throw Error("invalid bet");
   for (const option of ["manualBet", "vibrate"] as const)
     s[option] = enabled(s[option]);
-  if (![1, 2, 4].includes(s.autoSpeed)) s.autoSpeed = 1;
-  if (![0, 10, 30, 100, 300, 1000].includes(s.autoLimit)) s.autoLimit = 0;
-  if (!["never", "cz", "at", "bonus", "premium"].includes(s.autoPause))
-    s.autoPause = "never";
   if (!["all", "major", "off"].includes(s.moviesMode)) s.moviesMode = "all";
   if (s.subtitles !== "on" && s.subtitles !== "off") s.subtitles = "auto";
   if (s.signal !== "early" && s.signal !== "win") s.signal = "normal";
@@ -239,6 +236,7 @@ function normalize(saved: Snapshot): Snapshot {
     )
       throw Error("invalid spin");
   }
+  if (!debugBuild) lockCabinet(s);
   // Upgrade saves from the original single-phase RUSH.
   if (s.mode === "rush" && !s.phase) s.phase = s.left <= 20 ? "intro" : "main";
   if (s.mode === "bonus" && !s.phase) {
@@ -292,10 +290,7 @@ function normalize(saved: Snapshot): Snapshot {
     levels,
     sound: unmuted(saved.sound),
     fast: enabled(saved.fast),
-    force:
-      typeof saved.force === "string" && Object.hasOwn(flags, saved.force)
-        ? saved.force
-        : "",
+    ...(debugBuild ? { debug: debugPreferences(saved) } : {}),
   };
 }
 export function restore(store: Pick<Storage, "getItem">) {

@@ -1,3 +1,4 @@
+import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("設定変更・復元後に差枚グラフと設定別の実測値を確認", async ({
   page,
@@ -11,10 +12,7 @@ test("設定変更・復元後に差枚グラフと設定別の実測値を確�
     [3, "common"],
     [3, "miss"],
   ] as const) {
-    await page.click("#menu");
-    await page.selectOption("#setting", String(setting));
-    await page.selectOption("#force", role);
-    await page.click("#ok");
+    await forceNext(page, role, setting);
     for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
   }
   await page.reload();

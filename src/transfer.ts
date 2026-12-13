@@ -22,7 +22,7 @@ export function transferPanel(
       "<p>ファイルを選んだ後、内容を確認してから置き換えます。</p>" +
       '<input type="file" accept=".json,application/json" hidden id="saveFile"><button id="importSave">ファイルを選択</button>' +
       '<div id="importInfo" aria-live="polite"></div>' +
-      '<p class="hint">データは端末内で処理されます。引き継ぎ後は自動再生と回転予約が解除されます。</p><button id="transferBack">遊技データに戻る</button>',
+      '<p class="hint">データは端末内で処理されます。引き継ぎ後は回転予約が解除されます。</p><button id="transferBack">遊技データに戻る</button>',
   );
   const file = $("saveFile"),
     info = $("importInfo");
