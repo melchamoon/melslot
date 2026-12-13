@@ -11,6 +11,7 @@ import {
 } from "../src/scene-view.ts";
 import {
   stories,
+  storyAccent,
   storyFrame,
   storyLine,
   storyTitle,
@@ -47,6 +48,7 @@ function script(
   assert.equal(storyTurn(s)?.beat, 0);
   assert.equal(storyLine(s), undefined);
   assert.equal(enteringStory(s), story);
+  assert.equal(storyAccent(s), false);
   assert.equal(storyFrame(s, false), undefined);
   assert(maxBet(s));
   assert.equal(storyFrame(s, false), undefined);
@@ -59,6 +61,7 @@ function script(
     assert.equal(beat?.beat, i);
     assert.equal(beat?.final, i === total);
     const frame = storyFrame(s, false);
+    assert.equal(storyAccent(s), i < total);
     assert.equal(frame?.step, i === total ? "final" : i);
     assert.equal(frame?.level, Math.min(i, total - 1));
     const lead = playLine(s);
@@ -66,17 +69,20 @@ function script(
     assert.equal(playLine({ ...s, subtitles: "off" }).text, "");
     assert(stop(s, 2));
     assert.deepEqual(playLine(s), lead);
+    assert.equal(storyAccent(s), false);
     assert(stop(s, 0));
     const reply = playLine(s);
     assert(reply.text);
     assert.notEqual(lead.speaker, reply.speaker);
     const resumed = reload(s);
     assert.deepEqual(playLine(resumed), reply);
+    assert.equal(storyAccent(resumed), false);
     assert.deepEqual(storyFrame(resumed, false), frame);
     lines.push(lead.text, reply.text);
     const prior = beforeSettlement(s);
     assert(stop(s, 1));
     holdScene(s, prior);
+    assert.equal(storyAccent(s), false);
     if (i !== total) {
       assert.deepEqual(playLine(s), reply);
       assert.deepEqual(storyFrame(s, false), frame);
@@ -99,6 +105,7 @@ function script(
   delete pending.scene;
   const result = { story, step: prize ? "win" : "miss", level: 0 };
   assert.deepEqual(storyFrame(pending, false), result);
+  assert.equal(storyAccent(pending), false);
   for (const reel of [1, 0, 2]) {
     assert(stop(pending, reel));
     assert.deepEqual(storyFrame(reload(pending), false), result);

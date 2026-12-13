@@ -1,3 +1,4 @@
+import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
 
@@ -62,7 +63,12 @@ export function observeBank() {
   sources.start = new Proxy(Reflect.get(sources, "start"), {
     apply(start, node: AudioBufferSourceNode, args: number[]) {
       if (!node.loop && node.buffer?.duration === 10) audio.jackpots++;
-      if (!node.loop && node.buffer?.duration === 2) audio.reelStops++;
+      if (
+        !node.loop &&
+        node.buffer?.duration === 2 &&
+        node.buffer.numberOfChannels === 2
+      )
+        audio.reelStops++;
       if (node.loop && node.buffer) {
         audio.music.push(node.buffer.length);
         if (
@@ -85,6 +91,7 @@ export function observeBank() {
 export async function expectBank(page: Page) {
   // A real opening walk, entirely offline. Replay, no direct award,
   // 16 games in the park and an ordinary exit. No developer controls.
+  await page.addInitScript(observeChimes);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.evaluate(() => {
@@ -92,7 +99,8 @@ export async function expectBank(page: Page) {
     Math.random = () => draws.shift() ?? 0.99;
   });
   const read = () => page.evaluate(() => window.cabinetAudio);
-  await expect.poll(async () => (await read()).loaded.length).toBe(9);
+  await expect.poll(async () => (await read()).loaded.length).toBe(15);
+  await readyChimes(page);
   const before = await read();
   expect(before.loaded[0]).toBe(2);
   for (const seconds of [0.888, 0.966, 1.279, 1.523, 3.97, 4.726]) {
@@ -117,6 +125,7 @@ export async function expectBank(page: Page) {
   }
   await expect(page.locator("#count")).toHaveText("16 G");
   // Cherry, no direct hit, qualify for the room, 20 games, no early practice.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.evaluate(() => {
     const draws = [0.009, 0.99, 0.2, 0.3, 0.9];
     Math.random = () => draws.shift() ?? 0.99;
@@ -126,7 +135,9 @@ export async function expectBank(page: Page) {
     await expect(page.locator(".lyric")).toBeVisible();
     for (const key of "123") await page.keyboard.press(key);
     expect((await read()).boosts).toBe(0);
+    await expectChimes(page, "cherry");
   }
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("楽屋ステージ");
   await expect.poll(async () => (await read()).boosts).toBe(1);

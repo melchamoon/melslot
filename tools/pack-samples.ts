@@ -16,6 +16,14 @@ const inputs: Record<Cue, [string, number, number?]> = {
   reelStop: ["PSV09_003_停止音.wav", 18, 2],
   jackpot: ["PSV09_006_大当り.wav", 10, 10],
   stEntry: ["PSV09_009_ST.wav", 13, 7],
+  // Before gain: -15.4, -12.1, -19.3, -15.8, -14.6, -9.4 LUFS. Leave
+  // headroom for a simultaneous reel strike and practice upgrade.
+  bell: ["titlecall.mp3", 22],
+  melon: ["get_5.mp3", 17],
+  cherry: ["start_game.mp3", 30],
+  skillUp: ["get_3.mp3", 20],
+  fullCombo: ["get_4.mp3", 21],
+  excellent: ["hanatsu (1).mp3", 14],
 };
 
 // The purchased cues contain production metadata (iXML, JUNK). Retain only

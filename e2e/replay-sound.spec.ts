@@ -1,3 +1,4 @@
+import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -10,6 +11,7 @@ declare global {
 test("リプレイの第3停止だけで高い3音が上り、ベル・消音・SEゼロと区別できる", async ({
   page,
 }) => {
+  await page.addInitScript(observeChimes);
   await page.addInitScript(() => {
     Math.random = () => 0.99;
     window.replayNotes = [];
@@ -33,6 +35,7 @@ test("リプレイの第3停止だけで高い3音が上り、ベル・消音・
     });
   });
   await page.goto("/");
+  await readyChimes(page);
   const notes = () => page.evaluate(() => window.replayNotes.splice(0));
   const spin = async (role: string) => {
     await forceNext(page, role);
@@ -44,7 +47,9 @@ test("リプレイの第3停止だけで高い3音が上り、ベル・消音・
     return notes();
   };
   expect(await spin("replay")).toEqual([1295, 1739, 2217, 4438]);
-  expect(await spin("bell")).toEqual([988, 1319, 1568]);
+  await expectChimes(page);
+  expect(await spin("bell")).toEqual([]);
+  await expectChimes(page, "bell");
   await page.click("#sound");
   expect(await spin("replay")).toEqual([]);
   await page.click("#sound");

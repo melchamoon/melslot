@@ -10,7 +10,8 @@ import { showFailure } from "./failure.ts";
 import { showSuspense } from "./suspense.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { cabinetReadout } from "./cabinet-readout.ts";
-import { payoutCue } from "./engine/signal.ts";
+import { storyAccent } from "./st-story.ts";
+import { payoutCue, practiceCue } from "./engine/signal.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { pushAmount } from "./engine/bonus-amount.ts";
 import { bindAmountPush } from "./amount-push.ts";
@@ -158,6 +159,7 @@ const reveal = reelReveal(
   () => {
     delete s.scene;
     bonusSound(true);
+    if (storyAccent(s)) playSample("session");
     resume();
   },
   (cue, onset) => lightAward(s, cue, onset),
@@ -345,9 +347,10 @@ function play() {
   const onset = performance.now();
   if (accent) playSample(accent);
   else lever();
+  // A reversal defers the first rise to the actual story opening.
+  if (chance && align) reveal.start(from, "chance", onset);
+  if (!reveal.active && storyAccent(s)) playSample("session");
   if (chance) {
-    // The ST introduction never announces a result, even for a held V.
-    if (align) reveal.start(from, "chance", onset);
     update();
     return;
   }
@@ -456,8 +459,11 @@ function halt(i: number) {
       );
     }
     const cue = payoutCue(s, spin);
-    if (cue === "session") playSample(cue);
-    else if (cue && !clip && !s.legend?.value) chime(cue);
+    if (cue === "replay") {
+      if (!clip && !s.legend?.value) chime(cue);
+    } else if (cue) playSample(cue);
+    const upgrade = practiceCue(s, before?.cue);
+    if (upgrade) playSample(upgrade);
   }
   save();
   update();

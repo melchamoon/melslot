@@ -1,4 +1,12 @@
 // The bank is part of the game program. No public sound files or media URLs.
+export const rewardCues = [
+  "bell",
+  "melon",
+  "cherry",
+  "skillUp",
+  "fullCombo",
+  "excellent",
+] as const;
 export const cues = [
   "freeze",
   "reveal",
@@ -9,6 +17,7 @@ export const cues = [
   "reelStop",
   "jackpot",
   "stEntry",
+  ...rewardCues,
 ] as const;
 export type Cue = (typeof cues)[number];
 export type Sample<T = AudioBuffer> = {
@@ -97,19 +106,24 @@ export async function readBank<T>(
 }
 
 // Different MP3 decoders keep different amounts of padding. Keep 1 ms of
-// headroom before the first clear transient in either stereo channel.
-export function sessionOffset(
+// headroom before the first clear transient in either channel. The six
+// quieter MP3s have a soft attack, so retain the start of their rise.
+export function attackOffset(
+  key: Cue,
   audio: Pick<
     AudioBuffer,
     "sampleRate" | "numberOfChannels" | "getChannelData"
   >,
 ) {
+  const threshold =
+    key === "session" ? 0.05 : rewardCues.some((id) => key === id) ? 0.005 : 0;
+  if (!threshold) return undefined;
   const limit = Math.round(audio.sampleRate / 10);
   let first = limit;
   for (let channel = 0; channel < audio.numberOfChannels; channel++) {
     const data = audio.getChannelData(channel);
     for (let i = 0; i < Math.min(first, data.length); i++) {
-      if (Math.abs(data[i]) < 0.05) continue;
+      if (Math.abs(data[i]) < threshold) continue;
       first = i;
       break;
     }
@@ -140,7 +154,8 @@ export async function prepareBank(receive?: Receiver) {
         offline.createBuffer(channels, frames, rate),
       ),
     (key, sample) => {
-      if (key === "session") sample.offset = sessionOffset(sample.buffer);
+      const offset = attackOffset(key, sample.buffer);
+      if (offset) sample.offset = offset;
       receive?.(key, sample);
     },
   );

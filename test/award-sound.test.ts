@@ -37,7 +37,15 @@ await test("先バレ・一発告知・セッションは汎用の2音にも置�
     assert.equal(accents.has(cue), false);
   }
   assert.deepEqual(chimeNotes("bet"), [1318, 1568, 1760]);
-  assert.deepEqual(chimeNotes("bell"), [988, 1319, 1568]);
+  for (const id of [
+    "bell",
+    "cherry",
+    "melon",
+    "skillUp",
+    "fullCombo",
+    "excellent",
+  ])
+    assert.deepEqual(chimeNotes(id), []);
   assert.deepEqual(chimeNotes("on"), [660, 880]);
   assert.ok(accents.has("encore"));
 });

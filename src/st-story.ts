@@ -74,6 +74,16 @@ export function storyTurn(s: GameState) {
   };
 }
 
+// Only an accepted lever or the end of its reversal can start this sound.
+// The final question keeps the previous rim color, without another rise.
+export function storyAccent(s: GameState) {
+  return (
+    !!s.spin &&
+    !s.spin.stopped.length &&
+    typeof storyFrame(s, false)?.step === "number"
+  );
+}
+
 export function storyLine(s: GameState) {
   const turn = storyTurn(s);
   if (!turn?.beat) return undefined;

@@ -38,6 +38,7 @@ jobs:
           e2e/bonus-sound.spec.ts e2e/reel-sound.spec.ts e2e/bonus-result.spec.ts e2e/bonus-order.spec.ts
           e2e/live-judge.spec.ts e2e/judge-reels.spec.ts e2e/judge-sync.spec.ts
           e2e/bonus-start.spec.ts e2e/bonus-backdrop.spec.ts e2e/attack.spec.ts e2e/session-sound.spec.ts
+          e2e/replay-sound.spec.ts e2e/payout-sound.spec.ts e2e/offline.spec.ts
           e2e/signal.spec.ts e2e/guide-lamps.spec.ts e2e/reel-signal.spec.ts
           e2e/encore-art.spec.ts e2e/encore-story.spec.ts e2e/rush-art.spec.ts e2e/session-names.spec.ts
           e2e/stage-camera.spec.ts e2e/lever-roll.spec.ts e2e/stage-location.spec.ts e2e/verdict-backdrop.spec.ts

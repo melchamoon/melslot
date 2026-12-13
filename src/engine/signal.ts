@@ -1,4 +1,5 @@
-import type { GameState, Spin } from "./types.ts";
+import { inPractice } from "./practice.ts";
+import type { Cue, GameState, Spin } from "./types.ts";
 import { isBonus } from "./rules.ts";
 
 // Read the existing lever draw. A reload can light the same lamp without
@@ -22,14 +23,37 @@ export function signalFor(s: GameState) {
   return "";
 }
 
-// A session win pays one real line even while the separate CZ/bonus
-// verdict is hidden. The flowers on the following lever are only a reveal.
+// Only a completed paying line belongs to the third stop. A pending
+// verdict and the following lever's decorative alignments are independent.
 export function payoutCue(s: GameState, spin: Spin) {
   const { role, stopped } = spin;
   if (s.spin || stopped.length !== 3 || role !== s.lastRole || s.bonusResult)
     return "";
-  if (role === "chance" || role === "strong") return s.pay > 0 ? "session" : "";
-  if (s.verdict) return "";
-  if (role === "replay" && s.replay) return "replay";
-  return role === "bell" && s.pay > 0 ? "bell" : "";
+  if (role === "replay") return !s.verdict && s.replay ? "replay" : "";
+  if (!s.pay) return "";
+  if (role === "chance" || role === "strong") return "session";
+  return role === "bell" || role === "cherry" || role === "melon" ? role : "";
+}
+
+// Compare the current row before and after this stop. Restored lamps,
+// a checkpoint and a previous row carried into guitar practice are silent.
+const practiceSounds = ["", "skillUp", "fullCombo", "excellent"] as const;
+export function practiceCue(s: GameState, before?: Cue) {
+  const next = s.cue;
+  if (
+    s.mode !== "normal" ||
+    s.spin ||
+    s.scene ||
+    s.resultNotice ||
+    s.verdict ||
+    !before?.course ||
+    !next?.course ||
+    !inPractice(next)
+  )
+    return "";
+  const { marks, target } = next.course;
+  return target === before.course.target &&
+    marks.length === before.course.marks.length + 1
+    ? practiceSounds[marks.at(-1) ?? 0]
+    : "";
 }

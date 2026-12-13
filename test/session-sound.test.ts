@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { payoutCue } from "../src/engine/signal.ts";
+import { payoutCue, practiceCue } from "../src/engine/signal.ts";
+import { decideJudge } from "../src/engine/live-judge.ts";
+import { beforeSettlement, holdScene } from "../src/scene-view.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+import { snapshot } from "./support.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { period, stopCount } from "../src/engine/reels.ts";
 
@@ -26,12 +30,13 @@ await test("弱・強セッション目は全20コマで入賞し、第3停止�
     }
 });
 
-await test("チェリー・スイカは入賞と取りこぼし双方で無音。ベルとリプレイは各専用音", () => {
+await test("チェリー・スイカは入賞時だけ専用音。中段チェリーや取りこぼしには付けない", () => {
   for (const flag of ["cherry", "melon"] as const) {
     const pays = new Set<number>();
     for (let i = 0; i < stopCount; i++) {
       const s = initial();
-      assert.equal(play(s, flag, (i * period) / stopCount), "");
+      const sound = play(s, flag, (i * period) / stopCount);
+      assert.equal(sound, s.pay > 0 ? flag : "");
       pays.add(s.pay);
     }
     assert(pays.has(0));
@@ -65,17 +70,91 @@ await test("確定画では実際の入賞音を重ね、最終リザルトは�
   assert(s.bonusResult);
 });
 
-await test("確定画面のベル・リプレイ・弱セッション目は成立時の音を使い、チェリーとスイカは無音", () => {
+await test("確定画面でもベル・リプレイ・弱セッション目・通常チェリー・スイカは入賞時の音を使う", () => {
   for (const [role, sound] of [
     ["bell", "bell"],
     ["replay", "replay"],
     ["chance", "session"],
-    ["cherry", ""],
-    ["melon", ""],
+    ["cherry", "cherry"],
+    ["melon", "melon"],
   ] as const) {
     const s = initial();
     play(s, "bonus");
     assert.equal(play(s, role), sound);
     assert(s.bonusNotice);
   }
+});
+
+await test("6通りの押し順は正解時のみベル音。共通ベルと違い、誤順なら払出もない", () => {
+  const orders = new Set<string>();
+  for (let n = 0; n < 6; n++) {
+    for (const wrong of [false, true]) {
+      const s = initial();
+      play(s, "bonus");
+      assert(start(s, "bell", () => (n + 0.5) / 6));
+      const spin = s.spin!;
+      assert(spin.nav);
+      const [a, b, c] = spin.nav;
+      orders.add(spin.nav.join(""));
+      for (const i of wrong ? [b, a, c] : [a, b, c]) assert(stop(s, i));
+      assert.equal(payoutCue(s, spin), wrong ? "" : "bell");
+      assert.equal(s.pay, wrong ? 0 : 15);
+      assert.equal(stop(s, c), false);
+    }
+  }
+  assert.equal(orders.size, 6);
+});
+
+await test("確定、LIVE JUDGE、青の枚数決定でも実際のベルを鳴らし、最終リザルトは除く", () => {
+  for (const role of ["bell", "common"] as const) {
+    const s = initial();
+    play(s, "judge");
+    assert.equal(play(s, role), "bell");
+    assert.equal(s.bonusNotice?.kind, "judge");
+    assert.equal(play(s, role), "bell");
+    assert.equal(s.judge?.step, "ready");
+    assert(decideJudge(s, () => 0));
+    assert.equal(play(s, role), "bell");
+    assert.equal(s.amount?.kind, "blue");
+    const t = initial();
+    play(t, "bonus");
+    play(t, "miss");
+    t.left = 1;
+    assert.equal(play(t, role), "");
+    assert.equal(t.pay, 15);
+    assert(t.bonusResult);
+  }
+});
+
+await test("練習の青緑赤だけ新たな1マスの点灯時に鳴り、同時入賞と独立する", () => {
+  const s = initial();
+  function practice(flag: Flag, sound: string, payout = "") {
+    delete s.scene;
+    assert(start(s, flag, () => (flag === "miss" ? 0.1 : 0.98)));
+    const spin = s.spin!;
+    for (const i of [0, 1]) {
+      assert(stop(s, i));
+      assert.equal(practiceCue(s, s.cue ?? undefined), "");
+    }
+    const before = beforeSettlement(s);
+    assert(stop(s, 2));
+    holdScene(s, before);
+    assert.equal(practiceCue(s, before.cue), sound);
+    assert.equal(payoutCue(s, spin), payout);
+    const restored = readTransfer(writeTransfer(snapshot(s))).s;
+    assert.equal(practiceCue(restored, restored.cue ?? undefined), "");
+  }
+  practice("practice16", "");
+  for (const target of [8, 16]) {
+    assert.equal(s.cue?.course?.target, target);
+    for (const flag of ["skillUp", "fullCombo", "excellent"] as const)
+      practice(flag, flag);
+    practice("miss", "");
+    practice("chance", "excellent", "session");
+    practice("bell", "excellent", "bell");
+    practice("melon", "excellent", "melon");
+    practice("miss", "");
+  }
+  assert.equal(s.cue?.left, 3);
+  practice("miss", "");
 });

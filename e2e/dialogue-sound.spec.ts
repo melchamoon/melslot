@@ -1,3 +1,4 @@
+import { observeChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, forceNext, openDebug } from "./debug.ts";
 import { createSave, expect, test } from "./fixtures.ts";
@@ -12,7 +13,7 @@ declare global {
     };
   }
 }
-// get.mp3 is the only mono sample near 1.28 s. Keep the actual decoder,
+// Identify get.mp3 separately from the cherry cue. Keep the actual decoder,
 // scheduling and zero-gain destination. Count starts, not DOM changes.
 function observeBubbles() {
   const active = new Set<AudioBufferSourceNode>();
@@ -38,6 +39,7 @@ function observeBubbles() {
       const sample = node.buffer;
       if (
         sample?.numberOfChannels === 1 &&
+        window.chimes.name(sample) === "dialogue" &&
         Math.abs(sample.duration - 1.28) < 0.09
       ) {
         const out = node.context.destination;
@@ -72,6 +74,7 @@ async function movie(page: Page) {
   await page.click('[data-preview="episode"]');
 }
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(observeChimes);
   await page.addInitScript(observeBubbles);
   await page.goto("/");
 });

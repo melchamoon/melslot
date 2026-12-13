@@ -1,3 +1,4 @@
+import { rewardCues } from "./sample-bank.ts";
 import { element } from "./dom.ts";
 import type { GameState, SessionCut } from "./engine/types.ts";
 import { movieScore, playSample, stopSample } from "./audio.ts";
@@ -83,6 +84,9 @@ export function stopCabinetSamples(reason?: "stop") {
   stopSample("reveal");
   stopSample("freeze");
   // Let the short entrance chime finish even on a quick first stop.
-  if (reason !== "stop") stopSample("power");
-  stopSample("session");
+  if (reason !== "stop") {
+    stopSample("power");
+    stopSample("session");
+    for (const id of rewardCues) stopSample(id);
+  }
 }

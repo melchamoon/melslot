@@ -9,7 +9,8 @@ import { isFileServingAllowed, resolveConfig } from "vite";
 import {
   cues,
   readBank,
-  sessionOffset,
+  attackOffset,
+  rewardCues,
   readStrike,
   strikeFrames,
   prefixSize,
@@ -20,6 +21,12 @@ const packed = await readFile(
 );
 const bytes = Uint8Array.from(packed).buffer;
 const checksums = {
+  bell: "34a8190e63efecd0d1193f80af3f2526be26c8bc9fc108703e8238508c931224",
+  melon: "63a7f262e1e3c6c95c9c6b9913ac8f73e41ce4510e8d71484131f8e0f8db7865",
+  cherry: "b7745625512292576271edbf4962351bc75981ed5c28698fea45565021a3b4c2",
+  skillUp: "7f6728798c45c8fe3dcb1e106611d440176ce7a68d7b9389abb55cdb7c6f5291",
+  fullCombo: "261968b3d39cd7cf04d88aa151811bfb504a5dce54a2541d66599afae6fa0ae8",
+  excellent: "36873a7e96fec169204043bc4e11d4f425fa40d3b1381117974aae261058e255",
   freeze: "51965bf163520d8c0ff1a9ff39113338491305ea8351a1868b6a71d2e727eabc",
   reveal: "71981adcb934a01d57fc6c5d28342747997ba38a922cea0753135f6a3c828939",
   power: "eb41ad78df16e50eb4335a3943532c7f410ee3777e2494654f09c2c4ced95b78",
@@ -62,9 +69,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ9音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ15音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 9);
+  assert.equal(bank.size, 15);
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
     const entry = bank.get(key)!;
@@ -145,6 +152,12 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
     "assets/source/se/j_22.mp3",
     "assets/source/se/j_24.mp3",
     "assets/source/se/power_up2.mp3",
+    "assets/source/se/titlecall.mp3",
+    "assets/source/se/get_5.mp3",
+    "assets/source/se/start_game.mp3",
+    "assets/source/se/get_3.mp3",
+    "assets/source/se/get_4.mp3",
+    "assets/source/se/hanatsu (1).mp3",
     "assets/source/se/PSV09_003_停止音.wav",
     "assets/source/se/PSV09_006_大当り.wav",
     "assets/source/se/PSV09_009_ST.wav",
@@ -165,16 +178,57 @@ await test("セッション目は左右の早い方の明瞭な音から1msだ�
     numberOfChannels: 2,
     getChannelData: (ch: number) => (ch === 0 ? left : right),
   };
-  assert.equal(sessionOffset(audio), 0);
+  assert.equal(attackOffset("session", audio), 0);
   left[5] = 0.01;
   left[1450] = 0.6;
   right[1100] = -0.08;
-  assert.equal(sessionOffset(audio), 1100 / 44100 - 0.001);
+  assert.equal(attackOffset("session", audio), 1100 / 44100 - 0.001);
   left[0] = 0.9;
-  assert.equal(sessionOffset(audio), 0);
+  assert.equal(attackOffset("session", audio), 0);
 });
 
-await test("初回入力の前に停止音を同期で引き渡し、他8音の解凍とデコード完了には依存しない", async () => {
+await test("入賞3種と練習の青緑赤はモノラルの弱い立ち上がりも残し、他の音の頭は変えない", () => {
+  assert.deepEqual(
+    rewardCues.map((id) => bank.get(id)?.level),
+    [0.22, 0.17, 0.3, 0.2, 0.21, 0.14],
+  );
+  for (const sampleRate of [22050, 44100, 48000]) {
+    const data = new Float32Array(sampleRate / 5);
+    const audio = {
+      sampleRate,
+      numberOfChannels: 1,
+      getChannelData: () => data,
+    };
+    const first = Math.round(sampleRate * 0.047);
+    data[first - 5] = 0.001;
+    data[first] = -0.006;
+    data[first + 90] = 0.1;
+    for (const key of rewardCues)
+      assert.equal(attackOffset(key, audio), first / sampleRate - 0.001);
+    assert.equal(
+      attackOffset("session", audio),
+      (first + 90) / sampleRate - 0.001,
+    );
+    for (const key of [
+      "freeze",
+      "reveal",
+      "reelStop",
+      "stEntry",
+      "dialogue",
+      "power",
+      "result",
+      "jackpot",
+    ] as const)
+      assert.equal(attackOffset(key, audio), undefined);
+    data.fill(0);
+    data[sampleRate * 0.15] = 0.8;
+    assert.equal(attackOffset("bell", audio), 0);
+    data[0] = 0.35;
+    assert.equal(attackOffset("excellent", audio), 0);
+  }
+});
+
+await test("初回入力の前に停止音を同期で引き渡し、他14音の解凍とデコード完了には依存しない", async () => {
   const observed: string[] = [];
   let calls = 0;
   const task = readBank(
@@ -189,7 +243,7 @@ await test("初回入力の前に停止音を同期で引き渡し、他8音の�
   assert.deepEqual(observed, ["reelStop"]);
   assert.equal(calls, 0);
   await task;
-  assert.equal(calls, 8);
+  assert.equal(calls, 14);
   assert.deepEqual(observed, [
     "reelStop",
     ...cues.filter((key) => key !== "reelStop"),
@@ -217,7 +271,7 @@ await test("同期停止音の形式・長さ・音量が不正なバンクは�
   }
 });
 
-await test("実際の9音を再パックしても先行停止音と残り8音の並びと波形を保つ", async () => {
+await test("実際の15音を再パックしても先行停止音と残り14音の並びと波形を保つ", async () => {
   const header = Buffer.from(bank.get("jackpot")!.buffer.subarray(0, 44));
   const pcm = bank.get("reelStop")!.buffer;
   header.writeUInt32LE(pcm.length + 36, 4);
@@ -232,6 +286,12 @@ await test("実際の9音を再パックしても先行停止音と残り8音の
     ["get.mp3", bank.get("dialogue")!.buffer],
     ["j_22.mp3", bank.get("result")!.buffer],
     ["power_up2.mp3", bank.get("session")!.buffer],
+    ["titlecall.mp3", bank.get("bell")!.buffer],
+    ["get_5.mp3", bank.get("melon")!.buffer],
+    ["start_game.mp3", bank.get("cherry")!.buffer],
+    ["get_3.mp3", bank.get("skillUp")!.buffer],
+    ["get_4.mp3", bank.get("fullCombo")!.buffer],
+    ["hanatsu (1).mp3", bank.get("excellent")!.buffer],
   ]);
   const rebuilt = packSamples((name) => files.get(name)!);
   const fresh = await readBank(

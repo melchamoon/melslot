@@ -1,3 +1,4 @@
+import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -86,6 +87,7 @@ function listen() {
         if (
           duration === 2 &&
           node instanceof AudioBufferSourceNode &&
+          node.buffer?.numberOfChannels === 2 &&
           !node.loop
         )
           reelStops++;
@@ -148,6 +150,13 @@ const read = (page: Page) => page.evaluate(() => window.bonusMix());
 async function stops(page: Page) {
   for (const key of "123") await page.keyboard.press(key);
 }
+async function bellOrder(page: Page): Promise<number[]> {
+  const order: number[] = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("melslot.v1")!).s.spin.nav,
+  );
+  expect(order).toHaveLength(3);
+  return order;
+}
 async function draw(page: Page, left = "90", next = "bell") {
   await forceDetails(page, "bonus", { fixed: "fixed", left, track: "drum" });
   await page.click("#lowerPanel");
@@ -175,6 +184,7 @@ async function quiet(page: Page, starts: string[]) {
   expect((await read(page)).starts).toEqual(starts);
 }
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(observeChimes);
   await page.addInitScript(listen);
   await page.goto("/");
   await page.click("#menu");
@@ -195,10 +205,7 @@ test("確定中もリール停止と入賞・BETは鳴り、BGMだけは次の�
 }) => {
   await draw(page);
   const started = await jingle(page, "jackpot");
-  const order: number[] = await page.evaluate(
-    () =>
-      JSON.parse(localStorage.getItem("melslot.v1")!).s.spin.nav ?? [0, 1, 2],
-  );
+  const order = await bellOrder(page);
   await page.keyboard.press(String(order[0] + 1));
   const during = await onlyEffects(page, started);
   expect((await read(page)).active).toEqual(["jackpot"]);
@@ -227,10 +234,14 @@ test("確定中もリール停止と入賞・BETは鳴り、BGMだけは次の�
   await audible();
   // The second stop must have cleared the whole window before the third.
   await quiet(page, second);
+  const beforeBell = (await read(page)).tones;
+  await readyChimes(page);
+  await expectChimes(page);
   await page.keyboard.press(String(order[2] + 1));
   await audible();
   const paid = await onlyEffects(page, second);
-  expect((await read(page)).tones.slice(-3)).toEqual([988, 1319, 1568]);
+  await expectChimes(page, "bell");
+  expect((await read(page)).tones).toEqual(beforeBell);
   expect((await read(page)).reelStops).toBe(6);
   await expect(page.locator("#pay")).toHaveText("15");
   const panel = page.locator("#lowerPanel");
@@ -248,8 +259,11 @@ test("最終払い出しは終了の#22で置き換え、鳴り終わっても�
 }) => {
   await draw(page, "1");
   await jingle(page, "jackpot");
-  await stops(page);
+  for (const index of await bellOrder(page))
+    await page.keyboard.press(String(index + 1));
   const started = await jingle(page, "result");
+  await expect(page.locator("#pay")).toHaveText("15");
+  await expectChimes(page);
   expect((await read(page)).reelStops).toBe(6);
   expect(
     started.filter((type) => type === "jackpot" || type === "result"),

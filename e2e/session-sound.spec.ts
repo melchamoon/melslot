@@ -114,7 +114,8 @@ test("当落を保留する弱セッション目は入賞時だけ発音。告�
     "session",
   );
   await count(page, 1);
-  await page.clock.runFor(2000);
+  await page.clock.runFor(2630);
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await stop(page, "321");
   await count(page, 1);
 });
@@ -201,3 +202,73 @@ test("ミュート・効果音ゼロを解除しても入賞音をあとから�
   await stop(page);
   await count(page, 1);
 });
+
+for (const phase of ["intro", "main", "st"]) {
+  test(
+    phase + "のSTで青黄緑赤の上昇ごとに1音。実入賞と復帰・最終Gを区別する",
+    async ({ page }) => {
+      const reverse = phase === "st";
+      if (!reverse) await page.emulateMedia({ reducedMotion: "reduce" });
+      await forceDetails(page, "hold", {
+        phase,
+        hold: "judge",
+        story: "count",
+        holdTotal: "5",
+        holdLeft: "5",
+      });
+      await page.keyboard.press("Space");
+      await stop(page);
+      await count(page, 0);
+      let sounds = 0;
+      for (let turn = 1; turn <= 5; turn++) {
+        if (turn === 2) await forceNext(page, "chance");
+        await page.keyboard.press("Space");
+        if (reverse && turn === 1) {
+          await page.clock.runFor(3629);
+          await expect(page.locator(".spinning")).toHaveCount(0);
+          await count(page, 0);
+          await page.clock.runFor(1);
+        }
+        await expect(page.locator("#stStory")).toHaveAttribute(
+          "data-step",
+          turn === 5 ? "final" : String(turn),
+        );
+        await expect(page.locator(".lcd")).toHaveAttribute(
+          "data-st-level",
+          String(Math.min(turn, 4)),
+        );
+        if (turn < 5) sounds++;
+        await count(page, sounds);
+        await stop(page, "12");
+        await count(page, sounds);
+        if (turn === 3) {
+          await page.click("#menu");
+          await page.click("#ok");
+          await count(page, sounds);
+          await page.reload();
+          await expect(page.locator("#stStory")).toHaveAttribute(
+            "data-step",
+            "3",
+          );
+          await count(page, 0);
+          sounds = 0;
+        }
+        await stop(page, "3");
+        // A real paying line is a separate cue from the earlier rise at the lever.
+        if (turn === 2) {
+          const paid = await page.evaluate(
+            () => JSON.parse(localStorage.getItem("melslot.v1")!).s.pay,
+          );
+          expect(paid).toBe(1);
+          sounds++;
+        }
+        await count(page, sounds);
+      }
+      await expect(page.locator("#stStory")).toHaveAttribute(
+        "data-step",
+        "suspense",
+      );
+      await count(page, sounds);
+    },
+  );
+}
