@@ -23,10 +23,6 @@ main.legend #stage {
   text-shadow: 0 0 1cqw #ff9539;
   background: linear-gradient(108deg, #44111f, #760c38);
 }
-main.legend #count {
-  background: linear-gradient(110deg, #980b0f, #30112e);
-  border-color: #ffdb41;
-}
 main.legend .lcd #event:not(:empty) {
   background: none;
   inset: auto 0 10.64cqw;

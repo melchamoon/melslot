@@ -20,6 +20,64 @@ async function load(page: Page, state: GameState) {
   await expect(page.locator("#stage")).not.toBeEmpty();
 }
 
+test("G数は濃紺のまま、最後の小節だけ文字と下線を淡い金色にする", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const count = page.locator("#count");
+  const tone = () =>
+    count.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        text: style.color,
+        line: style.borderBottomColor,
+        ink: style.backgroundColor,
+        fill: style.backgroundImage,
+        shadow: style.textShadow,
+      };
+    });
+  await expect(count).toBeVisible();
+  const standard = await tone();
+  expect(standard).toMatchObject({
+    text: "rgb(237, 243, 247)",
+    line: "rgb(140, 166, 180)",
+    fill: "none",
+  });
+  expect(standard.ink).toMatch(/^rgba\(8, 24, 41, 0\.8/);
+  const header = page.locator("#stage");
+  const normal = await header.evaluate(
+    (el) => getComputedStyle(el).backgroundImage,
+  );
+  for (const mode of ["legend", "extra", "high"] as const) {
+    const s = initial();
+    s.moviesMode = "off";
+    play(s, mode);
+    play(s, "miss");
+    if (mode === "high") s.left = 1;
+    start(s, "miss", () => 0.99);
+    await load(page, s);
+    await expect(count).toBeVisible();
+    if (mode !== "high") {
+      await expect(
+        page.locator(mode === "legend" ? "#drive" : "#phrase"),
+      ).toBeVisible();
+      expect(await tone()).toEqual(standard);
+      continue;
+    }
+    await expect(page.locator("#phrase.last")).toBeVisible();
+    expect(await tone()).toEqual({
+      ...standard,
+      text: "rgb(255, 235, 188)",
+      line: "rgb(212, 183, 126)",
+    });
+    for (const key of "123") await page.keyboard.press(key);
+    await expect(page.locator("#suspense")).toBeVisible();
+    await expect(page.locator("#phrase")).toBeHidden();
+    expect(await tone()).toEqual(standard);
+    await expect(header).toHaveCSS("background-image", normal);
+  }
+});
+
 // Check the actual portrait frame. The img inside it intentionally overflows.
 function collisions(lcd: HTMLElement) {
   const frame = lcd.getBoundingClientRect();

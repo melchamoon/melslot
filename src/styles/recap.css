@@ -38,13 +38,11 @@
     box-shadow: 0 0 1.7cqw var(--glow);
   }
 }
-#phrase.last ~ #count {
-  color: #ffffbd;
-  border-color: #ffbb37;
-  background: linear-gradient(110deg, #ff1348, #950421);
-  text-shadow: 0 0.45cqw 0.3cqw #86102d;
+#phrase.last:not([hidden]) ~ #count {
+  color: #ffebbc;
+  border-color: #d4b77e;
 }
-#phrase[data-difficulty="high"] ~ #stage {
+#phrase[data-difficulty="high"]:not([hidden]) ~ #stage {
   background: linear-gradient(100deg, #ab0556, #741610d4);
   border-color: #ffe470;
 }

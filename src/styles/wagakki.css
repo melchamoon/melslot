@@ -43,8 +43,6 @@ main[data-mode="extra"] #stage {
 main[data-mode="extra"] #count {
   padding-inline: 2.85cqw 1.75cqw;
   font-size: 3.3cqw;
-  border-color: #f5cd6a;
-  color: #fff1bb;
 }
 #phrase[data-difficulty="extra"]:not([hidden]) {
   left: 42.1cqw;

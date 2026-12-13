@@ -19,7 +19,9 @@
   font-variant-numeric: tabular-nums;
   padding-inline: 3.2cqw 2.2cqw;
   clip-path: polygon(1.5cqw 0, 100% 0, 100% 100%, 0 100%);
-  border-color: #ffb966;
+  background: #081829d6;
+  color: #edf3f7;
+  border-bottom: 0.32cqw solid #8ca6b4;
   font-size: 3.4cqw;
 }
 #event {
