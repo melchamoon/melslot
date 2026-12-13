@@ -137,3 +137,28 @@ test("ストーリーの解禁と読了を保存", async ({ page }) => {
   await page.reload();
   await expect(page.locator("#story")).not.toHaveClass(/unread/);
 });
+test("リズム判定は手動だけ記録、設定でオフにできる", async ({ page }) => {
+  await page.goto("/");
+  await page.click("#fast");
+  await page.click("#menu");
+  await page.selectOption("#force", "cz");
+  await page.click("#ok");
+  await page.click("#start");
+  for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
+  await page.click("video");
+  await page.click("#start");
+  await expect(page.locator("#lanes")).toBeVisible();
+  await page.keyboard.press("2");
+  await expect(page.locator("#judge")).toHaveText(/GREAT|PERFECT|GOOD/);
+  for (const key of ["1", "3"]) await page.keyboard.press(key);
+  await page.reload();
+  const score = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("melslot.v1")).s.records.drum,
+  );
+  expect(score.perfect + score.good + score.great).toBe(3);
+  await page.click("#menu");
+  await page.uncheck("#rhythm");
+  await page.click("#ok");
+  await page.click("#start");
+  await expect(page.locator("#lanes")).toBeHidden();
+});

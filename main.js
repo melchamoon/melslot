@@ -1,3 +1,4 @@
+import { displayRhythm, scoreTap } from "./rhythm.js";
 import { settings, showStats } from "./panels.js";
 import { locations, place } from "./story.js";
 import { gallery } from "./gallery.js";
@@ -102,6 +103,7 @@ function update() {
       ? s.since + " G"
       : "残り " + s.left + (s.mode === "bonus" ? " 枚" : " G");
   setScene(s);
+  displayRhythm(s, auto || showing() || $("panel").open);
   stops.forEach((b, i) => {
     const running = !!s.spin && !s.spin.stopped.includes(i);
     b.disabled = !running;
@@ -155,8 +157,9 @@ function play() {
   update();
 }
 function halt(i) {
-  if ($("panel").open || !stop(s, i, performance.now() - reels[i].started))
-    return;
+  if ($("panel").open || !s.spin || s.spin.stopped.includes(i)) return;
+  if (!auto) scoreTap(s);
+  if (!stop(s, i, performance.now() - reels[i].started)) return;
   if (!s.spin) {
     const clip = s.lastClip;
     syncSound(sound, s.mode);

@@ -940,3 +940,57 @@ dialog dd {
 .volume {
   margin: 0;
 }
+#lanes {
+  position: absolute;
+  left: 3%;
+  top: 1%;
+  width: 27%;
+  height: 76%;
+  border-inline: 1px solid #ba9cff;
+  transform: skewX(-6deg);
+  pointer-events: none;
+}
+#lanes:not([hidden]) ~ .lyric {
+  left: 33%;
+  right: auto;
+  font-size: 3.2cqw;
+}
+.combo {
+  left: 4.5cqw;
+  top: 3cqw;
+  font-size: 3.6cqw;
+}
+#judge {
+  position: absolute;
+  bottom: 16cqw;
+  right: 4cqw;
+  font:
+    italic 5cqw Dela,
+    sans-serif;
+  color: #ffe551;
+  text-shadow: 0 2px 5px #310e47;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.3cqw #841150;
+  pointer-events: none;
+}
+#judge[data-grade="great"] {
+  color: #69fcff;
+}
+#judge[data-grade="good"] {
+  color: white;
+}
+#lanes:not([hidden]) ~ #judge {
+  bottom: 23cqw;
+}
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  min-height: 40px;
+}
+.switch input {
+  accent-color: #f73c96;
+  width: 22px;
+  height: 22px;
+}

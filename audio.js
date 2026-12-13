@@ -1,5 +1,20 @@
 // One audio context for gapless music, cabinet sounds and the drum pads.
 let ctx, master, music, fx, source, activeMode, target, noise;
+let origin = 0;
+const bpm = { normal: 120, cz: 150, rush: 168, bonus: 180 };
+export function beat(mode) {
+  if (mode === "extra") mode = "cz";
+  const ms = 60000 / bpm[mode];
+  const synced =
+    activeMode === mode &&
+    ctx?.state === "running" &&
+    levels.music &&
+    master.gain.value;
+  const elapsed = synced
+    ? (ctx.currentTime - origin - (ctx.outputLatency || 0)) * 1000
+    : performance.now();
+  return { phase: elapsed / ms, ms };
+}
 const loops = new Map();
 const synth = window.speechSynthesis;
 const calls = {
@@ -41,7 +56,8 @@ export function syncSound(on, mode) {
       source.buffer = buffer;
       source.loop = true;
       source.connect(music);
-      source.start();
+      origin = ctx.currentTime;
+      source.start(origin);
       activeMode = mode;
     })
     .catch(() => loops.delete(mode));

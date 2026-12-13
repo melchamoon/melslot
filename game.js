@@ -68,6 +68,8 @@ export function initial() {
     history: [],
     graph: [0],
     lastClip: "",
+    rhythm: true,
+    records: {},
   };
 }
 const orders = [

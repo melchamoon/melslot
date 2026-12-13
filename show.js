@@ -100,8 +100,6 @@ export function setScene(s) {
   } else if (!s.message && s.games && s.games % 5 === 0)
     text = cues[s.games % cues.length];
   screen.querySelector(".lyric").textContent = text;
-  screen.querySelector(".combo").textContent =
-    s.mode === "cz" ? (8 - s.left) * 3 + active + " COMBO" : "";
   screen.querySelector(".mini").textContent =
     s.mode === "rush" || s.mode === "bonus"
       ? s.chain + "連　" + s.points + " pt"

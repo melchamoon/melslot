@@ -64,6 +64,24 @@ export function showStats(s, dialog) {
         累計借入: number(s.loan) + " 枚",
         強制フラグ使用: number(s.forced) + " 回",
       }) +
+      "<details><summary>演奏記録</summary>" +
+      ["drum", "guitar"]
+        .map((k) => {
+          const r = s.records[k] || {};
+          return (
+            "<h3>" +
+            (k === "drum" ? "ドラム" : "ギター") +
+            "</h3>" +
+            rows({
+              最大コンボ: number(r.best || 0),
+              PERFECT: number(r.perfect || 0),
+              GREAT: number(r.great || 0),
+              GOOD: number(r.good || 0),
+            })
+          );
+        })
+        .join("") +
+      "</details>" +
       '<h3>当選履歴</h3><div id="history"></div>',
   );
   const history = $("history");
@@ -122,6 +140,8 @@ export function settings(s, dialog, save, options) {
   dialog(
     "遊び方・設定",
     guide +
+      "<details><summary>リズムセッション</summary><p>ドラム練習中・CZ・ATの手動プレイで、光るラインとノーツが重なるタイミングに合わせてリールを停止。ドラムは下へ、ギターは上へ流れます。PERFECT・GREATでコンボが続きます。演奏成績はメダルや抽選に影響しません。</p></details>" +
+      '<label class="switch">リズム判定<input id="rhythm" type="checkbox"></label>' +
       "<h3>サウンド</h3>" +
       Object.entries({ music: "BGM", fx: "効果音", voice: "ボイス" })
         .map(
@@ -139,6 +159,11 @@ export function settings(s, dialog, save, options) {
         .join("") +
       '<h3>シミュレーター</h3><label>台設定<select id="setting"></select></label><label>次のゲームの強制フラグ<select id="force"></select></label><p>強制フラグは1回限りです。結果は遊技データとストーリーに反映されます。</p><button class="primary" id="ok">戻る</button>',
   );
+  $("rhythm").checked = s.rhythm;
+  $("rhythm").onchange = (e) => {
+    s.rhythm = e.target.checked;
+    save();
+  };
   for (const key of Object.keys(levels)) {
     $(key).oninput = (e) => {
       levels[key] = e.target.valueAsNumber;
