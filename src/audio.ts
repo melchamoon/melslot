@@ -6,10 +6,11 @@ import { isBonus } from "./engine/rules.ts";
 import { connectOutput } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
 import { type Track, songTracks } from "./tracks.ts";
-import { isPart, parts } from "./zone-score.ts";
+import { isPart } from "./zone-score.ts";
 import { clearBonusTrack } from "./bonus-track.ts";
 import {
   type Music,
+  loopGain,
   loadPart,
   prepareMusic,
   prepareReturn,
@@ -195,6 +196,7 @@ export function syncSound(on: boolean, s: GameState | Track) {
   if (track === "chance" && typeof s !== "string" && (s.cue?.left ?? 8) <= 2)
     for (const id of Object.values(songTracks))
       if (!loops.has(id)) loopBuffer(id).catch(() => {});
+  selectMix(mode, typeof s !== "string");
   if (activeMode === mode) return;
   // The first park visit can still be waiting for the packed score. Fade
   // the old location now. Keep the fallback running if decoding failed.
@@ -227,16 +229,29 @@ export function syncSound(on: boolean, s: GameState | Track) {
         .catch(() => {});
     });
 }
+// The music room may preview the same recording as the town. Keep the
+// playback position, and only adjust its channel on entry or return.
+let gameMix = true;
+let appliedGain = 1;
+function selectMix(mode: Music, playing: boolean) {
+  gameMix = playing;
+  const gain = loopGain(mode, playing);
+  if (!channel || activeMode !== mode || gain === appliedGain) return;
+  const now = ctx.currentTime;
+  const current = channel.gain.value;
+  channel.gain.cancelScheduledValues(now);
+  channel.gain.setValueAtTime(current, now);
+  channel.gain.setTargetAtTime(gain, now, 0.04);
+  appliedGain = gain;
+}
 function playLoop(mode: Music, buffer: AudioBuffer, offset = 0) {
   const now = ctx.currentTime;
   fadeLoop();
   channel = ctx.createGain();
   channel.connect(music);
   channel.gain.setValueAtTime(0, now);
-  channel.gain.linearRampToValueAtTime(
-    mode === "originalBonus" ? 0.69 : isPart(mode) ? parts[mode].gain : 1,
-    now + 0.12,
-  );
+  appliedGain = loopGain(mode, gameMix);
+  channel.gain.linearRampToValueAtTime(appliedGain, now + 0.12);
   source = ctx.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
@@ -261,6 +276,7 @@ export function syncFilmTrack(
   loopBuffer(mode)
     .then((buffer) => {
       if (!isCurrent() || film.paused || target !== mode) return;
+      selectMix(mode, false);
       const offset = film.currentTime + (ctx.outputLatency || 0);
       if (
         activeMode !== mode ||

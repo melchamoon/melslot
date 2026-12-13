@@ -14,6 +14,7 @@ interface MusicEntry {
 declare global {
   interface Window {
     nowPlaying: MusicEntry[];
+    readonly loopLevel: number | undefined;
     tails: number[];
   }
 }
@@ -23,6 +24,15 @@ function listen() {
   window.tails = [];
   Math.random = () => 0.98;
   const proto = AudioBufferSourceNode.prototype;
+  // Observe the individual loop before the user's sliders and muted output.
+  let loop: GainNode | undefined;
+  Object.defineProperty(window, "loopLevel", { get: () => loop?.gain.value });
+  proto.connect = new Proxy(Reflect.get(proto, "connect"), {
+    apply(fn, source: AudioBufferSourceNode, args: [AudioNode]) {
+      if (source.loop && args[0] instanceof GainNode) loop = args[0];
+      return Reflect.apply(fn, source, args);
+    },
+  });
   proto.start = new Proxy(Reflect.get(proto, "start"), {
     apply(fn, source: AudioBufferSourceNode, args: number[]) {
       const audio = source.buffer;
@@ -60,6 +70,11 @@ function listen() {
 async function played(page: Page) {
   return page.evaluate(() => window.nowPlaying);
 }
+async function mix(page: Page, level: number) {
+  await expect
+    .poll(() => page.evaluate(() => window.loopLevel ?? -1))
+    .toBeCloseTo(level, 4);
+}
 async function verifyLoop(page: Page, frames: number) {
   await expect
     .poll(async () => (await played(page)).at(-1)?.frames)
@@ -81,6 +96,7 @@ async function originalSong(page: Page) {
   const playing = (await played(page)).at(-1)!;
   expect(playing).toMatchObject({ stereo: true, rate: 44100, muted: true });
   expect(playing.loop).toBe(playing.seconds);
+  await mix(page, 0.69);
 }
 async function turn(page: Page, flag?: string) {
   if (flag) await forceNext(page, flag);
@@ -95,6 +111,34 @@ test.beforeEach(async ({ page }) => {
   await page.click("#ok");
 });
 
+test("町と楽屋は同じ曲を8割で続け、楽曲メニューの試聴だけ元の音量に戻す", async ({
+  page,
+}) => {
+  await forceDetails(page, "boost", { boostPhase: "first", boost: "1" });
+  await turn(page);
+  await mix(page, 0.8);
+  const normal = await played(page);
+  await turn(page, "miss");
+  await turn(page, "miss");
+  await expect(page.locator("#stage")).toHaveText("楽屋ステージ");
+  await mix(page, 0.8);
+  await turn(page, "miss");
+  await expect(page.locator("#stage")).not.toHaveText("楽屋ステージ");
+  await mix(page, 0.8);
+  await page.click("#menu");
+  await expect(page.locator("#music")).toHaveValue("36");
+  await expect(page.locator("#fx")).toHaveValue("65");
+  await page.click("#story");
+  await page.click("#musicroom");
+  await expect(page.locator('[data-track="normal"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await mix(page, 1);
+  await page.keyboard.press("Escape");
+  await mix(page, 0.8);
+  expect(await played(page)).toEqual(normal);
+});
 test("CZと超は曲をつなぎ、上位CZのレバーで和楽器に切り替える", async ({
   page,
 }) => {
@@ -103,6 +147,7 @@ test("CZと超は曲をつなぎ、上位CZのレバーで和楽器に切り替�
   await expect.poll(async () => (await played(page)).length).toBe(1);
   await turn(page);
   await verifyLoop(page, 1881600);
+  await mix(page, 0.82);
   const once = await played(page);
   await turn(page, "high");
   await turn(page);
@@ -111,6 +156,7 @@ test("CZと超は曲をつなぎ、上位CZのレバーで和楽器に切り替�
   expect(await played(page)).toEqual(once);
   await turn(page);
   await verifyLoop(page, 1638814);
+  await mix(page, 0.68);
   const wagakki = await played(page);
   await turn(page, "bell");
   await turn(page, "replay");
@@ -131,6 +177,7 @@ test("プロローグと通常ボーナスは原曲を流し、ATの自動・手
   for (const key of "123") await page.keyboard.press(key);
   await turn(page, "miss");
   await verifyLoop(page, 2716750);
+  await mix(page, 0.76);
   await page.click("#menu");
   await page.selectOption("#setlist", "upper");
   await expect
@@ -233,6 +280,7 @@ test("夜の公園では会話や停止で曲を戻さず、再読込後も公�
   });
   await turn(page);
   await verifyLoop(page, 2194245);
+  await mix(page, 0.68);
   const park = await played(page);
   await expect(page.locator("main")).toHaveCSS("--beat", 60000 / 82 + "ms");
   await turn(page, "miss");
@@ -243,6 +291,7 @@ test("夜の公園では会話や停止で曲を戻さず、再読込後も公�
   await expect(page.locator("#stage")).toHaveText("夜の公園ステージ");
   await page.keyboard.press("1");
   await verifyLoop(page, 2194245);
+  await mix(page, 0.68);
   const resumed = await played(page);
   await page.keyboard.press("3");
   await turn(page, "miss");
@@ -250,6 +299,7 @@ test("夜の公園では会話や停止で曲を戻さず、再読込後も公�
   expect(await played(page)).toEqual(resumed);
   await turn(page, "miss");
   await verifyLoop(page, 1451521);
+  await mix(page, 0.74);
   await expect(page.locator("main")).toHaveAttribute("data-music", "chance");
 });
 
@@ -265,6 +315,7 @@ test("公園で通信に失敗しても通常曲を重ねず、オンライン�
   await expect
     .poll(async () => (await played(page)).at(-1)?.seconds)
     .toBeCloseTo(32, 0);
+  await mix(page, 0.8);
   const fallback = await played(page);
   await turn(page);
   expect(await played(page)).toEqual(fallback);
@@ -272,5 +323,6 @@ test("公園で通信に失敗しても通常曲を重ねず、オンライン�
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await turn(page);
   await verifyLoop(page, 2194245);
+  await mix(page, 0.68);
   expect(requests).toBe(2);
 });

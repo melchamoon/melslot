@@ -9,6 +9,16 @@ import { isPart, type Part, parts, readPart, readScore } from "./zone-score.ts";
 
 export type Music = Track | Part | "originalBonus";
 
+// The score loader validates stored levels against the pack's index.
+// Trim only during gameplay, including when the park falls back to normal.
+export function loopGain(mode: Music, playing: boolean) {
+  const level =
+    mode === "originalBonus" ? 0.69 : isPart(mode) ? parts[mode].gain : 1;
+  return playing && (mode === "normal" || mode === "park")
+    ? level * 0.8
+    : level;
+}
+
 function autoLive(s: GameState) {
   return s.mode === "rush" && s.setlist === "auto" && !s.legend;
 }

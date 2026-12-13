@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { musicPlan } from "../src/zone-music.ts";
+import { loopGain, musicPlan } from "../src/zone-music.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
+import { trackNames } from "../src/tracks.ts";
 import { snapshot } from "./support.ts";
 import { beforeSettlement, holdScene } from "../src/scene-view.ts";
 import { partNames, parts, readScore } from "../src/zone-score.ts";
@@ -29,6 +30,25 @@ await test("遊技用の5曲は元のフレーム数でループし、曲と譜�
   await assert.rejects(
     readScore(Uint8Array.from(file.subarray(0, 100)).buffer),
   );
+});
+
+await test("町と楽屋、夜の公園の遊技曲だけを8割にする。試聴・課題曲・他のゾーンは既定音量", () => {
+  const s = initial();
+  assert.equal(loopGain(musicPlan(s).mode, true), 0.8);
+  s.boost = 17;
+  s.boostView = "stage";
+  assert.equal(loopGain(musicPlan(s).mode, true), 0.8);
+  assert.equal(parts.park.gain, 0.85);
+  assert.equal(loopGain("park", true), 0.68);
+  for (const id of trackNames) {
+    assert.equal(loopGain(id, false), 1);
+    if (id !== "normal") assert.equal(loopGain(id, true), 1);
+  }
+  for (const id of partNames) {
+    assert.equal(loopGain(id, false), parts[id].gain);
+    if (id !== "park") assert.equal(loopGain(id, true), parts[id].gain);
+  }
+  assert.equal(loopGain("originalBonus", true), 0.69);
 });
 
 await test("練習・セッション・STを分け、プロローグと全ボーナスは原曲。前の画面では曲変更なし", () => {
