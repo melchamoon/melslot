@@ -1,3 +1,4 @@
+import { asset } from "./files.js";
 // One audio context for gapless music, cabinet sounds and the drum pads.
 let ctx, master, music, fx, source, channel, activeMode, target, noise;
 let origin = 0;
@@ -53,7 +54,7 @@ export function syncSound(on, s) {
   if (!loops.has(mode))
     loops.set(
       mode,
-      fetch("./audio/" + mode + ".mp3")
+      fetch(asset("audio/" + mode + ".mp3"))
         .then((r) => r.arrayBuffer())
         .then((data) => ctx.decodeAudioData(data)),
     );

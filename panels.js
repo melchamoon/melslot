@@ -1,3 +1,4 @@
+import { asset } from "./files.js";
 import { symbols, flags } from "./game.js";
 import { levels, unlock, speak, pad } from "./audio.js";
 const $ = (id) => document.getElementById(id);
@@ -113,7 +114,10 @@ function payouts() {
         '<div class="payout">' +
         ids
           .map(
-            (i) => '<img alt="" src="./assets/reels/' + symbols[i] + '.png">',
+            (i) =>
+              '<img alt="" src="' +
+              asset("assets/reels/" + symbols[i] + ".png") +
+              '">',
           )
           .join("") +
         "<span>" +

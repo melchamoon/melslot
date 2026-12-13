@@ -1,3 +1,4 @@
+import { asset } from "./files.js";
 import { movieScore, chime } from "./audio.js";
 import { cues as cityCues, place, chapterIndex } from "./story.js";
 // The movie never owns game state. A missing codec, skipped clip or reload
@@ -63,7 +64,7 @@ export function playMovie(clip, done) {
     scorePremium();
   } else chime(clip);
   film.hidden = false;
-  film.src = "./assets/" + clip + ".mp4";
+  film.src = asset("assets/" + clip + ".mp4");
   cabinet.classList.toggle(
     "rainbow",
     ["live", "bonus", "encore"].includes(clip),

@@ -1,3 +1,4 @@
+import { asset } from "./files.js";
 import { restore, persist, key } from "./storage.js";
 import { displayRhythm, scoreTap } from "./rhythm.js";
 import { settings, showStats } from "./panels.js";
@@ -85,7 +86,7 @@ function drawReel(i, running) {
   for (let n = -1; n < (running ? 23 : 3); n++) {
     const img = new Image();
     const index = strips[i][wrap(pos + n)];
-    img.src = "./assets/reels/" + symbols[index] + ".png";
+    img.src = asset("assets/reels/" + symbols[index] + ".png");
     img.alt =
       running || n === 2
         ? ""

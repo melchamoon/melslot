@@ -1,0 +1,70 @@
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { extname } from "node:path";
+import { strict as assert } from "node:assert";
+const mime = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
+  ".mp4": "video/mp4",
+  ".mp3": "audio/mpeg",
+  ".woff2": "font/woff2",
+};
+const files = {};
+for (const path of readdirSync("dist", { recursive: true })) {
+  const type = mime[extname(path)];
+  if (!type || path.startsWith("icon-")) continue;
+  files[path] = [type, readFileSync("dist/" + path, "base64")];
+}
+const source = readFileSync("dist/index.html", "utf8");
+const style = source.match(/<link rel="stylesheet"[^>]+href="([^"]+)">/);
+const script = source.match(
+  /<script type="module"[^>]+src="([^"]+)"><\/script>/,
+);
+assert(style && script, "Expected one Vite entry and stylesheet");
+const css = readFileSync("dist/" + style[1], "utf8");
+const js = readFileSync("dist/" + script[1], "utf8");
+for (const [, key] of css.matchAll(/url\(\.\.\/([^)]+)\)/g))
+  assert(files[key], key);
+function unpack(files, css) {
+  const urls = (globalThis.melslotFiles = Object.create(null));
+  for (const [key, [type, encoded]] of Object.entries(files)) {
+    const bytes = atob(encoded),
+      array = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i++) array[i] = bytes.charCodeAt(i);
+    urls[key] = URL.createObjectURL(new Blob([array], { type }));
+  }
+  const sheet = document.createElement("style");
+  sheet.textContent = css.replace(
+    /url\(\.\.\/([^)]+)\)/g,
+    (_, key) => "url(" + urls[key] + ")",
+  );
+  document.head.append(sheet);
+  document.currentScript.remove();
+}
+const html = source
+  .replace(style[0], "")
+  .replace(/<link rel="(?:apple-touch-icon|manifest)"[^>]+>/g, "")
+  .replace(
+    "./icon-192.png",
+    "data:image/png;base64," + readFileSync("dist/icon-192.png", "base64"),
+  )
+  .replace(
+    script[0],
+    () =>
+      "<script>(" +
+      unpack.toString() +
+      ")(" +
+      JSON.stringify(files) +
+      "," +
+      JSON.stringify(css) +
+      ')</script>\n<script type="module">' +
+      js.replace(/<\/script/gi, "<\\/script") +
+      "</script>",
+  );
+mkdirSync("standalone", { recursive: true });
+writeFileSync("standalone/melslot.html", html);
+console.log(
+  "standalone/melslot.html",
+  Math.round((Buffer.byteLength(html) / 1048576) * 10) / 10,
+  "MiB",
+);

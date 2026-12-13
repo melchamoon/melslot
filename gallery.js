@@ -1,3 +1,4 @@
+import { asset } from "./files.js";
 import { chapters, chapterIndex } from "./story.js";
 export function gallery(s, dialog, save) {
   const unlocked = chapterIndex(s);
@@ -8,9 +9,9 @@ export function gallery(s, dialog, save) {
     save();
     dialog(
       "第" + (i + 1) + "話　" + chapter.title,
-      '<img class="cover" src="./assets/' +
-        chapter.image +
-        '.jpg" alt="">' +
+      '<img class="cover" src="' +
+        asset("assets/" + chapter.image + ".jpg") +
+        '" alt="">' +
         chapter.body
           .map((line) => '<p class="prose">' + line + "</p>")
           .join("") +
@@ -32,9 +33,9 @@ export function gallery(s, dialog, save) {
           (ch, i) =>
             '<button class="chapter" ' +
             (i > unlocked ? "disabled" : "") +
-            '><img alt="" src="./assets/' +
-            ch.image +
-            '.jpg"><span><small>第' +
+            '><img alt="" src="' +
+            asset("assets/" + ch.image + ".jpg") +
+            '"><span><small>第' +
             (i + 1) +
             "話</small>" +
             (i > unlocked ? ch.requirement : ch.title) +
