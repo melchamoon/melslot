@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { initial, start, stop, borrow, broke } from "../game.js";
+import { initial, start, stop, borrow, broke } from "../src/engine/game.ts";
 function round(s, flag) {
   assert(start(s, flag, () => 0.99));
   assert(!start(s));

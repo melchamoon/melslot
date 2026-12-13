@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { initial, start, stop, borrow, flags } from "../game.js";
-import { tapNote } from "../attack.js";
-import { readTransfer, writeTransfer } from "../storage.js";
+import { initial, start, stop, borrow, flags } from "../src/engine/game.ts";
+import { tapNote } from "../src/engine/attack.ts";
+import { readTransfer, writeTransfer } from "../src/storage.js";
 test("全フラグを含む遊技を途中で引き継いでも抽選と残高が変わらない", () => {
   let s = initial();
   let seed = 789044;

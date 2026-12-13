@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clickPeriod, estimate, hearTap } from "../timing.js";
+import { clickPeriod, estimate, hearTap } from "../src/timing.js";
 test("8拍の音合わせで二重入力と範囲外の拍を除き、外れ値の影響を抑える", () => {
   const taps = new Map();
   for (const t of [-600, -251, 251, Number.NaN, Infinity, 8 * clickPeriod])

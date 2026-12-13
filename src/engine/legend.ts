@@ -1,0 +1,126 @@
+import type { Role, Random, Spin, GameState } from "./types.ts";
+// Seven charged beats. Rare roles add another beat as well as a larger
+// minimum, while a second roll powers the later payout sequence.
+const floor: Partial<Record<Role, number>> = {
+  replay: 100,
+  chance: 200,
+  melon: 300,
+  cherry: 300,
+  strong: 300,
+};
+export const extended = (role: Role) => (floor[role] ?? 0) >= 200;
+export function legendNote(role: Role, r: number) {
+  const base =
+    r < 0.4
+      ? 50
+      : r < 0.66
+        ? 100
+        : r < 0.8
+          ? 150
+          : r < 0.888
+            ? 200
+            : r < 0.966
+              ? 300
+              : r < 0.996
+                ? 500
+                : 1000;
+  return Math.max(floor[role] ?? 50, base);
+}
+export function extraNote(role: Role, r: number) {
+  if (role === "strong") return r < 0.5 ? 100 : 300;
+  if (role === "cherry" || role === "melon")
+    return r < 0.625 ? 30 : r < 0.875 ? 50 : 100;
+  return 0;
+}
+export function currentLegend(s: GameState) {
+  return (
+    s.mode === "legend" || (s.mode === "bonus" && s.bonusType === "legend")
+  );
+}
+export function startLegend(s: GameState) {
+  if (!s.upper) s.top++;
+  s.upper = true;
+  s.phase = "main";
+  s.resume = 50;
+  s.mode = "legend";
+  s.bonusType = "legend";
+  s.doubleNext = false;
+  s.hold = null;
+  s.left = 7;
+  s.points = 0;
+  s.chain++;
+  s.hits++;
+  s.legends++;
+  s.legend = { total: 0, gains: 0, value: 0, plus: false };
+}
+export function rollLegend(s: GameState, spin: Spin, rng: Random) {
+  if (spin.event || !currentLegend(s)) return;
+  if (s.mode === "legend") spin.value = legendNote(spin.role, rng());
+  else {
+    spin.value = extraNote(spin.role, rng());
+    // A wrong order can leave one or more medals unpaid. Only the actual
+    // last payout can use this trigger.
+    if (s.left + spin.value <= 15) spin.repeat = rng() < 0.03125;
+  }
+}
+export function legendGain(s: GameState, spin: Spin) {
+  const data = s.legend;
+  if (!data || spin.value == null) throw new Error("Missing DUAL DRIVE roll");
+  const note = s.mode === "legend";
+  data.value = spin.value;
+  data.total += spin.value;
+  data.plus = note && extended(spin.role);
+  if (data.value) {
+    data.gains++;
+    s.message = (data.plus ? "＋1G　" : "") + "＋" + spin.value + "枚！";
+  }
+  if (note) {
+    if (!data.plus) s.left--;
+    if (s.left === 0) {
+      s.mode = "bonus";
+      s.left = data.total;
+      s.message = "合計 " + s.left.toLocaleString("ja-JP") + " 枚！";
+    }
+    return false;
+  }
+  s.left += spin.value - s.pay;
+  return s.left <= 0;
+}
+export function validLegendRoll(s: GameState) {
+  if (!s.spin) return false;
+  const { value, repeat, event, role } = s.spin;
+  if (!currentLegend(s) || event) return value == null && repeat == null;
+  if (value == null) return false;
+  if (s.mode === "legend")
+    return (
+      repeat == null &&
+      [50, 100, 150, 200, 300, 500, 1000].includes(value) &&
+      value >= (floor[role] ?? 50)
+    );
+  const validValue =
+    role === "strong"
+      ? [100, 300].includes(value)
+      : role === "cherry" || role === "melon"
+        ? [30, 50, 100].includes(value)
+        : value === 0;
+  return (
+    validValue &&
+    (s.left + value <= 15 ? typeof repeat === "boolean" : repeat == null)
+  );
+}
+export function validLegend(s: GameState) {
+  if (!currentLegend(s)) return !s.legend;
+  const l = s.legend;
+  return (
+    !!l &&
+    s.upper &&
+    s.bonusType === "legend" &&
+    s.left > 0 &&
+    [l.total, l.gains, l.value].every(
+      (n) => Number.isSafeInteger(n) && n >= 0,
+    ) &&
+    l.total >= l.value &&
+    typeof l.plus === "boolean" &&
+    (s.mode === "legend" ? s.left <= 7 : s.left <= l.total)
+  );
+}

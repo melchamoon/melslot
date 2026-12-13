@@ -1,8 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { initial, start, stop, maxBet, borrow, broke } from "../game.js";
-import { tapNote } from "../attack.js";
-import { buttonAction, nextReel, autoPause } from "../controls.js";
+import {
+  initial,
+  start,
+  stop,
+  maxBet,
+  borrow,
+  broke,
+} from "../src/engine/game.ts";
+import { tapNote } from "../src/engine/attack.ts";
+import { buttonAction, nextReel, autoPause } from "../src/controls.js";
 test("3枚ちょうどでMAX BET後はレバー分を再投入せず、リプレイも無料", () => {
   const s = initial();
   s.coins = 3;

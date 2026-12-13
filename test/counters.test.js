@@ -1,10 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { flags, initial, maxBet, start, stop, borrow } from "../game.js";
-import { tapNote } from "../attack.js";
-import { totalMeter, sanitizeMeters } from "../counters.js";
-import { pointsAt } from "../trend.js";
-import { readTransfer, writeTransfer } from "../storage.js";
+import {
+  flags,
+  initial,
+  maxBet,
+  start,
+  stop,
+  borrow,
+} from "../src/engine/game.ts";
+import { tapNote } from "../src/engine/attack.ts";
+import { totalMeter, sanitizeMeters } from "../src/engine/counters.ts";
+import { pointsAt } from "../src/trend.js";
+import { readTransfer, writeTransfer } from "../src/storage.js";
 const finish = (s) => {
   for (const index of s.spin.nav || [0, 1, 2]) stop(s, index);
 };

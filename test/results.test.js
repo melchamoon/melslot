@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { initial, borrow, start, stop } from "../game.js";
-import { recordTiming, latest } from "../results.js";
-import { readTransfer, writeTransfer } from "../storage.js";
+import { initial, borrow, start, stop } from "../src/engine/game.ts";
+import { recordTiming, latest } from "../src/engine/results.ts";
+import { readTransfer, writeTransfer } from "../src/storage.js";
 
 function spin(s, flag) {
   borrow(s);

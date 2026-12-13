@@ -1,0 +1,90 @@
+.cast {
+  display: flex;
+  gap: 10px;
+}
+dialog #content .cast button {
+  font-size: 14px;
+  color: #eae0ff;
+  background: #241b42;
+  border: 1px solid #615581;
+  border-radius: 11px;
+  padding: 0 0 7px;
+  overflow: hidden;
+}
+.cast img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2;
+  object-fit: cover;
+  margin-bottom: 6px;
+}
+dialog #content .cast [aria-pressed="true"] {
+  color: white;
+  border-color: #f9b5db;
+  background: #ae1c62;
+  box-shadow: 0 0 10px #ff14883a;
+}
+dialog #content .cast [data-artist="N"][aria-pressed="true"] {
+  background: #0c6594;
+  border-color: #5ae5ff;
+}
+dialog #content #voiceList button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  font-size: 14px;
+  padding: 10px 14px;
+  gap: 11px;
+  background: #382c54;
+  margin: 6px 0;
+}
+dialog #content #voiceList [aria-pressed="true"] {
+  background: #164e61;
+  color: #7af9e0;
+}
+#voiceList button:before {
+  content: "▶";
+  color: #fecf71;
+  font-size: 12px;
+}
+#voiceList [aria-pressed="true"]:before {
+  content: "■";
+  color: #7af9e0;
+}
+#voiceList button:disabled {
+  opacity: 0.6;
+}
+dialog #content .library button {
+  font-size: clamp(12px, 3.45vw, 14px);
+  white-space: nowrap;
+}
+
+#judge:not(:empty)[data-timing]:not([data-timing=""]):before {
+  content: attr(data-timing);
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  font-size: 2.65cqw;
+  color: #fff;
+  -webkit-text-stroke: 0.7cqw #33115c;
+}
+.adjust {
+  display: grid;
+  grid-template-columns: 1fr 64px 76px;
+  gap: 6px;
+  font-size: 13px;
+  align-items: center;
+}
+.adjust input {
+  width: 100%;
+  min-width: 0;
+  accent-color: #f53c89;
+}
+.adjust output {
+  text-align: right;
+}
+dialog #content #resetTiming {
+  font-size: 12px;
+  padding: 4px;
+  min-height: 35px;
+}

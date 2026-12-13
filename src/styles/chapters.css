@@ -1,0 +1,200 @@
+[data-location="arcade"] .lcd {
+  background-image: url(/assets/story0.jpg);
+}
+[data-location="practice"] .lcd {
+  background-image: url(/assets/story1.jpg);
+}
+[data-location="frets"] .lcd {
+  background-image: url(/assets/nagi1.jpg);
+}
+[data-location="duo"] .lcd {
+  background-image: url(/assets/story2.jpg);
+}
+[data-location="final"] .lcd {
+  background-image: url(/assets/scene0.jpg);
+}
+main:not([data-location="night"]) h1 {
+  display: none;
+}
+#story {
+  position: absolute;
+  top: 2cqw;
+  right: 2.3cqw;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 9.5cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #110938bd;
+  border: 1px solid #ffffff91;
+}
+#story.unread:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 2.3cqw;
+  height: 2.3cqw;
+  border-radius: 100%;
+  background: #ff2180;
+  border: 1px solid white;
+}
+#story svg {
+  width: 5cqw;
+}
+.mini {
+  right: 13cqw;
+}
+#content .chapter {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+}
+.chapter img {
+  aspect-ratio: 2;
+  object-fit: cover;
+  background: #1d1337;
+  width: 32%;
+  border-radius: 6px;
+}
+.chapter:disabled img {
+  filter: grayscale(1) brightness(0.42);
+}
+.chapter:disabled span {
+  color: #c6bdd5;
+  font-weight: 500;
+  font-size: 14px;
+}
+.chapter small {
+  font-size: 12px;
+}
+.cover {
+  aspect-ratio: 2;
+  object-fit: cover;
+  width: 100%;
+  border-radius: 10px;
+}
+dialog .prose {
+  font-size: 16px;
+  line-height: 1.85;
+  color: #fff;
+}
+.pager {
+  display: flex;
+  gap: 12px;
+}
+dialog {
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  background: linear-gradient(150deg, #30264d, #18132e 56%);
+  padding: 21px;
+}
+dialog h2 {
+  padding-right: 20px;
+  line-height: 1.4;
+  font-size: clamp(16px, 4.8vw, 20px);
+}
+dialog form {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+dialog form button {
+  background: #463963;
+  right: -9px;
+  top: -9px;
+  border-radius: 50%;
+  font-size: 21px;
+}
+dialog h3 {
+  font-size: 15px;
+  color: #95f7ff;
+  margin: 18px 0 6px;
+}
+dialog label {
+  font-size: 14px;
+  display: block;
+  margin-top: 7px;
+}
+dialog details {
+  border-bottom: 1px solid #615579;
+}
+dialog summary {
+  padding: 11px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+dialog summary::marker {
+  color: #ff78c5;
+}
+dialog dl {
+  margin: 12px 0 16px;
+}
+dialog dl div,
+.payout,
+.chart div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+dialog dl div,
+.payout,
+#history div {
+  min-height: 36px;
+  border-bottom: 1px solid #ffffff18;
+  font-size: 14px;
+}
+dialog dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.payout img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+.payout span {
+  flex: 1;
+}
+.payout b {
+  color: #ffd876;
+  font-size: 13px;
+}
+.chart {
+  background: #0e0b22;
+  padding: 12px 14px;
+  border-radius: 14px;
+}
+.chart b {
+  font-size: 20px;
+  color: #6ffff2;
+}
+.chart small {
+  font-size: 11px;
+  color: #aca7c2;
+}
+.chart svg {
+  width: 100%;
+}
+#history {
+  font-size: 14px;
+  color: #ddd4ed;
+}
+#history div {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  align-items: center;
+  font-size: 12px;
+}
+#history span:last-child {
+  text-align: right;
+  color: #ffde71;
+}
+.volume {
+  margin: 0;
+}

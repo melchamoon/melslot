@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { strips, period } from "../reels.js";
-import { initial, start, stop } from "../game.js";
+import { strips, period } from "../src/engine/reels.ts";
+import { initial, start, stop } from "../src/engine/game.ts";
 test("21コマの全リールに全図柄がある", () => {
   for (const strip of strips) {
     assert.equal(strip.length, 21);

@@ -25,16 +25,16 @@ const css = readFileSync("dist/" + style[1], "utf8");
 const js = readFileSync("dist/" + script[1], "utf8");
 for (const [, key] of css.matchAll(/url\(\.\.\/([^)]+)\)/g))
   assert(files[key], key);
-function unpack(files, css) {
+function unpack(assets, styles) {
   const urls = (globalThis.melslotFiles = Object.create(null));
-  for (const [key, [type, encoded]] of Object.entries(files)) {
+  for (const [key, [type, encoded]] of Object.entries(assets)) {
     const bytes = atob(encoded),
       array = new Uint8Array(bytes.length);
     for (let i = 0; i < bytes.length; i++) array[i] = bytes.charCodeAt(i);
     urls[key] = URL.createObjectURL(new Blob([array], { type }));
   }
   const sheet = document.createElement("style");
-  sheet.textContent = css.replace(
+  sheet.textContent = styles.replace(
     /url\(\.\.\/([^)]+)\)/g,
     (_, key) => "url(" + urls[key] + ")",
   );

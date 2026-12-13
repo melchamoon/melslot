@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { initial, start, stop, borrow } from "../game.js";
-import { extraNote, legendNote, currentLegend } from "../legend.js";
-import { readTransfer, writeTransfer } from "../storage.js";
+import { initial, start, stop, borrow } from "../src/engine/game.ts";
+import { extraNote, legendNote, currentLegend } from "../src/engine/legend.ts";
+import { readTransfer, writeTransfer } from "../src/storage.js";
 function round(s, role, r = 0.21) {
   borrow(s);
   assert(start(s, role, () => r));
@@ -121,7 +121,7 @@ test("特化ゾーンの保存値に欠落、矛盾や未定義の枚数があ�
   rejected({ spin: { ...s.spin, repeat: true } });
 });
 test("両パートで記録を残して後日談を解禁し、読了とともに引き継ぐ", async () => {
-  const { chapterIndex } = await import("../story.js");
+  const { chapterIndex } = await import("../src/story.js");
   const s = initial();
   round(s, "legend");
   assert.equal(chapterIndex(s), 7);

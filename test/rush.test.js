@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { initial, start, stop } from "../game.js";
-import { awardPoints, pointDraw, level } from "../rush.js";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { awardPoints, pointDraw, level } from "../src/engine/rush.ts";
 function round(s, flag, rng = () => 0.99) {
   assert(start(s, flag, rng));
   for (const i of s.spin.nav || [0, 1, 2]) assert(stop(s, i));

@@ -26,9 +26,7 @@ test("回転中にリロードしても続きから遊べる", async ({ page }, 
   await expect(page.locator("#coins")).toHaveText("512");
   expect(errors).toEqual([]);
 });
-test("CZ、AT、ボーナス、プレミアの動画を再生できる", async ({
-  page,
-}, testInfo) => {
+test("CZ、AT、ボーナス、プレミアの動画を再生できる", async ({ page }) => {
   await page.goto("/");
   await page.click("#fast");
   for (const [flag, clip] of Object.entries({
@@ -61,9 +59,7 @@ test("CZ、AT、ボーナス、プレミアの動画を再生できる", async (
       await page.click("#attack");
   }
 });
-test("音量とミュートを復元し7曲すべてデコードできる", async ({
-  page,
-}, testInfo) => {
+test("音量とミュートを復元し7曲すべてデコードできる", async ({ page }) => {
   await page.goto("/");
   await page.click("#menu");
   await page.locator("#music").fill("70");
@@ -118,7 +114,7 @@ test("AT押し順と支払いをリロード後にも復元", async ({ page }, t
   await expect(page.locator("#pay")).toHaveText("15");
   await expect(page.locator("#count")).toContainText("85");
 });
-test("貸出前の確認を閉じても所持枚数を変えない", async ({ page }, testInfo) => {
+test("貸出前の確認を閉じても所持枚数を変えない", async ({ page }) => {
   await page.goto("/");
   await page.click("#fast");
   await page.evaluate(() => {
@@ -139,7 +135,7 @@ test("貸出前の確認を閉じても所持枚数を変えない", async ({ pa
   await page.click("#data");
   await expect(page.locator("dialog")).toContainText("累計借入500 枚");
 });
-test("ストーリーの解禁と読了を保存", async ({ page }, testInfo) => {
+test("ストーリーの解禁と読了を保存", async ({ page }) => {
   await page.goto("/");
   await page.click("#story");
   await expect(page.locator(".chapter:enabled")).toHaveCount(1);
@@ -159,9 +155,7 @@ test("ストーリーの解禁と読了を保存", async ({ page }, testInfo) =>
   await page.reload();
   await expect(page.locator("#story")).not.toHaveClass(/unread/);
 });
-test("リズム判定は手動だけ記録、設定でオフにできる", async ({
-  page,
-}, testInfo) => {
+test("リズム判定は手動だけ記録、設定でオフにできる", async ({ page }) => {
   await page.goto("/");
   await page.click("#fast");
   await page.click("#menu");

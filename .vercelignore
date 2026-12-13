@@ -1,0 +1,4 @@
+standalone/
+test-results/
+playwright-report/
+dist/

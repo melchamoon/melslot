@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { initial, start, stop, borrow } from "../game.js";
-import { boostDuration, nextCeiling } from "../normal.js";
-import { strips, wrap } from "../reels.js";
-import { readTransfer, writeTransfer } from "../storage.js";
+import { initial, start, stop, borrow } from "../src/engine/game.ts";
+import { boostDuration, nextCeiling } from "../src/engine/normal.ts";
+import { strips, wrap } from "../src/engine/reels.ts";
+import { readTransfer, writeTransfer } from "../src/storage.js";
 
 function end(s) {
   const roll = s.spin;

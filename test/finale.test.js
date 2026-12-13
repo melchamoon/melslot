@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { start, stop, initial, borrow } from "../game.js";
-import { liveNet, readyForFinale } from "../results.js";
-import { readTransfer, writeTransfer } from "../storage.js";
-import { tapNote } from "../attack.js";
+import { start, stop, initial, borrow } from "../src/engine/game.ts";
+import { liveNet, readyForFinale } from "../src/engine/results.ts";
+import { readTransfer, writeTransfer } from "../src/storage.js";
+import { tapNote } from "../src/engine/attack.ts";
 
 function run(s, flag, r = 0.997) {
   borrow(s);

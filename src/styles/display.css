@@ -1,0 +1,322 @@
+dialog {
+  background: #20183a;
+  border: 1px solid #77629d;
+  border-radius: 22px;
+  color: white;
+  width: min(94vw, 410px);
+  max-height: 90dvh;
+  padding: 24px;
+  box-shadow: 0 12px 60px #000a;
+  line-height: 1.6;
+}
+dialog::backdrop {
+  background: #060219b5;
+  backdrop-filter: blur(5px);
+}
+dialog form button {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 25px;
+  width: 40px;
+}
+h2 {
+  font-size: 19px;
+  margin: 0 0 18px;
+}
+dialog p {
+  font-size: 14px;
+  color: #ddd4ed;
+}
+dialog #content button,
+select {
+  background: #493765;
+  border-radius: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 16px;
+  width: 100%;
+  margin: 5px 0;
+  border: 0;
+}
+dialog #content .primary {
+  background: #ffce46;
+  color: #432006;
+}
+#warning {
+  position: absolute;
+  bottom: 0;
+  background: #900;
+  font-size: 12px;
+}
+@media (max-aspect-ratio: 54/100) {
+  main {
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+[data-mode="cz"] .lcd {
+  background-image: url(/assets/scene0.jpg);
+}
+[data-mode="rush"][data-track="drum"] .lcd {
+  background-image: url(/assets/scene0.jpg);
+}
+[data-mode="rush"][data-track="guitar"] .lcd {
+  background-image: url(/assets/nagi0.jpg);
+}
+[data-upper="true"]:is([data-mode="bonus"], [data-mode="rush"]) .lcd {
+  background-image: url(/assets/nagi2.jpg);
+}
+[data-mode="bonus"] .lcd {
+  background-image: url(/assets/scene2.jpg);
+}
+main:not([data-mode="normal"]) h1,
+.lcd:has(#event:not(:empty)) h1,
+.lcd:has(.lyric:not(:empty)) h1 {
+  display: none;
+}
+.lcd video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 4;
+  cursor: pointer;
+}
+.stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse, #fff 1%, #ffd1ff88 2%, transparent 5%) 0 0 / 25%
+      67%,
+    radial-gradient(ellipse, #fff 1%, transparent 4%) 0 0 / 19% 50%;
+  animation: twinkle 2s alternate infinite;
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 0.8;
+    transform: translateY(-6%);
+  }
+}
+.combo {
+  position: absolute;
+  left: 4cqw;
+  top: 4cqw;
+  font: italic 1000 5cqw Arial;
+  color: #fff683;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.4cqw #121348;
+  text-shadow: 0 0 8px #29e2ff;
+}
+.lyric:not(:empty) {
+  position: absolute;
+  bottom: 12cqw;
+  background: #0e062bd9;
+  left: 4cqw;
+  border-left: 1cqw solid #ff419a;
+  border-radius: 1cqw;
+  padding: 1.2cqw 3cqw;
+  font-size: 3.8cqw;
+  font-weight: 800;
+  animation: pop 0.2s ease;
+}
+#event.small:not(:empty) {
+  inset: auto auto 12cqw 4cqw;
+  font-size: 5.8cqw;
+  background: none;
+}
+#event:not(:empty) {
+  font-size: 7.2cqw;
+}
+.win #reels:after {
+  box-shadow: inset 0 0 2cqw #ffde24;
+  border: 2px solid #ffb52b;
+}
+.rainbow:after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: 5;
+  border: 1.2cqw solid transparent;
+  border-image: linear-gradient(
+      125deg,
+      #f23,
+      #ff0,
+      #2eff75,
+      #11fcff,
+      #614aff,
+      #ff26e3,
+      #f23
+    )
+    1;
+  animation: hue 1.6s linear infinite;
+  box-shadow: inset 0 0 6cqw #f548ff;
+}
+.rainbow .frame {
+  background: linear-gradient(
+    90deg,
+    #ff1344,
+    #ffaf23,
+    #ffef21,
+    #2aff83,
+    #0ee9ff,
+    #614aff,
+    #ff26e3
+  );
+  box-shadow: 0 0 4cqw #ff26e3;
+}
+@keyframes hue {
+  to {
+    filter: hue-rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+  }
+  .spinning .strip {
+    filter: blur(1cqw);
+  }
+}
+.volume {
+  display: grid;
+  grid-template-columns: 4.3em 1fr 2.6em;
+  align-items: center;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.volume input {
+  width: 100%;
+  accent-color: #ff5eaf;
+}
+.volume output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #6cfdff;
+}
+[data-mode="extra"] .lcd {
+  background-image: url(/assets/scene0.jpg);
+}
+.stops button[data-nav]:enabled:after {
+  content: attr(data-nav);
+  height: auto;
+  width: auto;
+  line-height: 1;
+  font-size: 10cqw;
+  font-weight: 1000;
+  font-style: italic;
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 0.6cqw #0c154c;
+}
+.stops button[data-nav]:enabled:not(.next) {
+  filter: brightness(0.72) saturate(0.64);
+}
+.stops button.next:enabled {
+  outline: 1cqw solid #fff777;
+  outline-offset: 1.3cqw;
+  filter: hue-rotate(215deg);
+}
+.mini {
+  position: absolute;
+  right: 2cqw;
+  top: 2cqw;
+  background: #170539d9;
+  padding: 0.6cqw 2cqw;
+  border-radius: 1.2cqw;
+  font-size: 3.1cqw;
+  color: #fff2a2;
+  font-weight: 900;
+}
+.mini:empty {
+  display: none;
+}
+#stage,
+#count {
+  white-space: nowrap;
+}
+@font-face {
+  font-family: Dela;
+  src: url(/fonts/dela.woff2);
+  font-display: swap;
+  font-weight: 400 1000;
+}
+h1 {
+  filter: drop-shadow(0 0.7cqw 0 #930053) drop-shadow(0 0 0.3cqw white)
+    drop-shadow(0 0.8cqw 0.3cqw #240334);
+}
+h1 em {
+  font-family: Dela, sans-serif;
+  letter-spacing: 0.02em;
+}
+#start {
+  font-family: Dela, sans-serif;
+  font-size: 6.6cqw;
+}
+#event,
+.combo {
+  font-family: Dela, "Hiragino Kaku Gothic ProN", sans-serif;
+}
+.stops:before,
+.stops:after {
+  content: "";
+  position: absolute;
+  left: 1.4cqw;
+  top: 5cqw;
+  height: 17cqw;
+  width: 1.8cqw;
+  transform: skewY(-25deg);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 4%, #211635 4% 9%),
+    linear-gradient(#f752bc, #ac5dff, #25dbff);
+  filter: drop-shadow(0 0 0.7cqw #ac5dff);
+}
+.stops:after {
+  left: auto;
+  right: 1.4cqw;
+  transform: skewY(25deg);
+}
+.land {
+  animation: land 0.17s cubic-bezier(0.14, 0.7, 0.24, 1);
+}
+@keyframes land {
+  from {
+    transform: translateY(-24%);
+    filter: blur(0.5cqw);
+  }
+  55% {
+    transform: translateY(3%);
+  }
+  85% {
+    transform: translateY(-1%);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (max-aspect-ratio: 54/100) {
+  body {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  main {
+    border-radius: 4cqw;
+    width: min(
+      100vw,
+      calc(
+        (100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) *
+          0.532
+      )
+    );
+    box-shadow: 0 0 12px #09051c;
+  }
+}

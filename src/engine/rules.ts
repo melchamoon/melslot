@@ -1,0 +1,61 @@
+export const symbols = [
+  "7-red",
+  "bell",
+  "cherry",
+  "7-blue",
+  "watermelon",
+  "bar",
+  "pierrot",
+  "7-gold",
+];
+export const roles = {
+  miss: ["ハズレ", 0],
+  bell: ["ベル", 15, 1],
+  replay: ["リプレイ", 0, 6],
+  cherry: ["チェリー", 2, 2],
+  melon: ["スイカ", 5, 4],
+  chance: ["チャンス目", 1, 5],
+  strong: ["強チャンス目", 1],
+  premium: ["プレミア", 0, 7],
+  bonus: ["赤7ボーナス", 0, 0],
+  double: ["ダブルボーナス", 0, 0],
+  episode: ["エピソード", 0, 0],
+  blue: ["青7ボーナス", 0, 3],
+} as const;
+export const flags = {
+  legend: "DUAL DRIVE（特化ゾーン）",
+  finale: "グランドフィナーレ",
+  reverse: "逆回転（CZ当選）",
+  boost: "変換高確",
+  lock: "3段ロック（AT当選）",
+  common: "右下がりベル",
+  prelude: "連続演出（CZ当選）",
+  hold: "HOLD（ボーナス当選）",
+  countdown: "カウントダウン",
+  stamp: "スタンプカード",
+  cz: "CZ",
+  high: "高期待度CZ",
+  at: "AT",
+  extra: "上位CZ",
+  top: "上位AT",
+  ...(Object.fromEntries(
+    Object.entries(roles).map(([k, r]) => [k, r[0]]),
+  ) as Record<keyof typeof roles, string>),
+};
+export const amounts = {
+  bonus: 100,
+  double: 200,
+  episode: 300,
+  blue: 385,
+  premium: 500,
+};
+
+export function isRole(key: string): key is keyof typeof roles {
+  return Object.hasOwn(roles, key);
+}
+export function isBonus(key: string): key is keyof typeof amounts {
+  return Object.hasOwn(amounts, key);
+}
+export function isFlag(key: string): key is keyof typeof flags {
+  return Object.hasOwn(flags, key);
+}

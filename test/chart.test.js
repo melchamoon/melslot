@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { tracks } from "../tracks.js";
-import { initial } from "../game.js";
+import { tracks } from "../src/tracks.js";
+import { initial } from "../src/engine/game.ts";
 import {
   chart,
   instruments,
@@ -14,8 +14,8 @@ import {
   beatLength,
   bestScore,
   validScores,
-} from "../chart.js";
-import { nearest, offsets, timingRange } from "../timing.js";
+} from "../src/chart.js";
+import { nearest, offsets, timingRange } from "../src/timing.js";
 test("7曲2パート3難度の42譜面。全ノーツを正確に叩くと各100万点", () => {
   const s = initial();
   for (const id of Object.keys(tracks))

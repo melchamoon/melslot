@@ -1,5 +1,5 @@
-import { initial, start, stop, borrow } from "../game.js";
-import { tapNote } from "../attack.js";
+import { initial, start, stop, borrow } from "../src/engine/game.ts";
+import { tapNote } from "../src/engine/attack.ts";
 import assert from "node:assert/strict";
 const games = Number(process.argv[2] || 1_000_000);
 const sample = process.argv[3] ? [Number(process.argv[3])] : [1, 2, 3, 4, 5, 6];

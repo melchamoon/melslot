@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blueNote, soloFor, tapNote, total } from "../attack.js";
-import { initial, start, stop } from "../game.js";
-import { strips, wrap } from "../reels.js";
+import { blueNote, soloFor, tapNote, total } from "../src/engine/attack.ts";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { strips, wrap } from "../src/engine/reels.ts";
 test("青7を1万等分で検算し、7音の平均を385枚にする", () => {
   let sum = 0;
   for (let i = 0; i < 10000; i++) sum += blueNote((i + 0.5) / 10000);

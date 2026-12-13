@@ -40,7 +40,7 @@ test("ライブリザルトの表示と復元、履歴", async ({ page }, testIn
   });
   await page.goto("/");
   await page.click("#fast");
-  for (const [i, upper, chain] of [
+  for (const [tier, top, combo] of [
     [0, false, 0],
     [1, false, 3],
     [2, true, 8],
@@ -72,22 +72,22 @@ test("ライブリザルトの表示と復元、履歴", async ({ page }, testIn
         });
         localStorage.setItem("melslot.v1", JSON.stringify(data));
       },
-      [i, upper, chain],
+      [tier, top, combo],
     );
     await page.reload();
     for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
     await expect(page.locator("#recap")).toHaveAttribute(
       "data-tier",
-      String(i),
+      String(tier),
     );
     await expect(page.locator("#tourChain")).toHaveText(
-      "100 G　" + (chain ? chain + " 連" : "初回のみ"),
+      "100 G　" + (combo ? combo + " 連" : "初回のみ"),
     );
     await page.reload();
     await expect(page.locator("#tourDiff")).toContainText("差枚");
     await page.screenshot({
       animations: "disabled",
-      path: "test-results/" + testInfo.project.name + "/recap" + i + ".png",
+      path: "test-results/" + testInfo.project.name + "/recap" + tier + ".png",
     });
   }
   await page.click("#data");

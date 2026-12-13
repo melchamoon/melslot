@@ -4,18 +4,16 @@ const urls = new Set(
 );
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(cacheName)
-      .then((cache) =>
-        cache.addAll(
-          files.map(
-            (file) =>
-              new Request(new URL(file, self.registration.scope), {
-                cache: "reload",
-              }),
-          ),
+    caches.open(cacheName).then((cache) =>
+      cache.addAll(
+        files.map(
+          (file) =>
+            new Request(new URL(file, self.registration.scope), {
+              cache: "reload",
+            }),
         ),
       ),
+    ),
   );
 });
 self.addEventListener("activate", (event) => {
