@@ -209,14 +209,13 @@ export function start(
     event = outcome.event;
     revive = !!outcome.revive;
   } else event = "";
-  // 通常のプレミアの一部と上位CZ成功時の一部で専用の7Gへ。
+  // 中段チェリーの直行分は cherryAward で決定済み。
   if (
     !force &&
-    ((event === "premium" && rng() < 0.125) ||
-      (s.mode === "extra" &&
-        s.left === 1 &&
-        event === "pass" &&
-        rng() < 0.03125))
+    s.mode === "extra" &&
+    s.left === 1 &&
+    event === "pass" &&
+    rng() < 0.03125
   )
     event = "legend";
   if (role !== "middleCherry") {

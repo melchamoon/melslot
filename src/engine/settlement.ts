@@ -98,6 +98,9 @@ function beginBonus(
   track: Instrument,
   attack: Attack | null,
 ) {
+  // The special film changes only the announcement and its gallery entry.
+  const clip =
+    s.mode === "rush" && s.upper && event === "blue" ? "premium" : event;
   if (!["rush", "bonus", "legend"].includes(s.mode)) beginAT(s, track);
   if (event === "premium" && !s.upper) {
     s.upper = true;
@@ -119,7 +122,7 @@ function beginBonus(
     return announce(s, "countdown", "エクストラトラック！");
   announce(
     s,
-    event,
+    clip,
     {
       premium: "EXCELLENT！",
       bonus: "BIG BONUS",

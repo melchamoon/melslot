@@ -85,10 +85,14 @@ await test("押し順ミスでも特化ゾーンの再演抽選を失わない",
   assert.equal(s.legend!.total, 0);
   assert.equal(s.movies.legend, 2);
 });
-await test("自然抽選のプレミアの一部と上位CZでの当選の一部から7Gに突入", () => {
+await test("通常時の中段チェリーの一部と上位CZ成功の一部から7Gに突入", () => {
   const s = initial();
-  round(s, "", 0);
+  assert(start(s, "", () => 0));
+  assert.equal(s.spin!.role, "middleCherry");
+  assert.equal(s.spin!.event, "legend");
+  for (const i of [1, 0, 2]) assert(stop(s, i));
   assert.equal(s.mode, "legend");
+  assert.equal(s.movies.premium, undefined);
   const t: GameState = { ...initial(), left: 1, mode: "extra", passed: true };
   round(t, "", 0.42);
   assert.equal(t.mode, "rush");

@@ -1,3 +1,4 @@
+import { beforeBlue } from "../test/blue-flow.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("演出図鑑の解禁と再生でメダル・履歴が変わらない", async ({
@@ -76,4 +77,47 @@ test("回転中に演出図鑑や楽曲を開いても停止位置を保持", as
   await page.keyboard.press("1");
   await page.keyboard.press("3");
   await expect(page.locator("#games")).toHaveText("1");
+});
+
+test("自然抽選の青7は上位ATのときだけプレミアライブを再生し、図鑑に記録する", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const upper of [false, true]) {
+    const clip = upper ? "premium" : "blue";
+    const other = upper ? "blue" : "premium";
+    await page.evaluate((s) => {
+      localStorage.setItem(
+        "melslot.v1",
+        JSON.stringify({ s, sound: false, levels: {} }),
+      );
+    }, beforeBlue(upper));
+    await page.reload();
+    await expect(page.locator(".lcd > video")).toBeHidden();
+    await page.keyboard.press("2");
+    const film = page.locator(".lcd > video");
+    await expect(film).toBeVisible();
+    await expect(film).toHaveAttribute(
+      "src",
+      new RegExp("/" + clip + "[.]mp4$"),
+    );
+    await expect(page.locator("main")).toHaveAttribute("data-music", "bonus");
+    await expect
+      .poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime))
+      .toBeGreaterThan(0.1);
+    await film.click();
+    await expect(page.locator("#stage")).toHaveText("BLUE BONUS");
+    await expect(page.locator("#attack")).toBeVisible();
+    await page.reload();
+    await page.click("#menu");
+    await page.click("#story");
+    await page.click("#theater");
+    await expect(page.locator('[data-clip="' + clip + '"]')).toBeEnabled();
+    const locked = page.locator('[data-clip="' + other + '"]');
+    await expect(locked).toBeDisabled();
+    await expect(locked).toContainText(
+      upper ? "通常のライブRUSHで青7に当選" : "上位ライブRUSHで青7に当選",
+    );
+    await page.keyboard.press("Escape");
+  }
 });
