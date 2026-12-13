@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { readFile, stat } from "node:fs/promises";
-import { extname, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { readFile, readdir, stat } from "node:fs/promises";
+import { extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // PixelRefiner と同じ数え方。空行・コメントも保守対象に含める。
@@ -41,12 +42,40 @@ export function inspect(text: string): Finding[] {
   }
   return findings;
 }
+// A source archive has no index and may be unpacked inside another checkout.
+// Prune output and dependency trees before reading any of their directories.
+const skip = new Set([
+  ".git",
+  ".vercel",
+  "__pycache__",
+  "node_modules",
+  "dist",
+  "dist-local",
+  "standalone",
+  "playwright-report",
+  "test-results",
+]);
+
+async function archivedSources(root: string, dir = ""): Promise<string[]> {
+  const files: string[] = [];
+  for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (!skip.has(entry.name) && path !== join("assets", "source"))
+        files.push(...(await archivedSources(root, path)));
+    } else if (entry.isFile() && source.test(extname(path))) files.push(path);
+  }
+  return files;
+}
+
 export async function check(root: string) {
-  const files: string[] = execFileSync(
-    "git",
-    ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
-    { cwd: root, encoding: "utf8" },
-  ).split("\0");
+  const files: string[] = existsSync(join(root, ".git"))
+    ? execFileSync(
+        "git",
+        ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+        { cwd: root, encoding: "utf8" },
+      ).split("\0")
+    : await archivedSources(root);
   let errors = 0,
     warningCount = 0,
     total = 0;
