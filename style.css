@@ -771,7 +771,7 @@ main:not([data-location="night"]) h1 {
   position: absolute;
   top: 2cqw;
   right: 2.3cqw;
-  z-index: 2;
+  z-index: 3;
   display: grid;
   place-items: center;
   width: 9.5cqw;
@@ -1296,4 +1296,114 @@ dialog #content .track[aria-pressed="true"] {
 .lcd:has(#skills:not([hidden])) #queued:not(:empty) {
   top: 9cqw;
   left: 33cqw;
+}
+.two-lines #reels:before {
+  content: "";
+  position: absolute;
+  inset: 66% 0 0;
+  border: 2px solid #ffb52b;
+  box-shadow: inset 0 0 2cqw #ffde24;
+  z-index: 1;
+  pointer-events: none;
+}
+#attack:not([hidden]) {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 1.7cqw;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse, #37134095, #120322d6),
+    linear-gradient(120deg, #8d116577, #fe286457);
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  color: white;
+  border-radius: 0;
+  text-shadow: 0 1cqw 2cqw #15001d;
+}
+#attack[data-kind="blue"] {
+  background:
+    linear-gradient(160deg, #261956ce, #0320759e),
+    url(/assets/nagi0.jpg) center/cover;
+}
+#attack[data-kind="countdown"] {
+  background:
+    radial-gradient(ellipse, #6b237bbd, #000021bf),
+    url(/assets/nagi2.jpg) center/cover;
+}
+#riff {
+  color: #91f8ff;
+  font:
+    italic 4.2cqw/1.2 Dela,
+    sans-serif;
+  letter-spacing: 0.1cqw;
+}
+#note {
+  font-size: 7.5cqw;
+  font-weight: 1000;
+  line-height: 1.2;
+  font-style: italic;
+  color: #fff89a;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.5cqw #b21555;
+}
+#chords {
+  display: flex;
+  gap: 1.5cqw;
+}
+#chords i {
+  border-radius: 1.45cqw;
+  border: 0.5cqw solid #856fb1;
+  background: linear-gradient(#40325c, #170e3c);
+  color: #bbb4d8;
+  display: grid;
+  place-items: center;
+  width: 9cqw;
+  height: 7cqw;
+  font: italic 1000 4cqw Arial;
+}
+#chords .lit {
+  background: linear-gradient(#fff98a, #e49704);
+  border-color: #fffed0;
+  color: #78360a;
+  text-shadow: none;
+  font-size: 3.45cqw;
+}
+#chords .next {
+  background: #1376cd;
+  color: #fff;
+  border-color: #8dfaee;
+  box-shadow: 0 0 3cqw #00ffff;
+}
+#prompt {
+  width: 44cqw;
+  font-size: 4.3cqw;
+  font-style: italic;
+  font-weight: 1000;
+  line-height: 7cqw;
+  border: 2px solid #fffcc3;
+  border-radius: 6cqw;
+  background: linear-gradient(#ff9c89, #ff0060 48%, #d7004d 49%, #ff7e44);
+  box-shadow:
+    0 0.7cqw #a3230a,
+    0 0 3cqw #ff539e;
+}
+#start.push {
+  background: linear-gradient(#fff387, #ff9212 44%, #ff5615 46%, #ffce45);
+  color: #fff;
+  text-shadow: 0 0.4cqw 0.1cqw #aa1b00;
+}
+
+.lcd:has(#attack:not([hidden]))
+  > :is(#skills, #event, #count, #stage, .mini, #points, #queued, #judge) {
+  visibility: hidden;
+}
+#attack[data-kind="double"] {
+  background:
+    linear-gradient(160deg, #250432c0, #560936ba),
+    url(/assets/nagi2.jpg) center/cover;
 }

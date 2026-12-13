@@ -1,3 +1,4 @@
+import { validAttack } from "./attack.js";
 import { library } from "./collection.js";
 import { initial, flags, roles } from "./game.js";
 export const key = "melslot.v1";
@@ -46,7 +47,11 @@ function decode(raw) {
     s.setting > 6
   )
     throw Error("invalid cabinet");
+  if (s.attack && (!validAttack(s.attack) || s.mode !== "bonus" || s.spin))
+    throw Error("invalid attack");
   if (s.spin) {
+    if (s.spin.attack && !validAttack(s.spin.attack))
+      throw Error("invalid solo");
     const { role, stopped, nav } = s.spin;
     if (
       !Object.hasOwn(roles, role) ||

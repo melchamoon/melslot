@@ -43,6 +43,13 @@ let finish,
   cueFrame,
   premium = false;
 const scores = {
+  countdown: [
+    [0, "freeze"],
+    [0.5, "tick"],
+    [1.5, "tick"],
+    [2.5, "tick"],
+    [3.5, "downbeat"],
+  ],
   double: [[1, "award"]],
   episode: [
     [2.33, "fill"],
@@ -67,7 +74,8 @@ function scoreMovie(cues) {
     const time = film.currentTime;
     while (cursor < cues.length && time >= cues[cursor][0]) {
       const cue = cues[cursor++][1];
-      if (cue === "intro") cabinet.classList.remove("freeze");
+      if (cue === "intro" || cue === "downbeat")
+        cabinet.classList.remove("freeze");
       if (cue === "downbeat" || cue === "award")
         cabinet.classList.add("rainbow");
       if (time - cues[cursor - 1][0] < 0.32) movieScore(cue);
@@ -108,7 +116,7 @@ export function playMovie(clip, done, player = lcdFilm) {
         if (finish === current) endMovie();
       };
   finish = current;
-  premium = clip === "premium";
+  premium = clip === "premium" || clip === "countdown";
   if (premium) cabinet.classList.add("freeze");
   else chime(clip);
   if (scores[clip]) scoreMovie(scores[clip]);
@@ -165,7 +173,58 @@ const lines = {
     "次の曲も一緒に！",
   ],
 };
+function showAttack(s) {
+  const attack = document.getElementById("attack");
+  attack.hidden = !s.attack;
+  cabinet.classList.toggle(
+    "two-lines",
+    !s.spin &&
+      ["double", "episode"].includes(s.bonusType) &&
+      s.centers.every((n) => n === 0) &&
+      s.mode === "bonus",
+  );
+  if (!s.attack) {
+    attack.removeAttribute("data-current");
+    return;
+  }
+  const { kind, step, notes } = s.attack;
+  if (attack.dataset.current === kind + step) return;
+  attack.dataset.current = kind + step;
+  attack.dataset.kind = kind;
+  const blue = kind === "blue";
+  document.getElementById("riff").textContent = blue
+    ? "SOLO ATTACK　" + step + " / 7"
+    : kind === "double"
+      ? "DUET ATTACK"
+      : "EXTRA TRACK";
+  const mark = document.getElementById("note");
+  mark.textContent = step
+    ? "＋" + notes[step - 1] + " 枚"
+    : blue
+      ? "7音で決めろ！"
+      : "一撃で決めろ！";
+  if (!motion.matches && step)
+    mark.animate([{ transform: "scale(1.45)" }, { transform: "scale(1)" }], {
+      duration: 210,
+      easing: "ease-out",
+    });
+  const chords = document.getElementById("chords");
+  chords.replaceChildren();
+  if (blue) {
+    for (let i = 0; i < notes.length; i++) {
+      const key = document.createElement("i");
+      key.textContent = i < step ? notes[i] : "♪";
+      if (i < step) key.className = "lit";
+      if (i === step) key.className = "next";
+      chords.append(key);
+    }
+  }
+  document.getElementById("prompt").textContent = blue
+    ? "PUSH　連打！"
+    : "PUSH";
+}
 export function setScene(s) {
+  showAttack(s);
   cabinet.dataset.mode = s.mode;
   showRush(s);
   cabinet.dataset.track = s.track;

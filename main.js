@@ -1,3 +1,4 @@
+import { tapNote } from "./attack.js";
 import { asset } from "./files.js";
 import { restore, persist, key } from "./storage.js";
 import { displayRhythm, scoreTap } from "./rhythm.js";
@@ -6,6 +7,7 @@ import { locations, place } from "./story.js";
 import { gallery } from "./gallery.js";
 import { period, position, strips, wrap } from "./reels.js";
 import {
+  pick,
   syncSound,
   unlock,
   levels,
@@ -66,7 +68,7 @@ window.addEventListener("storage", (e) => {
   if ($("panel").open) $("panel").close();
   syncSound(sound, s);
   update();
-  if (broke(s)) credit();
+  if (!s.attack && broke(s)) credit();
 });
 const stops = [...document.querySelectorAll(".stops button")];
 const reels = stops.map((btn, i) => {
@@ -149,17 +151,20 @@ function update() {
     );
     drawReel(i, running);
   });
-  const delay = wait();
+  const delay = s.attack ? 0 : wait();
   $("start").disabled = !!s.spin || delay > 0;
-  $("start").textContent = s.spin
-    ? "STOP !"
-    : delay
-      ? "WAIT " + (delay / 1000).toFixed(1)
-      : broke(s)
-        ? "借りる"
-        : s.replay
-          ? "REPLAY"
-          : "START";
+  $("start").classList.toggle("push", !!s.attack);
+  $("start").textContent = s.attack
+    ? "PUSH"
+    : s.spin
+      ? "STOP !"
+      : delay
+        ? "WAIT " + (delay / 1000).toFixed(1)
+        : broke(s)
+          ? "借りる"
+          : s.replay
+            ? "REPLAY"
+            : "START";
   if ($("panel").open) return;
   if (showing()) {
     if (delay) timer = setTimeout(update, Math.min(delay, 100));
@@ -178,8 +183,20 @@ function update() {
   else if (auto) timer = setTimeout(play, fast ? 320 : 650);
 }
 function play() {
-  if (s.spin || wait() || $("panel").open) return;
-  if (broke(s)) return credit();
+  if (s.spin || $("panel").open) return;
+  if (s.attack) {
+    endMovie();
+    unlock(sound, s);
+    const step = s.attack.step;
+    const amount = tapNote(s);
+    pick(step, amount, !s.attack);
+    save();
+    update();
+    if (!s.attack && broke(s)) credit();
+    return;
+  }
+  if (wait()) return;
+  if (!s.attack && broke(s)) return credit();
   endMovie();
   start(s, force);
   force = "";
@@ -222,7 +239,7 @@ function halt(i) {
   pad(i);
   save();
   update();
-  if (broke(s)) credit();
+  if (!s.attack && broke(s)) credit();
 }
 function dialog(title, html) {
   auto = false;
@@ -266,6 +283,7 @@ $("menu").onclick = () =>
     },
   });
 $("start").onclick = play;
+$("attack").onclick = play;
 $("fast").onclick = () => {
   fast = !fast;
   save();
@@ -281,7 +299,7 @@ $("sound").onclick = () => {
   update();
 };
 $("auto").onclick = () => {
-  if (broke(s)) return credit();
+  if (!s.attack && broke(s)) return credit();
   auto = !auto;
   unlock(sound, s);
   chime("auto");
@@ -303,7 +321,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 update();
-if (broke(s)) credit();
+if (!s.attack && broke(s)) credit();
 if (
   import.meta.env.PROD &&
   "serviceWorker" in navigator &&

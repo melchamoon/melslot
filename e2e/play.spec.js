@@ -38,6 +38,7 @@ test("CZ、AT、ボーナス、プレミアの動画を再生できる", async (
     double: "double",
     episode: "episode",
     blue: "blue",
+    countdown: "countdown",
     premium: "premium",
   })) {
     await page.click("#menu");
@@ -56,6 +57,8 @@ test("CZ、AT、ボーナス、プレミアの動画を再生できる", async (
     );
     await page.click("video");
     await expect(page.locator("video")).toBeHidden();
+    for (let j = 0; j < ({ double: 1, countdown: 1, blue: 7 }[flag] || 0); j++)
+      await page.click("#attack");
   }
 });
 test("音量とミュートを復元し5曲すべてデコードできる", async ({

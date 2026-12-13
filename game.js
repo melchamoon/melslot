@@ -1,3 +1,4 @@
+import { soloFor, total } from "./attack.js";
 import {
   baseSkills,
   rushDraw,
@@ -33,6 +34,7 @@ export const roles = {
 export const flags = {
   prelude: "連続演出（CZ当選）",
   hold: "HOLD（ボーナス当選）",
+  countdown: "カウントダウン",
   stamp: "スタンプカード",
   cz: "CZ",
   high: "高期待度CZ",
@@ -64,6 +66,7 @@ export function initial() {
     skills: baseSkills(),
     doubleNext: false,
     hold: null,
+    attack: null,
     chain: 0,
     upper: false,
     high: false,
@@ -200,13 +203,14 @@ export function start(s, force = "", rng = Math.random) {
   }
   s.replay = false;
   s.pay = 0;
+  s.attack = null;
   s.message = "";
   s.lastClip = "";
   if (Object.hasOwn(flags, force)) s.forced++;
   let role = Object.hasOwn(roles, force) ? force : draw(s.mode, rng());
   let event, rush;
   if (force && Object.hasOwn(flags, force) && !Object.hasOwn(roles, force)) {
-    event = force;
+    event = force === "countdown" ? "double" : force;
     role = "miss";
   } else if (Object.hasOwn(amounts, role)) event = role;
   else if (s.mode === "rush") {
@@ -232,6 +236,7 @@ export function start(s, force = "", rng = Math.random) {
     nav,
     track,
     rush: rush ?? null,
+    attack: soloFor(event, force, rng),
     points:
       s.mode === "bonus" && s.bonusType !== "opening" && !event
         ? pointDraw(s, role, rng)
@@ -294,7 +299,7 @@ function beginAT(s, track, upper = false) {
   }
   announce(s, "live", upper ? "上位ライブRUSH！" : "ライブRUSH！");
 }
-function beginBonus(s, event, track) {
+function beginBonus(s, event, track, attack) {
   if (s.mode !== "rush" && s.mode !== "bonus") beginAT(s, track);
   if (event === "premium" && !s.upper) {
     s.upper = true;
@@ -310,7 +315,10 @@ function beginBonus(s, event, track) {
   s.chain++;
   s.mode = "bonus";
   s.bonusType = event;
-  s.left = amounts[event];
+  s.attack = attack ?? null;
+  s.left = attack ? total(attack) : amounts[event];
+  if (attack?.kind === "countdown")
+    return announce(s, "countdown", "エクストラトラック！");
   announce(
     s,
     event,
@@ -417,7 +425,8 @@ function settle(s, spin) {
     return beginCZ(s, event);
   if (event === "at" || event === "top")
     return beginAT(s, track, event === "top");
-  if (Object.hasOwn(amounts, event)) return beginBonus(s, event, track);
+  if (Object.hasOwn(amounts, event))
+    return beginBonus(s, event, track, spin.attack);
   switch (s.mode) {
     case "extra":
     case "cz":

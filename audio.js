@@ -167,6 +167,14 @@ export function pad(i) {
     tone(3170, 0.07, 0.14, 0, 3180);
   }
 }
+export function pick(step, amount, last) {
+  const f = [392, 494, 587, 740, 784, 988, 1175][step] || 1175;
+  tone(f, 0.27, 0.4, 0, f * 1.012, "triangle");
+  tone(f * 2, 0.12, 0.3, 0, f * 2);
+  hiss(5200, 0.17, 0.16);
+  if (amount >= 100) tone(f * 1.5, 0.18, 0.57, 0.06, f * 2);
+  if (last) movieScore("award");
+}
 export function lever() {
   hiss(920, 0.12, 0.24);
   tone(140, 0.5, 0.17, 0, 72);
@@ -225,6 +233,10 @@ export function movieScore(cue) {
       music.gain.cancelScheduledValues(now);
       music.gain.setTargetAtTime(0, now, 0.045);
       tone(190, 0.24, 0.65, 0, 36, "sine");
+      break;
+    case "tick":
+      tone(880, 0.3, 0.37, 0, 870, "sine");
+      tone(114, 0.53, 0.33, 0, 46);
       break;
     case "intro":
       tone(70, 0.72, 1.35, 0, 39, "sine");
