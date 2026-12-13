@@ -1,0 +1,204 @@
+/* A resting payline keeps its ink and translucent edge. The one-shot
+   light travels behind the printed symbol, including at the brightest point. */
+.strip[data-payline] {
+  --lamp-edge: #d58818;
+  --lamp-lens: #ffcf51;
+  --lamp-frost: #fff8d8;
+  --lamp-step: 62ms;
+  --lamp-time: 260ms;
+  --lamp-pitch: 0deg;
+}
+.strip[data-payline="replay"] {
+  --lamp-edge: #3381d3;
+  --lamp-lens: #4ec5ff;
+  --lamp-frost: #e2f8ff;
+}
+.strip[data-payline="melon"] {
+  --lamp-edge: #169c6b;
+  --lamp-lens: #25e490;
+  --lamp-frost: #d9fff1;
+  --lamp-step: 165ms;
+  --lamp-time: 318ms;
+}
+.strip:is([data-payline="cherry"], [data-payline="middleCherry"]) {
+  --lamp-edge: #c8244d;
+  --lamp-lens: #ff5981;
+  --lamp-frost: #ffe6eb;
+  --lamp-time: 455ms;
+}
+.strip[data-payline="chance"] {
+  --lamp-edge: #9054da;
+  --lamp-lens: #ce85ff;
+  --lamp-frost: #f6eaff;
+  --lamp-time: 285ms;
+  --lamp-step: 125ms;
+}
+.strip[data-payline="strong"] {
+  --lamp-edge: #ca1e76;
+  --lamp-lens: #ff62b8;
+  --lamp-frost: #ffe3f1;
+  --lamp-time: 328ms;
+  --lamp-step: 138ms;
+  --lamp-start: 90ms;
+}
+/* Cell height / distance between adjacent reel centres, including the gap. */
+.strip[data-payline][data-down] {
+  --lamp-pitch: atan2(
+    calc(30 - 2 * var(--reel-gap)),
+    calc(var(--reel-frame) - var(--reel-gap))
+  );
+}
+
+.paid .strip[data-payline] .cell:not(.hit-lit, .shutter)::after {
+  background: #0e1b3d50;
+}
+.paid .strip[data-payline] .cell[data-symbol="5"]::after {
+  background: #0e1b3d20;
+}
+.strip[data-payline] .cell.hit-lit {
+  background: radial-gradient(
+    ellipse 72% 80%,
+    #fff 38%,
+    var(--lamp-frost) 62%,
+    var(--lamp-lens) 95%
+  );
+  box-shadow:
+    inset 0 0 0 0.24cqw var(--lamp-edge),
+    inset 0 0 0 0.49cqw var(--lamp-frost),
+    inset 0 0 1.36cqw var(--lamp-lens);
+}
+.strip[data-payline] .cell.hit-lit img {
+  filter: drop-shadow(0 0.1cqw 0.2cqw #33152d29);
+}
+/* These three printed PNGs have opaque white stock. Multiply it only
+   against the lit cell, never the reel glass or adjacent artwork. */
+.strip[data-payline]
+  .cell.hit-lit:is([data-symbol="1"], [data-symbol="2"], [data-symbol="4"]) {
+  isolation: isolate;
+  & img {
+    filter: none;
+    mix-blend-mode: multiply;
+  }
+}
+.payline-beam {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  --lamp-delay: calc(
+    var(--lamp-start, 0ms) + var(--lamp-reel, 0) * var(--lamp-step)
+  );
+  background:
+    radial-gradient(ellipse 22% 80% at left, var(--lamp-lens), transparent),
+    radial-gradient(ellipse 22% 80% at right, var(--lamp-lens), transparent);
+  box-shadow:
+    inset 0 0 0 0.32cqw white,
+    inset 0 0 1.8cqw var(--lamp-lens);
+}
+.reel:nth-child(2) .payline-beam {
+  --lamp-reel: 1;
+}
+.reel:nth-child(3) .payline-beam {
+  --lamp-reel: 2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) .strip[data-payline] .hit-lit .payline-beam {
+    display: block;
+    animation: payline-lens var(--lamp-time) var(--lamp-delay) ease-out both;
+  }
+}
+@keyframes payline-lens {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  28% {
+    opacity: var(--lamp-peak, 1);
+  }
+  65% {
+    opacity: calc(var(--lamp-peak, 1) * 0.74);
+  }
+}
+
+/* One pass, clipped by each cell. A narrow filament carries a white core
+   out of the previous lens and into the next, along the actual winning row. */
+.payline-beam::before,
+.payline-beam::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 17% 6%, white 0 40%, transparent),
+    radial-gradient(ellipse 27% 16%, var(--lamp-lens), transparent);
+  animation: payline-pass var(--lamp-time) var(--lamp-delay) linear both;
+}
+.payline-beam::after {
+  opacity: 0;
+}
+@keyframes payline-pass {
+  from {
+    transform: skewY(var(--lamp-pitch)) translateX(-100%);
+  }
+  to {
+    transform: skewY(var(--lamp-pitch)) translateX(100%);
+  }
+}
+.strip:is([data-payline="bell"], [data-payline="replay"]) .payline-beam {
+  --lamp-peak: 0.62;
+}
+.strip[data-payline="melon"] .payline-beam::after {
+  opacity: 0.74;
+  top: -15%;
+  bottom: 15%;
+  left: -27%;
+  right: 27%;
+}
+/* Twin ruby reflections open out from beneath the two cherries. On the
+   strong pattern the lower left cherry cues the row above it. */
+.cell[data-symbol="2"] .payline-beam {
+  --lamp-delay: 0ms;
+}
+.cell[data-symbol="2"] .payline-beam::before,
+.cell[data-symbol="2"] .payline-beam::after {
+  background:
+    radial-gradient(ellipse 5% 21%, white 24%, transparent 85%),
+    radial-gradient(ellipse 13% 46%, var(--lamp-lens), transparent);
+  animation-name: payline-ruby;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.23, 1);
+}
+.cell[data-symbol="2"] .payline-beam::after {
+  --ruby-side: -1;
+  opacity: 1;
+}
+@keyframes payline-ruby {
+  from {
+    transform: translateX(calc(15% * var(--ruby-side, 1))) scale(0.48);
+  }
+  to {
+    transform: translateX(calc(41% * var(--ruby-side, 1))) scale(1.24);
+  }
+}
+/* The matching pair of reflections opens into four points of light at
+   the flower. It cannot target the decorative flowers on reverse spin. */
+.cell[data-symbol="7"] .payline-beam::before,
+.cell[data-symbol="7"] .payline-beam::after {
+  background:
+    radial-gradient(ellipse 10% 3% at 12% 50%, white, transparent),
+    radial-gradient(ellipse 10% 3% at 88% 50%, white, transparent),
+    radial-gradient(ellipse 4% 22% at 12% 50%, white, transparent),
+    radial-gradient(ellipse 4% 22% at 88% 50%, white, transparent);
+  animation-name: payline-petals;
+  animation-timing-function: ease-out;
+}
+.cell[data-symbol="7"] .payline-beam::after {
+  opacity: 0.88;
+  --petal-turn: -1;
+}
+@keyframes payline-petals {
+  from {
+    transform: scale(0.56);
+  }
+  to {
+    transform: rotate(calc(21deg * var(--petal-turn, 1))) scale(1.14);
+  }
+}

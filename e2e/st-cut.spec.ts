@@ -11,12 +11,14 @@ async function arrive(
   story: HoldStory,
   phase: "intro" | "main" | "st",
   mode: GameState["moviesMode"] = "all",
+  upper = false,
 ) {
   const game: GameState = {
     ...initial(),
     mode: "rush",
     phase,
     games: 80,
+    upper,
     at: 1,
     left: 4,
     points: 125,
@@ -133,7 +135,7 @@ for (const [phase, story, lever, first, reply] of [
       await expect(page.locator("#points b")).toHaveText("125/1000 pt");
       if (phase === "main")
         await expect(page.locator(".lyric")).toContainText(
-          "このフレーズ、覚えてる？",
+          "私のソロ、歌える？",
         );
       await page.keyboard.press("3");
       if (first) await shotAtMidpoint(page, first);
@@ -177,6 +179,61 @@ for (const [phase, story, lever, first, reply] of [
       await page.keyboard.press("Space");
       await expect(page.locator("#failure")).toBeVisible();
       await expect(cut).toHaveCount(0);
+    },
+  );
+}
+
+for (const [phase, story, call, reply, face, duration] of [
+  [
+    "main",
+    "answer",
+    "ソロの頭、わざと外すよ。",
+    "私が拍を守ってるから。",
+    "drum",
+    670,
+  ],
+  [
+    "st",
+    "unison",
+    "ねえ、最後は笑ってね。",
+    "そんな顔で言われても…",
+    "string",
+    780,
+  ],
+] as const) {
+  test(
+    "上位" + phase + "は固有の掛け合いと間。復帰後は直前の返答だけを保つ",
+    async ({ page }) => {
+      await arrive(page, story, phase, "all", true);
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-cuts-decoded",
+        "3",
+      );
+      const speech = page.locator(".lyric");
+      await expect(speech).toContainText(call);
+      await page.keyboard.press("1");
+      await shotAtMidpoint(page, face === "drum" ? "string" : "drum");
+      await page.keyboard.press("2");
+      await expect(speech).toContainText(reply);
+      await shotAtMidpoint(page, face);
+      const cue = page.locator(moment);
+      expect(
+        await cue.evaluate(
+          (el) => el.getAnimations()[0].effect!.getTiming().duration,
+        ),
+      ).toBeCloseTo(duration, 1);
+      await page.reload();
+      await expect(cue).toHaveCount(0);
+      await expect(speech).toContainText(reply);
+      await page.keyboard.press("3");
+      await page.keyboard.press("Space");
+      await expect(page.locator("#stStory")).toHaveAttribute(
+        "data-step",
+        "final",
+      );
+      await expect(speech).toContainText(
+        phase === "main" ? "このソロ、つかまえて！" : "最後の音、二人でね！",
+      );
     },
   );
 }
@@ -252,7 +309,9 @@ for (const mode of ["major", "off", "reduce"] as const) {
         await page.keyboard.press(key);
         await expect(page.locator(moment)).toHaveCount(0);
       }
-      await expect(page.locator(".lyric")).toContainText("今日こそ、二人で！");
+      await expect(page.locator(".lyric")).toContainText(
+        "じゃ、スティック貸して。",
+      );
       await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
       await expect(page.locator("#stStory > img.ready")).toBeVisible();
     },

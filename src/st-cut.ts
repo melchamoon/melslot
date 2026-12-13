@@ -1,8 +1,8 @@
 import type { GameState } from "./engine/types.ts";
 import { $ } from "./dom.ts";
 import { asset } from "./files.ts";
-import { storyShot, type CloseUp } from "./st-shot.ts";
-import type { StoryFrame } from "./st-story.ts";
+import { closeUpTime, storyShot, type CloseUp } from "./st-shot.ts";
+import { storyLine, type StoryFrame } from "./st-story.ts";
 import "./styles/st-cut.css";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -75,7 +75,8 @@ export function directStory(
   cut.setAttribute("aria-hidden", "true");
   cut.dataset.light = plan.light;
   cut.dataset.side = plan.side;
-  cut.style.setProperty("--shot-time", plan.duration + "ms");
+  const duration = closeUpTime(plan, storyLine(s)?.text);
+  cut.style.setProperty("--shot-time", duration + "ms");
   cut.innerHTML = '<i class="st-ray"></i>';
   const photo = plan.close && stills.get(plan.close);
   if (photo && photo.dataset.ready !== undefined) {

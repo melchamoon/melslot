@@ -1,6 +1,7 @@
 import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import type { GameState, HoldStory } from "../src/engine/types.ts";
+import { mainSet, encoreSet } from "../src/st-reprise.ts";
 import { stories } from "../src/st-story.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -220,10 +221,21 @@ for (const [phase, caption, left] of sections) {
           ).toHaveAttribute("data-state", "paused");
           const level = Math.min(n, total - 1);
           await rim(page, level);
-          const [, line, answer] = final ? script.final : script.build[n - 1];
+          const [lead, ...intro] = final ? script.final : script.build[n - 1];
+          const lines = phase === "st" ? encoreSet : mainSet;
+          const [line, answer] =
+            phase === "intro" ? intro : lines.drum[story][final ? 4 : n - 1];
           await expect(speech).toContainText(line);
+          await expect(speech.locator("b")).toHaveAttribute(
+            "data-speaker",
+            lead,
+          );
           await stop(page, "12");
           await expect(speech).toContainText(answer);
+          await expect(speech.locator("b")).toHaveAttribute(
+            "data-speaker",
+            lead === "M" ? "N" : "M",
+          );
           await expect(
             page.locator(
               "#awardArt:visible,#failure:visible,#suspense:visible",

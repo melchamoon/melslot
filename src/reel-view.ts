@@ -1,9 +1,9 @@
 import { $ } from "./dom.ts";
 import { period, stopCount, symbolAt, winningRows } from "./engine/reels.ts";
-import type { GameState } from "./engine/types.ts";
+import type { GameState, Spin } from "./engine/types.ts";
 import { barLabel, symbolNames, symbolSource } from "./symbols.ts";
 
-type Reel = HTMLDivElement & { started: number };
+type Reel = HTMLDivElement & { started: number; previous?: Spin | null };
 export function installReels(halt: (i: number) => void) {
   const stops = [
     ...document.querySelectorAll<HTMLButtonElement>(".stops button"),
@@ -68,18 +68,58 @@ export function drawReel(s: GameState, el: Reel, i: number, running: boolean) {
     el.replaceChildren(strip);
   }
   const seven = s.judge?.step === "seven" ? s.judge.kind : undefined;
-  const hit =
-    !!seven ||
-    (!s.verdict && !s.spin && !s.bet && !!s.lastRole && s.lastRole !== "miss");
-  const lit = hit
-    ? winningRows(seven ?? s.lastRole, !seven && s.common, i)
-    : [];
+  const award =
+    !seven &&
+    !s.verdict &&
+    !s.spin &&
+    !s.bet &&
+    s.lastRole !== "miss" &&
+    (s.pay > 0 || (s.lastRole === "replay" && s.replay))
+      ? s.lastRole
+      : "";
+  const played = el.previous;
+  el.previous = s.spin;
+  el.classList.toggle("paid", !!(seven || award));
+  if (running) return;
+
   const strip = el.firstElementChild!;
   if (!s.spin) strip.classList.remove("land");
-  el.classList.toggle("paid", hit);
-  if (!running)
-    for (let row = 0; row < 3; row++) {
-      const cell = strip.children[row];
-      cell.classList.toggle("hit-lit", lit.includes(row - 1));
-    }
+  const rows = winningRows(seven ?? award, !seven && s.common, i);
+  for (let row = 0; row < 3; row++)
+    strip.children[row].classList.toggle("hit-lit", rows.includes(row - 1));
+  if (award) strip.setAttribute("data-payline", award);
+  else strip.removeAttribute("data-payline");
+  strip.toggleAttribute(
+    "data-down",
+    award === "melon" || (award === "bell" && s.common),
+  );
+
+  // The accepted last stop mutates the old spin before clearing s.spin.
+  // A static result from storage can light the line, never retrigger it.
+  if (
+    !award ||
+    s.resultNotice ||
+    s.bonusNotice ||
+    s.bonusResult ||
+    s.moviesMode !== "all" ||
+    document.hidden ||
+    $("panel").open ||
+    el.closest("[data-calm]") ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    strip.querySelectorAll(".payline-beam").forEach((beam) => beam.remove());
+    return;
+  }
+  if (played?.role === award && played.stopped.length === 3)
+    for (const row of rows) lightCell(strip.children[row + 1]);
+}
+
+function lightCell(cell: Element) {
+  const beam = document.createElement("i");
+  beam.className = "payline-beam";
+  beam.setAttribute("aria-hidden", "true");
+  beam.onanimationend = beam.onanimationcancel = (event) => {
+    if (!event.pseudoElement) beam.remove();
+  };
+  cell.prepend(beam);
 }

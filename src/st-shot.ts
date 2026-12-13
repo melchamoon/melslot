@@ -9,6 +9,17 @@ interface Shot {
   duration: number;
 }
 
+// A hanging phrase lingers; a quick reply cuts in more briskly. This only
+// changes the portrait animation. The next stop still replaces it at once.
+export function closeUpTime(shot: Shot, text?: string) {
+  const { close, duration } = shot;
+  if (!text || !close || close === "duo") return duration;
+  if (text.endsWith("…")) return duration + 120;
+  if (text.length <= 10 && text.endsWith("！")) return duration - 60;
+  if (text.endsWith("。")) return duration + 50;
+  return duration;
+}
+
 // Only events already visible on the LCD can direct a shot. In particular,
 // there is no access to a pending win, the reel symbols or the remaining Gs.
 export function storyShot(

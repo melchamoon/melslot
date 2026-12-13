@@ -1,4 +1,5 @@
 @import "./reel-signal.css";
+@import "./payline.css";
 
 .strip {
   height: 100%;
@@ -91,7 +92,7 @@
 .cell.hit-lit img {
   filter: drop-shadow(0 0 0.7cqw #ffe600) brightness(1.09) saturate(1.18);
 }
-.cell.hit-lit:after {
+.frame[data-seven] .cell.hit-lit:after {
   content: "";
   position: absolute;
   inset: 0;
@@ -102,7 +103,6 @@
       transparent 67%
     )
     165% 0 / 290% 100%;
-  animation: glint 0.88s ease-out 3;
 }
 @keyframes glint {
   to {

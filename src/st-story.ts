@@ -1,4 +1,5 @@
 import type { GameState, HoldStory } from "./engine/types.ts";
+import { repriseFor, type Script } from "./st-reprise.ts";
 import { playingResult } from "./verdict-still.ts";
 
 type Exchange = readonly ["M" | "N", string, string];
@@ -61,7 +62,6 @@ export const stories = {
 
 // Keep each line short enough for a single bubble. The guitarist's route
 // shares the same cue order, so a close-up always follows its speaker.
-type Reprise = readonly [string, string];
 const guitar = {
   count: [
     ["アンプが…真っ暗だ！", "ナギ、私の音を追って！"],
@@ -84,10 +84,7 @@ const guitar = {
     ["もう客席も見えない。", "私の合図だけ見て。"],
     ["今度こそ、ぴったりに！", "うん。せーのっ！"],
   ],
-} as const satisfies Record<
-  HoldStory,
-  readonly [Reprise, Reprise, Reprise, Reprise, Reprise]
->;
+} as const satisfies Script;
 
 export function storyTurn(s: GameState) {
   const h = s.hold;
@@ -119,11 +116,10 @@ export function storyLine(s: GameState) {
   if (!turn?.beat) return undefined;
   const story = stories[turn.story];
   const exchange = turn.final ? story.final : story.build[turn.beat - 1];
-  const [lead] = exchange;
+  const [lead, ...original] = exchange;
+  const script = repriseFor(s) ?? (s.track === "guitar" ? guitar : undefined);
   const [call, answer] =
-    s.track === "guitar"
-      ? guitar[turn.story][turn.final ? 4 : turn.beat - 1]
-      : [exchange[1], exchange[2]];
+    script?.[turn.story][turn.final ? 4 : turn.beat - 1] ?? original;
   const reply = !s.spin || s.spin.stopped.length >= 2;
   if (!reply) return { text: call, speaker: lead };
   return { text: answer, speaker: lead === "M" ? "N" : "M" } as const;
