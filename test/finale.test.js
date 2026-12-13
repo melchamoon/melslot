@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { start, stop, initial, borrow } from "../src/engine/game.ts";
 import { liveNet, readyForFinale } from "../src/engine/results.ts";
-import { readTransfer, writeTransfer } from "../src/storage.js";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { tapNote } from "../src/engine/attack.ts";
 
 function run(s, flag, r = 0.997) {

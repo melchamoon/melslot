@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { key, persist, restore } from "../src/storage.js";
+import { key, persist, restore } from "../src/storage.ts";
 function memory() {
   const records = new Map();
   return {

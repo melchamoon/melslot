@@ -1,0 +1,479 @@
+import type { Track } from "./tracks.ts";
+import type { Action } from "./dom.ts";
+import type { Instrument, GameState } from "./engine/types.ts";
+import { checkBeats, clickPeriod } from "./timing.ts";
+import { beatLength, chordRoot } from "./chart.ts";
+import {
+  playVoice,
+  prepareVoices,
+  isSpeaking,
+  silenceVoice,
+} from "./voices.ts";
+import { asset } from "./files.ts";
+// One audio context for gapless music, cabinet sounds and the drum pads.
+let ctx: AudioContext,
+  master: GainNode,
+  music: GainNode,
+  fx: GainNode,
+  source: AudioBufferSourceNode | null,
+  channel: GainNode | null,
+  activeMode: Track | null,
+  target: Track | null,
+  noise: AudioBuffer;
+let origin = 0;
+import { tracks } from "./tracks.ts";
+export function soundtrack(s: GameState): Track {
+  if (s.legend) return "legend";
+  if (s.mode === "extra") return "cz";
+  if (s.upper && ["rush", "bonus"].includes(s.mode)) return "upper";
+  return s.mode;
+}
+export function beat(s: GameState) {
+  const mode = soundtrack(s);
+  const ms = 60000 / tracks[mode][1];
+  const synced =
+    activeMode === mode &&
+    ctx?.state === "running" &&
+    levels.music &&
+    master.gain.value;
+  const elapsed = synced
+    ? (ctx.currentTime - origin - (ctx.outputLatency || 0)) * 1000
+    : performance.now();
+  return { phase: (elapsed - (s.timing || 0)) / ms, ms };
+}
+const loops = new Map<Track, Promise<AudioBuffer>>();
+const calls = new Set([
+  "drum",
+  "guitar",
+  "duo",
+  "session",
+  "live",
+  "encore",
+  "bonus",
+  "double",
+  "episode",
+  "blue",
+  "premium",
+]);
+export const levels = { music: 36, fx: 65, voice: 65 };
+function loopBuffer(mode: Track) {
+  if (!loops.has(mode))
+    loops.set(
+      mode,
+      fetch(asset("audio/" + mode + ".mp3"))
+        .then((r) => {
+          if (!r.ok) throw Error("track");
+          return r.arrayBuffer();
+        })
+        .then((data) => ctx.decodeAudioData(data))
+        .catch((error) => {
+          loops.delete(mode);
+          throw error;
+        }),
+    );
+  return loops.get(mode)!;
+}
+function fadeLoop() {
+  if (!source || !channel) return;
+  const now = ctx.currentTime;
+  channel.gain.cancelScheduledValues(now);
+  channel.gain.setTargetAtTime(0, now, 0.04);
+  source.stop(now + 0.25);
+  channel = null;
+  source = null;
+  activeMode = null;
+}
+let concert: { dispose: Action } | null;
+export function syncSound(on: boolean, s: GameState | Track) {
+  if (concert) return;
+  const mode = typeof s === "string" ? s : soundtrack(s);
+  if (!ctx || ctx.state === "closed") return;
+  if (!on || document.hidden) {
+    master.gain.value = 0;
+    silenceVoice();
+    ctx.suspend().catch(() => {});
+    return;
+  }
+  if (ctx.state !== "running") ctx.resume().catch(() => {});
+  master.gain.value = 0.76;
+  if (!levels.voice) silenceVoice();
+  if (!isSpeaking() || !levels.music) {
+    music.gain.cancelScheduledValues(ctx.currentTime);
+    music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
+  }
+  fx.gain.value = levels.fx / 100;
+
+  target = mode;
+  if (activeMode === mode || !levels.music) return;
+  loopBuffer(mode)
+    .then((buffer) => {
+      if (mode === target && activeMode !== mode) playLoop(mode, buffer);
+    })
+    .catch(() => loops.delete(mode));
+}
+function playLoop(mode: Track, buffer: AudioBuffer, offset = 0) {
+  const now = ctx.currentTime;
+  fadeLoop();
+  channel = ctx.createGain();
+  channel.connect(music);
+  channel.gain.setValueAtTime(0, now);
+  channel.gain.linearRampToValueAtTime(1, now + 0.12);
+  source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+  source.connect(channel);
+  origin = now - offset;
+  source.start(now, offset % buffer.duration);
+  activeMode = mode;
+}
+// Re-align the score after a seek or buffering, including device latency.
+export function syncFilmTrack(
+  film: HTMLVideoElement,
+  isCurrent: () => boolean,
+  mode: Track,
+) {
+  if (!ctx || !master.gain.value || !levels.music || concert) return;
+  target = mode;
+  loopBuffer(mode)
+    .then((buffer) => {
+      if (!isCurrent() || film.paused || target !== mode) return;
+      const offset = film.currentTime + (ctx.outputLatency || 0);
+      if (
+        activeMode !== mode ||
+        Math.abs(ctx.currentTime - origin - offset) > 0.04
+      )
+        playLoop(mode, buffer, offset);
+    })
+    .catch(() => loops.delete(mode));
+}
+export function unlock(on: boolean, s: GameState | Track) {
+  if (!on || !window.AudioContext) return;
+  if (!ctx) {
+    try {
+      const fresh = new AudioContext();
+      master = fresh.createGain();
+      master.connect(fresh.destination);
+      music = fresh.createGain();
+      music.connect(master);
+      fx = fresh.createGain();
+      fx.connect(master);
+      noise = fresh.createBuffer(1, fresh.sampleRate, fresh.sampleRate);
+      ctx = fresh;
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    } catch {
+      return;
+    }
+  }
+  if (levels.voice) prepareVoices(ctx);
+  syncSound(on, s);
+}
+function envelope(
+  node: AudioNode,
+  when: number,
+  duration: number,
+  volume: number,
+) {
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, when);
+  gain.gain.linearRampToValueAtTime(volume, when + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+  node.connect(gain).connect(fx);
+}
+function tone(
+  pitch: number,
+  volume = 0.35,
+  duration = 0.28,
+  delay = 0,
+  end = pitch,
+  type: OscillatorType = "triangle",
+) {
+  if (!ctx || !master.gain.value) return;
+  const note = ctx.createOscillator(),
+    now = ctx.currentTime + delay;
+  note.type = type;
+  note.frequency.setValueAtTime(pitch, now);
+  note.frequency.exponentialRampToValueAtTime(end, now + duration * 0.3);
+  envelope(note, now, duration, volume);
+  note.start(now);
+  note.stop(now + duration);
+}
+function hiss(frequency: number, duration: number, volume: number, delay = 0) {
+  if (!ctx || !master.gain.value) return;
+  const src = ctx.createBufferSource(),
+    filter = ctx.createBiquadFilter();
+  src.buffer = noise;
+  filter.type = "highpass";
+  filter.frequency.value = frequency;
+  const now = ctx.currentTime + delay;
+  src.connect(filter);
+  envelope(filter, now, duration, volume);
+  src.start(now);
+  src.stop(now + duration);
+}
+export function pad(i: number) {
+  if (i === 0) {
+    tone(185, 0.92, 0.27, 0, 46, "sine");
+    hiss(3000, 0.04, 0.22);
+  }
+  if (i === 1) {
+    tone(240, 0.55, 0.17, 0, 172);
+    hiss(1200, 0.25, 0.6);
+  }
+  if (i === 2) {
+    hiss(5900, 0.48, 0.5);
+    tone(3170, 0.07, 0.14, 0, 3180);
+  }
+}
+export function playLane(
+  lane: number,
+  part: Instrument,
+  s: GameState | Track,
+  bar?: number,
+) {
+  if (part === "drum") return pad(lane);
+  const measure =
+    bar ?? (typeof s === "string" ? 0 : Math.floor(beat(s).phase / 4));
+  const root =
+    chordRoot(typeof s === "string" ? s : soundtrack(s), measure) + 12;
+  const frequency = 440 * 2 ** ((root + [0, 7, 12][lane] - 69) / 12);
+  // Pluck plus a softer octave. Detuning and a short pick attack distinguish
+  // the guitar from the bell and payout arpeggios.
+  tone(frequency, 0.31, 0.42, 0, frequency * 1.007, "triangle");
+  tone(frequency * 2.006, 0.095, 0.28, 0, frequency * 2, "sawtooth");
+  tone(frequency * 3.008, 0.08, 0.2, 0, frequency * 3);
+  hiss(2600, 0.044, 0.15);
+}
+export function pick(step: number, amount: number, last: boolean) {
+  const f = [392, 494, 587, 740, 784, 988, 1175][step] || 1175;
+  tone(f, 0.27, 0.4, 0, f * 1.012, "triangle");
+  tone(f * 2, 0.12, 0.3, 0, f * 2);
+  hiss(5200, 0.17, 0.16);
+  if (amount >= 100) tone(f * 1.5, 0.18, 0.57, 0.06, f * 2);
+  if (last) movieScore("award");
+}
+export function lever() {
+  hiss(920, 0.12, 0.24);
+  tone(140, 0.5, 0.17, 0, 72);
+  tone(392, 0.22, 0.2, 0.06, 784);
+}
+export function chime(type: string) {
+  const notes = {
+    finale: [311, 466, 622, 784, 932, 1244, 1568, 1865],
+    legend: [659, 988, 1318, 1976, 2637],
+    bet: [1318, 1568, 1760],
+    cue: [660, 988],
+    cancel: [494, 330],
+    aim: [494, 622, 740, 988, 1245, 1480, 1976],
+    drum: [220, 330, 392, 494, 587],
+    guitar: [392, 523, 659, 784, 1047],
+    duo: [330, 392, 523, 659, 784, 988, 1319],
+    bell: [988, 1319, 1568],
+    replay: [784, 523],
+    session: [330, 494, 659, 988],
+    live: [392, 494, 587, 784, 988, 1175],
+    bonus: [523, 659, 784, 1047, 1318, 1568, 2093],
+    double: [523, 784, 1047, 659, 988, 1318, 784, 1175, 1568],
+    episode: [330, 494, 659, 740, 880, 988, 1175],
+    blue: [294, 349, 440, 523, 587, 698, 880, 1047, 1175, 1397],
+    encore: [659, 784, 880, 988, 1175, 1318],
+    premium: [262, 330, 392, 523, 659, 784, 1047, 1318, 1568, 2093],
+  }[type] || [660, 880];
+  notes.forEach((pitch, i) => tone(pitch, 0.28, 0.52, i * 0.078));
+  if (calls.has(type)) {
+    hiss(4700, 0.95, 0.25, 0.12);
+    speak(type);
+  }
+}
+export function speak(line: string, finished?: Action) {
+  if (!ctx || !master.gain.value || !levels.voice) return;
+  return playVoice(line, {
+    ctx,
+    output: master,
+    level: levels.voice,
+    finished,
+    duck(duration) {
+      const now = ctx.currentTime;
+      music.gain.cancelScheduledValues(now);
+      music.gain.setTargetAtTime(levels.music / 235, now, 0.025);
+      music.gain.setTargetAtTime(levels.music / 100, now + duration, 0.14);
+    },
+  });
+}
+export function stopVoice() {
+  silenceVoice();
+  if (!ctx) return;
+  music.gain.cancelScheduledValues(ctx.currentTime);
+  music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.06);
+}
+// The freeze, fill and downbeat are keyed to playback time, so buffering
+// or backgrounding the tab can't move the fanfare ahead of the picture.
+export function movieScore(cue: string) {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  switch (cue) {
+    case "freeze":
+      silenceVoice();
+      music.gain.cancelScheduledValues(now);
+      music.gain.setTargetAtTime(0, now, 0.045);
+      tone(190, 0.24, 0.65, 0, 36, "sine");
+      break;
+    case "scratch":
+      tone(1440, 0.21, 0.81, 0, 100, "sawtooth");
+      tone(130, 0.32, 0.79, 0.35, 1175, "triangle");
+      for (let i = 0; i < 10; i++) hiss(2900 + i * 220, 0.06, 0.19, 0.079 * i);
+      break;
+    case "stop1":
+    case "stop2":
+    case "stop3": {
+      const n = Number(cue.at(-1));
+      tone(170, 0.6, 0.23, 0, 40, "sine");
+      tone(264 * n, 0.25, 0.26, 0, 285 * n, "triangle");
+      hiss(1390, 0.14, 0.32);
+      if (n === 3)
+        [352, 528, 704].forEach((f) => tone(f, 0.19, 0.73, 0.05, f * 1.018));
+      break;
+    }
+    case "tick":
+      tone(880, 0.3, 0.37, 0, 870, "sine");
+      tone(114, 0.53, 0.33, 0, 46);
+      break;
+    case "intro":
+      tone(70, 0.72, 1.35, 0, 39, "sine");
+      hiss(4600, 0.8, 0.55);
+      break;
+    case "fill":
+      for (let i = 0; i < 8; i++) {
+        const pitch = 315 - 18 * i;
+        tone(pitch, 0.36, 0.2, 0.096 * i, pitch * 0.53);
+        hiss(1200, 0.085, 0.24, i * 0.096);
+      }
+      break;
+    case "bend":
+      tone(659, 0.19, 0.5, 0, 784, "sawtooth");
+      tone(988, 0.09, 0.5, 0, 1175);
+      hiss(3100, 0.12, 0.25);
+      break;
+    case "award":
+      tone(100, 0.7, 0.41, 0, 43, "sine");
+      hiss(3150, 0.8, 0.58);
+      [523, 784, 1047, 1319].forEach((f, i) => tone(f, 0.21, 0.72, i * 0.06));
+      break;
+    case "downbeat":
+      music.gain.setTargetAtTime(levels.music / 100, now, 0.1);
+      tone(175, 0.75, 0.43, 0, 40, "sine");
+      hiss(2600, 1, 0.6);
+      chime("premium");
+      break;
+    case "end":
+      music.gain.cancelScheduledValues(now);
+      music.gain.setTargetAtTime(levels.music / 100, now, 0.15);
+      break;
+  }
+}
+
+// A practice run uses the same output and master gain as the slot. The
+// backing track and count-in share the audio clock. Menus and tab changes
+// can dispose it before decoding completes without launching a stale song.
+export function openStage(
+  mode: Track,
+  { start = 0, bars = 16, rate = 1 } = {},
+) {
+  closeStage();
+  unlock(true, mode);
+  stopVoice();
+  target = null;
+  fadeLoop();
+  if (!ctx) throw Error("no AudioContext");
+  const bus = ctx.createGain();
+  bus.connect(music);
+  const backing = ctx.createBufferSource();
+  backing.connect(bus);
+  const unit = beatLength(mode) / 1000;
+  const step = unit / rate;
+  let zero = 0,
+    paused = false;
+  const owner = {
+    async begin() {
+      const buffer = await loopBuffer(mode);
+      if (concert !== owner) return false;
+      backing.buffer = buffer;
+      const now = ctx.currentTime + 0.12;
+      zero = now + 4 * step;
+      for (let n = 0; n < 4; n++) {
+        const t = now + n * step;
+        metronomeClick(bus, t, n === 0);
+      }
+      backing.playbackRate.value = rate;
+      const offset = unit * 4 * start;
+      backing.start(
+        zero,
+        offset,
+        Math.min(buffer.duration - offset, unit * 4 * bars),
+      );
+      return true;
+    },
+    now() {
+      return (ctx.currentTime - zero - (ctx.outputLatency || 0)) * 1000;
+    },
+    pause() {
+      if (paused || concert !== owner) return;
+      paused = true;
+      ctx.suspend().catch(() => {});
+    },
+    resume() {
+      if (concert !== owner) return;
+      paused = false;
+      ctx.resume().catch(() => {});
+    },
+    dispose() {
+      bus.disconnect();
+      if (backing.buffer) backing.stop();
+      backing.disconnect();
+      concert = null;
+    },
+  };
+  concert = owner;
+  return owner;
+}
+export function closeStage() {
+  concert?.dispose();
+}
+
+function metronomeClick(bus: GainNode, t: number, accent: boolean) {
+  const click = ctx.createOscillator();
+  const volume = ctx.createGain();
+  volume.gain.setValueAtTime(0, t);
+  volume.gain.linearRampToValueAtTime(0.48, t + 0.002);
+  volume.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
+  click.frequency.value = accent ? 1670 : 1230;
+  click.connect(volume).connect(bus);
+  click.start(t);
+  click.stop(t + 0.1);
+}
+
+// Calibration uses the same output path and latency adjustment as the song.
+// Disconnect the whole bus on cancellation, including all scheduled clicks.
+export function soundCheck(s: GameState) {
+  closeStage();
+  unlock(true, s);
+  stopVoice();
+  target = null;
+  fadeLoop();
+  if (!ctx) throw Error("no AudioContext");
+  const bus = ctx.createGain();
+  bus.connect(fx);
+  const interval = clickPeriod / 1000;
+  const zero = ctx.currentTime + 0.28 + interval * 4;
+  for (let i = -4; i < checkBeats; i++)
+    metronomeClick(bus, zero + i * interval, i % 4 === 0);
+  const owner = {
+    now: () => (ctx.currentTime - zero - (ctx.outputLatency || 0)) * 1000,
+    dispose() {
+      bus.disconnect();
+      concert = null;
+    },
+  };
+  concert = owner;
+  return owner;
+}

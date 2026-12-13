@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { initial, start, stop, borrow } from "../src/engine/game.ts";
 import { boostDuration, nextCeiling } from "../src/engine/normal.ts";
 import { strips, wrap } from "../src/engine/reels.ts";
-import { readTransfer, writeTransfer } from "../src/storage.js";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
 
 function end(s) {
   const roll = s.spin;

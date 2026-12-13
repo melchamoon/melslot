@@ -9,7 +9,7 @@ import {
   broke,
 } from "../src/engine/game.ts";
 import { tapNote } from "../src/engine/attack.ts";
-import { buttonAction, nextReel, autoPause } from "../src/controls.js";
+import { buttonAction, nextReel, autoPause } from "../src/controls.ts";
 test("3枚ちょうどでMAX BET後はレバー分を再投入せず、リプレイも無料", () => {
   const s = initial();
   s.coins = 3;

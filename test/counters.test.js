@@ -10,8 +10,8 @@ import {
 } from "../src/engine/game.ts";
 import { tapNote } from "../src/engine/attack.ts";
 import { totalMeter, sanitizeMeters } from "../src/engine/counters.ts";
-import { pointsAt } from "../src/trend.js";
-import { readTransfer, writeTransfer } from "../src/storage.js";
+import { pointsAt } from "../src/trend.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
 const finish = (s) => {
   for (const index of s.spin.nav || [0, 1, 2]) stop(s, index);
 };

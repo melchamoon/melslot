@@ -194,8 +194,9 @@ export interface GameState extends Preferences {
 }
 export interface Snapshot {
   s: GameState;
-  levels: Levels;
+  levels: Partial<Levels>;
   fast: boolean;
   sound: boolean;
+  recovered?: boolean;
   force: Flag | "";
 }

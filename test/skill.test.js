@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tracks } from "../src/tracks.js";
-import { color, skillBook, valueFor, level } from "../src/skill.js";
+import { tracks } from "../src/tracks.ts";
+import { color, skillBook, valueFor, level } from "../src/skill.ts";
 test("演奏スキルは各曲で最高の1譜面だけを採用し、ドラムとギターは独立", () => {
   const records = {
     "normal-drum-0": { score: 1000000 },
@@ -49,8 +49,8 @@ test("両パートとも定番3枠・新曲2枠が最高難度で虹まで届く
   assert.equal(color(67999).tint, "gold");
   assert.equal(color(68000).tint, "rainbow");
 });
-import { rehearsal } from "../src/practice.js";
-import { chart, beatLength } from "../src/chart.js";
+import { rehearsal } from "../src/practice.ts";
+import { chart, beatLength } from "../src/chart.ts";
 test("区間練習は全曲で重複や小節抜けなし。速度とミラーに追従する", () => {
   for (const id of Object.keys(tracks))
     for (const part of ["drum", "guitar"])
