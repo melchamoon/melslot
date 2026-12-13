@@ -24,3 +24,30 @@ test("回転中にリロードしても続きから遊べる", async ({ page }) 
   await expect(page.locator("#coins")).toHaveText("512");
   expect(errors).toEqual([]);
 });
+test("CZ、AT、ボーナス、プレミアの動画を再生できる", async ({ page }) => {
+  await page.goto("/");
+  await page.click("#fast");
+  for (const [flag, clip] of Object.entries({
+    cz: "session",
+    at: "live",
+    bonus: "bonus",
+    premium: "premium",
+  })) {
+    await page.click("#menu");
+    await page.selectOption("#force", flag);
+    await page.click("#ok");
+    await page.click("#start");
+    await page.keyboard.press("1");
+    await page.keyboard.press("2");
+    await page.keyboard.press("3");
+    await expect(page.locator("video")).toHaveAttribute(
+      "src",
+      "./assets/" + clip + ".mp4",
+    );
+    await page.waitForFunction(
+      () => document.querySelector("video").currentTime > 0.1,
+    );
+    await page.click("video");
+    await expect(page.locator("video")).toBeHidden();
+  }
+});

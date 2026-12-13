@@ -1,3 +1,4 @@
+import { showing, playMovie, endMovie, setScene } from "./show.js";
 import { initial, start, stop, broke, borrow, symbols, roles } from "./game.js";
 const $ = (id) => document.getElementById(id);
 const key = "melslot.v1";
@@ -79,7 +80,7 @@ function update() {
     s.mode === "normal"
       ? s.since + " G"
       : "残り " + s.left + (s.mode === "bonus" ? " 枚" : " G");
-  $("event").textContent = s.message;
+  setScene(s);
   stops.forEach((b, i) => {
     const running = !!s.spin && !s.spin.stopped.includes(i);
     b.disabled = !running;
@@ -97,6 +98,10 @@ function update() {
           ? "REPLAY"
           : "START";
   if ($("panel").open) return;
+  if (showing()) {
+    if (delay) timer = setTimeout(update, Math.min(delay, 100));
+    return;
+  }
   if (auto && s.spin)
     timer = setTimeout(
       () => halt(stops.findIndex((b) => !b.disabled)),
@@ -108,6 +113,7 @@ function update() {
 function play() {
   if (s.spin || wait() || $("panel").open) return;
   if (broke(s)) return credit();
+  endMovie();
   start(s, force);
   force = "";
   s.started = Date.now();
@@ -116,7 +122,16 @@ function play() {
   update();
 }
 function halt(i) {
+  const before = s.mode;
+  const event = s.spin?.event;
   if ($("panel").open || !stop(s, i)) return;
+  if (!s.spin) {
+    const clip =
+      { cz: "session", at: "live", bonus: "bonus", premium: "premium" }[
+        event
+      ] || (before === "bonus" && s.mode === "rush" ? "encore" : "");
+    if (clip) playMovie(clip, update);
+  }
   beep(!s.spin && s.pay ? 988 : 440 + i * 110, 0.15);
   save();
   update();
@@ -124,6 +139,7 @@ function halt(i) {
 }
 function dialog(title, html) {
   auto = false;
+  endMovie();
   $("content").innerHTML = "<h2>" + title + "</h2>" + html;
   $("panel").showModal();
   update();

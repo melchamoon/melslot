@@ -1,0 +1,97 @@
+// The movie never owns game state. A missing codec, skipped clip or reload
+// must leave exactly the same result on the cabinet.
+const screen = document.querySelector(".lcd");
+const film = document.querySelector("video");
+const cabinet = document.querySelector("main");
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
+let finish, watchdog;
+export function showing() {
+  return !!finish;
+}
+export function endMovie() {
+  if (!finish) return;
+  const done = finish;
+  finish = null;
+  clearTimeout(watchdog);
+  film.pause();
+  film.hidden = true;
+  cabinet.classList.remove("rainbow");
+  done();
+}
+film.onended = film.onerror = film.onclick = endMovie;
+export function playMovie(clip, done) {
+  if (!clip || motion.matches) return;
+  endMovie();
+  finish = done;
+  film.hidden = false;
+  film.src = "./assets/" + clip + ".mp4";
+  cabinet.classList.toggle("rainbow", clip !== "session");
+  watchdog = setTimeout(endMovie, 8000);
+  film.play().catch(() => {
+    if (finish === done) endMovie();
+  });
+}
+const lines = {
+  normal: [
+    "スネアの位置、もう少し上かな？",
+    "スティック回して、いくよっ！",
+    "今日は裏バスの練習から！",
+    "ギターの音、聴こえてる？",
+    "ハイハット、刻んでいこう！",
+    "次の曲はツーバスだよ！",
+    "オルタ、きれいに決めたいな。",
+    "目指せ、金ネーム！",
+  ],
+  cz: [
+    "8小節、息を合わせて！",
+    "タム回し、決まった！",
+    "ギター、入って！",
+    "一緒にサビまで！",
+    "フレーズ、つなげよう！",
+    "もう一度フィルイン！",
+    "ラストの連打！",
+    "最後の一音、届け！",
+  ],
+  rush: [
+    "ギターソロ、いっくよー！",
+    "ピッキング、もっと速く！",
+    "ロングノーツ、伸ばして！",
+    "ワイリング、決めるよ！",
+    "歓声、もっと聞かせて！",
+  ],
+  bonus: [
+    "フルコンボ達成！",
+    "まだまだ鳴らせるよね？",
+    "みんなの声、届いたよ！",
+    "次の曲も一緒に！",
+  ],
+};
+export function setScene(s) {
+  cabinet.dataset.mode = s.mode;
+  cabinet.classList.toggle(
+    "win",
+    !s.spin && s.centers.every((n) => n === s.centers[0]) && s.games > 0,
+  );
+  const active = s.spin?.stopped.length || 0;
+  const cues = lines[s.mode];
+  let text = "";
+  if (s.spin) {
+    if (s.spin.event === "premium") text = "……音が消えた？";
+    else if (
+      active === 2 &&
+      s.centers[s.spin.stopped[0]] === s.centers[s.spin.stopped[1]]
+    )
+      text = "ラストノーツ！";
+    else if (s.mode === "cz") text = cues[8 - s.left];
+    else if (s.mode === "rush" && s.left <= 10) text = "ラストフレーズ！";
+    else if (s.mode !== "normal" || s.games % 4 === 0)
+      text = cues[Math.floor(s.games / 4) % cues.length];
+  } else if (!s.message && s.games && s.games % 5 === 0)
+    text = cues[s.games % cues.length];
+  screen.querySelector(".lyric").textContent = text;
+  screen.querySelector(".combo").textContent =
+    s.mode === "cz" ? (8 - s.left) * 3 + active + " COMBO" : "";
+  const result = document.getElementById("event");
+  if (result.textContent !== s.message) result.textContent = s.message;
+  result.classList.toggle("small", !!s.pay || s.replay);
+}
