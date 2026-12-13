@@ -296,7 +296,8 @@ header button svg {
 .meter {
   position: relative;
   width: 81cqw;
-  height: 10cqw;
+  height: 7.2cqw;
+  white-space: nowrap;
   margin: auto;
   font-size: 2.75cqw;
   font-weight: 750;
@@ -316,6 +317,10 @@ header button svg {
   letter-spacing: 0.04em;
   color: #ffdc79;
   text-shadow: 0 0 1.5cqw #ff590fa6;
+}
+/* Leave the payout and both labels clear even at the safe-integer limit. */
+#coins {
+  font-size: min(5.3cqw, calc(66cqw / var(--characters, 1)));
 }
 #pay {
   color: #ff7261;

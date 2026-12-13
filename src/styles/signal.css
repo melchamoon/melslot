@@ -1,5 +1,6 @@
-.meter {
+.signal-strip {
   position: relative;
+  height: 2.8cqw;
 }
 #signalLamp:not([hidden]) {
   --lamp: #ff1450;

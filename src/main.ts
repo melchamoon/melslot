@@ -124,6 +124,10 @@ function update() {
   if (paused) stopCabinetSamples();
   for (const id of ["games", "at", "hits", "coins", "pay"] as const)
     $(id).textContent = s[id].toLocaleString();
+  $("coins").style.setProperty(
+    "--characters",
+    String($("coins").textContent.length),
+  );
   $("sound").setAttribute("aria-pressed", String(sound));
   $("filmLine").hidden = s.subtitles === "off";
   const speed = debug?.speed() ?? 1;

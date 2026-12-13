@@ -1,5 +1,5 @@
 import { forceNext } from "./debug.ts";
-import { test, expect } from "./fixtures.ts";
+import { test, expect, createSave } from "./fixtures.ts";
 import type { GameState } from "../src/engine/types.ts";
 
 test.use({ hasTouch: true });
@@ -117,4 +117,57 @@ test("金ネームへの道をメニュー内に置き、小さい画面でも�
   await expect(page.locator("dialog h2")).toContainText("金ネームへの道");
   await page.tap("dialog .close-button");
   await expect(page.locator("#panel")).toBeHidden();
+});
+
+test("メダル帯はリール・3灯の下、ボタンの上。大きな枚数と払出15枚が重ならない", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await createSave(page);
+  await expect(page.locator("#pay")).toHaveText("0");
+  await forceNext(page, "bell");
+  await page.tap("#lowerPanel");
+  for (const i of [1, 2, 0]) await page.locator(".stops button").nth(i).tap();
+  await expect(page.locator("#coins")).toHaveText("512");
+  await expect(page.locator("#pay")).toHaveText("15");
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem("melslot.v1")!);
+    save.s.coins = Number.MAX_SAFE_INTEGER;
+    localStorage.setItem("melslot.v1", JSON.stringify(save));
+  });
+  await page.reload();
+  await expect(page.locator("#pay")).toHaveText("15");
+  await expect(page.locator("#coins")).toHaveText("9,007,199,254,740,991");
+  await expect(page.locator(".diamonds i")).toHaveCount(3);
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const positions = await page.evaluate(() => {
+      const box = (q: string) =>
+        document.querySelector(q)!.getBoundingClientRect();
+      const arm = box(".meter");
+      const left = box(".meter div:first-child");
+      const right = box(".meter div:last-child");
+      return {
+        above:
+          box("#reels").bottom < box(".diamonds").bottom &&
+          box(".diamonds").bottom <= arm.top + 1,
+        inside:
+          left.left >= arm.left - 1 &&
+          left.right < right.left &&
+          right.right <= arm.right + 1,
+        below: arm.bottom <= box(".console").top + 1,
+        height: box(".stops button").height,
+      };
+    });
+    expect(positions).toMatchObject({ above: true, inside: true, below: true });
+    expect(positions.height).toBeGreaterThanOrEqual(44);
+    await page.screenshot({
+      animations: "disabled",
+      path: "test-results/" + info.project.name + "/coins-" + width + ".png",
+    });
+  }
 });
