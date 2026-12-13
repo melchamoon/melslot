@@ -7,12 +7,9 @@
   --outline: #3f0d4a;
   --title-base: 3.4cqw;
   /* Cover the unrelated stage and its counters before the photo decodes. */
-  background: radial-gradient(
-    ellipse at 50% 20%,
-    #e97784,
-    #713683 62%,
-    #131336
-  );
+  background:
+    var(--outgoing, none) center / cover,
+    radial-gradient(ellipse at 50% 20%, #e97784, #713683 62%, #131336);
 }
 #awardArt[data-confirmed][data-restored]:not([hidden]),
 #awardArt[data-confirmed][data-restored] > img {

@@ -1,3 +1,4 @@
+import { withStory } from "../engine/hold-story.ts";
 import { winningVerdict } from "../engine/verdict.ts";
 import { start, broke } from "../engine/game.ts";
 import { prepareCZ } from "../engine/session-cz.ts";
@@ -58,7 +59,8 @@ export function finishDebug(s: GameState, prefs: DebugPreferences) {
       plan.phase === "opening" ? (plan.upper ? "main" : "intro") : plan.phase;
     s.left = plan.left;
     s.resume = opening ? (plan.upper ? 50 : 20) : s.left;
-    s.hold = plan.hold;
+    s.hold =
+      plan.hold && s.phase === "st" ? withStory(s, plan.hold) : plan.hold;
     s.attack = null;
     s.accel = s.accelLeft = 0;
   } else {

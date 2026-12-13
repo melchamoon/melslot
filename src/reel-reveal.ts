@@ -3,6 +3,8 @@ import { $, element } from "./dom.ts";
 import { revealDistance, revealPositions } from "./engine/reels.ts";
 import { makeStrip } from "./reel-view.ts";
 
+type Reveal = "session" | "bonus" | "chance";
+
 // The draw is already saved. A skip or refresh always resumes the same
 // wager and must not replay the guide, the alignment or the award.
 export function reelReveal(
@@ -26,6 +28,7 @@ export function reelReveal(
     clearMoves();
     delete frame.dataset.reveal;
     delete frame.dataset.glow;
+    delete frame.dataset.chance;
     frame.classList.remove("flash");
     wheel.removeAttribute("aria-busy");
   }
@@ -51,10 +54,10 @@ export function reelReveal(
       resume();
     }, 130);
   }
-  function lockFlowers(to: number[], session: boolean) {
+  function lockFlowers(to: number[], cue: Reveal) {
     clearMoves();
     frame.dataset.reveal = "session";
-    frame.dataset.glow = session ? "cyan" : "rainbow";
+    frame.dataset.glow = cue === "bonus" ? "rainbow" : "cyan";
     frame.classList.add("flash");
     reels.forEach((reel, i) => {
       const strip = makeStrip(i, to[i], 0);
@@ -62,15 +65,23 @@ export function reelReveal(
       reel.classList.add("paid");
       reel.replaceChildren(strip);
     });
-    // Start the guide in the exact DOM update that lights the third flower.
-    landed();
-    if (active) timer = window.setTimeout(release, 2870);
+    // Only a verdict lights the guide. An ST story is still undecided.
+    if (cue !== "chance") landed();
+    if (active)
+      timer = window.setTimeout(
+        () => {
+          if (cue === "chance") stopSample("reveal");
+          release();
+        },
+        cue === "chance" ? 450 : 2870,
+      );
   }
-  function start(from: number[], session: boolean) {
+  function start(from: number[], cue: Reveal) {
     if (motion.matches || active) return;
     active = true;
     wheel.setAttribute("aria-busy", "true");
     frame.dataset.reveal = "align";
+    frame.toggleAttribute("data-chance", cue === "chance");
     playSample("reveal");
     const to = revealPositions();
     // Alternate right–left–centre and centre–left–right without another draw.
@@ -98,7 +109,7 @@ export function reelReveal(
       );
     });
     timer = window.setTimeout(
-      () => lockFlowers(to, session),
+      () => lockFlowers(to, cue),
       Math.max(...durations),
     );
   }

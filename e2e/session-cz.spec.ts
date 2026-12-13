@@ -183,8 +183,9 @@ test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレ�
     await expect(movie).toBeHidden();
     await expect(page.locator(guide)).toHaveCount(0);
     await press(page);
-    await expect(award).toBeHidden();
+    await expect(award).toBeVisible();
     expect(await read(page)).toMatchObject({
+      resultNotice: { won: true, kind: "upper", clip: "live" },
       games: prior.games + 2,
       upper: true,
       left: 49,

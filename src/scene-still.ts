@@ -20,6 +20,8 @@ const paint = [
   "border",
   "border-bottom",
   "border-left",
+  "border-top",
+  "border-right",
   "border-radius",
   "background",
   "box-shadow",
@@ -41,6 +43,10 @@ const paint = [
   "paint-order",
   "transform",
   "transform-origin",
+  "translate",
+  "scale",
+  "rotate",
+  "mask-image",
   "clip-path",
   "filter",
   "object-fit",
@@ -68,17 +74,33 @@ export function lastFrame(video: HTMLVideoElement) {
   return frame;
 }
 
+function freezeLight(source: Element, photo: HTMLElement, pseudo: string) {
+  const view = getComputedStyle(source, pseudo);
+  if (view.content === "none" || view.display === "none") return;
+  const light = document.createElement("div");
+  copyPaint(light, view);
+  photo.append(light);
+}
+
 function freeze(source: Element): HTMLElement | undefined {
   const style = getComputedStyle(source);
   if (style.display === "none" || style.visibility === "hidden")
     return undefined;
-  if (source instanceof HTMLVideoElement) return lastFrame(source);
+  if (source instanceof HTMLVideoElement) {
+    const frame = lastFrame(source);
+    if (frame) copyPaint(frame, style);
+    return frame;
+  }
   const photo = document.createElement(
     source instanceof HTMLImageElement ? "img" : "div",
   );
   if (photo instanceof HTMLImageElement && source instanceof HTMLImageElement)
     photo.src = source.src;
   copyPaint(photo, style);
+  // Result pictures and their shading occupy ::before. Omitting that
+  // surface would uncover the previous scene during the exit dissolve.
+  const lighting = source.matches("#backdrop, #failure, #awardArt");
+  if (lighting) freezeLight(source, photo, "::before");
   for (const child of source.childNodes) {
     if (child instanceof Text) photo.append(child.data);
     if (child instanceof Element) {
@@ -86,6 +108,7 @@ function freeze(source: Element): HTMLElement | undefined {
       if (layer) photo.append(layer);
     }
   }
+  if (lighting) freezeLight(source, photo, "::after");
   return photo;
 }
 
@@ -97,15 +120,16 @@ export function sceneStill(screen: HTMLElement) {
     "--lcd-shade",
     getComputedStyle(screen, "::after").boxShadow,
   );
+  const result = screen.querySelector("#failure, #awardArt:not([hidden])");
+  if (result) {
+    const card = freeze(result);
+    if (card) {
+      still.append(card);
+      return still;
+    }
+  }
   const backdrop = screen.querySelector("#backdrop")!;
   const art = freeze(backdrop)!;
-  for (const pseudo of ["::before", "::after"]) {
-    const view = getComputedStyle(backdrop, pseudo);
-    if (view.content === "none") continue;
-    const light = document.createElement("div");
-    copyPaint(light, view);
-    art.append(light);
-  }
   still.append(art);
   for (const child of screen.children) {
     if (

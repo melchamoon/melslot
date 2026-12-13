@@ -64,9 +64,14 @@ test("3Dループはボーナス専用。メニュー・2倍オート・軽量�
   await expect(bg).toHaveCount(0);
   expect(errors).toEqual([]);
 });
-test("通常・前兆・CZ・ATは専用一枚絵と曲を使い、3DのMP4を読み込まない", async ({
+test("通常・練習・セッション・RUSHは専用一枚絵と曲を使い、3DのMP4を読み込まない", async ({
   page,
 }, info) => {
+  // A forced miss can still win a SESSION. Keep this tour on the same
+  // backdrops until the explicit move to upper RUSH below.
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
   const loads: string[] = [];
   page.on("request", (req) => {
     if (/stage-(?:drum|guitar|duo)\.mp4/.test(req.url())) loads.push(req.url());
@@ -116,10 +121,17 @@ test("通常・前兆・CZ・ATは専用一枚絵と曲を使い、3DのMP4を�
       await acceptAward(page);
     } else await page.click(".lcd>video");
     await check(zone, music, art);
-    if (flag === "top") {
-      for (const key of "123") await page.keyboard.press(key);
-      await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
-      await forceNext(page, "bell");
+    if (flag !== "prelude") {
+      const winning = page.locator(
+        flag === "top"
+          ? "#awardArt[data-confirmed]"
+          : "#awardArt[data-kind=cz]",
+      );
+      for (const key of "123") {
+        await page.keyboard.press(key);
+        await expect(winning).toBeVisible();
+      }
+      await forceNext(page, flag === "top" ? "bell" : "miss");
       await page.click("#lowerPanel");
       await check(zone, music, art);
     }

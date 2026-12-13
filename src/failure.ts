@@ -1,10 +1,11 @@
+import { enteringStory } from "./engine/hold-story.ts";
+import { stories } from "./st-story.ts";
+import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import { element } from "./dom.ts";
-import type { GameState, Spin } from "./engine/types.ts";
-import { inPractice } from "./engine/practice.ts";
+import type { GameState, Verdict } from "./engine/types.ts";
 import "./styles/failure.css";
 
 const screen = element(".lcd");
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const captions = {
   song: ["TRACK RESULT", "チャレンジ失敗", "最後のフレーズ、難しかったね。"],
   cz: ["SESSION RESULT", "セッション失敗", "最後の一音、ずれちゃったね。"],
@@ -16,83 +17,73 @@ const captions = {
   ],
   hold: ["HOLD RESULT", "HOLD失敗", "ロングノーツが切れちゃった。"],
 } as const;
-let visible: { spin: Spin; layer: HTMLElement } | undefined;
-let fading: HTMLElement | undefined;
-function clearFailure(s: GameState) {
-  if (!visible) return;
-  const { layer, spin } = visible;
-  visible = undefined;
+let visible: { verdict: Verdict; layer: HTMLElement } | undefined;
+
+// The trigger spin of a second ST challenge can also be the result of
+// the previous one. The new gold seal must not replace the old illustration.
+function showNextV(s: GameState, layer: HTMLElement) {
   if (
-    s.spin !== spin ||
-    spin.stopped.length !== 1 ||
-    screen.closest("[data-calm]") ||
-    reduced.matches
-  ) {
-    layer.remove();
+    !layer.dataset.story ||
+    !s.hold?.guaranteed ||
+    enteringStory(s) !== "unison"
+  )
     return;
-  }
-  layer.removeAttribute("id");
-  layer.setAttribute("aria-hidden", "true");
-  fading = layer;
-  const fade = layer.animate(
-    [{ opacity: getComputedStyle(layer).opacity }, { opacity: 0 }],
-    { duration: 110, easing: "ease-out" },
-  );
-  const finish = () => {
-    layer.remove();
-    if (fading === layer) fading = undefined;
-  };
-  fade.onfinish = fade.oncancel = finish;
+  if (layer.querySelector(".next-v")) return;
+  const seal = document.createElement("div");
+  seal.className = "next-v";
+  seal.innerHTML = "次回 <em>V</em>確定";
+  layer.append(seal);
 }
 
-// A negative result belongs to the spin *after* the teaser. The first real
-// stop dismisses it. A menu repaint or a restored turn must not resample it.
-export function showFailure(s: GameState) {
-  const spin = s.spin;
-  const verdict = spin?.verdict;
-  if (
-    !spin ||
-    !verdict ||
-    verdict.won ||
-    verdict.continued ||
-    spin.stopped.length ||
-    (verdict.kind === "song" &&
-      s.cue &&
-      inPractice(s.cue) &&
-      s.cue.course?.continued === "retry")
-  ) {
-    if (spin?.stopped.length !== 1) fading?.remove();
-    return clearFailure(s);
+// Hold a single card (including its own script) through all three stops.
+// A refresh with a partly played game restores the same settled loss.
+export function showFailure(s: GameState, fresh = false) {
+  const verdict = playingResult(s);
+  if (visible && visible.verdict === verdict) {
+    showNextV(s, visible.layer);
+    return;
   }
-  if (visible?.spin === spin) return;
-  clearFailure(s);
-  fading?.remove();
+  visible?.layer.remove();
+  visible = undefined;
+  if (!verdict || verdict.won) return;
   const layer = document.createElement("div");
   layer.className = "failure-card";
   layer.id = "failure";
   layer.setAttribute("role", "status");
   layer.dataset.kind = verdict.kind;
+  layer.toggleAttribute("data-continued", !!verdict.continued);
+  layer.toggleAttribute("data-restored", !fresh);
+  useVerdictStill(layer, verdict);
   const [label, title, line] = captions[verdict.kind];
+  const story = verdict.story && stories[verdict.story];
+  if (verdict.story) layer.dataset.story = verdict.story;
   const run = s.lives[0];
   const afterLive =
     (verdict.kind === "extra" || verdict.kind === "hold") &&
-    run?.end === s.games;
-  const next = afterLive || s.mode === "normal" ? "通常ステージへ" : "RUSH継続";
-  const detail = afterLive
-    ? "RUSH終了　払出 " + run.paid.toLocaleString("ja-JP") + " 枚"
-    : verdict.kind === "song" && s.stamps === 0
-      ? "スタンプ開始！"
-      : line;
+    run?.end === s.games - Number(!s.spin);
+  const next = verdict.continued
+    ? "練習継続！"
+    : verdict.kind !== "hold" || afterLive
+      ? "通常ステージへ"
+      : "RUSH継続";
+  const detail = verdict.continued
+    ? "次はギターで、もう一度！"
+    : afterLive
+      ? "RUSH終了　払出 " + run.paid.toLocaleString("ja-JP") + " 枚"
+      : verdict.stamp
+        ? "スタンプ開始！"
+        : line;
   for (const [tag, text] of [
-    ["span", label],
-    ["b", title],
-    ["strong", next],
-    ["small", detail],
+    ["span", story?.title ?? label],
+    ["b", story ? "チャレンジ失敗" : title],
+    ["strong", story?.miss ?? next],
+    ["small", story && !afterLive ? next : detail],
   ]) {
     const part = document.createElement(tag);
     part.textContent = text;
     layer.append(part);
   }
+  showNextV(s, layer);
   screen.append(layer);
-  visible = { spin, layer };
+  visible = { verdict, layer };
 }

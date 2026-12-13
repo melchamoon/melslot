@@ -313,3 +313,60 @@ await test("旧予約の前半は白で移行し、改変された色や欠け�
     assert.equal(debugPreferences({ debug }).details, undefined);
   }
 });
+
+await test("STのHOLDは演目、総G、残りGと当落を個別に予約して途中復元", () => {
+  for (const story of ["count", "answer", "unison"]) {
+    for (const total of [2, 3, 4, 5]) {
+      for (const hold of ["", "bonus"]) {
+        const prefs = queued("hold", {
+          phase: "st",
+          story,
+          hold,
+          holdTotal: String(total),
+          holdLeft: String(total - 1),
+        });
+        const a = restored(initial(), prefs);
+        assert(startDebug(a.s, a.debug, () => 0.9));
+        const b = restored(a.s, a.debug);
+        complete(b.s, b.debug);
+        assert.deepEqual(b.s.hold, {
+          part: -1,
+          story,
+          total,
+          left: total - 1,
+          prize: hold,
+        });
+      }
+    }
+  }
+});
+await test("STの自動振り分けとV確定、旧2Gの予約を引き継ぐ", () => {
+  const auto = setup("hold", { phase: "st", hold: "bonus", holdV: "on" });
+  assert(auto.hold);
+  assert.equal(auto.hold.story, "unison");
+  assert.equal(auto.hold.guaranteed, true);
+  assert.equal(auto.hold.left, auto.hold.total);
+  assert(auto.hold.total && auto.hold.total >= 2 && auto.hold.total <= 5);
+  const weak = setup("hold", {
+    phase: "st",
+    hold: "",
+    story: "count",
+    holdV: "on",
+  });
+  assert.equal(weak.hold?.story, "count");
+  assert.equal(weak.hold?.guaranteed, undefined);
+  const prefs = queued("hold", {
+    phase: "st",
+    hold: "double",
+    holdTotal: "2",
+    holdLeft: "1",
+  });
+  assert(prefs.details);
+  delete prefs.details.story;
+  delete prefs.details.holdV;
+  delete prefs.details.holdTotal;
+  const old = restored(initial(), prefs);
+  assert.equal(old.debug.details?.holdTotal, "2");
+  assert.equal(old.debug.details?.holdLeft, "1");
+  assert.equal(old.debug.details?.story, "auto");
+});

@@ -1,4 +1,5 @@
 import "./styles/normal-camera.css";
+import "./styles/stage-camera.css";
 import { $, element } from "./dom.ts";
 import { lastFrame } from "./scene-still.ts";
 import type { GameState } from "./engine/types.ts";
@@ -8,6 +9,7 @@ import { gameZone } from "./engine/zone.ts";
 import { showWagakki } from "./wagakki.ts";
 import { showEncore } from "./encore-scenes.ts";
 const deck = $("backdrop");
+const cabinet = element("main");
 const lcd = element(".lcd");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -67,12 +69,19 @@ function clear() {
 // Pause the existing pan under a movie or menu. Recreating the animation
 // on every reel stop would visibly jump back to its first frame.
 function frameStill(s: GameState, busy: boolean) {
-  if (reduced.matches || s.moviesMode !== "all" || gameZone(s) !== "normal") {
-    deck.removeAttribute("data-camera");
-    return;
-  }
-  const state = busy || document.hidden ? "paused" : "running";
-  if (deck.dataset.camera !== state) deck.dataset.camera = state;
+  const enabled = !reduced.matches && s.moviesMode === "all";
+  const zone = gameZone(s);
+  const pause = busy || document.hidden || cabinet.hasAttribute("data-calm");
+  const state = pause ? "paused" : "running";
+  if (enabled && zone === "normal") {
+    if (deck.dataset.camera !== state) deck.dataset.camera = state;
+  } else delete deck.dataset.camera;
+  // Never pan the video, the traditional instrument accents, or both
+  // layers of the encore. Its three cuts and stories move individually.
+  const stage = zone === "at" || zone === "chance" || s.mode === "cz";
+  if (enabled && stage) {
+    if (lcd.dataset.stagePan !== state) lcd.dataset.stagePan = state;
+  } else delete lcd.dataset.stagePan;
 }
 
 export function stageFilm(s: GameState, busy: boolean) {

@@ -42,6 +42,20 @@ function restored(flag: Flag, raw: unknown): Draft | undefined {
         ...(result === "passed" ? { lock: "0" } : {}),
       });
   }
+  // Saved ST reservations used the original fixed two-game HOLD.
+  if (
+    (flag === "hold" || flag === "at" || flag === "top") &&
+    Reflect.get(raw, "phase") === "st" &&
+    Object.hasOwn(raw, "holdLeft") &&
+    !Object.hasOwn(raw, "story") &&
+    !Object.hasOwn(raw, "holdTotal")
+  )
+    return restored(flag, {
+      ...raw,
+      story: "auto",
+      holdTotal: "2",
+      holdV: "off",
+    });
   const { plan, data } = describe(flag, raw);
   // Older direct second-half reservations could only start with a white
   // first block. A partially saved or out-of-range block is still invalid.

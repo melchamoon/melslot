@@ -1,6 +1,7 @@
+import { holdDetails } from "./hold.ts";
 import { Form } from "./draw-fields.ts";
 import { parts } from "../engine/rush.ts";
-import type { Flag, Hint, Hold, GameState } from "../engine/types.ts";
+import type { Flag, Hint, GameState } from "../engine/types.ts";
 import type { CZPreset } from "../engine/session-cz.ts";
 import type { PracticeDetails } from "./practice.ts";
 import { amounts, isBonus } from "../engine/rules.ts";
@@ -234,20 +235,7 @@ function rush(flag: Flag, f: Form) {
           ["blue", "青7"],
           ["", "失敗"],
         ]);
-  const hold: Hold | null =
-    prize === "none"
-      ? null
-      : {
-          prize,
-          left: f.pick("holdLeft", "HOLD残り", [
-            [2, "2 G"],
-            [1, "1 G"],
-          ]),
-          part: f.pick("part", "契機役", [
-            [-1, "指定なし"],
-            ...parts.map((name, i) => [i, name] as const),
-          ]),
-        };
+  const hold = prize === "none" ? null : holdDetails(f, prize, phase === "st");
   return {
     zone: "at",
     upper,

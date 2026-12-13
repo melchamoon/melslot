@@ -2,6 +2,7 @@ import type { GameState, Role } from "./engine/types.ts";
 import { gameZone } from "./engine/zone.ts";
 import { inPractice, practiceChange, songEnded } from "./engine/practice.ts";
 import { level } from "./engine/rush.ts";
+import { storyLine } from "./st-story.ts";
 import { place, cues } from "./story.ts";
 
 type Speaker = "M" | "N" | "";
@@ -158,6 +159,8 @@ export function playLine(s: GameState): Line {
   const spin = s.spin;
   if (spin?.nav) return line();
   if (s.subtitles === "off" || songEnded(s)) return line();
+  const encore = storyLine(s);
+  if (encore) return line(encore.text, encore.speaker);
   const change = practiceChange(s);
   if (change)
     return inPractice(change) ? line() : line("クリアでセッションへ！");

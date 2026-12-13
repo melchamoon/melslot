@@ -1,0 +1,334 @@
+import type { Page } from "@playwright/test";
+import { forceDetails, forceNext } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
+  await page.goto("/");
+});
+
+async function turn(page: Page) {
+  await page.click("#lowerPanel");
+  for (const i of "123") await page.keyboard.press(i);
+}
+
+async function song(page: Page, game: "8" | "16", route: string, prize = "") {
+  await forceDetails(page, game === "8" ? "fail8" : "fail16", {
+    songGame: "3",
+    game,
+    route,
+    prize,
+  });
+  await turn(page);
+  await turn(page);
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator(".lcd")).toHaveCSS(
+    "background-image",
+    /backstage[.]jpg/,
+  );
+}
+
+// Pin entry animations before the lever. A delayed screenshot after a normal
+// expect would miss the first frame entirely, including a transparent root.
+async function pin(page: Page) {
+  await page.addStyleTag({
+    content: `#failure, #failure::before, #failure > *, #awardArt, #awardArt > *, #awardArt::before {
+      animation-play-state: paused !important;
+    }`,
+  });
+}
+async function covered(page: Page, selector: string, art: RegExp) {
+  const root = page.locator(selector);
+  await expect(root).toHaveCSS("background-image", art);
+  const states = await root.evaluate((card) => {
+    const lcd = card.closest(".lcd")!.getBoundingClientRect();
+    const actors = card.getAnimations({ subtree: true });
+    return [0, 48, 140, 215].map((ms) => {
+      for (const animation of actors) animation.currentTime = ms;
+      const box = card.getBoundingClientRect();
+      const style = getComputedStyle(card);
+      return [
+        style.opacity,
+        style.transform,
+        box.top <= lcd.top + 0.5 &&
+          box.bottom >= lcd.bottom - 0.5 &&
+          box.left <= lcd.left + 0.5 &&
+          box.right >= lcd.right - 0.5,
+        style.backgroundColor !== "rgba(0, 0, 0, 0)",
+      ];
+    });
+  });
+  for (const state of states) expect(state).toEqual(["1", "none", true, true]);
+}
+
+async function postpone(page: Page, name: string) {
+  let release!: () => void;
+  const loaded = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route("**/assets/" + name + ".jpg", async (route) => {
+    await loaded;
+    await route.continue();
+  });
+  return release;
+}
+
+async function freezeExit(page: Page) {
+  const now = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
+  await page.addStyleTag({
+    content: ".scene-cut,.scene-cut * {animation-play-state:paused!important}",
+  });
+}
+
+test("和楽器セッションの失敗画から復帰する先頭でも、屋上の夜景を舞台絵に戻さない", async ({
+  page,
+}, info) => {
+  await forceDetails(page, "extra", { result: "fail" });
+  await turn(page);
+  await turn(page);
+  const card = page.locator("#failure");
+  await expect(card).toContainText("和楽器セッション失敗");
+  const image = await card.evaluate(
+    (layer) => getComputedStyle(layer, "::before").backgroundImage,
+  );
+  expect(image).toContain("rooftop.jpg");
+  await freezeExit(page);
+  await page.keyboard.press("Space");
+  const frame = page.locator(".scene-cut > .scene-frame");
+  await expect(frame).toContainText("祭りのあと");
+  await expect(frame.locator("[id]")).toHaveCount(0);
+  await expect(frame.locator(":scope > div > div").first()).toHaveCSS(
+    "background-image",
+    image,
+  );
+  await page
+    .locator(".lcd")
+    .screenshot({ path: info.outputPath("rooftop.png") });
+  await page.keyboard.press("1");
+  await expect(frame).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(2);
+});
+
+for (const game of ["8", "16"] as const) {
+  test(
+    game + "Gの楽曲は煽りの背景から失敗に直接移り、放課後や次のG数を見せない",
+    async ({ page }, info) => {
+      await song(page, game, game === "8" ? "short" : "retry");
+      if (game === "16") await page.reload();
+      await pin(page);
+      await page.click("#lowerPanel");
+      const failure = page.locator("#failure");
+      await expect(failure).toContainText("チャレンジ失敗");
+      await page
+        .locator(".lcd")
+        .screenshot({ path: info.outputPath("first.png") });
+      await covered(page, "#failure", /backstage[.]jpg/);
+      await expect(page.locator(".scene-cut")).toHaveCount(0);
+      await page
+        .locator(".lcd")
+        .screenshot({ path: info.outputPath("readable.png") });
+      await page.reload();
+      await expect(failure).toHaveCSS("background-image", /backstage[.]jpg/);
+      await expect(failure).toHaveCSS("opacity", "1");
+      for (const key of "132") await page.keyboard.press(key);
+      await expect(failure).toContainText("チャレンジ失敗");
+      await page.click("#lowerPanel");
+      await expect(page.locator(".failure-card")).toHaveCount(0);
+      await expect(page.locator("#stage")).toHaveText("放課後");
+    },
+  );
+}
+
+test("8G失敗から後半に続くときは舞台袖で練習継続を伝え、次のレバーでギターへ", async ({
+  page,
+}, info) => {
+  const release = await postpone(page, "frets");
+  try {
+    await song(page, "8", "retry");
+    await page.click("#lowerPanel");
+    const still = page.locator("#failure[data-continued]");
+    await expect(still).toHaveCSS("background-image", /backstage[.]jpg/);
+    await expect(still).toHaveCSS("opacity", "1");
+    await expect(still.locator("strong")).toHaveText("練習継続！");
+    await expect(page.locator(".scene-cut")).toHaveCount(0);
+    await expect(page.locator("#practiceResult")).toBeHidden();
+    for (const key of "132") await page.keyboard.press(key);
+    await expect(still).toBeVisible();
+    await page.locator(".lcd").screenshot({
+      path: info.outputPath("retry.png"),
+      animations: "disabled",
+    });
+  } finally {
+    release();
+  }
+  await page.reload();
+  await expect(page.locator("#failure")).toContainText("練習継続！");
+  await freezeExit(page);
+  await page.click("#lowerPanel");
+  await expect(page.locator(".scene-cut[data-cut=next]")).toContainText(
+    "練習継続！",
+  );
+  await expect(page.locator("#failure")).toHaveCount(0);
+  await expect(page.locator(".lcd")).toHaveCSS(
+    "background-image",
+    /frets[.]jpg/,
+  );
+  await page.keyboard.press("1");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(page.locator(".scene-cut,.failure-card")).toHaveCount(0);
+});
+
+test("成功絵の読み込みは3停止を妨げず次のレバー後に届いても再表示しない", async ({
+  page,
+}, info) => {
+  const release = await postpone(page, "selection");
+  try {
+    await song(page, "8", "short", "cz");
+    await pin(page);
+    await page.click("#lowerPanel");
+    await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
+    await page.click("#lowerPanel");
+    await covered(page, "#awardArt", /backstage[.]jpg/);
+    await expect(page.locator("#awardArt > img")).toHaveCount(0);
+    await page
+      .locator(".lcd")
+      .screenshot({ path: info.outputPath("waiting.png") });
+    for (const key of "132") await page.keyboard.press(key);
+    await expect(page.locator("#awardArt")).toBeVisible();
+    await page.click("#lowerPanel");
+    await expect(page.locator("#awardArt")).toBeHidden();
+  } finally {
+    release();
+  }
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("#awardArt > img, #awardArt:visible")).toHaveCount(
+    0,
+  );
+});
+
+test("STの最終停止から失敗画の先頭と再読込まで同じ演目を表示", async ({
+  page,
+}) => {
+  await forceDetails(page, "hold", {
+    phase: "st",
+    hold: "",
+    story: "count",
+    holdTotal: "2",
+    holdLeft: "1",
+  });
+  await turn(page);
+  await turn(page);
+  await expect(page.locator("#stStory")).toHaveAttribute(
+    "data-step",
+    "suspense",
+  );
+  await pin(page);
+  await page.click("#lowerPanel");
+  await covered(page, "#failure", /st-count[.]jpg/);
+  await page.reload();
+  await expect(page.locator("#failure")).toHaveCSS(
+    "background-image",
+    /st-count[.]jpg/,
+  );
+  await page.keyboard.press("3");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(page.locator("#failure")).toBeVisible();
+  for (const key of "12") await page.keyboard.press(key);
+  await expect(page.locator("#failure")).toContainText("消えたカウント");
+  await expect(page.locator("#stStory")).toHaveAttribute("data-step", "miss");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#failure")).toHaveCount(0);
+  await expect(page.locator("#stStory")).toBeHidden();
+});
+
+for (const flag of ["strong", "replay"] as const) {
+  test(
+    "ST失敗の表示中に次の" + flag + "が成立しても、保証時だけ右上に金Vを添える",
+    async ({ page }, info) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await forceDetails(page, "hold", {
+        phase: "st",
+        hold: "",
+        story: "count",
+        holdTotal: "2",
+        holdLeft: "1",
+      });
+      await turn(page);
+      await turn(page);
+      await forceNext(page, flag);
+      // A replay at 0.15 wins a new ST hold (25% at Lv.1), but it does not
+      // guarantee a win from the trigger itself and must not show the V.
+      if (flag === "replay")
+        await page.evaluate(() => {
+          Math.random = () => 0.15;
+        });
+      await page.click("#lowerPanel");
+      const card = page.locator("#failure[data-story=count]");
+      const seal = card.locator(".next-v");
+      const script = await card
+        .locator("span,b,strong,small")
+        .allTextContents();
+      await expect(card).toContainText("チャレンジ失敗");
+      for (const k of "13") await page.keyboard.press(k);
+      await expect(seal).toHaveCount(0);
+      await page.keyboard.press("2");
+      const read = () =>
+        page.evaluate(
+          () => JSON.parse(localStorage.getItem("melslot.v1")!).s.hold,
+        );
+      expect((await read()).prize).toBeTruthy();
+      expect(!!(await read()).guaranteed).toBe(flag === "strong");
+      const check = async () => {
+        await expect(card).toBeVisible();
+        await expect(card.locator("span,b,strong,small")).toHaveText(script);
+        await expect(
+          page.locator("#stStory[data-step=v], #suspense:visible"),
+        ).toHaveCount(0);
+        if (flag === "replay") return expect(seal).toHaveCount(0);
+        await expect(seal).toHaveText("次回 V確定");
+        await expect(seal).toBeVisible();
+        expect(
+          await seal.evaluate((v) => {
+            const box = v.getBoundingClientRect();
+            const parent = v.parentElement!;
+            const lcd = parent.getBoundingClientRect();
+            return (
+              box.left > lcd.left + lcd.width * 0.6 &&
+              box.right <= lcd.right &&
+              box.top >= lcd.top &&
+              box.bottom < lcd.top + lcd.height * 0.25 &&
+              [...parent.querySelectorAll("span,b,strong,small")].every(
+                (el) => {
+                  const r = el.getBoundingClientRect();
+                  return r.right <= box.left || r.top >= box.bottom;
+                },
+              )
+            );
+          }),
+        ).toBe(true);
+      };
+      await check();
+      await page.locator(".lcd").screenshot({
+        path: info.outputPath("consecutive-" + flag + ".png"),
+        animations: "disabled",
+      });
+      await page.reload();
+      await check();
+      await page.click("#lowerPanel");
+      await expect(card).toHaveCount(0);
+      await expect(page.locator(".frame[data-chance]")).toHaveAttribute(
+        "data-reveal",
+        "align",
+      );
+      if (flag === "strong")
+        await expect(page.locator("#stStory[data-step=v] .st-v")).toHaveText(
+          "V確定",
+        );
+      else await expect(page.locator("#stStory")).toBeHidden();
+    },
+  );
+}

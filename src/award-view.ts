@@ -1,8 +1,4 @@
-import {
-  queueAwardFilm,
-  clearAwardFilm,
-  dismissAwardFilm,
-} from "./award-film.ts";
+import { queueAwardFilm, clearAwardFilm } from "./award-film.ts";
 import { playAwardSound } from "./audio.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
@@ -10,6 +6,7 @@ import type { GameState, Verdict } from "./engine/types.ts";
 import { asset } from "./files.ts";
 import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import { symbolSource } from "./symbols.ts";
+import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import "./styles/award-view.css";
 import "./styles/bonus-notice.css";
 import "./styles/bonus-order.css";
@@ -118,7 +115,6 @@ function showSevens(seven: Card["seven"]) {
 // text or its artwork. A slow or failed image keeps the live stage visible.
 let prepared: HTMLImageElement | undefined;
 let presented: Win | undefined;
-let fading: ReturnType<typeof setTimeout> | undefined;
 function prepare(win: Win) {
   const src = asset(awardCard(win).art + ".jpg");
   if (prepared?.getAttribute("src") === src) return;
@@ -127,9 +123,7 @@ function prepare(win: Win) {
   prepared.src = src;
 }
 function removeCard() {
-  clearTimeout(fading);
   clearAwardFilm();
-  delete award.dataset.leaving;
   delete award.dataset.confirmed;
   delete award.dataset.restored;
   award.hidden = true;
@@ -141,18 +135,6 @@ function removeCard() {
 export function cancelAwardView() {
   clearLightGuide();
   removeCard();
-}
-
-function dismissCard() {
-  presented = undefined;
-  if (
-    award.closest("[data-calm]") ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches
-  )
-    return removeCard();
-  dismissAwardFilm();
-  award.dataset.leaving = "";
-  fading = setTimeout(removeCard, 125);
 }
 
 export function lightAward(s: GameState, short = false) {
@@ -173,15 +155,11 @@ export function lightAward(s: GameState, short = false) {
 
 // This turn's artwork stays above the stage while the reels are live and
 // after settlement, even if a different verdict is already pending.
-export function showAward(s: GameState, active: boolean) {
+export function showAward(s: GameState, active: boolean, fresh = false) {
   const spin = s.spin;
-  const win =
-    s.bonusNotice ?? (!spin?.stopped.length ? spin?.verdict : undefined);
+  const win = playingResult(s);
   if (!active || !win?.won) {
-    if (presented) {
-      if (spin?.stopped.length === 1) dismissCard();
-      else removeCard();
-    }
+    if (presented) removeCard();
     if (s.verdict?.won) prepare(s.verdict);
     return;
   }
@@ -197,10 +175,8 @@ export function showAward(s: GameState, active: boolean) {
   const card = awardCard(win);
   const image = prepared!;
   award.toggleAttribute("data-confirmed", !!s.bonusNotice);
-  award.toggleAttribute(
-    "data-restored",
-    !!s.bonusNotice && (!spin || spin.stopped.length > 0),
-  );
+  award.toggleAttribute("data-restored", !fresh);
+  useVerdictStill(award, win);
   award.dataset.kind = win.kind;
   award.dataset.tone = card.color;
   award.dataset.awardClip = win.clip;
@@ -215,6 +191,7 @@ export function showAward(s: GameState, active: boolean) {
   else image.onload = reveal;
   award.hidden = false;
   if (
+    fresh &&
     spin &&
     !spin.stopped.length &&
     s.moviesMode === "all" &&

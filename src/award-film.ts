@@ -17,12 +17,6 @@ function stopFilm() {
   film.remove();
   film = undefined;
 }
-export function dismissAwardFilm() {
-  clearTimeout(pending);
-  if (!film) return;
-  film.pause();
-}
-
 export function clearAwardFilm() {
   stopFilm();
   document.removeEventListener("visibilitychange", stopFilm);

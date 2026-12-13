@@ -8,7 +8,7 @@
   isolation: isolate;
   pointer-events: none;
   overflow: hidden;
-  background: linear-gradient(transparent 24%, #25042e9c);
+  background: var(--outgoing, none) center / cover #11152e;
 }
 #awardArt[data-tone="aqua"] {
   --award-edge: #067987;
@@ -166,15 +166,16 @@
   font-size: 3.15cqw;
 }
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #awardArt:not([hidden]) {
+  main:not([data-calm]) #awardArt:not([hidden], [data-restored])::before,
+  main:not([data-calm]) #awardArt[data-confirmed]:not([data-restored]) > div {
     animation: awardFade 145ms ease-out;
   }
-  /* The confirmed card already fades as a whole. Sliding it would move
+  /* Sliding the confirmed card would move
      the headline into the live PUSH area during the opening frames. */
-  main:not([data-calm]) #awardArt:not([data-confirmed]) > div {
+  main:not([data-calm]) #awardArt:not([data-confirmed], [data-restored]) > div {
     animation: awardTitle 240ms cubic-bezier(0.2, 0.74, 0.3, 1);
   }
-  main:not([data-calm]) #awardArt > img {
+  main:not([data-calm]) #awardArt:not([data-restored]) > img {
     animation: awardStill 460ms ease-out;
   }
 }
@@ -192,7 +193,7 @@
 }
 @keyframes awardStill {
   from {
-    opacity: 0.48;
+    opacity: 0;
     scale: 1.035;
   }
 }
@@ -206,17 +207,6 @@
 .lcd #awardArt > video.ready {
   opacity: 1;
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #awardArt:not([hidden])[data-leaving] {
-    animation: awardOut 120ms ease-in both;
-  }
-}
-@keyframes awardOut {
-  to {
-    opacity: 0;
-  }
-}
-
 /* Stage placards for the festival. They keep the shamisen neck and the
    taiko rim above the title clear, even on a 320px-wide cabinet. */
 #awardArt:is([data-kind="extra"], [data-kind="upper"]) {

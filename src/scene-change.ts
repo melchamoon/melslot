@@ -30,7 +30,10 @@ function nextCut(s: GameState, held: boolean): Cut | undefined {
   const cue = practiceDisplay(s);
   if (cue && inPractice(cue)) {
     const course = cue.course!;
-    if (old.practice === String(course.target)) return undefined;
+    if (old.practice === String(course.target))
+      return screen.querySelector("#failure[data-continued]")
+        ? "next"
+        : undefined;
     if (course.target === 8 && !course.marks.length) return "practice";
     return "next";
   }

@@ -10,6 +10,8 @@ import { latest } from "./engine/results.ts";
 import { level, parts } from "./engine/rush.ts";
 import { asset } from "./files.ts";
 import { playLine } from "./play-lines.ts";
+import { showStory } from "./st-story-view.ts";
+import { playingResult, rememberVerdict } from "./verdict-still.ts";
 import { say } from "./portrait.ts";
 import { practiceDisplay } from "./engine/practice.ts";
 import { displayPractice } from "./practice-scene.ts";
@@ -30,7 +32,7 @@ function showRush(s: GameState, settled: GameState) {
   showGifts(settled, collecting && !settled.scene);
   $("skills").hidden = !active || collecting;
   meter.hidden = !active;
-  hold.hidden = !s.hold;
+  hold.hidden = !s.hold || !!s.hold.story;
   if (!active) return;
   element("i", meter).style.width = Math.min(100, s.points / 10) + "%";
   meter.classList.toggle("full", s.points >= 1000);
@@ -49,7 +51,7 @@ function showRush(s: GameState, settled: GameState) {
       el.setAttribute("aria-label", label);
     }
   }
-  if (s.hold) {
+  if (s.hold && !hold.hidden) {
     hold.textContent = "HOLD  ×" + s.hold.left;
     hold.dataset.left = String(s.hold.left);
   }
@@ -140,7 +142,7 @@ export function setScene(
   showAttack(s, aligning || !!settled.verdict);
   showDrive(s);
   showRecap(settled);
-  showPhrase(s);
+  showPhrase(s, !!playingResult(settled));
   const zone = gameZone(s);
   const { track, bpm } = musicPlan(s);
   cabinet.dataset.mode = s.mode;
@@ -150,6 +152,7 @@ export function setScene(
   if (cabinet.style.getPropertyValue("--beat") !== beatMs)
     cabinet.style.setProperty("--beat", beatMs);
   showRush(s, settled);
+  showStory(settled, aligning);
   cabinet.dataset.track = s.track;
   cabinet.dataset.upper = String(s.upper);
   displayPractice(cabinet, s);
@@ -162,25 +165,24 @@ export function setScene(
       : "";
   const location = place(s);
   cabinet.dataset.location = s.mode === "normal" ? location : "";
+  rememberVerdict(settled, screen);
   $("menu").classList.toggle("unread", hasUnread(s));
-  const judging =
-    !!settled.verdict ||
-    (!!settled.spin?.verdict && !settled.spin.stopped.length);
+  const judging = !!settled.verdict || !!playingResult(settled);
   showExchange(s, aligning || judging, settled);
   element(".mini", screen).textContent =
     !s.legend && (s.mode === "rush" || s.mode === "bonus")
       ? s.chain + "連　" + s.points + " pt"
       : "";
   const result = $("event");
-  const message = s.cue || judging ? "" : s.message;
+  const message = s.cue || judging || s.hold?.story ? "" : s.message;
   if (result.textContent !== message) result.textContent = message;
   result.classList.toggle("small", !!s.pay || s.replay);
 }
 
 const phrase = $("phrase");
-function showPhrase(s: GameState) {
+function showPhrase(s: GameState, covered: boolean) {
   const length = s.mode === "extra" ? 10 : s.mode === "cz" ? 8 : 0;
-  phrase.hidden = !length || !$("suspense").hidden;
+  phrase.hidden = covered || !length || !$("suspense").hidden;
   if (phrase.hidden) return;
   phrase.dataset.difficulty =
     length === 10 ? "extra" : s.high ? "high" : "normal";
@@ -211,8 +213,9 @@ function showRecap(s: GameState) {
       still.src = asset("assets/" + results[expected] + ".jpg");
     }
   }
-  const run = s.verdict ? null : latest(s);
-  const retry = !s.verdict && s.retry && !s.spin && s.mode === "normal";
+  const covered = s.verdict || playingResult(s);
+  const run = covered ? null : latest(s);
+  const retry = !covered && s.retry && !s.spin && s.mode === "normal";
   recap.hidden = !(run || retry);
   if (recap.hidden) {
     recap.removeAttribute("data-id");

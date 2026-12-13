@@ -1,6 +1,7 @@
 import type { GameState, Role, Spin } from "./types.ts";
 import { isBonus } from "./rules.ts";
 import { alignsReels } from "./verdict.ts";
+import { enteringStory } from "./hold-story.ts";
 
 // Physical order from the top of the guide (20) to the bottom (01).
 // A downward movement brings the preceding index to the centre.
@@ -155,12 +156,13 @@ export function revealPositions() {
   return [7, 2, 7];
 }
 
-// The same alignment starts every CZ or bonus win. The stored wager and
-// the stop clock begin from those same flowers, including after a reload.
+// A CZ or bonus win and the first ST story lever share the same line.
+// The stop clock starts from those same flowers, including after a reload.
 export function beginReels(s: GameState) {
   const verdict = s.verdict;
+  const story = enteringStory(s);
   s.verdict = null;
-  if (alignsReels(verdict)) {
+  if (alignsReels(verdict) || story) {
     s.positions = revealPositions();
     s.centers = s.positions.map((p, i) => symbolAt(i, p));
   }

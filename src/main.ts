@@ -10,8 +10,9 @@ import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { practiceDisplay } from "./engine/practice.ts";
 import { payoutCue, signalFor } from "./engine/signal.ts";
 import { alignsReels } from "./engine/verdict.ts";
+import { enteringStory } from "./engine/hold-story.ts";
 import { clearLightGuide } from "./light-guide.ts";
-import type { Snapshot } from "./engine/types.ts";
+import type { Snapshot, Verdict } from "./engine/types.ts";
 import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
 import { stageFilm } from "./stage-film.ts";
 import { showDemo } from "./opening.ts";
@@ -63,6 +64,7 @@ import { initial, maxBet, start, stop, broke, borrow } from "./engine/game.ts";
 
 let s = initial(),
   sound = true,
+  liveVerdict: Verdict | undefined,
   autoTimer: ReturnType<typeof setTimeout>;
 
 // Input handlers must be ready when the initial document finishes loading.
@@ -222,18 +224,23 @@ function update() {
   showSuspense(s, reveal.active, automatic());
   const lock = showMotion(view, reveal.active);
   setScene(view, reveal.active, s, automatic());
-  showFailure(s);
-  showAward(s, !reveal.active && !showing() && !s.bonusResult);
+  // Only this lever can start the result's introduction. Loading an
+  // unstopped spin restores its card without restarting the film.
+  const active = !reveal.active && !showing() && !s.bonusResult;
+  const fresh = active && !!liveVerdict && liveVerdict === s.spin?.verdict;
+  showFailure(s, fresh);
+  showAward(s, active, fresh);
+  if (fresh) liveVerdict = undefined;
   showBonusResult(s, !showing());
   stageFilm(
     view,
     showing() ||
       !!s.bonusNotice ||
       !!s.bonusResult ||
+      !!s.resultNotice ||
       $("panel").open ||
       !$("recap").hidden ||
-      speed > 1 ||
-      (s.spin?.verdict?.won && !s.spin.stopped.length) === true,
+      speed > 1,
   );
   paintStops(s, stops, reveal.active || blockingMovie());
   if (!reveal.active)
@@ -276,6 +283,8 @@ function play() {
     return;
   }
   const notice = s.bonusNotice;
+  const result = s.resultNotice;
+  const story = enteringStory(s);
   const from = s.positions.slice();
   const held = s.scene;
   const previous = held || s.bonusResult ? s.lastClip : "";
@@ -285,14 +294,24 @@ function play() {
   delete s.scene;
   clearSceneChange();
   stopCabinetSamples();
-  cancelAwardView();
   strikeLever();
   if (!auto) feedback(s, "lever");
   // The lever has already drawn (and paid for) exactly one game.
   // Animation, skip and reload all lead to the same saved reel positions.
   const verdict = s.spin?.verdict;
+  liveVerdict = verdict;
+  const chance =
+    !verdict && !!story && s.hold?.story === story && s.mode === "rush";
+  // A settled result stays visible through BET and credit. Only an
+  // accepted lever may dissolve it into the next playable frame.
+  const film = finale || !!introClip(s, previous);
+  const change =
+    !auto && !notice && !chance && !verdict
+      ? captureSceneChange(s, film, !!held || !!result)
+      : undefined;
+  cancelAwardView();
   const align =
-    alignsReels(verdict) &&
+    (chance || alignsReels(verdict)) &&
     s.moviesMode !== "off" &&
     !reduce.matches &&
     (debug?.speed() ?? 1) === 1;
@@ -302,13 +321,20 @@ function play() {
   const signal = signalFor(s);
   if (signal) chime(signal);
   else lever();
+  if (chance) {
+    // The ST introduction never announces a result, even for a held V.
+    if (align) reveal.start(from, "chance");
+    update();
+    return;
+  }
   if (verdict?.won) {
     if (auto)
       debug?.auto.result(
         { ...s, lastClip: verdict.clip },
         debug.preferences.autoPause,
       );
-    if (align) reveal.start(from, verdict.clip === "session");
+    if (align)
+      reveal.start(from, verdict.clip === "session" ? "session" : "bonus");
     if (!reveal.active) bonusSound(true);
     if (align && !reveal.active) {
       delete s.scene;
@@ -319,14 +345,11 @@ function play() {
       lightAward(s, true);
     return;
   }
-  if (verdict && !verdict.continued) {
+  if (verdict) {
     // The failure card owns this cut. Never cover it with another transition.
     update();
     return;
   }
-  const film = finale || !!introClip(s, previous);
-  const change =
-    !auto && !notice ? captureSceneChange(s, film, !!held) : undefined;
   if (finale && s.moviesMode !== "off")
     playMovie("finale", resume, { rolling: true });
   else playPracticeIntro(s, previous, resume);
@@ -379,7 +402,11 @@ function halt(i: number) {
     if (before) holdScene(s, before);
     bonusSound(true);
     const clip =
-      s.bonusResult || s.bonusNotice || s.verdict || deferredMovie(s.lastClip)
+      s.bonusResult ||
+      s.bonusNotice ||
+      s.resultNotice ||
+      s.verdict ||
+      deferredMovie(s.lastClip)
         ? ""
         : s.lastClip;
     syncSound(sound, s);

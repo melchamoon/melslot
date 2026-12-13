@@ -1,5 +1,6 @@
 import { inPractice } from "./practice.ts";
 import { isBonus } from "./rules.ts";
+import { isHoldStory } from "./hold-story.ts";
 import type { BonusNotice, Clip, GameState, Spin, Verdict } from "./types.ts";
 
 type Win = Extract<Verdict, { won: true }>;
@@ -61,6 +62,7 @@ export function winningVerdict(s: GameState): Win | null {
 export function settleVerdict(
   s: GameState,
   kind: Contest | null,
+  stamp: boolean,
 ): Verdict | null {
   const won = winningVerdict(s);
   if (won || !kind) return won;
@@ -71,6 +73,7 @@ export function settleVerdict(
   )
     return { won: false, kind, continued: true };
   if (kind !== "hold" && s.mode !== "normal") return null;
+  if (kind === "song" && stamp) return { won: false, kind, stamp: true };
   return { won: false, kind };
 }
 
@@ -80,12 +83,22 @@ function readVerdict(value: Verdict | null | undefined): Verdict | null {
   if (!value || typeof value.kind !== "string") return null;
   const { kind, won } = value;
   if (typeof won !== "boolean") return null;
+  if (!won && kind === "hold" && isHoldStory(value.story))
+    return { won, kind, story: value.story };
+  if (!won && kind === "song") {
+    if (value.continued === true) return { won, kind, continued: true };
+    if (value.stamp === true) return { won, kind, stamp: true };
+  }
   if (!won && ["song", "cz", "high", "extra", "hold"].includes(kind))
-    return kind === "song" && value.continued === true
-      ? { won, kind, continued: true }
-      : { won, kind };
+    return { won, kind };
   if (!won || typeof value.clip !== "string") return null;
-  return checkedAward(kind, value.clip);
+  const win = checkedAward(kind, value.clip);
+  if (win && isBonus(kind) && isHoldStory(value.story)) {
+    win.story = value.story;
+    if (win.story === "unison" && value.guaranteed === true)
+      win.guaranteed = true;
+  }
+  return win;
 }
 
 // Migrate only an unconsumed cue for the same prize. Older releases also
@@ -97,15 +110,25 @@ function oldTarget({ kind }: Win) {
   return "session";
 }
 
+// Only an accepted lever replaces the displayed result. A pending verdict
+// from the next settlement may coexist with it, even for back-to-back wins.
+export function showVerdict(s: GameState, active: Verdict | null) {
+  const bonus = isBonusNotice(active);
+  s.bonusNotice = bonus ? active : null;
+  s.resultNotice = bonus ? null : active;
+}
+
 export function restoreVerdict(s: GameState, saved: GameState) {
-  // An in-flight result is authoritative, including saves from before
-  // the notice field existed. After settlement only the saved notice
-  // identifies the old award: the mode and next verdict may have changed.
-  const active = readVerdict(
-    saved.spin ? saved.spin.verdict : saved.bonusNotice,
-  );
-  s.bonusNotice =
-    (saved.spin || s.games) && isBonusNotice(active) ? active : null;
+  // In-flight saves (including older versions) already have the result.
+  // Settled cards are independent of the new mode and any pending verdict.
+  const active = readVerdict(saved.spin?.verdict);
+  if (saved.spin) showVerdict(s, active);
+  else {
+    const bonus = readVerdict(saved.bonusNotice);
+    const result = readVerdict(saved.resultNotice);
+    s.bonusNotice = s.games && isBonusNotice(bonus) ? bonus : null;
+    s.resultNotice = s.games && !isBonusNotice(result) ? result : null;
+  }
   const pending = readVerdict(s.verdict);
   s.verdict = null;
   if (saved.spin) {
@@ -124,7 +147,7 @@ export function restoreVerdict(s: GameState, saved: GameState) {
         win.clip === pending.clip) ||
       (!("verdict" in saved) && alignsReels(win) && old === oldTarget(win))
     )
-      s.verdict = win;
+      s.verdict = pending?.won ? pending : win;
     return;
   }
   if (

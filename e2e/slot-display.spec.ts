@@ -58,6 +58,12 @@ test("押し順と各ステージの進捗を保ち、回転中の液晶には�
     state.moviesMode = "off";
     start(state, flag, () => 0.9);
     for (const i of [0, 1, 2]) stop(state, i);
+    // The first session turn belongs to the entry card. Its progress
+    // rail is visible from the next accepted lever.
+    if (flag === "cz") {
+      start(state, "miss", () => 0.9);
+      for (const i of [0, 1, 2]) stop(state, i);
+    }
     start(state, "bell", () => 0.7);
     const order = state.spin!.nav ?? [0, 1, 2];
     await page.evaluate((s) => {

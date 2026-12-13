@@ -85,15 +85,46 @@ for (const [flag, tone, title] of [
       await page.getByLabel("右リール停止").click();
       await expect(page.locator(".spinning")).toHaveCount(2);
       const award = page.locator("#awardArt");
-      await expect(award).toBeVisible({ visible: flag === "blue" });
+      await expect(award).toBeVisible();
       await expect(page.locator("#attack")).toBeHidden();
       await expect(page.locator("#games")).toHaveText("1");
       await page.reload();
-      await expect(award).toBeVisible({ visible: flag === "blue" });
+      await expect(award).toBeVisible();
       await expect(page.locator(".spinning")).toHaveCount(2);
     },
   );
 }
+test("第1停止前の再読込でも、成功画だけ復元し専用映像と導光板は再生しない", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await setup(page, "cz");
+  await forceNext(page, "miss");
+  await acceptAward(page);
+  const card = page.locator('#awardArt[data-kind="cz"]');
+  await expect(card.locator("video.ready")).toHaveCount(1);
+  const read = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  const selected = await read();
+  await page.reload();
+  await expect(card).toBeVisible();
+  await expect(card).toHaveAttribute("data-restored", "");
+  await page.waitForTimeout(1670);
+  await expect(
+    page.locator("#awardArt video,.light-guide,.frame[data-reveal]"),
+  ).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  expect(await read()).toMatchObject({
+    games: selected.games,
+    coins: selected.coins,
+    totalIn: selected.totalIn,
+    spin: selected.spin,
+  });
+  await page.keyboard.press("3");
+  await expect(card).toBeVisible();
+  await expect(page.locator(".spinning")).toHaveCount(2);
+});
+
 test("軽量・オフ・動き抑制では成功絵から動画を読まない", async ({ page }) => {
   const movies: string[] = [];
   page.on("request", (r) => {
@@ -197,9 +228,14 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
     path: "test-results/" + info.project.name + "/wagakki-entry.png",
   });
   for (const key of "123") await page.keyboard.press(key);
-  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(award).toBeVisible();
+  await expect(award.locator("b")).toHaveText("和楽器セッション");
+  await expect(page.locator("#suspense")).toBeHidden();
   await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
   await page.reload();
+  await expect(award).toBeVisible();
+  await expect(award.locator("b")).toHaveText("和楽器セッション");
+  await expect(award.locator("video")).toHaveCount(0);
   await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
@@ -216,7 +252,14 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
   });
   await page.keyboard.press("3");
   await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(award).toBeVisible();
+  await page.keyboard.press("2");
+  await page.keyboard.press("1");
+  await expect(award).toBeVisible();
+  await forceNext(page, "miss");
+  await page.click("#lowerPanel");
   await expect(award).toBeHidden();
+  await expect(page.locator(".spinning")).toHaveCount(3);
   expect(films.some((url) => /wagakki[.]mp4$/.test(url))).toBe(true);
   expect(films.filter((url) => !url.endsWith("/wagakki.mp4"))).toEqual([]);
 });

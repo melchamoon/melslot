@@ -1,3 +1,5 @@
+import { playingResult } from "./verdict-still.ts";
+import { stories } from "./st-story.ts";
 import { $, element } from "./dom.ts";
 import { inPractice } from "./engine/practice.ts";
 import type { GameState } from "./engine/types.ts";
@@ -14,6 +16,8 @@ function question(s: GameState) {
   if (old?.cue && !inPractice(old.cue)) return "最後の一音は…!?";
   if (old?.mode === "extra") return "響き合うか…!?";
   if (old?.mode === "cz") return "音は重なるか…!?";
+  if (old?.story)
+    return old.guaranteed ? "最高の一音を、今！" : stories[old.story].question;
   if (old?.phase === "st") return "声は届くか…!?";
   return "つながるか…!?";
 }
@@ -22,7 +26,7 @@ export function showSuspense(s: GameState, aligning: boolean, auto = false) {
   previous = s;
   if (
     s.bonusResult ||
-    (s.bonusNotice && !aligning) ||
+    (playingResult(s) && !aligning) ||
     (!s.verdict && !(aligning && s.spin?.verdict))
   ) {
     card.hidden = true;

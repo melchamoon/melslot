@@ -1,0 +1,139 @@
+/* The LCD underneath keeps its full bleed still. Only the artwork moves,
+   so the location, count, speech, stop order and progress rails stay put. */
+.lcd[data-stage-pan] #backdrop:not(:has(.st-scenes)) {
+  background: inherit;
+  animation: var(--drift) ease-in-out -3s alternate infinite;
+  animation-play-state: var(--stage-play, running);
+}
+[data-zone="chance"] .lcd[data-stage-pan] #backdrop {
+  --drift: backstage-pair 10s;
+  transform-origin: 51% 42%;
+}
+[data-practice="8"] .lcd[data-stage-pan] #backdrop {
+  --drift: practice-drum 11s;
+  transform-origin: 67% 38%;
+}
+[data-practice="16"] .lcd[data-stage-pan] #backdrop {
+  --drift: practice-frets 12s;
+  transform-origin: 67% 30%;
+}
+[data-zone="cz"] .lcd[data-stage-pan] #backdrop {
+  --drift: session-pair 13s;
+  transform-origin: 50% 42%;
+}
+[data-zone="at"][data-track="drum"] .lcd[data-stage-pan] #backdrop {
+  --drift: red-stage 13s;
+  transform-origin: 67% 35%;
+}
+[data-zone="at"][data-track="guitar"] .lcd[data-stage-pan] #backdrop {
+  --drift: blue-stage 14s;
+  transform-origin: 63% 29%;
+}
+
+/* Ease from the pad to her eyes, then pull back along the guitar neck. */
+@keyframes practice-drum {
+  from {
+    transform: translate(0.3%, 0.35%) scale(1.014);
+  }
+  to {
+    transform: translate(-2.05%, -0.65%) scale(1.084);
+  }
+}
+@keyframes practice-frets {
+  from {
+    transform: translate(-2.16%, 0.7%) scale(1.078);
+  }
+  to {
+    transform: translate(0.55%, -0.25%) scale(1.016);
+  }
+}
+
+/* Pass the focus between two players without cropping the right ponytail. */
+@keyframes backstage-pair {
+  from {
+    transform: translate(1.23%, 0.6%) scale(1.034);
+  }
+  to {
+    transform: translate(-2%, -0.8%) scale(1.054);
+  }
+}
+@keyframes session-pair {
+  from {
+    transform: translate(1.45%, -0.3%) scale(1.04);
+  }
+  54% {
+    transform: translate(0, 0.4%) scale(1.022);
+  }
+  to {
+    transform: translate(-1.9%, -0.6%) scale(1.059);
+  }
+}
+
+/* Keep the raised stick and the guitarist's outstretched left hand in view. */
+@keyframes red-stage {
+  from {
+    transform: translate(0.5%, -0.28%) scale(1.015);
+  }
+  to {
+    transform: translate(-2.2%, 0.84%) scale(1.08);
+  }
+}
+@keyframes blue-stage {
+  from {
+    transform: translate(-2.05%, 0.6%) scale(1.072);
+  }
+  to {
+    transform: translate(0.5%, -0.21%) scale(1.019);
+  }
+}
+
+/* Interpolate the extra lens travel back to zero as the authored final
+   close-up lands. Keep its framing for the suspense and the result card. */
+@property --story-lens {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+.lcd[data-stage-pan] #stStory {
+  transition: --story-lens 960ms ease-in-out;
+}
+.lcd[data-stage-pan]
+  #stStory:is(
+    [data-step="1"],
+    [data-step="2"],
+    [data-step="3"],
+    [data-step="4"]
+  ) {
+  --story-lens: var(--story-near, 1.022);
+}
+#stStory[data-story="count"] {
+  --story-near: 1.007;
+  --story-time: 4.7s;
+}
+#stStory[data-story="answer"] {
+  --story-time: 5.3s;
+}
+#stStory[data-story="unison"] {
+  --story-time: 6.1s;
+  --story-near: 1.016;
+}
+.lcd[data-stage-pan]
+  #stStory:not([hidden], [data-step="win"], [data-step="miss"], [data-step="v"])
+  > img.ready {
+  animation: story-focus var(--story-time) ease-in-out -1.4s alternate infinite;
+  animation-play-state: var(--stage-play, running);
+}
+@keyframes story-focus {
+  from {
+    scale: 1;
+    filter: brightness(0.975);
+  }
+  to {
+    scale: var(--story-lens);
+    filter: brightness(1.055);
+  }
+}
+main[inert] .lcd,
+.lcd[data-stage-pan="paused"] {
+  --stage-play: paused;
+}

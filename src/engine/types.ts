@@ -6,13 +6,23 @@ import type { amounts, flags, roles } from "./rules.ts";
 import type { emptyMeter } from "./counters.ts";
 
 export type Role = keyof typeof roles;
+export type HoldStory = "count" | "answer" | "unison";
 export type Verdict =
   | {
       won: true;
+      story?: HoldStory;
+      guaranteed?: true;
       kind: Party | "opening" | "upper" | Bonus | "legend";
       clip: Clip;
     }
-  | { won: false; kind: Party | "song" | "hold"; continued?: boolean };
+  | {
+      won: false;
+      story?: HoldStory;
+      guaranteed?: true;
+      kind: Party | "song" | "hold";
+      continued?: boolean;
+      stamp?: true;
+    };
 export type Bonus = keyof typeof amounts;
 export type BonusNotice = Extract<Verdict, { won: true }> & {
   kind: "opening" | Bonus | "legend";
@@ -72,7 +82,11 @@ export interface Attack {
   notes: number[];
 }
 export interface Hold {
-  left: 1 | 2;
+  story?: HoldStory;
+  guaranteed?: true;
+  middle?: true;
+  total?: 2 | 3 | 4 | 5;
+  left: 1 | 2 | 3 | 4 | 5;
   prize: Exclude<Bonus, "premium"> | "";
   part: number;
 }
@@ -188,6 +202,9 @@ export interface Preferences {
   scrollRate: number;
 }
 export interface SceneHold {
+  storyLevel?: 1 | 2 | 3 | 4;
+  story?: HoldStory;
+  guaranteed?: true;
   readout?: Readout;
   mode: Mode;
   phase: GameState["phase"];
@@ -220,6 +237,7 @@ export interface GameState extends Preferences {
   verdict: Verdict | null;
   // The previous result remains visible through settlement, even when
   // the next award is already pending in verdict.
+  resultNotice: Verdict | null;
   bonusNotice: BonusNotice | null;
   bonusProgress: BonusResult | null;
   bonusResult: BonusResult | null;

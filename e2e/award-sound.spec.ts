@@ -110,6 +110,42 @@ test("CZ3種は同じ12粒の高音を一度だけ鳴らし、スキップで止
     await reset(page);
   }
 });
+test("突入札を消さずに音を切り替え、停止・メニュー・復元で当選音を繰り返さない", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.99;
+  });
+  await page.reload();
+  await forceNext(page, "cz");
+  await round(page);
+  await page.click("#lowerPanel");
+  const card = page.locator('#awardArt[data-kind="cz"]');
+  await expect(card).toBeVisible();
+  await expect(page.locator("main")).toHaveAttribute("data-music", "cz");
+  await page.keyboard.press("3");
+  for (const enabled of [false, true]) {
+    await page.click("#sound");
+    await expect(page.locator("#sound")).toHaveAttribute(
+      "aria-pressed",
+      String(enabled),
+    );
+    await expect(card).toBeVisible();
+  }
+  await page.click("#menu");
+  await page.click("#ok");
+  for (const key of "21") await page.keyboard.press(key);
+  await expect(card).toBeVisible();
+  expect(await read(page)).toMatchObject({ ...silence, session: 12 });
+  await page.reload();
+  await expect(card).toBeVisible();
+  await page.click("#lowerPanel");
+  await expect(card).toBeHidden();
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator("main")).toHaveAttribute("data-music", "cz");
+  expect(await read(page)).toEqual(silence);
+});
+
 for (const [view, label] of [
   ["normal", "通常"],
   ["major", "軽量"],

@@ -167,6 +167,10 @@ test("CZの1G目から開始、当該Gだけ外す、最終G失敗と上位最�
   await page.reload();
   await play(page);
   expect((await read(page)).s.mode).toBe("normal");
+  await forceNext(page, "miss");
+  await play(page);
+  await expect(page.locator("#failure b")).toHaveText("セッション失敗");
+  await expect(page.locator("#phrase")).toBeHidden();
   await forceDetails(page, "extra", { result: "revive" });
   await page.click("#lowerPanel");
   await expect(page.locator("#count")).toHaveText("残り 1 G");

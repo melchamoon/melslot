@@ -1,3 +1,4 @@
+import { withStory } from "./hold-story.ts";
 import type {
   Role,
   Hold,
@@ -49,10 +50,14 @@ type Trigger = keyof typeof conversion;
 function isTrigger(role: Role): role is Trigger {
   return Object.hasOwn(conversion, role);
 }
+const previous = { 2: 1, 3: 2, 4: 3, 5: 4 } as const;
 function follow(s: GameState, hold: Hold, role: Role, rng: Random): RushDraw {
-  const { left, prize, part } = hold;
+  const { left, prize } = hold;
   let result = prize;
-  if (isTrigger(role)) {
+  const middle = role === "middleCherry";
+  if (middle) {
+    if (!prize || prize === "bonus") result = "double";
+  } else if (isTrigger(role)) {
     const rates = conversion[role];
     if (!prize) {
       if (rng() < rates.win[level(s, rates.part)]) result = drawBonus(s, rng());
@@ -63,7 +68,15 @@ function follow(s: GameState, hold: Hold, role: Role, rng: Random): RushDraw {
   const up = result !== prize;
   return left === 1
     ? { event: result, final: true, up }
-    : { hold: { left: 1, prize: result, part }, up };
+    : {
+        hold: {
+          ...hold,
+          left: previous[left],
+          prize: result,
+          ...(middle ? { middle: true } : {}),
+        },
+        up,
+      };
 }
 export function rushDraw(
   s: GameState,
@@ -71,13 +84,39 @@ export function rushDraw(
   rng: Random,
 ): RushDraw | null {
   if (s.hold) return follow(s, s.hold, role, rng);
+  const st = s.phase === "st";
+  if (st && role === "middleCherry")
+    return {
+      hold: withStory(s, {
+        left: 2,
+        prize: "double",
+        part: 1,
+        middle: true,
+        guaranteed: true,
+      }),
+    };
   if (!isTrigger(role)) return null;
   const { part, win, display } = conversion[role];
   const lv = level(s, part);
   const roll = rng();
-  if (!lv && roll >= display) return null;
-  const prize = roll < win[lv] ? drawBonus(s, rng()) : "";
-  return { hold: { left: 2, prize, part } };
+  const chance = win[lv];
+  // ST gates the same conversion draw without shrinking its prize interval.
+  const enter = st
+    ? chance === 1
+      ? 1
+      : role === "replay"
+        ? 0.5
+        : 0.8
+    : lv
+      ? 1
+      : display;
+  if (roll >= enter) return null;
+  const prize = roll < chance ? drawBonus(s, rng()) : "";
+  const hold: Hold = { left: 2, prize, part };
+  if (!st) return { hold };
+  if (chance === 1) hold.guaranteed = true;
+  const residual = prize ? roll / chance : (roll - chance) / (enter - chance);
+  return { hold: withStory(s, hold, residual) };
 }
 
 export function settleHold(s: GameState, draw: RushDraw | null) {
@@ -86,9 +125,10 @@ export function settleHold(s: GameState, draw: RushDraw | null) {
     if (draw?.final && !draw.event) s.message = "次のフレーズへ";
     return false;
   }
+  if (s.phase === "st" && !draw.hold.total) s.hold = withStory(s, draw.hold);
   s.message = draw.up
     ? "アレンジ成功！"
-    : draw.hold.left === 2
+    : draw.hold.left > 1
       ? "音をつないで！"
       : "ラスト、つなげて！";
   return true;

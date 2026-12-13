@@ -63,7 +63,7 @@ test("8小節の最終音からMAX BET・再読込まで当落を保留し、レ
   await page.keyboard.press("Space");
   await expect(page.locator("#recap")).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(page.locator("#failure b")).toHaveText("セッション失敗");
+  await expect(page.locator("#failure b")).toHaveText("超セッション失敗");
   await expect(page.locator("#failure strong")).toHaveText("通常ステージへ");
   await expect(page.locator("#failure")).not.toContainText("RETRY");
   await page.screenshot({
@@ -78,9 +78,41 @@ test("8小節の最終音からMAX BET・再読込まで当落を保留し、レ
     spin: { stopped: [], verdict: { won: false, kind: "high" } },
   });
   await page.reload();
-  await expect(page.locator("#failure b")).toHaveText("セッション失敗");
+  await expect(page.locator("#failure b")).toHaveText("超セッション失敗");
   await page.click(".stops button:last-child");
-  await expect(page.locator("#failure")).toHaveCount(0);
+  const failure = page.locator("#failure");
+  await expect(failure).toBeVisible();
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  for (const key of "21") await page.keyboard.press(key);
+  const settled = await read();
+  expect(settled).toMatchObject({
+    games: 10,
+    spin: null,
+    resultNotice: { won: false, kind: "high" },
+  });
+  await page.click("#menu");
+  await page.click("#ok");
+  await expect(failure).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "lever",
+  );
+  await page.reload();
+  await expect(failure).toBeVisible();
+  await expect(failure.locator("b")).toHaveText("超セッション失敗");
+  const bet = await read();
+  expect(bet.bet).toBe(true);
+  expect(bet.coins).toBe(settled.coins - 3);
+  await page.keyboard.press("Space");
+  await expect(failure).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  expect(await read()).toMatchObject({
+    games: 10,
+    coins: bet.coins,
+    resultNotice: null,
+  });
+  await page.keyboard.press("1");
   await expect(page.locator(".spinning")).toHaveCount(2);
 });
 test("ライブリザルトの表示と復元、履歴", async ({ page }, testInfo) => {

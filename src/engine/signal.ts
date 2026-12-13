@@ -16,7 +16,7 @@ export function signalFor(s: GameState) {
     isBonus(event) ||
     ["cz", "high", "extra", "at", "top", "legend", "finale"].includes(event);
   const phrase = !s.cue && !!spin.cue;
-  const hold = !s.hold && spin.rush?.hold?.left === 2;
+  const hold = !s.hold && !!spin.rush?.hold;
   if (win || phrase || hold || event === "hold" || event === "prelude")
     return "headsUp";
   return "";

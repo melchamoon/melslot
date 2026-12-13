@@ -11,6 +11,7 @@ import type {
   Levels,
 } from "./engine/types.ts";
 import { restoreScene } from "./scene-view.ts";
+import { validStory, restoreStory } from "./engine/hold-story.ts";
 import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
 import { validLegendRoll, validLegend } from "./engine/legend.ts";
@@ -53,7 +54,7 @@ const record = (value: unknown) =>
 function validHold(hold?: Hold | null) {
   return (
     !hold ||
-    ([1, 2].includes(hold.left) &&
+    (validStory(hold) &&
       [-1, 0, 1, 2, 3].includes(hold.part) &&
       ["", "bonus", "double", "blue", "episode"].includes(hold.prize))
   );
@@ -437,6 +438,7 @@ function normalize(saved: Snapshot): Snapshot {
     s.mode === "rush" &&
     s.upper &&
     s.left === 50;
+  restoreStory(s);
   restoreEarnedV(s);
   restoreBonus(s, saved.s);
   restoreScene(s, saved.s.scene);

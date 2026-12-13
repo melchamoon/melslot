@@ -138,6 +138,7 @@ test("視差効果を抑えた端末、軽量設定、演出オフ、前兆で�
   await expect(deck).toHaveCSS("animation-name", "after-school");
   await page.click("#lowerPanel");
   await expect(page.locator("main")).toHaveAttribute("data-zone", "chance");
-  await expect(deck).toHaveCSS("animation-name", "none");
-  await expect(deck).toHaveCSS("background-image", "none");
+  await expect(deck).not.toHaveAttribute("data-camera");
+  await expect(deck).toHaveCSS("animation-name", "practice-drum");
+  await expect(deck).toHaveCSS("background-image", /practice[.]jpg/);
 });

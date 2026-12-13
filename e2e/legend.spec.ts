@@ -29,6 +29,12 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await expect(page.locator("#drive")).toBeVisible();
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator("#count")).toHaveText("残り 7 G");
+  // The opening award covers its entire spin, including the first extension.
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await expect(page.locator("#event")).toBeEmpty();
+  await spin(page, "strong");
+  await expect(page.locator("#awardArt")).toBeHidden();
+  await expect(page.locator("#count")).toHaveText("残り 7 G");
   await expect(page.locator("#event")).toHaveText(/延長！\s*＋[0-9]+枚！/);
   await expect(page.locator("#event")).not.toContainText(/[0-9]+\s*G/);
   await page.waitForTimeout(425);
@@ -50,7 +56,8 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   const state = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
   const saved = await state();
-  expect(saved.left).toBeGreaterThanOrEqual(650);
+  // Two extended strong hits (300 each) and seven settled notes (50 each).
+  expect(saved.left).toBeGreaterThanOrEqual(950);
   await page.reload();
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await forceNext(page, "bell");

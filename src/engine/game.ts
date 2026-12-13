@@ -27,7 +27,7 @@ import {
   homeCenters,
 } from "./reels.ts";
 import { defaultSetting, roles, isBonus, isRole, isFlag } from "./rules.ts";
-import { finalContest, isBonusNotice, settleVerdict } from "./verdict.ts";
+import { finalContest, showVerdict, settleVerdict } from "./verdict.ts";
 import { activeBonus, settleBonus } from "./bonus-result.ts";
 import { settle, finishLegacyDraw } from "./settlement.ts";
 export { roles, flags, symbols } from "./rules.ts";
@@ -51,6 +51,7 @@ export function initial(): GameState {
     positions: homePositions.slice(),
     lastRole: "",
     verdict: null,
+    resultNotice: null,
     bonusNotice: null,
     bonusProgress: null,
     bonusResult: null,
@@ -190,7 +191,7 @@ export function start(
   s.lastRole = "";
   const verdict = beginReels(s);
   s.bonusResult = null;
-  s.bonusNotice = isBonusNotice(verdict) ? verdict : null;
+  showVerdict(s, verdict);
   if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
   if (force || czPreset) s.forced++;
   let revive = false;
@@ -215,7 +216,11 @@ export function start(
     }
     role =
       force === "common" ? "bell" : force === "reverse" ? "chance" : "miss";
-  } else if (role === "middleCherry") event = cherryAward(s, rng);
+  } else if (
+    role === "middleCherry" &&
+    !(s.mode === "rush" && s.phase === "st")
+  )
+    event = cherryAward(s, rng);
   else if (isBonus(role)) event = role;
   else if (s.mode === "rush") {
     rush = rushDraw(s, role, rng);
@@ -256,7 +261,13 @@ export function start(
     nav,
     track,
     rush: rush ?? null,
-    attack: soloFor(event, force, rng, role, () => draw("bonus", rng())),
+    attack: soloFor(
+      event,
+      force,
+      rng,
+      rush?.final && s.hold?.middle ? "middleCherry" : role,
+      () => draw("bonus", rng()),
+    ),
     points:
       s.mode === "bonus" &&
       !currentLegend(s) &&
@@ -324,9 +335,19 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   s.games++;
   const result = beforeStop(s, spin);
   const contest = finalContest(s, spin);
+  const stamp = contest === "song" && !!s.cue?.card && spin.stamps === 0;
+  const challenge = spin.rush?.final && s.phase === "st" ? s.hold : null;
   const bonus = activeBonus(s);
   settle(s, spin);
-  s.verdict = settleVerdict(s, contest);
+  s.verdict = settleVerdict(s, contest, stamp);
+  if (
+    challenge?.story &&
+    s.verdict &&
+    (s.verdict.won ? isBonus(s.verdict.kind) : s.verdict.kind === "hold")
+  ) {
+    s.verdict.story = challenge.story;
+    if (challenge.guaranteed) s.verdict.guaranteed = true;
+  }
   settleBonus(s, spin, bonus);
   afterStop(s, result);
   if (s.lastClip) s.movies[s.lastClip] = (s.movies[s.lastClip] || 0) + 1;

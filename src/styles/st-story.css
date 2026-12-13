@@ -1,0 +1,354 @@
+/* The story occupies the LCD only. A single pane stays put through stops,
+   menu redraws, and the gesture that releases the real reels. */
+#stStory:not([hidden]) {
+  --accent: #71d5ff;
+  --deeper: #123e99;
+  --pulse: var(--st-rim, #ffc94d);
+  --spot: 46%;
+  --energy: 0.6;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: none;
+  font-weight: 900;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #090f2780, #090f2717);
+}
+#stStory[data-story="answer"] {
+  --accent: #a4ffd9;
+  --deeper: #00634a;
+  --spot: 72%;
+}
+#stStory[data-story="unison"] {
+  --accent: #ffdc8f;
+  --deeper: #ad192c;
+  --spot: 50%;
+}
+/* A separate, unclipped outline follows the completed beats, not the
+   initial story rank. The final beat and the question hold the same colour. */
+.lcd[data-st-level="1"] {
+  --st-rim: #299cff;
+}
+.lcd[data-st-level="2"] {
+  --st-rim: #ffe142;
+}
+.lcd[data-st-level="3"] {
+  --st-rim: #31ed8d;
+}
+.lcd[data-st-level="4"] {
+  --st-rim: #ff354e;
+}
+.lcd[data-st-level]::after {
+  z-index: 5;
+  border: 1.08cqw solid var(--st-rim);
+  box-shadow:
+    inset 0 0 0 0.23cqw #ffffeacc,
+    inset 0 0 1.9cqw var(--st-rim),
+    inset 0 0 0.52cqw white;
+}
+.lcd[data-st-level="2"] #stStory {
+  --energy: 0.74;
+}
+.lcd[data-st-level="3"] #stStory {
+  --energy: 0.87;
+}
+.lcd[data-st-level="4"] #stStory {
+  --energy: 1;
+}
+#stStory > img {
+  display: block;
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  transform-origin: var(--spot) 45%;
+}
+/* Leave the crossing point of the sticks above her face, below the
+   heading. The final close-up keeps her mouth clear of the bubble. */
+#stStory[data-story="count"] > img {
+  translate: 0 5%;
+  transform-origin: 50% 23%;
+}
+#stStory[data-story="count"]:not([hidden], [data-step="win"]) {
+  background: #080e20;
+}
+#stStory > img:not(.ready) {
+  opacity: 0;
+}
+#stStory > .st-light {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: var(--energy);
+  background: linear-gradient(180deg, #000b 0, transparent 31% 57%, #0a092980);
+  box-shadow: inset 0 -2.5cqw 5cqw -1.6cqw var(--pulse);
+}
+#stStory .st-call,
+#stStory > b,
+#stStory .st-rate {
+  position: absolute;
+  top: 0;
+  padding-top: 0.55cqw;
+  line-height: 7.5cqw;
+  font-size: 3.95cqw;
+  letter-spacing: 0.03em;
+  text-shadow: 0 0.35cqw 0.35cqw #070924;
+}
+#stStory .st-call {
+  color: var(--accent);
+  padding: 0.55cqw 4cqw 0 2.9cqw;
+  background: linear-gradient(120deg, #071630, var(--deeper));
+  font-style: italic;
+  clip-path: polygon(0 0, 100% 0, 91% 100%, 0 100%);
+  border-bottom: 0.4cqw solid;
+}
+#stStory > b {
+  inset-inline: 29.5% 23.25%;
+  font-size: 4.5cqw;
+  color: white;
+  text-align: center;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.89cqw #101324;
+  font-weight: 1000;
+  text-shadow: 0 0.46cqw 0.14cqw var(--deeper);
+}
+#stStory .st-rate {
+  right: 0;
+  font-size: 3.65cqw;
+  background: linear-gradient(90deg, var(--deeper), #0f1635);
+  border-bottom: 0.36cqw solid var(--accent);
+  padding: 0.55cqw 2.9cqw 0 3.8cqw;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 11% 100%);
+}
+#stStory .st-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 6.95cqw;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(90deg, #080c1bf2, #050617db 67%, #080a1df7);
+  border-top: 0.35cqw solid var(--pulse);
+  font-size: 3.55cqw;
+  padding: 0 2.65cqw 0.9cqw;
+  gap: 2.7cqw;
+}
+.st-progress strong {
+  color: color-mix(in srgb, var(--pulse), white 34%);
+  font-weight: 1000;
+  font-style: italic;
+}
+.st-steps {
+  display: flex;
+  gap: 0.9cqw;
+  transform: skewX(-20deg);
+}
+.st-steps > i {
+  width: 4.35cqw;
+  height: 2.86cqw;
+  border: 0.28cqw solid #7682a3;
+  background: #262d4b;
+}
+.st-steps .lit {
+  --light: #299cff;
+  background: linear-gradient(180deg, #fff, var(--light) 49% 78%, #fffa);
+  box-shadow: 0 0 1cqw var(--light);
+  border-color: var(--light);
+}
+.st-steps i:nth-child(2) {
+  --light: #ffe142;
+}
+.st-steps i:nth-child(3) {
+  --light: #31ed8d;
+}
+.st-steps i:nth-child(4) {
+  --light: #ff354e;
+}
+.st-task {
+  margin-left: auto;
+  text-shadow: 0 0.35cqw 0 #020614;
+}
+#stStory:not([data-step="v"]) .st-v,
+#stStory:not([data-step="win"]) .st-win,
+#stStory:is(
+    [data-step="v"],
+    [data-step="win"],
+    [data-step="miss"],
+    [data-step="suspense"]
+  )
+  .st-progress,
+#stStory:is([data-step="v"], [data-step="win"], [data-step="miss"])
+  > :is(.st-call, b, .st-rate) {
+  display: none;
+}
+.lcd:has(#stStory:not([hidden]))
+  :is(#stage, #count, #event, #skills, #points, .mini) {
+  display: none;
+}
+.lcd:has(#stStory:not([hidden])) .lyric:not(:empty) {
+  z-index: 3;
+  bottom: 10cqw;
+}
+#stStory[data-step="win"]:not([hidden]) {
+  z-index: 6;
+  background: none;
+}
+#stStory[data-step="win"] > :is(img, .st-light) {
+  display: none;
+}
+#stStory .st-win {
+  position: absolute;
+  inset: 2.2cqw auto auto 1.6cqw;
+  font-size: 3.36cqw;
+  line-height: 6.45cqw;
+  padding-inline: 1.8cqw 3.3cqw;
+  color: #fff6bd;
+  background: linear-gradient(110deg, #451336, #a93724);
+  border-block: 0.3cqw solid #ffd965;
+  clip-path: polygon(0 0, 100% 0, 93% 100%, 0 100%);
+}
+.lcd:has(#stStory[data-step="win"]:not([hidden])) #awardArt[data-confirmed] b {
+  right: 2.35cqw;
+  padding-inline: 3.2cqw;
+  font-size: 3.3cqw;
+}
+#stStory[data-step="v"] .st-light {
+  background:
+    repeating-conic-gradient(from 12deg, #fff2 1deg, transparent 8deg 17deg),
+    radial-gradient(ellipse at 50% 60%, #ffed9e9e, #64161273 70%, #170927b0);
+}
+#stStory[data-v] .st-rate {
+  color: #47200b;
+  text-shadow: 0 0.18cqw white;
+  background: linear-gradient(125deg, #e49127, #fff3a8 56%, #ffc532);
+}
+.st-v {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font:
+    italic 12cqw/1 Dela,
+    sans-serif;
+  color: #fff4ba;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2cqw #671022;
+  filter: drop-shadow(0 0.65cqw #ffbd45) drop-shadow(0 1cqw 1.25cqw #420d18);
+}
+.st-v strong {
+  font:
+    italic 1000 40cqw/1 "Arial Black",
+    sans-serif;
+  background: linear-gradient(
+    178deg,
+    #fff6b1 18%,
+    #ffd648 23%,
+    #fffde5 39%,
+    #e79410 48%,
+    #fff884 68%
+  );
+  background-clip: text;
+  color: transparent;
+  margin-right: 4cqw;
+  -webkit-text-stroke: 0.55cqw #772104;
+}
+#stStory[data-step="v"]:not([hidden]) {
+  background: transparent;
+}
+#stStory[data-step="v"] > img {
+  visibility: hidden;
+}
+.lcd .failure-card[data-kind="hold"][data-story] {
+  --tone: #ffddb0;
+}
+.lcd .failure-card[data-kind="hold"][data-story]::before {
+  background: linear-gradient(
+    100deg,
+    #080c1fee 2%,
+    #1f152cb8 40%,
+    #0a0b1911 85%
+  );
+}
+.lcd .failure-card[data-story="count"] {
+  --tone: #8fe1ff;
+  background-position: center 2.81cqw;
+  background-repeat: no-repeat;
+}
+.lcd .failure-card[data-story="answer"] {
+  --tone: #adffde;
+}
+.lcd .failure-card[data-story] b {
+  font-size: 6.45cqw;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) .failure-card[data-story] {
+    background-size: 109.8% auto;
+  }
+  main:not([data-calm]) .failure-card[data-story="count"] {
+    background-size: 105% auto;
+    background-position: center 2.16cqw;
+  }
+  main:not([data-calm]) #stStory:not([hidden]) {
+    animation: st-entry 275ms cubic-bezier(0.21, 0.7, 0.36, 1) both;
+  }
+  main:not([data-calm]) #stStory[data-step="v"] .st-v {
+    animation: st-seal 410ms cubic-bezier(0.19, 0.55, 0.23, 1) both;
+  }
+  main:not([data-calm]) #stStory .lit {
+    animation: st-lamp 380ms cubic-bezier(0.32, 0.74, 0.28, 1);
+  }
+  main:not([data-calm]) #stStory > img {
+    transition:
+      transform 960ms ease-in-out,
+      opacity 180ms ease-in;
+  }
+  main:not([data-calm]) #stStory:is([data-step="2"], [data-step="4"]) > img {
+    transform: scale(1.068);
+  }
+  main:not([data-calm]) #stStory[data-step="3"] > img {
+    transform: scale(1.024);
+  }
+  main:not([data-calm])
+    #stStory:is([data-step="suspense"], [data-step="final"])
+    > img {
+    transform: scale(1.098);
+  }
+  main:not([data-calm])
+    #stStory[data-story="count"]:is([data-step="2"], [data-step="4"])
+    > img {
+    transform: scale(1.042);
+  }
+  main:not([data-calm])
+    #stStory[data-story="count"]:is([data-step="suspense"], [data-step="final"])
+    > img {
+    transform: scale(1.05);
+  }
+}
+@keyframes st-entry {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes st-seal {
+  0% {
+    opacity: 0;
+    scale: 1.4;
+  }
+  64% {
+    opacity: 1;
+    scale: 0.97;
+  }
+}
+@keyframes st-lamp {
+  0% {
+    opacity: 0;
+    scale: 0.35;
+  }
+  60% {
+    scale: 1.2;
+  }
+}

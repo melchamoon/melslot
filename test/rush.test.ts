@@ -134,7 +134,8 @@ await test("プロローグBONUSのスキルを初回20Gへ継承し、前半50G
   s.upper = true;
   assert.deepEqual(lamps(), [1, 2, 2, 1]);
   round(s, "miss");
-  round(s, "replay");
+  round(s, "replay", () => 0.25);
+  assert.equal(s.hold?.left, 2);
   assert(!s.hold?.prize);
   assert.equal(s.left, 9);
   round(s, "miss");

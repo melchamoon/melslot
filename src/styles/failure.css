@@ -10,18 +10,37 @@
   align-items: flex-start;
   justify-content: center;
   padding-left: 4cqw;
+  /* Keep the whole LCD covered from the lever. Only the new text and
+     lighting should fade, never the underlying stage or its HUD. */
+  isolation: isolate;
+  background: var(--outgoing, var(--still)) center / cover #11152e;
+  text-shadow: 0 0.5cqw 0.8cqw #000a;
+}
+.failure-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
   background:
     linear-gradient(95deg, #0c1030ec, #171435aa 37%, #15162d16 73%),
     var(--still) center / cover;
-  text-shadow: 0 0.5cqw 0.8cqw #000a;
 }
 .failure-card[data-kind="song"] {
   --still: url(/assets/backstage.jpg);
   --tone: #ffd69c;
 }
+.failure-card[data-continued] strong {
+  color: #91f6ff;
+  font-size: 5.5cqw;
+  text-shadow:
+    0 0.35cqw #124168,
+    0 0 1.4cqw #0797bf;
+}
 .failure-card[data-kind="extra"] {
   --still: url(/assets/rooftop.jpg);
   --tone: #ffe095;
+}
+.failure-card[data-kind="extra"]::before {
   background:
     linear-gradient(98deg, #301428ed, #341934a8 34%, #5c1b2320 75%),
     radial-gradient(circle at 81% 16%, #ffcd763d, transparent 41%),
@@ -67,9 +86,52 @@
   border-left: 0.8cqw solid var(--tone);
   background: #0f1033ce;
 }
+.failure-card .next-v {
+  position: absolute;
+  right: 2.15cqw;
+  top: 2.15cqw;
+  padding: 0.28cqw 2.5cqw 0.28cqw 3.1cqw;
+  line-height: 6.1cqw;
+  border-block: 0.35cqw solid #fff5c2;
+  font-size: 3.85cqw;
+  font-weight: 900;
+  white-space: nowrap;
+  color: #571813;
+  text-shadow: 0 0.15cqw #fff3bb;
+  background: linear-gradient(
+    120deg,
+    #ffb039,
+    #fffbc3 37%,
+    #ffce49 77%,
+    #ff9b2d
+  );
+  box-shadow:
+    0 0 0.24cqw #9a3913,
+    0 0 1.1cqw #f69f3e99;
+  transform: skewX(-8deg);
+}
+.failure-card .next-v em {
+  display: inline-block;
+  vertical-align: -0.45cqw;
+  margin-inline: 0.3cqw 0.64cqw;
+  font:
+    italic 1000 6.35cqw/1 Arial,
+    sans-serif;
+  color: #b52e15;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.48cqw #fff1ab;
+}
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .failure-card {
+  main:not([data-calm]) .failure-card:not([data-restored])::before {
+    animation: failure-shade 190ms ease-out;
+  }
+  main:not([data-calm]) .failure-card:not([data-restored]) > :not(.next-v) {
     animation: resultIn 210ms ease-out;
+  }
+}
+@keyframes failure-shade {
+  from {
+    opacity: 0;
   }
 }
 @keyframes resultIn {

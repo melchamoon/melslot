@@ -56,9 +56,9 @@ for (const [flag, clip] of Object.entries({
       await expect(page.locator(".spinning")).toHaveCount(3);
       await page.keyboard.press("2");
       await expect(page.locator(".spinning")).toHaveCount(2);
+      await expect(art).toBeVisible();
       if (flag === "cz") {
-        await expect(art).toBeHidden();
-        await expect(film).toHaveCount(0);
+        await expect(art.locator("b")).toHaveText("セッション");
       } else {
         await expect(art.locator("span")).toHaveText("ボーナス確定");
         await expect(art).toHaveAttribute("data-confirmed", "");

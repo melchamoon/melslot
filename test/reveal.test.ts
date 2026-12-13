@@ -35,9 +35,14 @@ function play(s: GameState, flag: Flag, rate = 0.99) {
   assert.equal(s.verdict, null);
   return finish(s);
 }
-await test("CZ・ボーナス予告は左右とも赤7・花・赤7。実入賞は別の出目と払い出し", () => {
-  for (const flag of ["cz", "bonus"] as const) {
+await test("CZ・ボーナス・ST予告は左右とも赤7・花・赤7。実入賞は別の出目と払い出し", () => {
+  for (const flag of ["cz", "bonus", "hold"] as const) {
     const s = initial();
+    if (flag === "hold") {
+      s.mode = "rush";
+      s.phase = "st";
+      s.left = 10;
+    }
     play(s, flag);
     const out = s.totalOut;
     assert(start(s, "chance", () => 0.99));

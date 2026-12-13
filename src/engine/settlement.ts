@@ -284,6 +284,10 @@ export function settle(s: GameState, spin: Spin) {
     s.points = Math.max(1000, s.points);
     s.upperTicket = !s.upper;
   }
+  const guaranteedFloor =
+    spin.rush?.final &&
+    s.phase === "st" &&
+    (s.hold?.middle || role === "middleCherry");
   if (s.mode === "rush" && settleHold(s, spin.rush)) return;
   if (event && event !== "pass") {
     resetGifts(s);
@@ -370,7 +374,13 @@ export function settle(s: GameState, spin: Spin) {
   }
   if (event === "at" || event === "top")
     return beginAT(s, track, event === "top" || s.returning);
-  if (isBonus(event)) return beginBonus(s, event, track, spin.attack);
+  if (isBonus(event)) {
+    beginBonus(s, event, track, spin.attack);
+    // W and blue use the original middle cherry in the PUSH draw. A
+    // promotion to the fixed episode award must retain the same minimum.
+    if (guaranteedFloor && event === "episode") s.left = Math.max(500, s.left);
+    return;
+  }
   switch (s.mode) {
     case "extra":
     case "cz":

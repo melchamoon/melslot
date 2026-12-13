@@ -34,7 +34,7 @@ const cases = [
 ] as const;
 for (const [flag, kind, title, settings] of cases) {
   test(
-    flag + " 失敗は第3停止で伏せ、レバーから第1停止までだけ見せる",
+    flag + " 失敗は第3停止で伏せ、告知を3停止・BET・再読込後の次レバーまで保つ",
     async ({ page }, info) => {
       await page.addInitScript(() => {
         Math.random = () => 0.98;
@@ -64,7 +64,7 @@ for (const [flag, kind, title, settings] of cases) {
       );
       if (kind === "extra") {
         await expect(layer.locator("span")).toHaveText("祭りのあと");
-        await expect(layer.locator("small")).toContainText("RUSH終了　払出");
+        await expect(layer.locator("small")).toContainText("払出");
       }
       await expect(layer).toHaveCSS("pointer-events", "none");
       await expect(page.locator("#suspense")).toBeHidden();
@@ -77,12 +77,36 @@ for (const [flag, kind, title, settings] of cases) {
         animations: "disabled",
         path: "test-results/" + info.project.name + "/failure-" + flag + ".png",
       });
+      const copy = (await layer.textContent())!;
       await page.click(".reel:nth-child(2)");
-      await expect(page.locator("#failure")).toHaveCount(0);
+      await expect(layer).toHaveText(copy);
       await expect(page.locator(".spinning")).toHaveCount(2);
       await page.reload();
-      await expect(page.locator("#failure")).toHaveCount(0);
+      await expect(layer).toHaveText(copy);
       await expect(page.locator(".spinning")).toHaveCount(2);
+      for (const key of "13") {
+        await page.keyboard.press(key);
+        await expect(layer).toHaveText(copy);
+        await expect(page.locator("#suspense")).toBeHidden();
+        await expect(
+          page.locator("#event,.lcd .lyric").filter({ hasText: /./ }),
+        ).toHaveCount(0);
+      }
+      await page.click("#menu");
+      await page.check("#manualBet");
+      await page.click("#ok");
+      await expect(layer).toHaveText(copy);
+      await page.reload();
+      await expect(layer).toHaveText(copy);
+      await expect(page.locator("#lowerPanel")).toHaveAttribute(
+        "data-action",
+        "bet",
+      );
+      await page.click("#lowerPanel");
+      await expect(layer).toHaveText(copy);
+      await page.click("#lowerPanel");
+      await expect(layer).toHaveCount(0);
+      await expect(page.locator(".spinning")).toHaveCount(3);
     },
   );
 }

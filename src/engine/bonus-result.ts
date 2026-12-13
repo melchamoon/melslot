@@ -58,6 +58,7 @@ export function settleBonus(
     s.bonusResult = prior;
   }
   if (s.bonusResult || (spin.sessionOrigin && !current)) s.bonusNotice = null;
+  if (s.bonusResult) s.resultNotice = null;
 }
 
 function readResult(s: GameState, raw: BonusResult | null, running = false) {
@@ -94,6 +95,7 @@ export function restoreBonus(s: GameState, saved: GameState) {
   // infer a result from the current balance, mode or last movie.
   s.bonusResult = saved.spin ? null : readResult(s, s.bonusResult);
   if (s.bonusResult || s.bonusNotice?.kind !== kind) s.bonusNotice = null;
+  if (s.bonusResult || s.bonusNotice) s.resultNotice = null;
   if (
     !Object.hasOwn(saved, "bonusProgress") &&
     kind &&

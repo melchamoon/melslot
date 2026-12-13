@@ -82,3 +82,25 @@ await test("告知と選曲の設定が欠損または不正なら標準に戻�
   assert.equal(safe.signal, "normal");
   assert.equal(safe.setlist, "auto");
 });
+
+await test("STの先バレは2〜5Gの新規発展で鳴り、物語の続きでは繰り返さない", () => {
+  for (const [total, draw] of [
+    [2, 0.25],
+    [3, 0.254],
+    [4, 0.252],
+    [5, 0.285],
+  ] as const) {
+    const s = initial();
+    s.mode = "rush";
+    s.phase = "st";
+    s.left = 10;
+    s.signal = "early";
+    assert(start(s, "replay", () => draw));
+    assert.equal(s.spin?.rush?.hold?.left, total);
+    assert.equal(signalFor(s), "headsUp");
+    for (const i of [0, 1, 2]) assert(stop(s, i));
+    assert.equal(s.hold?.left, total);
+    assert(start(s, "miss", () => 0.98));
+    assert.equal(signalFor(s), "");
+  }
+});

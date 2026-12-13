@@ -156,8 +156,9 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
   for (const target of [8, 16]) {
     await page.click("#lowerPanel");
     if (target === 16) {
-      await expect(page.locator("#practiceResult")).toContainText("練習継続");
-      await expect(page.locator("#failure")).toBeHidden();
+      await expect(page.locator("#practiceResult")).toBeHidden();
+      await expect(page.locator("#failure b")).toHaveText("チャレンジ失敗");
+      await expect(page.locator("#failure strong")).toHaveText("練習継続！");
       await expect(page.locator("#suspense")).toBeHidden();
       await expect(page.locator("#count")).toHaveText("9 / 16 G");
       await secondHalf(page);
@@ -167,6 +168,12 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
       );
     }
     await finish(page);
+    if (target === 16) {
+      await page.reload();
+      await expect(page.locator("#failure strong")).toHaveText("練習継続！");
+      await expect(page.locator("#practiceResult")).toBeHidden();
+      await secondHalf(page);
+    }
     for (let i = 1; i < 7; i++) await play(page);
     await expect(page.locator("#count")).toHaveText(
       target - 1 + " / " + target + " G",

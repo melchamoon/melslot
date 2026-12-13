@@ -94,7 +94,7 @@ function review(c: Cue) {
   return ["entry", "練習開始！", "DRUM"];
 }
 function notice(s: GameState, c: Cue) {
-  if (!$("suspense").hidden) return undefined;
+  if (s.resultNotice || !$("suspense").hidden) return undefined;
   if (songEnded(s))
     return [
       "failed",

@@ -1,0 +1,218 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { borrow, initial, maxBet, start, stop } from "../src/engine/game.ts";
+import type { Flag, GameState, Verdict } from "../src/engine/types.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+import { malformed, snapshot } from "./support.ts";
+
+const quiet = () => 0.99;
+const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
+function play(s: GameState, flag: Flag) {
+  assert(start(s, flag, quiet));
+  for (const i of [2, 0, 1]) assert(stop(s, i));
+}
+
+// A notice is display-only. It cannot take a stake, edit an outcome, or
+// let a failed start change the independently stored next announcement.
+function held(s: GameState, verdict: Verdict) {
+  assert.deepEqual(s.verdict, verdict);
+  s.coins = 3;
+  const { games, totalIn, totalOut, hits, loan } = s;
+  assert(start(s, "miss", quiet));
+  assert.equal(s.resultNotice, s.spin?.verdict);
+  assert.deepEqual(s.resultNotice, verdict);
+  assert.equal(s.bonusNotice, null);
+  const first = structuredClone(s.spin);
+  assert(!start(s, "strong", () => assert.fail("busy")));
+  assert.deepEqual(s.spin, first);
+  for (const index of [1, 2, 0]) {
+    s = reload(s);
+    assert.equal(s.resultNotice, s.spin?.verdict);
+    assert(stop(s, index));
+    assert.deepEqual(s.resultNotice, verdict);
+  }
+  s = reload(s);
+  assert.equal(s.games, games + 1);
+  assert.equal(s.hits, hits);
+  assert.equal(s.totalOut, totalOut);
+  assert.equal(s.totalIn, totalIn + 3);
+  assert.equal(s.verdict, null);
+  assert.equal(s.coins, 0);
+  assert(!start(s, "miss", () => assert.fail("credit")));
+  assert(!maxBet(s));
+  assert.deepEqual(s.resultNotice, verdict);
+  borrow(s);
+  assert.equal(s.loan, loan + 500);
+  s = reload(s);
+  assert.deepEqual(s.resultNotice, verdict);
+  s.manualBet = true;
+  assert(maxBet(s));
+  s = reload(s);
+  assert.deepEqual(s.resultNotice, verdict);
+  assert.equal(s.coins, 497);
+  assert(start(s, "miss", quiet));
+  assert.equal(s.resultNotice, null);
+  assert.equal(s.spin?.verdict, undefined);
+  assert.equal(s.totalIn, totalIn + 6);
+  assert.equal(s.coins, 497);
+  assert.equal(s.games, games + 1);
+}
+
+await test("全セッションの突入・最終失敗・上位AT復帰を各停止、貸出、BET、復元後も保持", () => {
+  for (const kind of ["cz", "high", "extra"] as const) {
+    const s = initial();
+    play(s, kind);
+    held(reload(s), { won: true, kind, clip: "session" });
+    const failed = reload(s);
+    const rounds = failed.left;
+    for (let i = 0; i < rounds; i++) play(failed, "miss");
+    held(failed, { won: false, kind });
+    if (kind === "extra") {
+      play(s, "strong");
+      held(s, { won: true, kind: "upper", clip: "live" });
+    }
+  }
+});
+
+await test("楽曲の成功・失敗・8G失敗から後半へ続く札も次の有効レバーまで表示", () => {
+  for (const flag of ["practice8", "fail8", "retry16"] as const) {
+    const s = initial();
+    play(s, flag);
+    for (let i = 0; i < 11; i++) play(s, "miss");
+    if (flag === "practice8")
+      held(s, { won: true, kind: "cz", clip: "session" });
+    else if (flag === "fail8") held(s, { won: false, kind: "song" });
+    else held(s, { won: false, kind: "song", continued: true });
+  }
+});
+
+await test("通常HOLD・STの全演目の成否を保持。ボーナスは従来の専用確認画面のみ", () => {
+  for (const story of [undefined, "count", "answer", "unison"] as const)
+    for (const prize of ["", "bonus"] as const) {
+      const s = initial();
+      s.mode = "rush";
+      s.left = 5;
+      s.phase = story ? "st" : "main";
+      const phrase = story ? { story } : {};
+      s.hold = {
+        left: 1,
+        part: 0,
+        prize,
+        ...(story ? { story, total: 4 } : {}),
+      };
+      play(s, "miss");
+      if (!prize) {
+        held(s, { won: false, kind: "hold", ...phrase });
+        continue;
+      }
+      play(s, "miss");
+      const after = reload(s);
+      assert.equal(after.resultNotice, null);
+      assert.deepEqual(after.bonusNotice, {
+        won: true,
+        kind: prize,
+        clip: prize,
+        ...phrase,
+      });
+    }
+});
+
+await test("セッション突入画を出す1G目のボーナス当選を別に保持し、直後の発表で入れ替える", () => {
+  const s = initial();
+  play(s, "cz");
+  const shown = s.verdict;
+  play(s, "strong");
+  const t = reload(s);
+  assert.deepEqual(t.resultNotice, shown);
+  assert.deepEqual(t.verdict, { won: true, kind: "opening", clip: "live" });
+  assert.equal(t.bonusNotice, null);
+  assert.equal(t.left, 100);
+  assert.equal(t.at, 1);
+  assert(maxBet(t));
+  const u = reload(t);
+  assert.deepEqual(u.resultNotice, shown);
+  assert(start(u, "bell", quiet));
+  assert.equal(u.resultNotice, null);
+  assert.equal(u.bonusNotice?.kind, "opening");
+  assert.equal(u.bonusNotice, u.spin?.verdict);
+  assert.equal(u.verdict, null);
+  assert.equal(u.totalIn, 9);
+  assert.equal(u.games, 2);
+  assert.equal(u.at, 1);
+});
+
+await test("旧回転は表示済みの判定から復元。終了後の旧データから成功を推測しない", () => {
+  const s = initial();
+  play(s, "high");
+  assert(start(s, "miss", quiet));
+  assert(stop(s, 0));
+  Reflect.deleteProperty(s, "resultNotice");
+  const t = reload(s);
+  assert.equal(t.resultNotice, t.spin?.verdict);
+  assert.equal(t.resultNotice?.kind, "high");
+  assert(stop(t, 1));
+  assert(stop(t, 2));
+  Reflect.deleteProperty(t, "resultNotice");
+  assert.equal(reload(t).resultNotice, null);
+  const normal = reload(t);
+  for (const item of [
+    null,
+    1,
+    [],
+    { kind: "constructor", won: false },
+    { won: true, kind: "upper", clip: "session" },
+    { won: false, kind: "opening" },
+    { won: true, kind: "blue", clip: "blue" },
+    { won: true, kind: "cz", clip: "<img>" },
+  ]) {
+    const bad = { ...normal, resultNotice: item };
+    const safe = readTransfer(malformed({ ...snapshot(normal), s: bad })).s;
+    assert.deepEqual(safe, normal);
+  }
+});
+
+await test("結果の表示有無で次の抽選や乱数消費、実績、払い出しは変わらない", () => {
+  const a = initial();
+  play(a, "high");
+  play(a, "miss");
+  assert(a.resultNotice);
+  const b = reload(a);
+  b.resultNotice = null;
+  const calls = [0, 0];
+  for (const [index, s] of [a, b].entries()) {
+    assert(
+      start(s, "", () => {
+        calls[index]++;
+        return 0.21;
+      }),
+    );
+    for (const i of [0, 1, 2]) assert(stop(s, i));
+  }
+  assert.equal(calls[0], calls[1]);
+  assert.deepEqual(a, b);
+});
+
+await test("楽曲失敗で始まったスタンプを、次のリプレイで1個進んでも同じ文言で復元する", () => {
+  for (const card of [false, true]) {
+    const s = initial();
+    s.cue = { left: 1, track: "drum", prize: "", card };
+    s.stamps = card ? null : 0;
+    play(s, "miss");
+    const expected = {
+      won: false,
+      kind: "song",
+      ...(card ? { stamp: true } : {}),
+    };
+    assert.deepEqual(s.verdict, expected);
+    assert.equal(s.stamps, 0);
+    const t = reload(s);
+    play(t, "replay");
+    assert.deepEqual(t.resultNotice, expected);
+    assert.equal(t.stamps, 1);
+    const next = reload(t);
+    assert.deepEqual(next.resultNotice, expected);
+    assert(start(next, "miss", quiet));
+    assert.equal(next.resultNotice, null);
+    assert.equal(next.totalIn, t.totalIn);
+  }
+});

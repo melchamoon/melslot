@@ -279,7 +279,46 @@ test("CZ最終Gの失敗も次レバーまで伏せ、失敗絵と本回転は�
     page.locator(".frame[data-reveal],.light-guide,.scene-cut"),
   ).toHaveCount(0);
   await page.keyboard.press("1");
+  await expect(page.locator("#failure")).toBeVisible();
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  for (const key of "23") await page.keyboard.press(key);
+  await expect(page.locator("#failure")).toBeVisible();
+  await page.click("#lowerPanel");
   await expect(page.locator("#failure")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator('.scene-cut[data-cut="return"]')).toHaveCount(1);
+  await page.keyboard.press("2");
+  await expect(page.locator(".scene-cut")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(2);
+});
+
+test("突入札を出したまま3停止し、貸出後の有効レバーだけでセッションへ進む", async ({
+  page,
+}) => {
+  await fromGame(page, 2, "cz", 6);
+  await finishSpin(page);
+  await forceNext(page, "miss");
+  await page.click("#lowerPanel");
+  await page.click("#lowerPanel");
+  const card = page.locator('#awardArt[data-kind="cz"]');
+  await expect(card).toBeVisible();
+  for (const key of "123") await page.keyboard.press(key);
+  await expect(page.locator("#borrow")).toBeVisible();
+  await page.click("#borrow");
+  await expect(card).toBeVisible();
+  await expect(page.locator("main")).toHaveAttribute("data-music", "cz");
+  await expect(page.locator("#coins")).toHaveText("500");
+  await page.reload();
+  await expect(card).toBeVisible();
+  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
+  await expect(page.locator("#games")).toHaveText("4");
+  await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(card).toBeHidden();
+  await expect(page.locator("#coins")).toHaveText("497");
+  await expect(page.locator("#games")).toHaveText("4");
+  await expect(page.locator("#phrase i")).toHaveCount(8);
+  await page.keyboard.press("2");
   await expect(page.locator(".spinning")).toHaveCount(2);
 });
 
