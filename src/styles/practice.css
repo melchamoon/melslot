@@ -144,6 +144,21 @@ main[data-calm] #practiceResult:not([hidden]) {
   filter: drop-shadow(0 0.65cqw 0 var(--led))
     drop-shadow(0 0.75cqw 0.75cqw #07112b);
 }
+#practiceResult:is(
+    [data-color="entry"],
+    [data-color="skip"],
+    [data-color="retry"]
+  )
+  b {
+  font:
+    600 7.35cqw / 1.24 "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN",
+    "Yu Gothic",
+    "Noto Sans CJK JP",
+    sans-serif;
+  letter-spacing: 0.07em;
+  -webkit-text-stroke-width: 1.15cqw;
+}
 #practiceResult span {
   font:
     1000 3.45cqw / 1.25 Arial,
