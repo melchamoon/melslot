@@ -1,0 +1,224 @@
+@import "./front-row.css";
+
+/* The lamps and metal highlights travel with the painted plate. The
+   audience, deliberately nearer the lens, moves independently of the pan. */
+.st-concert-house,
+.concert-plane,
+.concert-rig,
+.concert-rig svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.st-concert-house {
+  --house-left: #66d9ff;
+  --house-right: #ff597f;
+  --swing: 19deg;
+  --bar: calc(var(--beat) * 4);
+}
+.st-concert-house[data-set="intro"] {
+  --house-left: #80ffde;
+  --house-right: #ffb478;
+  --swing: 12deg;
+}
+.st-concert-house[data-set="st"] {
+  --house-left: #8ccaff;
+  --house-right: #ff91ef;
+  --swing: 24deg;
+}
+[data-upper="true"] .st-concert-house {
+  --house-left: #fff2a3;
+  --house-right: #ffa048;
+}
+.concert-plane {
+  mix-blend-mode: screen;
+}
+.concert-rig {
+  mask-composite: intersect;
+  animation: concert-expose 640ms ease-in both;
+}
+.concert-rig svg {
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+}
+.concert-lamp {
+  --lamp: var(--house-left);
+  --spread: 1;
+  position: absolute;
+  display: block;
+  width: 0;
+  height: 0;
+}
+.concert-lamp:nth-child(2) {
+  --lamp: var(--house-right);
+  --spread: -1;
+}
+.concert-lamp::before,
+.concert-lamp::after {
+  content: "";
+  position: absolute;
+}
+.concert-lamp::before {
+  top: -6cqw;
+  left: -18cqw;
+  width: 36cqw;
+  height: 12cqw;
+  background:
+    radial-gradient(ellipse 11% 28%, #fff, transparent),
+    radial-gradient(ellipse 48% 6%, #fff, transparent),
+    radial-gradient(ellipse 36% 48%, var(--lamp), transparent);
+  animation: concert-source var(--bar) ease-in-out alternate infinite;
+}
+.concert-lamp:nth-child(2)::before {
+  animation-delay: calc(var(--beat) * -2);
+}
+/* A soft cone, a narrow hard beam and the dimmer blade alongside it. */
+.concert-lamp::after {
+  width: 52cqw;
+  height: 72cqw;
+  top: 0;
+  left: -26cqw;
+  transform-origin: 50% 0;
+  background: conic-gradient(
+    from 160deg at 50% 0,
+    transparent 3deg,
+    color-mix(in srgb, var(--lamp) 43%, transparent) 7deg,
+    transparent 9deg 11deg,
+    var(--lamp) 18deg,
+    white 19deg,
+    var(--lamp) 20deg,
+    transparent 32deg
+  );
+  mask-image: linear-gradient(#000d, #0006 38%, #0002 63%, transparent 98%);
+  animation: concert-beam calc(var(--bar) * 2) ease-in-out infinite both;
+}
+.concert-lamp:nth-child(2)::after {
+  animation-delay: calc(var(--beat) * -0.55);
+}
+.st-concert-house[data-set="intro"] .concert-lamp::after {
+  animation-duration: calc(var(--bar) * 3);
+}
+.st-concert-house[data-set="st"] .concert-lamp::after {
+  animation-duration: calc(var(--bar) * 1.5);
+}
+.concert-rig path {
+  stroke-width: 5;
+  stroke-dasharray: 0.19 1;
+  stroke: #fffde6;
+  filter: drop-shadow(0 0 5px #ff932f) drop-shadow(0 0 11px #ffcf61);
+  animation: concert-ring var(--bar) ease-out infinite;
+}
+.concert-rig .concert-frets {
+  stroke-width: 4;
+  filter: drop-shadow(0 0 4px #6af4ff) drop-shadow(0 0 10px #298dff);
+  animation: concert-pick calc(var(--bar) * 1.5) ease-in-out infinite;
+}
+.concert-rig path + path {
+  animation-delay: calc(var(--beat) * -2);
+}
+@keyframes concert-expose {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes concert-beam {
+  0%,
+  100% {
+    transform: rotate(calc(var(--aim) - var(--swing) * var(--spread)));
+    opacity: 0.55;
+  }
+  24% {
+    transform: rotate(var(--aim));
+    opacity: 0.92;
+  }
+  38% {
+    transform: rotate(calc(var(--aim) - 6deg * var(--spread)));
+    opacity: 0.5;
+  }
+  68% {
+    transform: rotate(calc(var(--aim) + var(--swing) * var(--spread)));
+    opacity: 0.91;
+  }
+}
+@keyframes concert-source {
+  0%,
+  64% {
+    transform: scale(0.78);
+    opacity: 0.49;
+  }
+  28%,
+  100% {
+    transform: scale(1.18);
+    opacity: 0.96;
+  }
+}
+@keyframes concert-ring {
+  0%,
+  76%,
+  100% {
+    stroke-dashoffset: 0.21;
+    opacity: 0;
+  }
+  9% {
+    opacity: 0.9;
+  }
+  42% {
+    stroke-dashoffset: -0.97;
+    opacity: 0;
+  }
+}
+@keyframes concert-pick {
+  0%,
+  100% {
+    stroke-dashoffset: 0.22;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  40%,
+  59% {
+    stroke-dashoffset: -0.99;
+    opacity: 0;
+  }
+  68% {
+    opacity: 0.72;
+  }
+  89% {
+    stroke-dashoffset: 0.22;
+    opacity: 0;
+  }
+}
+
+/* A menu holds even the returning stroke of a fan's wrist. A story or
+   announcement takes the stage completely, including during a reversal. */
+:is(.rush-scenes, .st-scenes)[data-state="paused"] + .st-concert-house,
+main[inert] .st-concert-house,
+.lcd[data-stage-pan="paused"] .st-concert-house {
+  --concert-clock: paused;
+}
+.lcd:has(
+    .light-guide,
+    :is(#suspense, #stStory, #recap, #awardArt, #failure):not([hidden])
+  )
+  .st-concert-house,
+main:has(.frame[data-reveal]) .st-concert-house {
+  --concert-clock: paused;
+  visibility: hidden;
+}
+#backdrop .st-concert-house *,
+#backdrop .st-concert-house *::before,
+#backdrop .st-concert-house *::after {
+  animation-play-state: var(--concert-clock, running);
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-concert-house {
+    display: none;
+  }
+}

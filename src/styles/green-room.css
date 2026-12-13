@@ -149,3 +149,60 @@ main[data-zone="normal"][data-location="green-room"] .lcd {
 .lcd > .scene-cut[data-cut="green-room"][data-waiting]::after {
   animation-play-state: paused;
 }
+
+/* The short light chase follows the same pan as the bulbs in the painting.
+   Its phase never restarts the longer ambient relay on the backdrop. */
+[data-wipe="mirror"] > .stage-wipe {
+  transform-origin: 58% 37%;
+  animation: dressing-table 15.8s ease-in-out -3s alternate infinite;
+}
+[data-wipe="mirror"] > .stage-wipe i {
+  width: 10cqw;
+  height: 10cqw;
+  margin: -5cqw;
+  background:
+    radial-gradient(ellipse 48% 6%, #fff9dedd, transparent),
+    radial-gradient(
+      circle at center,
+      #fffbe8 14%,
+      #ffedb3 20%,
+      #ffc7786e 41%,
+      transparent 68%
+    );
+  animation: switch-bank 390ms ease-out both;
+}
+@keyframes switch-bank {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  34% {
+    opacity: 0.94;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.29);
+  }
+}
+[data-wipe="mirror"] > .stage-wipe::after {
+  inset: 14% 64% 30% 14%;
+  clip-path: polygon(5% 4%, 94% 14%, 94% 99%, 5% 99%);
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    #fff8df4f 49%,
+    transparent 52% 54%,
+    #fffbdf6e 54.5%,
+    transparent 55%
+  );
+  background-size: 300% 100%;
+  animation: glass-turn 730ms 215ms ease-out both;
+}
+@keyframes glass-turn {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}

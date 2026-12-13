@@ -48,26 +48,85 @@ main[data-zone="normal"][data-location="night-park"] .lcd {
     translate: 0 0;
   }
 }
+/* Expand an aperture from the lantern instead of dissolving two faces
+   together. Keep an opaque diagonal fallback without mask compositing. */
 .scene-cut[data-cut="night-park"] > .scene-frame {
-  animation-duration: 520ms;
+  animation: open-scene 520ms ease-in-out both;
 }
-.scene-cut[data-cut="night-park"]::after {
-  content: "";
-  position: absolute;
+@supports (mask-composite: exclude) {
+  .scene-cut[data-cut="night-park"] > .scene-frame {
+    mask-image:
+      radial-gradient(circle closest-side, black 97.5%, transparent 100%),
+      linear-gradient(#000, #000);
+    mask-repeat: no-repeat;
+    mask-composite: exclude;
+    mask-position:
+      calc(50% - 27.5cqw) calc(50% - 16.76cqw),
+      0 0;
+    animation-name: park-aperture;
+  }
+}
+@keyframes park-aperture {
+  from {
+    mask-size:
+      0 0,
+      100% 100%;
+  }
+  to {
+    mask-size:
+      192cqw 192cqw,
+      100% 100%;
+  }
+}
+[data-wipe="lantern"] > .stage-wipe::before {
   inset: 0;
-  pointer-events: none;
-  z-index: 5;
-  background:
-    radial-gradient(ellipse 30% 59% at 22.5% 20.2%, #ffe7b1ba, transparent),
-    linear-gradient(112deg, #1554589c, transparent 80%);
+  background: radial-gradient(
+    ellipse 22% 39% at 22.5% 20.2%,
+    #ffedbece,
+    #ffd97752 43%,
+    transparent
+  );
+  transform-origin: 22.5% 20.2%;
   animation: lamplight 790ms ease-out both;
 }
 @keyframes lamplight {
-  0%,
-  100% {
+  from {
     opacity: 0;
+    transform: scale(0.15);
   }
-  32% {
-    opacity: 0.88;
+  34% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+}
+/* The warm reflection falls along the path, away from both faces. */
+[data-wipe="lantern"] > .stage-wipe::after {
+  inset: 16% 59% 1% -8%;
+  background: conic-gradient(
+    from 153deg at 62% 0%,
+    transparent,
+    #ffd16b75 38deg,
+    transparent 65deg
+  );
+  mask-image:
+    radial-gradient(ellipse 49% 54% at 47% 93%, black, transparent),
+    radial-gradient(ellipse 47% 37% at 55% 71%, #0006, transparent);
+  transform-origin: 62% 1%;
+  animation: path-reflection 950ms 160ms ease-out both;
+}
+@keyframes path-reflection {
+  from {
+    opacity: 0;
+    transform: scale(0.6, 0.17);
+  }
+  45% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.21, 1.16);
   }
 }

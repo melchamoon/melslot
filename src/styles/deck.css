@@ -21,13 +21,21 @@
   content: "";
   position: absolute;
   inset: 1.2cqw 20cqw 1.8cqw;
-  background: var(--chrome);
+  background:
+    repeating-linear-gradient(
+      164deg,
+      #fff2 0 0.1cqw,
+      transparent 0.1cqw 0.45cqw
+    ),
+    var(--chrome);
   clip-path: polygon(0 0, 100% 0, 87% 89%, 81% 100%, 19% 100%, 13% 89%);
   pointer-events: none;
 }
 .console:after {
   inset: 1.2cqw 22.1cqw 3cqw;
-  background: linear-gradient(#060509, #272732 82%, #383641);
+  background:
+    radial-gradient(ellipse at 50% 130%, #a8b2cc25, transparent 62%),
+    linear-gradient(#060509 13%, #11131a 27%, #282831 82%, #464854 92%, #121117);
 }
 .stops {
   position: relative;
@@ -70,7 +78,16 @@
     0 0 2.8cqw 0.48cqw var(--beam);
 }
 .stops button:after {
+  pointer-events: none;
   box-shadow: inset 0 0 0 0.4cqw #fff4;
+  background:
+    radial-gradient(ellipse at 36% 16%, #ffffffce, #fffc 4%, transparent 14%),
+    radial-gradient(
+      circle at 50% 37%,
+      transparent 58%,
+      #f1f6ff39 65%,
+      transparent 69%
+    );
 }
 .stops button:enabled {
   --cap: #60eaff;

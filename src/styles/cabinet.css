@@ -121,40 +121,6 @@ main:after {
   pointer-events: none;
   inset: 12cqw auto 0 1.25cqw;
   width: 5cqw;
-  background:
-    linear-gradient(
-      #111,
-      transparent 6%,
-      #fffc 25%,
-      transparent 33%,
-      #46000c55 56%,
-      #fff7 75%,
-      transparent
-    ),
-    linear-gradient(
-      90deg,
-      #050307,
-      #a68c93 9%,
-      #310513 18%,
-      #950515 36%,
-      #ff4444 55%,
-      #ffb2a1 58%,
-      #b4081c 70%,
-      #410b16 78%,
-      #3d424a 90%,
-      #101015
-    );
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    86% 26%,
-    62% 33%,
-    100% 42%,
-    98% 52%,
-    60% 59%,
-    55% 100%,
-    0 100%
-  );
 }
 main:after {
   left: auto;
@@ -174,7 +140,16 @@ header {
   position: relative;
   height: 13.1cqw;
   padding: 0 3cqw;
-  background: linear-gradient(#3f444c, #1b1d24 12%, #0d1119 75%, #1c1e25);
+  background:
+    linear-gradient(112deg, #fff0 7%, #a8c6f10a 28%, #fff0 53%),
+    linear-gradient(
+      #454b55,
+      #20242d 11%,
+      #121720 46%,
+      #0c1018 76%,
+      #1b1f28 96%,
+      #393b42
+    );
   box-shadow:
     inset 0 -1px 0 #646772,
     inset 0 2px 0 #969ba245;
@@ -246,29 +221,6 @@ header button svg {
     23% 42%,
     5% 49%
   );
-}
-.crown:after {
-  background: linear-gradient(
-    #f66564 0%,
-    #ffcfbb 9%,
-    #fe322d 26%,
-    #a7010c 33%,
-    #ee000d 71%,
-    #500209
-  );
-  clip-path: polygon(
-    0 0,
-    44% 0,
-    50% 26%,
-    56% 0,
-    100% 0,
-    93% 30%,
-    56% 24%,
-    50% 85%,
-    44% 24%,
-    7% 30%
-  );
-  filter: drop-shadow(0 0 1cqw red);
 }
 .crown i {
   inset: 12% 44% 0;
@@ -359,7 +311,12 @@ header button svg {
   display: grid;
   grid-template-rows: 30cqw 6cqw;
   justify-items: center;
-  background: linear-gradient(90deg, #151619, #07080e 8% 92%, #151619);
+  background:
+    linear-gradient(110deg, #dce3f00a, transparent 25% 80%, #dce3f00d),
+    linear-gradient(90deg, #191b20, #07080e 8% 92%, #191b20);
+  box-shadow:
+    inset 0 0.23cqw 0 #cce8fb1a,
+    inset 0 -0.18cqw 0 #becbdd0d;
   border-radius: 1.5cqw;
 }
 .bay:before,
@@ -371,21 +328,6 @@ header button svg {
   width: 8cqw;
   height: 30cqw;
   transform: skewX(-3deg);
-  background:
-    repeating-linear-gradient(
-      160deg,
-      #141317 0 0.92cqw,
-      transparent 1cqw 2.3cqw
-    ),
-    linear-gradient(
-      90deg,
-      #190508,
-      #a71221 34%,
-      #ff7469 47%,
-      #c91a26 52%,
-      #300816 82%,
-      #111
-    );
   clip-path: polygon(16% 0, 80% 10%, 80% 85%, 5% 100%, 5% 30%);
 }
 .bay:after {
@@ -459,6 +401,8 @@ header button svg {
   );
 }
 .diamonds i {
+  position: relative;
+  overflow: hidden;
   transform: rotate(45deg);
   height: 3.35cqw;
   width: 3.35cqw;
@@ -475,7 +419,15 @@ header button svg {
     0 0 0 0.24cqw #fbe8ba,
     0 0 1cqw #fc480b85;
 }
-.bay:has(.spinning) i {
+.bay:has(.spinning) .diamonds i {
+  background: linear-gradient(135deg, #5584aa, #123461 50%, #3f8ac6);
+  box-shadow:
+    inset 0 0 0 0.36cqw #1c2647,
+    0 0 0 0.24cqw #7e919f;
+}
+.bay:has(.reel:first-child.spinning) .diamonds i:first-child,
+.bay:has(.reel:nth-child(2).spinning) .diamonds i:nth-child(2),
+.bay:has(.reel:nth-child(3).spinning) .diamonds i:nth-child(3) {
   background: linear-gradient(
     135deg,
     #b3fcff,

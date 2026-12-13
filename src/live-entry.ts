@@ -1,3 +1,4 @@
+import { overture } from "./concert-opening.ts";
 import { element } from "./dom.ts";
 import type { GameState, Spin } from "./engine/types.ts";
 import "./styles/wagakki-win.css";
@@ -78,8 +79,9 @@ export function liveStart(s: GameState) {
   card.dataset.phase = s.phase;
   card.toggleAttribute(
     "data-still",
-    reduce.matches || s.moviesMode === "major",
+    reduce.matches || s.moviesMode === "major" || !!lcd.closest("[data-calm]"),
   );
+  if (!card.hasAttribute("data-still")) card.append(overture(s, lcd));
   const title = document.createElement("strong");
   if (s.upper) title.append("上位");
   if (s.phase === "st") {

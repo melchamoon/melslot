@@ -4,9 +4,12 @@ import { inPractice, practiceDisplay } from "./engine/practice.ts";
 import { screenPlace } from "./story.ts";
 import { element } from "./dom.ts";
 import { sceneStill, lastFrame } from "./scene-still.ts";
+import { dressCut } from "./stage-wipe.ts";
 import "./styles/scene-change.css";
 import "./styles/green-room.css";
 import "./styles/night-park.css";
+import "./styles/stage-wipe.css";
+import "./styles/studio-wipe.css";
 
 const screen = element(".lcd");
 const cabinet = element("main");
@@ -101,6 +104,7 @@ function display(kind: Cut, photo: HTMLElement) {
     card.append(document.createElement("i"));
     cut.append(card);
   }
+  dressCut(cut, cabinet.dataset.location);
   bridge = kind === "film";
   const image = bridge ? undefined : incomingStill();
   current = { node: cut, kind, image };

@@ -5,7 +5,7 @@
   --edge: #25dcbc;
   --ink: #071c3b;
 }
-#encoreStart[data-phase="intro"]:not([data-still]) {
+#encoreStart[data-phase="intro"] .concert-overture {
   &::before,
   &::after {
     inset: -4% auto auto -9%;
@@ -30,7 +30,8 @@
   }
 
   &::after {
-    inset-inline: auto -9%;
+    inset-inline: auto -17%;
+    animation-name: st-rim;
   }
 }
 @keyframes st-spotlight {
@@ -52,6 +53,26 @@
   }
 }
 
+/* Keep the right sweep out by the ponytail, even on a slow first decode. */
+@keyframes st-rim {
+  from {
+    opacity: 0;
+    transform: rotate(16deg);
+  }
+  27% {
+    opacity: 0.86;
+    transform: rotate(-11deg);
+  }
+  68% {
+    opacity: 0.68;
+    transform: rotate(4deg);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(-19deg);
+  }
+}
+
 /* The 50G set opens with a diagonal sweep from each side. The lettering
    shares the encore's title-safe area, also on the short return movie. */
 #encoreStart[data-phase="main"][data-tier="regular"] {
@@ -59,7 +80,7 @@
   --edge: #ef5276;
   --ink: #390831;
 }
-#encoreStart[data-phase="main"]:not([data-still]) {
+#encoreStart[data-phase="main"] .concert-overture {
   &::before,
   &::after {
     inset: -12% 0;
@@ -80,10 +101,10 @@
     );
     box-shadow: none;
     mix-blend-mode: screen;
-    animation: st-cross 980ms cubic-bezier(0.19, 0.56, 0.42, 1) both;
+    animation: st-opening-cross 980ms cubic-bezier(0.19, 0.56, 0.42, 1) both;
   }
 }
-@keyframes st-cross {
+@keyframes st-opening-cross {
   from {
     opacity: 0;
     transform: translateX(-82%);

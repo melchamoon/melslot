@@ -1,0 +1,146 @@
+/* The first count-in. Swing each stick from its own grip, meet just above
+   the title, then separate. The portrait occupies the right half. */
+[data-wipe="sticks"] > .stage-wipe {
+  width: 48%;
+  height: 52%;
+}
+[data-wipe="sticks"] > .stage-wipe > i {
+  --side: 1;
+  left: 13.4cqw;
+  top: 1.6cqw;
+  width: 1.28cqw;
+  height: 24.4cqw;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 0.32cqw 0.32cqw #230a16aa);
+  animation: swing-grip 800ms 45ms cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+[data-wipe="sticks"] > .stage-wipe > i + i {
+  --side: -1;
+  left: 34.4cqw;
+}
+[data-wipe="sticks"] > .stage-wipe > i::before,
+[data-wipe="sticks"] > .stage-wipe > i::after {
+  content: "";
+  position: absolute;
+  inset: 5% 0 0;
+  border-radius: 0.25cqw;
+  clip-path: polygon(30% 0, 70% 0, 99% 31%, 100% 100%, 0 100%, 1% 31%);
+  background:
+    linear-gradient(
+      180deg,
+      transparent 63%,
+      #983418 63.5% 65%,
+      transparent 65.5% 67%,
+      #391d18 67.5% 71%,
+      transparent 71.5%
+    ),
+    linear-gradient(
+      90deg,
+      #a15430,
+      #ffdea6 25%,
+      #fff6df 44%,
+      #f8ce8e 58%,
+      #a45531
+    );
+}
+[data-wipe="sticks"] > .stage-wipe > i::after {
+  inset: 0 6% 93%;
+  border-radius: 50% 50% 43% 43%;
+  clip-path: none;
+  background: radial-gradient(
+    ellipse at 35% 25%,
+    white,
+    #ffe5ba 32%,
+    #ba7048 73%
+  );
+}
+@keyframes swing-grip {
+  from {
+    transform: translateX(calc(var(--side) * -16cqw))
+      rotate(calc(var(--side) * -52deg));
+    opacity: 0;
+  }
+  19% {
+    opacity: 1;
+  }
+  32% {
+    transform: rotate(calc(var(--side) * 45deg));
+  }
+  43% {
+    transform: rotate(calc(var(--side) * 39deg));
+  }
+  55% {
+    transform: rotate(calc(var(--side) * 42deg));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--side) * -4cqw), 10cqw)
+      rotate(calc(var(--side) * -9deg));
+    opacity: 0;
+  }
+}
+/* A single small brass catch-light, centred at the point of contact. */
+[data-wipe="sticks"] > .stage-wipe::after {
+  left: 9.5cqw;
+  top: 10.5cqw;
+  width: 30cqw;
+  height: 10cqw;
+  background:
+    radial-gradient(ellipse 42% 4%, #fff9df, transparent),
+    radial-gradient(ellipse 25% 45%, #fff3cbdf, #ffcf717a 38%, transparent);
+  animation: stick-tip 325ms 298ms ease-out both;
+}
+@keyframes stick-tip {
+  from {
+    opacity: 0;
+    transform: scaleX(0.04);
+  }
+  27% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scaleX(1.18);
+  }
+}
+
+/* The neck on the guitar illustration points to the upper right. A short
+   strum travels across six strings there, clear of the two rows of lamps. */
+[data-wipe="strings"] > .stage-wipe::before {
+  right: -3%;
+  top: 52%;
+  width: 40%;
+  height: 6.14cqw;
+  transform-origin: right center;
+  transform: rotate(-21deg);
+  background: linear-gradient(
+    180deg,
+    #d1e5ff 0 2%,
+    transparent 2.4% 19%,
+    #e1efff 19.5% 22%,
+    transparent 22.5% 38%,
+    #f5faff 38.5% 41%,
+    transparent 41.5% 57%,
+    #f9f2cd 57.5% 60.5%,
+    transparent 61% 76%,
+    #ffdb92 76.5% 80%,
+    transparent 80.5% 95%,
+    #ffce89 95.5% 100%
+  );
+  mask-image: linear-gradient(90deg, transparent, #000 40%);
+  animation: six-strings 265ms 185ms cubic-bezier(0.22, 0.67, 0.36, 1) both;
+}
+@keyframes six-strings {
+  from {
+    opacity: 0;
+    clip-path: inset(100% 0 0);
+  }
+  43% {
+    opacity: 0.92;
+    clip-path: inset(0);
+  }
+  to {
+    opacity: 0;
+    clip-path: inset(0);
+  }
+}

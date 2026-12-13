@@ -1,6 +1,8 @@
 import { $, element } from "./dom.ts";
 import type { GameState, Instrument } from "./engine/types.ts";
 import { asset } from "./files.ts";
+import { concertOrder } from "./concert-map.ts";
+import { concert } from "./concert.ts";
 import "./styles/encore-scenes.css";
 
 const cabinet = element("main");
@@ -24,13 +26,8 @@ function createSequence(lead: Instrument, encore: boolean) {
   root.setAttribute("aria-hidden", "true");
   root.className = encore ? "st-scenes" : "rush-scenes";
   deck.append(root);
-  const order = encore
-    ? [lead, lead === "drum" ? "guitar" : "drum", "duet"]
-    : [
-        lead === "drum" ? "stage-red" : "stage-blue",
-        "rush-" + lead,
-        "rush-band",
-      ];
+  const house = concert(deck);
+  const order = concertOrder(lead, encore);
   const shots = order.map((name) => {
     const photo = new Image();
     photo.alt = "";
@@ -59,6 +56,7 @@ function createSequence(lead: Instrument, encore: boolean) {
     if (still) last?.remove();
     root.append(photo);
     root.dataset.shot = name;
+    house.focus(name);
     index = next;
     remaining = duration;
     schedule();
@@ -149,6 +147,10 @@ function createSequence(lead: Instrument, encore: boolean) {
       covered = busy;
       still = reduce || s.moviesMode === "off";
       root.toggleAttribute("data-light", s.moviesMode === "major");
+      house.update(
+        s.phase,
+        !still && s.moviesMode === "all" && !cabinet.hasAttribute("data-calm"),
+      );
       refresh();
       const next = stillGroup(s);
       if (group < 0 || !still) {
@@ -168,6 +170,7 @@ function createSequence(lead: Instrument, encore: boolean) {
       observer.disconnect();
       clearTimeout(timer);
       clearTimeout(deadline);
+      house.clear();
       root.remove();
     },
   };

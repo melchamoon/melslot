@@ -54,6 +54,8 @@ async function trace(page: Page) {
         left: box.left - screen.left,
         top: (box.top - screen.top) / screen.height,
         width: box.width,
+        gap: (obstacles[0].top - box.bottom) / screen.width,
+        bottom: (box.bottom - screen.top) / screen.height,
         opacity: Number(getComputedStyle(stage).opacity),
         clear: obstacles.every(
           (other) =>
@@ -85,8 +87,20 @@ for (const [game, title, width] of [
       const frames = await trace(page);
       const centre = frames[10];
       expect(centre.x).toBeCloseTo(0.5, 2);
-      expect(centre.y).toBeGreaterThan(0.56);
-      expect(centre.y).toBeLessThan(0.61);
+      if (game === 45 || game === 90) {
+        expect(centre.y).toBeGreaterThan(0.67);
+        expect(centre.y).toBeLessThan(0.69);
+        // The smiles occupy the centre up to 62% of the painted height.
+        // No visible frame may cross an eye on its way to the upper left.
+        for (const frame of frames) {
+          if (frame.opacity === 0) continue;
+          expect(frame.top > 0.62 || frame.bottom < 0.16).toBe(true);
+          expect(frame.gap).toBeGreaterThan(0.007);
+        }
+      } else {
+        expect(centre.y).toBeGreaterThan(0.56);
+        expect(centre.y).toBeLessThan(0.61);
+      }
       expect(centre.opacity).toBe(1);
       expect(frames.every((f) => f.clear)).toBe(true);
       const end = frames[20];

@@ -1,0 +1,249 @@
+/* One reflection travels from the V, across the red lenses and into the
+   two louvers. Only visible modes change its pace, never the pending win. */
+main {
+  --glass-period: 11.6s;
+  --glass-left: 0s;
+  --glass-right: 180ms;
+  --glass-start: -1.2s;
+  --glass-intensity: 0.48;
+  --glass-core: #ffe1ce;
+  --glass-flare: #ff9b73;
+  --slit-core: #ffe5c6aa;
+}
+main:is([data-zone="chance"], [data-zone="cz"]) {
+  --glass-period: calc(var(--beat, 500ms) * 16);
+  --glass-intensity: 0.66;
+}
+main[data-mode="rush"] {
+  --glass-period: calc(var(--beat, 400ms) * 12);
+  --glass-intensity: 0.94;
+  --glass-right: calc(var(--beat, 400ms) * 0.85);
+  --glass-start: calc(var(--beat, 400ms) * -1.25);
+  --glass-core: #fff4d6;
+  --glass-flare: #ffa747;
+  --glass-edge: #ffb053;
+  --glass-shine: #fff1b8;
+  --slit-core: #fff1b7;
+}
+main[data-mode="rush"][data-track="guitar"] {
+  --glass-left: calc(var(--beat, 400ms) * 0.85);
+  --glass-right: 0s;
+  --glass-core: #d8f1ff;
+  --glass-flare: #629fff;
+  --glass-edge: #4f91f1;
+  --glass-shine: #d3e9ff;
+  --slit-core: #cfddff;
+}
+main:is([data-mode="bonus"], [data-mode="legend"]) {
+  --glass-period: calc(var(--beat, 400ms) * 12);
+  --glass-left: 0s;
+  --glass-right: 0s;
+  --glass-intensity: 0.78;
+}
+body:has(dialog[open]) main,
+main[inert],
+main:has(.frame[data-reveal-paused]) {
+  --glass-clock: paused;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main[data-mode]:not([data-calm], .freeze, .rainbow):not(
+      :has(
+        .light-guide,
+        .frame[data-reveal],
+        .frame[data-seven],
+        #signalLamp:not([hidden]),
+        #lock:not([hidden]),
+        #suspense:not([hidden]),
+        #judgeView:not([hidden]),
+        #awardArt:not([hidden])
+      )
+    ) {
+    --glass-top: cabinet-crown;
+    --glass-side: cabinet-reflection;
+    --glass-slit: cabinet-rack;
+    --glass-gem: cabinet-jewel;
+    --glass-result: cabinet-finish;
+    --glass-reflection: 1;
+  }
+}
+
+/* Every lens keeps its steady red backlight between passes. */
+.crown > span::before,
+.crown > span::after,
+.cabinet-glass i::before,
+.bay::before,
+.bay::after {
+  --glass-offset: var(--glass-left);
+  animation-duration: var(--glass-period);
+  animation-delay: calc(var(--glass-start) + var(--glass-offset));
+  animation-play-state: var(--glass-clock, running);
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+.crown > span::after,
+.cabinet-glass i + i::before,
+.bay::after {
+  --glass-offset: var(--glass-right);
+}
+.crown > span::before,
+.crown > span::after {
+  --travel: -260%;
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 32%;
+  height: 100%;
+  opacity: 0;
+  background:
+    radial-gradient(
+      ellipse at 50% 16%,
+      var(--glass-core) 0 4%,
+      transparent 29%
+    ),
+    linear-gradient(90deg, transparent, var(--glass-flare) 49%, transparent);
+  animation-name: var(--glass-top, none);
+}
+.crown > span::after {
+  --travel: 160%;
+}
+/* A thin reflection on the inward bevel picks up the color of the
+   visible stage. The red channel stays visible on both sides of it. */
+main[data-mode="rush"] .cabinet-glass i::after {
+  content: "";
+  position: absolute;
+  inset: 4.5cqw 19% auto 34%;
+  height: 51cqw;
+  opacity: var(--glass-reflection, 0);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--glass-edge) 47%,
+    var(--glass-shine) 68%,
+    transparent 95%
+  );
+  mask-image: linear-gradient(
+    transparent,
+    #0007 15%,
+    #000c 40%,
+    #000a 65%,
+    transparent 98%
+  );
+}
+.cabinet-glass i::before {
+  content: "";
+  position: absolute;
+  inset: -34cqw 21% auto 13%;
+  height: 33cqw;
+  opacity: var(--glass-intensity);
+  background:
+    radial-gradient(
+      ellipse 42% 7% at 50% 60%,
+      #fff,
+      var(--glass-core) 45%,
+      transparent
+    ),
+    radial-gradient(ellipse 46% 39% at 48% 61%, var(--glass-core), transparent),
+    linear-gradient(transparent, var(--glass-flare) 61%, transparent 97%);
+  mask-image: linear-gradient(90deg, transparent, #000 27% 62%, transparent);
+  animation-name: var(--glass-side, none);
+}
+.bay::before,
+.bay::after {
+  animation-name: var(--glass-slit, none);
+}
+@keyframes cabinet-crown {
+  from {
+    opacity: 0;
+    transform: translateX(-50%);
+  }
+  4% {
+    opacity: var(--glass-intensity);
+  }
+  20%,
+  to {
+    opacity: var(--glass-intensity);
+    transform: translateX(var(--travel));
+  }
+}
+@keyframes cabinet-reflection {
+  from,
+  11% {
+    transform: translateY(0);
+  }
+  60%,
+  to {
+    transform: translateY(136cqw);
+  }
+}
+@keyframes cabinet-rack {
+  from,
+  36% {
+    background-position:
+      0 0,
+      0 0,
+      32% -68%,
+      0 0;
+  }
+  53%,
+  to {
+    background-position:
+      0 0,
+      0 0,
+      32% 168%,
+      0 0;
+  }
+}
+
+/* Follow only the next visible order icon. Ordinary bell and replay stops
+   receive no moving accent. On the result the three stones answer once. */
+.diamonds i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #fffffb 49%, transparent);
+  transform: translateX(-110%);
+  animation-play-state: var(--glass-clock, running);
+}
+main:has(#bonusOrder:not([hidden]) > span.next:first-child)
+  .diamonds
+  i:first-child::after,
+main:has(#bonusOrder:not([hidden]) > span.next:nth-child(2))
+  .diamonds
+  i:nth-child(2)::after,
+main:has(#bonusOrder:not([hidden]) > span.next:nth-child(3))
+  .diamonds
+  i:nth-child(3)::after {
+  animation-name: var(--glass-gem, none);
+  animation-duration: 560ms;
+  animation-timing-function: ease-in-out;
+}
+main:has(:is(#bonusResult, #recap):not([hidden])) .diamonds i::after {
+  animation-name: var(--glass-result, none);
+  animation-duration: 560ms;
+  animation-timing-function: ease-in-out;
+}
+main:has(:is(#bonusResult, #recap):not([hidden]))
+  .diamonds
+  i:nth-child(2)::after {
+  animation-delay: 125ms;
+}
+main:has(:is(#bonusResult, #recap):not([hidden]))
+  .diamonds
+  i:nth-child(3)::after {
+  animation-delay: 250ms;
+}
+@keyframes cabinet-finish {
+  from {
+    transform: translateY(-140%) rotate(90deg);
+  }
+  to {
+    transform: translateY(140%) rotate(90deg);
+  }
+}
+@keyframes cabinet-jewel {
+  to {
+    transform: translateX(111%);
+  }
+}

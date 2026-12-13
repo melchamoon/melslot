@@ -1,0 +1,311 @@
+/* One decorative plane, carried away with the old frame on the first stop.
+   The actual caption, progress lamps and dialogue stay above the light. */
+.scene-cut > .stage-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lcd:has(> .scene-cut[data-wipe])
+  > :is(#count, #stage, #practiceBoard, #practiceResult, .lyric, #stamp) {
+  z-index: 3;
+}
+.lcd > .scene-cut[data-wipe]::after {
+  z-index: 2;
+}
+.stage-wipe::before,
+.stage-wipe::after,
+.stage-wipe i {
+  content: "";
+  position: absolute;
+}
+/* Only the wet street and the two studio shots have a diagonal seam. */
+.scene-cut:is(
+    [data-wipe="sunset"],
+    [data-wipe="pair"],
+    [data-wipe="spotlight"]
+  )::after {
+  content: none;
+}
+
+/* Classroom. A blind lifts from the lower edge, with late sunlight cast
+   from the windows on the left. Keep the right-hand portrait in shade. */
+.scene-cut[data-wipe="sunset"] {
+  --window: raise-blind;
+}
+@keyframes raise-blind {
+  from {
+    clip-path: inset(0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 100%);
+  }
+}
+[data-wipe="sunset"] > .stage-wipe::before {
+  inset: 100% 0 auto;
+  height: 13%;
+  background: linear-gradient(180deg, #fffbd9 1%, #ffc36288 8%, transparent);
+  animation: last-bell var(--wipe-time) cubic-bezier(0.54, 0.03, 0.18, 0.97)
+    both;
+}
+@keyframes last-bell {
+  from {
+    transform: translateY(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-56.25cqw);
+    opacity: 0;
+  }
+}
+[data-wipe="sunset"] > .stage-wipe::after {
+  inset: -5% 42% -5% -11%;
+  transform-origin: 0 4%;
+  background: linear-gradient(
+    154deg,
+    transparent 17%,
+    #fff6bf7d 19% 25%,
+    transparent 26% 27%,
+    #ffd18080 28% 39%,
+    #fff9ce99 40%,
+    transparent 41%
+  );
+  mask-image: linear-gradient(90deg, #000, transparent);
+  animation: window-gleam 810ms 80ms ease-out both;
+}
+@keyframes window-gleam {
+  from {
+    transform: skewY(16deg);
+    opacity: 0;
+  }
+  31% {
+    opacity: 0.95;
+  }
+  to {
+    transform: skewY(-6deg);
+    opacity: 0;
+  }
+}
+
+/* Rainy avenue. A passing reflection runs down the wet paving stones. */
+[data-wipe="rain"] > .stage-wipe::before,
+[data-wipe="rain"] > .stage-wipe::after {
+  left: 9%;
+  top: 56%;
+  width: 22%;
+  height: 54%;
+  background:
+    radial-gradient(ellipse 20% 70% at 55% 60%, #fff6ce, transparent),
+    radial-gradient(ellipse 44% 50%, #ff9e4da1, transparent);
+  mask-image: repeating-linear-gradient(
+    175deg,
+    #0007,
+    #000 8%,
+    #0003 11%,
+    #0008 16%
+  );
+  transform-origin: 50% 0;
+  animation: paving-stones 675ms 88ms ease-out both;
+}
+[data-wipe="rain"] > .stage-wipe::after {
+  left: 21%;
+  width: 11%;
+  background: radial-gradient(ellipse 44% 64%, #9af7ff, transparent);
+  animation-delay: 176ms;
+}
+@keyframes paving-stones {
+  from {
+    transform: skewX(-27deg) scaleY(0);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.92;
+  }
+  to {
+    transform: skewX(-13deg) scaleY(1.14);
+    opacity: 0;
+  }
+}
+
+/* Song selection. Two cabinet doors separate along the gap between the
+   players. Both edges belong to the same frozen frame. */
+.scene-cut[data-wipe="pair"] {
+  --window: select-pair;
+}
+@keyframes select-pair {
+  from {
+    clip-path: polygon(
+      0 0,
+      50% 0,
+      50% 100%,
+      50% 100%,
+      50% 0,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
+  }
+  to {
+    clip-path: polygon(
+      0 0,
+      0 0,
+      0 100%,
+      100% 100%,
+      100% 0,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
+  }
+}
+[data-wipe="pair"] > .stage-wipe::before,
+[data-wipe="pair"] > .stage-wipe::after {
+  --to: -50cqw;
+  --colour: #58e6ff;
+  inset: 0 auto 0 44%;
+  width: 12%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--colour) 48%,
+    #fff 49% 51%,
+    var(--colour) 52%,
+    transparent
+  );
+  animation: open-pair var(--wipe-time) cubic-bezier(0.54, 0.03, 0.18, 0.97)
+    both;
+}
+[data-wipe="pair"] > .stage-wipe::after {
+  --to: 50cqw;
+  --colour: #ffb083;
+}
+@keyframes open-pair {
+  from {
+    transform: translateX(0);
+  }
+  56% {
+    opacity: 0.78;
+  }
+  to {
+    transform: translateX(var(--to));
+    opacity: 0;
+  }
+}
+
+/* Last phrase. Widen a cone from the real overhead lamp. */
+.scene-cut[data-wipe="spotlight"] {
+  --window: fly-spot;
+}
+@keyframes fly-spot {
+  from {
+    clip-path: polygon(
+      0 0,
+      49% 0,
+      49% 0,
+      49% 0,
+      49% 0,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
+  }
+  45% {
+    clip-path: polygon(
+      0 0,
+      41% 0,
+      8% 93%,
+      90% 93%,
+      57% 0,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
+  }
+  to {
+    clip-path: polygon(
+      0 0,
+      0 0,
+      0 100%,
+      100% 100%,
+      100% 0,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
+  }
+}
+[data-wipe="spotlight"] > .stage-wipe::before {
+  inset: 0;
+  transform-origin: 49% 0;
+  background:
+    radial-gradient(ellipse 21% 65% at 49% 0, #fffdd3b0, transparent),
+    conic-gradient(
+      from 135deg at 49% 0,
+      transparent,
+      #ffe6b961,
+      transparent 24deg 59deg,
+      #ffe6b961,
+      transparent 90deg
+    );
+  mask-image: linear-gradient(#000, transparent 77%);
+  animation: overhead-lens 875ms ease-out both;
+}
+@keyframes overhead-lens {
+  from {
+    opacity: 0;
+    transform: scaleX(0.15);
+  }
+  34% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scaleX(1.15);
+  }
+}
+
+.lcd > .scene-cut[data-waiting] .stage-wipe::before,
+.lcd > .scene-cut[data-waiting] .stage-wipe::after,
+.lcd > .scene-cut[data-waiting] .stage-wipe > i {
+  animation-play-state: paused;
+}
+
+/* The two close-ups have no safe diagonal across the screen. Set the
+   location in the narrow gap below the smiles, then let the same caption
+   recede and reappear in the top margin without flying across either face. */
+.lcd:has(> .scene-cut:is([data-wipe="pair"], [data-wipe="spotlight"]))
+  > #stage {
+  --at-centre: translate(calc(50cqw - 50%), calc(37.32cqw - 50%));
+  animation-name: duet-location;
+}
+@keyframes duet-location {
+  0%,
+  19% {
+    transform: var(--at-centre) scale(1.23);
+    line-height: 4cqw;
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.16, 0.68, 0.25, 1);
+  }
+  38%,
+  65% {
+    transform: var(--at-centre) scale(1.45);
+    line-height: 4cqw;
+    opacity: 1;
+  }
+  76% {
+    transform: var(--at-centre) scale(1.28);
+    line-height: 4cqw;
+    opacity: 0;
+  }
+  86% {
+    transform: translate(1.25cqw, 0.66cqw) scale(1.04);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+}

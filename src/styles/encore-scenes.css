@@ -9,49 +9,61 @@
   width: 100%;
   height: 100%;
 }
-:is(.st-scenes, .rush-scenes) {
+:is(.st-scenes, .rush-scenes, .st-concert-house) {
   --sweep: 4.15s;
   overflow: hidden;
 }
-:is(.st-scenes, .rush-scenes) > img {
+:is(.st-scenes, .rush-scenes) > img,
+.concert-plane {
   object-fit: cover;
   animation: var(--move) var(--sweep) ease-in-out alternate infinite;
 }
 /* Keep the RUSH shots behind the two existing stage lights. The first
    frame matches the instrument-specific picture on the cabinet itself. */
-.rush-scenes {
+.rush-scenes,
+.rush-scenes + .st-concert-house {
   --sweep: 5.4s;
+}
+.rush-scenes {
   z-index: -1;
 }
-.rush-scenes > img[data-shot="stage-red"] {
+.rush-scenes > img[data-shot="stage-red"],
+.concert-plane[data-shot="stage-red"] {
   --move: red-stage;
   transform-origin: 67% 35%;
 }
-.rush-scenes > img[data-shot="stage-blue"] {
+.rush-scenes > img[data-shot="stage-blue"],
+.concert-plane[data-shot="stage-blue"] {
   --move: blue-stage;
   transform-origin: 63% 29%;
 }
-.rush-scenes > img[data-shot="rush-drum"] {
+.rush-scenes > img[data-shot="rush-drum"],
+.concert-plane[data-shot="rush-drum"] {
   --move: rush-kit;
   transform-origin: 42% 36%;
 }
-.rush-scenes > img[data-shot="rush-guitar"] {
+.rush-scenes > img[data-shot="rush-guitar"],
+.concert-plane[data-shot="rush-guitar"] {
   --move: rush-strings;
   transform-origin: 62% 37%;
 }
-.rush-scenes > img[data-shot="rush-band"] {
+.rush-scenes > img[data-shot="rush-band"],
+.concert-plane[data-shot="rush-band"] {
   --move: rush-band;
   transform-origin: 50% 34%;
 }
-.st-scenes > img[data-shot="drum"] {
+.st-scenes > img[data-shot="drum"],
+.concert-plane[data-shot="drum"] {
   --move: st-drum;
   transform-origin: 38% 32%;
 }
-.st-scenes > img[data-shot="guitar"] {
+.st-scenes > img[data-shot="guitar"],
+.concert-plane[data-shot="guitar"] {
   --move: st-guitar;
   transform-origin: 62% 32%;
 }
-.st-scenes > img[data-shot="duet"] {
+.st-scenes > img[data-shot="duet"],
+.concert-plane[data-shot="duet"] {
   --move: st-duet;
   transform-origin: 50% 36%;
 }

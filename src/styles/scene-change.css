@@ -52,8 +52,8 @@
 }
 .scene-cut:is([data-cut="place"], [data-cut="practice"], [data-cut="next"])
   > .scene-frame {
-  animation: open-scene var(--wipe-time) cubic-bezier(0.54, 0.03, 0.18, 0.97)
-    both;
+  animation: var(--window, open-scene) var(--wipe-time)
+    cubic-bezier(0.54, 0.03, 0.18, 0.97) both;
 }
 .scene-cut:is(
     [data-cut="place"],
@@ -143,9 +143,12 @@
 }
 .practice-card::before {
   background: url(/assets/practice.jpg) center/cover;
-  transform-origin: 63% 11%;
-  animation: studio-push var(--cut-time) cubic-bezier(0.11, 0.73, 0.38, 0.99)
-    both;
+  /* Follow the live camera underneath the close-up. By the time the
+     amber frame recedes, the two copies of her face line up exactly. */
+  transform-origin: 67% 38%;
+  animation:
+    studio-push var(--cut-time) cubic-bezier(0.11, 0.73, 0.38, 0.99) both,
+    practice-drum 11s ease-in-out -3s alternate infinite;
 }
 .practice-card::after {
   background:
@@ -201,17 +204,17 @@
 }
 @keyframes studio-push {
   from {
-    transform: scale(1.51);
+    scale: 1.39;
   }
   22% {
-    transform: scale(1.38);
+    scale: 1.29;
   }
   62% {
-    transform: scale(1.3);
+    scale: 1.22;
   }
-  88%,
+  84%,
   100% {
-    transform: scale(1);
+    scale: 1;
   }
 }
 @keyframes studio-out {
@@ -227,18 +230,18 @@
   0%,
   10% {
     opacity: 0;
-    scale: 1.36;
+    scale: 1.26;
     translate: -1% 9%;
   }
   25% {
     opacity: 1;
-    scale: 1.32;
+    scale: 1.2;
     translate: -1% -4%;
   }
   33%,
   72% {
     opacity: 1;
-    scale: 1.26;
+    scale: 1.15;
     translate: 0 -3%;
   }
   100% {
@@ -250,10 +253,14 @@
 /* Freeze both halves of the wipe if the next picture is still in transit. */
 .lcd .scene-cut[data-waiting] > :is(.scene-frame, .practice-card),
 .lcd .scene-cut[data-waiting]::after,
-.lcd .scene-cut[data-waiting] .practice-card::before,
 .lcd:has(> .scene-cut[data-waiting])
   :is(#stage, #practiceResult[data-color="entry"]) {
   animation-play-state: paused;
+}
+/* Delay only the close-up. The hidden camera must stay in step with its
+   counterpart on #backdrop even when practice.jpg loads over a slow link. */
+.lcd .scene-cut[data-waiting] .practice-card::before {
+  animation-play-state: paused, running;
 }
 @media (prefers-reduced-motion: reduce) {
   .lcd > .scene-cut {

@@ -1,0 +1,256 @@
+import type { Page, TestInfo } from "@playwright/test";
+import { initial } from "../src/engine/game.ts";
+import type { GameState } from "../src/engine/types.ts";
+import { forceNext } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+
+const cut = ".lcd > .scene-cut";
+const layer = cut + " > .stage-wipe";
+const lever = (page: Page) => page.keyboard.press("Space");
+async function stop(page: Page, keys = "231") {
+  for (const key of keys) await page.keyboard.press(key);
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.99;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const now = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
+  await page.goto("/");
+});
+
+async function load(page: Page, values: Partial<GameState>) {
+  await page.evaluate(
+    (s) => {
+      localStorage.setItem(
+        "melslot.v1",
+        JSON.stringify({ s, levels: {}, sound: false }),
+      );
+    },
+    { ...initial(), ...values },
+  );
+  await page.reload();
+}
+
+async function enter(page: Page, name: string) {
+  await expect(page.locator(cut)).toHaveCount(0);
+  await lever(page);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(cut)).toHaveAttribute("data-wipe", name);
+  await expect(page.locator(cut)).not.toHaveAttribute("data-waiting", "");
+  await expect(page.locator(cut)).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator(layer)).toHaveCSS("pointer-events", "none");
+  await expect(page.locator(layer)).toHaveText("");
+  const order = await page.locator(layer).evaluate((surface) => {
+    const depth = (el: Element) => Number(getComputedStyle(el).zIndex);
+    const hud = document.querySelectorAll(
+      ".lcd > :is(#stage,#count,.lyric,#practiceResult,#practiceBoard)",
+    );
+    const frame = surface.parentElement!.querySelector(".scene-frame")!;
+    return Array.from(hud).every(
+      (label) => depth(surface) < depth(label) && depth(label) < depth(frame),
+    );
+  });
+  expect(order).toBe(true);
+}
+
+// Pin CSS time independently from the paused game clock. This also samples
+// the moving camera and the extra mirror lights at exactly the same instant.
+async function still(page: Page, info: TestInfo, ms: number) {
+  const lcd = page.locator(".lcd");
+  const frame = await lcd.evaluate((box, t) => {
+    for (const fx of box.getAnimations({ subtree: true })) {
+      fx.pause();
+      fx.currentTime = t;
+    }
+    const old = getComputedStyle(box.querySelector(".scene-frame")!);
+    return { aperture: old.maskSize + old.clipPath, opacity: old.opacity };
+  }, ms);
+  expect(frame.opacity).toBe("1");
+  const name = await page.locator(cut).getAttribute("data-wipe");
+  await lcd.screenshot({ path: info.outputPath(name + "-" + ms + ".png") });
+  return frame.aperture;
+}
+
+test("通常4地点の別々の幕開け。小画面でも第1停止で片付き、次の数字を妨げない", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const paths: string[] = [];
+  for (const [game, wipe] of [
+    [10, "rain"],
+    [45, "pair"],
+    [90, "spotlight"],
+    [200, "sunset"],
+  ] as const) {
+    await load(page, { since: game - 1, games: Math.ceil(game / 4) * 4 - 1 });
+    await lever(page);
+    await stop(page);
+    await enter(page, wipe);
+    await expect(page.locator(".lyric [data-speaker] span")).toBeVisible();
+    const halfway = await still(page, info, 205);
+    paths.push(halfway);
+    expect(await still(page, info, 520)).not.toBe(halfway);
+    await stop(page, "2");
+    await expect(page.locator(cut)).toHaveCount(0);
+    await expect(page.locator(".spinning")).toHaveCount(2);
+  }
+  expect(new Set(paths).size).toBe(4);
+});
+
+test("夜の公園は街灯から開き、人物を二重に写さない。途中の復元で再演しない", async ({
+  page,
+}, info) => {
+  await enter(page, "lantern");
+  const frames = new Set<string>();
+  for (const ms of [145, 285, 720]) frames.add(await still(page, info, ms));
+  expect(frames.size).toBe(3);
+  await page.reload();
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(cut)).toHaveCount(0);
+  await expect(page.locator("#stage")).toHaveText("夜の公園ステージ");
+  await stop(page);
+  await lever(page);
+  await expect(page.locator(layer)).toHaveCount(0);
+});
+
+test("楽屋は会話の次のレバーから。鏡の15灯を左下から上、右下まで追う", async ({
+  page,
+}, info) => {
+  await load(page, { since: 300, games: 1300 });
+  for (let i = 0; i < 2; i++) {
+    await lever(page);
+    await expect(page.locator(layer)).toHaveCount(0);
+    await stop(page);
+  }
+  await enter(page, "mirror");
+  const bulbs = page.locator(layer + " i");
+  await expect(bulbs).toHaveCount(15);
+  const peak: number[] = [];
+  for (const ms of [300, 600, 850]) {
+    await still(page, info, ms);
+    const sample = await bulbs.evaluateAll((dots) => {
+      const lamps = document.querySelectorAll("#backdrop .mirror-bulb");
+      const levels = dots.map((el) => Number(getComputedStyle(el).opacity));
+      const errors = dots.map((dot, i) => {
+        const a = dot.getBoundingClientRect();
+        const b = lamps[i].getBoundingClientRect();
+        return Math.hypot(
+          a.left - b.left + (a.width - b.width) / 2,
+          a.top - b.top + (a.height - b.height) / 2,
+        );
+      });
+      return {
+        offset: Math.max(...errors),
+        brightest: levels.indexOf(Math.max(...levels)),
+      };
+    });
+    expect(sample.offset).toBeLessThan(1);
+    peak.push(sample.brightest);
+  }
+  expect(peak[0]).toBeLessThan(3);
+  expect(peak[1]).toBeGreaterThan(4);
+  expect(peak[1]).toBeLessThan(10);
+  expect(peak[2]).toBeGreaterThan(11);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(cut)).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+});
+
+test("練習開始でスティックを交差。次のギターで二段の目盛りを保つ", async ({
+  page,
+}, info) => {
+  await load(page, { since: 9, games: 9 });
+  await forceNext(page, "practice16");
+  await lever(page);
+  await stop(page);
+  await enter(page, "sticks");
+  await expect(page.locator("#practiceBoard")).toBeVisible();
+  await expect(page.locator(layer + " i")).toHaveCount(2);
+  await still(page, info, 300);
+  const crossed = await page.locator(layer).evaluate((box) => {
+    const [left, right] = Array.from(box.children, (e) =>
+      e.getBoundingClientRect(),
+    );
+    return (
+      left.left < right.left &&
+      left.right > right.left &&
+      right.right < box.getBoundingClientRect().right
+    );
+  });
+  expect(crossed).toBe(true);
+  for (const ms of [470, 800, 1490]) await still(page, info, ms);
+  await stop(page, "1");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(page.locator(cut)).toHaveCount(0);
+  await stop(page, "23");
+  for (let i = 1; i < 7; i++) {
+    await lever(page);
+    await expect(page.locator(layer)).toHaveCount(0);
+    await stop(page);
+  }
+  await enter(page, "strings");
+  await expect(page.locator("#practiceBoard.double")).toBeVisible();
+  await expect(page.locator("#practiceResult")).toContainText("次はギター！");
+  await still(page, info, 300);
+  await stop(page);
+  await expect(page.locator(cut)).toHaveCount(0);
+});
+
+test("軽量・オフ・視差軽減では幕を出さず、通常回転は同時に始まる", async ({
+  page,
+}) => {
+  for (const moviesMode of ["major", "off", "all"] as const) {
+    await page.emulateMedia({
+      reducedMotion: moviesMode === "all" ? "reduce" : "no-preference",
+    });
+    await load(page, { moviesMode });
+    await lever(page);
+    await expect(page.locator("#stage")).toHaveText("夜の公園ステージ");
+    await expect(page.locator(cut)).toHaveCount(0);
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    await stop(page);
+  }
+});
+
+test("練習の画像待ちで二本の軌跡を止める。先に押すと読み込み後にも戻らない", async ({
+  page,
+}) => {
+  await load(page, { since: 2, games: 2 });
+  await forceNext(page, "practice8");
+  let deliver!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    deliver = resolve;
+  });
+  await page.route("**/assets/practice.jpg", async (route) => {
+    await pending;
+    await route.continue();
+  });
+  try {
+    await lever(page);
+    await stop(page);
+    await lever(page);
+    await expect(page.locator(cut)).toHaveAttribute("data-waiting", "");
+    const sticks = page.locator(layer + " > i");
+    await expect(sticks).toHaveCount(2);
+    await expect(sticks.first()).toHaveCSS("animation-play-state", "paused");
+    await page.clock.fastForward(580);
+    await expect(sticks.last()).toHaveCSS("opacity", "0");
+    await stop(page, "1");
+    await expect(page.locator(".spinning")).toHaveCount(2);
+    await expect(page.locator(cut)).toHaveCount(0);
+  } finally {
+    deliver();
+  }
+  await page.evaluate(async () => {
+    const old = new Image();
+    old.src = new URL("assets/practice.jpg", document.baseURI).href;
+    await old.decode();
+  });
+  await page.clock.fastForward(1600);
+  await expect(page.locator(cut)).toHaveCount(0);
+  await expect(page.locator("#practiceBoard")).toBeVisible();
+});
