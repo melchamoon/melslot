@@ -32,3 +32,38 @@ export function nearest(part, lane, beat) {
 export function timingRange(n) {
   return Number.isInteger(n) && Math.abs(n) <= 250 ? n : 0;
 }
+
+// Count in for 4 beats, then accept one tap per click. The median limits
+// the influence of a single stray tap. Reject a scattered take outright.
+export const clickPeriod = 600,
+  checkBeats = 8;
+export function hearTap(taps, ms) {
+  const beat = Math.round(ms / clickPeriod);
+  const dt = ms - beat * clickPeriod;
+  if (
+    beat < 0 ||
+    beat >= checkBeats ||
+    !Number.isFinite(dt) ||
+    Math.abs(dt) > 250 ||
+    taps.has(beat)
+  )
+    return false;
+  taps.set(beat, dt);
+  return true;
+}
+function median(sorted) {
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2
+    ? sorted[middle]
+    : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+export function estimate(taps) {
+  const values = [...taps.values()].sort((a, b) => a - b);
+  if (values.length < 5) return;
+  const center = median(values);
+  const spread = median(
+    values.map((x) => Math.abs(x - center)).sort((a, b) => a - b),
+  );
+  if (spread > 55) return;
+  return { offset: Math.round(center / 5) * 5, spread: Math.round(spread) };
+}

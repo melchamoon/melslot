@@ -1,3 +1,4 @@
+import { checkBeats, clickPeriod } from "./timing.js";
 import { beatLength, chordRoot } from "./chart.js";
 import {
   playVoice,
@@ -371,15 +372,7 @@ export function openStage(mode, { start = 0, bars = 16, rate = 1 } = {}) {
       zero = now + 4 * step;
       for (let n = 0; n < 4; n++) {
         const t = now + n * step;
-        const click = ctx.createOscillator();
-        const volume = ctx.createGain();
-        volume.gain.setValueAtTime(0, t);
-        volume.gain.linearRampToValueAtTime(0.48, t + 0.002);
-        volume.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
-        click.frequency.value = n === 0 ? 1670 : 1230;
-        click.connect(volume).connect(bus);
-        click.start(t);
-        click.stop(t + 0.1);
+        metronomeClick(bus, t, n === 0);
       }
       backing.playbackRate.value = rate;
       const offset = unit * 4 * start;
@@ -415,4 +408,42 @@ export function openStage(mode, { start = 0, bars = 16, rate = 1 } = {}) {
 }
 export function closeStage() {
   concert?.dispose();
+}
+
+function metronomeClick(bus, t, accent) {
+  const click = ctx.createOscillator();
+  const volume = ctx.createGain();
+  volume.gain.setValueAtTime(0, t);
+  volume.gain.linearRampToValueAtTime(0.48, t + 0.002);
+  volume.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
+  click.frequency.value = accent ? 1670 : 1230;
+  click.connect(volume).connect(bus);
+  click.start(t);
+  click.stop(t + 0.1);
+}
+
+// Calibration uses the same output path and latency adjustment as the song.
+// Disconnect the whole bus on cancellation, including all scheduled clicks.
+export function soundCheck(s) {
+  closeStage();
+  unlock(true, s);
+  stopVoice();
+  target = null;
+  fadeLoop();
+  if (!ctx) throw Error("no AudioContext");
+  const bus = ctx.createGain();
+  bus.connect(fx);
+  const interval = clickPeriod / 1000;
+  const zero = ctx.currentTime + 0.28 + interval * 4;
+  for (let i = -4; i < checkBeats; i++)
+    metronomeClick(bus, zero + i * interval, i % 4 === 0);
+  const owner = {
+    now: () => (ctx.currentTime - zero - (ctx.outputLatency || 0)) * 1000,
+    dispose() {
+      bus.disconnect();
+      concert = null;
+    },
+  };
+  concert = owner;
+  return owner;
 }

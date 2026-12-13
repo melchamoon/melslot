@@ -1,3 +1,4 @@
+import { calibrate } from "./soundcheck.js";
 import { liveNet } from "./results.js";
 import { bindMenu, quickMenu } from "./machine-menu.js";
 import { resultsPanel } from "./analysis-panel.js";
@@ -185,6 +186,7 @@ export function settings(s, dialog, save, options) {
       '"><output id="offsetLabel">' +
       s.timing +
       ' ms</output><button id="resetTiming">0 に戻す</button></div><p class="hint">SLOW が多ければ＋、FAST が多ければ−へ。音の遅延に合わせて判定と表示が一緒に動きます。</p>' +
+      '<button id="startCheck">8拍タップして補正値を測る</button><p id="checkWarning" class="hint" hidden>サウンドと効果音をオンにしてください。</p>' +
       '<h3 id="soundTitle" tabindex="-1">サウンド</h3>' +
       Object.entries({ music: "BGM", fx: "効果音", voice: "ボイス" })
         .map(
@@ -243,6 +245,13 @@ export function settings(s, dialog, save, options) {
       save();
     };
   }
+  $("startCheck").onclick = () => {
+    if (!options.sound || !levels.fx) {
+      $("checkWarning").hidden = false;
+      return;
+    }
+    calibrate(s, dialog, save, () => settings(s, dialog, save, options));
+  };
   $("timing").oninput = () => {
     s.timing = $("timing").valueAsNumber;
     $("offsetLabel").value = s.timing + " ms";
