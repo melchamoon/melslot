@@ -43,4 +43,8 @@ STの「ボーナス確定」ではまだ種類は決まっていません。確
 `npm run build` で両方をビルドできます。ローカル版は `npm run preview`、
 本番版は `npm run preview:production` で確認できます。
 
+ゲームだけを1ファイルで持ち出すには `npm run portable` を実行します。
+[録画と編集に使うツール](/docs/standalone.md)を用意すると、`npm run standalone` で
+ゲーム、動画4本、制作キットをまとめた `standalone/melslot-pack.zip` も作れます。
+
 [遊び方・引き継ぎ・開発手順](/docs/game.md) ／ [抽選の検証と参考資料](/docs/balance.md)

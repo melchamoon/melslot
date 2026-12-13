@@ -1,0 +1,493 @@
+import assert from "node:assert/strict";
+import { storyAccent } from "../../../src/st-story.ts";
+import {
+  practiceCue,
+  payoutCue,
+  victoryCue,
+} from "../../../src/engine/signal.ts";
+import { leverAccent } from "../../../src/reveal-timing.ts";
+import {
+  proof,
+  vow,
+  closingBeat,
+  liveResult,
+  duoPosition,
+} from "./detail-proof.ts";
+import { readGuide } from "./observe.ts";
+import type { Action, Controls, Chapter, Options } from "./plan.ts";
+import type { Take } from "./take.ts";
+const changes = (opening: boolean): Record<string, Chapter> => ({
+  session: opening
+    ? ["和楽器セッション", "festival"]
+    : ["セッション", "session"],
+  live: ["プロローグBONUS 確定", "notice"],
+  bonus: ["ボーナス確定・LIVE JUDGE へ", "notice"],
+  legend: ["DUAL DRIVE・突入", "notice"],
+});
+export function spins(controller: Omit<Controls, "play">, state: Take) {
+  const { page, wait, setFlag, mark, tap, snapshot, effects } = controller;
+  const { segment, guides, evidence, draws, sampleTimes } = state;
+  return async function play(flag: Action, opts: Options = {}) {
+    const {
+      rng = 0.84,
+      pre = 420,
+      tick = 265,
+      end = 420,
+      input = "panel",
+      scene,
+      launch = null,
+      clip = "",
+    } = opts;
+    await setFlag(flag, rng, scene);
+    const previous = await snapshot();
+    const won = previous.verdict?.won;
+    const key = previous.verdict?.won ? previous.verdict.clip : "";
+    const upperReturn = won && previous.verdict?.kind === "upper";
+    const opening = won && previous.verdict?.kind === "extra";
+    if (previous.manualBet && !previous.bet && !previous.replay) {
+      const host = page.locator("#lowerPanel");
+      assert.equal(await host.getAttribute("data-action"), "bet");
+      const before = await page.locator("#stage").textContent();
+      await tap("#lowerPanel", previous.lastClip === "guitar" ? 710 : 315);
+      assert((await snapshot()).bet);
+      assert.equal((await snapshot()).games, previous.games);
+      assert.equal(await page.locator("#stage").textContent(), before);
+      assert.equal(await host.getAttribute("data-action"), "lever");
+    }
+    const lever = await tap(input === "lever" ? "#lever" : "#lowerPanel", 0);
+    const active = await snapshot();
+    assert(
+      active.spin && active.spin.stopped.length === 0,
+      "No accepted lever: " + flag,
+    );
+    const keyAudio = leverAccent(active);
+    const hit = (sound: string, time: number, cap?: number) =>
+      effects.push({ key: sound, time, cap });
+    if (keyAudio) hit(keyAudio, lever);
+    if (launch) mark(...launch, lever);
+    const judging = previous.bonusNotice?.kind === "judge";
+    if (judging) {
+      mark("LIVE JUDGE・運命の1ゲーム", "live", lever);
+      assert.equal(active.judge?.step, "live");
+    } else if (previous.bonusNotice && !won) {
+      const drive = previous.bonusNotice.kind === "legend";
+      assert(drive || previous.bonusNotice.kind === "opening");
+      mark(
+        drive
+          ? "DUAL DRIVE・連続上乗せ"
+          : "プロローグ・最高のスリルを抱きしめて",
+        "originalBonus",
+        lever,
+      );
+    }
+    const entrance =
+      !previous.verdict &&
+      previous.mode === "rush" &&
+      previous.hold?.story &&
+      previous.hold.left === previous.hold.total;
+    const begin =
+      (!!previous.bonusNotice && !judging && !won) ||
+      ["bonus", "double"].includes(previous.judge?.kind ?? "") ||
+      !!previous.amountResult;
+    const trackIntro =
+      ["duo", "guitar"].includes(previous.lastClip) && previous.cue?.left === 3;
+    if (keyAudio === "stEntry" && !upperReturn) {
+      const names = {
+        intro: "初回ST 20G",
+        main: "前半ST 50G",
+        st: "アンコールST 10G",
+      };
+      assert(active.phase);
+      mark(names[active.phase], segment === "double" ? null : "live", lever);
+      assert.equal(
+        await page.locator("#encoreStart").getAttribute("data-phase"),
+        active.phase,
+      );
+    }
+    if (entrance || (won && !upperReturn)) {
+      const tone = entrance ? "silver" : key === "session" ? "cyan" : "rainbow";
+      state.criticalUntil = lever + (tone === "rainbow" ? 4.78 : 3.78);
+      assert.equal(
+        await page.locator(".light-guide").getAttribute("data-tone"),
+        tone,
+      );
+      assert(!(await page.locator("#awardArt").isVisible()));
+      await page.waitForFunction(
+        () => document.querySelectorAll(".spinning").length === 3,
+        null,
+        { timeout: 10000 },
+      );
+      const light = await readGuide(
+        page,
+        lever,
+        tone,
+        guides.length,
+        sampleTimes,
+      );
+      guides.push(light);
+      if (tone !== "rainbow")
+        hit("reveal", lever, entrance ? light.release - light.time : undefined);
+      if (entrance) {
+        await page.waitForSelector("#stStory:not([hidden])");
+        assert.equal(
+          await page.locator("#stStory").getAttribute("data-story"),
+          previous.hold?.story,
+        );
+        await page.waitForSelector("#stStory img.ready");
+      }
+    }
+    if (begin || trackIntro || keyAudio === "stEntry") {
+      assert.equal(await page.locator(".spinning").count(), 3);
+      assert.equal(await page.locator(".stops button:enabled").count(), 3);
+      if (begin) {
+        assert.equal(
+          await page.locator("#bonusStart strong").textContent(),
+          "BONUS START",
+        );
+        assert(!(await page.locator("#awardArt").isVisible()));
+      } else if (trackIntro) {
+        await page.waitForSelector(".lcd > video");
+        const isDuo = previous.lastClip === "duo";
+        assert.equal(
+          await page.locator("main").getAttribute("data-music"),
+          isDuo ? "songDuo" : "songGuitar",
+        );
+        assert(
+          (await page.locator("#stage").textContent())?.includes(
+            isDuo ? "彗星ユニゾン" : "群青リフレイン",
+          ),
+        );
+      }
+    }
+    const duo =
+      segment === "drive" &&
+      active.mode === "bonus" &&
+      active.bonusType === "legend"
+        ? await duoPosition(page)
+        : null;
+    if (!won) await wait(pre);
+    if (duo) {
+      const second = await duoPosition(page);
+      assert(
+        second.frames > duo.frames && second.seconds !== duo.seconds,
+        "DUAL BONUS still frame",
+      );
+      evidence.push({ kind: "duo", time: duo.time, start: duo, end: second });
+      console.log(
+        "DUAL BONUS",
+        duo.src,
+        duo.frames,
+        "->",
+        second.frames,
+        "decoded frames",
+      );
+    }
+    if (upperReturn) {
+      await page.waitForFunction(
+        () => document.querySelectorAll(".spinning").length === 3,
+      );
+      assert.equal(
+        await page.locator(".light-guide,.frame[data-reveal]").count(),
+        0,
+      );
+      assert.equal(
+        await page.locator("#awardArt").getAttribute("data-kind"),
+        "upper",
+      );
+      mark("和楽器セッション成功・ライブRUSH", "live", lever);
+      assert.equal(keyAudio, "stEntry");
+      assert(await page.locator(".wagakki-fanfare").isVisible());
+      await wait(1420);
+    } else if (won) {
+      await page.waitForSelector("#awardArt:not([hidden])");
+      const change = changes(!!opening)[key];
+      assert.ok(change, key);
+      if (key !== "legend")
+        mark(...change, key === "session" ? guides.at(-1)!.end : lever);
+      assert.equal(
+        await page.locator("#awardArt").getAttribute("data-award-clip"),
+        key,
+      );
+      await wait(opening ? 3410 : 2150);
+      if (opening)
+        assert(
+          await page.locator("#awardArt video.ready[src*=wagakki]").isVisible(),
+        );
+      if (previous.attack)
+        for (let i = 0; i < previous.attack.notes.length; i++) {
+          await tap(
+            "#lowerPanel",
+            i === previous.attack.notes.length - 1 ? 940 : 450,
+          );
+        }
+    }
+    await page.waitForFunction(
+      () =>
+        document.querySelector<HTMLElement>("#lowerPanel")?.dataset.action ===
+        "stop",
+      null,
+      { timeout: 5500 },
+    );
+    await wait(100);
+    const spin = (await snapshot()).spin;
+    assert.ok(spin, "Expected running spin " + flag);
+    const nav = spin.nav || [0, 1, 2];
+    if (
+      active.mode === "bonus" &&
+      !active.bonusNotice &&
+      (await page.locator("#points").isVisible())
+    ) {
+      const text = await page.locator("#points").innerText();
+      assert(!text.includes("MAX"), text);
+      assert.match(text, /\d+\s*\/\s*1000\s*pt/);
+    }
+    if (spin.nav) {
+      assert.equal(await page.locator("#orderTrails:not(:empty)").count(), 0);
+      assert.equal(await page.locator("#bonusOrder > span > svg").count(), 3);
+      const digits = await page.locator("#bonusOrder > span").allTextContents();
+      assert.deepEqual(
+        digits,
+        [0, 1, 2].map((i) => String(nav.indexOf(i) + 1)),
+      );
+      assert.equal(await page.locator("#bonusOrder .next").textContent(), "1");
+    }
+    assert.equal(await page.locator("#judge,#lanes,.lcd .combo").count(), 0);
+    assert(
+      !/GREAT|PERFECT|FAST|SLOW|MAX COMBO|CZ|前兆|STチャンス|上位|AT終了|AT継続|数字の順に叩いて/.test(
+        await page.locator(".lcd").innerText(),
+      ),
+    );
+    if (previous.mode === "extra" && active.mode === "extra" && !won) {
+      assert.equal(
+        await page
+          .locator("#backdrop")
+          .evaluate((e) => getComputedStyle(e).animationName),
+        "wagakki-pair",
+      );
+    }
+    await proof(page, opts.proof, 0, evidence);
+    if (opts.ending) await closingBeat(page, opts.ending, 0, evidence);
+    let settled = 0;
+    for (let i = 0; i < 3; i++) {
+      const button =
+        input === "panel"
+          ? "#lowerPanel"
+          : ".stops button:nth-child(" + (nav[i] + 1) + ")";
+      settled = await tap(button, 0);
+      hit("reelStop", settled);
+      if (i === 1 && spin.lock === 3 && spin.session?.reveal !== "revive")
+        hit("freeze", settled);
+      if (i < 2) {
+        await proof(page, opts.proof, i + 1, evidence);
+        if (opts.ending) await closingBeat(page, opts.ending, i + 1, evidence);
+        await wait(opts.rests?.[i] ?? tick);
+      }
+    }
+
+    const s = await snapshot();
+    const oldMarks = previous.cue?.course?.marks,
+      newMarks = s.cue?.course?.marks;
+    const crossed =
+      oldMarks && newMarks && newMarks.length === oldMarks.length + 1;
+    const payout = payoutCue(s, { ...spin, stopped: nav });
+    const practice = practiceCue(s, previous.cue ?? undefined);
+    const victory = victoryCue(s, { ...spin, stopped: nav });
+    if (victory) hit(victory, settled);
+    const storyBeat = storyAccent(active)
+      ? entrance
+        ? guides.at(-1)!.end
+        : lever
+      : null;
+    draws.push({
+      flag,
+      scene: scene ?? null,
+      role: spin.role,
+      time: settled,
+      pay: s.pay,
+      last: s.lastRole,
+      verdict: !!s.verdict,
+      result: !!s.bonusResult,
+      boost: crossed ? newMarks.at(-1) : 0,
+      lever,
+      payout,
+      practice,
+      victory,
+      storyBeat,
+      common: spin.common,
+      phase: active.phase,
+      left: active.left,
+      nav,
+      motion: active.moviesMode,
+    });
+    if (opts.practiceArt) {
+      assert.equal(practice, "excellent");
+      const still = page.locator("#backdrop .practice-take[data-color=red]");
+      await still.waitFor({ state: "visible", timeout: 1550 });
+      const shot = await still.evaluate((section: HTMLElement) => ({
+        player: section.dataset.player,
+        pan: section.dataset.pan,
+        cue: section.querySelector<HTMLElement>(".practice-reaction")?.dataset
+          .cue,
+        loaded: section.querySelector<HTMLImageElement>(
+          ".practice-reaction > img",
+        )?.complete,
+        details: [...section.querySelectorAll("img")].map((i) => ({
+          src: new URL(i.src).pathname,
+          width: i.naturalWidth,
+        })),
+        portrait: getComputedStyle(section.querySelector(".practice-face")!)
+          .backgroundImage,
+        instrument: getComputedStyle(section).getPropertyValue("--take-photo"),
+        face: getComputedStyle(section).getPropertyValue("--take-portrait"),
+      }));
+      assert.equal(shot.player, opts.practiceArt);
+      {
+        const drum = shot.player === "drum";
+        assert.equal(shot.cue, drum ? "first" : "repeat");
+        assert.equal(shot.loaded, true);
+        assert(
+          shot.details.some(
+            (p) => p.width >= 1000 && p.src.endsWith("/assets/rehearsal.jpg"),
+          ),
+          JSON.stringify(shot),
+        );
+      }
+      evidence.push({ kind: "practice-art", time: settled, ...shot });
+    }
+    if (opts.promise) await vow(page, s, settled, evidence);
+    if (opts.ending === "last" || opts.resultShot) {
+      if (opts.ending === "last") mark("終演・LIVE RESULT", null, settled);
+      await liveResult(page, s, settled, evidence);
+    }
+    if (opts.score) {
+      const score = page.locator("#driveScore");
+      await score.waitFor({ state: "visible", timeout: 1100 });
+      const closing = s.mode === "bonus";
+      assert(s.legend);
+      const total = closing ? s.legend.total : s.legend.value;
+      const value = (await score
+        .locator(".drive-figure")
+        .textContent())!.replaceAll(",", "");
+      assert.equal(Number(value), total);
+      const extended = await score.evaluate((el) =>
+        el.hasAttribute("data-extended"),
+      );
+      assert.equal(extended, s.legend.plus);
+      const backdrop = await page.locator("#driveStage").evaluate((el) => ({
+        loaded: [
+          ...el.querySelectorAll<HTMLImageElement>(
+            ".drive-lens img[data-ready]",
+          ),
+        ].map((img) => new URL(img.src).pathname.split("/").at(-1)),
+        flare: el.hasAttribute("data-flare"),
+      }));
+      assert.deepEqual(backdrop.loaded, ["drive-duet.jpg", "drive-flare.jpg"]);
+      assert.equal(backdrop.flare, closing || s.legend.value >= 300);
+      evidence.push({
+        kind: "drive",
+        value: total,
+        extended,
+        closing,
+        time: settled,
+        ...backdrop,
+      });
+    }
+    if (s.boostView === "stage" && previous.boostView === "second")
+      hit("power", lever);
+    const announced = await page.locator(".light-guide").count();
+    assert.equal(announced, 0, "indication only after next lever");
+    if (s.bonusResult) {
+      mark("ボーナス終了", "result", settled);
+      hit("result", settled);
+      assert(await page.locator("#bonusResult").isVisible());
+    }
+    if (s.bonusNotice)
+      assert(await page.locator("#awardArt[data-confirmed]").isVisible());
+    if (s.resultNotice) {
+      assert(
+        await page
+          .locator(s.resultNotice.won ? "#awardArt" : "#failure")
+          .isVisible(),
+      );
+      assert(!(await page.locator("#suspense").isVisible()));
+    }
+    if (s.verdict?.won && !s.bonusResult && !s.bonusNotice && !s.resultNotice)
+      assert(
+        await page
+          .locator("#suspense,#stStory[data-step=suspense]")
+          .evaluateAll((items) =>
+            items.some((el) => el.getClientRects().length),
+          ),
+      );
+    console.log(
+      flag,
+      s.games,
+      s.mode,
+      s.left,
+      s.cue?.course?.marks?.join(""),
+      s.cue?.left,
+      s.lastClip,
+      s.pay,
+      "guide",
+      announced,
+    );
+    assert(!s.spin, "all stops finished");
+    if (clip) assert.equal(s.lastClip, clip);
+    if (clip === "duo" || clip === "guitar") {
+      const n = clip === "duo" ? 8 : 16;
+      assert.equal(
+        await page.locator("#count").textContent(),
+        n + " / " + n + " G",
+      );
+      assert.equal(
+        await page.locator("main").getAttribute("data-music"),
+        "chance",
+      );
+      assert.equal(
+        await page
+          .locator("#practiceRail span")
+          .last()
+          .getAttribute("data-color"),
+        "white",
+      );
+      assert.equal(await page.locator(".lcd > video:visible").count(), 0);
+      if (n === 16)
+        assert.equal(await page.locator("#practicePrevious span").count(), 8);
+    }
+    if (await page.locator(".lcd > video").isVisible()) {
+      assert.equal(await page.locator(".lcd > video").count(), 1);
+      await page.waitForFunction(
+        () =>
+          document.querySelector<HTMLElement>("#lowerPanel")?.dataset.action !==
+          "skip",
+        null,
+        { timeout: 14500 },
+      );
+    }
+    await wait(end);
+    if (opts.ending === "last") {
+      // Finish on the same result, now looking directly at the illustration
+      // through the cabinet's own picture control. Do not synthesize a still.
+      const result = evidence.at(-1)!;
+      assert.equal(result.kind, "live-result");
+      const toggle = page.locator("#tourToggle");
+      assert.equal(await toggle.textContent(), "絵を見る");
+      result.pictureAt = await tap("#tourToggle");
+      await page
+        .locator("#recap[data-picture] #tourStill img[data-ready]")
+        .waitFor({
+          state: "visible",
+          timeout: 1600,
+        });
+      assert.equal(await toggle.textContent(), "結果へ");
+      assert(!(await page.locator("#tourName").isVisible()));
+      assert.deepEqual(
+        await snapshot(),
+        s,
+        "The picture must not advance the game",
+      );
+      await wait(1570);
+    }
+    return s;
+  };
+}

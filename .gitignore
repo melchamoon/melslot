@@ -9,3 +9,6 @@ playwright-report/
 
 /assets/source/*
 !/assets/source/README.md
+
+__pycache__/
+*.py[co]

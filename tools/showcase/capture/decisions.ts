@@ -1,0 +1,120 @@
+// The metadata bookends use the actual on-screen event, including the
+// three different seven landings and every blue increment.
+import assert from "node:assert/strict";
+import { sevenLanding } from "../../../src/reveal-timing.ts";
+import type { Controls } from "./plan.ts";
+import type { JudgeKind } from "../../../src/engine/types.ts";
+const cueNames = {
+  bonus: "赤7・BIG BONUS",
+  double: "赤7ダブル・W BONUS",
+  blue: "青7・BLUE BONUS",
+};
+export const judgeRoll = { bonus: 0.95, double: 0.42, blue: 0.07 };
+export function liveJudge({
+  page,
+  snapshot,
+  tap,
+  wait,
+  play,
+  setFlag,
+  mark,
+  effects,
+}: Controls) {
+  async function choose(kind: JudgeKind) {
+    const before = await snapshot();
+    assert.equal(before.judge?.step, "ready");
+    assert.equal(
+      await page.locator("#lowerPanel").getAttribute("data-action"),
+      "judge",
+    );
+    assert.equal(await page.locator("#judgeView .judge-art").count(), 0);
+    await setFlag("", judgeRoll[kind]);
+    const lever = await tap("#lowerPanel", 0);
+    const s = await snapshot();
+    assert.equal(s.judge?.step, "seven");
+    assert.equal(s.judge.kind, kind);
+    assert(!s.spin && s.coins === before.coins && s.games === before.games);
+    mark(cueNames[kind], "originalBonus", lever);
+    const frame = page.locator(".frame[data-reveal=seven]");
+    await frame.waitFor({ state: "attached", timeout: 5200 });
+    const shown = await page.evaluate(() => window.sevenLanded);
+    assert(shown);
+    assert(Math.abs(1000 * (shown - lever) - sevenLanding[kind]) < 280);
+    assert.equal(await frame.getAttribute("data-seven"), kind);
+    assert.equal(
+      await page.locator(".reel.paid .hit-lit").count(),
+      kind === "double" ? 5 : 3,
+    );
+    effects.push(
+      { key: "reveal", time: lever, cap: shown - lever },
+      { key: "reelStop", time: shown },
+    );
+    await frame.waitFor({ state: "detached" });
+    await page
+      .locator("#judgeView[data-step=seven]")
+      .waitFor({ state: "visible" });
+    await wait(1800);
+    const award = page.locator("#judgeView[data-step=seven]");
+    assert(!/PUSH|連打|長押し/.test(await award.innerText()));
+    const artwork = award.locator(":scope > img.judge-art");
+    assert.equal(await artwork.count(), 1);
+    assert(await artwork.isVisible());
+    const picture = await artwork.evaluate((el: HTMLImageElement) => [
+      el.currentSrc.split("/").at(-1),
+      el.naturalWidth,
+      el.naturalHeight,
+    ]);
+    const name = kind === "bonus" ? "single" : kind;
+    assert.deepEqual(picture, ["judge-" + name + ".jpg", 1344, 756]);
+    console.log("decision image", kind, ...picture, s.left, "medals");
+    if (kind === "double") assert.match(await award.innerText(), /200/);
+    if (kind === "bonus") assert.equal(s.left, 100);
+    else if (kind === "double") assert(s.left === 200 && !s.amount);
+    return playAward(kind, play);
+  }
+  return choose;
+}
+export async function playAward(kind: JudgeKind, play: Controls["play"]) {
+  if (kind === "blue") await blue(play);
+  const started = await play("bell", {
+    rng: 0.83,
+    pre: 2050,
+    tick: 425,
+    end: 1050,
+    input: "buttons",
+    launch: [cueNames[kind] + " 消化開始", null],
+  });
+  assert.equal(started.pay, 15);
+  return started;
+}
+async function blue(play: Controls["play"]) {
+  const rounds = [
+    ["replay", 0.82, 180],
+    ["miss", 0.66, 320],
+    ["common", 0.19, 360],
+    ["bell", 0.42, 460],
+  ] as const;
+  for (const [index, [flag, rng, value]] of rounds.entries()) {
+    const s = await play(flag, {
+      rng,
+      pre: index === 0 ? 1150 : 750,
+      tick: 370,
+      end: index === 3 ? 1650 : 690,
+      input: "buttons",
+      launch: [
+        [
+          "青7・レバーと停止で上乗せ",
+          "青7・300枚到達",
+          "青7・小役で継続",
+          "青7・枚数決定",
+        ][index],
+        null,
+      ],
+    });
+    assert.equal((s.amount ?? s.amountResult)?.value, value);
+    if (index === rounds.length - 1) {
+      assert.deepEqual(s.amountResult, { kind: "blue", value: 460, last: 25 });
+      assert.equal(s.left, 460);
+    }
+  }
+}

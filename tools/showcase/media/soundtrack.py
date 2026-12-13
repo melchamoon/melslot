@@ -1,0 +1,214 @@
+"""Reconstruct two-channel programme audio from accepted actions and the game banks."""
+
+from array import array
+
+from banks import CHANNELS, PUBLIC, RATE, ZONES, bonus, decode, effects, zone
+
+# Broadcast mix levels are applied once to each full-band source. The score
+# bank's gains apply to interactive play; here the dialogue needs more space.
+LEVELS = {
+    "rehearsal": 0.47,
+    "session": 0.49,
+    "festival": 0.42,
+    "live": 0.44,
+    "normal": 0.83 * 0.8,
+    "chance": 0.85,
+    "cz": 0.62,
+    "songDrum": 0.7,
+    "songDuo": 0.7,
+    "songGuitar": 0.7,
+    "rush": 0.59,
+    "upper": 0.54,
+    "legend": 0.61,
+    "bonus": 0.58,
+    "notice": 0,
+    "result": 0,
+    "park": 0.46 * 0.8,
+    "originalBonus": 0.75,
+}
+
+
+def draw_cues(segment, recording):
+    """Supplement captured events with sounds caused by the final stop."""
+    cues = [cue.copy() for cue in recording["effects"]]
+    draws = recording["draws"]
+
+    def emit(key, time, trigger, until=None):
+        # Coalesce with a sample reported by the recorder for the same gesture.
+        matches = [e for e in cues if e["key"] == key and abs(e["time"] - time) < 0.005]
+        if len(matches) > 1:
+            raise ValueError(f"{segment}: duplicated {key} at {time}")
+        if matches:
+            event = matches[0]
+        else:
+            event = {"key": key, "time": time}
+            cues.append(event)
+        event["trigger"] = trigger
+        if until is not None:
+            if until <= time:
+                raise ValueError(f"{segment}: overlapping turns at {time}")
+            event["cap"] = until - time + 0.025
+
+    for i, row in enumerate(draws):
+        at = row["time"]
+        following = draws[i + 1]["lever"] if i + 1 < len(draws) else None
+        # The V enters on the last stop, even if the player missed the
+        # payline. Keep this distinct from the next reversal's flower cue.
+        if row.get("victory"):
+            if row["victory"] != "rise":
+                raise ValueError(f"{segment}: invalid V sound")
+            emit("rise", at, "victory")
+        award = row["payout"]
+        if row["practice"]:
+            if row["practice"] != {1: "skillUp", 2: "fullCombo", 3: "excellent"}.get(row["boost"]):
+                raise ValueError(f"{segment}: inconsistent practice cue at {at}")
+            emit(row["practice"], at, "practice", following)
+        if award in ("bell", "melon", "cherry", "session"):
+            if not (row["pay"] > 0 and row["last"] == row["role"] and not row["result"]):
+                raise ValueError(f"{segment}: payout without an actual win at {at}")
+            emit(award, at, "flowers" if award == "session" else "win-line", following)
+        accent = row["storyBeat"]
+        if accent is not None:
+            starting = any(g["kind"] == "silver" and g["end"] == accent for g in recording["guides"])
+            if accent >= at:
+                raise ValueError(f"{segment}: story beat outside its game")
+            emit("session", accent, "story-start" if starting else "story-progress", following)
+    for entry in recording["chapters"]:
+        if entry["name"] == "LIVE JUDGE・運命の1ゲーム":
+            emit("rise", entry["time"], "judge-entry")
+    for light in recording["guides"]:
+        if light["kind"] in ("silver", "cyan"):
+            emit("rise", light["landed"], "session-triple")
+    if len(cues) != len({(e["time"], e["key"]) for e in cues}):
+        raise ValueError(f"{segment}: duplicate sound cues")
+    return sorted(cues, key=lambda event: event["time"])
+
+
+def timeline(segment, recording, duration):
+    """Match interruption and tail behaviour on the unrounded capture clock."""
+    first = recording["zero"]
+    samples = effects()
+    events = draw_cues(segment, recording)
+    plan = []
+    for i, event in enumerate(events):
+        key = event["key"]
+        start = max(0, event["time"] - first)
+        if start > duration or key not in samples:
+            raise ValueError(f"{segment}: unexpected {key} at {start}s")
+        end = start + event["cap"] if event.get("cap") else duration
+        fade = 0.025 if event.get("cap") else 0.08
+        for other in events[i + 1 :]:
+            at = other["time"] - first
+            if at >= end:
+                break
+            if at <= start:
+                continue
+            name = other["key"]
+            if name in ("result", "jackpot"):
+                end, fade = at, 0.035 if name == "result" else 0.08
+                break
+            if (key == "reveal" and name == "reelStop") or (key != "reelStop" and name == key):
+                end, fade = at, 0.025
+                break
+        for chapter in recording["chapters"]:
+            at = chapter["time"] - first
+            if not start < at < end:
+                continue
+            track = chapter["bgm"]
+            if (key == "jackpot" and track in ("originalBonus", "live")) or (
+                key == "result" and track == "live"
+            ):
+                end, fade = at + 0.085, 0.09
+        end = min(duration, end, start + len(samples[key][0]) / (CHANNELS * RATE))
+        if end > start:
+            plan.append(
+                dict(
+                    key=key,
+                    at=start,
+                    end=end,
+                    fade=min(fade, end - start),
+                    trigger=event.get("trigger", ""),
+                )
+            )
+    return plan
+
+
+def score(chapters, events, frames, fps):
+    tracks = [entry.copy() for entry in chapters if entry["track"]]
+    for event in events:
+        if event["key"] != "stEntry":
+            continue
+        # The BGM cut is on the frame grid. Keep the 5.25 s ST stinger on
+        # the audio clock even if a chapter starts on the nearest frame.
+        frame = event["at"] * fps
+        index = max(i for i, track in enumerate(tracks) if track["at"] <= frame + 0.501)
+        current = tracks[index]
+        if current["track"] != "live":
+            raise ValueError(f"ST stinger outside a live cut: {current}")
+        stop = tracks[index + 1]["at"] if index + 1 < len(tracks) else frames
+        silence = dict(current, track="notice")
+        if abs(frame - current["at"]) > 0.501:
+            index += 1
+            tracks.insert(index, dict(silence, at=frame))
+        else:
+            tracks[index] = silence
+        resume = frame + fps * 5.25
+        if resume < stop - 0.05 * fps:
+            tracks.insert(index + 1, dict(current, at=resume, start=0))
+    if not tracks or tracks[0]["at"] != 0 or any(a["at"] >= b["at"] for a, b in zip(tracks, tracks[1:])):
+        raise ValueError("Missing or disordered music cues")
+    return tracks
+
+
+def add_music(output, tracks, frames, fps):
+    """Use absolute sample boundaries so consecutive cues never accumulate drift."""
+    cache = {}
+    for index, track in enumerate(tracks):
+        key = track["track"]
+        level = LEVELS[key]
+        if not level:
+            continue
+        last = index + 1 == len(tracks)
+        end = frames if last else tracks[index + 1]["at"]
+        begin = round(track["at"] * RATE / fps)
+        size = round(end * RATE / fps) - begin
+        offset = round(track["start"] * RATE)
+        if key not in cache:
+            if key == "originalBonus":
+                cache[key] = bonus(frames / fps)
+            elif key in ZONES:
+                cache[key] = zone(key)
+            else:
+                cache[key] = decode(PUBLIC / "audio" / f"{key}.mp3")
+        sound = cache[key]
+        rise = max(1, round(min(0.084 * RATE, size * 0.36)))
+        tail = max(1, round(min((0.68 if last else 0.135) * RATE, size * 0.36)))
+        pos = offset * CHANNELS % len(sound)
+        dest = begin * CHANNELS
+        for i in range(size):
+            gain = level
+            if i < rise:
+                gain *= i / rise
+            elif i > size - tail:
+                gain *= (size - i) / tail
+            output[dest] = sound[pos] * gain
+            output[dest + 1] = sound[pos + 1] * gain
+            pos += CHANNELS
+            if pos == len(sound):
+                pos = 0
+            dest += CHANNELS
+
+
+def mix(frames, fps, tracks, events):
+    output = array("f", [0.0]) * (round(frames * RATE / fps) * CHANNELS)
+    add_music(output, tracks, frames, fps)
+    for event in events:
+        clip, gain = effects()[event["key"]]
+        start = round(event["at"] * RATE) * CHANNELS
+        size = min(len(clip), len(output) - start, round((event["end"] - event["at"]) * RATE) * CHANNELS)
+        tail = max(1, min(size, round(event["fade"] * RATE) * CHANNELS))
+        # Web Audio leaves extra headroom. The complete mix is limited at mux time.
+        gain *= 1.72
+        for i, sample in enumerate(memoryview(clip)[:size]):
+            output[start + i] += sample * gain * (1 if i < size - tail else (size - i) / tail)
+    return output

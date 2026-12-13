@@ -4,7 +4,7 @@ import { test as base, expect } from "@playwright/test";
 // Keep the actual clock, decoder, note scheduling and volume automation.
 // Request a silent sink at construction, before a physical output can open.
 // The final zero gain also protects browsers without Web Audio sink selection.
-function muteTestPage() {
+export function muteTestPage() {
   if (window.AudioContext) {
     const supportsSink =
       "sinkId" in AudioContext.prototype &&

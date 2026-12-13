@@ -1,0 +1,233 @@
+import assert from "node:assert/strict";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { isAbsolute, join, resolve } from "node:path";
+import test, { type TestContext } from "node:test";
+import release from "../tools/showcase/release.json" with { type: "json" };
+import { rehearse } from "../tools/showcase/capture/rehearse.ts";
+import { segments } from "../tools/showcase/capture/segments.ts";
+import { checkCapabilities } from "../tools/showcase/preflight.ts";
+import {
+  media,
+  products,
+  recordSegments,
+  stageRelease,
+} from "../tools/showcase/staging.ts";
+
+function scratch(t: TestContext) {
+  const root = mkdtempSync(resolve(tmpdir(), "melslot release "));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  return root;
+}
+
+await test("本体と制作キットを含む16点をZIP化し、4本60章を共通の一覧で管理する", () => {
+  assert.equal(products.length, 17);
+  assert.equal(new Set(products).size, 17);
+  assert(products.includes(release.archive));
+  assert.equal(new Set(release.films.map((f) => f.id)).size, 4);
+  assert.equal(
+    release.films.reduce((sum, f) => sum + f.chapters, 0),
+    60,
+  );
+  assert.equal(media.length, 9);
+  const files = readdirSync("tools/showcase", {
+    recursive: true,
+    encoding: "utf8",
+  });
+  const mediaFile =
+    /\.(?:blend\d*|sfx|encore|score|zip|mp4|webm|png|jpe?g|webp|mp3|wav|woff2)$/i;
+  assert.deepEqual(
+    files.filter((file) => mediaFile.test(file)),
+    [],
+  );
+  for (const file of [".gitignore", ".vercelignore"]) {
+    const lines = readFileSync(file, "utf8").split(/\r?\n/);
+    assert(lines.includes("standalone/"), file);
+  }
+});
+
+await test("収録用の全15区間をゲームの抽選・保存・復元・入力順で無音のまま検証する", async () => {
+  assert.equal(segments.length, 15);
+  assert.equal(new Set(segments).size, 15);
+  for (const segment of segments) {
+    const { start, end } = await rehearse(segment);
+    assert.equal(start.sound, false, segment);
+    assert(start.s.games < end.games, segment);
+    assert.equal(end.spin, null, segment);
+    if (segment === "drive") assert.equal(end.left, 1335);
+  }
+});
+
+function take(root: string, part: string, source = "a", recording = "b") {
+  const dir = join(root, "hd-" + part);
+  mkdirSync(dir);
+  writeFileSync(
+    join(dir, "capture.json"),
+    JSON.stringify({
+      source: source.repeat(64),
+      recording: recording.repeat(64),
+    }),
+  );
+  for (const file of [
+    "1.jpg",
+    "0002.jpg",
+    "cut.jpg",
+    "lamp-red.mjpeg",
+    "10.mp4",
+  ])
+    writeFileSync(join(dir, file), file);
+}
+
+await test("収録と編集は1区間ずつ行い、編集を完了した区間の連番JPEGだけ消す", async (t) => {
+  const root = scratch(t);
+  const completed: string[] = [];
+  await recordSegments(
+    root,
+    (part) => {
+      assert.equal(part, segments[completed.length]);
+      if (completed.length)
+        assert(!existsSync(join(root, "hd-" + completed.at(-1), "1.jpg")));
+      take(root, part);
+      return Promise.resolve();
+    },
+    (part) => {
+      assert(existsSync(join(root, "hd-" + part, "1.jpg")));
+      completed.push(part);
+      return Promise.resolve();
+    },
+  );
+  assert.deepEqual(completed, segments);
+  for (const part of segments)
+    assert.deepEqual(readdirSync(join(root, "hd-" + part)).sort(), [
+      "10.mp4",
+      "capture.json",
+      "cut.jpg",
+      "lamp-red.mjpeg",
+    ]);
+});
+
+await test("版の異なる本体とソースを連結せず、編集に失敗した区間の画像は後片付けまで保持する", async (t) => {
+  for (const kind of ["recording", "source", "edit"]) {
+    const root = scratch(t);
+    await assert.rejects(
+      recordSegments(
+        root,
+        (part) => {
+          const second = part === segments[1];
+          take(
+            root,
+            part,
+            second && kind === "source" ? "e" : "a",
+            second && kind === "recording" ? "f" : "b",
+          );
+          return Promise.resolve();
+        },
+        (part) => {
+          if (kind === "edit") throw Error("edit failed");
+          assert.equal(part, segments[0]);
+          return Promise.resolve();
+        },
+      ),
+      kind === "edit" ? /edit failed/ : /収録中にゲーム/,
+    );
+    assert(
+      existsSync(
+        join(root, "hd-" + segments[kind === "edit" ? 0 : 1], "1.jpg"),
+      ),
+    );
+  }
+});
+
+await test("配布先に試写やセーブがあっても残し、メニュー更新では動画・ポスター・制作キットを変更しない", async (t) => {
+  const root = scratch(t);
+  const preview = join(root, "test.mp4");
+  const save = join(root, "save.json");
+  writeFileSync(preview, "preview");
+  writeFileSync(save, "user");
+  let temp = "";
+  for (const menuOnly of [false, true]) {
+    await stageRelease(root, menuOnly, (work, out) => {
+      assert(isAbsolute(work) && isAbsolute(out));
+      assert.notEqual(out, root);
+      temp = work;
+      for (const file of products) {
+        const next = join(out, file);
+        if (menuOnly && media.includes(file))
+          assert.equal(readFileSync(next, "utf8"), "first");
+        writeFileSync(next, menuOnly ? "second" : "first");
+      }
+      return Promise.resolve();
+    });
+    assert(!existsSync(temp));
+    assert.equal(readFileSync(preview, "utf8"), "preview");
+    assert.equal(readFileSync(save, "utf8"), "user");
+    for (const file of products)
+      assert.equal(
+        readFileSync(join(root, file), "utf8"),
+        menuOnly && !media.includes(file) ? "second" : "first",
+        file,
+      );
+  }
+  assert.equal(readdirSync(root).length, products.length + 2);
+});
+
+await test("失敗や成果物不足による部分的な公開を防ぎ、一時領域は片付ける", async (t) => {
+  const root = scratch(t);
+  const final = join(root, release.game);
+  writeFileSync(final, "last release");
+  let temp = "";
+  await assert.rejects(
+    stageRelease(root, true, () => assert.fail("missing media")),
+    /通常ファイル/,
+  );
+  for (const fail of [false, true]) {
+    await assert.rejects(
+      stageRelease(root, false, (work, out) => {
+        temp = work;
+        writeFileSync(join(out, release.game), "unverified");
+        if (fail) throw Error("render failed");
+        return Promise.resolve();
+      }),
+      fail ? /render failed/ : /通常ファイル/,
+    );
+    assert(!existsSync(temp));
+    assert.deepEqual(readdirSync(root), [release.game]);
+    assert.equal(readFileSync(final, "utf8"), "last release");
+  }
+  mkdirSync(join(root, release.archive));
+  await assert.rejects(
+    stageRelease(root, false, () => assert.fail("unsafe destination")),
+    /上書き/,
+  );
+});
+
+await test(
+  "既存ファイルへのリンクを成果物として上書きしない",
+  { skip: process.platform === "win32" },
+  async (t) => {
+    const root = scratch(t);
+    const save = join(root, "save.json");
+    writeFileSync(save, "user");
+    symlinkSync(save, join(root, release.game));
+    await assert.rejects(
+      stageRelease(root, false, () => assert.fail("unsafe destination")),
+      /上書き/,
+    );
+    assert.equal(readFileSync(save, "utf8"), "user");
+  },
+);
+
+await test("FFmpegの機能一覧は説明文を除外し、必要なエンコーダーを個別に調べる", () => {
+  const codecs = " V....D libx264 text\n A..... aac mjpeg";
+  assert.throws(() => checkCapabilities("encoders", codecs), /mjpeg/);
+  checkCapabilities("encoders", codecs + "\n V..... mjpeg");
+});

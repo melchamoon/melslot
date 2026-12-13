@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { distributionFiles } from "./public-files.ts";
-import { extname } from "node:path";
+import { extname, join } from "node:path";
+import release from "./showcase/release.json" with { type: "json" };
 import { strict as assert } from "node:assert";
 import {
   bonusCredit,
@@ -99,10 +100,12 @@ const html = source
       js.replace(/<\/script/gi, "<\\/script") +
       "</script>",
   );
-mkdirSync("standalone", { recursive: true });
-writeFileSync("standalone/melslot.html", html);
+const directory = process.argv[2] ?? "standalone";
+mkdirSync(directory, { recursive: true });
+const output = join(directory, release.game);
+writeFileSync(output, html);
 console.log(
-  "standalone/melslot.html",
+  output,
   Math.round((Buffer.byteLength(html) / 1048576) * 10) / 10,
   "MiB",
 );

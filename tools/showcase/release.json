@@ -1,0 +1,62 @@
+{
+  "game": "melslot.html",
+  "studio": "studio.zip",
+  "menu": [
+    "index.html",
+    "menu.css",
+    "README.txt",
+    "commits.txt",
+    "dela.woff2",
+    "OFL.txt"
+  ],
+  "films": [
+    {
+      "id": "live",
+      "title": "ボーナスライブ",
+      "movie": "special-live.mp4",
+      "poster": "stage.jpg",
+      "chapters": 5
+    },
+    {
+      "id": "play",
+      "title": "遊技ガイド",
+      "movie": "play.mp4",
+      "poster": "play.jpg",
+      "chapters": 41
+    },
+    {
+      "id": "highlights",
+      "title": "開演前のふたり",
+      "movie": "highlights.mp4",
+      "poster": "highlights.jpg",
+      "chapters": 11
+    },
+    {
+      "id": "lamps",
+      "title": "3色の導光板",
+      "movie": "guide-lamps-v2.mp4",
+      "poster": "lamps.jpg",
+      "chapters": 3
+    }
+  ],
+  "programs": [
+    "intro",
+    "double",
+    "story",
+    "red",
+    "late",
+    "festival",
+    "premium"
+  ],
+  "features": [
+    "curtain",
+    "hands",
+    "stick",
+    "park",
+    "lock",
+    "promise",
+    "drive",
+    "ending"
+  ],
+  "archive": "melslot-pack.zip"
+}
