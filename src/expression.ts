@@ -1,0 +1,165 @@
+// Only the spoken words choose the expression. The same line in the film,
+// gallery, play or a restored spin should always read exactly the same way.
+export type Expression = "talk" | "focus" | "surprise" | "joy";
+export type Player = "M" | "N";
+const surprise = [
+  "停電",
+  "音が消え",
+  "あれ、",
+  "待って、今",
+  "返ってくる",
+  "うそ、",
+  "鳴った",
+  "もう終わった",
+  "ライトがこっちに",
+  "あの拍手",
+  "聞こえた？",
+  "震えて",
+  "足音が",
+  "今の音、",
+  "音が二重",
+  "明かりが消え",
+  "幕が動いた",
+  "呼ばれた",
+  "落とした",
+  "えっ",
+  "しっ、",
+  "まさか",
+  "手、冷た",
+  "出番かな",
+  "私の名前",
+  "客席からも",
+  "心臓",
+  "一本しかない",
+  "消えた",
+  "滑りそう",
+  "誰か呼んだ",
+];
+const joy = [
+  "やった",
+  "名前見て",
+  "フルコン",
+  "そろった",
+  "揃った",
+  "ぴったり",
+  "重なった",
+  "つながった",
+  "空いてる！",
+  "わかった",
+  "できた",
+  "届いた",
+  "受け取った",
+  "花火",
+  "好き",
+  "ありがとう",
+  "笑っ",
+  "成功っ",
+  "見つけた",
+  "伸びてる",
+  "いい音",
+  "同じ曲",
+  "その手が",
+  "抜けた",
+  "今度こそ",
+  "今なら、ふたりで",
+  "録れた",
+  "楽しい",
+  "最高",
+  "パレード！",
+  "ふふ",
+  "叩けた",
+  "ありがと",
+  "髪に挟んでた",
+];
+const focus = [
+  "逃げない",
+  "聴いて",
+  "聴こう",
+  "落ち着",
+  "任せ",
+  "一拍",
+  "拍を",
+  "止め",
+  "静か",
+  "最後",
+  "ラスト",
+  "重ね",
+  "息",
+  "音を切",
+  "集中",
+  "せーの",
+  "いち、に",
+  "あの曲",
+  "合図",
+  "目を合わせ",
+  "裏で",
+  "返す",
+  "決める",
+  "届く？",
+  "届け",
+  "伸ばす",
+  "振り上げ",
+  "もう一回",
+  "もう一度",
+  "次の頭",
+  "下ろしたら",
+  "今！",
+  "逃さない",
+  "勝負",
+  "目を閉じ",
+  "いくよ",
+  "合わせ",
+  "カウント",
+  "譲らない",
+];
+export function expressionFor(text: string): Expression {
+  if (surprise.some((word) => text.includes(word))) return "surprise";
+  if (joy.some((word) => text.includes(word))) return "joy";
+  if (focus.some((word) => text.includes(word))) return "focus";
+  return "talk";
+}
+
+// Fallback windows in the existing 1152 × 648 illustrations, centred on
+// each player's eyes and mouth. A slow or unavailable sheet still has a cast.
+type WindowCrop = readonly [file: string, x: number, y: number, size: number];
+const windows = {
+  talk: {
+    M: ["selection", 754, 268, 330],
+    N: ["selection", 424, 258, 329],
+  },
+  focus: {
+    M: ["st-unison", 396, 212, 289],
+    N: ["st-unison", 748, 202, 291],
+  },
+  surprise: {
+    M: ["st-count", 596, 285, 269],
+    N: ["backstage", 344, 272, 326],
+  },
+  joy: {
+    M: ["cabinet", 842, 271, 343],
+    N: ["cabinet", 315, 253, 341],
+  },
+} as const satisfies Record<Expression, Record<Player, WindowCrop>>;
+export function fallbackFace(who: Player, emotion: Expression) {
+  const [art, x, y, side] = windows[emotion][who];
+  return {
+    art,
+    width: 115200 / side,
+    left: 50 - (x * 100) / side,
+    top: 50 - (y * 100) / side,
+  };
+}
+
+// On a 24px circle, frame the eyes and mouth at about 1.23×. The second
+// sheet has a little more sky above the hair than the first.
+export function sheetFace(who: Player, emotion: Expression) {
+  const column = emotion === "focus" || emotion === "joy" ? 1 : 0;
+  const row = emotion === "surprise" || emotion === "joy" ? 1 : 0;
+  const width = who === "M" ? 246 : 248;
+  return {
+    art: who === "M" ? "faces-m" : "faces-n",
+    width,
+    left: 50 - ((column + 0.5) * width) / 2,
+    top: 50 - ((row + 0.5) * width) / 2,
+  };
+}

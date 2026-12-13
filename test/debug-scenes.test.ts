@@ -1,0 +1,187 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import test from "node:test";
+import { describe } from "../src/debug/draw-plans.ts";
+import { categoryOf } from "../src/debug/draw-fields.ts";
+import { startDebug, finishDebug } from "../src/debug/draw.ts";
+import {
+  debugPreferences,
+  type DebugPreferences,
+} from "../src/debug/preferences.ts";
+import { highlights, unavailable } from "../src/debug/scenes.ts";
+import { boostPhase } from "../src/engine/boost.ts";
+import { initial, stop } from "../src/engine/game.ts";
+import { enteringStory } from "../src/engine/hold-story.ts";
+import { decideJudge } from "../src/engine/live-judge.ts";
+import type { GameState } from "../src/engine/types.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+
+const choices = highlights().flatMap((section) => section.scenes);
+const miss = () => 0.98;
+
+function restore(s: GameState, debug: DebugPreferences) {
+  const saved = readTransfer(
+    writeTransfer({ s, debug, sound: false, levels: {} }),
+  );
+  assert(saved.debug);
+  return { s: saved.s, debug: saved.debug };
+}
+function finish(s: GameState, debug: DebugPreferences) {
+  for (const n of [2, 0, 1])
+    if (!s.spin?.stopped.includes(n)) assert(stop(s, n));
+  finishDebug(s, debug);
+}
+function play(s: GameState, prefs: DebugPreferences) {
+  assert(startDebug(s, prefs, miss));
+  finish(s, prefs);
+}
+function queued(id: string) {
+  const scene = choices.find((entry) => entry.id === id);
+  assert(scene, id);
+  const { flag, details } = scene;
+  const preset = describe(flag, details);
+  assert(preset.plan);
+  for (const [key, value] of Object.entries(details))
+    assert.equal(preset.data[key], value, id + " / " + key);
+  const prefs = debugPreferences({
+    debug: { force: flag, details: preset.data },
+  });
+  const save = restore(initial(), prefs);
+  assert.deepEqual(save.debug, prefs);
+  return save;
+}
+await test("全候補が通常の詳細欄に収まり、予約・回転中・精算後に再読込しても1Gだけ消費する", () => {
+  assert.equal(new Set(choices.map((c) => c.id)).size, choices.length);
+  for (const { id, image, flag } of choices) {
+    assert(categoryOf(flag), id);
+    assert(existsSync("public/" + image + ".jpg"), id);
+    const { s, debug } = queued(id);
+    assert.equal(unavailable(s, flag), "");
+    assert(startDebug(s, debug, miss));
+    assert(stop(s, 2));
+    assert.match(unavailable(s, flag), /回転中/);
+    const mid = restore(s, debug);
+    assert.equal(mid.debug.force, "");
+    assert.equal(mid.debug.details, undefined);
+    assert.equal(mid.s.coins, 497);
+    finish(mid.s, mid.debug);
+    const result = restore(mid.s, mid.debug);
+    assert.equal(result.debug.inFlight, undefined);
+    assert.equal(result.s.forced, 1);
+    assert.equal(result.s.games, 1);
+    assert.equal(result.s.totalIn, 3);
+  }
+});
+await test("公園は最終G、楽屋は二人の会話を経て入場。3曲は2ビート目から最後の結果まで遊べる", () => {
+  for (const [id, tone] of [
+    ["park-red", "red"],
+    ["park-duo", "special"],
+  ]) {
+    const { s, debug } = queued(id);
+    assert(startDebug(s, debug, miss));
+    assert.equal(s.spin?.park?.tone, tone);
+    assert.equal(s.spin?.park?.left, 1);
+    finish(s, debug);
+    assert.equal(s.cue?.left, 8);
+  }
+  const room = queued("green-room");
+  for (const step of ["first", "second", "stage"]) {
+    assert(startDebug(room.s, room.debug, miss));
+    assert.equal(boostPhase(room.s), step);
+    finish(room.s, room.debug);
+  }
+  for (const [id, track] of [
+    ["songDrum", "drum"],
+    ["songGuitar", "guitar"],
+    ["songDuo", "duo"],
+  ]) {
+    const { s, debug } = queued(id);
+    play(s, debug);
+    assert.equal(s.cue?.track, track);
+    assert.equal(s.cue?.left, 2);
+    play(s, debug);
+    assert.equal(s.cue?.left, 1);
+    play(s, debug);
+    assert.equal(s.verdict?.kind, track === "duo" ? "high" : "cz");
+  }
+});
+await test("3セッションはレバーから3段ロック、3区間×3演目は物語の先頭から結果待ちまで", () => {
+  for (const id of ["cz", "high", "extra"]) {
+    const { s, debug } = queued(id);
+    assert(startDebug(s, debug, miss));
+    assert.equal(s.spin?.lock, 3);
+    assert.equal(s.spin?.session?.actor, id === "high" ? "N" : "M");
+    assert.equal(s.high, id === "high");
+    finish(s, debug);
+    assert.equal(s.verdict?.kind, id === "extra" ? "upper" : "opening");
+  }
+  for (const [phase, balance] of [
+    ["intro", 20],
+    ["main", 50],
+    ["st", 10],
+  ] as const) {
+    for (const [story, length] of [
+      ["count", 2],
+      ["answer", 3],
+      ["unison", 5],
+    ] as const) {
+      const { s, debug } = queued(phase + "-" + story);
+      play(s, debug);
+      assert.equal(s.phase, phase);
+      assert.equal(s.left, balance);
+      assert.equal(enteringStory(s), story);
+      for (let i = length; i > 0; i--) {
+        assert.equal(s.hold?.left, i);
+        assert(unavailable(s, "judge"));
+        play(s, debug);
+      }
+      assert.equal(s.verdict?.kind, "judge");
+      assert.equal(s.verdict?.story, story);
+    }
+  }
+});
+await test("青7は各操作で305・320・350・400枚に、ダブルは200枚に。DUAL DRIVEは7Gから", () => {
+  for (const kind of ["blue", "double"]) {
+    const { s, debug } = queued("judge-" + kind);
+    for (const step of ["win", "win", "ready"]) {
+      play(s, debug);
+      assert.equal(s.judge?.step, step);
+      assert(unavailable(s, "hold"));
+    }
+    const selected = debug.judge?.kind;
+    assert(selected === "blue" || selected === "double");
+    assert(decideJudge(s, miss, selected));
+    assert.equal(s.bonusType, kind);
+    if (kind === "double") assert.equal(s.left, 200);
+    else {
+      assert(startDebug(s, debug, miss));
+      assert.equal(s.amount?.value, 305);
+      for (const [key, value] of [
+        [2, 320],
+        [1, 350],
+        [0, 400],
+      ]) {
+        assert(stop(s, key));
+        assert.equal(s.amount?.value ?? s.amountResult?.value, value);
+      }
+    }
+  }
+  const { s, debug } = queued("drive");
+  play(s, debug);
+  assert.equal(s.verdict?.kind, "legend");
+  assert.equal(s.left, 7);
+});
+await test("字幕・動画の設定に合わない場面、未告知の当選や消化中のボーナスに割り込まない", () => {
+  const s = initial();
+  s.subtitles = "off";
+  s.moviesMode = "off";
+  assert.match(unavailable(s, "park"), /字幕/);
+  assert.match(unavailable(s, "boost"), /字幕/);
+  assert.match(unavailable(s, "extra"), /演出動画/);
+  assert.equal(unavailable(s, "hold"), "");
+  const draw = queued("high");
+  play(draw.s, draw.debug);
+  assert(unavailable(draw.s, "judge"));
+  play(draw.s, draw.debug);
+  assert.match(unavailable(draw.s, "judge"), /ボーナス/);
+});

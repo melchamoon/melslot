@@ -172,7 +172,7 @@ test("公園の初回抽選を保持し、16回転で練習へ、32回転で通�
   }
 });
 
-test("デバッグの通常・赤・二人の声を小画面で読み分ける。結果を先に出さずBET・停止・再読込でも同じ台詞", async ({
+test("小画面で通常・赤・二人の声を読み分け、結果を先に出さず第2停止の返事をBET・再読込で保持", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -223,7 +223,8 @@ test("デバッグの通常・赤・二人の声を小画面で読み分ける�
       );
     });
     expect(inside).toBe(true);
-    const text = await lyric.innerText();
+    const call = await lyric.innerText();
+    const speaker = await lyric.getAttribute("data-actor");
     const pending = (await saved(page)).spin?.park;
     expect(pending?.cue?.prize).toBe(
       destination === "normal"
@@ -233,6 +234,13 @@ test("デバッグの通常・赤・二人の声を小画面で読み分ける�
           : destination,
     );
     await stop(page, "13");
+    const text = await lyric.innerText();
+    if (tone === "normal") expect(text).toBe(call);
+    else expect(text).not.toBe(call);
+    if (tone === "red")
+      await expect(lyric).not.toHaveAttribute("data-actor", speaker!);
+    if (tone === "special") await expect(lyric.locator("img")).toHaveCount(2);
+    await expect(lyric).toHaveCSS("color", color);
     await page.reload();
     await park(page, 116);
     await expect(page.locator(".spinning")).toHaveCount(1);

@@ -201,7 +201,7 @@ export function setupDebug(host: Cabinet) {
     $("debugToggle").disabled = pace.reveal;
     const s = host.state();
     syncChoice($("setting"), s.setting);
-    displayDraw();
+    displayDraw(s, auto.running, !!preview);
     if (preview !== lastFilm) {
       lastFilm = preview;
       $("endPreview").disabled = !preview;

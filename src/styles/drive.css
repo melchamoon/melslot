@@ -1,7 +1,10 @@
+@import "./drive-stage.css";
+@import "./drive-score.css";
+@import "./drive-impact.css";
 main.legend .lcd:after {
   box-shadow:
-    inset 0 0 4cqw #ffa031,
-    inset 0 0 2cqw #ffc827;
+    inset 0 0 3.2cqw #ffa031ab,
+    inset 0 0 1cqw #ffc827;
 }
 main.legend .frame {
   background: linear-gradient(
@@ -16,70 +19,147 @@ main.legend .frame {
     #ffe9b4
   );
 }
+/* Reserve the right third of the header on payout. A four-digit
+   remaining target must not compete with the centered lamp strip. */
+main.legend[data-mode="bonus"] #count {
+  width: 26.35cqw;
+  text-align: center;
+  padding-inline: 1.8cqw 0.65cqw;
+  font-size: var(--drive-count-size, 3.1cqw);
+}
 main.legend #stage {
+  font-size: 2.96cqw;
+  letter-spacing: -0.016em;
   font-style: italic;
   color: #ffef84;
   border-color: #fff388;
   text-shadow: 0 0 1cqw #ff9539;
   background: linear-gradient(108deg, #44111f, #760c38);
 }
-main.legend .lcd #event:not(:empty) {
-  background: none;
-  inset: auto 0 10.64cqw;
-  font:
-    italic 1000 7.2cqw/1.26 "Arial Black",
-    "Hiragino Sans",
-    sans-serif;
-  letter-spacing: -0.02em;
-  color: #fff693;
-  -webkit-text-stroke: 1.12cqw #a7082f;
-  filter: drop-shadow(0 0.4cqw 0.15cqw #500014);
-  text-shadow: 0 0 3cqw #ff4c00;
+/* Keep the live announcement in the accessibility tree. The decorative
+   letters in the lower spotlight show the very same settled quantities. */
+main.legend .lcd:has(> #driveScore) #event {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  animation: none;
 }
 #drive:not([hidden]) {
   position: absolute;
-  left: 30cqw;
-  top: 1cqw;
-  display: flex;
+  inset: 0.84cqw 27cqw auto;
+  display: grid;
+  grid-template-columns: 16.55cqw max-content 1fr;
   align-items: center;
-  justify-content: space-between;
-  padding: 0.56cqw 2.3cqw;
-  background: linear-gradient(110deg, #16061de6, #670d31eb);
-  border: 0.36cqw solid #ffdc6b;
-  border-radius: 1.5cqw;
-  gap: 1.6cqw;
-  transform: skewX(-6deg);
+  height: 6.58cqw;
+  padding: 0 1.38cqw;
+  border-block: 0.32cqw solid #ffda81;
+  clip-path: polygon(1.3cqw 0, 100% 0, calc(100% - 1.3cqw) 100%, 0 100%);
+  gap: 0.8cqw;
+  background: linear-gradient(
+    102deg,
+    #ffd168 0 2.6%,
+    #170d21 2.8% 47%,
+    #4f1530 80%,
+    #481434 97.2%,
+    #ffd168 97.4%
+  );
+  box-shadow: inset 0 0 1.1cqw #ef7e205e;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#drive small {
+  color: #ffebc0;
+  font-weight: 800;
+  font-size: 2.75cqw;
+  letter-spacing: -0.055em;
 }
 #driveTotal {
+  display: block;
+  width: fit-content;
+  justify-self: center;
   font:
-    italic 1000 3.55cqw/1.14 Arial,
+    700 4.1cqw/1.1 Arial,
+    "Hiragino Sans",
+    "Yu Gothic",
     sans-serif;
-  color: #ffeb75;
-  text-shadow: 0 0 1cqw #ff5151;
+  color: #ffed9f;
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
 }
 #segments {
   display: flex;
-  gap: 0.62cqw;
+  gap: 0.48cqw;
+  margin-left: 0.65cqw;
+  transform: skewX(-11deg);
 }
 #segments i {
-  display: block;
-  width: 2.05cqw;
-  height: 3.77cqw;
-  border: 0.3cqw solid #fff8f6ab;
-  transform: skewX(-5deg);
-  background: #100829;
+  flex: 1;
+  position: relative;
+  height: 4.05cqw;
+  border: 0.22cqw solid #ffefd784;
+  background: linear-gradient(#2f182c, #0d0716);
 }
 #segments .clear {
-  background: linear-gradient(#fff7c7, #ffd340 66%, #ff8826);
+  background: linear-gradient(#ffefb0, #fffde2 28%, #ffce39 66%, #ed7a0e);
   border-color: #ffffc8;
   box-shadow: 0 0 0.85cqw #ffbe32;
 }
 #segments .active {
-  background: #fe3f7c;
+  background: linear-gradient(#ffa37a, #ff3654 48%, #e60729);
+  border-color: #ffebc7;
   box-shadow: 0 0 1.1cqw #ff2871;
 }
-main.legend #drive:has(i:last-child.clear) #segments .clear {
+#drive[data-phase="payout"] {
+  background: linear-gradient(
+    102deg,
+    #84f8ff 2.6%,
+    #0a193a 2.8% 47%,
+    #0f3b66 80%,
+    #102742 97.2%,
+    #84f8ff 97.4%
+  );
+  border-block-color: #9beaff;
+}
+#drive[data-phase="payout"] :is(small, #driveTotal) {
+  color: #ddffff;
+  text-shadow: 0 0 0.54cqw #008dff;
+}
+#drive[data-phase="payout"] #segments .clear {
   background: linear-gradient(to right, #2edfff, #fff);
   border-color: #e1ffff;
   box-shadow: 0 0 1cqw #0bdeff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) #drive[data-hit] #driveTotal {
+    animation: drive-credit 375ms 155ms ease-out;
+  }
+  main:not([data-calm]) #drive[data-hit="hold"] #segments .active,
+  main:not([data-calm])
+    #drive[data-hit="advance"]
+    #segments
+    .clear:not(:has(+ .clear)) {
+    animation: drive-relay 494ms 85ms ease-out;
+  }
+  main:not([data-calm]) #drive[data-hit][data-phase="finish"] #segments .clear {
+    animation: drive-relay 440ms 193ms ease-out;
+  }
+}
+@keyframes drive-credit {
+  30% {
+    color: white;
+    transform: translateY(-0.47cqw) scale(1.06, 1.15);
+    text-shadow: 0 0 0.87cqw #feaa11;
+  }
+}
+@keyframes drive-relay {
+  34% {
+    transform: scale(0.92, 1.35);
+    background-color: #fff;
+    filter: brightness(1.6);
+  }
 }

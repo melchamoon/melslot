@@ -125,3 +125,94 @@ test("動画エラー、復帰、軽量、動き抑制の下絵は同じ奏者�
   await expectStage(page, "duo");
   await expect(movie).toHaveCount(0);
 });
+
+async function expectSoloFrame(page: Page) {
+  const still = page.locator("#backdrop canvas.stage-still");
+  await expect(still).toBeVisible();
+  // A canvas element alone is insufficient: drawImage can lose its source
+  // during a seek. Check a small, downsampled copy for actual, opaque art.
+  const frame = await still.evaluate((canvas: HTMLCanvasElement) => {
+    const copy = document.createElement("canvas");
+    copy.width = 16;
+    copy.height = 9;
+    const brush = copy.getContext("2d")!;
+    brush.drawImage(canvas, 0, 0, copy.width, copy.height);
+    const { data } = brush.getImageData(0, 0, copy.width, copy.height);
+    return {
+      size: [canvas.width, canvas.height],
+      alpha: Math.min(...data.filter((_, i) => i % 4 === 3)),
+      peak: Math.max(...data.filter((_, i) => i % 4 !== 3)),
+    };
+  });
+  expect(frame.size).toEqual([960, 540]);
+  expect(frame.alpha).toBe(255);
+  expect(frame.peak).toBeGreaterThan(64);
+}
+
+for (const fault of ["seeking", "detached"] as const) {
+  test("第3停止と同期補正が重なってもソロを保持 " + fault, async ({ page }) => {
+    const duo = await blockLoop(page, "duo");
+    const player = page.locator("#backdrop .stageFilm");
+    try {
+      await entry(page, "guitar");
+      await expect(player).toHaveCSS("opacity", "1");
+      await page.keyboard.press("1");
+      await page.keyboard.press("2");
+      await player.evaluate((video: HTMLVideoElement, state) => {
+        if (state === "seeking") {
+          Object.defineProperties(video, {
+            seeking: { value: true },
+            readyState: { value: HTMLMediaElement.HAVE_METADATA },
+          });
+          return;
+        }
+        const brush = CanvasRenderingContext2D.prototype;
+        brush.drawImage = new Proxy(Reflect.get(brush, "drawImage"), {
+          apply(original, ctx, args) {
+            if (args[0] === video)
+              throw new DOMException("Decoder detached", "InvalidStateError");
+            return Reflect.apply(original, ctx, args);
+          },
+        });
+      }, fault);
+      await page.keyboard.press("3");
+      await expectStage(page, "duo");
+      await expect(player).toHaveCSS("opacity", "0");
+      await expectSoloFrame(page);
+      duo();
+      await expect(player).toHaveCSS("opacity", "1");
+      await expect(page.locator("#backdrop .stage-still")).toHaveCount(0);
+    } finally {
+      duo();
+    }
+  });
+}
+
+test("ソロの初コマより早い切替は同じ下絵でつなぎ、終了時に破棄", async ({
+  page,
+}) => {
+  const drum = await blockLoop(page, "drum");
+  const duo = await blockLoop(page, "duo");
+  try {
+    await entry(page, "drum");
+    await expectStage(page, "drum");
+    await stops(page);
+    await expectStage(page, "duo");
+    const still = page.locator("#backdrop img.stage-still");
+    await expect(still).toHaveAttribute("src", /stage-drum\.webp$/);
+    await expect(still).toBeVisible();
+    for (let i = 0; i < 3; i++) {
+      await forceNext(page, "common");
+      await page.click("#lowerPanel");
+      await expect(still).toBeVisible();
+      await stops(page);
+    }
+    await expect(page.locator("#bonusResult")).toBeVisible();
+    await expect(
+      page.locator("#backdrop .stage-still, #backdrop video"),
+    ).toHaveCount(0);
+  } finally {
+    drum();
+    duo();
+  }
+});

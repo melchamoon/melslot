@@ -1,4 +1,4 @@
-/* Both portraits come from the pair on the cabinet's lower panel. */
+/* The portrait frame stays fixed. Gestures move only its clipped contents. */
 :is(.lyric, #filmLine, #caption):has([data-speaker]) {
   --voice: #ff907c;
   --bubble: #fffdf7;
@@ -79,6 +79,10 @@
 }
 [data-speaker] span + span {
   margin-left: -0.59em;
+}
+[data-speaker] span > i {
+  position: absolute;
+  inset: 0;
 }
 [data-speaker] img {
   position: absolute;

@@ -45,6 +45,7 @@ function camera(s: GameState, busy: boolean) {
 // soundtrack on entry and correct long-term drift at most once a second.
 let view: string | null | undefined,
   film: HTMLVideoElement | null,
+  solo: HTMLCanvasElement | undefined,
   timer: ReturnType<typeof setInterval> | null,
   lastState: GameState,
   covered = false;
@@ -53,10 +54,29 @@ function align() {
   if (!film || film.readyState < 2 || film.seeking || film.paused) return;
   const target = seconds(lastState);
   const error = ((target - film.currentTime + 6) % 4) - 2;
-  if (Math.abs(error) > 0.145) film.currentTime = target;
+  const seek = Math.abs(error) > 0.145;
+  // Setting currentTime can discard the decoder's surface immediately.
+  // Keep one solo frame on entry and refresh it only before a real seek.
+  if (view !== "duo" && (!solo || seek)) solo = lastFrame(film) ?? solo;
+  if (seek) film.currentTime = target;
+}
+function holdCamera() {
+  if (!film || !view) return undefined;
+  if (film.classList.contains("ready") && !film.seeking) {
+    const frame = lastFrame(film);
+    if (frame) return frame;
+  }
+  if (solo) return solo;
+  // A fast stop may precede the first playable frame. Keep the very same
+  // poster the player saw underneath the pending solo, including offline.
+  const poster = new Image();
+  poster.alt = "";
+  poster.src = asset("assets/stage-" + view + ".webp");
+  return poster;
 }
 function clear() {
   deck.querySelector(".stage-still")?.remove();
+  solo = undefined;
   if (timer !== null) clearInterval(timer);
   if (film) {
     film.onplaying = film.onerror = null;
@@ -110,7 +130,7 @@ export function stageFilm(s: GameState, busy: boolean) {
   }
   // Hold the last decoded frame of a solo while the duet buffers. Release
   // its decoder now, then dissolve into the new angle once it is playing.
-  const still = film?.classList.contains("ready") ? lastFrame(film) : undefined;
+  const still = holdCamera();
   clear();
   if (still) {
     still.className = "stage-still";

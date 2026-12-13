@@ -2,11 +2,12 @@ import { $, element } from "../dom.ts";
 import { asset } from "../files.ts";
 import { symbolSource } from "../symbols.ts";
 import { isFlag } from "../engine/rules.ts";
-import type { Flag } from "../engine/types.ts";
+import type { Flag, GameState } from "../engine/types.ts";
 import { categories, categoryOf, flagLabel } from "./draw-fields.ts";
 import type { Draft } from "./draw-fields.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { describe } from "./draw-plans.ts";
+import { scenePicker, setupScenes } from "./scene-picker.ts";
 
 const icons: Record<string, number> = {
   cherry: 2,
@@ -41,6 +42,7 @@ function categoryButton(id: string, title: string) {
 }
 export function drawPane() {
   return (
+    scenePicker() +
     '<div class="debug-heading"><h3>強制フラグ</h3><span>次の1Gのみ</span></div>' +
     '<div class="draw-picker" role="group" aria-label="フラグの種類">' +
     Object.entries(categories)
@@ -206,6 +208,14 @@ export function setupDraw(prefs: DebugPreferences, commit: () => void) {
     if (flag) choices.value = flag;
     configure(details);
   }
+  const displayScenes = setupScenes(prefs, ({ flag, details }, reserve) => {
+    choose(categoryOf(flag), flag, details);
+    if (reserve) form.requestSubmit(submit);
+    else {
+      choices.focus({ preventScroll: true });
+      form.scrollIntoView({ block: "start" });
+    }
+  });
   for (const button of buttons)
     button.onclick = () => choose(button.dataset.forceGroup);
   choices.onchange = () => configure();
@@ -248,7 +258,8 @@ export function setupDraw(prefs: DebugPreferences, commit: () => void) {
     commit();
   };
   let last: string | undefined;
-  return () => {
+  return (s: GameState, running: boolean, preview: boolean) => {
+    displayScenes(s, running, preview);
     const { force, details } = prefs;
     const state = JSON.stringify([force, details]);
     if (state === last) return;

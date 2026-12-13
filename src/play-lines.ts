@@ -18,7 +18,7 @@ interface Line {
 function line(text = "", speaker: Speaker = "", strong = false): Line {
   return { text, speaker, strong };
 }
-type Exchange = readonly [Speaker, string, string];
+type Exchange = readonly [Speaker, string, string, string?];
 // This is presentation only. A reply follows the second stop, even on a
 // restored spin. Choosing a line never advances the lottery's random stream.
 const scenes = {
@@ -31,6 +31,11 @@ const scenes = {
     ["N", "あれ、幕が動いた？", "向こうで誰か叩いてる。"],
     ["M", "次、呼ばれたよね？", "ピック、もう握ってるよ。"],
     ["N", "アンプの音、聞こえる？", "うん。出番、近いね。"],
+    ["M", "鏡の前で、予行演習！", "本番もその笑顔でね。", "せーのっ！"],
+    ["N", "ピックが一枚、消えた。", "あ、靴の裏！"],
+    ["M", "心臓が先走ってる…", "うん。私の音、聴いて。", "一拍、ちょうだい。"],
+    ["N", "この弦、張り替えたよ。", "いい音。私も鳴らそう！"],
+    ["M", "あ、髪が引っかかった！", "じっとして。私が直す。"],
   ],
   session: [
     ["M", "裏拍、空けておくね。", "そこ、ギターで返す！"],
@@ -164,7 +169,8 @@ export function playLine(s: GameState): Line {
   if (spin?.nav) return line();
   if (s.subtitles === "off" || songEnded(s)) return line();
   const park = parkDisplay(s);
-  if (park) return park.quiet ? line() : parkLine(park);
+  if (park)
+    return park.quiet ? line() : parkLine(park, spin?.stopped.length ?? 3);
   const exchange = greenRoomLine(s);
   if (exchange) return line(exchange.text, exchange.speaker);
   const challenge = storyLine(s);
@@ -187,9 +193,9 @@ export function playLine(s: GameState): Line {
   if (spin.event === "premium") return line("……音が消えた？", "N");
   const scene = storyBeat(s);
   if (scene) {
-    const variations = scenes[scene];
+    const variations: readonly Exchange[] = scenes[scene];
     const actor = spin.session?.actor;
-    const [speaker, opening, reply] =
+    const [speaker, opening, reply, pickup] =
       (actor && variations.find(([who]) => who === actor)) ||
       variations[(s.games + (s.since % 3)) % variations.length];
     const red =
@@ -197,7 +203,7 @@ export function playLine(s: GameState): Line {
       spin.role === "strong" ||
       (scene === "extra" && rare(spin.role));
     return spin.stopped.length < 2
-      ? line(opening, speaker, red)
+      ? line(spin.stopped.length && pickup ? pickup : opening, speaker, red)
       : line(reply, speaker === "M" ? "N" : "M", red);
   }
   // Existing multi-game stories continue independently of the current role.
@@ -223,7 +229,10 @@ export function playLine(s: GameState): Line {
     )
       return line();
     const lines = cues[loc];
-    const [speaker, words] = lines[Math.floor(s.games / 4) % lines.length];
+    const [speaker, words, reply] =
+      lines[Math.floor(s.games / 4) % lines.length];
+    if (reply && spin.stopped.length >= 2)
+      return line(reply, speaker === "M" ? "N" : "M");
     return line(words, speaker);
   }
   return line();

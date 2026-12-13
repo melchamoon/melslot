@@ -1,36 +1,77 @@
-import { asset } from "./files.ts";
+import { type Expression, type Player, expressionFor } from "./expression.ts";
+import { faceIcon } from "./portrait-art.ts";
 
-// Crop the original lower-panel art. The film and the reels use the same cast.
-type Actor = "M" | "N" | "MN";
-function portrait(speaker: Actor) {
+type Actor = Player | "MN";
+function portrait(speaker: Actor, mood: Expression, words: string) {
   const faces = document.createElement("b");
   faces.dataset.speaker = speaker;
-  for (const who of speaker) {
-    const frame = document.createElement("span");
-    const face = new Image();
-    face.alt = who === "M" ? "めるちゃも" : "ナギ";
-    face.src = asset("assets/cabinet.jpg");
-    frame.append(face);
-    faces.append(frame);
-  }
-  return faces;
+  faces.dataset.expression = mood;
+  const icons = [];
+  if (speaker !== "N") icons.push(faceIcon("M", mood));
+  if (speaker !== "M") icons.push(faceIcon("N", mood));
+  for (const icon of icons) faces.append(icon.frame);
+  return { speaker, mood, faces, icons, text: document.createTextNode(words) };
 }
 
+type Portrait = ReturnType<typeof portrait>;
+const cast = new WeakMap<HTMLElement, Portrait>();
 const entrances = new WeakMap<HTMLElement, Animation>();
+
+// Let the two players tilt towards each other. Only the cropped inner
+// picture moves, so the frame never crosses the bubble or its tail.
+function react({ icons, mood }: Portrait) {
+  if (mood === "talk") return;
+  for (const [i, { motion, frame }] of icons.entries()) {
+    const tilt = frame.dataset.player === "M" ? "7deg" : "-7deg";
+    const pose = {
+      joy: "rotate(" + tilt + ") translateY(-2%)",
+      surprise: "translateY(-8%) scale(1.025)",
+      focus: "translateY(1.5%) scale(1.085)",
+    };
+    motion.animate(
+      { transform: ["none", pose[mood], "none"] },
+      {
+        id: "speech-reaction",
+        delay: i * 35,
+        duration: mood === "surprise" ? 225 : 315,
+        easing: "ease-in-out",
+      },
+    );
+  }
+}
+
 export function say(
   box: HTMLElement,
   speaker: Actor | "",
   words: string,
   enter = true,
 ) {
-  // A new line may arrive before the old slide finishes. Cancel only the
-  // bubble entrance, never an effect on the cabinet or the operation hint.
-  entrances.get(box)?.cancel();
+  const last = cast.get(box);
+  // The film also clears its caption directly between lines.
+  const visible = last?.faces.parentElement === box ? last : undefined;
+  const continuing = visible?.speaker === speaker;
+  if (!continuing) entrances.get(box)?.cancel();
   if (!speaker) {
+    cast.delete(box);
     box.textContent = words;
     return;
   }
-  box.replaceChildren(portrait(speaker), words);
+  const mood = expressionFor(words);
+  const changed = visible && visible.mood !== mood;
+  const current = continuing ? visible : portrait(speaker, mood, words);
+  if (continuing) {
+    current.text.data = words;
+    if (!changed) return;
+    current.mood = mood;
+    current.faces.dataset.expression = mood;
+    for (const icon of current.icons) {
+      for (const animation of icon.motion.getAnimations()) animation.cancel();
+      icon.update(mood);
+    }
+  } else {
+    cast.set(box, current);
+    box.replaceChildren(current.faces, current.text);
+  }
   if (
     !enter ||
     box.hidden ||
@@ -39,6 +80,8 @@ export function say(
     matchMedia("(prefers-reduced-motion: reduce)").matches
   )
     return;
+  if (changed) react(current);
+  if (continuing) return;
   const from =
     speaker === "M" ? "-0.74em 0" : speaker === "N" ? "0.74em 0" : "0 0.42em";
   const slide = box.animate(

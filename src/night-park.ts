@@ -30,8 +30,46 @@ const words = {
     ["MN", "今なら、ふたりでつながる！"],
   ],
 } as const;
-export function parkLine({ tone, line }: Park) {
+// The red exchanges reply after the second stop. An occasional short
+// pickup is the same player finishing a thought on the first stop.
+const replies = [
+  ["タタッ、タタン！", "その隙間、弾いていい？"],
+  ["", "空いてる！　走ろう！"],
+  ["かかとから、こう！", "その裏にギターを入れるね。"],
+  ["", "私のバス、追い越してみて！"],
+  ["一本ずつね。", "あ、私にも叩けた！"],
+  ["", "目を閉じて、聴いてて。"],
+  ["ナギも同じ曲？", "うん。あのサビ、もう一度！"],
+  ["", "待って、今の録ってたの？"],
+] as const;
+const countIn = [
+  "タン、タタン！",
+  "息を合わせて…",
+  "くるよ、あのサビ！",
+  "聴こえる、あの音！",
+  "今、同じ指動かした！",
+  "一拍だけ、待って…",
+  "いち、に、さん…！",
+  "もう一度、最初から！",
+] as const;
+
+export function parkLine({ tone, line }: Park, stops: number) {
   const lines = words[tone];
   const [speaker, text] = lines[line % lines.length];
-  return { speaker, text, strong: tone !== "normal", park: tone };
+  const style = { strong: tone !== "normal", park: tone };
+  if (tone === "red" && stops) {
+    const [pickup, reply] = replies[line];
+    if (stops >= 2)
+      return {
+        speaker: speaker === "M" ? "N" : "M",
+        text: reply,
+        ...style,
+      } as const;
+    if (pickup) return { speaker, text: pickup, ...style };
+  }
+  if (tone === "special" && stops) {
+    const echo = words.special[(line + 1) % 2][1];
+    return { speaker, text: stops === 1 ? countIn[line] : echo, ...style };
+  }
+  return { speaker, text, ...style };
 }

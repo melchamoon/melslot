@@ -1,4 +1,4 @@
-import type { GameState, Verdict } from "./engine/types.ts";
+import type { GameState, HoldStory, Verdict } from "./engine/types.ts";
 import { asset } from "./files.ts";
 
 // Only retain the picture, never the old question, counters or controls.
@@ -15,21 +15,24 @@ export function playingResult(s: GameState) {
 
 export function rememberVerdict(s: GameState, screen: HTMLElement) {
   const verdict = s.verdict;
-  if (!verdict || s.bonusResult || stills.has(verdict)) return;
-  const source = verdict.story
-    ? 'url("' + asset("assets/st-" + verdict.story + ".jpg") + '")'
-    : getComputedStyle(screen).backgroundImage;
-  stills.set(verdict, source);
+  if (!verdict || verdict.story || s.bonusResult || stills.has(verdict)) return;
+  stills.set(verdict, getComputedStyle(screen).backgroundImage);
+}
+
+// CSS resolves a custom property's relative URL against the stylesheet
+// using it. Resolve against the HTML page before handing it to either layer.
+export function storyStill(story: HoldStory, base: string) {
+  const url = new URL(asset("assets/st-" + story + ".jpg"), base);
+  return 'url("' + url.href + '")';
 }
 
 export function useVerdictStill(card: HTMLElement, verdict: Verdict) {
-  const still = stills.get(verdict);
+  // A saved story can restore its picture without the outgoing DOM.
+  const still = verdict.story
+    ? storyStill(verdict.story, card.baseURI)
+    : stills.get(verdict);
   if (still) card.style.setProperty("--outgoing", still);
   else card.style.removeProperty("--outgoing");
-  // The story may be restored mid-failure without its outgoing scene.
-  if (verdict.story && !verdict.won)
-    card.style.setProperty(
-      "--still",
-      'url("' + asset("assets/st-" + verdict.story + ".jpg") + '")',
-    );
+  if (verdict.story && !verdict.won && still)
+    card.style.setProperty("--still", still);
 }

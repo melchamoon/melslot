@@ -1,0 +1,230 @@
+/* Faces and the live lamp strip remain above the entire number assembly.
+   The same glyphs always contain the credited amount, even during flight. */
+#driveScore {
+  --dd-ink: #190d32;
+  --dd-deep: #140e30;
+  --dd-shadow: #173770;
+  --dd-tone: #3ca8ef;
+  --dd-light: #cdfeff;
+  --dd-warm: #fbffff;
+  --dd-base: #94d2ff;
+  --dd-peak: 1.09;
+  --dd-span: 353ms;
+  --dd-delay: 32ms;
+  --dd-jump: 2.75cqw;
+  --dd-flare: 0.48;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+  white-space: nowrap;
+  font-family: Dela, "Hiragino Sans", sans-serif;
+  font-weight: 900;
+}
+/* Keep the last stop's rim intact behind the credited amount. The live
+   digits for the next play retain their normal high stacking order. */
+#driveScore ~ #orderTrails:not(:empty) {
+  z-index: 0;
+  opacity: 0.32;
+}
+#driveScore[data-tier="accent"] {
+  --dd-deep: #251139;
+  --dd-shadow: #60274e;
+  --dd-tone: #f3636d;
+  --dd-light: #ffe299;
+  --dd-base: #ffbb51;
+  --dd-peak: 1.13;
+  --dd-span: 432ms;
+}
+#driveScore[data-tier="red"] {
+  --dd-deep: #3d0822;
+  --dd-shadow: #880617;
+  --dd-tone: #ff2633;
+  --dd-light: #ffb42e;
+  --dd-base: #ff573a;
+  --dd-warm: #fff3b8;
+  --dd-span: 518ms;
+  --dd-delay: 45ms;
+  --dd-peak: 1.17;
+  --dd-flare: 0.74;
+  --dd-jump: 4.4cqw;
+}
+#driveScore:is([data-tier="gold"], [data-tier="crown"], [data-phase="finish"]) {
+  --dd-deep: #42101f;
+  --dd-shadow: #98290f;
+  --dd-tone: #ff9819;
+  --dd-light: #ffdc5e;
+  --dd-base: #ffbe21;
+  --dd-warm: #fff7aa;
+  --dd-span: 605ms;
+  --dd-delay: 54ms;
+  --dd-peak: 1.2;
+  --dd-flare: 0.88;
+  --dd-jump: 5.2cqw;
+}
+#driveScore[data-tier="crown"] {
+  --dd-peak: 1.27;
+  --dd-span: 722ms;
+  --dd-delay: 63ms;
+  --dd-jump: 6.7cqw;
+}
+#driveScore::before,
+#driveScore::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 41% -5% -18%;
+  background: radial-gradient(
+    ellipse 43% 50% at center,
+    var(--dd-tone) 8%,
+    transparent 98%
+  );
+  opacity: var(--dd-flare);
+}
+#driveScore::after {
+  inset: 0;
+  background: linear-gradient(
+    transparent 46%,
+    #140a2e07 52%,
+    #09042078 71%,
+    #1b0b28c7 92%,
+    #170e20d4
+  );
+  opacity: 1;
+}
+#driveScore .drive-wings {
+  stroke: none;
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 26.5cqw;
+  z-index: 0;
+  overflow: visible;
+  filter: drop-shadow(0 0.36cqw 0.12cqw #2e091c);
+}
+#driveScore[data-tier="beat"]:not([data-phase="finish"]) .drive-wing-pair {
+  opacity: 0.62;
+}
+#driveScore .drive-line {
+  position: absolute;
+  inset: auto 0 5.3cqw;
+  height: 18.4cqw;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.95cqw;
+  font-size: var(--size);
+  line-height: 1;
+  isolation: isolate;
+}
+.drive-figure {
+  transform: skewX(-9deg) rotate(-3deg);
+  display: flex;
+  align-items: center;
+  line-height: 1.16;
+  letter-spacing: -0.045em;
+  margin-right: 1.4cqw;
+}
+.drive-figure span,
+.drive-plus {
+  position: relative;
+  display: inline-block;
+  color: #fffad3;
+  -webkit-text-stroke: 0.124em var(--dd-ink);
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.065em 0 var(--dd-shadow),
+    0 0.111em 0 var(--dd-ink);
+  filter: drop-shadow(-0.12cqw -0.2cqw 0 #fff5cf)
+    drop-shadow(0 0.34cqw 0 var(--dd-light))
+    drop-shadow(0 0.32cqw 0.16cqw #1c0926);
+}
+.drive-figure span::after {
+  content: attr(data-face);
+  content: attr(data-face) / "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    175deg,
+    #fffecf 8%,
+    white 19%,
+    var(--dd-light) 46%,
+    var(--dd-shadow) 48%,
+    var(--dd-base) 54%,
+    var(--dd-warm) 80%
+  );
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.022em #fff6cf;
+  text-shadow: none;
+}
+.drive-plus {
+  color: var(--dd-warm);
+  font-size: 8.9cqw;
+  line-height: 1.1;
+  margin-right: 0.5cqw;
+  filter: none;
+  -webkit-text-stroke-width: 0.11em;
+  text-shadow: 0 0.075em #251128;
+}
+/* The large numerals can tilt. Japanese labels stay horizontal, above
+   the moving glint, with one solid face per glyph at small sizes. */
+.drive-unit,
+.drive-tag,
+.drive-closing {
+  position: relative;
+  display: block;
+  flex: none;
+  z-index: 2;
+  color: #fff9df;
+  font:
+    700 5.35cqw/1.22 "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN",
+    "Yu Gothic",
+    "Noto Sans CJK JP",
+    sans-serif;
+  font-synthesis: none;
+  text-shadow: none;
+}
+.drive-unit {
+  font-size: 6.28cqw;
+  margin-top: 4cqw;
+  margin-left: 0.22cqw;
+  padding: 0.2cqw 0.64cqw 0.42cqw;
+  background: #201128;
+  border-radius: 0.68cqw;
+  box-shadow:
+    0 0 0 0.3cqw var(--dd-light),
+    0 0.63cqw 0 #180e2b;
+}
+.drive-tag,
+.drive-closing {
+  padding: 0.6cqw 1.1cqw 0.78cqw;
+  border-block: 0.37cqw solid #ffef9a;
+  background: linear-gradient(#c81634, #8f0c29);
+  box-shadow:
+    0 0 0 0.4cqw #421024,
+    0 0.65cqw 0 #ffc95f;
+}
+.drive-tag {
+  margin-right: 1cqw;
+}
+#driveScore[data-phase="finish"] .drive-tag {
+  background: linear-gradient(#292352, #28102c 60%, #733621);
+  font-size: 5.6cqw;
+}
+#driveScore[data-phase="payout"] .drive-tag {
+  background: linear-gradient(#194074, #101d54 60%, #067795);
+}
+.drive-closing {
+  position: absolute;
+  top: 19.9cqw;
+  left: 50%;
+  min-width: 21cqw;
+  text-align: center;
+  font-size: max(12px, 4.95cqw);
+  transform: translateX(-50%);
+}

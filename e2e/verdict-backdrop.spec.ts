@@ -1,5 +1,7 @@
 import { finishReveal } from "./award-controls.ts";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import type { HoldStory } from "../src/engine/types.ts";
+import { stories } from "../src/st-story.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -219,13 +221,46 @@ test("成功絵の読み込みは3停止を妨げず次のレバー後に届い�
   );
 });
 
-test("STの最終停止から失敗画の先頭と再読込まで同じ演目を表示", async ({
-  page,
-}) => {
+// A matching filename can hide a doubled assets/assets directory: the SPA
+// fallback even answers with HTTP 200. The ST card paints the photo;
+// ::before only shades the caption, unlike the other failure scenes.
+async function checkStoryPicture(card: Locator, story: HoldStory) {
+  await expect(card).toBeVisible();
+  const { paint, expected, shade, fallback } = await card.evaluate(
+    (node, file) => {
+      const style = getComputedStyle(node);
+      const failure = node.id === "failure";
+      return {
+        paint: style.backgroundImage,
+        expected: new URL(file, document.baseURI).href,
+        shade: failure
+          ? getComputedStyle(node, "::before").backgroundImage
+          : null,
+        fallback: style.getPropertyValue("--still"),
+      };
+    },
+    "assets/st-" + story + ".jpg",
+  );
+  const url = 'url("' + expected + '")';
+  expect(paint).toContain(url);
+  if (shade !== null) {
+    expect(shade).toContain("linear-gradient(");
+    expect(fallback).toContain(url);
+  }
+  const size = await card.evaluate(async (_, src) => {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    return image.naturalWidth * image.naturalHeight;
+  }, expected);
+  expect(size).toBeGreaterThan(0);
+}
+
+async function finalStop(page: Page, story: HoldStory, win: boolean) {
   await forceDetails(page, "hold", {
     phase: "st",
-    hold: "",
-    story: "count",
+    hold: win ? "judge" : "",
+    story,
     holdTotal: "2",
     holdLeft: "1",
   });
@@ -235,23 +270,51 @@ test("STの最終停止から失敗画の先頭と再読込まで同じ演目を
     "data-step",
     "suspense",
   );
-  await pin(page);
-  await page.click("#lowerPanel");
-  await covered(page, "#failure", /st-count[.]jpg/);
-  await page.reload();
-  await expect(page.locator("#failure")).toHaveCSS(
-    "background-image",
-    /st-count[.]jpg/,
+}
+
+for (const story of ["count", "answer", "unison"] as const) {
+  test(
+    "STの最終停止から失敗画の先頭と再読込まで同じ演目を表示・" + story,
+    async ({ page }) => {
+      await finalStop(page, story, false);
+      await pin(page);
+      await page.click("#lowerPanel");
+      const card = page.locator("#failure");
+      await covered(page, "#failure", new RegExp("st-" + story + "[.]jpg"));
+      await checkStoryPicture(card, story);
+      await page.reload();
+      await checkStoryPicture(card, story);
+      await page.keyboard.press("3");
+      await expect(page.locator(".spinning")).toHaveCount(2);
+      await expect(card).toBeVisible();
+      for (const key of "12") await page.keyboard.press(key);
+      await expect(card).toContainText(stories[story].title);
+      await expect(page.locator("#stStory")).toHaveAttribute(
+        "data-step",
+        "miss",
+      );
+      await page.click("#lowerPanel");
+      await expect(card).toHaveCount(0);
+      await expect(page.locator("#stStory")).toBeHidden();
+    },
   );
-  await page.keyboard.press("3");
-  await expect(page.locator(".spinning")).toHaveCount(2);
-  await expect(page.locator("#failure")).toBeVisible();
-  for (const key of "12") await page.keyboard.press(key);
-  await expect(page.locator("#failure")).toContainText("消えたカウント");
-  await expect(page.locator("#stStory")).toHaveAttribute("data-step", "miss");
-  await page.click("#lowerPanel");
-  await expect(page.locator("#failure")).toHaveCount(0);
-  await expect(page.locator("#stStory")).toBeHidden();
+}
+
+test("ST成功の確定絵を待つ間と復元後も演目の背景を読める", async ({ page }) => {
+  const release = await postpone(page, "bonus-celebrate");
+  const card = page.locator("#awardArt[data-confirmed]");
+  try {
+    await finalStop(page, "unison", true);
+    await page.click("#lowerPanel");
+    await finishReveal(page);
+    await checkStoryPicture(card, "unison");
+    await expect(card.locator(":scope > img")).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(card.locator(":scope > img")).toHaveCount(1);
+  await page.reload();
+  await checkStoryPicture(card, "unison");
 });
 
 for (const flag of ["strong", "replay"] as const) {

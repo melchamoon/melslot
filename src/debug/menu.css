@@ -1,5 +1,6 @@
 @import "./keys.css";
 @import "./draw.css";
+@import "./scenes.css";
 @import "./queue.css";
 
 body.local-cabinet:not(.compact-debug) {

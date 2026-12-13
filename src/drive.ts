@@ -1,48 +1,100 @@
-import { element } from "./dom.ts";
+import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
-import { currentLegend } from "./engine/legend.ts";
+import {
+  driveFrame,
+  driveStep,
+  driveAction,
+  driveSize,
+  type DriveFrame,
+} from "./drive-frame.ts";
+import { showDriveStage, settleDriveStage } from "./drive-stage.ts";
+import { driveScore } from "./drive-score.ts";
 
 const drive = element("#drive");
 const lights = element("#segments");
 const total = element("#driveTotal");
+const caption = document.createElement("small");
+drive.insertBefore(caption, total);
 const cabinet = element("main");
 const motion = matchMedia("(prefers-reduced-motion:reduce)");
 const keys = Array.from({ length: 7 }, () => {
-  const note = document.createElement("i");
-  lights.append(note);
-  return note;
+  const lamp = document.createElement("i");
+  lights.append(lamp);
+  return lamp;
 });
-let round: number | null;
+lights.setAttribute("role", "img");
+let previous: ReturnType<typeof driveStep> | undefined;
+let score: HTMLElement | undefined;
+
+function indicators(frame: DriveFrame) {
+  const { lamps, total: target, phase } = frame;
+  for (const [i, lamp] of keys.entries()) {
+    const state = i < lamps ? "clear" : i === lamps ? "active" : "";
+    if (lamp.className !== state) lamp.className = state;
+  }
+  lights.setAttribute("aria-label", lamps + " / 7");
+  const text = target.toLocaleString("ja-JP");
+  const amount = text + " 枚";
+  if (total.textContent !== amount) {
+    total.textContent = amount;
+    total.style.fontSize = driveSize(text, 14.6, 4.1);
+  }
+  const label = phase === "payout" ? "目標" : "合計";
+  if (caption.textContent !== label) caption.textContent = label;
+  drive.dataset.phase = phase;
+}
+
+// Removing the one-shot marker freezes an already credited value in
+// place. Closing a menu or switching back to this tab never replays it.
+function settle() {
+  score?.removeAttribute("data-arrival");
+  delete drive.dataset.hit;
+  settleDriveStage();
+}
+motion.addEventListener("change", settle);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) settle();
+});
+
 export function showDrive(s: GameState) {
-  const enabled = currentLegend(s);
-  drive.hidden = !enabled;
-  cabinet.classList.toggle("legend", enabled);
-  if (!enabled || !s.legend) {
-    round = null;
+  const frame = driveFrame(s);
+  if (!frame && !previous) return;
+  const step = driveStep(s);
+  const action = driveAction(previous, step);
+  const restored = !previous || previous.ledger !== step.ledger;
+  previous = frame ? step : undefined;
+  drive.hidden = !frame;
+  cabinet.classList.toggle("legend", !!frame);
+  const moving =
+    !!frame &&
+    !motion.matches &&
+    s.moviesMode === "all" &&
+    !cabinet.hasAttribute("data-calm") &&
+    !$("panel").open &&
+    !document.hidden;
+  const hit = moving && action === "hit" && !!frame?.gain;
+  if (!moving || restored) settle();
+  showDriveStage(frame, moving, hit, action);
+  if (restored || !frame?.gain || hit) {
+    score?.remove();
+    score = undefined;
+    delete drive.dataset.hit;
+  }
+  if (!frame) {
+    cabinet.style.removeProperty("--drive-count-size");
     return;
   }
-  const { value, total: amount, gains } = s.legend;
-  const count = s.mode === "legend" ? 7 - s.left : 7;
-  for (const [i, note] of keys.entries()) {
-    note.className = i < count ? "clear" : i === count ? "active" : "";
-  }
-  lights.setAttribute("aria-label", count + " / 7");
-  total.textContent = amount.toLocaleString("ja-JP") + " 枚";
-  if (gains !== round) {
-    round = gains;
-    if (!s.spin && value && s.moviesMode !== "off" && !motion.matches) {
-      total.animate([{ transform: "scale(1.35)" }, { transform: "scale(1)" }], {
-        duration: 250,
-        easing: "ease-out",
-      });
-      if (value >= 300)
-        cabinet.animate(
-          [
-            { boxShadow: "0 0 9cqw #ffd22c,0 0 4cqw #ff304b" },
-            { boxShadow: "0 0 0 transparent" },
-          ],
-          { duration: 850 },
-        );
-    }
+  indicators(frame);
+  // Leave enough room for the fixed nameplate even after repeated extensions.
+  if (frame.phase === "payout" && s.left >= 10000)
+    cabinet.style.setProperty(
+      "--drive-count-size",
+      Math.min(3.1, 20 / (3.75 + String(s.left).length * 0.7)) + "cqw",
+    );
+  else cabinet.style.removeProperty("--drive-count-size");
+  if (frame.gain && !score) {
+    score = driveScore(frame, hit);
+    drive.after(score);
+    if (hit) drive.dataset.hit = frame.extended ? "hold" : "advance";
   }
 }

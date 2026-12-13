@@ -147,21 +147,7 @@ test("小画面ではヘッダーから開き、Esc・画面の回転・予約�
   await expect(page.locator("#force")).toHaveValue("");
 });
 
-test("全18本を解禁前・演出オフでも液晶で再生し、予約と遊技記録は変えない", async ({
-  page,
-}) => {
-  test.setTimeout(65000);
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.setViewportSize({ width: 1280, height: 820 });
-  await page.goto("/");
-  await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
-  await page.click("#ok");
-  await forceNext(page, "blue");
-  const before = await saved(page);
-  await openDebug(page, "films");
-  const film = page.locator(".lcd > video");
+test.describe("全18本を解禁前・演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
   const names = [
     "opening",
     ...Object.keys(clips),
@@ -169,38 +155,101 @@ test("全18本を解禁前・演出オフでも液晶で再生し、予約と遊
     "stage-guitar",
     "stage-duo",
   ];
-  await expect(page.locator("[data-preview]")).toHaveCount(names.length);
-  for (const name of names) {
-    const tile = page.locator('[data-preview="' + name + '"]');
-    const poster = tile.locator("img");
-    await expect(poster).toHaveAttribute("src", "./posters/" + name + ".jpg");
-    await expect
-      .poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth))
-      .toBeGreaterThan(0);
-    await tile.click();
-    await expect(film).toHaveAttribute("src", "./assets/" + name + ".mp4");
-    await expect(film).toBeVisible();
-    await expect(page.locator("#lowerPanel")).toHaveAttribute(
-      "data-action",
-      "skip",
+  test.describe("通し再生", () => {
+    test.skip(
+      ({ browserName }) => browserName === "webkit",
+      "WebKitは下の3組で全映像を検査",
     );
-    await page.waitForFunction(
-      () =>
-        document.querySelector<HTMLVideoElement>(".lcd > video")!.currentTime >
-        0.04,
+    test("18本を同じ台で確認", async ({ page }) => {
+      await previewBatch(page, names);
+    });
+  });
+
+  // WebKit on Linux can take more than a minute just to start and stop
+  // all 18 videos. Keep the same real controls and include the gallery
+  // in each independent batch, within the original time budget.
+  test.describe("WebKit", () => {
+    test.skip(
+      ({ browserName }) => browserName !== "webkit",
+      "他のブラウザは全映像を通して検査",
     );
-    await page.click("#endPreview");
-    await expect(film).toBeHidden();
-    await expect(page.locator("main")).not.toHaveClass(/freeze|rainbow/);
-  }
-  expect(await saved(page)).toBe(before);
-  await expect(page.locator("#queued")).toContainText("青7");
-  await page.click("#menu");
-  await page.click("#story");
-  await page.click("#theater");
-  await expect(page.locator(".movie:enabled")).toHaveCount(0);
-  expect(errors).toEqual([]);
+    const size = 6;
+    for (let first = 0; first < names.length; first += size) {
+      const batch = names.slice(first, first + size);
+      test(
+        first + 1 + "〜" + (first + batch.length) + "本目",
+        async ({ page }) => {
+          await previewBatch(page, batch);
+        },
+      );
+    }
+  });
 });
+
+async function previewBatch(page: Page, names: string[]) {
+  test.setTimeout(65_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await test.step("未解禁の台で演出動画をオフにして青7を予約", async () => {
+    await page.setViewportSize({ width: 1280, height: 820 });
+    await page.goto("/");
+    await page.click("#menu");
+    await page.selectOption("#moviesMode", "off");
+    await page.click("#ok");
+    await forceNext(page, "blue");
+  });
+  const before = await saved(page);
+  expect(before).not.toBeNull();
+  await openDebug(page, "films");
+  await expect(page.locator("[data-preview]")).toHaveCount(18);
+  await expect(page.locator("#queued")).toContainText("青7");
+  for (const name of names) {
+    await test.step(
+      name + " のポスターから再生、停止して遊技画面に復帰",
+      async () => {
+        await previewFilm(page, name);
+        expect(await saved(page)).toBe(before);
+        await expect(page.locator("#queued")).toContainText("青7");
+        expect(errors).toEqual([]);
+      },
+    );
+  }
+  await test.step("遊技記録を保ち、演出図鑑は全作未解禁", async () => {
+    await page.click("#menu");
+    await page.click("#story");
+    await page.click("#theater");
+    await expect(page.locator(".movie")).toHaveCount(Object.keys(clips).length);
+    await expect(page.locator(".movie:enabled")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}
+
+async function previewFilm(page: Page, name: string) {
+  const film = page.locator(".lcd > video");
+  const tile = page.locator('[data-preview="' + name + '"]');
+  const poster = tile.locator("img");
+  await expect(poster).toHaveAttribute("src", "./posters/" + name + ".jpg");
+  await expect
+    .poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await tile.click();
+  await expect(film).toHaveAttribute("src", "./assets/" + name + ".mp4");
+  await expect(film).toBeVisible();
+  const panel = page.locator("#lowerPanel");
+  await expect(panel).toHaveAttribute("data-action", "skip");
+  await page.waitForFunction(
+    () =>
+      document.querySelector<HTMLVideoElement>(".lcd > video")!.currentTime >
+      0.04,
+  );
+  const stop = page.locator("#endPreview");
+  await stop.click();
+  await expect(film).toBeHidden();
+  await expect(film).toHaveJSProperty("paused", true);
+  await expect(stop).toBeDisabled();
+  await expect(panel).toHaveAttribute("data-action", "start");
+  await expect(page.locator("main")).not.toHaveClass(/freeze|rainbow/);
+}
 
 test("プレビューに切り替えるとオートは停止し、途中のリールと次回予約を保つ", async ({
   page,

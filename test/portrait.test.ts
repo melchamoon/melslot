@@ -1,0 +1,158 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { type GameState } from "../src/engine/types.ts";
+import { captions } from "../src/dialogue.ts";
+import { expressionFor, fallbackFace, sheetFace } from "../src/expression.ts";
+import { playLine } from "../src/play-lines.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+import { snapshot } from "./support.ts";
+
+function capture(s: GameState) {
+  const state = structuredClone(s);
+  const line = playLine(s);
+  const face = expressionFor(line.text);
+  assert.deepEqual(s, state);
+  assert.deepEqual(playLine(readTransfer(writeTransfer(snapshot(s))).s), line);
+  assert.equal(playLine({ ...s, subtitles: "off" }).text, "");
+  assert.doesNotMatch(
+    line.text,
+    /高確|当選|残り|\d+枚|練習確定|レア役|チェリー|スイカ|セッション目|リプレイ|ベル/,
+  );
+  return { ...line, face };
+}
+
+await test("停電や出番待ちには緊張、合図に決意、達成に笑顔。映画も会話も言葉だけで選ぶ", () => {
+  for (const [mood, ...lines] of [
+    [
+      "surprise",
+      "停電？　音が消えた！",
+      "えっ、落とした？",
+      "もうすぐ出番かな？",
+      captions.meet[2],
+    ],
+    [
+      "focus",
+      "いち、に、さん…！",
+      "ここで一度、止める。",
+      "最後の一音、二人で！",
+      captions.chapter0[2],
+    ],
+    [
+      "joy",
+      "ぴったり重なった！",
+      "今なら、ふたりでつながる！",
+      captions.chapter4[2],
+      captions.gold[2],
+    ],
+    [
+      "talk",
+      "足音、いいリズムだね。",
+      "今日はどの曲からいく？",
+      captions.tomorrow[2],
+    ],
+  ])
+    for (const line of lines) assert.equal(expressionFor(line), mood, line);
+});
+
+await test("二人の4表情を一枚絵の正しい位置から切り出し、代替画像もそれぞれ別の顔を使う", () => {
+  for (const who of ["M", "N"] as const) {
+    const stills = new Set<string>();
+    for (const [i, mood] of (
+      ["talk", "focus", "surprise", "joy"] as const
+    ).entries()) {
+      const { width, left, top, art } = sheetFace(who, mood);
+      assert.equal(art, who === "M" ? "faces-m" : "faces-n");
+      assert.equal((50 - left) / width, i % 2 ? 0.75 : 0.25);
+      assert.equal((50 - top) / width, i > 1 ? 0.75 : 0.25);
+      assert.equal(width / 200, who === "M" ? 1.23 : 1.24);
+      const old = fallbackFace(who, mood);
+      stills.add(old.art);
+      assert(old.left < 0 && old.top < 0);
+      assert(
+        old.left + old.width > 100 && old.top + (old.width * 9) / 16 > 100,
+      );
+    }
+    assert.equal(stills.size, 4);
+  }
+});
+
+await test("出番前の12組で最初の2Gは当落が異なっても各停止の表情も話者も同一", () => {
+  const scripts = new Set<string>();
+  const shifts = new Set<number>();
+  for (let n = 0; n < 12; n++) {
+    const sequences = [];
+    for (const draw of [0.98, 0.24]) {
+      const s = { ...initial(), games: 120 + n, since: 50 };
+      const sequence = [];
+      for (let g = 0; g < 2; g++) {
+        assert(start(s, "miss", () => (g === 0 ? draw : 0.98)));
+        const lead = capture(s);
+        const lines = [lead];
+        for (const [step, key] of [2, 0, 1].entries()) {
+          assert(stop(s, key));
+          const frame = capture(s);
+          assert.equal(frame.speaker, lead.speaker);
+          if (frame.text !== lines.at(-1)?.text) shifts.add(step + 1);
+          lines.push(frame);
+        }
+        assert.deepEqual(lines[2], lines[3]);
+        sequence.push(lines);
+      }
+      sequences.push(sequence);
+      scripts.add(
+        sequence
+          .flat()
+          .map((word) => word.text)
+          .join("/"),
+      );
+      assert.notEqual(sequence[0][0].speaker, sequence[1][0].speaker);
+      assert(start(s, "miss", () => 0.98));
+      assert.equal(!!capture(s).text, draw > 0.5);
+    }
+    assert.deepEqual(sequences[0], sequences[1]);
+  }
+  assert.equal(scripts.size, 12);
+  assert.deepEqual(
+    [...shifts].sort((a, b) => a - b),
+    [1, 2],
+  );
+});
+
+await test("通常・楽屋はベルやリプレイで静かにし、楽屋のレア役には8組の応答を使う", () => {
+  const chats = new Set<string>();
+  for (let games = 120; games < 144; games++) {
+    for (const role of [
+      "bell",
+      "replay",
+      "cherry",
+      "melon",
+      "chance",
+      "strong",
+    ] as const) {
+      for (const stage of [true, false]) {
+        const s = {
+          ...initial(),
+          games,
+          since: games - 60,
+          boost: stage ? 12 : 0,
+          boostView: stage ? ("stage" as const) : ("" as const),
+        };
+        assert(start(s, role, () => 0.98));
+        const a = capture(s);
+        assert(stop(s, 1));
+        const b = capture(s);
+        assert(stop(s, 0));
+        const c = capture(s);
+        if (role === "bell" || role === "replay") {
+          assert.equal(a.text + b.text + c.text, "");
+        } else if (stage) {
+          assert.notEqual(a.speaker, c.speaker);
+          assert.equal(a.strong, role === "strong");
+          chats.add(a.text + c.text);
+        } else assert(a.text);
+      }
+    }
+  }
+  assert.equal(chats.size, 8);
+});

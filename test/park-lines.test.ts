@@ -48,12 +48,33 @@ await test("夜の公園は同じセリフなら行き先を明かさない。�
         );
         assert.equal(playLine({ ...s, subtitles: "off" }).text, "");
         phrases.add(speech.text);
-        lines.push(speech);
-        finish(s);
+        assert(stop(s, 2));
+        const pickup = playLine(s);
+        assert.deepEqual(playLine(reload(s)), pickup);
+        assert(stop(s, 0));
+        const reply = playLine(s);
+        assert.deepEqual(playLine(reload(s)), reply);
+        for (const beat of [pickup, reply]) {
+          assert.equal(beat.park, tone);
+          assert.equal(beat.strong, tone !== "normal");
+          assert.equal(beat.speaker === "MN", tone === "special");
+          assert.doesNotMatch(
+            beat.text,
+            /[0-9]|当選|成功|練習|レア|高確|セッション|残り|確定/,
+          );
+        }
+        if (tone === "normal") assert.deepEqual(reply, speech);
+        else assert.notEqual(reply.text, speech.text);
+        if (tone === "red") assert.notEqual(reply.speaker, speech.speaker);
+        lines.push([speech, pickup, reply]);
+        const before = beforeSettlement(s);
+        assert(stop(s, 1));
+        holdScene(s, before);
+        assert.deepEqual(playLine(displayedScene(s)), reply);
         assert(maxBet(s));
         const restored = reload(s);
         assert.equal(screenPlace(displayedScene(restored)), "night-park");
-        assert.deepEqual(playLine(displayedScene(restored)), speech);
+        assert.deepEqual(playLine(displayedScene(restored)), reply);
         assert(start(restored, "miss", () => 0.99));
         assert.notEqual(screenPlace(restored), "night-park");
       }

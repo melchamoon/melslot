@@ -9,9 +9,12 @@ const caption = ".lcd > .lyric";
 const room = 'main[data-location="green-room"]';
 const entering = '.scene-cut[data-cut="green-room"]';
 const title = "楽屋ステージ";
-const first = /もうすぐ出番かな|あの拍手|ライトがこっちに|今の音、聞こえた/;
-const reply = /私たちのイントロ|前の曲|スティック|あの幕の向こう/;
-const declined = /音合わせ|アンコールがある|リハだって/;
+const first =
+  /もうすぐ出番かな|あの拍手|ライトがこっちに|今の音、聞こえた|廊下で|足音がこっち|あたしのリフ|手、冷た|私の手|一本しかない|私の名前|誰か呼んだ|滑りそう|心臓|曲より速い|どうやって出す/;
+const reply =
+  /私たちのイントロ|前の曲|スティック、持った|あの幕の向こう|裏拍だね|窓が震えてる|返ってくる|あったかい|落とした|髪に挟んでた|聴いてみて|じゃあ、こっち|お守り|私の足で|顔、上げて|目が合った/;
+const declined =
+  /音合わせ|アンコールがある|リハだって|出番待ち|呼ばれるまで|まだ時間ある|空耳|出番まで|少し落ち着いた/;
 const pull = (page: Page) => page.keyboard.press("Space");
 const saved = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
