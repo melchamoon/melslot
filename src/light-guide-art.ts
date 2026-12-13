@@ -1,3 +1,4 @@
+import { drawBurst, glints } from "./light-guide-burst.ts";
 import { accents, lashes, outlines, silhouette } from "./light-guide-lines.ts";
 
 type Brush = CanvasRenderingContext2D;
@@ -13,16 +14,16 @@ function layer(name: string) {
 function rainbow(ctx: Brush) {
   const light = ctx.createLinearGradient(80, 87, 851, 488);
   const colors = [
-    "#ff517b",
-    "#ffae37",
-    "#ffdd4d",
-    "#5edf7d",
-    "#22dcd8",
-    "#38baff",
-    "#a981ff",
-    "#ff6ddf",
-    "#ff517b",
-    "#ffb54a",
+    "#fc0a53",
+    "#ff8a00",
+    "#ffcf00",
+    "#16e35d",
+    "#00ddd8",
+    "#149dff",
+    "#a052ff",
+    "#fe26cc",
+    "#fc0a53",
+    "#ffa215",
   ];
   colors.forEach((color, i) =>
     light.addColorStop(i / (colors.length - 1), color),
@@ -69,11 +70,11 @@ function beams(color: Brush, core: Brush, figure: Path2D) {
     ctx.save();
     ctx.clip(cuts, "evenodd");
     if (ctx === color) {
-      ctx.globalAlpha = 0.18;
+      ctx.globalAlpha = 0.38;
       ctx.fill(fringe);
-      stroke(ctx, long, 8, 0.24);
-      stroke(ctx, long, 3, 0.67);
-      stroke(ctx, short, 1.75, 0.35);
+      stroke(ctx, long, 14, 0.34);
+      stroke(ctx, long, 4, 0.9);
+      stroke(ctx, short, 2.5, 0.53);
     } else {
       etched(ctx, long, 6.5, 3.0);
       ctx.setLineDash([0.1, 6.5]);
@@ -119,18 +120,12 @@ function reflections(color: Brush, core: Brush) {
 
 // The etched plates never change. Rasterize once, then let the compositor
 // move the colored light without repainting the paths over a playing video.
-let plates: HTMLCanvasElement[] | undefined;
-export function drawLightGuide(plate: HTMLDivElement) {
-  if (plates) {
-    plate.append(...plates);
-    return;
-  }
-
+function engraving() {
   const prism = layer("guide-prism");
   const white = layer("guide-core");
   const color = prism.getContext("2d");
   const core = white.getContext("2d");
-  if (!color || !core) return;
+  if (!color || !core) return [];
 
   for (const ctx of [color, core]) {
     ctx.lineCap = "round";
@@ -141,7 +136,7 @@ export function drawLightGuide(plate: HTMLDivElement) {
   const lashesPath = new Path2D(lashes);
   const figure = new Path2D(silhouette);
 
-  color.fillStyle = "#08092888";
+  color.fillStyle = "#080928a8";
   color.fill(figure);
   color.strokeStyle = "#030729";
   stroke(color, face, 13, 0.37);
@@ -149,21 +144,42 @@ export function drawLightGuide(plate: HTMLDivElement) {
   color.fillStyle = color.strokeStyle = rainbow(color);
   core.fillStyle = core.strokeStyle = "#fff";
   beams(color, core, figure);
-  stroke(color, face, 34, 0.08);
-  stroke(color, face, 19, 0.19);
-  stroke(color, face, 11, 0.36);
-  stroke(color, face, 6.75, 0.87);
-  stroke(color, strands, 8, 0.33);
-  stroke(color, strands, 4.5, 0.86);
-  stroke(color, lashesPath, 5.5, 0.95);
+  // Cut a narrow separation into the halo to retain a double neon rim.
+  stroke(color, face, 45, 0.1);
+  stroke(color, face, 28, 0.21);
+  stroke(color, face, 18.75, 0.51);
+  color.strokeStyle = "#160a34";
+  stroke(color, face, 14.75, 0.75);
+  color.strokeStyle = color.fillStyle;
+  stroke(color, face, 9.7, 0.96);
+  stroke(color, strands, 12, 0.47);
+  stroke(color, strands, 5.7, 1);
+  stroke(color, lashesPath, 7.8, 1);
   color.fill(lashesPath);
-  stroke(core, face, 2.15, 0.83);
-  stroke(core, strands, 1.1, 0.71);
-  etched(core, face, 6.2, 4.15);
-  etched(core, strands, 5.8, 2.7);
+  stroke(core, face, 6.5, 0.19);
+  stroke(core, face, 3.1, 1);
+  stroke(core, strands, 1.9, 0.9);
+  etched(core, face, 6.85, 5.1);
+  etched(core, strands, 6.2, 3.2);
   core.fill(lashesPath);
   reflections(color, core);
+  return [prism, white];
+}
 
-  plates = [prism, white];
-  plate.append(...plates);
+let plates: HTMLCanvasElement[] | undefined;
+let burst: HTMLCanvasElement | undefined;
+let stars: HTMLElement[] | undefined;
+export function drawLightGuide(plate: HTMLDivElement, light: boolean) {
+  plates ??= engraving();
+  if (light) {
+    plate.append(...plates);
+    return;
+  }
+  if (!burst) {
+    burst = layer("guide-burst");
+    const ctx = burst.getContext("2d");
+    if (ctx) drawBurst(ctx);
+  }
+  stars ??= glints();
+  plate.append(burst, ...plates, ...stars);
 }

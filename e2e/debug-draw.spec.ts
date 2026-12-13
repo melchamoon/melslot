@@ -188,14 +188,36 @@ test("追加貸し出しを確認またはキャンセルしても実際の残�
 test("擬似導光板は遊技記録に影響せず単独で一度だけ点灯する", async ({
   page,
 }) => {
+  const epoch = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60_000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await forceNext(page, "blue");
   const before = await read(page);
-  await openDebug(page, "films");
-  await page.click("#previewGuide");
   const plate = page.locator(".lcd > .light-guide");
+  const preview = async () => {
+    await openDebug(page, "films");
+    await page.click("#previewGuide");
+    await expect(plate).toHaveCount(1);
+  };
+  await preview();
+  await page.clock.fastForward(1750);
   await expect(plate).toHaveCount(1);
+  await preview();
+  // Neither the first timeout nor the first preview may outlive a replay.
+  await page.clock.fastForward(2999);
+  await expect(plate).toHaveCount(1);
+  await page.clock.fastForward(1);
   await expect(plate).toHaveCount(0);
+  await expect(page.locator("#endPreview")).toBeDisabled();
+  await preview();
+  await openDebug(page, "films");
+  await page.click("#endPreview");
+  await expect(plate).toHaveCount(0);
+  await preview();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(plate).toHaveCount(0);
+  await expect(page.locator("#endPreview")).toBeDisabled();
   expect(await read(page)).toEqual(before);
 });
 

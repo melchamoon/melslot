@@ -20,6 +20,7 @@ const titles: Partial<Record<Film, readonly Title[]>> = {
   session: [{ at: 1.53, text: "セッション CZ" }],
   live: [{ at: 1.85, text: "ライブ RUSH" }],
   encore: [{ at: 0.85, text: "アンコール！" }],
+  // Both short films need a full beat of legible text over the 3 s plate.
   bonus: [{ at: 1.22, text: "BIG BONUS" }],
   double: [{ at: 1.22, text: "W BONUS" }],
   blue: [{ at: 2.61, text: "BLUE SOLO" }],

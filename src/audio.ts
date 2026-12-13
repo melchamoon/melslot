@@ -1,3 +1,4 @@
+import { startGuideSound } from "./guide-sound.ts";
 import { connectOutput } from "./output.ts";
 import type { Track } from "./tracks.ts";
 import type { Action } from "./dom.ts";
@@ -84,7 +85,26 @@ function fadeLoop() {
   activeMode = null;
 }
 let concert: { dispose: Action } | null;
+let cancelGuide: Action | undefined;
+export function stopGuideSound() {
+  cancelGuide?.();
+  cancelGuide = undefined;
+}
+export function playGuideSound() {
+  stopGuideSound();
+  if (
+    !ctx ||
+    ctx.state === "closed" ||
+    !master.gain.value ||
+    !levels.fx ||
+    document.hidden ||
+    concert
+  )
+    return;
+  cancelGuide = startGuideSound(ctx, fx);
+}
 export function syncSound(on: boolean, s: GameState | Track) {
+  if (!on || !levels.fx || document.hidden) stopGuideSound();
   if (concert) return;
   const mode = typeof s === "string" ? s : soundtrack(s);
   if (!ctx || ctx.state === "closed") return;

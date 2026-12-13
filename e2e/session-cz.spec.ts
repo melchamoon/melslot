@@ -103,6 +103,7 @@ test("上位CZの後告知と復活は動画に重ねて点灯し、タップは
     await expect(movie).toBeVisible();
     await movie.click();
     await expect(movie).toBeHidden();
+    await expect(page.locator(guide)).toHaveCount(0);
   }
 });
 
@@ -117,8 +118,15 @@ test("ATのボーナス確定時に点灯し、演出オフと視差効果の抑
   await forceNext(page, "bonus");
   await page.click("#lowerPanel");
   await press(page);
-  await expect(page.locator(guide)).toHaveCount(1);
-  await page.locator(".lcd > video").click();
+  const plate = page.locator(guide);
+  await expect(plate.locator(".guide-burst")).toHaveCount(1);
+  const title = page.locator('.lcd > .filmTitle[data-film="bonus"]');
+  await expect(title).toBeVisible();
+  const z = (el: Element) => Number(getComputedStyle(el).zIndex);
+  expect(await title.evaluate(z)).toBeGreaterThan(await plate.evaluate(z));
+  await page.click("#lowerPanel");
+  await expect(plate).toHaveCount(0);
+  await expect(title).toHaveCount(0);
   await page.click("#menu");
   await page.selectOption("#moviesMode", "off");
   await page.click("#ok");
@@ -135,4 +143,21 @@ test("ATのボーナス確定時に点灯し、演出オフと視差効果の抑
     await expect(page.locator(guide)).toHaveCount(0);
     await expect(page.locator("#phrase")).toHaveClass(/won/);
   }
+});
+
+test("軽量設定でも当選の白芯と虹を残し、次のレバーで点灯を終了する", async ({
+  page,
+}) => {
+  await page.click("#menu");
+  await page.selectOption("#moviesMode", "major");
+  await page.click("#ok");
+  await forceDetails(page, "cz", { result: "now", game: "2", lock: "3" });
+  await page.click("#lowerPanel");
+  await press(page);
+  const plate = page.locator(guide);
+  await expect(plate.locator(".guide-core, .guide-prism")).toHaveCount(2);
+  await expect(plate.locator(".guide-burst, i")).toHaveCount(0);
+  await page.click("#lowerPanel");
+  await expect(plate).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
 });

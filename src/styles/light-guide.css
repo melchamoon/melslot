@@ -5,10 +5,17 @@
   pointer-events: none;
   overflow: hidden;
   contain: strict;
-  background: linear-gradient(122deg, #0004275c, #050c2424 40%, #04052252);
+  background: radial-gradient(
+    ellipse at 46% 48%,
+    #0c042170,
+    #09042e82 41%,
+    #0d063465 74%,
+    #4c085344
+  );
   box-shadow:
-    inset 0 0 2.5cqw #50ffef85,
-    inset 0 0 0 0.3cqw #eaffff6e;
+    inset 0 0 5cqw #119bffb0,
+    inset 0 0 1.5cqw #acfafaef,
+    inset 0 0 0 0.38cqw #efffffde;
   animation: guide-reveal var(--guide-duration) ease-out both;
 }
 .light-guide canvas {
@@ -17,12 +24,50 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
+  transform-origin: 46.56% 48.33%;
+}
+.guide-burst {
+  animation: guide-rush var(--guide-duration) linear both;
 }
 .guide-prism {
-  animation: guide-prism-flow 475ms linear infinite;
+  animation: guide-prism-flow var(--guide-duration) linear both;
 }
 .guide-core {
   animation: guide-engrave var(--guide-duration) ease-out both;
+}
+.light-guide i {
+  position: absolute;
+  pointer-events: none;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(
+    closest-side,
+    white 5%,
+    #fcffd5da 12%,
+    #9ceeff81 32%,
+    transparent
+  );
+  animation: guide-glint 1050ms ease-out 3 both;
+}
+.light-guide i::before,
+.light-guide i::after {
+  content: "";
+  position: absolute;
+  inset: -5%;
+  background: white;
+  clip-path: polygon(
+    50% 0,
+    54% 44%,
+    100% 50%,
+    54% 56%,
+    50% 100%,
+    46% 56%,
+    0 50%,
+    46% 44%
+  );
+}
+.light-guide i::after {
+  transform: rotate(45deg) scale(0.56);
 }
 .light-guide::after {
   content: "";
@@ -30,63 +75,148 @@
   inset: 0;
   background: linear-gradient(
     115deg,
-    transparent 36%,
-    #deffff14 42%,
-    #f4ffff55 46%,
-    transparent 47%,
-    #fff3 49%,
-    transparent 56%
+    transparent 34%,
+    #eafaff4a 41%,
+    #f4ffff65 45%,
+    #ffffffe6 45.99%,
+    transparent 46.4%,
+    #cbffff75 49%,
+    transparent 55%
   );
-  animation: guide-glisten var(--guide-duration) ease-out both;
+  animation: guide-glisten var(--guide-duration)
+    cubic-bezier(0.19, 0.58, 0.72, 0.94) both;
+}
+/* Keep the original cut and title clock. The shortest award film is only
+   3.2 s, so lower-third lettering needs to be visible during the engraving. */
+.lcd:has(> .light-guide) > .filmTitle:not([hidden]) {
+  z-index: 7;
+  background: linear-gradient(transparent, #0605209c 44%, #080326cf);
+}
+.lcd:has(> .light-guide) > .filmTitle.countIn:not([hidden]) {
+  inset: 2.5cqw 3cqw auto auto;
+  width: 19cqw;
+  height: 19cqw;
+  border-radius: 50%;
+  padding: 0;
+  background: radial-gradient(
+    circle,
+    #170830da 52%,
+    #42102080 67%,
+    transparent 70%
+  );
+}
+.lcd:has(> .light-guide) > .filmTitle.countIn b {
+  font-size: 14cqw;
 }
 @keyframes guide-reveal {
-  0% {
-    opacity: 0;
-  }
-  9% {
-    opacity: 1;
-  }
-  78% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes guide-prism-flow {
   from {
-    filter: hue-rotate(0deg) brightness(1.16) saturate(1.35);
+    opacity: 0;
+    scale: 1.1;
+  }
+  4%,
+  90% {
+    opacity: 1;
+    scale: 1;
   }
   to {
-    filter: hue-rotate(360deg) brightness(1.16) saturate(1.35);
+    opacity: 0;
+    scale: 1.035;
+  }
+}
+/* Strong accents on attack, 1.05 s and 2.15 s. Keep the white core on
+   while the colored edges flare, with no full-screen luminance cuts. */
+@keyframes guide-prism-flow {
+  0% {
+    filter: hue-rotate(0deg) brightness(1.28) saturate(1.75);
+  }
+  5% {
+    filter: hue-rotate(188deg) brightness(1.51) saturate(1.9);
+  }
+  22% {
+    filter: hue-rotate(560deg) brightness(1.18) saturate(1.51);
+  }
+  35% {
+    filter: hue-rotate(990deg) brightness(1.55) saturate(1.79);
+  }
+  54% {
+    filter: hue-rotate(1380deg) brightness(1.22) saturate(1.55);
+  }
+  71.67% {
+    filter: hue-rotate(1990deg) brightness(1.61) saturate(1.89);
+  }
+  90% {
+    filter: hue-rotate(2435deg) brightness(1.38) saturate(1.7);
+  }
+  100% {
+    filter: hue-rotate(2650deg) brightness(1.12) saturate(1.3);
   }
 }
 @keyframes guide-engrave {
   0% {
-    opacity: 0;
-    transform: scale(0.972);
+    opacity: 0.4;
+    transform: scale(0.96);
   }
-  12% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  82% {
+  4%,
+  90% {
     opacity: 1;
     transform: scale(1);
   }
   100% {
-    opacity: 0;
+    opacity: 0.4;
     transform: scale(1.014);
   }
 }
-@keyframes guide-glisten {
+@keyframes guide-rush {
   0%,
-  9% {
-    transform: translateX(-83%);
+  29%,
+  65% {
+    transform: scale(0.79);
+    opacity: 0;
   }
-  71%,
+  5%,
+  35%,
+  71.67% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  25%,
+  60%,
+  98% {
+    transform: scale(1.58);
+    opacity: 0;
+  }
+}
+@keyframes guide-glint {
+  0%,
+  78%,
   100% {
-    transform: translateX(82%);
+    opacity: 0;
+    transform: rotate(-42deg) scale(0.17);
+  }
+  14% {
+    opacity: 1;
+    transform: rotate(4deg) scale(1.06);
+  }
+  53% {
+    opacity: 0.63;
+    transform: rotate(39deg) scale(0.41);
+  }
+}
+@keyframes guide-glisten {
+  0% {
+    transform: translateX(-81%);
+  }
+  23%,
+  28% {
+    transform: translateX(81%);
+  }
+  49%,
+  62% {
+    transform: translateX(-81%);
+  }
+  90%,
+  100% {
+    transform: translateX(81%);
   }
 }
 @media (prefers-reduced-motion: reduce) {

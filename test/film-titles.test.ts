@@ -30,7 +30,7 @@ await test("カウントの変わり目と開幕の直前に古い数字が残�
   assert.equal(titleAt("premium", 3.71), undefined);
   assert.equal(titleAt("premium", 7.4)?.text, "EXCELLENT！");
 });
-await test("導光板の直後からボーナスを表示。フィナーレとOPは最後のカットで表示", () => {
+await test("導光板の点灯中からボーナスを表示。フィナーレとOPは最後のカットで表示", () => {
   for (const key of ["bonus", "double"] as const) {
     assert.equal(titleAt(key, 1.21), undefined);
     assert.match(titleAt(key, 1.22)?.text ?? "", /BONUS/);

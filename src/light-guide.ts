@@ -1,31 +1,41 @@
+import { playGuideSound, stopGuideSound } from "./audio.ts";
 import { drawLightGuide } from "./light-guide-art.ts";
 import "./styles/light-guide.css";
 
-const showTime = 1360;
-let active: HTMLDivElement | undefined;
+const showTime = 3000;
+interface Options {
+  light?: boolean;
+  onEnd?: () => void;
+}
+let active: { plate: HTMLDivElement; onEnd?: () => void } | undefined;
 let expires: ReturnType<typeof setTimeout> | undefined;
 let motion: MediaQueryList | undefined;
 
 export function clearLightGuide() {
+  if (!active) return;
+  const { plate, onEnd } = active;
+  active = undefined;
+  stopGuideSound();
   clearTimeout(expires);
   motion?.removeEventListener("change", clearLightGuide);
-  active?.remove();
-  active = undefined;
+  plate.remove();
+  onEnd?.();
 }
 
-export function playLightGuide() {
+export function playLightGuide({ light = false, onEnd }: Options = {}) {
   clearLightGuide();
   motion ??= matchMedia("(prefers-reduced-motion: reduce)");
   const lcd = document.querySelector(".lcd");
-  if (motion.matches || !lcd) return;
+  if (motion.matches || !lcd) return onEnd?.();
 
   const plate = document.createElement("div");
   plate.className = "light-guide";
   plate.setAttribute("aria-hidden", "true");
   plate.style.setProperty("--guide-duration", showTime + "ms");
-  drawLightGuide(plate);
+  drawLightGuide(plate, light);
   lcd.append(plate);
   motion.addEventListener("change", clearLightGuide);
-  active = plate;
+  active = { plate, onEnd };
+  playGuideSound();
   expires = setTimeout(clearLightGuide, showTime);
 }

@@ -1,4 +1,5 @@
 import { element } from "./dom.ts";
+import { clearLightGuide } from "./light-guide.ts";
 import { followFilm } from "./film-titles.ts";
 import type { Film } from "./film-titles.ts";
 export type { Film } from "./film-titles.ts";
@@ -153,6 +154,7 @@ export function endMovie() {
   if (!finish) return;
   const done = finish;
   finish = null;
+  clearLightGuide();
   suspended = false;
   clearTimeout(watchdog);
   film.onplaying = null;

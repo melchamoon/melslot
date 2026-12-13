@@ -264,11 +264,13 @@ function halt(i: number) {
     (prior.reverse || s.lastClip === "session" || s.hits > prior.hits)
   )
     reverse(s, spin.revealFrom, s.hits > prior.hits);
-  if (lightsOnAward(prior, spin, s)) playLightGuide();
+  if (lightsOnAward(prior, spin, s))
+    playLightGuide({ light: s.moviesMode === "major" });
   if (broke(s)) credit();
 }
 function dialog(title: string, html: string) {
   debug?.stop();
+  clearLightGuide();
   endMovie();
   $("content").innerHTML = "<h2>" + title + "</h2>" + html;
   $("panel").showModal();

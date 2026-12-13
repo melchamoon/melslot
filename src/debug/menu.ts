@@ -4,7 +4,7 @@ import type { GameState } from "../engine/types.ts";
 import { defaultSetting } from "../engine/rules.ts";
 import { initial, borrow, broke } from "../engine/game.ts";
 import { chime } from "../audio.ts";
-import { playLightGuide } from "../light-guide.ts";
+import { clearLightGuide, playLightGuide } from "../light-guide.ts";
 import { endMovie, playMovie, resumeFilmScore, showing } from "../movie.ts";
 import type { Film } from "../movie.ts";
 import { setupDraw } from "./draw-view.ts";
@@ -41,7 +41,7 @@ export function setupDebug(host: Cabinet) {
   const speed = () => (auto.running ? preferences.autoSpeed : 1);
   const previews =
     document.querySelectorAll<HTMLButtonElement>("[data-preview]");
-  let preview: Film | null = null;
+  let preview: Film | "guide" | null = null;
   const active = () => auto.running && !document.hidden && !$("panel").open;
   setupScreen(active);
 
@@ -93,7 +93,7 @@ export function setupDebug(host: Cabinet) {
     if (broke(host.state())) return host.credit();
     if (auto.running) auto.stop();
     else {
-      if (preview) endMovie();
+      if (preview) endPreview();
       auto.begin(host.state().games, preferences.autoLimit);
     }
     host.unlock();
@@ -103,12 +103,23 @@ export function setupDebug(host: Cabinet) {
     toCabinet();
   };
 
+  function endPreview() {
+    clearLightGuide();
+    endMovie();
+  }
   $("previewGuide").onclick = () => {
     auto.stop("プレビューで停止");
-    endMovie();
+    endPreview();
+    host.unlock();
+    preview = "guide";
+    playLightGuide({
+      onEnd: () => {
+        preview = null;
+        host.update();
+      },
+    });
     host.update();
     toCabinet();
-    playLightGuide();
   };
   $("previewCredit").onclick = () => {
     const sample = initial();
@@ -130,7 +141,7 @@ export function setupDebug(host: Cabinet) {
   };
   function previewFilm(id: Film) {
     auto.stop("プレビューで停止");
-    endMovie();
+    endPreview();
     host.unlock();
     preview = id;
     playMovie(
@@ -146,7 +157,7 @@ export function setupDebug(host: Cabinet) {
     host.update();
     toCabinet();
   }
-  $("endPreview").onclick = endMovie;
+  $("endPreview").onclick = endPreview;
   for (const button of previews) {
     const id = button.dataset.preview;
     if (!id || !isFilm(id)) continue;
@@ -177,7 +188,7 @@ export function setupDebug(host: Cabinet) {
     $("debugToggle").classList.toggle("active", running);
   }
 
-  let lastFilm: Film | null | undefined;
+  let lastFilm: Film | "guide" | null | undefined;
   function refresh(pace: { lock: boolean }) {
     const s = host.state();
     syncChoice($("setting"), s.setting);
@@ -185,6 +196,10 @@ export function setupDebug(host: Cabinet) {
     if (preview !== lastFilm) {
       lastFilm = preview;
       $("endPreview").disabled = !preview;
+      $("previewGuide").setAttribute(
+        "aria-pressed",
+        String(preview === "guide"),
+      );
       for (const btn of previews)
         btn.setAttribute(
           "aria-pressed",
