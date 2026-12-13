@@ -30,8 +30,18 @@ function isPause(v: unknown): v is DebugPreferences["autoPause"] {
 }
 // Reconstruct from the same bounds and option lists as the local UI.
 // Never copy saved strings or unknown keys directly to form markup.
-function restored(flag: Flag, raw: unknown) {
+function restored(flag: Flag, raw: unknown): Draft | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  // Old queues could hold a win until the last game of a CZ.
+  if (flag === "cz" || flag === "high" || flag === "extra") {
+    const result = Reflect.get(raw, "result");
+    if (result === "late" || result === "passed")
+      return restored(flag, {
+        ...raw,
+        result: "now",
+        ...(result === "passed" ? { lock: "0" } : {}),
+      });
+  }
   const { plan, data } = describe(flag, raw);
   // Older direct second-half reservations could only start with a white
   // first block. A partially saved or out-of-range block is still invalid.

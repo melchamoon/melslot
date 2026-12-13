@@ -54,7 +54,8 @@ await test("CZ内の一発告知は最初の成功ゲームのみで、停止位
   stop(saved, 2);
   stop(saved, 0);
   assert.equal(signalFor(saved), "");
-  assert(saved.passed);
+  assert.equal(saved.bonusType, "opening");
+  assert.equal(saved.left, 100);
   start(saved, "strong");
   assert.equal(signalFor(saved), "");
 });

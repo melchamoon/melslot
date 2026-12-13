@@ -111,6 +111,9 @@ export interface Spin {
   points: Points | null;
   openingSkill?: Skill;
   afterFinale?: boolean;
+  // A V ticket can skip all ten extra games. Store its 1/32 at the lever.
+  ticketDrive?: boolean;
+  upperDrawn?: boolean;
   reverse?: boolean;
   lock?: 1 | 2 | 3;
   session?: SessionCut;
@@ -207,6 +210,7 @@ export interface GameState extends Preferences {
   czAnnounced: boolean;
   czActor: SessionActor | "";
   upperTicket: boolean;
+  legacyUpgrade: boolean;
   track: Instrument;
   resume: number;
   earned: number;

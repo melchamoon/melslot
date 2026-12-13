@@ -6,3 +6,5 @@ test-results/
 standalone/
 playwright-report/
 .vercel/
+
+/assets/source/se/

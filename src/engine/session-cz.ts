@@ -124,20 +124,19 @@ export function sessionEffect(
   const last = s.left === 1 || atCeiling(s);
   if (s.passed && !strong && !last) return;
   const win = !!spin.event;
-  const instant =
+  const freezeOnWin =
     win &&
     (last ||
       strong ||
       preset?.result === "now" ||
       preset?.lock === 3 ||
       (preset?.result !== "late" && rng() < 0.56));
-  // The optional one-shot lamp has already told this player about the win.
-  const lamp = win && !s.passed && s.signal === "win";
-  const reveal = revive ? "revive" : instant || lamp ? "now" : "none";
+  // A short lock can win too. Every award is revealed on this third stop.
+  const reveal = revive ? "revive" : win ? "now" : "none";
   const depth =
     preset && preset.lock !== "auto"
       ? preset.lock
-      : instant
+      : freezeOnWin
         ? 3
         : buildUp(s, spin, rng);
   if (!depth && reveal === "none") return;
@@ -153,14 +152,4 @@ export function sessionEffect(
   const color = preset?.color === "auto" ? undefined : preset?.color;
   cut.first = color ?? firstColor(freeze && !revive, rng());
   if (depth >= 2) cut.second = color ?? secondColor(freeze && !revive, rng());
-}
-
-export function settleSession(s: GameState, spin: Spin) {
-  s.czActor = spin.session?.actor ?? "";
-  if (spin.event !== "pass") return;
-  s.passed = true;
-  if (spin.session?.reveal === "now" || spin.session?.reveal === "revive") {
-    s.czAnnounced = true;
-    s.message = s.mode === "extra" ? "上位ライブ決定！" : "ライブ出演決定！";
-  }
 }

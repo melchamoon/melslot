@@ -189,14 +189,14 @@ test("ローカルの強制CZを途中で移しても確定済みの前兆と投
   prepareCZ(s, {
     kind: "extra",
     game: 4,
-    result: "passed",
+    result: "now",
     lock: "auto",
     actor: "auto",
     color: "auto",
   });
   start(s, "miss");
   stop(s, 0);
-  expect(s.passed).toBe(true);
+  expect(s.spin).toMatchObject({ event: "pass", forced: true, stopped: [0] });
   await page.goto(production);
   await page.evaluate(
     ({ k, data }) => localStorage.setItem(k, JSON.stringify(data)),

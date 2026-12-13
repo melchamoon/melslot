@@ -175,8 +175,9 @@ await test("CZ直行時にリプレイを失わず、CZ確定後には本番で�
   assert.deepEqual(unfinished, before);
   stop(s, 2);
   stop(s, 0);
-  assert.equal(s.mode, "extra");
-  assert(s.passed);
+  assert.equal(s.mode, "rush");
+  assert(s.upper);
+  assert.equal(s.left, 50);
   const settled = structuredClone(s);
   lockCabinet(s);
   assert.deepEqual(s, settled);

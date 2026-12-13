@@ -2,9 +2,10 @@ import { $ } from "./dom.ts";
 import { debugBuild } from "./build.ts";
 import { setupDebug } from "./debug/menu.ts";
 import { signalFor } from "./engine/signal.ts";
-import { lightsOnAward } from "./engine/light-cue.ts";
+import { confirmed, lightsOnAward } from "./engine/light-cue.ts";
 import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import type { Snapshot } from "./engine/types.ts";
+import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
 import { stageFilm } from "./stage-film.ts";
 import { showDemo } from "./opening.ts";
 import { showMotion } from "./effects.ts";
@@ -28,6 +29,7 @@ import { locations, place } from "./story.ts";
 import { practiceStage, practiceCount } from "./practice-scene.ts";
 import {
   pick,
+  playAwardSound,
   syncSound,
   unlock,
   levels,
@@ -95,6 +97,7 @@ function save() {
 window.addEventListener("storage", (e) => {
   if (e.key !== key || !load()) return;
   reveal.cancel();
+  clearSceneChange();
   clearLightGuide();
   debug?.stop();
   endMovie();
@@ -113,6 +116,8 @@ function action() {
 }
 function update() {
   clearTimeout(autoTimer);
+  if (s.spin || s.bet || automatic() || $("panel").open || document.hidden)
+    clearSceneChange();
   if (showing() || $("panel").open || document.hidden || !s.spin)
     reveal.cancel();
   for (const id of ["games", "at", "hits", "coins", "pay"] as const)
@@ -247,9 +252,12 @@ function halt(i: number) {
     mode: s.mode,
     bonusType: s.bonusType,
     czAnnounced: s.czAnnounced,
+    extra: s.extra,
   };
   playLane(i, part, s);
   if (!stop(s, i, auto ? undefined : reelTime(reels[i]))) return;
+  const change = !s.spin && !auto ? captureSceneChange(s) : undefined;
+  const announced = confirmed(prior, spin, s);
   if (!s.spin) {
     debug?.finishSpin();
     debug?.auto.result(s, debug.preferences.autoPause);
@@ -257,13 +265,17 @@ function halt(i: number) {
     syncSound(sound, s);
     if (clip) {
       const prelude = ["drum", "guitar", "duo", "encore"].includes(clip);
-      if (s.moviesMode === "off" || (s.moviesMode === "major" && prelude))
-        chime(clip);
-      else
-        playMovie(clip, () => {
-          syncSound(sound, s);
-          update();
-        });
+      if (s.moviesMode === "off" || (s.moviesMode === "major" && prelude)) {
+        if (!announced) chime(clip);
+      } else
+        playMovie(
+          clip,
+          () => {
+            syncSound(sound, s);
+            update();
+          },
+          { announced },
+        );
     } else if (s.legend?.value) {
       pick(
         (s.legend.gains - 1) % 7,
@@ -271,13 +283,15 @@ function halt(i: number) {
         s.legend.value >= 300 ||
           (prior.mode === "legend" && s.mode === "bonus"),
       );
-    } else if (s.pay || s.replay)
+    } else if (!announced && (s.pay || s.replay))
       chime(s.replay ? "replay" : s.pay === 15 ? "bell" : "rare");
   }
   save();
   update();
+  change?.();
   if (lightsOnAward(prior, spin, s))
-    playLightGuide({ light: s.moviesMode === "major" });
+    playLightGuide({ light: s.moviesMode === "major", shortFallback: true });
+  else if (announced) playAwardSound("bonus");
   if (broke(s)) credit();
 }
 function dialog(title: string, html: string) {

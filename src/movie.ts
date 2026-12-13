@@ -1,4 +1,5 @@
 import { element } from "./dom.ts";
+import { clearSceneChange, leaveSceneFilm } from "./scene-change.ts";
 import { clearLightGuide } from "./light-guide.ts";
 import { followFilm } from "./film-titles.ts";
 import type { Film } from "./film-titles.ts";
@@ -9,7 +10,7 @@ import type { Clip } from "./engine/types.ts";
 import { isCaption, captions } from "./dialogue.ts";
 import { asset } from "./files.ts";
 import { portrait } from "./portrait.ts";
-import { movieScore, chime, syncFilmTrack } from "./audio.ts";
+import { movieScore, chime, syncFilmTrack, awardForClip } from "./audio.ts";
 // The movie never owns game state. A missing codec, skipped clip or reload
 // must leave exactly the same result on the cabinet.
 const lcdFilm = element(HTMLVideoElement, ".lcd > video");
@@ -152,6 +153,7 @@ export function endMovie() {
   const done = finish;
   finish = null;
   clearLightGuide();
+  leaveSceneFilm(film);
   suspended = false;
   clearTimeout(watchdog);
   film.onplaying = null;
@@ -167,16 +169,21 @@ export function endMovie() {
   cabinet.classList.remove("rainbow", "freeze");
   done();
 }
+interface Playback {
+  player?: HTMLVideoElement;
+  explicit?: boolean;
+  announced?: boolean;
+}
 export function playMovie(
   clip: Film,
   done: Action,
-  player = lcdFilm,
-  explicit = false,
+  { player = lcdFilm, explicit = false, announced = false }: Playback = {},
 ) {
   if (!clip) return;
   endMovie();
+  clearSceneChange();
   if (motion.matches && player === lcdFilm && !explicit) {
-    chime(clip);
+    if (!announced) chime(clip);
     return;
   }
   film = player;
@@ -193,7 +200,13 @@ export function playMovie(
     film.onplaying = () => syncFilmTrack(film, () => finish === current, track);
   premium = clip === "premium" || clip === "countdown";
   if (premium) cabinet.classList.add("freeze");
-  else if (!track && !clip.startsWith("stage-")) chime(clip);
+  // The light plate owns its full three-second gesture. Do not start the
+  // shorter award cue or the old AT fanfare underneath it.
+  if (
+    !announced &&
+    (awardForClip(clip) || (!track && !clip.startsWith("stage-")))
+  )
+    chime(clip);
   film.hidden = false;
   film.src = asset("assets/" + clip + ".mp4");
   const cues = scores[clip];

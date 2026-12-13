@@ -94,3 +94,55 @@ test("無音デモのロゴは最終カットのみ。下パネル1回で消え�
   await expect(page.locator(".filmTitle")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
+test("長い会話と二人同時のセリフは本人の顔を表示し、図鑑の字幕とともに消える", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await roll(page, "episode");
+  const line = page.locator("#filmLine");
+  const movie = page.locator(".lcd > video");
+  await hold(movie, 0.76);
+  await expect(line).toContainText("名前見て");
+  await expect(line.locator("img")).toHaveAttribute("alt", "ナギ");
+  const bounds = await line.evaluate((el) => {
+    const text = el.getBoundingClientRect();
+    const first = el.querySelector("b")!.getBoundingClientRect();
+    const lcd = el.closest(".lcd")!.getBoundingClientRect();
+    return (
+      first.left > lcd.left &&
+      first.right < text.left &&
+      text.right < lcd.right &&
+      Math.max(text.bottom, first.bottom) < lcd.bottom
+    );
+  });
+  expect(bounds).toBe(true);
+  await movie.click();
+  await expect(line).toBeEmpty();
+  await page.click("#menu");
+  await page.click("#story");
+  await page.click("#theater");
+  await page.click('[data-clip="episode"]');
+  const preview = page.locator("#screening");
+  await hold(preview, 0.76);
+  const words = page.locator("#caption");
+  await expect(words.locator("img")).toHaveAttribute("alt", "ナギ");
+  await hold(preview, 4.42);
+  await expect(words.locator("img")).toHaveAttribute("alt", "めるちゃも");
+  await preview.click();
+  await expect(words).toBeEmpty();
+  await page.click("#panel .close-button");
+  await forceNext(page, "finale");
+  await page.click("#lowerPanel");
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
+  for (const key of "123") await page.keyboard.press(key);
+  await expect(line).toContainText("花火");
+  await hold(movie, 11.86);
+  await expect(line.locator("img")).toHaveCount(2);
+  const names = await line
+    .locator("img")
+    .evaluateAll((els: HTMLImageElement[]) => els.map((img) => img.alt));
+  expect(names).toEqual(["めるちゃも", "ナギ"]);
+  await movie.click();
+  await expect(line).toBeEmpty();
+});

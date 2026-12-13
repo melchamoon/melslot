@@ -1,0 +1,258 @@
+/* Keep the old frame above the live HUD until the light has passed. The cut
+   itself has no stacking context so the practice badge can sit in between. */
+.lcd > .scene-cut,
+.scene-cut > .scene-frame,
+.scene-cut .scene-frame canvas,
+.scene-cut > .practice-card {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.scene-cut > .scene-frame {
+  z-index: 5;
+  isolation: isolate;
+  overflow: hidden;
+  background: #100c22 center/cover;
+  animation: dissolve-still var(--cut-time) ease-in-out both;
+}
+.scene-cut > .scene-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: var(--lcd-shade);
+}
+@keyframes dissolve-still {
+  0%,
+  10% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The diagonal is also the edge of the light ribbon, 20% of the LCD
+   width from top to bottom. Both follow exactly the same easing curve. */
+.scene-cut:is([data-cut="place"], [data-cut="practice"], [data-cut="next"]) {
+  --wipe-time: 485ms;
+  --tint: #61eaff;
+  --edge: #14669c;
+}
+.scene-cut[data-cut="practice"] {
+  --wipe-time: 420ms;
+  --tint: #ffed9b;
+  --edge: #e65515;
+}
+.scene-cut[data-cut="next"] {
+  --wipe-time: var(--cut-time);
+  --tint: #b1f7ff;
+  --edge: #3959b7;
+}
+.scene-cut:is([data-cut="place"], [data-cut="practice"], [data-cut="next"])
+  > .scene-frame {
+  animation: open-scene var(--wipe-time) cubic-bezier(0.54, 0.03, 0.18, 0.97)
+    both;
+}
+.scene-cut:is(
+    [data-cut="place"],
+    [data-cut="practice"],
+    [data-cut="next"]
+  )::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  inset: -5% auto -5% -33%;
+  width: 32%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--tint) 30%, transparent) 26%,
+    transparent 30% 35%,
+    var(--tint) 35.5%,
+    transparent 36.2%,
+    var(--edge) 47.3%,
+    white 49.1% 50.7%,
+    var(--tint) 52%,
+    transparent 58% 63%,
+    #fffa 64%,
+    transparent 65%
+  );
+  animation: sweep-scene var(--wipe-time) cubic-bezier(0.54, 0.03, 0.18, 0.97)
+    both;
+}
+@keyframes open-scene {
+  from {
+    clip-path: polygon(-7% 0, 100% 0, 100% 100%, -27% 100%);
+  }
+  to {
+    clip-path: polygon(127% 0, 134% 0, 134% 100%, 107% 100%);
+  }
+}
+@keyframes sweep-scene {
+  from {
+    transform: translateX(0) skew(-19.6deg);
+  }
+  to {
+    transform: translateX(418.75%) skew(-19.6deg);
+  }
+}
+
+/* One continuous title, never a second copy of the new location name. */
+.lcd:has(> .scene-cut[data-cut="place"]) #stage {
+  z-index: 3;
+  transform-origin: 0 0;
+  animation: arrive-label 1140ms cubic-bezier(0.16, 0.68, 0.25, 1) both;
+}
+@keyframes arrive-label {
+  0%,
+  14% {
+    transform: translate(-64%, 36cqw) scale(1.75);
+    opacity: 0;
+  }
+  35%,
+  74% {
+    transform: translate(0, 36cqw) scale(1.75);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+/* A tight portrait and an amber rim for the drum studio. The existing
+   live "練習開始！" badge is the title and settles into its usual position. */
+.scene-cut > .practice-card {
+  z-index: 2;
+  overflow: hidden;
+  background: #351538;
+  animation: studio-out var(--cut-time) ease-out both;
+}
+.practice-card::before,
+.practice-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.practice-card::before {
+  background: url(/assets/practice.jpg) center/cover;
+  transform-origin: 63% 11%;
+  animation: studio-push var(--cut-time) cubic-bezier(0.11, 0.73, 0.38, 0.99)
+    both;
+}
+.practice-card::after {
+  background:
+    radial-gradient(
+      ellipse at 52% 5%,
+      #ffffdfe0,
+      #ffc77838 17%,
+      transparent 45%
+    ),
+    linear-gradient(111deg, transparent 46%, #ffe2a7 46.2%, transparent 46.6%),
+    linear-gradient(
+      111deg,
+      #121929 14%,
+      #473246 44.2%,
+      #ff7139 44.3% 45%,
+      white 45.2%,
+      transparent 45.6%
+    );
+  box-shadow: inset 0 -3cqw 6cqw #1107214d;
+}
+.practice-card i {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  clip-path: polygon(0 0, 52% 0, 31% 100%, 0 100%);
+  opacity: 0.67;
+  background:
+    radial-gradient(
+      circle at -6% 42%,
+      transparent 41.5%,
+      #ffcc875e 41.9%,
+      transparent 42.3%
+    ),
+    radial-gradient(
+      circle at -6% 42%,
+      transparent 38%,
+      #ffbf8338 38.3% 39%,
+      transparent 39.25%
+    ),
+    repeating-radial-gradient(
+      circle at -6% 42%,
+      #ffd69224 0 0.1cqw,
+      transparent 0.16cqw 0.86cqw
+    );
+}
+.lcd #practiceResult[data-color="entry"]:not([hidden]) {
+  animation: none;
+}
+.lcd:has(> .scene-cut[data-cut="practice"])
+  #practiceResult[data-color="entry"] {
+  z-index: 3;
+  animation: studio-title 1630ms cubic-bezier(0.18, 0.67, 0.3, 1) both;
+}
+@keyframes studio-push {
+  from {
+    transform: scale(1.51);
+  }
+  22% {
+    transform: scale(1.38);
+  }
+  62% {
+    transform: scale(1.3);
+  }
+  88%,
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes studio-out {
+  0%,
+  87% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes studio-title {
+  0%,
+  10% {
+    opacity: 0;
+    scale: 1.36;
+    translate: -1% 9%;
+  }
+  25% {
+    opacity: 1;
+    scale: 1.32;
+    translate: -1% -4%;
+  }
+  33%,
+  72% {
+    opacity: 1;
+    scale: 1.26;
+    translate: 0 -3%;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+/* Freeze both halves of the wipe if the next picture is still in transit. */
+.lcd .scene-cut[data-waiting] > :is(.scene-frame, .practice-card),
+.lcd .scene-cut[data-waiting]::after,
+.lcd .scene-cut[data-waiting] .practice-card::before,
+.lcd:has(> .scene-cut[data-waiting])
+  :is(#stage, #practiceResult[data-color="entry"]) {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lcd > .scene-cut {
+    display: none;
+  }
+}

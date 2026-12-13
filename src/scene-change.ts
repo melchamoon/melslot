@@ -1,0 +1,123 @@
+import type { GameState } from "./engine/types.ts";
+import { gameZone } from "./engine/zone.ts";
+import { inPractice } from "./engine/practice.ts";
+import { place } from "./story.ts";
+import { element } from "./dom.ts";
+import { sceneStill, lastFrame } from "./scene-still.ts";
+import "./styles/scene-change.css";
+
+const screen = element(".lcd");
+const cabinet = element("main");
+const player = element(HTMLVideoElement, ".lcd > video");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const duration = {
+  place: 1140,
+  practice: 1630,
+  next: 455,
+  return: 380,
+  film: 235,
+  end: 210,
+};
+type Cut = keyof typeof duration;
+
+function nextCut(s: GameState): Cut | undefined {
+  if (s.lastClip) return "film";
+  const old = cabinet.dataset;
+  const zone = gameZone(s);
+  if (zone === "normal") {
+    if (old.zone !== zone) return "return";
+    if (old.location !== place(s)) return "place";
+  }
+  if (zone === "chance" && s.cue && inPractice(s.cue)) {
+    const course = s.cue.course!;
+    if (old.practice === String(course.target)) return undefined;
+    if (course.target === 8 && !course.marks.length) return "practice";
+    return "next";
+  }
+  if (old.zone !== zone || (zone === "at" && old.track !== s.track))
+    return "return";
+  return undefined;
+}
+
+let current:
+  { node: HTMLDivElement; kind: Cut; image?: HTMLImageElement } | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let bridge = false;
+function detach() {
+  clearTimeout(timer);
+  player.removeEventListener("playing", startCut);
+  if (current?.image) current.image.onload = current.image.onerror = null;
+}
+function removeCut() {
+  detach();
+  current?.node.remove();
+  current = undefined;
+}
+function startCut() {
+  if (!current) return;
+  detach();
+  delete current.node.dataset.waiting;
+  timer = setTimeout(removeCut, duration[current.kind]);
+}
+export function clearSceneChange() {
+  bridge = false;
+  removeCut();
+}
+reduce.addEventListener("change", clearSceneChange);
+
+// Use the resolved CSS URL, including the standalone build's blob: URLs.
+// Loading cannot block a lever press or hold the visual beyond the watchdog.
+function incomingStill() {
+  const css = getComputedStyle(screen).backgroundImage;
+  const url = /^url\("(.+)"\)$/.exec(css)?.[1];
+  if (!url) return undefined;
+  const image = new Image();
+  image.src = url;
+  return image.complete ? undefined : image;
+}
+function display(kind: Cut, photo: HTMLElement) {
+  clearSceneChange();
+  const cut = document.createElement("div");
+  cut.className = "scene-cut";
+  cut.setAttribute("aria-hidden", "true");
+  cut.dataset.cut = kind;
+  cut.style.setProperty("--cut-time", duration[kind] + "ms");
+  cut.append(photo);
+  if (kind === "practice") {
+    const card = document.createElement("div");
+    card.className = "practice-card";
+    card.append(document.createElement("i"));
+    cut.append(card);
+  }
+  bridge = kind === "film";
+  const image = bridge ? undefined : incomingStill();
+  current = { node: cut, kind, image };
+  if (image || (bridge && player.readyState < 2)) {
+    cut.dataset.waiting = "";
+    if (image) image.onload = image.onerror = startCut;
+    else player.addEventListener("playing", startCut);
+    timer = setTimeout(startCut, 1500);
+  } else startCut();
+  screen.append(cut);
+}
+
+// Called only on the third stop, while the live DOM still shows the
+// previous stage. The returned callback runs after the same turn's update.
+export function captureSceneChange(s: GameState) {
+  if (s.moviesMode !== "all" || reduce.matches || document.hidden)
+    return undefined;
+  const kind = nextCut(s);
+  if (!kind) return undefined;
+  const photo = sceneStill(screen);
+  return () => display(kind, photo);
+}
+
+// Skip and error paths leave no film behind. Only dissolve the last
+// decoded frame on natural completion, never a debug or gallery preview.
+export function leaveSceneFilm(video: HTMLVideoElement) {
+  if (!bridge || video !== player) return;
+  clearSceneChange();
+  if (!video.ended || reduce.matches || document.hidden) return;
+  const frame = lastFrame(video);
+  if (frame) display("end", frame);
+}

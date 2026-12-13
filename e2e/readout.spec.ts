@@ -1,0 +1,169 @@
+import type { Page } from "@playwright/test";
+import { initial, start, stop } from "../src/engine/game.ts";
+import type { Flag, GameState } from "../src/engine/types.ts";
+import { applyPracticeDetails } from "../src/debug/practice.ts";
+import { test, expect } from "./fixtures.ts";
+
+function play(s: GameState, flag: Flag) {
+  start(s, flag, () => 0.93);
+  for (const index of s.spin!.nav ?? [0, 1, 2]) stop(s, index);
+}
+
+async function load(page: Page, state: GameState) {
+  await page.evaluate((s) => {
+    localStorage.setItem(
+      "melslot.v1",
+      JSON.stringify({ s, levels: {}, sound: false }),
+    );
+  }, state);
+  await page.reload();
+  await expect(page.locator("#stage")).not.toBeEmpty();
+}
+
+// Check the actual portrait frame. The img inside it intentionally overflows.
+function collisions(lcd: HTMLElement) {
+  const frame = lcd.getBoundingClientRect();
+  const areas = [
+    "#stage",
+    "#count",
+    ".mini",
+    "#phrase",
+    "#stamp",
+    "#boost",
+    "#skills",
+    "#drive",
+    "#hold",
+    "#giftTrack",
+    "#giftCheck",
+    "#practiceBoard",
+    "#songSteps",
+    ".lyric",
+    ".lyric [data-speaker]",
+  ];
+  const visible = areas.flatMap((name) => {
+    const el = lcd.querySelector<HTMLElement>(name);
+    if (!el?.offsetHeight || getComputedStyle(el).visibility === "hidden")
+      return [];
+    return [{ name, el, rect: el.getBoundingClientRect() }];
+  });
+  const issues: string[] = [];
+  for (const [i, { name, el, rect: a }] of visible.entries()) {
+    if (
+      a.left < frame.left - 1 ||
+      a.right > frame.right + 1 ||
+      a.y < frame.y - 1 ||
+      a.bottom > frame.bottom + 1 ||
+      el.scrollWidth > el.clientWidth + 1
+    )
+      issues.push(name + " overflow");
+    if (
+      (name === "#stage" || name === "#count") &&
+      a.bottom > frame.top + frame.height * 0.15
+    )
+      issues.push(name + " outside header");
+    for (const { name: other, rect: b } of visible.slice(i + 1)) {
+      if (a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y)
+        issues.push(name + " overlaps " + other);
+    }
+  }
+  return issues;
+}
+
+test("場所とG数を液晶上部に保ち、練習・CZ・AT・開封の表示や顔と重ねない", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const flag of [
+    "boost",
+    "practice8",
+    "songGuitar",
+    "high",
+    "hold",
+    "bonus",
+    "episode",
+    "legend",
+  ] as const) {
+    const s = initial();
+    s.moviesMode = "off";
+    if (flag === "boost") {
+      Object.assign(s, { boost: 12, games: 20, since: 20, stamps: 11 });
+      start(s, "miss", () => 0.99);
+    } else if (flag === "songGuitar" || flag === "practice8") {
+      start(s, flag, () => 0.93);
+      const detail =
+        flag === "practice8"
+          ? { game: 4 }
+          : { game: 16, songGame: 3 as const, track: "guitar" as const };
+      expect(applyPracticeDetails(s, flag, detail)).toBe(true);
+      for (const i of [0, 1, 2]) stop(s, i);
+      start(s, "miss", () => 0.97);
+    } else {
+      play(s, flag);
+      if (flag === "episode") {
+        s.left = 16;
+        play(s, "strong");
+        play(s, "bell");
+      } else start(s, flag === "hold" ? "replay" : "melon", () => 0.92);
+    }
+    await load(page, s);
+    if (flag === "episode")
+      await expect(page.locator("#giftCheck")).toBeVisible();
+    if (flag === "songGuitar")
+      await expect(page.locator("#practicePrevious")).toBeVisible();
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [430, 932],
+      [1440, 940],
+    ]) {
+      await page.setViewportSize({ width, height });
+      expect(
+        await page.locator(".lcd").evaluate(collisions),
+        flag + " " + width,
+      ).toEqual([]);
+    }
+  }
+});
+test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビへ切り替わる", async ({
+  page,
+}) => {
+  const s = initial();
+  s.moviesMode = "off";
+  s.since = 48;
+  s.games = 48;
+  start(s, "miss", () => 0.97);
+  await page.goto("/");
+  await load(page, s);
+  const line = page.locator(".lyric");
+  const portrait = line.locator("img");
+  await expect(line).toHaveText("ナギ、次の曲お願い！");
+  await expect(portrait).toHaveAttribute("alt", "めるちゃも");
+  const firstCrop = await portrait.evaluate((el) => getComputedStyle(el).left);
+  const tail = await line.evaluate(
+    (el) => getComputedStyle(el, "::after").clipPath,
+  );
+  expect(tail).toContain("polygon");
+  const t = initial();
+  t.moviesMode = "off";
+  play(t, "cz");
+  start(t, "bell", () => 0.93);
+  await load(page, t);
+  const name = await portrait.getAttribute("alt");
+  for (const key of "32") await page.keyboard.press(key);
+  await page.reload();
+  await expect(portrait).toHaveAttribute(
+    "alt",
+    name === "ナギ" ? "めるちゃも" : "ナギ",
+  );
+  if (name === "めるちゃも")
+    expect(
+      await portrait.evaluate((el) => getComputedStyle(el).left),
+    ).not.toEqual(firstCrop);
+  const nav = initial();
+  nav.moviesMode = "off";
+  play(nav, "at");
+  start(nav, "bell", () => 0.93);
+  await load(page, nav);
+  await expect(line).toHaveText("数字の順に叩いて！");
+  await expect(portrait).toHaveCount(0);
+});

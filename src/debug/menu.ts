@@ -151,8 +151,7 @@ export function setupDebug(host: Cabinet) {
         host.resume();
         host.update();
       },
-      undefined,
-      true,
+      { explicit: true },
     );
     host.update();
     toCabinet();

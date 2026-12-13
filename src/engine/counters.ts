@@ -83,6 +83,7 @@ export function beforeStop(s: GameState, spin: Spin) {
     ordinary,
     mode: s.mode,
     high: s.high,
+    extra: s.extra,
     cz: s.cz,
     at: s.at,
     hits: s.hits,
@@ -107,6 +108,12 @@ export function afterStop(
     if (!s.bonusType || s.bonusType === "opening")
       throw new Error("Unexpected bonus type");
     r[s.bonusType === "bonus" ? "red" : s.bonusType]++;
+  }
+  if (s.extra > previous.extra && s.upper) {
+    // The ticket cleared the extra CZ on entry, without a CZ wager.
+    r.extraAttempts++;
+    r.extraClear++;
+    return;
   }
   if (mode !== s.mode && (mode === "cz" || mode === "extra")) {
     // A forced switch to another mode interrupts the attempt.

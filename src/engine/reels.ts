@@ -170,6 +170,7 @@ export function nextReveal(s: GameState, spin: Spin): ReelReveal | null {
     case "duo":
     case "session":
     case "live":
+    case "legend":
       return "session";
     default:
       return null;

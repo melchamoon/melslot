@@ -16,15 +16,6 @@
   font-weight: 900;
   letter-spacing: 0.07em;
 }
-#phrase.won:not([hidden]):after {
-  content: "V";
-  color: #ffdc56;
-  font:
-    italic 1000 4.3cqw/3.6cqw Arial,
-    sans-serif;
-  padding-inline: 0.3cqw;
-  text-shadow: 0 0 1cqw #ff8f10;
-}
 #lock:not([hidden]) {
   position: absolute;
   inset: 0;

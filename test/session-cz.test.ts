@@ -112,29 +112,41 @@ await test("上位の復活抽選は最終Gで通常抽選に落ちたときだ�
   );
 });
 
-await test("強役は当該ゲームで一度だけ告知。残りは静かに消化し、最終Gで移行", () => {
+await test("全種類のCZで1G目から最終Gまで、当選したそのゲームで一度だけ報酬へ進む", () => {
   for (const kind of ["cz", "high", "extra"] as const) {
-    const s = session(kind, kind === "extra" ? 10 : 8);
-    const first = play(s, "strong");
-    assert.equal(first.lock, 3);
-    assert.equal(first.session?.reveal, "now");
-    assert(s.passed && s.czAnnounced);
-    assert.match(s.message, /決定/);
-    for (let g = s.left; g > 0; g--) {
-      assert(start(s, g % 2 ? "cherry" : "strong", noWin));
-      assert.equal(storyBeat(s), undefined);
-      assert.equal(s.spin!.lock, undefined);
-      assert.equal(s.spin!.session, undefined);
-      finish(s);
-      if (g > 1) assert.equal(s.message, "");
+    const max = kind === "extra" ? 10 : 8;
+    for (let g = 1; g <= max; g++) {
+      const s = session(kind, max);
+      for (let n = 1; n < g; n++) {
+        play(s, "miss");
+        assert.equal(s.left, max - n);
+        assert.equal(s.mode, kind === "extra" ? "extra" : "cz");
+        assert.equal(s.pendingReveal, null);
+      }
+      const first = play(s, "strong");
+      assert.equal(first.lock, 3);
+      assert.equal(first.session?.reveal, "now");
+      assert.equal(s.mode, kind === "extra" ? "rush" : "bonus");
+      assert.equal(s.bonusType, kind === "extra" ? "" : "opening");
+      assert.equal(s.left, kind === "extra" ? 50 : 100);
+      assert.equal(s.upper, kind === "extra");
+      assert.equal(s.games, g);
+      assert.equal(s.coins, 500 - g * 3 + 1);
+      assert.equal(s.pendingReveal, "session");
+      assert.equal(s.movies.live, 1);
+      const t = reload(s);
+      assert(start(t, "bell", noWin));
+      assert.equal(t.pendingReveal, null);
+      assert.deepEqual(t.centers, [7, 7, 7]);
+      for (const i of t.spin!.nav ?? [2, 0, 1]) stop(t, i);
+      assert.equal(t.movies.live, 1);
+      assert.equal(t.games, g + 1);
+      assert.equal(t.left, kind === "extra" ? 49 : 85);
     }
-    assert.equal(s.mode, kind === "extra" ? "rush" : "bonus");
-    assert.equal(s.bonusType, kind === "extra" ? "" : "opening");
-    assert.equal(s.upper, kind === "extra");
   }
 });
 
-await test("後告知は再読込・押し順・スイカの取りこぼしでも維持し、最後に1回だけフリーズ", () => {
+await test("ロックなしでもスイカ成立時に即移行し、途中復元と取りこぼしは払い出しだけに影響", () => {
   const base = session("cz", 3);
   const rolls = [0.2, 0.76, 0.8];
   assert(start(base, "melon", () => rolls.shift() ?? 0.99));
@@ -150,19 +162,12 @@ await test("後告知は再読込・押し順・スイカの取りこぼしで�
   assert.equal(missed.pay, 0);
   assert.equal(won.coins - missed.coins, 5);
   for (const s of [reload(won), reload(missed)]) {
-    assert(s.passed && !s.czAnnounced);
-    assert.equal(s.message, "");
-    assert.equal(play(s, "bell").session, undefined);
-    assert.equal(s.left, 1);
-    assert(start(s, "miss", noWin));
-    assert.equal(s.spin!.session?.reveal, "now");
-    assert.equal(s.spin!.lock, 3);
-    assert(stop(s, 2));
-    const restored = reload(s);
-    assert.deepEqual(restored.spin, s.spin);
-    finish(restored);
-    assert.equal(restored.mode, "bonus");
-    assert.equal(restored.bonusType, "opening");
+    assert.equal(s.bonusType, "opening");
+    assert.equal(s.left, 100);
+    assert.equal(s.at, 1);
+    assert.equal(s.pendingReveal, "session");
+    assert.equal(s.games, 1);
+    assert.equal(s.meters[1].clearance, 1);
   }
 });
 
@@ -196,7 +201,8 @@ await test("対象外の役は静か。白青、青緑の期待演出は外れ�
   assert.equal(next.spin!.session?.echo, true);
   assert.deepEqual(reload(next).spin, next.spin);
   finish(next);
-  assert(next.passed);
+  assert.equal(next.bonusType, "opening");
+  assert.equal(next.left, 100);
   for (const r of [0, 0.9]) {
     const failed = session("cz", 1);
     const rolls = [0.9, 0.1];

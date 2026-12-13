@@ -68,10 +68,11 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
   s.resume = 1;
   while (s.mode === "bonus") play(s, "bell");
   play(s, "miss");
-  assert.equal(s.mode, "extra");
-  assert(s.passed);
+  assert.equal(s.extra, 1);
+  assert.equal(s.top, 1);
+  assert.equal(s.left, 50);
+  assert.equal(s.pendingReveal, "session");
   const t = readTransfer(writeTransfer(snapshot(s))).s;
-  for (let i = 0; i < 10; i++) play(t, "miss");
   assert.equal(t.mode, "rush");
   assert.equal(t.upper, true);
   play(t, "extra");

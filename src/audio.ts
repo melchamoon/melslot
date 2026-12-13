@@ -1,4 +1,5 @@
-import { startGuideSound } from "./guide-sound.ts";
+import { startAwardSound, type AwardSound } from "./guide-sound.ts";
+import { isBonus } from "./engine/rules.ts";
 import { connectOutput } from "./output.ts";
 import type { Track } from "./tracks.ts";
 import type { Action } from "./dom.ts";
@@ -47,14 +48,9 @@ const accents = new Set([
   "drum",
   "guitar",
   "duo",
-  "session",
   "live",
   "encore",
-  "bonus",
-  "double",
-  "episode",
-  "blue",
-  "premium",
+  "downbeat",
 ]);
 export const levels = { music: 36, fx: 65 };
 function loopBuffer(mode: Track) {
@@ -85,13 +81,17 @@ function fadeLoop() {
   activeMode = null;
 }
 let concert: { dispose: Action } | null;
-let cancelGuide: Action | undefined;
-export function stopGuideSound() {
-  cancelGuide?.();
-  cancelGuide = undefined;
+let cancelAward: Action | undefined;
+export function stopAwardSound() {
+  cancelAward?.();
+  cancelAward = undefined;
 }
-export function playGuideSound() {
-  stopGuideSound();
+export function awardForClip(clip: string) {
+  if (clip === "session") return "session";
+  return isBonus(clip) || clip === "countdown" ? "bonus" : null;
+}
+export function playAwardSound(kind: AwardSound) {
+  stopAwardSound();
   if (
     !ctx ||
     ctx.state === "closed" ||
@@ -101,10 +101,10 @@ export function playGuideSound() {
     concert
   )
     return;
-  cancelGuide = startGuideSound(ctx, fx);
+  cancelAward = startAwardSound(ctx, fx, kind);
 }
 export function syncSound(on: boolean, s: GameState | Track) {
-  if (!on || !levels.fx || document.hidden) stopGuideSound();
+  if (!on || !levels.fx || document.hidden) stopAwardSound();
   if (concert) return;
   const mode = typeof s === "string" ? s : soundtrack(s);
   if (!ctx || ctx.state === "closed") return;
@@ -290,6 +290,8 @@ export function chime(type: string) {
     tone(4438, 0.032, 0.14, 0.13, 4434, "sine");
     return;
   }
+  const award = awardForClip(type);
+  if (award) return playAwardSound(award);
   const notes = {
     headsUp: [740, 1319, 988, 1976],
     victory: [659, 784, 988, 1319, 1568, 1976, 2637],
@@ -300,14 +302,9 @@ export function chime(type: string) {
     guitar: [392, 523, 659, 784, 1047],
     duo: [330, 392, 523, 659, 784, 988, 1319],
     bell: [988, 1319, 1568],
-    session: [330, 494, 659, 988],
     live: [392, 494, 587, 784, 988, 1175],
-    bonus: [523, 659, 784, 1047, 1318, 1568, 2093],
-    double: [523, 784, 1047, 659, 988, 1318, 784, 1175, 1568],
-    episode: [330, 494, 659, 740, 880, 988, 1175],
-    blue: [294, 349, 440, 523, 587, 698, 880, 1047, 1175, 1397],
     encore: [659, 784, 880, 988, 1175, 1318],
-    premium: [262, 330, 392, 523, 659, 784, 1047, 1318, 1568, 2093],
+    downbeat: [262, 330, 392, 523, 659, 784, 1047, 1318, 1568, 2093],
   }[type] || [660, 880];
   notes.forEach((pitch, i) => tone(pitch, 0.28, 0.52, i * 0.078));
   if (accents.has(type)) {
@@ -382,7 +379,7 @@ export function movieScore(cue: string) {
       music.gain.setTargetAtTime(levels.music / 100, now, 0.1);
       tone(175, 0.75, 0.43, 0, 40, "sine");
       hiss(2600, 1, 0.6);
-      chime("premium");
+      chime("downbeat");
       break;
     case "end":
       music.gain.cancelScheduledValues(now);

@@ -113,45 +113,54 @@ function practice(flag: Flag, f: Form): PracticeDetails {
 function session(kind: CZPreset["kind"], f: Form) {
   const upper = kind === "extra";
   const length = upper ? 10 : 8;
-  const result = f.pick("result", "CZの抽選", [
-    auto,
-    ["miss", "非当選"],
-    ["now", "即告知"],
-    ["late", "後告知"],
-    ["passed", "告知済み"],
+  const choice = f.pick("result", "CZの抽選", [
+    ["auto", "通常抽選"],
+    ["now", "即当選"],
+    ["miss", "このGは非当選"],
+    ["fail", "最終Gで失敗"],
     ...(upper ? [["revive", "最終Gで復活"] as const] : []),
   ]);
   const game =
-    result === "revive"
+    choice === "revive" || choice === "fail"
       ? length
-      : f.step("game", "開始ゲーム", result === "late" ? length - 1 : length);
-  const role = f.pick("role", "当該Gの役", [
-    ["miss", "ハズレ"],
-    ["bell", "ベル"],
-    ["replay", "リプレイ"],
-    ["cherry", "通常チェリー"],
-    ["melon", "スイカ"],
-    ["chance", "弱セッション目"],
-    ...(result === "auto"
-      ? ([
-          ["strong", "強セッション目"],
-          ["middleCherry", "中段チェリー"],
-          ["", "通常抽選"],
-        ] as const)
+      : f.pick(
+          "game",
+          "開始ゲーム",
+          Array.from(
+            { length },
+            (_, i) => [i + 1, i + 1 + "Gから開始"] as const,
+          ),
+        );
+  const result = choice === "fail" ? "miss" : choice;
+  const role = f.pick(
+    "role",
+    "当該Gの役",
+    [
+      ["miss", "ハズレ"],
+      ["bell", "ベル"],
+      ["replay", "リプレイ"],
+      ["cherry", "通常チェリー"],
+      ["melon", "スイカ"],
+      ["chance", "弱セッション目"],
+      ...(result === "auto"
+        ? ([
+            ["strong", "強セッション目"],
+            ["middleCherry", "中段チェリー"],
+            ["", "通常抽選"],
+          ] as const)
+        : []),
+    ],
+    result === "auto" ? "" : "miss",
+  );
+  const lock = f.pick<CZPreset["lock"]>("lock", "ロック段階", [
+    auto,
+    [0, "なし"],
+    [1, "1段階"],
+    [2, "2段階"],
+    ...(result === "auto" || result === "now"
+      ? [[3, "3段階・成功"] as const]
       : []),
   ]);
-  const lock =
-    result === "passed"
-      ? 0
-      : f.pick<CZPreset["lock"]>("lock", "ロック段階", [
-          auto,
-          [0, "なし"],
-          [1, "1段階"],
-          [2, "2段階"],
-          ...(result === "auto" || result === "now"
-            ? [[3, "3段階・成功"] as const]
-            : []),
-        ]);
   const color =
     lock === 0
       ? "auto"

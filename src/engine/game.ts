@@ -28,7 +28,7 @@ import {
   homeCenters,
 } from "./reels.ts";
 import { defaultSetting, roles, isBonus, isRole, isFlag } from "./rules.ts";
-import { settle } from "./settlement.ts";
+import { settle, finishLegacyDraw } from "./settlement.ts";
 export { roles, flags, symbols } from "./rules.ts";
 export function initial(): GameState {
   return {
@@ -71,6 +71,7 @@ export function initial(): GameState {
     czAnnounced: false,
     czActor: "",
     upperTicket: false,
+    legacyUpgrade: false,
     track: "drum",
     resume: 0,
     earned: 0,
@@ -160,6 +161,7 @@ export function start(
 ) {
   if (s.spin || s.attack || (!s.bet && !s.replay && s.coins < 3)) return false;
   if (!debugBuild) s.setting = defaultSetting;
+  if (s.legacyUpgrade) finishLegacyDraw(s, rng());
   const czPreset = debugBuild ? takeCZ(s) : undefined;
   const force = debugBuild && isFlag(requested) ? requested : "";
   const betCost = s.replay ? 0 : 3;
@@ -214,14 +216,8 @@ export function start(
     revive = !!outcome.revive;
   } else event = "";
   // 中段チェリーの直行分は cherryAward で決定済み。
-  if (
-    !force &&
-    s.mode === "extra" &&
-    s.left === 1 &&
-    event === "pass" &&
-    rng() < 0.03125
-  )
-    event = "legend";
+  const upperPass = s.mode === "extra" && event === "pass";
+  if (!force && !czPreset && upperPass && rng() < 1 / 32) event = "legend";
   if (role !== "middleCherry") {
     if (event === "legend" && s.mode !== "extra") role = "premium";
     else if (isBonus(event) && !rush?.final) role = event;
@@ -258,6 +254,7 @@ export function start(
         ? pointDraw(s, role, rng)
         : null,
   };
+  if (upperPass) s.spin.upperDrawn = true;
   if (czPreset) s.spin.sessionOrigin = czPreset.origin;
   if (s.mode === "bonus" && s.bonusType === "opening" && !event) {
     const skill = prologueSkill(s, role, rng);
@@ -275,6 +272,20 @@ export function start(
     readyForFinale(s, 15)
   )
     s.spin.afterFinale = rng() < 1 / 32;
+  // Only a guaranteed transfer at this stop needs its own upgrade draw.
+  if (
+    !force &&
+    !event &&
+    !s.upper &&
+    (s.upperTicket || role === "middleCherry") &&
+    ((s.mode === "rush" && (s.left === 1 || s.phase === "st") && !rush?.hold) ||
+      (s.mode === "bonus" &&
+        (s.phase === "st" || !s.resume) &&
+        s.left <= roles[role][1] &&
+        !currentLegend(s) &&
+        !readyForFinale(s, roles[role][1])))
+  )
+    s.spin.ticketDrive = rng() < 1 / 32;
   if (force === "reverse" || role === "middleCherry") s.spin.reverse = true;
   if (
     force === "common" ||

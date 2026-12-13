@@ -120,6 +120,49 @@ test("CZの5G目から指定した役・ロック・色・担当で開始し途�
       session: { actor: "N", first: "red", reveal: "now" },
     },
   });
+  await page.keyboard.press("3");
+  await expect(page.locator("#phrase")).toBeVisible();
+  await page.keyboard.press("1");
+  await expect(page.locator("#phrase")).toBeHidden();
+  await expect(page.locator("#count")).toHaveText("残り 100 枚");
+  expect((await read(page)).s).toMatchObject({
+    mode: "bonus",
+    bonusType: "opening",
+    left: 100,
+  });
+});
+test("CZの1G目から開始、当該Gだけ外す、最終G失敗と上位最終復活を選び分ける", async ({
+  page,
+}) => {
+  await selectFlag(page, "cz");
+  await page.check("#useDetails");
+  await expect(page.locator("#draw-game option:checked")).toHaveText(
+    "1Gから開始",
+  );
+  await expect(page.locator("#draw-result option")).toHaveText([
+    "通常抽選",
+    "即当選",
+    "このGは非当選",
+    "最終Gで失敗",
+  ]);
+  await page.selectOption("#draw-result", "miss");
+  await page.click("#queueFlag");
+  await play(page);
+  await expect(page.locator("#count")).toHaveText("残り 7 G");
+  await expect(page.locator("#phrase")).toHaveAccessibleName(
+    "全8小節のうち1小節終了",
+  );
+  await forceDetails(page, "cz", { result: "fail" });
+  await page.reload();
+  await play(page);
+  expect((await read(page)).s.mode).toBe("normal");
+  await forceDetails(page, "extra", { result: "revive" });
+  await page.click("#lowerPanel");
+  await expect(page.locator("#count")).toHaveText("残り 1 G");
+  await expect(page.locator("#phrase i.past")).toHaveCount(9);
+  for (const key of "132") await page.keyboard.press(key);
+  await expect(page.locator("#phrase")).toBeHidden();
+  expect(["rush", "legend"]).toContain((await read(page)).s.mode);
 });
 test("上位ATの途中開始と、次のボーナス詳細を同時に記憶できる", async ({
   page,

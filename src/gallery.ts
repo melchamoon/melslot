@@ -117,7 +117,7 @@ export function gallery(
           again.disabled = false;
           syncSound(sound, s);
         },
-        screen,
+        { player: screen },
       );
     };
     again.click();

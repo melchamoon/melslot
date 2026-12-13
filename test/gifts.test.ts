@@ -199,8 +199,10 @@ await test("プロローグで得た上位CZ成功の権利を初回20G終了で
   for (let i = 0; i < 7; i++) play(s, "bell");
   assert.equal(s.phase, "intro");
   for (let i = 0; i < 20; i++) play(s, "miss");
-  assert.equal(s.mode, "extra");
-  assert(s.passed);
+  assert.equal(s.mode, "rush");
+  assert(s.upper);
+  assert.equal(s.left, 50);
+  assert.equal(s.extra, 1);
 });
 await test("ナビミスでも獲得pt、ギフト、払い出し完了までの枚数は同じ", () => {
   const s = initial();

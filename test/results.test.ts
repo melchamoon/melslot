@@ -48,14 +48,13 @@ await test("上位CZを経ても同じATとして集計し、結果を直近10�
     s.left = 1;
     spin(s, "miss");
     spin(s, "strong");
-    for (let i = 0; i < 9; i++) spin(s, "miss");
     assert(s.upper);
     for (let i = 0; i < 60; i++) spin(s, "miss");
     const run = latest(s);
     assert(run);
     assert(run.upper);
     assert.equal(run.chain, 1);
-    assert.equal(run.games, 78);
+    assert.equal(run.games, 69);
     assert.equal(run.paid, 106);
   }
   assert.equal(s.lives.length, 10);

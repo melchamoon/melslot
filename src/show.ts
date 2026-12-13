@@ -148,16 +148,9 @@ function showPhrase(s: GameState) {
   if (!length) return;
   phrase.dataset.difficulty =
     length === 10 ? "extra" : s.high ? "high" : "normal";
-  const won = s.passed && s.czAnnounced;
-  phrase.classList.toggle("won", won);
   phrase.setAttribute(
     "aria-label",
-    "全" +
-      length +
-      "小節のうち" +
-      (length - s.left) +
-      "小節終了" +
-      (won ? "、ライブ出演決定" : ""),
+    "全" + length + "小節のうち" + (length - s.left) + "小節終了",
   );
   if (phrase.children.length !== length) {
     phrase.replaceChildren();

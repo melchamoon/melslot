@@ -10,7 +10,6 @@ import type {
 import { currentLegend, startLegend, legendGain } from "./legend.ts";
 import { inPractice } from "./practice.ts";
 import { settleNormal } from "./normal.ts";
-import { settleSession } from "./session-cz.ts";
 import {
   openLive,
   closeLive,
@@ -36,14 +35,31 @@ function announce(s: GameState, clip: Clip, label: string) {
   s.message = label;
   log(s, label);
 }
-function beginCZ(s: GameState, type: Party) {
+function leaveCZ(s: GameState) {
+  s.passed = s.czAnnounced = false;
+  s.czActor = "";
+}
+function upperAward(s: GameState, drive = false, revive = false) {
+  leaveCZ(s);
+  if (!s.live) openLive(s);
+  if (drive) {
+    startLegend(s);
+    return announce(s, "legend", "DUAL DRIVE！");
+  }
+  s.upper = true;
+  s.top++;
+  s.mode = "rush";
+  s.phase = "main";
+  s.left = 50;
+  announce(s, "live", revive ? "復活！　上位ライブへ" : "上位ライブRUSH！");
+}
+function beginCZ(s: GameState, type: Party, drive = false) {
+  const guaranteed = type === "extra" && s.upperTicket;
   s.upper = false;
   s.bonusType = "";
   s.phase = "";
   s.high = type === "high";
-  s.passed = type === "extra" && s.upperTicket;
-  s.czAnnounced = false;
-  s.czActor = "";
+  leaveCZ(s);
   s.upperTicket = false;
   if (type === "extra") {
     if (!s.live && (s.mode === "normal" || s.mode === "cz")) {
@@ -55,6 +71,7 @@ function beginCZ(s: GameState, type: Party) {
     s.left = 10;
     s.extra++;
     s.points = 0;
+    if (guaranteed) return upperAward(s, drive);
     announce(s, "session", "上位CZ 突入！");
   } else {
     s.live = null;
@@ -65,6 +82,7 @@ function beginCZ(s: GameState, type: Party) {
   }
 }
 function beginAT(s: GameState, track: Instrument, upper = false) {
+  leaveCZ(s);
   openLive(s);
   resetGifts(s);
   s.upperTicket = false;
@@ -91,6 +109,43 @@ function beginAT(s: GameState, track: Instrument, upper = false) {
     s.resume = 50;
   }
   announce(s, "live", upper ? "上位ライブRUSH！" : "ライブRUSH！");
+}
+// Older saves could have up to nine CZ games left after earning V.
+// Never invent another wager, turn, payout or random draw while loading.
+export function restoreEarnedV(s: GameState) {
+  if (s.spin || !s.passed || (s.mode !== "cz" && s.mode !== "extra")) return;
+  const r = s.meters[s.setting];
+  if (s.mode === "extra") {
+    upperAward(s);
+    s.legacyUpgrade = true;
+    if (r) {
+      r.extraAttempts++;
+      r.extraClear++;
+    }
+  } else {
+    if (r) {
+      r[s.high ? "highAttempts" : "attempts"]++;
+      r[s.high ? "highClear" : "clearance"]++;
+      r.at++;
+    }
+    beginAT(s, s.track, s.returning);
+  }
+  s.pendingReveal = "session";
+  s.movies.live = (s.movies.live || 0) + 1;
+}
+
+// Only a legacy upper V whose 1/32 was never drawn can reach this branch.
+export function finishLegacyDraw(s: GameState, roll: number) {
+  s.legacyUpgrade = false;
+  if (roll >= 1 / 32) return;
+  startLegend(s);
+  log(s, "DUAL DRIVE！");
+  s.movies.legend = (s.movies.legend || 0) + 1;
+  const r = s.meters[s.setting];
+  if (r) {
+    r.hits++;
+    r.legend++;
+  }
 }
 function beginBonus(
   s: GameState,
@@ -150,9 +205,9 @@ function finishAT(s: GameState) {
   s.message = "ライブ終了　" + s.earned + "枚";
   log(s, (s.chain ? s.chain + "連　" : "") + "払出 " + s.earned + "枚");
 }
-function advanceRush(s: GameState) {
+function advanceRush(s: GameState, drive?: boolean) {
   if (s.points >= 1000 && (s.phase === "st" || !s.left)) {
-    if (!s.upper) return beginCZ(s, "extra");
+    if (!s.upper) return beginCZ(s, "extra", drive);
     s.points -= 1000;
     s.phase = "main";
     s.left = 50;
@@ -238,6 +293,7 @@ export function settle(s: GameState, spin: Spin) {
   }
   if (event === "finale") return playFinale(s, track, false);
   if (event === "legend") {
+    if (s.mode === "extra") return upperAward(s, true);
     if (s.mode === "normal" || s.mode === "cz") beginAT(s, track, true);
     startLegend(s);
     return announce(s, "legend", "DUAL DRIVE！");
@@ -316,33 +372,23 @@ export function settle(s: GameState, spin: Spin) {
   switch (s.mode) {
     case "extra":
     case "cz":
-      settleSession(s, spin);
+      s.czActor = spin.session?.actor ?? "";
       if (
-        --s.left === 0 ||
+        s.passed ||
+        event === "pass" ||
         (s.mode === "cz" && s.since >= (s.ceiling ?? 850))
       ) {
-        if (s.mode === "extra") {
-          if (!s.passed) return finishAT(s);
-          s.upper = true;
-          s.top++;
-          s.mode = "rush";
-          s.phase = "main";
-          s.left = 50;
-          return announce(
-            s,
-            "live",
-            spin.session?.reveal === "revive"
-              ? "復活！　上位ライブへ"
-              : "上位ライブRUSH！",
-          );
-        }
-        if (s.passed || s.since >= (s.ceiling ?? 850))
-          return beginAT(s, track, s.returning);
-        if (s.since >= 100) s.returning = false;
-        s.mode = "normal";
-        s.message = "リハーサルへ";
-        s.retry = true;
+        if (s.mode === "cz") return beginAT(s, track, s.returning);
+        // An old mid-spin save may predate the move of the 1/32 off the last game.
+        s.legacyUpgrade = !spin.upperDrawn && !spin.forced && s.left > 1;
+        return upperAward(s, false, spin.session?.reveal === "revive");
       }
+      if (--s.left > 0) return;
+      if (s.mode === "extra") return finishAT(s);
+      if (s.since >= 100) s.returning = false;
+      s.mode = "normal";
+      s.message = "リハーサルへ";
+      s.retry = true;
       break;
     case "bonus":
       s.left -= nominal;
@@ -356,12 +402,12 @@ export function settle(s: GameState, spin: Spin) {
         s.left = s.resume;
         if (s.bonusType === "opening") s.message = "演奏スタート！";
         else announce(s, "encore", "アンコール！");
-        advanceRush(s);
+        advanceRush(s, spin.ticketDrive);
       }
       break;
     case "rush":
       s.left--;
-      advanceRush(s);
+      advanceRush(s, spin.ticketDrive);
       break;
   }
 }

@@ -22,6 +22,7 @@ import { library } from "./collection.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
 import { isReelReveal, restoreReels } from "./engine/reels.ts";
 import { isRole } from "./engine/rules.ts";
+import { restoreEarnedV } from "./engine/settlement.ts";
 export const key = "melslot.v1";
 // Only literal booleans may enable options in imported JSON.
 const enabled = (v: unknown) => v === true;
@@ -143,6 +144,8 @@ function validRoll(roll: Spin) {
         : [16, 20, 24, 28, 32, 25, 30, 35].includes(roll.boost)) &&
         typeof roll.secret === "boolean")) &&
     (roll.reverse == null || typeof roll.reverse === "boolean") &&
+    (roll.ticketDrive === undefined || typeof roll.ticketDrive === "boolean") &&
+    (roll.upperDrawn === undefined || typeof roll.upperDrawn === "boolean") &&
     (roll.common == null ||
       (typeof roll.common === "boolean" && roll.role === "bell")) &&
     validCue(roll.cue) &&
@@ -385,6 +388,13 @@ function normalize(saved: Snapshot): Snapshot {
     )
       delete s.records[instrument];
   }
+  s.legacyUpgrade =
+    enabled(s.legacyUpgrade) &&
+    !s.spin &&
+    s.mode === "rush" &&
+    s.upper &&
+    s.left === 50;
+  restoreEarnedV(s);
   const levels: Partial<Levels> = {};
   for (const k of ["fx", "music"] as const) {
     const v = saved.levels?.[k];

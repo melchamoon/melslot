@@ -103,6 +103,10 @@ await test("詳細CZのレバーで指定G、成立役、ロック、担当を�
   assert.equal(s.spin?.session?.first, "red");
   assert.equal(s.spin?.session?.actor, "N");
   assert.deepEqual(restored(s, config).s.spin, s.spin);
+  complete(s, config);
+  assert.equal(s.mode, "bonus");
+  assert.equal(s.bonusType, "opening");
+  assert.equal(s.left, 100);
   const regular = debugPreferences({ debug: { force: "high" } });
   const t = initial();
   assert(startDebug(t, regular));
@@ -115,6 +119,46 @@ await test("詳細CZのレバーで指定G、成立役、ロック、担当を�
   assert(startDebug(upper, queued("extra", { result: "revive" }), () => 0.97));
   assert.equal(upper.left, 1);
   assert.equal(upper.spin?.session?.reveal, "revive");
+});
+await test("CZは当該Gの第3停止で移行。非当選・最終Gで失敗・復活を個別に選べる", () => {
+  for (const kind of ["cz", "high", "extra"] as const) {
+    const upper = kind === "extra";
+    const length = upper ? 10 : 8;
+    const progress = setup(kind, { game: "1", result: "miss" });
+    assert.equal(progress.mode, upper ? "extra" : "cz");
+    assert.equal(progress.left, length - 1);
+    for (const lock of ["0", "1", "2", "3"]) {
+      const win = setup(kind, { game: "2", result: "now", lock });
+      assert.equal(win.mode, upper ? "rush" : "bonus");
+      if (upper) assert(win.upper);
+      else {
+        assert.equal(win.bonusType, "opening");
+        assert.equal(win.left, 100);
+      }
+    }
+    const lose = setup(kind, { result: "fail", game: "2" });
+    assert.equal(lose.mode, "normal");
+  }
+  const revival = setup("extra", { result: "revive" });
+  assert.equal(revival.mode, "rush");
+  assert(revival.upper);
+});
+await test("旧版の後告知・告知済みの予約は即当選に移し、選択肢には残さない", () => {
+  for (const result of ["late", "passed"]) {
+    const details = {
+      result,
+      game: "3",
+      role: "bell",
+      ...(result === "late" ? { lock: "1", actor: "M", color: "white" } : {}),
+    };
+    const prefs = debugPreferences({ debug: { force: "cz", details } });
+    assert.equal(prefs.details?.result, "now");
+    const s = initial();
+    assert(startDebug(s, prefs, () => 0.98));
+    assert.equal(s.left, 6);
+    complete(s, prefs);
+    assert.equal(s.bonusType, "opening");
+  }
 });
 await test("残高不足や回転途中は予約を消費せず、次回予約と適用中のAT詳細を別に復元", () => {
   const s = initial();

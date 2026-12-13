@@ -27,6 +27,16 @@ test("8小節の進行と最終音、不成功画面を次のレバーで抜け�
   });
   for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   await expect(page.locator("#recap")).toContainText("RETRY");
+  const read = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  expect(await read()).toMatchObject({
+    games: 9,
+    at: 0,
+    mode: "normal",
+    retry: true,
+    spin: null,
+    pendingReveal: null,
+  });
   await expect(page.locator("#judge, #lanes, .lcd .combo")).toHaveCount(0);
   await page.screenshot({
     animations: "disabled",
@@ -34,6 +44,14 @@ test("8小節の進行と最終音、不成功画面を次のレバーで抜け�
   });
   await page.keyboard.press("Space");
   await expect(page.locator("#recap")).toBeHidden();
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  expect(await read()).toMatchObject({
+    games: 9,
+    at: 0,
+    mode: "normal",
+    retry: false,
+    spin: { stopped: [] },
+  });
 });
 test("ライブリザルトの表示と復元、履歴", async ({ page }, testInfo) => {
   await page.addInitScript(() => {
