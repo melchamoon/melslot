@@ -13,10 +13,23 @@ export function practiceTake({ marks, previous }: PracticeRows) {
   const { count } = practiceTotal(marks, previous);
   const intensity = Math.min(3, count - 1);
   const lens = [0, 106, 124, 148][last] + intensity * [0, 1, 2, 3][last];
+  // Carry the first EXCELLENT across a change of instrument. Green and
+  // blue lamps affect the approach, never the choice of the second cut.
+  const repeat =
+    last === 3 && practiceTotal(marks.slice(0, -1), previous).peak === 3;
+  const reaction =
+    last === 3
+      ? ({
+          cue: repeat ? "repeat" : "first",
+          // Pupil midpoints in the same 16:9 rehearsal photo, left to right.
+          eyeX: previous ? 71.15 : 30.4,
+        } as const)
+      : undefined;
   return {
     player: previous ? "guitar" : "drum",
     color: hintColors[last],
     pan: count % 2 ? "lift" : "drop",
     lens: lens / 100,
+    reaction,
   } as const;
 }

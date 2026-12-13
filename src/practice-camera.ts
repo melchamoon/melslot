@@ -3,6 +3,7 @@ import { asset } from "./files.ts";
 import { practiceTake, type PracticeRows } from "./practice-takes.ts";
 import "./styles/practice-camera.css";
 import "./styles/practice-detail.css";
+import "./styles/practice-reaction.css";
 
 const deck = $("backdrop");
 const panel = $("panel");
@@ -11,7 +12,31 @@ let current: HTMLElement | undefined;
 let owner: object | undefined;
 let rolling = false;
 
+// Both reactions come from one rehearsal still. Request it once even on
+// a practice run with no red lamps, before the course is known on screen.
+let portrait: HTMLImageElement | undefined;
+let requested = false;
+function preparePortrait() {
+  if (requested) return;
+  requested = true;
+  const photo = new Image();
+  photo.alt = "";
+  photo.decoding = "async";
+  photo.fetchPriority = "low";
+  photo.src = asset("assets/rehearsal.jpg");
+  // A late decode may serve a later stop, never repaint a running cut.
+  void photo.decode().then(
+    () => {
+      portrait = photo;
+    },
+    () => {
+      // Keep the original close-up when this optional picture is missing.
+    },
+  );
+}
+
 function clear() {
+  current?.querySelector(".practice-reaction img")?.remove();
   current?.remove();
   current = undefined;
 }
@@ -48,6 +73,13 @@ function closeUp(rows: PracticeRows) {
   node.style.setProperty("--take-lens", String(lens));
   const face = layer("face");
   node.append(face);
+  if (shot.reaction && portrait) {
+    const reaction = layer("reaction");
+    reaction.dataset.cue = shot.reaction.cue;
+    reaction.style.setProperty("--smile-eye", shot.reaction.eyeX + "%");
+    reaction.append(portrait, layer("gleam"));
+    node.append(reaction);
+  }
   const glint = layer("glint");
   if (color === "blue") face.append(glint);
   else {
@@ -86,6 +118,7 @@ export function showPracticeCamera(
     clear();
     return;
   }
+  if (step !== undefined) preparePortrait();
   if (step === undefined && !landed) return;
   if (current && step === 0) {
     // Match the eyes with the underlying room before lifting the cut.
@@ -97,6 +130,14 @@ export function showPracticeCamera(
       { transform: "none" },
       { duration: 92, easing: "ease-out", fill: "forwards" },
     );
+    // Both shutter directions can still be closed when the next lever is
+    // pulled. Collapse each to a point so a closed slit cannot reopen.
+    node
+      .querySelector(".practice-reaction")
+      ?.animate(
+        { clipPath: "polygon(108% 42%,108% 42%,108% 42%,108% 42%)" },
+        { duration: 80, easing: "ease-in", fill: "forwards" },
+      );
     for (const stripe of node.querySelectorAll(
       ".practice-detail,.practice-edge",
     ))

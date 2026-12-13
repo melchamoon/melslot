@@ -1,0 +1,158 @@
+/* The stick and fretboard stay in front. Only the other side of the split
+   cuts to the smile. Keep the new shot opaque until it clears the eyes. */
+.practice-reaction {
+  --smile-punch: 1.31;
+  --smile-settle: 1.218;
+  --smile-tilt: 0.95deg;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #110e1f;
+  animation: practice-open-smile var(--take-time)
+    cubic-bezier(0.19, 0.68, 0.3, 1) both;
+}
+.practice-reaction img {
+  position: absolute;
+  /* Keep the active player's eyes at 70.5% / 40% through the zoom.
+     Paint above the peak zoom so the compositor only downsamples the
+     masked photo instead of enlarging a screen-sized bitmap. */
+  --photo-base: 1.5;
+  left: calc(70.5% - var(--smile-eye) * var(--photo-base));
+  top: calc(40% - 41.5% * var(--photo-base));
+  width: calc(100% * var(--photo-base));
+  height: calc(100% * var(--photo-base));
+  object-fit: cover;
+  transform-origin: var(--smile-eye) 41.5%;
+  mask-image: linear-gradient(90deg, transparent, #000 10%);
+  animation: practice-smile-push var(--take-time)
+    cubic-bezier(0.2, 0.74, 0.3, 1) both;
+}
+.practice-take[data-player="guitar"] .practice-reaction img {
+  mask-image: linear-gradient(90deg, transparent 44%, #000 53%);
+}
+.practice-reaction::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 17% 46% at 99% 59%, #ffd48485, transparent),
+    linear-gradient(104deg, var(--take-ink) 21%, transparent 54% 84%, #e5323a69);
+}
+.practice-gleam {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 40%,
+    #ffb23b9c 47%,
+    #fffacd 49.45%,
+    #fffacd 50%,
+    transparent 51%
+  );
+  animation: practice-follow-edge var(--take-time)
+    cubic-bezier(0.19, 0.68, 0.3, 1) both;
+}
+/* The first cut grows out of the bevel on the instrument insert. */
+@keyframes practice-open-smile {
+  0%,
+  12% {
+    clip-path: polygon(40% 0, 40% 0, 30% 100%, 30% 100%);
+  }
+  22%,
+  74% {
+    clip-path: polygon(0 0, 112% 0, 102% 100%, 0 100%);
+    animation-timing-function: ease-in-out;
+  }
+  84%,
+  to {
+    clip-path: polygon(112% 0, 112% 0, 102% 100%, 102% 100%);
+  }
+}
+@keyframes practice-follow-edge {
+  0%,
+  12% {
+    transform: translateX(-15%) skewX(-10.1deg);
+  }
+  22%,
+  to {
+    transform: translateX(57%) skewX(-10.1deg);
+  }
+}
+@keyframes practice-smile-push {
+  0%,
+  12% {
+    transform: scale(calc(1.2 / var(--photo-base)));
+  }
+  23% {
+    transform: rotate(calc(var(--take-turn) * var(--smile-tilt)))
+      scale(calc(var(--smile-punch) / var(--photo-base)));
+    animation-timing-function: ease-in-out;
+  }
+  38% {
+    transform: rotate(0deg) scale(calc(var(--smile-settle) / var(--photo-base)));
+    animation-timing-function: ease-in-out;
+  }
+  75%,
+  to {
+    transform: scale(calc((var(--smile-settle) + 0.023) / var(--photo-base)));
+  }
+}
+
+/* On a later red lamp, open above and below the player's gaze. Two narrow
+   gold ribbons peel apart with the shutter as the tighter close-up lands. */
+.practice-reaction[data-cue="repeat"] {
+  --smile-punch: 1.385;
+  --smile-settle: 1.296;
+  --smile-tilt: -1.48deg;
+  animation-name: practice-split-smile;
+}
+.practice-reaction[data-cue="repeat"] .practice-gleam {
+  animation: none;
+  background: none;
+}
+.practice-reaction[data-cue="repeat"] .practice-gleam::before,
+.practice-reaction[data-cue="repeat"] .practice-gleam::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 48%,
+    #fff4b1 50% 51%,
+    #ff9f3199 54%,
+    transparent 60%
+  );
+  animation: practice-part-ribbon var(--take-time)
+    cubic-bezier(0.19, 0.68, 0.3, 1) both;
+}
+.practice-reaction[data-cue="repeat"] .practice-gleam::after {
+  scale: 1 -1;
+  --ribbon-start: 3%;
+  --ribbon-angle: 12.7deg;
+}
+@keyframes practice-split-smile {
+  0%,
+  12% {
+    clip-path: polygon(0 67%, 100% 27%, 100% 27%, 0 67%);
+  }
+  22%,
+  74% {
+    clip-path: polygon(0 0, 100% -40%, 100% 100%, 0 140%);
+    animation-timing-function: ease-in-out;
+  }
+  84%,
+  to {
+    clip-path: polygon(0 -40%, 100% -80%, 100% -80%, 0 -40%);
+  }
+}
+@keyframes practice-part-ribbon {
+  0%,
+  12% {
+    transform: translateY(var(--ribbon-start, -3%))
+      skewY(var(--ribbon-angle, -12.7deg));
+  }
+  22%,
+  to {
+    transform: translateY(-70%) skewY(var(--ribbon-angle, -12.7deg));
+  }
+}

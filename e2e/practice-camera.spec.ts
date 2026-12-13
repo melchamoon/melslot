@@ -20,6 +20,7 @@ async function roll(
   game: number,
   hint: Hint,
   mode: GameState["moviesMode"] = "all",
+  earlierRed = false,
 ) {
   const s = initial();
   s.moviesMode = mode;
@@ -31,7 +32,8 @@ async function roll(
       songGame: 0,
       prize: "",
       track: "duo",
-      previous: [1, 0, 2, 0, 0, 0, 0, 0],
+      marks: earlierRed && game < 8 ? [3] : [],
+      previous: [earlierRed ? 3 : 1, 0, 2, 0, 0, 0, 0, 0],
       route: "skip",
     }),
   ).toBe(true);
@@ -55,6 +57,294 @@ async function throughSecond(page: Page) {
     await expect(page.locator("#practiceResult")).toBeHidden();
   }
 }
+async function watchPortraits(page: Page) {
+  // Only the game requests pictures. Observe real decodes so a loaded
+  // CI machine can stop at the exact same frame as a fast one.
+  await page.addInitScript(() => {
+    const decode: typeof HTMLImageElement.prototype.decode =
+      Object.getOwnPropertyDescriptor(
+        HTMLImageElement.prototype,
+        "decode",
+      )!.value;
+    let decodes = 0;
+    HTMLImageElement.prototype.decode = async function () {
+      await decode.call(this);
+      if (this.src.endsWith("/assets/rehearsal.jpg"))
+        document.documentElement.dataset.rehearsals = String(++decodes);
+    };
+  });
+}
+
+async function pauseTake(page: Page) {
+  await page.addStyleTag({
+    content:
+      ".practice-take,.practice-take *{animation-play-state:paused!important}",
+  });
+}
+
+for (const game of [5, 12]) {
+  test(
+    (game < 8 ? "スネア" : "ギター") +
+      "の手元を残し、赤の初回と再点灯で表情の開き方と寄りを変える",
+    async ({ page }) => {
+      await watchPortraits(page);
+      const shot = page.locator(take);
+      const smile = shot.locator(".practice-reaction");
+      const board = page.locator("#practiceBoard");
+      const lens: number[] = [];
+      for (const earlier of [false, true]) {
+        await roll(page, game, 3, "all", earlier);
+        await expect(page.locator("html")).toHaveAttribute(
+          "data-rehearsals",
+          "1",
+        );
+        await pauseTake(page);
+        await throughSecond(page);
+        const before = await board.boundingBox();
+        await page.keyboard.press("2");
+        await expect(smile).toHaveAttribute(
+          "data-cue",
+          earlier ? "repeat" : "first",
+        );
+        await expect(smile.locator("img")).toHaveAttribute(
+          "src",
+          /\/assets\/rehearsal[.]jpg$/,
+        );
+        await expect(shot.locator(".practice-hand .practice-crop")).toHaveCSS(
+          "background-image",
+          game < 8 ? /\/assets\/practice[.]jpg/ : /\/assets\/frets[.]jpg/,
+        );
+        await expect(page.locator("#practiceResult")).toContainText(
+          "EXCELLENT",
+        );
+        const pose = await smile.evaluate((node, drum) => {
+          const img = node.querySelector("img")!;
+          const moves = node.parentElement!.getAnimations({ subtree: true });
+          const at = (ms: number) => {
+            for (const move of moves) move.currentTime = ms;
+            return getComputedStyle(node).clipPath;
+          };
+          const hand = at(205);
+          const expression = at(498);
+          const style = getComputedStyle(img);
+          const scale = new DOMMatrix(style.transform);
+          const [ox, oy] = style.transformOrigin.split(" ").map(parseFloat);
+          const frame = node.getBoundingClientRect();
+          const badge = document.querySelector("#practiceResult")!;
+          for (const move of badge.getAnimations()) move.currentTime = 498;
+          const text = badge.getBoundingClientRect();
+          const lamps = document
+            .querySelector("#practiceBoard")!
+            .getBoundingClientRect();
+          // Independently measured bounds of the eyes and smile in the
+          // single master. Check the actual zoom, pivot and moving backdrop.
+          const mouthAndEyes = drum
+            ? [
+                [25, 39],
+                [36, 44],
+                [28, 49],
+                [32, 54],
+              ]
+            : [
+                [66, 39],
+                [77, 44],
+                [69, 49],
+                [74, 54],
+              ];
+          const clear = mouthAndEyes.every(([x, y]) => {
+            const point = scale.transformPoint(
+              new DOMPoint(
+                (x / 100) * img.clientWidth - ox,
+                (y / 100) * img.clientHeight - oy,
+              ),
+            );
+            const left =
+              frame.left +
+              ((img.offsetLeft + ox + point.x) * frame.width) /
+                node.clientWidth;
+            const top =
+              frame.top +
+              ((img.offsetTop + oy + point.y) * frame.height) /
+                node.clientHeight;
+            return (
+              left > text.right + 8 &&
+              left < frame.right - 8 &&
+              top > frame.top + 16 &&
+              top < lamps.top - 5
+            );
+          });
+          return {
+            hand,
+            expression,
+            clear,
+            animation: getComputedStyle(node).animationName,
+            opaque:
+              getComputedStyle(img).opacity === "1" &&
+              getComputedStyle(node).opacity === "1",
+            ready: img.complete && img.naturalWidth > 0,
+            backing: img.clientWidth / node.clientWidth,
+            zoom: Math.hypot(scale.a, scale.b),
+            closing: at(1880),
+          };
+        }, game < 8);
+        expect(pose.animation).toBe(
+          earlier ? "practice-split-smile" : "practice-open-smile",
+        );
+        expect(pose.expression).not.toEqual(pose.hand);
+        expect(pose.expression).not.toEqual(pose.closing);
+        expect(pose.opaque && pose.ready).toBe(true);
+        expect(pose.clear).toBe(true);
+        // Keep the full close-up without stretching a masked LCD-sized
+        // image. At the peak even the tighter repeat must downsample.
+        expect(pose.zoom).toBeLessThan(1);
+        expect(pose.zoom * pose.backing).toBeCloseTo(earlier ? 1.385 : 1.31, 1);
+        expect(await board.boundingBox()).toEqual(before);
+        lens.push(pose.zoom);
+        await page.keyboard.press("Space");
+        await expect(page.locator(".spinning")).toHaveCount(3);
+        await expect(smile).toHaveCount(0);
+        await expect(page.locator("html")).toHaveAttribute(
+          "data-rehearsals",
+          "1",
+        );
+      }
+      expect(lens[1]).toBeGreaterThan(lens[0]);
+    },
+  );
+}
+
+test("前半の赤→練習続行→後半の赤で同じ画像を1度だけ読み込み、奏者を交代する", async ({
+  page,
+}) => {
+  await watchPortraits(page);
+  await roll(page, 7, 3);
+  await expect(page.locator("html")).toHaveAttribute("data-rehearsals", "1");
+  await pauseTake(page);
+  await throughSecond(page);
+  await page.keyboard.press("2");
+  const shot = page.locator(take);
+  const reaction = shot.locator(".practice-reaction");
+  await expect(shot).toHaveAttribute("data-player", "drum");
+  await expect(reaction).toHaveAttribute("data-cue", "first");
+  const photo = await reaction.locator("img").elementHandle();
+  await page.keyboard.press("Space");
+  await expect(shot).toHaveCount(0);
+  await expect(page.locator("#practiceResult")).toHaveAttribute(
+    "data-color",
+    "skip",
+  );
+  for (const key of "123") await page.keyboard.press(key);
+  await expect(shot).toHaveCount(0);
+  // On this course the next natural hint is red above 0.994.
+  await page.evaluate(() => {
+    Math.random = () => 0.997;
+  });
+  await page.keyboard.press("Space");
+  await throughSecond(page);
+  await page.keyboard.press("2");
+  await expect(shot).toHaveAttribute("data-player", "guitar");
+  await expect(reaction).toHaveAttribute("data-cue", "repeat");
+  expect(
+    await reaction.locator("img").evaluate((img, same) => img === same, photo),
+  ).toBe(true);
+  await expect(page.locator("html")).toHaveAttribute("data-rehearsals", "1");
+  await expect(page.locator("#practicePrevious span").nth(6)).toHaveAttribute(
+    "data-color",
+    "red",
+  );
+  await expect(page.locator(rail).first()).toHaveAttribute("data-color", "red");
+});
+
+test("白・青・緑でも練習専用の1枚を先読みし、赤が点くまで表情は出さない", async ({
+  page,
+}) => {
+  await watchPortraits(page);
+  for (const hint of [0, 1, 2] as const) {
+    await roll(page, 4, hint, "all", true);
+    await expect(page.locator("html")).toHaveAttribute("data-rehearsals", "1");
+    await pauseTake(page);
+    await throughSecond(page);
+    await page.keyboard.press("2");
+    await expect(page.locator(rail).nth(3)).toHaveAttribute(
+      "data-color",
+      hintColors[hint],
+    );
+    await expect(page.locator(".practice-reaction")).toHaveCount(0);
+  }
+});
+
+test("読み込みが遅い赤も従来の絵で演奏。途中で届いても割り込まず、次の回転と復元に残さない", async ({
+  page,
+}) => {
+  await watchPortraits(page);
+  let resume!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  const begun = page.waitForRequest("**/assets/rehearsal.jpg");
+  await page.route("**/assets/rehearsal.jpg", async (route) => {
+    await waiting;
+    await route.continue();
+  });
+  try {
+    await roll(page, 12, 3);
+    await begun;
+    await expect(page.locator("html")).not.toHaveAttribute(
+      "data-rehearsals",
+      /.+/,
+    );
+    await pauseTake(page);
+    await throughSecond(page);
+    await page.keyboard.press("2");
+    const shot = page.locator(take);
+    await expect(shot.locator(".practice-face")).toHaveCSS(
+      "background-image",
+      /\/assets\/frets[.]jpg/,
+    );
+    await expect(shot.locator(".practice-hand")).toHaveCount(1);
+    await expect(page.locator(".practice-reaction")).toHaveCount(0);
+    resume();
+    await expect(page.locator("html")).toHaveAttribute("data-rehearsals", "1");
+    await expect(shot).toHaveCount(1);
+    await expect(page.locator(".practice-reaction")).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator(rail).nth(3)).toHaveAttribute(
+      "data-color",
+      "red",
+    );
+    await expect(shot).toHaveCount(0);
+    await page.keyboard.press("Space");
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    await expect(shot).toHaveCount(0);
+  } finally {
+    resume();
+  }
+});
+test("表情の画像が壊れていても元の手元とエクセレントを保ち、次の回転を受け付ける", async ({
+  page,
+}) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await page.route("**/assets/rehearsal.jpg", (route) =>
+    route.fulfill({ contentType: "image/jpeg", body: "invalid" }),
+  );
+  const request = page.waitForResponse("**/assets/rehearsal.jpg");
+  await roll(page, 4, 3);
+  await (await request).finished();
+  await pauseTake(page);
+  await throughSecond(page);
+  await page.keyboard.press("2");
+  await expect(page.locator(".practice-reaction")).toHaveCount(0);
+  await expect(page.locator(".practice-hand .practice-crop")).toHaveCSS(
+    "background-image",
+    /\/assets\/practice[.]jpg/,
+  );
+  await expect(page.locator("#practiceResult")).toContainText("エクセレント");
+  await page.keyboard.press("Space");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(take)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
 for (const game of [7, 15]) {
   test(
     (game === 7 ? "ドラム" : "ギター") +
@@ -64,10 +354,7 @@ for (const game of [7, 15]) {
       for (const hint of [1, 2, 3] as const) {
         await roll(page, game, hint);
         // Hold only the short-lived shot; the cabinet, reels and score keep running.
-        await page.addStyleTag({
-          content:
-            ".practice-take,.practice-take *{animation-play-state:paused!important}",
-        });
+        await pauseTake(page);
         const board = page.locator("#practiceBoard");
         const box = await board.boundingBox();
         await throughSecond(page);

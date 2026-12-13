@@ -40,6 +40,41 @@ await test("同色の連続も角度を交替。両段を通じて寄りを深�
     assert(shots[6].lens <= 1.57);
   }
 });
+await test("表情カットは赤限定。前半の赤だけを後半の2回目に引き継ぎ、区切りは含めない", () => {
+  const reds = [3, 1, 0, 2, 0, 0, 3, 0] as const;
+  for (const row of [undefined, previous, reds]) {
+    for (const n of [1, 2, 3, 4, 5, 6, 7]) {
+      const lead: Hint[] = Array(n - 1).fill(2);
+      for (const lamp of [0, 1, 2] as const)
+        assert.equal(
+          practiceTake({ previous: row, marks: [...lead, lamp] })?.reaction,
+          undefined,
+        );
+      assert.deepEqual(
+        practiceTake({ previous: row, marks: [...lead, 3] })?.reaction,
+        { cue: row === reds ? "repeat" : "first", eyeX: row ? 71.15 : 30.4 },
+      );
+      if (lead.length) {
+        lead[0] = 3;
+        assert.deepEqual(
+          practiceTake({ previous: row, marks: [...lead, 3] })?.reaction,
+          { cue: "repeat", eyeX: row ? 71.15 : 30.4 },
+        );
+      }
+    }
+  }
+  const rows = {
+    marks: [3] as const,
+    previous: [0, 0, 0, 0, 0, 0, 0, 3] as const,
+  };
+  assert.equal(practiceTake(rows)?.reaction?.cue, "first");
+  for (const nextHint of [0, 1, 2, 3] as const) {
+    for (const route of ["skip", "short", "retry"]) {
+      const future = { ...rows, nextHint, route };
+      assert.deepEqual(practiceTake(future), practiceTake(rows));
+    }
+  }
+});
 await test("前半の行き先・当落・未停止の次の色に影響されず、公開済みの表示だけを読む", () => {
   const stable: PracticeRows = { marks: [0, 1, 0, 2, 3, 0, 2] };
   const expected = practiceTake(stable);
