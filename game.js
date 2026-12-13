@@ -1,3 +1,4 @@
+import { land } from "./reels.js";
 export const symbols = [
   "7-red",
   "bell",
@@ -42,6 +43,7 @@ export function initial() {
     mode: "normal",
     left: 0,
     centers: [2, 0, 1],
+    positions: [1, 1, 1],
     replay: false,
     pay: 0,
     spin: null,
@@ -348,9 +350,10 @@ function settle(s, spin) {
       break;
   }
 }
-export function stop(s, i) {
+export function stop(s, i, elapsed) {
   const spin = s.spin;
   if (!spin || ![0, 1, 2].includes(i) || spin.stopped.includes(i)) return false;
+  if (Number.isFinite(elapsed)) land(s, i, elapsed);
   s.centers[i] = spin.centers[i];
   spin.stopped.push(i);
   if (spin.stopped.length !== 3) return true;

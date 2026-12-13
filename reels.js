@@ -1,0 +1,35 @@
+// Symbol indices follow game.js. The strip runs downwards, so the next
+// symbol to cross the payline is the one preceding the current index.
+export const strips = [
+  [1, 2, 4, 5, 6, 1, 0, 6, 2, 1, 4, 5, 6, 1, 3, 4, 6, 2, 1, 7, 5],
+  [3, 0, 1, 4, 6, 5, 1, 2, 6, 6, 4, 1, 7, 2, 6, 5, 1, 4, 2, 1, 5],
+  [6, 1, 5, 4, 0, 1, 2, 2, 7, 1, 4, 6, 5, 1, 3, 2, 1, 6, 4, 5, 6],
+];
+export const period = 750;
+export const wrap = (n) => ((n % 21) + 21) % 21;
+function falseWin(centers) {
+  return centers.every((v) => v === centers[0]) || centers.join() === "5,2,5";
+}
+export function position(s, i) {
+  const last = s.positions?.[i];
+  return strips[i][last] === s.centers[i]
+    ? last
+    : strips[i].indexOf(s.centers[i]);
+}
+export function land(s, i, elapsed) {
+  const spin = s.spin;
+  const strip = strips[i];
+  const start = wrap(position(s, i) - Math.floor((elapsed * 21) / period));
+  for (let slide = 0; slide < 21; slide++) {
+    const index = wrap(start - slide);
+    const symbol = strip[index];
+    if (spin.role === "miss") {
+      const centers = spin.centers.slice();
+      centers[i] = symbol;
+      if (spin.stopped.length === 2 && falseWin(centers)) continue;
+      spin.centers[i] = symbol;
+    } else if (symbol !== spin.centers[i]) continue;
+    s.positions[i] = index;
+    return;
+  }
+}

@@ -1,3 +1,4 @@
+import { period, position, strips, wrap } from "./reels.js";
 import {
   syncSound,
   unlock,
@@ -61,17 +62,27 @@ const reels = stops.map((btn, i) => {
 });
 function drawReel(i, running) {
   const el = reels[i];
-  const id = running ? "spin" : String(s.centers[i]);
+  const pos = position(s, i);
+  const id = running ? "spin" : String(pos);
   if (el.dataset.id === id) return;
+  const justStopped = el.dataset.id === "spin" && !running;
   el.dataset.id = id;
   el.classList.toggle("spinning", running);
   const strip = document.createElement("div");
   strip.className = "strip";
-  for (let n = -1; n < (running ? 10 : 2); n++) {
+  if (running) {
+    el.started = performance.now();
+    strip.style.animationDuration = period + "ms";
+  }
+  if (justStopped) strip.classList.add("land");
+  for (let n = -1; n < (running ? 23 : 3); n++) {
     const img = new Image();
-    const index = (s.centers[i] + (i === 1 ? -n : n) + 8 * 2) % 8;
+    const index = strips[i][wrap(pos + n)];
     img.src = "./assets/reels/" + symbols[index] + ".png";
-    img.alt = Object.values(roles).find((r) => r[2] === index)[0];
+    img.alt =
+      running || n === 2
+        ? ""
+        : Object.values(roles).find((r) => r[2] === index)[0];
     strip.append(img);
   }
   el.replaceChildren(strip);
@@ -158,7 +169,8 @@ function play() {
   update();
 }
 function halt(i) {
-  if ($("panel").open || !stop(s, i)) return;
+  if ($("panel").open || !stop(s, i, performance.now() - reels[i].started))
+    return;
   if (!s.spin) {
     const clip = s.lastClip;
     syncSound(sound, s.mode);

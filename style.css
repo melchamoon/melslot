@@ -22,10 +22,8 @@ body:before {
   position: fixed;
   inset: 0;
   background:
-    linear-gradient(#0c0826a6, #09061bf2),
-    url(/assets/night.jpg) center/cover;
-  filter: blur(18px);
-  opacity: 0.52;
+    linear-gradient(#0c082626, #09061b38),
+    url(/assets/city.jpg) center/cover;
   pointer-events: none;
 }
 button {
@@ -81,6 +79,7 @@ header {
   padding: 0 3cqw;
   background: linear-gradient(#2e2654, #100e23);
   border-bottom: 1px solid #978db6;
+  box-shadow: inset 0 0 2cqw #73729b45;
 }
 header button,
 .deck button:not(#start) {
@@ -115,7 +114,7 @@ small,
   display: block;
   color: #cec8e9;
   font-weight: 700;
-  font-size: 2.65cqw;
+  font-size: 2.85cqw;
 }
 .stat b {
   font:
@@ -140,10 +139,11 @@ small,
 h1 {
   position: absolute;
   left: 4%;
-  top: 29%;
+  top: 24%;
   margin: 0;
-  font-size: 9.7cqw;
-  line-height: 1;
+  font-family: Dela, sans-serif;
+  font-size: 10.5cqw;
+  line-height: 0.98;
   color: #fff;
   letter-spacing: -0.12em;
   transform: rotate(-10deg) skew(-8deg);
@@ -337,16 +337,20 @@ em {
   height: 100%;
 }
 .spinning .strip {
-  animation: spin 0.27s linear infinite;
+  animation: spin 0.75s linear infinite;
   filter: blur(0.5cqw);
 }
 @keyframes spin {
   from {
-    transform: translateY(-266.6667%);
+    transform: translateY(-700%);
   }
 }
 .stops {
   height: 27cqw;
+  background:
+    radial-gradient(ellipse at 50% 0, #746fa63b, transparent 70%),
+    repeating-linear-gradient(120deg, #2f284c22 0 2px, transparent 2px 4px);
+  position: relative;
   padding: 0 9cqw;
 }
 .stops button {
@@ -393,7 +397,7 @@ button:active:enabled {
   border-radius: 3cqw;
   width: 20cqw;
   height: 15cqw;
-  font-size: 2.65cqw;
+  font-size: 2.85cqw;
   color: #cdc5e5;
   align-content: center;
   gap: 0.6cqw;
@@ -662,4 +666,80 @@ main:not([data-mode="normal"]) h1,
 #stage,
 #count {
   white-space: nowrap;
+}
+@font-face {
+  font-family: Dela;
+  src: url(/fonts/dela.woff2);
+  font-display: swap;
+  font-weight: 400 1000;
+}
+h1 {
+  filter: drop-shadow(0 0.7cqw 0 #930053) drop-shadow(0 0 0.3cqw white)
+    drop-shadow(0 0.8cqw 0.3cqw #240334);
+}
+h1 em {
+  font-family: Dela, sans-serif;
+  letter-spacing: 0.02em;
+}
+#start {
+  font-family: Dela, sans-serif;
+  font-size: 6.6cqw;
+}
+#event,
+.combo {
+  font-family: Dela, "Hiragino Kaku Gothic ProN", sans-serif;
+}
+.stops:before,
+.stops:after {
+  content: "";
+  position: absolute;
+  left: 1.4cqw;
+  top: 5cqw;
+  height: 17cqw;
+  width: 1.8cqw;
+  transform: skewY(-25deg);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 4%, #211635 4% 9%),
+    linear-gradient(#f752bc, #ac5dff, #25dbff);
+  filter: drop-shadow(0 0 0.7cqw #ac5dff);
+}
+.stops:after {
+  left: auto;
+  right: 1.4cqw;
+  transform: skewY(25deg);
+}
+.land {
+  animation: land 0.17s cubic-bezier(0.14, 0.7, 0.24, 1);
+}
+@keyframes land {
+  from {
+    transform: translateY(-24%);
+    filter: blur(0.5cqw);
+  }
+  55% {
+    transform: translateY(3%);
+  }
+  85% {
+    transform: translateY(-1%);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (max-aspect-ratio: 54/100) {
+  body {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  main {
+    border-radius: 4cqw;
+    width: min(
+      100vw,
+      calc(
+        (100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) *
+          0.532
+      )
+    );
+    box-shadow: 0 0 12px #09051c;
+  }
 }
