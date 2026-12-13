@@ -23,6 +23,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Check tracked assets and offline pack scripts
+        run: |
+          python3 -B tools/showcase/test_sources.py
+          python3 -B tools/showcase/menu/test_build.py
+          python3 -B tools/showcase/media/test_render.py
       - run: npm run check
       - name: Chrome E2E (1/2)
         run: npm run e2e -- --project=chrome --shard=1/2
