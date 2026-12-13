@@ -8,7 +8,7 @@ test("小役専用の発光・狙え表示はなく、全役で通常速度を�
     Math.random = () => 0.95;
   });
   await page.goto("/");
-  await page.click("#fast");
+
   await page.click("#menu");
   await page.selectOption("#moviesMode", "off");
   await page.click("#ok");
@@ -23,7 +23,7 @@ test("小役専用の発光・狙え表示はなく、全役で通常速度を�
     "strong",
   ]) {
     await forceNext(page, role);
-    await page.click("#start");
+    await page.click("#lowerPanel");
     await expect(page.locator("#accent")).toHaveCount(0);
     await expect(lcd).not.toContainText(
       /狙え|チェリー|スイカ|ベル|リプレイ|セッション目|BAR/,
@@ -57,14 +57,14 @@ test("ボーナスは指示なしで第三停止後に逆回転し、7が自動�
   page,
 }) => {
   await page.goto("/");
-  await page.click("#fast");
+
   for (const [flag, color] of [
     ["bonus", "red"],
     ["blue", "blue"],
     ["premium", "red"],
   ]) {
     await forceNext(page, flag);
-    await page.click("#start");
+    await page.click("#lowerPanel");
     for (const digit of ["3", "2"]) {
       await page.keyboard.press(digit);
       await expect(page.locator(".lcd")).not.toContainText("狙え");
@@ -89,10 +89,10 @@ test("CZ突入は単色の逆回転フラッシュ、ATでも虹色を出さな�
   page,
 }) => {
   await page.goto("/");
-  await page.click("#fast");
+
   for (const flag of ["cz", "at"]) {
     await forceNext(page, flag);
-    await page.click("#start");
+    await page.click("#lowerPanel");
     for (const key of "123") await page.keyboard.press(key);
     if (flag === "cz")
       await expect(page.locator(".frame.reverse.flash")).toBeVisible();
@@ -112,7 +112,7 @@ test("中段チェリーを強制し左下段のシャッターと当選時の�
   await page.selectOption("#moviesMode", "off");
   await page.click("#ok");
   await forceNext(page, "middleCherry");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   await page.keyboard.press("1");
   const left = page.locator("#reels .reel").first();
   await expect(left.locator(".cell").nth(1)).toHaveAttribute(

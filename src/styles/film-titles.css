@@ -1,0 +1,123 @@
+/* The preview and the cabinet share the same 16:9 title-safe area. */
+.filmTitle:not([hidden]) {
+  --ink: #280f23;
+  --edge: #c52843;
+  --light: #ffe573;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 0;
+  padding: 4cqw 0 3.4cqw;
+  color: #fff9da;
+  line-height: 1;
+  pointer-events: none;
+  background: linear-gradient(transparent, #0c0b2145 42%, #040c20a6);
+}
+.filmTitle:is([data-film="session"], [data-film="guitar"], [data-film="blue"]) {
+  --ink: #061632;
+  --edge: #0873bc;
+  --light: #7bfaff;
+}
+.filmTitle:is([data-film="duo"], [data-film="legend"]) {
+  --ink: #211541;
+  --edge: #8545d5;
+  --light: #ffcf7a;
+}
+.filmTitle:is(
+  [data-film="episode"],
+  [data-film="premium"],
+  [data-film="finale"]
+) {
+  --ink: #351934;
+  --edge: #bf6120;
+  --light: #ffe992;
+}
+.filmTitle b {
+  font:
+    1000 9cqw / 1.1 Dela,
+    "Hiragino Kaku Gothic ProN",
+    sans-serif;
+  display: block;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.45cqw var(--ink);
+  filter: drop-shadow(0 0.75cqw 0 var(--edge))
+    drop-shadow(0 0.7cqw 0.35cqw var(--ink));
+  transform: skew(-9deg);
+  animation: filmLetter 220ms cubic-bezier(0.18, 0.68, 0.35, 1.28);
+}
+.filmTitle span {
+  display: flex;
+  align-items: center;
+  gap: 1.8cqw;
+  margin-bottom: 1.2cqw;
+  font:
+    italic 1000 3.3cqw / 1 Arial,
+    sans-serif;
+  color: var(--light);
+  letter-spacing: 0.15em;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.82cqw var(--ink);
+  text-shadow: 0 0.4cqw 0.55cqw var(--ink);
+}
+.filmTitle span:before,
+.filmTitle span:after {
+  content: "";
+  width: 13cqw;
+  height: 0.4cqw;
+  background: linear-gradient(90deg, transparent, var(--light));
+  box-shadow: 0 0.32cqw 0.36cqw #04041970;
+}
+.filmTitle span:after {
+  transform: rotate(180deg);
+}
+/* The soloists play on the right half of their respective cuts. */
+.filmTitle:is([data-film="drum"], [data-film="guitar"]):not([hidden]) {
+  inset: 0 auto 0 2.6%;
+  width: 48%;
+  padding: 0;
+  justify-content: center;
+  background: none;
+}
+.filmTitle[data-film="drum"] b {
+  font-size: 8.5cqw;
+}
+.filmTitle[data-film="guitar"] b {
+  font-size: 6.8cqw;
+}
+.filmTitle[data-film="opening"] em {
+  font-style: normal;
+  color: #ffcf5f;
+}
+.filmTitle[data-film="opening"] b {
+  font-size: 8.8cqw;
+  letter-spacing: -0.065em;
+}
+.filmTitle[data-film="finale"] b {
+  letter-spacing: 0.08em;
+  transform: none;
+}
+.filmTitle:is([data-film="premium"], [data-film="countdown"]) b {
+  font-size: 8.2cqw;
+}
+.filmTitle.countIn:not([hidden]) {
+  inset: 0;
+  padding: 0;
+  justify-content: center;
+  background: none;
+}
+.filmTitle.countIn b {
+  font-size: 25cqw;
+  color: #ffec92;
+  filter: drop-shadow(0 1cqw 0 #b4263b) drop-shadow(0 0 2cqw #321727);
+}
+@keyframes filmLetter {
+  from {
+    opacity: 0;
+    scale: 1.18;
+    translate: 0 1.6cqw;
+  }
+}

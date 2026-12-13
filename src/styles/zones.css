@@ -2,12 +2,6 @@
 [data-zone="normal"][data-location="arcade"] .lcd {
   background-image: url(/assets/arcade.jpg);
 }
-[data-zone="normal"][data-location="practice"] .lcd {
-  background-image: url(/assets/practice.jpg);
-}
-[data-zone="normal"][data-location="frets"] .lcd {
-  background-image: url(/assets/frets.jpg);
-}
 [data-zone="normal"][data-location="duo"] .lcd {
   background-image: url(/assets/selection.jpg);
 }
@@ -17,6 +11,12 @@
 
 [data-zone="chance"] .lcd {
   background-image: url(/assets/backstage.jpg);
+}
+[data-zone="chance"][data-practice="8"] .lcd {
+  background-image: url(/assets/practice.jpg);
+}
+[data-zone="chance"][data-practice="16"] .lcd {
+  background-image: url(/assets/frets.jpg);
 }
 [data-zone="cz"] .lcd {
   background-image: url(/assets/session.jpg);

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { prepareCZ } from "../src/engine/session-cz.ts";
 import { lockCabinet } from "../src/release.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
 import { AutoPlay } from "../src/debug/auto.ts";
@@ -103,24 +104,78 @@ await test("オート停止で次回予定を破棄し、再開時は現在の�
   const s = initial();
   const auto = new AutoPlay();
   const pace = {
-    fast: false,
     lock: false,
     movie: false,
     recap: false,
-    waiting: true,
   };
   auto.begin(0, 10);
-  assert.equal(auto.delay(s, 1, pace, 0), undefined);
-  assert.equal(auto.delay(s, 1, { ...pace, waiting: false }, 700), 0);
+  assert.equal(auto.delay(s, 1, pace, 0), 320);
+  assert.equal(auto.delay(s, 1, pace, 700), 0);
   auto.stop();
   assert.equal(auto.nextAt, 0);
-  assert.equal(auto.delay(s, 1, { ...pace, waiting: false }, 800), undefined);
+  assert.equal(auto.delay(s, 1, pace, 800), undefined);
   auto.begin(7, 10);
   assert.equal(auto.target, 17);
+  assert.equal(auto.delay(s, 4, pace, 900), 80);
   s.games = 16;
   auto.result(s, "never");
   assert(auto.running);
   s.games++;
   auto.result(s, "never");
   assert(!auto.running);
+});
+
+const directCZ = {
+  kind: "extra",
+  game: 5,
+  result: "passed",
+  lock: "auto",
+  color: "auto",
+  actor: "auto",
+} as const;
+
+await test("詳細CZの途中で本番へ移すと投入と履歴を保持し、直前の通常・前兆・AT・特化に戻る", () => {
+  for (const flag of ["miss", "practice8", "at", "legend"] as const) {
+    const s = initial();
+    start(s, flag, () => 0.99);
+    for (const i of [1, 0, 2]) stop(s, i);
+    const settled = structuredClone(s);
+    prepareCZ(s, { ...directCZ, kind: flag === "miss" ? "extra" : "high" });
+    assert(start(s, "miss"));
+    stop(s, 0);
+    stop(s, 1);
+    assert(s.passed);
+    const saved = structuredClone(s);
+    lockCabinet(saved);
+    assert.deepEqual(saved, {
+      ...settled,
+      totalIn: settled.totalIn + 3,
+      coins: settled.coins - 3,
+      bet: true,
+    });
+    assert(start(saved, "", () => 0.99));
+    assert.equal(saved.totalIn, settled.totalIn + 3);
+    assert.equal(saved.coins, settled.coins - 3);
+  }
+});
+
+await test("CZ直行時にリプレイを失わず、CZ確定後には本番で巻き戻さない", () => {
+  const s = initial();
+  start(s, "replay");
+  for (const i of [0, 1, 2]) stop(s, i);
+  const before = structuredClone(s);
+  prepareCZ(s, directCZ);
+  assert(start(s, "", () => 0.99));
+  assert(s.spin?.forced);
+  stop(s, 1);
+  const unfinished = structuredClone(s);
+  lockCabinet(unfinished);
+  assert.deepEqual(unfinished, before);
+  stop(s, 2);
+  stop(s, 0);
+  assert.equal(s.mode, "extra");
+  assert(s.passed);
+  const settled = structuredClone(s);
+  lockCabinet(s);
+  assert.deepEqual(s, settled);
 });

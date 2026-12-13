@@ -1,4 +1,5 @@
 import { element } from "./dom.ts";
+import { followFilm } from "./film-titles.ts";
 import type { Flag, GameState } from "./engine/types.ts";
 import { asset } from "./files.ts";
 
@@ -17,9 +18,12 @@ export function showDemo(s: GameState, force: Flag | "") {
   const screen = element(".lcd");
   const cancel = new AbortController();
   let video: HTMLVideoElement | null;
+  let stopFollowing: ReturnType<typeof followFilm> = null;
   const cleanup = () => {
     cancel.abort();
     clearTimeout(timer);
+    stopFollowing?.();
+    stopFollowing = null;
     if (video) {
       video.pause();
       video.removeAttribute("src");
@@ -43,6 +47,7 @@ export function showDemo(s: GameState, force: Flag | "") {
     };
     video.onerror = video.onended = cleanup;
     screen.append(video);
+    stopFollowing = followFilm(video, "opening");
     video.play().catch(cleanup);
   }, 15000);
   for (const type of [

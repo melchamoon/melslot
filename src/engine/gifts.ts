@@ -1,0 +1,175 @@
+import type { GameState, Gift, Points, Random, Role, Skill } from "./types.ts";
+import { baseSkills, level } from "./rush.ts";
+
+export function resetGifts(s: GameState) {
+  s.boxes = [];
+  s.accel = 0;
+  s.accelLeft = 0;
+}
+export function beginRewards(s: GameState) {
+  resetGifts(s);
+  s.skills = baseSkills();
+  s.doubleNext = false;
+  switch (s.bonusType) {
+    case "bonus":
+      s.accel = 1;
+      break;
+    case "episode":
+    case "blue":
+    case "premium":
+      s.accel = s.bonusType === "premium" ? 2 : 1;
+      s.accelLeft = 5;
+      break;
+  }
+}
+
+function drawSkill(s: GameState, rng: Random): Skill {
+  if (rng() < 0.1) return { kind: "double" };
+  const eligible = [0, 1, 2, 3].filter((part) => level(s, part) < 2);
+  if (!eligible.length) return { kind: "double" };
+  const part = eligible[Math.floor(rng() * eligible.length)];
+  return { kind: "lamp", part, level: rng() < 0.2 ? 2 : 1 };
+}
+export function prologueSkill(s: GameState, role: Role, rng: Random) {
+  if (
+    role === "strong" ||
+    (["cherry", "melon", "chance"].includes(role) && rng() < 0.5)
+  )
+    return drawSkill(s, rng);
+  return undefined;
+}
+export function applySkill(s: GameState, skill: Skill): Skill {
+  if (skill.kind === "double" || level(s, skill.part) === 2) {
+    s.doubleNext = true;
+    s.message = "次の曲はデュエット！";
+    return { kind: "double" };
+  }
+  const lv = skill.level === 2 || level(s, skill.part) === 1 ? 2 : 1;
+  s.skills[skill.part] = lv;
+  s.message = lv === 2 ? "スキル V！" : "スキルアップ！";
+  return { ...skill, level: lv };
+}
+
+// Each row lists the inclusive lower bounds of payout tiers, in ascending
+// order of the roll. All draws happen before a player can stop a reel.
+type Table = readonly (readonly [number, number])[];
+const fruit = [
+  [
+    [0, 30],
+    [0.793, 50],
+    [0.961, 100],
+    [0.996, 200],
+  ],
+  [
+    [0, 50],
+    [0.945, 100],
+    [0.992, 200],
+  ],
+  [
+    [0, 100],
+    [0.965, 200],
+  ],
+] as const;
+const strong = [
+  [
+    [0, 100],
+    [0.922, 200],
+    [0.961, 300],
+  ],
+  [
+    [0, 150],
+    [0.882, 200],
+    [0.941, 300],
+  ],
+  [
+    [0, 200],
+    [0.781, 300],
+  ],
+] as const;
+const riff = [
+  [
+    [0, 50],
+    [0.445, 100],
+    [0.89, 200],
+    [0.98, 300],
+  ],
+  [
+    [0, 20],
+    [0.773, 30],
+    [0.91, 50],
+    [0.973, 200],
+    [0.996, 300],
+  ],
+  [
+    [0, 50],
+    [0.715, 100],
+    [0.875, 200],
+    [0.98, 300],
+  ],
+] as const;
+const bell = [
+  [[0, 5]],
+  [
+    [0, 5],
+    [0.703, 10],
+  ],
+  [
+    [0, 20],
+    [0.617, 30],
+  ],
+] as const;
+function pick(row: Table, r: number) {
+  return row.findLast(([start]) => r >= start)![1];
+}
+export function gainFor(role: Role, speed: GameState["accel"], rng: Random) {
+  if (role === "cherry" || role === "melon") return pick(fruit[speed], rng());
+  if (role === "strong") return pick(strong[speed], rng());
+  if (role === "replay" && !speed) return 10;
+  if (role === "chance" || role === "replay") return pick(riff[speed], rng());
+  if (role === "bell") return speed ? pick(bell[speed], rng()) : 5;
+  return 0;
+}
+function drawGift(s: GameState, n: number, rng: Random): Gift {
+  if (n === 10) return { tone: "max", reward: "max" };
+  if (s.upper && rng() < 0.08)
+    return { tone: "special", reward: rng() < 0.897 ? "max" : null };
+  const red = n % 3 === 0;
+  return {
+    tone: red ? "red" : "white",
+    reward: red || rng() < 0.33 ? drawSkill(s, rng) : null,
+  };
+}
+export function pointDraw(s: GameState, role: Role, rng: Random): Points {
+  if (s.points >= 1000 || role === "middleCherry")
+    return { gain: 0, gifts: [] };
+  const gain = gainFor(role, s.accel, rng);
+  const from = Math.floor(s.points / 100);
+  const to = Math.min(10, Math.floor((s.points + gain) / 100));
+  const gifts = [];
+  for (let n = from + 1; n <= to; n++) gifts.push(drawGift(s, n, rng));
+  const accelerate = role === "chance" && s.accel < 2 && rng() < 0.125;
+  return { gain, gifts, accelerate };
+}
+export function awardPoints(s: GameState, points: Points) {
+  if (s.accelLeft && !--s.accelLeft) s.accel = s.bonusType === "bonus" ? 1 : 0;
+  if (points.accelerate) {
+    s.accel = s.accel ? 2 : 1;
+    s.accelLeft = Math.max(s.accelLeft, 3);
+  }
+  if (s.points >= 1000) return;
+  s.points = Math.min(1000, s.points + points.gain);
+  s.boxes.push(...points.gifts);
+  if (points.gifts.length) s.message = "ギフト ＋" + points.gifts.length;
+  if (s.points === 1000)
+    s.message = s.upper ? "再セット獲得！" : "上位CZ獲得！";
+}
+// An opened row stays on screen until the next lever. No extra wager,
+// timer, tap or random draw is needed after the last payout.
+export function openGifts(s: GameState) {
+  s.accel = 0;
+  s.accelLeft = 0;
+  for (const box of s.boxes) {
+    if (box.reward === "max") s.points = 1000;
+    else if (box.reward) box.reward = applySkill(s, box.reward);
+  }
+}

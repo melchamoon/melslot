@@ -55,7 +55,7 @@ dialog #content #opening {
    switches to the top of the LCD when a title takes the lower third. */
 #filmLine:not([hidden]):not(:empty) {
   position: absolute;
-  z-index: 5;
+  z-index: 7;
   inset: auto 0 2.4cqw;
   width: fit-content;
   max-width: 96%;

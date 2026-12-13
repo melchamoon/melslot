@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 
 // Keep the actual clock, decoder, note scheduling and volume automation.
@@ -34,3 +35,10 @@ export const test = base.extend({
   },
 });
 export { expect };
+
+// Create an untouched game through the UI before editing a test fixture.
+// Both clicks are muted by the context fixture and restore the initial setting.
+export async function createSave(page: Page) {
+  await page.click("#sound");
+  await page.click("#sound");
+}

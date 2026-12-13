@@ -41,7 +41,7 @@ button:active:enabled {
   filter: brightness(0.84);
 }
 /* Only physical keys on the cabinet travel when pressed. */
-:where(.deck, .stops) button:active:enabled {
+.stops button:active:enabled {
   transform: translateY(0.6cqw);
 }
 .close-button {
@@ -86,8 +86,8 @@ main {
   position: relative;
   isolation: isolate;
   container-type: inline-size;
-  width: min(100vw, 52svh, 510px);
-  width: min(100vw, calc((100dvh - var(--safe)) * 0.52), 510px);
+  width: min(100vw, 57.5svh, 510px);
+  width: min(100vw, calc((100dvh - var(--safe)) * 0.575), 510px);
   border-radius: min(2.5vw, 14px);
   background: linear-gradient(
     90deg,
@@ -159,7 +159,6 @@ main:after {
 /* A single panel of counters sits outside the illustrated screen. */
 header,
 .meter,
-.deck,
 .stops,
 .console {
   display: flex;

@@ -10,7 +10,7 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   await expect(page.locator("#subtitles")).toHaveValue("on");
   await page.click("#ok");
   await forceNext(page, "episode");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   const line = page.locator("#filmLine");
   await expect(line).toBeVisible();
@@ -25,7 +25,7 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   await expect(line).toBeVisible();
   await page.click("#sound");
   await expect(line).toBeVisible();
-  await page.click("#start");
+  await page.click("#lowerPanel");
   await expect(line).toBeEmpty();
   await expect(page.locator("#count")).toContainText("300");
   await page.click("#menu");
@@ -50,7 +50,7 @@ test("プレミアの掛け合いは音を出して遊ぶときも字幕を常�
   await page.click("#ok");
   await forceNext(page, "legend");
   await page.reload();
-  await page.click("#start");
+  await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   const line = page.locator("#filmLine");
   await expect(line).toBeVisible();

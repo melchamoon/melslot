@@ -6,7 +6,7 @@ test("設定変更・復元後に差枚グラフと設定別の実測値を確�
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await page.click("#fast");
+
   for (const [setting, role] of [
     [1, "replay"],
     [3, "common"],

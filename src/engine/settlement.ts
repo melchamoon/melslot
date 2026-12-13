@@ -1,5 +1,4 @@
 import type {
-  Role,
   Bonus,
   Instrument,
   Clip,
@@ -9,7 +8,9 @@ import type {
   GameState,
 } from "./types.ts";
 import { currentLegend, startLegend, legendGain } from "./legend.ts";
+import { inPractice } from "./practice.ts";
 import { settleNormal } from "./normal.ts";
+import { settleSession } from "./session-cz.ts";
 import {
   openLive,
   closeLive,
@@ -17,14 +18,15 @@ import {
   readyForFinale,
 } from "./results.ts";
 import { total } from "./attack.ts";
-import { baseSkills, settleHold, awardPoints } from "./rush.ts";
+import { baseSkills, settleHold } from "./rush.ts";
+import {
+  applySkill,
+  beginRewards,
+  openGifts,
+  awardPoints,
+  resetGifts,
+} from "./gifts.ts";
 import { roles, amounts, isBonus } from "./rules.ts";
-const rare: Partial<Record<Role, number>> = {
-  strong: 1,
-  chance: 0.62,
-  cherry: 0.46,
-  melon: 0.46,
-};
 function log(s: GameState, label: string) {
   s.history.unshift({ g: s.games, label, diff: s.coins - 500 - s.loan });
   if (s.history.length > 30) s.history.pop();
@@ -40,6 +42,8 @@ function beginCZ(s: GameState, type: Party) {
   s.phase = "";
   s.high = type === "high";
   s.passed = type === "extra" && s.upperTicket;
+  s.czAnnounced = false;
+  s.czActor = "";
   s.upperTicket = false;
   if (type === "extra") {
     if (!s.live && (s.mode === "normal" || s.mode === "cz")) {
@@ -62,6 +66,7 @@ function beginCZ(s: GameState, type: Party) {
 }
 function beginAT(s: GameState, track: Instrument, upper = false) {
   openLive(s);
+  resetGifts(s);
   s.upperTicket = false;
   s.at++;
   s.since = 0;
@@ -103,11 +108,11 @@ function beginBonus(
     s.resume = 50;
   } else if (s.phase === "st") s.resume = 10;
   else if (s.mode === "rush") s.resume = s.left - 1;
-  s.doubleNext = false;
   s.hits++;
   s.chain++;
   s.mode = "bonus";
   s.bonusType = event;
+  beginRewards(s);
   s.attack = attack ?? null;
   s.left = attack ? total(attack) : amounts[event];
   if (attack?.kind === "countdown")
@@ -126,6 +131,9 @@ function beginBonus(
 }
 function finishAT(s: GameState) {
   s.upperTicket = false;
+  s.skills = baseSkills();
+  s.doubleNext = false;
+  resetGifts(s);
   closeLive(s);
   s.since = 0;
   s.returning = s.upper;
@@ -140,11 +148,7 @@ function finishAT(s: GameState) {
   log(s, (s.chain ? s.chain + "連　" : "") + "払出 " + s.earned + "枚");
 }
 function advanceRush(s: GameState) {
-  if (
-    s.phase !== "intro" &&
-    s.points >= 1000 &&
-    (s.phase === "st" || !s.left)
-  ) {
+  if (s.points >= 1000 && (s.phase === "st" || !s.left)) {
     if (!s.upper) return beginCZ(s, "extra");
     s.points -= 1000;
     s.phase = "main";
@@ -169,6 +173,8 @@ function playFinale(
   if (!s.upper) s.top++;
   if (!s.live) throw new Error("Missing live at finale");
   s.live.anchor = qualifyingNet(s);
+  resetGifts(s);
+  s.upperTicket = false;
   s.upper = true;
   s.skills = baseSkills();
   s.hold = null;
@@ -192,6 +198,8 @@ function playFinale(
 }
 export function settle(s: GameState, spin: Spin) {
   const { event, role, track } = spin;
+  const songCleared =
+    s.mode === "normal" && s.cue && !inPractice(s.cue) && s.cue.left === 1;
   const nav = spin.nav;
   const mistake = nav && spin.stopped.some((n, i) => n !== nav[i]);
   const nominal = roles[role][1];
@@ -218,6 +226,7 @@ export function settle(s: GameState, spin: Spin) {
   }
   if (s.mode === "rush" && settleHold(s, spin.rush)) return;
   if (event && event !== "pass") {
+    resetGifts(s);
     s.stamps = null;
     s.cue = null;
     s.legend = null;
@@ -261,37 +270,50 @@ export function settle(s: GameState, spin: Spin) {
     return;
   }
   if (event === "prelude" || event === "stamp" || event === "boost") {
+    if (!spin.cue || s.mode !== "normal") {
+      s.since = 0;
+      s.ceiling = 850;
+    }
     s.mode = "normal";
-    s.since = 0;
-    s.ceiling = 850;
     s.returning = false;
-    s.boost = event === "boost" ? 35 : 0;
+    s.boost = event === "boost" ? (spin.boost ?? 32) : 0;
     s.secret = false;
     s.live = null;
     s.left = 0;
     s.phase = "";
     s.upper = false;
     s.stamps = event === "stamp" ? 0 : null;
-    s.cue = event === "prelude" ? { track: "duo", left: 3, prize: "cz" } : null;
-    if (s.cue) s.lastClip = s.cue.track;
+    s.cue =
+      event === "prelude"
+        ? (spin.cue ?? { track: "duo", left: 3, prize: "cz" })
+        : null;
+    if (s.cue && !inPractice(s.cue) && s.cue.left === 3)
+      s.lastClip = s.cue.track;
     s.message =
       event === "boost"
-        ? "変換高確！"
+        ? ""
         : event === "prelude"
-          ? "セッション予告！"
+          ? s.cue && inPractice(s.cue)
+            ? ""
+            : "楽曲チャレンジ！"
           : "スタンプ開始！";
     return;
   }
   if (s.mode === "normal" && !event) settleNormal(s, spin);
-  if (event === "cz" || event === "high" || event === "extra")
-    return beginCZ(s, event);
+  if (event === "cz" || event === "high" || event === "extra") {
+    beginCZ(s, event);
+    if (songCleared && event !== "extra")
+      s.message =
+        event === "high" ? "CLEAR！　超セッション" : "CLEAR！　CZ突入";
+    return;
+  }
   if (event === "at" || event === "top")
     return beginAT(s, track, event === "top" || s.returning);
   if (isBonus(event)) return beginBonus(s, event, track, spin.attack);
   switch (s.mode) {
     case "extra":
     case "cz":
-      if (event === "pass") s.passed = true;
+      settleSession(s, spin);
       if (
         --s.left === 0 ||
         (s.mode === "cz" && s.since >= (s.ceiling ?? 850))
@@ -303,7 +325,13 @@ export function settle(s: GameState, spin: Spin) {
           s.mode = "rush";
           s.phase = "main";
           s.left = 50;
-          return announce(s, "live", "上位ライブRUSH！");
+          return announce(
+            s,
+            "live",
+            spin.session?.reveal === "revive"
+              ? "復活！　上位ライブへ"
+              : "上位ライブRUSH！",
+          );
         }
         if (s.passed || s.since >= (s.ceiling ?? 850))
           return beginAT(s, track, s.returning);
@@ -311,21 +339,16 @@ export function settle(s: GameState, spin: Spin) {
         s.mode = "normal";
         s.message = "リハーサルへ";
         s.retry = true;
-      } else if (s.passed && rare[role]) s.message = "PERFECT！";
+      }
       break;
     case "bonus":
       s.left -= nominal;
-      if (s.bonusType !== "opening") {
-        awardPoints(
-          s,
-          spin.points ?? {
-            gain: rare[role] ? 30 : s.replay ? 10 : 5,
-            gifts: [],
-          },
-        );
-      }
+      if (s.bonusType === "opening") {
+        if (spin.openingSkill) applySkill(s, spin.openingSkill);
+      } else if (spin.points) awardPoints(s, spin.points);
       if (s.left <= 0) {
         if (readyForFinale(s)) return playFinale(s, track, spin.afterFinale);
+        openGifts(s);
         s.mode = "rush";
         s.left = s.resume;
         if (s.bonusType === "opening") s.message = "演奏スタート！";

@@ -15,10 +15,8 @@ export const symbolNames = [
 ];
 
 export function symbolSource(id: number) {
-  if (id === 5) return asset("assets/reels/bar.svg");
-  if (id === 6) return asset("assets/reels/replay.svg");
   const name = symbols[id];
-  const svg = name === "cafe" || name === "tower" || name === "bloom";
+  const svg = ["bar", "replay", "cafe", "tower", "bloom"].includes(name);
   return asset("assets/reels/" + name + (svg ? ".svg" : ".png"));
 }
 

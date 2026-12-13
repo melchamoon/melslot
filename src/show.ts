@@ -1,14 +1,15 @@
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { showDrive } from "./drive.ts";
+import { showGifts, lampImage } from "./gift-view.ts";
 import { gameZone } from "./engine/zone.ts";
 import { soundtrack } from "./audio.ts";
 import { tracks } from "./tracks.ts";
 import { latest } from "./engine/results.ts";
 import { level, parts } from "./engine/rush.ts";
-import { symbolSource } from "./symbols.ts";
 import { asset } from "./files.ts";
 import { playLine } from "./play-lines.ts";
+import { displayPractice } from "./practice-scene.ts";
 import { place, hasUnread } from "./story.ts";
 const screen = element(".lcd");
 const cabinet = element("main");
@@ -16,14 +17,14 @@ const lamps = [...screen.querySelectorAll<HTMLElement>("[data-part]")];
 const meter = $("points");
 const hold = $("hold");
 for (let i = 0; i < 4; i++) {
-  const image = new Image();
-  image.src = symbolSource([6, 2, 4, 7][i]);
-  image.alt = "";
-  lamps[i].replaceChildren(image);
+  lamps[i].replaceChildren(lampImage(i));
 }
 function showRush(s: GameState) {
   const active = !s.legend && ["rush", "bonus"].includes(s.mode);
-  $("skills").hidden = !active;
+  const collecting =
+    s.mode === "bonus" && s.bonusType !== "opening" && !s.legend;
+  showGifts(s, collecting);
+  $("skills").hidden = !active || collecting;
   meter.hidden = !active;
   hold.hidden = !s.hold;
   if (!active) return;
@@ -32,13 +33,22 @@ function showRush(s: GameState) {
   for (let i = 0; i < lamps.length; i++) {
     const value = i < 4 ? level(s, i) : s.doubleNext ? 2 : 0;
     const el = lamps[i];
+    el.classList.toggle("sustained", s.hold?.part === i);
     if (el.dataset.level !== String(value)) {
       el.dataset.level = String(value);
-      el.title = i < 4 ? parts[i] + " Lv." + value : "次回ダブル以上";
-      el.setAttribute("aria-label", el.title);
+      const label =
+        i < 4
+          ? parts[i] + " Lv." + value
+          : s.doubleNext
+            ? "次回ダブル以上"
+            : "ダブル消灯";
+      el.setAttribute("aria-label", label);
     }
   }
-  if (s.hold) hold.textContent = "HOLD  ×" + s.hold.left;
+  if (s.hold) {
+    hold.textContent = "HOLD  ×" + s.hold.left;
+    hold.dataset.left = String(s.hold.left);
+  }
 }
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 function showAttack(s: GameState) {
@@ -98,10 +108,14 @@ export function setScene(s: GameState) {
   showRush(s);
   cabinet.dataset.track = s.track;
   cabinet.dataset.upper = String(s.upper);
-  cabinet.dataset.cue = s.cue?.track || "";
+  displayPractice(cabinet, s);
+  cabinet.dataset.cue =
+    cabinet.dataset.practice === "song" ? s.cue?.track || "" : "";
   const stamp = $("stamp");
   stamp.textContent =
-    s.mode === "normal" && s.stamps !== null ? "♪ " + s.stamps + " / 12" : "";
+    s.mode === "normal" && !s.cue && s.stamps !== null
+      ? "♪ " + s.stamps + " / 12"
+      : "";
   const location = place(s);
   cabinet.dataset.location = s.mode === "normal" ? location : "";
   $("menu").classList.toggle("unread", hasUnread(s));
@@ -115,7 +129,8 @@ export function setScene(s: GameState) {
       ? s.chain + "連　" + s.points + " pt"
       : "";
   const result = $("event");
-  if (result.textContent !== s.message) result.textContent = s.message;
+  const message = s.cue ? "" : s.message;
+  if (result.textContent !== message) result.textContent = message;
   result.classList.toggle("small", !!s.pay || s.replay);
 }
 
@@ -126,9 +141,16 @@ function showPhrase(s: GameState) {
   if (!length) return;
   phrase.dataset.difficulty =
     length === 10 ? "extra" : s.high ? "high" : "normal";
+  const won = s.passed && s.czAnnounced;
+  phrase.classList.toggle("won", won);
   phrase.setAttribute(
     "aria-label",
-    "全" + length + "小節のうち" + (length - s.left) + "小節クリア",
+    "全" +
+      length +
+      "小節のうち" +
+      (length - s.left) +
+      "小節終了" +
+      (won ? "、ライブ出演決定" : ""),
   );
   if (phrase.children.length !== length) {
     phrase.replaceChildren();
@@ -193,13 +215,11 @@ function showRecap(s: GameState) {
   const text =
     retry || !run
       ? "また、あの曲から始めよう。"
-      : run.longest >= 10
-        ? "MAX COMBO　" + run.longest
-        : tier === 2
-          ? "今日の音、きっと忘れない！"
-          : tier === 1
-            ? "今日のベストショットだね！"
-            : "雨、あがりそうだよ。";
+      : tier === 2
+        ? "今日の音、きっと忘れない！"
+        : tier === 1
+          ? "今日のベストショットだね！"
+          : "雨、あがりそうだよ。";
   set("tourLine", text);
   recap.classList.toggle("record", !!run?.best && s.at > 1);
 }

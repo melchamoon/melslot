@@ -24,11 +24,11 @@ test("設定内でジャンプ・各20コマの配列を表示し、動画ボタ
   await expect(page.locator("#music")).toBeInViewport();
   await page.click("#ok");
   await openDebug(page, "draw");
-  await page.click('[data-demo="legend"]');
+  await forceNext(page, "legend");
   await expect(panel).not.toBeVisible();
   await expect(page.locator("#queued")).toContainText("DUAL DRIVE");
   await page.reload();
-  await page.click("#start");
+  await page.click("#lowerPanel");
   await expect(page.locator("#queued")).toBeEmpty();
   await page.keyboard.press("2");
   await page.click("#menu");
@@ -47,7 +47,7 @@ test("設定内でジャンプ・各20コマの配列を表示し、動画ボタ
   await page.keyboard.press("3");
   await expect(page.locator(".lcd>video")).toHaveAttribute("src", /legend.mp4/);
 });
-test("ウェイト解除時だけ4倍速で回し、指定した10Gで自動停止する", async ({
+test("設定を復元し、4倍速で指定した10Gを消化して自動停止する", async ({
   page,
 }) => {
   await page.addInitScript(() => (Math.random = () => 0.94));
@@ -60,8 +60,6 @@ test("ウェイト解除時だけ4倍速で回し、指定した10Gで自動停�
   await page.selectOption("#autoLimit", "10");
   await page.reload();
   await toggleAuto(page);
-  await expect(page.locator("#auto i")).not.toHaveText("×4");
-  await page.click("#fast");
   await expect(page.locator("#auto i")).toHaveText("×4");
   await expect(page.locator("#games")).toHaveText("10", { timeout: 8000 });
   await page.waitForTimeout(600);

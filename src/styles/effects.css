@@ -15,32 +15,16 @@
   font-weight: 900;
   letter-spacing: 0.07em;
 }
-#boost b {
-  font: italic 1000 3.4cqw Arial;
-  color: #fff;
-  letter-spacing: 0;
-}
-#returnLight:not(:empty) {
-  position: absolute;
-  bottom: 10.8cqw;
-  right: 0;
-  padding: 0.45cqw 2cqw;
-  font-weight: 900;
-  font-size: 2.9cqw;
-  color: #ffe881;
-  border-bottom: 1px solid #ffbe29;
-  background: #210628dc;
-  text-shadow: 0 0 4px #e0530d;
-}
-.lcd:has(#returnLight:not(:empty)) .lyric:not(:empty) {
-  bottom: 17cqw;
-}
-.lcd:has(#recap:not([hidden])) #returnLight,
-.lcd:has(#boost:not([hidden])) .combo {
-  display: none;
+#phrase.won:not([hidden]):after {
+  content: "V";
+  color: #ffdc56;
+  font:
+    italic 1000 4.3cqw/3.6cqw Arial,
+    sans-serif;
+  padding-inline: 0.3cqw;
+  text-shadow: 0 0 1cqw #ff8f10;
 }
 #lock:not([hidden]) {
-  --energy: #00b7ff;
   position: absolute;
   inset: 0;
   z-index: 3;
@@ -78,11 +62,32 @@
     0.4cqw 0.6cqw 0 #160628,
     0 0 2cqw var(--energy);
 }
-#lock[data-stage="2"] {
-  --energy: #01d995;
+[data-lock-color="white"] {
+  --energy: #eaf5ff;
+}
+[data-lock-color="blue"] {
+  --energy: #008bff;
+}
+[data-lock-color="green"] {
+  --energy: #00d68e;
+}
+[data-lock-color="red"] {
+  --energy: #ff163d;
+}
+#lock small:not(:empty) {
+  position: relative;
+  z-index: 1;
+  transform: translate(-12cqw, 0.1cqw) rotate(-6deg);
+  border-inline-start: 1cqw solid var(--energy);
+  padding: 0.35cqw 2.4cqw;
+  font-size: 3.9cqw;
+  font-weight: 900;
+  white-space: nowrap;
+  background: #100c25ed;
+  color: white;
+  text-shadow: none;
 }
 #lock[data-stage="3"] {
-  --energy: #ff1641;
   box-shadow: inset 0 0 6cqw #ff1b64;
 }
 #lock[data-stage="3"] b {
@@ -94,6 +99,16 @@
     #ff4729,
     #bd0a21,
     #9b183900
+  );
+}
+#lock[data-encore] b {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #a40822,
+    #ff8707,
+    #a40822,
+    transparent
   );
 }
 #lock span {
@@ -117,7 +132,7 @@
     0 0 2cqw var(--energy),
     inset 0 0 1cqw var(--energy);
 }
-.lcd:has(#lock:not([hidden])) :is(.lyric, #judge, #event) {
+.lcd:has(#lock:not([hidden])) :is(.lyric, #event) {
   visibility: hidden;
 }
 #reels.brake .spinning .strip {
@@ -127,7 +142,7 @@
 #reels.brake {
   box-shadow:
     0 0 3cqw #fff,
-    0 0 8cqw #5268ff;
+    0 0 8cqw var(--energy);
 }
 #reels.brake:after {
   content: "";
@@ -135,7 +150,8 @@
   pointer-events: none;
   inset: 0;
   border: 0;
-  background: linear-gradient(90deg, #8e9afead, #ffffff23, #3193ffad);
+  opacity: 0.64;
+  background: linear-gradient(90deg, var(--energy), #ffffff23, var(--energy));
 }
 @media (prefers-reduced-motion: no-preference) {
   #lock[data-stage="1"] b {
@@ -146,6 +162,18 @@
   }
   #lock[data-stage="3"] b {
     animation: hit3 0.35s ease-out;
+  }
+  #lock[data-encore] {
+    animation: encore 0.48s ease-out;
+  }
+}
+@keyframes encore {
+  from {
+    background-color: #09051f;
+    filter: brightness(0.3);
+  }
+  42% {
+    filter: brightness(2);
   }
 }
 @keyframes hit1 {

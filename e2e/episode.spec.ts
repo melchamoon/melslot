@@ -10,7 +10,7 @@ test("金色のリザルトで2人の掛け合いを映像に合わせ、図鑑�
   await page.addInitScript(listenForAudio);
   await page.goto("/");
   await forceNext(page, "episode");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   const screen = page.locator(".lcd > video");
   await expect(screen).toHaveAttribute("src", /episode\.mp4$/);

@@ -1,10 +1,11 @@
 import type { Clip, GameState } from "./engine/types.ts";
+import { challenges } from "./engine/practice.ts";
 // Unlock only the clip selected at the end of a completed spin.
 // Two state transitions in the same game may share an announcement.
 export const clips = {
-  drum: ["ドラムソロ", "ドラムの予告に突入"],
-  guitar: ["ギターソロ", "ギターの予告に突入"],
-  duo: ["デュエット", "2人の予告に突入"],
+  drum: [challenges.drum[0], "ドラムの楽曲に挑戦"],
+  guitar: [challenges.guitar[0], "ギターの楽曲に挑戦"],
+  duo: [challenges.duo[0], "二人の楽曲に挑戦"],
   session: ["セッション", "CZに突入"],
   live: ["ライブ開幕", "ライブRUSHに突入"],
   bonus: ["フルコンボ", "赤7の100枚に当選"],

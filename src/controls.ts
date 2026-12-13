@@ -1,77 +1,41 @@
 import { $ } from "./dom.ts";
 import type { Action } from "./dom.ts";
 import type { Spin, GameState } from "./engine/types.ts";
-// Clock corrections and saves moved between devices must never put the
-// player into a wait longer than a regular lever cycle.
-export function waitLeft(
-  started: number | undefined,
-  fast: boolean,
-  now = Date.now(),
-) {
-  if (
-    fast ||
-    started === undefined ||
-    !Number.isFinite(started) ||
-    started > now
-  )
-    return 0;
-  return Math.max(0, 4100 - (now - started));
-}
 
-// The central button follows one deterministic priority order. Its label,
-// pointer handler and Space shortcut share the same decision.
+// Both physical controls and the Space key use the same nav order.
 export function nextReel(spin: Spin) {
   return (spin.nav || [0, 1, 2]).find((i) => !spin.stopped.includes(i));
 }
 export function buttonAction(
   s: GameState,
-  { auto, waiting, movie }: { auto: boolean; waiting: boolean; movie: boolean },
+  { auto, movie }: { auto: boolean; movie: boolean },
 ) {
   if (movie) return "skip";
   if (s.spin) return "stop";
   if (s.attack) return "push";
   if (!s.bet && !s.replay && s.coins < 3) return "credit";
   if (s.manualBet && !s.bet && !s.replay && !auto) return "bet";
-  if (waiting) return "wait";
   if (s.manualBet && !auto) return "lever";
   return s.replay ? "replay" : "start";
 }
 const labels = {
-  skip: "SKIP",
-  stop: "STOP",
+  skip: "演出をスキップ",
+  stop: "リール停止",
   push: "PUSH",
   bet: "MAX BET",
-  lever: "LEVER",
-  start: "START",
-  replay: "REPLAY",
-  credit: "借りる",
+  lever: "回転開始",
+  start: "回転開始",
+  replay: "リプレイ",
+  credit: "メダルを借りる",
 };
-export function paintControls(
-  action: ReturnType<typeof buttonAction>,
-  delay: number,
-  queued: boolean,
-) {
-  const button = $("start");
-  button.dataset.action = action;
-  button.classList.toggle("push", action === "push");
-  button.classList.toggle("reserved", queued);
-  button.textContent =
-    action === "wait"
-      ? (queued ? "予約 " : "WAIT ") + (Math.ceil(delay / 100) / 10).toFixed(1)
-      : labels[action];
+export function paintControls(action: ReturnType<typeof buttonAction>) {
   for (const id of ["lowerPanel", "lever"] as const) {
     const control = $(id);
     control.dataset.action = action;
     const label = id === "lowerPanel" ? "下部パネル" : "レバー";
-    control.setAttribute("aria-label", label + " " + button.textContent);
+    control.setAttribute("aria-label", label + " " + labels[action]);
   }
-  if (action === "wait")
-    button.style.setProperty(
-      "--elapsed",
-      Math.min(100, 100 - delay / 41) + "%",
-    );
 }
-// Key, touch, automatic play and a queued spin all hit the same knob.
 // Keep the lever base still and leave the manual drag gesture independent.
 export function strikeLever() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -101,7 +65,7 @@ export function feedback(
 // Use pointer capture for a lever pull even when the finger leaves the key.
 // The same gesture can dispatch a click after pointerup. Suppress only that
 // click so it cannot also stop the first reel.
-export function bindCenter(button: HTMLButtonElement, play: Action) {
+export function bindCabinetControl(button: HTMLButtonElement, play: Action) {
   let press: { id: number; y: number } | null = null,
     dragged = false;
   const reset = () => {

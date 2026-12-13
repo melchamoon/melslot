@@ -2,6 +2,7 @@
 @import "./zones.css";
 @import "./skill.css";
 @import "./opening.css";
+@import "./film-titles.css";
 @import "./machine-menu.css";
 @import "./analysis.css";
 @import "./session.css";
@@ -13,6 +14,7 @@
 @import "./faceplate.css";
 @import "./chapters.css";
 @import "./rhythm.css";
+@import "./practice.css";
 @import "./gallery.css";
 @import "./bonuses.css";
 @import "./deck.css";

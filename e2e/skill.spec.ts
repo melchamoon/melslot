@@ -1,6 +1,6 @@
 import { listenForAudio } from "./observe.ts";
 import type { Page, TestInfo } from "@playwright/test";
-import { test, expect } from "./fixtures.ts";
+import { test, expect, createSave } from "./fixtures.ts";
 const saveShot = (page: Page, info: TestInfo, name: string) =>
   page.screenshot({
     path: "test-results/" + info.project.name + "/" + name + ".png",
@@ -11,7 +11,7 @@ test("対象5曲を採用し、スキル帳から同じ曲の譜面を呼び出�
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await page.click("#fast");
+  await createSave(page);
   await page.evaluate(() => {
     const key = "melslot.v1",
       state = JSON.parse(localStorage.getItem(key)!);
@@ -41,7 +41,7 @@ test("対象5曲を採用し、スキル帳から同じ曲の譜面を呼び出�
   await page.click('[data-book="guitar"]');
   await expect(page.locator(".artistCard")).toContainText("虹ネーム");
   await expect(page.locator(".ranked")).toHaveCount(5);
-  await expect(page.locator(".skillSong img")).toHaveCount(8);
+  await expect(page.locator(".skillSong img")).toHaveCount(11);
   await page
     .locator(".skillSong img")
     .evaluateAll((imgs: HTMLImageElement[]) =>
@@ -139,7 +139,7 @@ test("小画面の選曲画面で再生中の曲名と演奏ボタンを表示�
   await page.click("#story");
   await page.click("#musicroom");
   await page.click('[data-book="guitar"]');
-  await expect(page.locator("[data-song]")).toHaveCount(8);
-  await expect(page.locator("[data-song]:disabled")).toHaveCount(8);
+  await expect(page.locator("[data-song]")).toHaveCount(11);
+  await expect(page.locator("[data-song]:disabled")).toHaveCount(11);
   await expect(page.locator("dialog")).toContainText("サウンドとBGM");
 });

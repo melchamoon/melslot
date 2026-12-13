@@ -1,3 +1,4 @@
+import type { SessionOrigin } from "./session-origin.ts";
 import type { DebugPreferences } from "../debug/preferences.ts";
 import type { AtTrack } from "../tracks.ts";
 import type { amounts, flags, roles } from "./rules.ts";
@@ -38,6 +39,15 @@ export type Meter = ReturnType<typeof emptyMeter>;
 export type Meters = Record<number, Meter>;
 export type Setting = 1 | 2 | 3 | 4 | 5 | 6;
 
+export type SessionActor = "M" | "N";
+export type LockColor = "white" | "blue" | "green" | "red";
+export interface SessionCut {
+  reveal: "none" | "now" | "revive";
+  actor?: SessionActor;
+  echo?: boolean;
+  first?: LockColor;
+  second?: LockColor;
+}
 export interface Attack {
   kind: "blue" | "double" | "countdown";
   step: number;
@@ -53,13 +63,31 @@ export interface RushDraw {
   final?: boolean;
   event?: Hold["prize"];
   up?: boolean;
-  consume?: number | null;
+}
+export type Skill =
+  { kind: "lamp"; part: number; level: 1 | 2 } | { kind: "double" };
+export interface Gift {
+  tone: "white" | "red" | "special" | "max";
+  reward: Skill | "max" | null;
 }
 export interface Points {
   gain: number;
-  gifts: number[];
+  gifts: Gift[];
+  accelerate?: boolean;
 }
+export type Hint = 0 | 1 | 2 | 3;
+export type Route = "short" | "skip" | "retry";
 export interface Cue {
+  card?: boolean;
+  course?: {
+    target: 8 | 16;
+    route: Route;
+    marks: Hint[];
+    previous?: Hint[];
+    continued?: "skip" | "retry";
+    fixedTrack?: Instrument | "duo";
+    nextHint?: Hint;
+  };
   track: Instrument | "duo";
   prize: "cz" | "high" | "";
   left: number;
@@ -81,13 +109,16 @@ export interface Spin {
   rush: RushDraw | null;
   attack: Attack | null;
   points: Points | null;
+  openingSkill?: Skill;
   afterFinale?: boolean;
   reverse?: boolean;
   lock?: 1 | 2 | 3;
+  session?: SessionCut;
+  sessionOrigin?: SessionOrigin;
   common?: boolean;
   value?: number;
   repeat?: boolean;
-  cue?: (Cue & { card?: boolean }) | null;
+  cue?: Cue | null;
   boost?: number;
   secret?: boolean;
   stamps?: number | null;
@@ -161,6 +192,9 @@ export interface GameState extends Preferences {
   setting: Setting;
   phase: "" | "intro" | "main" | "st";
   points: number;
+  boxes: Gift[];
+  accel: 0 | 1 | 2;
+  accelLeft: number;
   skills: number[];
   doubleNext: boolean;
   hold: Hold | null;
@@ -169,6 +203,8 @@ export interface GameState extends Preferences {
   upper: boolean;
   high: boolean;
   passed: boolean;
+  czAnnounced: boolean;
+  czActor: SessionActor | "";
   upperTicket: boolean;
   track: Instrument;
   resume: number;
@@ -190,18 +226,16 @@ export interface GameState extends Preferences {
   lastClip: Clip | "";
   movies: Partial<Record<Clip, number>>;
   stamps: number | null;
-  cue: (Cue & { card?: boolean }) | null;
+  cue: Cue | null;
   bet: boolean;
   scores: Scores;
   records: Partial<Record<Instrument, Performance & { best: number }>>;
   meters: Meters;
-  started?: number;
   read?: number;
 }
 export interface Snapshot {
   s: GameState;
   levels: Partial<Levels>;
-  fast: boolean;
   sound: boolean;
   recovered?: boolean;
   debug?: DebugPreferences;

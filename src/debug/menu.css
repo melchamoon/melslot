@@ -1,4 +1,5 @@
 @import "./keys.css";
+@import "./draw.css";
 @import "./queue.css";
 
 body.local-cabinet:not(.compact-debug) {
@@ -180,6 +181,7 @@ body.local-cabinet:not(.compact-debug) {
 #debugPanel select:disabled {
   opacity: 0.6;
 }
+#debug-run .debug-row + .debug-row,
 #debug-run p + label {
   margin-top: 18px;
 }
@@ -187,18 +189,15 @@ body.local-cabinet:not(.compact-debug) {
   margin-top: 12px;
 }
 #debugClose,
-.local-cabinet .deck #debugToggle {
+#debugToggle {
   display: none;
 }
 .compact-debug {
-  .deck #payoutTable {
-    display: none;
-  }
-  .deck #debugToggle {
+  #debugToggle {
     display: grid;
     color: #95f0ff;
   }
-  .deck #debugToggle.active {
+  #debugToggle.active {
     color: #ffe16e;
     outline: 2px solid currentColor;
   }

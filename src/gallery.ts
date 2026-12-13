@@ -94,6 +94,10 @@ export function gallery(
     );
     const again = $("again");
     const screen = $("screening");
+    screen.setAttribute(
+      "aria-label",
+      intro ? "ふたりで、金ネーム！" : clips[key][0],
+    );
     const back = $("back");
     back.onclick = () => {
       if (intro) {
@@ -111,7 +115,6 @@ export function gallery(
         key,
         () => {
           again.disabled = false;
-          document.getElementById("caption")?.replaceChildren();
           syncSound(sound, s);
         },
         screen,

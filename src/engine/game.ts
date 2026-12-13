@@ -1,4 +1,6 @@
+import { isPracticeFlag, presetCue } from "./practice.ts";
 import { debugBuild } from "../build.ts";
+import { takeCZ, sessionDraw, sessionEffect } from "./session-cz.ts";
 import type {
   Role,
   Flag,
@@ -10,16 +12,11 @@ import type {
 } from "./types.ts";
 import { beforeStop, afterStop } from "./counters.ts";
 import { currentLegend, rollLegend } from "./legend.ts";
-import {
-  nextCeiling,
-  direct,
-  passage,
-  normalDraw,
-  commonBell,
-} from "./normal.ts";
+import { nextCeiling, direct, normalDraw, commonBell } from "./normal.ts";
 import { readyForFinale } from "./results.ts";
 import { soloFor } from "./attack.ts";
-import { baseSkills, rushDraw, pointDraw } from "./rush.ts";
+import { baseSkills, rushDraw } from "./rush.ts";
+import { pointDraw, prologueSkill } from "./gifts.ts";
 import {
   land,
   strips,
@@ -57,6 +54,9 @@ export function initial(): GameState {
     setting: defaultSetting,
     phase: "",
     points: 0,
+    accel: 0,
+    accelLeft: 0,
+    boxes: [],
     skills: baseSkills(),
     doubleNext: false,
     hold: null,
@@ -65,6 +65,8 @@ export function initial(): GameState {
     upper: false,
     high: false,
     passed: false,
+    czAnnounced: false,
+    czActor: "",
     upperTicket: false,
     track: "drum",
     resume: 0,
@@ -155,12 +157,14 @@ export function start(
 ) {
   if (s.spin || s.attack || (!s.bet && !s.replay && s.coins < 3)) return false;
   if (!debugBuild) s.setting = defaultSetting;
+  const czPreset = debugBuild ? takeCZ(s) : undefined;
   const force = debugBuild && isFlag(requested) ? requested : "";
   const betCost = s.replay ? 0 : 3;
   if (!s.replay && !s.bet) {
     s.coins -= 3;
     s.totalIn += 3;
   }
+  if (s.mode !== "bonus") s.boxes = [];
   s.retry = false;
   s.bet = false;
   s.replay = false;
@@ -171,7 +175,8 @@ export function start(
   s.common = false;
   s.lastRole = "";
   if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
-  if (force) s.forced++;
+  if (force || czPreset) s.forced++;
+  let revive = false;
   let role = force && isRole(force) ? force : draw(s.mode, rng());
   let event: Outcome, rush: RushDraw | null | undefined;
   if (force && !isRole(force)) {
@@ -189,7 +194,7 @@ export function start(
         event = "prelude";
         break;
       default:
-        event = force;
+        event = isPracticeFlag(force) ? "prelude" : force;
     }
     role =
       force === "common" ? "bell" : force === "reverse" ? "chance" : "miss";
@@ -199,8 +204,11 @@ export function start(
     rush = rushDraw(s, role, rng);
     event = rush?.event || "";
   } else if (s.mode === "normal") event = direct(s, rng) ? "at" : "";
-  else if (s.mode === "cz" || s.mode === "extra") event = passage(s, role, rng);
-  else event = "";
+  else if (s.mode === "cz" || s.mode === "extra") {
+    const outcome = sessionDraw(s, role, rng, czPreset);
+    event = outcome.event;
+    revive = !!outcome.revive;
+  } else event = "";
   // 通常のプレミアの一部と上位CZ成功時の一部で専用の7Gへ。
   if (
     !force &&
@@ -212,8 +220,8 @@ export function start(
   )
     event = "legend";
   if (role !== "middleCherry") {
-    if (event === "legend") role = "premium";
-    else if (isBonus(event)) role = event;
+    if (event === "legend" && s.mode !== "extra") role = "premium";
+    else if (isBonus(event) && !rush?.final) role = event;
   }
   const nav =
     (s.mode === "bonus" || s.mode === "legend") &&
@@ -229,7 +237,7 @@ export function start(
       : s.track;
   s.spin = {
     betCost,
-    forced: !!force,
+    forced: !!force || !!czPreset,
     setting: s.setting,
     role,
     event,
@@ -238,7 +246,7 @@ export function start(
     nav,
     track,
     rush: rush ?? null,
-    attack: soloFor(event, force, rng),
+    attack: soloFor(event, force, rng, role, () => draw("bonus", rng())),
     points:
       s.mode === "bonus" &&
       !currentLegend(s) &&
@@ -247,6 +255,13 @@ export function start(
         ? pointDraw(s, role, rng)
         : null,
   };
+  if (czPreset) s.spin.sessionOrigin = czPreset.origin;
+  if (s.mode === "bonus" && s.bonusType === "opening" && !event) {
+    const skill = prologueSkill(s, role, rng);
+    if (skill) s.spin.openingSkill = skill;
+  }
+  if (rush?.hold?.left === 2 || event === "hold") s.spin.reverse = true;
+  if (force && isPracticeFlag(force)) s.spin.cue = presetCue(s, force, rng);
   if (s.mode === "normal" && !event) normalDraw(s, s.spin, rng);
   rollLegend(s, s.spin, rng);
   if (
@@ -258,14 +273,6 @@ export function start(
   )
     s.spin.afterFinale = rng() < 1 / 32;
   if (force === "reverse" || role === "middleCherry") s.spin.reverse = true;
-  if (force === "lock") s.spin.lock = 3;
-  else if (
-    (s.mode === "cz" || s.mode === "extra") &&
-    s.left === 1 &&
-    ["pass", ""].includes(event)
-  ) {
-    s.spin.lock = event === "pass" ? 3 : rng() < 0.4 ? 2 : 1;
-  }
   if (
     force === "common" ||
     (!force &&
@@ -274,6 +281,9 @@ export function start(
       commonBell(s, rng))
   )
     s.spin.common = true;
+  if (force === "lock") s.spin.lock = 3;
+  else if ((s.mode === "cz" || s.mode === "extra") && (!force || isRole(force)))
+    sessionEffect(s, s.spin, rng, revive, czPreset);
   return true;
 }
 export function stop(s: GameState, i: number, elapsed?: number) {
@@ -287,6 +297,13 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   s.games++;
   const result = beforeStop(s, spin);
   settle(s, spin);
+  // The judge spin still pays for the actual symbol line. A seven is
+  // presented only after settlement, even when that line was missed.
+  if (spin.rush?.final && isBonus(spin.event) && spin.role !== spin.event) {
+    const seven = { ...spin, role: spin.event };
+    s.lastRole = completeReels(s, seven);
+    spin.revealFrom = seven.revealFrom;
+  }
   afterStop(s, result);
   if (s.lastClip) s.movies[s.lastClip] = (s.movies[s.lastClip] || 0) + 1;
   if (s.games % 10 === 0) {

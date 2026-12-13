@@ -1,13 +1,14 @@
+import { initial, start, stop } from "../src/engine/game.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("HOLD中の残りゲーム数と昇格をリロード後も維持", async ({
   page,
 }, testInfo) => {
   await page.goto("/");
-  await page.click("#fast");
+
   const step = async (flag: string) => {
     await forceNext(page, flag);
-    await page.click("#start");
+    await page.click("#lowerPanel");
     for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   };
   await step("hold");
@@ -28,4 +29,41 @@ test("HOLD中の残りゲーム数と昇格をリロード後も維持", async (
   await page.click(".lcd video");
   await expect(page.locator("#stage")).toHaveText("W BONUS");
   await expect(page.locator("#hold")).toBeHidden();
+});
+
+test("ボーナスのギフトは最後の停止で開封して次のレバーまで表示", async ({
+  page,
+}) => {
+  const s = initial();
+  s.moviesMode = "off";
+  start(s, "episode", () => 0.5);
+  for (const i of [0, 1, 2]) stop(s, i);
+  s.left = 16;
+  start(s, "strong", () => 0.999);
+  for (const i of [0, 1, 2]) stop(s, i);
+  start(s, "bell", () => 0.5);
+  const order = s.spin!.nav!;
+  await page.goto("/");
+  await page.evaluate((state) => {
+    localStorage.setItem(
+      "melslot.v1",
+      JSON.stringify({ s: state, levels: {}, sound: false }),
+    );
+  }, s);
+  await page.reload();
+  await expect(page.locator("#accel")).toHaveText("加速 4G");
+  await expect(page.locator('#boxes [data-tone="white"]')).toHaveCount(2);
+  await expect(page.locator('#boxes [data-tone="red"]')).toHaveCount(1);
+  for (const i of order.slice(0, 2)) await page.keyboard.press(String(i + 1));
+  await expect(page.locator("#giftCheck")).toBeHidden();
+  await page.reload();
+  await page.keyboard.press(String(order[2] + 1));
+  await expect(page.locator("#giftCheck")).toBeVisible();
+  await expect(page.locator("#giftNotes > span")).toHaveCount(3);
+  await expect(page.locator("#giftLine")).toHaveText("スキル ×1");
+  await expect(page.locator("#count")).toHaveText("残り 50 G");
+  await page.reload();
+  await expect(page.locator("#giftCheck")).toBeVisible();
+  await page.click("#lowerPanel");
+  await expect(page.locator("#giftCheck")).toBeHidden();
 });

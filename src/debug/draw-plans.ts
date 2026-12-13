@@ -1,0 +1,337 @@
+import { Form } from "./draw-fields.ts";
+import { parts } from "../engine/rush.ts";
+import type { Flag, Hint, Hold, GameState } from "../engine/types.ts";
+import type { CZPreset } from "../engine/session-cz.ts";
+import type { PracticeDetails } from "./practice.ts";
+import { amounts, isBonus } from "../engine/rules.ts";
+import { challenges } from "../engine/practice.ts";
+
+const auto = ["auto", "自動"] as const;
+const colors = [
+  [0, "白"],
+  [1, "青"],
+  [2, "緑"],
+  [3, "赤"],
+] as const;
+const partNames = [
+  ["drum", "ドラム"],
+  ["guitar", "ギター"],
+] as const;
+const options = [
+  ["off", "なし"],
+  ["on", "あり"],
+] as const;
+const songs = [
+  ["drum", challenges.drum[0]],
+  ["guitar", challenges.guitar[0]],
+  ["duo", challenges.duo[0]],
+] as const;
+const phases = [
+  ["main", "メイン"],
+  ["st", "アンコール ST"],
+] as const;
+function practice(flag: Flag, f: Form): PracticeDetails {
+  if (flag === "boost")
+    return { boost: f.number("boost", "高確の残りG", 1, 32, 32) };
+  const song = flag === "prelude" || flag.startsWith("song");
+  const second = flag === "practice16" || flag === "fail16";
+  const songGame = f.pick("songGame", "開始位置", [
+    ...(!song ? [[0, "練習から"] as const] : []),
+    [1, "楽曲の1G目"],
+    [2, "楽曲の2G目"],
+    [3, "楽曲の3G目"],
+  ]);
+  const game = songGame
+    ? f.pick(
+        "game",
+        "前兆の長さ",
+        [
+          [8, "8 G"],
+          [16, "16 G"],
+        ],
+        second ? 16 : 8,
+      )
+    : f.step("game", "次の練習G", 16);
+  const route =
+    game > 8
+      ? f.pick(
+          "route",
+          "8G目の経路",
+          [
+            ["skip", "楽曲を通過"],
+            ["retry", "楽曲失敗から継続"],
+          ],
+          flag === "retry16" ? "retry" : "skip",
+        )
+      : f.pick(
+          "route",
+          "8G目の経路",
+          [
+            ["short", "楽曲で決着"],
+            ...(!songGame ? [["skip", "楽曲を通過"] as const] : []),
+            ["retry", "楽曲失敗から継続"],
+          ],
+          flag === "retry16" ? "retry" : second ? "skip" : "short",
+        );
+  const prize = f.pick(
+    "prize",
+    "最終結果",
+    [
+      ["cz", "CZ当選"],
+      ["high", "高期待度CZ当選"],
+      ["", "失敗"],
+    ],
+    flag.startsWith("fail") ? "" : "cz",
+  );
+  const fixed =
+    flag === "songDrum"
+      ? "drum"
+      : flag === "songGuitar"
+        ? "guitar"
+        : flag === "songDuo" || flag === "prelude"
+          ? "duo"
+          : undefined;
+  const track =
+    fixed ?? f.pick("track", "課題曲", songGame ? songs : [auto, ...songs]);
+  const hint =
+    !songGame && game % 8
+      ? f.pick<"auto" | Hint>("hint", "次の目盛り", [auto, ...colors])
+      : "auto";
+  const count = songGame ? 7 : (game - 1) % 8;
+  const marks: Hint[] = Array.from({ length: count }, (_, i) =>
+    f.pick("mark" + i, (game > 8 ? 9 : 1) + i + "G", colors),
+  );
+  return { game, route, prize, track, songGame, hint, marks };
+}
+
+function session(kind: CZPreset["kind"], f: Form) {
+  const upper = kind === "extra";
+  const length = upper ? 10 : 8;
+  const result = f.pick("result", "CZの抽選", [
+    auto,
+    ["miss", "非当選"],
+    ["now", "即告知"],
+    ["late", "後告知"],
+    ["passed", "告知済み"],
+    ...(upper ? [["revive", "最終Gで復活"] as const] : []),
+  ]);
+  const game =
+    result === "revive"
+      ? length
+      : f.step("game", "開始ゲーム", result === "late" ? length - 1 : length);
+  const role = f.pick("role", "当該Gの役", [
+    ["miss", "ハズレ"],
+    ["bell", "ベル"],
+    ["replay", "リプレイ"],
+    ["cherry", "通常チェリー"],
+    ["melon", "スイカ"],
+    ["chance", "弱セッション目"],
+    ...(result === "auto"
+      ? ([
+          ["strong", "強セッション目"],
+          ["middleCherry", "中段チェリー"],
+          ["", "通常抽選"],
+        ] as const)
+      : []),
+  ]);
+  const lock =
+    result === "passed"
+      ? 0
+      : f.pick<CZPreset["lock"]>("lock", "ロック段階", [
+          auto,
+          [0, "なし"],
+          [1, "1段階"],
+          [2, "2段階"],
+          ...(result === "auto" || result === "now"
+            ? [[3, "3段階・成功"] as const]
+            : []),
+        ]);
+  const color =
+    lock === 0
+      ? "auto"
+      : f.pick("color", "ロックの色", [
+          auto,
+          ["white", "白"],
+          ["blue", "青"],
+          ["green", "緑"],
+          ["red", "赤"],
+        ]);
+  const actor =
+    lock === 0
+      ? "auto"
+      : f.pick("actor", "登場人物", [auto, ["M", "めるちゃも"], ["N", "ナギ"]]);
+  const preset: CZPreset = { kind, result, lock, color, actor, game };
+  return { zone: "cz", preset, role } as const;
+}
+
+function instrument(f: Form) {
+  return f.pick("track", "担当パート", [auto, ...partNames]);
+}
+function skillSet(f: Form) {
+  const points = f.number("points", "獲得ポイント", 0, 1000, 0);
+  const doubleNext = f.pick("doubleNext", "次回ダブル", options) === "on";
+  const skills = parts.map((name, i) =>
+    f.pick("skill" + i, name, [
+      [0, "Lv.0"],
+      [1, "Lv.1"],
+      [2, "Lv.2"],
+    ]),
+  );
+  return { points, doubleNext, skills };
+}
+function rush(flag: Flag, f: Form) {
+  const upper =
+    flag === "hold"
+      ? f.pick("rank", "ATの種類", [
+          ["at", "通常AT"],
+          ["top", "上位AT"],
+        ]) === "top"
+      : flag === "top";
+  const phase = f.pick("phase", "開始区間", [
+    ...(flag !== "hold" ? [["opening", "オープニング"] as const] : []),
+    ...(!upper ? [["intro", "プロローグ"] as const] : []),
+    ...phases,
+  ]);
+  const max =
+    phase === "opening"
+      ? 100
+      : phase === "intro"
+        ? 20
+        : phase === "st"
+          ? 10
+          : 50;
+  const left = f.number(
+    "left",
+    phase === "opening" ? "残り枚数" : "残りG",
+    1,
+    max,
+    max,
+  );
+  const track = instrument(f);
+  const prize =
+    phase === "opening"
+      ? "none"
+      : f.pick("hold", "HOLDの結果", [
+          ...(flag !== "hold" ? [["none", "HOLDなし"] as const] : []),
+          ...(!upper ? [["bonus", "赤7"] as const] : []),
+          ["double", "ダブル"],
+          ["episode", "エピソード"],
+          ["blue", "青7"],
+          ["", "失敗"],
+        ]);
+  const hold: Hold | null =
+    prize === "none"
+      ? null
+      : {
+          prize,
+          left: f.pick("holdLeft", "HOLD残り", [
+            [2, "2 G"],
+            [1, "1 G"],
+          ]),
+          part: f.pick("part", "契機役", [
+            [-1, "指定なし"],
+            ...parts.map((name, i) => [i, name] as const),
+          ]),
+        };
+  return {
+    zone: "at",
+    upper,
+    phase,
+    left,
+    track,
+    hold,
+    ...skillSet(f),
+  } as const;
+}
+function bonus(flag: keyof typeof amounts | "countdown", f: Form) {
+  const track = instrument(f);
+  const phase = f.pick("phase", "復帰区間", phases);
+  const limit = phase === "st" ? 10 : 50;
+  const resume = f.number("resume", "復帰時の残りG", 1, limit, limit);
+  const fixed = f.pick("fixed", "枚数の決め方", [
+    ["auto", "通常・PUSHあり"],
+    ["fixed", "残枚数を指定"],
+  ]);
+  const max =
+    flag === "countdown"
+      ? 3000
+      : flag === "blue"
+        ? 3500
+        : flag === "double"
+          ? 500
+          : amounts[flag];
+  const left =
+    fixed === "fixed"
+      ? f.number(
+          "left",
+          "残り枚数",
+          1,
+          max,
+          flag === "countdown" ? 1000 : amounts[flag],
+        )
+      : undefined;
+  const accel = f.pick<"auto" | GameState["accel"]>("accel", "加速状態", [
+    auto,
+    [0, "通常"],
+    [1, "加速"],
+    [2, "超加速"],
+  ]);
+  const accelLeft =
+    accel === 1 || accel === 2
+      ? f.pick("accelLeft", "加速の残り", [
+          [0, "終了まで"],
+          [1, "1 G"],
+          [2, "2 G"],
+          [3, "3 G"],
+          [4, "4 G"],
+          [5, "5 G"],
+        ])
+      : 0;
+  return {
+    zone: "bonus",
+    phase,
+    track,
+    resume,
+    left,
+    accel,
+    accelLeft,
+    ...skillSet(f),
+  } as const;
+}
+function build(flag: Flag, f: Form) {
+  if (
+    flag === "boost" ||
+    flag === "prelude" ||
+    /^(practice|retry|fail|song)/.test(flag)
+  )
+    return { zone: "practice", details: practice(flag, f) } as const;
+  if (flag === "cz" || flag === "high" || flag === "extra")
+    return session(flag, f);
+  if (flag === "at" || flag === "top" || flag === "hold") return rush(flag, f);
+  if (isBonus(flag) || flag === "countdown") return bonus(flag, f);
+  if (flag === "legend" || flag === "finale")
+    return {
+      zone: "special",
+      track: instrument(f),
+      left: f.number(
+        "left",
+        "残りG",
+        1,
+        flag === "legend" ? 7 : 50,
+        flag === "legend" ? 7 : 50,
+      ),
+    } as const;
+  return undefined;
+}
+export function describe(flag: Flag, raw?: unknown) {
+  const form = new Form(raw);
+  const plan = build(flag, form);
+  return { plan, fields: form.fields, data: form.data };
+}
+export type DrawPlan = NonNullable<ReturnType<typeof build>>;
+export function configuredTrack(
+  s: GameState,
+  track: "auto" | GameState["track"],
+) {
+  if (track !== "auto") s.track = track;
+}

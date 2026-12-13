@@ -1,0 +1,84 @@
+import { start, broke } from "../engine/game.ts";
+import { prepareCZ } from "../engine/session-cz.ts";
+import type { GameState, Random } from "../engine/types.ts";
+import { applyPracticeDetails } from "./practice.ts";
+import { configuredTrack, describe } from "./draw-plans.ts";
+import type { DebugPreferences } from "./preferences.ts";
+
+// A queued plan and the in-flight override are separate: choosing the next
+// draw while the reels are moving must never modify the current one.
+export function startDebug(
+  s: GameState,
+  prefs: DebugPreferences,
+  rng: Random = Math.random,
+) {
+  if (s.spin || s.attack || broke(s)) return false;
+  const { force, details } = prefs;
+  const plan = force && details ? describe(force, details).plan : undefined;
+  if (plan?.zone === "cz") prepareCZ(s, plan.preset);
+  const role = plan?.zone === "cz" ? plan.role : force;
+  if (!start(s, role, rng)) return false;
+  delete prefs.inFlight;
+  if (plan?.zone === "practice") applyPracticeDetails(s, force, plan.details);
+  else if (force && details && plan && plan.zone !== "cz") {
+    prefs.inFlight = { flag: force, details };
+  }
+  prefs.force = "";
+  delete prefs.details;
+  return true;
+}
+
+// Let the normal award and accounting run first. Starting a scene midway
+// never pays the prize twice or consumes the next draw's settings.
+export function finishDebug(s: GameState, prefs: DebugPreferences) {
+  if (s.spin || !prefs.inFlight) return;
+  const { flag, details } = prefs.inFlight;
+  delete prefs.inFlight;
+  const { plan } = describe(flag, details);
+  if (!plan || plan.zone === "practice" || plan.zone === "cz") return;
+  if (plan.zone === "special") {
+    if (
+      (flag === "legend" && s.mode === "legend") ||
+      (flag === "finale" && s.mode === "rush")
+    ) {
+      configuredTrack(s, plan.track);
+      s.left = plan.left;
+    }
+    return;
+  }
+  if (plan.zone === "at") {
+    if (s.mode !== "rush" && s.bonusType !== "opening") return;
+    const opening = plan.phase === "opening";
+    s.mode = opening ? "bonus" : "rush";
+    s.bonusType = opening ? "opening" : "";
+    s.upper = plan.upper;
+    s.phase =
+      plan.phase === "opening" ? (plan.upper ? "main" : "intro") : plan.phase;
+    s.left = plan.left;
+    s.resume = opening ? (plan.upper ? 50 : 20) : s.left;
+    s.hold = plan.hold;
+    s.attack = null;
+    s.accel = s.accelLeft = 0;
+  } else {
+    if (
+      s.mode !== "bonus" ||
+      s.bonusType !== (flag === "countdown" ? "double" : flag)
+    )
+      return;
+    s.resume = plan.resume;
+    s.phase = plan.phase;
+    if (plan.left !== undefined) {
+      s.attack = null;
+      s.left = plan.left;
+    }
+    if (plan.accel !== "auto") {
+      s.accel = plan.accel;
+      s.accelLeft = plan.accelLeft;
+    }
+  }
+  configuredTrack(s, plan.track);
+  s.skills = plan.skills;
+  s.points = plan.points;
+  s.doubleNext = plan.doubleNext;
+  s.boxes = [];
+}

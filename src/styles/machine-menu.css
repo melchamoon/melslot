@@ -1,5 +1,6 @@
 dialog #content .jumps button {
-  font-size: 14px;
+  font-size: clamp(12px, 3.45vw, 14px);
+  padding-inline: 3px;
 }
 dialog #content :is(#howto, #controlTitle, #soundTitle) {
   scroll-margin-top: 8px;

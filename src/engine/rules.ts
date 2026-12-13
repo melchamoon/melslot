@@ -1,3 +1,4 @@
+import { practiceFlags } from "./practice.ts";
 export const defaultSetting = 1;
 export const symbols = [
   "7-red",
@@ -6,7 +7,7 @@ export const symbols = [
   "7-blue",
   "watermelon",
   "bar",
-  "pierrot",
+  "replay",
   "bloom",
   "cafe",
   "tower",
@@ -27,13 +28,14 @@ export const roles = {
   blue: ["青7ボーナス", 0, 3],
 } as const;
 export const flags = {
+  ...practiceFlags,
   legend: "DUAL DRIVE（特化ゾーン）",
   finale: "グランドフィナーレ",
   reverse: "逆回転（CZ当選）",
   boost: "変換高確",
   lock: "3段ロック（AT当選）",
   common: "右下がりベル",
-  prelude: "連続演出（CZ当選）",
+  prelude: "楽曲チャレンジ（CZ当選）",
   hold: "HOLD（ボーナス当選）",
   countdown: "カウントダウン",
   stamp: "スタンプカード",

@@ -1,6 +1,5 @@
 import type { Instrument } from "./engine/types.ts";
-// Reel sessions are short repeating grooves. Stops are always legal, even
-// away from a note. The three lanes correspond to the three reel buttons.
+// Each reel follows a repeating four-beat pattern. Timing never blocks a stop.
 const grooves = {
   drum: [
     [0, 1.5, 2, 3.5],
@@ -13,22 +12,16 @@ const grooves = {
     [1, 2.5, 3],
   ],
 };
-export function offsets(part: Instrument, lane: number, beat: number) {
+export function nearest(part: Instrument, reel: number, beat: number) {
   const inBar = beat - 4 * Math.floor(beat / 4);
-  const out = [];
-  for (const pos of grooves[part][lane]) {
-    const delta = pos - inBar;
-    if (delta > 2) out.push(delta - 4);
-    out.push(delta);
-    if (delta < 0) out.push(delta + 4);
+  let best = 4;
+  for (const pos of grooves[part][reel]) {
+    let delta = pos - inBar;
+    if (delta > 2) delta -= 4;
+    else if (delta < -2) delta += 4;
+    if (Math.abs(delta) < Math.abs(best)) best = delta;
   }
-  return out;
-}
-export function nearest(part: Instrument, lane: number, beat: number) {
-  return offsets(part, lane, beat).reduce(
-    (best, delta) => (Math.abs(delta) < Math.abs(best) ? delta : best),
-    4,
-  );
+  return best;
 }
 export function timingRange(n: number) {
   return Number.isInteger(n) && Math.abs(n) <= 250 ? n : 0;

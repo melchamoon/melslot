@@ -25,7 +25,7 @@ test("下部パネルは発光せず、開始した時だけタップ位置に�
   page,
 }) => {
   const lever = await prepare(page);
-  await page.tap("#fast");
+
   const panel = page.locator("#lowerPanel");
   const style = () =>
     panel.evaluate((el) => {
@@ -40,7 +40,7 @@ test("下部パネルは発光せず、開始した時だけタップ位置に�
   await page.mouse.up();
   await expect(lever).toHaveAttribute("data-strikes", "1");
 
-  for (const [i, input] of ["#lever", "#start", "Space"].entries()) {
+  for (const [i, input] of ["#lever", "#lowerPanel", "Space"].entries()) {
     for (let k = 0; k < 3; k++) await panel.tap();
     await expect(lever).toHaveAttribute("data-strikes", String(i + 1));
     await forceNext(page, "miss");
@@ -51,7 +51,7 @@ test("下部パネルは発光せず、開始した時だけタップ位置に�
   }
 });
 
-test("MAX BET とウェイト予約ではレバーを動かさず、予約実行時に動かす", async ({
+test("MAX BET ではレバーを動かさず、続けて操作するとその場で次の回転を開始", async ({
   page,
 }) => {
   const lever = await prepare(page);
@@ -65,10 +65,11 @@ test("MAX BET とウェイト予約ではレバーを動かさず、予約実行
   await expect(lever).toHaveAttribute("data-strikes", "1");
   for (let k = 0; k < 3; k++) await panel.tap();
   await panel.tap();
-  await panel.tap();
-  await expect(page.locator("#start")).toHaveText(/^予約/);
+  await expect(panel).toHaveAttribute("data-action", "lever");
   await expect(lever).toHaveAttribute("data-strikes", "1");
-  await expect(lever).toHaveAttribute("data-strikes", "2", { timeout: 6500 });
+  await panel.tap();
+  await expect(panel).toHaveAttribute("data-action", "stop");
+  await expect(lever).toHaveAttribute("data-strikes", "2");
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
 

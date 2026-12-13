@@ -40,9 +40,6 @@ main.legend .lcd #event:not(:empty) {
   filter: drop-shadow(0 0.4cqw 0.15cqw #500014);
   text-shadow: 0 0 3cqw #ff4c00;
 }
-main.legend .lcd:has(#event:not(:empty)) #judge {
-  display: none;
-}
 #drive:not([hidden]) {
   position: absolute;
   right: 13.2cqw;

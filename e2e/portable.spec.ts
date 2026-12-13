@@ -42,7 +42,7 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   );
   await page.click("#backToMenu");
   await page.click("#ok");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
   await expect(page.locator("#pay")).toHaveText("2");
   await expect(

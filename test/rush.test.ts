@@ -2,7 +2,10 @@ import type { GameState, Flag, Instrument } from "../src/engine/types.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { awardPoints, pointDraw, level } from "../src/engine/rush.ts";
+import { level, rushDraw } from "../src/engine/rush.ts";
+import { tapNote } from "../src/engine/attack.ts";
+import { snapshot } from "./support.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
 function round(s: GameState, flag: Flag | "", rng = () => 0.99) {
   assert(start(s, flag, rng));
   for (const i of s.spin!.nav || [0, 1, 2]) assert(stop(s, i));
@@ -40,28 +43,26 @@ await test("HOLD中の強セッション目でダブルへ昇格", () => {
   assert.equal(s.left, 200);
   assert.equal(s.lastClip, "double");
 });
-await test("一時スキルは対応役で消費し、Wランプはハズレ後も次の当選まで継続", () => {
+await test("一時スキルとWを外れHOLDで失わず、次のボーナスでまとめて消灯", () => {
   const s = live();
-  s.points = 95;
-  const seq = [0.1, 0];
-  const gift = pointDraw(s, "bell", () => seq.shift()!);
-  assert.deepEqual(gift.gifts, [0]);
-  awardPoints(s, gift);
-  assert.equal(level(s, 0), 1);
-  awardPoints(s, { gain: 100, gifts: [4] });
+  s.skills = [1, 0, 2, 1];
+  s.doubleNext = true;
   round(s, "replay");
-  assert.equal(level(s, 0), 0);
+  assert.equal(level(s, 0), 1);
   assert(s.hold);
   assert(!s.hold.prize);
   round(s, "miss");
   round(s, "miss");
   assert.equal(s.left, 19);
   assert(s.doubleNext);
+  assert.deepEqual(s.skills, [1, 0, 2, 1]);
   round(s, "cherry");
   round(s, "miss");
   round(s, "miss");
   assert.equal(s.bonusType, "double");
   assert(!s.doubleNext);
+  assert.deepEqual(s.skills, [0, 0, 0, 0]);
+  assert.equal(level(s, 1), 2);
 });
 await test("上位は常にチェリーとスイカがVで、当選は200枚以上", () => {
   const s = live();
@@ -72,4 +73,139 @@ await test("上位は常にチェリーとスイカがVで、当選は200枚以�
   round(s, "miss");
   round(s, "miss");
   assert.equal(s.left, 200);
+});
+
+await test("レベルごとに100等分して変換・ボーナス・フェイクを検算", () => {
+  for (const [role, part, display, wins] of [
+    ["replay", 0, 40, [10, 25, 100]],
+    ["cherry", 1, 100, [40, 50, 100]],
+    ["melon", 2, 100, [40, 50, 100]],
+    ["chance", 3, 70, [20, 30, 100]],
+    ["strong", 3, 100, [100, 100, 100]],
+  ] as const) {
+    const s = live(role === "cherry" ? "guitar" : "drum");
+    for (const [lv, expected] of wins.entries()) {
+      s.skills[part] = lv;
+      const draws = Array.from({ length: 100 }, (_, i) =>
+        rushDraw(s, role, () => (i + 0.5) / 100),
+      );
+      assert.equal(draws.filter((d) => d?.hold).length, lv ? 100 : display);
+      assert.equal(draws.filter((d) => d?.hold?.prize).length, expected);
+    }
+  }
+  for (const role of ["bell", "miss"] as const)
+    assert.equal(
+      rushDraw(live(), role, () => 0),
+      null,
+    );
+});
+
+await test("プロローグのスキルを初回20Gへ継承し、前半50Gのあと後半10Gでは全ランプを点灯", () => {
+  const s = initial();
+  round(s, "at");
+  assert.equal(s.left, 100);
+  round(s, "strong", () => 0.45);
+  assert.equal(s.left, 99);
+  assert.equal(
+    s.skills.reduce((a, b) => a + b),
+    1,
+  );
+  assert.equal(s.points, 0);
+  for (let i = 0; i < 7; i++) round(s, "bell");
+  assert.equal(s.phase, "intro");
+  assert.equal(s.left, 20);
+  assert.equal(
+    s.skills.reduce((a, b) => a + b),
+    1,
+  );
+  round(s, "bonus");
+  assert.deepEqual(s.skills, [0, 0, 0, 0]);
+  for (let i = 0; i < 7; i++) round(s, "bell", () => 0.5);
+  assert.equal(s.left, 50);
+  assert.equal(s.phase, "main");
+  for (let i = 0; i < 50; i++) round(s, "miss");
+  assert.equal(s.left, 10);
+  assert.equal(s.phase, "st");
+  const lamps = () => [0, 1, 2, 3].map((i) => level(s, i));
+  assert.deepEqual(lamps(), [1, 1, 2, 1]);
+  s.upper = true;
+  assert.deepEqual(lamps(), [1, 2, 2, 1]);
+  round(s, "miss");
+  round(s, "replay");
+  assert(!s.hold?.prize);
+  assert.equal(s.left, 9);
+  round(s, "miss");
+  round(s, "cherry");
+  assert.equal(s.bonusType, "double");
+  assert.equal(s.resume, 10);
+  assert.equal(s.left, 300);
+});
+
+await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役と7を別に精算", () => {
+  const s = live();
+  assert(start(s, "replay", () => 0.2));
+  assert(s.spin?.reverse);
+  for (const i of [1, 0, 2]) stop(s, i);
+  assert.equal(s.hold?.prize, "");
+  assert.equal(s.left, 20);
+  assert(start(s, "cherry", () => 0.99));
+  assert(!s.spin?.reverse);
+  assert.equal(s.spin?.rush?.hold?.prize, "bonus");
+  for (const i of [0, 1, 2]) stop(s, i);
+  assert.equal(s.left, 20);
+  assert.equal(s.hold?.left, 1);
+  assert(start(s, "strong", () => 0.99));
+  assert(!s.spin?.reverse);
+  assert.equal(s.spin?.event, "double");
+  assert.equal(s.spin?.role, "strong");
+  stop(s, 0);
+  const t = readTransfer(writeTransfer(snapshot(s))).s;
+  for (const i of [1, 2]) stop(t, i);
+  assert.equal(t.pay, 1);
+  assert.equal(t.resume, 19);
+  assert.equal(t.left, 500);
+  assert.equal(t.lastRole, "double");
+  assert.deepEqual(t.centers, [7, 0, 7]);
+  assert.equal(tapNote(t), 500);
+});
+await test("最終HOLDで取りこぼしても付与・昇格・VとAT残数を維持", () => {
+  const s = live();
+  s.hold = { left: 1, prize: "", part: 0 };
+  s.skills[2] = 2;
+  const t = structuredClone(s);
+  assert(start(s, "melon", () => 0.45));
+  assert(start(t, "melon", () => 0.45));
+  for (const i of [0, 1, 2]) {
+    stop(s, i);
+    stop(t, i, 0);
+  }
+  assert.equal(s.pay, 5);
+  assert.equal(t.pay, 0);
+  assert.equal(s.coins - t.coins, 5);
+  for (const k of [
+    "resume",
+    "lastRole",
+    "bonusType",
+    "left",
+    "hits",
+    "replay",
+  ] as const)
+    assert.equal(t[k], s[k]);
+  assert.equal(s.bonusType, "double");
+  assert.equal(s.left, 300);
+  assert.equal(s.resume, 19);
+  assert.deepEqual(t.attack, s.attack);
+});
+await test("最終HOLDのリプレイで当選したら次のBETは無料", () => {
+  const s = live();
+  s.skills[0] = 2;
+  s.hold = { left: 1, prize: "", part: 0 };
+  round(s, "replay");
+  assert(s.replay);
+  assert.equal(s.mode, "bonus");
+  assert.equal(s.lastRole, "bonus");
+  const coins = s.coins;
+  round(s, "miss");
+  assert.equal(s.coins, coins);
+  assert(!s.replay);
 });

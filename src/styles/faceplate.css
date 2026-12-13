@@ -1,9 +1,10 @@
 .faceplate {
   position: relative;
   z-index: 1;
-  margin: 2.2cqw 4cqw 0;
-  height: 37.8cqw;
-  border-radius: 4.4cqw 4.4cqw 1cqw 1cqw;
+  margin: 2.2cqw 4cqw 2.4cqw;
+  /* A narrow viewport can show the full 16:9 plate without enlarging the reels. */
+  height: clamp(37.8cqw, calc(100dvh - var(--safe) - 136cqw), 51.75cqw);
+  border-radius: 4.4cqw 4.4cqw 2cqw 2cqw;
   overflow: hidden;
   background:
     linear-gradient(0deg, #070a18c9, transparent 33%),
@@ -11,7 +12,7 @@
   box-shadow:
     0 0 0 0.49cqw #ffcdc3,
     0 0 0 0.99cqw #8d2c2c,
-    0 0 1.4cqw 0.47cqw #ff392e,
+    0 0.3cqw 0 1.2cqw #080911,
     inset 0 0 0 0.72cqw #191922,
     inset 0 0 0 1cqw #ffbbad94;
 }

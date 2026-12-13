@@ -1,4 +1,6 @@
 import { roles } from "./rules.ts";
+import { baseSkills } from "./rush.ts";
+import { resetGifts } from "./gifts.ts";
 import type { Role, Random, Spin, GameState } from "./types.ts";
 // Seven charged beats. Rare roles add another beat as well as a larger
 // minimum, while a second roll powers the later payout sequence.
@@ -47,6 +49,8 @@ export function startLegend(s: GameState) {
   s.resume = 50;
   s.mode = "legend";
   s.bonusType = "legend";
+  s.skills = baseSkills();
+  resetGifts(s);
   s.doubleNext = false;
   s.upperTicket = false;
   s.hold = null;

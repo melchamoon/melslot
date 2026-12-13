@@ -74,7 +74,7 @@ main:has(#signalLamp[data-light="victory"]) .bay:before,
 main:has(#signalLamp[data-light="victory"]) .bay:after {
   background:
     repeating-linear-gradient(0deg, transparent 0 5%, #332246 6% 9%),
-    linear-gradient(#f11, #ff4, #2fa, #0bf, #e1f);
+    linear-gradient(#ffc62d, #fff5bf, #e78800, #ffd749, #fff7d2);
   filter: drop-shadow(0 0 1cqw #ff8e21);
 }
 @keyframes lampIn {

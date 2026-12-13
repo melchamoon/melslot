@@ -13,7 +13,8 @@ export function quickMenu(s: GameState) {
     '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>' +
     '<nav class="library jumps" aria-label="設定メニュー">' +
     '<button data-jump="howto">遊び方</button><button data-jump="controlTitle">操作</button>' +
-    '<button data-jump="soundTitle">音量</button><button id="stripGuide">配列</button></nav>'
+    '<button data-jump="soundTitle">音量</button><button id="stripGuide">配列</button>' +
+    '<button id="payoutTable">配当表</button></nav>'
   );
 }
 export function bindMenu(s: GameState, dialog: Dialog, back: Action) {

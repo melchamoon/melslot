@@ -13,10 +13,23 @@ await test("チャンス演出とBGMは非公開の高確を明かさない", ()
   s.secret = true;
   assert.deepEqual(current(), ["normal", "normal"]);
   s.secret = false;
-  assert.deepEqual(current(), ["chance", "chance"]);
+  assert.deepEqual(current(), ["normal", "normal"]);
   s.boost = 0;
-  s.cue = { track: "duo", left: 3, prize: "cz" };
+  s.cue = {
+    track: "duo",
+    left: 8,
+    prize: "cz",
+    course: { target: 8, route: "short", marks: [] },
+  };
   assert.deepEqual(current(), ["chance", "chance"]);
+  for (const [track, title] of [
+    ["duo", "songDuo"],
+    ["guitar", "songGuitar"],
+    ["drum", "songDrum"],
+  ] as const) {
+    s.cue = { track, left: 3, prize: "cz" };
+    assert.deepEqual(current(), ["chance", title]);
+  }
 });
 await test("上位ATからボーナスに入ったときもATの選曲を引き継がない", () => {
   const s = initial();
@@ -40,5 +53,5 @@ await test("上位ATからボーナスに入ったときもATの選曲を引き�
       assert.deepEqual(current(), ["bonus", "legend"]);
     }
   }
-  assert.equal(trackNames.length, 8);
+  assert.equal(trackNames.length, 11);
 });

@@ -46,13 +46,13 @@ test("旧データのボイス設定を破棄し、BGM・効果音の音量と�
   await expect(page.locator("#listen")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await forceNext(page, "episode");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
   await expect(page.locator("#filmLine")).toContainText("名前見て");
   await expect
     .poll(() => page.evaluate(() => window.filmEvents.length))
     .toBeGreaterThan(0);
-  await page.click("#start");
+  await page.click("#lowerPanel");
   expect(
     await page.evaluate(
       (k) => JSON.parse(localStorage.getItem(k) ?? "{}").levels,

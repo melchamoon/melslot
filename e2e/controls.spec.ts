@@ -17,11 +17,11 @@ test("最後の3枚を投入後リロードし、下に引くレバーで1回転
     localStorage.setItem("melslot.v1", JSON.stringify(data));
   });
   await page.reload();
-  const button = page.locator("#start");
-  await expect(button).toHaveText("MAX BET");
+  const button = page.locator("#lowerPanel");
+  await expect(button).toHaveAttribute("data-action", "bet");
   await button.click();
   await page.reload();
-  await expect(button).toHaveText("LEVER");
+  await expect(button).toHaveAttribute("data-action", "lever");
   await expect(page.locator("#coins")).toHaveText("0");
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/lever.png",
@@ -33,7 +33,7 @@ test("最後の3枚を投入後リロードし、下に引くレバーで1回転
   await page.mouse.down();
   await page.mouse.move(x + width / 2, y + height / 2 + 44, { steps: 6 });
   await page.mouse.up();
-  await expect(button).toHaveText("STOP");
+  await expect(button).toHaveAttribute("data-action", "stop");
   await expect(page.locator(".stops button:enabled")).toHaveCount(3);
   for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   await expect(page.locator("#borrow")).toBeVisible();
@@ -42,29 +42,53 @@ test("最後の3枚を投入後リロードし、下に引くレバーで1回転
   expect(s.games).toBe(1);
   expect(s.coins).toBe(0);
 });
-test("ウェイト中に次の1回を予約、取消、再予約しても4.1秒間隔を維持", async ({
+test("第3停止の直後に次の1Gを開始し、待機や予約を保存しない", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Date.now = () => 1700000000000;
+    Math.random = () => 0.99;
+  });
+  await page.goto("/");
+  await expect(page.locator("#start, #fast, main #payoutTable")).toHaveCount(0);
+  await forceNext(page, "miss");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
+  const panel = page.locator("#lowerPanel");
+  await expect(panel).toHaveAttribute("data-action", "start");
+  await panel.click();
+  await expect(panel).toHaveAttribute("data-action", "stop");
+  const second = await read(page);
+  expect(second.coins).toBe(494);
+  expect(second.games).toBe(1);
+  expect(second.spin.stopped).toEqual([]);
+  expect(second).not.toHaveProperty("started");
+  await page.reload();
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  for (const key of "123") await page.keyboard.press(key);
+  await expect(panel).toHaveAttribute("data-action", "start");
+  await page.keyboard.press("Space");
+  expect((await read(page)).games).toBe(2);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+});
+test("配当表は設定から開ける。開閉でメダルや回転数を変えない", async ({
   page,
 }) => {
   await page.goto("/");
-  await forceNext(page, "miss");
-  const button = page.locator("#start");
-  for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
-  const first = await read(page);
-  await expect(button).toHaveText(/^WAIT/);
-  await button.click();
-  await expect(button).toHaveText(/^予約/);
-  await button.click();
-  await expect(button).toHaveText(/^WAIT/);
-  await button.click();
-  await expect(button).toHaveText("STOP", { timeout: 6500 });
-  const second = await read(page);
-  expect(second.started - first.started).toBeGreaterThanOrEqual(4100);
-  expect(second.coins).toBe(494);
-  expect(second.games).toBe(1);
+  await expect(page.locator("#payoutTable")).toHaveCount(0);
+  await page.click("#menu");
+  await page.click("#panel #payoutTable");
+  await expect(page.locator(".payout")).toHaveCount(10);
+  await expect(
+    page.locator(".payout").filter({ hasText: "リプレイ" }),
+  ).toContainText("再遊技");
+  await page.click("#backToMenu");
+  await page.click("#ok");
+  await expect(page.locator("#coins")).toHaveText("500");
+  await expect(page.locator("#games")).toHaveText("0");
 });
-test("オートをATで解除し、中央STOPは15枚ナビにも従う", async ({ page }) => {
+test("オートをATで解除し、下パネルの停止も15枚ナビに従う", async ({ page }) => {
   await page.goto("/");
-  await page.click("#fast");
+
   await page.click("#menu");
   await page.selectOption("#moviesMode", "off");
   await page.click("#ok");
@@ -76,7 +100,7 @@ test("オートをATで解除し、中央STOPは15枚ナビにも従う", async 
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".lcd>video")).toBeHidden();
   await forceNext(page, "bell");
-  const button = page.locator("#start");
+  const button = page.locator("#lowerPanel");
   await button.click();
   const order = (await read(page)).spin.nav;
   for (let i = 0; i < 3; i++) {

@@ -1,11 +1,14 @@
 import { $, element } from "../dom.ts";
 import type { Action } from "../dom.ts";
-import type { Flag, GameState } from "../engine/types.ts";
-import { flags, isFlag, defaultSetting } from "../engine/rules.ts";
-import { broke } from "../engine/game.ts";
+import type { GameState } from "../engine/types.ts";
+import { defaultSetting } from "../engine/rules.ts";
+import { initial, borrow, broke } from "../engine/game.ts";
 import { chime } from "../audio.ts";
+import { playLightGuide } from "../light-guide.ts";
 import { endMovie, playMovie, resumeFilmScore, showing } from "../movie.ts";
 import type { Film } from "../movie.ts";
+import { setupDraw } from "./draw-view.ts";
+import { startDebug, finishDebug } from "./draw.ts";
 import { AutoPlay } from "./auto.ts";
 import { drawer } from "./drawer.ts";
 import { isFilm } from "./view.ts";
@@ -16,11 +19,10 @@ import styles from "./menu.css?inline";
 
 interface Cabinet {
   state: () => GameState;
-  fast: () => boolean;
   save: Action;
   update: Action;
   credit: Action;
-  cancelReservation: Action;
+  showCredit: (state: GameState, confirm: Action) => void;
   unlock: Action;
   resume: Action;
 }
@@ -33,12 +35,10 @@ export function setupDebug(host: Cabinet) {
   const view = drawer();
   const auto = new AutoPlay();
   const preferences = debugPreferences();
-  const waitToggle = element(HTMLInputElement, "#debugFast");
   const start = $("auto");
   const label = element("span", start);
   const speedLabel = element("i", start);
-  const speed = () => (auto.running && host.fast() ? preferences.autoSpeed : 1);
-  const presets = document.querySelectorAll<HTMLButtonElement>("[data-demo]");
+  const speed = () => (auto.running ? preferences.autoSpeed : 1);
   const previews =
     document.querySelectorAll<HTMLButtonElement>("[data-preview]");
   let preview: Film | null = null;
@@ -51,7 +51,10 @@ export function setupDebug(host: Cabinet) {
   }
   function restore(next?: DebugPreferences) {
     auto.stop();
+    delete preferences.details;
+    delete preferences.inFlight;
     Object.assign(preferences, next ?? debugPreferences());
+    if (!host.state().spin?.forced) delete preferences.inFlight;
   }
   function commit() {
     host.save();
@@ -59,20 +62,12 @@ export function setupDebug(host: Cabinet) {
   }
   function toCabinet() {
     view.close();
-    $("start").focus({ preventScroll: true });
+    $("lowerPanel").focus({ preventScroll: true });
   }
-  function setFlag(flag: Flag | "") {
-    preferences.force = flag;
+  const displayDraw = setupDraw(preferences, () => {
     commit();
     toCabinet();
-  }
-  function chooseFlag(value: string) {
-    if (value === "" || isFlag(value)) setFlag(value);
-  }
-  for (const button of presets)
-    button.onclick = () => chooseFlag(button.dataset.demo ?? "");
-  $("force").onchange = () => chooseFlag($("force").value);
-  $("cancelFlag").onclick = () => setFlag("");
+  });
   $("setting").onchange = () => {
     const setting = ([1, 2, 3, 4, 5, 6] as const)[$("setting").selectedIndex];
     host.state().setting = setting ?? defaultSetting;
@@ -94,10 +89,8 @@ export function setupDebug(host: Cabinet) {
   }
   for (const id of ["autoSpeed", "autoLimit", "autoPause"] as const)
     $(id).onchange = options;
-  waitToggle.onchange = () => $("fast").click();
   start.onclick = () => {
     if (broke(host.state())) return host.credit();
-    host.cancelReservation();
     if (auto.running) auto.stop();
     else {
       if (preview) endMovie();
@@ -110,9 +103,33 @@ export function setupDebug(host: Cabinet) {
     toCabinet();
   };
 
+  $("previewGuide").onclick = () => {
+    auto.stop("プレビューで停止");
+    endMovie();
+    host.update();
+    toCabinet();
+    playLightGuide();
+  };
+  $("previewCredit").onclick = () => {
+    const sample = initial();
+    sample.coins = 0;
+    sample.loan = host.state().loan;
+    host.showCredit(sample, () => {
+      borrow(sample);
+      $("panel").close();
+    });
+    $("borrow").insertAdjacentHTML(
+      "beforebegin",
+      '<p id="creditPreviewNote">プレビューのため、借りても所持メダルや記録は変わりません。</p>',
+    );
+    $("borrow").insertAdjacentHTML(
+      "afterend",
+      '<button id="cancelCreditPreview">キャンセル</button>',
+    );
+    $("cancelCreditPreview").onclick = () => $("panel").close();
+  };
   function previewFilm(id: Film) {
     auto.stop("プレビューで停止");
-    host.cancelReservation();
     endMovie();
     host.unlock();
     preview = id;
@@ -143,42 +160,28 @@ export function setupDebug(host: Cabinet) {
     const { running, target, started, message } = auto;
     const remaining = target ? Math.max(0, target - s.games) : 0;
     keepScreen(active());
-    waitToggle.checked = host.fast();
     $("autoLimit").disabled = running;
     syncChoice($("autoSpeed"), preferences.autoSpeed);
     syncChoice($("autoLimit"), preferences.autoLimit);
     syncChoice($("autoPause"), preferences.autoPause);
-    $("speedHint").textContent = host.fast()
-      ? "ウェイト解除中は選んだ速度で進みます。"
-      : "通常は4.1秒間隔です。倍速はウェイト解除中に有効です。";
     $("autoStatus").textContent = running
       ? s.games - started + " G 消化"
       : message;
     start.setAttribute("aria-pressed", String(running));
     label.textContent = running ? "オート停止" : "オート開始";
     const count = running ? remaining : preferences.autoLimit;
-    speedLabel.textContent = "×" + (host.fast() ? preferences.autoSpeed : 1);
+    speedLabel.textContent = "×" + preferences.autoSpeed;
     start.dataset.limit = count
       ? (running ? "残り " : "") + count + " G"
       : "上限なし";
     $("debugToggle").classList.toggle("active", running);
   }
 
-  let lastFlag: Flag | "" | null = null;
   let lastFilm: Film | null | undefined;
-  function refresh(pace: { lock: boolean; waiting: boolean }) {
+  function refresh(pace: { lock: boolean }) {
     const s = host.state();
-    const flag = preferences.force;
     syncChoice($("setting"), s.setting);
-    if (lastFlag !== flag) {
-      lastFlag = flag;
-      $("force").value = flag;
-      $("queued").textContent = flag ? "次回　" + flags[flag] : "";
-      $("debugQueue").textContent = flag ? flags[flag] : "通常抽選";
-      $("cancelFlag").disabled = !flag;
-      for (const btn of presets)
-        btn.setAttribute("aria-pressed", String(flag === btn.dataset.demo));
-    }
+    displayDraw();
     if (preview !== lastFilm) {
       lastFilm = preview;
       $("endPreview").disabled = !preview;
@@ -191,7 +194,6 @@ export function setupDebug(host: Cabinet) {
     displayAuto(s);
     return auto.delay(s, speed(), {
       ...pace,
-      fast: host.fast(),
       movie: showing(),
       recap: !$("recap").hidden,
     });
@@ -199,6 +201,8 @@ export function setupDebug(host: Cabinet) {
 
   return {
     preferences,
+    startSpin: () => startDebug(host.state(), preferences),
+    finishSpin: () => finishDebug(host.state(), preferences),
     restore,
     refresh,
     auto,

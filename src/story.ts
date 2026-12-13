@@ -114,24 +114,12 @@ export function chapterIndex(s: GameState) {
 }
 export function place(s: GameState) {
   const n = s.since % 100;
-  return n < 10
-    ? "night"
-    : n < 35
-      ? "arcade"
-      : n < 70
-        ? s.since % 200 < 100
-          ? "practice"
-          : "frets"
-        : n < 90
-          ? "duo"
-          : "final";
+  return n < 10 ? "night" : n < 45 ? "arcade" : n < 90 ? "duo" : "final";
 }
 export const locations = {
-  night: "リハーサル",
+  night: "放課後",
   arcade: "ゲームセンター",
-  practice: "ドラム練習中",
-  frets: "ギター練習中",
-  duo: "セッション待機",
+  duo: "ふたりの選曲",
   final: "最終フレーズ",
 };
 export const cues = {
@@ -140,18 +128,6 @@ export const cues = {
     "マイスティック、忘れてないよ。",
     "新曲フォルダ、見てみよっか。",
     "今日はどの曲からいく？",
-  ],
-  practice: [
-    "バスはタムより一瞬あと！",
-    "左足、つられないで！",
-    "今のフィル、もう一回！",
-    "フレーズコンボ、取れたっ！",
-  ],
-  frets: [
-    "オルタ、右手の力を抜いて！",
-    "ロングノーツは最後まで。",
-    "ラストは上にワイリング！",
-    "ピックの音、そろってきた！",
   ],
   duo: [
     "「ナギ、次の曲お願い！」",

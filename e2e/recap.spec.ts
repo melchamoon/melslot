@@ -1,5 +1,5 @@
 import { forceNext } from "./debug.ts";
-import { test, expect } from "./fixtures.ts";
+import { test, expect, createSave } from "./fixtures.ts";
 test("8小節の進行と最終音、不成功画面を次のレバーで抜ける", async ({
   page,
 }, testInfo) => {
@@ -7,7 +7,7 @@ test("8小節の進行と最終音、不成功画面を次のレバーで抜け�
     Math.random = () => 0.98;
   });
   await page.goto("/");
-  await page.click("#fast");
+
   await page.click("#menu");
   await page.selectOption("#moviesMode", "off");
   await page.click("#ok");
@@ -27,7 +27,7 @@ test("8小節の進行と最終音、不成功画面を次のレバーで抜け�
   });
   for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   await expect(page.locator("#recap")).toContainText("RETRY");
-  await expect(page.locator("#judge")).toBeHidden();
+  await expect(page.locator("#judge, #lanes, .lcd .combo")).toHaveCount(0);
   await page.screenshot({
     animations: "disabled",
     path: "test-results/" + testInfo.project.name + "/retry.png",
@@ -40,7 +40,7 @@ test("ライブリザルトの表示と復元、履歴", async ({ page }, testIn
     Math.random = () => 0.98;
   });
   await page.goto("/");
-  await page.click("#fast");
+  await createSave(page);
   for (const [tier, top, combo] of [
     [0, false, 0],
     [1, false, 3],
@@ -86,6 +86,7 @@ test("ライブリザルトの表示と復元、履歴", async ({ page }, testIn
     );
     await page.reload();
     await expect(page.locator("#tourDiff")).toContainText("差枚");
+    await expect(page.locator("#tourLine")).not.toContainText("COMBO");
     await page.screenshot({
       animations: "disabled",
       path: "test-results/" + testInfo.project.name + "/recap" + tier + ".png",

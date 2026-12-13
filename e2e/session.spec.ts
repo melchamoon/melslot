@@ -18,7 +18,7 @@ test("練習を中断しても回転中の押し順と所持枚数を維持", as
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   await page.keyboard.press("3");
   const before = await page.evaluate(() => localStorage.getItem("melslot.v1"));
   await choose(page, "rush");
@@ -85,7 +85,7 @@ test("上位曲を1コーラス演奏し結果と保存を確認", async ({ page
   await choose(page, "upper");
   await expect(page.locator("#takeInfo")).toContainText("1 回演奏");
   await page.keyboard.press("Escape");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   await expect(page.locator("#coins")).toHaveText("497");
   expect(errors).toEqual([]);
 });

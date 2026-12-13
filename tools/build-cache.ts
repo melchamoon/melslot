@@ -7,8 +7,12 @@ const files = readdirSync("dist", { recursive: true, encoding: "utf8" })
 const worker = install.toString();
 const hash = createHash("sha256").update(worker);
 // Refuse to publish local controls, even in an unreferenced chunk.
-const debugUI =
-  /debugPanel|debugToggle|autoLimit|autoPause|autoSpeed|data-demo|data-preview|強制フラグ|オート開始/;
+const debugUI = new RegExp(
+  [
+    "debugPanel|debugToggle|autoLimit|autoPause|autoSpeed|data-demo|data-preview|強制フラグ|オート開始",
+    "data-force-group|drawFields|queueFlag|useDetails|drawSummary|previewCredit|previewGuide|cancelCreditPreview",
+  ].join("|"),
+);
 for (const path of files) {
   const content = readFileSync("dist/" + path);
   if (/\.(?:js|css|html)$/.test(path) && debugUI.test(content.toString()))

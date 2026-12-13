@@ -34,3 +34,12 @@ main.legend .lcd #queued:not(:empty) {
   top: 9cqw;
   left: 33cqw;
 }
+[data-zone="chance"] .lcd #queued:not(:empty) {
+  top: 11cqw;
+  left: 2cqw;
+  max-width: 48cqw;
+  font-size: 2.35cqw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

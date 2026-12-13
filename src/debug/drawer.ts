@@ -11,12 +11,12 @@ export function drawer() {
   shade.id = "debugShade";
   shade.hidden = true;
   main.after(shade, panel);
-  $("payoutTable").insertAdjacentHTML("afterend", toggle);
+  $("data").insertAdjacentHTML("afterend", toggle);
   $("stamp").insertAdjacentHTML("afterend", '<div id="queued"></div>');
   const opener = $("debugToggle");
   // Allow a panel and its gutters on the right without moving the cabinet.
   const inDrawer = () =>
-    document.documentElement.clientWidth - main.offsetWidth < 610;
+    document.documentElement.clientWidth - main.offsetWidth < 576;
   let compact = inDrawer();
   document.body.classList.add("local-cabinet");
   const buttons = tabs.map(([id]) => $("tab-" + id));
@@ -64,7 +64,7 @@ export function drawer() {
       panel.removeAttribute("role");
       panel.removeAttribute("aria-modal");
       if (small && (wasOpen || panel.contains(document.activeElement)))
-        opener.focus({ preventScroll: true });
+        $("lowerPanel").focus({ preventScroll: true });
     }
   }
   const close = () => show(false);

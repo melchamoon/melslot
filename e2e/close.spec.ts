@@ -64,7 +64,10 @@ test.describe("タッチ操作", () => {
     await page.tap("#menu");
     await page.tap("#panel .close-button");
     await expect(page.locator("#panel")).toBeHidden();
-    await expect(page.locator("#start")).toHaveText("START");
+    await expect(page.locator("#lowerPanel")).toHaveAttribute(
+      "data-action",
+      "start",
+    );
     await expect(page.locator("#coins")).toHaveText("500");
     await expect(page.locator("#games")).toHaveText("0");
   });

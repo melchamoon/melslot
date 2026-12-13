@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { prepareCZ } from "../src/engine/session-cz.ts";
 import { key } from "../src/storage.ts";
 
 const production = "http://127.0.0.1:4374/";
@@ -14,11 +15,17 @@ const legacy = {
     autoPause: "at",
     autoSpeed: 4,
   },
-  fast: true,
   sound: false,
   force: "premium",
   levels: { voice: 36 },
-  debug: { force: "legend", autoSpeed: 4, autoLimit: 10, autoPause: "at" },
+  debug: {
+    force: "legend",
+    details: { track: "guitar", left: "2" },
+    inFlight: { flag: "legend", details: { track: "drum", left: "3" } },
+    autoSpeed: 4,
+    autoLimit: 10,
+    autoPause: "at",
+  },
 };
 
 const read = (page: Page) =>
@@ -35,8 +42,10 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(production + "?debug=1&setting=6&force=at&auto=true");
   await expect(page.locator("#coins")).toHaveText("500");
+  await expect(page.locator("#start,#fast,main #payoutTable")).toHaveCount(0);
   const missing = page.locator(
-    "#debugPanel,#debugToggle,#queued,#auto,#setting,#force,#autoSpeed,#autoLimit,#autoPause,#keepAwake,[data-demo],[data-preview],[data-setting]",
+    "#debugPanel,#debugToggle,#queued,#auto,#setting,#force,#autoSpeed,#autoLimit,#autoPause,#keepAwake,[data-demo],[data-preview],[data-setting]," +
+      "[data-force-group],#drawFields,#queueFlag,#useDetails,#drawSummary,#previewCredit,#previewGuide,#cancelCreditPreview",
   );
   await expect(missing).toHaveCount(0);
   const cabinet = await page.locator("main").boundingBox();
@@ -60,19 +69,21 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
   await page.click("#backToMenu");
   await page.selectOption("#signal", "win");
   await page.click("#ok");
+  await page.click("#menu");
   await page.click("#payoutTable");
   const rows = page.locator(".payout");
   await expect(rows).toHaveCount(10);
   await expect(page.locator('.payout img[src$="/replay.svg"]')).toHaveCount(5);
   for (const label of ["中段チェリー", "弱セッション目", "強セッション目"])
     await expect(rows.filter({ hasText: label })).toHaveCount(1);
+  await page.click("#backToMenu");
   await page.click("#ok");
   await page.click("#data");
   await page.click("#openAnalysis");
   await expect(missing).toHaveCount(0);
   await expect(page.locator("#analysis")).not.toContainText("強制フラグ");
   await page.keyboard.press("Escape");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   await page.keyboard.press("2");
   await page.reload();
   await expect(page.getByLabel("中リール停止")).toBeDisabled();
@@ -97,7 +108,7 @@ test("本番は予備セーブ・旧設定・別タブから強制フラグを�
   await expect(page.locator("#coins")).toHaveText("243");
   await expect(page.locator("#sound")).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("#warning")).toContainText("予備データ");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   const saved = await read(page);
   expect(saved.s.spin).toMatchObject({
     forced: false,
@@ -118,8 +129,11 @@ test("本番は予備セーブ・旧設定・別タブから強制フラグを�
     ({ k, data }) => localStorage.setItem(k, JSON.stringify(data)),
     { k: key, data: legacy },
   );
-  await expect(page.locator("#start")).toHaveText("START");
-  await page.click("#start");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "start",
+  );
+  await page.click("#lowerPanel");
   expect((await read(page)).s.spin).toMatchObject({
     setting: 1,
     forced: false,
@@ -148,7 +162,7 @@ test("本番の引き継ぎで強制当選の途中結果は無効になり、�
   await expect(page.locator("#coins")).toHaveText("497");
   await expect(page.locator(".stops button:enabled")).toHaveCount(0);
   await page.reload();
-  for (let j = 0; j < 4; j++) await page.click("#start");
+  for (let j = 0; j < 4; j++) await page.click("#lowerPanel");
   await expect(page.locator("#coins")).toHaveText("497");
   await expect(page.locator("#hits")).toHaveText("0");
   const saved = await read(page);
@@ -161,5 +175,51 @@ test("本番の引き継ぎで強制当選の途中結果は無効になり、�
     movies: {},
   });
   expect(saved.force).toBeUndefined();
+  expect(saved.debug).toBeUndefined();
+});
+
+test("ローカルの強制CZを途中で移しても確定済みの前兆と投入を維持する", async ({
+  page,
+}) => {
+  const s = initial();
+  start(s, "practice8", () => 0.98);
+  for (const i of [0, 1, 2]) stop(s, i);
+  const cue = s.cue;
+  expect(cue).not.toBeNull();
+  prepareCZ(s, {
+    kind: "extra",
+    game: 4,
+    result: "passed",
+    lock: "auto",
+    actor: "auto",
+    color: "auto",
+  });
+  start(s, "miss");
+  stop(s, 0);
+  expect(s.passed).toBe(true);
+  await page.goto(production);
+  await page.evaluate(
+    ({ k, data }) => localStorage.setItem(k, JSON.stringify(data)),
+    { k: key, data: { ...legacy, s } },
+  );
+  await page.reload();
+  await expect(page.locator("#coins")).toHaveText("494");
+  await expect(page.locator(".stops button:enabled")).toHaveCount(0);
+  await page.click("#lowerPanel");
+  const saved = await read(page);
+  expect(saved.s).toMatchObject({
+    coins: 494,
+    totalIn: 6,
+    games: 1,
+    forced: 1,
+    setting: 1,
+    mode: "normal",
+    passed: false,
+    high: false,
+    upper: false,
+    live: null,
+    cue,
+    spin: { forced: false },
+  });
   expect(saved.debug).toBeUndefined();
 });

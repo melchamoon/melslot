@@ -81,7 +81,7 @@ export function stageFilm(s: GameState, busy: boolean) {
   function fallback() {
     if (film !== video) return;
     clear();
-    // Do not keep decoding a broken movie on every WAIT timer tick.
+    // Avoid retrying a broken movie on every reel stop.
     view = next;
   }
   video.onerror = fallback;

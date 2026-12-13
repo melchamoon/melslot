@@ -51,7 +51,7 @@ test("初回からOPを字幕付きで最後まで再生でき、メダルは使
   await expect(page.locator("#games")).toHaveText("0");
   expect(errors).toEqual([]);
 });
-test("無操作のデモは無音。最初のSTARTで中断し、そのタップで回せる", async ({
+test("無操作のデモは無音。最初のパネル操作で中断し、そのタップで回せる", async ({
   page,
 }, info) => {
   await page.addInitScript(() => {
@@ -67,7 +67,7 @@ test("無操作のデモは無音。最初のSTARTで中断し、そのタップ
   await expect(film).toBeVisible();
   expect(await film.evaluate((v: HTMLVideoElement) => v.muted)).toBe(true);
   await shot(page, info, "attract");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   await expect(film).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#coins")).toHaveText("497");

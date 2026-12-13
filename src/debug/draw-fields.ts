@@ -1,0 +1,99 @@
+import type { Flag } from "../engine/types.ts";
+import { flags } from "../engine/rules.ts";
+import { challenges } from "../engine/practice.ts";
+
+export const categories: Record<string, [string, Flag[]]> = {
+  cherry: ["チェリー", ["cherry", "middleCherry"]],
+  bell: ["ベル", ["bell", "common"]],
+  session: ["セッション目", ["chance", "strong"]],
+  roles: ["その他の役", ["replay", "melon", "miss"]],
+  boost: ["高確", ["boost"]],
+  practice: ["前兆", ["practice8", "practice16", "retry16", "fail8", "fail16"]],
+  hints: ["チャンスアップ", ["skillUp", "fullCombo", "excellent"]],
+  song: ["楽曲", ["songDrum", "songGuitar", "songDuo", "prelude"]],
+  cz: ["CZ", ["cz", "high", "extra"]],
+  at: ["AT", ["at", "top", "hold"]],
+  bonus: [
+    "ボーナス",
+    ["bonus", "double", "episode", "blue", "premium", "countdown"],
+  ],
+  special: ["特化・完走", ["legend", "finale"]],
+  effects: ["特殊演出", ["reverse", "lock", "stamp"]],
+};
+const nouns: Partial<Record<Flag, string>> = {
+  cherry: "通常チェリー",
+  bell: "通常ベル",
+  boost: "変換高確",
+  cz: "通常CZ",
+  at: "通常AT",
+  songDrum: challenges.drum[0],
+  songGuitar: challenges.guitar[0],
+  songDuo: challenges.duo[0],
+  prelude: "合奏・CZ当選",
+};
+export const flagLabel = (flag: Flag) => nouns[flag] ?? flags[flag];
+export function categoryOf(flag: string) {
+  return Object.keys(categories).find((key) =>
+    categories[key][1].some((id) => id === flag),
+  );
+}
+
+export type Draft = Record<string, string>;
+type Key = string | number;
+export type Choices<T extends Key = Key> = readonly (readonly [T, string])[];
+interface Field {
+  id: string;
+  label: string;
+  value: string;
+  options?: Choices;
+  min?: number;
+  max?: number;
+}
+export class Form {
+  fields: Field[] = [];
+  data: Draft = {};
+  private raw: unknown;
+  constructor(raw: unknown) {
+    this.raw = raw;
+  }
+  private read(id: string) {
+    const input = this.raw;
+    if (!input || typeof input !== "object" || !Object.hasOwn(input, id))
+      return undefined;
+    const value: unknown = Reflect.get(input, id);
+    return typeof value === "string" ? value : undefined;
+  }
+  private add(field: Field) {
+    this.fields.push(field);
+    this.data[field.id] = field.value;
+  }
+  pick<const T extends Key>(
+    id: string,
+    label: string,
+    options: Choices<T>,
+    initial: T = options[0][0],
+  ): T {
+    const value = this.read(id);
+    const selected =
+      options.find(([v]) => String(v) === value) ??
+      options.find(([v]) => v === initial) ??
+      options[0];
+    this.add({ id, label, value: String(selected[0]), options });
+    return selected[0];
+  }
+  number(id: string, label: string, min: number, max: number, initial: number) {
+    const raw = this.read(id);
+    const n = raw ? Number(raw) : initial;
+    const value = Number.isSafeInteger(n) && n >= min && n <= max ? n : initial;
+    this.add({ id, label, value: String(value), min, max });
+    return value;
+  }
+  step(id: string, label: string, max: number, initial = 1) {
+    return this.pick(
+      id,
+      label,
+      Array.from({ length: max }, (_, i) => [i + 1, i + 1 + " G"] as const),
+      initial,
+    );
+  }
+}

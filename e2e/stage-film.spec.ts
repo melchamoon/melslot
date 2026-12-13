@@ -1,13 +1,13 @@
 import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import type { Page, TestInfo } from "@playwright/test";
-import { test, expect } from "./fixtures.ts";
+import { test, expect, createSave } from "./fixtures.ts";
 const screenshot = (page: Page, info: TestInfo, name: string) =>
   page.screenshot({
     path: "test-results/" + info.project.name + "/" + name + ".png",
   });
 async function force(page: Page, key: string) {
   await forceNext(page, key);
-  await page.click("#start");
+  await page.click("#lowerPanel");
   for (const stop of ["1", "2", "3"]) await page.keyboard.press(stop);
 }
 test("3Dループはボーナス専用。メニュー・2倍オート・軽量設定で映像を休止", async ({
@@ -16,7 +16,7 @@ test("3Dループはボーナス専用。メニュー・2倍オート・軽量�
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await page.click("#fast");
+
   const stage = page.locator("main");
   const bg = page.locator("#backdrop video");
   await force(page, "bonus");
@@ -63,7 +63,8 @@ test("通常・前兆・CZ・ATは専用一枚絵と曲を使い、3DのMP4を�
     if (/stage-(?:drum|guitar|duo)\.mp4/.test(req.url())) loads.push(req.url());
   });
   await page.goto("/");
-  await page.click("#fast");
+  await createSave(page);
+
   const stage = page.locator("main");
   const check = async (zone: string, music: string, art: RegExp) => {
     await expect(stage).toHaveAttribute("data-zone", zone);
@@ -72,8 +73,8 @@ test("通常・前兆・CZ・ATは専用一枚絵と曲を使い、3DのMP4を�
     await expect(page.locator("#backdrop video")).toHaveCount(0);
   };
   for (const [count, art] of [
-    [51, "practice"],
-    [151, "frets"],
+    [31, "arcade"],
+    [151, "selection"],
     [191, "ready"],
   ] as const) {
     await page.evaluate((g) => {
@@ -85,14 +86,14 @@ test("通常・前兆・CZ・ATは専用一枚絵と曲を使い、3DのMP4を�
       localStorage.setItem("melslot.v1", JSON.stringify(state));
     }, count);
     await page.reload();
-    await page.click("#start");
+    await page.click("#lowerPanel");
     await check("normal", "normal", new RegExp("/" + art + "[.]jpg"));
     await screenshot(page, info, art);
     for (const k of "123") await page.keyboard.press(k);
     await expect(page.locator("#games")).toHaveText(String(count + 1));
   }
   for (const [flag, zone, music, art] of [
-    ["prelude", "chance", "chance", /backstage[.]jpg/],
+    ["prelude", "chance", "songDuo", /backstage[.]jpg/],
     ["cz", "cz", "cz", /session[.]jpg/],
     ["top", "at", "upper", /stage-(red|blue)[.]jpg/],
   ] as const) {

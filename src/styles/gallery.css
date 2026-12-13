@@ -43,7 +43,7 @@ dialog #content .movie {
   color: #9ef2ff;
 }
 .movie img,
-.preview > *:not([hidden]) {
+.preview > :is(img, video):not([hidden]) {
   display: block;
   width: 100%;
   aspect-ratio: 2;
@@ -59,7 +59,11 @@ dialog #content .movie {
 .movie:disabled img {
   filter: grayscale(1) brightness(0.48);
 }
+.preview > :is(img, video):not([hidden]) {
+  aspect-ratio: 16/9;
+}
 .preview {
+  container-type: inline-size;
   position: relative;
   margin: 0 0 12px;
   border-radius: 12px;

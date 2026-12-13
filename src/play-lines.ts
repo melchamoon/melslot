@@ -1,5 +1,6 @@
 import type { GameState, Role } from "./engine/types.ts";
 import { gameZone } from "./engine/zone.ts";
+import { inPractice } from "./engine/practice.ts";
 import { level } from "./engine/rush.ts";
 import { place, cues } from "./story.ts";
 
@@ -22,6 +23,11 @@ const rehearsal = [
 // This is presentation only. A reply follows the second stop, even on a
 // restored spin. Choosing a line never advances the lottery's random stream.
 const scenes = {
+  lesson: [
+    ["N", "そこの裏拍、もう一度。", "今の音、残しておこう！"],
+    ["M", "苦手なところ、抜けた！", "今の、全部つながった？"],
+    ["M", "もう少し速くできそう。", "じゃあ原速でいこう！"],
+  ],
   backstage: [
     ["N", "あれ、幕が動いた？", "向こうで誰か叩いてる。"],
     ["M", "次、呼ばれたよね？", "ピック、もう握ってるよ。"],
@@ -32,6 +38,10 @@ const scenes = {
     ["N", "右足の音、もう一度。", "今度は二つ、いくよ！"],
     ["M", "このフィル、覚えてる？", "初めて合わせた曲だ！"],
   ],
+  unison: [
+    ["M", "両足で刻んでくよ！", "じゃあ、全部ダウンで！"],
+    ["N", "運指、合わせようか。", "うん、バスも重ねる！"],
+  ],
   break: [
     ["N", "一拍だけ音を切るよ。", "次の頭で、せーの！"],
     ["M", "最後のタム、任せた！", "そのままサビまで！"],
@@ -40,6 +50,10 @@ const scenes = {
     ["M", "客席、まだ歌ってる。", "あの声に応えよう！"],
     ["N", "私の音、届いてる？", "ずっと隣で聞いてる。"],
     ["N", "このフレーズ、二人で。", "うん、朝まで練習したね。"],
+  ],
+  opening: [
+    ["M", "もう一度、頭から！", "今度はピックも揃った。"],
+    ["N", "スネア、少し前に出す？", "その音なら入りやすい！"],
   ],
   rush: [
     ["M", "ここ、左手から！", "じゃあ私もアップから！"],
@@ -80,12 +94,15 @@ function rare(role: Role) {
 // already have their own displays, so regular play stays quiet.
 export function storyBeat(s: GameState): keyof typeof scenes | undefined {
   const spin = s.spin;
-  if (!spin || (spin.event && spin.event !== "pass")) return undefined;
+  if (!spin || (spin.event && spin.event !== "pass" && !spin.rush?.final))
+    return undefined;
   const { role } = spin;
   const special = rare(role);
   switch (s.mode) {
     case "normal":
-      if (gameZone(s) === "chance" && special) return "backstage";
+      if (!special) return undefined;
+      if (s.cue) return inPractice(s.cue) ? "lesson" : undefined;
+      if (s.boost && !s.secret) return "backstage";
       break;
     case "cz":
       if (s.passed) return undefined;
@@ -94,14 +111,14 @@ export function storyBeat(s: GameState): keyof typeof scenes | undefined {
           ? "break"
           : "session";
       if ((role === "bell" && !spin.common) || (s.high && role === "replay"))
-        return "session";
+        return s.high ? "unison" : "session";
       break;
     case "extra":
       if (!s.passed && (special || role === "replay")) return "extra";
       break;
     case "rush":
       if (!special && role !== "replay") return undefined;
-      if (s.hold) return s.hold.left === 2 ? "hold" : undefined;
+      if (s.hold) return "hold";
       if (role === "replay" && !level(s, 0) && !spin.rush?.hold)
         return undefined;
       return s.phase === "st" ? "encore" : "rush";
@@ -110,24 +127,64 @@ export function storyBeat(s: GameState): keyof typeof scenes | undefined {
       break;
     case "bonus":
       if (s.bonusType === "legend") return spin.value ? "payout" : undefined;
-      if (spin.points && special && s.points < 1000) return "bonus";
+      if (s.bonusType === "opening" && special) return "opening";
+      if (
+        spin.points &&
+        s.points < 1000 &&
+        (special || (role === "replay" && s.accel))
+      )
+        return "bonus";
   }
   return undefined;
 }
 const prelude = {
-  drum: ["スネアから入るよ。", "タム回し、いくよ！", "最後はシンバル！"],
-  guitar: ["ソロ、任せて！", "オルタで刻んで……", "ここでワイリング！"],
-  duo: ["ナギ、準備いい？", "二人でサビへ！", "ラスト、せーの！"],
-};
+  drum: [
+    ["M", "右足で四つ刻むよ。", "そのまま加速して！"],
+    ["N", "ここ、左手から！", "タムまでつないだ！"],
+    ["M", "次は両手で！", "最後の一発！"],
+  ],
+  guitar: [
+    ["N", "低い音からいくよ。", "指、軽くなってる！"],
+    ["M", "ソロ、任せたよ。", "全部オルタで！"],
+    ["N", "あと一音、伸ばす！", "今、振り上げて！"],
+  ],
+  duo: [
+    ["M", "合図、聞いててね。", "バスの裏で入る！"],
+    ["N", "私の音、届く？", "ぴったり重なった！"],
+    ["M", "二人で止めよう。", "せーのっ！"],
+  ],
+} as const satisfies Record<string, readonly Exchange[]>;
+
+const practiceLines = [
+  ["まずは片足ずつ。", "今度は両足で！", "次はタム回し。", "通しで叩くよ！"],
+  ["ピックは浅く。", "オルタに切り替え！", "ここから三連！", "あとは本番！"],
+];
 export function playLine(s: GameState): Line {
   const spin = s.spin;
   if (spin?.nav) return line("数字の順に叩いて！");
-  if (s.subtitles === "off" || !spin) return line();
+  if (s.subtitles === "off") return line();
+  if (s.mode === "normal" && s.cue && !inPractice(s.cue)) {
+    if (!spin)
+      return line(
+        [
+          "楽曲チャレンジ！　クリアでCZ",
+          "出だしは順調！",
+          "最後までつなごう！",
+        ][3 - s.cue.left],
+      );
+    const [actor, opening, reply] = prelude[s.cue.track][3 - s.cue.left];
+    return spin.stopped.length < 2
+      ? line(opening, actor)
+      : line(reply, actor === "M" ? "N" : "M");
+  }
+  if (!spin) return line();
   if (spin.event === "premium") return line("……音が消えた？", "N");
   const scene = storyBeat(s);
   if (scene) {
     const variations = scenes[scene];
+    const actor = spin.session?.actor;
     const [speaker, opening, reply] =
+      (actor && variations.find(([who]) => who === actor)) ||
       variations[(s.games + (s.since % 3)) % variations.length];
     const red =
       scene === "break" ||
@@ -138,8 +195,14 @@ export function playLine(s: GameState): Line {
       : line(reply, speaker === "M" ? "N" : "M", red);
   }
   // Existing multi-game stories continue independently of the current role.
-  if (s.cue && s.mode === "normal")
-    return line(prelude[s.cue.track][3 - s.cue.left]);
+  if (s.cue?.course && s.mode === "normal") {
+    if (spin.role !== "miss" || s.cue.left % 2 === 0) return line();
+    const drum = s.cue.course.target === 8;
+    return line(
+      practiceLines[drum ? 0 : 1][(7 - s.cue.left) / 2],
+      drum ? "M" : "N",
+    );
+  }
   if (s.hold && s.mode === "rush" && s.hold.left === 1)
     return line("最後の一音、決めて！");
   if (

@@ -12,7 +12,7 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
     await navigator.serviceWorker.ready;
   });
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-  await page.click("#fast");
+
   await page.click("#menu");
   await expect(page.locator("#force, #auto, #setting")).toHaveCount(0);
   await page.click("#ok");
@@ -26,7 +26,7 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
     return [response.status, (await response.arrayBuffer()).byteLength];
   });
   expect(range).toEqual([206, 100]);
-  await page.click("#start");
+  await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   await page.waitForFunction(
     () => document.querySelector<HTMLVideoElement>("video")!.currentTime > 0.2,

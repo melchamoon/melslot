@@ -3,9 +3,9 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
 async function spin(page: Page, flag: string) {
   await page.goto("/");
-  await page.click("#fast");
+
   await forceNext(page, flag);
-  await page.click("#start");
+  await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   await page.click(".lcd video");
 }
@@ -16,7 +16,7 @@ test("青7の7音連打は再読み込みで結果を変えず、追加の賭け
   const current = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
   const first = await current();
-  await page.click("#start");
+  await page.click("#lowerPanel");
   await page.click("#attack");
   await page.keyboard.press("Space");
   await page.reload();
@@ -34,7 +34,10 @@ test("青7の7音連打は再読み込みで結果を変えず、追加の賭け
     first.attack.notes.reduce((a: number, b: number) => a + b, 0),
   );
   await expect(page.locator("#event")).toContainText("合計");
-  await expect(page.locator("#start")).toHaveText("START");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "start",
+  );
 });
 test("ダブルの斜め2本揃いとオートのPUSH", async ({ page }, testInfo) => {
   await spin(page, "double");

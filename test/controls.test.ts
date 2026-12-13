@@ -1,4 +1,3 @@
-import { waitLeft } from "../src/controls.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -16,8 +15,7 @@ await test("3枚ちょうどでMAX BET後はレバー分を再投入せず、リ
   const s = initial();
   s.coins = 3;
   s.manualBet = true;
-  const action = () =>
-    buttonAction(s, { auto: false, waiting: false, movie: false });
+  const action = () => buttonAction(s, { auto: false, movie: false });
   assert.equal(action(), "bet");
   assert(maxBet(s));
   assert(!maxBet(s));
@@ -63,12 +61,21 @@ await test("オートの停止条件は指定した当選のみを含む", () =>
   assert(autoPause("bonus", "blue"));
   assert(!autoPause("cz", "encore"));
 });
-await test("時計が巻き戻っても4.1秒を超えるウェイトが残らない", () => {
-  assert.equal(waitLeft(20000, false, 20000), 4100);
-  assert.equal(waitLeft(20000, false, 22200), 1900);
-  assert.equal(waitLeft(20000, false, 24100), 0);
-  assert.equal(waitLeft(20000, false, 1200), 0);
-  assert.equal(waitLeft(20000, true, 20005), 0);
-  assert.equal(waitLeft(undefined, false, 22000), 0);
-  assert.equal(waitLeft(NaN, false, 22000), 0);
+await test("停止の直後に次の回転へ移り、演出とPUSHを優先する", () => {
+  const s = initial();
+  const action = (movie = false) => buttonAction(s, { auto: false, movie });
+  for (let game = 0; game < 3; game++) {
+    assert.equal(action(), "start");
+    assert(start(s, "miss", () => 0.8));
+    while (s.spin) {
+      assert.equal(action(), "stop");
+      stop(s, nextReel(s.spin)!);
+    }
+  }
+  assert.equal(s.games, 3);
+  assert.equal(s.coins, 491);
+  assert(start(s, "blue", () => 0.8));
+  while (s.spin) stop(s, nextReel(s.spin)!);
+  assert.equal(action(true), "skip");
+  assert.equal(action(), "push");
 });

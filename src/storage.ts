@@ -3,11 +3,14 @@ import { debugPreferences } from "./debug/preferences.ts";
 import { lockCabinet } from "./release.ts";
 import type {
   Hold,
+  Skill,
+  Gift,
+  Points,
   Spin,
-  GameState,
   Snapshot,
   Levels,
 } from "./engine/types.ts";
+import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
 import { validLegendRoll, validLegend } from "./engine/legend.ts";
 import { isAtTrack } from "./tracks.ts";
@@ -43,14 +46,6 @@ function order(ids: unknown) {
 const small = (v: unknown, limit: number) => uint(v) && v < limit;
 const record = (value: unknown) =>
   !!value && typeof value === "object" && !Array.isArray(value);
-function validCue(cue?: GameState["cue"]) {
-  return (
-    !cue ||
-    (["drum", "guitar", "duo"].includes(cue.track) &&
-      [1, 2, 3].includes(cue.left) &&
-      ["", "cz", "high"].includes(cue.prize))
-  );
-}
 function validHold(hold?: Hold | null) {
   return (
     !hold ||
@@ -59,8 +54,76 @@ function validHold(hold?: Hold | null) {
       ["", "bonus", "double", "blue", "episode"].includes(hold.prize))
   );
 }
+function validSkill(skill: Skill) {
+  return (
+    record(skill) &&
+    (skill.kind === "double" ||
+      (skill.kind === "lamp" &&
+        small(skill.part, 4) &&
+        [1, 2].includes(skill.level)))
+  );
+}
+function validGift(gift: Gift) {
+  if (!record(gift)) return false;
+  const { tone, reward } = gift;
+  if (tone === "max") return reward === "max";
+  if (tone === "special") return reward === "max" || reward === null;
+  if (tone === "white" && reward === null) return true;
+  return (
+    (tone === "red" || tone === "white") &&
+    !!reward &&
+    reward !== "max" &&
+    validSkill(reward)
+  );
+}
+function validPoints(points: Points) {
+  if (
+    !record(points) ||
+    !Array.isArray(points.gifts) ||
+    points.gifts.length > 3
+  )
+    return false;
+  // Older spins held only the numeric IDs of guaranteed skills. Upgrade
+  // those without rerolling their rewards, even on a partially stopped save.
+  points.gifts = points.gifts.map((gift: Gift | number): Gift => {
+    if (typeof gift !== "number") return gift;
+    return {
+      tone: "red",
+      reward:
+        gift === 4
+          ? { kind: "double" }
+          : { kind: "lamp", part: gift, level: 1 },
+    };
+  });
+  return (
+    [0, 5, 10, 20, 30, 50, 100, 150, 200, 300].includes(points.gain) &&
+    (points.accelerate === undefined ||
+      typeof points.accelerate === "boolean") &&
+    points.gifts.every(validGift)
+  );
+}
 function validStamp(n: unknown) {
   return n == null || small(n, 12);
+}
+function validSession(roll: Spin) {
+  const cut = roll.session;
+  if (cut === undefined) return true;
+  if (!record(cut) || !["none", "now", "revive"].includes(cut.reveal))
+    return false;
+  if (cut.reveal !== "none" && !["pass", "at", "legend"].includes(roll.event))
+    return false;
+  if (roll.lock === 3 && cut.reveal === "none") return false;
+  const colors = ["white", "blue", "green", "red"];
+  return roll.lock
+    ? (cut.actor === "M" || cut.actor === "N") &&
+        typeof cut.echo === "boolean" &&
+        colors.includes(cut.first ?? "") &&
+        (roll.lock > 1
+          ? colors.includes(cut.second ?? "")
+          : cut.second === undefined)
+    : cut.actor === undefined &&
+        cut.first === undefined &&
+        cut.second === undefined;
 }
 function validRoll(roll: Spin) {
   const { points, rush } = roll;
@@ -73,23 +136,26 @@ function validRoll(roll: Spin) {
         roll.setting <= 6)) &&
     (roll.afterFinale == null || typeof roll.afterFinale === "boolean") &&
     (roll.lock == null || [1, 2, 3].includes(roll.lock)) &&
+    validSession(roll) &&
     (roll.boost == null ||
-      ([20, 25, 30, 35].includes(roll.boost) &&
+      ((roll.forced && roll.event === "boost"
+        ? uint(roll.boost) && roll.boost > 0 && roll.boost <= 32
+        : [16, 20, 24, 28, 32, 25, 30, 35].includes(roll.boost)) &&
         typeof roll.secret === "boolean")) &&
     (roll.reverse == null || typeof roll.reverse === "boolean") &&
     (roll.common == null ||
       (typeof roll.common === "boolean" && roll.role === "bell")) &&
     validCue(roll.cue) &&
     validStamp(roll.stamps) &&
-    (!points ||
-      ([5, 10, 30, 100, 300].includes(points.gain) &&
-        Array.isArray(points.gifts) &&
-        points.gifts.length <= 3 &&
-        points.gifts.every((n) => small(n, 5)))) &&
+    (!points || validPoints(points)) &&
+    (roll.openingSkill === undefined || validSkill(roll.openingSkill)) &&
     (!rush ||
       (record(rush) &&
         validHold(rush.hold) &&
-        (rush.consume == null || small(rush.consume, 4)))) &&
+        (rush.up == null || typeof rush.up === "boolean") &&
+        (rush.final == null || typeof rush.final === "boolean") &&
+        (rush.event === undefined ||
+          ["", "bonus", "double", "episode", "blue"].includes(rush.event)))) &&
     (roll.event == null ||
       [
         "",
@@ -127,6 +193,17 @@ function normalize(saved: Snapshot): Snapshot {
   for (const name of Object.keys(s))
     if (Object.hasOwn(saved.s, name))
       Reflect.set(s, name, Reflect.get(saved.s, name));
+  // Restore the previous zone before validating mode-specific data. Treat
+  // each restored field exactly like the corresponding ordinary save field.
+  if (!debugBuild && s.spin?.sessionOrigin !== undefined) {
+    if (
+      !s.spin.forced ||
+      !validRoll(s.spin) ||
+      !["cz", "extra"].includes(s.mode)
+    )
+      throw Error("invalid session roll");
+    lockCabinet(s);
+  }
   s.meters = sanitizeMeters(saved.s.meters);
   s.movies = library(saved.s);
   s.scores = validScores(saved.s.scores);
@@ -143,13 +220,15 @@ function normalize(saved: Snapshot): Snapshot {
     s.lives = [];
   s.retry = enabled(s.retry);
   s.upperTicket = enabled(s.upperTicket);
+  if (!["", "M", "N"].includes(s.czActor)) throw Error("invalid session actor");
+  if (s.czAnnounced && !s.passed) throw Error("invalid session award");
   if (
     ![250, 400, 600, 750, 850, null].includes(s.ceiling) ||
     !small(s.boost, 36)
   )
     throw Error("invalid zone");
+  s.boost = Math.min(32, s.boost);
   if (small(saved.s.read, 9)) s.read = saved.s.read;
-  s.started = saved.s.started;
   if (!validCue(s.cue) || !validStamp(s.stamps) || !validHold(s.hold))
     throw Error("invalid phase data");
   if (
@@ -172,6 +251,20 @@ function normalize(saved: Snapshot): Snapshot {
     ].includes(s.bonusType)
   )
     throw Error("invalid bonus");
+  if (
+    !Object.hasOwn(saved.s, "accel") &&
+    s.mode === "bonus" &&
+    s.bonusType === "bonus"
+  )
+    s.accel = 1;
+  if (
+    !small(s.accel, 3) ||
+    !small(s.accelLeft, 6) ||
+    !Array.isArray(s.boxes) ||
+    s.boxes.length > 10 ||
+    !s.boxes.every(validGift)
+  )
+    throw Error("invalid rewards");
   if (typeof s.message !== "string") s.message = "";
   if (typeof s.lastClip !== "string") s.lastClip = "";
   for (const name of [
@@ -181,6 +274,7 @@ function normalize(saved: Snapshot): Snapshot {
     "replay",
     "high",
     "passed",
+    "czAnnounced",
     "upper",
     "doubleNext",
     "rhythm",
@@ -228,6 +322,11 @@ function normalize(saved: Snapshot): Snapshot {
   if (s.spin) {
     if (s.spin.attack && !validAttack(s.spin.attack))
       throw Error("invalid solo");
+    if (
+      s.spin.session?.reveal === "revive" &&
+      (s.mode !== "extra" || s.left !== 1)
+    )
+      throw Error("invalid session revival");
     const { role, stopped, nav } = s.spin;
     if (
       !validRoll(s.spin) ||
@@ -285,7 +384,6 @@ function normalize(saved: Snapshot): Snapshot {
     )
       delete s.records[instrument];
   }
-  if (!uint(s.started) || s.started > Date.now()) s.started = 0;
   const levels: Partial<Levels> = {};
   for (const k of ["fx", "music"] as const) {
     const v = saved.levels?.[k];
@@ -295,7 +393,6 @@ function normalize(saved: Snapshot): Snapshot {
     s,
     levels,
     sound: unmuted(saved.sound),
-    fast: enabled(saved.fast),
     ...(debugBuild ? { debug: debugPreferences(saved) } : {}),
   };
 }

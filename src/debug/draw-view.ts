@@ -1,0 +1,209 @@
+import { $, element } from "../dom.ts";
+import { asset } from "../files.ts";
+import { symbolSource } from "../symbols.ts";
+import { isFlag } from "../engine/rules.ts";
+import type { Flag } from "../engine/types.ts";
+import { categories, categoryOf, flagLabel } from "./draw-fields.ts";
+import type { Draft } from "./draw-fields.ts";
+import type { DebugPreferences } from "./preferences.ts";
+import { describe } from "./draw-plans.ts";
+
+const icons: Record<string, number> = {
+  cherry: 2,
+  bell: 1,
+  session: 7,
+  roles: 4,
+};
+const jackets: Record<string, string> = {
+  song: "backstage",
+  cz: "session",
+  at: "stage-red",
+};
+function categoryButton(id: string, title: string) {
+  const file = jackets[id];
+  const url = file
+    ? asset("assets/" + file + ".jpg")
+    : icons[id]
+      ? symbolSource(icons[id])
+      : "";
+  const style = file ? "scene-key" : url ? "role-key" : "";
+  return (
+    '<button type="button" data-force-group="' +
+    id +
+    '" class="' +
+    style +
+    '" aria-pressed="false">' +
+    (url ? '<img alt="" src="' + url + '">' : "") +
+    "<span>" +
+    title +
+    "</span></button>"
+  );
+}
+export function drawPane() {
+  return (
+    '<div class="debug-heading"><h3>強制フラグ</h3><span>次の1Gのみ</span></div>' +
+    '<div class="draw-picker" role="group" aria-label="フラグの種類">' +
+    Object.entries(categories)
+      .map(([id, [title]]) => categoryButton(id, title))
+      .join("") +
+    '</div><form id="drawForm"><div class="draw-choice">' +
+    '<select id="force" aria-label="強制フラグの候補" disabled><option value="">種類を選択</option></select>' +
+    '<button id="queueFlag" type="submit" disabled>予約</button></div>' +
+    '<div id="drawOptions" hidden><label class="debug-check">詳細を指定<input type="checkbox" id="useDetails"></label>' +
+    '<div id="drawFields"></div></div></form>' +
+    '<label class="debug-row">台設定<select id="setting">' +
+    [1, 2, 3, 4, 5, 6]
+      .map((n) => '<option value="' + n + '">設定 ' + n + "</option>")
+      .join("") +
+    "</select></label><p>抽選結果はメダル・履歴・図鑑に反映されます。</p>"
+  );
+}
+
+function readDraft(form: HTMLFormElement) {
+  const data: Draft = {};
+  for (const [key, value] of new FormData(form))
+    if (typeof value === "string") data[key] = value;
+  return data;
+}
+function fieldList(flag: Flag, details: Draft) {
+  const { fields, plan } = describe(flag, details);
+  const container = $("drawFields");
+  container.replaceChildren();
+  const text = document.createElement("p");
+  text.textContent =
+    plan?.zone === "cz"
+      ? "次のレバーから指定したCZを開始します。"
+      : plan?.zone === "at"
+        ? "停止後に反映。担当役はLv.2、ST中は全役がLv.1以上になります。"
+        : "第3停止後に指定した状態へ移ります。";
+  container.append(text);
+  let marks: HTMLElement | undefined;
+  for (const field of fields) {
+    const label = document.createElement("label");
+    label.textContent = field.label;
+    const mark = field.id.startsWith("mark");
+    label.className = mark ? "draw-mark" : "debug-row";
+    const control = field.options
+      ? document.createElement("select")
+      : document.createElement("input");
+    if (control instanceof HTMLSelectElement) {
+      for (const [value, title] of field.options ?? [])
+        control.add(new Option(title, String(value)));
+    } else {
+      control.type = "number";
+      control.inputMode = "numeric";
+      control.min = String(field.min);
+      control.max = String(field.max);
+      control.required = true;
+      control.title = field.min + "〜" + field.max;
+    }
+    control.id = "draw-" + field.id;
+    control.name = field.id;
+    control.value = field.value;
+    label.append(control);
+    if (mark) {
+      if (!marks) {
+        const heading = document.createElement("p");
+        heading.textContent = "消化済みの目盛り";
+        marks = document.createElement("div");
+        marks.className = "draw-marks";
+        container.append(heading, marks);
+      }
+      label.dataset.level = field.value;
+      marks.append(label);
+    } else container.append(label);
+  }
+}
+function detailSummary(flag: Flag, details: Draft) {
+  const { fields } = describe(flag, details);
+  return fields
+    .filter(
+      (f) =>
+        !f.id.startsWith("mark") &&
+        !f.id.startsWith("skill") &&
+        f.value !== "auto",
+    )
+    .map(({ options, label, value, id }) => {
+      const caption = options?.find(([key]) => String(key) === value)?.[1];
+      if (
+        id === "game" ||
+        id === "songGame" ||
+        id === "track" ||
+        id === "phase"
+      )
+        return caption;
+      return label + " " + (caption ?? value);
+    })
+    .join(" ・ ");
+}
+
+export function setupDraw(prefs: DebugPreferences, commit: () => void) {
+  const buttons =
+    document.querySelectorAll<HTMLButtonElement>("[data-force-group]");
+  const choices = $("force");
+  const advanced = element(HTMLInputElement, "#useDetails");
+  const form = element(HTMLFormElement, "#drawForm");
+  const submit = element(HTMLButtonElement, "#queueFlag");
+  function configure(details?: Draft) {
+    const flag = choices.value;
+    const available = isFlag(flag) && !!describe(flag).plan;
+    $("drawOptions").hidden = !available;
+    advanced.checked = !!details && available;
+    $("drawFields").replaceChildren();
+    if (available && details) fieldList(flag, details);
+  }
+  function choose(id?: string, flag?: Flag | "", details?: Draft) {
+    const list = id ? categories[id][1] : [];
+    for (const button of buttons)
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.forceGroup === id),
+      );
+    choices.replaceChildren(
+      ...list.map((key) => new Option(flagLabel(key), key)),
+    );
+    if (!list.length) choices.add(new Option("種類を選択", ""));
+    choices.disabled = submit.disabled = !list.length;
+    if (flag) choices.value = flag;
+    configure(details);
+  }
+  for (const button of buttons)
+    button.onclick = () => choose(button.dataset.forceGroup);
+  choices.onchange = () => configure();
+  advanced.onchange = () => configure(advanced.checked ? {} : undefined);
+  $("drawFields").onchange = (event) => {
+    const node = event.target;
+    if (!(node instanceof HTMLSelectElement) || !isFlag(choices.value)) return;
+    const id = node.id;
+    fieldList(choices.value, readDraft(form));
+    document.getElementById(id)?.focus({ preventScroll: true });
+  };
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const flag = choices.value;
+    if (!isFlag(flag)) return;
+    prefs.force = flag;
+    if (advanced.checked) prefs.details = describe(flag, readDraft(form)).data;
+    else delete prefs.details;
+    commit();
+  };
+  $("cancelFlag").onclick = () => {
+    prefs.force = "";
+    delete prefs.details;
+    commit();
+  };
+  let last: string | undefined;
+  return () => {
+    const { force, details } = prefs;
+    const state = JSON.stringify([force, details]);
+    if (state === last) return;
+    last = state;
+    choose(categoryOf(force), force, details);
+    const title = force ? flagLabel(force) : "通常抽選";
+    $("queued").textContent = force ? "次回　" + title : "";
+    $("debugQueue").textContent = title;
+    $("drawSummary").textContent =
+      force && details ? detailSummary(force, details) : "";
+    $("cancelFlag").disabled = !force;
+  };
+}

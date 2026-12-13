@@ -16,10 +16,13 @@ let ctx: AudioContext,
   target: Track | null,
   noise: AudioBuffer;
 let origin = 0;
-import { tracks } from "./tracks.ts";
+import { tracks, songTracks } from "./tracks.ts";
+import { inPractice } from "./engine/practice.ts";
 import { gameZone } from "./engine/zone.ts";
 export function soundtrack(s: GameState): Track {
   if (s.legend || s.mode === "legend") return "legend";
+  if (s.mode === "normal" && s.cue && !inPractice(s.cue))
+    return songTracks[s.cue.track];
   const zone = gameZone(s);
   if (zone !== "at") return zone;
   if (s.setlist !== "auto") return s.setlist;
@@ -97,7 +100,13 @@ export function syncSound(on: boolean, s: GameState | Track) {
   fx.gain.value = levels.fx / 100;
 
   target = mode;
-  if (activeMode === mode || !levels.music) return;
+  if (!levels.music) return;
+  // The song is chosen on the last practice stop. Decode ahead of that stop
+  // so its opening riff can start immediately, including after a 16G route.
+  if (mode === "chance" && typeof s !== "string" && s.cue?.left === 1)
+    for (const id of Object.values(songTracks))
+      if (!loops.has(id)) loopBuffer(id).catch(() => {});
+  if (activeMode === mode) return;
   loopBuffer(mode)
     .then((buffer) => {
       if (mode === target && activeMode !== mode) playLoop(mode, buffer);
@@ -114,9 +123,11 @@ function playLoop(mode: Track, buffer: AudioBuffer, offset = 0) {
   source = ctx.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
+  // Some decoders retain trailing encoder padding. The chart repeats at bar 17.
+  source.loopEnd = Math.min(buffer.duration, (64 * beatLength(mode)) / 1000);
   source.connect(channel);
   origin = now - offset;
-  source.start(now, offset % buffer.duration);
+  source.start(now, offset % source.loopEnd);
   activeMode = mode;
 }
 // Re-align the score after a seek or buffering, including device latency.
@@ -256,8 +267,6 @@ export function chime(type: string) {
     finale: [311, 466, 622, 784, 932, 1244, 1568, 1865],
     legend: [659, 988, 1318, 1976, 2637],
     bet: [1318, 1568, 1760],
-    cue: [660, 988],
-    cancel: [494, 330],
     drum: [220, 330, 392, 494, 587],
     guitar: [392, 523, 659, 784, 1047],
     duo: [330, 392, 523, 659, 784, 988, 1319],

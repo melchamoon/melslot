@@ -1,4 +1,5 @@
 import type { Role, Random, Setting, Cue, Spin, GameState } from "./types.ts";
+import { practiceEntry, advanceCue, inPractice, highRoll } from "./practice.ts";
 // 通常時の抽選。すべてレバー時に確定し、第3停止まで結果を spin に保持する。
 const settings = [
   // 共通ベル分母、弱セッション目・150Gの高確移行率、400GのCZ率、直撃分母
@@ -33,34 +34,35 @@ export function direct(s: GameState, rng: Random) {
   );
 }
 export function boostDuration(r: number) {
-  return r < 0.555 ? 20 : r < 0.836 ? 25 : r < 0.934 ? 30 : 35;
+  return r < 0.25 ? 16 : r < 0.6 ? 20 : r < 0.8 ? 24 : r < 0.92 ? 28 : 32;
 }
 function stageChange(s: GameState, spin: Spin, rng: Random) {
-  if (s.boost > 1) return;
+  if (s.boost > 0 || s.cue || spin.cue) return;
   const g = s.since + 1;
   const row = settings[s.setting - 1];
   const checkpoint =
     g === 150 ? row[2] : { 50: 0.5, 300: 1, 450: 0.5, 650: 0.25 }[g];
   const rare =
-    spin.role === "chance"
-      ? row[1]
-      : spin.role === "cherry" || spin.role === "melon"
-        ? 0.5
-        : 0;
+    spin.role === "strong"
+      ? 1
+      : spin.role === "chance"
+        ? row[1]
+        : spin.role === "cherry" || spin.role === "melon"
+          ? 0.5
+          : 0;
   if ((checkpoint && rng() < checkpoint) || (rare && rng() < rare)) {
     spin.boost = boostDuration(rng());
-    spin.secret = rng() < 0.1;
+    spin.secret = false;
   }
 }
-// 本作独自の配分。通常変換、規定G、高期待度CZ、天井まで170G未満の変換、
-// 天井20G前の最終予告の順。終盤の抽選を含む初当たりを tools/simulate.ts で計測。
-const balance = [
-  [0.0127, 0.099, 0.026, 0.61, 0.76],
-  [0.017, 0.111, 0.03, 0.56, 0.7],
-  [0.02755, 0.13, 0.039, 0.49, 0.66],
-  [0.04, 0.205, 0.042, 0.32, 0.18],
-  [0.063, 0.234, 0.051, 0.18, 0.1],
-  [0.081, 0.256, 0.061, 0.102, 0.015],
+// 本作用の調整値。規定Gでの練習移行率、超セッション比率。
+const rates = [
+  [0.72, 0.026],
+  [0.74, 0.03],
+  [0.76, 0.039],
+  [0.84, 0.042],
+  [0.92, 0.051],
+  [1, 0.061],
 ];
 const stampsAt: Partial<Record<number, number>> = {
   100: 0.098,
@@ -70,22 +72,19 @@ const stampsAt: Partial<Record<number, number>> = {
 export function normalDraw(s: GameState, spin: Spin, rng: Random) {
   const { role } = spin;
   const g = s.since + 1;
-  const [outside, zone, high, final, last] = balance[s.setting - 1];
+  const [entry, high] = rates[s.setting - 1];
   const check =
-    (s.ceiling ?? 850) - g === 20
-      ? last
-      : g === 400
-        ? settings[s.setting - 1][3]
-        : { 100: zone, 250: zone * 1.2, 600: zone * 1.2, 750: 0.1 }[g];
-  const strong = role === "strong";
-  const weak = role === "cherry" || role === "melon" || role === "chance";
-  const opportunity = (s.ceiling ?? 850) - g < 170 ? final : outside;
-  const convert = strong || (weak && rng() < (s.boost ? 0.625 : opportunity));
-  if (convert && !s.cue) spin.reverse = true;
-  const win =
-    (convert && rng() < (strong ? 0.66 : 0.33)) || (check && rng() < check);
+    g === 400
+      ? settings[s.setting - 1][3] * 4
+      : { 100: entry, 250: entry + 0.08, 600: entry + 0.08, 750: entry }[g];
+  const nearCeiling = !s.cue && (s.ceiling ?? 850) - g === 22;
+  // 進行中は別の規定Gと重なっても再抽選しない。レア役と
+  // 既に貯めたスタンプの追加抽選だけを前兆の上書きに使う。
+  const atBeat = !s.cue && !!check && rng() < check;
+  const rare = s.cue || s.boost ? highRoll(role, rng) : null;
+  const win = rare === true || ((atBeat || nearCeiling) && rng() < 0.25);
   let result: Cue["prize"] = win ? (rng() < high ? "high" : "cz") : "";
-  stageChange(s, spin, rng);
+  if (rare !== null && !s.cue) spin.reverse = true;
   let stamps = s.stamps;
   if (stamps !== null && role === "replay") stamps++;
   const full = stamps === 12;
@@ -93,69 +92,49 @@ export function normalDraw(s: GameState, spin: Spin, rng: Random) {
     if (rng() < 0.14 + 0.015 * s.setting) result = result ? "high" : "cz";
     stamps = null;
   }
-  // 前兆途中の当選を取りこぼさない。失敗した規定G前兆の終了時だけカードを出す。
   if (s.cue) {
-    const prize = s.cue.prize && result ? "high" : s.cue.prize || result;
-    const left = s.cue.left - 1;
-    spin.cue = left ? { ...s.cue, left, prize } : null;
-    spin.event = left ? "" : prize;
-    if (!left && !prize && s.cue.card && stamps === null) stamps = 0;
-  } else if (result || check || full || convert || (weak && rng() < 0.06)) {
-    const track = full
-      ? "duo"
-      : role === "cherry"
-        ? "drum"
-        : role === "melon"
-          ? "guitar"
-          : rng() < 0.5
-            ? "drum"
-            : "guitar";
-    const card = !!check && stamps === null && rng() < (stampsAt[g] ?? 0.047);
-    spin.cue = { prize: result, track, left: 3, card };
+    advanceCue(s.cue, spin, result, rng);
+    if (!spin.cue && !spin.event && s.cue.card && stamps === null) stamps = 0;
+  } else if (rare !== null || atBeat || nearCeiling || full) {
+    const card = atBeat && stamps === null && rng() < (stampsAt[g] ?? 0.047);
+    spin.cue = practiceEntry(result, card, rng);
   }
+  stageChange(s, spin, rng);
   spin.stamps = stamps;
 }
 export function settleNormal(s: GameState, spin: Spin) {
   if (spin.boost) {
-    s.boost = spin.boost;
+    s.boost = Math.min(32, spin.boost);
     s.secret = !!spin.secret;
   } else if (s.boost > 0) s.boost--;
   const prev = s.cue;
   s.cue = spin.cue ?? null;
   if (spin.stamps !== undefined) s.stamps = spin.stamps;
-  if (s.cue && !prev) {
+  if (s.cue && !inPractice(s.cue) && (!prev || inPractice(prev))) {
     s.lastClip = s.cue.track;
-    s.message = {
-      duo: "セッション予告！",
-      drum: "ドラムソロ！",
-      guitar: "ギターソロ！",
-    }[s.cue.track];
   } else if (prev && !s.cue && !spin.event) {
-    s.message = prev.card && s.stamps === 0 ? "スタンプ開始！" : "次の曲へ…";
+    s.message =
+      prev.card && s.stamps === 0
+        ? "未クリア　スタンプ開始！"
+        : "あと一音…　未クリア";
   }
   if (!spin.event && s.returning && !s.cue && s.since >= 100)
     s.returning = false;
 }
 export function passage(s: GameState, role: Role, rng: Random): "pass" | "" {
-  const strong = role === "strong";
+  if (s.passed || role === "strong" || role === "middleCherry") return "pass";
   const weak = role === "cherry" || role === "melon" || role === "chance";
-  if (s.passed || strong) return "pass";
+  if (weak && (s.left === 1 || (s.mode === "cz" && s.high))) return "pass";
   if (s.mode === "extra") {
-    const power = role === "chance" ? 0.62 : weak ? 0.46 : 0.094;
-    return rng() < power ? "pass" : "";
+    const rate = weak ? 0.5 : role === "replay" ? 0.25 : 0.047;
+    return rng() < rate ? "pass" : "";
   }
-  if (weak && (s.high || s.left === 1)) return "pass";
-  // 非入賞の押し順ベルも成功抽選を行う。
-  const power = s.high
-    ? 0.161
-    : weak
-      ? 0.551
-      : role === "replay"
-        ? 0.004
-        : role === "bell"
-          ? 0.078
-          : s.setting === 6
-            ? 0.07735
-            : 0.076;
-  return rng() < power ? "pass" : "";
+  if (weak) return rng() < 0.551 ? "pass" : "";
+  if (role === "replay" || role === "bell") {
+    const rate = s.high ? 0.156 : role === "replay" ? 0.004 : 0.078;
+    return rng() < rate ? "pass" : "";
+  }
+  // 非入賞の押し順ベル相当は従来の推定値を維持する。
+  const hiddenBell = s.high ? 0.161 : s.setting === 6 ? 0.07735 : 0.076;
+  return rng() < hiddenBell ? "pass" : "";
 }

@@ -5,9 +5,9 @@ test("途中データを書き出し、読込取消後も元の記録を保持�
   page,
 }, testInfo) => {
   await page.goto("/");
-  await page.click("#fast");
+
   await forceNext(page, "bell");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   await page.keyboard.press("2");
   await page.click("#data");
   await page.click("#transfer");
@@ -18,6 +18,8 @@ test("途中データを書き出し、読込取消後も元の記録を保持�
   await save.saveAs(path);
   const copy = JSON.parse(await fs.readFile(path, "utf8"));
   expect(copy.data.s.spin.stopped).toEqual([1]);
+  expect(copy.data).not.toHaveProperty("fast");
+  expect(copy.data.s).not.toHaveProperty("started");
   await page.keyboard.press("Escape");
   await page.keyboard.press("1");
   await page.keyboard.press("3");

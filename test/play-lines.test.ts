@@ -58,7 +58,7 @@ await test("ATはスキルやHOLDに対応、押し順は字幕オフでも優�
   assert.equal(storyBeat(draw({ ...rush, hold }, "replay")), "hold");
   assert.equal(
     storyBeat(draw({ ...rush, hold: { ...hold, left: 1 } }, "melon")),
-    undefined,
+    "hold",
   );
   const s = draw(
     { mode: "bonus", left: 90, bonusType: "opening", subtitles: "off" },

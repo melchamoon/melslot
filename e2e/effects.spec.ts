@@ -7,7 +7,7 @@ async function play(page: Page, flag: string, movies = "all") {
   await page.selectOption("#moviesMode", movies);
   await page.click("#ok");
   await forceNext(page, flag);
-  await page.click("#start");
+  await page.click("#lowerPanel");
 }
 async function finish(page: Page) {
   for (const n of "321") await page.keyboard.press(n);
@@ -22,7 +22,6 @@ test.beforeEach(async ({ page }) => {
     Math.random = () => 0.984;
   });
   await page.goto("/");
-  await page.click("#fast");
 });
 test("逆回転の途中でスキップしても再抽選なし。次のGで通常の3リールへ", async ({
   page,
@@ -49,11 +48,13 @@ test("逆回転の途中でスキップしても再抽選なし。次のGで通�
 test("変換高確の表示、右下がりベルの払出と復帰", async ({ page }, info) => {
   await play(page, "boost");
   await finish(page);
-  await expect(page.locator("#boost")).toContainText("35 G");
+  await expect(page.locator("#boost")).toBeVisible();
+  await expect(page.locator("#boost")).toHaveText("変換高確");
   await play(page, "common");
   await finish(page);
   await page.reload();
-  await expect(page.locator("#boost")).toContainText("34 G");
+  await expect(page.locator("#boost")).toBeVisible();
+  await expect(page.locator("#boost")).toHaveText("変換高確");
   await expect(page.locator(".hit-lit")).toHaveCount(3);
   await expect(page.locator("#pay")).toHaveText("15");
   for (let i = 0; i < 3; i++)
@@ -63,7 +64,7 @@ test("変換高確の表示、右下がりベルの払出と復帰", async ({ pa
   await expect(page.locator(".hit-lit img")).toHaveCount(3);
   await expect(page.locator("#event")).not.toContainText("ベル");
   await shot(page, info.project, "slope");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   await expect(page.locator(".hit-lit")).toHaveCount(0);
 });
 test("リールロックが停止ごとに昇格し再読込後も第三停止で開幕", async ({

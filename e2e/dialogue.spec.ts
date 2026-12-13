@@ -5,14 +5,14 @@ test("通常時のベルとリプレイ、CZの対象外の役で演出を足さ
   page,
 }, info) => {
   await page.goto("/");
-  await page.click("#fast");
+
   await page.click("#menu");
   await page.selectOption("#moviesMode", "off");
   await page.click("#ok");
   const lyric = page.locator(".lyric");
   const spin = async (flag: string) => {
     await forceNext(page, flag);
-    await page.click("#start");
+    await page.click("#lowerPanel");
   };
   const finish = async () => {
     for (const key of "123") await page.keyboard.press(key);

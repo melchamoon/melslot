@@ -20,22 +20,24 @@ function spin(s: GameState, flag: Flag | "", rate = 0.99) {
 }
 await test("通常時の保証ゲーム数と変換。高確中の弱レアは62.5%、前兆中は逆回転しない", () => {
   assert.deepEqual(
-    [0, 0.555, 0.836, 0.934].map(boostDuration),
-    [20, 25, 30, 35],
+    [0, 0.25, 0.6, 0.8, 0.92].map(boostDuration),
+    [16, 20, 24, 28, 32],
   );
   const s = initial();
   s.since = 299;
   spin(s, "miss");
-  assert.equal(s.boost, 35);
+  assert.equal(s.boost, 32);
   assert.equal(spin(s, "cherry", 0.625).reverse, undefined);
-  assert.equal(s.boost, 34);
+  assert.equal(s.boost, 31);
   assert(spin(s, "chance", 0.624).reverse);
-  assert.equal(s.cue!.left, 3);
+  assert.equal(s.cue!.left, 8);
   const t = readTransfer(writeTransfer(snapshot(s))).s;
   assert(!spin(t, "strong", 0.39).reverse);
   assert.equal(t.cue!.prize, "cz");
-  spin(t, "miss");
-  spin(t, "miss");
+  assert.equal(t.cue?.course?.route, "skip");
+  for (let i = 0; i < 15; i++) spin(t, "miss");
+  assert.equal(t.cue?.left, 3);
+  for (let i = 0; i < 3; i++) spin(t, "miss");
   assert.equal(t.mode, "cz");
   assert.equal(t.boost, 0);
 });
@@ -82,8 +84,8 @@ await test("上位終了後は100Gの予告からのCZまで引き戻し有効�
     assert(s.returning);
     s.since = 99;
     spin(s, "miss", 0.09);
-    assert(s.cue);
-    for (let i = 0; i < 3; i++) spin(s, "miss");
+    assert.equal(s.cue?.course?.target, 8);
+    for (let i = 0; i < 11; i++) spin(s, "miss");
     assert.equal(s.mode, "cz");
     for (let i = 0; i < 7; i++) spin(s, "miss");
     const last = spin(s, win ? "cherry" : "miss");

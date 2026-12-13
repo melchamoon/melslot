@@ -4,7 +4,7 @@ import type { GameState } from "./types.ts";
 export function gameZone(s: GameState) {
   switch (s.mode) {
     case "normal":
-      return s.cue || (s.boost && !s.secret) ? "chance" : "normal";
+      return s.cue ? "chance" : "normal";
     case "extra":
     case "cz":
       return "cz";

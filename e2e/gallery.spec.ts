@@ -13,7 +13,7 @@ test("演出図鑑の解禁と再生でメダル・履歴が変わらない", as
   await expect(page.locator(".movie:enabled")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await forceNext(page, "blue");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   for (const i of ["1", "2", "3"]) await page.keyboard.press(i);
   await page.click(".lcd video");
   await page.reload();
@@ -59,7 +59,7 @@ test("演出図鑑の解禁と再生でメダル・履歴が変わらない", as
 test("回転中に演出図鑑や楽曲を開いても停止位置を保持", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   await page.keyboard.press("2");
   await page.click("#menu");
   await page.click("#story");

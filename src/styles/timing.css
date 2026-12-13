@@ -3,15 +3,6 @@ dialog #content .library button {
   white-space: nowrap;
 }
 
-#judge:not(:empty)[data-timing]:not([data-timing=""]):before {
-  content: attr(data-timing);
-  position: absolute;
-  bottom: 100%;
-  right: 0;
-  font-size: 2.65cqw;
-  color: #fff;
-  -webkit-text-stroke: 0.7cqw #33115c;
-}
 .adjust {
   display: grid;
   grid-template-columns: 1fr 64px 76px;

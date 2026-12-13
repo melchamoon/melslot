@@ -1,14 +1,12 @@
 type Controls = {
   button:
     | "pauseSet"
-    | "start"
     | "lowerPanel"
     | "lever"
     | "story"
     | "data"
     | "menu"
     | "auto"
-    | "fast"
     | "debugToggle"
     | "payoutTable"
     | "cancelFlag"
@@ -41,7 +39,7 @@ type Controls = {
     | "subtitles"
     | "moviesMode";
   output: "offsetLabel";
-  canvas: "lanes" | "field";
+  canvas: "field";
   video: "screening";
   dialog: "panel";
 };

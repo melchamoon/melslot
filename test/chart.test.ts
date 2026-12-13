@@ -15,8 +15,8 @@ import {
   bestScore,
   validScores,
 } from "../src/chart.ts";
-import { nearest, offsets, timingRange } from "../src/timing.ts";
-await test("8曲2パート3難度の48譜面。全ノーツを正確に叩くと各100万点", () => {
+import { nearest, timingRange } from "../src/timing.ts";
+await test("11曲2パート3難度の66譜面。全ノーツを正確に叩くと各100万点", () => {
   const s = initial();
   for (const id of trackNames)
     for (const part of instruments) {
@@ -53,7 +53,7 @@ await test("8曲2パート3難度の48譜面。全ノーツを正確に叩くと
         assert.equal(s.scores[key]!.plays, 2);
       }
     }
-  assert.equal(Object.keys(s.scores).length, 48);
+  assert.equal(Object.keys(s.scores).length, 66);
   assert.deepEqual(validScores(s.scores), s.scores);
 });
 await test("同じ色の近い音は一番近い未判定の1音だけを消費する", () => {
@@ -76,14 +76,18 @@ await test("同じ色の近い音は一番近い未判定の1音だけを消費�
   assert.equal(expire(take, 1400), 1);
   assert.equal(rating(points(take)), "D");
 });
-await test("リール判定の最近点は描画するノーツと一致し、補正値を制限", () => {
+await test("リール判定は楽器別の拍に合わせて小節をまたぎ、補正値を制限", () => {
+  assert.equal(nearest("drum", 0, -0.125), 0.125);
+  assert.equal(nearest("guitar", 1, 4.75), 0);
+  assert.equal(nearest("drum", 2, 8.125), 0.375);
+  assert.equal(nearest("guitar", 2, 2.625), -0.125);
   for (const part of instruments)
-    for (const lane of [0, 1, 2])
+    for (const reel of [0, 1, 2])
       for (let sample = -250; sample < 900; sample++) {
         const phase = sample / 100;
-        const min = Math.min(...offsets(part, lane, phase).map(Math.abs));
-        assert.equal(Math.abs(nearest(part, lane, phase)), min);
-        assert(min <= 1);
+        const delta = nearest(part, reel, phase);
+        assert(Math.abs(delta) <= 1);
+        assert(Math.abs(nearest(part, reel, phase + 4) - delta) < 1e-10);
       }
   assert.equal(timingRange(-250), -250);
   assert.equal(timingRange(251), 0);

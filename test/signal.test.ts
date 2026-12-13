@@ -8,7 +8,7 @@ import { snapshot } from "./support.ts";
 await test("先バレは外れる予告やHOLDも対象にし、一発告知は当選まで待つ", () => {
   const s = initial();
   s.since = 99;
-  start(s, "miss", () => 0.99);
+  start(s, "miss", () => 0.5);
   assert.equal(s.spin?.cue?.prize, "");
   assert.equal(signalFor(s), "");
   s.signal = "early";

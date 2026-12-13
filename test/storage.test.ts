@@ -20,7 +20,6 @@ await test("壊れた保存データから同じ途中状態に復旧", () => {
   persist(store, {
     ...snapshot(s),
     sound: false,
-    fast: true,
     levels: { music: 0 },
   });
   for (const raw of [
@@ -45,7 +44,13 @@ await test("初期版の遊技記録と設定を引き継ぐ", () => {
   store.setItem(
     key,
     JSON.stringify({
-      s: { mode: "bonus", left: 10, games: 456, coins: 123 },
+      s: {
+        mode: "bonus",
+        left: 10,
+        games: 456,
+        coins: 123,
+        started: Date.now(),
+      },
       fast: true,
     }),
   );
@@ -55,7 +60,10 @@ await test("初期版の遊技記録と設定を引き継ぐ", () => {
   assert.equal(result.s.coins, 123);
   assert.equal(result.s.resume, 50);
   assert.equal(result.s.subtitles, "on");
-  assert(result.fast);
+  assert(!("fast" in result));
+  assert(!("started" in result.s));
+  persist(store, result);
+  assert.doesNotMatch(store.getItem(key)!, /"(fast|started)":/);
 });
 await test("演出図鑑は第三停止でのみ解禁し、直撃時の中間演出を含めない", () => {
   const store = memory(),

@@ -1,37 +1,24 @@
-.debug-presets,
-.debug-roles,
 .debug-films {
   display: grid;
   gap: 8px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.debug-roles {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-top: 10px;
-}
-:is(.debug-presets, .debug-roles, .debug-films) button {
-  position: relative;
+.debug-films button {
   isolation: isolate;
-  border-radius: 9px;
+  position: relative;
   overflow: hidden;
   background: var(--key);
+  border-radius: 9px;
   border: 1px solid #73658e;
   box-shadow:
     inset 0 1px #ffffff1c,
     0 2px #0b071b;
 }
-:is(.debug-presets, .debug-roles, .debug-films) button[aria-pressed="true"] {
+.debug-films button[aria-pressed="true"] {
   border-color: var(--gold);
   outline: 2px solid var(--gold);
   color: var(--gold);
 }
-.debug-presets button {
-  height: clamp(48px, 10cqh, 99px);
-  text-align: left;
-  display: flex;
-  align-items: flex-end;
-}
-.debug-presets img,
 .debug-films img {
   position: absolute;
   inset: 0;
@@ -40,7 +27,6 @@
   height: 100%;
   object-fit: cover;
 }
-.debug-presets button:before,
 .debug-films button:has(img):before {
   content: "";
   position: absolute;
@@ -52,33 +38,6 @@
     #09042540 48%,
     #0e0629f5
   );
-}
-.debug-presets span {
-  display: block;
-  font:
-    italic 1000 21px/1.25 Dela,
-    "Hiragino Sans",
-    sans-serif;
-  text-shadow:
-    0 2px 2px #09031c,
-    0 0 6px #09031c;
-  padding: 0 11px 6px;
-}
-.debug-roles button {
-  min-height: 61px;
-  font-size: 11px;
-  padding: 0 0 5px;
-  font-weight: 750;
-}
-.debug-roles img {
-  display: block;
-  width: 100%;
-  height: 37px;
-  padding: 3px 0;
-  background: #fff;
-  object-fit: contain;
-  margin: 0 auto 3px;
-  filter: drop-shadow(0 2px 1px #0d061b80);
 }
 .debug-films {
   margin-top: 14px;
@@ -204,7 +163,7 @@
   #debugPanel button:enabled:hover {
     filter: brightness(1.16);
   }
-  #debugPanel button[data-demo]:hover,
+  #debugPanel button[data-force-group]:hover,
   #debugPanel button[data-preview]:hover {
     border-color: var(--ice);
   }
@@ -237,18 +196,6 @@
   }
   #debug-draw .debug-heading {
     margin-bottom: 7px;
-  }
-  .debug-presets button {
-    height: clamp(48px, 9cqh, 61px);
-  }
-  .debug-roles {
-    margin-top: 7px;
-  }
-  .debug-roles img {
-    height: 32px;
-  }
-  .debug-roles button {
-    min-height: 54px;
   }
 }
 @container (max-height: 590px) {

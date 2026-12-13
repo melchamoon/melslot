@@ -68,7 +68,7 @@ test("メトロノームを画面非表示で中止。再測定を途中で閉�
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   await page.keyboard.press("1");
   await page.click("#menu");
   await page.click("#startCheck");

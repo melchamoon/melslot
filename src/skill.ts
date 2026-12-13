@@ -3,7 +3,7 @@ import type { Instrument } from "./engine/types.ts";
 import { trackNames } from "./tracks.ts";
 import { instruments, courses } from "./chart.ts";
 
-// Two featured and six regular songs. This small original library takes
+// Two featured and nine regular songs. This small original library takes
 // the two featured and the three highest regular scores per instrument.
 // Levels, values and thresholds are integers in hundredths.
 const featured = ["legend", "finale"];
@@ -15,6 +15,18 @@ const levels = {
   chance: [
     [192, 459, 787],
     [201, 411, 590],
+  ],
+  songDrum: [
+    [249, 547, 877],
+    [198, 397, 582],
+  ],
+  songGuitar: [
+    [260, 569, 884],
+    [286, 507, 787],
+  ],
+  songDuo: [
+    [314, 681, 962],
+    [343, 582, 853],
   ],
   cz: [
     [235, 519, 828],

@@ -1,4 +1,7 @@
 import { element } from "./dom.ts";
+import { followFilm } from "./film-titles.ts";
+import type { Film } from "./film-titles.ts";
+export type { Film } from "./film-titles.ts";
 import type { Track } from "./tracks.ts";
 import type { Action } from "./dom.ts";
 import type { Clip } from "./engine/types.ts";
@@ -15,10 +18,8 @@ const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let finish: Action | null,
   suspended = false,
   watchdog: ReturnType<typeof setTimeout>,
-  cueFrame: number,
+  stopFollowing: Action | null = null,
   premium = false;
-export type Film =
-  Clip | "opening" | "stage-duo" | "stage-drum" | "stage-guitar";
 type MovieCues = [number, string][];
 const filmTracks: Partial<Record<Film, Track>> = {
   episode: "bonus",
@@ -27,6 +28,11 @@ const filmTracks: Partial<Record<Film, Track>> = {
   finale: "finale",
 };
 const scores: Partial<Record<Film, MovieCues>> = {
+  drum: [[0.04, "snare"]],
+  guitar: [[0.04, "riff"]],
+  duo: [[0.04, "unison"]],
+  session: [[0.08, "meet"]],
+  live: [[0.1, "curtain"]],
   finale: [
     [1.03, "firework"],
     [2.81, "likeLast"],
@@ -55,9 +61,9 @@ const scores: Partial<Record<Film, MovieCues>> = {
   countdown: [
     [0, "freeze"],
     [0.5, "tick"],
+    [1, "tick"],
     [1.5, "tick"],
-    [2.5, "tick"],
-    [3.5, "downbeat"],
+    [2.5, "downbeat"],
   ],
   double: [[1, "award"]],
   episode: [
@@ -85,40 +91,39 @@ export function hasCaption(clip: Clip | "opening") {
 function scoreMovie(cues: MovieCues) {
   const caption =
     film === lcdFilm ? filmLine : document.getElementById("caption");
-  let until = 0;
-  function line(cue: keyof typeof captions, time: number) {
-    if (!caption) return;
-    const [duration, who, words] = captions[cue];
-    const actor = document.createElement("b");
-    actor.dataset.speaker = who;
-    actor.textContent =
-      who === "M" ? "めるちゃも" : who === "N" ? "ナギ" : "ふたり";
-    if (caption === filmLine)
-      caption.classList.toggle("above", cue === "legend" || cue === "parade");
-    caption.replaceChildren(actor, words);
-    until = time + duration + 0.13;
-  }
+  const lines = cues.flatMap(([at, key]) =>
+    isCaption(key) ? [{ at, key, until: at + captions[key][0] + 0.13 }] : [],
+  );
+  let current: (typeof lines)[number] | undefined;
   let cursor = 0;
-  function follow() {
-    const time = film.currentTime;
-    if (caption && time > until && caption.childElementCount)
-      caption.replaceChildren();
+  return (time: number) => {
+    // A resumed or skipped frame only shows the dialogue for its position.
+    // Short audio accents are consumed once, never replayed after a pause.
+    const next = lines.findLast(({ at, until }) => time >= at && time < until);
+    if (caption && current !== next) {
+      current = next;
+      if (caption === filmLine)
+        caption.classList.toggle(
+          "above",
+          next?.key === "legend" || next?.key === "parade",
+        );
+      if (!next) caption.replaceChildren();
+      else {
+        const [, who, words] = captions[next.key];
+        const actor = document.createElement("b");
+        actor.dataset.speaker = who;
+        actor.textContent =
+          who === "M" ? "めるちゃも" : who === "N" ? "ナギ" : "ふたり";
+        caption.replaceChildren(actor, words);
+      }
+    }
     while (cursor < cues.length && time >= cues[cursor][0]) {
       const [at, cue] = cues[cursor++];
       if (cue === "intro" || cue === "downbeat")
         cabinet.classList.remove("freeze");
-      // A busy phone may miss several frames at the first decode. A
-      // spoken line remains relevant for its whole subtitle interval.
-      // Keep short effects on the beat and never replay expired dialogue.
-      if (isCaption(cue)) {
-        const remaining = at + captions[cue][0] - time;
-        if (remaining > 0) line(cue, at);
-      } else if (time - at < 0.32) movieScore(cue);
+      if (!isCaption(cue) && time - at < 0.32) movieScore(cue);
     }
-    if (cursor < cues.length || (caption && time < until))
-      cueFrame = requestAnimationFrame(follow);
-  }
-  cueFrame = requestAnimationFrame(follow);
+  };
 }
 export function showing() {
   return !!finish;
@@ -153,8 +158,11 @@ export function endMovie() {
   film.onplaying = null;
   film.pause();
   film.hidden = true;
+  stopFollowing?.();
+  stopFollowing = null;
   filmLine.replaceChildren();
-  cancelAnimationFrame(cueFrame);
+  filmLine.classList.remove("above");
+  document.getElementById("caption")?.replaceChildren();
   if (premium) movieScore("end");
   premium = false;
   cabinet.classList.remove("rainbow", "freeze");
@@ -167,11 +175,11 @@ export function playMovie(
   explicit = false,
 ) {
   if (!clip) return;
+  endMovie();
   if (motion.matches && player === lcdFilm && !explicit) {
     chime(clip);
     return;
   }
-  endMovie();
   film = player;
   const current = () => done();
   film.onended =
@@ -187,9 +195,10 @@ export function playMovie(
   premium = clip === "premium" || clip === "countdown";
   if (premium) cabinet.classList.add("freeze");
   else if (!track && !clip.startsWith("stage-")) chime(clip);
-  if (scores[clip]) scoreMovie(scores[clip]);
   film.hidden = false;
   film.src = asset("assets/" + clip + ".mp4");
+  const cues = scores[clip];
+  stopFollowing = followFilm(film, clip, cues && scoreMovie(cues));
   cabinet.classList.toggle(
     "rainbow",
     player === lcdFilm &&

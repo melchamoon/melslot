@@ -1,3 +1,9 @@
+import {
+  challengeScores,
+  isSong,
+  songDrums,
+  songFrets,
+} from "./challenge-score.ts";
 import type { Track } from "./tracks.ts";
 import type { Instrument, Grade, Scores, GameState } from "./engine/types.ts";
 import { tracks, trackNames } from "./tracks.ts";
@@ -21,6 +27,7 @@ const roots = {
   upper: [38, 46, 41, 48, 38, 46, 43, 45],
 };
 export function chordRoot(id: Track, bar: number) {
+  if (isSong(id)) return challengeScores[id].bars[((bar % 16) + 16) % 16].root;
   return roots[id][((bar % 8) + 8) % 8];
 }
 function lead(id: Track, bar: number) {
@@ -165,6 +172,7 @@ function lead(id: Track, bar: number) {
   return bar >= 8 ? notes.map(([t, n]) => [t, 5 - n]) : notes;
 }
 function drum(id: Track, bar: number, course: number) {
+  if (isSong(id)) return songDrums(challengeScores[id].bars[bar], course);
   const fill = id === "legend" ? bar % 8 === 7 : bar % 4 === 3;
   if (!course) {
     // Four hits every bar. The third beat in the calmer rehearsal track
@@ -218,6 +226,7 @@ function drum(id: Track, bar: number, course: number) {
   return part;
 }
 function guitar(id: Track, bar: number, course: number) {
+  if (isSong(id)) return songFrets(challengeScores[id].bars[bar], course);
   const notes = lead(id, bar);
   const frets = [0, 1, 2, 0, 1, 2];
   const result = [];

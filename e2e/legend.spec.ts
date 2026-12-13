@@ -16,7 +16,7 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
-  await page.click("#fast");
+
   await page.click("#menu");
   await page.selectOption("#moviesMode", "off");
   await page.click("#ok");
@@ -30,7 +30,7 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await page.waitForTimeout(425);
   await shot(page, info, "dual");
   await forceNext(page, "bell");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   await page.keyboard.press("Space");
   await shot(page, info, "dualnav");
   await page.reload();
@@ -64,7 +64,7 @@ test("10秒のライブ映像と掛け合いが最後まで再生されてから
 }, info) => {
   await page.addInitScript(listenForAudio);
   await page.goto("/");
-  await page.click("#fast");
+
   await spin(page, "legend");
   const film = page.locator(".lcd video");
   await expect(film).toBeVisible();
@@ -76,7 +76,10 @@ test("10秒のライブ映像と掛け合いが最後まで再生されてから
   );
   await shot(page, info, "dualmovie");
   await expect(film).toBeHidden();
-  await expect(page.locator("#start")).toHaveText("START");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "start",
+  );
   expect(await film.evaluate((el: HTMLVideoElement) => el.ended)).toBe(true);
   const lines = await page.evaluate(() => window.lines);
   expect(lines.map(([text]) => text)).toEqual([

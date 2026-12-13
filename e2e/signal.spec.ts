@@ -4,7 +4,7 @@ test("先バレと一発告知の点灯はリロードで復元し第三停止�
   page,
 }, info) => {
   await page.goto("/");
-  await page.click("#fast");
+
   for (const [mode, flag, lamp] of [
     ["early", "prelude", "headsUp"],
     ["win", "blue", "victory"],
@@ -14,7 +14,7 @@ test("先バレと一発告知の点灯はリロードで復元し第三停止�
     await page.selectOption("#moviesMode", "off");
     await page.click("#ok");
     await forceNext(page, flag);
-    await page.click("#start");
+    await page.click("#lowerPanel");
     const led = page.locator("#signalLamp");
     await expect(led).toHaveAttribute("data-light", lamp);
     await expect(led).toBeVisible();
@@ -38,7 +38,7 @@ test("AT専用の選曲だけを保存し、上位ATの自動選曲に戻せる"
   page.on("pageerror", (err) => errors.push(err.message));
   const stage = page.locator("main");
   await page.goto("/");
-  await page.click("#fast");
+
   await page.click("#menu");
   const options = await page
     .locator("#setlist option")
@@ -47,7 +47,7 @@ test("AT専用の選曲だけを保存し、上位ATの自動選曲に戻せる"
   await page.selectOption("#setlist", "rush");
   await page.click("#ok");
   await forceNext(page, "top");
-  await page.click("#start");
+  await page.click("#lowerPanel");
   for (const n of "123") await page.keyboard.press(n);
   await page.click(".lcd>video");
   await expect(stage).toHaveAttribute("data-zone", "at");

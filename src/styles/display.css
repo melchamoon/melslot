@@ -51,16 +51,6 @@ dialog #content .primary {
   z-index: 4;
   cursor: pointer;
 }
-.combo {
-  position: absolute;
-  left: 4cqw;
-  top: 4cqw;
-  font: italic 1000 5cqw Arial;
-  color: #fff683;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 1.4cqw #121348;
-  text-shadow: 0 0 8px #29e2ff;
-}
 .lyric:not(:empty) {
   position: absolute;
   bottom: 12cqw;
@@ -204,8 +194,7 @@ dialog #content .primary {
   font-display: swap;
   font-weight: 400 1000;
 }
-#event,
-.combo {
+#event {
   font-family: Dela, "Hiragino Kaku Gothic ProN", sans-serif;
 }
 .land {

@@ -1,0 +1,229 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { inPractice, highRoll, validCue } from "../src/engine/practice.ts";
+import type { Flag, GameState } from "../src/engine/types.ts";
+import { applyPracticeDetails } from "../src/debug/practice.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+import { playLine } from "../src/play-lines.ts";
+import { snapshot } from "./support.ts";
+
+function restore(s: GameState) {
+  return readTransfer(writeTransfer(snapshot(s))).s;
+}
+function finish(s: GameState) {
+  assert(s.spin);
+  for (const n of [2, 0, 1]) assert(stop(s, n));
+}
+function spin(s: GameState, flag: Flag, r = 0.99) {
+  assert(start(s, flag, () => r));
+  finish(s);
+}
+function play(s: GameState, count: number) {
+  for (let i = 0; i < count; i++) spin(s, "miss");
+}
+
+await test("規定Gは抽選。高確とスタンプが同時でも当選を失わず、前兆中の規定Gで再抽選しない", () => {
+  for (const g of [100, 250, 400, 600, 750]) {
+    const s = initial();
+    s.ceiling = 850;
+    s.since = g - 1;
+    spin(s, "miss");
+    assert.equal(restore(s).cue, null);
+    s.since = g - 1;
+    spin(s, "miss", 0.1);
+    assert.equal(s.cue?.prize, "cz");
+    assert.equal(s.cue?.course?.target, 8);
+    spin(s, "fail8");
+    s.since = g - 1;
+    spin(s, "miss", 0.1);
+    assert.equal(s.cue?.prize, "");
+  }
+  const s = initial();
+  s.since = 99;
+  s.stamps = 11;
+  s.boost = 1;
+  spin(s, "replay", 0.2);
+  assert.equal(s.cue?.prize, "cz");
+  assert.equal(s.stamps, null);
+  assert.equal(s.boost, 0);
+});
+await test("高確は残り1Gまで小役抽選。弱役と強役の変換・書き換えは共通", () => {
+  for (const role of ["cherry", "chance", "melon"] as const) {
+    assert.equal(
+      highRoll(role, () => 0.625),
+      null,
+    );
+    assert.equal(
+      highRoll(role, () => 0.5),
+      false,
+    );
+    assert.equal(
+      highRoll(role, () => 0.24),
+      true,
+    );
+    const s = initial();
+    s.boost = 1;
+    spin(s, role, 0.1);
+    assert.equal(s.cue?.prize, "cz");
+    assert.equal(s.boost, 0);
+    spin(s, "fail16");
+    spin(s, role, 0.1);
+    assert.equal(s.cue?.prize, "cz");
+    spin(s, "strong", 0.65);
+    assert.equal(s.cue?.prize, "high");
+    spin(s, "strong", 0.66);
+    assert.equal(s.cue?.prize, "high");
+  }
+  const s = initial();
+  spin(s, "strong");
+  assert.equal(s.boost, 32);
+  play(s, 32);
+  assert.equal(s.boost, 0);
+  spin(s, "melon", 0.1);
+  assert.equal(s.cue, null);
+});
+await test("各Gのレバー時点で結果を保持。連打・第1・第2停止・復元で引き直さず、曲は開始時だけ再生", () => {
+  let s = initial();
+  spin(s, "practice8");
+  for (let n = 1; n <= 11; n++) {
+    const old = structuredClone(s.cue);
+    assert(start(s, "miss", () => 0.99));
+    const next = structuredClone(s.spin?.cue);
+    for (const i of [1, 0]) {
+      assert(stop(s, i));
+      assert(!stop(s, i));
+      assert(
+        !start(s, "strong", () => {
+          throw Error("二重抽選");
+        }),
+      );
+      s = restore(s);
+      assert.deepEqual(s.cue, old);
+      assert.deepEqual(s.spin?.cue, next);
+    }
+    assert(stop(s, 2));
+    assert.deepEqual(s.cue, next);
+    if (n < 8) assert.equal(s.cue?.course?.marks.length, n);
+    if (n === 8) {
+      assert.equal(s.cue?.left, 3);
+      assert.equal(s.cue?.course?.marks[7], 0);
+      assert.equal(s.lastClip, "duo");
+    }
+    if (n === 9 || n === 10) assert.equal(s.lastClip, "");
+  }
+  assert.equal(s.mode, "cz");
+  assert.match(s.message, /CLEAR/);
+});
+await test("8G通過と1曲目失敗からの続行の区別を、16Gの最後まで保存", () => {
+  for (const flag of ["practice16", "fail16", "retry16"] as const) {
+    let s = initial();
+    spin(s, flag);
+    for (const hint of ["skillUp", "fullCombo", "excellent"] as const)
+      spin(s, hint);
+    spin(s, "miss", 0.1);
+    assert.deepEqual(s.cue?.course?.marks, [1, 2, 3, 0]);
+    play(s, 4);
+    if (flag === "retry16") {
+      assert(s.cue && !inPractice(s.cue));
+      assert.equal(s.cue.left, 3);
+      play(s, 3);
+    }
+    s = restore(s);
+    const stage = s.cue?.course;
+    assert.equal(stage?.target, 16);
+    assert.equal(stage?.continued, flag === "retry16" ? "retry" : "skip");
+    assert.deepEqual(stage?.previous?.slice(0, 4), [1, 2, 3, 0]);
+    assert.equal(stage?.previous?.length, 8);
+    assert.deepEqual(stage?.marks, []);
+    play(s, 8);
+    assert.equal(s.cue?.left, 3);
+    assert.equal(s.cue?.course?.marks.length, 8);
+    play(s, 3);
+    assert.equal(s.mode, flag === "fail16" ? "normal" : "cz");
+    if (flag === "fail16") assert.match(s.message, /未クリア/);
+    assert.equal(s.cue, null);
+  }
+});
+await test("曲ごとの3Gは各停止で異なる会話。字幕を切っても選曲・成否は変わらない", () => {
+  const lines = new Set<string>();
+  for (const flag of ["songDrum", "songGuitar", "songDuo"] as const) {
+    const s = initial();
+    spin(s, flag);
+    for (let n = 0; n < 3; n++) {
+      assert(start(s, "miss", () => 0.99));
+      const a = playLine(s);
+      assert(a.speaker);
+      assert(stop(s, 1));
+      assert.deepEqual(playLine(s), a);
+      assert(stop(s, 0));
+      const b = playLine(s);
+      assert(b.speaker);
+      assert.notEqual(a.speaker, b.speaker);
+      lines.add(a.text);
+      lines.add(b.text);
+      s.subtitles = "off";
+      assert.equal(playLine(s).text, "");
+      s.subtitles = "on";
+      assert.deepEqual(playLine(restore(s)), b);
+      assert(stop(s, 2));
+    }
+    assert.equal(s.mode, "cz");
+  }
+  assert.equal(lines.size, 18);
+});
+await test("当落や進行と矛盾する履歴、8G目の色、曲の予約を拒否。旧3G形式は復元可能", () => {
+  const cue = { prize: "", track: "duo", left: 3 } as const;
+  assert(validCue(cue));
+  const stage = { target: 8, route: "short", marks: [1, 2, 3, 1, 0] } as const;
+  for (const bad of [
+    { ...stage, marks: [0, 1, 2, 3, 4] },
+    { ...stage, marks: [0, 1, 2, 3] },
+    { ...stage, marks: [0, 1, 2, 3, 0, 0, 0, 1] },
+    { ...stage, route: "skip", marks: [0, 1, 2, 3, 0, 0, 0, 0] },
+    { ...stage, target: 16 },
+    { ...stage, continued: "skip" },
+    { ...stage, fixedTrack: "silent" },
+    { ...stage, nextHint: -1 },
+    null,
+  ])
+    assert(!validCue(JSON.parse(JSON.stringify({ ...cue, course: bad }))));
+});
+await test("デバッグの高確残G、進行、当落、次の色と曲指定は次のレバーでも維持し、途中変更は拒否", () => {
+  let s = initial();
+  assert(start(s, "boost"));
+  assert(!applyPracticeDetails(s, "boost", { boost: 33 }));
+  assert(applyPracticeDetails(s, "boost", { boost: 1 }));
+  s = restore(s);
+  finish(s);
+  assert.equal(s.boost, 1);
+  assert(start(s, "practice8"));
+  assert(!applyPracticeDetails(s, "practice8", { game: 17 }));
+  assert(
+    applyPracticeDetails(s, "practice8", {
+      game: 15,
+      route: "retry",
+      prize: "high",
+      track: "guitar",
+      marks: [0, 1, 1, 0, 3, 2],
+      hint: 3,
+    }),
+  );
+  s = restore(s);
+  assert(stop(s, 1));
+  assert(!applyPracticeDetails(s, "practice8", { prize: "" }));
+  assert(stop(s, 2) && stop(s, 0));
+  play(s, 1);
+  assert.deepEqual(s.cue?.course?.marks, [0, 1, 1, 0, 3, 2, 3]);
+  play(s, 1);
+  assert.equal(s.lastClip, "guitar");
+  play(s, 3);
+  assert(s.high);
+  assert(start(s, "fail8"));
+  assert(applyPracticeDetails(s, "fail8", { songGame: 2, track: "drum" }));
+  finish(s);
+  assert.equal(s.lastClip, "");
+  assert.equal(s.cue?.left, 2);
+  play(s, 2);
+  assert.equal(s.mode, "normal");
+});

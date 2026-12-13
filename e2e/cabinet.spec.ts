@@ -7,7 +7,7 @@ test("下パネル全体が1タップ1操作になり、途中でリールやボ
   page,
 }) => {
   await page.goto("/");
-  await page.tap("#fast");
+
   await forceNext(page, "miss");
   const panel = page.locator("#lowerPanel");
   await panel.tap({ position: { x: 13, y: 14 } });
@@ -39,7 +39,7 @@ test("パネルがMAX BETとレバー、ボーナスの順押し以外のナビ�
   await page.check("#manualBet");
   await page.selectOption("#moviesMode", "off");
   await page.tap("#ok");
-  await page.tap("#fast");
+
   const tap = () => page.tap("#lowerPanel");
   const read = () =>
     page.evaluate(
@@ -47,7 +47,10 @@ test("パネルがMAX BETとレバー、ボーナスの順押し以外のナビ�
     );
   await forceNext(page, "bonus");
   await tap();
-  await expect(page.locator("#start")).toHaveText("LEVER");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "lever",
+  );
   expect((await read()).coins).toBe(497);
   await tap();
   for (let i = 0; i < 3; i++) await tap();
