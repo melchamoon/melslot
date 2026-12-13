@@ -31,7 +31,14 @@ import {
   speak,
   stopVoice,
 } from "./audio.js";
-import { showing, playMovie, endMovie, setScene } from "./show.js";
+import {
+  showing,
+  playMovie,
+  endMovie,
+  setScene,
+  filmVisibility,
+  resumeFilmScore,
+} from "./show.js";
 import {
   initial,
   maxBet,
@@ -300,7 +307,11 @@ function halt(i) {
       const prelude = ["drum", "guitar", "duo", "encore"].includes(clip);
       if (s.moviesMode === "off" || (s.moviesMode === "major" && prelude))
         chime(clip);
-      else playMovie(clip, update);
+      else
+        playMovie(clip, () => {
+          syncSound(sound, s);
+          update();
+        });
     } else if (s.legend?.value) {
       pick(
         (s.legend.gains - 1) % 7,
@@ -395,6 +406,7 @@ $("sound").onclick = () => {
   sound = !sound;
   if (sound) {
     unlock(true, s);
+    resumeFilmScore();
     chime("on");
   } else syncSound(false, s);
   save();
@@ -406,6 +418,7 @@ $("auto").onclick = () => {
   auto = !auto;
   autoTarget = auto && s.autoLimit ? s.games + s.autoLimit : 0;
   unlock(sound, s);
+  resumeFilmScore();
   chime("auto");
   update();
 };
@@ -419,6 +432,7 @@ document.addEventListener("keydown", (e) => {
 });
 document.addEventListener("visibilitychange", () => {
   syncSound(sound, s);
+  filmVisibility();
   if (document.hidden) {
     reserved = false;
     auto = false;

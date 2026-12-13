@@ -3,6 +3,7 @@
 export function openLive(s) {
   s.live = {
     game: s.games,
+    anchor: 0,
     spent: s.totalIn,
     best: s.best,
     perfect: 0,
@@ -11,6 +12,12 @@ export function openLive(s) {
     combo: 0,
     longest: 0,
   };
+}
+export function liveNet(s) {
+  return s.live ? s.earned - (s.totalIn - s.live.spent) : null;
+}
+export function readyForFinale(s, potential = 0) {
+  return !!s.live && liveNet(s) + potential - (s.live.anchor ?? 0) >= 2400;
 }
 export function recordTiming(s, grade) {
   const live = s.live;
@@ -25,7 +32,7 @@ export function closeLive(s) {
     end: s.games,
     games: live ? s.games - live.game : null,
     paid: s.earned,
-    net: live ? s.earned - (s.totalIn - live.spent) : null,
+    net: liveNet(s),
     chain: s.chain,
     upper: s.upper,
     best: !!live && s.earned > live.best,
@@ -58,7 +65,8 @@ export function validLive(s) {
       "good",
     ].every((k) => uint(r[k])) &&
       r.game <= s.games &&
-      r.spent <= s.totalIn)
+      r.spent <= s.totalIn &&
+      (r.anchor === undefined || Number.isSafeInteger(r.anchor)))
   );
 }
 export function validSummary(r) {

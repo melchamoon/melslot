@@ -6,4 +6,5 @@ export const tracks = {
   bonus: ["ハイタッチ！", 180, "ボーナス", "story2"],
   legend: ["ふたりのシグナル", 144, "DUAL DRIVE", "legend"],
   upper: ["虹の向こうへ", 192, "上位ライブ", "nagi2"],
+  finale: ["明日の一曲目", 150, "フィナーレ", "rooftop"],
 };

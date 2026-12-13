@@ -14,6 +14,7 @@ export const clips = {
   countdown: ["エクストラトラック", "カウントダウンが発生"],
   premium: ["プレミアライブ", "プレミア当選か上位CZ成功"],
   legend: ["ふたりのシグナル", "DUAL DRIVEに突入"],
+  finale: ["明日の一曲目", "1ライブで差枚＋2,400枚を達成"],
 };
 
 export function library(saved) {

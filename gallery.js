@@ -87,7 +87,9 @@ export function gallery(s, dialog, save, sound) {
       '<div class="preview"><img alt="" src="' +
         asset("posters/" + key + ".jpg") +
         '"><video id="screening" aria-label="収録映像" playsinline muted hidden></video></div>' +
-        (intro || key === "legend" ? '<div id="caption"></div>' : "") +
+        (intro || key === "legend" || key === "finale"
+          ? '<div id="caption"></div>'
+          : "") +
         '<div class="pager"><button id="back">一覧へ</button><button class="primary" id="again">もう一度</button></div>',
     );
     const again = document.getElementById("again");

@@ -1,3 +1,4 @@
+import { liveNet } from "./results.js";
 import { bindMenu, quickMenu } from "./machine-menu.js";
 import { resultsPanel } from "./analysis-panel.js";
 import { trend } from "./trend.js";
@@ -62,6 +63,15 @@ export function showStats(s, dialog, transfer) {
         大当たり: number(s.hits) + " 回",
         "DUAL DRIVE": number(s.legends) + " 回",
         "上位CZ / 上位AT": number(s.extra) + " / " + number(s.top) + " 回",
+        フィナーレ: number(s.movies.finale || 0) + " 回",
+        ...(s.live
+          ? {
+              今回のライブ差枚: signed(liveNet(s)) + " 枚",
+              次の完走まで:
+                number(Math.max(0, 2400 + (s.live.anchor || 0) - liveNet(s))) +
+                " 枚",
+            }
+          : {}),
         最大AT払い出し: number(s.best) + " 枚",
         累計借入: number(s.loan) + " 枚",
         強制フラグ使用: number(s.forced) + " 回",
@@ -155,6 +165,8 @@ const guide =
   "<h3>上位ライブ</h3><p>ボーナスで1,000ptを集めて前半を終えると上位CZへ。後半で達成するとボーナス終了後に突入します。10Gの上位CZに成功すると全ボーナスが200枚以上の上位ATへ。上位ATでは1,000ptで前半が復活します。</p>" +
   "<h3>DUAL DRIVE</h3><p>金7の一部と上位CZ成功の一部で特別ライブへ。新曲に合わせて7Gの上乗せに挑戦。毎回50枚以上、リプレイは100枚以上、チャンス目は200枚以上、チェリー・スイカ・強チャンス目は300枚以上。レア役は残りG数を減らしません。</p>" +
   "<p>7つのランプを点灯して専用ボーナスへ。ここでもチェリー、スイカ、強チャンス目で枚数を上乗せし、払い出し完了で上位ATかDUAL DRIVE再演へ進みます。</p>" +
+  "<h3>グランドフィナーレ</h3><p>1回のライブで差枚が＋2,400枚以上になり、ボーナスの払い出しを終えると、屋上の花火と新曲「明日の一曲目」が流れます。その後は上位ATの前半50Gへ。1/32でDUAL DRIVEに入ります。</p>" +
+  "<p>次の完走までの差枚は、フィナーレが発生した時点から数えます。借りたメダルは差枚に含みません。現在の差枚は遊技データで確認できます。</p>" +
   "<p>実機の公開情報を参考にした独自の抽選です。設定によってCZ、AT、ボーナスの振り分けが変わります。</p></details>";
 export function settings(s, dialog, save, options) {
   dialog(

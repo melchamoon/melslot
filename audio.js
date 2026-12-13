@@ -231,6 +231,7 @@ export function lever() {
 }
 export function chime(type) {
   const notes = {
+    finale: [311, 466, 622, 784, 932, 1244, 1568, 1865],
     legend: [659, 988, 1318, 1976, 2637],
     bet: [1318, 1568, 1760],
     cue: [660, 988],

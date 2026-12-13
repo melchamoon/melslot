@@ -33,6 +33,8 @@ export function onResult(s, prior, auto) {
     if (s.high) return "high";
   }
   if (s.lastClip === "duo" && prior.stamps === 11) return "ticket";
+  if (s.lastClip === "finale" && s.moviesMode === "off")
+    return s.legend ? "legend" : "longLive";
   if (s.lastClip === "legend" && s.moviesMode === "off")
     return prior.mode === "bonus" && prior.legend ? "loop" : "legend";
   if (s.lastClip) return;

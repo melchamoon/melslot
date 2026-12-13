@@ -42,11 +42,21 @@ function showRush(s) {
 }
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let finish,
+  suspended = false,
   watchdog,
   cueFrame,
   premium = false;
-const filmTracks = { legend: "legend", opening: "normal" };
+const filmTracks = { legend: "legend", opening: "normal", finale: "finale" };
 const scores = {
+  finale: [
+    [1.03, "firework"],
+    [2.81, "likeLast"],
+    [5.61, "lastCrash"],
+    [8.57, "tomorrow"],
+    [10.035, "countTogether"],
+    [10.88, "parade"],
+    [11.21, "award"],
+  ],
   opening: [
     [0.13, "day"],
     [2.2, "chapter0"],
@@ -127,10 +137,31 @@ function scoreMovie(cues) {
 export function showing() {
   return !!finish;
 }
+// Preserve the cut when the phone is locked. While a film is suspended
+// it owns neither a timeout nor the next queued spin.
+export function resumeFilmScore() {
+  if (finish && !document.hidden && !film.paused) film.onplaying?.();
+}
+export function filmVisibility() {
+  if (!finish) return;
+  if (document.hidden) {
+    suspended = true;
+    clearTimeout(watchdog);
+    film.pause();
+  } else if (suspended) {
+    const current = finish;
+    suspended = false;
+    watchdog = setTimeout(endMovie, 21000);
+    film.play().catch(() => {
+      if (finish === current && !suspended) endMovie();
+    });
+  }
+}
 export function endMovie() {
   if (!finish) return;
   const done = finish;
   finish = null;
+  suspended = false;
   clearTimeout(watchdog);
   if (film.onplaying) stopVoice();
   film.onplaying = null;
@@ -173,10 +204,14 @@ export function playMovie(clip, done, player = lcdFilm) {
   );
   watchdog = setTimeout(
     endMovie,
-    clip === "opening" ? 21000 : premium || clip === "legend" ? 14500 : 8000,
+    clip === "opening" || clip === "finale"
+      ? 21000
+      : premium || clip === "legend"
+        ? 14500
+        : 8000,
   );
   film.play().catch(() => {
-    if (finish === current) endMovie();
+    if (finish === current && !suspended) endMovie();
   });
 }
 const extraLines = [

@@ -132,6 +132,7 @@ for (const setting of sample) {
       gain: fmt(gain / bonus),
       rtp: fmt(100 * (1 + (s.totalOut - s.totalIn) / (games * 3))),
       top: s.top,
+      endings: s.movies.finale || 0,
       legends: s.legends,
       legendAverage: fmt(notes / sets),
       length: fmt(length / sets),

@@ -16,7 +16,7 @@ import {
   validScores,
 } from "../chart.js";
 import { nearest, offsets, timingRange } from "../timing.js";
-test("6曲2パート3難度の36譜面。全ノーツを正確に叩くと各100万点", () => {
+test("7曲2パート3難度の42譜面。全ノーツを正確に叩くと各100万点", () => {
   const s = initial();
   for (const id of Object.keys(tracks))
     for (const part of instruments) {
@@ -53,7 +53,7 @@ test("6曲2パート3難度の36譜面。全ノーツを正確に叩くと各100
         assert.equal(s.scores[key].plays, 2);
       }
     }
-  assert.equal(Object.keys(s.scores).length, 36);
+  assert.equal(Object.keys(s.scores).length, 42);
   assert.deepEqual(validScores(s.scores), s.scores);
 });
 test("同じ色の近い音は一番近い未判定の1音だけを消費する", () => {

@@ -13,7 +13,7 @@ import {
   settleNormal,
   commonBell,
 } from "./normal.js";
-import { openLive, closeLive } from "./results.js";
+import { openLive, closeLive, liveNet, readyForFinale } from "./results.js";
 import { soloFor, total } from "./attack.js";
 import {
   baseSkills,
@@ -49,6 +49,7 @@ export const roles = {
 };
 export const flags = {
   legend: "DUAL DRIVE（特化ゾーン）",
+  finale: "グランドフィナーレ",
   reverse: "逆回転（CZ当選）",
   boost: "変換高確",
   lock: "3段ロック（AT当選）",
@@ -259,6 +260,14 @@ export function start(s, force = "", rng = Math.random) {
   };
   if (s.mode === "normal" && !event) normalDraw(s, s.spin, rng);
   rollLegend(s, s.spin, rng);
+  if (
+    !event &&
+    s.mode === "bonus" &&
+    !currentLegend(s) &&
+    s.left <= 15 &&
+    readyForFinale(s, 15)
+  )
+    s.spin.afterFinale = rng() < 1 / 32;
   if (force === "reverse") s.spin.reverse = true;
   if (force === "lock") s.spin.lock = 3;
   else if (
@@ -403,6 +412,34 @@ function advanceRush(s) {
     s.message = "ラストフレーズ！";
   } else finishAT(s);
 }
+// Wait for the last actual payout, including extensions. A new threshold
+// starts at the settled net, so a loan or replay cannot trigger two endings.
+function playFinale(s, track, special) {
+  if (!s.live || s.mode === "normal" || s.mode === "cz")
+    beginAT(s, track, true);
+  if (!s.upper) s.top++;
+  s.live.anchor = liveNet(s);
+  s.upper = true;
+  s.skills = baseSkills();
+  s.hold = null;
+  s.doubleNext = false;
+  s.legend = null;
+  s.bonusType = "";
+  s.mode = "rush";
+  s.phase = "main";
+  s.left = 50;
+  s.points = 0;
+  s.resume = 50;
+  if (special) {
+    startLegend(s);
+    s.movies.legend = (s.movies.legend || 0) + 1;
+  }
+  announce(
+    s,
+    "finale",
+    special ? "フィナーレ → DUAL DRIVE！" : "フィナーレ → 上位ライブ！",
+  );
+}
 function settle(s, spin) {
   const { event, role, track } = spin;
   const mistake = spin.nav && spin.stopped.some((n, i) => n !== spin.nav[i]);
@@ -428,6 +465,7 @@ function settle(s, spin) {
     s.boost = 0;
     s.hold = null;
   }
+  if (event === "finale") return playFinale(s, track, false);
   if (event === "legend") {
     if (s.mode === "normal" || s.mode === "cz") beginAT(s, track, true);
     startLegend(s);
@@ -435,6 +473,7 @@ function settle(s, spin) {
   }
   if (!event && currentLegend(s)) {
     if (!legendGain(s, spin)) return;
+    if (readyForFinale(s)) return playFinale(s, track, spin.repeat);
     if (spin.repeat) {
       startLegend(s);
       return announce(s, "legend", "DUAL DRIVE 再演！");
@@ -525,6 +564,7 @@ function settle(s, spin) {
         );
       }
       if (s.left <= 0) {
+        if (readyForFinale(s)) return playFinale(s, track, spin.afterFinale);
         s.mode = "rush";
         s.left = s.resume;
         if (s.bonusType === "opening") s.message = "演奏スタート！";

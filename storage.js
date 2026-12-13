@@ -52,6 +52,7 @@ function validRoll(roll) {
         uint(roll.setting) &&
         roll.setting >= 1 &&
         roll.setting <= 6)) &&
+    (roll.afterFinale == null || typeof roll.afterFinale === "boolean") &&
     (roll.lock == null || [1, 2, 3].includes(roll.lock)) &&
     (roll.boost == null ||
       ([20, 25, 30, 35].includes(roll.boost) &&
@@ -82,6 +83,7 @@ function validRoll(roll) {
         "hold",
         "prelude",
         "legend",
+        "finale",
         "stamp",
         "boost",
         "premium",

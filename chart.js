@@ -6,6 +6,7 @@ export const instruments = ["drum", "guitar"];
 export const courses = ["BASIC", "ADVANCED", "EXPERT"];
 export const beatLength = (track) => 60000 / tracks[track][1];
 const roots = {
+  finale: [44, 46, 43, 48, 41, 46, 39, 48],
   normal: [41, 43, 40, 45, 41, 43, 45, 48],
   cz: [38, 38, 39, 41, 38, 41, 43, 45],
   rush: [41, 43, 45, 48, 41, 40, 38, 40],
@@ -17,6 +18,25 @@ export function chordRoot(id, bar) {
   return roots[id][((bar % 8) + 8) % 8];
 }
 function lead(id, bar) {
+  if (id === "finale") {
+    const taps =
+      bar % 2 === 0
+        ? [0, 3, 6, 8, 12]
+        : bar % 4 === 3
+          ? [0, 4, 6, 8, 14]
+          : [0, 4, 6, 10, 14];
+    const pattern = [
+      [1, 0, 1, 2, 1],
+      [2, 0, 1, 0, 2],
+      [0, 1, 2, 1, 2],
+      [2, 1, 0, 1, 0],
+      [0, 1, 2, 1, 2],
+      [2, 1, 0, 1, 0],
+      [0, 1, 2, 1, 0],
+      [2, 1, 0, 1, 2],
+    ][bar % 8];
+    return taps.map((n, i) => [n, pattern[i]]);
+  }
   if (id === "legend") {
     // The lead in tools/legend.py jumps two frets on the bent notes.
     return [
@@ -133,6 +153,19 @@ function drum(id, bar, course) {
       [4, 1],
       [8, id === "normal" ? 2 : 0],
       [12, 1],
+    ];
+  }
+  if (id === "finale" && bar < 4) {
+    // The first four measures use a restrained half-time groove.
+    return [
+      [0, 0],
+      [4, 1],
+      [8, 0],
+      [12, 1],
+      ...(course === 1 ? [2, 10] : [0, 2, 4, 6, 8, 10, 12, 14]).map((t) => [
+        t,
+        2,
+      ]),
     ];
   }
   const part = [];
