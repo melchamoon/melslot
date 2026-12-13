@@ -217,7 +217,7 @@ export function unavailable(s: GameState, flag: Flag) {
   )
     return "ロックを見るには「演出動画」を「すべて再生」にしてください。";
   if (flag === "boost" && (s.mode !== "normal" || s.cue))
-    return "会話の1G目から見るには通常ステージで予約してください。";
+    return "会話の1G目から見るには通常時に予約してください。";
   if ((flag === "park" || flag === "boost") && s.subtitles === "off")
     return "「遊技中のセリフ字幕」を「常に表示」にしてください。";
   return "";

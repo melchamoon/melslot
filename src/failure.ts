@@ -59,11 +59,11 @@ export function showFailure(s: GameState, fresh = false) {
     run?.end === s.games - Number(!s.spin);
   const next = verdict.continued
     ? "練習継続！"
-    : verdict.kind !== "hold" || afterLive
-      ? "通常ステージへ"
-      : "ST継続";
+    : verdict.kind === "hold" && !afterLive
+      ? "ST継続"
+      : "";
   const detail = verdict.continued
-    ? "次はギターで、もう一度！"
+    ? ""
     : afterLive
       ? "RUSH終了　払出 " + run.paid.toLocaleString("ja-JP") + " 枚"
       : verdict.stamp
@@ -75,6 +75,7 @@ export function showFailure(s: GameState, fresh = false) {
     ["strong", story?.miss ?? next],
     ["small", story && !afterLive ? next : detail],
   ]) {
+    if (!text) continue;
     const part = document.createElement(tag);
     part.textContent = text;
     layer.append(part);

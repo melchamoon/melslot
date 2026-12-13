@@ -319,7 +319,7 @@ test("場所とG数を液晶上部に保ち、練習・セッション・ST・�
     }
     await load(page, s);
     if (flag === "boost")
-      await expect(page.locator("#stage")).toHaveText("楽屋ステージ");
+      await expect(page.locator("#stage")).toHaveText("楽屋");
     if (flag === "at") {
       await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
       await expect(page.locator("#count")).toHaveText("残り 100 枚");

@@ -54,6 +54,10 @@ test("右からの一音でギターへ寄り、切り返しと合奏の間に7�
   await advance(page);
   const stage = page.locator(view);
   await expect(stage).toHaveAttribute("data-cut", "duet");
+  await expect(stage.locator(".judge-badge")).toBeHidden();
+  await expect(stage.locator(".judge-badge")).toBeEmpty();
+  const cue = stage.locator(".judge-cue");
+  await expect(cue).toBeHidden();
   await expect(stage.locator(".judge-count img, .judge-pick img")).toHaveCount(
     2,
   );
@@ -65,14 +69,19 @@ test("右からの一音でギターへ寄り、切り返しと合奏の間に7�
     await page.keyboard.press(key);
     await expect(stage).toHaveAttribute("data-cut", cut);
     await expect(stage).toHaveAttribute("data-lamp", lamp);
+    await expect(stage.locator(".judge-badge")).toBeVisible();
     await expect(stage.locator(".judge-badge")).toHaveText(badge);
+    await expect(cue).toBeHidden();
+    await expect(cue).toBeEmpty();
     await expect(
       page.locator("#judgeView[data-kind], .judge-art, .cut-solo"),
     ).toHaveCount(0);
   }
-  await expect(stage.locator(".judge-cue")).toHaveText("レバーONで抽選！");
+  await expect(stage).toHaveAttribute("data-step", "ready");
   await page.reload();
   await expect(stage).toHaveAttribute("data-cut", "unison");
+  await expect(cue).toBeHidden();
+  await expect(cue).toBeEmpty();
   await expect(
     page.locator("#judgeView[data-motion], #judgeView[data-lamp]"),
   ).toHaveCount(0);
@@ -138,6 +147,7 @@ test("実画の口元・スティック先と停止の合図を帯や点灯部�
   ]) {
     if (key) await page.keyboard.press(key);
     await expect(stage).toHaveAttribute("data-cut", cut);
+    await expect(stage.locator(".judge-badge")).toBeVisible({ visible: !!key });
     for (const width of [320, 430]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
       expect(await stage.evaluate(clearFaces), cut + " " + width).toEqual([]);

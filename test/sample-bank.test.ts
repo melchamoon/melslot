@@ -11,6 +11,7 @@ import { stMusicDelay } from "../src/st-music.ts";
 import { isFileServingAllowed, resolveConfig } from "vite";
 import {
   cues,
+  stageCues,
   readBank,
   attackOffset,
   rewardCues,
@@ -41,6 +42,12 @@ const checksums = {
   jackpot: "3f29fcc3f1ebafd0074a7ca59c4f4b53e003bc288e66b3eaa7607b11340f3e06",
   stEntry: "4ab8d4a23638b719f99be8a6513d8cde046e2ee5cd0144487e0e3bdfdf8ffc63",
   rise: "b548e16712c9d459593486cd41368c7ffc1c470e2810bedeb139e9255018c86d",
+  buildUp: "96dbd9244451fbdecfa51755dc4d092ada681ee3e4af72324d233ac191141a13",
+  impact: "eb24d1dd465b3e115b9a636a87d8615112c8eeba140dbadec314b41154754a97",
+  hotCut: "54507aff6f1fe4df532271bbf5f3d9a9a7ad6b6d885746c6e3dc1f2fd19db5bb",
+  mechanism: "91527a0452818e0f245f5f358c08e540db9648e3992c32ceb7e85c4dca126730",
+  jackpotHit:
+    "203bd848784c5c6ddb6c7ebac58eabf2d125041fee12f7608b2be9177f522019",
 };
 
 const wav = [
@@ -48,6 +55,11 @@ const wav = [
   ["jackpot", 10, 0.14],
   ["rise", 4, 0.12],
   ["stEntry", 7, 0.18],
+  ["buildUp", 4, 0.09],
+  ["impact", 6, 0.07],
+  ["hotCut", 5, 0.12],
+  ["mechanism", 10, 0.1],
+  ["jackpotHit", 6, 0.13],
 ] as const;
 // Pass the real PCM through the same channel conversion as the browser,
 // then reassemble it for a bit-exact comparison with the source hash.
@@ -74,9 +86,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ16音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ21音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 16);
+  assert.equal(bank.size, 21);
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
     const entry = bank.get(key)!;
@@ -87,15 +99,15 @@ await test("組み込んだ16音の波形・割り当てとセリフの音量を
   }
 });
 
-await test("7揃いの実PCMは停止音と昇格音が重なっても出力圧縮の開始レベルに達しない", () => {
+await test("7揃いの実PCMは停止音と専用大当り音が重なっても出力圧縮の開始レベルに達しない", () => {
   // Decode the bank in memory. Check both channels, with no audio device.
-  const mixed = new Float64Array(4 * 44100 * 2);
+  const mixed = new Float64Array(6 * 44100 * 2);
   const played: number[] = [];
   const cabinet = cabinetPlayer<{ duration: number; pcm: Buffer }, null>(
     async (receive) => {
-      for (const id of ["reelStop", "rise"] as const) {
+      for (const id of ["reelStop", "jackpotHit"] as const) {
         const { buffer, level } = bank.get(id)!;
-        const pcm = id === "rise" ? buffer.subarray(44) : buffer;
+        const pcm = id === "jackpotHit" ? buffer.subarray(44) : buffer;
         receive(id, {
           level,
           buffer: { duration: pcm.length / (4 * 44100), pcm },
@@ -110,7 +122,7 @@ await test("7揃いの実PCMは停止音と昇格音が重なっても出力圧�
     },
   );
   cabinet.playCue("seven", null);
-  assert.deepEqual(played, [0.18, 0.18]);
+  assert.deepEqual(played, [0.18, 0.13]);
   const peak = mixed.reduce((v, sample) => Math.max(v, Math.abs(sample)), 0);
   // The signal remains below the output knee even before master gain.
   assert.ok(peak > 0.3 && peak < 0.625, String(peak));
@@ -132,7 +144,7 @@ await test("専用ゲインをかけたST突入音は曲の頭出し時に小さ
   assert.ok(rms(stMusicDelay + 300) < tail - 5);
 });
 
-await test("購入4音は制作情報を含めず、ステレオPCMの秒数と個別音量を守る", () => {
+await test("購入9音は制作情報を含めず、ステレオPCMの秒数と個別音量を守る", () => {
   for (const [key, seconds, level] of wav) {
     const entry = bank.get(key)!;
     const buffer = entry.buffer;
@@ -168,7 +180,15 @@ await test("一部の音源を再生できなくても他の効果音は使え�
   );
   assert.deepEqual(
     [...supported.keys()],
-    ["reelStop", "freeze", "reveal", "jackpot", "stEntry", "rise"],
+    [
+      "reelStop",
+      "freeze",
+      "reveal",
+      "jackpot",
+      "stEntry",
+      "rise",
+      ...stageCues,
+    ],
   );
 });
 
@@ -193,12 +213,19 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
   assert.equal(allowed("src/audio.ts"), true);
   const raw = await readFile("assets/source/README.md", "utf8");
   const rows = [...raw.matchAll(/^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|/gm)];
-  assert.equal(rows.length, 23);
-  assert.equal(new Set(rows.map((row) => row[1])).size, 23);
-  assert.equal(new Set(rows.map((row) => row[2])).size, 23);
+  assert.equal(rows.length, 32);
+  assert.equal(new Set(rows.map((row) => row[1])).size, 32);
+  assert.equal(new Set(rows.map((row) => row[2])).size, 32);
   const local: string[] = [];
   const bgm = new Set([...Object.values(loopInputs), bonusInput]);
   const se = new Set(cues.map((cue) => sampleInputs[cue][0]));
+  const unused = new Set([
+    "bonus-notice-unused.mp3",
+    "suspense.wav",
+    "siren-low.wav",
+    "siren-high.wav",
+    "tremor.wav",
+  ]);
   for (const [index, [, name, original]] of rows.entries()) {
     const group = index < Object.keys(loopInputs).length + 1 ? "bgm" : "se";
     assert.match(name, /^[a-z]+(?:-[a-z]+)*\.(?:wav|mp3)$/);
@@ -207,9 +234,9 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
       "assets/source/" + group + "/" + original,
     );
     if (group === "bgm") assert(bgm.delete(name), name);
-    else if (!se.delete(name)) assert.match(name, /-unused\.mp3$/);
+    else if (!se.delete(name)) assert(unused.delete(name), name);
   }
-  assert.equal(bgm.size + se.size, 0);
+  assert.equal(bgm.size + se.size + unused.size, 0);
   for (const file of [
     ".env",
     ".env.local",
@@ -272,6 +299,7 @@ await test("入賞3種と練習の青緑赤はモノラルの弱い立ち上が�
       "power",
       "result",
       "jackpot",
+      ...stageCues,
     ] as const)
       assert.equal(attackOffset(key, audio), undefined);
     data.fill(0);
@@ -282,7 +310,7 @@ await test("入賞3種と練習の青緑赤はモノラルの弱い立ち上が�
   }
 });
 
-await test("初回入力の前に停止音を同期で引き渡し、他15音の解凍とデコード完了には依存しない", async () => {
+await test("初回入力の前に停止音を同期で引き渡し、他20音の解凍とデコード完了には依存しない", async () => {
   const observed: string[] = [];
   let calls = 0;
   const task = readBank(
@@ -297,7 +325,7 @@ await test("初回入力の前に停止音を同期で引き渡し、他15音の
   assert.deepEqual(observed, ["reelStop"]);
   assert.equal(calls, 0);
   await task;
-  assert.equal(calls, 15);
+  assert.equal(calls, 20);
   assert.deepEqual(observed, [
     "reelStop",
     ...cues.filter((key) => key !== "reelStop"),
@@ -325,7 +353,7 @@ await test("同期停止音の形式・長さ・音量が不正なバンクは�
   }
 });
 
-await test("実際の16音を再パックしても先行停止音と残り15音の並びと波形を保つ", async () => {
+await test("実際の21音を再パックしても先行停止音と残り20音の並びと波形を保つ", async () => {
   const header = Buffer.from(bank.get("jackpot")!.buffer.subarray(0, 44));
   const pcm = bank.get("reelStop")!.buffer;
   header.writeUInt32LE(pcm.length + 36, 4);
@@ -343,4 +371,44 @@ await test("実際の16音を再パックしても先行停止音と残り15音�
     roundTrip,
   );
   assert.deepEqual(fresh, bank);
+});
+
+await test("先頭の非同期デコードを待たず、後続の波形と新しい5音を順に読み取る", async () => {
+  let finish!: (value: number) => void;
+  const slow = new Promise<number>((release) => {
+    finish = release;
+  });
+  const order: string[] = [];
+  let count = 0;
+  const task = readBank(
+    bytes,
+    (input) => (++count === 1 ? slow : Promise.resolve(input.byteLength)),
+    (pcm) => pcm.byteLength,
+    (key) => {
+      order.push(key);
+      if (key === "jackpotHit") finish(1);
+    },
+  );
+  const result = await task;
+  assert.deepEqual(order, [
+    "reelStop",
+    ...cues.filter((key) => key !== "reelStop" && key !== "freeze"),
+    "freeze",
+  ]);
+  assert.equal(result.size, cues.length);
+  assert.equal(order.at(-1), "freeze");
+});
+
+await test("新しいPCMの先頭は全5音とも1ms内から鳴り、打音やカットインを遅らせない", () => {
+  for (const name of stageCues) {
+    const clip = bank.get(name)!.buffer.subarray(44);
+    let frame = 0;
+    while (
+      frame < 44 &&
+      Math.abs(clip.readInt16LE(frame * 4)) < 164 &&
+      Math.abs(clip.readInt16LE(frame * 4 + 2)) < 164
+    )
+      frame++;
+    assert.ok(frame < 44, name);
+  }
 });

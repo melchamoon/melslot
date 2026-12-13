@@ -125,7 +125,7 @@ test("赤7ダブルは200枚確定。復帰後の次レバーから3リールで
 }) => {
   await seven(page, { kind: "double" });
   await expect(page.locator(".judge-title")).toHaveText("W BONUS");
-  await expect(page.locator(".judge-cue")).toContainText("200枚");
+  await expect(page.locator(".judge-cue")).toHaveText("200枚");
   const won = await read(page);
   expect(won).toMatchObject({
     left: 200,
@@ -135,7 +135,7 @@ test("赤7ダブルは200枚確定。復帰後の次レバーから3リールで
   });
   await page.reload();
   await step(page, "seven");
-  await expect(page.locator(".judge-cue")).toContainText("200枚");
+  await expect(page.locator(".judge-cue")).toHaveText("200枚");
   await forceNext(page, "bell");
   await pull(page);
   await expect(page.locator(panel)).toBeHidden();
@@ -168,12 +168,17 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
       third: "50",
     });
     await expect(page.locator(".judge-title")).toHaveText("BLUE BONUS");
+    const cue = page.locator(".judge-cue");
+    await expect(cue).toBeHidden();
+    await expect(cue).toBeEmpty();
     const base = outcome === "cross" ? 295 : 300;
     await pull(page);
     await step(page, "amount");
     const hits = page.locator(".judge-hits i.lit");
     await expect(hits).toHaveText(["＋5"]);
     await amount(page, base + 5);
+    if (base < 300) await expect(cue).toBeHidden();
+    else await expect(cue).toHaveText("押し順ベル以外の小役で継続！");
     if (outcome === "bell" || outcome === "cross")
       await expect(page.locator("#bonusOrder")).toBeVisible();
     else await expect(page.locator("#bonusOrder")).toBeHidden();
@@ -182,6 +187,8 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     await amount(page, base + 15);
     await page.reload();
     await amount(page, base + 15);
+    if (base < 300) await expect(cue).toBeHidden();
+    else await expect(cue).toHaveText("押し順ベル以外の小役で継続！");
     await stop(page, "1");
     await expect(hits).toHaveText(["＋5", "＋10", "＋25"]);
     await amount(page, base + 40);
@@ -198,6 +205,7 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
       return;
     }
     await step(page, "amount");
+    await expect(cue).toHaveText("次G、押し順ベル以外の小役で継続！");
     await expect(hits).toHaveText(["＋5", "＋10", "＋25", "＋50"]);
     const saved = await read(page);
     expect(saved.amount).toMatchObject({

@@ -7,6 +7,13 @@ export const rewardCues = [
   "fullCombo",
   "excellent",
 ] as const;
+export const stageCues = [
+  "buildUp",
+  "impact",
+  "hotCut",
+  "mechanism",
+  "jackpotHit",
+] as const;
 export const cues = [
   "freeze",
   "reveal",
@@ -19,8 +26,16 @@ export const cues = [
   "stEntry",
   ...rewardCues,
   "rise",
+  ...stageCues,
 ] as const;
 export type Cue = (typeof cues)[number];
+// The game and the offline recorder use the same cut and reel accents.
+export const cutSounds = { normal: "impact", red: "hotCut" } as const;
+export const sevenApproach = {
+  bonus: "reveal",
+  double: "reveal",
+  blue: "mechanism",
+} as const;
 export type Sample<T = AudioBuffer> = {
   level: number;
   buffer: T;
@@ -47,6 +62,37 @@ export function readStrike<T extends Pick<AudioBuffer, "getChannelData">>(
     right[i / 4] = pcm.getInt16(i + 2, true) / 32768;
   }
   return buffer;
+}
+
+// Unpack one record at a time. A short cue near the front can decode
+// while the larger WAVs are still inflating. Read across chunk boundaries
+// and allocate the contiguous payload only after its full size is present.
+function byteReader(stream: ReadableStream<Uint8Array>) {
+  const reader = stream.getReader();
+  let chunk: Uint8Array = new Uint8Array();
+  async function take(length: number) {
+    const slices: Uint8Array[] = [];
+    let remaining = length;
+    while (remaining) {
+      if (!chunk.length) {
+        const next = await reader.read();
+        if (next.done) return undefined;
+        chunk = next.value;
+      }
+      const n = Math.min(chunk.length, remaining);
+      slices.push(chunk.subarray(0, n));
+      chunk = chunk.subarray(n);
+      remaining -= n;
+    }
+    const out = new Uint8Array(length);
+    let at = 0;
+    for (const slice of slices) {
+      out.set(slice, at);
+      at += slice.length;
+    }
+    return out.buffer;
+  }
+  return { take, close: () => reader.cancel() };
 }
 
 export async function readBank<T>(
@@ -80,20 +126,11 @@ export async function readBank<T>(
   const stream = new Blob([new Uint8Array(bytes, rest)])
     .stream()
     .pipeThrough(new DecompressionStream("deflate"));
-  const data = await new Response(stream).arrayBuffer();
-  const info = new DataView(data);
-  let at = 0;
-  const jobs = cues.map(async (key) => {
-    if (key === "reelStop") return;
-    if (at + 5 > data.byteLength) return;
-    const level = info.getUint8(at) / 100;
-    const size = info.getUint32(at + 1);
-    const start = at + 5;
-    at = start + size;
-    if (at > data.byteLength || !size || level > 1) return;
+  const reader = byteReader(stream);
+  async function load(key: Cue, level: number, clip: ArrayBuffer) {
     let buffer: T;
     try {
-      buffer = await decode(data.slice(start, at));
+      buffer = await decode(clip);
     } catch {
       // A missing codec for one sample must not silence the other cues.
       return;
@@ -101,7 +138,22 @@ export async function readBank<T>(
     const sample = { level, buffer };
     bank.set(key, sample);
     receive?.(key, sample);
-  });
+  }
+  const jobs: Promise<void>[] = [];
+  try {
+    for (const key of cues) {
+      if (key === "reelStop") continue;
+      const record = await reader.take(5);
+      if (!record) break;
+      const fields = new DataView(record);
+      const level = fields.getUint8(0) / 100;
+      const clip = await reader.take(fields.getUint32(1));
+      if (!clip) break;
+      if (clip.byteLength && level <= 1) jobs.push(load(key, level, clip));
+    }
+  } finally {
+    await reader.close();
+  }
   await Promise.all(jobs);
   return bank;
 }

@@ -27,20 +27,7 @@ best.id = "tourBest";
 best.hidden = true;
 best.setAttribute("role", "img");
 best.setAttribute("aria-label", "ライブ総払出の自己新記録");
-const toggle = document.createElement("button");
-toggle.type = "button";
-toggle.id = "tourToggle";
-toggle.setAttribute(
-  "aria-controls",
-  "tourName tourLabel tourValue tourChain tourDiff tourLine tourBest",
-);
-recap.append(best, toggle);
-
-function picture(only: boolean) {
-  recap.toggleAttribute("data-picture", only);
-  toggle.textContent = only ? "結果へ" : "絵を見る";
-}
-toggle.onclick = () => picture(!recap.hasAttribute("data-picture"));
+recap.append(best);
 
 // Keep just one full-size image. Decode during a public ST, never in
 // response to a pending win. A late load can only reveal its own node.
@@ -121,7 +108,7 @@ function sessionFailure() {
   amount.removeAttribute("aria-label");
   amount.removeAttribute("role");
   amount.textContent = "セッション失敗";
-  $("tourChain").textContent = "通常ステージへ";
+  $("tourChain").replaceChildren();
   $("tourDiff").textContent = "";
   $("tourLine").textContent = "最後の一音、ずれちゃったね。";
 }
@@ -141,7 +128,6 @@ export function showRecap(s: GameState) {
       recap.hidden = true;
       recap.removeAttribute("data-id");
       recap.removeAttribute("data-arrival");
-      picture(false);
       recap.classList.remove("record", "failed");
       still.replaceChildren();
       pending = undefined;
@@ -158,7 +144,6 @@ export function showRecap(s: GameState) {
   const id = run ? JSON.stringify(run) : "retry";
   if (fresh && recap.dataset.id === id) return;
   recap.dataset.id = id;
-  picture(false);
   recap.classList.toggle("failed", retry);
   recap.toggleAttribute("data-arrival", moving && !!run);
   if (run) display(run, s.at);

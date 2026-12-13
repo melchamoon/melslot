@@ -16,6 +16,7 @@ import { storyAccent } from "./st-story.ts";
 import {
   blueGainCue,
   blueTotal,
+  finalLeverCue,
   payoutCue,
   practiceCue,
   victoryCue,
@@ -31,7 +32,7 @@ import { showDemo } from "./opening.ts";
 import { showMotion, playStopSample, stopCabinetSamples } from "./effects.ts";
 import { reelReveal } from "./reel-reveal.ts";
 import { revealGuard } from "./reveal-guard.ts";
-import { leverAccent } from "./reveal-timing.ts";
+import { leverAccent, startsSet } from "./reveal-timing.ts";
 import { leaveSession } from "./session.ts";
 import { transferPanel } from "./transfer.ts";
 import {
@@ -306,8 +307,9 @@ function play() {
   const story = enteringStory(s);
   const from = s.positions.slice();
   const held = s.scene;
-  const previous = held || s.bonusResult ? s.lastClip : "";
-  const finale = !!s.bonusResult && previous === "finale";
+  const priorBonus = s.bonusResult;
+  const previous = held || priorBonus ? s.lastClip : "";
+  const finale = !!priorBonus && previous === "finale";
   const priorBlue = blueTotal(s);
   if (!(debug ? debug.startSpin() : start(s))) return;
   endBonusFanfare();
@@ -339,7 +341,9 @@ function play() {
   save();
   if (align && held) s.scene = held;
   unlock(sound, s);
-  const accent = leverAccent(s);
+  const accent = leverAccent(s, priorBonus);
+  const entry =
+    accent === "stEntry" ? (startsSet(s) ? "start" : "resume") : undefined;
   const onset = performance.now();
   if (accent) playAccent(accent, s);
   else lever();
@@ -348,6 +352,8 @@ function play() {
   // A reversal defers the first rise to the actual story opening.
   if (chance && align) reveal.start(from, "chance", onset);
   if (!reveal.active && storyAccent(s)) playSample("session");
+  const closing = finalLeverCue(s);
+  if (closing) playSample(closing);
   if (chance) {
     update();
     return;
@@ -381,11 +387,11 @@ function play() {
     playSample("power");
   if (finale && s.moviesMode !== "off")
     playMovie("finale", resume, { rolling: true });
-  else playPracticeIntro(s, previous, resume, accent === "stEntry");
+  else playPracticeIntro(s, previous, resume, entry);
   update();
   if (notice && !film) bonusStart(s, notice, (debug?.speed() ?? 1) > 1);
   change?.();
-  if (accent === "stEntry" && !auto && !finale) liveStart(s);
+  if (entry === "start" && !auto && !finale) liveStart(s);
 }
 function resume() {
   syncSound(sound, s);

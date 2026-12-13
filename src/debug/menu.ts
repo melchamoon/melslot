@@ -3,7 +3,15 @@ import type { Action } from "../dom.ts";
 import type { GameState } from "../engine/types.ts";
 import { defaultSetting } from "../engine/rules.ts";
 import { initial, borrow, broke } from "../engine/game.ts";
-import { chime } from "../audio.ts";
+import {
+  canScoreFilm,
+  chime,
+  levels,
+  openTrial,
+  previewSample,
+} from "../audio.ts";
+import { bonusSong } from "../zone-music.ts";
+import { filmScore } from "./film-sound.ts";
 import { clearLightGuide, playLightGuide } from "../light-guide.ts";
 import {
   blockingMovie,
@@ -37,7 +45,9 @@ export function setupDebug(host: Cabinet) {
   const style = document.createElement("style");
   style.textContent = styles;
   document.head.append(style);
-  const view = drawer();
+  const view = drawer(() => {
+    if (preview) endPreview();
+  });
   const auto = new AutoPlay();
   const preferences = debugPreferences();
   const start = $("auto");
@@ -151,14 +161,26 @@ export function setupDebug(host: Cabinet) {
     endPreview();
     host.unlock();
     preview = id;
+    const score = filmScore(id, {
+      chime,
+      levels,
+      openTrial,
+      previewSample,
+      setlist: host.state().setlist,
+    });
+    const stageMusic =
+      score.track === "originalBonus" && canScoreFilm()
+        ? bonusSong()
+        : undefined;
     playMovie(
       id,
       () => {
+        score.dispose();
         preview = null;
         host.resume();
         host.update();
       },
-      { explicit: true },
+      { explicit: true, score, stageMusic },
     );
     host.update();
     toCabinet();

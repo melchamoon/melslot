@@ -15,7 +15,7 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   await context.setOffline(true);
   // A natural middle cherry pays two medals and leads to the freeze movie.
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.addInitScript(observeBank);
+  await observeBank(page);
   await page.addInitScript(() => {
     Math.random = () => 0;
   });

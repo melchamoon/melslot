@@ -1,3 +1,4 @@
+import { drawRole } from "./draw-role.ts";
 import {
   startBlueAmount,
   startBlueTurn,
@@ -11,7 +12,6 @@ import type {
   Role,
   Flag,
   Random,
-  Mode,
   Outcome,
   RushDraw,
   GameState,
@@ -133,17 +133,6 @@ const orders = [
   [2, 0, 1],
   [2, 1, 0],
 ];
-function draw(mode: Mode, r: number): Role {
-  if ((r -= 1 / 16384) < 0) return "middleCherry";
-  if ((r -= 1 / 728.2) < 0) return "strong";
-  if ((r -= 1 / 89.2) < 0) return "cherry";
-  if ((r -= 1 / 89.2) < 0) return "melon";
-  if ((r -= 1 / 50.3) < 0) return "chance";
-  if ((r -= 1 / 7.3) < 0) return "replay";
-  if (r < (mode === "bonus" || mode === "legend" ? 0.726 : 0.061))
-    return "bell";
-  return "miss";
-}
 function cherryAward(s: GameState, rng: Random): Outcome {
   if (s.mode === "extra") return "legend";
   if (s.mode === "normal" || s.mode === "cz")
@@ -229,7 +218,9 @@ export function start(
   const blueTurn = s.amount?.kind === "blue";
   const deciding = blueTurn || !!s.judge;
   let role =
-    force && isRole(force) ? force : draw(blueTurn ? "rush" : s.mode, rng());
+    force && isRole(force)
+      ? force
+      : drawRole(blueTurn ? "rush" : s.mode, rng());
   let event: Outcome, rush: RushDraw | null | undefined;
   if (deciding) {
     if (force === "common") role = "bell";
@@ -307,7 +298,7 @@ export function start(
       force,
       rng,
       rush?.final && s.hold?.middle ? "middleCherry" : role,
-      () => draw("bonus", rng()),
+      () => drawRole("bonus", rng()),
     ),
     points:
       !deciding &&

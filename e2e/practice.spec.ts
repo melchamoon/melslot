@@ -117,7 +117,9 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
   await expect(rail.locator('span[data-color=""]')).toHaveCount(8);
   await secondHalf(page);
   await expect(page.locator("#stage")).toHaveText("ギター練習");
-  await expect(page.locator("#practiceResult span")).toHaveText("次はギター！");
+  await expect(page.locator("#practiceResult b")).toHaveText("練習続行！");
+  await expect(page.locator("#practiceResult span")).toBeHidden();
+  await expect(page.locator("#practiceResult span")).toBeEmpty();
   await expect(page.locator("#practiceResult")).not.toContainText(
     /前兆|[0-9]+\s*G/,
   );
@@ -259,13 +261,13 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
   await expect(page.locator("#songSteps")).toBeHidden();
 });
 
-test("楽屋ステージでも残り回数、上位引き戻し、短縮天井を明かさない", async ({
+test("楽屋でも残り回数、上位引き戻し、短縮天井を明かさない", async ({
   page,
 }) => {
   await forceDetails(page, "boost", { boostPhase: "stage", boost: "20" });
   await play(page);
   const lcd = page.locator(".lcd");
-  await expect(page.locator("#stage")).toHaveText("楽屋ステージ");
+  await expect(page.locator("#stage")).toHaveText("楽屋");
   const original = await lcd.innerText();
   for (const [boost, returning, ceiling] of [
     [1, true, 850],
@@ -281,7 +283,7 @@ test("楽屋ステージでも残り回数、上位引き戻し、短縮天井�
       { boost, returning, ceiling },
     );
     await page.reload();
-    await expect(page.locator("#stage")).toHaveText("楽屋ステージ");
+    await expect(page.locator("#stage")).toHaveText("楽屋");
     await expect(lcd).not.toContainText("高確中");
     expect(await lcd.innerText()).toEqual(original);
     await expect(lcd).not.toContainText(/残り|復帰|引き戻し|短縮|天井/);

@@ -38,7 +38,7 @@ function practice(flag: Flag, f: Form): PracticeDetails {
     const boostPhase = f.pick("boostPhase", "開始位置", [
       ["first", "煽り1G目"],
       ["second", "煽り2G目"],
-      ["stage", "楽屋ステージから"],
+      ["stage", "楽屋から"],
       ["miss", "見送り"],
     ]);
     if (boostPhase === "miss") return { boostPhase };

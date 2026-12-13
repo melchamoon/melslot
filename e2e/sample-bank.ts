@@ -1,3 +1,5 @@
+import { observeTakes, readyTakes } from "./takes.ts";
+import { cues } from "../src/sample-bank.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
@@ -18,7 +20,11 @@ declare global {
 
 // In a real offline production build we have no debug flags or module access.
 // Observe the decoder, then the sound of a normal high state transition.
-export function observeBank() {
+export async function observeBank(page: Page) {
+  await observeTakes(page);
+  await page.addInitScript(recordBank);
+}
+function recordBank() {
   const audio: Window["cabinetAudio"] = (window.cabinetAudio = {
     loaded: [] as number[],
     music: [] as number[],
@@ -62,7 +68,12 @@ export function observeBank() {
   const sources = AudioBufferSourceNode.prototype;
   sources.start = new Proxy(Reflect.get(sources, "start"), {
     apply(start, node: AudioBufferSourceNode, args: number[]) {
-      if (!node.loop && node.buffer?.duration === 10) audio.jackpots++;
+      if (
+        !node.loop &&
+        node.buffer?.duration === 10 &&
+        window.takes.name(node.buffer) === "jackpot"
+      )
+        audio.jackpots++;
       if (
         !node.loop &&
         node.buffer?.duration === 2 &&
@@ -99,7 +110,23 @@ export async function expectBank(page: Page) {
     Math.random = () => draws.shift() ?? 0.99;
   });
   const read = () => page.evaluate(() => window.cabinetAudio);
-  await expect.poll(async () => (await read()).loaded.length).toBe(16);
+  await expect.poll(async () => (await read()).loaded.length).toBe(cues.length);
+  await readyTakes(page);
+  const decoded = await page.evaluate(() => window.takes.decoded);
+  for (const [key, seconds] of Object.entries({
+    rise: 4,
+    stEntry: 7,
+    jackpot: 10,
+    buildUp: 4,
+    impact: 6,
+    hotCut: 5,
+    mechanism: 10,
+    jackpotHit: 6,
+  })) {
+    expect(decoded).toHaveProperty(key, { rate: 44100, channels: 2, seconds });
+  }
+  for (const absent of ["suspense", "sirenLow", "sirenHigh", "tremor"])
+    expect(decoded).not.toHaveProperty(absent);
   await readyChimes(page);
   const before = await read();
   expect(before.loaded[0]).toBe(2);
@@ -108,14 +135,21 @@ export async function expectBank(page: Page) {
       before.loaded.some((n) => n !== 4 && Math.abs(n - seconds) < 0.07),
     ).toBe(true);
   }
-  for (const seconds of [2, 4, 7, 10])
-    expect(before.loaded.filter((n) => n === seconds)).toHaveLength(1);
+  for (const [seconds, total] of [
+    [2, 1],
+    [4, 2],
+    [5, 1],
+    [6, 2],
+    [7, 1],
+    [10, 2],
+  ])
+    expect(before.loaded.filter((n) => n === seconds)).toHaveLength(total);
   expect(before.loaded.some((n) => Math.abs(n - 4.465) < 0.07)).toBe(false);
   expect(before.boosts).toBe(0);
   for (let game = 1; game <= 16; game++) {
     await page.keyboard.press("Space");
     if (game === 1) {
-      await expect(page.locator("#stage")).toHaveText("夜の公園ステージ");
+      await expect(page.locator("#stage")).toHaveText("夜の公園");
       await page.locator(".lcd").evaluate(async (lcd) => {
         const art = new Image();
         const url = getComputedStyle(lcd).backgroundImage;
@@ -141,7 +175,7 @@ export async function expectBank(page: Page) {
   }
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.click("#lowerPanel");
-  await expect(page.locator("#stage")).toHaveText("楽屋ステージ");
+  await expect(page.locator("#stage")).toHaveText("楽屋");
   await expect.poll(async () => (await read()).boosts).toBe(1);
   expect((await read()).muted).toBe(true);
   for (const key of "123") await page.keyboard.press(key);

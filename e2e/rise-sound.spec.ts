@@ -1,3 +1,4 @@
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import {
   flowerLanding,
   flowerUnlock,
@@ -12,7 +13,8 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { forceNext, forceDetails } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
-type Cue = "reveal" | "rise" | "jackpot" | "session";
+type Cue =
+  "reveal" | "rise" | "jackpot" | "session" | "mechanism" | "jackpotHit";
 interface Strike {
   cue: Cue;
   level?: number;
@@ -24,43 +26,17 @@ interface Strike {
 }
 declare global {
   interface Window {
-    accents: { ready: Cue[]; hits: Strike[]; silent: boolean; stops: number[] };
+    accents: { hits: Strike[]; silent: boolean; stops: number[] };
   }
 }
 
 // The four-second stereo WAV would also match a loose duration check for
 // Jingle #22. Follow the decoded buffers to their own gains on the SE bus.
 function intercept() {
-  const names: Record<number, Cue> = {
-    833954: "reveal",
-    705644: "rise",
-    1764044: "jackpot",
-    26428: "session",
-  };
   const record: Window["accents"] = (window.accents = {
-    ready: [] as Cue[],
     hits: [] as Strike[],
     stops: [] as number[],
     silent: true,
-  });
-  const clips = new WeakMap<AudioBuffer, Cue>();
-  const decoder = OfflineAudioContext.prototype;
-  decoder.decodeAudioData = new Proxy(Reflect.get(decoder, "decodeAudioData"), {
-    apply(fn, ctx: OfflineAudioContext, args: [ArrayBuffer]) {
-      const name = names[args[0].byteLength];
-      const decoded: Promise<AudioBuffer> = Reflect.apply(fn, ctx, args);
-      if (!name) return decoded;
-      return decoded.then((sample) => {
-        if (name === "rise" || name === "jackpot") {
-          const length = name === "rise" ? 4 : 10;
-          if (sample.numberOfChannels !== 2 || sample.duration !== length)
-            throw Error("Invalid stereo cue " + name);
-        }
-        clips.set(sample, name);
-        record.ready.push(name);
-        return sample;
-      });
-    },
   });
   const bus = new WeakMap<AudioBufferSourceNode, GainNode>();
   const source = AudioBufferSourceNode.prototype;
@@ -74,7 +50,7 @@ function intercept() {
     apply(fn, node: AudioBufferSourceNode, args: number[]) {
       const b = node.buffer;
       // The synchronous reel strike comes from 2 s of stereo PCM, not
-      // decodeAudioData. Count it separately from the four encoded cues.
+      // decodeAudioData. Count it separately from the encoded cues.
       if (
         b &&
         !node.loop &&
@@ -86,8 +62,15 @@ function intercept() {
         record.silent &&= output instanceof GainNode && output.gain.value === 0;
         record.stops.push(performance.now());
       }
-      const cue = node.buffer && clips.get(node.buffer);
-      if (cue) {
+      const cue = window.takes.name(node.buffer);
+      if (
+        cue === "reveal" ||
+        cue === "rise" ||
+        cue === "jackpot" ||
+        cue === "session" ||
+        cue === "mechanism" ||
+        cue === "jackpotHit"
+      ) {
         const output = node.context.destination;
         record.silent &&= output instanceof GainNode && output.gain.value === 0;
         const frame = document.querySelector<HTMLElement>(".frame")!;
@@ -111,9 +94,15 @@ function intercept() {
 
 const read = (page: Page) => page.evaluate(() => window.accents);
 async function ready(page: Page) {
-  await expect
-    .poll(async () => (await read(page)).ready.sort())
-    .toEqual(["jackpot", "reveal", "rise", "session"]);
+  await readyTakes(page);
+  const decoded = await page.evaluate(() => window.takes.decoded);
+  for (const [key, seconds] of Object.entries({
+    rise: 4,
+    jackpot: 10,
+    mechanism: 10,
+    jackpotHit: 6,
+  }))
+    expect(decoded).toHaveProperty(key, { rate: 44100, channels: 2, seconds });
 }
 async function sounds(page: Page, ...expected: Cue[]) {
   const { hits, silent } = await read(page);
@@ -139,6 +128,7 @@ async function prepare(
     expect(start(state, flag, () => 0.94)).toBe(true);
     for (const i of [0, 1, 2]) expect(stop(state, i)).toBe(true);
   }
+  await observeTakes(page);
   await page.addInitScript(intercept);
   await page.addInitScript((s) => {
     Math.random = () => 0.94;
@@ -215,7 +205,7 @@ for (const [kind, roll, landing] of [
   ["blue", 0.01, judgeLanding.blue],
 ] as const) {
   test(
-    "LIVE JUDGEは通常の昇格音で始まり、7が揃う瞬間だけ停止音と強めの昇格音 " +
+    "LIVE JUDGEは通常の昇格音で始まり、7が揃う瞬間だけ停止音と専用の大当り音 " +
       kind,
     async ({ page }) => {
       await prepare(page, "judge");
@@ -254,15 +244,18 @@ for (const [kind, roll, landing] of [
       }, roll);
       const { stops } = await read(page);
       const decision = await pull(page);
-      await sounds(page, "jackpot", "rise", "reveal");
+      const approach = kind === "blue" ? "mechanism" : "reveal";
+      const wind = (await sounds(page, "jackpot", "rise", approach))[2];
+      expect(wind).toMatchObject({ when: decision, offset: 0 });
+      if (kind === "blue") expect(wind.level).toBeCloseTo(0.1, 5);
       await page.clock.runFor(landing - 1);
       expect((await read(page)).stops).toEqual(stops);
-      await sounds(page, "jackpot", "rise", "reveal");
+      await sounds(page, "jackpot", "rise", approach);
       const away = kind === "double" ? 8000 : 0;
       if (away) {
         await visibility(page, true);
         await page.clock.fastForward(away);
-        await sounds(page, "jackpot", "rise", "reveal");
+        await sounds(page, "jackpot", "rise", approach);
         expect((await read(page)).stops).toEqual(stops);
         await visibility(page, false);
       }
@@ -271,15 +264,22 @@ for (const [kind, roll, landing] of [
       await expect(frame).toHaveAttribute("data-seven", kind);
       const seated = [...stops, decision + landing + away];
       expect((await read(page)).stops).toEqual(seated);
-      const accents = ["jackpot", "rise", "reveal", "rise"] as const;
+      const accents = ["jackpot", "rise", approach, "jackpotHit"] as const;
       const landed = (await sounds(page, ...accents))[3];
       expect(landed).toMatchObject({
         when: decision + landing + away,
         stage: "seven",
         offset: 0,
       });
-      expect(landed.level).toBeCloseTo(0.18, 5);
+      expect(landed.level).toBeCloseTo(0.13, 5);
+      const log = await playLog(page);
+      expect(
+        log.filter(({ at }) => at === landed.when).map((strike) => strike.key),
+      ).toEqual(["reelStop", "jackpotHit"]);
       if (kind === "blue") {
+        const reverse = log.find((take) => take.key === "mechanism");
+        expect(reverse?.stop).toBe(landed.when);
+        expect(reverse?.fade).toBeCloseTo(0.025, 2);
         await visibility(page, true);
         await page.clock.runFor(1000);
         await visibility(page, false);
@@ -317,13 +317,13 @@ test("演出オフ・動き軽減でもLIVE JUDGE開始で1度。停止前の再
   const prior = (await read(page)).stops;
   const when = await pull(page);
   await expect(page.locator(".frame")).toHaveAttribute("data-seven", "bonus");
-  const [hit] = await sounds(page, "rise");
+  const [hit] = await sounds(page, "jackpotHit");
   expect(hit.when).toBe(when);
-  expect(hit.level).toBeCloseTo(0.18, 5);
+  expect(hit.level).toBeCloseTo(0.13, 5);
   expect((await read(page)).stops).toEqual([...prior, when]);
   await page.click("#menu");
   await page.click("#ok");
-  await sounds(page, "rise");
+  await sounds(page, "jackpotHit");
 });
 
 for (const mute of ["sound", "fx"] as const) {

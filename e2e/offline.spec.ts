@@ -8,7 +8,7 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
   test.setTimeout(90_000);
   // A natural middle cherry with a DUAL DRIVE follow-up, without any debug UI.
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.addInitScript(observeBank);
+  await observeBank(page);
   await page.addInitScript(() => {
     Math.random = () => 0;
   });

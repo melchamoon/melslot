@@ -105,13 +105,14 @@ test("夜の公園は街灯から開き、人物を二重に写さない。途�
   page,
 }, info) => {
   await enter(page, "lantern");
+  await expect(page.locator("#stage")).toHaveText("夜の公園");
   const frames = new Set<string>();
   for (const ms of [145, 285, 720]) frames.add(await still(page, info, ms));
   expect(frames.size).toBe(3);
   await page.reload();
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator(cut)).toHaveCount(0);
-  await expect(page.locator("#stage")).toHaveText("夜の公園ステージ");
+  await expect(page.locator("#stage")).toHaveText("夜の公園");
   await stop(page);
   await lever(page);
   await expect(page.locator(layer)).toHaveCount(0);
@@ -127,6 +128,7 @@ test("楽屋は会話の次のレバーから。鏡の15灯を左下から上、
     await stop(page);
   }
   await enter(page, "mirror");
+  await expect(page.locator("#stage")).toHaveText("楽屋");
   const bulbs = page.locator(layer + " i");
   await expect(bulbs).toHaveCount(15);
   const peak: number[] = [];
@@ -156,6 +158,7 @@ test("楽屋は会話の次のレバーから。鏡の15灯を左下から上、
   expect(peak[1]).toBeLessThan(10);
   expect(peak[2]).toBeGreaterThan(11);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator("#stage")).toHaveText("楽屋");
   await expect(page.locator(cut)).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
@@ -194,7 +197,8 @@ test("練習開始でスティックを交差。次のギターで二段の目�
   }
   await enter(page, "strings");
   await expect(page.locator("#practiceBoard.double")).toBeVisible();
-  await expect(page.locator("#practiceResult")).toContainText("次はギター！");
+  await expect(page.locator("#practiceResult")).toHaveText("練習続行！");
+  await expect(page.locator("#practiceResult span")).toBeHidden();
   await still(page, info, 300);
   await stop(page);
   await expect(page.locator(cut)).toHaveCount(0);
@@ -209,7 +213,7 @@ test("軽量・オフ・視差軽減では幕を出さず、通常回転は同�
     });
     await load(page, { moviesMode });
     await lever(page);
-    await expect(page.locator("#stage")).toHaveText("夜の公園ステージ");
+    await expect(page.locator("#stage")).toHaveText("夜の公園");
     await expect(page.locator(cut)).toHaveCount(0);
     await expect(page.locator(".spinning")).toHaveCount(3);
     await stop(page);

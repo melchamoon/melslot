@@ -1,3 +1,5 @@
+import { conversion, isTrigger, chances, level } from "./st-trigger.ts";
+export { level } from "./st-trigger.ts";
 import { improveRight, rightFor, blueRate, doubleRate } from "./judge-right.ts";
 import { withStory } from "./hold-story.ts";
 import type {
@@ -9,19 +11,9 @@ import type {
   GameState,
 } from "./types.ts";
 
-// Temporary skills survive a failed phrase. The instrument and the final
-// section impose a floor, so resetting temporary skills never dims them.
 export const parts = ["リプレイ", "チェリー", "スイカ", "弱セッション目"];
 export function baseSkills() {
   return [0, 0, 0, 0];
-}
-export function level(s: GameState, i: number) {
-  if (
-    (i === 1 && (s.track === "drum" || s.upper)) ||
-    (i === 2 && (s.track === "guitar" || s.upper))
-  )
-    return 2;
-  return Math.max(s.skills[i], s.phase === "st" ? 1 : 0);
 }
 function legacyBonus(s: GameState, r: number): Exclude<Bonus, "premium"> {
   if (r < blueRate(s.setting)) return "blue";
@@ -37,19 +29,6 @@ const upgrade = {
   blue: "blue",
 } as const;
 
-// The thresholds are cumulative against one roll. A conversion can be
-// empty, but a winning roll outside HOLD always starts a conversion.
-const conversion = {
-  replay: { part: 0, win: [0.1, 0.25, 1], display: 0.4 },
-  cherry: { part: 1, win: [0.4, 0.5, 1], display: 1 },
-  melon: { part: 2, win: [0.4, 0.5, 1], display: 1 },
-  chance: { part: 3, win: [0.2, 0.3, 1], display: 0.7 },
-  strong: { part: 3, win: [1, 1, 1], display: 1 },
-};
-type Trigger = keyof typeof conversion;
-function isTrigger(role: Role): role is Trigger {
-  return Object.hasOwn(conversion, role);
-}
 const previous = { 2: 1, 3: 2, 4: 3, 5: 4 } as const;
 // Preserve the type already drawn in an older save or a direct preset.
 function legacyFollow(
@@ -128,22 +107,8 @@ export function rushDraw(
       }),
     };
   if (!isTrigger(role)) return null;
-  const { part, win, display } = conversion[role];
-  const lv = level(s, part);
+  const { part, chance, enter } = chances(s, role);
   const roll = rng();
-  const chance = win[lv];
-  // Only the encore has a dedicated entry rate. All three sections use
-  // the same winning interval and keep their own skill floor.
-  const enter =
-    s.phase === "st"
-      ? chance === 1
-        ? 1
-        : role === "replay"
-          ? 0.5
-          : 0.8
-      : lv
-        ? 1
-        : display;
   if (roll >= enter) return null;
   const won = roll < chance;
   const hold: Hold = { left: 2, prize: "", pending: true, part };
@@ -155,10 +120,7 @@ export function rushDraw(
 
 export function settleHold(s: GameState, draw: RushDraw | null) {
   s.hold = draw?.hold ?? null;
-  if (!draw?.hold) {
-    if (draw?.final && !draw.event) s.message = "次のフレーズへ";
-    return false;
-  }
+  if (!draw?.hold) return false;
   if (!draw.hold.total) s.hold = withStory(s, draw.hold);
   s.message = draw.up
     ? "アレンジ成功！"
@@ -236,6 +198,10 @@ export function restoreStory(s: GameState) {
     (next.total !== s.hold.total ||
       next.left !== s.hold.left - 1 ||
       next.story !== s.hold.story ||
+      next.peak !== s.hold.peak ||
+      next.onWin !== s.hold.onWin ||
+      next.cut !== s.hold.cut ||
+      next.cutRoll !== s.hold.cutRoll ||
       (s.hold.middle && !next.middle) ||
       next.guaranteed !== s.hold.guaranteed)
   )

@@ -1,4 +1,4 @@
-import { rewardCues } from "./sample-bank.ts";
+import { rewardCues, stageCues } from "./sample-bank.ts";
 import { element } from "./dom.ts";
 import type { GameState, SessionCut } from "./engine/types.ts";
 import { movieScore, playSample, stopSample } from "./audio.ts";
@@ -94,7 +94,10 @@ export function showMotion(s: GameState, aligning: boolean) {
 }
 // Restoring a lock must not replay the freeze sound.
 export function playStopSample() {
-  if (freezing()) playSample("freeze");
+  if (freezing()) {
+    stopSample("hotCut");
+    playSample("freeze");
+  }
 }
 export function stopCabinetSamples(reason?: "stop") {
   stopSample("reveal");
@@ -104,5 +107,6 @@ export function stopCabinetSamples(reason?: "stop") {
     stopSample("power");
     stopSample("session");
     for (const id of rewardCues) stopSample(id);
+    for (const id of stageCues) stopSample(id);
   }
 }

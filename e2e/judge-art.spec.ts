@@ -38,7 +38,7 @@ for (const [kind, name, roll, lip, label] of [
   ["blue", "blue", 0.01, 0.594, "BLUE BONUS"],
 ] as const) {
   test(
-    name + "の7着地と復元で顔・案内・満タン時のMAXが重ならない",
+    name + "の7着地と復元で顔・獲得枚数・満タン時のMAXが重ならない",
     async ({ page }) => {
       const now = Date.UTC(2026, 1, 1);
       await page.clock.install({ time: now });
@@ -61,6 +61,8 @@ for (const [kind, name, roll, lip, label] of [
         "align",
       );
       await expect(art).toHaveCount(0);
+      const caption = page.locator(".judge-cue");
+      await expect(caption).toHaveText("揃うのは…！？");
       await page.clock.runFor(1);
       await expect(art).toHaveAttribute(
         "src",
@@ -71,6 +73,9 @@ for (const [kind, name, roll, lip, label] of [
         kind === "double" ? 2 : 1,
       );
       await expect(page.locator("#points.full > b")).toHaveText("MAX");
+      const fixed =
+        kind === "bonus" ? "100枚" : kind === "double" ? "200枚" : "";
+      await expect(caption).toHaveText(fixed);
       await page.clock.runFor(lightSpan);
       await page.evaluate(() => document.fonts.ready.then(() => true));
       for (const width of [320, 390, 1440]) {
@@ -88,9 +93,11 @@ for (const [kind, name, roll, lip, label] of [
           const meter = box("#points b");
           return {
             clear: (band.top - photo.top) / photo.height,
+            hasValue: cue.width > 0 && cue.height > 0,
             fits: [".judge-sevens", ".judge-title", ".judge-cue"].every(
               (sel) => {
                 const rect = box(sel);
+                if (sel === ".judge-cue" && !rect.height) return true;
                 return (
                   rect.left >= screen.left &&
                   rect.right <= screen.right &&
@@ -99,12 +106,15 @@ for (const [kind, name, roll, lip, label] of [
               },
             ),
             separate:
-              cue.right < meter.left &&
-              cue.bottom < box("#points").top &&
-              cue.top >= band.bottom,
+              band.bottom < box("#points").top &&
+              (!cue.height ||
+                (cue.right < meter.left &&
+                  cue.bottom < box("#points").top &&
+                  cue.top >= band.bottom)),
           };
         });
         expect(bounds.clear).toBeGreaterThan(lip);
+        expect(bounds.hasValue).toBe(!!fixed);
         expect(bounds.fits).toBe(true);
         expect(bounds.separate).toBe(true);
       }
@@ -116,6 +126,8 @@ for (const [kind, name, roll, lip, label] of [
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
       await expect(page.locator(".judge-title")).toHaveText(label);
       await expect(page.locator("#points")).toHaveText("MAX");
+      await expect(caption).toHaveText(fixed);
+      await expect(caption).toBeVisible({ visible: !!fixed });
       await page.click(panel);
       await expect(art).toHaveCount(0);
     },
@@ -141,13 +153,13 @@ test("本番は視差軽減中も青7の確定画を表示し、帯と絵を動�
   ).toBe(0);
 });
 
-test("画像が欠けた場合も7と次の操作は舞台上に残る", async ({ page }) => {
+test("画像が欠けた場合も7と確定枚数は舞台上に残る", async ({ page }) => {
   await page.route("**/assets/judge-single.jpg", (route) => route.abort());
   await prepare(page, 0.98, true);
   await page.goto("/");
   await page.click(panel);
   await expect(page.locator(".judge-title")).toHaveText("BIG BONUS");
-  await expect(page.locator(".judge-cue")).toContainText("100枚");
+  await expect(page.locator(".judge-cue")).toHaveText("100枚");
   await expect(page.locator(".judge-sevens img")).toHaveCount(1);
   await expect(page.locator(artwork)).toHaveCount(0);
   await expect(page.locator(".judge-rig")).toBeVisible();

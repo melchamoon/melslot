@@ -82,6 +82,27 @@ await test("収録用の全15区間をゲームの抽選・保存・復元・入
   }
 });
 
+await test("配布動画の3つの決着画は演出だけを選び、従来のSTの結果・収支を変えない", async () => {
+  const original = new Map([
+    [0.1303001, 0.1303],
+    [0.4306002, 0.4306],
+    [0.43740000015, 0.4374],
+  ]);
+  const before = Math.random;
+  for (const [id, story, total, level, cut] of [
+    ["intro", "count", 2, 1, "none"],
+    ["double", "unison", 2, 5, "red"],
+    ["story", "answer", 5, 4, "normal"],
+  ] as const) {
+    const baseline = await rehearse(id, (n) => original.get(n) ?? n);
+    const selected = await rehearse(id);
+    assert.deepEqual(selected.endings, [{ story, total, level, cut }]);
+    assert.deepEqual(selected.start, baseline.start);
+    assert.deepEqual(selected.end, baseline.end);
+    assert.equal(Math.random, before);
+  }
+});
+
 function take(root: string, part: string, source = "a", recording = "b") {
   const dir = join(root, "hd-" + part);
   mkdirSync(dir);

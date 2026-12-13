@@ -1,4 +1,5 @@
 import { playSample, playSevenLanding, stopSample } from "./audio.ts";
+import { sevenApproach } from "./sample-bank.ts";
 import { $, element } from "./dom.ts";
 import {
   reverseMoves,
@@ -48,6 +49,8 @@ export function reelReveal(
     if (!clock) return;
     stopSample("reveal");
     stopSample("rise");
+    stopSample("mechanism");
+    stopSample("jackpotHit");
     reset();
   }
   function pause(hidden: boolean) {
@@ -135,7 +138,7 @@ export function reelReveal(
   }
   function lockSevens(kind: JudgeKind, to: number[]) {
     clearMoves();
-    stopSample("reveal");
+    stopSample(sevenApproach[kind]);
     delete frame.dataset.blueRun;
     frame.dataset.reveal = "seven";
     frame.dataset.seven = kind;
@@ -162,7 +165,7 @@ export function reelReveal(
     frame.dataset.reveal = "align";
     frame.toggleAttribute("data-judging", true);
     frame.toggleAttribute("data-blue-run", kind === "blue");
-    playSample("reveal");
+    playSample(sevenApproach[kind]);
     clock = sevenClock(
       onset,
       kind,

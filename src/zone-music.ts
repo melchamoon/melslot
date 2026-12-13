@@ -128,3 +128,10 @@ export function bonusSong() {
   decoded.clear();
   return loadBonusTrack();
 }
+
+// Cabinet playback and synchronized movies use the same packed music,
+// tempo and caches. Neither should fall back to an old chart on purpose.
+export function musicBuffer(ctx: BaseAudioContext, mode: Music) {
+  if (mode === "originalBonus") return bonusSong();
+  return isPart(mode) ? loadPart(mode) : loopBuffer(ctx, mode);
+}

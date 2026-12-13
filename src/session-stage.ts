@@ -1,3 +1,4 @@
+import { playFinalCut } from "./audio.ts";
 import { $, element } from "./dom.ts";
 import type { GameState, SessionActor } from "./engine/types.ts";
 import { sessionRoom, sessionShot, type SessionRoom } from "./session-shot.ts";
@@ -14,6 +15,7 @@ air.className = "session-air";
 air.setAttribute("aria-hidden", "true");
 let previous: GameState | undefined;
 let spin: GameState["spin"] = null;
+let lastStage = 0;
 let camera: HTMLElement | undefined;
 
 function frame(
@@ -71,6 +73,9 @@ export function showSessionStage(s: GameState, covered: boolean) {
   const same = spin === s.spin;
   previous = s;
   spin = s.spin;
+  const stage = spin ? spin.stopped.length + 1 : 0;
+  const advanced = !same || stage !== lastStage;
+  lastStage = stage;
   if (room && s.moviesMode === "all" && !s.resultNotice && !spin?.verdict) {
     if (!air.isConnected) deck.append(air);
     if (air.dataset.room !== room) air.dataset.room = room;
@@ -89,11 +94,14 @@ export function showSessionStage(s: GameState, covered: boolean) {
     clearFrame();
     return;
   }
-  const stage = spin.stopped.length + 1;
   if (same && camera && camera.dataset.step === String(stage)) {
     if (!fresh) delete lock.dataset.take;
     return;
   }
   clearFrame();
   frame(room, actor, stage, fresh);
+  // Only the solo and split are colour-ranked. The third lock is always
+  // red and already carries its own freeze or encore announcement.
+  if (fresh && advanced && stage < 3 && lock.dataset.lockColor === "red")
+    playFinalCut("red");
 }

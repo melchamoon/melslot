@@ -1,7 +1,7 @@
 @import "./tour-motion.css";
 
-/* The old CZ result has no live, image switch, or record. */
-#recap.failed :is(#tourToggle, #tourStill, #tourShade, #tourLabel, #tourBest) {
+/* Saved session failures have no live illustration or record. */
+#recap.failed :is(#tourStill, #tourShade, #tourLabel, #tourBest) {
   display: none;
 }
 #recap:not([hidden], .failed) {
@@ -261,41 +261,6 @@
     86% 100%,
     14% 100%
   );
-}
-#tourToggle {
-  position: absolute;
-  right: 1.7cqw;
-  bottom: 1.12cqw;
-  z-index: 1;
-  pointer-events: auto;
-  font-size: 3.46cqw;
-  font-weight: 750;
-  letter-spacing: 0.022em;
-  border-radius: 5cqw;
-  border: 0.26cqw solid #fff8;
-  box-shadow: 0 0 1cqw #060b1b73;
-  padding: 0.3cqw 2.2cqw 0.54cqw;
-  line-height: 6.3cqw;
-  min-width: 20.5cqw;
-  background: #0c152bcf;
-}
-#tourToggle::after {
-  content: "";
-  position: absolute;
-  inset: -2.4cqw -1cqw -1cqw;
-}
-#tourToggle:focus-visible {
-  outline-offset: -0.8cqw;
-  outline-width: 0.53cqw;
-}
-#recap:not(:has(#tourStill [data-ready])) #tourToggle {
-  visibility: hidden;
-}
-#recap[data-picture] > :not(#tourStill, #tourToggle) {
-  visibility: hidden;
-}
-.lcd:has(#queued:not(:empty)) #tourToggle {
-  bottom: 6.2cqw;
 }
 
 /* Keep the full integer on very long runs and imported summaries.

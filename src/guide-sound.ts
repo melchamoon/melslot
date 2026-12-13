@@ -1,5 +1,4 @@
 // One disposable mix per award, scheduled entirely on the Web Audio clock.
-export type AwardSound = "bonus" | "guide";
 function gesture(ctx: BaseAudioContext, output: AudioNode) {
   const bus = ctx.createGain();
   bus.connect(output);
@@ -26,8 +25,7 @@ function gesture(ctx: BaseAudioContext, output: AudioNode) {
 }
 type Gesture = ReturnType<typeof gesture>;
 
-// Both versions share exactly the same two upward bends. The brief zero
-// between them hides the pitch reset. The long tail meets both light peaks.
+// The short movie-preview cue has two bends separated by a pitch reset.
 const bend = [
   [0, 438],
   [0.051, 1128],
@@ -57,36 +55,11 @@ const contour = [
   [0.572, 0.67],
   [0.72, 0.47],
 ] as const;
-const longBend = [
-  [0.93, 2093],
-  [1.05, 2444],
-  [1.16, 2349],
-  [1.86, 2349],
-  [2.03, 2145],
-  [2.15, 2740],
-  [2.25, 2637],
-  [2.89, 2637],
-] as const;
-const longContour = [
-  [0.96, 0.33],
-  [1.05, 0.73],
-  [1.2, 0.56],
-  [1.89, 0.29],
-  [2.04, 0.24],
-  [2.15, 0.68],
-  [2.32, 0.41],
-  [2.67, 0.16],
-  [2.91, 0.025],
-  [2.99, 0],
-] as const;
-
-function win(ctx: BaseAudioContext, mix: Gesture, long: boolean) {
+function win(ctx: BaseAudioContext, mix: Gesture) {
   const { now, bus, voice, release } = mix;
-  const duration = long ? 3 : 0.966;
-  const pitches = long ? [...bend, ...longBend] : [...bend, [0.94, 2349]];
-  const shape = long
-    ? [...contour, ...longContour]
-    : [...contour, [0.836, 0.18], [0.956, 0]];
+  const duration = 0.966;
+  const pitches = [...bend, [0.94, 2349]];
+  const shape = [...contour, [0.836, 0.18], [0.956, 0]];
   const vibrato = voice("sine", 0, duration);
   const depth = ctx.createGain();
   vibrato.frequency.setValueAtTime(28, now);
@@ -123,7 +96,6 @@ function win(ctx: BaseAudioContext, mix: Gesture, long: boolean) {
     [0, 1046.5],
     [0.329, 1318.5],
   ];
-  if (long) accents.push([1.05, 1174.7], [2.15, 1318.5]);
   for (const [beat, root] of accents) {
     for (const [i, ratio] of [1, 1.5, 2, 3].entries()) {
       const delay = beat + i * 0.046;
@@ -142,12 +114,8 @@ function win(ctx: BaseAudioContext, mix: Gesture, long: boolean) {
   vibrato.onended = release;
 }
 
-export function startAwardSound(
-  ctx: BaseAudioContext,
-  output: AudioNode,
-  kind: AwardSound,
-) {
+export function startAwardSound(ctx: BaseAudioContext, output: AudioNode) {
   const mix = gesture(ctx, output);
-  win(ctx, mix, kind === "guide");
+  win(ctx, mix);
   return mix.release;
 }

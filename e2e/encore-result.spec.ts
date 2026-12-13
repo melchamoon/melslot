@@ -207,35 +207,55 @@ for (const tour of tours) {
   );
 }
 
-test("絵を見る操作だけが成績を隠す。メニュー、BET後も同じ絵のまま、次のレバーは即受付", async ({
+test("終演の成績は液晶のタップ・メニュー・BET・再読込で消えず、次のレバーで閉じる", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   const state = lastReel(tours[1]);
   state.manualBet = true;
   await load(page, state);
   await page.keyboard.press("2");
-  const button = page.getByRole("button", { name: "絵を見る" });
-  await expect(button).toBeVisible();
+  const card = page.locator("#recap");
+  const checkResult = async () => {
+    await expect(card.locator("button, [role=button], [tabindex]")).toHaveCount(
+      0,
+    );
+    await expect(card.locator("#tourStill img[data-ready]")).toBeVisible();
+    await expect(card.locator("#tourValue")).toBeVisible();
+    await expect(card.locator("#tourValue")).toHaveText("1,573 枚");
+    await expect(card.locator("#tourBest")).toBeVisible();
+    await expect(card.locator("#tourName")).toHaveText("LIVE RESULT");
+  };
+  await checkResult();
   const before = await saved(page);
-  await page.locator(".lcd").click({ position: { x: 25, y: 35 } });
-  await expect(page.locator("#tourValue")).toBeVisible();
-  await button.click();
-  await expect(page.locator("#tourStill img")).toBeVisible();
-  await expect(page.locator("#tourValue")).toBeHidden();
-  await expect(page.locator("#tourBest")).toBeHidden();
-  await page.getByRole("button", { name: "結果へ" }).click();
-  await expect(page.locator("#tourValue")).toHaveText("1,573 枚");
-  await button.click();
+  // The lower-right corner used to have an oversized invisible touch target.
+  const corner = await card.evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    const x = width * 0.88;
+    const y = height * 0.92;
+    return {
+      x,
+      y,
+      intercepted: el.contains(document.elementFromPoint(left + x, top + y)),
+    };
+  });
+  expect(corner.intercepted).toBe(false);
+  const lcd = page.locator(".lcd");
+  await lcd.click({ position: { x: 25, y: 35 } });
+  await checkResult();
+  await lcd.click({ position: { x: corner.x, y: corner.y } });
+  await checkResult();
   expect(await saved(page)).toEqual(before);
   await page.click("#menu");
   await page.click("#ok");
-  await expect(page.locator("#tourValue")).toBeHidden();
+  await checkResult();
   await page.click("#lowerPanel");
-  await expect(page.locator("#recap")).toHaveAttribute("data-picture", "");
   expect((await saved(page)).bet).toBe(true);
+  await checkResult();
+  await page.reload();
+  await checkResult();
   await page.click("#lever");
-  await expect(page.locator("#recap")).toBeHidden();
-  await expect(page.locator("#recap")).not.toHaveAttribute("data-picture", "");
+  await expect(card).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(3);
   expect((await saved(page)).lives).toEqual(before.lives);
 });
@@ -250,7 +270,8 @@ test("軽量、演出オフ、動き軽減は払出・自己記録を即時に�
     await load(page, s);
     await page.keyboard.press("2");
     await expect(page.locator("#tourBest")).toBeVisible();
-    await expect(page.locator("#tourToggle")).toBeVisible();
+    await expect(page.locator("#tourStill img[data-ready]")).toBeVisible();
+    await expect(page.locator("#recap button")).toHaveCount(0);
     await expect(page.locator("#tourValue")).toHaveText("1,940 枚");
     expect(
       await page
@@ -273,7 +294,8 @@ test("軽量、演出オフ、動き軽減は払出・自己記録を即時に�
   });
   await page.setViewportSize({ width: 320, height: 568 });
   await load(page, game);
-  await expect(page.locator("#tourToggle")).toBeVisible();
+  await expect(page.locator("#tourStill img[data-ready]")).toBeVisible();
+  await expect(page.locator("#recap button")).toHaveCount(0);
   await expect(page.locator("#recap")).toHaveAttribute("data-wide", "");
   await expect(page.locator("#tourValue")).toHaveText(
     max.toLocaleString("ja-JP") + " 枚",
@@ -299,7 +321,8 @@ test("終幕の一枚が遅れても金額は見え、次ゲームで画像が�
     await asked;
     await page.keyboard.press("2");
     await expect(page.locator("#tourValue")).toHaveText("105 枚");
-    await expect(page.locator("#tourToggle")).toBeHidden();
+    await expect(page.locator("#tourValue")).toBeVisible();
+    await expect(page.locator("#tourStill img[data-ready]")).toHaveCount(0);
     await page.keyboard.press("Space");
     await expect(page.locator(".spinning")).toHaveCount(3);
   } finally {

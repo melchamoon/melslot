@@ -2,6 +2,8 @@
 // four regular loops must not allocate three minutes of stereo PCM.
 export const bonusTitle = "最高のスリルを抱きしめて";
 export const bonusBpm = 155;
+// Each stage film is an eight-beat phrase animated at 120 BPM.
+export const performanceRate = (beatMs: number) => 500 / beatMs;
 export const bonusRate = 44100;
 export const bonusDuration = 180.819542;
 export const bonusVersion = 0x4d424731; // MBG1

@@ -210,7 +210,8 @@ function savedLabel(text: string) {
   return text
     .replace(/前兆[ 　]*((?:ドラム|ギター)?練習)/g, "$1")
     .replaceAll("前兆", "練習")
-    .replace(/変換高確中?|高確中/g, "楽屋ステージ")
+    .replace(/変換高確中?|高確中/g, "楽屋")
+    .replace(/(夜の公園|楽屋|練習)[ 　]*ステージ/g, "$1")
     .replaceAll("変換予告", "花揃い当選")
     .replace(/(^|[^a-z])HOLD(?![a-z])/gi, "$1ストーリー")
     .replaceAll("変換フラワー", "セッション柄")
@@ -232,13 +233,14 @@ function savedLabel(text: string) {
 // Keep ATTACK, GREAT and other words intact. Older stage names prefixed
 // the instrument and encore with the machine's internal abbreviation.
 function savedMessage(text: string) {
+  if (/^(次のフレーズへ|リハーサルへ|演奏スタート！)$/.test(text)) return "";
   const label = savedLabel(text)
     .replace(
       /(^|[^a-zａ-ｚ])[aａ][tｔ][ 　]*(?=(?:ドラム|ギター)RUSH|アンコール)/gi,
       "$1",
     )
     .replace(/(^|[^a-zａ-ｚ])[aａ][tｔ](?![a-zａ-ｚ])/gi, "$1RUSH");
-  return liveCaption(label);
+  return label === "次はギター！" ? "練習続行！" : liveCaption(label);
 }
 function normalize(saved: Snapshot): Snapshot {
   if (!saved?.s || !uint(saved.s.coins) || !uint(saved.s.games))

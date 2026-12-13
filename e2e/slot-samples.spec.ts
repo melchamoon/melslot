@@ -1,3 +1,4 @@
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import {
   flowerLanding,
   bonusLanding,
@@ -34,17 +35,14 @@ function observeSamples() {
   const source = AudioBufferSourceNode.prototype;
   source.start = new Proxy(Reflect.get(source, "start"), {
     apply(fn, node: AudioBufferSourceNode, args: number[]) {
-      const t = node.buffer?.duration ?? 0;
+      const key = window.takes.name(node.buffer);
       const cue =
-        t === 10
-          ? "jackpot"
-          : Math.abs(t - 0.966) < 0.01
-            ? "freeze"
-            : Math.abs(t - 4.726) < 0.01
-              ? "reveal"
-              : Math.abs(t - 0.888) < 0.05
-                ? "power"
-                : null;
+        key === "power" ||
+        key === "reveal" ||
+        key === "freeze" ||
+        key === "jackpot"
+          ? key
+          : null;
       if (cue && !node.loop) {
         const output = node.context.destination;
         muted &&= output instanceof GainNode && output.gain.value === 0;
@@ -90,12 +88,14 @@ async function press(page: Page, keys: string) {
   for (const key of keys) await page.keyboard.press(key);
 }
 test.beforeEach(async ({ page }) => {
+  await observeTakes(page);
   await page.addInitScript(observeSamples);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const epoch = Date.UTC(2026, 0, 1);
   await page.clock.install({ time: epoch });
   await page.clock.pauseAt(epoch + 60_000);
   await page.goto("/");
+  await readyTakes(page);
 });
 
 test("FREEZEで1度鳴り、第3停止では保留し次のレバー後の導光板に引き継ぐ", async ({
@@ -218,7 +218,7 @@ test("会話だけで終わるときと、会話中に練習へ進んだとき�
   }
 });
 
-test("STの物語で通常予告音が鳴るのは初回。大当り専用音は結果の次レバーまで鳴らさない", async ({
+test("STの初回は逆回転音、最終は決着音。大当り専用音は結果の次レバーまで鳴らさない", async ({
   page,
 }) => {
   await forceDetails(page, "hold", {
@@ -244,6 +244,9 @@ test("STの物語で通常予告音が鳴るのは初回。大当り専用音は
     await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
     await press(page, "231");
     await stopped(page, ["reveal"]);
+    expect(
+      (await playLog(page)).filter((t) => t.key === "buildUp"),
+    ).toHaveLength(turn - 1);
   }
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator(".lcd > video")).toBeHidden();

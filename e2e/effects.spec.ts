@@ -48,9 +48,7 @@ test("次回レバー予告の途中で再入力しても抽選は一度だけ�
   await finish(page);
   await expect(page.locator("#count")).toHaveText("残り 7 G");
 });
-test("楽屋ステージで右下がりベルの払出と停止位置を復元", async ({
-  page,
-}, info) => {
+test("楽屋で右下がりベルの払出と停止位置を復元", async ({ page }, info) => {
   await play(page, "boost");
   await finish(page);
   await expect(page.locator("#boost")).toHaveCount(0);
@@ -63,7 +61,7 @@ test("楽屋ステージで右下がりベルの払出と停止位置を復元",
   );
   await finish(page);
   await page.reload();
-  await expect(page.locator("#stage")).toHaveText("楽屋ステージ");
+  await expect(page.locator("#stage")).toHaveText("楽屋");
   await expect(page.locator(".hit-lit")).toHaveCount(3);
   await expect(page.locator("#pay")).toHaveText("15");
   for (let i = 0; i < 3; i++)

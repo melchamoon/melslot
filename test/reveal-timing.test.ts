@@ -5,7 +5,7 @@ import { revealPositions, stopCount, symbolAt } from "../src/engine/reels.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { signalFor } from "../src/engine/signal.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
-import { leverAccent, reverseMoves } from "../src/reveal-timing.ts";
+import { leverAccent, reverseMoves, startsSet } from "../src/reveal-timing.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
 
@@ -64,8 +64,9 @@ await test("通常セッションとSTの物語は4周以上・最後が1.68秒�
 });
 
 function lever(s: GameState, flag: Flag, rate = 0.98) {
+  const priorBonus = s.bonusResult;
   assert(start(s, flag, () => rate));
-  return leverAccent(s);
+  return leverAccent(s, priorBonus);
 }
 function finish(s: GameState) {
   assert(s.spin);
@@ -211,7 +212,7 @@ function collect(s: GameState) {
   assert(s.bonusResult);
 }
 
-await test("プロローグから初回ST・上位STへ。新セットのレバーだけ鳴り、前半STの途中復帰は静か", () => {
+await test("プロローグ後の初回・上位STとボーナス後の前半ST再開は最初のレバーで一度だけ鳴る", () => {
   for (const flag of ["at", "top"] as const) {
     const s = initial();
     assert.equal(lever(s, flag), undefined);
@@ -231,7 +232,7 @@ await test("プロローグから初回ST・上位STへ。新セットのレバ�
     collect(u);
     assert.equal(u.phase, "main");
     assert.equal(u.left, flag === "at" ? 50 : 48);
-    assert.equal(lever(u, "miss"), flag === "at" ? "stEntry" : undefined);
+    assert.equal(lever(u, "miss"), "stEntry");
     finish(u);
     assert.equal(lever(u, "miss"), undefined);
   }
@@ -278,5 +279,84 @@ await test("上位STの1000pt復活は新しい50G。BETや途中の20G・10Gと
       finish(t);
     }
     assert.equal(lever(t, "miss"), "stEntry");
+  }
+});
+
+await test("LIVE JUDGEから消化後のSTへ。残りGや上位によらず結果後に一度だけ開演音", () => {
+  for (const [phase, left, upper, kind, next, remaining] of [
+    ["intro", 6, false, "bonus", "main", 50],
+    ["main", 36, false, "double", "main", 35],
+    ["main", 23, true, "double", "main", 22],
+    ["main", 9, false, "blue", "main", 8],
+    ["main", 1, false, "bonus", "st", 10],
+    ["st", 3, true, "double", "st", 10],
+  ] as const) {
+    const s: GameState = { ...initial(), mode: "rush", phase, left, upper };
+    const play = (flag: Flag) => {
+      const accent = lever(s, flag);
+      finish(s);
+      return accent;
+    };
+    play("strong");
+    for (let i = 0; i < 5 && s.hold; i++) play("miss");
+    assert.equal(play("miss"), "jackpot");
+    assert.equal(play("miss"), "rise");
+    assert(decideJudge(s, () => 0.98, kind));
+    for (let i = 0; i < 90 && s.mode === "bonus"; i++)
+      assert.equal(play(kind === "blue" ? "bell" : "common"), undefined);
+    assert.equal(s.mode, "rush");
+    assert.equal(s.phase, next);
+    assert.equal(s.left, remaining);
+    assert.equal(s.bonusResult?.kind, kind);
+    assert(maxBet(s));
+    const t = reload(s);
+    assert.equal(leverAccent(t, t.bonusResult), undefined);
+    assert.equal(lever(t, "miss"), "stEntry");
+    assert.equal(startsSet(t), remaining === 50 || remaining === 10);
+    assert.equal(t.bonusResult, null);
+    assert.equal(t.left, remaining);
+    const running = reload(t);
+    assert.equal(running.bonusResult, null);
+    if (!startsSet(running)) assert.equal(leverAccent(running), undefined);
+    assert.equal(start(running), false);
+    finish(running);
+    assert.equal(running.left, remaining - 1);
+    assert.equal(lever(running, "miss"), undefined);
+  }
+});
+
+await test("DUAL BONUSの完走とフィナーレは新しいセット。次の当選や和楽器ではST音なし", () => {
+  for (const path of ["legend", "finale", "blue", "extra"] as const) {
+    const s = initial();
+    lever(s, path === "legend" ? "legend" : "bonus");
+    finish(s);
+    if (path === "legend") {
+      for (let i = 0; i < 7; i++) {
+        lever(s, "common", 0.25);
+        finish(s);
+      }
+      assert.equal(s.bonusType, "legend");
+      for (let i = 0; i < 40 && s.mode === "bonus"; i++) {
+        lever(s, "common");
+        finish(s);
+      }
+    } else if (path === "extra") {
+      Object.assign(s, { left: 10, phase: "st", resume: 10, points: 1000 });
+      lever(s, "common");
+      finish(s);
+    } else {
+      lever(s, path);
+      finish(s);
+    }
+    const t = reload(s);
+    assert(t.bonusResult);
+    const opens = path === "legend" || path === "finale";
+    assert.equal(t.mode, opens ? "rush" : path === "extra" ? "extra" : "bonus");
+    assert.equal(
+      lever(t, "miss"),
+      opens ? "stEntry" : path === "blue" ? "jackpot" : undefined,
+    );
+    finish(t);
+    assert.equal(lever(t, "miss"), undefined);
   }
 });

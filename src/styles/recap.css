@@ -79,9 +79,7 @@
   -webkit-text-stroke: 1.1cqw #252149;
 }
 #recap.failed #tourChain {
-  color: #d2eeff;
-  font-size: 4.5cqw;
-  line-height: 1.43;
+  display: none;
 }
 #recap.failed #tourLine {
   font-size: 3.45cqw;

@@ -1,10 +1,16 @@
 import type { LeverAccent } from "./reveal-timing.ts";
-import type { Cue } from "./sample-bank.ts";
-import { playCue, fadeSamples, silenceSamples, stopSample } from "./samples.ts";
+import { cutSounds, type Cue } from "./sample-bank.ts";
+import {
+  playCue,
+  playPreview,
+  fadeSamples,
+  silenceSamples,
+  stopSample,
+} from "./samples.ts";
 export { stopSample };
-import { startAwardSound, type AwardSound } from "./guide-sound.ts";
+import { startAwardSound } from "./guide-sound.ts";
 import { isBonus } from "./engine/rules.ts";
-import { connectOutput } from "./output.ts";
+import { connectOutput, calibration, metronomeClick } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
 import { type Track, songTracks } from "./tracks.ts";
 import { isPart } from "./zone-score.ts";
@@ -13,7 +19,7 @@ import {
   type Music,
   loopBuffer,
   loopGain,
-  loadPart,
+  musicBuffer,
   prepareMusic,
   prepareReturn,
   musicPlan,
@@ -21,7 +27,6 @@ import {
 } from "./zone-music.ts";
 import type { Action } from "./dom.ts";
 import type { Instrument, GameState } from "./engine/types.ts";
-import { checkBeats, clickPeriod } from "./timing.ts";
 import { beatLength, chordRoot } from "./chart.ts";
 import { stOpening } from "./st-music.ts";
 // One audio context for gapless music, cabinet sounds and the drum pads.
@@ -35,9 +40,7 @@ let ctx: AudioContext,
   target: Music | null,
   noise: AudioBuffer;
 let origin = 0;
-export function soundtrack(state: GameState) {
-  return musicPlan(state).track;
-}
+export const soundtrack = (state: GameState) => musicPlan(state).track;
 export function beat(s: GameState) {
   const { mode, bpm } = musicPlan(s);
   const ms = 60000 / bpm;
@@ -133,7 +136,7 @@ export function endBonusFanfare(fresh = true) {
 }
 const opening = stOpening((game) => {
   // A finale can temporarily own the score. Its completion resyncs the game.
-  if (!target && !concert && !fanfare) syncSound(true, game);
+  if (!target && !concert && !fanfare && !trial) syncSound(true, game);
 });
 export function playAccent(key: LeverAccent, game: GameState) {
   if (key === "rise") return playSample(key);
@@ -145,21 +148,42 @@ export function playAccent(key: LeverAccent, game: GameState) {
   playCue(key, fx);
 }
 type Effect = Exclude<Cue, "result" | "stEntry" | "jackpot">;
-export function playSample(key: Effect) {
+export function playSample(key: Effect | "seven") {
   if (!concert && effectsOn()) playCue(key, fx);
 }
-export function playSevenLanding() {
-  if (!concert && effectsOn()) playCue("seven", fx);
+export const playFinalCut = (cut: keyof typeof cutSounds) =>
+  playSample(cutSounds[cut]);
+export const playSevenLanding = () => playSample("seven");
+export const previewSample = (key: Cue) =>
+  !concert && effectsOn() ? playPreview(key, fx) : () => undefined;
+export const previewJackpot = () => previewSample("jackpot");
+
+// Enter a temporary film mix without changing the real award latch.
+// A private bus also releases scheduled notes when a trial is cancelled.
+let trial: { bus?: GainNode } | undefined;
+export function openTrial() {
+  const current: NonNullable<typeof trial> = (trial = {});
+  target = null;
+  fadeLoop();
+  return () => {
+    if (current !== trial) return;
+    current.bus?.disconnect();
+    trial = undefined;
+    target = null;
+    fadeLoop();
+  };
 }
-export function playAwardSound(kind: AwardSound) {
+function playAwardSound() {
   stopAwardSound();
   if (concert || !effectsOn()) return;
-  cancelAward = startAwardSound(ctx, fx, kind);
+  cancelAward = startAwardSound(ctx, fx);
 }
 export function syncSound(on: boolean, s: GameState | Track) {
   if (!on || !levels.fx || document.hidden) {
     stopAwardSound();
     silenceSamples();
+    trial?.bus?.disconnect();
+    if (trial) trial.bus = undefined;
   }
   if (concert) return;
   // A settled game can keep the previous stage through BET. Replacing a
@@ -187,7 +211,7 @@ export function syncSound(on: boolean, s: GameState | Track) {
   }
   music.gain.cancelScheduledValues(ctx.currentTime);
   music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
-
+  if (trial) return;
   if (waiting) {
     target = null;
     fadeLoop();
@@ -209,13 +233,7 @@ export function syncSound(on: boolean, s: GameState | Track) {
   // The first park visit can still be waiting for the packed score. Fade
   // the old location now. Keep the fallback running if decoding failed.
   if (activeMode === "park" || (mode === "park" && !wasPark)) fadeLoop();
-  const job =
-    mode === "originalBonus"
-      ? bonusSong()
-      : isPart(mode)
-        ? loadPart(mode)
-        : loopBuffer(ctx, mode);
-  job
+  musicBuffer(ctx, mode)
     .then((buffer) => {
       if (mode === target && activeMode !== mode) playLoop(mode, buffer);
     })
@@ -273,19 +291,22 @@ function playLoop(mode: Music, buffer: AudioBuffer, offset = 0) {
   source.start(now, offset % source.loopEnd);
   activeMode = mode;
 }
+export const canScoreFilm = () =>
+  ctx && master.gain.value && levels.music && !concert && !fanfare;
 // Re-align the score after a seek or buffering, including device latency.
 export function syncFilmTrack(
   film: HTMLVideoElement,
   isCurrent: () => boolean,
-  mode: Track,
+  mode: Music,
 ) {
-  if (!ctx || !master.gain.value || !levels.music || concert || fanfare) return;
+  if (!canScoreFilm()) return;
   target = mode;
-  loopBuffer(ctx, mode)
+  musicBuffer(ctx, mode)
     .then((buffer) => {
       if (!isCurrent() || film.paused || target !== mode) return;
       selectMix(mode, false);
-      const offset = film.currentTime + (ctx.outputLatency || 0);
+      const offset =
+        film.currentTime / film.playbackRate + (ctx.outputLatency || 0);
       if (
         activeMode !== mode ||
         Math.abs(ctx.currentTime - origin - offset) > 0.04
@@ -322,7 +343,11 @@ function envelope(
   gain.gain.setValueAtTime(0, when);
   gain.gain.linearRampToValueAtTime(volume, when + 0.004);
   gain.gain.exponentialRampToValueAtTime(0.0001, when + duration);
-  node.connect(gain).connect(fx);
+  if (trial && !trial.bus) {
+    trial.bus = ctx.createGain();
+    trial.bus.connect(fx);
+  }
+  node.connect(gain).connect(trial?.bus ?? fx);
 }
 function tone(
   pitch: number,
@@ -411,8 +436,7 @@ export function chime(type: string) {
     tone(4438, 0.032, 0.14, 0.13, 4434, "sine");
     return;
   }
-  const award = awardForClip(type);
-  if (award) return playAwardSound(award);
+  if (awardForClip(type)) return playAwardSound();
   const notes = chimeNotes(type);
   notes.forEach((pitch, i) => tone(pitch, 0.28, 0.52, i * 0.078));
   if (accents.has(type)) {
@@ -556,21 +580,7 @@ export function openStage(
   concert = owner;
   return owner;
 }
-export function closeStage() {
-  concert?.dispose();
-}
-
-function metronomeClick(bus: GainNode, t: number, accent: boolean) {
-  const click = ctx.createOscillator();
-  const volume = ctx.createGain();
-  volume.gain.setValueAtTime(0, t);
-  volume.gain.linearRampToValueAtTime(0.48, t + 0.002);
-  volume.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
-  click.frequency.value = accent ? 1670 : 1230;
-  click.connect(volume).connect(bus);
-  click.start(t);
-  click.stop(t + 0.1);
-}
+export const closeStage = () => concert?.dispose();
 
 // Calibration uses the same output path and latency adjustment as the song.
 // Disconnect the whole bus on cancellation, including all scheduled clicks.
@@ -580,19 +590,9 @@ export function soundCheck(s: GameState) {
   target = null;
   fadeLoop();
   if (!ctx) throw Error("no AudioContext");
-  const bus = ctx.createGain();
-  if (!fanfare) bus.connect(fx);
-  const interval = clickPeriod / 1000;
-  const zero = ctx.currentTime + 0.28 + interval * 4;
-  for (let i = -4; i < checkBeats; i++)
-    metronomeClick(bus, zero + i * interval, i % 4 === 0);
-  const owner = {
-    now: () => (ctx.currentTime - zero - (ctx.outputLatency || 0)) * 1000,
-    dispose() {
-      bus.disconnect();
-      concert = null;
-    },
-  };
+  const owner = calibration(ctx, fanfare ? undefined : fx, () => {
+    concert = null;
+  });
   opening.cancel();
   silenceSamples();
   concert = owner;

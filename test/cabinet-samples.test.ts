@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Bank, Cue } from "../src/sample-bank.ts";
+import {
+  sevenApproach,
+  stageCues,
+  type Bank,
+  type Cue,
+} from "../src/sample-bank.ts";
 import { cabinetPlayer } from "../src/samples.ts";
 
 type Hit = {
@@ -15,16 +20,23 @@ type Hit = {
 function fixture(decode?: Promise<void>) {
   const state = { visible: true, time: 0 };
   const list: Hit[] = [];
+  const levels: Partial<Record<Cue, number>> = {
+    rise: 0.12,
+    reelStop: 0.18,
+    jackpotHit: 0.13,
+  };
   const bank: Bank<{ name: Cue; duration: number }> = new Map();
   for (const name of [
     "reelStop",
     "jackpot",
     "stEntry",
     "session",
+    "reveal",
     "rise",
+    ...stageCues,
   ] as const) {
     bank.set(name, {
-      level: name === "rise" ? 0.12 : name === "reelStop" ? 0.18 : 0.1,
+      level: levels[name] ?? 0.1,
       buffer: { name, duration: name === "jackpot" ? 10 : 7 },
       offset: name === "session" ? 0.022 : 0,
     });
@@ -159,26 +171,52 @@ await test("大当りのデコード中でも用意のできた停止音を先�
   assert.deepEqual(list[2].args, [0, 0.098]);
 });
 
-await test("7揃いは停止音と同時に1度だけ昇格音を強め、前後の通常昇格は元の音量", async () => {
+await test("7着地は停止音と大当り音。逆回転の役物音は青限定。通常昇格は変更しない", async () => {
+  assert.deepEqual(sevenApproach, {
+    bonus: "reveal",
+    double: "reveal",
+    blue: "mechanism",
+  });
   const { list, hit, silenceSamples } = fixture();
   await Promise.resolve();
   hit("rise");
+  hit(sevenApproach.blue);
   hit("seven");
   assert.deepEqual(
-    list.map((h) => [h.cue, h.gain, h.args]),
+    list.map((h) => [h.cue, h.gain, h.args, h.stopTimes]),
     [
-      ["rise", 0.12, []],
-      ["reelStop", 0.18, []],
-      ["rise", 0.18, []],
+      ["rise", 0.12, [], []],
+      ["mechanism", 0.1, [], [0.025]],
+      ["reelStop", 0.18, [], []],
+      ["jackpotHit", 0.13, [], []],
     ],
   );
-  assert.deepEqual(list[0].stopTimes, [0.025]);
   hit("rise");
-  assert.equal(list[3].gain, 0.12);
-  assert.deepEqual(list[2].stopTimes, [0.025]);
-  assert.deepEqual(list[1].stopTimes, []);
+  assert.equal(list[4].gain, 0.12);
+  assert.deepEqual(list[0].stopTimes, [0.025]);
+  assert.deepEqual(list[3].stopTimes, []);
   silenceSamples();
   assert.ok(list.every((h) => h.stopTimes.at(-1) === 0));
+});
+
+await test("未ロードの長尺SEを受け替えたら古い音を後追いで鳴らさない", async () => {
+  for (const newer of ["hotCut", "seven", "menu"] as const) {
+    const { hit, list, stopSample } = fixture();
+    hit("buildUp");
+    hit("impact");
+    hit("mechanism");
+    if (newer === "menu") for (const id of stageCues) stopSample(id);
+    else hit(newer);
+    await Promise.resolve();
+    assert.deepEqual(
+      list.map((h) => h.cue),
+      newer === "menu"
+        ? []
+        : newer === "seven"
+          ? ["reelStop", "jackpotHit"]
+          : ["hotCut"],
+    );
+  }
 });
 await test("7着地の初回読込は音量を保ち、非表示と消音で予約を破棄する", async () => {
   for (const mode of ["normal", "hidden", "muted", "expired"]) {
@@ -195,10 +233,81 @@ await test("7着地の初回読込は音量を保ち、非表示と消音で予�
       mode === "normal"
         ? [
             ["reelStop", 0.18],
-            ["rise", 0.18],
+            ["jackpotHit", 0.13],
             ["rise", 0.12],
           ]
         : [["rise", 0.12]],
     );
+  }
+});
+
+await test("導光板プレビューの停止は本物のjackpotと後続プレビューを切らない", async () => {
+  const { hit, list, playPreview, state, stopSample } = fixture();
+  await Promise.resolve();
+  hit("jackpot");
+  const previous = playPreview("jackpot", state);
+  assert(previous);
+  previous();
+  const next = playPreview("jackpot", state);
+  assert(next);
+  previous();
+  assert.deepEqual(
+    list.map(({ cue, gain, stopTimes }) => [cue, gain, stopTimes]),
+    [
+      ["jackpot", 0.1, []],
+      ["jackpot", 0.1, [0.025]],
+      ["jackpot", 0.1, []],
+    ],
+  );
+  stopSample("jackpot", 0.09);
+  assert.deepEqual(list[0].stopTimes, [0.09]);
+  assert.deepEqual(list[2].stopTimes, []);
+  next();
+  assert.deepEqual(list[2].stopTimes, [0.025]);
+});
+
+await test("プレビューの非表示や早期終了では予約を破棄し、本物の大当りだけは拍を維持する", async () => {
+  for (const hidden of [false, true]) {
+    const { hit, list, state, playPreview, silenceSamples } = fixture();
+    const close = playPreview("jackpot", state);
+    assert(close);
+    hit("jackpot");
+    state.time = 180;
+    if (hidden) silenceSamples();
+    else close();
+    await Promise.resolve();
+    assert.deepEqual(
+      list.map(({ cue, args }) => [cue, args]),
+      hidden ? [] : [["jackpot", [0, 0.18]]],
+    );
+  }
+});
+
+await test("ST・セッション・大当りの試聴は単独の再生ハンドルを持ち、直前の動画の停止で次の音を切らない", async () => {
+  for (const cue of ["stEntry", "reveal", "rise", "jackpot"] as const) {
+    const f = fixture();
+    const cancelled = f.playPreview(cue, f.state);
+    cancelled();
+    const close = f.playPreview(cue, f.state);
+    f.hit(cue);
+    await Promise.resolve();
+    const stopNext = f.playPreview(cue, f.state);
+    close();
+    close();
+    assert.deepEqual(
+      f.list.map((x) => [x.cue, x.stopTimes]),
+      [
+        [cue, [0.025]],
+        [cue, []],
+        [cue, []],
+      ],
+    );
+    f.stopSample(cue);
+    assert.deepEqual(f.list[1].stopTimes, [0.025]);
+    assert.deepEqual(f.list[2].stopTimes, []);
+    stopNext();
+    assert.deepEqual(f.list[2].stopTimes, [0.025]);
+    f.silenceSamples();
+    assert.ok(f.list.every((v) => v.stopTimes.at(-1) === 0));
   }
 });

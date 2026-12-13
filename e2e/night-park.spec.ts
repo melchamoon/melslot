@@ -5,7 +5,7 @@ import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 const location = 'main[data-location="night-park"]';
-const title = "夜の公園ステージ";
+const title = "夜の公園";
 const speech = ".lcd > .lyric[data-park]";
 const cut = '.scene-cut[data-cut="night-park"]';
 const lever = (page: Page) => page.keyboard.press("Space");

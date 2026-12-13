@@ -1,0 +1,226 @@
+/* A single glance between the title and the speech. The frame and both
+   controls stay in their own layers, outside the closing wipe. */
+.st-last-cut {
+  --dark: #0c162b;
+  --gem: #abcce3;
+  --glow: #e7f9ff;
+  --gaze: 40%;
+  --sweep: polygon(0 13%, 100% 0%, 100% 88%, 0 100%);
+  --slit: polygon(0 60%, 100% 48%, 100% 49%, 0 61%);
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    transparent 10%,
+    #061022c7 32% 58%,
+    transparent 76%
+  );
+}
+.st-last-cut[data-face="drum"] {
+  --gaze: 65%;
+}
+.st-last-cut[data-face="string"] {
+  --gaze: 32%;
+}
+.st-last-cut > i {
+  position: absolute;
+  inset: 9.35cqw 0 auto;
+  height: 24.6cqw;
+}
+.st-last-cut[data-cut="red"] {
+  --dark: #4f0415;
+  --gem: #ec002b;
+  --glow: #ffb139;
+  /* Match the eight facets of the lacquer bevel while it opens. */
+  --slit: polygon(
+    0 62%,
+    67% 51%,
+    75% 50%,
+    100% 46%,
+    100% 47%,
+    36% 57%,
+    29% 58%,
+    0 63%
+  );
+  --sweep: polygon(
+    0 17%,
+    67% 2%,
+    75% 4%,
+    100% 0,
+    100% 79%,
+    36% 100%,
+    29% 98%,
+    0 100%
+  );
+  background:
+    radial-gradient(ellipse at 90% 45%, #ec133a66, transparent 60%),
+    linear-gradient(180deg, transparent 10%, #3c0113d4 30% 54%, transparent 79%);
+}
+.st-last-cut[data-cut="red"] > i {
+  height: 26cqw;
+}
+.last-slice {
+  clip-path: var(--sweep);
+  background: linear-gradient(
+    112deg,
+    var(--dark) 2%,
+    var(--gem) 6%,
+    #fff 16%,
+    var(--gem) 24%,
+    #ffe294 42%,
+    #fffce6 47%,
+    #b37326 58%,
+    var(--gem) 70%,
+    #fff 88%,
+    var(--gem) 95%
+  );
+}
+.last-slice::before,
+.last-slice::after {
+  content: "";
+  position: absolute;
+  inset: 0.68cqw 0;
+  clip-path: var(--sweep);
+  background:
+    linear-gradient(100deg, var(--dark), transparent 19% 81%, var(--dark)),
+    var(--portrait) 50% var(--gaze) / cover no-repeat;
+}
+.last-slice::after {
+  background: linear-gradient(
+    108deg,
+    var(--gem),
+    transparent 9% 92%,
+    var(--gem)
+  );
+}
+.st-last-cut[data-cut="red"] .last-slice::before {
+  inset: 1.05cqw 0;
+  background:
+    linear-gradient(104deg, #ba0023 0, transparent 25% 75%, #920010),
+    var(--portrait) 50% 42% / 112% auto no-repeat;
+}
+.st-last-cut[data-cut="red"] .last-slice::after {
+  background:
+    linear-gradient(
+        162deg,
+        transparent 17%,
+        #fff3be 17.4%,
+        #ffae44 18%,
+        transparent 18.5%
+      )
+      0 0 / 28% 100% no-repeat,
+    linear-gradient(
+        -17deg,
+        transparent 18%,
+        #fff3be 18.4%,
+        #ffae44 19%,
+        transparent 19.5%
+      )
+      100% 0 / 23% 100% no-repeat,
+    linear-gradient(
+      120deg,
+      var(--dark) 2%,
+      #ef1233 10%,
+      transparent 15% 84%,
+      #f1132e 92%,
+      var(--dark)
+    );
+}
+/* A slow network can leave only the current, wider shot in memory. */
+.st-last-cut[data-fallback] .last-slice::before {
+  background-position:
+    50% 50%,
+    50% 38%;
+  background-size:
+    auto,
+    125% auto;
+}
+#stStory[data-story="answer"] .st-last-cut[data-fallback] .last-slice::before {
+  background-position:
+    50% 50%,
+    68% 26%;
+}
+.last-streak::before,
+.last-streak::after {
+  content: "";
+  position: absolute;
+  width: 94%;
+  inset: 5% 0 auto auto;
+  height: 0.38cqw;
+  transform: rotate(-5deg);
+  border-radius: 100%;
+  box-shadow:
+    0 0 0.8cqw var(--glow),
+    0 -0.65cqw 0 var(--gem),
+    0 -0.72cqw 1.1cqw var(--gem);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ffbb46 23%,
+    #fffee4 66%,
+    transparent
+  );
+}
+.last-streak::after {
+  inset: auto auto 6% 0;
+  transform: rotate(-4deg);
+}
+.st-last-cut[data-cut="red"] .last-streak::before,
+.st-last-cut[data-cut="red"] .last-streak::after {
+  box-shadow:
+    0 0 0.8cqw #fff7a3,
+    0 -0.62cqw 0 #fb1c3b,
+    0 0.78cqw 0 #ffc548,
+    0 -1.1cqw 1.95cqw #ff0e2a,
+    0 0.6cqw 1.9cqw #db051b;
+}
+.last-spark {
+  background:
+    radial-gradient(ellipse 19% 1.5% at 22% 10%, #fff, transparent),
+    radial-gradient(ellipse 12% 8% at 22% 10%, var(--glow), transparent),
+    radial-gradient(ellipse 18% 1.6% at 75% 91%, #fff, transparent),
+    radial-gradient(ellipse 13% 8% at 75% 91%, var(--glow), transparent);
+  mix-blend-mode: screen;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .st-last-cut:not([data-static]) {
+    animation: st-last-look 1120ms ease-out both;
+  }
+  .st-last-cut:not([data-static]) .last-slice {
+    animation: st-last-open 1120ms cubic-bezier(0.17, 0.64, 0.32, 1) both;
+  }
+  .st-last-cut:not([data-static]) .last-spark {
+    animation: st-last-polish 880ms ease-out both;
+  }
+}
+@keyframes st-last-look {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  74% {
+    opacity: 1;
+  }
+}
+@keyframes st-last-open {
+  0%,
+  100% {
+    clip-path: var(--slit);
+  }
+  24%,
+  78% {
+    clip-path: var(--sweep);
+  }
+}
+@keyframes st-last-polish {
+  from {
+    transform: translateX(-22%);
+  }
+  to {
+    transform: translateX(25%);
+  }
+}

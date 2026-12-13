@@ -51,11 +51,13 @@ async function hold(
   total: number,
   win: boolean,
   phase: Section = "st",
+  peak = total - 1,
 ) {
   await forceDetails(page, "hold", {
     phase,
     hold: win ? "judge" : "",
     story,
+    ...(peak === 5 ? { holdPeak: "5" } : {}),
     holdTotal: String(total),
     holdLeft: String(total),
   });
@@ -79,9 +81,24 @@ async function rim(page: Page, level: number) {
   const lcd = page.locator(".lcd");
   if (!level) {
     await expect(lcd).not.toHaveAttribute("data-st-level", /.+/);
+    await expect(lcd.locator(".st-rim")).toBeHidden();
     return;
   }
   await expect(lcd).toHaveAttribute("data-st-level", String(level));
+  const light = lcd.locator(".st-rim");
+  await expect(light).toBeVisible();
+  await expect(light.locator(":scope > i")).toHaveCount(4);
+  const gradient = await light.evaluate(
+    (el) => getComputedStyle(el, "::before").backgroundImage,
+  );
+  if (level === 5) {
+    expect(gradient).toContain("conic-gradient(");
+    const colors = gradient.match(/(?:rgb|rgba|color|oklch)\([^)]+\)/g);
+    expect(new Set(colors).size).toBeGreaterThanOrEqual(5);
+    return;
+  }
+  expect(gradient).toContain("linear-gradient(");
+  expect(gradient).not.toContain("conic-gradient(");
   await expect
     .poll(() =>
       lcd.evaluate((el) => {
@@ -99,6 +116,40 @@ async function rim(page: Page, level: number) {
     )
     .toEqual({ color: glow[level - 1], spread: true });
 }
+// The breathing loop uses the individual CSS scale. Read the underlying
+// camera transform separately so stops cannot hide a backwards jump.
+async function zoom(page: Page, settle = false) {
+  return page.locator("#stStory > img.ready").evaluate((el, finish) => {
+    if (finish) {
+      for (const a of el.getAnimations()) {
+        if (a instanceof CSSTransition && a.transitionProperty === "transform")
+          a.finish();
+      }
+    }
+    const value = getComputedStyle(el).transform;
+    return value === "none" ? 1 : new DOMMatrix(value).a;
+  }, settle);
+}
+// Both players' eyes and mouths in st-last-unison.jpg lie between rows
+// 210 and 365. Measure the rendered, zoomed frame against the actual captions.
+async function checkDuo(page: Page, lower: ".lyric" | "#suspense") {
+  const gaps = await page
+    .locator("#stStory > img.ready")
+    .evaluate((img, selector) => {
+      const image = img.getBoundingClientRect();
+      const header = document
+        .querySelector("#stStory > b")!
+        .getBoundingClientRect();
+      const caption = document.querySelector(selector)!.getBoundingClientRect();
+      return {
+        above: image.top + (210 / 648) * image.height - header.bottom,
+        below: caption.top - image.top - (365 / 648) * image.height,
+      };
+    }, lower);
+  expect(gaps.above).toBeGreaterThan(0);
+  expect(gaps.below).toBeGreaterThan(0);
+}
+
 async function reverse(page: Page) {
   const frame = page.locator(".frame[data-chance]");
   await expect(frame).toHaveAttribute("data-reveal", "align");
@@ -153,10 +204,11 @@ async function reverse(page: Page) {
 }
 
 for (const [phase, caption, left] of sections) {
-  for (const [story, total, won] of [
-    ["count", 5, false],
-    ["answer", 2, true],
-    ["unison", 3, false],
+  for (const [story, total, won, peak] of [
+    ["count", 5, false, 4],
+    ["answer", 2, true, 1],
+    ["unison", 3, false, 2],
+    ["unison", 5, true, 5],
   ] as const) {
     const script = stories[story];
     test(
@@ -170,8 +222,13 @@ for (const [phase, caption, left] of sections) {
         "G。初回だけ逆回転し、次レバーで" +
         (won ? "確定" : "失敗"),
       async ({ page }) => {
-        const first = await hold(page, story, total, won, phase);
+        const first = await hold(page, story, total, won, phase, peak);
         expect(first).toMatchObject({ phase, left });
+        let previousLevel = 0;
+        let previousZoom = 0;
+        let closingArt = "";
+        const checkFraming = async (settled = false) =>
+          expect(await zoom(page, settled)).toBeCloseTo(previousZoom, 3);
         await expect(page.locator("#hold")).toHaveCount(0);
         await expect(page.locator(".lcd")).not.toContainText("HOLD");
         const stage = page.locator(art);
@@ -190,19 +247,31 @@ for (const [phase, caption, left] of sections) {
             "data-step",
             final ? "final" : String(n),
           );
-          await expect(stage.locator("b")).toHaveText(script.title);
+          await expect(stage.locator(":scope > b")).toHaveText(
+            final ? "ラスト一音" : script.title,
+          );
           await expect(stage).not.toContainText(
-            /STチャンス|期待度|チャンスアップ/,
+            /STチャンス|期待度|チャンスアップ|[0-9０-９%％★☆]/,
           );
           await expect(
-            stage.locator(".st-call,.st-rate,.st-progress,.st-steps,.st-task"),
+            stage.locator(
+              ".st-call,.st-rate,.st-progress,.st-steps,.st-task,progress,meter,[role=progressbar]",
+            ),
           ).toHaveCount(0);
           await expect(stage.locator(".st-v")).toBeHidden();
-          const picture = stage.locator("img");
-          await expect(picture).toHaveAttribute(
-            "src",
-            new RegExp("st-" + story + "[.]jpg"),
-          );
+          const picture = stage.locator(":scope > img.ready");
+          const openingImage = new RegExp("/assets/st-" + story + "[.]jpg$");
+          if (final) {
+            await expect(picture).toHaveAttribute(
+              "src",
+              new RegExp("/assets/st-last-" + story + "[.]jpg$"),
+            );
+            closingArt = await picture.evaluate((node) =>
+              node instanceof HTMLImageElement ? node.src : "",
+            );
+            expect(closingArt).toMatch(/[/]assets[/].+[.]jpg$/);
+            await expect(stage.locator(".st-moment")).toHaveCount(0);
+          } else await expect(picture).toHaveAttribute("src", openingImage);
           await expect
             .poll(() =>
               picture.evaluate(
@@ -214,8 +283,14 @@ for (const [phase, caption, left] of sections) {
           await expect(
             page.locator(phase === "st" ? ".st-scenes" : ".rush-scenes"),
           ).toHaveAttribute("data-state", "paused");
-          const level = Math.min(n, total - 1);
+          const level = final ? peak : n;
           await rim(page, level);
+          const framing = await zoom(page, true);
+          if (level > previousLevel)
+            expect(framing).toBeGreaterThan(previousZoom);
+          else expect(framing).toBeCloseTo(previousZoom, 3);
+          previousLevel = level;
+          previousZoom = framing;
           const [lead, ...intro] = final ? script.final : script.build[n - 1];
           const lines = phase === "st" ? encoreSet : mainSet;
           const [line, answer] =
@@ -225,8 +300,13 @@ for (const [phase, caption, left] of sections) {
             "data-speaker",
             lead,
           );
-          await stop(page, "12");
+          if (final && story === "unison") await checkDuo(page, ".lyric");
+          for (const key of "12") {
+            await stop(page, key);
+            await checkFraming();
+          }
           await expect(speech).toContainText(answer);
+          if (final && story === "unison") await checkDuo(page, ".lyric");
           await expect(speech.locator("b")).toHaveAttribute(
             "data-speaker",
             lead === "M" ? "N" : "M",
@@ -242,8 +322,10 @@ for (const [phase, caption, left] of sections) {
             await expect(page.locator(".spinning")).toHaveCount(1);
             await expect(speech).toContainText(answer);
             await rim(page, 3);
+            await checkFraming(true);
           }
           await stop(page, "3");
+          await checkFraming();
           const s = await read(page);
           expect(s).toMatchObject({
             games: first.games + n,
@@ -258,13 +340,22 @@ for (const [phase, caption, left] of sections) {
         }
         await expect(stage).toHaveAttribute("data-step", "suspense");
         await expect(page.locator("#suspense")).toContainText(script.question);
-        await rim(page, total - 1);
+        if (story === "unison") await checkDuo(page, "#suspense");
+        await rim(page, peak);
+        await expect(stage.locator(":scope > b")).toHaveText("ラスト一音");
+        await expect(page.locator(".st-moment,.st-last-cut")).toHaveCount(0);
         await expect(
           page.locator("#awardArt:visible,#failure:visible"),
         ).toHaveCount(0);
         await page.reload();
         await expect(stage).toHaveAttribute("data-step", "suspense");
-        await rim(page, total - 1);
+        await rim(page, peak);
+        await checkFraming(true);
+        expect(
+          await stage
+            .locator(":scope > img.ready")
+            .evaluate((el) => (el instanceof HTMLImageElement ? el.src : "")),
+        ).toBe(closingArt);
         await pull(page);
         if (won) {
           await expect(page.locator(".light-guide")).toHaveAttribute(
@@ -359,10 +450,23 @@ for (const [phase, caption, left] of sections) {
       ).toHaveText(stories.unison.title);
       await expect(page.locator("#stStory .st-rate")).toHaveCount(0);
       await rim(page, 1);
+      const turns = held.hold?.total ?? 0;
+      expect(turns).toBeGreaterThanOrEqual(2);
+      expect(turns).toBeLessThanOrEqual(5);
+      for (let turn = 2; turn <= turns; turn++) {
+        await stop(page);
+        await pull(page);
+        await expect(page.locator(".frame[data-chance]")).toHaveCount(0);
+        await expect(page.locator(".spinning")).toHaveCount(3);
+        await rim(page, turn === turns ? 5 : turn);
+      }
       await stop(page);
-      await pull(page);
-      await expect(page.locator(".frame[data-chance]")).toHaveCount(0);
-      await expect(page.locator(".spinning")).toHaveCount(3);
+      await expect(page.locator("#suspense")).toBeVisible();
+      await rim(page, 5);
+      expect((await read(page)).verdict).toMatchObject({
+        won: true,
+        kind: "judge",
+      });
     },
   );
 }

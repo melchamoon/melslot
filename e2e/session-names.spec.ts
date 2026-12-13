@@ -60,6 +60,9 @@ test("旧履歴と保存メッセージの表記を更新。320pxのメニュー
   await expect(page.locator(".lcd")).not.toContainText(legacy);
   await labels(page, "#event");
   await page.click("#menu");
+  await expect(
+    page.locator("#panel h3").filter({ hasText: /夜の公園|楽屋/ }),
+  ).toHaveText(["夜の公園", "楽屋と練習"]);
   await page.selectOption("#signal", "win");
   await page.selectOption("#moviesMode", "major");
   await expect(page.locator("#signalHint")).toContainText(names[2]);
@@ -114,6 +117,11 @@ test("旧履歴と保存メッセージの表記を更新。320pxのメニュー
   await page.check("#useDetails");
   await expect(page.locator("#force option")).toHaveText(names);
   await labels(page, "#debugPanel");
+  await selectFlag(page, "boost");
+  await page.check("#useDetails");
+  await expect(
+    page.locator('#draw-boostPhase option[value="stage"]'),
+  ).toHaveText("楽屋から");
 });
 
 test("RUSH回数を保ち、楽器別ステージやアンコールにATと上位の接頭辞を表示しない", async ({

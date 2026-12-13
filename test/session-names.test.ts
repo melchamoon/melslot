@@ -38,9 +38,14 @@ await test("旧セーブの練習、延長、加速の演出を復元しても�
   for (const [old, label] of [
     ["前兆　ドラム練習", "ドラム練習"],
     ["前兆中", "練習中"],
-    ["変換高確", "楽屋ステージ"],
-    ["変換高確中", "楽屋ステージ"],
-    ["高確中", "楽屋ステージ"],
+    ["変換高確", "楽屋"],
+    ["変換高確中", "楽屋"],
+    ["高確中", "楽屋"],
+    ["楽屋ステージ", "楽屋"],
+    ["夜の公園ステージへ", "夜の公園へ"],
+    ["練習ステージ", "練習"],
+    ["前兆ステージ", "練習"],
+    ["ステージで共演", "ステージで共演"],
     ["変換予告", "花揃い当選"],
     ["HOLD開始！", "ストーリー開始！"],
     ["変換フラワー", "セッション柄"],
@@ -54,7 +59,10 @@ await test("旧セーブの練習、延長、加速の演出を復元しても�
     const saved = readTransfer(
       writeTransfer({ s, levels: { fx: 1, music: 1 }, sound: false }),
     );
-    assert.equal(saved.s.message, label);
+    assert.equal(
+      saved.s.message,
+      label === "次はギター！" ? "練習続行！" : label,
+    );
     assert.equal(saved.s.history[0].label, label);
   }
 });
@@ -82,5 +90,26 @@ await test("旧液晶のAT表記を更新し、記録の集計とATTACKなどの
     );
     assert.equal(saved.s.message, label);
     assert.equal(saved.s.history[0].label, old);
+  }
+});
+
+await test("引き継いだ経路の案内を液晶に再掲せず、履歴と実際の結果を保つ", () => {
+  const s = initial();
+  for (const old of [
+    "次のフレーズへ",
+    "リハーサルへ",
+    "演奏スタート！",
+    "次はギター！",
+    "押し順ミス",
+  ]) {
+    s.message = old;
+    s.history = [{ g: 0, diff: 0, label: old }];
+    const saved = readTransfer(
+      writeTransfer({ s, levels: { fx: 1, music: 1 }, sound: false }),
+    );
+    const expected =
+      old === "次はギター！" ? "練習続行！" : old === "押し順ミス" ? old : "";
+    assert.equal(saved.s.message, expected);
+    assert.deepEqual(saved.s.history, s.history);
   }
 });

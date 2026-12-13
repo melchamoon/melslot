@@ -1,0 +1,205 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { finalCut, storyLevel } from "../src/engine/hold-story.ts";
+import { rushDraw } from "../src/engine/rush.ts";
+import { storyLights } from "../src/engine/story-lights.ts";
+import type { GameState, Hold } from "../src/engine/types.ts";
+import { beforeSettlement, holdScene } from "../src/scene-view.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+import { sampleStories, sections } from "../tools/story-rates.ts";
+import { snapshot } from "./support.ts";
+
+function live(hold: Hold | null = null): GameState {
+  return { ...initial(), mode: "rush", phase: "main", left: 42, hold };
+}
+const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
+
+await test("最終レバーの当選書換えはそのGで昇格。押し順、取りこぼし、復元で色・カット・権利を変更しない", () => {
+  for (const won of [false, true]) {
+    let s = live({
+      pending: true,
+      part: 0,
+      prize: "",
+      left: 1,
+      total: 3,
+      story: "answer",
+      peak: 2,
+      onWin: 5,
+      cutRoll: 52,
+    });
+    assert.equal(storyLevel(s), 2);
+    assert.equal(finalCut(s), "none");
+    let calls = 0;
+    assert(
+      start(s, won ? "melon" : "bell", () => {
+        calls++;
+        return 0.1;
+      }),
+    );
+    const after = calls;
+    for (const index of [1, 2, 0]) {
+      assert.equal(storyLevel(s), won ? 5 : 2);
+      assert.equal(finalCut(s), won ? "red" : "none");
+      s = reload(s);
+      assert.equal(storyLevel(s), won ? 5 : 2);
+      assert.equal(finalCut(s), won ? "red" : "none");
+      assert.equal(s.left, 42);
+      assert.equal(calls, after);
+      const scene = beforeSettlement(s);
+      assert(stop(s, index, 0));
+      if (index === 0) holdScene(s, scene);
+    }
+    assert.equal(finalCut(s), "none");
+    assert.equal(s.verdict?.won, won);
+    assert.equal(s.scene?.storyLevel, won ? 5 : 2);
+    assert.equal(reload(s).scene?.storyLevel, won ? 5 : 2);
+    assert.equal(s.judge?.floor, won ? "bonus" : undefined);
+    assert.equal(won ? s.resume : s.left, 41);
+    if (won) assert.equal(s.pay, 0);
+  }
+});
+
+await test("2〜5GのVは最終レバーだけ虹。各Gの停止と次レバーの間は前の段階", () => {
+  for (const [index, ticket] of [0.001, 0.002, 0.005, 0.009].entries()) {
+    const s = live();
+    let calls = 0;
+    const draw = rushDraw(s, "strong", () => {
+      calls++;
+      return ticket;
+    });
+    assert.equal(calls, 1);
+    assert(draw?.hold?.guaranteed);
+    s.hold = draw.hold;
+    const total = index + 2;
+    assert.equal(s.hold.total, total);
+    for (let i = 1; i <= total; i++) {
+      assert(start(s, "bell", () => 0.9));
+      const current = i === total ? 5 : i;
+      assert.equal(storyLevel(s), current);
+      if (i !== total) assert.equal(finalCut(s), "none");
+      for (const r of [2, 0, 1]) {
+        assert.equal(storyLevel(s), current);
+        assert(stop(s, r));
+      }
+      if (i < total) assert.equal(storyLevel(s), i);
+    }
+    assert(s.verdict?.won && s.verdict.guaranteed);
+  }
+});
+
+await test("カットインは元の当否と独立に指定可能。赤でもハズレあり、虹なら失敗しない", () => {
+  for (const won of [true, false]) {
+    const counts = { none: 0, normal: 0, red: 0 };
+    for (let n = 0; n < 100; n++) {
+      const hold: Hold = {
+        part: 0,
+        story: "count",
+        left: 1,
+        total: 2,
+        prize: won ? "bonus" : "",
+        cutRoll: n,
+      };
+      const s = live(hold);
+      assert(start(s, "bell"));
+      counts[finalCut(s)]++;
+      for (const cut of ["none", "normal", "red"] as const) {
+        hold.cut = cut;
+        assert.equal(finalCut(reload(s)), cut);
+      }
+      for (const index of [0, 1, 2]) assert(stop(s, index));
+      assert.equal(s.verdict?.won, won);
+    }
+    assert.deepEqual(
+      counts,
+      won
+        ? { none: 10, normal: 40, red: 50 }
+        : { none: 60, normal: 35, red: 5 },
+    );
+  }
+});
+
+await test("不正な虹・降格・保存中の演出差替えを拒否。旧セーブは発展の残数を引き継ぐ", () => {
+  const h: Hold = {
+    part: 1,
+    pending: true,
+    left: 3,
+    total: 4,
+    story: "answer",
+    prize: "",
+  };
+  const legacy = reload(live(h));
+  assert.deepEqual(legacy.hold, h);
+  for (const edits of [
+    { peak: 1 },
+    { peak: 5 },
+    { peak: 4, onWin: 3 },
+    { peak: 6 },
+    { cut: "gold" },
+    { cutRoll: -1 },
+    { cutRoll: 100 },
+    { cutRoll: 0.1 },
+  ])
+    assert.throws(() => reload(live(Object.assign({}, h, edits))));
+  const s = live({ ...h, peak: 3, onWin: 5, cutRoll: 15 });
+  assert(start(s, "bell"));
+  assert(s.spin?.rush?.hold);
+  for (const edit of [
+    { peak: 4 },
+    { onWin: 4 },
+    { cutRoll: 14 },
+    { cut: "red" },
+  ]) {
+    const t = structuredClone(s);
+    Object.assign(t.spin!.rush!.hold!, edit);
+    assert.throws(() => reload(t));
+  }
+});
+
+await test("全区間・全ランプの組合せで決着色が下がらず、非当選で虹に届かない", () => {
+  for (const [phase, , upper] of sections) {
+    const s = live();
+    s.phase = phase;
+    s.upper = upper;
+    for (let code = 0; code < 81; code++) {
+      s.skills = [1, 3, 9, 27].map((n) => Math.floor(code / n) % 3);
+      for (const total of [2, 3, 4, 5] as const)
+        for (const u of [0, 0.12, 0.5, 0.77, 0.99, 1 - Number.EPSILON]) {
+          const row = storyLights(s, total, false, u);
+          assert(row.peak && row.onWin);
+          assert(row.peak >= total - 1 && row.peak < 5);
+          assert(row.onWin >= row.peak);
+        }
+    }
+  }
+});
+
+await test("実抽選の書換え込みで最終色は約3・10・20・50・100%。虹を除く各色でなし＜通常＜赤", () => {
+  for (const [i, section] of sections.entries()) {
+    const result = sampleStories(section, 1, 20_000, 0x4d454c43 + i);
+    for (const row of [result.normal, result.all]) {
+      assert(row.rewrites > 0);
+      assert(
+        row.meanUpWin && row.meanUpLoss && row.meanUpWin > row.meanUpLoss + 1,
+      );
+      assert(row.previous[3] && row.previous[3] < 100);
+      for (const [j, target] of [3, 10, 20, 50, 100].entries()) {
+        const rate = row.expectation[j];
+        assert(
+          rate !== null && Math.abs(rate - target) <= [1.5, 2.5, 3, 4, 0][j],
+          String(rate),
+        );
+      }
+      for (const [low, mid, high] of row.cuts.slice(0, 5))
+        assert(
+          low !== null &&
+            mid !== null &&
+            high !== null &&
+            low < mid &&
+            mid < high &&
+            high < 100,
+        );
+      assert.deepEqual(row.cuts[5], [100, 100, 100]);
+    }
+  }
+});

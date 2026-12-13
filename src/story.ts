@@ -130,8 +130,8 @@ export function screenPlace(s: GameState) {
   return place({ since: Math.max(0, since) });
 }
 export const locations = {
-  "night-park": "夜の公園ステージ",
-  "green-room": "楽屋ステージ",
+  "night-park": "夜の公園",
+  "green-room": "楽屋",
   night: "放課後",
   arcade: "ゲームセンター",
   duo: "ふたりの選曲",

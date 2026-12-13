@@ -204,24 +204,33 @@ test("ミュート・効果音ゼロを解除しても入賞音をあとから�
   await count(page, 1);
 });
 
-for (const phase of ["intro", "main", "st"]) {
+for (const [phase, levels] of [
+  ["intro", [1, 2, 3, 4, 4]],
+  ["main", [1, 2, 5]],
+  ["st", [1, 2, 3, 4, 5]],
+] as const) {
   test(
-    phase + "のSTで青黄緑赤の上昇ごとに1音。実入賞と復帰・最終Gを区別する",
+    phase + "のSTで昇格ごとに1音。飛び級・据え置き・実入賞と復帰を区別する",
     async ({ page }) => {
       const reverse = phase === "st";
+      const total = levels.length;
+      const peak = String(levels.at(-1));
       if (!reverse) await page.emulateMedia({ reducedMotion: "reduce" });
       await forceDetails(page, "hold", {
         phase,
         hold: "judge",
         story: "count",
-        holdTotal: "5",
-        holdLeft: "5",
+        holdPeak: peak,
+        holdTotal: String(total),
+        holdLeft: String(total),
       });
       await page.keyboard.press("Space");
       await stop(page);
       await count(page, 0);
       let sounds = 0;
-      for (let turn = 1; turn <= 5; turn++) {
+      for (const [i, level] of levels.entries()) {
+        const turn = i + 1;
+        const step = turn === total ? "final" : String(turn);
         if (turn === 2) await forceNext(page, "chance");
         await page.keyboard.press("Space");
         if (reverse && turn === 1) {
@@ -232,24 +241,28 @@ for (const phase of ["intro", "main", "st"]) {
         }
         await expect(page.locator("#stStory")).toHaveAttribute(
           "data-step",
-          turn === 5 ? "final" : String(turn),
+          step,
         );
         await expect(page.locator(".lcd")).toHaveAttribute(
           "data-st-level",
-          String(Math.min(turn, 4)),
+          String(level),
         );
-        if (turn < 5) sounds++;
+        if (level !== levels[i - 1]) sounds++;
         await count(page, sounds);
         await stop(page, "12");
         await count(page, sounds);
-        if (turn === 3) {
+        if (turn === 3 || level === 5) {
           await page.click("#menu");
           await page.click("#ok");
           await count(page, sounds);
           await page.reload();
           await expect(page.locator("#stStory")).toHaveAttribute(
             "data-step",
-            "3",
+            step,
+          );
+          await expect(page.locator(".lcd")).toHaveAttribute(
+            "data-st-level",
+            String(level),
           );
           await count(page, 0);
           sounds = 0;
@@ -269,7 +282,11 @@ for (const phase of ["intro", "main", "st"]) {
         "data-step",
         "suspense",
       );
+      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", peak);
       await count(page, sounds);
+      await page.reload();
+      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", peak);
+      await count(page, 0);
     },
   );
 }

@@ -139,7 +139,7 @@ test("未所持時は空、夜の公園では会話・場面名・回転数の�
   await check(page, 9);
   expect(await lastStop(page)).toEqual([]);
   await check(page, 10);
-  await expect(page.locator("#stage")).toHaveText("夜の公園ステージ");
+  await expect(page.locator("#stage")).toHaveText("夜の公園");
   await expect(page.locator(".lcd > .lyric")).not.toBeEmpty();
   const fits = await page.locator("#stamp").evaluate((el) => {
     const a = el.getBoundingClientRect();

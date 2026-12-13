@@ -17,6 +17,7 @@ import {
   storyTitle,
   storyTurn,
 } from "../src/st-story.ts";
+import { storyZoom } from "../src/st-shot.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
 
@@ -24,11 +25,13 @@ const sections = { intro: 20, main: 50, st: 10 } as const;
 const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
 const miss = () => 0.98;
 
-await test("STの見出しは物語名だけを表示し、金V・結果では空にする", () => {
+await test("STの見出しは演目からラスト一音に替わり、金V・結果では空にする", () => {
   for (const story of ["count", "answer", "unison"] as const) {
     const frame = { story, level: 3, guaranteed: true } as const;
-    for (const step of [1, 3, "final", "suspense"] as const)
+    for (const step of [1, 3] as const)
       assert.equal(storyTitle({ ...frame, step }), stories[story].title);
+    for (const step of ["final", "suspense"] as const)
+      assert.equal(storyTitle({ ...frame, step }), "ラスト一音");
     for (const step of ["v", "win", "miss"] as const)
       assert.equal(storyTitle({ ...frame, step }), "");
   }
@@ -179,5 +182,97 @@ await test("ST最終Gは、演奏終了やアンコールへの移行を決着�
     assert(start(t, "miss", miss));
     delete t.scene;
     assert.equal(storyFrame(t, false)?.step, "miss");
+  }
+});
+
+await test("全3区間・3演目の画角と色は昇格時だけ進み、虹は当選時の最終音で出る", () => {
+  for (const phase of ["intro", "main", "st"] as const)
+    for (const story of ["count", "answer", "unison"] as const)
+      for (const peak of [4, 5] as const) {
+        const s = initial();
+        s.mode = "rush";
+        s.phase = phase;
+        s.left = sections[phase];
+        s.hold = {
+          story,
+          total: 5,
+          left: 5,
+          part: -1,
+          prize: "",
+          pending: true,
+          peak,
+          ...(peak === 5 ? { right: { floor: "bonus" } } : {}),
+        };
+        let previous = 0;
+        for (let i = 1; i <= 5; i++) {
+          assert(start(s, "miss", miss));
+          const frame = storyFrame(s, false);
+          assert(frame);
+          assert.equal(frame.level, Math.min(i, peak));
+          const zoom = storyZoom(frame);
+          const advances = i <= peak;
+          assert.equal(storyAccent(s), advances);
+          if (advances) assert(zoom > previous);
+          else assert.equal(zoom, previous);
+          previous = zoom;
+          for (const reel of [2, 0, 1]) {
+            const before = beforeSettlement(s);
+            assert(stop(s, reel));
+            if (reel === 1) holdScene(s, before);
+            assert.equal(storyAccent(s), false);
+            const current = storyFrame(s, false);
+            assert(current);
+            assert.equal(current.level, frame.level);
+            assert.equal(storyZoom(current), zoom);
+          }
+          assert.deepEqual(storyFrame(reload(s), false), storyFrame(s, false));
+        }
+        assert.equal(s.verdict?.won, peak === 5);
+        assert.equal(s.scene?.storyLevel, peak);
+        if (peak === 4 && s.scene) {
+          s.scene.storyLevel = 5;
+          assert.notEqual(storyFrame(reload(s), false)?.level, 5);
+        }
+      }
+});
+
+await test("決着レバーで当選へ書き換わると虹まで一度に寄り、各停止・保存後にも同じ距離", () => {
+  for (const story of ["count", "answer", "unison"] as const) {
+    const s: GameState = {
+      ...initial(),
+      mode: "rush",
+      phase: "main",
+      left: 42,
+      hold: {
+        story,
+        pending: true,
+        part: 0,
+        prize: "",
+        left: 1,
+        total: 3,
+        peak: 2,
+        onWin: 5,
+      },
+    };
+    const prior = storyFrame(s, false);
+    assert.equal(prior?.level, 2);
+    assert(start(s, "melon", () => 0.1));
+    const opening = storyFrame(s, false);
+    assert(opening && prior);
+    assert.equal(opening.step, "final");
+    assert.equal(opening.level, 5);
+    assert(storyAccent(s));
+    assert(storyZoom(opening) > storyZoom(prior));
+    for (const n of [1, 2, 0]) {
+      const view = beforeSettlement(s);
+      assert(stop(s, n, 0));
+      if (!s.spin) holdScene(s, view);
+      const restored = reload(s);
+      assert.equal(storyAccent(restored), false);
+      const frame = storyFrame(restored, false);
+      assert(frame);
+      assert.equal(storyZoom(frame), storyZoom(opening));
+      assert.equal(frame.level, 5);
+    }
   }
 });

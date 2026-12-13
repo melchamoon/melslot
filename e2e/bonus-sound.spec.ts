@@ -1,3 +1,4 @@
+import { observeTakes } from "./takes.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, forceNext } from "./debug.ts";
@@ -92,7 +93,9 @@ function listen() {
         )
           reelStops++;
         const name =
-          duration === 10
+          duration === 10 &&
+          node instanceof AudioBufferSourceNode &&
+          window.takes.name(node.buffer) === "jackpot"
             ? "jackpot"
             : Math.abs(duration - 4.465) < 0.07
               ? "retired"
@@ -184,6 +187,7 @@ async function quiet(page: Page, starts: string[]) {
   expect((await read(page)).starts).toEqual(starts);
 }
 test.beforeEach(async ({ page }) => {
+  await observeTakes(page);
   await page.addInitScript(observeChimes);
   await page.addInitScript(listen);
   await page.goto("/");

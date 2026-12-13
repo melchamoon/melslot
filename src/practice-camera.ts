@@ -1,3 +1,4 @@
+import { playFinalCut } from "./audio.ts";
 import { $ } from "./dom.ts";
 import { asset } from "./files.ts";
 import { practiceTake, type PracticeRows } from "./practice-takes.ts";
@@ -11,6 +12,7 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let current: HTMLElement | undefined;
 let owner: object | undefined;
 let rolling = false;
+let smileTimer: number | undefined;
 
 // Both reactions come from one rehearsal still. Request it once even on
 // a practice run with no red lamps, before the course is known on screen.
@@ -36,6 +38,7 @@ function preparePortrait() {
 }
 
 function clear() {
+  clearTimeout(smileTimer);
   current?.querySelector(".practice-reaction img")?.remove();
   current?.remove();
   current = undefined;
@@ -96,6 +99,25 @@ function closeUp(rows: PracticeRows) {
   };
   current = node;
   deck.append(node);
+  // At contact the hand takes the existing EXCELLENT sound. In both
+  // shutters the face first peeks out at 12% of the 2.11s exposure.
+  const faceCut = node.querySelector(".practice-reaction");
+  if (!faceCut) return;
+  const opening = faceCut.getAnimations()[0]?.effect;
+  if (!opening) return;
+  smileTimer = window.setTimeout(
+    () => {
+      if (
+        current === node &&
+        !node.hasAttribute("data-leaving") &&
+        !document.hidden &&
+        !panel.open &&
+        !reduced.matches
+      )
+        playFinalCut("red");
+    },
+    Math.round(Number(opening.getTiming().duration) * 0.12),
+  );
 }
 
 // Object identity distinguishes a real third stop from a storage restore.
@@ -125,6 +147,7 @@ export function showPracticeCamera(
     // Any stop, checkpoint or menu can interrupt this short exit.
     const node = current;
     if (node.hasAttribute("data-leaving")) return;
+    clearTimeout(smileTimer);
     node.setAttribute("data-leaving", "");
     node.firstElementChild?.animate(
       { transform: "none" },

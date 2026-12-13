@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { forceDetails, forceNext, openDebug } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
@@ -108,7 +109,7 @@ function observeAwards() {
       if (!node.loop && node.buffer) {
         if (Math.abs(seconds - 4.465) < 0.07) timing.old++;
         if (Math.abs(seconds - 4.726) < 0.01) timing.reveal++;
-        if (seconds === 10) {
+        if (seconds === 10 && window.takes.name(node.buffer) === "jackpot") {
           // Include any delay scheduled inside Web Audio, not only the JS call.
           const delay = Math.max(0, (args[0] ?? 0) - node.context.currentTime);
           const offset = args[1] ?? 0;
@@ -173,6 +174,7 @@ async function reset(page: Page) {
   await page.reload();
 }
 test.beforeEach(async ({ page }) => {
+  await observeTakes(page);
   await page.addInitScript(observeAwards);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
@@ -314,15 +316,18 @@ for (const [view, label] of [
     },
   );
 }
-test("ボーナスの動画プレビューは短い確定音を1回ずつ。停止、ミュート、SE 0で残さない", async ({
+test("ボーナス7本のプレビューは実機と同じ確定音。合成音を重ねず停止・ミュート・SE 0を守る", async ({
   page,
 }) => {
+  await readyTakes(page);
   await openDebug(page, "films");
   await page.click('[data-preview="session"]');
   expect(await read(page)).toEqual(silence);
   await page.click("#lowerPanel");
   expect(await read(page)).toEqual(silence);
-  let bonus = 0;
+  const played = async () =>
+    (await playLog(page)).filter((t) => t.key === "jackpot");
+  let count = 0;
   for (const clip of [
     "bonus",
     "double",
@@ -330,26 +335,41 @@ test("ボーナスの動画プレビューは短い確定音を1回ずつ。停�
     "blue",
     "premium",
     "countdown",
+    "legend",
   ]) {
     await openDebug(page, "films");
     await page.click('[data-preview="' + clip + '"]');
-    bonus += 5;
-    expect(await read(page)).toMatchObject({ ...silence, bonus, active: 5 });
+    count++;
+    const active = await played();
+    expect(active).toHaveLength(count);
+    expect(active.at(-1)?.stop).toBeUndefined();
+    expect(active.at(-1)?.gain).toBeCloseTo(0.14, 5);
+    expect(active.at(-1)?.offset).toBe(0);
+    expect(await read(page)).toEqual(silence);
     await page.click("#lowerPanel");
-    expect(await read(page)).toEqual({ ...silence, bonus });
+    expect((await played()).every((t) => t.stop !== undefined)).toBe(true);
+    expect(await read(page)).toEqual(silence);
   }
-  expect((await timing(page)).jackpot).toEqual([]);
+  expect((await timing(page)).jackpot).toHaveLength(count);
   await page.click("#sound");
+  await openDebug(page, "films");
+  await page.click('[data-preview="blue"]');
+  await page.click("#lowerPanel");
+  expect(await played()).toHaveLength(count);
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   await page.click("#lowerPanel");
   await expect(page.locator(".light-guide")).toBeVisible();
-  expect(await read(page)).toEqual({ ...silence, bonus });
+  expect(await read(page)).toEqual(silence);
   await reset(page);
   await page.click("#menu");
   await page.fill("#fx", "0");
   await page.click("#ok");
+  await openDebug(page, "films");
+  await page.click('[data-preview="bonus"]');
+  await page.click("#lowerPanel");
+  expect(await played()).toEqual([]);
   await forceNext(page, "blue");
   await round(page);
   expect(await read(page)).toEqual(silence);

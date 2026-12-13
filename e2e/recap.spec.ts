@@ -64,7 +64,10 @@ test("8小節の最終音からMAX BET・再読込まで当落を保留し、レ
   await expect(page.locator("#recap")).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#failure b")).toHaveText("超セッション失敗");
-  await expect(page.locator("#failure strong")).toHaveText("通常ステージへ");
+  await expect(page.locator("#failure strong")).toHaveCount(0);
+  await expect(page.locator("#failure small")).toHaveText(
+    "あと少し。次こそ決めよう！",
+  );
   await expect(page.locator("#failure")).not.toContainText("RETRY");
   await page.screenshot({
     animations: "disabled",

@@ -4,9 +4,8 @@ import type { GameState, SceneHold } from "./engine/types.ts";
 import { deferredMovie } from "./intro-clip.ts";
 import { beforeReadout, validReadout, hideResult } from "./scene-readout.ts";
 import { place } from "./story.ts";
-import { isHoldStory } from "./engine/hold-story.ts";
-
-const storyLevels = { 2: 1, 3: 2, 4: 3, 5: 4 } as const;
+import { isHoldStory, storyLevel } from "./engine/hold-story.ts";
+import { stages } from "./engine/story-lights.ts";
 
 // Preserve only the LCD's outgoing scene. No balance, draw or input from
 // this record is ever restored to the engine, including after an import.
@@ -27,7 +26,7 @@ export function beforeSettlement(s: GameState): SceneHold {
     ...(s.hold?.story ? { story: s.hold.story } : {}),
     ...(s.hold?.guaranteed ? { guaranteed: true } : {}),
     ...(s.hold?.story && s.hold.left === 1
-      ? { storyLevel: storyLevels[s.hold.total ?? 2] }
+      ? { storyLevel: storyLevel(s) }
       : {}),
     ...(s.legend ? { legend: s.legend } : {}),
   };
@@ -144,7 +143,8 @@ export function restoreScene(s: GameState, old?: SceneHold) {
   if (
     !old.story ||
     !old.storyLevel ||
-    !Object.values(storyLevels).includes(old.storyLevel)
+    !stages.includes(old.storyLevel) ||
+    (old.storyLevel === 5 && !s.verdict?.won)
   )
     delete old.storyLevel;
   holdScene(s, old);

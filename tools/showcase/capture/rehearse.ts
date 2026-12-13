@@ -3,22 +3,41 @@
 import assert from "node:assert/strict";
 import { decideJudge } from "../../../src/engine/live-judge.ts";
 import { blueGains } from "./blue-gains.ts";
+import { finalCut, storyLevel } from "../../../src/engine/hold-story.ts";
 import { checkpoint } from "./checkpoint.ts";
 import { judgeRoll, playAward } from "./decisions.ts";
 import { showPlan } from "./showplan.ts";
 import type { Controls, Evidence, Timeline } from "./plan.ts";
 import type { Segment } from "./segments.ts";
 
-export async function rehearse(segment: Segment) {
+export async function rehearse(
+  segment: Segment,
+  seed = (roll: number) => roll,
+) {
   const live = checkpoint(segment);
   const start = live.snapshot();
   const gains: Evidence[] = [];
   const effects: Controls["effects"] = [];
   const gain = blueGains(start.s, effects, gains);
   let input = 0;
-  live.onInput = (s, step) => gain(s, step, ++input);
+  const endings: {
+    story: string;
+    total?: number;
+    level: number;
+    cut: string;
+  }[] = [];
+  live.onInput = (s, step) => {
+    gain(s, step, ++input);
+    if (step === 1 && s.spin?.rush?.final && s.hold?.story)
+      endings.push({
+        story: s.hold.story,
+        total: s.hold.total,
+        level: storyLevel(s),
+        cut: finalCut(s),
+      });
+  };
   const play: Timeline["play"] = (flag, options = {}) => {
-    const roll = options.rng ?? 0.84;
+    const roll = seed(options.rng ?? 0.84);
     const result = options.scene
       ? live.scene(options.scene, roll)
       : live.turn(flag, roll);
@@ -57,5 +76,5 @@ export async function rehearse(segment: Segment) {
       trigger: "blue-add",
     })),
   );
-  return { start, end: live.s };
+  return { start, end: live.s, endings };
 }

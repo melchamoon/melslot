@@ -62,6 +62,19 @@ export function victoryCue(s: GameState, spin: Spin) {
   return "rise";
 }
 
+// Sound the closing lever independently of any border upgrade. This
+// predicate is evaluated on input, never in a render or resume handler.
+export function finalLeverCue(s: GameState) {
+  return s.mode === "rush" &&
+    s.hold?.story &&
+    s.hold.left === 1 &&
+    s.spin?.rush?.final &&
+    !s.spin.stopped.length &&
+    !s.spin.verdict
+    ? "buildUp"
+    : "";
+}
+
 // Compare the current row before and after this stop. Restored lamps,
 // a checkpoint and a previous row carried into guitar practice are silent.
 const practiceSounds = ["", "skillUp", "fullCombo", "excellent"] as const;

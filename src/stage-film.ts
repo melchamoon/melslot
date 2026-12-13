@@ -7,6 +7,7 @@ import { lastFrame } from "./scene-still.ts";
 import type { GameState } from "./engine/types.ts";
 import { asset } from "./files.ts";
 import { beat } from "./audio.ts";
+import { performanceRate } from "./bonus-track.ts";
 import { currentLegend } from "./engine/legend.ts";
 import { gameZone } from "./engine/zone.ts";
 import { showWagakki } from "./wagakki.ts";
@@ -123,7 +124,7 @@ export function stageFilm(s: GameState, busy: boolean) {
     if (view) clear();
     return;
   }
-  const rate = 500 / beat(s).ms;
+  const rate = performanceRate(beat(s).ms);
   if (next === view) {
     if (film && film.playbackRate !== rate) film.playbackRate = rate;
     return;

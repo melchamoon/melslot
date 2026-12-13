@@ -145,7 +145,8 @@ test("練習の寄り絵とタイトルは一度だけ。再開後と8G通過に
   await page.click("#lowerPanel");
   await expect(page.locator('.scene-cut[data-cut="next"]')).toHaveCount(1);
   await expect(card).toHaveCount(0);
-  await expect(badge).toContainText("次はギター！");
+  await expect(badge).toHaveText("練習続行！");
+  await expect(badge.locator("span")).toBeHidden();
   await expect(page.locator(".lcd")).toHaveCSS(
     "background-image",
     /frets[.]jpg/,

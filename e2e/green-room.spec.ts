@@ -8,7 +8,7 @@ import { expect, test } from "./fixtures.ts";
 const caption = ".lcd > .lyric";
 const room = 'main[data-location="green-room"]';
 const entering = '.scene-cut[data-cut="green-room"]';
-const title = "楽屋ステージ";
+const title = "楽屋";
 const first =
   /もうすぐ出番かな|あの拍手|ライトがこっちに|今の音、聞こえた|廊下で|足音がこっち|あたしのリフ|手、冷た|私の手|一本しかない|私の名前|誰か呼んだ|滑りそう|心臓|曲より速い|どうやって出す/;
 const reply =
@@ -54,6 +54,7 @@ async function conversation(page: Page, line: RegExp) {
   await expect(page.locator(room + ", #boost, " + entering)).toHaveCount(0);
   await expect(page.locator("#greenRoom")).toBeHidden();
   await expect(page.locator(".lcd")).not.toContainText(/高確|楽屋ステージ/);
+  await expect(page.locator("#stage")).not.toHaveText(title);
   return lyric.getAttribute("data-actor");
 }
 async function inRoom(page: Page) {

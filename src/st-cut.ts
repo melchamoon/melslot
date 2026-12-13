@@ -1,9 +1,11 @@
 import type { GameState } from "./engine/types.ts";
 import { $ } from "./dom.ts";
 import { asset } from "./files.ts";
-import { closeUpTime, storyShot, type CloseUp } from "./st-shot.ts";
+import { playFinalCut } from "./audio.ts";
+import { closeUpTime, storyShot, lastShot, type CloseUp } from "./st-shot.ts";
 import { storyLine, type StoryFrame } from "./st-story.ts";
 import "./styles/st-cut.css";
+import "./styles/st-last-cut.css";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const stills = new Map<CloseUp, HTMLImageElement>();
@@ -30,6 +32,7 @@ function prime() {
 
 let previous: GameState | undefined;
 let cue = "";
+let redPlayed = false;
 let shot: HTMLElement | undefined;
 function clear() {
   shot?.remove();
@@ -37,12 +40,46 @@ function clear() {
 }
 reduce.addEventListener("change", clear);
 document.addEventListener("visibilitychange", clear);
+$("panel").addEventListener("toggle", () => {
+  if ($("panel").open) clear();
+});
+
+function last(layer: HTMLElement, s: GameState, auto: boolean) {
+  const plan = lastShot(s, auto, reduce.matches);
+  if (!plan) return;
+  const cut = document.createElement("div");
+  cut.className = "st-last-cut";
+  cut.setAttribute("aria-hidden", "true");
+  cut.dataset.cut = plan.cut;
+  cut.dataset.face = plan.close;
+  cut.toggleAttribute("data-static", plan.still);
+  // Freeze the choice at contact. If an eye close-up has not decoded
+  // yet, crop the visible face rather than replacing it halfway through.
+  const desired = stills.get(plan.close)!;
+  const live = layer.querySelector<HTMLImageElement>(":scope > img.ready");
+  const fallback =
+    !desired.naturalWidth && live?.naturalWidth ? live : undefined;
+  cut.toggleAttribute("data-fallback", !!fallback);
+  cut.style.setProperty(
+    "--portrait",
+    'url("' + (fallback ?? desired).src + '")',
+  );
+  cut.innerHTML =
+    '<i class="last-streak"></i><i class="last-slice"></i><i class="last-spark"></i>';
+  cut.onanimationend = (event) => {
+    if (event.target === cut && shot === cut) clear();
+  };
+  shot = cut;
+  layer.append(cut);
+  playFinalCut(plan.cut);
+}
 
 export function directStory(
   layer: HTMLElement,
   s: GameState,
   frame: StoryFrame | undefined,
   aligning: boolean,
+  auto: boolean,
 ) {
   const local = s === previous;
   previous = s;
@@ -52,17 +89,30 @@ export function directStory(
     frame && !aligning ? [frame.story, frame.step, stops].join("/") : "";
   const advanced = moment !== cue;
   cue = moment;
-  if (
-    reduce.matches ||
-    document.hidden ||
-    $("panel").open ||
-    layer.closest("[data-calm]")
-  ) {
+  // The fourth exchange can cut across as many as three portraits. Tie a
+  // single accent to the first one actually seen, not to the red rim.
+  if (frame?.step !== 4 || !stops) redPlayed = false;
+  else if (!local) {
+    redPlayed = Array.from({ length: stops }, (_, n) => n + 1).some(
+      (n) => !!storyShot(frame, n)?.close,
+    );
+  }
+  if (document.hidden || $("panel").open || auto || s.moviesMode === "off") {
     clear();
     return;
   }
   if (s.hold?.story) prime();
-  if (!local || !frame || aligning) {
+  if (!local || !frame || aligning || frame.step === "suspense") {
+    clear();
+    return;
+  }
+  if (frame.step === "final") {
+    if (!advanced) return;
+    clear();
+    last(layer, s, auto);
+    return;
+  }
+  if (reduce.matches || layer.closest("[data-calm]")) {
     clear();
     return;
   }
@@ -93,4 +143,8 @@ export function directStory(
   };
   shot = cut;
   layer.append(cut);
+  if (!redPlayed && frame.step === 4 && cut.dataset.face) {
+    redPlayed = true;
+    playFinalCut("red");
+  }
 }

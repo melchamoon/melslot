@@ -282,7 +282,7 @@ test("本番復元で未精算の公園指定を外し、元の散歩と投入�
     { k: key, saved: s },
   );
   await page.reload();
-  await expect(page.locator("#stage")).toHaveText("夜の公園ステージ");
+  await expect(page.locator("#stage")).toHaveText("夜の公園");
   await expect(page.locator("#count")).toHaveText("1 G");
   await expect(page.locator(".spinning")).toHaveCount(0);
   await expect(page.locator("#coins")).toHaveText("494");

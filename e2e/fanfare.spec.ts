@@ -1,5 +1,10 @@
 import type { Page } from "@playwright/test";
-import { initial } from "../src/engine/game.ts";
+import {
+  initial,
+  start as beginGame,
+  stop as land,
+} from "../src/engine/game.ts";
+import type { GameState } from "../src/engine/types.ts";
 import { flowerUnlock } from "./reveal-times.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
@@ -93,14 +98,19 @@ async function stop(page: Page, order = "123") {
 async function prepare(
   page: Page,
   phase: "intro" | "main" | "st" | "upper" = "main",
-  options: { sound?: boolean; fx?: number; music?: number } = {},
+  options: {
+    sound?: boolean;
+    fx?: number;
+    music?: number;
+    state?: GameState;
+  } = {},
 ) {
   const now = Date.UTC(2026, 0, 1);
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 60000);
   await page.addInitScript(listen);
   const save = {
-    s: {
+    s: options.state ?? {
       ...initial(),
       ...(phase === "upper"
         ? {}
@@ -332,4 +342,54 @@ test("消音のまま開演した場合は、音を戻した時点でST曲だけ
   });
   await page.clock.runFor(6000);
   await heard(page, 0, 1);
+});
+
+test("前半STの残り35Gに戻るW終了時。BET・復元後のレバーで鳴り、リールはすぐ止められる", async ({
+  page,
+}) => {
+  const s: GameState = { ...initial(), mode: "rush", phase: "main", left: 36 };
+  function play(flag: "common" | "double") {
+    expect(beginGame(s, flag, () => 0.98)).toBe(true);
+    for (const reel of s.spin!.nav ?? [0, 1, 2])
+      expect(land(s, reel)).toBe(true);
+  }
+  play("double");
+  for (let i = 0; i < 14; i++) play("common");
+  expect(s.bonusResult?.kind).toBe("double");
+  expect(s.left).toBe(35);
+  s.manualBet = true;
+  await prepare(page, "main", { state: s });
+  await expect(page.locator("#bonusResult")).toBeVisible();
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "bet",
+  );
+  await lever(page);
+  await heard(page, 0, 0);
+  await page.reload();
+  await expect.poll(async () => (await read(page)).ready).toBe(true);
+  await expect(page.locator("#bonusResult")).toBeVisible();
+  await heard(page, 0, 0);
+  const t = await entry(page);
+  await expect(page.locator("#bonusResult")).toBeHidden();
+  await expect(page.locator("#encoreStart")).toHaveCount(0);
+  await expect(page.locator(".lcd > video[src*='encore']")).toBeVisible();
+  await stop(page, "1");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await stop(page, "23");
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await page.clock.runFor(startAt - 1);
+  await heard(page, 1, 0);
+  await page.clock.runFor(1);
+  expect(await playing(page, 1)).toMatchObject({
+    frames: live,
+    at: t + startAt,
+    offset: 0,
+  });
+  await page.clock.runFor(1000);
+  await heard(page, 1, 1);
+  await lever(page);
+  await lever(page);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await heard(page, 1, 1);
 });

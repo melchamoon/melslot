@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { observeTakes } from "./takes.ts";
 import {
   bonusUnlock,
   flowerLanding,
@@ -80,7 +81,7 @@ function listen() {
             ? "strike"
             : b.length === 308700
               ? "encore"
-              : b.length === 441000
+              : b.length === 441000 && window.takes.name(b) === "jackpot"
                 ? "jackpot"
                 : null;
         if (clip) {
@@ -139,6 +140,7 @@ async function stop(page: Page, keys = "213") {
 }
 
 test.beforeEach(async ({ page }) => {
+  await observeTakes(page);
   await page.addInitScript(listen);
   await page.goto("/");
 });

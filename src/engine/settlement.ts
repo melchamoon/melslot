@@ -435,7 +435,6 @@ export function settle(s: GameState, spin: Spin) {
       if (s.mode === "extra") return finishAT(s);
       if (s.since >= 101) s.returning = false;
       s.mode = "normal";
-      s.message = "リハーサルへ";
       s.retry = true;
       break;
     case "bonus":
@@ -448,8 +447,7 @@ export function settle(s: GameState, spin: Spin) {
         openGifts(s);
         s.mode = "rush";
         s.left = s.resume;
-        if (s.bonusType === "opening") s.message = "演奏スタート！";
-        else announce(s, "encore", "アンコール！");
+        if (s.bonusType !== "opening") announce(s, "encore", "アンコール！");
         advanceRush(s, spin.ticketDrive);
       }
       break;

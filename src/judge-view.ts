@@ -134,8 +134,9 @@ export function showJudge(s: GameState, turning: boolean) {
   }
   layer.dataset.step = frame.step;
   title.dataset.face = title.textContent = frame.title;
-  badge.hidden = !beat;
+  badge.hidden = !beat?.badge;
   badge.textContent = beat?.badge ?? "";
+  cue.hidden = !frame.cue;
   cue.textContent = frame.cue;
   drawSevens(frame);
   drawSteps(frame);

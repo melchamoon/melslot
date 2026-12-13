@@ -5,6 +5,7 @@ import { followFilm } from "./film-titles.ts";
 import type { Film } from "./film-titles.ts";
 export type { Film } from "./film-titles.ts";
 import type { Track } from "./tracks.ts";
+import type { Music } from "./zone-music.ts";
 import type { Action } from "./dom.ts";
 import type { Clip, GameState } from "./engine/types.ts";
 import { introClip } from "./intro-clip.ts";
@@ -101,7 +102,7 @@ const scores: Partial<Record<Film, MovieCues>> = {
 export function hasCaption(clip: Clip | "opening") {
   return scores[clip]?.some(([, key]) => isCaption(key)) ?? false;
 }
-function scoreMovie(cues: MovieCues) {
+function scoreMovie(cues: MovieCues, effects = true) {
   const caption =
     film === lcdFilm ? filmLine : document.getElementById("caption");
   const lines = cues.flatMap(([at, key]) =>
@@ -137,8 +138,9 @@ function scoreMovie(cues: MovieCues) {
       if (cue === "intro" || cue === "downbeat")
         cabinet.classList.remove("freeze");
       if (time - at >= 0.32) continue;
-      if (!isCaption(cue)) movieScore(cue);
-      else if (caption && !filmLine.hidden && next?.at === at && !film.paused)
+      if (!isCaption(cue)) {
+        if (effects) movieScore(cue);
+      } else if (caption && !filmLine.hidden && next?.at === at && !film.paused)
         playSample("dialogue");
     }
   };
@@ -158,24 +160,41 @@ export function resumeFilmScore() {
   if (finish && !document.hidden && !film.paused)
     film.onplaying?.(new Event("playing"));
 }
+// pause() can reject a pending play() after the tab has already resumed.
+// A late rejection belongs to that call, not the new run of the same film.
+let playRequest: Promise<void> | undefined;
+let stageTimer: ReturnType<typeof setTimeout> | undefined;
+function clearStageWait() {
+  if (stageTimer === undefined) return;
+  clearTimeout(stageTimer);
+  stageTimer = undefined;
+  film.removeAttribute("aria-busy");
+}
+function playVisibleFilm() {
+  if (stageTimer !== undefined) return;
+  const request = (playRequest = film.play());
+  request.catch(() => {
+    if (playRequest === request) endMovie();
+  });
+}
 export function filmVisibility() {
   if (!finish) return;
   if (document.hidden) {
     suspended = true;
+    playRequest = undefined;
     clearTimeout(watchdog);
     film.pause();
   } else if (suspended) {
-    const current = finish;
     suspended = false;
     watchdog = setTimeout(endMovie, 21000);
-    film.play().catch(() => {
-      if (finish === current && !suspended) endMovie();
-    });
+    playVisibleFilm();
   }
 }
 export function endMovie() {
   if (!finish) return;
   const done = finish;
+  clearStageWait();
+  playRequest = undefined;
   finish = null;
   duringSpin = false;
   stopSample("dialogue");
@@ -198,19 +217,28 @@ export function endMovie() {
   done();
 }
 interface Playback {
+  stageMusic?: Promise<AudioBuffer>;
+  score?: {
+    track: Music | null;
+    rate: number;
+    original: boolean;
+    tick: (at: number) => void;
+  };
   player?: HTMLVideoElement;
   explicit?: boolean;
   rolling?: boolean;
-  entrySound?: boolean;
+  entrySound?: "start" | "resume";
 }
 export function playMovie(
   clip: Film,
   done: Action,
   {
     player = lcdFilm,
+    score,
+    stageMusic,
     explicit = false,
     rolling = false,
-    entrySound = false,
+    entrySound,
   }: Playback = {},
 ) {
   if (!clip) return;
@@ -231,7 +259,8 @@ export function playMovie(
       };
   finish = current;
   duringSpin = rolling;
-  const track = filmTracks[clip];
+  let track = score ? score.track : filmTracks[clip];
+  const original = score?.original ?? true;
   // Keep the previous still visible while the player loads its first frame.
   film.dataset.waitingFrame = "";
   film.onplaying = () => {
@@ -239,22 +268,33 @@ export function playMovie(
     delete film.dataset.waitingFrame;
     if (track) syncFilmTrack(film, () => finish === current, track);
   };
-  premium = clip === "premium" || clip === "countdown";
-  if (premium) cabinet.classList.add("freeze");
+  const freeze = clip === "premium" || clip === "countdown";
+  premium = freeze && original;
+  if (freeze) cabinet.classList.add("freeze");
   if (
+    original &&
     !entrySound &&
     (awardForClip(clip) || (!track && !clip.startsWith("stage-")))
   )
     chime(clip);
   film.hidden = false;
+  film.defaultPlaybackRate = film.playbackRate = score?.rate ?? 1;
   film.src = asset("assets/" + clip + ".mp4");
   const cues = scores[clip];
+  const play = cues && scoreMovie(cues, original);
+  const follow =
+    score && clip === "session"
+      ? (time: number) => {
+          play?.(time);
+          score.tick(time);
+        }
+      : play;
   // A fresh ST title is already on the live reels. Only a mid-set return
   // or an explicit preview uses the original encore lettering.
   stopFollowing =
-    entrySound && clip === "encore"
+    entrySound === "start" && clip === "encore"
       ? null
-      : followFilm(film, clip, cues && scoreMovie(cues));
+      : followFilm(film, clip, follow);
   cabinet.classList.toggle(
     "rainbow",
     player === lcdFilm &&
@@ -272,13 +312,27 @@ export function playMovie(
     endMovie,
     clip === "opening" || clip === "finale"
       ? 21000
-      : premium || track
+      : premium || track || score
         ? 14500
         : 8000,
   );
-  film.play().catch(() => {
-    if (finish === current && !suspended) endMovie();
-  });
+  if (!stageMusic) return playVisibleFilm();
+
+  // Each debug stage lasts just eight beats. Decode its full-length song
+  // alongside the video and start both from zero. A late decode cannot
+  // wake up a skipped clip, or join a preview that fell back to silence.
+  film.setAttribute("aria-busy", "true");
+  const begin = (ready: boolean) => {
+    if (finish !== current || stageTimer === undefined) return;
+    clearStageWait();
+    if (!ready) track = null;
+    if (!suspended) playVisibleFilm();
+  };
+  stageTimer = setTimeout(() => begin(false), 6000);
+  stageMusic.then(
+    () => begin(true),
+    () => begin(false),
+  );
 }
 
 // Only a newly accepted lever can start this film. Reloading mid-roll
@@ -287,7 +341,7 @@ export function playPracticeIntro(
   s: GameState,
   previous: Clip | "",
   onEnd: Action,
-  entrySound = false,
+  entrySound?: Playback["entrySound"],
 ) {
   const clip = introClip(s, previous);
   if (!clip) return false;

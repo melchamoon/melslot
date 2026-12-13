@@ -2,7 +2,7 @@
 
 from array import array
 
-from banks import CHANNELS, PUBLIC, RATE, ZONES, bonus, decode, effects, zone
+from banks import CHANNELS, PUBLIC, RATE, STAGE, ZONES, bonus, decode, effects, zone
 
 # Broadcast mix levels are applied once to each full-band source. The score
 # bank's gains apply to interactive play; here the dialogue needs more space.
@@ -62,6 +62,29 @@ def blue_additions(segment, recording, cues):
             notes[first + 3]["cap"] = draws[index + 1]["lever"] - finish + 0.025
 
 
+def seven_landings(segment, recording, cues):
+    """An accepted lever starts exactly one approach. A real landing replaces it."""
+    marks = [e for e in recording.get("evidence", []) if e["kind"] == "seven-landing"]
+    accents = [e for e in cues if e.get("trigger") == "seven-landing"]
+    if sorted(e["time"] for e in marks) != sorted(e["time"] for e in accents):
+        raise ValueError(f"{segment}: seven accents do not match the captured landings")
+    for mark in marks:
+        lever, hit = mark["lever"], mark["time"]
+        expected = {"bonus": "reveal", "double": "reveal", "blue": "mechanism"}[mark["result"]]
+        approach = [e for e in cues if e["time"] == lever and e["key"] in ("reveal", "mechanism")]
+        if (len(approach) != 1 or approach[0]["key"] != expected or
+                abs(approach[0].get("cap", 0) - (hit - lever + 0.025)) > 0.00001):
+            raise ValueError(f"{segment}: wrong seven approach at {lever}")
+        accent = next(e for e in accents if e["time"] == hit)
+        if accent["key"] != "jackpotHit" or not any(e["time"] == hit and e["key"] == "reelStop" for e in cues):
+            raise ValueError(f"{segment}: seven accent without a matching reel stop at {hit}")
+        if sum(e["key"] in ("rise", "jackpotHit") and abs(e["time"] - hit) < 0.005 for e in cues) != 1:
+            raise ValueError(f"{segment}: duplicated seven accent at {hit}")
+        following = next((row["lever"] for row in recording["draws"] if row["lever"] > hit), None)
+        if following is not None:
+            accent["cap"] = following - hit + 0.025
+
+
 def draw_cues(segment, recording):
     """Supplement captured events with sounds caused by the final stop."""
     cues = [cue.copy() for cue in recording["effects"]]
@@ -82,6 +105,7 @@ def draw_cues(segment, recording):
             if until <= time:
                 raise ValueError(f"{segment}: overlapping turns at {time}")
             event["cap"] = until - time + 0.025
+        return event
 
     for i, row in enumerate(draws):
         at = row["time"]
@@ -107,24 +131,37 @@ def draw_cues(segment, recording):
             if accent >= at:
                 raise ValueError(f"{segment}: story beat outside its game")
             emit("session", accent, "story-start" if starting else "story-progress", following)
+        closing = row.get("storyEnd")
+        if closing is not None:
+            lever = row["lever"]
+            stops = sorted(e["time"] for e in cues if e["key"] == "reelStop" and lever < e["time"] <= at)
+            if closing["key"] != "buildUp" or len(stops) != 3 or stops[0] != closing["first"] or stops[-1] != at:
+                raise ValueError(f"{segment}: ST ending without a valid first stop at {at}")
+            first = stops[0]
+            cut = closing["cut"]
+            emit(closing["key"], lever, "story-final", following if cut == "none" else first)
+            note = closing.get("note")
+            if cut == "none" and note is None:
+                continue
+            expected = {"normal": "impact", "red": "hotCut"}
+            if cut not in expected or note != expected[cut]:
+                raise ValueError(f"{segment}: unexpected ST ending cut at {first}")
+            emit(note, first, "story-cut-" + cut, following)
     for entry in recording["chapters"]:
         if entry["name"] == "LIVE JUDGE・運命の1ゲーム":
             emit("rise", entry["time"], "judge-entry")
     for light in recording["guides"]:
         if light["kind"] in ("silver", "cyan"):
             emit("rise", light["landed"], "session-triple")
-    # A captured landing must have exactly one stronger accent on the
-    # reel-stop sample. Alignment is by wall time, never a rounded frame.
-    accents = [e for e in cues if e.get("trigger") == "seven-landing"]
-    landings = [e["time"] for e in recording.get("evidence", []) if e["kind"] == "seven-landing"]
-    if "evidence" in recording and sorted(landings) != sorted(e["time"] for e in accents):
-        raise ValueError(f"{segment}: seven accents do not match the captured landings")
-    for event in accents:
-        when = event["time"]
-        if event["key"] != "rise" or not any(e["time"] == when and e["key"] == "reelStop" for e in cues):
-            raise ValueError(f"{segment}: seven accent without a matching reel stop at {when}")
-        if sum(e["key"] == "rise" and abs(e["time"] - when) < 0.005 for e in cues) != 1:
-            raise ValueError(f"{segment}: duplicated seven accent at {when}")
+    seven_landings(segment, recording, cues)
+    for shot in recording.get("evidence", []):
+        if shot["kind"] != "hot-cut":
+            continue
+        source, at = shot["source"], shot["time"]
+        if source not in ("practice", "story", "session", "park"):
+            raise ValueError(f"{segment}: unknown red portrait at {at}")
+        following = next((row["lever"] for row in draws if row["lever"] > at), None)
+        emit("hotCut", at, "portrait-" + source, following)
     blue_additions(segment, recording, cues)
     if len(cues) != len({(e["time"], e["key"]) for e in cues}):
         raise ValueError(f"{segment}: duplicate sound cues")
@@ -154,9 +191,13 @@ def timeline(segment, recording, duration):
             if name in ("result", "jackpot"):
                 end, fade = at, 0.035 if name == "result" else 0.08
                 break
-            if (key == "reveal" and name == "reelStop") or (key != "reelStop" and name == key):
-                # Repeated additions start immediately. The old skillUp
-                # fades from that instant, as it does in cabinetPlayer.
+            # One foreground voice, matching src/samples.ts. A new cut
+            # replaces the build-up or preceding portrait, never the stops.
+            if ((key in STAGE and name in STAGE) or (key == "hotCut" and name == "freeze")
+                    or (key == "reveal" and name == "reelStop")):
+                end, fade = at + 0.025, 0.025
+                break
+            if key != "reelStop" and name == key:
                 end = at + 0.025 if event.get("trigger") == "blue-add" else at
                 fade = 0.025
                 break
@@ -259,8 +300,6 @@ def mix(frames, fps, tracks, events):
         tail = max(1, min(size, round(event["fade"] * RATE) * CHANNELS))
         # Web Audio leaves extra headroom. The complete mix is limited at mux time.
         gain *= 1.72
-        if event.get("trigger") == "seven-landing":
-            gain *= 1.5
         for i, sample in enumerate(memoryview(clip)[:size]):
             output[start + i] += sample * gain * (1 if i < size - tail else (size - i) / tail)
     return output

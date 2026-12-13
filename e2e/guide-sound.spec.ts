@@ -2,6 +2,7 @@ import { bonusLanding, bonusUnlock, plateEnd } from "./reveal-times.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, openDebug } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
 declare global {
   interface Window {
@@ -47,84 +48,120 @@ async function preview(page: Page) {
   await page.click("#previewGuide");
 }
 test.beforeEach(async ({ page }) => {
+  await observeTakes(page);
   await page.addInitScript(observeGuide);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
 });
 
-test("初回プレビューで3秒の音を1回だけ開始。再選択・停止・自然終了で残さない", async ({
+async function jackpots(page: Page) {
+  const records = (await playLog(page)).filter((x) => x.key === "jackpot");
+  for (const take of records) {
+    expect(take.gain).toBeCloseTo(0.14, 5);
+    expect(take.offset).toBe(0);
+  }
+  expect(await read(page)).toEqual({ active: 0, started: 0, muted: true });
+  return records;
+}
+
+async function fixedClock(page: Page) {
+  const epoch = Date.UTC(2026, 1, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60000);
+  await page.reload();
+  await readyTakes(page);
+}
+
+test("画面と同時に大当り音を1回だけ開始。再選択・停止・3秒経過でプレビューだけをフェード", async ({
   page,
 }) => {
+  await fixedClock(page);
+  const at = await page.evaluate(() => performance.now());
   await preview(page);
   await expect(page.locator(plate)).toHaveCount(1);
-  const first = await read(page);
-  expect(first.muted).toBe(true);
-  expect(first.active).toBeGreaterThan(2);
-  expect(first.started).toBe(first.active);
+  expect(await jackpots(page)).toEqual([expect.objectContaining({ at })]);
+  await page.clock.runFor(150);
   await preview(page);
   await expect(page.locator(plate)).toHaveCount(1);
-  expect(await read(page)).toEqual({ ...first, started: first.started * 2 });
+  const again = await jackpots(page);
+  expect(again).toHaveLength(2);
+  expect(again[0].stop).toBe(at + 150);
+  expect(again[1].at).toBe(at + 150);
+  expect(again[1].stop).toBeUndefined();
   await openDebug(page, "films");
   await page.click("#endPreview");
   await expect(page.locator(plate)).toHaveCount(0);
-  expect((await read(page)).active).toBe(0);
+  expect((await jackpots(page))[1].stop).toBe(at + 150);
   await preview(page);
+  await page.clock.runFor(plateEnd - 1);
   await expect(page.locator(plate)).toHaveCount(1);
+  expect((await jackpots(page))[2].stop).toBeUndefined();
+  await page.clock.runFor(1);
   await expect(page.locator(plate)).toHaveCount(0);
   await expect(page.locator("#endPreview")).toBeDisabled();
-  expect(await read(page)).toEqual({
-    ...first,
-    active: 0,
-    started: first.started * 3,
-  });
+  const log = await jackpots(page);
+  expect(log).toHaveLength(3);
+  expect(log[2].stop).toBe(log[2].at + plateEnd);
+  for (const take of log) {
+    expect(take.fade).toBeGreaterThan(0);
+    expect(take.fade).toBeLessThan(0.05);
+  }
+});
+
+test("動画への切り替えでプレビューを終了し、旧タイマーから再生しない", async ({
+  page,
+}) => {
+  await fixedClock(page);
+  await preview(page);
+  await openDebug(page, "films");
+  await page.click('[data-preview="session"]');
+  await expect(page.locator(plate)).toHaveCount(0);
+  expect((await jackpots(page))[0].stop).toBeDefined();
+  await page.clock.runFor(plateEnd + 100);
+  expect(await jackpots(page)).toHaveLength(1);
 });
 
 test("ミュート後の再開・SE音量ゼロ・動き抑制・リロードで導光板の音を残さない", async ({
   page,
 }) => {
+  await readyTakes(page);
   await preview(page);
-  const first = await read(page);
-  expect(first.active).toBeGreaterThan(2);
+  expect(await jackpots(page)).toHaveLength(1);
   await page.click("#sound");
-  expect((await read(page)).active).toBe(0);
+  expect((await jackpots(page))[0].fade).toBe(0);
   await preview(page);
   await expect(page.locator(plate)).toHaveCount(1);
   await page.click("#sound");
-  expect(await read(page)).toEqual({ ...first, active: 0 });
+  expect(await jackpots(page)).toHaveLength(1);
   await page.click("#menu");
   await expect(page.locator(plate)).toHaveCount(0);
   await page.fill("#fx", "0");
   await page.click("#ok");
   await preview(page);
   await expect(page.locator(plate)).toHaveCount(1);
-  expect(await read(page)).toEqual({ ...first, active: 0 });
+  expect(await jackpots(page)).toHaveLength(1);
   await page.click("#menu");
   await page.fill("#fx", "65");
   await page.click("#ok");
   await preview(page);
-  expect((await read(page)).active).toBe(first.active);
+  expect(await jackpots(page)).toHaveLength(2);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(plate)).toHaveCount(0);
+  expect((await jackpots(page))[1].stop).toBeDefined();
   await preview(page);
-  expect(await read(page)).toEqual({
-    ...first,
-    active: 0,
-    started: first.started * 2,
-  });
+  expect(await jackpots(page)).toHaveLength(2);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await preview(page);
   await page.reload();
+  await readyTakes(page);
   await expect(page.locator(plate)).toHaveCount(0);
-  expect(await read(page)).toEqual({ active: 0, started: 0, muted: true });
+  expect(await jackpots(page)).toHaveLength(0);
 });
 
 test("セッション最終ゲームの虹色導光板は専用音と合成音を重ねず、再入力でも合成音を始めない", async ({
   page,
 }) => {
-  const epoch = Date.UTC(2026, 1, 1);
-  await page.clock.install({ time: epoch });
-  await page.clock.pauseAt(epoch + 60000);
-  await page.reload();
+  await fixedClock(page);
   await forceDetails(page, "high", {
     game: "8",
     role: "bell",
@@ -140,6 +177,9 @@ test("セッション最終ゲームの虹色導光板は専用音と合成音�
   expect((await read(page)).started).toBe(0);
   await page.click("#lowerPanel");
   await expect(page.locator(plate)).toHaveAttribute("data-tone", "rainbow");
+  const fanfare = await jackpots(page);
+  expect(fanfare).toHaveLength(1);
+  expect(fanfare[0].stop).toBeUndefined();
   const silent = { active: 0, started: 0, muted: true };
   expect(await read(page)).toEqual(silent);
   await page.keyboard.press("Space");
@@ -158,5 +198,6 @@ test("セッション最終ゲームの虹色導光板は専用音と合成音�
   await expect(page.locator("#awardArt[data-confirmed]")).toBeHidden();
   await page.clock.runFor(1);
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  expect(await jackpots(page)).toEqual(fanfare);
   expect(await read(page)).toEqual(silent);
 });

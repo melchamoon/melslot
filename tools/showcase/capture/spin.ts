@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
+import { closingStill } from "./cut-witness.ts";
 import { blueGains } from "./blue-gains.ts";
-import { storyAccent } from "../../../src/st-story.ts";
 import { displayedScene } from "../../../src/scene-view.ts";
+import { storyAccent } from "../../../src/st-story.ts";
+import { lastShot } from "../../../src/st-shot.ts";
+import { cutSounds } from "../../../src/sample-bank.ts";
 import {
+  finalLeverCue,
   practiceCue,
   payoutCue,
   victoryCue,
 } from "../../../src/engine/signal.ts";
-import { leverAccent } from "../../../src/reveal-timing.ts";
+import { leverAccent, startsSet } from "../../../src/reveal-timing.ts";
 import {
   proof,
   vow,
@@ -63,7 +67,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       active.spin && active.spin.stopped.length === 0,
       "No accepted lever: " + flag,
     );
-    const keyAudio = leverAccent(active);
+    const keyAudio = leverAccent(active, previous.bonusResult);
     const hit = (sound: string, time: number, cap?: number) =>
       effects.push({ key: sound, time, cap });
     if (keyAudio) hit(keyAudio, lever);
@@ -96,7 +100,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       !!previous.amountResult;
     const trackIntro =
       ["duo", "guitar"].includes(previous.lastClip) && previous.cue?.left === 3;
-    if (keyAudio === "stEntry" && !upperReturn) {
+    if (keyAudio === "stEntry" && !upperReturn && startsSet(active)) {
       const names = {
         intro: "初回ST 20G",
         main: "前半ST 50G",
@@ -274,6 +278,9 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     }
     await proof(page, opts.proof, 0, evidence);
     if (opts.ending) await closingBeat(page, opts.ending, 0, evidence);
+    const lastBeat = finalLeverCue(active);
+    const lastPicture = lastBeat ? await closingStill(page, active) : null;
+    let storyEnd;
     let settled = 0;
     for (let i = 0; i < 3; i++) {
       const button =
@@ -282,6 +289,24 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
           : ".stops button:nth-child(" + (nav[i] + 1) + ")";
       settled = await tap(button, 0);
       hit("reelStop", settled);
+      if (lastBeat && i === 0) {
+        // Read the first accepted stop, even for right- or centre-first play.
+        // Record the same mix as the game only if the cut actually appeared.
+        const plan = lastShot(await snapshot(), false, false);
+        const cut = await page.evaluate(
+          () =>
+            document.querySelector<HTMLElement>("#stStory > .st-last-cut")
+              ?.dataset.cut,
+        );
+        assert.equal(cut, plan?.cut, "ST first-stop cut and sound disagree");
+        storyEnd = {
+          ...lastPicture,
+          key: lastBeat,
+          first: settled,
+          cut: plan?.cut ?? "none",
+          note: plan && cutSounds[plan.cut],
+        };
+      }
       if (i === 1 && spin.lock === 3 && spin.session?.reveal !== "revive")
         hit("freeze", settled);
       if (i < 2) {
@@ -322,6 +347,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       practice,
       victory,
       storyBeat,
+      storyEnd,
       common: spin.common,
       phase: active.phase,
       left: active.left,
@@ -475,27 +501,14 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     }
     await wait(end);
     if (opts.ending === "last") {
-      // Finish on the same result, now looking directly at the illustration
-      // through the cabinet's own picture control. Do not synthesize a still.
-      const result = evidence.at(-1)!;
-      assert.equal(result.kind, "live-result");
-      const toggle = page.locator("#tourToggle");
-      assert.equal(await toggle.textContent(), "絵を見る");
-      result.pictureAt = await tap("#tourToggle");
-      await page
-        .locator("#recap[data-picture] #tourStill img[data-ready]")
-        .waitFor({
-          state: "visible",
-          timeout: 1600,
-        });
-      assert.equal(await toggle.textContent(), "結果へ");
-      assert(!(await page.locator("#tourName").isVisible()));
-      assert.deepEqual(
-        await snapshot(),
-        s,
-        "The picture must not advance the game",
-      );
+      // Let the ending breathe without tapping or hiding the result.
+      assert.equal(evidence.at(-1)?.kind, "live-result");
       await wait(1570);
+      const card = page.locator("#recap");
+      assert(await card.locator("#tourStill img[data-ready]").isVisible());
+      assert(await card.locator("#tourName").isVisible());
+      assert(await card.locator("#tourValue").isVisible());
+      assert.deepEqual(await snapshot(), s, "The result must stay on screen");
     }
     return s;
   };

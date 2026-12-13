@@ -8,7 +8,7 @@ import type {
   Instrument,
 } from "../src/engine/types.ts";
 import { beforeSettlement, holdScene } from "../src/scene-view.ts";
-import { storyShot } from "../src/st-shot.ts";
+import { lastShot, storyShot } from "../src/st-shot.ts";
 import { storyFrame, storyLine } from "../src/st-story.ts";
 
 const stories = ["count", "answer", "unison"] as const;
@@ -47,7 +47,8 @@ function run(
       const frame = storyFrame(s, false);
       assert(frame);
       const shot = storyShot(frame, n);
-      assert(shot);
+      if (turn === total) assert.equal(shot, undefined);
+      else assert(shot);
       assert.equal(frame.level, Math.min(total - 1, turn));
       const line = storyLine(s);
       if (turn === total && n === 3) {
@@ -60,7 +61,7 @@ function run(
           line.text,
           /チャンス|期待度|ボーナス|確定|成功|失敗|[0-9]/u,
         );
-        if (shot.close && shot.close !== "duo")
+        if (shot?.close && shot.close !== "duo")
           assert.equal(shot.close, line.speaker === "N" ? "string" : "drum");
       }
       shots.push({ shot, line });
@@ -89,8 +90,8 @@ for (const story of stories) {
             guitar.map((c) => c.line),
           );
           assert.equal(
-            drum.filter((c) => c.shot.close).length,
-            total * { count: 1, answer: 2, unison: 3 }[story],
+            drum.filter((c) => c.shot?.close).length,
+            (total - 1) * { count: 1, answer: 2, unison: 3 }[story],
           );
         }
       }
@@ -116,4 +117,49 @@ await test("停電は光の波、アドリブは切り返し、ユニゾンは�
     assert.equal(storyShot({ story, step: "suspense" }, 0), undefined);
     assert.equal(storyShot({ story, step: "final" }, 3), undefined);
   }
+});
+
+await test("決着の差し込みは有効な第1停止だけ。赤で外れ、差し込みなしで成功も可能", () => {
+  for (const story of stories)
+    for (const cut of ["none", "normal", "red"] as const)
+      for (const first of [0, 1, 2]) {
+        const s = initial();
+        s.mode = "rush";
+        s.phase = "main";
+        s.left = 6;
+        s.hold = {
+          cut,
+          story,
+          total: 4,
+          left: 1,
+          part: -1,
+          prize: "",
+          pending: true,
+          ...(cut === "none" ? { right: { floor: "bonus" } } : {}),
+        };
+        assert(start(s, "miss", () => 0.98));
+        assert.equal(lastShot(s, false, false), undefined);
+        assert(stop(s, first));
+        const shot = lastShot(s, false, false);
+        if (cut === "none") assert.equal(shot, undefined);
+        else {
+          assert.equal(shot?.cut, cut);
+          assert.equal(shot?.still, false);
+          assert.equal(
+            lastShot({ ...s, moviesMode: "major" }, false, false)?.still,
+            true,
+          );
+          assert.equal(lastShot(s, false, true)?.still, true);
+        }
+        assert.equal(lastShot(s, true, false), undefined);
+        assert.equal(
+          lastShot({ ...s, moviesMode: "off" }, false, false),
+          undefined,
+        );
+        assert(stop(s, (first + 1) % 3));
+        assert.equal(lastShot(s, false, false), undefined);
+        assert(stop(s, (first + 2) % 3));
+        assert.equal(lastShot(s, false, false), undefined);
+        assert.equal(s.verdict?.won, cut === "none");
+      }
 });

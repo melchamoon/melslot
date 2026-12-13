@@ -56,9 +56,6 @@
       opacity: 0;
       animation: tour-spotlight 1280ms ease-out;
     }
-    &[data-picture] #tourStill::after {
-      visibility: hidden;
-    }
   }
 }
 @keyframes tour-camera {

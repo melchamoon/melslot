@@ -1,0 +1,156 @@
+import { readFile } from "node:fs/promises";
+import type { Page } from "@playwright/test";
+import { readBank, cues, type Cue } from "../src/sample-bank.ts";
+import { expect } from "./fixtures.ts";
+
+// Several effects are 4, 6 or 10 seconds of stereo PCM. Duration, encoded
+// size and gain cannot distinguish them. Pick a discriminating word from
+// the checked-in bank once per worker. No source WAVs or private paths.
+type Catalog = Record<number, { at: number; keys: Record<number, Cue> }>;
+async function catalog() {
+  const raw = await readFile("assets/cabinet.sfx");
+  const bank = await readBank(
+    Uint8Array.from(raw).buffer,
+    async (data) => new DataView(data),
+    (pcm) => pcm,
+  );
+  if (bank.size !== cues.length)
+    throw Error("The test sound bank is incomplete");
+  const groups = new Map<number, [Cue, DataView][]>();
+  for (const [key, { buffer }] of bank) {
+    if (key === "reelStop") continue;
+    const group = groups.get(buffer.byteLength) ?? [];
+    group.push([key, buffer]);
+    groups.set(buffer.byteLength, group);
+  }
+  const result: Catalog = {};
+  for (const [size, group] of groups) {
+    let at = 44;
+    for (; at + 4 <= size; at += 4) {
+      const keys: Record<number, Cue> = {};
+      for (const [key, buffer] of group) keys[buffer.getUint32(at)] = key;
+      if (Object.keys(keys).length === group.length) {
+        result[size] = { at, keys };
+        break;
+      }
+    }
+    if (!result[size])
+      throw Error("Cannot distinguish the " + size + " byte effects");
+  }
+  return result;
+}
+
+interface Take {
+  key: Cue;
+  at: number;
+  gain: number;
+  offset: number;
+  stop?: number;
+  fade?: number;
+}
+interface Trace {
+  name: (data: AudioBuffer | null) => Cue | undefined;
+  decoded: Partial<
+    Record<Cue, { seconds: number; channels: number; rate: number }>
+  >;
+  played: Take[];
+  muted: boolean;
+}
+declare global {
+  interface Window {
+    takes: Trace;
+  }
+}
+
+function observe(signatures: Catalog) {
+  const known = new WeakMap<AudioBuffer, Cue>();
+  const trace: Trace = (window.takes = {
+    name(data) {
+      if (
+        data?.length === 88200 &&
+        data.sampleRate === 44100 &&
+        data.numberOfChannels === 2
+      )
+        return "reelStop";
+      return data ? known.get(data) : undefined;
+    },
+    decoded: {},
+    played: [],
+    muted: true,
+  });
+  const decoder = OfflineAudioContext.prototype;
+  decoder.decodeAudioData = new Proxy(Reflect.get(decoder, "decodeAudioData"), {
+    apply(fn, ctx: OfflineAudioContext, args: [ArrayBuffer]) {
+      const profile = signatures[args[0].byteLength];
+      const key = profile?.keys[new DataView(args[0]).getUint32(profile.at)];
+      const decoded: Promise<AudioBuffer> = Reflect.apply(fn, ctx, args);
+      if (!key) return decoded;
+      return decoded.then((b) => {
+        known.set(b, key);
+        trace.decoded[key] = {
+          seconds: b.duration,
+          channels: b.numberOfChannels,
+          rate: b.sampleRate,
+        };
+        return b;
+      });
+    },
+  });
+  const bus = new WeakMap<AudioBufferSourceNode, GainNode>();
+  const active = new WeakMap<AudioBufferSourceNode, Take>();
+  const nodes = AudioBufferSourceNode.prototype;
+  nodes.connect = new Proxy(Reflect.get(nodes, "connect"), {
+    apply(fn, node: AudioBufferSourceNode, args: [AudioNode]) {
+      if (args[0] instanceof GainNode) bus.set(node, args[0]);
+      return Reflect.apply(fn, node, args);
+    },
+  });
+  nodes.start = new Proxy(Reflect.get(nodes, "start"), {
+    apply(fn, node: AudioBufferSourceNode, args: number[]) {
+      const key = trace.name(node.buffer);
+      if (key && !node.loop) {
+        const dest = node.context.destination;
+        trace.muted &&= dest instanceof GainNode && dest.gain.value === 0;
+        const delay = Math.max(0, (args[0] ?? 0) - node.context.currentTime);
+        const start: Take = {
+          key,
+          at: performance.now() + delay * 1000,
+          gain: bus.get(node)?.gain.value ?? 0,
+          offset: args[1] ?? 0,
+        };
+        active.set(node, start);
+        trace.played.push(start);
+      }
+      return Reflect.apply(fn, node, args);
+    },
+  });
+  nodes.stop = new Proxy(Reflect.get(nodes, "stop"), {
+    apply(fn, node: AudioBufferSourceNode, args: number[]) {
+      const take = active.get(node);
+      if (take) {
+        take.stop = performance.now();
+        take.fade = Math.max(0, (args[0] ?? 0) - node.context.currentTime);
+      }
+      return Reflect.apply(fn, node, args);
+    },
+  });
+}
+
+let lookup: Promise<Catalog> | undefined;
+export async function observeTakes(page: Page) {
+  lookup ??= catalog();
+  await page.addInitScript(observe, await lookup);
+}
+export async function readyTakes(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => Object.keys(window.takes.decoded).sort()))
+    .toEqual(cues.filter((key) => key !== "reelStop").sort());
+}
+export async function playLog(page: Page) {
+  const log = await page.evaluate(() => ({
+    muted: window.takes.muted,
+    plays: window.takes.played,
+  }));
+  expect(log.muted).toBe(true);
+  return log.plays;
+}

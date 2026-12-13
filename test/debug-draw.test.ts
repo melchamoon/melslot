@@ -8,6 +8,7 @@ import { initial, stop } from "../src/engine/game.ts";
 import { flags } from "../src/engine/rules.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { level } from "../src/engine/rush.ts";
+import { finalCut, storyLevel, validStory } from "../src/engine/hold-story.ts";
 import type { DebugPreferences } from "../src/debug/preferences.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 
@@ -406,3 +407,163 @@ for (const [phase, left] of [
     },
   );
 }
+
+await test("STの最終色から総G数を選び、各区間の最終レバーまで当落と色を変えない", () => {
+  for (const phase of ["intro", "main", "st"]) {
+    for (const peak of [1, 2, 3, 4, 5]) {
+      for (const hold of ["judge", ""]) {
+        if (!hold && peak === 5) continue;
+        const s = setup("hold", {
+          phase,
+          hold,
+          story: "answer",
+          holdPeak: String(peak),
+        });
+        const total = Math.min(5, peak + 1);
+        assert.equal(s.hold?.peak, peak);
+        assert.equal(s.hold?.total, total);
+        assert.equal(s.hold?.story, "answer");
+        assert.equal(s.hold?.guaranteed, undefined);
+        assert(s.hold && validStory(s.hold));
+        const debug = debugPreferences();
+        for (let beat = 1; beat <= total; beat++) {
+          assert(startDebug(s, debug, () => 0.98));
+          assert.equal(storyLevel(s), beat === total ? peak : beat);
+          complete(s, debug);
+        }
+        assert.equal(s.verdict?.won, !!hold);
+      }
+    }
+  }
+});
+
+await test("虹は成功だけ、Vは強の虹だけ。色を過ぎる長さの予約は補正する", () => {
+  for (const peak of [1, 2, 3, 4, 5]) {
+    const { plan, fields } = describe("hold", {
+      hold: "judge",
+      holdPeak: String(peak),
+      holdTotal: "5",
+      holdLeft: "5",
+    });
+    assert(plan?.zone === "at" && plan.hold);
+    const total = Math.min(5, peak + 1);
+    assert.equal(plan.hold.total, total);
+    assert.equal(plan.hold.left, total);
+    assert.deepEqual(
+      fields.find((f) => f.id === "holdTotal")?.options?.map(([n]) => n),
+      ["auto", ...[2, 3, 4, 5].filter((n) => n <= total)],
+    );
+  }
+  const fail = describe("hold", { hold: "", holdPeak: "5", holdV: "on" });
+  assert.equal(fail.data.holdPeak, "auto");
+  assert.equal(fail.data.holdV, undefined);
+  const win = setup("hold", {
+    holdV: "on",
+    holdPeak: "1",
+    holdTotal: "3",
+    holdLeft: "1",
+  });
+  assert.equal(win.hold?.guaranteed, true);
+  assert.equal(win.hold?.peak, 5);
+  assert.equal(win.hold?.story, "unison");
+  assert.equal(win.hold?.left, 1);
+  assert.equal(win.hold?.total, 3);
+});
+
+await test("旧予約の5Gは赤のまま。保存した失敗設定に虹や無効値が混ざれば適用しない", () => {
+  for (const flag of ["hold", "at", "top"] as const) {
+    const prefs = queued(flag, {
+      phase: "main",
+      hold: "",
+      holdTotal: "5",
+      holdLeft: "1",
+    });
+    assert(prefs.details);
+    delete prefs.details.holdPeak;
+    delete prefs.details.holdCut;
+    const first = restored(initial(), prefs);
+    assert.equal(first.debug.details?.holdPeak, "auto");
+    assert.equal(first.debug.details?.holdCut, "auto");
+    assert(startDebug(first.s, first.debug, () => 0.98));
+    assert(first.debug.inFlight);
+    delete first.debug.inFlight.details.holdPeak;
+    delete first.debug.inFlight.details.holdCut;
+    const resumed = restored(first.s, first.debug);
+    complete(resumed.s, resumed.debug);
+    assert.equal(resumed.s.hold?.left, 1);
+    assert(startDebug(resumed.s, resumed.debug, () => 0.98));
+    assert.equal(storyLevel(resumed.s), 4);
+    for (const invalid of ["5", "0", "3", "999", ""]) {
+      const details: Record<string, string> = {
+        ...prefs.details,
+        holdPeak: invalid,
+      };
+      const debug: DebugPreferences = {
+        ...prefs,
+        details,
+        inFlight: { flag, details },
+      };
+      assert.equal(debugPreferences({ debug }).details, undefined);
+      assert.equal(debugPreferences({ debug }).inFlight, undefined);
+    }
+  }
+});
+
+await test("最終Gへ直接進んでも指定色は判定レバーまで伏せ、従来の5G成功・失敗は赤を維持", () => {
+  for (const flag of ["at", "top", "hold"] as const) {
+    for (const hold of ["judge", "double", "episode", "blue", ""]) {
+      for (const holdPeak of ["auto", "4", "5"]) {
+        if (!hold && holdPeak === "5") continue;
+        const total = holdPeak === "auto" ? 5 : 3;
+        const s = setup(flag, {
+          phase: "main",
+          story: "count",
+          hold,
+          holdPeak,
+          holdTotal: String(total),
+          holdLeft: "1",
+        });
+        assert.equal(storyLevel(s), total - 1);
+        const debug = debugPreferences();
+        assert(startDebug(s, debug, () => 0.98));
+        assert.equal(storyLevel(s), holdPeak === "5" ? 5 : 4);
+        assert(stop(s, 1));
+        const resumed = restored(s, debug);
+        assert.equal(storyLevel(resumed.s), holdPeak === "5" ? 5 : 4);
+        complete(resumed.s, resumed.debug);
+        assert.equal(resumed.s.verdict?.won, !!hold);
+      }
+    }
+  }
+});
+
+await test("最終カットインは当落やVに依存せず指定でき、途中復帰で変わらない", () => {
+  for (const cut of ["none", "normal", "red"] as const) {
+    for (const hold of ["", "judge"]) {
+      for (const holdV of hold ? ["off", "on"] : ["off"]) {
+        const s = setup("hold", {
+          hold,
+          holdV,
+          holdPeak: "3",
+          holdCut: cut,
+          holdTotal: "2",
+          holdLeft: "1",
+        });
+        assert.equal(s.hold?.cut, cut);
+        const prefs = debugPreferences();
+        assert(startDebug(s, prefs, () => 0.98));
+        assert.equal(finalCut(s), cut);
+        assert.equal(storyLevel(s), holdV === "on" ? 5 : 3);
+        assert(stop(s, 2));
+        const resumed = restored(s, prefs);
+        assert.equal(finalCut(resumed.s), cut);
+        complete(resumed.s, resumed.debug);
+        assert.equal(resumed.s.verdict?.won, !!hold);
+      }
+    }
+  }
+  const prefs = queued("hold");
+  assert(prefs.details);
+  prefs.details.holdCut = "invalid";
+  assert.equal(debugPreferences({ debug: prefs }).details, undefined);
+});

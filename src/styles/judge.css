@@ -191,9 +191,6 @@
     & .judge-hits .latest {
       animation: judge-stamp 210ms ease-out;
     }
-    &[data-step="ready"] .judge-cue {
-      animation: judge-stamp 175ms ease-out;
-    }
     &[data-step="align"] .judge-sweep {
       animation-duration: 4s;
     }

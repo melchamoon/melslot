@@ -114,6 +114,10 @@ function fieldList(flag: Flag, details: Draft) {
     if (control instanceof HTMLSelectElement) {
       for (const [value, title] of field.options ?? [])
         control.add(new Option(title, String(value)));
+      if (field.id === "holdPeak") {
+        control.disabled = control.options.length === 1;
+        control.dataset.level = field.value;
+      }
     } else {
       control.type = "number";
       control.inputMode = "numeric";
@@ -140,6 +144,11 @@ function fieldList(flag: Flag, details: Draft) {
 }
 function detailSummary(flag: Flag, details: Draft) {
   const { fields } = describe(flag, details);
+  // Keep the selected color visible even when the summary spans several lines.
+  for (const id of ["holdCut", "holdPeak"]) {
+    const index = fields.findIndex((field) => field.id === id);
+    if (index > 0) fields.unshift(...fields.splice(index, 1));
+  }
   return fields
     .filter(
       (f) =>

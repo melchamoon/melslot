@@ -49,5 +49,4 @@ export interface Controls extends Omit<Timeline, "choose" | "visibleTitle"> {
 export type Evidence = {
   kind: string;
   time: number;
-  pictureAt?: number;
 } & Record<string, unknown>;

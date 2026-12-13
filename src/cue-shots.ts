@@ -1,4 +1,6 @@
 import type { CueShot } from "./cue-shot.ts";
+import { playFinalCut } from "./audio.ts";
+import { $ } from "./dom.ts";
 import { asset } from "./files.ts";
 import "./styles/cue-shots.css";
 
@@ -31,6 +33,14 @@ function present(screen: HTMLElement, view: ShotView) {
     return;
   // Paint above the moving background but behind every existing caption.
   screen.prepend(frame);
+  // Only the special duet replaces the park backdrop. The second reply
+  // reuses this same frame, and a restored picture has no entry beat.
+  if (
+    view.kind === "park" &&
+    frame.hasAttribute("data-arrive") &&
+    !$("panel").open
+  )
+    playFinalCut("red");
 }
 
 function prepare(screen: HTMLElement, kind: CueShot["kind"]): ShotView {
@@ -76,7 +86,10 @@ export function showCueShot(
   const { frame } = current;
   if (frame.dataset.beat === beat) return;
   frame.dataset.beat = beat;
-  if (!frame.isConnected) frame.toggleAttribute("data-arrive", fresh);
+  // A reply may arrive while the first image is still decoding. Keep the
+  // entry decision made by the first stop, including a restored quiet one.
+  if (!frame.isConnected && (kind !== "park" || beat !== "reply"))
+    frame.toggleAttribute("data-arrive", fresh);
   if (beat === "reply") frame.toggleAttribute("data-answer", fresh);
   present(screen, current);
 }

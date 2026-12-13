@@ -5,6 +5,7 @@ import type { Browser, Page } from "@playwright/test";
 import type { Snapshot } from "../../../src/engine/types.ts";
 import { prepare, save, viewport } from "./browser.ts";
 import { checkpoint } from "./checkpoint.ts";
+import { observePortraits } from "./cut-witness.ts";
 import { liveJudge } from "./decisions.ts";
 import { reserve } from "./reserve.ts";
 import { observe, syncCorners, type Guide } from "./observe.ts";
@@ -93,6 +94,7 @@ export async function capture(
       save,
     );
   await page.evaluate(observe);
+  await page.evaluate(observePortraits);
   await page.waitForTimeout(450);
   const restored = await snapshot();
   for (const key of [
@@ -156,6 +158,22 @@ export async function capture(
   const until = now();
   const frames = await stop();
   const { draws, evidence, guides } = state;
+  const portraits = await page.evaluate(() => window.redShots);
+  for (const [part, source] of [
+    ["story", "story"],
+    ["park", "park"],
+    ["festival", "session"],
+    ["intro", "practice"],
+    ["late", "practice"],
+  ])
+    if (segment === part)
+      assert.equal(
+        portraits.filter((shot) => shot.source === source).length,
+        1,
+        segment + " red portrait",
+      );
+  evidence.push(...portraits);
+  evidence.sort((a, b) => a.time - b.time);
   assert.equal(await page.evaluate(() => window.shotLog.length), guides.length);
   assert(chapters.every((c, i) => i === 0 || c.time > chapters[i - 1].time));
   assert.deepEqual(errors, []);

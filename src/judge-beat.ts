@@ -1,6 +1,6 @@
 import type { JudgeFrame } from "./judge-frame.ts";
 
-const call = ["1G勝負", "ONE", "TWO", "THREE!"];
+const call = ["ONE", "TWO", "THREE!"];
 const lamps = ["left", "center", "right"];
 
 // The director sees exactly the same information as the player. In particular
@@ -12,8 +12,8 @@ export function judgeBeat(
   if (frame?.step === "align") return { cut: "focus", badge: "運命の一音" };
   if (frame?.stops == null) return undefined;
   const n = frame.stops;
-  const badge = call[n];
-  if (n === 0) return { cut: "duet", badge };
+  if (n === 0) return { cut: "duet" };
+  const badge = call[n - 1];
   if (n === 3) return { cut: "unison", badge };
   // A right-first stop opens on guitar. The second always answers on the
   // other instrument, even if the player stopped the middle reel first.

@@ -84,11 +84,15 @@ function play(
         /[0-9０-９]|期待度|チャンス|確定|成功|失敗|逆回転|ボーナス|セッション目/u,
       );
       const shot = storyShot(frame, n);
-      assert(shot);
-      if (shot.close && shot.close !== "duo")
+      if (final) assert.equal(shot, undefined);
+      else assert(shot);
+      if (shot?.close && shot.close !== "duo")
         assert.equal(shot.close, line.speaker === "M" ? "drum" : "string");
       if (n === 0 || n === 2)
-        sequence.push({ ...line, duration: closeUpTime(shot, line.text) });
+        sequence.push({
+          ...line,
+          duration: shot ? closeUpTime(shot, line.text) : 0,
+        });
       else assert.equal(line.text, sequence.at(-1)?.text);
     }
   }

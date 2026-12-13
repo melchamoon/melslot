@@ -1,6 +1,7 @@
 // The metadata bookends use the actual on-screen event, including the
 // three different seven landings and every blue increment.
 import assert from "node:assert/strict";
+import { sevenApproach } from "../../../src/sample-bank.ts";
 import { sevenHold, sevenLanding } from "../../../src/reveal-timing.ts";
 import type { Controls } from "./plan.ts";
 import type { Take } from "./take.ts";
@@ -57,9 +58,9 @@ export function liveJudge(
     assert.equal(lamps.length, kind === "double" ? 5 : 3);
     for (const lamp of lamps) assert.deepEqual(lamp, ["reelPulse", 0.1, 25]);
     effects.push(
-      { key: "reveal", time: lever, cap: shown - lever },
+      { key: sevenApproach[kind], time: lever, cap: shown - lever + 0.025 },
       { key: "reelStop", time: shown },
-      { key: "rise", time: shown, trigger: "seven-landing" },
+      { key: "jackpotHit", time: shown, trigger: "seven-landing" },
     );
     await frame.waitFor({ state: "detached" });
     await page

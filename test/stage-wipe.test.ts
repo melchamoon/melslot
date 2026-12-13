@@ -24,6 +24,17 @@ await test("確定・復帰・ムービーの橋渡しには通常の装飾を�
     assert.equal(wipeFor("place", other), undefined);
 });
 
+await test("通常時の6地点は場所名だけを出す", () => {
+  assert.deepEqual(locations, {
+    "night-park": "夜の公園",
+    "green-room": "楽屋",
+    night: "放課後",
+    arcade: "ゲームセンター",
+    duo: "ふたりの選曲",
+    final: "最終フレーズ",
+  });
+});
+
 await test("未告知の高確と小役で場所の入り方を変えない", () => {
   for (const role of ["miss", "bell", "replay"] as const) {
     const s = { ...initial(), since: 18, games: 18, boost: 19, secret: true };

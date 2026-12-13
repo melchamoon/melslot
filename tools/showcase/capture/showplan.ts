@@ -24,7 +24,7 @@ export async function showPlan(segment: Segment, ctx: Timeline) {
       end: 620,
     });
     assert.equal(reply.boostView, "second");
-    mark("楽屋ステージ", null);
+    mark("楽屋", null);
     const room = await play("miss", {
       rng: 0.93,
       pre: 1620,
@@ -32,7 +32,7 @@ export async function showPlan(segment: Segment, ctx: Timeline) {
       end: 685,
     });
     assert.equal(room.boostView, "stage");
-    await visibleTitle(/楽屋/);
+    await visibleTitle(/^楽屋$/);
     await play("practice8", {
       pre: 800,
       tick: 275,
@@ -46,7 +46,7 @@ export async function showPlan(segment: Segment, ctx: Timeline) {
         tick: 185,
         end: ending ? 1090 : rng === 0.97 ? 1900 : rng > 0.45 ? 480 : 240,
         practiceArt: rng === 0.97 ? "drum" : undefined,
-        launch: rng === 0.21 ? ["練習ステージ", "rehearsal"] : null,
+        launch: rng === 0.21 ? ["練習", "rehearsal"] : null,
         clip: ending ? "duo" : "",
       });
     }
@@ -107,13 +107,15 @@ export async function showPlan(segment: Segment, ctx: Timeline) {
       end: 1260,
       input: "buttons",
     });
-    await runStory(play, "replay", 0.1303, "count", 2);
+    // Only the low digits vary. The three story rolls retain their
+    // duration and result but now show none, red and standard cut-ins.
+    await runStory(play, "replay", 0.1303001, "count", 2);
     await play("miss", { rng: 0.93, pre: 1250, tick: 274, end: 920 });
   } else if (segment === "double") {
     mark("ライブRUSH・ドラム", "live");
     await wait(1190);
     await play("miss", { rng: 0.96, pre: 1280, tick: 295, end: 790 });
-    await runStory(play, "strong", 0.4306, "unison", 2, "judge");
+    await runStory(play, "strong", 0.4306002, "unison", 2, "judge");
     await play("miss", { rng: 0.91, tick: 340, end: 1080, input: "buttons" });
     await play("miss", {
       rng: 0.94,
@@ -140,7 +142,7 @@ export async function showPlan(segment: Segment, ctx: Timeline) {
     assert.equal(lastBell.bonusResult?.paid, 210);
     assert.equal(lastBell.lastClip, "encore");
     await play("miss", { rng: 0.95, pre: 1850, tick: 350, end: 670 });
-    await runStory(play, "replay", 0.4374, "answer", 5);
+    await runStory(play, "replay", 0.43740000015, "answer", 5);
     const aftermath = await play("miss", {
       rng: 0.95,
       pre: 1490,
@@ -167,11 +169,11 @@ export async function showPlan(segment: Segment, ctx: Timeline) {
       tick: 455,
       end: 2530,
       input: "lever",
-      launch: ["夜の公園ステージ", "park"],
+      launch: ["夜の公園", "park"],
     });
     assert.equal(park.park?.gate, 1);
     assert.equal(park.since, 1);
-    await visibleTitle(/夜の公園/);
+    await visibleTitle(/^夜の公園$/);
   } else if (segment === "late") {
     mark("ギター練習・後半の目盛り", "rehearsal");
     await wait(1180);

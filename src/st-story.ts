@@ -1,5 +1,6 @@
 import type { GameState, HoldStory } from "./engine/types.ts";
 import { repriseFor, type Script } from "./st-reprise.ts";
+import { storyLevel } from "./engine/hold-story.ts";
 import { playingResult } from "./verdict-still.ts";
 
 type Exchange = readonly ["M" | "N", string, string];
@@ -102,13 +103,13 @@ export function storyTurn(s: GameState) {
 }
 
 // Only an accepted lever or the end of its reversal can start this sound.
-// The final question keeps the previous rim color, without another rise.
+// The last lever can now add one more light. A question that keeps the
+// last colour, or a restored scene, must not get another sound.
 export function storyAccent(s: GameState) {
-  return (
-    !!s.spin &&
-    !s.spin.stopped.length &&
-    typeof storyFrame(s, false)?.step === "number"
-  );
+  if (!s.spin || s.spin.stopped.length) return false;
+  const frame = storyFrame(s, false);
+  if (frame?.step === "final") return frame.level > (s.hold?.total ?? 2) - 1;
+  return typeof frame?.step === "number";
 }
 
 export function storyLine(s: GameState) {
@@ -136,6 +137,7 @@ export interface StoryFrame {
 // changing light around the LCD carry the tension during live play.
 export function storyTitle({ story, step }: StoryFrame) {
   if (step === "win" || step === "miss" || step === "v") return "";
+  if (step === "final" || step === "suspense") return "ラスト一音";
   return stories[story].title;
 }
 
@@ -179,6 +181,6 @@ export function storyFrame(
     story,
     guaranteed,
     step: final ? "final" : beat,
-    level: final ? beat - 1 : beat,
+    level: storyLevel(s),
   };
 }

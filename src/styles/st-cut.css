@@ -192,21 +192,6 @@
   --crop: 131%;
 }
 
-/* Widen to show both the eyes and lips for the final shouted cue. */
-[data-step="final"] .st-glance {
-  --eyes: 66%;
-  --mask: polygon(0 0, 93% 0, 100% 100%, 0 100%);
-  --enter: polygon(0 0, 0 0, 100% 100%, 100% 100%);
-  --leave: polygon(0 0, 0 0, 100% 100%, 100% 100%);
-  --rush: 1.18;
-  width: 98%;
-}
-[data-step="final"] [data-face="string"] .st-glance {
-  --eyes: 30%;
-  --mask: polygon(7% 0, 100% 0, 100% 100%, 0 100%);
-  --enter: polygon(100% 0, 100% 0, 0 100%, 0 100%);
-  --leave: polygon(100% 0, 100% 0, 0 100%, 0 100%);
-}
 .st-glance::before {
   inset: 0.53cqw 0;
   clip-path: var(--mask);
@@ -256,29 +241,6 @@
   100% {
     translate: calc(var(--across) * 80%) 0;
   }
-}
-
-/* On the unanswered final beat the matte opens into the auditorium.
-   Hold the full composition through the fade: no edge, no second mouth. */
-[data-step="suspense"] .st-glance {
-  --mask: polygon(0 0, 100% 0, 100% 100%, 0 100%);
-  --enter: polygon(0 44%, 100% 36%, 100% 38%, 0 46%);
-  --leave: var(--mask);
-  --rush: 1.06;
-  --eyes: 51%;
-  --crop: 108%;
-  inset: 0;
-  height: 100%;
-  background: transparent;
-  box-shadow: none;
-}
-[data-step="suspense"] .st-glance::before {
-  inset: 0;
-  background-image:
-    linear-gradient(#09091fc9, transparent 25% 58%, #08071dcc 94%), var(--still);
-}
-[data-step="suspense"] .st-glance::after {
-  display: none;
 }
 
 /* A searchlight narrows on the crossed tips. Each audible count is

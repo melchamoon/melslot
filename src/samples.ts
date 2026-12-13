@@ -1,8 +1,13 @@
-import { prepareBank } from "./sample-bank.ts";
+import { prepareBank, stageCues } from "./sample-bank.ts";
 import type { Bank, Cue, Receiver, Sample } from "./sample-bank.ts";
 
-type Voice = { key: Cue; stop: (fade: number) => void };
-type Request<Output> = { key: Cue; output: Output; time: number; gain: number };
+type Voice = { key: Cue | symbol; stop: (fade: number) => void };
+type Request<Output> = {
+  key: Cue;
+  output: Output;
+  time: number;
+  preview?: symbol;
+};
 type Start<Buffer, Output> = (
   bus: Output,
   sample: Sample<Buffer>,
@@ -29,8 +34,9 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     fading.add(voice);
     voice.stop(duration);
   }
-  function stopSample(key: Cue, duration = 0.025) {
-    for (const req of pending) if (req.key === key) pending.delete(req);
+  function stopSample(key: Cue | symbol, duration = 0.025) {
+    for (const req of pending)
+      if ((req.preview ?? req.key) === key) pending.delete(req);
     for (const voice of active) if (voice.key === key) fade(voice, duration);
   }
   function fadeSamples(duration: number) {
@@ -46,7 +52,7 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     }
   }
   function sound(
-    { key, output, gain }: Request<Output>,
+    { key, output, preview }: Request<Output>,
     sample: Sample<Buffer> | undefined,
     late = 0,
     delay = 0,
@@ -56,32 +62,43 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     const long = key === "jackpot" || key === "stEntry";
     if (long ? late >= sample.buffer.duration : late > 0.25) return;
     const offset = (sample.offset ?? 0) + (long ? late : 0);
-    // Never modify the shared sample. Session and V cues keep their
-    // usual gain, including after a seven or an asynchronous bank load.
-    const take =
-      gain === 1 ? sample : { ...sample, level: sample.level * gain };
-    const stop = start(output, take, offset, delay, () => {
+    const stop = start(output, sample, offset, delay, () => {
       active.delete(voice);
       fading.delete(voice);
     });
     if (!stop) return;
-    const voice = { key, stop };
+    const voice = { key: preview ?? key, stop };
     if (key === "reelStop") {
       const hits = [...active].filter((v) => v.key === key);
       if (hits.length >= 3) fade(hits[0], 0.025);
     }
     active.add(voice);
   }
+  // An audition shares a buffer, never the release handle. Stopping an
+  // old trial cannot silence a new movie or a live play of the same cue.
+  function playPreview(key: Cue, output: Output) {
+    const preview = Symbol();
+    queue({ key, output, time: clock(), preview });
+    return () => stopSample(preview);
+  }
   function playCue(event: Cue | "seven", output: Output) {
-    // A seven is a single landing event. Keep the physical strike
-    // unchanged and bring the existing rise forward by 3.52 dB.
+    // Keep the strike independent of the landing jingle. No V or flower
+    // sound is reused here, including when animation is disabled.
     if (event !== "seven") return playSingle(event, output);
     playSingle("reelStop", output);
-    playSingle("rise", output, 1.5);
+    playSingle("jackpotHit", output);
   }
-  function playSingle(key: Cue, output: Output, gain = 1) {
-    if (key !== "reelStop") stopSample(key);
-    const req = { key, output, time: clock(), gain };
+  function playSingle(key: Cue, output: Output) {
+    // The foreground effects share one voice. Cut-ins take over the
+    // build-up, and the landing replaces the blue reversal, even on a
+    // cold decode. Reel strikes, story progress and speech remain intact.
+    if (stageCues.some((name) => name === key)) {
+      for (const name of stageCues) stopSample(name);
+    } else if (key !== "reelStop") stopSample(key);
+    queue({ key, output, time: clock() });
+  }
+  function queue(req: Request<Output>) {
+    const { key } = req;
     if (!warming || samples.has(key)) return sound(req, samples.get(key));
     // Separate the attacks of buttons pressed during initial decoding.
     // Once warm, each tap above starts immediately in its own callback.
@@ -108,7 +125,7 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     pending.clear();
   }
   void load(receive).then(finish, finish);
-  return { playCue, stopSample, fadeSamples, silenceSamples };
+  return { playCue, playPreview, stopSample, fadeSamples, silenceSamples };
 }
 
 const trigger: Start<AudioBuffer, GainNode> = (
@@ -148,5 +165,5 @@ const trigger: Start<AudioBuffer, GainNode> = (
 
 const load =
   typeof document === "undefined" ? () => Promise.resolve() : prepareBank;
-export const { playCue, stopSample, fadeSamples, silenceSamples } =
+export const { playCue, playPreview, stopSample, fadeSamples, silenceSamples } =
   cabinetPlayer(load, trigger);

@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 from unittest.mock import patch
 
-from banks import CHANNELS, CUES, RATE, REWARDS, ROOT, ZONES, onset
+from banks import CHANNELS, CUES, RATE, REWARDS, ROOT, STAGE, ZONES, onset
 from segments import Capture, glass_frames, lamp_frames
 from soundtrack import draw_cues, mix, score, timeline
 from video import FILMS, FPS, GLASS_FRAMES, check_engraving, cue, line_contrast, metadata, pulse_count, seek_markers
@@ -101,6 +101,8 @@ class RenderTests(TestCase):
         rewards = literals("rewardCues")
         keys = literals("cues").replace("...rewardCues", rewards)
         self.assertEqual(tuple(re.findall(r'"(\w+)"', rewards)), REWARDS)
+        self.assertEqual(tuple(re.findall(r'"(\w+)"', literals("stageCues"))), STAGE)
+        keys = keys.replace("...stageCues", literals("stageCues"))
         ordered = re.findall(r'"(\w+)"', keys)
         ordered.remove("reelStop")
         self.assertEqual(tuple(ordered), CUES)
@@ -133,6 +135,47 @@ class RenderTests(TestCase):
             self.assertEqual(rises, [(2, "victory"), (4, "session-triple")])
             self.assertEqual(sum(e["key"] == "session" for e in events), int(paid))
 
+    def test_story_final_and_first_stop_share_the_cabinet_clock(self):
+        click = array("f", [1, 1]) + array("f", [0]) * (RATE * 2)
+        levels = {"buildUp": 0.09, "session": 0.16, "reelStop": 0.18, "impact": 0.07, "hotCut": 0.12}
+        bank = {k: (click, v) for k, v in levels.items()}
+        for cut, key in (("red", "hotCut"), ("normal", "impact"), ("none", "")):
+            for step_up in (False, True):
+                first = 1.465
+                end = {"key": "buildUp", "first": first, "cut": cut}
+                if key:
+                    end["note"] = key
+                row = {"lever": 1.035, "time": 2, "payout": "", "practice": "", "storyBeat": 1.035 if step_up else None, "storyEnd": end}
+                effects = [{"key": "reelStop", "time": at} for at in (first, 1.607, 2)]
+                shot = {"zero": 1, "draws": [row], "guides": [], "chapters": [], "effects": effects}
+                with patch("soundtrack.effects", return_value=bank):
+                    events = timeline("story", shot, 2)
+                    self.assertEqual(len(events), 4 + int(step_up) + int(bool(key)))
+                    audio = mix(2 * FPS, FPS, [], events)
+                    cuts = [e for e in events if e["trigger"].startswith("story-cut-")]
+                    self.assertEqual([e["key"] for e in cuts], [key] if key else [])
+                    opening = next(e for e in events if e["key"] == "buildUp")
+                    if key:
+                        self.assertAlmostEqual(opening["end"], first - 1 + 0.025)
+                        self.assertAlmostEqual(opening["fade"], 0.025)
+                    else:
+                        self.assertGreater(opening["end"], first - shot["zero"] + 0.025)
+                    at_lever = 0.09 + (0.16 if step_up else 0)
+                    at_first = 0.18 + levels.get(key, 0)
+                    for at, level in ((1.035, at_lever), (first, at_first), (1.607, 0.18), (2, 0.18)):
+                        pos = round((at - shot["zero"]) * RATE) * CHANNELS
+                        self.assertEqual(audio[pos - 1], 0)
+                        self.assertAlmostEqual(audio[pos], level * 1.72)
+                        self.assertAlmostEqual(audio[pos + 1], level * 1.72)
+                        self.assertEqual(audio[pos + 2], 0)
+                end["first"] = 1.607
+                with self.assertRaisesRegex(ValueError, "valid first stop"):
+                    draw_cues("story", shot)
+                end["first"] = first
+                end["note"] = "bell"
+                with self.assertRaisesRegex(ValueError, "unexpected ST ending cut"):
+                    draw_cues("story", shot)
+
     def test_guide_seek_offsets_leave_the_musical_clock_intact(self):
         cues = [cue("序", 0, "normal"), cue("演奏", 60, "live"), cue("奏者", 300, "live")]
         moved = seek_markers(cues, [60])
@@ -159,41 +202,77 @@ class RenderTests(TestCase):
         with self.assertRaises(ValueError):
             metadata(FILMS["lamps"], sum(sizes), cues[1:])
 
-    def test_seven_accent_tracks_the_actual_stop_and_only_boosts_that_hit(self):
+    def test_approach_and_landing_match_the_cabinet_without_a_second_boost(self):
         click = array("f", [1, 1]) + array("f", [0]) * (RATE // 5)
-        bank = {"rise": (click, 0.12), "reelStop": (click, 0.18)}
+        long = click + array("f", [0]) * (RATE * CHANNELS * 4)
+        bank = {"rise": (click, 0.12), "reelStop": (click, 0.18), "jackpotHit": (click, 0.13),
+                "reveal": (long, 0.1), "mechanism": (long, 0.11)}
         with patch("soundtrack.effects", return_value=bank):
-            for duration in (1.50, 1.65, 3.25):
-                at = 5.017 + duration
+            for kind, duration, opening in (("bonus", 1.50, "reveal"), ("double", 1.65, "reveal"), ("blue", 3.25, "mechanism")):
+                lever = 5.017
+                at = lever + duration
                 shot = {
-                    "zero": 1,
-                    "draws": [],
-                    "evidence": [{"kind": "seven-landing", "time": at}],
+                    "zero": 1, "draws": [],
+                    "evidence": [{"kind": "seven-landing", "time": at, "result": kind, "lever": lever}],
                     "guides": [{"kind": "cyan", "landed": 2.68}],
                     "chapters": [{"name": "LIVE JUDGE・運命の1ゲーム", "time": 3.7, "bgm": "live"}],
                     "effects": [
+                        {"time": lever, "key": opening, "cap": duration + 0.025},
                         {"time": at, "key": "reelStop"},
-                        {"time": at, "key": "rise", "trigger": "seven-landing"},
+                        {"time": at, "key": "jackpotHit", "trigger": "seven-landing"},
                     ],
                 }
                 events = timeline("sample", shot, 8)
-                self.assertEqual([e["key"] for e in events], ["rise", "rise", "reelStop", "rise"])
+                self.assertEqual([e["key"] for e in events], ["rise", "rise", opening, "reelStop", "jackpotHit"])
+                self.assertAlmostEqual(events[2]["end"], at - 1 + 0.025)
+                self.assertAlmostEqual(events[2]["fade"], 0.025)
                 sound = mix(8 * FPS, FPS, [], events)
-                for time, gain in ((2.68, 0.12), (3.7, 0.12), (at, 0.18 + 0.18)):
+                for time, gain in ((2.68, 0.12), (3.7, 0.12), (lever, bank[opening][1]), (at, 0.18 + 0.13)):
                     pos = round((time - shot["zero"]) * RATE) * CHANNELS
                     self.assertEqual(sound[pos - 1], 0)
                     self.assertAlmostEqual(sound[pos], gain * 1.72)
                     self.assertAlmostEqual(sound[pos + 1], gain * 1.72)
                     self.assertEqual(sound[pos + 2], 0)
+                shot["effects"][0]["key"] = "mechanism" if opening == "reveal" else "reveal"
+                with self.assertRaisesRegex(ValueError, "wrong seven approach"):
+                    draw_cues("sample", shot)
+                shot["effects"][0]["key"] = opening
                 shot["effects"].append({"time": at + 0.001, "key": "rise"})
                 with self.assertRaisesRegex(ValueError, "duplicated seven accent"):
                     draw_cues("sample", shot)
-                shot["effects"] = shot["effects"][1:2]
+                shot["effects"].pop()
+                shot["effects"].pop(1)
                 with self.assertRaisesRegex(ValueError, "matching reel stop"):
                     draw_cues("sample", shot)
                 shot["effects"] = []
                 with self.assertRaisesRegex(ValueError, "captured landings"):
                     draw_cues("sample", shot)
+
+    def test_portrait_moments_follow_art_and_do_not_erase_stops(self):
+        # The close-ups are observed on screen; the red practice lamp's
+        # normal EXCELLENT still plays a quarter second before the smile.
+        bank = {key: (array("f", [0]) * (RATE * CHANNELS * 3), 0.12)
+                for key in ("hotCut", "excellent", "freeze", "reelStop", "buildUp")}
+        moments = [("practice", 1.253), ("park", 2.21), ("session", 3.11),
+                   ("session", 3.57), ("story", 4.25)]
+        shot = {
+            "zero": 0, "chapters": [], "guides": [],
+            "effects": [{"key": "reelStop", "time": 1}, {"key": "freeze", "time": 3.8}],
+            "draws": [{"lever": 0.1, "time": 1, "payout": "", "practice": "excellent", "boost": 3, "storyBeat": None}],
+            "evidence": [{"kind": "hot-cut", "time": t, "source": source} for source, t in moments],
+        }
+        with patch("soundtrack.effects", return_value=bank):
+            events = timeline("preview", shot, 6)
+            portraits = [e for e in events if e["key"] == "hotCut"]
+            self.assertEqual([(e["trigger"], e["at"]) for e in portraits],
+                             [("portrait-" + source, t) for source, t in moments])
+            self.assertEqual([e["key"] for e in events[:2]], ["reelStop", "excellent"])
+            for e, until in zip(portraits, (2.21, 3.11, 3.57, 3.8)):
+                self.assertAlmostEqual(e["end"], until + 0.025)
+                self.assertAlmostEqual(e["fade"], 0.025)
+            shot["evidence"][0]["source"] = "ambient"
+            with self.assertRaisesRegex(ValueError, "unknown red portrait"):
+                draw_cues("preview", shot)
 
     def test_blue_bonus_keeps_the_final_chime_and_the_cabinet_fade(self):
         shot = blue_capture()

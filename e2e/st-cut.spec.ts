@@ -205,13 +205,13 @@ for (const [phase, story, lever, first, reply] of [
           "#failure:visible, #awardArt:visible, [data-tone=rainbow]",
         ),
       ).toHaveCount(0);
-      if (story === "unison") {
-        await shotAtMidpoint(page, "duo");
+      await expect(cut).toHaveCount(0);
+      await expect(page.locator(".st-last-cut")).toHaveCount(0);
+      await expect(page.locator("#stStory>b")).toHaveText("ラスト一音");
+      if (story === "unison")
         await page
           .locator(".lcd")
-          .screenshot({ path: info.outputPath("unison-duo.png") });
-      }
-      await expect(cut).toHaveCount(1);
+          .screenshot({ path: info.outputPath("unison-finale.png") });
       await page.keyboard.press("Space");
       await expect(page.locator("#failure")).toBeVisible();
       await expect(cut).toHaveCount(0);
@@ -286,7 +286,7 @@ test("画像の到着が遅れたら光だけ。その場で絵を差し替え�
     await route.continue();
   });
   try {
-    await arrive(page, "answer", "main");
+    await arrive(page, "answer", "main", "all", false, 5);
     await expect(page.locator("html")).toHaveAttribute(
       "data-cuts-decoded",
       "2",
@@ -354,7 +354,7 @@ for (const mode of ["major", "off", "reduce"] as const) {
   );
 }
 
-test("5Gのユニゾンは話者のまま寄りと切り返しを変え、最後の二人は画面いっぱいに開く", async ({
+test("5Gのユニゾンは青〜赤で寄りと切り返しを変え、最終Gは決着の絵に切り替わる", async ({
   page,
 }, info) => {
   await arrive(page, "unison", "st", "all", false, 5);
@@ -365,7 +365,7 @@ test("5Gのユニゾンは話者のまま寄りと切り返しを変え、最後
     string: [] as number[],
     duo: [] as number[],
   };
-  for (const step of [1, 2, 3, 4, "final"] as const) {
+  for (const step of [1, 2, 3, 4] as const) {
     if (step !== 1) await page.keyboard.press("Space");
     await expect(page.locator("#stStory")).toHaveAttribute(
       "data-step",
@@ -387,22 +387,83 @@ test("5Gのユニゾンは話者のまま寄りと切り返しを変え、最後
           "data-speaker",
           face === "drum" ? "M" : "N",
         );
-      if (face === "drum" || (step === "final" && face === "duo"))
+      if (face === "drum" || (step === 4 && face === "duo"))
         await page.locator(".lcd").screenshot({
           path: info.outputPath("gaze-" + step + "-" + face + ".png"),
         });
     }
   }
   for (const face of ["drum", "string", "duo"] as const) {
-    expect(masks[face].size).toBe(5);
-    const [blue, yellow, green, red, ending] = widths[face];
+    expect(masks[face].size).toBe(4);
+    const [blue, yellow, green, red] = widths[face];
     expect(blue).toBeLessThan(yellow);
     expect(yellow).toBeLessThan(green);
     expect(green).toBeLessThan(red);
-    expect(ending).toBeLessThan(red);
   }
+  await page.keyboard.press("Space");
+  const final = page.locator("#stStory[data-step=final]");
+  await expect(final.locator(":scope > b")).toHaveText("ラスト一音");
+  await expect(final.locator(":scope > img.ready")).not.toHaveAttribute(
+    "src",
+    /\/assets\/st-unison\.jpg$/,
+  );
+  for (const key of "132") {
+    await expect(page.locator(moment)).toHaveCount(0);
+    await page.keyboard.press(key);
+  }
+  await expect(page.locator(moment + ",.st-last-cut")).toHaveCount(0);
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator("#failure:visible, #awardArt:visible")).toHaveCount(
     0,
+  );
+});
+
+test("決着カットが遅いときは演奏中の絵を残し、到着後もレンズと最終停止を保つ", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const pending = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route("**/assets/st-last-count.jpg", async (route) => {
+    await pending;
+    await route.continue();
+  });
+  const layer = page.locator("#stStory");
+  const picture = layer.locator(":scope > img.ready");
+  try {
+    await arrive(page, "count", "intro");
+    await expect(picture).toHaveAttribute("src", /[/]assets[/]st-count[.]jpg$/);
+    for (const key of ["1", "2", "3", "Space", "2"])
+      await page.keyboard.press(key);
+    await expect(layer).toHaveAttribute("data-step", "final");
+    await expect(layer.locator(":scope > b")).toHaveText("ラスト一音");
+    await expect(picture).toHaveAttribute("src", /[/]assets[/]st-count[.]jpg$/);
+    await expect(picture).toBeVisible();
+    await expect(page.locator(".spinning")).toHaveCount(2);
+  } finally {
+    release();
+  }
+  await expect(picture).toHaveAttribute(
+    "src",
+    /[/]assets[/]st-last-count[.]jpg$/,
+  );
+  const frame = await picture.evaluate(async (el) => {
+    if (!(el instanceof HTMLImageElement))
+      throw Error("missing final illustration");
+    await el.decode();
+    return {
+      width: el.naturalWidth,
+      focus: getComputedStyle(el).animationName,
+    };
+  });
+  expect(frame.width).toBeGreaterThan(0);
+  expect(frame.focus).toBe("story-focus");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  for (const key of "13") await page.keyboard.press(key);
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(picture).toHaveAttribute(
+    "src",
+    /[/]assets[/]st-last-count[.]jpg$/,
   );
 });

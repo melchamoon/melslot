@@ -10,6 +10,8 @@ import type { emptyMeter } from "./counters.ts";
 
 export type Role = keyof typeof roles;
 export type HoldStory = "count" | "answer" | "unison";
+export type StoryLevel = 1 | 2 | 3 | 4 | 5;
+export type FinalCut = "none" | "normal" | "red";
 export type JudgeKind = "bonus" | "double" | "blue";
 export interface JudgeRight {
   floor: "bonus" | "double";
@@ -101,6 +103,10 @@ export interface Hold {
   // and direct developer presets that already picked a specific bonus.
   pending?: true;
   right?: JudgeRight;
+  peak?: StoryLevel;
+  onWin?: StoryLevel;
+  cut?: FinalCut;
+  cutRoll?: number;
   story?: HoldStory;
   guaranteed?: true;
   middle?: true;
@@ -225,7 +231,7 @@ export interface Preferences {
 }
 export interface SceneHold {
   parkTurn?: number;
-  storyLevel?: 1 | 2 | 3 | 4;
+  storyLevel?: StoryLevel;
   story?: HoldStory;
   guaranteed?: true;
   readout?: Readout;

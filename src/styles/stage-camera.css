@@ -87,24 +87,18 @@
   }
 }
 
-/* Interpolate the extra lens travel back to zero as the authored final
-   close-up lands. Keep its framing for the suspense and the result card. */
 @property --story-lens {
   syntax: "<number>";
   inherits: true;
   initial-value: 1;
 }
-.lcd[data-stage-pan] #stStory {
-  transition: --story-lens 960ms ease-in-out;
+.lcd[data-stage-pan] #stStory[data-rising] {
+  transition: --story-lens 510ms cubic-bezier(0.18, 0.76, 0.22, 1);
 }
-.lcd[data-stage-pan]
-  #stStory:is(
-    [data-step="1"],
-    [data-step="2"],
-    [data-step="3"],
-    [data-step="4"]
-  ) {
-  --story-lens: var(--story-near, 1.022);
+/* Only the establishing shot breathes. From the second colour on,
+   changes of focus affect the light, not the saved lens distance. */
+.lcd[data-stage-pan][data-st-level="1"] #stStory {
+  --story-lens: var(--story-near, 1.012);
 }
 #stStory[data-story="count"] {
   --story-near: 1.007;
@@ -129,7 +123,7 @@
     filter: brightness(0.975);
   }
   to {
-    scale: var(--story-lens);
+    scale: var(--story-lens, 1);
     filter: brightness(1.055);
   }
 }

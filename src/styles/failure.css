@@ -114,6 +114,8 @@
   font-size: 3.34cqw;
   font-weight: 720;
   color: #f0f3ff;
+}
+.failure-card strong + small {
   padding-left: 1.65cqw;
   border-left: 0.3cqw solid #ffffff70;
 }

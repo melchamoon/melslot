@@ -112,7 +112,7 @@ function review(c: Cue) {
     ];
   if (stage.marks.length) return undefined;
   if (stage.continued === "retry") return ["retry", "練習継続！", "GUITAR"];
-  if (stage.continued === "skip") return ["skip", "練習続行！", "次はギター！"];
+  if (stage.continued === "skip") return ["skip", "練習続行！", ""];
   return ["entry", "練習開始！", "DRUM"];
 }
 function notice(s: GameState, c: Cue) {
@@ -121,7 +121,7 @@ function notice(s: GameState, c: Cue) {
     return [
       "failed",
       "チャレンジ失敗",
-      c.card && s.stamps === 0 ? "スタンプ開始！" : "演奏終了",
+      c.card && s.stamps === 0 ? "スタンプ開始！" : "",
     ];
   if (!inPractice(c)) return undefined;
   if (!s.spin || practiceChange(s)) return review(c);
@@ -190,6 +190,7 @@ export function displayPractice(cabinet: HTMLElement, s: GameState) {
   if (badge) {
     result.dataset.color = badge[0];
     title.textContent = badge[1];
+    sub.hidden = !badge[2];
     sub.textContent = badge[2];
   }
   if (!steps.hidden) {

@@ -29,11 +29,11 @@ export function judgeFrame(
       return {
         title,
         step: "live",
-        cue: "リールを止めろ！",
+        cue: "",
         stops: s.spin?.stopped.length ?? 0,
       };
     if (judge.step === "ready")
-      return { title, step: "ready", cue: "レバーONで抽選！", stops: 3 };
+      return { title, step: "ready", cue: "", stops: 3 };
     if ((turning && !landed) || !judge.kind)
       return { title, step: "align", cue: "揃うのは…！？", stops: 3 };
     const kind = judge.kind;
@@ -41,10 +41,7 @@ export function judgeFrame(
       step: "seven",
       kind,
       title: bonusCaption(kind),
-      cue:
-        kind === "blue"
-          ? "次はレバーと停止で上乗せ！"
-          : s.left + "枚　レバーONで開始！",
+      cue: kind === "blue" ? "" : s.left + "枚",
     };
   }
   if (amountResult) {
@@ -75,7 +72,7 @@ export function judgeFrame(
         ? "次G、押し順ベル以外の小役で継続！"
         : prior >= blueLimit
           ? "押し順ベル以外の小役で継続！"
-          : "レバーと停止で上乗せ！",
+          : "",
     hits,
   };
 }

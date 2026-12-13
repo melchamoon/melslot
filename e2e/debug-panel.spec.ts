@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { flags } from "../src/engine/rules.ts";
 import { clips } from "../src/collection.ts";
 import { expect, test } from "./fixtures.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { forceNext, openDebug, toggleAuto } from "./debug.ts";
 
 const saved = (page: Page) =>
@@ -192,7 +193,9 @@ async function previewBatch(page: Page, names: string[]) {
   page.on("pageerror", (e) => errors.push(e.message));
   await test.step("未解禁の台で演出動画をオフにして青7を予約", async () => {
     await page.setViewportSize({ width: 1280, height: 820 });
+    await observeTakes(page);
     await page.goto("/");
+    await readyTakes(page);
     await page.click("#menu");
     await page.selectOption("#moviesMode", "off");
     await page.click("#ok");
@@ -232,6 +235,7 @@ async function previewFilm(page: Page, name: string) {
   await expect
     .poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
+  const start = (await playLog(page)).length;
   await tile.click();
   await expect(film).toHaveAttribute("src", "./assets/" + name + ".mp4");
   await expect(film).toBeVisible();
@@ -242,6 +246,33 @@ async function previewFilm(page: Page, name: string) {
       document.querySelector<HTMLVideoElement>(".lcd > video")!.currentTime >
       0.04,
   );
+  // Check the real decoded cabinet samples, even when ordinary movies
+  // are disabled. A late first decoded frame can already include the rise.
+  const effects = (await playLog(page))
+    .slice(start)
+    .filter((t) => t.key !== "dialogue");
+  const expected: string[] = [];
+  if (
+    [
+      "bonus",
+      "double",
+      "episode",
+      "blue",
+      "premium",
+      "countdown",
+      "legend",
+    ].includes(name)
+  )
+    expected.push("jackpot");
+  if (name === "session") {
+    expected.push("reveal");
+    if (effects.length === 2) expected.push("rise");
+  }
+  if (name === "live" || name === "encore") expected.push("stEntry");
+  expect(
+    effects.map((t) => t.key),
+    name,
+  ).toEqual(expected);
   const stop = page.locator("#endPreview");
   await stop.click();
   await expect(film).toBeHidden();

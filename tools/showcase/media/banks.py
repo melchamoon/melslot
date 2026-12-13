@@ -17,6 +17,7 @@ CHANNELS = 2
 # These two archive versions use ordered records, not embedded names.
 # Correspond to src/sample-bank.ts (MSF1) and src/zone-score.ts (MSS1).
 REWARDS = ("bell", "melon", "cherry", "skillUp", "fullCombo", "excellent")
+STAGE = ("buildUp", "impact", "hotCut", "mechanism", "jackpotHit")
 CUES = (
     "freeze",
     "reveal",
@@ -28,6 +29,7 @@ CUES = (
     "stEntry",
     *REWARDS,
     "rise",
+    *STAGE,
 )
 ZONES = ("rehearsal", "session", "festival", "live", "park")
 

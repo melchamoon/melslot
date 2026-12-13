@@ -30,4 +30,11 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   skillUp: ["practice-blue.mp3", 20],
   fullCombo: ["practice-green.mp3", 21],
   excellent: ["practice-red.mp3", 14],
+  // Original integrated LUFS: -0.7, +3.1, +1.1, +1.1 and +1.6.
+  // Leave room for the opening rise, a dialogue cue and overlapping stops.
+  buildUp: ["build-up.wav", 9, 4],
+  impact: ["impact.wav", 7, 6],
+  hotCut: ["hot-cut.wav", 12, 5],
+  mechanism: ["mechanism.wav", 10, 10],
+  jackpotHit: ["jackpot-hit.wav", 13, 6],
 };

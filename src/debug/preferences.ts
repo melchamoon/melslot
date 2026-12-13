@@ -67,6 +67,9 @@ function restored(flag: Flag, raw: unknown): Draft | undefined {
     !plan ||
     !Object.keys(data).every(
       (key) =>
+        // Older presets used their turn count and had no cut-in selector.
+        ((key === "holdPeak" || key === "holdCut") &&
+          !Object.hasOwn(raw, key)) ||
         (legacy && key.startsWith("markFirst") && data[key] === "0") ||
         Reflect.get(raw, key) === data[key],
     )

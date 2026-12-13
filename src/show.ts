@@ -171,7 +171,7 @@ export function setScene(
   if (cabinet.style.getPropertyValue("--beat") !== beatMs)
     cabinet.style.setProperty("--beat", beatMs);
   showRush(s, settled, judge);
-  showStory(settled, aligning);
+  showStory(settled, aligning, auto);
   cabinet.dataset.track = s.track;
   cabinet.dataset.upper = String(s.upper);
   displayPractice(cabinet, s);

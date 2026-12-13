@@ -1,7 +1,7 @@
 import { $, element } from "../dom.ts";
 import { markup, tabs, toggle } from "./view.ts";
 
-export function drawer() {
+export function drawer(leaveFilms: () => void) {
   const main = element("main");
   const panel = document.createElement("aside");
   panel.id = "debugPanel";
@@ -22,6 +22,7 @@ export function drawer() {
   const buttons = tabs.map(([id]) => $("tab-" + id));
   let active = 0;
   function select(index: number) {
+    if (active !== index && tabs[active][0] === "films") leaveFilms();
     active = index;
     for (const [i, button] of buttons.entries()) {
       button.setAttribute("aria-selected", String(i === active));

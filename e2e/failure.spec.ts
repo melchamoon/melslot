@@ -68,7 +68,14 @@ for (const [flag, kind, title, settings] of cases) {
         await expect(layer.locator("span")).toHaveText("消えたカウント");
         await expect(layer.locator("strong")).toHaveText("拍を見失った…");
         await expect(layer.locator("small")).toHaveText("ST継続");
-      } else await expect(layer.locator("strong")).toHaveText("通常ステージへ");
+      } else {
+        await expect(layer.locator("strong")).toHaveCount(0);
+        await expect(layer.locator("small")).toHaveText(/\S/);
+        await expect(layer.locator("small")).toHaveCSS(
+          "border-left-width",
+          "0px",
+        );
+      }
       if (kind === "extra") {
         await expect(layer.locator("span")).toHaveText("祭りのあと");
         await expect(layer.locator("small")).toContainText("払出");

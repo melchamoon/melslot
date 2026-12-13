@@ -21,6 +21,15 @@ test("設定内でジャンプ・各20コマの配列を表示し、動画ボタ
   await expect(page.locator("#force")).toHaveValue("melon");
   await page.click('[data-jump="howto"]');
   await expect(page.locator("#howto")).toHaveAttribute("open", "");
+  const flow = panel
+    .locator("details")
+    .filter({ hasText: "セッション・ST・上位ライブの流れ" });
+  await flow.locator("summary").click();
+  await expect(flow.getByText("青→黄→緑→赤→虹")).toBeVisible();
+  await expect(flow.getByText("「ラスト一音」が出たら第1停止")).toContainText(
+    "なし→通常→赤",
+  );
+  await flow.locator("summary").click();
   await page.click('[data-jump="soundTitle"]');
   await expect(page.locator("#music")).toBeInViewport();
   await page.click("#ok");

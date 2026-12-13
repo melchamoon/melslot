@@ -13,13 +13,22 @@ export const jackpotRise = 2000;
 // The first paid game, including an upper-session win, can have several
 // story levers at full count. Only the initial accepted lever opens the set.
 const lengths = { intro: 20, main: 50, st: 10 } as const;
+export function startsSet(s: GameState) {
+  return !!s.phase && s.left === lengths[s.phase];
+}
+
 export type LeverAccent = "jackpot" | "stEntry" | "rise";
-export function leverAccent(s: GameState): LeverAccent | undefined {
+// start() consumes the result. The caller passes it only on that lever,
+// so BET and restoring an already running spin cannot retrigger the sound.
+export function leverAccent(
+  s: GameState,
+  priorBonus: GameState["bonusResult"] = null,
+): LeverAccent | undefined {
   if (!s.spin || s.spin.stopped.length) return undefined;
   if (s.bonusNotice) return "jackpot";
   // LIVE JUDGE borrows the ST state without opening a fresh set.
   if (s.judge) return s.judge.step === "live" ? "rise" : undefined;
-  if (s.mode === "rush" && !s.hold && s.phase && s.left === lengths[s.phase])
+  if (s.mode === "rush" && !s.hold && s.phase && (priorBonus || startsSet(s)))
     return "stEntry";
   return undefined;
 }
@@ -31,6 +40,8 @@ function shift(cells: number) {
 // Each metric refers to one reel. Average speed includes acceleration
 // and braking, but not the flash after landing.
 const minSeconds = 1.5;
+const reelGap = 90;
+export const sessionLanding = minSeconds * 1000 + 2 * reelGap;
 const minRps = 2.25;
 const reverseRate = 1.5;
 const minRunIn = 4; // cells of travel to accelerate and again to brake
@@ -106,7 +117,7 @@ export function reverseMoves(from: number[], cue: Reveal) {
     }
     // The old session curve had no straight section. Use dy/dx at t=.5
     // of cubic-bezier(.25,.07,.64,.94), before its 10% settling period.
-    const offset = rank[i] * 90;
+    const offset = rank[i] * reelGap;
     const original = {
       duration: 820 + offset,
       travel: cells + stopCount,
