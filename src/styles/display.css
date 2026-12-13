@@ -3,8 +3,17 @@ dialog {
   border: 1px solid #77629d;
   border-radius: 22px;
   color: white;
-  width: min(94vw, 410px);
-  max-height: 90dvh;
+  /* Modal dialogs sit in the top layer, outside the cabinet's padded layout.
+     Center the whole scrollport between the safe edges, including its header. */
+  --panel-height: min(90dvh, 100dvh - var(--safe));
+  inset: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  width: min(
+    94vw,
+    410px,
+    100vw - env(safe-area-inset-left) - env(safe-area-inset-right)
+  );
+  max-height: var(--panel-height);
   padding: 24px;
   box-shadow: 0 12px 60px #000a;
   line-height: 1.6;

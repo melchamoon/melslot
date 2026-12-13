@@ -211,10 +211,15 @@ body.local-cabinet:not(.compact-debug) {
   #debugPanel {
     position: fixed;
     z-index: 10;
-    inset: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) auto;
+    inset: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) auto;
     height: auto;
     max-height: 930px;
-    width: min(390px, 96vw);
+    width: min(
+      390px,
+      96vw,
+      100vw - env(safe-area-inset-left) - env(safe-area-inset-right)
+    );
     margin-block: auto;
     border-radius: 18px 0 0 18px;
   }
