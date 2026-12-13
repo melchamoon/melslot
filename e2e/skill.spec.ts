@@ -33,6 +33,7 @@ test("対象5曲を採用し、スキル帳から同じ曲の譜面を呼び出�
     localStorage.setItem(key, JSON.stringify(state));
   });
   await page.reload();
+  await page.click("#menu");
   await page.click("#story");
   await page.click("#musicroom");
   await page.click('[data-book="drum"]');
@@ -73,6 +74,7 @@ test("ミラーと表示速度を保存し、0.8倍の終盤練習は成績や�
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(listenForAudio);
   await page.goto("/");
+  await page.click("#menu");
   await page.click("#story");
   await page.click("#musicroom");
   await page.click('[data-track="upper"]');
@@ -107,6 +109,7 @@ test("ミラーと表示速度を保存し、0.8倍の終盤練習は成績や�
   expect(s.scores).toEqual({});
   expect(s.coins).toBe(500);
   await page.reload();
+  await page.click("#menu");
   await page.click("#story");
   await page.click("#musicroom");
   await page.click("#jamConfig");
@@ -122,6 +125,7 @@ test("小画面の選曲画面で再生中の曲名と演奏ボタンを表示�
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
+  await page.click("#menu");
   await page.click("#story");
   await page.click("#musicroom");
   await expect(page.locator("#jamConfig")).toBeInViewport({ ratio: 1 });
@@ -131,6 +135,7 @@ test("小画面の選曲画面で再生中の曲名と演奏ボタンを表示�
   await saveShot(page, info, "song320");
   await page.keyboard.press("Escape");
   await page.click("#sound");
+  await page.click("#menu");
   await page.click("#story");
   await page.click("#musicroom");
   await page.click('[data-book="guitar"]');

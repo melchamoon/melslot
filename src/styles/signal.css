@@ -63,15 +63,15 @@ main:has(#signalLamp[data-light="victory"]) .frame {
   );
   box-shadow: 0 0 3cqw #ffdf42;
 }
-main:has(#signalLamp:not([hidden])) .stops:before,
-main:has(#signalLamp:not([hidden])) .stops:after {
+main:has(#signalLamp:not([hidden])) .bay:before,
+main:has(#signalLamp:not([hidden])) .bay:after {
   background:
     repeating-linear-gradient(0deg, transparent 0 5%, #6f061e 6% 9%),
     linear-gradient(#ff4022, #ff0631, #fffadd);
   filter: drop-shadow(0 0 1cqw #ff212a);
 }
-main:has(#signalLamp[data-light="victory"]) .stops:before,
-main:has(#signalLamp[data-light="victory"]) .stops:after {
+main:has(#signalLamp[data-light="victory"]) .bay:before,
+main:has(#signalLamp[data-light="victory"]) .bay:after {
   background:
     repeating-linear-gradient(0deg, transparent 0 5%, #332246 6% 9%),
     linear-gradient(#f11, #ff4, #2fa, #0bf, #e1f);

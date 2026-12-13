@@ -35,6 +35,7 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   await page.click("#menu");
   await expect(page.locator("#subtitles")).toHaveValue("off");
   await page.click("#ok");
+  await page.click("#menu");
   await page.click("#story");
   await page.click("#theater");
   await page.click('[data-clip="episode"]');

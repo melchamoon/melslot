@@ -99,6 +99,10 @@ export function bothParts(s: GameState) {
     ),
   );
 }
+export function hasUnread(s: GameState) {
+  const last = chapterIndex(s);
+  return last > 0 && last > (s.read ?? -1);
+}
 export function chapterIndex(s: GameState) {
   if (s.legends) return bothParts(s) ? 8 : 7;
   if (s.top) return 6;

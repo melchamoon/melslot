@@ -13,6 +13,7 @@ test("初回からOPを字幕付きで最後まで再生でき、メダルは使
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(listenForAudio);
   await page.goto("/");
+  await page.click("#menu");
   await page.click("#story");
   await page
     .locator("#opening img")

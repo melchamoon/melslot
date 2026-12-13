@@ -1,0 +1,78 @@
+.faceplate {
+  position: relative;
+  z-index: 1;
+  margin: 2.2cqw 4cqw 0;
+  height: 37.8cqw;
+  border-radius: 4.4cqw 4.4cqw 1cqw 1cqw;
+  overflow: hidden;
+  background:
+    linear-gradient(0deg, #070a18c9, transparent 33%),
+    url(/assets/cabinet.jpg) center 29% / cover;
+  box-shadow:
+    0 0 0 0.49cqw #ffcdc3,
+    0 0 0 0.99cqw #8d2c2c,
+    0 0 1.4cqw 0.47cqw #ff392e,
+    inset 0 0 0 0.72cqw #191922,
+    inset 0 0 0 1cqw #ffbbad94;
+}
+.faceplate:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    116deg,
+    #ffffff0a 30%,
+    #ffffff24 30.3%,
+    transparent 55%
+  );
+}
+.faceplate h1 {
+  position: absolute;
+  left: 4cqw;
+  bottom: 1.65cqw;
+  width: max-content;
+  font:
+    900 5.4cqw/1.04 Dela,
+    "Hiragino Kaku Gothic ProN",
+    sans-serif;
+  margin: 0;
+  transform: skewX(-9deg) rotate(-3deg);
+  color: #fff;
+  letter-spacing: -0.04em;
+  -webkit-text-stroke: 1.2cqw #080917;
+  paint-order: stroke fill;
+  filter: drop-shadow(0.25cqw 0.29cqw 0 #d51429)
+    drop-shadow(0 0.41cqw 0.24cqw #0b0e1b);
+  pointer-events: none;
+}
+.faceplate h1 span {
+  color: #ffd273;
+  font-size: 0.81em;
+}
+.faceplate h1 small {
+  display: block;
+  margin-top: 0.5cqw;
+  color: #f4f8ff;
+  font:
+    italic 900 1.9cqw/1.05 Arial,
+    sans-serif;
+  -webkit-text-stroke: 0.72cqw #0b0e1a;
+  letter-spacing: 0.35em;
+  text-align: center;
+}
+#lowerPanel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  border-radius: inherit;
+}
+#lowerPanel:focus-visible {
+  outline-offset: -1.5cqw;
+}
+#lowerPanel:active {
+  box-shadow: inset 0 0 4cqw #ffefccaa;
+  background: #fff1;
+}

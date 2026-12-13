@@ -1,3 +1,4 @@
+import { $ } from "./dom.ts";
 import type { Action } from "./dom.ts";
 import type { Spin, GameState } from "./engine/types.ts";
 // Clock corrections and saves moved between devices must never put the
@@ -45,12 +46,12 @@ const labels = {
   replay: "REPLAY",
   credit: "借りる",
 };
-export function paint(
-  button: HTMLButtonElement,
+export function paintControls(
   action: ReturnType<typeof buttonAction>,
   delay: number,
   queued: boolean,
 ) {
+  const button = $("start");
   button.dataset.action = action;
   button.classList.toggle("push", action === "push");
   button.classList.toggle("reserved", queued);
@@ -58,6 +59,12 @@ export function paint(
     action === "wait"
       ? (queued ? "予約 " : "WAIT ") + (Math.ceil(delay / 100) / 10).toFixed(1)
       : labels[action];
+  for (const id of ["lowerPanel", "lever"] as const) {
+    const control = $(id);
+    control.dataset.action = action;
+    const label = id === "lowerPanel" ? "下部パネル" : "レバー";
+    control.setAttribute("aria-label", label + " " + button.textContent);
+  }
   if (action === "wait")
     button.style.setProperty(
       "--elapsed",

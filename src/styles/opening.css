@@ -2,9 +2,6 @@
   pointer-events: none;
   z-index: 3;
 }
-.lcd:has(.attract:not([hidden])) #story {
-  z-index: 4;
-}
 dialog #content #opening {
   display: flex;
   gap: 12px;

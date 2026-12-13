@@ -2,6 +2,8 @@ type Controls = {
   button:
     | "pauseSet"
     | "start"
+    | "lowerPanel"
+    | "lever"
     | "story"
     | "data"
     | "menu"

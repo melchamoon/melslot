@@ -6,6 +6,7 @@ test("演出図鑑の解禁と再生でメダル・履歴が変わらない", as
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await page.click("#menu");
   await page.click("#story");
   await page.click("#theater");
   await expect(page.locator(".movie")).toHaveCount(14);
@@ -18,6 +19,7 @@ test("演出図鑑の解禁と再生でメダル・履歴が変わらない", as
   await page.reload();
   const saved = () => page.evaluate(() => localStorage.getItem("melslot.v1"));
   const before = await saved();
+  await page.click("#menu");
   await page.click("#story");
   await page.click("#theater");
   await expect(page.locator(".movie:enabled")).toHaveCount(1);
@@ -59,6 +61,7 @@ test("回転中に演出図鑑や楽曲を開いても停止位置を保持", as
   await page.goto("/");
   await page.click("#start");
   await page.keyboard.press("2");
+  await page.click("#menu");
   await page.click("#story");
   for (const id of ["musicroom", "theater", "stories"]) {
     await page.click("#" + id);

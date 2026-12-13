@@ -12,7 +12,7 @@ import {
   bindCenter,
   waitLeft,
   buttonAction,
-  paint,
+  paintControls,
   nextReel,
   feedback,
 } from "./controls.ts";
@@ -22,7 +22,6 @@ import { restore, persist, key } from "./storage.ts";
 import { instrument, displayRhythm, scoreTap } from "./rhythm.ts";
 import { settings, showStats, showPayouts } from "./panels.ts";
 import { locations, place } from "./story.ts";
-import { gallery } from "./gallery.ts";
 import {
   pick,
   syncSound,
@@ -174,7 +173,7 @@ function update() {
   });
   const lock = showMotion(s);
   const delay = wait();
-  paint($("start"), action(), delay, reserved);
+  paintControls(action(), delay, reserved);
   const next = debug?.refresh({ lock, waiting: delay > 0 });
   if ($("panel").open || showing()) return;
   if (next !== undefined) timer = setTimeout(play, next);
@@ -298,7 +297,6 @@ $("panel").onclose = () => {
   syncSound(sound, s);
   update();
 };
-$("story").onclick = () => gallery(s, dialog, save, sound);
 function credit() {
   dialog(
     "安心めるちゃもクレジット",
@@ -338,7 +336,8 @@ function data() {
 $("data").onclick = data;
 $("menu").onclick = () => settings(s, dialog, save, sound);
 $("payoutTable").onclick = () => showPayouts(dialog);
-bindCenter($("start"), play);
+for (const id of ["start", "lever", "lowerPanel"] as const)
+  bindCenter($(id), play);
 $("attack").onclick = play;
 $("fast").onclick = () => {
   reserved = false;

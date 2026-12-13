@@ -22,6 +22,7 @@ for (const [width, height] of [
         "test-results/" + testInfo.project.name + "/screen-" + width + ".png",
     });
     for (const id of ["menu", "data", "story"]) {
+      if (id === "story") await page.click("#menu");
       await page.click("#" + id);
       const panel = page.locator("dialog");
       if (id === "menu") await page.locator("summary").first().click();

@@ -25,6 +25,7 @@ test("金色のリザルトで2人の掛け合いを映像に合わせ、図鑑�
   );
   const saved = () => page.evaluate(() => localStorage.getItem("melslot.v1"));
   const before = await saved();
+  await page.click("#menu");
   await page.click("#story");
   await page.click("#theater");
   await page.click('[data-clip="episode"]');
@@ -44,6 +45,7 @@ test("重い端末で最初のフレームが遅れても、表示中の字幕�
 }) => {
   await page.addInitScript(listenForAudio);
   await page.goto("/");
+  await page.click("#menu");
   await page.click("#story");
   await page.evaluate(() => {
     const request = window.requestAnimationFrame.bind(window);

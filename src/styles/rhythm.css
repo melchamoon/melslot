@@ -59,7 +59,7 @@
 }
 #stamp:not(:empty) {
   position: absolute;
-  right: 13cqw;
+  right: 2cqw;
   top: 2cqw;
   border: 1px solid #ffd34e;
   color: #ffea95;
@@ -77,9 +77,6 @@ main[data-cue="guitar"] .lcd {
 }
 main[data-cue="duo"] .lcd {
   background-image: url(/assets/story2.jpg);
-}
-main[data-cue]:not([data-cue=""]) h1 {
-  display: none;
 }
 main[data-cue]:not([data-cue=""]) .lcd:after {
   box-shadow:
@@ -100,7 +97,6 @@ main[data-cue]:not([data-cue=""]) .lcd:after {
 .freeze .lcd:after {
   display: none;
 }
-.rainbow .stops:before,
-.rainbow .stops:after {
+.rainbow .diamonds i {
   animation: hue 1.15s linear infinite;
 }

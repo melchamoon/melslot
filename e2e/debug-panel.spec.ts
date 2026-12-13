@@ -169,6 +169,7 @@ test("全18本を解禁前・演出オフでも液晶で再生し、予約と遊
   }
   expect(await saved(page)).toBe(before);
   await expect(page.locator("#queued")).toContainText("青7");
+  await page.click("#menu");
   await page.click("#story");
   await page.click("#theater");
   await expect(page.locator(".movie:enabled")).toHaveCount(0);

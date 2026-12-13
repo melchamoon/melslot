@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
 async function choose(page: Page, id: string) {
+  await page.click("#menu");
   await page.click("#story");
   await page.click("#musicroom");
   await page.click('[data-track="' + id + '"]');

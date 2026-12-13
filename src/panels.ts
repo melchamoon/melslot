@@ -7,6 +7,7 @@ import type { Action, Dialog } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { calibrate } from "./soundcheck.ts";
 import { liveNet } from "./engine/results.ts";
+import { gallery } from "./gallery.ts";
 import { bindMenu, quickMenu } from "./machine-menu.ts";
 import { resultsPanel } from "./analysis-panel.ts";
 import { trend } from "./trend.ts";
@@ -164,7 +165,7 @@ export function showPayouts(dialog: Dialog) {
 }
 const guide =
   '<details id="howto"><summary>遊び方と配当</summary>' +
-  "<p>START で3枚掛け。青いボタンかリールをタップして停止。中央のSTOPでも1つずつナビ順に止まります。PCではスペースキーで中央ボタンを操作、1・2・3で左・中・右を停止できます。</p>" +
+  "<p>START で3枚掛け。下のイラストやレバーをタップしても開始できます。回転中はタップするたびにナビ順（ナビなしは左から）に1つ止まります。青いボタンやリールを直接タップすると停止順を選べます。PCではスペースキーで中央ボタンを操作、1・2・3で左・中・右を停止できます。</p>" +
   "<p>数字が出たら1→2→3の順で15枚。通常のウェイトは前回の開始から4.1秒です。WAITを押すと次の1Gを予約し、もう一度押すと取り消します。</p>" +
   reelGuide +
   payouts() +
@@ -195,10 +196,10 @@ export function settings(
 ) {
   dialog(
     "遊び方・設定",
-    quickMenu() +
+    quickMenu(s) +
       guide +
       "<details><summary>リズムセッション</summary><p>ドラムやギターの練習中、CZ・ATの手動プレイで、光るラインとノーツが重なるタイミングに合わせてリールを停止。ドラムは下へ、ギターは上へ流れます。" +
-      "PERFECT・GREATでコンボが続きます。演奏成績はメダルや抽選に影響しません。曲だけを演奏したいときは、液晶右上の本をタップし、楽曲から選んでください。</p></details>" +
+      "PERFECT・GREATでコンボが続きます。演奏成績はメダルや抽選に影響しません。曲だけを演奏したいときは、「金ネームへの道」を開いて「楽曲」から選んでください。</p></details>" +
       '<h3 id="controlTitle" tabindex="-1">操作・演出</h3>' +
       displayMenu() +
       '<label class="switch">MAX BETとレバーを分ける' +
@@ -236,6 +237,7 @@ export function settings(
       '<button class="primary" id="ok">戻る</button>',
   );
   bindDisplayMenu();
+  $("story").onclick = () => gallery(s, dialog, save, sound);
   bindMenu(s, dialog, () => settings(s, dialog, save, sound));
   for (const id of ["manualBet", "rhythm", "vibrate"] as const) {
     const input = document.querySelector<HTMLInputElement>("#" + id);

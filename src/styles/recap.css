@@ -3,7 +3,7 @@
   display: flex;
   gap: 0.8cqw;
   left: 33cqw;
-  right: 15cqw;
+  right: 3cqw;
   top: 2cqw;
   padding: 1cqw 1.5cqw;
   background: #110c32df;
@@ -150,6 +150,6 @@ main[data-mode="cz"]:has(#phrase[data-difficulty="high"]) .lcd {
   margin-top: 4px;
 }
 
-.lcd:has(#recap:not([hidden])) :is(#judge, .stars, .lyric) {
+.lcd:has(#recap:not([hidden])) :is(#judge, .lyric) {
   visibility: hidden;
 }

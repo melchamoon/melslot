@@ -134,6 +134,7 @@ test("貸出前の確認を閉じても所持枚数を変えない", async ({ pa
 });
 test("ストーリーの解禁と読了を保存", async ({ page }) => {
   await page.goto("/");
+  await page.click("#menu");
   await page.click("#story");
   await expect(page.locator(".chapter:enabled")).toHaveCount(1);
   await page.keyboard.press("Escape");
@@ -141,6 +142,9 @@ test("ストーリーの解禁と読了を保存", async ({ page }) => {
   await page.click("#start");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   await page.click(".lcd > video");
+  await page.click("#menu");
+  await expect(page.locator("#menu")).toHaveClass(/unread/);
+  await expect(page.locator("dialog #story")).toContainText("未読");
   await page.click("#story");
   await expect(page.locator(".chapter:enabled")).toHaveCount(3);
   await page.locator(".chapter").first().click();
@@ -148,7 +152,9 @@ test("ストーリーの解禁と読了を保存", async ({ page }) => {
   await page.click("#forward");
   await expect(page.locator("#panel h2")).toContainText("ふたりの選曲会議");
   await page.reload();
-  await expect(page.locator("#story")).not.toHaveClass(/unread/);
+  await expect(page.locator("#menu")).not.toHaveClass(/unread/);
+  await page.click("#menu");
+  await expect(page.locator("#story")).not.toContainText("未読");
 });
 test("リズム判定は手動だけ記録、設定でオフにできる", async ({ page }) => {
   await page.goto("/");

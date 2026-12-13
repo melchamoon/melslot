@@ -82,6 +82,7 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   await page.click("#data");
   await expect(page.locator("#panel")).toContainText("次の完走まで");
   await page.keyboard.press("Escape");
+  await page.click("#menu");
   await page.click("#story");
   await page.click("#theater");
   await page.click('[data-clip="finale"]');

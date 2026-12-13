@@ -42,12 +42,6 @@ dialog #content .primary {
   background: #900;
   font-size: 12px;
 }
-@media (max-aspect-ratio: 54/100) {
-  main {
-    border-radius: 0;
-    box-shadow: none;
-  }
-}
 [data-mode="cz"] .lcd {
   background-image: url(/assets/scene0.jpg);
 }
@@ -63,11 +57,6 @@ dialog #content .primary {
 [data-mode="bonus"] .lcd {
   background-image: url(/assets/scene2.jpg);
 }
-main:not([data-mode="normal"]) h1,
-.lcd:has(#event:not(:empty)) h1,
-.lcd:has(.lyric:not(:empty)) h1 {
-  display: none;
-}
 .lcd video {
   position: absolute;
   inset: 0;
@@ -76,25 +65,6 @@ main:not([data-mode="normal"]) h1,
   object-fit: cover;
   z-index: 4;
   cursor: pointer;
-}
-.stars {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse, #fff 1%, #ffd1ff88 2%, transparent 5%) 0 0 / 25%
-      67%,
-    radial-gradient(ellipse, #fff 1%, transparent 4%) 0 0 / 19% 50%;
-  animation: twinkle 2s alternate infinite;
-}
-@keyframes twinkle {
-  from {
-    opacity: 0.1;
-  }
-  to {
-    opacity: 0.8;
-    transform: translateY(-6%);
-  }
 }
 .combo {
   position: absolute;
@@ -126,7 +96,7 @@ main:not([data-mode="normal"]) h1,
 #event:not(:empty) {
   font-size: 7.2cqw;
 }
-.rainbow:after {
+.rainbow .lcd:before {
   content: "";
   position: absolute;
   pointer-events: none;
@@ -195,26 +165,6 @@ main:not([data-mode="normal"]) h1,
 [data-mode="extra"] .lcd {
   background-image: url(/assets/scene0.jpg);
 }
-.stops button[data-nav]:enabled:after {
-  content: attr(data-nav);
-  height: auto;
-  width: auto;
-  line-height: 1;
-  font-size: 10cqw;
-  font-weight: 1000;
-  font-style: italic;
-  background: none;
-  box-shadow: none;
-  text-shadow: 0 0.6cqw #0c154c;
-}
-.stops button[data-nav]:enabled:not(.next) {
-  filter: brightness(0.72) saturate(0.64);
-}
-.stops button.next:enabled {
-  outline: 1cqw solid #fff777;
-  outline-offset: 1.3cqw;
-  filter: hue-rotate(215deg);
-}
 .mini {
   position: absolute;
   right: 2cqw;
@@ -239,40 +189,9 @@ main:not([data-mode="normal"]) h1,
   font-display: swap;
   font-weight: 400 1000;
 }
-h1 {
-  filter: drop-shadow(0 0.7cqw 0 #930053) drop-shadow(0 0 0.3cqw white)
-    drop-shadow(0 0.8cqw 0.3cqw #240334);
-}
-h1 em {
-  font-family: Dela, sans-serif;
-  letter-spacing: 0.02em;
-}
-#start {
-  font-family: Dela, sans-serif;
-  font-size: 6.6cqw;
-}
 #event,
 .combo {
   font-family: Dela, "Hiragino Kaku Gothic ProN", sans-serif;
-}
-.stops:before,
-.stops:after {
-  content: "";
-  position: absolute;
-  left: 1.4cqw;
-  top: 5cqw;
-  height: 17cqw;
-  width: 1.8cqw;
-  transform: skewY(-25deg);
-  background:
-    repeating-linear-gradient(0deg, transparent 0 4%, #211635 4% 9%),
-    linear-gradient(#f752bc, #ac5dff, #25dbff);
-  filter: drop-shadow(0 0 0.7cqw #ac5dff);
-}
-.stops:after {
-  left: auto;
-  right: 1.4cqw;
-  transform: skewY(25deg);
 }
 .land {
   animation: land 0.17s cubic-bezier(0.14, 0.7, 0.24, 1);
@@ -290,22 +209,5 @@ h1 em {
   }
   to {
     transform: none;
-  }
-}
-@media (max-aspect-ratio: 54/100) {
-  body {
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  main {
-    border-radius: 4cqw;
-    width: min(
-      100vw,
-      calc(
-        (100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) *
-          0.532
-      )
-    );
-    box-shadow: 0 0 12px #09051c;
   }
 }

@@ -1,81 +1,306 @@
-#start[data-action="stop"] {
-  background: linear-gradient(#92faff, #21baff 42%, #0d7ae9 48%, #17c0ff);
-  border-color: #d7fbff;
-  box-shadow:
-    0 0.95cqw #2043b2,
-    0 1.4cqw 0 1cqw #100a20,
-    0 0 4cqw #1398ff99,
-    inset 0 -0.45cqw 0.6cqw #68ddff;
-  color: white;
-  text-shadow: 0.2cqw 0.5cqw #154599;
-}
-#start[data-action="bet"] {
-  background: linear-gradient(#ff9e9c, #ff3342 45%, #bd072b 53%, #f81c42);
-  color: white;
-  border-color: #ffedcf;
-  text-shadow: 0 0.55cqw #830825;
-  font-size: 5.3cqw;
-  box-shadow:
-    0 0.95cqw #860e1f,
-    0 1.4cqw 0 1cqw #100a20,
-    0 0 4cqw #ff183977;
-}
-#start[data-action="lever"] {
+.console {
   position: relative;
-  touch-action: none;
-  user-select: none;
-  background: linear-gradient(0deg, #636285, #211f3d 40%, #100c23 52%, #524f6a);
-  color: #fff;
-  border-color: #b8b4d3;
-  text-shadow: 0 0.45cqw #21194a;
-  font-size: 5.05cqw;
-  padding-left: 11.5cqw;
-  box-shadow:
-    0 1cqw #373053,
-    0 1.4cqw 0 1cqw #100a20;
+  z-index: 1;
+  height: 17cqw;
+  background: linear-gradient(
+    #070709,
+    #222327 4%,
+    #8c8b94 6%,
+    #141516 9%,
+    #222327 12%,
+    #16171a 57%,
+    #09090c 59%,
+    #2d3034 87%,
+    #15161b 92%,
+    #070709
+  );
+  box-shadow: 0 1px 0 #99979d;
 }
-#start[data-action="lever"]:before {
+.console:before,
+.console:after {
   content: "";
   position: absolute;
-  width: 13cqw;
-  height: 13cqw;
-  left: 0.45cqw;
-  top: -0.6cqw;
-  background: radial-gradient(
-    circle at 30% 24%,
-    white,
-    #e4e8ff 4%,
-    #555c75 15%,
-    #070a17 44%,
-    #10122c 59%,
-    #686e92 72%,
-    #0d1020
-  );
+  inset: 1.2cqw 20cqw 1.8cqw;
+  background: var(--chrome);
+  clip-path: polygon(0 0, 100% 0, 87% 89%, 81% 100%, 19% 100%, 13% 89%);
+  pointer-events: none;
+}
+.console:after {
+  inset: 1.2cqw 22.1cqw 3cqw;
+  background: linear-gradient(#060509, #272732 82%, #383641);
+}
+.stops {
+  position: relative;
+  z-index: 1;
+  width: 45cqw;
+  height: 100%;
+  margin: auto;
+}
+/* A small cap with a generous hit area for each finger. */
+.stops button {
+  --cap: #f11e28;
+  --edge: #74000e;
+  --beam: #f01a2822;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 15cqw;
+  height: 100%;
+}
+.stops button:before,
+.stops button:after {
+  content: "";
+  grid-area: 1/1;
+  width: 7.65cqw;
+  height: 7.65cqw;
   border-radius: 50%;
+  transform: translateY(-0.9cqw);
+}
+.stops button:before {
+  background:
+    radial-gradient(ellipse at 50% -6%, #fffc 3%, #fff3 36%, transparent 41%),
+    radial-gradient(circle at 50% 40%, var(--cap) 34%, var(--edge) 90%);
   box-shadow:
-    0 0.3cqw 0.45cqw #030316,
-    0 1.6cqw 0 -0.4cqw #60607d,
-    0 2.1cqw 0 -0.2cqw #9d9bbb;
-  transform: translateY(var(--throw, 0));
+    inset 0 0.24cqw 0.22cqw #fff9,
+    inset 0 -0.5cqw 0.4cqw var(--edge),
+    0 0 0 0.38cqw var(--edge),
+    0 0 0 0.85cqw #050506,
+    0 -0.21cqw 0 1cqw #6b6f7f,
+    0 0.48cqw 0 1cqw #555762,
+    0 0 2.8cqw 0.48cqw var(--beam);
+}
+.stops button:after {
+  box-shadow: inset 0 0 0 0.4cqw #fff4;
+}
+.stops button:enabled {
+  --cap: #60eaff;
+  --edge: #0073fa;
+  --beam: #0185ff;
+}
+.stops button.next:enabled {
+  --cap: #8effff;
+  --edge: #0467ec;
+  --beam: #ffd314;
+}
+.stops button[data-nav]:enabled:after {
+  content: attr(data-nav);
+  font:
+    italic 1000 5.75cqw/7.2cqw Arial,
+    sans-serif;
+  color: #fff;
+  text-align: center;
+  -webkit-text-stroke: 1.05cqw #152461;
+  paint-order: stroke fill;
+  text-shadow: 0 0.4cqw 0.3cqw #16283e;
+}
+.stops button.next:enabled:before {
+  outline: 0.7cqw solid #fff681;
+  outline-offset: 0.35cqw;
+}
+.stops button[data-nav]:enabled:not(.next) {
+  filter: brightness(0.73) saturate(0.68);
+}
+#lever {
+  position: absolute;
+  inset: 0 auto 0 6cqw;
+  width: 17cqw;
+  z-index: 1;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+#lever:before,
+#lever:after {
+  content: "";
+  grid-area: 1/1;
+  border-radius: 50%;
+}
+#lever:before {
+  width: 10.7cqw;
+  height: 10.7cqw;
+  background: radial-gradient(
+    circle,
+    #303740 36%,
+    #020106 41% 46%,
+    #780f12 50%,
+    #df3435 55%,
+    #211b21 57% 61%,
+    #65656c 67%,
+    #131013 70%
+  );
+  box-shadow: 0 0.38cqw 0.46cqw #03040c;
+}
+#lever:after {
+  width: 8.5cqw;
+  height: 8.5cqw;
+  background:
+    radial-gradient(ellipse at 34% 20%, #fff 1%, #e4eafe 5%, transparent 15%),
+    radial-gradient(
+      circle at 40% 30%,
+      #626872 1%,
+      #1c2029 22%,
+      #01040b 47%,
+      #121721 66%,
+      #6f7681 74%,
+      #08080d 84%
+    );
+  box-shadow:
+    inset 0.3cqw 0.4cqw 0.9cqw #fff4,
+    inset -0.54cqw -0.47cqw 0.73cqw #000,
+    0 1.1cqw 0 -0.15cqw #575355,
+    0 1.7cqw 1.5cqw #000d;
+  transform: translateY(calc(var(--throw, 0px) - 1.05cqw));
+  transition: transform 0.1s;
+}
+#lever:active:after {
+  transform: translateY(calc(var(--throw, 0px) + 0.45cqw));
+}
+.vents {
+  position: absolute;
+  right: 6.6cqw;
+  width: 12cqw;
+  height: 5.7cqw;
+  transform: skewX(-26deg);
+  background: repeating-linear-gradient(
+    90deg,
+    #08080b 0 1cqw,
+    #38383f 1.2cqw 1.4cqw,
+    transparent 1.5cqw 2.6cqw
+  );
+}
+.deck {
+  position: relative;
+  height: 19.2cqw;
+  padding: 0 8.5cqw 1.2cqw;
+  background:
+    var(--perforated),
+    linear-gradient(#13141a, #373942 9%, #20232a 70%, #393f47);
+  margin: 0 4cqw;
+  border-block: 0.6cqw solid #0b0d14;
+}
+.deck:before,
+.deck:after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  background: var(--chrome);
+  height: 8cqw;
+  clip-path: polygon(
+    0 5%,
+    14% 52%,
+    27% 75%,
+    73% 75%,
+    86% 52%,
+    100% 5%,
+    100% 50%,
+    84% 93%,
+    73% 99%,
+    27% 99%,
+    16% 93%,
+    0 50%
+  );
+}
+.deck:after {
+  background: linear-gradient(
+    90deg,
+    #023eb5,
+    #35deff 6%,
+    #fff 17% 83%,
+    #35deff 94%,
+    #023eb5
+  );
+  clip-path: polygon(
+    0 26%,
+    16% 70%,
+    4% 52%,
+    0 39%,
+    0 26%,
+    100% 26%,
+    100% 39%,
+    96% 52%,
+    84% 70%,
+    100% 26%
+  );
+}
+.deck button:not(#start) {
+  position: relative;
+  width: 21cqw;
+  height: 13.2cqw;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.65cqw;
+  border-radius: 3cqw;
+  font-size: 2.85cqw;
+  color: #e0e7ef;
+  background: linear-gradient(#0b0c11b3, #1a1b22d9);
+  text-shadow: 0 1px #000;
+}
+.deck i {
+  font: 900 4cqw/1.1 Arial;
+  letter-spacing: -0.07em;
+}
+.deck button[aria-pressed="true"] {
+  color: #7aeeff;
+  text-shadow: 0 0 1cqw #27d5ff;
+}
+#start {
+  --metal: #ffd471;
+  --shade: #cd6820;
+  position: relative;
+  touch-action: none;
+  font:
+    900 5cqw/1 Arial,
+    sans-serif;
+  letter-spacing: 0.05em;
+  height: 11.5cqw;
+  width: 31cqw;
+  background:
+    linear-gradient(#fff4, transparent 50%, #07080a1a 51%, transparent 94%),
+    linear-gradient(var(--metal), var(--shade));
+  color: #281707;
+  border-radius: 2cqw;
+  text-shadow: 0 1px 0 #fff6;
+  border: 0.48cqw solid #ffffff62;
+  box-shadow:
+    0 0.6cqw 0 var(--shade),
+    0 0 0 1.35cqw #0a0b13,
+    0 0.24cqw 0 1.8cqw #696b76,
+    inset 0 0.36cqw 0.5cqw #fff9;
+}
+#start[data-action="stop"] {
+  --metal: #baf6ff;
+  --shade: #0ca5ff;
+  color: #06204a;
+}
+#start[data-action="bet"],
+#start[data-action="lever"] {
+  font-size: 4.45cqw;
+  letter-spacing: 0;
+  --metal: #fcfcfd;
+  --shade: #999faf;
+  color: #111928;
+}
+#start[data-action="bet"] {
+  color: #830714;
 }
 #start:is([data-action="wait"], [data-action="skip"]) {
-  color: #edeaff;
-  font-size: 5.35cqw;
-  text-shadow: 0 0.45cqw #140e29;
-  border-color: #a79ac6;
-  box-shadow:
-    0 1cqw #37284e,
-    0 1.4cqw 0 1cqw #100a20;
-  background:
-    linear-gradient(90deg, #7481ec75 var(--elapsed, 0%), transparent 0),
-    linear-gradient(#6b6390, #393358 50%, #281f46 51%, #493a6c);
+  color: #eef3ff;
+  font-size: 4.45cqw;
+  letter-spacing: 0;
+  text-shadow: 0 1px #111b35;
+  --metal: #424a60;
+  --shade: #0e101c;
 }
-#start[data-action="skip"] {
-  --elapsed: 0% !important;
+#start[data-action="wait"] {
+  background:
+    linear-gradient(90deg, #3791d375 var(--elapsed, 0%), transparent 0),
+    linear-gradient(var(--metal), var(--shade));
 }
 #start.reserved {
-  border-color: #66edff;
-  color: #85f4ff;
+  border-color: #8defff;
+  color: #83ecff;
 }
-
-/* A row of stage lights marks one bar per CZ game. */

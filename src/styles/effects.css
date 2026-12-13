@@ -117,7 +117,7 @@
     0 0 2cqw var(--energy),
     inset 0 0 1cqw var(--energy);
 }
-.lcd:has(#lock:not([hidden])) :is(.lyric, #judge, #event, h1) {
+.lcd:has(#lock:not([hidden])) :is(.lyric, #judge, #event) {
   visibility: hidden;
 }
 #reels.brake .spinning .strip {
@@ -130,6 +130,9 @@
     0 0 8cqw #5268ff;
 }
 #reels.brake:after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
   inset: 0;
   border: 0;
   background: linear-gradient(90deg, #8e9afead, #ffffff23, #3193ffad);

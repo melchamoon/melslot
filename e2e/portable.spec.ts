@@ -37,6 +37,7 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   await page.reload();
   await expect(page.locator("#hits")).toHaveText("1");
   await expect(page.locator("#coins")).toHaveText("497");
+  await page.click("#menu");
   await page.click("#story");
   await page
     .locator(".chapter img")

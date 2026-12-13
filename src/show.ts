@@ -5,7 +5,7 @@ import { latest } from "./engine/results.ts";
 import { level, parts } from "./engine/rush.ts";
 import { symbolSource } from "./symbols.ts";
 import { asset } from "./files.ts";
-import { cues as cityCues, place, chapterIndex } from "./story.ts";
+import { cues as cityCues, place, hasUnread } from "./story.ts";
 const screen = element(".lcd");
 const cabinet = element("main");
 const lamps = [...screen.querySelectorAll<HTMLElement>("[data-part]")];
@@ -166,11 +166,7 @@ export function setScene(s: GameState) {
         : s.mode === "extra"
           ? lines.cz
           : lines[s.mode];
-  const chapter = chapterIndex(s);
-  $("story").classList.toggle(
-    "unread",
-    chapter > 0 && chapter > (s.read ?? -1),
-  );
+  $("menu").classList.toggle("unread", hasUnread(s));
   let text = "";
   if (s.spin) {
     if (s.cue)
