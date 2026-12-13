@@ -43,7 +43,6 @@ const groups: [string, Flag[]][] = [
 const option = (value: string | number, text: string) =>
   '<option value="' + value + '">' + text + "</option>";
 const backgrounds = new Map([
-  ["aim", "nagi2"],
   ["stage-drum", "scene0"],
   ["stage-guitar", "nagi1"],
   ["stage-duo", "encore-duo"],
@@ -129,7 +128,6 @@ function autoPane() {
 }
 
 const extras = {
-  aim: "ターゲット演出",
   "stage-drum": "ドラム背景",
   "stage-guitar": "ギター背景",
   "stage-duo": "合奏背景",

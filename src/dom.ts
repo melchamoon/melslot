@@ -1,5 +1,4 @@
 type Controls = {
-  img: "target";
   button:
     | "pauseSet"
     | "start"

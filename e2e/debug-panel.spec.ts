@@ -120,7 +120,7 @@ test("小画面では右下から開き、Esc・画面の回転・予約後に�
       // Start the normal game at index 6, stop on BAR at index 16.
       const spin = reel.querySelector(".strip")!.getAnimations()[0];
       spin.pause();
-      spin.currentTime = 945;
+      spin.currentTime = 393.75;
     });
   for (let i = 0; i < 3; i++) await page.click("#start");
   await expect(page.locator("#pay")).toHaveText("2");
@@ -130,7 +130,7 @@ test("小画面では右下から開き、Esc・画面の回転・予約後に�
   await expect(page.locator("#force")).toHaveValue("");
 });
 
-test("全19本を解禁前・演出オフでも液晶で再生し、予約と遊技記録は変えない", async ({
+test("全18本を解禁前・演出オフでも液晶で再生し、予約と遊技記録は変えない", async ({
   page,
 }) => {
   test.setTimeout(65000);
@@ -148,7 +148,6 @@ test("全19本を解禁前・演出オフでも液晶で再生し、予約と遊
   const names = [
     "opening",
     ...Object.keys(clips),
-    "aim",
     "stage-drum",
     "stage-guitar",
     "stage-duo",

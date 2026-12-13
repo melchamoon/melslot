@@ -17,7 +17,6 @@ export function autoPause(
 type Pace = {
   fast: boolean;
   lock: boolean;
-  reach: boolean;
   movie: boolean;
   recap: boolean;
   waiting: boolean;
@@ -53,12 +52,11 @@ export class AutoPlay {
   // Use the cabinet's single timer. The next lever interval and the
   // 4.1s wait run concurrently, with no timer left behind after a stop.
   delay(s: GameState, speed: number, pace: Pace, now = Date.now()) {
-    const { fast, lock, reach, movie, recap, waiting } = pace;
+    const { fast, lock, movie, recap, waiting } = pace;
     if (!this.running || s.spin || s.attack || movie) this.nextAt = 0;
     if (!this.running || movie) return undefined;
     if (s.spin) {
       if (lock) return (fast ? 395 : 840) / speed;
-      if (reach) return (fast ? 560 : 1480) / speed;
       return (fast ? 180 : 420) / speed;
     }
     if (s.attack) return (fast ? 165 : 320) / speed;

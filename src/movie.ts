@@ -18,7 +18,7 @@ let finish: Action | null,
   cueFrame: number,
   premium = false;
 export type Film =
-  Clip | "opening" | "aim" | "stage-duo" | "stage-drum" | "stage-guitar";
+  Clip | "opening" | "stage-duo" | "stage-drum" | "stage-guitar";
 type MovieCues = [number, string][];
 const filmTracks: Partial<Record<Film, Track>> = {
   episode: "bonus",

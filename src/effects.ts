@@ -2,6 +2,8 @@ import { element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { makeStrip } from "./reel-view.ts";
 import { stopCount, wrap } from "./engine/reels.ts";
+import { isBonus } from "./engine/rules.ts";
+import { gameZone } from "./engine/zone.ts";
 import { movieScore } from "./audio.ts";
 
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -77,7 +79,24 @@ export function reverse(s: GameState, from?: number[], award = false) {
     return { strip, move };
   });
 }
+// Only a lever input starts the accent. No symbol name or stop target
+// is exposed. UI refreshes, partial stops and restores cannot replay it.
+const pulse = element("#accent");
+let pulseTimer: ReturnType<typeof setTimeout>;
+export function accent(s: GameState) {
+  clearTimeout(pulseTimer);
+  pulse.hidden = true;
+  const role = s.spin?.role;
+  if (!role || role === "miss" || isBonus(role)) return false;
+  pulse.dataset.zone = gameZone(s);
+  pulse.hidden = false;
+  pulseTimer = setTimeout(() => {
+    pulse.hidden = true;
+  }, 900);
+  return true;
+}
 export function showMotion(s: GameState) {
+  if (!s.spin) pulse.hidden = true;
   if (s.spin || s.bet || element(HTMLDialogElement, "#panel").open)
     cancelReverse();
   const normal = s.mode === "normal";

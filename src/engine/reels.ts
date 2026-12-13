@@ -17,12 +17,9 @@ export const crossed = (role: Role | "") =>
 export const rows = [-1, 0, 1];
 export const symbolAt = (reel: number, center: number, row = 0) =>
   strips[reel][wrap(center + row)];
-export function aimSymbol(role: Role, i: number) {
+function aimSymbol(role: Role, i: number) {
   if (role === "melon") return 4;
   return role === "cherry" && i === 0 ? 5 : null;
-}
-export function spinPeriod(spin: Spin, i: number) {
-  return aimSymbol(spin.role, i) === null ? period : 1800;
 }
 
 // Row offsets within the three windows, in left to right order.
@@ -67,7 +64,7 @@ const windows = strips.map((row, i) =>
   }),
 );
 
-// Preserve the actual stop timing for the two highlighted targets. The
+// Preserve the actual stop timing for watermelon and the left BAR. The
 // automatic game driver (no time argument) models perfect play.
 const targets = {
   cherry: [16, 10, 5],
@@ -91,8 +88,7 @@ function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
   const from =
     elapsed === undefined && role === "miss"
       ? strips[i].indexOf(spin.centers[i])
-      : s.positions[i] -
-        Math.floor(((elapsed ?? 0) * stopCount) / spinPeriod(spin, i));
+      : s.positions[i] - Math.floor(((elapsed ?? 0) * stopCount) / period);
   if (role === "strong" || role === "chance") return targets[role][i];
   if (role === "melon" || role === "cherry")
     return elapsed === undefined

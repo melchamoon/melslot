@@ -167,7 +167,7 @@ export function setupDebug(host: Cabinet) {
 
   let lastFlag: Flag | "" | null = null;
   let lastFilm: Film | null | undefined;
-  function refresh(pace: { lock: boolean; reach: boolean; waiting: boolean }) {
+  function refresh(pace: { lock: boolean; waiting: boolean }) {
     const s = host.state();
     const flag = preferences.force;
     syncChoice($("setting"), s.setting);

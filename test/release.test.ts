@@ -105,7 +105,6 @@ await test("オート停止で次回予定を破棄し、再開時は現在の�
   const pace = {
     fast: false,
     lock: false,
-    reach: false,
     movie: false,
     recap: false,
     waiting: true,

@@ -5,7 +5,7 @@ import { signalFor } from "./engine/signal.ts";
 import type { Snapshot } from "./engine/types.ts";
 import { stageFilm } from "./stage-film.ts";
 import { showDemo } from "./opening.ts";
-import { showMotion, reverse } from "./effects.ts";
+import { showMotion, reverse, accent } from "./effects.ts";
 import { leaveSession } from "./session.ts";
 import { onLever, onResult } from "./calls.ts";
 import { transferPanel } from "./transfer.ts";
@@ -17,7 +17,6 @@ import {
   nextReel,
   feedback,
 } from "./controls.ts";
-import { showAim } from "./aim.ts";
 import { tapNote } from "./engine/attack.ts";
 import { drawReel, installReels, reelTime } from "./reel-view.ts";
 import { restore, persist, key } from "./storage.ts";
@@ -25,7 +24,6 @@ import { instrument, displayRhythm, scoreTap } from "./rhythm.ts";
 import { settings, showStats, showPayouts } from "./panels.ts";
 import { locations, place } from "./story.ts";
 import { gallery } from "./gallery.ts";
-import { aimSymbol } from "./engine/reels.ts";
 import {
   pick,
   syncSound,
@@ -171,11 +169,7 @@ function update() {
   $("signalLamp").textContent =
     signal === "victory" ? "V  LIVE !!" : "♪  CHANCE";
   setScene(s);
-  const reach = showAim(s);
-  stageFilm(
-    s,
-    reach || showing() || $("panel").open || !$("recap").hidden || speed > 1,
-  );
+  stageFilm(s, showing() || $("panel").open || !$("recap").hidden || speed > 1);
   displayRhythm(s, auto || showing() || $("panel").open);
   stops.forEach((b, i) => {
     const running = !!s.spin && !s.spin.stopped.includes(i);
@@ -189,7 +183,7 @@ function update() {
   const lock = showMotion(s);
   const delay = wait();
   paint($("start"), action(), delay, reserved);
-  const next = debug?.refresh({ lock, reach, waiting: delay > 0 });
+  const next = debug?.refresh({ lock, waiting: delay > 0 });
   if ($("panel").open || showing()) return;
   if (next !== undefined) timer = setTimeout(play, next);
   else if (s.spin || s.attack) return;
@@ -244,8 +238,9 @@ function play() {
   s.started = Date.now();
   unlock(sound, s);
   const signal = signalFor(s);
-  if (s.spin && aimSymbol(s.spin.role, 0) !== null) chime("aim");
-  else if (signal) chime(signal);
+  const small = accent(s);
+  if (signal) chime(signal);
+  else if (small) chime("accent");
   else lever();
   const call = onLever(s, auto);
   if (call) void speak(call);

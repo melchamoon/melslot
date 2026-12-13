@@ -136,7 +136,7 @@ await test("第1停止から第3停止まで非成立のスイカと7のテン�
         start(s, flag, () => 0.91);
         const spin = s.spin!;
         for (const n of order) {
-          stop(s, Number(n), k * 90);
+          stop(s, Number(n), (k * period) / stopCount);
           if (!spin.revealFrom) assertWindow(s, flag === "melon", spin.stopped);
         }
         if (spin.revealFrom) {
@@ -175,12 +175,16 @@ await test("スイカとBARは止めた位置から4コマまで引き込む。�
       const results = [0, 4, 5].map((gap) => {
         const s = structuredClone(a);
         start(s, flag, () => 0.13);
-        const times = [(20 - gap) * 90 + 10, 1810, 1810];
+        const times = [
+          ((stopCount - gap) * period) / stopCount + 10,
+          period + 10,
+          period + 10,
+        ];
         // For watermelon, the next left target is only 5 stops away.
         // Offset the middle instead to place it in the 10-stop gap.
         if (flag === "melon") {
-          times[0] = 1810;
-          times[1] = (20 - gap) * 90 + 10;
+          times[0] = period + 10;
+          times[1] = ((stopCount - gap) * period) / stopCount + 10;
         }
         for (const i of [2, 0, 1]) stop(s, i, times[i]);
         return s;
