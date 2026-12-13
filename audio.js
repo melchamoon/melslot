@@ -31,6 +31,9 @@ const calls = {
   live: "ライブ、ラッシュ！",
   encore: "アンコール、いくよ！",
   bonus: "フルコンボ！",
+  double: "二人そろって、ダブルボーナス！",
+  episode: "最後の一音まで、一緒に！",
+  blue: "ギターソロ、いくよ！",
   premium: "やったね！エクセレント！",
 };
 export const levels = { music: 36, fx: 65, voice: 65 };
@@ -170,6 +173,9 @@ export function chime(type) {
     session: [330, 494, 659, 988],
     live: [392, 494, 587, 784, 988, 1175],
     bonus: [523, 659, 784, 1047, 1318, 1568, 2093],
+    double: [523, 784, 1047, 659, 988, 1318, 784, 1175, 1568],
+    episode: [330, 494, 659, 740, 880, 988, 1175],
+    blue: [294, 349, 440, 523, 587, 698, 880, 1047, 1175, 1397],
     encore: [659, 784, 880, 988, 1175, 1318],
     premium: [262, 330, 392, 523, 659, 784, 1047, 1318, 1568, 2093],
   }[type] || [660, 880];
@@ -225,6 +231,16 @@ export function movieScore(cue) {
         tone(pitch, 0.36, 0.2, 0.096 * i, pitch * 0.53);
         hiss(1200, 0.085, 0.24, i * 0.096);
       }
+      break;
+    case "bend":
+      tone(659, 0.19, 0.5, 0, 784, "sawtooth");
+      tone(988, 0.09, 0.5, 0, 1175);
+      hiss(3100, 0.12, 0.25);
+      break;
+    case "award":
+      tone(100, 0.7, 0.41, 0, 43, "sine");
+      hiss(3150, 0.8, 0.58);
+      [523, 784, 1047, 1319].forEach((f, i) => tone(f, 0.21, 0.72, i * 0.06));
       break;
     case "downbeat":
       music.gain.setTargetAtTime(levels.music / 100, now, 0.1);

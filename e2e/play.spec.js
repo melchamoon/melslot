@@ -35,6 +35,9 @@ test("CZ、AT、ボーナス、プレミアの動画を再生できる", async (
     cz: "session",
     at: "live",
     bonus: "bonus",
+    double: "double",
+    episode: "episode",
+    blue: "blue",
     premium: "premium",
   })) {
     await page.click("#menu");
@@ -189,6 +192,9 @@ test("別タブでも同じ抽選結果と残高を共有", async ({ page, conte
   await second.close();
 });
 test("セッション予告を再開してCZに突入", async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.96;
+  });
   await page.goto("/");
   await page.click("#fast");
   await page.click("#menu");

@@ -303,7 +303,7 @@ function beginBonus(s, event, track) {
   s.left = amounts[event];
   announce(
     s,
-    event === "premium" ? "premium" : "bonus",
+    event,
     {
       premium: "EXCELLENT！",
       bonus: "BIG BONUS",

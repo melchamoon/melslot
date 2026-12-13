@@ -11,21 +11,34 @@ let finish,
   watchdog,
   cueFrame,
   premium = false;
-function scorePremium() {
-  const cues = [
+const scores = {
+  double: [[1, "award"]],
+  episode: [
+    [2.33, "fill"],
+    [3.52, "award"],
+  ],
+  blue: [
+    [0.82, "bend"],
+    [1.45, "fill"],
+    [2.61, "award"],
+  ],
+  premium: [
     [0, "freeze"],
     [1.64, "intro"],
     [2.51, "fill"],
     [3.71, "downbeat"],
     [5.26, "fill"],
-  ];
+  ],
+};
+function scoreMovie(cues) {
   let cursor = 0;
   function follow() {
     const time = film.currentTime;
     while (cursor < cues.length && time >= cues[cursor][0]) {
       const cue = cues[cursor++][1];
       if (cue === "intro") cabinet.classList.remove("freeze");
-      if (cue === "downbeat") cabinet.classList.add("rainbow");
+      if (cue === "downbeat" || cue === "award")
+        cabinet.classList.add("rainbow");
       if (time - cues[cursor - 1][0] < 0.32) movieScore(cue);
     }
     if (cursor < cues.length) cueFrame = requestAnimationFrame(follow);
@@ -59,10 +72,9 @@ export function playMovie(clip, done) {
   const current = () => done();
   finish = current;
   premium = clip === "premium";
-  if (premium) {
-    cabinet.classList.add("freeze");
-    scorePremium();
-  } else chime(clip);
+  if (premium) cabinet.classList.add("freeze");
+  else chime(clip);
+  if (scores[clip]) scoreMovie(scores[clip]);
   film.hidden = false;
   film.src = asset("assets/" + clip + ".mp4");
   cabinet.classList.toggle(
