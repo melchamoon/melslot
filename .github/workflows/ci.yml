@@ -27,5 +27,5 @@ jobs:
       - name: Chrome smoke tests
         run: >-
           npm run e2e -- --project=chrome
-          e2e/layout.spec.ts e2e/play.spec.ts e2e/portable.spec.ts
+          e2e/layout.spec.ts e2e/close.spec.ts e2e/play.spec.ts e2e/portable.spec.ts
           e2e/debug-panel.spec.ts e2e/production.spec.ts e2e/silence.spec.ts

@@ -124,7 +124,13 @@
       <div id="warning" hidden>保存できません。この画面でのみ遊べます。</div>
     </main>
     <dialog id="panel">
-      <form method="dialog"><button aria-label="閉じる">×</button></form>
+      <form method="dialog">
+        <button class="close-button" aria-label="閉じる">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m5 5 14 14M19 5 5 19" />
+          </svg>
+        </button>
+      </form>
       <div id="content"></div>
     </dialog>
     <script type="module" src="./src/main.ts"></script>

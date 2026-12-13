@@ -92,7 +92,7 @@ dialog {
   padding: 21px;
 }
 dialog h2 {
-  padding-right: 20px;
+  padding-right: 36px;
   line-height: 1.4;
   font-size: clamp(16px, 4.8vw, 20px);
 }
@@ -101,12 +101,11 @@ dialog form {
   top: 0;
   z-index: 1;
 }
-dialog form button {
+dialog .close-button {
+  position: absolute;
   background: #463963;
-  right: -9px;
-  top: -9px;
-  border-radius: 50%;
-  font-size: 21px;
+  right: -12px;
+  top: -12px;
 }
 dialog h3 {
   font-size: 15px;

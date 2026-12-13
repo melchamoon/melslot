@@ -386,8 +386,24 @@ em {
     0 0 4cqw 1.5cqw #ff1434;
 }
 button:active:enabled {
-  transform: translateY(0.6cqw);
   filter: brightness(0.84);
+}
+/* Only physical keys on the cabinet travel when pressed. */
+:where(.deck, .stops) button:active:enabled {
+  transform: translateY(0.6cqw);
+}
+.close-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.close-button svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.5;
+  pointer-events: none;
 }
 .deck {
   height: 22cqw;

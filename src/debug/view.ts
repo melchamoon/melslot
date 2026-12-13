@@ -181,7 +181,8 @@ export function markup() {
     '<div class="debug-title">' +
     mixer +
     '<h2 id="debugTitle">デバッグメニュー</h2>' +
-    '<span>ローカル</span><button id="debugClose" aria-label="デバッグを閉じる">×</button></div>' +
+    '<span>ローカル</span><button class="close-button" id="debugClose" aria-label="デバッグを閉じる">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>' +
     '<div class="debug-tabs" role="tablist" aria-label="デバッグ機能">' +
     tabs
       .map(

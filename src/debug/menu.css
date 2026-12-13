@@ -104,7 +104,7 @@ body.local-cabinet:not(.compact-debug) {
   outline: 2px solid #fff;
   outline-offset: -3px;
 }
-#debugPanel button:active:enabled {
+#debugPanel button:not(.close-button):active:enabled {
   transform: translateY(1px);
 }
 .debug-pane {
@@ -219,11 +219,9 @@ body.local-cabinet:not(.compact-debug) {
     border-radius: 18px 0 0 18px;
   }
   #debugClose {
-    display: block;
-    min-width: 40px;
-    min-height: 44px;
-    font: 24px Arial;
-    margin-right: -9px;
+    display: grid;
+    flex: none;
+    margin-right: -10px;
   }
   #debugPanel select {
     font-size: 16px;
