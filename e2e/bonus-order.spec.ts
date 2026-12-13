@@ -92,7 +92,10 @@ async function checkOrder(page: Page, order: number[], stopped: number[] = []) {
             return "unreadable";
           return link.slice(-1);
         });
-      return { glyphs, marker: visible(n.querySelector(".lead")!) };
+      return {
+        glyphs,
+        marker: !!n.querySelector(".lead")?.getBoundingClientRect().height,
+      };
     }),
   );
   expect(art).toEqual(
@@ -350,4 +353,158 @@ test("押し順の光は次の一枚に渡り、軽減設定では静止した�
   await checkOrder(page, order, [2, 0]);
   await expect(next.locator(".flare")).toHaveCSS("animation-name", "none");
   await expect(next.locator("svg")).toHaveCSS("animation-name", "none");
+});
+
+function litBonus() {
+  const s = initial();
+  s.moviesMode = "all";
+  play(s, "bonus");
+  play(s, "common");
+  expect(start(s, "bell", () => 0.24)).toBe(true);
+  expect(s.spin?.nav).toEqual([0, 2, 1]);
+  return s;
+}
+
+test("各停止で押したリムだけが光り、次の番号はそのフレームから読める", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await resume(page, litBonus());
+  const trails = page.locator("#orderTrails");
+  await expect(trails).toHaveAttribute("aria-hidden", "true");
+  for (const [step, index] of [0, 2, 1].entries()) {
+    const view = await page
+      .locator(".stops button")
+      .nth(index)
+      .evaluate((stopper, i) => {
+        const board = document.querySelector<HTMLElement>("#bonusOrder")!;
+        const digit = board.querySelectorAll("span")[i];
+        const before = digit.getBoundingClientRect();
+        const face = digit.querySelector("svg")!;
+        if (!(stopper instanceof HTMLButtonElement))
+          throw Error("Missing stop");
+        stopper.click();
+        const echo = document.querySelector<HTMLElement>(
+          "#orderTrails > span",
+        )!;
+        // A pseudo-element's animation targets its host. Simulate the
+        // earlier streak/ring endings, including a bubbled cancellation.
+        for (const [target, type, animationName, pseudoElement] of [
+          [echo, "animationend", "glancing-light", "::after"],
+          [echo, "animationend", "rim-release", "::before"],
+          [echo, "animationend", "glancing-light", ""],
+          [echo, "animationend", "ring-release", "::after"],
+          [face, "animationcancel", "ring-release", ""],
+        ] as const) {
+          target.dispatchEvent(
+            new AnimationEvent(type, {
+              animationName,
+              pseudoElement,
+              bubbles: true,
+            }),
+          );
+          if (!echo.isConnected || !echo.contains(face))
+            throw Error("Rim retired early: " + animationName + pseudoElement);
+        }
+        const style = getComputedStyle(echo);
+        const now = echo.getBoundingClientRect();
+        const ids = [...document.querySelectorAll(".lcd svg [id]")].map(
+          (el) => el.id,
+        );
+        return {
+          duration: Number.parseFloat(style.animationDuration) * 1000,
+          animation: style.animationName,
+          number: echo.dataset.value,
+          active: board.querySelector(".next")?.textContent ?? "",
+          retired: digit.hidden && !digit.dataset.nav,
+          hidden: board.hidden,
+          moved: echo.contains(face),
+          unique: new Set(ids).size === ids.length,
+          dust: echo.querySelectorAll("i").length,
+          interactive:
+            !!echo.querySelector("[data-nav], .next") ||
+            style.pointerEvents !== "none",
+          shift: Math.max(
+            Math.abs(now.x - before.x),
+            Math.abs(now.y - before.y),
+          ),
+        };
+      }, index);
+    expect(view.duration).toBeGreaterThanOrEqual(180);
+    expect(view.duration).toBeLessThanOrEqual(260);
+    expect(view.shift).toBeLessThan(0.5);
+    expect(view).toMatchObject({
+      number: String(step + 1),
+      active: step === 2 ? "" : String(step + 2),
+      retired: true,
+      hidden: step === 2,
+      moved: true,
+      unique: true,
+      dust: 6,
+      interactive: false,
+      animation: "ring-release",
+    });
+    await expect(trails).toBeEmpty();
+    await expect(page.locator("#bonusOrder > span > svg")).toHaveCount(3);
+  }
+});
+
+test("押し間違いの余韻を再読込に持ち越さず、連打後の次レバーで消す", async ({
+  page,
+}) => {
+  await resume(page, litBonus());
+  const echo = page.locator("#orderTrails > span");
+  const tint = await page
+    .locator(".stops button")
+    .nth(1)
+    .evaluate((button) => {
+      if (!(button instanceof HTMLButtonElement)) throw Error("Missing stop");
+      button.click();
+      const light = document.querySelector<HTMLElement>("#orderTrails > span")!;
+      return [
+        light.dataset.value,
+        light.classList.contains("lit"),
+        document.querySelector("#bonusOrder .next")?.textContent,
+      ];
+    });
+  expect(tint).toEqual(["3", false, "1"]);
+  await page.reload();
+  await checkOrder(page, [0, 2, 1], [1]);
+  await expect(echo).toHaveCount(0);
+  const active = await page.evaluate(() => {
+    const panel = document.querySelector<HTMLButtonElement>("#lowerPanel")!;
+    panel.click();
+    panel.click();
+    const count = document.querySelectorAll("#orderTrails > span").length;
+    Math.random = () => 0.58;
+    panel.click();
+    return [count, document.querySelectorAll("#orderTrails > span").length];
+  });
+  expect(active).toEqual([2, 0]);
+  await checkOrder(page, [1, 2, 0]);
+});
+
+test("終了リザルトへの切替と軽減設定では退場アイコンを残さない", async ({
+  page,
+}) => {
+  const s = litBonus();
+  s.left = 15;
+  await resume(page, s);
+  const trails = page.locator("#orderTrails");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.keyboard.press("1");
+  await expect(trails).toBeEmpty();
+  await checkOrder(page, [0, 2, 1], [0]);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const count = await page.evaluate(() => {
+    const buttons =
+      document.querySelectorAll<HTMLButtonElement>(".stops button");
+    buttons[2].click();
+    const before = document.querySelectorAll("#orderTrails > span").length;
+    buttons[1].click();
+    return [before, document.querySelectorAll("#orderTrails > span").length];
+  });
+  expect(count).toEqual([1, 0]);
+  await expect(page.locator("#bonusResult")).toBeVisible();
 });

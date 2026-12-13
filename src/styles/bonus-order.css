@@ -1,6 +1,6 @@
 /* A reel pitch is one third of the frame minus one gap. The LCD has
    its own container, so translate from cabinet width to screen width. */
-#bonusOrder:not([hidden]) {
+:is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   position: absolute;
   z-index: 7;
   pointer-events: none;
@@ -12,7 +12,7 @@
   grid-template-columns: repeat(3, 1fr);
   justify-items: center;
 }
-#bonusOrder > span {
+:is(#bonusOrder, #orderTrails) > span {
   --ivory: #effdff;
   --paper: #ceebff;
   --tint: #8bd8fb;
@@ -42,7 +42,7 @@
   position: absolute;
   clip-path: inset(50%);
 }
-#bonusOrder svg {
+:is(#bonusOrder, #orderTrails) svg {
   width: 100%;
   height: 100%;
   display: block;
@@ -50,10 +50,15 @@
 #bonusOrder span:not([data-nav="1"]) .one,
 #bonusOrder span:not([data-nav="2"]) .two,
 #bonusOrder span:not([data-nav="3"]) .three,
-#bonusOrder span:not(.next) .lead {
+#bonusOrder span:not(.next) .lead,
+#orderTrails span:not([data-value="1"]) .one,
+#orderTrails span:not([data-value="2"]) .two,
+#orderTrails span:not([data-value="3"]) .three,
+#orderTrails .lead {
   display: none;
 }
-#bonusOrder > .next {
+#bonusOrder > .next,
+#orderTrails > .lit {
   --ivory: #fff8c9;
   --paper: #fff;
   --tint: #ffe583;
@@ -68,7 +73,8 @@
   filter: drop-shadow(0 0.29cqw 0.16cqw #471207);
 }
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #bonusOrder > .next {
+  main:not([data-calm]) #bonusOrder > .next,
+  main:not([data-calm]) #orderTrails > .lit {
     filter: drop-shadow(0 0.32cqw 0.16cqw #501305)
       drop-shadow(0 0 0.68cqw #ff9707ce);
   }
@@ -104,7 +110,8 @@
 }
 /* Keep the HUD anchored to the points bar for the entire bonus.
    Numbers use the same space as dialogue, never the gift or skill row. */
-.lcd:has(:is(#giftTrack, #skills):not([hidden])) #bonusOrder:not([hidden]) {
+.lcd:has(:is(#giftTrack, #skills):not([hidden]))
+  :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   bottom: 10.9cqw;
 }
 #giftTrack #accel {
@@ -115,16 +122,22 @@
 
 /* Reserve the lower strip even during a bonus announcement. Keep the
    PUSH button and its running total on one row above the numbers. */
-.lcd:has(#bonusOrder:not([hidden])) #awardArt[data-confirmed] {
+.lcd:has(#bonusOrder:not([hidden]), #orderTrails:not(:empty))
+  #awardArt[data-confirmed] {
   --title-base: 12.3cqw;
 }
-.lcd:has(#bonusOrder:not([hidden])) #awardArt[data-confirmed] span {
+.lcd:has(#bonusOrder:not([hidden]), #orderTrails:not(:empty))
+  #awardArt[data-confirmed]
+  span {
   font-size: 9.65cqw;
 }
-.lcd:has(#bonusOrder:not([hidden])) #awardArt[data-confirmed] > img {
+.lcd:has(#bonusOrder:not([hidden]), #orderTrails:not(:empty))
+  #awardArt[data-confirmed]
+  > img {
   translate: 0 -3.2cqw;
 }
-.lcd:has(#awardArt[data-confirmed]:not([hidden])) #bonusOrder:not([hidden]) {
+.lcd:has(#awardArt[data-confirmed]:not([hidden]))
+  :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   bottom: 1.45cqw;
 }
 .lcd:has(#bonusOrder:not([hidden])):has(#attack:not([hidden]))
@@ -164,4 +177,154 @@
 .lcd:has(#bonusOrder:not([hidden])) #attack #chords i {
   width: 5.4cqw;
   font-size: 2.95cqw;
+}
+
+/* The stopped rim gives a single glint, then sheds a few flecks of enamel.
+   Retire the numeral before the dust, so only the next one has an arrow. */
+#orderTrails:empty,
+main[data-calm] #orderTrails {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #orderTrails {
+    display: none;
+  }
+}
+#orderTrails > span {
+  animation: ring-release 230ms linear both;
+}
+#orderTrails svg {
+  animation: rim-fold 176ms cubic-bezier(0.17, 0.62, 0.37, 1) both;
+}
+#orderTrails :is(.one, .two, .three) {
+  animation: release-digit 96ms ease-out both;
+}
+#orderTrails span::before,
+#orderTrails span::after {
+  content: "";
+  position: absolute;
+  inset: 10% 26%;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 0.52cqw solid var(--ivory);
+  box-shadow:
+    0 0 1.1cqw var(--shaft),
+    inset 0 0 0.86cqw var(--shaft);
+  animation: rim-release 188ms ease-out both;
+}
+#orderTrails span::after {
+  inset: 40% 10%;
+  border: 0;
+  background: linear-gradient(90deg, transparent, var(--ivory), transparent);
+  filter: blur(0.32cqw);
+  animation: glancing-light 167ms ease-out both;
+}
+#orderTrails i {
+  position: absolute;
+  height: 1.17cqw;
+  width: 0.66cqw;
+  top: 43%;
+  left: 48%;
+  border-radius: 30%;
+  background: var(--ivory);
+  box-shadow: 0 0 0.56cqw 0.1cqw var(--hot);
+  animation: enamel-spark 224ms cubic-bezier(0.13, 0.77, 0.34, 1) both;
+}
+#orderTrails i:nth-of-type(1) {
+  --x: -10cqw;
+  --y: -2.6cqw;
+}
+#orderTrails i:nth-of-type(2) {
+  --x: -5.7cqw;
+  --y: -4.4cqw;
+}
+#orderTrails i:nth-of-type(3) {
+  --x: -7.4cqw;
+  --y: 3.5cqw;
+}
+#orderTrails i:nth-of-type(4) {
+  --x: 9.8cqw;
+  --y: 2cqw;
+}
+#orderTrails i:nth-of-type(5) {
+  --x: 7.5cqw;
+  --y: -4.1cqw;
+}
+#orderTrails i:nth-of-type(6) {
+  --x: 4.8cqw;
+  --y: 4.1cqw;
+}
+
+@keyframes release-digit {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ring-release {
+  0%,
+  53% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes rim-fold {
+  from {
+    transform: scale(1);
+    filter: brightness(1.22);
+  }
+  30% {
+    opacity: 0.75;
+    transform: scale(0.86);
+    filter: brightness(1.54);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.45, 0.15);
+    filter: brightness(1.7);
+  }
+}
+@keyframes rim-release {
+  from {
+    opacity: 0;
+    transform: scale(0.68);
+  }
+  22% {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.62, 1.12);
+  }
+}
+@keyframes glancing-light {
+  from {
+    opacity: 0.2;
+    transform: scale(0.35, 0.7);
+  }
+  32% {
+    opacity: 0.94;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.16, 0.08);
+  }
+}
+@keyframes enamel-spark {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 0.32), calc(var(--y) * 0.32));
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(130deg) scale(0.4);
+  }
 }

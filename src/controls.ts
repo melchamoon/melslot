@@ -6,6 +6,74 @@ import type { Spin, GameState } from "./engine/types.ts";
 export function nextReel(spin: Spin) {
   return (spin.nav || [0, 1, 2]).find((i) => !spin.stopped.includes(i));
 }
+
+// Keep the real SVG (including its local paint servers) in only one place.
+// The retiring plate is decorative: navigation and speech update immediately.
+let previousOrder: Spin | null = null;
+const retiring = new Set<() => void>();
+
+export function clearStopLights() {
+  for (const finish of retiring) finish();
+}
+
+function releasePlate(digit: HTMLElement, index: number) {
+  const face = digit.querySelector("svg");
+  if (digit.hidden || !face || !digit.dataset.nav) return;
+  const flash = document.createElement("span");
+  flash.dataset.value = digit.dataset.nav;
+  flash.classList.toggle("lit", digit.classList.contains("next"));
+  flash.style.gridColumn = String(index + 1);
+  flash.append(face);
+  for (let j = 0; j < 6; j++) flash.append(document.createElement("i"));
+  const finish = () => {
+    if (!retiring.delete(finish)) return;
+    digit.append(face);
+    flash.remove();
+  };
+  retiring.add(finish);
+  const onEnd = (event: AnimationEvent) => {
+    // The ::after glint also targets this span, but ends before the rim.
+    if (
+      event.target === flash &&
+      !event.pseudoElement &&
+      event.animationName === "ring-release"
+    )
+      finish();
+  };
+  flash.addEventListener("animationend", onEnd);
+  flash.addEventListener("animationcancel", onEnd);
+  $("orderTrails").append(flash);
+}
+
+function paintStopLights(
+  s: GameState,
+  blocked: boolean,
+  digits: NodeListOf<HTMLElement>,
+) {
+  const previous = previousOrder;
+  previousOrder = s.spin?.nav ? s.spin : null;
+  if (!previous && !retiring.size) return;
+  if (
+    blocked ||
+    s.bonusResult ||
+    s.resultNotice ||
+    s.verdict ||
+    (s.mode !== "bonus" && s.mode !== "legend") ||
+    (s.spin && s.spin !== previous) ||
+    document.hidden ||
+    $("panel").open ||
+    $("bonusOrder").closest("[data-calm]") ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    clearStopLights();
+    return;
+  }
+  // The engine clears s.spin on the last stop, but the accepted stop
+  // remains in the original spin until this paint.
+  if (previous?.nav)
+    for (const index of previous.stopped) releasePlate(digits[index], index);
+}
+
 // The buttons and LCD share one stop order. Keep the original numbers even
 // when the player stops a reel out of order or reloads between stops.
 export function paintStops(
@@ -17,6 +85,7 @@ export function paintStops(
   const next = spin?.nav ? nextReel(spin) : undefined;
   const order = $("bonusOrder");
   const digits = order.querySelectorAll("span");
+  paintStopLights(s, blocked, digits);
   order.hidden =
     next === undefined || (s.mode !== "bonus" && s.mode !== "legend");
   if (!order.hidden && spin?.nav) {
