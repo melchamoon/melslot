@@ -48,7 +48,7 @@ function drawTitle(box: HTMLDivElement, title?: Title) {
   const words = document.createElement("b");
   box.classList.toggle("countIn", !!title.counter);
   words.textContent = title.text;
-  if (box.dataset.film === "live") {
+  if (box.dataset.film === "live" || box.dataset.film === "encore") {
     words.className = "gold-letters";
     words.dataset.text = title.text;
   }

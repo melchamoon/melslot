@@ -35,6 +35,10 @@
     translate: -50% -50%;
   }
 }
+/* Beside a lyric the title sits under the stage name. Keep the light off it. */
+.lcd:has(.lyric:not(:empty)) .rush-burst {
+  scale: 0.55;
+}
 /* Dark backing keeps the gold legible over a bright stage. */
 .rush-shade {
   width: 130cqw;
