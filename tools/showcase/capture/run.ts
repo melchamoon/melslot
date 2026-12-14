@@ -20,7 +20,8 @@ import { capture, SlowCapture } from "./take.ts";
 import { errors } from "@playwright/test";
 
 const root = resolve(import.meta.dirname, "../../..");
-const dist = join(root, "dist-local");
+const output = "dist-local";
+const dist = join(root, output);
 
 // Hash the live inputs, never a machine-specific path or a fixed release.
 function signature(dir: string) {
@@ -37,17 +38,23 @@ function signature(dir: string) {
   return hash.digest("hex");
 }
 
-async function record(dir: string, segment: string) {
-  const recording = signature(dist);
-  const source = signature(join(root, "src"));
-  const server = await preview({
-    root,
+export function capturePreview(project = root) {
+  return preview({
+    root: project,
     configFile: false,
     envDir: false,
     logLevel: "error",
-    build: { outDir: dist },
-    preview: { port: 0, host: "127.0.0.1", open: false },
+    build: { outDir: output },
+    // Port 0 gives up after three probes. A nonzero start lets Vite
+    // advance past busy ports, including a race at the actual bind.
+    preview: { port: 5374, strictPort: false, host: "127.0.0.1", open: false },
   });
+}
+
+async function record(dir: string, segment: string) {
+  const recording = signature(dist);
+  const source = signature(join(root, "src"));
+  const server = await capturePreview();
   try {
     const url = server.resolvedUrls?.local[0];
     assert(url, "No local preview address");
@@ -151,4 +158,4 @@ async function main() {
   }
 }
 
-await main();
+if (import.meta.main) await main();

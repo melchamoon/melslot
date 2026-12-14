@@ -15,6 +15,7 @@ import test, { type TestContext } from "node:test";
 import release from "../tools/showcase/release.json" with { type: "json" };
 import { checkEngraving } from "../tools/showcase/capture/observe.ts";
 import { rehearse } from "../tools/showcase/capture/rehearse.ts";
+import { capturePreview } from "../tools/showcase/capture/run.ts";
 import { segments } from "../tools/showcase/capture/segments.ts";
 import { checkCapabilities } from "../tools/showcase/preflight.ts";
 import {
@@ -43,6 +44,26 @@ function scratch(t: TestContext) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   return root;
 }
+
+await test("別の収録が使用中のポートを避け、各自の dist-local を配信する", async (t) => {
+  const urls = new Map<string, string>();
+  for (const name of ["first", "second"]) {
+    const root = scratch(t);
+    mkdirSync(join(root, "dist-local"));
+    writeFileSync(join(root, "dist-local/index.html"), name);
+    const server = await capturePreview(root);
+    t.after(() => server.close());
+    const url = server.resolvedUrls?.local[0];
+    assert(url);
+    assert.equal(new URL(url).hostname, "127.0.0.1");
+    assert(server.config.preview.port > 0);
+    assert(Number(new URL(url).port) >= server.config.preview.port);
+    urls.set(url, name);
+  }
+  assert.equal(urls.size, 2);
+  for (const [url, name] of urls)
+    assert.equal(await (await fetch(url)).text(), name);
+});
 
 await test("本体と制作キットを含む16点をZIP化し、4本60章を共通の一覧で管理する", () => {
   assert.equal(products.length, 17);
