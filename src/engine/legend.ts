@@ -1,7 +1,7 @@
 import { roles } from "./rules.ts";
 import { baseSkills } from "./rush.ts";
 import { resetGifts } from "./gifts.ts";
-import type { Role, Random, Spin, GameState } from "./types.ts";
+import type { BonusNotice, Role, Random, Spin, GameState } from "./types.ts";
 // Seven charged beats. Rare roles add another beat as well as a larger
 // minimum, while a second roll powers the later payout sequence.
 const floor: Partial<Record<Role, number>> = {
@@ -42,6 +42,30 @@ export function currentLegend(s: GameState) {
     s.mode === "legend" || (s.mode === "bonus" && s.bonusType === "legend")
   );
 }
+// The notice plays with real reels. The next accepted lever, not a
+// redraw or a resumed spin, opens the seven-lamp performance.
+export function startsDrive(
+  s: GameState,
+  previous: Pick<BonusNotice, "kind"> | null,
+) {
+  return (
+    previous?.kind === "legend" &&
+    s.mode === "legend" &&
+    !!s.spin &&
+    !s.spin.stopped.length &&
+    !s.spin.verdict &&
+    !s.spin.event
+  );
+}
+
+function announcingDrive(s: GameState, spin: Spin) {
+  return (
+    s.mode === "legend" &&
+    spin.verdict?.kind === "legend" &&
+    s.legend?.gains === 0
+  );
+}
+
 export function startLegend(s: GameState) {
   if (!s.upper) s.top++;
   s.upper = true;
@@ -62,7 +86,7 @@ export function startLegend(s: GameState) {
   s.legend = { total: 0, gains: 0, value: 0, plus: false };
 }
 export function rollLegend(s: GameState, spin: Spin, rng: Random) {
-  if (spin.event || !currentLegend(s)) return;
+  if (spin.event || !currentLegend(s) || announcingDrive(s, spin)) return;
   if (s.mode === "legend") spin.value = legendNote(spin.role, rng());
   else {
     spin.value = extraNote(spin.role, rng());
@@ -70,6 +94,9 @@ export function rollLegend(s: GameState, spin: Spin, rng: Random) {
   }
 }
 export function legendGain(s: GameState, spin: Spin) {
+  // An older in-flight announcement may already have drawn a real note.
+  // Honour it exactly once. New notices have no note to draw or consume.
+  if (spin.value === undefined && announcingDrive(s, spin)) return false;
   const data = s.legend;
   if (!data || spin.value == null) throw new Error("Missing DUAL DRIVE roll");
   const note = s.mode === "legend";
@@ -96,7 +123,7 @@ export function validLegendRoll(s: GameState) {
   if (!s.spin) return false;
   const { value, repeat, event, role } = s.spin;
   if (!currentLegend(s) || event) return value == null && repeat == null;
-  if (value == null) return false;
+  if (value === undefined) return repeat == null && announcingDrive(s, s.spin);
   if (s.mode === "legend")
     return (
       repeat == null &&

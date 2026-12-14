@@ -26,7 +26,7 @@ def live(work, out):
         cue("ドラムソロ", 0, "bonus"),
         cue("ギターソロ", 120),
         cue("二人のセッション", 240),
-        cue("ステージの共演", 360, "legend"),
+        cue("ステージの共演", 360, "driveBonus"),
         cue("ハイタッチ", 660, "bonus", 40 / FPS),
     ]
     publish(work, out, "live", ["-i", silent], 860, chapters, shape=(960, 540))

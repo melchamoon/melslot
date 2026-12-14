@@ -47,9 +47,11 @@ export function listen() {
           );
         }
         const out = source.context.destination;
-        const video = document.querySelector<HTMLVideoElement>(".lcd > video");
+        const video = document.querySelector<HTMLVideoElement>(
+          ".lcd > video:not([hidden]), #screening:not([hidden])",
+        );
         const trial =
-          video && !video.hidden && !video.paused && source.loopEnd > 180
+          video && !video.hidden && !video.paused && source.loopEnd > 100
             ? {
                 preview: {
                   clip: video.getAttribute("src") ?? "",
@@ -126,7 +128,7 @@ export async function checkSong(page: Page, key: BonusMusic) {
     offset: 0,
   });
   expect(playing.loop).toBe(playing.seconds);
-  await mix(page, 0.69);
+  await mix(page, key === "driveBonus" ? 0.39 : 0.69);
   await expect(page.locator("main")).toHaveCSS(
     "--beat",
     60000 / track.bpm + "ms",

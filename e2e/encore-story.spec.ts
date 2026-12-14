@@ -39,6 +39,19 @@ const pull = (page: Page) => page.keyboard.press("Space");
 async function stop(page: Page, order = "123") {
   for (const name of order) await page.keyboard.press(name);
 }
+// The story can celebrate its win, but the next mode is still private.
+async function sharedNotice(page: Page) {
+  const card = page.locator("#awardArt[data-confirmed][data-kind=judge]");
+  await expect(card).toBeVisible();
+  await expect(card.locator(":scope > div")).toHaveText("ボーナス確定");
+  await expect(card.locator(":scope > div > b")).toBeHidden();
+  await expect(page.locator("#stage")).toHaveText("ボーナス");
+  await expect(page.locator("#count")).toBeEmpty();
+  await expect(page.locator("#judgeView:visible,#drive:visible")).toHaveCount(
+    0,
+  );
+  expect((await read(page)).judge?.kind).toBeUndefined();
+}
 const sections = [
   ["intro", "初回ST", 20],
   ["main", "前半ST", 50],
@@ -372,12 +385,7 @@ for (const [phase, caption, left] of sections) {
           await expect(page.locator(".light-guide")).toHaveCount(0);
           await expect(page.locator("#awardArt")).toBeHidden();
           await page.clock.runFor(bonusUnlock - plateEnd);
-          const card = page.locator(
-            "#awardArt[data-confirmed][data-kind=judge]",
-          );
-          await expect(card).toBeVisible();
-          await expect(card).toContainText("LIVE JUDGE");
-          expect((await read(page)).judge?.kind).toBeUndefined();
+          await sharedNotice(page);
           await expect(stage.locator(".st-win")).toContainText(script.win);
         } else {
           await expect(
@@ -407,12 +415,16 @@ for (const [phase, caption, left] of sections) {
           page.locator(".light-guide,.frame[data-reveal]"),
         ).toHaveCount(0);
         expect((await read(page)).games).toBe(held.games);
+        if (won) await sharedNotice(page);
         await pull(page);
         await expect(outcome).toBeHidden();
-        if (won)
-          await expect(
-            page.locator("#judgeView[data-step=live]"),
-          ).toBeVisible();
+        if (won) {
+          await expect(page.locator("#awardArt")).toBeHidden();
+          const judge = page.locator("#judgeView[data-step=live]");
+          await expect(judge).toBeVisible();
+          await expect(judge.locator(".judge-title")).toHaveText("LIVE JUDGE");
+          expect((await read(page)).judge?.kind).toBeUndefined();
+        }
         await expect(page.locator(".spinning")).toHaveCount(3);
         await stop(page, "3");
         await expect(page.locator(".spinning")).toHaveCount(2);

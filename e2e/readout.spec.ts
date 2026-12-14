@@ -311,6 +311,7 @@ test("場所とG数を液晶上部に保ち、練習・セッション・ST・�
       start(s, "miss", () => 0.97);
     } else {
       play(s, flag);
+      if (flag === "legend") play(s, "miss");
       if (flag === "episode") {
         s.left = 16;
         play(s, "strong");

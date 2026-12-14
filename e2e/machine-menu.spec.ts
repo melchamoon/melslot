@@ -69,12 +69,26 @@ test("設定内でジャンプ・各20コマの配列を表示し、動画ボタ
     "data-kind",
     "legend",
   );
-  // The film is queued only after the full reveal, before the first stop.
-  const film = page.locator("#awardArt video");
+  // The confirmation has no DUAL spoiler, even after the film delay.
+  await page.clock.runFor(1500);
+  await expect(page.locator("#awardArt video, #driveStage video")).toHaveCount(
+    0,
+  );
+  await expect(page.locator("#stage")).toHaveText("ボーナス");
+  for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await page.click("#lowerPanel");
+  await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
+  await expect(page.locator("#awardArt")).toBeHidden();
+  const film = page.locator("#driveStage > video");
   await page.clock.runFor(1499);
   await expect(film).toHaveCount(0);
   await page.clock.runFor(1);
   await expect(film).toHaveAttribute("src", /legend[.]mp4$/);
+  await expect(film).toHaveJSProperty("muted", true);
+  await page.click("#lowerPanel");
+  await expect(film).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(2);
 });
 test("設定を復元し、4倍速で指定した10Gを消化して自動停止する", async ({
   page,

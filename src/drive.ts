@@ -58,11 +58,14 @@ document.addEventListener("visibilitychange", () => {
 
 export function showDrive(s: GameState) {
   const frame = driveFrame(s);
-  if (!frame && !previous) return;
+  // Keep only the comparison point while the generic win card is up.
+  // The first real lever then moves the camera, unlike a resumed spin.
+  const waiting = s.bonusNotice?.kind === "legend";
+  if (!frame && !previous && !waiting) return;
   const step = driveStep(s);
   const action = driveAction(previous, step);
   const restored = !previous || previous.ledger !== step.ledger;
-  previous = frame ? step : undefined;
+  previous = frame || waiting ? step : undefined;
   drive.hidden = !frame;
   cabinet.classList.toggle("legend", !!frame);
   const moving =

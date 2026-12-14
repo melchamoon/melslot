@@ -137,7 +137,7 @@ const opening = stOpening((game) => {
   if (!target && !concert && !fanfare && !trial) syncSound(true, game);
 });
 export function playAccent(key: LeverAccent, game: GameState) {
-  if (key === "rise") return playSample(key);
+  if (key === "rise" || key === "sirenHigh") return playSample(key);
   if (key === "jackpot") return beginBonusFanfare(true, "notice");
   if (concert || !effectsOn()) return;
   target = null;

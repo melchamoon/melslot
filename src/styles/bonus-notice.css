@@ -141,6 +141,10 @@
   -webkit-text-stroke: 0.55cqw var(--award-ink);
   filter: none;
 }
+/* The shared win card has no type plate until the next lever. */
+#awardArt[data-confirmed] b:empty {
+  display: none;
+}
 #awardArt[data-confirmed] i {
   display: inline-flex;
   align-items: center;

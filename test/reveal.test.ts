@@ -354,6 +354,9 @@ await test("DUAL DRIVEは新しい当選時に1回。7Gの加算・払い出し�
   play(s, "middleCherry", 0.02);
   assert.equal(s.verdict?.kind, "legend");
   assert.equal(s.hits, 1);
+  play(s, "miss");
+  assert.equal(s.bonusNotice?.kind, "legend");
+  assert.equal(s.left, 7);
   for (let i = 0; i < 7; i++) {
     play(s, "bell", 0.1);
     assert.equal(s.verdict, null);

@@ -135,27 +135,71 @@ test("通信失敗後は元のCZ曲で続け、各停止で再取得せず、復
   expect(requests).toBe(2);
 });
 
-test("DUAL DRIVEの告知で先読みし、特化から払い出しまで全曲を一度だけ起動", async ({
+test("DUAL DRIVEの確定中は先読みだけ。7灯目の合計まで専用曲、払い出しのレバーで従来曲", async ({
   page,
 }) => {
-  let requests = 0;
+  const requests: string[] = [];
   await page.route(/\.encore(?:[?#]|$)/, async (route) => {
-    requests++;
+    const name = new URL(route.request().url()).pathname.split("/").at(-1)!;
+    // Strip only Vite's eight-character content hash, not the recording type.
+    requests.push(name.replace(/-[\w-]{8}(?=\.encore$)/, ""));
     await route.continue();
   });
   await turn(page, "legend");
   await expect(page.locator("#suspense")).toBeVisible();
-  expect(requests).toBe(0);
+  expect(requests).toEqual([]);
   await turn(page, "bell");
-  await expect.poll(() => requests).toBe(1);
-  expect((await played(page)).some((e) => e.seconds > 180)).toBe(false);
+  await expect.poll(() => requests).toEqual(["dual-drive.encore"]);
+  expect((await played(page)).some((e) => e.seconds > 100)).toBe(false);
   await turn(page, "bell");
-  await checkSong(page, "originalBonus");
+  await checkSong(page, "driveBonus");
+  await expect(page.locator("main")).toHaveCSS("--beat", 60000 / 165 + "ms");
   const heard = await played(page);
+  await expect(page.locator("#segments .clear")).toHaveCount(1);
   for (let i = 0; i < 6; i++) await turn(page, "bell");
-  await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
+  await expect(page.locator("#segments .clear")).toHaveCount(7);
+  await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   expect(await played(page)).toEqual(heard);
-  expect(requests).toBe(1);
+  await forceNext(page, "bell");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
+  await checkSong(page, "originalBonus");
+  const payout = await played(page);
+  expect(payout).toHaveLength(heard.length + 1);
+  for (const key of "123") await page.keyboard.press(key);
+  await turn(page, "replay");
+  expect(await played(page)).toEqual(payout);
+  expect(requests).toEqual(["dual-drive.encore", "bonus.encore"]);
+});
+
+test("DUAL DRIVE途中の再読込は専用曲を一度だけ復帰、合計画面の次レバーで従来曲", async ({
+  page,
+}) => {
+  await turn(page, "legend");
+  await turn(page, "common");
+  for (let i = 0; i < 6; i++) await turn(page, "common");
+  await forceNext(page, "common");
+  await page.click("#lowerPanel");
+  await page.locator(".stops button").nth(0).click();
+  await page.reload();
+  await expect(page.locator("#segments .clear")).toHaveCount(6);
+  await page.locator(".stops button").nth(2).click();
+  await checkSong(page, "driveBonus");
+  const restored = await played(page);
+  expect(restored.filter((loop) => loop.seconds > 100)).toHaveLength(1);
+  await page.locator(".stops button").nth(1).click();
+  await expect(page.locator("#segments .clear")).toHaveCount(7);
+  expect(await played(page)).toEqual(restored);
+  await page.reload();
+  await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
+  await forceNext(page, "common");
+  await page.click("#lowerPanel");
+  await checkSong(page, "originalBonus");
+  await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
+  // A decoder left over from the total screen must not replace the payout.
+  const paid = await played(page);
+  for (const key of "123") await page.keyboard.press(key);
+  expect(await played(page)).toEqual(paid);
 });
 test("赤7シングルの通信失敗時は代替曲を保ち、online復帰で専用曲を一度だけ再開", async ({
   page,
@@ -172,7 +216,7 @@ test("赤7シングルの通信失敗時は代替曲を保ち、online復帰で�
     .poll(async () => (await played(page)).at(-1)?.seconds)
     .toBeCloseTo(3840 / 180, 0);
   const fallback = await played(page);
-  expect(fallback.every((song) => song.seconds < 180)).toBe(true);
+  expect(fallback.every((song) => song.seconds < 100)).toBe(true);
   await turn(page, "bell");
   expect(await played(page)).toEqual(fallback);
   expect(requests).toBe(1);

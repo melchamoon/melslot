@@ -30,6 +30,7 @@ function fixture(decode?: Promise<void>) {
     "reveal",
     "rise",
     ...stageCues,
+    "sirenHigh",
   ] as const) {
     bank.set(name, {
       level: sampleInputs[name][1] / 100,
@@ -233,6 +234,45 @@ await test("7着地の初回読込は音量を保ち、非表示と消音で予�
             ["rise", 0.18],
           ]
         : [["rise", 0.18]],
+    );
+  }
+});
+
+await test("DUALのサイレンに上乗せ音と停止音を重ね、退出でサイレンだけを消す", async () => {
+  const { hit, list, state, stopSample, playPreview } = fixture();
+  await Promise.resolve();
+  hit("sirenHigh");
+  hit("reelStop");
+  hit("buildUp");
+  hit("hotCut");
+  const cancel = playPreview("sirenHigh", state);
+  cancel();
+  assert.deepEqual(
+    list.map((h) => [h.cue, h.gain, h.args, h.stopTimes]),
+    [
+      ["sirenHigh", 0.14, [], []],
+      ["reelStop", 0.18, [], []],
+      ["buildUp", 0.13, [], [0.025]],
+      ["hotCut", 0.18, [], []],
+      ["sirenHigh", 0.14, [], [0.025]],
+    ],
+  );
+  stopSample("sirenHigh");
+  assert.deepEqual(list[0].stopTimes, [0.025]);
+  assert.deepEqual(list[3].stopTimes, []);
+});
+
+await test("読込待ちのDUAL開始音はレバーに同期し、退出・消音・時間超過後には鳴らさない", async () => {
+  for (const mode of ["late", "leave", "mute", "expired"]) {
+    const { hit, list, state, stopSample, silenceSamples } = fixture();
+    hit("sirenHigh");
+    state.time = mode === "expired" ? 7000 : 370;
+    if (mode === "leave") stopSample("sirenHigh");
+    if (mode === "mute") silenceSamples();
+    await Promise.resolve();
+    assert.deepEqual(
+      list.map((h) => h.args),
+      mode === "late" ? [[0, 0.37]] : [],
     );
   }
 });

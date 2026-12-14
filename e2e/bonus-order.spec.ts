@@ -233,6 +233,7 @@ test("DUAL DRIVEとDUAL BONUSは共に押し順を表示する", async ({ page }
   const s = initial();
   s.moviesMode = "off";
   play(s, "legend");
+  play(s, "miss");
   start(s, "bell", () => 0.92);
   await resume(page, s);
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");

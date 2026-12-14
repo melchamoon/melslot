@@ -54,6 +54,7 @@ const checksums = {
   mechanism: "91527a0452818e0f245f5f358c08e540db9648e3992c32ceb7e85c4dca126730",
   jackpotHit:
     "203bd848784c5c6ddb6c7ebac58eabf2d125041fee12f7608b2be9177f522019",
+  sirenHigh: "b6b4fa7579b7dc0e661bfb9ff67c1787580e2b838c41512291b6de8a8a06f43d",
 };
 
 const wav = [
@@ -66,6 +67,7 @@ const wav = [
   ["hotCut", 5, 0.18],
   ["mechanism", 10, 0.15],
   ["jackpotHit", 6, 0.19],
+  ["sirenHigh", 7, 0.14],
 ] as const;
 // Pass the real PCM through the same channel conversion as the browser,
 // then reassemble it for a bit-exact comparison with the source hash.
@@ -92,9 +94,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ22音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ23音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 22);
+  assert.equal(bank.size, 23);
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
     const entry = bank.get(key)!;
@@ -107,7 +109,7 @@ await test("組み込んだ22音の波形・割り当てとセリフの音量を
 
 await test("演出とレア入賞の16音だけを3〜4dB上げ、通常入賞・会話・結果・停止は従来どおり", () => {
   // Historical levels are independent of the packer's current inputs.
-  const before: Record<Cue, number> = {
+  const before: Record<Exclude<Cue, "sirenHigh">, number> = {
     freeze: 21,
     reveal: 18,
     power: 29,
@@ -140,6 +142,7 @@ await test("演出とレア入賞の16音だけを3〜4dB上げ、通常入賞�
     "cherry",
   ];
   for (const key of cues) {
+    if (key === "sirenHigh") continue; // Added after the original 22 cues.
     const gain = bank.get(key)!.level;
     if (unchanged.includes(key)) {
       assert.equal(gain, before[key] / 100, key);
@@ -180,6 +183,26 @@ await test("7揃いの実PCMは停止音と専用大当り音が重なっても�
   assert.ok(peak > 0.36 && peak < 0.625, String(peak));
 });
 
+await test("開演サイレンとST突入は同じ長さでも異なる波形で、上乗せ・停止と同時に鳴らせる", () => {
+  const siren = bank.get("sirenHigh")!;
+  const entrance = bank.get("stEntry")!;
+  assert.equal(siren.buffer.byteLength, entrance.buffer.byteLength);
+  assert.notEqual(
+    siren.buffer.readUInt32BE(44),
+    entrance.buffer.readUInt32BE(44),
+  );
+  const first = Math.max(
+    ...[44, 46].map((p) => Math.abs(siren.buffer.readInt16LE(p))),
+  );
+  assert.ok(first >= 32768 / 4, "サイレンは1フレーム目から鳴る");
+  // Worst case: the three PCM peaks coincide, before master attenuation.
+  for (const accent of ["buildUp", "hotCut"] as const) {
+    const bound =
+      siren.level + bank.get("reelStop")!.level + bank.get(accent)!.level;
+    assert.ok(bound < 0.625, accent);
+  }
+});
+
 await test("専用ゲインをかけたST突入音は曲の頭出し時に小さな余韻だけ残る", () => {
   const { buffer, level } = bank.get("stEntry")!;
   const rms = (ms: number) => {
@@ -196,7 +219,7 @@ await test("専用ゲインをかけたST突入音は曲の頭出し時に小さ
   assert.ok(rms(stMusicDelay + 300) < tail - 5);
 });
 
-await test("購入9音は制作情報を含めず、ステレオPCMの秒数と個別音量を守る", () => {
+await test("購入10音は制作情報を含めず、ステレオPCMの秒数と個別音量を守る", () => {
   for (const [key, seconds, level] of wav) {
     const entry = bank.get(key)!;
     const buffer = entry.buffer;
@@ -240,6 +263,7 @@ await test("一部の音源を再生できなくても他の効果音は使え�
       "stEntry",
       "rise",
       ...stageCues,
+      "sirenHigh",
     ],
   );
 });
@@ -265,9 +289,9 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
   assert.equal(allowed("src/audio.ts"), true);
   const raw = await readFile("assets/source/README.md", "utf8");
   const rows = [...raw.matchAll(/^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|/gm)];
-  assert.equal(rows.length, 35);
-  assert.equal(new Set(rows.map((row) => row[1])).size, 35);
-  assert.equal(new Set(rows.map((row) => row[2])).size, 35);
+  assert.equal(rows.length, 36);
+  assert.equal(new Set(rows.map((row) => row[1])).size, 36);
+  assert.equal(new Set(rows.map((row) => row[2])).size, 36);
   const local: string[] = [];
   const bgm = new Set([
     ...Object.values(loopInputs),
@@ -279,7 +303,6 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
     "bonus-notice-unused.mp3",
     "suspense.wav",
     "siren-low.wav",
-    "siren-high.wav",
     "tremor.wav",
   ]);
   for (const [index, [, name, original]] of rows.entries()) {
@@ -356,6 +379,7 @@ await test("青7の上乗せ、入賞3種と練習の青緑赤はモノラルの
       "result",
       "jackpot",
       ...stageCues,
+      "sirenHigh",
     ] as const)
       assert.equal(attackOffset(key, audio), undefined);
     data.fill(0);
@@ -366,7 +390,7 @@ await test("青7の上乗せ、入賞3種と練習の青緑赤はモノラルの
   }
 });
 
-await test("初回入力の前に停止音を同期で引き渡し、他21音の解凍とデコード完了には依存しない", async () => {
+await test("初回入力の前に停止音を同期で引き渡し、他22音の解凍とデコード完了には依存しない", async () => {
   const observed: string[] = [];
   let calls = 0;
   const task = readBank(
@@ -381,7 +405,7 @@ await test("初回入力の前に停止音を同期で引き渡し、他21音の
   assert.deepEqual(observed, ["reelStop"]);
   assert.equal(calls, 0);
   await task;
-  assert.equal(calls, 21);
+  assert.equal(calls, 22);
   assert.deepEqual(observed, [
     "reelStop",
     ...cues.filter((key) => key !== "reelStop"),
@@ -409,7 +433,7 @@ await test("同期停止音の形式・長さ・音量が不正なバンクは�
   }
 });
 
-await test("実際の22音を再パックしても先行停止音と残り21音の並びと波形を保つ", async () => {
+await test("実際の23音を再パックしても先行停止音と残り22音の並びと波形を保つ", async () => {
   const header = Buffer.from(bank.get("jackpot")!.buffer.subarray(0, 44));
   const pcm = bank.get("reelStop")!.buffer;
   header.writeUInt32LE(pcm.length + 36, 4);
@@ -429,7 +453,7 @@ await test("実際の22音を再パックしても先行停止音と残り21音�
   assert.deepEqual(fresh, bank);
 });
 
-await test("先頭の非同期デコードを待たず、後続の波形と新しい5音を順に読み取る", async () => {
+await test("先頭の非同期デコードを待たず、末尾のサイレンまで順に読み取る", async () => {
   let finish!: (value: number) => void;
   const slow = new Promise<number>((release) => {
     finish = release;
@@ -442,7 +466,7 @@ await test("先頭の非同期デコードを待たず、後続の波形と新�
     (pcm) => pcm.byteLength,
     (key) => {
       order.push(key);
-      if (key === "jackpotHit") finish(1);
+      if (key === "sirenHigh") finish(1);
     },
   );
   const result = await task;
@@ -455,8 +479,8 @@ await test("先頭の非同期デコードを待たず、後続の波形と新�
   assert.equal(order.at(-1), "freeze");
 });
 
-await test("新しいPCMの先頭は全5音とも1ms内から鳴り、打音やカットインを遅らせない", () => {
-  for (const name of stageCues) {
+await test("PSV08の全6音が1ms以内に鳴り始め、打音やカットインを遅らせない", () => {
+  for (const name of [...stageCues, "sirenHigh"] as const) {
     const clip = bank.get(name)!.buffer.subarray(44);
     let frame = 0;
     while (

@@ -53,7 +53,7 @@ await test("演出プレビュー18本に現行の曲、ST突入音、大当り�
     encore: [null, "stEntry"],
     countdown: [null, "jackpot"],
     premium: [null, "jackpot"],
-    legend: [null, "jackpot"],
+    legend: ["driveBonus", ""],
     finale: ["finale", ""],
     "stage-drum": ["originalBonus", ""],
     "stage-guitar": ["originalBonus", ""],
@@ -71,7 +71,7 @@ await test("演出プレビュー18本に現行の曲、ST突入音、大当り�
     const [track, cue] = cases[clip];
     const { score, log } = preview(clip);
     assert.equal(score.track, track, clip);
-    assert.equal(!!score.watch, clip === "session", clip);
+    assert.equal(!!score.watch, clip === "session" || clip === "legend", clip);
     assert.equal(score.original, ["opening", "finale"].includes(clip), clip);
     assert.deepEqual(log, ["open", ...(cue ? [cue] : [])], clip);
     const rate = clip.startsWith("stage-") ? 155 / 120 : 1;
@@ -88,6 +88,7 @@ await test("3つの演奏映像は表示中のボーナス曲で8拍。ST中や�
     ["singleBonus", "singleBonus", 120],
     ["blueBonus", "blueBonus", 155],
     ["originalBonus", "originalBonus", 155],
+    ["driveBonus", "driveBonus", 165],
     ["live", "originalBonus", 155],
     ["upper", "originalBonus", 155],
   ] as const) {
@@ -117,8 +118,8 @@ await test("ライブ開幕・アンコールはSEゼロでSTの実曲に切り�
   }
 });
 
-function audition() {
-  const { score, log } = preview("session");
+function audition(clip: "session" | "legend" = "session", launch = true) {
+  const { score, log } = preview(clip);
   const page = Object.assign(new EventTarget(), { hidden: false });
   const video = Object.assign(new EventTarget(), {
     currentTime: 0,
@@ -133,7 +134,7 @@ function audition() {
   assert.ok(score.watch);
   score.watch(video);
   const emit = (event: string) => video.dispatchEvent(new Event(event));
-  emit("playing");
+  if (launch) emit("playing");
   return { video, page, emit, score, log };
 }
 
@@ -225,4 +226,22 @@ await test("一時停止前に未到達なら、復帰後も動画の残り時�
   t.mock.timers.tick(1);
   assert.deepEqual(log, ["open", "reveal", "rise"]);
   score.dispose();
+});
+
+await test("DUAL DRIVEの試写は曲の準備後に最初の再生でだけサイレン。復帰と取り消しで鳴り直さない", () => {
+  const { emit, score, log } = audition("legend", false);
+  assert.equal(score.track, "driveBonus");
+  assert.equal(score.rate, 1);
+  assert.deepEqual(log, ["open"]);
+  emit("playing");
+  emit("pause");
+  emit("playing");
+  emit("timeupdate");
+  assert.deepEqual(log, ["open", "sirenHigh"]);
+  score.dispose();
+  assert.deepEqual(log, ["open", "sirenHigh", "stop:sirenHigh", "close"]);
+  const cold = audition("legend", false);
+  cold.score.dispose();
+  cold.emit("playing");
+  assert.deepEqual(cold.log, ["open", "close"]);
 });

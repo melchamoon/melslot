@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { closingStill } from "./cut-witness.ts";
+import { driveAddition } from "./drive-cue.ts";
 import { blueGains } from "./blue-gains.ts";
 import { displayedScene } from "../../../src/scene-view.ts";
 import { bonusTracks } from "../../../src/bonus-track.ts";
@@ -30,8 +31,8 @@ const changes = (opening: boolean): Record<string, Chapter> => ({
     ? ["和楽器セッション", "festival"]
     : ["セッション", "session"],
   live: ["プロローグBONUS 確定", "notice"],
-  bonus: ["ボーナス確定・LIVE JUDGE へ", "notice"],
-  legend: ["DUAL DRIVE・突入", "notice"],
+  bonus: ["ボーナス確定", "notice"],
+  legend: ["ボーナス確定", "notice"],
 });
 export function spins(controller: Omit<Controls, "play">, state: Take) {
   const { page, wait, setFlag, mark, tap, snapshot, effects } = controller;
@@ -69,13 +70,20 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       active.spin && active.spin.stopped.length === 0,
       "No accepted lever: " + flag,
     );
-    const keyAudio = leverAccent(active, previous.bonusResult);
+    const keyAudio = leverAccent(
+      active,
+      previous.bonusResult,
+      previous.bonusNotice,
+    );
     const hit = (sound: string, time: number, cap?: number) =>
       effects.push({ key: sound, time, cap });
     if (keyAudio) hit(keyAudio, lever);
     const gain = blueGains(previous, effects, evidence);
     gain(active, 1, lever);
-    if (launch) mark(...launch, lever);
+    if (launch) {
+      if (segment === "drive") assert.equal(launch[1], musicPlan(active).mode);
+      mark(...launch, lever);
+    }
     const judging = previous.bonusNotice?.kind === "judge";
     if (judging) {
       mark("LIVE JUDGE・運命の1ゲーム", "live", lever);
@@ -83,6 +91,11 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     } else if (previous.bonusNotice && !won) {
       const drive = previous.bonusNotice.kind === "legend";
       assert(drive || previous.bonusNotice.kind === "opening");
+      if (drive) {
+        assert.equal(keyAudio, "sirenHigh");
+        assert.equal(active.mode, "legend");
+        assert.equal(active.left, 7);
+      }
       mark(
         drive
           ? "DUAL DRIVE・連続上乗せ"
@@ -158,6 +171,12 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
           "BONUS START",
         );
         assert(!(await page.locator("#awardArt").isVisible()));
+        if (keyAudio === "sirenHigh") {
+          assert.equal(
+            await page.locator("#bonusStart").getAttribute("data-kind"),
+            "legend",
+          );
+        }
       } else if (trackIntro) {
         await page.waitForSelector(".lcd > video");
         const isDuo = previous.lastClip === "duo";
@@ -179,6 +198,16 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
         ? await duoPosition(page)
         : null;
     if (!won) await wait(pre);
+    if (keyAudio === "sirenHigh") {
+      const shot = await page
+        .locator("#driveStage > video.ready")
+        .evaluate((v: HTMLVideoElement) => ({
+          src: new URL(v.currentSrc).pathname.split("/").at(-1),
+          running: !v.paused && v.muted && v.readyState >= 2,
+        }));
+      assert.equal(shot.src, "legend.mp4");
+      assert(shot.running, "DUAL DRIVE film stalled at the opening lever");
+    }
     if (duo) {
       const second = await duoPosition(page);
       assert(
@@ -221,6 +250,11 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
         await page.locator("#awardArt").getAttribute("data-award-clip"),
         key,
       );
+      if (["legend", "judge"].includes(previous.verdict?.kind ?? ""))
+        assert.equal(
+          (await page.locator("#awardArt").innerText()).trim(),
+          "ボーナス確定",
+        );
       await wait(opening ? 3410 : 2150);
       if (opening)
         assert(
@@ -341,9 +375,11 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       newMarks = s.cue?.course?.marks;
     const crossed =
       oldMarks && newMarks && newMarks.length === oldMarks.length + 1;
-    const payout = payoutCue(s, { ...spin, stopped: nav });
+    const stopped = { ...spin, stopped: nav };
+    const payout = payoutCue(s, stopped);
+    const drive = driveAddition(active, s, stopped);
     const practice = practiceCue(s, previous.cue ?? undefined);
-    const victory = victoryCue(s, { ...spin, stopped: nav });
+    const victory = victoryCue(s, stopped);
     if (victory) hit(victory, settled);
     const storyBeat = storySound
       ? entrance
@@ -359,6 +395,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       last: s.lastRole,
       verdict: !!s.verdict,
       result: !!s.bonusResult,
+      drive,
       boost: crossed ? newMarks.at(-1) : 0,
       lever,
       payout,

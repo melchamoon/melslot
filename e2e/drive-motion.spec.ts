@@ -13,6 +13,7 @@ function play(s: GameState, role: Flag, random = 0) {
 function draw(random: number, role: Flag = "miss", rounds = 1) {
   const s = initial();
   play(s, "legend");
+  play(s, "miss"); // The confirmation game does not light the first lamp.
   for (let i = 0; i < rounds; i++) play(s, "miss");
   expect(start(s, role, () => random)).toBe(true);
   return s;
@@ -227,6 +228,7 @@ test("5桁の合計と残り枚数も、7灯と右端の間に収まる", async 
   await page.goto("/");
   const s = initial();
   play(s, "legend");
+  play(s, "miss");
   play(s, "miss");
   for (let i = 0; i < 9; i++) play(s, "strong", 0.999);
   for (let i = 0; i < 5; i++) play(s, "miss");

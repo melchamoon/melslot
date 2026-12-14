@@ -1,0 +1,127 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { finishDebug, startDebug } from "../src/debug/draw.ts";
+import { describe } from "../src/debug/draw-plans.ts";
+import { debugPreferences } from "../src/debug/preferences.ts";
+import { initial, maxBet, start, stop } from "../src/engine/game.ts";
+import { driveGainCue, payoutCue } from "../src/engine/signal.ts";
+import type { Flag, GameState } from "../src/engine/types.ts";
+import { leverAccent } from "../src/reveal-timing.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+import { snapshot } from "./support.ts";
+
+function restore(s: GameState) {
+  return readTransfer(writeTransfer(snapshot(s))).s;
+}
+function lever(s: GameState, role: Flag | "", rate = 0.2) {
+  const { bonusNotice, bonusResult } = s;
+  assert(start(s, role, () => rate));
+  return leverAccent(s, bonusResult, bonusNotice);
+}
+function land(s: GameState, sound = "") {
+  const spin = s.spin;
+  assert(spin);
+  assert.equal(driveGainCue(s, spin), "");
+  for (const i of spin.nav ?? [2, 0, 1]) {
+    if (spin.stopped.includes(i)) continue;
+    assert(stop(s, i));
+    assert(!stop(s, i));
+    assert.equal(leverAccent(s), undefined);
+    assert.equal(driveGainCue(s, spin), s.spin ? "" : sound);
+  }
+  return payoutCue(s, spin);
+}
+
+await test("直撃・確定中と手動BETではサイレンなし。初回レバーと実加算の第3停止は復元後も別々", () => {
+  let s = initial();
+  assert.equal(lever(s, "", 0), undefined);
+  assert.equal(s.spin?.role, "middleCherry");
+  land(s);
+  assert.equal(s.verdict?.kind, "legend");
+  assert.equal(lever(s, "bell"), "jackpot");
+  assert.equal(land(s), "bell");
+  assert.equal(s.legend?.total, 0);
+  s = restore(s);
+  s.manualBet = true;
+  assert(maxBet(s));
+  assert.equal(leverAccent(s, null, s.bonusNotice), undefined);
+  assert.equal(lever(s, "replay"), "sirenHigh");
+  assert(!start(s));
+  s = restore(s);
+  assert.equal(leverAccent(s), undefined);
+  assert(stop(s, 2));
+  assert(stop(s, 0));
+  s = restore(s);
+  land(s, "hotCut");
+  assert.equal(s.legend?.value, 100);
+  assert.equal(lever(s, "miss"), undefined);
+  land(s, "buildUp");
+  assert.equal(s.legend?.value, 50);
+  assert.equal(s.legend?.total, 150);
+});
+
+await test("途中からのデバッグでも初回・延長・最後の1灯とDUAL BONUS中の1回分を区別", () => {
+  const s = initial();
+  const details = describe("legend", { left: "1" }).data;
+  const prefs = debugPreferences({ debug: { force: "legend", details } });
+  assert(startDebug(s, prefs, () => 0.5));
+  land(s);
+  finishDebug(s, prefs);
+  assert.equal(lever(s, "common"), "jackpot");
+  land(s);
+  assert.equal(s.left, 1);
+  assert.equal(lever(s, "strong"), "sirenHigh");
+  assert.equal(land(s, "hotCut"), "session");
+  assert.equal(s.left, 1);
+  assert.equal(s.legend?.plus, true);
+  assert.equal(lever(s, "common"), undefined);
+  assert.equal(land(s, "buildUp"), "bell");
+  assert.equal(s.mode, "bonus");
+  assert.equal(s.left, 350);
+  for (const [role, rate, amount, cue] of [
+    ["bell", 0.25, 0, ""],
+    ["cherry", 0, 30, "buildUp"],
+    ["melon", 0.625, 50, "buildUp"],
+    ["cherry", 0.875, 100, "hotCut"],
+    ["strong", 0.5, 300, "hotCut"],
+    ["middleCherry", 0.1, 500, "hotCut"],
+    ["replay", 0.2, 0, ""],
+  ] as const) {
+    assert.equal(lever(s, role, rate), undefined);
+    land(s, cue);
+    assert.equal(s.legend?.value, amount);
+  }
+});
+
+await test("再演・フィナーレ経由も、それぞれリザルト→確定→開始レバーの順で一度だけ", () => {
+  for (const finale of [false, true]) {
+    let s = initial();
+    assert.equal(lever(s, finale ? "countdown" : "legend", 0.01), undefined);
+    land(s);
+    if (!finale) {
+      assert.equal(lever(s, "miss"), "jackpot");
+      land(s);
+      for (let i = 0; i < 7; i++) {
+        assert.equal(lever(s, "bell"), i === 0 ? "sirenHigh" : undefined);
+        land(s, "buildUp");
+      }
+    }
+    while (s.mode === "bonus" && s.left > 15) {
+      lever(s, "bell");
+      land(s);
+    }
+    assert.equal(s.mode, "bonus");
+    assert.equal(lever(s, "bell", 0.01), undefined);
+    land(s);
+    assert(s.bonusResult);
+    assert.equal(s.lastClip, finale ? "finale" : "legend");
+    s = restore(s);
+    assert.equal(lever(s, "miss"), "jackpot");
+    land(s);
+    s = restore(s);
+    assert.equal(s.legend?.total, 0);
+    assert.equal(lever(s, "common"), "sirenHigh");
+    land(s, "buildUp");
+    assert.equal(lever(s, "common"), undefined);
+  }
+});

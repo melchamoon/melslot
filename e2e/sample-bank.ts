@@ -1,4 +1,4 @@
-import { observeTakes, readyTakes } from "./takes.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { cues } from "../src/sample-bank.ts";
 import { initial, start as spin, stop } from "../src/engine/game.ts";
 import { writeTransfer } from "../src/storage.ts";
@@ -118,12 +118,13 @@ export async function expectBank(page: Page) {
     hotCut: 5,
     mechanism: 10,
     jackpotHit: 6,
+    sirenHigh: 7,
   })) {
     expect(decoded).toHaveProperty(key, { rate: 44100, channels: 2, seconds });
   }
   expect(decoded.blueGain).toMatchObject({ rate: 44100, channels: 1 });
   expect(Math.abs(decoded.blueGain!.seconds - 0.313)).toBeLessThan(0.09);
-  for (const absent of ["suspense", "sirenLow", "sirenHigh", "tremor"])
+  for (const absent of ["suspense", "sirenLow", "tremor"])
     expect(decoded).not.toHaveProperty(absent);
   await readyChimes(page);
   const before = await read();
@@ -138,7 +139,7 @@ export async function expectBank(page: Page) {
     [4, 2],
     [5, 1],
     [6, 2],
-    [7, 1],
+    [7, 2],
     [10, 2],
   ])
     expect(before.loaded.filter((n) => n === seconds)).toHaveLength(total);
@@ -192,7 +193,7 @@ export async function expectBank(page: Page) {
 }
 
 // The natural middle cherry has paid out. The award itself is disclosed on
-// the next lever. Its film now plays behind the card with all reels active.
+// the next lever. The film and the siren belong to DUAL DRIVE itself.
 export async function expectOfflineAward(page: Page) {
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator("#hits")).toHaveText("0");
@@ -206,11 +207,11 @@ export async function expectOfflineAward(page: Page) {
   const award = page.locator("#awardArt");
   await expect(award).toHaveAttribute("data-kind", "legend");
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(award.locator("video")).toHaveAttribute("src", /.+/);
-  await page.waitForFunction(() => {
-    const video = document.querySelector<HTMLVideoElement>("#awardArt video");
-    return video && video.currentTime > 0.1;
-  });
+  await expect(award).toHaveAttribute("data-confirmed", "");
+  await expect(award.locator("video")).toHaveCount(0);
+  const sirens = async () =>
+    (await playLog(page)).filter((hit) => hit.key === "sirenHigh");
+  expect(await sirens()).toEqual([]);
   expect((await counts()).jackpots).toBe(1);
   await page.reload();
   await expect(page.locator("#hits")).toHaveText("1");
@@ -225,10 +226,18 @@ export async function expectOfflineAward(page: Page) {
     reelStops: 3,
   });
   const bonusLoops = async () =>
-    (await played(page)).filter((e) => e.seconds > 180);
+    (await played(page)).filter((e) => e.seconds > 100);
   expect(await bonusLoops()).toEqual([]);
+  await readyTakes(page);
+  expect(await sirens()).toEqual([]);
   await page.click("#lowerPanel");
-  await checkSong(page, "originalBonus");
+  await checkSong(page, "driveBonus");
+  const film = page.locator("#driveStage > video");
+  await expect(film).toHaveAttribute("src", /.+/);
+  await expect
+    .poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeGreaterThan(0.1);
+  expect(await sirens()).toHaveLength(1);
   expect(await bonusLoops()).toHaveLength(1);
   expect((await counts()).jackpots).toBe(0);
 }

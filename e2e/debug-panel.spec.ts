@@ -256,17 +256,12 @@ async function previewFilm(page: Page, name: string) {
     .filter((t) => t.key !== "dialogue");
   const expected: string[] = [];
   if (
-    [
-      "bonus",
-      "double",
-      "episode",
-      "blue",
-      "premium",
-      "countdown",
-      "legend",
-    ].includes(name)
+    ["bonus", "double", "episode", "blue", "premium", "countdown"].includes(
+      name,
+    )
   )
     expected.push("jackpot");
+  if (name === "legend") expected.push("sirenHigh");
   if (name === "session") {
     expected.push("reveal");
     if (effects.length === 2) expected.push("rise");

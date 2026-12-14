@@ -318,7 +318,7 @@ for (const [view, label] of [
     },
   );
 }
-test("ボーナス7本のプレビューは実機と同じ確定音。合成音を重ねず停止・ミュート・SE 0を守る", async ({
+test("ボーナス6本の試写は確定音、DUAL DRIVEは突入音。合成音を重ねず停止・ミュート・SE 0を守る", async ({
   page,
 }) => {
   await readyTakes(page);
@@ -328,7 +328,9 @@ test("ボーナス7本のプレビューは実機と同じ確定音。合成音�
   await page.click("#lowerPanel");
   expect(await read(page)).toEqual(silence);
   const played = async () =>
-    (await playLog(page)).filter((t) => t.key === "jackpot");
+    (await playLog(page)).filter(
+      (t) => t.key === "jackpot" || t.key === "sirenHigh",
+    );
   let count = 0;
   for (const clip of [
     "bonus",
@@ -342,17 +344,19 @@ test("ボーナス7本のプレビューは実機と同じ確定音。合成音�
     await openDebug(page, "films");
     await page.click('[data-preview="' + clip + '"]');
     count++;
+    const key = clip === "legend" ? "sirenHigh" : "jackpot";
+    await expect.poll(async () => (await played()).length).toBe(count);
     const active = await played();
-    expect(active).toHaveLength(count);
+    expect(active.at(-1)?.key).toBe(key);
     expect(active.at(-1)?.stop).toBeUndefined();
-    expect(active.at(-1)?.gain).toBeCloseTo(expectedGain("jackpot"), 5);
+    expect(active.at(-1)?.gain).toBeCloseTo(expectedGain(key), 5);
     expect(active.at(-1)?.offset).toBe(0);
     expect(await read(page)).toEqual(silence);
     await page.click("#lowerPanel");
     expect((await played()).every((t) => t.stop !== undefined)).toBe(true);
     expect(await read(page)).toEqual(silence);
   }
-  expect((await timing(page)).jackpot).toHaveLength(count);
+  expect((await timing(page)).jackpot).toHaveLength(6);
   await page.click("#sound");
   await openDebug(page, "films");
   await page.click('[data-preview="blue"]');

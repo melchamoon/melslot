@@ -44,7 +44,15 @@ async function live(page: Page, settings: Record<string, string>) {
   await pull(page);
   const art = page.locator("#awardArt[data-confirmed][data-kind=judge]");
   await expect(art).toContainText("ボーナス確定");
-  await expect(art).toContainText("NEXT　LIVE JUDGE");
+  await expect(art.locator(":scope > div")).toHaveText("ボーナス確定");
+  await expect(art.locator(":scope > img")).toHaveAttribute(
+    "src",
+    /bonus-celebrate[.]jpg$/,
+  );
+  await expect(art).toHaveAttribute("data-tone", "gold");
+  await expect(art.locator(":scope > div > b")).toBeHidden();
+  await expect(page.locator("#stage")).toHaveText("ボーナス");
+  await expect(page.locator("#count")).toBeEmpty();
   await expect(art.locator('img[src*="7-"]')).toHaveCount(0);
   await expect(page.locator("#skills")).toBeHidden();
   await expect(page.locator("#attack")).toBeHidden();

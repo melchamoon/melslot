@@ -30,6 +30,13 @@ def game_labels() -> dict:
     music = re.findall(r'label:\s*"(BGM：[^"\n]+)"', credits)
     if not music:
         raise ValueError("No BGM credits in src/credits.ts")
+    # The licensed DRIVE piece belongs with its composer's credits, not
+    # under the three seven songs. Reuse the same label and game title.
+    (drive,) = [role + bonus[key]["title"] for role, key in roles if key == "driveBonus"]
+    (owner,) = [label for label in music if "hitoshi" in label]
+    effects = literal(credits, "soundCredit")
+    duet = owner + "　" + drive
+    with_drive = [duet if label == owner else label for label in music]
     source = literal(credits, "soundSource")
     return {
         "game_title": title,
@@ -37,6 +44,8 @@ def game_labels() -> dict:
         "subtitle": subtitle,
         "sound_source": source,
         "sound_host": urlsplit(source).netloc,
-        "bonus_lines": "\n".join(role + bonus[key]["title"] for role, key in roles),
-        "credit_lines": "\n".join([*music, literal(credits, "soundCredit")]),
+        "bonus_lines": "\n".join(role + bonus[key]["title"] for role, key in roles if key != "driveBonus"),
+        "credit_lines": "\n".join([*with_drive, effects]),
+        "play_credits": "\n".join([*music, effects]),
+        "drive_credit": duet,
     }

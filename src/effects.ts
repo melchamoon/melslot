@@ -99,7 +99,10 @@ export function playStopSample() {
     playSample("freeze");
   }
 }
-export function stopCabinetSamples(reason?: "stop") {
+export function stopCabinetSamples(reason?: "stop" | "drive") {
+  // The introduction can span several fast spins, but never a menu,
+  // the payout lever, or a transfer into a different game.
+  if (!reason) stopSample("sirenHigh");
   stopSample("reveal");
   stopSample("freeze");
   // Let the short entrance chime finish even on a quick first stop.

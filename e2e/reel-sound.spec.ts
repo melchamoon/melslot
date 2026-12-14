@@ -79,7 +79,7 @@ function listen() {
         const clip =
           b.length === 88200
             ? "strike"
-            : b.length === 308700
+            : b.length === 308700 && window.takes.name(b) === "stEntry"
               ? "encore"
               : b.length === 441000 && window.takes.name(b) === "jackpot"
                 ? "jackpot"

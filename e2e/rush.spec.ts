@@ -59,15 +59,22 @@ test("初回STのストーリー中に残りG数と昇格をリロード後も�
   });
   await step("miss");
   await acceptAward(page);
-  await expect(page.locator("#awardArt[data-kind=judge]")).toContainText(
-    "LIVE JUDGE",
-  );
+  const card = page.locator("#awardArt[data-confirmed][data-kind=judge]");
+  await expect(card).toBeVisible();
+  await expect(card.locator(":scope > div")).toHaveText("ボーナス確定");
+  await expect(card.locator(":scope > div > b")).toBeHidden();
+  await expect(page.locator("#stage")).toHaveText("ボーナス");
+  await expect(page.locator("#judgeView")).toBeHidden();
   await expect(page.locator("#stStory .st-win")).toBeVisible();
   for (const key of "123") await page.keyboard.press(key);
   await step("miss");
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
     "ready",
+  );
+  await expect(page.locator("#awardArt")).toBeHidden();
+  await expect(page.locator("#judgeView .judge-title")).toHaveText(
+    "LIVE JUDGE",
   );
   await page.click("#lowerPanel");
   await expect(

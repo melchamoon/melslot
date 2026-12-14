@@ -2,6 +2,8 @@
 
 from array import array
 
+from duet import duet_cues
+
 from banks import BONUS, CHANNELS, PUBLIC, RATE, STAGE, ZONES, bonus, decode, effects, zone
 
 # Broadcast mix levels are applied once to each full-band source. The score
@@ -19,12 +21,12 @@ LEVELS = {
     "songGuitar": 0.7,
     "rush": 0.59,
     "upper": 0.54,
-    "legend": 0.61,
     "bonus": 0.58,
     "notice": 0,
     "result": 0,
     "park": 0.46 * 0.8,
-    **dict.fromkeys(BONUS, 0.75),
+    # Match the relative level of each game pack. Only DRIVE is quieter.
+    **{key: 0.75 * (track["gain"] / BONUS["originalBonus"]["gain"]) for key, track in BONUS.items()},
 }
 
 
@@ -206,6 +208,7 @@ def draw_cues(segment, recording):
         following = next((row["lever"] for row in draws if row["lever"] > at), None)
         emit("hotCut", at, "portrait-" + source, following)
     blue_additions(segment, recording, cues)
+    duet_cues(segment, recording, cues, emit)
     if len(cues) != len({(e["time"], e["key"]) for e in cues}):
         raise ValueError(f"{segment}: duplicate sound cues")
     return sorted(cues, key=lambda event: event["time"])

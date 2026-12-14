@@ -8,7 +8,7 @@ import { expect } from "./fixtures.ts";
 // independent checks. The bank stores whole percent, Web Audio uses Float32.
 export const expectedGain = (key: Cue) => sampleInputs[key][1] / 100;
 
-// Several effects are 4, 6 or 10 seconds of stereo PCM. Duration, encoded
+// Several effects are 4, 6, 7 or 10 seconds of stereo PCM. Duration, encoded
 // size and gain cannot distinguish them. Pick a discriminating word from
 // the checked-in bank once per worker. No source WAVs or private paths.
 type Catalog = Record<number, { at: number; keys: Record<number, Cue> }>;

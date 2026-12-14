@@ -58,8 +58,8 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     delay = 0,
   ) {
     if (!sample) return;
-    // A cold decode must not shift the two-second accent past the flowers.
-    const long = key === "jackpot" || key === "stEntry";
+    // Start long accents on the opening lever's clock, even on a cold decode.
+    const long = key === "jackpot" || key === "stEntry" || key === "sirenHigh";
     if (long ? late >= sample.buffer.duration : late > 0.25) return;
     const offset = (sample.offset ?? 0) + (long ? late : 0);
     const stop = start(output, sample, offset, delay, () => {

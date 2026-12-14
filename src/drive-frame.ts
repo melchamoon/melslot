@@ -4,7 +4,8 @@ import type { GameState } from "./engine/types.ts";
 // The draw held in spin.value is private. No color, camera choice or digit
 // can depend on it before the third stop settles the actual addition.
 export function driveFrame(s: GameState) {
-  if (!currentLegend(s) || !s.legend) return undefined;
+  if (!currentLegend(s) || !s.legend || s.bonusNotice?.kind === "legend")
+    return undefined;
   const { total, value, gains, plus } = s.legend;
   // The last stop keeps the outgoing DRIVE scene (left=0) on the LCD.
   // DUAL BONUS takes it over on the next accepted lever.

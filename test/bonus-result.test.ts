@@ -272,6 +272,9 @@ await test("同一種類への連続当選でも終了結果と次の当選は�
 await test("DUAL DRIVEは7Gと払い出しをまとめ、上乗せ中や払い出しへの切替で終了せず再演で区切る", () => {
   let s = initial();
   play(s, "legend");
+  play(s, "miss");
+  assert.equal(s.bonusProgress?.games, 1);
+  assert.equal(s.left, 7);
   for (let i = 0; i < 7; i++) play(s, "bell", 0.2);
   assert.equal(s.mode, "bonus");
   assert.equal(s.bonusType, "legend");
@@ -289,7 +292,7 @@ await test("DUAL DRIVEは7Gと払い出しをまとめ、上乗せ中や払い�
     kind: "legend",
     clip: "legend",
     paid: 497,
-    games: 34,
+    games: 35,
   });
   assert.equal(s.verdict?.kind, "legend");
   const saved = reload(s);

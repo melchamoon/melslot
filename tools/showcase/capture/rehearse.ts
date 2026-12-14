@@ -2,6 +2,9 @@
 // presentation cues, timing, and the reel-stop positions are left to Chrome.
 import assert from "node:assert/strict";
 import { decideJudge } from "../../../src/engine/live-judge.ts";
+import { leverAccent } from "../../../src/reveal-timing.ts";
+import type { GameState } from "../../../src/engine/types.ts";
+import { driveAddition } from "./drive-cue.ts";
 import { blueGains } from "./blue-gains.ts";
 import { finalCut, storyLevel } from "../../../src/engine/hold-story.ts";
 import { finalLeverCue } from "../../../src/engine/signal.ts";
@@ -26,6 +29,12 @@ export async function rehearse(
   const lights: number[] = [];
   const sounds: string[] = [];
   const bonusMusic: string[] = [];
+  const duets: {
+    lever: ReturnType<typeof leverAccent>;
+    gain: ReturnType<typeof driveAddition>;
+  }[] = [];
+  let notice = start.s.bonusNotice;
+  let active: GameState | undefined;
   const endings: {
     story: string;
     total?: number;
@@ -34,6 +43,16 @@ export async function rehearse(
   }[] = [];
   live.onInput = (s, step) => {
     gain(s, step, ++input);
+    if (segment === "drive") {
+      if (step === 1) active = structuredClone(s);
+      if (step === 4) {
+        assert(active?.spin);
+        const lever = leverAccent(active, null, notice);
+        const spin = { ...active.spin, stopped: active.spin.nav ?? [0, 1, 2] };
+        duets.push({ lever, gain: driveAddition(active, s, spin) });
+        notice = s.bonusNotice;
+      }
+    }
     if (
       step === 1 &&
       (s.bonusNotice || s.judge || s.mode === "bonus" || s.mode === "legend")
@@ -98,5 +117,5 @@ export async function rehearse(
       trigger: "blue-add",
     })),
   );
-  return { start, end: live.s, endings, lights, sounds, bonusMusic };
+  return { start, end: live.s, endings, lights, sounds, bonusMusic, duets };
 }

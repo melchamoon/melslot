@@ -28,6 +28,8 @@ export const cues = [
   ...rewardCues,
   "rise",
   ...stageCues,
+  // Keep the opening siren independent of the next reel and award cues.
+  "sirenHigh",
 ] as const;
 export type Cue = (typeof cues)[number];
 // The game and the offline recorder use the same cut and reel accents.

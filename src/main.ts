@@ -16,6 +16,7 @@ import { storyCue } from "./st-story.ts";
 import {
   blueGainCue,
   blueTotal,
+  driveGainCue,
   finalLeverCue,
   payoutCue,
   practiceCue,
@@ -319,7 +320,7 @@ function play() {
   delete s.reply;
   delete s.scene;
   clearSceneChange();
-  stopCabinetSamples();
+  stopCabinetSamples(s.mode === "legend" ? "drive" : undefined);
   strikeLever();
   if (!auto) feedback(s, "lever");
   // The lever has already drawn (and paid for) exactly one game.
@@ -344,7 +345,7 @@ function play() {
   save();
   if (align && held) s.scene = held;
   unlock(sound, s);
-  const accent = leverAccent(s, priorBonus);
+  const accent = leverAccent(s, priorBonus, notice);
   const entry =
     accent === "stEntry" ? (startsSet(s) ? "start" : "resume") : undefined;
   const onset = performance.now();
@@ -425,7 +426,6 @@ function halt(i: number) {
     unlock(sound, s);
   }
   const spin = s.spin;
-  const previousMode = s.mode;
   const before = spin.stopped.length === 2 ? beforeSettlement(s) : undefined;
   const reply = before && closingReply(s);
   const attack = s.attack;
@@ -462,17 +462,12 @@ function halt(i: number) {
       if (!auto) change = captureSceneChange(s, true);
       if (s.moviesMode === "off") chime(clip);
       else playMovie(clip, resume);
-    } else if (!s.verdict && s.legend?.value) {
-      pick(
-        (s.legend.gains - 1) % 7,
-        s.legend.value,
-        s.legend.value >= 300 ||
-          (previousMode === "legend" && s.mode === "bonus"),
-      );
     }
+    const addition = driveGainCue(s, spin);
+    if (addition) playSample(addition);
     const cue = payoutCue(s, spin);
     if (cue === "replay") {
-      if (!clip && !s.legend?.value) chime(cue);
+      if (!clip && !addition) chime(cue);
     } else if (cue) playSample(cue);
     const upgrade = practiceCue(s, before?.cue);
     if (upgrade) playSample(upgrade);

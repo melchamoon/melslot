@@ -12,6 +12,7 @@ from unittest import TestCase, main
 from unittest.mock import patch
 
 from banks import BONUS, CHANNELS, CUES, RATE, REWARDS, ROOT, STAGE, ZONES, bonus, effects, onset
+from duet_checks import DuetTests
 from segments import Capture, glass_frames, lamp_frames, recorded_chapters
 from soundtrack import LEVELS, draw_cues, mix, score, timeline
 from video import FILMS, FPS, GLASS_FRAMES, check_audio_peak, check_engraving, cue, line_contrast, metadata, pulse_count, seek_markers
@@ -48,11 +49,11 @@ def blue_capture():
 class BonusMusicTests(TestCase):
     def test_game_packs_match_title_bpm_and_header_without_source_files(self):
         self.assertEqual({key: t["bpm"] for key, t in BONUS.items()},
-                         {"originalBonus": 155, "singleBonus": 120, "blueBonus": 155})
-        self.assertEqual(len({track["archive"] for track in BONUS.values()}), 3)
+                         {"originalBonus": 155, "singleBonus": 120, "blueBonus": 155, "driveBonus": 165})
+        self.assertEqual(len({track["archive"] for track in BONUS.values()}), 4)
         clip = array("f", [0, 0]) * (RATE // 4)
         for key in BONUS:
-            self.assertEqual(LEVELS[key], 0.75)
+            self.assertAlmostEqual(LEVELS[key], 0.75 * 0.39 / 0.69 if key == "driveBonus" else 0.75)
             with patch("banks.decode", return_value=clip) as decode:
                 self.assertIs(bonus(key, 0.25), clip)
                 self.assertEqual(decode.call_args.kwargs, {"duration": 0.25})
@@ -66,7 +67,7 @@ class BonusMusicTests(TestCase):
     def test_bonus_music_starts_on_draw_and_continues_through_blue_payout(self):
         # Use off-frame taps and a nonzero segment offset. Chapter seeks
         # remain on picture boundaries, music follows the input sample.
-        for key in BONUS:
+        for key in ("singleBonus", "blueBonus", "originalBonus"):
             intro = 2.133
             lever = 2.517
             result = 3.879
@@ -307,7 +308,7 @@ class RenderTests(TestCase):
     def test_series_mix_uses_each_bank_gain_once_before_limiting(self):
         click = array("f", [1, -1]) + array("f", [0]) * 8
         levels = game_gains()
-        keys = ["session", "impact", "hotCut", "stEntry", "buildUp", "rise", "reelStop"]
+        keys = ["session", "impact", "hotCut", "stEntry", "buildUp", "rise", "reelStop", "sirenHigh"]
         events = [dict(key=k, at=i / 10, end=i / 10 + 0.01, fade=0) for i, k in enumerate(keys)]
         # An isolated impulse preserves the bank's exact level. A coincident
         # transient remains unclipped float data until the final limiter.

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expectedGain } from "./takes.ts";
+import { expectedGain, observeTakes } from "./takes.ts";
 import {
   initial,
   start as beginGame,
@@ -18,7 +18,6 @@ type Hit = {
   gain?: number;
 };
 type Log = {
-  ready: boolean;
   silent: boolean;
   entries: Hit[];
   loops: Hit[];
@@ -33,28 +32,12 @@ declare global {
 function listen() {
   Math.random = () => 0.98;
   const log: Log = {
-    ready: false,
     silent: true,
     entries: [],
     loops: [],
     stopped: [],
   };
   window.performanceLog = log;
-  const decoded = OfflineAudioContext.prototype;
-  decoded.decodeAudioData = new Proxy(Reflect.get(decoded, "decodeAudioData"), {
-    apply(fn, context: OfflineAudioContext, args: [ArrayBuffer]) {
-      const job: Promise<AudioBuffer> = Reflect.apply(fn, context, args);
-      return job.then((sound) => {
-        if (
-          sound.length === 308700 &&
-          sound.numberOfChannels === 2 &&
-          sound.sampleRate === 44100
-        )
-          log.ready = true;
-        return sound;
-      });
-    },
-  });
   const outputs = new WeakMap<AudioBufferSourceNode, GainNode>();
   const sources = AudioBufferSourceNode.prototype;
   sources.connect = new Proxy(Reflect.get(sources, "connect"), {
@@ -66,7 +49,7 @@ function listen() {
   sources.start = new Proxy(Reflect.get(sources, "start"), {
     apply(fn, src: AudioBufferSourceNode, args: number[]) {
       const b = src.buffer;
-      if (b && (src.loop || b.length === 308700)) {
+      if (b && (src.loop || window.takes.name(b) === "stEntry")) {
         const out = src.context.destination;
         log.silent &&= out instanceof GainNode && out.gain.value === 0;
         const scheduled = Math.max(0, (args[0] ?? 0) - src.context.currentTime);
@@ -89,6 +72,16 @@ function listen() {
   });
 }
 
+// The opening and the DUAL DRIVE siren both contain 308700 stereo frames.
+async function readyEntry(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => window.takes.decoded.stEntry))
+    .toEqual({
+      seconds: 7,
+      channels: 2,
+      rate: 44100,
+    });
+}
 const read = (page: Page) => page.evaluate(() => window.performanceLog);
 const lever = (page: Page) => page.click("#lowerPanel");
 const live = 2716750;
@@ -119,6 +112,7 @@ async function prepare(
   const now = Date.UTC(2026, 0, 1);
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 60000);
+  await observeTakes(page);
   await page.addInitScript(listen);
   const save = {
     s: options.state ?? {
@@ -141,7 +135,7 @@ async function prepare(
       localStorage.setItem("melslot.v1", JSON.stringify(v));
   }, save);
   await page.goto("/");
-  await expect.poll(async () => (await read(page)).ready).toBe(true);
+  await readyEntry(page);
 }
 
 async function heard(page: Page, entries: number, loops: number) {
@@ -313,7 +307,7 @@ test("途中で消音したら待機も解除し、復帰直後と途中復元�
   await page.clock.runFor(6000);
   await heard(page, 1, 1);
   await page.reload();
-  await expect.poll(async () => (await read(page)).ready).toBe(true);
+  await readyEntry(page);
   await stop(page, "1");
   const resumed = await playing(page, 1);
   expect(resumed.frames).toBe(live);
@@ -379,7 +373,7 @@ test("前半STの残り35Gに戻るW終了時。BET・復元後のレバーで�
   await lever(page);
   await heard(page, 0, 0);
   await page.reload();
-  await expect.poll(async () => (await read(page)).ready).toBe(true);
+  await readyEntry(page);
   await expect(page.locator("#bonusResult")).toBeVisible();
   await heard(page, 0, 0);
   const t = await entry(page);

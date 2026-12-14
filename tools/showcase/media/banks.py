@@ -32,6 +32,7 @@ CUES = (
     *REWARDS,
     "rise",
     *STAGE,
+    "sirenHigh",
 )
 ZONES = ("rehearsal", "session", "festival", "live", "park")
 

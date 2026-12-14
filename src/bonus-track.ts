@@ -47,6 +47,8 @@ const urls: Record<BonusMusic, () => string> = {
   singleBonus: () =>
     new URL("../assets/bonus-single.encore", import.meta.url).href,
   blueBonus: () => new URL("../assets/bonus-blue.encore", import.meta.url).href,
+  driveBonus: () =>
+    new URL("../assets/dual-drive.encore", import.meta.url).href,
 };
 
 let decoding: Promise<void> | undefined;

@@ -34,7 +34,13 @@ function entry() {
   lever(s, "legend", 0);
   assert.equal(land(s), undefined);
   lever(s, "miss", 0);
-  assert.equal(land(s)?.gain, 0); // first announcement owns its full game
+  assert.equal(land(s), undefined);
+  assert.equal(s.legend!.total, 0);
+  const announced = driveStep(s);
+  lever(s, "miss", 0);
+  assert.equal(driveAction(announced, driveStep(s)), "lever");
+  assert.equal(driveAction(announced, driveStep(load(s))), undefined);
+  assert.equal(land(s)?.gain, 50);
   assert.equal(s.legend!.total, 50);
   return s;
 }
@@ -171,9 +177,12 @@ await test("押し順ミスでも上乗せと実払出は別。ボーナスの�
   assert(s.bonusResult && s.verdict);
   assert.equal(driveFrame(displayedScene(s))?.gain, 0);
   lever(s, "miss", 0);
+  assert.equal(driveFrame(s), undefined);
+  assert.equal(land(s), undefined);
+  lever(s, "miss", 0);
   assert.equal(driveFrame(s)!.total, 0);
   assert.equal(driveFrame(s)!.lamps, 0);
-  assert.equal(land(s)!.gain, 0);
+  assert.equal(land(s)!.gain, 50);
 });
 
 await test("合計の桁がさらに増えた場合も整数を省略せず幅だけを調整する", () => {

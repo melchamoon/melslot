@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
-import { driveBeats } from "./checkpoint.ts";
+import { musicPlan } from "../../../src/zone-music.ts";
+import { driveBeats, drivePayouts } from "./checkpoint.ts";
 import type { Timeline, Options } from "./plan.ts";
 const titles: Record<string, string> = {
   curtain: "幕の向こう",
@@ -9,7 +10,7 @@ const titles: Record<string, string> = {
   park: "夜の公園で、ふたりの声",
   lock: "超セッション・三つのカメラ",
   promise: "初回ST・約束のV",
-  drive: "DUAL DRIVE・高鳴る舞台",
+  drive: "ボーナス確定・高鳴る舞台",
   ending: "アンコール・最後の3ゲーム",
 };
 
@@ -108,41 +109,49 @@ export async function vignette(id: string, { play, wait, mark }: Timeline) {
     }
   } else if (id === "drive") {
     // The reserved scene is settled by the real engine in checkpoint().
-    // First hit and final beat use the same cabinet as the guide.
+    // The shared notice takes a full turn before any beat can be earned.
     const opening = await play("miss", {
-      rng: driveBeats[0][1],
+      rng: 0.42,
       tick: 275,
       end: 480,
     });
     assert.equal(opening.bonusNotice?.kind, "legend");
     assert(opening.legend);
-    const openingHits = opening.legend.gains;
-    for (const [i, [role, rng]] of driveBeats.slice(1).entries()) {
-      const final = i === 6,
+    assert.equal(opening.legend.gains, 0);
+    assert.equal(opening.legend.total, 0);
+    assert.equal(opening.left, 7);
+    for (const [i, [role, rng]] of driveBeats.entries()) {
+      const final = i === driveBeats.length - 1,
         plus = role === "strong";
       const shot = await play(role, {
         rng,
-        pre: i === 0 ? 1240 : final ? 685 : 270,
+        pre: i === 0 ? 2350 : final ? 685 : 270,
         tick: final ? 265 : 145,
         end: final ? 1380 : plus ? 815 : 305,
         input: "buttons",
         score: true,
       });
       assert(shot.legend);
-      assert.equal(shot.legend.gains, openingHits + i + 1);
+      assert.equal(shot.legend.gains, i + 1);
       assert.equal(shot.legend.plus, plus);
       assert.equal(shot.mode, final ? "bonus" : "legend");
+      // The final lamp has changed the payout ledger but still shows DRIVE.
+      assert.equal(musicPlan(shot).mode, "driveBonus");
       if (final) assert.equal(shot.left, shot.legend.total);
     }
-    const payout = await play("bell", {
-      rng: 0.19,
-      pre: 1050,
-      tick: 315,
-      end: 1050,
-      input: "buttons",
-      launch: ["DUAL BONUS・ふたりの演奏", null],
-    });
-    assert.equal(payout.pay, 15);
-    assert.equal(payout.left, 1335);
+    for (const [i, [role, rng]] of drivePayouts.entries()) {
+      const payout = await play(role, {
+        rng,
+        pre: i ? 670 : 1050,
+        tick: 315,
+        end: 1050,
+        input: "buttons",
+        launch: i ? null : ["DUAL BONUS・ふたりの演奏", "originalBonus"],
+      });
+      assert.equal(musicPlan(payout).mode, "originalBonus");
+      assert.equal(payout.legend?.value, [30, 100, 0][i]);
+      assert.equal(payout.left, [1378, 1477, 1462][i]);
+      if (role === "bell") assert.equal(payout.pay, 15);
+    }
   }
 }

@@ -19,5 +19,12 @@
     "duration": 182.047292,
     "archive": "bonus-blue.encore",
     "gain": 0.69
+  },
+  "driveBonus": {
+    "title": "The BigFour",
+    "bpm": 165,
+    "duration": 107.598367,
+    "archive": "dual-drive.encore",
+    "gain": 0.39
   }
 }

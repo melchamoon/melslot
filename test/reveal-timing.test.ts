@@ -65,8 +65,9 @@ await test("通常セッションとSTの物語は4周以上・最後が1.68秒�
 
 function lever(s: GameState, flag: Flag, rate = 0.98) {
   const priorBonus = s.bonusResult;
+  const notice = s.bonusNotice;
   assert(start(s, flag, () => rate));
-  return leverAccent(s, priorBonus);
+  return leverAccent(s, priorBonus, notice);
 }
 function finish(s: GameState) {
   assert(s.spin);
@@ -110,7 +111,14 @@ await test("発表レバーでボーナス・和楽器成功のみ専用音。�
       finish(u);
       assert.equal(u.verdict?.kind, "upper");
     }
-    assert.equal(lever(u, "common"), award === "extra" ? "stEntry" : undefined);
+    assert.equal(
+      lever(u, "common"),
+      award === "extra"
+        ? "stEntry"
+        : award === "legend"
+          ? "sirenHigh"
+          : undefined,
+    );
     finish(u);
     assert.equal(lever(u, "miss"), undefined);
   }
@@ -332,8 +340,13 @@ await test("DUAL BONUSの完走とフィナーレは新しいセット。次の�
     lever(s, path === "legend" ? "legend" : "bonus");
     finish(s);
     if (path === "legend") {
+      assert.equal(lever(s, "common", 0.25), "jackpot");
+      finish(s);
       for (let i = 0; i < 7; i++) {
-        lever(s, "common", 0.25);
+        assert.equal(
+          lever(s, "common", 0.25),
+          i === 0 ? "sirenHigh" : undefined,
+        );
         finish(s);
       }
       assert.equal(s.bonusType, "legend");

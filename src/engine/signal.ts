@@ -1,3 +1,4 @@
+import { currentLegend } from "./legend.ts";
 import { enteringStory } from "./hold-story.ts";
 import { inPractice } from "./practice.ts";
 import type { Cue, GameState, Spin } from "./types.ts";
@@ -44,6 +45,25 @@ export function blueTotal(s: GameState) {
 }
 export function blueGainCue(s: GameState, previous: number) {
   return blueTotal(s) > previous ? "blueGain" : "";
+}
+
+// Confirm the settled addition against the wager that earned it. The
+// seventh lamp can already be in BONUS, with the full total on the LCD.
+export function driveGainCue(s: GameState, spin: Spin) {
+  const amount = spin.value;
+  if (
+    s.spin ||
+    spin.stopped.length !== 3 ||
+    !currentLegend(s) ||
+    s.bonusNotice ||
+    s.bonusResult ||
+    s.verdict ||
+    amount == null ||
+    amount <= 0 ||
+    s.legend?.value !== amount
+  )
+    return "";
+  return amount >= 100 ? "hotCut" : "buildUp";
 }
 
 // The new V can be a full card or a seal on the previous loss. Neither

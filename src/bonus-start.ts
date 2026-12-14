@@ -1,3 +1,5 @@
+import { queueAwardFilm, clearAwardFilm } from "./award-film.ts";
+import { startsDrive } from "./engine/legend.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
 import type { BonusNotice, GameState } from "./engine/types.ts";
@@ -8,6 +10,7 @@ import "./styles/bonus-start.css";
 const screen = element(".lcd");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let active: { card: HTMLElement; game: GameState["spin"] } | undefined;
+let driveIntro: GameState["spin"] = null;
 let expiry: ReturnType<typeof setTimeout> | undefined;
 
 function dismiss() {
@@ -45,6 +48,15 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
   )
     return;
   dismiss();
+  // The special film belongs to the first real DRIVE spin. Waiting for
+  // it is optional, and quick stops always expose the original cameras.
+  if (startsDrive(s, award) && s.moviesMode === "all") {
+    const stage = screen.querySelector<HTMLElement>("#driveStage");
+    if (stage) {
+      driveIntro = s.spin;
+      queueAwardFilm(stage, "legend");
+    }
+  }
   const card = document.createElement("div");
   card.id = "bonusStart";
   card.setAttribute("role", "status");
@@ -90,6 +102,16 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
 // A first or second stop keeps the start legible. The third stop, a
 // modal, a transfer or another film immediately gets the stage back.
 export function syncBonusStart(s: GameState, paused: boolean) {
+  if (
+    driveIntro &&
+    (paused ||
+      driveIntro !== s.spin ||
+      driveIntro.stopped.length ||
+      s.moviesMode !== "all")
+  ) {
+    driveIntro = null;
+    clearAwardFilm();
+  }
   if (!active) return;
   if (paused || active.game !== s.spin) return dismiss();
   // Retarget the two moving beams on a fast first or second stop. The

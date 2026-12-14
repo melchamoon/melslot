@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { initial, start, stop } from "../src/engine/game.ts";
+import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { loopGain, musicPlan, prepareFanfare } from "../src/zone-music.ts";
 import { clearBonusTrack } from "../src/bonus-track.ts";
 import type { GameState } from "../src/engine/types.ts";
@@ -51,13 +51,15 @@ await test("町と楽屋、夜の公園の遊技曲だけを8割にする。試�
     assert.equal(loopGain(id, false), parts[id].gain);
     if (id !== "park") assert.equal(loopGain(id, true), parts[id].gain);
   }
+  assert.equal(loopGain("driveBonus", true), 0.39);
+  assert.equal(loopGain("driveBonus", false), 0.39);
   for (const song of ["originalBonus", "singleBonus", "blueBonus"] as const) {
     assert.equal(loopGain(song, true), 0.69);
     assert.equal(loopGain(song, false), 0.69);
   }
 });
 
-await test("練習・セッション・STの選曲と表示保留を維持し、プロローグとDUALは従来曲", () => {
+await test("練習・セッション・STの選曲と表示保留を維持し、プロローグとDUAL BONUSは従来曲", () => {
   const s = initial();
   const next = () => musicPlan(s).mode;
   s.boost = 13;
@@ -84,8 +86,8 @@ await test("練習・セッション・STの選曲と表示保留を維持し、
   s.bonusType = "blue";
   assert.equal(next(), "blueBonus");
   s.mode = "legend";
-  assert.equal(next(), "originalBonus");
-  assert.equal(musicPlan(s).bpm, 155);
+  assert.equal(next(), "driveBonus");
+  assert.equal(musicPlan(s).bpm, 165);
   s.mode = "bonus";
   s.bonusType = "legend";
   assert.equal(next(), "originalBonus");
@@ -150,7 +152,7 @@ await test("直行ボーナスは確定画で該当する1曲だけ準備。前�
     ["bonus", "singleBonus", 120, "bonus-single.encore"],
     ["blue", "blueBonus", 155, "bonus-blue.encore"],
     ["double", "originalBonus", 155, "bonus.encore"],
-    ["legend", "originalBonus", 155, "bonus.encore"],
+    ["legend", "driveBonus", 165, "dual-drive.encore"],
     ["episode", "originalBonus", 155, "bonus.encore"],
     ["countdown", "originalBonus", 155, "bonus.encore"],
     ["premium", "originalBonus", 155, "bonus.encore"],
@@ -230,4 +232,40 @@ await test("LIVE JUDGEは決定レバーまで曲未定。青は上乗せから�
     finish(s);
     assert.deepEqual(musicPlan(s), track);
   }
+});
+
+await test("7灯目の合計・BET・復元まで専用曲を継続し、払い出しの最初の有効レバーから従来曲", () => {
+  let s = initial();
+  s.setlist = "upper";
+  const drive = { mode: "driveBonus", track: "legend", bpm: 165 };
+  const payout = { mode: "originalBonus", track: "legend", bpm: 155 };
+  function turn(
+    flag: "legend" | "miss" | "strong" | "cherry",
+    expect: typeof drive,
+  ) {
+    assert(start(s, flag, () => 0.23));
+    delete s.scene;
+    assert.deepEqual(musicPlan(s), expect);
+    const before = beforeSettlement(s);
+    finish(s);
+    holdScene(s, before);
+    assert.deepEqual(musicPlan(s), expect);
+  }
+  assert(start(s, "legend", () => 0.1));
+  finish(s);
+  turn("miss", drive);
+  assert.equal(s.bonusNotice?.kind, "legend");
+  turn("strong", drive);
+  assert.equal(s.left, 7);
+  for (let i = 0; i < 7; i++) turn("miss", drive);
+  assert.equal(s.mode, "bonus");
+  assert.equal(s.scene?.mode, "legend");
+  assert(maxBet(s));
+  assert.deepEqual(musicPlan(s), drive);
+  s = readTransfer(writeTransfer(snapshot(s))).s;
+  assert.deepEqual(musicPlan(s), drive);
+  turn("cherry", payout);
+  assert.equal(s.legend?.value, 30);
+  turn("strong", payout);
+  assert.equal(s.legend?.value, 100);
 });

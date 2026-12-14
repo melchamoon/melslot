@@ -90,10 +90,29 @@ await test("フィナーレの特化ゾーン抽選をレバーで決定し、�
   assert.equal(s.movies.finale, 1);
   assert.equal(s.movies.legend, 1);
   assert.deepEqual(restore(s).meters, s.meters);
+  s = restore(s);
+  run(s, "bell", 0.2);
+  assert.deepEqual(s.bonusNotice, {
+    won: true,
+    kind: "legend",
+    clip: "finale",
+  });
+  assert.equal(s.left, 7);
+  assert.equal(s.legend?.total, 0);
+  s = restore(s);
+  run(s, "bell", 0.2);
+  assert.equal(s.bonusNotice, null);
+  assert.equal(s.judge, null);
+  assert.equal(s.left, 6);
+  assert.equal(s.legend?.total, 50);
+  assert.equal(s.movies.finale, 1);
+  assert.equal(s.movies.legend, 1);
+  assert.equal(s.bonusProgress?.clip, "finale");
 });
 await test("特化ボーナスは上乗せ区間と全支払いを済ませてから完走扱い", () => {
   const s = initial();
   run(s, "legend");
+  run(s, "miss");
   for (let i = 0; i < 7; i++) run(s, "bell", 0.9999);
   assert.equal(s.left, 7000);
   for (let i = 0; i < 300; i++) run(s, "bell");

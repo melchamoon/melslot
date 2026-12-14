@@ -7,13 +7,30 @@ const shot = (page: Page, info: TestInfo, name: string) =>
   page.screenshot({
     path: "test-results/" + info.project.name + "/" + name + ".png",
   });
+// The lower panel follows the same stop order as Space. Check each accepted
+// stop separately, including the remaining nav after a mid-game reload.
+async function stopNext(page: Page, step: number, guided: boolean) {
+  if (guided)
+    await expect(page.locator("#bonusOrder > span.next")).toHaveText(
+      String(step),
+    );
+  await page.locator("#lowerPanel").click();
+  await expect(page.locator(".spinning")).toHaveCount(3 - step);
+}
+async function stopAll(page: Page, guided: boolean) {
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  for (const step of [1, 2, 3]) await stopNext(page, step, guided);
+}
 const spin = async (page: Page, role: string) => {
   await forceNext(page, role);
-  for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
+  await page.locator("#lowerPanel").click();
+  await stopAll(page, role === "bell");
 };
 test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ", async ({
   page,
+  browserName,
 }, info) => {
+  test.slow(browserName === "webkit", "12Gの実操作と2度の再読込を含む");
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
@@ -22,16 +39,32 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await page.selectOption("#moviesMode", "off");
   await page.click("#ok");
   await spin(page, "legend");
+  await spin(page, "strong");
+  // The confirmation spin pays its role but does not charge or extend a lamp.
+  const card = page.locator("#awardArt[data-confirmed][data-kind=legend]");
+  await expect(card).toBeVisible();
+  await expect(card.locator(":scope > div")).toHaveText("ボーナス確定");
+  await expect(card.locator(":scope > img")).toHaveAttribute(
+    "src",
+    /bonus-celebrate[.]jpg$/,
+  );
+  await expect(card).toHaveAttribute("data-tone", "gold");
+  await expect(page.locator("#stage")).toHaveText("ボーナス");
+  await expect(page.locator("#count")).toBeEmpty();
+  await expect(card.locator(":scope > div > b")).toBeHidden();
+  await expect(page.locator("#event")).toBeEmpty();
+  await expect(page.locator("#drive")).toBeHidden();
+  await expect(page.locator("#driveStage, #driveScore")).toHaveCount(0);
   await forceNext(page, "strong");
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#count")).toHaveText("残り 7 G");
   await expect(page.locator("#drive")).toBeVisible();
-  for (const key of "123") await page.keyboard.press(key);
+  await stopAll(page, false);
   await expect(page.locator("#count")).toHaveText("残り 7 G");
-  // The opening award covers its entire spin, including the first extension.
-  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
-  await expect(page.locator("#event")).toBeEmpty();
+  await expect(card).toBeHidden();
+  await expect(page.locator("#segments i.clear")).toHaveCount(0);
+  await expect(page.locator("#event")).toHaveText(/延長！\s*＋[0-9]+枚！/);
   await spin(page, "strong");
   await expect(page.locator("#awardArt")).toBeHidden();
   await expect(page.locator("#count")).toHaveText("残り 7 G");
@@ -41,29 +74,45 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await shot(page, info, "dual");
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
-  await page.keyboard.press("Space");
+  await stopNext(page, 1, true);
+  const order = page.locator("#bonusOrder");
+  const remaining = await order.getAttribute("aria-label");
+  expect(remaining).toMatch(/^停止順 [左中右]、[左中右]$/);
   await shot(page, info, "dualnav");
   await page.reload();
-  await page.keyboard.press("Space");
-  await page.keyboard.press("Space");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(order).toHaveAccessibleName(remaining!);
+  await stopNext(page, 2, true);
+  await stopNext(page, 3, true);
   await expect(page.locator("#segments i.clear")).toHaveCount(1);
   await expect(page.locator("#pay")).toHaveText("15");
-  for (let i = 0; i < 6; i++) await spin(page, "bell");
-  await expect(page.locator("#segments i.clear")).toHaveCount(7);
+  // 0.25–0.875 are natural DUAL bell draws with different stop orders.
+  // Avoid reopening the debug drawer six times. The next reload resets RNG.
+  for (let lamp = 2; lamp <= 7; lamp++) {
+    await page.evaluate((roll) => {
+      Math.random = () => roll;
+    }, lamp / 8);
+    await page.locator("#lowerPanel").click();
+    await stopAll(page, true);
+    await expect(page.locator("#segments i.clear")).toHaveCount(lamp);
+  }
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await page.waitForTimeout(420);
   await shot(page, info, "dualend");
   const state = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
   const saved = await state();
-  // Two extended strong hits (300 each) and seven settled notes (50 each).
-  expect(saved.left).toBeGreaterThanOrEqual(950);
+  // Trigger and notice add nothing. Two strong hits (at least 300 each),
+  // the restored bell (at least 50), then six controlled bells totalling 650.
+  expect(saved.games).toBe(11);
+  expect(saved.legend.gains).toBe(9);
+  expect(saved.left).toBeGreaterThanOrEqual(1300);
   await page.reload();
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
-  for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
+  await stopAll(page, true);
   expect((await state()).left).toBe(saved.left - 15);
   await page.click("#menu");
   await page.click("#story");
@@ -82,7 +131,8 @@ test("10秒のライブ映像と掛け合いが最後まで再生されてから
 
   await spin(page, "legend");
   await acceptAward(page);
-  await page.keyboard.press("1");
+  await page.locator(".stops button").first().click();
+  await expect(page.locator(".spinning")).toHaveCount(2);
   await previewFilm(page, "legend");
   const film = page.locator(".lcd > video");
   await expect(film).toBeVisible();

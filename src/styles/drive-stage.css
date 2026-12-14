@@ -25,6 +25,17 @@ main.legend[data-mode="legend"] .lcd {
   overflow: hidden;
   isolation: isolate;
 }
+/* Keep the duet still until the first frame has decoded. The film lives
+   behind the stop order and the actual seven-lamp readout. */
+#driveStage > video {
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms;
+}
+#driveStage > video.ready {
+  opacity: 1;
+}
 #driveStage img {
   display: block;
   object-fit: cover;

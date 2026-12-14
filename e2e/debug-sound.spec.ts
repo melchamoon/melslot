@@ -389,11 +389,13 @@ test("終映で開演音を切り、貸し出しプレビューへの切替で�
   expect((await sounds(page))[0].stop).toBeDefined();
   await song(page, 3840 / tracks.normal[1], 29);
   await preview(page, "legend");
+  await song(page, bonusTracks.driveBonus.duration, 29);
+  await expect(page.locator(movie)).toHaveJSProperty("playbackRate", 1);
   await page.click("#previewCredit");
   await expect(page.locator("#creditPreviewNote")).toBeVisible();
   await expect(page.locator(movie)).toBeHidden();
   const log = await sounds(page);
-  expect(log.map((t) => t.key)).toEqual(["stEntry", "jackpot"]);
+  expect(log.map((t) => t.key)).toEqual(["stEntry", "sirenHigh"]);
   expect(log[1].stop).toBeDefined();
   await page.click("#cancelCreditPreview");
   await song(page, 3840 / tracks.normal[1], 29);

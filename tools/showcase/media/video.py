@@ -27,7 +27,10 @@ MASK = "drawbox=x=0:y=0:w=16:h=16:c=0x0e141e:t=fill,drawbox=x=iw-16:y=ih-16:w=16
 FLAT = "scale=iw:ih:in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p"
 LABELS = game_labels()
 TITLE = LABELS["game_title"] + "　"
-CREDITS = " / ".join([*LABELS["credit_lines"].splitlines(), LABELS["sound_source"]])
+CREDITS = {
+    film: " / ".join([*LABELS[field].splitlines(), LABELS["sound_source"]])
+    for film, field in (("highlights", "credit_lines"), ("play", "play_credits"), ("live", "drive_credit"))
+}
 
 
 def encode(crf=17):
@@ -135,8 +138,8 @@ def metadata(film, total, markers):
     if len(markers) != film["chapters"] or markers[0]["at"] != 0:
         raise ValueError(f"Invalid chapter list for {film['movie']}")
     lines = [";FFMETADATA1", "title=" + escape(TITLE + film["title"])]
-    if film["id"] in SERIES:
-        lines.append("comment=" + escape(CREDITS))
+    if film["id"] in CREDITS:
+        lines.append("comment=" + escape(CREDITS[film["id"]]))
     for i, mark in enumerate(markers):
         start = mark["at"]
         end = markers[i + 1]["at"] if i + 1 < len(markers) else total
@@ -293,7 +296,7 @@ def publish(work, out, key, video_input, total, chapters, *, cuts=(), events=(),
             check_audio_peak(target)
         tags = info["format"]["tags"]
         if tags.get("title") != TITLE + film["title"] or (
-            key in SERIES and tags.get("comment") != CREDITS
+            key in CREDITS and tags.get("comment") != CREDITS[key]
         ):
             raise ValueError(f"Missing title or credits in {film['movie']}")
         for mark, chapter in zip(markers, info["chapters"], strict=True):

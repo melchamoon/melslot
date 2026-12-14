@@ -7,6 +7,7 @@ export const bonusInputs: Record<BonusMusic, string> = {
   originalBonus: "bonus-theme.mp3",
   singleBonus: "bonus-single.mp3",
   blueBonus: "bonus-blue.mp3",
+  driveBonus: "dual-drive.mp3",
 };
 export const loopInputs: Record<Part, string> = {
   rehearsal: "practice.wav",
@@ -45,4 +46,6 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   hotCut: ["hot-cut.wav", 18, 5],
   mechanism: ["mechanism.wav", 15, 10],
   jackpotHit: ["jackpot-hit.wav", 19, 6],
+  // +1.5 LUFS before gain. Plays over DUAL DRIVE's music and reel hits.
+  sirenHigh: ["siren-high.wav", 14, 7],
 };

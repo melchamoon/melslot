@@ -66,7 +66,7 @@ export function musicPlan(state: GameState) {
   const track = originalScore(s);
   let mode: Music = track;
   if (s.mode === "bonus") mode = bonusMode(s.bonusType);
-  else if (s.mode === "legend") mode = "originalBonus";
+  else if (s.mode === "legend") mode = "driveBonus";
   else if (track === "normal" && parkDisplay(s)) mode = "park";
   else if (track === "chance") mode = "rehearsal";
   else if (track === "cz") mode = s.mode === "extra" ? "festival" : "session";
@@ -139,7 +139,10 @@ export function prepareFanfare(s: GameState) {
     return;
   }
   const kind = s.bonusNotice?.kind;
-  if (kind && kind !== "judge") bonusSong(bonusMode(kind)).catch(() => {});
+  if (kind && kind !== "judge")
+    bonusSong(kind === "legend" ? "driveBonus" : bonusMode(kind)).catch(
+      () => {},
+    );
 }
 
 // The full stereo song occupies about 61 MiB when decoded at 44.1 kHz.

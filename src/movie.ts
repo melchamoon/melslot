@@ -5,7 +5,8 @@ import { followFilm } from "./film-titles.ts";
 import type { Film } from "./film-titles.ts";
 export type { Film } from "./film-titles.ts";
 import type { Track } from "./tracks.ts";
-import type { Music } from "./zone-music.ts";
+import { drivePreview } from "./drive-preview.ts";
+import { bonusSong, type Music } from "./zone-music.ts";
 import type { Action } from "./dom.ts";
 import type { Clip, GameState } from "./engine/types.ts";
 import { introClip } from "./intro-clip.ts";
@@ -15,6 +16,9 @@ import { asset } from "./files.ts";
 import { say } from "./portrait.ts";
 import {
   movieScore,
+  openTrial,
+  previewSample,
+  canScoreFilm,
   chime,
   syncFilmTrack,
   awardForClip,
@@ -37,7 +41,6 @@ let finish: Action | null,
 type MovieCues = [number, string][];
 const filmTracks: Partial<Record<Film, Track>> = {
   episode: "bonus",
-  legend: "legend",
   opening: "normal",
   finale: "finale",
 };
@@ -69,7 +72,6 @@ const scores: Partial<Record<Film, MovieCues>> = {
   legend: [
     [0.06, "signal"],
     [2.19, "answer"],
-    [8.32, "award"],
     [8.41, "legend"],
   ],
   countdown: [
@@ -250,7 +252,18 @@ export function playMovie(
   }
   stopSample("dialogue");
   film = player;
-  const current = () => done();
+  const drive =
+    !score && clip === "legend"
+      ? drivePreview({ openTrial, previewSample })
+      : undefined;
+  if (drive) {
+    score = drive;
+    if (canScoreFilm()) stageMusic = bonusSong(drive.track);
+  }
+  const current = () => {
+    drive?.dispose();
+    done();
+  };
   film.onended =
     film.onerror =
     film.onclick =
@@ -312,8 +325,8 @@ export function playMovie(
   );
   if (!stageMusic) return playVisibleFilm();
 
-  // Each debug stage lasts just eight beats. Decode its full-length song
-  // alongside the video and start both from zero. A late decode cannot
+  // Decode the stage or DRIVE song alongside its short preview.
+  // Start both from zero. A late decode cannot
   // wake up a skipped clip, or join a preview that fell back to silence.
   film.setAttribute("aria-busy", "true");
   const begin = (ready: boolean) => {

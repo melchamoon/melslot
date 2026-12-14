@@ -56,7 +56,10 @@ export function cabinetReadout(
   if (step === "live" || step === "ready" || (step === "seven" && turning)) {
     $("stage").textContent = "LIVE JUDGE";
     $("count").textContent = "";
-  } else if (s.bonusNotice?.kind === "judge") {
+  } else if (
+    s.bonusNotice?.kind === "judge" ||
+    s.bonusNotice?.kind === "legend"
+  ) {
     $("stage").textContent = "ボーナス";
     $("count").textContent = "";
   } else if ((step === "seven" && !s.left) || s.amount) {

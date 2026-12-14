@@ -45,6 +45,15 @@ const variants = [
     size: 4376905,
     hash: "ad2a981054fac9d9f98f4ed3ded230ad9fa2a39db7f834076a2905f4b35f8beb",
   },
+  {
+    mode: "driveBonus",
+    archive: "dual-drive.encore",
+    title: "The BigFour",
+    bpm: 165,
+    duration: 107.598367,
+    size: 2580680,
+    hash: "bb5aa19eae4a03643e27dfa2ccdd945da23896be7e6b2afc7a7ab76d26503a47",
+  },
 ] as const;
 const files = new Map<BonusMusic, Buffer<ArrayBuffer>>();
 for (const { archive, mode } of variants)
@@ -55,7 +64,7 @@ for (const { archive, mode } of variants)
 const file = files.get("originalBonus")!;
 const bytes = Uint8Array.from(file).buffer;
 
-await test("3曲のMBG1はそれぞれ原音MP3の全バイトと曲名・テンポを保持する", async () => {
+await test("4曲のMBG1はそれぞれ原音MP3の全バイトと曲名・テンポを保持する", async () => {
   assert.equal(bonusRate, 44100);
   assert.equal(bonusBpm, 155);
   assert.equal(bonusTitle, "最高のスリルを抱きしめて");
@@ -68,7 +77,7 @@ await test("3曲のMBG1はそれぞれ原音MP3の全バイトと曲名・テン
       bpm,
       duration,
       archive,
-      gain: 0.69,
+      gain: mode === "driveBonus" ? 0.39 : 0.69,
     });
     const album = files.get(mode)!;
     const raw = await readBonusRecording(Uint8Array.from(album).buffer, mode);
@@ -129,12 +138,13 @@ await test("読込失敗は停止ごとに繰り返さず、オンライン復�
   assert.equal(request.mock.callCount(), 3);
 });
 
-await test("公開キャッシュと単体版はパス順・ファイル名に依存せず3曲を復元し、欠落・上書き・未知のパックを拒む", () => {
-  const { originalBonus, singleBonus, blueBonus } = bonusTracks;
+await test("公開キャッシュと単体版はパス順・ファイル名に依存せず4曲を復元し、欠落・上書き・未知のパックを拒む", () => {
+  const { originalBonus, singleBonus, blueBonus, driveBonus } = bonusTracks;
   const paths = [
     "assets/bonus-blue-short.encore",
     "assets/other.encore",
     "assets/bonus-id.encore",
+    "assets/duet-id.encore",
   ];
   const source = new Map(
     variants.map(
@@ -148,6 +158,11 @@ await test("公開キャッシュと単体版はパス順・ファイル名に�
   assert.equal(packed.get(paths[0]), originalBonus.archive);
   assert.equal(packed.get(paths[1]), singleBonus.archive);
   assert.equal(packed.get(paths[2]), blueBonus.archive);
+  assert.equal(packed.get(paths[3]), driveBonus.archive);
+  assert.throws(
+    () => bonusFiles(paths.slice(0, 3), read),
+    /dual-drive\.encore/,
+  );
   assert.throws(() => bonusFiles(paths.slice(1), read), /bonus\.encore/);
   source.set("dist/" + paths[1], files.get("originalBonus")!);
   assert.throws(() => bonusFiles(paths, read), /重複/);
@@ -157,7 +172,8 @@ await test("公開キャッシュと単体版はパス順・ファイル名に�
 
 function fixture(
   t: TestContext,
-  decode: (mode: BonusMusic) => Promise<void> = () => Promise.resolve(),
+  decode: (mode: BonusMusic) => Promise<number | void> = () =>
+    Promise.resolve(),
 ) {
   const calls: string[] = [];
   const decoded: BonusMusic[] = [];
@@ -168,8 +184,8 @@ function fixture(
       const track = variants.find(({ size }) => size === data.byteLength);
       assert.ok(track);
       decoded.push(track.mode);
-      await decode(track.mode);
-      return { numberOfChannels: 2, duration: track.duration };
+      const duration = (await decode(track.mode)) ?? track.duration;
+      return { numberOfChannels: 2, duration };
     }
   }
   Object.assign(globalThis, {
@@ -222,6 +238,23 @@ await test("各曲の個別URLと単体版のBlobを使い分け、同じ曲の�
     [...variants, ...variants].map(({ mode }) => mode),
   );
   assert.equal(calls.length, decoded.length);
+});
+
+await test("DUAL DRIVEは実デコード長を使い、短い音源を許容するために閾値を広げない", async (t) => {
+  // The bitrate estimate is 107.442583 s. The source has 4119 MPEG-1
+  // Layer III frames; Chromium, WebKit and Firefox all decode 1152 samples per frame.
+  const decoded = (4119 * 1152) / bonusRate;
+  let seconds = decoded;
+  fixture(t, () => Promise.resolve(seconds));
+  assert.equal((await loadBonusTrack("driveBonus")).duration, decoded);
+  for (const invalid of [107.442583, decoded + 0.151, NaN]) {
+    clearBonusTrack();
+    seconds = invalid;
+    await assert.rejects(
+      loadBonusTrack("driveBonus"),
+      /incomplete bonus track/,
+    );
+  }
 });
 
 function gate() {

@@ -15,7 +15,7 @@ async function turn(page: Page, flag?: string) {
   await stop(page);
 }
 const songs = async (page: Page) =>
-  (await played(page)).filter((entry) => entry.seconds > 180);
+  (await played(page)).filter((entry) => entry.seconds > 100);
 
 test.use({ viewport: { width: 1280, height: 820 } });
 test.beforeEach(async ({ page }) => {

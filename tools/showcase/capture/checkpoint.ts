@@ -2,6 +2,7 @@
 // its last-stop settlement and the same preset handlers as the cabinet.
 import assert from "node:assert/strict";
 import { initial, stop, borrow, broke } from "../../../src/engine/game.ts";
+import { roles } from "../../../src/engine/rules.ts";
 import { decideJudge } from "../../../src/engine/live-judge.ts";
 import { beforeSettlement, holdScene } from "../../../src/scene-view.ts";
 import { startDebug, finishDebug } from "../../../src/debug/draw.ts";
@@ -124,6 +125,14 @@ export const driveBeats: readonly [Flag, number][] = [
   ["miss", 0.98],
 ];
 
+// The short film follows a low addition, the exact 100-medal boundary,
+// and an ordinary paying bell. Keep the end card on the same play history.
+export const drivePayouts: readonly [Flag, number][] = [
+  ["cherry", 0.4],
+  ["strong", 0.46],
+  ["bell", 0.19],
+];
+
 function playUnison(live: Checkpoint, roll: number) {
   live.turn("strong", 0.4306);
   assert(live.s.hold?.guaranteed && live.s.hold.story === "unison");
@@ -152,9 +161,13 @@ function encore(live: Checkpoint, segment: Segment) {
   live.scene("drive", 0.3);
   assert.equal(live.s.verdict?.kind, "legend");
   if (segment === "drive") return live;
+  live.turn("miss", 0.42);
+  assert.equal(live.s.legend?.gains, 0);
   for (const [role, rng] of driveBeats) live.turn(role, rng);
   assert.equal(live.s.legend?.total, 1350);
-  for (let i = 0; i < 90; i++) live.turn("bell", 0.19);
+  for (const [role, rng] of drivePayouts) live.turn(role, rng);
+  const toEnd = Math.ceil(live.s.left / roles.bell[1]);
+  for (let i = 0; i < toEnd; i++) live.turn("bell", 0.19);
   assert(live.s.upper && live.s.phase === "main");
   assert.equal(live.s.left, 50);
   for (let i = 0; i < 57; i++) live.turn("miss");

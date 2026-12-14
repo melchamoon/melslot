@@ -8,10 +8,10 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 [パックの入力名](/tools/sound-inputs.ts)はゲーム内の曲名・クレジットと独立しています。
 再パックの方法と各音の使用条件は[音源の更新手順](/docs/balance.md)を参照してください。
 
-## BGM 8 点
+## BGM 9 点
 
 `assets/source/bgm/` の WAV 5 点を `assets/stage.score` にまとめます。
-ボーナス用の MP3 は 3 曲とも、再エンコードせず 1 曲ずつ別のパックに収めます。
+ボーナス用の MP3 は 4 曲とも、再エンコードせず 1 曲ずつ別のパックに収めます。
 出力ファイル名と[再パックの手順](/docs/balance.md#ボーナス曲を更新するとき)を確認してください。
 
 | 現在のファイル名      | 元のファイル名                 | 用途             |
@@ -24,29 +24,31 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 | `bonus-single.mp3`    | `明日を照らそう.mp3`           | 赤7シングル      |
 | `bonus-blue.mp3`      | `空へ解き放て.mp3`             | 青7              |
 | `bonus-theme.mp3`     | `最高のスリルを抱きしめて.mp3` | 赤7ダブルほか    |
+| `dual-drive.mp3`      | `bigfour.mp3`                  | DUAL DRIVE       |
 
-プロローグBONUS、DUAL DRIVE と DUAL BONUS でも、赤7ダブルと同じ `bonus-theme.mp3` を使います。
+DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
+払い出しの DUAL BONUS とプロローグBONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
 
 ## 効果音 27 点
 
-`assets/source/se/` のうち 22 点を `assets/cabinet.sfx` に収めます。
-旧確定音と未採用の 4 点はパックへ収録せず、そのまま保管します。
+`assets/source/se/` のうち 23 点を `assets/cabinet.sfx` に収めます。
+旧確定音と未採用の 3 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
 
 ### PSV08
 
-| 現在のファイル名  | 元のファイル名                    | 用途                |
-| ----------------- | --------------------------------- | ------------------- |
-| `build-up.wav`    | `PSV08_001_上昇音.wav`            | ST 物語の最終レバー |
-| `suspense.wav`    | `PSV08_002_煽り音.wav`            | 未採用（保管）      |
-| `impact.wav`      | `PSV08_003_激熱インパクト.wav`    | ST の虹・通常カット |
-| `hot-cut.wav`     | `PSV08_004_激熱カットイン.wav`    | 赤カット・青7枚数   |
-| `siren-low.wav`   | `PSV08_005_激熱サイレン_低音.wav` | 未採用（保管）      |
-| `siren-high.wav`  | `PSV08_006_激熱サイレン_高音.wav` | 未採用（保管）      |
-| `tremor.wav`      | `PSV08_007_振動音.wav`            | 未採用（保管）      |
-| `mechanism.wav`   | `PSV08_008_大当り役物音.wav`      | 青7 逆回転          |
-| `jackpot-hit.wav` | `PSV08_009_大当り音.wav`          | 7 揃い              |
+| 現在のファイル名  | 元のファイル名                    | 用途                 |
+| ----------------- | --------------------------------- | -------------------- |
+| `build-up.wav`    | `PSV08_001_上昇音.wav`            | ST 決着・DUAL 上乗せ |
+| `suspense.wav`    | `PSV08_002_煽り音.wav`            | 未採用（保管）       |
+| `impact.wav`      | `PSV08_003_激熱インパクト.wav`    | ST の虹・通常カット  |
+| `hot-cut.wav`     | `PSV08_004_激熱カットイン.wav`    | 赤カット・青7・DUAL  |
+| `siren-low.wav`   | `PSV08_005_激熱サイレン_低音.wav` | 未採用（保管）       |
+| `siren-high.wav`  | `PSV08_006_激熱サイレン_高音.wav` | DUAL DRIVE 開始      |
+| `tremor.wav`      | `PSV08_007_振動音.wav`            | 未採用（保管）       |
+| `mechanism.wav`   | `PSV08_008_大当り役物音.wav`      | 青7 逆回転           |
+| `jackpot-hit.wav` | `PSV08_009_大当り音.wav`          | 7 揃い               |
 
 ### 従来の効果音
 
@@ -84,3 +86,10 @@ LIVE JUDGE の逆回転は、赤7シングルと赤7ダブルでは `reel-revers
 第1停止でカットインが出たときは、通常は `impact.wav`、赤は `hot-cut.wav` に切り替えます。
 他の演出でも赤以上のカットインには `hot-cut.wav` を使います。
 これらの音は次の演出や次ゲームの開始に合わせて 25 ms で消します。
+
+DUAL DRIVE の上乗せが始まるレバーで、`siren-high.wav` を一度鳴らします。
+サイレンは停止音や上乗せ音と重ねて再生します。
+
+DUAL DRIVE と DUAL BONUS の上乗せ音は、有効な第3停止で今回加算した枚数に応じて選びます。
+1〜99 枚なら `build-up.wav`、100 枚以上なら `hot-cut.wav` を 1 回鳴らします。
+合計枚数は判定に使いません。上乗せがなければ上乗せ音は鳴りません。
