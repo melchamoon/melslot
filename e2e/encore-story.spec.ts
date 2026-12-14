@@ -36,6 +36,14 @@ function read(page: Page): Promise<GameState> {
   return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 }
 const pull = (page: Page) => page.keyboard.press("Space");
+
+// A set entry shows its title first. The reels turn once it ends.
+async function opened(page: Page) {
+  if (!(await page.locator("#encoreStart").count())) return;
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await page.clock.fastForward(1580);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+}
 async function stop(page: Page, order = "123") {
   for (const name of order) await page.keyboard.press(name);
 }
@@ -436,6 +444,7 @@ for (const [phase, caption, left] of sections) {
     async ({ page }) => {
       await forceDetails(page, "at", { phase });
       await pull(page);
+      await opened(page);
       await stop(page);
       await page.reload();
       await forceNext(page, "strong");
@@ -444,6 +453,7 @@ for (const [phase, caption, left] of sections) {
         Math.random = () => 0.99999;
       });
       await pull(page);
+      await opened(page);
       await page.evaluate(() => {
         Math.random = () => 0.98;
       });

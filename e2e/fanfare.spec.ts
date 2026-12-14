@@ -153,6 +153,9 @@ async function playing(page: Page, count: number) {
   return (await read(page)).loops[count - 1];
 }
 // A wagakki win freezes the reels first. The opening follows the freeze.
+// The reels then wait for the entry card. held is the time the card used.
+const title = 1580;
+let held = 0;
 async function entry(page: Page, hold = 0) {
   const lifted = await page.evaluate(() => performance.now());
   await lever(page);
@@ -162,6 +165,12 @@ async function entry(page: Page, hold = 0) {
     await page.clock.runFor(hold);
   }
   const t = lifted + hold;
+  held = (await page.locator("#encoreStart").count()) ? title : 0;
+  if (held) {
+    await expect(page.locator(".spinning")).toHaveCount(0);
+    await page.clock.runFor(held);
+    await expect(page.locator("#encoreStart")).toHaveCount(0);
+  }
   await expect(page.locator(".spinning")).toHaveCount(3);
   const { entries } = await read(page);
   expect(entries).toHaveLength(1);
@@ -221,7 +230,7 @@ for (const [phase, games] of [
       await expect(page.locator("#count")).toHaveText(
         "残り " + (games - 1) + " G",
       );
-      await page.clock.runFor(startAt - 2450 - 1);
+      await page.clock.runFor(startAt - 2450 - held - 1);
       await heard(page, 1, prior);
       await page.clock.runFor(1);
       const bgm = await playing(page, prior + 1);
@@ -252,15 +261,17 @@ test("開演中のストーリー発展と選曲変更は開始時刻を動か�
   await page.click("#ok");
   await lever(page);
   await expect(page.locator(".frame[data-chance]")).toHaveCount(1);
-  await page.clock.runFor(flowerUnlock);
-  await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
-  await page.clock.runFor(startAt - beforeStory - flowerUnlock - 1);
+  // After the entry title, the song starts while the story still unfolds.
+  const songAt = startAt - beforeStory - held;
+  await page.clock.runFor(songAt - 1);
   await heard(page, 1, 0);
   await page.clock.runFor(1);
   const song = await playing(page, 1);
   expect(song.at).toBe(t + startAt);
   expect(song.offset).toBe(0);
   expect(song.loop).toBeCloseTo(20, 3);
+  await page.clock.runFor(flowerUnlock - songAt);
+  await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
   await page.clock.runFor(5500);
   await heard(page, 1, 1);
 });
@@ -283,7 +294,7 @@ test("BGMゼロから音楽だけを戻すと、最初の開演音が終わる�
 }) => {
   await prepare(page, "main", { music: 0 });
   const t = await entry(page);
-  await page.clock.runFor(1700);
+  await page.clock.runFor(1700 - held);
   await page.click("#menu");
   await page.fill("#music", "30");
   await page.click("#ok");
@@ -309,7 +320,7 @@ test("途中で消音したら待機も解除し、復帰直後と途中復元�
   await page.click("#sound");
   expect(await playing(page, 1)).toMatchObject({
     frames: live,
-    at: t + 1300,
+    at: t + held + 1300,
     offset: 0,
   });
   await page.clock.runFor(6000);
@@ -358,7 +369,7 @@ test("消音のまま開演した場合は、音を戻した時点でST曲だけ
   await heard(page, 0, 1);
 });
 
-test("前半STの残り35Gに戻るW終了時。BET・復元後のレバーで鳴り、リールはすぐ止められる", async ({
+test("前半STの残り35Gに戻るW終了時。BET・復元後のレバーで鳴り、開演の見出しの後にリールを止められる", async ({
   page,
 }) => {
   const s: GameState = { ...initial(), mode: "rush", phase: "main", left: 36 };
@@ -384,14 +395,14 @@ test("前半STの残り35Gに戻るW終了時。BET・復元後のレバーで�
   await expect(page.locator("#bonusResult")).toBeVisible();
   await heard(page, 0, 0);
   const t = await entry(page);
+  expect(held).toBe(title);
   await expect(page.locator("#bonusResult")).toBeHidden();
-  await expect(page.locator("#encoreStart")).toHaveCount(0);
   await expect(page.locator(".lcd > video[src*='encore']")).toBeVisible();
   await stop(page, "1");
   await expect(page.locator(".spinning")).toHaveCount(2);
   await stop(page, "23");
   await expect(page.locator(".spinning")).toHaveCount(0);
-  await page.clock.runFor(startAt - 1);
+  await page.clock.runFor(startAt - held - 1);
   await heard(page, 1, 0);
   await page.clock.runFor(1);
   expect(await playing(page, 1)).toMatchObject({

@@ -8,6 +8,14 @@ import { expect, test } from "./fixtures.ts";
 const deck = "#backdrop > .rush-scenes";
 const encore = "#backdrop > .st-scenes";
 const pull = (page: Page) => page.keyboard.press("Space");
+
+// A set entry shows its title first. The reels turn once it ends.
+async function opened(page: Page) {
+  if (!(await page.locator("#encoreStart").count())) return;
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await page.clock.fastForward(1580);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+}
 async function stop(page: Page) {
   for (const key of "132") await page.keyboard.press(key);
 }
@@ -125,7 +133,8 @@ test("上位前半の3停止と手動BETで写真を巻き戻さず、後半の�
   );
   await expect(page.locator(encore)).toHaveAttribute("data-shot", "guitar");
   await expect(page.locator("#stage")).toHaveText("アンコール");
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator("#encoreStart")).toHaveCount(1);
+  await opened(page);
 });
 
 test("演出オフと動き抑制では時計やBETでは替えず、4・7G目のレバーだけで静かに切り替える", async ({
@@ -193,6 +202,7 @@ test("ソロの読み込みが遅く合奏絵が欠けても舞台を残し、�
     await expect(page.locator(deck + " img")).toHaveCount(1);
     await forceNext(page, "legend");
     await pull(page);
+    await opened(page);
     await stop(page);
     await expect(page.locator("#suspense")).toBeVisible();
     await shot(page, "stage-red");

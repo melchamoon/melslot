@@ -7,14 +7,20 @@ import "./styles/st-entry.css";
 
 const lcd = element(".lcd");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-let active: { layer: HTMLElement; game: Spin } | undefined;
+let active:
+  { layer: HTMLElement; game: Spin; release?: () => void } | undefined;
 let expires: ReturnType<typeof setTimeout> | undefined;
 
 function dismiss() {
   clearTimeout(expires);
+  const release = active?.release;
   active?.layer.remove();
   active = undefined;
+  // update() can dismiss the card itself. Redraw after it returns.
+  if (release) queueMicrotask(release);
 }
+// The reels wait for the entry card. Its removal, for any reason, starts them.
+export const holdingReels = () => !!active?.release;
 reduce.addEventListener("change", dismiss);
 
 // Only a new, accepted lever starts a cut. A restored save can show the
@@ -22,9 +28,15 @@ reduce.addEventListener("change", dismiss);
 export function syncLiveEntry(s: GameState, paused: boolean) {
   if (active && (paused || active.game !== s.spin)) dismiss();
 }
-function mount(root: HTMLElement, layer: HTMLElement, game: Spin, ms: number) {
+function mount(
+  root: HTMLElement,
+  layer: HTMLElement,
+  game: Spin,
+  ms: number,
+  release?: () => void,
+) {
   dismiss();
-  active = { layer, game };
+  active = { layer, game, release };
   root.append(layer);
   expires = setTimeout(dismiss, ms);
 }
@@ -63,7 +75,8 @@ export function wagakkiWin(award: HTMLElement, s: GameState) {
 
 // An entry can share the return clip, but never a result or a bonus order.
 // Restrict both the visual and its lifetime to this actual spin.
-export function liveStart(s: GameState) {
+// Lever, then the card, then the reels: redraw holds them until it ends.
+export function liveStart(s: GameState, redraw: () => void) {
   if (
     !s.spin ||
     s.spin.verdict ||
@@ -89,5 +102,6 @@ export function liveStart(s: GameState) {
     title.append("アンコール", call, "！");
   } else title.append("ライブRUSH！");
   card.append(title);
-  mount(lcd, card, s.spin, 1580);
+  mount(lcd, card, s.spin, 1580, redraw);
+  redraw();
 }

@@ -19,7 +19,7 @@ const clips = [
 ] as const;
 
 for (const [flag, clip, index] of clips) {
-  test(`${clip}の動画を受信する前のレバー操作と同じフレームで回転し、その場で第1停止を受ける`, async ({
+  test(`${clip}の動画を受信する前のレバー操作${clip === "encore" ? "は開演の見出しの後に回転し、" : "と同じフレームで回転し、その場で"}第1停止を受ける`, async ({
     page,
   }) => {
     const s = initial();
@@ -69,14 +69,20 @@ for (const [flag, clip, index] of clips) {
           result: !!document.querySelector("#bonusResult:not([hidden])"),
         };
       });
+      // An entry to a set turns the reels only after its title.
+      const held = flag === "bonus";
       expect(observed).toEqual({
-        moving: ["spin", "spin", "spin"],
-        enabled: 3,
+        moving: held ? [] : ["spin", "spin", "spin"],
+        enabled: held ? 0 : 3,
         action: "stop",
         waiting: true,
         result: false,
       });
       await expect(film).toHaveAttribute("src", "./assets/" + clip + ".mp4");
+      if (held) {
+        await expect(page.locator("#encoreStart")).toHaveCount(0);
+        await expect(page.locator(".reel.spinning")).toHaveCount(3);
+      }
       if (flag === "bonus") await page.locator(".reel").nth(index).click();
       else if (index === 0) await page.click("#lowerPanel");
       else if (index === 1)

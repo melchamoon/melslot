@@ -56,7 +56,8 @@ export function drawReel(s: GameState, el: Reel, i: number, running: boolean) {
       el.started = performance.now();
       strip.style.animationDuration = period + "ms";
       strip.style.setProperty("--turn", -((100 * stopCount) / 3) + "%");
-    } else if (active && s.spin) strip.classList.add("land");
+    } else if (active && s.spin?.stopped.includes(i))
+      strip.classList.add("land");
     el.replaceChildren(strip);
   }
   const seven = s.judge?.step === "seven" ? s.judge.kind : undefined;

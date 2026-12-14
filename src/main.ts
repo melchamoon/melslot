@@ -10,7 +10,7 @@ import {
   lightFreeze,
   showAward,
 } from "./award-view.ts";
-import { liveStart, syncLiveEntry } from "./live-entry.ts";
+import { holdingReels, liveStart, syncLiveEntry } from "./live-entry.ts";
 import { showBonusResult } from "./bonus-result.ts";
 import { bonusStart, openingAward, syncBonusStart } from "./bonus-start.ts";
 import { showFailure } from "./failure.ts";
@@ -239,7 +239,7 @@ function update() {
       !$("recap").hidden ||
       speed > 1,
   );
-  paintStops(s, stops, reveal.active || blockingMovie());
+  paintStops(s, stops, reveal.active || blockingMovie() || holdingReels());
   if (!reveal.active)
     reels.forEach((el, i) =>
       drawReel(s, el, i, !!s.spin && !stops[i].disabled),
@@ -403,7 +403,7 @@ function play() {
   update();
   if (notice && !film) bonusStart(s, notice, (debug?.speed() ?? 1) > 1);
   change?.();
-  if (entry === "start" && !auto && !finale) liveStart(s);
+  if (entry && !auto && !finale) liveStart(s, update);
 }
 function resume() {
   syncSound(sound, s);
@@ -419,6 +419,7 @@ function halt(i: number) {
     $("panel").open ||
     blockingMovie() ||
     reveal.active ||
+    holdingReels() ||
     !s.spin ||
     s.spin.stopped.includes(i)
   )

@@ -265,6 +265,8 @@ test("アンコール初回を消音したら停止も無音。解除後は次�
   await page.click("#sound");
   await lever(page);
   await expect(page.locator("#stage")).toHaveText("アンコール");
+  // The reels wait for the encore title.
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await stop(page, "1");
   await page.click("#sound");
   await tally(page).toEqual(["strike", "strike", "strike"]);
@@ -379,6 +381,7 @@ for (const [phase, left, upper] of [
       await tally(page).toEqual([]);
       await lever(page);
       await tally(page).toEqual(["encore"]);
+      await expect(page.locator(".spinning")).toHaveCount(3);
       await stop(page, "3");
       await tally(page).toEqual(["encore", "strike"]);
       await page.reload();

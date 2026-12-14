@@ -282,12 +282,10 @@ export function playMovie(
   const cues = scores[clip];
   const play = cues && scoreMovie(cues, original);
   score?.watch?.(film);
-  // A fresh ST title is already on the live reels. Only a mid-set return
-  // or an explicit preview uses the original encore lettering.
+  // Every return to a set shows the live-entry card on the reels instead.
+  // Only an explicit preview uses the encore lettering.
   stopFollowing =
-    entrySound === "start" && clip === "encore"
-      ? null
-      : followFilm(film, clip, play);
+    entrySound && clip === "encore" ? null : followFilm(film, clip, play);
   cabinet.classList.toggle(
     "rainbow",
     player === lcdFilm &&

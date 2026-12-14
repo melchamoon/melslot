@@ -119,7 +119,8 @@ for (const [phase, left, track, sequence] of [
       await expect(room).toHaveAttribute("aria-hidden", "true");
       const row = await room.locator(".concert-row").elementHandle();
       await lever(page);
-      await expect(page.locator(".spinning")).toHaveCount(3);
+      // The reels wait for the opener.
+      await expect(page.locator(".spinning")).toHaveCount(0);
       const opener = page.locator(start);
       await expect(opener).toHaveCount(1);
       expect(await page.locator("#encoreStart").textContent()).toBe(
@@ -140,9 +141,12 @@ for (const [phase, left, track, sequence] of [
         ).toBe(phase === "intro" ? "st-rim" : "st-opening-cross");
       }
       await page.keyboard.press("1");
-      await expect(page.locator(".spinning")).toHaveCount(2);
+      await expect(page.locator(".spinning")).toHaveCount(0);
       await page.clock.fastForward(1580);
       await expect(opener).toHaveCount(0);
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      await page.keyboard.press("1");
+      await expect(page.locator(".spinning")).toHaveCount(2);
       await expect(page.locator("#points b")).toHaveText("125/1000 pt");
       for (const [i, shot] of sequence.entries()) {
         if (i)
@@ -209,6 +213,12 @@ test("ストーリーと導光板には照明を重ねず、軽量・オフ・�
     if (mode === "all") await page.emulateMedia({ reducedMotion: "reduce" });
     await load(page, { moviesMode: mode });
     await lever(page);
+    // A still title also holds the reels. Without movies there is none.
+    if (mode !== "off") {
+      await expect(page.locator("#encoreStart")).toHaveCount(1);
+      await expect(page.locator(".spinning")).toHaveCount(0);
+      await page.clock.fastForward(1580);
+    }
     await expect(page.locator(".spinning")).toHaveCount(3);
     await expect(page.locator(house + ", " + start)).toHaveCount(0);
   }

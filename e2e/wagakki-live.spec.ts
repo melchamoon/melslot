@@ -157,6 +157,8 @@ for (const upper of [false, true])
       });
       await expect(page.locator("#count")).toHaveText("残り 10 G");
       await expect(page.locator(bad)).toHaveCount(0);
+      await expect(page.locator(".spinning")).toHaveCount(0);
+      await expect(page.locator(".spinning")).toHaveCount(3);
       await halt(page, "2");
       await expect(page.locator(".spinning")).toHaveCount(2);
       await page.click("#menu");
@@ -245,3 +247,59 @@ for (const [phase, upper, left] of [
     },
   );
 }
+
+test("前半STの途中に戻るレバーでも開演。結果欄と見出しはライブRUSH", async ({
+  page,
+}) => {
+  const state = {
+    ...initial(),
+    mode: "bonus",
+    bonusType: "bonus",
+    phase: "main",
+    left: 1,
+    resume: 30,
+    games: 80,
+    at: 1,
+    manualBet: true,
+  };
+  await page.addInitScript((s) => {
+    if (!localStorage.getItem("melslot.v2"))
+      localStorage.setItem(
+        "melslot.v2",
+        JSON.stringify({ s, sound: false, levels: {} }),
+      );
+  }, state);
+  await page.goto("/");
+  await forceNext(page, "bell");
+  await lever(page);
+  await lever(page);
+  await halt(page);
+  await expect(page.locator("#bonusResult")).toBeVisible();
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("melslot.v2")!).s,
+  );
+  expect(saved).toMatchObject({
+    mode: "rush",
+    left: 30,
+    message: "ライブRUSH！",
+  });
+  await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
+  await lever(page);
+  const entry = await page.locator("#lowerPanel").evaluate((panel) => {
+    if (!(panel instanceof HTMLButtonElement)) throw Error("Lower panel");
+    panel.click();
+    const card = document.querySelector<HTMLElement>("#encoreStart");
+    return { phase: card?.dataset.phase, title: card?.textContent };
+  });
+  expect(entry).toEqual({ phase: "main", title: "ライブRUSH！" });
+  await expect(page.locator(".filmTitle:not([hidden])")).toHaveCount(0);
+  // The reels wait for the card and ignore stops until it ends.
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await halt(page);
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await expect(page.locator("#encoreStart")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await halt(page);
+  await expect(page.locator("#count")).toHaveText("残り 29 G");
+  await expect(page.locator("html")).toHaveAttribute("data-cuts", "1");
+});
