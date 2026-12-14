@@ -64,8 +64,11 @@ export function credits() {
       .join("") +
     creditLink(
       asset("fonts/OFL.txt"),
-      "書体：Dela Gothic One",
-      "Copyright 2020 The Dela Gothic Project Authors<br>SIL Open Font License 1.1",
+      "書体：Dela Gothic One、RocknRoll One、Russo One、DSEG7",
+      "Copyright 2020 The Dela Gothic Project Authors<br>" +
+        "Copyright 2020 The RocknRoll Project Authors<br>" +
+        "Copyright (c) 2011-2012, Jovanny Lemonad<br>" +
+        "Copyright (c) 2018, keshikan<br>SIL Open Font License 1.1",
     ) +
     "</details>"
   );

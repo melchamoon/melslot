@@ -56,7 +56,7 @@
     filter: drop-shadow(0 0 0.8cqw #fff6);
   }
   & small {
-    font: 700 4.2cqw/1 sans-serif;
+    font: 700 4.2cqw/1 var(--font-caption);
     color: #ffe58a;
     letter-spacing: 0;
   }

@@ -3,9 +3,7 @@
   position: absolute;
   top: 1.1cqw;
   white-space: nowrap;
-  line-height: 5.25cqw;
-  font-weight: 900;
-  font-size: 3.05cqw;
+  font: 900 3.05cqw/5.25cqw var(--font-caption);
   background: linear-gradient(106deg, #081728f7, #0a2034cb);
   padding: 0 3.1cqw 0 2.35cqw;
   border-bottom: 0.43cqw solid #63e1fc;
@@ -22,7 +20,10 @@
   background: #081829d6;
   color: #edf3f7;
   border-bottom: 0.32cqw solid #8ca6b4;
+  font-family: var(--font-sign);
   font-size: 3.4cqw;
+  font-style: italic;
+  letter-spacing: 0.05em;
 }
 #count.session-last {
   color: #ffebbc;

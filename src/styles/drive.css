@@ -81,11 +81,7 @@ main.legend .lcd:has(> #driveScore) #event {
   display: block;
   width: fit-content;
   justify-self: center;
-  font:
-    700 4.1cqw/1.1 Arial,
-    "Hiragino Sans",
-    "Yu Gothic",
-    sans-serif;
+  font: 700 4.1cqw/1.1 var(--font-sign);
   color: #ffed9f;
   text-shadow: none;
   font-variant-numeric: tabular-nums;

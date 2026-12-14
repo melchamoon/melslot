@@ -182,17 +182,15 @@ header button svg {
 }
 .stat small {
   color: #bfc3cd;
-  font: 700 2.6cqw/1.1 sans-serif;
+  font: 700 2.6cqw/1.1 var(--font-caption);
   letter-spacing: 0.06em;
 }
 .stat b {
-  font:
-    700 4.6cqw/0.94 "Helvetica Neue",
-    Arial,
-    sans-serif;
-  font-variant-numeric: tabular-nums;
-  color: #fff;
-  text-shadow: 0 0 2cqw #bcc5ff36;
+  font: italic 400 3.6cqw/1 var(--font-segment);
+  color: #8ff6ff;
+  text-shadow:
+    0 0 0.6cqw #29d9ff,
+    0 0 2cqw #00a2ff80;
 }
 .crown {
   position: relative;
@@ -265,8 +263,7 @@ header button svg {
   height: 7.2cqw;
   white-space: nowrap;
   margin: auto;
-  font-size: 2.75cqw;
-  font-weight: 750;
+  font: 400 2.75cqw var(--font-caption);
   color: #dde1e6;
 }
 .meter div {
@@ -274,19 +271,24 @@ header button svg {
   align-items: center;
   gap: 1.6cqw;
 }
+/* Seven-segment readouts behind smoked glass, as on a medal counter. */
 .meter b {
-  font:
-    bold 5.3cqw/1.1 "Arial Narrow",
-    Arial,
-    sans-serif;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
-  color: #ffdc79;
-  text-shadow: 0 0 1.5cqw #ff590fa6;
+  font: italic 400 4.2cqw/1 var(--font-segment);
+  letter-spacing: 0.06em;
+  padding: 0.75cqw 1.2cqw 0.75cqw 0.9cqw;
+  border-radius: 0.5cqw;
+  background: linear-gradient(#0a0303, #1d0807);
+  box-shadow:
+    inset 0 0.3cqw 0.6cqw #000,
+    0 0 0 0.25cqw #4b4f57;
+  color: #ffd35c;
+  text-shadow:
+    0 0 0.5cqw #ff9b1f,
+    0 0 1.6cqw #ff590fa6;
 }
 /* Leave the payout and both labels clear even at the safe-integer limit. */
 #coins {
-  font-size: min(5.3cqw, calc(66cqw / var(--characters, 1)));
+  font-size: min(4.2cqw, calc(40cqw / var(--characters, 1)));
 }
 #pay {
   color: #ff7261;
@@ -298,9 +300,7 @@ header button svg {
   height: 4.2cqw;
   color: #664006;
   border: 0.4cqw solid #ffde85;
-  font:
-    italic 1000 2.55cqw/1 Arial,
-    sans-serif;
+  font: italic 1000 2.55cqw/1 var(--font-sign);
   border-radius: 50%;
   background: linear-gradient(
     140deg,

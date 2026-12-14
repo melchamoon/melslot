@@ -16,7 +16,7 @@
   background: #17082d;
   border: 0.45cqw solid #796d9c;
   border-radius: 50%;
-  font: italic 900 3.5cqw/1 Arial;
+  font: italic 900 3.5cqw/1 var(--font-sign);
 }
 #skills img {
   width: 88%;
@@ -47,7 +47,7 @@
   content: "V";
   position: absolute;
   color: #fff873;
-  font: italic 1000 3.6cqw/1 Arial;
+  font: italic 1000 3.6cqw/1 var(--font-sign);
   bottom: -1.5cqw;
   right: -1cqw;
   paint-order: stroke fill;
@@ -92,9 +92,7 @@
   border-radius: 1cqw;
   text-align: center;
   white-space: nowrap;
-  font:
-    700 3.5cqw/5.7cqw Arial,
-    sans-serif;
+  font: 700 3.5cqw/5.7cqw var(--font-sign);
   font-variant-numeric: tabular-nums;
 }
 /* Keep the live total at the same width as before the presents moved onto
@@ -253,7 +251,7 @@ dialog p.hint {
   background: linear-gradient(#30415d, #0f1527);
   border-radius: 1.5cqw;
   color: #ffde89;
-  font: italic 1000 5cqw/1 Arial;
+  font: italic 1000 5cqw/1 var(--font-sign);
   box-shadow: 0 0 1.2cqw
     color-mix(in srgb, var(--tone, #ebeefc) 38%, transparent);
 }

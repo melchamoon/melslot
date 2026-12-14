@@ -106,7 +106,14 @@ done
   BAR にはリールと配列表の両方で「スマスロめるちゃも」のロゴを表示時に重ねます。
 - [セッション柄](/public/assets/reels/bloom.svg)は、エレキギターとスネアドラム、2本のスティックをピンクのネオン管風に描いた線画です。
 - 物語、登場人物のイラストと3D映像、演奏モードの楽曲と譜面は本作用に制作しました。
-- タイトルには Dela Gothic One のサブセットを使用しています。[フォントのライセンス](/public/fonts/OFL.txt)を同梱しています。
+- 書体は役割ごとに4種を使い分け、[フォントのライセンス](/public/fonts/OFL.txt)を同梱しています。
+  - 見出しと告知：Dela Gothic One のサブセット
+  - 液晶の字幕・結果の見出し：RocknRoll One のサブセット
+  - 英字と数字の演出（BONUS、+10 など）：Russo One のサブセット。予約フォント名のため「Melslot Sign」に改名
+  - 所持メダル・払い出し・回転数のカウンタ：DSEG7 Classic Bold Italic（未改変）
+- RocknRoll One と Russo One のサブセットは [tools/subset-fonts.py](/tools/subset-fonts.py) で作ります。
+  原本を1つのフォルダーに置き、`uvx --with brotli --from fonttools python tools/subset-fonts.py <フォルダー>` を実行します。
+  RocknRoll One は `src/` の TypeScript と `index.html` に出てくる文字を収めるので、液晶に新しい漢字を出すときは作り直します。
 
 ### 遊技中のBGM
 

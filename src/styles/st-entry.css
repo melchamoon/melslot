@@ -123,9 +123,7 @@
 
 /* Leave room for the counters in 開 and 演 on small screens. */
 #encoreStart strong span {
-  font-family:
-    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic",
-    "Noto Sans CJK JP", sans-serif;
+  font-family: var(--font-caption);
   font-weight: 600;
   letter-spacing: 0.045em;
   margin-left: 0.08em;

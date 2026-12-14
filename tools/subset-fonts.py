@@ -1,0 +1,46 @@
+"""Subset the bundled display fonts to the characters the game uses.
+
+Run from the repository root with the original font files in one directory:
+  uvx --with brotli --from fonttools python tools/subset-fonts.py <fonts-dir>
+
+Russo One reserves its font name, so the subset is renamed. DSEG7 also
+reserves its name and ships unmodified as the author's WOFF2 file.
+"""
+
+import sys
+from pathlib import Path
+
+from fontTools import subset
+
+root = Path(__file__).resolve().parent.parent
+source = Path(sys.argv[1])
+ascii_text = "".join(chr(c) for c in range(0x20, 0x7F))
+used = set(ascii_text)
+for path in [root / "index.html", *sorted((root / "src").rglob("*.ts"))]:
+    used.update(path.read_text(encoding="utf-8"))
+game_text = "".join(sorted(c for c in used if c.isprintable() or c == "\u3000"))
+fonts = {
+    "rocknroll.woff2": ("RocknRollOne-Regular.ttf", game_text, None),
+    "sign.woff2": ("RussoOne-Regular.ttf", ascii_text + "×", "Melslot Sign"),
+}
+for name, (original, text, family) in fonts.items():
+    options = subset.Options()
+    options.flavor = "woff2"
+    options.layout_features = ["kern", "palt", "liga"]
+    options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14]
+    font = subset.load_font(str(source / original), options)
+    subsetter = subset.Subsetter(options)
+    subsetter.populate(text=text)
+    subsetter.subset(font)
+    if family:
+        table = font["name"]
+        for record in list(table.names):
+            if record.nameID in (1, 3, 4, 16):
+                table.setName(family, record.nameID, record.platformID,
+                              record.platEncID, record.langID)
+            elif record.nameID == 6:
+                table.setName(family.replace(" ", "") + "-Regular", 6,
+                              record.platformID, record.platEncID, record.langID)
+    out = root / "public" / "fonts" / name
+    subset.save_font(font, str(out), options)
+    print(name, out.stat().st_size, "bytes")

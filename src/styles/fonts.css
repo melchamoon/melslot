@@ -1,0 +1,31 @@
+/* Machine typefaces. Each face has a single weight, so the whole weight range
+   maps to it instead of synthesising a heavier copy. */
+@font-face {
+  font-family: RocknRoll;
+  src: url(/fonts/rocknroll.woff2);
+  font-display: swap;
+  font-weight: 400 1000;
+}
+@font-face {
+  font-family: "Melslot Sign";
+  src: url(/fonts/sign.woff2);
+  font-display: swap;
+  font-weight: 400 1000;
+}
+@font-face {
+  font-family: Seg7;
+  src: url(/fonts/dseg7.woff2);
+  font-display: swap;
+  font-weight: 400 1000;
+  font-style: normal italic;
+}
+:root {
+  /* Signage numerals and English call-outs; Japanese falls to the caption. */
+  --font-sign: "Melslot Sign", RocknRoll, "Hiragino Sans", sans-serif;
+  /* Rounded heavy Japanese for LCD captions and result labels. */
+  --font-caption:
+    RocknRoll, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic",
+    "Noto Sans CJK JP", sans-serif;
+  /* Seven-segment counters. Commas come from the signage face. */
+  --font-segment: Seg7, "Melslot Sign", sans-serif;
+}

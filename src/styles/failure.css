@@ -82,12 +82,7 @@
   position: absolute;
   left: 4.3cqw;
   bottom: 10.4cqw;
-  font:
-    700 7.65cqw/1.21 "Hiragino Sans",
-    "Hiragino Kaku Gothic ProN",
-    "Yu Gothic",
-    "Noto Sans CJK JP",
-    sans-serif;
+  font: 700 7.65cqw/1.21 var(--font-caption);
   letter-spacing: 0.035em;
   transform: skewX(-6deg);
   transform-origin: 0 100%;
@@ -173,9 +168,7 @@
   display: inline-block;
   vertical-align: -0.45cqw;
   margin-inline: 0.3cqw 0.64cqw;
-  font:
-    italic 1000 6.35cqw/1 Arial,
-    sans-serif;
+  font: italic 1000 6.35cqw/1 var(--font-sign);
   color: #b52e15;
   paint-order: stroke fill;
   -webkit-text-stroke: 0.48cqw #fff1ab;

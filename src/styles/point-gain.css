@@ -14,9 +14,7 @@
   z-index: 8;
   pointer-events: none;
   color: #ffe48a;
-  font:
-    italic 900 var(--scale)/1.08 Arial,
-    sans-serif;
+  font: italic 900 var(--scale)/1.08 var(--font-sign);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.035em;
   white-space: nowrap;

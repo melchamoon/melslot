@@ -90,9 +90,7 @@
       drop-shadow(0 0.44cqw 0.55cqw #020614c9);
   }
   & span {
-    font:
-      italic 1000 3.65cqw/1.2 Arial,
-      sans-serif;
+    font: italic 1000 3.65cqw/1.2 var(--font-sign);
     letter-spacing: 0.11em;
     padding-inline: 2.6cqw;
     border: none;

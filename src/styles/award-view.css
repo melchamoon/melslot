@@ -83,9 +83,7 @@
   width: 54%;
   gap: 1.4cqw;
   color: var(--award-light);
-  font:
-    italic 1000 3.4cqw/1.35 Arial,
-    sans-serif;
+  font: italic 1000 3.4cqw/1.35 var(--font-sign);
   letter-spacing: 0.2cqw;
   background: linear-gradient(
     90deg,

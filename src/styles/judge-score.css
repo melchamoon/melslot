@@ -55,7 +55,8 @@
     display: flex;
     gap: 0.9cqw;
     align-items: center;
-    font-size: min(15cqw, calc(45cqw / var(--digits)));
+    /* Signage digits run about a fifth wider than the old Arial ones. */
+    font-size: min(13cqw, calc(39cqw / var(--digits)));
     line-height: 18.6cqw;
     letter-spacing: 0.02em;
   }
@@ -69,9 +70,7 @@
     flex: none;
     width: 3.32cqw;
     letter-spacing: 0;
-    font:
-      900 3.12cqw/1.06 "Hiragino Sans",
-      sans-serif;
+    font: 900 3.12cqw/1.06 var(--font-caption);
     -webkit-text-stroke: 0.08cqw;
     text-shadow: 0 0.28cqw 0.25cqw #010923;
   }
@@ -138,7 +137,7 @@
 }
 .judge-add,
 .judge-medals {
-  font-family: Arial, sans-serif;
+  font-family: var(--font-sign);
   font-weight: 1000;
   font-style: italic;
   font-variant-numeric: tabular-nums;

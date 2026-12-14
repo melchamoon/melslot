@@ -19,10 +19,7 @@
   white-space: nowrap;
   color: #fff;
   text-shadow: 0 0.42cqw 0.85cqw #040616;
-  font:
-    800 3.65cqw/1.18 "Hiragino Kaku Gothic ProN",
-    "Yu Gothic",
-    sans-serif;
+  font: 800 3.65cqw/1.18 var(--font-caption);
   background: linear-gradient(124deg, #070d22, var(--paper) 64%, var(--depth));
 }
 #recap:not(.failed)[data-tier="1"] {
@@ -160,10 +157,7 @@
   color: #fff9df;
   background: #090d22e8;
   letter-spacing: 0;
-  font:
-    700 clamp(3.8cqw, 0.52em, 5.15cqw) / 1.13 "Hiragino Kaku Gothic ProN",
-    "Yu Gothic",
-    sans-serif;
+  font: 700 clamp(3.8cqw, 0.52em, 5.15cqw) / 1.13 var(--font-caption);
   -webkit-text-stroke: 0;
   text-shadow: none;
 }

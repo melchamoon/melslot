@@ -68,9 +68,7 @@
       left / 100% 1.17cqw repeat-y,
     #8b2346;
   color: white;
-  font:
-    800 3.55cqw/1 Arial,
-    sans-serif;
+  font: 800 3.55cqw/1 var(--font-sign);
   font-variant-numeric: tabular-nums;
 }
 .stamp-stub[aria-valuenow="12"] b {

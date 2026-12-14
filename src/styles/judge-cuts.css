@@ -171,9 +171,7 @@
     clip-path: polygon(0 0, 97% 0, 85% 100%, 0 100%);
     background: linear-gradient(115deg, var(--banner) 62%, var(--edge));
     color: var(--streak);
-    font:
-      italic 1000 4.6cqw/1.18 "Arial Black",
-      sans-serif;
+    font: italic 1000 4.6cqw/1.18 var(--font-sign);
     text-shadow: 0 0.36cqw #0a0b2d;
   }
   & .judge-cue {

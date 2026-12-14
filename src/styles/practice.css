@@ -33,9 +33,7 @@ main[data-zone="chance"][data-practice] .lcd:after {
   display: grid;
   place-items: center;
   height: 5.3cqw;
-  font:
-    900 4.25cqw / 1 Arial,
-    sans-serif;
+  font: 900 4.25cqw / 1 var(--font-sign);
   background: linear-gradient(#233046, #141c2b 54%, #27364a);
   box-shadow: inset 0 0 0 0.28cqw #50637d;
   border-radius: 0.45cqw;
@@ -163,19 +161,12 @@ main[data-calm] #practiceResult:not([hidden]) {
     [data-color="retry"]
   )
   b {
-  font:
-    600 7.35cqw / 1.24 "Hiragino Sans",
-    "Hiragino Kaku Gothic ProN",
-    "Yu Gothic",
-    "Noto Sans CJK JP",
-    sans-serif;
+  font: 600 7.35cqw / 1.24 var(--font-caption);
   letter-spacing: 0.07em;
   -webkit-text-stroke-width: 1.15cqw;
 }
 #practiceResult span {
-  font:
-    1000 3.45cqw / 1.25 Arial,
-    sans-serif;
+  font: 1000 3.45cqw / 1.25 var(--font-sign);
   color: #101a2d;
   padding: 0 2.7cqw;
   letter-spacing: 0.08em;

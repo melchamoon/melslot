@@ -12,9 +12,7 @@
   text-align: center;
   height: 6.3cqw;
   transform: translate(-50%, -68%);
-  font:
-    italic 1000 3.8cqw / 5.1cqw Arial,
-    sans-serif;
+  font: italic 1000 3.8cqw / 5.1cqw var(--font-sign);
   letter-spacing: 0.22cqw;
   border: 0.57cqw solid #fff5c7;
   border-radius: 0.5cqw 0.5cqw 3cqw 3cqw;

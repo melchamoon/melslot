@@ -71,11 +71,7 @@
   inset: 75.25% auto auto 50%;
   translate: -50% -50%;
   text-align: center;
-  font:
-    800 8.5cqw/1 "Hiragino Sans",
-    "Noto Sans CJK JP",
-    "Yu Gothic",
-    sans-serif;
+  font: 800 8.5cqw/1 var(--font-caption);
   letter-spacing: 0.09em;
   padding-left: 0.09em;
   color: #fffdeb;

@@ -25,7 +25,7 @@
   transform: rotate(-3deg);
 }
 #recap.failed #tourValue {
-  font: 950 7.3cqw/1.9 sans-serif;
+  font: 950 7.3cqw/1.9 var(--font-caption);
   paint-order: stroke fill;
   color: white;
   -webkit-text-stroke: 1.1cqw #252149;

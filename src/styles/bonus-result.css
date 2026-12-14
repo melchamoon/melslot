@@ -127,16 +127,15 @@
   align-items: baseline;
   line-height: 1.2;
   font-size: 5.3cqw;
-  font-family: "Hiragino Sans", system-ui, sans-serif;
+  font-family: var(--font-caption);
   font-weight: 900;
   text-shadow: 0 0.45cqw 0 #6a2035;
 }
 #bonusResult [data-paid] {
   --face: 20.2cqw;
   color: #fffaf2;
-  font:
-    italic 1000 min(var(--face), calc(90cqw / var(--places))) / 1.18 Arial,
-    sans-serif;
+  font: italic 1000 min(var(--face), calc(90cqw / var(--places))) / 1.18
+    var(--font-sign);
   letter-spacing: 0;
   display: block;
   padding: 0 1cqw;
@@ -160,10 +159,7 @@
     #130f2aae 22% 78%,
     transparent
   );
-  font:
-    900 4.1cqw "Hiragino Sans",
-    system-ui,
-    sans-serif;
+  font: 900 4.1cqw var(--font-caption);
   letter-spacing: 0.1cqw;
   line-height: 1.65;
 }

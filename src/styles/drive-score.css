@@ -180,12 +180,7 @@
   flex: none;
   z-index: 2;
   color: #fff9df;
-  font:
-    700 5.35cqw/1.22 "Hiragino Sans",
-    "Hiragino Kaku Gothic ProN",
-    "Yu Gothic",
-    "Noto Sans CJK JP",
-    sans-serif;
+  font: 700 5.35cqw/1.22 var(--font-caption);
   font-synthesis: none;
   text-shadow: none;
 }
