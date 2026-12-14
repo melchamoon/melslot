@@ -227,7 +227,7 @@ test("STの区間・残りGと3つのストーリーを指定し、開始時のV
   await page.selectOption("#draw-story", "unison");
   await page.selectOption("#draw-hold", "");
   await expect(page.locator("#draw-holdV")).toHaveCount(0);
-  await page.selectOption("#draw-hold", "episode");
+  await page.selectOption("#draw-hold", "judge");
   for (const n of [2, 3, 4, 5]) {
     await page.selectOption("#draw-holdTotal", String(n));
     await expect(page.locator("#draw-holdLeft option")).toHaveCount(n);
@@ -259,7 +259,9 @@ test("STの区間・残りGと3つのストーリーを指定し、開始時のV
       peak: 5,
       story: "unison",
       guaranteed: true,
-      prize: "episode",
+      prize: "",
+      pending: true,
+      right: { floor: "double" },
     },
   });
   await expect(page.locator("#stStory[data-step='v']")).toBeVisible();
