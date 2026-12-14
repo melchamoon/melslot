@@ -12,7 +12,7 @@ import { expressionFor } from "../src/expression.ts";
 import { playLine } from "../src/play-lines.ts";
 import { questionCut } from "../src/question-cut.ts";
 import { beforeSettlement, holdScene } from "../src/scene-view.ts";
-import { closeUpTime, storyShot } from "../src/st-shot.ts";
+import { storyShot } from "../src/st-shot.ts";
 import { stories, storyFrame, storyLine } from "../src/st-story.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
@@ -85,12 +85,10 @@ function play(
       const shot = storyShot(frame, n);
       if (final) assert.equal(shot, undefined);
       else assert(shot);
-      if (shot?.close && shot.close !== "duo")
-        assert.equal(shot.close, line.speaker === "M" ? "drum" : "string");
       if (n === 0 || n === 2)
         sequence.push({
           ...line,
-          duration: shot ? closeUpTime(shot, line.text) : 0,
+          duration: shot?.duration ?? 0,
         });
       else assert.equal(line.text, sequence.at(-1)?.text);
     }
@@ -142,15 +140,3 @@ for (const story of ["count", "answer", "unison"] as const)
       assert.equal(endings.size, 10);
     },
   );
-
-await test("独白の余韻と短い返事だけで間を変え、二人の目線や照明の長さは保つ", () => {
-  const solo = storyShot({ story: "answer", step: 1 }, 1)!;
-  assert.equal(closeUpTime(solo, "まだ弾けそう？"), solo.duration);
-  assert.equal(closeUpTime(solo, "そばにいるよ。"), solo.duration + 50);
-  assert.equal(closeUpTime(solo, "まだ聞こえる…"), solo.duration + 120);
-  assert.equal(closeUpTime(solo, "返すよ！"), solo.duration - 60);
-  for (const n of [0, 3]) {
-    const paired = storyShot({ story: "unison", step: 1 }, n)!;
-    assert.equal(closeUpTime(paired, "息を吸って…"), paired.duration);
-  }
-});

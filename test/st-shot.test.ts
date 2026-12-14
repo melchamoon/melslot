@@ -60,8 +60,6 @@ function run(
           line.text,
           /チャンス|期待度|ボーナス|確定|成功|失敗|[0-9]/u,
         );
-        if (shot?.close && shot.close !== "duo")
-          assert.equal(shot.close, line.speaker === "N" ? "string" : "drum");
       }
       shots.push({ shot, line });
     }
@@ -88,26 +86,25 @@ for (const story of stories) {
             drum.map((c) => c.line),
             guitar.map((c) => c.line),
           );
-          assert.equal(
-            drum.filter((c) => c.shot?.close).length,
-            (total - 1) * { count: 1, answer: 2, unison: 3 }[story],
-          );
+          // Portraits belong only to the closing cut-in.
+          assert(drum.every((c) => !c.shot || !("close" in c.shot)));
         }
       }
     },
   );
 }
 
-await test("停電は光の波、アドリブは切り返し、ユニゾンは同時カット。Vや結果に重ねない", () => {
+await test("停電は光の波、アドリブは弦の光、ユニゾンは交差する光。顔写真もVや結果への重ねもない", () => {
   const encounters = [
-    ["search", "knock", "drum", "knock"],
-    ["strum", "string", "drum", "strum"],
-    ["cross", "drum", "string", "duo"],
+    ["search", "knock", "knock", "knock"],
+    ["strum", "strum", "strum", "strum"],
+    ["cross", "cross", "cross", "cross"],
   ];
   for (const [index, story] of stories.entries()) {
     const first = [0, 1, 2, 3].map((count) => {
       const shot = storyShot({ story, step: 1 }, count);
-      return shot?.close ?? shot?.light;
+      assert(shot && !("close" in shot));
+      return shot.light;
     });
     assert.deepEqual(first, encounters[index]);
     for (const step of ["v", "win", "miss"] as const)
@@ -171,7 +168,7 @@ await test("虹は話者の側を照らし、第3停止で両側に。決着の�
         for (const [n, { shot, line }] of takes.slice(16, 20).entries()) {
           assert(line);
           assert.equal(shot?.light, "prism");
-          assert.equal(shot?.close, undefined);
+          assert(!("close" in shot));
           assert.equal(
             shot?.side,
             n === 3 ? "both" : line.speaker === "M" ? "left" : "right",

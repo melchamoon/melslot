@@ -6,24 +6,14 @@ export type CloseUp = "drum" | "string" | "duo";
 
 interface Shot {
   light: "search" | "knock" | "strum" | "cross" | "prism";
-  close?: CloseUp;
   side: "left" | "right" | "both";
   duration: number;
 }
 
-// A hanging phrase lingers; a quick reply cuts in more briskly. This only
-// changes the portrait animation. The next stop still replaces it at once.
-export function closeUpTime(shot: Shot, text?: string) {
-  const { close, duration } = shot;
-  if (!text || !close || close === "duo") return duration;
-  if (text.endsWith("…")) return duration + 120;
-  if (text.length <= 10 && text.endsWith("！")) return duration - 60;
-  if (text.endsWith("。")) return duration + 50;
-  return duration;
-}
-
 // Only events already visible on the LCD can direct a shot. In particular,
 // there is no access to a pending win, the reel symbols or the remaining Gs.
+// Before the closing turn the stops only move light. Portraits are kept for
+// the closing cut-in so that a close-up always means that cut-in.
 export function storyShot(
   { story, step }: Pick<StoryFrame, "story" | "step">,
   stops: number,
@@ -32,38 +22,29 @@ export function storyShot(
   const [lead] = stories[story].build[step - 1];
   const drum = stops < 2 ? lead === "M" : lead === "N";
   const side = drum ? "left" : "right";
-  // The two reflections follow the exchange, leaving both faces in frame.
-  // The closing portrait and its sound belong to the next game.
+  // The two reflections follow the exchange.
   if (step === 5)
     return {
       light: "prism",
       side: stops === 3 ? "both" : side,
       duration: [1120, 540, 910, 760][stops],
     };
-  const solo = drum ? "drum" : "string";
   if (story === "count") {
     // The pair find each other in the dark by the click of the sticks.
     if (!stops) return { light: "search", side, duration: 950 };
-    if (stops === 2)
-      return { light: "knock", side, close: solo, duration: 710 };
+    if (stops === 2) return { light: "knock", side, duration: 710 };
     return { light: "knock", side: "both", duration: 490 };
   }
   if (story === "answer") {
     // On the solo, reverse the direction of the pick stroke for the reply.
     if (stops === 1 || stops === 2)
-      return { light: "strum", side, close: solo, duration: 620 };
+      return { light: "strum", side, duration: 620 };
     return { light: "strum", side, duration: 475 };
   }
   // In unison the two sight lines meet on the downbeat.
-  if (stops === 3)
-    return {
-      light: "cross",
-      side: "both",
-      close: "duo",
-      duration: 860,
-    };
+  if (stops === 3) return { light: "cross", side: "both", duration: 860 };
   if (!stops) return { light: "cross", side: "both", duration: 740 };
-  return { light: "cross", side, close: solo, duration: 660 };
+  return { light: "cross", side, duration: 660 };
 }
 
 const solo = { count: "drum", answer: "string", unison: "duo" } as const;

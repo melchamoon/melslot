@@ -2,16 +2,16 @@ import type { GameState } from "./engine/types.ts";
 import { $ } from "./dom.ts";
 import { asset } from "./files.ts";
 import { playFinalCut } from "./audio.ts";
-import { closeUpTime, storyShot, lastShot, type CloseUp } from "./st-shot.ts";
-import { storyLine, type StoryFrame } from "./st-story.ts";
+import { storyShot, lastShot, type CloseUp } from "./st-shot.ts";
+import type { StoryFrame } from "./st-story.ts";
 import "./styles/st-cut.css";
 import "./styles/st-last-cut.css";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const stills = new Map<CloseUp, HTMLImageElement>();
 
-// Use the same three requests for every story, even when the intended shot
-// is different. A slow decode may help the next stop, never replay this one.
+// Decode the three closing portraits while the story is still running.
+// A slow decode falls back to the visible illustration on the closing cut.
 function prime() {
   for (const name of ["drum", "string", "duo"] as const) {
     if (stills.has(name)) continue;
@@ -19,20 +19,14 @@ function prime() {
     stills.set(name, image);
     image.decoding = "async";
     image.src = asset("assets/cut-" + name + ".jpg");
-    void image.decode().then(
-      () => {
-        image.dataset.ready = "";
-      },
-      () => {
-        /* The light cue is complete without the portrait. */
-      },
-    );
+    void image.decode().catch(() => {
+      /* The closing cut falls back to the visible illustration. */
+    });
   }
 }
 
 let previous: GameState | undefined;
 let cue = "";
-let redPlayed = false;
 let shot: HTMLElement | undefined;
 function clear() {
   shot?.remove();
@@ -89,14 +83,6 @@ export function directStory(
     frame && !aligning ? [frame.story, frame.step, stops].join("/") : "";
   const advanced = moment !== cue;
   cue = moment;
-  // The fourth exchange can cut across as many as three portraits. Tie a
-  // single accent to the first one actually seen, not to the red rim.
-  if (frame?.step !== 4 || !stops) redPlayed = false;
-  else if (!local) {
-    redPlayed = Array.from({ length: stops }, (_, n) => n + 1).some(
-      (n) => !!storyShot(frame, n)?.close,
-    );
-  }
   if (document.hidden || $("panel").open || auto || s.moviesMode === "off") {
     clear();
     return;
@@ -125,17 +111,8 @@ export function directStory(
   cut.setAttribute("aria-hidden", "true");
   cut.dataset.light = plan.light;
   cut.dataset.side = plan.side;
-  const duration = closeUpTime(plan, storyLine(s)?.text);
-  cut.style.setProperty("--shot-time", duration + "ms");
+  cut.style.setProperty("--shot-time", plan.duration + "ms");
   cut.innerHTML = '<i class="st-ray"></i>';
-  const photo = plan.close && stills.get(plan.close);
-  if (photo && photo.dataset.ready !== undefined) {
-    const strip = document.createElement("i");
-    strip.className = "st-glance";
-    strip.style.setProperty("--still", 'url("' + photo.src + '")');
-    cut.dataset.face = plan.close;
-    cut.append(strip);
-  }
   // Replacing the complete overlay also cancels the previous sweep. Don't
   // queue stale responses or clear the next shot on a very quick stop.
   cut.onanimationend = (event) => {
@@ -143,8 +120,4 @@ export function directStory(
   };
   shot = cut;
   layer.append(cut);
-  if (!redPlayed && frame.step === 4 && cut.dataset.face) {
-    redPlayed = true;
-    playFinalCut("red");
-  }
 }

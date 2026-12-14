@@ -12,10 +12,9 @@ declare global {
 
 // Runs in the muted recording page. Ignore stills on a restored screen,
 // copied transitions and mouth/eye movements within an existing portrait.
+// ST exchanges show only light; their red sound is the closing cut-in.
 export function observePortraits() {
   window.redShots = [];
-  const story = document.getElementById("stStory")!;
-  let heard = false;
   function note(source: string) {
     const time = (performance.timeOrigin + performance.now()) / 1000;
     window.redShots.push({ kind: "hot-cut", source, time });
@@ -35,27 +34,16 @@ export function observePortraits() {
     );
   }
   const observer = new MutationObserver((edits) => {
-    if (story.dataset.step !== "4") heard = false;
     for (const edit of edits) {
       for (const el of edit.addedNodes) {
         if (!(el instanceof HTMLElement) || !el.isConnected) continue;
         if (el.matches("#cueShot[data-kind=park][data-arrive]")) note("park");
         if (el.matches(".practice-take[data-color=red]")) practice(el);
-        if (
-          !heard &&
-          edit.target === story &&
-          story.dataset.step === "4" &&
-          el.matches(".st-moment[data-face]") &&
-          el.querySelector(".st-glance")
-        ) {
-          heard = true;
-          note("story");
-        }
       }
     }
   });
   // Only direct children of live layers can start new shots.
-  for (const target of document.querySelectorAll(".lcd,#backdrop,#stStory"))
+  for (const target of document.querySelectorAll(".lcd,#backdrop"))
     observer.observe(target, { childList: true });
 }
 

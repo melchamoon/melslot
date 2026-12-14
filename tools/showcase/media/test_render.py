@@ -429,7 +429,7 @@ class RenderTests(TestCase):
         bank = {key: (array("f", [0]) * (RATE * CHANNELS * 3), game_gains()[key])
                 for key in ("hotCut", "excellent", "freeze", "reelStop", "buildUp")}
         moments = [("practice", 1.253), ("park", 2.21), ("session", 3.11),
-                   ("session", 3.57), ("story", 4.25)]
+                   ("session", 3.57)]
         shot = {
             "zero": 0, "chapters": [], "guides": [],
             "effects": [{"key": "reelStop", "time": 1}, {"key": "freeze", "time": 3.8}],

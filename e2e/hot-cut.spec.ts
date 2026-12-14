@@ -107,56 +107,36 @@ async function exchange(page: Page, story: HoldStory, turn: 3 | 4) {
   );
   await marks(page, 0);
 }
-for (const [story, first] of [
-  ["count", 2],
-  ["answer", 1],
-  ["unison", 1],
-] as const) {
-  test(
-    story + "の赤枠は最初の写真の瞬間だけ。切り返しと第3停止で重ねない",
-    async ({ page }) => {
-      await exchange(page, story, 4);
-      for (const [index, key] of ["2", "1", "3"].entries()) {
-        await page.keyboard.press(key);
-        const shots = page.locator(".st-moment .st-glance");
-        if (index + 1 <= first)
-          await expect(shots).toHaveCount(index + 1 === first ? 1 : 0);
-        if (story === "unison") await expect(shots).toHaveCount(1);
-        await marks(page, index + 1 < first ? 0 : 1);
-      }
-      await expect(page.locator("#stStory")).toHaveAttribute("data-step", "4");
-      await lever(page);
-      await expect(page.locator("#stStory")).toHaveAttribute(
-        "data-step",
-        "final",
-      );
-      await marks(page, 1);
-    },
-  );
-}
-test("赤の1枚目を見た後の続きから遊んでも、返答のたびに音を再発しない", async ({
-  page,
-}) => {
-  await exchange(page, "unison", 4);
-  await page.keyboard.press("2");
-  await marks(page, 1);
-  await restore(page);
-  await expect(page.locator("html")).toHaveAttribute("data-shots-ready", "3");
-  for (const key of "31") {
-    await page.keyboard.press(key);
-    await expect(page.locator(".st-moment .st-glance")).toHaveCount(1);
-    await marks(page, 0);
-  }
-});
-
-test("緑の掛け合いは演奏写真が3枚出ても専用音を加えない", async ({ page }) => {
-  await exchange(page, "unison", 3);
-  for (const key of "132") {
-    await page.keyboard.press(key);
-    await expect(page.locator(".st-moment .st-glance")).toHaveCount(1);
-    await marks(page, 0);
-  }
-});
+// The red cut-in sound belongs to the closing cut-in alone. The exchanges
+// before it show only light, even at the red rim.
+for (const story of ["count", "answer", "unison"] as const)
+  for (const turn of [3, 4] as const)
+    test(
+      story +
+        "の" +
+        (turn === 4 ? "赤" : "緑") +
+        "枠の掛け合いは光だけ。写真も赤カットイン音も出さない",
+      async ({ page }) => {
+        await exchange(page, story, turn);
+        for (const key of "213") {
+          await page.keyboard.press(key);
+          await expect(page.locator(".st-moment")).toHaveCount(1);
+          await expect(page.locator(".st-moment[data-face]")).toHaveCount(0);
+          await marks(page, 0);
+        }
+        if (turn === 3) return;
+        await expect(page.locator("#stStory")).toHaveAttribute(
+          "data-step",
+          "4",
+        );
+        await lever(page);
+        await expect(page.locator("#stStory")).toHaveAttribute(
+          "data-step",
+          "final",
+        );
+        await marks(page, 0);
+      },
+    );
 
 for (const tone of ["red", "special"] as const) {
   test(

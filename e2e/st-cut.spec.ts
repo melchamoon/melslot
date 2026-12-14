@@ -70,96 +70,45 @@ async function arrive(
   await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
 }
 
-async function shotAtMidpoint(page: Page, close: string) {
+// Before the closing turn a stop only moves light. A portrait on the LCD is
+// reserved for the closing cut-in, so no layer of the cue may carry one.
+async function lightOnly(page: Page, light: string) {
   const cut = page.locator(moment);
   await expect(cut).toHaveCount(1);
   await expect(cut).toHaveAttribute("aria-hidden", "true");
   await expect(cut).toHaveCSS("pointer-events", "none");
-  await expect(cut).toHaveAttribute("data-face", close);
+  await expect(cut).toHaveAttribute("data-light", light);
+  await expect(cut).not.toHaveAttribute("data-face", /.*/);
   const result = await cut.evaluate((el) => {
-    const band = el.querySelector(".st-glance")!;
-    const moves = el.getAnimations({ subtree: true });
+    // The light is paused at its first frame. Sample the held midpoint.
     const duration = Number(el.getAnimations()[0].effect!.getTiming().duration);
-    function sample(fraction: number) {
-      // Keep the short zoom and each delayed stroke on the same timeline.
-      for (const entry of moves) entry.currentTime = fraction * duration;
-      const style = getComputedStyle(band);
-      return [style.translate, style.scale, style.clipPath];
-    }
-    const before = sample(0);
-    const middle = sample(0.5);
-    const box = band.getBoundingClientRect();
-    const story = document.querySelector<HTMLElement>("#stStory")!;
-    const title = story.querySelector("b")!;
-    const top = title.getBoundingClientRect();
-    const panorama = story.dataset.step === "suspense";
-    const mask = getComputedStyle(band).getPropertyValue("--mask").trim();
-    const crop = parseFloat(getComputedStyle(band).getPropertyValue("--crop"));
-    // The last duo opens to all four edges. In the source photograph the
-    // highest eyes and lowest lip span 31–57% of its height. Project those
-    // landmarks underneath the actual heading and the tilted question.
-    const picture = getComputedStyle(band, "::before");
-    const anchor = parseFloat(picture.getPropertyValue("--eyes")) / 100;
-    const height = (box.width * crop * 9) / 1600;
-    const offset = box.top + (box.height - height) * anchor;
-    const question = document.querySelector("#suspense")!;
-    const lcd = story.getBoundingClientRect();
-    const open =
-      Math.abs(box.top - lcd.top) < 1 &&
-      Math.abs(box.bottom - lcd.bottom) < 1 &&
-      Math.abs(box.width - lcd.width) < 1 &&
-      Number(getComputedStyle(title).zIndex) > 0 &&
-      Number(getComputedStyle(question).zIndex) >
-        Number(getComputedStyle(story).zIndex);
-    const edges = [
-      ...document.querySelectorAll(
-        ".lyric:not(:empty), .lyric b, #points, #suspense",
-      ),
-    ].filter((node) => node.getClientRects().length);
+    for (const entry of el.getAnimations({ subtree: true }))
+      entry.currentTime = duration / 2;
     return {
-      image: picture.backgroundImage,
-      mask,
-      sourceWidth: (box.width * crop) / lcd.width,
-      panorama,
-      open,
-      visible: getComputedStyle(el).opacity,
-      upright:
-        getComputedStyle(band).transform === "none" &&
-        getComputedStyle(band, "::before").transform === "none",
-      before,
-      middle,
-      clear:
-        (panorama ? offset + height * 0.31 : box.top) >= top.bottom &&
-        edges.every(
-          (item) =>
-            item.getBoundingClientRect().top >
-            (panorama ? offset + height * 0.57 : box.bottom),
+      photos: [el, ...el.querySelectorAll("*")].some((node) =>
+        [null, "::before", "::after"].some((pseudo) =>
+          getComputedStyle(node, pseudo).backgroundImage.includes("url("),
         ),
+      ),
+      visible: getComputedStyle(el).opacity,
+      side: el.getAttribute("data-side"),
     };
   });
-  expect(result.image).toContain("cut-" + close + ".jpg");
+  expect(result.photos).toBe(false);
   expect(result.visible).toBe("1");
-  expect(result.upright).toBe(true);
-  expect(result.before).not.toEqual(result.middle);
-  expect(result.clear).toBe(true);
-  if (result.panorama) {
-    expect(close).toBe("duo");
-    expect(result.open).toBe(true);
-    expect(result.middle[2]).toMatch(/^polygon/);
-  }
   return result;
 }
 
-for (const [phase, story, lever, first, reply] of [
-  ["intro", "count", "search", "", "drum"],
-  ["main", "answer", "strum", "string", "drum"],
-  ["st", "unison", "cross", "drum", "string"],
+for (const [phase, story, lever, light] of [
+  ["intro", "count", "search", "knock"],
+  ["main", "answer", "strum", "strum"],
+  ["st", "unison", "cross", "cross"],
 ] as const) {
   test(
     phase +
       "の" +
       story +
-      "。各停止と視線が連動し、320pxで台詞とポイントを覆わない",
+      "。各停止は光だけで顔写真を出さず、台詞とポイントを残す",
     async ({ page }, info) => {
       await arrive(page, story, phase);
       await expect(page.locator("html")).toHaveAttribute(
@@ -174,23 +123,18 @@ for (const [phase, story, lever, first, reply] of [
           "私のソロ、歌える？",
         );
       await page.keyboard.press("3");
-      if (first) await shotAtMidpoint(page, first);
-      else {
-        await expect(cut).toHaveAttribute("data-light", "knock");
-        await expect(cut.locator(".st-glance")).toHaveCount(0);
-      }
+      await lightOnly(page, light);
       await page.keyboard.press("1");
-      await shotAtMidpoint(page, reply);
+      await lightOnly(page, light);
       await expect(page.locator(".lyric b")).toHaveAttribute(
         "data-speaker",
-        reply === "drum" ? "M" : "N",
+        story === "unison" ? "N" : "M",
       );
       await page
         .locator(".lcd")
         .screenshot({ path: info.outputPath(story + "-reply.png") });
       await page.keyboard.press("2");
-      if (story === "unison") await shotAtMidpoint(page, "duo");
-      else await expect(cut.locator(".st-glance")).toHaveCount(0);
+      await lightOnly(page, light);
       await expect(page.locator("#stStory")).toHaveAttribute("data-step", "1");
       await page.keyboard.press("Space");
       await expect(page.locator("#stStory")).toHaveAttribute(
@@ -219,22 +163,22 @@ for (const [phase, story, lever, first, reply] of [
   );
 }
 
-for (const [phase, story, call, reply, face, duration] of [
+for (const [phase, story, call, reply, light, duration] of [
   [
     "main",
     "answer",
     "ソロの頭、わざと外すよ。",
     "私が拍を守ってるから。",
-    "drum",
-    670,
+    "strum",
+    620,
   ],
   [
     "st",
     "unison",
     "ねえ、最後は笑ってね。",
     "そんな顔で言われても…",
-    "string",
-    780,
+    "cross",
+    660,
   ],
 ] as const) {
   test(
@@ -248,10 +192,10 @@ for (const [phase, story, call, reply, face, duration] of [
       const speech = page.locator(".lyric");
       await expect(speech).toContainText(call);
       await page.keyboard.press("1");
-      await shotAtMidpoint(page, face === "drum" ? "string" : "drum");
+      await lightOnly(page, light);
       await page.keyboard.press("2");
       await expect(speech).toContainText(reply);
-      await shotAtMidpoint(page, face);
+      await lightOnly(page, light);
       const cue = page.locator(moment);
       expect(
         await cue.evaluate(
@@ -274,39 +218,6 @@ for (const [phase, story, call, reply, face, duration] of [
   );
 }
 
-test("画像の到着が遅れたら光だけ。その場で絵を差し替えず、次の合図から使う", async ({
-  page,
-}) => {
-  let release!: () => void;
-  const pending = new Promise<void>((done) => {
-    release = done;
-  });
-  await page.route("**/cut-string.jpg", async (route) => {
-    await pending;
-    await route.continue();
-  });
-  try {
-    await arrive(page, "answer", "main", "all", false, 5);
-    await expect(page.locator("html")).toHaveAttribute(
-      "data-cuts-decoded",
-      "2",
-    );
-    await page.keyboard.press("1");
-    await expect(page.locator(".st-glance")).toHaveCount(0);
-    await expect(page.locator(moment)).toHaveAttribute("data-light", "strum");
-  } finally {
-    release();
-  }
-  await expect(page.locator("html")).toHaveAttribute("data-cuts-decoded", "3");
-  await expect(page.locator(".st-glance")).toHaveCount(0);
-  await page.keyboard.press("2");
-  await shotAtMidpoint(page, "drum");
-  await page.keyboard.press("3");
-  await page.keyboard.press("Space");
-  await page.keyboard.press("1");
-  await shotAtMidpoint(page, "string");
-});
-
 test("連打と復帰では過去のカットが残らない。途中の静止画に戻っても新しい入力は有効", async ({
   page,
 }) => {
@@ -317,7 +228,7 @@ test("連打と復帰では過去のカットが残らない。途中の静止�
   const first = await cut.elementHandle();
   await page.keyboard.press("2");
   expect(await first?.evaluate((node) => node.isConnected)).toBe(false);
-  await shotAtMidpoint(page, "string");
+  await lightOnly(page, "cross");
   await page.click("#menu");
   await page.click("#ok");
   await expect(cut).toHaveCount(0);
@@ -329,7 +240,8 @@ test("連打と復帰では過去のカットが残らない。途中の静止�
     content: ".st-moment { animation-play-state: paused !important }",
   });
   await page.keyboard.press("3");
-  await expect(cut).toHaveAttribute("data-face", "duo");
+  await expect(cut).toHaveAttribute("data-side", "both");
+  await lightOnly(page, "cross");
   await cut.evaluate((el) => el.getAnimations()[0].finish());
   await expect(cut).toHaveCount(0);
 });
@@ -354,51 +266,27 @@ for (const mode of ["major", "off", "reduce"] as const) {
   );
 }
 
-test("5Gのユニゾンは青〜赤で寄りと切り返しを変え、最終Gは決着の絵に切り替わる", async ({
+test("5Gのユニゾンは青〜赤でも顔写真を出さず、最終Gは決着の絵に切り替わる", async ({
   page,
 }, info) => {
   await arrive(page, "unison", "st", "all", false, 5);
   await expect(page.locator("html")).toHaveAttribute("data-cuts-decoded", "3");
-  const masks = { drum: new Set(), string: new Set(), duo: new Set() };
-  const widths = {
-    drum: [] as number[],
-    string: [] as number[],
-    duo: [] as number[],
-  };
   for (const step of [1, 2, 3, 4] as const) {
     if (step !== 1) await page.keyboard.press("Space");
     await expect(page.locator("#stStory")).toHaveAttribute(
       "data-step",
       String(step),
     );
-    const first = step === 2 || step === 4 ? "string" : "drum";
-    const second = first === "string" ? "drum" : "string";
-    for (const [key, face] of [
-      ["1", first],
-      ["2", second],
-      ["3", "duo"],
-    ] as const) {
+    for (const key of "123") {
       await page.keyboard.press(key);
-      const shot = await shotAtMidpoint(page, face);
-      masks[face].add(shot.mask);
-      widths[face].push(shot.sourceWidth);
-      if (face !== "duo")
-        await expect(page.locator(".lyric b")).toHaveAttribute(
-          "data-speaker",
-          face === "drum" ? "M" : "N",
-        );
-      if (face === "drum" || (step === 4 && face === "duo"))
-        await page.locator(".lcd").screenshot({
-          path: info.outputPath("gaze-" + step + "-" + face + ".png"),
-        });
+      const shot = await lightOnly(page, "cross");
+      if (key === "3") expect(shot.side).toBe("both");
+      else expect(shot.side).not.toBe("both");
     }
-  }
-  for (const face of ["drum", "string", "duo"] as const) {
-    expect(masks[face].size).toBe(4);
-    const [blue, yellow, green, red] = widths[face];
-    expect(blue).toBeLessThan(yellow);
-    expect(yellow).toBeLessThan(green);
-    expect(green).toBeLessThan(red);
+    if (step === 4)
+      await page.locator(".lcd").screenshot({
+        path: info.outputPath("red-exchange.png"),
+      });
   }
   await page.keyboard.press("Space");
   const final = page.locator("#stStory[data-step=final]");
