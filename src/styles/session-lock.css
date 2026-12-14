@@ -1,6 +1,5 @@
-/* Keep the game count and the row of eight or ten lights on the glass,
-   with the picture and typography below them. */
-.lcd:has(#lock[data-session]:not([hidden])) > :is(#phrase, #stage, #count) {
+/* Keep the stage name and game count above the lock artwork. */
+.lcd:has(#lock[data-session]:not([hidden])) > :is(#stage, #count) {
   z-index: 4;
 }
 main .lcd #lock[data-session]:not([hidden]) {

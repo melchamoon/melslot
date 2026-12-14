@@ -103,7 +103,7 @@ test("カード発行は失敗を明かすレバーから。第3停止で1個進
   await check(page, 1);
 });
 
-test("12個目はカードの表示だけを保ち、追加抽選が済んだ次のレバーで練習へ", async ({
+test("12個目のカードと練習への誘いを保ち、リプレイの次レバーで練習へ", async ({
   page,
 }) => {
   await load(page, { stamps: 11 });
@@ -113,6 +113,7 @@ test("12個目はカードの表示だけを保ち、追加抽選が済んだ次
   await check(page, 11);
   expect(await lastStop(page)).toEqual([12]);
   await check(page, 12);
+  await expect(page.locator(".lcd > .lyric")).toHaveText("よし、練習いこう！");
   const s = await saved(page);
   expect(s).toMatchObject({ stamps: null, totalIn: 3, pay: 0, replay: true });
   expect(s.cue?.course?.target).toBe(8);

@@ -1,3 +1,4 @@
+import type { SceneView } from "./scene-view.ts";
 import type { GameState, Role } from "./engine/types.ts";
 import { latest } from "./engine/results.ts";
 import { playingResult } from "./verdict-still.ts";
@@ -210,10 +211,24 @@ export function keepReply(s: GameState, reply: GameState["reply"]) {
   s.reply = { game: s.games, text: reply.text, strong: reply.strong };
 }
 
-export function playLine(s: GameState): Line {
+export function playLine(s: SceneView): Line {
+  if (s.spin?.nav || s.subtitles === "off" || songEnded(s)) return line();
+  const spoken = currentLine(s);
+  if (!s.practiceNext) return spoken;
+  // Answer the visible player, including the park's two-stop exchange.
+  // A plain speech bubble makes no promise about the coming challenge.
+  const place = screenPlace(s);
+  const words =
+    place === "night-park"
+      ? "スタジオで練習しよう！"
+      : place === "green-room"
+        ? "出番の前に、練習しよ！"
+        : "よし、練習いこう！";
+  return line(words, spoken.speaker === "M" ? "N" : "M");
+}
+
+function currentLine(s: GameState): Line {
   const spin = s.spin;
-  if (spin?.nav) return line();
-  if (s.subtitles === "off" || songEnded(s)) return line();
   const park = parkDisplay(s);
   if (park)
     return park.quiet ? line() : parkLine(park, spin?.stopped.length ?? 3);

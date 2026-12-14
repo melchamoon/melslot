@@ -82,7 +82,12 @@ await test("公園の全8掛け声、4通りの行き先で特殊会話だけ1�
         assert.deepEqual(
           beats(s),
           tone === "special"
-            ? ["park/prepare", "park/count", "park/reply"]
+            ? [
+                "park/prepare",
+                "park/count",
+                "park/reply",
+                ...(destination === "normal" ? [] : [""]),
+              ]
             : [""],
         );
       }

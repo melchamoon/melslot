@@ -1,10 +1,8 @@
-/* Lacquer, indigo and gold. The stage name and ten small drums share
-   one line so that the players and their instruments remain visible. */
+/* Lacquer, indigo and gold. */
 main[data-mode="extra"] .lcd {
   background-image: url(/assets/wagakki.jpg);
 }
-/* Hold the roofline below the ten beats. The drum and the shamisen stay
-   in the same shot as the focus drifts between the two players. */
+/* Keep the drum and shamisen in the same shot as focus drifts. */
 main[data-mode="extra"] .lcd[data-stage-pan] #backdrop {
   --drift: wagakki-pair 12.8s;
   transform-origin: 50% 0;
@@ -43,40 +41,6 @@ main[data-mode="extra"] #stage {
 main[data-mode="extra"] #count {
   padding-inline: 2.85cqw 1.75cqw;
   font-size: 3.3cqw;
-}
-#phrase[data-difficulty="extra"]:not([hidden]) {
-  left: 42.1cqw;
-  right: 23.5cqw;
-  top: 0.41cqw;
-  height: 5.1cqw;
-  padding: 0 1.06cqw;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0;
-  border: 0.24cqw solid #ffd481c7;
-  border-radius: 0.8cqw;
-  background: linear-gradient(#1e3354, #0a132af2);
-  transform: none;
-}
-#phrase[data-difficulty="extra"] i {
-  flex: none;
-  width: 2.65cqw;
-  height: 2.65cqw;
-  border-radius: 50%;
-  border: 0.26cqw solid #e7c893c4;
-  background: #14213c;
-}
-#phrase[data-difficulty="extra"] .past {
-  background: #d9442a;
-  border-color: #ffda80;
-  box-shadow: inset 0 0 0 0.27cqw #8a1d16;
-}
-#phrase[data-difficulty="extra"] .playing {
-  border-color: #fffae0;
-  background: #ffe49d;
-  box-shadow: 0 0 1.3cqw #ffbd4d;
-  outline: none;
-  animation: none;
 }
 /* Keep the expressions above the dialogue and the drumhead below it. */
 main[data-mode="extra"] .lyric:has([data-speaker]) {

@@ -24,6 +24,14 @@
   border-bottom: 0.32cqw solid #8ca6b4;
   font-size: 3.4cqw;
 }
+#count.session-last {
+  color: #ffebbc;
+  border-color: #d4b77e;
+}
+#stage.session-high {
+  background: linear-gradient(100deg, #ab0556, #741610d4);
+  border-color: #ffe470;
+}
 #event {
   position: absolute;
   inset: 0;

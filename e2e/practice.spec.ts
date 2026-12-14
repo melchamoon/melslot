@@ -129,6 +129,7 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
   await secondHalf(page);
   await page.keyboard.press("2");
   await page.keyboard.press("3");
+  await expect(page.locator(".lcd > .lyric")).toBeEmpty();
   await expect(page.locator(".lcd")).toHaveCSS(
     "background-image",
     /frets[.]jpg/,
@@ -175,6 +176,7 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
       await expect(page.locator("#practiceResult")).toBeHidden();
       await expect(page.locator("#failure b")).toHaveText("チャレンジ失敗");
       await expect(page.locator("#failure strong")).toHaveText("練習継続！");
+      await expect(page.locator(".lcd > .lyric")).toBeEmpty();
       await expect(page.locator("#suspense")).toBeHidden();
       await expect(page.locator("#count")).toHaveText("9 / 16 G");
       await secondHalf(page);

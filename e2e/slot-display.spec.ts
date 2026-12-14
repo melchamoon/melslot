@@ -58,8 +58,7 @@ test("押し順と各ステージの進捗を保ち、回転中の液晶には�
     state.moviesMode = "off";
     start(state, flag, () => 0.9);
     for (const i of [0, 1, 2]) stop(state, i);
-    // The first session turn belongs to the entry card. Its progress
-    // rail is visible from the next accepted lever.
+    // The entry card covers the first turn. Check the session itself on the second.
     if (flag === "cz") {
       start(state, "miss", () => 0.9);
       for (const i of [0, 1, 2]) stop(state, i);
@@ -91,7 +90,10 @@ test("押し順と各ステージの進捗を保ち、回転中の液晶には�
     }
     if (flag === "practice8")
       await expect(page.locator("#practiceRail")).toBeVisible();
-    if (flag === "cz") await expect(page.locator("#phrase i")).toHaveCount(8);
+    if (flag === "cz") {
+      await expect(page.locator("#phrase")).toHaveCount(0);
+      await expect(page.locator("#count")).toHaveText("残り 7 G");
+    }
     if (flag === "hold") {
       await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
       await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");

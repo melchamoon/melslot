@@ -59,7 +59,7 @@ async function sample(art: Locator) {
       const box = node.getBoundingClientRect();
       const hud = [
         ...screen.querySelectorAll(
-          "#stage,#count,#phrase,#skills,#practiceBoard,#songSteps,.lyric,#stStory b,#points",
+          "#stage,#count,#skills,#practiceBoard,#songSteps,.lyric,#stStory b,#points",
         ),
       ].map((el) => {
         const b = el.getBoundingClientRect();

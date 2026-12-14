@@ -91,7 +91,7 @@ for (const [kind, game] of [
       await expect(page.locator(".lcd > video")).toBeHidden();
       await expect(page.locator("#at")).toHaveText("0");
       await expect(page.locator("#signalLamp")).toBeHidden();
-      await expect(page.locator("#phrase")).toBeHidden();
+      await expect(page.locator("#phrase")).toHaveCount(0);
       const prior = await read(page);
       expect(prior).toMatchObject({
         mode: "bonus",
@@ -284,7 +284,7 @@ test("旧版でV獲得後のCZを復元すると残りGを消化せず、AT回�
     localStorage.setItem("melslot.v1", JSON.stringify(data));
   });
   await page.reload();
-  await expect(page.locator("#phrase")).toBeHidden();
+  await expect(page.locator("#phrase")).toHaveCount(0);
   await expect(page.locator("#count")).toHaveText("残り 100 枚");
   await expect(page.locator("#at")).toHaveText("1");
   await expect(page.locator("#coins")).toHaveText("488");

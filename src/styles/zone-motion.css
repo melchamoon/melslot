@@ -1,12 +1,9 @@
 /* Keep counters, stop order and PUSH hit areas fixed. Only enter when the
    containing display changes, never on the next stop or a counter update. */
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm])
-    :is(#phrase, #drive, #skills, #giftTrack):not([hidden]) {
+  main:not([data-calm]) :is(#drive, #skills, #giftTrack):not([hidden]) {
     animation: zoneLabel 160ms ease-out;
   }
-  /* The shamisen player's hair sits just below the ten-beat rail. */
-  main:not([data-calm]) #phrase[data-difficulty="extra"]:not([hidden]),
   main:not([data-calm]) :is(#giftCheck, #attack):not([hidden]),
   main:not([data-calm]) #lock:not([hidden], [data-encore]) {
     animation: zoneOverlay 175ms ease-out;

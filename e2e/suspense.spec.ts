@@ -10,7 +10,7 @@ async function question(page: Page) {
   await expect(page.locator("#signalLamp")).toBeHidden();
   await expect(page.locator(".lyric")).toBeEmpty();
   await expect(page.locator("#event")).toBeEmpty();
-  await expect(page.locator("#phrase")).toBeHidden();
+  await expect(page.locator("#phrase")).toHaveCount(0);
   await expect(page.locator("#awardArt")).toBeHidden();
   await expect(page.locator("#failure")).toBeHidden();
   await expect(page.locator(".light-guide")).toHaveCount(0);

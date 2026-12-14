@@ -175,8 +175,7 @@
   display: none;
 }
 
-.lcd:has(#bonusResult:not([hidden]))
-  :is(#skills, #points, #giftTrack, #phrase, #drive) {
+.lcd:has(#bonusResult:not([hidden])) :is(#skills, #points, #giftTrack, #drive) {
   visibility: hidden;
 }
 

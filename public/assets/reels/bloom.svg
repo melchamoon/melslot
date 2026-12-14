@@ -37,13 +37,15 @@
     </g>
   </defs>
   <!-- A translucent spill, rose edge, pink tube and fine core share the same centre lines. -->
-  <use xlink:href="#neon" stroke="#ff248f" stroke-width="32" opacity=".09"/>
-  <use xlink:href="#neon" stroke="#ff248f" stroke-width="25" opacity=".19"/>
-  <use xlink:href="#neon" stroke="#8e0551" stroke-width="20"/>
-  <use xlink:href="#detail" stroke="#9b004b" stroke-width="12"/>
-  <use xlink:href="#neon" stroke="#ff168b" stroke-width="15"/>
-  <use xlink:href="#detail" stroke="#ff419f" stroke-width="8.5"/>
-  <use xlink:href="#neon" stroke="#ff66b9" stroke-width="8.4"/>
-  <use xlink:href="#neon" stroke="#fff0f9" stroke-width="4.3"/>
-  <use xlink:href="#detail" stroke="#ffe7f4" stroke-width="3.2"/>
+  <g transform="translate(256 144) scale(.94) translate(-256 -144)">
+    <use xlink:href="#neon" stroke="#ff248f" stroke-width="32" opacity=".09"/>
+    <use xlink:href="#neon" stroke="#ff248f" stroke-width="25" opacity=".19"/>
+    <use xlink:href="#neon" stroke="#8e0551" stroke-width="20"/>
+    <use xlink:href="#detail" stroke="#9b004b" stroke-width="12"/>
+    <use xlink:href="#neon" stroke="#ff168b" stroke-width="15"/>
+    <use xlink:href="#detail" stroke="#ff419f" stroke-width="8.5"/>
+    <use xlink:href="#neon" stroke="#ff66b9" stroke-width="8.4"/>
+    <use xlink:href="#neon" stroke="#fff0f9" stroke-width="4.3"/>
+    <use xlink:href="#detail" stroke="#ffe7f4" stroke-width="3.2"/>
+  </g>
 </svg>

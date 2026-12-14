@@ -120,7 +120,11 @@ for (const [kind, room, actor, side] of [
       await expect(lock).toHaveAttribute("data-session", room);
       await expect(lock).toHaveAttribute("data-lead", side);
       await expect(lock.locator(":scope > span")).toBeHidden();
-      await expect(page.locator("#phrase i")).toHaveCount(paper ? 10 : 8);
+      await expect(page.locator("#phrase")).toHaveCount(0);
+      await expect(page.locator("#count")).toBeVisible();
+      await expect(page.locator("#count")).toHaveText(
+        paper ? "残り 7 G" : "残り 5 G",
+      );
       const sizes = [];
       for (const [shot, key, count, motion] of [
         ["solo", "2", 1, "session-tight"],

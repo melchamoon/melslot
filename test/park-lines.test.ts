@@ -23,7 +23,7 @@ function finish(s: GameState) {
   holdScene(s, before);
 }
 
-await test("夜の公園は同じセリフなら行き先を明かさない。最終停止・BET・再読込でも顔と色を保つ", () => {
+await test("夜の公園は第2停止まで行き先を明かさず、練習に進む時だけ第3停止で誘う。BET・再読込でも維持", () => {
   const phrases = new Set<string>();
   for (const tone of ["normal", "red", "special"] as const) {
     for (let n = 0; n < 8; n++) {
@@ -70,11 +70,23 @@ await test("夜の公園は同じセリフなら行き先を明かさない。�
         const before = beforeSettlement(s);
         assert(stop(s, 1));
         holdScene(s, before);
-        assert.deepEqual(playLine(displayedScene(s)), reply);
+        const closing =
+          destination === "normal"
+            ? reply
+            : {
+                text: "スタジオで練習しよう！",
+                speaker: reply.speaker === "M" ? "N" : "M",
+                strong: false,
+              };
+        assert.deepEqual(playLine(displayedScene(s)), closing);
+        assert.equal(
+          playLine({ ...displayedScene(s), subtitles: "off" }).text,
+          "",
+        );
         assert(maxBet(s));
         const restored = reload(s);
         assert.equal(screenPlace(displayedScene(restored)), "night-park");
-        assert.deepEqual(playLine(displayedScene(restored)), reply);
+        assert.deepEqual(playLine(displayedScene(restored)), closing);
         assert(start(restored, "miss", () => 0.99));
         assert.notEqual(screenPlace(restored), "night-park");
       }

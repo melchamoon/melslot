@@ -7,6 +7,7 @@ import { expect, test } from "./fixtures.ts";
 const location = 'main[data-location="night-park"]';
 const title = "夜の公園";
 const speech = ".lcd > .lyric[data-park]";
+const invitation = "スタジオで練習しよう！";
 const cut = '.scene-cut[data-cut="night-park"]';
 const lever = (page: Page) => page.keyboard.press("Space");
 const saved = (page: Page): Promise<GameState> =>
@@ -28,11 +29,21 @@ async function from(page: Page, since: number, manualBet = false) {
   await page.reload();
 }
 
-async function park(page: Page, game: number, quiet = false) {
+async function park(
+  page: Page,
+  game: number,
+  voice: "talk" | "quiet" | "invite" = "talk",
+) {
   await expect(page.locator(location)).toHaveCount(1);
   await expect(page.locator("#stage")).toHaveText(title);
   await expect(page.locator("#count")).toHaveText(game + " G");
-  if (quiet) {
+  if (voice === "invite") {
+    const words = page.locator(".lcd > .lyric");
+    await expect(words).toHaveText(invitation);
+    await expect(words.locator("img")).toBeVisible();
+    await expect(words).toHaveCSS("color", "rgb(20, 36, 63)");
+    await expect(page.locator(speech)).toHaveCount(0);
+  } else if (voice === "quiet") {
     await expect(page.locator(".lcd > .lyric")).toBeEmpty();
     await expect(page.locator(speech)).toHaveCount(0);
   } else await expect(page.locator(speech)).toBeVisible();
@@ -144,7 +155,7 @@ test("公園の初回抽選を保持し、16回転で練習へ、32回転で通�
       expect(result.cue).toEqual(turn === length ? draw.cue : null);
       if (turn === 2 || turn === 7) {
         await page.reload();
-        await park(page, turn, current.gap !== 0);
+        await park(page, turn, current.gap ? "quiet" : "talk");
         expect((await saved(page)).park).toEqual(result.park);
       }
     }
@@ -155,9 +166,9 @@ test("公園の初回抽選を保持し、16回転で練習へ、32回転で通�
       expect(interval).toBeLessThanOrEqual(3);
       if (speaking[i] < length - 1) expect(interval).toBeGreaterThanOrEqual(2);
     }
-    await park(page, length);
+    await park(page, length, draw.cue ? "invite" : "talk");
     await page.reload();
-    await park(page, length);
+    await park(page, length, draw.cue ? "invite" : "talk");
     await lever(page);
     await expect(page.locator(".spinning")).toHaveCount(3);
     await expect(page.locator(location + ", " + speech)).toHaveCount(0);
@@ -172,7 +183,7 @@ test("公園の初回抽選を保持し、16回転で練習へ、32回転で通�
   }
 });
 
-test("小画面で通常・赤・二人の声を読み分け、結果を先に出さず第2停止の返事をBET・再読込で保持", async ({
+test("小画面で公園の声を読み分け、練習へ誘うのは第3停止のみ。最後の一言はBET・再読込で保持", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -246,13 +257,22 @@ test("小画面で通常・赤・二人の声を読み分け、結果を先に�
     await expect(page.locator(".spinning")).toHaveCount(1);
     await expect(lyric).toHaveText(text);
     expect((await saved(page)).spin?.park).toEqual(pending);
+    const previous = await lyric.getAttribute("data-actor");
+    const voice = destination === "normal" ? "talk" : "invite";
+    const last = page.locator(".lcd > .lyric");
+    const words = voice === "invite" ? invitation : text;
+    const actor = voice === "talk" ? previous! : previous === "M" ? "N" : "M";
     await stop(page, "2");
-    await park(page, 116);
+    await park(page, 116, voice);
+    await expect(last).toHaveText(words);
+    await expect(last).toHaveAttribute("data-actor", actor);
     await expect(page.locator(cut)).toHaveCount(0);
     await lever(page);
+    await expect(last).toHaveText(words);
     await page.reload();
-    await expect(lyric).toHaveText(text);
-    await park(page, 116);
+    await park(page, 116, voice);
+    await expect(last).toHaveText(words);
+    await expect(last).toHaveAttribute("data-actor", actor);
     expect((await saved(page)).park?.left).toBe(0);
     await lever(page);
     await expect(page.locator(".spinning")).toHaveCount(3);

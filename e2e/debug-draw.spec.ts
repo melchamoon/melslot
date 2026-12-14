@@ -131,9 +131,10 @@ test("CZの5G目から指定した役・ロック・色・担当で開始し途�
     },
   });
   await page.keyboard.press("3");
-  await expect(page.locator("#phrase")).toBeVisible();
+  await expect(page.locator("#count")).toHaveText("残り 4 G");
+  await expect(page.locator("#phrase")).toHaveCount(0);
   await page.keyboard.press("1");
-  await expect(page.locator("#phrase")).toBeHidden();
+  await expect(page.locator("#phrase")).toHaveCount(0);
   await expect(page.locator("#count")).toHaveText("残り 3 G");
   await expect(page.locator("#suspense")).toBeVisible();
   await page.click("#lowerPanel");
@@ -162,9 +163,7 @@ test("CZの1G目から開始、当該Gだけ外す、最終G失敗と上位最�
   await page.click("#queueFlag");
   await play(page);
   await expect(page.locator("#count")).toHaveText("残り 7 G");
-  await expect(page.locator("#phrase")).toHaveAccessibleName(
-    "全8小節のうち1小節終了",
-  );
+  await expect(page.locator("#phrase")).toHaveCount(0);
   await forceDetails(page, "cz", { result: "fail" });
   await page.reload();
   await play(page);
@@ -172,13 +171,14 @@ test("CZの1G目から開始、当該Gだけ外す、最終G失敗と上位最�
   await forceNext(page, "miss");
   await play(page);
   await expect(page.locator("#failure b")).toHaveText("セッション失敗");
-  await expect(page.locator("#phrase")).toBeHidden();
+  await expect(page.locator("#phrase")).toHaveCount(0);
   await forceDetails(page, "extra", { result: "revive" });
   await page.click("#lowerPanel");
   await expect(page.locator("#count")).toHaveText("残り 1 G");
-  await expect(page.locator("#phrase i.past")).toHaveCount(9);
+  await expect(page.locator("#stage")).toHaveText("和楽器セッション");
+  await expect(page.locator("#phrase")).toHaveCount(0);
   for (const key of "132") await page.keyboard.press(key);
-  await expect(page.locator("#phrase")).toBeHidden();
+  await expect(page.locator("#phrase")).toHaveCount(0);
   expect(["rush", "legend"]).toContain((await read(page)).s.mode);
 });
 test("STの区間・残りGと3つのストーリーを指定し、開始時のVだけを予約できる", async ({

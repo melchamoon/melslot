@@ -274,7 +274,6 @@ main:has(.frame[data-reveal])
   > :is(
     #stage,
     #count,
-    #phrase,
     #practiceBoard,
     #practiceResult,
     #songSteps,

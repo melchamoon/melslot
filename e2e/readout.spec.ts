@@ -21,7 +21,7 @@ async function load(page: Page, state: GameState) {
   await expect(page.locator("#stage")).not.toBeEmpty();
 }
 
-test("G数は濃紺のまま、最後の小節だけ文字と下線を淡い金色にする", async ({
+test("G数は濃紺のまま、セッションの最終Gだけ文字と下線を淡い金色にする", async ({
   page,
 }) => {
   await page.goto("/");
@@ -58,14 +58,15 @@ test("G数は濃紺のまま、最後の小節だけ文字と下線を淡い金�
     start(s, "miss", () => 0.99);
     await load(page, s);
     await expect(count).toBeVisible();
+    await expect(page.locator("#phrase")).toHaveCount(0);
     if (mode !== "high") {
-      await expect(
-        page.locator(mode === "legend" ? "#drive" : "#phrase"),
-      ).toBeVisible();
+      if (mode === "legend") await expect(page.locator("#drive")).toBeVisible();
+      else await expect(count).toHaveText("残り 9 G");
       expect(await tone()).toEqual(standard);
       continue;
     }
-    await expect(page.locator("#phrase.last")).toBeVisible();
+    await expect(count).toHaveText("残り 1 G");
+    await expect(header).toHaveCSS("border-bottom-color", "rgb(255, 228, 112)");
     expect(await tone()).toEqual({
       ...standard,
       text: "rgb(255, 235, 188)",
@@ -73,7 +74,7 @@ test("G数は濃紺のまま、最後の小節だけ文字と下線を淡い金�
     });
     for (const key of "123") await page.keyboard.press(key);
     await expect(page.locator("#suspense")).toBeVisible();
-    await expect(page.locator("#phrase")).toBeHidden();
+    await expect(count).toHaveText("残り 0 G");
     expect(await tone()).toEqual(standard);
     await expect(header).toHaveCSS("background-image", normal);
   }
@@ -90,7 +91,6 @@ function collisions(lcd: HTMLElement) {
     ".judge-medals",
     ".judge-add",
     ".judge-cue",
-    "#phrase",
     "#stamp",
     "#skills",
     "#drive",

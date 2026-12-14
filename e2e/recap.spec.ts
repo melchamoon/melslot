@@ -1,6 +1,6 @@
 import { forceNext } from "./debug.ts";
 import { test, expect, createSave } from "./fixtures.ts";
-test("8小節の最終音からMAX BET・再読込まで当落を保留し、レバーで初めて失敗を表示", async ({
+test("超セッション最終Gの第3停止からMAX BET・再読込まで当落を保留し、レバーで初めて失敗を表示", async ({
   page,
 }, testInfo) => {
   await page.addInitScript(() => {
@@ -17,15 +17,16 @@ test("8小節の最終音からMAX BET・再読込まで当落を保留し、レ
   };
   await spin();
   await expect(page.locator("#suspense")).toBeVisible();
-  await expect(page.locator("#phrase")).toBeHidden();
+  await expect(page.locator("#phrase")).toHaveCount(0);
   for (let i = 0; i < 7; i++) await spin();
-  await expect(page.locator("#phrase i")).toHaveCount(8);
-  await expect(page.locator("#phrase .past")).toHaveCount(7);
+  await expect(page.locator("#stage")).toHaveText("超セッション");
+  await expect(page.locator("#count")).toHaveText("残り 1 G");
+  await expect(page.locator("#phrase")).toHaveCount(0);
   await page.reload();
   await page.keyboard.press("Space");
   await page.screenshot({
     animations: "disabled",
-    path: "test-results/" + testInfo.project.name + "/phrase.png",
+    path: "test-results/" + testInfo.project.name + "/last-turn.png",
   });
   for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   const concealed = async () => {

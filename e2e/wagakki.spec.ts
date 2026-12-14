@@ -55,9 +55,7 @@ test("和楽器の打点はレバー時だけ。各停止とメニュー復帰�
   expect(ratio).toBeCloseTo(16 / 9, 2);
   await expect(screen.locator("#stage")).toHaveText("和楽器セッション");
   await expect(screen.locator("#count")).toHaveText("残り 10 G");
-  const phrase = screen.locator("#phrase");
-  await expect(phrase).toHaveAccessibleName("全10小節のうち0小節終了");
-  await expect(phrase.locator("i")).toHaveCount(10);
+  await expect(screen.locator("#phrase")).toHaveCount(0);
   await expect(screen.locator("#backdrop video")).toHaveCount(0);
   await expect(screen.locator(".lyric")).toContainText(/太鼓|三味線|三の糸/);
   await expect(body).toHaveAttribute("data-strokes", "t");
@@ -75,17 +73,17 @@ test("和楽器の打点はレバー時だけ。各停止とメニュー復帰�
   await expect(page.locator(".spinning")).toHaveCount(0);
   await expect(body).toHaveAttribute("data-strokes", "t");
   await expect(screen).toHaveCSS("background-image", /wagakki\.jpg/);
-  await expect(phrase.locator(".past")).toHaveCount(1);
-  await expect(phrase.locator(".playing")).toHaveCount(1);
+  await expect(screen.locator("#count")).toHaveText("残り 9 G");
   await expect(page.locator("[data-wagakki]")).toHaveCount(0);
   await page.reload();
-  await expect(phrase.locator(".past")).toHaveCount(1);
+  await expect(screen.locator("#count")).toHaveText("残り 9 G");
+  await expect(screen.locator("#phrase")).toHaveCount(0);
   await expect(page.locator("[data-wagakki]")).toHaveCount(0);
   await begin(page, "extra", 9);
   await expect(body).toHaveAttribute("data-strokes", "ts");
-  await expect(phrase.locator(".past")).toHaveCount(8);
+  await expect(screen.locator("#count")).toHaveText("残り 2 G");
   await finish(page);
-  await expect(phrase.locator(".past")).toHaveCount(9);
+  await expect(screen.locator("#count")).toHaveText("残り 1 G");
   await expect(body).toHaveAttribute("data-strokes", "ts");
   await expect(screen.locator("[data-wagakki]")).toHaveCount(0);
 });
@@ -122,13 +120,13 @@ test("和楽器の寄りは停止と次のゲームで巻き戻らず、メニ�
 for (const width of [320, 390, 1440]) {
   test.describe(width + "px", () => {
     test.use({ viewport: { width, height: width > 320 ? 890 : 568 } });
-    test("上位CZの見出し・十の印・残りGと吹き出しが重ならない", async ({
+    test("和楽器セッションの見出し・残りGと吹き出しが重ならない", async ({
       page,
     }) => {
       await begin(page);
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
-      const [title, bars, count] = await Promise.all(
-        ["stage", "phrase", "count"].map((id) =>
+      const [title, count] = await Promise.all(
+        ["stage", "count"].map((id) =>
           page.locator("#" + id).evaluate((el) => {
             const { x, right } = el.getBoundingClientRect();
             return { x, right, overflow: el.scrollWidth - el.clientWidth };
@@ -142,7 +140,11 @@ for (const width of [320, 390, 1440]) {
         const timing = move.effect!.getComputedTiming();
         move.pause();
         const lcd = art.closest(".lcd")!;
-        const header = lcd.querySelector("#phrase")!.getBoundingClientRect();
+        const headerBottom = Math.max(
+          ...[...lcd.querySelectorAll("#stage, #count")].map(
+            (el) => el.getBoundingClientRect().bottom,
+          ),
+        );
         const bubble = lcd.querySelector(".lyric")!.getBoundingClientRect();
         return [0, 0.5, 1].map((t) => {
           move.currentTime =
@@ -151,7 +153,7 @@ for (const width of [320, 390, 1440]) {
           const y = (pixel: number) => frame.top + (pixel / 648) * frame.height;
           return {
             center: frame.left + frame.width / 2,
-            hair: y(68) - header.bottom,
+            hair: y(68) - headerBottom,
             chin: bubble.top - y(306),
             drum: y(536) - bubble.bottom,
             bridge: lcd.getBoundingClientRect().bottom - y(613),
@@ -161,20 +163,20 @@ for (const width of [320, 390, 1440]) {
       expect(views[0].center).toBeGreaterThan(views[2].center);
       for (const { hair, chin, drum, bridge } of views)
         expect(Math.min(hair, chin, drum, bridge)).toBeGreaterThan(0);
-      expect(title.right).toBeLessThanOrEqual(bars.x);
-      expect(bars.right).toBeLessThanOrEqual(count.x);
-      expect([title.overflow, bars.overflow, count.overflow]).toEqual([
-        0, 0, 0,
-      ]);
+      expect(title.right).toBeLessThanOrEqual(count.x);
+      expect([title.overflow, count.overflow]).toEqual([0, 0]);
     });
   });
 }
 
-test("上位CZから通常・超CZに移ると和楽器と10小節の表示を取り除く", async ({
+test("和楽器・通常・超の各セッションは進捗マスを出さず右上に残りGを示す", async ({
   page,
 }) => {
   await begin(page);
-  await expect(page.locator("#phrase i")).toHaveCount(10);
+  const count = page.locator("#count");
+  await expect(count).toBeVisible();
+  await expect(count).toHaveText("残り 10 G");
+  await expect(page.locator("#phrase")).toHaveCount(0);
   for (const kind of ["cz", "high"]) {
     await finish(page);
     await begin(page, kind);
@@ -187,7 +189,12 @@ test("上位CZから通常・超CZに移ると和楽器と10小節の表示を�
       "animation-name",
       "session-pair",
     );
-    await expect(page.locator("#phrase i")).toHaveCount(8);
+    await expect(page.locator("#stage")).toHaveText(
+      kind === "cz" ? "セッション" : "超セッション",
+    );
+    await expect(count).toBeVisible();
+    await expect(count).toHaveText("残り 8 G");
+    await expect(page.locator("#phrase")).toHaveCount(0);
   }
 });
 
@@ -201,13 +208,10 @@ test("軽量・演出オフ・動きの抑制中も上位CZの進み具合は分
     await page.click("#ok");
     await begin(page, "extra", 8);
     await expect(page.locator("#backdrop")).toHaveCSS("animation-name", "none");
-    await expect(page.locator("#phrase i.past")).toHaveCount(7);
-    await expect(page.locator("#phrase i.playing")).toHaveCSS(
-      "animation-name",
-      "none",
-    );
+    await expect(page.locator("#count")).toHaveText("残り 3 G");
+    await expect(page.locator("#phrase")).toHaveCount(0);
     await finish(page);
-    await expect(page.locator("#phrase i.past")).toHaveCount(8);
+    await expect(page.locator("#count")).toHaveText("残り 2 G");
     await expect(page.locator("[data-wagakki]")).toHaveCount(0);
     await expect(page.locator("body")).not.toHaveAttribute("data-strokes");
   }

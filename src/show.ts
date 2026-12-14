@@ -161,8 +161,14 @@ export function setScene(
   showAttack(s, aligning || !!settled.verdict || judge);
   showDrive(s);
   showRecap(settled);
-  showPhrase(s, !!playingResult(settled));
   const zone = gameZone(s);
+  const session =
+    zone === "cz" && !playingResult(settled) && $("suspense").hidden;
+  $("count").classList.toggle("session-last", session && s.left === 1);
+  $("stage").classList.toggle(
+    "session-high",
+    session && s.mode === "cz" && s.high,
+  );
   const { track, bpm } = musicPlan(s);
   cabinet.dataset.mode = s.mode;
   cabinet.dataset.zone = zone;
@@ -191,26 +197,4 @@ export function setScene(
   result.classList.toggle("small", !!s.pay || s.replay);
 }
 
-const phrase = $("phrase");
-function showPhrase(s: GameState, covered: boolean) {
-  const length = s.mode === "extra" ? 10 : s.mode === "cz" ? 8 : 0;
-  phrase.hidden = covered || !length || !$("suspense").hidden;
-  if (phrase.hidden) return;
-  phrase.dataset.difficulty =
-    length === 10 ? "extra" : s.high ? "high" : "normal";
-  phrase.setAttribute(
-    "aria-label",
-    "全" + length + "小節のうち" + (length - s.left) + "小節終了",
-  );
-  if (phrase.children.length !== length) {
-    phrase.replaceChildren();
-    for (let n = 0; n < length; n++) phrase.append(document.createElement("i"));
-  }
-  for (let i = 0; i < length; i++) {
-    const offset = i - (length - s.left);
-    phrase.children[i].className =
-      offset === 0 ? "playing" : offset < 0 ? "past" : "";
-  }
-  phrase.classList.toggle("last", s.left === 1);
-}
 const recap = $("recap");

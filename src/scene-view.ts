@@ -55,10 +55,13 @@ export function holdScene(s: GameState, before: SceneHold) {
   if (change) s.scene = before;
 }
 
-export function displayedScene(s: GameState): GameState {
+// This is derived on every projection, not stored in a save. No prize,
+// route or challenge track is exposed on the outgoing screen.
+export type SceneView = GameState & { practiceNext?: true };
+export function displayedScene(s: GameState): SceneView {
   const old = s.scene;
   if (!old) return s;
-  const view: GameState = {
+  const view: SceneView = {
     ...s,
     spin: null,
     attack: null,
@@ -73,6 +76,17 @@ export function displayedScene(s: GameState): GameState {
     legend: old.legend ?? null,
     message: old.mode === "legend" && !old.readout ? s.message : "",
   };
+  if (
+    !s.spin &&
+    !s.verdict &&
+    old.mode === "normal" &&
+    !old.cue &&
+    s.mode === "normal" &&
+    s.cue?.course?.target === 8 &&
+    s.cue.left === 8 &&
+    !s.cue.course.marks.length
+  )
+    view.practiceNext = true;
   if (old.readout) hideResult(view, old.readout);
   return view;
 }
