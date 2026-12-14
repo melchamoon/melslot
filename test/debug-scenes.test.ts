@@ -14,6 +14,7 @@ import { initial, stop } from "../src/engine/game.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import type { GameState } from "../src/engine/types.ts";
+import { leverAccent } from "../src/reveal-timing.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 
 const choices = highlights().flatMap((section) => section.scenes);
@@ -140,7 +141,7 @@ await test("3セッションはレバーから3段ロック、3区間×3演目�
     }
   }
 });
-await test("青7は各操作で305・320・350・400枚に、ダブルは200枚に。DUAL DRIVEは7Gから", () => {
+await test("青7は各操作で305・320・350・400枚に、ダブルは200枚に", () => {
   for (const kind of ["blue", "double"]) {
     const { s, debug } = queued("judge-" + kind);
     for (const step of ["win", "win", "ready"]) {
@@ -166,10 +167,37 @@ await test("青7は各操作で305・320・350・400枚に、ダブルは200枚�
       }
     }
   }
+});
+await test("DUAL DRIVEは2回目のレバーで確定画、3回目でサイレンと最初の上乗せ", () => {
   const { s, debug } = queued("drive");
-  play(s, debug);
+  function pull() {
+    const { bonusNotice, bonusResult } = s;
+    assert(startDebug(s, debug, miss));
+    return leverAccent(s, bonusResult, bonusNotice);
+  }
+  assert.equal(pull(), undefined);
+  finish(s, debug);
   assert.equal(s.verdict?.kind, "legend");
   assert.equal(s.left, 7);
+
+  assert.equal(pull(), "jackpot");
+  assert.equal(s.bonusNotice?.kind, "legend");
+  assert.equal(s.spin?.value, undefined);
+  finish(s, debug);
+  assert.equal(s.left, 7);
+  assert.equal(s.legend?.total, 0);
+
+  assert.equal(pull(), "sirenHigh");
+  assert(stop(s, 2));
+  assert(stop(s, 0));
+  assert.equal(s.legend?.gains, 0);
+  assert.equal(s.legend?.total, 0);
+  assert.equal(s.left, 7);
+  finish(s, debug);
+  assert.equal(s.legend?.gains, 1);
+  assert.equal(s.legend?.total, 500);
+  assert.equal(s.left, 6);
+  assert.equal(pull(), undefined);
 });
 await test("字幕・動画の設定に合わない場面、未告知の当選や消化中のボーナスに割り込まない", () => {
   const s = initial();

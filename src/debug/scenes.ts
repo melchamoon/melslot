@@ -185,7 +185,7 @@ export function highlights(): Group[] {
           flag: "legend",
           details: { track: "guitar", left: "7" },
           guide:
-            "1G遊んで次のレバーで特化ゾーンへ。3本ずつ止めて枚数を上乗せします。",
+            "1G遊び、ボーナス確定画でもう1G。次のレバーでサイレン、3本止めて上乗せ。",
         },
       ],
     },
