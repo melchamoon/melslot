@@ -99,13 +99,9 @@ test("右から止めても第1停止はめるちゃも、第2停止はナギ、
   await expect(odds.locator("> span").nth(1).locator("img")).toHaveCount(2);
   await expect(call.locator(".gold-letters")).toHaveCSS(
     "animation-name",
-    "judge-call-slam, judge-call-shake",
+    "judge-call-slam",
   );
-  // The call shakes for about a second after landing, then holds still.
-  await expect(call.locator(".gold-letters")).toHaveCSS(
-    "animation-iteration-count",
-    "1, 3",
-  );
+  // The call holds still once it has landed.
   await expect
     .poll(
       () =>

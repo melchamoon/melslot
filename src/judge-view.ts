@@ -73,7 +73,7 @@ function buildOdds() {
   return odds;
 }
 
-// The third stop calls for the lever in gold that shakes, then settles. Rays and a fixed
+// The third stop slams the call for the lever in gold. Rays and a fixed
 // ring of sparks sit behind it, so no draw RNG is consumed.
 function buildCall() {
   const burst = document.createElement("i");
