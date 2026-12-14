@@ -157,7 +157,8 @@ for (const [flag, tone, mode] of [
   ["hold", "silver", "major"],
 ] as const) {
   test(
-    tone + "の逆回転で始動音、3本の花が止まった瞬間の昇格音、STの青を分ける",
+    tone +
+      "の逆回転で始動音、セッション柄が3つ揃った瞬間の昇格音、STの青を分ける",
     async ({ page }) => {
       await prepare(page, flag, mode);
       const now = await pull(page);
@@ -397,7 +398,7 @@ test("着地後の非表示・復帰と再読み込みで昇格音を繰り返�
   await sounds(page);
 });
 
-test("通常の強セッション目は実入賞音だけ。演出オフと動き抑制で花を省く場合も昇格なし", async ({
+test("通常の強セッション目は実入賞音だけ。演出オフと動き抑制でセッション柄を省く場合も昇格なし", async ({
   page,
 }) => {
   await prepare(page, "");
@@ -417,7 +418,7 @@ test("通常の強セッション目は実入賞音だけ。演出オフと動�
   await sounds(page, "session");
 });
 
-test("動きの軽減時はSTの上昇だけ鳴り、予告と花の昇格は鳴らさない", async ({
+test("動きの軽減時はSTの上昇だけ鳴り、予告音とセッション柄揃いの昇格音は鳴らさない", async ({
   page,
 }) => {
   await prepare(page, "hold", "all", true);
@@ -440,7 +441,7 @@ test("逆回転中に消音しても、着地後に音を戻した際の後追�
   await sounds(page, "reveal");
 });
 
-test("SEゼロでも銀の花は揃い、音量を戻しても昇格と青の音は後から鳴らない", async ({
+test("SEゼロでも白青の光とセッション柄揃いは残り、音量を戻しても昇格と青の音は後から鳴らない", async ({
   page,
 }) => {
   await prepare(page, "hold");
@@ -460,7 +461,7 @@ test("SEゼロでも銀の花は揃い、音量を戻しても昇格と青の音
   await sounds(page);
 });
 
-test("回転中に動きの軽減へ変更しても、花の着地音だけを抑え残り時間は保つ", async ({
+test("回転中に動きの軽減へ変更しても、セッション柄の着地音だけを抑え残り時間は保つ", async ({
   page,
 }) => {
   await prepare(page, "cz");
@@ -486,7 +487,7 @@ for (const [phase, roll] of [
   ["st", 0.00001],
 ] as const) {
   test(
-    phase + "のV確定は第3停止に1度。次の花揃いとは別の昇格音",
+    phase + "のV確定は第3停止に1度。次のセッション柄揃いとは別の昇格音",
     async ({ page }) => {
       const state = initial();
       state.mode = "rush";

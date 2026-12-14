@@ -35,7 +35,7 @@ function play(s: GameState, flag: Flag, rate = 0.99) {
   assert.equal(s.verdict, null);
   return finish(s);
 }
-await test("CZ・ボーナス・ST予告は左右とも赤7・花・赤7。実入賞は別の出目と払い出し", () => {
+await test("CZ・ボーナス・ST予告は左右とも赤7・セッション柄・赤7。実入賞は別の出目と払い出し", () => {
   for (const flag of ["cz", "bonus", "hold"] as const) {
     const s = initial();
     if (flag === "hold") {
@@ -149,7 +149,7 @@ await test("8G・16G・再挑戦でも、曲の成功と失敗を次レバーへ
     assert.equal(s.mode, flag.startsWith("fail") ? "normal" : "cz");
   }
 });
-await test("練習は逆回転なし。前半STの外れ演目も初回レバーにだけ花を揃える", () => {
+await test("練習は逆回転なし。前半STの外れ演目も初回レバーにだけセッション柄を揃える", () => {
   const s = initial();
   play(s, "boost");
   play(s, "cherry", 0.4);
@@ -392,7 +392,7 @@ await test("CZ終了の失敗を通常・超・上位で区別。通常の途中
   }
 });
 
-await test("旧セーブの未消費告知は当選結果と照合し、次レバーの1回だけ花へ移行", () => {
+await test("旧セーブの未消費告知は当選結果と照合し、次のレバーで1回だけセッション柄を揃える", () => {
   for (const [flag, old] of [
     ["cz", "session"],
     ["bonus", "red"],
@@ -418,7 +418,7 @@ await test("旧セーブの未消費告知は当選結果と照合し、次レ�
   }
 });
 
-await test("上位CZからのAT直行は成功絵だけ。DUAL当選だけが花を揃える", () => {
+await test("上位CZからのAT直行は成功絵だけ。DUAL当選だけがセッション柄を揃える", () => {
   for (const role of ["strong", "middleCherry"] as const) {
     const s = initial();
     play(s, "extra");

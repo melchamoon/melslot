@@ -46,7 +46,16 @@ await test("旧セーブの練習、延長、加速の演出を復元しても�
     ["練習ステージ", "練習"],
     ["前兆ステージ", "練習"],
     ["ステージで共演", "ステージで共演"],
-    ["変換予告", "花揃い当選"],
+    ["変換予告", "セッション柄揃い当選"],
+    ["花揃い当選", "セッション柄揃い当選"],
+    [
+      "次回の花揃い（セッション当選）",
+      "次回のセッション柄揃い（セッション当選）",
+    ],
+    ["フラワー", "セッション柄"],
+    ["花が3つ揃った！", "セッション柄が3つ揃った！"],
+    ["変換フラワー揃い", "セッション柄揃い"],
+    ["屋上の花火", "屋上の花火"],
     ["HOLD開始！", "ストーリー開始！"],
     ["変換フラワー", "セッション柄"],
     ["8G 通過", "次はギター！"],
@@ -63,6 +72,19 @@ await test("旧セーブの練習、延長、加速の演出を復元しても�
       saved.s.message,
       label === "次はギター！" ? "練習続行！" : label,
     );
+    assert.equal(saved.s.history[0].label, label);
+  }
+});
+
+await test("セッション目の役名は履歴だけに残して、液晶には戻さない", () => {
+  for (const label of ["弱セッション目", "強セッション目"]) {
+    const s = initial();
+    s.message = label;
+    s.history = [{ g: 0, diff: 0, label }];
+    const saved = readTransfer(
+      writeTransfer({ s, levels: { fx: 1, music: 1 }, sound: false }),
+    );
+    assert.equal(saved.s.message, "");
     assert.equal(saved.s.history[0].label, label);
   }
 });

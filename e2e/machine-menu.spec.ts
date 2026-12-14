@@ -13,6 +13,10 @@ test("設定内でジャンプ・各20コマの配列を表示し、動画ボタ
   });
   await page.click("#stripGuide");
   await expect(page.locator(".strip-layout img")).toHaveCount(60);
+  const emblems = page.locator('.strip-layout img[alt^="セッション柄"]');
+  await expect(emblems).toHaveCount(7);
+  await expect(emblems.first()).toHaveAttribute("src", /reels\/bloom[.]svg$/);
+  await expect(emblems.first()).toHaveJSProperty("naturalWidth", 512);
   await expect(page.locator(".centerCell")).toHaveCount(3);
   await page.screenshot({
     path: "test-results/" + info.project.name + "/strips.png",

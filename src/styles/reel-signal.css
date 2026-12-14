@@ -65,7 +65,7 @@
       --bright: #053e75;
     }
 
-    /* A flower reveal also lights the four visible red sevens, never
+    /* A session reveal also lights the four visible red sevens, never
        the extra cell below the window used for mechanical overshoot. */
     & .cell.hit-lit[data-symbol="7"] {
       --led-on: #9dfaff;

@@ -94,7 +94,11 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     // cold decode. Reel strikes, story progress and speech remain intact.
     if (stageCues.some((name) => name === key)) {
       for (const name of stageCues) stopSample(name);
-    } else if (key !== "reelStop") stopSample(key);
+    } else if (key !== "reelStop" && (key !== "blueGain" || samples.has(key))) {
+      // On a cold restore each paid addition still needs its own attack.
+      // Once decoded the previous button's tail gets its usual 25 ms fade.
+      stopSample(key);
+    }
     queue({ key, output, time: clock() });
   }
   function queue(req: Request<Output>) {
@@ -102,9 +106,9 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     if (!warming || samples.has(key)) return sound(req, samples.get(key));
     // Separate the attacks of buttons pressed during initial decoding.
     // Once warm, each tap above starts immediately in its own callback.
-    if (key === "reelStop") {
-      const hits = [...pending].filter((v) => v.key === key);
-      if (hits.length >= 3) pending.delete(hits[0]);
+    if (!req.preview && (key === "reelStop" || key === "blueGain")) {
+      const hits = [...pending].filter((v) => v.key === key && !v.preview);
+      if (hits.length >= (key === "blueGain" ? 4 : 3)) pending.delete(hits[0]);
     }
     pending.add(req);
   }
@@ -112,12 +116,13 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     // A ready strike needn't wait for an unrelated ten-second WAV.
     samples.set(key, sample);
     let hits = 0;
+    const gap = key === "reelStop" ? 0.033 : key === "blueGain" ? 0.018 : 0;
     for (const req of pending) {
       if (req.key !== key) continue;
       pending.delete(req);
       const late = (clock() - req.time) / 1000;
-      const strike = key === "reelStop" && late <= 0.25;
-      sound(req, sample, late, strike ? 0.033 * hits++ : 0);
+      const delay = !req.preview && gap && late <= 0.25 ? gap * hits++ : 0;
+      sound(req, sample, late, delay);
     }
   }
   function finish() {
@@ -147,8 +152,8 @@ const trigger: Start<AudioBuffer, GainNode> = (
     volume.disconnect();
     ended();
   };
-  if (delay) source.start(ctx.currentTime + delay);
-  else if (offset) source.start(0, offset);
+  if (offset) source.start(delay ? ctx.currentTime + delay : 0, offset);
+  else if (delay) source.start(ctx.currentTime + delay);
   else source.start();
   return (duration) => {
     if (duration === 0) {

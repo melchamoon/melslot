@@ -87,7 +87,7 @@ function report(r: Meter, s: GameState) {
         ["セッション計", number(r.cz), ratio(r.normal, r.cz)],
         ["超セッション", number(r.high), ratio(r.normal, r.high)],
         ["ライブRUSH初当たり", number(r.at), ratio(r.normal, r.at)],
-        ["花揃い当選", number(r.reverse), ratio(r.normal, r.reverse)],
+        ["セッション柄揃い", number(r.reverse), ratio(r.normal, r.reverse)],
       ],
     ) +
     "<h3>小役</h3>" +

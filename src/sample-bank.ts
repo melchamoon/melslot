@@ -6,6 +6,7 @@ export const rewardCues = [
   "skillUp",
   "fullCombo",
   "excellent",
+  "blueGain",
 ] as const;
 export const stageCues = [
   "buildUp",
@@ -159,8 +160,8 @@ export async function readBank<T>(
 }
 
 // Different MP3 decoders keep different amounts of padding. Keep 1 ms of
-// headroom before the first clear transient in either channel. The six
-// quieter MP3s have a soft attack, so retain the start of their rise.
+// headroom before the first clear transient in either channel. Use a lower
+// threshold for the button and reward sounds to preserve softer attacks.
 export function attackOffset(
   key: Cue,
   audio: Pick<

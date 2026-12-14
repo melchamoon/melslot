@@ -16,7 +16,7 @@ RATE = 48_000
 CHANNELS = 2
 # These two archive versions use ordered records, not embedded names.
 # Correspond to src/sample-bank.ts (MSF1) and src/zone-score.ts (MSS1).
-REWARDS = ("bell", "melon", "cherry", "skillUp", "fullCombo", "excellent")
+REWARDS = ("bell", "melon", "cherry", "skillUp", "fullCombo", "excellent", "blueGain")
 STAGE = ("buildUp", "impact", "hotCut", "mechanism", "jackpotHit")
 CUES = (
     "freeze",

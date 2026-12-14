@@ -24,12 +24,13 @@ def blue_capture():
             value += added
             if step > 1:
                 shot["effects"].append(dict(key="reelStop", time=at))
-            shot["effects"].append(dict(key="skillUp", trigger="blue-add", time=at))
+            shot["effects"].append(dict(key="blueGain", trigger="blue-add", time=at))
             shot["evidence"].append(dict(kind="blue-add", step=step, added=added, time=at, value=value))
         shot["draws"].append(
             dict(lever=lever, time=times[-1], payout="bell" if i >= 2 else "", pay=15 if i >= 2 else 0,
                  role="bell", last="bell", practice="", result=False, storyBeat=None)
         )
+    shot["evidence"].append(dict(kind="blue-total", time=times[-1] + 0.44, value=value))
     shot["draws"].append(dict(lever=9.25, time=10.5, payout="", practice="", storyBeat=None))
     return shot
 
@@ -277,26 +278,34 @@ class RenderTests(TestCase):
     def test_blue_bonus_keeps_the_final_chime_and_the_cabinet_fade(self):
         shot = blue_capture()
         pad = array("f", [0]) * (100 * CHANNELS)
-        clip = onset("skillUp", pad + array("f", [0, 0.01, 0, 0]))
+        clip = onset("blueGain", pad + array("f", [0, 0.01, 0, 0]))
         self.assertEqual(len(clip), (RATE // 1000 + 2) * CHANNELS)
         self.assertAlmostEqual(clip[RATE // 1000 * CHANNELS + 1], 0.01)
         silence = (array("f", [0, 0]), 0)
-        bank = {"skillUp": (array("f", [1]) * (RATE * CHANNELS), 0.2), "bell": silence, "reelStop": silence}
+        tone = array("f", [1]) * (RATE * CHANNELS)
+        bank = {"blueGain": (tone, 0.23), "hotCut": (tone, 0.12), "bell": silence, "reelStop": silence}
         with patch("soundtrack.effects", return_value=bank):
             events = timeline("premium", shot, 10)
-            notes = [e for e in events if e["key"] == "skillUp"]
+            notes = [e for e in events if e["key"] == "blueGain"]
             self.assertEqual(len(notes), 16)
             sound = mix(10 * FPS, FPS, [], events)
-        unit = 0.2 * 1.72
+        unit = 0.23 * 1.72
+        total = [e for e in events if e["key"] == "hotCut"]
+        self.assertEqual(len(total), 1)
+        arrival = total[0]["at"]
+        self.assertEqual(arrival, shot["evidence"][-1]["time"] - shot["zero"])
+        self.assertAlmostEqual(total[0]["end"], 8.25 + 0.025)
+        self.assertAlmostEqual(sound[round(arrival * RATE) * CHANNELS], unit + 0.12 * 1.72)
         self.assertAlmostEqual(sound[round(notes[0]["at"] * RATE) * CHANNELS], unit)
         for i, note in enumerate(notes):
             self.assertEqual(note["at"], shot["evidence"][i]["time"] - shot["zero"])
             next_at = notes[i + 1]["at"] if i < 15 else 8.25
             self.assertAlmostEqual(note["end"], next_at + 0.025)
             half = round((next_at + 0.0125) * RATE) * CHANNELS
-            self.assertAlmostEqual(sound[half], unit * (1.5 if i < 15 else 0.5))
+            expected = unit * 1.5 if i < 15 else (unit + 0.12 * 1.72) * 0.5
+            self.assertAlmostEqual(sound[half], expected)
         final = [e["key"] for e in events if e["at"] == notes[-1]["at"]]
-        self.assertEqual(final, ["reelStop", "skillUp", "bell"])
+        self.assertEqual(final, ["reelStop", "blueGain", "bell"])
         self.assertEqual(shot["evidence"][-1]["value"], 460)
 
     def test_blue_bonus_rejects_missing_mistimed_or_duplicate_additions(self):
@@ -312,11 +321,34 @@ class RenderTests(TestCase):
             elif defect == "double":
                 notes.append(dict(key="skillUp", time=notes[-1]["time"] + 0.001))
             elif defect == "wrong step":
-                shot["evidence"][-1]["step"] = 3
+                shot["evidence"][-2]["step"] = 3
             else:
-                shot["evidence"][-1]["value"] = 435
+                shot["evidence"][-2]["value"] = 435
             with self.subTest(defect=defect), self.assertRaisesRegex(ValueError, "BLUE BONUS"):
                 draw_cues("premium", shot)
+
+    def test_blue_total_only_on_the_final_visible_arrival(self):
+        for defect in ("missing", "duplicate", "early", "late", "wrong total", "extra cue", "wrong segment"):
+            shot = blue_capture()
+            marks = shot["evidence"]
+            credit = marks[-1]
+            segment = "premium"
+            if defect == "missing":
+                marks.pop()
+            elif defect == "duplicate":
+                marks.append(credit)
+            elif defect == "early":
+                credit["time"] = marks[-2]["time"]
+            elif defect == "late":
+                credit["time"] = shot["draws"][-1]["lever"]
+            elif defect == "wrong total":
+                credit["value"] = 435
+            elif defect == "extra cue":
+                shot["effects"].append(dict(key="hotCut", time=credit["time"] + 0.01))
+            else:
+                segment = "red"
+            with self.subTest(defect=defect), self.assertRaisesRegex(ValueError, "BLUE BONUS"):
+                draw_cues(segment, shot)
 
     def test_capture_with_a_live_audio_context_cannot_be_encoded(self):
         with TemporaryDirectory() as folder:

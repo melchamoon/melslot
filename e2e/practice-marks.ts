@@ -27,10 +27,10 @@ export async function expectMarks(page: Page, count: 8 | 16) {
   await expect(cells.last()).toHaveAttribute("data-marker", "session");
   await expect(cells.last()).toHaveAccessibleName(/16番.*セッション柄/);
   await expect(board.locator("img")).toHaveCount(1);
-  const flower = cells.last().locator('img[alt="セッション柄"]');
-  await expect(flower).toHaveAttribute("src", /reels\/bloom[.]svg$/);
-  await expect(flower).toBeVisible();
-  await flower.evaluate(async (image) => {
+  const emblem = cells.last().locator('img[alt="セッション柄"]');
+  await expect(emblem).toHaveAttribute("src", /reels\/bloom[.]svg$/);
+  await expect(emblem).toBeVisible();
+  await emblem.evaluate(async (image) => {
     if (image instanceof HTMLImageElement) await image.decode();
   });
 }

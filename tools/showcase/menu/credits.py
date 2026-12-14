@@ -34,7 +34,6 @@ def game_labels() -> dict:
         "subtitle": subtitle,
         "sound_source": source,
         "sound_host": urlsplit(source).netloc,
-        "reel_source": literal(credits, "reelSource"),
         "bonus_title": literal(bonus, "bonusTitle"),
         "credit_lines": "\n".join([*music, literal(credits, "soundCredit")]),
     }

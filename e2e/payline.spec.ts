@@ -127,7 +127,7 @@ test("実入賞のマスだけを1回照らす。通常ベルとリプレイは�
   expect(colors.size).toBe(3);
 });
 
-test("左下チェリーの双光とBAR、弱・強セッション目は右端の花まで。再描画やリロードは静止", async ({
+test("左下チェリーの双光とBAR、弱・強セッション目は右端のセッション柄まで。再描画やリロードは静止", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -161,7 +161,7 @@ test("左下チェリーの双光とBAR、弱・強セッション目は右端�
         at[2] === 2
           ? "payline-ruby"
           : at[2] === 7
-            ? "payline-petals"
+            ? "payline-duet"
             : "payline-pass",
       );
       expect(count).toBe(1);

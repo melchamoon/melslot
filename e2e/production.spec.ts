@@ -392,10 +392,14 @@ test("本番復元は青7の強制途中だけを巻き戻し、同じBETで役�
     page.locator("#judgeView[data-step=amount] .judge-value"),
   ).toHaveText("0");
   await expect(
-    page.locator(".spinning,#bonusOrder:visible,.judge-hits .lit"),
+    page.locator(
+      ".spinning,#bonusOrder:visible,.judge-hits:visible,.judge-add:visible",
+    ),
   ).toHaveCount(0);
   await page.click("#lowerPanel");
-  await expect(page.locator(".judge-hits .lit")).toHaveText(["＋50"]);
+  await expect(page.locator(".judge-hits")).toBeHidden();
+  await expect(page.locator(".judge-add")).toHaveText("＋50");
+  await expect(page.locator(".judge-value")).toHaveText("50");
   const saved = await read(page);
   expect(saved.s).toMatchObject({
     coins: s.coins,

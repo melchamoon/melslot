@@ -49,7 +49,7 @@ await test("チェリー・スイカは入賞時だけ専用音。中段チェ�
   assert.equal(play(initial(), "common"), "bell");
 });
 
-await test("当落保留の実入賞も鳴り、次のレバーの花揃いと本回転のハズレは鳴らない", () => {
+await test("当落保留の実入賞も鳴り、次のレバーのセッション柄揃いと本回転のハズレは鳴らない", () => {
   const s = initial();
   assert.equal(play(s, "reverse"), "session");
   assert.equal(s.lastRole, "chance");

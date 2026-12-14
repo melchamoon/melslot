@@ -13,7 +13,7 @@ function play(s: GameState, flag: Flag | "", r = 0.99) {
   for (const i of spin.nav || [0, 1, 2]) assert(stop(s, i));
   return spin;
 }
-await test("弱は中段、強は上段のリプレイ・リプレイ・花と左下段チェリー", () => {
+await test("弱は中段、強は上段のリプレイ・リプレイ・セッション柄と左下段チェリー", () => {
   for (const [role, row] of [
     ["chance", 0],
     ["strong", -1],

@@ -61,6 +61,11 @@ test.describe("片手で出目を比較", () => {
       await expect(matrix.locator("strong")).toHaveText(
         await choice.locator("span:last-of-type").innerText(),
       );
+      if (id === "chance" || id === "strong") {
+        await expect(matrix.locator(".payout-info span")).toContainText(
+          "リプレイ2つとセッション柄",
+        );
+      }
       const reading = await matrix.evaluate(async (root) => {
         const imgs = [...root.querySelectorAll("img")];
         await Promise.all(

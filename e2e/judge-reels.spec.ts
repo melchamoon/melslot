@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import type { GameState, JudgeKind } from "../src/engine/types.ts";
 import { acceptAward } from "./award-controls.ts";
 import { forceDetails } from "./debug.ts";
+import { checkPass, landingLights } from "./judge-rainbow.ts";
 import { test, expect } from "./fixtures.ts";
 import { display, samples, visibility } from "./reel-pulse.ts";
 
@@ -205,6 +206,8 @@ for (const [kind, landing, line] of [
       "の判明レバーは無賭けで1回。逆回転後に実リールだけが7揃い、復元後の次レバーで進行",
     async ({ page }) => {
       const before = await ready(page, kind);
+      const lit = kind === "blue" ? "moving" : "off";
+      await landingLights(page, "off");
       await expectRun(page, false);
       await page.click("#lowerPanel");
       const frame = page.locator(".frame");
@@ -252,6 +255,7 @@ for (const [kind, landing, line] of [
         expect((1000 * travel) / (landing * 20)).toBeGreaterThanOrEqual(2.25);
       }
       await page.clock.runFor(landing - 1);
+      await landingLights(page, "off");
       await blocked(page);
       await expectRun(page, kind === "blue");
       await expect(frame).toHaveAttribute("data-reveal", "align");
@@ -259,6 +263,7 @@ for (const [kind, landing, line] of [
       await expect(page.locator(".stops button:disabled")).toHaveCount(3);
       await page.clock.runFor(1);
       await expect(frame).toHaveAttribute("data-reveal", "seven");
+      await landingLights(page, lit);
       await expect(frame).toHaveAttribute("data-seven", kind);
       await expect(view).toHaveAttribute("data-step", "seven");
       await expect(view).toHaveAttribute("data-kind", kind);
@@ -267,11 +272,13 @@ for (const [kind, landing, line] of [
       await expect(page.locator(".frame.flash")).toHaveCount(1);
       await sevenFlash(page, kind);
       await page.clock.runFor(lightSpan - 1);
+      await landingLights(page, lit);
       await blocked(page);
       await expect(frame).toHaveAttribute("data-reveal", "seven");
       await expect(page.locator("#lowerPanel")).toBeDisabled();
       expect(await saved(page)).toEqual(entered);
       await page.clock.runFor(1);
+      await landingLights(page, "off");
       await expect(page.locator("#lowerPanel")).toBeEnabled();
       await expect(
         page.locator(".frame.flash,.frame[data-reveal],#reels[aria-busy]"),
@@ -285,10 +292,12 @@ for (const [kind, landing, line] of [
       ).toHaveCount(0);
       await expect(view).toHaveAttribute("data-step", "seven");
       await expectRun(page, false);
+      await landingLights(page, "off");
       expect(await page.evaluate(display)).toMatchObject(dark);
       expect(await windows(page)).toEqual(line);
       await page.click("#lowerPanel");
       const next = await saved(page);
+      await landingLights(page, "off");
       expect(next.totalIn - entered.totalIn).toBe(entered.replay ? 0 : 3);
       expect(next.judge).toBeNull();
       await expect(page.locator(".frame[data-seven]")).toHaveCount(0);
@@ -335,6 +344,7 @@ test("青7の逆回転中に再読込しても再抽選や再始動をせず、�
   await page.reload();
   await expect(page.locator(".frame[data-reveal], .spinning")).toHaveCount(0);
   await expect(page.locator(".frame")).toHaveAttribute("data-seven", "blue");
+  await landingLights(page, "off");
   expect(await windows(page)).toEqual([[[0, 3]], [[0, 3]], [[0, 3]]]);
   await expectRun(page, false);
   expect(await page.evaluate(display)).toMatchObject(dark);
@@ -393,6 +403,7 @@ test("青7は非表示中に虹と着地の点滅を止め、同じ時刻から�
     sweep: true,
     paused: true,
   });
+  await landingLights(page, "off");
   await visibility(page, false);
   await page.clock.runFor(judgeLanding.blue - 750 - 1);
   await expectRun(page, true);
@@ -401,15 +412,18 @@ test("青7は非表示中に虹と着地の点滅を止め、同じ時刻から�
   await page.clock.runFor(100);
   await visibility(page, true);
   await page.clock.fastForward(8000);
+  await landingLights(page, "paused");
   expect(await page.evaluate(display)).toMatchObject({
     paused: 3,
     bloomPaused: true,
   });
   await visibility(page, false);
   expect(await page.evaluate(display)).toMatchObject({ lamps: 3, paused: 0 });
+  await landingLights(page, "moving");
   await page.clock.runFor(lightSpan - 100 - 1);
   await expect(page.locator("#lowerPanel")).toBeDisabled();
   await page.clock.runFor(1);
+  await landingLights(page, "off");
   await expect(page.locator("#lowerPanel")).toBeEnabled();
   expect(await page.evaluate(display)).toMatchObject(dark);
 });
@@ -431,12 +445,14 @@ for (const instant of ["align", "seven"]) {
           lamps: 3,
         });
       await page.emulateMedia({ reducedMotion: "reduce" });
+      await landingLights(page, instant === "seven" ? "still" : "off");
       await expect(
         page.locator(".frame[data-judging],.frame[data-blue-run],.frame.flash"),
       ).toHaveCount(0);
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await expectRun(page, false);
       await page.clock.runFor(judgeLanding.blue + lightSpan - time - 1);
+      await landingLights(page, "still");
       await expect(page.locator(".frame")).toHaveAttribute(
         "data-reveal",
         "seven",
@@ -445,6 +461,7 @@ for (const instant of ["align", "seven"]) {
       await blocked(page);
       await page.clock.runFor(1);
       await expect(page.locator("#lowerPanel")).toBeEnabled();
+      await landingLights(page, "off");
       expect(await saved(page)).toEqual(prior);
     },
   );
@@ -452,7 +469,7 @@ for (const instant of ["align", "seven"]) {
 
 for (const mode of ["major", "off", "reduce"]) {
   test(
-    "青7の静かな表示は点滅も虹もなく、確定の3枚を維持 " + mode,
+    "青7の軽量と動き軽減は静止枠、演出オフは消灯。3枚の位置は共通 " + mode,
     async ({ page }) => {
       const prior = await ready(page, "blue");
       if (mode === "reduce")
@@ -476,12 +493,54 @@ for (const mode of ["major", "off", "reduce"]) {
       } else {
         await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
       }
+      await landingLights(page, mode === "off" ? "off" : "still");
       await expectRun(page, false);
       expect(await page.evaluate(display)).toMatchObject(dark);
       expect(await windows(page)).toEqual([[[0, 3]], [[0, 3]], [[0, 3]]]);
-      if (mode === "major") await page.clock.runFor(lightSpan);
+      if (mode !== "major")
+        await expect(page.locator("#lowerPanel")).toBeEnabled();
+      await page.clock.runFor(lightSpan - 1);
+      await landingLights(page, mode === "off" ? "off" : "still");
+      await page.clock.runFor(1);
+      await landingLights(page, "off");
       await expect(page.locator("#lowerPanel")).toBeEnabled();
       expect(budget(await saved(page))).toEqual(budget(prior));
     },
   );
 }
+
+test("青7の着地直後に再読込しても左右と液晶枠は光り直さず、種類と残高を維持", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await ready(page, "blue");
+  await page.click("#lowerPanel");
+  await page.clock.runFor(judgeLanding.blue + 150);
+  await landingLights(page, "moving");
+  await checkPass(page);
+  const before = await saved(page);
+  await page.reload();
+  await expect(page.locator("#judgeView")).toHaveAttribute("data-kind", "blue");
+  await landingLights(page, "off");
+  expect(await saved(page)).toEqual(before);
+  await page.clock.runFor(lightSpan);
+  await landingLights(page, "off");
+  await expect(page.locator("#lowerPanel")).toBeEnabled();
+});
+
+test("青7の静止虹が残っていても加算レバーで即消灯し、再表示しない", async ({
+  page,
+}) => {
+  await ready(page, "blue");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.click("#lowerPanel");
+  await landingLights(page, "still");
+  await expect(page.locator("#lowerPanel")).toBeEnabled();
+  await page.click("#lowerPanel");
+  await landingLights(page, "off");
+  expect((await saved(page)).amount?.step).toBe(1);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.runFor(lightSpan);
+  await landingLights(page, "off");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+});

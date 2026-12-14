@@ -178,27 +178,27 @@
     transform: translateX(calc(41% * var(--ruby-side, 1))) scale(1.24);
   }
 }
-/* The matching pair of reflections opens into four points of light at
-   the flower. It cannot target the decorative flowers on reverse spin. */
+/* A pair of gold and white streaks follow the guitar neck, then fan
+   out behind the two instruments on a winning line. */
 .cell[data-symbol="7"] .payline-beam::before,
 .cell[data-symbol="7"] .payline-beam::after {
   background:
-    radial-gradient(ellipse 10% 3% at 12% 50%, white, transparent),
-    radial-gradient(ellipse 10% 3% at 88% 50%, white, transparent),
-    radial-gradient(ellipse 4% 22% at 12% 50%, white, transparent),
-    radial-gradient(ellipse 4% 22% at 88% 50%, white, transparent);
-  animation-name: payline-petals;
+    radial-gradient(ellipse 26% 3% at 50% 43%, white 18%, transparent),
+    radial-gradient(ellipse 33% 5%, #ffe78d 8%, transparent),
+    radial-gradient(ellipse 21% 2% at 50% 57%, white 25%, transparent);
+  animation-name: payline-duet;
   animation-timing-function: ease-out;
 }
 .cell[data-symbol="7"] .payline-beam::after {
   opacity: 0.88;
-  --petal-turn: -1;
+  --duet-side: -1;
 }
-@keyframes payline-petals {
+@keyframes payline-duet {
   from {
-    transform: scale(0.56);
+    transform: rotate(-22deg) translateX(calc(14% * var(--duet-side, 1)))
+      scaleX(0.5);
   }
   to {
-    transform: rotate(calc(21deg * var(--petal-turn, 1))) scale(1.14);
+    transform: rotate(-22deg) translateX(calc(59% * var(--duet-side, 1)));
   }
 }

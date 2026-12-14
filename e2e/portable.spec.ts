@@ -24,7 +24,10 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   const notices = page.locator("#notices");
   await expect(notices).toContainText("SIL OPEN FONT LICENSE");
   await expect(notices).not.toContainText("VOICEVOX");
-  await expect(notices).toContainText("melchamoon/melzon");
+  await expect(notices).not.toContainText(/melzon/i);
+  await expect(notices).toContainText(
+    "Red and blue sevens redesigned with Gemini",
+  );
   await expect(page.locator("#coins")).toHaveText("500");
   await page
     .locator(".reel img")
@@ -43,6 +46,10 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
     '.strip-layout img[alt^="BAR"], .strip-layout img[alt^="リプレイ"]',
   );
   await expect(symbols).toHaveCount(15);
+  const emblems = page.locator('.strip-layout img[alt^="セッション柄"]');
+  await expect(emblems).toHaveCount(7);
+  await expect(emblems.first()).toHaveAttribute("src", /^blob:/);
+  await expect(emblems.first()).toHaveJSProperty("naturalWidth", 512);
   await symbols.evaluateAll((images: HTMLImageElement[]) =>
     Promise.all(images.map((img) => img.decode())),
   );

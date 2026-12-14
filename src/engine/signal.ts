@@ -43,7 +43,7 @@ export function blueTotal(s: GameState) {
   return current?.kind === "blue" ? current.value : 0;
 }
 export function blueGainCue(s: GameState, previous: number) {
-  return blueTotal(s) > previous ? "skillUp" : "";
+  return blueTotal(s) > previous ? "blueGain" : "";
 }
 
 // The new V can be a full card or a seal on the previous loss. Neither

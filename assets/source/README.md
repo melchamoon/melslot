@@ -22,9 +22,9 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 | `live-rush.wav`       | `Loop_TAZ_01.wav`              | ST 自動選曲      |
 | `bonus-theme.mp3`     | `最高のスリルを抱きしめて.mp3` | ボーナス全般     |
 
-## 効果音 26 点
+## 効果音 27 点
 
-`assets/source/se/` のうち 21 点を `assets/cabinet.sfx` に収めます。
+`assets/source/se/` のうち 22 点を `assets/cabinet.sfx` に収めます。
 旧確定音と未採用の 4 点はパックへ収録せず、そのまま保管します。
 
 ### PSV08
@@ -34,7 +34,7 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 | `build-up.wav`    | `PSV08_001_上昇音.wav`            | ST 物語の最終レバー |
 | `suspense.wav`    | `PSV08_002_煽り音.wav`            | 未採用（保管）      |
 | `impact.wav`      | `PSV08_003_激熱インパクト.wav`    | 通常カットイン      |
-| `hot-cut.wav`     | `PSV08_004_激熱カットイン.wav`    | 赤以上のカットイン  |
+| `hot-cut.wav`     | `PSV08_004_激熱カットイン.wav`    | 赤カット・青7枚数   |
 | `siren-low.wav`   | `PSV08_005_激熱サイレン_低音.wav` | 未採用（保管）      |
 | `siren-high.wav`  | `PSV08_006_激熱サイレン_高音.wav` | 未採用（保管）      |
 | `tremor.wav`      | `PSV08_007_振動音.wav`            | 未採用（保管）      |
@@ -58,17 +58,18 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 | `bell-win.mp3`            | `titlecall.mp3`          | ベル入賞           |
 | `watermelon-win.mp3`      | `get_5.mp3`              | スイカ入賞         |
 | `cherry-win.mp3`          | `start_game.mp3`         | 通常チェリー入賞   |
-| `practice-blue.mp3`       | `get_3.mp3`              | 練習の青・青7      |
+| `blue-gain.mp3`           | `button.mp3`             | 青7の上乗せ        |
+| `practice-blue.mp3`       | `get_3.mp3`              | 練習の青           |
 | `practice-green.mp3`      | `get_4.mp3`              | フルコンボ         |
 | `practice-red.mp3`        | `hanatsu (1).mp3`        | 練習の赤           |
 | `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管）   |
 
-`symbol-upgrade.wav` の花揃い音はセッション突入と ST ストーリー開始で使います。
+`symbol-upgrade.wav` は、セッション突入と ST の物語の開始時にセッション柄が揃う音です。
 LIVE JUDGE の開始レバーと、ST の V 確定を知らせる第3停止でも同じ音を鳴らします。
 LIVE JUDGE の逆回転は、赤7シングルと赤7ダブルでは `reel-reverse.wav`、青7では `mechanism.wav` を使います。
 どの 7 も揃った瞬間に逆回転音を消し、停止音と `jackpot-hit.wav` を一度だけ鳴らします。
-ボーナス確定の花揃いには `jackpot.wav` の高音を合わせるので、図柄昇格音を重ねません。
-`practice-blue.mp3` は練習の青と、青7で枚数が増えるたびに同じ音量で鳴らします。
+ボーナス確定のセッション柄揃いには `jackpot.wav` の高音を合わせるので、図柄昇格音を重ねません。
+`blue-gain.mp3` は青7の上乗せごとに、`hot-cut.wav` は最後の上乗せが合計に入って枚数が確定した瞬間に一度鳴らします。
 `session-accent.mp3` は弱・強セッション目の入賞と ST の物語の枠色が変わるときに使います。
 
 ST の物語は、最終ゲームのレバーで `build-up.wav` を一度鳴らします。

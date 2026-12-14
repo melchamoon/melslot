@@ -6,6 +6,7 @@ import { sevenHold, sevenLanding } from "../../../src/reveal-timing.ts";
 import type { Controls } from "./plan.ts";
 import type { Take } from "./take.ts";
 import { pulseClock } from "./observe.ts";
+import { observeBlueCredit } from "./blue-gains.ts";
 import type { JudgeKind } from "../../../src/engine/types.ts";
 const cueNames = {
   bonus: "赤7・BIG BONUS",
@@ -94,7 +95,14 @@ export function liveJudge(
     if (kind === "double") assert.match(await award.innerText(), /200/);
     if (kind === "bonus") assert.equal(s.left, 100);
     else if (kind === "double") assert(s.left === 200 && !s.amount);
-    return playAward(kind, play);
+    if (kind !== "blue") return playAward(kind, play);
+    const watch = await page.evaluateHandle(observeBlueCredit);
+    const played = await playAward(kind, play);
+    const receipts = await watch.evaluate((finish) => finish());
+    await watch.dispose();
+    assert.equal(receipts.length, 1, "BLUE BONUS credit");
+    state.evidence.push(...receipts);
+    return played;
   }
   return choose;
 }

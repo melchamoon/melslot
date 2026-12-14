@@ -31,7 +31,7 @@ export const flags = {
   ...practiceFlags,
   legend: "DUAL DRIVE（特化ゾーン）",
   finale: "グランドフィナーレ",
-  reverse: "次回の花揃い（セッション当選）",
+  reverse: "次回セッション柄揃い（セッション当選）",
   boost: "高確",
   park: "夜の公園",
   lock: "3段ロック（ST当選）",

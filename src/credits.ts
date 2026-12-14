@@ -4,7 +4,6 @@ import { asset } from "./files.ts";
 export const bonusCredit = "ボーナス　" + bonusTitle;
 export const soundCredit = "効果音：hitoshi by Senses Circuit";
 export const soundSource = "https://www.senses-circuit.com/";
-export const reelSource = "https://github.com/melchamoon/melzon";
 
 const library = soundSource + "sounds/bgm/";
 export const musicCredits = [
@@ -54,11 +53,6 @@ export function credits() {
           "</div>",
       )
       .join("") +
-    creditLink(
-      reelSource,
-      "図柄：melchamoon/melzon",
-      "ベル・チェリー・スイカ",
-    ) +
     creditLink(
       asset("fonts/OFL.txt"),
       "書体：Dela Gothic One",

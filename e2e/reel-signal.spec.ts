@@ -39,7 +39,7 @@ for (const [flag, tone, end] of [
   ["bonus", "rainbow", bonusLanding],
 ] as const) {
   test(
-    tone + "の逆回転着地で白く発光し、花と赤7が交互に光る",
+    tone + "の逆回転着地で白く発光し、セッション柄と赤7が交互に光る",
     async ({ page }) => {
       await prepare(page, flag);
       const frame = page.locator(".frame");
@@ -70,18 +70,26 @@ for (const [flag, tone, end] of [
       expect(repeats).toBe("1");
       expect(duration).toBeGreaterThan(0);
       expect(duration).toBeLessThanOrEqual(0.16);
-      const flowers = lit.filter((c) => c.symbol === "7");
+      const emblems = lit.filter((c) => c.symbol === "7");
       const reds = lit.filter((c) => c.symbol === "0");
-      expect(flowers.map((c) => c.index)).toEqual([1, 5, 9]);
+      const artwork = page.locator(
+        '.cell.hit-lit[data-symbol="7"] > img[alt="セッション柄"]',
+      );
+      await expect(artwork).toHaveCount(3);
+      for (const img of await artwork.all()) {
+        await expect(img).toHaveAttribute("src", /reels\/bloom[.]svg$/);
+        await expect(img).toHaveJSProperty("naturalWidth", 512);
+      }
+      expect(emblems.map((c) => c.index)).toEqual([1, 5, 9]);
       expect(reds.map((c) => c.index)).toEqual([0, 2, 8, 10]);
       for (const cell of lit) {
-        const flower = cell.symbol === "7";
+        const emblem = cell.symbol === "7";
         expect(cell.period).toBe(100);
         expect(cell.cycles).toBe(25);
-        const on = cell.levels[flower ? 0 : 1];
-        const off = cell.levels[flower ? 1 : 0];
+        const on = cell.levels[emblem ? 0 : 1];
+        const off = cell.levels[emblem ? 1 : 0];
         const [r, g, b] = on.lamp;
-        expect(flower ? b - r : r - b).toBeGreaterThan(80);
+        expect(emblem ? b - r : r - b).toBeGreaterThan(80);
         expect(g).toBeGreaterThan(210);
         for (const [
           i,
@@ -91,7 +99,7 @@ for (const [flag, tone, end] of [
           expect(ink).toBe(1);
           expect(sources).toBe(5);
           expect(sizes).toEqual(["3.3% 48%", "3.3% 48%"]);
-          const bright = flower === (i % 2 === 0);
+          const bright = emblem === (i % 2 === 0);
           expect(lamp[3] / 255).toBeCloseTo(bright ? 1 : 22 / 255, 2);
           expect(backdrop[3]).toBe(255);
           expect(Math.max(...backdrop.slice(0, 3))).toBeLessThan(100);

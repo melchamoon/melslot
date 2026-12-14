@@ -22,7 +22,7 @@ for (const [flag, tone, title] of [
 ] as const) {
   test(
     flag +
-      "は次のレバーで逆回転と導光板を同期し、花揃いを2.5秒保ってから第1停止を受け付ける",
+      "は次のレバーで逆回転と導光板を同期し、セッション柄揃いを2.5秒保ってから第1停止を受け付ける",
     async ({ page }, info) => {
       await page.goto("/");
       await setup(page, flag);

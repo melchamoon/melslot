@@ -32,7 +32,7 @@ await test("青7は各上乗せで1音。300枚を超えて継続し、最終第
     function input(action: () => boolean, accepted: boolean, gain = 0) {
       const before = blueTotal(s);
       assert.equal(action(), accepted);
-      assert.equal(blueGainCue(s, before), gain ? "skillUp" : "");
+      assert.equal(blueGainCue(s, before), gain ? "blueGain" : "");
       total += gain;
       assert.equal(blueTotal(s), total);
       if (!gain) return;
@@ -89,12 +89,12 @@ await test("赤7とダブルの払い出し開始では青の加算音を鳴ら�
   }
 });
 
-await test("青の4操作を連打しても前の加算音だけをフェードし、3打音と入賞音を残す", () => {
+await test("青の4操作を連打しても前の加算音だけを消し、3打音と入賞音・枚数確定音を残す", () => {
   const hits: string[] = [];
   const stopped: [number, number][] = [];
   const player = cabinetPlayer<{ duration: number; name: string }, null>(
     (receive) => {
-      for (const name of ["skillUp", "reelStop", "bell"] as const)
+      for (const name of ["blueGain", "reelStop", "bell", "hotCut"] as const)
         receive(name, { level: 1, buffer: { name, duration: 1 } });
       return Promise.resolve();
     },
@@ -106,11 +106,18 @@ await test("青の4操作を連打しても前の加算音だけをフェード�
     () => 0,
   );
   const s = judged("blue");
-  assert(start(s, "common", () => 0.5));
+  for (const n of [50, 25]) {
+    assert(start(s, "common", () => (n - 1) / 50));
+    for (const i of [0, 1, 2]) assert(stop(s, i));
+    assert.equal(s.amountResult, null);
+  }
+  assert.equal(s.amount?.value, 300);
+  assert(start(s, "bell", () => 0.5));
   const spin = s.spin;
   assert(spin);
   let previous = 0;
-  for (const i of [-1, 0, 1, 2]) {
+  assert(spin.nav);
+  for (const i of [-1, ...spin.nav]) {
     if (i >= 0) {
       assert(stop(s, i));
       player.playCue("reelStop", null);
@@ -123,19 +130,57 @@ await test("青の4操作を連打しても前の加算音だけをフェード�
   const reward = payoutCue(s, spin);
   assert(reward === "bell");
   player.playCue(reward, null);
+  assert.equal(s.amountResult?.kind, "blue");
+  player.playCue("hotCut", null);
   assert.deepEqual(hits, [
-    "skillUp",
+    "blueGain",
     "reelStop",
-    "skillUp",
+    "blueGain",
     "reelStop",
-    "skillUp",
+    "blueGain",
     "reelStop",
-    "skillUp",
+    "blueGain",
     "bell",
+    "hotCut",
   ]);
   assert.deepEqual(stopped, [
     [1, 0.025],
     [3, 0.025],
     [5, 0.025],
   ]);
+});
+
+await test("復元直後にデコード前の4加算も頭出しを保ち、次レバーや中断後には持ち越さない", async () => {
+  for (const event of ["play", "next", "hidden", "stale"]) {
+    let clock = 0;
+    const starts: [number, number][] = [];
+    const player = cabinetPlayer<{ duration: number }, null>(
+      async (ready) => {
+        await Promise.resolve();
+        ready("blueGain", {
+          buffer: { duration: 0.313 },
+          level: 0.23,
+          offset: 0.045,
+        });
+      },
+      (_, sample, offset, delay) => {
+        assert.equal(sample.level, 0.23);
+        starts.push([offset, Math.round(delay * 1000)]);
+        return () => {};
+      },
+      () => clock,
+    );
+    for (let press = 0; press < 4; press++) {
+      player.playCue("blueGain", null);
+      clock += 15;
+    }
+    if (event === "next") player.stopSample("blueGain");
+    if (event === "hidden") player.silenceSamples();
+    if (event === "stale") clock = 300;
+    await Promise.resolve();
+    assert.deepEqual(
+      starts,
+      event === "play" ? [0, 18, 36, 54].map((ms) => [0.045, ms]) : [],
+    );
+  }
 });

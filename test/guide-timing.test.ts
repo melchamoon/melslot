@@ -47,14 +47,14 @@ await test("着地は1.68秒・当たりは2秒。導光板だけ3秒で消え�
   }
   assert.equal(guideDuration, 3000);
 });
-await test("逆回転中・花揃い後・消灯直前の非表示時間を除く。復帰処理の重複でも1回だけ本回転", (t) => {
+await test("逆回転中・セッション柄揃い後・消灯直前の非表示時間を除く。復帰処理の重複でも1回だけ本回転", (t) => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
   const events: string[] = [];
   const clock = guideClock(
     Date.now(),
     1680,
     {
-      flowers: () => events.push("花"),
+      flowers: () => events.push("セッション柄"),
       glassOff: () => events.push("消灯"),
       release: () => events.push("復帰"),
       play: () => events.push("本回転"),
@@ -80,7 +80,7 @@ await test("逆回転中・花揃い後・消灯直前の非表示時間を除�
     assert.equal(events.length, n + 1);
   }
   t.mock.timers.tick(10000);
-  assert.deepEqual(events, ["花", "消灯", "復帰", "本回転"]);
+  assert.deepEqual(events, ["セッション柄", "消灯", "復帰", "本回転"]);
 });
 await test("セーブの差替えで取消しても以前のタイマーから再始動しない", (t) => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
@@ -100,7 +100,7 @@ await test("セーブの差替えで取消しても以前のタイマーから�
   }
 });
 
-await test("図柄昇格音は白青・水色の花だけ。着地の前後でタブを切り替えても1回、取消・動き抑制は無音", (t) => {
+await test("図柄昇格音は白青・水色のセッション柄だけ。着地の前後でタブを切り替えても1回、取消・動き抑制は無音", (t) => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
   for (const cue of ["chance", "session", "bonus"] as const) {
     const landing = Math.max(

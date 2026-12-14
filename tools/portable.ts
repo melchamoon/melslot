@@ -8,7 +8,6 @@ import {
   soundCredit,
   soundSource,
   musicCredits,
-  reelSource,
 } from "../src/credits.ts";
 type Archive = Record<string, [mime: string, data: string]>;
 const mime: Record<string, string> = {
@@ -69,8 +68,7 @@ const notices = [
     label + " " + soundSource,
     ...songs.map(({ name, url }) => name + " " + url),
   ]),
-  "Bell, cherry and watermelon symbols from " + reelSource,
-  "Red and blue sevens redesigned with Gemini using the melzon symbols and the Melchamo mascot as references.",
+  "Red and blue sevens redesigned with Gemini using the Melchamo mascot as a reference.",
   readFileSync("dist/fonts/OFL.txt", "utf8"),
 ]
   .join("\n")

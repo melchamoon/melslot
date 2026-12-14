@@ -154,6 +154,8 @@ export function playSample(key: Effect | "seven") {
 export const playFinalCut = (cut: keyof typeof cutSounds) =>
   playSample(cutSounds[cut]);
 export const playSevenLanding = () => playSample("seven");
+export const canPlayBlueResult = () => !concert && !!effectsOn();
+export const playBlueResult = () => playSample("hotCut");
 export const previewSample = (key: Cue) =>
   !concert && effectsOn() ? playPreview(key, fx) : () => undefined;
 export const previewJackpot = () => previewSample("jackpot");
@@ -439,9 +441,7 @@ export function chime(type: string) {
   if (awardForClip(type)) return playAwardSound();
   const notes = chimeNotes(type);
   notes.forEach((pitch, i) => tone(pitch, 0.28, 0.52, i * 0.078));
-  if (accents.has(type)) {
-    hiss(4700, 0.95, 0.25, 0.12);
-  }
+  if (accents.has(type)) hiss(4700, 0.95, 0.25, 0.12);
 }
 // The freeze, fill and downbeat are keyed to playback time, so buffering
 // or backgrounding the tab can't move the fanfare ahead of the picture.

@@ -5,13 +5,13 @@ import { strips, period, wrap, stopCount } from "../src/engine/reels.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 
 await test("配列表の20番から01番。金7を足さず、3本で10種類", () => {
-  const names = "赤鈴桜青瓜黒再花茶塔";
+  const names = "赤鈴桜青瓜黒再奏茶塔";
   assert.deepEqual(
     strips.map((strip) => strip.map((i) => names[i]).join("")),
     [
-      "再青茶瓜鈴再赤花赤鈴再塔花瓜鈴再黒桜瓜鈴",
-      "再塔花鈴茶再鈴赤鈴瓜再塔黒鈴瓜再鈴青鈴茶",
-      "鈴黒花瓜再鈴赤花赤再鈴茶花瓜再鈴青花瓜再",
+      "再青茶瓜鈴再赤奏赤鈴再塔奏瓜鈴再黒桜瓜鈴",
+      "再塔奏鈴茶再鈴赤鈴瓜再塔黒鈴瓜再鈴青鈴茶",
+      "鈴黒奏瓜再鈴赤奏赤再鈴茶奏瓜再鈴青奏瓜再",
     ],
   );
   assert.equal(new Set(strips.flat()).size, 10);

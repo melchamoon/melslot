@@ -91,6 +91,12 @@ class MenuTests(TestCase):
             self.assertIn("第9章", text)
         guide = (self.out / "README.txt").read_text(encoding="utf-8")
         self.assertIn("第2章からW BONUS、第4章から赤7、第6章から青7", guide)
+        for text in [page, guide]:
+            self.assertNotIn("melzon", text.lower())
+            self.assertIn("効果音：hitoshi by Senses Circuit", text)
+            self.assertIn("BGM：TAZ by Senses Circuit", text)
+            self.assertIn("https://www.senses-circuit.com/", text)
+        self.assertIn("書体：Dela Gothic One", guide)
         for name in ["dela.woff2", "OFL.txt"]:
             self.assertEqual(
                 (self.out / name).read_bytes(),

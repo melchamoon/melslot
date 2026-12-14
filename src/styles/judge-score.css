@@ -4,9 +4,9 @@
   --coin: #6eddff;
   --shine: #c4ffff;
   --rim: #1f71cf;
-  --burst: 1.06;
+  --burst: 1.04;
   --kick: 0;
-  --gain: 11.35cqw;
+  --gain: 8.7cqw;
   --zoom: 1;
   & .judge-shots::before {
     content: "";
@@ -24,15 +24,15 @@
     inset: 0;
     z-index: 1;
     background:
-      radial-gradient(ellipse at 43% 26%, var(--rim), transparent 26%),
+      radial-gradient(ellipse at 22% 31%, var(--rim), transparent 26%),
       repeating-conic-gradient(
-        from 7deg at 43% 26%,
+        from 7deg at 22% 31%,
         transparent 0 11deg,
         var(--coin) 11.3deg,
         transparent 11.9deg 17deg
       );
     mask-image: linear-gradient(110deg, #000, #000 32%, transparent 59%);
-    opacity: 0.34;
+    opacity: 0.28;
   }
   & .cut-solo img {
     transform-origin: 73% 40%;
@@ -49,18 +49,19 @@
       drop-shadow(0 0.13cqw 0 var(--shine));
   }
   & .judge-medals {
-    top: 7.65cqw;
-    left: 15.6cqw;
+    top: 8.5cqw;
+    left: 19.1cqw;
+    z-index: 2;
     display: flex;
     gap: 0.9cqw;
     align-items: center;
-    font-size: min(12.3cqw, calc(37cqw / var(--digits)));
-    line-height: 13.2cqw;
-    letter-spacing: -0.055em;
+    font-size: min(15cqw, calc(45cqw / var(--digits)));
+    line-height: 18.6cqw;
+    letter-spacing: 0.02em;
   }
   & .judge-medals em {
     /* Explicit rows keep both characters inside the total on Linux too.
-       Vertical writing-mode in a baseline flex row pushed 計 below the hits. */
+       Avoid shifting 計 below the second row when fonts change. */
     display: grid;
     grid-template-rows: repeat(2, 1.08em);
     justify-items: center;
@@ -82,24 +83,15 @@
     color: #e6faff;
   }
   & .judge-add {
-    top: 7.65cqw;
-    left: 44cqw;
+    top: 9.5cqw;
+    left: 49cqw;
     font-size: var(--gain);
-    line-height: 13.2cqw;
-    letter-spacing: -0.075em;
+    line-height: 16.6cqw;
+    letter-spacing: 0.035em;
+    scale: 1 1.12;
     color: var(--shine);
-    rotate: -5deg;
+    font-variant-east-asian: proportional-width;
     z-index: 1;
-  }
-  & .judge-add::before {
-    content: "";
-    position: absolute;
-    inset: 14% -12% 9%;
-    transform: skew(-17deg);
-    background:
-      linear-gradient(110deg, transparent 8%, var(--rim) 50%, transparent),
-      repeating-linear-gradient(transparent 0 1cqw, var(--shine) 1.1cqw 1.23cqw);
-    mask-image: linear-gradient(90deg, transparent, #000 30% 78%, transparent);
   }
   & .judge-cue {
     top: 28.5cqw;
@@ -132,17 +124,17 @@
   --shine: #fffbe1;
   --coin: #66faff;
   --rim: #2074f3;
-  --burst: 1.13;
+  --burst: 1.065;
   --kick: 0.015;
-  --gain: 12.25cqw;
+  --gain: 9.15cqw;
 }
 #judgeView[data-accent="gold"] {
   --shine: #fffdbb;
   --coin: #ffce46;
   --rim: #bb5900;
-  --burst: 1.19;
+  --burst: 1.085;
   --kick: 0.035;
-  --gain: 13.1cqw;
+  --gain: 9.55cqw;
 }
 .judge-add,
 .judge-medals {
@@ -155,17 +147,22 @@
   text-shadow: 0 0.075em #05183b;
 }
 .judge-value {
+  /* Keep the bevels separate even on italic 00 and 50. Only stretch in
+     height so that a thousands separator cannot push the unit into the gain. */
+  transform: scaleY(1.11);
   font-weight: inherit;
+  position: relative;
 }
 .judge-add > span,
 .judge-value > span {
   display: inline-block;
   position: relative;
   text-shadow:
-    0 0.042em white,
-    0 0.075em #0d5291,
-    0 0.104em #030c2c,
-    0 0.12em 0.22em var(--rim);
+    0 0.03em white,
+    0 0.059em var(--rim),
+    0 0.091em #102056,
+    0 0.112em #020f28,
+    0 0.14em 0.21em var(--rim);
 }
 .judge-add > span::after,
 .judge-value > span::after {
@@ -184,48 +181,31 @@
   color: transparent;
   text-shadow: none;
 }
-#judgeView[data-step="amount"] .judge-hits {
-  top: 21.95cqw;
-  left: 2.8cqw;
-  translate: none;
-  gap: 0.93cqw;
-  & i {
-    width: 12.74cqw;
-    height: 5.54cqw;
-    border-radius: 0.37cqw;
-    font:
-      900 3.56cqw/5.04cqw Arial,
-      sans-serif;
-    background: #000d2cbf;
-    border-color: #70a4d3;
-  }
-  & .lit {
-    color: #002763;
-    background: linear-gradient(#ddfaff 14%, #7addee);
-    border-color: #fff;
-    box-shadow: 0 0 0.76cqw #19dcff;
-  }
-  & .latest {
-    background: linear-gradient(white, #ffda4c);
-    color: #5c280f;
-    box-shadow: 0 0 1cqw #ffcd33;
-  }
+/* The travelling digits carry the only copy of the new gain. The pale
+   comet tails and concentric bevels stay behind the face of the number. */
+.judge-add > span {
+  --shine: #ffffe9;
+  --coin: #ffd566;
+  --rim: #c55c0b;
+  isolation: isolate;
+  transform: rotate(-4deg);
+}
+.judge-add > span::before {
+  content: "";
+  position: absolute;
+  inset: 2% -23%;
+  z-index: -1;
+  background:
+    linear-gradient(94deg, transparent, var(--shine), transparent) center 76% /
+      100% 0.18cqw no-repeat,
+    linear-gradient(94deg, transparent, var(--coin), transparent) center 79% /
+      92% 0.36cqw no-repeat,
+    radial-gradient(ellipse at 50% 55%, #e98316a3, transparent 65%);
 }
 #judgeView[data-step="result"][data-kind="blue"] {
   --shine: #fffdbb;
   --coin: #ffc750;
   --rim: #b35605;
-  --gain: 10.6cqw;
-  & .judge-medals {
-    left: 18.7cqw;
-    top: 10.2cqw;
-    font-size: min(16.4cqw, calc(48cqw / var(--digits)));
-    line-height: 17.8cqw;
-  }
-  & .judge-add {
-    top: 11.75cqw;
-    left: 48.45cqw;
-  }
   & .judge-cue {
     top: 28.25cqw;
     width: 58cqw;
@@ -234,140 +214,116 @@
     color: #fff5bd;
     border-block: 0.32cqw solid var(--coin);
   }
+  & .judge-medals[data-collecting] ~ .judge-cue {
+    visibility: hidden;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm]) #judgeView[data-motion][data-accent] {
     & .cut-solo img {
       transition: scale 380ms cubic-bezier(0.12, 0.78, 0.26, 1);
     }
-    & .judge-add > span {
-      animation: blue-punch 260ms cubic-bezier(0.19, 0.7, 0.3, 1) both;
-    }
-    & .judge-add > span::before {
-      /* Carry just the glint from the gain into the credited total.
-         A second flying number could be read as another increment. */
-      content: "";
-      position: absolute;
-      top: 20%;
-      left: 28%;
-      width: 11.2cqw;
-      height: 6.2cqw;
-      transform-origin: 18% 50%;
-      background:
-        radial-gradient(
-          ellipse 0.55cqw 3cqw at 18% 50%,
-          white 10%,
-          transparent
-        ),
-        radial-gradient(
-          ellipse 4.6cqw 0.62cqw at 19% 50%,
-          white,
-          var(--shine) 24%,
-          transparent
-        ),
-        radial-gradient(
-          closest-side at 18% 50%,
-          white,
-          var(--coin) 38%,
-          transparent
-        ),
-        linear-gradient(
-            95deg,
-            transparent 8%,
-            var(--shine) 18%,
-            var(--coin) 31%,
-            transparent
-          )
-          center / 100% 6% no-repeat;
-      filter: drop-shadow(0 0 0.41cqw var(--rim));
-      animation: blue-collect 275ms 138ms cubic-bezier(0.3, 0.05, 0.76, 0.8)
-        both;
+    & .judge-medals[data-collecting] + .judge-add > span {
+      animation: blue-collect var(--travel) linear both;
     }
     & .judge-add i {
       position: absolute;
-      inset: -14% -10%;
+      inset: 14% -9%;
       z-index: -1;
       opacity: 0;
+      transform-origin: right center;
       border-radius: 50%;
-      border: 0.46cqw solid var(--shine);
-      box-shadow:
-        0 0 0.85cqw var(--coin),
-        inset 0 0 0.85cqw var(--coin);
-      animation: blue-impact 368ms cubic-bezier(0.22, 0.7, 0.34, 1);
+      background:
+        linear-gradient(90deg, transparent, white, var(--coin), transparent)
+          left 48% / 95% 0.32cqw no-repeat,
+        linear-gradient(90deg, transparent, var(--coin), transparent) center
+          61% / 97% 0.16cqw no-repeat,
+        radial-gradient(ellipse, #ffd56fa6, transparent 67%);
+      filter: drop-shadow(0 0 0.4cqw var(--rim));
+      animation: blue-trail var(--travel) linear both;
     }
-    &:not([data-accent="light"]) .judge-add i::before {
+    & .judge-medals[data-credited] .judge-value > span {
+      animation: blue-credit 260ms ease-out;
+    }
+    & .judge-medals[data-credited] .judge-value::before {
       content: "";
       position: absolute;
-      inset: -13%;
-      background: repeating-conic-gradient(
-        from 3deg,
-        var(--shine) 0deg 1.1deg,
-        transparent 1.3deg 15deg
-      );
-      mask-image: radial-gradient(
-        ellipse closest-side,
-        transparent 80%,
-        #000 81% 93%,
-        transparent
-      );
+      inset: 0 -4.6cqw;
+      z-index: -1;
+      background:
+        radial-gradient(
+          ellipse 56% 2.5% at 50% 48%,
+          white,
+          var(--shine) 30%,
+          transparent
+        ),
+        radial-gradient(ellipse at 50% 48%, var(--coin) 16%, transparent 70%);
+      animation: blue-catch 260ms ease-out both;
     }
-    & .judge-value > span {
-      animation: blue-credit 230ms 324ms ease-out;
+    &[data-step="result"] .judge-medals[data-credited] ~ .judge-cue {
+      animation: blue-finish 260ms ease-out;
     }
-    &[data-step="result"] .judge-cue {
-      animation: blue-finish 370ms ease-out;
-    }
-  }
-}
-@keyframes blue-punch {
-  from {
-    transform: translate(3.5cqw, 1.1cqw) scale(0.63) rotate(9deg);
-  }
-  48% {
-    transform: translateY(-0.45cqw) scale(var(--burst)) rotate(-2deg);
-  }
-  78% {
-    transform: scale(0.96);
   }
 }
 @keyframes blue-collect {
   from {
-    opacity: 0;
-    transform: scale(0.25);
+    transform: translate(1.55cqw, 0.8cqw) rotate(3deg) scale(0.74);
   }
-  27% {
+  16% {
+    transform: translateY(-0.3cqw) rotate(-5deg) scale(var(--burst));
+  }
+  31%,
+  54% {
+    transform: rotate(-4deg);
+  }
+  70% {
+    transform: translate(-3.9cqw, -2.3cqw) rotate(-2deg) scale(0.95);
+  }
+  85% {
     opacity: 1;
-    transform: translate(-5.7cqw, -3.5cqw) scale(0.92) rotate(16deg);
-  }
-  60% {
-    transform: translate(-15.7cqw, -5.7cqw) scale(1.26, 0.84) rotate(2deg);
-  }
-  88% {
-    opacity: 0.95;
-    transform: translate(-22.8cqw, -4.5cqw) rotate(-6deg);
+    transform: translate(-13.8cqw, -2.8cqw) rotate(5deg) scale(0.67);
   }
   to {
     opacity: 0;
-    transform: translate(-25.5cqw, -2.4cqw) scale(0.3);
+    transform: translate(-29.9cqw, 0) rotate(9deg) scale(0.09);
+  }
+}
+@keyframes blue-trail {
+  from,
+  53% {
+    opacity: 0;
+    transform: scaleX(0.1);
+  }
+  72% {
+    opacity: 0.85;
+    transform: translateX(2.4cqw) scaleX(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(17cqw) scaleX(1.4);
   }
 }
 @keyframes blue-credit {
-  35% {
-    scale: 1.085;
-    filter: brightness(1.22) drop-shadow(0 0 0.5cqw var(--coin));
+  from {
+    transform: scale(0.96);
+    filter: brightness(1.24) drop-shadow(0 0 0.8cqw var(--coin));
+  }
+  29% {
+    transform: scale(1.075);
+    filter: brightness(1.17) drop-shadow(0 0 0.52cqw var(--coin));
   }
 }
-@keyframes blue-impact {
+@keyframes blue-catch {
   from {
-    opacity: 0;
-    transform: scale(0.43);
+    opacity: 0.9;
+    transform: scale(0.4);
   }
-  20% {
-    opacity: 0.82;
+  25% {
+    opacity: 0.8;
   }
   to {
     opacity: 0;
-    transform: scale(var(--burst));
+    transform: scale(1.24, 0.77);
   }
 }
 @keyframes blue-finish {

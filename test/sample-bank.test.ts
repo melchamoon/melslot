@@ -25,6 +25,7 @@ const packed = await readFile(
 );
 const bytes = Uint8Array.from(packed).buffer;
 const checksums = {
+  blueGain: "1b3e842bc16c47bdbd64b4f32780f245b41f581fd16aaaa73e9e4bc85f8400ba",
   bell: "34a8190e63efecd0d1193f80af3f2526be26c8bc9fc108703e8238508c931224",
   melon: "63a7f262e1e3c6c95c9c6b9913ac8f73e41ce4510e8d71484131f8e0f8db7865",
   cherry: "b7745625512292576271edbf4962351bc75981ed5c28698fea45565021a3b4c2",
@@ -86,9 +87,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ21音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ22音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 21);
+  assert.equal(bank.size, 22);
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
     const entry = bank.get(key)!;
@@ -213,9 +214,9 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
   assert.equal(allowed("src/audio.ts"), true);
   const raw = await readFile("assets/source/README.md", "utf8");
   const rows = [...raw.matchAll(/^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|/gm)];
-  assert.equal(rows.length, 32);
-  assert.equal(new Set(rows.map((row) => row[1])).size, 32);
-  assert.equal(new Set(rows.map((row) => row[2])).size, 32);
+  assert.equal(rows.length, 33);
+  assert.equal(new Set(rows.map((row) => row[1])).size, 33);
+  assert.equal(new Set(rows.map((row) => row[2])).size, 33);
   const local: string[] = [];
   const bgm = new Set([...Object.values(loopInputs), bonusInput]);
   const se = new Set(cues.map((cue) => sampleInputs[cue][0]));
@@ -267,10 +268,10 @@ await test("セッション目は左右の早い方の明瞭な音から1msだ�
   assert.equal(attackOffset("session", audio), 0);
 });
 
-await test("入賞3種と練習の青緑赤はモノラルの弱い立ち上がりも残し、他の音の頭は変えない", () => {
+await test("青7の上乗せ、入賞3種と練習の青緑赤はモノラルの弱い立ち上がりも残し、他の音の頭は変えない", () => {
   assert.deepEqual(
     rewardCues.map((id) => bank.get(id)?.level),
-    [0.22, 0.17, 0.3, 0.2, 0.21, 0.14],
+    [0.22, 0.17, 0.3, 0.2, 0.21, 0.14, 0.23],
   );
   for (const sampleRate of [22050, 44100, 48000]) {
     const data = new Float32Array(sampleRate / 5);
@@ -310,7 +311,7 @@ await test("入賞3種と練習の青緑赤はモノラルの弱い立ち上が�
   }
 });
 
-await test("初回入力の前に停止音を同期で引き渡し、他20音の解凍とデコード完了には依存しない", async () => {
+await test("初回入力の前に停止音を同期で引き渡し、他21音の解凍とデコード完了には依存しない", async () => {
   const observed: string[] = [];
   let calls = 0;
   const task = readBank(
@@ -325,7 +326,7 @@ await test("初回入力の前に停止音を同期で引き渡し、他20音の
   assert.deepEqual(observed, ["reelStop"]);
   assert.equal(calls, 0);
   await task;
-  assert.equal(calls, 20);
+  assert.equal(calls, 21);
   assert.deepEqual(observed, [
     "reelStop",
     ...cues.filter((key) => key !== "reelStop"),
@@ -353,7 +354,7 @@ await test("同期停止音の形式・長さ・音量が不正なバンクは�
   }
 });
 
-await test("実際の21音を再パックしても先行停止音と残り20音の並びと波形を保つ", async () => {
+await test("実際の22音を再パックしても先行停止音と残り21音の並びと波形を保つ", async () => {
   const header = Buffer.from(bank.get("jackpot")!.buffer.subarray(0, 44));
   const pcm = bank.get("reelStop")!.buffer;
   header.writeUInt32LE(pcm.length + 36, 4);

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { travelMs } from "../src/blue-collect.ts";
 import { tracks } from "../src/tracks.ts";
 import { parts } from "../src/zone-score.ts";
 import { bonusBpm } from "../src/bonus-track.ts";
@@ -578,13 +579,15 @@ for (const route of ["scene", "manual", "auto"] as const) {
       await page.clock.runFor(lightSpan);
       await spin(page);
       await finish(page);
+      await page.clock.runFor(travelMs);
       await expect(page.locator(".judge-value")).toHaveText("400");
       expect(await events()).toEqual([
         "jackpot",
         "rise",
         "mechanism",
         "jackpotHit",
-        ...Array.from({ length: 4 }, () => "skillUp"),
+        ...Array.from({ length: 4 }, () => "blueGain"),
+        "hotCut",
       ]);
     },
   );

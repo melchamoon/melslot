@@ -28,3 +28,33 @@ export function blueGains(
     evidence.push({ kind: "blue-add", time, step, added, value });
   };
 }
+
+// Run in the silent browser. Intermediate flights can arrive too, so
+// listen to the final counter only, never a clone in a scene transition.
+export function observeBlueCredit() {
+  const marks: Evidence[] = [];
+  const medals = document.querySelector<HTMLElement>(
+    "#judgeView .judge-medals",
+  )!;
+  const observer = new MutationObserver(() => {
+    if (
+      !medals.matches(
+        '#judgeView[data-step="result"][data-kind="blue"]:not([hidden]) .judge-medals[data-credited]',
+      )
+    )
+      return;
+    const time = (performance.timeOrigin + performance.now()) / 1000;
+    const value = Number(
+      medals.querySelector(".judge-value")!.textContent?.replaceAll(",", ""),
+    );
+    marks.push({ kind: "blue-total", time, value });
+  });
+  observer.observe(medals, {
+    attributes: true,
+    attributeFilter: ["data-credited"],
+  });
+  return () => {
+    observer.disconnect();
+    return marks;
+  };
+}

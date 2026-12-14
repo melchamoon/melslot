@@ -5,6 +5,7 @@ import {
   reverseMoves,
   sevenMoves,
   sevenClock,
+  sevenHold,
   type Reveal,
 } from "./reveal-timing.ts";
 import { winningRows } from "./engine/reels.ts";
@@ -12,7 +13,12 @@ import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
 import { makeStrip } from "./reel-view.ts";
 import { clearLightGuide } from "./light-guide.ts";
-import { flowerAccent, guideClock, guideTone } from "./guide-timing.ts";
+import {
+  flowerAccent,
+  guideClock,
+  guideTone,
+  reelClock,
+} from "./guide-timing.ts";
 
 // The wager is already saved. Only the last beat unlocks the physical
 // reels. A replacement save cancels the old sequence without resuming it.
@@ -26,6 +32,7 @@ export function reelReveal(
   const wheel = $("reels");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let clock: ReturnType<typeof guideClock> | undefined;
+  let still: ReturnType<typeof reelClock> | undefined;
   const moves: Animation[] = [];
   function clearMoves() {
     while (moves.length) moves.pop()?.cancel();
@@ -45,7 +52,13 @@ export function reelReveal(
     frame.classList.remove("flash");
     wheel.removeAttribute("aria-busy");
   }
+  function clearStill() {
+    still?.cancel();
+    still = undefined;
+    delete frame.dataset.blueStill;
+  }
   function cancel() {
+    clearStill();
     if (!clock) return;
     stopSample("reveal");
     stopSample("rise");
@@ -54,6 +67,7 @@ export function reelReveal(
     reset();
   }
   function pause(hidden: boolean) {
+    still?.pause(hidden);
     if (!clock || clock.paused === hidden) return;
     clock.pause(hidden);
     frame.toggleAttribute("data-reveal-paused", hidden);
@@ -181,8 +195,17 @@ export function reelReveal(
     );
     animateStrips(from, plan);
   }
+  // Reduced motion skips the reverse spin. Give the live decision a quiet
+  // rim for the usual time, without locking input or lighting a restored card.
+  function stillSeven(kind: JudgeKind, effects: boolean) {
+    playSevenLanding();
+    if (kind !== "blue" || !motion.matches || !effects) return;
+    frame.toggleAttribute("data-blue-still", true);
+    still = reelClock(performance.now(), [[sevenHold, clearStill]]);
+  }
   // Only a landing or a restored result may light the static payline.
   function showSeven(kind?: JudgeKind) {
+    if (still && kind !== "blue") clearStill();
     if (kind && frame.dataset.reveal !== "align") frame.dataset.seven = kind;
     else delete frame.dataset.seven;
   }
@@ -205,6 +228,7 @@ export function reelReveal(
     },
     start,
     seven,
+    stillSeven,
     showSeven,
     cancel,
     pause,

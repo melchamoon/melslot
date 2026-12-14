@@ -73,14 +73,15 @@ for (const [edition, path] of [
           await expect(notices).toContainText(track + " " + url);
         }
       }
-      await expect(panel).toContainText("melchamoon/melzon");
+      await expect(panel).not.toContainText(/melzon/i);
+      await expect(panel.locator('a[href*="melzon" i]')).toHaveCount(0);
       const font = panel.getByRole("link", { name: /Dela Gothic One/ });
       await expect(font).toContainText(
         "Copyright 2020 The Dela Gothic Project Authors",
       );
       await expect(font).toContainText("SIL Open Font License 1.1");
       const links = panel.getByRole("link");
-      await expect(links).toHaveCount(music.length + 3);
+      await expect(links).toHaveCount(music.length + 2);
       await expect(panel).not.toContainText("ジングル#24");
       if (standalone)
         await expect(page.locator("#notices")).not.toContainText("jingle-24");

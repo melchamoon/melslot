@@ -155,9 +155,6 @@
   transform: skewX(-18deg);
   box-shadow: inset 0 0 1cqw black;
 }
-#judgeView[data-stops] i:nth-child(4) {
-  display: none;
-}
 .judge-hits .lit {
   border-color: #fffdab;
   background: linear-gradient(#fff 8%, #ffd957 67%, #ff9318);

@@ -78,7 +78,7 @@ const lengths = [
   [4, 53, 83],
   [5, 90, 97],
 ] as const;
-await test("全区間で3演目×2〜5Gの当落を保つ。花は入口だけ、残りは1Gだけ消化、結果は1G保持", () => {
+await test("全区間で3演目×2〜5Gの当落を保つ。セッション柄は入口だけ、残りは1Gだけ消化、結果は1G保持", () => {
   for (const [phase, left, upper, resume] of sections)
     for (const won of [true, false])
       for (const [story, hitRank, missRank] of stories)

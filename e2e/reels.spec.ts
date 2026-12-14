@@ -107,7 +107,7 @@ function centers(page: Page) {
     .evaluateAll((els) => els.map((cell) => cell.getAttribute("data-symbol")));
 }
 
-test("CZは次のレバーだけで中段に3つの花。MAX BETと途中の停止入力で進まない", async ({
+test("セッション突入は次のレバーだけで中段にセッション柄が3つ。MAX BETと途中の停止入力で進まない", async ({
   page,
 }, info) => {
   const prior = await prepare(page, "cz", true);
@@ -193,7 +193,8 @@ for (const [flag, color] of [
   ["premium", "red"],
 ]) {
   test(
-    flag + "も逆回転は中段の花1回。虹と導光板の後、本回転中に成功絵で7を表示",
+    flag +
+      "も逆回転で中段にセッション柄が揃うのは1回。虹と導光板の後、本回転中に成功絵で7を表示",
     async ({ page }) => {
       const prior = await prepare(page, flag);
       expect(prior.verdict).toMatchObject({ won: true, kind: flag });

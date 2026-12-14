@@ -114,7 +114,7 @@ test("残りのPUSHは停止ボタン・リール・数字キーで一括受取�
   }
 });
 
-test("直行Wは虹色の花の後に200枚で始まり、オートでそのまま払い出す", async ({
+test("直行Wは虹色の光とセッション柄揃いの後に200枚で始まり、オートでそのまま払い出す", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 360, height: 780 });

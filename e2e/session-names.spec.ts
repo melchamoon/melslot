@@ -99,7 +99,9 @@ test("旧履歴と保存メッセージの表記を更新。320pxのメニュー
   expect(rows).toBe(1);
   await page.click("#openAnalysis");
   await expect(
-    page.locator("#analysis").getByRole("rowheader", { name: "花揃い当選" }),
+    page
+      .locator("#analysis")
+      .getByRole("rowheader", { name: "セッション柄揃い", exact: true }),
   ).toBeVisible();
   const success = page.locator("#analysis table").filter({ hasText: "成功率" });
   for (const name of names)

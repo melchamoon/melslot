@@ -1,0 +1,135 @@
+/* The saved blue payline outlives the flash. Only its live landing can
+   borrow the side reflectors, never a restored result or the next count. */
+.judge-halo {
+  display: none;
+}
+main:has(
+    .frame[data-seven="blue"]:is([data-reveal="seven"], [data-blue-still])
+  ):not(:has(.light-guide)) {
+  & :is(.cabinet-glass, .judge-halo) {
+    --prism:
+      #ff2082, #ff3315, #ffac00, #fff744, #1cff83, #1dfbff, #2e66ff, #ad29ff;
+    --arc: var(--prism), var(--prism), var(--prism), var(--prism), #ff2082;
+  }
+  /* Keep the mirrored chrome cutouts. The last pass fades through to the
+     ruby lenses underneath, including the narrow ends below the buttons. */
+  & .cabinet-glass {
+    mask-image: linear-gradient(
+      transparent,
+      black 3cqw,
+      black 96%,
+      transparent
+    );
+  }
+  & .cabinet-glass > i {
+    opacity: 0.84;
+    background:
+      linear-gradient(
+        90deg,
+        #080820 1%,
+        #f5ffff 8%,
+        #1f2b4c 13%,
+        #04123277 17%,
+        transparent 26%,
+        #ffffff4d 43%,
+        #fffefacc 48%,
+        transparent 56%,
+        #030a1d69 78%,
+        #bcc6df 88%,
+        #15132b
+      ),
+      repeating-linear-gradient(
+        161deg,
+        #050f384d 0 0.21cqw,
+        #ffffff80 0.3cqw,
+        transparent 0.44cqw 1.9cqw
+      ),
+      linear-gradient(
+          transparent 39%,
+          #efffff7d 48%,
+          #fff 51%,
+          #ffffff44 55%,
+          transparent 65%
+        )
+        0 0 / 100% 42cqw,
+      linear-gradient(var(--prism), #ff2082) 0 0 / 100% 91cqw;
+    animation: var(--prism-rail, none);
+  }
+  & #judgeView[data-kind="blue"][data-step="seven"] > .judge-halo {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    filter: drop-shadow(0 0 0.7cqw #62dfffcc);
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.85;
+      padding: 1.24cqw;
+      box-shadow:
+        inset 0 0 0 0.18cqw #fffeed,
+        inset 0 0 0 0.33cqw #0a114c66;
+      background:
+        linear-gradient(
+            121deg,
+            transparent 40%,
+            #fff8 48%,
+            white 51%,
+            #fff5 54%,
+            transparent 62%
+          )
+          0 0 / 33% 100%,
+        linear-gradient(113deg, var(--arc)) 0 0 / 400% 100%;
+      mask:
+        linear-gradient(white 0 0) content-box,
+        linear-gradient(white 0 0);
+      mask-composite: exclude;
+      animation: var(--prism-frame, none);
+      /* Without a subtractive mask an opaque gradient would hide the art. */
+      @supports not (mask-composite: exclude) {
+        mask: none;
+        background: none;
+        padding: 0;
+        border: 1.24cqw solid;
+        border-image: linear-gradient(113deg, var(--prism)) 1;
+      }
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]):has(
+      .frame.flash[data-reveal="seven"][data-seven="blue"]
+    ) {
+    --prism-pass: 2500ms linear both var(--glass-clock, running);
+    --prism-rail: judge-prism-rail var(--prism-pass);
+    --prism-frame: judge-prism-frame var(--prism-pass);
+  }
+}
+@keyframes judge-prism-rail {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    background-position:
+      0 0,
+      0 0,
+      0 -420cqw,
+      0 -273cqw;
+  }
+}
+@keyframes judge-prism-frame {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    background-position:
+      300% 0,
+      100% 0;
+  }
+}

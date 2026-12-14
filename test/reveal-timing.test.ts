@@ -16,7 +16,7 @@ function travel(frame: { transform: string }) {
   return Math.round(((-Number(m[1]) * 3) / 100) * 1000) / 1000;
 }
 
-await test("逆回転は当選音の2秒で全3本を中段の花へ。全60起点で4.5周以上、先に止まらない", () => {
+await test("逆回転は当選音の2秒で全3本を中段のセッション柄へ。全60起点で4.5周以上、先に止まらない", () => {
   for (let origin = 0; origin < stopCount; origin++) {
     const from = [origin, (origin + 1) % stopCount, (origin + 4) % stopCount];
     const bonus = reverseMoves(from, "bonus");

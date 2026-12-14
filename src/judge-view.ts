@@ -1,4 +1,6 @@
-import { element } from "./dom.ts";
+import { canPlayBlueResult, playBlueResult } from "./audio.ts";
+import { $, element } from "./dom.ts";
+import { blueCounter, travelMs } from "./blue-collect.ts";
 import type { GameState } from "./engine/types.ts";
 import { showJudgeArt } from "./judge-art.ts";
 import { judgeFrame, type JudgeFrame } from "./judge-frame.ts";
@@ -13,6 +15,7 @@ layer.id = "judgeView";
 layer.hidden = true;
 layer.innerHTML = `
   ${stage}
+  <div class="judge-halo" aria-hidden="true"></div>
   <div class="judge-sweep" aria-hidden="true"></div>
   <div class="judge-shots" aria-hidden="true" hidden></div>
   <div class="judge-lights" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -20,11 +23,11 @@ layer.innerHTML = `
     <span class="judge-badge"></span>
     <div class="judge-sevens"></div>
     <b class="judge-title"></b>
-    <span class="judge-medals">
+    <span class="judge-medals" role="img">
       <em><span>合</span><span>計</span></em><strong class="judge-value"></strong><small>枚</small>
     </span>
-    <span class="judge-add"></span>
-    <div class="judge-hits"><i></i><i></i><i></i><i></i></div>
+    <span class="judge-add" aria-hidden="true"></span>
+    <div class="judge-hits" aria-hidden="true"><i></i><i></i><i></i></div>
     <span class="judge-cue"></span>
   </div>`;
 element(".lcd").append(layer);
@@ -33,6 +36,7 @@ const badge = element(".judge-badge", layer);
 const title = element(".judge-title", layer);
 const cue = element(".judge-cue", layer);
 const sevens = element(".judge-sevens", layer);
+const score = element(".judge-score", layer);
 const medals = element(".judge-medals", layer);
 const value = element(".judge-value", layer);
 const addition = element(".judge-add", layer);
@@ -51,17 +55,11 @@ function drawSevens(frame: JudgeFrame) {
   }
 }
 
-function drawSteps({ stops, hits: gains }: JudgeFrame) {
-  hits.hidden = stops == null && !gains;
-  hits.setAttribute("aria-hidden", String(!gains));
+function drawSteps({ stops }: JudgeFrame) {
+  hits.hidden = stops == null;
   [...hits.children].forEach((lamp, index) => {
-    const gain = gains?.[index];
-    lamp.textContent = gain ? "＋" + gain : "";
-    lamp.classList.toggle("lit", gain != null || index < (stops ?? 0));
-    lamp.classList.toggle(
-      "latest",
-      index === (gains?.length ?? stops ?? 0) - 1,
-    );
+    lamp.classList.toggle("lit", index < (stops ?? 0));
+    lamp.classList.toggle("latest", index === (stops ?? 0) - 1);
   });
 }
 
@@ -73,7 +71,26 @@ function numerals(target: HTMLElement, text: string) {
   target.replaceChildren(face);
 }
 
-function drawBlue(frame?: JudgeFrame) {
+const panel = $("panel");
+addition.style.setProperty("--travel", travelMs + "ms");
+const counter = blueCounter(({ total, gain, phase }) => {
+  const text = total?.toLocaleString("ja-JP") ?? "";
+  const flying = phase === "flight";
+  medals.hidden = total == null;
+  medals.toggleAttribute("data-collecting", flying);
+  medals.toggleAttribute("data-credited", phase === "arrival");
+  medals.style.setProperty("--digits", String(Math.max(3, text.length)));
+  if (value.textContent !== text) numerals(value, text);
+  addition.hidden = !gain;
+  numerals(addition, gain ? "＋" + gain : "");
+  score.setAttribute("aria-busy", String(flying));
+});
+
+function drawBlue(
+  frame: JudgeFrame | undefined,
+  local: boolean,
+  fresh: boolean,
+) {
   const beat = blueBeat(frame);
   if (beat) {
     layer.dataset.accent = beat.accent;
@@ -82,19 +99,32 @@ function drawBlue(frame?: JudgeFrame) {
     delete layer.dataset.accent;
     delete layer.dataset.beat;
   }
-  const total = frame?.value?.toLocaleString("ja-JP") ?? "";
-  medals.hidden = !total;
-  addition.hidden = !beat;
-  addition.setAttribute("aria-hidden", String(!!frame?.hits));
-  medals.style.setProperty("--digits", String(Math.max(3, total.length)));
-  numerals(value, total);
-  numerals(addition, beat ? "＋" + beat.amount : "");
+  const total = frame?.value;
+  const gain =
+    local && !document.hidden && !panel.open ? beat?.amount : undefined;
+  const spoken = gain ? gain + "枚上乗せ、" : "";
+  if (total != null)
+    medals.setAttribute("aria-label", spoken + "合計" + total + "枚");
+  else medals.removeAttribute("aria-label");
+  const result = frame?.step === "result" && gain && canPlayBlueResult();
+  counter.show(total, gain, fresh, result ? playBlueResult : undefined);
 }
 
 let previous = "";
 let game: GameState | undefined;
 let previousOrder: number[] = [];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+function settleBlue() {
+  counter.settle();
+  // Restoring a media query must not re-run the previous number's glint.
+  medals.removeAttribute("data-credited");
+}
+reduced.addEventListener("change", settleBlue);
+document.addEventListener("visibilitychange", settleBlue);
+panel.addEventListener("toggle", () => {
+  if (panel.open) settleBlue();
+});
+
 export function showJudge(s: GameState, turning: boolean) {
   const landed = !!document.querySelector('.frame[data-reveal="seven"]');
   const frame = judgeFrame(s, turning, landed);
@@ -104,16 +134,31 @@ export function showJudge(s: GameState, turning: boolean) {
     local &&
     !document.hidden &&
     !reduced.matches &&
-    !layer.closest("[data-calm]");
+    !panel.open &&
+    !layer.closest("[data-calm], [inert]");
   game = s;
-  if (!fresh) layer.removeAttribute("data-motion");
+  if (medals.hasAttribute("data-collecting")) {
+    if (!canPlayBlueResult()) counter.mute();
+    if (
+      local &&
+      !frame &&
+      s.spin &&
+      s.mode === "bonus" &&
+      s.bonusType === "blue"
+    )
+      counter.pay();
+  }
+  if (!fresh) {
+    layer.removeAttribute("data-motion");
+    settleBlue();
+  }
   if (local && key === previous) return !!frame;
   layer.toggleAttribute("data-motion", !!frame && fresh);
   previous = key;
   layer.hidden = !frame;
   judgeShots(shots, frame);
   showJudgeArt(layer, frame);
-  drawBlue(frame);
+  drawBlue(frame, local, fresh);
   const order = s.spin?.stopped ?? [];
   const lamp = judgeLamp(frame, order, local ? previousOrder : []);
   previousOrder = frame ? [...order] : [];

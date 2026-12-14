@@ -249,7 +249,9 @@ for (const [view, label] of [
   ["reduce", "動きの抑制"],
 ]) {
   const guide = view === "normal" || view === "major";
-  const step = guide ? "逆回転の開始から2秒で花が揃う" : "導光板を挟まず本回転";
+  const step = guide
+    ? "逆回転の開始から2秒でセッション柄が揃う"
+    : "導光板を挟まず本回転";
   test(
     "セッション成功の" + label + "時はレバーで大当り音が一度だけ鳴り、" + step,
     async ({ page }) => {

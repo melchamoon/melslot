@@ -34,6 +34,29 @@ await test("配当表の小役8例は実際の第3停止後と全9マス・払�
   }
 });
 
+await test("弱・強セッション目は右のセッション柄を含む小役。逆回転の3個揃いと区別する", () => {
+  const examples = payoutExamples.filter(
+    ({ key }) => key === "chance" || key === "strong",
+  );
+  assert.deepEqual(
+    examples.map(({ name, amount, hint }) => [name, amount, hint]),
+    [
+      ["弱セッション目", "1枚", "中段にリプレイ2つとセッション柄"],
+      [
+        "強セッション目",
+        "1枚",
+        "上段にリプレイ2つとセッション柄、左下にチェリー",
+      ],
+    ],
+  );
+  for (const entry of examples)
+    assert.equal(
+      payoutCells(entry).filter(({ lit, symbol }) => lit && symbol === 7)
+        .length,
+      1,
+    );
+});
+
 await test("7の見本4例は種類を決める無賭けレバーの停止位置と同じ。上位の青も配当は共通", () => {
   const entries = payoutExamples.filter((e) => e.bonus);
   assert.equal(entries.length, 4);

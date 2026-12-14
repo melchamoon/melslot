@@ -44,6 +44,7 @@ await test("先バレ・一発告知・セッションは汎用の2音にも置�
     "skillUp",
     "fullCombo",
     "excellent",
+    "blueGain",
   ])
     assert.deepEqual(chimeNotes(id), []);
   assert.deepEqual(chimeNotes("on"), [660, 880]);

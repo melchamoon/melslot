@@ -1,31 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 96">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="288" viewBox="0 0 512 288"
+     fill="none" stroke-linecap="round" stroke-linejoin="round">
   <defs>
-    <linearGradient id="petal" x2="0" y2="1">
-      <stop stop-color="#ffdeff"/>
-      <stop offset=".28" stop-color="#ff4bb3"/>
-      <stop offset=".56" stop-color="#f70070"/>
-      <stop offset="1" stop-color="#980254"/>
-    </linearGradient>
-    <linearGradient id="gold" x2="0" y2="1">
-      <stop stop-color="#fff9c1"/>
-      <stop offset=".38" stop-color="#ffb20f"/>
-      <stop offset=".57" stop-color="#fff19a"/>
-      <stop offset="1" stop-color="#d35b0c"/>
-    </linearGradient>
-    <g id="wing" stroke-linejoin="round">
-      <path d="M75 80Q32 90 17 57L32 63Q9 49 3 16L24 33L21 15Q56 29 75 80Z" fill="url(#gold)" stroke="#79234e" stroke-width="4"/>
-      <path d="M67 75Q42 40 29 35L48 62L14 34Q27 62 67 75Z" fill="#ec0078"/>
-      <path d="M47 22Q55 11 49 7Q71 9 75 34L76 66Q27 61 27 20Q41 21 47 30Z" fill="url(#petal)" stroke="#8a0751" stroke-width="4"/>
-      <path d="M37 30L67 53L56 16Q70 29 72 60Q52 54 37 30Z" fill="#ff9cd9"/>
-      <path d="M72 54Q39 40 26 64Q44 61 40 82Q62 82 76 64Z" fill="url(#petal)" stroke="#9a0147" stroke-width="4"/>
-      <path d="M43 60L70 54L47 72Z" fill="#ffe3ee"/>
+    <g id="neon">
+      <g id="guitar" transform="translate(117 176) rotate(-27)">
+        <path d="M86 -23
+                 C81 -41 99 -51 126 -54
+                 C144 -56 141 -74 126 -80
+                 C85 -96 68 -72 40 -67
+                 C19 -63 6 -78 -23 -80
+                 C-72 -85 -97 -54 -94 2
+                 C-90 58 -60 85 -21 80
+                 C14 77 28 53 47 54
+                 C74 55 88 78 113 64
+                 C128 56 123 45 113 43
+                 C101 41 89 35 93 22
+                 L220 20 C235 20 243 30 258 28
+                 L304 16 C326 9 321 -18 304 -20
+                 L251 -26 Q234 -27 222 -19 Z"/>
+        <path d="M-36 -32 V32 M21 -25 V25 M69 -23 V23"/>
+        <path d="M235 -22 V-35 M260 -24 V-35 M285 -21 V-30"/>
+      </g>
+      <path id="snare" d="M281 169 V229 C281 278 484 278 484 229 V169
+               M349 136 C308 140 281 153 281 169
+               C281 215 484 215 484 169
+               C484 153 457 140 424 136"/>
+      <path d="M320 201 V252 M382 205 V264 M445 200 V252"/>
+      <path id="sticks" d="M341 167 L484 52 M354 112 L424 167"/>
+    </g>
+    <g id="detail">
+      <g transform="translate(117 176) rotate(-27)">
+        <path d="M-35 0 H293 M130 -20 V20 M192 -19 V19"/>
+        <path d="M-65 -20 Q-51 -64 -16 -49"/>
+        <circle cx="3" cy="48" r="4"/>
+      </g>
+      <path d="M73 23 Q76 43 92 47 Q76 49 73 71 Q71 49 54 47 Q71 43 73 23 Z"/>
     </g>
   </defs>
-  <g transform="translate(7.8 4.8) scale(.9)">
-    <use href="#wing"/>
-    <use href="#wing" transform="translate(156) scale(-1 1)"/>
-    <path d="M78 4Q87 22 101 32L94 64L78 92L62 64L55 32Q69 22 78 4Z" fill="url(#petal)" stroke="#810057" stroke-width="4"/>
-    <path d="M78 20L85 42L107 49L85 57L78 81L71 57L49 49L71 42Z" fill="url(#gold)" stroke="#9e1754" stroke-width="3"/>
-    <path d="M78 34L82 46L94 49L82 53L78 66L74 53L62 49L74 46Z" fill="white"/>
-  </g>
+  <!-- A translucent spill, rose edge, pink tube and fine core share the same centre lines. -->
+  <use xlink:href="#neon" stroke="#ff248f" stroke-width="32" opacity=".09"/>
+  <use xlink:href="#neon" stroke="#ff248f" stroke-width="25" opacity=".19"/>
+  <use xlink:href="#neon" stroke="#8e0551" stroke-width="20"/>
+  <use xlink:href="#detail" stroke="#9b004b" stroke-width="12"/>
+  <use xlink:href="#neon" stroke="#ff168b" stroke-width="15"/>
+  <use xlink:href="#detail" stroke="#ff419f" stroke-width="8.5"/>
+  <use xlink:href="#neon" stroke="#ff66b9" stroke-width="8.4"/>
+  <use xlink:href="#neon" stroke="#fff0f9" stroke-width="4.3"/>
+  <use xlink:href="#detail" stroke="#ffe7f4" stroke-width="3.2"/>
 </svg>

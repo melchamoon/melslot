@@ -71,7 +71,7 @@ export async function rehearse(
   assert.deepEqual(
     effects,
     expected.map(({ time }) => ({
-      key: "skillUp",
+      key: "blueGain",
       time,
       trigger: "blue-add",
     })),
