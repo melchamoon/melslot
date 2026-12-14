@@ -263,8 +263,8 @@ export function chart(track: Track, part: Instrument, course: number) {
   }
   return list.sort((a, b) => a.tick - b.tick || a.lane - b.lane);
 }
-export const windowMs = 132;
-export function judgement(delta: number) {
+const windowMs = 132;
+function judgement(delta: number) {
   const error = Math.abs(delta);
   return error <= 42
     ? "perfect"
@@ -274,7 +274,7 @@ export function judgement(delta: number) {
         ? "good"
         : "miss";
 }
-export function emptyScore() {
+function emptyScore() {
   return {
     perfect: 0,
     great: 0,
@@ -286,7 +286,7 @@ export function emptyScore() {
     late: 0,
   };
 }
-export interface Note {
+interface Note {
   lane: number;
   ms: number;
   tick: number;

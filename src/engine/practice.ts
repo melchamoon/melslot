@@ -87,7 +87,7 @@ function retrying(cue: Cue) {
 function clearsThisSong(cue: Cue) {
   return !!cue.prize && !retrying(cue);
 }
-export function challengeTrack(win: boolean, r: number): Cue["track"] {
+function challengeTrack(win: boolean, r: number): Cue["track"] {
   if (win) return r < 0.16 ? "drum" : r < 0.51 ? "guitar" : "duo";
   return r < 0.58 ? "drum" : r < 0.92 ? "guitar" : "duo";
 }

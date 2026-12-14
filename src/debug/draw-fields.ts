@@ -46,7 +46,7 @@ export function categoryOf(flag: string) {
 
 export type Draft = Record<string, string>;
 type Key = string | number;
-export type Choices<T extends Key = Key> = readonly (readonly [T, string])[];
+type Choices<T extends Key = Key> = readonly (readonly [T, string])[];
 interface Field {
   id: string;
   label: string;

@@ -120,7 +120,7 @@ export const encoreSet = {
   },
 } as const satisfies SetList;
 
-export const upperSet = {
+const upperSet = {
   drum: {
     count: [
       ["真っ暗…広すぎるよ。", "そばに来て。拍を出すよ。"],
@@ -175,7 +175,7 @@ export const upperSet = {
   },
 } as const satisfies SetList;
 
-export const upperEncoreSet = {
+const upperEncoreSet = {
   drum: {
     count: [
       ["あれ、客席まで真っ暗…", "私たちの拍、覚えてる？"],

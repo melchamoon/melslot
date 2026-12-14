@@ -113,7 +113,7 @@ export const challengeScores = {
     ],
   },
 };
-export type SongId = keyof typeof challengeScores;
+type SongId = keyof typeof challengeScores;
 export function isSong(id: string): id is SongId {
   return Object.hasOwn(challengeScores, id);
 }

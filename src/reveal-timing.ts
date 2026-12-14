@@ -9,7 +9,7 @@ import { startsDrive } from "./engine/legend.ts";
 import type { BonusNotice, GameState, JudgeKind } from "./engine/types.ts";
 
 export type Reveal = "session" | "bonus" | "chance";
-export const jackpotRise = 2000;
+const jackpotRise = 2000;
 
 // The first paid game, including an upper-session win, can have several
 // story levers at full count. Only the initial accepted lever opens the set.

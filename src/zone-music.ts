@@ -119,7 +119,7 @@ function score() {
 // Download the package once. Decode only the requested section. Keep the
 // two most recent long stereo loops to limit memory use on a small phone.
 const decoded = new Map<Part, Promise<AudioBuffer>>();
-export function loadPart(part: Part) {
+function loadPart(part: Part) {
   let job = decoded.get(part);
   if (job) decoded.delete(part);
   else job = score().then((bank) => readPart(bank.get(part)!));
