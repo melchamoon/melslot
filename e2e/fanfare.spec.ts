@@ -155,8 +155,8 @@ async function playing(page: Page, count: number) {
 // A wagakki win spins the reels backward in color, then lands the session
 // symbols with the rainbow reversal. The opening follows the landing.
 // The reels then wait for the entry card. held is the time the card used.
-// ライブRUSH！ pulses for 2s after it lands, so its card stays longer.
-const title = 3060;
+// ライブRUSH！ card stays 2.2s, longer than the others.
+const title = 2200;
 let held = 0;
 async function entry(page: Page, hold = 0) {
   const lifted = await page.evaluate(() => performance.now());
@@ -230,8 +230,7 @@ for (const [phase, games] of [
         const { stopped, loops } = await heard(page, 1, 1);
         expect(stopped).toEqual([loops[0].frames]);
       }
-      // The next lever still comes before the song, after either card.
-      const [spin, rest] = held > 1580 ? [300, 300] : [800, 1300];
+      const [spin, rest] = [800, 1300];
       await page.clock.runFor(spin);
       await stopReels(page, "1");
       await page.click("#menu");

@@ -29,28 +29,41 @@
   position: absolute;
   inset: 0;
   color: transparent;
-  -webkit-text-stroke: 0.018em #fff7cf;
+  -webkit-text-stroke: 0.022em #fffbe6;
   text-shadow: none;
+  /* Polished metal: a white sky over a hard dark horizon, a bright
+     reflection just under it, two faint diagonal sheens and a glint. */
   background:
     linear-gradient(
         112deg,
         transparent 38%,
-        #fffbe8d0 46%,
+        #fffbe8e0 46%,
         #fff 49% 51%,
-        #fffbe8d0 54%,
+        #fffbe8e0 54%,
         transparent 62%
       ) -100%
       0 / 260% 100% no-repeat,
     linear-gradient(
-      #fffef2 8%,
-      #fff1a3 22%,
-      #ffd23e 38%,
-      #e3940b 49%,
-      #8a4700 51.5%,
-      #c97c05 56%,
-      #ffcf3d 68%,
-      #fff0a0 82%,
-      #d18a0c 94%
+      104deg,
+      transparent 18%,
+      #ffffff59 22% 25%,
+      transparent 29% 58%,
+      #ffffff40 61% 63%,
+      transparent 66%
+    ),
+    linear-gradient(
+      #ffffff 4%,
+      #fffbe0 14%,
+      #ffe27a 27%,
+      #f5b21c 40%,
+      #a85c00 45.5%,
+      #3a1800 48% 51%,
+      #fff0b0 52.5%,
+      #fffbe6 56%,
+      #ffd34a 66%,
+      #d78c08 80%,
+      #8f4d00 90%,
+      #e8a72a 97%
     );
   -webkit-background-clip: text;
   background-clip: text;

@@ -142,8 +142,8 @@ for (const [phase, left, track, sequence] of [
       }
       await page.keyboard.press("1");
       await expect(page.locator(".spinning")).toHaveCount(0);
-      // ライブRUSH！ pulses for 2s after it lands, so its card stays longer.
-      const title = phase === "st" ? 1580 : 3060;
+      // ライブRUSH！ card stays 2.2s, longer than the others.
+      const title = phase === "st" ? 1580 : 2200;
       await page.clock.fastForward(title);
       await expect(opener).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);

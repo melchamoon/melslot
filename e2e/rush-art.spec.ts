@@ -13,12 +13,12 @@ const pull = (page: Page) => page.keyboard.press("Space");
 async function opened(page: Page) {
   if (!(await page.locator("#encoreStart").count())) return;
   await expect(page.locator(".spinning")).toHaveCount(0);
-  // The moving ライブRUSH！ card pulses for 2s more than the others.
+  // The moving ライブRUSH！ card stays 2.2s, longer than the others.
   const card = page.locator("#encoreStart");
   const short =
     (await card.getAttribute("data-phase")) === "st" ||
     (await card.getAttribute("data-still")) !== null;
-  await page.clock.fastForward(short ? 1580 : 3060);
+  await page.clock.fastForward(short ? 1580 : 2200);
   await expect(page.locator(".spinning")).toHaveCount(3);
 }
 async function stop(page: Page) {
