@@ -111,7 +111,7 @@ for (const [points, flag, rate, total, level, marks] of [
         .evaluate((el) => parseFloat(el.style.getPropertyValue("--landing")));
       expect(landing).toBeCloseTo((96 * total) / 1000, 2);
       const lit = await page
-        .locator("#boxes i")
+        .locator("#gifts i")
         .evaluateAll((nodes) =>
           nodes.flatMap((el, i) =>
             el.hasAttribute("data-arrived") ? [String(i)] : [],
@@ -122,7 +122,7 @@ for (const [points, flag, rate, total, level, marks] of [
       await page.keyboard.press("Space");
       await expect(page.locator(".reel.spinning")).toHaveCount(3);
       await expect(
-        page.locator("#pointGain,#points[data-pulse],#boxes [data-arrived]"),
+        page.locator("#pointGain,#points[data-pulse],#gifts [data-arrived]"),
       ).toHaveCount(0);
     },
   );

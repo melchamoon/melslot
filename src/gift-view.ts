@@ -12,14 +12,17 @@ export function lampImage(part: number) {
   return image;
 }
 const ribbon = $("giftTrack");
-const boxes = $("boxes");
+const presents = $("gifts");
 const opened = $("giftCheck");
 const notes = $("giftNotes");
 const meter = $("points");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
-const marks = Array.from({ length: 10 }, () => {
+// One present per 100pt, standing on the meter at the point that earned it.
+// Only unopened gifts are drawn. Earlier and future slots stay empty.
+const marks = Array.from({ length: 10 }, (_, i) => {
   const mark = document.createElement("i");
-  boxes.append(mark);
+  mark.style.setProperty("--slot", String(i + 1));
+  presents.append(mark);
   return mark;
 });
 function displayTrack(s: GameState) {
@@ -29,11 +32,12 @@ function displayTrack(s: GameState) {
   const earned = Math.min(10, Math.floor(s.points / 100));
   const cleared = earned - s.boxes.length;
   for (const [i, mark] of marks.entries()) {
-    mark.dataset.tone =
-      i < cleared ? "past" : (s.boxes[i - cleared]?.tone ?? "next");
-    mark.classList.toggle("next", i === earned);
+    const tone = i < cleared ? undefined : s.boxes[i - cleared]?.tone;
+    mark.hidden = !tone;
+    if (tone) mark.dataset.tone = tone;
+    else delete mark.dataset.tone;
   }
-  boxes.setAttribute("aria-label", "未開封ギフト " + s.boxes.length + "個");
+  presents.setAttribute("aria-label", "未開封ギフト " + s.boxes.length + "個");
 }
 function giftNote({ tone, reward }: Gift, i: number) {
   const note = document.createElement("span");
@@ -67,7 +71,7 @@ function outcome(s: GameState) {
   const awards = [];
   if (count) awards.push("スキル ×" + count);
   if (s.doubleNext) awards.push("次回 W 以上");
-  return awards.join("　＋　") || "次の曲に、もう一度！";
+  return awards.join("　＋　");
 }
 // A fresh third stop owns the callout. A load, repaint, or storage event
 // never recreates it, even if the other tab just won exactly the same points.
@@ -135,6 +139,7 @@ export function showGifts(s: GameState, collecting: boolean) {
   )
     clearGain();
   ribbon.hidden = !collecting;
+  presents.hidden = !collecting;
   if (!ribbon.hidden) displayTrack(s);
   const reveal =
     !s.spin && s.boxes.length > 0 && (s.mode === "rush" || s.mode === "extra");
@@ -148,5 +153,7 @@ export function showGifts(s: GameState, collecting: boolean) {
   lastOpen = s;
   opened.dataset.round = String(s.games);
   notes.replaceChildren(...s.boxes.map(giftNote));
-  $("giftLine").textContent = outcome(s);
+  const line = $("giftLine");
+  line.textContent = outcome(s);
+  line.hidden = !line.textContent;
 }

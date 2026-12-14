@@ -14,9 +14,6 @@
   --radius: 6.5cqw;
   --finish: #fff4a6;
 }
-#boxes [data-arrived] {
-  position: relative;
-}
 .lcd:has(#giftTrack:not([hidden])) #points > span > i {
   transition: none;
 }
@@ -55,7 +52,7 @@
     & #points[data-pulse]:not(.full) b {
       animation: meter-contact 290ms 685ms ease-out;
     }
-    & #points[data-pulse="full"] span i {
+    & #points[data-pulse="full"] > span > i {
       background: linear-gradient(
           102deg,
           #ff9722,
@@ -67,11 +64,11 @@
         150% 0 / 260% 100%;
       animation: point-comet 535ms 380ms ease-out both;
     }
-    & #boxes [data-arrived] {
+    & #gifts [data-arrived] {
       animation: gift-catch 257ms calc(486ms + 90ms * var(--arrival-step))
         ease-out both;
     }
-    & #boxes [data-arrived]::before {
+    & #gifts [data-arrived]::before {
       content: "";
       position: absolute;
       inset: -0.56cqw;

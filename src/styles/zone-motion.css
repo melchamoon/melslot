@@ -12,7 +12,7 @@
     animation: zoneLabel 190ms ease-out;
   }
   main:not([data-calm])
-    :is(#skills span, #lock i, #boxes i, #segments i, #accel) {
+    :is(#skills span, #lock i, #gifts i, #segments i, #accel) {
     transition:
       background-color 135ms ease-out,
       border-color 135ms ease-out,

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { GameState, Flag, JudgeKind } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { gainFor, pointDraw } from "../src/engine/gifts.ts";
+import { gainFor, pointDraw, prologueSkill } from "../src/engine/gifts.ts";
 import { enterBonus, snapshot, malformed } from "./support.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { storyBeat, playLine } from "../src/play-lines.ts";
@@ -87,11 +87,14 @@ await test("通常・加速・超加速のポイントを1,000等分して検算
   }
 });
 
-await test("白ギフトは33%、赤は必ず当選。上位では専用特典の抽選もある", () => {
+await test("赤は200ptと600ptで必ず当選、ほかの白は30%。上位では専用特典の抽選もある", () => {
   const s = initial();
   for (const [from, prizeCount, color] of [
-    [95, 33, "white"],
-    [295, 100, "red"],
+    [95, 30, "white"],
+    [195, 100, "red"],
+    [295, 30, "white"],
+    [595, 100, "red"],
+    [895, 30, "white"],
   ] as const) {
     s.points = from;
     const rolls = Array.from(
@@ -110,12 +113,35 @@ await test("白ギフトは33%、赤は必ず当選。上位では専用特典�
   assert.equal(rolls.filter((box) => box.reward === "max").length, 897);
 });
 
+await test("ギフトのリプレイランプは各レア役の1/3。プロローグは均等", () => {
+  const s = initial();
+  s.points = 195;
+  // The drum track fixes cherry at Lv.2, so only three lamps can be drawn.
+  assert.equal(s.track, "drum");
+  const parts = [0, 0, 0, 0];
+  for (let i = 0; i < 1000; i++) {
+    const rolls = [0.5, (i + 0.5) / 1000, 0.99];
+    const reward = pointDraw(s, "bell", () => rolls.shift()!).gifts[0].reward;
+    assert(reward && reward !== "max" && reward.kind === "lamp");
+    parts[reward.part]++;
+  }
+  assert.deepEqual(parts, [143, 0, 428, 429]);
+  const prologue = [0, 0, 0, 0];
+  for (let i = 0; i < 1000; i++) {
+    const rolls = [0.5, (i + 0.5) / 1000, 0.99];
+    const skill = prologueSkill(s, "strong", () => rolls.shift()!);
+    assert(skill?.kind === "lamp");
+    prologue[skill.part]++;
+  }
+  assert.deepEqual(prologue, [333, 0, 334, 333]);
+});
+
 await test("レバーで保存した複数ギフトはボーナス終了時に開封し、次のレバーで結果表示だけを消す", () => {
   const s = initial();
   bonus(s, "double");
   s.points = 50;
   s.left = 16;
-  const rolls = [0.99, 0.9, 0.1, 0.6, 0, 0.6, 0, 0.3, 0.1];
+  const rolls = [0.99, 0.9, 0.6, 0, 0.6, 0, 0, 0.3, 0.1];
   assert(start(s, "strong", () => rolls.shift()!));
   assert.equal(s.spin?.points?.gain, 300);
   assert.equal(s.spin?.points?.gifts.length, 3);
@@ -127,7 +153,7 @@ await test("レバーで保存した複数ギフトはボーナス終了時に�
   assert.equal(t.points, 350);
   assert.deepEqual(
     t.boxes.map((b) => b.tone),
-    ["white", "white", "red"],
+    ["white", "red", "white"],
   );
   assert.deepEqual(t.skills, [0, 0, 0, 0]);
   assert(!t.doubleNext);
@@ -160,7 +186,7 @@ await test("プロローグのスキルと赤ギフトは復帰した初回・�
         else bonus(s, event);
         const opening = event === "at";
         s.left = opening ? 1 : 15;
-        if (!opening) s.points = 295;
+        if (!opening) s.points = 195;
         const rolls = [0.5, pick, lv === 2 ? 0.01 : 0.99];
         if (!opening) rolls.unshift(0); // Correctly collect the last bell.
         assert(

@@ -279,13 +279,13 @@ for (const [flag, selector] of [
     s.moviesMode = "major";
     enter(s, flag);
     play(s, "common");
-    // Let acceleration expire on the bell. The ten boxes must not shift
+    // Let acceleration expire on the bell. The presents must not shift
     // even when the remaining-game counter disappears from the caption.
     if (flag === "blue") s.accelLeft = 2;
     expect(start(s, "cherry", () => 0.69)).toBe(true);
     await resume(page, s);
     const hud = page.locator(selector);
-    const row = flag === "blue" ? page.locator("#boxes") : hud;
+    const row = flag === "blue" ? page.locator("#gifts") : hud;
     await expect(hud).toBeVisible();
     const buttons = page.locator(".stops button");
     const stopBounds = () =>

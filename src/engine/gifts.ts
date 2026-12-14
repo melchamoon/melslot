@@ -21,11 +21,20 @@ export function beginRewards(s: GameState) {
   }
 }
 
-function drawSkill(s: GameState, rng: Random): Skill {
+// A replay lamp develops every replay, so gifts light it a third as often
+// as each rare-role lamp. The prologue keeps equal weights.
+const giftPartWeights = [1, 3, 3, 3] as const;
+function drawSkill(
+  s: GameState,
+  rng: Random,
+  weights: readonly number[] = [1, 1, 1, 1],
+): Skill {
   if (rng() < 0.1) return { kind: "double" };
   const eligible = [0, 1, 2, 3].filter((part) => level(s, part) < 2);
   if (!eligible.length) return { kind: "double" };
-  const part = eligible[Math.floor(rng() * eligible.length)];
+  let roll = rng() * eligible.reduce((sum, part) => sum + weights[part], 0);
+  const part =
+    eligible.find((p) => (roll -= weights[p]) < 0) ?? eligible.at(-1)!;
   return { kind: "lamp", part, level: rng() < 0.2 ? 2 : 1 };
 }
 export function prologueSkill(s: GameState, role: Role, rng: Random) {
@@ -127,14 +136,16 @@ export function gainFor(role: Role, speed: GameState["accel"], rng: Random) {
   if (role === "bell") return speed ? pick(bell[speed], rng()) : 5;
   return 0;
 }
+// 200pt and 600pt always award. Every other white gift is empty 70% of the time.
+const redGifts = [2, 6];
 function drawGift(s: GameState, n: number, rng: Random): Gift {
   if (n === 10) return { tone: "max", reward: "max" };
   if (s.upper && rng() < 0.08)
     return { tone: "special", reward: rng() < 0.897 ? "max" : null };
-  const red = n % 3 === 0;
+  const red = redGifts.includes(n);
   return {
     tone: red ? "red" : "white",
-    reward: red || rng() < 0.33 ? drawSkill(s, rng) : null,
+    reward: red || rng() < 0.3 ? drawSkill(s, rng, giftPartWeights) : null,
   };
 }
 export function pointDraw(s: GameState, role: Role, rng: Random): Points {

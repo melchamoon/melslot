@@ -83,7 +83,7 @@
   }
 }
 /* Result and confirmation cover the track. Keep all digits and the entire
-   row of ten boxes legible by using only the unoccupied corner. */
+   row of presents legible by using only the unoccupied corner. */
 .lcd:has(#bonusResult:not([hidden])) #pointGain {
   --rise: -1.2cqw;
   right: 3.3cqw;

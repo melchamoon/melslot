@@ -112,8 +112,12 @@ test("ボーナスのギフトは最後の停止で開封して次のレバー�
   }, s);
   await page.reload();
   await expect(page.locator("#accel")).toHaveText("加速");
-  await expect(page.locator('#boxes [data-tone="white"]')).toHaveCount(2);
-  await expect(page.locator('#boxes [data-tone="red"]')).toHaveCount(1);
+  await expect(
+    page.locator('#gifts [data-tone="white"]:not([hidden])'),
+  ).toHaveCount(2);
+  await expect(
+    page.locator('#gifts [data-tone="red"]:not([hidden])'),
+  ).toHaveCount(1);
   for (const i of order.slice(0, 2)) await page.keyboard.press(String(i + 1));
   await expect(page.locator("#giftCheck")).toBeHidden();
   await page.reload();

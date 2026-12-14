@@ -72,7 +72,7 @@ async function load(page: Page, seed: GameState) {
 for (const [phase, role, part, draw, level] of [
   ["intro", "replay", 0, 0.25, 1],
   ["main", "chance", 3, 0.999, 1],
-  ["main", "replay", 0, 0.145, 2],
+  ["main", "replay", 0, 0.12, 2],
   ["st", "chance", 3, 0, 1],
   ["st", "melon", 2, 0, 1],
   ["st", "cherry", 1, 0, 1],

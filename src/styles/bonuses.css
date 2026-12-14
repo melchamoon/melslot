@@ -62,7 +62,7 @@
   height: 1.15cqw;
   pointer-events: none;
 }
-#points span {
+#points > span {
   display: block;
   height: 100%;
   border-radius: 0.6cqw;
@@ -73,13 +73,13 @@
     #f0cbfa 9.5% 10%
   );
 }
-#points i {
+#points > span > i {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, #4affff, #fff900);
   transition: width 0.3s ease-out;
 }
-#points.full i {
+#points.full > span > i {
   background: linear-gradient(90deg, #ffb433, #fffa93, #ff9f22);
 }
 #points b {
@@ -97,8 +97,8 @@
     sans-serif;
   font-variant-numeric: tabular-nums;
 }
-/* The ten gift lamps occupy the first 66cqw. Give the remaining space
-   to the live total, with its right edge aligned to the end of the bar. */
+/* Keep the live total at the same width as before the presents moved onto
+   the meter, with its right edge aligned to the end of the bar. */
 .lcd:has(#giftTrack:not([hidden])) #points b {
   width: 30.6cqw;
   font-size: 4cqw;
@@ -147,40 +147,64 @@ dialog p.hint {
   color: #682201;
   background: #ffe177;
 }
-#boxes {
-  display: flex;
-  gap: 0.76cqw;
+/* Presents stand on the live meter at the 100pt mark that earned them.
+   They stay below the 3cqw line so the speed label and total never move. */
+#gifts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
-#boxes i {
-  width: 3.3cqw;
-  height: 3.35cqw;
-  border-radius: 0.4cqw;
-  background: #364154;
-  box-shadow: inset 0 0 0 0.2cqw #c1edff33;
-}
-#boxes i.next {
-  outline: 0.38cqw solid #a1eef7;
-}
-#boxes i[data-tone="past"] {
-  background: #148691;
-}
-:is(#boxes, #giftNotes) [data-tone="red"] {
-  --tone: #ff496e;
-}
-:is(#boxes, #giftNotes) :is([data-tone="special"], [data-tone="max"]) {
-  --tone: #ffd66c;
-}
-#boxes i:not([data-tone="next"], [data-tone="past"]) {
+#gifts i {
+  position: absolute;
+  left: calc(var(--slot) * 10%);
+  bottom: -0.45cqw;
+  width: 2.7cqw;
+  height: 2.2cqw;
+  translate: -50% 0;
+  border-radius: 0.3cqw;
   background:
     linear-gradient(
       to right,
       transparent 40%,
-      #774050aa 40% 60%,
+      #774050cc 40% 60%,
       transparent 60%
     ),
-    linear-gradient(transparent 26%, #774050aa 26% 48%, transparent 48%),
+    linear-gradient(transparent 22%, #00000033 22% 30%, transparent 30%),
     var(--tone, #fff);
-  box-shadow: 0 0 1cqw var(--tone, #efeeff85);
+  box-shadow:
+    0 0 0 0.18cqw #0a1222,
+    0 0 0.9cqw var(--tone, #efeeff85);
+}
+/* The bow: two loops tied above the lid. */
+#gifts i::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 2cqw;
+  height: 0.6cqw;
+  translate: -50% 0.05cqw;
+  background:
+    radial-gradient(
+      ellipse 32% 50% at 27% 55%,
+      var(--tone, #fff) 82%,
+      transparent 90%
+    ),
+    radial-gradient(
+      ellipse 32% 50% at 73% 55%,
+      var(--tone, #fff) 82%,
+      transparent 90%
+    );
+  filter: drop-shadow(0 0 0.12cqw #0a1222);
+}
+#gifts i[hidden] {
+  display: none;
+}
+:is(#gifts, #giftNotes) [data-tone="red"] {
+  --tone: #ff496e;
+}
+:is(#gifts, #giftNotes) :is([data-tone="special"], [data-tone="max"]) {
+  --tone: #ffd66c;
 }
 #giftCheck:not([hidden]) {
   position: absolute;
