@@ -28,9 +28,9 @@ async function open(page: Page, s: GameState) {
   await observeTakes(page);
   await page.addInitScript((state) => {
     Math.random = () => 0.98;
-    if (!localStorage.getItem("melslot.v1"))
+    if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s: state, sound: true, levels: {} }),
       );
     const decode: typeof HTMLImageElement.prototype.decode =
@@ -96,8 +96,6 @@ async function exchange(page: Page, story: HoldStory, turn: 3 | 4) {
       left: turn === 4 ? 2 : 3,
       part: -1,
       story,
-      pending: true,
-      prize: "",
       peak: 4,
     },
   });

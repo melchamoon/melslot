@@ -4,7 +4,7 @@ import { forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 const saved = (page: Page): Promise<Snapshot> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!));
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!));
 const pull = (page: Page) => page.click("#lowerPanel");
 async function stop(page: Page, order = "123") {
   for (const key of order) await page.keyboard.press(key);
@@ -190,7 +190,7 @@ test("ローカルの予約を本番へ持ち込んでも見どころ・強制�
   expect(snapshot.debug?.force).toBe("high");
   await page.goto("http://127.0.0.1:4374/");
   await page.evaluate(
-    (data) => localStorage.setItem("melslot.v1", JSON.stringify(data)),
+    (data) => localStorage.setItem("melslot.v2", JSON.stringify(data)),
     snapshot,
   );
   await page.reload();

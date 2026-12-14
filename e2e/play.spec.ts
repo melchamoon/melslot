@@ -115,9 +115,9 @@ test("貸出前の確認を閉じても所持枚数を変えない", async ({ pa
   await page.goto("/");
   await createSave(page);
   await page.evaluate(() => {
-    const save = JSON.parse(localStorage.getItem("melslot.v1")!);
+    const save = JSON.parse(localStorage.getItem("melslot.v2")!);
     save.s.coins = 2;
-    localStorage.setItem("melslot.v1", JSON.stringify(save));
+    localStorage.setItem("melslot.v2", JSON.stringify(save));
   });
   await page.reload();
   await expect(page.locator("dialog")).toContainText(
@@ -172,7 +172,7 @@ test("リズム判定は手動だけ記録、設定でオフにできる", async
   for (const key of ["1", "3"]) await page.keyboard.press(key);
   await page.reload();
   const score = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("melslot.v1")!).s.records.drum,
+    () => JSON.parse(localStorage.getItem("melslot.v2")!).s.records.drum,
   );
   expect(score.perfect + score.good + score.great).toBe(3);
   await page.click("#menu");
@@ -181,7 +181,7 @@ test("リズム判定は手動だけ記録、設定でオフにできる", async
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   const after = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("melslot.v1")!).s.records.drum,
+    () => JSON.parse(localStorage.getItem("melslot.v2")!).s.records.drum,
   );
   expect(after).toEqual(score);
 });

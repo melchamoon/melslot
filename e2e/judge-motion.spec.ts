@@ -40,9 +40,9 @@ function blueSpin() {
 async function load(page: Page, s: GameState) {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.addInitScript((seed) => {
-    if (!localStorage.getItem("melslot.v1"))
+    if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s: seed, sound: false }),
       );
     Math.random = () => 0.98;
@@ -198,7 +198,7 @@ async function positions(page: Page) {
 }
 const travel = 440;
 const saved = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 const stageTotal = (page: Page, n: number) =>
   expect(page.locator(".judge-value")).toHaveText(String(n));
 

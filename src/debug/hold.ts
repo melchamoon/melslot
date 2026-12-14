@@ -22,8 +22,6 @@ const ranks = ["count", "answer", "unison"] as const;
 // The seven is chosen by the JUDGE fields, never by the story itself.
 export function holdDetails(f: Form, win: boolean) {
   const hold: Hold = {
-    prize: "",
-    pending: true,
     left: 2,
     part: f.pick("part", "契機役", [
       [-1, "指定なし"],

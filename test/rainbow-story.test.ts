@@ -14,8 +14,6 @@ import { snapshot } from "./support.ts";
 
 function open(): Hold {
   return {
-    pending: true,
-    prize: "",
     part: 0,
     left: 2,
     total: 2,

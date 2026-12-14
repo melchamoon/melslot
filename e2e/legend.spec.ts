@@ -100,7 +100,7 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   }
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   const state = () =>
-    page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+    page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
   const saved = await state();
   // Trigger and notice add nothing. Two strong hits (at least 300 each),
   // the restored bell (at least 50), then six controlled bells totalling 650.

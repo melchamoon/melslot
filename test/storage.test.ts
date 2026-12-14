@@ -38,33 +38,6 @@ await test("壊れた保存データから同じ途中状態に復旧", () => {
     assert.equal(saved.s.coins, 497);
   }
 });
-await test("初期版の遊技記録と設定を引き継ぐ", () => {
-  const store = memory();
-  assert.equal(restore(store), null);
-  store.setItem(
-    key,
-    JSON.stringify({
-      s: {
-        mode: "bonus",
-        left: 10,
-        games: 456,
-        coins: 123,
-        started: Date.now(),
-      },
-      fast: true,
-    }),
-  );
-  const result = restore(store);
-  assert(result);
-  assert.equal(result.s.games, 456);
-  assert.equal(result.s.coins, 123);
-  assert.equal(result.s.resume, 50);
-  assert.equal(result.s.subtitles, "on");
-  assert(!("fast" in result));
-  assert(!("started" in result.s));
-  persist(store, result);
-  assert.doesNotMatch(store.getItem(key)!, /"(fast|started)":/);
-});
 await test("演出図鑑は第三停止でのみ解禁し、直撃時の中間演出を含めない", () => {
   const store = memory(),
     s = initial();
@@ -75,8 +48,6 @@ await test("演出図鑑は第三停止でのみ解禁し、直撃時の中間�
   stop(s, 2);
   assert.deepEqual(s.movies, { blue: 1 });
   persist(store, snapshot(s));
-  assert.deepEqual(restore(store)?.s.movies, { blue: 1 });
-  store.setItem(key, JSON.stringify({ s: { ...s, movies: undefined } }));
   assert.deepEqual(restore(store)?.s.movies, { blue: 1 });
 });
 

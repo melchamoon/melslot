@@ -144,23 +144,6 @@ await test("CZは当該Gの第3停止で移行。非当選・最終Gで失敗・
   assert.equal(revival.mode, "rush");
   assert(revival.upper);
 });
-await test("旧版の後告知・告知済みの予約は即当選に移し、選択肢には残さない", () => {
-  for (const result of ["late", "passed"]) {
-    const details = {
-      result,
-      game: "3",
-      role: "bell",
-      ...(result === "late" ? { lock: "1", actor: "M", color: "white" } : {}),
-    };
-    const prefs = debugPreferences({ debug: { force: "cz", details } });
-    assert.equal(prefs.details?.result, "now");
-    const s = initial();
-    assert(startDebug(s, prefs, () => 0.98));
-    assert.equal(s.left, 6);
-    complete(s, prefs);
-    assert.equal(s.bonusType, "opening");
-  }
-});
 await test("残高不足や回転途中は予約を消費せず、次回予約と適用中のST詳細を別に復元", () => {
   const s = initial();
   const prefs = queued("top", {
@@ -213,8 +196,6 @@ await test("ストーリーとボーナス残数、PUSH通常継続、特化途�
   assert.equal(hold.upper, true);
   assert.equal(hold.phase, "main");
   assert.deepEqual(hold.hold, {
-    prize: "",
-    pending: true,
     right: { floor: "double" },
     left: 1,
     part: 2,
@@ -307,17 +288,14 @@ await test("後半へ直接入る両経路で前半7色と白い区切りを保�
   assert.deepEqual(early.cue?.course?.marks, [3, 0, 0, 0, 0]);
 });
 
-await test("旧予約の前半は白で移行し、改変された色や欠けた前半は受理しない", () => {
+await test("前半が白の予約を復元し、改変された色や欠けた前半は受理しない", () => {
   const prefs = queued("retry16", { game: "15", hint: "2", mark5: "3" });
   const original = prefs.details!;
-  const legacy = Object.fromEntries(
-    Object.entries(original).filter(([key]) => !key.startsWith("markFirst")),
-  );
-  const migrated = restored(initial(), { ...prefs, details: legacy });
-  assert.deepEqual(migrated.debug.details, original);
-  assert(startDebug(migrated.s, migrated.debug));
-  complete(migrated.s, migrated.debug);
-  const course = migrated.s.cue?.course;
+  const saved = restored(initial(), prefs);
+  assert.deepEqual(saved.debug.details, original);
+  assert(startDebug(saved.s, saved.debug));
+  complete(saved.s, saved.debug);
+  const course = saved.s.cue?.course;
   assert.deepEqual(course?.previous, [0, 0, 0, 0, 0, 0, 0, 0]);
   assert.equal(course?.marks[5], 3);
   assert.equal(course?.nextHint, 2);
@@ -355,59 +333,28 @@ for (const [phase, left] of [
             story,
             total,
             left: total - 1,
-            prize: "",
-            pending: true,
             ...(hold === "judge" ? { right: { floor: "bonus" } } : {}),
           });
         }
       }
     }
   });
-  await test(
-    phase + "のSTは自動振り分けとV確定、予約中・適用中の旧2Gの指定を引き継ぐ",
-    () => {
-      const auto = setup("hold", { phase, hold: "judge", holdV: "on" });
-      assert(auto.hold);
-      assert.equal(auto.hold.story, "unison");
-      assert.equal(auto.hold.guaranteed, true);
-      assert.equal(auto.hold.left, auto.hold.total);
-      assert.equal(auto.hold.total, 6);
-      const weak = setup("hold", {
-        phase,
-        hold: "",
-        story: "count",
-        holdV: "on",
-      });
-      assert.equal(weak.hold?.story, "count");
-      assert.equal(weak.hold?.guaranteed, undefined);
-      for (const flag of ["hold", "at", "top"] as const) {
-        if (phase === "intro" && flag === "top") continue;
-        const prefs = queued(flag, {
-          phase,
-          hold: "judge",
-          holdTotal: "2",
-          holdLeft: "1",
-        });
-        assert(prefs.details);
-        delete prefs.details.story;
-        delete prefs.details.holdV;
-        delete prefs.details.holdTotal;
-        const old = restored(initial(), prefs);
-        assert.equal(old.debug.details?.holdTotal, "2");
-        assert.equal(old.debug.details?.holdLeft, "1");
-        assert.equal(old.debug.details?.story, "auto");
-        assert(startDebug(old.s, old.debug, () => 0.9));
-        assert(old.debug.inFlight);
-        old.debug.inFlight.details = prefs.details;
-        const resumed = restored(old.s, old.debug);
-        complete(resumed.s, resumed.debug);
-        assert.equal(resumed.s.phase, phase);
-        assert.equal(resumed.s.hold?.total, 2);
-        assert.equal(resumed.s.hold?.left, 1);
-        assert(resumed.s.hold?.right);
-      }
-    },
-  );
+  await test(phase + "のSTは自動振り分けとV確定を予約できる", () => {
+    const auto = setup("hold", { phase, hold: "judge", holdV: "on" });
+    assert(auto.hold);
+    assert.equal(auto.hold.story, "unison");
+    assert.equal(auto.hold.guaranteed, true);
+    assert.equal(auto.hold.left, auto.hold.total);
+    assert.equal(auto.hold.total, 6);
+    const weak = setup("hold", {
+      phase,
+      hold: "",
+      story: "count",
+      holdV: "on",
+    });
+    assert.equal(weak.hold?.story, "count");
+    assert.equal(weak.hold?.guaranteed, undefined);
+  });
 }
 
 await test("STの最終色から総G数を選び、各区間の最終レバーまで当落と色を変えない", () => {
@@ -472,7 +419,7 @@ await test("虹は成功だけ、Vは強の虹だけ。色を過ぎる長さの�
   assert.equal(win.hold?.total, 6);
 });
 
-await test("旧予約の5Gは赤のまま。保存した失敗設定に虹や無効値が混ざれば適用しない", () => {
+await test("保存した失敗設定に虹や無効値が混ざれば適用しない", () => {
   for (const flag of ["hold", "at", "top"] as const) {
     const prefs = queued(flag, {
       phase: "main",
@@ -481,20 +428,6 @@ await test("旧予約の5Gは赤のまま。保存した失敗設定に虹や無
       holdLeft: "1",
     });
     assert(prefs.details);
-    delete prefs.details.holdPeak;
-    delete prefs.details.holdCut;
-    const first = restored(initial(), prefs);
-    assert.equal(first.debug.details?.holdPeak, "auto");
-    assert.equal(first.debug.details?.holdCut, "auto");
-    assert(startDebug(first.s, first.debug, () => 0.98));
-    assert(first.debug.inFlight);
-    delete first.debug.inFlight.details.holdPeak;
-    delete first.debug.inFlight.details.holdCut;
-    const resumed = restored(first.s, first.debug);
-    complete(resumed.s, resumed.debug);
-    assert.equal(resumed.s.hold?.left, 1);
-    assert(startDebug(resumed.s, resumed.debug, () => 0.98));
-    assert.equal(storyLevel(resumed.s), 4);
     for (const invalid of ["5", "0", "3", "999", ""]) {
       const details: Record<string, string> = {
         ...prefs.details,

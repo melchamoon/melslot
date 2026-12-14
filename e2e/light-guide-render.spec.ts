@@ -28,7 +28,7 @@ for (const fallback of [false, true]) {
       await page.addInitScript(
         ({ state, blocked }) => {
           localStorage.setItem(
-            "melslot.v1",
+            "melslot.v2",
             JSON.stringify({ s: state, sound: false, levels: {} }),
           );
           if (blocked)
@@ -112,7 +112,7 @@ for (const blank of [false, true]) {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.evaluate((s) => {
         localStorage.setItem(
-          "melslot.v1",
+          "melslot.v2",
           JSON.stringify({ s, sound: false, levels: {} }),
         );
       }, state);

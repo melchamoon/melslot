@@ -27,9 +27,9 @@ async function prepare(
   else expect(state.verdict?.won).toBe(true);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript((s) => {
-    if (!localStorage.getItem("melslot.v1"))
+    if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s, sound: false, levels: {} }),
       );
     Math.random = () => 0.94;
@@ -86,7 +86,7 @@ function probe(action: "observe" | "rest") {
 }
 
 function saved(page: Page) {
-  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 }
 async function tryControls(page: Page) {
   // Playwright clicks normally wait for disabled buttons to be enabled.

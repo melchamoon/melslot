@@ -33,7 +33,7 @@ async function load(page: Page, state: Partial<GameState>) {
   };
   await page.evaluate((data) => {
     localStorage.setItem(
-      "melslot.v1",
+      "melslot.v2",
       JSON.stringify({ s: data, levels: {}, sound: false }),
     );
   }, s);
@@ -197,8 +197,6 @@ test("ストーリーと導光板には照明を重ねず、軽量・オフ・�
       left: 2,
       story: "unison",
       part: -1,
-      prize: "",
-      pending: true,
     },
   });
   await lever(page);

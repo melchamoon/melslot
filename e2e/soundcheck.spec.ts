@@ -47,7 +47,7 @@ test("12発のメトロノームを音声クロックで予約し、測定後に
   await expect(page.locator(".heard")).toHaveCount(8);
   const value = () =>
     page.evaluate(
-      () => JSON.parse(localStorage.getItem("melslot.v1")!).s.timing,
+      () => JSON.parse(localStorage.getItem("melslot.v2")!).s.timing,
     );
   expect(await value()).toBe(-35);
   await page.screenshot({

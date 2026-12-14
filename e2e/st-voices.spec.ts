@@ -32,8 +32,8 @@ async function startStage(
   await page.addInitScript(
     (data) => {
       Math.random = () => 0.98;
-      if (!localStorage.getItem("melslot.v1"))
-        localStorage.setItem("melslot.v1", JSON.stringify(data));
+      if (!localStorage.getItem("melslot.v2"))
+        localStorage.setItem("melslot.v2", JSON.stringify(data));
     },
     {
       s: { ...initial(), mode: "rush", games: 80, at: 1, phase, left: 7 },

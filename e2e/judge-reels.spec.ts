@@ -8,7 +8,7 @@ import { test, expect } from "./fixtures.ts";
 import { display, samples, visibility } from "./reel-pulse.ts";
 
 function saved(page: Page): Promise<GameState> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 }
 
 async function stopAll(page: Page) {

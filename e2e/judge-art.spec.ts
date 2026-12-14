@@ -20,9 +20,9 @@ async function prepare(page: Page, roll: number, off = false) {
   s.points = 1000;
   await page.addInitScript(
     (seed) => {
-      if (!localStorage.getItem("melslot.v1"))
+      if (!localStorage.getItem("melslot.v2"))
         localStorage.setItem(
-          "melslot.v1",
+          "melslot.v2",
           JSON.stringify({ s: seed.s, sound: false }),
         );
       Math.random = () => seed.roll;

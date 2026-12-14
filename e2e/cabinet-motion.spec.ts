@@ -12,7 +12,7 @@ async function restore(page: Page, fields: Partial<GameState>) {
   await page.evaluate(
     (s) => {
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s, sound: false, levels: {} }),
       );
     },

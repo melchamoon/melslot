@@ -20,7 +20,7 @@ async function fromGame(page: Page, games: number, flag: string, coins = 500) {
   await createSave(page);
   await page.evaluate(
     (seed) => {
-      const key = "melslot.v1";
+      const key = "melslot.v2";
       const saved = JSON.parse(localStorage.getItem(key)!);
       saved.s.since = saved.s.games = seed.games;
       saved.debug.force = seed.flag;
@@ -241,7 +241,7 @@ test("貸出と再読込を挟んでも当選を先取りせず、逆回転か�
   await expect(page.locator(".light-guide")).toHaveCount(1);
   await expect(page.locator("#attack")).toBeHidden();
   const snapshot = () =>
-    page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s.spin);
+    page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s.spin);
   const spin = await snapshot();
   expect(spin.verdict).toMatchObject({ won: true, kind: "blue" });
   await page.reload();

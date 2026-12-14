@@ -59,7 +59,6 @@ await test("通常STは当選・昇格権だけを先に抽選。最後のレバ
   };
   assert(start(s, "cherry", trigger));
   assert.equal(rolls, 1);
-  assert.equal(s.spin?.rush?.hold?.prize, "");
   assert.deepEqual(s.spin?.rush?.hold?.right, { floor: "bonus" });
   finish(s);
   const prior = s.left;

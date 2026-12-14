@@ -32,7 +32,8 @@ await test("先バレは外れる予告やHOLDも対象にし、一発告知は�
       return () => draws.shift() ?? 0.5;
     })(),
   );
-  assert.equal(t.spin?.rush?.hold?.prize, "");
+  assert(t.spin?.rush?.hold);
+  assert.equal(t.spin.rush.hold.right, undefined);
   t.signal = "early";
   assert.equal(signalFor(t), "headsUp");
   t.signal = "win";

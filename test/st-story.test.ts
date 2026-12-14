@@ -49,13 +49,19 @@ function script(
   phase: keyof typeof sections,
   story: HoldStory,
   total: NonNullable<Hold["total"]>,
-  prize: Hold["prize"],
+  won: boolean,
 ) {
   const s = initial();
   s.mode = "rush";
   s.phase = phase;
   s.left = sections[phase];
-  s.hold = { story, total, left: total, prize, part: -1 };
+  s.hold = {
+    story,
+    total,
+    left: total,
+    part: -1,
+    ...(won ? { right: { floor: "bonus" } } : {}),
+  };
   assert.equal(storyTurn(s)?.beat, 0);
   assert.equal(storyLine(s), undefined);
   assert.equal(enteringStory(s), story);
@@ -101,7 +107,7 @@ function script(
     }
   }
   assert.equal(s.verdict?.story, story);
-  assert.equal(s.verdict?.won, !!prize);
+  assert.equal(s.verdict?.won, won);
   assert.equal(new Set(lines).size, total * 2);
   const pending = reload(s);
   const final = storyFrame(pending, false);
@@ -112,9 +118,9 @@ function script(
   assert(maxBet(pending));
   assert.deepEqual(storyFrame(pending, false), final);
   assert(start(pending, "miss", miss));
-  if (prize) assert.deepEqual(storyFrame(pending, true), final);
+  if (won) assert.deepEqual(storyFrame(pending, true), final);
   delete pending.scene;
-  const result = { story, step: prize ? "win" : "miss", level: 0 };
+  const result = { story, step: won ? "win" : "miss", level: 0 };
   assert.deepEqual(storyFrame(pending, false), result);
   assert.equal(storyAccent(pending), false);
   for (const reel of [1, 0, 2]) {
@@ -134,10 +140,10 @@ for (const phase of ["intro", "main", "st"] as const)
         stories[story].title +
         "」は決着まで当落を伏せ、各Gの会話・枠色・次の1Gの結果を復元",
       () => {
-        const long = script(phase, story, 5, "");
+        const long = script(phase, story, 5, false);
         for (const total of [2, 3, 4, 5] as const) {
-          const lines = script(phase, story, total, "bonus");
-          assert.deepEqual(script(phase, story, total, ""), lines);
+          const lines = script(phase, story, total, true);
+          assert.deepEqual(script(phase, story, total, false), lines);
           assert.deepEqual(lines.slice(0, -2), long.slice(0, total * 2 - 2));
           assert.deepEqual(lines.slice(-2), long.slice(-2));
         }
@@ -150,7 +156,7 @@ await test("前の結果を出す1Gで次の物語が確定しても、新しい
     s.mode = "rush";
     s.phase = phase;
     s.left = sections[phase];
-    s.hold = { story: "count", total: 2, left: 1, part: 0, prize: "" };
+    s.hold = { story: "count", total: 2, left: 1, part: 0 };
     assert(start(s, "miss", miss));
     for (const reel of [0, 1, 2]) assert(stop(s, reel));
     assert(start(s, "strong", miss));
@@ -175,7 +181,7 @@ await test("ST最終Gは、演奏終了やアンコールへの移行を決着�
     s.mode = "rush";
     s.phase = phase;
     s.left = 1;
-    s.hold = { story: "answer", total: 4, left: 1, part: 3, prize: "" };
+    s.hold = { story: "answer", total: 4, left: 1, part: 3 };
     assert(start(s, "miss", miss));
     assert(stop(s, 0));
     assert(stop(s, 1));
@@ -206,8 +212,6 @@ await test("全3区間・3演目で各色を順に1Gずつ点灯。決着のレ�
           total,
           left: total,
           part: -1,
-          prize: "",
-          pending: true,
           peak,
           ...(peak === 5 ? { right: { floor: "bonus" } } : {}),
         };
@@ -261,9 +265,7 @@ await test("決着予定のレバーで昇格しても次の1色ずつ点灯。�
           left: 42,
           hold: {
             story,
-            pending: true,
             part: 0,
-            prize: "",
             left: 1,
             total,
             peak,

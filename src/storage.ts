@@ -1,5 +1,4 @@
 import { validAmount } from "./engine/bonus-amount.ts";
-import { restoreDouble } from "./engine/legacy-double.ts";
 import { validJudge } from "./engine/live-judge.ts";
 import { validStoryRight } from "./engine/judge-right.ts";
 import { debugBuild } from "./build.ts";
@@ -34,8 +33,8 @@ import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
 import { restoreReels } from "./engine/reels.ts";
 import { isRole } from "./engine/rules.ts";
-import { liveCaption, restoreEarnedV } from "./engine/settlement.ts";
-export const key = "melslot.v1";
+// Saves from before v2 used formats that are no longer migrated.
+export const key = "melslot.v2";
 // Only literal booleans may enable options in imported JSON.
 const enabled = (v: unknown) => v === true;
 const unmuted = (v: unknown) => v !== false;
@@ -60,12 +59,7 @@ const small = (v: unknown, limit: number) => uint(v) && v < limit;
 const record = (value: unknown) =>
   !!value && typeof value === "object" && !Array.isArray(value);
 function validHold(hold?: Hold | null) {
-  return (
-    !hold ||
-    (validStory(hold) &&
-      [-1, 0, 1, 2, 3].includes(hold.part) &&
-      ["", "bonus", "double", "blue", "episode"].includes(hold.prize))
-  );
+  return !hold || (validStory(hold) && [-1, 0, 1, 2, 3].includes(hold.part));
 }
 function validSkill(skill: Skill) {
   return (
@@ -96,18 +90,6 @@ function validPoints(points: Points) {
     points.gifts.length > 3
   )
     return false;
-  // Older spins held only the numeric IDs of guaranteed skills. Upgrade
-  // those without rerolling their rewards, even on a partially stopped save.
-  points.gifts = points.gifts.map((gift: Gift | number): Gift => {
-    if (typeof gift !== "number") return gift;
-    return {
-      tone: "red",
-      reward:
-        gift === 4
-          ? { kind: "double" }
-          : { kind: "lamp", part: gift, level: 1 },
-    };
-  });
   return (
     [0, 5, 10, 20, 30, 50, 100, 150, 200, 300].includes(points.gain) &&
     (points.accelerate === undefined ||
@@ -157,7 +139,6 @@ function validRoll(roll: Spin) {
         : [16, 20, 24, 28, 32, 25, 30, 35].includes(roll.boost)) &&
         typeof roll.secret === "boolean")) &&
     (roll.ticketDrive === undefined || typeof roll.ticketDrive === "boolean") &&
-    (roll.upperDrawn === undefined || typeof roll.upperDrawn === "boolean") &&
     (roll.common == null ||
       (typeof roll.common === "boolean" && roll.role === "bell")) &&
     validCue(roll.cue) &&
@@ -168,14 +149,9 @@ function validRoll(roll: Spin) {
       (record(rush) &&
         validHold(rush.hold) &&
         (rush.right === undefined ||
-          (rush.final === true &&
-            !rush.event &&
-            !rush.hold &&
-            validStoryRight(rush.right))) &&
+          (rush.final === true && !rush.hold && validStoryRight(rush.right))) &&
         (rush.up == null || typeof rush.up === "boolean") &&
-        (rush.final == null || typeof rush.final === "boolean") &&
-        (rush.event === undefined ||
-          ["", "bonus", "double", "episode", "blue"].includes(rush.event)))) &&
+        (rush.final == null || typeof rush.final === "boolean"))) &&
     (roll.event == null ||
       [
         "",
@@ -204,44 +180,6 @@ function validRoll(roll: Spin) {
 function decode(raw: string | null) {
   if (!raw) throw Error("missing save");
   return normalize(JSON.parse(raw));
-}
-// Migrate only the two saved captions, keeping mode identifiers and numbers intact.
-function savedLabel(text: string) {
-  return text
-    .replace(/前兆[ 　]*((?:ドラム|ギター)?練習)/g, "$1")
-    .replaceAll("前兆", "練習")
-    .replace(/変換高確中?|高確中/g, "楽屋")
-    .replace(/(夜の公園|楽屋|練習)[ 　]*ステージ/g, "$1")
-    .replaceAll("変換予告", "セッション柄揃い当選")
-    .replace(/変換フラワー|^(?:花|フラワー)$/g, "セッション柄")
-    .replace(/(?:花|フラワー)(?=揃い|が(?:3つ)?揃)/g, "セッション柄")
-    .replace(/(^|[^a-z])HOLD(?![a-z])/gi, "$1ストーリー")
-    .replace(/(加速)[ 　]*[0-9０-９]+[ 　]*[gｇ]/gi, "$1")
-    .replace(/[8８][ 　]*[gｇ][ 　]*通過/gi, "次はギター！")
-    .replace(/[＋+][ 　]*[1１][ 　]*[gｇ]/gi, "延長！")
-    .replace(/(セッション)[ 　]+[cｃ][zｚ]/gi, "$1")
-    .replace(
-      /(?:(上位|高期待度|超|通常)[ 　]*)?[cｃ][zｚ](?:[ 　]*((?:和楽器|超)?セッション))?/gi,
-      (_, type?: string, name?: string) => {
-        if (name) return name;
-        if (type === "上位") return "和楽器セッション";
-        return type === "高期待度" || type === "超"
-          ? "超セッション"
-          : "セッション";
-      },
-    );
-}
-// Keep ATTACK, GREAT and other words intact. Older stage names prefixed
-// the instrument and encore with the machine's internal abbreviation.
-function savedMessage(text: string) {
-  if (/^(次のフレーズへ|リハーサルへ|演奏スタート！)$/.test(text)) return "";
-  const label = savedLabel(text)
-    .replace(
-      /(^|[^a-zａ-ｚ])[aａ][tｔ][ 　]*(?=(?:ドラム|ギター)RUSH|アンコール)/gi,
-      "$1",
-    )
-    .replace(/(^|[^a-zａ-ｚ])[aａ][tｔ](?![a-zａ-ｚ])/gi, "$1RUSH");
-  return label === "次はギター！" ? "練習続行！" : liveCaption(label);
 }
 function normalize(saved: Snapshot): Snapshot {
   if (!saved?.s || !uint(saved.s.coins) || !uint(saved.s.games))
@@ -314,12 +252,6 @@ function normalize(saved: Snapshot): Snapshot {
   )
     throw Error("invalid bonus");
   if (
-    !Object.hasOwn(saved.s, "accel") &&
-    s.mode === "bonus" &&
-    s.bonusType === "bonus"
-  )
-    s.accel = 1;
-  if (
     !small(s.accel, 3) ||
     !small(s.accelLeft, 6) ||
     !Array.isArray(s.boxes) ||
@@ -327,7 +259,7 @@ function normalize(saved: Snapshot): Snapshot {
     !s.boxes.every(validGift)
   )
     throw Error("invalid rewards");
-  s.message = typeof s.message === "string" ? savedMessage(s.message) : "";
+  if (typeof s.message !== "string") s.message = "";
   if (typeof s.lastClip !== "string") s.lastClip = "";
   if (
     !s.judge &&
@@ -387,7 +319,6 @@ function normalize(saved: Snapshot): Snapshot {
   if (s.subtitles !== "off") s.subtitles = "on";
   if (s.signal !== "early" && s.signal !== "win") s.signal = "normal";
   if (!isAtTrack(s.setlist)) s.setlist = "auto";
-  restoreDouble(s);
   if (
     s.attack &&
     (!validAttack(s.attack) ||
@@ -396,8 +327,6 @@ function normalize(saved: Snapshot): Snapshot {
   )
     throw Error("invalid attack");
   if (s.spin) {
-    // Pre-award saves carried a transient tease unrelated to actual prizes.
-    Reflect.deleteProperty(s.spin, "reverse");
     if (s.spin.attack && !validAttack(s.spin.attack))
       throw Error("invalid solo");
     if (
@@ -419,13 +348,6 @@ function normalize(saved: Snapshot): Snapshot {
       throw Error("invalid spin");
   }
   if (!debugBuild) lockCabinet(s);
-  // Upgrade saves from the original single-phase RUSH.
-  if (s.mode === "rush" && !s.phase) s.phase = s.left <= 20 ? "intro" : "main";
-  if (s.mode === "bonus" && !s.phase) {
-    s.phase = "main";
-    s.resume = 50;
-    s.bonusType = "bonus";
-  }
   if (
     !Array.isArray(s.graph) ||
     !s.graph.length ||
@@ -445,14 +367,13 @@ function normalize(saved: Snapshot): Snapshot {
     )
   )
     s.history = [];
-  else s.history = s.history.map((h) => ({ ...h, label: savedLabel(h.label) }));
   if (
     s.message === "共通ベル" ||
     Object.values(roles).some((r) => r[0] === s.message)
   )
     s.message = "";
   if (!isRole(s.lastRole)) s.lastRole = "";
-  restoreReels(s, !Object.hasOwn(saved.s, "lastRole"));
+  restoreReels(s);
   if (!["drum", "guitar"].includes(s.track)) s.track = "drum";
   if (!record(s.records)) s.records = {};
   for (const instrument of ["drum", "guitar"] as const) {
@@ -463,16 +384,9 @@ function normalize(saved: Snapshot): Snapshot {
     )
       delete s.records[instrument];
   }
-  s.legacyUpgrade =
-    enabled(s.legacyUpgrade) &&
-    !s.spin &&
-    s.mode === "rush" &&
-    s.upper &&
-    s.left === 50;
   validatePark(s);
-  restoreBoost(s, saved.s);
+  restoreBoost(s);
   restoreStory(s);
-  restoreEarnedV(s);
   restoreBonus(s, saved.s);
   if (!validJudge(s) || !validAmount(s)) throw Error("invalid live judge");
   restoreScene(s, saved.s.scene);
@@ -514,11 +428,11 @@ export function persist(store: Pick<Storage, "setItem">, data: Snapshot) {
 }
 
 export function writeTransfer(snapshot: Snapshot) {
-  return JSON.stringify({ format: "melslot", version: 1, data: snapshot });
+  return JSON.stringify({ format: "melslot", version: 2, data: snapshot });
 }
 export function readTransfer(text: string) {
   const file = JSON.parse(text);
-  if (file?.format !== "melslot" || file.version !== 1 || !record(file.data?.s))
+  if (file?.format !== "melslot" || file.version !== 2 || !record(file.data?.s))
     throw Error("invalid file");
   return normalize(file.data);
 }

@@ -21,7 +21,7 @@ async function load(
   await page.addInitScript((state) => {
     Math.random = () => 0.98;
     localStorage.setItem(
-      "melslot.v1",
+      "melslot.v2",
       JSON.stringify({ s: state, levels: {}, sound: false }),
     );
   }, s);

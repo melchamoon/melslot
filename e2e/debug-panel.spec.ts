@@ -6,7 +6,7 @@ import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { forceNext, openDebug, toggleAuto } from "./debug.ts";
 
 const saved = (page: Page) =>
-  page.evaluate(() => localStorage.getItem("melslot.v1"));
+  page.evaluate(() => localStorage.getItem("melslot.v2"));
 test("PCは右側に3タブを常設し、下段のボタンやキー入力が筐体と競合しない", async ({
   page,
 }, info) => {

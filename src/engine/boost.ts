@@ -33,9 +33,7 @@ export function nextBoostPhase(s: GameState): BoostPhase {
 }
 
 export function settleBoost(s: GameState, spin: Spin) {
-  // The previous debug flag could omit both the length and the view.
-  const legacy = spin.event === "boost" && spin.boostView === undefined;
-  const awarded = spin.boost ?? (legacy ? 32 : 0);
+  const awarded = spin.boost ?? 0;
   if (spin.cue) {
     s.boost = 0;
   } else if (awarded) {
@@ -49,14 +47,11 @@ export function settleBoost(s: GameState, spin: Spin) {
   if (!s.boost) s.secret = false;
 }
 
-export function restoreBoost(s: GameState, old: GameState) {
+export function restoreBoost(s: GameState) {
   if (!validBoostPhase(s.boostView)) throw Error("invalid stage");
-  // Older saves already counted down the visible stage. Do not replay two
-  // fresh hints, extend a secret stage or resurrect one after practice.
+  // A stage never survives outside the normal screen or into practice.
   if (s.mode !== "normal" || s.cue) {
     s.boost = 0;
     s.secret = false;
   }
-  if (!Object.hasOwn(old, "boostView") && s.boost && !s.secret)
-    s.boostView = "stage";
 }

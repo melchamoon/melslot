@@ -77,16 +77,12 @@ await test("無料リプレイの強制当選だけを取り消し、過去の�
   assert.equal(s.spin?.betCost, 0);
 });
 
-await test("旧ローカル版の予約とオート設定を移し、未知の値は無効にする", () => {
+await test("ローカル版の予約とオート設定を復元し、未知の値は無効にする", () => {
   const prefs = { autoSpeed: 4, autoLimit: 30, autoPause: "premium" };
-  assert.deepEqual(debugPreferences({ s: prefs, force: "blue" }), {
+  assert.deepEqual(debugPreferences({ debug: { ...prefs, force: "at" } }), {
     ...prefs,
-    force: "blue",
+    force: "at",
   });
-  assert.deepEqual(
-    debugPreferences({ debug: { ...prefs, force: "at" }, force: "blue" }),
-    { ...prefs, force: "at" },
-  );
   assert.deepEqual(
     debugPreferences({
       debug: {
@@ -128,7 +124,7 @@ await test("オート停止で次回予定を破棄し、再開時は現在の�
 const directCZ = {
   kind: "extra",
   game: 5,
-  result: "passed",
+  result: "now",
   lock: "auto",
   color: "auto",
   actor: "auto",
@@ -144,7 +140,7 @@ await test("詳細CZの途中で本番へ移すと投入と履歴を保持し、
     assert(start(s, "miss"));
     stop(s, 0);
     stop(s, 1);
-    assert(s.passed);
+    assert.equal(s.spin?.event, "pass");
     const saved = structuredClone(s);
     lockCabinet(saved);
     assert.deepEqual(saved, {

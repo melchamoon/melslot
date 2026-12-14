@@ -66,9 +66,9 @@ async function talk(page: Page, lock = "0") {
 async function movie(page: Page) {
   await createSave(page);
   await page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem("melslot.v1")!);
+    const data = JSON.parse(localStorage.getItem("melslot.v2")!);
     data.s.movies.episode = 1;
-    localStorage.setItem("melslot.v1", JSON.stringify(data));
+    localStorage.setItem("melslot.v2", JSON.stringify(data));
   });
   await page.reload();
   await openDebug(page, "films");
@@ -115,7 +115,7 @@ test("一人のセリフは3停止・BET・読込をまたいで一度だけ鳴�
   });
   await page.evaluate(
     (s) => {
-      localStorage.setItem("melslot.v1", JSON.stringify({ s, sound: true }));
+      localStorage.setItem("melslot.v2", JSON.stringify({ s, sound: true }));
     },
     { ...initial(), games: 4, since: 4, manualBet: true },
   );

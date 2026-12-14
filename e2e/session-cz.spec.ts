@@ -6,7 +6,7 @@ import { finishReveal } from "./award-controls.ts";
 
 const guide = ".lcd > .light-guide";
 function read(page: Page): Promise<GameState> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 }
 async function press(page: Page, keys = "123") {
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
@@ -261,59 +261,4 @@ test("軽量設定でもセッション柄揃いで導光板の白芯と虹を�
   await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
   await expect(page.locator("#games")).toHaveText("1");
   await expect(page.locator(".spinning")).toHaveCount(3);
-});
-
-test("旧版でV獲得後のCZを復元すると残りGを消化せず、AT回数と投入を重複させない", async ({
-  page,
-}) => {
-  // Record an actual entry, then model the three no-pay spins in the old
-  // format where V could be earned while five games still remained.
-  await forceNext(page, "cz");
-  await page.click("#lowerPanel");
-  await press(page);
-  await page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem("melslot.v1")!);
-    Object.assign(data.s, {
-      passed: true,
-      czAnnounced: true,
-      left: 5,
-      games: 4,
-      totalIn: 12,
-      coins: 488,
-      lastClip: "",
-      message: "",
-      pay: 0,
-      lastRole: "miss",
-    });
-    delete data.s.scene;
-    delete data.s.verdict;
-    localStorage.setItem("melslot.v1", JSON.stringify(data));
-  });
-  await page.reload();
-  await expect(page.locator("#phrase")).toHaveCount(0);
-  await expect(page.locator("#count")).toHaveText("残り 100 枚");
-  await expect(page.locator("#at")).toHaveText("1");
-  await expect(page.locator("#coins")).toHaveText("488");
-  await forceNext(page, "miss");
-  await page.reload();
-  expect(await read(page)).toMatchObject({
-    mode: "bonus",
-    bonusType: "opening",
-    left: 100,
-    at: 1,
-    games: 4,
-    totalIn: 12,
-    verdict: { won: true, kind: "opening", clip: "live" },
-    spin: null,
-  });
-  await page.click("#lowerPanel");
-  await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-  expect(await read(page)).toMatchObject({
-    at: 1,
-    games: 4,
-    totalIn: 15,
-    coins: 485,
-    verdict: null,
-    spin: { stopped: [] },
-  });
 });

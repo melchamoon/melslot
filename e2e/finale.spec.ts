@@ -17,7 +17,7 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   await expect(film).toBeVisible({ timeout: 6000 });
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
   const game = () =>
-    page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+    page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
   const live = await game();
   expect(live.movies.finale).toBe(1);
   expect(live.upper).toBe(true);

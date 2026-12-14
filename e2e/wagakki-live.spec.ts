@@ -104,9 +104,9 @@ async function beforeEncore(page: Page, upper: boolean) {
     manualBet: true,
   };
   await page.addInitScript((s) => {
-    if (!localStorage.getItem("melslot.v1"))
+    if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s, levels: {}, sound: false }),
       );
   }, state);
@@ -200,9 +200,9 @@ for (const [phase, upper, left] of [
         manualBet: true,
       };
       await page.addInitScript((s) => {
-        if (!localStorage.getItem("melslot.v1"))
+        if (!localStorage.getItem("melslot.v2"))
           localStorage.setItem(
-            "melslot.v1",
+            "melslot.v2",
             JSON.stringify({ s, sound: false, levels: {} }),
           );
       }, state);

@@ -22,9 +22,9 @@ function announced(flag: Flag, end = false) {
 
 async function resume(page: Page, state: GameState) {
   await page.addInitScript((s) => {
-    if (!localStorage.getItem("melslot.v1"))
+    if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s, levels: {}, sound: false }),
       );
   }, state);
@@ -117,7 +117,7 @@ test("軽量と視差軽減は静止表示にし、時間満了や回転中の�
   await page.evaluate(
     (saved) => {
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s: saved, levels: {}, sound: false }),
       );
     },
@@ -155,7 +155,7 @@ test("演出オフや高速オートで開始を待たせない", async ({ page 
   await page.evaluate(
     (saved) => {
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s: saved, levels: {}, sound: false }),
       );
     },

@@ -33,7 +33,7 @@ async function load(page: Page, values: Partial<GameState>) {
   };
   await page.evaluate((data) => {
     localStorage.setItem(
-      "melslot.v1",
+      "melslot.v2",
       JSON.stringify({ s: data, levels: {}, sound: false }),
     );
   }, s);
@@ -220,8 +220,6 @@ test("終盤でもストーリー、最終停止の問い、次レバーの当�
       total: 2,
       left: 2,
       part: -1,
-      prize: "",
-      pending: true,
       story: "unison",
     },
   });

@@ -89,69 +89,6 @@ function legacy(s: GameState, fields: Record<string, unknown>) {
   return readTransfer(malformed({ ...snapshot(s), s: { ...s, ...fields } })).s;
 }
 const kind = "double";
-await test("旧Wの7揃いと投入済みBET・リプレイを維持する", () => {
-  for (const replay of [false, true]) {
-    const s = prepare(kind, replay);
-    if (!replay) assert(maxBet(s));
-    const copy = legacy(s, { left: 0 });
-    assert.deepEqual(copy, s);
-    assert(start(copy, "bell", () => 0));
-    assert.equal(copy.coins, s.coins);
-    assert.equal(copy.totalIn, s.totalIn);
-    assert.equal(copy.spin?.betCost, replay ? 0 : 3);
-  }
-});
-
-await test("旧Wの連打途中・決定直後は200枚から再開。旧1Gの実績とBETや再遊技を保つ", () => {
-  for (const stage of ["first", "middle", "last", "result", "bet", "replay"]) {
-    const s = prepare(kind);
-    const settled = ["result", "bet", "replay"].includes(stage);
-    const target = stage === "last" ? 350 : 253;
-    s.judge = null;
-    s.games++;
-    s.coins -= 3;
-    s.totalIn += 3;
-    s.bonusProgress = { kind, clip: kind, games: 1, paid: 0 };
-    const meter = s.meters[1];
-    meter.games++;
-    meter.spent += 3;
-    meter.bonusGames++;
-    meter.bonusSpent += 3;
-    if (stage === "bet") assert(maxBet(s));
-    if (stage === "replay") s.replay = true;
-    let t = legacy(
-      s,
-      settled
-        ? { amountResult: { kind, value: target }, left: target }
-        : {
-            left: 0,
-            amount: {
-              kind,
-              minimum: stage === "last" ? 350 : 100,
-              target,
-              value: stage === "first" ? 0 : stage === "middle" ? 120 : 340,
-            },
-          },
-    );
-    assert.equal(t.left, 200);
-    assert.equal(t.amount, null);
-    assert.equal(t.amountResult, null);
-    assert.equal(t.bet, s.bet);
-    assert.deepEqual(t.bonusProgress, s.bonusProgress);
-    assert.deepEqual(t.meters, s.meters);
-    t = roundtrip(t);
-    assert(start(t, "bell", () => 0));
-    assert.equal(t.coins, s.coins);
-    assert.equal(t.totalIn, s.totalIn);
-    assert(t.spin?.nav);
-    for (const i of t.spin.nav) assert(stop(t, i));
-    assert.equal(t.games, s.games + 1);
-    assert.equal(t.left, 185);
-    assert.equal(t.replay, false);
-    assert.equal(t.bet, false);
-    assert.equal(t.meters[1].spent, t.totalIn);
-  }
-});
 await test("旧Wで消化済みの払い出しを再付与せず、不整合のある旧抽選を拒否する", () => {
   const s = prepare(kind);
   s.judge = null;
@@ -176,25 +113,7 @@ await test("旧Wで消化済みの払い出しを再付与せず、不整合の�
   );
 });
 
-await test("旧直行の手前と受取前は200枚、青7とエクストラトラックはそのまま復帰", () => {
-  const attack = { kind, step: 0, notes: [500] };
-  const s = initial();
-  assert(start(s, kind, () => 0.9));
-  assert(s.spin);
-  const t = legacy(s, { spin: { ...s.spin, attack } });
-  assert.equal(t.spin?.attack, null);
-  for (const i of [0, 1, 2]) assert(stop(t, i));
-  assert.equal(t.left, 200);
-  const old = legacy(t, { left: 500, attack });
-  assert.equal(old.left, 200);
-  assert.equal(old.attack, null);
-  assert.equal(old.verdict?.kind, kind);
-  assert(start(t, "miss", () => 0.9));
-  const rolling = legacy(t, { left: 500, attack });
-  assert.equal(rolling.attack, null);
-  assert.equal(rolling.left, 200);
-  assert(rolling.spin);
-  assert.equal(rolling.coins, t.coins);
+await test("青7とエクストラトラックの直行は特化演出をそのまま復帰", () => {
   for (const flag of ["blue", "countdown"] as const) {
     const other = initial();
     assert(start(other, flag, () => 0.9));

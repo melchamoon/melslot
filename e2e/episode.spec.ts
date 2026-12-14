@@ -28,7 +28,7 @@ test("金色のリザルトで2人の掛け合いを映像に合わせ、図鑑�
       expect.stringContaining("金ネームだよ"),
     ],
   );
-  const saved = () => page.evaluate(() => localStorage.getItem("melslot.v1"));
+  const saved = () => page.evaluate(() => localStorage.getItem("melslot.v2"));
   const before = await saved();
   await page.click("#menu");
   await page.click("#story");

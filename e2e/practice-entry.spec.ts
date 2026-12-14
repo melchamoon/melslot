@@ -10,7 +10,7 @@ const invite = "よし、練習いこう！";
 const backstage = "出番の前に、練習しよ！";
 const park = "スタジオで練習しよう！";
 const saved = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 const lines = async (page: Page) =>
   (await playLog(page)).filter((take) => take.key === "dialogue").length;
 const lever = (page: Page) => page.keyboard.press("Space");
@@ -20,9 +20,9 @@ async function open(page: Page, options: Partial<GameState>) {
   await page.addInitScript(
     (state) => {
       Math.random = () => 0.98;
-      if (!localStorage.getItem("melslot.v1"))
+      if (!localStorage.getItem("melslot.v2"))
         localStorage.setItem(
-          "melslot.v1",
+          "melslot.v2",
           JSON.stringify({ s: state, sound: true, levels: {} }),
         );
     },

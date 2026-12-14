@@ -140,7 +140,7 @@ test("通常小役は対象外。チェリー・中段チェリー・スイカ�
     await count(page, 0);
     if (["cherry", "melon", "middleCherry"].includes(flag)) {
       const save = await page.evaluate(
-        () => JSON.parse(localStorage.getItem("melslot.v1")!).s,
+        () => JSON.parse(localStorage.getItem("melslot.v2")!).s,
       );
       expect(save).toMatchObject({
         lastRole: flag,
@@ -317,7 +317,7 @@ for (const [phase, levels] of [
         // A real paying line is a separate cue from the earlier rise at the lever.
         if (paying) {
           const paid = await page.evaluate(
-            () => JSON.parse(localStorage.getItem("melslot.v1")!).s.pay,
+            () => JSON.parse(localStorage.getItem("melslot.v2")!).s.pay,
           );
           expect(paid).toBe(1);
           sounds++;

@@ -24,12 +24,10 @@ export function isClip(key: unknown): key is Clip {
 }
 export function library(saved: GameState) {
   const result: GameState["movies"] = {};
-  // Retain the most recent clip from saves made before the theater existed.
   for (const key of Object.keys(clips).filter(isClip)) {
     const count = saved.movies?.[key];
     if (Number.isSafeInteger(count) && count != null && count > 0)
       result[key] = count;
-    else if (!saved.movies && saved.lastClip === key) result[key] = 1;
   }
   return result;
 }

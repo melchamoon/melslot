@@ -48,7 +48,6 @@ export interface BonusResult {
   clip: Clip;
   paid: number;
   games: number;
-  partial?: true;
 }
 export type Flag = keyof typeof flags | Role;
 export type Random = () => number;
@@ -99,9 +98,7 @@ export interface Attack {
   notes: number[];
 }
 export interface Hold {
-  // A live story carries an entitlement only. prize is for legacy saves
-  // and direct developer presets that already picked a specific bonus.
-  pending?: true;
+  // A story carries an entitlement only. LIVE JUDGE picks the seven later.
   right?: JudgeRight;
   peak?: StoryLevel;
   onWin?: StoryLevel;
@@ -112,14 +109,12 @@ export interface Hold {
   middle?: true;
   total?: 2 | 3 | 4 | 5 | 6;
   left: 1 | 2 | 3 | 4 | 5 | 6;
-  prize: Exclude<Bonus, "premium"> | "";
   part: number;
 }
 export interface RushDraw {
   right?: JudgeRight;
   hold?: Hold;
   final?: boolean;
-  event?: Hold["prize"];
   up?: boolean;
 }
 export type Skill =
@@ -171,7 +166,6 @@ export interface Spin {
   afterFinale?: boolean;
   // A V ticket can skip all ten extra games. Store its 1/32 at the lever.
   ticketDrive?: boolean;
-  upperDrawn?: boolean;
   lock?: 1 | 2 | 3;
   session?: SessionCut;
   sessionOrigin?: SessionOrigin;
@@ -302,7 +296,6 @@ export interface GameState extends Preferences {
   czAnnounced: boolean;
   czActor: SessionActor | "";
   upperTicket: boolean;
-  legacyUpgrade: boolean;
   track: Instrument;
   resume: number;
   earned: number;

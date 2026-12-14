@@ -152,11 +152,7 @@ await test("見送りの会話で昇格なし。規定Gと役の重複も1組で
   assert.equal(game(s, "miss"), "stage");
 });
 
-await test("デバッグの標準・指定・見送りを最初のレバーから再現。旧キューは残りGを維持", () => {
-  const legacy = debugPreferences({
-    debug: { force: "boost", details: { boost: "17" } },
-  });
-  assert.deepEqual(legacy.details, { boost: "17", boostPhase: "first" });
+await test("デバッグの標準・指定・見送りを最初のレバーから再現", () => {
   for (const phase of ["", "first", "second", "stage", "miss"]) {
     const details = phase
       ? describe("boost", { boostPhase: phase, boost: "1" }).data

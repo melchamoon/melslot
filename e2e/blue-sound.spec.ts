@@ -11,7 +11,7 @@ import { expect, test } from "./fixtures.ts";
 import { checkSong, listen, played as music } from "./music-loop.ts";
 
 const read = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 const pull = (page: Page) => page.click("#lowerPanel");
 const gain = "blueGain";
 const win = "hotCut";
@@ -43,9 +43,9 @@ async function prepare(
   await page.addInitScript(observeChimes);
   await page.addInitScript(
     ({ seed, random }) => {
-      if (!localStorage.getItem("melslot.v1"))
+      if (!localStorage.getItem("melslot.v2"))
         localStorage.setItem(
-          "melslot.v1",
+          "melslot.v2",
           JSON.stringify({ s: seed, sound: true }),
         );
       Math.random = () => random;
@@ -301,12 +301,12 @@ test("確定を待つ間の再読込・設定・消音から戻っても確定�
 }) => {
   await fullMotion(page);
   const checkpoint = await page.evaluate(() =>
-    localStorage.getItem("melslot.v1")!,
+    localStorage.getItem("melslot.v2")!,
   );
   for (const action of ["reload", "menu", "mute"]) {
     if (action !== "reload") {
       await page.evaluate(
-        (seed) => localStorage.setItem("melslot.v1", seed),
+        (seed) => localStorage.setItem("melslot.v2", seed),
         checkpoint,
       );
       await page.reload();

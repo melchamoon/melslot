@@ -57,7 +57,7 @@ function lastReel({ tier, chain, paid }: (typeof tours)[number]) {
 async function load(page: Page, game: GameState) {
   await page.evaluate((s) => {
     localStorage.setItem(
-      "melslot.v1",
+      "melslot.v2",
       JSON.stringify({ s, levels: {}, sound: false }),
     );
   }, game);
@@ -65,7 +65,7 @@ async function load(page: Page, game: GameState) {
 }
 function saved(page: Page) {
   return page.evaluate<GameState>(
-    () => JSON.parse(localStorage.getItem("melslot.v1")!).s,
+    () => JSON.parse(localStorage.getItem("melslot.v2")!).s,
   );
 }
 

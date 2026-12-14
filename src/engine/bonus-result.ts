@@ -61,13 +61,13 @@ export function settleBonus(
   if (s.bonusResult) s.resultNotice = null;
 }
 
-function readResult(s: GameState, raw: BonusResult | null, running = false) {
+function readResult(s: GameState, raw: BonusResult | null) {
   if (
     !raw ||
     typeof raw.kind !== "string" ||
     typeof raw.clip !== "string" ||
     !Number.isSafeInteger(raw.games) ||
-    raw.games < (running && raw.partial === true ? 0 : 1) ||
+    raw.games < 1 ||
     raw.games > s.games ||
     !Number.isSafeInteger(raw.paid) ||
     raw.paid < 0 ||
@@ -83,13 +83,12 @@ function readResult(s: GameState, raw: BonusResult | null, running = false) {
     games: raw.games,
     paid: raw.paid,
   };
-  if (raw.partial === true) value.partial = true;
   return value;
 }
 
 export function restoreBonus(s: GameState, saved: GameState) {
   const kind = bonusKind(s.spin?.sessionOrigin ?? s);
-  const progress = readResult(s, s.bonusProgress, true);
+  const progress = readResult(s, s.bonusProgress);
   s.bonusProgress = progress?.kind === kind ? progress : null;
   // A completed bonus can coincide with a new pending award. Never
   // infer a result from the current balance, mode or last movie.
@@ -98,15 +97,4 @@ export function restoreBonus(s: GameState, saved: GameState) {
   if (s.bonusResult || (!judging && s.bonusNotice?.kind !== kind))
     s.bonusNotice = null;
   if (s.bonusResult || s.bonusNotice) s.resultNotice = null;
-  if (
-    !Object.hasOwn(saved, "bonusProgress") &&
-    kind &&
-    !s.bonusNotice &&
-    !isBonusNotice(s.verdict)
-  ) {
-    // Older versions kept aggregate payouts only. Mark the first saved
-    // subtotal explicitly rather than presenting it as the whole bonus.
-    const previous = activeBonus(s);
-    if (previous) s.bonusProgress = { ...previous, partial: true };
-  }
 }

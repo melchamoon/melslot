@@ -6,5 +6,5 @@ export function snapshot(s: GameState): Snapshot {
 
 // Encode invalid or older records without weakening the production writer.
 export function malformed(data: unknown) {
-  return JSON.stringify({ format: "melslot", version: 1, data });
+  return JSON.stringify({ format: "melslot", version: 2, data });
 }

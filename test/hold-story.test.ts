@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
-import type { Flag, GameState, Hold, Random } from "../src/engine/types.ts";
+import type { Flag, GameState, Random } from "../src/engine/types.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
 import { storyLength } from "../src/engine/story-lights.ts";
 import { rushDraw } from "../src/engine/rush.ts";
@@ -42,7 +42,6 @@ await test("アンコールは非Vのリプレイ・レア役も必ず発展。�
       assert.equal(hold.left, hold.total);
       assert.equal(!!hold.right, value < win);
       assert(!hold.guaranteed);
-      assert.equal(hold.prize, "");
       assert.equal(
         hold.part,
         ["replay", "cherry", "melon", "chance"].indexOf(role),
@@ -137,20 +136,20 @@ await test("すべてのVと確定役が必ず強へ。初回だけ3輪が中段
   }
 });
 
-function five(prize: Hold["prize"] = "") {
+function five() {
   const s = encore();
-  s.hold = { left: 5, total: 5, part: 0, prize, story: "count" };
+  s.hold = { left: 5, total: 5, part: 0, story: "count" };
   return s;
 }
-await test("5Gの弱い物語でも道中で昇格。再HOLD・残数延長・物語の変更はしない", () => {
+await test("5Gの弱い物語でも道中で当選・昇格。再HOLD・残数延長・物語の変更はしない", () => {
   let s = five();
   play(s, "cherry");
-  assert.equal(s.hold?.prize, "bonus");
+  assert.deepEqual(s.hold?.right, { floor: "bonus" });
   assert.equal(s.hold?.guaranteed, undefined);
-  for (const [remaining, prize] of [
-    [3, "double"],
-    [2, "episode"],
-    [1, "blue"],
+  for (const [remaining, right] of [
+    [3, { floor: "double" }],
+    [2, { floor: "double", boost: 1 }],
+    [1, { floor: "double", boost: 2 }],
   ] as const) {
     play(s, "strong");
     s = reload(s);
@@ -159,35 +158,32 @@ await test("5Gの弱い物語でも道中で昇格。再HOLD・残数延長・�
       total: 5,
       story: "count",
       part: 0,
-      prize,
+      right,
     });
   }
   play(s, "miss");
-  assert.equal(s.bonusType, "blue");
+  assert.equal(s.hold, null);
+  assert.equal(s.judge?.floor, "double");
+  assert.equal(s.judge?.boost, 2);
+  assert.equal(s.judge?.kind, undefined);
   assert.equal(s.verdict?.story, "count");
   assert(!s.verdict?.guaranteed);
 });
 
-await test("旧保存の中段チェリーからもWは200枚、青7・エピソードと上位権利は維持", () => {
-  for (const prize of ["", "bonus", "double", "episode", "blue"] as const)
-    for (const steps of [0, 2, 4]) {
-      let s = five(prize);
-      for (let i = 0; i < steps; i++) play(s, "miss");
-      play(s, "middleCherry");
-      s = reload(s);
-      while (s.hold) play(s, "miss");
-      assert.equal(s.mode, "bonus");
-      if (s.bonusType === "double") assert.equal(s.left, 200);
-      else assert(s.left >= 500);
-      assert(s.upperTicket);
-      assert.equal(s.points, 1000);
-      assert.equal(s.resume, 10);
-      assert.equal(
-        s.bonusType,
-        prize === "blue" || prize === "episode" ? prize : "double",
-      );
-      assert.equal(reload(s).left, s.left);
-    }
+await test("物語途中の中段チェリーはW以上の権利と上位権利を維持してLIVE JUDGEへ", () => {
+  for (const steps of [0, 2, 4]) {
+    let s = five();
+    for (let i = 0; i < steps; i++) play(s, "miss");
+    play(s, "middleCherry");
+    s = reload(s);
+    while (s.hold) play(s, "miss");
+    assert.equal(s.judge?.floor, "double");
+    assert.equal(s.judge?.middle, true);
+    assert.equal(s.judge?.kind, undefined);
+    assert(s.upperTicket);
+    assert.equal(s.points, 1000);
+    assert.deepEqual(reload(s).judge, s.judge);
+  }
   let s = encore();
   play(s, "middleCherry");
   assert(s.hold?.middle && s.hold.guaranteed);
@@ -220,15 +216,14 @@ await test("強・5Gも失敗する。最後の落選と次レバーの演目を
   });
 });
 
-await test("旧STの2Gと途中抽選を移行。矛盾する長さや物語の差替えを拒否", () => {
-  const legacy = encore();
-  legacy.hold = { left: 2, part: 0, prize: "" };
-  assert(start(legacy, "cherry", () => 0.98));
-  const s = reload(legacy);
+await test("STの2Gと途中抽選を復元。矛盾する長さや物語の差替えを拒否", () => {
+  const saved = encore();
+  saved.hold = { left: 2, total: 2, part: 0, story: "count" };
+  assert(start(saved, "cherry", () => 0.98));
+  const s = reload(saved);
   assert.equal(s.hold?.total, 2);
   assert(s.hold?.story);
   assert.equal(s.spin?.rush?.hold?.story, s.hold.story);
-  assert.equal(s.spin?.rush?.hold?.prize, "bonus");
   for (const edit of [
     { left: 0 },
     { total: 6 },

@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function read(page: Page): Promise<GameState> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 }
 async function settle(page: Page, flag: string) {
   await page.addInitScript(() => {

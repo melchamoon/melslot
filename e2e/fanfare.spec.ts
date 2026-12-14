@@ -131,8 +131,8 @@ async function prepare(
     levels: { music: options.music ?? 36, fx: options.fx ?? 65 },
   };
   await page.addInitScript((v) => {
-    if (!localStorage.getItem("melslot.v1"))
-      localStorage.setItem("melslot.v1", JSON.stringify(v));
+    if (!localStorage.getItem("melslot.v2"))
+      localStorage.setItem("melslot.v2", JSON.stringify(v));
   }, save);
   await page.goto("/");
   await readyEntry(page);

@@ -58,8 +58,6 @@ async function setup(
       left,
       part: -1,
       story: "answer",
-      prize: "",
-      pending: true,
       cut,
       ...(win ? { peak: 5, right: { floor: "bonus" } } : { peak: 4 }),
     },
@@ -67,9 +65,9 @@ async function setup(
   await observeTakes(page);
   await page.addInitScript((state) => {
     Math.random = () => 0.98;
-    if (!localStorage.getItem("melslot.v1"))
+    if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s: state, sound: true, levels: {} }),
       );
   }, s);

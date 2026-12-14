@@ -14,9 +14,9 @@ async function entry(page: Page, track: Instrument) {
   }
   expect(s.left).toBe(46);
   await page.addInitScript((data) => {
-    if (!localStorage.getItem("melslot.v1"))
+    if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s: data, levels: {}, sound: false }),
       );
   }, s);

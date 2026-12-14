@@ -5,7 +5,7 @@ import { forceDetails, forceNext, openDebug, selectFlag } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 async function read(page: Page) {
   return page.evaluate((): Snapshot =>
-    JSON.parse(localStorage.getItem("melslot.v1")!),
+    JSON.parse(localStorage.getItem("melslot.v2")!),
   );
 }
 async function play(page: Page) {
@@ -259,8 +259,6 @@ test("STの区間・残りGと3つのストーリーを指定し、開始時のV
       peak: 5,
       story: "unison",
       guaranteed: true,
-      prize: "",
-      pending: true,
       right: { floor: "double" },
     },
   });

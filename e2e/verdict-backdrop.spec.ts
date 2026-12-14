@@ -350,12 +350,10 @@ for (const flag of ["strong", "replay"] as const) {
       await page.keyboard.press("2");
       const read = () =>
         page.evaluate(
-          () => JSON.parse(localStorage.getItem("melslot.v1")!).s.hold,
+          () => JSON.parse(localStorage.getItem("melslot.v2")!).s.hold,
         );
       const next = await read();
       expect(next).toMatchObject({
-        pending: true,
-        prize: "",
         right: { floor: "bonus" },
         part: flag === "strong" ? 3 : 0,
       });

@@ -11,7 +11,6 @@ import type {
 } from "./types.ts";
 import { currentLegend, startLegend, legendGain } from "./legend.ts";
 import { inPractice } from "./practice.ts";
-import { winningVerdict } from "./verdict.ts";
 import { boostPhase, settleBoost } from "./boost.ts";
 import { settleNormal } from "./normal.ts";
 import {
@@ -119,44 +118,6 @@ export function openPrologue(s: GameState, upper: boolean) {
   s.phase = upper ? "main" : "intro";
   s.resume = upper ? 50 : 20;
   s.left = 100;
-}
-// Older saves could have up to nine CZ games left after earning V.
-// Never invent another wager, turn, payout or random draw while loading.
-export function restoreEarnedV(s: GameState) {
-  if (s.spin || !s.passed || (s.mode !== "cz" && s.mode !== "extra")) return;
-  const r = s.meters[s.setting];
-  if (s.mode === "extra") {
-    upperAward(s);
-    s.legacyUpgrade = true;
-    if (r) {
-      r.extraAttempts++;
-      r.extraClear++;
-    }
-  } else {
-    if (r) {
-      r[s.high ? "highAttempts" : "attempts"]++;
-      r[s.high ? "highClear" : "clearance"]++;
-      r.at++;
-    }
-    beginAT(s, s.track, s.returning);
-  }
-  s.verdict = winningVerdict(s);
-  s.movies.live = (s.movies.live || 0) + 1;
-}
-
-// Only a legacy upper V whose 1/32 was never drawn can reach this branch.
-export function finishLegacyDraw(s: GameState, roll: number) {
-  s.legacyUpgrade = false;
-  if (roll >= 1 / 32) return;
-  startLegend(s);
-  s.verdict = { won: true, kind: "legend", clip: "legend" };
-  log(s, "DUAL DRIVE！");
-  s.movies.legend = (s.movies.legend || 0) + 1;
-  const r = s.meters[s.setting];
-  if (r) {
-    r.hits++;
-    r.legend++;
-  }
 }
 function beginBonus(
   s: GameState,
@@ -320,8 +281,6 @@ export function settle(s: GameState, spin: Spin) {
     beginJudge(s, spin.rush?.right ?? rightFor(s), spin.setting ?? s.setting);
     return announce(s, "bonus", "ボーナス確定！");
   }
-  const guaranteedFloor =
-    spin.rush?.final && (s.hold?.middle || role === "middleCherry");
   if (s.mode === "rush" && settleHold(s, spin.rush)) return;
   if (event && event !== "pass") {
     s.park = null;
@@ -363,8 +322,6 @@ export function settle(s: GameState, spin: Spin) {
     }
     settleHold(s, {
       hold: {
-        prize: "",
-        pending: true,
         right: rightFor(s),
         part: -1,
         left: 2,
@@ -411,12 +368,7 @@ export function settle(s: GameState, spin: Spin) {
   }
   if (event === "at" || event === "top")
     return beginAT(s, track, event === "top" || s.returning);
-  if (isBonus(event)) {
-    beginBonus(s, event, track, spin.attack);
-    // Only the legacy episode award retains its middle cherry minimum.
-    if (guaranteedFloor && event === "episode") s.left = Math.max(500, s.left);
-    return;
-  }
+  if (isBonus(event)) return beginBonus(s, event, track, spin.attack);
   switch (s.mode) {
     case "extra":
     case "cz":
@@ -427,8 +379,6 @@ export function settle(s: GameState, spin: Spin) {
         (s.mode === "cz" && s.since >= (s.ceiling ?? 850))
       ) {
         if (s.mode === "cz") return beginAT(s, track, s.returning);
-        // An old mid-spin save may predate the move of the 1/32 off the last game.
-        s.legacyUpgrade = !spin.upperDrawn && !spin.forced && s.left > 1;
         return upperAward(s, false, spin.session?.reveal === "revive");
       }
       if (--s.left > 0) return;

@@ -23,7 +23,7 @@ function finish(page: Page, miss = false) {
   return page.evaluate(
     ({ miss: dropped, period: cycle, stopCount: slots }) => {
       const read = (): GameState =>
-        JSON.parse(localStorage.getItem("melslot.v1")!).s;
+        JSON.parse(localStorage.getItem("melslot.v2")!).s;
       const s = read();
       const targets = s.spin?.role === "melon" ? [14, 14, 2] : [16, 10, 5];
       if (dropped) targets[0] = 11;

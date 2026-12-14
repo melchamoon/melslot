@@ -62,7 +62,7 @@ test("練習を中断しても回転中の押し順と所持枚数を維持", as
   await page.goto("/");
   await page.click("#lowerPanel");
   await page.keyboard.press("3");
-  const before = await page.evaluate(() => localStorage.getItem("melslot.v1"));
+  const before = await page.evaluate(() => localStorage.getItem("melslot.v2"));
   await choose(page, "rush");
   await page.click('[data-instrument="guitar"]');
   await page.click('[data-course="1"]');
@@ -89,7 +89,7 @@ test("練習を中断しても回転中の押し順と所持枚数を維持", as
   );
   await page.keyboard.press("Escape");
   await expect(page.getByLabel("右リール停止")).toBeDisabled();
-  expect(await page.evaluate(() => localStorage.getItem("melslot.v1"))).toBe(
+  expect(await page.evaluate(() => localStorage.getItem("melslot.v2"))).toBe(
     before,
   );
   expect(errors).toEqual([]);
@@ -115,7 +115,7 @@ test("上位曲を1コーラス演奏し結果と保存を確認", async ({ page
   await expect(page.locator(".rankCard")).toBeVisible({ timeout: 26500 });
   await snapshot(page, testInfo.project.name, "score");
   const s = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("melslot.v1")!).s,
+    () => JSON.parse(localStorage.getItem("melslot.v2")!).s,
   );
   expect(s.coins).toBe(500);
   expect(s.games).toBe(0);
@@ -181,7 +181,7 @@ test("アンコールの照明と単独演奏を分離。320pxで3パッドと�
   s.track = "drum";
   await page.addInitScript((state) => {
     localStorage.setItem(
-      "melslot.v1",
+      "melslot.v2",
       JSON.stringify({ s: state, levels: {}, sound: true }),
     );
   }, s);

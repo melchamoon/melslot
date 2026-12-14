@@ -42,7 +42,7 @@ async function roll(
   await page.evaluate(
     (saved) =>
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s: saved, sound: false, levels: {} }),
       ),
     s,

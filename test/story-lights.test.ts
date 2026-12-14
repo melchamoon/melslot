@@ -18,9 +18,7 @@ const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
 await test("判定予定のレバーで当選なら緑に進み、赤・虹を経て判定。押し順、取りこぼし、復元で色・カット・権利を変更しない", () => {
   for (const won of [false, true]) {
     let s = live({
-      pending: true,
       part: 0,
-      prize: "",
       left: 1,
       total: 3,
       story: "answer",
@@ -110,8 +108,8 @@ await test("カットインは元の当否と独立に指定可能。赤でも�
         story: "count",
         left: 1,
         total: 2,
-        prize: won ? "bonus" : "",
         cutRoll: n,
+        ...(won ? { right: { floor: "bonus" } } : {}),
       };
       const s = live(hold);
       assert(start(s, "bell"));
@@ -135,11 +133,9 @@ await test("カットインは元の当否と独立に指定可能。赤でも�
 await test("不正な虹・降格・保存中の演出差替えを拒否。旧セーブは発展の残数を引き継ぐ", () => {
   const h: Hold = {
     part: 1,
-    pending: true,
     left: 3,
     total: 4,
     story: "answer",
-    prize: "",
   };
   const legacy = reload(live(h));
   assert.deepEqual(legacy.hold, h);

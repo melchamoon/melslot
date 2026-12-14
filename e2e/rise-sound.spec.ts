@@ -132,9 +132,9 @@ async function prepare(
   await page.addInitScript(intercept);
   await page.addInitScript((s) => {
     Math.random = () => 0.94;
-    if (!localStorage.getItem("melslot.v1"))
+    if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s, sound: true, levels: {} }),
       );
   }, state);

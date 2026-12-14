@@ -163,7 +163,7 @@ await test("練習は逆回転なし。前半STの外れ演目も初回レバー
   t.phase = "main";
   t.left = 11;
   play(t, "replay", 0.3);
-  assert.equal(t.hold?.prize, "");
+  assert.equal(t.hold?.right, undefined);
   assert.equal(t.verdict, null);
   const story = t.hold?.story;
   assert(story && t.hold?.total);
@@ -307,48 +307,6 @@ await test("セッション目の逆回転は全60組で1周以上、最短の�
   }
 });
 
-await test("古い前兆・HOLDと開始済みの上位ATの予告を復元しない。停止中の旧フラグも捨てる", () => {
-  for (const flag of [
-    "practice8",
-    "songDuo",
-    "hold",
-    "boost",
-    "extra",
-  ] as const) {
-    const s = initial();
-    play(s, flag);
-    if (flag === "extra") {
-      play(s, "strong");
-      assert.deepEqual(s.verdict, { won: true, kind: "upper", clip: "live" });
-      s.verdict = null; // The old client already presented its upper-RUSH win.
-    }
-    assert.equal(s.verdict, null);
-    const legacy = structuredClone(s);
-    Reflect.deleteProperty(legacy, "verdict");
-    Reflect.set(legacy, "pendingReveal", "session");
-    const t = restore(legacy);
-    assert.deepEqual(t, s);
-    assert(start(t, "miss", () => 0.99));
-    assert.deepEqual(
-      t.positions,
-      flag === "hold" ? revealPositions() : s.positions,
-    );
-    assert.equal(t.spin?.verdict, undefined);
-  }
-  const s = initial();
-  assert(start(s, "hold"));
-  assert(stop(s, 2));
-  Reflect.set(s.spin!, "reverse", true);
-  const t = restore(s);
-  assert(!Object.hasOwn(t.spin!, "reverse"));
-  finish(t);
-  assert.equal(t.verdict, null);
-  assert(t.hold?.total);
-  assert.equal(t.hold.left, t.hold.total);
-  assert.equal(t.games, 1);
-  assert.equal(t.totalIn, 3);
-});
-
 await test("DUAL DRIVEは新しい当選時に1回。7Gの加算・払い出しへの切替・上位復活では予約しない", () => {
   const s = initial();
   play(s, "middleCherry", 0.02);
@@ -392,32 +350,6 @@ await test("CZ終了の失敗を通常・超・上位で区別。通常の途中
     assert.deepEqual(t.spin?.verdict, s.verdict);
     finish(t);
     assert.equal(t.verdict, null);
-  }
-});
-
-await test("旧セーブの未消費告知は当選結果と照合し、次のレバーで1回だけセッション柄を揃える", () => {
-  for (const [flag, old] of [
-    ["cz", "session"],
-    ["bonus", "red"],
-    ["double", "double"],
-    ["blue", "blue"],
-  ] as const) {
-    const s = initial();
-    play(s, flag);
-    const result = s.verdict;
-    Reflect.deleteProperty(s, "verdict");
-    Reflect.set(s, "pendingReveal", old === "session" ? "red" : "session");
-    assert.equal(restore(s).verdict, null);
-    Reflect.set(s, "pendingReveal", old);
-    const t = restore(s);
-    assert.deepEqual(t.verdict, result);
-    assert(start(t, "miss", () => 0.9));
-    assert.deepEqual(t.centers, [7, 7, 7]);
-    const u = restore(t);
-    assert.deepEqual(u.spin?.verdict, result);
-    assert.equal(u.verdict, null);
-    finish(u);
-    assert.equal(u.verdict, null);
   }
 });
 

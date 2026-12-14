@@ -187,7 +187,7 @@ async function beforeEncore(page: Page, upper: boolean) {
   };
   await page.evaluate((state) => {
     localStorage.setItem(
-      "melslot.v1",
+      "melslot.v2",
       JSON.stringify({ s: state, sound: true, levels: {} }),
     );
   }, s);
@@ -369,7 +369,7 @@ for (const [phase, left, upper] of [
       await page.evaluate(
         (s) =>
           localStorage.setItem(
-            "melslot.v1",
+            "melslot.v2",
             JSON.stringify({ s, sound: true, levels: {} }),
           ),
         state,

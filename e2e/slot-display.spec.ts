@@ -33,7 +33,7 @@ test("通常時はリズム記録の設定・成立役を問わず第3停止ま�
       }
       expect(
         await page.evaluate(
-          () => JSON.parse(localStorage.getItem("melslot.v1")!).s.lastRole,
+          () => JSON.parse(localStorage.getItem("melslot.v2")!).s.lastRole,
         ),
       ).toBe(role);
     }
@@ -70,9 +70,9 @@ for (const [flag, stage] of [
       const order = state.spin!.nav ?? [0, 1, 2];
       // Seed the isolated page before its first and only navigation.
       await page.addInitScript((s) => {
-        if (!localStorage.getItem("melslot.v1"))
+        if (!localStorage.getItem("melslot.v2"))
           localStorage.setItem(
-            "melslot.v1",
+            "melslot.v2",
             JSON.stringify({ s, sound: false, levels: {} }),
           );
       }, state);

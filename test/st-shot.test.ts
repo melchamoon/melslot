@@ -32,8 +32,6 @@ function run(
       left: total,
       part: -1,
       story,
-      prize: "",
-      pending: true,
       ...(win ? { right: { floor: "bonus" } } : {}),
       ...(total === 6 ? { peak: 5 } : {}),
     },
@@ -134,8 +132,6 @@ await test("決着の差し込みは有効な第1停止だけ。赤で外れ、�
           total: 4,
           left: 1,
           part: -1,
-          prize: "",
-          pending: true,
           ...(cut === "none" ? { right: { floor: "bonus" } } : {}),
         };
         assert(start(s, "miss", () => 0.98));

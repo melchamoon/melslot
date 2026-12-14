@@ -7,7 +7,7 @@ async function load(page: Page, state: Partial<GameState>) {
   await page.evaluate(
     (s) => {
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s, sound: false, levels: {} }),
       );
     },
@@ -194,63 +194,6 @@ test("停止と手動BETでリセットせず、設定や裏画面では照明�
   await expect(picture).toHaveCSS("animation-name", "none");
 });
 
-test("動き軽減の4G目で旧2Gのストーリーに入っても、残りGが進む前の再読込で前の絵に戻らない", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await load(page, {
-    ...rush,
-    left: 47,
-    hold: { left: 2, part: 0, prize: "" },
-  });
-  const stage = page.locator(".rush-scenes");
-  await expect(stage).toHaveAttribute("data-shot", "rush-drum");
-  await page.keyboard.press("Space");
-  await expect(stage).toHaveAttribute("data-shot", "rush-drum");
-  await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
-  for (const key of "123") await page.keyboard.press(key);
-  await expect(page.locator("#games")).toHaveText("81");
-  expect(
-    await page.evaluate(
-      () => JSON.parse(localStorage.getItem("melslot.v1")!).s,
-    ),
-  ).toMatchObject({
-    games: 81,
-    left: 47,
-    spin: null,
-    hold: { total: 2, left: 1 },
-  });
-
-  // On reload only the previous shot is ready at the usual 900 ms
-  // deadline. A static camera must not commit to it for three games.
-  const now = Date.UTC(2026, 0, 1);
-  await page.clock.install({ time: now });
-  await page.clock.pauseAt(now + 60000);
-  let release!: () => void;
-  const pending = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const solo = /rush-drum[.]jpg$/;
-  const request = page.waitForRequest(solo);
-  await page.route(/rush-(?:drum|band)[.]jpg$/, async (route) => {
-    await pending;
-    await route.continue();
-  });
-  try {
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await request;
-    await expect(stage).toHaveAttribute("data-state", "still");
-    await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
-    await page.clock.fastForward(1000);
-    await expect(stage.locator("img")).toHaveCount(0);
-  } finally {
-    release();
-  }
-  await page.waitForLoadState();
-  await expect(stage).toHaveAttribute("data-shot", "rush-drum");
-  await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
-});
-
 test("STの3話の寄りは演目ごと。結果の絵と裏の3枚は動かさない", async ({
   page,
 }) => {
@@ -262,7 +205,7 @@ test("STの3話の寄りは演目ごと。結果の絵と裏の3枚は動かさ�
       ...rush,
       phase: "st",
       left: 5,
-      hold: { left: 2, total: 3, story, prize: "", part: 0 },
+      hold: { left: 2, total: 3, story, part: 0 },
     } as const;
     await load(page, s);
     await expect(deck).toHaveCSS("animation-name", "none");
@@ -308,7 +251,7 @@ test("物語の途中の各停止で画角を戻さず、最終煽りで元の�
     ...rush,
     phase: "st",
     left: 6,
-    hold: { left: 2, total: 3, story: "answer", prize: "", part: 0 },
+    hold: { left: 2, total: 3, story: "answer", part: 0 },
   });
   const image = page.locator("#stStory > img.ready");
   await expect(image).toHaveCSS("animation-name", "story-focus");

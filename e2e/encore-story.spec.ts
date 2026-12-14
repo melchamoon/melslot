@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 function read(page: Page): Promise<GameState> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 }
 const pull = (page: Page) => page.keyboard.press("Space");
 async function stop(page: Page, order = "123") {
@@ -83,8 +83,6 @@ async function hold(
     story,
     total,
     left: total,
-    pending: true,
-    prize: "",
   });
   expect(!!initial.hold?.right).toBe(win);
   expect(initial.hold?.guaranteed).toBeUndefined();

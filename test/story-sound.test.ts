@@ -29,12 +29,12 @@ await test("決着のレバーは全色で枠音を重ねず、第1停止のカ�
         s.left = 4;
         s.hold = {
           story: "answer",
-          prize: peak === 5 ? "bonus" : "",
           left: total,
           total,
           part: -1,
           peak,
           cut,
+          ...(peak === 5 ? { right: { floor: "bonus" } } : {}),
         };
         for (let step = 1; step <= peak; step++) {
           assert.equal(finalLeverCue(s), "");
@@ -85,7 +85,6 @@ await test("演出オフ・オート時は決着レバーの音だけ。静止�
         s.moviesMode = moviesMode;
         s.hold = {
           story: "count",
-          prize: "",
           left: 1,
           total: 3,
           part: -1,
@@ -158,8 +157,6 @@ await test("Vは赤まで通常の枠音、虹だけインパクト、決着レ�
         total: 6,
         left: 6,
         part: -1,
-        prize: "",
-        pending: true,
         right: { floor: "bonus" },
         guaranteed: true,
         cut,
@@ -204,9 +201,7 @@ await test("赤から虹に上がるレバーは途中当選でもインパク�
         // commits the new right and peak. Use the displayed frame.
         s.hold = {
           story: "answer",
-          pending: true,
           part: 0,
-          prize: "",
           total: 5,
           left: 2,
           peak: 4,

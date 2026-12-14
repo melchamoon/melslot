@@ -45,14 +45,12 @@ test("初回STのストーリー中に残りG数と昇格をリロード後も�
   await page.reload();
   await expect(page.locator("#count")).toHaveText("残り 20 G");
   const held = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("melslot.v1")!).s.hold,
+    () => JSON.parse(localStorage.getItem("melslot.v2")!).s.hold,
   );
   expect(held).toMatchObject({
     left: 1,
     total: 2,
     story: "answer",
-    prize: "",
-    pending: true,
     right: { floor: "double" },
   });
   await expect(page.locator("#stStory")).toHaveAttribute(
@@ -108,7 +106,7 @@ test("ボーナスのギフトは最後の停止で開封して次のレバー�
   await page.goto("/");
   await page.evaluate((state) => {
     localStorage.setItem(
-      "melslot.v1",
+      "melslot.v2",
       JSON.stringify({ s: state, levels: {}, sound: false }),
     );
   }, s);

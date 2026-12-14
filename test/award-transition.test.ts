@@ -40,7 +40,7 @@ await test("上位CZの成功・復活・V保証は上位ライブの告知だ�
   prepareCZ(s, {
     kind: "extra",
     game: 9,
-    result: "late",
+    result: "now",
     lock: 1,
     actor: "N",
     color: "blue",

@@ -25,14 +25,14 @@ async function arrive(
     points: 125,
     track: phase === "main" ? "guitar" : "drum",
     moviesMode: mode,
-    hold: { total, left: total, part: -1, prize: "", pending: true, story },
+    hold: { total, left: total, part: -1, story },
   };
   await page.setViewportSize({ width: 320, height: 568 });
   await page.addInitScript((s) => {
     Math.random = () => 0.98;
-    if (!localStorage.getItem("melslot.v1"))
+    if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s, levels: {}, sound: false }),
       );
     // Observe the real asynchronous decodes without preloading test images.

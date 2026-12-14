@@ -3,12 +3,7 @@ import test from "node:test";
 import { borrow, initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { prepareCZ } from "../src/engine/session-cz.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
-import {
-  persist,
-  readTransfer,
-  restore,
-  writeTransfer,
-} from "../src/storage.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { malformed, snapshot } from "./support.ts";
 
 function reload(s: GameState) {
@@ -27,58 +22,6 @@ function play(s: GameState, flag: Flag, rate = 0.99) {
   assert(start(s, flag, () => rate));
   finish(s);
 }
-function disk() {
-  const data = new Map<string, string>();
-  return {
-    setItem: (key: string, value: string) => {
-      data.set(key, value);
-    },
-    getItem: (key: string) => data.get(key) ?? null,
-  };
-}
-
-await test("旧版のボーナス途中から音量変更、再保存、再読込を挟んでも復元後の集計と分かる", () => {
-  const s = initial();
-  play(s, "bonus");
-  play(s, "bell");
-  play(s, "bell");
-  assert.equal(s.totalOut, 30);
-  for (const k of ["bonusProgress", "bonusNotice", "bonusResult"])
-    Reflect.deleteProperty(s, k);
-  const store = disk();
-  persist(store, snapshot(s));
-  const old = restore(store)!;
-  assert.equal(old.s.bonusProgress?.partial, true);
-  old.levels.music = 23;
-  persist(store, old);
-  const current = restore(store)!;
-  assert.equal(current.levels.music, 23);
-  assert.equal(current.s.bonusProgress?.partial, true);
-  assert.equal(current.s.bonusProgress?.games, 0);
-  assert.equal(current.s.bonusResult, null);
-  const skipped = reload(current.s);
-  prepareCZ(skipped, {
-    kind: "cz",
-    game: 2,
-    actor: "auto",
-    lock: 0,
-    color: "auto",
-    result: "miss",
-  });
-  play(skipped, "bell");
-  assert.equal(skipped.bonusResult, null);
-  assert.equal(reload(skipped).bonusResult, null);
-  for (let i = 0; i < 5; i++) play(current.s, "bell");
-  assert.deepEqual(reload(current.s).bonusResult, {
-    kind: "bonus",
-    clip: "bonus",
-    games: 5,
-    paid: 75,
-    partial: true,
-  });
-  assert.equal(current.s.totalOut, 105);
-});
-
 await test("本当にボーナスへ入る当選だけ確定。停止・読込・BETでは保持し、次のレバーで解除", () => {
   const prizes = [
     ["at", "opening", "live"],

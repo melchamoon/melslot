@@ -100,7 +100,7 @@ async function prepare(page: Page, flag: string, manualBet = false) {
 }
 
 function read(page: Page): Promise<GameState> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 }
 function centers(page: Page) {
   return page
@@ -413,11 +413,11 @@ test("中段チェリーの第1停止から左下スイカを表示。2枚の入
   // Even a mismatched settled record with three bottom melons cannot
   // reintroduce the false line. Remove the good fallback to test recovery.
   await page.evaluate(() => {
-    const save = JSON.parse(localStorage.getItem("melslot.v1")!);
+    const save = JSON.parse(localStorage.getItem("melslot.v2")!);
     save.s.positions = [17, 13, 17];
     save.s.centers = [2, 1, 7];
-    localStorage.removeItem("melslot.v1.backup");
-    localStorage.setItem("melslot.v1", JSON.stringify(save));
+    localStorage.removeItem("melslot.v2.backup");
+    localStorage.setItem("melslot.v2", JSON.stringify(save));
   });
   await page.reload();
   await exposedLeft(page);
@@ -440,9 +440,9 @@ test("位置を記録しない旧版のST中段チェリーも途中復元して
   await page.addInitScript(
     (state) => {
       Math.random = () => 0.00001;
-      if (!localStorage.getItem("melslot.v1"))
+      if (!localStorage.getItem("melslot.v2"))
         localStorage.setItem(
-          "melslot.v1",
+          "melslot.v2",
           JSON.stringify({ s: state, levels: {}, sound: false }),
         );
     },
@@ -459,11 +459,11 @@ test("位置を記録しない旧版のST中段チェリーも途中復元して
     stopped: [0, 2],
   });
   await page.evaluate(() => {
-    const save = JSON.parse(localStorage.getItem("melslot.v1")!);
+    const save = JSON.parse(localStorage.getItem("melslot.v2")!);
     delete save.s.positions;
     delete save.s.lastRole;
-    localStorage.removeItem("melslot.v1.backup");
-    localStorage.setItem("melslot.v1", JSON.stringify(save));
+    localStorage.removeItem("melslot.v2.backup");
+    localStorage.setItem("melslot.v2", JSON.stringify(save));
   });
   await page.reload();
   await expect(page.locator(".spinning")).toHaveCount(1);

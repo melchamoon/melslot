@@ -6,7 +6,7 @@ import { enteringStory } from "../src/engine/hold-story.ts";
 import { revealPositions } from "../src/engine/reels.ts";
 import { victoryCue } from "../src/engine/signal.ts";
 import { rushDraw } from "../src/engine/rush.ts";
-import type { GameState, Flag, Hold } from "../src/engine/types.ts";
+import type { GameState, Flag } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
 
@@ -238,69 +238,6 @@ await test("各STで中段チェリーからW以上。青優遇後も本抽選�
       assert.equal(s.bonusType, "double");
       assert.equal(s.left, 200);
     }
-});
-
-function legacy(hold: Hold): Hold {
-  return {
-    left: hold.left === hold.total ? 2 : hold.left,
-    part: hold.part,
-    prize: hold.right?.floor ?? hold.prize,
-  };
-}
-function balances(s: GameState) {
-  return [s.coins, s.loan, s.totalIn, s.totalOut, s.games, s.hits, s.left];
-}
-await test("旧20/50Gの発展回転・2G待ち・途中の保存で抽選・出目・残高を引き継ぐ", () => {
-  for (const [phase, left] of [
-    ["intro", 20],
-    ["main", 50],
-  ] as const) {
-    let s = live(phase, left);
-    assert(start(s, "strong", () => 0.99));
-    assert(s.spin?.rush?.hold);
-    s.spin.rush.hold = legacy(s.spin.rush.hold);
-    assert(stop(s, 2));
-    const restored = reload(s);
-    assert.deepEqual(balances(restored), balances(s));
-    assert.deepEqual(restored.positions, s.positions);
-    assert.deepEqual(restored.spin?.stopped, [2]);
-    assert.equal(restored.spin?.rush?.hold?.prize, "bonus");
-    finish(restored);
-    assert.equal(enteringStory(restored), "unison");
-    assert.equal(restored.hold?.guaranteed, true);
-    assert.equal(restored.hold?.total, 6);
-    assert.equal(restored.hold.left, 6);
-    s = live(phase, left);
-    s.hold = { left: 2, part: 0, prize: "" };
-    assert(start(s, "cherry", () => 0.99));
-    assert(stop(s, 1));
-    const first = reload(s);
-    assert.equal(first.hold?.total, 2);
-    assert.equal(first.hold?.prize, "");
-    assert.equal(first.spin?.rush?.hold?.story, first.hold?.story);
-    assert.equal(first.spin?.rush?.hold?.prize, "bonus");
-    assert.equal(enteringStory(first), undefined);
-    assert.deepEqual(balances(first), balances(s));
-    finish(first);
-    assert(first.hold);
-    assert.equal(first.hold.left, 1);
-    first.hold = legacy(first.hold);
-    s = reload(first);
-    assert.equal(enteringStory(s), undefined);
-    assert.equal(s.hold?.left, 1);
-    assert.equal(s.hold?.total, 2);
-    assert(start(s, "strong", () => 0.99));
-    assert(stop(s, 0));
-    assert(stop(s, 2));
-    const final = reload(s);
-    assert.deepEqual(final.spin, s.spin);
-    assert.deepEqual(balances(final), balances(s));
-    finish(final);
-    assert.equal(final.hits, 1);
-    assert.equal(final.bonusType, "double");
-    assert.equal(final.resume, phase === "intro" ? 50 : 49);
-    assert.equal(final.verdict?.story, s.hold.story);
-  }
 });
 
 await test("残り1Gでストーリーを外したときも、区間の終了と最初の1Gの結果表示を両立する", () => {

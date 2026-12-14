@@ -17,7 +17,7 @@ const declined =
   /音合わせ|アンコールがある|リハだって|出番待ち|呼ばれるまで|まだ時間ある|空耳|出番まで|少し落ち着いた/;
 const pull = (page: Page) => page.keyboard.press("Space");
 const saved = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 async function finish(page: Page, keys = "312") {
   for (const key of keys) await page.keyboard.press(key);
 }
@@ -30,7 +30,7 @@ async function load(page: Page, overrides: Partial<GameState> = {}) {
   await page.evaluate(
     (s) =>
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s, sound: false, levels: {} }),
       ),
     state,
@@ -230,9 +230,9 @@ test("旧保存の楽屋は残り回数から、非告知なら非表示で復�
   for (const secret of [false, true]) {
     await load(page, { since: 37, boost: 6, secret });
     await page.evaluate(() => {
-      const save = JSON.parse(localStorage.getItem("melslot.v1")!);
+      const save = JSON.parse(localStorage.getItem("melslot.v2")!);
       delete save.s.boostView;
-      localStorage.setItem("melslot.v1", JSON.stringify(save));
+      localStorage.setItem("melslot.v2", JSON.stringify(save));
     });
     await page.reload();
     if (!secret) await inRoom(page);

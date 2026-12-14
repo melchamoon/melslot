@@ -60,8 +60,7 @@ await test("STストーリーは初回・前半・アンコールで7の種類�
       });
       const s = initial();
       spin(s, debug);
-      assert.equal(s.hold?.pending, true);
-      assert.equal(s.hold?.prize, "");
+      assert(s.hold);
       assert.equal(s.hold?.right?.floor, rank === "at" ? "bonus" : "double");
       spin(s, debug);
       const copy = restore(s, debug);

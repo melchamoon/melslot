@@ -155,7 +155,7 @@ async function stops(page: Page) {
 }
 async function bellOrder(page: Page): Promise<number[]> {
   const order: number[] = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("melslot.v1")!).s.spin.nav,
+    () => JSON.parse(localStorage.getItem("melslot.v2")!).s.spin.nav,
   );
   expect(order).toHaveLength(3);
   return order;
@@ -363,7 +363,7 @@ test("同じ確定画面を別タブの保存で置き換えたら、先の大�
   await draw(page);
   const started = await jingle(page, "jackpot");
   await page.evaluate(() =>
-    window.dispatchEvent(new StorageEvent("storage", { key: "melslot.v1" })),
+    window.dispatchEvent(new StorageEvent("storage", { key: "melslot.v2" })),
   );
   await quiet(page, started);
   expect((await read(page)).ended.at(-1)).toBeLessThan(4.3);
@@ -388,7 +388,7 @@ test("青7のPUSHとリプレイの音は大当り音と共存する", async ({ 
   await stops(page);
   await expect(attack).toBeHidden();
   const replay = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("melslot.v1")!).s.replay,
+    () => JSON.parse(localStorage.getItem("melslot.v2")!).s.replay,
   );
   expect(replay).toBe(true);
   await onlyEffects(page, push);

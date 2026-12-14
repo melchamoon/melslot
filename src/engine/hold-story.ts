@@ -27,7 +27,7 @@ export function enteringStory(s: GameState) {
 
 function closingWin(s: GameState) {
   const outcome = s.spin?.rush;
-  return !!(outcome?.right || outcome?.event);
+  return !!outcome?.right;
 }
 
 // The reel order does not choose the cut. The first stop only unveils
@@ -67,14 +67,14 @@ export function withStory(s: GameState, hold: Hold, residual?: number): Hold {
   const seed = Math.imul(s.games + 1, 0x9e3779b1) >>> 0;
   const normalized = residual ?? seed / 2 ** 32;
   const cell = Math.min(9999, Math.floor(normalized * 10000));
-  const hit = !!(hold.prize || hold.right);
+  const hit = !!hold.right;
   const base = storyLength(hit, cell % 100);
   const total = hold.total ?? base;
   const fraction = Math.min(1 - Number.EPSILON, normalized * 10000 - cell);
   // Retain only a hundred-way ticket for the final cut, taken from
   // digits below the colour intervals. No extra game RNG is consumed.
   const cutRoll = Math.floor(fraction * 10_000_000) % 100;
-  // Explicit lengths identify a preset or a migrated save. Never redraw it.
+  // Explicit lengths identify a local preset. Never redraw it.
   const lights =
     hold.total || hold.peak
       ? {}
@@ -105,7 +105,7 @@ function pace(h: Hold, level: StoryLevel): Hold {
 }
 
 export function paceStory(h: Hold): Hold {
-  const won = !!(h.prize || h.right);
+  const won = !!h.right;
   const peak = h.guaranteed ? 5 : (won && h.onWin) || h.peak;
   if (!peak || (h.total === turns[peak - 1] && h.peak === peak)) return h;
   return { ...pace(h, peak), peak };
@@ -121,7 +121,7 @@ export function showExtension(s: GameState, next?: Hold) {
     next?.total &&
     next.total > h.total &&
     next.peak === h.onWin &&
-    (next.right || next.prize)
+    next.right
   )
     s.hold = pace(h, h.onWin);
 }
@@ -131,38 +131,22 @@ export function beforeExtension(h: Hold): Hold {
     h.peak &&
     h.peak < h.total - 1 &&
     h.onWin === h.total - 1 &&
-    !h.right &&
-    !h.prize
+    !h.right
     ? pace(h, h.peak)
     : h;
 }
 
 const enabled = (v: unknown) => v === true;
 export function validStory(hold: Hold): boolean {
-  const { total, story, left, guaranteed, middle, prize, right, pending } =
-    hold;
-  if (pending !== undefined) {
-    if (
-      !enabled(pending) ||
-      !total ||
-      prize !== "" ||
-      (right !== undefined && !validStoryRight(right)) ||
-      !!middle !== !!right?.middle
-    )
-      return false;
-  } else if (right !== undefined) return false;
-  if (!Number.isInteger(left) || left < 1 || left > (total ?? 2)) return false;
-  if (total === undefined)
-    return (
-      hold.peak === undefined &&
-      hold.onWin === undefined &&
-      hold.cut === undefined &&
-      hold.cutRoll === undefined &&
-      story === undefined &&
-      guaranteed === undefined &&
-      middle === undefined
-    );
-  if (![2, 3, 4, 5, 6].includes(total) || !isHoldStory(story)) return false;
+  const { total, story, left, guaranteed, middle, right } = hold;
+  if (
+    (right !== undefined && !validStoryRight(right)) ||
+    !!middle !== !!right?.middle
+  )
+    return false;
+  if (!total || ![2, 3, 4, 5, 6].includes(total) || !isHoldStory(story))
+    return false;
+  if (!Number.isInteger(left) || left < 1 || left > total) return false;
   const { peak, onWin, cut, cutRoll } = hold;
   if (peak !== undefined && !stages.includes(peak)) return false;
   const prior = beforeExtension(hold);
@@ -175,20 +159,13 @@ export function validStory(hold: Hold): boolean {
     (!Number.isInteger(cutRoll) || cutRoll < 0 || cutRoll >= 100)
   )
     return false;
-  if (
-    peak !== undefined &&
-    (peak < total - 1 || (peak === 5 && !prize && !right))
-  )
+  if (peak !== undefined && (peak < total - 1 || (peak === 5 && !right)))
     return false;
   if (onWin !== undefined && (!peak || !stages.includes(onWin) || onWin < peak))
     return false;
-  if (
-    middle !== undefined &&
-    (!enabled(middle) || (!right && (!prize || prize === "bonus")))
-  )
-    return false;
+  if (middle !== undefined && !enabled(middle)) return false;
   return (
     guaranteed === undefined ||
-    (enabled(guaranteed) && !!(prize || right) && story === "unison")
+    (enabled(guaranteed) && !!right && story === "unison")
   );
 }

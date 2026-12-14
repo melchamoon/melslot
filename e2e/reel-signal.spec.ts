@@ -24,7 +24,7 @@ async function prepare(
   for (const i of [0, 1, 2]) stop(s, i);
   await page.addInitScript((state) => {
     localStorage.setItem(
-      "melslot.v1",
+      "melslot.v2",
       JSON.stringify({ s: state, sound: false, levels: {} }),
     );
     Math.random = () => 0.94;

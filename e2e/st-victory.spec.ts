@@ -31,9 +31,9 @@ async function arrive(
   await page.setViewportSize({ width: 320, height: 568 });
   await page.addInitScript((saved) => {
     Math.random = () => 0.98;
-    if (!localStorage.getItem("melslot.v1"))
+    if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s: saved, levels: {}, sound: false }),
       );
   }, s);

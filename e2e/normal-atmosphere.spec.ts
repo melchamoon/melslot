@@ -9,7 +9,7 @@ async function load(page: Page, since: number, boost = 0) {
   await page.evaluate(
     (state) =>
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s: state, sound: false, levels: {} }),
       ),
     s,

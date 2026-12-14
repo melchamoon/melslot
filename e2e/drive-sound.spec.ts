@@ -27,8 +27,8 @@ async function enter(page: Page, s: GameState, fx = 55, music = 0) {
   await observeTakes(page);
   await page.addInitScript(
     (save) => {
-      if (!localStorage.getItem("melslot.v1"))
-        localStorage.setItem("melslot.v1", JSON.stringify(save));
+      if (!localStorage.getItem("melslot.v2"))
+        localStorage.setItem("melslot.v2", JSON.stringify(save));
       Math.random = () => 0.2;
     },
     { s, sound: true, levels: { fx, music } },
@@ -41,7 +41,7 @@ const lever = (page: Page) => page.click("#lowerPanel");
 const button = (page: Page, reel: number) =>
   page.locator(".stops button").nth(reel);
 const read = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 
 async function sound(page: Page, ...expected: string[]) {
   // Both sirenHigh and stEntry last seven seconds. playLog identifies

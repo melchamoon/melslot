@@ -1,7 +1,7 @@
 import { forceNext } from "./debug.ts";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
-const key = "melslot.v1";
+const key = "melslot.v2";
 async function play(page: Page, flag: string, movies = "all") {
   await page.click("#menu");
   await page.selectOption("#moviesMode", movies);

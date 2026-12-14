@@ -14,7 +14,7 @@ test("通常4地点で構図とカメラを切り替え、液晶の端やHUDを�
     [92, "ready", "last-phrase"],
   ] as const) {
     await page.evaluate((games) => {
-      const key = "melslot.v1";
+      const key = "melslot.v2";
       const data = JSON.parse(localStorage.getItem(key)!);
       data.s.since = data.s.games = games;
       localStorage.setItem(key, JSON.stringify(data));
@@ -91,7 +91,7 @@ test("会話中は同じカメラを保ち、メニューと映像の裏では�
   }
   expect(
     await page.evaluate(
-      () => JSON.parse(localStorage.getItem("melslot.v1")!).s.boost,
+      () => JSON.parse(localStorage.getItem("melslot.v2")!).s.boost,
     ),
   ).toBeGreaterThan(0);
   await expect(page.locator("#boost")).toHaveCount(0);

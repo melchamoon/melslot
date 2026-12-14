@@ -27,9 +27,9 @@ function ordered() {
 async function setup(page: Page, s: GameState) {
   await page.addInitScript((state) => {
     Math.random = () => 0.98;
-    if (!localStorage.getItem("melslot.v1"))
+    if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s: state, sound: false, levels: {} }),
       );
     // Count actual CSS starts, including quick auto stops that may already
@@ -179,7 +179,7 @@ for (const id of ["lowerPanel", "lever"]) {
       const progress = () =>
         page.evaluate(() => {
           const s: GameState = JSON.parse(
-            localStorage.getItem("melslot.v1")!,
+            localStorage.getItem("melslot.v2")!,
           ).s;
           return { games: s.games, stopped: s.spin?.stopped ?? null };
         });
@@ -217,7 +217,7 @@ test("音量タップ直後のSpaceは1停止だけ。音の切替と設定画�
   const saved = () =>
     page.evaluate(() => {
       const save: { sound: boolean; s: GameState } = JSON.parse(
-        localStorage.getItem("melslot.v1")!,
+        localStorage.getItem("melslot.v2")!,
       );
       return { sound: save.sound, stopped: save.s.spin?.stopped };
     });

@@ -13,7 +13,7 @@ test("対象5曲を採用し、スキル帳から同じ曲の譜面を呼び出�
   await page.goto("/");
   await createSave(page);
   await page.evaluate(() => {
-    const key = "melslot.v1",
+    const key = "melslot.v2",
       state = JSON.parse(localStorage.getItem(key)!);
     for (const id of [
       "normal",
@@ -104,7 +104,7 @@ test("ミラーと表示速度を保存し、0.8倍の終盤練習は成績や�
     timeout: 10900,
   });
   const s = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("melslot.v1")!).s,
+    () => JSON.parse(localStorage.getItem("melslot.v2")!).s,
   );
   expect(s.scores).toEqual({});
   expect(s.coins).toBe(500);

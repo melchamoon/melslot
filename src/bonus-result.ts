@@ -71,10 +71,6 @@ export function showBonusResult(s: GameState, active: boolean) {
   result.dataset.kind = card.kind;
   title.textContent = bonusCaption(card.kind, card.clip) + "　RESULT";
   displayPaid(card.paid);
-  games.textContent =
-    (card.partial ? "復元後 " : "") +
-    "消化 " +
-    card.games.toLocaleString() +
-    " G";
+  games.textContent = "消化 " + card.games.toLocaleString() + " G";
   next.textContent = s.verdict ? "まだ続く…!?" : "";
 }

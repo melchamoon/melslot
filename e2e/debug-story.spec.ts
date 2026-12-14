@@ -6,7 +6,7 @@ import { forceDetails, openDebug, selectFlag } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
 const read = (page: Page): Promise<Snapshot> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!));
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!));
 async function stop(page: Page, order = "123") {
   for (const key of order) await page.keyboard.press(key);
 }
@@ -200,61 +200,6 @@ test("虹を途中から指定しても必ず赤を遊び、虹と決着をそ�
   }
 });
 
-for (const [label, peak, oldTotal, expected, v] of [
-  ["赤", "4", "2", "5", "off"],
-  ["虹", "5", "3", "6", "off"],
-  ["V", "5", "2", "6", "on"],
-] as const) {
-  test(
-    "旧版の短い" + label + "予約は青から順番に進む長さへ読み替える",
-    async ({ page }) => {
-      const details = describe("hold", {
-        phase: "main",
-        story: "unison",
-        hold: "judge",
-        holdV: v,
-        holdPeak: peak,
-        holdCut: "red",
-      }).data;
-      const saved = {
-        s: { ...initial(), moviesMode: "off" },
-        sound: false,
-        levels: {},
-        debug: {
-          force: "hold",
-          details: { ...details, holdTotal: oldTotal, holdLeft: "1" },
-        },
-      };
-      await page.addInitScript((preset) => {
-        Math.random = () => 0.98;
-        if (!localStorage.getItem("melslot.v1"))
-          localStorage.setItem("melslot.v1", JSON.stringify(preset));
-      }, saved);
-      await page.setViewportSize({ width: 320, height: 568 });
-      await page.goto("/");
-      await openDebug(page, "draw");
-      await expect(page.locator("#draw-holdTotal")).toHaveValue(expected);
-      await expect(page.locator("#draw-holdLeft")).toHaveValue(expected);
-      await expect(page.locator("#draw-holdPeak")).toHaveValue(peak);
-      await expect(page.locator("#draw-holdCut")).toHaveValue("red");
-      await page.click("#debugClose");
-      await page.click("#lowerPanel");
-      await stop(page);
-      const h = (await read(page)).s.hold;
-      expect(h).toMatchObject({
-        peak: Number(peak),
-        total: Number(expected),
-        left: Number(expected),
-        cut: "red",
-      });
-      expect(!!h?.guaranteed).toBe(v === "on");
-      await page.click("#lowerPanel");
-      await expect(page.locator("#stStory")).toHaveAttribute("data-step", "1");
-      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
-    },
-  );
-}
-
 test("本番には最終色の選択欄を出さず、ローカルの未使用の虹指定を読み込まない", async ({
   page,
 }) => {
@@ -265,8 +210,8 @@ test("本番には最終色の選択欄を出さず、ローカルの未使用�
   }).data;
   await page.addInitScript(
     (preset) => {
-      if (!localStorage.getItem("melslot.v1"))
-        localStorage.setItem("melslot.v1", JSON.stringify(preset));
+      if (!localStorage.getItem("melslot.v2"))
+        localStorage.setItem("melslot.v2", JSON.stringify(preset));
       Math.random = () => 0.98;
     },
     {

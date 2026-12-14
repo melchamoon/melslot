@@ -12,7 +12,7 @@ function play(s: GameState, flag: Flag) {
 
 function saveGame(s: GameState) {
   localStorage.setItem(
-    "melslot.v1",
+    "melslot.v2",
     JSON.stringify({ s, levels: {}, sound: false }),
   );
 }
@@ -231,7 +231,7 @@ for (const [part, points] of [
     if (points > 1000) {
       await page.keyboard.press("3");
       const saved = await page.evaluate(
-        () => JSON.parse(localStorage.getItem("melslot.v1")!).s,
+        () => JSON.parse(localStorage.getItem("melslot.v2")!).s,
       );
       expect(saved).toMatchObject({ chain: 27, points });
     }

@@ -34,9 +34,9 @@ for (const [flag, clip, index] of clips) {
     }
     expect(s.lastClip).toBe(clip);
     await page.addInitScript((saved) => {
-      if (!localStorage.getItem("melslot.v1"))
+      if (!localStorage.getItem("melslot.v2"))
         localStorage.setItem(
-          "melslot.v1",
+          "melslot.v2",
           JSON.stringify({ s: saved, sound: false, levels: {} }),
         );
     }, s);
@@ -84,7 +84,7 @@ for (const [flag, clip, index] of clips) {
       await expect(page.locator(".scene-cut")).toHaveCount(0);
       await expect(page.locator(".reel.spinning")).toHaveCount(2);
       const saved: GameState = await page.evaluate(
-        () => JSON.parse(localStorage.getItem("melslot.v1")!).s,
+        () => JSON.parse(localStorage.getItem("melslot.v2")!).s,
       );
       expect(saved.spin?.stopped).toEqual([index]);
       expect(saved.games).toBe(s.games);

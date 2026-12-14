@@ -8,7 +8,7 @@ import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 const game = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 
 async function pull(page: Page, flag: string) {
   await forceNext(page, flag);

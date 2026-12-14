@@ -62,35 +62,6 @@ await test("全STの残り指定は最終色と整合し、虹は赤を飛ばさ
   }
 });
 
-await test("旧版の短い最終色・V指定は予約時も適用中も青からの長さへ移し、カットを残す", () => {
-  for (const [flag, rank] of entries) {
-    for (const peak of [1, 2, 3, 4, 5]) {
-      for (const v of peak === 5 ? ["off", "on"] : ["off"]) {
-        const { data } = describe(flag, {
-          rank,
-          phase: "main",
-          hold: "judge",
-          holdPeak: String(peak),
-          holdV: v,
-          holdCut: "red",
-        });
-        for (const total of [
-          "auto",
-          ...Array.from({ length: peak - 1 }, (_, i) => String(i + 2)),
-        ]) {
-          const details = { ...data, holdTotal: total, holdLeft: "1" };
-          if (total === "auto") Reflect.deleteProperty(details, "holdLeft");
-          const debug = debugPreferences({
-            debug: { force: flag, details, inFlight: { flag, details } },
-          });
-          assert.deepEqual(debug.details, data);
-          assert.deepEqual(debug.inFlight?.details, data);
-        }
-      }
-    }
-  }
-});
-
 await test("虹の判定への直行や不正な短縮指定は旧予約として扱わない", () => {
   const { data } = describe("hold", { hold: "judge", holdPeak: "5" });
   for (const [holdTotal, holdLeft] of [

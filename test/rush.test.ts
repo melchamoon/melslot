@@ -65,7 +65,7 @@ await test("一時スキルとWを外れHOLDで失わず、次のボーナスで
   round(s, "replay");
   assert.equal(level(s, 0), 1);
   assert(s.hold);
-  assert(!s.hold.prize);
+  assert(!s.hold.right);
   for (let i = s.hold.left; i > 0; i--) round(s, "miss");
   assert.equal(s.left, 19);
   assert(s.doubleNext);
@@ -149,7 +149,7 @@ await test("プロローグBONUSのスキルを初回20Gへ継承し、前半50G
   round(s, "miss");
   round(s, "replay", () => 0.25);
   assert.equal(s.hold?.left, 2);
-  assert(!s.hold?.prize);
+  assert(!s.hold?.right);
   assert.equal(s.left, 9);
   round(s, "miss");
   round(s, "cherry");
@@ -164,7 +164,7 @@ await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役
   assert(start(s, "replay", () => 0.1));
   assert.equal(s.spin?.rush?.hold?.left, 2);
   for (const i of [1, 0, 2]) stop(s, i);
-  assert.equal(s.hold?.prize, "");
+  assert.equal(s.hold?.right, undefined);
   assert.equal(s.verdict, null);
   assert.equal(s.left, 20);
   assert(start(s, "cherry", () => 0.99));
@@ -191,7 +191,7 @@ await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役
 });
 await test("最終HOLDで取りこぼしても付与・昇格・VとAT残数を維持", () => {
   const s = live();
-  s.hold = { left: 1, prize: "", part: 0 };
+  s.hold = { left: 1, part: 0, total: 2, story: "count" };
   s.skills[2] = 2;
   const t = structuredClone(s);
   assert(start(s, "melon", () => 0.45));
@@ -208,26 +208,27 @@ await test("最終HOLDで取りこぼしても付与・昇格・VとAT残数を�
   for (const k of [
     "resume",
     "verdict",
-    "bonusType",
+    "judge",
     "left",
     "hits",
     "replay",
   ] as const)
     assert.deepEqual(t[k], s[k]);
-  assert.equal(s.bonusType, "double");
-  assert.equal(s.left, 200);
+  assert.equal(s.verdict?.kind, "judge");
+  assert.equal(s.judge?.floor, "bonus");
+  assert.equal(s.left, 20);
   assert.equal(s.resume, 19);
   assert.deepEqual(t.attack, s.attack);
 });
 await test("最終HOLDのリプレイで当選したら次のBETは無料", () => {
   const s = live();
   s.skills[0] = 2;
-  s.hold = { left: 1, prize: "", part: 0 };
+  s.hold = { left: 1, part: 0, total: 2, story: "count" };
   round(s, "replay");
   assert(s.replay);
-  assert.equal(s.mode, "bonus");
+  assert.equal(s.mode, "rush");
   assert.equal(s.lastRole, "replay");
-  assert.equal(s.verdict?.kind, "bonus");
+  assert.equal(s.verdict?.kind, "judge");
   const coins = s.coins;
   round(s, "miss");
   assert.equal(s.coins, coins);

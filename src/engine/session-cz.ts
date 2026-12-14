@@ -17,7 +17,7 @@ import type {
 export interface CZPreset {
   kind: Party;
   game: number;
-  result: "auto" | "miss" | "now" | "late" | "passed" | "revive";
+  result: "auto" | "miss" | "now" | "revive";
   lock: "auto" | 0 | 1 | 2 | 3;
   color: "auto" | LockColor;
   actor: "auto" | SessionActor;
@@ -41,7 +41,6 @@ export function takeCZ(s: GameState) {
   s.left = revive ? 1 : Math.max(1, length + 1 - Math.max(1, game));
   clearZone(s);
   s.high = !extra && preset.kind === "high";
-  s.passed = s.czAnnounced = preset.result === "passed";
   if (extra) {
     if (!s.live) {
       s.earned = s.chain = 0;
@@ -67,8 +66,7 @@ export function sessionDraw(
   if (s.passed || atCeiling(s)) return { event: "pass" };
   const result = preset?.result;
   if (result === "revive") return { event: "pass", revive: true };
-  if (result === "now" || result === "late" || preset?.lock === 3)
-    return { event: "pass" };
+  if (result === "now" || preset?.lock === 3) return { event: "pass" };
   if (result === "miss") return { event: "" };
   const event = passage(s, role, rng);
   if (!event && s.mode === "extra" && s.left === 1 && rng() < 0.125)
@@ -125,7 +123,7 @@ export function sessionEffect(
       strong ||
       preset?.result === "now" ||
       preset?.lock === 3 ||
-      (preset?.result !== "late" && rng() < 0.56));
+      rng() < 0.56);
   // A short lock can win too. Every award is revealed on this third stop.
   const reveal = revive ? "revive" : win ? "now" : "none";
   const depth =

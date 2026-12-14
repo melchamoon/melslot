@@ -271,25 +271,10 @@ await test("ナビミスでも獲得pt、ギフト、払い出し完了までの
     assert.deepEqual(t[key], s[key]);
 });
 
-await test("ランプ・ギフト情報がない旧セーブと確定中の旧ギフトを追加抽選なく復元", () => {
+await test("不正な加速・ランプ・ギフト情報を含むセーブは復元しない", () => {
   const s = initial();
   play(s, "bonus");
   assert(start(s, "bell", () => 0.9));
-  const { boxes, accel, accelLeft, ...old } = s;
-  assert.deepEqual(boxes, []);
-  assert.equal(accel, 1);
-  assert.equal(accelLeft, 0);
-  const t = readTransfer(
-    malformed({
-      s: { ...old, spin: { ...s.spin, points: { gain: 10, gifts: [0, 4] } } },
-    }),
-  ).s;
-  assert.equal(t.accel, 1);
-  assert.deepEqual(t.boxes, []);
-  assert.deepEqual(
-    t.spin!.points?.gifts.map((b) => b.reward),
-    [{ kind: "lamp", part: 0, level: 1 }, { kind: "double" }],
-  );
   for (const patch of [
     { accel: 3 },
     { accelLeft: 6 },

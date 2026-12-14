@@ -6,7 +6,7 @@ import { expect, test } from "./fixtures.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
 const saved = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 async function accents(page: Page) {
   return (await playLog(page))
     .map(({ key }) => key)
@@ -17,9 +17,9 @@ async function prepare(page: Page, s: GameState) {
   await observeTakes(page);
   await page.addInitScript((state) => {
     Math.random = () => 0.98;
-    if (!localStorage.getItem("melslot.v1"))
+    if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s: state, sound: true, levels: {} }),
       );
   }, s);

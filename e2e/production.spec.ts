@@ -179,7 +179,7 @@ test("本番の引き継ぎで強制当選の途中結果は無効になり、�
   s.setting = 6;
   start(s, "premium");
   stop(s, 1);
-  const file = { format: "melslot", version: 1, data: { ...legacy, s } };
+  const file = { format: "melslot", version: 2, data: { ...legacy, s } };
   await page.goto(production);
   await page.click("#data");
   await page.click("#transfer");

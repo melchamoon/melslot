@@ -156,7 +156,7 @@ test("第1停止前の再読込でも、成功画だけ復元し専用映像と�
   await expect(playing).toHaveCSS("opacity", "1");
   await expect(card.locator("> img")).toHaveCSS("opacity", "1");
   const read = () =>
-    page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+    page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
   const selected = await read();
   await page.reload();
   await expect(card).toBeVisible();

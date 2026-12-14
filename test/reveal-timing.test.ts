@@ -171,7 +171,7 @@ await test("前半ST最終→アンコールST。発展して残り10Gを保つ�
   let t = reload(s);
   assert.equal(lever(t, "replay", 0.3), "stEntry");
   finish(t);
-  assert(t.hold && !t.hold.prize);
+  assert(t.hold && !t.hold.right);
   while (t.hold) {
     t = reload(t);
     assert.equal(t.left, 10);

@@ -100,7 +100,7 @@ test("パネルがMAX BETとレバー、ボーナスの順押し以外のナビ�
   const tap = () => page.tap("#lowerPanel");
   const read = () =>
     page.evaluate(
-      (): GameState => JSON.parse(localStorage.getItem("melslot.v1")!).s,
+      (): GameState => JSON.parse(localStorage.getItem("melslot.v2")!).s,
     );
   await forceNext(page, "bonus");
   await tap();
@@ -188,9 +188,9 @@ test("メダル帯はリール・3灯の下、ボタンの上。大きな枚数�
   await expect(page.locator("#coins")).toHaveText("512");
   await expect(page.locator("#pay")).toHaveText("15");
   await page.evaluate(() => {
-    const save = JSON.parse(localStorage.getItem("melslot.v1")!);
+    const save = JSON.parse(localStorage.getItem("melslot.v2")!);
     save.s.coins = Number.MAX_SAFE_INTEGER;
-    localStorage.setItem("melslot.v1", JSON.stringify(save));
+    localStorage.setItem("melslot.v2", JSON.stringify(save));
   });
   await page.reload();
   await expect(page.locator("#pay")).toHaveText("15");
@@ -241,7 +241,7 @@ test("結果と貸出を短くフェードし、軽量・演出オフ・動き�
       reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
     });
     await page.evaluate((selected) => {
-      const save = JSON.parse(localStorage.getItem("melslot.v1")!);
+      const save = JSON.parse(localStorage.getItem("melslot.v2")!);
       // Old saves already disclosed the result and have no pending verdict.
       delete save.s.verdict;
       Object.assign(save.s, {
@@ -250,7 +250,7 @@ test("結果と貸出を短くフェードし、軽量・演出オフ・動き�
         retry: true,
         moviesMode: selected === "reduce" ? "all" : selected,
       });
-      localStorage.setItem("melslot.v1", JSON.stringify(save));
+      localStorage.setItem("melslot.v2", JSON.stringify(save));
     }, mode);
     await page.reload();
     const animation = (selector: string) =>

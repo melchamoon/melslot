@@ -16,7 +16,7 @@ function checkpoint(stops = 3) {
 }
 
 const record = (page: Page) =>
-  page.evaluate(() => localStorage.getItem("melslot.v1"));
+  page.evaluate(() => localStorage.getItem("melslot.v2"));
 
 test("更新通知より先に古い判定レバーを操作しても、別タブの7揃いと手動BETを保つ", async ({
   page,
@@ -24,7 +24,7 @@ test("更新通知より先に古い判定レバーを操作しても、別タ�
 }) => {
   const ready = checkpoint();
   await page.addInitScript((saved) => {
-    localStorage.setItem("melslot.v1", JSON.stringify(saved));
+    localStorage.setItem("melslot.v2", JSON.stringify(saved));
     // Hold back the notification, not the underlying shared save.
     window.addEventListener(
       "storage",
@@ -78,7 +78,7 @@ test("保存に失敗した1タブの未保存の第3停止は取り消さずに
   page,
 }) => {
   await page.addInitScript((saved) => {
-    localStorage.setItem("melslot.v1", JSON.stringify(saved));
+    localStorage.setItem("melslot.v2", JSON.stringify(saved));
     Math.random = () => 0.98;
   }, checkpoint(2));
   await page.goto("/");

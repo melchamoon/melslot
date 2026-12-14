@@ -11,9 +11,9 @@ function play(s: GameState, flag: Flag) {
 
 async function resume(page: Page, state: GameState) {
   await page.addInitScript((s) => {
-    if (!localStorage.getItem("melslot.v1"))
+    if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s, levels: {}, sound: false }),
       );
   }, state);

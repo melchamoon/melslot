@@ -31,32 +31,23 @@ async function labels(page: Page, selector: string) {
   ).toBeLessThanOrEqual(1);
 }
 
-test("旧履歴と保存メッセージの表記を更新。320pxのメニュー、集計、デバッグも同じ呼び方", async ({
+test("320pxのメニュー、集計、デバッグもセッションの呼び方をそろえる", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const state = initial();
-  state.message = "上位CZ 突入！";
-  state.history = [
-    "通常CZ突入！",
-    "高期待度ｃｚ",
-    "上位ＣＺ 和楽器セッション",
-    "セッション CZ",
-    "cz 超セッション",
-  ].map((label, index) => ({ g: 5 - index, label, diff: 20 }));
   state.games = 5;
   state.cz = 2;
   await page.goto("/");
   await page.evaluate(
     (s) =>
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s, levels: {}, sound: false }),
       ),
     state,
   );
   await page.reload();
-  await expect(page.locator("#event")).toContainText("和楽器セッション");
   await expect(page.locator(".lcd")).not.toContainText(legacy);
   await labels(page, "#event");
   await page.click("#menu");
@@ -81,13 +72,6 @@ test("旧履歴と保存メッセージの表記を更新。320pxのメニュー
   await labels(page, "#panel");
   await page.click("#ok");
   await page.click("#data");
-  await expect(page.locator("#history > div span:nth-child(2)")).toHaveText([
-    "セッション突入！",
-    names[1],
-    names[2],
-    names[0],
-    names[1],
-  ]);
   await labels(page, "#panel");
   const rows = await page.locator("#openAnalysis").evaluate((el) => {
     const label = document.createRange();
@@ -146,10 +130,10 @@ test("RUSH回数を保ち、楽器別ステージやアンコールにATと上�
       await page.evaluate(
         (state) =>
           localStorage.setItem(
-            "melslot.v1",
+            "melslot.v2",
             JSON.stringify({ s: state, levels: {}, sound: false }),
           ),
-        { ...s, upper, phase, track, message: upper ? "上位AT継続" : "AT継続" },
+        { ...s, upper, phase, track, message: "RUSH継続" },
       );
       await page.reload();
       await expect(page.locator("header .stat:has(#at) small")).toHaveText(

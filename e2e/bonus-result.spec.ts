@@ -11,7 +11,7 @@ async function load(page: Page, state: GameState) {
   await page.goto("/");
   await page.evaluate((s) => {
     localStorage.setItem(
-      "melslot.v1",
+      "melslot.v2",
       JSON.stringify({ s, levels: {}, sound: false }),
     );
   }, state);
@@ -226,7 +226,7 @@ test("ギフト10個とMAXを払い出しやタイトルと重ねず、320pxで�
   });
   expect(await page.locator(".lcd").evaluate(fits)).toEqual([]);
 });
-test("ボーナス終了時の貸出は結果を隠さず、復元データの集計区間も正しい", async ({
+test("ボーナス終了時の貸出は結果を隠さず、再読込後も同じ集計を表示する", async ({
   page,
 }) => {
   const s = initial();
@@ -234,20 +234,19 @@ test("ボーナス終了時の貸出は結果を隠さず、復元データの�
   settle(s, "bell");
   s.left = 1;
   s.coins = 3;
-  for (const key of ["bonusProgress", "bonusNotice", "bonusResult"])
-    Reflect.deleteProperty(s, key);
   start(s, "bell", () => 0.25);
   await load(page, s);
   await finish(page, s.spin!.nav!.slice().reverse());
   await expect(page.locator("#borrow")).toBeVisible();
   const result = page.locator("#bonusResult");
-  await expect(result.locator("[data-paid]")).toHaveText("0");
-  await expect(result.locator("[data-games]")).toHaveText("復元後 消化 1 G");
+  await expect(result.locator("[data-paid]")).toHaveText("15");
+  await expect(result.locator("[data-games]")).toHaveText("消化 2 G");
   await page.click("#borrow");
   await expect(page.locator("#coins")).toHaveText("500");
   await expect(result).toBeVisible();
   await page.reload();
-  await expect(result.locator("[data-games]")).toHaveText("復元後 消化 1 G");
+  await expect(result.locator("[data-paid]")).toHaveText("15");
+  await expect(result.locator("[data-games]")).toHaveText("消化 2 G");
   await page.click("#lowerPanel");
   await expect(result).toBeHidden();
 });

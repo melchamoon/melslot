@@ -22,7 +22,7 @@ async function move(page: Page, game: number) {
   s.games = Math.ceil(game / 4) * 4 - 1;
   await page.evaluate((state) => {
     localStorage.setItem(
-      "melslot.v1",
+      "melslot.v2",
       JSON.stringify({ s: state, levels: {}, sound: false }),
     );
   }, s);

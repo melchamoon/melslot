@@ -26,14 +26,14 @@ function windows() {
 }
 
 async function saved(page: Page): Promise<GameState> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 }
 
 async function legacySave(page: Page, state: GameState) {
   await page.evaluate(
     (s) =>
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s, sound: true, levels: {} }),
       ),
     state,

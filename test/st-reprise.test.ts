@@ -46,8 +46,6 @@ function play(
     story,
     total,
     left: total,
-    pending: true,
-    prize: "",
     ...(outcome !== "miss" ? { right: rightFor(s) } : {}),
     ...(total === 6 ? { peak: 5 } : {}),
     ...(outcome === "v" ? { guaranteed: true } : {}),

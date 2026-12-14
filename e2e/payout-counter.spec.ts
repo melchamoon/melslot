@@ -26,7 +26,7 @@ async function ready(
   await page.evaluate(
     (snapshot) =>
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s: snapshot, sound: false, levels: {} }),
       ),
     s,
@@ -37,7 +37,7 @@ async function ready(
 const finish = (page: Page) => page.keyboard.press("3");
 const lever = (page: Page) => page.keyboard.press("Space");
 const saved = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 async function amounts(page: Page, coins: number, pay: number) {
   const values = await page.locator("#coins, #pay").allTextContents();
   expect(values).toEqual([coins.toLocaleString("en-US"), String(pay)]);

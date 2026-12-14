@@ -44,7 +44,7 @@ await test("誤ファイルと破損した抽選値は書き戻さない", () =>
     { coins: -1 },
     { bet: true },
     { skills: [0, 0, 3, 4] },
-    { hold: { left: 2, prize: "wrong", part: 0 } },
+    { hold: { left: 2, part: 0 } },
     { cue: { left: 3, prize: "cz", track: "missing" } },
     { spin: { ...s.spin, points: { gain: 10, gifts: {} } } },
     { spin: { ...s.spin, rush: { hold: { part: -2 } } } },
@@ -55,7 +55,8 @@ await test("誤ファイルと破損した抽選値は書き戻さない", () =>
     "{}",
     JSON.stringify({ s }),
     "x",
-    JSON.stringify({ format: "melslot", version: 2, data: { s } }),
+    JSON.stringify({ format: "melslot", version: 1, data: { s } }),
+    JSON.stringify({ format: "melslot", version: 3, data: { s } }),
   ])
     assert.throws(() => readTransfer(bad));
 });

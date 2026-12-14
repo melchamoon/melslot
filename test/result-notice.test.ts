@@ -86,23 +86,23 @@ await test("楽曲の成功・失敗・8G失敗から後半へ続く札も次の
   }
 });
 
-await test("通常HOLD・STの全演目の成否を保持。ボーナスは従来の専用確認画面のみ", () => {
-  for (const story of [undefined, "count", "answer", "unison"] as const)
-    for (const prize of ["", "bonus"] as const) {
+await test("STの全演目の成否を保持。当選はLIVE JUDGEの専用確認画面のみ", () => {
+  for (const story of ["count", "answer", "unison"] as const)
+    for (const won of [false, true]) {
       const s = initial();
       s.mode = "rush";
       s.left = 5;
-      s.phase = story ? "st" : "main";
-      const phrase = story ? { story } : {};
+      s.phase = "st";
       s.hold = {
         left: 1,
         part: 0,
-        prize,
-        ...(story ? { story, total: 4 } : {}),
+        story,
+        total: 4,
+        ...(won ? { right: { floor: "bonus" } } : {}),
       };
       play(s, "miss");
-      if (!prize) {
-        held(s, { won: false, kind: "hold", ...phrase });
+      if (!won) {
+        held(s, { won: false, kind: "hold", story });
         continue;
       }
       play(s, "miss");
@@ -110,9 +110,9 @@ await test("通常HOLD・STの全演目の成否を保持。ボーナスは従�
       assert.equal(after.resultNotice, null);
       assert.deepEqual(after.bonusNotice, {
         won: true,
-        kind: prize,
-        clip: prize,
-        ...phrase,
+        kind: "judge",
+        clip: "bonus",
+        story,
       });
     }
 });

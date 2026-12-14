@@ -254,10 +254,9 @@ function restoreStopped(s: GameState) {
   if (missed) seat(s, 2, missedMelon[2]);
 }
 
-// Re-seat legacy saves without drawing, betting or recording a game.
-export function restoreReels(s: GameState, legacy: boolean) {
+// Re-seat invalid reel positions without drawing, betting or recording a game.
+export function restoreReels(s: GameState) {
   if (
-    !legacy &&
     Array.isArray(s.positions) &&
     s.positions.length === 3 &&
     s.positions.every(

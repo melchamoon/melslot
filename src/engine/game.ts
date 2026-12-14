@@ -36,7 +36,7 @@ import {
 import { defaultSetting, roles, isBonus, isRole, isFlag } from "./rules.ts";
 import { finalContest, showVerdict, settleVerdict } from "./verdict.ts";
 import { activeBonus, settleBonus } from "./bonus-result.ts";
-import { settle, finishLegacyDraw } from "./settlement.ts";
+import { settle } from "./settlement.ts";
 export { roles, flags, symbols } from "./rules.ts";
 export function initial(): GameState {
   return {
@@ -88,7 +88,6 @@ export function initial(): GameState {
     czAnnounced: false,
     czActor: "",
     upperTicket: false,
-    legacyUpgrade: false,
     track: "drum",
     resume: 0,
     earned: 0,
@@ -181,7 +180,6 @@ export function start(
   )
     return false;
   if (!debugBuild) s.setting = defaultSetting;
-  if (s.legacyUpgrade) finishLegacyDraw(s, rng());
   const reserved = !!s.judge || !!s.amount;
   const czPreset = debugBuild && !reserved ? takeCZ(s) : undefined;
   const allowed =
@@ -230,7 +228,7 @@ export function start(
     // A forced common bell still advances an in-progress ST story.
     role = "bell";
     rush = rushDraw(s, role, rng);
-    event = rush?.event ?? "";
+    event = "";
   } else if (force && !isRole(force)) {
     switch (force) {
       case "countdown":
@@ -256,7 +254,7 @@ export function start(
   else if (isBonus(role)) event = role;
   else if (s.mode === "rush") {
     rush = rushDraw(s, role, rng);
-    event = rush?.event || "";
+    event = "";
   } else if (s.mode === "normal") event = direct(s, rng) ? "at" : "";
   else if (s.mode === "cz" || s.mode === "extra") {
     const outcome = sessionDraw(s, role, rng, czPreset);
@@ -322,7 +320,6 @@ export function start(
     s.spin.secret = false;
     s.spin.boostView = "first";
   }
-  if (upperPass) s.spin.upperDrawn = true;
   if (czPreset) s.spin.sessionOrigin = czPreset.origin;
   if (origin) s.spin.sessionOrigin = origin;
   if (s.mode === "bonus" && s.bonusType === "opening" && !event) {

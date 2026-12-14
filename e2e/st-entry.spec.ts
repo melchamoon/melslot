@@ -7,7 +7,7 @@ import { expect, test } from "./fixtures.ts";
 
 type Phase = "intro" | "main" | "st";
 const read = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 const pull = (page: Page) => page.keyboard.press("Space");
 async function halt(page: Page, order = "312") {
   for (const key of order) await page.keyboard.press(key);
@@ -45,9 +45,9 @@ async function load(page: Page, seed: GameState) {
   await page.addInitScript((s) => {
     // Above every old partial entry threshold, and outside every non-V win.
     Math.random = () => 0.98;
-    if (!localStorage.getItem("melslot.v1"))
+    if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
-        "melslot.v1",
+        "melslot.v2",
         JSON.stringify({ s, sound: false, levels: {} }),
       );
   }, seed);
@@ -104,7 +104,7 @@ for (const [phase, role, part, draw, level] of [
       await halt(page, "2");
       const trigger = await read(page);
       expect(trigger.left).toBe(initialLeft);
-      expect(trigger.hold).toMatchObject({ pending: true, part });
+      expect(trigger.hold).toMatchObject({ part });
       expect(!!trigger.hold?.guaranteed).toBe(level === 2);
       expect(!!trigger.hold?.right).toBe(level === 2);
       expect(trigger.verdict).toBeNull();

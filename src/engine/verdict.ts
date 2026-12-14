@@ -105,15 +105,6 @@ function readVerdict(value: Verdict | null | undefined): Verdict | null {
   return win;
 }
 
-// Migrate only an unconsumed cue for the same prize. Older releases also
-// used "session" for near misses; the settled state must still match.
-function oldTarget({ kind }: Win) {
-  if (kind === "double" || kind === "episode") return "double";
-  if (kind === "blue") return "blue";
-  if (kind === "bonus" || kind === "premium") return "red";
-  return "session";
-}
-
 // Only an accepted lever replaces the displayed result. A pending verdict
 // from the next settlement may coexist with it, even for back-to-back wins.
 export function showVerdict(s: GameState, active: Verdict | null) {
@@ -123,7 +114,7 @@ export function showVerdict(s: GameState, active: Verdict | null) {
 }
 
 export function restoreVerdict(s: GameState, saved: GameState) {
-  // In-flight saves (including older versions) already have the result.
+  // In-flight saves already have the result.
   // Settled cards are independent of the new mode and any pending verdict.
   const active = readVerdict(saved.spin?.verdict);
   if (saved.spin) showVerdict(s, active);
@@ -143,15 +134,9 @@ export function restoreVerdict(s: GameState, saved: GameState) {
     return;
   }
   const win = winningVerdict(s);
-  const old = Reflect.get(saved, "pendingReveal");
   if (win) {
-    if (
-      (pending?.won &&
-        win.kind === pending.kind &&
-        win.clip === pending.clip) ||
-      (!("verdict" in saved) && alignsReels(win) && old === oldTarget(win))
-    )
-      s.verdict = pending?.won ? pending : win;
+    if (pending?.won && win.kind === pending.kind && win.clip === pending.clip)
+      s.verdict = pending;
     return;
   }
   if (
