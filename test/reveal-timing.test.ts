@@ -93,7 +93,8 @@ function story(s: GameState, kind: JudgeKind) {
   finish(s);
   assert.equal(lever(s, "common"), "rise");
   finish(s);
-  assert(decideJudge(s, Math.random, kind));
+  // A high roll keeps a floored W from turning blue when red is requested.
+  assert(decideJudge(s, () => 0.99, kind));
   return accent;
 }
 
