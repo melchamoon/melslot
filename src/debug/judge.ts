@@ -1,4 +1,5 @@
 import type { GameState } from "../engine/types.ts";
+import { blueEnd } from "../engine/bonus-amount.ts";
 import type { Form } from "./draw-fields.ts";
 
 const auto = ["auto", "自動"] as const;
@@ -58,8 +59,6 @@ export function previewAmount(
       if (value !== "auto") a.hits[i] = value;
     }
     a.value = plan.value + a.hits[0];
-    a.done =
-      plan.value >= 300 &&
-      (s.spin.role === "miss" || (s.spin.role === "bell" && !s.spin.common));
+    a.done = blueEnd(plan.value, s.spin);
   }
 }

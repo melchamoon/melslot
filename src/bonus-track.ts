@@ -5,9 +5,6 @@ export type BonusMusic = keyof typeof bonusTracks;
 export function isBonusMusic(mode: string): mode is BonusMusic {
   return Object.hasOwn(bonusTracks, mode);
 }
-export const bonusTitle = bonusTracks.originalBonus.title;
-export const bonusBpm = bonusTracks.originalBonus.bpm;
-export const bonusDuration = bonusTracks.originalBonus.duration;
 // Each stage film is an eight-beat phrase animated at 120 BPM.
 export const performanceRate = (beatMs: number) => 500 / beatMs;
 export const bonusRate = 44100;

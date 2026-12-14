@@ -6,7 +6,7 @@ import { cutSounds } from "../src/sample-bank.ts";
 import { cabinetPlayer } from "../src/samples.ts";
 import type { GameState, FinalCut } from "../src/engine/types.ts";
 import { lastShot } from "../src/st-shot.ts";
-import { storyAccent, storyCue } from "../src/st-story.ts";
+import { storyCue } from "../src/st-story.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
 
@@ -43,7 +43,7 @@ await test("決着のレバーは全色で枠音を重ねず、第1停止のカ�
           assert.equal(storyCue(s), step === 5 ? "impact" : "session");
           for (const i of [0, 1, 2]) {
             assert(stop(s, i));
-            assert.equal(storyAccent(s), false);
+            assert.equal(!!storyCue(s), false);
             assert.equal(lastShot(s, false, false), undefined);
           }
         }
@@ -51,7 +51,7 @@ await test("決着のレバーは全色で枠音を重ねず、第1停止のカ�
         assert.equal(finalLeverCue(s), "");
         assert(start(s, "miss", miss));
         assert.equal(finalLeverCue(s), "buildUp");
-        assert.equal(storyAccent(s), false);
+        assert.equal(!!storyCue(s), false);
         assert.equal(lastShot(s, false, false), undefined);
         assert(stop(s, 2));
         assert.equal(finalLeverCue(s), "");
@@ -163,7 +163,7 @@ await test("Vは赤まで通常の枠音、虹だけインパクト、決着レ�
       };
       for (let i = 1; i <= 6; i++) {
         assert(maxBet(s));
-        assert.equal(storyAccent(s), false);
+        assert.equal(!!storyCue(s), false);
         assert.equal(finalLeverCue(s), "");
         assert(start(s, "miss", miss));
         assert.equal(
@@ -174,7 +174,7 @@ await test("Vは赤まで通常の枠音、虹だけインパクト、決着レ�
         assert.equal(lastShot(s, false, false), undefined);
         for (const [n, reel] of [1, 0, 2].entries()) {
           assert(stop(s, reel));
-          assert.equal(storyAccent(s), false);
+          assert.equal(!!storyCue(s), false);
           assert.equal(finalLeverCue(s), "");
           const expected =
             i === 6 && n === 0 && cut !== "none" ? cut : undefined;
@@ -182,7 +182,7 @@ await test("Vは赤まで通常の枠音、虹だけインパクト、決着レ�
           const resumed = restore(s);
           assert.equal(lastShot(resumed, false, false)?.cut, expected);
           assert.equal(finalLeverCue(resumed), "");
-          assert.equal(storyAccent(resumed), false);
+          assert.equal(!!storyCue(resumed), false);
         }
       }
       assert.equal(s.verdict?.won, true);

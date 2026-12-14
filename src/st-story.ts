@@ -118,10 +118,6 @@ export function storyCue(s: GameState) {
   return frame.level === 5 ? "impact" : "session";
 }
 
-export function storyAccent(s: GameState) {
-  return !!storyCue(s);
-}
-
 export function storyLine(s: GameState) {
   const turn = storyTurn(s);
   if (!turn?.beat) return undefined;

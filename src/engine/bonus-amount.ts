@@ -31,7 +31,7 @@ function complete(s: GameState, amount: BonusAmount) {
   s.amount = null;
 }
 
-function blueEnd(start: number, spin: Spin) {
+export function blueEnd(start: number, spin: Spin) {
   if (start < blueLimit) return false;
   return spin.role === "miss" || (spin.role === "bell" && !spin.common);
 }

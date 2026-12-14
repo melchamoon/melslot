@@ -8,10 +8,7 @@ import {
   type BonusMusic,
   bonusTracks,
   isBonusMusic,
-  bonusBpm,
-  bonusDuration,
   bonusRate,
-  bonusTitle,
   clearBonusTrack,
   loadBonusTrack,
   readBonusRecording,
@@ -66,9 +63,9 @@ const bytes = Uint8Array.from(file).buffer;
 
 await test("4曲のMBG1はそれぞれ原音MP3の全バイトと曲名・テンポを保持する", async () => {
   assert.equal(bonusRate, 44100);
-  assert.equal(bonusBpm, 155);
-  assert.equal(bonusTitle, "最高のスリルを抱きしめて");
-  assert.equal(bonusDuration, 180.819542);
+  assert.equal(bonusTracks.originalBonus.bpm, 155);
+  assert.equal(bonusTracks.originalBonus.title, "最高のスリルを抱きしめて");
+  assert.equal(bonusTracks.originalBonus.duration, 180.819542);
   assert.equal(Object.keys(bonusTracks).length, variants.length);
   for (const { mode, title, bpm, duration, size, hash, archive } of variants) {
     assert.ok(isBonusMusic(mode));

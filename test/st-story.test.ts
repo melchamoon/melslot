@@ -12,7 +12,7 @@ import {
 } from "../src/scene-view.ts";
 import {
   stories,
-  storyAccent,
+  storyCue,
   storyFrame,
   storyLine,
   storyTitle,
@@ -65,7 +65,7 @@ function script(
   assert.equal(storyTurn(s)?.beat, 0);
   assert.equal(storyLine(s), undefined);
   assert.equal(enteringStory(s), story);
-  assert.equal(storyAccent(s), false);
+  assert.equal(!!storyCue(s), false);
   assert.equal(storyFrame(s, false), undefined);
   assert(maxBet(s));
   assert.equal(storyFrame(s, false), undefined);
@@ -78,7 +78,7 @@ function script(
     assert.equal(beat?.beat, i);
     assert.equal(beat?.final, i === total);
     const frame = storyFrame(s, false);
-    assert.equal(storyAccent(s), i < total);
+    assert.equal(!!storyCue(s), i < total);
     assert.equal(frame?.step, i === total ? "final" : i);
     assert.equal(frame?.level, Math.min(i, total - 1));
     const lead = playLine(s);
@@ -86,20 +86,20 @@ function script(
     assert.equal(playLine({ ...s, subtitles: "off" }).text, "");
     assert(stop(s, 2));
     assert.deepEqual(playLine(s), lead);
-    assert.equal(storyAccent(s), false);
+    assert.equal(!!storyCue(s), false);
     assert(stop(s, 0));
     const reply = playLine(s);
     assert(reply.text);
     assert.notEqual(lead.speaker, reply.speaker);
     const resumed = reload(s);
     assert.deepEqual(playLine(resumed), reply);
-    assert.equal(storyAccent(resumed), false);
+    assert.equal(!!storyCue(resumed), false);
     assert.deepEqual(storyFrame(resumed, false), frame);
     lines.push(lead.text, reply.text);
     const prior = beforeSettlement(s);
     assert(stop(s, 1));
     holdScene(s, prior);
-    assert.equal(storyAccent(s), false);
+    assert.equal(!!storyCue(s), false);
     if (i !== total) {
       assert.deepEqual(playLine(s), reply);
       assert.deepEqual(storyFrame(s, false), frame);
@@ -122,7 +122,7 @@ function script(
   delete pending.scene;
   const result = { story, step: won ? "win" : "miss", level: 0 };
   assert.deepEqual(storyFrame(pending, false), result);
-  assert.equal(storyAccent(pending), false);
+  assert.equal(!!storyCue(pending), false);
   for (const reel of [1, 0, 2]) {
     assert(stop(pending, reel));
     assert.deepEqual(storyFrame(reload(pending), false), result);
@@ -228,7 +228,7 @@ await test("全3区間・3演目で各色を順に1Gずつ点灯。決着のレ�
           assert.equal(frame.level, Math.min(i, peak));
           const zoom = storyZoom(frame);
           const advances = i <= peak;
-          assert.equal(storyAccent(s), advances);
+          assert.equal(!!storyCue(s), advances);
           if (advances) assert(zoom > previous);
           else assert.equal(zoom, previous);
           previous = zoom;
@@ -236,7 +236,7 @@ await test("全3区間・3演目で各色を順に1Gずつ点灯。決着のレ�
             const before = beforeSettlement(s);
             assert(stop(s, reel));
             if (reel === 1) holdScene(s, before);
-            assert.equal(storyAccent(s), false);
+            assert.equal(!!storyCue(s), false);
             const current = storyFrame(s, false);
             assert(current);
             assert.equal(current.level, frame.level);
@@ -281,7 +281,7 @@ await test("決着予定のレバーで昇格しても次の1色ずつ点灯。�
           assert(opening);
           assert.equal(opening.step, i === final ? "final" : i);
           assert.equal(opening.level, Math.min(onWin, i));
-          assert.equal(storyAccent(s), i < final);
+          assert.equal(!!storyCue(s), i < final);
           assert.equal(finalLeverCue(s), i === final ? "buildUp" : "");
           assert.equal(lastShot(s, false, false), undefined);
           const zoom = storyZoom(opening);
@@ -290,7 +290,7 @@ await test("決着予定のレバーで昇格しても次の1色ずつ点灯。�
             assert(stop(s, n, 0));
             if (!s.spin) holdScene(s, view);
             const restored = reload(s);
-            assert.equal(storyAccent(restored), false);
+            assert.equal(!!storyCue(restored), false);
             assert.equal(finalLeverCue(restored), "");
             assert.equal(
               lastShot(restored, false, false)?.cut,
