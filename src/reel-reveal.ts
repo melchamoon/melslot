@@ -153,7 +153,9 @@ export function reelReveal(
     frame.dataset.reveal = "freeze";
     frame.dataset.glow = color;
     frame.classList.add("flash");
-    const to = from.map((p) => wrap(p - 1));
+    // The outer reels drop one cell and the middle one rises one cell.
+    const steps = [-1, 1, -1];
+    const to = from.map((p, i) => wrap(p + steps[i]));
     playSample("freeze");
     clock = reelClock(onset, [
       [freezeStep, () => holdFreeze(to)],
@@ -165,19 +167,24 @@ export function reelReveal(
         },
       ],
     ]);
+    const above = "translateY(" + -100 / 3 + "%)";
+    const home = "translateY(0)";
     reels.forEach((reel, i) => {
-      const strip = makeStrip(i, to[i], 1);
+      // The strip starts at the upper of the two positions and slides
+      // down or up by one cell.
+      const down = steps[i] < 0;
+      const strip = makeStrip(i, down ? to[i] : from[i], 1);
       reel.dataset.id = "freeze";
       reel.classList.remove("spinning", "paid");
       reel.replaceChildren(strip);
+      const frames = [{ transform: above }, { transform: home }];
+      if (!down) frames.reverse();
       moves.push(
-        strip.animate(
-          [
-            { transform: "translateY(" + -100 / 3 + "%)" },
-            { transform: "translateY(0)" },
-          ],
-          { duration: freezeStep, easing: "ease-out", fill: "both" },
-        ),
+        strip.animate(frames, {
+          duration: freezeStep,
+          easing: "ease-out",
+          fill: "both",
+        }),
       );
     });
     const elapsed = clock.elapsed();

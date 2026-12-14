@@ -11,6 +11,12 @@ function read(page: Page): Promise<GameState> {
   return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 }
 // The symbols in the given row of each reel, from the top (0) to the bottom.
+// After the lever freeze the old centre sits at the bottom of the outer
+// reels and at the top of the middle one.
+async function moved(page: Page) {
+  const [top, bottom] = await Promise.all([row(page, 0), row(page, 2)]);
+  return [bottom[0], top[1], bottom[2]];
+}
 function row(page: Page, at: number) {
   return page
     .locator(".reel .strip")
@@ -69,8 +75,13 @@ for (const [kind, color] of [
       // The glass stays dark until a win.
       await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-      // The reels move one cell down and stop. They never turn backward.
+      // The reels move one cell and stop on a dark drum. They never turn
+      // backward.
       await expect(page.locator(".spinning")).toHaveCount(0);
+      await expect(page.locator(".reel").first()).toHaveCSS(
+        "background-image",
+        /linear-gradient\(rgb\(12, 23, 50\)/,
+      );
       expect(await read(page)).toMatchObject({
         czFreeze: "",
         spin: { freeze: color, stopped: [] },
@@ -79,11 +90,11 @@ for (const [kind, color] of [
       await page.keyboard.press("1");
       expect((await read(page)).spin?.stopped).toEqual([]);
       await page.clock.runFor(200);
-      expect(await row(page, 2)).toEqual(centre);
+      expect(await moved(page)).toEqual(centre);
       // They wait 2.5 s in the freeze color.
       await page.clock.runFor(2499);
       await expect(frame).toHaveAttribute("data-reveal", "freeze");
-      expect(await row(page, 2)).toEqual(centre);
+      expect(await moved(page)).toEqual(centre);
       await expect(page.locator(guide)).toHaveCount(0);
       await page.clock.runFor(1);
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
@@ -277,7 +288,7 @@ for (const [kind, game] of [
       // The colored one-cell hold turns back into the line with the rainbow
       // glass after 2.5 s.
       await page.clock.runFor(200);
-      expect(await row(page, 2)).toEqual(centre);
+      expect(await moved(page)).toEqual(centre);
       await expect(page.locator(guide)).toHaveCount(0);
       await page.clock.runFor(2500);
       const frame = page.locator(".frame");
