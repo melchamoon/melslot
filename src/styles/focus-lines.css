@@ -1,0 +1,104 @@
+/* While the next lever decides a win or a miss, speed lines close in on
+   the still and the still itself moves closer. Both follow the question
+   card only, so they never tell a win from a miss. The first child of the
+   LCD stays under every caption; over an ST still it rises above the
+   picture but still under the card. */
+@property --focus-zoom {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+.focus-lines {
+  display: none;
+}
+.lcd:has(> #suspense:not([hidden])) {
+  --focus-zoom: 1.1;
+  & > .focus-lines {
+    display: block;
+    position: absolute;
+    z-index: 0;
+    inset: -12%;
+    pointer-events: none;
+    background:
+      repeating-conic-gradient(
+        from 0deg at 50% 47%,
+        #fff0 0deg 1.1deg,
+        #fffffff0 1.25deg 1.55deg,
+        #fff0 1.7deg 3.6deg
+      ),
+      repeating-conic-gradient(
+        from 1.9deg at 50% 47%,
+        #fff0 0deg 4.3deg,
+        #ffffffa8 4.45deg 4.65deg,
+        #fff0 4.8deg 7.1deg
+      ),
+      radial-gradient(ellipse 58% 52% at 50% 47%, #0d0a2600 55%, #0d0a2680);
+    mask: radial-gradient(
+      ellipse 47% 43% at 50% 47%,
+      #0000 50%,
+      #0009 74%,
+      #000 92%
+    );
+  }
+  /* An ST still multiplies this into its own lens in st-story.css. */
+  & :is(#backdrop, #cueShot) {
+    scale: var(--focus-zoom);
+  }
+}
+.lcd:has(> #stStory:not([hidden])) > .focus-lines {
+  z-index: 2;
+}
+/* Keep the same exceptions as the card: the reverse spin and the films. */
+main:has(.frame:is([data-reveal="session"], [data-reveal="release"])) .lcd,
+.lcd:has(> video:not([hidden])) {
+  --focus-zoom: 1;
+  & > .focus-lines {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]):not(
+      :has(.frame:is([data-reveal="session"], [data-reveal="release"]))
+    )
+    .lcd:has(> #suspense[data-enter]:not([hidden])):not(
+      :has(> video:not([hidden]))
+    ) {
+    animation: push-in 520ms cubic-bezier(0.25, 0.6, 0.2, 1) both;
+    & > .focus-lines {
+      animation:
+        close-in 380ms cubic-bezier(0.2, 0.7, 0.25, 1) both,
+        flicker-lines 300ms steps(1) 380ms infinite;
+    }
+  }
+  main[inert] .lcd > .focus-lines {
+    animation-play-state: paused;
+  }
+}
+@keyframes push-in {
+  0% {
+    --focus-zoom: 1;
+  }
+  55% {
+    --focus-zoom: 1.125;
+  }
+  100% {
+    --focus-zoom: 1.1;
+  }
+}
+@keyframes close-in {
+  from {
+    opacity: 0;
+    scale: 1.6;
+  }
+}
+@keyframes flicker-lines {
+  0% {
+    rotate: 0deg;
+  }
+  33% {
+    rotate: 1.2deg;
+  }
+  67% {
+    rotate: 0.55deg;
+  }
+}

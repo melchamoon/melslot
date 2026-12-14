@@ -46,7 +46,8 @@
   width: 100%;
   height: 100%;
   transform-origin: var(--st-pivot);
-  transform: translateY(var(--st-shift, 0%)) scale(var(--st-push, 1));
+  transform: translateY(var(--st-shift, 0%))
+    scale(calc(var(--st-push, 1) * var(--focus-zoom)));
 }
 /* Give the crossed sticks clear space above the drummer. The highest
    magnification still leaves the mouth above the unchanged bubble. */
