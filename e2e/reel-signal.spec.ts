@@ -39,7 +39,7 @@ for (const [flag, tone, end] of [
   ["judge", "rainbow", bonusLanding],
 ] as const) {
   test(
-    tone + "の逆回転着地で白く発光し、セッション柄と赤7が交互に光る",
+    tone + "の逆回転着地で白く発光し、セッション柄だけが光って赤7は点滅しない",
     async ({ page }) => {
       await prepare(page, flag);
       const frame = page.locator(".frame");
@@ -53,13 +53,13 @@ for (const [flag, tone, end] of [
       await expect(frame).toHaveAttribute("data-glow", tone);
       expect(await page.evaluate(display)).toMatchObject({
         white: true,
-        lamps: 7,
+        lamps: 3,
       });
       if (flag === "judge") {
         await visibility(page, true);
         await page.clock.fastForward(5000);
         expect(await page.evaluate(display)).toMatchObject({
-          paused: 7,
+          paused: 3,
           bloomPaused: true,
         });
         await visibility(page, false);
@@ -81,7 +81,11 @@ for (const [flag, tone, end] of [
         await expect(img).toHaveJSProperty("naturalWidth", 512);
       }
       expect(emblems.map((c) => c.index)).toEqual([1, 5, 9]);
-      expect(reds.map((c) => c.index)).toEqual([0, 2, 8, 10]);
+      // The red sevens around the line stay steady.
+      expect(reds).toEqual([]);
+      await expect(
+        page.locator('.cell[data-symbol="0"]').first(),
+      ).not.toHaveCSS("animation-name", "reelPulse");
       for (const cell of lit) {
         const emblem = cell.symbol === "7";
         expect(cell.period).toBe(100);
@@ -148,7 +152,7 @@ test("動きを減らす設定への変更で全体光と交互点滅を消す",
   await prepare(page, "cz");
   await page.click("#lowerPanel");
   await page.clock.fastForward(flowerLanding);
-  expect(await page.evaluate(display)).toMatchObject({ white: true, lamps: 7 });
+  expect(await page.evaluate(display)).toMatchObject({ white: true, lamps: 3 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => page.evaluate(display)).toMatchObject(dark);
 });

@@ -65,32 +65,21 @@
       --bright: #053e75;
     }
 
-    /* A session reveal also lights the four visible red sevens, never
-       the extra cell below the window used for mechanical overshoot. */
+    /* A session reveal lights only the session symbols. The red sevens
+       around them stay steady. */
     & .cell.hit-lit[data-symbol="7"] {
       --led-on: #9dfaff;
       --led-off: #9dfaff16;
       --bright: #18345a;
       --dim: #0d1a35;
     }
-    &[data-reveal="session"]
-      .cell[data-symbol="0"]:is(:first-child, :nth-child(3)) {
-      --led-on: #ffe8a3;
-      --led-off: #ffe8a316;
-      --bright: #30324c;
-      --dim: #101932;
-    }
-    &[data-reveal="session"]
-      .cell[data-symbol="0"]:is(:first-child, :nth-child(3)),
     &[data-reveal="seven"] .reel:not(:nth-child(2)) .cell.hit-lit {
       --response-on: var(--led-off);
       --response-off: var(--led-on);
       --response-bright: var(--dim);
       --response-dim: var(--bright);
     }
-    & .cell.hit-lit,
-    &[data-reveal="session"]
-      .cell[data-symbol="0"]:is(:first-child, :nth-child(3)) {
+    & .cell.hit-lit {
       mix-blend-mode: normal;
       opacity: 1;
       background: var(--dim);
