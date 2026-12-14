@@ -220,18 +220,16 @@ await test("実抽選の書換え込みで外れは青黄緑赤40・30・20・10
       assert(row.previous[3] && row.previous[3] < 100);
       assert.equal(row.previous[4], 100);
       assert.deepEqual(row.previous, row.expectation);
-      // Without V the upper section keeps only about 5,000 wins, so its
-      // shares get about 3 standard deviations of room.
-      for (const [shares, targets, room] of [
-        [row.lossShares, [40, 30, 20, 10, 0], 1.5],
+      for (const [shares, targets] of [
+        [row.lossShares, [40, 30, 20, 10, 0]],
         ...(row === normal
-          ? ([[row.winShares, [5, 15, 25, 40, 15], 2]] as const)
+          ? ([[row.winShares, [5, 15, 25, 40, 15]]] as const)
           : []),
       ] as const)
         for (const [j, target] of targets.entries()) {
           const rate = shares[j];
           assert(
-            rate !== null && Math.abs(rate - target) <= (target ? room : 0),
+            rate !== null && Math.abs(rate - target) <= (target ? 1.5 : 0),
             String(shares),
           );
         }

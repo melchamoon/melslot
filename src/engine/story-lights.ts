@@ -36,12 +36,13 @@ export function storyLength(s: GameState, won: boolean, cell: number): Length {
 // Work in joint probabilities per ST spin, without sampling a role or
 // changing a wager. Late wins come from open stories and can only raise
 // the light, so give them colours first, from the longest story down.
-// Stories won at the start (V included) fill the rest of each colour.
+// Stories won at the start fill the rest of each colour. A V always
+// ends on the rainbow, so it stays out of these shares.
 function lightTable(s: GameState) {
-  const { miss, upgrade } = storyRates(s);
+  const { miss, hit, upgrade } = storyRates(s);
   const weights = missWeights(upgrade);
   const late = weights.map((w, i) => miss * w * (1 - (1 - upgrade) ** (i + 2)));
-  const total = upgrade + late.reduce((a, b) => a + b, 0);
+  const total = hit + late.reduce((a, b) => a + b, 0);
   const room = winColours.map((p) => p * total);
   const lateShares = late.map(() => [0, 0, 0, 0, 0]);
   for (let i = late.length - 1; i >= 0; i--) {
@@ -53,7 +54,7 @@ function lightTable(s: GameState) {
       room[c] -= late[i] * share;
     }
   }
-  // `upgrade` is the share of stories won at the start, V included.
+  // `hit` is the share of stories won at the start, without V.
   const free = room.map((r) => Math.max(0, r));
   const sum = free.reduce((a, b) => a + b, 0);
   const startShares = free.map((r) => (sum ? r / sum : 0));
