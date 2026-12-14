@@ -29,6 +29,18 @@ export async function forceDetails(
   await page.check("#useDetails");
   for (const [key, value] of Object.entries(settings)) {
     const input = page.locator("#draw-" + key);
+    // Fields depend on the flag and earlier choices. Fail fast on a removed
+    // or misspelt field instead of waiting for the test timeout.
+    try {
+      await input.waitFor({ state: "attached", timeout: 2000 });
+    } catch {
+      const known = await page
+        .locator('[id^="draw-"]')
+        .evaluateAll((els) => els.map((el) => el.id.slice(5)));
+      throw Error(
+        `No debug field "${key}" for ${flag}. Available: ${known.join(", ")}`,
+      );
+    }
     if (await input.evaluate((el) => el instanceof HTMLSelectElement))
       await input.selectOption(value);
     else await input.fill(value);
