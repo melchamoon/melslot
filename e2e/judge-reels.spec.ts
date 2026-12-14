@@ -220,6 +220,10 @@ for (const [kind, landing, line] of [
       const view = page.locator("#judgeView");
       await expect(frame).toHaveAttribute("data-reveal", "align");
       await expect(view).toHaveAttribute("data-step", "align");
+      await expect(page.locator(".reel").first()).toHaveCSS(
+        "background-image",
+        /linear-gradient\(rgb\(12, 23, 50\)/,
+      );
       await expect(
         page.locator(".light-guide, .frame[data-seven], #judgeView[data-kind]"),
       ).toHaveCount(0);

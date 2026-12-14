@@ -125,6 +125,10 @@ test("セッション突入は次のレバーだけで中段にセッション�
   await page.click("#lever");
   const frame = page.locator(".frame");
   await expect(frame).toHaveAttribute("data-reveal", "align");
+  await expect(page.locator(".reel").first()).toHaveCSS(
+    "background-image",
+    /linear-gradient\(rgb\(12, 23, 50\)/,
+  );
   await expect(page.locator(".light-guide")).toHaveAttribute(
     "data-tone",
     "cyan",

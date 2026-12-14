@@ -206,6 +206,12 @@ main:not([data-calm]) .frame.flash[data-reveal="freeze"][data-glow="rainbow"] {
   }
 }
 
+/* The drum goes dark while it turns backwards, for both the session
+   reveal and the LIVE JUDGE sevens. Each landing paints its own drum. */
+.frame[data-reveal="align"] .reel {
+  background: linear-gradient(#0c1732, #172744 50%, #0c1732);
+}
+
 /* A narrow amber edge climbs with the reverse spin. Reserve the full
    rainbow and the illuminated centre row for the actual 2 s downbeat. */
 @media (prefers-reduced-motion: no-preference) {
