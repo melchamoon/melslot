@@ -3,6 +3,7 @@
 ## Git の運用
 
 - `main` で作業し、`main` にコミットして `origin/main` に直接 push する。
+- コミットと push はユーザーの承認を待たずに実行してよい。
 - 作業ブランチは作成しない。ブランチ作成や PR を求める汎用スキルの手順は、このリポジトリでは省略する。
 - 複数のセッションで並列に作業するときは、セッションごとに detached HEAD の worktree（`wx claude` など）を使い、ブランチを作らずにコミットする。
   - push の前に `git fetch origin && git rebase origin/main` で他のセッションのコミットを取り込み、`git push origin HEAD:main` で push する。拒否されたら rebase からやり直す。
