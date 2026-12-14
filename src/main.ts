@@ -2,7 +2,8 @@ import { $ } from "./dom.ts";
 import { showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
 import { showLoan } from "./loan.ts";
-import { debugBuild } from "./build.ts";
+import { bindCabinetKeys } from "./cabinet-keys.ts";
+import { registerServiceWorker } from "./service-worker.ts";
 import { setupDebug } from "./debug/menu.ts";
 import { cancelAwardView, lightAward, showAward } from "./award-view.ts";
 import { holdingReels, liveStart, syncLiveEntry } from "./live-entry.ts";
@@ -178,6 +179,8 @@ const reveal = reelReveal(
   (cue, onset) => lightAward(s, cue, onset),
   update,
 );
+// The reels cannot be stopped during a reversal, a movie or an entry card.
+const reelsHeld = () => reveal.active || blockingMovie() || holdingReels();
 function action() {
   return buttonAction(s, {
     auto: automatic(),
@@ -235,7 +238,7 @@ function update() {
       !$("recap").hidden ||
       speed > 1,
   );
-  paintStops(s, stops, reveal.active || blockingMovie() || holdingReels());
+  paintStops(s, stops, reelsHeld());
   if (!reveal.active)
     reels.forEach((el, i) =>
       drawReel(s, el, i, !!s.spin && !stops[i].disabled),
@@ -425,14 +428,7 @@ function stopNext() {
   if (i !== undefined) halt(i);
 }
 function halt(i: number) {
-  if (
-    $("panel").open ||
-    blockingMovie() ||
-    reveal.active ||
-    holdingReels() ||
-    !s.spin ||
-    s.spin.stopped.includes(i)
-  )
+  if ($("panel").open || reelsHeld() || !s.spin || s.spin.stopped.includes(i))
     return;
   const auto = automatic();
   // Sample the reel at the actual press, before dismissing an intro or
@@ -553,26 +549,11 @@ $("sound").onclick = () => {
   save();
   update();
 };
-function cabinetKey(e: KeyboardEvent) {
-  const space = e.code === "Space";
-  if (
-    (e.type === "keyup" && !space) ||
-    debug?.handlesKeys(e) ||
-    $("panel").open ||
-    e.altKey ||
-    e.ctrlKey ||
-    e.metaKey
-  )
-    return;
-  if (space) {
-    // Touch can leave a focused button active. Cancel the native click on
-    // release too, so Space cannot press that button as a second action.
-    e.preventDefault();
-    if (e.type === "keydown" && !e.repeat) play();
-  } else if (!e.repeat && ["1", "2", "3"].includes(e.key)) halt(+e.key - 1);
-}
-document.addEventListener("keydown", cabinetKey);
-document.addEventListener("keyup", cabinetKey);
+bindCabinetKeys({
+  ignore: (e) => !!debug?.handlesKeys(e) || $("panel").open,
+  lever: play,
+  halt,
+});
 document.addEventListener("visibilitychange", () => {
   syncSound(sound, s);
   filmVisibility();
@@ -586,15 +567,4 @@ document.addEventListener("visibilitychange", () => {
 update();
 if (broke(s)) credit();
 else showDemo(s, debug?.preferences.force ?? "");
-if (
-  import.meta.env.PROD &&
-  !debugBuild &&
-  "serviceWorker" in navigator &&
-  location.protocol !== "file:"
-) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {
-      /* Play online when storage is restricted. */
-    });
-  });
-}
+registerServiceWorker();
