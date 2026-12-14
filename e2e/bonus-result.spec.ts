@@ -212,7 +212,7 @@ test("ギフト10個とMAXを払い出しやタイトルと重ねず、320pxで�
   expect(s.bonusResult).toMatchObject({ kind: "blue", clip: "blue" });
   await page.setViewportSize({ width: 320, height: 568 });
   await load(page, s);
-  await expect(page.locator("#bonusResult")).toContainText("SKY HIGH BONUS");
+  await expect(page.locator("#bonusResult")).toContainText("SKY BONUS");
   await expect(page.locator("#giftNotes > span")).toHaveCount(10);
   await expect(page.locator("#giftNotes > span").last()).toHaveText("MAX");
   await page.locator(".lcd").screenshot({

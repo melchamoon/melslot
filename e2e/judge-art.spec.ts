@@ -36,7 +36,7 @@ async function prepare(page: Page, roll: number, off = false) {
 for (const [kind, name, roll, lip, label] of [
   ["bonus", "single", 0.98, 0.634, "BIG BONUS"],
   ["double", "double", 0.3, 0.54, "W BONUS"],
-  ["blue", "blue", 0.01, 0.594, "SKY HIGH BONUS"],
+  ["blue", "blue", 0.01, 0.594, "SKY BONUS"],
 ] as const) {
   test(
     name + "の7着地と復元で顔・獲得枚数・満タン時のMAXが重ならない",

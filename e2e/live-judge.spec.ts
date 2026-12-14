@@ -173,7 +173,7 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
       second: "25",
       third: "50",
     });
-    await expect(page.locator(".judge-title")).toHaveText("SKY HIGH BONUS");
+    await expect(page.locator(".judge-title")).toHaveText("SKY BONUS");
     const cue = page.locator(".judge-cue");
     await expect(cue).toBeHidden();
     await expect(cue).toBeEmpty();

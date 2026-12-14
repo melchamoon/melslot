@@ -38,7 +38,7 @@ export function cabinetReadout(
                     view.bonusProgress?.clip ??
                     view.lastClip,
                 ),
-                blue: "SKY HIGH BONUS",
+                blue: "SKY BONUS",
               }[view.bonusType]
             : "ボーナス",
   }[view.mode];

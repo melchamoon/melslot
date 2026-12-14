@@ -32,7 +32,7 @@ export const montage = [
 const run = 2520;
 const flash = 45;
 // The held last picture whitens out before the sevens land, and the white
-// then fades off the SKY HIGH BONUS screen.
+// then fades off the SKY BONUS screen.
 const whiten = 280;
 const clear = 420;
 const pictures = new Map<string, HTMLImageElement>();

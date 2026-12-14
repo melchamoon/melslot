@@ -37,7 +37,7 @@ def metadata(count, playing_duet=False):
 def movie_probe(path, count):
     data = metadata(count, path.name == "highlights.mp4")
     if path.name == "play.mp4":
-        for i, label in enumerate(("W BONUS", "BIG BONUS", "SKY HIGH BONUS"), 1):
+        for i, label in enumerate(("W BONUS", "BIG BONUS", "SKY BONUS"), 1):
             data["chapters"][2 * i - 1]["tags"]["title"] = "LIVE JUDGE"
             data["chapters"][2 * i]["tags"]["title"] = label
     return build.timeline(data, path.name, count)

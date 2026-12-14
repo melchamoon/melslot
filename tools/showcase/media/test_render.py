@@ -506,7 +506,7 @@ class RenderTests(TestCase):
                 shot["evidence"][-2]["step"] = 3
             else:
                 shot["evidence"][-2]["value"] = 435
-            with self.subTest(defect=defect), self.assertRaisesRegex(ValueError, "SKY HIGH BONUS"):
+            with self.subTest(defect=defect), self.assertRaisesRegex(ValueError, "SKY BONUS"):
                 draw_cues("premium", shot)
 
     def test_blue_total_only_on_the_final_visible_arrival(self):
@@ -529,7 +529,7 @@ class RenderTests(TestCase):
                 shot["effects"].append(dict(key="hotCut", time=credit["time"] + 0.01))
             else:
                 segment = "red"
-            with self.subTest(defect=defect), self.assertRaisesRegex(ValueError, "SKY HIGH BONUS"):
+            with self.subTest(defect=defect), self.assertRaisesRegex(ValueError, "SKY BONUS"):
                 draw_cues(segment, shot)
 
     def test_capture_with_a_live_audio_context_cannot_be_encoded(self):

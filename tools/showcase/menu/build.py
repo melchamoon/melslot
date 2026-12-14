@@ -90,7 +90,7 @@ def guide_marks(chapters: dict) -> dict:
     for key, kind in (
         ("double", "W BONUS"),
         ("red", "BIG BONUS"),
-        ("blue", "SKY HIGH BONUS"),
+        ("blue", "SKY BONUS"),
     ):
         (draw,) = [
             i

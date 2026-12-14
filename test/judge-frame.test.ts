@@ -10,7 +10,7 @@ const rng = () => 0.94;
 const titles = {
   bonus: "BIG BONUS",
   double: "W BONUS",
-  blue: "SKY HIGH BONUS",
+  blue: "SKY BONUS",
 };
 function startJudge() {
   const s = initial();

@@ -46,7 +46,7 @@ const press = (page: Page) => page.keyboard.press("Space");
 const startCard = "#bonusStart";
 const variants = [
   ["at", "プロローグBONUS", 0],
-  ["blue", "SKY HIGH BONUS", 1],
+  ["blue", "SKY BONUS", 1],
   ["double", "W BONUS", 2],
   ["legend", "DUAL DRIVE", 0],
 ] as const;

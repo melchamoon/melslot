@@ -66,7 +66,7 @@ export function decideJudge(
     row.label = {
       bonus: "BIG BONUS",
       double: "W BONUS",
-      blue: "SKY HIGH BONUS",
+      blue: "SKY BONUS",
     }[kind];
   s.pay = 0;
   s.common = false;
