@@ -60,9 +60,6 @@ export function decideJudge(
   s.left = sevenAmount(kind);
   beginRewards(s);
   s.lastClip = kind;
-  // The alternate gallery film has no effect on the paid blue bonus.
-  const film = s.upper && kind === "blue" ? "premium" : kind;
-  s.movies[film] = (s.movies[film] || 0) + 1;
   s.message = "";
   const row = s.history[0];
   if (row?.label === "ボーナス確定！")

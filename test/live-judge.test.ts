@@ -321,7 +321,7 @@ await test("未確定の種類・余計な当選情報、途中消失、W未満�
   assert.deepEqual(reload(old), initial());
 });
 
-await test("通常と上位の青7は解禁映像だけを変え、同じ新規の枚数決定へ進む", () => {
+await test("通常と上位の青7は図鑑を解禁せず、同じ新規の枚数決定へ進む", () => {
   for (const upper of [true, false]) {
     const s = rush();
     s.upper = upper;
@@ -337,7 +337,7 @@ await test("通常と上位の青7は解禁映像だけを変え、同じ新規�
     assert.equal(s.bonusType, "blue");
     assert.equal(s.lastClip, "blue");
     assert.equal(s.meters[1].blue, 1);
-    assert.deepEqual(reload(s).movies, { [upper ? "premium" : "blue"]: 1 });
+    assert.deepEqual(reload(s).movies, {});
     assert(start(s, "", () => 0.99));
     assert.equal(s.amount?.kind, "blue");
     assert.equal(s.amount?.value, 50);

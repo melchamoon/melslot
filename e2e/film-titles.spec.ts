@@ -53,7 +53,7 @@ test("楽曲名は字幕オフでも表示。スキップ時と演出図鑑を�
   await page.click("#back");
   await expect(page.locator(".filmTitle")).toHaveCount(0);
 });
-test("字幕は現在のカットだけを表示し、終盤のタイトルに重ねない", async ({
+test("字幕は現在のカットだけを表示し、遊技で出ない題字は重ねない", async ({
   page,
 }) => {
   await page.goto("/");
@@ -62,11 +62,8 @@ test("字幕は現在のカットだけを表示し、終盤のタイトルに�
   const title = page.locator(".filmTitle b");
   const caption = page.locator("#filmLine");
   await hold(video, 8.8);
-  await expect(title).toHaveText("DUAL DRIVE");
   await expect(caption).toContainText("ドライブ");
-  const head = await caption.boundingBox();
-  const tail = await title.boundingBox();
-  expect(head && tail && head.y + head.height < tail.y).toBe(true);
+  await expect(title).toHaveCount(0);
   await hold(video, 2.55);
   await expect(title).toBeHidden();
   await expect(caption).toContainText("受け取った");

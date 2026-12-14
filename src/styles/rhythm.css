@@ -20,19 +20,6 @@ main[data-cue]:not([data-cue=""]) .lcd:after {
     inset 0 0 5cqw #ff227b,
     inset 0 0 1cqw #fff06a;
 }
-.freeze .meter,
-.freeze .frame,
-.freeze .stops {
-  filter: brightness(0.16);
-  transition: filter 0.22s ease;
-}
-.freeze .lcd {
-  box-shadow: none;
-  border-color: #110d20;
-}
-.freeze .lcd:after {
-  display: none;
-}
 .rainbow .diamonds i {
   animation: hue 1.15s linear infinite;
 }

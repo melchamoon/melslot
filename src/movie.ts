@@ -36,8 +36,7 @@ let finish: Action | null,
   suspended = false,
   duringSpin = false,
   watchdog: ReturnType<typeof setTimeout>,
-  stopFollowing: Action | null = null,
-  premium = false;
+  stopFollowing: Action | null = null;
 type MovieCues = [number, string][];
 const filmTracks: Partial<Record<Film, Track>> = {
   opening: "normal",
@@ -73,21 +72,8 @@ const scores: Partial<Record<Film, MovieCues>> = {
     [2.19, "answer"],
     [8.41, "legend"],
   ],
-  double: [[1, "award"]],
-  blue: [
-    [0.82, "bend"],
-    [1.45, "fill"],
-    [2.61, "award"],
-  ],
-  premium: [
-    [0, "freeze"],
-    [1.64, "intro"],
-    [2.51, "fill"],
-    [3.71, "downbeat"],
-    [5.26, "fill"],
-  ],
 };
-export function hasCaption(clip: Clip | "opening") {
+export function hasCaption(clip: Film) {
   return scores[clip]?.some(([, key]) => isCaption(key)) ?? false;
 }
 function scoreMovie(cues: MovieCues, effects = true) {
@@ -123,8 +109,6 @@ function scoreMovie(cues: MovieCues, effects = true) {
     }
     while (cursor < cues.length && time >= cues[cursor][0]) {
       const [at, cue] = cues[cursor++];
-      if (cue === "intro" || cue === "downbeat")
-        cabinet.classList.remove("freeze");
       if (time - at >= 0.32) continue;
       if (!isCaption(cue)) {
         if (effects) movieScore(cue);
@@ -199,9 +183,7 @@ export function endMovie() {
   filmLine.replaceChildren();
   filmLine.classList.remove("above");
   document.getElementById("caption")?.replaceChildren();
-  if (premium) movieScore("end");
-  premium = false;
-  cabinet.classList.remove("rainbow", "freeze");
+  cabinet.classList.remove("rainbow");
   done();
 }
 interface Playback {
@@ -267,9 +249,6 @@ export function playMovie(
     delete film.dataset.waitingFrame;
     if (track) syncFilmTrack(film, () => finish === current, track);
   };
-  const freeze = clip === "premium";
-  premium = freeze && original;
-  if (freeze) cabinet.classList.add("freeze");
   if (
     original &&
     !entrySound &&
@@ -282,20 +261,13 @@ export function playMovie(
   const cues = scores[clip];
   const play = cues && scoreMovie(cues, original);
   score?.watch?.(film);
-  // Every return to a set shows the live-entry card on the reels instead.
-  // Only an explicit preview uses the encore lettering.
-  stopFollowing =
-    entrySound && clip === "encore" ? null : followFilm(film, clip, play);
-  cabinet.classList.toggle(
-    "rainbow",
-    player === lcdFilm &&
-      ["bonus", "blue", "premium", "double", "legend"].includes(clip),
-  );
+  stopFollowing = followFilm(film, clip, play);
+  cabinet.classList.toggle("rainbow", player === lcdFilm && clip === "legend");
   watchdog = setTimeout(
     endMovie,
     clip === "opening" || clip === "finale"
       ? 21000
-      : premium || track || score
+      : track || score
         ? 14500
         : 8000,
   );

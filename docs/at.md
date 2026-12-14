@@ -308,8 +308,8 @@ LIVE JUDGE の間はライブポイントのゲージを出さず、7揃いの�
   300枚に達したゲームでは終了しない。300枚以上で始まったゲームがハズレか押し順ベルなら、4回分を加えて終了する。
   リプレイ、共通ベル、レア役なら次のゲームも続く。押し順や目押しの成否は継続に影響しない。
 
-確定枚数を表示した次のレバーから払い出す。青7で[演出図鑑](/src/collection.ts)に加わるのは、
-通常STでは「ブルーソロ」、上位STでは「プレミアライブ」。枚数決定の手順は共通。
+確定枚数を表示した次のレバーから払い出す。枚数決定の手順は通常STと上位STで共通。
+7揃いには専用の映像がなく、赤7・青7のどれも[演出図鑑](/src/collection.ts)には加わらない。
 
 ## ボーナスと報酬
 
@@ -466,8 +466,8 @@ DUAL DRIVE は確定画面の 1G、特化区間、DUAL BONUS の払い出しを�
 配当表のテストでは、実際に止めた小役の 9 マスと 7 揃いの位置、表示枚数を見本と照合する。
 
 ```sh
-node --test test/rush.test.ts test/attack.test.ts test/gifts.test.ts
-node --test test/premium.test.ts test/legend.test.ts test/reveal.test.ts
+node --test test/rush.test.ts test/gifts.test.ts
+node --test test/legend.test.ts test/reveal.test.ts
 node --test test/bonus-result.test.ts test/result-notice.test.ts
 node --test test/hold-story.test.ts test/debug-draw.test.ts test/story-lights.test.ts
 node --test test/st-reprise.test.ts test/st-shot.test.ts

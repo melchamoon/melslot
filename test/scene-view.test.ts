@@ -32,7 +32,7 @@ function reload(s: GameState) {
 await test("第3停止の集計と表示を分ける。再描画と再読込で解禁数や履歴を二重に引かない", () => {
   for (const flag of ["cz", "at", "legend"] as const) {
     const s = initial();
-    s.movies = { session: 3, bonus: 1, live: 4, legend: 2, blue: 2 };
+    s.movies = { session: 3, live: 4, legend: 2 };
     const earlier = structuredClone(s.movies);
     finish(s, flag);
     assert(s.verdict?.won);

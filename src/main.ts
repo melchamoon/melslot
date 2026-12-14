@@ -22,6 +22,7 @@ import { clearLightGuide } from "./light-guide.ts";
 import type { Snapshot, Verdict } from "./engine/types.ts";
 import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
 import { stageFilm } from "./stage-film.ts";
+import { filmOf } from "./film-titles.ts";
 import { showDemo } from "./opening.ts";
 import { stopCabinetSamples } from "./effects.ts";
 import { reelReveal } from "./reel-reveal.ts";
@@ -460,8 +461,9 @@ function halt(i: number) {
     syncSound(sound, s);
     if (clip) {
       if (!auto) change = captureSceneChange(s, true);
+      const film = filmOf(clip);
       if (s.moviesMode === "off") chime(clip);
-      else playMovie(clip, resume);
+      else if (film) playMovie(film, resume);
     }
     playSettledCues(s, spin, before, clip);
   }

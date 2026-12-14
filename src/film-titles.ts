@@ -2,8 +2,22 @@ import { challenges } from "./engine/practice.ts";
 import { shortTitle, subtitle } from "./brand.ts";
 import type { Clip } from "./engine/types.ts";
 
+// The 7 alignments show their still art and reels, never a film of their own.
+type Filmless = "bonus" | "double" | "blue" | "premium";
 export type Film =
-  Clip | "opening" | "stage-duo" | "stage-drum" | "stage-guitar";
+  | Exclude<Clip, Filmless>
+  | "opening"
+  | "stage-duo"
+  | "stage-drum"
+  | "stage-guitar";
+export function filmOf(clip: Clip | ""): Film | "" {
+  return clip === "bonus" ||
+    clip === "double" ||
+    clip === "blue" ||
+    clip === "premium"
+    ? ""
+    : clip;
+}
 interface Title {
   at: number;
   until?: number;
@@ -18,19 +32,8 @@ const titles: Partial<Record<Film, readonly Title[]>> = {
   drum: [{ at: 0.9, text: challenges.drum[0], tag: "DRUM" }],
   guitar: [{ at: 0.96, text: challenges.guitar[0], tag: "GUITAR" }],
   duo: [{ at: 1, text: challenges.duo[0], tag: "SESSION" }],
-  session: [{ at: 1.53, text: "セッション" }],
-  live: [{ at: 1.85, text: "ライブ RUSH" }],
-  // In play the live-entry card replaces this lettering on every return.
-  encore: [{ at: 0.85, text: "ライブRUSH！" }],
-  // Both short films need a full beat of legible text over the 3 s plate.
-  bonus: [{ at: 1.22, text: "BIG BONUS" }],
-  double: [{ at: 1.22, text: "W BONUS" }],
-  blue: [{ at: 2.61, text: "BLUE SOLO" }],
-  legend: [{ at: 8.32, text: "DUAL DRIVE" }],
-  premium: [
-    { at: 1.64, until: 3.71, text: "PREMIUM LIVE" },
-    { at: 7.4, text: "EXCELLENT！" },
-  ],
+  // Session, RUSH and DUAL DRIVE play behind their award art without a
+  // title in play, and a set return shows the live-entry card instead.
   opening: [{ at: 14.16, text: shortTitle, tag: subtitle }],
   finale: [{ at: 11.21, text: "明日の一曲目", tag: "FINALE" }],
 };
@@ -48,10 +51,6 @@ function drawTitle(box: HTMLDivElement, title?: Title) {
   const words = document.createElement("b");
   box.classList.toggle("countIn", !!title.counter);
   words.textContent = title.text;
-  if (box.dataset.film === "live" || box.dataset.film === "encore") {
-    words.className = "gold-letters";
-    words.dataset.text = title.text;
-  }
   if (box.dataset.film === "opening" && title.tag) {
     const tagline = document.createElement("small");
     tagline.textContent = title.tag;

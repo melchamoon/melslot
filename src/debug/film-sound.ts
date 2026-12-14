@@ -143,12 +143,6 @@ export function filmScore(clip: Film, audio: Playback) {
       if (audio.levels.fx) pending.push(audio.previewSample("stEntry"));
       else track = audio.setlist === "auto" ? "live" : audio.setlist;
       break;
-    case "bonus":
-    case "double":
-    case "blue":
-    case "premium":
-      pending.push(audio.previewSample("jackpot"));
-      break;
     default:
       return clip satisfies never;
   }

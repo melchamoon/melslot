@@ -31,7 +31,7 @@ function preview(
   return { score, log };
 }
 
-await test("演出プレビュー18本に現行の曲、ST突入音、大当り音を割り当てる", () => {
+await test("演出プレビュー14本に現行の曲とST突入音を割り当てる", () => {
   const films = [
     "opening",
     ...Object.keys(clips),
@@ -46,11 +46,7 @@ await test("演出プレビュー18本に現行の曲、ST突入音、大当り�
     duo: ["songDuo", "chime:duo"],
     session: ["session", "reveal"],
     live: [null, "stEntry"],
-    bonus: [null, "jackpot"],
-    double: [null, "jackpot"],
-    blue: [null, "jackpot"],
     encore: [null, "stEntry"],
-    premium: [null, "jackpot"],
     legend: ["driveBonus", ""],
     finale: ["finale", ""],
     "stage-drum": ["originalBonus", ""],

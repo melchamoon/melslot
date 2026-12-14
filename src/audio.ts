@@ -436,54 +436,13 @@ export function chime(type: string) {
   notes.forEach((pitch, i) => tone(pitch, 0.28, 0.52, i * 0.078));
   if (accents.has(type)) hiss(4700, 0.95, 0.25, 0.12);
 }
-// The freeze, fill and downbeat are keyed to playback time, so buffering
-// or backgrounding the tab can't move the fanfare ahead of the picture.
+// The award accent is keyed to playback time, so buffering or
+// backgrounding the tab can't move the fanfare ahead of the picture.
 export function movieScore(cue: string) {
-  if (!ctx || fanfare === "result") return;
-  const now = ctx.currentTime;
-  switch (cue) {
-    case "freeze":
-      music.gain.cancelScheduledValues(now);
-      music.gain.setTargetAtTime(0, now, 0.045);
-      tone(190, 0.24, 0.65, 0, 36, "sine");
-      break;
-    case "bloom":
-      tone(104, 0.47, 0.21, 0, 43, "sine");
-      hiss(3400, 0.08, 0.14);
-      for (const pitch of [659, 988, 1319]) tone(pitch, 0.34, 0.19);
-      break;
-    case "intro":
-      tone(70, 0.72, 1.35, 0, 39, "sine");
-      hiss(4600, 0.8, 0.55);
-      break;
-    case "fill":
-      for (let i = 0; i < 8; i++) {
-        const pitch = 315 - 18 * i;
-        tone(pitch, 0.36, 0.2, 0.096 * i, pitch * 0.53);
-        hiss(1200, 0.085, 0.24, i * 0.096);
-      }
-      break;
-    case "bend":
-      tone(659, 0.19, 0.5, 0, 784, "sawtooth");
-      tone(988, 0.09, 0.5, 0, 1175);
-      hiss(3100, 0.12, 0.25);
-      break;
-    case "award":
-      tone(100, 0.7, 0.41, 0, 43, "sine");
-      hiss(3150, 0.8, 0.58);
-      [523, 784, 1047, 1319].forEach((f, i) => tone(f, 0.21, 0.72, i * 0.06));
-      break;
-    case "downbeat":
-      music.gain.setTargetAtTime(levels.music / 100, now, 0.1);
-      tone(175, 0.75, 0.43, 0, 40, "sine");
-      hiss(2600, 1, 0.6);
-      chime("downbeat");
-      break;
-    case "end":
-      music.gain.cancelScheduledValues(now);
-      music.gain.setTargetAtTime(levels.music / 100, now, 0.15);
-      break;
-  }
+  if (!ctx || fanfare === "result" || cue !== "award") return;
+  tone(100, 0.7, 0.41, 0, 43, "sine");
+  hiss(3150, 0.8, 0.58);
+  [523, 784, 1047, 1319].forEach((f, i) => tone(f, 0.21, 0.72, i * 0.06));
 }
 
 // A practice run uses the same output and master gain as the slot. The

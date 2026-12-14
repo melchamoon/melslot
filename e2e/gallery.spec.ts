@@ -10,7 +10,7 @@ test("演出図鑑の解禁と再生でメダル・履歴が変わらない", as
   await page.click("#menu");
   await page.click("#story");
   await page.click("#theater");
-  await expect(page.locator(".movie")).toHaveCount(12);
+  await expect(page.locator(".movie")).toHaveCount(8);
   await expect(page.locator(".movie:enabled")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await forceNext(page, "cz");

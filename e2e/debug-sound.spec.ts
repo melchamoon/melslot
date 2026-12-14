@@ -298,17 +298,17 @@ test("セッションは実曲＋予告、映像でセッション柄が揃う�
   await song(page, 3840 / tracks.normal[1], 24);
 });
 
-test("開演とアンコールは実機の開演音。ボーナスは当選音だけ。切替・タブ離脱・中断で前の音を止める", async ({
+test("開演とアンコールは実機の開演音。切替・タブ離脱・中断で前の音を止める", async ({
   page,
 }) => {
   await ready(page);
   await setting(page, 32, 45);
   const before = await tones(page);
-  for (const [i, id] of ["live", "encore", "blue"].entries()) {
+  for (const [i, id] of ["live", "encore"].entries()) {
     await preview(page, id);
     const log = await sounds(page);
     expect(log).toHaveLength(i + 1);
-    expect(log.at(-1)?.key).toBe(i === 2 ? "jackpot" : "stEntry");
+    expect(log.at(-1)?.key).toBe("stEntry");
     expect(log.at(-1)?.stop).toBeUndefined();
     for (const old of log.slice(0, -1)) expect(old.stop).toBeDefined();
     expect(await held(page)).toEqual([]);
@@ -317,7 +317,7 @@ test("開演とアンコールは実機の開演音。ボーナスは当選音�
   await page.click("#tab-run");
   await expect(page.locator(movie)).toBeHidden();
   expect((await sounds(page)).at(-1)?.stop).toBeDefined();
-  await preview(page, "double");
+  await preview(page, "live");
   const clip = page.locator(movie);
   const progress = () => clip.evaluate((v: HTMLVideoElement) => v.currentTime);
   await expect.poll(progress).toBeGreaterThan(0.04);
@@ -332,12 +332,7 @@ test("開演とアンコールは実機の開演音。ボーナスは当選音�
   await expect(clip).toBeVisible();
   await page.click("#tab-draw");
   await expect(page.locator(movie)).toBeHidden();
-  expect(await keys(page)).toEqual([
-    "stEntry",
-    "stEntry",
-    "jackpot",
-    "jackpot",
-  ]);
+  expect(await keys(page)).toEqual(["stEntry", "stEntry", "stEntry"]);
   await song(page, 3840 / tracks.normal[1], 45);
 });
 
@@ -349,23 +344,21 @@ test("最初のフレームを待つ間に画面を離れて戻っても、古�
   // Make the first play() cancellation settle after the resume request,
   // independently of decoder speed and CDP/WebKit scheduling.
   await page.evaluate(() => {
-    document
-      .querySelector<HTMLButtonElement>('[data-preview="double"]')!
-      .click();
+    document.querySelector<HTMLButtonElement>('[data-preview="live"]')!.click();
     for (const value of [true, false]) {
       Object.defineProperty(document, "hidden", { configurable: true, value });
       document.dispatchEvent(new Event("visibilitychange"));
     }
   });
   const clip = page.locator(movie);
-  await expect(clip).toHaveAttribute("src", "./assets/double.mp4");
+  await expect(clip).toHaveAttribute("src", "./assets/live.mp4");
   await expect
     .poll(() => clip.evaluate((v: HTMLVideoElement) => v.currentTime))
     .toBeGreaterThan(0.04);
   await expect(clip).toBeVisible();
   await expect(clip).toHaveJSProperty("paused", false);
   const log = await sounds(page);
-  expect(log.map((t) => t.key)).toEqual(["jackpot"]);
+  expect(log.map((t) => t.key)).toEqual(["stEntry"]);
   expect(log[0].stop).toBeDefined();
   await page.click("#endPreview");
   await expect(clip).toBeHidden();

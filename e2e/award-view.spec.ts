@@ -178,7 +178,7 @@ test("第1停止前の再読込でも、成功画だけ復元し専用映像と�
 test("軽量・オフ・動き抑制では成功絵から動画を読まない", async ({ page }) => {
   const movies: string[] = [];
   page.on("request", (r) => {
-    if (r.url().endsWith("/assets/bonus.mp4")) movies.push(r.url());
+    if (/\/assets\/(?!stage-)[\w-]+\.mp4$/.test(r.url())) movies.push(r.url());
   });
   await page.goto("/");
   for (const mode of ["major", "off", "reduce"]) {

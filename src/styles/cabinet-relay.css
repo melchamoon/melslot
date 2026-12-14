@@ -46,7 +46,7 @@ main:has(.frame[data-reveal-paused]) {
   --glass-clock: paused;
 }
 @media (prefers-reduced-motion: no-preference) {
-  main[data-mode]:not([data-calm], .freeze, .rainbow):not(
+  main[data-mode]:not([data-calm], .rainbow):not(
       :has(
         .light-guide,
         .frame[data-reveal],

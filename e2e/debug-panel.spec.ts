@@ -151,7 +151,7 @@ test("小画面ではヘッダーから開き、Esc・画面の回転・予約�
   await expect(page.locator("#force")).toHaveValue("");
 });
 
-test.describe("全16本を解禁前・演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
+test.describe("全12本を解禁前・演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
   const names = [
     "opening",
     ...Object.keys(clips),
@@ -164,13 +164,13 @@ test.describe("全16本を解禁前・演出オフでも液晶で再生し、予
       ({ browserName }) => browserName === "webkit",
       "WebKitは下の3組で全映像を検査",
     );
-    test("16本を同じ台で確認", async ({ page }) => {
+    test("12本を同じ台で確認", async ({ page }) => {
       await previewBatch(page, names);
     });
   });
 
   // WebKit on Linux can take more than a minute just to start and stop
-  // all 16 videos. Keep the same real controls and include the gallery
+  // all 12 videos. Keep the same real controls and include the gallery
   // in each independent batch, within the original time budget.
   test.describe("WebKit", () => {
     test.skip(
@@ -207,7 +207,7 @@ async function previewBatch(page: Page, names: string[]) {
   const before = await saved(page);
   expect(before).not.toBeNull();
   await openDebug(page, "films");
-  await expect(page.locator("[data-preview]")).toHaveCount(16);
+  await expect(page.locator("[data-preview]")).toHaveCount(12);
   await expect(page.locator("#queued")).toContainText("LIVE JUDGE");
   for (const name of names) {
     await test.step(
@@ -255,8 +255,6 @@ async function previewFilm(page: Page, name: string) {
     .slice(start)
     .filter((t) => t.key !== "dialogue");
   const expected: string[] = [];
-  if (["bonus", "double", "blue", "premium"].includes(name))
-    expected.push("jackpot");
   if (name === "legend") expected.push("sirenHigh");
   if (name === "session") {
     expected.push("reveal");
@@ -290,8 +288,8 @@ test("プレビューに切り替えるとオートは停止し、途中のリ�
   await forceNext(page, "at", 2);
   const before = await saved(page);
   await openDebug(page, "films");
-  await page.click('[data-preview="premium"]');
-  await expect(page.locator("main")).toHaveClass(/freeze/);
+  await page.click('[data-preview="live"]');
+  await expect(page.locator(".lcd > video")).toBeVisible();
   await page.keyboard.press("1");
   await page.locator(".reel").last().click();
   await page.click("#lowerPanel");

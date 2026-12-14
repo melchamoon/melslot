@@ -1,4 +1,4 @@
-import type { Clip, GameState } from "./engine/types.ts";
+import type { GameState } from "./engine/types.ts";
 import { challenges } from "./engine/practice.ts";
 // Unlock only the clip selected at the end of a completed spin.
 // Two state transitions in the same game may share an announcement.
@@ -8,16 +8,13 @@ export const clips = {
   duo: [challenges.duo[0], "二人の楽曲に挑戦"],
   session: ["セッション", "セッションに突入"],
   live: ["ライブ開幕", "ライブRUSHに突入"],
-  bonus: ["フルコンボ", "赤7の100枚に当選"],
-  double: ["ダブルボーナス", "赤7ダブルに当選"],
-  blue: ["ブルーソロ", "通常のライブRUSHで青7に当選"],
   encore: ["アンコール", "ボーナスを完走"],
-  premium: ["プレミアライブ", "上位ライブRUSHで青7に当選"],
   legend: ["ふたりのシグナル", "DUAL DRIVEに突入"],
   finale: ["明日の一曲目", "1ライブで差枚＋2,400枚を達成"],
 };
 
-export function isClip(key: unknown): key is Clip {
+export type GalleryClip = keyof typeof clips;
+export function isClip(key: unknown): key is GalleryClip {
   return typeof key === "string" && Object.hasOwn(clips, key);
 }
 export function library(saved: GameState) {
