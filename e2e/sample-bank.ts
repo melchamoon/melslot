@@ -1,5 +1,8 @@
 import { observeTakes, readyTakes } from "./takes.ts";
 import { cues } from "../src/sample-bank.ts";
+import { initial, start as spin, stop } from "../src/engine/game.ts";
+import { writeTransfer } from "../src/storage.ts";
+import { checkSong, listen, played } from "./music-loop.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
@@ -9,7 +12,6 @@ declare global {
     cabinetAudio: {
       loaded: number[];
       music: number[];
-      bonusLoops: number;
       boosts: number;
       jackpots: number;
       reelStops: number;
@@ -23,12 +25,12 @@ declare global {
 export async function observeBank(page: Page) {
   await observeTakes(page);
   await page.addInitScript(recordBank);
+  await page.addInitScript(listen);
 }
 function recordBank() {
   const audio: Window["cabinetAudio"] = (window.cabinetAudio = {
     loaded: [] as number[],
     music: [] as number[],
-    bonusLoops: 0,
     boosts: 0,
     jackpots: 0,
     reelStops: 0,
@@ -82,12 +84,6 @@ function recordBank() {
         audio.reelStops++;
       if (node.loop && node.buffer) {
         audio.music.push(node.buffer.length);
-        if (
-          node.buffer.numberOfChannels === 2 &&
-          node.buffer.sampleRate === 44100 &&
-          Math.abs(node.loopEnd - 180.82) < 0.15
-        )
-          audio.bonusLoops++;
       }
       if (node.buffer && Math.abs(node.buffer.duration - 0.888) < 0.05) {
         audio.boosts++;
@@ -225,13 +221,48 @@ export async function expectOfflineAward(page: Page) {
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator(".spinning")).toHaveCount(0);
   await expect.poll(counts).toMatchObject({
-    bonusLoops: 0,
     jackpots: 0,
     reelStops: 3,
   });
+  const bonusLoops = async () =>
+    (await played(page)).filter((e) => e.seconds > 180);
+  expect(await bonusLoops()).toEqual([]);
   await page.click("#lowerPanel");
-  await expect
-    .poll(async () => (await counts()).bonusLoops, { timeout: 10000 })
-    .toBe(1);
+  await checkSong(page, "originalBonus");
+  expect(await bonusLoops()).toHaveLength(1);
   expect((await counts()).jackpots).toBe(0);
+}
+
+// Import a real decision checkpoint through the public UI, then let the
+// offline game draw the red single. This exercises the packaged audio, not
+// the debug menu or a synthetic audio buffer.
+export async function expectOfflineSingle(page: Page) {
+  const s = initial();
+  s.moviesMode = "off";
+  for (const flag of ["judge", "miss", "miss"] as const) {
+    expect(spin(s, flag, () => 0.98)).toBe(true);
+    for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
+  }
+  expect(s.judge?.step).toBe("ready");
+  await page.click("#data");
+  await page.click("#transfer");
+  await page.setInputFiles("#saveFile", {
+    name: "judge.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(writeTransfer({ s, sound: true, levels: {} })),
+  });
+  await page.click("#confirmImport");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
+  await page.evaluate(() => {
+    Math.random = () => 0.98;
+  });
+  await page.click("#lowerPanel");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-kind",
+    "bonus",
+  );
+  await checkSong(page, "singleBonus");
 }

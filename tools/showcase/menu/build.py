@@ -134,9 +134,10 @@ def render(out: Path, stage: Path):
     labels["total"] = str(sum(map(len, chapters.values())))
     labels.update(guide_marks(chapters))
     html = {key: escape(value) for key, value in labels.items()}
-    html["credit_lines"] = "\n          ".join(
-        f"<span>{escape(line)}</span>" for line in labels["credit_lines"].splitlines()
-    )
+    for key in ("credit_lines", "bonus_lines"):
+        html[key] = "\n          ".join(
+            f"<span>{escape(line)}</span>" for line in labels[key].splitlines()
+        )
     html.update(views=script_data(views), chapters=script_data(chapters))
     for name in RELEASE["menu"]:
         if name in ("dela.woff2", "OFL.txt"):

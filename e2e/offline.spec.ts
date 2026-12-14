@@ -1,4 +1,9 @@
-import { observeBank, expectBank, expectOfflineAward } from "./sample-bank.ts";
+import {
+  observeBank,
+  expectBank,
+  expectOfflineAward,
+  expectOfflineSingle,
+} from "./sample-bank.ts";
 import { test, expect } from "./fixtures.ts";
 test("通信がなくてもリロードして動画付きでプレイ", async ({
   page,
@@ -39,4 +44,6 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
     expectOfflineAward(page));
   await test.step("再読込後に夜の公園から楽屋・練習まで音源を確認", () =>
     expectBank(page));
+  await test.step("オフラインで引き継ぎ、赤7シングルを判定して専用曲を再生", () =>
+    expectOfflineSingle(page));
 });

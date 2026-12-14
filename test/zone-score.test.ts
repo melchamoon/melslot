@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { loopGain, musicPlan } from "../src/zone-music.ts";
+import { loopGain, musicPlan, prepareFanfare } from "../src/zone-music.ts";
+import { clearBonusTrack } from "../src/bonus-track.ts";
+import type { GameState } from "../src/engine/types.ts";
+import { decideJudge } from "../src/engine/live-judge.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { trackNames } from "../src/tracks.ts";
 import { snapshot } from "./support.ts";
@@ -48,10 +51,13 @@ await test("町と楽屋、夜の公園の遊技曲だけを8割にする。試�
     assert.equal(loopGain(id, false), parts[id].gain);
     if (id !== "park") assert.equal(loopGain(id, true), parts[id].gain);
   }
-  assert.equal(loopGain("originalBonus", true), 0.69);
+  for (const song of ["originalBonus", "singleBonus", "blueBonus"] as const) {
+    assert.equal(loopGain(song, true), 0.69);
+    assert.equal(loopGain(song, false), 0.69);
+  }
 });
 
-await test("練習・セッション・STを分け、プロローグと全ボーナスは原曲。前の画面では曲変更なし", () => {
+await test("練習・セッション・STの選曲と表示保留を維持し、プロローグとDUALは従来曲", () => {
   const s = initial();
   const next = () => musicPlan(s).mode;
   s.boost = 13;
@@ -76,7 +82,7 @@ await test("練習・セッション・STを分け、プロローグと全ボー
   assert.equal(next(), "festival");
   s.mode = "bonus";
   s.bonusType = "blue";
-  assert.equal(next(), "originalBonus");
+  assert.equal(next(), "blueBonus");
   s.mode = "legend";
   assert.equal(next(), "originalBonus");
   assert.equal(musicPlan(s).bpm, 155);
@@ -126,4 +132,102 @@ await test("公園での直撃は当落待ちの途中で復元しても曲を�
   assert(start(held, "bell"));
   delete held.scene;
   assert.equal(musicPlan(held).mode, "originalBonus");
+});
+
+function finish(s: GameState) {
+  assert(s.spin);
+  for (const reel of s.spin.nav ?? [0, 1, 2]) assert(stop(s, reel));
+}
+
+await test("直行ボーナスは確定画で該当する1曲だけ準備。前の画面では曲もテンポも変えない", (t) => {
+  const requests: string[] = [];
+  t.mock.method(globalThis, "fetch", (url: string) => {
+    requests.push(new URL(url).pathname.split("/").at(-1)!);
+    return Promise.resolve(new Response(null, { status: 503 }));
+  });
+  t.after(clearBonusTrack);
+  for (const [flag, expected, bpm, archive] of [
+    ["bonus", "singleBonus", 120, "bonus-single.encore"],
+    ["blue", "blueBonus", 155, "bonus-blue.encore"],
+    ["double", "originalBonus", 155, "bonus.encore"],
+    ["legend", "originalBonus", 155, "bonus.encore"],
+    ["episode", "originalBonus", 155, "bonus.encore"],
+    ["countdown", "originalBonus", 155, "bonus.encore"],
+    ["premium", "originalBonus", 155, "bonus.encore"],
+    ["at", "originalBonus", 155, "bonus.encore"],
+  ] as const) {
+    clearBonusTrack();
+    requests.length = 0;
+    const s = initial();
+    s.setlist = "upper";
+    assert(start(s, flag, () => 0.98));
+    const previous = beforeSettlement(s);
+    const plan = musicPlan(s);
+    finish(s);
+    holdScene(s, previous);
+    assert.deepEqual(musicPlan(s), plan, flag);
+    prepareFanfare(s);
+    assert.equal(requests.length, 0, flag);
+    assert(start(s, "miss", () => 0.98));
+    assert(s.bonusNotice);
+    prepareFanfare(s);
+    delete s.scene;
+    assert.equal(musicPlan(s).mode, expected, flag);
+    assert.equal(musicPlan(s).bpm, bpm, flag);
+    finish(s);
+    prepareFanfare(s);
+    assert.deepEqual(requests, [archive], flag);
+  }
+});
+
+await test("LIVE JUDGEは決定レバーまで曲未定。青は上乗せから払い出しまで同じ曲", (t) => {
+  const request = t.mock.method(globalThis, "fetch", () =>
+    Promise.resolve(new Response(null, { status: 503 })),
+  );
+  for (const [roll, expected, bpm] of [
+    [0.99, "singleBonus", 120],
+    [0.5, "originalBonus", 155],
+    [0, "blueBonus", 155],
+  ] as const) {
+    let s = initial();
+    s.setlist = "rush";
+    assert(start(s, "judge", () => 0.98));
+    finish(s);
+    for (const step of ["win", "live"] as const) {
+      assert(start(s, "miss", () => 0.98));
+      assert.equal(s.judge?.step, step);
+      prepareFanfare(s);
+      assert.equal(musicPlan(s).mode, "rush");
+      finish(s);
+      s = readTransfer(writeTransfer(snapshot(s))).s;
+      assert.equal(musicPlan(s).mode, "rush");
+      prepareFanfare(s);
+    }
+    assert.equal(request.mock.callCount(), 0);
+    assert.equal(s.judge?.step, "ready");
+    assert(decideJudge(s, () => roll));
+    const track = { track: "bonus", mode: expected, bpm };
+    assert.deepEqual(musicPlan(s), track);
+    s = readTransfer(writeTransfer(snapshot(s))).s;
+    assert.deepEqual(musicPlan(s), track);
+    s.setlist = "upper";
+    if (expected === "blueBonus") {
+      for (const prior of [0, 200, 400]) {
+        assert(start(s, "miss", () => 0.98));
+        assert.equal(s.amount?.value, prior + 50);
+        for (const reel of [2, 0, 1]) {
+          assert(stop(s, reel));
+          s = readTransfer(writeTransfer(snapshot(s))).s;
+          assert.deepEqual(musicPlan(s), track);
+        }
+      }
+      assert.equal(s.amountResult?.value, 600);
+    }
+    assert(start(s, "replay", () => 0.98));
+    finish(s);
+    assert.deepEqual(musicPlan(s), track);
+    assert(start(s, "bell", () => 0.98));
+    finish(s);
+    assert.deepEqual(musicPlan(s), track);
+  }
 });

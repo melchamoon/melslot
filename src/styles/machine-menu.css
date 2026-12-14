@@ -112,6 +112,12 @@ dialog #content :is(#howto, #controlTitle, #soundTitle) {
   color: #f8e7b8;
   overflow-wrap: anywhere;
 }
+#credits .credit-songs > span {
+  display: block;
+  padding: 3px 2px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 #credits .credit-songs a {
   padding-inline-start: 12px;
   border-top: 0;

@@ -2,6 +2,7 @@ import { install } from "./worker.ts";
 import { trackNames } from "../src/tracks.ts";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
+import { bonusFiles } from "./bonus-files.ts";
 import { distributionFiles } from "./public-files.ts";
 const files = distributionFiles("dist")
   .filter((f) => f !== "sw.js")
@@ -21,8 +22,7 @@ const publicTracks = new Set(
 );
 if (files.filter((path) => path.endsWith(".score")).length !== 1)
   throw Error("遊技用の楽曲パックが見つかりません");
-if (files.filter((path) => path.endsWith(".encore")).length !== 1)
-  throw Error("ボーナス専用の楽曲パックが見つかりません");
+bonusFiles(files);
 for (const path of files) {
   const file = path.replaceAll("\\", "/");
   if (

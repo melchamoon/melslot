@@ -7,7 +7,8 @@ import { finalCut, storyLevel } from "../../../src/engine/hold-story.ts";
 import { finalLeverCue } from "../../../src/engine/signal.ts";
 import { storyCue } from "../../../src/st-story.ts";
 import { checkpoint } from "./checkpoint.ts";
-import { judgeRoll, playAward } from "./decisions.ts";
+import { judgeRoll, playAward, sevenChapter } from "./decisions.ts";
+import { musicPlan } from "../../../src/zone-music.ts";
 import { showPlan } from "./showplan.ts";
 import type { Controls, Evidence, Timeline } from "./plan.ts";
 import type { Segment } from "./segments.ts";
@@ -24,6 +25,7 @@ export async function rehearse(
   let input = 0;
   const lights: number[] = [];
   const sounds: string[] = [];
+  const bonusMusic: string[] = [];
   const endings: {
     story: string;
     total?: number;
@@ -32,6 +34,13 @@ export async function rehearse(
   }[] = [];
   live.onInput = (s, step) => {
     gain(s, step, ++input);
+    if (
+      step === 1 &&
+      (s.bonusNotice || s.judge || s.mode === "bonus" || s.mode === "legend")
+    ) {
+      bonusMusic.push(s.bonusNotice ? "notice" : musicPlan(s).mode);
+    }
+    if (step === 4 && s.bonusResult) bonusMusic.push("result");
     if (step !== 1 || !s.hold?.story) return;
     const sound = storyCue(s);
     if (sound) {
@@ -61,6 +70,7 @@ export async function rehearse(
     choose(kind) {
       assert(decideJudge(live.s, () => judgeRoll[kind]));
       assert.equal(live.s.judge?.kind, kind);
+      bonusMusic.push(sevenChapter(live.s)[1]);
       return playAward(kind, play);
     },
     mark() {},
@@ -88,5 +98,5 @@ export async function rehearse(
       trigger: "blue-add",
     })),
   );
-  return { start, end: live.s, endings, lights, sounds };
+  return { start, end: live.s, endings, lights, sounds, bonusMusic };
 }

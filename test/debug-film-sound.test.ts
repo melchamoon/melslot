@@ -5,8 +5,14 @@ import { filmScore } from "../src/debug/film-sound.ts";
 import { reverseMoves } from "../src/reveal-timing.ts";
 import { atTracks, type AtTrack } from "../src/tracks.ts";
 import type { Film } from "../src/film-titles.ts";
+import type { Music } from "../src/zone-music.ts";
 
-function preview(clip: Film, fx = 65, setlist: AtTrack | "auto" = "auto") {
+function preview(
+  clip: Film,
+  fx = 65,
+  setlist: AtTrack | "auto" = "auto",
+  cabinetMusic: Music = "normal",
+) {
   const log: string[] = [];
   const score = filmScore(clip, {
     openTrial() {
@@ -20,6 +26,7 @@ function preview(clip: Film, fx = 65, setlist: AtTrack | "auto" = "auto") {
     },
     levels: { fx },
     setlist,
+    cabinetMusic,
   });
   return { score, log };
 }
@@ -73,6 +80,24 @@ await test("演出プレビュー18本に現行の曲、ST突入音、大当り�
     if (["stEntry", "reveal", "jackpot"].includes(cue))
       assert.equal(log.at(-2), "stop:" + cue, clip);
     assert.equal(log.at(-1), "close", clip);
+  }
+});
+
+await test("3つの演奏映像は表示中のボーナス曲で8拍。ST中や未決定なら従来曲", () => {
+  for (const [playing, expected, bpm] of [
+    ["singleBonus", "singleBonus", 120],
+    ["blueBonus", "blueBonus", 155],
+    ["originalBonus", "originalBonus", 155],
+    ["live", "originalBonus", 155],
+    ["upper", "originalBonus", 155],
+  ] as const) {
+    for (const clip of ["stage-drum", "stage-guitar", "stage-duo"] as const) {
+      const { score, log } = preview(clip, 65, "upper", playing);
+      assert.equal(score.track, expected);
+      assert.ok(Math.abs(score.rate - bpm / 120) < 1e-12);
+      score.dispose();
+      assert.deepEqual(log, ["open", "close"]);
+    }
   }
 });
 

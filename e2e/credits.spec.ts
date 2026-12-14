@@ -2,7 +2,11 @@ import type { Locator } from "@playwright/test";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "./fixtures.ts";
 
-const bonusCredit = "ボーナス　最高のスリルを抱きしめて";
+const bonusCredits = [
+  "赤7シングル　明日を照らそう",
+  "青7　空へ解き放て",
+  "赤7ダブル・プロローグ・DUAL　最高のスリルを抱きしめて",
+];
 const credit = "効果音：hitoshi by Senses Circuit";
 const homepage = "https://www.senses-circuit.com/";
 const music = [
@@ -46,17 +50,26 @@ for (const [edition, path] of [
       await expect(sound).toBeHidden();
       await panel.locator("summary").click();
       await expect(sound).toHaveAttribute("href", homepage);
-      const original = panel.getByText(bonusCredit, { exact: true });
-      await expect(original).toBeVisible();
-      await expect
-        .poll(() =>
-          original.evaluate(
-            (el) => el.scrollWidth <= el.parentElement!.clientWidth,
-          ),
-        )
-        .toBe(true);
-      if (standalone)
-        await expect(page.locator("#notices")).toContainText(bonusCredit);
+      const originals = panel
+        .locator(".credit-songs")
+        .first()
+        .locator(":scope > span");
+      await expect(originals).toHaveText(bonusCredits);
+      for (const [i, title] of bonusCredits.entries()) {
+        const line = originals.nth(i);
+        await expect(line).toBeVisible();
+        await expect
+          .poll(() =>
+            line.evaluate(
+              (el) =>
+                el.scrollWidth <= el.parentElement!.clientWidth &&
+                el.scrollHeight <= el.clientHeight,
+            ),
+          )
+          .toBe(true);
+        if (standalone)
+          await expect(page.locator("#notices")).toContainText(title);
+      }
       for (const [artist, track, id] of music) {
         const name = "BGM：" + artist + " by Senses Circuit";
         const section = panel

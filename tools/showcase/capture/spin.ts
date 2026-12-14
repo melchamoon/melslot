@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { closingStill } from "./cut-witness.ts";
 import { blueGains } from "./blue-gains.ts";
 import { displayedScene } from "../../../src/scene-view.ts";
+import { bonusTracks } from "../../../src/bonus-track.ts";
+import { musicPlan } from "../../../src/zone-music.ts";
 import { storyCue } from "../../../src/st-story.ts";
 import { lastShot } from "../../../src/st-shot.ts";
 import { cutSounds } from "../../../src/sample-bank.ts";
@@ -84,8 +86,8 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       mark(
         drive
           ? "DUAL DRIVE・連続上乗せ"
-          : "プロローグ・最高のスリルを抱きしめて",
-        "originalBonus",
+          : `プロローグ・${bonusTracks.originalBonus.title}`,
+        musicPlan(active).mode,
         lever,
       );
     }

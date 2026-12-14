@@ -10,7 +10,8 @@ import {
   openTrial,
   previewSample,
 } from "../audio.ts";
-import { bonusSong } from "../zone-music.ts";
+import { bonusSong, musicPlan } from "../zone-music.ts";
+import { isBonusMusic } from "../bonus-track.ts";
 import { filmScore } from "./film-sound.ts";
 import { clearLightGuide, playLightGuide } from "../light-guide.ts";
 import {
@@ -167,10 +168,11 @@ export function setupDebug(host: Cabinet) {
       openTrial,
       previewSample,
       setlist: host.state().setlist,
+      cabinetMusic: musicPlan(host.state()).mode,
     });
     const stageMusic =
-      score.track === "originalBonus" && canScoreFilm()
-        ? bonusSong()
+      score.track && isBonusMusic(score.track) && canScoreFilm()
+        ? bonusSong(score.track)
         : undefined;
     playMovie(
       id,

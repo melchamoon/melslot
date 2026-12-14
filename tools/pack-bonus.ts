@@ -1,29 +1,40 @@
-// Run only when the owner replaces the bonus song. Keep the supplied MP3
-// byte-for-byte: no second lossy encode, playback trimming or downmix.
+// Owner-only preparation. Rebuilding the game uses just the packed files.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { bonusInput } from "./sound-inputs.ts";
+import { bonusInputs } from "./sound-inputs.ts";
 import { deflateSync } from "node:zlib";
 import {
-  bonusBpm,
   bonusHeader,
   bonusRate,
-  bonusTitle,
+  bonusTracks,
   bonusVersion,
+  isBonusMusic,
   readBonusRecording,
 } from "../src/bonus-track.ts";
 
 const dir = process.argv[2] ?? "assets/source/bgm";
-const song = readFileSync(join(dir, bonusInput));
-const title = Buffer.from(bonusTitle);
-const header = Buffer.alloc(bonusHeader);
-header.writeUInt32BE(bonusVersion, 0);
-header.writeUInt16BE(title.length, 4);
-header.writeUInt16BE(bonusBpm, 6);
-header.writeUInt32BE(bonusRate, 8);
-header.writeUInt32BE(song.length, 12);
-const album = deflateSync(Buffer.concat([header, title, song]));
-const restored = await readBonusRecording(Uint8Array.from(album).buffer);
-if (!song.equals(Buffer.from(restored))) throw Error("bonus archive mismatch");
-writeFileSync("assets/bonus.encore", album);
-console.log("assets/bonus.encore", album.length, "bytes");
+const albums = new Map<string, Buffer>();
+for (const mode of Object.keys(bonusTracks).filter(isBonusMusic)) {
+  const song = readFileSync(join(dir, bonusInputs[mode]));
+  const track = bonusTracks[mode];
+  const title = Buffer.from(track.title);
+  const header = Buffer.alloc(bonusHeader);
+  header.writeUInt32BE(bonusVersion, 0);
+  header.writeUInt16BE(title.length, 4);
+  header.writeUInt16BE(track.bpm, 6);
+  header.writeUInt32BE(bonusRate, 8);
+  header.writeUInt32BE(song.length, 12);
+  const album = deflateSync(Buffer.concat([header, title, song]));
+  const restored = await readBonusRecording(
+    Uint8Array.from(album).buffer,
+    mode,
+  );
+  if (!song.equals(Buffer.from(restored)))
+    throw Error("bonus archive mismatch");
+  albums.set(join("assets", track.archive), album);
+}
+// Finish checking every input before changing any of the published files.
+for (const [name, album] of albums) {
+  writeFileSync(name, album);
+  console.log(name, album.length, "bytes");
+}

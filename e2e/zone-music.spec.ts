@@ -1,103 +1,8 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
 import { forceDetails, forceNext } from "./debug.ts";
+import { checkSong, listen, mix, played, verifyLoop } from "./music-loop.ts";
 
-interface MusicEntry {
-  frames: number;
-  seconds: number;
-  rate: number;
-  loop: number;
-  stereo: boolean;
-  gap: number;
-  muted: boolean;
-}
-declare global {
-  interface Window {
-    nowPlaying: MusicEntry[];
-    readonly loopLevel: number | undefined;
-    tails: number[];
-  }
-}
-
-function listen() {
-  window.nowPlaying = [];
-  window.tails = [];
-  Math.random = () => 0.98;
-  const proto = AudioBufferSourceNode.prototype;
-  // Observe the individual loop before the user's sliders and muted output.
-  let loop: GainNode | undefined;
-  Object.defineProperty(window, "loopLevel", { get: () => loop?.gain.value });
-  proto.connect = new Proxy(Reflect.get(proto, "connect"), {
-    apply(fn, source: AudioBufferSourceNode, args: [AudioNode]) {
-      if (source.loop && args[0] instanceof GainNode) loop = args[0];
-      return Reflect.apply(fn, source, args);
-    },
-  });
-  proto.start = new Proxy(Reflect.get(proto, "start"), {
-    apply(fn, source: AudioBufferSourceNode, args: number[]) {
-      const audio = source.buffer;
-      if (source.loop && audio) {
-        let gap = 0;
-        for (let i = 0; i < audio.numberOfChannels; i++) {
-          const channel = audio.getChannelData(i);
-          gap = Math.max(
-            gap,
-            Math.abs(channel[0] - channel[channel.length - 1]),
-          );
-        }
-        const out = source.context.destination;
-        window.nowPlaying.push({
-          frames: audio.length,
-          rate: audio.sampleRate,
-          loop: source.loopEnd,
-          seconds: audio.duration,
-          gap,
-          stereo: audio.numberOfChannels === 2,
-          muted: out instanceof GainNode && out.gain.value === 0,
-        });
-      }
-      return Reflect.apply(fn, source, args);
-    },
-  });
-  proto.stop = new Proxy(Reflect.get(proto, "stop"), {
-    apply(fn, source: AudioBufferSourceNode, args: number[]) {
-      if (source.loop)
-        window.tails.push((args[0] ?? 0) - source.context.currentTime);
-      return Reflect.apply(fn, source, args);
-    },
-  });
-}
-async function played(page: Page) {
-  return page.evaluate(() => window.nowPlaying);
-}
-async function mix(page: Page, level: number) {
-  await expect
-    .poll(() => page.evaluate(() => window.loopLevel ?? -1))
-    .toBeCloseTo(level, 4);
-}
-async function verifyLoop(page: Page, frames: number) {
-  await expect
-    .poll(async () => (await played(page)).at(-1)?.frames)
-    .toBe(frames);
-  expect((await played(page)).at(-1)).toEqual({
-    frames,
-    rate: 44100,
-    gap: 0,
-    stereo: true,
-    muted: true,
-    loop: frames / 44100,
-    seconds: frames / 44100,
-  });
-}
-async function originalSong(page: Page) {
-  await expect
-    .poll(async () => (await played(page)).at(-1)?.seconds, { timeout: 9000 })
-    .toBeCloseTo(180.82, 0);
-  const playing = (await played(page)).at(-1)!;
-  expect(playing).toMatchObject({ stereo: true, rate: 44100, muted: true });
-  expect(playing.loop).toBe(playing.seconds);
-  await mix(page, 0.69);
-}
 async function turn(page: Page, flag?: string) {
   if (flag) await forceNext(page, flag);
   await page.click("#lowerPanel");
@@ -105,6 +10,9 @@ async function turn(page: Page, flag?: string) {
 }
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(listen);
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
   await page.goto("/");
   await page.click("#menu");
   await page.selectOption("#moviesMode", "off");
@@ -165,7 +73,7 @@ test("CZと超は曲をつなぎ、上位CZのレバーで和楽器に切り替�
   expect(tails).toHaveLength(2);
   for (const t of tails) expect(t).toBeCloseTo(0.25, 1);
 });
-test("プロローグと通常ボーナスは原曲を流し、ATの自動・手動選曲を維持", async ({
+test("プロローグからSTを経て赤7シングルへ。自動・手動選曲とも区間ごとの曲を維持", async ({
   page,
 }) => {
   await page.clock.install();
@@ -174,7 +82,7 @@ test("プロローグと通常ボーナスは原曲を流し、ATの自動・手
   await turn(page, "miss");
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
-  await originalSong(page);
+  await checkSong(page, "originalBonus");
   for (const key of "123") await page.keyboard.press(key);
   await turn(page, "miss");
   await page.clock.fastForward(5250);
@@ -195,7 +103,7 @@ test("プロローグと通常ボーナスは原曲を流し、ATの自動・手
   await turn(page);
   expect(await played(page)).toEqual(at);
   await turn(page, "miss");
-  await originalSong(page);
+  await checkSong(page, "singleBonus");
   const heard = await played(page);
   await page.click("#menu");
   await page.selectOption("#setlist", "upper");
@@ -242,14 +150,14 @@ test("DUAL DRIVEの告知で先読みし、特化から払い出しまで全曲�
   await expect.poll(() => requests).toBe(1);
   expect((await played(page)).some((e) => e.seconds > 180)).toBe(false);
   await turn(page, "bell");
-  await originalSong(page);
+  await checkSong(page, "originalBonus");
   const heard = await played(page);
   for (let i = 0; i < 6; i++) await turn(page, "bell");
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
   expect(await played(page)).toEqual(heard);
   expect(requests).toBe(1);
 });
-test("ボーナス曲の通信失敗時は従来曲を保ち、online復帰で原曲を一度だけ再開", async ({
+test("赤7シングルの通信失敗時は代替曲を保ち、online復帰で専用曲を一度だけ再開", async ({
   page,
 }) => {
   let requests = 0;
@@ -263,11 +171,15 @@ test("ボーナス曲の通信失敗時は従来曲を保ち、online復帰で�
   await expect
     .poll(async () => (await played(page)).at(-1)?.seconds)
     .toBeCloseTo(3840 / 180, 0);
+  const fallback = await played(page);
+  expect(fallback.every((song) => song.seconds < 180)).toBe(true);
   await turn(page, "bell");
+  expect(await played(page)).toEqual(fallback);
   expect(requests).toBe(1);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await turn(page, "miss");
-  await originalSong(page);
+  await checkSong(page, "singleBonus");
+  expect((await played(page)).slice(fallback.length)).toHaveLength(1);
   expect(requests).toBe(2);
 });
 

@@ -1,7 +1,15 @@
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
 
+export const waits = [
+  "曲を待つ",
+  "時限で映像のみ",
+  "別の試写に切替",
+  "デコード後に切替",
+] as const;
 type Recording = {
+  aborted: boolean;
+  decoding: boolean;
   decoded: boolean;
   starts: { offset: number; film: number; rate: number }[];
   attempts: string[];
@@ -12,9 +20,11 @@ declare global {
   }
 }
 
-// Let the actual movie, MP3 decoder and gain graph run. Only hold back the
-// first response, so a late completion can still reach a different preview.
-export async function delayedStage(page: Page) {
+// A cancelled request must never reach the decoder. An in-flight decode,
+// however, can complete after a switch; hold its actual PCM until then.
+export async function delayedStage(page: Page, path: (typeof waits)[number]) {
+  const decode = path === "デコード後に切替";
+  const abort = path === "別の試写に切替";
   const epoch = Date.UTC(2026, 0, 1);
   await page.clock.install({ time: epoch });
   await page.clock.pauseAt(epoch + 60000);
@@ -25,21 +35,41 @@ export async function delayedStage(page: Page) {
   let requests = 0;
   await page.route(/\.encore(?:[?#]|$)/, async (route) => {
     requests++;
-    await pending;
+    if (!decode) await pending;
     await route.continue();
   });
-  await page.addInitScript(() => {
+  await page.addInitScript((hold: boolean) => {
     const record: Recording = (window.recording = {
+      aborted: false,
+      decoding: false,
       decoded: false,
       starts: [],
       attempts: [],
     });
+    const request = window.fetch;
+    window.fetch = (input, options) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (/\.encore(?:[?#]|$)/.test(url)) {
+        options?.signal?.addEventListener("abort", () => {
+          record.aborted = true;
+        });
+      }
+      return request(input, options);
+    };
     const tracks = OfflineAudioContext.prototype;
     tracks.decodeAudioData = new Proxy(Reflect.get(tracks, "decodeAudioData"), {
       apply(fn, ctx: OfflineAudioContext, args: [ArrayBuffer]) {
         const loaded: Promise<AudioBuffer> = Reflect.apply(fn, ctx, args);
-        return loaded.then((buffer) => {
-          if (buffer.duration > 180) record.decoded = true;
+        return loaded.then(async (buffer) => {
+          if (buffer.duration <= 180) return buffer;
+          record.decoding = true;
+          if (hold)
+            await new Promise<void>((resolve) => {
+              window.addEventListener("release-bonus-pcm", () => resolve(), {
+                once: true,
+              });
+            });
+          record.decoded = true;
           return buffer;
         });
       },
@@ -71,13 +101,29 @@ export async function delayedStage(page: Page) {
         return Reflect.apply(fn, node, args);
       },
     });
-  });
+  }, decode);
   const read = () => page.evaluate(() => window.recording);
   return {
     read,
     requests: () => requests,
+    switching: abort || decode,
+    async beforeSwitch() {
+      if (decode)
+        await expect
+          .poll(async () => (await read()).decoding, { timeout: 12000 })
+          .toBe(true);
+    },
     async release() {
+      if (abort || decode) expect((await read()).aborted).toBe(true);
       release();
+      if (abort) {
+        expect((await read()).decoding).toBe(false);
+        return;
+      }
+      if (decode)
+        await page.evaluate(() =>
+          window.dispatchEvent(new Event("release-bonus-pcm")),
+        );
       await expect
         .poll(async () => (await read()).decoded, { timeout: 12000 })
         .toBe(true);

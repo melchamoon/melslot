@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { bonusFiles } from "./bonus-files.ts";
 import { distributionFiles } from "./public-files.ts";
 import { extname, join } from "node:path";
 import release from "./showcase/release.json" with { type: "json" };
@@ -23,14 +24,15 @@ const mime: Record<string, string> = {
   ".txt": "text/plain;charset=utf-8",
 };
 const files: Archive = {};
-for (const path of distributionFiles("dist")) {
+const paths = distributionFiles("dist");
+const packedSongs = bonusFiles(paths);
+for (const path of paths) {
   const type = mime[extname(path)];
   if (!type || path.startsWith("icon-")) continue;
   const key = path.endsWith(".score")
     ? "stage.score"
-    : path.endsWith(".encore")
-      ? "bonus.encore"
-      : path;
+    : (packedSongs.get(path) ?? path);
+  assert(!Object.hasOwn(files, key), "Duplicate portable asset: " + key);
   files[key] = [type, readFileSync("dist/" + path, "base64")];
 }
 const source = readFileSync("dist/index.html", "utf8");

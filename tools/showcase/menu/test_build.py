@@ -93,6 +93,9 @@ class MenuTests(TestCase):
         self.assertIn("第2章からW BONUS、第4章から赤7、第6章から青7", guide)
         for text in [page, guide]:
             self.assertNotIn("melzon", text.lower())
+            for credit in ("赤7シングル　明日を照らそう", "青7　空へ解き放て",
+                           "赤7ダブル・プロローグ・DUAL　最高のスリルを抱きしめて"):
+                self.assertEqual(text.count(credit), 1)
             self.assertIn("効果音：hitoshi by Senses Circuit", text)
             self.assertIn("BGM：TAZ by Senses Circuit", text)
             self.assertIn("https://www.senses-circuit.com/", text)

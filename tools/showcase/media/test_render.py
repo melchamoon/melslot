@@ -11,9 +11,9 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 from unittest.mock import patch
 
-from banks import CHANNELS, CUES, RATE, REWARDS, ROOT, STAGE, ZONES, effects, onset
-from segments import Capture, glass_frames, lamp_frames
-from soundtrack import draw_cues, mix, score, timeline
+from banks import BONUS, CHANNELS, CUES, RATE, REWARDS, ROOT, STAGE, ZONES, bonus, effects, onset
+from segments import Capture, glass_frames, lamp_frames, recorded_chapters
+from soundtrack import LEVELS, draw_cues, mix, score, timeline
 from video import FILMS, FPS, GLASS_FRAMES, check_audio_peak, check_engraving, cue, line_contrast, metadata, pulse_count, seek_markers
 
 
@@ -43,6 +43,66 @@ def blue_capture():
     shot["evidence"].append(dict(kind="blue-total", time=times[-1] + 0.44, value=value))
     shot["draws"].append(dict(lever=9.25, time=10.5, payout="", practice="", storyBeat=None))
     return shot
+
+
+class BonusMusicTests(TestCase):
+    def test_game_packs_match_title_bpm_and_header_without_source_files(self):
+        self.assertEqual({key: t["bpm"] for key, t in BONUS.items()},
+                         {"originalBonus": 155, "singleBonus": 120, "blueBonus": 155})
+        self.assertEqual(len({track["archive"] for track in BONUS.values()}), 3)
+        clip = array("f", [0, 0]) * (RATE // 4)
+        for key in BONUS:
+            self.assertEqual(LEVELS[key], 0.75)
+            with patch("banks.decode", return_value=clip) as decode:
+                self.assertIs(bonus(key, 0.25), clip)
+                self.assertEqual(decode.call_args.kwargs, {"duration": 0.25})
+                self.assertIsInstance(decode.call_args.args[0], bytes)
+        # A 155 BPM file from a different prize must be rejected before playback.
+        with patch.dict(BONUS["blueBonus"], archive=BONUS["originalBonus"]["archive"]):
+            with patch("banks.decode") as decode, self.assertRaisesRegex(ValueError, "metadata"):
+                bonus("blueBonus", 1)
+            decode.assert_not_called()
+
+    def test_bonus_music_starts_on_draw_and_continues_through_blue_payout(self):
+        # Use off-frame taps and a nonzero segment offset. Chapter seeks
+        # remain on picture boundaries, music follows the input sample.
+        for key in BONUS:
+            intro = 2.133
+            lever = 2.517
+            result = 3.879
+            start = 2
+            offset = 7
+            frames = offset + 2 * FPS
+            marks = [("notice", start), ("live", intro), (key, lever)]
+            if key == "blueBonus":
+                marks.extend((None, t) for t in (2.75, 2.95, 3.15, 3.35))
+            marks.extend([(None, 3.55), ("result", result)])
+            shot = {"zero": start, "chapters": [dict(name="cue", bgm=k, time=t) for k, t in marks]}
+            chapters = [cue("before", 0, "notice"), *recorded_chapters("test", shot, offset, 2 * FPS)]
+            self.assertEqual(chapters[3]["at"], offset + round((lever - start) * FPS))
+            tracks = score(chapters, [], frames, FPS)
+            self.assertEqual([track["track"] for track in tracks], ["notice", "notice", "live", key, "result"])
+            music = array("f", [1, 1]) * (2 * RATE)
+            with patch("soundtrack.zone", return_value=array("f", [-1, -1])), patch("soundtrack.bonus", return_value=music) as load:
+                output = mix(frames, FPS, tracks, [])
+            load.assert_called_once()
+            self.assertEqual(load.call_args.args[0], key)
+            self.assertAlmostEqual(load.call_args.args[1], result - lever)
+
+            def value(time, delta=0):
+                pos = round((offset / FPS + (time - start)) * RATE) + delta
+                return output[pos * CHANNELS]
+
+            self.assertEqual(value(intro, -1), 0)
+            self.assertLess(value(intro, 1), 0)
+            self.assertLess(value(lever, -1), 0)
+            self.assertEqual(value(lever), 0)
+            self.assertGreater(value(lever, 1), 0)
+            for _, time in marks[3:-1]:
+                self.assertEqual(value(time), 0.75)
+            self.assertGreater(value(result, -1), 0)
+            self.assertEqual(value(result), 0)
+            self.assertEqual(value(result, 1), 0)
 
 
 class EngravingTests(TestCase):
@@ -312,11 +372,13 @@ class RenderTests(TestCase):
             for kind, duration, opening in (("bonus", 1.50, "reveal"), ("double", 1.65, "reveal"), ("blue", 3.25, "mechanism")):
                 lever = 5.017
                 at = lever + duration
+                music = {"bonus": "singleBonus", "double": "originalBonus", "blue": "blueBonus"}[kind]
                 shot = {
                     "zero": 1, "draws": [],
                     "evidence": [{"kind": "seven-landing", "time": at, "result": kind, "lever": lever}],
                     "guides": [{"kind": "cyan", "landed": 2.68}],
-                    "chapters": [{"name": "LIVE JUDGE・運命の1ゲーム", "time": 3.7, "bgm": "live"}],
+                    "chapters": [dict(name="LIVE JUDGE・運命の1ゲーム", time=3.7, bgm="live"),
+                                 dict(name="Seven", time=lever, bgm=music)],
                     "effects": [
                         {"time": lever, "key": opening, "cap": duration + 0.025},
                         {"time": at, "key": "reelStop"},
@@ -335,6 +397,16 @@ class RenderTests(TestCase):
                     self.assertAlmostEqual(sound[pos], gain * 1.72)
                     self.assertAlmostEqual(sound[pos + 1], gain * 1.72)
                     self.assertEqual(sound[pos + 2], 0)
+                for wrong in ("originalBonus" if kind != "double" else "blueBonus", None):
+                    shot["chapters"][-1]["bgm"] = wrong
+                    with self.assertRaisesRegex(ValueError, "seven lever"):
+                        draw_cues("sample", shot)
+                shot["chapters"][-1]["bgm"] = music
+                for wrong in (music, "live"):
+                    shot["chapters"].append(dict(name="Payout", time=at + 1, bgm=wrong))
+                    with self.assertRaisesRegex(ValueError, "seven lever"):
+                        draw_cues("sample", shot)
+                    shot["chapters"].pop()
                 shot["effects"][0]["key"] = "mechanism" if opening == "reveal" else "reveal"
                 with self.assertRaisesRegex(ValueError, "wrong seven approach"):
                     draw_cues("sample", shot)

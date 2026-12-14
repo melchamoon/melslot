@@ -41,7 +41,8 @@ test("3Dループはボーナス専用。メニュー・2倍オート・軽量�
       v.duration,
       v.playbackRate,
     ]),
-  ).toEqual([true, true, 4, expect.closeTo(155 / 120, 5)]);
+  ).toEqual([true, true, 4, 1]);
+  await expect(stage).toHaveCSS("--beat", "500ms");
   await page.waitForTimeout(520);
   await screenshot(page, info, "bonusLoop");
   await page.click("#data");

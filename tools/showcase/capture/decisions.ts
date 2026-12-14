@@ -7,13 +7,22 @@ import type { Controls } from "./plan.ts";
 import type { Take } from "./take.ts";
 import { pulseClock } from "./observe.ts";
 import { observeBlueCredit } from "./blue-gains.ts";
-import type { JudgeKind } from "../../../src/engine/types.ts";
+import type { GameState, JudgeKind } from "../../../src/engine/types.ts";
+import { musicPlan } from "../../../src/zone-music.ts";
 const cueNames = {
   bonus: "赤7・BIG BONUS",
   double: "赤7ダブル・W BONUS",
   blue: "青7・BLUE BONUS",
 };
 export const judgeRoll = { bonus: 0.95, double: 0.42, blue: 0.07 };
+// Pick the music only when the accepted lever has drawn a seven.
+// Do not restart it at the landing, any blue gain or the payout lever.
+export function sevenChapter(s: GameState) {
+  assert.equal(s.judge?.step, "seven");
+  const kind = s.judge.kind;
+  assert(kind && kind === s.bonusType);
+  return [cueNames[kind], musicPlan(s).mode] as const;
+}
 export function liveJudge(
   { page, snapshot, tap, wait, play, setFlag, mark, effects }: Controls,
   state: Take,
@@ -37,7 +46,7 @@ export function liveJudge(
     assert.equal(s.judge?.step, "seven");
     assert.equal(s.judge.kind, kind);
     assert(!s.spin && s.coins === before.coins && s.games === before.games);
-    mark(cueNames[kind], "originalBonus", lever);
+    mark(...sevenChapter(s), lever);
     const frame = page.locator(".frame[data-reveal=seven]");
     await frame.waitFor({ state: "attached", timeout: 5200 });
     const shown = await page.evaluate(() => window.sevenLanded);

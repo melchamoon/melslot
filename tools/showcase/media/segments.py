@@ -7,6 +7,7 @@ from math import ceil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from banks import BONUS
 from soundtrack import timeline
 from video import FILMS, FLAT, FPS, GLASS_FRAMES, MASK, SERIES, cue, encoder, publish, pulse_count, read_levels, still, validate_video
 
@@ -158,6 +159,18 @@ class Capture:
         print(f"{self.name}: {self.count} frames", flush=True)
 
 
+def recorded_chapters(name, shot, frames, count):
+    for index, chapter in enumerate(shot["chapters"]):
+        offset = max(0, (chapter["time"] - shot["zero"]) * FPS) if index else 0
+        if round(offset) >= count:
+            raise ValueError(f"Chapter outside {name}: {chapter['name']}")
+        track = chapter["bgm"]
+        item = cue(chapter["name"], frames + round(offset), track)
+        if track in BONUS or track in ("notice", "result", "live"):
+            item["music_at"] = frames + offset
+        yield item
+
+
 def sequence(work, out, key):
     frames = 0
     chapters = []
@@ -171,11 +184,7 @@ def sequence(work, out, key):
         shot = segment.data
         if frames:
             cuts.append(frames)
-        for index, chapter in enumerate(shot["chapters"]):
-            at = max(0, round((chapter["time"] - segment.first) * FPS)) if index else 0
-            if at >= segment.count:
-                raise ValueError(f"Chapter outside {name}: {chapter['name']}")
-            chapters.append(cue(chapter["name"], frames + at, chapter["bgm"]))
+        chapters.extend(recorded_chapters(name, shot, frames, segment.count))
         for guide in shot["guides"]:
             engravings.append((guide, frames / FPS + (guide["time"] - segment.first)))
         for event in timeline(name, shot, segment.count / FPS):

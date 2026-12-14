@@ -2,7 +2,7 @@
 
 from array import array
 
-from banks import CHANNELS, PUBLIC, RATE, STAGE, ZONES, bonus, decode, effects, zone
+from banks import BONUS, CHANNELS, PUBLIC, RATE, STAGE, ZONES, bonus, decode, effects, zone
 
 # Broadcast mix levels are applied once to each full-band source. The score
 # bank's gains apply to interactive play; here the dialogue needs more space.
@@ -24,7 +24,7 @@ LEVELS = {
     "notice": 0,
     "result": 0,
     "park": 0.46 * 0.8,
-    "originalBonus": 0.75,
+    **dict.fromkeys(BONUS, 0.75),
 }
 
 
@@ -82,6 +82,15 @@ def seven_landings(segment, recording, cues):
         raise ValueError(f"{segment}: seven accents do not match the captured landings")
     for mark in marks:
         lever, hit = mark["lever"], mark["time"]
+        # Match the draw, not just the last reel. Blue additions and the
+        # following payout chapter must leave this same recording running.
+        music = {"bonus": "singleBonus", "double": "originalBonus", "blue": "blueBonus"}[mark["result"]]
+        tracks = [
+            (c["time"], c["bgm"]) for c in recording["chapters"]
+            if c["bgm"] in BONUS or (c["time"] >= lever and c["bgm"] not in (None, "result"))
+        ]
+        if tracks != [(lever, music)]:
+            raise ValueError(f"{segment}: expected {music} at the seven lever, got {tracks}")
         expected = {"bonus": "reveal", "double": "reveal", "blue": "mechanism"}[mark["result"]]
         approach = [e for e in cues if e["time"] == lever and e["key"] in ("reveal", "mechanism")]
         if (len(approach) != 1 or approach[0]["key"] != expected or
@@ -240,7 +249,7 @@ def timeline(segment, recording, duration):
             if not start < at < end:
                 continue
             track = chapter["bgm"]
-            if (key == "jackpot" and track in ("originalBonus", "live")) or (
+            if (key == "jackpot" and (track in BONUS or track == "live")) or (
                 key == "result" and track == "live"
             ):
                 end, fade = at + 0.085, 0.09
@@ -259,7 +268,9 @@ def timeline(segment, recording, duration):
 
 
 def score(chapters, events, frames, fps):
-    tracks = [entry.copy() for entry in chapters if entry["track"]]
+    # Chapter seeking is tied to pictures; bonus music changes at the
+    # recorded input, on the same sample clock as reverse and payout cues.
+    tracks = [dict(c, at=c.get("music_at", c["at"])) for c in chapters if c["track"]]
     for event in events:
         if event["key"] != "stEntry":
             continue
@@ -288,6 +299,13 @@ def score(chapters, events, frames, fps):
 def add_music(output, tracks, frames, fps):
     """Use absolute sample boundaries so consecutive cues never accumulate drift."""
     cache = {}
+    needed = {}
+    for i, track in enumerate(tracks):
+        key = track["track"]
+        if key in BONUS:
+            stop = tracks[i + 1]["at"] if i + 1 < len(tracks) else frames
+            end = track["start"] + (stop - track["at"]) / fps
+            needed[key] = max(needed.get(key, 0), end)
     for index, track in enumerate(tracks):
         key = track["track"]
         level = LEVELS[key]
@@ -299,8 +317,8 @@ def add_music(output, tracks, frames, fps):
         size = round(end * RATE / fps) - begin
         offset = round(track["start"] * RATE)
         if key not in cache:
-            if key == "originalBonus":
-                cache[key] = bonus(frames / fps)
+            if key in BONUS:
+                cache[key] = bonus(key, needed[key])
             elif key in ZONES:
                 cache[key] = zone(key)
             else:

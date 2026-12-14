@@ -13,7 +13,10 @@ def game_labels() -> dict:
     """Use the game's title and credit literals, even for a menu-only rebuild."""
     page = (ROOT / "index.html").read_text(encoding="utf-8")
     credits = (ROOT / "src/credits.ts").read_text(encoding="utf-8")
-    bonus = (ROOT / "src/bonus-track.ts").read_text(encoding="utf-8")
+    bonus = json.loads((ROOT / "src/bonus-tracks.json").read_text(encoding="utf-8"))
+    roles = re.findall(r'"([^"\n]+)"\s*\+\s*bonusTracks\.(\w+)\.title', credits)
+    if len(roles) != len(bonus) or {key for _, key in roles} != bonus.keys():
+        raise ValueError("Missing or duplicated bonus credit in src/credits.ts")
 
     def literal(source, name):
         match = re.search(r"export const " + name + r'\s*=\s*("[^"\n]+")', source)
@@ -34,6 +37,6 @@ def game_labels() -> dict:
         "subtitle": subtitle,
         "sound_source": source,
         "sound_host": urlsplit(source).netloc,
-        "bonus_title": literal(bonus, "bonusTitle"),
+        "bonus_lines": "\n".join(role + bonus[key]["title"] for role, key in roles),
         "credit_lines": "\n".join([*music, literal(credits, "soundCredit")]),
     }

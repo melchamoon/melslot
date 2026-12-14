@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bonusInput, loopInputs, sampleInputs } from "../tools/sound-inputs.ts";
+import {
+  bonusInputs,
+  loopInputs,
+  sampleInputs,
+} from "../tools/sound-inputs.ts";
 import { packSamples } from "../tools/pack-samples.ts";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -261,11 +265,15 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
   assert.equal(allowed("src/audio.ts"), true);
   const raw = await readFile("assets/source/README.md", "utf8");
   const rows = [...raw.matchAll(/^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|/gm)];
-  assert.equal(rows.length, 33);
-  assert.equal(new Set(rows.map((row) => row[1])).size, 33);
-  assert.equal(new Set(rows.map((row) => row[2])).size, 33);
+  assert.equal(rows.length, 35);
+  assert.equal(new Set(rows.map((row) => row[1])).size, 35);
+  assert.equal(new Set(rows.map((row) => row[2])).size, 35);
   const local: string[] = [];
-  const bgm = new Set([...Object.values(loopInputs), bonusInput]);
+  const bgm = new Set([
+    ...Object.values(loopInputs),
+    ...Object.values(bonusInputs),
+  ]);
+  const musicCount = bgm.size;
   const se = new Set(cues.map((cue) => sampleInputs[cue][0]));
   const unused = new Set([
     "bonus-notice-unused.mp3",
@@ -275,7 +283,7 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
     "tremor.wav",
   ]);
   for (const [index, [, name, original]] of rows.entries()) {
-    const group = index < Object.keys(loopInputs).length + 1 ? "bgm" : "se";
+    const group = index < musicCount ? "bgm" : "se";
     assert.match(name, /^[a-z]+(?:-[a-z]+)*\.(?:wav|mp3)$/);
     local.push(
       "assets/source/" + group + "/" + name,

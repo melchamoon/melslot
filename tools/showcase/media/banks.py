@@ -1,5 +1,6 @@
-"""Read the three archives used by the game. No extracted audio is written to disk."""
+"""Read the game's effects, score and bonus archives. No extracted audio is written to disk."""
 
+import json
 import math
 import struct
 import subprocess
@@ -12,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 ASSETS = ROOT / "assets"
 PUBLIC = ROOT / "public"
+BONUS = json.loads((ROOT / "src/bonus-tracks.json").read_text(encoding="utf-8"))
 RATE = 48_000
 CHANNELS = 2
 # These two archive versions use ordered records, not embedded names.
@@ -139,11 +141,21 @@ def zone(name):
     return song
 
 
-def bonus(duration):
-    data = inflate((ASSETS / "bonus.encore").read_bytes(), "bonus.encore")
-    magic, title_length, _, rate, size = struct.unpack_from(">4sHHII", data)
+def bonus(key, duration):
+    """Validate the game's MBG1 metadata before decoding a prefix in memory."""
+    track = BONUS[key]
+    name = track["archive"]
+    if Path(name).name != name or not name.endswith(".encore"):
+        raise ValueError(f"Invalid bonus archive name for {key}")
+    data = inflate((ASSETS / name).read_bytes(), name)
+    if len(data) < 16:
+        raise ValueError(f"Short {name} header")
+    magic, title_length, bpm, rate, size = struct.unpack_from(">4sHHII", data)
     start = 16 + title_length
-    if magic != b"MBG1" or rate != 44_100 or not size or start + size != len(data):
-        raise ValueError("Invalid bonus.encore header")
-    # Only decode the prefix used by the longest cut, never a separate track on disk.
-    return decode(data[start:], duration=duration)
+    if (magic != b"MBG1" or bpm != track["bpm"] or rate != 44_100 or not size
+            or size != len(data) - start or data[16:start].decode("utf-8") != track["title"]):
+        raise ValueError(f"Invalid {name} metadata for {key}")
+    samples = decode(data[start:], duration=duration)
+    if len(samples) / (RATE * CHANNELS) + 0.15 < min(duration, track["duration"]):
+        raise ValueError(f"Incomplete {name} recording")
+    return samples

@@ -2,11 +2,11 @@ import type { Page } from "@playwright/test";
 import { travelMs } from "../src/blue-collect.ts";
 import { tracks } from "../src/tracks.ts";
 import { parts } from "../src/zone-score.ts";
-import { bonusBpm } from "../src/bonus-track.ts";
+import { bonusTracks } from "../src/bonus-track.ts";
 import { forceDetails, openDebug, toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
-import { delayedStage } from "./debug-stage.ts";
+import { delayedStage, waits } from "./debug-stage.ts";
 import { visibility } from "./reel-pulse.ts";
 import {
   bonusUnlock,
@@ -162,9 +162,9 @@ const scores = [
   ["drum", 3840 / tracks.songDrum[1]],
   ["guitar", 3840 / tracks.songGuitar[1]],
   ["duo", 3840 / tracks.songDuo[1]],
-  ["stage-drum", 180.82],
-  ["stage-guitar", 180.82],
-  ["stage-duo", 180.82],
+  ["stage-drum", bonusTracks.originalBonus.duration],
+  ["stage-guitar", bonusTracks.originalBonus.duration],
+  ["stage-duo", bonusTracks.originalBonus.duration],
 ] as const;
 for (const [name, batch] of [
   ["本編と課題曲", scores.slice(0, 5)],
@@ -183,7 +183,7 @@ for (const [name, batch] of [
             await page
               .locator(movie)
               .evaluate((v: HTMLVideoElement) => v.playbackRate),
-          ).toBeCloseTo(bonusBpm / 120, 5);
+          ).toBeCloseTo(bonusTracks.originalBonus.bpm / 120, 5);
         await page.click("#endPreview");
         await song(page, 3840 / tracks.normal[1], 27);
         expect(await keys(page)).toEqual([]);
@@ -192,13 +192,13 @@ for (const [name, batch] of [
   );
 }
 
-for (const path of ["曲を待つ", "時限で映像のみ", "別の試写に切替"] as const) {
+for (const path of waits) {
   test(
     "演奏背景の音源が遅い場合は" +
       path +
       "。最初のフレームと155 BPMの曲を取り違えない",
     async ({ page }) => {
-      const stage = await delayedStage(page);
+      const stage = await delayedStage(page, path);
       await ready(page);
       await setting(page, 45, 27);
       const film = page.locator(movie);
@@ -212,7 +212,8 @@ for (const path of ["曲を待つ", "時限で映像のみ", "別の試写に切
       await expect(film).toHaveJSProperty("currentTime", 0);
       expect((await stage.read()).attempts).toEqual([]);
       expect(await held(page)).toEqual([]);
-      if (path === "別の試写に切替") {
+      if (stage.switching) {
+        await stage.beforeSwitch();
         await preview(page, "opening");
         await stage.release();
         await song(page, 3840 / tracks.normal[1], 27);
@@ -225,11 +226,14 @@ for (const path of ["曲を待つ", "時限で映像のみ", "別の試写に切
         expect((await stage.read()).attempts).toEqual(["stage-drum.mp4"]);
       } else {
         await stage.release();
-        await song(page, 180.82, 27);
+        await song(page, bonusTracks.originalBonus.duration, 27);
         const { starts, attempts } = await stage.read();
         expect(attempts).toEqual(["stage-drum.mp4"]);
         expect(starts).toHaveLength(1);
-        expect(starts[0].rate).toBeCloseTo(bonusBpm / 120, 5);
+        expect(starts[0].rate).toBeCloseTo(
+          bonusTracks.originalBonus.bpm / 120,
+          5,
+        );
         expect(starts[0].offset).toBeCloseTo(
           starts[0].film / starts[0].rate,
           2,

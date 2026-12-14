@@ -8,6 +8,7 @@ import type { GameState } from "../src/engine/types.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { checkSong, listen, played as music } from "./music-loop.ts";
 
 const read = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
@@ -90,6 +91,7 @@ async function reload(page: Page, value: number) {
 test("青7は300枚後も共通ベルで継続。4加算・入賞・最終停止が鳴り、無効入力と復元は無音", async ({
   page,
 }) => {
+  await page.addInitScript(listen);
   await prepare(page, "300", 0.01);
   await page.goto("/");
   await ready(page);
@@ -102,12 +104,15 @@ test("青7は300枚後も共通ベルで継続。4加算・入賞・最終停止
   await page.keyboard.press("2");
   await check(page, 310, gain, gain);
   await reload(page, 310);
+  expect(await music(page)).toEqual([]);
   await page.keyboard.press("2");
   await check(page, 310);
   await page.keyboard.press("3");
   await check(page, 315, gain);
   await page.keyboard.press("1");
   await check(page, 320, gain, gain, "bell");
+  await checkSong(page, "blueBonus");
+  expect(await music(page)).toHaveLength(1);
   expect(await read(page)).toMatchObject({
     amount: { kind: "blue", step: 4, done: false, value: 320 },
     amountResult: null,
@@ -136,6 +141,7 @@ test("青7は300枚後も共通ベルで継続。4加算・入賞・最終停止
   await page.keyboard.press("2");
   await check(page, 520, gain, gain, gain, gain, win);
   await reload(page, 520);
+  expect(await music(page)).toEqual([]);
   await forceNext(page, "miss");
   await pull(page);
   for (const key of "213") await page.keyboard.press(key);
@@ -146,6 +152,8 @@ test("青7は300枚後も共通ベルで継続。4加算・入賞・最終停止
     // The four blue amount rounds count towards the live result.
     bonusProgress: { games: 5, paid: 15 },
   });
+  await checkSong(page, "blueBonus");
+  expect(await music(page)).toHaveLength(1);
   await score(page);
 });
 
@@ -177,11 +185,12 @@ test("消音・SEゼロの青7加算は後追いせず、解除後の新しい�
   expect((await read(page)).amountResult?.last).toBe(50);
 });
 
-test("単体HTMLは青7判明と手動BETで鳴らさず、4加算の各1回と最終決定の1回を分ける", async ({
+test("単体HTMLは青7の曲と4加算・最終決定の音を分け、手動BETで鳴らし直さない", async ({
   page,
   context,
 }) => {
   await context.setOffline(true);
+  await page.addInitScript(listen);
   await prepare(page, "ready", 0.01);
   await page.goto(pathToFileURL("standalone/melslot.html").href);
   await ready(page);
@@ -191,36 +200,39 @@ test("単体HTMLは青7判明と手動BETで鳴らさず、4加算の各1回と�
   );
   await pull(page);
   await expect(page.locator(".judge-title")).toHaveText("BLUE BONUS");
+  await checkSong(page, "blueBonus");
+  const first = await music(page);
   await score(page);
   await page.evaluate(() => {
     Math.random = () => 0.98;
   });
-  await pull(page);
-  await expect(page.locator("#lowerPanel")).toHaveAttribute(
-    "data-action",
-    "lever",
-  );
-  expect((await read(page)).bet).toBe(true);
-  await score(page);
-  await pull(page);
-  await check(page, 50, gain);
-  await page.keyboard.press("1");
-  await check(page, 100, gain, gain);
-  await page.keyboard.press("3");
-  await check(page, 150, gain, gain, gain);
-  await page.keyboard.press("2");
-  await check(page, 200, gain, gain, gain, gain);
-  const played = [gain, gain, gain, gain];
-  for (const total of [400, 600]) {
+  // Verify each real stop separately, including a non-sequential order.
+  // Other blue tests still cover the keyboard, repeats and invalid inputs.
+  const panel = page.locator("#lowerPanel");
+  const played: string[] = [];
+  for (const base of [0, 200, 400]) {
+    await expect(panel).toHaveAttribute("data-action", "bet");
     await pull(page);
+    await expect(panel).toHaveAttribute("data-action", "lever");
     expect((await read(page)).bet).toBe(true);
     await score(page, ...played);
+
     await pull(page);
-    for (const key of "132") await page.keyboard.press(key);
-    played.push(gain, gain, gain, gain);
-    await check(page, total, ...played, ...(total === 600 ? [win] : []));
+    await expect(page.locator(".reel.spinning")).toHaveCount(3);
+    played.push(gain);
+    await check(page, base + 50, ...played);
+    for (const [index, reel] of [0, 2, 1].entries()) {
+      const button = page.locator(".stops button").nth(reel);
+      await button.click();
+      await expect(button).toBeDisabled();
+      await expect(page.locator(".reel.spinning")).toHaveCount(2 - index);
+      const total = base + 100 + index * 50;
+      played.push(gain);
+      await check(page, total, ...played, ...(total === 600 ? [win] : []));
+    }
   }
   expect((await read(page)).amountResult?.value).toBe(600);
+  expect(await music(page)).toEqual(first);
 });
 
 const four = [gain, gain, gain, gain];

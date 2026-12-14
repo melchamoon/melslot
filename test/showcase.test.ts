@@ -82,6 +82,22 @@ await test("収録用の全15区間をゲームの抽選・保存・復元・入
   }
 });
 
+await test("7を決めるレバーで実機のボーナス曲を選び、青の上乗せ中も維持する", async () => {
+  const original = "originalBonus";
+  const cues: Partial<Record<string, string[]>> = {
+    intro: ["notice", ...Array<string>(6).fill(original), "result"],
+    double: ["notice", "live", original, original],
+    red: ["singleBonus", "singleBonus"],
+    premium: ["notice", "live", ...Array<string>(6).fill("blueBonus")],
+    story: [original, "result"],
+    drive: ["notice", ...Array<string>(8).fill(original)],
+  };
+  for (const segment of segments) {
+    const { bonusMusic } = await rehearse(segment);
+    assert.deepEqual(bonusMusic, cues[segment] ?? [], segment);
+  }
+});
+
 await test("配布動画の3つの決着画は演出だけを選び、従来のSTの結果・収支を変えない", async () => {
   const original = new Map([
     [0.1303001, 0.1303],

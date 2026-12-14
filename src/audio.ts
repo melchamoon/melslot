@@ -14,16 +14,15 @@ import { connectOutput, calibration, metronomeClick } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
 import { type Track, songTracks } from "./tracks.ts";
 import { isPart } from "./zone-score.ts";
-import { clearBonusTrack } from "./bonus-track.ts";
+import { clearBonusTrack, isBonusMusic } from "./bonus-track.ts";
 import {
   type Music,
   loopBuffer,
   loopGain,
   musicBuffer,
   prepareMusic,
-  prepareReturn,
+  prepareFanfare,
   musicPlan,
-  bonusSong,
 } from "./zone-music.ts";
 import type { Action } from "./dom.ts";
 import type { Instrument, GameState } from "./engine/types.ts";
@@ -126,7 +125,6 @@ export function beginBonusFanfare(fresh: boolean, type: Fanfare) {
     playCue("reelStop", fx);
     playCue("result", fx);
   } else if (play) playCue("jackpot", fx);
-  if (type === "notice" && audible && levels.music) bonusSong().catch(() => {});
 }
 export function endBonusFanfare(fresh = true) {
   if (!fresh) opening.cancel();
@@ -188,8 +186,7 @@ export function syncSound(on: boolean, s: GameState | Track) {
     if (trial) trial.bus = undefined;
   }
   if (concert) return;
-  // A settled game can keep the previous stage through BET. Replacing a
-  // set starts a fresh sample, but pausing on a story keeps the same tail.
+  // Keep the opening tail through BET if it still belongs to this set.
   const waiting = opening.waiting(s, on && !!levels.fx && !document.hidden);
   if (typeof s === "string" || (s.scene ?? s).mode !== "rush")
     stopSample("stEntry", 0.09);
@@ -205,10 +202,9 @@ export function syncSound(on: boolean, s: GameState | Track) {
   if (ctx.state !== "running") ctx.resume().catch(() => {});
   master.gain.value = 0.76;
   fx.gain.value = levels.fx / 100;
-  if (fanfare) {
-    if (!levels.music) return;
-    if (fanfare === "notice") bonusSong().catch(() => {});
-    else if (typeof s !== "string") prepareReturn(s);
+  // The lever unlocks audio just before it starts the announcement.
+  if (fanfare || (typeof s !== "string" && s.bonusNotice)) {
+    if (levels.music && typeof s !== "string") prepareFanfare(s);
     return;
   }
   music.gain.cancelScheduledValues(ctx.currentTime);
@@ -222,7 +218,7 @@ export function syncSound(on: boolean, s: GameState | Track) {
   const wasPark = target === "park";
   target = levels.music ? mode : null;
   if (!levels.music) return;
-  if (typeof s !== "string" && mode !== "originalBonus") {
+  if (typeof s !== "string" && !isBonusMusic(mode)) {
     clearBonusTrack();
     prepareMusic();
   }
@@ -232,16 +228,19 @@ export function syncSound(on: boolean, s: GameState | Track) {
       loopBuffer(ctx, id).catch(() => {});
   selectMix(mode, typeof s !== "string");
   if (activeMode === mode) return;
-  // The first park visit can still be waiting for the packed score. Fade
-  // the old location now. Keep the fallback running if decoding failed.
-  if (activeMode === "park" || (mode === "park" && !wasPark)) fadeLoop();
+  // Fade ST on the seven lever, even if the long recording needs
+  // time to decode. A failed transfer keeps the fallback playing.
+  const startBonus = isBonusMusic(mode) && activeMode !== "bonus";
+  if (startBonus || activeMode === "park" || (mode === "park" && !wasPark))
+    fadeLoop();
   musicBuffer(ctx, mode)
     .then((buffer) => {
       if (mode === target && activeMode !== mode) playLoop(mode, buffer);
     })
-    .catch(() => {
-      // A missing pack or unsupported decoder should never block play.
-      const bonus = mode === "originalBonus";
+    .catch((error: unknown) => {
+      // Cancelled A → B → A loads cannot launch a stale fallback.
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      const bonus = isBonusMusic(mode);
       const fallback = bonus ? "bonus" : track;
       if (
         (!isPart(mode) && !bonus) ||
@@ -285,7 +284,7 @@ function playLoop(mode: Music, buffer: AudioBuffer, offset = 0) {
   source.loop = true;
   // Only arcade charts stop after 16 bars. The recorded song loops in full.
   source.loopEnd =
-    mode === "originalBonus" || isPart(mode)
+    isBonusMusic(mode) || isPart(mode)
       ? buffer.duration
       : Math.min(buffer.duration, (64 * beatLength(mode)) / 1000);
   source.connect(channel);

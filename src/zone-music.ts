@@ -1,7 +1,12 @@
 import { parkDisplay } from "./engine/park.ts";
 import { inPractice, practiceDisplay } from "./engine/practice.ts";
 import type { GameState } from "./engine/types.ts";
-import { bonusBpm, loadBonusTrack } from "./bonus-track.ts";
+import {
+  type BonusMusic,
+  bonusTracks,
+  isBonusMusic,
+  loadBonusTrack,
+} from "./bonus-track.ts";
 import { gameZone } from "./engine/zone.ts";
 import { displayedScene } from "./scene-view.ts";
 import { songTracks, type Track, tracks } from "./tracks.ts";
@@ -27,13 +32,24 @@ export function loopBuffer(ctx: BaseAudioContext, mode: Track) {
   return loops.get(mode)!;
 }
 
-export type Music = Track | Part | "originalBonus";
+export type Music = Track | Part | BonusMusic;
+
+// A premium film can accompany a blue seven. Only the actual bonus
+// kind determines the recording, never the clip, camera or ST setlist.
+function bonusMode(kind: GameState["bonusType"]): BonusMusic {
+  if (kind === "bonus") return "singleBonus";
+  if (kind === "blue") return "blueBonus";
+  return "originalBonus";
+}
 
 // The score loader validates stored levels against the pack's index.
 // Trim only during gameplay, including when the park falls back to normal.
 export function loopGain(mode: Music, playing: boolean) {
-  const level =
-    mode === "originalBonus" ? 0.69 : isPart(mode) ? parts[mode].gain : 1;
+  const level = isBonusMusic(mode)
+    ? bonusTracks[mode].gain
+    : isPart(mode)
+      ? parts[mode].gain
+      : 1;
   return playing && (mode === "normal" || mode === "park")
     ? level * 0.8
     : level;
@@ -49,17 +65,17 @@ export function musicPlan(state: GameState) {
   const s = displayedScene(state);
   const track = originalScore(s);
   let mode: Music = track;
-  if (s.mode === "bonus" || s.mode === "legend") mode = "originalBonus";
+  if (s.mode === "bonus") mode = bonusMode(s.bonusType);
+  else if (s.mode === "legend") mode = "originalBonus";
   else if (track === "normal" && parkDisplay(s)) mode = "park";
   else if (track === "chance") mode = "rehearsal";
   else if (track === "cz") mode = s.mode === "extra" ? "festival" : "session";
   else if (autoLive(s)) mode = "live";
-  const bpm =
-    mode === "originalBonus"
-      ? bonusBpm
-      : isPart(mode)
-        ? parts[mode].bpm
-        : tracks[mode][1];
+  const bpm = isBonusMusic(mode)
+    ? bonusTracks[mode].bpm
+    : isPart(mode)
+      ? parts[mode].bpm
+      : tracks[mode][1];
   return { track, mode, bpm };
 }
 
@@ -115,23 +131,27 @@ export function prepareMusic() {
   if (!sheet) score().catch(() => {});
 }
 
-// Only a completed bonus with no pending result can warm the AT loop.
-// Keep the current scene and the active audio target untouched until start().
-export function prepareReturn(s: GameState) {
-  if (s.bonusResult && !s.verdict && autoLive(s))
-    loadPart("live").catch(() => {});
+// A direct award already knows its song. LIVE JUDGE must wait for
+// the seven lever, without even fetching a provisional recording.
+export function prepareFanfare(s: GameState) {
+  if (s.bonusResult) {
+    if (!s.verdict && autoLive(s)) loadPart("live").catch(() => {});
+    return;
+  }
+  const kind = s.bonusNotice?.kind;
+  if (kind && kind !== "judge") bonusSong(bonusMode(kind)).catch(() => {});
 }
 
 // The full stereo song occupies about 61 MiB when decoded at 44.1 kHz.
 // Release references to the previous zone loops before warming it up.
-export function bonusSong() {
+export function bonusSong(mode: BonusMusic) {
   decoded.clear();
-  return loadBonusTrack();
+  return loadBonusTrack(mode);
 }
 
 // Cabinet playback and synchronized movies use the same packed music,
 // tempo and caches. Neither should fall back to an old chart on purpose.
 export function musicBuffer(ctx: BaseAudioContext, mode: Music) {
-  if (mode === "originalBonus") return bonusSong();
+  if (isBonusMusic(mode)) return bonusSong(mode);
   return isPart(mode) ? loadPart(mode) : loopBuffer(ctx, mode);
 }

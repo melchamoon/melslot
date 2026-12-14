@@ -1,7 +1,12 @@
-import { bonusTitle } from "./bonus-track.ts";
+import { bonusTracks } from "./bonus-track.ts";
 import { asset } from "./files.ts";
 
-export const bonusCredit = "ボーナス　" + bonusTitle;
+const bonusSongs = [
+  "赤7シングル　" + bonusTracks.singleBonus.title,
+  "青7　" + bonusTracks.blueBonus.title,
+  "赤7ダブル・プロローグ・DUAL　" + bonusTracks.originalBonus.title,
+];
+export const bonusCredit = bonusSongs.join("\n");
 export const soundCredit = "効果音：hitoshi by Senses Circuit";
 export const soundSource = "https://www.senses-circuit.com/";
 
@@ -39,9 +44,9 @@ function creditLink(url: string, label: string, note = "") {
 export function credits() {
   return (
     '<details id="credits"><summary>著作権・クレジット</summary>' +
-    '<div class="credit-songs"><strong>オリジナル曲</strong><span>' +
-    bonusCredit +
-    "</span></div>" +
+    '<div class="credit-songs"><strong>ボーナス中の楽曲</strong>' +
+    bonusSongs.map((line) => "<span>" + line + "</span>").join("") +
+    "</div>" +
     creditLink(soundSource, soundCredit) +
     musicCredits
       .map(

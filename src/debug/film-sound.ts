@@ -1,4 +1,4 @@
-import { bonusBpm, performanceRate } from "../bonus-track.ts";
+import { bonusTracks, isBonusMusic, performanceRate } from "../bonus-track.ts";
 import { flowerAccent } from "../guide-timing.ts";
 import { sessionLanding } from "../reveal-timing.ts";
 import { songTracks } from "../tracks.ts";
@@ -13,6 +13,7 @@ interface Playback {
   openTrial: () => Action;
   levels: { fx: number };
   setlist: GameState["setlist"];
+  cabinetMusic: Music;
 }
 
 type MediaClock = EventTarget &
@@ -111,8 +112,12 @@ export function filmScore(clip: Film, audio: Playback) {
     case "stage-drum":
     case "stage-guitar":
     case "stage-duo":
-      track = "originalBonus";
-      rate = performanceRate(60000 / bonusBpm);
+      // Camera angles are shared by all bonuses. Preview the visible
+      // bonus song, or the original recording outside a bonus.
+      track = isBonusMusic(audio.cabinetMusic)
+        ? audio.cabinetMusic
+        : "originalBonus";
+      rate = performanceRate(60000 / bonusTracks[track].bpm);
       break;
     case "session":
       track = "session";

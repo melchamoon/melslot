@@ -1,11 +1,16 @@
-import { observeBank, expectBank, expectOfflineAward } from "./sample-bank.ts";
+import {
+  observeBank,
+  expectBank,
+  expectOfflineAward,
+  expectOfflineSingle,
+} from "./sample-bank.ts";
 import { test, expect } from "./fixtures.ts";
 import { pathToFileURL } from "node:url";
 test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   page,
   context,
 }) => {
-  // 約77MBの単体HTMLを複数回読み込み、実時間で20G以上を遊技する。
+  // 動画・全曲入りの単体HTMLを複数回読み込み、実時間で20G以上を遊技する。
   test.setTimeout(90_000);
   const errors: string[] = [];
   page.on("request", (r) => {
@@ -73,5 +78,7 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   await page.getByRole("button", { name: "閉じる", exact: true }).click();
   await test.step("再読込後に夜の公園から楽屋・練習まで音源を確認", () =>
     expectBank(page));
+  await test.step("オフラインで引き継ぎ、赤7シングルを判定して専用曲を再生", () =>
+    expectOfflineSingle(page));
   expect(errors).toEqual([]);
 });

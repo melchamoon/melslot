@@ -1,8 +1,13 @@
+import type { BonusMusic } from "../src/bonus-track.ts";
 import type { Cue } from "../src/sample-bank.ts";
 import type { Part } from "../src/zone-score.ts";
 
 // Local authoring only. These names never become URLs or display labels.
-export const bonusInput = "bonus-theme.mp3";
+export const bonusInputs: Record<BonusMusic, string> = {
+  originalBonus: "bonus-theme.mp3",
+  singleBonus: "bonus-single.mp3",
+  blueBonus: "bonus-blue.mp3",
+};
 export const loopInputs: Record<Part, string> = {
   rehearsal: "practice.wav",
   session: "session.wav",

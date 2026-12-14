@@ -1,0 +1,151 @@
+import type { Page } from "@playwright/test";
+import { bonusTracks } from "../src/bonus-track.ts";
+import { forceDetails, forceNext, openDebug } from "./debug.ts";
+import { test, expect } from "./fixtures.ts";
+import { checkSong, listen, mix, played } from "./music-loop.ts";
+
+const lever = (page: Page) => page.click("#lowerPanel");
+async function stop(page: Page, order = "123") {
+  for (const key of order) await page.keyboard.press(key);
+  await expect(page.locator(".spinning")).toHaveCount(0);
+}
+async function turn(page: Page, flag?: string) {
+  if (flag) await forceNext(page, flag);
+  await lever(page);
+  await stop(page);
+}
+const songs = async (page: Page) =>
+  (await played(page)).filter((entry) => entry.seconds > 180);
+
+test.use({ viewport: { width: 1280, height: 820 } });
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(listen);
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
+  await page.goto("/");
+  await page.click("#menu");
+  await page.selectOption("#moviesMode", "off");
+  await page.click("#ok");
+});
+
+for (const [kind, mode, tempo] of [
+  ["bonus", "singleBonus", 120],
+  ["double", "originalBonus", 155],
+  ["blue", "blueBonus", 155],
+] as const) {
+  test(
+    "LIVE JUDGEの判定まで先読みせず、7の種類ごとの曲を一度だけ再生 " + kind,
+    async ({ page }) => {
+      const requests: string[] = [];
+      page.on("request", (request) => {
+        const url = new URL(request.url());
+        if (url.pathname.endsWith(".encore")) requests.push(url.pathname);
+      });
+      await forceDetails(
+        page,
+        "judge",
+        kind === "blue"
+          ? {
+              kind,
+              outcome: "bell",
+              lever: "5",
+              first: "10",
+              second: "25",
+              third: "50",
+            }
+          : { kind },
+      );
+      await turn(page);
+      await expect(page.locator("#suspense")).toBeVisible();
+      await turn(page);
+      await expect(
+        page.locator("#awardArt[data-confirmed][data-kind=judge]"),
+      ).toBeVisible();
+      await turn(page);
+      const judge = page.locator("#judgeView");
+      await expect(judge).toHaveAttribute("data-step", "ready");
+      expect(requests).toEqual([]);
+      expect(await songs(page)).toEqual([]);
+
+      await lever(page);
+      await expect(judge).toHaveAttribute("data-kind", kind);
+      await checkSong(page, mode);
+      await expect(page.locator("main")).toHaveCSS(
+        "--beat",
+        60000 / tempo + "ms",
+      );
+      const first = await played(page);
+      expect(await songs(page)).toHaveLength(1);
+      if (kind === "blue") {
+        await lever(page);
+        await expect(judge).toHaveAttribute("data-step", "amount");
+        await stop(page);
+        await expect(judge).toHaveAttribute("data-step", "result");
+        await expect(judge.locator(".judge-value")).toHaveText("390");
+        expect(await played(page)).toEqual(first);
+      }
+      await turn(page, "replay");
+      await turn(page, "bell");
+      await expect(judge).toBeHidden();
+      expect(await played(page)).toEqual(first);
+      expect(requests).toHaveLength(1);
+
+      if (kind === "double") return;
+      // The three angle buttons are camera choices, not song choices.
+      const clip = kind === "blue" ? "stage-guitar" : "stage-duo";
+      await openDebug(page, "films");
+      await page.click('[data-preview="' + clip + '"]');
+      const video = page.locator(".lcd > video");
+      // Capture the live film on the same Web Audio start as the loop.
+      // A short clip may have ended before the next Playwright round trip.
+      const preview = async () => (await songs(page)).filter((e) => e.preview);
+      await expect
+        .poll(async () => (await preview()).length)
+        .toBeGreaterThan(0);
+      const track = bonusTracks[mode];
+      await mix(page, 0.69);
+      for (const entry of await preview()) {
+        expect(entry.preview?.clip).toBe("./assets/" + clip + ".mp4");
+        expect(entry.preview?.speed).toBeCloseTo(tempo / 120, 5);
+        expect(Math.abs(entry.loop - track.duration)).toBeLessThan(0.15);
+        expect(entry.muted).toBe(true);
+      }
+      await video.evaluate((v: HTMLVideoElement) => {
+        if (!v.hidden) v.click();
+      });
+      await expect(video).toBeHidden();
+      await checkSong(page, mode);
+    },
+  );
+}
+
+test("赤7シングルが終了したら消音し、次の青7の確定画面を経てから曲を切り替える", async ({
+  page,
+}) => {
+  await forceDetails(page, "bonus", {
+    fixed: "fixed",
+    left: "16",
+    track: "drum",
+  });
+  await turn(page);
+  await turn(page, "common");
+  await forceNext(page, "common");
+  await lever(page);
+  await checkSong(page, "singleBonus");
+  await stop(page);
+  await expect(page.locator("#bonusResult")).toBeVisible();
+  const first = await songs(page);
+  expect(first).toHaveLength(1);
+  await expect
+    .poll(() => page.evaluate(() => window.tails.at(-1)))
+    .toBeLessThanOrEqual(0);
+  await turn(page, "blue");
+  await expect(page.locator("#suspense")).toBeVisible();
+  await turn(page, "miss");
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  expect(await songs(page)).toEqual(first);
+  await turn(page, "miss");
+  await checkSong(page, "blueBonus");
+  expect(await songs(page)).toHaveLength(2);
+});
