@@ -224,7 +224,7 @@ export function playLine(s: SceneView): Line {
       : place === "green-room"
         ? "出番の前に、練習しよ！"
         : "よし、練習いこう！";
-  return line(words, spoken.speaker === "M" ? "N" : "M");
+  return line(words, spoken.speaker === "M" ? "N" : "M", true);
 }
 
 function currentLine(s: GameState): Line {

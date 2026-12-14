@@ -66,7 +66,7 @@ await test("練習への誘いは規定G・楽屋・出番待ち・スタンプ�
     const expected = {
       text: words,
       speaker: reply.speaker === "M" ? "N" : "M",
-      strong: false,
+      strong: true,
     };
     const settled = structuredClone(s);
     assert.deepEqual(project(s), expected);

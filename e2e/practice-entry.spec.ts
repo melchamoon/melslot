@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { forceDetails, forceNext } from "./debug.ts";
+import { listen, played } from "./music-loop.ts";
 import { expect, test } from "./fixtures.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
@@ -42,7 +43,7 @@ async function checkInvitation(page: Page, line: string, speaker: "M" | "N") {
   const lyric = page.locator(speech);
   await expect(lyric).toHaveText(line);
   await expect(lyric).toHaveAttribute("data-actor", speaker);
-  await expect(lyric).toHaveCSS("color", "rgb(20, 36, 63)");
+  await expect(lyric).toHaveCSS("color", "rgb(146, 21, 49)");
   await expect(lyric.locator("img")).toBeVisible();
   await expect(lyric.locator("img")).toHaveAttribute(
     "alt",
@@ -175,9 +176,10 @@ test("楽屋の強セッション目は入賞音と誘いを両立し、同じ�
   });
 });
 
-test("公園の二人の掛け声から一人の練習の誘いへ。第3停止でだけ会話音を追加し、次レバーで消す", async ({
+test("公園の二人の掛け声から一人の練習の誘いへ。第3停止でだけ会話音とパワーアップ音を追加してBGMを止め、次レバーで消す", async ({
   page,
 }) => {
+  await page.addInitScript(listen);
   await open(page, { games: 26, since: 26 });
   await forceDetails(page, "park", {
     gate: "101",
@@ -195,14 +197,25 @@ test("公園の二人の掛け声から一人の練習の誘いへ。第3停止�
   const cut = page.locator(".lcd > #cueShot");
   await expect(cut).toHaveAttribute("data-beat", "reply");
   const before = await lines(page);
+  await expect.poll(async () => (await played(page)).length).toBeGreaterThan(0);
+  const loops = (await played(page)).length;
+  const tails = await page.evaluate(() => window.tails.length);
+  const start = (await playLog(page)).length;
   await page.keyboard.press("2");
   await checkInvitation(page, park, "M");
   await expect(page.locator("#stage")).toHaveText("夜の公園");
   await expect(cut).toHaveCount(0);
   expect(await lines(page)).toBe(before + 1);
+  const sequence = (await playLog(page)).slice(start).map(({ key }) => key);
+  expect(sequence.filter((key) => key === "session")).toEqual(["session"]);
+  await expect
+    .poll(() => page.evaluate(() => window.tails.length))
+    .toBe(tails + 1);
+  expect((await played(page)).length).toBe(loops);
   await lever(page);
   await firstPractice(page);
   expect(await lines(page)).toBe(before + 1);
+  await expect.poll(async () => (await played(page)).length).toBe(loops + 1);
 });
 
 test("移行なしは通常の返事を残す。字幕オフでの移行は無言で、字幕復帰時にも鳴らない", async ({

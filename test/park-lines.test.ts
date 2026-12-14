@@ -76,7 +76,7 @@ await test("夜の公園は第2停止まで行き先を明かさず、練習に�
             : {
                 text: "スタジオで練習しよう！",
                 speaker: reply.speaker === "M" ? "N" : "M",
-                strong: false,
+                strong: true,
               };
         assert.deepEqual(playLine(displayedScene(s)), closing);
         assert.equal(

@@ -28,6 +28,7 @@ import type { Action } from "./dom.ts";
 import type { Instrument, GameState } from "./engine/types.ts";
 import { beatLength, chordRoot } from "./chart.ts";
 import { stOpening } from "./st-music.ts";
+import { displayedScene } from "./scene-view.ts";
 // One audio context for gapless music, cabinet sounds and the drum pads.
 let ctx: AudioContext,
   master: GainNode,
@@ -210,7 +211,8 @@ export function syncSound(on: boolean, s: GameState | Track) {
   music.gain.cancelScheduledValues(ctx.currentTime);
   music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
   if (trial) return;
-  if (waiting) {
+  // The practice invitation holds the stage in silence until the lever.
+  if (waiting || (typeof s !== "string" && displayedScene(s).practiceNext)) {
     target = null;
     fadeLoop();
     return;

@@ -41,7 +41,7 @@ async function park(
     const words = page.locator(".lcd > .lyric");
     await expect(words).toHaveText(invitation);
     await expect(words.locator("img")).toBeVisible();
-    await expect(words).toHaveCSS("color", "rgb(20, 36, 63)");
+    await expect(words).toHaveCSS("color", "rgb(146, 21, 49)");
     await expect(page.locator(speech)).toHaveCount(0);
   } else if (voice === "quiet") {
     await expect(page.locator(".lcd > .lyric")).toBeEmpty();

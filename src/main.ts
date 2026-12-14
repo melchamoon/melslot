@@ -453,6 +453,9 @@ function halt(i: number) {
     if (cue === "replay") {
       if (!clip && !addition) chime(cue);
     } else if (cue) playSample(cue);
+    // The practice invitation shares one power-up with a session-symbol win.
+    if (displayedScene(s).practiceNext && cue !== "session")
+      playSample("session");
     const upgrade = practiceCue(s, before?.cue);
     if (upgrade) playSample(upgrade);
     const victory = victoryCue(s, spin);
