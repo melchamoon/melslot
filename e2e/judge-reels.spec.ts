@@ -163,7 +163,7 @@ async function sevenFlash(page: Page, kind: JudgeKind) {
   }
 }
 
-async function blocked(page: Page) {
+async function blocked(page: Page, guides = 0) {
   await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
   await expect(
     page.locator(
@@ -179,7 +179,9 @@ async function blocked(page: Page) {
   await page.locator(".reel").first().dispatchEvent("click");
   await page.locator("#lowerPanel").dispatchEvent("click");
   await page.locator("#lever").dispatchEvent("click");
-  await expect(page.locator(".spinning,.light-guide")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  // Only the reverse spin's own hint may light the glass.
+  await expect(page.locator(".light-guide")).toHaveCount(guides);
 }
 
 for (const [kind, landing, line] of [
@@ -225,8 +227,14 @@ for (const [kind, landing, line] of [
         /linear-gradient\(rgb\(12, 23, 50\)/,
       );
       await expect(
-        page.locator(".light-guide, .frame[data-seven], #judgeView[data-kind]"),
+        page.locator(".frame[data-seven], #judgeView[data-kind]"),
       ).toHaveCount(0);
+      // Math.random is 0.945: a single lights green, a double red, and the
+      // blue seven has no light guide.
+      const glow = { bonus: "green", double: "red", blue: undefined }[kind];
+      const guide = page.locator(".lcd > .light-guide");
+      if (glow) await expect(guide).toHaveAttribute("data-tone", glow);
+      else await expect(guide).toHaveCount(0);
       const entered = await saved(page);
       expect(entered.judge).toMatchObject({ step: "seven", kind });
       expect(entered.spin).toBeNull();
@@ -260,13 +268,14 @@ for (const [kind, landing, line] of [
       }
       await page.clock.runFor(landing - 1);
       await landingLights(page, "off");
-      await blocked(page);
+      await blocked(page, glow ? 1 : 0);
       await expectRun(page, kind === "blue");
       await expect(frame).toHaveAttribute("data-reveal", "align");
       await expect(page.locator("#lowerPanel")).toBeDisabled();
       await expect(page.locator(".stops button:disabled")).toHaveCount(3);
       await page.clock.runFor(1);
       await expect(frame).toHaveAttribute("data-reveal", "seven");
+      await expect(guide).toHaveCount(0);
       await landingLights(page, lit);
       await expect(frame).toHaveAttribute("data-seven", kind);
       await expect(view).toHaveAttribute("data-step", "seven");

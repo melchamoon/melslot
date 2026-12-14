@@ -6,18 +6,20 @@ import {
   sevenMoves,
   sevenClock,
   sevenHold,
+  sevenLanding,
   type Reveal,
 } from "./reveal-timing.ts";
 import { winningRows, wrap } from "./engine/reels.ts";
 import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
 import { makeStrip } from "./reel-view.ts";
-import { clearLightGuide } from "./light-guide.ts";
+import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import type { FreezeColor } from "./engine/types.ts";
 import {
   flowerAccent,
   guideClock,
   guideTone,
+  type GuideTone,
   reelClock,
   freezeDuration,
   freezeStep,
@@ -212,6 +214,7 @@ export function reelReveal(
   }
   function lockSevens(kind: JudgeKind, to: number[]) {
     clearMoves();
+    clearLightGuide();
     stopSample(sevenApproach[kind]);
     delete frame.dataset.blueRun;
     frame.dataset.reveal = "seven";
@@ -231,7 +234,12 @@ export function reelReveal(
     });
     update();
   }
-  function seven(from: number[], kind: JudgeKind) {
+  // The light guide hint, if any, lights the glass for the reverse spin.
+  function seven(
+    from: number[],
+    kind: JudgeKind,
+    glow?: { tone: GuideTone; light: boolean },
+  ) {
     if (motion.matches || clock) return;
     const onset = performance.now();
     const plan = sevenMoves(from, kind);
@@ -254,6 +262,13 @@ export function reelReveal(
       },
     );
     animateStrips(from, plan);
+    if (glow)
+      playLightGuide({
+        ...glow,
+        onset,
+        silent: true,
+        duration: sevenLanding[kind],
+      });
   }
   // Reduced motion skips the reverse spin. Give the live decision a quiet
   // rim for the usual time, without locking input or lighting a restored card.

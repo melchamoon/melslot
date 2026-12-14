@@ -62,6 +62,25 @@
 .light-guide[data-tone="silver"] .guide-burst {
   filter: saturate(0.24);
 }
+/* The LIVE JUDGE white is a neutral silver. */
+.lcd > .light-guide[data-tone="white"] {
+  background: radial-gradient(
+    ellipse at 46% 48%,
+    #1111114f,
+    #2222226b 65%,
+    #a0a0a060
+  );
+  box-shadow:
+    inset 0 0 4.2cqw #e6e6e6b0,
+    inset 0 0 1.5cqw #ffffffea,
+    inset 0 0 0 0.38cqw #ffffffde;
+}
+.light-guide[data-tone="white"] .guide-prism {
+  animation-name: guide-silver;
+}
+.light-guide[data-tone="white"] .guide-burst {
+  filter: saturate(0);
+}
 /* Session freezes keep the cyan pulse and tint the plate to the lever color. */
 .light-guide:is(
     [data-tone="blue"],

@@ -9,7 +9,8 @@ export const guideTone = {
   session: "cyan",
   bonus: "rainbow",
 } as const satisfies Record<Reveal, string>;
-export type GuideTone = (typeof guideTone)[Reveal] | FreezeColor;
+// White is reserved for the LIVE JUDGE reverse spin.
+export type GuideTone = (typeof guideTone)[Reveal] | FreezeColor | "white";
 // The lever freeze of a session moves the reels one cell down, then holds
 // them still for 2.5 s before they spin or turn back into the line.
 export const freezeStep = 200;

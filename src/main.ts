@@ -16,10 +16,11 @@ import { storyCue } from "./st-story.ts";
 import { blueGainCue, blueTotal, finalLeverCue } from "./engine/signal.ts";
 import { playSettledCues } from "./settled-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
+import { judgeGlow } from "./judge-glow.ts";
 import { alignsReels } from "./engine/verdict.ts";
 import { enteringStory } from "./engine/hold-story.ts";
 import { clearLightGuide } from "./light-guide.ts";
-import type { Snapshot, Verdict } from "./engine/types.ts";
+import type { JudgeKind, Snapshot, Verdict } from "./engine/types.ts";
 import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
 import { stageFilm } from "./stage-film.ts";
 import { filmOf } from "./film-titles.ts";
@@ -249,6 +250,12 @@ function update() {
   )
     autoTimer = setTimeout(play, next);
 }
+// The reverse spin's light guide color hints at the kind. It is drawn
+// here, only for the animated spin, and is not saved.
+function sevenGlow(kind: JudgeKind) {
+  const tone = judgeGlow(kind, Math.random);
+  return tone && { tone, light: s.moviesMode === "major" };
+}
 // This lever selects the type once. Its saved position is the resting
 // seven pattern, even if the tab is reloaded during the reverse spin.
 function judgeSevens() {
@@ -268,7 +275,7 @@ function judgeSevens() {
   if (!automatic()) feedback(s, "lever");
   unlock(sound, s);
   if (s.moviesMode !== "off" && !reduce.matches && (debug?.speed() ?? 1) === 1)
-    reveal.seven(from, kind);
+    reveal.seven(from, kind, sevenGlow(kind));
   else reveal.stillSeven(kind, s.moviesMode !== "off");
   update();
 }
