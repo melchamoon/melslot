@@ -7,6 +7,7 @@ import type { Flag, Hint } from "../engine/types.ts";
 import type { CZPreset } from "../engine/session-cz.ts";
 import type { PracticeDetails } from "./practice.ts";
 import { challenges } from "../engine/practice.ts";
+import { bonusNames } from "../engine/bonus-names.ts";
 
 const auto = ["auto", "自動"] as const;
 const colors = [
@@ -212,7 +213,7 @@ function rush(flag: Flag, f: Form) {
         ]) === "top"
       : flag === "top";
   const phase = f.pick("phase", "開始区間", [
-    ...(flag !== "hold" ? [["opening", "プロローグBONUS"] as const] : []),
+    ...(flag !== "hold" ? [["opening", bonusNames.opening] as const] : []),
     ...(!upper ? [["intro", "初回ST 20G"] as const] : []),
     ...phases,
   ]);

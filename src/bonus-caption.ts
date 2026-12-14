@@ -1,11 +1,12 @@
+import { bonusNames } from "./engine/bonus-names.ts";
 import type { BonusNotice, Clip } from "./engine/types.ts";
 
 const captions = {
   judge: "LIVE JUDGE",
-  opening: "プロローグBONUS",
-  bonus: "BIG BONUS",
-  double: "W BONUS",
-  blue: "SKY BONUS",
+  opening: bonusNames.opening,
+  bonus: bonusNames.bonus,
+  double: bonusNames.double,
+  blue: bonusNames.blue,
   premium: "PREMIUM LIVE",
   legend: "DUAL DRIVE",
 };

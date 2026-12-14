@@ -1,6 +1,7 @@
 import { amounts, defaultSetting } from "./rules.ts";
 import { debugBuild } from "../build.ts";
 import { beginRewards } from "./gifts.ts";
+import { bonusNames } from "./bonus-names.ts";
 import { sevenPositions, symbolAt } from "./reels.ts";
 import { validRight, blueRate, doubleRate } from "./judge-right.ts";
 import type {
@@ -62,12 +63,7 @@ export function decideJudge(
   s.lastClip = kind;
   s.message = "";
   const row = s.history[0];
-  if (row?.label === "ボーナス確定！")
-    row.label = {
-      bonus: "BIG BONUS",
-      double: "W BONUS",
-      blue: "SKY BONUS",
-    }[kind];
+  if (row?.label === "ボーナス確定！") row.label = bonusNames[kind];
   s.pay = 0;
   s.common = false;
   s.lastRole = "";

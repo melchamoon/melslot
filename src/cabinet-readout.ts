@@ -1,5 +1,6 @@
 import { $ } from "./dom.ts";
 import { bonusCaption } from "./bonus-caption.ts";
+import { bonusNames } from "./engine/bonus-names.ts";
 import type { GameState } from "./engine/types.ts";
 import { signalFor } from "./engine/signal.ts";
 import { practiceDisplay } from "./engine/practice.ts";
@@ -26,19 +27,19 @@ export function cabinetReadout(
           (view.track === "drum" ? "ドラムRUSH" : "ギターRUSH"),
     bonus:
       view.bonusType === "opening"
-        ? "プロローグBONUS"
+        ? bonusNames.opening
         : view.bonusType === "legend"
-          ? "DUAL BONUS"
+          ? bonusNames.legend
           : view.bonusType
             ? {
-                bonus: "BIG BONUS",
+                bonus: bonusNames.bonus,
                 double: bonusCaption(
                   "double",
                   view.bonusNotice?.clip ??
                     view.bonusProgress?.clip ??
                     view.lastClip,
                 ),
-                blue: "SKY BONUS",
+                blue: bonusNames.blue,
               }[view.bonusType]
             : "ボーナス",
   }[view.mode];
