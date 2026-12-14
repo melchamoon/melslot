@@ -150,7 +150,7 @@ await test("練習の青緑赤だけ新たな1マスの点灯時に鳴り、同�
       practice(flag, flag);
     practice("miss", "");
     practice("chance", "excellent", "session");
-    practice("bell", "excellent", "bell");
+    practice("bell", "skillUp", "bell");
     practice("melon", "excellent", "melon");
     practice("miss", "");
   }

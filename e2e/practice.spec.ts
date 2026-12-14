@@ -89,6 +89,8 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
     await play(page, flag);
     await expect(page.locator("#practiceResult")).toContainText(label);
   }
+  // A natural miss lights white. A strong role always lights red.
+  await forceNext(page, "strong");
   await page.click("#lowerPanel");
   await page.keyboard.press("3");
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -104,7 +106,7 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
   await expect(page.locator("#count")).toHaveText("4 / 8 G");
   await page.keyboard.press("1");
   await page.keyboard.press("2");
-  for (let i = 0; i < 3; i++) await play(page);
+  for (let i = 0; i < 3; i++) await play(page, "strong");
   await expect(page.locator("#count")).toHaveText("7 / 8 G");
   await expect(previous).toBeHidden();
   await expect(rail.locator("span").last()).toHaveAttribute("data-color", "");
@@ -136,6 +138,7 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
     "background-image",
     /frets[.]jpg/,
   );
+  await forceNext(page, "strong");
   await page.click("#lowerPanel");
   await expect(rail.locator("span").first()).toHaveClass(/playing/);
   await expect(rail.locator(".playing")).toHaveAccessibleName(/9番.*練習中/);
@@ -175,6 +178,8 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
   await play(page, "retry16");
   const previous = page.locator("#practicePrevious");
   for (const target of [8, 16]) {
+    // A natural miss lights white. A strong role always lights red.
+    await forceNext(page, "strong");
     await page.click("#lowerPanel");
     if (target === 16) {
       await expect(page.locator("#practiceResult")).toBeHidden();
@@ -196,7 +201,7 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
       await expect(page.locator("#practiceResult")).toBeHidden();
       await secondHalf(page);
     }
-    for (let i = 1; i < 7; i++) await play(page);
+    for (let i = 1; i < 7; i++) await play(page, "strong");
     await expect(page.locator("#count")).toHaveText(
       target - 1 + " / " + target + " G",
     );

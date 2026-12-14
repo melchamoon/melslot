@@ -206,7 +206,7 @@ await test("スイカとBARは止めた位置から4コマまで引き込む。�
         "since",
       ] as const)
         assert.deepEqual(failed[key], perfect[key]);
-      if (mode === "normal") assert.equal(failed.cue?.prize, "cz");
+      if (mode === "normal") assert.equal(failed.cue?.left, 8);
       if (mode === "rush") assert(failed.hold);
     }
   }

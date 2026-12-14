@@ -164,13 +164,14 @@ await test("レア役とスタンプは予定を短縮せず昇格。最終ゲ�
   assert.equal(s.park?.cue?.prize, "");
   spin(s, "melon", 0.98);
   assert.equal(s.park?.cue?.prize, "");
+  // A weak role only sends the visit to the practice.
   spin(s, "chance", 0.2);
-  assert.equal(s.park?.cue?.prize, "cz");
+  assert.equal(s.park?.cue?.prize, "");
   assert.equal(s.park?.left, 1);
   assert(!s.cue);
   const copy = reload(s);
   spin(copy, "strong", 0.2);
-  assert.equal(copy.cue?.prize, "high");
+  assert.equal(copy.cue?.prize, "cz");
   assert.equal(copy.park?.left, 0);
   assert.equal(parkDisplay(copy)?.turn, 16);
   const stamped = initial();

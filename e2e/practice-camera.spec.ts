@@ -293,10 +293,8 @@ test("前半の赤→練習続行→後半の赤で同じ画像を1度だけ読�
   );
   for (const key of "123") await page.keyboard.press(key);
   await expect(shot).toHaveCount(0);
-  // On this course the next natural hint is red above 0.994.
-  await page.evaluate(() => {
-    Math.random = () => 0.997;
-  });
+  // A strong role always lights the next lamp red.
+  await forceNext(page, "strong");
   await page.keyboard.press("Space");
   await throughSecond(page);
   await page.keyboard.press("2");

@@ -5,13 +5,13 @@ export { boostDuration };
 import { practiceEntry, advanceCue, inPractice, highRoll } from "./practice.ts";
 // 通常時の抽選。すべてレバー時に確定し、第3停止まで結果を spin に保持する。
 const settings = [
-  // 共通ベル分母、弱セッション目・151Gの高確移行率、401Gの公園係数、直撃分母
-  [95.8, 0.383, 0.5, 0.109, 22429.5],
-  [95.8, 0.383, 0.5, 0.117, 19006.5],
-  [95.8, 0.391, 0.5, 0.145, 15454.1],
-  [87.6, 0.41, 0.547, 0.168, 10809.3],
-  [83.2, 0.43, 0.586, 0.195, 7809.6],
-  [79.1, 0.449, 0.625, 0.254, 6263.7],
+  // 共通ベル分母、弱セッション目・151Gの高確移行率、直撃分母
+  [95.8, 0.383, 0.5, 22429.5],
+  [95.8, 0.383, 0.5, 19006.5],
+  [95.8, 0.391, 0.5, 15454.1],
+  [87.6, 0.41, 0.547, 10809.3],
+  [83.2, 0.43, 0.586, 7809.6],
+  [79.1, 0.449, 0.625, 6263.7],
 ];
 const shorter = [
   [0.008, 0.023, 0.012],
@@ -34,7 +34,7 @@ export function commonBell(s: GameState, rng: Random) {
 }
 export function direct(s: GameState, rng: Random) {
   return (
-    s.since + 1 >= (s.ceiling ?? 850) || rng() < 1 / settings[s.setting - 1][4]
+    s.since + 1 >= (s.ceiling ?? 850) || rng() < 1 / settings[s.setting - 1][3]
   );
 }
 function stageChange(s: GameState, spin: Spin, rng: Random, reserved: boolean) {
@@ -59,15 +59,8 @@ function stageChange(s: GameState, spin: Spin, rng: Random, reserved: boolean) {
     spin.secret = false;
   }
 }
-// 本作用の調整値。規定Gでの練習移行率、超セッション比率。
-const rates = [
-  [0.72, 0.026],
-  [0.74, 0.03],
-  [0.76, 0.039],
-  [0.84, 0.042],
-  [0.92, 0.051],
-  [1, 0.061],
-];
+// 本作用の調整値。セッション当選のうち超セッションになる比率。
+const highRates = [0.026, 0.03, 0.039, 0.042, 0.051, 0.061];
 export function normalDraw(
   s: GameState,
   spin: Spin,
@@ -76,36 +69,27 @@ export function normalDraw(
 ) {
   const { role } = spin;
   const g = s.since + 1;
-  const [entry, high] = rates[s.setting - 1];
+  const high = highRates[s.setting - 1];
   const nearCeiling = !s.cue && (s.ceiling ?? 850) - g === 22;
-  if (
-    !s.cue &&
-    !nearCeiling &&
-    parkDraw(
-      s,
-      spin,
-      rng,
-      { entry, high, fourth: settings[s.setting - 1][3] },
-      preset,
-    )
-  )
+  if (!s.cue && !nearCeiling && parkDraw(s, spin, rng, { high }, preset))
     return;
   // 進行中は別の規定Gと重なっても再抽選しない。レア役と
   // 既に貯めたスタンプの追加抽選だけを前兆の上書きに使う。
-  const atBeat = !s.cue && g === 750 && rng() < entry;
+  const atBeat = !s.cue && g === 750;
   let stamps = s.stamps;
   if (stamps !== null && role === "replay") stamps++;
   const full = stamps === 12;
   stageChange(s, spin, rng, atBeat || nearCeiling || full);
-  const rare = s.cue || s.boost || spin.boost ? highRoll(role, rng) : null;
-  const win = rare === true || ((atBeat || nearCeiling) && rng() < 0.25);
+  // 前兆中はマスの色で抽選する。突入時に当選を決めるのは強セッション目だけ。
+  const rare = !s.cue && (s.boost || spin.boost) ? highRoll(role, rng) : null;
+  const win = rare === true;
   let result: Cue["prize"] = win ? (rng() < high ? "high" : "cz") : "";
   if (full) {
     if (rng() < 0.14 + 0.015 * s.setting) result = result ? "high" : "cz";
     stamps = null;
   }
   if (s.cue) {
-    advanceCue(s.cue, spin, result, rng);
+    advanceCue(s.cue, spin, result, rng, high);
     if (!spin.cue && !spin.event && s.cue.card && stamps === null) stamps = 0;
   } else if (rare !== null || atBeat || nearCeiling || full) {
     const card = atBeat && stamps === null && rng() < 0.047;

@@ -30,58 +30,62 @@ function play(s: GameState, count: number) {
   for (let i = 0; i < count; i++) spin(s, "miss");
 }
 
-await test("750Gで練習抽選。楽屋とスタンプが重なっても当選を失わず、練習中は再抽選しない", () => {
+await test("750Gは必ず練習。楽屋とスタンプが重なっても当選を失わず、練習中は再抽選しない", () => {
   {
     const g = 750;
     const s = initial();
     s.ceiling = 850;
     s.since = g - 1;
     spin(s, "miss");
-    assert.equal(restore(s).cue, null);
-    s.since = g - 1;
-    spin(s, "miss", 0.1);
-    assert.equal(s.cue?.prize, "cz");
+    assert.equal(restore(s).cue?.prize, "");
     assert.equal(s.cue?.course?.target, 8);
-    spin(s, "fail8");
+    assert.equal(s.cue?.left, 8);
     s.since = g - 1;
     spin(s, "miss", 0.1);
     assert.equal(s.cue?.prize, "");
+    assert.equal(s.cue?.left, 7);
   }
   const s = initial();
   s.since = 749;
   s.stamps = 11;
   s.boost = 1;
-  spin(s, "replay", 0.2);
+  spin(s, "replay", 0.1);
   assert.equal(s.cue?.prize, "cz");
   assert.equal(s.stamps, null);
   assert.equal(s.boost, 0);
 });
-await test("高確は残り1Gまで小役抽選。弱役と強役の変換・書き換えは共通", () => {
+await test("高確は残り1Gまで小役抽選。弱役は練習だけ、強役は33%で当選。練習中はマスの色で抽選", () => {
+  assert.equal(
+    highRoll("strong", () => 0.32),
+    true,
+  );
+  assert.equal(
+    highRoll("strong", () => 0.33),
+    false,
+  );
   for (const role of ["cherry", "chance", "melon"] as const) {
     assert.equal(
       highRoll(role, () => 0.625),
       null,
     );
     assert.equal(
-      highRoll(role, () => 0.5),
+      highRoll(role, () => 0.1),
       false,
-    );
-    assert.equal(
-      highRoll(role, () => 0.24),
-      true,
     );
     const s = initial();
     s.boost = 1;
     spin(s, role, 0.1);
-    assert.equal(s.cue?.prize, "cz");
+    assert.equal(s.cue?.prize, "");
     assert.equal(s.boost, 0);
     spin(s, "fail16");
+    // 0.1 lights green, and green wins 20% of the time.
     spin(s, role, 0.1);
+    assert.equal(s.cue?.course?.marks.at(-1), 2);
     assert.equal(s.cue?.prize, "cz");
-    spin(s, "strong", 0.65);
-    assert.equal(s.cue?.prize, "high");
-    spin(s, "strong", 0.66);
-    assert.equal(s.cue?.prize, "high");
+    // A later lamp never upgrades a won practice.
+    spin(s, "strong", 0.01);
+    assert.equal(s.cue?.course?.marks.at(-1), 3);
+    assert.equal(s.cue?.prize, "cz");
   }
   const s = initial();
   spin(s, "strong");
@@ -160,9 +164,9 @@ await test("試行集計は2段を通算。8Gの失敗経由でも前半から�
     spin(s, "retry16");
     assert(s.cue);
     if (!win) s.cue.prize = "";
-    // This draw gives green on a winning course, blue on a losing one.
-    for (let i = 0; i < 8; i++) spin(s, "miss", 0.8);
-    const first = [...Array<1 | 2>(7).fill(win ? 2 : 1), 0];
+    // A replay at 0.9 lights green and misses the 20% draw.
+    for (let i = 0; i < 8; i++) spin(s, "replay", 0.9);
+    const first = [...Array<2>(7).fill(2), 0];
     assert.deepEqual(s.cue?.course?.marks, first);
     // The first song still follows the losing distribution on a retry.
     assert.equal(s.cue?.track, "guitar");
@@ -176,7 +180,8 @@ await test("試行集計は2段を通算。8Gの失敗経由でも前半から�
     assert.deepEqual(s.spin?.cue?.course?.previous, first);
     assert(stop(s, 0));
     assert(stop(s, 2));
-    assert.equal(s.cue?.prize, win ? "high" : "cz");
+    // Red wins at 34%. A won practice stays a regular session.
+    assert.equal(s.cue?.prize, "cz");
     assert.deepEqual(s.cue?.course?.previous, first);
     spin(s, "excellent");
     play(s, 6);
@@ -185,7 +190,7 @@ await test("試行集計は2段を通算。8Gの失敗経由でも前半から�
     assert.deepEqual(stage.previous, first);
     assert.equal(stage.marks[7], 0);
     assert.deepEqual(practiceTotal(stage.marks, stage.previous), {
-      count: 13,
+      count: 9,
       peak: 3,
     });
   }
@@ -288,19 +293,21 @@ await test("デバッグの高確残G、進行、当落、次の色と曲指定�
   assert.equal(s.mode, "normal");
 });
 
-await test("8Gは練習のまま、レア役で上書きした課題曲を復元して次のレバーから3G演奏", () => {
+await test("8Gは練習のまま、赤マスで当選した課題曲を復元して次のレバーから3G演奏", () => {
   let s = initial();
   spin(s, "fail8");
-  play(s, 7);
+  play(s, 6);
+  spin(s, "strong", 0.1);
   const before = structuredClone(s.cue);
   assert(before?.course);
-  assert.equal(before.prize, "");
+  assert.equal(before.prize, "cz");
   assert.equal(before.course.marks.length, 7);
+  assert.equal(before.course.marks[6], 3);
   assert(maxBet(s));
   s = restore(s);
   assert.equal(practiceChange(s), null);
   assert.deepEqual(practiceDisplay(s), before);
-  assert(start(s, "strong", () => 0.1));
+  assert(start(s, "miss", () => 0.1));
   const song = structuredClone(s.spin?.cue);
   assert(song && !inPractice(song));
   assert.equal(song.prize, "cz");

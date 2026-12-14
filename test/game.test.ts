@@ -121,10 +121,11 @@ await test("スタンプはリプレイ12回で追加抽選。初回失敗後に
   assert(!s.cue);
   assert.equal(s.mode, "normal");
 });
-await test("予告中の再当選で超セッション、天井は予告に優先", () => {
+await test("予告中のスタンプ当選で超セッション、天井は予告に優先", () => {
   const s = initial();
   round(s, "prelude");
-  start(s, "strong", () => 0.5);
+  s.stamps = 11;
+  start(s, "replay", () => 0.1);
   for (const i of [0, 1, 2]) stop(s, i);
   assert.equal(s.cue!.prize, "high");
   round(s, "miss");

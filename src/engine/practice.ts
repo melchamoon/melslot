@@ -99,32 +99,38 @@ export function practiceEntry(
   card: boolean,
   rng: Random,
 ): Cue {
-  // Select the route after deciding the prize. The proportions include
-  // the subsequent opportunities for a miss to become a win.
+  // The route does not depend on the prize. Most wins are drawn later
+  // from the lamps, so a 16G route has more chances to win.
   const r = rng();
-  const route = prize
-    ? r < 0.39
-      ? "short"
-      : r < 0.73
-        ? "skip"
-        : "retry"
-    : r < 0.54
-      ? "short"
-      : r < 0.82
-        ? "skip"
-        : "retry";
+  const route = r < 0.6 ? "short" : r < 0.87 ? "skip" : "retry";
   return { prize, card, track: "duo", left: 8, course: course(8, route) };
 }
 export function highRoll(role: Role, rng: Random) {
-  if (role === "strong") return rng() < 0.66;
+  if (role === "strong") return rng() < 0.33;
   if (role !== "cherry" && role !== "melon" && role !== "chance") return null;
-  if (rng() >= 0.625) return null;
-  return rng() < 0.25;
+  // A weak role only enters the practice. Its lamps decide the session.
+  return rng() < 0.625 ? false : null;
 }
-function hint(win: boolean, r: number): Hint {
-  if (win) return r < 0.48 ? 0 : r < 0.75 ? 1 : r < 0.93 ? 2 : 3;
-  return r < 0.8 ? 0 : r < 0.956 ? 1 : r < 0.994 ? 2 : 3;
+// The lamp of each practice game follows the role drawn at the lever.
+export function roleHint(role: Role, r: number): Hint {
+  switch (role) {
+    case "miss":
+      return 0;
+    case "bell":
+      return 1;
+    case "replay":
+      return r < 0.86 ? 1 : r < 0.98 ? 2 : 3;
+    case "cherry":
+    case "melon":
+    case "chance":
+      return r < 0.66 ? 2 : 3;
+    default:
+      return 3;
+  }
 }
+// Each colored lamp draws the session by its color. With the role rates
+// and the route split, the whole practice wins about 25% of the time.
+export const hintWinRates = [0, 0.08, 0.2, 0.34] as const;
 // The two white checkpoints and the time spent playing a song never
 // contribute. Only settled lamps are public, even with a draw in progress.
 export function practiceTotal(
@@ -156,10 +162,19 @@ function secondHalf(c: Cue, marks: Hint[]): Cue {
     },
   };
 }
-function practiceStep(c: Cue, rng: Random, forced?: Hint): Cue {
+function practiceStep(
+  c: Cue,
+  rng: Random,
+  forced?: Hint,
+  draw?: { role: Role; high: number },
+): Cue {
   const stage = c.course!;
+  const chosen = forced ?? stage.nextHint;
   const mark =
-    c.left === 1 ? 0 : (forced ?? stage.nextHint ?? hint(!!c.prize, rng()));
+    c.left === 1 ? 0 : (chosen ?? (draw ? roleHint(draw.role, rng()) : 0));
+  // A won retry still loses its first song and wins after the second half.
+  if (draw && chosen === undefined && !c.prize && rng() < hintWinRates[mark])
+    c = { ...c, prize: rng() < draw.high ? "high" : "cz" };
   const marks = [...stage.marks, mark];
   if (c.left === 1 && stage.route === "skip") return secondHalf(c, marks);
   const next = { ...stage, marks };
@@ -179,6 +194,7 @@ export function advanceCue(
   spin: Spin,
   hit: Cue["prize"],
   rng: Random,
+  high = 0,
 ) {
   const c = { ...prev };
   if (hit) {
@@ -186,7 +202,8 @@ export function advanceCue(
     // A new hit during the deliberately missed first song clears it now.
     if (c.course && retrying(c)) c.course = { ...c.course, route: "short" };
   }
-  if (inPractice(c)) spin.cue = practiceStep(c, rng);
+  if (inPractice(c))
+    spin.cue = practiceStep(c, rng, undefined, { role: spin.role, high });
   else if (c.left > 1) spin.cue = { ...c, left: c.left - 1 };
   else if (c.course && retrying(c)) spin.cue = secondHalf(c, c.course.marks);
   else {

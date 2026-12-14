@@ -18,7 +18,7 @@ function spin(s: GameState, flag: Flag | "", rate = 0.99) {
   assert(start(s, flag, () => rate));
   return end(s);
 }
-await test("通常時の保証ゲーム数と変換。高確中の弱レアは62.5%、前兆中は再変換しない", () => {
+await test("通常時の保証ゲーム数と変換。高確中の弱レアは62.5%で練習、練習中は色で抽選", () => {
   assert.deepEqual(
     [0, 0.25, 0.6, 0.8, 0.92].map(boostDuration),
     [16, 20, 24, 28, 32],
@@ -35,15 +35,24 @@ await test("通常時の保証ゲーム数と変換。高確中の弱レアは62
   assert.equal(s.verdict, null);
   assert.equal(s.cue!.left, 8);
   const t = readTransfer(writeTransfer(snapshot(s))).s;
+  assert.equal(t.cue!.prize, "");
   spin(t, "strong", 0.39);
-  assert.equal(t.verdict, null);
-  assert.equal(t.cue!.prize, "cz");
-  assert.equal(t.cue?.course?.route, "skip");
+  assert.equal(t.cue!.prize, "");
   for (let i = 0; i < 15; i++) spin(t, "miss");
   assert.equal(t.cue?.left, 3);
   for (let i = 0; i < 3; i++) spin(t, "miss");
-  assert.equal(t.mode, "cz");
-  assert.equal(t.boost, 0);
+  assert.equal(t.mode, "normal");
+  const u = readTransfer(writeTransfer(snapshot(s))).s;
+  spin(u, "strong", 0.3);
+  assert.equal(u.verdict, null);
+  assert.equal(u.cue!.prize, "cz");
+  assert.equal(u.cue?.course?.marks[0], 3);
+  assert.equal(u.cue?.course?.route, "skip");
+  for (let i = 0; i < 15; i++) spin(u, "miss");
+  assert.equal(u.cue?.left, 3);
+  for (let i = 0; i < 3; i++) spin(u, "miss");
+  assert.equal(u.mode, "cz");
+  assert.equal(u.boost, 0);
 });
 await test("短縮天井は設定とAT終了条件から選択し、最終GのCZ中も有効", () => {
   for (const setting of [1, 2, 3, 4, 5, 6] as const) {
@@ -97,7 +106,10 @@ await test("上位後は101Gの公園から練習・セッションまで引き�
       assert(s.returning);
     }
     assert.equal(s.cue?.course?.target, 8);
-    for (let i = 0; i < 11; i++) spin(s, "miss");
+    assert.equal(s.cue?.prize, "");
+    // Red wins at 34%.
+    spin(s, "strong", 0.09);
+    for (let i = 0; i < 10; i++) spin(s, "miss");
     assert.equal(s.mode, "cz");
     for (let i = 0; i < 7; i++) spin(s, "miss");
     const last = spin(s, win ? "cherry" : "miss");

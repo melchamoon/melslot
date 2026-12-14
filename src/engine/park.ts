@@ -54,10 +54,16 @@ export function interruptedPark(s: GameState) {
 
 const cards = { 1: 0.047, 101: 0.098, 251: 0.204, 401: 0.098, 601: 0.047 };
 
-function rate(g: Gate, entry: number, fourth: number) {
-  if (g === 1) return 0.48 + (entry - 0.72) * 0.5;
-  if (g === 401) return Math.min(0.95, fourth * 4);
-  return Math.min(0.95, entry + (g === 101 ? 0 : 0.08));
+// Practice rates by setting. 101G and 401G keep the former setting curve.
+const gateRates: Record<Gate, readonly number[]> = {
+  1: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+  101: [0.33, 0.335, 0.34, 0.36, 0.38, 0.4],
+  251: [0.66, 0.66, 0.66, 0.66, 0.66, 0.66],
+  401: [0.33, 0.356, 0.447, 0.521, 0.609, 0.8],
+  601: [0.66, 0.66, 0.66, 0.66, 0.66, 0.66],
+};
+export function parkRate(g: Gate, setting: GameState["setting"]) {
+  return gateRates[g][setting - 1];
 }
 
 function entryCue(
@@ -65,7 +71,6 @@ function entryCue(
   gate: Gate,
   rng: Random,
   chance: number,
-  high: number,
   destination: ParkPreset["destination"] = "auto",
 ) {
   if (destination === "normal") return null;
@@ -77,8 +82,8 @@ function entryCue(
     );
   }
   if (rng() >= chance) return null;
-  const prize = rng() < 0.25 ? (rng() < high ? "high" : "cz") : "";
-  return practiceEntry(prize, s.stamps === null && rng() < cards[gate], rng);
+  // The lamps decide the session after the visit.
+  return practiceEntry("", s.stamps === null && rng() < cards[gate], rng);
 }
 
 // Only a fresh rare role or the 12th stamp can upgrade a sealed route.
@@ -116,7 +121,7 @@ export function parkDraw(
   s: GameState,
   spin: Spin,
   rng: Random,
-  rates: { entry: number; fourth: number; high: number },
+  rates: { high: number },
   preset?: ParkPreset,
 ) {
   const previous = s.park?.left ? s.park : null;
@@ -139,14 +144,7 @@ export function parkDraw(
   const left = previous?.left ?? preset?.left ?? total;
   let cue = previous
     ? previous.cue
-    : entryCue(
-        s,
-        gate,
-        rng,
-        rate(gate, rates.entry, rates.fourth),
-        rates.high,
-        preset?.destination,
-      );
+    : entryCue(s, gate, rng, parkRate(gate, s.setting), preset?.destination);
   const rare = highRoll(spin.role, rng);
   if (rare !== null) {
     const prize = rare ? (rng() < rates.high ? "high" : "cz") : "";

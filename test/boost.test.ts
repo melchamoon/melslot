@@ -95,7 +95,7 @@ await test("楽屋は指定の16〜32Gを全消化。途中復元、最終G停�
   }
 });
 
-await test("抽選は煽りの初回・2G目から有効。強セッション目は即練習、直撃優先で残留なし", () => {
+await test("抽選は煽りの初回・2G目から有効。強セッション目は即練習で33%当選、直撃優先で残留なし", () => {
   for (const role of ["melon", "cherry", "chance", "strong"] as const) {
     for (const first of [true, false]) {
       const s = initial();
@@ -105,7 +105,7 @@ await test("抽選は煽りの初回・2G目から有効。強セッション目
       }
       assert(start(s, role, () => 0.12));
       assert.equal(boostPhase(s), first ? "first" : "second");
-      assert.equal(s.spin?.cue?.prize, "cz");
+      assert.equal(s.spin?.cue?.prize, role === "strong" ? "cz" : "");
       const before = beforeSettlement(s);
       finish(s);
       holdScene(s, before);
