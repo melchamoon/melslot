@@ -1,7 +1,8 @@
 import { acceptAward } from "./award-controls.ts";
 import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import type { Page, TestInfo } from "@playwright/test";
-import { test, expect, createSave } from "./fixtures.ts";
+import { test, expect } from "./fixtures.ts";
+import { initial } from "../src/engine/game.ts";
 const screenshot = (page: Page, info: TestInfo, name: string) =>
   page.screenshot({
     path: "test-results/" + info.project.name + "/" + name + ".png",
@@ -65,11 +66,9 @@ test("3Dループはボーナス専用。メニュー・2倍オート・軽量�
   await expect(bg).toHaveCount(0);
   expect(errors).toEqual([]);
 });
-test("通常・練習・セッション・RUSHは専用一枚絵と曲を使い、3DのMP4を読み込まない", async ({
-  page,
-}, info) => {
-  // A forced miss can still win a SESSION. Keep this tour on the same
-  // backdrops until the explicit move to upper RUSH below.
+
+async function watchStillStage(page: Page) {
+  // Keep SESSION on the same stage even when a forced miss can win.
   await page.addInitScript(() => {
     Math.random = () => 0.98;
   });
@@ -77,9 +76,6 @@ test("通常・練習・セッション・RUSHは専用一枚絵と曲を使い�
   page.on("request", (req) => {
     if (/stage-(?:drum|guitar|duo)\.mp4/.test(req.url())) loads.push(req.url());
   });
-  await page.goto("/");
-  await createSave(page);
-
   const stage = page.locator("main");
   const check = async (zone: string, music: string, art: RegExp) => {
     await expect(stage).toHaveAttribute("data-zone", zone);
@@ -87,62 +83,87 @@ test("通常・練習・セッション・RUSHは専用一枚絵と曲を使い�
     await expect(page.locator(".lcd")).toHaveCSS("background-image", art);
     await expect(page.locator("#backdrop video")).toHaveCount(0);
   };
-  for (const [count, art] of [
-    [31, "arcade"],
-    [151, "selection"],
-    [191, "ready"],
-  ] as const) {
-    await page.evaluate((g) => {
-      const state = JSON.parse(localStorage.getItem("melslot.v1")!);
-      state.debug.force = "common";
-      state.s.since = state.s.games = g;
-      state.s.cue = null;
-      state.s.lastClip = "";
-      localStorage.setItem("melslot.v1", JSON.stringify(state));
-    }, count);
-    await page.reload();
-    await page.click("#lowerPanel");
-    await check("normal", "normal", new RegExp("/" + art + "[.]jpg"));
-    await screenshot(page, info, art);
-    for (const k of "123") await page.keyboard.press(k);
-    await expect(page.locator("#games")).toHaveText(String(count + 1));
-  }
-  for (const [flag, zone, music, art] of [
-    ["prelude", "chance", "songDuo", /backstage[.]jpg/],
-    ["cz", "cz", "cz", /session[.]jpg/],
-    ["top", "at", "upper", /stage-(red|blue)[.]jpg/],
-  ] as const) {
-    await force(page, flag);
-    if (flag === "prelude") {
-      await expect(page.locator(".lcd>video")).toBeHidden();
-      await page.click("#lowerPanel");
-    }
-    if (flag !== "prelude") {
-      await forceNext(page, "miss");
-      await acceptAward(page);
-    } else await page.click(".lcd>video");
-    await check(zone, music, art);
-    if (flag !== "prelude") {
-      const winning = page.locator(
-        flag === "top"
-          ? "#awardArt[data-confirmed]"
-          : "#awardArt[data-kind=cz]",
+  return { stage, check, loads };
+}
+
+for (const [count, art, name] of [
+  [31, "arcade", "ゲームセンター"],
+  [151, "selection", "ふたりの選曲"],
+  [191, "ready", "最終フレーズ"],
+] as const) {
+  test(
+    name + "は通常曲と専用の一枚絵を使い、3DのMP4を読み込まない",
+    async ({ page }, info) => {
+      const { check, loads } = await watchStillStage(page);
+      await page.addInitScript(
+        (s) => {
+          localStorage.setItem(
+            "melslot.v1",
+            JSON.stringify({
+              s,
+              sound: false,
+              levels: {},
+              debug: { force: "common" },
+            }),
+          );
+        },
+        { ...initial(), since: count, games: count },
       );
-      for (const key of "123") {
-        await page.keyboard.press(key);
-        await expect(winning).toBeVisible();
-      }
-      await forceNext(page, flag === "top" ? "bell" : "miss");
+      await page.goto("/");
       await page.click("#lowerPanel");
+      await check("normal", "normal", new RegExp("/" + art + "[.]jpg"));
+      await screenshot(page, info, art);
+      for (const k of "123") await page.keyboard.press(k);
+      await expect(page.locator("#games")).toHaveText(String(count + 1));
+      expect(loads).toEqual([]);
+    },
+  );
+}
+
+for (const [flag, name, zone, music, art] of [
+  ["prelude", "楽曲チャレンジ", "chance", "songDuo", /backstage[.]jpg/],
+  ["cz", "セッション", "cz", "cz", /session[.]jpg/],
+  ["top", "上位RUSHとSTの物語", "at", "upper", /stage-(red|blue)[.]jpg/],
+] as const) {
+  test(
+    name + "は専用の一枚絵と曲を使い、3DのMP4を読み込まない",
+    async ({ page }, info) => {
+      const { stage, check, loads } = await watchStillStage(page);
+      await page.goto("/");
+      await force(page, flag);
+      if (flag === "prelude") {
+        await expect(page.locator(".lcd>video")).toBeHidden();
+        await page.click("#lowerPanel");
+      }
+      if (flag !== "prelude") {
+        await forceNext(page, "miss");
+        await acceptAward(page);
+      } else await page.click(".lcd>video");
       await check(zone, music, art);
-    }
-    await page.keyboard.press("1");
-    await expect(page.locator("#awardArt")).toBeHidden();
-    await screenshot(page, info, zone + "Still");
-    for (const k of "23") await page.keyboard.press(k);
-  }
-  await force(page, "hold");
-  await expect(stage).toHaveAttribute("data-zone", "at");
-  await expect(page.locator("#backdrop video")).toHaveCount(0);
-  expect(loads).toEqual([]);
-});
+      if (flag !== "prelude") {
+        const winning = page.locator(
+          flag === "top"
+            ? "#awardArt[data-confirmed]"
+            : "#awardArt[data-kind=cz]",
+        );
+        for (const key of "123") {
+          await page.keyboard.press(key);
+          await expect(winning).toBeVisible();
+        }
+        await forceNext(page, flag === "top" ? "bell" : "miss");
+        await page.click("#lowerPanel");
+        await check(zone, music, art);
+      }
+      await page.keyboard.press("1");
+      await expect(page.locator("#awardArt")).toBeHidden();
+      await screenshot(page, info, zone + "Still");
+      for (const k of "23") await page.keyboard.press(k);
+      if (flag === "top") {
+        await force(page, "hold");
+        await expect(stage).toHaveAttribute("data-zone", "at");
+        await expect(page.locator("#backdrop video")).toHaveCount(0);
+      }
+      expect(loads).toEqual([]);
+    },
+  );
+}

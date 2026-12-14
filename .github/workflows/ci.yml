@@ -20,7 +20,7 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -42,4 +42,4 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: >-
           npm run e2e -- --project=chrome --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-          --reporter=list --forbid-only --retries=0 --fail-on-flaky-tests
+          --workers=1 --reporter=list --forbid-only --retries=0 --fail-on-flaky-tests

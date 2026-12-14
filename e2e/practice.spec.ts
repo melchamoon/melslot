@@ -53,6 +53,8 @@ test.beforeEach(async ({ page }) => {
 test("予告中は通常画面を保ち、練習に入ると前半を残して後半を表示", async ({
   page,
 }) => {
+  // Keep the same playthrough across the 4th, 8th and 9th in-flight saves.
+  test.slow();
   const stage = page.locator("main");
   const rail = page.locator("#practiceRail");
   await play(page, "boost");
@@ -89,7 +91,7 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
   }
   await page.click("#lowerPanel");
   await page.keyboard.press("3");
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   for (const [i, color] of ["blue", "green", "red", ""].entries()) {
     await expect(rail.locator("span").nth(i)).toHaveAttribute(
       "data-color",
@@ -124,7 +126,7 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
     /前兆|[0-9]+\s*G/,
   );
   await page.keyboard.press("1");
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#count")).toHaveText("8 / 16 G");
   await secondHalf(page);
   await page.keyboard.press("2");
@@ -141,7 +143,7 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
   await expectMarks(page, 16);
   await expect(rail.locator('[data-color=""]')).toHaveCount(8);
   await page.keyboard.press("2");
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(rail.locator("span").first()).toHaveClass(/playing/);
   await expect(rail.locator(".playing")).toHaveAccessibleName(/9番.*練習中/);
   await expect(page.locator("#count")).toHaveText("9 / 16 G");
@@ -167,6 +169,8 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
 });
 
 test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({ page }) => {
+  // Both songs and all eight reloads must use the original retry result.
+  test.slow();
   await page.setViewportSize({ width: 320, height: 568 });
   await play(page, "retry16");
   const previous = page.locator("#practicePrevious");
@@ -187,7 +191,7 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
     }
     await finish(page);
     if (target === 16) {
-      await page.reload();
+      await page.reload({ waitUntil: "domcontentloaded" });
       await expect(page.locator("#failure strong")).toHaveText("練習継続！");
       await expect(page.locator("#practiceResult")).toBeHidden();
       await secondHalf(page);
@@ -203,12 +207,12 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
     await page.click("#lowerPanel");
     await checkpoint(page, target);
     await page.keyboard.press("3");
-    await page.reload();
+    await page.reload({ waitUntil: "domcontentloaded" });
     await checkpoint(page, target);
     await page.keyboard.press("1");
     await page.keyboard.press("2");
     await checkpoint(page, target);
-    await page.reload();
+    await page.reload({ waitUntil: "domcontentloaded" });
     await checkpoint(page, target);
     await page.click("#lowerPanel");
     await expect(page.locator("main")).toHaveAttribute("data-music", "songDuo");
@@ -218,8 +222,9 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
     await expect(page.locator(".spinning")).toHaveCount(3);
     if (target === 8) await expect(previous).toBeHidden();
     else {
-      await page.reload();
+      await page.reload({ waitUntil: "domcontentloaded" });
       await secondHalf(page);
+      await page.evaluate(() => document.fonts.ready);
       await expect(previous.locator('[data-color="red"]')).toHaveCount(7);
       await expect(
         page.locator('#practiceRail [data-color="red"]'),
@@ -252,7 +257,7 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
     await expect(page.locator("#count")).toHaveText("3 / 3 G");
     if (target === 8) await expect(previous).toBeHidden();
     else await secondHalf(page);
-    await page.reload();
+    await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.locator("#suspense")).toHaveText("最後の一音は…!?");
     await expect(page.locator("#suspense")).toBeVisible();
   }

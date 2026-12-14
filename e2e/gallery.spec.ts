@@ -80,13 +80,14 @@ test("回転中に演出図鑑や楽曲を開いても停止位置を保持", as
   await expect(page.locator("#games")).toHaveText("1");
 });
 
-test("自然抽選の青7は上位ATのときだけプレミアライブを再生し、図鑑に記録する", async ({
-  page,
-}) => {
-  await page.goto("/");
-  for (const upper of [false, true]) {
+for (const upper of [false, true]) {
+  const tier = upper ? "上位ライブRUSH" : "通常のライブRUSH";
+  test(`${tier}で自然抽選の青7に当選し、対応する映像だけ再生・図鑑に記録する`, async ({
+    page,
+  }) => {
     const clip = upper ? "premium" : "blue";
     const other = upper ? "blue" : "premium";
+    await page.goto("/");
     await page.evaluate((s) => {
       localStorage.setItem(
         "melslot.v1",
@@ -121,5 +122,5 @@ test("自然抽選の青7は上位ATのときだけプレミアライブを再�
       upper ? "通常のライブRUSHで青7に当選" : "上位ライブRUSHで青7に当選",
     );
     await page.keyboard.press("Escape");
-  }
-});
+  });
+}

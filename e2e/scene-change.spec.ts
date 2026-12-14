@@ -157,13 +157,13 @@ test("練習の寄り絵とタイトルは一度だけ。再開後と8G通過に
   await expect(page.locator(".scene-cut")).toHaveCount(0);
 });
 
-test("CZ・ATの煽り中は前の場所と履歴を維持し、次レバーで当選を開く", async ({
-  page,
-}) => {
-  for (const [flag, clip] of [
-    ["cz", "session"],
-    ["at", "live"],
-  ]) {
+for (const [flag, clip, stage] of [
+  ["cz", "session", "セッション"],
+  ["at", "live", "プロローグ"],
+] as const) {
+  test(`${stage}の煽り中は前の場所と履歴を維持し、次レバーで当選を開く`, async ({
+    page,
+  }) => {
     await fromGame(page, 2, flag);
     await finishSpin(page);
     const video = page.locator(".lcd > video");
@@ -210,9 +210,7 @@ test("CZ・ATの煽り中は前の場所と履歴を維持し、次レバーで�
       clip,
     );
     await expect(page.locator(".spinning")).toHaveCount(3);
-    await expect(page.locator("#stage")).toContainText(
-      flag === "at" ? "プロローグ" : "セッション",
-    );
+    await expect(page.locator("#stage")).toContainText(stage);
     await expect(page.locator("#at")).toHaveText(flag === "at" ? "1" : "0");
     await expect(page.locator(".scene-cut,.light-guide")).toHaveCount(0);
     await page.click("#menu");
@@ -220,10 +218,8 @@ test("CZ・ATの煽り中は前の場所と履歴を維持し、次レバーで�
     await page.click("#story");
     await page.click("#theater");
     await expect(entry).toBeEnabled();
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
-  }
-});
+  });
+}
 
 test("貸出と再読込を挟んでも当選を先取りせず、逆回転から同じ抽選に復帰する", async ({
   page,

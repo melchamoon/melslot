@@ -16,6 +16,76 @@ async function setup(page: Page, key: string) {
   await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
 }
 
+// Record the landing and first live frame in the page. On a busy runner,
+// separate assertions can span the unlock and the later film entrance.
+function observeReveal() {
+  const frame = document.querySelector<HTMLElement>(".frame")!;
+  const trace = {
+    tone: "",
+    glow: "",
+    exposed: [] as string[],
+    spinningAtLanding: -1,
+    elapsed: 0,
+    picture: false,
+    overlays: -1,
+  };
+  // The game clock starts inside the click handler, before drawing the
+  // guide and reel strips. A mutation callback runs after all that work.
+  let start: number | undefined;
+  document.getElementById("lowerPanel")!.addEventListener(
+    "click",
+    () => {
+      start = performance.now();
+    },
+    { capture: true, once: true },
+  );
+  let plate: HTMLElement | null = null;
+  const observer = new MutationObserver(() => {
+    if (start === undefined) return;
+    const guide = document.querySelector<HTMLElement>(".light-guide");
+    const phase = frame.dataset.reveal;
+    if (!plate && guide && phase === "align") {
+      plate = guide;
+      trace.tone = guide.dataset.tone ?? "";
+    }
+    if (!plate) return;
+    const spinning = document.querySelectorAll(".spinning").length;
+    if (
+      trace.spinningAtLanding === -1 &&
+      phase === "session" &&
+      guide === plate &&
+      document.querySelectorAll("#reels .hit-lit").length === 3
+    ) {
+      trace.glow = frame.dataset.glow ?? "";
+      trace.spinningAtLanding = spinning;
+      for (const el of document.querySelectorAll(
+        "#stage,#count,#suspense,#awardArt",
+      )) {
+        const rect = el.getBoundingClientRect();
+        if (
+          rect.width &&
+          rect.height &&
+          getComputedStyle(el).visibility === "visible"
+        )
+          trace.exposed.push(el.id);
+      }
+    }
+    if (spinning !== 3) return;
+    observer.disconnect();
+    trace.elapsed = performance.now() - start;
+    trace.picture = !!document.querySelector("#awardArt:not([hidden])");
+    trace.overlays = document.querySelectorAll(
+      "#awardArt>video,.light-guide",
+    ).length;
+  });
+  observer.observe(document.querySelector("main")!, {
+    subtree: true,
+    attributes: true,
+    childList: true,
+  });
+  return trace;
+}
+
 for (const [flag, tone, title] of [
   ["cz", "cyan", "セッション"],
   ["blue", "rainbow", "BLUE BONUS"],
@@ -37,61 +107,25 @@ for (const [flag, tone, title] of [
       await expect(page.locator("#suspense")).toBeVisible();
       await page.reload();
       await expect(page.locator("#awardArt")).toBeHidden();
-      await page.evaluate(() => {
-        let start = 0;
-        let plate: Element | null = null;
-        let landed = false;
-        const observer = new MutationObserver(() => {
-          const guide = document.querySelector(".light-guide");
-          if (
-            !start &&
-            guide &&
-            document.querySelector('.frame[data-reveal="align"]')
-          ) {
-            start = performance.now();
-            plate = guide;
-          }
-          if (
-            guide &&
-            guide === plate &&
-            document.querySelector('.frame[data-reveal="session"]') &&
-            document.querySelectorAll("#reels .hit-lit").length === 3
-          )
-            landed = true;
-          if (!start || document.querySelectorAll(".spinning").length !== 3)
-            return;
-          observer.disconnect();
-          const picture = document.querySelector("#awardArt:not([hidden])");
-          if (landed && picture && !guide)
-            document.body.dataset.plateSync = String(performance.now() - start);
-        });
-        observer.observe(document.querySelector("main")!, {
-          subtree: true,
-          attributes: true,
-          childList: true,
-        });
-      });
+      const reveal = await page.evaluateHandle(observeReveal);
       await page.click("#lowerPanel");
-      await expect(page.locator(".light-guide")).toHaveAttribute(
-        "data-tone",
-        tone,
-      );
-      await expect(page.locator(".frame")).toHaveAttribute("data-glow", tone);
-      await expect(page.locator("#stage")).toBeHidden();
-      await expect(page.locator("#count")).toBeHidden();
-      await expect(page.locator("#suspense")).toBeHidden();
-      await expect(page.locator("#awardArt")).toBeHidden();
-      await expect(page.locator(".spinning")).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 6500 });
-      const delay = await page.evaluate(() =>
-        Number(document.body.dataset.plateSync),
-      );
+      const trace = await reveal.jsonValue();
+      await reveal.dispose();
+      expect(trace).toMatchObject({
+        tone,
+        glow: tone,
+        exposed: [],
+        spinningAtLanding: 0,
+        picture: true,
+        overlays: 0,
+      });
       const expected = flag === "blue" ? bonusUnlock : flowerUnlock;
-      expect(delay).toBeGreaterThanOrEqual(expected - 100);
-      expect(delay).toBeLessThan(expected + 1000);
+      expect(trace.elapsed).toBeGreaterThanOrEqual(expected - 100);
+      expect(trace.elapsed).toBeLessThan(expected + 1000);
       await expect(page.locator("#awardArt b")).toHaveText(title);
       await expect(page.locator("#awardArt>img")).toBeVisible();
-      await expect(page.locator("#awardArt>video,.light-guide")).toHaveCount(0);
+      await expect(page.locator(".light-guide")).toHaveCount(0);
       if (flag === "blue") await expect(page.locator("#attack")).toBeVisible();
       await page.screenshot({
         path: "test-results/" + info.project.name + "/win-" + flag + ".png",

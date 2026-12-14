@@ -77,12 +77,14 @@ test("青7の7音は本回転中に押し分けられ、途中の再読込で未
     coins: 509,
   });
 });
-test("残りのPUSHは停止ボタン・リール・数字キーで一括受取し、次の当選役を保つ", async ({
-  page,
-}) => {
-  for (const input of ["button", "reel", "key"]) {
-    await page.goto("/");
-    await page.evaluate(() => localStorage.clear());
+for (const [input, label] of [
+  ["button", "停止ボタン"],
+  ["reel", "リール"],
+  ["key", "数字キー"],
+] as const) {
+  test(`残りのPUSHは${label}で一括受取し、次の当選役を保つ`, async ({
+    page,
+  }) => {
     await settle(page, "blue");
     await begin(page);
     await page.click("#attack");
@@ -111,8 +113,8 @@ test("残りのPUSHは停止ボタン・リール・数字キーで一括受取�
       pay: 15,
       coins: 509,
     });
-  }
-});
+  });
+}
 
 test("直行Wは虹色の光とセッション柄揃いの後に200枚で始まり、オートでそのまま払い出す", async ({
   page,

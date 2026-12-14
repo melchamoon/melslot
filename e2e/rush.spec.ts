@@ -1,10 +1,14 @@
-import { acceptAward } from "./award-controls.ts";
+import { acceptAward, finishReveal } from "./award-controls.ts";
+import { judgeLanding } from "./reveal-times.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("初回STのストーリー中に残りG数と昇格をリロード後も維持", async ({
   page,
 }, testInfo) => {
+  const epoch = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60_000);
   await page.goto("/");
 
   const step = async (flag: string) => {
@@ -29,6 +33,7 @@ test("初回STのストーリー中に残りG数と昇格をリロード後も�
     "align",
   );
   await expect(page.locator(".light-guide[data-tone=silver]")).toBeVisible();
+  await finishReveal(page, "paused");
   await expect(page.locator("#stStory")).toHaveAttribute("data-step", "1");
   await expect(page.locator("#hold")).toHaveCount(0);
   await expect(page.locator('#skills [data-level="2"]')).toHaveCount(1);
@@ -58,7 +63,7 @@ test("初回STのストーリー中に残りG数と昇格をリロード後も�
     path: "test-results/" + testInfo.project.name + "/hold-up.png",
   });
   await step("miss");
-  await acceptAward(page);
+  await acceptAward(page, "paused");
   const card = page.locator("#awardArt[data-confirmed][data-kind=judge]");
   await expect(card).toBeVisible();
   await expect(card.locator(":scope > div")).toHaveText("ボーナス確定");
@@ -77,6 +82,11 @@ test("初回STのストーリー中に残りG数と昇格をリロード後も�
     "LIVE JUDGE",
   );
   await page.click("#lowerPanel");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "align",
+  );
+  await page.clock.runFor(judgeLanding.double);
   await expect(
     page.locator("#judgeView[data-step=seven] .judge-title"),
   ).toHaveText("W BONUS");

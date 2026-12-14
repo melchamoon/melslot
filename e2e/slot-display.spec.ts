@@ -40,73 +40,83 @@ test("通常時はリズム記録の設定・成立役を問わず第3停止ま�
   }
 });
 
-test("押し順と各ステージの進捗を保ち、回転中の液晶には譜面と判定を描かない", async ({
-  page,
-}) => {
-  await page.goto("/");
-  for (const flag of [
-    "miss",
-    "boost",
-    "practice8",
-    "songDrum",
-    "cz",
-    "at",
-    "hold",
-    "bonus",
-  ] as const) {
-    const state = initial();
-    state.moviesMode = "off";
-    start(state, flag, () => 0.9);
-    for (const i of [0, 1, 2]) stop(state, i);
-    // The entry card covers the first turn. Check the session itself on the second.
-    if (flag === "cz") {
-      start(state, "miss", () => 0.9);
+for (const [flag, stage] of [
+  ["miss", "通常時"],
+  ["boost", "楽屋予告2G目"],
+  ["practice8", "ドラム練習"],
+  ["songDrum", "ドラムの課題曲"],
+  ["cz", "セッション"],
+  ["at", "プロローグBONUS"],
+  ["hold", "初回STのストーリー"],
+  ["bonus", "赤7シングルのBIG BONUS"],
+] as const) {
+  test(
+    stage + "の回転中を復元し、譜面や判定を出さずに押し順どおり3停止で15枚",
+    async ({ page }) => {
+      const state = initial();
+      state.moviesMode = "off";
+      start(state, flag, () => 0.9);
       for (const i of [0, 1, 2]) stop(state, i);
-    }
-    start(state, "bell", () => 0.7);
-    const order = state.spin!.nav ?? [0, 1, 2];
-    await page.evaluate((s) => {
-      localStorage.setItem(
-        "melslot.v1",
-        JSON.stringify({ s, sound: false, levels: {} }),
-      );
-    }, state);
-    await page.reload();
-    await expect(page.locator(".stops button:enabled")).toHaveCount(3);
-    if (state.spin?.nav) {
-      for (const [i, reel] of order.entries())
-        await expect(page.locator(".stops button").nth(reel)).toHaveAttribute(
-          "data-nav",
-          String(i + 1),
+      // The entry card covers the first turn. Check the session itself on the second.
+      if (flag === "cz") {
+        start(state, "miss", () => 0.9);
+        for (const i of [0, 1, 2]) stop(state, i);
+      }
+
+      start(state, "bell", () => 0.7);
+      expect(state.spin).toMatchObject({ role: "bell", stopped: [] });
+      if (flag === "at" || flag === "bonus")
+        expect(state.spin!.nav).toHaveLength(3);
+      const order = state.spin!.nav ?? [0, 1, 2];
+      // Seed the isolated page before its first and only navigation.
+      await page.addInitScript((s) => {
+        if (!localStorage.getItem("melslot.v1"))
+          localStorage.setItem(
+            "melslot.v1",
+            JSON.stringify({ s, sound: false, levels: {} }),
+          );
+      }, state);
+      await page.goto("/");
+      await expect(page.locator(".stops button:enabled")).toHaveCount(3);
+      if (state.spin?.nav) {
+        for (const [i, reel] of order.entries())
+          await expect(page.locator(".stops button").nth(reel)).toHaveAttribute(
+            "data-nav",
+            String(i + 1),
+          );
+      }
+      if (flag === "boost") {
+        await expect(page.locator("#boost")).toHaveCount(0);
+        await expect(page.locator(".lyric")).toBeVisible();
+        await expect(page.locator("main")).not.toHaveAttribute(
+          "data-location",
+          "green-room",
         );
-    }
-    if (flag === "boost") {
-      await expect(page.locator("#boost")).toHaveCount(0);
-      await expect(page.locator(".lyric")).toBeVisible();
-      await expect(page.locator("main")).not.toHaveAttribute(
-        "data-location",
-        "green-room",
-      );
-    }
-    if (flag === "practice8")
-      await expect(page.locator("#practiceRail")).toBeVisible();
-    if (flag === "cz") {
-      await expect(page.locator("#phrase")).toHaveCount(0);
-      await expect(page.locator("#count")).toHaveText("残り 7 G");
-    }
-    if (flag === "hold") {
-      await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
-      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
-      await expect(page.locator(".st-steps, .st-progress")).toHaveCount(0);
-      await expect(page.locator("#hold")).toHaveCount(0);
-    }
-    if (flag === "songDrum")
-      await expect(page.locator("#songSteps")).toBeVisible();
-    await noJudgement(page);
-    for (const reel of order) {
-      await page.keyboard.press(String(reel + 1));
+      }
+      if (flag === "practice8")
+        await expect(page.locator("#practiceRail")).toBeVisible();
+      if (flag === "cz") {
+        await expect(page.locator("#phrase")).toHaveCount(0);
+        await expect(page.locator("#count")).toHaveText("残り 7 G");
+      }
+      if (flag === "hold") {
+        await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
+        await expect(page.locator(".lcd")).toHaveAttribute(
+          "data-st-level",
+          "1",
+        );
+        await expect(page.locator(".st-steps, .st-progress")).toHaveCount(0);
+        await expect(page.locator("#hold")).toHaveCount(0);
+      }
+      if (flag === "songDrum")
+        await expect(page.locator("#songSteps")).toBeVisible();
       await noJudgement(page);
-    }
-    await expect(page.locator("#pay")).toHaveText("15");
-  }
-});
+      for (const [i, reel] of order.entries()) {
+        await page.keyboard.press(String(reel + 1));
+        await expect(page.locator(".stops button:enabled")).toHaveCount(2 - i);
+        await noJudgement(page);
+      }
+      await expect(page.locator("#pay")).toHaveText("15");
+    },
+  );
+}

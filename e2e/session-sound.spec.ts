@@ -205,6 +205,15 @@ test("ミュート・効果音ゼロを解除しても入賞音をあとから�
   await count(page, 1);
 });
 
+// Attach the probe before the first navigation. The six-game stories
+// still reload and decode the bank at all four restore points.
+const storyTest = test.extend({
+  page: async ({ page }, use) => {
+    await observeTakes(page);
+    await use(page);
+  },
+});
+
 for (const [phase, levels] of [
   ["intro", [1, 1]],
   ["main", [1, 2, 2]],
@@ -213,14 +222,16 @@ for (const [phase, levels] of [
   ["main", [1, 2, 3, 4, 5, 5]],
   ["st", [1, 2, 3, 4, 5, 5]],
 ] as const) {
-  test(
+  storyTest(
     phase +
       "のST" +
       levels.length +
       "Gで各色1音、判定Gは決着音のみ。実入賞と復帰を区別する",
     async ({ page }) => {
-      await observeTakes(page);
-      await page.reload();
+      storyTest.slow(
+        levels.length === 6,
+        "6Gは3G目・虹・判定・精算後の4回を復元し、毎回全SEのデコードを確認する",
+      );
       await readyTakes(page);
       const accents = async () =>
         (await playLog(page))

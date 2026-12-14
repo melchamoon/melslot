@@ -28,9 +28,9 @@ const spin = async (page: Page, role: string) => {
 };
 test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ", async ({
   page,
-  browserName,
 }, info) => {
-  test.slow(browserName === "webkit", "12Gの実操作と2度の再読込を含む");
+  // Keep all 12 games and both reloads in the same playthrough.
+  test.slow();
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
@@ -70,7 +70,9 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await expect(page.locator("#count")).toHaveText("残り 7 G");
   await expect(page.locator("#event")).toHaveText(/延長！\s*＋[0-9]+枚！/);
   await expect(page.locator("#event")).not.toContainText(/[0-9]+\s*G/);
-  await page.waitForTimeout(425);
+  await expect(
+    page.locator("#driveScore[data-extended] .drive-tag"),
+  ).toHaveText("延長！");
   await shot(page, info, "dual");
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
@@ -97,8 +99,6 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
     await expect(page.locator("#segments i.clear")).toHaveCount(lamp);
   }
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
-  await page.waitForTimeout(420);
-  await shot(page, info, "dualend");
   const state = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
   const saved = await state();
@@ -107,6 +107,10 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   expect(saved.games).toBe(11);
   expect(saved.legend.gains).toBe(9);
   expect(saved.left).toBeGreaterThanOrEqual(1300);
+  await expect(
+    page.locator("#driveScore[data-phase=finish] .drive-figure"),
+  ).toHaveText(saved.left.toLocaleString("ja-JP"));
+  await shot(page, info, "dualend");
   await page.reload();
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await forceNext(page, "bell");

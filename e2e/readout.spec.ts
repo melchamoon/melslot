@@ -10,13 +10,25 @@ function play(s: GameState, flag: Flag) {
   for (const index of s.spin!.nav ?? [0, 1, 2]) stop(s, index);
 }
 
+function saveGame(s: GameState) {
+  localStorage.setItem(
+    "melslot.v1",
+    JSON.stringify({ s, levels: {}, sound: false }),
+  );
+}
+
+// Independent layouts need just one navigation. Dispose the seed after
+// opening so a later reload would read the game's own progress.
+async function openSaved(page: Page, state: GameState) {
+  const seed = await page.addInitScript(saveGame, state);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await seed.dispose();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator("#stage")).not.toBeEmpty();
+}
+
 async function load(page: Page, state: GameState) {
-  await page.evaluate((s) => {
-    localStorage.setItem(
-      "melslot.v1",
-      JSON.stringify({ s, levels: {}, sound: false }),
-    );
-  }, state);
+  await page.evaluate(saveGame, state);
   await page.reload();
   await expect(page.locator("#stage")).not.toBeEmpty();
 }
@@ -158,21 +170,20 @@ async function expectPointLabel(meter: Locator, value: number) {
   expect(duplicate).toBe(false);
 }
 
-test("STとボーナスは連数を出さず、ゲージの現在値だけを満タンでMAXに切り替える", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const lcd = page.locator(".lcd");
-  const meter = page.getByRole("meter", { name: "ライブポイント" });
-  for (const [part, points] of [
-    ["intro", 0],
-    ["main", 250],
-    ["st", 995],
-    ["main", 1000],
-    ["bonus", 100],
-    ["at", 1000],
-    ["bonus", 1250], // An older save may contain points over the meter's cap.
-  ] as const) {
+for (const [part, points] of [
+  ["intro", 0],
+  ["main", 250],
+  ["st", 995],
+  ["main", 1000],
+  ["bonus", 100],
+  ["at", 1000],
+  ["bonus", 1250], // An older save may contain points over the meter's cap.
+] as const) {
+  test(`連数を出さず、ゲージの現在値だけを満タンでMAXに切り替える（${part}・${points}pt）`, async ({
+    page,
+  }) => {
+    const lcd = page.locator(".lcd");
+    const meter = page.getByRole("meter", { name: "ライブポイント" });
     const s = initial();
     s.moviesMode = "off";
     const bonus = part === "at" || part === "bonus";
@@ -187,7 +198,7 @@ test("STとボーナスは連数を出さず、ゲージの現在値だけを満
     s.points = points;
     s.chain = 27;
     start(s, bonus ? "bell" : "cherry", () => 0.93);
-    await load(page, s);
+    await openSaved(page, s);
     await expect(lcd.locator(".mini")).toHaveCount(0);
     expect(await lcd.innerText()).not.toContain("27連");
     const value = Math.min(1000, points);
@@ -224,8 +235,8 @@ test("STとボーナスは連数を出さず、ゲージの現在値だけを満
       );
       expect(saved).toMatchObject({ chain: 27, points });
     }
-  }
-});
+  });
+}
 
 test("Wの払い出しと青7の上乗せ中に満タン表示をナビに重ねない", async ({
   page,
@@ -279,22 +290,21 @@ async function pinLampEntrance(page: Page) {
   expect(count).toEqual(16);
 }
 
-test("場所とG数を液晶上部に保ち、練習・セッション・ST・開封の表示や顔と重ねない", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
-  for (const flag of [
-    "boost",
-    "practice8",
-    "songGuitar",
-    "high",
-    "hold",
-    "at",
-    "bonus",
-    "episode",
-    "legend",
-  ] as const) {
+for (const flag of [
+  "boost",
+  "practice8",
+  "songGuitar",
+  "high",
+  "hold",
+  "at",
+  "bonus",
+  "episode",
+  "legend",
+] as const) {
+  test(`場所とG数を液晶上部に保ち、表示や顔と重ねない（${flag}）`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     const s = initial();
     s.moviesMode = "off";
     if (flag === "boost") {
@@ -318,7 +328,7 @@ test("場所とG数を液晶上部に保ち、練習・セッション・ST・�
         play(s, "bell");
       } else start(s, flag === "hold" ? "replay" : "melon", () => 0.92);
     }
-    await load(page, s);
+    await openSaved(page, s);
     if (flag === "boost")
       await expect(page.locator("#stage")).toHaveText("楽屋");
     if (flag === "at") {
@@ -365,8 +375,9 @@ test("場所とG数を液晶上部に保ち、練習・セッション・ST・�
         flag + " " + width,
       ).toEqual([]);
     }
-  }
-});
+  });
+}
+
 test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビへ切り替わる", async ({
   page,
 }) => {
