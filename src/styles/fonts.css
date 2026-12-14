@@ -17,6 +17,28 @@
   src: url(/fonts/dseg7.woff2);
   font-display: swap;
   font-weight: 400 1000;
+}
+/* Every face stands upright. A slanted request reuses the upright file, so
+   the browser never leans a glyph past the centre of its badge or window. */
+@font-face {
+  font-family: RocknRoll;
+  src: url(/fonts/rocknroll.woff2);
+  font-display: swap;
+  font-weight: 400 1000;
+  font-style: italic;
+}
+@font-face {
+  font-family: "Melslot Sign";
+  src: url(/fonts/sign.woff2);
+  font-display: swap;
+  font-weight: 400 1000;
+  font-style: italic;
+}
+@font-face {
+  font-family: Seg7;
+  src: url(/fonts/dseg7.woff2);
+  font-display: swap;
+  font-weight: 400 1000;
   font-style: italic;
 }
 :root {

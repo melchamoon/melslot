@@ -226,6 +226,7 @@ main[data-calm] #practiceResult:not([hidden]) {
   box-shadow: inset 0 -0.3cqw #547596;
 }
 #songSteps span {
+  font-family: var(--font-caption);
   overflow: hidden;
   white-space: nowrap;
   flex: none;

@@ -144,6 +144,7 @@
   color: transparent;
 }
 .judge-cue {
+  font-family: var(--font-caption);
   padding-inline: 5.3cqw;
   font-size: 4.48cqw;
   font-weight: 1000;

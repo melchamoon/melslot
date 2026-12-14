@@ -72,6 +72,7 @@ main.legend .lcd:has(> #driveScore) #event {
   pointer-events: none;
 }
 #drive small {
+  font-family: var(--font-caption);
   color: #ffebc0;
   font-weight: 800;
   font-size: 2.75cqw;

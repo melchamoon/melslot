@@ -4,6 +4,7 @@ import type { GameState, Gift, SceneHold, Spin } from "./engine/types.ts";
 import { rewardStep } from "./reward-steps.ts";
 import "./styles/point-gain.css";
 import { symbolSource } from "./symbols.ts";
+import { letterMark } from "./letter-marks.ts";
 
 export function lampImage(part: number) {
   const image = new Image();
@@ -52,7 +53,7 @@ function giftNote({ tone, reward }: Gift, i: number) {
     note.setAttribute("aria-label", "1,000ポイント達成");
   } else if (reward.kind === "double") {
     note.dataset.reward = "double";
-    note.textContent = "W";
+    note.append(letterMark("W"));
     note.setAttribute("aria-label", "次回ダブル以上");
   } else {
     const { part, level } = reward;

@@ -70,6 +70,7 @@
   box-shadow: inset 0 -2.5cqw 5cqw -1.6cqw var(--pulse);
 }
 #stStory > b {
+  font-family: var(--font-caption);
   position: absolute;
   z-index: 1;
   inset: 1.23cqw 0 auto;
@@ -136,6 +137,7 @@
   display: none;
 }
 #stStory .st-win {
+  font-family: var(--font-caption);
   position: absolute;
   inset: 2.2cqw auto auto 1.6cqw;
   font-size: 3.36cqw;

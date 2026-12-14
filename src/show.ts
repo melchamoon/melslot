@@ -3,6 +3,7 @@ import type { GameState } from "./engine/types.ts";
 import { showTicket } from "./stamp-ticket.ts";
 import { showDrive } from "./drive.ts";
 import { showGifts, lampImage } from "./gift-view.ts";
+import { letterMark } from "./letter-marks.ts";
 import { pointMeter } from "./point-gain.ts";
 import { gameZone } from "./engine/zone.ts";
 import { playSample, stopSample } from "./audio.ts";
@@ -30,6 +31,7 @@ const valueLabel = element("b", meter);
 for (let i = 0; i < 4; i++) {
   lamps[i].replaceChildren(lampImage(i));
 }
+lamps[4].replaceChildren(letterMark("W"));
 function showRush(s: GameState, settled: GameState, judge: boolean) {
   const active = !s.legend && ["rush", "bonus"].includes(s.mode);
   const collecting =

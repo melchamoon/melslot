@@ -34,6 +34,7 @@
   display: none;
 }
 #recap.failed #tourLine {
+  font-family: var(--font-caption);
   font-size: 3.45cqw;
   padding: 1cqw 3cqw;
   background: #111038c4;

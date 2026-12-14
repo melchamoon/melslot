@@ -5,7 +5,7 @@ Copyright (c) 2017, keshikan (http://www.keshikan.net), with Reserved Font Name 
 
 dela.woff2, rocknroll.woff2 and sign.woff2 are subsets of Dela Gothic One,
 RocknRoll One and Russo One. sign.woff2 is renamed "Melslot Sign" because
-"Russo" is a Reserved Font Name. dseg7.woff2 is DSEG7 Classic Bold Italic
+"Russo" is a Reserved Font Name. dseg7.woff2 is DSEG7 Classic Bold
 from DSEG v0.46, unmodified.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

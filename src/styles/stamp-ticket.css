@@ -86,6 +86,7 @@
   gap: 0.53cqw;
 }
 #stamp small {
+  font-family: var(--font-caption);
   border-radius: 0.48cqw;
   padding: 0.34cqw 1.27cqw;
   color: #ffedc7;

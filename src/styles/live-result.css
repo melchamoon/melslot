@@ -190,6 +190,7 @@
   border-left: 0.25cqw solid #ffffff61;
 }
 #recap:not(.failed) #tourLine {
+  font-family: var(--font-caption);
   bottom: 2.6cqw;
   font-size: 3.9cqw;
   font-weight: 800;
