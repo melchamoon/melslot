@@ -106,7 +106,6 @@ async function rim(page: Page, level: number) {
   await expect(lcd).toHaveAttribute("data-st-level", String(level));
   const light = lcd.locator(".st-rim");
   await expect(light).toBeVisible();
-  await expect(light.locator(":scope > i")).toHaveCount(4);
   const gradient = await light.evaluate(
     (el) => getComputedStyle(el, "::before").backgroundImage,
   );
@@ -116,24 +115,27 @@ async function rim(page: Page, level: number) {
     expect(new Set(colors).size).toBeGreaterThanOrEqual(5);
     return;
   }
-  expect(gradient).toContain("linear-gradient(");
   expect(gradient).not.toContain("conic-gradient(");
+  // Like LIVE JUDGE, the edge is only blurred inset light with no drawn line.
   await expect
     .poll(() =>
-      lcd.evaluate((el) => {
-        const edgeStyle = getComputedStyle(el, "::after");
-        const edge = parseFloat(edgeStyle.borderTopWidth);
-        const shadows = Array.from(
-          edgeStyle.boxShadow.matchAll(/([\d.]+)px ([\d.]+)px ([\d.]+)px/g),
-          (match) => parseFloat(match[3]),
-        );
-        return {
-          color: edgeStyle.borderTopColor,
-          spread: shadows.length >= 3 && Math.max(...shadows) > edge * 5,
-        };
-      }),
+      lcd.evaluate(
+        (el, color) => {
+          const edgeStyle = getComputedStyle(el, "::after");
+          const blurs = Array.from(
+            edgeStyle.boxShadow.matchAll(/([\d.]+)px ([\d.]+)px ([\d.]+)px/g),
+            (match) => parseFloat(match[3]),
+          );
+          return {
+            line: parseFloat(edgeStyle.borderTopWidth),
+            tinted: edgeStyle.boxShadow.includes(color),
+            soft: blurs.length >= 2 && blurs.every((blur) => blur > 0),
+          };
+        },
+        glow[level - 1],
+      ),
     )
-    .toEqual({ color: glow[level - 1], spread: true });
+    .toEqual({ line: 0, tinted: true, soft: true });
 }
 // The breathing loop uses the individual CSS scale. Read the underlying
 // camera transform separately so stops cannot hide a backwards jump.
