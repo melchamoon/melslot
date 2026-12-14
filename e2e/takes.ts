@@ -11,7 +11,14 @@ export const expectedGain = (key: Cue) => sampleInputs[key][1] / 100;
 // Several effects are 4, 6, 7 or 10 seconds of stereo PCM. Duration, encoded
 // size and gain cannot distinguish them. Pick a discriminating word from
 // the checked-in bank once per worker. No source WAVs or private paths.
-type Catalog = Record<number, { at: number; keys: Record<number, Cue> }>;
+// Identical clips (the green-room chime and the normal cut) share a word.
+// The bank decodes them in its record order, so name them by call order.
+type Catalog = Record<number, { at: number; keys: Record<number, Cue[]> }>;
+const same = (a: DataView, b: DataView) =>
+  a.byteLength === b.byteLength &&
+  new Uint8Array(a.buffer, a.byteOffset, a.byteLength).every(
+    (v, i) => v === b.getUint8(i),
+  );
 async function catalog() {
   const raw = await readFile("assets/cabinet.sfx");
   const bank = await readBank(
@@ -31,11 +38,17 @@ async function catalog() {
   }
   const result: Catalog = {};
   for (const [size, group] of groups) {
+    const clips: [Cue[], DataView][] = [];
+    for (const [key, buffer] of group) {
+      const twin = clips.find(([, other]) => same(buffer, other));
+      if (twin) twin[0].push(key);
+      else clips.push([[key], buffer]);
+    }
     let at = 44;
     for (; at + 4 <= size; at += 4) {
-      const keys: Record<number, Cue> = {};
-      for (const [key, buffer] of group) keys[buffer.getUint32(at)] = key;
-      if (Object.keys(keys).length === group.length) {
+      const keys: Record<number, Cue[]> = {};
+      for (const [names, buffer] of clips) keys[buffer.getUint32(at)] = names;
+      if (Object.keys(keys).length === clips.length) {
         result[size] = { at, keys };
         break;
       }
@@ -84,11 +97,15 @@ function observe(signatures: Catalog) {
     played: [],
     muted: true,
   });
+  const calls = new Map<Cue[], number>();
   const decoder = OfflineAudioContext.prototype;
   decoder.decodeAudioData = new Proxy(Reflect.get(decoder, "decodeAudioData"), {
     apply(fn, ctx: OfflineAudioContext, args: [ArrayBuffer]) {
       const profile = signatures[args[0].byteLength];
-      const key = profile?.keys[new DataView(args[0]).getUint32(profile.at)];
+      const names = profile?.keys[new DataView(args[0]).getUint32(profile.at)];
+      const n = names ? (calls.get(names) ?? 0) : 0;
+      if (names) calls.set(names, n + 1);
+      const key = names?.[Math.min(n, names.length - 1)];
       const decoded: Promise<AudioBuffer> = Reflect.apply(fn, ctx, args);
       if (!key) return decoded;
       return decoded.then((b) => {

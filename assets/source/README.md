@@ -31,47 +31,48 @@ DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」�
 
 ## 効果音 27 点
 
-`assets/source/se/` のうち 23 点を `assets/cabinet.sfx` に収めます。
-旧確定音と未採用の 3 点はパックへ収録せず、そのまま保管します。
+`assets/source/se/` のうち 22 点を `assets/cabinet.sfx` の 23 音に収めます。
+`green-room-entry.mp3` は楽屋移行と ST の通常カットの 2 音に、それぞれ収録します。
+旧確定音と未採用の 4 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
 
 ### PSV08
 
-| 現在のファイル名  | 元のファイル名                    | 用途                 |
-| ----------------- | --------------------------------- | -------------------- |
-| `build-up.wav`    | `PSV08_001_上昇音.wav`            | ST 決着・DUAL 上乗せ |
-| `suspense.wav`    | `PSV08_002_煽り音.wav`            | 未採用（保管）       |
-| `impact.wav`      | `PSV08_003_激熱インパクト.wav`    | ST の虹・通常カット  |
-| `hot-cut.wav`     | `PSV08_004_激熱カットイン.wav`    | 赤カット・青7・DUAL  |
-| `siren-low.wav`   | `PSV08_005_激熱サイレン_低音.wav` | 未採用（保管）       |
-| `siren-high.wav`  | `PSV08_006_激熱サイレン_高音.wav` | DUAL DRIVE 開始      |
-| `tremor.wav`      | `PSV08_007_振動音.wav`            | 未採用（保管）       |
-| `mechanism.wav`   | `PSV08_008_大当り役物音.wav`      | 青7 逆回転           |
-| `jackpot-hit.wav` | `PSV08_009_大当り音.wav`          | 7 揃い               |
+| 現在のファイル名  | 元のファイル名                    | 用途                  |
+| ----------------- | --------------------------------- | --------------------- |
+| `build-up.wav`    | `PSV08_001_上昇音.wav`            | ST 決着・DUAL 上乗せ  |
+| `suspense.wav`    | `PSV08_002_煽り音.wav`            | 未採用（保管）        |
+| `impact.wav`      | `PSV08_003_激熱インパクト.wav`    | 未採用（保管）        |
+| `hot-cut.wav`     | `PSV08_004_激熱カットイン.wav`    | ST の虹・赤カットほか |
+| `siren-low.wav`   | `PSV08_005_激熱サイレン_低音.wav` | 未採用（保管）        |
+| `siren-high.wav`  | `PSV08_006_激熱サイレン_高音.wav` | DUAL DRIVE 開始       |
+| `tremor.wav`      | `PSV08_007_振動音.wav`            | 未採用（保管）        |
+| `mechanism.wav`   | `PSV08_008_大当り役物音.wav`      | 青7 逆回転            |
+| `jackpot-hit.wav` | `PSV08_009_大当り音.wav`          | 7 揃い                |
 
 ### 従来の効果音
 
-| 現在のファイル名          | 元のファイル名           | 用途             |
-| ------------------------- | ------------------------ | ---------------- |
-| `reel-stop.wav`           | `PSV09_003_停止音.wav`   | リール停止       |
-| `jackpot.wav`             | `PSV09_006_大当り.wav`   | ボーナス確定     |
-| `symbol-upgrade.wav`      | `PSV09_008_図柄昇格.wav` | 図柄昇格・V      |
-| `st-entry.wav`            | `PSV09_009_ST.wav`       | 各 ST の開始     |
-| `reel-lock.wav`           | `freeze01_1.wav`         | リールロック     |
-| `reel-reverse.wav`        | `sakibare_01.wav`        | 逆回転の開始     |
-| `green-room-entry.mp3`    | `power.mp3`              | 楽屋移行         |
-| `dialogue.mp3`            | `get.mp3`                | セリフの表示     |
-| `bonus-result.mp3`        | `j_22.mp3`               | ボーナス終了     |
-| `session-accent.mp3`      | `power_up2.mp3`          | セッション目・ST |
-| `bell-win.mp3`            | `titlecall.mp3`          | ベル入賞         |
-| `watermelon-win.mp3`      | `get_5.mp3`              | スイカ入賞       |
-| `cherry-win.mp3`          | `start_game.mp3`         | 通常チェリー入賞 |
-| `blue-gain.mp3`           | `button.mp3`             | 青7の上乗せ      |
-| `practice-blue.mp3`       | `get_3.mp3`              | 練習の青         |
-| `practice-green.mp3`      | `get_4.mp3`              | フルコンボ       |
-| `practice-red.mp3`        | `hanatsu (1).mp3`        | 練習の赤         |
-| `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管） |
+| 現在のファイル名          | 元のファイル名           | 用途                 |
+| ------------------------- | ------------------------ | -------------------- |
+| `reel-stop.wav`           | `PSV09_003_停止音.wav`   | リール停止           |
+| `jackpot.wav`             | `PSV09_006_大当り.wav`   | ボーナス確定         |
+| `symbol-upgrade.wav`      | `PSV09_008_図柄昇格.wav` | 図柄昇格・V          |
+| `st-entry.wav`            | `PSV09_009_ST.wav`       | 各 ST の開始         |
+| `reel-lock.wav`           | `freeze01_1.wav`         | リールロック         |
+| `reel-reverse.wav`        | `sakibare_01.wav`        | 逆回転の開始         |
+| `green-room-entry.mp3`    | `power.mp3`              | 楽屋移行・通常カット |
+| `dialogue.mp3`            | `get.mp3`                | セリフの表示         |
+| `bonus-result.mp3`        | `j_22.mp3`               | ボーナス終了         |
+| `session-accent.mp3`      | `power_up2.mp3`          | セッション目・ST     |
+| `bell-win.mp3`            | `titlecall.mp3`          | ベル入賞             |
+| `watermelon-win.mp3`      | `get_5.mp3`              | スイカ入賞           |
+| `cherry-win.mp3`          | `start_game.mp3`         | 通常チェリー入賞     |
+| `blue-gain.mp3`           | `button.mp3`             | 青7の上乗せ          |
+| `practice-blue.mp3`       | `get_3.mp3`              | 練習の青             |
+| `practice-green.mp3`      | `get_4.mp3`              | フルコンボ           |
+| `practice-red.mp3`        | `hanatsu (1).mp3`        | 練習の赤             |
+| `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管）     |
 
 `symbol-upgrade.wav` は、セッション突入と ST の物語の開始時にセッション柄が揃う音です。
 LIVE JUDGE の開始レバーと、ST の V 確定を知らせる第3停止でも同じ音を鳴らします。
@@ -80,10 +81,11 @@ LIVE JUDGE の逆回転は、赤7シングルと赤7ダブルでは `reel-revers
 ボーナス確定のセッション柄揃いには `jackpot.wav` の高音を合わせるので、図柄昇格音を重ねません。
 `blue-gain.mp3` は青7の上乗せごとに、`hot-cut.wav` は最後の上乗せが合計に入って枚数が確定した瞬間に一度鳴らします。
 `session-accent.mp3` は弱・強セッション目の入賞と、ST の物語で縁が青・黄・緑・赤に変わるときに使います。
-赤から虹に進むレバーでは、代わりに `impact.wav` を一度だけ鳴らします。
+赤から虹に進むレバーでは、代わりに `hot-cut.wav` を一度だけ鳴らします。
 
 決着のレバーでは縁の色を保ち、点灯音を重ねずに `build-up.wav` を一度鳴らします。
-第1停止でカットインが出たときは、通常は `impact.wav`、赤は `hot-cut.wav` に切り替えます。
+第1停止でカットインが出たときは、通常は `green-room-entry.mp3`、赤は `hot-cut.wav` に切り替えます。
+縁が虹のまま決着するときは当選が決まっているため、カットインを出さず、上昇音を続けます。
 他の演出でも赤以上のカットインには `hot-cut.wav` を使います。
 これらの音は次の演出や次ゲームの開始に合わせて 25 ms で消します。
 

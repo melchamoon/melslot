@@ -74,7 +74,7 @@ await test("青の判定予定で中段チェリー。追加GのBET・再遊技�
       for (const reel of [2, 0, 1]) {
         s = reload(s);
         assert.equal(storyLevel(s), Math.min(5, i + 1));
-        assert.equal(finalCut(s), i === 5 ? "red" : "none");
+        assert.equal(finalCut(s), "none");
         assert(stop(s, reel));
         assert(!stop(s, reel));
       }

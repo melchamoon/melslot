@@ -40,7 +40,7 @@ await test("決着のレバーは全色で枠音を重ねず、第1停止のカ�
           assert.equal(finalLeverCue(s), "");
           assert(start(s, "miss", miss));
           assert.equal(finalLeverCue(s), "");
-          assert.equal(storyCue(s), step === 5 ? "impact" : "session");
+          assert.equal(storyCue(s), step === 5 ? "hotCut" : "session");
           for (const i of [0, 1, 2]) {
             assert(stop(s, i));
             assert.equal(!!storyCue(s), false);
@@ -57,9 +57,10 @@ await test("決着のレバーは全色で枠音を重ねず、第1停止のカ�
         assert.equal(finalLeverCue(s), "");
         const resumed = restore(s);
         assert.equal(finalLeverCue(resumed), "");
+        // The rainbow has already confirmed the win and shows no cut.
         assert.equal(
           lastShot(resumed, false, false)?.cut,
-          cut === "none" ? undefined : cut,
+          cut === "none" || peak === 5 ? undefined : cut,
         );
         assert(!stop(resumed, 2));
         assert(stop(resumed, 1));
@@ -99,7 +100,7 @@ await test("演出オフ・オート時は決着レバーの音だけ。静止�
           assert(shot?.still);
           assert.equal(
             cutSounds[shot.cut],
-            cut === "normal" ? "impact" : "hotCut",
+            cut === "normal" ? "normalCut" : "hotCut",
           );
         }
       }
@@ -113,7 +114,7 @@ await test("最終カットは決着レバー音の余韻を短く切る。停�
     async (receive) => {
       for (const name of [
         "buildUp",
-        "impact",
+        "normalCut",
         "hotCut",
         "reelStop",
         "session",
@@ -136,7 +137,7 @@ await test("最終カットは決着レバー音の余韻を短く切る。停�
     { key: "buildUp", stops: [0.025] },
     { key: "session", stops: [] },
     { key: "reelStop", stops: [] },
-    { key: "impact", stops: [0.025] },
+    { key: "normalCut", stops: [0.025] },
     { key: "hotCut", stops: [0.025] },
     { key: "hotCut", stops: [] },
   ]);
@@ -144,7 +145,7 @@ await test("最終カットは決着レバー音の余韻を短く切る。停�
   assert.ok(hits.every(({ stops }) => stops.at(-1) === 0));
 });
 
-await test("Vは赤まで通常の枠音、虹だけインパクト、決着レバーで上昇音、第1停止で指定カットだけを再生", () => {
+await test("Vは赤まで通常の枠音、虹だけ赤カットイン音、決着レバーで上昇音。指定があっても第1停止のカットインは出さない", () => {
   for (const phase of ["intro", "main", "st"] as const)
     for (const cut of ["none", "normal", "red"] as const) {
       const s = initial();
@@ -168,7 +169,7 @@ await test("Vは赤まで通常の枠音、虹だけインパクト、決着レ�
         assert(start(s, "miss", miss));
         assert.equal(
           storyCue(s),
-          i === 6 ? "" : i === 5 ? "impact" : "session",
+          i === 6 ? "" : i === 5 ? "hotCut" : "session",
         );
         assert.equal(finalLeverCue(s), i === 6 ? "buildUp" : "");
         assert.equal(lastShot(s, false, false), undefined);
@@ -176,11 +177,9 @@ await test("Vは赤まで通常の枠音、虹だけインパクト、決着レ�
           assert(stop(s, reel));
           assert.equal(!!storyCue(s), false);
           assert.equal(finalLeverCue(s), "");
-          const expected =
-            i === 6 && n === 0 && cut !== "none" ? cut : undefined;
-          assert.equal(lastShot(s, false, false)?.cut, expected);
+          assert.equal(lastShot(s, false, false), undefined, String(n));
           const resumed = restore(s);
-          assert.equal(lastShot(resumed, false, false)?.cut, expected);
+          assert.equal(lastShot(resumed, false, false), undefined);
           assert.equal(finalLeverCue(resumed), "");
           assert.equal(!!storyCue(resumed), false);
         }
@@ -189,7 +188,7 @@ await test("Vは赤まで通常の枠音、虹だけインパクト、決着レ�
     }
 });
 
-await test("赤から虹に上がるレバーは途中当選でもインパクト。強セッション目の実入賞は別に鳴る", () => {
+await test("赤から虹に上がるレバーは途中当選でも赤カットイン音。強セッション目の実入賞は別に鳴る", () => {
   for (const phase of ["intro", "main", "st"] as const) {
     for (const late of [false, true]) {
       let s = initial();
@@ -223,7 +222,7 @@ await test("赤から虹に上がるレバーは途中当選でもインパク�
       assert(start(s, "", () => 0.0001));
       const spin = s.spin;
       assert(spin && spin.role === "strong" && !spin.forced);
-      assert.equal(storyCue(s), "impact");
+      assert.equal(storyCue(s), "hotCut");
       assert.equal(finalLeverCue(s), "");
       assert(!start(s, "", miss));
       for (const reel of [2, 0, 1]) {

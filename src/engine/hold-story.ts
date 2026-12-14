@@ -36,6 +36,9 @@ export function finalCut(s: GameState): FinalCut {
   const h = s.hold;
   if (s.mode !== "rush" || !h?.story || h.left !== 1 || !s.spin?.rush?.final)
     return "none";
+  // A rainbow frame has already confirmed the win. Its closing shows no
+  // cut-in, including a preset cut or an old save.
+  if (storyLevel(s) === 5) return "none";
   if (h.cut) return h.cut;
   // Existing saves and explicit lengths have no stored subcell.
   const n = h.cutRoll ?? (Math.imul(s.games + 1, 0x9e3779b1) >>> 0) % 100;

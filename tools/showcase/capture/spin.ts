@@ -348,7 +348,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       assert.equal(frame.light, String(Math.min(beat, total - 1)));
       assert.equal(
         storySound,
-        left === 1 ? "" : frame.light === "5" ? "impact" : "session",
+        left === 1 ? "" : frame.light === "5" ? "hotCut" : "session",
       );
     }
     const lastBeat = finalLeverCue(active);

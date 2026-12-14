@@ -49,7 +49,7 @@ const checksums = {
   stEntry: "4ab8d4a23638b719f99be8a6513d8cde046e2ee5cd0144487e0e3bdfdf8ffc63",
   rise: "b548e16712c9d459593486cd41368c7ffc1c470e2810bedeb139e9255018c86d",
   buildUp: "96dbd9244451fbdecfa51755dc4d092ada681ee3e4af72324d233ac191141a13",
-  impact: "eb24d1dd465b3e115b9a636a87d8615112c8eeba140dbadec314b41154754a97",
+  normalCut: "eb41ad78df16e50eb4335a3943532c7f410ee3777e2494654f09c2c4ced95b78",
   hotCut: "54507aff6f1fe4df532271bbf5f3d9a9a7ad6b6d885746c6e3dc1f2fd19db5bb",
   mechanism: "91527a0452818e0f245f5f358c08e540db9648e3992c32ceb7e85c4dca126730",
   jackpotHit:
@@ -63,7 +63,6 @@ const wav = [
   ["rise", 4, 0.18],
   ["stEntry", 7, 0.27],
   ["buildUp", 4, 0.13],
-  ["impact", 6, 0.1],
   ["hotCut", 5, 0.18],
   ["mechanism", 10, 0.15],
   ["jackpotHit", 6, 0.19],
@@ -109,7 +108,7 @@ await test("組み込んだ23音の波形・割り当てとセリフの音量を
 
 await test("演出とレア入賞の16音だけを3〜4dB上げ、通常入賞・会話・結果・停止は従来どおり", () => {
   // Historical levels are independent of the packer's current inputs.
-  const before: Record<Exclude<Cue, "sirenHigh">, number> = {
+  const before: Record<Exclude<Cue, "sirenHigh" | "normalCut">, number> = {
     freeze: 21,
     reveal: 18,
     power: 29,
@@ -128,7 +127,6 @@ await test("演出とレア入賞の16音だけを3〜4dB上げ、通常入賞�
     excellent: 14,
     blueGain: 23,
     buildUp: 9,
-    impact: 7,
     hotCut: 12,
     mechanism: 10,
     jackpotHit: 13,
@@ -142,7 +140,8 @@ await test("演出とレア入賞の16音だけを3〜4dB上げ、通常入賞�
     "cherry",
   ];
   for (const key of cues) {
-    if (key === "sirenHigh") continue; // Added after the original 22 cues.
+    // Added after the original 22 cues.
+    if (key === "sirenHigh" || key === "normalCut") continue;
     const gain = bank.get(key)!.level;
     if (unchanged.includes(key)) {
       assert.equal(gain, before[key] / 100, key);
@@ -262,7 +261,7 @@ await test("一部の音源を再生できなくても他の効果音は使え�
       "jackpot",
       "stEntry",
       "rise",
-      ...stageCues,
+      ...stageCues.filter((key) => key !== "normalCut"),
       "sirenHigh",
     ],
   );
@@ -302,6 +301,7 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
   const unused = new Set([
     "bonus-notice-unused.mp3",
     "suspense.wav",
+    "impact.wav",
     "siren-low.wav",
     "tremor.wav",
   ]);

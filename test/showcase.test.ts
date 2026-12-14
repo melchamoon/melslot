@@ -159,7 +159,7 @@ await test("配布動画の3つの決着画は演出だけを選び、従来のS
   const before = Math.random;
   for (const [id, story, total, level, cut] of [
     ["intro", "count", 2, 1, "none"],
-    ["double", "unison", 6, 5, "red"],
+    ["double", "unison", 6, 5, "none"],
     ["story", "answer", 5, 4, "normal"],
   ] as const) {
     const baseline = await rehearse(id, (n) => original.get(n) ?? n);
@@ -168,7 +168,7 @@ await test("配布動画の3つの決着画は演出だけを選び、従来のS
     assert.deepEqual(selected.lights, [1, 2, 3, 4, 5].slice(0, level));
     assert.deepEqual(
       selected.sounds,
-      ["session", "session", "session", "session", "impact"].slice(0, level),
+      ["session", "session", "session", "session", "hotCut"].slice(0, level),
     );
     assert.deepEqual(selected.start, baseline.start);
     assert.deepEqual(selected.end, baseline.end);

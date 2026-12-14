@@ -248,7 +248,7 @@ for (const [phase, levels] of [
       await readyTakes(page);
       const accents = async () =>
         (await playLog(page))
-          .filter(({ key }) => key === "impact" || key === "buildUp")
+          .filter(({ key }) => key === "hotCut" || key === "buildUp")
           .map(({ key }) => key);
       const reverse = phase === "st";
       const total = levels.length;
@@ -290,7 +290,7 @@ for (const [phase, levels] of [
         );
         if (level !== levels[i - 1] && !rainbow) sounds++;
         const expected = rainbow
-          ? ["impact"]
+          ? ["hotCut"]
           : turn === total
             ? ["buildUp"]
             : [];

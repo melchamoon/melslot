@@ -114,7 +114,6 @@ export async function expectBank(page: Page) {
     stEntry: 7,
     jackpot: 10,
     buildUp: 4,
-    impact: 6,
     hotCut: 5,
     mechanism: 10,
     jackpotHit: 6,
@@ -124,7 +123,7 @@ export async function expectBank(page: Page) {
   }
   expect(decoded.blueGain).toMatchObject({ rate: 44100, channels: 1 });
   expect(Math.abs(decoded.blueGain!.seconds - 0.313)).toBeLessThan(0.09);
-  for (const absent of ["suspense", "sirenLow", "tremor"])
+  for (const absent of ["suspense", "sirenLow", "tremor", "impact"])
     expect(decoded).not.toHaveProperty(absent);
   await readyChimes(page);
   const before = await read();
@@ -138,7 +137,7 @@ export async function expectBank(page: Page) {
     [2, 1],
     [4, 2],
     [5, 1],
-    [6, 2],
+    [6, 1],
     [7, 2],
     [10, 2],
   ])

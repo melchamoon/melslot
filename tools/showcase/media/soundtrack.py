@@ -160,9 +160,9 @@ def draw_cues(segment, recording):
             starting = any(g["kind"] == "silver" and g["end"] == accent for g in recording["guides"])
             if accent >= at or (not starting and accent != row["lever"]):
                 raise ValueError(f"{segment}: story beat outside its game")
-            key = "impact" if colour == 5 else "session"
+            key = "hotCut" if colour == 5 else "session"
             if row.get("storySound") != key or any(
-                e["key"] in ("impact", "session") and e["key"] != key and abs(e["time"] - accent) < 0.005
+                e["key"] in ("hotCut", "session") and e["key"] != key and abs(e["time"] - accent) < 0.005
                 for e in cues
             ):
                 raise ValueError(f"{segment}: wrong ST colour sound at {accent}")
@@ -184,7 +184,10 @@ def draw_cues(segment, recording):
             note = closing.get("note")
             if cut == "none" and note is None:
                 continue
-            expected = {"normal": "impact", "red": "hotCut"}
+            # A rainbow has already confirmed the win and never shows a cut.
+            if closing.get("level") == 5:
+                raise ValueError(f"{segment}: unexpected ST ending cut at {first}")
+            expected = {"normal": "normalCut", "red": "hotCut"}
             if cut not in expected or note != expected[cut]:
                 raise ValueError(f"{segment}: unexpected ST ending cut at {first}")
             emit(note, first, "story-cut-" + cut, following)

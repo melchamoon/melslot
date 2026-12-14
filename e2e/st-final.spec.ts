@@ -9,7 +9,7 @@ const monitored = [
   "session",
   "buildUp",
   "reelStop",
-  "impact",
+  "normalCut",
   "hotCut",
 ] as const;
 const watched = new Set<string>(monitored);
@@ -95,9 +95,9 @@ async function setup(
 
 for (const [cut, order, mode, accent] of [
   ["none", "123", "all", null],
-  ["normal", "231", "all", "impact"],
+  ["normal", "231", "all", "normalCut"],
   ["red", "312", "all", "hotCut"],
-  ["normal", "312", "major", "impact"],
+  ["normal", "312", "major", "normalCut"],
   ["red", "123", "reduce", "hotCut"],
   ["red", "231", "off", null],
 ] as const) {
@@ -109,8 +109,7 @@ for (const [cut, order, mode, accent] of [
       order[0] +
       "だけカットインとSE",
     async ({ page }) => {
-      const win = cut === "normal";
-      await setup(page, cut, mode, win);
+      await setup(page, cut, mode);
       const cues: Cue[] = ["buildUp"];
       const overlay = page.locator(card);
       await page.keyboard.down("Space");
@@ -118,10 +117,7 @@ for (const [cut, order, mode, accent] of [
       await page.keyboard.up("Space");
       await expect(page.locator(final + " > b")).toHaveText("ラスト一音");
       await expect(page.locator(final + " > img.ready")).toBeVisible();
-      await expect(page.locator(".lcd")).toHaveAttribute(
-        "data-st-level",
-        win ? "5" : "4",
-      );
+      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "4");
       await expect(overlay).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
       await sounds(page, ...cues);
@@ -182,15 +178,14 @@ for (const [cut, order, mode, accent] of [
   );
 }
 
-for (const [cut, accent] of [
-  ["normal", "impact"],
-  ["red", "hotCut"],
-] as const) {
+for (const cut of ["normal", "red"] as const) {
   test(
-    "虹の昇格音と次の判定Gの" + cut + "カットイン音は別々に1回",
+    "虹の昇格は赤カットイン音を1回。" +
+      cut +
+      "を指定しても次の判定Gはカットインなし",
     async ({ page }) => {
       await setup(page, cut, "major", true, 2);
-      const cues: Cue[] = ["impact"];
+      const cues: Cue[] = ["hotCut"];
       await page.keyboard.press("Space");
       await expect(page.locator("#stStory")).toHaveAttribute("data-step", "5");
       await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "5");
@@ -206,8 +201,9 @@ for (const [cut, accent] of [
       cues.push("buildUp");
       await sounds(page, ...cues);
       await page.keyboard.press("2");
-      await expect(page.locator(card)).toHaveAttribute("data-cut", cut);
-      cues.push("reelStop", accent);
+      await expect(page.locator(".spinning")).toHaveCount(2);
+      await expect(page.locator(card)).toHaveCount(0);
+      cues.push("reelStop");
       await sounds(page, ...cues);
       await page.keyboard.press("2");
       await sounds(page, ...cues);
@@ -257,7 +253,8 @@ test("オートの最終Gは決着音だけを鳴らし、赤のカットと追�
 
 for (const audio of ["mute", "fx"] as const) {
   test(
-    audio + "で虹から判定へ。解除後も昇格・決着・カットイン音が遅れて鳴らない",
+    audio +
+      "で虹から判定へ。解除後も昇格音と決着音が遅れて鳴らず、カットインも出ない",
     async ({ page }) => {
       await setup(page, "normal", "major", true, 2);
       async function configure(zero: boolean) {
@@ -276,7 +273,8 @@ for (const audio of ["mute", "fx"] as const) {
       await page.keyboard.press("Space");
       await expect(page.locator(final)).toBeVisible();
       await page.keyboard.press("1");
-      await expect(page.locator(card)).toHaveAttribute("data-cut", "normal");
+      await expect(page.locator(".spinning")).toHaveCount(2);
+      await expect(page.locator(card)).toHaveCount(0);
       await sounds(page);
       await configure(false);
       await sounds(page);

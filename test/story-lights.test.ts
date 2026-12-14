@@ -52,10 +52,11 @@ await test("判定予定のレバーで当選なら緑に進み、赤・虹を�
     const after = calls;
     for (const index of [1, 2, 0]) {
       assert.equal(storyLevel(s), won ? 5 : 2);
-      assert.equal(finalCut(s), won ? "red" : "none");
+      // A rainbow has already confirmed the win and shows no cut.
+      assert.equal(finalCut(s), "none");
       s = reload(s);
       assert.equal(storyLevel(s), won ? 5 : 2);
-      assert.equal(finalCut(s), won ? "red" : "none");
+      assert.equal(finalCut(s), "none");
       assert.equal(s.left, 42);
       assert.equal(calls, after);
       const scene = beforeSettlement(s);
@@ -206,7 +207,8 @@ await test("実抽選の書換え込みで外れは青黄緑赤40・30・20・10
             String(shares),
           );
         }
-      for (const [low, mid, high] of row.cuts.slice(0, 5))
+      // The overall row mixes in the rainbow, which never shows a cut.
+      for (const [low, mid, high] of row.cuts.slice(1, 5))
         assert(
           low !== null &&
             mid !== null &&
@@ -215,7 +217,7 @@ await test("実抽選の書換え込みで外れは青黄緑赤40・30・20・10
             mid < high &&
             high < 100,
         );
-      assert.deepEqual(row.cuts[5], [100, 100, 100]);
+      assert.deepEqual(row.cuts[5], [100, null, null]);
     }
   }
 });

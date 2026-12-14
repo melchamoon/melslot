@@ -294,7 +294,7 @@ await test("決着予定のレバーで昇格しても次の1色ずつ点灯。�
             assert.equal(finalLeverCue(restored), "");
             assert.equal(
               lastShot(restored, false, false)?.cut,
-              i === final && n === 1 ? "red" : undefined,
+              i === final && n === 1 && onWin < 5 ? "red" : undefined,
             );
             const frame = storyFrame(restored, false);
             assert(frame);

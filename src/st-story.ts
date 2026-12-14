@@ -115,7 +115,7 @@ export function storyCue(s: GameState) {
   if (!s.spin || s.spin.stopped.length) return "";
   const frame = storyFrame(s, false);
   if (typeof frame?.step !== "number") return "";
-  return frame.level === 5 ? "impact" : "session";
+  return frame.level === 5 ? "hotCut" : "session";
 }
 
 export function storyLine(s: GameState) {

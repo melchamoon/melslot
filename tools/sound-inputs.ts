@@ -39,10 +39,11 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   fullCombo: ["practice-green.mp3", 31],
   excellent: ["practice-red.mp3", 21],
   blueGain: ["blue-gain.mp3", 34],
-  // Original integrated LUFS: -0.7, +3.1, +1.1, +1.1 and +1.6.
+  // Original integrated LUFS of the four WAVs: -0.7, +1.1, +1.1 and +1.6.
   // Leave room for the opening rise, a dialogue cue and overlapping stops.
   buildUp: ["build-up.wav", 13, 4],
-  impact: ["impact.wav", 10, 6],
+  // The closing normal cut reuses the green-room chime at the same gain.
+  normalCut: ["green-room-entry.mp3", 43],
   hotCut: ["hot-cut.wav", 18, 5],
   mechanism: ["mechanism.wav", 15, 10],
   jackpotHit: ["jackpot-hit.wav", 19, 6],

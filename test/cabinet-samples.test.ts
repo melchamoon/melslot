@@ -200,7 +200,7 @@ await test("未ロードの長尺SEを受け替えたら古い音を後追いで
   for (const newer of ["hotCut", "seven", "menu"] as const) {
     const { hit, list, stopSample } = fixture();
     hit("buildUp");
-    hit("impact");
+    hit("normalCut");
     hit("mechanism");
     if (newer === "menu") for (const id of stageCues) stopSample(id);
     else hit(newer);

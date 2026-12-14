@@ -9,7 +9,7 @@ import { expectedGain, observeTakes, readyTakes, playLog } from "./takes.ts";
 const lever = (page: Page) => page.keyboard.press("Space");
 async function marks(page: Page, expected: number) {
   const found = (await playLog(page)).filter(
-    (t) => t.key === "hotCut" || t.key === "impact",
+    (t) => t.key === "hotCut" || t.key === "normalCut",
   );
   expect(found.map((t) => t.key)).toEqual(
     Array.from({ length: expected }, () => "hotCut"),

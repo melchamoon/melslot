@@ -10,7 +10,7 @@ export const rewardCues = [
 ] as const;
 export const stageCues = [
   "buildUp",
-  "impact",
+  "normalCut",
   "hotCut",
   "mechanism",
   "jackpotHit",
@@ -33,7 +33,7 @@ export const cues = [
 ] as const;
 export type Cue = (typeof cues)[number];
 // The game and the offline recorder use the same cut and reel accents.
-export const cutSounds = { normal: "impact", red: "hotCut" } as const;
+export const cutSounds = { normal: "normalCut", red: "hotCut" } as const;
 export const sevenApproach = {
   bonus: "reveal",
   double: "reveal",

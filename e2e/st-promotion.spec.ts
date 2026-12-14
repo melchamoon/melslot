@@ -10,7 +10,9 @@ const saved = (page: Page): Promise<GameState> =>
 async function accents(page: Page) {
   return (await playLog(page))
     .map(({ key }) => key)
-    .filter((key) => ["session", "buildUp", "impact", "hotCut"].includes(key));
+    .filter((key) =>
+      ["session", "buildUp", "normalCut", "hotCut"].includes(key),
+    );
 }
 
 async function prepare(page: Page, s: GameState) {
@@ -110,7 +112,7 @@ for (const [phase, role, peak, draw, roll] of [
           page.locator(".st-last-cut,#suspense:visible"),
         ).toHaveCount(0);
         expect((await accents(page)).slice(prior.length)).toEqual([
-          closing ? "buildUp" : n === 5 ? "impact" : "session",
+          closing ? "buildUp" : n === 5 ? "hotCut" : "session",
         ]);
         const spinning = await saved(page);
         expect(spinning.spin?.forced).toBe(false);
@@ -141,9 +143,15 @@ for (const [phase, role, peak, draw, roll] of [
             "prism",
           );
           await expect(stage.locator(".st-glance")).toHaveCount(0);
-          expect((await accents(page)).slice(prior.length)).toEqual(["impact"]);
+          expect((await accents(page)).slice(prior.length)).toEqual(["hotCut"]);
         }
-        if (closing && !upFront) {
+        if (closing && !upFront && peak === 5) {
+          // The rainbow has already confirmed the win, so no cut follows.
+          await expect(stage.locator(".st-last-cut")).toHaveCount(0);
+          expect((await accents(page)).slice(prior.length)).toEqual([
+            "buildUp",
+          ]);
+        } else if (closing && !upFront) {
           await expect(stage.locator(".st-last-cut")).toHaveAttribute(
             "data-cut",
             "red",

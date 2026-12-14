@@ -211,7 +211,7 @@ class RenderTests(TestCase):
         click = array("f", [1, 1]) + array("f", [0]) * (RATE * 2)
         levels = game_gains()
         bank = {k: (click, v) for k, v in levels.items()}
-        for cut, key in (("red", "hotCut"), ("normal", "impact"), ("none", "")):
+        for cut, key in (("red", "hotCut"), ("normal", "normalCut"), ("none", "")):
             first = 1.465
             end = {"key": "buildUp", "first": first, "cut": cut}
             if key:
@@ -236,8 +236,9 @@ class RenderTests(TestCase):
                 for at, level in ((1.035, levels["buildUp"]), (first, at_first), (1.607, stop), (2, stop)):
                     pos = round((at - shot["zero"]) * RATE) * CHANNELS
                     self.assertEqual(audio[pos - 1], 0)
-                    self.assertAlmostEqual(audio[pos], level * 1.72)
-                    self.assertAlmostEqual(audio[pos + 1], level * 1.72)
+                    # The mix is float32. A louder sum keeps about 6 places.
+                    self.assertAlmostEqual(audio[pos], level * 1.72, places=6)
+                    self.assertAlmostEqual(audio[pos + 1], level * 1.72, places=6)
                     self.assertEqual(audio[pos + 2], 0)
             end["first"] = 1.607
             with self.assertRaisesRegex(ValueError, "valid first stop"):
@@ -249,7 +250,7 @@ class RenderTests(TestCase):
 
     def test_story_ends_one_turn_after_the_last_colour(self):
         for level in range(1, 6):
-            keys = ["session"] * min(level, 4) + (["impact"] if level == 5 else [])
+            keys = ["session"] * min(level, 4) + (["hotCut"] if level == 5 else [])
             draws = [
                 dict(lever=i, time=i + 0.75, payout="", practice="", storyBeat=i, storySound=key)
                 for i, key in enumerate(keys, 1)
@@ -260,55 +261,60 @@ class RenderTests(TestCase):
             draws.append(dict(lever=lever, time=stops[-1], payout="", practice="", storyBeat=None, storyEnd=closing))
             shot = dict(draws=draws, guides=[], chapters=[], effects=[dict(key="reelStop", time=at) for at in stops])
             cues = draw_cues("story", shot)
-            tones = [(e["time"], e["key"]) for e in cues if e["key"] in ("session", "impact")]
+            tones = [(e["time"], e["key"]) for e in cues if e["key"] in ("session", "hotCut")]
             self.assertEqual(tones, list(enumerate(keys, 1)))
             self.assertEqual([e["time"] for e in cues if e["key"] == "buildUp"], [lever])
             draws[-1]["storyBeat"] = lever
             with self.assertRaisesRegex(ValueError, "colour change"):
                 draw_cues("story", shot)
 
-    def test_rainbow_replaces_only_the_fifth_light_not_the_payout_or_first_stop(self):
+    def test_rainbow_replaces_only_the_fifth_light_not_the_payout_and_shows_no_cut(self):
         levels = game_gains()
         click = array("f", [1, 1]) + array("f", [0]) * (RATE * CHANNELS * 2)
         bank = {k: (click, v) for k, v in levels.items()}
         for phase in ("intro", "main", "st"):
-            for cut, key in (("red", "hotCut"), ("normal", "impact")):
-                draws = [
-                    dict(lever=at, time=at + 0.75, payout="", practice="", storyBeat=at,
-                         phase=phase, storySound="impact" if at == 9 else "session")
-                    for at in range(5, 10)
-                ]
-                # After the reversal the blue light sounds at release, not at the lever.
-                draws[0]["lever"] = 0.69
-                draws[-1].update(role="strong", last="strong", payout="session", pay=1, result=False)
-                closing = dict(key="buildUp", level=5, first=10.25, cut=cut, note=key)
-                draws.append(dict(lever=10, time=10.75, payout="", practice="", storyBeat=None, storyEnd=closing))
-                stops = [at + offset for at in range(5, 11) for offset in (0.25, 0.5, 0.75)]
-                shot = dict(zero=0, draws=draws, guides=[dict(kind="silver", landed=2.37, end=5)], chapters=[],
-                            effects=[dict(key="reelStop", time=at) for at in stops])
-                with self.subTest(phase=phase, cut=cut), patch("soundtrack.effects", return_value=bank):
-                    events = timeline("double", shot, 11)
-                    notes = [(e["at"], e["key"]) for e in events if e["key"] != "reelStop"]
-                    self.assertEqual(notes, [
-                        (2.37, "rise"), (5, "session"), (6, "session"), (7, "session"), (8, "session"),
-                        (9, "impact"), (9.75, "session"), (10, "buildUp"), (10.25, key),
-                    ])
-                    self.assertEqual([e["at"] for e in events if e["key"] == "reelStop"], stops)
-                    rainbow = next(e for e in events if e["trigger"] == "story-rainbow")
-                    self.assertAlmostEqual(rainbow["end"], 10.025)
-                    self.assertAlmostEqual(rainbow["fade"], 0.025)
-                    draws[4]["storySound"] = "session"
-                    with self.assertRaisesRegex(ValueError, "wrong ST colour sound"):
+            draws = [
+                dict(lever=at, time=at + 0.75, payout="", practice="", storyBeat=at,
+                     phase=phase, storySound="hotCut" if at == 9 else "session")
+                for at in range(5, 10)
+            ]
+            # After the reversal the blue light sounds at release, not at the lever.
+            draws[0]["lever"] = 0.69
+            draws[-1].update(role="strong", last="strong", payout="session", pay=1, result=False)
+            closing = dict(key="buildUp", level=5, first=10.25, cut="none")
+            draws.append(dict(lever=10, time=10.75, payout="", practice="", storyBeat=None, storyEnd=closing))
+            stops = [at + offset for at in range(5, 11) for offset in (0.25, 0.5, 0.75)]
+            shot = dict(zero=0, draws=draws, guides=[dict(kind="silver", landed=2.37, end=5)], chapters=[],
+                        effects=[dict(key="reelStop", time=at) for at in stops])
+            with self.subTest(phase=phase), patch("soundtrack.effects", return_value=bank):
+                events = timeline("double", shot, 11)
+                notes = [(e["at"], e["key"]) for e in events if e["key"] != "reelStop"]
+                self.assertEqual(notes, [
+                    (2.37, "rise"), (5, "session"), (6, "session"), (7, "session"), (8, "session"),
+                    (9, "hotCut"), (9.75, "session"), (10, "buildUp"),
+                ])
+                self.assertEqual([e["at"] for e in events if e["key"] == "reelStop"], stops)
+                rainbow = next(e for e in events if e["trigger"] == "story-rainbow")
+                self.assertAlmostEqual(rainbow["end"], 10.025)
+                self.assertAlmostEqual(rainbow["fade"], 0.025)
+                for cut, key in (("red", "hotCut"), ("normal", "normalCut")):
+                    closing.update(cut=cut, note=key)
+                    with self.assertRaisesRegex(ValueError, "unexpected ST ending cut"):
                         draw_cues("double", shot)
-                    draws[4]["storySound"] = "impact"
-                    shot["effects"].append(dict(key="session", time=9))
-                    with self.assertRaisesRegex(ValueError, "wrong ST colour sound"):
-                        draw_cues("double", shot)
+                closing.update(cut="none")
+                del closing["note"]
+                draws[4]["storySound"] = "session"
+                with self.assertRaisesRegex(ValueError, "wrong ST colour sound"):
+                    draw_cues("double", shot)
+                draws[4]["storySound"] = "hotCut"
+                shot["effects"].append(dict(key="session", time=9))
+                with self.assertRaisesRegex(ValueError, "wrong ST colour sound"):
+                    draw_cues("double", shot)
 
     def test_series_mix_uses_each_bank_gain_once_before_limiting(self):
         click = array("f", [1, -1]) + array("f", [0]) * 8
         levels = game_gains()
-        keys = ["session", "impact", "hotCut", "stEntry", "buildUp", "rise", "reelStop", "sirenHigh"]
+        keys = ["session", "normalCut", "hotCut", "stEntry", "buildUp", "rise", "reelStop", "sirenHigh"]
         events = [dict(key=k, at=i / 10, end=i / 10 + 0.01, fade=0) for i, k in enumerate(keys)]
         # An isolated impulse preserves the bank's exact level. A coincident
         # transient remains unclipped float data until the final limiter.

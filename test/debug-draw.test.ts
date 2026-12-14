@@ -481,11 +481,13 @@ await test("最終カットインは当落やVに依存せず指定でき、途�
           complete(s, prefs);
         }
         assert(startDebug(s, prefs, () => 0.98));
-        assert.equal(finalCut(s), cut);
+        // The rainbow has already confirmed the win, so no cut-in follows.
+        const shown = holdV === "on" ? "none" : cut;
+        assert.equal(finalCut(s), shown);
         assert.equal(storyLevel(s), holdV === "on" ? 5 : 3);
         assert(stop(s, 2));
         const resumed = restored(s, prefs);
-        assert.equal(finalCut(resumed.s), cut);
+        assert.equal(finalCut(resumed.s), shown);
         complete(resumed.s, resumed.debug);
         assert.equal(resumed.s.verdict?.won, !!hold);
       }
