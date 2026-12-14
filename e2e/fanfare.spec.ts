@@ -96,6 +96,16 @@ const startAt = 5250;
 async function stop(page: Page, order = "123") {
   for (const key of order) await page.keyboard.press(key);
 }
+// Exercise the cabinet buttons on the transition into the encore. The
+// remaining scenarios keep the keyboard path, including fast 1–2–3.
+async function stopButtons(page: Page, order = "123") {
+  for (const key of order) {
+    const button = page.locator(".stops button").nth(Number(key) - 1);
+    await button.click();
+    await expect(button).toBeDisabled();
+    await expect(page.locator(".reel.spinning")).toHaveCount(3 - Number(key));
+  }
+}
 async function prepare(
   page: Page,
   phase: "intro" | "main" | "st" | "upper" = "main",
@@ -169,6 +179,7 @@ for (const [phase, games] of [
       "の開演音を優先し、次のゲーム中でも最初のレバーから5250msでST曲頭へ",
     async ({ page }) => {
       await prepare(page, phase);
+      const stopReels = phase === "st" ? stopButtons : stop;
       const prior = phase === "st" || phase === "upper" ? 1 : 0;
       if (phase === "upper") {
         await forceDetails(page, "extra", {
@@ -182,7 +193,7 @@ for (const [phase, games] of [
         await lever(page);
         const former = await playing(page, 1);
         expect(former.frames).toBe(phase === "st" ? live : 1638814);
-        await stop(page);
+        await stopReels(page);
         await heard(page, 0, 1);
         if (phase === "upper")
           await expect(page.locator("#suspense")).toBeVisible();
@@ -198,11 +209,11 @@ for (const [phase, games] of [
         expect(stopped).toEqual([loops[0].frames]);
       }
       await page.clock.runFor(800);
-      await stop(page, "1");
+      await stopReels(page, "1");
       await page.click("#menu");
       await page.clock.runFor(350);
       await page.click("#ok");
-      await stop(page, "23");
+      await stopReels(page, "23");
       await page.clock.runFor(1300);
       await lever(page);
       await expect(page.locator("#count")).toHaveText(
@@ -218,7 +229,7 @@ for (const [phase, games] of [
         offset: 0,
         loop: live / 44100,
       });
-      await stop(page);
+      await stopReels(page);
       await page.clock.runFor(5500);
       await heard(page, 1, prior + 1);
     },
