@@ -12,7 +12,6 @@ type Controls = {
     | "cancelFlag"
     | "endPreview"
     | "sound"
-    | "attack"
     | "ok"
     | "back"
     | "again"

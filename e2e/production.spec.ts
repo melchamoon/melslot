@@ -177,7 +177,7 @@ test("本番の引き継ぎで強制当選の途中結果は無効になり、�
 }) => {
   const s = initial();
   s.setting = 6;
-  start(s, "premium");
+  start(s, "legend");
   stop(s, 1);
   const file = { format: "melslot", version: 2, data: { ...legacy, s } };
   await page.goto(production);

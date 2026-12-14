@@ -5,7 +5,6 @@ const captions = {
   opening: "プロローグBONUS",
   bonus: "BIG BONUS",
   double: "W BONUS",
-  episode: "EPISODE",
   blue: "BLUE BONUS",
   premium: "PREMIUM LIVE",
   legend: "DUAL DRIVE",
@@ -13,7 +12,6 @@ const captions = {
 
 // A blue 7 won during an upper RUSH has its own presentation.
 export function bonusCaption(kind: BonusNotice["kind"], clip?: Clip | "") {
-  if (kind === "double" && clip === "countdown") return "EXTRA TRACK";
   return kind === "blue" && clip === "premium"
     ? captions.premium
     : captions[kind];

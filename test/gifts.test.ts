@@ -1,10 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { GameState, Flag } from "../src/engine/types.ts";
+import type { GameState, Flag, JudgeKind } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { tapNote } from "../src/engine/attack.ts";
 import { gainFor, pointDraw } from "../src/engine/gifts.ts";
-import { snapshot, malformed } from "./support.ts";
+import { enterBonus, snapshot, malformed } from "./support.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { storyBeat, playLine } from "../src/play-lines.ts";
 
@@ -14,7 +13,13 @@ function save(s: GameState) {
 function play(s: GameState, flag: Flag, r = 0.5) {
   assert(start(s, flag, () => r));
   for (const i of s.spin!.nav ?? [0, 1, 2]) stop(s, i);
-  while (s.attack) tapNote(s);
+}
+// Enter through LIVE JUDGE. Blue pays only after its amount rounds end.
+function bonus(s: GameState, kind: JudgeKind) {
+  enterBonus(s, kind);
+  if (kind === "blue")
+    do play(s, "miss");
+    while (s.amount);
 }
 
 await test("通常・加速・超加速のポイントを1,000等分して検算", () => {
@@ -107,7 +112,7 @@ await test("白ギフトは33%、赤は必ず当選。上位では専用特典�
 
 await test("レバーで保存した複数ギフトはボーナス終了時に開封し、次のレバーで結果表示だけを消す", () => {
   const s = initial();
-  play(s, "double");
+  bonus(s, "double");
   s.points = 50;
   s.left = 16;
   const rolls = [0.99, 0.9, 0.1, 0.6, 0, 0.6, 0, 0.3, 0.1];
@@ -129,7 +134,8 @@ await test("レバーで保存した複数ギフトはボーナス終了時に�
   const u = save(t);
   play(u, "bell");
   assert.equal(u.mode, "rush");
-  assert.equal(u.left, 50);
+  // The JUDGE lever from the normal game used the first of 50 G.
+  assert.equal(u.left, 49);
   assert.equal(u.skills[0], 1);
   assert(u.doubleNext);
   assert.deepEqual(save(u).boxes, u.boxes);
@@ -150,7 +156,8 @@ await test("プロローグのスキルと赤ギフトは復帰した初回・�
     ] as const)
       for (const lv of [1, 2]) {
         const s = initial();
-        play(s, event);
+        if (event === "at") play(s, event);
+        else bonus(s, event);
         const opening = event === "at";
         s.left = opening ? 1 : 15;
         if (!opening) s.points = 295;
@@ -178,21 +185,15 @@ await test("プロローグのスキルと赤ギフトは復帰した初回・�
         assert.equal(hold.part, part);
         assert.equal(!!hold.guaranteed, lv === 2);
         assert.equal(!!hold.right, lv === 2);
-        assert.equal(restored.left, opening ? 20 : 50);
+        assert.equal(restored.left, opening ? 20 : 49);
       }
 });
 
-await test("赤は全G加速、青・エピソードは5G。加速中のレア役でも超加速を抽選", () => {
-  for (const type of [
-    "bonus",
-    "double",
-    "blue",
-    "episode",
-    "premium",
-  ] as const) {
+await test("赤は全G加速、青は5G。加速中のレア役でも超加速を抽選", () => {
+  for (const type of ["bonus", "double", "blue"] as const) {
     const s = initial();
-    play(s, type);
-    const accel = type === "double" ? 0 : type === "premium" ? 2 : 1;
+    bonus(s, type);
+    const accel = type === "double" ? 0 : 1;
     for (let i = 0; i < 5; i++) {
       assert.equal(s.accel, accel);
       play(s, "miss");
@@ -211,7 +212,7 @@ await test("満タンなら前半の残数消化後、後半なら払い出し�
   for (const phase of ["main", "st"] as const) {
     for (const upper of [false, true]) {
       const s = initial();
-      play(s, "bonus");
+      bonus(s, "bonus");
       s.phase = phase;
       s.left = 15;
       s.resume = 2;
@@ -249,7 +250,7 @@ await test("プロローグBONUSで得た上位CZ成功の権利を初回20G終�
 });
 await test("ナビミスでも獲得pt、ギフト、払い出し完了までの枚数は同じ", () => {
   const s = initial();
-  play(s, "episode");
+  bonus(s, "bonus");
   s.points = 95;
   s.left = 15;
   assert(start(s, "bell", () => 0.12));
@@ -273,7 +274,7 @@ await test("ナビミスでも獲得pt、ギフト、払い出し完了までの
 
 await test("不正な加速・ランプ・ギフト情報を含むセーブは復元しない", () => {
   const s = initial();
-  play(s, "bonus");
+  bonus(s, "bonus");
   assert(start(s, "bell", () => 0.9));
   for (const patch of [
     { accel: 3 },
@@ -297,7 +298,8 @@ await test("AT・ボーナスの無関係な役は静かにし、字幕に役名
       "strong",
     ] as const) {
       const s = initial();
-      play(s, type);
+      if (type === "at") play(s, type);
+      else bonus(s, type);
       assert(start(s, role, () => 0.9));
       const expectScene =
         role === "cherry" ||

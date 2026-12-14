@@ -29,15 +29,9 @@ const pay = {
   miss: 0,
 };
 type Paid = keyof typeof pay;
-type Draw = Role | "common";
-const draws = {
-  ...pay,
-  bonus: 0,
-  double: 0,
-  premium: 0,
-  blue: 0,
-  episode: 0,
-} satisfies Record<Draw, number>;
+// The hidden premium role is drawn only by DUAL DRIVE, never forced.
+type Draw = Exclude<Role, "premium"> | "common";
+const draws = pay satisfies Record<Draw, number>;
 function isDraw(key: string): key is Draw {
   return Object.hasOwn(draws, key);
 }
@@ -243,7 +237,7 @@ await test("全役を6押し順×各20コマで精算し、停止図柄・配当
   t.diagnostic(
     `${checked} spins, ${badPayments} incorrect payouts/replays, ${[...failures.values()].reduce((sum, v) => sum + v.count, 0)} mismatches`,
   );
-  assert.equal(checked, 960000);
+  assert.equal(checked, 720000);
   assert.deepEqual(Object.fromEntries(failures), {});
 });
 

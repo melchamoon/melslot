@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
+import { enterBonus, payingBonus } from "./bonus-entry.ts";
 import { test, expect } from "./fixtures.ts";
 
 function settle(s: GameState, flag: Flag, rate = 0.99) {
@@ -109,13 +110,13 @@ test("ギフトと終了枚数は320pxでも同時に読める。軽量時の結
 }, testInfo) => {
   const s = initial();
   s.moviesMode = "off";
-  settle(s, "episode", 0.5);
+  enterBonus(s, "bonus");
   s.left = 16;
   settle(s, "strong");
   start(s, "bell", () => 0.5);
   await load(page, s);
   await finish(page, s.spin!.nav!);
-  await expect(page.locator("#bonusResult")).toContainText("EPISODE");
+  await expect(page.locator("#bonusResult")).toContainText("BIG BONUS");
   await expect(page.locator("#giftNotes > span")).toHaveCount(3);
   await expect(
     page.locator("#bonusResult :is(video,img), .lcd > video:visible"),
@@ -141,12 +142,11 @@ test("ボーナス中の連続当選は前回の結果だけを表示し、次�
   page,
 }, testInfo) => {
   const s = initial();
-  settle(s, "bonus");
-  start(s, "blue", () => 0.99);
+  enterBonus(s, "bonus");
+  // The deciding lever's next game starts the payout. Win on the one after.
+  settle(s, "bell");
+  expect(start(s, "judge", () => 0.99)).toBe(true);
   await load(page, s);
-  await expect(page.locator("#awardArt[data-confirmed]")).toContainText(
-    "BIG BONUS",
-  );
   await finish(page, [0, 1, 2]);
   const result = page.locator("#bonusResult");
   await expect(result).toBeVisible();
@@ -154,9 +154,9 @@ test("ボーナス中の連続当選は前回の結果だけを表示し、次�
   await expect(result).not.toContainText("BLUE");
   await expect(result).toContainText("まだ続く");
   await expect(
-    page.locator("#attack,#suspense,#awardArt").filter({ visible: true }),
+    page.locator("#suspense,#awardArt").filter({ visible: true }),
   ).toHaveCount(0);
-  await expect(result.locator("[data-games]")).toContainText("1 G");
+  await expect(result.locator("[data-games]")).toContainText("2 G");
   await page.reload();
   await expect(result).toBeVisible();
   await page.locator(".lcd").screenshot({
@@ -170,17 +170,16 @@ test("ボーナス中の連続当選は前回の結果だけを表示し、次�
     "data-action",
     "wait",
   );
-  await expect(page.locator("#awardArt[data-confirmed]")).toContainText(
-    "BLUE BONUS",
-  );
-  await expect(page.locator("#attack")).toBeVisible();
+  await expect(
+    page.locator("#awardArt[data-confirmed][data-kind=judge]"),
+  ).toContainText("ボーナス確定");
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
 test("ボーナス終了のフィナーレは結果画面の次レバーまで保留し、そこで一度だけ再生", async ({
   page,
 }) => {
   const s = initial();
-  settle(s, "bonus");
+  enterBonus(s, "bonus");
   settle(s, "bell");
   start(s, "finale", () => 0.99);
   await load(page, s);
@@ -207,17 +206,13 @@ test("ギフト10個とMAXを払い出しやタイトルと重ねず、320pxで�
 }, testInfo) => {
   const s = initial();
   s.moviesMode = "major";
-  settle(s, "premium");
+  payingBonus(s, "blue");
   for (let i = 0; i < 4; i++) settle(s, "strong", 0.999);
-  for (let i = 0; i < 34; i++) settle(s, "bell");
-  expect(s.bonusResult).toMatchObject({
-    kind: "premium",
-    paid: 514,
-    games: 38,
-  });
+  while (!s.bonusResult) settle(s, "bell");
+  expect(s.bonusResult).toMatchObject({ kind: "blue", clip: "blue" });
   await page.setViewportSize({ width: 320, height: 568 });
   await load(page, s);
-  await expect(page.locator("#bonusResult")).toContainText("PREMIUM LIVE");
+  await expect(page.locator("#bonusResult")).toContainText("BLUE BONUS");
   await expect(page.locator("#giftNotes > span")).toHaveCount(10);
   await expect(page.locator("#giftNotes > span").last()).toHaveText("MAX");
   await page.locator(".lcd").screenshot({
@@ -230,7 +225,7 @@ test("ボーナス終了時の貸出は結果を隠さず、再読込後も同�
   page,
 }) => {
   const s = initial();
-  settle(s, "bonus");
+  enterBonus(s, "bonus");
   settle(s, "bell");
   s.left = 1;
   s.coins = 3;

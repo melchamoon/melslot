@@ -103,7 +103,7 @@ export function validAmount(s: GameState) {
   const a = s.amount;
   const result = s.amountResult;
   if (a == null && result == null) return true;
-  if (s.mode !== "bonus" || s.attack || s.judge) return false;
+  if (s.mode !== "bonus" || s.judge) return false;
   if (result != null)
     return (
       a == null &&

@@ -2,7 +2,6 @@ import { currentLegend } from "./legend.ts";
 import { enteringStory } from "./hold-story.ts";
 import { inPractice } from "./practice.ts";
 import type { Cue, GameState, Spin } from "./types.ts";
-import { isBonus } from "./rules.ts";
 
 // Read the existing lever draw. A reload can light the same lamp without
 // playing the cue again or consuming the next random number.
@@ -16,7 +15,6 @@ export function signalFor(s: GameState) {
   const firstPass = event === "pass" && !s.passed;
   const win =
     firstPass ||
-    isBonus(event) ||
     ["cz", "high", "extra", "at", "top", "legend", "finale"].includes(event);
   const phrase = !s.cue && !!spin.cue;
   const hold = !s.hold && !!spin.rush?.hold;

@@ -1,14 +1,6 @@
 import { beginJudge } from "./live-judge.ts";
 import { rightFor } from "./judge-right.ts";
-import type {
-  Bonus,
-  Instrument,
-  Clip,
-  Party,
-  Attack,
-  Spin,
-  GameState,
-} from "./types.ts";
+import type { Instrument, Clip, Party, Spin, GameState } from "./types.ts";
 import { currentLegend, startLegend, legendGain } from "./legend.ts";
 import { inPractice } from "./practice.ts";
 import { boostPhase, settleBoost } from "./boost.ts";
@@ -19,16 +11,9 @@ import {
   qualifyingNet,
   readyForFinale,
 } from "./results.ts";
-import { total } from "./attack.ts";
 import { baseSkills, settleHold } from "./rush.ts";
-import {
-  applySkill,
-  beginRewards,
-  openGifts,
-  awardPoints,
-  resetGifts,
-} from "./gifts.ts";
-import { roles, amounts, isBonus } from "./rules.ts";
+import { applySkill, openGifts, awardPoints, resetGifts } from "./gifts.ts";
+import { roles } from "./rules.ts";
 function log(s: GameState, label: string) {
   s.history.unshift({ g: s.games, label, diff: s.coins - 500 - s.loan });
   if (s.history.length > 30) s.history.pop();
@@ -118,46 +103,6 @@ export function openPrologue(s: GameState, upper: boolean) {
   s.phase = upper ? "main" : "intro";
   s.resume = upper ? 50 : 20;
   s.left = 100;
-}
-function beginBonus(
-  s: GameState,
-  event: Bonus,
-  track: Instrument,
-  attack: Attack | null,
-) {
-  // The special film changes only the announcement and its gallery entry.
-  const clip =
-    s.mode === "rush" && s.upper && event === "blue" ? "premium" : event;
-  if (!["rush", "bonus", "legend"].includes(s.mode)) beginAT(s, track);
-  if (event === "premium" && !s.upper) {
-    s.upper = true;
-    s.top++;
-  }
-  if (s.phase === "intro" || event === "premium") {
-    s.phase = "main";
-    s.resume = 50;
-  } else if (s.phase === "st") s.resume = 10;
-  else if (s.mode === "rush") s.resume = s.left - 1;
-  s.hits++;
-  s.chain++;
-  s.mode = "bonus";
-  s.bonusType = event;
-  beginRewards(s);
-  s.attack = attack ?? null;
-  s.left = attack ? total(attack) : amounts[event];
-  if (attack?.kind === "countdown")
-    return announce(s, "countdown", "エクストラトラック！");
-  announce(
-    s,
-    clip,
-    {
-      premium: "EXCELLENT！",
-      bonus: "BIG BONUS",
-      double: "W BONUS",
-      episode: "EPISODE",
-      blue: "BLUE BONUS",
-    }[event],
-  );
 }
 function finishAT(s: GameState) {
   s.upperTicket = false;
@@ -276,7 +221,6 @@ export function settle(s: GameState, spin: Spin) {
       s.boost = 0;
       s.boostView = "";
       s.secret = false;
-      s.attack = null;
     }
     beginJudge(s, spin.rush?.right ?? rightFor(s), spin.setting ?? s.setting);
     return announce(s, "bonus", "ボーナス確定！");
@@ -368,7 +312,6 @@ export function settle(s: GameState, spin: Spin) {
   }
   if (event === "at" || event === "top")
     return beginAT(s, track, event === "top" || s.returning);
-  if (isBonus(event)) return beginBonus(s, event, track, spin.attack);
   switch (s.mode) {
     case "extra":
     case "cz":

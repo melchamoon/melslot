@@ -3,6 +3,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { applyPracticeDetails } from "../src/debug/practice.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { test, expect } from "./fixtures.ts";
 
 function play(s: GameState, flag: Flag) {
@@ -188,7 +189,8 @@ for (const [part, points] of [
     s.moviesMode = "off";
     const bonus = part === "at" || part === "bonus";
     if (bonus) {
-      play(s, part);
+      if (part === "bonus") enterBonus(s, part);
+      else play(s, part);
       play(s, "common");
     } else {
       s.mode = "rush";
@@ -298,7 +300,7 @@ for (const flag of [
   "hold",
   "at",
   "bonus",
-  "episode",
+  "gift",
   "legend",
 ] as const) {
   test(`場所とG数を液晶上部に保ち、表示や顔と重ねない（${flag}）`, async ({
@@ -319,14 +321,18 @@ for (const flag of [
       expect(applyPracticeDetails(s, flag, detail)).toBe(true);
       for (const i of [0, 1, 2]) stop(s, i);
       start(s, "miss", () => 0.97);
-    } else {
-      play(s, flag);
-      if (flag === "legend") play(s, "miss");
-      if (flag === "episode") {
+    } else if (flag === "bonus" || flag === "gift") {
+      enterBonus(s, "bonus");
+      // The last paid game opens the gifts.
+      if (flag === "gift") {
         s.left = 16;
         play(s, "strong");
         play(s, "bell");
-      } else start(s, flag === "hold" ? "replay" : "melon", () => 0.92);
+      } else start(s, "melon", () => 0.92);
+    } else {
+      play(s, flag);
+      if (flag === "legend") play(s, "miss");
+      start(s, flag === "hold" ? "replay" : "melon", () => 0.92);
     }
     await openSaved(page, s);
     if (flag === "boost")
@@ -340,8 +346,7 @@ for (const flag of [
       await expect(page.locator("#points")).toBeVisible();
       await expect(page.locator("#stStory .st-progress")).toHaveCount(0);
     }
-    if (flag === "episode")
-      await expect(page.locator("#giftCheck")).toBeVisible();
+    if (flag === "gift") await expect(page.locator("#giftCheck")).toBeVisible();
     if (flag === "songGuitar") {
       await expect(page.locator("#practicePrevious")).toBeVisible();
       await pinLampEntrance(page);

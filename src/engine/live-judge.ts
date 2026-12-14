@@ -1,4 +1,4 @@
-import { amounts, defaultSetting, isBonus } from "./rules.ts";
+import { amounts, defaultSetting } from "./rules.ts";
 import { debugBuild } from "../build.ts";
 import { beginRewards } from "./gifts.ts";
 import { sevenPositions, symbolAt } from "./reels.ts";
@@ -89,8 +89,7 @@ export function validJudge(s: GameState) {
   if (
     (j || s.amount) &&
     spin &&
-    (isBonus(spin.role) ||
-      spin.attack ||
+    (spin.role === "premium" ||
       spin.event ||
       spin.rush ||
       spin.points ||
@@ -112,7 +111,6 @@ export function validJudge(s: GameState) {
     s.hold ||
     s.amount ||
     s.amountResult ||
-    s.attack ||
     s.legend ||
     !s.phase ||
     !Object.keys(j).every((k) =>

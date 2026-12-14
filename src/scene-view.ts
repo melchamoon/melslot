@@ -64,7 +64,6 @@ export function displayedScene(s: GameState): SceneView {
   const view: SceneView = {
     ...s,
     spin: null,
-    attack: null,
     hold: null,
     mode: old.mode,
     phase: old.phase,
@@ -98,20 +97,12 @@ export function restoreScene(s: GameState, old?: SceneHold) {
     !old ||
     !s.games ||
     s.spin ||
-    (s.attack && !s.verdict) ||
     (s.verdict && (!old.readout || !validReadout(old.readout, s))) ||
     !["normal", "cz", "extra", "rush", "bonus", "legend"].includes(old.mode) ||
     !["", "intro", "main", "st"].includes(old.phase) ||
-    ![
-      "",
-      "opening",
-      "legend",
-      "bonus",
-      "blue",
-      "double",
-      "premium",
-      "episode",
-    ].includes(old.bonusType) ||
+    !["", "opening", "legend", "bonus", "blue", "double"].includes(
+      old.bonusType,
+    ) ||
     typeof old.upper !== "boolean" ||
     !Number.isSafeInteger(old.since) ||
     old.since < 0 ||

@@ -45,7 +45,7 @@ test("旧データのボイス設定を破棄し、BGM・効果音の音量と�
   await page.click(".chapter:enabled");
   await expect(page.locator("#listen")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await forceNext(page, "episode");
+  await forceNext(page, "cz");
   await page.click("#lowerPanel");
   for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
   // The third stop only teases the result. Play the full captioned clip
@@ -55,13 +55,13 @@ test("旧データのボイス設定を破棄し、BGM・効果音の音量と�
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(line).toBeEmpty();
   await expect(film).toBeHidden();
-  await expect(page.locator(".lcd")).not.toContainText("名前見て");
+  await expect(page.locator(".lcd")).not.toContainText("合図、聞こえた");
   await openDebug(page, "films");
-  await page.click('[data-preview="episode"]');
+  await page.click('[data-preview="session"]');
   await expect(film).toBeVisible();
   await expect(film).toHaveJSProperty("muted", true);
   await expect(line).toBeVisible();
-  await expect(line).toContainText("名前見て");
+  await expect(line).toContainText("合図、聞こえた");
   await expect
     .poll(() => page.evaluate(() => window.filmEvents.length))
     .toBeGreaterThan(0);

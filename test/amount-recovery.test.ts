@@ -113,16 +113,6 @@ await test("旧Wで消化済みの払い出しを再付与せず、不整合の�
   );
 });
 
-await test("青7とエクストラトラックの直行は特化演出をそのまま復帰", () => {
-  for (const flag of ["blue", "countdown"] as const) {
-    const other = initial();
-    assert(start(other, flag, () => 0.9));
-    for (const i of [0, 1, 2]) assert(stop(other, i));
-    assert(other.attack);
-    assert.deepEqual(roundtrip(other).attack, other.attack);
-  }
-});
-
 await test("青7は各操作とBETから復元。リプレイ、スイカの取りこぼし、最終ナビベルの誤押し", () => {
   let s = prepare("blue");
   const turns = [

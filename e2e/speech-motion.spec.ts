@@ -115,8 +115,8 @@ test("動画の字幕は1回だけフェード。スキップで話者ごと消�
   page,
 }) => {
   await openDebug(page, "films");
-  await page.click('[data-preview="episode"]');
-  await expect(page.locator("#filmLine")).toContainText("名前見て");
+  await page.click('[data-preview="session"]');
+  await expect(page.locator("#filmLine")).toContainText("合図、聞こえた");
   await expect.poll(() => count(page)).toBe(1);
   expect(await frame(page, 45)).toMatchObject({
     id: "filmLine",
@@ -161,8 +161,8 @@ test("自動消化と字幕オフでは新しい吹き出しを動かさない",
   await page.selectOption("#subtitles", "off");
   await page.click("#ok");
   await openDebug(page, "films");
-  await page.click('[data-preview="episode"]');
-  await expect(page.locator("#filmLine")).toContainText("名前見て");
+  await page.click('[data-preview="session"]');
+  await expect(page.locator("#filmLine")).toContainText("合図、聞こえた");
   await expect(page.locator("#filmLine")).toBeHidden();
   expect(await count(page)).toBe(0);
 });

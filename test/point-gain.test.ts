@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { Flag, GameState } from "../src/engine/types.ts";
+import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { beforeSettlement } from "../src/scene-view.ts";
 import { pointGain, pointMeter } from "../src/point-gain.ts";
+import { isBonus } from "../src/engine/rules.ts";
+import { enterBonus } from "./support.ts";
 
 await test("ライブポイントは満タンの間だけMAX。再表示・上限超過・消費後も読み上げは実数", () => {
   for (const points of [0, 125, 995, 999, 1000, 1000, 1250, 0, 995]) {
@@ -28,23 +30,20 @@ function turn(s: GameState, role: Flag, roll = 0.5, wrong = false) {
   assert(stop(s, order[2]));
   return pointGain(before, spin, s);
 }
-function bonus(type: Flag) {
+// Sevens enter through LIVE JUDGE. Blue pays after its amount rounds.
+function bonus(type: Flag | JudgeKind) {
   const s = initial();
-  assert.equal(turn(s, type), 0);
-  assert.equal(turn(s, "miss"), 0);
+  if (isBonus(type)) enterBonus(s, type);
+  else assert.equal(turn(s, type), 0);
+  do assert.equal(turn(s, "miss"), 0);
+  while (s.amount);
   return s;
 }
 
 await test("表示値はボーナス消化中に増えたライブポイントだけ。払い出しや押し順とは独立", () => {
-  for (const type of [
-    "bonus",
-    "blue",
-    "episode",
-    "double",
-    "premium",
-  ] as const) {
+  for (const type of ["bonus", "blue", "double"] as const) {
     const s = bonus(type);
-    const bell = type === "premium" ? 20 : 5;
+    const bell = 5;
     assert.equal(turn(s, "bell", 0.5, true), bell);
     assert.equal(s.pay, 0);
     assert.equal(turn(s, "common"), bell);
@@ -66,14 +65,14 @@ await test("上限直前と中段チェリーは満タンまでの差分だけ�
   assert.equal(turn(s, "bell"), 0);
   s.points = 1250;
   assert.equal(turn(s, "strong"), 0);
-  const cherry = bonus("episode");
+  const cherry = bonus("blue");
   assert.equal(turn(cherry, "middleCherry"), 1000);
   assert.equal(turn(cherry, "middleCherry"), 0);
 });
 
 await test("最終Gで和楽器か上位再セットに消費しても、そのGの正味の加算だけを残す", () => {
   for (const upper of [true, false]) {
-    const s = bonus("episode");
+    const s = bonus("blue");
     Object.assign(s, { upper, phase: "st", left: 15, points: 995 });
     assert.equal(turn(s, "bell", 0.91), 5);
     assert.equal(s.mode, upper ? "rush" : "extra");
@@ -85,7 +84,12 @@ await test("最終Gで和楽器か上位再セットに消費しても、そのG
 });
 
 await test("未開封の特別ギフトは予告せず、開封したゲームにだけMAXまでの差を含める", () => {
-  const s = bonus("premium");
+  // Special gifts belong to an upper set. A rare role during the upper
+  // blue seven's acceleration starts the super one.
+  const s = bonus("blue");
+  s.upper = true;
+  turn(s, "chance", 0);
+  assert.equal(s.accel, 2);
   Object.assign(s, { phase: "st", left: 20, points: 90 });
   assert.equal(turn(s, "bell", 0.01), 20);
   assert.deepEqual(s.boxes, [{ tone: "special", reward: "max" }]);

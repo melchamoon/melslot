@@ -8,6 +8,7 @@ import {
 import type { GameState } from "../src/engine/types.ts";
 import { flowerUnlock } from "./reveal-times.ts";
 import { forceDetails, forceNext } from "./debug.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { test, expect } from "./fixtures.ts";
 
 type Hit = {
@@ -321,7 +322,7 @@ test("開演中に別のボーナス告知へ移ったら予約中のST曲を流
   await prepare(page);
   await entry(page);
   await stop(page);
-  await forceNext(page, "bonus");
+  await forceNext(page, "judge");
   await lever(page);
   await stop(page);
   await expect(page.locator("#suspense")).toBeVisible();
@@ -354,13 +355,12 @@ test("前半STの残り35Gに戻るW終了時。BET・復元後のレバーで�
   page,
 }) => {
   const s: GameState = { ...initial(), mode: "rush", phase: "main", left: 36 };
-  function play(flag: "common" | "double") {
-    expect(beginGame(s, flag, () => 0.98)).toBe(true);
+  enterBonus(s, "double");
+  for (let i = 0; i < 14; i++) {
+    expect(beginGame(s, "common", () => 0.98)).toBe(true);
     for (const reel of s.spin!.nav ?? [0, 1, 2])
       expect(land(s, reel)).toBe(true);
   }
-  play("double");
-  for (let i = 0; i < 14; i++) play("common");
   expect(s.bonusResult?.kind).toBe("double");
   expect(s.left).toBe(35);
   s.manualBet = true;

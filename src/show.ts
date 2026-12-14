@@ -63,52 +63,6 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
     }
   }
 }
-const motion = matchMedia("(prefers-reduced-motion: reduce)");
-function showAttack(s: GameState, hidden: boolean) {
-  const attack = $("attack");
-  attack.hidden = hidden || !s.attack;
-  if (hidden || !s.attack) {
-    attack.removeAttribute("data-current");
-    return;
-  }
-  const { kind, step, notes } = s.attack;
-  if (attack.dataset.current === kind + step) return;
-  attack.dataset.current = kind + step;
-  attack.dataset.kind = kind;
-  const blue = kind === "blue";
-  $("riff").textContent = blue
-    ? "SOLO ATTACK　" + step + " / 7"
-    : "EXTRA TRACK";
-  const mark = $("note");
-  mark.textContent = step
-    ? "＋" + notes[step - 1] + " 枚"
-    : blue
-      ? "7音で決めろ！"
-      : "一撃で決めろ！";
-  if (!motion.matches && step)
-    mark.animate(
-      [
-        { scale: "1.13", opacity: 0.72 },
-        { scale: "1", opacity: 1 },
-      ],
-      {
-        duration: 210,
-        easing: "ease-out",
-      },
-    );
-  const chords = $("chords");
-  chords.replaceChildren();
-  if (blue) {
-    for (let i = 0; i < notes.length; i++) {
-      const key = document.createElement("i");
-      key.textContent = i < step ? String(notes[i]) : "♪";
-      if (i < step) key.className = "lit";
-      if (i === step) key.className = "next";
-      chords.append(key);
-    }
-  }
-  $("prompt").textContent = blue ? "PUSH　連打！" : "PUSH";
-}
 // A load, settings change or repaint can put words on screen without
 // advancing the reels. Only a new line reached in play gets a sound.
 let lastGame: GameState | undefined;
@@ -158,7 +112,6 @@ export function setScene(
 ) {
   cabinet.toggleAttribute("data-calm", auto || settled.moviesMode !== "all");
   const judge = showJudge(settled, aligning);
-  showAttack(s, aligning || !!settled.verdict || judge);
   showDrive(s);
   showRecap(settled);
   const zone = gameZone(s);

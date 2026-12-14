@@ -8,7 +8,7 @@ import { driveGainCue, payoutCue } from "../src/engine/signal.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { leverAccent } from "../src/reveal-timing.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { snapshot } from "./support.ts";
+import { enterBonus, snapshot } from "./support.ts";
 
 function restore(s: GameState) {
   return readTransfer(writeTransfer(snapshot(s))).s;
@@ -96,9 +96,13 @@ await test("途中からのデバッグでも初回・延長・最後の1灯とD
 await test("再演・フィナーレ経由も、それぞれリザルト→確定→開始レバーの順で一度だけ", () => {
   for (const finale of [false, true]) {
     let s = initial();
-    assert.equal(lever(s, finale ? "countdown" : "legend", 0.01), undefined);
-    land(s);
-    if (!finale) {
+    if (finale) {
+      // A long W payout covers the JUDGE levers and reaches the finale.
+      enterBonus(s, "double");
+      s.left = 3030;
+    } else {
+      assert.equal(lever(s, "legend", 0.01), undefined);
+      land(s);
       assert.equal(lever(s, "miss"), "jackpot");
       land(s);
       for (let i = 0; i < 7; i++) {

@@ -10,10 +10,10 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   await expect(page.locator("#subtitles")).toHaveValue("on");
   await page.click("#ok");
   await openDebug(page, "films");
-  await page.click('[data-preview="episode"]');
+  await page.click('[data-preview="session"]');
   const line = page.locator("#filmLine");
   await expect(line).toBeVisible();
-  await expect(line).toContainText("名前見て");
+  await expect(line).toContainText("合図、聞こえた");
   await page.screenshot({
     path: "test-results/" + info.project.name + "/subtitles.png",
   });
@@ -27,14 +27,14 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   await page.click("#lowerPanel");
   await expect(line).toBeEmpty();
   await expect(page.locator("#games")).toHaveText("0");
-  await forceNext(page, "episode");
+  await forceNext(page, "cz");
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
   // The gallery entry becomes public when the next lever reveals the award.
   await page.click("#lowerPanel");
   await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(page.locator("#awardArt")).toContainText("EPISODE");
+  await expect(page.locator("#awardArt")).toContainText("セッション");
   await page.click("#menu");
   await page.selectOption("#subtitles", "off");
   await page.click("#ok");
@@ -45,8 +45,8 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   await page.click("#menu");
   await page.click("#story");
   await page.click("#theater");
-  await page.click('[data-clip="episode"]');
-  await expect(page.locator("#caption")).toContainText("名前見て");
+  await page.click('[data-clip="session"]');
+  await expect(page.locator("#caption")).toContainText("合図、聞こえた");
 });
 test("プレミアの掛け合いは音を出して遊ぶときも字幕を常時表示できる", async ({
   page,

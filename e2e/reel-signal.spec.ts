@@ -11,7 +11,7 @@ import { display, samples, visibility } from "./reel-pulse.ts";
 
 async function prepare(
   page: Page,
-  flag: "hold" | "cz" | "bonus" | "chance",
+  flag: "hold" | "cz" | "judge" | "chance",
   mode: "all" | "major" = "all",
 ) {
   const now = Date.UTC(2026, 1, 1);
@@ -36,7 +36,7 @@ const dark = { white: false, lamps: 0 };
 for (const [flag, tone, end] of [
   ["hold", "silver", flowerLanding],
   ["cz", "cyan", flowerLanding],
-  ["bonus", "rainbow", bonusLanding],
+  ["judge", "rainbow", bonusLanding],
 ] as const) {
   test(
     tone + "の逆回転着地で白く発光し、セッション柄と赤7が交互に光る",
@@ -55,7 +55,7 @@ for (const [flag, tone, end] of [
         white: true,
         lamps: 7,
       });
-      if (flag === "bonus") {
+      if (flag === "judge") {
         await visibility(page, true);
         await page.clock.fastForward(5000);
         expect(await page.evaluate(display)).toMatchObject({
@@ -133,7 +133,7 @@ test("通常の弱セッション目は払い出しの点灯だけを保つ", as
 });
 
 test("軽量モードでは着地中もリールを点滅させない", async ({ page }) => {
-  await prepare(page, "bonus", "major");
+  await prepare(page, "judge", "major");
   await page.click("#lowerPanel");
   await page.clock.fastForward(bonusLanding);
   await expect(page.locator(".frame")).toHaveAttribute(

@@ -85,18 +85,14 @@ export function restoreStory(s: GameState) {
   const spin = s.spin;
   const draw = spin?.rush;
   const next = draw?.hold;
-  if (
-    draw?.right &&
-    (!s.hold || s.hold.left !== 1 || spin?.event || spin?.attack)
-  )
+  if (draw?.right && (!s.hold || s.hold.left !== 1 || spin?.event))
     throw Error("invalid story award");
   if (s.hold && draw) {
     const prior = s.hold.right;
     const right = draw.right ?? next?.right;
     if (
-      (s.hold.left > 1 &&
-        (!next || draw.final || spin?.event || spin?.attack)) ||
-      (s.hold.left === 1 && (!draw.final || spin?.event || spin?.attack)) ||
+      (s.hold.left > 1 && (!next || draw.final || spin?.event)) ||
+      (s.hold.left === 1 && (!draw.final || spin?.event)) ||
       (!!prior &&
         (!right ||
           (prior.middle && !right.middle) ||

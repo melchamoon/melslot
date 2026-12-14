@@ -144,7 +144,6 @@ export function buttonAction(
   if (reveal) return "wait";
   if (movie) return "skip";
   if (s.judge?.step === "ready") return "judge";
-  if (s.attack && !s.verdict) return "push";
   if (s.spin) return "stop";
   if (!s.bet && !s.replay && s.coins < 3) return "credit";
   if (s.manualBet && !s.bet && !s.replay && !auto) return "bet";
@@ -156,7 +155,6 @@ const labels = {
   judge: "LIVE JUDGE 7揃い",
   skip: "演出をスキップ",
   stop: "リール停止",
-  push: "PUSH",
   bet: "MAX BET",
   lever: "回転開始",
   start: "回転開始",
@@ -182,14 +180,9 @@ export function strikeLever() {
   lever.classList.add("strike");
   lever.onanimationend = () => lever.classList.remove("strike");
 }
-export function feedback(
-  s: GameState,
-  mode: "stop" | "lever" | "bet" | "push" | "win",
-) {
+export function feedback(s: GameState, mode: "stop" | "lever" | "bet" | "win") {
   if (!s.vibrate || typeof navigator.vibrate !== "function") return;
-  const duration = { stop: 12, lever: 20, bet: 8, push: 16, win: [22, 36, 36] }[
-    mode
-  ];
+  const duration = { stop: 12, lever: 20, bet: 8, win: [22, 36, 36] }[mode];
   try {
     navigator.vibrate(duration);
   } catch {

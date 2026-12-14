@@ -106,15 +106,15 @@ test("長い会話と二人同時のセリフは本人の顔を表示し、図�
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
-  await roll(page, "episode");
+  await roll(page, "legend");
   await acceptAward(page);
   await page.keyboard.press("1");
-  await previewFilm(page, "episode");
+  await previewFilm(page, "legend");
   const line = page.locator("#filmLine");
   const movie = page.locator(".lcd > video");
   await hold(movie, 0.76);
-  await expect(line).toContainText("名前見て");
-  await expect(line.locator("img")).toHaveAttribute("alt", "ナギ");
+  await expect(line).toContainText("合図を送るよ");
+  await expect(line.locator("img")).toHaveAttribute("alt", "めるちゃも");
   const bounds = await line.evaluate((el) => {
     const text = el.getBoundingClientRect();
     const first = el.querySelector("b")!.getBoundingClientRect();
@@ -132,13 +132,13 @@ test("長い会話と二人同時のセリフは本人の顔を表示し、図�
   await page.click("#menu");
   await page.click("#story");
   await page.click("#theater");
-  await page.click('[data-clip="episode"]');
+  await page.click('[data-clip="legend"]');
   const preview = page.locator("#screening");
   await hold(preview, 0.76);
   const words = page.locator("#caption");
-  await expect(words.locator("img")).toHaveAttribute("alt", "ナギ");
-  await hold(preview, 4.42);
   await expect(words.locator("img")).toHaveAttribute("alt", "めるちゃも");
+  await hold(preview, 2.5);
+  await expect(words.locator("img")).toHaveAttribute("alt", "ナギ");
   await preview.click();
   await expect(words).toBeEmpty();
   await page.click("#panel .close-button");

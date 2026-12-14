@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { forceNext } from "./debug.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { test, expect } from "./fixtures.ts";
 
 async function noJudgement(page: Page) {
@@ -55,8 +56,11 @@ for (const [flag, stage] of [
     async ({ page }) => {
       const state = initial();
       state.moviesMode = "off";
-      start(state, flag, () => 0.9);
-      for (const i of [0, 1, 2]) stop(state, i);
+      if (flag === "bonus") enterBonus(state, flag);
+      else {
+        start(state, flag, () => 0.9);
+        for (const i of [0, 1, 2]) stop(state, i);
+      }
       // The entry card covers the first turn. Check the session itself on the second.
       if (flag === "cz") {
         start(state, "miss", () => 0.9);

@@ -1,17 +1,17 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Instrument } from "../src/engine/types.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 async function entry(page: Page, track: Instrument) {
   const s = initial();
   s.track = track;
-  for (const flag of ["bonus", "common"] as const) {
-    expect(start(s, flag, () => 0.99)).toBe(true);
-    for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
-    if (flag === "bonus") s.left = 61;
-  }
+  enterBonus(s, "bonus");
+  s.left = 61;
+  expect(start(s, "common", () => 0.99)).toBe(true);
+  for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
   expect(s.left).toBe(46);
   await page.addInitScript((data) => {
     if (!localStorage.getItem("melslot.v2"))
@@ -21,7 +21,7 @@ async function entry(page: Page, track: Instrument) {
       );
   }, s);
   await page.goto("/");
-  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await expect(page.locator("main")).toHaveAttribute("data-mode", "bonus");
   await forceNext(page, "common");
   await page.click("#lowerPanel");
   await expect(page.locator("#awardArt")).toBeHidden();

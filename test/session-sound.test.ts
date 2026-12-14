@@ -5,7 +5,7 @@ import { payoutCue, practiceCue } from "../src/engine/signal.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { beforeSettlement, holdScene } from "../src/scene-view.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { snapshot } from "./support.ts";
+import { enterBonus, snapshot } from "./support.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { period, stopCount } from "../src/engine/reels.ts";
 
@@ -42,7 +42,7 @@ await test("チェリー・スイカは入賞時だけ専用音。中段チェ�
     assert(pays.has(0));
     assert.equal(pays.size, 2);
   }
-  for (const flag of ["middleCherry", "premium", "miss", "bonus"] as const)
+  for (const flag of ["middleCherry", "miss"] as const)
     assert.equal(play(initial(), flag), "");
   for (const flag of ["bell", "replay"] as const)
     assert.equal(play(initial(), flag), flag);
@@ -59,11 +59,12 @@ await test("当落保留の実入賞も鳴り、次のレバーのセッショ�
 
 await test("確定画では実際の入賞音を重ね、最終リザルトはジングルだけ", () => {
   const s = initial();
-  assert.equal(play(s, "bonus"), "");
+  assert.equal(play(s, "judge"), "");
   assert.equal(play(s, "strong"), "session");
   assert(s.bonusNotice);
   assert.equal(s.pay, 1);
   assert.equal(play(s, "chance"), "session");
+  assert(decideJudge(s, () => 0.99, "bonus"));
   s.left = 1;
   assert.equal(play(s, "strong"), "");
   assert.equal(s.pay, 1);
@@ -79,7 +80,7 @@ await test("確定画面でもベル・リプレイ・弱セッション目・�
     ["melon", "melon"],
   ] as const) {
     const s = initial();
-    play(s, "bonus");
+    play(s, "judge");
     assert.equal(play(s, role), sound);
     assert(s.bonusNotice);
   }
@@ -89,8 +90,7 @@ await test("6通りの押し順は正解時のみベル音。共通ベルと違�
   const orders = new Set<string>();
   for (let n = 0; n < 6; n++) {
     for (const wrong of [false, true]) {
-      const s = initial();
-      play(s, "bonus");
+      const s = enterBonus(initial(), "bonus");
       assert(start(s, "bell", () => (n + 0.5) / 6));
       const spin = s.spin!;
       assert(spin.nav);
@@ -116,8 +116,7 @@ await test("確定、LIVE JUDGE、青の枚数決定でも実際のベルを鳴�
     assert(decideJudge(s, () => 0));
     assert.equal(play(s, role), "bell");
     assert.equal(s.amount?.kind, "blue");
-    const t = initial();
-    play(t, "bonus");
+    const t = enterBonus(initial(), "bonus");
     play(t, "miss");
     t.left = 1;
     assert.equal(play(t, role), "");

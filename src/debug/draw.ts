@@ -1,6 +1,6 @@
 import { previewAmount } from "./judge.ts";
-import { isBonus, isRole } from "../engine/rules.ts";
-import { placeBonus, placeRush, placeTrack } from "../engine/entry.ts";
+import { isRole } from "../engine/rules.ts";
+import { placeRush, placeTrack } from "../engine/entry.ts";
 import { start, broke } from "../engine/game.ts";
 import { prepareCZ } from "../engine/session-cz.ts";
 import type { GameState, Random } from "../engine/types.ts";
@@ -15,13 +15,11 @@ export function startDebug(
   prefs: DebugPreferences,
   rng: Random = Math.random,
 ) {
-  if (s.spin || (s.attack && !s.verdict) || broke(s)) return false;
+  if (s.spin || broke(s)) return false;
   // A zone or another award cannot replace an active JUDGE. Leave it
   // queued until the next eligible spin, including across saved sessions.
   const waiting =
-    (s.judge || s.amount) &&
-    prefs.force !== "common" &&
-    (!isRole(prefs.force) || isBonus(prefs.force));
+    (s.judge || s.amount) && prefs.force !== "common" && !isRole(prefs.force);
   const { details } = prefs;
   const force = waiting ? "" : prefs.force;
   const decided = s.judge?.step === "seven";
@@ -84,15 +82,7 @@ export function finishDebug(s: GameState, prefs: DebugPreferences) {
     }
     return;
   }
-  if (plan.zone === "at") {
-    if (s.mode !== "rush" && s.bonusType !== "opening") return;
-    if (plan.judge) prefs.judge = describe("judge", details).data;
-    placeRush(s, plan);
-    return;
-  }
-  if (
-    s.mode === "bonus" &&
-    s.bonusType === (flag === "countdown" ? "double" : flag)
-  )
-    placeBonus(s, plan);
+  if (s.mode !== "rush" && s.bonusType !== "opening") return;
+  if (plan.judge) prefs.judge = describe("judge", details).data;
+  placeRush(s, plan);
 }

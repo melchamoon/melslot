@@ -85,7 +85,7 @@ await test("一発告知からのBONUSも次の有効レバーへ一度だけ引
 await test("HOLD途中は未確定。動画オフでもボーナスの種類を引き継ぐ", () => {
   const s = initial();
   assert.equal(round(s, "at")?.kind, "opening");
-  assert(round(s, "bonus"));
+  assert(round(s, "judge"));
   assert.equal(s.hits, 1);
   assert(!round(s, "bell"));
   const hold: GameState = {
@@ -100,14 +100,15 @@ await test("HOLD途中は未確定。動画オフでもボーナスの種類を�
   assert(round(hold, "miss"));
   assert.equal(hold.hits, 1);
   const other = initial();
-  assert.equal(round(other, "bonus")?.kind, "bonus");
   assert.equal(round(other, "at")?.kind, "opening");
   other.moviesMode = "off";
-  assert.equal(round(other, "episode")?.kind, "episode");
-  assert.equal(other.hits, 2);
-  assert.equal(round(other, "cz")?.kind, "cz");
-  assert.equal(round(other, "strong")?.kind, "opening");
-  assert.equal(other.bonusType, "opening");
+  assert.equal(round(other, "judge")?.kind, "judge");
+  assert.equal(other.hits, 1);
+  const next = initial();
+  next.moviesMode = "off";
+  assert.equal(round(next, "cz")?.kind, "cz");
+  assert.equal(round(next, "strong")?.kind, "opening");
+  assert.equal(next.bonusType, "opening");
 });
 
 await test("CZ中と通常時の天井を越えたら次レバーでプロローグBONUSの結果を表示する", () => {

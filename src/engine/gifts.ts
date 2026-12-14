@@ -14,10 +14,8 @@ export function beginRewards(s: GameState) {
     case "bonus":
       s.accel = 1;
       break;
-    case "episode":
     case "blue":
-    case "premium":
-      s.accel = s.bonusType === "premium" ? 2 : 1;
+      s.accel = 1;
       s.accelLeft = 5;
       break;
   }

@@ -65,7 +65,6 @@ function report(r: Meter, s: GameState) {
     ["プレミア", r.gold, 0],
     ["ハズレ", r.miss],
   ];
-  if (r.seven) normalRates.push(["赤・青7", r.seven, 0]);
   return (
     summary([
       ["集計ゲーム数", number(r.games) + " G"],
@@ -130,16 +129,14 @@ function report(r: Meter, s: GameState) {
         [
           ["赤7", r.red, 0],
           ["ダブル", r.double, 0],
-          ["エピソード", r.episode, 0],
           ["青7", r.blue, 3],
-          ["プレミア", r.premium, 7],
           ["DUAL DRIVE", r.legend, 7],
         ] as const
       ).map(([key, n, id]) => [key, number(n), percent(n, r.hits), id]),
     ) +
     "<details><summary>集計の条件</summary><p>第3停止が終わったゲームを集計します。セッションの成否は決着したゲームで集計します。途中で別のセッションへ移った場合は集計しません。</p>" +
     "<p>初当たりの出現率は通常時とセッションの合計ゲーム数から計算します。分母が足りない項目には「—」を表示します。</p>" +
-    "<p>実績出玉率は差枚を全ゲーム数の3倍で割り、100%に加えた値です。借入は差枚から除外し、ボーナス純増にはプロローグBONUSを含めます。ダブルにはカウントダウン当選を含みます。</p>" +
+    "<p>実績出玉率は差枚を全ゲーム数の3倍で割り、100%に加えた値です。借入は差枚から除外し、ボーナス純増にはプロローグBONUSを含めます。</p>" +
     (s.games !== totalMeter(s.meters).games
       ? "<p>集計機能追加前のゲームは対象外です。</p>"
       : "") +

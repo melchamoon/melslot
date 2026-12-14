@@ -94,12 +94,6 @@ function summary(s: GameState) {
     " 枚　ライブRUSH " +
     fmt(s.at) +
     " 回" +
-    (s.spin
-      ? "（回転中）"
-      : s.attack
-        ? "（PUSH中）"
-        : s.bet
-          ? "（投入済み）"
-          : "")
+    (s.spin ? "（回転中）" : s.bet ? "（投入済み）" : "")
   );
 }

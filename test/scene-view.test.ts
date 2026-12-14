@@ -30,7 +30,7 @@ function reload(s: GameState) {
 }
 
 await test("第3停止の集計と表示を分ける。再描画と再読込で解禁数や履歴を二重に引かない", () => {
-  for (const flag of ["cz", "blue", "bonus", "at", "legend"] as const) {
+  for (const flag of ["cz", "at", "legend"] as const) {
     const s = initial();
     s.movies = { session: 3, bonus: 1, live: 4, legend: 2, blue: 2 };
     const earlier = structuredClone(s.movies);
@@ -62,7 +62,7 @@ await test("第3停止の集計と表示を分ける。再描画と再読込で�
 });
 await test("読込時に壊れた旧画面を捨てても、当選と支払いと当該ゲームを守る", () => {
   const s = initial();
-  finish(s, "blue");
+  finish(s, "legend");
   assert(s.scene?.readout);
   s.scene.readout.meter.games = -1;
   const clean = reload(s);

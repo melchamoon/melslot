@@ -7,7 +7,7 @@ test("先バレと一発告知の点灯はリロードで復元し第三停止�
 
   for (const [mode, flag, lamp] of [
     ["early", "prelude", "headsUp"],
-    ["win", "blue", "victory"],
+    ["win", "judge", "victory"],
   ] as const) {
     await page.click("#menu");
     await page.selectOption("#signal", mode);

@@ -197,8 +197,7 @@ export function highlights(): Group[] {
 export function unavailable(s: GameState, flag: Flag) {
   if (s.spin) return "回転中です。3本とも止めてください。";
   if (s.judge || s.amount) return "判定と枚数決定を終えてください。";
-  if (s.verdict || s.attack || s.hold)
-    return "進行中の演出と結果を先に確認してください。";
+  if (s.verdict || s.hold) return "進行中の演出と結果を先に確認してください。";
   if (s.mode === "bonus" || s.mode === "legend")
     return "ボーナスの終了後に予約できます。";
   if (s.cue && !inPractice(s.cue))

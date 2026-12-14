@@ -1,6 +1,5 @@
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { initial, start, stop, borrow } from "../src/engine/game.ts";
-import { tapNote } from "../src/engine/attack.ts";
 import {
   inPractice,
   hints,
@@ -50,7 +49,6 @@ let base = 0,
   skip = 0,
   retry = 0;
 for (let i = 0; i < games; i++) {
-  while (s.attack) tapNote(s);
   if (s.judge?.step === "ready") assert(decideJudge(s, rng));
   borrow(s);
   const prev = s.cue;

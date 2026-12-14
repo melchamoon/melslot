@@ -67,7 +67,7 @@ await test("1・101・251・401・601Gで入園。旧規定Gは通常、楽屋�
     assert.equal(s.park?.gate, 1);
     assert(!s.boost && !s.cue);
   }
-  for (const flag of ["middleCherry", "premium", "at", "legend"] as const) {
+  for (const flag of ["middleCherry", "judge", "at", "legend"] as const) {
     const s = initial();
     spin(s, flag);
     assert.equal(s.park, null);

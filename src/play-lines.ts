@@ -255,7 +255,6 @@ function currentLine(s: GameState): Line {
     const speaker = held?.game === s.games && speakers.get(held.text);
     return held && speaker ? line(held.text, speaker, held.strong) : line();
   }
-  if (spin.event === "premium") return line("……音が消えた？", "N");
   const scene = storyBeat(s);
   if (scene) {
     const variations: readonly Exchange[] = scenes[scene];

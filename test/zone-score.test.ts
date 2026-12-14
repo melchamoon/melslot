@@ -149,13 +149,7 @@ await test("直行ボーナスは確定画で該当する1曲だけ準備。前�
   });
   t.after(clearBonusTrack);
   for (const [flag, expected, bpm, archive] of [
-    ["bonus", "singleBonus", 120, "bonus-single.encore"],
-    ["blue", "blueBonus", 155, "bonus-blue.encore"],
-    ["double", "originalBonus", 155, "bonus.encore"],
     ["legend", "driveBonus", 165, "dual-drive.encore"],
-    ["episode", "originalBonus", 155, "bonus.encore"],
-    ["countdown", "originalBonus", 155, "bonus.encore"],
-    ["premium", "originalBonus", 155, "bonus.encore"],
     ["at", "originalBonus", 155, "bonus.encore"],
   ] as const) {
     clearBonusTrack();

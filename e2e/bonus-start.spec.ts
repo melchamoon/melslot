@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
-import type { Flag, GameState } from "../src/engine/types.ts";
+import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
+import { payingBonus } from "./bonus-entry.ts";
 import { forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -9,14 +10,21 @@ function game(s: GameState, flag: Flag) {
   for (const reel of s.spin!.nav ?? [0, 1, 2]) expect(stop(s, reel)).toBe(true);
 }
 
-function announced(flag: Flag, end = false) {
+type Entry = "at" | "legend" | JudgeKind;
+const judged = (flag: Entry): flag is JudgeKind =>
+  flag !== "at" && flag !== "legend";
+
+// Direct entries pay one game under their notice. A seven enters through
+// LIVE JUDGE and waits on its decided kind (blue after its amount round).
+function announced(flag: Entry, end = false) {
   const s = initial();
   s.manualBet = true;
-  game(s, flag);
+  if (judged(flag)) payingBonus(s, flag);
+  else game(s, flag);
   if (end) s.left = 1;
-  game(s, "common");
+  if (end || !judged(flag)) game(s, "common");
   if (end) expect(s.bonusResult).toBeTruthy();
-  else expect(s.bonusNotice).toBeTruthy();
+  else if (!judged(flag)) expect(s.bonusNotice).toBeTruthy();
   return s;
 }
 
@@ -40,7 +48,6 @@ const variants = [
   ["at", "プロローグBONUS", 0],
   ["blue", "BLUE BONUS", 1],
   ["double", "W BONUS", 2],
-  ["countdown", "EXTRA TRACK", 2],
   ["legend", "DUAL DRIVE", 0],
 ] as const;
 
@@ -52,7 +59,9 @@ for (const [flag, title, sevens] of variants) {
     const s = announced(flag);
     await resume(page, s);
     const intro = page.locator(startCard);
-    const notice = page.locator("#awardArt[data-confirmed]");
+    const notice = page.locator(
+      judged(flag) ? "#judgeView" : "#awardArt[data-confirmed]",
+    );
     await expect(notice).toBeVisible();
     await expect(intro).toHaveCount(0);
     await forceNext(page, "bell");
@@ -145,7 +154,7 @@ test("確定中に1Gで終了した場合はリザルト後に開始表示を出
 });
 
 test("演出オフや高速オートで開始を待たせない", async ({ page }) => {
-  const state = announced("episode");
+  const state = announced("bonus");
   state.moviesMode = "off";
   await resume(page, state);
   await press(page);

@@ -7,7 +7,7 @@ import { stories } from "../src/st-story.ts";
 
 await test("通常時は未公開の当選内容を問わず、同じ色・同じ問いを選ぶ", () => {
   const base = questionCut(undefined);
-  for (const name of ["cz", "high", "legend", "bonus", "blue"] as const) {
+  for (const name of ["cz", "high", "legend", "judge"] as const) {
     const game = initial();
     assert(start(game, name, () => 0.96));
     assert(stop(game, 2));

@@ -224,11 +224,10 @@ for (const [flag, clip, stage] of [
 test("貸出と再読込を挟んでも当選を先取りせず、逆回転から同じ抽選に復帰する", async ({
   page,
 }) => {
-  await fromGame(page, 2, "blue", 3);
+  await fromGame(page, 2, "judge", 3);
   await finishSpin(page);
   await expect(page.locator("#borrow")).toBeVisible();
   await expect(page.locator("#hits")).toHaveText("0");
-  await expect(page.locator("#attack")).toBeHidden();
   await page.click("#borrow");
   await page.reload();
   await expect(page.locator("#coins")).toHaveText("500");
@@ -239,11 +238,10 @@ test("貸出と再読込を挟んでも当選を先取りせず、逆回転か�
   await page.click("#lowerPanel");
   await page.clock.runFor(2000);
   await expect(page.locator(".light-guide")).toHaveCount(1);
-  await expect(page.locator("#attack")).toBeHidden();
   const snapshot = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s.spin);
   const spin = await snapshot();
-  expect(spin.verdict).toMatchObject({ won: true, kind: "blue" });
+  expect(spin.verdict).toMatchObject({ won: true, kind: "judge" });
   await page.reload();
   await expect(page.locator(".light-guide")).toHaveCount(0);
   await expect(page.locator("#hits")).toHaveText("1");
@@ -253,7 +251,6 @@ test("貸出と再読込を挟んでも当選を先取りせず、逆回転か�
   expect(await snapshot()).toEqual(spin);
   await page.keyboard.press("1");
   await expect(page.locator(".spinning")).toHaveCount(2);
-  await expect(page.locator("#attack")).toBeHidden();
 });
 
 test("CZ最終Gの失敗も次レバーまで伏せ、失敗絵と本回転は同時に始まる", async ({

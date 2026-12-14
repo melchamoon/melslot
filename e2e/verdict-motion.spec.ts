@@ -138,7 +138,7 @@ for (const [flag, light] of [
   ["cz", "lift-prism"],
   ["high", "cross-streaks"],
   ["extra", "festival-fan"],
-  ["bonus", "curtain-call"],
+  ["judge", "curtain-call"],
 ] as const) {
   test(
     flag + " の幕開けは左右の固有照明。虹の題字はボーナスだけ",
@@ -163,7 +163,7 @@ for (const [flag, light] of [
             getComputedStyle(e, "::before").animationName ===
             "polished-letters",
         );
-      expect(rainbow).toBe(flag === "bonus");
+      expect(rainbow).toBe(flag === "judge");
       await expect(card.locator("> img")).toBeVisible();
       await seek(card, 980);
       await page

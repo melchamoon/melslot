@@ -283,7 +283,7 @@ test("大当り音は初回の逆回転から。連打しても一度だけ流�
   await page.clock.install({ time: epoch });
   await page.clock.pauseAt(epoch + 60000);
   await page.reload();
-  await forceNext(page, "bonus");
+  await forceNext(page, "judge");
   await lever(page);
   await stop(page);
   await tally(page).toEqual(Array(3).fill("strike"));

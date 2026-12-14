@@ -19,15 +19,7 @@ await test("本番では設定を固定し、確定した通常抽選は途中�
 });
 
 await test("ローカルで回転中だった強制当選を持ち込んでも、投入済みの3枚を二重に使わない", () => {
-  for (const flag of [
-    "blue",
-    "legend",
-    "premium",
-    "finale",
-    "cz",
-    "at",
-    "",
-  ] as const) {
+  for (const flag of ["judge", "legend", "finale", "cz", "at", ""] as const) {
     const s = initial();
     s.setting = 6;
     start(s, flag, () => 0.98);
@@ -65,7 +57,7 @@ await test("無料リプレイの強制当選だけを取り消し、過去の�
   const s = initial();
   start(s, "replay", () => 0.98);
   for (const i of [1, 0, 2]) stop(s, i);
-  start(s, "premium");
+  start(s, "legend");
   lockCabinet(s);
   assert(s.replay);
   assert(!s.bet);

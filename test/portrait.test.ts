@@ -42,8 +42,8 @@ await test("停電や出番待ちには緊張、合図に決意、達成に笑�
       "joy",
       "ぴったり重なった！",
       "今なら、ふたりでつながる！",
-      captions.chapter4[2],
-      captions.gold[2],
+      captions.answer[2],
+      captions.firework[2],
     ],
     [
       "talk",

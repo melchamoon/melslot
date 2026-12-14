@@ -6,9 +6,9 @@ export function autoPause(
   clip: GameState["lastClip"],
 ) {
   if (!clip || option === "never") return false;
-  if (["premium", "countdown", "legend", "finale"].includes(clip)) return true;
+  if (["premium", "legend", "finale"].includes(clip)) return true;
   if (option === "premium") return false;
-  if (["bonus", "blue", "double", "episode"].includes(clip)) return true;
+  if (["bonus", "blue", "double"].includes(clip)) return true;
   if (option === "bonus") return false;
   if (clip === "live") return true;
   return option === "cz" && clip === "session";
@@ -50,11 +50,9 @@ export class AutoPlay {
   // Only automatic play schedules a gap between actions.
   delay(s: GameState, speed: number, pace: Pace, now = Date.now()) {
     const { lock, movie, recap } = pace;
-    const push = s.attack;
-    if (!this.running || s.spin || push || movie) this.nextAt = 0;
+    if (!this.running || s.spin || movie) this.nextAt = 0;
     if (!this.running || movie) return undefined;
     if (s.spin) return (lock ? 395 : 180) / speed;
-    if (push) return 165 / speed;
     if (!this.nextAt) {
       const interval = recap ? 1450 : 320;
       this.nextAt = now + interval / speed;

@@ -191,7 +191,7 @@ test("ソロの読み込みが遅く合奏絵が欠けても舞台を残し、�
     await page.clock.fastForward(8500);
     await shot(page, "stage-red");
     await expect(page.locator(deck + " img")).toHaveCount(1);
-    await forceNext(page, "bonus");
+    await forceNext(page, "legend");
     await pull(page);
     await stop(page);
     await expect(page.locator("#suspense")).toBeVisible();

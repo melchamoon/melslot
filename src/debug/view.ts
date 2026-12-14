@@ -28,7 +28,7 @@ function autoPane() {
     '</select></label><div id="wakeOption" hidden>' +
     '<label class="debug-check">オート中の画面消灯を防ぐ<input id="keepAwake" type="checkbox"></label>' +
     '<p id="deviceInfo" role="status"></p></div>' +
-    "<p>押し順ナビとPUSHも自動で操作します。筐体の設定や履歴を開くか、画面を離れると停止します。</p>"
+    "<p>押し順ナビも自動で操作します。筐体の設定や履歴を開くか、画面を離れると停止します。</p>"
   );
 }
 

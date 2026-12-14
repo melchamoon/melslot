@@ -1,17 +1,21 @@
-import { snapshot } from "./support.ts";
+import { enterBonus, snapshot } from "./support.ts";
 import type { GameState, Flag } from "../src/engine/types.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { start, stop, initial, borrow } from "../src/engine/game.ts";
 import { liveNet, readyForFinale } from "../src/engine/results.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { tapNote } from "../src/engine/attack.ts";
 
 function run(s: GameState, flag: Flag | "", r = 0.997) {
   borrow(s);
   assert(start(s, flag, () => r));
   for (const i of s.spin!.nav || [0, 1, 2]) stop(s, i);
-  while (s.attack) tapNote(s);
+}
+// A long W from LIVE JUDGE. Its card and reveal levers cost 6 medals of the
+// live, so 200 bells end 15 medals short of the remaining balance.
+function longBonus(s: GameState, left = 3015) {
+  enterBonus(s, "double");
+  s.left = left;
 }
 function restore(s: GameState) {
   return readTransfer(writeTransfer(snapshot(s))).s;
@@ -19,11 +23,10 @@ function restore(s: GameState) {
 await test("差枚2400枚到達時は全額を消化してから再スタート、次の完走は新しい起点で計算", () => {
   let s = initial();
   s.coins = 3;
-  run(s, "countdown", 0.01);
-  assert.equal(s.left, 3000);
-  for (let i = 0; i < 199; i++) run(s, "bell");
+  longBonus(s);
+  for (let i = 0; i < 200; i++) run(s, "bell");
   assert.equal(s.loan, 500);
-  assert.equal(liveNet(s), 2388);
+  assert.equal(liveNet(s), 2394);
   assert(!readyForFinale(s));
   assert.equal(s.left, 15);
   start(s, "bell", () => 0.52);
@@ -33,8 +36,8 @@ await test("差枚2400枚到達時は全額を消化してから再スタート�
   s = restore(s);
   assert.equal(s.spin!.afterFinale, false);
   stop(s, c);
-  assert.equal(liveNet(s), 2400);
-  assert.equal(s.live!.anchor, 2400);
+  assert.equal(liveNet(s), 2406);
+  assert.equal(s.live!.anchor, 2406);
   assert.equal(s.left, 50);
   assert(s.upper);
   assert.equal(s.hits, 1);
@@ -44,16 +47,18 @@ await test("差枚2400枚到達時は全額を消化してから再スタート�
   assert.equal(s.lastClip, "finale");
   assert.equal(s.movies.finale, 1);
   assert(!readyForFinale(s));
-  run(s, "bonus");
-  for (let i = 0; i < 7; i++) run(s, "bell");
+  // An upper RUSH floors the seven at W.
+  enterBonus(s, "double");
+  for (let i = 0; i < 14; i++) run(s, "bell");
   assert.equal(s.lastClip, "encore");
   assert.equal(s.movies.finale, 1);
   assert.equal(s.top, 1);
-  run(s, "countdown", 0.01);
-  for (let i = 0; i < 195; i++) run(s, "bell");
-  assert(readyForFinale(s));
+  longBonus(s, 3000);
+  while (!readyForFinale(s)) run(s, "bell");
+  assert.equal(s.mode, "bonus");
+  assert(s.left > 0);
   assert.equal(s.movies.finale, 1);
-  for (let i = 0; i < 5; i++) run(s, "bell");
+  while (s.mode === "bonus") run(s, "bell");
   assert.equal(s.movies.finale, 2);
   assert.equal(s.top, 1);
   assert.equal(s.live!.anchor, liveNet(s));
@@ -61,13 +66,13 @@ await test("差枚2400枚到達時は全額を消化してから再スタート�
 });
 await test("押し順を外してもフィナーレとその後の抽選を維持し、差枚は実払いで集計", () => {
   const s = initial();
-  run(s, "countdown", 0.01);
-  for (let i = 0; i < 199; i++) run(s, "bell");
+  longBonus(s);
+  for (let i = 0; i < 200; i++) run(s, "bell");
   start(s, "bell", () => 0.003);
   assert(s.spin!.afterFinale);
   for (const i of [1, 0, 2]) stop(s, i);
-  assert.equal(liveNet(s), 2385);
-  assert.equal(s.live!.anchor, 2400);
+  assert.equal(liveNet(s), 2391);
+  assert.equal(s.live!.anchor, 2406);
   assert.equal(s.pay, 0);
   assert.equal(s.mode, "legend");
   assert.equal(s.lastClip, "finale");
@@ -75,8 +80,8 @@ await test("押し順を外してもフィナーレとその後の抽選を維�
 });
 await test("フィナーレの特化ゾーン抽選をレバーで決定し、再読込でも維持", () => {
   let s = initial();
-  run(s, "countdown", 0.01);
-  for (let i = 0; i < 199; i++) run(s, "bell");
+  longBonus(s);
+  for (let i = 0; i < 200; i++) run(s, "bell");
   start(s, "bell", () => 0.025);
   assert(s.spin!.afterFinale);
   s = restore(s);

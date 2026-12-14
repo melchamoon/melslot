@@ -5,7 +5,7 @@ import type { Readout } from "../scene-readout.ts";
 import type { SessionOrigin } from "./session-origin.ts";
 import type { DebugPreferences } from "../debug/preferences.ts";
 import type { AtTrack } from "../tracks.ts";
-import type { amounts, flags, roles } from "./rules.ts";
+import type { flags, roles } from "./rules.ts";
 import type { emptyMeter } from "./counters.ts";
 
 export type Role = keyof typeof roles;
@@ -39,7 +39,7 @@ export type Verdict =
       continued?: boolean;
       stamp?: true;
     };
-export type Bonus = keyof typeof amounts;
+export type Bonus = JudgeKind;
 export type BonusNotice = Extract<Verdict, { won: true }> & {
   kind: "judge" | "opening" | Bonus | "legend";
 };
@@ -49,7 +49,7 @@ export interface BonusResult {
   paid: number;
   games: number;
 }
-export type Flag = keyof typeof flags | Role;
+export type Flag = keyof typeof flags;
 export type Random = () => number;
 export type Mode = "normal" | "cz" | "extra" | "rush" | "bonus" | "legend";
 export type Instrument = "drum" | "guitar";
@@ -60,13 +60,12 @@ export type Clip =
   | "session"
   | "encore"
   | Bonus
-  | "countdown"
+  | "premium"
   | "legend"
   | "finale";
 export type Party = "cz" | "high" | "extra";
 export type Outcome =
   | ""
-  | Bonus
   | Party
   | "at"
   | "top"
@@ -91,11 +90,6 @@ export interface SessionCut {
   echo?: boolean;
   first?: LockColor;
   second?: LockColor;
-}
-export interface Attack {
-  kind: "blue" | "countdown";
-  step: number;
-  notes: number[];
 }
 export interface Hold {
   // A story carries an entitlement only. LIVE JUDGE picks the seven later.
@@ -160,7 +154,6 @@ export interface Spin {
   nav: number[] | null;
   track: Instrument;
   rush: RushDraw | null;
-  attack: Attack | null;
   points: Points | null;
   openingSkill?: Skill;
   afterFinale?: boolean;
@@ -288,7 +281,6 @@ export interface GameState extends Preferences {
   skills: number[];
   doubleNext: boolean;
   hold: Hold | null;
-  attack: Attack | null;
   chain: number;
   upper: boolean;
   high: boolean;

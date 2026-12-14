@@ -4,18 +4,13 @@ import { awardForClip } from "../src/audio.ts";
 import { accents, chimeNotes } from "../src/chime-notes.ts";
 
 await test("ボーナスのプレビューだけが旧告知音を使い、セッションや通常の演奏には重ねない", () => {
-  for (const clip of [
-    "bonus",
-    "double",
-    "episode",
-    "blue",
-    "premium",
-    "countdown",
-  ]) {
+  for (const clip of ["bonus", "double", "blue", "premium"]) {
     assert.equal(awardForClip(clip), "bonus", clip);
   }
   for (const clip of [
     "",
+    "episode",
+    "countdown",
     "session",
     "live",
     "legend",

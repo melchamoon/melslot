@@ -35,7 +35,6 @@ function camera(s: GameState, busy: boolean) {
     s.mode !== "bonus" ||
     left <= 0 ||
     s.moviesMode !== "all" ||
-    s.attack ||
     reduced.matches
   )
     return undefined;

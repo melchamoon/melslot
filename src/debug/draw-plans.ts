@@ -3,10 +3,9 @@ import { judgeDetails } from "./judge.ts";
 import { holdDetails } from "./hold.ts";
 import { Form } from "./draw-fields.ts";
 import { parts } from "../engine/rush.ts";
-import type { Flag, Hint, GameState } from "../engine/types.ts";
+import type { Flag, Hint } from "../engine/types.ts";
 import type { CZPreset } from "../engine/session-cz.ts";
 import type { PracticeDetails } from "./practice.ts";
-import { amounts, isBonus } from "../engine/rules.ts";
 import { challenges } from "../engine/practice.ts";
 
 const auto = ["auto", "自動"] as const;
@@ -258,61 +257,6 @@ function rush(flag: Flag, f: Form) {
     ...skills,
   } as const;
 }
-function bonus(flag: keyof typeof amounts | "countdown", f: Form) {
-  const track = instrument(f);
-  const phase = f.pick("phase", "復帰区間", phases);
-  const limit = phase === "st" ? 10 : 50;
-  const resume = f.number("resume", "復帰時の残りG", 1, limit, limit);
-  const fixed =
-    flag === "double"
-      ? "auto"
-      : f.pick("fixed", "枚数の決め方", [
-          [
-            "auto",
-            flag === "blue" || flag === "countdown" ? "通常・PUSHあり" : "通常",
-          ],
-          ["fixed", "残枚数を指定"],
-        ]);
-  const max =
-    flag === "countdown" ? 3000 : flag === "blue" ? 3500 : amounts[flag];
-  const left =
-    fixed === "fixed"
-      ? f.number(
-          "left",
-          "残り枚数",
-          1,
-          max,
-          flag === "countdown" ? 1000 : amounts[flag],
-        )
-      : undefined;
-  const accel = f.pick<"auto" | GameState["accel"]>("accel", "加速状態", [
-    auto,
-    [0, "通常"],
-    [1, "加速"],
-    [2, "超加速"],
-  ]);
-  const accelLeft =
-    accel === 1 || accel === 2
-      ? f.pick("accelLeft", "加速の残り", [
-          [0, "終了まで"],
-          [1, "1 G"],
-          [2, "2 G"],
-          [3, "3 G"],
-          [4, "4 G"],
-          [5, "5 G"],
-        ])
-      : 0;
-  return {
-    zone: "bonus",
-    phase,
-    track,
-    resume,
-    left,
-    accel,
-    accelLeft,
-    ...skillSet(f),
-  } as const;
-}
 function build(flag: Flag, f: Form) {
   if (flag === "judge") return judgeDetails(f);
   if (flag === "park") {
@@ -346,7 +290,6 @@ function build(flag: Flag, f: Form) {
   if (flag === "cz" || flag === "high" || flag === "extra")
     return session(flag, f);
   if (flag === "at" || flag === "top" || flag === "hold") return rush(flag, f);
-  if (isBonus(flag) || flag === "countdown") return bonus(flag, f);
   if (flag === "legend" || flag === "finale")
     return {
       zone: "special",

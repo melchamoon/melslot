@@ -1,5 +1,4 @@
 import type { GameState, JudgeKind, Role, Spin } from "./types.ts";
-import { isBonus } from "./rules.ts";
 import { alignsReels } from "./verdict.ts";
 import { enteringStory } from "./hold-story.ts";
 
@@ -14,8 +13,8 @@ export const stopCount = strips[0].length;
 export const period = 750;
 export const wrap = (n: number) => ((n % stopCount) + stopCount) % stopCount;
 export const position = (s: GameState, i: number) => s.positions[i];
-export const crossed = (role: Role | "") =>
-  role === "double" || role === "episode";
+type Line = Role | JudgeKind | "";
+const crossed = (role: Line) => role === "double";
 export const rows = [-1, 0, 1];
 export const symbolAt = (reel: number, center: number, row = 0) =>
   strips[reel][wrap(center + row)];
@@ -31,7 +30,7 @@ const top = [-1, -1, -1],
 const down = [-1, 0, 1],
   up = [1, 0, -1];
 const lines = [top, middle, bottom, down, up];
-export function winningRows(role: Role | "", common: boolean, i: number) {
+export function winningRows(role: Line, common: boolean, i: number) {
   if (!role || role === "miss") return [];
   if (crossed(role)) return i === 1 ? [0] : [-1, 1];
   if (role === "melon" || (role === "bell" && common)) return [down[i]];
@@ -90,7 +89,7 @@ function visibleLine(positions: number[]): Payline | null {
 }
 
 function drawnLine(spin: Spin): Payline {
-  if (isBonus(spin.role)) return "miss";
+  if (spin.role === "premium") return "miss";
   return spin.role === "bell" && spin.common ? "common" : spin.role;
 }
 
@@ -185,12 +184,12 @@ export function land(s: GameState, i: number, elapsed?: number) {
   if (s.spin) seat(s, i, stopIndex(s, s.spin, i, elapsed));
 }
 
-// Bonus flags use the next lever’s award art. They do not change the
-// player’s stopped symbols or grant a second line payout.
+// The DUAL DRIVE role uses the next lever’s award art. It does not change
+// the player’s stopped symbols or grant a second line payout.
 export function completeReels(s: GameState, spin: Spin): Role {
   const { role, nav } = spin;
   if (nav && spin.stopped.some((n, i) => n !== nav[i])) return "miss";
-  if (isBonus(role) || visibleLine(s.positions) !== drawnLine(spin))
+  if (role === "premium" || visibleLine(s.positions) !== drawnLine(spin))
     return "miss";
   return role;
 }

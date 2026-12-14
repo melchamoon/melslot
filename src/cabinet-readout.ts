@@ -32,7 +32,6 @@ export function cabinetReadout(
           ? "DUAL BONUS"
           : view.bonusType
             ? {
-                premium: "PREMIUM LIVE",
                 bonus: "BIG BONUS",
                 double: bonusCaption(
                   "double",
@@ -41,7 +40,6 @@ export function cabinetReadout(
                     view.lastClip,
                 ),
                 blue: "BLUE BONUS",
-                episode: "EPISODE",
               }[view.bonusType]
             : "ボーナス",
   }[view.mode];

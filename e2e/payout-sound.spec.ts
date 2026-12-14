@@ -4,6 +4,8 @@ import { rewardCues } from "../src/sample-bank.ts";
 import { period, stopCount } from "../src/engine/reels.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
+import { initial } from "../src/engine/game.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -109,8 +111,18 @@ for (const role of ["cherry", "melon"]) {
 test("押し順ミスは無音。15枚のナビ成功と順不問の共通ベルは1回ずつ鳴る", async ({
   page,
 }) => {
-  await pull(page, "bonus");
-  await press(page);
+  // Begin on the decided seven. Its first paid game can navigate.
+  await page.evaluate(
+    (s) => {
+      const saved = JSON.parse(localStorage.getItem("melslot.v2") ?? "{}");
+      localStorage.setItem(
+        "melslot.v2",
+        JSON.stringify({ levels: {}, sound: true, ...saved, s }),
+      );
+    },
+    enterBonus(initial(), "bonus"),
+  );
+  await reload(page);
   await pull(page, "bell");
   expect((await game(page)).spin?.nav).toEqual([2, 1, 0]);
   await press(page);

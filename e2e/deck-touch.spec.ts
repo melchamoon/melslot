@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -15,10 +16,9 @@ function spinning(mode: GameState["moviesMode"] = "all") {
 
 function ordered() {
   const s = initial();
-  for (const role of ["bonus", "common"] as const) {
-    expect(start(s, role, () => 0.92)).toBe(true);
-    for (const i of s.spin!.nav ?? [0, 1, 2]) expect(stop(s, i)).toBe(true);
-  }
+  enterBonus(s, "bonus");
+  expect(start(s, "common", () => 0.92)).toBe(true);
+  for (const i of s.spin!.nav ?? [0, 1, 2]) expect(stop(s, i)).toBe(true);
   expect(start(s, "bell", () => 0.74)).toBe(true);
   expect(s.spin?.nav).toEqual([2, 0, 1]);
   return s;

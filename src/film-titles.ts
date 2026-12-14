@@ -25,14 +25,7 @@ const titles: Partial<Record<Film, readonly Title[]>> = {
   bonus: [{ at: 1.22, text: "BIG BONUS" }],
   double: [{ at: 1.22, text: "W BONUS" }],
   blue: [{ at: 2.61, text: "BLUE SOLO" }],
-  episode: [{ at: 5.48, text: "金色のリザルト", tag: "EPISODE BONUS" }],
   legend: [{ at: 8.32, text: "DUAL DRIVE" }],
-  countdown: [
-    { at: 0.5, until: 1, text: "3", counter: true },
-    { at: 1, until: 1.5, text: "2", counter: true },
-    { at: 1.5, until: 2.25, text: "1", counter: true },
-    { at: 2.5, text: "EXTRA TRACK" },
-  ],
   premium: [
     { at: 1.64, until: 3.71, text: "PREMIUM LIVE" },
     { at: 7.4, text: "EXCELLENT！" },

@@ -1,6 +1,7 @@
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { beforeSettlement, holdScene } from "../src/scene-view.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { expect, test } from "./fixtures.ts";
 
 function play(s: GameState, flag: Flag) {
@@ -22,7 +23,8 @@ for (const [flag, clip, index] of clips) {
     page,
   }) => {
     const s = initial();
-    play(s, flag);
+    if (flag === "bonus") enterBonus(s, flag);
+    else play(s, flag);
     if (flag === "bonus") {
       s.phase = "st";
       s.left = 1;

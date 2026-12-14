@@ -45,14 +45,12 @@ import {
   nextReel,
   feedback,
 } from "./controls.ts";
-import { tapNote, total } from "./engine/attack.ts";
 import { drawReel, installReels, reelTime } from "./reel-view.ts";
 import { restore, persist, key } from "./storage.ts";
 import { scoreTap } from "./rhythm.ts";
 import { settings, showStats } from "./panels.ts";
 import { screenPlace } from "./story.ts";
 import {
-  pick,
   beginBonusFanfare,
   endBonusFanfare,
   syncSound,
@@ -285,17 +283,6 @@ function play() {
   if (command === "judge") return judgeSevens();
   if (command === "stop") return stopNext();
   if (command === "credit") return credit();
-  if (command === "push" && s.attack) {
-    unlock(sound, s);
-    const { step } = s.attack;
-    const amount = tapNote(s);
-    pick(step, amount, !s.attack);
-    if (!auto) feedback(s, s.attack ? "push" : "win");
-    save();
-    update();
-    if (broke(s)) credit();
-    return;
-  }
   if (command === "bet") {
     if (!maxBet(s)) return;
     unlock(sound, s);
@@ -428,7 +415,6 @@ function halt(i: number) {
   const spin = s.spin;
   const before = spin.stopped.length === 2 ? beforeSettlement(s) : undefined;
   const reply = before && closingReply(s);
-  const attack = s.attack;
   const priorBlue = blueTotal(s);
   if (!stop(s, i, elapsed)) return;
   stopCabinetSamples("stop");
@@ -436,7 +422,6 @@ function halt(i: number) {
   if (!s.bonusResult) playSample("reelStop");
   const gain = blueGainCue(s, priorBlue);
   if (gain) playSample(gain);
-  if (attack) pick(attack.step, total(attack), true);
   let change: ReturnType<typeof captureSceneChange>;
   if (!s.spin) {
     showMedals(s, true);
@@ -534,7 +519,6 @@ $("data").onclick = data;
 $("menu").onclick = () => settings(s, dialog, save, sound);
 for (const id of ["lever", "lowerPanel"] as const)
   bindCabinetControl($(id), play);
-$("attack").onclick = play;
 $("sound").onclick = () => {
   sound = !sound;
   if (sound) {

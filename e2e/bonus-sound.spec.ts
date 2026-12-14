@@ -1,7 +1,10 @@
 import { observeTakes, playLog } from "./takes.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
-import { forceDetails, forceNext } from "./debug.ts";
+import { initial, start, stop } from "../src/engine/game.ts";
+import type { GameState } from "../src/engine/types.ts";
+import { enterBonus } from "./bonus-entry.ts";
+import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 interface Snapshot {
@@ -154,14 +157,14 @@ async function stops(page: Page) {
   for (const key of "123") await page.keyboard.press(key);
 }
 async function bellOrder(page: Page): Promise<number[]> {
-  const order: number[] = await page.evaluate(
+  const order: number[] | undefined = await page.evaluate(
     () => JSON.parse(localStorage.getItem("melslot.v2")!).s.spin.nav,
   );
-  expect(order).toHaveLength(3);
-  return order;
+  return order ?? [0, 1, 2];
 }
-async function draw(page: Page, left = "90", next = "bell") {
-  await forceDetails(page, "bonus", { fixed: "fixed", left, track: "drum" });
+// The LIVE JUDGE win, then the lever that opens its confirmed card.
+async function draw(page: Page, next = "bell") {
+  await forceNext(page, "judge");
   await page.click("#lowerPanel");
   await stops(page);
   await expect(page.locator("#suspense")).toBeVisible();
@@ -169,6 +172,35 @@ async function draw(page: Page, left = "90", next = "bell") {
   await forceNext(page, next);
   await page.click("#lowerPanel");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+}
+// The last paid game of a seven won during the prologue, which returns to a
+// full 50G set. The next lever is drawn as `next`.
+async function ending(page: Page, next = "bell") {
+  const s: GameState = {
+    ...initial(),
+    mode: "rush",
+    phase: "intro",
+    left: 20,
+    track: "drum",
+  };
+  enterBonus(s, "bonus");
+  // A decided seven keeps its full amount until its first paid game.
+  expect(start(s, "common", () => 0.98)).toBe(true);
+  for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
+  s.left = 1;
+  s.moviesMode = "off";
+  // Keep the sound settings chosen so far. Replace only the game.
+  await page.evaluate((state) => {
+    const saved = JSON.parse(localStorage.getItem("melslot.v2") ?? "{}");
+    localStorage.setItem(
+      "melslot.v2",
+      JSON.stringify({ levels: {}, sound: true, ...saved, s: state }),
+    );
+  }, s);
+  await page.reload();
+  await forceNext(page, next);
+  await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
 }
 async function jingle(page: Page, kind: "jackpot" | "result") {
   await expect.poll(async () => (await read(page)).active).toEqual([kind]);
@@ -272,17 +304,16 @@ async function startSet(page: Page) {
 test("最終払い出しは終了の#22で置き換え、鳴り終わっても設定や復元で再開しない", async ({
   page,
 }) => {
-  await draw(page, "1");
-  await jingle(page, "jackpot");
+  await ending(page);
   for (const index of await bellOrder(page))
     await page.keyboard.press(String(index + 1));
   const started = await jingle(page, "result");
   await expect(page.locator("#pay")).toHaveText("15");
   await expectChimes(page);
-  expect((await read(page)).reelStops).toBe(6);
+  expect((await read(page)).reelStops).toBe(3);
   expect(
     started.filter((type) => type === "jackpot" || type === "result"),
-  ).toEqual(["jackpot", "result"]);
+  ).toEqual(["result"]);
   await quiet(page, started);
   expect((await read(page)).ended.at(-1)).toBeGreaterThan(3.8);
   expect(await read(page)).toMatchObject({ prepared: 1, liveStarts: 0 });
@@ -298,7 +329,7 @@ test("効果音ゼロで大当り音を中断。確定画面の再読込後は�
   page,
 }) => {
   // A miss isolates the stop samples from regular payout notes.
-  await draw(page, "90", "miss");
+  await draw(page, "miss");
   const started = await jingle(page, "jackpot");
   await page.click("#menu");
   await page.fill("#fx", "0");
@@ -323,7 +354,7 @@ test("効果音ゼロで大当り音を中断。確定画面の再読込後は�
 test("終了ジングルの途中で有効なレバーを引くと残響を切って遊技に戻る", async ({
   page,
 }) => {
-  await draw(page, "1");
+  await ending(page);
   await stops(page);
   await jingle(page, "result");
   await startSet(page);
@@ -335,24 +366,39 @@ for (const mode of ["ミュート", "効果音ゼロ"]) {
   test(
     mode + "で確定・終了してもジングルを予約せず、再有効化しても無音",
     async ({ page }) => {
-      if (mode === "ミュート") await page.click("#sound");
-      else {
-        await page.click("#menu");
-        await page.fill("#fx", "0");
-        await page.click("#ok");
+      const silence = async (on: boolean) => {
+        if (mode === "ミュート") await page.click("#sound");
+        else {
+          await page.click("#menu");
+          await page.fill("#fx", on ? "0" : "100");
+          await page.click("#ok");
+        }
+      };
+      // The LIVE JUDGE confirmation, then the last paid game of a bonus.
+      // The confirmed lever is a miss, so no payout runs past the check.
+      // The result screen holds back every effect, as before.
+      for (const enter of [draw, ending]) {
+        await silence(true);
+        await enter(page, enter === draw ? "miss" : "bell");
+        const starts = (await read(page)).starts;
+        await stops(page);
+        if (enter === ending)
+          await expect(page.locator("#bonusResult")).toBeVisible();
+        expect((await read(page)).reelStops).toBe(0);
+        await silence(false);
+        if (enter === ending) await quiet(page, starts);
+        else {
+          // Turning the sound back on gives its own short UI tones. Nothing
+          // held back on the confirmed card may follow them.
+          await expect
+            .poll(async () => (await read(page)).active, { timeout: 13000 })
+            .toEqual([]);
+          const later = (await read(page)).starts.slice(starts.length);
+          expect(later.filter((name) => name !== "fx")).toEqual([]);
+        }
+        expect(starts).not.toContain("jackpot");
+        expect(starts).not.toContain("result");
       }
-      await draw(page, "1");
-      const starts = (await read(page)).starts;
-      await stops(page);
-      expect((await read(page)).reelStops).toBe(0);
-      if (mode === "ミュート") await page.click("#sound");
-      else {
-        await page.click("#menu");
-        await page.fill("#fx", "100");
-        await page.click("#ok");
-      }
-      await quiet(page, starts);
-      expect(starts).not.toContain("jackpot");
     },
   );
 }
@@ -372,26 +418,17 @@ test("同じ確定画面を別タブの保存で置き換えたら、先の大�
   await onlyEffects(page, started);
 });
 
-test("青7のPUSHとリプレイの音は大当り音と共存する", async ({ page }) => {
-  await forceNext(page, "blue");
-  await page.click("#lowerPanel");
-  await stops(page);
-  await forceNext(page, "replay");
-  await page.click("#lowerPanel");
+test("大当り音の最中もリプレイの音は共存し、次のレバーでBGMに戻る", async ({
+  page,
+}) => {
+  await draw(page, "replay");
   const started = await jingle(page, "jackpot");
-  const attack = page.locator("#attack");
-  await expect(attack).toBeVisible();
-  await attack.click();
-  const push = await onlyEffects(page, started);
-  await page.keyboard.press("Space");
-  await expect(page.locator("#chords .lit")).toHaveCount(2);
   await stops(page);
-  await expect(attack).toBeHidden();
   const replay = await page.evaluate(
     () => JSON.parse(localStorage.getItem("melslot.v2")!).s.replay,
   );
   expect(replay).toBe(true);
-  await onlyEffects(page, push);
+  await onlyEffects(page, started);
   expect((await read(page)).tones.slice(-4)).toEqual([1295, 1739, 2217, 4438]);
   await page.click("#lowerPanel");
   await expect.poll(async () => (await read(page)).active).toEqual([]);
@@ -407,7 +444,7 @@ test("終了画面はBGMゼロ・手動選曲ではAT曲を準備せず、自動
   page.on("request", (request) => {
     if (/\.encore(?:[?#]|$)/.test(request.url())) songs++;
   });
-  await draw(page, "1");
+  await ending(page);
   await page.click("#menu");
   await page.fill("#music", "0");
   await page.click("#ok");
@@ -434,7 +471,7 @@ test("終了画面はBGMゼロ・手動選曲ではAT曲を準備せず、自動
 test("連続当選の保留中は次のATを先読みせず、レバーまでは終了ジングルのみ", async ({
   page,
 }) => {
-  await draw(page, "1", "blue");
+  await ending(page, "judge");
   await stops(page);
   await expect(page.locator("#bonusResult")).toContainText("まだ続く");
   const started = await jingle(page, "result");

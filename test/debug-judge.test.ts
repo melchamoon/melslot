@@ -87,12 +87,6 @@ await test("赤7は種類だけ指定でき、Wは旧予約の枚数指定に関
     assert.equal(copy.s.amount, null);
     assert.equal(copy.s.left, 200);
     assert.equal(copy.debug.force, "legend");
-    const direct = queued("double", { fixed: "fixed", left: target });
-    assert(!direct.details?.fixed && !direct.details?.left);
-    const t = initial();
-    spin(t, direct);
-    assert.equal(t.left, 200);
-    assert.equal(t.attack, null);
   }
 });
 

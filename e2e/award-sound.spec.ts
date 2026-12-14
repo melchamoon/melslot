@@ -332,15 +332,7 @@ test("ボーナス6本の試写は確定音、DUAL DRIVEは突入音。合成音
       (t) => t.key === "jackpot" || t.key === "sirenHigh",
     );
   let count = 0;
-  for (const clip of [
-    "bonus",
-    "double",
-    "episode",
-    "blue",
-    "premium",
-    "countdown",
-    "legend",
-  ]) {
+  for (const clip of ["bonus", "double", "blue", "premium", "legend"]) {
     await openDebug(page, "films");
     await page.click('[data-preview="' + clip + '"]');
     count++;
@@ -356,7 +348,7 @@ test("ボーナス6本の試写は確定音、DUAL DRIVEは突入音。合成音
     expect((await played()).every((t) => t.stop !== undefined)).toBe(true);
     expect(await read(page)).toEqual(silence);
   }
-  expect((await timing(page)).jackpot).toHaveLength(6);
+  expect((await timing(page)).jackpot).toHaveLength(4);
   await page.click("#sound");
   await openDebug(page, "films");
   await page.click('[data-preview="blue"]');
@@ -376,7 +368,7 @@ test("ボーナス6本の試写は確定音、DUAL DRIVEは突入音。合成音
   await page.click('[data-preview="bonus"]');
   await page.click("#lowerPanel");
   expect(await played()).toEqual([]);
-  await forceNext(page, "blue");
+  await forceNext(page, "judge");
   await round(page);
   expect(await read(page)).toEqual(silence);
   expect((await timing(page)).jackpot).toEqual([]);

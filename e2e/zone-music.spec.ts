@@ -8,6 +8,20 @@ async function turn(page: Page, flag?: string) {
   await page.click("#lowerPanel");
   for (const key of "123") await page.keyboard.press(key);
 }
+// After the LIVE JUDGE win and its confirmed card, play the live game and
+// land a red single seven. The next lever is its first paid game.
+async function decideSeven(page: Page) {
+  await turn(page);
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
+  await page.click("#lowerPanel");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "seven",
+  );
+}
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(listen);
   await page.addInitScript(() => {
@@ -97,11 +111,13 @@ test("プロローグからSTを経て赤7シングルへ。自動・手動選�
   await page.click("#ok");
   await verifyLoop(page, 2716750);
   const at = await played(page);
-  await turn(page, "bonus");
+  await forceDetails(page, "judge", { kind: "bonus" });
+  await turn(page);
   await expect(page.locator("#suspense")).toBeVisible();
   expect(await played(page)).toEqual(at);
   await turn(page);
   expect(await played(page)).toEqual(at);
+  await decideSeven(page);
   await turn(page, "miss");
   await checkSong(page, "singleBonus");
   const heard = await played(page);
@@ -209,8 +225,10 @@ test("赤7シングルの通信失敗時は代替曲を保ち、online復帰で�
     if (++requests === 1) await route.abort();
     else await route.continue();
   });
-  await turn(page, "bonus");
-  await turn(page, "miss");
+  await forceDetails(page, "judge", { kind: "bonus" });
+  await turn(page);
+  await turn(page);
+  await decideSeven(page);
   await turn(page, "miss");
   await expect
     .poll(async () => (await played(page)).at(-1)?.seconds)

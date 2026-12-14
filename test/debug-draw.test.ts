@@ -202,21 +202,6 @@ await test("ストーリーとボーナス残数、PUSH通常継続、特化途�
     story: "answer",
     total: 4,
   });
-  const bonus = setup("blue", {
-    fixed: "fixed",
-    left: "91",
-    phase: "st",
-    resume: "4",
-    accel: "2",
-    accelLeft: "3",
-  });
-  assert.equal(bonus.left, 91);
-  assert.equal(bonus.attack, null);
-  assert.equal(bonus.accel, 2);
-  assert.equal(bonus.accelLeft, 3);
-  assert.equal(bonus.resume, 4);
-  assert.equal(setup("blue").attack?.kind, "blue");
-  assert.equal(setup("countdown").attack?.kind, "countdown");
   const legend = setup("legend", { left: "4" });
   assert.equal(legend.left, 4);
   assert.equal(legend.mode, "legend");

@@ -4,7 +4,7 @@ import { borrow, initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { prepareCZ } from "../src/engine/session-cz.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { malformed, snapshot } from "./support.ts";
+import { enterBonus, malformed, snapshot } from "./support.ts";
 
 function reload(s: GameState) {
   return readTransfer(writeTransfer(snapshot(s))).s;
@@ -26,12 +26,6 @@ await test("本当にボーナスへ入る当選だけ確定。停止・読込�
   const prizes = [
     ["at", "opening", "live"],
     ["top", "opening", "live"],
-    ["bonus", "bonus", "bonus"],
-    ["double", "double", "double"],
-    ["countdown", "double", "countdown"],
-    ["blue", "blue", "blue"],
-    ["premium", "premium", "premium"],
-    ["episode", "episode", "episode"],
     ["legend", "legend", "legend"],
   ] as const;
   for (const [flag, kind, clip] of prizes) {
@@ -153,39 +147,38 @@ await test("確定直後の1G終了は結果を優先。所持不足や貸し出
   for (const end of [false, true]) {
     const s = initial();
     s.coins = 6;
-    play(s, "blue");
+    play(s, "at");
     if (end) s.left = 1;
     assert(start(s, "bell", () => 0.94));
-    assert.equal(s.bonusNotice?.kind, "blue");
+    assert.equal(s.bonusNotice?.kind, "opening");
     finish(s, true);
     assert.equal(s.coins, 0);
     const t = reload(s);
-    assert(!start(t, "episode"));
+    assert(!start(t, "cz"));
     assert(!maxBet(t));
     borrow(t);
     assert.equal(t.coins, 500);
     assert.equal(t.loan, 500);
     assert.deepEqual(
       t.bonusNotice,
-      end ? null : { won: true, kind: "blue", clip: "blue" },
+      end ? null : { won: true, kind: "opening", clip: "live" },
     );
     assert.deepEqual(
       t.bonusResult,
-      end ? { kind: "blue", clip: "blue", games: 1, paid: 0 } : null,
+      end ? { kind: "opening", clip: "live", games: 1, paid: 0 } : null,
     );
     assert(start(t, "miss", () => 0.97));
     assert.equal(t.bonusResult, null);
     assert.equal(t.bonusNotice, null);
     assert.equal(t.totalIn, 9);
     assert.equal(t.totalOut, 0);
-    assert.equal(t.hits, 1);
+    assert.equal(t.at, 1);
   }
 });
 
 await test("同一種類への連続当選でも終了結果と次の当選は独立。別の役に割り込まれても実枚数を残す", () => {
-  for (const next of ["bonus", "blue", "cz", "finale"] as const) {
-    let s = initial();
-    play(s, "bonus");
+  for (const next of ["judge", "cz", "finale"] as const) {
+    let s = enterBonus(initial(), "bonus");
     play(s, "bell");
     play(s, next);
     const summary = { kind: "bonus", clip: "bonus", paid: 15, games: 2 };
@@ -198,17 +191,8 @@ await test("同一種類への連続当選でも終了結果と次の当選は�
     assert.equal(s.verdict?.kind, next === "finale" ? undefined : next);
     play(s, "bell");
     assert.equal(s.bonusResult, null);
-    if (next === "bonus" || next === "blue") {
-      assert.equal(s.bonusNotice?.kind, next);
-      assert.deepEqual(s.bonusProgress, {
-        kind: next,
-        clip: next,
-        paid: 15,
-        games: 1,
-      });
-    } else {
-      assert.equal(s.bonusNotice, null);
-    }
+    assert.equal(s.bonusProgress, null);
+    assert.equal(s.bonusNotice?.kind, next === "judge" ? "judge" : undefined);
   }
 });
 
@@ -247,12 +231,9 @@ await test("DUAL DRIVEは7Gと払い出しをまとめ、上乗せ中や払い�
   assert.equal(saved.bonusProgress?.paid, 0);
 });
 
-await test("上位プレミアは青7を保持。直接指定のCZは割り込む前までを終了枚数とする", () => {
-  const s = initial();
-  Object.assign(s, { mode: "rush", upper: true, phase: "main", left: 10 });
-  play(s, "blue");
+await test("直接指定のCZはボーナスに割り込む前までを終了枚数とする", () => {
+  const s = enterBonus(initial(), "bonus");
   play(s, "bell");
-  assert.equal(s.bonusNotice?.clip, "premium");
   prepareCZ(s, {
     kind: "cz",
     game: 4,
@@ -266,8 +247,8 @@ await test("上位プレミアは青7を保持。直接指定のCZは割り込�
   finish(t);
   assert.equal(t.totalOut, 30);
   assert.deepEqual(t.bonusResult, {
-    kind: "blue",
-    clip: "premium",
+    kind: "bonus",
+    clip: "bonus",
     paid: 15,
     games: 1,
   });

@@ -14,18 +14,7 @@ await test("課題曲は曲名を一元化し、3Dのループにタイトルを
   for (const key of Object.keys(clips))
     if (isClip(key)) assert.equal(titleAt(key, 0), undefined);
 });
-await test("カウントの変わり目と開幕の直前に古い数字が残らない", () => {
-  const countdown = (time: number) => titleAt("countdown", time)?.text;
-  assert.deepEqual([0.48, 0.5, 0.99, 1, 1.5, 2.24, 2.26, 2.5].map(countdown), [
-    undefined,
-    "3",
-    "3",
-    "2",
-    "1",
-    "1",
-    undefined,
-    "EXTRA TRACK",
-  ]);
+await test("プレミアライブの字幕は区間の外に残らない", () => {
   assert.equal(titleAt("premium", 1.64)?.text, "PREMIUM LIVE");
   assert.equal(titleAt("premium", 3.71), undefined);
   assert.equal(titleAt("premium", 7.4)?.text, "EXCELLENT！");
@@ -39,7 +28,6 @@ await test("導光板の点灯中からボーナスを表示。フィナーレ�
     ["opening", 14.16],
     ["finale", 11.21],
     ["legend", 8.32],
-    ["episode", 5.48],
     ["blue", 2.61],
     ["session", 1.53],
     ["live", 1.85],

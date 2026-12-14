@@ -260,7 +260,7 @@ test("STの初回は逆回転音、最終は決着音。大当り専用音は結
   await history(page).toEqual(["reveal", "jackpot"]);
 });
 
-async function pendingReveal(page: Page, flag: "bonus" | "cz") {
+async function pendingReveal(page: Page, flag: "judge" | "cz") {
   await page.click("#menu");
   await page.check("#manualBet");
   await page.click("#ok");
@@ -278,12 +278,12 @@ async function pendingReveal(page: Page, flag: "bonus" | "cz") {
   await stopped(page, []);
   await page.click("#lowerPanel");
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
-  await history(page).toEqual([flag === "bonus" ? "jackpot" : "reveal"]);
+  await history(page).toEqual([flag === "judge" ? "jackpot" : "reveal"]);
   expect((await read(page)).revealStops).toHaveLength(0);
 }
 
-for (const flag of ["bonus", "cz"] as const) {
-  const bonus = flag === "bonus";
+for (const flag of ["judge", "cz"] as const) {
+  const bonus = flag === "judge";
   const name = bonus
     ? "ボーナスの専用音は逆回転から停止・BETまで続き、次のレバーで終了"
     : "セッションの予告音は次のレバーで一度だけ鳴り、本回転の第1停止で終了";

@@ -40,7 +40,6 @@ let finish: Action | null,
   premium = false;
 type MovieCues = [number, string][];
 const filmTracks: Partial<Record<Film, Track>> = {
-  episode: "bonus",
   opening: "normal",
   finale: "finale",
 };
@@ -74,20 +73,7 @@ const scores: Partial<Record<Film, MovieCues>> = {
     [2.19, "answer"],
     [8.41, "legend"],
   ],
-  countdown: [
-    [0, "freeze"],
-    [0.5, "tick"],
-    [1, "tick"],
-    [1.5, "tick"],
-    [2.5, "downbeat"],
-  ],
   double: [[1, "award"]],
-  episode: [
-    [0.08, "chapter4"],
-    [3.404, "gold"],
-    [4, "highFive"],
-    [5.48, "award"],
-  ],
   blue: [
     [0.82, "bend"],
     [1.45, "fill"],
@@ -281,7 +267,7 @@ export function playMovie(
     delete film.dataset.waitingFrame;
     if (track) syncFilmTrack(film, () => finish === current, track);
   };
-  const freeze = clip === "premium" || clip === "countdown";
+  const freeze = clip === "premium";
   premium = freeze && original;
   if (freeze) cabinet.classList.add("freeze");
   if (
@@ -305,15 +291,7 @@ export function playMovie(
   cabinet.classList.toggle(
     "rainbow",
     player === lcdFilm &&
-      [
-        "bonus",
-        "blue",
-        "premium",
-        "countdown",
-        "episode",
-        "double",
-        "legend",
-      ].includes(clip),
+      ["bonus", "blue", "premium", "double", "legend"].includes(clip),
   );
   watchdog = setTimeout(
     endMovie,

@@ -125,10 +125,7 @@ await test("第1停止から第3停止まで非成立のスイカと7のテン�
     "strong",
     "miss",
     "common",
-    "bonus",
-    "blue",
-    "premium",
-    "double",
+    "legend",
   ] as const)
     for (const order of orders)
       for (let k = 0; k < stopCount; k++) {
@@ -139,7 +136,8 @@ await test("第1停止から第3停止まで非成立のスイカと7のテン�
           stop(s, Number(n), (k * period) / stopCount);
           assertWindow(s, flag === "melon", spin.stopped);
         }
-        if (["bonus", "blue", "double", "premium"].includes(flag)) {
+        // DUAL DRIVE outside extra draws the hidden premium role.
+        if (flag === "legend") {
           assert.equal(s.hits, 1);
           assert.equal(s.lastRole, "miss");
           assert.deepEqual(s.centers, spin.centers);

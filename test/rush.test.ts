@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { level, rushDraw } from "../src/engine/rush.ts";
 
-import { snapshot } from "./support.ts";
+import { enterBonus, snapshot } from "./support.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 function round(s: GameState, flag: Flag | "", rng = () => 0.99) {
   assert(start(s, flag, rng));
@@ -134,7 +134,7 @@ await test("プロローグBONUSのスキルを初回20Gへ継承し、前半50G
     s.skills.reduce((a, b) => a + b),
     1,
   );
-  round(s, "bonus");
+  enterBonus(s, "bonus");
   assert.deepEqual(s.skills, [0, 0, 0, 0]);
   for (let i = 0; i < 7; i++) round(s, "bell", () => 0.5);
   assert.equal(s.left, 50);
@@ -218,7 +218,6 @@ await test("最終HOLDで取りこぼしても付与・昇格・VとAT残数を�
   assert.equal(s.judge?.floor, "bonus");
   assert.equal(s.left, 20);
   assert.equal(s.resume, 19);
-  assert.deepEqual(t.attack, s.attack);
 });
 await test("最終HOLDのリプレイで当選したら次のBETは無料", () => {
   const s = live();

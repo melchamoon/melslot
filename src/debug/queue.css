@@ -17,9 +17,6 @@
   left: auto;
   right: 2cqw;
 }
-.lcd:has(#attack:not([hidden])) #queued {
-  visibility: hidden;
-}
 [data-zone="chance"] .lcd #queued:not(:empty) {
   font-size: 2.55cqw;
   max-width: 50cqw;

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { expect, test } from "./fixtures.ts";
 
 function play(s: GameState, flag: Flag) {
@@ -220,7 +221,7 @@ test("ボーナスの押し順とダイヤの光を合わせ、全停止後は�
   page,
 }) => {
   const s = initial();
-  play(s, "double");
+  enterBonus(s, "double");
   play(s, "common");
   s.left = 15;
   expect(start(s, "bell", () => 0.58)).toBe(true);

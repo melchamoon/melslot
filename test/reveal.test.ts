@@ -9,7 +9,6 @@ import {
   symbolAt,
   wrap,
 } from "../src/engine/reels.ts";
-import { tapNote } from "../src/engine/attack.ts";
 import type { Flag, GameState, Verdict } from "../src/engine/types.ts";
 import { malformed, snapshot } from "./support.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -36,7 +35,7 @@ function play(s: GameState, flag: Flag, rate = 0.99) {
   return finish(s);
 }
 await test("CZ・ボーナス・ST予告は左右とも赤7・セッション柄・赤7。実入賞は別の出目と払い出し", () => {
-  for (const flag of ["cz", "bonus", "hold"] as const) {
+  for (const flag of ["cz", "judge", "hold"] as const) {
     const s = initial();
     if (flag === "hold") {
       s.mode = "rush";
@@ -84,12 +83,7 @@ await test("第3停止を維持し、確定した特典だけを次のレバー�
     ["extra", "extra"],
     ["at", "opening"],
     ["top", "opening"],
-    ["bonus", "bonus"],
-    ["double", "double"],
-    ["countdown", "double"],
-    ["episode", "episode"],
-    ["blue", "blue"],
-    ["premium", "premium"],
+    ["judge", "judge"],
   ];
   for (const [flag, expect] of cases) {
     const s = initial();
@@ -179,21 +173,20 @@ await test("練習は逆回転なし。前半STの外れ演目も初回レバー
   assert.deepEqual(t.verdict, { won: false, kind: "hold", story });
   assert.deepEqual(restore(t).verdict, t.verdict);
 });
-await test("PUSH、貸し出し、BETで未消費の予約を維持。回転再開で再抽選も再予約もしない", () => {
+await test("貸し出しとBETで未消費の予約を維持。回転再開で再抽選も再予約もしない", () => {
   const s = initial();
   s.coins = 3;
-  play(s, "blue");
+  play(s, "judge");
   const t = restore(s);
   assert(!start(t, "miss"));
   assert(!maxBet(t));
   assert.equal(t.coins, 0);
-  assert.equal(t.verdict?.kind, "blue");
-  assert.equal(t.attack?.step, 0);
+  assert.equal(t.verdict?.kind, "judge");
   borrow(t);
   assert.equal(t.coins, 500);
   assert.equal(t.loan, 500);
   assert(maxBet(t));
-  assert.equal(t.verdict?.kind, "blue");
+  assert.equal(t.verdict?.kind, "judge");
   const u = restore(t);
   let calls = 0;
   assert(
@@ -204,7 +197,6 @@ await test("PUSH、貸し出し、BETで未消費の予約を維持。回転再�
   );
   const comparison = restore(t);
   comparison.verdict = null;
-  comparison.attack = null;
   let required = 0;
   assert(
     start(comparison, "bell", () => {
@@ -218,19 +210,14 @@ await test("PUSH、貸し出し、BETで未消費の予約を維持。回転再�
   assert.equal(u.coins, 497);
   assert.equal(u.totalIn, 6);
   assert.deepEqual(u.centers, [7, 7, 7]);
-  assert(tapNote(u) >= 50);
   const saved = restore(u);
   assert.deepEqual(saved.spin, u.spin);
-  assert.deepEqual(saved.attack, u.attack);
-  assert.equal(saved.attack?.step, 1);
-  assert(tapNote(saved) >= 50);
   assert.equal(saved.verdict, null);
   assert(!start(saved, "miss"));
-  assert(saved.spin?.nav);
-  const i = saved.spin.nav[0];
+  assert(saved.spin);
+  const i = (saved.spin.nav ?? [2, 0, 1])[0];
   assert(stop(saved, i));
   assert(!stop(saved, i));
-  assert.equal(saved.attack, null);
   assert.equal(saved.left, u.left);
   const v = restore(saved);
   assert.deepEqual(v.spin?.stopped, [i]);
@@ -243,31 +230,26 @@ await test("PUSH、貸し出し、BETで未消費の予約を維持。回転再�
   assert.equal(v.totalIn, 6);
   assert.equal(v.verdict, null);
 });
-await test("旧セーブの停止途中から予約し、決済済みの7揃いや不正な値は再予約しない", () => {
+await test("旧セーブの停止途中から予約し、決済済みの当選や不正な値は再予約しない", () => {
   const s = initial();
-  assert(start(s, "blue"));
+  assert(start(s, "cz"));
   assert(stop(s, 1));
   assert(stop(s, 0));
   Reflect.deleteProperty(s, "verdict");
   const t = readTransfer(malformed(snapshot(s))).s;
   assert.equal(t.verdict, null);
   finish(t);
-  assert.deepEqual(t.verdict, { won: true, kind: "blue", clip: "blue" });
-  const old = {
-    ...t,
-    positions: [1, 17, 16],
-    centers: [3, 3, 3],
-    lastRole: "blue",
-  };
+  assert.deepEqual(t.verdict, { won: true, kind: "cz", clip: "session" });
+  const old = t;
   for (const verdict of [
     undefined,
     "",
     1,
     {},
-    ["blue"],
+    ["cz"],
     "toString",
     "constructor",
-    { won: true, kind: "blue", clip: "bonus" },
+    { won: true, kind: "bonus", clip: "bonus" },
     { won: false, kind: "cz" },
     { won: true, kind: "opening", clip: "live" },
   ]) {
@@ -275,9 +257,9 @@ await test("旧セーブの停止途中から予約し、決済済みの7揃い�
       malformed({ s: { ...old, verdict }, sound: true, levels: {} }),
     ).s;
     assert.equal(saved.verdict, null);
-    assert.equal(saved.hits, 1);
+    assert.equal(saved.hits, t.hits);
     assert.equal(saved.games, 1);
-    assert.deepEqual(saved.centers, [3, 3, 3]);
+    assert.deepEqual(saved.centers, t.centers);
   }
   const running = initial();
   assert(start(running, "miss"));

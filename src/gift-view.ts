@@ -134,7 +134,7 @@ export function showGifts(s: GameState, collecting: boolean) {
     (s !== gain.state || s.spin || $("panel").open || document.hidden)
   )
     clearGain();
-  ribbon.hidden = !collecting || !!s.attack;
+  ribbon.hidden = !collecting;
   if (!ribbon.hidden) displayTrack(s);
   const reveal =
     !s.spin && s.boxes.length > 0 && (s.mode === "rush" || s.mode === "extra");

@@ -4,11 +4,11 @@
   main:not([data-calm]) :is(#drive, #skills, #giftTrack):not([hidden]) {
     animation: zoneLabel 160ms ease-out;
   }
-  main:not([data-calm]) :is(#giftCheck, #attack):not([hidden]),
+  main:not([data-calm]) #giftCheck:not([hidden]),
   main:not([data-calm]) #lock:not([hidden], [data-encore]) {
     animation: zoneOverlay 175ms ease-out;
   }
-  main:not([data-calm]) :is(#riff, #giftCheck > b, #lock small:not(:empty)) {
+  main:not([data-calm]) :is(#giftCheck > b, #lock small:not(:empty)) {
     animation: zoneLabel 190ms ease-out;
   }
   main:not([data-calm])

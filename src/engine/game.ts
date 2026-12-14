@@ -20,7 +20,6 @@ import { beforeStop, afterStop } from "./counters.ts";
 import { currentLegend, rollLegend } from "./legend.ts";
 import { nextCeiling, direct, normalDraw, commonBell } from "./normal.ts";
 import { readyForFinale } from "./results.ts";
-import { soloFor } from "./attack.ts";
 import { showExtension } from "./hold-story.ts";
 import { baseSkills, rushDraw } from "./rush.ts";
 import { pointDraw, prologueSkill } from "./gifts.ts";
@@ -80,7 +79,6 @@ export function initial(): GameState {
     skills: baseSkills(),
     doubleNext: false,
     hold: null,
-    attack: null,
     chain: 0,
     upper: false,
     high: false,
@@ -151,15 +149,7 @@ function exclusive(s: GameState) {
   return s.judge?.step === "ready";
 }
 export function maxBet(s: GameState) {
-  if (
-    s.spin ||
-    exclusive(s) ||
-    s.bet ||
-    s.replay ||
-    s.coins < 3 ||
-    (s.attack && !s.verdict)
-  )
-    return false;
+  if (s.spin || exclusive(s) || s.bet || s.replay || s.coins < 3) return false;
   s.bet = true;
   s.coins -= 3;
   s.totalIn += 3;
@@ -172,20 +162,12 @@ export function start(
   rng: Random = Math.random,
   parkPreset?: ParkPreset,
 ) {
-  if (
-    s.spin ||
-    exclusive(s) ||
-    (s.attack && !s.verdict) ||
-    (!s.bet && !s.replay && s.coins < 3)
-  )
+  if (s.spin || exclusive(s) || (!s.bet && !s.replay && s.coins < 3))
     return false;
   if (!debugBuild) s.setting = defaultSetting;
   const reserved = !!s.judge || !!s.amount;
   const czPreset = debugBuild && !reserved ? takeCZ(s) : undefined;
-  const allowed =
-    !reserved ||
-    requested === "common" ||
-    (isRole(requested) && !isBonus(requested));
+  const allowed = !reserved || requested === "common" || isRole(requested);
   const force = debugBuild && allowed && isFlag(requested) ? requested : "";
   const origin = force === "park" ? enterParkPreview(s, parkPreset) : undefined;
   const betCost = s.replay ? 0 : 3;
@@ -231,9 +213,6 @@ export function start(
     event = "";
   } else if (force && !isRole(force)) {
     switch (force) {
-      case "countdown":
-        event = "double";
-        break;
       case "park":
       case "common":
         event = "";
@@ -251,7 +230,6 @@ export function start(
       force === "common" ? "bell" : force === "reverse" ? "chance" : "miss";
   } else if (role === "middleCherry" && s.mode !== "rush")
     event = cherryAward(s, rng);
-  else if (isBonus(role)) event = role;
   else if (s.mode === "rush") {
     rush = rushDraw(s, role, rng);
     event = "";
@@ -264,10 +242,8 @@ export function start(
   // 中段チェリーの直行分は cherryAward で決定済み。
   const upperPass = s.mode === "extra" && event === "pass";
   if (!force && !czPreset && upperPass && rng() < 1 / 32) event = "legend";
-  if (role !== "middleCherry") {
-    if (event === "legend" && s.mode !== "extra") role = "premium";
-    else if (isBonus(event) && !rush?.final) role = event;
-  }
+  if (role !== "middleCherry" && event === "legend" && s.mode !== "extra")
+    role = "premium";
   const common =
     force === "common" ||
     (blueTurn && !force && role === "bell" && commonBell(s, rng));
@@ -292,13 +268,6 @@ export function start(
     nav,
     track,
     rush: rush ?? null,
-    attack: soloFor(
-      event,
-      force,
-      rng,
-      rush?.final && s.hold?.middle ? "middleCherry" : role,
-      () => drawRole("bonus", rng()),
-    ),
     points:
       !deciding &&
       s.mode === "bonus" &&
@@ -369,9 +338,6 @@ export function start(
 export function stop(s: GameState, i: number, elapsed?: number) {
   const spin = s.spin;
   if (!spin || ![0, 1, 2].includes(i) || spin.stopped.includes(i)) return false;
-  // Direct STOP collects every remaining PUSH. The full award is already
-  // included in the balance, so collecting it cannot change this draw.
-  s.attack = null;
   land(s, i, elapsed);
   spin.stopped.push(i);
   if (s.amount?.kind === "blue") stopBlueTurn(s, spin);
@@ -410,14 +376,7 @@ function recordGraph(s: GameState) {
   }
 }
 export function broke(s: GameState) {
-  return (
-    !s.spin &&
-    !exclusive(s) &&
-    !s.bet &&
-    (!s.attack || !!s.verdict) &&
-    !s.replay &&
-    s.coins < 3
-  );
+  return !s.spin && !exclusive(s) && !s.bet && !s.replay && s.coins < 3;
 }
 export function borrow(s: GameState) {
   if (broke(s)) {

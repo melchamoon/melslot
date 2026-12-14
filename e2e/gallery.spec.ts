@@ -10,10 +10,10 @@ test("演出図鑑の解禁と再生でメダル・履歴が変わらない", as
   await page.click("#menu");
   await page.click("#story");
   await page.click("#theater");
-  await expect(page.locator(".movie")).toHaveCount(14);
+  await expect(page.locator(".movie")).toHaveCount(12);
   await expect(page.locator(".movie:enabled")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await forceNext(page, "blue");
+  await forceNext(page, "cz");
   await page.click("#lowerPanel");
   for (const i of ["1", "2", "3"]) await page.keyboard.press(i);
   await acceptAward(page);
@@ -32,7 +32,7 @@ test("演出図鑑の解禁と再生でメダル・履歴が変わらない", as
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/theater.png",
   });
-  await page.click('[data-clip="blue"]');
+  await page.click('[data-clip="session"]');
   await page.waitForFunction(
     () =>
       document.querySelector<HTMLVideoElement>("#screening")!.currentTime >

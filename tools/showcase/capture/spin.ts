@@ -260,13 +260,6 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
         assert(
           await page.locator("#awardArt video.ready[src*=wagakki]").isVisible(),
         );
-      if (previous.attack)
-        for (let i = 0; i < previous.attack.notes.length; i++) {
-          await tap(
-            "#lowerPanel",
-            i === previous.attack.notes.length - 1 ? 940 : 450,
-          );
-        }
     }
     await page.waitForFunction(
       () =>

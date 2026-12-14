@@ -1,7 +1,6 @@
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { alignsReels } from "../src/engine/verdict.ts";
 import { initial, start, stop, borrow } from "../src/engine/game.ts";
-import { tapNote } from "../src/engine/attack.ts";
 import assert from "node:assert/strict";
 const games = Number(process.argv[2] || 1_000_000);
 const sample = process.argv[3] ? [Number(process.argv[3])] : [1, 2, 3, 4, 5, 6];
@@ -13,9 +12,6 @@ assert(
 );
 function validSetting(n: number): n is 1 | 2 | 3 | 4 | 5 | 6 {
   return Number.isInteger(n) && n >= 1 && n <= 6;
-}
-function finishAttack(s: ReturnType<typeof initial>) {
-  while (s.attack) tapNote(s);
 }
 for (const setting of sample) {
   assert(validSetting(setting), "設定は1〜6です");
@@ -50,7 +46,6 @@ for (const setting of sample) {
     hold = 0;
   const cz = { regular: [0, 0], high: [0, 0], extra: [0, 0] };
   for (let i = 0; i < games; i++) {
-    finishAttack(s);
     if (s.judge?.step === "ready") assert(decideJudge(s, random));
     borrow(s);
     const { coins, mode, high, phase } = s;

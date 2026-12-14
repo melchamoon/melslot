@@ -13,7 +13,7 @@ import { test, expect } from "./fixtures.ts";
 
 async function prepare(
   page: Page,
-  flag: "cz" | "bonus" | "hold",
+  flag: "cz" | "judge" | "hold",
   mode: "all" | "major" = "all",
 ) {
   const now = Date.UTC(2026, 1, 1);
@@ -96,7 +96,7 @@ async function tryControls(page: Page) {
   }
   await page.evaluate(() => {
     for (const button of document.querySelectorAll<HTMLElement>(
-      "#lever, #lowerPanel, #menu, #data, #attack, .lcd, .stops button, .reel, #debugToggle, #auto",
+      "#lever, #lowerPanel, #menu, #data, .lcd, .stops button, .reel, #debugToggle, #auto",
     )) {
       button.dispatchEvent(
         new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }),
@@ -128,7 +128,7 @@ async function visibility(page: Page, hidden: boolean) {
 }
 for (const [key, tone, width] of [
   ["cz", "cyan", 320],
-  ["bonus", "rainbow", 430],
+  ["judge", "rainbow", 430],
   ["hold", "silver", 390],
 ] as const) {
   test(
@@ -160,7 +160,7 @@ for (const [key, tone, width] of [
         expect(rail.interval).toBeGreaterThanOrEqual(0.5);
         expect(rail.interval * rail.count).toBeCloseTo(3, 2);
       }
-      const align = key === "bonus" ? bonusLanding : flowerLanding;
+      const align = key === "judge" ? bonusLanding : flowerLanding;
       await page.clock.runFor(align - 1);
       await expect(page.locator(".frame")).toHaveAttribute(
         "data-reveal",
@@ -221,7 +221,7 @@ for (const [key, tone, width] of [
 test("軽量時は細い本体だけを残し、動きの軽減に変更すると導光板も消える", async ({
   page,
 }) => {
-  await prepare(page, "bonus", "major");
+  await prepare(page, "judge", "major");
   const original = await page.evaluate(probe, "rest" as const);
   const hit = await page.evaluate(probe, "observe" as const);
   expect(hit.visible).toBe(true);

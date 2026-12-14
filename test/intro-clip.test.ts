@@ -97,8 +97,6 @@ await test("8G通過は練習のまま。アンコールと直接の楽曲は保
     "bonus",
     "double",
     "blue",
-    "episode",
-    "countdown",
     "premium",
     "live",
     "legend",

@@ -4,7 +4,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { passage } from "../src/engine/normal.ts";
 import { prepareCZ, sessionDraw } from "../src/engine/session-cz.ts";
 import type { CZPreset } from "../src/engine/session-cz.ts";
-import type { GameState, Party, Role } from "../src/engine/types.ts";
+import type { Flag, GameState, Party } from "../src/engine/types.ts";
 import { storyBeat } from "../src/play-lines.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { malformed, snapshot } from "./support.ts";
@@ -23,7 +23,7 @@ function finish(s: GameState) {
   for (const i of [2, 0, 1])
     if (!s.spin!.stopped.includes(i)) assert(stop(s, i));
 }
-function play(s: GameState, role: Role) {
+function play(s: GameState, role: Flag) {
   assert(start(s, role, noWin));
   const spin = s.spin!;
   finish(s);

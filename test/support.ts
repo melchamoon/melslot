@@ -1,4 +1,12 @@
-import type { GameState, Snapshot } from "../src/engine/types.ts";
+import assert from "node:assert/strict";
+import { borrow, start, stop } from "../src/engine/game.ts";
+import { decideJudge } from "../src/engine/live-judge.ts";
+import type {
+  Flag,
+  GameState,
+  JudgeKind,
+  Snapshot,
+} from "../src/engine/types.ts";
 
 export function snapshot(s: GameState): Snapshot {
   return { s, sound: true, levels: {} };
@@ -7,4 +15,29 @@ export function snapshot(s: GameState): Snapshot {
 // Encode invalid or older records without weakening the production writer.
 export function malformed(data: unknown) {
   return JSON.stringify({ format: "melslot", version: 2, data });
+}
+
+function play(s: GameState, flag: Flag, roll = 0.98) {
+  borrow(s);
+  assert(start(s, flag, () => roll));
+  for (const i of s.spin?.nav ?? [0, 1, 2])
+    if (s.spin && !s.spin.stopped.includes(i)) assert(stop(s, i));
+}
+
+// Production enters every seven through LIVE JUDGE. Outside a RUSH the
+// debug JUDGE flag wins it; inside, a story keeps the RUSH phase and games.
+// Then the card, one paid reveal and the deciding lever land the kind.
+export function enterBonus(s: GameState, kind: JudgeKind) {
+  if (s.mode === "rush") {
+    // Inside the winning interval of a cherry at any lamp level.
+    play(s, "cherry", 0.2);
+    while (s.hold) play(s, "miss");
+  } else play(s, "judge");
+  assert.equal(s.verdict?.kind, "judge");
+  play(s, "miss");
+  play(s, "miss");
+  assert.equal(s.judge?.step, "ready");
+  assert(decideJudge(s, () => 0.99, kind));
+  assert.equal(s.bonusType, kind);
+  return s;
 }

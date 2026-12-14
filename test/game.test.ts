@@ -2,6 +2,7 @@ import type { GameState, Flag } from "../src/engine/types.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop, borrow, broke } from "../src/engine/game.ts";
+import { enterBonus } from "./support.ts";
 function round(s: GameState, flag: Flag | "") {
   assert(start(s, flag, () => 0.99));
   assert(!start(s));
@@ -34,7 +35,7 @@ await test("CZ、AT、ボーナスと復帰", () => {
   assert.equal(s.left, 100);
   for (let i = 0; i < 7; i++) round(s, "bell");
   assert.equal(s.left, 20);
-  round(s, "bonus");
+  enterBonus(s, "bonus");
   assert.equal(s.left, 100);
   for (let i = 0; i < 7; i++) round(s, "bell");
   assert.equal(s.left, 50);
@@ -56,16 +57,17 @@ await test("CZ成功時は1G目でも即移行し天井は850G", () => {
 });
 await test("前半は残数を維持し後半は10Gに戻す", () => {
   const s = initial();
-  round(s, "bonus");
+  enterBonus(s, "bonus");
   for (let i = 0; i < 7; i++) round(s, "bell");
   round(s, "miss");
-  round(s, "bonus");
+  enterBonus(s, "bonus");
   for (let i = 0; i < 7; i++) round(s, "bell");
-  assert.equal(s.left, 48);
-  for (let i = 0; i < 49; i++) round(s, "miss");
+  // The JUDGE lever from the normal game starts a 50 G set and uses 1 G.
+  assert.equal(s.left, 47);
+  for (let i = 0; i < 48; i++) round(s, "miss");
   assert.equal(s.phase, "st");
   assert.equal(s.left, 9);
-  round(s, "bonus");
+  enterBonus(s, "bonus");
   for (let i = 0; i < 7; i++) round(s, "bell");
   assert.equal(s.left, 10);
   for (let i = 0; i < 10; i++) round(s, "miss");
@@ -84,7 +86,7 @@ await test("ナビミスは今回の払出のみ失い、ATの進行には影響
 });
 await test("1000ptから上位CZを経て上位AT、虹の再セット", () => {
   const s = initial();
-  round(s, "bonus");
+  enterBonus(s, "bonus");
   for (let i = 0; i < 7; i++) round(s, "bell");
   s.points = 1000;
   s.left = 1;

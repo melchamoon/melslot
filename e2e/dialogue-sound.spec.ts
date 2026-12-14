@@ -67,12 +67,12 @@ async function movie(page: Page) {
   await createSave(page);
   await page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem("melslot.v2")!);
-    data.s.movies.episode = 1;
+    data.s.movies.session = 1;
     localStorage.setItem("melslot.v2", JSON.stringify(data));
   });
   await page.reload();
   await openDebug(page, "films");
-  await page.click('[data-preview="episode"]');
+  await page.click('[data-preview="session"]');
 }
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(observeChimes);
@@ -177,7 +177,7 @@ test("動画とシアターも字幕に同期。スキップで止まり、同�
   page,
 }) => {
   await movie(page);
-  await expect(page.locator("#filmLine")).toContainText("名前見て");
+  await expect(page.locator("#filmLine")).toContainText("合図、聞こえた");
   await played(page, 1);
   await page.click("#lowerPanel");
   await expect(page.locator("#filmLine")).toBeEmpty();
@@ -185,8 +185,8 @@ test("動画とシアターも字幕に同期。スキップで止まり、同�
   await page.click("#menu");
   await page.click("#story");
   await page.click("#theater");
-  await page.click('[data-clip="episode"]');
-  await expect(page.locator("#caption")).toContainText("名前見て");
+  await page.click('[data-clip="session"]');
+  await expect(page.locator("#caption")).toContainText("合図、聞こえた");
   await played(page, 2);
   await page.click("#screening");
   await expect
@@ -200,14 +200,14 @@ test("字幕オフでは会話SEを鳴らさず、途中で表示に戻しても
   await page.selectOption("#subtitles", "off");
   await page.click("#ok");
   await movie(page);
-  await expect(page.locator("#filmLine")).toContainText("名前見て");
+  await expect(page.locator("#filmLine")).toContainText("合図、聞こえた");
   await expect(page.locator("#filmLine")).toBeHidden();
   await page.click("#lowerPanel");
   await page.click("#menu");
   await page.click("#story");
   await page.click("#theater");
-  await page.click('[data-clip="episode"]');
-  await expect(page.locator("#caption")).toContainText("名前見て");
+  await page.click('[data-clip="session"]');
+  await expect(page.locator("#caption")).toContainText("合図、聞こえた");
   await page.click("#screening");
   await page.click("#panel .close-button");
   await played(page, 0);

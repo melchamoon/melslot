@@ -38,12 +38,9 @@ export function emptyMeter() {
     bell: 0,
     miss: 0,
     gold: 0,
-    seven: 0,
     red: 0,
     double: 0,
     blue: 0,
-    episode: 0,
-    premium: 0,
     legend: 0,
   };
 }
@@ -66,14 +63,7 @@ export function beforeStop(s: GameState, spin: Spin) {
     r.normalSpent += spin.betCost;
     if (spin.common) r.common++;
     const role = spin.role;
-    if (
-      role === "bonus" ||
-      role === "double" ||
-      role === "blue" ||
-      role === "episode"
-    )
-      r.seven++;
-    else r[role === "premium" ? "gold" : role]++;
+    r[role === "premium" ? "gold" : role]++;
   }
   if (s.mode === "bonus") {
     r.bonusGames++;
@@ -135,7 +125,7 @@ const allCounters = emptyMeter();
 const meterNames = Object.keys(allCounters).filter((key): key is keyof Meter =>
   Object.hasOwn(allCounters, key),
 );
-function isCounter(v: unknown) {
+function isCounter(v: unknown): v is number {
   return typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
 }
 export function sanitizeMeters(source: Meters | undefined) {
@@ -162,19 +152,12 @@ export function sanitizeMeters(source: Meters | undefined) {
         item.chance +
         item.strong +
         item.miss +
-        item.gold +
-        item.seven
+        item.gold
     )
       continue;
     if (
       item.hits !==
-      item.red +
-        item.double +
-        item.blue +
-        item.episode +
-        item.premium +
-        item.judging +
-        item.legend
+      item.red + item.double + item.blue + item.judging + item.legend
     )
       continue;
     if (

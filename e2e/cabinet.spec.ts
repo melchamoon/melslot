@@ -1,3 +1,5 @@
+import { initial } from "../src/engine/game.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect, createSave } from "./fixtures.ts";
 import type { GameState } from "../src/engine/types.ts";
@@ -91,30 +93,32 @@ test("パネルがMAX BETとレバー、ボーナスの順押し以外のナビ�
   await page.addInitScript(() => {
     Math.random = () => 0.91;
   });
+  const s = enterBonus(initial(), "bonus");
+  s.manualBet = true;
+  s.moviesMode = "off";
+  await page.addInitScript((state) => {
+    if (!localStorage.getItem("melslot.v2"))
+      localStorage.setItem(
+        "melslot.v2",
+        JSON.stringify({ s: state, sound: false, levels: {} }),
+      );
+  }, s);
   await page.goto("/");
-  await page.tap("#menu");
-  await page.check("#manualBet");
-  await page.selectOption("#moviesMode", "off");
-  await page.tap("#ok");
 
   const tap = () => page.tap("#lowerPanel");
   const read = () =>
     page.evaluate(
       (): GameState => JSON.parse(localStorage.getItem("melslot.v2")!).s,
     );
-  await forceNext(page, "bonus");
+  expect((await read()).mode).toBe("bonus");
+  await forceNext(page, "bell");
   await tap();
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
     "lever",
   );
-  expect((await read()).coins).toBe(497);
+  expect((await read()).coins).toBe(s.coins - 3);
   await tap();
-  for (let i = 0; i < 3; i++) await tap();
-  expect((await read()).mode).toBe("bonus");
-  await forceNext(page, "bell");
-  await tap();
-  await page.tap("#lever");
   const order = (await read()).spin?.nav;
   if (!order) throw Error("ナビが表示されません");
   expect(order).not.toEqual([0, 1, 2]);
@@ -123,7 +127,7 @@ test("パネルがMAX BETとレバー、ボーナスの順押し以外のナビ�
     await tap();
   }
   await expect(page.locator("#pay")).toHaveText("15");
-  expect((await read()).games).toBe(2);
+  expect((await read()).games).toBe(s.games + 1);
 });
 test("金ネームへの道をメニュー内に置き、小さい画面でも筐体と閉じるボタンを切らない", async ({
   page,

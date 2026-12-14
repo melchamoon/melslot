@@ -161,15 +161,6 @@
   margin-left: -4.25cqw;
   translate: 0.25cqw 0.22cqw;
 }
-.lcd:has(#attack:not([hidden])) #awardArt[data-confirmed] {
-  --title-base: 15.2cqw;
-}
-.lcd:has(#attack:not([hidden])) #awardArt[data-confirmed] > img {
-  translate: 0 -4.8cqw;
-}
-.lcd:has(#attack:not([hidden])) #awardArt[data-confirmed] span {
-  font-size: 9.34cqw;
-}
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm]) #awardArt[data-confirmed] > img {
     transition: translate 200ms ease-out;

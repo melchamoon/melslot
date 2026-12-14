@@ -55,7 +55,6 @@ async function live(page: Page, settings: Record<string, string>) {
   await expect(page.locator("#count")).toBeEmpty();
   await expect(art.locator('img[src*="7-"]')).toHaveCount(0);
   await expect(page.locator("#skills")).toBeHidden();
-  await expect(page.locator("#attack")).toBeHidden();
   await expect(page.locator("#bonusOrder")).toBeHidden();
   expect((await read(page)).judge?.kind).toBeUndefined();
   await stop(page);
@@ -147,7 +146,6 @@ test("赤7ダブルは200枚確定。復帰後の次レバーから3リールで
   await forceNext(page, "bell");
   await pull(page);
   await expect(page.locator(panel)).toBeHidden();
-  await expect(page.locator("#attack")).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#bonusOrder")).toBeVisible();
   await expect(page.getByLabel("中リール停止")).toBeEnabled();

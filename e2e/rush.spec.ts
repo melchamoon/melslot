@@ -2,6 +2,7 @@ import { acceptAward, finishReveal } from "./award-controls.ts";
 import { judgeLanding } from "./reveal-times.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { forceDetails, forceNext } from "./debug.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { test, expect } from "./fixtures.ts";
 test("初回STのストーリー中に残りG数と昇格をリロード後も維持", async ({
   page,
@@ -96,8 +97,7 @@ test("ボーナスのギフトは最後の停止で開封して次のレバー�
 }) => {
   const s = initial();
   s.moviesMode = "off";
-  start(s, "episode", () => 0.5);
-  for (const i of [0, 1, 2]) stop(s, i);
+  enterBonus(s, "bonus");
   s.left = 16;
   start(s, "strong", () => 0.999);
   for (const i of [0, 1, 2]) stop(s, i);
@@ -126,5 +126,6 @@ test("ボーナスのギフトは最後の停止で開封して次のレバー�
   await expect(page.locator("#giftCheck")).toBeVisible();
   await page.click("#lowerPanel");
   await expect(page.locator("#giftCheck")).toBeHidden();
-  await expect(page.locator("#count")).toHaveText("残り 50 G");
+  // LIVE JUDGE returns to the main set one game short (resume = left - 1).
+  await expect(page.locator("#count")).toHaveText("残り 49 G");
 });

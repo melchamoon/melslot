@@ -4,7 +4,6 @@ import { isFlag } from "../src/engine/rules.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop, borrow, flags } from "../src/engine/game.ts";
-import { tapNote } from "../src/engine/attack.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 await test("全フラグを含む遊技を途中で引き継いでも抽選と残高が変わらない", () => {
   let s = initial();
@@ -15,7 +14,6 @@ await test("全フラグを含む遊技を途中で引き継いでも抽選と�
   };
   const queue = Object.keys(flags).filter(isFlag);
   for (let n = 0; n < 2500; n++) {
-    if (s.attack) while (s.attack) tapNote(s);
     if (s.judge?.step === "ready") assert(decideJudge(s, rng));
     borrow(s);
     const flag = s.judge || s.amount ? "" : queue.shift() || "";

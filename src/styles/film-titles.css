@@ -25,11 +25,7 @@
   --edge: #8545d5;
   --light: #ffcf7a;
 }
-.filmTitle:is(
-  [data-film="episode"],
-  [data-film="premium"],
-  [data-film="finale"]
-) {
+.filmTitle:is([data-film="premium"], [data-film="finale"]) {
   --ink: #351934;
   --edge: #bf6120;
   --light: #ffe992;
@@ -96,7 +92,7 @@
   letter-spacing: 0.08em;
   transform: none;
 }
-.filmTitle:is([data-film="premium"], [data-film="countdown"]) b {
+.filmTitle[data-film="premium"] b {
   font-size: 8.2cqw;
 }
 .filmTitle.countIn:not([hidden]) {

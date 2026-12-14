@@ -28,12 +28,6 @@ test("回転中にリロードしても続きから遊べる", async ({ page }, 
 for (const [flag, clip] of Object.entries({
   cz: "session",
   at: "live",
-  bonus: "bonus",
-  double: "double",
-  episode: "episode",
-  blue: "blue",
-  countdown: "countdown",
-  premium: "premium",
 })) {
   test(
     flag + "の成功絵の後は同じ当選動画を無音で重ね、第1停止を受け付ける",
@@ -64,7 +58,6 @@ for (const [flag, clip] of Object.entries({
         await expect(art).toHaveAttribute("data-confirmed", "");
         await expect(art).toBeVisible();
       }
-      await expect(page.locator("#attack")).toBeHidden();
     },
   );
 }
@@ -234,20 +227,4 @@ test("楽曲チャレンジを再開してCZに突入", async ({ page }) => {
     "data-award-clip",
     "session",
   );
-});
-test("プレミアムライブ確定中も第1停止を受け付け、告知を保持する", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await forceNext(page, "premium");
-  await page.click("#lowerPanel");
-  for (const key of "123") await page.keyboard.press(key);
-  await expect(page.locator("#hits")).toHaveText("0");
-  await acceptAward(page);
-  await expect(page.locator("#awardArt b")).toHaveText("PREMIUM LIVE");
-  await expect(page.locator("#hits")).toHaveText("1");
-  await expect(page.locator("#count")).toContainText("500");
-  await page.getByLabel("右リール停止").click();
-  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
-  await expect(page.locator(".spinning")).toHaveCount(2);
 });

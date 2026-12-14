@@ -73,7 +73,7 @@ export function stopAwardSound() {
   cancelAward = undefined;
 }
 export function awardForClip(clip: string) {
-  return isBonus(clip) || clip === "countdown" ? "bonus" : null;
+  return isBonus(clip) || clip === "premium" ? "bonus" : null;
 }
 function effectsOn() {
   return (
@@ -414,14 +414,6 @@ export function playLane(
   tone(frequency * 3.008, 0.08, 0.2, 0, frequency * 3);
   hiss(2600, 0.044, 0.15);
 }
-export function pick(step: number, amount: number, last: boolean) {
-  const f = [392, 494, 587, 740, 784, 988, 1175][step] || 1175;
-  tone(f, 0.27, 0.4, 0, f * 1.012, "triangle");
-  tone(f * 2, 0.12, 0.3, 0, f * 2);
-  hiss(5200, 0.17, 0.16);
-  if (amount >= 100) tone(f * 1.5, 0.18, 0.57, 0.06, f * 2);
-  if (last) movieScore("award");
-}
 export function lever() {
   hiss(920, 0.12, 0.24);
   tone(140, 0.5, 0.17, 0, 72);
@@ -469,10 +461,6 @@ export function movieScore(cue: string) {
         [352, 528, 704].forEach((f) => tone(f, 0.19, 0.73, 0.05, f * 1.018));
       break;
     }
-    case "tick":
-      tone(880, 0.3, 0.37, 0, 870, "sine");
-      tone(114, 0.53, 0.33, 0, 46);
-      break;
     case "intro":
       tone(70, 0.72, 1.35, 0, 39, "sine");
       hiss(4600, 0.8, 0.55);
@@ -488,13 +476,6 @@ export function movieScore(cue: string) {
       tone(659, 0.19, 0.5, 0, 784, "sawtooth");
       tone(988, 0.09, 0.5, 0, 1175);
       hiss(3100, 0.12, 0.25);
-      break;
-    case "highFive":
-      hiss(1140, 0.058, 0.45);
-      hiss(2700, 0.07, 0.28, 0.013);
-      hiss(3750, 0.096, 0.23, 0.036);
-      tone(264, 0.28, 0.093, 0, 111);
-      tone(1690, 0.085, 0.09, 0.13, 1200);
       break;
     case "award":
       tone(100, 0.7, 0.41, 0, 43, "sine");

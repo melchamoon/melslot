@@ -1,12 +1,18 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
-import type { Flag, GameState } from "../src/engine/types.ts";
+import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
+import { enterBonus, payingBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 function play(s: GameState, flag: Flag) {
   expect(start(s, flag, () => 0.92)).toBe(true);
   for (const i of s.spin!.nav ?? [0, 1, 2]) expect(stop(s, i)).toBe(true);
+}
+// Sevens enter through LIVE JUDGE. Blue also finishes its amount round.
+function enter(s: GameState, flag: "at" | JudgeKind) {
+  if (flag === "at") play(s, flag);
+  else payingBonus(s, flag);
 }
 
 async function resume(page: Page, state: GameState) {
@@ -127,15 +133,15 @@ async function checkOrder(page: Page, order: number[], stopped: number[] = []) {
   await expect(page.locator(".lyric")).toBeEmpty();
 }
 
-// Six distinct engine draws, with the expected physical stop order independent
+// Six distinct stop orders, with the expected physical order independent
 // of the CSS, saved navigation and whatever the stop buttons show.
 const variants = [
   ["at", "123", 320, 568],
   ["bonus", "132", 390, 844],
   ["double", "213", 430, 932],
-  ["episode", "231", 1440, 940],
+  ["bonus", "231", 1440, 940],
   ["blue", "312", 320, 640],
-  ["premium", "321", 390, 844],
+  ["double", "321", 390, 844],
 ] as const;
 for (const [index, [flag, keys, width, height]] of variants.entries()) {
   test(`${flag}・${width}pxで押し順${keys}を各リールの真上に表示し、停止済みだけ消す`, async ({
@@ -145,7 +151,7 @@ for (const [index, [flag, keys, width, height]] of variants.entries()) {
     const s = initial();
     s.moviesMode = "off";
     if (index % 2) s.subtitles = "off";
-    play(s, flag);
+    enter(s, flag);
     if (index % 2) play(s, "common");
     const order = keys.split("").map((key) => Number(key) - 1);
     expect(start(s, "bell", () => (index + 0.5) / 6)).toBe(true);
@@ -154,7 +160,6 @@ for (const [index, [flag, keys, width, height]] of variants.entries()) {
     const notice = page.locator("#awardArt[data-confirmed]");
     if (s.bonusNotice) await expect(notice).toBeVisible();
     else await expect(notice).toBeHidden();
-    if (s.attack) await expect(page.locator("#attack")).toBeVisible();
     await checkOrder(page, order);
     await expect(page.locator("#bonusOrder > .next svg")).toHaveCSS(
       "animation-name",
@@ -162,12 +167,11 @@ for (const [index, [flag, keys, width, height]] of variants.entries()) {
     );
     const plates = await page.locator("#bonusOrder").boundingBox();
     if (!plates) throw Error("Missing order indicators");
-    for (const sel of ["#attack", "#awardArt[data-confirmed] span"]) {
-      const element = page.locator(sel);
-      if (!(await element.isVisible())) continue;
-      const title = await element.boundingBox();
-      if (!title) throw Error("Missing " + sel);
-      expect(title.y + title.height).toBeLessThanOrEqual(plates.y + 0.5);
+    const title = page.locator("#awardArt[data-confirmed] span");
+    if (await title.isVisible()) {
+      const box = await title.boundingBox();
+      if (!box) throw Error("Missing award title");
+      expect(box.y + box.height).toBeLessThanOrEqual(plates.y + 0.5);
     }
     await expect
       .poll(() => page.locator(".lcd").evaluate(placement))
@@ -206,18 +210,14 @@ test("押し間違いと再読込でも残った数字を振り直さず、次�
   await expect(page.locator("#pay")).toHaveText("0");
 });
 
-test("直接プレビューは逆回転後の確定画にナビを重ね、右下がりベルでは出さない", async ({
+test("ボーナス中の押し順ベルはナビを出し、右下がりベルでは出さない", async ({
   page,
 }) => {
-  await page.goto("/");
-  await forceNext(page, "bonus");
-  for (let i = 0; i < 4; i++) await page.click("#lowerPanel");
-  await forceNext(page, "bell");
-  await page.click("#lowerPanel");
-  await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-  await expect(page.locator("#bonusOrder")).toBeHidden();
-  await expect(page.locator(".stops button:enabled")).toHaveCount(0);
-  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  const s = initial();
+  enterBonus(s, "bonus");
+  play(s, "common");
+  expect(start(s, "bell", () => 0.92)).toBe(true);
+  await resume(page, s);
   await expect(page.locator("#bonusOrder > span:visible")).toHaveCount(3);
   for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
   await expect(page.locator("#bonusOrder")).toBeHidden();
@@ -277,7 +277,7 @@ for (const [flag, selector] of [
     await page.setViewportSize({ width: 320, height: 568 });
     const s = initial();
     s.moviesMode = "major";
-    play(s, flag);
+    enter(s, flag);
     play(s, "common");
     // Let acceleration expire on the bell. The ten boxes must not shift
     // even when the remaining-game counter disappears from the caption.
@@ -328,7 +328,7 @@ test("押し順の光は次の一枚に渡り、軽減設定では静止した�
   page,
 }) => {
   const s = initial();
-  play(s, "bonus");
+  enterBonus(s, "bonus");
   play(s, "common");
   const order = [2, 0, 1];
   s.moviesMode = "all";
@@ -358,7 +358,7 @@ test("押し順の光は次の一枚に渡り、軽減設定では静止した�
 function litBonus() {
   const s = initial();
   s.moviesMode = "all";
-  play(s, "bonus");
+  enterBonus(s, "bonus");
   play(s, "common");
   expect(start(s, "bell", () => 0.24)).toBe(true);
   expect(s.spin?.nav).toEqual([0, 2, 1]);

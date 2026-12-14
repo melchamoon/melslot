@@ -277,13 +277,12 @@ test("上位STの途中開始と、次のボーナス詳細を同時に記憶で
   });
   await page.click("#lowerPanel");
   await page.keyboard.press("1");
-  await forceDetails(page, "blue", {
-    fixed: "fixed",
-    left: "91",
-    accel: "2",
-    accelLeft: "3",
-  });
+  await forceDetails(page, "judge", { kind: "blue", outcome: "bell" });
   await page.reload();
+  expect((await read(page)).debug).toMatchObject({
+    force: "judge",
+    details: { kind: "blue", outcome: "bell" },
+  });
   for (const k of ["2", "3"]) await page.keyboard.press(k);
   expect((await read(page)).s).toMatchObject({
     mode: "rush",
@@ -295,12 +294,9 @@ test("上位STの途中開始と、次のボーナス詳細を同時に記憶で
   });
   await play(page);
   expect((await read(page)).s).toMatchObject({
-    mode: "bonus",
-    bonusType: "blue",
-    left: 91,
-    accel: 2,
-    accelLeft: 3,
-    attack: null,
+    mode: "rush",
+    upper: true,
+    judge: { step: "win" },
     forced: 2,
   });
 });
@@ -310,7 +306,7 @@ test("追加貸し出しを確認またはキャンセルしても実際の残�
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
   await page.keyboard.press("2");
-  await forceNext(page, "premium");
+  await forceNext(page, "judge");
   const before = await read(page);
   for (const button of ["#cancelCreditPreview", "#borrow"]) {
     await openDebug(page, "films");
@@ -336,7 +332,7 @@ test("擬似導光板は遊技記録に影響せず単独で一度だけ点灯�
   await page.clock.install({ time: epoch });
   await page.clock.pauseAt(epoch + 60_000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await forceNext(page, "blue");
+  await forceNext(page, "judge");
   const before = await read(page);
   const plate = page.locator(".lcd > .light-guide");
   const preview = async () => {

@@ -45,7 +45,6 @@ E2E を別々に同時起動するとポートも競合します。並走が必�
 - [液晶の配置](/e2e/readout.spec.ts)は場面ごとに試験を分け、同じ画面で幅を変えます。
   初回表示前に `const seed = await page.addInitScript(saveGame, state)` でセーブを渡し、
   `page.goto` の完了後に `await seed.dispose()` で解除します。登録を残すと再読込のたびに進行が上書きされます。
-- [PUSH の受け取り](/e2e/attack.spec.ts)のように入力方法を比べるときも、ボタン・リール・数字キーで試験を分けます。
 - [DUAL DRIVE の途中復旧](/e2e/legend.spec.ts)では、押し順の復元から7灯目の合計、次の払い出しまでを続けて確認します。
   固定の待ち時間を表示内容の確認に替え、長い試験だけ `test.slow()` で全体の時間を確保します。
 

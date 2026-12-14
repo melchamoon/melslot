@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { test, expect } from "./fixtures.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { finishReveal } from "./award-controls.ts";
@@ -203,7 +205,7 @@ test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレ�
 test("BONUSの期待演出からレバーでセッション柄を揃える。演出オフ・視差効果の抑制時はすぐに成功画面", async ({
   page,
 }) => {
-  await forceNext(page, "bonus");
+  await forceNext(page, "judge");
   await page.click("#lowerPanel");
   await press(page);
   await expect(page.locator("#suspense")).toHaveText("つながるか…!?");
@@ -211,8 +213,20 @@ test("BONUSの期待演出からレバーでセッション柄を揃える。演
   await page.click("#lowerPanel");
   await expect(page.locator(guide + " .guide-burst")).toHaveCount(1);
   await expect(page.locator(guide)).toHaveCount(0);
-  await expect(page.locator("#awardArt")).toContainText("BIG BONUS");
+  await expect(page.locator("#awardArt")).toContainText("ボーナス確定");
   await press(page);
+  // Continue from a paying red single, after LIVE JUDGE has decided it.
+  const bonus = enterBonus(initial(), "bonus");
+  expect(start(bonus, "common", () => 0.99)).toBe(true);
+  for (const i of [0, 1, 2]) expect(stop(bonus, i)).toBe(true);
+  await page.evaluate((state) => {
+    const saved = JSON.parse(localStorage.getItem("melslot.v2") ?? "{}");
+    localStorage.setItem(
+      "melslot.v2",
+      JSON.stringify({ levels: {}, sound: false, ...saved, s: state }),
+    );
+  }, bonus);
+  await page.reload();
 
   for (const reduced of [false, true]) {
     if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });

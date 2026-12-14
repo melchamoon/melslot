@@ -1,5 +1,7 @@
 import { flowerLanding, flowerUnlock } from "./reveal-times.ts";
 import type { Page } from "@playwright/test";
+import { initial, start, stop as land } from "../src/engine/game.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
@@ -151,24 +153,35 @@ test("通常小役は対象外。チェリー・中段チェリー・スイカ�
   }
 });
 
-test("プレミア直撃だけではセッション入賞音を鳴らさない", async ({ page }) => {
-  await draw(page, "premium");
+test("ボーナス確定の直撃だけではセッション入賞音を鳴らさない", async ({
+  page,
+}) => {
+  await draw(page, "judge");
   await stop(page);
   await expect(page.locator("#suspense")).toBeVisible();
   await count(page, 0);
 });
 
-test("確定画面の実入賞は通常どおり。終了リザルトだけは入賞音を止めて持ち越さない", async ({
+test("ボーナス中の実入賞は通常どおり。終了リザルトだけは入賞音を止めて持ち越さない", async ({
   page,
 }) => {
-  await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
-  await page.click("#ok");
-  await forceDetails(page, "bonus", { fixed: "fixed", left: "2" });
-  await page.click("#lowerPanel");
-  await stop(page);
+  // A decided seven keeps its full amount until its first paid game.
+  const s = enterBonus(initial(), "bonus");
+  expect(start(s, "common", () => 0.98)).toBe(true);
+  for (const i of [0, 1, 2]) expect(land(s, i)).toBe(true);
+  s.moviesMode = "off";
+  s.left = 2;
+  // Keep the sound settings chosen so far. Replace only the game.
+  await page.evaluate((state) => {
+    const saved = JSON.parse(localStorage.getItem("melslot.v2") ?? "{}");
+    localStorage.setItem(
+      "melslot.v2",
+      JSON.stringify({ levels: {}, sound: true, ...saved, s: state }),
+    );
+  }, s);
+  await page.reload();
   await draw(page, "chance");
-  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await expect(page.locator("main")).toHaveAttribute("data-mode", "bonus");
   await stop(page);
   await count(page, 1);
   await draw(page, "strong");

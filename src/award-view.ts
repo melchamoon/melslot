@@ -76,16 +76,12 @@ function awardCard({ kind, clip }: Win): Card {
       return notice(bonusCaption(kind), "red", "red");
     case "double":
       return notice(bonusCaption(kind, clip), "red", "double");
-    case "episode":
-      return notice(bonusCaption(kind), "gold", "double");
     case "blue":
       return notice(
         bonusCaption(kind, clip),
         clip === "premium" ? "gold" : "blue",
         "blue",
       );
-    case "premium":
-      return notice(bonusCaption(kind), "gold", "red");
     default:
       throw new Error("Unknown award");
   }

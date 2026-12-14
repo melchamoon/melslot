@@ -86,9 +86,9 @@ function observeReveal() {
   return trace;
 }
 
-for (const [flag, tone, title] of [
-  ["cz", "cyan", "セッション"],
-  ["blue", "rainbow", "BLUE BONUS"],
+for (const [flag, tone, label, title] of [
+  ["cz", "cyan", "#awardArt b", "セッション"],
+  ["judge", "rainbow", "#awardArt > div", "ボーナス確定"],
 ] as const) {
   test(
     flag +
@@ -120,13 +120,12 @@ for (const [flag, tone, title] of [
         picture: true,
         overlays: 0,
       });
-      const expected = flag === "blue" ? bonusUnlock : flowerUnlock;
+      const expected = flag === "judge" ? bonusUnlock : flowerUnlock;
       expect(trace.elapsed).toBeGreaterThanOrEqual(expected - 100);
       expect(trace.elapsed).toBeLessThan(expected + 1000);
-      await expect(page.locator("#awardArt b")).toHaveText(title);
+      await expect(page.locator(label)).toHaveText(title);
       await expect(page.locator("#awardArt>img")).toBeVisible();
       await expect(page.locator(".light-guide")).toHaveCount(0);
-      if (flag === "blue") await expect(page.locator("#attack")).toBeVisible();
       await page.screenshot({
         path: "test-results/" + info.project.name + "/win-" + flag + ".png",
       });
@@ -134,7 +133,6 @@ for (const [flag, tone, title] of [
       await expect(page.locator(".spinning")).toHaveCount(2);
       const award = page.locator("#awardArt");
       await expect(award).toBeVisible();
-      await expect(page.locator("#attack")).toBeHidden();
       await expect(page.locator("#games")).toHaveText("1");
       await page.reload();
       await expect(award).toBeVisible();
@@ -192,7 +190,7 @@ test("軽量・オフ・動き抑制では成功絵から動画を読まない",
       await page.selectOption("#moviesMode", mode);
       await page.click("#ok");
     }
-    await setup(page, "bonus");
+    await setup(page, "judge");
     if (mode === "major") await acceptAward(page);
     else await page.click("#lowerPanel");
     const plate = page.locator("#awardArt[data-confirmed]");
@@ -342,50 +340,23 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
   expect(films.filter((url) => !url.endsWith("/wagakki.mp4"))).toEqual([]);
 });
 
-test("虹色の確定画はPUSH・ナビ・3停止・BET・復元を経て次の有効レバーで消える", async ({
+test("虹色の確定画は3停止・BET・復元を経て次の有効レバーで消える", async ({
   page,
 }, info) => {
   await page.goto("/");
-  await setup(page, "blue");
-  await forceNext(page, "bell");
+  await setup(page, "judge");
   await acceptAward(page);
   const notice = page.locator("#awardArt[data-confirmed]");
   const text = notice.locator("span");
   await expect(text).toHaveText("ボーナス確定");
-  await expect(notice.locator("b")).toHaveText("BLUE BONUS");
   await expect(notice.locator("> img")).toHaveAttribute(
     "src",
     /bonus-celebrate[.]jpg$/,
   );
-  await expect(notice.locator("i img")).toHaveAttribute("src", /7-blue[.]png$/);
-  const push = page.locator("#attack");
-  const hit = page.locator('button[data-nav="1"]');
-  await expect(push).toBeVisible();
-  await expect(hit).toBeEnabled();
-  // Include the first frame of the entrance, not just its resting position.
-  const clearance = await text.evaluate((headline) => {
-    const bar = document.querySelector("#attack")!;
-    const band = headline.parentElement!;
-    const distance = () =>
-      bar.getBoundingClientRect().top - headline.getBoundingClientRect().bottom;
-    let gap = distance();
-    for (const motion of band.getAnimations()) {
-      const original = motion.currentTime;
-      motion.currentTime = 0;
-      gap = Math.min(gap, distance());
-      motion.currentTime = original;
-    }
-    return gap;
-  });
-  expect(clearance).toBeGreaterThanOrEqual(0);
-  await push.click();
-  await expect(page.locator("#chords .lit")).toHaveCount(1);
-  await expect(notice).toBeVisible();
   for (const index of [1, 2, 3]) {
-    await page.click('button[data-nav="' + index + '"]');
+    await page.keyboard.press(String(index));
     await expect(page.locator(".spinning")).toHaveCount(3 - index);
     await expect(notice).toBeVisible();
-    await expect(push).toBeHidden();
   }
   await expect(page.locator("#games")).toHaveText("2");
   await page.click("#menu");
@@ -438,14 +409,12 @@ test("遅れた確定絵は白金の光の境で不透明に交代し、210ms後
   const card = page.locator("#awardArt[data-confirmed]");
   const still = card.locator("> img");
   try {
-    await setup(page, "bonus");
-    await forceNext(page, "bell");
+    await setup(page, "judge");
     await acceptAward(page, "paused");
     await expect(card).toBeVisible();
     await expect(card).toHaveCSS("opacity", "1");
     await expect(card).toHaveCSS("background-image", /url\(/);
     await expect(still).toHaveCount(0);
-    await expect(page.locator("#bonusOrder")).toBeVisible();
     await expect(page.locator("#bonusResult")).toBeHidden();
   } finally {
     release();
@@ -454,24 +423,20 @@ test("遅れた確定絵は白金の光の境で不透明に交代し、210ms後
   const samples = await still.evaluate((photo) => {
     const root = photo.parentElement!;
     const tracks = root.getAnimations({ subtree: true });
-    const nav = document.getElementById("bonusOrder")!;
     return [0, 65, 108, 185, 210].map((ms) => {
       for (const track of tracks) track.currentTime = ms;
       const image = getComputedStyle(photo);
-      const stop = nav.getBoundingClientRect();
       return {
         solid: image.opacity === "1" && getComputedStyle(root).opacity === "1",
         clip: image.clipPath,
         rim: getComputedStyle(root, "::before").backgroundPosition,
         shadow: image.boxShadow,
-        nav: [stop.top, stop.left],
         label: root.querySelector("b")!.getBoundingClientRect().top,
       };
     });
   });
   for (const frame of samples) {
     expect(frame.solid).toBe(true);
-    expect(frame.nav).toEqual(samples[0].nav);
     expect(frame.label).toBeCloseTo(samples[0].label);
     expect(frame.shadow).not.toBe("none");
   }

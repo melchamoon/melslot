@@ -188,18 +188,13 @@ test("セッション突入は次のレバーだけで中段にセッション�
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
 });
 
-for (const [flag, color] of [
-  ["bonus", "red"],
-  ["blue", "blue"],
-  ["premium", "red"],
-]) {
+for (const flag of ["judge"]) {
   test(
     flag +
-      "も逆回転で中段にセッション柄が揃うのは1回。虹と導光板の後、本回転中に成功絵で7を表示",
+      "も逆回転で中段にセッション柄が揃うのは1回。虹と導光板の後、本回転中に成功絵を表示",
     async ({ page }) => {
       const prior = await prepare(page, flag);
       expect(prior.verdict).toMatchObject({ won: true, kind: flag });
-      await expect(page.locator("#attack")).toBeHidden();
       await page.keyboard.press("Space");
       await expect(page.locator(".frame[data-jackpot]")).toHaveAttribute(
         "data-reveal",
@@ -234,10 +229,12 @@ for (const [flag, color] of [
       await expect(page.locator(".spinning")).toHaveCount(0);
       await page.clock.fastForward(releaseSpan);
       await expect(page.locator(".spinning")).toHaveCount(3);
-      await expect(page.locator("#awardArt")).toBeVisible();
-      await expect(
-        page.locator('#awardArt img[src$="7-' + color + '.png"]'),
-      ).toHaveCount(1);
+      await expect(page.locator("#awardArt")).toHaveAttribute(
+        "data-kind",
+        flag,
+      );
+      // The kind of seven is decided later by LIVE JUDGE.
+      await expect(page.locator('#awardArt img[src*="7-"]')).toHaveCount(0);
       await expect(
         page.locator(".frame[data-reveal],.frame[data-jackpot],.light-guide"),
       ).toHaveCount(0);

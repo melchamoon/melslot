@@ -105,7 +105,7 @@ for (const blank of [false, true]) {
       : "再読込後の虹の初回レバーで、画素を先読みしなくても色と白の両方が残る",
     async ({ page }) => {
       const state = initial();
-      expect(start(state, "bonus", () => 0.92)).toBe(true);
+      expect(start(state, "judge", () => 0.92)).toBe(true);
       for (const i of [0, 1, 2]) expect(stop(state, i)).toBe(true);
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page.goto("/");

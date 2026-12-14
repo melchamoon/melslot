@@ -118,54 +118,6 @@
     drop-shadow(0 0 0.6cqw var(--award-light));
   transform: skewX(-10deg);
 }
-/* The award card is never a button. The real PUSH stays a separate target
-   below the title. A stop key or reel still settles the full award. */
-.lcd:has(#awardArt:not([hidden])) #attack:not([hidden]) {
-  inset: auto 0 0;
-  display: grid;
-  grid-template-columns: 1fr 26cqw;
-  grid-template-rows: 5.6cqw 6.4cqw;
-  gap: 0.2cqw 2cqw;
-  padding: 0.75cqw 3cqw 0.9cqw;
-  height: 14cqw;
-  align-items: center;
-  justify-items: center;
-  z-index: 6;
-  background: linear-gradient(108deg, #0b0825f2, #270b36f5);
-  border-top: 0.35cqw solid #ffd568;
-}
-.lcd:has(#awardArt:not([hidden])) #riff {
-  font-size: 3.3cqw;
-}
-.lcd:has(#awardArt:not([hidden])) #note {
-  font-size: 4.45cqw;
-  grid-column: 1;
-  grid-row: 2;
-}
-.lcd:has(#awardArt:not([hidden])) #prompt {
-  grid-column: 2;
-  grid-row: 1/3;
-  width: 25cqw;
-  font-size: 3.45cqw;
-  line-height: 8.8cqw;
-  white-space: nowrap;
-}
-.lcd:has(#awardArt:not([hidden])) #attack[data-kind="blue"] #riff {
-  display: none;
-}
-.lcd:has(#awardArt:not([hidden])) #chords {
-  grid-column: 1;
-  grid-row: 1;
-  gap: 0.7cqw;
-}
-.lcd:has(#awardArt:not([hidden])) #chords:empty {
-  display: none;
-}
-.lcd:has(#awardArt:not([hidden])) #chords i {
-  width: 7.45cqw;
-  height: 4.9cqw;
-  font-size: 3.15cqw;
-}
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm]) #awardArt:not([hidden], [data-restored])::before,
   main:not([data-calm]) #awardArt[data-confirmed]:not([data-restored]) > div {

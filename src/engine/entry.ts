@@ -18,13 +18,6 @@ export interface RushEntry extends Lineup {
   left: number;
   hold: Hold | null;
 }
-export interface BonusEntry extends Lineup {
-  phase: "main" | "st";
-  resume: number;
-  left?: number;
-  accel: "auto" | GameState["accel"];
-  accelLeft: number;
-}
 
 export function placeTrack(s: GameState, track: Lineup["track"]) {
   if (track !== "auto") s.track = track;
@@ -54,21 +47,6 @@ export function placeRush(s: GameState, entry: RushEntry) {
     s.message = "";
   }
   s.hold = entry.hold ? withStory(s, entry.hold) : null;
-  s.attack = null;
   s.accel = s.accelLeft = 0;
-  placeLineup(s, entry);
-}
-
-export function placeBonus(s: GameState, entry: BonusEntry) {
-  s.resume = entry.resume;
-  s.phase = entry.phase;
-  if (entry.left !== undefined) {
-    s.attack = null;
-    s.left = entry.left;
-  }
-  if (entry.accel !== "auto") {
-    s.accel = entry.accel;
-    s.accelLeft = entry.accelLeft;
-  }
   placeLineup(s, entry);
 }

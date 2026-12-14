@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
-import type { Flag, GameState } from "../src/engine/types.ts";
+import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
+import { isBonus } from "../src/engine/rules.ts";
+import { enterBonus } from "./support.ts";
 import { payoutSteps, rewardStep } from "../src/reward-steps.ts";
 import { beforeSettlement } from "../src/scene-view.ts";
 
@@ -16,10 +18,13 @@ function play(s: GameState, flag: Flag, rate = 0.5, wrong = false) {
   return rewardStep(s, before, spin);
 }
 
-function bonus(flag: Flag, points = 0) {
+// Sevens enter through LIVE JUDGE. Blue pays after its amount rounds.
+function bonus(flag: Flag | JudgeKind, points = 0) {
   const s = initial();
-  assert.equal(play(s, flag), undefined);
-  assert.equal(play(s, "miss"), undefined);
+  if (isBonus(flag)) enterBonus(s, flag);
+  else assert.equal(play(s, flag), undefined);
+  do assert.equal(play(s, "miss"), undefined);
+  while (s.amount);
   s.points = points;
   return s;
 }
@@ -61,7 +66,7 @@ await test("増えた分だけをゲージへ移す。新たに届いたギフ�
   assert.equal(play(s, "miss"), undefined);
 });
 await test("995ptから+5で最終ランプ、直撃では架空のギフトを点灯しない", () => {
-  const s = bonus("episode", 995);
+  const s = bonus("blue", 995);
   assert.deepEqual(play(s, "bell", 0.91), {
     value: 5,
     pulse: "full",
@@ -79,8 +84,13 @@ await test("995ptから+5で最終ランプ、直撃では架空のギフトを�
   assert.deepEqual(direct.boxes, []);
 });
 await test("特別ギフトの中身は開封前に示唆しない。消費後は直前の残り分で判定する", () => {
-  const s = bonus("premium", 90);
-  Object.assign(s, { phase: "st", left: 20 });
+  // Special gifts belong to an upper set. A rare role during the upper
+  // blue seven's acceleration starts the super one.
+  const s = bonus("blue");
+  s.upper = true;
+  play(s, "chance", 0);
+  assert.equal(s.accel, 2);
+  Object.assign(s, { phase: "st", left: 20, points: 90 });
   const first = play(s, "bell", 0.01);
   assert.equal(s.boxes[0].reward, "max");
   assert.equal(first?.pulse, "small");
@@ -91,7 +101,8 @@ await test("特別ギフトの中身は開封前に示唆しない。消費後�
   assert.equal(final?.pulse, "full");
   assert.equal(final.value, 890);
   assert.deepEqual(final.lamps, []);
-  assert.equal(s.bonusResult?.paid, 30);
+  // Two bells and the chance that started the super acceleration.
+  assert.equal(s.bonusResult?.paid, 31);
 });
 await test("ST・プロローグ・DUALはボーナス中のギフト演出を発火しない", () => {
   for (const kind of ["at", "top", "legend"] as const) {

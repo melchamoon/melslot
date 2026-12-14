@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import type { GameState, Role } from "../src/engine/types.ts";
+import type { Flag, GameState } from "../src/engine/types.ts";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import {
   closingReply,
@@ -16,7 +16,7 @@ import {
   displayedScene,
   holdScene,
 } from "../src/scene-view.ts";
-import { malformed, snapshot } from "./support.ts";
+import { enterBonus, malformed, snapshot } from "./support.ts";
 
 function restored(s: GameState) {
   return readTransfer(writeTransfer(snapshot(s))).s;
@@ -31,7 +31,7 @@ function third(s: GameState, key: number) {
   return playLine(displayedScene(s));
 }
 
-function draw(state: Partial<GameState>, role: Role, roll = 0.975) {
+function draw(state: Partial<GameState>, role: Flag, roll = 0.975) {
   const s = { ...initial(), ...state };
   assert(start(s, role, () => roll));
   return s;
@@ -177,8 +177,11 @@ await test("ボーナスとDUAL DRIVEの押し順は字幕の有無にかかわ�
     for (const flag of ["at", "bonus", "legend"] as const) {
       const s = initial();
       s.subtitles = subtitles;
-      assert(start(s, flag, () => 0.98));
-      for (const i of [0, 1, 2]) assert(stop(s, i));
+      if (flag === "bonus") enterBonus(s, flag);
+      else {
+        assert(start(s, flag, () => 0.98));
+        for (const i of [0, 1, 2]) assert(stop(s, i));
+      }
       assert(start(s, "bell", () => 0.95));
       assert(s.spin?.nav);
       for (const i of s.spin.nav) {

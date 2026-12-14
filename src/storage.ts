@@ -26,7 +26,6 @@ import { isAtTrack } from "./tracks.ts";
 import { timingRange } from "./timing.ts";
 import { validScores } from "./chart.ts";
 import { validLive, validSummary } from "./engine/results.ts";
-import { validAttack } from "./engine/attack.ts";
 import { library } from "./collection.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
 import { restoreBonus } from "./engine/bonus-result.ts";
@@ -168,11 +167,6 @@ function validRoll(roll: Spin) {
         "finale",
         "stamp",
         "boost",
-        "premium",
-        "bonus",
-        "double",
-        "episode",
-        "blue",
       ].includes(roll.event)) &&
     (roll.track == null || ["drum", "guitar"].includes(roll.track))
   );
@@ -239,16 +233,7 @@ function normalize(saved: Snapshot): Snapshot {
     throw Error("invalid lamps");
   if (
     !["", "intro", "main", "st"].includes(s.phase) ||
-    ![
-      "",
-      "opening",
-      "premium",
-      "bonus",
-      "double",
-      "episode",
-      "blue",
-      "legend",
-    ].includes(s.bonusType)
+    !["", "opening", "bonus", "double", "blue", "legend"].includes(s.bonusType)
   )
     throw Error("invalid bonus");
   if (
@@ -319,16 +304,9 @@ function normalize(saved: Snapshot): Snapshot {
   if (s.subtitles !== "off") s.subtitles = "on";
   if (s.signal !== "early" && s.signal !== "win") s.signal = "normal";
   if (!isAtTrack(s.setlist)) s.setlist = "auto";
-  if (
-    s.attack &&
-    (!validAttack(s.attack) ||
-      (s.mode !== "bonus" && s.spin?.sessionOrigin?.mode !== "bonus") ||
-      (s.spin && (!s.spin.verdict?.won || s.spin.stopped?.length)))
-  )
-    throw Error("invalid attack");
   if (s.spin) {
-    if (s.spin.attack && !validAttack(s.spin.attack))
-      throw Error("invalid solo");
+    // Saves from before PUSH was removed still have an empty spin.attack.
+    Reflect.deleteProperty(s.spin, "attack");
     if (
       s.spin.session?.reveal === "revive" &&
       (s.mode !== "extra" || s.left !== 1)

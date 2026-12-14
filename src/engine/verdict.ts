@@ -43,8 +43,7 @@ export function checkedAward(kind: Win["kind"], clip: Clip | ""): Win | null {
     ((kind === "opening" || kind === "upper") && clip === "live") ||
     (kind === "legend" && (clip === "legend" || clip === "finale")) ||
     (isBonus(kind) && clip === kind) ||
-    (kind === "blue" && clip === "premium") ||
-    (kind === "double" && clip === "countdown")
+    (kind === "blue" && clip === "premium")
   )
     return { won: true, kind, clip };
   return null;

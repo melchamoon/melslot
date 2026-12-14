@@ -145,10 +145,8 @@ export function filmScore(clip: Film, audio: Playback) {
       break;
     case "bonus":
     case "double":
-    case "episode":
     case "blue":
     case "premium":
-    case "countdown":
       pending.push(audio.previewSample("jackpot"));
       break;
     default:

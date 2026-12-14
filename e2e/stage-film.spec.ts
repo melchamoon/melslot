@@ -3,6 +3,7 @@ import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import type { Page, TestInfo } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
 import { initial } from "../src/engine/game.ts";
+import { enterBonus } from "./bonus-entry.ts";
 const screenshot = (page: Page, info: TestInfo, name: string) =>
   page.screenshot({
     path: "test-results/" + info.project.name + "/" + name + ".png",
@@ -22,7 +23,8 @@ test("3Dループはボーナス専用。メニュー・2倍オート・軽量�
 
   const stage = page.locator("main");
   const bg = page.locator("#backdrop video");
-  await force(page, "bonus");
+  // The LIVE JUDGE confirmation still belongs to the RUSH stage.
+  await force(page, "judge");
   await expect(page.locator(".lcd>video")).toBeHidden();
   await acceptAward(page);
   await expect(bg).toHaveCount(0);
@@ -31,6 +33,17 @@ test("3Dループはボーナス専用。メニュー・2倍オート・軽量�
     await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
     await expect(bg).toHaveCount(0);
   }
+  // Continue from the decided seven. Its first paid lever opens the stage.
+  await page.evaluate(
+    (s) => {
+      localStorage.setItem(
+        "melslot.v2",
+        JSON.stringify({ s, sound: false, levels: {} }),
+      );
+    },
+    enterBonus(initial(), "bonus"),
+  );
+  await page.reload();
   await page.click("#lowerPanel");
   await expect(page.locator("#awardArt")).toBeHidden();
   await expect(stage).toHaveAttribute("data-zone", "bonus");

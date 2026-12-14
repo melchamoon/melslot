@@ -70,8 +70,7 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
   if (award.kind !== "opening" && award.kind !== "legend") {
     const seven = document.createElement("i");
     const symbol = award.kind === "blue" ? 3 : 0;
-    const pair = award.kind === "double" || award.kind === "episode";
-    for (let i = 0; i < (pair ? 2 : 1); i++) {
+    for (let i = 0; i < (award.kind === "double" ? 2 : 1); i++) {
       const icon = new Image();
       icon.src = symbolSource(symbol);
       icon.alt = "";

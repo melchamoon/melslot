@@ -12,7 +12,6 @@ import {
   stop,
   borrow,
 } from "../src/engine/game.ts";
-import { tapNote } from "../src/engine/attack.ts";
 import { totalMeter, sanitizeMeters } from "../src/engine/counters.ts";
 import { pointsAt } from "../src/trend.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -49,7 +48,6 @@ await test("強制フラグを順番に使用しても設定別の差枚・初�
   const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const queue = Object.keys(flags).filter(isFlag);
   for (let i = 0; i < 20000; i++) {
-    while (s.attack) tapNote(s);
     if (s.judge?.step === "ready") assert(decideJudge(s, rng));
     borrow(s);
     s.setting = ([1, 2, 3, 4, 5, 6] as const)[i % 6];
@@ -98,4 +96,17 @@ await test("無効な設定キーと矛盾した集計だけを捨て、遊技�
     assert.throws(() =>
       readTransfer(malformed({ s: { ...s, spin: { ...s.spin, ...patch } } })),
     );
+});
+
+await test("直行ボーナス廃止前の本番のメーターは、空の7揃いの回数を落として残す", () => {
+  const s = initial();
+  for (const flag of ["bell", "miss"] as const) {
+    assert(start(s, flag, () => 0.98));
+    finish(s);
+  }
+  const current = s.meters[1];
+  assert(current);
+  // Production never drew a seven role, so these counters stayed at zero.
+  const old = { ...current, seven: 0, episode: 0, premium: 0 };
+  assert.deepEqual(sanitizeMeters({ 1: old }), { 1: current });
 });

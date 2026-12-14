@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
-import type { Flag, GameState } from "../src/engine/types.ts";
+import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
+import { payingBonus } from "./bonus-entry.ts";
 import { toggleAuto } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
@@ -16,13 +17,16 @@ test.beforeEach(async ({ page }) => {
 
 async function prepare(
   page: Page,
-  kind: Flag,
+  kind: "at" | JudgeKind,
   role: Flag,
   extra: Partial<GameState> = {},
   rate = 0.5,
 ) {
   const s = initial();
-  for (const flag of [kind, "miss"] as const) {
+  if (kind !== "at") payingBonus(s, kind);
+  for (const flag of kind === "at"
+    ? (["at", "miss"] as const)
+    : (["miss"] as const)) {
     expect(start(s, flag, () => 0.5)).toBe(true);
     for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
   }
@@ -175,7 +179,7 @@ test("最終ゲームの差分はMAX開封と共存し、上限消費後の保�
   await page.setViewportSize({ width: 320, height: 568 });
   const order = await prepare(
     page,
-    "episode",
+    "bonus",
     "bell",
     { points: 995, phase: "st", left: 15 },
     0.91,

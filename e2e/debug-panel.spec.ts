@@ -151,7 +151,7 @@ test("小画面ではヘッダーから開き、Esc・画面の回転・予約�
   await expect(page.locator("#force")).toHaveValue("");
 });
 
-test.describe("全18本を解禁前・演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
+test.describe("全16本を解禁前・演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
   const names = [
     "opening",
     ...Object.keys(clips),
@@ -164,13 +164,13 @@ test.describe("全18本を解禁前・演出オフでも液晶で再生し、予
       ({ browserName }) => browserName === "webkit",
       "WebKitは下の3組で全映像を検査",
     );
-    test("18本を同じ台で確認", async ({ page }) => {
+    test("16本を同じ台で確認", async ({ page }) => {
       await previewBatch(page, names);
     });
   });
 
   // WebKit on Linux can take more than a minute just to start and stop
-  // all 18 videos. Keep the same real controls and include the gallery
+  // all 16 videos. Keep the same real controls and include the gallery
   // in each independent batch, within the original time budget.
   test.describe("WebKit", () => {
     test.skip(
@@ -194,7 +194,7 @@ async function previewBatch(page: Page, names: string[]) {
   test.setTimeout(65_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await test.step("未解禁の台で演出動画をオフにして青7を予約", async () => {
+  await test.step("未解禁の台で演出動画をオフにしてLIVE JUDGEを予約", async () => {
     await page.setViewportSize({ width: 1280, height: 820 });
     await observeTakes(page);
     await page.goto("/");
@@ -202,20 +202,20 @@ async function previewBatch(page: Page, names: string[]) {
     await page.click("#menu");
     await page.selectOption("#moviesMode", "off");
     await page.click("#ok");
-    await forceNext(page, "blue");
+    await forceNext(page, "judge");
   });
   const before = await saved(page);
   expect(before).not.toBeNull();
   await openDebug(page, "films");
-  await expect(page.locator("[data-preview]")).toHaveCount(18);
-  await expect(page.locator("#queued")).toContainText("青7");
+  await expect(page.locator("[data-preview]")).toHaveCount(16);
+  await expect(page.locator("#queued")).toContainText("LIVE JUDGE");
   for (const name of names) {
     await test.step(
       name + " のポスターから再生、停止して遊技画面に復帰",
       async () => {
         await previewFilm(page, name);
         expect(await saved(page)).toBe(before);
-        await expect(page.locator("#queued")).toContainText("青7");
+        await expect(page.locator("#queued")).toContainText("LIVE JUDGE");
         expect(errors).toEqual([]);
       },
     );
@@ -255,11 +255,7 @@ async function previewFilm(page: Page, name: string) {
     .slice(start)
     .filter((t) => t.key !== "dialogue");
   const expected: string[] = [];
-  if (
-    ["bonus", "double", "episode", "blue", "premium", "countdown"].includes(
-      name,
-    )
-  )
+  if (["bonus", "double", "blue", "premium"].includes(name))
     expected.push("jackpot");
   if (name === "legend") expected.push("sirenHigh");
   if (name === "session") {

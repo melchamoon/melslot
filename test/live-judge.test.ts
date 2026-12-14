@@ -66,7 +66,6 @@ await test("通常STは当選・昇格権だけを先に抽選。最後のレバ
     // No type draw on the winning story's last stop, including a rare mark.
     assert(start(s, "bell", () => assert.fail("premature type draw")));
     assert.equal(s.spin?.event, "");
-    assert.equal(s.spin?.attack, null);
     assert(stop(s, 1));
     s = reload(s);
     finish(s);
@@ -338,12 +337,10 @@ await test("通常と上位の青7は解禁映像だけを変え、同じ新規�
     assert.equal(s.bonusType, "blue");
     assert.equal(s.lastClip, "blue");
     assert.equal(s.meters[1].blue, 1);
-    assert.equal(s.meters[1].premium, 0);
     assert.deepEqual(reload(s).movies, { [upper ? "premium" : "blue"]: 1 });
     assert(start(s, "", () => 0.99));
     assert.equal(s.amount?.kind, "blue");
     assert.equal(s.amount?.value, 50);
-    assert.equal(s.attack, null);
   }
 });
 

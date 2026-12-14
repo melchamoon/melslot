@@ -3,6 +3,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { finishReveal } from "./award-controls.ts";
 import { forceNext } from "./debug.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { expect, test } from "./fixtures.ts";
 
 type Phase = "intro" | "main" | "st";
@@ -30,8 +31,14 @@ function rush(phase: Phase): GameState {
 function lastPayment(phase: "intro" | "main", draw: number) {
   const s = initial();
   const opening = phase === "intro";
-  expect(start(s, opening ? "at" : "episode", () => 0.25)).toBe(true);
-  for (const i of [0, 1, 2]) stop(s, i);
+  if (opening) {
+    expect(start(s, "at", () => 0.25)).toBe(true);
+    for (const i of [0, 1, 2]) stop(s, i);
+  } else {
+    // A seven won in the prologue returns to a full 50G main set.
+    Object.assign(s, { mode: "rush", phase: "intro", left: 20, track: "drum" });
+    enterBonus(s, "bonus");
+  }
   s.left = opening ? 1 : 16;
   expect(start(s, "strong", () => draw)).toBe(true);
   if (!opening) {

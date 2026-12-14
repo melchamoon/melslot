@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import { period, stopCount } from "../src/engine/reels.ts";
 import type { GameState } from "../src/engine/types.ts";
+import { initial } from "../src/engine/game.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -258,7 +260,7 @@ test("取りこぼしとナビ違反は0枚。ボーナス確定の逆回転と�
       pay: 0,
     });
   }
-  await start(page, "bonus");
+  await start(page, "judge");
   expect((await finish(page)).cells).toEqual([]);
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
@@ -270,6 +272,18 @@ test("取りこぼしとナビ違反は0枚。ボーナス確定の逆回転と�
   const result = await finish(page);
   expect(result.pay).toBe(15);
   expect(result.cells.map((c) => c.light)).toEqual([0, 0, 0]);
+  // The navigated payout begins after LIVE JUDGE decides the seven.
+  await page.evaluate(
+    (state) => {
+      const saved = JSON.parse(localStorage.getItem("melslot.v2") ?? "{}");
+      localStorage.setItem(
+        "melslot.v2",
+        JSON.stringify({ levels: {}, sound: false, ...saved, s: state }),
+      );
+    },
+    enterBonus(initial(), "bonus"),
+  );
+  await page.reload();
   await start(page, "bell");
   await expect(page.locator(".stops button").last()).toHaveAttribute(
     "data-nav",

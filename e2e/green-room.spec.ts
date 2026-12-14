@@ -174,7 +174,7 @@ test("BET・途中停止・再読込では会話を送らず、入場は3回転�
   await expect(page.locator(entering)).toHaveCount(0);
   await finish(page, "23");
   expect((await saved(page)).boost).toBe(16);
-  await forceNext(page, "bonus");
+  await forceNext(page, "judge");
   await pull(page);
   await pull(page);
   await finish(page);

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
+import { enterBonus, payingBonus } from "./bonus-entry.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -33,7 +34,7 @@ async function stopAll(page: Page, s: GameState) {
 
 function finalSpin() {
   const s = initial();
-  settle(s, "episode");
+  enterBonus(s, "bonus");
   s.left = 16;
   settle(s, "strong", 0.999);
   expect(start(s, "bell", () => 0.5)).toBe(true);
@@ -44,8 +45,8 @@ test("開幕の幕は最初の停止で畳み、最後の停止で帯と照明�
   page,
 }) => {
   const s = initial();
-  settle(s, "blue");
-  settle(s, "common");
+  // The card opens on the first lever after blue's amount round.
+  payingBonus(s, "blue");
   await restore(page, s);
   await forceNext(page, "bell");
   await page.keyboard.press("Space");
@@ -83,7 +84,7 @@ for (const [points, flag, rate, total, level, marks] of [
     "精算の実加算と同じ終点・新着ギフトだけが光る " + level,
     async ({ page }) => {
       const s = initial();
-      settle(s, "episode");
+      enterBonus(s, "bonus");
       settle(s, "miss");
       s.points = points;
       expect(start(s, flag, () => rate)).toBe(true);

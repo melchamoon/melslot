@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 import { bonusTracks } from "../src/bonus-track.ts";
+import { initial, start, stop as land } from "../src/engine/game.ts";
+import { enterBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext, openDebug } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 import { checkSong, listen, mix, played } from "./music-loop.ts";
@@ -123,12 +125,21 @@ for (const [kind, mode, tempo] of [
 test("赤7シングルが終了したら消音し、次の青7の確定画面を経てから曲を切り替える", async ({
   page,
 }) => {
-  await forceDetails(page, "bonus", {
-    fixed: "fixed",
-    left: "16",
-    track: "drum",
-  });
-  await turn(page);
+  // A decided seven keeps its full amount until its first paid game.
+  const s = enterBonus(initial(), "bonus");
+  expect(start(s, "common", () => 0.98)).toBe(true);
+  for (const i of [0, 1, 2]) expect(land(s, i)).toBe(true);
+  s.left = 16;
+  s.track = "drum";
+  s.moviesMode = "off";
+  await page.evaluate((state) => {
+    const saved = JSON.parse(localStorage.getItem("melslot.v2") ?? "{}");
+    localStorage.setItem(
+      "melslot.v2",
+      JSON.stringify({ levels: {}, sound: true, ...saved, s: state }),
+    );
+  }, s);
+  await page.reload();
   await turn(page, "common");
   await forceNext(page, "common");
   await lever(page);
@@ -140,12 +151,19 @@ test("赤7シングルが終了したら消音し、次の青7の確定画面を
   await expect
     .poll(() => page.evaluate(() => window.tails.at(-1)))
     .toBeLessThanOrEqual(0);
-  await turn(page, "blue");
+  await forceDetails(page, "judge", { kind: "blue" });
+  await turn(page);
   await expect(page.locator("#suspense")).toBeVisible();
   await turn(page, "miss");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   expect(await songs(page)).toEqual(first);
   await turn(page, "miss");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
+  expect(await songs(page)).toEqual(first);
+  await lever(page);
   await checkSong(page, "blueBonus");
   expect(await songs(page)).toHaveLength(2);
 });
