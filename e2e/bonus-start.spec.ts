@@ -77,6 +77,16 @@ for (const [flag, title, sevens] of variants) {
     await expect(intro.locator("strong")).toHaveText("BONUS START");
     await expect(intro.locator("b")).toHaveText(title);
     await expect(intro.locator("img")).toHaveCount(sevens);
+    // Only the prologue strikes in the extruded gold of the live opening.
+    const gold = intro.locator("strong .gold-letters");
+    if (flag === "at") {
+      await expect(gold).toHaveText(["BONUS", "START"]);
+      await expect(gold.last()).toHaveCSS("animation-name", "rush-slam");
+      await expect(intro.locator(".pro-halo")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+    } else await expect(gold).toHaveCount(0);
     await expect(page.locator(".stops button:enabled")).toHaveCount(3);
     await expect(page.locator("#bonusOrder [data-nav]")).toHaveCount(3);
     await expect(page.locator(".scene-cut")).toHaveCount(0);

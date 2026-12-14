@@ -6,6 +6,7 @@ import type { BonusNotice, GameState } from "./engine/types.ts";
 import { marquee } from "./reward-marquee.ts";
 import { symbolSource } from "./symbols.ts";
 import "./styles/bonus-start.css";
+import "./styles/prologue-start.css";
 
 const screen = element(".lcd");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -79,23 +80,66 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
     type.prepend(seven);
   }
   const word = document.createElement("strong");
+  // The prologue enters RUSH, so it strikes in the extruded gold of the
+  // live opening, with its own flash, sparks and turning rays.
+  const prologue = award.kind === "opening";
   const words = ["BONUS", "START"].map((text) => {
-    const part = document.createElement("span");
-    part.textContent = part.dataset.word = text;
+    const part = document.createElement(prologue ? "em" : "span");
+    part.textContent = text;
+    if (prologue) {
+      part.className = "gold-letters";
+      part.dataset.text = text;
+    } else part.dataset.word = text;
     return part;
   });
+  if (prologue) word.append(prologueHalo());
   word.append(words[0], " ", words[1]);
   // Once the lettering has landed the marquee folds into the top of the
   // same strip. A first stop may fold it sooner, even with rapid inputs.
   words[1].onanimationend = (event) => {
-    if (event.animationName === "opening-drum") card.dataset.folded = "";
+    if (
+      event.animationName === "opening-drum" ||
+      event.animationName === "rush-slam"
+    )
+      card.dataset.folded = "";
   };
   if (card.hasAttribute("data-still")) card.dataset.folded = "";
   card.innerHTML = marquee;
+  if (prologue) {
+    const white = document.createElement("div");
+    white.className = "pro-white";
+    card.append(white);
+  }
   card.append(type, word);
   screen.append(card);
   active = { card, game: s.spin };
   expiry = setTimeout(dismiss, 1250);
+}
+
+// Rays, a flash and sparks behind BONUS START. A fixed pattern, so no draw
+// RNG is consumed. The sparks fly from the impact of START.
+function prologueHalo() {
+  const halo = document.createElement("i");
+  halo.className = "pro-halo";
+  halo.setAttribute("aria-hidden", "true");
+  for (const name of ["pro-shade", "pro-rays", "pro-flash"]) {
+    const layer = document.createElement("i");
+    layer.className = name;
+    halo.append(layer);
+  }
+  const sparks = document.createElement("i");
+  sparks.className = "pro-sparks";
+  for (let i = 0; i < 18; i++) {
+    const spark = document.createElement("i");
+    const angle = (i / 18) * Math.PI * 2 + 0.2;
+    const reach = 24 + ((i * 7) % 5) * 5;
+    spark.style.setProperty("--x", Math.cos(angle) * reach + "cqw");
+    spark.style.setProperty("--y", Math.sin(angle) * reach * 0.4 + "cqw");
+    spark.style.animationDelay = 360 + (i % 3) * 25 + "ms";
+    sparks.append(spark);
+  }
+  halo.append(sparks);
+  return halo;
 }
 
 // A first or second stop keeps the start legible. The third stop, a
