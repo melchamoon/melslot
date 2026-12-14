@@ -90,7 +90,7 @@ done
 初回はライブ開始時、[2回目以降](/test/finale.test.ts#L19)は前回完走時の判定差枚を起点に＋2,400枚を数えます。
 [最終ゲームのレバー](/test/finale.test.ts#L76)で完走後の行き先を抽選します。
 1/32で DUAL DRIVE、それ以外は上位の前半ST 50G に進みます。
-[フィナーレの強制](/src/engine/settlement.ts#L336)では抽選せず、上位の前半STへ進みます。
+[フィナーレの強制](/src/engine/settlement.ts)では抽選せず、上位の前半STへ進みます。
 
 ## 音楽・映像・図柄
 

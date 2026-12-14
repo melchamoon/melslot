@@ -24,7 +24,7 @@ E2E を別々に同時起動するとポートも競合します。並走が必�
   [判明までの操作](/e2e/award-controls.ts)で[本回転の開始予定時刻](/e2e/reveal-times.ts)まで進めます。
   当選を知らせるレバーから進めるなら `acceptAward(page, "paused")`、
   セッション柄を揃える逆回転の途中なら `finishReveal(page, "paused")` を使います。
-- [LIVE JUDGE の赤7ダブル](/e2e/rush.spec.ts#L84)は `page.clock.runFor(judgeLanding.double)`で7が揃う瞬間まで進めます。
+- [LIVE JUDGE の赤7ダブル](/e2e/rush.spec.ts)は `page.clock.runFor(judgeLanding.double)`で7が揃う瞬間まで進めます。
 
 ## 音を出さずに発音を検査する
 
