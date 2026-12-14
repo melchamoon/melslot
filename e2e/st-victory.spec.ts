@@ -73,8 +73,10 @@ async function held(page: Page) {
 }
 
 for (const [phase, cause, roll] of [
-  ["intro", "ドラムのチェリー", 0.008],
-  ["main", "ギターのスイカ", 0.014],
+  // A fraction of .9 inside the V cell selects the rainbow. The middle
+  // cherry takes its colour from the game count instead.
+  ["intro", "ドラムのチェリー", 0.00809],
+  ["main", "ギターのスイカ", 0.01409],
   ["st", "中段チェリー", 0.00001],
 ] as const) {
   test(
@@ -84,13 +86,10 @@ for (const [phase, cause, roll] of [
       "は第3停止で金V。羽と反射が走り、文字と残高は離れている",
     async ({ page }, info) => {
       const hold = await arrive(page, phase, roll, { manualBet: true });
-      expect(hold).toMatchObject({
-        story: "unison",
-        guaranteed: true,
-        total: 6,
-        left: 6,
-        peak: 5,
-      });
+      expect(hold).toMatchObject({ story: "unison", guaranteed: true });
+      expect(hold.total).toBe(hold.peak! + 1);
+      expect(hold.left).toBe(hold.total);
+      if (phase !== "st") expect(hold.peak).toBe(5);
       await held(page);
       const card = page.locator(badge);
       await expect(card).toHaveAttribute("data-strike", "");

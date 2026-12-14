@@ -307,7 +307,9 @@ await test("LIVE JUDGEから消化後のSTへ。残りGや上位によらず結�
       finish(s);
       return accent;
     };
-    play("strong");
+    // A fraction of .9 inside the V cell selects the rainbow, a 6G story.
+    lever(s, "strong", 0.99999);
+    finish(s);
     assert.equal(s.hold?.total, 6);
     for (let i = 0; i < 6; i++) play("miss");
     assert.equal(play("miss"), "jackpot");

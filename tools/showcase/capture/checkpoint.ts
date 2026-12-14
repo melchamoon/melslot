@@ -134,7 +134,8 @@ export const drivePayouts: readonly [Flag, number][] = [
 ];
 
 function playUnison(live: Checkpoint, roll: number) {
-  live.turn("strong", 0.4306);
+  // A fraction of .9 inside the V cell selects the rainbow, a 6G story.
+  live.turn("strong", 0.43069);
   assert(live.s.hold?.guaranteed && live.s.hold.story === "unison");
   const { total } = live.s.hold;
   assert.equal(total, 6);

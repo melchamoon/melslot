@@ -60,7 +60,9 @@ await test("当選区間と失敗区間を各1万等分。演目と延長前の�
   for (const hit of [true, false]) {
     const s = encore();
     const ranks = hit ? [12, 33, 55] : [65, 30, 5];
-    const lengths = hit ? [18, 25, 30, 27] : [50, 30, 15, 5];
+    // Lost lengths are tuned so that the stories staying lost in the
+    // encore end on 40/30/20/10%.
+    const lengths = hit ? [18, 25, 30, 27] : [38, 30, 21, 11];
     const counts = ranks.map(() => lengths.map(() => 0));
     for (let cell = 0; cell < 10000; cell++) {
       const step = (cell + 0.5) / 10000;
@@ -69,9 +71,8 @@ await test("当選区間と失敗区間を各1万等分。演目と延長前の�
       assert(hold?.story && hold.total);
       assert.equal(!!hold.right, hit);
       assert.equal(hold.left, hold.total);
-      const original = storyLength(hit, cell % 100);
-      if (hit) assert(hold.total >= original);
-      else assert.equal(hold.total, original);
+      const original = storyLength(s, hit, cell % 100);
+      if (!hit) assert.equal(hold.total, original);
       assert.equal(hold.total - 1, hold.peak);
       counts[["count", "answer", "unison"].indexOf(hold.story)][original - 2]++;
     }

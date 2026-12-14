@@ -51,7 +51,8 @@ async function halt(page: Page, order = "312") {
 }
 
 for (const [phase, role, peak, draw, roll] of [
-  ["st", "replay", 5, 0.05002, 0.98],
+  // A colour fraction of .9 inside the winning cell selects the rainbow.
+  ["st", "replay", 5, 0.0500225, 0.98],
   ["intro", "middleCherry", 5, 0.100029, 0.00001],
   ["main", "strong", 4, 0.10002, 0.001],
 ] as const) {

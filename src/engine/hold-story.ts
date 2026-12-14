@@ -68,19 +68,16 @@ export function withStory(s: GameState, hold: Hold, residual?: number): Hold {
   const normalized = residual ?? seed / 2 ** 32;
   const cell = Math.min(9999, Math.floor(normalized * 10000));
   const hit = !!hold.right;
-  const base = storyLength(hit, cell % 100);
+  const base = storyLength(s, hit, cell % 100);
   const total = hold.total ?? base;
   const fraction = Math.min(1 - Number.EPSILON, normalized * 10000 - cell);
   // Retain only a hundred-way ticket for the final cut, taken from
   // digits below the colour intervals. No extra game RNG is consumed.
   const cutRoll = Math.floor(fraction * 10_000_000) % 100;
   // Explicit lengths identify a local preset. Never redraw it.
+  // V stories share the winning colours. Only their drama stays fixed.
   const lights =
-    hold.total || hold.peak
-      ? {}
-      : hold.guaranteed
-        ? { peak: 5 as const }
-        : storyLights(s, base, hit, fraction);
+    hold.total || hold.peak ? {} : storyLights(s, base, hit, fraction);
   return paceStory({
     ...hold,
     ...lights,
@@ -106,7 +103,7 @@ function pace(h: Hold, level: StoryLevel): Hold {
 
 export function paceStory(h: Hold): Hold {
   const won = !!h.right;
-  const peak = h.guaranteed ? 5 : (won && h.onWin) || h.peak;
+  const peak = (won && h.onWin) || h.peak;
   if (!peak || (h.total === turns[peak - 1] && h.peak === peak)) return h;
   return { ...pace(h, peak), peak };
 }

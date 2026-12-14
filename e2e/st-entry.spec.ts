@@ -139,11 +139,9 @@ for (const [phase, role, part, draw, level] of [
         trigger.totalIn + (role === "replay" ? 0 : 3),
       );
       if (level === 2) {
-        expect(trigger.hold).toMatchObject({
-          total: 6,
-          peak: 5,
-          story: "unison",
-        });
+        // V shares the winning colours, so only the pacing is fixed.
+        expect(trigger.hold).toMatchObject({ story: "unison" });
+        expect(trigger.hold!.total).toBe(trigger.hold!.peak! + 1);
         return;
       }
 

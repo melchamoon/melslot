@@ -92,7 +92,8 @@ await test("STの先バレは2〜6Gの新規発展で点灯し、虹や決着ま
     [3, open(65)],
     [4, open(83)],
     [5, open(97)],
-    [6, 0.00002],
+    // Inside the winning interval, at a colour fraction of .96: rainbow.
+    [6, 0.000024],
   ] as const) {
     const s = initial();
     s.mode = "rush";

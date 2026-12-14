@@ -439,7 +439,14 @@ for (const [phase, caption, left] of sections) {
       await stop(page);
       await page.reload();
       await forceNext(page, "strong");
+      // A fraction of .9 inside the V cell selects the rainbow, a 6G story.
+      await page.evaluate(() => {
+        Math.random = () => 0.99999;
+      });
       await pull(page);
+      await page.evaluate(() => {
+        Math.random = () => 0.98;
+      });
       await stop(page, "12");
       const stamp = page.locator("#stStory[data-step=v] .st-v");
       await expect(stamp).toBeHidden();

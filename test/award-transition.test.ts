@@ -94,7 +94,8 @@ await test("HOLD途中は未確定。動画オフでもボーナスの種類を�
     phase: "main",
     left: 20,
   };
-  assert(!round(hold, "cherry"));
+  // A fraction of .9 inside the V cell selects the rainbow, a 6G story.
+  assert(!round(hold, "cherry", () => 0.99999));
   assert.equal(hold.hold?.left, 6);
   for (let i = 0; i < 5; i++) assert(!round(hold, "miss"));
   assert(round(hold, "miss"));

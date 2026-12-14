@@ -358,8 +358,11 @@ for (const flag of ["strong", "replay"] as const) {
         part: flag === "strong" ? 3 : 0,
       });
       expect(!!next.guaranteed).toBe(flag === "strong");
-      if (flag === "strong")
-        expect(next).toMatchObject({ total: 6, left: 6, peak: 5 });
+      // V shares the winning colours, so only the pacing is fixed.
+      if (flag === "strong") {
+        expect(next.total).toBe(next.peak + 1);
+        expect(next.left).toBe(next.total);
+      }
       const check = async () => {
         expect(await read()).toEqual(next);
         await expect(

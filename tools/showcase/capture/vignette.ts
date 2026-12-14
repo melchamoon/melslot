@@ -80,7 +80,7 @@ export async function vignette(id: string, { play, wait, mark }: Timeline) {
     assert.equal(shot.verdict?.kind, "opening");
   } else if (id === "promise") {
     const win = await play("strong", {
-      rng: 0.4306,
+      rng: 0.43069,
       pre: 620,
       tick: 325,
       end: 1770,

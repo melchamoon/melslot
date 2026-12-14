@@ -72,7 +72,8 @@ await test("判定予定のレバーで当選なら緑に進み、赤・虹を�
 });
 
 await test("Vは5G目と決着の6G目が虹。各Gの停止と次レバーの間は前の段階", () => {
-  for (const ticket of [0.001, 0.002, 0.005, 0.009]) {
+  // A fraction of .9 inside each V cell selects the rainbow.
+  for (const ticket of [0.00109, 0.00209, 0.00509, 0.00909]) {
     const s = live();
     let calls = 0;
     const draw = rushDraw(s, "strong", () => {
@@ -183,7 +184,7 @@ await test("全区間・全ランプの組合せで決着色が下がらず、�
   }
 });
 
-await test("実抽選の書換え込みで最終色は約3・10・20・50・100%。虹を除く各色でなし＜通常＜赤", () => {
+await test("実抽選の書換え込みで外れは青黄緑赤40・30・20・10%、当選は5・15・25・40・15%。虹を除く各色でなし＜通常＜赤", () => {
   for (const [i, section] of sections.entries()) {
     const result = sampleStories(section, 1, 20_000, 0x4d454c43 + i);
     for (const row of [result.normal, result.all]) {
@@ -194,13 +195,17 @@ await test("実抽選の書換え込みで最終色は約3・10・20・50・100%
       assert(row.previous[3] && row.previous[3] < 100);
       assert.equal(row.previous[4], 100);
       assert.deepEqual(row.previous, row.expectation);
-      for (const [j, target] of [3, 10, 20, 50, 100].entries()) {
-        const rate = row.expectation[j];
-        assert(
-          rate !== null && Math.abs(rate - target) <= [1.5, 2.5, 3, 4, 0][j],
-          String(rate),
-        );
-      }
+      for (const [shares, targets] of [
+        [row.lossShares, [40, 30, 20, 10, 0]],
+        [row.winShares, [5, 15, 25, 40, 15]],
+      ] as const)
+        for (const [j, target] of targets.entries()) {
+          const rate = shares[j];
+          assert(
+            rate !== null && Math.abs(rate - target) <= (target ? 1.5 : 0),
+            String(shares),
+          );
+        }
       for (const [low, mid, high] of row.cuts.slice(0, 5))
         assert(
           low !== null &&

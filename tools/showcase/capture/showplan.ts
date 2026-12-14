@@ -115,7 +115,7 @@ export async function showPlan(segment: Segment, ctx: Timeline) {
     mark("ライブRUSH・ドラム", "live");
     await wait(1190);
     await play("miss", { rng: 0.96, pre: 1280, tick: 295, end: 790 });
-    await runStory(play, "strong", 0.4306002, "unison", 6, "judge");
+    await runStory(play, "strong", 0.43069000075, "unison", 6, "judge");
     await play("miss", { rng: 0.91, tick: 340, end: 1080, input: "buttons" });
     await play("miss", {
       rng: 0.94,

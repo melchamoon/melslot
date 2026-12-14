@@ -156,8 +156,10 @@ await test("全区間で3演目×2〜5Gの当落を保つ。セッション柄�
           const cell = won
             ? hitRank * 100 + hitLength
             : missRank * 100 + missLength;
-          // Use the non-extended end of each colour interval.
-          const residual = (cell + 0.0001) / 1e4;
+          // A won story takes its length from the colour drawn with the
+          // fraction inside the cell. Aim at the middle of blue to red.
+          const fraction = won ? [0.03, 0.13, 0.34, 0.66][total - 2] : 0.0001;
+          const residual = (cell + fraction) / 1e4;
           const roll = won
             ? residual * chance
             : chance + residual * (entry - chance);

@@ -27,7 +27,8 @@ await test("楽器対応役は必ずHOLDし、確定までG数を消費しない
     ["guitar", "melon"],
   ] as const) {
     const s = live(track);
-    round(s, role);
+    // A fraction of .9 inside the V cell selects the rainbow, a 6G story.
+    round(s, role, () => 0.99999);
     assert.equal(s.left, 20);
     assert.equal(s.pay, role === "cherry" ? 2 : 5);
     for (let remaining = 6; remaining > 1; remaining--) {
@@ -70,7 +71,7 @@ await test("一時スキルとWを外れHOLDで失わず、次のボーナスで
   assert.equal(s.left, 19);
   assert(s.doubleNext);
   assert.deepEqual(s.skills, [1, 0, 2, 1]);
-  round(s, "cherry");
+  round(s, "cherry", () => 0.99999);
   for (let i = 0; i < 6; i++) round(s, "miss");
   assert(s.doubleNext);
   choose(s);
@@ -84,7 +85,7 @@ await test("上位は常にチェリーとスイカがVで、当選は200枚以�
   s.upper = true;
   assert.equal(level(s, 1), 2);
   assert.equal(level(s, 2), 2);
-  round(s, "melon");
+  round(s, "melon", () => 0.99999);
   for (let i = 0; i < 6; i++) round(s, "miss");
   choose(s);
   assert.equal(s.bonusType, "double");

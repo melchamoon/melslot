@@ -70,6 +70,8 @@ function summary(row: ReturnType<typeof tally>) {
     extended: row.extended,
     lengths: row.lengths.map(([m, h]) => m + h),
     appearance: row.colors.map(([m, h]) => rate(m + h, row.count)),
+    lossShares: row.colors.map(([m]) => rate(m, row.count - row.hits)),
+    winShares: row.colors.map(([, h]) => rate(h, row.hits)),
     expectation: row.colors.map(wins),
     previous: row.lengths.map(wins),
     meanUpWin: row.hits ? +(row.boosts[1] / row.hits).toFixed(3) : null,
@@ -122,7 +124,7 @@ export function sampleStories(
     const planned = original.total;
     const initiallyWon = !!original.right;
     const guaranteed = !!original.guaranteed;
-    if (guaranteed) assert(initiallyWon && original.total === 6);
+    if (guaranteed) assert(initiallyWon);
     let length = 0,
       level = 0,
       boosts = 0,
@@ -151,7 +153,6 @@ export function sampleStories(
     const hit = Number(!!s.verdict?.won);
     assert(cut >= 0);
     assert(hit || (!initiallyWon && level < 5));
-    assert(!guaranteed || level === 5);
     const rewrite = !!hit && !initiallyWon;
     assert(length >= planned && (rewrite || length === planned));
     record(all, level, length, hit, boosts, rewrite, cut, planned);

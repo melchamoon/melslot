@@ -208,7 +208,8 @@ await test("赤から虹に上がるレバーは途中当選でもインパク�
           onWin: 5,
         };
       } else {
-        assert(start(s, "", () => 0.0001));
+        // A fraction of .9 inside the V cell selects the rainbow.
+        assert(start(s, "", () => 0.00019));
         for (const reel of [0, 1, 2]) assert(stop(s, reel));
         assert(s.hold?.guaranteed);
       }
