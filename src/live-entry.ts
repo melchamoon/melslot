@@ -76,7 +76,7 @@ export function wagakkiWin(award: HTMLElement, s: GameState) {
 }
 
 // Rays, a flash and gold sparks behind the letters. A fixed pattern, so no
-// draw RNG is consumed. Sparks fan out sideways, clear of the HUD rows.
+// draw RNG is consumed. Sparks fly wide from the impact of RUSH！.
 function burst() {
   const back = document.createElement("i");
   back.className = "rush-burst";
@@ -86,10 +86,10 @@ function burst() {
   for (let i = 0; i < 18; i++) {
     const spark = document.createElement("i");
     const angle = (i / 18) * Math.PI * 2 + 0.17;
-    const reach = 30 + ((i * 7) % 5) * 4;
+    const reach = 44 + ((i * 7) % 5) * 6;
     spark.style.setProperty("--x", Math.cos(angle) * reach + "cqw");
-    spark.style.setProperty("--y", Math.sin(angle) * reach * 0.3 + "cqw");
-    spark.style.setProperty("--lead", 245 + (i % 4) * 30 + "ms");
+    spark.style.setProperty("--y", Math.sin(angle) * reach * 0.5 + "cqw");
+    spark.style.setProperty("--lead", 510 + (i % 4) * 25 + "ms");
     sparks.append(spark);
   }
   for (const name of ["rush-shade", "rush-rays", "rush-flash"]) {
@@ -100,6 +100,39 @@ function burst() {
   back.append(sparks);
   return back;
 }
+
+// Speed lines and a white-out across the whole screen for the second slam.
+function screenBurst() {
+  const screen = document.createElement("i");
+  screen.className = "rush-screen";
+  screen.setAttribute("aria-hidden", "true");
+  for (const name of ["rush-lines", "rush-white"]) {
+    const layer = document.createElement("i");
+    layer.className = name;
+    screen.append(layer);
+  }
+  return screen;
+}
+
+// The stage behind jolts with the letters. Added on top of any camera move,
+// it zooms in a little so the shaken edges never show the bare screen.
+const jolt = [
+  [0, 0, 1, 0],
+  [-0.8, 0.6, 1.02, 0.06],
+  [0.6, -0.4, 1.02, 0.12],
+  [0, 0, 1.01, 0.37],
+  [-3, 2, 1.07, 0.4],
+  [2.6, -1.8, 1.07, 0.45],
+  [-2, -1.2, 1.06, 0.5],
+  [1.6, 1.2, 1.05, 0.56],
+  [-1, 0.6, 1.04, 0.63],
+  [0.6, -0.4, 1.03, 0.72],
+  [-0.3, 0.2, 1.01, 0.84],
+  [0, 0, 1, 1],
+].map(([x, y, zoom, offset]) => ({
+  transform: `translate(${x}cqw, ${y}cqw) scale(${zoom})`,
+  offset,
+}));
 
 // An entry can share the return clip, but never a result or a bonus order.
 // Restrict both the visual and its lifetime to this actual spin.
@@ -129,11 +162,19 @@ export function liveStart(s: GameState, redraw: () => void) {
     call.textContent = "開演";
     title.append("アンコール", call, "！");
   } else {
-    const words = document.createElement("b");
-    words.className = "gold-letters";
-    words.dataset.text = words.textContent = "ライブRUSH！";
-    title.append(words);
-    if (!card.hasAttribute("data-still")) title.prepend(burst());
+    for (const text of ["ライブ", "RUSH！"]) {
+      const words = document.createElement("b");
+      words.className = "gold-letters";
+      words.dataset.text = words.textContent = text;
+      title.append(words);
+    }
+    if (!card.hasAttribute("data-still")) {
+      title.prepend(burst());
+      card.append(screenBurst());
+      lcd
+        .querySelector("#backdrop")
+        ?.animate(jolt, { duration: 700, delay: 260, composite: "add" });
+    }
   }
   card.append(title);
   mount(lcd, card, s.spin, 1580, redraw);
