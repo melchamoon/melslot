@@ -83,14 +83,22 @@ function practice(flag: Flag, f: Form): PracticeDetails {
           ],
           flag === "retry16" ? "retry" : second ? "skip" : "short",
         );
+  // From the practice, this is only the state at entry: a miss can still
+  // win on a later lamp, as in a real practice.
   const prize = f.pick(
     "prize",
-    "最終結果",
-    [
-      ["cz", "セッション当選"],
-      ["high", "超セッション当選"],
-      ["", "失敗"],
-    ],
+    songGame ? "楽曲の結果" : "突入時の当落",
+    songGame
+      ? [
+          ["cz", "セッション当選"],
+          ["high", "超セッション当選"],
+          ["", "失敗"],
+        ]
+      : [
+          ["cz", "当選済み（セッション）"],
+          ["high", "当選済み（超セッション）"],
+          ["", "未当選（目盛りで抽選）"],
+        ],
     flag.startsWith("fail") ? "" : "cz",
   );
   const fixed =

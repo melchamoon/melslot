@@ -9,11 +9,11 @@ import type {
 } from "./types.ts";
 
 export const practiceFlags = {
-  practice8: "前半でクリア",
-  practice16: "後半へ続行 → クリア",
-  retry16: "前半で失敗 → 後半で再挑戦",
-  fail8: "前半で失敗",
-  fail16: "後半で失敗",
+  practice8: "当選済み・楽曲で決着",
+  practice16: "当選済み・ギター練習へ続行",
+  retry16: "当選済み・楽曲失敗から継続",
+  fail8: "未当選・楽曲で決着",
+  fail16: "未当選・ギター練習へ続行",
   skillUp: "青・スキルアップ",
   fullCombo: "緑・フルコンボ",
   excellent: "赤・エクセレント",

@@ -96,7 +96,7 @@ test("320pxのメニュー、集計、デバッグもセッションの呼び方
   await page.click("#panel .close-button");
   await selectFlag(page, "practice16");
   await expect(page.locator("#force option:checked")).toHaveText(
-    "後半へ続行 → クリア",
+    "当選済み・ギター練習へ続行",
   );
   await labels(page, "#debugPanel");
   await selectFlag(page, "cz");
