@@ -288,9 +288,9 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
   assert.equal(allowed("src/audio.ts"), true);
   const raw = await readFile("assets/source/README.md", "utf8");
   const rows = [...raw.matchAll(/^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|/gm)];
-  assert.equal(rows.length, 36);
-  assert.equal(new Set(rows.map((row) => row[1])).size, 36);
-  assert.equal(new Set(rows.map((row) => row[2])).size, 36);
+  assert.equal(rows.length, 35);
+  assert.equal(new Set(rows.map((row) => row[1])).size, 35);
+  assert.equal(new Set(rows.map((row) => row[2])).size, 35);
   const local: string[] = [];
   const bgm = new Set([
     ...Object.values(loopInputs),
@@ -301,7 +301,6 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
   const unused = new Set([
     "bonus-notice-unused.mp3",
     "suspense.wav",
-    "impact.wav",
     "siren-low.wav",
     "tremor.wav",
   ]);

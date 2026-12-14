@@ -29,11 +29,11 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
 払い出しの DUAL BONUS とプロローグBONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
 
-## 効果音 27 点
+## 効果音 26 点
 
 `assets/source/se/` のうち 22 点を `assets/cabinet.sfx` の 23 音に収めます。
 `green-room-entry.mp3` は楽屋移行と ST の通常カットの 2 音に、それぞれ収録します。
-旧確定音と未採用の 4 点はパックへ収録せず、そのまま保管します。
+旧確定音と未採用の 3 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
 
@@ -43,7 +43,6 @@ DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」�
 | ----------------- | --------------------------------- | --------------------- |
 | `build-up.wav`    | `PSV08_001_上昇音.wav`            | ST 決着・DUAL 上乗せ  |
 | `suspense.wav`    | `PSV08_002_煽り音.wav`            | 未採用（保管）        |
-| `impact.wav`      | `PSV08_003_激熱インパクト.wav`    | 未採用（保管）        |
 | `hot-cut.wav`     | `PSV08_004_激熱カットイン.wav`    | ST の虹・赤カットほか |
 | `siren-low.wav`   | `PSV08_005_激熱サイレン_低音.wav` | 未採用（保管）        |
 | `siren-high.wav`  | `PSV08_006_激熱サイレン_高音.wav` | DUAL DRIVE 開始       |
