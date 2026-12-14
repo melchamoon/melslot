@@ -91,10 +91,6 @@
   overflow: hidden;
   background: #adb0c1;
 }
-/* The cabinet's gold shutter fills one grid square, not a third of a strip. */
-.payout-reels .shutter {
-  height: 100%;
-}
 .payout-reels img,
 .payout-mark img {
   position: absolute;

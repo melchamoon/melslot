@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
 import { test, expect } from "./fixtures.ts";
 import { forceDetails, forceNext } from "./debug.ts";
+import { finishReveal } from "./award-controls.ts";
 
 const guide = ".lcd > .light-guide";
 function read(page: Page): Promise<GameState> {
@@ -104,6 +105,9 @@ for (const [kind, game] of [
         spin: null,
         totalIn: 3,
       });
+      const now = Date.now();
+      await page.clock.install({ time: now });
+      await page.clock.pauseAt(now + 60000);
       await page.reload();
       await expect(page.locator(guide)).toHaveCount(0);
       await expect(question).toBeVisible();
@@ -116,6 +120,8 @@ for (const [kind, game] of [
       await expect(question).toBeHidden();
       await expect(page.locator("#lock")).toBeHidden();
       await expect(page.locator(guide)).toHaveCount(1);
+      await expect(page.locator("#awardArt")).toBeHidden();
+      await finishReveal(page, "paused");
       await expect(question).toBeHidden();
       await expect(page.locator("#awardArt")).toHaveText(/プロローグBONUS/);
       await expect(page.locator("#stage")).toHaveText("プロローグBONUS");

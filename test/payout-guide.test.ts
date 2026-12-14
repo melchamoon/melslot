@@ -29,9 +29,7 @@ await test("配当表の小役8例は実際の第3停止後と全9マス・払�
     for (const [i, cell] of cells.entries())
       assert.equal(
         cell.symbol,
-        entry.key === "middleCherry" && i === 6
-          ? null
-          : symbolAt(i % 3, s.positions[i % 3], Math.floor(i / 3) - 1),
+        symbolAt(i % 3, s.positions[i % 3], Math.floor(i / 3) - 1),
       );
     assert.equal(entry.amount, s.replay ? "再遊技" : s.pay + "枚");
   }
@@ -117,7 +115,7 @@ await test("7の見本4例は種類を決める無賭けレバーの停止位置
   }
 });
 
-await test("見本の左列に未成立スイカやチェリーが見えず、余分な入賞ラインや7リーチがない", () => {
+await test("見本の左下にスイカが見えるのは中段チェリーのみ。余分な入賞ラインや7リーチがない", () => {
   const lines = [
     [0, 1, 2],
     [3, 4, 5],
@@ -128,21 +126,22 @@ await test("見本の左列に未成立スイカやチェリーが見えず、�
   for (const entry of payoutExamples) {
     const cells = payoutCells(entry);
     const left = [0, 3, 6].map((i) => cells[i].symbol);
-    assert.equal(left.indexOf(4), entry.role === "melon" ? 0 : -1, entry.key);
+    assert.deepEqual(
+      left.flatMap((symbol, row) => (symbol === 4 ? [row] : [])),
+      entry.role === "melon" ? [0] : entry.role === "middleCherry" ? [2] : [],
+      entry.key,
+    );
     assert.equal(
       left.indexOf(2),
       entry.role === "middleCherry" ? 1 : entry.role === "cherry" ? 2 : -1,
       entry.key,
     );
-    const covered = cells.flatMap((c, i) => (c.symbol === null ? [i] : []));
-    assert.deepEqual(
-      covered,
-      entry.role === "middleCherry" ? [6] : [],
-      entry.key,
-    );
-    if (covered.length) {
-      assert.equal(symbolAt(0, entry.positions[0], 1), 4);
-      assert.equal(cells[6].lit, false);
+    if (entry.role === "middleCherry") {
+      assert.deepEqual(cells[6], { symbol: 4, lit: false });
+      assert.deepEqual(
+        cells.flatMap((c, i) => (c.lit ? [i] : [])),
+        [3],
+      );
     }
     const sevens = new Set(
       cells.flatMap((c, i) =>

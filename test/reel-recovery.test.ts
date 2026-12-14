@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { completeReels, symbolAt } from "../src/engine/reels.ts";
+import { completeReels, symbolAt, winningRows } from "../src/engine/reels.ts";
 import { payoutCue } from "../src/engine/signal.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -115,5 +115,67 @@ await test("チェリーを揃えたときの音と2枚の払出を維持し、�
   ] as const) {
     s.positions = [...positions];
     assert.equal(completeReels(s, { ...spin, role }), "miss");
+  }
+});
+
+await test("中段チェリーは全停止順で左下のスイカを残し、再開後も左中段のみ点灯し2枚を1回払う", () => {
+  for (const order of ["012", "021", "102", "120", "201", "210"]) {
+    let s = initial();
+    assert(start(s, "middleCherry", () => 0.9));
+    for (let turn = 0; turn < order.length; turn++) {
+      assert(stop(s, Number(order[turn]), 183 + turn * 639));
+      const old = structuredClone(s);
+      Reflect.deleteProperty(old, "positions");
+      s = resume(s);
+      assert.deepEqual(resume(old), s);
+      if (s.spin?.stopped.includes(0) || !s.spin)
+        assert.deepEqual(
+          [-1, 0, 1].map((row) => symbolAt(0, s.positions[0], row)),
+          [5, 2, 4],
+        );
+      if (turn < 2) {
+        assert.equal(s.pay, 0);
+        assert.equal(s.lastRole, "");
+      }
+    }
+    assert.deepEqual(s.positions, [17, 12, 12]);
+    assert.equal(s.lastRole, "middleCherry");
+    assert.deepEqual(
+      s.positions.map((_, i) => winningRows(s.lastRole, s.common, i)),
+      [[0], [], []],
+    );
+    assert.equal(s.pay, 2);
+    assert.equal(s.totalOut, 2);
+    assert.equal(s.coins, 499);
+    assert.equal(s.games, 1);
+    assert.equal(s.at, 1);
+    assert.equal(s.bonusType, "opening");
+    assert.deepEqual(resume(s), s);
+  }
+});
+
+await test("左下からスイカが揃う下段・右上がりは入賞形から除外し、不整合な停止履歴の復元時にも解消する", () => {
+  for (const [center, right] of [
+    [13, 12],
+    [14, 4],
+  ]) {
+    const s = initial();
+    assert(start(s, "middleCherry", () => 0.9));
+    assert(stop(s, 1));
+    assert(stop(s, 2));
+    legacySeat(s, 1, center);
+    legacySeat(s, 2, right);
+    const loaded = resume(s);
+    assert.equal(loaded.positions[0], s.positions[0]);
+    assert.deepEqual(loaded.spin?.stopped, [1, 2]);
+    const spin = loaded.spin;
+    assert(stop(loaded, 0));
+    assert.deepEqual(loaded.positions, [17, 12, 12]);
+    assert.equal(loaded.pay, 2);
+    const old = structuredClone(loaded);
+    legacySeat(old, 1, center);
+    legacySeat(old, 2, right);
+    assert.equal(completeReels(old, spin), "miss");
+    assert.deepEqual(resume(old), resume(loaded));
   }
 });

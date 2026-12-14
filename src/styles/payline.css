@@ -48,7 +48,7 @@
   );
 }
 
-.paid .strip[data-payline] .cell:not(.hit-lit, .shutter)::after {
+.paid .strip[data-payline] .cell:not(.hit-lit)::after {
   background: #0e1b3d50;
 }
 .paid .strip[data-payline] .cell[data-symbol="5"]::after {

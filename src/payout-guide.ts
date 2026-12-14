@@ -12,7 +12,7 @@ function picture(symbol: number) {
 function button(example: PayoutExample) {
   const { key, role, name, amount } = example;
   const matches = payoutCells(example).flatMap(({ lit, symbol }) =>
-    lit && symbol !== null ? [symbol] : [],
+    lit ? [symbol] : [],
   );
   const count =
     role === "double"
@@ -49,17 +49,16 @@ function group(title: string, bonus: boolean) {
 
 function sample(example: PayoutExample) {
   const cells = payoutCells(example)
-    .map(({ symbol, lit }) =>
-      symbol === null
-        ? '<i class="cell shutter" aria-hidden="true"></i>'
-        : '<i data-symbol="' +
-          symbol +
-          '"' +
-          (lit ? " data-lit" : "") +
-          ">" +
-          picture(symbol) +
-          barLabel(symbol) +
-          "</i>",
+    .map(
+      ({ symbol, lit }) =>
+        '<i data-symbol="' +
+        symbol +
+        '"' +
+        (lit ? " data-lit" : "") +
+        ">" +
+        picture(symbol) +
+        barLabel(symbol) +
+        "</i>",
     )
     .join("");
   return (

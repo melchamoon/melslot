@@ -49,7 +49,7 @@ export const payoutExamples = [
   ordinary("replay", [15, 10, 4], "中段に3つ。次は投入なし"),
   ordinary("melon", [14, 14, 2], "左上・中央・右下にスイカ"),
   ordinary("cherry", [16, 10, 5], "左下段にチェリー。目印は中段のBAR"),
-  ordinary("middleCherry", [17, 12, 12], "左中段にチェリー"),
+  ordinary("middleCherry", [17, 12, 12], "左中段のチェリーだけが入賞"),
   ordinary("chance", [15, 0, 2], "中段にリプレイ2つとセッション柄"),
   ordinary("strong", strongPositions, "上段にリプレイ2つとセッション柄"),
   seven("bonus", "赤7シングル", "中段に赤7が3つ"),
@@ -62,15 +62,9 @@ export type PayoutExample = (typeof payoutExamples)[number];
 
 export function payoutCells({ role, key, positions }: PayoutExample) {
   return rows.flatMap((row) =>
-    positions.map((center, reel) => {
-      // The stopped strip in makeStrip() closes this window over the
-      // watermelon below a centre cherry. It has no visible symbol.
-      if (reel === 0 && row === 1 && symbolAt(reel, center) === 2)
-        return { symbol: null, lit: false };
-      return {
-        symbol: symbolAt(reel, center, row),
-        lit: winningRows(role, key === "common", reel).includes(row),
-      };
-    }),
+    positions.map((center, reel) => ({
+      symbol: symbolAt(reel, center, row),
+      lit: winningRows(role, key === "common", reel).includes(row),
+    })),
   );
 }

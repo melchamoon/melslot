@@ -57,8 +57,7 @@ function windowOn(reel: number, center: number) {
   return [
     row[(center + size - 1) % size],
     row[center],
-    // The panel conceals the watermelon below a centre cherry.
-    reel === 0 && row[center] === 2 ? -1 : row[(center + 1) % size],
+    row[(center + 1) % size],
   ];
 }
 
@@ -128,6 +127,28 @@ await test("旧出目の重複とスイカこぼし時の見かけの揃いを�
   assert.equal(patterns([16, 11, 3]), "cherry+strong");
   assert.equal(patterns([10, 9, 11]), "bell");
   assert.equal(patterns([19, 9, 11]), "unexpected 667 on line 2");
+});
+
+await test("中段チェリーの左下も含め、下段と右上がりのスイカ3個を見逃さない", () => {
+  assert.deepEqual(windowOn(0, 17), [5, 2, 4]);
+  assert.equal(patterns([17, 12, 12]), "middleCherry");
+  assert.equal(patterns([17, 13, 12]), "middleCherry+unexpected 444 on line 2");
+  assert.equal(patterns([17, 14, 4]), "middleCherry+unexpected 444 on line 4");
+});
+
+await test("中段チェリーで中リールが1コマずれても、第3停止でスイカの並ぶ候補を避ける", () => {
+  const s = initial();
+  assert(start(s, "middleCherry", () => 0.9));
+  stop(s, 0);
+  stop(s, 1);
+  // Simulate a wrong second stop. The usual right stop at 12 would now
+  // make three melons on the bottom row, even though that line pays zero.
+  s.positions[1] = 13;
+  s.centers[1] = s.spin!.centers[1] = strips[1][13];
+  stop(s, 2);
+  assert.equal(patterns(s.positions), "middleCherry");
+  assert.equal(s.lastRole, "middleCherry");
+  assert.equal(s.pay, pay.middleCherry);
 });
 
 await test("初期表示の5ラインは入賞形も右下がりのリプレイ・リプレイ・セッション柄も含まない", () => {
@@ -206,7 +227,13 @@ await test("全役を6押し順×各20コマで精算し、停止図柄・配当
         }
         checked++;
       }
-    if (flag === "cherry" || flag === "melon" || flag === "strong" || nav)
+    if (
+      flag === "cherry" ||
+      flag === "middleCherry" ||
+      flag === "melon" ||
+      flag === "strong" ||
+      nav
+    )
       t.diagnostic(
         `${flag}${nav ? " " + nav.join("") : ""} expected ${paid}, blank ${missed}`,
       );

@@ -195,6 +195,54 @@ test("左下チェリーの双光とBAR、弱・強セッション目は右端�
   await expect(page.locator(".payline-beam")).toHaveCount(0);
 });
 
+test("逆押しの中段チェリーは左中段の双光のみ。下段のスイカ2つは消灯し、BETで点灯を消す", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await start(page, "middleCherry");
+  const result = await finish(page);
+  expect(result).toMatchObject({
+    before: [0, 0, 0],
+    lastRole: "middleCherry",
+    pay: 2,
+    replay: false,
+    cells: [
+      {
+        at: [0, 1, 2],
+        count: 1,
+        delay: 0,
+        duration: 455,
+        trace: "payline-ruby",
+        ink: "1",
+        behind: "IMG",
+      },
+    ],
+  });
+  expect(result.cells[0].light).toBeCloseTo(1, 1);
+  const fruit = page.locator('#reels .cell:nth-child(3)[data-symbol="4"]');
+  await expect(fruit.locator('img[alt="スイカ"]')).toHaveCount(2);
+  await expect(
+    page.locator(
+      '#reels .shutter, #reels .cell[data-symbol="4"]:is(.hit-lit, :has(.payline-beam))',
+    ),
+  ).toHaveCount(0);
+  await expect(page.locator("#reels .hit-lit")).toHaveCount(1);
+  await page.click("#menu");
+  await page.check("#manualBet");
+  await page.click("#ok");
+  await expect(page.locator(".payline-beam")).toHaveCount(0);
+  await expect(page.locator("#reels .hit-lit")).toHaveCount(1);
+  await page.click("#lowerPanel");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "lever",
+  );
+  await expect(
+    page.locator("#reels .hit-lit, .payline-beam, #reels .shutter"),
+  ).toHaveCount(0);
+  await expect(fruit).toHaveCount(2);
+});
+
 test("取りこぼしとナビ違反は0枚。ボーナス確定の逆回転と確定画は入賞の光を重ねない", async ({
   page,
 }) => {

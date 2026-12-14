@@ -8,6 +8,7 @@ import {
 import { expectFlowerTravel } from "./flower-travel.ts";
 import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
+import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
@@ -310,7 +311,66 @@ test("予告中の再読込は入賞済みの進捗を保つ。次の1Gの予約
   expect((await read(page)).spin).toMatchObject({ role: "bell", common: true });
   await expect(page.locator("#queued")).toBeEmpty();
 });
-test("中段チェリーを強制し左下段のシャッターと当選時の出目を復元", async ({
+async function exposedLeft(page: Page) {
+  const cells = page.locator("#reels .reel").first().locator(".cell");
+  await expect(page.locator("#reels .shutter")).toHaveCount(0);
+  await expect(cells.nth(1)).toHaveAttribute("data-symbol", "2");
+  const lower = cells.nth(2);
+  await expect(lower).toHaveAttribute("data-symbol", "4");
+  await expect(lower).not.toHaveAttribute("aria-hidden", "true");
+  const melon = lower.getByRole("img", { name: "スイカ" });
+  await expect(melon).toBeVisible();
+  await expect(melon).toBeInViewport({ ratio: 0.8 });
+  await expect(melon).toHaveCSS("opacity", "1");
+  await expect(melon).toHaveAttribute("src", /[/]watermelon[.]/);
+  await expect
+    .poll(() =>
+      melon.evaluate(
+        (node) => node instanceof HTMLImageElement && node.naturalWidth > 0,
+      ),
+    )
+    .toBe(true);
+  await expect(lower).not.toHaveClass(/hit-lit/);
+  await expect(lower.locator(".payline-beam")).toHaveCount(0);
+}
+
+async function middleCherryResult(page: Page) {
+  await exposedLeft(page);
+  // Read all nine cells in row order, excluding each strip's buffer row.
+  // Two watermelons flank a bell; no horizontal or diagonal line has three.
+  const board = await page
+    .locator("#reels .reel .strip")
+    .evaluateAll((strips) => {
+      const cells = [0, 1, 2].flatMap((row) =>
+        strips.map((strip) => strip.children[row]),
+      );
+      const symbol = (cell: Element) => cell.getAttribute("data-symbol");
+      return {
+        grid: cells.map(symbol).join(""),
+        lights: cells
+          .map((cell) => (cell.matches(".hit-lit") ? symbol(cell) : "-"))
+          .join(""),
+      };
+    });
+  expect(board).toEqual({ grid: "598257414", lights: "---2-----" });
+  await expect(page.locator("#reels .hit-lit")).toHaveCount(1);
+  await expect(page.locator('#reels [data-payline="melon"]')).toHaveCount(0);
+  await expect(page.locator("#pay")).toHaveText("2");
+  await expect(page.locator("#coins")).toHaveText("499");
+  expect(await read(page)).toMatchObject({
+    spin: null,
+    lastRole: "middleCherry",
+    positions: [17, 12, 12],
+    centers: [2, 5, 7],
+    pay: 2,
+    coins: 499,
+    totalIn: 3,
+    totalOut: 2,
+    at: 1,
+  });
+}
+
+test("中段チェリーの第1停止から左下スイカを表示。2枚の入賞とボーナス直行は再読込でも維持", async ({
   page,
 }, info) => {
   await page.addInitScript(() => {
@@ -323,23 +383,104 @@ test("中段チェリーを強制し左下段のシャッターと当選時の�
   await forceNext(page, "middleCherry");
   await page.click("#lowerPanel");
   await page.keyboard.press("1");
-  const left = page.locator("#reels .reel").first();
-  await expect(left.locator(".cell").nth(1)).toHaveAttribute(
-    "data-symbol",
-    "2",
-  );
-  await expect(left.locator(".cell").nth(2)).toHaveClass(/shutter/);
+  await exposedLeft(page);
+  await expect(page.locator("#reels .hit-lit, .payline-beam")).toHaveCount(0);
   await page.reload();
-  await expect(left.locator(".shutter")).toBeVisible();
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await exposedLeft(page);
   await page.keyboard.press("2");
+  await expect(page.locator("#reels .hit-lit, .payline-beam")).toHaveCount(0);
   await page.keyboard.press("3");
   await expect(page.locator("#at")).toHaveText("0");
-  expect((await read(page)).at).toBe(1);
-  await expect(page.locator("#pay")).toHaveText("2");
+  await middleCherryResult(page);
+  const settled = await read(page);
+  expect(settled).toMatchObject({
+    games: 1,
+    mode: "bonus",
+    bonusType: "opening",
+    left: 100,
+    verdict: { won: true, kind: "opening", clip: "live" },
+  });
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator(".lcd")).not.toContainText(/チェリー|セッション目/);
-  await expect(left.locator('[data-symbol="4"]')).toHaveCount(0);
   await page.screenshot({
     path: "test-results/" + info.project.name + "/jackpot-cherry.png",
+  });
+  await page.reload();
+  await middleCherryResult(page);
+  await expect(page.locator(".payline-beam")).toHaveCount(0);
+  expect(await read(page)).toEqual(settled);
+  // Even a mismatched settled record with three bottom melons cannot
+  // reintroduce the false line. Remove the good fallback to test recovery.
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem("melslot.v1")!);
+    save.s.positions = [17, 13, 17];
+    save.s.centers = [2, 1, 7];
+    localStorage.removeItem("melslot.v1.backup");
+    localStorage.setItem("melslot.v1", JSON.stringify(save));
+  });
+  await page.reload();
+  await exposedLeft(page);
+  await expect(
+    page.locator('#reels .cell:nth-child(3)[data-symbol="4"]'),
+  ).toHaveCount(2);
+  await expect(page.locator(".payline-beam")).toHaveCount(0);
+  await page.click("#sound");
+  await middleCherryResult(page);
+  expect(await read(page)).toMatchObject({
+    games: 1,
+    verdict: settled.verdict,
+  });
+});
+
+test("位置を記録しない旧版のST中段チェリーも途中復元して1灯。金V・1000pt・上位権利とダブル以上を保つ", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(
+    (state) => {
+      Math.random = () => 0.00001;
+      if (!localStorage.getItem("melslot.v1"))
+        localStorage.setItem(
+          "melslot.v1",
+          JSON.stringify({ s: state, levels: {}, sound: false }),
+        );
+    },
+    { ...initial(), mode: "rush", phase: "st", games: 80, at: 1, left: 4 },
+  );
+  await page.goto("/");
+  await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await page.keyboard.press("1");
+  await page.keyboard.press("3");
+  expect((await read(page)).spin).toMatchObject({
+    role: "middleCherry",
+    forced: false,
+    stopped: [0, 2],
+  });
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem("melslot.v1")!);
+    delete save.s.positions;
+    delete save.s.lastRole;
+    localStorage.removeItem("melslot.v1.backup");
+    localStorage.setItem("melslot.v1", JSON.stringify(save));
+  });
+  await page.reload();
+  await expect(page.locator(".spinning")).toHaveCount(1);
+  await exposedLeft(page);
+  await expect(page.locator("#reels .hit-lit, .payline-beam")).toHaveCount(0);
+  await page.keyboard.press("2");
+  await middleCherryResult(page);
+  await expect(page.locator("#stStory[data-step=v] .st-v")).toHaveText("V確定");
+  expect(await read(page)).toMatchObject({
+    games: 81,
+    points: 1000,
+    upperTicket: true,
+    hold: {
+      guaranteed: true,
+      story: "unison",
+      middle: true,
+      right: { floor: "double", middle: true },
+    },
   });
 });

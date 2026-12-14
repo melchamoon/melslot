@@ -34,7 +34,7 @@ const lines = [top, middle, bottom, down, up];
 export function winningRows(role: Role | "", common: boolean, i: number) {
   if (!role || role === "miss") return [];
   if (crossed(role)) return i === 1 ? [0] : [-1, 1];
-  if (role === "melon" || common) return [down[i]];
+  if (role === "melon" || (role === "bell" && common)) return [down[i]];
   if (role === "bell") return [-1];
   if (role === "cherry") return i === 0 ? [1] : [];
   if (role === "middleCherry") return i === 0 ? [0] : [];
@@ -69,8 +69,6 @@ function visibleLine(positions: number[]): Payline | null {
   let found: Payline =
     left[2] === 2 ? "cherry" : left[1] === 2 ? "middleCherry" : "miss";
   for (const line of lines) {
-    // The lower left shutter closes under the middle cherry.
-    if (left[1] === 2 && line[0] === 1) continue;
     const a = left[1 + line[0]];
     const b = center[1 + line[1]];
     const c = right[1 + line[2]];
@@ -236,6 +234,13 @@ export const homeCenters = () => homePositions.map((p, i) => symbolAt(i, p));
 // in this game. The origins of the spinning reels determine the aim.
 function restoreStopped(s: GameState) {
   const { spin, positions, lastRole } = s;
+  // This role has fixed stops. Recover only those already played so
+  // missing or mismatched saved positions cannot expose a second line.
+  if ((spin?.role ?? lastRole) === "middleCherry") {
+    for (const i of spin?.stopped ?? [0, 1, 2])
+      seat(s, i, targets.middleCherry[i]);
+    return;
+  }
   const strong = spin
     ? spin.role === "strong" && spin.stopped.includes(0)
     : lastRole === "strong";
@@ -267,7 +272,7 @@ export function restoreReels(s: GameState, legacy: boolean) {
   s.positions = homePositions.slice();
   s.centers = homeCenters();
   const spin = s.spin;
-  if (!spin) return;
+  if (!spin) return restoreStopped(s);
   const order = spin.stopped;
   spin.stopped = [];
   for (const i of order) {

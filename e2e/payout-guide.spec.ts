@@ -92,9 +92,7 @@ test.describe("片手で出目を比較", () => {
           pictures: imgs.length,
           buffered: imgs.every((el) => el.naturalWidth > 0),
           left: [0, 3, 6].map((i) => cells[i].dataset.symbol ?? "-").join(""),
-          shutter: cells.flatMap((el, i) =>
-            el.matches(".cell.shutter:empty:not([data-symbol])") ? [i] : [],
-          ),
+          shutters: root.querySelectorAll(".shutter").length,
           mask: cells
             .map((el) =>
               el.hasAttribute("data-lit") ? el.dataset.symbol : "-",
@@ -119,12 +117,12 @@ test.describe("片手で出目を比較", () => {
         };
       });
       expect(reading, id).toEqual({
-        pictures: id === "middleCherry" ? 8 : 9,
+        pictures: 9,
         buffered: true,
-        shutter: id === "middleCherry" ? [6] : [],
+        shutters: 0,
         left:
           id === "middleCherry"
-            ? "52-"
+            ? "524"
             : id === "melon"
               ? "416"
               : expect.not.stringContaining("4"),
@@ -142,15 +140,14 @@ test.describe("片手で出目を比較", () => {
         await expect(matrix.locator('[data-symbol="2"]')).toHaveCount(0);
       }
       if (id === "middleCherry") {
-        const shutter = matrix.locator(".shutter");
-        await expect(shutter).toBeVisible();
-        await expect(shutter).toHaveCSS(
-          "background-image",
-          /repeating-linear-gradient/,
-        );
         await expect(
-          matrix.locator("i:nth-child(3n+1) img[src$='/melon.png']"),
-        ).toHaveCount(0);
+          matrix.locator(
+            "i:nth-child(7):not([data-lit]) img[src$='/watermelon.png']",
+          ),
+        ).toBeVisible();
+        await expect(matrix.locator('[data-symbol="4"][data-lit]')).toHaveCount(
+          0,
+        );
       }
       if (id === "cherry") {
         const plate = matrix.locator(

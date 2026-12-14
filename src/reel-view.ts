@@ -33,14 +33,6 @@ export function makeStrip(i: number, pos: number, distance: number) {
     const id = symbolAt(i, pos, row);
     const cell = document.createElement("div");
     cell.className = "cell";
-    // Only the jackpot detent has a closed lower shutter. The rotating
-    // strip always keeps the full 20-symbol order.
-    if (!distance && i === 0 && symbolAt(i, pos) === 2 && row === 1) {
-      cell.classList.add("shutter");
-      cell.setAttribute("aria-hidden", "true");
-      strip.append(cell);
-      continue;
-    }
     cell.dataset.symbol = String(id);
     const image = new Image();
     image.draggable = false;
@@ -70,7 +62,7 @@ export function drawReel(s: GameState, el: Reel, i: number, running: boolean) {
   const seven = s.judge?.step === "seven" ? s.judge.kind : undefined;
   const award =
     !seven &&
-    !s.verdict &&
+    (!s.verdict || s.lastRole === "middleCherry") &&
     !s.spin &&
     !s.bet &&
     s.lastRole !== "miss" &&
