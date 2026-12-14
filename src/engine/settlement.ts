@@ -133,7 +133,7 @@ function advanceRush(s: GameState, drive?: boolean) {
   if (s.phase === "main") {
     s.phase = "st";
     s.left = 10;
-    s.message = "ラストフレーズ！";
+    s.message = "アンコール！";
   } else finishAT(s);
 }
 // Charge subsequent thresholds from the same nominal balance as the first.
@@ -338,7 +338,12 @@ export function settle(s: GameState, spin: Spin) {
         openGifts(s);
         s.mode = "rush";
         s.left = s.resume;
-        if (s.bonusType !== "opening") announce(s, "encore", "アンコール！");
+        if (s.bonusType !== "opening")
+          announce(
+            s,
+            "encore",
+            s.phase === "st" ? "アンコール！" : "ライブRUSH！",
+          );
         advanceRush(s, spin.ticketDrive);
       }
       break;

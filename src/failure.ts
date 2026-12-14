@@ -61,7 +61,7 @@ export function showFailure(s: GameState, fresh = false, held = false) {
   const next = verdict.continued
     ? "練習継続！"
     : verdict.kind === "hold" && !afterLive
-      ? "ST継続"
+      ? "RUSH継続"
       : "";
   const detail = verdict.continued
     ? ""
