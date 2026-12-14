@@ -1,5 +1,5 @@
-/* A single plate below the performers. The bottom line leaves the right
-   third for the live point total or MAX, even at 320px. */
+/* A single plate below the performers, resting on the bottom edge of
+   the display. */
 #judgeView[data-step="seven"] {
   --enamel: #d00d31;
   --rim: #ffd486;
@@ -49,7 +49,7 @@
       inset 0 0 5.8cqw -1.3cqw var(--enamel);
   }
   & .judge-score {
-    inset: auto 0 9.5cqw;
+    inset: auto 0 0;
     height: 12.4cqw;
     display: flex;
     align-items: center;
@@ -93,8 +93,10 @@
     inset: auto;
     translate: none;
   }
+  /* The 7 plate is taller than the band. Keep it above the bottom edge. */
   & .judge-sevens {
     display: flex;
+    margin-bottom: 0.7cqw;
     filter: drop-shadow(0 0 0.35cqw white)
       drop-shadow(0 0.45cqw 0.45cqw var(--ink));
   }
