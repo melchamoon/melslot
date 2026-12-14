@@ -15,7 +15,7 @@
 
 ## Vercel
 
-- `vercel` コマンドを使う前に `vercel whoami` を実行し、アカウントが HappyOnigiri の `nodemeld-2236` であることを確かめる。別のアカウントなら `vercel` コマンドを実行せず、ユーザーに伝える。
+- `vercel` コマンドを使う前に `vercel whoami` を実行し、アカウントが `melchamoon` であることを確かめる。別のアカウントなら `vercel` コマンドを実行せず、ユーザーに伝える。
 
 ## ドキュメントの配置
 
