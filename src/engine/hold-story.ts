@@ -78,9 +78,13 @@ export function withStory(s: GameState, hold: Hold, residual?: number): Hold {
   // digits below the colour intervals. No extra game RNG is consumed.
   const cutRoll = Math.floor(fraction * 10_000_000) % 100;
   // Explicit lengths identify a local preset. Never redraw it.
-  // V stories share the winning colours. Only their drama stays fixed.
+  // A V always climbs to the rainbow, and its drama stays fixed.
   const lights =
-    hold.total || hold.peak ? {} : storyLights(s, base, hit, fraction);
+    hold.total || hold.peak
+      ? {}
+      : hold.guaranteed
+        ? { peak: 5 as const }
+        : storyLights(s, base, hit, fraction);
   return paceStory({
     ...hold,
     ...lights,

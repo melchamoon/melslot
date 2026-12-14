@@ -185,10 +185,34 @@ await test("全区間・全ランプの組合せで決着色が下がらず、�
   }
 });
 
-await test("実抽選の書換え込みで外れは青黄緑赤40・30・20・10%、当選は5・15・25・40・15%。虹を除く各色でなし＜通常＜赤", () => {
+await test("V確定は強セッション目・中段チェリーとも全区間・乱数を問わず必ず虹まで進む", () => {
+  for (const [phase, , upper] of sections) {
+    for (const role of ["strong", "middleCherry"] as const) {
+      for (let n = 0; n < 200; n++) {
+        const s = { ...live(), phase, upper };
+        const roll = (n + 0.5) / 200;
+        const hold = rushDraw(s, role, () => roll * 0.999)?.hold;
+        assert(hold?.guaranteed, role);
+        assert.equal(hold.peak, 5);
+        assert.equal(hold.total, 6);
+        assert.equal(hold.story, "unison");
+      }
+    }
+  }
+});
+
+await test("実抽選の書換え込みで外れは青黄緑赤40・30・20・10%、V以外の当選は5・15・25・40・15%。Vは必ず虹。虹を除く各色でなし＜通常＜赤", () => {
   for (const [i, section] of sections.entries()) {
     const result = sampleStories(section, 1, 20_000, 0x4d454c43 + i);
-    for (const row of [result.normal, result.all]) {
+    // Every V adds to the rainbow. The other wins keep the target shares.
+    const { normal, all } = result;
+    assert(
+      all.winShares[4]! > normal.winShares[4]! + 10,
+      String(all.winShares),
+    );
+    for (const j of [0, 1, 2, 3])
+      assert(all.winShares[j]! < normal.winShares[j]!, String(all.winShares));
+    for (const row of [normal, all]) {
       assert(row.rewrites > 0);
       assert(
         row.meanUpWin && row.meanUpLoss && row.meanUpWin > row.meanUpLoss + 1,
@@ -196,14 +220,18 @@ await test("実抽選の書換え込みで外れは青黄緑赤40・30・20・10
       assert(row.previous[3] && row.previous[3] < 100);
       assert.equal(row.previous[4], 100);
       assert.deepEqual(row.previous, row.expectation);
-      for (const [shares, targets] of [
-        [row.lossShares, [40, 30, 20, 10, 0]],
-        [row.winShares, [5, 15, 25, 40, 15]],
+      // Without V the upper section keeps only about 5,000 wins, so its
+      // shares get about 3 standard deviations of room.
+      for (const [shares, targets, room] of [
+        [row.lossShares, [40, 30, 20, 10, 0], 1.5],
+        ...(row === normal
+          ? ([[row.winShares, [5, 15, 25, 40, 15], 2]] as const)
+          : []),
       ] as const)
         for (const [j, target] of targets.entries()) {
           const rate = shares[j];
           assert(
-            rate !== null && Math.abs(rate - target) <= (target ? 1.5 : 0),
+            rate !== null && Math.abs(rate - target) <= (target ? room : 0),
             String(shares),
           );
         }
