@@ -1,0 +1,248 @@
+/* ライブRUSH！ bursts out of the stage in gold. The card keeps its 1580ms
+   life: the letters slam in, the stage shakes once, and a glint crosses
+   the face before the card fades. The burst never covers the HUD rows. */
+#encoreStart:not([data-phase="st"]) {
+  --gold-glow: color-mix(in srgb, var(--edge) 55%, #ffc21a);
+  perspective: 70cqw;
+  & > strong {
+    top: 29cqw;
+    font-size: 10.4cqw;
+    line-height: 1.2;
+    color: inherit;
+    text-shadow: none;
+    -webkit-text-stroke: 0;
+    filter: none;
+    background: none;
+    transform: skewX(-8deg);
+    transform-style: preserve-3d;
+  }
+}
+#encoreStart[data-tier="upper"]:not([data-phase="st"]) > strong {
+  font-size: 10.4cqw;
+}
+.lcd:has(.lyric:not(:empty)) #encoreStart:not([data-phase="st"]) > strong {
+  -webkit-text-stroke: 0;
+  font-size: 6cqw;
+}
+.rush-burst {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 0;
+  height: 0;
+  z-index: -1;
+  & > * {
+    position: absolute;
+    translate: -50% -50%;
+  }
+}
+/* Dark backing keeps the gold legible over a bright stage. */
+.rush-shade {
+  width: 130cqw;
+  height: 22cqw;
+  background: radial-gradient(
+    closest-side,
+    #1a0700d0,
+    #1a070080 55%,
+    transparent
+  );
+}
+.rush-rays {
+  width: 120cqw;
+  height: 62cqw;
+  background: repeating-conic-gradient(
+    #ffe58a00 0deg 5deg,
+    #ffe58a99 7deg,
+    #ffe58a00 9deg 15deg
+  );
+  mask-image: radial-gradient(
+    closest-side,
+    #000 18%,
+    #0006 45%,
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+}
+.rush-flash {
+  width: 70cqw;
+  height: 26cqw;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    #fff 25%,
+    #ffe9a0b0 55%,
+    transparent
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+.rush-sparks i {
+  position: absolute;
+  width: 1.3cqw;
+  height: 1.3cqw;
+  rotate: 45deg;
+  background: radial-gradient(#fff 20%, #ffe17a 45%, transparent 72%);
+  box-shadow: 0 0 1.2cqw #ffd04a;
+  opacity: 0;
+}
+.rush-sparks i:nth-child(3n) {
+  width: 0.8cqw;
+  height: 2.6cqw;
+  border-radius: 40%;
+}
+
+#encoreStart:not([data-still], [data-phase="st"]) {
+  & > strong {
+    animation: none;
+  }
+  & .gold-letters {
+    animation:
+      rush-slam 540ms 60ms cubic-bezier(0.2, 0.7, 0.25, 1) both,
+      rush-shake 300ms 250ms linear both;
+  }
+  & .gold-letters::after {
+    animation: rush-glint 480ms 560ms cubic-bezier(0.4, 0, 0.3, 1) 2 both;
+  }
+  & .rush-shade {
+    animation: rush-shade 1580ms both;
+  }
+  & .rush-rays {
+    animation: rush-rays 1500ms 200ms cubic-bezier(0.2, 0.6, 0.3, 1) both;
+  }
+  & .rush-flash {
+    animation: rush-flash 460ms 235ms ease-out both;
+  }
+  & .rush-sparks i {
+    animation: rush-spark 760ms var(--lead) cubic-bezier(0.1, 0.7, 0.3, 1) both;
+  }
+}
+@keyframes rush-slam {
+  from {
+    opacity: 0;
+    scale: 3.6;
+    rotate: x -48deg;
+  }
+  14% {
+    opacity: 0.85;
+  }
+  34% {
+    opacity: 1;
+    scale: 0.84;
+    rotate: x 8deg;
+  }
+  54% {
+    scale: 1.14;
+    rotate: x -4deg;
+  }
+  74% {
+    scale: 0.97;
+    rotate: x 0deg;
+  }
+  to {
+    scale: 1;
+    rotate: x 0deg;
+  }
+}
+@keyframes rush-shake {
+  0%,
+  to {
+    translate: 0 0;
+  }
+  15% {
+    translate: -1.1cqw 0.7cqw;
+  }
+  32% {
+    translate: 0.9cqw -0.6cqw;
+  }
+  50% {
+    translate: -0.6cqw -0.3cqw;
+  }
+  70% {
+    translate: 0.35cqw 0.25cqw;
+  }
+}
+@keyframes rush-glint {
+  from {
+    background-position:
+      130% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      -30% 0,
+      0 0;
+  }
+}
+@keyframes rush-shade {
+  from {
+    opacity: 0;
+  }
+  15%,
+  78% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes rush-rays {
+  from {
+    opacity: 0;
+    scale: 0.3;
+    rotate: 0deg;
+  }
+  12% {
+    opacity: 1;
+    scale: 1;
+  }
+  70% {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+    scale: 1.15;
+    rotate: 40deg;
+  }
+}
+@keyframes rush-flash {
+  from {
+    opacity: 1;
+    scale: 0.25;
+  }
+  to {
+    opacity: 0;
+    scale: 2.1;
+  }
+}
+@keyframes rush-spark {
+  from {
+    opacity: 1;
+    translate: -50% -50%;
+    scale: 1.4;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: calc(-50% + var(--x)) calc(-50% + var(--y));
+    scale: 0.4;
+  }
+}
+
+/* The live clip's title lands the same way, without the burst. */
+.filmTitle:not(.machine-logo) b.gold-letters {
+  display: inline-block;
+  font-size: 10cqw;
+  color: #6b3804;
+  -webkit-text-stroke: 0.15em #230c00;
+  filter: none;
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .filmTitle:not(.machine-logo) b.gold-letters {
+    animation: rush-slam 460ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+  }
+  .filmTitle:not(.machine-logo) b.gold-letters::after {
+    animation: rush-glint 620ms 480ms cubic-bezier(0.4, 0, 0.3, 1) both;
+  }
+}

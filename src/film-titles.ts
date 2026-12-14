@@ -48,6 +48,10 @@ function drawTitle(box: HTMLDivElement, title?: Title) {
   const words = document.createElement("b");
   box.classList.toggle("countIn", !!title.counter);
   words.textContent = title.text;
+  if (box.dataset.film === "live") {
+    words.className = "gold-letters";
+    words.dataset.text = title.text;
+  }
   if (box.dataset.film === "opening" && title.tag) {
     const tagline = document.createElement("small");
     tagline.textContent = title.tag;

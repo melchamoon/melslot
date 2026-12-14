@@ -4,6 +4,8 @@ import type { GameState, Spin } from "./engine/types.ts";
 import "./styles/wagakki-win.css";
 import "./styles/encore-start.css";
 import "./styles/st-entry.css";
+import "./styles/gold-letters.css";
+import "./styles/rush-entry.css";
 
 const lcd = element(".lcd");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -73,6 +75,32 @@ export function wagakkiWin(award: HTMLElement, s: GameState) {
   mount(award, layer, s.spin, 1740);
 }
 
+// Rays, a flash and gold sparks behind the letters. A fixed pattern, so no
+// draw RNG is consumed. Sparks fan out sideways, clear of the HUD rows.
+function burst() {
+  const back = document.createElement("i");
+  back.className = "rush-burst";
+  back.setAttribute("aria-hidden", "true");
+  const sparks = document.createElement("i");
+  sparks.className = "rush-sparks";
+  for (let i = 0; i < 18; i++) {
+    const spark = document.createElement("i");
+    const angle = (i / 18) * Math.PI * 2 + 0.17;
+    const reach = 30 + ((i * 7) % 5) * 4;
+    spark.style.setProperty("--x", Math.cos(angle) * reach + "cqw");
+    spark.style.setProperty("--y", Math.sin(angle) * reach * 0.3 + "cqw");
+    spark.style.setProperty("--lead", 245 + (i % 4) * 30 + "ms");
+    sparks.append(spark);
+  }
+  for (const name of ["rush-shade", "rush-rays", "rush-flash"]) {
+    const layer = document.createElement("i");
+    layer.className = name;
+    back.append(layer);
+  }
+  back.append(sparks);
+  return back;
+}
+
 // An entry can share the return clip, but never a result or a bonus order.
 // Restrict both the visual and its lifetime to this actual spin.
 // Lever, then the card, then the reels: redraw holds them until it ends.
@@ -100,7 +128,13 @@ export function liveStart(s: GameState, redraw: () => void) {
     const call = document.createElement("span");
     call.textContent = "開演";
     title.append("アンコール", call, "！");
-  } else title.append("ライブRUSH！");
+  } else {
+    const words = document.createElement("b");
+    words.className = "gold-letters";
+    words.dataset.text = words.textContent = "ライブRUSH！";
+    title.append(words);
+    if (!card.hasAttribute("data-still")) title.prepend(burst());
+  }
   card.append(title);
   mount(lcd, card, s.spin, 1580, redraw);
   redraw();

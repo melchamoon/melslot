@@ -1,0 +1,57 @@
+/* Thick, polished gold lettering. The element carries its own text in
+   data-text: the glyphs themselves are the dark extruded side, and the
+   overlay paints the gold face so that no shadow shows through it.
+   Depth is in em, so the block keeps its look when a layout shrinks it. */
+.gold-letters {
+  position: relative;
+  display: inline-block;
+  line-height: 1.18;
+  color: #6b3804;
+  -webkit-text-stroke: 0.15em #230c00;
+  paint-order: stroke fill;
+  text-shadow:
+    0.012em 0.02em 0 #c07a10,
+    0.024em 0.04em 0 #ad6a0c,
+    0.036em 0.06em 0 #9a5a09,
+    0.048em 0.08em 0 #884c07,
+    0.06em 0.1em 0 #773f05,
+    0.072em 0.12em 0 #663303,
+    0.084em 0.14em 0 #552801,
+    0.096em 0.16em 0 #3a1a00,
+    0.11em 0.19em 0.07em #120500d9,
+    0 0 0.32em var(--gold-glow, #ffb10080);
+  filter: none;
+  background: none;
+}
+.gold-letters::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  -webkit-text-stroke: 0.018em #fff7cf;
+  text-shadow: none;
+  background:
+    linear-gradient(
+        112deg,
+        transparent 38%,
+        #fffbe8d0 46%,
+        #fff 49% 51%,
+        #fffbe8d0 54%,
+        transparent 62%
+      ) -100%
+      0 / 260% 100% no-repeat,
+    linear-gradient(
+      #fffef2 8%,
+      #fff1a3 22%,
+      #ffd23e 38%,
+      #e3940b 49%,
+      #8a4700 51.5%,
+      #c97c05 56%,
+      #ffcf3d 68%,
+      #fff0a0 82%,
+      #d18a0c 94%
+    );
+  -webkit-background-clip: text;
+  background-clip: text;
+  pointer-events: none;
+}
