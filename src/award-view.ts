@@ -1,5 +1,5 @@
 import { queueAwardFilm, clearAwardFilm } from "./award-film.ts";
-import { wagakkiWin } from "./live-entry.ts";
+import { rushTitle, wagakkiWin } from "./live-entry.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
 import type { GameState, Verdict } from "./engine/types.ts";
@@ -205,6 +205,7 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
   detail.textContent = card.detail;
   detail.dataset.headline = card.detail;
   title.textContent = card.title;
+  if (win.kind === "upper") rushTitle(title);
   showSevens(card.seven);
   const reveal = () => {
     if (win === presented && image.naturalWidth) award.prepend(image);

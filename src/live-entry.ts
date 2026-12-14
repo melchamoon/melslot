@@ -6,6 +6,7 @@ import "./styles/encore-start.css";
 import "./styles/st-entry.css";
 import "./styles/gold-letters.css";
 import "./styles/rush-entry.css";
+import "./styles/wagakki-rush.css";
 
 const lcd = element(".lcd");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -72,7 +73,46 @@ export function wagakkiWin(award: HTMLElement, s: GameState) {
     chip.style.animationDelay = 390 + (i % 5) * 42 + "ms";
     spark.append(chip);
   }
+  // RUSH lands at ~1150ms: the still whites out under the gold letters.
+  const white = document.createElement("div");
+  white.className = "wa-rush-white";
+  layer.append(white);
   mount(award, layer, s.spin, 1740);
+}
+
+// The session win names the live in the same extruded gold as its opening.
+// A halo of rays and sparks sits behind; the text stays "ライブRUSH".
+export function rushTitle(title: HTMLElement) {
+  const float = document.createElement("i");
+  float.className = "wa-rush";
+  const halo = document.createElement("i");
+  halo.className = "wa-rush-halo";
+  halo.setAttribute("aria-hidden", "true");
+  for (const name of ["wa-rush-shade", "wa-rush-rays", "wa-rush-flash"]) {
+    const layer = document.createElement("i");
+    layer.className = name;
+    halo.append(layer);
+  }
+  const sparks = document.createElement("i");
+  sparks.className = "wa-rush-sparks";
+  for (let i = 0; i < 20; i++) {
+    const spark = document.createElement("i");
+    const angle = (i / 20) * Math.PI * 2 + 0.3;
+    const reach = 30 + ((i * 7) % 5) * 6;
+    spark.style.setProperty("--x", Math.cos(angle) * reach + "cqw");
+    spark.style.setProperty("--y", Math.sin(angle) * reach * 0.45 + "cqw");
+    spark.style.animationDelay = 1110 + (i % 3) * 30 + "ms";
+    sparks.append(spark);
+  }
+  halo.append(sparks);
+  float.append(halo);
+  for (const text of ["ライブ", "RUSH"]) {
+    const words = document.createElement("i");
+    words.className = "gold-letters";
+    words.dataset.text = words.textContent = text;
+    float.append(words);
+  }
+  title.replaceChildren(float);
 }
 
 // Rays, a flash and gold sparks behind the letters. A fixed pattern, so no
