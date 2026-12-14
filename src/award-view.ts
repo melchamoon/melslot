@@ -143,7 +143,31 @@ function prepare(win: Win) {
   prepared.alt = "";
   prepared.src = src;
 }
+// The still waits under the light guide and fades in with the plate's
+// own fade-out, so the old stage never shows between them. It is dropped
+// once the card itself, or anything else, owns the screen.
+let backing: HTMLImageElement | undefined;
+function dropBacking() {
+  backing?.remove();
+  backing = undefined;
+}
+function holdBacking(onset: number) {
+  const plate = lcd.querySelector<HTMLElement>(":scope > .light-guide");
+  if (!plate || !prepared) return;
+  backing = new Image();
+  backing.alt = "";
+  backing.className = "award-backing";
+  backing.setAttribute("aria-hidden", "true");
+  backing.src = prepared.src;
+  backing.style.setProperty(
+    "--guide-duration",
+    plate.style.getPropertyValue("--guide-duration"),
+  );
+  backing.style.animationDelay = -Math.max(0, performance.now() - onset) + "ms";
+  lcd.insertBefore(backing, award);
+}
 function removeCard() {
+  dropBacking();
   clearAwardFilm();
   lights.remove();
   delete award.dataset.confirmed;
@@ -166,6 +190,7 @@ export function lightAward(s: GameState, cue: Reveal, onset: number) {
     if (!win?.won) return;
     prepare(win);
   }
+  dropBacking();
   playLightGuide({
     light: s.moviesMode === "major",
     tone: guideTone[cue],
@@ -173,6 +198,7 @@ export function lightAward(s: GameState, cue: Reveal, onset: number) {
     // The lever already played the reverse or jackpot sample.
     silent: true,
   });
+  if (cue !== "chance") holdBacking(onset);
 }
 
 // This turn's artwork stays above the stage while the reels are live and
@@ -181,6 +207,7 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
   const spin = s.spin;
   const win = playingResult(s);
   if (!active || !win?.won) {
+    if (active) dropBacking();
     if (presented) removeCard();
     if (s.verdict?.won) prepare(s.verdict);
     return;
@@ -190,6 +217,7 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
       clearAwardFilm();
     return;
   }
+  const handoff = backing?.complete && !!backing.naturalWidth;
   if (!award.hidden) removeCard();
   if (lcd.querySelector(".light-guide")) clearLightGuide();
   presented = win;
@@ -199,6 +227,10 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
   award.toggleAttribute("data-confirmed", !!s.bonusNotice);
   award.toggleAttribute("data-restored", !fresh);
   useVerdictStill(award, win);
+  // After the light guide the new still is already on screen. The card's
+  // sweep must not uncover the stage from before the lever again.
+  if (handoff)
+    award.style.setProperty("--outgoing", 'url("' + image.src + '")');
   award.dataset.kind = win.kind;
   award.dataset.tone = card.color;
   award.dataset.awardClip = win.clip;
@@ -209,9 +241,10 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
   showSevens(card.seven);
   const reveal = () => {
     if (win === presented && image.naturalWidth) award.prepend(image);
+    dropBacking();
   };
   if (image.complete) reveal();
-  else image.onload = reveal;
+  else image.onload = image.onerror = reveal;
   if (win.kind !== "upper") award.insertBefore(lights, band);
   award.hidden = false;
   if (fresh && win.kind === "upper") wagakkiWin(award, s);

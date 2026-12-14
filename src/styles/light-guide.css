@@ -371,3 +371,30 @@ main:has(.frame[data-reveal])
   ) {
   visibility: hidden;
 }
+
+/* The award still under the plate. It fades in exactly while the plate
+   fades out (the last 10% of guide-reveal), on the same timeline. */
+.lcd > .award-backing {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  animation: guide-handoff var(--guide-duration) linear both;
+}
+@keyframes guide-handoff {
+  0%,
+  90% {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lcd > .award-backing {
+    display: none;
+  }
+}
