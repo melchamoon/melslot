@@ -102,13 +102,8 @@ function clearFaces(stage: HTMLElement) {
   const line = getComputedStyle(score, "::before");
   const limit = lcd.top + parseFloat(line.top) - lcd.width * 0.016;
   const cue = box(".judge-cue");
-  const points = document.querySelector("#points b")!.getBoundingClientRect();
   const errors: string[] = [];
-  if (
-    cue.bottom >= lcd.bottom ||
-    (cue.bottom > points.top && cue.right > points.left)
-  )
-    errors.push("cue");
+  if (cue.bottom >= lcd.bottom) errors.push("cue");
   if (stage.dataset.cut !== "pick") {
     const drum = box(".judge-count img");
     if (drum.top + drum.height * 0.565 >= limit) errors.push("mouth");
@@ -128,8 +123,6 @@ function clearFaces(stage: HTMLElement) {
   if (stage.dataset.cut !== "count") {
     const guitar = box(".judge-pick img");
     if (guitar.top + guitar.height * 0.38 >= limit) errors.push("guitar mouth");
-    if (guitar.top + guitar.height * 0.23 <= box(".judge-hits").bottom)
-      errors.push("eyes");
   }
   return errors;
 }
@@ -168,7 +161,7 @@ async function positions(page: Page) {
     const rects = [".judge-title", ".judge-medals", ".judge-add", ".judge-cue"];
     const visible = rects.map(bounds).filter((r) => r.height > 0);
     const nav = bounds("#bonusOrder");
-    const ceiling = nav.height ? nav.top : bounds("#points b").top;
+    const ceiling = nav.height ? nav.top : lcd.bottom;
     // Check the two actual Japanese characters, not just their flex row.
     // Baseline-aligned vertical text previously lost 計 under the hit tiles.
     const label = bounds(".judge-medals em");
@@ -218,10 +211,7 @@ async function animated(page: Page, s: GameState) {
 }
 
 async function noTable(page: Page) {
-  await expect(page.locator(".judge-hits")).toBeHidden();
-  await expect(
-    page.locator(".judge-hits i:not(:empty),#judgeView table"),
-  ).toHaveCount(0);
+  await expect(page.locator("#judgeView table")).toHaveCount(0);
 }
 
 async function flight(page: Page) {

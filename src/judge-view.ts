@@ -27,7 +27,6 @@ layer.innerHTML = `
       <em><span>合</span><span>計</span></em><strong class="judge-value"></strong><small>枚</small>
     </span>
     <span class="judge-add" aria-hidden="true"></span>
-    <div class="judge-hits" aria-hidden="true"><i></i><i></i><i></i></div>
     <span class="judge-cue"></span>
   </div>`;
 element(".lcd").append(layer);
@@ -40,7 +39,6 @@ const score = element(".judge-score", layer);
 const medals = element(".judge-medals", layer);
 const value = element(".judge-value", layer);
 const addition = element(".judge-add", layer);
-const hits = element(".judge-hits", layer);
 
 function drawSevens(frame: JudgeFrame) {
   sevens.replaceChildren();
@@ -53,14 +51,6 @@ function drawSevens(frame: JudgeFrame) {
     icon.alt = blue ? "青7" : "赤7";
     sevens.append(icon);
   }
-}
-
-function drawSteps({ stops }: JudgeFrame) {
-  hits.hidden = stops == null;
-  [...hits.children].forEach((lamp, index) => {
-    lamp.classList.toggle("lit", index < (stops ?? 0));
-    lamp.classList.toggle("latest", index === (stops ?? 0) - 1);
-  });
 }
 
 function numerals(target: HTMLElement, text: string) {
@@ -184,6 +174,5 @@ export function showJudge(s: GameState, turning: boolean) {
   cue.hidden = !frame.cue;
   cue.textContent = frame.cue;
   drawSevens(frame);
-  drawSteps(frame);
   return true;
 }

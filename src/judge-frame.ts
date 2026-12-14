@@ -35,13 +35,13 @@ export function judgeFrame(
     if (judge.step === "ready")
       return { title, step: "ready", cue: "", stops: 3 };
     if ((turning && !landed) || !judge.kind)
-      return { title, step: "align", cue: "揃うのは…！？", stops: 3 };
+      return { title, step: "align", cue: "", stops: 3 };
     const kind = judge.kind;
     return {
       step: "seven",
       kind,
       title: bonusCaption(kind),
-      cue: kind === "blue" ? "" : s.left + "枚",
+      cue: "",
     };
   }
   if (amountResult) {

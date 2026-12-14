@@ -42,7 +42,7 @@ function selected(kind: JudgeKind) {
   assert(decideJudge(s, rng, kind));
   assert.deepEqual([s.games, s.coins], before);
   assert.equal(judgeFrame(s, true, false)?.kind, undefined);
-  assert.equal(judgeFrame(s, true, false)?.cue, "揃うのは…！？");
+  assert.equal(judgeFrame(s, true, false)?.cue, "");
   const shown = judgeFrame(s, true, true);
   assert.equal(shown?.title, titles[kind]);
   assert.equal(shown?.kind, kind);
@@ -52,7 +52,7 @@ function selected(kind: JudgeKind) {
 
 await test("ST当選の確定画とLIVE JUDGEは種類を伏せ、着地だけで初めて示す", () => {
   const red = selected("bonus");
-  assert.equal(view(red)?.cue, "100枚");
+  assert.equal(view(red)?.cue, "");
   assert(start(red, "miss", rng));
   assert.equal(view(red), undefined);
   const frames = (["bonus", "double", "blue"] as const).map((kind) =>
@@ -62,9 +62,9 @@ await test("ST当選の確定画とLIVE JUDGEは種類を伏せ、着地だけ�
   assert.deepEqual(frames[1], frames[2]);
 });
 
-await test("Wは着地で200枚と表示し、次のレバーでは通常のボーナスへ進む", () => {
+await test("Wは着地で枚数を出さず、次のレバーでは通常のボーナスへ進む", () => {
   const s = selected("double");
-  assert.equal(view(s)?.cue, "200枚");
+  assert.equal(view(s)?.cue, "");
   assert.equal(view(s)?.step, "seven");
   assert(start(s, "bell", rng));
   assert.equal(view(s), undefined);

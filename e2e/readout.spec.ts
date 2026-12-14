@@ -240,7 +240,7 @@ for (const [part, points] of [
   });
 }
 
-test("Wの払い出しと青7の上乗せ中に満タン表示をナビに重ねない", async ({
+test("Wの払い出しでは満タン表示をナビに重ねず、青7の上乗せ中は出さない", async ({
   page,
 }) => {
   await page.goto("/");
@@ -259,9 +259,14 @@ test("Wの払い出しと青7の上乗せ中に満タン表示をナビに重ね
     } else expect(s.amount).toMatchObject({ kind, step: 1 });
     await load(page, s);
     const lcd = page.locator(".lcd");
-    await expectPointLabel(lcd.locator("#points"), 1000);
     const nav = lcd.locator("#bonusOrder");
     await expect(nav).toBeVisible();
+    // LIVE JUDGE, including the blue amount round, hides the live points.
+    if (kind === "blue") {
+      await expect(lcd.locator("#points")).toBeHidden();
+      continue;
+    }
+    await expectPointLabel(lcd.locator("#points"), 1000);
     for (const width of [320, 390, 430, 1440]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 920 });
       expect(await lcd.evaluate(collisions), kind + " " + width).toEqual([]);

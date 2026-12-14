@@ -176,21 +176,6 @@
       sans-serif;
     text-shadow: 0 0.36cqw #0a0b2d;
   }
-  & .judge-hits {
-    top: 3cqw;
-    left: auto;
-    right: 3cqw;
-    gap: 0.82cqw;
-    translate: none;
-    padding: 0.8cqw 1.8cqw;
-    background: #090724d9;
-    clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
-  }
-  & .judge-hits i {
-    width: 6.5cqw;
-    height: 3.4cqw;
-    border-width: 0.27cqw;
-  }
   & .judge-cue {
     top: 46.55cqw;
     left: 49%;
