@@ -38,7 +38,7 @@ def blue_additions(segment, recording, cues):
     if not marks and not notes and not totals and segment != "premium":
         return
     if segment != "premium" or len(marks) != 16 or len(notes) != len(marks):
-        raise ValueError(f"{segment}: expected four turns of four BLUE BONUS additions")
+        raise ValueError(f"{segment}: expected four turns of four SKY HIGH BONUS additions")
     draws = recording["draws"]
     by_lever = {draw["lever"]: i for i, draw in enumerate(draws)}
     total = 0
@@ -46,21 +46,21 @@ def blue_additions(segment, recording, cues):
         lever = marks[first]["time"]
         index = by_lever.get(lever)
         if index is None:
-            raise ValueError(f"{segment}: BLUE BONUS addition outside a lever at {lever}")
+            raise ValueError(f"{segment}: SKY HIGH BONUS addition outside a lever at {lever}")
         finish = draws[index]["time"]
         stops = sorted(e["time"] for e in cues if e["key"] == "reelStop" and lever < e["time"] <= finish)
         if len(stops) != 3 or stops[-1] != finish:
-            raise ValueError(f"{segment}: incomplete BLUE BONUS stops at {lever}")
+            raise ValueError(f"{segment}: incomplete SKY HIGH BONUS stops at {lever}")
         for step, at in enumerate([lever, *stops], 1):
             mark, note = marks[first + step - 1], notes[first + step - 1]
             total += mark["added"]
             if mark["step"] != step or mark["value"] != total or mark["added"] not in range(5, 51, 5):
-                raise ValueError(f"{segment}: inconsistent BLUE BONUS total at {at}")
+                raise ValueError(f"{segment}: inconsistent SKY HIGH BONUS total at {at}")
             if (mark["time"] != at or note["time"] != at or note["key"] != "blueGain"
                     or note.get("trigger") != "blue-add"):
-                raise ValueError(f"{segment}: BLUE BONUS sound out of sync at {at}")
+                raise ValueError(f"{segment}: SKY HIGH BONUS sound out of sync at {at}")
             if sum(e["key"] in ("skillUp", "blueGain") and abs(e["time"] - at) < 0.005 for e in cues) != 1:
-                raise ValueError(f"{segment}: duplicated BLUE BONUS sound at {at}")
+                raise ValueError(f"{segment}: duplicated SKY HIGH BONUS sound at {at}")
         # The payout lever clears any remaining tail of the fourth chime.
         if index + 1 < len(draws):
             notes[first + 3]["cap"] = draws[index + 1]["lever"] - finish + 0.025
@@ -68,11 +68,11 @@ def blue_additions(segment, recording, cues):
     # The final stop still earns its own button sound. The stronger cue
     # belongs to the actual arrival of the last increment on the counter.
     if len(totals) != 1 or totals[0]["value"] != total or index + 1 >= len(draws):
-        raise ValueError(f"{segment}: missing or incorrect BLUE BONUS total")
+        raise ValueError(f"{segment}: missing or incorrect SKY HIGH BONUS total")
     at = totals[0]["time"]
     payout = draws[index + 1]["lever"]
     if not finish < at < payout or any(e["key"] == "hotCut" and finish <= e["time"] <= payout for e in cues):
-        raise ValueError(f"{segment}: misplaced or duplicated BLUE BONUS total")
+        raise ValueError(f"{segment}: misplaced or duplicated SKY HIGH BONUS total")
     cues.append(dict(key="hotCut", time=at, trigger="blue-total", cap=payout - at + 0.025))
 
 

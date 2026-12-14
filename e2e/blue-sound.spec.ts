@@ -199,7 +199,7 @@ test("単体HTMLは青7の曲と4加算・最終決定の音を分け、手動BE
     "judge",
   );
   await pull(page);
-  await expect(page.locator(".judge-title")).toHaveText("BLUE BONUS");
+  await expect(page.locator(".judge-title")).toHaveText("SKY HIGH BONUS");
   await checkSong(page, "blueBonus");
   const first = await music(page);
   await score(page);

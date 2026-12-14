@@ -117,6 +117,12 @@
     filter: drop-shadow(0 -0.23cqw 0 var(--rim))
       drop-shadow(0 0.5cqw 0.06cqw var(--ink));
   }
+  /* The longest title. Narrow it so the plate and the title share the band. */
+  &[data-kind="blue"] .judge-title {
+    font-size: 6.4cqw;
+    letter-spacing: -0.18cqw;
+    -webkit-text-stroke-width: 1.05cqw;
+  }
   & .judge-title::after {
     background-image: linear-gradient(
       var(--rim) 4%,

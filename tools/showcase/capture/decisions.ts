@@ -12,7 +12,7 @@ import { musicPlan } from "../../../src/zone-music.ts";
 const cueNames = {
   bonus: "赤7・BIG BONUS",
   double: "赤7ダブル・W BONUS",
-  blue: "青7・BLUE BONUS",
+  blue: "青7・SKY HIGH BONUS",
 };
 export const judgeRoll = { bonus: 0.95, double: 0.42, blue: 0.07 };
 // Pick the music only when the accepted lever has drawn a seven.
@@ -109,7 +109,7 @@ export function liveJudge(
     const played = await playAward(kind, play);
     const receipts = await watch.evaluate((finish) => finish());
     await watch.dispose();
-    assert.equal(receipts.length, 1, "BLUE BONUS credit");
+    assert.equal(receipts.length, 1, "SKY HIGH BONUS credit");
     state.evidence.push(...receipts);
     return played;
   }

@@ -5,7 +5,7 @@ const captions = {
   opening: "プロローグBONUS",
   bonus: "BIG BONUS",
   double: "W BONUS",
-  blue: "BLUE BONUS",
+  blue: "SKY HIGH BONUS",
   premium: "PREMIUM LIVE",
   legend: "DUAL DRIVE",
 };

@@ -7,7 +7,11 @@ import { judgeFrame } from "../src/judge-frame.ts";
 
 const view = (s: GameState) => judgeFrame(s, false, false);
 const rng = () => 0.94;
-const titles = { bonus: "BIG BONUS", double: "W BONUS", blue: "BLUE BONUS" };
+const titles = {
+  bonus: "BIG BONUS",
+  double: "W BONUS",
+  blue: "SKY HIGH BONUS",
+};
 function startJudge() {
   const s = initial();
   assert(start(s, "judge", rng));

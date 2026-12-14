@@ -63,9 +63,11 @@ export function decideJudge(
   s.message = "";
   const row = s.history[0];
   if (row?.label === "ボーナス確定！")
-    row.label = { bonus: "BIG BONUS", double: "W BONUS", blue: "BLUE BONUS" }[
-      kind
-    ];
+    row.label = {
+      bonus: "BIG BONUS",
+      double: "W BONUS",
+      blue: "SKY HIGH BONUS",
+    }[kind];
   s.pay = 0;
   s.common = false;
   s.lastRole = "";
