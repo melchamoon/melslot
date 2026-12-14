@@ -441,10 +441,12 @@ function halt(i: number) {
   const before = spin.stopped.length === 2 ? beforeSettlement(s) : undefined;
   const reply = before && closingReply(s);
   const priorBlue = blueTotal(s);
+  const judging = s.judge?.step === "live";
   if (!stop(s, i, elapsed)) return;
   stopCabinetSamples("stop");
-  // The closing hit shares the new result bus with its jingle.
-  if (!s.bonusResult) playSample("reelStop");
+  // The closing hit shares the new result bus with its jingle. LIVE JUDGE
+  // stops strike with the session accent instead of the reel stop.
+  if (!s.bonusResult) playSample(judging ? "session" : "reelStop");
   const gain = blueGainCue(s, priorBlue);
   if (gain) playSample(gain);
   let change: ReturnType<typeof captureSceneChange>;
