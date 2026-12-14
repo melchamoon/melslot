@@ -77,10 +77,9 @@ function showExchange(s: GameState, aligning: boolean, game: GameState) {
   lastStop = step;
   const lyric = element(".lyric", screen);
   // Keep navigation and the next exchange in step with the stop buttons.
-  const { text, speaker, strong, park } =
-    aligning || !$("lock").hidden
-      ? { text: "", speaker: "" as const, strong: false, park: undefined }
-      : playLine(s);
+  const { text, speaker, strong, park } = aligning
+    ? { text: "", speaker: "" as const, strong: false, park: undefined }
+    : playLine(s);
   const changed = lyric.textContent !== text || speaker !== lyric.dataset.actor;
   if (changed) {
     lyric.dataset.actor = speaker;

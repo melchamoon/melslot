@@ -42,12 +42,6 @@ export function observePortraits() {
         if (el.matches("#cueShot[data-kind=park][data-arrive]")) note("park");
         if (el.matches(".practice-take[data-color=red]")) practice(el);
         if (
-          el.matches(
-            '#lock[data-take][data-lock-color=red] > .session-camera:is([data-step="1"],[data-step="2"])',
-          )
-        )
-          note("session");
-        if (
           !heard &&
           edit.target === story &&
           story.dataset.step === "4" &&
@@ -61,9 +55,7 @@ export function observePortraits() {
     }
   });
   // Only direct children of live layers can start new shots.
-  for (const target of document.querySelectorAll(
-    ".lcd,#backdrop,#lock,#stStory",
-  ))
+  for (const target of document.querySelectorAll(".lcd,#backdrop,#stStory"))
     observer.observe(target, { childList: true });
 }
 

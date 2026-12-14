@@ -16,7 +16,7 @@ export const categories: Record<string, [string, Flag[]]> = {
   at: ["ST", ["at", "top", "hold"]],
   bonus: ["ボーナス", ["judge"]],
   special: ["特化・完走", ["legend", "finale"]],
-  effects: ["特殊演出", ["reverse", "lock", "stamp"]],
+  effects: ["特殊演出", ["reverse", "stamp"]],
 };
 const nouns: Partial<Record<Flag, string>> = {
   cherry: "通常チェリー",

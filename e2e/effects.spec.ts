@@ -1,7 +1,6 @@
 import { forceNext } from "./debug.ts";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
-const key = "melslot.v2";
 async function play(page: Page, flag: string, movies = "all") {
   await page.click("#menu");
   await page.selectOption("#moviesMode", movies);
@@ -74,41 +73,10 @@ test("楽屋で右下がりベルの払出と停止位置を復元", async ({ pa
   await page.click("#lowerPanel");
   await expect(page.locator(".hit-lit")).toHaveCount(0);
 });
-test("リールロックが停止ごとに昇格し、再読込後も第3停止の煽りを経て次のレバーで開幕", async ({
-  page,
-}, info) => {
-  await play(page, "lock");
-  await expect(page.locator("#lock")).toContainText("LOCK 1");
-  await page.keyboard.press("1");
-  await expect(page.locator("#lock")).toContainText("LOCK 2");
-  await page.keyboard.press("3");
-  await expect(page.locator("#lock")).toHaveText("FREEZE!!");
-  await page.reload();
-  await expect(page.locator("#lock")).toHaveText("FREEZE!!");
-  await shot(page, info.project, "freeze");
-  await page.keyboard.press("2");
-  await expect(page.locator("#lock")).toBeHidden();
-  await expect(page.locator("#at")).toHaveText("0");
-  await expect(page.locator("#suspense")).toBeVisible();
-  await expect(page.locator(".lcd>video")).toBeHidden();
-  await page.click("#lowerPanel");
-  await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(page.locator("#at")).toHaveText("1");
-  await expect(page.locator("#awardArt")).toBeVisible();
-  await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
-  expect(
-    await page.evaluate(
-      (k) => JSON.parse(localStorage.getItem(k)!).s.forced,
-      key,
-    ),
-  ).toEqual(1);
-});
 test("演出オフとモーション抑制は景品や遊技の進行に影響しない", async ({
   page,
 }) => {
-  await play(page, "lock", "off");
-  await expect(page.locator("#lock")).toBeHidden();
+  await play(page, "at", "off");
   await finish(page);
   await expect(page.locator(".lcd>video")).toBeHidden();
   await page.emulateMedia({ reducedMotion: "reduce" });

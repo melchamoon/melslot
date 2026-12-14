@@ -45,7 +45,7 @@
   line-height: 1.5;
 }
 .lcd:has(#suspense:not([hidden]))
-  :is(#skills, #drive, #points, #stamp, #giftTrack, #giftCheck, #lock) {
+  :is(#skills, #drive, #points, #stamp, #giftTrack, #giftCheck) {
   display: none;
 }
 main:has(.frame:is([data-reveal="session"], [data-reveal="release"])) #suspense,

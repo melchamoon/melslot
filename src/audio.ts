@@ -452,17 +452,6 @@ export function movieScore(cue: string) {
       hiss(3400, 0.08, 0.14);
       for (const pitch of [659, 988, 1319]) tone(pitch, 0.34, 0.19);
       break;
-    case "stop1":
-    case "stop2":
-    case "stop3": {
-      const n = Number(cue.at(-1));
-      tone(170, 0.6, 0.23, 0, 40, "sine");
-      tone(264 * n, 0.25, 0.26, 0, 285 * n, "triangle");
-      hiss(1390, 0.14, 0.32);
-      if (n === 3)
-        [352, 528, 704].forEach((f) => tone(f, 0.19, 0.73, 0.05, f * 1.018));
-      break;
-    }
     case "intro":
       tone(70, 0.72, 1.35, 0, 39, "sine");
       hiss(4600, 0.8, 0.55);

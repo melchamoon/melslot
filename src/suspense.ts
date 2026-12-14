@@ -1,5 +1,5 @@
 import { playingResult } from "./verdict-still.ts";
-import { questionCut } from "./question-cut.ts";
+import { questionCut, sessionQuestion } from "./question-cut.ts";
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import "./styles/question-beat.css";
@@ -17,16 +17,22 @@ let previous: GameState | undefined;
 export function showSuspense(s: GameState, aligning: boolean, auto = false) {
   const fresh = previous === s;
   previous = s;
+  // A pending session freeze asks the same question, won or not, so the
+  // card itself never tells a mid-session win from a miss.
+  const pending = !!s.verdict || (!s.spin && !!s.czFreeze);
   if (
     s.bonusResult ||
     (playingResult(s) && !aligning) ||
-    (!s.verdict && !(aligning && s.spin?.verdict))
+    (!pending && !(aligning && s.spin?.verdict))
   ) {
     card.hidden = true;
     return;
   }
   if (!card.hidden && fresh) return;
-  const { motif, line } = questionCut(s.scene);
+  const { motif, line } =
+    !s.scene && (s.mode === "cz" || s.mode === "extra") && s.czFreeze
+      ? sessionQuestion(s.mode === "extra", s.high)
+      : questionCut(s.scene);
   card.dataset.motif = motif;
   card.toggleAttribute(
     "data-enter",

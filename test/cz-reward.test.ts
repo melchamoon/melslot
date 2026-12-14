@@ -21,7 +21,8 @@ await test("上位CZの1/32は当選したGで抽選。最初・途中・最終G
   for (const left of [10, 6, 1])
     for (const roll of [0, 1 / 32 - 1e-7, 1 / 32, 0.99]) {
       const s: GameState = { ...initial(), mode: "extra", left };
-      const rolls = [0.2, 0.01, roll];
+      // 0.2 draws the bell, 0 freezes it and 0.99 picks the rainbow.
+      const rolls = [0.2, 0, 0.99, roll];
       assert(start(s, "", () => rolls.shift() ?? 0.99));
       assert.equal(s.spin?.event, roll < 1 / 32 ? "legend" : "pass");
       assert(stop(s, 1));

@@ -156,7 +156,7 @@ test("一発告知のVは発表レバーで点灯。旧7音はBET・発表・再
   expect(await heard()).toBe(0);
 });
 
-test("上位ATへ直接進むときもVは発表レバーで点灯し、逆回転や導光板は伴わない", async ({
+test("上位ATへ直接進むときもVは発表レバーで点灯し、フリーズの後に逆回転を伴わない", async ({
   page,
 }) => {
   await page.goto("/");
@@ -167,7 +167,7 @@ test("上位ATへ直接進むときもVは発表レバーで点灯し、逆回�
     result: "now",
     game: "4",
     role: "replay",
-    lock: "3",
+    freeze: "red",
   });
   await page.click("#lowerPanel");
   const lamp = page.locator("#signalLamp");

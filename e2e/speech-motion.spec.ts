@@ -40,11 +40,11 @@ async function frame(page: Page, ms: number) {
     };
   }, ms);
 }
-async function talk(page: Page, role = "replay") {
-  await forceDetails(page, "high", {
+async function talk(page: Page, role = "replay", kind = "high") {
+  await forceDetails(page, kind, {
     result: "miss",
     role,
-    lock: "0",
+    freeze: "none",
   });
   await page.click("#lowerPanel");
   await expect(page.locator(".lyric img")).toBeVisible();
@@ -59,7 +59,9 @@ test("顔と吹き出しを交代時だけ左右からフェード。第1停止�
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await talk(page, "cherry");
+  // A weak role in a high session no longer promises a win, so its line is
+  // not red. Wagakki keeps the red line for every rare role.
+  await talk(page, "cherry", "extra");
   const roots = page.locator(".lcd");
   for (const speaker of [1, 2]) {
     expect(await count(page)).toBe(speaker);
@@ -147,7 +149,7 @@ test("自動消化と字幕オフでは新しい吹き出しを動かさない",
   await forceDetails(page, "high", {
     result: "miss",
     role: "replay",
-    lock: "0",
+    freeze: "none",
   });
   await openDebug(page, "run");
   await page.selectOption("#autoSpeed", "1");

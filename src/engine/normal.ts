@@ -1,4 +1,4 @@
-import type { Role, Random, Setting, Cue, Spin, GameState } from "./types.ts";
+import type { Random, Setting, Cue, Spin, GameState } from "./types.ts";
 import { parkDraw, settlePark, type ParkPreset } from "./park.ts";
 import { boostDuration, nextBoostPhase, settleBoost } from "./boost.ts";
 export { boostDuration };
@@ -112,21 +112,4 @@ export function settleNormal(s: GameState, spin: Spin) {
   }
   if (!spin.event && s.returning && !s.cue && !s.park?.left && s.since >= 101)
     s.returning = false;
-}
-export function passage(s: GameState, role: Role, rng: Random): "pass" | "" {
-  if (s.passed || role === "strong" || role === "middleCherry") return "pass";
-  const weak = role === "cherry" || role === "melon" || role === "chance";
-  if (weak && (s.left === 1 || (s.mode === "cz" && s.high))) return "pass";
-  if (s.mode === "extra") {
-    const rate = weak ? 0.5 : role === "replay" ? 0.25 : 0.047;
-    return rng() < rate ? "pass" : "";
-  }
-  if (weak) return rng() < 0.551 ? "pass" : "";
-  if (role === "replay" || role === "bell") {
-    const rate = s.high ? 0.156 : role === "replay" ? 0.004 : 0.078;
-    return rng() < rate ? "pass" : "";
-  }
-  // 非入賞の押し順ベル相当は従来の推定値を維持する。
-  const hiddenBell = s.high ? 0.161 : s.setting === 6 ? 0.07735 : 0.076;
-  return rng() < hiddenBell ? "pass" : "";
 }

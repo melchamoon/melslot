@@ -22,7 +22,7 @@ function strike(instrument: "taiko" | "shamisen") {
 // Only the lever marks the downbeat. The first stop clears even a short
 // remaining pulse, and a redraw or restored spin must not play it again.
 export function showWagakki(s: GameState, covered: boolean) {
-  showSessionStage(s, covered);
+  showSessionStage(s);
   const spin = s.mode === "extra" && !s.spin?.stopped.length ? s.spin : null;
   const fresh = game === s && spin !== downbeat;
   const previous = downbeat;
@@ -35,7 +35,8 @@ export function showWagakki(s: GameState, covered: boolean) {
     s.scene ||
     s.moviesMode !== "all" ||
     cabinet.hasAttribute("data-calm") ||
-    !$("lock").hidden
+    // The freeze lever must not show that the session is still going.
+    !!spin.freeze
   ) {
     if (previous)
       for (const hit of stage.querySelectorAll("[data-wagakki]")) hit.remove();

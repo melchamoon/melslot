@@ -106,7 +106,7 @@ test("予約と1本停止から復帰して公園の赤いセリフを確認。�
   await pull(page);
   await expect(page.locator("#practiceRail")).toBeVisible();
 });
-test("超セッションは次のレバーから1停止ごとに3段ロック。結果待ちの間も保護する", async ({
+test("超セッションは停止時にロックせず、次のレバーのフリーズを予約する。結果待ちの間も保護する", async ({
   page,
 }) => {
   await reserve(page, "high");
@@ -114,20 +114,18 @@ test("超セッションは次のレバーから1停止ごとに3段ロック。
   await openDebug(page, "draw");
   await page.click("#drawScenes summary");
   await expect(page.locator("#sceneChoice")).toHaveValue("high");
-  await expect(page.locator("#sceneGuide")).toContainText("LOCK 1");
+  await expect(page.locator("#sceneGuide")).toContainText("フリーズ");
   if (await page.locator("#debugClose").isVisible())
     await page.click("#debugClose");
   await pull(page);
-  const lock = page.locator("#lock[data-session=high]");
-  for (const [text, key] of [
-    ["LOCK 1", "3"],
-    ["LOCK 2", "1"],
-    ["FREEZE!!", "2"],
-  ]) {
-    await expect(lock.locator("b")).toHaveText(text);
+  for (const key of "312") {
+    await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
     await stop(page, key);
   }
-  expect((await saved(page)).s.verdict?.kind).toBe("opening");
+  expect((await saved(page)).s).toMatchObject({
+    verdict: { kind: "opening" },
+    czFreeze: "red",
+  });
   await choose(page, "drive");
   await expect(page.locator("#reserveScene")).toBeDisabled();
   await expect(page.locator("#sceneBlocked")).toContainText("結果");
@@ -203,5 +201,4 @@ test("ローカルの予約を本番へ持ち込んでも見どころ・強制�
   expect(debug).toBeUndefined();
   expect(s.spin?.forced).toBeFalsy();
   expect(s.mode).toBe("normal");
-  await expect(page.locator("#lock")).toBeHidden();
 });

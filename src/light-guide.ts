@@ -8,6 +8,7 @@ interface Options {
   tone?: GuideTone;
   onset?: number;
   silent?: boolean;
+  duration?: number;
   onEnd?: () => void;
 }
 let active:
@@ -39,6 +40,7 @@ export function playLightGuide({
   tone = "rainbow",
   onset,
   silent = false,
+  duration = guideDuration,
   onEnd,
 }: Options = {}) {
   clearLightGuide();
@@ -55,7 +57,7 @@ export function playLightGuide({
   const plate = document.createElement("div");
   plate.className = "light-guide";
   plate.setAttribute("aria-hidden", "true");
-  plate.style.setProperty("--guide-duration", guideDuration + "ms");
+  plate.style.setProperty("--guide-duration", duration + "ms");
   plate.dataset.tone = tone;
   const stopDrawing = drawLightGuide(plate, light, tone);
   if (onset !== undefined) {
@@ -67,5 +69,5 @@ export function playLightGuide({
   active = { plate, onEnd, stopDrawing, stopPreview };
   // Live play uses the reel clock, including its hidden-tab suspension.
   // Only the standalone preview owns an independent timeout.
-  if (onset === undefined) expires = setTimeout(clearLightGuide, guideDuration);
+  if (onset === undefined) expires = setTimeout(clearLightGuide, duration);
 }

@@ -84,15 +84,13 @@ await test("高確・練習・後半・3G楽曲は途中G、目盛り色と抽�
   assert.equal(song.cue?.course?.target, 16);
   assert.equal(song.lastClip, "");
 });
-await test("詳細CZのレバーで指定G、成立役、ロック、担当を確定。通常突入の選択も可能", () => {
+await test("詳細CZのレバーで指定G、成立役、次レバーのフリーズを確定。通常突入の選択も可能", () => {
   const s = initial();
   const config = queued("high", {
     game: "6",
     result: "now",
     role: "cherry",
-    lock: "3",
-    color: "red",
-    actor: "N",
+    freeze: "red",
   });
   assert(startDebug(s, config, () => 0.97));
   assert.equal(s.mode, "cz");
@@ -100,9 +98,7 @@ await test("詳細CZのレバーで指定G、成立役、ロック、担当を�
   assert.equal(s.left, 3);
   assert.equal(s.spin?.event, "pass");
   assert.equal(s.spin?.role, "cherry");
-  assert.equal(s.spin?.lock, 3);
-  assert.equal(s.spin?.session?.first, "red");
-  assert.equal(s.spin?.session?.actor, "N");
+  assert.equal(s.spin?.nextFreeze, "red");
   assert.deepEqual(restored(s, config).s.spin, s.spin);
   complete(s, config);
   assert.equal(s.mode, "bonus");
@@ -119,7 +115,8 @@ await test("詳細CZのレバーで指定G、成立役、ロック、担当を�
   const upper = initial();
   assert(startDebug(upper, queued("extra", { result: "revive" }), () => 0.97));
   assert.equal(upper.left, 1);
-  assert.equal(upper.spin?.session?.reveal, "revive");
+  assert.equal(upper.spin?.revive, true);
+  assert.equal(upper.spin?.nextFreeze, "rainbow");
 });
 await test("CZは当該Gの第3停止で移行。非当選・最終Gで失敗・復活を個別に選べる", () => {
   for (const kind of ["cz", "high", "extra"] as const) {
@@ -128,8 +125,8 @@ await test("CZは当該Gの第3停止で移行。非当選・最終Gで失敗・
     const progress = setup(kind, { game: "1", result: "miss" });
     assert.equal(progress.mode, upper ? "extra" : "cz");
     assert.equal(progress.left, length - 1);
-    for (const lock of ["0", "1", "2", "3"]) {
-      const win = setup(kind, { game: "2", result: "now", lock });
+    for (const freeze of ["none", "blue", "red", "rainbow"]) {
+      const win = setup(kind, { game: "2", result: "now", freeze });
       assert.equal(win.mode, upper ? "rush" : "bonus");
       if (upper) assert(win.upper);
       else {

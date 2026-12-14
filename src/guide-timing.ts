@@ -1,4 +1,5 @@
 import type { Reveal } from "./reveal-timing.ts";
+import type { FreezeColor } from "./engine/types.ts";
 
 export const guideDuration = 3000;
 export const reelFlashDuration = 2500;
@@ -8,7 +9,9 @@ export const guideTone = {
   session: "cyan",
   bonus: "rainbow",
 } as const satisfies Record<Reveal, string>;
-export type GuideTone = (typeof guideTone)[Reveal];
+export type GuideTone = (typeof guideTone)[Reveal] | FreezeColor;
+// The lever freeze of a session holds the reels before they spin.
+export const freezeDuration = 2400;
 
 // The rainbow cue already has a landing accent in its jackpot recording.
 export function flowerAccent(cue: Reveal, reduced: boolean) {

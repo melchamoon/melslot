@@ -93,7 +93,7 @@ export function validJudge(s: GameState) {
       spin.event ||
       spin.rush ||
       spin.points ||
-      spin.session ||
+      spin.nextFreeze ||
       spin.cue ||
       !!spin.nav !==
         (s.amount?.kind === "blue" && spin.role === "bell" && !spin.common))

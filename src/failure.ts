@@ -33,8 +33,9 @@ function showNextV(s: GameState, layer: HTMLElement) {
 
 // Hold a single card (including its own script) through all three stops.
 // A refresh with a partly played game restores the same settled loss.
-export function showFailure(s: GameState, fresh = false) {
-  const verdict = playingResult(s);
+export function showFailure(s: GameState, fresh = false, held = false) {
+  // A lever freeze keeps the result hidden until the reels are released.
+  const verdict = held ? null : playingResult(s);
   if (visible && visible.verdict === verdict) {
     showNextV(s, visible.layer);
     return;

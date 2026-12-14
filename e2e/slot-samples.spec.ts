@@ -6,6 +6,7 @@ import {
   releaseSpan,
   plateEnd,
   flowerUnlock,
+  freezeHold,
 } from "./reveal-times.ts";
 import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
@@ -98,62 +99,37 @@ test.beforeEach(async ({ page }) => {
   await readyTakes(page);
 });
 
-test("FREEZEで1度鳴り、第3停止では保留し次のレバー後の導光板に引き継ぐ", async ({
+test("セッションは停止で鳴らさず、次のレバーのフリーズで1度鳴り、当選の大当り音へ引き継ぐ", async ({
   page,
 }) => {
-  await forceDetails(page, "cz", { result: "now", lock: "3" });
+  await forceDetails(page, "cz", { result: "now", freeze: "red" });
   await page.click("#lowerPanel");
-  await press(page, "1");
-  await expect(page.locator("#lock")).toContainText("LOCK 2");
-  await stopped(page, []);
-  await press(page, "2");
-  await expect(page.locator("#lock")).toContainText("FREEZE!!");
-  await expect(page.locator("#lock")).toContainText("ユニゾン…!?");
-  await expect(page.locator("#lock")).not.toContainText(/成功|確定/);
+  await press(page, "123");
+  await expect(page.locator("#suspense")).toBeVisible();
+  await history(page).toEqual([]);
+  await page.click("#lowerPanel");
+  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
+  await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
   await history(page).toEqual(["freeze"]);
   expect((await playLog(page)).map(({ key }) => key)).toContain("freeze");
-  await press(page, "23");
-  await expect(page.locator("#suspense")).toBeVisible();
-  await expect(page.locator(".lcd > .light-guide")).toHaveCount(0);
-  await stopped(page, ["freeze"]);
-  await page.click("#lowerPanel");
+  await page.clock.runFor(freezeHold);
   await history(page).toEqual(["freeze", "jackpot"]);
   await page.clock.runFor(2050);
   await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
   await history(page).toEqual(["freeze", "jackpot"]);
 });
 
-test("ロックの再表示・復帰でフリーズ音を二度鳴らさない", async ({ page }) => {
-  await forceNext(page, "lock");
-  await page.click("#lowerPanel");
-  await press(page, "31");
-  await history(page).toEqual(["freeze"]);
-  await page.click("#menu");
-  await page.click("#ok");
-  await stopped(page, ["freeze"]);
-  await page.reload();
-  await expect(page.locator("#lock")).toHaveText("FREEZE!!");
-  await press(page, "2");
-  await stopped(page, []);
-});
-
-test("復活時のENCOREと演出OFFではフリーズ音を鳴らさない", async ({ page }) => {
-  await forceDetails(page, "extra", { result: "revive" });
-  await page.click("#lowerPanel");
-  await press(page, "23");
-  await expect(page.locator("#lock")).toContainText("ENCORE!!");
-  await press(page, "1");
-  await expect(page.locator("#suspense")).toBeVisible();
-  await expect(page.locator(".lcd > video")).toBeHidden();
-  await expect(page.locator("#awardArt")).toBeHidden();
+test("演出OFFではレバーフリーズもフリーズ音も出さない", async ({ page }) => {
   await page.click("#menu");
   await page.selectOption("#moviesMode", "off");
   await page.click("#ok");
-  await forceNext(page, "lock");
+  await forceDetails(page, "extra", { result: "miss", freeze: "red" });
   await page.click("#lowerPanel");
-  await press(page, "12");
-  await expect(page.locator("#lock")).toBeHidden();
-  await press(page, "3");
+  await press(page, "123");
+  await page.click("#lowerPanel");
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await press(page, "123");
   await stopped(page, []);
 });
 
@@ -366,16 +342,21 @@ test("予告音の途中で消音し、音をオンに戻しても再開しな�
 });
 
 for (const setting of ["ミュート", "SEゼロ"]) {
-  test(setting + "では3段ロックの効果音を予約しない", async ({ page }) => {
+  test(setting + "ではレバーフリーズの効果音を予約しない", async ({ page }) => {
     if (setting === "ミュート") await page.click("#sound");
     else {
       await page.click("#menu");
       await page.fill("#fx", "0");
       await page.click("#ok");
     }
-    await forceDetails(page, "cz", { result: "now", lock: "3" });
+    await forceDetails(page, "extra", { result: "miss", freeze: "red" });
     await page.click("#lowerPanel");
     await press(page, "123");
+    await page.click("#lowerPanel");
+    await expect(page.locator(".frame")).toHaveAttribute(
+      "data-reveal",
+      "freeze",
+    );
     await stopped(page, []);
     if (setting === "ミュート") await page.click("#sound");
     await stopped(page, []);

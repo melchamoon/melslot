@@ -223,7 +223,7 @@ export function setupDebug(host: Cabinet) {
   }
 
   let lastFilm: Film | "guide" | null | undefined;
-  function refresh(pace: { lock: boolean; reveal: boolean }) {
+  function refresh(pace: { reveal: boolean }) {
     // Autoplay may start a reveal behind an open mobile drawer.
     if (pace.reveal && !$("debugPanel").inert) view.close();
     $("debugPanel").inert = pace.reveal;

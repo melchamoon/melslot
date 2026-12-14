@@ -126,9 +126,11 @@ await test("CZごとに有効な役で掛け合い。成功後・共通ベルは
 });
 await test("和楽器セッションは先に入った奏者から応答へ。各自の楽器を取り違えない", () => {
   for (const actor of ["M", "N"] as const) {
-    const s = draw({ mode: "extra", left: 6 }, "replay");
-    assert(s.spin);
-    s.spin.session = { actor, reveal: "none" };
+    // The opening player rotates with the game count.
+    const s = [0, 1, 2]
+      .map((games) => draw({ mode: "extra", left: 6, games }, "replay"))
+      .find((t) => playLine(t).speaker === actor);
+    assert(s?.spin);
     const first = playLine(s);
     assert.equal(first.speaker, actor);
     assert.match(first.text, actor === "M" ? /太鼓/ : /三味線/);
@@ -205,7 +207,9 @@ await test("DUAL DRIVEはリプレイやレア役、専用ボーナスは上乗�
   }
 });
 await test("レバーと第2停止で話者が交代。第3停止は同じ返事を保ち、抽選を変えない", () => {
-  const s = draw({ mode: "cz", left: 5 }, "cherry");
+  // A bell without a freeze keeps the reply. A pending freeze would hide it.
+  const s = draw({ mode: "cz", left: 5 }, "bell");
+  assert.equal(s.spin?.nextFreeze, undefined);
   const old = structuredClone(s);
   const a = playLine(s);
   assert(a.speaker);
@@ -266,7 +270,6 @@ await test("練習中の一言・楽屋・ST・和楽器で二人目の表情と
     draw({ mode: "rush", phase: "main", left: 36 }, "melon"),
     draw({ mode: "rush", phase: "st", left: 9 }, "melon"),
     draw({ mode: "extra", left: 6 }, "replay"),
-    draw({ mode: "extra", left: 6 }, "cherry"),
     draw({ games: 8, since: 9 }, "miss"),
   ];
   for (const s of cases) {
@@ -279,32 +282,37 @@ await test("練習中の一言・楽屋・ST・和楽器で二人目の表情と
   }
 });
 
-await test("超セッションの赤い返事は赤のまま。LOCK・当落・V確定・加算結果の上に重ねない", () => {
-  for (const lock of [0, 1, 2, 3] as const) {
+await test("超セッションの赤い返事は赤のまま。フリーズを控えた第3停止と当落・V確定・加算結果の上には重ねない", () => {
+  // A weak role only promises green or better, so it is never red.
+  assert.equal(
+    playLine(draw({ mode: "cz", high: true, left: 5 }, "cherry", 0.3)).strong,
+    false,
+  );
+  for (const freeze of ["none", "blue", "red"] as const) {
     const s = initial();
     prepareCZ(s, {
       kind: "high",
       game: 2,
       result: "miss",
-      lock,
-      actor: "N",
-      color: "green",
+      freeze,
     });
-    assert(start(s, "cherry", () => 0.98));
+    // A strong role promises the rainbow, so its lines stay red.
+    assert(start(s, "strong", () => 0.98));
     assert(stop(s, 2));
     assert(stop(s, 0));
     const reply = playLine(s);
     assert(reply.strong);
     const final = third(s, 1);
-    if (lock === 3) assert.equal(final.text, "");
-    else {
-      assert.deepEqual(final, reply);
-      assert.deepEqual(playLine(restored(s)), reply);
-    }
+    // A pending freeze shows the question instead, exactly as a win does.
+    const kept =
+      freeze === "none" ? reply : { text: "", speaker: "", strong: false };
+    assert.deepEqual(final, kept);
+    assert.deepEqual(playLine(restored(s)), kept);
+    assert.equal(!!s.reply, freeze === "none");
   }
   for (const s of [
     draw({ mode: "cz", left: 1 }, "bell"),
-    draw({ mode: "cz", left: 5 }, "cherry", 0.5),
+    draw({ mode: "cz", left: 5 }, "cherry", 0.2),
     draw({ mode: "rush", phase: "st", left: 7 }, "strong"),
     draw(
       {

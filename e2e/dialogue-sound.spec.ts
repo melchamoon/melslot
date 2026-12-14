@@ -59,8 +59,13 @@ const played = (page: Page, n: number) =>
   expect
     .poll(() => read(page))
     .toMatchObject({ played: n, muted: true, overlap: false });
-async function talk(page: Page, lock = "0") {
-  await forceDetails(page, "high", { result: "miss", role: "replay", lock });
+// Only wagakki still locks its stops. Normal and high sessions freeze levers.
+async function talk(page: Page) {
+  await forceDetails(page, "high", {
+    result: "miss",
+    role: "replay",
+    freeze: "none",
+  });
   await page.click("#lowerPanel");
 }
 async function movie(page: Page) {
@@ -149,15 +154,11 @@ test("一人のセリフは3停止・BET・読込をまたいで一度だけ鳴�
   await expect(line).toBeEmpty();
   await played(page, 0);
 });
-test("ロック中は吹き出しを待ち、全体ミュートとSEゼロで停止する", async ({
-  page,
-}) => {
-  await talk(page, "1");
-  await expect(page.locator("#lock")).toBeVisible();
-  await played(page, 0);
-  await page.keyboard.press("1");
+test("吹き出しの声は全体ミュートとSEゼロで停止する", async ({ page }) => {
+  await talk(page);
   await expect(page.locator(".lyric img")).toBeVisible();
   await played(page, 1);
+  await page.keyboard.press("1");
   await page.click("#sound");
   await page.keyboard.press("2");
   await page.keyboard.press("3");

@@ -4,7 +4,12 @@ import { showMedals } from "./payout-counter.ts";
 import { showLoan } from "./loan.ts";
 import { debugBuild } from "./build.ts";
 import { setupDebug } from "./debug/menu.ts";
-import { cancelAwardView, lightAward, showAward } from "./award-view.ts";
+import {
+  cancelAwardView,
+  lightAward,
+  lightFreeze,
+  showAward,
+} from "./award-view.ts";
 import { liveStart, syncLiveEntry } from "./live-entry.ts";
 import { showBonusResult } from "./bonus-result.ts";
 import { bonusStart, openingAward, syncBonusStart } from "./bonus-start.ts";
@@ -30,7 +35,7 @@ import type { Snapshot, Verdict } from "./engine/types.ts";
 import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
 import { stageFilm } from "./stage-film.ts";
 import { showDemo } from "./opening.ts";
-import { showMotion, playStopSample, stopCabinetSamples } from "./effects.ts";
+import { stopCabinetSamples } from "./effects.ts";
 import { reelReveal } from "./reel-reveal.ts";
 import { revealGuard } from "./reveal-guard.ts";
 import { leverAccent, startsSet } from "./reveal-timing.ts";
@@ -212,13 +217,12 @@ function update() {
   const speed = debug?.speed() ?? 1;
   cabinetReadout(view, s, reveal.turning);
   showSuspense(s, reveal.active, automatic());
-  const lock = showMotion(view, reveal.active);
   setScene(view, reveal.active, s, automatic());
   // Only this lever can start the result's introduction. Loading an
   // unstopped spin restores its card without restarting the film.
   const active = !reveal.active && !showing() && !s.bonusResult;
   const fresh = active && !!liveVerdict && liveVerdict === s.spin?.verdict;
-  showFailure(s, fresh);
+  showFailure(s, fresh, reveal.freezing);
   showAward(s, active, fresh);
   if (fresh) liveVerdict = undefined;
   showBonusResult(s, !showing());
@@ -241,7 +245,7 @@ function update() {
       drawReel(s, el, i, !!s.spin && !stops[i].disabled),
     );
   paintControls(action());
-  const next = debug?.refresh({ lock, reveal: reveal.active });
+  const next = debug?.refresh({ reveal: reveal.active });
   if (
     next !== undefined &&
     !$("panel").open &&
@@ -314,30 +318,34 @@ function play() {
   // Playback and reload both lead to the same saved reel positions.
   const verdict = s.spin?.verdict;
   liveVerdict = verdict;
+  const effects =
+    s.moviesMode !== "off" && !reduce.matches && (debug?.speed() ?? 1) === 1;
+  // A session freeze reveals the previous game's draw on this lever.
+  const freezeColor = effects ? s.spin?.freeze : undefined;
   const chance =
     !verdict && !!story && s.hold?.story === story && s.mode === "rush";
   // A settled result stays visible through BET and credit. Only an
   // accepted lever may dissolve it into the next playable frame.
   const film = finale || !!introClip(s, previous);
   const change =
-    !auto && !notice && !chance && !verdict
+    !auto && !notice && !chance && !verdict && !freezeColor
       ? captureSceneChange(s, film, !!held || !!result)
       : undefined;
   cancelAwardView();
-  const align =
-    (chance || alignsReels(verdict)) &&
-    s.moviesMode !== "off" &&
-    !reduce.matches &&
-    (debug?.speed() ?? 1) === 1;
+  const align = (chance || alignsReels(verdict)) && effects;
   save();
-  if (align && held) s.scene = held;
+  // A freeze keeps the played stage until its color has been shown.
+  if ((align || freezeColor) && held) s.scene = held;
   unlock(sound, s);
   const accent = leverAccent(s, priorBonus, notice);
   const entry =
     accent === "stEntry" ? (startsSet(s) ? "start" : "resume") : undefined;
   const onset = performance.now();
-  if (accent) playAccent(accent, s);
+  // The jackpot recording would give the freeze away. It starts after it.
+  const heldAccent = freezeColor && verdict?.won ? accent : undefined;
+  if (accent && !heldAccent) playAccent(accent, s);
   else lever();
+  const glass = (at: number) => freezeColor && lightFreeze(s, freezeColor, at);
   const gain = blueGainCue(s, priorBlue);
   if (gain) playSample(gain);
   // A reversal defers the first rise to the actual story opening.
@@ -355,12 +363,20 @@ function play() {
         { ...s, lastClip: verdict.clip },
         debug.preferences.autoPause,
       );
-    if (align)
-      reveal.start(
-        from,
-        verdict.clip === "session" ? "session" : "bonus",
-        onset,
-      );
+    const cue = verdict.clip === "session" ? "session" : "bonus";
+    // The upper live opens straight after the freeze, without a reversal.
+    const open = () => {
+      if (heldAccent) playAccent(heldAccent, s);
+      if (align) {
+        reveal.start(from, cue);
+        return update();
+      }
+      delete s.scene;
+      bonusSound(true);
+      resume();
+    };
+    if (freezeColor) reveal.freeze(freezeColor, glass, open, onset);
+    else if (align) reveal.start(from, cue, onset);
     if (!reveal.active) bonusSound(true);
     if (align && !reveal.active) {
       delete s.scene;
@@ -369,8 +385,13 @@ function play() {
     update();
     return;
   }
-  if (verdict) {
-    // The failure card owns this cut. Never cover it with another transition.
+  // The failure card owns this cut. Never cover it with another transition.
+  if (verdict || freezeColor) {
+    const thaw = () => {
+      delete s.scene;
+      resume();
+    };
+    if (freezeColor) reveal.freeze(freezeColor, glass, thaw, onset);
     update();
     return;
   }
@@ -463,7 +484,6 @@ function halt(i: number) {
   }
   save();
   update();
-  if (!s.verdict) playStopSample();
   change?.();
   if (broke(s)) credit();
 }

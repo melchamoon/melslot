@@ -44,7 +44,7 @@ test("CZ最終Gの当たりとハズレは同じ煽り。下パネルのBET・�
       game: "8",
       result,
       role: "miss",
-      lock: "0",
+      freeze: "none",
     });
     await end(page);
     const text = await question(page);

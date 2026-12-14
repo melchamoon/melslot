@@ -111,6 +111,51 @@
     #ff3154 90%
   );
 }
+/* A session freeze locks the reels on the lever. The rails flash in its
+   color while the glass shows the light guide. */
+.frame.flash[data-reveal="freeze"] {
+  background: var(--rail);
+  box-shadow:
+    0 0 2cqw var(--glow),
+    0 0 5cqw color-mix(in srgb, var(--glow) 45%, transparent);
+}
+/* Only full effects blink. Lightweight play keeps a steady colored rim. */
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) .frame.flash[data-reveal="freeze"] {
+    animation: freezeFlash 0.2s steps(1, end) infinite;
+  }
+}
+.frame.flash[data-reveal="freeze"] .reel {
+  box-shadow: inset 0 0 2.4cqw 0.4cqw var(--glow);
+}
+.frame.flash[data-reveal="freeze"][data-glow="blue"] {
+  --rim: #c7d6ff;
+  --glow: #2f5bff;
+  --rail: linear-gradient(120deg, #1730d6, #e6ecff 50%, #3d6bff);
+}
+.frame.flash[data-reveal="freeze"][data-glow="yellow"] {
+  --rim: #fff3b0;
+  --glow: #ffc400;
+  --rail: linear-gradient(120deg, #e09a00, #fffbe0 50%, #ffd31a);
+}
+.frame.flash[data-reveal="freeze"][data-glow="green"] {
+  --rim: #c9ffd9;
+  --glow: #14d964;
+  --rail: linear-gradient(120deg, #00a144, #eafff0 50%, #2cf07a);
+}
+.frame.flash[data-reveal="freeze"][data-glow="red"] {
+  --rim: #ffd0d4;
+  --glow: #ff1f43;
+  --rail: linear-gradient(120deg, #d1001f, #fff0f0 50%, #ff3a52);
+}
+main:not([data-calm]) .frame.flash[data-reveal="freeze"][data-glow="rainbow"] {
+  animation-duration: 0.12s;
+}
+@keyframes freezeFlash {
+  50% {
+    filter: brightness(1.55) saturate(1.2);
+  }
+}
 .frame[data-reveal="release"] .reel {
   animation: lampReturn 0.13s ease-out;
 }

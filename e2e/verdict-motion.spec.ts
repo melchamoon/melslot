@@ -48,7 +48,7 @@ test("第3停止の問いは成功と失敗で同じ動き。BETや復元で出�
       game: "8",
       result,
       role: "miss",
-      lock: "0",
+      freeze: "none",
     });
     await turn(page);
     const question = page.locator("#suspense");

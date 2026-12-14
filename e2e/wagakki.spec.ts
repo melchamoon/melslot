@@ -27,7 +27,7 @@ async function begin(page: Page, kind = "extra", game = 1) {
     result: "miss",
     game: String(game),
     role: "replay",
-    lock: "0",
+    freeze: "none",
   });
   await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(3);

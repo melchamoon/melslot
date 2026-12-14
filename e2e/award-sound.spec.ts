@@ -253,7 +253,12 @@ for (const [view, label] of [
     ? "逆回転の開始から2秒でセッション柄が揃う"
     : "導光板を挟まず本回転";
   test(
-    "セッション成功の" + label + "時はレバーで大当り音が一度だけ鳴り、" + step,
+    "セッション成功の" +
+      label +
+      "時は" +
+      (guide ? "レバーのフリーズ後に" : "レバーで") +
+      "大当り音が一度だけ鳴り、" +
+      step,
     async ({ page }) => {
       if (view === "off" || view === "major") {
         await page.click("#menu");
@@ -266,7 +271,7 @@ for (const [view, label] of [
         game: "2",
         result: "now",
         role: "bell",
-        lock: "1",
+        freeze: "green",
       });
       await round(page);
       expect(await read(page)).toEqual(silence);
@@ -374,14 +379,14 @@ test("ボーナス6本の試写は確定音、DUAL DRIVEは突入音。合成音
   expect((await timing(page)).jackpot).toEqual([]);
 });
 
-test("上位CZから直接ライブに復帰するときは、煽りの後も導光板とBONUS確定音を使わない", async ({
+test("上位CZから直接ライブに復帰するときは、フリーズの後に逆回転とBONUS確定音を使わない", async ({
   page,
 }) => {
   await forceDetails(page, "extra", {
     result: "now",
     game: "4",
     role: "replay",
-    lock: "3",
+    freeze: "red",
   });
   await round(page);
   await expect(page.locator("#awardArt[data-kind=upper]")).toBeVisible();

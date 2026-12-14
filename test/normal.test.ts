@@ -113,7 +113,7 @@ await test("上位後は101Gの公園から練習・セッションまで引き�
     assert.equal(s.mode, "cz");
     for (let i = 0; i < 7; i++) spin(s, "miss");
     const last = spin(s, win ? "cherry" : "miss");
-    assert.equal(last.lock, win ? 3 : 1);
+    if (win) assert.equal(last.nextFreeze, "rainbow");
     assert.equal(s.upper, win);
     assert.equal(s.returning, false);
     assert.equal(s.mode, win ? "bonus" : "normal");
@@ -135,13 +135,14 @@ await test("6通りの押し順・全20コマで共通ベルを右下がりに�
     }
   }
 });
-await test("高確・ロックの壊れた引き継ぎデータを拒否", () => {
+await test("高確・フリーズの壊れた引き継ぎデータを拒否", () => {
   const s = initial();
-  start(s, "lock");
+  start(s, "at");
   for (const patch of [
     { ceiling: 1 },
     { boost: 36 },
-    { spin: { ...s.spin, lock: 4 } },
+    { spin: { ...s.spin, nextFreeze: "white" } },
+    { spin: { ...s.spin, revive: true } },
     { spin: { ...s.spin, common: true } },
   ]) {
     assert.throws(() => readTransfer(malformed({ s: { ...s, ...patch } })));

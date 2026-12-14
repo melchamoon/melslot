@@ -7,13 +7,9 @@ import {
 import { enterParkPreview, type ParkPreset } from "./park.ts";
 import { isPracticeFlag, presetCue } from "./practice.ts";
 import { debugBuild } from "../build.ts";
-import {
-  takeCZ,
-  countPreset,
-  sessionDraw,
-  sessionEffect,
-} from "./session-cz.ts";
+import { takeCZ, countPreset, freezeDraw } from "./session-cz.ts";
 import type {
+  FreezeColor,
   Role,
   Flag,
   Random,
@@ -90,7 +86,7 @@ export function initial(): GameState {
     high: false,
     passed: false,
     czAnnounced: false,
-    czActor: "",
+    czFreeze: "",
     upperTicket: false,
     track: "drum",
     resume: 0,
@@ -199,9 +195,13 @@ export function start(
     if (kind === "blue") startBlueAmount(s);
   } else if (s.judge && !verdict) s.judge.step = "live";
   showVerdict(s, verdict);
+  // A session freeze waits through BET, menus and reloads for this lever.
+  const shownFreeze = s.czFreeze;
+  s.czFreeze = "";
   if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
   if (force || czPreset) s.forced++;
   let revive = false;
+  let nextFreeze: FreezeColor | undefined;
   const blueTurn = s.amount?.kind === "blue";
   const deciding = blueTurn || !!s.judge;
   let role =
@@ -223,9 +223,6 @@ export function start(
       case "common":
         event = "";
         break;
-      case "lock":
-        event = "at";
-        break;
       case "reverse":
         event = "cz";
         break;
@@ -234,15 +231,17 @@ export function start(
     }
     role =
       force === "common" ? "bell" : force === "reverse" ? "chance" : "miss";
-  } else if (role === "middleCherry" && s.mode !== "rush")
+  } else if (role === "middleCherry" && s.mode !== "rush") {
     event = cherryAward(s, rng);
-  else if (s.mode === "rush") {
+    if (s.mode === "cz" || s.mode === "extra") nextFreeze = "rainbow";
+  } else if (s.mode === "rush") {
     rush = rushDraw(s, role, rng);
     event = "";
   } else if (s.mode === "normal") event = direct(s, rng) ? "at" : "";
   else if (s.mode === "cz" || s.mode === "extra") {
-    const outcome = sessionDraw(s, role, rng, czPreset);
+    const outcome = freezeDraw(s, role, rng, czPreset);
     event = outcome.event;
+    nextFreeze = outcome.color;
     revive = !!outcome.revive;
   } else event = "";
   // 中段チェリーの直行分は cherryAward で決定済み。
@@ -285,6 +284,9 @@ export function start(
   };
   showExtension(s, rush?.hold);
   if (verdict) s.spin.verdict = verdict;
+  if (shownFreeze) s.spin.freeze = shownFreeze;
+  if (nextFreeze) s.spin.nextFreeze = nextFreeze;
+  if (revive) s.spin.revive = true;
   if (deciding) {
     if (common) s.spin.common = true;
     if (blueTurn) startBlueTurn(s, s.spin, rng);
@@ -336,9 +338,6 @@ export function start(
       commonBell(s, rng))
   )
     s.spin.common = true;
-  if (force === "lock") s.spin.lock = 3;
-  else if ((s.mode === "cz" || s.mode === "extra") && (!force || isRole(force)))
-    sessionEffect(s, s.spin, rng, revive, czPreset);
   return true;
 }
 export function stop(s: GameState, i: number, elapsed?: number) {
@@ -358,6 +357,7 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   const challenge = spin.rush?.final ? s.hold : null;
   const bonus = activeBonus(s);
   settle(s, spin);
+  s.czFreeze = spin.nextFreeze ?? "";
   s.verdict = settleVerdict(s, contest, stamp);
   if (
     challenge?.story &&

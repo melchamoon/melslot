@@ -8,7 +8,7 @@ const titles: Record<string, string> = {
   hands: "冷たい手",
   stick: "スティックはどこ？",
   park: "夜の公園で、ふたりの声",
-  lock: "超セッション・三つのカメラ",
+  lock: "超セッション・レバーフリーズ",
   promise: "初回ST・約束のV",
   drive: "ボーナス確定・高鳴る舞台",
   ending: "アンコール・最後の3ゲーム",
@@ -69,15 +69,25 @@ export async function vignette(id: string, { play, wait, mark }: Timeline) {
       proof: { 1: "park:count", 2: "park:reply" },
     });
   } else if (id === "lock") {
-    const shot = await play("high", {
+    // The win is held behind the question. The next lever locks the reels
+    // in a red freeze before the prologue's rainbow reveal.
+    const held = await play("high", {
       scene: "high",
       pre: 1260,
       rests: [1140, 1530],
-      end: 1500,
-      proof: { 0: "lock:solo", 1: "lock:reply", 2: "lock:together" },
+      end: 1300,
       input: "buttons",
     });
-    assert.equal(shot.verdict?.kind, "opening");
+    assert.equal(held.verdict?.kind, "opening");
+    assert.equal(held.czFreeze, "red");
+    const shot = await play("bell", {
+      rng: 0.81,
+      tick: 300,
+      end: 1500,
+      input: "buttons",
+    });
+    assert.equal(shot.mode, "bonus");
+    assert.equal(shot.bonusType, "opening");
   } else if (id === "promise") {
     const win = await play("strong", {
       rng: 0.43069,

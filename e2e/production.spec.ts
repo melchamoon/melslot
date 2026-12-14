@@ -222,9 +222,6 @@ test("ローカルの強制CZを途中で移しても確定済みの前兆と投
     kind: "extra",
     game: 4,
     result: "now",
-    lock: "auto",
-    actor: "auto",
-    color: "auto",
   });
   start(s, "miss");
   stop(s, 0);

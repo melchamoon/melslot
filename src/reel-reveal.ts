@@ -13,11 +13,13 @@ import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
 import { makeStrip } from "./reel-view.ts";
 import { clearLightGuide } from "./light-guide.ts";
+import type { FreezeColor } from "./engine/types.ts";
 import {
   flowerAccent,
   guideClock,
   guideTone,
   reelClock,
+  freezeDuration,
 } from "./guide-timing.ts";
 
 // The wager is already saved. Only the last beat unlocks the physical
@@ -61,6 +63,7 @@ export function reelReveal(
     clearStill();
     if (!clock) return;
     stopSample("reveal");
+    stopSample("freeze");
     stopSample("rise");
     stopSample("mechanism");
     stopSample("jackpotHit");
@@ -134,6 +137,32 @@ export function reelReveal(
     });
     light(cue, onset);
     animateStrips(from, plan);
+  }
+  // The lever locks the reels in place. The caller decides what follows:
+  // the session symbols on a win, or the ordinary spin on a miss.
+  function freeze(
+    color: FreezeColor,
+    glass: (onset: number) => void,
+    then: () => void,
+    onset = performance.now(),
+  ) {
+    if (motion.matches || clock) return;
+    wheel.setAttribute("aria-busy", "true");
+    frame.dataset.reveal = "freeze";
+    frame.dataset.glow = color;
+    frame.classList.add("flash");
+    for (const reel of reels) reel.classList.remove("spinning");
+    playSample("freeze");
+    clock = reelClock(onset, [
+      [
+        freezeDuration,
+        () => {
+          reset();
+          then();
+        },
+      ],
+    ]);
+    glass(onset);
   }
   function animateStrips(
     from: number[],
@@ -223,10 +252,14 @@ export function reelReveal(
     get turning() {
       return frame.dataset.reveal === "align";
     },
+    get freezing() {
+      return frame.dataset.reveal === "freeze";
+    },
     get active() {
       return !!clock;
     },
     start,
+    freeze,
     seven,
     stillSeven,
     showSeven,

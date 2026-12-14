@@ -82,15 +82,8 @@ export type Meter = ReturnType<typeof emptyMeter>;
 export type Meters = Record<number, Meter>;
 export type Setting = 1 | 2 | 3 | 4 | 5 | 6;
 
-export type SessionActor = "M" | "N";
-export type LockColor = "white" | "blue" | "green" | "red";
-export interface SessionCut {
-  reveal: "none" | "now" | "revive";
-  actor?: SessionActor;
-  echo?: boolean;
-  first?: LockColor;
-  second?: LockColor;
-}
+// The lever freeze of every session.
+export type FreezeColor = "blue" | "yellow" | "green" | "red" | "rainbow";
 export interface Hold {
   // A story carries an entitlement only. LIVE JUDGE picks the seven later.
   right?: JudgeRight;
@@ -159,8 +152,12 @@ export interface Spin {
   afterFinale?: boolean;
   // A V ticket can skip all ten extra games. Store its 1/32 at the lever.
   ticketDrive?: boolean;
-  lock?: 1 | 2 | 3;
-  session?: SessionCut;
+  // A lost last game of wagakki that comes back with a rainbow freeze.
+  revive?: boolean;
+  // Shown on this lever: the freeze decided by the previous game's role.
+  freeze?: FreezeColor;
+  // Decided on this lever from this role. It plays on the next lever.
+  nextFreeze?: FreezeColor;
   sessionOrigin?: SessionOrigin;
   common?: boolean;
   value?: number;
@@ -286,7 +283,7 @@ export interface GameState extends Preferences {
   high: boolean;
   passed: boolean;
   czAnnounced: boolean;
-  czActor: SessionActor | "";
+  czFreeze: FreezeColor | "";
   upperTicket: boolean;
   track: Instrument;
   resume: number;

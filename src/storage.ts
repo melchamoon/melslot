@@ -32,6 +32,7 @@ import { library } from "./collection.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
 import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
+import { freezeColors } from "./engine/session-cz.ts";
 import { restoreReels } from "./engine/reels.ts";
 import {
   bonusTypes,
@@ -110,25 +111,8 @@ function validPoints(points: Points) {
 function validStamp(n: unknown) {
   return n == null || small(n, 12);
 }
-function validSession(roll: Spin) {
-  const cut = roll.session;
-  if (cut === undefined) return true;
-  if (!record(cut) || !["none", "now", "revive"].includes(cut.reveal))
-    return false;
-  if (cut.reveal !== "none" && !["pass", "at", "legend"].includes(roll.event))
-    return false;
-  if (roll.lock === 3 && cut.reveal === "none") return false;
-  const colors = ["white", "blue", "green", "red"];
-  return roll.lock
-    ? (cut.actor === "M" || cut.actor === "N") &&
-        typeof cut.echo === "boolean" &&
-        colors.includes(cut.first ?? "") &&
-        (roll.lock > 1
-          ? colors.includes(cut.second ?? "")
-          : cut.second === undefined)
-    : cut.actor === undefined &&
-        cut.first === undefined &&
-        cut.second === undefined;
+function validFreeze(color: unknown) {
+  return color === undefined || freezeColors.some((c) => c === color);
 }
 function validRoll(roll: Spin) {
   const { points, rush } = roll;
@@ -139,8 +123,12 @@ function validRoll(roll: Spin) {
     roll.setting >= 1 &&
     roll.setting <= 6 &&
     (roll.afterFinale == null || typeof roll.afterFinale === "boolean") &&
-    (roll.lock == null || [1, 2, 3].includes(roll.lock)) &&
-    validSession(roll) &&
+    (roll.revive === undefined ||
+      (typeof roll.revive === "boolean" &&
+        roll.revive &&
+        ["pass", "legend"].includes(roll.event))) &&
+    validFreeze(roll.freeze) &&
+    validFreeze(roll.nextFreeze) &&
     (roll.boostView === undefined || validBoostPhase(roll.boostView)) &&
     (roll.boost == null ||
       ((roll.forced && roll.event === "boost"
@@ -208,7 +196,9 @@ function normalize(saved: Snapshot): Snapshot {
     s.lives = [];
   s.retry = enabled(s.retry);
   s.upperTicket = enabled(s.upperTicket);
-  if (!["", "M", "N"].includes(s.czActor)) throw Error("invalid session actor");
+  // Saves from before the wagakki lever freeze still name a lock player.
+  Reflect.deleteProperty(s, "czActor");
+  if (!validFreeze(s.czFreeze) || !s.czFreeze) s.czFreeze = "";
   if (s.czAnnounced && !s.passed) throw Error("invalid session award");
   if (
     !(s.ceiling === null || ceilings.includes(s.ceiling)) ||
@@ -297,10 +287,15 @@ function normalize(saved: Snapshot): Snapshot {
   if (s.spin) {
     // Saves from before PUSH was removed still have an empty spin.attack.
     Reflect.deleteProperty(s.spin, "attack");
-    if (
-      s.spin.session?.reveal === "revive" &&
-      (s.mode !== "extra" || s.left !== 1)
-    )
+    // Saves from before the wagakki lever freeze still hold a stop lock.
+    const legacy = s.spin as Spin & {
+      lock?: unknown;
+      session?: { reveal?: unknown };
+    };
+    if (legacy.session?.reveal === "revive") s.spin.revive = true;
+    Reflect.deleteProperty(s.spin, "lock");
+    Reflect.deleteProperty(s.spin, "session");
+    if (s.spin.revive && (s.mode !== "extra" || s.left !== 1))
       throw Error("invalid session revival");
     const { role, stopped, nav } = s.spin;
     if (

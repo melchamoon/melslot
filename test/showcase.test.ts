@@ -108,6 +108,7 @@ await test("7を決めるレバーで実機のボーナス曲を選び、青の�
   const cues: Partial<Record<string, string[]>> = {
     intro: ["notice", ...Array<string>(6).fill(original), "result"],
     double: ["notice", "live", original, original],
+    lock: ["notice"],
     red: ["singleBonus", "singleBonus"],
     premium: ["notice", "live", ...Array<string>(6).fill("blueBonus")],
     story: [original, "result"],

@@ -162,30 +162,21 @@ function session(kind: CZPreset["kind"], f: Form) {
     ],
     result === "auto" ? "" : "miss",
   );
-  const lock = f.pick<CZPreset["lock"]>("lock", "ロック段階", [
-    auto,
-    [0, "なし"],
-    [1, "1段階"],
-    [2, "2段階"],
-    ...(result === "auto" || result === "now"
-      ? [[3, "3段階・成功"] as const]
-      : []),
-  ]);
-  const color =
-    lock === 0
-      ? "auto"
-      : f.pick("color", "ロックの色", [
-          auto,
-          ["white", "白"],
-          ["blue", "青"],
-          ["green", "緑"],
-          ["red", "赤"],
-        ]);
-  const actor =
-    lock === 0
-      ? "auto"
-      : f.pick("actor", "登場人物", [auto, ["M", "めるちゃも"], ["N", "ナギ"]]);
-  const preset: CZPreset = { kind, result, lock, color, actor, game };
+  // Every session reveals this game on the next lever's freeze.
+  const freeze = f.pick<NonNullable<CZPreset["freeze"]>>(
+    "freeze",
+    "次レバーのフリーズ",
+    [
+      auto,
+      ["none", "なし"],
+      ["blue", "青"],
+      ["yellow", "黄"],
+      ["green", "緑"],
+      ["red", "赤"],
+      ["rainbow", "虹・成功"],
+    ],
+  );
+  const preset: CZPreset = { kind, result, game, freeze };
   return { zone: "cz", preset, role } as const;
 }
 

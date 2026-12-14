@@ -79,7 +79,6 @@ await test("オート停止で次回予定を破棄し、再開時は現在の�
   const s = initial();
   const auto = new AutoPlay();
   const pace = {
-    lock: false,
     movie: false,
     recap: false,
   };
@@ -104,9 +103,6 @@ const directCZ = {
   kind: "extra",
   game: 5,
   result: "now",
-  lock: "auto",
-  color: "auto",
-  actor: "auto",
 } as const;
 
 await test("詳細CZの途中で本番へ移すと投入と履歴を保持し、直前の通常・前兆・AT・特化に戻る", () => {

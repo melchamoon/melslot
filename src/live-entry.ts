@@ -61,7 +61,7 @@ export function wagakkiWin(award: HTMLElement, s: GameState) {
   mount(award, layer, s.spin, 1740);
 }
 
-// An entry can share the return clip, but never a result or a lock.
+// An entry can share the return clip, but never a result or a bonus order.
 // Restrict both the visual and its lifetime to this actual spin.
 export function liveStart(s: GameState) {
   if (
@@ -69,7 +69,7 @@ export function liveStart(s: GameState) {
     s.spin.verdict ||
     s.moviesMode === "off" ||
     document.hidden ||
-    lcd.querySelector("#lock:not([hidden]), #bonusOrder:not([hidden])")
+    lcd.querySelector("#bonusOrder:not([hidden])")
   )
     return;
   const card = document.createElement("div");

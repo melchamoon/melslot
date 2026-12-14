@@ -280,9 +280,7 @@
     scale: 1.035;
   }
 }
-main[data-calm] #event:not(:empty),
-main[data-calm] #lock[data-stage] b,
-main[data-calm] #lock[data-encore] {
+main[data-calm] #event:not(:empty) {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {

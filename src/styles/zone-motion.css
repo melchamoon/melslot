@@ -4,15 +4,13 @@
   main:not([data-calm]) :is(#drive, #skills, #giftTrack):not([hidden]) {
     animation: zoneLabel 160ms ease-out;
   }
-  main:not([data-calm]) #giftCheck:not([hidden]),
-  main:not([data-calm]) #lock:not([hidden], [data-encore]) {
+  main:not([data-calm]) #giftCheck:not([hidden]) {
     animation: zoneOverlay 175ms ease-out;
   }
-  main:not([data-calm]) :is(#giftCheck > b, #lock small:not(:empty)) {
+  main:not([data-calm]) #giftCheck > b {
     animation: zoneLabel 190ms ease-out;
   }
-  main:not([data-calm])
-    :is(#skills span, #lock i, #gifts i, #segments i, #accel) {
+  main:not([data-calm]) :is(#skills span, #gifts i, #segments i, #accel) {
     transition:
       background-color 135ms ease-out,
       border-color 135ms ease-out,

@@ -6,7 +6,7 @@ import {
   stop as land,
 } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
-import { flowerUnlock } from "./reveal-times.ts";
+import { flowerUnlock, freezeHold } from "./reveal-times.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { test, expect } from "./fixtures.ts";
@@ -152,9 +152,16 @@ async function playing(page: Page, count: number) {
     .toBe(count);
   return (await read(page)).loops[count - 1];
 }
-async function entry(page: Page) {
-  const t = await page.evaluate(() => performance.now());
+// A wagakki win freezes the reels first. The opening follows the freeze.
+async function entry(page: Page, hold = 0) {
+  const lifted = await page.evaluate(() => performance.now());
   await lever(page);
+  if (hold) {
+    await expect(page.locator('.frame[data-reveal="freeze"]')).toHaveCount(1);
+    expect((await read(page)).entries).toHaveLength(0);
+    await page.clock.runFor(hold);
+  }
+  const t = lifted + hold;
   await expect(page.locator(".spinning")).toHaveCount(3);
   const { entries } = await read(page);
   expect(entries).toHaveLength(1);
@@ -181,7 +188,7 @@ for (const [phase, games] of [
           result: "now",
           role: "miss",
           game: "4",
-          lock: "0",
+          freeze: "none",
         });
       }
       if (prior) {
@@ -193,7 +200,7 @@ for (const [phase, games] of [
         if (phase === "upper")
           await expect(page.locator("#suspense")).toBeVisible();
       }
-      const start = await entry(page);
+      const start = await entry(page, phase === "upper" ? freezeHold : 0);
       await expect(page.locator("#count")).toHaveText("残り " + games + " G");
       if (phase === "upper")
         await expect(

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
-import { bonusUnlock, flowerUnlock } from "./reveal-times.ts";
+import { bonusUnlock, flowerUnlock, freezeHold } from "./reveal-times.ts";
 import { openDebug } from "./debug.ts";
 
 // An accepted wager stays locked through the full reveal. Advance only a
@@ -14,12 +14,17 @@ export async function finishReveal(
     "wait",
   );
   if (clock === "paused") {
+    // A session freeze locks the reels first. The symbols follow it.
+    if (await page.locator('.frame[data-reveal="freeze"]').count()) {
+      await page.clock.runFor(freezeHold);
+      await expect(page.locator('.frame[data-reveal="freeze"]')).toHaveCount(0);
+    }
     const jackpot = await page.locator(".frame[data-jackpot]").count();
     await page.clock.runFor(jackpot ? bonusUnlock : flowerUnlock);
   }
   await expect(page.locator(".frame[data-reveal], .light-guide")).toHaveCount(
     0,
-    { timeout: 6500 },
+    { timeout: 9500 },
   );
   await expect(page.locator(".spinning")).toHaveCount(3);
 }

@@ -106,15 +106,15 @@ await test("公園は最終G、楽屋は二人の会話を経て入場。3曲は
     assert.equal(s.verdict?.kind, track === "duo" ? "high" : "cz");
   }
 });
-await test("3セッションはレバーから3段ロック、3区間×3演目は物語の先頭から結果待ちまで", () => {
+await test("通常・超・和楽器は次のレバーでフリーズ。3区間×3演目は物語の先頭から結果待ちまで", () => {
   for (const id of ["cz", "high", "extra"]) {
     const { s, debug } = queued(id);
     assert(startDebug(s, debug, miss));
-    assert.equal(s.spin?.lock, 3);
-    assert.equal(s.spin?.session?.actor, id === "high" ? "N" : "M");
+    assert.equal(s.spin?.nextFreeze, id === "cz" ? "green" : "red");
     assert.equal(s.high, id === "high");
     finish(s, debug);
     assert.equal(s.verdict?.kind, id === "extra" ? "upper" : "opening");
+    assert.equal(s.czFreeze, id === "cz" ? "green" : "red");
   }
   for (const [phase, balance] of [
     ["intro", 20],

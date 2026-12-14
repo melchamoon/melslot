@@ -105,16 +105,14 @@ test("後半の練習回数・目盛りを指定し、予約前と回転途中�
   for (const key of "123") await page.keyboard.press(key);
   expect((await read(page)).s.boost).toBe(18);
 });
-test("CZの5G目から指定した役・ロック・色・担当で開始し途中停止を復元", async ({
+test("CZの5G目から指定した役・次レバーのフリーズで開始し途中停止を復元", async ({
   page,
 }) => {
   await forceDetails(page, "high", {
     game: "5",
     role: "melon",
     result: "now",
-    lock: "3",
-    color: "red",
-    actor: "N",
+    freeze: "red",
   });
   await page.click("#lowerPanel");
   await page.keyboard.press("2");
@@ -125,9 +123,8 @@ test("CZの5G目から指定した役・ロック・色・担当で開始し途�
     high: true,
     spin: {
       role: "melon",
-      lock: 3,
+      nextFreeze: "red",
       stopped: [1],
-      session: { actor: "N", first: "red", reveal: "now" },
     },
   });
   await page.keyboard.press("3");

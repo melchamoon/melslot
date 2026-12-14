@@ -1,8 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { passage } from "../src/engine/normal.ts";
-import { prepareCZ, sessionDraw } from "../src/engine/session-cz.ts";
+import {
+  freezeColors,
+  freezeDraw,
+  freezeWins,
+  prepareCZ,
+  reviveRate,
+} from "../src/engine/session-cz.ts";
 import type { CZPreset } from "../src/engine/session-cz.ts";
 import type { Flag, GameState, Party } from "../src/engine/types.ts";
 import { storyBeat } from "../src/play-lines.ts";
@@ -33,59 +38,54 @@ const preset: CZPreset = {
   kind: "cz",
   game: 1,
   result: "auto",
-  lock: "auto",
-  actor: "auto",
-  color: "auto",
 };
 
-await test("通常・超・上位の役別当選率の境界と非入賞ベルの既存値を維持", () => {
+await test("通常・超・和楽器はハズレと小役でフリーズ率を分け、レア役は緑以上、最終Gのレア役は虹", () => {
   for (const [kind, role, rate] of [
-    ["cz", "replay", 0.004],
-    ["cz", "bell", 0.078],
-    ["cz", "miss", 0.076],
-    ["high", "replay", 0.156],
-    ["high", "bell", 0.156],
-    ["high", "miss", 0.161],
-    ["extra", "replay", 0.25],
-    ["extra", "bell", 0.047],
-    ["extra", "miss", 0.047],
+    ["cz", "miss", 0.3],
+    ["cz", "replay", 0.6],
+    ["cz", "bell", 0.6],
+    ["high", "miss", 0.8],
+    ["extra", "miss", 0.36],
+    ["extra", "replay", 0.5],
+    ["extra", "bell", 0.5],
   ] as const) {
-    const s = session(kind);
-    assert.equal(
-      passage(s, role, () => rate - 0.000001),
-      "pass",
-    );
-    assert.equal(
-      passage(s, role, () => rate),
-      "",
-    );
+    const rolls = [rate - 0.000001, 0, 0.99];
+    const hit = freezeDraw(session(kind), role, () => rolls.shift() ?? 0.99);
+    assert.deepEqual(hit, { event: "", color: "blue" });
+    const quiet = freezeDraw(session(kind), role, () => rate);
+    assert.deepEqual(quiet, { event: "", color: undefined });
   }
-  const six = session("cz");
-  six.setting = 6;
-  assert.equal(
-    passage(six, "miss", () => 0.077349),
-    "pass",
-  );
-  assert.equal(
-    passage(six, "miss", () => 0.07735),
-    "",
-  );
+  for (const role of ["replay", "bell"] as const)
+    assert.equal(freezeDraw(session("high"), role, noWin).color, "rainbow");
   for (const role of ["cherry", "melon", "chance"] as const) {
-    assert.equal(passage(session("high"), role, noWin), "pass");
-    for (const [kind, rate] of [
-      ["cz", 0.551],
-      ["extra", 0.5],
-    ] as const) {
+    for (const kind of ["cz", "high", "extra"] as const) {
+      assert.equal(freezeDraw(session(kind), role, () => 0).color, "green");
+      assert.equal(freezeDraw(session(kind), role, () => 0.5).color, "red");
       assert.equal(
-        passage(session(kind), role, () => rate - 0.000001),
-        "pass",
+        freezeDraw(session(kind), role, () => 0.875).color,
+        "rainbow",
       );
-      assert.equal(
-        passage(session(kind), role, () => rate),
-        "",
-      );
-      assert.equal(passage(session(kind, 1), role, noWin), "pass");
+      assert.deepEqual(freezeDraw(session(kind, 1), role, noWin), {
+        event: "pass",
+        color: "rainbow",
+      });
     }
+  }
+  for (const kind of ["cz", "extra"] as const)
+    assert.deepEqual(freezeDraw(session(kind), "strong", noWin), {
+      event: "pass",
+      color: "rainbow",
+    });
+  for (const color of freezeColors) {
+    const rate = freezeWins[color];
+    const win = (r: number) =>
+      freezeDraw(session("cz"), "miss", () => r, {
+        ...preset,
+        freeze: color,
+      }).event;
+    if (rate < 1) assert.equal(win(rate), "");
+    assert.equal(win(rate - 0.000001), "pass");
   }
 });
 
@@ -97,17 +97,26 @@ await test("上位の復活抽選は最終Gで通常抽選に落ちたときだ�
     ["extra", 1, 0.125, 2, false],
   ] as const) {
     let count = 0;
-    const outcome = sessionDraw(session(kind, left), "miss", () =>
+    // 0.9 skips the freeze. Only the revival draws a second time.
+    const outcome = freezeDraw(session(kind, left), "miss", () =>
       ++count === 1 ? 0.9 : roll,
     );
     assert.equal(count, calls);
     assert.equal(!!outcome.revive, success);
     assert.equal(outcome.event, success ? "pass" : "");
+    assert.equal(outcome.color, success ? "rainbow" : undefined);
   }
+  assert.equal(reviveRate, 0.125);
+  // A detailed session left on the natural draw still gets its revival.
+  const auto = freezeDraw(session("extra", 1), "miss", () => 0.01, {
+    ...preset,
+    freeze: "none",
+  });
+  assert.deepEqual(auto, { event: "pass", color: "rainbow", revive: true });
   const s = session("extra", 1);
   s.passed = true;
   assert.equal(
-    sessionDraw(s, "miss", () => assert.fail("既得当選の引き直し")).event,
+    freezeDraw(s, "miss", () => assert.fail("既得当選の引き直し")).event,
     "pass",
   );
 });
@@ -124,8 +133,8 @@ await test("全種類のCZで1G目から最終Gまで、当選したそのゲー
         assert.equal(s.verdict, null);
       }
       const first = play(s, "strong");
-      assert.equal(first.lock, 3);
-      assert.equal(first.session?.reveal, "now");
+      assert.equal(first.nextFreeze, "rainbow");
+      assert.equal(s.czFreeze, "rainbow");
       assert.equal(s.mode, kind === "extra" ? "rush" : "bonus");
       assert.equal(s.bonusType, kind === "extra" ? "" : "opening");
       assert.equal(s.left, kind === "extra" ? 50 : 100);
@@ -138,6 +147,8 @@ await test("全種類のCZで1G目から最終Gまで、当選したそのゲー
       assert(start(t, "bell", noWin));
       assert.equal(t.verdict, null);
       assert(t.spin);
+      assert.equal(t.spin.freeze, "rainbow");
+      assert.equal(t.czFreeze, "");
       assert.deepEqual(t.spin.verdict, s.verdict);
       assert.deepEqual(t.centers, kind === "extra" ? s.centers : [7, 7, 7]);
       for (const i of t.spin.nav ?? [2, 0, 1]) stop(t, i);
@@ -148,12 +159,12 @@ await test("全種類のCZで1G目から最終Gまで、当選したそのゲー
   }
 });
 
-await test("ロックなしでもスイカ成立時に即移行し、途中復元と取りこぼしは払い出しだけに影響", () => {
+await test("スイカの虹フリーズで即移行し、途中復元と取りこぼしは払い出しだけに影響", () => {
   const base = session("cz", 3);
-  const rolls = [0.2, 0.76, 0.8];
+  // 0.9 picks the rainbow among green, red and rainbow.
+  const rolls = [0.9, 0.76, 0.8];
   assert(start(base, "melon", () => rolls.shift() ?? 0.99));
   assert.equal(base.spin!.event, "pass");
-  assert.equal(base.spin!.lock, undefined);
   const won = reload(base);
   finish(won);
   assert.equal(won.pay, 5);
@@ -173,7 +184,7 @@ await test("ロックなしでもスイカ成立時に即移行し、途中復�
   }
 });
 
-await test("対象外の役は静か。白青、青緑の期待演出は外れ得る。2G続けて同じ奏者も保存", () => {
+await test("フリーズしない外れは次のレバーも静かで、役別の会話も重ねない", () => {
   for (const [kind, role] of [
     ["extra", "bell"],
     ["cz", "replay"],
@@ -183,50 +194,67 @@ await test("対象外の役は静か。白青、青緑の期待演出は外れ�
     const values = [0.99];
     assert(start(s, role, () => values.shift() ?? 0));
     assert.equal(s.spin!.event, "");
-    assert.equal(s.spin!.lock, undefined);
+    assert.equal(s.spin!.nextFreeze, undefined);
     assert.equal(storyBeat(s), undefined);
-  }
-  const s = session("cz");
-  prepareCZ(s, {
-    ...preset,
-    result: "miss",
-    lock: 2,
-    color: "blue",
-    actor: "M",
-  });
-  const miss = play(s, "bell");
-  assert.equal(miss.session?.second, "blue");
-  assert.equal(miss.session?.echo, false);
-  const next = reload(s);
-  assert(start(next, "strong", () => 0.5));
-  assert.equal(next.spin!.session?.actor, "M");
-  assert.equal(next.spin!.session?.echo, true);
-  assert.deepEqual(reload(next).spin, next.spin);
-  finish(next);
-  assert.equal(next.bonusType, "opening");
-  assert.equal(next.left, 100);
-  for (const r of [0, 0.9]) {
-    const failed = session("cz", 1);
-    const rolls = [0.9, 0.1];
-    assert(start(failed, "bell", () => rolls.shift() ?? r));
-    assert.equal(failed.spin!.lock, 2);
-    assert.equal(failed.spin!.session?.first, r ? "blue" : "white");
-    assert.equal(failed.spin!.session?.second, r ? "green" : "blue");
   }
 });
 
-await test("ローカル指定は次のレバーだけ。保存した復活演出を破損させたら拒否する", () => {
+await test("小役のフリーズは次のレバーで再生し、BET・再読込を挟んでもその1回だけ", () => {
+  const s = session("cz");
+  prepareCZ(s, { ...preset, result: "miss", freeze: "red" });
+  const miss = play(s, "bell");
+  assert.equal(miss.event, "");
+  assert.equal(miss.nextFreeze, "red");
+  assert.equal(miss.freeze, undefined);
+  assert.equal(miss.revive, undefined);
+  const held = reload(s);
+  assert.equal(held.czFreeze, "red");
+  // This lever shows the red freeze. Its own strong role waits for the next.
+  assert(start(held, "strong", () => 0.5));
+  assert.equal(held.spin!.freeze, "red");
+  assert.equal(held.spin!.nextFreeze, "rainbow");
+  assert.equal(held.czFreeze, "");
+  assert.deepEqual(reload(held).spin, held.spin);
+  finish(held);
+  assert.equal(held.bonusType, "opening");
+  assert.equal(held.czFreeze, "rainbow");
+  const broken = JSON.parse(writeTransfer(snapshot(held))).data;
+  broken.s.czFreeze = "white";
+  assert.equal(readTransfer(malformed(broken)).s.czFreeze, "");
+  assert(start(held, "miss", noWin));
+  assert.equal(held.spin!.freeze, "rainbow");
+  assert.equal(held.spin!.nextFreeze, undefined);
+  const spun = JSON.parse(writeTransfer(snapshot(held))).data;
+  spun.s.spin.freeze = "white";
+  assert.throws(() => readTransfer(malformed(spun)), /invalid spin/);
+});
+
+await test("最終Gの外れフリーズは失敗の告知と同じレバーで再生する", () => {
+  const s = session("cz", 1);
+  prepareCZ(s, {
+    ...preset,
+    game: 8,
+    result: "miss",
+    freeze: "green",
+  });
+  play(s, "cherry");
+  assert.equal(s.mode, "normal");
+  assert.deepEqual(s.verdict, { won: false, kind: "cz" });
+  assert.equal(s.czFreeze, "green");
+  assert(start(s, "miss", noWin));
+  assert.equal(s.spin!.freeze, "green");
+  assert.deepEqual(s.spin!.verdict, { won: false, kind: "cz" });
+});
+
+await test("ローカル指定は次のレバーだけ。保存した復活を破損させたら拒否し、旧版のENCOREは引き継ぐ", () => {
   const s = initial();
   prepareCZ(s, { ...preset, result: "revive" });
   assert(start(s, "miss", noWin));
   assert.equal(s.mode, "extra");
   assert.equal(s.left, 1);
-  assert.equal(s.spin!.session?.reveal, "revive");
-  assert.equal(s.spin!.lock, 3);
+  assert.equal(s.spin!.revive, true);
+  assert.equal(s.spin!.nextFreeze, "rainbow");
   const broken = JSON.parse(writeTransfer(snapshot(s))).data;
-  broken.s.spin.session.first = "rainbow";
-  assert.throws(() => readTransfer(malformed(broken)));
-  broken.s.spin.session.first = "blue";
   broken.s.left = 2;
   assert.throws(
     () => readTransfer(malformed(broken)),
@@ -236,22 +264,37 @@ await test("ローカル指定は次のレバーだけ。保存した復活演�
   broken.s.czAnnounced = true;
   assert.throws(() => readTransfer(malformed(broken)), /invalid session award/);
   broken.s.czAnnounced = false;
-  broken.s.spin.session.reveal = "none";
+  broken.s.spin.revive = "yes";
   assert.throws(() => readTransfer(malformed(broken)), /invalid spin/);
+  broken.s.spin.revive = true;
+  broken.s.spin.event = "";
+  assert.throws(() => readTransfer(malformed(broken)), /invalid spin/);
+  // A save from the stop-lock version keeps its revival, not the lock.
+  const legacy = JSON.parse(writeTransfer(snapshot(s))).data;
+  delete legacy.s.spin.revive;
+  legacy.s.spin.lock = 3;
+  legacy.s.spin.session = { reveal: "revive", actor: "M", echo: false };
+  legacy.s.czActor = "N";
+  const old = readTransfer(malformed(legacy)).s;
+  assert.equal(old.spin!.revive, true);
+  assert(!("lock" in old.spin!) && !("session" in old.spin!));
+  assert(!("czActor" in old));
   const saved = reload(s);
   finish(saved);
   assert.equal(saved.mode, "rush");
   assert.equal(saved.upper, true);
   assert.match(saved.message, /復活/);
+  assert.equal(saved.czFreeze, "rainbow");
   const next = play(saved, "miss");
-  assert.equal(next.lock, undefined);
+  assert.equal(next.freeze, "rainbow");
   assert.equal(saved.left, 49);
   assert.equal(saved.top, 1);
 });
 
 await test("上位CZの成功から特化ゾーンに昇格しても当該Gの小役を上書きしない", () => {
   const s = session("extra", 1);
-  const rolls = [0.2, 0, 0.01];
+  // 0.2 draws the bell, 0 freezes it and 0.99 picks the rainbow.
+  const rolls = [0.2, 0, 0.99, 0.01];
   assert(start(s, "", () => rolls.shift() ?? 0.9));
   assert.equal(s.spin!.role, "bell");
   assert.equal(s.spin!.event, "legend");

@@ -42,19 +42,17 @@ function song(flag: Flag, track: keyof typeof challenges): Highlight {
 function freeze(flag: Party): Highlight {
   return {
     id: flag,
-    label: flags[flag] + "・3段ロック",
+    label: flags[flag] + "・レバーフリーズ",
     image: flag === "extra" ? "assets/wagakki" : "assets/session",
     flag,
     details: {
       game: "4",
       result: "now",
       role: "miss",
-      lock: "3",
-      color: flag === "high" ? "green" : "blue",
-      actor: flag === "high" ? "N" : "M",
+      freeze: flag === "cz" ? "green" : "red",
     },
     guide:
-      "次のレバーでLOCK 1。1本ずつ止めてFREEZEまで進み、次のレバーで成功を確認。",
+      "1G遊ぶと次のレバーでリールロックとフリーズ。色の光が消えたあと成功を確認。",
   };
 }
 
@@ -214,7 +212,7 @@ export function unavailable(s: GameState, flag: Flag) {
     s.moviesMode === "off" &&
     (flag === "cz" || flag === "high" || flag === "extra")
   )
-    return "ロックを見るには「演出動画」を「すべて再生」にしてください。";
+    return "フリーズを見るには「演出動画」を「すべて再生」にしてください。";
   if (flag === "boost" && (s.mode !== "normal" || s.cue))
     return "会話の1G目から見るには通常時に予約してください。";
   if ((flag === "park" || flag === "boost") && s.subtitles === "off")

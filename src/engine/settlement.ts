@@ -31,7 +31,6 @@ function announce(s: GameState, clip: Clip, label: string) {
 }
 function leaveCZ(s: GameState) {
   s.passed = s.czAnnounced = false;
-  s.czActor = "";
 }
 function upperAward(s: GameState, drive = false, revive = false) {
   leaveCZ(s);
@@ -315,14 +314,13 @@ export function settle(s: GameState, spin: Spin) {
   switch (s.mode) {
     case "extra":
     case "cz":
-      s.czActor = spin.session?.actor ?? "";
       if (
         s.passed ||
         event === "pass" ||
         (s.mode === "cz" && s.since >= (s.ceiling ?? 850))
       ) {
         if (s.mode === "cz") return beginAT(s, track, s.returning);
-        return upperAward(s, false, spin.session?.reveal === "revive");
+        return upperAward(s, false, !!spin.revive);
       }
       if (--s.left > 0) return;
       if (s.mode === "extra") return finishAT(s);

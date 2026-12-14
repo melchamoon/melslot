@@ -1,16 +1,13 @@
 import { debugBuild } from "../build.ts";
 import { sessionOrigin } from "./session-origin.ts";
-import { passage } from "./normal.ts";
 import { openLive } from "./results.ts";
 import { clearZone } from "./zone.ts";
 import type {
   GameState,
-  LockColor,
   Party,
   Random,
+  FreezeColor,
   Role,
-  SessionActor,
-  SessionCut,
   Spin,
 } from "./types.ts";
 
@@ -18,9 +15,8 @@ export interface CZPreset {
   kind: Party;
   game: number;
   result: "auto" | "miss" | "now" | "revive";
-  lock: "auto" | 0 | 1 | 2 | 3;
-  color: "auto" | LockColor;
-  actor: "auto" | SessionActor;
+  // The color plays on the next lever.
+  freeze?: "auto" | "none" | FreezeColor;
 }
 
 // The request is local to this game instance. Only the resolved spin is saved.
@@ -69,92 +65,87 @@ function atCeiling(s: GameState) {
   return s.mode === "cz" && s.since + 1 >= (s.ceiling ?? 850);
 }
 
-export function sessionDraw(
+export const freezeColors = [
+  "blue",
+  "yellow",
+  "green",
+  "red",
+  "rainbow",
+] as const satisfies readonly FreezeColor[];
+export const freezeWins: Record<FreezeColor, number> = {
+  blue: 0.05,
+  yellow: 0.15,
+  green: 0.25,
+  red: 0.5,
+  rainbow: 1,
+};
+// Without a rare role. Rare roles move the overall mix to 35/25/20/15/5.
+const plainColors = {
+  cz: [0.4, 0.28, 0.165, 0.125, 0.03],
+  high: [0.37, 0.265, 0.18, 0.14, 0.045],
+  extra: [0.39, 0.28, 0.17, 0.125, 0.035],
+} as const;
+const rareColors = [0, 0, 0.5, 0.375, 0.125] as const;
+// The chance of a freeze on the next lever. Rare roles always freeze.
+// Wagakki keeps its earlier total of about 69% including the revival.
+export const freezeRates = {
+  cz: { miss: 0.3, small: 0.6 },
+  high: { miss: 0.8, small: 1 },
+  extra: { miss: 0.36, small: 0.5 },
+} as const;
+// A lost last game of wagakki can still come back with a rainbow.
+export const reviveRate = 0.125;
+function pickColor(weights: readonly number[], r: number): FreezeColor {
+  for (const [i, weight] of weights.entries())
+    if ((r -= weight) < 0) return freezeColors[i];
+  return "rainbow";
+}
+function plainFreeze(s: GameState, role: Role, rng: Random) {
+  const table = s.mode === "extra" ? "extra" : s.high ? "high" : "cz";
+  const rate = freezeRates[table][role === "miss" ? "miss" : "small"];
+  return rng() < rate ? pickColor(plainColors[table], rng()) : undefined;
+}
+
+// The role drawn on this lever decides the freeze of the next lever.
+// That freeze reveals this game's result. The current freeze is unrelated.
+export function freezeDraw(
   s: GameState,
   role: Role,
   rng: Random,
   preset?: CZPreset,
-): { event: "pass" | ""; revive?: boolean } {
-  if (s.passed || atCeiling(s)) return { event: "pass" };
-  const result = preset?.result;
-  if (result === "revive") return { event: "pass", revive: true };
-  if (result === "now" || preset?.lock === 3) return { event: "pass" };
-  if (result === "miss") return { event: "" };
-  const event = passage(s, role, rng);
-  if (!event && s.mode === "extra" && s.left === 1 && rng() < 0.125)
-    return { event: "pass", revive: true };
-  return { event };
-}
-
-function firstColor(freeze: boolean, r: number): LockColor {
-  if (!freeze) return r < 0.79 ? "white" : "blue";
-  return r < 0.32 ? "white" : r < 0.72 ? "blue" : r < 0.9 ? "green" : "red";
-}
-function secondColor(freeze: boolean, r: number): LockColor {
-  if (!freeze) return r < 0.7 ? "blue" : "green";
-  return r < 0.22 ? "blue" : r < 0.47 ? "green" : r < 0.6 ? "white" : "red";
-}
-function actorFor(previous: SessionActor | "", freeze: boolean, rng: Random) {
-  if (!previous) return rng() < 0.5 ? "M" : "N";
-  if (rng() < (freeze ? 0.75 : 0.08)) return previous;
-  return previous === "M" ? "N" : "M";
-}
-
-function buildUp(s: GameState, spin: Spin, rng: Random): 0 | 1 | 2 {
-  if (s.left === 1) return rng() < 0.4 ? 2 : 1;
-  if (s.passed || spin.common) return 0;
-  const { role } = spin;
-  const weak = role === "cherry" || role === "melon" || role === "chance";
-  const active =
-    s.mode === "extra"
-      ? role === "replay"
-      : role === "bell" || (s.high && role === "replay");
-  if (!weak && !active) return 0;
-  const roll = rng();
-  if (weak) return roll < 0.23 ? 2 : roll < 0.68 ? 1 : 0;
-  return roll < 0.05 ? 2 : roll < 0.24 ? 1 : 0;
-}
-
-// Decide the whole cut once on lever ON. Stops only advance this sequence.
-export function sessionEffect(
-  s: GameState,
-  spin: Spin,
-  rng: Random,
-  revive: boolean,
-  preset?: CZPreset,
-) {
-  if (s.czAnnounced || !["pass", "", "legend", "at"].includes(spin.event))
-    return;
-  const strong = spin.role === "strong" || spin.role === "middleCherry";
+): { event: "pass" | ""; color?: FreezeColor; revive?: boolean } {
   const last = s.left === 1 || atCeiling(s);
-  if (s.passed && !strong && !last) return;
-  const win = !!spin.event;
-  const freezeOnWin =
-    win &&
-    (last ||
-      strong ||
-      preset?.result === "now" ||
-      preset?.lock === 3 ||
-      rng() < 0.56);
-  // A short lock can win too. Every award is revealed on this third stop.
-  const reveal = revive ? "revive" : win ? "now" : "none";
-  const depth =
-    preset && preset.lock !== "auto"
-      ? preset.lock
-      : freezeOnWin
-        ? 3
-        : buildUp(s, spin, rng);
-  if (!depth && reveal === "none") return;
-  const cut: SessionCut = { reveal };
-  spin.session = cut;
-  if (!depth) return;
-  spin.lock = depth;
-  const freeze = depth === 3;
-  const actor = preset?.actor;
-  cut.actor =
-    actor && actor !== "auto" ? actor : actorFor(s.czActor, freeze, rng);
-  cut.echo = cut.actor === s.czActor;
-  const color = preset?.color === "auto" ? undefined : preset?.color;
-  cut.first = color ?? firstColor(freeze && !revive, rng());
-  if (depth >= 2) cut.second = color ?? secondColor(freeze && !revive, rng());
+  if (s.passed || atCeiling(s)) return { event: "pass", color: "rainbow" };
+  const result = preset?.result;
+  if (result === "revive")
+    return { event: "pass", color: "rainbow", revive: true };
+  const weak = role === "cherry" || role === "melon" || role === "chance";
+  const fixed = preset?.freeze;
+  let color: FreezeColor | undefined;
+  if (fixed && fixed !== "auto") color = fixed === "none" ? undefined : fixed;
+  else if (role === "strong" || role === "middleCherry" || (weak && last))
+    color = "rainbow";
+  else if (weak) color = pickColor(rareColors, rng());
+  else color = plainFreeze(s, role, rng);
+  // A forced miss never picks the rainbow on its own. Only a chosen one wins.
+  if (result === "miss" && color === "rainbow" && fixed !== "rainbow")
+    color = "red";
+  const won =
+    color === "rainbow" ||
+    (result === "now"
+      ? true
+      : result === "miss"
+        ? false
+        : !!color && rng() < freezeWins[color]);
+  if (
+    !won &&
+    (!result || result === "auto") &&
+    s.mode === "extra" &&
+    s.left === 1 &&
+    rng() < reviveRate
+  )
+    return { event: "pass", color: "rainbow", revive: true };
+  // A forced success without a freeze still needs a cue on the next lever.
+  if (won && !color) color = "rainbow";
+  return { event: won ? "pass" : "", color };
 }

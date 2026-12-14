@@ -237,9 +237,6 @@ await test("直接指定のCZはボーナスに割り込む前までを終了枚
   prepareCZ(s, {
     kind: "cz",
     game: 4,
-    actor: "M",
-    lock: 1,
-    color: "red",
     result: "miss",
   });
   assert(start(s, "bell", () => 0.9));

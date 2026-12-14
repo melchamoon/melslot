@@ -11,7 +11,6 @@ function zone(s: GameState) {
     high: s.high,
     passed: s.passed,
     czAnnounced: s.czAnnounced,
-    czActor: s.czActor,
     upperTicket: s.upperTicket,
     upper: s.upper,
     phase: s.phase,

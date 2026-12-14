@@ -13,13 +13,7 @@ export async function proof(
   if (!spec?.[steps]) return;
   const [kind, beat] = spec[steps].split(":");
   const selector =
-    kind === "lock"
-      ? '#lock[data-shot="' +
-        beat +
-        '"] .session-camera[data-step="' +
-        (steps + 1) +
-        '"]'
-      : '#cueShot[data-kind="' + kind + '"][data-beat="' + beat + '"] img';
+    '#cueShot[data-kind="' + kind + '"][data-beat="' + beat + '"] img';
   const el = page.locator(selector);
   await el.waitFor({ state: "visible", timeout: 1800 });
   const report = await el.evaluate((node: HTMLImageElement) => {
@@ -33,13 +27,11 @@ export async function proof(
       size: [shot.width, shot.height],
       natural: node.naturalWidth,
       fit: shot.bottom >= bounds.top && shot.top <= bounds.bottom,
-      stage: node.closest<HTMLElement>("#lock")?.dataset.stage,
       open: !!document.querySelector("dialog[open],main[inert]"),
     };
   });
   assert(report.fit && !report.open);
-  if (kind !== "lock") assert(report.natural > 800 && report.text);
-  else assert.equal(Number(report.stage), steps + 1);
+  assert(report.natural > 800 && report.text);
   log.push({ kind, beat, steps, ...report });
 }
 

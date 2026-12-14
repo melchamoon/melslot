@@ -201,47 +201,6 @@ for (const tone of ["red", "special"] as const) {
   );
 }
 
-for (const color of ["blue", "red"] as const) {
-  test(
-    "セッションの" +
-      color +
-      "。赤のソロと応答は各1回。最終のFREEZEには足さない",
-    async ({ page }) => {
-      await open(page, initial());
-      await forceDetails(page, "cz", {
-        result: "now",
-        game: "4",
-        lock: "3",
-        actor: "M",
-        color,
-      });
-      await lever(page);
-      const lock = page.locator("#lock[data-take]");
-      for (const [position, shot] of ["solo", "reply", "together"].entries()) {
-        await expect(lock).toHaveAttribute("data-shot", shot);
-        await expect(lock).toHaveAttribute(
-          "data-lock-color",
-          position === 2 ? "red" : color,
-        );
-        const n = color === "red" ? Math.min(2, position + 1) : 0;
-        await marks(page, n);
-        if (position === 1 && color === "red") {
-          await restore(page);
-          await expect(page.locator("#lock[data-take]")).toHaveCount(0);
-        }
-        await page.keyboard.press(String(position + 1));
-        if (position === 1 && color === "red") {
-          await expect(lock).toHaveAttribute("data-shot", "together");
-          await marks(page, 0);
-          await page.keyboard.press("3");
-          break;
-        }
-      }
-      await marks(page, 0);
-    },
-  );
-}
-
 async function practice(page: Page, game: number) {
   const s = initial();
   expect(start(s, "practice8", () => 0.98)).toBe(true);

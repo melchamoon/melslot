@@ -15,7 +15,6 @@ export function autoPause(
 }
 
 type Pace = {
-  lock: boolean;
   movie: boolean;
   recap: boolean;
 };
@@ -49,10 +48,10 @@ export class AutoPlay {
 
   // Only automatic play schedules a gap between actions.
   delay(s: GameState, speed: number, pace: Pace, now = Date.now()) {
-    const { lock, movie, recap } = pace;
+    const { movie, recap } = pace;
     if (!this.running || s.spin || movie) this.nextAt = 0;
     if (!this.running || movie) return undefined;
-    if (s.spin) return (lock ? 395 : 180) / speed;
+    if (s.spin) return 180 / speed;
     if (!this.nextAt) {
       const interval = recap ? 1450 : 320;
       this.nextAt = now + interval / speed;

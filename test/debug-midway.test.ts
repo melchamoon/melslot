@@ -38,7 +38,7 @@ await test("ST中にセッションを予約すると、確定した停止でセ
   const s = initial();
   play(s, "at", { phase: "main", left: "30" });
   assert(s.live);
-  play(s, "cz", { result: "miss", game: "1", lock: "0" });
+  play(s, "cz", { result: "miss", game: "1", freeze: "none" });
   assert.equal(s.mode, "cz");
   assert.equal(s.cz, 1);
   assert.equal(s.meters[s.setting]?.cz, 1);

@@ -22,7 +22,10 @@ import {
   liveResult,
   duoPosition,
 } from "./detail-proof.ts";
-import { reelFlashDuration } from "../../../src/guide-timing.ts";
+import {
+  freezeDuration,
+  reelFlashDuration,
+} from "../../../src/guide-timing.ts";
 import { flowerTime, readGuide } from "./observe.ts";
 import type { Action, Controls, Chapter, Options } from "./plan.ts";
 import type { Take } from "./take.ts";
@@ -77,7 +80,28 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     );
     const hit = (sound: string, time: number, cap?: number) =>
       effects.push({ key: sound, time, cap });
-    if (keyAudio) hit(keyAudio, lever);
+    // A session freeze holds the reels first. The result and its accent wait.
+    const frozen = active.moviesMode !== "off" ? active.spin.freeze : undefined;
+    const reveal = frozen ? lever + freezeDuration / 1000 : lever;
+    if (keyAudio) hit(keyAudio, reveal);
+    if (frozen) {
+      await page.waitForSelector('.frame[data-reveal="freeze"]', {
+        timeout: 1000,
+      });
+      assert.equal(
+        await page.locator(".light-guide").getAttribute("data-tone"),
+        frozen,
+      );
+      hit("freeze", lever);
+      evidence.push({ kind: "freeze", color: frozen, time: lever });
+      await page.waitForFunction(
+        () =>
+          document.querySelector<HTMLElement>(".frame")?.dataset.reveal !==
+          "freeze",
+        null,
+        { timeout: freezeDuration + 1500 },
+      );
+    }
     const gain = blueGains(previous, effects, evidence);
     gain(active, 1, lever);
     if (launch) {
@@ -132,7 +156,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       const tone = entrance ? "silver" : key === "session" ? "cyan" : "rainbow";
       state.criticalFrom = lever;
       state.criticalUntil =
-        lever + flowerTime(tone) + reelFlashDuration / 1000 + 0.28;
+        reveal + flowerTime(tone) + reelFlashDuration / 1000 + 0.28;
       assert.equal(
         await page.locator(".light-guide").getAttribute("data-tone"),
         tone,
@@ -145,14 +169,18 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       );
       const light = await readGuide(
         page,
-        lever,
+        reveal,
         tone,
         guides.length,
         sampleTimes,
       );
       guides.push(light);
       if (tone !== "rainbow")
-        hit("reveal", lever, entrance ? light.release - light.time : undefined);
+        hit(
+          "reveal",
+          reveal,
+          entrance ? light.release - light.time : undefined,
+        );
       if (entrance) {
         await page.waitForSelector("#stStory:not([hidden])");
         assert.equal(
@@ -245,7 +273,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       const change = changes(!!opening)[key];
       assert.ok(change, key);
       if (key !== "legend")
-        mark(...change, key === "session" ? guides.at(-1)!.end : lever);
+        mark(...change, key === "session" ? guides.at(-1)!.end : reveal);
       assert.equal(
         await page.locator("#awardArt").getAttribute("data-award-clip"),
         key,
@@ -352,8 +380,6 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
           note: plan && cutSounds[plan.cut],
         };
       }
-      if (i === 1 && spin.lock === 3 && spin.session?.reveal !== "revive")
-        hit("freeze", settled);
       if (i < 2) {
         if (active.amount) gain(await snapshot(), i + 2, settled);
         await proof(page, opts.proof, i + 1, evidence);

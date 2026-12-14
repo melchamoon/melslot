@@ -35,7 +35,7 @@ async function win(page: Page) {
     result: "now",
     role: "miss",
     game: "4",
-    lock: "0",
+    freeze: "none",
   });
   await lever(page);
   await halt(page);
@@ -49,9 +49,15 @@ test("和楽器成功で襖・金箔・二段の見出し。停止と復元で�
 }) => {
   await win(page);
   const card = page.locator('#awardArt[data-kind="upper"]');
-  const phase = await page.locator("#lowerPanel").evaluate((button) => {
-    if (!(button instanceof HTMLButtonElement)) throw Error("Lower panel");
-    button.click();
+  // The win is revealed by a rainbow freeze before the upper live opens.
+  await page.click("#lowerPanel");
+  await expect(page.locator(".frame")).toHaveAttribute("data-glow", "rainbow");
+  await expect(page.locator(".wagakki-fanfare")).toHaveCount(0);
+  await page.locator(".wagakki-fanfare").waitFor({
+    state: "attached",
+    timeout: 9000,
+  });
+  const phase = await page.evaluate(() => {
     const layer = document.querySelector(".wagakki-fanfare");
     const css = (part: string) =>
       getComputedStyle(document.querySelector("#awardArt " + part)!);

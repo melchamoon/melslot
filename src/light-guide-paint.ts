@@ -14,6 +14,10 @@ type Brush = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 const palette = {
   silver: ["#8faed8", "#e5f3ff", "#fff", "#b5d4f8", "#fff", "#98b9f1"],
   cyan: ["#087fff", "#3dfaff", "#efffff", "#32dfff", "#008fff", "#80fffc"],
+  blue: ["#1f3dff", "#5b8cff", "#eef3ff", "#4f73ff", "#1a33e0", "#8fb0ff"],
+  yellow: ["#ffb400", "#ffe14a", "#fffbe6", "#ffd22e", "#f29d00", "#fff08a"],
+  green: ["#00b84a", "#4dff8a", "#efffef", "#2fe874", "#009c3c", "#9dffbe"],
+  red: ["#ff1238", "#ff6a5c", "#fff0ee", "#ff3d4f", "#d6001f", "#ff9a8c"],
   rainbow: [
     "#fc0a53",
     "#ff8a00",

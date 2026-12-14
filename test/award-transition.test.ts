@@ -41,9 +41,6 @@ await test("上位CZの成功・復活・V保証は上位ライブの告知だ�
     kind: "extra",
     game: 9,
     result: "now",
-    lock: 1,
-    actor: "N",
-    color: "blue",
   });
   assert.equal(round(s, "replay")?.kind, "upper");
   assert.equal(s.mode, "rush");
@@ -148,8 +145,7 @@ await test("旧版の天井到達ゲームを第2停止から復元してもプ�
   };
   assert(start(old, "miss", () => 0.99));
   old.spin!.event = "";
-  delete old.spin!.session;
-  delete old.spin!.lock;
+  delete old.spin!.nextFreeze;
   assert(stop(old, 0));
   assert(stop(old, 1));
   const s = restore(old);

@@ -102,10 +102,9 @@ export function storyBeat(s: GameState): keyof typeof scenes | undefined {
       break;
     case "cz":
       if (s.passed) return undefined;
+      // Red lines promise the rainbow freeze. A weak role only promises green.
       if (special)
-        return s.high || s.left === 1 || role === "strong"
-          ? "break"
-          : "session";
+        return s.left === 1 || role === "strong" ? "break" : "session";
       if ((role === "bell" && !spin.common) || (s.high && role === "replay"))
         return s.high ? "unison" : "session";
       break;
@@ -173,13 +172,7 @@ for (const [i, practice] of practiceLines.entries())
 
 export function closingReply(s: GameState): GameState["reply"] {
   const spin = s.spin;
-  if (
-    spin?.stopped.length !== 2 ||
-    (spin.lock === 3 && s.moviesMode !== "off") ||
-    playingResult(s) ||
-    s.judge ||
-    s.amount
-  )
+  if (spin?.stopped.length !== 2 || playingResult(s) || s.judge || s.amount)
     return undefined;
   const { text, speaker, strong } = playLine(s);
   if (!speaker || speakers.get(text) !== speaker) return undefined;
@@ -196,6 +189,8 @@ export function keepReply(s: GameState, reply: GameState["reply"]) {
     !speakers.has(reply.text) ||
     typeof reply.strong !== "boolean" ||
     s.verdict ||
+    // A pending freeze hides the result like a held verdict does.
+    s.czFreeze ||
     playingResult(s) ||
     s.bonusResult ||
     s.judge ||
@@ -258,12 +253,10 @@ function currentLine(s: GameState): Line {
   const scene = storyBeat(s);
   if (scene) {
     const variations: readonly Exchange[] = scenes[scene];
-    const actor = spin.session?.actor;
     const index =
       s.games +
       (s.mode === "rush" ? Number(s.track === "guitar") : s.since % 3);
     const [speaker, opening, reply, pickup] =
-      (actor && variations.find(([who]) => who === actor)) ||
       variations[index % variations.length];
     const red =
       s.mode === "rush"
