@@ -319,8 +319,7 @@ for (const [flag, selector] of [
       await page.click("#lowerPanel");
       await ensureClear(role !== "bell");
     }
-    if (flag === "blue")
-      await expect(page.locator("#accel")).toHaveText("ギフト");
+    if (flag === "blue") await expect(page.locator("#accel")).toBeEmpty();
   });
 }
 

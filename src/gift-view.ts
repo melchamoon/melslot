@@ -28,7 +28,7 @@ const marks = Array.from({ length: 10 }, (_, i) => {
 function displayTrack(s: GameState) {
   const speed = $("accel");
   speed.dataset.level = String(s.accel);
-  speed.textContent = ["ギフト", "加速", "超加速"][s.accel];
+  speed.textContent = ["", "加速", "超加速"][s.accel];
   const earned = Math.min(10, Math.floor(s.points / 100));
   const cleared = earned - s.boxes.length;
   for (const [i, mark] of marks.entries()) {
