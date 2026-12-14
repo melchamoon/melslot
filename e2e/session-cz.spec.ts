@@ -2,9 +2,10 @@ import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { enterBonus } from "./bonus-entry.ts";
-import { test, expect } from "./fixtures.ts";
+import { createSave, test, expect } from "./fixtures.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { finishReveal } from "./award-controls.ts";
+import { listenForBuffers, screenPrint } from "./screen-print.ts";
 
 const guide = ".lcd > .light-guide";
 function read(page: Page): Promise<GameState> {
@@ -124,24 +125,26 @@ for (const [kind, game, line] of [
     kind +
       "の" +
       game +
-      "Gの当たりと外れは同じ色のフリーズが終わるまで同じ問いかけと見た目",
-    async ({ page }) => {
-      const seen: unknown[] = [];
-      // Read without waiting. An element missing in one case is a difference.
-      const look = () =>
-        page.evaluate(() => {
-          const text = (q: string) => document.querySelector(q)?.textContent;
-          const air = document.querySelector(".session-air");
-          return {
-            stage: text("#stage"),
-            count: text("#count"),
-            air: air ? air.getAttribute("data-finale") : "none",
-            music: document.querySelector("main")?.dataset.music,
-            lyric: text(".lyric"),
-            lamp: !!document.querySelector("#signalLamp:not([hidden])"),
-          };
-        });
+      "Gの当たりと外れは同じ色のフリーズが終わるまで画面も音も同じ",
+    async ({ page }, info) => {
+      await page.addInitScript(listenForBuffers);
+      const now = Date.now();
+      await page.clock.install({ time: now });
+      await page.clock.pauseAt(now + 60000);
+      await page.reload();
+      const frame = page.locator(".frame");
+      const prints: Record<string, Awaited<ReturnType<typeof screenPrint>>>[] =
+        [];
       for (const result of ["miss", "now"]) {
+        // The debug entry counts the session on the compared game, which
+        // real play never does. A read story keeps that out of the menu.
+        await createSave(page);
+        await page.evaluate(() => {
+          const save = JSON.parse(localStorage.getItem("melslot.v2")!);
+          save.s.read = 8;
+          localStorage.setItem("melslot.v2", JSON.stringify(save));
+        });
+        await page.reload();
         await forceDetails(page, kind, {
           result,
           game,
@@ -150,39 +153,39 @@ for (const [kind, game, line] of [
         });
         await page.click("#lowerPanel");
         await press(page);
-        const question = page.locator("#suspense");
-        await expect(question).toHaveText(line);
-        seen.push({
-          question: await question.textContent(),
-          ...(await look()),
-        });
+        await expect(page.locator("#suspense")).toHaveText(line);
+        const third = await screenPrint(page);
         await page.click("#lowerPanel");
-        const frame = page.locator(".frame");
         await expect(frame).toHaveAttribute("data-reveal", "freeze");
-        seen.push({
-          glow: await frame.getAttribute("data-glow"),
-          glass: await page.locator(guide).count(),
-          art: await page.locator("#awardArt").isVisible(),
-          failure: await page.locator("#failure").count(),
-          strikes: await page.locator("[data-wagakki]").count(),
-          fanfare: await page.locator(".wagakki-fanfare,#encoreStart").count(),
-          ...(await look()),
-        });
-        await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
-          timeout: 12000,
-        });
+        const onset = await screenPrint(page);
+        await page.clock.runFor(1300);
+        const middle = await screenPrint(page);
+        // The freeze thaws 2700 ms after the lever.
+        await page.clock.runFor(1399);
+        await expect(frame).toHaveAttribute("data-reveal", "freeze");
+        const last = await screenPrint(page);
+        prints.push({ third, onset, middle, last });
+        await page.clock.runFor(12000);
+        await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
         await expect(page.locator(".spinning")).toHaveCount(3);
         // After the freeze the air shows the result: a middle miss cools down
         // and a finished session leaves.
         const middleMiss = result === "miss" && game === "3";
-        const after = await look();
-        expect(after.air).toBe(middleMiss ? null : "none");
+        const air = page.locator(".session-air");
+        if (middleMiss) await expect(air).not.toHaveAttribute("data-finale");
+        else await expect(air).toHaveCount(0);
         await press(page);
         await page.evaluate(() => localStorage.clear());
         await page.reload();
       }
-      expect(seen[2], "第3停止").toEqual(seen[0]);
-      expect(seen[3], "フリーズ中").toEqual(seen[1]);
+      const [miss, won] = prints;
+      for (const moment of ["third", "onset", "middle", "last"]) {
+        expect(won[moment].seen, moment).toEqual(miss[moment].seen);
+        // WebKit and Firefox may decode a sample late under load and play it
+        // in a later print or not at all. Chrome is the reference ear.
+        if (info.project.name === "chrome")
+          expect(won[moment].heard, moment).toEqual(miss[moment].heard);
+      }
     },
   );
 }

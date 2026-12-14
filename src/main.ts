@@ -215,7 +215,7 @@ function update() {
   $("filmLine").hidden = s.subtitles === "off";
   const speed = debug?.speed() ?? 1;
   cabinetReadout(view, s, reveal.turning);
-  showSuspense(s, reveal.active, automatic());
+  showSuspense(s, reveal.active, automatic(), reveal.freezing);
   setScene(view, reveal.active, s, automatic());
   // Only this lever can start the result's introduction. Loading an
   // unstopped spin restores its card without restarting the film.
@@ -234,6 +234,7 @@ function update() {
       !!s.judge ||
       !!s.amount ||
       !!s.amountResult ||
+      reveal.freezing ||
       $("panel").open ||
       !$("recap").hidden ||
       speed > 1,

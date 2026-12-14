@@ -14,9 +14,17 @@ wings.append(document.createElement("i"), document.createElement("i"));
 card.append(wings);
 let previous: GameState | undefined;
 
-export function showSuspense(s: GameState, aligning: boolean, auto = false) {
+export function showSuspense(
+  s: GameState,
+  aligning: boolean,
+  auto = false,
+  freezing = false,
+) {
   const fresh = previous === s;
   previous = s;
+  // The question stays through the freeze it asks about. Only a win would
+  // otherwise keep it, so its color alone must answer.
+  if (freezing && !card.hidden) return;
   // A pending session freeze asks the same question, won or not, so the
   // card itself never tells a mid-session win from a miss.
   const pending = !!s.verdict || (!s.spin && !!s.czFreeze);

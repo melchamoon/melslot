@@ -63,7 +63,8 @@ export function drawReel(s: GameState, el: Reel, i: number, running: boolean) {
   const seven = s.judge?.step === "seven" ? s.judge.kind : undefined;
   const award =
     !seven &&
-    (!s.verdict || s.lastRole === "middleCherry") &&
+    // A pending session freeze hides a mid-session win like a held verdict.
+    (!(s.verdict || s.czFreeze) || s.lastRole === "middleCherry") &&
     !s.spin &&
     !s.bet &&
     s.lastRole !== "miss" &&
