@@ -1,5 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { pathToFileURL } from "node:url";
+import { productionURL } from "./ports.ts";
 import { expect, test } from "./fixtures.ts";
 
 const bonusCredits = [
@@ -21,7 +22,7 @@ const music = [
 
 for (const [edition, path] of [
   ["ローカル", "/"],
-  ["本番", "http://127.0.0.1:4374/"],
+  ["本番", productionURL],
   ["単体HTML", pathToFileURL("standalone/melslot.html").href],
 ]) {
   test(

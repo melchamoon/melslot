@@ -2,6 +2,7 @@ import type { Page, Route } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { key } from "../src/storage.ts";
 import { openDebug } from "./debug.ts";
+import { productionURL } from "./ports.ts";
 import { test, expect } from "./fixtures.ts";
 
 test.use({ hasTouch: true, serviceWorkers: "block" });
@@ -104,7 +105,7 @@ test("本番の貸出は絵が遅れても配置と残高を保ち、決定し�
     },
     { times: 1 },
   );
-  await page.goto("http://127.0.0.1:4374/", { waitUntil: "domcontentloaded" });
+  await page.goto(productionURL, { waitUntil: "domcontentloaded" });
   const action = page.locator("#borrow");
   await expect(action).toBeVisible();
   await expect(

@@ -4,6 +4,7 @@ import {
   expectOfflineAward,
   expectOfflineSingle,
 } from "./sample-bank.ts";
+import { productionURL } from "./ports.ts";
 import { test, expect } from "./fixtures.ts";
 test("通信がなくてもリロードして動画付きでプレイ", async ({
   page,
@@ -18,7 +19,7 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
     Math.random = () => 0;
   });
   await test.step("初回読込とオフラインキャッシュの準備", async () => {
-    await page.goto("http://127.0.0.1:4374/");
+    await page.goto(productionURL);
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
     });

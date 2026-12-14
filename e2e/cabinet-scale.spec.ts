@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { productionURL } from "./ports.ts";
 import { test, expect } from "./fixtures.ts";
 
 // Keep the 4K resize at 4K pixels on the mobile WebKit project as well.
@@ -106,7 +107,7 @@ for (const debug of [false, true]) {
         Math.random = () => 0.98;
       });
       await page.setViewportSize({ width: 2552, height: 1274 });
-      await page.goto(debug ? "/" : "http://127.0.0.1:4374/");
+      await page.goto(debug ? "/" : productionURL);
       await expect(page.locator("#games")).toHaveText("0");
       if (!debug)
         await expect(page.locator("#debugPanel,#debugToggle")).toHaveCount(0);

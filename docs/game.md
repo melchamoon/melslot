@@ -521,6 +521,7 @@ localStorage に保存します。通常の保存先は `melslot.v2`、予備は
 初回は `npx playwright install webkit firefox` で必要なブラウザを取得します。
 Chrome だけを使う場合は `npm run e2e -- --project=chrome` を実行します。
 ブラウザテストは 127.0.0.1 のポート 4373 と 4374 にローカル版と本番版を起動します。
+環境変数 `E2E_PORT` を指定すると、ローカル版をそのポートで、本番版をその次の番号のポートで起動します（例: `E2E_PORT=4473 npm run e2e`）。
 
 Mac でのローカル実行は、既定で 1 ワーカーが 3 ブラウザのテストを順番に実行します。
 対応する Chrome では、Web Audio に実際の音声機器を使わない無音の出力先を指定します。

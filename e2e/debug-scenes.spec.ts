@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { Snapshot } from "../src/engine/types.ts";
 import { forceNext, openDebug } from "./debug.ts";
+import { productionURL } from "./ports.ts";
 import { expect, test } from "./fixtures.ts";
 
 const saved = (page: Page): Promise<Snapshot> =>
@@ -188,7 +189,7 @@ test("ローカルの予約を本番へ持ち込んでも見どころ・強制�
   await reserve(page, "high");
   const snapshot = await saved(page);
   expect(snapshot.debug?.force).toBe("high");
-  await page.goto("http://127.0.0.1:4374/");
+  await page.goto(productionURL);
   await page.evaluate(
     (data) => localStorage.setItem("melslot.v2", JSON.stringify(data)),
     snapshot,

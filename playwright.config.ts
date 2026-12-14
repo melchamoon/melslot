@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { localPort, localURL, productionPort } from "./e2e/ports.ts";
 export default defineConfig({
   testDir: "./e2e",
   workers: process.platform === "darwin" && !process.env.CI ? 4 : 3,
@@ -25,19 +26,17 @@ export default defineConfig({
     },
   ],
   use: {
-    baseURL: "http://127.0.0.1:4373/",
+    baseURL: localURL,
     viewport: { width: 390, height: 844 },
   },
   webServer: [
     {
-      command:
-        "npm run build:local && vite preview --host 127.0.0.1 --port 4373 --strictPort --bypass-lock --outDir dist-local",
-      port: 4373,
+      command: `npm run build:local && vite preview --host 127.0.0.1 --port ${localPort} --strictPort --bypass-lock --outDir dist-local`,
+      port: localPort,
     },
     {
-      command:
-        "npm run portable && vite preview --host 127.0.0.1 --port 4374 --strictPort --bypass-lock --outDir dist",
-      port: 4374,
+      command: `npm run portable && vite preview --host 127.0.0.1 --port ${productionPort} --strictPort --bypass-lock --outDir dist`,
+      port: productionPort,
     },
   ],
 });

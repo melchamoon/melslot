@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { productionURL } from "./ports.ts";
 import { test, expect } from "./fixtures.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
@@ -7,7 +8,7 @@ import { previewAmount } from "../src/debug/judge.ts";
 import { prepareCZ } from "../src/engine/session-cz.ts";
 import { key } from "../src/storage.ts";
 
-const production = "http://127.0.0.1:4374/";
+const production = productionURL;
 const legacy = {
   s: {
     ...initial(),

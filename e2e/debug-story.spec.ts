@@ -3,6 +3,7 @@ import { describe } from "../src/debug/draw-plans.ts";
 import { initial } from "../src/engine/game.ts";
 import type { Snapshot } from "../src/engine/types.ts";
 import { forceDetails, openDebug, selectFlag } from "./debug.ts";
+import { productionURL } from "./ports.ts";
 import { test, expect } from "./fixtures.ts";
 
 const read = (page: Page): Promise<Snapshot> =>
@@ -221,9 +222,7 @@ test("本番には最終色の選択欄を出さず、ローカルの未使用�
       debug: { force: "hold", details },
     },
   );
-  await page.goto(
-    "http://127.0.0.1:4374/?debug=1&force=hold&holdPeak=5&holdCut=red",
-  );
+  await page.goto(productionURL + "?debug=1&force=hold&holdPeak=5&holdCut=red");
   await expect(
     page.locator("#debugToggle, #debugPanel, #draw-holdPeak, #draw-holdCut"),
   ).toHaveCount(0);

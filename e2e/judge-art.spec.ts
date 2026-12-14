@@ -2,11 +2,12 @@ import { pathToFileURL } from "node:url";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { lightSpan, judgeLanding } from "./reveal-times.ts";
+import { productionURL } from "./ports.ts";
 import { test, expect } from "./fixtures.ts";
 
 const artwork = "#judgeView > .judge-art";
 const panel = "#lowerPanel";
-const production = "http://127.0.0.1:4374/";
+const production = productionURL;
 const files = ["judge-blue.jpg", "judge-double.jpg", "judge-single.jpg"];
 
 async function prepare(page: Page, roll: number, off = false) {
