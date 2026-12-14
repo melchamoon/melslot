@@ -13,12 +13,68 @@
   width: 100%;
   height: 100%;
 }
-#backdrop .prologue-scene {
+.prologue-scenes,
+.prologue-scene {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+.prologue-scenes {
+  overflow: hidden;
+}
+.prologue-scene {
   object-fit: cover;
+  animation-name: var(--karaoke-pan, karaoke-pan), var(--karaoke-entry, none);
+  animation-duration: 12s, 700ms;
+  animation-timing-function: ease-in-out;
+  animation-direction: alternate, normal;
+  animation-iteration-count: infinite, 1;
+  animation-fill-mode: none, both;
+  animation-play-state: var(--karaoke-play, running);
+}
+.prologue-scene.arrive {
+  --karaoke-entry: st-arrive;
+}
+.prologue-scene[data-cut="sing"] {
+  transform-origin: 56% 43%;
+  --karaoke-start: translate(0.3%, 0.15%) scale(1.016);
+  --karaoke-end: translate(-1.25%, 0.3%) scale(1.06);
+}
+.prologue-scene[data-cut="tambourine"] {
+  transform-origin: 50% 50%;
+  --karaoke-start: translate(-1.15%, -0.35%) scale(1.052);
+  --karaoke-end: translate(0.35%, 0.15%) scale(1.015);
+}
+.prologue-scene[data-cut="ice-cream"] {
+  transform-origin: 60% 50%;
+  --karaoke-start: translate(0.35%, 0) scale(1.017);
+  --karaoke-end: translate(-1.35%, -0.45%) scale(1.056);
+}
+.prologue-scenes[data-state="paused"] {
+  --karaoke-play: paused;
+}
+main[data-calm] .prologue-scenes {
+  --karaoke-pan: none;
+}
+.prologue-scenes[data-state="still"] .prologue-scene {
+  animation-name: none;
+}
+@keyframes karaoke-pan {
+  from {
+    transform: var(--karaoke-start);
+  }
+  to {
+    transform: var(--karaoke-end);
+  }
+}
+@keyframes st-arrive {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 #backdrop .stageFilm {
   opacity: 0;

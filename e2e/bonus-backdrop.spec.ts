@@ -217,7 +217,7 @@ test("ソロの初コマより早い切替は同じ下絵でつなぎ、終了�
   }
 });
 
-test("プロローグのカラオケは4秒ごとに巡り、メニューと演出オフで絵を保つ", async ({
+test("プロローグのカラオケがゆっくり動き、12秒ごとにフェードで切り替わる", async ({
   page,
 }, info) => {
   const s = initial();
@@ -239,9 +239,12 @@ test("プロローグのカラオケは4秒ごとに巡り、メニューと演�
   await page.clock.pauseAt(now + 60_000);
   await page.goto("/");
   await seed.dispose();
-  const art = page.locator("#backdrop .prologue-scene");
+  const shots = page.locator("#backdrop .prologue-scene");
+  const art = shots.last();
   const lcd = page.locator(".lcd");
   await expect(art).toHaveAttribute("data-cut", "sing");
+  await expect(art).toHaveCSS("animation-name", "karaoke-pan, none");
+  await expect(art).toHaveCSS("animation-duration", "12s, 0.7s");
   await expect(page.locator("#backdrop video")).toHaveCount(0);
   await page.evaluate(async () => {
     await Promise.all(
@@ -252,9 +255,10 @@ test("プロローグのカラオケは4秒ごとに巡り、メニューと演�
       }),
     );
   });
-  await page.clock.runFor(3000);
+  await page.clock.runFor(11_999);
   await expect(art).toHaveAttribute("data-cut", "sing");
   await page.click("#menu");
+  await expect(art).toHaveCSS("animation-play-state", "paused");
   await page.clock.runFor(5000);
   await expect(art).toHaveAttribute("data-cut", "sing");
   // The close event resumes the cut timer after the button's click.
@@ -270,17 +274,38 @@ test("プロローグのカラオケは4秒ごとに巡り、メニューと演�
     );
   await closeMenu();
   for (const [cut, time] of [
-    ["tambourine", 1000],
-    ["ice-cream", 4000],
-    ["sing", 4000],
+    ["tambourine", 1],
+    ["ice-cream", 12_000],
+    ["sing", 12_000],
   ] as const) {
     await page.clock.runFor(time);
     await expect(art).toHaveAttribute("data-cut", cut);
+    await expect(shots).toHaveCount(2);
+    await expect(art).toHaveCSS("animation-name", "karaoke-pan, st-arrive");
+    await expect(art).toHaveCSS("animation-play-state", "running");
+    const opacity = await art.evaluate((image) => {
+      const fade = image
+        .getAnimations()
+        .find(
+          (animation) =>
+            animation instanceof CSSAnimation &&
+            animation.animationName === "st-arrive",
+        )!;
+      fade.pause();
+      fade.currentTime = 350;
+      const halfway = Number(getComputedStyle(image).opacity);
+      fade.finish();
+      return halfway;
+    });
+    expect(opacity).toBeCloseTo(0.5);
+    await expect(shots).toHaveCount(1);
     await lcd.screenshot({ path: info.outputPath(cut + ".png") });
   }
   await page.click("#menu");
   await page.selectOption("#moviesMode", "off");
   await closeMenu();
-  await page.clock.runFor(8000);
+  await page.clock.runFor(24_000);
   await expect(art).toHaveAttribute("data-cut", "sing");
+  await expect(art).toHaveCSS("transform", "none");
+  await expect(art).toHaveCSS("opacity", "1");
 });

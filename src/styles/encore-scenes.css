@@ -106,15 +106,6 @@
     transform: scale(1.003);
   }
 }
-@keyframes st-arrive {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 @keyframes rush-kit {
   from {
     transform: translate(-0.42%, -0.25%) scale(1.015);

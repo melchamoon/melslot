@@ -121,11 +121,8 @@ export function stageFilm(s: GameState, busy: boolean) {
   frameStill(s, busy, prologue);
   showPrologue(
     prologue,
-    busy ||
-      !!s.scene ||
-      document.hidden ||
-      reduced.matches ||
-      s.moviesMode === "off",
+    busy || !!s.scene || document.hidden,
+    reduced.matches || s.moviesMode === "off",
   );
   showRushScenes(s, busy || document.hidden, reduced.matches);
   showWagakki(s, busy || document.hidden || reduced.matches);
