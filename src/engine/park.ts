@@ -1,5 +1,6 @@
 import { boostDuration, stageLengths } from "./boost.ts";
 import { sessionOrigin } from "./session-origin.ts";
+import { clearZone } from "./zone.ts";
 import { highRoll, practiceEntry, validCue } from "./practice.ts";
 import type { Cue, GameState, Random, Spin } from "./types.ts";
 
@@ -260,11 +261,9 @@ export function enterParkPreview(s: GameState, preset?: ParkPreset) {
     ? preset.gate - 1 + previewLength(preset.left) - preset.left
     : 0;
   s.ceiling = 850;
-  s.phase = s.bonusType = s.czActor = s.boostView = "";
-  s.park = s.cue = s.stamps = s.live = s.legend = s.hold = null;
-  s.left = s.boost = s.points = s.accel = s.accelLeft = 0;
-  s.upper = s.high = s.passed = s.czAnnounced = s.upperTicket = false;
-  s.returning = s.secret = false;
-  s.boxes = [];
+  clearZone(s);
+  s.live = null;
+  s.left = 0;
+  s.returning = false;
   return origin;
 }

@@ -366,10 +366,3 @@ export function describe(flag: Flag, raw?: unknown) {
   const plan = build(flag, form);
   return { plan, fields: form.fields, data: form.data };
 }
-export type DrawPlan = NonNullable<ReturnType<typeof build>>;
-export function configuredTrack(
-  s: GameState,
-  track: "auto" | GameState["track"],
-) {
-  if (track !== "auto") s.track = track;
-}

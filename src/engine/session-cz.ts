@@ -2,7 +2,7 @@ import { debugBuild } from "../build.ts";
 import { sessionOrigin } from "./session-origin.ts";
 import { passage } from "./normal.ts";
 import { openLive } from "./results.ts";
-import { resetGifts } from "./gifts.ts";
+import { clearZone } from "./zone.ts";
 import type {
   GameState,
   LockColor,
@@ -39,17 +39,9 @@ export function takeCZ(s: GameState) {
   const game = Number.isInteger(preset.game) ? preset.game : 1;
   s.mode = extra ? "extra" : "cz";
   s.left = revive ? 1 : Math.max(1, length + 1 - Math.max(1, game));
+  clearZone(s);
   s.high = !extra && preset.kind === "high";
   s.passed = s.czAnnounced = preset.result === "passed";
-  s.czActor = "";
-  s.upperTicket = s.upper = false;
-  s.phase = s.bonusType = "";
-  s.hold = s.legend = s.cue = s.stamps = null;
-  s.boost = s.points = 0;
-  s.boostView = "";
-  s.secret = false;
-  s.park = null;
-  resetGifts(s);
   if (extra) {
     if (!s.live) {
       s.earned = s.chain = 0;

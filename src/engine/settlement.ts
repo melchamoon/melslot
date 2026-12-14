@@ -108,17 +108,17 @@ function beginAT(s: GameState, track: Instrument, upper = false) {
   s.points = 0;
   s.chain = 0;
   s.earned = 0;
-  s.phase = "intro";
-  s.resume = 20;
-  s.left = 100;
+  openPrologue(s, upper);
+  if (upper) s.top++;
+  announce(s, "live", upper ? "上位ライブRUSH！" : "ライブRUSH！");
+}
+// The prologue BONUS returns to the first ST, or to the upper first half.
+export function openPrologue(s: GameState, upper: boolean) {
   s.mode = "bonus";
   s.bonusType = "opening";
-  if (upper) {
-    s.top++;
-    s.phase = "main";
-    s.resume = 50;
-  }
-  announce(s, "live", upper ? "上位ライブRUSH！" : "ライブRUSH！");
+  s.phase = upper ? "main" : "intro";
+  s.resume = upper ? 50 : 20;
+  s.left = 100;
 }
 // Older saves could have up to nine CZ games left after earning V.
 // Never invent another wager, turn, payout or random draw while loading.

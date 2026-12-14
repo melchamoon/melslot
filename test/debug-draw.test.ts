@@ -581,3 +581,18 @@ await test("最終カットインは当落やVに依存せず指定でき、途�
   prefs.details.holdCut = "invalid";
   assert.equal(debugPreferences({ debug: prefs }).details, undefined);
 });
+
+await test("ST途中からの予約は飛ばした突入の動画と告知を残さず、プロローグからは当選画面を出す", () => {
+  for (const phase of ["intro", "main", "st"]) {
+    const s = setup("at", { phase, hold: "none" });
+    assert.equal(s.mode, "rush");
+    assert.equal(s.verdict, null);
+    assert.equal(s.lastClip, "");
+    assert.equal(s.message, "");
+  }
+  const opening = setup("at", { phase: "opening" });
+  assert.equal(opening.bonusType, "opening");
+  assert(opening.verdict?.won);
+  assert.equal(opening.verdict.clip, "live");
+  assert.equal(opening.lastClip, "live");
+});

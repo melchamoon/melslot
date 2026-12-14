@@ -1,12 +1,11 @@
 import { previewAmount } from "./judge.ts";
 import { isBonus, isRole } from "../engine/rules.ts";
-import { withStory } from "../engine/hold-story.ts";
-import { winningVerdict } from "../engine/verdict.ts";
+import { placeBonus, placeRush, placeTrack } from "../engine/entry.ts";
 import { start, broke } from "../engine/game.ts";
 import { prepareCZ } from "../engine/session-cz.ts";
 import type { GameState, Random } from "../engine/types.ts";
 import { applyPracticeDetails } from "./practice.ts";
-import { configuredTrack, describe } from "./draw-plans.ts";
+import { describe } from "./draw-plans.ts";
 import type { DebugPreferences } from "./preferences.ts";
 
 // A queued plan and the in-flight override are separate: choosing the next
@@ -80,7 +79,7 @@ export function finishDebug(s: GameState, prefs: DebugPreferences) {
       (flag === "legend" && s.mode === "legend") ||
       (flag === "finale" && s.mode === "rush")
     ) {
-      configuredTrack(s, plan.track);
+      placeTrack(s, plan.track);
       s.left = plan.left;
     }
     return;
@@ -88,38 +87,12 @@ export function finishDebug(s: GameState, prefs: DebugPreferences) {
   if (plan.zone === "at") {
     if (s.mode !== "rush" && s.bonusType !== "opening") return;
     if (plan.judge) prefs.judge = describe("judge", details).data;
-    const opening = plan.phase === "opening";
-    s.mode = opening ? "bonus" : "rush";
-    s.bonusType = opening ? "opening" : "";
-    s.verdict = opening ? winningVerdict(s) : null;
-    s.upper = plan.upper;
-    s.phase =
-      plan.phase === "opening" ? (plan.upper ? "main" : "intro") : plan.phase;
-    s.left = plan.left;
-    s.resume = opening ? (plan.upper ? 50 : 20) : s.left;
-    s.hold = plan.hold ? withStory(s, plan.hold) : null;
-    s.attack = null;
-    s.accel = s.accelLeft = 0;
-  } else {
-    if (
-      s.mode !== "bonus" ||
-      s.bonusType !== (flag === "countdown" ? "double" : flag)
-    )
-      return;
-    s.resume = plan.resume;
-    s.phase = plan.phase;
-    if (plan.left !== undefined) {
-      s.attack = null;
-      s.left = plan.left;
-    }
-    if (plan.accel !== "auto") {
-      s.accel = plan.accel;
-      s.accelLeft = plan.accelLeft;
-    }
+    placeRush(s, plan);
+    return;
   }
-  configuredTrack(s, plan.track);
-  s.skills = plan.skills;
-  s.points = plan.points;
-  s.doubleNext = plan.doubleNext;
-  s.boxes = [];
+  if (
+    s.mode === "bonus" &&
+    s.bonusType === (flag === "countdown" ? "double" : flag)
+  )
+    placeBonus(s, plan);
 }
