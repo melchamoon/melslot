@@ -3,7 +3,9 @@
   z-index: 1;
   margin: 2.2cqw 4cqw 2.4cqw;
   /* A narrow viewport can show the full 16:9 plate without enlarging the reels. */
-  height: clamp(37.8cqw, calc(100dvh - var(--safe) - 136cqw), 51.75cqw);
+  height: 51.75cqw;
+  min-height: 37.8cqw;
+  flex-shrink: 1;
   border-radius: 4.4cqw 4.4cqw 2cqw 2cqw;
   overflow: hidden;
   background:

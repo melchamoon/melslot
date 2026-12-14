@@ -55,12 +55,15 @@ button:active:enabled {
 }
 body {
   --safe: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom));
+  /* Both rails stay equally far from the window edges, even with one notch. */
+  --gutter: max(env(safe-area-inset-left), env(safe-area-inset-right));
   margin: 0;
   display: grid;
   place-items: center;
   min-height: 100svh;
   min-height: 100dvh;
   padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  padding-inline: var(--gutter);
   background:
     radial-gradient(ellipse at 40% 5%, #232b3c, transparent 64%),
     radial-gradient(ellipse at 60% 94%, #1d202d, transparent 52%), #090c13;
@@ -87,9 +90,14 @@ main {
   position: relative;
   isolation: isolate;
   container-type: inline-size;
-  width: min(100vw, 57.5svh, 510px);
-  width: min(100vw, calc((100dvh - var(--safe)) * 0.575), 510px);
-  border-radius: min(2.5vw, 14px);
+  --room: calc(100vw - 2 * var(--gutter));
+  width: min(var(--room), (100svh - var(--safe)) * 0.575);
+  width: min(var(--room), (100dvh - var(--safe)) * 0.575);
+  max-height: calc(100svh - var(--safe));
+  max-height: calc(100dvh - var(--safe));
+  display: flex;
+  flex-direction: column;
+  border-radius: 2.5% / 1.4%;
   background: linear-gradient(
     90deg,
     #35373b,
@@ -109,6 +117,11 @@ main {
   user-select: none;
   -webkit-user-select: none;
   overflow: hidden;
+}
+/* The reels, screen and keys keep their proportions. Only the lower art
+   can give up height, so rounding cannot push the bottom edge off screen. */
+main > * {
+  flex-shrink: 0;
 }
 main:before,
 main:after {

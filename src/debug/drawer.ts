@@ -15,8 +15,11 @@ export function drawer(leaveFilms: () => void) {
   $("stamp").insertAdjacentHTML("afterend", '<div id="queued"></div>');
   const opener = $("debugToggle");
   // Allow a panel and its gutters on the right without moving the cabinet.
-  const inDrawer = () =>
-    document.documentElement.clientWidth - main.offsetWidth < 576;
+  const inDrawer = () => {
+    const edge = parseFloat(getComputedStyle(document.body).paddingRight);
+    const right = document.documentElement.clientWidth - edge;
+    return right - main.getBoundingClientRect().right < 288;
+  };
   let compact = inDrawer();
   document.body.classList.add("local-cabinet");
   const buttons = tabs.map(([id]) => $("tab-" + id));

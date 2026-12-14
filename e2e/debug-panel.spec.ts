@@ -41,7 +41,7 @@ test("PCは右側に3タブを常設し、下段のボタンやキー入力が�
   for (const [width, height] of [
     [1366, 768],
     [1024, 768],
-    [1120, 1000],
+    [1151, 1000],
     [1280, 800],
     [1920, 1080],
     [844, 390],
@@ -53,7 +53,7 @@ test("PCは右側に3タブを常設し、下段のボタンやキー入力が�
     const panel = await tools.boundingBox();
     if (!slot || !panel) throw Error("missing local controls");
     expect(slot.x + slot.width / 2).toBeCloseTo(width / 2, 0);
-    expect(slot.width).toBeCloseTo(Math.min(width, height * 0.575, 510), 0);
+    expect(slot.width).toBeCloseTo(Math.min(width, height * 0.575), 0);
     expect(panel.x).toBeGreaterThan(slot.x + slot.width);
     expect(panel.x + panel.width).toBeLessThanOrEqual(width);
     expect(panel.y + panel.height).toBeLessThanOrEqual(height);
@@ -119,11 +119,14 @@ test("小画面ではヘッダーから開き、Esc・画面の回転・予約�
   await page.setViewportSize({ width: 1024, height: 768 });
   await expect(page.locator("main")).toHaveJSProperty("inert", false);
   for (const [width, height] of [
+    [1150, 1000],
+    [1120, 1000],
     [720, 900],
     [390, 844],
   ]) {
     await page.setViewportSize({ width, height });
     await expect(page.locator("#debugPanel")).toBeHidden();
+    await expect(page.locator("#debugToggle")).toBeVisible();
     await openDebug(page);
     const rect = await slot.boundingBox();
     if (!rect) throw Error("missing cabinet");
