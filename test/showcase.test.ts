@@ -86,7 +86,7 @@ await test("配布動画の3つの決着画は演出だけを選び、従来のS
   const original = new Map([
     [0.1303001, 0.1303],
     [0.4306002, 0.4306],
-    [0.43740000015, 0.4374],
+    [0.81220000045, 0.8122],
   ]);
   const before = Math.random;
   for (const [id, story, total, level, cut] of [

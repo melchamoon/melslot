@@ -139,6 +139,49 @@ await test("レバーで保存した複数ギフトはボーナス終了時に�
   assert(u.doubleNext);
 });
 
+await test("プロローグのスキルと赤ギフトは復帰した初回・前半STの1G目から対象役を必ず発展させる", () => {
+  for (const [event, phase] of [
+    ["at", "intro"],
+    ["double", "main"],
+  ] as const)
+    for (const [role, part, pick, draw] of [
+      ["replay", 0, 0.01, 0.1],
+      ["chance", 3, 0.99, 0.035],
+    ] as const)
+      for (const lv of [1, 2]) {
+        const s = initial();
+        play(s, event);
+        const opening = event === "at";
+        s.left = opening ? 1 : 15;
+        if (!opening) s.points = 295;
+        const rolls = [0.5, pick, lv === 2 ? 0.01 : 0.99];
+        if (!opening) rolls.unshift(0); // Correctly collect the last bell.
+        assert(
+          start(s, opening ? "strong" : "bell", () => rolls.shift() ?? 0.99),
+        );
+        const spin = s.spin!;
+        const reward = opening
+          ? spin.openingSkill
+          : spin.points?.gifts[0]?.reward;
+        assert.deepEqual(reward, { kind: "lamp", part, level: lv });
+        for (const i of spin.nav ?? [0, 1, 2]) assert(stop(s, i));
+        const restored = save(s);
+        assert.equal(restored.phase, phase);
+        assert.equal(restored.skills[part], lv);
+        const rng = [draw, 1 - Number.EPSILON];
+        assert(start(restored, "", () => rng.shift() ?? 0.98));
+        assert.equal(restored.spin?.role, role);
+        assert(!restored.spin?.forced);
+        for (const i of [0, 1, 2]) assert(stop(restored, i));
+        const hold = restored.hold;
+        assert(hold?.story);
+        assert.equal(hold.part, part);
+        assert.equal(!!hold.guaranteed, lv === 2);
+        assert.equal(!!hold.right, lv === 2);
+        assert.equal(restored.left, opening ? 20 : 50);
+      }
+});
+
 await test("赤は全G加速、青・エピソードは5G。加速中のレア役でも超加速を抽選", () => {
   for (const type of [
     "bonus",

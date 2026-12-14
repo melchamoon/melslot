@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import type { Timeline, Action } from "./plan.ts";
+import type { Timeline, Roll } from "./plan.ts";
 import type { HoldStory } from "../../../src/engine/types.ts";
 export async function runStory(
   play: Timeline["play"],
-  flag: Action,
-  rng: number,
+  flag: "" | "strong",
+  rng: Roll,
   name: HoldStory,
   total: number,
   outcome?: string,
@@ -16,6 +16,8 @@ export async function runStory(
     end: 1200,
     input: "buttons",
   });
+  if (!flag)
+    assert(first.replay && first.hold?.part === 0 && !first.hold.guaranteed);
   assert.equal(first.hold?.story, name);
   assert.equal(first.hold?.total, total);
   const caption = {

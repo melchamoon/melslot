@@ -109,7 +109,7 @@ export async function showPlan(segment: Segment, ctx: Timeline) {
     });
     // Vary only the cut-in digits. Rehearsal checks that each choice
     // preserves the result and balance for its complete story.
-    await runStory(play, "replay", 0.1303001, "count", 2);
+    await runStory(play, "", 0.1303001, "count", 2);
     await play("miss", { rng: 0.93, pre: 1250, tick: 274, end: 920 });
   } else if (segment === "double") {
     mark("ライブRUSH・ドラム", "live");
@@ -142,7 +142,9 @@ export async function showPlan(segment: Segment, ctx: Timeline) {
     assert.equal(lastBell.bonusResult?.paid, 210);
     assert.equal(lastBell.lastClip, "encore");
     await play("miss", { rng: 0.95, pre: 1850, tick: 350, end: 670 });
-    await runStory(play, "replay", 0.43740000015, "answer", 5);
+    // Draw a replay, then land inside the newly eligible half of the
+    // conversion interval without forcing a story, a prize or a cut-in.
+    await runStory(play, "", [0.13, 0.81220000045], "answer", 5);
     const aftermath = await play("miss", {
       rng: 0.95,
       pre: 1490,

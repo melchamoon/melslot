@@ -24,8 +24,8 @@ function play(s: GameState, flag: Flag | "", rng: Random = () => 0.98) {
   complete(s);
 }
 
-await test("アンコールのみ同一抽選でリプレイ50%、非Vレア80%。当選境界は維持、種類は後で抽選", () => {
-  for (const [role, win, entry] of [
+await test("アンコールは非Vのリプレイ・レア役も必ず発展。ギフトLv.1と当選境界が等しい", () => {
+  for (const [role, win, oldLimit] of [
     ["replay", 0.25, 0.5],
     ["cherry", 0.5, 0.8],
     ["melon", 0.5, 0.8],
@@ -33,24 +33,22 @@ await test("アンコールのみ同一抽選でリプレイ50%、非Vレア80%�
   ] as const) {
     const s = encore();
     if (role === "cherry") s.track = "guitar";
-    for (const value of [0, win - 1e-6, win, entry - 1e-6, entry, 0.99]) {
+    const gifted: GameState = { ...s, phase: "main", skills: [1, 1, 1, 1] };
+    for (const value of [0, win - 1e-6, win, oldLimit, 1 - Number.EPSILON]) {
       let calls = 0;
       const hold = rushDraw(s, role, () => (calls++ ? 0.98 : value))?.hold;
-      assert.equal(!!hold, value < entry);
-      assert.equal(!!hold?.right, value < win);
       assert.equal(calls, 1);
-      assert(!hold?.guaranteed);
+      assert(hold?.story && hold.total);
+      assert.equal(hold.left, hold.total);
+      assert.equal(!!hold.right, value < win);
+      assert(!hold.guaranteed);
+      assert.equal(hold.prize, "");
+      assert.equal(
+        hold.part,
+        ["replay", "cherry", "melon", "chance"].indexOf(role),
+      );
+      assert.deepEqual(hold, rushDraw(gifted, role, () => value)?.hold);
     }
-    s.phase = "main";
-    s.skills.fill(1);
-    const story = rushDraw(s, role, () => 0.98)?.hold;
-    assert(story?.story && story.total);
-    assert.equal(story.left, story.total);
-    assert.equal(story.prize, "");
-    assert.equal(
-      story.part,
-      ["replay", "cherry", "melon", "chance"].indexOf(role),
-    );
   }
   for (const role of ["bell", "miss"] as const)
     assert.equal(
@@ -66,7 +64,8 @@ await test("当選区間と失敗区間を各1万等分。演目と延長前の�
     const lengths = hit ? [18, 25, 30, 27] : [50, 30, 15, 5];
     const counts = ranks.map(() => lengths.map(() => 0));
     for (let cell = 0; cell < 10000; cell++) {
-      const roll = (hit ? 0 : 0.25) + (0.25 * (cell + 0.5)) / 10000;
+      const step = (cell + 0.5) / 10000;
+      const roll = hit ? 0.25 * step : 0.25 + 0.75 * step;
       const hold = rushDraw(s, "replay", () => roll)?.hold;
       assert(hold?.story && hold.total);
       assert.equal(!!hold.right, hit);

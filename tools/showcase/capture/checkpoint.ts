@@ -13,7 +13,7 @@ import { restore } from "../../../src/storage.ts";
 import type { Flag, GameState, JudgeKind } from "../../../src/engine/types.ts";
 import type { Draft } from "../../../src/debug/draw-fields.ts";
 import type { Segment } from "./segments.ts";
-import type { Action } from "./plan.ts";
+import { splitRoll, type Action, type Roll } from "./plan.ts";
 
 const scenes = highlights().flatMap((group) => group.scenes);
 export function sceneRequest(id: string) {
@@ -26,7 +26,7 @@ export class Checkpoint {
   debug = debugPreferences();
   count = 0;
   onInput?: (s: GameState, step: number) => void;
-  turn(flag: Action, roll = 0.94, details?: Draft) {
+  turn(flag: Action, roll: Roll = 0.94, details?: Draft) {
     const { s, debug } = this;
     if (broke(s)) borrow(s);
     debug.force = flag;
@@ -37,8 +37,10 @@ export class Checkpoint {
       for (const [k, v] of Object.entries(details))
         assert.equal(debug.details[k], v, flag + " " + k);
     } else delete debug.details;
+    const [initialRoll, rest] = splitRoll(roll);
+    let calls = 0;
     assert(
-      startDebug(s, debug, () => roll),
+      startDebug(s, debug, () => (calls++ ? rest : initialRoll)),
       flag + " lever",
     );
     delete s.scene;
@@ -58,7 +60,7 @@ export class Checkpoint {
     assert(!s.spin);
     return s;
   }
-  scene(id: string, roll = 0.93) {
+  scene(id: string, roll: Roll = 0.93) {
     const { flag, details } = sceneRequest(id);
     assert(!unavailable(this.s, flag));
     return this.turn(flag, roll, details);

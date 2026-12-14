@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
 import { revealPositions } from "../src/engine/reels.ts";
+import { victoryCue } from "../src/engine/signal.ts";
 import { rushDraw } from "../src/engine/rush.ts";
 import type { GameState, Flag, Hold } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -35,36 +36,103 @@ function play(s: GameState, role: Flag) {
   finish(s);
 }
 
-await test("初回と前半の抽選境界は従来通り。演目と長さのための追加抽選はない", () => {
-  for (const phase of ["intro", "main"] as const)
-    for (const [role, part, entry, low, high] of [
-      ["replay", 0, 0.4, 0.1, 0.25],
-      ["cherry", 1, 1, 0.4, 0.5],
-      ["melon", 2, 1, 0.4, 0.5],
-      ["chance", 3, 0.7, 0.2, 0.3],
-      ["strong", 3, 1, 1, 1],
-    ] as const) {
-      const s = live(phase, phase === "main" ? 50 : 20);
-      if (role === "cherry") s.track = "guitar";
-      for (const [lv, win] of [low, high, 1].entries()) {
-        s.skills[part] = lv;
-        const gate = lv ? 1 : entry;
-        for (const roll of [0, win - 1e-6, win, gate - 1e-6, gate].filter(
-          (v) => v < 1,
-        )) {
-          let calls = 0;
-          const hold = rushDraw(s, role, () => (calls++ ? 0.99 : roll))?.hold;
-          assert.equal(calls, 1);
-          assert.equal(!!hold, roll < gate);
-          if (!hold) continue;
-          assert.equal(!!hold.right, roll < win);
-          assert.equal(!!hold.guaranteed, win === 1);
-          if (win === 1) assert.equal(hold.story, "unison");
-          assert(hold.total && hold.story);
-          assert.equal(hold.left, hold.total);
+await test("全STで点灯した対応役は必ず発展し、Lv.0と各ボーナス当選境界を維持。追加抽選なし", () => {
+  for (const [phase, left, upper] of sections)
+    for (const track of ["drum", "guitar"] as const)
+      for (const [role, part, entry, low, high] of [
+        ["replay", 0, 0.4, 0.1, 0.25],
+        ["cherry", 1, 1, 0.4, 0.5],
+        ["melon", 2, 1, 0.4, 0.5],
+        ["chance", 3, 0.7, 0.2, 0.3],
+        ["strong", 3, 1, 1, 1],
+      ] as const) {
+        const s = live(phase, left, upper);
+        s.track = track;
+        const instrument =
+          (role === "cherry" && (upper || track === "drum")) ||
+          (role === "melon" && (upper || track === "guitar"));
+        for (const skill of [0, 1, 2]) {
+          s.skills[part] = skill;
+          const lv = instrument ? 2 : Math.max(skill, phase === "st" ? 1 : 0);
+          const win = [low, high, 1][lv];
+          const gate = lv ? 1 : entry;
+          for (const roll of [
+            0,
+            win - 1e-6,
+            win,
+            gate - 1e-6,
+            gate,
+            1 - Number.EPSILON,
+          ].filter((v) => v < 1)) {
+            let calls = 0;
+            const hold = rushDraw(s, role, () => (calls++ ? 0.99 : roll))?.hold;
+            assert.equal(calls, 1);
+            assert.equal(!!hold, roll < gate);
+            if (!hold) continue;
+            assert.equal(!!hold.right, roll < win);
+            assert.equal(!!hold.guaranteed, win === 1);
+            if (win === 1) assert.equal(hold.story, "unison");
+            assert(hold.total && hold.story);
+            assert.equal(hold.left, hold.total);
+          }
         }
       }
-    }
+});
+
+await test("アンコールの自然抽選は全対象で最終Gからも発展し、金Vだけが第3停止で告知される", () => {
+  for (const track of ["drum", "guitar"] as const)
+    for (const upper of [false, true])
+      for (const [role, draw] of [
+        ["replay", 0.1],
+        ["chance", 0.035],
+        ["cherry", 0.008],
+        ["melon", 0.016],
+        ["strong", 0.001],
+        ["middleCherry", 0.00001],
+        ["bell", 0.21],
+        ["miss", 0.98],
+      ] as const) {
+        const s = live("st", 1, upper);
+        s.track = track;
+        const queue = [draw, 1 - Number.EPSILON];
+        assert(start(s, "", () => queue.shift() ?? 0.98));
+        const spin = s.spin;
+        assert(spin && !spin.forced);
+        assert.equal(spin.role, role);
+        for (const i of [2, 0]) {
+          assert(stop(s, i, 0));
+          assert.equal(s.hold, null);
+          assert.equal(victoryCue(s, spin), "");
+        }
+        assert(stop(s, 1, 0));
+        if (role === "bell" || role === "miss") {
+          assert.equal(s.mode, "normal");
+          assert.equal(s.hold, null);
+          continue;
+        }
+        const v =
+          role === "strong" ||
+          role === "middleCherry" ||
+          (role === "cherry" && (upper || track === "drum")) ||
+          (role === "melon" && (upper || track === "guitar"));
+        const first = reload(s);
+        const hold = first.hold;
+        assert(hold?.story);
+        assert.equal(first.left, 1);
+        assert.equal(!!hold.guaranteed, v);
+        assert.equal(!!hold.right, v);
+        assert.equal(victoryCue(s, spin), v ? "rise" : "");
+        assert.equal(enteringStory(first), hold.story);
+        // Another lit role inside the story can upgrade its award, never nest one.
+        const next = [0.1, 0.99];
+        assert(start(first, "", () => next.shift() ?? 0.99));
+        assert.equal(first.spin?.role, "replay");
+        finish(first);
+        assert.equal(first.hold?.story, hold.story);
+        assert.equal(first.hold?.left, hold.left - 1);
+        assert.equal(first.left, 1);
+        assert.equal(enteringStory(first), undefined);
+      }
 });
 
 const stories = [
@@ -84,7 +152,7 @@ await test("全区間で3演目×2〜5Gの当落を保つ。セッション柄�
       for (const [story, hitRank, missRank] of stories)
         for (const [total, hitLength, missLength] of lengths) {
           let s = live(phase, left, upper);
-          const [chance, entry] = phase === "st" ? [0.25, 0.5] : [0.1, 0.4];
+          const [chance, entry] = phase === "st" ? [0.25, 1] : [0.1, 0.4];
           const cell = won
             ? hitRank * 100 + hitLength
             : missRank * 100 + missLength;

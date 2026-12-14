@@ -1,0 +1,200 @@
+import type { Page } from "@playwright/test";
+import { initial, start, stop } from "../src/engine/game.ts";
+import type { GameState } from "../src/engine/types.ts";
+import { finishReveal } from "./award-controls.ts";
+import { forceNext } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+
+type Phase = "intro" | "main" | "st";
+const read = (page: Page): Promise<GameState> =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v1")!).s);
+const pull = (page: Page) => page.keyboard.press("Space");
+async function halt(page: Page, order = "312") {
+  for (const key of order) await page.keyboard.press(key);
+}
+
+function rush(phase: Phase): GameState {
+  return {
+    ...initial(),
+    mode: "rush",
+    phase,
+    games: 80,
+    at: 1,
+    left: 7,
+    track: "drum",
+  };
+}
+
+// Start just before the last payment. Use a real skill roll and open the
+// actual gift in the browser rather than pre-lighting the corresponding lamp.
+function lastPayment(phase: "intro" | "main", draw: number) {
+  const s = initial();
+  const opening = phase === "intro";
+  expect(start(s, opening ? "at" : "episode", () => 0.25)).toBe(true);
+  for (const i of [0, 1, 2]) stop(s, i);
+  s.left = opening ? 1 : 16;
+  expect(start(s, "strong", () => draw)).toBe(true);
+  if (!opening) {
+    for (const i of [0, 1, 2]) stop(s, i);
+    expect(start(s, "bell", () => 0.5)).toBe(true);
+  }
+  return s;
+}
+
+async function load(page: Page, seed: GameState) {
+  await page.addInitScript((s) => {
+    // Above every old partial entry threshold, and outside every non-V win.
+    Math.random = () => 0.98;
+    if (!localStorage.getItem("melslot.v1"))
+      localStorage.setItem(
+        "melslot.v1",
+        JSON.stringify({ s, sound: false, levels: {} }),
+      );
+  }, seed);
+  const epoch = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60000);
+  await page.goto("/");
+  if (seed.spin) {
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    for (const i of seed.spin.nav ?? [0, 1, 2])
+      await page.keyboard.press(String(i + 1));
+  }
+}
+
+for (const [phase, role, part, draw, level] of [
+  ["intro", "replay", 0, 0.25, 1],
+  ["main", "chance", 3, 0.999, 1],
+  ["main", "replay", 0, 0.145, 2],
+  ["st", "chance", 3, 0, 1],
+  ["st", "melon", 2, 0, 1],
+  ["st", "cherry", 1, 0, 1],
+] as const) {
+  test(
+    phase + "の点灯役 " + role + " は必ず発展し、V対応時だけ第3停止で確定",
+    async ({ page }) => {
+      const seed = phase === "st" ? rush(phase) : lastPayment(phase, draw);
+      if (role === "cherry") seed.track = "guitar";
+      if (phase === "st" && role === "chance") seed.upper = true;
+      await load(page, seed);
+      const initialLeft = phase === "intro" ? 20 : phase === "main" ? 50 : 7;
+      const before = await read(page);
+      expect(before).toMatchObject({ mode: "rush", phase, left: initialLeft });
+      if (phase === "main") {
+        await expect(
+          page.locator('#giftNotes [data-level="' + level + '"]'),
+        ).toHaveCount(1);
+        await expect(page.locator("#giftCheck")).toBeVisible();
+      }
+      await forceNext(page, role);
+      await pull(page);
+      const medal = page.locator("#stStory[data-step=v] .st-v");
+      const lamp = page.locator('#skills [data-part="' + part + '"]');
+      await expect(lamp).toBeVisible();
+      await expect(lamp).toHaveAttribute("data-level", String(level));
+      await expect(page.locator(".lyric")).toHaveCSS(
+        "color",
+        level === 2 ? "rgb(146, 21, 49)" : "rgb(20, 36, 63)",
+      );
+      expect((await read(page)).spin?.role).toBe(role);
+      await halt(page, "31");
+      await expect(medal).toHaveCount(0);
+      await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
+      expect((await read(page)).hold).toBeNull();
+      await halt(page, "2");
+      const trigger = await read(page);
+      expect(trigger.left).toBe(initialLeft);
+      expect(trigger.hold).toMatchObject({ pending: true, part });
+      expect(!!trigger.hold?.guaranteed).toBe(level === 2);
+      expect(!!trigger.hold?.right).toBe(level === 2);
+      expect(trigger.verdict).toBeNull();
+      if (level === 2) await expect(medal).toHaveText("V確定");
+      else await expect(page.locator("#stStory")).toBeHidden();
+      await expect(
+        page.locator(".frame[data-reveal],.light-guide"),
+      ).toHaveCount(0);
+
+      await pull(page);
+      await expect(page.locator(".frame[data-chance]")).toHaveAttribute(
+        "data-reveal",
+        "align",
+      );
+      await expect(
+        page.locator(".light-guide[data-tone=silver]"),
+      ).toBeVisible();
+      await finishReveal(page, "paused");
+      await expect(page.locator("#stStory")).toHaveAttribute("data-step", "1");
+      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
+      await expect(page.locator("#stStory[data-v]")).toHaveCount(
+        level === 2 ? 1 : 0,
+      );
+      expect((await read(page)).totalIn).toBe(
+        trigger.totalIn + (role === "replay" ? 0 : 3),
+      );
+      if (level === 2) {
+        expect(trigger.hold).toMatchObject({
+          total: 6,
+          peak: 5,
+          story: "unison",
+        });
+        return;
+      }
+
+      // This roll gives a two-game losing story. It still takes just one ST game.
+      await halt(page);
+      expect((await read(page)).left).toBe(initialLeft);
+      await pull(page);
+      await expect(page.locator("#stStory")).toHaveAttribute(
+        "data-step",
+        "final",
+      );
+      await halt(page);
+      const result = await read(page);
+      expect(result.verdict).toMatchObject({ won: false, kind: "hold" });
+      expect(result.left).toBe(initialLeft - 1);
+      expect(result.skills).toEqual(before.skills);
+      await expect(page.locator("#suspense")).toBeVisible();
+      await pull(page);
+      await expect(page.locator("#failure")).toContainText("チャレンジ失敗");
+      await expect(
+        page.locator(".frame[data-reveal],.light-guide,.next-v"),
+      ).toHaveCount(0);
+    },
+  );
+}
+
+for (const phase of ["intro", "main", "st"] as const) {
+  test(
+    phase + "のベル・ハズレと、初回・前半の消灯中のリプレイ・弱役の非発展",
+    async ({ page }) => {
+      await load(page, rush(phase));
+      const roles =
+        phase === "st"
+          ? ["bell", "miss"]
+          : ["replay", "chance", "bell", "miss"];
+      let left = 7;
+      for (const role of roles) {
+        await forceNext(page, role);
+        await pull(page);
+        if (role === "chance" || role === "replay")
+          await expect(
+            page.locator(
+              '#skills [data-part="' + (role === "replay" ? 0 : 3) + '"]',
+            ),
+          ).toHaveAttribute("data-level", "0");
+        await halt(page);
+        expect(await read(page)).toMatchObject({
+          left: --left,
+          hold: null,
+          verdict: null,
+        });
+        await expect(page.locator("#stStory")).toBeHidden();
+      }
+      await pull(page);
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      await expect(
+        page.locator(".frame[data-reveal],.light-guide"),
+      ).toHaveCount(0);
+    },
+  );
+}

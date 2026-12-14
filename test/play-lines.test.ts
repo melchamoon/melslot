@@ -353,13 +353,14 @@ const stage = {
   track: "drum",
 } as const;
 
-await test("各STのリプレイは発展なし・失敗・内部当選が同じ色と台詞。Lv.2だけ赤く出る", () => {
+await test("各STのリプレイは発展や当選の有無で台詞を変えない。アンコールは必ず発展し、Lv.2だけ赤く出る", () => {
   for (const phase of sections) {
     const state = { ...stage, phase };
     const miss = draw(state, "replay", 0.99);
     const story = draw(state, "replay", 0.34);
     const won = draw(state, "replay", 0.04);
-    assert(!miss.spin!.rush?.hold);
+    assert.equal(!!miss.spin!.rush?.hold, phase === "st");
+    assert(!miss.spin!.rush?.hold?.right);
     assert(story.spin?.rush?.hold && !story.spin.rush.hold.right);
     assert(won.spin?.rush?.hold?.right && !won.spin.rush.hold.guaranteed);
     const first = playLine(miss);

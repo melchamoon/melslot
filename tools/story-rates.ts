@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { triggerRates } from "../src/engine/draw-role.ts";
 import { finalCut, storyLevel } from "../src/engine/hold-story.ts";
 import type { GameState, Setting } from "../src/engine/types.ts";
 
@@ -107,6 +108,13 @@ export function sampleStories(
     s.setting = setting;
     s.track = trials++ % 2 ? "drum" : "guitar";
     assert(start(s, "", random));
+    // Draws that do not convert never reach the statistics below. Check
+    // those first, independently of the story selection thresholds.
+    if (phase === "st") {
+      assert(s.spin);
+      const triggered = Object.hasOwn(triggerRates, s.spin.role);
+      assert.equal(!!s.spin.rush?.hold, triggered, s.spin.role);
+    }
     if (!s.spin?.rush?.hold) continue;
     finish(s);
     const original = s.hold;

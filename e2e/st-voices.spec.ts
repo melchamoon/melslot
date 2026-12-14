@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { observeChimes, readyChimes } from "./chimes.ts";
+import { finishReveal } from "./award-controls.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -69,6 +70,11 @@ for (const [phase, trigger] of [
   test(
     phase + "のSTで静かなリプレイにも会話。V対応役はレバーから赤、最後に金V",
     async ({ page }) => {
+      if (phase === "st") {
+        const epoch = Date.UTC(2026, 0, 1);
+        await page.clock.install({ time: epoch });
+        await page.clock.pauseAt(epoch + 60000);
+      }
       await startStage(page, phase);
       const line = page.locator(".lyric");
       const v = page.locator("#stStory[data-step=v]");
@@ -90,6 +96,21 @@ for (const [phase, trigger] of [
       await expect(v).toHaveCount(0);
       await page.reload();
       await expect(line).toHaveText(reply);
+      if (phase === "st") {
+        // A quiet encore replay now starts a story even at a 98% roll.
+        // Finish the failed challenge before checking the next V trigger.
+        await page.keyboard.press("Space");
+        await finishReveal(page, "paused");
+        await expect(page.locator("#stStory")).toHaveAttribute(
+          "data-step",
+          "1",
+        );
+        await expect(page.locator("#stStory[data-v]")).toHaveCount(0);
+        for (const key of ["1", "2", "3", "Space", "1", "2", "3", "Space"])
+          await page.keyboard.press(key);
+        await expect(page.locator("#failure")).toContainText("チャレンジ失敗");
+        for (const key of "123") await page.keyboard.press(key);
+      }
       await lever(page, "bell");
       await expect(line).toBeEmpty();
       for (const key of "123") await page.keyboard.press(key);

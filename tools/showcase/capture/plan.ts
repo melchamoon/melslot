@@ -8,10 +8,15 @@ import type {
 import type { Page } from "@playwright/test";
 
 export type Action = Flag | "";
+// A natural draw can use different rolls for the role and its conversion.
+export type Roll = number | readonly [role: number, following: number];
+export function splitRoll(roll: Roll) {
+  return typeof roll === "number" ? ([roll, roll] as const) : roll;
+}
 export type Chapter = [name: string, music: string | null];
 export type Finale = "hush" | "gather" | "last";
 export interface Options {
-  rng?: number;
+  rng?: Roll;
   pre?: number;
   tick?: number;
   end?: number;
@@ -38,7 +43,7 @@ export interface Controls extends Omit<Timeline, "choose" | "visibleTitle"> {
   page: Page;
   snapshot: () => Promise<GameState>;
   tap: (selector: string, delay?: number) => Promise<number>;
-  setFlag: (flag: Action, rng?: number, scene?: string) => Promise<void>;
+  setFlag: (flag: Action, rng?: Roll, scene?: string) => Promise<void>;
   effects: {
     key: string;
     time: number;

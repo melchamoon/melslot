@@ -84,11 +84,13 @@ await test("告知と選曲の設定が欠損または不正なら標準に戻�
 });
 
 await test("STの先バレは2〜6Gの新規発展で点灯し、虹や決着まで繰り返さない", () => {
+  // Use the four duration bands inside the 75% non-winning interval.
+  const open = (cell: number) => 0.25 + 0.75 * ((cell + 0.5) / 10000);
   for (const [total, draw] of [
-    [2, 0.25],
-    [3, 0.254],
-    [4, 0.252],
-    [5, 0.285],
+    [2, open(25)],
+    [3, open(65)],
+    [4, open(83)],
+    [5, open(97)],
     [6, 0.00002],
   ] as const) {
     const s = initial();

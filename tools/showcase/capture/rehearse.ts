@@ -42,7 +42,9 @@ export async function rehearse(
       });
   };
   const play: Timeline["play"] = (flag, options = {}) => {
-    const roll = seed(options.rng ?? 0.84);
+    const rng = options.rng ?? 0.84;
+    const roll =
+      typeof rng === "number" ? seed(rng) : ([rng[0], seed(rng[1])] as const);
     const result = options.scene
       ? live.scene(options.scene, roll)
       : live.turn(flag, roll);

@@ -7,12 +7,12 @@ import { describe } from "../../../src/debug/draw-plans.ts";
 import { sceneRequest } from "./checkpoint.ts";
 
 import type { Page } from "@playwright/test";
-import type { Action } from "./plan.ts";
+import { splitRoll, type Action, type Roll } from "./plan.ts";
 export async function reserve(
   page: Page,
   save: string,
   force: Action,
-  rng: number,
+  rng: Roll,
   scene?: string,
 ) {
   const group = force ? categoryOf(force) : "";
@@ -78,8 +78,11 @@ export async function reserve(
       const after = snapshot();
       // The same seeded draw is used in the engine preflight. No field of
       // the in-play save is written by this controller.
-      if (!(request.rng >= 0 && request.rng < 1)) throw Error("Invalid seed");
-      Math.random = () => request.rng;
+      if (!request.rolls.every((v) => v >= 0 && v < 1))
+        throw Error("Invalid seed");
+      const [first, rest] = request.rolls;
+      let calls = 0;
+      Math.random = () => (calls++ ? rest : first);
       return {
         reserved: after.debug?.force ?? "",
         silent: after.sound === false,
@@ -88,7 +91,7 @@ export async function reserve(
         visible: get("debugPanel").getClientRects().length,
       };
     },
-    { save, force, rng, scene, group },
+    { save, force, rolls: splitRoll(rng), scene, group },
   );
   assert.equal(receipt.reserved, force);
   if (scene && force)

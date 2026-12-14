@@ -29,18 +29,9 @@ export function chances(s: GameState, role: Trigger) {
   const { part, win, display } = conversion[role];
   const lv = level(s, part);
   const chance = win[lv];
-  // Only the encore has a dedicated entry rate. All three sections use
-  // the same winning interval and keep their own skill floor.
-  const enter =
-    s.phase === "st"
-      ? chance === 1
-        ? 1
-        : role === "replay"
-          ? 0.5
-          : 0.8
-      : lv
-        ? 1
-        : display;
+  // Gift lamps and the encore floor use the same threshold. A lit role
+  // always starts a story, but only its winning interval grants a right.
+  const enter = lv >= 1 ? 1 : display;
   return { part, chance, enter };
 }
 
