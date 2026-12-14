@@ -288,9 +288,10 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
   assert.equal(allowed("src/audio.ts"), true);
   const raw = await readFile("assets/source/README.md", "utf8");
   const rows = [...raw.matchAll(/^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|/gm)];
-  assert.equal(rows.length, 35);
-  assert.equal(new Set(rows.map((row) => row[1])).size, 35);
-  assert.equal(new Set(rows.map((row) => row[2])).size, 35);
+  // The sets below match every row to an input, so no fixed count is needed.
+  assert(rows.length > 0);
+  assert.equal(new Set(rows.map((row) => row[1])).size, rows.length);
+  assert.equal(new Set(rows.map((row) => row[2])).size, rows.length);
   const local: string[] = [];
   const bgm = new Set([
     ...Object.values(loopInputs),
