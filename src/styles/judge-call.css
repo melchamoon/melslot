@@ -1,7 +1,9 @@
 /* LIVE JUDGE plays without music. Its lever opens on both players while
    the band sweeps in and the title strikes it. The first stop flashes to
-   めるちゃも, the second to ナギ, and the third calls for the lever in
-   gold that keeps shaking until the seven lever. A reload shows each
+   めるちゃも, the second to ナギ, and the third slams the call for the
+   lever in gold, shakes it hard for about a second and then holds it
+   still until the seven lever. The reel sevens under it show the three
+   outcomes and do not shake. A reload shows each
    state at rest: no flash, no slam and no shake. */
 .judge-flash {
   position: absolute;
@@ -29,6 +31,35 @@
   rotate: var(--tilt, 0deg);
   & > .gold-letters {
     transform: skewX(-9deg);
+  }
+}
+/* The three sevens sit still under the shaking call. */
+.judge-call-odds {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  padding: 0.8cqw 2.6cqw;
+  border-radius: 99cqw;
+  background: #160500c0;
+  box-shadow: 0 0 2cqw #ff9d1a80;
+  white-space: nowrap;
+  & > span {
+    display: flex;
+  }
+  & img {
+    width: 9cqw;
+    height: 9cqw;
+    object-fit: contain;
+    filter: drop-shadow(0 0 0.8cqw #fff6);
+  }
+  & small {
+    font: 700 4.2cqw/1 sans-serif;
+    color: #ffe58a;
+    letter-spacing: 0;
   }
 }
 .judge-call-burst {
@@ -133,11 +164,10 @@
       & .judge-call > .gold-letters {
         animation:
           judge-call-slam 520ms cubic-bezier(0.5, 0, 0.3, 1) both,
-          judge-call-shake 360ms 520ms linear infinite;
+          judge-call-shake 360ms 520ms linear 3;
       }
       & .judge-call .gold-letters::after {
-        animation: judge-call-glint 1500ms 700ms cubic-bezier(0.4, 0, 0.3, 1)
-          infinite;
+        animation: judge-call-glint 1500ms 1600ms cubic-bezier(0.4, 0, 0.3, 1);
       }
       & .judge-call-rays {
         animation:
@@ -145,7 +175,11 @@
           judge-call-turn 5s linear infinite;
       }
       & .judge-call-shade {
-        animation: judge-call-pulse 360ms 520ms ease-in-out infinite alternate;
+        animation: judge-call-pulse 180ms 520ms ease-in-out 6 alternate;
+      }
+      & .judge-call-odds {
+        animation: judge-call-odds 360ms 420ms cubic-bezier(0.3, 1.6, 0.5, 1)
+          both;
       }
       & .judge-call-sparks i {
         animation: judge-call-spark 620ms cubic-bezier(0.1, 0.7, 0.3, 1)
@@ -279,7 +313,7 @@
     rotate: 0.6deg;
   }
 }
-/* A violent idle: a jolt, a kick and a recoil every 360ms. */
+/* A jolt, a kick and a recoil every 360ms, three times after the slam. */
 @keyframes judge-call-shake {
   0%,
   to {
@@ -326,6 +360,12 @@
       -30% 0,
       0 0,
       0 0;
+  }
+}
+@keyframes judge-call-odds {
+  from {
+    opacity: 0;
+    scale: 0.4;
   }
 }
 @keyframes judge-call-rays {

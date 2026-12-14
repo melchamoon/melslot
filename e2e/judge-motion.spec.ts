@@ -89,11 +89,35 @@ test("右から止めても第1停止はめるちゃも、第2停止はナギ、
     ).toHaveCount(0);
   }
   await expect(stage).toHaveAttribute("data-step", "ready");
-  await expect(call).toHaveText("レバーを叩け！");
+  await expect(call).toHaveText("レバーを叩け！oror");
+  const odds = call.locator(".judge-call-odds");
+  await expect(odds).toHaveAttribute("role", "img");
+  await expect(odds.locator("> span")).toHaveCount(3);
+  for (const [n, src] of [/7-red/, /7-red/, /7-red/, /7-blue/].entries())
+    await expect(odds.locator("img").nth(n)).toHaveAttribute("src", src);
+  await expect(odds.locator("img")).toHaveCount(4);
+  await expect(odds.locator("> span").nth(1).locator("img")).toHaveCount(2);
   await expect(call.locator(".gold-letters")).toHaveCSS(
     "animation-name",
     "judge-call-slam, judge-call-shake",
   );
+  // The call shakes for about a second after landing, then holds still.
+  await expect(call.locator(".gold-letters")).toHaveCSS(
+    "animation-iteration-count",
+    "1, 3",
+  );
+  await expect
+    .poll(
+      () =>
+        call
+          .locator(".gold-letters")
+          .evaluate((el) =>
+            el.getAnimations().filter((a) => a.playState === "running"),
+          )
+          .then((a) => a.length),
+      { timeout: 4000 },
+    )
+    .toBe(0);
   await page.reload();
   await expect(stage).toHaveAttribute("data-cut", "unison");
   await expect(call).toBeVisible();

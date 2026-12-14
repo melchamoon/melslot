@@ -44,7 +44,36 @@ const value = element(".judge-value", layer);
 const addition = element(".judge-add", layer);
 const call = element(".judge-call", layer);
 
-// The third stop calls for the lever in shaking gold. Rays and a fixed
+// The three outcomes under the call, drawn with the reel symbols:
+// 赤7, 赤7 twice for the double, and 青7, joined by "or".
+function buildOdds() {
+  const odds = document.createElement("span");
+  odds.className = "judge-call-odds";
+  odds.setAttribute("role", "img");
+  odds.setAttribute("aria-label", "赤7、赤7ダブル、青7のどれか");
+  for (const [n, [id, count]] of [
+    [0, 1],
+    [0, 2],
+    [3, 1],
+  ].entries()) {
+    if (n) {
+      const or = document.createElement("small");
+      or.textContent = "or";
+      odds.append(or);
+    }
+    const group = document.createElement("span");
+    for (let i = 0; i < count; i++) {
+      const icon = new Image();
+      icon.src = symbolSource(id);
+      icon.alt = "";
+      group.append(icon);
+    }
+    odds.append(group);
+  }
+  return odds;
+}
+
+// The third stop calls for the lever in gold that shakes, then settles. Rays and a fixed
 // ring of sparks sit behind it, so no draw RNG is consumed.
 function buildCall() {
   const burst = document.createElement("i");
@@ -70,7 +99,7 @@ function buildCall() {
   const words = document.createElement("b");
   words.className = "gold-letters";
   words.dataset.text = words.textContent = "レバーを叩け！";
-  call.replaceChildren(burst, words);
+  call.replaceChildren(burst, words, buildOdds());
 }
 buildCall();
 
