@@ -217,7 +217,11 @@ export function syncSound(on: boolean, s: GameState | Track) {
   music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
   if (trial) return;
   // The practice invitation holds the stage in silence until the lever.
-  if (waiting || (typeof s !== "string" && displayedScene(s).practiceNext)) {
+  // LIVE JUDGE plays without music from its lever until the seven lever.
+  const game = typeof s === "string" ? undefined : s;
+  const step = game?.judge?.step;
+  const judging = step === "live" || step === "ready";
+  if (waiting || (game && displayedScene(game).practiceNext) || judging) {
     target = null;
     fadeLoop();
     return;

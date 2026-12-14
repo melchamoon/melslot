@@ -51,7 +51,7 @@ async function load(page: Page, s: GameState) {
   await page.evaluate(() => document.fonts.ready.then(() => true));
 }
 
-test("右からの一音でギターへ寄り、切り返しと合奏の間に7の種類を示さない", async ({
+test("右から止めても第1停止はめるちゃも、第2停止はナギ、第3停止でレバーを促し、7の種類を示さない", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -66,16 +66,22 @@ test("右からの一音でギターへ寄り、切り返しと合奏の間に7�
   await expect(stage.locator(".judge-count img, .judge-pick img")).toHaveCount(
     2,
   );
-  for (const [key, cut, lamp, badge] of [
-    ["3", "pick", "right", "ONE"],
-    ["1", "count", "left", "TWO"],
-    ["2", "unison", "center", "THREE!"],
+  const call = stage.locator(".judge-call");
+  await expect(call).toBeHidden();
+  await expect(stage.locator(".judge-title")).toBeVisible();
+  for (const [key, cut, lamp] of [
+    ["3", "count", "right"],
+    ["1", "pick", "left"],
+    ["2", "unison", "center"],
   ]) {
     await page.keyboard.press(key);
     await expect(stage).toHaveAttribute("data-cut", cut);
     await expect(stage).toHaveAttribute("data-lamp", lamp);
-    await expect(stage.locator(".judge-badge")).toBeVisible();
-    await expect(stage.locator(".judge-badge")).toHaveText(badge);
+    await expect(stage.locator(".judge-badge")).toBeHidden();
+    await expect(call).toBeVisible({ visible: cut === "unison" });
+    await expect(stage.locator(".judge-title")).toBeVisible({
+      visible: cut !== "unison",
+    });
     await expect(cue).toBeHidden();
     await expect(cue).toBeEmpty();
     await expect(
@@ -83,8 +89,18 @@ test("右からの一音でギターへ寄り、切り返しと合奏の間に7�
     ).toHaveCount(0);
   }
   await expect(stage).toHaveAttribute("data-step", "ready");
+  await expect(call).toHaveText("レバーを叩け！");
+  await expect(call.locator(".gold-letters")).toHaveCSS(
+    "animation-name",
+    "judge-call-slam, judge-call-shake",
+  );
   await page.reload();
   await expect(stage).toHaveAttribute("data-cut", "unison");
+  await expect(call).toBeVisible();
+  await expect(call.locator(".gold-letters")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
   await expect(cue).toBeHidden();
   await expect(cue).toBeEmpty();
   await expect(
@@ -145,7 +161,7 @@ test("実画の口元・スティック先と停止の合図を帯や点灯部�
   ]) {
     if (key) await page.keyboard.press(key);
     await expect(stage).toHaveAttribute("data-cut", cut);
-    await expect(stage.locator(".judge-badge")).toBeVisible({ visible: !!key });
+    await expect(stage.locator(".judge-badge")).toBeHidden();
     for (const width of [320, 430]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
       expect(await stage.evaluate(clearFaces), cut + " " + width).toEqual([]);

@@ -1,0 +1,361 @@
+/* LIVE JUDGE plays without music. Its lever opens on both players while
+   the band sweeps in and the title strikes it. The first stop flashes to
+   めるちゃも, the second to ナギ, and the third calls for the lever in
+   gold that keeps shaking until the seven lever. A reload shows each
+   state at rest: no flash, no slam and no shake. */
+.judge-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    #fff 30%,
+    #fffbea 62%,
+    var(--streak, #fff1ae)
+  );
+  opacity: 0;
+}
+#judgeView[data-cut="unison"] .judge-title {
+  visibility: hidden;
+}
+.judge-call {
+  --gold-glow: #ff9d1aa6;
+  top: 33.4cqw;
+  z-index: 2;
+  font:
+    400 10.6cqw/1.18 Dela,
+    sans-serif;
+  letter-spacing: -0.04em;
+  rotate: var(--tilt, 0deg);
+  & > .gold-letters {
+    transform: skewX(-9deg);
+  }
+}
+.judge-call-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  z-index: -1;
+  & > * {
+    position: absolute;
+    translate: -50% -50%;
+  }
+}
+/* A dark backing keeps the gold clear of both pictures. */
+.judge-call-shade {
+  width: 104cqw;
+  height: 20cqw;
+  background: radial-gradient(
+    closest-side,
+    #160500e0,
+    #16050088 62%,
+    transparent
+  );
+}
+.judge-call-rays {
+  width: 130cqw;
+  height: 70cqw;
+  background: repeating-conic-gradient(
+    #ffe58a00 0deg 6deg,
+    #fff1b8b0 8deg,
+    #ffe58a00 10deg 17deg
+  );
+  mask-image: radial-gradient(
+    closest-side,
+    #000 16%,
+    #0006 46%,
+    transparent 74%
+  );
+  mix-blend-mode: screen;
+  opacity: 0.55;
+}
+.judge-call-sparks i {
+  position: absolute;
+  width: 2.2cqw;
+  height: 2.2cqw;
+  rotate: 45deg;
+  background: radial-gradient(#fff 20%, #ffe17a 45%, transparent 72%);
+  box-shadow: 0 0 1.8cqw #ffd04a;
+  opacity: 0;
+}
+.judge-call-sparks i:nth-child(3n) {
+  width: 1.1cqw;
+  height: 4cqw;
+  border-radius: 40%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) #judgeView[data-motion] {
+    /* Lever: the band sweeps out from the centre and the title lands on it. */
+    &[data-cut="duet"] {
+      & .judge-score::before {
+        animation: judge-band 380ms 90ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      & .judge-title {
+        animation: judge-title 560ms 260ms cubic-bezier(0.5, 0, 0.3, 1) both;
+      }
+      & .judge-flash {
+        animation: judge-flash-open 420ms 600ms ease-out;
+      }
+    }
+    /* Each stop has its own keyframes, so every flash restarts. */
+    &[data-cut="count"] {
+      & .judge-flash {
+        animation: judge-flash-a 520ms ease-out;
+      }
+      & .judge-count {
+        animation: judge-punch-a 620ms cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      & .judge-title {
+        animation: judge-hit-a 320ms ease-out;
+      }
+    }
+    &[data-cut="pick"] {
+      & .judge-flash {
+        animation: judge-flash-b 520ms ease-out;
+      }
+      & .judge-pick {
+        animation: judge-punch-b 620ms cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      & .judge-title {
+        animation: judge-hit-b 320ms ease-out;
+      }
+    }
+    &[data-cut="unison"] {
+      & .judge-flash {
+        animation: judge-flash-c 560ms ease-out;
+      }
+      & .judge-shots {
+        animation: judge-quake 520ms 200ms linear both;
+      }
+      & .judge-call > .gold-letters {
+        animation:
+          judge-call-slam 520ms cubic-bezier(0.5, 0, 0.3, 1) both,
+          judge-call-shake 360ms 520ms linear infinite;
+      }
+      & .judge-call .gold-letters::after {
+        animation: judge-call-glint 1500ms 700ms cubic-bezier(0.4, 0, 0.3, 1)
+          infinite;
+      }
+      & .judge-call-rays {
+        animation:
+          judge-call-rays 360ms 200ms ease-out both,
+          judge-call-turn 5s linear infinite;
+      }
+      & .judge-call-shade {
+        animation: judge-call-pulse 360ms 520ms ease-in-out infinite alternate;
+      }
+      & .judge-call-sparks i {
+        animation: judge-call-spark 620ms cubic-bezier(0.1, 0.7, 0.3, 1)
+          forwards;
+      }
+    }
+  }
+}
+@keyframes judge-band {
+  from {
+    opacity: 0;
+    scale: 0 1;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+@keyframes judge-title {
+  from {
+    opacity: 0;
+    scale: calc(var(--title-scale) * 3.2);
+  }
+  20% {
+    opacity: 1;
+  }
+  55% {
+    scale: calc(var(--title-scale) * 0.9);
+  }
+  75% {
+    scale: calc(var(--title-scale) * 1.06);
+  }
+}
+@keyframes judge-flash-open {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes judge-flash-a {
+  from,
+  12% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes judge-flash-b {
+  from,
+  12% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes judge-flash-c {
+  from,
+  15% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes judge-punch-a {
+  from {
+    scale: 1.22;
+    filter: brightness(1.9) saturate(1.3);
+  }
+}
+@keyframes judge-punch-b {
+  from {
+    scale: 1.22;
+    filter: brightness(1.9) saturate(1.3);
+  }
+}
+@keyframes judge-hit-a {
+  from {
+    scale: calc(var(--title-scale) * 1.2);
+  }
+}
+@keyframes judge-hit-b {
+  from {
+    scale: calc(var(--title-scale) * 1.2);
+  }
+}
+@keyframes judge-quake {
+  0%,
+  to {
+    translate: 0 0;
+  }
+  12% {
+    translate: -2.4cqw 1.6cqw;
+  }
+  26% {
+    translate: 2cqw -1.4cqw;
+  }
+  42% {
+    translate: -1.4cqw -0.9cqw;
+  }
+  60% {
+    translate: 0.9cqw 0.7cqw;
+  }
+  80% {
+    translate: -0.4cqw 0.3cqw;
+  }
+}
+@keyframes judge-call-slam {
+  from {
+    opacity: 0;
+    scale: 5;
+    rotate: -20deg;
+  }
+  15% {
+    opacity: 0.7;
+  }
+  45% {
+    opacity: 1;
+    scale: 0.82 0.7;
+    rotate: 3deg;
+  }
+  65% {
+    scale: 1.18;
+    rotate: -2deg;
+  }
+  85% {
+    scale: 0.96;
+    rotate: 0.6deg;
+  }
+}
+/* A violent idle: a jolt, a kick and a recoil every 360ms. */
+@keyframes judge-call-shake {
+  0%,
+  to {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  10% {
+    translate: -1.1cqw 0.5cqw;
+    rotate: -3deg;
+    scale: 1.12;
+  }
+  22% {
+    translate: 1cqw -0.6cqw;
+    rotate: 2.6deg;
+    scale: 1.08;
+  }
+  36% {
+    translate: -0.7cqw -0.4cqw;
+    rotate: -1.8deg;
+    scale: 1.04;
+  }
+  52% {
+    translate: 0.5cqw 0.4cqw;
+    rotate: 1.2deg;
+    scale: 0.98;
+  }
+  70% {
+    translate: -0.2cqw 0.1cqw;
+    rotate: -0.5deg;
+    scale: 1;
+  }
+}
+@keyframes judge-call-glint {
+  from {
+    background-position:
+      130% 0,
+      0 0,
+      0 0;
+  }
+  40%,
+  to {
+    background-position:
+      -30% 0,
+      0 0,
+      0 0;
+  }
+}
+@keyframes judge-call-rays {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+@keyframes judge-call-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes judge-call-pulse {
+  to {
+    scale: 1.08;
+  }
+}
+@keyframes judge-call-spark {
+  from {
+    opacity: 1;
+    translate: -50% -50%;
+    scale: 1.5;
+  }
+  65% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: calc(-50% + var(--x)) calc(-50% + var(--y));
+    scale: 0.4;
+  }
+}

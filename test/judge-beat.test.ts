@@ -28,15 +28,15 @@ function prepared() {
   return s;
 }
 
-await test("全6通りで停止順に照明が移り、客席から二人のアップを経て合奏へ進む", () => {
+await test("全6通りで停止順に照明が移り、第1停止はめるちゃも、第2停止はナギ、第3停止で二人へ", () => {
   for (const first of [0, 1, 2]) {
     for (const second of [0, 1, 2]) {
       if (second === first) continue;
       const order = [first, second, 3 - first - second];
       const s = prepared();
-      const cuts = first === 2 ? ["pick", "count"] : ["count", "pick"];
-      assert.deepEqual(judgeBeat(view(s), []), { cut: "duet" });
-      assert.deepEqual(judgeBeat(view(restore(s)), []), { cut: "duet" });
+      const cuts = ["count", "pick", "unison"];
+      assert.deepEqual(judgeBeat(view(s)), { cut: "duet" });
+      assert.deepEqual(judgeBeat(view(restore(s))), { cut: "duet" });
       for (const [step, reel] of order.entries()) {
         const previous = order.slice(0, step);
         assert(stop(s, reel));
@@ -44,12 +44,11 @@ await test("全6通りで停止順に照明が移り、客席から二人のア�
         const frame = view(s);
         assert.equal(frame?.kind, undefined);
         assert.equal(judgeLamp(frame, visible, previous), positions[reel]);
-        const beat = judgeBeat(frame, visible);
-        assert.equal(beat?.cut, cuts[step] ?? "unison");
-        assert.equal(beat?.badge, ["ONE", "TWO", "THREE!"][step]);
+        const beat = judgeBeat(frame);
+        assert.deepEqual(beat, { cut: cuts[step] });
         const loaded = restore(s);
         const resumed = loaded.spin?.stopped ?? [];
-        assert.deepEqual(judgeBeat(view(loaded), resumed), beat);
+        assert.deepEqual(judgeBeat(view(loaded)), beat);
         if (step === 2)
           assert.equal(judgeLamp(view(loaded), resumed, []), undefined);
         assert.equal(stop(s, reel), false);
@@ -65,14 +64,14 @@ await test("3種類とも着地までは同じカメラ。上位当選・青7の
     for (const reel of [0, 1, 2]) assert(stop(s, reel));
     assert(decideJudge(s, rng, kind));
     const unknown = judgeFrame(s, true, false);
-    assert.deepEqual(judgeBeat(unknown, []), {
+    assert.deepEqual(judgeBeat(unknown), {
       cut: "focus",
       badge: "運命の一音",
     });
     assert.equal(blueBeat(unknown), undefined);
     const landed = judgeFrame(s, true, true);
     assert.equal(landed?.kind, kind);
-    assert.equal(judgeBeat(landed, []), undefined);
+    assert.equal(judgeBeat(landed), undefined);
     assert.equal(blueBeat(landed), undefined);
   }
 });
@@ -116,5 +115,5 @@ await test("青7の加算は公開分だけ。最終Gの4発目、再読込、�
   assert.equal(s.left, 400);
   assert(start(s, "miss", rng));
   assert.equal(blueBeat(view(s)), undefined);
-  assert.equal(judgeBeat(view(s), []), undefined);
+  assert.equal(judgeBeat(view(s)), undefined);
 });

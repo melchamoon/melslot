@@ -1,24 +1,18 @@
 import type { JudgeFrame } from "./judge-frame.ts";
 
-const call = ["ONE", "TWO", "THREE!"];
 const lamps = ["left", "center", "right"];
 
 // The director sees exactly the same information as the player. In particular
 // neither the future seven nor any unplayed blue increment is an input.
+// Whatever the stop order, the first stop flashes to めるちゃも on drums,
+// the second to ナギ on guitar, and the third calls for the lever over both.
+const cuts = ["duet", "count", "pick", "unison"] as const;
 export function judgeBeat(
   frame: JudgeFrame | undefined,
-  order: readonly number[],
-) {
+): { cut: string; badge?: string } | undefined {
   if (frame?.step === "align") return { cut: "focus", badge: "運命の一音" };
   if (frame?.stops == null) return undefined;
-  const n = frame.stops;
-  if (n === 0) return { cut: "duet" };
-  const badge = call[n - 1];
-  if (n === 3) return { cut: "unison", badge };
-  // A right-first stop opens on guitar. The second always answers on the
-  // other instrument, even if the player stopped the middle reel first.
-  const pick = (order[0] === 2) === (n === 1);
-  return { cut: pick ? "pick" : "count", badge };
+  return { cut: cuts[frame.stops] };
 }
 
 export function blueBeat(frame?: JudgeFrame) {

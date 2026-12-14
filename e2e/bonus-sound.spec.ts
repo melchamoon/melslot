@@ -237,7 +237,7 @@ async function onlyEffects(page: Page, previous: string[]) {
   return starts;
 }
 
-test("確定中もリール停止と入賞・BETは鳴り、BGMだけは次のレバーまで休止", async ({
+test("確定中もリール停止と入賞・BETは鳴り、BGMだけはLIVE JUDGEを経て7を決めるレバーまで休止", async ({
   page,
 }) => {
   await draw(page);
@@ -286,11 +286,26 @@ test("確定中もリール停止と入賞・BETは鳴り、BGMだけは次の�
   await panel.click();
   const bet = await onlyEffects(page, paid);
   expect((await read(page)).tones.slice(-3)).toEqual([1318, 1568, 1760]);
-  await panel.click();
-  await expect
-    .poll(async () => (await read(page)).starts.slice(bet.length))
-    .toContain("bgm");
+  await judgeInSilence(page, bet);
 });
+// The LIVE JUDGE lever and its stops keep the music off. Only the lever
+// that decides the seven starts the bonus song.
+async function judgeInSilence(page: Page, before: string[]) {
+  const view = page.locator("#judgeView");
+  await page.click("#lowerPanel");
+  await expect(view).toHaveAttribute("data-step", "live");
+  await stops(page);
+  await expect(view).toHaveAttribute("data-step", "ready");
+  await expect.poll(async () => (await read(page)).active).toEqual([]);
+  expect((await read(page)).starts.slice(before.length)).not.toContain("bgm");
+  await page.click("#lowerPanel");
+  await expect(view).toHaveAttribute("data-step", "seven");
+  await expect
+    .poll(async () => (await read(page)).starts.slice(before.length), {
+      timeout: 9000,
+    })
+    .toContain("bgm");
+}
 // A full 50G return starts the entry jingle before the prepared ST loop.
 async function startSet(page: Page) {
   const epoch = Date.UTC(2026, 0, 1);
@@ -418,7 +433,7 @@ test("同じ確定画面を別タブの保存で置き換えたら、先の大�
   await onlyEffects(page, started);
 });
 
-test("大当り音の最中もリプレイの音は共存し、次のレバーでBGMに戻る", async ({
+test("大当り音の最中もリプレイの音は共存し、LIVE JUDGEを経て7を決めるレバーでBGMに戻る", async ({
   page,
 }) => {
   await draw(page, "replay");
@@ -430,11 +445,7 @@ test("大当り音の最中もリプレイの音は共存し、次のレバー�
   expect(replay).toBe(true);
   await onlyEffects(page, started);
   expect((await read(page)).tones.slice(-4)).toEqual([1295, 1739, 2217, 4438]);
-  await page.click("#lowerPanel");
-  await expect.poll(async () => (await read(page)).active).toEqual([]);
-  await expect
-    .poll(async () => (await read(page)).starts.slice(started.length))
-    .toContain("bgm");
+  await judgeInSilence(page, started);
 });
 
 test("終了画面はBGMゼロ・手動選曲ではAT曲を準備せず、自動に戻すと次レバーで一度だけ開始", async ({

@@ -117,7 +117,18 @@ test("プロローグからSTを経て赤7シングルへ。自動・手動選�
   expect(await played(page)).toEqual(at);
   await turn(page);
   expect(await played(page)).toEqual(at);
-  await decideSeven(page);
+  // LIVE JUDGE has no music from its lever until the seven lever.
+  await turn(page);
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
+  expect(await played(page)).toEqual(at);
+  await page.click("#lowerPanel");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "seven",
+  );
   await turn(page, "miss");
   await checkSong(page, "singleBonus");
   const heard = await played(page);

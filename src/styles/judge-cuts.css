@@ -193,40 +193,37 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* The stops cut under a flash (judge-call.css). Only the seven lever
+     glides from the pair into the close-up. */
   main:not([data-calm]) #judgeView[data-motion][data-cut] {
     --wipe: 340ms cubic-bezier(0.3, 0.03, 0.15, 1);
-    & .judge-pick {
-      transition: clip-path var(--wipe);
-    }
-    & .judge-shots::before {
-      transition: left var(--wipe);
-    }
-    & .judge-rig,
-    & .judge-shots img {
-      transition:
-        transform var(--wipe),
-        transform-origin var(--wipe);
+    &[data-cut="focus"] {
+      & .judge-pick {
+        transition: clip-path var(--wipe);
+      }
+      & .judge-shots::before {
+        transition: left var(--wipe);
+      }
+      & .judge-rig,
+      & .judge-shots img {
+        transition:
+          transform var(--wipe),
+          transform-origin var(--wipe);
+      }
+      & .judge-title {
+        transition:
+          scale 270ms ease-out,
+          rotate var(--wipe);
+      }
     }
     & .judge-badge {
       animation: count-badge 260ms ease-out;
-    }
-    &[data-stops="1"] .judge-badge,
-    &[data-stops="3"] .judge-badge {
-      animation-name: count-pop;
-    }
-    & .judge-title {
-      transition:
-        scale 270ms ease-out,
-        rotate var(--wipe);
     }
     & .judge-score::after {
       animation: count-flare 475ms ease-out;
     }
     &[data-cut="duet"] .judge-shots {
       animation: count-open 390ms cubic-bezier(0.16, 0.67, 0.15, 1);
-    }
-    &[data-cut="unison"] .judge-title {
-      animation: count-strike 400ms ease-out;
     }
     &[data-cut="focus"] .judge-shots img {
       transition-duration: 1250ms;
@@ -239,15 +236,6 @@
 @keyframes count-badge {
   from {
     translate: -70% 0;
-  }
-}
-@keyframes count-pop {
-  from {
-    scale: 1.13;
-    translate: -15% 0;
-  }
-  70% {
-    scale: 0.94;
   }
 }
 @keyframes count-flare {
@@ -268,14 +256,6 @@
   }
   to {
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
-  }
-}
-@keyframes count-strike {
-  from {
-    scale: 1.24;
-  }
-  52% {
-    scale: 0.96;
   }
 }
 @keyframes count-iris {

@@ -8,6 +8,7 @@ import { blueBeat, judgeBeat, judgeLamp } from "./judge-beat.ts";
 import { judgeShots } from "./judge-shots.ts";
 import { symbolSource } from "./symbols.ts";
 import stage from "./judge-stage.svg?raw";
+import "./styles/gold-letters.css";
 import "./styles/judge.css";
 
 const layer = document.createElement("div");
@@ -18,6 +19,7 @@ layer.innerHTML = `
   <div class="judge-halo" aria-hidden="true"></div>
   <div class="judge-sweep" aria-hidden="true"></div>
   <div class="judge-shots" aria-hidden="true" hidden></div>
+  <div class="judge-flash" aria-hidden="true"></div>
   <div class="judge-lights" aria-hidden="true"><span></span><span></span><span></span></div>
   <div class="judge-score" role="status" aria-atomic="true">
     <span class="judge-badge"></span>
@@ -28,6 +30,7 @@ layer.innerHTML = `
     </span>
     <span class="judge-add" aria-hidden="true"></span>
     <span class="judge-cue"></span>
+    <span class="judge-call" hidden></span>
   </div>`;
 element(".lcd").append(layer);
 const shots = element(".judge-shots", layer);
@@ -39,6 +42,37 @@ const score = element(".judge-score", layer);
 const medals = element(".judge-medals", layer);
 const value = element(".judge-value", layer);
 const addition = element(".judge-add", layer);
+const call = element(".judge-call", layer);
+
+// The third stop calls for the lever in shaking gold. Rays and a fixed
+// ring of sparks sit behind it, so no draw RNG is consumed.
+function buildCall() {
+  const burst = document.createElement("i");
+  burst.className = "judge-call-burst";
+  burst.setAttribute("aria-hidden", "true");
+  for (const name of ["judge-call-shade", "judge-call-rays"]) {
+    const part = document.createElement("i");
+    part.className = name;
+    burst.append(part);
+  }
+  const sparks = document.createElement("i");
+  sparks.className = "judge-call-sparks";
+  for (let i = 0; i < 18; i++) {
+    const spark = document.createElement("i");
+    const angle = (i / 18) * Math.PI * 2 + 0.2;
+    const reach = 34 + ((i * 7) % 5) * 6;
+    spark.style.setProperty("--x", Math.cos(angle) * reach + "cqw");
+    spark.style.setProperty("--y", Math.sin(angle) * reach * 0.45 + "cqw");
+    spark.style.animationDelay = 230 + (i % 3) * 30 + "ms";
+    sparks.append(spark);
+  }
+  burst.append(sparks);
+  const words = document.createElement("b");
+  words.className = "gold-letters";
+  words.dataset.text = words.textContent = "レバーを叩け！";
+  call.replaceChildren(burst, words);
+}
+buildCall();
 
 function drawSevens(frame: JudgeFrame) {
   sevens.replaceChildren();
@@ -154,7 +188,7 @@ export function showJudge(s: GameState, turning: boolean) {
   previousOrder = frame ? [...order] : [];
   if (lamp) layer.dataset.lamp = lamp;
   else delete layer.dataset.lamp;
-  const beat = judgeBeat(frame, order);
+  const beat = judgeBeat(frame);
   if (beat) layer.dataset.cut = beat.cut;
   else delete layer.dataset.cut;
   const { kind, stops } = frame ?? {};
@@ -162,6 +196,7 @@ export function showJudge(s: GameState, turning: boolean) {
   else delete layer.dataset.kind;
   if (stops != null) layer.dataset.stops = String(stops);
   else delete layer.dataset.stops;
+  call.hidden = beat?.cut !== "unison";
   if (!frame) {
     delete layer.dataset.step;
     sevens.replaceChildren();
