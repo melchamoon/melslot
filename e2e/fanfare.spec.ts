@@ -154,7 +154,8 @@ async function playing(page: Page, count: number) {
 }
 // A wagakki win freezes the reels first. The opening follows the freeze.
 // The reels then wait for the entry card. held is the time the card used.
-const title = 1580;
+// ライブRUSH！ pulses for 2s after it lands, so its card stays longer.
+const title = 3060;
 let held = 0;
 async function entry(page: Page, hold = 0) {
   const lifted = await page.evaluate(() => performance.now());
@@ -165,7 +166,12 @@ async function entry(page: Page, hold = 0) {
     await page.clock.runFor(hold);
   }
   const t = lifted + hold;
-  held = (await page.locator("#encoreStart").count()) ? title : 0;
+  const card = page.locator("#encoreStart");
+  held = !(await card.count())
+    ? 0
+    : (await card.getAttribute("data-phase")) === "st"
+      ? 1580
+      : title;
   if (held) {
     await expect(page.locator(".spinning")).toHaveCount(0);
     await page.clock.runFor(held);
@@ -219,18 +225,20 @@ for (const [phase, games] of [
         const { stopped, loops } = await heard(page, 1, 1);
         expect(stopped).toEqual([loops[0].frames]);
       }
-      await page.clock.runFor(800);
+      // The next lever still comes before the song, after either card.
+      const [spin, rest] = held > 1580 ? [300, 300] : [800, 1300];
+      await page.clock.runFor(spin);
       await stopReels(page, "1");
       await page.click("#menu");
       await page.clock.runFor(350);
       await page.click("#ok");
       await stopReels(page, "23");
-      await page.clock.runFor(1300);
+      await page.clock.runFor(rest);
       await lever(page);
       await expect(page.locator("#count")).toHaveText(
         "残り " + (games - 1) + " G",
       );
-      await page.clock.runFor(startAt - 2450 - held - 1);
+      await page.clock.runFor(startAt - spin - 350 - rest - held - 1);
       await heard(page, 1, prior);
       await page.clock.runFor(1);
       const bgm = await playing(page, prior + 1);
@@ -294,11 +302,12 @@ test("BGMゼロから音楽だけを戻すと、最初の開演音が終わる�
 }) => {
   await prepare(page, "main", { music: 0 });
   const t = await entry(page);
-  await page.clock.runFor(1700 - held);
+  const back = Math.max(1700, held);
+  await page.clock.runFor(back - held);
   await page.click("#menu");
   await page.fill("#music", "30");
   await page.click("#ok");
-  await page.clock.runFor(startAt - 1700 - 1);
+  await page.clock.runFor(startAt - back - 1);
   await heard(page, 1, 0);
   await page.clock.runFor(1);
   expect(await playing(page, 1)).toMatchObject({

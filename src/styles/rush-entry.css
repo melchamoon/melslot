@@ -1,7 +1,8 @@
-/* ライブRUSH！ fills the screen in gold. The card keeps its 1580ms life:
-   ライブ drops in and lands, RUSH！ flies at the glass from far behind, and
-   on its impact the screen whites out, speed lines rush and the whole
-   stage shakes. A heartbeat and a glint follow before the card fades. */
+/* ライブRUSH！ fills the screen in gold. ライブ drops in and lands, RUSH！
+   flies at the glass from far behind, and on its impact the screen whites
+   out, speed lines rush and the whole stage shakes. The title then pulses
+   five times a second for 2s (100%, 104%, 108%, again) before the card
+   fades at 3060ms. The reels wait for the whole card. */
 #encoreStart:not([data-phase="st"]) {
   --gold-glow: color-mix(in srgb, var(--edge) 55%, #ffc21a);
   perspective: 70cqw;
@@ -139,10 +140,10 @@
 
 #encoreStart:not([data-still], [data-phase="st"]) {
   animation:
-    encore-out 1580ms both,
+    rush-out 3060ms both,
     rush-quake 700ms 260ms linear both;
   & > strong {
-    animation: rush-beat 260ms 980ms ease-out both;
+    animation: rush-pulse 200ms 860ms linear 10;
   }
   & .gold-letters:first-of-type {
     animation: rush-drop 330ms 30ms cubic-bezier(0.55, 0, 0.75, 0.4) both;
@@ -154,10 +155,10 @@
     animation: rush-glint 420ms 700ms cubic-bezier(0.4, 0, 0.3, 1) 2 both;
   }
   & .rush-shade {
-    animation: rush-shade 1580ms both;
+    animation: rush-shade 3060ms both;
   }
   & .rush-rays {
-    animation: rush-rays 1200ms 500ms cubic-bezier(0.2, 0.6, 0.3, 1) both;
+    animation: rush-rays 2400ms 500ms cubic-bezier(0.2, 0.6, 0.3, 1) both;
   }
   & .rush-flash {
     animation: rush-flash 460ms 510ms ease-out forwards;
@@ -266,9 +267,24 @@
     translate: -0.3cqw 0.2cqw;
   }
 }
-@keyframes rush-beat {
-  35% {
+@keyframes rush-pulse {
+  from {
+    scale: 1;
+  }
+  50% {
+    scale: 1.04;
+  }
+  to {
     scale: 1.08;
+  }
+}
+@keyframes rush-out {
+  0%,
+  93.5% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 @keyframes rush-glint {
@@ -287,8 +303,8 @@
   from {
     opacity: 0;
   }
-  12%,
-  80% {
+  6%,
+  92% {
     opacity: 1;
   }
   to {

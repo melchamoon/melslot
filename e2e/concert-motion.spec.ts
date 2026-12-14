@@ -142,7 +142,9 @@ for (const [phase, left, track, sequence] of [
       }
       await page.keyboard.press("1");
       await expect(page.locator(".spinning")).toHaveCount(0);
-      await page.clock.fastForward(1580);
+      // ライブRUSH！ pulses for 2s after it lands, so its card stays longer.
+      const title = phase === "st" ? 1580 : 3060;
+      await page.clock.fastForward(title);
       await expect(opener).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
       await page.keyboard.press("1");
@@ -151,7 +153,7 @@ for (const [phase, left, track, sequence] of [
       for (const [i, shot] of sequence.entries()) {
         if (i)
           await page.clock.fastForward(
-            (phase === "st" ? 3400 : 4000) - (i === 1 ? 1580 : 0),
+            (phase === "st" ? 3400 : 4000) - (i === 1 ? title : 0),
           );
         await plate(page, shot, i === 2);
         expect(await row.evaluate((el) => el.isConnected)).toBe(true);

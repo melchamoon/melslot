@@ -177,6 +177,8 @@ export function liveStart(s: GameState, redraw: () => void) {
     }
   }
   card.append(title);
-  mount(lcd, card, s.spin, 1580, redraw);
+  // The gold title pulses for 2s after it lands, so its card stays longer.
+  const pulses = s.phase !== "st" && !card.hasAttribute("data-still");
+  mount(lcd, card, s.spin, pulses ? 3060 : 1580, redraw);
   redraw();
 }
