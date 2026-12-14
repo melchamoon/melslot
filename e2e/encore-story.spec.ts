@@ -381,6 +381,7 @@ for (const [phase, caption, left] of sections) {
         await expect(stage).toHaveAttribute("data-step", "suspense");
         await rim(page, peak);
         await checkFraming(true, 1.1);
+        if (story === "unison") await checkDuo(page, "#suspense");
         expect(
           await stage
             .locator(":scope > img.ready")

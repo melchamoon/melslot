@@ -1,8 +1,8 @@
 /* While the next lever decides a win or a miss, speed lines close in on
    the still and the still itself moves closer. Both follow the question
    card only, so they never tell a win from a miss. The first child of the
-   LCD stays under every caption; over an ST still it rises above the
-   picture but still under the card. */
+   LCD stays under every caption. Over an ST still the lines move into the
+   story layer, above the picture but under its rim, title and the card. */
 @property --focus-zoom {
   syntax: "<number>";
   inherits: true;
@@ -13,7 +13,9 @@
 }
 .lcd:has(> #suspense:not([hidden])) {
   --focus-zoom: 1.1;
-  & > .focus-lines {
+  & > .focus-lines,
+  & > #stStory::after {
+    content: "";
     display: block;
     position: absolute;
     z-index: 0;
@@ -40,19 +42,24 @@
       #000 92%
     );
   }
+  /* After .st-light (-1) in tree order, under the rim glow (0) and title. */
+  & > #stStory::after {
+    z-index: -1;
+  }
+  &:has(> #stStory:not([hidden])) > .focus-lines {
+    display: none;
+  }
   /* An ST still multiplies this into its own lens in st-story.css. */
   & :is(#backdrop, #cueShot) {
     scale: var(--focus-zoom);
   }
 }
-.lcd:has(> #stStory:not([hidden])) > .focus-lines {
-  z-index: 2;
-}
 /* Keep the same exceptions as the card: the reverse spin and the films. */
 main:has(.frame:is([data-reveal="session"], [data-reveal="release"])) .lcd,
 .lcd:has(> video:not([hidden])) {
   --focus-zoom: 1;
-  & > .focus-lines {
+  & > .focus-lines,
+  & > #stStory::after {
     display: none;
   }
 }
@@ -64,13 +71,15 @@ main:has(.frame:is([data-reveal="session"], [data-reveal="release"])) .lcd,
       :has(> video:not([hidden]))
     ) {
     animation: push-in 520ms cubic-bezier(0.25, 0.6, 0.2, 1) both;
-    & > .focus-lines {
+    & > .focus-lines,
+    & > #stStory::after {
       animation:
         close-in 380ms cubic-bezier(0.2, 0.7, 0.25, 1) both,
         flicker-lines 300ms steps(1) 380ms infinite;
     }
   }
-  main[inert] .lcd > .focus-lines {
+  main[inert] .lcd > .focus-lines,
+  main[inert] #stStory::after {
     animation-play-state: paused;
   }
 }

@@ -71,7 +71,7 @@ test("課題曲3G目の停止後は集中線と絵の寄りで結果を待ち、
   expect(await zoom(page, "#backdrop")).toBe(1);
 });
 
-test("ST最終Gの停止後はST画像の寄りに1.1倍を重ね、集中線は画像の上に出る", async ({
+test("ST最終Gの停止後はST画像の寄りに1.1倍を重ね、集中線は画像と縁の間に出る", async ({
   page,
 }) => {
   const s: GameState = {
@@ -110,9 +110,15 @@ test("ST最終Gの停止後はST画像の寄りに1.1倍を重ね、集中線は
   await expect(page.locator(lines)).toBeHidden();
   await page.keyboard.press("3");
   await expect(page.locator("#suspense")).toBeVisible();
-  await expect(page.locator(lines)).toHaveCSS("z-index", "2");
+  // Over an ST still the lines live in the story layer, under its rim.
+  await expect(page.locator(lines)).toBeHidden();
+  expect(
+    await page
+      .locator("#stStory")
+      .evaluate((el) => getComputedStyle(el, "::after").zIndex),
+  ).toBe("-1");
   await expect.poll(() => lens(page, still)).toBeCloseTo(push * 1.1, 3);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(page.locator(lines)).toBeVisible();
+  await expect(page.locator("#suspense")).toBeVisible();
   await expect.poll(() => lens(page, still)).toBeCloseTo(push * 1.1, 3);
 });
