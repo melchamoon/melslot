@@ -2,7 +2,7 @@ import { bonusLanding, bonusUnlock, plateEnd } from "./reveal-times.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, openDebug } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
-import { observeTakes, playLog, readyTakes } from "./takes.ts";
+import { expectedGain, observeTakes, playLog, readyTakes } from "./takes.ts";
 
 declare global {
   interface Window {
@@ -57,7 +57,7 @@ test.beforeEach(async ({ page }) => {
 async function jackpots(page: Page) {
   const records = (await playLog(page)).filter((x) => x.key === "jackpot");
   for (const take of records) {
-    expect(take.gain).toBeCloseTo(0.14, 5);
+    expect(take.gain).toBeCloseTo(expectedGain("jackpot"), 5);
     expect(take.offset).toBe(0);
   }
   expect(await read(page)).toEqual({ active: 0, started: 0, muted: true });

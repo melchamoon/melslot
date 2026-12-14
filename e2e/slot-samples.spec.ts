@@ -111,6 +111,7 @@ test("FREEZEで1度鳴り、第3停止では保留し次のレバー後の導光
   await expect(page.locator("#lock")).toContainText("ユニゾン…!?");
   await expect(page.locator("#lock")).not.toContainText(/成功|確定/);
   await history(page).toEqual(["freeze"]);
+  expect((await playLog(page)).map(({ key }) => key)).toContain("freeze");
   await press(page, "23");
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator(".lcd > .light-guide")).toHaveCount(0);
@@ -174,6 +175,7 @@ test("楽屋の入場音は3G目のレバーだけ。会話・復元・継続中
   await page.click("#lowerPanel");
   await expect(room).toHaveCount(1);
   await history(page).toEqual(["power"]);
+  expect((await playLog(page)).map(({ key }) => key)).toContain("power");
   await press(page, "3");
   await page.reload();
   await expect(room).toHaveCount(1);

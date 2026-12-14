@@ -1,29 +1,30 @@
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { FinalCut, GameState } from "../src/engine/types.ts";
-import { observeTakes, readyTakes, playLog } from "./takes.ts";
+import { expectedGain, observeTakes, readyTakes, playLog } from "./takes.ts";
 import { expect, test } from "./fixtures.ts";
 import { toggleAuto } from "./debug.ts";
 
-const gain = {
-  session: 0.16,
-  buildUp: 0.09,
-  reelStop: 0.18,
-  impact: 0.07,
-  hotCut: 0.12,
-};
-type Cue = keyof typeof gain;
+const monitored = [
+  "session",
+  "buildUp",
+  "reelStop",
+  "impact",
+  "hotCut",
+] as const;
+const watched = new Set<string>(monitored);
+type Cue = (typeof monitored)[number];
 async function sounds(page: Page, ...expected: Cue[]) {
   const trace = (await playLog(page)).filter(
     ({ key }) =>
-      key in gain ||
+      watched.has(key) ||
       key === "power" ||
       key === "skillUp" ||
       key === "excellent",
   );
   expect(trace.map((take) => take.key)).toEqual(expected);
   for (const [i, cue] of expected.entries()) {
-    expect(trace[i].gain, cue).toBeCloseTo(gain[cue], 4);
+    expect(trace[i].gain, cue).toBeCloseTo(expectedGain(cue), 5);
     if (cue !== "session") expect(trace[i].offset).toBe(0);
   }
 }
@@ -40,6 +41,7 @@ async function setup(
   cut: FinalCut,
   mode: Mode = "all",
   win = false,
+  left: 1 | 2 = 1,
 ) {
   const s: GameState = {
     ...initial(),
@@ -53,7 +55,7 @@ async function setup(
     moviesMode: mode === "reduce" ? "all" : mode,
     hold: {
       total: win ? 6 : 5,
-      left: 1,
+      left,
       part: -1,
       story: "answer",
       prize: "",
@@ -86,7 +88,7 @@ async function setup(
   await ready(page);
   await expect(page.locator("#stStory")).toHaveAttribute(
     "data-step",
-    win ? "5" : "4",
+    win && left === 1 ? "5" : "4",
   );
   await expect(page.locator(card)).toHaveCount(0);
   await page.keyboard.press("3");
@@ -182,6 +184,39 @@ for (const [cut, order, mode, accent] of [
   );
 }
 
+for (const [cut, accent] of [
+  ["normal", "impact"],
+  ["red", "hotCut"],
+] as const) {
+  test(
+    "虹の昇格音と次の判定Gの" + cut + "カットイン音は別々に1回",
+    async ({ page }) => {
+      await setup(page, cut, "major", true, 2);
+      const cues: Cue[] = ["impact"];
+      await page.keyboard.press("Space");
+      await expect(page.locator("#stStory")).toHaveAttribute("data-step", "5");
+      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "5");
+      await sounds(page, ...cues);
+      for (const key of "312") {
+        await page.keyboard.press(key);
+        cues.push("reelStop");
+        await sounds(page, ...cues);
+      }
+      await page.keyboard.press("Space");
+      await expect(page.locator(final)).toBeVisible();
+      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "5");
+      cues.push("buildUp");
+      await sounds(page, ...cues);
+      await page.keyboard.press("2");
+      await expect(page.locator(card)).toHaveAttribute("data-cut", cut);
+      cues.push("reelStop", accent);
+      await sounds(page, ...cues);
+      await page.keyboard.press("2");
+      await sounds(page, ...cues);
+    },
+  );
+}
+
 test("決着レバーと第1停止を別々に復元。操作済みの絵と音を再生しない", async ({
   page,
 }) => {
@@ -224,10 +259,9 @@ test("オートの最終Gは決着音だけを鳴らし、赤のカットと追�
 
 for (const audio of ["mute", "fx"] as const) {
   test(
-    audio +
-      "で迎えた最終Gは絵だけ。解除しても決着音とカットイン音が遅れて鳴らない",
+    audio + "で虹から判定へ。解除後も昇格・決着・カットイン音が遅れて鳴らない",
     async ({ page }) => {
-      await setup(page, "normal", "major");
+      await setup(page, "normal", "major", true, 2);
       async function configure(zero: boolean) {
         if (audio === "mute") return page.click("#sound");
         await page.click("#menu");
@@ -235,6 +269,12 @@ for (const audio of ["mute", "fx"] as const) {
         await page.click("#ok");
       }
       await configure(true);
+      await page.keyboard.press("Space");
+      await expect(page.locator("#stStory")).toHaveAttribute("data-step", "5");
+      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "5");
+      await sounds(page);
+      for (const key of "213") await page.keyboard.press(key);
+      await sounds(page);
       await page.keyboard.press("Space");
       await expect(page.locator(final)).toBeVisible();
       await page.keyboard.press("1");

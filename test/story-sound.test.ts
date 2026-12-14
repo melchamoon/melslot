@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
-import { finalLeverCue } from "../src/engine/signal.ts";
+import { finalLeverCue, payoutCue } from "../src/engine/signal.ts";
 import { cutSounds } from "../src/sample-bank.ts";
 import { cabinetPlayer } from "../src/samples.ts";
 import type { GameState, FinalCut } from "../src/engine/types.ts";
 import { lastShot } from "../src/st-shot.ts";
-import { storyAccent } from "../src/st-story.ts";
+import { storyAccent, storyCue } from "../src/st-story.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
 
@@ -40,7 +40,7 @@ await test("決着のレバーは全色で枠音を重ねず、第1停止のカ�
           assert.equal(finalLeverCue(s), "");
           assert(start(s, "miss", miss));
           assert.equal(finalLeverCue(s), "");
-          assert(storyAccent(s));
+          assert.equal(storyCue(s), step === 5 ? "impact" : "session");
           for (const i of [0, 1, 2]) {
             assert(stop(s, i));
             assert.equal(storyAccent(s), false);
@@ -145,7 +145,7 @@ await test("最終カットは決着レバー音の余韻を短く切る。停�
   assert.ok(hits.every(({ stops }) => stops.at(-1) === 0));
 });
 
-await test("Vは各色で枠音を1回、虹の次の決着レバーで上昇音、第1停止で指定カットだけを再生", () => {
+await test("Vは赤まで通常の枠音、虹だけインパクト、決着レバーで上昇音、第1停止で指定カットだけを再生", () => {
   for (const phase of ["intro", "main", "st"] as const)
     for (const cut of ["none", "normal", "red"] as const) {
       const s = initial();
@@ -169,7 +169,10 @@ await test("Vは各色で枠音を1回、虹の次の決着レバーで上昇音
         assert.equal(storyAccent(s), false);
         assert.equal(finalLeverCue(s), "");
         assert(start(s, "miss", miss));
-        assert.equal(storyAccent(s), i <= 5);
+        assert.equal(
+          storyCue(s),
+          i === 6 ? "" : i === 5 ? "impact" : "session",
+        );
         assert.equal(finalLeverCue(s), i === 6 ? "buildUp" : "");
         assert.equal(lastShot(s, false, false), undefined);
         for (const [n, reel] of [1, 0, 2].entries()) {
@@ -187,4 +190,56 @@ await test("Vは各色で枠音を1回、虹の次の決着レバーで上昇音
       }
       assert.equal(s.verdict?.won, true);
     }
+});
+
+await test("赤から虹に上がるレバーは途中当選でもインパクト。強セッション目の実入賞は別に鳴る", () => {
+  for (const phase of ["intro", "main", "st"] as const) {
+    for (const late of [false, true]) {
+      let s = initial();
+      s.mode = "rush";
+      s.phase = phase;
+      s.left = 5;
+      if (late) {
+        // The last red lever can extend the story before settlement
+        // commits the new right and peak. Use the displayed frame.
+        s.hold = {
+          story: "answer",
+          pending: true,
+          part: 0,
+          prize: "",
+          total: 5,
+          left: 2,
+          peak: 4,
+          onWin: 5,
+        };
+      } else {
+        assert(start(s, "", () => 0.0001));
+        for (const reel of [0, 1, 2]) assert(stop(s, reel));
+        assert(s.hold?.guaranteed);
+      }
+      for (let i = late ? 4 : 1; i <= 4; i++) {
+        assert(start(s, "", miss));
+        assert.equal(storyCue(s), "session");
+        for (const reel of [0, 1, 2]) assert(stop(s, reel));
+      }
+      s = restore(s);
+      assert.equal(storyCue(s), "");
+      assert(start(s, "", () => 0.0001));
+      const spin = s.spin;
+      assert(spin && spin.role === "strong" && !spin.forced);
+      assert.equal(storyCue(s), "impact");
+      assert.equal(finalLeverCue(s), "");
+      assert(!start(s, "", miss));
+      for (const reel of [2, 0, 1]) {
+        assert(stop(s, reel));
+        assert.equal(storyCue(s), "");
+        assert.equal(payoutCue(s, spin), reel === 1 ? "session" : "");
+      }
+      s = restore(s);
+      assert.equal(storyCue(s), "");
+      assert(start(s, "", miss));
+      assert.equal(storyCue(s), "");
+      assert.equal(finalLeverCue(s), "buildUp");
+    }
+  }
 });

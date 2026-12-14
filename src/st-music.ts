@@ -2,7 +2,7 @@ import type { GameState } from "./engine/types.ts";
 import type { Track } from "./tracks.ts";
 
 // The seven-second ST sample has a quiet tail. Hand off once that tail
-// reaches -45 dBFS, measured after the cue's own gain.
+// reaches -42 dBFS RMS over 50 ms, measured after the cue's own gain.
 export const stMusicDelay = 5250;
 
 export function stOpening(resume: (s: GameState) => void) {

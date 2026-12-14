@@ -98,6 +98,10 @@ await test("配布動画の3つの決着画は演出だけを選び、従来のS
     const selected = await rehearse(id);
     assert.deepEqual(selected.endings, [{ story, total, level, cut }]);
     assert.deepEqual(selected.lights, [1, 2, 3, 4, 5].slice(0, level));
+    assert.deepEqual(
+      selected.sounds,
+      ["session", "session", "session", "session", "impact"].slice(0, level),
+    );
     assert.deepEqual(selected.start, baseline.start);
     assert.deepEqual(selected.end, baseline.end);
     assert.equal(Math.random, before);

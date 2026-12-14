@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { closingStill } from "./cut-witness.ts";
 import { blueGains } from "./blue-gains.ts";
 import { displayedScene } from "../../../src/scene-view.ts";
-import { storyAccent } from "../../../src/st-story.ts";
+import { storyCue } from "../../../src/st-story.ts";
 import { lastShot } from "../../../src/st-shot.ts";
 import { cutSounds } from "../../../src/sample-bank.ts";
 import {
@@ -278,6 +278,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     }
     await proof(page, opts.proof, 0, evidence);
     if (opts.ending) await closingBeat(page, opts.ending, 0, evidence);
+    const storySound = storyCue(active);
     if (active.hold?.story) {
       const { left, total } = active.hold;
       assert(total);
@@ -288,7 +289,10 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       const beat = total - left + 1;
       assert.equal(frame.step, left === 1 ? "final" : String(beat));
       assert.equal(frame.light, String(Math.min(beat, total - 1)));
-      assert.equal(storyAccent(active), left > 1);
+      assert.equal(
+        storySound,
+        left === 1 ? "" : frame.light === "5" ? "impact" : "session",
+      );
     }
     const lastBeat = finalLeverCue(active);
     const lastPicture = lastBeat ? await closingStill(page, active) : null;
@@ -339,7 +343,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     const practice = practiceCue(s, previous.cue ?? undefined);
     const victory = victoryCue(s, { ...spin, stopped: nav });
     if (victory) hit(victory, settled);
-    const storyBeat = storyAccent(active)
+    const storyBeat = storySound
       ? entrance
         ? guides.at(-1)!.end
         : lever
@@ -359,6 +363,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       practice,
       victory,
       storyBeat,
+      storySound: storySound || undefined,
       storyEnd,
       common: spin.common,
       phase: active.phase,

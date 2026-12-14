@@ -3,15 +3,25 @@
 import json
 import re
 from array import array
+from functools import cache
+from io import BytesIO
+from struct import pack
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 from unittest.mock import patch
 
-from banks import CHANNELS, CUES, RATE, REWARDS, ROOT, STAGE, ZONES, onset
+from banks import CHANNELS, CUES, RATE, REWARDS, ROOT, STAGE, ZONES, effects, onset
 from segments import Capture, glass_frames, lamp_frames
 from soundtrack import draw_cues, mix, score, timeline
-from video import FILMS, FPS, GLASS_FRAMES, check_engraving, cue, line_contrast, metadata, pulse_count, seek_markers
+from video import FILMS, FPS, GLASS_FRAMES, check_audio_peak, check_engraving, cue, line_contrast, metadata, pulse_count, seek_markers
+
+
+@cache
+def game_gains():
+    """Read the shipped settings once without decoding or playing any recording."""
+    with patch("banks.decode", return_value=array("f", [1, 1])):
+        return {key: value for key, (_, value) in effects.__wrapped__().items()}
 
 
 def blue_capture():
@@ -138,7 +148,7 @@ class RenderTests(TestCase):
 
     def test_story_final_and_first_stop_share_the_cabinet_clock(self):
         click = array("f", [1, 1]) + array("f", [0]) * (RATE * 2)
-        levels = {"buildUp": 0.09, "session": 0.16, "reelStop": 0.18, "impact": 0.07, "hotCut": 0.12}
+        levels = game_gains()
         bank = {k: (click, v) for k, v in levels.items()}
         for cut, key in (("red", "hotCut"), ("normal", "impact"), ("none", "")):
             first = 1.465
@@ -160,9 +170,9 @@ class RenderTests(TestCase):
                     self.assertAlmostEqual(opening["fade"], 0.025)
                 else:
                     self.assertGreater(opening["end"], first - shot["zero"] + 0.025)
-                at_lever = 0.09
-                at_first = 0.18 + levels.get(key, 0)
-                for at, level in ((1.035, at_lever), (first, at_first), (1.607, 0.18), (2, 0.18)):
+                stop = levels["reelStop"]
+                at_first = stop + levels.get(key, 0)
+                for at, level in ((1.035, levels["buildUp"]), (first, at_first), (1.607, stop), (2, stop)):
                     pos = round((at - shot["zero"]) * RATE) * CHANNELS
                     self.assertEqual(audio[pos - 1], 0)
                     self.assertAlmostEqual(audio[pos], level * 1.72)
@@ -178,18 +188,93 @@ class RenderTests(TestCase):
 
     def test_story_ends_one_turn_after_the_last_colour(self):
         for level in range(1, 6):
-            draws = [dict(lever=i, time=i + 0.75, payout="", practice="", storyBeat=i) for i in range(1, level + 1)]
+            keys = ["session"] * min(level, 4) + (["impact"] if level == 5 else [])
+            draws = [
+                dict(lever=i, time=i + 0.75, payout="", practice="", storyBeat=i, storySound=key)
+                for i, key in enumerate(keys, 1)
+            ]
             lever = level + 1
             stops = [lever + offset for offset in (0.25, 0.5, 0.75)]
-            closing = dict(key="buildUp", first=stops[0], cut="none")
+            closing = dict(key="buildUp", first=stops[0], cut="none", level=level)
             draws.append(dict(lever=lever, time=stops[-1], payout="", practice="", storyBeat=None, storyEnd=closing))
             shot = dict(draws=draws, guides=[], chapters=[], effects=[dict(key="reelStop", time=at) for at in stops])
             cues = draw_cues("story", shot)
-            self.assertEqual([e["time"] for e in cues if e["key"] == "session"], list(range(1, level + 1)))
+            tones = [(e["time"], e["key"]) for e in cues if e["key"] in ("session", "impact")]
+            self.assertEqual(tones, list(enumerate(keys, 1)))
             self.assertEqual([e["time"] for e in cues if e["key"] == "buildUp"], [lever])
             draws[-1]["storyBeat"] = lever
             with self.assertRaisesRegex(ValueError, "colour change"):
                 draw_cues("story", shot)
+
+    def test_rainbow_replaces_only_the_fifth_light_not_the_payout_or_first_stop(self):
+        levels = game_gains()
+        click = array("f", [1, 1]) + array("f", [0]) * (RATE * CHANNELS * 2)
+        bank = {k: (click, v) for k, v in levels.items()}
+        for phase in ("intro", "main", "st"):
+            for cut, key in (("red", "hotCut"), ("normal", "impact")):
+                draws = [
+                    dict(lever=at, time=at + 0.75, payout="", practice="", storyBeat=at,
+                         phase=phase, storySound="impact" if at == 9 else "session")
+                    for at in range(5, 10)
+                ]
+                # After the reversal the blue light sounds at release, not at the lever.
+                draws[0]["lever"] = 0.69
+                draws[-1].update(role="strong", last="strong", payout="session", pay=1, result=False)
+                closing = dict(key="buildUp", level=5, first=10.25, cut=cut, note=key)
+                draws.append(dict(lever=10, time=10.75, payout="", practice="", storyBeat=None, storyEnd=closing))
+                stops = [at + offset for at in range(5, 11) for offset in (0.25, 0.5, 0.75)]
+                shot = dict(zero=0, draws=draws, guides=[dict(kind="silver", landed=2.37, end=5)], chapters=[],
+                            effects=[dict(key="reelStop", time=at) for at in stops])
+                with self.subTest(phase=phase, cut=cut), patch("soundtrack.effects", return_value=bank):
+                    events = timeline("double", shot, 11)
+                    notes = [(e["at"], e["key"]) for e in events if e["key"] != "reelStop"]
+                    self.assertEqual(notes, [
+                        (2.37, "rise"), (5, "session"), (6, "session"), (7, "session"), (8, "session"),
+                        (9, "impact"), (9.75, "session"), (10, "buildUp"), (10.25, key),
+                    ])
+                    self.assertEqual([e["at"] for e in events if e["key"] == "reelStop"], stops)
+                    rainbow = next(e for e in events if e["trigger"] == "story-rainbow")
+                    self.assertAlmostEqual(rainbow["end"], 10.025)
+                    self.assertAlmostEqual(rainbow["fade"], 0.025)
+                    draws[4]["storySound"] = "session"
+                    with self.assertRaisesRegex(ValueError, "wrong ST colour sound"):
+                        draw_cues("double", shot)
+                    draws[4]["storySound"] = "impact"
+                    shot["effects"].append(dict(key="session", time=9))
+                    with self.assertRaisesRegex(ValueError, "wrong ST colour sound"):
+                        draw_cues("double", shot)
+
+    def test_series_mix_uses_each_bank_gain_once_before_limiting(self):
+        click = array("f", [1, -1]) + array("f", [0]) * 8
+        levels = game_gains()
+        keys = ["session", "impact", "hotCut", "stEntry", "buildUp", "rise", "reelStop"]
+        events = [dict(key=k, at=i / 10, end=i / 10 + 0.01, fade=0) for i, k in enumerate(keys)]
+        # An isolated impulse preserves the bank's exact level. A coincident
+        # transient remains unclipped float data until the final limiter.
+        events += [dict(e, at=0.9, end=0.91) for e in events]
+        with patch("soundtrack.effects", return_value={k: (click, levels[k]) for k in keys}):
+            audio = mix(FPS, FPS, [], events)
+        for i, name in enumerate(keys):
+            at = i * RATE // 10 * CHANNELS
+            self.assertAlmostEqual(audio[at], levels[name] * 1.72)
+            self.assertAlmostEqual(audio[at + 1], -levels[name] * 1.72)
+        expected = sum(levels[k] for k in keys) * 1.72
+        self.assertAlmostEqual(audio[round(0.9 * RATE) * CHANNELS], expected, places=5)
+
+    @patch("video.subprocess.Popen")
+    def test_delivered_audio_checks_both_channels_and_late_overshoots(self, start):
+        proc = start.return_value.__enter__.return_value
+        proc.returncode = 0
+        movie = Path("play.mp4")
+        proc.stdout = BytesIO(pack("<ff", 0.25, -0.92))
+        check_audio_peak(movie)
+        args = start.call_args.args[0]
+        self.assertEqual(args[args.index("-ar") + 1], str(4 * RATE))
+        self.assertEqual(args[args.index("-f") + 1], "f32le")
+        for pair in ((1, 0.25), (0.25, -1.001), (0, 0)):
+            proc.stdout = BytesIO(bytes(256 * 1024) + pack("<ff", *pair))
+            with self.assertRaisesRegex(ValueError, "silent or overloaded"):
+                check_audio_peak(movie)
 
     def test_guide_seek_offsets_leave_the_musical_clock_intact(self):
         cues = [cue("序", 0, "normal"), cue("演奏", 60, "live"), cue("奏者", 300, "live")]
@@ -220,8 +305,9 @@ class RenderTests(TestCase):
     def test_approach_and_landing_match_the_cabinet_without_a_second_boost(self):
         click = array("f", [1, 1]) + array("f", [0]) * (RATE // 5)
         long = click + array("f", [0]) * (RATE * CHANNELS * 4)
-        bank = {"rise": (click, 0.12), "reelStop": (click, 0.18), "jackpotHit": (click, 0.13),
-                "reveal": (long, 0.1), "mechanism": (long, 0.11)}
+        levels = game_gains()
+        bank = {key: (click, levels[key]) for key in ("rise", "reelStop", "jackpotHit")}
+        bank.update({key: (long, levels[key]) for key in ("reveal", "mechanism")})
         with patch("soundtrack.effects", return_value=bank):
             for kind, duration, opening in (("bonus", 1.50, "reveal"), ("double", 1.65, "reveal"), ("blue", 3.25, "mechanism")):
                 lever = 5.017
@@ -242,7 +328,8 @@ class RenderTests(TestCase):
                 self.assertAlmostEqual(events[2]["end"], at - 1 + 0.025)
                 self.assertAlmostEqual(events[2]["fade"], 0.025)
                 sound = mix(8 * FPS, FPS, [], events)
-                for time, gain in ((2.68, 0.12), (3.7, 0.12), (lever, bank[opening][1]), (at, 0.18 + 0.13)):
+                landing = levels["reelStop"] + levels["jackpotHit"]
+                for time, gain in ((2.68, levels["rise"]), (3.7, levels["rise"]), (lever, levels[opening]), (at, landing)):
                     pos = round((time - shot["zero"]) * RATE) * CHANNELS
                     self.assertEqual(sound[pos - 1], 0)
                     self.assertAlmostEqual(sound[pos], gain * 1.72)
@@ -266,7 +353,7 @@ class RenderTests(TestCase):
     def test_portrait_moments_follow_art_and_do_not_erase_stops(self):
         # The close-ups are observed on screen; the red practice lamp's
         # normal EXCELLENT still plays a quarter second before the smile.
-        bank = {key: (array("f", [0]) * (RATE * CHANNELS * 3), 0.12)
+        bank = {key: (array("f", [0]) * (RATE * CHANNELS * 3), game_gains()[key])
                 for key in ("hotCut", "excellent", "freeze", "reelStop", "buildUp")}
         moments = [("practice", 1.253), ("park", 2.21), ("session", 3.11),
                    ("session", 3.57), ("story", 4.25)]
@@ -297,26 +384,28 @@ class RenderTests(TestCase):
         self.assertAlmostEqual(clip[RATE // 1000 * CHANNELS + 1], 0.01)
         silence = (array("f", [0, 0]), 0)
         tone = array("f", [1]) * (RATE * CHANNELS)
-        bank = {"blueGain": (tone, 0.23), "hotCut": (tone, 0.12), "bell": silence, "reelStop": silence}
+        levels = game_gains()
+        bank = {"blueGain": (tone, levels["blueGain"]), "hotCut": (tone, levels["hotCut"]), "bell": silence, "reelStop": silence}
         with patch("soundtrack.effects", return_value=bank):
             events = timeline("premium", shot, 10)
             notes = [e for e in events if e["key"] == "blueGain"]
             self.assertEqual(len(notes), 16)
             sound = mix(10 * FPS, FPS, [], events)
-        unit = 0.23 * 1.72
+        unit = levels["blueGain"] * 1.72
+        credit = unit + levels["hotCut"] * 1.72
         total = [e for e in events if e["key"] == "hotCut"]
         self.assertEqual(len(total), 1)
         arrival = total[0]["at"]
         self.assertEqual(arrival, shot["evidence"][-1]["time"] - shot["zero"])
         self.assertAlmostEqual(total[0]["end"], 8.25 + 0.025)
-        self.assertAlmostEqual(sound[round(arrival * RATE) * CHANNELS], unit + 0.12 * 1.72)
+        self.assertAlmostEqual(sound[round(arrival * RATE) * CHANNELS], credit)
         self.assertAlmostEqual(sound[round(notes[0]["at"] * RATE) * CHANNELS], unit)
         for i, note in enumerate(notes):
             self.assertEqual(note["at"], shot["evidence"][i]["time"] - shot["zero"])
             next_at = notes[i + 1]["at"] if i < 15 else 8.25
             self.assertAlmostEqual(note["end"], next_at + 0.025)
             half = round((next_at + 0.0125) * RATE) * CHANNELS
-            expected = unit * 1.5 if i < 15 else (unit + 0.12 * 1.72) * 0.5
+            expected = unit * 1.5 if i < 15 else credit * 0.5
             self.assertAlmostEqual(sound[half], expected)
         final = [e["key"] for e in events if e["at"] == notes[-1]["at"]]
         self.assertEqual(final, ["reelStop", "blueGain", "bell"])

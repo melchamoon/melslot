@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { expectedGain } from "./takes.ts";
 import {
   initial,
   start as beginGame,
@@ -153,7 +154,7 @@ async function entry(page: Page) {
   const { entries } = await read(page);
   expect(entries).toHaveLength(1);
   expect(entries[0]).toMatchObject({ at: t, frames: 308700, offset: 0 });
-  expect(entries[0].gain).toBeCloseTo(0.18, 5);
+  expect(entries[0].gain).toBeCloseTo(expectedGain("stEntry"), 5);
   return t;
 }
 

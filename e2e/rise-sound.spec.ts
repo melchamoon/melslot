@@ -1,4 +1,4 @@
-import { observeTakes, playLog, readyTakes } from "./takes.ts";
+import { expectedGain, observeTakes, playLog, readyTakes } from "./takes.ts";
 import {
   flowerLanding,
   flowerUnlock,
@@ -178,7 +178,7 @@ for (const [flag, tone, mode] of [
         flowers: 3,
         offset: 0,
       });
-      expect(hit.level).toBeCloseTo(0.12, 5);
+      expect(hit.level).toBeCloseTo(expectedGain("rise"), 5);
       await page.keyboard.press("Space");
       await page.clock.runFor(flowerUnlock - flowerLanding - 1);
       await sounds(page, "reveal", "rise");
@@ -214,7 +214,7 @@ for (const [kind, roll, landing] of [
       const [sound] = await sounds(page, "jackpot");
       expect(sound.when).toBe(now);
       expect(sound.offset).toBe(0);
-      expect(sound.level).toBeCloseTo(0.14, 5);
+      expect(sound.level).toBeCloseTo(expectedGain("jackpot"), 5);
       const frame = page.locator(".frame");
       await page.clock.runFor(bonusLanding - 1);
       await expect(frame).toHaveAttribute("data-reveal", "align");
@@ -228,7 +228,7 @@ for (const [kind, roll, landing] of [
       const entered = await pull(page);
       const [, hit] = await sounds(page, "jackpot", "rise");
       expect(hit).toMatchObject({ when: entered, offset: 0, flowers: 0 });
-      expect(hit.level).toBeCloseTo(0.12, 5);
+      expect(hit.level).toBeCloseTo(expectedGain("rise"), 5);
       await expect(page.locator("#judgeView")).toHaveAttribute(
         "data-step",
         "live",
@@ -248,7 +248,8 @@ for (const [kind, roll, landing] of [
       const approach = kind === "blue" ? "mechanism" : "reveal";
       const wind = (await sounds(page, "jackpot", "rise", approach))[2];
       expect(wind).toMatchObject({ when: decision, offset: 0 });
-      if (kind === "blue") expect(wind.level).toBeCloseTo(0.1, 5);
+      if (kind === "blue")
+        expect(wind.level).toBeCloseTo(expectedGain("mechanism"), 5);
       await page.clock.runFor(landing - 1);
       expect((await read(page)).stops).toEqual(stops);
       await sounds(page, "jackpot", "rise", approach);
@@ -272,7 +273,7 @@ for (const [kind, roll, landing] of [
         stage: "seven",
         offset: 0,
       });
-      expect(landed.level).toBeCloseTo(0.13, 5);
+      expect(landed.level).toBeCloseTo(expectedGain("jackpotHit"), 5);
       const log = await playLog(page);
       expect(
         log.filter(({ at }) => at === landed.when).map((strike) => strike.key),
@@ -320,7 +321,7 @@ test("演出オフ・動き軽減でもLIVE JUDGE開始で1度。停止前の再
   await expect(page.locator(".frame")).toHaveAttribute("data-seven", "bonus");
   const [hit] = await sounds(page, "jackpotHit");
   expect(hit.when).toBe(when);
-  expect(hit.level).toBeCloseTo(0.13, 5);
+  expect(hit.level).toBeCloseTo(expectedGain("jackpotHit"), 5);
   expect((await read(page)).stops).toEqual([...prior, when]);
   await page.click("#menu");
   await page.click("#ok");
@@ -507,7 +508,7 @@ for (const [phase, roll] of [
       await expect(medal).toHaveText("V確定");
       const [event] = await sounds(page, "rise");
       expect(event).toMatchObject({ when: end, offset: 0 });
-      expect(event.level).toBeCloseTo(0.12, 5);
+      expect(event.level).toBeCloseTo(expectedGain("rise"), 5);
       await page.click("#menu");
       await page.click("#ok");
       await sounds(page, "rise");

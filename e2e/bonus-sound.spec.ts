@@ -1,4 +1,4 @@
-import { observeTakes } from "./takes.ts";
+import { observeTakes, playLog } from "./takes.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, forceNext } from "./debug.ts";
@@ -177,6 +177,7 @@ async function jingle(page: Page, kind: "jackpot" | "result") {
   expect(snapshot.muted).toBe(true);
   expect(snapshot.starts).not.toContain("retired");
   expect(snapshot.starts.at(-1)).toBe(kind);
+  expect((await playLog(page)).at(-1)?.key).toBe(kind);
   return snapshot.starts;
 }
 async function quiet(page: Page, starts: string[]) {

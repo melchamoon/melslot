@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { observeTakes } from "./takes.ts";
+import { expectedGain, observeTakes } from "./takes.ts";
 import {
   bonusUnlock,
   flowerLanding,
@@ -325,7 +325,7 @@ test("大当り音は初回の逆回転から。連打しても一度だけ流�
   const [[volume, from]] = fade.from;
   const [[zero, to]] = fade.to;
   const [stopped] = fade.stops;
-  expect(volume).toBeCloseTo(0.14, 5);
+  expect(volume).toBeCloseTo(expectedGain("jackpot"), 5);
   expect(zero).toBe(0);
   expect(to - from).toBeCloseTo(0.09, 5);
   expect(stopped.at - to).toBeCloseTo(0.001, 5);

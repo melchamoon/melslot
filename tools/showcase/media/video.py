@@ -1,6 +1,7 @@
 """Video assembly, embedded chapters and checks shared by all four films."""
 
 import json
+from array import array
 import subprocess
 import sys
 from contextlib import contextmanager
@@ -224,6 +225,23 @@ def check_engraving(movie, guide, start, crop_top):
     print(f"{label}: engraving {rises} rises in 2.4s", flush=True)
 
 
+def check_audio_peak(movie):
+    """Check the delivered AAC, including overshoots between 48 kHz samples."""
+    args = [*FF, "-i", movie, "-map", "0:a:0", "-ar", str(4 * RATE), "-ac", str(CHANNELS), "-f", "f32le", "pipe:1"]
+    peak = 0.0
+    with subprocess.Popen(args, stdout=subprocess.PIPE) as proc:
+        while block := proc.stdout.read(256 * 1024):
+            values = array("f", block)
+            if sys.byteorder != "little":
+                values.byteswap()
+            peak = max(peak, max(values), -min(values))
+    if proc.returncode:
+        raise subprocess.CalledProcessError(proc.returncode, args)
+    if not 0 < peak < 1:
+        raise ValueError(f"{movie.name}: silent or overloaded soundtrack (4x peak {peak:.6f})")
+    print(f"{movie.name}: 4x audio peak {peak:.6f}", flush=True)
+
+
 def publish(work, out, key, video_input, total, chapters, *, cuts=(), events=(), shape=(1008, 1792), engravings=()):
     """Mux video, optional score and chapter track without writing any music files."""
     film = FILMS[key]
@@ -271,6 +289,8 @@ def publish(work, out, key, video_input, total, chapters, *, cuts=(), events=(),
             audio=audio,
         )
         info = validate_video(target, total, shape, audio=not silent)
+        if key in SERIES:
+            check_audio_peak(target)
         tags = info["format"]["tags"]
         if tags.get("title") != TITLE + film["title"] or (
             key in SERIES and tags.get("comment") != CREDITS

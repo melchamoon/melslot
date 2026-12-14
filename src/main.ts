@@ -12,7 +12,7 @@ import { showFailure } from "./failure.ts";
 import { showSuspense } from "./suspense.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { cabinetReadout } from "./cabinet-readout.ts";
-import { storyAccent } from "./st-story.ts";
+import { storyCue } from "./st-story.ts";
 import {
   blueGainCue,
   blueTotal,
@@ -163,12 +163,16 @@ window.addEventListener("storage", (e) => {
 });
 const { stops, reels } = installReels(halt);
 const lockControls = revealGuard();
+function playStoryAccent() {
+  const cue = storyCue(s);
+  if (cue) playSample(cue);
+}
 const reveal = reelReveal(
   reels,
   () => {
     delete s.scene;
     bonusSound(true);
-    if (storyAccent(s)) playSample("session");
+    playStoryAccent();
     resume();
   },
   (cue, onset) => lightAward(s, cue, onset),
@@ -350,7 +354,7 @@ function play() {
   if (gain) playSample(gain);
   // A reversal defers the first rise to the actual story opening.
   if (chance && align) reveal.start(from, "chance", onset);
-  if (!reveal.active && storyAccent(s)) playSample("session");
+  if (!reveal.active) playStoryAccent();
   const closing = finalLeverCue(s);
   if (closing) playSample(closing);
   if (chance) {

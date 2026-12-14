@@ -4,7 +4,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import type { GameState, HoldStory } from "../src/engine/types.ts";
 import { forceDetails } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
-import { observeTakes, readyTakes, playLog } from "./takes.ts";
+import { expectedGain, observeTakes, readyTakes, playLog } from "./takes.ts";
 
 const lever = (page: Page) => page.keyboard.press("Space");
 async function marks(page: Page, expected: number) {
@@ -15,7 +15,7 @@ async function marks(page: Page, expected: number) {
     Array.from({ length: expected }, () => "hotCut"),
   );
   for (const hit of found) {
-    expect(hit.gain).toBeCloseTo(0.12, 5);
+    expect(hit.gain).toBeCloseTo(expectedGain("hotCut"), 5);
     expect(hit.offset).toBe(0);
   }
   return found;

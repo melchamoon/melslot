@@ -1,4 +1,6 @@
 import type { Page } from "@playwright/test";
+import { observeTakes, playLog } from "./takes.ts";
+import { rewardCues } from "../src/sample-bank.ts";
 import { period, stopCount } from "../src/engine/reels.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
@@ -23,7 +25,15 @@ async function reload(page: Page) {
   await expectChimes(page);
 }
 
+// Cross-check decoded lengths against the actual bank buffers and gains.
+async function rewards(page: Page) {
+  return (await playLog(page))
+    .map(({ key }) => key)
+    .filter((key) => rewardCues.some((cue) => cue === key));
+}
+
 test.beforeEach(async ({ page }) => {
+  await observeTakes(page);
   await page.addInitScript(observeChimes);
   await page.addInitScript(() => {
     Math.random = () => 0.98;
@@ -57,6 +67,7 @@ test("実入賞の第3停止だけで役別の音が鳴り、途中・払出後�
       sounds.push(role);
     await expectChimes(page, ...sounds);
   }
+  expect(await rewards(page)).toEqual(sounds);
   await reload(page);
   await page.click("#menu");
   await page.click("#ok");
@@ -140,6 +151,7 @@ test("青・緑・赤は新しいマスが灯る第3停止だけ。白、前半�
     sounds.push(role);
     await expectChimes(page, ...sounds);
   }
+  expect(await rewards(page)).toEqual(sounds);
   await reload(page);
   await page.evaluate(() => {
     Math.random = () => 0.35;

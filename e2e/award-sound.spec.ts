@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { observeTakes, playLog, readyTakes } from "./takes.ts";
+import { expectedGain, observeTakes, playLog, readyTakes } from "./takes.ts";
 import { forceDetails, forceNext, openDebug } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
@@ -345,7 +345,7 @@ test("ボーナス7本のプレビューは実機と同じ確定音。合成音�
     const active = await played();
     expect(active).toHaveLength(count);
     expect(active.at(-1)?.stop).toBeUndefined();
-    expect(active.at(-1)?.gain).toBeCloseTo(0.14, 5);
+    expect(active.at(-1)?.gain).toBeCloseTo(expectedGain("jackpot"), 5);
     expect(active.at(-1)?.offset).toBe(0);
     expect(await read(page)).toEqual(silence);
     await page.click("#lowerPanel");

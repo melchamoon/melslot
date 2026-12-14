@@ -1,7 +1,7 @@
 import { pathToFileURL } from "node:url";
 import type { Page } from "@playwright/test";
 import { travelMs } from "../src/blue-collect.ts";
-import { observeTakes, playLog, readyTakes } from "./takes.ts";
+import { expectedGain, observeTakes, playLog, readyTakes } from "./takes.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import type { GameState } from "../src/engine/types.ts";
@@ -72,7 +72,7 @@ async function score(page: Page, ...sounds: string[]) {
     sounds.filter((k) => k === gain || k === win),
   );
   for (const item of accents)
-    expect(item.gain).toBeCloseTo(item.key === win ? 0.12 : 0.23, 4);
+    expect(item.gain).toBeCloseTo(expectedGain(item.key), 5);
 }
 
 async function reload(page: Page, value: number) {

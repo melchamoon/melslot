@@ -109,7 +109,7 @@ for (const [phase, role, peak, draw, roll] of [
           page.locator(".st-last-cut,#suspense:visible"),
         ).toHaveCount(0);
         expect((await accents(page)).slice(prior.length)).toEqual([
-          closing ? "buildUp" : "session",
+          closing ? "buildUp" : n === 5 ? "impact" : "session",
         ]);
         const spinning = await saved(page);
         expect(spinning.spin?.forced).toBe(false);
@@ -140,9 +140,7 @@ for (const [phase, role, peak, draw, roll] of [
             "prism",
           );
           await expect(stage.locator(".st-glance")).toHaveCount(0);
-          expect((await accents(page)).slice(prior.length)).toEqual([
-            "session",
-          ]);
+          expect((await accents(page)).slice(prior.length)).toEqual(["impact"]);
         }
         if (closing && !upFront) {
           await expect(stage.locator(".st-last-cut")).toHaveAttribute(
@@ -168,6 +166,7 @@ for (const [phase, role, peak, draw, roll] of [
           expect(restored.totalIn).toBe(before.totalIn);
         }
         await halt(page, "12");
+        if (n === 5 && !closing) expect(await accents(page)).toEqual([]);
         const result = await saved(page);
         expect(result.games).toBe(first.games + n);
         expect(result.totalIn).toBe(

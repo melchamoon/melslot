@@ -119,6 +119,9 @@ def draw_cues(segment, recording):
             event["cap"] = until - time + 0.025
         return event
 
+    # Independently check the game's recorded cue against blue → yellow →
+    # green → red → rainbow. An actual payout is a separate last-stop event.
+    colour = 0
     for i, row in enumerate(draws):
         at = row["time"]
         following = draws[i + 1]["lever"] if i + 1 < len(draws) else None
@@ -138,15 +141,28 @@ def draw_cues(segment, recording):
                 raise ValueError(f"{segment}: payout without an actual win at {at}")
             emit(award, at, "flowers" if award == "session" else "win-line", following)
         accent = row["storyBeat"]
-        if accent is not None:
-            starting = any(g["kind"] == "silver" and g["end"] == accent for g in recording["guides"])
-            if accent >= at:
-                raise ValueError(f"{segment}: story beat outside its game")
-            emit("session", accent, "story-start" if starting else "story-progress", following)
         closing = row.get("storyEnd")
-        if closing is not None:
-            if accent is not None:
-                raise ValueError(f"{segment}: unexpected ST colour change on the closing lever")
+        if accent is not None:
+            if closing is not None or colour >= 5:
+                raise ValueError(f"{segment}: unexpected ST colour change at {accent}")
+            colour += 1
+            starting = any(g["kind"] == "silver" and g["end"] == accent for g in recording["guides"])
+            if accent >= at or (not starting and accent != row["lever"]):
+                raise ValueError(f"{segment}: story beat outside its game")
+            key = "impact" if colour == 5 else "session"
+            if row.get("storySound") != key or any(
+                e["key"] in ("impact", "session") and e["key"] != key and abs(e["time"] - accent) < 0.005
+                for e in cues
+            ):
+                raise ValueError(f"{segment}: wrong ST colour sound at {accent}")
+            trigger = "story-rainbow" if colour == 5 else "story-start" if starting else "story-progress"
+            emit(key, accent, trigger, following)
+        elif row.get("storySound"):
+            raise ValueError(f"{segment}: ST colour sound without a rise")
+        elif closing is not None:
+            if colour and closing.get("level") != colour:
+                raise ValueError(f"{segment}: ST ending does not match recorded rises")
+            colour = 0
             lever = row["lever"]
             stops = sorted(e["time"] for e in cues if e["key"] == "reelStop" and lever < e["time"] <= at)
             if closing["key"] != "buildUp" or len(stops) != 3 or stops[0] != closing["first"] or stops[-1] != at:
@@ -161,6 +177,10 @@ def draw_cues(segment, recording):
             if cut not in expected or note != expected[cut]:
                 raise ValueError(f"{segment}: unexpected ST ending cut at {first}")
             emit(note, first, "story-cut-" + cut, following)
+        elif colour:
+            raise ValueError(f"{segment}: ST colour sequence interrupted at {at}")
+    if colour:
+        raise ValueError(f"{segment}: incomplete ST colour sequence")
     for entry in recording["chapters"]:
         if entry["name"] == "LIVE JUDGE・運命の1ゲーム":
             emit("rise", entry["time"], "judge-entry")

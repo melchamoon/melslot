@@ -1,7 +1,12 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { readBank, cues, type Cue } from "../src/sample-bank.ts";
+import { sampleInputs } from "../tools/sound-inputs.ts";
 import { expect } from "./fixtures.ts";
+
+// The build recipe, packaged bank and the actual gain at source.start are
+// independent checks. The bank stores whole percent, Web Audio uses Float32.
+export const expectedGain = (key: Cue) => sampleInputs[key][1] / 100;
 
 // Several effects are 4, 6 or 10 seconds of stereo PCM. Duration, encoded
 // size and gain cannot distinguish them. Pick a discriminating word from
@@ -17,7 +22,8 @@ async function catalog() {
   if (bank.size !== cues.length)
     throw Error("The test sound bank is incomplete");
   const groups = new Map<number, [Cue, DataView][]>();
-  for (const [key, { buffer }] of bank) {
+  for (const [key, { buffer, level }] of bank) {
+    expect(level, key).toBe(expectedGain(key));
     if (key === "reelStop") continue;
     const group = groups.get(buffer.byteLength) ?? [];
     group.push([key, buffer]);
@@ -152,5 +158,9 @@ export async function playLog(page: Page) {
     plays: window.takes.played,
   }));
   expect(log.muted).toBe(true);
+  const mismatches = log.plays.filter(
+    ({ key, gain }) => !(Math.abs(gain - expectedGain(key)) < 0.000005),
+  );
+  expect(mismatches, "SEの再生ゲインと音源設定の差").toEqual([]);
   return log.plays;
 }

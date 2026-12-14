@@ -7,6 +7,7 @@ import {
   type Cue,
 } from "../src/sample-bank.ts";
 import { cabinetPlayer } from "../src/samples.ts";
+import { sampleInputs } from "../tools/sound-inputs.ts";
 
 type Hit = {
   cue: Cue;
@@ -20,11 +21,6 @@ type Hit = {
 function fixture(decode?: Promise<void>) {
   const state = { visible: true, time: 0 };
   const list: Hit[] = [];
-  const levels: Partial<Record<Cue, number>> = {
-    rise: 0.12,
-    reelStop: 0.18,
-    jackpotHit: 0.13,
-  };
   const bank: Bank<{ name: Cue; duration: number }> = new Map();
   for (const name of [
     "reelStop",
@@ -36,7 +32,7 @@ function fixture(decode?: Promise<void>) {
     ...stageCues,
   ] as const) {
     bank.set(name, {
-      level: levels[name] ?? 0.1,
+      level: sampleInputs[name][1] / 100,
       buffer: { name, duration: name === "jackpot" ? 10 : 7 },
       offset: name === "session" ? 0.022 : 0,
     });
@@ -171,7 +167,7 @@ await test("大当りのデコード中でも用意のできた停止音を先�
   assert.deepEqual(list[2].args, [0, 0.098]);
 });
 
-await test("7着地は停止音と大当り音。逆回転の役物音は青限定。通常昇格は変更しない", async () => {
+await test("7着地は停止音と大当り音。逆回転の役物音は青限定で、通常昇格とは独立", async () => {
   assert.deepEqual(sevenApproach, {
     bonus: "reveal",
     double: "reveal",
@@ -185,14 +181,14 @@ await test("7着地は停止音と大当り音。逆回転の役物音は青限�
   assert.deepEqual(
     list.map((h) => [h.cue, h.gain, h.args, h.stopTimes]),
     [
-      ["rise", 0.12, [], []],
-      ["mechanism", 0.1, [], [0.025]],
+      ["rise", 0.18, [], []],
+      ["mechanism", 0.15, [], [0.025]],
       ["reelStop", 0.18, [], []],
-      ["jackpotHit", 0.13, [], []],
+      ["jackpotHit", 0.19, [], []],
     ],
   );
   hit("rise");
-  assert.equal(list[4].gain, 0.12);
+  assert.equal(list[4].gain, 0.18);
   assert.deepEqual(list[0].stopTimes, [0.025]);
   assert.deepEqual(list[3].stopTimes, []);
   silenceSamples();
@@ -233,10 +229,10 @@ await test("7着地の初回読込は音量を保ち、非表示と消音で予�
       mode === "normal"
         ? [
             ["reelStop", 0.18],
-            ["jackpotHit", 0.13],
-            ["rise", 0.12],
+            ["jackpotHit", 0.19],
+            ["rise", 0.18],
           ]
-        : [["rise", 0.12]],
+        : [["rise", 0.18]],
     );
   }
 });
@@ -254,9 +250,9 @@ await test("導光板プレビューの停止は本物のjackpotと後続プレ�
   assert.deepEqual(
     list.map(({ cue, gain, stopTimes }) => [cue, gain, stopTimes]),
     [
-      ["jackpot", 0.1, []],
-      ["jackpot", 0.1, [0.025]],
-      ["jackpot", 0.1, []],
+      ["jackpot", 0.21, []],
+      ["jackpot", 0.21, [0.025]],
+      ["jackpot", 0.21, []],
     ],
   );
   stopSample("jackpot", 0.09);

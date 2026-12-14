@@ -210,6 +210,7 @@ for (const [phase, levels] of [
   ["main", [1, 2, 2]],
   ["st", [1, 2, 3, 3]],
   ["intro", [1, 2, 3, 4, 4]],
+  ["main", [1, 2, 3, 4, 5, 5]],
   ["st", [1, 2, 3, 4, 5, 5]],
 ] as const) {
   test(
@@ -221,8 +222,10 @@ for (const [phase, levels] of [
       await observeTakes(page);
       await page.reload();
       await readyTakes(page);
-      const closing = async () =>
-        (await playLog(page)).filter((take) => take.key === "buildUp");
+      const accents = async () =>
+        (await playLog(page))
+          .filter(({ key }) => key === "impact" || key === "buildUp")
+          .map(({ key }) => key);
       const reverse = phase === "st";
       const total = levels.length;
       const peak = String(levels.at(-1));
@@ -232,6 +235,7 @@ for (const [phase, levels] of [
         hold: "judge",
         story: "count",
         holdPeak: peak,
+        holdCut: "none",
         holdTotal: String(total),
         holdLeft: String(total),
       });
@@ -242,7 +246,9 @@ for (const [phase, levels] of [
       for (const [i, level] of levels.entries()) {
         const turn = i + 1;
         const step = turn === total ? "final" : String(turn);
-        if (turn === 2) await forceNext(page, "chance");
+        const rainbow = level === 5 && turn !== total;
+        const paying = turn === 2 || rainbow;
+        if (paying) await forceNext(page, "chance");
         await page.keyboard.press("Space");
         if (reverse && turn === 1) {
           await page.clock.runFor(flowerUnlock - 1);
@@ -258,18 +264,28 @@ for (const [phase, levels] of [
           "data-st-level",
           String(level),
         );
-        if (level !== levels[i - 1]) sounds++;
+        if (level !== levels[i - 1] && !rainbow) sounds++;
+        const expected = rainbow
+          ? ["impact"]
+          : turn === total
+            ? ["buildUp"]
+            : [];
+        expect(await accents()).toEqual(expected);
         await count(page, sounds);
-        expect(await closing()).toHaveLength(turn === total ? 1 : 0);
-        await stop(page, "12");
+        // Resume once before any stop and once after two stops. In either
+        // case the lever sound belongs to the original, already settled input.
+        const early = rainbow && phase === "main";
+        if (!early) await stop(page, "12");
         await count(page, sounds);
         if (turn === 3 || level === 5) {
           await page.click("#menu");
           await page.click("#ok");
+          expect(await accents()).toEqual(expected);
           await count(page, sounds);
           await page.reload();
           await readyTakes(page);
-          expect(await closing()).toHaveLength(0);
+          expect(await accents()).toEqual([]);
+          await expect(page.locator(".spinning")).toHaveCount(early ? 3 : 1);
           await expect(page.locator("#stStory")).toHaveAttribute(
             "data-step",
             step,
@@ -281,9 +297,14 @@ for (const [phase, levels] of [
           await count(page, 0);
           sounds = 0;
         }
+        if (early) {
+          await stop(page, "12");
+          await count(page, 0);
+          expect(await accents()).toEqual([]);
+        }
         await stop(page, "3");
         // A real paying line is a separate cue from the earlier rise at the lever.
-        if (turn === 2) {
+        if (paying) {
           const paid = await page.evaluate(
             () => JSON.parse(localStorage.getItem("melslot.v1")!).s.pay,
           );
@@ -291,6 +312,7 @@ for (const [phase, levels] of [
           sounds++;
         }
         await count(page, sounds);
+        if (level === 5) expect(await accents()).toEqual([]);
       }
       await expect(page.locator("#stStory")).toHaveAttribute(
         "data-step",
@@ -299,7 +321,9 @@ for (const [phase, levels] of [
       await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", peak);
       await count(page, sounds);
       await page.reload();
+      await readyTakes(page);
       await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", peak);
+      expect(await accents()).toEqual([]);
       await count(page, 0);
     },
   );

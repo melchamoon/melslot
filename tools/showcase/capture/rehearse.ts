@@ -5,7 +5,7 @@ import { decideJudge } from "../../../src/engine/live-judge.ts";
 import { blueGains } from "./blue-gains.ts";
 import { finalCut, storyLevel } from "../../../src/engine/hold-story.ts";
 import { finalLeverCue } from "../../../src/engine/signal.ts";
-import { storyAccent } from "../../../src/st-story.ts";
+import { storyCue } from "../../../src/st-story.ts";
 import { checkpoint } from "./checkpoint.ts";
 import { judgeRoll, playAward } from "./decisions.ts";
 import { showPlan } from "./showplan.ts";
@@ -23,6 +23,7 @@ export async function rehearse(
   const gain = blueGains(start.s, effects, gains);
   let input = 0;
   const lights: number[] = [];
+  const sounds: string[] = [];
   const endings: {
     story: string;
     total?: number;
@@ -32,7 +33,11 @@ export async function rehearse(
   live.onInput = (s, step) => {
     gain(s, step, ++input);
     if (step !== 1 || !s.hold?.story) return;
-    if (storyAccent(s)) lights.push(storyLevel(s));
+    const sound = storyCue(s);
+    if (sound) {
+      lights.push(storyLevel(s));
+      sounds.push(sound);
+    }
     if (finalLeverCue(s))
       endings.push({
         story: s.hold.story,
@@ -83,5 +88,5 @@ export async function rehearse(
       trigger: "blue-add",
     })),
   );
-  return { start, end: live.s, endings, lights };
+  return { start, end: live.s, endings, lights, sounds };
 }

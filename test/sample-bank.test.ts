@@ -11,6 +11,7 @@ import { stMusicDelay } from "../src/st-music.ts";
 import { isFileServingAllowed, resolveConfig } from "vite";
 import {
   cues,
+  type Cue,
   stageCues,
   readBank,
   attackOffset,
@@ -53,14 +54,14 @@ const checksums = {
 
 const wav = [
   ["reelStop", 2, 0.18],
-  ["jackpot", 10, 0.14],
-  ["rise", 4, 0.12],
-  ["stEntry", 7, 0.18],
-  ["buildUp", 4, 0.09],
-  ["impact", 6, 0.07],
-  ["hotCut", 5, 0.12],
-  ["mechanism", 10, 0.1],
-  ["jackpotHit", 6, 0.13],
+  ["jackpot", 10, 0.21],
+  ["rise", 4, 0.18],
+  ["stEntry", 7, 0.27],
+  ["buildUp", 4, 0.13],
+  ["impact", 6, 0.1],
+  ["hotCut", 5, 0.18],
+  ["mechanism", 10, 0.15],
+  ["jackpotHit", 6, 0.19],
 ] as const;
 // Pass the real PCM through the same channel conversion as the browser,
 // then reassemble it for a bit-exact comparison with the source hash.
@@ -96,7 +97,53 @@ await test("組み込んだ22音の波形・割り当てとセリフの音量を
     const start = key !== "reelStop" && wav.some(([id]) => key === id) ? 44 : 0;
     const hash = createHash("sha256").update(entry.buffer.subarray(start));
     assert.equal(hash.digest("hex"), checksums[key], key);
-    assert.ok(entry.level > 0 && entry.level <= 0.3);
+    assert.equal(entry.level, sampleInputs[key][1] / 100, key);
+  }
+});
+
+await test("演出とレア入賞の16音だけを3〜4dB上げ、通常入賞・会話・結果・停止は従来どおり", () => {
+  // Historical levels are independent of the packer's current inputs.
+  const before: Record<Cue, number> = {
+    freeze: 21,
+    reveal: 18,
+    power: 29,
+    dialogue: 12,
+    result: 21,
+    session: 16,
+    reelStop: 18,
+    jackpot: 14,
+    rise: 12,
+    stEntry: 18,
+    bell: 22,
+    melon: 17,
+    cherry: 30,
+    skillUp: 20,
+    fullCombo: 21,
+    excellent: 14,
+    blueGain: 23,
+    buildUp: 9,
+    impact: 7,
+    hotCut: 12,
+    mechanism: 10,
+    jackpotHit: 13,
+  };
+  const unchanged = [
+    "reelStop",
+    "dialogue",
+    "result",
+    "bell",
+    "melon",
+    "cherry",
+  ];
+  for (const key of cues) {
+    const gain = bank.get(key)!.level;
+    if (unchanged.includes(key)) {
+      assert.equal(gain, before[key] / 100, key);
+    } else {
+      const db = 20 * Math.log10(gain / (before[key] / 100));
+      assert.ok(db >= 3 && db <= 4, key + " " + db + " dB");
+      assert.equal(gain, Math.floor(before[key] * 1.5) / 100, key);
+    }
   }
 });
 
@@ -123,10 +170,10 @@ await test("7揃いの実PCMは停止音と専用大当り音が重なっても�
     },
   );
   cabinet.playCue("seven", null);
-  assert.deepEqual(played, [0.18, 0.13]);
+  assert.deepEqual(played, [0.18, 0.19]);
   const peak = mixed.reduce((v, sample) => Math.max(v, Math.abs(sample)), 0);
   // The signal remains below the output knee even before master gain.
-  assert.ok(peak > 0.3 && peak < 0.625, String(peak));
+  assert.ok(peak > 0.36 && peak < 0.625, String(peak));
 });
 
 await test("専用ゲインをかけたST突入音は曲の頭出し時に小さな余韻だけ残る", () => {
@@ -140,7 +187,7 @@ await test("専用ゲインをかけたST突入音は曲の頭出し時に小さ
     return 10 * Math.log10(power / samples);
   };
   const tail = rms(stMusicDelay);
-  assert.ok(tail > -47 && tail < -44, String(tail));
+  assert.ok(tail > -42.1 && tail < -41.9, String(tail));
   assert.ok(rms(stMusicDelay - 1000) > tail + 12);
   assert.ok(rms(stMusicDelay + 300) < tail - 5);
 });
@@ -271,7 +318,7 @@ await test("セッション目は左右の早い方の明瞭な音から1msだ�
 await test("青7の上乗せ、入賞3種と練習の青緑赤はモノラルの弱い立ち上がりも残し、他の音の頭は変えない", () => {
   assert.deepEqual(
     rewardCues.map((id) => bank.get(id)?.level),
-    [0.22, 0.17, 0.3, 0.2, 0.21, 0.14, 0.23],
+    [0.22, 0.17, 0.3, 0.3, 0.31, 0.21, 0.34],
   );
   for (const sampleRate of [22050, 44100, 48000]) {
     const data = new Float32Array(sampleRate / 5);

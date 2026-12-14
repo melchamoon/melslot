@@ -111,9 +111,15 @@ export function storyTurn(s: GameState) {
 // Only an accepted lever or the end of its reversal can start this sound.
 // Each numbered exchange adds exactly one light. The closing lever holds
 // the last colour and plays only its own cue, for every story length.
+export function storyCue(s: GameState) {
+  if (!s.spin || s.spin.stopped.length) return "";
+  const frame = storyFrame(s, false);
+  if (typeof frame?.step !== "number") return "";
+  return frame.level === 5 ? "impact" : "session";
+}
+
 export function storyAccent(s: GameState) {
-  if (!s.spin || s.spin.stopped.length) return false;
-  return typeof storyFrame(s, false)?.step === "number";
+  return !!storyCue(s);
 }
 
 export function storyLine(s: GameState) {
