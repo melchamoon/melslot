@@ -540,8 +540,10 @@ Mac でのローカル実行は、既定で 1 ワーカーが 3 ブラウザの�
 型検査はブラウザ用と開発ツール用の両方で strict を有効にしています。
 [GitHub Actions](/.github/workflows/ci.yml) は main への push とプルリクエストで
 依存関係を入れ直し、検査と Chrome の操作テストを実行します。
-Chrome の全テストを Playwright が自動で2組に分け、`check` と `motion` で並行して実行します。
-片方だけ試すには `npm run e2e -- --project=chrome` に `--shard=1/2` または `--shard=2/2` を付けます。
+Chrome の全テストを Playwright が4組に分け、各組25分を上限に並行して実行します。
+1組目では配布素材・スクリプトの検査と `npm run check` も実行します。
+失敗しても他の組は続行し、テストごとの結果と所要時間をログに残します。自動再試行はしません。
+1組だけ試すには `npm run e2e -- --project=chrome --shard=1/4 --reporter=list` の分子を1〜4から選びます。
 
 ### Vercel で配信する
 

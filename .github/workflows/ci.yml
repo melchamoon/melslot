@@ -14,33 +14,32 @@ concurrency:
 
 jobs:
   check:
+    name: check (${{ matrix.shard }}/${{ strategy.job-total }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - id: install
+        run: npm ci
       - name: Check tracked assets and offline pack scripts
+        if: matrix.shard == 1
         run: |
           python3 -B tools/showcase/test_sources.py
           python3 -B tools/showcase/menu/test_build.py
           python3 -B tools/showcase/media/test_render.py
-      - run: npm run check
-      - name: Chrome E2E (1/2)
-        run: npm run e2e -- --project=chrome --shard=1/2
-
-  motion:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - name: Chrome E2E (2/2)
-        run: npm run e2e -- --project=chrome --shard=2/2
+      # Keep reporting independent failures even if an earlier check failed.
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 1 }}
+        run: npm run check
+      - name: Chrome E2E (${{ matrix.shard }}/${{ strategy.job-total }})
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: >-
+          npm run e2e -- --project=chrome --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+          --reporter=list --forbid-only --retries=0 --fail-on-flaky-tests
