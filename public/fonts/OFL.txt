@@ -1,7 +1,7 @@
 Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)
 Copyright 2020 The RocknRoll Project Authors (https://github.com/fontworks-fonts/RocknRoll)
 Copyright (c) 2011-2012, Jovanny Lemonad (jovanny.ru), with Reserved Font Name "Russo"
-Copyright (c) 2018, keshikan (http://www.keshikan.net), with Reserved Font Name "DSEG"
+Copyright (c) 2017, keshikan (http://www.keshikan.net), with Reserved Font Name "DSEG"
 
 dela.woff2, rocknroll.woff2 and sign.woff2 are subsets of Dela Gothic One,
 RocknRoll One and Russo One. sign.woff2 is renamed "Melslot Sign" because

@@ -68,7 +68,7 @@ export function credits() {
       "Copyright 2020 The Dela Gothic Project Authors<br>" +
         "Copyright 2020 The RocknRoll Project Authors<br>" +
         "Copyright (c) 2011-2012, Jovanny Lemonad<br>" +
-        "Copyright (c) 2018, keshikan<br>SIL Open Font License 1.1",
+        "Copyright (c) 2017, keshikan<br>SIL Open Font License 1.1",
     ) +
     "</details>"
   );

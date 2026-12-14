@@ -56,7 +56,7 @@
     gap: 0.9cqw;
     align-items: center;
     /* Signage digits run about a fifth wider than the old Arial ones. */
-    font-size: min(13cqw, calc(39cqw / var(--digits)));
+    font-size: min(12.4cqw, calc(37cqw / var(--digits)));
     line-height: 18.6cqw;
     letter-spacing: 0.02em;
   }

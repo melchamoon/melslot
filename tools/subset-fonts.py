@@ -3,7 +3,8 @@
 Run from the repository root with the original font files in one directory:
   uvx --with brotli --from fonttools python tools/subset-fonts.py <fonts-dir>
 
-Russo One reserves its font name, so the subset is renamed. DSEG7 also
+Russo One reserves its font name, so the subset is renamed and its digits are
+made equal width for counters. DSEG7 also
 reserves its name and ships unmodified as the author's WOFF2 file.
 """
 
@@ -23,6 +24,25 @@ fonts = {
     "rocknroll.woff2": ("RocknRollOne-Regular.ttf", game_text, None),
     "sign.woff2": ("RussoOne-Regular.ttf", ascii_text + "×", "Melslot Sign"),
 }
+
+
+def tabular_digits(font):
+    """Give 0-9 the widest digit's advance, centring each outline in it."""
+    cmap = font.getBestCmap()
+    names = [cmap[ord(c)] for c in "0123456789"]
+    metrics = font["hmtx"].metrics
+    widest = max(metrics[n][0] for n in names)
+    glyf = font["glyf"]
+    for n in names:
+        advance, lsb = metrics[n]
+        shift = (widest - advance) // 2
+        glyph = glyf[n]
+        if shift and glyph.numberOfContours > 0:
+            glyph.coordinates.translate((shift, 0))
+            glyph.recalcBounds(glyf)
+        metrics[n] = (widest, lsb + shift)
+
+
 for name, (original, text, family) in fonts.items():
     options = subset.Options()
     options.flavor = "woff2"
@@ -33,6 +53,8 @@ for name, (original, text, family) in fonts.items():
     subsetter.populate(text=text)
     subsetter.subset(font)
     if family:
+        # Counters tick through digits; Russo One has no tnum feature.
+        tabular_digits(font)
         table = font["name"]
         for record in list(table.names):
             if record.nameID in (1, 3, 4, 16):

@@ -17,7 +17,7 @@
   src: url(/fonts/dseg7.woff2);
   font-display: swap;
   font-weight: 400 1000;
-  font-style: normal italic;
+  font-style: italic;
 }
 :root {
   /* Signage numerals and English call-outs; Japanese falls to the caption. */
