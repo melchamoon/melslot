@@ -110,8 +110,8 @@ export interface Hold {
   story?: HoldStory;
   guaranteed?: true;
   middle?: true;
-  total?: 2 | 3 | 4 | 5;
-  left: 1 | 2 | 3 | 4 | 5;
+  total?: 2 | 3 | 4 | 5 | 6;
+  left: 1 | 2 | 3 | 4 | 5 | 6;
   prize: Exclude<Bonus, "premium"> | "";
   part: number;
 }

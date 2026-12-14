@@ -86,6 +86,7 @@ export async function vignette(id: string, { play, wait, mark }: Timeline) {
       promise: true,
     });
     assert(win.hold?.guaranteed && win.hold.story === "unison");
+    assert.equal(win.hold.total, 6);
   } else if (id === "ending") {
     for (const [index, stage] of (
       ["hush", "gather", "last"] as const

@@ -29,6 +29,21 @@ interface SavedOptions {
 function isPause(v: unknown): v is DebugPreferences["autoPause"] {
   return typeof v === "string" && Object.hasOwn(pauses, v);
 }
+// Older presets could jump directly to the selected colour on the last lever.
+// Only migrate lengths and remaining counts the previous editor actually offered.
+function previousStory(raw: object, peak: number) {
+  const total: unknown = Reflect.get(raw, "holdTotal");
+  const left: unknown = Reflect.get(raw, "holdLeft");
+  if (total === "auto") return left === undefined;
+  return (
+    typeof total === "string" &&
+    /^[2-5]$/.test(total) &&
+    Number(total) <= peak &&
+    typeof left === "string" &&
+    /^[1-5]$/.test(left) &&
+    Number(left) <= Number(total)
+  );
+}
 // Reconstruct from the same bounds and option lists as the local UI.
 // Never copy saved strings or unknown keys directly to form markup.
 function restored(flag: Flag, raw: unknown): Draft | undefined {
@@ -60,6 +75,16 @@ function restored(flag: Flag, raw: unknown): Draft | undefined {
       holdV: "off",
     });
   const { plan, data } = describe(flag, raw);
+  if (
+    plan?.zone === "at" &&
+    plan.hold?.peak &&
+    previousStory(raw, plan.hold.peak)
+  )
+    return restored(flag, {
+      ...raw,
+      holdTotal: data.holdTotal,
+      holdLeft: data.holdTotal,
+    });
   // Older direct second-half reservations could only start with a white
   // first block. A partially saved or out-of-range block is still invalid.
   const legacy = !Object.keys(raw).some((key) => key.startsWith("markFirst"));

@@ -298,7 +298,8 @@ await test("LIVE JUDGEから消化後のSTへ。残りGや上位によらず結�
       return accent;
     };
     play("strong");
-    for (let i = 0; i < 5 && s.hold; i++) play("miss");
+    assert.equal(s.hold?.total, 6);
+    for (let i = 0; i < 6; i++) play("miss");
     assert.equal(play("miss"), "jackpot");
     assert.equal(play("miss"), "rise");
     assert(decideJudge(s, () => 0.98, kind));

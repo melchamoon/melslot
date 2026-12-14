@@ -83,12 +83,13 @@ await test("告知と選曲の設定が欠損または不正なら標準に戻�
   assert.equal(safe.setlist, "auto");
 });
 
-await test("STの先バレは2〜5Gの新規発展で点灯し、物語の続きでは繰り返さない", () => {
+await test("STの先バレは2〜6Gの新規発展で点灯し、虹や決着まで繰り返さない", () => {
   for (const [total, draw] of [
     [2, 0.25],
     [3, 0.254],
     [4, 0.252],
     [5, 0.285],
+    [6, 0.00002],
   ] as const) {
     const s = initial();
     s.mode = "rush";
@@ -100,8 +101,12 @@ await test("STの先バレは2〜5Gの新規発展で点灯し、物語の続き
     assert.equal(signalFor(s), "headsUp");
     for (const i of [0, 1, 2]) assert(stop(s, i));
     assert.equal(s.hold?.left, total);
-    assert(start(s, "miss", () => 0.98));
-    assert.equal(signalFor(s), "");
+    for (let step = 1; step <= total; step++) {
+      assert(start(s, "miss", () => 0.98));
+      assert.equal(signalFor(s), "");
+      for (const i of [1, 0, 2]) assert(stop(s, i));
+    }
+    assert.equal(s.verdict?.won, total === 6);
   }
 });
 

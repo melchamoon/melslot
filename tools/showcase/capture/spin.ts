@@ -278,6 +278,18 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     }
     await proof(page, opts.proof, 0, evidence);
     if (opts.ending) await closingBeat(page, opts.ending, 0, evidence);
+    if (active.hold?.story) {
+      const { left, total } = active.hold;
+      assert(total);
+      const frame = await page.locator("#stStory").evaluate((el) => ({
+        step: el.getAttribute("data-step"),
+        light: el.closest(".lcd")?.getAttribute("data-st-level"),
+      }));
+      const beat = total - left + 1;
+      assert.equal(frame.step, left === 1 ? "final" : String(beat));
+      assert.equal(frame.light, String(Math.min(beat, total - 1)));
+      assert.equal(storyAccent(active), left > 1);
+    }
     const lastBeat = finalLeverCue(active);
     const lastPicture = lastBeat ? await closingStill(page, active) : null;
     let storyEnd;

@@ -10,7 +10,7 @@ interface Scene {
   question: string;
   win: string;
   miss: string;
-  build: readonly [Exchange, Exchange, Exchange, Exchange];
+  build: readonly [Exchange, Exchange, Exchange, Exchange, Exchange];
   final: Exchange;
 }
 
@@ -28,6 +28,7 @@ export const stories = {
       ["M", "カッ、カッ。届く？", "もう一度！　今の速さで！"],
       ["N", "待って、客席からも…", "手拍子だ！　借りるね！"],
       ["M", "手、震えてきちゃった。", "隣にいるよ。顔を上げて！"],
+      ["N", "ほら、後ろの席まで！", "みんなが刻んでくれてる！"],
     ],
     final: ["M", "いち、に、さん…！", "次の拍、信じるよ！"],
   },
@@ -42,6 +43,7 @@ export const stories = {
       ["N", "一音、余らせたよ。", "そこにスネアだ！"],
       ["M", "今度は私から！　裏拍！", "ふふっ、そう来たか！"],
       ["N", "指が追いつかない…！", "走っていいよ、拾うから！"],
+      ["M", "今の速さ、もう一度！", "ふふ、ついてきてね！"],
     ],
     final: ["N", "最後のソロ、いくよ！", "その先は私の番！"],
   },
@@ -56,6 +58,7 @@ export const stories = {
       ["N", "ピックの先、見える？", "うん。目、離さないよ。"],
       ["M", "息まで合わせよう。", "すうっ……今、同じ。"],
       ["N", "会場が静かになった。", "ここに、私たちの音を。"],
+      ["M", "心臓の音、聞こえそう。", "私のと同じ速さだ。"],
     ],
     final: ["M", "ナギ、私を見て！", "せーのっ！"],
   },
@@ -69,6 +72,7 @@ const guitar = {
     ["カッ、カッ。聴こえる？", "もう少しだけ、強く！"],
     ["今、後ろでも鳴った！", "みんな、手を貸して！"],
     ["速くなってるかも…", "大丈夫。こっちを見て。"],
+    ["このまま、弦も鳴らす！", "その音、追いかけるね！"],
     ["いち、に……今！", "この一音から戻す！"],
   ],
   answer: [
@@ -76,6 +80,7 @@ const guitar = {
     ["あの頃より速いよ。", "私だって！　聴いてて！"],
     ["ここでタムを回す！", "じゃあ私は弾き上げる！"],
     ["まだ先があるんだ。", "まさか、あの連打？"],
+    ["あの連打、両手で返す！", "なら、もう一段上まで！"],
     ["続き、預けたよ！", "絶対、落とさない！"],
   ],
   unison: [
@@ -83,6 +88,7 @@ const guitar = {
     ["もう手がくたくただよ。", "じゃ、最後は一発だけ！"],
     ["目が合ったら、吸って。", "ふふ、息まで一緒だ。"],
     ["もう客席も見えない。", "私の合図だけ見て。"],
+    ["スティック、高く上げる！", "見えた。指も動くよ！"],
     ["今度こそ、ぴったりに！", "うん。せーのっ！"],
   ],
 } as const satisfies Script;
@@ -103,13 +109,11 @@ export function storyTurn(s: GameState) {
 }
 
 // Only an accepted lever or the end of its reversal can start this sound.
-// The last lever can now add one more light. A question that keeps the
-// last colour, or a restored scene, must not get another sound.
+// Each numbered exchange adds exactly one light. The closing lever holds
+// the last colour and plays only its own cue, for every story length.
 export function storyAccent(s: GameState) {
   if (!s.spin || s.spin.stopped.length) return false;
-  const frame = storyFrame(s, false);
-  if (frame?.step === "final") return frame.level > (s.hold?.total ?? 2) - 1;
-  return typeof frame?.step === "number";
+  return typeof storyFrame(s, false)?.step === "number";
 }
 
 export function storyLine(s: GameState) {
@@ -120,7 +124,8 @@ export function storyLine(s: GameState) {
   const [lead, ...original] = exchange;
   const script = repriseFor(s) ?? (s.track === "guitar" ? guitar : undefined);
   const [call, answer] =
-    script?.[turn.story][turn.final ? 4 : turn.beat - 1] ?? original;
+    script?.[turn.story][turn.final ? story.build.length : turn.beat - 1] ??
+    original;
   const reply = !s.spin || s.spin.stopped.length >= 2;
   if (!reply) return { text: call, speaker: lead };
   return { text: answer, speaker: lead === "M" ? "N" : "M" } as const;

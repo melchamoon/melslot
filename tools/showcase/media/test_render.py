@@ -141,41 +141,55 @@ class RenderTests(TestCase):
         levels = {"buildUp": 0.09, "session": 0.16, "reelStop": 0.18, "impact": 0.07, "hotCut": 0.12}
         bank = {k: (click, v) for k, v in levels.items()}
         for cut, key in (("red", "hotCut"), ("normal", "impact"), ("none", "")):
-            for step_up in (False, True):
-                first = 1.465
-                end = {"key": "buildUp", "first": first, "cut": cut}
+            first = 1.465
+            end = {"key": "buildUp", "first": first, "cut": cut}
+            if key:
+                end["note"] = key
+            row = {"lever": 1.035, "time": 2, "payout": "", "practice": "", "storyBeat": None, "storyEnd": end}
+            effects = [{"key": "reelStop", "time": at} for at in (first, 1.607, 2)]
+            shot = {"zero": 1, "draws": [row], "guides": [], "chapters": [], "effects": effects}
+            with patch("soundtrack.effects", return_value=bank):
+                events = timeline("story", shot, 2)
+                self.assertEqual(len(events), 4 + int(bool(key)))
+                audio = mix(2 * FPS, FPS, [], events)
+                cuts = [e for e in events if e["trigger"].startswith("story-cut-")]
+                self.assertEqual([e["key"] for e in cuts], [key] if key else [])
+                opening = next(e for e in events if e["key"] == "buildUp")
                 if key:
-                    end["note"] = key
-                row = {"lever": 1.035, "time": 2, "payout": "", "practice": "", "storyBeat": 1.035 if step_up else None, "storyEnd": end}
-                effects = [{"key": "reelStop", "time": at} for at in (first, 1.607, 2)]
-                shot = {"zero": 1, "draws": [row], "guides": [], "chapters": [], "effects": effects}
-                with patch("soundtrack.effects", return_value=bank):
-                    events = timeline("story", shot, 2)
-                    self.assertEqual(len(events), 4 + int(step_up) + int(bool(key)))
-                    audio = mix(2 * FPS, FPS, [], events)
-                    cuts = [e for e in events if e["trigger"].startswith("story-cut-")]
-                    self.assertEqual([e["key"] for e in cuts], [key] if key else [])
-                    opening = next(e for e in events if e["key"] == "buildUp")
-                    if key:
-                        self.assertAlmostEqual(opening["end"], first - 1 + 0.025)
-                        self.assertAlmostEqual(opening["fade"], 0.025)
-                    else:
-                        self.assertGreater(opening["end"], first - shot["zero"] + 0.025)
-                    at_lever = 0.09 + (0.16 if step_up else 0)
-                    at_first = 0.18 + levels.get(key, 0)
-                    for at, level in ((1.035, at_lever), (first, at_first), (1.607, 0.18), (2, 0.18)):
-                        pos = round((at - shot["zero"]) * RATE) * CHANNELS
-                        self.assertEqual(audio[pos - 1], 0)
-                        self.assertAlmostEqual(audio[pos], level * 1.72)
-                        self.assertAlmostEqual(audio[pos + 1], level * 1.72)
-                        self.assertEqual(audio[pos + 2], 0)
-                end["first"] = 1.607
-                with self.assertRaisesRegex(ValueError, "valid first stop"):
-                    draw_cues("story", shot)
-                end["first"] = first
-                end["note"] = "bell"
-                with self.assertRaisesRegex(ValueError, "unexpected ST ending cut"):
-                    draw_cues("story", shot)
+                    self.assertAlmostEqual(opening["end"], first - 1 + 0.025)
+                    self.assertAlmostEqual(opening["fade"], 0.025)
+                else:
+                    self.assertGreater(opening["end"], first - shot["zero"] + 0.025)
+                at_lever = 0.09
+                at_first = 0.18 + levels.get(key, 0)
+                for at, level in ((1.035, at_lever), (first, at_first), (1.607, 0.18), (2, 0.18)):
+                    pos = round((at - shot["zero"]) * RATE) * CHANNELS
+                    self.assertEqual(audio[pos - 1], 0)
+                    self.assertAlmostEqual(audio[pos], level * 1.72)
+                    self.assertAlmostEqual(audio[pos + 1], level * 1.72)
+                    self.assertEqual(audio[pos + 2], 0)
+            end["first"] = 1.607
+            with self.assertRaisesRegex(ValueError, "valid first stop"):
+                draw_cues("story", shot)
+            end["first"] = first
+            end["note"] = "bell"
+            with self.assertRaisesRegex(ValueError, "unexpected ST ending cut"):
+                draw_cues("story", shot)
+
+    def test_story_ends_one_turn_after_the_last_colour(self):
+        for level in range(1, 6):
+            draws = [dict(lever=i, time=i + 0.75, payout="", practice="", storyBeat=i) for i in range(1, level + 1)]
+            lever = level + 1
+            stops = [lever + offset for offset in (0.25, 0.5, 0.75)]
+            closing = dict(key="buildUp", first=stops[0], cut="none")
+            draws.append(dict(lever=lever, time=stops[-1], payout="", practice="", storyBeat=None, storyEnd=closing))
+            shot = dict(draws=draws, guides=[], chapters=[], effects=[dict(key="reelStop", time=at) for at in stops])
+            cues = draw_cues("story", shot)
+            self.assertEqual([e["time"] for e in cues if e["key"] == "session"], list(range(1, level + 1)))
+            self.assertEqual([e["time"] for e in cues if e["key"] == "buildUp"], [lever])
+            draws[-1]["storyBeat"] = lever
+            with self.assertRaisesRegex(ValueError, "colour change"):
+                draw_cues("story", shot)
 
     def test_guide_seek_offsets_leave_the_musical_clock_intact(self):
         cues = [cue("序", 0, "normal"), cue("演奏", 60, "live"), cue("奏者", 300, "live")]

@@ -15,7 +15,7 @@ function live(hold: Hold | null = null): GameState {
 }
 const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
 
-await test("最終レバーの当選書換えはそのGで昇格。押し順、取りこぼし、復元で色・カット・権利を変更しない", () => {
+await test("判定予定のレバーで当選なら緑に進み、赤・虹を経て判定。押し順、取りこぼし、復元で色・カット・権利を変更しない", () => {
   for (const won of [false, true]) {
     let s = live({
       pending: true,
@@ -37,6 +37,20 @@ await test("最終レバーの当選書換えはそのGで昇格。押し順、�
         return 0.1;
       }),
     );
+    if (won) {
+      for (const level of [3, 4, 5]) {
+        assert(!s.spin?.rush?.final);
+        for (const r of [1, 2, 0]) {
+          s = reload(s);
+          assert.equal(storyLevel(s), level);
+          assert.equal(finalCut(s), "none");
+          assert(stop(s, r, 0));
+        }
+        if (level === 3) assert.equal(s.pay, 0);
+        assert.equal(s.verdict, null);
+        assert(start(s, "miss"));
+      }
+    }
     const after = calls;
     for (const index of [1, 2, 0]) {
       assert.equal(storyLevel(s), won ? 5 : 2);
@@ -56,12 +70,11 @@ await test("最終レバーの当選書換えはそのGで昇格。押し順、�
     assert.equal(reload(s).scene?.storyLevel, won ? 5 : 2);
     assert.equal(s.judge?.floor, won ? "bonus" : undefined);
     assert.equal(won ? s.resume : s.left, 41);
-    if (won) assert.equal(s.pay, 0);
   }
 });
 
-await test("2〜5GのVは最終レバーだけ虹。各Gの停止と次レバーの間は前の段階", () => {
-  for (const [index, ticket] of [0.001, 0.002, 0.005, 0.009].entries()) {
+await test("Vは5G目と決着の6G目が虹。各Gの停止と次レバーの間は前の段階", () => {
+  for (const ticket of [0.001, 0.002, 0.005, 0.009]) {
     const s = live();
     let calls = 0;
     const draw = rushDraw(s, "strong", () => {
@@ -71,7 +84,7 @@ await test("2〜5GのVは最終レバーだけ虹。各Gの停止と次レバー
     assert.equal(calls, 1);
     assert(draw?.hold?.guaranteed);
     s.hold = draw.hold;
-    const total = index + 2;
+    const total = 6;
     assert.equal(s.hold.total, total);
     for (let i = 1; i <= total; i++) {
       assert(start(s, "bell", () => 0.9));
@@ -183,6 +196,8 @@ await test("実抽選の書換え込みで最終色は約3・10・20・50・100%
         row.meanUpWin && row.meanUpLoss && row.meanUpWin > row.meanUpLoss + 1,
       );
       assert(row.previous[3] && row.previous[3] < 100);
+      assert.equal(row.previous[4], 100);
+      assert.deepEqual(row.previous, row.expectation);
       for (const [j, target] of [3, 10, 20, 50, 100].entries()) {
         const rate = row.expectation[j];
         assert(

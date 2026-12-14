@@ -1,15 +1,16 @@
 import { storyRates } from "./st-trigger.ts";
 import type { GameState, Hold, StoryLevel } from "./types.ts";
 
-type Length = NonNullable<Hold["total"]>;
+type Length = (typeof lengths)[number]["total"];
 
 // Keep the existing duration draws, including the original order of the
-// 100 cells. Lights cannot go backwards after the last build beat.
+// 100 cells. An open story has exactly this many chances to win. Only a
+// paid-up right can extend it to show the remaining colours in order.
 const lengths = [
-  { total: 2, hit: 18, miss: 50, fades: [70, 23, 5, 2] },
-  { total: 3, hit: 25, miss: 30, fades: [0, 55, 30, 15] },
-  { total: 4, hit: 30, miss: 15, fades: [0, 0, 60, 40] },
-  { total: 5, hit: 27, miss: 5, fades: [0, 0, 0, 100] },
+  { total: 2, hit: 18, miss: 50 },
+  { total: 3, hit: 25, miss: 30 },
+  { total: 4, hit: 30, miss: 15 },
+  { total: 5, hit: 27, miss: 5 },
 ] as const;
 const targets = [0.03, 0.1, 0.2, 0.5] as const;
 export const stages = [1, 2, 3, 4, 5] as const;
@@ -29,12 +30,11 @@ export function storyLength(won: boolean, cell: number): Length {
 function lightTable(s: GameState) {
   const { hit, miss, upgrade } = storyRates(s);
   const losses = [0, 0, 0, 0];
-  const rows = lengths.map(({ total, hit: h, miss: m, fades }) => {
+  const rows = lengths.map(({ total, hit: h, miss: m }) => {
     const open = (miss * m) / 100;
     const lost = open * (1 - upgrade) ** total;
     const won = (hit * h) / 100 + open - lost;
-    for (const [i, percent] of fades.entries())
-      losses[i] += (lost * percent) / 100;
+    losses[total - 2] = lost;
     return { won, left: won, shares: [0, 0, 0, 0] };
   });
   // For conditional expectation p, assign p/(1-p) winners per loser at
@@ -79,14 +79,5 @@ export function storyLights(
       break;
     }
   }
-  if (hit) return { peak: onWin };
-  ticket = fraction * 100;
-  for (const [i, percent] of lengths[index].fades.entries()) {
-    ticket -= percent;
-    if (ticket < 0) {
-      const peak = stages[i];
-      return { peak, onWin: onWin < peak ? peak : onWin };
-    }
-  }
-  return { peak: 4, onWin: 5 };
+  return hit ? { peak: onWin } : { peak: stages[index], onWin };
 }

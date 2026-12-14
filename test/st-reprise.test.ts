@@ -49,6 +49,7 @@ function play(
     pending: true,
     prize: "",
     ...(outcome !== "miss" ? { right: rightFor(s) } : {}),
+    ...(total === 6 ? { peak: 5 } : {}),
     ...(outcome === "v" ? { guaranteed: true } : {}),
   };
   assert.equal(storyLine(s), undefined);
@@ -106,14 +107,20 @@ for (const story of ["count", "answer", "unison"] as const)
       "の各区間と両パートで、短縮・当落・復元によらず同じ話者とカットを保つ",
     () => {
       const openings = new Set<string>();
+      const crescendos = new Set<string>();
       const endings = new Set<string>();
       for (const section of sections) {
         for (const track of ["drum", "guitar"] as const) {
-          const full = play(section, track, story, 5, "miss");
+          const full = play(section, track, story, 6, "pending");
+          if (story === "unison")
+            assert.deepEqual(play(section, track, story, 6, "v"), full);
           openings.add(full[0].text);
-          endings.add(full[8].text);
+          crescendos.add(full[8].text);
+          crescendos.add(full[9].text);
+          endings.add(full[10].text);
           const lines = full.map((cue) => cue.text);
-          assert.equal(new Set(lines).size, 10);
+          assert.equal(new Set(lines).size, 12);
+          assert(lines.slice(8, 10).every((words) => words.length <= 13));
           if (section[0] !== "intro") {
             assert(lines.every((words) => words.length <= 13));
             assert(new Set(lines.map(expressionFor)).size >= 3);
@@ -123,8 +130,7 @@ for (const story of ["count", "answer", "unison"] as const)
               ...full.slice(0, (total - 1) * 2),
               ...full.slice(-2),
             ];
-            for (const outcome of ["miss", "pending", "v"] as const) {
-              if (outcome === "v" && story !== "unison") continue;
+            for (const outcome of ["miss", "pending"] as const) {
               assert.deepEqual(
                 play(section, track, story, total, outcome),
                 expected,
@@ -134,6 +140,7 @@ for (const story of ["count", "answer", "unison"] as const)
         }
       }
       assert.equal(openings.size, 10);
+      assert.equal(crescendos.size, 20);
       assert.equal(endings.size, 10);
     },
   );

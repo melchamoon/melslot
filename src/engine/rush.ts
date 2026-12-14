@@ -1,7 +1,12 @@
 import { conversion, isTrigger, chances, level } from "./st-trigger.ts";
 export { level } from "./st-trigger.ts";
 import { improveRight, rightFor, blueRate, doubleRate } from "./judge-right.ts";
-import { withStory } from "./hold-story.ts";
+import {
+  beforeExtension,
+  paceStory,
+  showExtension,
+  withStory,
+} from "./hold-story.ts";
 import type {
   Role,
   Hold,
@@ -29,7 +34,16 @@ const upgrade = {
   blue: "blue",
 } as const;
 
-const previous = { 2: 1, 3: 2, 4: 3, 5: 4 } as const;
+const previous = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5 } as const;
+
+function progress(hold: Hold, up: boolean): RushDraw {
+  const next = paceStory(hold);
+  if (next.left === 1) {
+    if (!next.pending) return { event: next.prize, final: true, up };
+    return { final: true, up, ...(next.right ? { right: next.right } : {}) };
+  }
+  return { hold: { ...next, left: previous[next.left] }, up };
+}
 // Preserve the type already drawn in an older save or a direct preset.
 function legacyFollow(
   s: GameState,
@@ -37,7 +51,7 @@ function legacyFollow(
   role: Role,
   rng: Random,
 ): RushDraw {
-  const { left, prize } = hold;
+  const { prize } = hold;
   let result = prize;
   const middle = role === "middleCherry";
   if (middle) {
@@ -51,18 +65,10 @@ function legacyFollow(
       result = upgrade[prize];
     }
   }
-  const up = result !== prize;
-  return left === 1
-    ? { event: result, final: true, up }
-    : {
-        hold: {
-          ...hold,
-          left: previous[left],
-          prize: result,
-          ...(middle ? { middle: true } : {}),
-        },
-        up,
-      };
+  return progress(
+    { ...hold, prize: result, ...(middle ? { middle: true } : {}) },
+    result !== prize,
+  );
 }
 function follow(s: GameState, hold: Hold, role: Role, rng: Random): RushDraw {
   if (!hold.pending) return legacyFollow(s, hold, role, rng);
@@ -76,17 +82,14 @@ function follow(s: GameState, hold: Hold, role: Role, rng: Random): RushDraw {
     } else if (role === "strong" || rng() < (role === "replay" ? 0.095 : 0.5))
       right = improveRight(right);
   }
-  const up = right !== hold.right;
-  if (hold.left === 1) return { final: true, up, ...(right ? { right } : {}) };
-  return {
-    hold: {
+  return progress(
+    {
       ...hold,
-      left: previous[hold.left],
       ...(right ? { right } : {}),
       ...(right?.middle ? { middle: true } : {}),
     },
-    up,
-  };
+    right !== hold.right,
+  );
 }
 export function rushDraw(
   s: GameState,
@@ -138,11 +141,9 @@ function legacyStory(s: GameState, hold: Hold, role?: Role | "") {
     hold.prize &&
     hold.part >= 0 &&
     (level(s, hold.part) === 2 || (hold.part === 3 && role === "strong"));
-  return withStory(s, {
-    ...hold,
-    total: 2,
-    ...(guaranteed ? { guaranteed: true } : {}),
-  });
+  if (guaranteed)
+    return { ...hold, total: 2, guaranteed: true, story: "unison" } as const;
+  return withStory(s, { ...hold, total: 2 });
 }
 
 export function restoreStory(s: GameState) {
@@ -184,26 +185,42 @@ export function restoreStory(s: GameState) {
   }
   if (s.hold && !s.hold.total)
     s.hold = legacyStory(s, s.hold, s.hold.left === 2 ? s.lastRole : "");
-  if (!next) return;
-  if (!next.total) {
+  if (next && !next.total) {
     // The in-flight draw may have changed the prize. Only copy its presentation.
     const first = s.hold ?? legacyStory(s, next, s.spin?.role);
     next.total = 2;
     next.story = first.story;
     if (first.guaranteed) next.guaranteed = true;
   }
-  if (!s.hold && next.left !== next.total) throw Error("invalid ST entry");
+  const h = s.hold;
+  const extending = h && beforeExtension(h) !== h;
   if (
-    s.hold &&
-    (next.total !== s.hold.total ||
-      next.left !== s.hold.left - 1 ||
-      next.story !== s.hold.story ||
-      next.peak !== s.hold.peak ||
-      next.onWin !== s.hold.onWin ||
-      next.cut !== s.hold.cut ||
-      next.cutRoll !== s.hold.cutRoll ||
-      (s.hold.middle && !next.middle) ||
-      next.guaranteed !== s.hold.guaranteed)
+    (extending && (!(next?.right || next?.prize) || !draw?.up)) ||
+    (next && beforeExtension(next) !== next)
+  )
+    throw Error("invalid ST extension");
+  if (next && !h && next.left !== next.total) throw Error("invalid ST entry");
+  if (
+    next &&
+    h &&
+    (next.total !== h.total ||
+      next.left !== h.left - 1 ||
+      next.story !== h.story ||
+      next.peak !== (extending ? h.onWin : h.peak) ||
+      next.onWin !== h.onWin ||
+      next.cut !== h.cut ||
+      next.cutRoll !== h.cutRoll ||
+      (h.middle && !next.middle) ||
+      next.guaranteed !== h.guaranteed)
   )
     throw Error("inconsistent ST progress");
+
+  // A saved closing spin already has its outcome (and possibly a legacy
+  // attack). Do not undo it. Earlier beats can still play the missing colours.
+  if (draw?.final) return;
+  if (h && !extending) s.hold = paceStory(h);
+  if (draw && next) {
+    draw.hold = paceStory(next);
+    showExtension(s, draw.hold);
+  }
 }

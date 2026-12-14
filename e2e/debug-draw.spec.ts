@@ -228,14 +228,21 @@ test("STの区間・残りGと3つのストーリーを指定し、開始時のV
   await page.selectOption("#draw-hold", "");
   await expect(page.locator("#draw-holdV")).toHaveCount(0);
   await page.selectOption("#draw-hold", "episode");
-  await page.selectOption("#draw-holdV", "on");
   for (const n of [2, 3, 4, 5]) {
     await page.selectOption("#draw-holdTotal", String(n));
     await expect(page.locator("#draw-holdLeft option")).toHaveCount(n);
     await expect(page.locator("#draw-holdLeft")).toHaveValue(String(n));
     await page.selectOption("#draw-holdLeft", "1");
   }
-  await page.selectOption("#draw-holdLeft", "5");
+  await page.selectOption("#draw-holdV", "on");
+  await expect(page.locator("#draw-holdTotal option")).toHaveText(["6 G"]);
+  await expect(page.locator("#draw-holdLeft")).toHaveValue("6");
+  await expect(page.locator("#draw-holdLeft option")).toHaveText([
+    "6 G",
+    "5 G",
+    "4 G",
+    "3 G",
+  ]);
   await left.fill("21");
   await expect(page.locator("#drawFields")).not.toContainText(/AT|HOLD/);
   await page.click("#queueFlag");
@@ -247,8 +254,9 @@ test("STの区間・残りGと3つのストーリーを指定し、開始時のV
     left: 21,
     upper: true,
     hold: {
-      total: 5,
-      left: 5,
+      total: 6,
+      left: 6,
+      peak: 5,
       story: "unison",
       guaranteed: true,
       prize: "episode",

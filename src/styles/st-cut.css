@@ -171,7 +171,7 @@
   width: 100%;
 }
 
-/* The last build beat fills the width from both sides. */
+/* At red, the portrait fills the width from both sides. */
 [data-step="4"] .st-glance {
   --mask: polygon(0 3%, 100% 0, 100% 96%, 0 100%);
   --enter: polygon(47% 2%, 53% 2%, 53% 98%, 47% 98%);
@@ -398,6 +398,65 @@
   to {
     transform: translateX(calc(var(--across) * -12cqw))
       rotate(calc(var(--across) * 64deg));
+    opacity: 0;
+  }
+}
+
+/* At the fifth light the bezel casts two narrow fans across the wings.
+   The brighter reflection follows the speaker. Keep the centre clear for
+   the original illustration until the next lever changes the scene. */
+#stStory[data-step="5"] .st-moment[data-light="prism"] > .st-ray {
+  background:
+    radial-gradient(ellipse 23% 86% at left, #8a64ff75, transparent),
+    radial-gradient(ellipse 23% 86% at right, #46ffe966, transparent);
+}
+.st-moment[data-light="prism"] > .st-ray::before,
+.st-moment[data-light="prism"] > .st-ray::after {
+  --strength: 1;
+  inset: -12% auto -12% -2%;
+  width: 25%;
+  background:
+    radial-gradient(ellipse 94% 3% at 8% 66%, #fffee5, transparent),
+    radial-gradient(ellipse 25% 27% at 8% 66%, #fffcbccd, transparent),
+    linear-gradient(
+      98deg,
+      transparent 11%,
+      #fff9df 14%,
+      #ffbc56ad 16%,
+      #ff397641 24%,
+      transparent 28%,
+      #fb75ff90 29%,
+      #b83df740 32%,
+      transparent 43%,
+      #7399ffcc 44%,
+      #69ebff59 48%,
+      #a0ffc535 54%,
+      transparent 64%,
+      #fff9bd8c 65%,
+      transparent 69%
+    );
+  transform-origin: 8% 66%;
+  animation: st-prism var(--shot-time) cubic-bezier(0.17, 0.63, 0.23, 1) both;
+}
+.st-moment[data-light="prism"] > .st-ray::after {
+  left: 98%;
+  scale: -1 1;
+}
+.st-moment[data-light="prism"][data-side="left"] > .st-ray::after,
+.st-moment[data-light="prism"][data-side="right"] > .st-ray::before {
+  --strength: 0.42;
+}
+@keyframes st-prism {
+  from {
+    transform: skewX(12deg) scaleX(0.24);
+    opacity: 0;
+  }
+  37% {
+    transform: skewX(-9deg) scaleX(1);
+    opacity: var(--strength);
+  }
+  to {
+    transform: skewX(-17deg) scaleX(0.42);
     opacity: 0;
   }
 }

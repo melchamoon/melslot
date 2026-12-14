@@ -161,6 +161,7 @@ export async function capture(
   const portraits = await page.evaluate(() => window.redShots);
   for (const [part, source] of [
     ["story", "story"],
+    ["double", "story"],
     ["park", "park"],
     ["festival", "session"],
     ["intro", "practice"],

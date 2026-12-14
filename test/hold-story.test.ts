@@ -3,6 +3,7 @@ import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState, Hold, Random } from "../src/engine/types.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
+import { storyLength } from "../src/engine/story-lights.ts";
 import { rushDraw } from "../src/engine/rush.ts";
 import { revealPositions } from "../src/engine/reels.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -58,7 +59,7 @@ await test("アンコールのみ同一抽選でリプレイ50%、非Vレア80%�
     );
 });
 
-await test("当選区間と失敗区間を各1万等分。演目と長さは条件付きで独立、全組合せに両結果あり", () => {
+await test("当選区間と失敗区間を各1万等分。演目と延長前の長さが独立。延長は当選済みのみ", () => {
   for (const hit of [true, false]) {
     const s = encore();
     const ranks = hit ? [12, 33, 55] : [65, 30, 5];
@@ -70,9 +71,11 @@ await test("当選区間と失敗区間を各1万等分。演目と長さは条�
       assert(hold?.story && hold.total);
       assert.equal(!!hold.right, hit);
       assert.equal(hold.left, hold.total);
-      counts[["count", "answer", "unison"].indexOf(hold.story)][
-        hold.total - 2
-      ]++;
+      const original = storyLength(hit, cell % 100);
+      if (hit) assert(hold.total >= original);
+      else assert.equal(hold.total, original);
+      assert.equal(hold.total - 1, hold.peak);
+      counts[["count", "answer", "unison"].indexOf(hold.story)][original - 2]++;
     }
     assert.deepEqual(
       counts,
@@ -258,7 +261,7 @@ await test("ST発展直前の回転は1G目から。中段チェリーの権利�
   assert.throws(() => reload(during));
 });
 
-await test("STの書換込み成功率は弱＜中＜強かつ2G＜3G＜4G＜5G。全12通りに当落あり", () => {
+await test("STの書換込み成功率は弱＜中＜強、2G＜3G＜4G＜5G＜6G。6Gだけ当選確定", () => {
   let seed = 0x4d454c43;
   function random() {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
@@ -266,7 +269,7 @@ await test("STの書換込み成功率は弱＜中＜強かつ2G＜3G＜4G＜5G�
   }
   const ranks = ["count", "answer", "unison"];
   const groups = ranks.map(() =>
-    Array.from({ length: 4 }, () => ({ n: 0, hit: 0 })),
+    Array.from({ length: 5 }, () => ({ n: 0, hit: 0 })),
   );
   for (let i = 0; i < 100000; i++) {
     const s = encore();
@@ -274,20 +277,25 @@ await test("STの書換込み成功率は弱＜中＜強かつ2G＜3G＜4G＜5G�
     play(s, "", random);
     const hold = s.hold;
     if (!hold?.story || !hold.total || hold.guaranteed) continue;
-    const group = groups[ranks.indexOf(hold.story)][hold.total - 2];
+    const before = s.games;
     while (s.hold) play(s, "", random);
+    const group = groups[ranks.indexOf(hold.story)][s.games - before - 2];
     group.n++;
     group.hit += Number(!!s.verdict?.won);
     if (hold.right) assert(s.verdict?.won);
   }
-  for (const { n, hit } of groups.flat()) assert(hit > 0 && hit < n);
+  for (const row of groups) {
+    for (const { n, hit } of row.slice(0, 4)) assert(hit > 0 && hit < n);
+    assert(row[4].n && row[4].n === row[4].hit);
+  }
   const byLength = groups[0].map((_, i) => groups.map((row) => row[i]));
   for (const table of [groups, byLength]) {
     let previous = 0;
     for (const row of table) {
       const hits = row.reduce((sum, group) => sum + group.hit, 0);
       const rate = hits / row.reduce((sum, group) => sum + group.n, 0);
-      assert(rate > previous && rate < 1);
+      assert(rate > previous);
+      assert.equal(rate === 1, row === byLength[4]);
       previous = rate;
     }
   }

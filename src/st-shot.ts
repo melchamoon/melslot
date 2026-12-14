@@ -5,7 +5,7 @@ import { stories, type StoryFrame } from "./st-story.ts";
 export type CloseUp = "drum" | "string" | "duo";
 
 interface Shot {
-  light: "search" | "knock" | "strum" | "cross";
+  light: "search" | "knock" | "strum" | "cross" | "prism";
   close?: CloseUp;
   side: "left" | "right" | "both";
   duration: number;
@@ -32,6 +32,14 @@ export function storyShot(
   const [lead] = stories[story].build[step - 1];
   const drum = stops < 2 ? lead === "M" : lead === "N";
   const side = drum ? "left" : "right";
+  // The two reflections follow the exchange, leaving both faces in frame.
+  // The closing portrait and its sound belong to the next game.
+  if (step === 5)
+    return {
+      light: "prism",
+      side: stops === 3 ? "both" : side,
+      duration: [1120, 540, 910, 760][stops],
+    };
   const solo = drum ? "drum" : "string";
   if (story === "count") {
     // The pair find each other in the dark by the click of the sticks.

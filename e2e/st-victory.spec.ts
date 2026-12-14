@@ -84,7 +84,13 @@ for (const [phase, cause, roll] of [
       "は第3停止で金V。羽と反射が走り、文字と残高は離れている",
     async ({ page }, info) => {
       const hold = await arrive(page, phase, roll, { manualBet: true });
-      expect(hold).toMatchObject({ story: "unison", guaranteed: true });
+      expect(hold).toMatchObject({
+        story: "unison",
+        guaranteed: true,
+        total: 6,
+        left: 6,
+        peak: 5,
+      });
       await held(page);
       const card = page.locator(badge);
       await expect(card).toHaveAttribute("data-strike", "");

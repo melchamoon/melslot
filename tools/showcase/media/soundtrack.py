@@ -145,6 +145,8 @@ def draw_cues(segment, recording):
             emit("session", accent, "story-start" if starting else "story-progress", following)
         closing = row.get("storyEnd")
         if closing is not None:
+            if accent is not None:
+                raise ValueError(f"{segment}: unexpected ST colour change on the closing lever")
             lever = row["lever"]
             stops = sorted(e["time"] for e in cues if e["key"] == "reelStop" and lever < e["time"] <= at)
             if closing["key"] != "buildUp" or len(stops) != 3 or stops[0] != closing["first"] or stops[-1] != at:

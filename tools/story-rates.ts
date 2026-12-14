@@ -24,9 +24,11 @@ function tally() {
     count: 0,
     hits: 0,
     rewrites: 0,
+    rainbowRewrites: 0,
+    extended: 0,
     boosts: [0, 0],
     colors: Array.from({ length: 5 }, () => [0, 0]),
-    lengths: Array.from({ length: 4 }, () => [0, 0]),
+    lengths: Array.from({ length: 5 }, () => [0, 0]),
   };
 }
 
@@ -38,18 +40,22 @@ function record(
   boosts: number,
   rewritten: boolean,
   cut: number,
+  planned: number,
 ) {
   row.cuts[0][cut][hit]++;
   row.cuts[level][cut][hit]++;
   row.count++;
   row.hits += hit;
   row.rewrites += Number(rewritten);
+  if (rewritten && level === 5) row.rainbowRewrites++;
+  if (length > planned) row.extended++;
   row.boosts[hit] += boosts;
   row.colors[level - 1][hit]++;
   row.lengths[length - 2][hit]++;
 }
 
 function summary(row: ReturnType<typeof tally>) {
+  assert.deepEqual(row.colors, row.lengths);
   const rate = (a: number, b: number) =>
     b ? +((a / b) * 100).toFixed(3) : null;
   const wins = ([miss, hit]: number[]) => rate(hit, hit + miss);
@@ -57,7 +63,11 @@ function summary(row: ReturnType<typeof tally>) {
     n: row.count,
     cuts: row.cuts.map((c) => c.map(wins)),
     won: rate(row.hits, row.count),
+    initialWins: row.hits - row.rewrites,
     rewrites: row.rewrites,
+    rainbowRewrites: row.rainbowRewrites,
+    extended: row.extended,
+    lengths: row.lengths.map(([m, h]) => m + h),
     appearance: row.colors.map(([m, h]) => rate(m + h, row.count)),
     expectation: row.colors.map(wins),
     previous: row.lengths.map(wins),
@@ -101,32 +111,51 @@ export function sampleStories(
     finish(s);
     const original = s.hold;
     assert(original?.total);
-    let level = 0,
+    const planned = original.total;
+    const initiallyWon = !!original.right;
+    const guaranteed = !!original.guaranteed;
+    if (guaranteed) assert(initiallyWon && original.total === 6);
+    let length = 0,
+      level = 0,
       boosts = 0,
       cut = -1;
     while (s.hold) {
       assert(start(s, "", random));
       const next = storyLevel(s);
-      if (s.hold.left === 1)
+      length++;
+      assert(length <= 6);
+      if (s.spin?.rush?.final) {
+        assert.equal(s.hold.left, 1);
+        assert.equal(length, s.hold.total);
+        assert.equal(next, length - 1);
+        assert.equal(next, level);
         cut = ["none", "normal", "red"].indexOf(finalCut(s));
-      assert(next >= level);
+      } else {
+        // Every non-final step shows exactly its own colour, in order.
+        // Count actual levers: even a last-moment rewrite can add beats.
+        assert.equal(next, length);
+        assert.equal(next, level + 1);
+      }
       if (next > level) boosts++;
       level = next;
       finish(s);
     }
     const hit = Number(!!s.verdict?.won);
-    assert(hit || (!original.right && level < 5));
-    assert(!original.guaranteed || level === 5);
-    const rewrite = !!hit && !original.right;
-    record(all, level, original.total, hit, boosts, rewrite, cut);
-    if (!original.guaranteed)
-      record(normal, level, original.total, hit, boosts, rewrite, cut);
+    assert(cut >= 0);
+    assert(hit || (!initiallyWon && level < 5));
+    assert(!guaranteed || level === 5);
+    const rewrite = !!hit && !initiallyWon;
+    assert(length >= planned && (rewrite || length === planned));
+    record(all, level, length, hit, boosts, rewrite, cut, planned);
+    if (!guaranteed)
+      record(normal, level, length, hit, boosts, rewrite, cut, planned);
   }
   return {
     phase,
     upper,
     setting,
     trials,
+    guaranteed: all.count - normal.count,
     all: summary(all),
     normal: summary(normal),
   };
@@ -150,7 +179,8 @@ if (
       seed,
       count,
       colors: ["blue", "yellow", "green", "red", "rainbow"],
-      previous: "2-5G",
+      previous: "win rates by completed length (2-6G)",
+      lengths: "completed story counts (2-6G)",
       cuts: "all then each colour, ordered none/normal/red",
     }),
   );

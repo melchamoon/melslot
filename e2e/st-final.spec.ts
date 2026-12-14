@@ -52,7 +52,7 @@ async function setup(
     track: "guitar",
     moviesMode: mode === "reduce" ? "all" : mode,
     hold: {
-      total: 5,
+      total: win ? 6 : 5,
       left: 1,
       part: -1,
       story: "answer",
@@ -84,7 +84,10 @@ async function setup(
       ".st-last-cut,.st-last-cut * {animation-play-state:paused !important}",
   });
   await ready(page);
-  await expect(page.locator("#stStory")).toHaveAttribute("data-step", "4");
+  await expect(page.locator("#stStory")).toHaveAttribute(
+    "data-step",
+    win ? "5" : "4",
+  );
   await expect(page.locator(card)).toHaveCount(0);
   await page.keyboard.press("3");
   await sounds(page);
@@ -108,7 +111,7 @@ for (const [cut, order, mode, accent] of [
     async ({ page }) => {
       const win = cut === "normal";
       await setup(page, cut, mode, win);
-      const cues: Cue[] = win ? ["session", "buildUp"] : ["buildUp"];
+      const cues: Cue[] = ["buildUp"];
       const overlay = page.locator(card);
       await page.keyboard.down("Space");
       await page.keyboard.down("Space"); // The OS key repeat is not a second lever or a stop.

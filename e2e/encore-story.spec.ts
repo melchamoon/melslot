@@ -208,7 +208,7 @@ for (const [phase, caption, left] of sections) {
     ["count", 5, false, 4],
     ["answer", 2, true, 1],
     ["unison", 3, false, 2],
-    ["unison", 5, true, 5],
+    ["unison", 6, true, 5],
   ] as const) {
     const script = stories[story];
     test(
@@ -294,7 +294,7 @@ for (const [phase, caption, left] of sections) {
           const [lead, ...intro] = final ? script.final : script.build[n - 1];
           const lines = phase === "st" ? encoreSet : mainSet;
           const [line, answer] =
-            phase === "intro" ? intro : lines.drum[story][final ? 4 : n - 1];
+            phase === "intro" ? intro : lines.drum[story][final ? 5 : n - 1];
           await expect(speech).toContainText(line);
           await expect(speech.locator("b")).toHaveAttribute(
             "data-speaker",
@@ -316,7 +316,7 @@ for (const [phase, caption, left] of sections) {
               "#awardArt:visible,#failure:visible,#suspense:visible",
             ),
           ).toHaveCount(0);
-          if (n === 3 && total === 5) {
+          if (n === 3 && total >= 5) {
             await page.reload();
             await expect(stage).toHaveAttribute("data-step", "3");
             await expect(page.locator(".spinning")).toHaveCount(1);
@@ -450,15 +450,18 @@ for (const [phase, caption, left] of sections) {
       ).toHaveText(stories.unison.title);
       await expect(page.locator("#stStory .st-rate")).toHaveCount(0);
       await rim(page, 1);
-      const turns = held.hold?.total ?? 0;
-      expect(turns).toBeGreaterThanOrEqual(2);
-      expect(turns).toBeLessThanOrEqual(5);
-      for (let turn = 2; turn <= turns; turn++) {
+      expect(held.hold).toMatchObject({ total: 6, left: 6, peak: 5 });
+      for (let turn = 2; turn <= 6; turn++) {
         await stop(page);
         await pull(page);
         await expect(page.locator(".frame[data-chance]")).toHaveCount(0);
         await expect(page.locator(".spinning")).toHaveCount(3);
-        await rim(page, turn === turns ? 5 : turn);
+        await expect(page.locator(art)).toHaveAttribute(
+          "data-step",
+          turn === 6 ? "final" : String(turn),
+        );
+        await expect(page.locator(art)).toHaveAttribute("data-v", "");
+        await rim(page, Math.min(turn, 5));
       }
       await stop(page);
       await expect(page.locator("#suspense")).toBeVisible();

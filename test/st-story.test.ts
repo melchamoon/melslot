@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
+import { finalLeverCue } from "../src/engine/signal.ts";
 import type { GameState, Hold, HoldStory } from "../src/engine/types.ts";
 import { playLine } from "../src/play-lines.ts";
 import {
@@ -17,18 +18,25 @@ import {
   storyTitle,
   storyTurn,
 } from "../src/st-story.ts";
-import { storyZoom } from "../src/st-shot.ts";
+import { lastShot, storyZoom } from "../src/st-shot.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
 
 const sections = { intro: 20, main: 50, st: 10 } as const;
 const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
 const miss = () => 0.98;
+const levels = [
+  [1, 2],
+  [2, 3],
+  [3, 4],
+  [4, 5],
+  [5, 6],
+] as const;
 
 await test("STの見出しは演目からラスト一音に替わり、金V・結果では空にする", () => {
   for (const story of ["count", "answer", "unison"] as const) {
     const frame = { story, level: 3, guaranteed: true } as const;
-    for (const step of [1, 3] as const)
+    for (const step of [1, 3, 5] as const)
       assert.equal(storyTitle({ ...frame, step }), stories[story].title);
     for (const step of ["final", "suspense"] as const)
       assert.equal(storyTitle({ ...frame, step }), "ラスト一音");
@@ -185,18 +193,18 @@ await test("ST最終Gは、演奏終了やアンコールへの移行を決着�
   }
 });
 
-await test("全3区間・3演目の画角と色は昇格時だけ進み、虹は当選時の最終音で出る", () => {
+await test("全3区間・3演目で各色を順に1Gずつ点灯。決着のレバーと各停止で寄りと枠を維持する", () => {
   for (const phase of ["intro", "main", "st"] as const)
     for (const story of ["count", "answer", "unison"] as const)
-      for (const peak of [4, 5] as const) {
+      for (const [peak, total] of levels) {
         const s = initial();
         s.mode = "rush";
         s.phase = phase;
         s.left = sections[phase];
         s.hold = {
           story,
-          total: 5,
-          left: 5,
+          total,
+          left: total,
           part: -1,
           prize: "",
           pending: true,
@@ -204,10 +212,15 @@ await test("全3区間・3演目の画角と色は昇格時だけ進み、虹は
           ...(peak === 5 ? { right: { floor: "bonus" } } : {}),
         };
         let previous = 0;
-        for (let i = 1; i <= 5; i++) {
+        for (let i = 1; i <= total; i++) {
           assert(start(s, "miss", miss));
           const frame = storyFrame(s, false);
           assert(frame);
+          assert.equal(frame.step, i === total ? "final" : i);
+          assert.equal(
+            storyTitle(frame),
+            i === total ? "ラスト一音" : stories[story].title,
+          );
           assert.equal(frame.level, Math.min(i, peak));
           const zoom = storyZoom(frame);
           const advances = i <= peak;
@@ -236,43 +249,61 @@ await test("全3区間・3演目の画角と色は昇格時だけ進み、虹は
       }
 });
 
-await test("決着レバーで当選へ書き換わると虹まで一度に寄り、各停止・保存後にも同じ距離", () => {
-  for (const story of ["count", "answer", "unison"] as const) {
-    const s: GameState = {
-      ...initial(),
-      mode: "rush",
-      phase: "main",
-      left: 42,
-      hold: {
-        story,
-        pending: true,
-        part: 0,
-        prize: "",
-        left: 1,
-        total: 3,
-        peak: 2,
-        onWin: 5,
-      },
-    };
-    const prior = storyFrame(s, false);
-    assert.equal(prior?.level, 2);
-    assert(start(s, "melon", () => 0.1));
-    const opening = storyFrame(s, false);
-    assert(opening && prior);
-    assert.equal(opening.step, "final");
-    assert.equal(opening.level, 5);
-    assert(storyAccent(s));
-    assert(storyZoom(opening) > storyZoom(prior));
-    for (const n of [1, 2, 0]) {
-      const view = beforeSettlement(s);
-      assert(stop(s, n, 0));
-      if (!s.spin) holdScene(s, view);
-      const restored = reload(s);
-      assert.equal(storyAccent(restored), false);
-      const frame = storyFrame(restored, false);
-      assert(frame);
-      assert.equal(storyZoom(frame), storyZoom(opening));
-      assert.equal(frame.level, 5);
-    }
-  }
+await test("決着予定のレバーで昇格しても次の1色ずつ点灯。復元後も判定の絵と音を先出ししない", () => {
+  for (const story of ["count", "answer", "unison"] as const)
+    for (const [peak, total] of levels)
+      for (const [onWin, final] of levels) {
+        if (onWin <= peak) continue;
+        const s: GameState = {
+          ...initial(),
+          mode: "rush",
+          phase: "main",
+          left: 42,
+          hold: {
+            story,
+            pending: true,
+            part: 0,
+            prize: "",
+            left: 1,
+            total,
+            peak,
+            onWin,
+            cut: "red",
+          },
+        };
+        const prior = storyFrame(s, false);
+        assert.equal(prior?.level, peak);
+        for (let i = total; i <= final; i++) {
+          assert(start(s, i === total ? "melon" : "miss", () => 0.1));
+          const opening = storyFrame(s, false);
+          assert(opening);
+          assert.equal(opening.step, i === final ? "final" : i);
+          assert.equal(opening.level, Math.min(onWin, i));
+          assert.equal(storyAccent(s), i < final);
+          assert.equal(finalLeverCue(s), i === final ? "buildUp" : "");
+          assert.equal(lastShot(s, false, false), undefined);
+          const zoom = storyZoom(opening);
+          for (const n of [1, 2, 0]) {
+            const view = beforeSettlement(s);
+            assert(stop(s, n, 0));
+            if (!s.spin) holdScene(s, view);
+            const restored = reload(s);
+            assert.equal(storyAccent(restored), false);
+            assert.equal(finalLeverCue(restored), "");
+            assert.equal(
+              lastShot(restored, false, false)?.cut,
+              i === final && n === 1 ? "red" : undefined,
+            );
+            const frame = storyFrame(restored, false);
+            assert(frame);
+            assert.equal(storyZoom(frame), zoom);
+            assert.equal(frame.level, opening.level);
+            assert.equal(
+              frame.step,
+              i === final && n === 0 ? "suspense" : opening.step,
+            );
+          }
+        }
+        assert.equal(s.verdict?.won, true);
+      }
 });

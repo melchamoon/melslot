@@ -29,10 +29,12 @@ await test("楽器対応役は必ずHOLDし、確定までG数を消費しない
     const s = live(track);
     round(s, role);
     assert.equal(s.left, 20);
-    assert.equal(s.hold!.left, 2);
     assert.equal(s.pay, role === "cherry" ? 2 : 5);
-    round(s, "miss");
-    assert.equal(s.left, 20);
+    for (let remaining = 6; remaining > 1; remaining--) {
+      assert.equal(s.hold!.left, remaining);
+      round(s, "miss");
+      assert.equal(s.left, 20);
+    }
     assert.equal(s.hold!.left, 1);
     round(s, "miss");
     assert.equal(s.mode, "rush");
@@ -69,8 +71,7 @@ await test("一時スキルとWを外れHOLDで失わず、次のボーナスで
   assert(s.doubleNext);
   assert.deepEqual(s.skills, [1, 0, 2, 1]);
   round(s, "cherry");
-  round(s, "miss");
-  round(s, "miss");
+  for (let i = 0; i < 6; i++) round(s, "miss");
   assert(s.doubleNext);
   choose(s);
   assert.equal(s.bonusType, "double");
@@ -84,8 +85,7 @@ await test("上位は常にチェリーとスイカがVで、当選は200枚以�
   assert.equal(level(s, 1), 2);
   assert.equal(level(s, 2), 2);
   round(s, "melon");
-  round(s, "miss");
-  round(s, "miss");
+  for (let i = 0; i < 6; i++) round(s, "miss");
   choose(s);
   assert.equal(s.bonusType, "double");
   assert.equal(s.left, 200);
@@ -161,7 +161,7 @@ await test("プロローグBONUSのスキルを初回20Gへ継承し、前半50G
 
 await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役とボーナスを別に精算", () => {
   const s = live();
-  assert(start(s, "replay", () => 0.2));
+  assert(start(s, "replay", () => 0.1));
   assert.equal(s.spin?.rush?.hold?.left, 2);
   for (const i of [1, 0, 2]) stop(s, i);
   assert.equal(s.hold?.prize, "");

@@ -369,7 +369,7 @@ for (const [phase, left] of [
       assert.equal(auto.hold.story, "unison");
       assert.equal(auto.hold.guaranteed, true);
       assert.equal(auto.hold.left, auto.hold.total);
-      assert(auto.hold.total && auto.hold.total >= 2 && auto.hold.total <= 5);
+      assert.equal(auto.hold.total, 6);
       const weak = setup("hold", {
         phase,
         hold: "",
@@ -419,7 +419,7 @@ await test("STの最終色から総G数を選び、各区間の最終レバー�
           story: "answer",
           holdPeak: String(peak),
         });
-        const total = Math.min(5, peak + 1);
+        const total = peak + 1;
         assert.equal(s.hold?.peak, peak);
         assert.equal(s.hold?.total, total);
         assert.equal(s.hold?.story, "answer");
@@ -446,12 +446,12 @@ await test("虹は成功だけ、Vは強の虹だけ。色を過ぎる長さの�
       holdLeft: "5",
     });
     assert(plan?.zone === "at" && plan.hold);
-    const total = Math.min(5, peak + 1);
+    const total = peak + 1;
     assert.equal(plan.hold.total, total);
     assert.equal(plan.hold.left, total);
     assert.deepEqual(
       fields.find((f) => f.id === "holdTotal")?.options?.map(([n]) => n),
-      ["auto", ...[2, 3, 4, 5].filter((n) => n <= total)],
+      [total],
     );
   }
   const fail = describe("hold", { hold: "", holdPeak: "5", holdV: "on" });
@@ -466,8 +466,8 @@ await test("虹は成功だけ、Vは強の虹だけ。色を過ぎる長さの�
   assert.equal(win.hold?.guaranteed, true);
   assert.equal(win.hold?.peak, 5);
   assert.equal(win.hold?.story, "unison");
-  assert.equal(win.hold?.left, 1);
-  assert.equal(win.hold?.total, 3);
+  assert.equal(win.hold?.left, 6);
+  assert.equal(win.hold?.total, 6);
 });
 
 await test("旧予約の5Gは赤のまま。保存した失敗設定に虹や無効値が混ざれば適用しない", () => {
@@ -509,22 +509,29 @@ await test("旧予約の5Gは赤のまま。保存した失敗設定に虹や無
   }
 });
 
-await test("最終Gへ直接進んでも指定色は判定レバーまで伏せ、従来の5G成功・失敗は赤を維持", () => {
+await test("最終Gは直前の色を維持し、虹の途中指定でも赤を経由する", () => {
   for (const flag of ["at", "top", "hold"] as const) {
     for (const hold of ["judge", "double", "episode", "blue", ""]) {
       for (const holdPeak of ["auto", "4", "5"]) {
         if (!hold && holdPeak === "5") continue;
-        const total = holdPeak === "auto" ? 5 : 3;
+        const rainbow = holdPeak === "5";
         const s = setup(flag, {
           phase: "main",
           story: "count",
           hold,
           holdPeak,
-          holdTotal: String(total),
-          holdLeft: "1",
+          holdTotal: rainbow ? "6" : "5",
+          holdLeft: rainbow ? "3" : "1",
         });
-        assert.equal(storyLevel(s), total - 1);
         const debug = debugPreferences();
+        if (rainbow) {
+          for (const stage of [4, 5]) {
+            assert(startDebug(s, debug, () => 0.98));
+            assert.equal(storyLevel(s), stage);
+            complete(s, debug);
+          }
+        }
+        assert.equal(storyLevel(s), rainbow ? 5 : 4);
         assert(startDebug(s, debug, () => 0.98));
         assert.equal(storyLevel(s), holdPeak === "5" ? 5 : 4);
         assert(stop(s, 1));
@@ -546,11 +553,16 @@ await test("最終カットインは当落やVに依存せず指定でき、途�
           holdV,
           holdPeak: "3",
           holdCut: cut,
-          holdTotal: "2",
-          holdLeft: "1",
+          holdTotal: holdV === "on" ? "6" : "4",
+          holdLeft: holdV === "on" ? "3" : "1",
         });
         assert.equal(s.hold?.cut, cut);
         const prefs = debugPreferences();
+        while (s.hold && s.hold.left > 1) {
+          assert(startDebug(s, prefs, () => 0.98));
+          assert.equal(finalCut(s), "none");
+          complete(s, prefs);
+        }
         assert(startDebug(s, prefs, () => 0.98));
         assert.equal(finalCut(s), cut);
         assert.equal(storyLevel(s), holdV === "on" ? 5 : 3);

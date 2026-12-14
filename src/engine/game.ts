@@ -21,6 +21,7 @@ import { currentLegend, rollLegend } from "./legend.ts";
 import { nextCeiling, direct, normalDraw, commonBell } from "./normal.ts";
 import { readyForFinale } from "./results.ts";
 import { soloFor } from "./attack.ts";
+import { showExtension } from "./hold-story.ts";
 import { baseSkills, rushDraw } from "./rush.ts";
 import { pointDraw, prologueSkill } from "./gifts.ts";
 import {
@@ -309,6 +310,7 @@ export function start(
         ? pointDraw(s, role, rng)
         : null,
   };
+  showExtension(s, rush?.hold);
   if (verdict) s.spin.verdict = verdict;
   if (deciding) {
     if (common) s.spin.common = true;

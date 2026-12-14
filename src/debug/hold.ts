@@ -8,6 +8,7 @@ const lengths = [
   [3, "3 G"],
   [4, "4 G"],
   [5, "5 G"],
+  [6, "6 G"],
 ] as const;
 const colors = [
   [1, "青"],
@@ -64,25 +65,28 @@ export function holdDetails(f: Form, prize: Hold["prize"] | "judge") {
     ["red", "赤"],
   ]);
   if (cut !== "auto") hold.cut = cut;
-  // Each build beat advances one level. A shorter route can skip to the
-  // chosen color at the last lever, but a longer one would run past it.
-  const choices = lengths.filter(([n]) => peak === "auto" || n <= peak + 1);
-  const max = choices[choices.length - 1][0];
-  const auto = peak === "auto" ? "自動（先頭から）" : "自動（" + max + " G）";
+  // Each colour has its own game. The final game holds the last colour.
+  if (peak !== "auto") hold.peak = peak;
   const total = f.pick<NonNullable<Hold["total"]> | "auto">(
     "holdTotal",
     "ストーリーの総G数",
-    [["auto", auto], ...choices],
+    peak === "auto"
+      ? [["auto", "自動（先頭から）"], ...lengths.filter(([n]) => n <= 5)]
+      : [lengths[peak - 1]],
   );
-  if (peak !== "auto") hold.peak = peak;
-  if (total === "auto") {
-    if (peak !== "auto") hold.total = hold.left = max;
-    return hold;
-  }
+  if (total === "auto") return hold;
   hold.total = total;
-  hold.left = f.pick("holdLeft", "ストーリー残り", [
+  // Even a mid-story rainbow preview must play at least red → rainbow → final.
+  const remaining = [
     ...lengths.filter(([n]) => n <= total).reverse(),
-    [1, "1 G"],
-  ]);
+    [1, "1 G"] as const,
+  ];
+  hold.left = f.pick(
+    "holdLeft",
+    "ストーリー残り",
+    total === 6 ? remaining.filter(([n]) => n >= 3) : remaining,
+    total,
+    "holdTotal",
+  );
   return hold;
 }

@@ -360,6 +360,8 @@ for (const flag of ["strong", "replay"] as const) {
         part: flag === "strong" ? 3 : 0,
       });
       expect(!!next.guaranteed).toBe(flag === "strong");
+      if (flag === "strong")
+        expect(next).toMatchObject({ total: 6, left: 6, peak: 5 });
       const check = async () => {
         expect(await read()).toEqual(next);
         await expect(

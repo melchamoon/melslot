@@ -21,13 +21,16 @@ export function beforeBlue(upper: boolean) {
   assert.equal(s.upper, upper);
   assert.equal(round(0.001).role, "strong");
   assert(s.hold?.right);
-  const { part, left, total, story, guaranteed } = s.hold;
-  s.hold = { part, left, total, story, guaranteed, prize: "blue" };
+  const { part, story, guaranteed } = s.hold;
+  // The old V lasted only two turns. Restore its marker on the already
+  // drawn last roll; a newly started V would now run for six turns.
+  s.hold = { part, left: 2, total: 2, story, prize: "blue" };
   assert.equal(round(0.98).role, "miss");
   assert.equal(s.hold?.left, 1);
   assert(start(s, "", () => 0.2));
   assert.equal(s.spin!.role, "bell");
   assert.equal(s.spin!.event, "blue");
+  s.hold.guaranteed = guaranteed;
   assert.equal(s.forced, 0);
   assert(stop(s, 0));
   assert(stop(s, 2));

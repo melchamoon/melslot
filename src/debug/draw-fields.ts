@@ -78,8 +78,14 @@ export class Form {
     label: string,
     options: Choices<T>,
     initial: T = options[0][0],
+    dependsOn?: string,
   ): T {
-    const value = this.read(id);
+    // Reset a dependent choice if the parent was coerced to a different value.
+    const prior = dependsOn && this.read(dependsOn);
+    const value =
+      dependsOn && prior !== undefined && prior !== this.data[dependsOn]
+        ? undefined
+        : this.read(id);
     const selected =
       options.find(([v]) => String(v) === value) ??
       options.find(([v]) => v === initial) ??

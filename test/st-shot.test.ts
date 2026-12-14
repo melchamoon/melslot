@@ -35,6 +35,7 @@ function run(
       prize: "",
       pending: true,
       ...(win ? { right: { floor: "bonus" } } : {}),
+      ...(total === 6 ? { peak: 5 } : {}),
     },
   };
   const shots = [];
@@ -161,5 +162,26 @@ await test("決着の差し込みは有効な第1停止だけ。赤で外れ、�
         assert(stop(s, (first + 2) % 3));
         assert.equal(lastShot(s, false, false), undefined);
         assert.equal(s.verdict?.won, cut === "none");
+      }
+});
+
+await test("虹は話者の側を照らし、第3停止で両側に。決着の差し込みや目元の帯を重ねない", () => {
+  for (const story of stories)
+    for (const track of ["drum", "guitar"] as const)
+      for (const phase of ["intro", "main", "st"] as const) {
+        const takes = run(phase, story, track, 6, true);
+        for (const { shot } of takes.slice(0, 16))
+          assert.notEqual(shot?.light, "prism");
+        for (const [n, { shot, line }] of takes.slice(16, 20).entries()) {
+          assert(line);
+          assert.equal(shot?.light, "prism");
+          assert.equal(shot?.close, undefined);
+          assert.equal(
+            shot?.side,
+            n === 3 ? "both" : line.speaker === "M" ? "left" : "right",
+          );
+          assert(shot.duration > 0);
+        }
+        for (const { shot } of takes.slice(20)) assert.equal(shot, undefined);
       }
 });

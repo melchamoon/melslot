@@ -2,6 +2,7 @@ import { flowerLanding, flowerUnlock } from "./reveal-times.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
 interface SessionLog {
   muted: boolean;
@@ -205,13 +206,23 @@ test("ミュート・効果音ゼロを解除しても入賞音をあとから�
 });
 
 for (const [phase, levels] of [
+  ["intro", [1, 1]],
+  ["main", [1, 2, 2]],
+  ["st", [1, 2, 3, 3]],
   ["intro", [1, 2, 3, 4, 4]],
-  ["main", [1, 2, 5]],
-  ["st", [1, 2, 3, 4, 5]],
+  ["st", [1, 2, 3, 4, 5, 5]],
 ] as const) {
   test(
-    phase + "のSTで昇格ごとに1音。飛び級・据え置き・実入賞と復帰を区別する",
+    phase +
+      "のST" +
+      levels.length +
+      "Gで各色1音、判定Gは決着音のみ。実入賞と復帰を区別する",
     async ({ page }) => {
+      await observeTakes(page);
+      await page.reload();
+      await readyTakes(page);
+      const closing = async () =>
+        (await playLog(page)).filter((take) => take.key === "buildUp");
       const reverse = phase === "st";
       const total = levels.length;
       const peak = String(levels.at(-1));
@@ -249,6 +260,7 @@ for (const [phase, levels] of [
         );
         if (level !== levels[i - 1]) sounds++;
         await count(page, sounds);
+        expect(await closing()).toHaveLength(turn === total ? 1 : 0);
         await stop(page, "12");
         await count(page, sounds);
         if (turn === 3 || level === 5) {
@@ -256,6 +268,8 @@ for (const [phase, levels] of [
           await page.click("#ok");
           await count(page, sounds);
           await page.reload();
+          await readyTakes(page);
+          expect(await closing()).toHaveLength(0);
           await expect(page.locator("#stStory")).toHaveAttribute(
             "data-step",
             step,

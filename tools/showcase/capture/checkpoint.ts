@@ -122,6 +122,15 @@ export const driveBeats: readonly [Flag, number][] = [
   ["miss", 0.98],
 ];
 
+function playUnison(live: Checkpoint, roll: number) {
+  live.turn("strong", 0.4306);
+  assert(live.s.hold?.guaranteed && live.s.hold.story === "unison");
+  const { total } = live.s.hold;
+  assert.equal(total, 6);
+  for (let i = 0; i < total; i++) live.turn("miss", roll);
+  assert.equal(live.s.verdict?.kind, "judge");
+}
+
 // A continuous chain of actual draws behind the short film's time cuts.
 // Advance only the omitted games. The editor never sets a summary, award,
 // marker, chain, balance, or remaining count in the state.
@@ -131,9 +140,7 @@ function encore(live: Checkpoint, segment: Segment) {
   assert.equal(live.s.bonusResult?.paid, 105);
   live.turn("miss", 0.55);
   if (segment === "promise") return live;
-  live.turn("strong", 0.4306);
-  assert(live.s.hold?.guaranteed && live.s.hold.story === "unison");
-  for (let i = 0; live.s.hold && i < 5; i++) live.turn("miss", 0.97);
+  playUnison(live, 0.97);
   live.turn("miss");
   live.turn("miss");
   live.ready("double");
@@ -193,10 +200,7 @@ export function checkpoint(segment: Segment) {
     .turn(upper ? "top" : "at", 0.4, { phase, left: String(left), track });
   assert.equal(live.s.left, left);
   if (segment === "red" || upper || segment === "story") {
-    live.turn("strong", 0.4306);
-    assert(live.s.hold?.guaranteed);
-    while (live.s.hold) live.turn("miss", 0.93);
-    assert.equal(live.s.verdict?.kind, "judge");
+    playUnison(live, 0.93);
     if (upper) return live;
     live.turn("miss", 0.91);
     live.turn("miss", 0.95);

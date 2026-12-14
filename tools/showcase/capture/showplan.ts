@@ -107,15 +107,15 @@ export async function showPlan(segment: Segment, ctx: Timeline) {
       end: 1260,
       input: "buttons",
     });
-    // Only the low digits vary. The three story rolls retain their
-    // duration and result but now show none, red and standard cut-ins.
+    // Vary only the cut-in digits. Rehearsal checks that each choice
+    // preserves the result and balance for its complete story.
     await runStory(play, "replay", 0.1303001, "count", 2);
     await play("miss", { rng: 0.93, pre: 1250, tick: 274, end: 920 });
   } else if (segment === "double") {
     mark("ライブRUSH・ドラム", "live");
     await wait(1190);
     await play("miss", { rng: 0.96, pre: 1280, tick: 295, end: 790 });
-    await runStory(play, "strong", 0.4306002, "unison", 2, "judge");
+    await runStory(play, "strong", 0.4306002, "unison", 6, "judge");
     await play("miss", { rng: 0.91, tick: 340, end: 1080, input: "buttons" });
     await play("miss", {
       rng: 0.94,

@@ -95,8 +95,8 @@ await test("HOLD途中は未確定。動画オフでもボーナスの種類を�
     left: 20,
   };
   assert(!round(hold, "cherry"));
-  assert.equal(hold.hold?.left, 2);
-  assert(!round(hold, "miss"));
+  assert.equal(hold.hold?.left, 6);
+  for (let i = 0; i < 5; i++) assert(!round(hold, "miss"));
   assert(round(hold, "miss"));
   assert.equal(hold.hits, 1);
   const other = initial();

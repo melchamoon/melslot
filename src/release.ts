@@ -1,3 +1,4 @@
+import { beforeExtension } from "./engine/hold-story.ts";
 import type { GameState } from "./engine/types.ts";
 import { restoreSession } from "./engine/session-origin.ts";
 import { defaultSetting } from "./engine/rules.ts";
@@ -39,6 +40,7 @@ export function lockCabinet(s: GameState) {
     a.step = 0;
     a.done = false;
   }
+  if (s.hold) s.hold = beforeExtension(s.hold);
   s.spin = null;
   s.replay = roll.betCost === 0;
   s.bet = !s.replay;

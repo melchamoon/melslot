@@ -88,7 +88,8 @@ await test("全区間で3演目×2〜5Gの当落を保つ。セッション柄�
           const cell = won
             ? hitRank * 100 + hitLength
             : missRank * 100 + missLength;
-          const residual = (cell + 0.5) / 1e4;
+          // Use the non-extended end of each colour interval.
+          const residual = (cell + 0.0001) / 1e4;
           const roll = won
             ? residual * chance
             : chance + residual * (entry - chance);
@@ -171,9 +172,9 @@ await test("各STで中段チェリーからW以上。青優遇後も本抽選�
     }
 });
 
-function legacy(hold: Hold) {
+function legacy(hold: Hold): Hold {
   return {
-    left: hold.left,
+    left: hold.left === hold.total ? 2 : hold.left,
     part: hold.part,
     prize: hold.right?.floor ?? hold.prize,
   };
@@ -199,7 +200,8 @@ await test("旧20/50Gの発展回転・2G待ち・途中の保存で抽選・出
     finish(restored);
     assert.equal(enteringStory(restored), "unison");
     assert.equal(restored.hold?.guaranteed, true);
-    assert.equal(restored.hold?.total, 2);
+    assert.equal(restored.hold?.total, 6);
+    assert.equal(restored.hold.left, 6);
     s = live(phase, left);
     s.hold = { left: 2, part: 0, prize: "" };
     assert(start(s, "cherry", () => 0.99));

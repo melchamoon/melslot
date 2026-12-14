@@ -13,9 +13,15 @@ import { snapshot } from "./support.ts";
 const restore = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
 const miss = () => 0.98;
 
-await test("決着の一音はST最終レバーだけ。昇格との同時発音と第1停止のカットインは別々", () => {
+await test("決着のレバーは全色で枠音を重ねず、第1停止のカットインと区別する", () => {
   for (const phase of ["intro", "main", "st"] as const) {
-    for (const peak of [1, 2, 3, 4, 5] as const) {
+    for (const [peak, total] of [
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [4, 5],
+      [5, 6],
+    ] as const) {
       for (const cut of ["none", "normal", "red"] as const) {
         const s = initial();
         s.phase = phase;
@@ -24,21 +30,28 @@ await test("決着の一音はST最終レバーだけ。昇格との同時発音
         s.hold = {
           story: "answer",
           prize: peak === 5 ? "bonus" : "",
-          left: 2,
-          total: 2,
+          left: total,
+          total,
           part: -1,
           peak,
           cut,
         };
-        assert.equal(finalLeverCue(s), "");
-        assert(start(s, "miss", miss));
-        assert.equal(finalLeverCue(s), "");
-        for (const i of [0, 1, 2]) assert(stop(s, i));
+        for (let step = 1; step <= peak; step++) {
+          assert.equal(finalLeverCue(s), "");
+          assert(start(s, "miss", miss));
+          assert.equal(finalLeverCue(s), "");
+          assert(storyAccent(s));
+          for (const i of [0, 1, 2]) {
+            assert(stop(s, i));
+            assert.equal(storyAccent(s), false);
+            assert.equal(lastShot(s, false, false), undefined);
+          }
+        }
         assert(maxBet(s));
         assert.equal(finalLeverCue(s), "");
         assert(start(s, "miss", miss));
         assert.equal(finalLeverCue(s), "buildUp");
-        assert.equal(storyAccent(s), peak > 1);
+        assert.equal(storyAccent(s), false);
         assert.equal(lastShot(s, false, false), undefined);
         assert(stop(s, 2));
         assert.equal(finalLeverCue(s), "");
@@ -130,4 +143,48 @@ await test("最終カットは決着レバー音の余韻を短く切る。停�
   ]);
   player.silenceSamples();
   assert.ok(hits.every(({ stops }) => stops.at(-1) === 0));
+});
+
+await test("Vは各色で枠音を1回、虹の次の決着レバーで上昇音、第1停止で指定カットだけを再生", () => {
+  for (const phase of ["intro", "main", "st"] as const)
+    for (const cut of ["none", "normal", "red"] as const) {
+      const s = initial();
+      s.mode = "rush";
+      s.phase = phase;
+      s.left = 2;
+      s.hold = {
+        story: "unison",
+        peak: 5,
+        total: 6,
+        left: 6,
+        part: -1,
+        prize: "",
+        pending: true,
+        right: { floor: "bonus" },
+        guaranteed: true,
+        cut,
+      };
+      for (let i = 1; i <= 6; i++) {
+        assert(maxBet(s));
+        assert.equal(storyAccent(s), false);
+        assert.equal(finalLeverCue(s), "");
+        assert(start(s, "miss", miss));
+        assert.equal(storyAccent(s), i <= 5);
+        assert.equal(finalLeverCue(s), i === 6 ? "buildUp" : "");
+        assert.equal(lastShot(s, false, false), undefined);
+        for (const [n, reel] of [1, 0, 2].entries()) {
+          assert(stop(s, reel));
+          assert.equal(storyAccent(s), false);
+          assert.equal(finalLeverCue(s), "");
+          const expected =
+            i === 6 && n === 0 && cut !== "none" ? cut : undefined;
+          assert.equal(lastShot(s, false, false)?.cut, expected);
+          const resumed = restore(s);
+          assert.equal(lastShot(resumed, false, false)?.cut, expected);
+          assert.equal(finalLeverCue(resumed), "");
+          assert.equal(storyAccent(resumed), false);
+        }
+      }
+      assert.equal(s.verdict?.won, true);
+    }
 });
