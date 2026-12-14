@@ -111,9 +111,9 @@ async function rim(page: Page, level: number) {
   await expect(lcd).toHaveAttribute("data-st-level", String(level));
   const light = lcd.locator(".st-rim");
   await expect(light).toBeVisible();
-  const gradient = await light.evaluate(
-    (el) => getComputedStyle(el, "::before").backgroundImage,
-  );
+  const gradient = await page
+    .locator(art)
+    .evaluate((el) => getComputedStyle(el, "::before").backgroundImage);
   if (level === 5) {
     expect(gradient).toContain("conic-gradient(");
     const colors = gradient.match(/(?:rgb|rgba|color|oklch)\([^)]+\)/g);
@@ -121,12 +121,12 @@ async function rim(page: Page, level: number) {
     return;
   }
   expect(gradient).not.toContain("conic-gradient(");
-  // Like LIVE JUDGE, the edge is only blurred inset light with no drawn line.
+  // Like LIVE JUDGE at 運命の一音, the edge is only blurred inset light.
   await expect
     .poll(() =>
-      lcd.evaluate(
+      page.locator(art).evaluate(
         (el, color) => {
-          const edgeStyle = getComputedStyle(el, "::after");
+          const edgeStyle = getComputedStyle(el, "::before");
           const blurs = Array.from(
             edgeStyle.boxShadow.matchAll(/([\d.]+)px ([\d.]+)px ([\d.]+)px/g),
             (match) => parseFloat(match[3]),
