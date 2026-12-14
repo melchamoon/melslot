@@ -51,7 +51,7 @@ function freeze(flag: Party): Highlight {
       role: "miss",
       freeze: flag === "cz" ? "green" : "red",
     },
-    guide: "1G遊ぶと次のレバーで色付きの逆回転。色の光が消えたあと成功を確認。",
+    guide: "1G遊ぶと次のレバーで色付きの逆回転。V字で止まったあと成功を確認。",
   };
 }
 

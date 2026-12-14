@@ -167,7 +167,10 @@ async function round(page: Page) {
   expect((await timing(page)).jackpot).toEqual([]);
   await page.click("#lowerPanel");
   if ((await page.locator("#reels").getAttribute("aria-busy")) === "true")
-    await expect(page.locator(".light-guide")).toBeVisible();
+    // A lever freeze keeps the glass dark until it turns into a win.
+    await expect(
+      page.locator('.light-guide, .frame[data-reveal="freeze"]').first(),
+    ).toBeVisible();
 }
 async function reset(page: Page) {
   await page.evaluate(() => localStorage.clear());

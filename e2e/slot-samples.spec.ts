@@ -109,7 +109,7 @@ test("セッションは停止で鳴らさず、次のレバーのフリーズ�
   await history(page).toEqual([]);
   await page.click("#lowerPanel");
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
-  await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
+  await expect(page.locator(".lcd > .light-guide")).toHaveCount(0);
   await history(page).toEqual(["freeze"]);
   expect((await playLog(page)).map(({ key }) => key)).toContain("freeze");
   await page.clock.runFor(freezeHold);

@@ -1,4 +1,5 @@
 import {
+  freezePositions,
   revealDistance,
   revealPositions,
   sevenPositions,
@@ -103,14 +104,16 @@ function motion(
   );
   if (settle)
     frames.push({ offset: 1, transform: shift(cells), easing: "linear" });
-  // One lap at the cruising speed, for a spin that keeps the same pace.
-  const lap = (stopCount * duration) / speed;
-  return { cells, travel, frames, duration, lap };
+  return { cells, travel, frames, duration };
 }
 
-export function reverseMoves(from: number[], cue: Reveal) {
+export function reverseMoves(
+  from: number[],
+  cue: Reveal,
+  ends = revealPositions(),
+) {
   const rank = (from[0] + from[2]) % 2 ? [1, 2, 0] : [1, 0, 2];
-  return revealPositions().map((end, i) => {
+  return ends.map((end, i) => {
     const cells = revealDistance(from[i], end);
     if (cue === "bonus") {
       const original = {
@@ -135,10 +138,10 @@ export function reverseMoves(from: number[], cue: Reveal) {
   });
 }
 
-// The lever's colored reverse spin runs each reel at the cruising pace of
-// the session reveal from the same symbols, so a win continues at speed.
-export function reverseLaps(from: number[]) {
-  return reverseMoves(from, "session").map(({ lap }) => lap);
+// The lever's colored reverse spin moves like the session reveal, but
+// stops the session symbols in a V. A win then turns back into the line.
+export function freezeMoves(from: number[]) {
+  return reverseMoves(from, "session", freezePositions());
 }
 
 export const sevenLanding = {

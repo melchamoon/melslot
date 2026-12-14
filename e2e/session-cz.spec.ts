@@ -10,6 +10,18 @@ const guide = ".lcd > .light-guide";
 function read(page: Page): Promise<GameState> {
   return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 }
+// The session symbol (7) on top of the outer reels and at the bottom of
+// the middle one.
+async function expectV(page: Page) {
+  const shown = await page
+    .locator(".reel .strip")
+    .evaluateAll((strips) =>
+      strips.map((strip, i) =>
+        strip.children[i === 1 ? 2 : 0].getAttribute("data-symbol"),
+      ),
+    );
+  expect(shown).toEqual(["7", "7", "7"]);
+}
 async function press(page: Page, keys = "123") {
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   for (const key of keys) await page.keyboard.press(key);
@@ -55,26 +67,15 @@ for (const [kind, color] of [
       await expect(frame).toHaveAttribute("data-reveal", "freeze");
       await expect(frame).toHaveAttribute("data-glow", color);
       await expect(frame).toHaveClass(/flash/);
-      await expect(page.locator(guide)).toHaveAttribute("data-tone", color);
+      // The glass stays dark until a win.
+      await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-      // The reels spin backward in the freeze color.
-      await expect(page.locator(".spinning")).toHaveCount(3);
+      // The reels spin backward like the winning reverse, on a dark drum.
       expect(
         await page
           .locator(".reel .strip")
-          .evaluateAll((strips) =>
-            strips.map((strip) => getComputedStyle(strip).animationDirection),
-          ),
-      ).toEqual(["reverse", "reverse", "reverse"]);
-      // It turns as fast as the winning reverse spin, on a dark drum.
-      const laps = await page
-        .locator(".reel .strip")
-        .evaluateAll((strips) =>
-          strips.map((strip) =>
-            parseFloat(getComputedStyle(strip).animationDuration),
-          ),
-        );
-      for (const lap of laps) expect(lap).toBeLessThan(0.4);
+          .evaluateAll((strips) => strips.map((s) => s.getAnimations().length)),
+      ).toEqual([1, 1, 1]);
       await expect(page.locator(".reel").first()).toHaveCSS(
         "background-image",
         /linear-gradient\(rgb\(12, 23, 50\)/,
@@ -86,7 +87,12 @@ for (const [kind, color] of [
       // Stops are ignored while the reels are locked.
       await page.keyboard.press("1");
       expect((await read(page)).spin?.stopped).toEqual([]);
-      await page.clock.runFor(2400);
+      // The session symbols stop in a V and wait in the freeze color.
+      await page.clock.runFor(1700);
+      await expect(frame).toHaveAttribute("data-reveal", "freeze");
+      await expectV(page);
+      await expect(page.locator(guide)).toHaveCount(0);
+      await page.clock.runFor(700);
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
       await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
@@ -151,7 +157,7 @@ for (const [kind, game, line] of [
         await expect(frame).toHaveAttribute("data-reveal", "freeze");
         seen.push({
           glow: await frame.getAttribute("data-glow"),
-          tone: await page.locator(guide).getAttribute("data-tone"),
+          glass: await page.locator(guide).count(),
           art: await page.locator("#awardArt").isVisible(),
           failure: await page.locator("#failure").count(),
           strikes: await page.locator("[data-wagakki]").count(),
@@ -197,7 +203,7 @@ test("和楽器も小役で決めたフリーズを次のレバーで再生し�
   const frame = page.locator(".frame");
   await expect(frame).toHaveAttribute("data-reveal", "freeze");
   await expect(frame).toHaveAttribute("data-glow", "green");
-  await expect(page.locator(guide)).toHaveAttribute("data-tone", "green");
+  await expect(page.locator(guide)).toHaveCount(0);
   await expect(page.locator("#suspense")).toBeHidden();
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
     timeout: 9000,
@@ -271,20 +277,18 @@ for (const [kind, game] of [
       await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
       await expect(question).toBeHidden();
       await expect(page.locator(".frame")).toHaveAttribute("data-glow", "red");
-      await expect(page.locator(guide)).toHaveAttribute("data-tone", "red");
+      await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator(".frame[data-jackpot]")).toHaveCount(0);
       await expect(page.locator("#awardArt")).toBeHidden();
-      // The colored reverse spin runs on into the session symbols.
-      expect(
-        await page
-          .locator(".reel .strip")
-          .evaluateAll((strips) =>
-            strips.map((strip) => getComputedStyle(strip).animationDirection),
-          ),
-      ).toEqual(["reverse", "reverse", "reverse"]);
-      await page.clock.runFor(2400);
+      // The colored reverse spin stops in a V, then turns back into the line
+      // with the rainbow glass.
+      await page.clock.runFor(1700);
+      await expectV(page);
+      await expect(page.locator(guide)).toHaveCount(0);
+      await page.clock.runFor(700);
       const frame = page.locator(".frame");
       await expect(frame).toHaveAttribute("data-reveal", "align");
+      await expect(page.locator(guide)).toHaveAttribute("data-tone", "rainbow");
       // The bonus reverse spin is longer than the session one.
       for (let step = 0; step < 12; step++) {
         if ((await frame.getAttribute("data-reveal")) === "session") break;

@@ -2,14 +2,14 @@ import { playSample, playSevenLanding, stopSample } from "./audio.ts";
 import { sevenApproach } from "./sample-bank.ts";
 import { $, element } from "./dom.ts";
 import {
-  reverseLaps,
+  freezeMoves,
   reverseMoves,
   sevenMoves,
   sevenClock,
   sevenHold,
   type Reveal,
 } from "./reveal-timing.ts";
-import { stopCount, winningRows } from "./engine/reels.ts";
+import { winningRows } from "./engine/reels.ts";
 import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
 import { makeStrip } from "./reel-view.ts";
@@ -139,14 +139,13 @@ export function reelReveal(
     light(cue, onset);
     animateStrips(from, plan);
   }
-  // The lever spins the reels backward in the freeze color. The caller
-  // decides what follows: the session symbols on a win, or the ordinary
-  // spin on a miss.
+  // The lever spins the reels backward in the freeze color and stops the
+  // session symbols in a V. The glass stays dark. The caller decides what
+  // follows from the V: the session line on a win, or the ordinary spin.
   function freeze(
     from: number[],
     color: FreezeColor,
-    glass: (onset: number) => void,
-    then: () => void,
+    then: (to: number[]) => void,
     onset = performance.now(),
   ) {
     if (motion.matches || clock) return;
@@ -154,29 +153,29 @@ export function reelReveal(
     frame.dataset.reveal = "freeze";
     frame.dataset.glow = color;
     frame.classList.add("flash");
-    const laps = reverseLaps(from);
-    reels.forEach((reel, i) => {
-      const strip = makeStrip(i, from[i], stopCount);
-      strip.style.animationDuration = laps[i] + "ms";
-      strip.style.animationDirection = "reverse";
-      strip.style.setProperty("--turn", -((100 * stopCount) / 3) + "%");
-      // The ordinary spin replaces this strip when the reels are drawn again.
-      reel.dataset.id = "reverse";
-      reel.classList.remove("paid");
-      reel.classList.add("spinning");
-      reel.replaceChildren(strip);
-    });
+    const plan = freezeMoves(from);
+    const to = plan.map(({ end }) => end);
+    const landing = Math.max(...plan.map(({ duration }) => duration));
     playSample("freeze");
     clock = reelClock(onset, [
+      [landing, () => stopFreeze(to)],
       [
         freezeDuration,
         () => {
           reset();
-          then();
+          then(to);
         },
       ],
     ]);
-    glass(onset);
+    animateStrips(from, plan);
+  }
+  function stopFreeze(to: number[]) {
+    clearMoves();
+    reels.forEach((reel, i) => {
+      // The ordinary spin replaces this strip when the reels are drawn again.
+      reel.dataset.id = "freeze";
+      reel.replaceChildren(makeStrip(i, to[i], 0));
+    });
   }
   function animateStrips(
     from: number[],

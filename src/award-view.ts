@@ -2,10 +2,10 @@ import { queueAwardFilm, clearAwardFilm } from "./award-film.ts";
 import { wagakkiWin } from "./live-entry.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
-import type { FreezeColor, GameState, Verdict } from "./engine/types.ts";
+import type { GameState, Verdict } from "./engine/types.ts";
 import { asset } from "./files.ts";
 import { clearLightGuide, playLightGuide } from "./light-guide.ts";
-import { freezeDuration, guideTone } from "./guide-timing.ts";
+import { guideTone } from "./guide-timing.ts";
 import type { Reveal } from "./reveal-timing.ts";
 import { symbolSource } from "./symbols.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
@@ -172,17 +172,6 @@ export function lightAward(s: GameState, cue: Reveal, onset: number) {
     onset,
     // The lever already played the reverse or jackpot sample.
     silent: true,
-  });
-}
-
-// A session freeze lights the glass in its own color for the lock only.
-export function lightFreeze(s: GameState, tone: FreezeColor, onset: number) {
-  playLightGuide({
-    light: s.moviesMode === "major",
-    tone,
-    onset,
-    silent: true,
-    duration: freezeDuration,
   });
 }
 

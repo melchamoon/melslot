@@ -4,12 +4,7 @@ import { showMedals } from "./payout-counter.ts";
 import { showLoan } from "./loan.ts";
 import { debugBuild } from "./build.ts";
 import { setupDebug } from "./debug/menu.ts";
-import {
-  cancelAwardView,
-  lightAward,
-  lightFreeze,
-  showAward,
-} from "./award-view.ts";
+import { cancelAwardView, lightAward, showAward } from "./award-view.ts";
 import { holdingReels, liveStart, syncLiveEntry } from "./live-entry.ts";
 import { showBonusResult } from "./bonus-result.ts";
 import { bonusStart, openingAward, syncBonusStart } from "./bonus-start.ts";
@@ -346,7 +341,6 @@ function play() {
   afterReveal = undefined;
   if (accent && !heldAccent) playAccent(accent, s);
   else lever();
-  const glass = (at: number) => freezeColor && lightFreeze(s, freezeColor, at);
   const gain = blueGainCue(s, priorBlue);
   if (gain) playSample(gain);
   // A reversal defers the first rise to the actual story opening.
@@ -366,16 +360,16 @@ function play() {
       );
     const cue = verdict.clip === "session" ? "session" : "bonus";
     // A win spins backward into the session symbols, after the colored
-    // reverse spin if any. The upper live opens once they have landed.
-    const open = (at?: number) => {
+    // reverse spin and its V if any. The upper live opens once they land.
+    const open = (at?: number, origin = from) => {
       if (heldAccent && upperOpen)
         afterReveal = () => playAccent(heldAccent, s);
       else if (heldAccent) playAccent(heldAccent, s);
-      reveal.start(from, cue, at);
+      reveal.start(origin, cue, at);
       update();
     };
     if (freezeColor)
-      reveal.freeze(from, freezeColor, glass, () => open(), onset);
+      reveal.freeze(from, freezeColor, (to) => open(undefined, to), onset);
     else if (align) open(onset);
     if (!reveal.active) bonusSound(true);
     if (align && !reveal.active) {
@@ -391,7 +385,7 @@ function play() {
       delete s.scene;
       resume();
     };
-    if (freezeColor) reveal.freeze(from, freezeColor, glass, thaw, onset);
+    if (freezeColor) reveal.freeze(from, freezeColor, thaw, onset);
     update();
     return;
   }
