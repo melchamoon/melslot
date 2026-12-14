@@ -110,7 +110,7 @@ test("320pxのメニュー、集計、デバッグもセッションの呼び方
   ).toHaveText("楽屋から");
 });
 
-test("RUSH回数を保ち、上位RUSHを超ドラムRUSHとし、ATと上位の接頭辞を表示しない", async ({
+test("RUSH回数を保ち、上位RUSHの楽器名に赤い超を付け、ATと上位の接頭辞を表示しない", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -140,12 +140,12 @@ test("RUSH回数を保ち、上位RUSHを超ドラムRUSHとし、ATと上位の
         "RUSH",
       );
       await expect(page.locator("#at")).toHaveText("17");
-      const shown = upper && phase === "main" ? "超ドラムRUSH" : name;
+      const shown = upper && phase === "main" ? "超" + name : name;
       await expect(page.locator("#stage")).toHaveText(shown);
       await expect(page.locator("#stage .stage-super")).toHaveCount(
-        shown === "超ドラムRUSH" ? 1 : 0,
+        shown === name ? 0 : 1,
       );
-      if (shown === "超ドラムRUSH")
+      if (shown !== name)
         await expect(page.locator("#stage .stage-super")).toHaveCSS(
           "color",
           "rgb(255, 43, 61)",
