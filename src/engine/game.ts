@@ -7,7 +7,12 @@ import {
 import { enterParkPreview, type ParkPreset } from "./park.ts";
 import { isPracticeFlag, presetCue } from "./practice.ts";
 import { debugBuild } from "../build.ts";
-import { takeCZ, sessionDraw, sessionEffect } from "./session-cz.ts";
+import {
+  takeCZ,
+  countPreset,
+  sessionDraw,
+  sessionEffect,
+} from "./session-cz.ts";
 import type {
   Role,
   Flag,
@@ -36,6 +41,7 @@ import { defaultSetting, roles, isBonus, isRole, isFlag } from "./rules.ts";
 import { finalContest, showVerdict, settleVerdict } from "./verdict.ts";
 import { activeBonus, settleBonus } from "./bonus-result.ts";
 import { settle } from "./settlement.ts";
+import { placeMidway } from "./entry.ts";
 export { roles, flags, symbols } from "./rules.ts";
 export function initial(): GameState {
   return {
@@ -346,6 +352,7 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   s.spin = null;
   s.games++;
   const result = beforeStop(s, spin);
+  countPreset(s, spin);
   const contest = finalContest(s, spin);
   const stamp = contest === "song" && !!s.cue?.card && spin.stamps === 0;
   const challenge = spin.rush?.final ? s.hold : null;
@@ -364,6 +371,7 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   }
   settleBonus(s, spin, bonus);
   afterStop(s, result);
+  placeMidway(s);
   if (s.lastClip && !s.judge)
     s.movies[s.lastClip] = (s.movies[s.lastClip] || 0) + 1;
   recordGraph(s);

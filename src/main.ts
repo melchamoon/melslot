@@ -426,7 +426,6 @@ function halt(i: number) {
   if (!s.spin) {
     showMedals(s, true);
     if (before) showPointGain(s, before, spin);
-    debug?.finishSpin();
     debug?.auto.result(s, s.verdict ? "never" : debug.preferences.autoPause);
     if (before) holdScene(s, before);
     keepReply(s, reply);

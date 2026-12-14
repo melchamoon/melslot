@@ -40,6 +40,9 @@ export function takeCZ(s: GameState) {
   s.mode = extra ? "extra" : "cz";
   s.left = revive ? 1 : Math.max(1, length + 1 - Math.max(1, game));
   clearZone(s);
+  s.upper = false;
+  s.bonusType = "";
+  s.phase = "";
   s.high = !extra && preset.kind === "high";
   if (extra) {
     if (!s.live) {
@@ -51,6 +54,15 @@ export function takeCZ(s: GameState) {
     s.since = Math.min(s.since, (s.ceiling ?? 850) - s.left);
   }
   return { ...preset, origin };
+}
+
+// The preset zone starts at the lever but is undone until the stop commits it.
+// Count the entry then, as settle() counts a drawn one.
+export function countPreset(s: GameState, spin: Spin) {
+  const origin = spin.sessionOrigin;
+  if (!origin || origin.mode === s.mode) return;
+  if (s.mode === "cz") s.cz++;
+  else if (s.mode === "extra") s.extra++;
 }
 
 function atCeiling(s: GameState) {
