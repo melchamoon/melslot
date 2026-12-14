@@ -10,6 +10,10 @@
 - [単体 HTML と配布パックの再生成](/docs/standalone.md)の手順（`npm run portable`、`npm run standalone`、`npm run standalone:menu`）は、ユーザーが指示したときだけ実行する。コードや素材を変更しても、それだけでは実行しない。
 - ブラウザテストの起動時に単体 HTML が作り直されるのは、この制限に含めない。
 
+## Vercel
+
+- `vercel` コマンドを使う前に `vercel whoami` を実行し、アカウントが HappyOnigiri の `nodemeld-2236` であることを確かめる。別のアカウントなら `vercel` コマンドを実行せず、ユーザーに伝える。
+
 ## ドキュメントの配置
 
 - 常に必要なルールは `AGENTS.md` に記載する。

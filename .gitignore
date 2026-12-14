@@ -12,3 +12,4 @@ playwright-report/
 
 __pycache__/
 *.py[co]
+.env*.local

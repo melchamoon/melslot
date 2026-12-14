@@ -557,6 +557,9 @@ npm run e2e -- --project=chrome --shard=1/4 --workers=1 --reporter=list
 Node.js のバージョンは [package.json](/package.json) の engines に指定しています。
 アプリ用の環境変数とサーバー側のデータベースは不要です。
 
+無料プランのデプロイ回数の上限に当たらないよう、[配信設定](/vercel.json)の `git.deploymentEnabled` で push ごとの自動デプロイを止めています。
+デプロイは、Vercel CLI でリンクした作業場所から `vercel deploy --prod` を実行して手動で行います。
+
 単体 HTML にも本番と同じ制限が適用されます。
 本番ビルドでは Service Worker が動画を含む配信ファイルをキャッシュします。
 初回はオンラインで開き、読み込みを完了させます。オフラインでの利用にはブラウザの空き容量が必要です。
