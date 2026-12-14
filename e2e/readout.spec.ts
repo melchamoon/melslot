@@ -203,6 +203,13 @@ for (const [part, points] of [
     await openSaved(page, s);
     await expect(lcd.locator(".mini")).toHaveCount(0);
     expect(await lcd.innerText()).not.toContain("27連");
+    // The prologue awards no points, so neither the meter nor gifts appear.
+    if (part === "at") {
+      await expect(meter).toBeHidden();
+      await expect(lcd.locator("#gifts")).toBeHidden();
+      await expect(lcd.locator("#skills")).toBeVisible();
+      return;
+    }
     const value = Math.min(1000, points);
     await expectPointLabel(meter, value);
     await expect(lcd.locator(bonus ? "#bonusOrder" : ".lyric")).toBeVisible();
@@ -345,6 +352,7 @@ for (const flag of [
     if (flag === "at") {
       await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
       await expect(page.locator("#count")).toHaveText("残り 100 枚");
+      await expect(page.locator("#points")).toBeHidden();
     }
     if (flag === "hold") {
       await expect(page.locator("#stStory > b")).toBeVisible();

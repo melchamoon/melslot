@@ -38,7 +38,9 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
   showGifts(settled, !judge && collecting && !settled.scene);
   $("skills").hidden =
     !active || collecting || judge || settled.bonusNotice?.kind === "judge";
-  meter.hidden = !active || !!playingResult(settled);
+  // The prologue awards no points, so it shows neither the meter nor gifts.
+  const prologue = s.mode === "bonus" && s.bonusType === "opening";
+  meter.hidden = !active || prologue || !!playingResult(settled);
   const total = pointMeter(active ? s.points : 0, limit);
   if (meter.getAttribute("aria-valuetext") !== total.spoken) {
     fill.style.width = (total.value * 100) / limit + "%";
