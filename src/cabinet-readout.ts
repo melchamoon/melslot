@@ -22,9 +22,11 @@ export function cabinetReadout(
     rush:
       view.phase === "st"
         ? "アンコール"
-        : view.track === "drum"
-          ? "ドラムRUSH"
-          : "ギターRUSH",
+        : view.upper
+          ? "超ドラムRUSH"
+          : view.track === "drum"
+            ? "ドラムRUSH"
+            : "ギターRUSH",
     bonus:
       view.bonusType === "opening"
         ? "プロローグBONUS"
@@ -43,6 +45,14 @@ export function cabinetReadout(
               }[view.bonusType]
             : "ボーナス",
   }[view.mode];
+  // The upper RUSH lights both V floors and leads with a red 超.
+  const stageText = $("stage").textContent;
+  if (stageText === "超ドラムRUSH") {
+    const mark = document.createElement("span");
+    mark.className = "stage-super";
+    mark.textContent = "超";
+    $("stage").replaceChildren(mark, "ドラムRUSH");
+  }
   $("count").textContent =
     view.mode === "normal"
       ? cue

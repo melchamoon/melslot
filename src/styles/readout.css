@@ -32,6 +32,9 @@
   background: linear-gradient(100deg, #ab0556, #741610d4);
   border-color: #ffe470;
 }
+#stage .stage-super {
+  color: #ff2b3d;
+}
 #event {
   position: absolute;
   inset: 0;
