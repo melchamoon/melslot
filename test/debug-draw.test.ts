@@ -204,7 +204,7 @@ await test("残高不足や回転途中は予約を消費せず、次回予約�
 await test("ストーリーとボーナス残数、PUSH通常継続、特化途中からの開始に対応", () => {
   const hold = setup("hold", {
     rank: "top",
-    hold: "double",
+    hold: "judge",
     part: "2",
     story: "answer",
     holdTotal: "4",
@@ -213,7 +213,9 @@ await test("ストーリーとボーナス残数、PUSH通常継続、特化途�
   assert.equal(hold.upper, true);
   assert.equal(hold.phase, "main");
   assert.deepEqual(hold.hold, {
-    prize: "double",
+    prize: "",
+    pending: true,
+    right: { floor: "double" },
     left: 1,
     part: 2,
     story: "answer",
@@ -333,7 +335,7 @@ for (const [phase, left] of [
   await test(phase + "のSTは全演目、2〜5G、成功・失敗の予約を途中復元", () => {
     for (const story of ["count", "answer", "unison"]) {
       for (const total of [2, 3, 4, 5]) {
-        for (const hold of ["", "judge", "bonus"]) {
+        for (const hold of ["", "judge"]) {
           const prefs = queued("hold", {
             phase,
             story,
@@ -353,8 +355,8 @@ for (const [phase, left] of [
             story,
             total,
             left: total - 1,
-            prize: hold === "bonus" ? hold : "",
-            ...(hold !== "bonus" ? { pending: true } : {}),
+            prize: "",
+            pending: true,
             ...(hold === "judge" ? { right: { floor: "bonus" } } : {}),
           });
         }
@@ -364,7 +366,7 @@ for (const [phase, left] of [
   await test(
     phase + "のSTは自動振り分けとV確定、予約中・適用中の旧2Gの指定を引き継ぐ",
     () => {
-      const auto = setup("hold", { phase, hold: "bonus", holdV: "on" });
+      const auto = setup("hold", { phase, hold: "judge", holdV: "on" });
       assert(auto.hold);
       assert.equal(auto.hold.story, "unison");
       assert.equal(auto.hold.guaranteed, true);
@@ -382,7 +384,7 @@ for (const [phase, left] of [
         if (phase === "intro" && flag === "top") continue;
         const prefs = queued(flag, {
           phase,
-          hold: "double",
+          hold: "judge",
           holdTotal: "2",
           holdLeft: "1",
         });
@@ -402,7 +404,7 @@ for (const [phase, left] of [
         assert.equal(resumed.s.phase, phase);
         assert.equal(resumed.s.hold?.total, 2);
         assert.equal(resumed.s.hold?.left, 1);
-        assert.equal(resumed.s.hold?.prize, "double");
+        assert(resumed.s.hold?.right);
       }
     },
   );
@@ -511,7 +513,7 @@ await test("旧予約の5Gは赤のまま。保存した失敗設定に虹や無
 
 await test("最終Gは直前の色を維持し、虹の途中指定でも赤を経由する", () => {
   for (const flag of ["at", "top", "hold"] as const) {
-    for (const hold of ["judge", "double", "episode", "blue", ""]) {
+    for (const hold of ["judge", ""]) {
       for (const holdPeak of ["auto", "4", "5"]) {
         if (!hold && holdPeak === "5") continue;
         const rainbow = holdPeak === "5";

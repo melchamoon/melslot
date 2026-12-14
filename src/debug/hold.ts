@@ -18,19 +18,19 @@ const colors = [
 ] as const;
 const ranks = ["count", "answer", "unison"] as const;
 
-export function holdDetails(f: Form, prize: Hold["prize"] | "judge") {
+// Every story resolves through LIVE JUDGE, exactly like an ordinary ST.
+// The seven is chosen by the JUDGE fields, never by the story itself.
+export function holdDetails(f: Form, win: boolean) {
   const hold: Hold = {
-    prize: prize === "judge" ? "" : prize,
+    prize: "",
+    pending: true,
     left: 2,
     part: f.pick("part", "契機役", [
       [-1, "指定なし"],
       ...parts.map((name, i) => [i, name] as const),
     ]),
   };
-  if (prize === "judge" || !prize) hold.pending = true;
-  if (prize === "judge") {
-    hold.right = { floor: "bonus" };
-  }
+  if (win) hold.right = { floor: "bonus" };
   const story = f.pick("story", "期待度と演目", [
     ["auto", "自動"],
     ...ranks.map(
@@ -39,7 +39,7 @@ export function holdDetails(f: Form, prize: Hold["prize"] | "judge") {
   ]);
   if (story !== "auto") hold.story = story;
   if (
-    prize &&
+    win &&
     (story === "auto" || story === "unison") &&
     f.pick("holdV", "V確定演出", [
       ["off", "なし"],
@@ -55,7 +55,7 @@ export function holdDetails(f: Form, prize: Hold["prize"] | "judge") {
       : [
           ["auto", "自動"],
           ...colors,
-          ...(prize ? [[5, "虹（当選確定）"] as const] : []),
+          ...(win ? [[5, "虹（当選確定）"] as const] : []),
         ],
   );
   const cut = f.pick("holdCut", "最終カットイン", [
