@@ -2,13 +2,14 @@ import { playSample, playSevenLanding, stopSample } from "./audio.ts";
 import { sevenApproach } from "./sample-bank.ts";
 import { $, element } from "./dom.ts";
 import {
+  reverseLaps,
   reverseMoves,
   sevenMoves,
   sevenClock,
   sevenHold,
   type Reveal,
 } from "./reveal-timing.ts";
-import { period, stopCount, winningRows } from "./engine/reels.ts";
+import { stopCount, winningRows } from "./engine/reels.ts";
 import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
 import { makeStrip } from "./reel-view.ts";
@@ -153,9 +154,10 @@ export function reelReveal(
     frame.dataset.reveal = "freeze";
     frame.dataset.glow = color;
     frame.classList.add("flash");
+    const laps = reverseLaps(from);
     reels.forEach((reel, i) => {
       const strip = makeStrip(i, from[i], stopCount);
-      strip.style.animationDuration = period + "ms";
+      strip.style.animationDuration = laps[i] + "ms";
       strip.style.animationDirection = "reverse";
       strip.style.setProperty("--turn", -((100 * stopCount) / 3) + "%");
       // The ordinary spin replaces this strip when the reels are drawn again.

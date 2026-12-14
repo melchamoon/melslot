@@ -103,7 +103,9 @@ function motion(
   );
   if (settle)
     frames.push({ offset: 1, transform: shift(cells), easing: "linear" });
-  return { cells, travel, frames, duration };
+  // One lap at the cruising speed, for a spin that keeps the same pace.
+  const lap = (stopCount * duration) / speed;
+  return { cells, travel, frames, duration, lap };
 }
 
 export function reverseMoves(from: number[], cue: Reveal) {
@@ -131,6 +133,12 @@ export function reverseMoves(from: number[], cue: Reveal) {
       ...motion(cells, original, minSeconds * 1000 + offset, 0.048, 0.04),
     };
   });
+}
+
+// The lever's colored reverse spin runs each reel at the cruising pace of
+// the session reveal from the same symbols, so a win continues at speed.
+export function reverseLaps(from: number[]) {
+  return reverseMoves(from, "session").map(({ lap }) => lap);
 }
 
 export const sevenLanding = {

@@ -66,6 +66,19 @@ for (const [kind, color] of [
             strips.map((strip) => getComputedStyle(strip).animationDirection),
           ),
       ).toEqual(["reverse", "reverse", "reverse"]);
+      // It turns as fast as the winning reverse spin, on a dark drum.
+      const laps = await page
+        .locator(".reel .strip")
+        .evaluateAll((strips) =>
+          strips.map((strip) =>
+            parseFloat(getComputedStyle(strip).animationDuration),
+          ),
+        );
+      for (const lap of laps) expect(lap).toBeLessThan(0.4);
+      await expect(page.locator(".reel").first()).toHaveCSS(
+        "background-image",
+        /linear-gradient\(rgb\(12, 23, 50\)/,
+      );
       expect(await read(page)).toMatchObject({
         czFreeze: "",
         spin: { freeze: color, stopped: [] },

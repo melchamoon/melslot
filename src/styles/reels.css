@@ -111,8 +111,8 @@
     #ff3154 90%
   );
 }
-/* A session freeze locks the reels on the lever. The rails flash in its
-   color while the glass shows the light guide. */
+/* A session freeze spins the reels backward on the lever. The rails flash
+   in its color while the glass shows the light guide. */
 .frame.flash[data-reveal="freeze"] {
   background: var(--rail);
   box-shadow:
@@ -206,8 +206,9 @@ main:not([data-calm]) .frame.flash[data-reveal="freeze"][data-glow="rainbow"] {
   }
 }
 
-/* The drum goes dark while it turns backwards, for both the session
-   reveal and the LIVE JUDGE sevens. Each landing paints its own drum. */
+/* The drum goes dark while it turns backwards, for the lever freeze, the
+   session reveal and the LIVE JUDGE sevens. Each landing paints its own drum. */
+.frame[data-reveal="freeze"] .reel,
 .frame[data-reveal="align"] .reel {
   background: linear-gradient(#0c1732, #172744 50%, #0c1732);
 }
