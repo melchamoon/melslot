@@ -86,7 +86,8 @@ const plainColors = {
   extra: [0.39, 0.28, 0.17, 0.125, 0.035],
 } as const;
 const rareColors = [0, 0, 0.5, 0.375, 0.125] as const;
-// The chance of a freeze on the next lever. Rare roles always freeze.
+// The chance of a freeze on the next lever. Rare roles always freeze, and so
+// does the last game, which reveals the session's end.
 // Wagakki keeps its earlier total of about 69% including the revival.
 export const freezeRates = {
   cz: { miss: 0.3, small: 0.6 },
@@ -99,6 +100,12 @@ function pickColor(weights: readonly number[], r: number): FreezeColor {
   for (const [i, weight] of weights.entries())
     if ((r -= weight) < 0) return freezeColors[i];
   return "rainbow";
+}
+function losingColor(s: GameState, r: number): FreezeColor {
+  const weights =
+    plainColors[s.mode === "extra" ? "extra" : s.high ? "high" : "cz"];
+  const total = weights.slice(0, -1).reduce((a, b) => a + b, 0);
+  return pickColor(weights.slice(0, -1), r * total);
 }
 function plainFreeze(s: GameState, role: Role, rng: Random) {
   const table = s.mode === "extra" ? "extra" : s.high ? "high" : "cz";
@@ -147,5 +154,8 @@ export function freezeDraw(
     return { event: "pass", color: "rainbow", revive: true };
   // A forced success without a freeze still needs a cue on the next lever.
   if (won && !color) color = "rainbow";
+  // The last game always freezes. A loss that drew none shows a losing color
+  // so the success rate stays the same.
+  if (last && !color) color = losingColor(s, rng());
   return { event: won ? "pass" : "", color };
 }

@@ -90,21 +90,23 @@ await test("通常・超・和楽器はハズレと小役でフリーズ率を�
 });
 
 await test("上位の復活抽選は最終Gで通常抽選に落ちたときだけ1回", () => {
-  for (const [kind, left, roll, calls, success] of [
-    ["cz", 1, 0, 1, false],
-    ["extra", 2, 0, 1, false],
-    ["extra", 1, 0.124999, 2, true],
-    ["extra", 1, 0.125, 2, false],
+  for (const [kind, left, roll, calls, color] of [
+    ["cz", 1, 0, 2, "blue"],
+    ["extra", 2, 0, 1, undefined],
+    ["extra", 1, 0.124999, 2, "rainbow"],
+    ["extra", 1, 0.125, 3, "blue"],
   ] as const) {
     let count = 0;
-    // 0.9 skips the freeze. Only the revival draws a second time.
+    // 0.9 skips the freeze. Only the revival draws a second time, and a lost
+    // last game draws its losing color after it.
     const outcome = freezeDraw(session(kind, left), "miss", () =>
       ++count === 1 ? 0.9 : roll,
     );
+    const success = color === "rainbow";
     assert.equal(count, calls);
     assert.equal(!!outcome.revive, success);
     assert.equal(outcome.event, success ? "pass" : "");
-    assert.equal(outcome.color, success ? "rainbow" : undefined);
+    assert.equal(outcome.color, color);
   }
   assert.equal(reviveRate, 0.125);
   // A detailed session left on the natural draw still gets its revival.
@@ -119,6 +121,33 @@ await test("上位の復活抽選は最終Gで通常抽選に落ちたときだ�
     freezeDraw(s, "miss", () => assert.fail("既得当選の引き直し")).event,
     "pass",
   );
+});
+
+await test("最終Gは成立役と当落によらず必ず停止し、停止なしで外れた分は虹以外の色で外れのまま", () => {
+  for (const kind of ["cz", "high", "extra"] as const)
+    for (const role of ["miss", "replay", "bell"] as const) {
+      // 超 always freezes on small roles.
+      if (kind === "high" && role !== "miss") continue;
+      for (const r of [0, 0.3, 0.6, 0.9, 0.999999]) {
+        // The first roll skips the freeze, wagakki misses its revival, and
+        // the losing color uses r.
+        const rolls = [0.999999, ...(kind === "extra" ? [0.99] : []), r];
+        const outcome = freezeDraw(session(kind, 1), role, () =>
+          rolls.length ? rolls.shift()! : assert.fail("余分な抽選"),
+        );
+        assert.equal(outcome.event, "");
+        assert.notEqual(outcome.color, undefined);
+        assert.notEqual(outcome.color, "rainbow");
+      }
+      // A debug "none" on the last game still freezes.
+      const none = freezeDraw(session(kind, 1), role, () => 0.99, {
+        ...preset,
+        kind,
+        result: "miss",
+        freeze: "none",
+      });
+      assert.deepEqual(none, { event: "", color: "red" });
+    }
 });
 
 await test("全種類のCZで1G目から最終Gまで、当選したそのゲームで一度だけ報酬へ進む", () => {

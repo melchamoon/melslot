@@ -44,7 +44,8 @@ test("CZ最終Gの当たりとハズレは同じ煽り。下パネルのBET・�
       game: "8",
       result,
       role: "miss",
-      freeze: "none",
+      // The last game always freezes. The same color keeps both alike.
+      freeze: "blue",
     });
     await end(page);
     const text = await question(page);
@@ -75,8 +76,12 @@ test("CZ最終Gの当たりとハズレは同じ煽り。下パネルのBET・�
       ).toBeVisible();
       await expect(page.locator("#awardArt")).toContainText("プロローグBONUS");
     } else {
-      await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
+      await expect(page.locator(".frame")).toHaveAttribute(
+        "data-reveal",
+        "freeze",
+      );
       await expect(page.locator("#failure")).toContainText("セッション失敗");
+      await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
     }
     await expect(page.locator("#suspense")).toBeHidden();
     await expect(page.locator(".spinning")).toHaveCount(3);

@@ -1,4 +1,5 @@
 import { finishReveal } from "./award-controls.ts";
+import { freezeHold } from "./reveal-times.ts";
 import type { Page } from "@playwright/test";
 import { createSave, expect, test } from "./fixtures.ts";
 import { forceNext, forceDetails, toggleAuto } from "./debug.ts";
@@ -269,6 +270,11 @@ test("CZ最終Gの失敗も次レバーまで伏せ、失敗絵と本回転は�
       .filter({ visible: true }),
   ).toHaveCount(0);
   await page.click("#lowerPanel");
+  // The last game always freezes and keeps the failure until it ends.
+  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
+  await expect(page.locator("#failure")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await page.clock.runFor(freezeHold);
   await expect(page.locator("#failure")).toContainText("セッション失敗");
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(
