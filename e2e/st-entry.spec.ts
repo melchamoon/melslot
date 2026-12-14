@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { passEntryTitle } from "./entry-title.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { finishReveal } from "./award-controls.ts";
@@ -12,17 +13,6 @@ const read = (page: Page): Promise<GameState> =>
 const pull = (page: Page) => page.keyboard.press("Space");
 
 // A set entry shows its title first. The reels turn once it ends.
-async function opened(page: Page) {
-  if (!(await page.locator("#encoreStart").count())) return;
-  await expect(page.locator(".spinning")).toHaveCount(0);
-  // The moving ライブRUSH！ card stays 2.2s, longer than the others.
-  const card = page.locator("#encoreStart");
-  const short =
-    (await card.getAttribute("data-phase")) === "st" ||
-    (await card.getAttribute("data-still")) !== null;
-  await page.clock.fastForward(short ? 1580 : 2200);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-}
 async function halt(page: Page, order = "312") {
   for (const key of order) await page.keyboard.press(key);
 }
@@ -108,7 +98,7 @@ for (const [phase, role, part, draw, level] of [
       }
       await forceNext(page, role);
       await pull(page);
-      await opened(page);
+      await passEntryTitle(page);
       const medal = page.locator("#stStory[data-step=v] .st-v");
       const lamp = page.locator('#skills [data-part="' + part + '"]');
       await expect(lamp).toBeVisible();

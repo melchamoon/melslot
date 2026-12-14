@@ -8,4 +8,6 @@ export const lightSpan = 2500;
 export const releaseSpan = 130;
 export const flowerUnlock = flowerLanding + lightSpan + releaseSpan;
 export const bonusUnlock = bonusLanding + lightSpan + releaseSpan;
+// The moving ライブRUSH！ title holds the reels longer than the other cards.
+export const entryTitle = { long: 2200, short: 1580 } as const;
 export const judgeLanding = { bonus: 1500, double: 1650, blue: 3250 } as const;

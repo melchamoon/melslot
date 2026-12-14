@@ -3,6 +3,7 @@ import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { finishReveal } from "./award-controls.ts";
 import { expect, test } from "./fixtures.ts";
+import { entryTitle } from "./reveal-times.ts";
 
 const house = "#backdrop > .st-concert-house";
 const start = "#encoreStart .concert-overture";
@@ -142,8 +143,7 @@ for (const [phase, left, track, sequence] of [
       }
       await page.keyboard.press("1");
       await expect(page.locator(".spinning")).toHaveCount(0);
-      // ライブRUSH！ card stays 2.2s, longer than the others.
-      const title = phase === "st" ? 1580 : 2200;
+      const title = phase === "st" ? entryTitle.short : entryTitle.long;
       await page.clock.fastForward(title);
       await expect(opener).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
@@ -219,7 +219,7 @@ test("ストーリーと導光板には照明を重ねず、軽量・オフ・�
     if (mode !== "off") {
       await expect(page.locator("#encoreStart")).toHaveCount(1);
       await expect(page.locator(".spinning")).toHaveCount(0);
-      await page.clock.fastForward(1580);
+      await page.clock.fastForward(entryTitle.short);
     }
     await expect(page.locator(".spinning")).toHaveCount(3);
     await expect(page.locator(house + ", " + start)).toHaveCount(0);

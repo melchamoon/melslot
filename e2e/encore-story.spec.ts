@@ -6,6 +6,7 @@ import {
   lightSpan,
   releaseSpan,
 } from "./reveal-times.ts";
+import { passEntryTitle } from "./entry-title.ts";
 import { expectFlowerTravel } from "./flower-travel.ts";
 import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
@@ -38,17 +39,6 @@ function read(page: Page): Promise<GameState> {
 const pull = (page: Page) => page.keyboard.press("Space");
 
 // A set entry shows its title first. The reels turn once it ends.
-async function opened(page: Page) {
-  if (!(await page.locator("#encoreStart").count())) return;
-  await expect(page.locator(".spinning")).toHaveCount(0);
-  // The moving ライブRUSH！ card stays 2.2s, longer than the others.
-  const card = page.locator("#encoreStart");
-  const short =
-    (await card.getAttribute("data-phase")) === "st" ||
-    (await card.getAttribute("data-still")) !== null;
-  await page.clock.fastForward(short ? 1580 : 2200);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-}
 async function stop(page: Page, order = "123") {
   for (const name of order) await page.keyboard.press(name);
 }
@@ -456,7 +446,7 @@ for (const [phase, caption, left] of sections) {
     async ({ page }) => {
       await forceDetails(page, "at", { phase });
       await pull(page);
-      await opened(page);
+      await passEntryTitle(page);
       await stop(page);
       await page.reload();
       await forceNext(page, "strong");
@@ -465,7 +455,7 @@ for (const [phase, caption, left] of sections) {
         Math.random = () => 0.99999;
       });
       await pull(page);
-      await opened(page);
+      await passEntryTitle(page);
       await page.evaluate(() => {
         Math.random = () => 0.98;
       });

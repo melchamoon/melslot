@@ -6,7 +6,12 @@ import {
   stop as land,
 } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
-import { bonusUnlock, flowerUnlock, freezeHold } from "./reveal-times.ts";
+import {
+  bonusUnlock,
+  entryTitle,
+  flowerUnlock,
+  freezeHold,
+} from "./reveal-times.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { test, expect } from "./fixtures.ts";
@@ -155,8 +160,6 @@ async function playing(page: Page, count: number) {
 // A wagakki win spins the reels backward in color, then lands the session
 // symbols with the rainbow reversal. The opening follows the landing.
 // The reels then wait for the entry card. held is the time the card used.
-// ライブRUSH！ card stays 2.2s, longer than the others.
-const title = 2200;
 let held = 0;
 async function entry(page: Page, hold = 0) {
   const lifted = await page.evaluate(() => performance.now());
@@ -175,8 +178,8 @@ async function entry(page: Page, hold = 0) {
   held = !(await card.count())
     ? 0
     : (await card.getAttribute("data-phase")) === "st"
-      ? 1580
-      : title;
+      ? entryTitle.short
+      : entryTitle.long;
   if (held) {
     await expect(page.locator(".spinning")).toHaveCount(0);
     await page.clock.runFor(held);
@@ -408,7 +411,7 @@ test("前半STの残り35Gに戻るW終了時。BET・復元後のレバーで�
   await expect(page.locator("#bonusResult")).toBeVisible();
   await heard(page, 0, 0);
   const t = await entry(page);
-  expect(held).toBe(title);
+  expect(held).toBe(entryTitle.long);
   await expect(page.locator("#bonusResult")).toBeHidden();
   await expect(page.locator(".lcd > video[src*='encore']")).toBeVisible();
   await stop(page, "1");

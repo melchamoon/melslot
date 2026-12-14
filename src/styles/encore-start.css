@@ -50,7 +50,7 @@
   color: #fff3c1;
 }
 #encoreStart:not([data-still]) {
-  animation: encore-out 1580ms both;
+  animation: encore-out var(--title-ms, 1580ms) both;
   &[data-phase="st"]::before,
   &[data-phase="st"]::after {
     content: "";

@@ -10,6 +10,8 @@ import "./styles/wagakki-rush.css";
 
 const lcd = element(".lcd");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+// The moving ライブRUSH！ title stays longer than the other entry cards.
+const titleHold = { long: 2200, short: 1580 } as const;
 let active:
   { layer: HTMLElement; game: Spin; release?: () => void } | undefined;
 let expires: ReturnType<typeof setTimeout> | undefined;
@@ -219,6 +221,9 @@ export function liveStart(s: GameState, redraw: () => void) {
   card.append(title);
   // The moving gold title stays longer than the other cards.
   const long = s.phase !== "st" && !card.hasAttribute("data-still");
-  mount(lcd, card, s.spin, long ? 2200 : 1580, redraw);
+  const ms = long ? titleHold.long : titleHold.short;
+  // The CSS animations read the same length, so the card fades as it leaves.
+  card.style.setProperty("--title-ms", ms + "ms");
+  mount(lcd, card, s.spin, ms, redraw);
   redraw();
 }
