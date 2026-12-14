@@ -52,19 +52,11 @@ export function sessionOrigin(s: GameState): SessionOrigin {
 
 export function restoreSession(s: GameState, origin: SessionOrigin) {
   const keys = Object.keys(zone(s));
-  // Session snapshots created before the park did not copy these fields.
-  const prior = {
-    park: null,
-    boostView: "",
-    secret: s.secret,
-    returning: s.returning,
-    ...(origin as Partial<SessionOrigin>),
-  };
   if (
     !origin ||
     typeof origin !== "object" ||
-    !keys.every((key) => Object.hasOwn(prior, key))
+    !keys.every((key) => Object.hasOwn(origin, key))
   )
     throw Error("invalid session origin");
-  for (const key of keys) Reflect.set(s, key, Reflect.get(prior, key));
+  for (const key of keys) Reflect.set(s, key, Reflect.get(origin, key));
 }

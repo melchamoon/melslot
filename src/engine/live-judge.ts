@@ -42,7 +42,7 @@ export function decideJudge(
 ) {
   const judge = s.judge;
   if (!judge || judge.step !== "ready" || s.spin || s.bet) return false;
-  const setting = judge.setting ?? s.setting;
+  const setting = judge.setting;
   const odds = debugBuild ? setting : defaultSetting;
   const requested =
     debugBuild && (force === "bonus" || force === "double" || force === "blue")
@@ -116,7 +116,7 @@ export function validJudge(s: GameState) {
     !Object.keys(j).every((k) =>
       ["floor", "middle", "boost", "step", "kind", "setting"].includes(k),
     ) ||
-    (j.setting !== undefined && ![1, 2, 3, 4, 5, 6].includes(j.setting)) ||
+    ![1, 2, 3, 4, 5, 6].includes(j.setting) ||
     ((s.upper || s.doubleNext) && j.floor !== "double")
   )
     return false;

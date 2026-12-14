@@ -92,7 +92,11 @@ await test("7の見本4例は種類を決める無賭けレバーの停止位置
   for (const entry of entries) {
     const s = initial();
     s.upper = entry.key === "upperBlue";
-    s.judge = { step: "ready", floor: s.upper ? "double" : "bonus" };
+    s.judge = {
+      step: "ready",
+      floor: s.upper ? "double" : "bonus",
+      setting: 1,
+    };
     assert(
       decideJudge(s, () =>
         entry.role === "bonus" ? 0.97 : entry.role === "double" ? 0.4 : 0.05,

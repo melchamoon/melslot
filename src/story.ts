@@ -1,6 +1,7 @@
 import { parkDisplay } from "./engine/park.ts";
 import { boostPhase } from "./engine/boost.ts";
 import type { GameState } from "./engine/types.ts";
+import { instruments } from "./chart.ts";
 // Chapters are cumulative. A direct hit also unlocks the earlier scenes.
 export const chapters = [
   {
@@ -95,7 +96,7 @@ export const chapters = [
   },
 ];
 function bothParts(s: GameState) {
-  return ["drum", "guitar"].every((part) =>
+  return instruments.every((part) =>
     [0, 1, 2].some(
       (course) => (s.scores["legend-" + part + "-" + course]?.score ?? 0) > 0,
     ),

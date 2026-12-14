@@ -256,7 +256,7 @@ await test("逆回転のセッション柄3つと7の自動揃いは通常の停
     ["blue", "blue"],
   ] as const) {
     const first = initial();
-    first.judge = { step: "ready", floor: "bonus" };
+    first.judge = { step: "ready", floor: "bonus", setting: 1 };
     assert(decideJudge(first, () => 0.99, kind));
     assert.equal(patterns(first.positions), labels);
     assert.equal(first.games, 0);

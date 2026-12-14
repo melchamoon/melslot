@@ -45,11 +45,7 @@ export function emptyMeter() {
   };
 }
 export function beforeStop(s: GameState, spin: Spin) {
-  const setting = spin.setting;
-  // A save from before these counters existed can have a spin in progress.
-  // Do not guess the cost or the setting of that already committed roll.
-  if (!setting) return undefined;
-  const r = (s.meters[setting] ??= emptyMeter());
+  const r = (s.meters[spin.setting] ??= emptyMeter());
   r.games++;
   r.spent += spin.betCost;
   if (spin.forced) r.forced++;
@@ -84,7 +80,6 @@ export function afterStop(
   s: GameState,
   previous: ReturnType<typeof beforeStop>,
 ) {
-  if (!previous) return;
   const { r, mode, ordinary, high, cz, at, hits } = previous;
   r.paid += s.pay;
   if (ordinary) {

@@ -6,6 +6,7 @@ import { beforeReadout, validReadout, hideResult } from "./scene-readout.ts";
 import { place } from "./story.ts";
 import { isHoldStory, storyLevel } from "./engine/hold-story.ts";
 import { stages } from "./engine/story-lights.ts";
+import { bonusTypes, modes, phases } from "./engine/rules.ts";
 
 // Preserve only the LCD's outgoing scene. No balance, draw or input from
 // this record is ever restored to the engine, including after an import.
@@ -98,11 +99,9 @@ export function restoreScene(s: GameState, old?: SceneHold) {
     !s.games ||
     s.spin ||
     (s.verdict && (!old.readout || !validReadout(old.readout, s))) ||
-    !["normal", "cz", "extra", "rush", "bonus", "legend"].includes(old.mode) ||
-    !["", "intro", "main", "st"].includes(old.phase) ||
-    !["", "opening", "legend", "bonus", "blue", "double"].includes(
-      old.bonusType,
-    ) ||
+    !modes.includes(old.mode) ||
+    !phases.includes(old.phase) ||
+    !bonusTypes.includes(old.bonusType) ||
     typeof old.upper !== "boolean" ||
     !Number.isSafeInteger(old.since) ||
     old.since < 0 ||

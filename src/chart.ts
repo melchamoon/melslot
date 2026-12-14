@@ -12,7 +12,7 @@ import { tracks, trackNames } from "./tracks.ts";
 // patterns in tools/compose.py. Each loop has 16 measures in 4/4.
 export const instruments = ["drum", "guitar"] as const;
 export function isInstrument(key: unknown): key is Instrument {
-  return key === "drum" || key === "guitar";
+  return instruments.some((part) => part === key);
 }
 export const courses = ["BASIC", "ADVANCED", "EXPERT"];
 export const beatLength = (track: Track) => 60000 / tracks[track][1];

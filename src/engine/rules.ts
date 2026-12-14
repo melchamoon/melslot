@@ -1,6 +1,42 @@
 import { practiceFlags } from "./practice.ts";
 import type { Bonus } from "./types.ts";
 export const defaultSetting = 1;
+export const modes = [
+  "normal",
+  "cz",
+  "rush",
+  "bonus",
+  "extra",
+  "legend",
+] as const;
+export const outcomes = [
+  "",
+  "pass",
+  "at",
+  "extra",
+  "high",
+  "cz",
+  "top",
+  "hold",
+  "judge",
+  "prelude",
+  "legend",
+  "finale",
+  "stamp",
+  "boost",
+] as const;
+export const phases = ["", "intro", "main", "st"] as const;
+export const bonusTypes = [
+  "",
+  "opening",
+  "bonus",
+  "double",
+  "blue",
+  "legend",
+] as const;
+export const moviesModes = ["all", "major", "off"] as const;
+export const subtitleModes = ["on", "off"] as const;
+export const signalModes = ["normal", "early", "win"] as const;
 export const symbols = [
   "7-red",
   "bell",

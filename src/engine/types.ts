@@ -5,7 +5,19 @@ import type { Readout } from "../scene-readout.ts";
 import type { SessionOrigin } from "./session-origin.ts";
 import type { DebugPreferences } from "../debug/preferences.ts";
 import type { AtTrack } from "../tracks.ts";
-import type { flags, roles } from "./rules.ts";
+import type {
+  bonusTypes,
+  flags,
+  modes,
+  moviesModes,
+  outcomes,
+  phases,
+  roles,
+  signalModes,
+  subtitleModes,
+} from "./rules.ts";
+import type { ceilings } from "./normal.ts";
+import type { instruments } from "../chart.ts";
 import type { emptyMeter } from "./counters.ts";
 
 export type Role = keyof typeof roles;
@@ -21,7 +33,7 @@ export interface JudgeRight {
 export interface LiveJudge extends JudgeRight {
   step: "win" | "live" | "ready" | "seven";
   kind?: JudgeKind;
-  setting?: Setting;
+  setting: Setting;
 }
 export type Verdict =
   | {
@@ -51,8 +63,8 @@ export interface BonusResult {
 }
 export type Flag = keyof typeof flags;
 export type Random = () => number;
-export type Mode = "normal" | "cz" | "extra" | "rush" | "bonus" | "legend";
-export type Instrument = "drum" | "guitar";
+export type Mode = (typeof modes)[number];
+export type Instrument = (typeof instruments)[number];
 export type Clip =
   | Instrument
   | "duo"
@@ -64,19 +76,7 @@ export type Clip =
   | "legend"
   | "finale";
 export type Party = "cz" | "high" | "extra";
-export type Outcome =
-  | ""
-  | Party
-  | "at"
-  | "top"
-  | "hold"
-  | "judge"
-  | "pass"
-  | "legend"
-  | "finale"
-  | "boost"
-  | "prelude"
-  | "stamp";
+export type Outcome = (typeof outcomes)[number];
 export type Grade = "perfect" | "great" | "good";
 export type Meter = ReturnType<typeof emptyMeter>;
 export type Meters = Record<number, Meter>;
@@ -207,9 +207,9 @@ export type Levels = Record<"music" | "fx", number>;
 export interface Preferences {
   manualBet: boolean;
   vibrate: boolean;
-  subtitles: "on" | "off";
-  moviesMode: "all" | "major" | "off";
-  signal: "normal" | "early" | "win";
+  subtitles: (typeof subtitleModes)[number];
+  moviesMode: (typeof moviesModes)[number];
+  signal: (typeof signalModes)[number];
   setlist: AtTrack | "auto";
   timing: number;
   rhythm: boolean;
@@ -242,7 +242,7 @@ export interface GameState extends Preferences {
   hits: number;
   cz: number;
   since: number;
-  ceiling: number | null;
+  ceiling: (typeof ceilings)[number] | null;
   returning: boolean;
   park: Park | null;
   boost: number;
@@ -273,7 +273,7 @@ export interface GameState extends Preferences {
   spin: Spin | null;
   message: string;
   setting: Setting;
-  phase: "" | "intro" | "main" | "st";
+  phase: (typeof phases)[number];
   points: number;
   boxes: Gift[];
   accel: 0 | 1 | 2;
@@ -295,7 +295,7 @@ export interface GameState extends Preferences {
   live: Live | null;
   lives: LiveSummary[];
   retry: boolean;
-  bonusType: Bonus | "legend" | "opening" | "";
+  bonusType: (typeof bonusTypes)[number];
   totalIn: number;
   totalOut: number;
   forced: number;

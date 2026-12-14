@@ -282,8 +282,8 @@ test("ライブRUSHと上位ライブの名称は遊び方・物語・遊技実�
   s.top = 2;
   s.best = 1413;
   s.history = [
-    { g: 72, label: "上位ＡＴ終了", diff: 45 },
-    { g: 12, label: "AT突入", diff: -9 },
+    { g: 72, label: "上位ライブ終了", diff: 45 },
+    { g: 12, label: "ライブRUSH突入", diff: -9 },
     { g: 1, label: "GREAT！ SOLO ATTACK", diff: 4 },
   ];
   await page.evaluate(

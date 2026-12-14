@@ -43,7 +43,13 @@ await test("練習への誘いは規定G・楽屋・出番待ち・スタンプ�
     [{}, "strong", 0.98, invite, 1, "session"],
     [{ stamps: 11 }, "replay", 0.98, invite, 0, "replay"],
   ] as const) {
-    const s = { ...initial(), since: 22, games: 22, ceiling: 850, ...setup };
+    const s = {
+      ...initial(),
+      since: 22,
+      games: 22,
+      ceiling: 850 as const,
+      ...setup,
+    };
     lever(s, role, r);
     const location = screenPlace(s);
     const spin = s.spin!;

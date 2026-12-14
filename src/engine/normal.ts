@@ -21,12 +21,13 @@ const shorter = [
   [0.027, 0.07, 0.031],
   [0.035, 0.078, 0.047],
 ];
+export const ceilings = [250, 400, 600, 750, 850] as const;
 export function nextCeiling(setting: Setting, r: number) {
   const [a, b, c] = shorter[setting - 1];
-  if ((r -= a) < 0) return 250;
-  if ((r -= b) < 0) return 400;
-  if ((r -= c) < 0) return 600;
-  return r < 0.074 ? 750 : 850;
+  if ((r -= a) < 0) return ceilings[0];
+  if ((r -= b) < 0) return ceilings[1];
+  if ((r -= c) < 0) return ceilings[2];
+  return r < 0.074 ? ceilings[3] : ceilings[4];
 }
 export function commonBell(s: GameState, rng: Random) {
   return rng() < 1 / (settings[s.setting - 1][0] * 0.061);

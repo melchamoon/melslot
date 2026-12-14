@@ -231,28 +231,6 @@ await test("DUALの確定中は小役だけを精算し、復元やBETを挟ん�
   }
 });
 
-await test("旧版の確定画裏で既に引いた上乗せは消さず、二重にも加算しない", () => {
-  let s = initial();
-  round(s, "legend");
-  assert(start(s, "bell", () => 0));
-  const order = s.spin!.nav!;
-  s.spin!.value = 500;
-  assert(stop(s, order[0]));
-  s = reload(s);
-  assert.equal(s.spin!.value, 500);
-  assert(stop(s, order[1]));
-  assert(stop(s, order[2]));
-  assert.equal(s.left, 6);
-  assert.equal(s.bonusNotice?.kind, "legend");
-  s = reload(s);
-  assert.equal(s.legend?.total, 500);
-  assert.equal(s.legend?.gains, 1);
-  round(s, "bell", 0);
-  assert.equal(s.legend?.total, 550);
-  assert.equal(s.legend?.gains, 2);
-  assert.equal(s.left, 5);
-});
-
 await test("残り1Gからの指定も確定画では消化せず、最初のレバーの実加算で払い出しへ", () => {
   const s = initial();
   round(s, "legend");

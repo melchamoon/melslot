@@ -2,6 +2,8 @@ import type { Track } from "./tracks.ts";
 import type { Instrument } from "./engine/types.ts";
 import { beatLength, chart } from "./chart.ts";
 
+export const scrollRates = [0.75, 1, 1.25, 1.5, 2] as const;
+
 // Each drill starts with the same four count-in beats used in full play.
 // Store only the visual settings. The next song starts as a scored run.
 export function rehearsal(
@@ -29,8 +31,11 @@ export function rehearsal(
 export const drills =
   '<details id="drills"><summary>演奏オプション・区間練習</summary>' +
   '<label class="switch">左右ミラー<input type="checkbox" id="reverseLane"></label>' +
-  '<label>ノーツの表示速度<select id="scrollRate"><option value="0.75">0.75 倍</option><option value="1">標準</option>' +
-  '<option value="1.25">1.25 倍</option><option value="1.5">1.5 倍</option><option value="2">2 倍</option></select></label>' +
+  '<label>ノーツの表示速度<select id="scrollRate">' +
+  scrollRates
+    .map((r) => `<option value="${r}">${r === 1 ? "標準" : r + " 倍"}</option>`)
+    .join("") +
+  "</select></label>" +
   '<label>練習区間<select id="practiceSection"><option value="-1">全16小節</option><option value="0">1〜4小節</option>' +
   '<option value="1">5〜8小節</option><option value="2">9〜12小節</option><option value="3">13〜16小節</option></select></label>' +
   '<label>曲の再生速度<select id="musicRate"><option value="1">標準</option><option value="0.8">0.8 倍</option><option value="0.6">0.6 倍</option></select></label>' +

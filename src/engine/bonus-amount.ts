@@ -3,7 +3,6 @@ import type { GameState, Random, Spin } from "./types.ts";
 type Hits = [number, number, number, number];
 export type BonusAmount = {
   kind: "blue";
-  minimum: number;
   value: number;
   hits: Hits;
   // 1 after the lever, 2/3/4 after each accepted stop. Never draw on a stop.
@@ -17,7 +16,6 @@ export function startBlueAmount(s: GameState) {
   s.left = 0;
   s.amount = {
     kind: "blue",
-    minimum: 100,
     value: 0,
     hits: [0, 0, 0, 0],
     step: 0,
@@ -70,8 +68,7 @@ function validHit(v: number) {
 }
 
 function validBlue(a: BonusAmount, s: GameState) {
-  if (a.minimum !== 100 || !Array.isArray(a.hits) || a.hits.length !== 4)
-    return false;
+  if (!Array.isArray(a.hits) || a.hits.length !== 4) return false;
   const { spin } = s;
   // Production removes a pending debug draw and preserves its bet.
   // Only this neutral state can start a fresh turn with no prior hits.

@@ -40,19 +40,6 @@ await test("ローカルで回転中だった強制当選を持ち込んでも�
   }
 });
 
-await test("旧形式でも台設定6から始まった回転は本番に引き継がない", () => {
-  const s = initial();
-  s.setting = 6;
-  start(s, "", () => 0.97);
-  assert(s.spin);
-  Reflect.deleteProperty(s.spin, "setting");
-  lockCabinet(s);
-  assert.equal(s.setting, 1);
-  assert.equal(s.spin, null);
-  assert.equal(s.bet, true);
-  assert.equal(s.coins, 497);
-});
-
 await test("無料リプレイの強制当選だけを取り消し、過去の履歴は保持", () => {
   const s = initial();
   start(s, "replay", () => 0.98);

@@ -6,6 +6,7 @@ import { instruments } from "./chart.ts";
 import { $, element } from "./dom.ts";
 import type { Action, Dialog } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
+import { moviesModes, signalModes, subtitleModes } from "./engine/rules.ts";
 import { calibrate } from "./soundcheck.ts";
 import { liveNet } from "./engine/results.ts";
 import { gallery } from "./gallery.ts";
@@ -14,6 +15,14 @@ import { resultsPanel } from "./analysis-panel.ts";
 import { trend } from "./trend.ts";
 import { showPayouts } from "./payout-guide.ts";
 import { levels, unlock, pad } from "./audio.ts";
+
+// Each stored choice has exactly one menu label.
+function labelled<K extends string>(
+  keys: readonly K[],
+  titles: Record<K, string>,
+) {
+  return keys.map((key): [K, string] => [key, titles[key]]);
+}
 
 const number = (n: number) => n.toLocaleString("ja-JP");
 const signed = (n: number) => (n > 0 ? "+" : "") + number(n);
@@ -116,11 +125,7 @@ export function showStats(s: GameState, dialog: Dialog, transfer: Action) {
   if (!s.history.length) history.textContent = "まだ当選履歴はありません。";
   for (const { g, label, diff } of s.history) {
     const row = document.createElement("div");
-    // Keep imported history intact. Translate old names only in this menu.
-    const caption = label
-      .replace(/上位[ 　]*[aａ][tｔ](?![a-zａ-ｚ])/gi, "上位ライブ")
-      .replace(/(^|[^a-zａ-ｚ])[aａ][tｔ](?![a-zａ-ｚ])/gi, "$1ライブRUSH");
-    for (const text of [number(g) + "G", caption, signed(diff) + "枚"]) {
+    for (const text of [number(g) + "G", label, signed(diff) + "枚"]) {
       const cell = document.createElement("span");
       cell.textContent = text;
       row.append(cell);
@@ -256,24 +261,26 @@ export function settings(
       save();
     };
   }
-  bindChoice("moviesMode", [
-    ["all", "すべて再生"],
-    ["major", "セッション・ST・大当たり"],
-    ["off", "再生しない"],
-  ]);
-  bindChoice("subtitles", [
-    ["on", "常に表示"],
-    ["off", "表示しない"],
-  ]);
+  bindChoice(
+    "moviesMode",
+    labelled(moviesModes, {
+      all: "すべて再生",
+      major: "セッション・ST・大当たり",
+      off: "再生しない",
+    }),
+  );
+  bindChoice(
+    "subtitles",
+    labelled(subtitleModes, { on: "常に表示", off: "表示しない" }),
+  );
   bindChoice("setlist", [
     ["auto", "ステージに合わせる"],
     ...atTracks.map((id): [typeof id, string] => [id, tracks[id][0]]),
   ]);
-  bindChoice("signal", [
-    ["normal", "標準"],
-    ["early", "先バレ"],
-    ["win", "一発告知"],
-  ]);
+  bindChoice(
+    "signal",
+    labelled(signalModes, { normal: "標準", early: "先バレ", win: "一発告知" }),
+  );
   function describe() {
     $("signalHint").textContent = {
       normal:

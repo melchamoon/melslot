@@ -14,7 +14,7 @@ import type {
   Levels,
 } from "./engine/types.ts";
 import { validatePark } from "./engine/park.ts";
-import { restoreBoost, validBoostPhase } from "./engine/boost.ts";
+import { restoreBoost, stageLengths, validBoostPhase } from "./engine/boost.ts";
 import { restoreScene } from "./scene-view.ts";
 import { keepReply } from "./play-lines.ts";
 import { validStory } from "./engine/hold-story.ts";
@@ -24,14 +24,25 @@ import { sanitizeMeters } from "./engine/counters.ts";
 import { validLegendRoll, validLegend } from "./engine/legend.ts";
 import { isAtTrack } from "./tracks.ts";
 import { timingRange } from "./timing.ts";
-import { validScores } from "./chart.ts";
+import { instruments, isInstrument, validScores } from "./chart.ts";
+import { scrollRates } from "./practice.ts";
+import { ceilings } from "./engine/normal.ts";
 import { validLive, validSummary } from "./engine/results.ts";
 import { library } from "./collection.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
 import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
 import { restoreReels } from "./engine/reels.ts";
-import { isRole } from "./engine/rules.ts";
+import {
+  bonusTypes,
+  isRole,
+  modes,
+  moviesModes,
+  outcomes,
+  phases,
+  signalModes,
+  subtitleModes,
+} from "./engine/rules.ts";
 // Saves from before v2 used formats that are no longer migrated.
 export const key = "melslot.v2";
 // Only literal booleans may enable options in imported JSON.
@@ -122,12 +133,11 @@ function validSession(roll: Spin) {
 function validRoll(roll: Spin) {
   const { points, rush } = roll;
   return (
-    (roll.setting === undefined ||
-      (typeof roll.forced === "boolean" &&
-        [0, 3].includes(roll.betCost) &&
-        uint(roll.setting) &&
-        roll.setting >= 1 &&
-        roll.setting <= 6)) &&
+    typeof roll.forced === "boolean" &&
+    [0, 3].includes(roll.betCost) &&
+    uint(roll.setting) &&
+    roll.setting >= 1 &&
+    roll.setting <= 6 &&
     (roll.afterFinale == null || typeof roll.afterFinale === "boolean") &&
     (roll.lock == null || [1, 2, 3].includes(roll.lock)) &&
     validSession(roll) &&
@@ -135,7 +145,7 @@ function validRoll(roll: Spin) {
     (roll.boost == null ||
       ((roll.forced && roll.event === "boost"
         ? uint(roll.boost) && roll.boost > 0 && roll.boost <= 32
-        : [16, 20, 24, 28, 32, 25, 30, 35].includes(roll.boost)) &&
+        : stageLengths.includes(roll.boost)) &&
         typeof roll.secret === "boolean")) &&
     (roll.ticketDrive === undefined || typeof roll.ticketDrive === "boolean") &&
     (roll.common == null ||
@@ -151,24 +161,8 @@ function validRoll(roll: Spin) {
           (rush.final === true && !rush.hold && validStoryRight(rush.right))) &&
         (rush.up == null || typeof rush.up === "boolean") &&
         (rush.final == null || typeof rush.final === "boolean"))) &&
-    (roll.event == null ||
-      [
-        "",
-        "pass",
-        "at",
-        "extra",
-        "high",
-        "cz",
-        "top",
-        "hold",
-        "judge",
-        "prelude",
-        "legend",
-        "finale",
-        "stamp",
-        "boost",
-      ].includes(roll.event)) &&
-    (roll.track == null || ["drum", "guitar"].includes(roll.track))
+    (roll.event == null || outcomes.includes(roll.event)) &&
+    (roll.track == null || isInstrument(roll.track))
   );
 }
 function decode(raw: string | null) {
@@ -203,7 +197,7 @@ function normalize(saved: Snapshot): Snapshot {
   s.scores = validScores(saved.s.scores);
   s.timing = timingRange(saved.s.timing);
   s.mirror = enabled(s.mirror);
-  if (![0.75, 1, 1.25, 1.5, 2].includes(s.scrollRate)) s.scrollRate = 1;
+  if (!scrollRates.some((rate) => rate === s.scrollRate)) s.scrollRate = 1;
   if (!validLegend(s)) throw Error("invalid legend");
   if (!validLive(s)) s.live = null;
   if (
@@ -217,11 +211,10 @@ function normalize(saved: Snapshot): Snapshot {
   if (!["", "M", "N"].includes(s.czActor)) throw Error("invalid session actor");
   if (s.czAnnounced && !s.passed) throw Error("invalid session award");
   if (
-    ![250, 400, 600, 750, 850, null].includes(s.ceiling) ||
-    !small(s.boost, 36)
+    !(s.ceiling === null || ceilings.includes(s.ceiling)) ||
+    !small(s.boost, 33)
   )
     throw Error("invalid zone");
-  s.boost = Math.min(32, s.boost);
   if (small(saved.s.read, 9)) s.read = saved.s.read;
   if (!validCue(s.cue) || !validStamp(s.stamps) || !validHold(s.hold))
     throw Error("invalid phase data");
@@ -231,10 +224,7 @@ function normalize(saved: Snapshot): Snapshot {
     !s.skills.every((n) => small(n, 3))
   )
     throw Error("invalid lamps");
-  if (
-    !["", "intro", "main", "st"].includes(s.phase) ||
-    !["", "opening", "bonus", "double", "blue", "legend"].includes(s.bonusType)
-  )
+  if (!phases.includes(s.phase) || !bonusTypes.includes(s.bonusType))
     throw Error("invalid bonus");
   if (
     !small(s.accel, 3) ||
@@ -291,7 +281,7 @@ function normalize(saved: Snapshot): Snapshot {
   ] as const)
     if (!uint(s[name])) throw Error(name);
   if (
-    !["normal", "cz", "rush", "bonus", "extra", "legend"].includes(s.mode) ||
+    !modes.includes(s.mode) ||
     !centers(s.centers) ||
     (debugBuild && (!uint(s.setting) || s.setting < 1 || s.setting > 6))
   )
@@ -300,9 +290,9 @@ function normalize(saved: Snapshot): Snapshot {
     throw Error("invalid bet");
   for (const option of ["manualBet", "vibrate"] as const)
     s[option] = enabled(s[option]);
-  if (!["all", "major", "off"].includes(s.moviesMode)) s.moviesMode = "all";
-  if (s.subtitles !== "off") s.subtitles = "on";
-  if (s.signal !== "early" && s.signal !== "win") s.signal = "normal";
+  if (!moviesModes.includes(s.moviesMode)) s.moviesMode = "all";
+  if (!subtitleModes.includes(s.subtitles)) s.subtitles = "on";
+  if (!signalModes.includes(s.signal)) s.signal = "normal";
   if (!isAtTrack(s.setlist)) s.setlist = "auto";
   if (s.spin) {
     // Saves from before PUSH was removed still have an empty spin.attack.
@@ -345,16 +335,11 @@ function normalize(saved: Snapshot): Snapshot {
     )
   )
     s.history = [];
-  if (
-    s.message === "共通ベル" ||
-    Object.values(roles).some((r) => r[0] === s.message)
-  )
-    s.message = "";
   if (!isRole(s.lastRole)) s.lastRole = "";
   restoreReels(s);
-  if (!["drum", "guitar"].includes(s.track)) s.track = "drum";
+  if (!isInstrument(s.track)) s.track = "drum";
   if (!record(s.records)) s.records = {};
-  for (const instrument of ["drum", "guitar"] as const) {
+  for (const instrument of instruments) {
     if (
       !(["combo", "best", "great", "perfect", "good"] as const).every((k) =>
         uint(s.records[instrument]?.[k]),

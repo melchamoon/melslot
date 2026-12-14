@@ -1,6 +1,7 @@
 import type { GameState, Meter, Setting } from "./engine/types.ts";
 import { validLive } from "./engine/results.ts";
 import { library } from "./collection.ts";
+import { isInstrument } from "./chart.ts";
 import { emptyMeter, sanitizeMeters } from "./engine/counters.ts";
 
 const labels = [
@@ -56,7 +57,7 @@ export function validReadout(r: Readout, state: GameState) {
     !r ||
     !validLive({ ...state, live: r.live }) ||
     !labels.every((k) => Number.isSafeInteger(r[k]) && r[k] >= 0) ||
-    !["drum", "guitar"].includes(r.track) ||
+    !isInstrument(r.track) ||
     typeof r.high !== "boolean" ||
     typeof r.secret !== "boolean" ||
     (r.stamps !== null &&

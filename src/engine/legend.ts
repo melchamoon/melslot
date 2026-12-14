@@ -94,9 +94,8 @@ export function rollLegend(s: GameState, spin: Spin, rng: Random) {
   }
 }
 export function legendGain(s: GameState, spin: Spin) {
-  // An older in-flight announcement may already have drawn a real note.
-  // Honour it exactly once. New notices have no note to draw or consume.
-  if (spin.value === undefined && announcingDrive(s, spin)) return false;
+  // The announcement has no note to draw or consume.
+  if (announcingDrive(s, spin)) return false;
   const data = s.legend;
   if (!data || spin.value == null) throw new Error("Missing DUAL DRIVE roll");
   const note = s.mode === "legend";
@@ -123,7 +122,9 @@ export function validLegendRoll(s: GameState) {
   if (!s.spin) return false;
   const { value, repeat, event, role } = s.spin;
   if (!currentLegend(s) || event) return value == null && repeat == null;
-  if (value === undefined) return repeat == null && announcingDrive(s, s.spin);
+  const announcing = announcingDrive(s, s.spin);
+  if (announcing || value === undefined)
+    return announcing && value === undefined && repeat == null;
   if (s.mode === "legend")
     return (
       repeat == null &&

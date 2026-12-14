@@ -222,7 +222,7 @@ export function settle(s: GameState, spin: Spin) {
       s.boostView = "";
       s.secret = false;
     }
-    beginJudge(s, spin.rush?.right ?? rightFor(s), spin.setting ?? s.setting);
+    beginJudge(s, spin.rush?.right ?? rightFor(s), spin.setting);
     return announce(s, "bonus", "ボーナス確定！");
   }
   if (s.mode === "rush" && settleHold(s, spin.rush)) return;
