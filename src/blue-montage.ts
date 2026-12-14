@@ -3,15 +3,17 @@ import "./styles/blue-montage.css";
 
 // The blue seven's reverse spin flashes through the illustrations met
 // before any bonus: the ordinary places, the conversations on the way
-// backstage, practice, the 3G songs and the session. AT, ST, bonus,
+// backstage, practice, the 3G songs and both sessions. AT, ST, bonus,
 // DUAL DRIVE and result art never appear here.
 export const montage = [
   "night",
   "arcade",
+  "credit",
   "selection",
   "ready",
   "green-room",
   "night-park",
+  "rooftop",
   "cue-curtain",
   "cue-hands",
   "cue-stick",
@@ -23,11 +25,12 @@ export const montage = [
   "challenge-drum",
   "challenge-guitar",
   "challenge-duo",
+  "wagakki",
   "session",
 ] as const;
 // The last picture holds until the sevens land.
-const run = 3000;
-const flash = 60;
+const run = 2520;
+const flash = 45;
 const pictures = new Map<string, HTMLImageElement>();
 
 function picture(name: string) {

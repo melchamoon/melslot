@@ -238,7 +238,7 @@ for (const [kind, landing, line] of [
       // Only the blue seven flashes through the earlier illustrations.
       const montage = page.locator(".lcd > .blue-montage");
       await expect(montage.locator("img")).toHaveCount(
-        kind === "blue" ? 18 : 0,
+        kind === "blue" ? 21 : 0,
       );
       if (kind === "blue")
         for (const name of await montage
@@ -247,7 +247,7 @@ for (const [kind, landing, line] of [
             all.map((img) => img.getAttribute("src")!.replace(/.*\//, "")),
           ))
           expect(name).not.toMatch(
-            /^(st-|rush|stage-|drive|judge|live|cut-|encore|clear|bonus|wagakki)/,
+            /^(st-|rush|stage-|drive|judge|live|cut-|encore|clear|bonus|wagakki-)/,
           );
       const entered = await saved(page);
       expect(entered.judge).toMatchObject({ step: "seven", kind });
