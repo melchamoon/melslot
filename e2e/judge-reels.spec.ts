@@ -235,6 +235,20 @@ for (const [kind, landing, line] of [
       const guide = page.locator(".lcd > .light-guide");
       if (glow) await expect(guide).toHaveAttribute("data-tone", glow);
       else await expect(guide).toHaveCount(0);
+      // Only the blue seven flashes through the earlier illustrations.
+      const montage = page.locator(".lcd > .blue-montage");
+      await expect(montage.locator("img")).toHaveCount(
+        kind === "blue" ? 18 : 0,
+      );
+      if (kind === "blue")
+        for (const name of await montage
+          .locator("img")
+          .evaluateAll((all) =>
+            all.map((img) => img.getAttribute("src")!.replace(/.*\//, "")),
+          ))
+          expect(name).not.toMatch(
+            /^(st-|rush|stage-|drive|judge|live|cut-|encore|clear|bonus|wagakki)/,
+          );
       const entered = await saved(page);
       expect(entered.judge).toMatchObject({ step: "seven", kind });
       expect(entered.spin).toBeNull();
@@ -276,6 +290,7 @@ for (const [kind, landing, line] of [
       await page.clock.runFor(1);
       await expect(frame).toHaveAttribute("data-reveal", "seven");
       await expect(guide).toHaveCount(0);
+      await expect(montage).toHaveCount(0);
       await landingLights(page, lit);
       await expect(frame).toHaveAttribute("data-seven", kind);
       await expect(view).toHaveAttribute("data-step", "seven");

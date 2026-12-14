@@ -14,6 +14,7 @@ import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
 import { makeStrip } from "./reel-view.ts";
 import { clearLightGuide, playLightGuide } from "./light-guide.ts";
+import { playMontage } from "./blue-montage.ts";
 import type { FreezeColor } from "./engine/types.ts";
 import {
   flowerAccent,
@@ -38,6 +39,11 @@ export function reelReveal(
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let clock: ReturnType<typeof guideClock> | undefined;
   let still: ReturnType<typeof reelClock> | undefined;
+  let montage: ReturnType<typeof playMontage> | undefined;
+  function clearMontage() {
+    montage?.remove();
+    montage = undefined;
+  }
   const moves: Animation[] = [];
   function clearMoves() {
     while (moves.length) moves.pop()?.cancel();
@@ -46,6 +52,7 @@ export function reelReveal(
     clock?.cancel();
     clock = undefined;
     clearLightGuide();
+    clearMontage();
     clearMoves();
     delete frame.dataset.reveal;
     delete frame.dataset.glow;
@@ -215,6 +222,7 @@ export function reelReveal(
   function lockSevens(kind: JudgeKind, to: number[]) {
     clearMoves();
     clearLightGuide();
+    clearMontage();
     stopSample(sevenApproach[kind]);
     delete frame.dataset.blueRun;
     frame.dataset.reveal = "seven";
@@ -262,6 +270,11 @@ export function reelReveal(
       },
     );
     animateStrips(from, plan);
+    const lcd = document.querySelector(".lcd");
+    if (kind === "blue" && lcd) {
+      montage = playMontage(lcd, sevenLanding[kind]);
+      moves.push(...montage.moves);
+    }
     if (glow)
       playLightGuide({
         ...glow,

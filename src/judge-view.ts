@@ -6,6 +6,7 @@ import { showJudgeArt } from "./judge-art.ts";
 import { judgeFrame, type JudgeFrame } from "./judge-frame.ts";
 import { blueBeat, judgeBeat, judgeLamp } from "./judge-beat.ts";
 import { judgeShots } from "./judge-shots.ts";
+import { prepareMontage } from "./blue-montage.ts";
 import { symbolSource } from "./symbols.ts";
 import stage from "./judge-stage.svg?raw";
 import "./styles/gold-letters.css";
@@ -232,6 +233,7 @@ export function showJudge(s: GameState, turning: boolean) {
     return false;
   }
   layer.dataset.step = frame.step;
+  if (frame.step === "ready") prepareMontage();
   title.dataset.face = title.textContent = frame.title;
   badge.hidden = !beat?.badge;
   badge.textContent = beat?.badge ?? "";
