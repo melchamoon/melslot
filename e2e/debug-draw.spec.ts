@@ -105,7 +105,7 @@ test("後半の練習回数・目盛りを指定し、予約前と回転途中�
   for (const key of "123") await page.keyboard.press(key);
   expect((await read(page)).s.boost).toBe(18);
 });
-test("CZの5G目から指定した役・次レバーの逆回転で開始し途中停止を復元", async ({
+test("CZの5G目から指定した役・次レバーの停止で開始し途中停止を復元", async ({
   page,
 }) => {
   await forceDetails(page, "high", {

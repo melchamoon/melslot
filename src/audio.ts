@@ -150,6 +150,11 @@ type Effect = Exclude<Cue, "result" | "stEntry" | "jackpot">;
 export function playSample(key: Effect | "seven") {
   if (!concert && effectsOn()) playCue(key, fx);
 }
+// A return to the upper live lands on the rainbow reverse like a bonus.
+// It borrows the notice recording without opening the bonus fanfare.
+export function playJackpotReveal() {
+  if (!concert && effectsOn()) playCue("jackpot", fx);
+}
 export const playFinalCut = (cut: keyof typeof cutSounds) =>
   playSample(cutSounds[cut]);
 export const playSevenLanding = () => playSample("seven");

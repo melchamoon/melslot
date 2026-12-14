@@ -119,7 +119,7 @@ test("セッションは停止で鳴らさず、次のレバーのフリーズ�
   await history(page).toEqual(["freeze", "jackpot"]);
 });
 
-test("演出OFFではレバー逆回転もその効果音も出さない", async ({ page }) => {
+test("演出OFFではレバー停止もその効果音も出さない", async ({ page }) => {
   await page.click("#menu");
   await page.selectOption("#moviesMode", "off");
   await page.click("#ok");
@@ -342,7 +342,7 @@ test("予告音の途中で消音し、音をオンに戻しても再開しな�
 });
 
 for (const setting of ["ミュート", "SEゼロ"]) {
-  test(setting + "ではレバー逆回転の効果音を予約しない", async ({ page }) => {
+  test(setting + "ではレバー停止の効果音を予約しない", async ({ page }) => {
     if (setting === "ミュート") await page.click("#sound");
     else {
       await page.click("#menu");

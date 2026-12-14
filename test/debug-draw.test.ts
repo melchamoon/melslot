@@ -84,7 +84,7 @@ await test("高確・練習・後半・3G楽曲は途中G、目盛り色と抽�
   assert.equal(song.cue?.course?.target, 16);
   assert.equal(song.lastClip, "");
 });
-await test("詳細CZのレバーで指定G、成立役、次レバーの逆回転を確定。通常突入の選択も可能", () => {
+await test("詳細CZのレバーで指定G、成立役、次レバーの停止を確定。通常突入の選択も可能", () => {
   const s = initial();
   const config = queued("high", {
     game: "6",

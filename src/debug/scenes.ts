@@ -42,7 +42,7 @@ function song(flag: Flag, track: keyof typeof challenges): Highlight {
 function freeze(flag: Party): Highlight {
   return {
     id: flag,
-    label: flags[flag] + "・レバー逆回転",
+    label: flags[flag] + "・レバー停止",
     image: flag === "extra" ? "assets/wagakki" : "assets/session",
     flag,
     details: {
@@ -51,7 +51,7 @@ function freeze(flag: Party): Highlight {
       role: "miss",
       freeze: flag === "cz" ? "green" : "red",
     },
-    guide: "1G遊ぶと次のレバーで色付きの逆回転。V字で止まったあと成功を確認。",
+    guide: "1G遊ぶと次のレバーで色付きのリール停止。2.5秒後に成功を確認。",
   };
 }
 

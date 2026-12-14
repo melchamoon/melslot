@@ -10,17 +10,15 @@ const guide = ".lcd > .light-guide";
 function read(page: Page): Promise<GameState> {
   return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 }
-// The session symbol (7) on top of the outer reels and at the bottom of
-// the middle one.
-async function expectV(page: Page) {
-  const shown = await page
+// The symbols in the given row of each reel, from the top (0) to the bottom.
+function row(page: Page, at: number) {
+  return page
     .locator(".reel .strip")
-    .evaluateAll((strips) =>
-      strips.map((strip, i) =>
-        strip.children[i === 1 ? 2 : 0].getAttribute("data-symbol"),
-      ),
+    .evaluateAll(
+      (strips, n) =>
+        strips.map((strip) => strip.children[n].getAttribute("data-symbol")),
+      at,
     );
-  expect(shown).toEqual(["7", "7", "7"]);
 }
 async function press(page: Page, keys = "123") {
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
@@ -63,6 +61,7 @@ for (const [kind, color] of [
       await page.clock.install({ time: now });
       await page.clock.pauseAt(now + 60000);
       await page.reload();
+      const centre = await row(page, 1);
       await page.click("#lowerPanel");
       await expect(frame).toHaveAttribute("data-reveal", "freeze");
       await expect(frame).toHaveAttribute("data-glow", color);
@@ -70,16 +69,8 @@ for (const [kind, color] of [
       // The glass stays dark until a win.
       await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-      // The reels spin backward like the winning reverse, on a dark drum.
-      expect(
-        await page
-          .locator(".reel .strip")
-          .evaluateAll((strips) => strips.map((s) => s.getAnimations().length)),
-      ).toEqual([1, 1, 1]);
-      await expect(page.locator(".reel").first()).toHaveCSS(
-        "background-image",
-        /linear-gradient\(rgb\(12, 23, 50\)/,
-      );
+      // The reels move one cell down and stop. They never turn backward.
+      await expect(page.locator(".spinning")).toHaveCount(0);
       expect(await read(page)).toMatchObject({
         czFreeze: "",
         spin: { freeze: color, stopped: [] },
@@ -87,12 +78,14 @@ for (const [kind, color] of [
       // Stops are ignored while the reels are locked.
       await page.keyboard.press("1");
       expect((await read(page)).spin?.stopped).toEqual([]);
-      // The session symbols stop in a V and wait in the freeze color.
-      await page.clock.runFor(1700);
+      await page.clock.runFor(200);
+      expect(await row(page, 2)).toEqual(centre);
+      // They wait 2.5 s in the freeze color.
+      await page.clock.runFor(2499);
       await expect(frame).toHaveAttribute("data-reveal", "freeze");
-      await expectV(page);
+      expect(await row(page, 2)).toEqual(centre);
       await expect(page.locator(guide)).toHaveCount(0);
-      await page.clock.runFor(700);
+      await page.clock.runFor(1);
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
       await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
@@ -273,6 +266,7 @@ for (const [kind, game] of [
         kind === "high" ? "超セッション" : "セッション",
       );
       await forceNext(page, "common");
+      const centre = await row(page, 1);
       await page.click("#lowerPanel");
       await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
       await expect(question).toBeHidden();
@@ -280,12 +274,12 @@ for (const [kind, game] of [
       await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator(".frame[data-jackpot]")).toHaveCount(0);
       await expect(page.locator("#awardArt")).toBeHidden();
-      // The colored reverse spin stops in a V, then turns back into the line
-      // with the rainbow glass.
-      await page.clock.runFor(1700);
-      await expectV(page);
+      // The colored one-cell hold turns back into the line with the rainbow
+      // glass after 2.5 s.
+      await page.clock.runFor(200);
+      expect(await row(page, 2)).toEqual(centre);
       await expect(page.locator(guide)).toHaveCount(0);
-      await page.clock.runFor(700);
+      await page.clock.runFor(2500);
       const frame = page.locator(".frame");
       await expect(frame).toHaveAttribute("data-reveal", "align");
       await expect(page.locator(guide)).toHaveAttribute("data-tone", "rainbow");

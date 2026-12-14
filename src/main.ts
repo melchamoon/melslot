@@ -51,7 +51,9 @@ import {
   unlock,
   levels,
   playAccent,
+  playJackpotReveal,
   playSample,
+  stopSample,
   lever,
   chime,
 } from "./audio.ts";
@@ -361,10 +363,16 @@ function play() {
       );
     const cue = verdict.clip === "session" ? "session" : "bonus";
     // A win spins backward into the session symbols, after the colored
-    // reverse spin and its V if any. The upper live opens once they land.
+    // one-cell hold if any. The upper live opens once they land.
     const open = (at?: number, origin = from) => {
+      // The rainbow reverse rings the bonus notice. The live opening
+      // replaces it once the symbols have landed.
+      if (upperOpen) playJackpotReveal();
       if (heldAccent && upperOpen)
-        afterReveal = () => playAccent(heldAccent, s);
+        afterReveal = () => {
+          stopSample("jackpot", 0.09);
+          playAccent(heldAccent, s);
+        };
       else if (heldAccent) playAccent(heldAccent, s);
       reveal.start(origin, cue, at);
       update();

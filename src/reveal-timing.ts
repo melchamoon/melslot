@@ -1,5 +1,4 @@
 import {
-  freezePositions,
   revealDistance,
   revealPositions,
   sevenPositions,
@@ -107,13 +106,9 @@ function motion(
   return { cells, travel, frames, duration };
 }
 
-export function reverseMoves(
-  from: number[],
-  cue: Reveal,
-  ends = revealPositions(),
-) {
+export function reverseMoves(from: number[], cue: Reveal) {
   const rank = (from[0] + from[2]) % 2 ? [1, 2, 0] : [1, 0, 2];
-  return ends.map((end, i) => {
+  return revealPositions().map((end, i) => {
     const cells = revealDistance(from[i], end);
     if (cue === "bonus") {
       const original = {
@@ -136,12 +131,6 @@ export function reverseMoves(
       ...motion(cells, original, minSeconds * 1000 + offset, 0.048, 0.04),
     };
   });
-}
-
-// The lever's colored reverse spin moves like the session reveal, but
-// stops the session symbols in a V. A win then turns back into the line.
-export function freezeMoves(from: number[]) {
-  return reverseMoves(from, "session", freezePositions());
 }
 
 export const sevenLanding = {

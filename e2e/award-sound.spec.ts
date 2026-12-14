@@ -382,7 +382,7 @@ test("DUAL DRIVEの試写は突入音。合成音を重ねず停止・ミュー�
   expect((await timing(page)).jackpot).toEqual([]);
 });
 
-test("上位CZから直接ライブに復帰するときも、色付きの逆回転から虹の逆回転でセッション柄を揃える", async ({
+test("上位CZから直接ライブに復帰するときも、色付きの停止から虹の逆回転でセッション柄を揃える", async ({
   page,
 }) => {
   await forceDetails(page, "extra", {
@@ -413,4 +413,7 @@ test("上位CZから直接ライブに復帰するときも、色付きの逆回
   const seen = await timing(page);
   expect(seen.align).toBeGreaterThan(0);
   expect(seen.landed).toBeGreaterThan(seen.align);
+  // The bonus notice rings with the rainbow reverse, not after it.
+  expect(seen.jackpot).toHaveLength(1);
+  expect(Math.abs(seen.jackpot[0] - seen.align)).toBeLessThan(150);
 });

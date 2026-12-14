@@ -10,8 +10,10 @@ export const guideTone = {
   bonus: "rainbow",
 } as const satisfies Record<Reveal, string>;
 export type GuideTone = (typeof guideTone)[Reveal] | FreezeColor;
-// The lever freeze of a session holds the reels before they spin.
-export const freezeDuration = 2400;
+// The lever freeze of a session moves the reels one cell down, then holds
+// them still for 2.5 s before they spin or turn back into the line.
+export const freezeStep = 200;
+export const freezeDuration = freezeStep + 2500;
 
 // The rainbow cue already has a landing accent in its jackpot recording.
 export function flowerAccent(cue: Reveal, reduced: boolean) {

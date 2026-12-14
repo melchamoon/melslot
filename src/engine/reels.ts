@@ -203,12 +203,6 @@ export function revealPositions() {
   // Both outer session symbols sit between red sevens. They do not pay.
   return [7, 2, 7];
 }
-// The lever freeze of a session stops the session symbols in a V: top on
-// the outer reels and bottom in the middle. No line pays this shape.
-export function freezePositions() {
-  return [8, 1, 8];
-}
-
 // Presentation only. These are physical centre indices in the existing
 // strips, not an extra paying line. The 7s flanking each session symbol
 // form the two diagonals through the middle reel's single red 7.

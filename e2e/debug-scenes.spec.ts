@@ -106,7 +106,7 @@ test("予約と1本停止から復帰して公園の赤いセリフを確認。�
   await pull(page);
   await expect(page.locator("#practiceRail")).toBeVisible();
 });
-test("超セッションは停止時にロックせず、次のレバーの逆回転を予約する。結果待ちの間も保護する", async ({
+test("超セッションは停止時にロックせず、次のレバーの停止を予約する。結果待ちの間も保護する", async ({
   page,
 }) => {
   await reserve(page, "high");
@@ -114,7 +114,7 @@ test("超セッションは停止時にロックせず、次のレバーの逆�
   await openDebug(page, "draw");
   await page.click("#drawScenes summary");
   await expect(page.locator("#sceneChoice")).toHaveValue("high");
-  await expect(page.locator("#sceneGuide")).toContainText("逆回転");
+  await expect(page.locator("#sceneGuide")).toContainText("リール停止");
   if (await page.locator("#debugClose").isVisible())
     await page.click("#debugClose");
   await pull(page);

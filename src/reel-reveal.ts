@@ -2,14 +2,13 @@ import { playSample, playSevenLanding, stopSample } from "./audio.ts";
 import { sevenApproach } from "./sample-bank.ts";
 import { $, element } from "./dom.ts";
 import {
-  freezeMoves,
   reverseMoves,
   sevenMoves,
   sevenClock,
   sevenHold,
   type Reveal,
 } from "./reveal-timing.ts";
-import { winningRows } from "./engine/reels.ts";
+import { winningRows, wrap } from "./engine/reels.ts";
 import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
 import { makeStrip } from "./reel-view.ts";
@@ -21,6 +20,7 @@ import {
   guideTone,
   reelClock,
   freezeDuration,
+  freezeStep,
 } from "./guide-timing.ts";
 
 // The wager is already saved. Only the last beat unlocks the physical
@@ -139,9 +139,9 @@ export function reelReveal(
     light(cue, onset);
     animateStrips(from, plan);
   }
-  // The lever spins the reels backward in the freeze color and stops the
-  // session symbols in a V. The glass stays dark. The caller decides what
-  // follows from the V: the session line on a win, or the ordinary spin.
+  // The lever moves the reels one cell down and holds them in the freeze
+  // color. The glass stays dark. The caller decides what follows from
+  // there: the reverse spin into the session line on a win, or the spin.
   function freeze(
     from: number[],
     color: FreezeColor,
@@ -153,12 +153,10 @@ export function reelReveal(
     frame.dataset.reveal = "freeze";
     frame.dataset.glow = color;
     frame.classList.add("flash");
-    const plan = freezeMoves(from);
-    const to = plan.map(({ end }) => end);
-    const landing = Math.max(...plan.map(({ duration }) => duration));
+    const to = from.map((p) => wrap(p - 1));
     playSample("freeze");
     clock = reelClock(onset, [
-      [landing, () => stopFreeze(to)],
+      [freezeStep, () => holdFreeze(to)],
       [
         freezeDuration,
         () => {
@@ -167,15 +165,28 @@ export function reelReveal(
         },
       ],
     ]);
-    animateStrips(from, plan);
-  }
-  function stopFreeze(to: number[]) {
-    clearMoves();
     reels.forEach((reel, i) => {
-      // The ordinary spin replaces this strip when the reels are drawn again.
+      const strip = makeStrip(i, to[i], 1);
       reel.dataset.id = "freeze";
-      reel.replaceChildren(makeStrip(i, to[i], 0));
+      reel.classList.remove("spinning", "paid");
+      reel.replaceChildren(strip);
+      moves.push(
+        strip.animate(
+          [
+            { transform: "translateY(" + -100 / 3 + "%)" },
+            { transform: "translateY(0)" },
+          ],
+          { duration: freezeStep, easing: "ease-out", fill: "both" },
+        ),
+      );
     });
+    const elapsed = clock.elapsed();
+    if (elapsed) for (const move of moves) move.currentTime = elapsed;
+  }
+  function holdFreeze(to: number[]) {
+    clearMoves();
+    // The ordinary spin replaces these strips when the reels are drawn again.
+    reels.forEach((reel, i) => reel.replaceChildren(makeStrip(i, to[i], 0)));
   }
   function animateStrips(
     from: number[],
