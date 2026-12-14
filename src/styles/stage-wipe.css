@@ -90,42 +90,31 @@
   }
 }
 
-/* Rainy avenue. A passing reflection runs down the wet paving stones. */
+/* Two concentric ripples spread from a single drop in the foreground. */
 [data-wipe="rain"] > .stage-wipe::before,
 [data-wipe="rain"] > .stage-wipe::after {
-  left: 9%;
-  top: 56%;
-  width: 22%;
-  height: 54%;
-  background:
-    radial-gradient(ellipse 20% 70% at 55% 60%, #fff6ce, transparent),
-    radial-gradient(ellipse 44% 50%, #ff9e4da1, transparent);
-  mask-image: repeating-linear-gradient(
-    175deg,
-    #0007,
-    #000 8%,
-    #0003 11%,
-    #0008 16%
-  );
-  transform-origin: 50% 0;
-  animation: paving-stones 675ms 88ms ease-out both;
+  left: 2.5%;
+  top: 82%;
+  width: 12%;
+  height: 4%;
+  border: 0.23cqw solid #dcebffb8;
+  border-radius: 50%;
+  animation: puddle-ring 680ms 190ms ease-out both;
 }
 [data-wipe="rain"] > .stage-wipe::after {
-  left: 21%;
-  width: 11%;
-  background: radial-gradient(ellipse 44% 64%, #9af7ff, transparent);
-  animation-delay: 176ms;
+  border-color: #dcebff7a;
+  animation-delay: 325ms;
 }
-@keyframes paving-stones {
+@keyframes puddle-ring {
   from {
-    transform: skewX(-27deg) scaleY(0);
+    transform: scale(0.12);
     opacity: 0;
   }
-  40% {
-    opacity: 0.92;
+  20% {
+    opacity: 0.8;
   }
   to {
-    transform: skewX(-13deg) scaleY(1.14);
+    transform: scale(1);
     opacity: 0;
   }
 }

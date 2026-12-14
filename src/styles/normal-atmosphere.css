@@ -154,59 +154,7 @@ main[inert] .normal-atmosphere > div {
   }
 }
 
-/* Arcade street. The headlights and their long reflection follow the
-   vanishing point on the wet lane. The guard rail is to their right. */
-.street-headlights,
-.street-reflection {
-  left: 27%;
-  top: 54%;
-  width: 9cqw;
-  height: 3.4cqw;
-  background:
-    radial-gradient(ellipse 8% 12% at 27% 50%, #fffec7, transparent),
-    radial-gradient(ellipse 8% 12% at 73% 50%, #fffec7, transparent),
-    radial-gradient(ellipse 29% 48% at 27% 50%, #ffcc7ead, transparent),
-    radial-gradient(ellipse 29% 48% at 73% 50%, #ffcc7ead, transparent);
-  animation: passing-car 10.9s linear -2.4s infinite;
-}
-.street-reflection {
-  top: 60%;
-  height: 7.7cqw;
-  background:
-    radial-gradient(ellipse 12% 47% at 27% 48%, #ffe3a1ad, transparent),
-    radial-gradient(ellipse 12% 47% at 73% 48%, #ffda8b99, transparent);
-  mask-image: repeating-linear-gradient(
-    176deg,
-    #0006,
-    #000 8%,
-    #000b 11%,
-    #0002 12%
-  );
-  transform-origin: center top;
-}
-@keyframes passing-car {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0) scale(0.3);
-  }
-  9% {
-    opacity: 0.68;
-    transform: translate(-2.2cqw, 0.6cqw) scale(0.46);
-  }
-  23% {
-    opacity: 0.92;
-    transform: translate(-9.6cqw, 2.55cqw) scale(0.87);
-  }
-  35% {
-    opacity: 0.95;
-    transform: translate(-22cqw, 5.4cqw) scale(1.45);
-  }
-  46%,
-  100% {
-    opacity: 0;
-    transform: translate(-43cqw, 9.3cqw) scale(2.4);
-  }
-}
+/* Outside the arcade, a drop from the awning lands in a puddle. */
 .awning-drip {
   left: 12%;
   top: 36%;
@@ -261,36 +209,5 @@ main[inert] .normal-atmosphere > div {
   100% {
     opacity: 0;
     transform: scale(1.24);
-  }
-}
-.shop-glass {
-  right: 0;
-  top: 14%;
-  width: 4.8%;
-  height: 44%;
-  background: linear-gradient(
-    165deg,
-    transparent 12%,
-    #fff3c3b0 26%,
-    transparent 44%,
-    #ffeddc55 51%,
-    transparent 56%
-  );
-  animation: shop-passing 10.9s ease-in-out -2.4s infinite;
-}
-@keyframes shop-passing {
-  0%,
-  16% {
-    opacity: 0;
-    transform: translateY(-13%);
-  }
-  33% {
-    opacity: 0.72;
-    transform: translateY(32%);
-  }
-  49%,
-  100% {
-    opacity: 0;
-    transform: translateY(55%);
   }
 }

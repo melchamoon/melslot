@@ -30,7 +30,7 @@ test("通常6地点で固有の動きがカメラに追随し、狭い画面で�
   await page.setViewportSize({ width: 320, height: 568 });
   for (const [place, since, detail, minX, maxX] of [
     ["night", 2, "distant-swift", -0.05, 0.2],
-    ["arcade", 18, "street-headlights", -0.15, 0.38],
+    ["arcade", 18, "awning-drip", 0.11, 0.13],
     ["duo", 60, "cabinet-wash", 0, 0.19],
     ["final", 92, "stage-haze", 0.45, 0.55],
     ["green-room", 157, "mirror-bulb", 0.12, 0.38],
@@ -88,17 +88,63 @@ test("通常6地点で固有の動きがカメラに追随し、狭い画面で�
   }
 });
 
-test("小役・ハズレ・途中停止でも光を再点火せず、メニュー・映像の裏で止めて続きに戻す", async ({
+test("ゲームセンターへの入場と通常画面は雨の輪だけを残し、車のライトと反射を映さない", async ({
+  page,
+}) => {
+  const now = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
+  await load(page, 9);
+  await page.keyboard.press("Space");
+  for (const key of "123") await page.keyboard.press(key);
+  await expect(page.locator("#stage")).toHaveText("放課後");
+  await page.keyboard.press("Space");
+  const wipe = page.locator('.scene-cut[data-wipe="rain"] .stage-wipe');
+  await expect(wipe).toHaveCount(1);
+  const rings = await wipe.evaluate((layer) =>
+    ["::before", "::after"].map((pseudo) => {
+      const css = getComputedStyle(layer, pseudo);
+      return [css.animationName, css.backgroundImage, css.left, css.top];
+    }),
+  );
+  expect(rings[0].slice(0, 2)).toEqual(["puddle-ring", "none"]);
+  expect(rings[1]).toEqual(rings[0]);
+  const street = page.locator(air + '[data-place="arcade"]');
+  const rainOnly = async () => {
+    await expect(
+      page.locator(".street-headlights, .street-reflection, .shop-glass"),
+    ).toHaveCount(0);
+    await expect(street.locator(":scope > div")).toHaveCount(2);
+    await expect(street.locator(".awning-drip")).toHaveCSS(
+      "animation-name",
+      "pavement-drop",
+    );
+    await expect(street.locator(".road-ripple")).toHaveCSS(
+      "animation-name",
+      "wet-surface",
+    );
+    await expect(page.locator("#backdrop")).toHaveCSS(
+      "animation-name",
+      "arcade-street",
+    );
+  };
+  await rainOnly();
+  await page.keyboard.press("2");
+  await expect(wipe).toHaveCount(0);
+  await rainOnly();
+});
+
+test("小役・ハズレ・途中停止でも波紋を作り直さず、メニュー・映像の裏で止めて続きに戻す", async ({
   page,
 }) => {
   await load(page, 18);
-  const lamp = page.locator(air + " .street-headlights");
-  const flight = await lamp.evaluateHandle((node) => node.getAnimations()[0]);
+  const ripple = page.locator(air + " .road-ripple");
+  const cycle = await ripple.evaluateHandle((node) => node.getAnimations()[0]);
   const continuous = async () => {
     expect(
-      await lamp.evaluate(
+      await ripple.evaluate(
         (node, saved) => node.getAnimations().includes(saved),
-        flight,
+        cycle,
       ),
     ).toBe(true);
   };
@@ -113,14 +159,14 @@ test("小役・ハズレ・途中停止でも光を再点火せず、メニュ�
     }
   }
   await page.click("#menu");
-  await expect(lamp).toHaveCSS("animation-play-state", "paused");
+  await expect(ripple).toHaveCSS("animation-play-state", "paused");
   await page.click("#ok");
-  await expect(lamp).toHaveCSS("animation-play-state", "running");
+  await expect(ripple).toHaveCSS("animation-play-state", "running");
   await openDebug(page, "films");
   await page.click('[data-preview="live"]');
-  await expect(lamp).toHaveCSS("animation-play-state", "paused");
+  await expect(ripple).toHaveCSS("animation-play-state", "paused");
   await page.click(".lcd > video");
-  await expect(lamp).toHaveCSS("animation-play-state", "running");
+  await expect(ripple).toHaveCSS("animation-play-state", "running");
   await continuous();
 });
 

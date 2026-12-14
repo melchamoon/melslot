@@ -35,13 +35,7 @@ const details = {
     "sun-dust",
     "brass-glint",
   ],
-  arcade: [
-    "street-headlights",
-    "street-reflection",
-    "awning-drip",
-    "road-ripple",
-    "shop-glass",
-  ],
+  arcade: ["awning-drip", "road-ripple"],
   duo: ["cabinet-wash", "cabinet-grille", "arcade-lamp", "arcade-dust"],
   final: ["wing-light", "stage-haze", "loft-dust", "loft-dust-near"],
   "night-park": [

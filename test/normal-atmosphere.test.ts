@@ -20,6 +20,13 @@ await test("通常6地点の装飾はその場だけで共有。未知の場所�
     assert.deepEqual(sceneryAt(key), []);
 });
 
+await test("ゲームセンターの環境演出は雨垂れと着水の波紋だけ", () => {
+  assert.deepEqual(sceneryAt("arcade"), [
+    { name: "awning-drip" },
+    { name: "road-ripple" },
+  ]);
+});
+
 await test("楽屋は鏡の15灯を実際の遠近に沿って一巡し、隣り合う光だけが順番に重なる", () => {
   const bulbs = sceneryAt("green-room").filter(
     ({ name }) => name === "mirror-bulb",
