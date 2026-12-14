@@ -183,8 +183,7 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     const gain = page.locator(".judge-add");
     await expect(gain).toHaveText("＋5");
     await amount(page, base + 5);
-    if (base < 300) await expect(cue).toBeHidden();
-    else await expect(cue).toHaveText("押し順ベル以外の小役で継続！");
+    await expect(cue).toBeHidden();
     if (outcome === "bell" || outcome === "cross")
       await expect(page.locator("#bonusOrder")).toBeVisible();
     else await expect(page.locator("#bonusOrder")).toBeHidden();
@@ -193,8 +192,7 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     await amount(page, base + 15);
     await page.reload();
     await amount(page, base + 15);
-    if (base < 300) await expect(cue).toBeHidden();
-    else await expect(cue).toHaveText("押し順ベル以外の小役で継続！");
+    await expect(cue).toBeHidden();
     await stop(page, "1");
     await expect(gain).toHaveText("＋25");
     await amount(page, base + 40);
@@ -211,7 +209,7 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
       return;
     }
     await step(page, "amount");
-    await expect(cue).toHaveText("次G、押し順ベル以外の小役で継続！");
+    await expect(cue).toBeHidden();
     await expect(gain).toHaveText("＋50");
     const saved = await read(page);
     expect(saved.amount).toMatchObject({

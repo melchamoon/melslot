@@ -1,6 +1,5 @@
 import type { GameState, JudgeKind } from "./engine/types.ts";
 import { bonusCaption } from "./bonus-caption.ts";
-import { blueLimit } from "./engine/bonus-amount.ts";
 
 export interface JudgeFrame {
   step: "live" | "ready" | "align" | "seven" | "amount" | "result";
@@ -63,16 +62,5 @@ export function judgeFrame(
     title: bonusCaption(kind),
     step: "amount",
   } as const;
-  const hits = amount.hits.slice(0, amount.step);
-  const prior = value - hits.reduce((total, n) => total + n, 0);
-  return {
-    ...basic,
-    cue:
-      amount.step === 4 && value >= blueLimit
-        ? "次G、押し順ベル以外の小役で継続！"
-        : prior >= blueLimit
-          ? "押し順ベル以外の小役で継続！"
-          : "",
-    hits,
-  };
+  return { ...basic, cue: "", hits: amount.hits.slice(0, amount.step) };
 }

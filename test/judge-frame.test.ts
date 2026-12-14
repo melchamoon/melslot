@@ -83,15 +83,12 @@ await test("青7はレバーと各停止済みの分だけ表示し、最終停�
       assert.equal(frame.value, game * 200 + (n + 1) * 50);
       assert.deepEqual(frame.hits, Array(n + 1).fill(50));
       assert(!Object.hasOwn(frame, "done"));
-      assert.equal(frame.cue, game === 2 ? "押し順ベル以外の小役で継続！" : "");
+      assert.equal(frame.cue, "");
       assert(stop(s, i));
     }
     if (game < 2) {
       assert.deepEqual(view(s)?.hits, [50, 50, 50, 50]);
-      assert.equal(
-        view(s)?.cue,
-        game === 1 ? "次G、押し順ベル以外の小役で継続！" : "",
-      );
+      assert.equal(view(s)?.cue, "");
     }
   }
   assert.equal(view(s)?.step, "result");
