@@ -93,9 +93,13 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
   await rows.filter({ hasText: "強セッション目" }).click();
   const example = page.locator("#payoutExample");
   await expect(example.locator("img")).toHaveCount(9);
-  await expect(example.locator("[data-lit]")).toHaveCount(4);
+  await expect(example.locator("[data-lit]")).toHaveCount(3);
+  await expect(example.locator('[data-symbol="2"]')).toHaveCount(0);
   await expect(
-    example.locator('i:nth-child(7)[data-lit] img[src$="/cherry.png"]'),
+    example.locator('i:nth-child(-n+2)[data-lit][data-symbol="6"]'),
+  ).toHaveCount(2);
+  await expect(
+    example.locator('i:nth-child(3)[data-lit][data-symbol="7"] img'),
   ).toHaveCount(1);
   await rows.filter({ hasText: "赤7ダブル" }).click();
   await expect(

@@ -4,6 +4,9 @@ import { test, expect } from "./fixtures.ts";
 test("設定内でジャンプ・各20コマの配列を表示し、動画ボタンから1回だけ予約", async ({
   page,
 }, info) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
   await page.goto("/");
   await forceNext(page, "melon");
   await page.click("#menu");
@@ -61,15 +64,17 @@ test("設定内でジャンプ・各20コマの配列を表示し、動画ボタ
   await page.keyboard.press("3");
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator(".lcd>video")).toBeHidden();
-  await acceptAward(page);
+  await acceptAward(page, "paused");
   await expect(page.locator("#awardArt")).toHaveAttribute(
     "data-kind",
     "legend",
   );
-  await expect(page.locator("#awardArt video")).toHaveAttribute(
-    "src",
-    /legend.mp4/,
-  );
+  // The film is queued only after the full reveal, before the first stop.
+  const film = page.locator("#awardArt video");
+  await page.clock.runFor(1499);
+  await expect(film).toHaveCount(0);
+  await page.clock.runFor(1);
+  await expect(film).toHaveAttribute("src", /legend[.]mp4$/);
 });
 test("設定を復元し、4倍速で指定した10Gを消化して自動停止する", async ({
   page,

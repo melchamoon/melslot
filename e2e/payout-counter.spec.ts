@@ -246,7 +246,7 @@ test("実際の1・2・5・15枚に沿って右から点灯し、最終枚で所
     const rail = page.locator(".payout-rail");
     await expect(rail).toHaveCount(0);
     if (role === "melon") {
-      // Starting at 11, move nine cells so the right reel's bottom
+      // Starting at 10, move eight cells so the right reel's bottom
       // watermelon lines up with the two reels already stopped.
       await page
         .locator(".reel")
@@ -258,7 +258,7 @@ test("実際の1・2・5・15枚に沿って右から点灯し、最終枚で所
             strip.currentTime = ms;
             if (reel instanceof HTMLElement) reel.click();
           },
-          (9.5 * period) / stopCount,
+          (8.5 * period) / stopCount,
         );
     } else await finish(page);
     expect((await saved(page)).pay).toBe(total);

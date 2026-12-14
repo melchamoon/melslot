@@ -38,18 +38,8 @@ export function winningRows(role: Role | "", common: boolean, i: number) {
   if (role === "bell") return [-1];
   if (role === "cherry") return i === 0 ? [1] : [];
   if (role === "middleCherry") return i === 0 ? [0] : [];
-  if (role === "strong") return i === 0 ? [-1, 1] : [-1];
+  if (role === "strong") return [-1];
   return [0];
-}
-function falseWin(positions: number[]) {
-  return lines.some((line) => {
-    const [a, b, c] = line.map((r, i) => symbolAt(i, positions[i], r));
-    return (
-      (a === b && b === c) ||
-      (a === 6 && b === 6 && c === 7) ||
-      (line === middle && a === 1 && b === 4 && c === 5)
-    );
-  });
 }
 function wrongOrder(spin: Spin, i: number) {
   const { nav, stopped } = spin;
@@ -61,19 +51,60 @@ const windows = strips.map((row, i) =>
   row.map((_, p) => {
     const view = rows.map((r) => symbolAt(i, p, r));
     return {
+      view,
       seven: view.includes(0) || view.includes(3),
       left: view.includes(2) || view.includes(4),
     };
   }),
 );
 
+// A clean miss and an ambiguous board are different. An ambiguous board
+// cannot be used even for a missed aim or an incorrect stop order.
+type Payline = Role | "common";
+function visibleLine(positions: number[]): Payline | null {
+  const left = windows[0][positions[0]].view;
+  const center = windows[1][positions[1]].view;
+  const right = windows[2][positions[2]].view;
+  if (left[0] === 2) return null;
+  let found: Payline =
+    left[2] === 2 ? "cherry" : left[1] === 2 ? "middleCherry" : "miss";
+  for (const line of lines) {
+    // The lower left shutter closes under the middle cherry.
+    if (left[1] === 2 && line[0] === 1) continue;
+    const a = left[1 + line[0]];
+    const b = center[1 + line[1]];
+    const c = right[1 + line[2]];
+    if (a === b && b === c) {
+      if (found !== "miss") return null;
+      if (a === 1 && line === top) found = "bell";
+      else if (a === 1 && line === down) found = "common";
+      else if (a === 6 && line === middle) found = "replay";
+      else if (a === 4 && line === down) found = "melon";
+      else return null;
+    } else if (a === 6 && b === 6 && c === 7) {
+      if (found !== "miss") return null;
+      if (line === top) found = "strong";
+      else if (line === middle) found = "chance";
+      else return null;
+    } else if (line === middle && a === 1 && b === 4 && c === 5) return null;
+  }
+  return found;
+}
+
+function drawnLine(spin: Spin): Payline {
+  if (isBonus(spin.role)) return "miss";
+  return spin.role === "bell" && spin.common ? "common" : spin.role;
+}
+
 // Preserve the actual stop timing for watermelon and the left BAR. The
 // automatic game driver (no time argument) models perfect play.
+export const strongPositions: [number, number, number] = [11, 11, 3];
+const missedMelon = [10, 12, 10];
 const targets = {
   cherry: [16, 10, 5],
   melon: [14, 14, 2],
   chance: [15, 0, 2],
-  strong: [16, 11, 3],
+  strong: strongPositions,
   middleCherry: [17, 12, 12],
 };
 function preciseStop(role: "melon" | "cherry", i: number, from: number) {
@@ -84,8 +115,21 @@ function preciseStop(role: "melon" | "cherry", i: number, from: number) {
     const p = wrap(from - slide);
     if (symbolAt(i, p, row) === target) return p;
   }
-  // Deliberately lose the payline. Never manufacture a different win.
-  return role === "cherry" ? 15 : [10, 12, 11][i];
+  // Each miss must mix with every reachable hit and miss on the other
+  // reels. At 11 the right window shows a bell above a session symbol.
+  return role === "cherry" ? 15 : missedMelon[i];
+}
+function preferredStop(
+  role: Role,
+  i: number,
+  from: number,
+  automatic: boolean,
+) {
+  if (role === "strong" || role === "chance" || role === "middleCherry")
+    return targets[role][i];
+  if (role === "melon" || role === "cherry")
+    return automatic ? targets[role][i] : preciseStop(role, i, from);
+  return from;
 }
 function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
   const { role, stopped } = spin;
@@ -93,31 +137,43 @@ function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
     elapsed === undefined && role === "miss"
       ? strips[i].indexOf(spin.centers[i])
       : s.positions[i] - Math.floor(((elapsed ?? 0) * stopCount) / period);
-  if (role === "strong" || role === "chance" || role === "middleCherry")
-    return targets[role][i];
-  if (role === "melon" || role === "cherry")
-    return elapsed === undefined
-      ? targets[role][i]
-      : preciseStop(role, i, from);
-  const mistake = wrongOrder(spin, i);
-  const lose = role === "miss" || isBonus(role) || mistake;
+  const first = preferredStop(role, i, from, elapsed === undefined);
+  const candidate = stopped.length === 2 ? s.positions.slice() : null;
+  let expected = wrongOrder(spin, i) ? "miss" : drawnLine(spin);
+  if (candidate) {
+    candidate[i] = first;
+    // A missed timing can never be rescued by the conflict filter.
+    if (
+      role === "melon" &&
+      down.some((r, n) => symbolAt(n, candidate[n], r) !== 4)
+    )
+      expected = "miss";
+    if (role === "cherry" && symbolAt(0, candidate[0], 1) !== 2)
+      expected = "miss";
+  }
   const hasSeven = stopped.some((n) => windows[n][s.positions[n]].seven);
   for (let slide = 0; slide < stopCount; slide++) {
-    const p = wrap(from - slide);
+    const p = wrap(first - slide);
     const window = windows[i][p];
-    if ((i === 0 && window.left) || (hasSeven && window.seven)) continue;
-    if (lose) {
-      if (stopped.length === 2) {
-        const candidate = s.positions.slice();
-        candidate[i] = p;
-        if (falseWin(candidate)) continue;
-      }
-    } else if (
-      role === "replay"
-        ? symbolAt(i, p) !== 6
-        : symbolAt(i, p, spin.common ? down[i] : -1) !== 1
+    if (hasSeven && window.seven) continue;
+    if (
+      i === 0 &&
+      window.left &&
+      role !== "melon" &&
+      role !== "cherry" &&
+      role !== "middleCherry"
     )
       continue;
+    if (expected === "replay" && symbolAt(i, p) !== 6) continue;
+    if (
+      (expected === "bell" || expected === "common") &&
+      symbolAt(i, p, expected === "common" ? down[i] : -1) !== 1
+    )
+      continue;
+    if (candidate) {
+      candidate[i] = p;
+      if (visibleLine(candidate) !== expected) continue;
+    }
     return p;
   }
   throw Error("No legal stop for " + role);
@@ -135,13 +191,8 @@ export function land(s: GameState, i: number, elapsed?: number) {
 // player’s stopped symbols or grant a second line payout.
 export function completeReels(s: GameState, spin: Spin): Role {
   const { role, nav } = spin;
-  if (isBonus(role)) return "miss";
   if (nav && spin.stopped.some((n, i) => n !== nav[i])) return "miss";
-  if (role === "cherry" && symbolAt(0, s.positions[0], 1) !== 2) return "miss";
-  if (
-    role === "melon" &&
-    down.some((r, i) => symbolAt(i, s.positions[i], r) !== 4)
-  )
+  if (isBonus(role) || visibleLine(s.positions) !== drawnLine(spin))
     return "miss";
   return role;
 }
@@ -152,12 +203,12 @@ export function revealDistance(from: number, to: number) {
   return stopCount + wrap(to - from);
 }
 export function revealPositions() {
-  // Both outer flowers sit between red sevens. Real payline targets stay separate.
+  // Both outer session symbols sit between red sevens. They do not pay.
   return [7, 2, 7];
 }
 
 // Presentation only. These are physical centre indices in the existing
-// strips, not an extra paying line. The two 7s on each side of the flower
+// strips, not an extra paying line. The 7s flanking each session symbol
 // form the two diagonals through the middle reel's single red 7.
 export function sevenPositions(kind: JudgeKind) {
   if (kind === "double") return [7, 7, 7];
@@ -166,7 +217,7 @@ export function sevenPositions(kind: JudgeKind) {
 }
 
 // A CZ or bonus win and the first ST story lever share the same line.
-// The stop clock starts from those same flowers, including after a reload.
+// The stop clock starts from those session symbols even after a reload.
 export function beginReels(s: GameState) {
   const verdict = s.verdict;
   const story = enteringStory(s);
@@ -177,8 +228,26 @@ export function beginReels(s: GameState) {
   }
   return verdict;
 }
-export const homePositions = [6, 0, 11];
+export const homePositions = [6, 0, 10];
 export const homeCenters = () => homePositions.map((p, i) => symbolAt(i, p));
+
+// A previous release placed a cherry under the strong session line and
+// used right 11 on a missed watermelon. Only move a reel already stopped
+// in this game. The origins of the spinning reels determine the aim.
+function restoreStopped(s: GameState) {
+  const { spin, positions, lastRole } = s;
+  const strong = spin
+    ? spin.role === "strong" && spin.stopped.includes(0)
+    : lastRole === "strong";
+  if (strong && positions[0] === 16) seat(s, 0, strongPositions[0]);
+  if (positions[2] !== 11) return;
+  if (!spin && !lastRole && positions[0] === 6 && positions[1] === 0)
+    return seat(s, 2, homePositions[2]);
+  const missed = spin
+    ? spin.role === "melon" && spin.stopped.includes(2)
+    : lastRole === "miss" && visibleLine(positions) !== "miss";
+  if (missed) seat(s, 2, missedMelon[2]);
+}
 
 // Re-seat legacy saves without drawing, betting or recording a game.
 export function restoreReels(s: GameState, legacy: boolean) {
@@ -194,7 +263,7 @@ export function restoreReels(s: GameState, legacy: boolean) {
         symbolAt(i, p) === s.centers[i],
     )
   )
-    return;
+    return restoreStopped(s);
   s.positions = homePositions.slice();
   s.centers = homeCenters();
   const spin = s.spin;

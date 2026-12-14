@@ -4,6 +4,9 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { period, stopCount, symbolAt, wrap } from "../src/engine/reels.ts";
 import { isFlag } from "../src/engine/rules.ts";
+import { payoutCue } from "../src/engine/signal.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+import { snapshot } from "./support.ts";
 import { payoutCells, payoutExamples } from "../src/payout-examples.ts";
 
 await test("配当表の小役8例は実際の第3停止後と全9マス・払い出しが一致する", () => {
@@ -42,11 +45,7 @@ await test("弱・強セッション目は右のセッション柄を含む小�
     examples.map(({ name, amount, hint }) => [name, amount, hint]),
     [
       ["弱セッション目", "1枚", "中段にリプレイ2つとセッション柄"],
-      [
-        "強セッション目",
-        "1枚",
-        "上段にリプレイ2つとセッション柄、左下にチェリー",
-      ],
+      ["強セッション目", "1枚", "上段にリプレイ2つとセッション柄"],
     ],
   );
   for (const entry of examples)
@@ -55,6 +54,38 @@ await test("弱・強セッション目は右のセッション柄を含む小�
         .length,
       1,
     );
+});
+
+await test("チェリーと強セッション目は別の出目だけを点灯し、復帰後も1役分だけ集計する", () => {
+  for (const [role, line, pay, cue] of [
+    ["cherry", "------2--", 2, "cherry"],
+    ["strong", "667------", 1, "session"],
+  ] as const) {
+    const entry = payoutExamples.find((e) => e.key === role)!;
+    const cells = payoutCells(entry);
+    assert.equal(cells.map((c) => (c.lit ? c.symbol : "-")).join(""), line);
+    assert.equal(
+      cells.some((c) => c.symbol === 2),
+      role === "cherry",
+    );
+    const s = initial();
+    assert(start(s, role, () => 0.98));
+    assert(stop(s, 0));
+    assert(stop(s, 1));
+    const resumed = readTransfer(writeTransfer(snapshot(s))).s;
+    const spin = resumed.spin!;
+    assert(stop(resumed, 2));
+    assert.equal(payoutCue(resumed, spin), cue);
+    const saved = readTransfer(writeTransfer(snapshot(resumed))).s;
+    assert.deepEqual(saved.positions, entry.positions);
+    assert.equal(saved.lastRole, role);
+    assert.equal(saved.totalOut, pay);
+    assert.equal(saved.coins, 500 - 3 + pay);
+    const meter = saved.meters[saved.setting];
+    assert.equal(meter.cherry, Number(role === "cherry"));
+    assert.equal(meter.strong, Number(role === "strong"));
+    assert.equal(meter.paid, pay);
+  }
 });
 
 await test("7の見本4例は種類を決める無賭けレバーの停止位置と同じ。上位の青も配当は共通", () => {
@@ -100,11 +131,7 @@ await test("見本の左列に未成立スイカやチェリーが見えず、�
     assert.equal(left.indexOf(4), entry.role === "melon" ? 0 : -1, entry.key);
     assert.equal(
       left.indexOf(2),
-      entry.role === "middleCherry"
-        ? 1
-        : entry.role === "cherry" || entry.role === "strong"
-          ? 2
-          : -1,
+      entry.role === "middleCherry" ? 1 : entry.role === "cherry" ? 2 : -1,
       entry.key,
     );
     const covered = cells.flatMap((c, i) => (c.symbol === null ? [i] : []));

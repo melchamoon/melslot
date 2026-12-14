@@ -1,5 +1,11 @@
 import { blueLimit } from "./engine/bonus-amount.ts";
-import { rows, sevenPositions, symbolAt, winningRows } from "./engine/reels.ts";
+import {
+  rows,
+  sevenPositions,
+  strongPositions,
+  symbolAt,
+  winningRows,
+} from "./engine/reels.ts";
 import { amounts, roles } from "./engine/rules.ts";
 import type { JudgeKind } from "./engine/types.ts";
 
@@ -45,11 +51,7 @@ export const payoutExamples = [
   ordinary("cherry", [16, 10, 5], "左下段にチェリー。目印は中段のBAR"),
   ordinary("middleCherry", [17, 12, 12], "左中段にチェリー"),
   ordinary("chance", [15, 0, 2], "中段にリプレイ2つとセッション柄"),
-  ordinary(
-    "strong",
-    [16, 11, 3],
-    "上段にリプレイ2つとセッション柄、左下にチェリー",
-  ),
+  ordinary("strong", strongPositions, "上段にリプレイ2つとセッション柄"),
   seven("bonus", "赤7シングル", "中段に赤7が3つ"),
   seven("double", "赤7ダブル", "W揃い。斜めの2ラインが中央で交差"),
   seven("blue", "青7", "中段に青7が3つ。次のゲームから枚数を加算"),

@@ -1,0 +1,245 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { initial, start, stop } from "../src/engine/game.ts";
+import { decideJudge } from "../src/engine/live-judge.ts";
+import { period, strips } from "../src/engine/reels.ts";
+import type { Role } from "../src/engine/types.ts";
+
+// Read the physical strips, not symbolAt, winningRows, completeReels or the
+// examples' cached lighting. Row numbers start at the top. The payout table
+// allows only one of these shapes per normal spin, including a replay.
+const size = 20;
+const orders = [
+  [0, 1, 2],
+  [0, 2, 1],
+  [1, 0, 2],
+  [1, 2, 0],
+  [2, 0, 1],
+  [2, 1, 0],
+];
+const pay = {
+  bell: 15,
+  common: 15,
+  replay: 0,
+  cherry: 2,
+  middleCherry: 2,
+  chance: 1,
+  strong: 1,
+  melon: 5,
+  miss: 0,
+};
+type Paid = keyof typeof pay;
+type Draw = Role | "common";
+const draws = {
+  ...pay,
+  bonus: 0,
+  double: 0,
+  premium: 0,
+  blue: 0,
+  episode: 0,
+} satisfies Record<Draw, number>;
+function isDraw(key: string): key is Draw {
+  return Object.hasOwn(draws, key);
+}
+function isPaid(key: Draw): key is Paid {
+  return Object.hasOwn(pay, key);
+}
+const paths = [
+  [0, 0, 0],
+  [1, 1, 1],
+  [2, 2, 2],
+  [0, 1, 2],
+  [2, 1, 0],
+];
+
+function windowOn(reel: number, center: number) {
+  const row = strips[reel];
+  return [
+    row[(center + size - 1) % size],
+    row[center],
+    // The panel conceals the watermelon below a centre cherry.
+    reel === 0 && row[center] === 2 ? -1 : row[(center + 1) % size],
+  ];
+}
+
+function patterns(centers: number[]) {
+  const [left, middle, right] = centers.map((p, i) => windowOn(i, p));
+  const seen: string[] = [];
+  if (left[2] === 2) seen.push("cherry");
+  if (left[1] === 2) seen.push("middleCherry");
+  for (const [n, [a, b, c]] of paths.entries()) {
+    const x = left[a],
+      y = middle[b],
+      z = right[c];
+    if (x === 1 && y === 1 && z === 1 && n === 0) seen.push("bell");
+    else if (x === 1 && y === 1 && z === 1 && n === 3) seen.push("common");
+    else if (x === 4 && y === 4 && z === 4 && n === 3) seen.push("melon");
+    else if (x === 6 && y === 6 && z === 6 && n === 1) seen.push("replay");
+    else if (x === 6 && y === 6 && z === 7 && n === 0) seen.push("strong");
+    else if (x === 6 && y === 6 && z === 7 && n === 1) seen.push("chance");
+    else if (x === 7 && y === 7 && z === 7 && n === 1) seen.push("session");
+    else if (x === 0 && y === 0 && z === 0 && n === 1) seen.push("red");
+    else if (x === 0 && y === 0 && z === 0 && n >= 3) seen.push("diagonal");
+    else if (x === 3 && y === 3 && z === 3 && n === 1) seen.push("blue");
+    // A misplaced 667 or a second straight line looks like a win even
+    // where no line is paid. Include the old centre bell/melon/BAR shape.
+    else if (
+      (x === y && y === z) ||
+      (x === 6 && y === 6 && z === 7) ||
+      (n === 1 && x === 1 && y === 4 && z === 5)
+    )
+      seen.push(`unexpected ${x}${y}${z} on line ${n}`);
+  }
+  return seen.join("+") || "miss";
+}
+
+const phases = Array.from({ length: size ** 3 }, (_, i) => [
+  Math.floor(i / (size * size)),
+  Math.floor(i / size) % size,
+  i % size,
+]);
+const visible = phases.map(patterns);
+const key = ([a, b, c]: number[]) => (a * size + b) * size + c;
+
+function reachable(reel: number, origin: number, row: number, target: number) {
+  return strips[reel].some(
+    (id, i) => id === target && (origin + row - i + size) % size <= 4,
+  );
+}
+
+function expected(
+  flag: Draw,
+  order: number[],
+  nav: number[] | undefined,
+  from: number[],
+): Paid {
+  if (nav?.some((reel, k) => order[k] !== reel)) return "miss";
+  if (flag === "cherry" && !reachable(0, from[0], 0, 5)) return "miss";
+  if (flag === "melon" && !from.every((p, i) => reachable(i, p, i - 1, 4)))
+    return "miss";
+  return isPaid(flag) ? flag : "miss";
+}
+
+await test("旧出目の重複とスイカこぼし時の見かけの揃いを配列だけで識別できる", () => {
+  assert.deepEqual(
+    strips.map((s) => s.length),
+    [20, 20, 20],
+  );
+  assert.equal(patterns([16, 11, 3]), "cherry+strong");
+  assert.equal(patterns([10, 9, 11]), "bell");
+  assert.equal(patterns([19, 9, 11]), "unexpected 667 on line 2");
+});
+
+await test("初期表示の5ラインは入賞形も右下がりのリプレイ・リプレイ・セッション柄も含まない", () => {
+  assert.equal(patterns([6, 0, 11]), "unexpected 667 on line 3");
+  assert.equal(patterns([6, 0, 10]), "miss");
+  const fresh = initial();
+  assert.equal(patterns(fresh.positions), "miss");
+  assert.deepEqual(
+    fresh.centers,
+    fresh.positions.map((p, i) => strips[i][p]),
+  );
+  assert.equal(fresh.lastRole, "");
+  assert.equal(fresh.pay, 0);
+  assert.equal(fresh.replay, false);
+});
+
+await test("全役を6押し順×各20コマで精算し、停止図柄・配当・再遊技を独立に照合", (t) => {
+  const failures = new Map<string, { count: number; example: unknown }>();
+  let checked = 0,
+    badPayments = 0;
+  function scan(flag: Draw, navIndex?: number) {
+    const nav = navIndex === undefined ? undefined : orders[navIndex];
+    const roll = navIndex === undefined ? 0.9 : (navIndex + 0.5) / 6;
+    const rng = () => roll;
+    let paid = 0,
+      missed = 0;
+    for (const order of orders)
+      for (const from of phases) {
+        const s = initial();
+        if (nav) {
+          s.mode = "bonus";
+          s.bonusType = "opening";
+          s.left = 100;
+        }
+        const before = s.coins;
+        start(s, flag, rng);
+        const spin = s.spin!;
+        if (
+          spin.role !== (flag === "common" ? "bell" : flag) ||
+          !!spin.common !== (flag === "common") ||
+          (nav ? !spin.nav || nav.some((i, k) => spin.nav![k] !== i) : spin.nav)
+        ) {
+          assert.fail(`Wrong test setup: ${flag}/${navIndex}`);
+        }
+        // Give each reel a different turn so every combination of phases is
+        // reached in order from the game's real starting positions.
+        for (let k = 0; k < 3; k++) {
+          const i = order[k];
+          const gap = (s.positions[i] - from[i] + size) % size;
+          stop(s, i, period * (k + (gap + 0.5) / size));
+        }
+        const target = expected(flag, order, nav, from);
+        const shown = visible[key(s.positions)];
+        const coins = pay[target];
+        if (target === "miss") missed++;
+        else paid++;
+        const wrongAward =
+          s.pay !== coins ||
+          s.totalOut !== coins ||
+          s.coins !== before - 3 + coins ||
+          s.replay !== (target === "replay");
+        if (wrongAward) badPayments++;
+        if (
+          shown !== target ||
+          s.lastRole !== (target === "common" ? "bell" : target) ||
+          wrongAward ||
+          s.games !== 1
+        ) {
+          const issue = `${flag} expected ${target}, saw ${shown} / ${s.lastRole} / ${s.pay}`;
+          const first = failures.get(issue) ?? {
+            count: 0,
+            example: { order, nav, from, positions: s.positions },
+          };
+          first.count++;
+          failures.set(issue, first);
+        }
+        checked++;
+      }
+    if (flag === "cherry" || flag === "melon" || flag === "strong" || nav)
+      t.diagnostic(
+        `${flag}${nav ? " " + nav.join("") : ""} expected ${paid}, blank ${missed}`,
+      );
+  }
+  for (const flag of Object.keys(draws)) if (isDraw(flag)) scan(flag);
+  for (const i of orders.keys()) scan("bell", i);
+  t.diagnostic(
+    `${checked} spins, ${badPayments} incorrect payouts/replays, ${[...failures.values()].reduce((sum, v) => sum + v.count, 0)} mismatches`,
+  );
+  assert.equal(checked, 960000);
+  assert.deepEqual(Object.fromEntries(failures), {});
+});
+
+await test("逆回転のセッション柄3つと7の自動揃いは通常の停止出目とは別で、払出を増やさない", () => {
+  const s = initial();
+  s.verdict = { won: true, kind: "cz", clip: "session" };
+  assert(start(s, "miss", () => 0.99));
+  assert.equal(patterns(s.positions), "session");
+  assert.equal(s.pay, 0);
+  assert.equal(s.games, 0);
+  for (const i of orders[0]) stop(s, i);
+  assert.equal(patterns(s.positions), "miss");
+  for (const [kind, labels] of [
+    ["bonus", "red"],
+    ["double", "diagonal+diagonal"],
+    ["blue", "blue"],
+  ] as const) {
+    const first = initial();
+    first.judge = { step: "ready", floor: "bonus" };
+    assert(decideJudge(first, () => 0.99, kind));
+    assert.equal(patterns(first.positions), labels);
+    assert.equal(first.games, 0);
+    assert.equal(first.totalOut, 0);
+    assert.equal(first.coins, 500);
+  }
+});

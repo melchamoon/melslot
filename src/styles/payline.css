@@ -39,7 +39,6 @@
   --lamp-frost: #ffe3f1;
   --lamp-time: 328ms;
   --lamp-step: 138ms;
-  --lamp-start: 90ms;
 }
 /* Cell height / distance between adjacent reel centres, including the gap. */
 .strip[data-payline][data-down] {
@@ -85,9 +84,7 @@
   position: absolute;
   pointer-events: none;
   inset: 0;
-  --lamp-delay: calc(
-    var(--lamp-start, 0ms) + var(--lamp-reel, 0) * var(--lamp-step)
-  );
+  --lamp-delay: calc(var(--lamp-reel, 0) * var(--lamp-step));
   background:
     radial-gradient(ellipse 22% 80% at left, var(--lamp-lens), transparent),
     radial-gradient(ellipse 22% 80% at right, var(--lamp-lens), transparent);
@@ -153,11 +150,7 @@
   left: -27%;
   right: 27%;
 }
-/* Twin ruby reflections open out from beneath the two cherries. On the
-   strong pattern the lower left cherry cues the row above it. */
-.cell[data-symbol="2"] .payline-beam {
-  --lamp-delay: 0ms;
-}
+/* Twin ruby reflections open out from beneath the two cherries. */
 .cell[data-symbol="2"] .payline-beam::before,
 .cell[data-symbol="2"] .payline-beam::after {
   background:

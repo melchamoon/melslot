@@ -61,7 +61,7 @@ function report(r: Meter, s: GameState) {
     ["中段チェリー", r.middleCherry, 2],
     ["スイカ", r.melon, 4],
     ["弱セッション目", r.chance, 7],
-    ["強セッション目", r.strong, 2],
+    ["強セッション目", r.strong, 7],
     ["プレミア", r.gold, 0],
     ["ハズレ", r.miss],
   ];

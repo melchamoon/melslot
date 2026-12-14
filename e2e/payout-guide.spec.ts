@@ -20,7 +20,7 @@ const lines = {
   cherry: "------2--",
   middleCherry: "---2-----",
   chance: "---667---",
-  strong: "667---2--",
+  strong: "667------",
   bonus: "---000---",
   double: "0-0-0-0-0",
   blue: "---333---",
@@ -133,6 +133,14 @@ test.describe("片手で出目を比較", () => {
         inside: true,
       });
       expect(await matrix.boundingBox()).toEqual(first);
+      if (id === "strong") {
+        expect(reading.left).toBe("697");
+        await expect(choice.locator(".payout-mark img")).toHaveCount(3);
+        await expect(matrix.locator(".payout-info span")).toContainText(
+          "上段にリプレイ2つとセッション柄",
+        );
+        await expect(matrix.locator('[data-symbol="2"]')).toHaveCount(0);
+      }
       if (id === "middleCherry") {
         const shutter = matrix.locator(".shutter");
         await expect(shutter).toBeVisible();
@@ -311,6 +319,15 @@ test("ライブRUSHと上位ライブの名称は遊び方・物語・遊技実�
     page.getByRole("rowheader", { name: "ライブRUSH初当たり" }),
   ).toBeVisible();
   await expect(page.locator("#panel")).not.toContainText(legacy);
+  const icon = (name: string) =>
+    page
+      .getByRole("rowheader", { name, exact: true })
+      .locator("img")
+      .getAttribute("src");
+  const session = await icon("弱セッション目");
+  expect(session).toBeTruthy();
+  expect(await icon("強セッション目")).toBe(session);
+  expect(await icon("チェリー")).not.toBe(session);
   await page.click("#returnStats");
   await page.click("#transfer");
   await expect(page.locator("#content")).toContainText("ライブRUSH 3 回");

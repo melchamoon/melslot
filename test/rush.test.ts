@@ -184,7 +184,7 @@ await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役
   assert.equal(t.judge?.floor, "double");
   assert.equal(t.lastRole, "strong");
   assert.equal(t.verdict?.kind, "judge");
-  assert.deepEqual(t.positions, [16, 11, 3]);
+  assert.deepEqual(t.positions, [11, 11, 3]);
   choose(t);
   assert.equal(t.bonusType, "double");
   assert.equal(t.left, 200);

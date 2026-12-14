@@ -75,7 +75,7 @@ for (const role of ["cherry", "melon"]) {
     await page.locator(".reel").evaluateAll((reels, cellMs) => {
       for (const [index, cells] of [
         [1, 6.5],
-        [2, 9.5],
+        [2, 8.5],
         [0, 15.5],
       ]) {
         const reel = reels[index];

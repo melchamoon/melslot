@@ -13,7 +13,7 @@ function play(s: GameState, flag: Flag | "", r = 0.99) {
   for (const i of spin.nav || [0, 1, 2]) assert(stop(s, i));
   return spin;
 }
-await test("弱は中段、強は上段のリプレイ・リプレイ・セッション柄と左下段チェリー", () => {
+await test("弱は中段、強は上段のリプレイ・リプレイ・セッション柄3つだけが光る", () => {
   for (const [role, row] of [
     ["chance", 0],
     ["strong", -1],
@@ -25,8 +25,9 @@ await test("弱は中段、強は上段のリプレイ・リプレイ・セッ�
       [6, 6, 7],
     );
     for (let i = 0; i < 3; i++)
-      assert(winningRows(role, false, i).includes(row));
-    assert.equal(symbolAt(0, s.positions[0], 1) === 2, role === "strong");
+      assert.deepEqual(winningRows(role, false, i), [row]);
+    for (const offset of [-1, 0, 1])
+      assert.notEqual(symbolAt(0, s.positions[0], offset), 2);
     assert.equal(s.pay, 1);
   }
 });

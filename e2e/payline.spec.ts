@@ -146,7 +146,6 @@ test("左下チェリーの双光とBAR、弱・強セッション目は右端�
       "strong",
       [
         [0, 0, 6],
-        [0, 2, 2],
         [1, 0, 6],
         [2, 0, 7],
       ],
@@ -167,8 +166,8 @@ test("左下チェリーの双光とBAR、弱・強セッション目は右端�
       expect(count).toBe(1);
     }
     if (role === "strong")
-      expect(result.cells.map((c) => c.delay)).toEqual([90, 0, 228, 366]);
-    if (role !== "chance") {
+      expect(result.cells.map((c) => c.delay)).toEqual([0, 138, 276]);
+    if (role === "cherry") {
       const plate = page.locator(
         ".reel:first-child .cell:nth-child(2) .bar-label",
       );
@@ -190,7 +189,9 @@ test("左下チェリーの双光とBAR、弱・強セッション目は右端�
   await page.click("#ok");
   await expect(page.locator(".payline-beam")).toHaveCount(0);
   await page.reload();
-  await expect(page.locator(".hit-lit")).toHaveCount(4);
+  await expect(page.locator(".hit-lit")).toHaveCount(3);
+  await expect(page.locator(".cell:first-child.hit-lit")).toHaveCount(3);
+  await expect(page.locator('.cell[data-symbol="2"]')).toHaveCount(0);
   await expect(page.locator(".payline-beam")).toHaveCount(0);
 });
 
