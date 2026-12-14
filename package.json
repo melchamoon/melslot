@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "npm run build:production && npm run build:local",
-    "build:production": "npm run typecheck && vite build --base=./ && node tools/build-cache.ts",
+    "build:production": "npm run typecheck && npm run build:bundle",
+    "build:bundle": "vite build --base=./ && node tools/build-cache.ts",
     "build:local": "vite build --mode debug --base=./ --outDir dist-local",
     "preview": "vite preview --host 127.0.0.1 --port 5174 --strictPort --bypass-lock --outDir dist-local",
     "preview:production": "vite preview --host 127.0.0.1 --port 4173 --strictPort --bypass-lock --outDir dist",

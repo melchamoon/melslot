@@ -35,7 +35,7 @@ export default defineConfig({
       port: localPort,
     },
     {
-      command: `npm run portable && vite preview --host 127.0.0.1 --port ${productionPort} --strictPort --bypass-lock --outDir dist`,
+      command: `npm run build:bundle && node tools/portable.ts && vite preview --host 127.0.0.1 --port ${productionPort} --strictPort --bypass-lock --outDir dist`,
       port: productionPort,
     },
   ],
