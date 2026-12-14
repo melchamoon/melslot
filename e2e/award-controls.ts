@@ -14,7 +14,7 @@ export async function finishReveal(
     "wait",
   );
   if (clock === "paused") {
-    // A session freeze locks the reels first. The symbols follow it.
+    // A session lever spins the reels backward first. The symbols follow it.
     if (await page.locator('.frame[data-reveal="freeze"]').count()) {
       await page.clock.runFor(freezeHold);
       await expect(page.locator('.frame[data-reveal="freeze"]')).toHaveCount(0);

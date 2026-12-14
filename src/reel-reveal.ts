@@ -8,7 +8,7 @@ import {
   sevenHold,
   type Reveal,
 } from "./reveal-timing.ts";
-import { winningRows } from "./engine/reels.ts";
+import { period, stopCount, winningRows } from "./engine/reels.ts";
 import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
 import { makeStrip } from "./reel-view.ts";
@@ -138,9 +138,11 @@ export function reelReveal(
     light(cue, onset);
     animateStrips(from, plan);
   }
-  // The lever locks the reels in place. The caller decides what follows:
-  // the session symbols on a win, or the ordinary spin on a miss.
+  // The lever spins the reels backward in the freeze color. The caller
+  // decides what follows: the session symbols on a win, or the ordinary
+  // spin on a miss.
   function freeze(
+    from: number[],
     color: FreezeColor,
     glass: (onset: number) => void,
     then: () => void,
@@ -151,7 +153,17 @@ export function reelReveal(
     frame.dataset.reveal = "freeze";
     frame.dataset.glow = color;
     frame.classList.add("flash");
-    for (const reel of reels) reel.classList.remove("spinning");
+    reels.forEach((reel, i) => {
+      const strip = makeStrip(i, from[i], stopCount);
+      strip.style.animationDuration = period + "ms";
+      strip.style.animationDirection = "reverse";
+      strip.style.setProperty("--turn", -((100 * stopCount) / 3) + "%");
+      // The ordinary spin replaces this strip when the reels are drawn again.
+      reel.dataset.id = "reverse";
+      reel.classList.remove("paid");
+      reel.classList.add("spinning");
+      reel.replaceChildren(strip);
+    });
     playSample("freeze");
     clock = reelClock(onset, [
       [

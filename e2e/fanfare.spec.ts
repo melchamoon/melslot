@@ -6,7 +6,7 @@ import {
   stop as land,
 } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
-import { flowerUnlock, freezeHold } from "./reveal-times.ts";
+import { bonusUnlock, flowerUnlock, freezeHold } from "./reveal-times.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { test, expect } from "./fixtures.ts";
@@ -152,7 +152,8 @@ async function playing(page: Page, count: number) {
     .toBe(count);
   return (await read(page)).loops[count - 1];
 }
-// A wagakki win freezes the reels first. The opening follows the freeze.
+// A wagakki win spins the reels backward in color, then lands the session
+// symbols with the rainbow reversal. The opening follows the landing.
 // The reels then wait for the entry card. held is the time the card used.
 // ライブRUSH！ pulses for 2s after it lands, so its card stays longer.
 const title = 3060;
@@ -164,6 +165,10 @@ async function entry(page: Page, hold = 0) {
     await expect(page.locator('.frame[data-reveal="freeze"]')).toHaveCount(1);
     expect((await read(page)).entries).toHaveLength(0);
     await page.clock.runFor(hold);
+    await expect(page.locator(".frame[data-jackpot]")).toHaveCount(1);
+    expect((await read(page)).entries).toHaveLength(0);
+    await page.clock.runFor(bonusUnlock);
+    hold += bonusUnlock;
   }
   const t = lifted + hold;
   const card = page.locator("#encoreStart");

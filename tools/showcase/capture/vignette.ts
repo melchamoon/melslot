@@ -8,7 +8,7 @@ const titles: Record<string, string> = {
   hands: "冷たい手",
   stick: "スティックはどこ？",
   park: "夜の公園で、ふたりの声",
-  lock: "超セッション・レバーフリーズ",
+  lock: "超セッション・レバー逆回転",
   promise: "初回ST・約束のV",
   drive: "ボーナス確定・高鳴る舞台",
   ending: "アンコール・最後の3ゲーム",

@@ -1,0 +1,32 @@
+import { chime, playSample } from "./audio.ts";
+import { displayedScene } from "./scene-view.ts";
+import {
+  driveGainCue,
+  payoutCue,
+  practiceCue,
+  victoryCue,
+} from "./engine/signal.ts";
+import type { GameState, SceneHold, Spin } from "./engine/types.ts";
+
+// The payout and signal sounds of a settled game, after its clip has been
+// chosen. A clip or a drive gain already covers the replay chime.
+export function playSettledCues(
+  s: GameState,
+  spin: Spin,
+  before: SceneHold | undefined,
+  clip: string,
+) {
+  const addition = driveGainCue(s, spin);
+  if (addition) playSample(addition);
+  const cue = payoutCue(s, spin);
+  if (cue === "replay") {
+    if (!clip && !addition) chime(cue);
+  } else if (cue) playSample(cue);
+  // The practice invitation shares one power-up with a session-symbol win.
+  if (displayedScene(s).practiceNext && cue !== "session")
+    playSample("session");
+  const upgrade = practiceCue(s, before?.cue);
+  if (upgrade) playSample(upgrade);
+  const victory = victoryCue(s, spin);
+  if (victory) playSample(victory);
+}

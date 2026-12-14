@@ -29,7 +29,7 @@ for (const [kind, color] of [
     kind +
       "は小役で決めた" +
       color +
-      "のフリーズを次のレバーで再生し、外れなら本回転に戻る",
+      "の逆回転を次のレバーで再生し、外れなら普通の向きに回り直す",
     async ({ page }) => {
       await forceDetails(page, kind, {
         result: "miss",
@@ -57,7 +57,15 @@ for (const [kind, color] of [
       await expect(frame).toHaveClass(/flash/);
       await expect(page.locator(guide)).toHaveAttribute("data-tone", color);
       await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-      await expect(page.locator(".spinning")).toHaveCount(0);
+      // The reels spin backward in the freeze color.
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      expect(
+        await page
+          .locator(".reel .strip")
+          .evaluateAll((strips) =>
+            strips.map((strip) => getComputedStyle(strip).animationDirection),
+          ),
+      ).toEqual(["reverse", "reverse", "reverse"]);
       expect(await read(page)).toMatchObject({
         czFreeze: "",
         spin: { freeze: color, stopped: [] },
@@ -69,6 +77,13 @@ for (const [kind, color] of [
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
       await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
+      expect(
+        await page
+          .locator(".reel .strip")
+          .evaluateAll((strips) =>
+            strips.map((strip) => getComputedStyle(strip).animationDirection),
+          ),
+      ).toEqual(["normal", "normal", "normal"]);
       await expect(page.locator("#suspense")).toBeHidden();
       await press(page);
       expect(await read(page)).toMatchObject({ mode: "cz", czFreeze: "" });
@@ -246,6 +261,24 @@ for (const [kind, game] of [
       await expect(page.locator(guide)).toHaveAttribute("data-tone", "red");
       await expect(page.locator(".frame[data-jackpot]")).toHaveCount(0);
       await expect(page.locator("#awardArt")).toBeHidden();
+      // The colored reverse spin runs on into the session symbols.
+      expect(
+        await page
+          .locator(".reel .strip")
+          .evaluateAll((strips) =>
+            strips.map((strip) => getComputedStyle(strip).animationDirection),
+          ),
+      ).toEqual(["reverse", "reverse", "reverse"]);
+      await page.clock.runFor(2400);
+      const frame = page.locator(".frame");
+      await expect(frame).toHaveAttribute("data-reveal", "align");
+      // The bonus reverse spin is longer than the session one.
+      for (let step = 0; step < 12; step++) {
+        if ((await frame.getAttribute("data-reveal")) === "session") break;
+        await page.clock.runFor(250);
+      }
+      await expect(frame).toHaveAttribute("data-reveal", "session");
+      await expect(page.locator(".hit-lit")).toHaveCount(3);
       await finishReveal(page, "paused");
       await expect(question).toBeHidden();
       await expect(page.locator("#awardArt")).toHaveText(/プロローグBONUS/);

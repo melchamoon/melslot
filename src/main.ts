@@ -18,15 +18,8 @@ import { showSuspense } from "./suspense.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { cabinetReadout } from "./cabinet-readout.ts";
 import { storyCue } from "./st-story.ts";
-import {
-  blueGainCue,
-  blueTotal,
-  driveGainCue,
-  finalLeverCue,
-  payoutCue,
-  practiceCue,
-  victoryCue,
-} from "./engine/signal.ts";
+import { blueGainCue, blueTotal, finalLeverCue } from "./engine/signal.ts";
+import { playSettledCues } from "./settled-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { alignsReels } from "./engine/verdict.ts";
 import { enteringStory } from "./engine/hold-story.ts";
@@ -171,10 +164,14 @@ function playStoryAccent() {
   const cue = storyCue(s);
   if (cue) playSample(cue);
 }
+// Played when the current reversal hands the reels back to the player.
+let afterReveal: (() => void) | undefined;
 const reveal = reelReveal(
   reels,
   () => {
     delete s.scene;
+    afterReveal?.();
+    afterReveal = undefined;
     bonusSound(true);
     playStoryAccent();
     resume();
@@ -342,7 +339,11 @@ function play() {
     accent === "stEntry" ? (startsSet(s) ? "start" : "resume") : undefined;
   const onset = performance.now();
   // The jackpot recording would give the freeze away. It starts after it.
-  const heldAccent = freezeColor && verdict?.won ? accent : undefined;
+  // The upper live opens only once its session symbols have landed.
+  const upperOpen = align && verdict?.kind === "upper";
+  const heldAccent =
+    (freezeColor && verdict?.won) || upperOpen ? accent : undefined;
+  afterReveal = undefined;
   if (accent && !heldAccent) playAccent(accent, s);
   else lever();
   const glass = (at: number) => freezeColor && lightFreeze(s, freezeColor, at);
@@ -364,19 +365,18 @@ function play() {
         debug.preferences.autoPause,
       );
     const cue = verdict.clip === "session" ? "session" : "bonus";
-    // The upper live opens straight after the freeze, without a reversal.
-    const open = () => {
-      if (heldAccent) playAccent(heldAccent, s);
-      if (align) {
-        reveal.start(from, cue);
-        return update();
-      }
-      delete s.scene;
-      bonusSound(true);
-      resume();
+    // A win spins backward into the session symbols, after the colored
+    // reverse spin if any. The upper live opens once they have landed.
+    const open = (at?: number) => {
+      if (heldAccent && upperOpen)
+        afterReveal = () => playAccent(heldAccent, s);
+      else if (heldAccent) playAccent(heldAccent, s);
+      reveal.start(from, cue, at);
+      update();
     };
-    if (freezeColor) reveal.freeze(freezeColor, glass, open, onset);
-    else if (align) reveal.start(from, cue, onset);
+    if (freezeColor)
+      reveal.freeze(from, freezeColor, glass, () => open(), onset);
+    else if (align) open(onset);
     if (!reveal.active) bonusSound(true);
     if (align && !reveal.active) {
       delete s.scene;
@@ -391,7 +391,7 @@ function play() {
       delete s.scene;
       resume();
     };
-    if (freezeColor) reveal.freeze(freezeColor, glass, thaw, onset);
+    if (freezeColor) reveal.freeze(from, freezeColor, glass, thaw, onset);
     update();
     return;
   }
@@ -469,19 +469,7 @@ function halt(i: number) {
       if (s.moviesMode === "off") chime(clip);
       else playMovie(clip, resume);
     }
-    const addition = driveGainCue(s, spin);
-    if (addition) playSample(addition);
-    const cue = payoutCue(s, spin);
-    if (cue === "replay") {
-      if (!clip && !addition) chime(cue);
-    } else if (cue) playSample(cue);
-    // The practice invitation shares one power-up with a session-symbol win.
-    if (displayedScene(s).practiceNext && cue !== "session")
-      playSample("session");
-    const upgrade = practiceCue(s, before?.cue);
-    if (upgrade) playSample(upgrade);
-    const victory = victoryCue(s, spin);
-    if (victory) playSample(victory);
+    playSettledCues(s, spin, before, clip);
   }
   save();
   update();

@@ -163,7 +163,7 @@ export function lightAward(s: GameState, cue: Reveal, onset: number) {
   if (s.moviesMode === "off" || !s.spin) return;
   if (cue !== "chance") {
     const win = s.spin.verdict;
-    if (!win?.won || win.kind === "upper") return;
+    if (!win?.won) return;
     prepare(win);
   }
   playLightGuide({

@@ -156,7 +156,7 @@ test("一発告知のVは発表レバーで点灯。旧7音はBET・発表・再
   expect(await heard()).toBe(0);
 });
 
-test("上位ATへ直接進むときもVは発表レバーで点灯し、フリーズの後に逆回転を伴わない", async ({
+test("上位ATへ直接進むときもVは発表レバーで点灯し、色付きの逆回転からセッション柄を揃える", async ({
   page,
 }) => {
   await page.goto("/");
@@ -182,9 +182,18 @@ test("上位ATへ直接進むときもVは発表レバーで点灯し、フリ�
   await forceNext(page, "miss");
   await page.click("#lowerPanel");
   await expect(lamp).toHaveAttribute("data-light", "victory");
+  // The red reverse spin runs on into the session symbols.
+  await expect(page.locator(".frame[data-jackpot]")).toHaveCount(1, {
+    timeout: 5000,
+  });
+  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(
+    0,
+    {
+      timeout: 12000,
+    },
+  );
   await expect(page.locator("#awardArt")).toHaveAttribute("data-kind", "upper");
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
   for (const key of "123") await page.keyboard.press(key);
   await expect(lamp).toBeHidden();
 });

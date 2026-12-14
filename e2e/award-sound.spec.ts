@@ -379,7 +379,7 @@ test("ボーナス6本の試写は確定音、DUAL DRIVEは突入音。合成音
   expect((await timing(page)).jackpot).toEqual([]);
 });
 
-test("上位CZから直接ライブに復帰するときは、フリーズの後に逆回転とBONUS確定音を使わない", async ({
+test("上位CZから直接ライブに復帰するときも、色付きの逆回転から虹の逆回転でセッション柄を揃える", async ({
   page,
 }) => {
   await forceDetails(page, "extra", {
@@ -389,9 +389,25 @@ test("上位CZから直接ライブに復帰するときは、フリーズの後
     freeze: "red",
   });
   await round(page);
+  await expect(page.locator('.frame[data-reveal="freeze"]')).toHaveCount(1);
+  // The rainbow reversal follows the red one and lands the session symbols.
+  await expect(
+    page.locator('.frame[data-jackpot][data-reveal="align"]'),
+  ).toHaveCount(1, { timeout: 5000 });
+  await expect(
+    page.locator(".lcd > .light-guide[data-tone=rainbow]"),
+  ).toBeVisible();
+  await expect(page.locator("#awardArt[data-kind=upper]")).toBeHidden();
+  await expect(
+    page.locator('.frame[data-reveal="session"] .hit-lit'),
+  ).toHaveCount(3, { timeout: 9000 });
+  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(
+    0,
+    { timeout: 9000 },
+  );
   await expect(page.locator("#awardArt[data-kind=upper]")).toBeVisible();
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
-  expect(await read(page)).toEqual(silence);
-  expect(await timing(page)).toMatchObject({ jackpot: [], reveal: 0, old: 0 });
+  const seen = await timing(page);
+  expect(seen.align).toBeGreaterThan(0);
+  expect(seen.landed).toBeGreaterThan(seen.align);
 });

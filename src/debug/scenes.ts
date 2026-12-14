@@ -42,7 +42,7 @@ function song(flag: Flag, track: keyof typeof challenges): Highlight {
 function freeze(flag: Party): Highlight {
   return {
     id: flag,
-    label: flags[flag] + "・レバーフリーズ",
+    label: flags[flag] + "・レバー逆回転",
     image: flag === "extra" ? "assets/wagakki" : "assets/session",
     flag,
     details: {
@@ -51,8 +51,7 @@ function freeze(flag: Party): Highlight {
       role: "miss",
       freeze: flag === "cz" ? "green" : "red",
     },
-    guide:
-      "1G遊ぶと次のレバーでリールロックとフリーズ。色の光が消えたあと成功を確認。",
+    guide: "1G遊ぶと次のレバーで色付きの逆回転。色の光が消えたあと成功を確認。",
   };
 }
 
@@ -212,7 +211,7 @@ export function unavailable(s: GameState, flag: Flag) {
     s.moviesMode === "off" &&
     (flag === "cz" || flag === "high" || flag === "extra")
   )
-    return "フリーズを見るには「演出動画」を「すべて再生」にしてください。";
+    return "逆回転を見るには「演出動画」を「すべて再生」にしてください。";
   if (flag === "boost" && (s.mode !== "normal" || s.cue))
     return "会話の1G目から見るには通常時に予約してください。";
   if ((flag === "park" || flag === "boost") && s.subtitles === "off")

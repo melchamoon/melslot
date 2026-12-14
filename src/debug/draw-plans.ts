@@ -173,7 +173,7 @@ function session(kind: CZPreset["kind"], f: Form) {
   // Every session reveals this game on the next lever's freeze.
   const freeze = f.pick<NonNullable<CZPreset["freeze"]>>(
     "freeze",
-    "次レバーのフリーズ",
+    "次レバーの逆回転",
     [
       auto,
       ["none", "なし"],

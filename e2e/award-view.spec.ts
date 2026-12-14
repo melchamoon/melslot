@@ -313,8 +313,15 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
   await expect(award.locator("b")).toHaveText("和楽器セッション");
   await expect(award.locator("video")).toHaveCount(0);
   await page.click("#lowerPanel");
+  // The rainbow reverse spin lands the session symbols before the card.
+  await expect(page.locator(".frame[data-jackpot]")).toHaveCount(1, {
+    timeout: 5000,
+  });
+  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(
+    0,
+    { timeout: 12000 },
+  );
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
   await expect(award.locator("b")).toHaveText("ライブRUSH");
   await expect(award.locator("img")).toHaveAttribute(
     "src",

@@ -150,7 +150,7 @@ await test("全種類のCZで1G目から最終Gまで、当選したそのゲー
       assert.equal(t.spin.freeze, "rainbow");
       assert.equal(t.czFreeze, "");
       assert.deepEqual(t.spin.verdict, s.verdict);
-      assert.deepEqual(t.centers, kind === "extra" ? s.centers : [7, 7, 7]);
+      assert.deepEqual(t.centers, [7, 7, 7]);
       for (const i of t.spin.nav ?? [2, 0, 1]) stop(t, i);
       assert.equal(t.movies.live, 1);
       assert.equal(t.games, g + 1);

@@ -4,9 +4,9 @@ import { isHoldStory } from "./hold-story.ts";
 import type { BonusNotice, Clip, GameState, Spin, Verdict } from "./types.ts";
 
 type Win = Extract<Verdict, { won: true }>;
-// A return to upper RUSH without a bonus is a success card only.
+// Every win, including a return to upper RUSH, lands the session symbols.
 export function alignsReels(verdict: Verdict | null | undefined) {
-  return !!verdict?.won && verdict.kind !== "upper";
+  return !!verdict?.won;
 }
 // Only a new bonus earns a screen and a jingle. Neither entering a CZ
 // nor returning straight to upper AT is itself a bonus.

@@ -335,7 +335,7 @@ await test("CZ終了の失敗を通常・超・上位で区別。通常の途中
   }
 });
 
-await test("上位CZからのAT直行は成功絵だけ。DUAL当選だけがセッション柄を揃える", () => {
+await test("上位CZからのAT直行もDUAL当選も、次のレバーでセッション柄を揃える", () => {
   for (const role of ["strong", "middleCherry"] as const) {
     const s = initial();
     play(s, "extra");
@@ -349,7 +349,7 @@ await test("上位CZからのAT直行は成功絵だけ。DUAL当選だけがセ
         : { won: true, kind: "upper", clip: "live" },
     );
     assert(start(t, "miss", () => 0.98));
-    assert.deepEqual(t.positions, dual ? revealPositions() : s.positions);
+    assert.deepEqual(t.positions, revealPositions());
     assert.deepEqual(t.spin?.verdict, s.verdict);
     assert.deepEqual(restore(t).spin, t.spin);
     assert.equal(t.verdict, null);
