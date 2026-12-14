@@ -49,8 +49,8 @@ def blue_capture():
 class BonusMusicTests(TestCase):
     def test_game_packs_match_title_bpm_and_header_without_source_files(self):
         self.assertEqual({key: t["bpm"] for key, t in BONUS.items()},
-                         {"originalBonus": 155, "singleBonus": 120, "blueBonus": 155, "driveBonus": 165})
-        self.assertEqual(len({track["archive"] for track in BONUS.values()}), 4)
+                         {"originalBonus": 155, "singleBonus": 120, "blueBonus": 155, "driveBonus": 165, "prologueBonus": 145})
+        self.assertEqual(len({track["archive"] for track in BONUS.values()}), 5)
         clip = array("f", [0, 0]) * (RATE // 4)
         for key in BONUS:
             self.assertAlmostEqual(LEVELS[key], 0.75 * 0.39 / 0.69 if key == "driveBonus" else 0.75)

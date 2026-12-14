@@ -8,10 +8,10 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 [パックの入力名](/tools/sound-inputs.ts)はゲーム内の曲名・クレジットと独立しています。
 再パックの方法と各音の使用条件は[音源の更新手順](/docs/balance.md)を参照してください。
 
-## BGM 9 点
+## BGM 10 点
 
 `assets/source/bgm/` の WAV 5 点を `assets/stage.score` にまとめます。
-ボーナス用の MP3 は 4 曲とも、再エンコードせず 1 曲ずつ別のパックに収めます。
+ボーナス用の MP3 は 5 曲とも、再エンコードせず 1 曲ずつ別のパックに収めます。
 出力ファイル名と[再パックの手順](/docs/balance.md#ボーナス曲を更新するとき)を確認してください。
 
 | 現在のファイル名      | 元のファイル名                 | 用途             |
@@ -25,9 +25,10 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 | `bonus-blue.mp3`      | `空へ解き放て.mp3`             | 青7              |
 | `bonus-theme.mp3`     | `最高のスリルを抱きしめて.mp3` | 赤7ダブルほか    |
 | `dual-drive.mp3`      | `bigfour.mp3`                  | DUAL DRIVE       |
+| `bonus-prologue.mp3`  | `終焉の薔薇.mp3`               | プロローグBONUS  |
 
 DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
-払い出しの DUAL BONUS とプロローグBONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
+払い出しの DUAL BONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
 
 ## 効果音 26 点
 

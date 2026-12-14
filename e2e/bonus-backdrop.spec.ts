@@ -216,3 +216,71 @@ test("ソロの初コマより早い切替は同じ下絵でつなぎ、終了�
     duo();
   }
 });
+
+test("プロローグのカラオケは4秒ごとに巡り、メニューと演出オフで絵を保つ", async ({
+  page,
+}, info) => {
+  const s = initial();
+  expect(start(s, "at", () => 0.98)).toBe(true);
+  for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
+  expect(start(s, "miss", () => 0.98)).toBe(true);
+  for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
+  expect(start(s, "miss", () => 0.98)).toBe(true);
+  const seed = await page.addInitScript((data) => {
+    localStorage.setItem(
+      "melslot.v2",
+      JSON.stringify({ s: data, levels: {}, sound: false }),
+    );
+  }, s);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 320, height: 568 });
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60_000);
+  await page.goto("/");
+  await seed.dispose();
+  const art = page.locator("#backdrop .prologue-scene");
+  const lcd = page.locator(".lcd");
+  await expect(art).toHaveAttribute("data-cut", "sing");
+  await expect(page.locator("#backdrop video")).toHaveCount(0);
+  await page.evaluate(async () => {
+    await Promise.all(
+      ["tambourine", "ice-cream"].map((cut) => {
+        const image = new Image();
+        image.src = "./assets/prologue-" + cut + ".jpg";
+        return image.decode();
+      }),
+    );
+  });
+  await page.clock.runFor(3000);
+  await expect(art).toHaveAttribute("data-cut", "sing");
+  await page.click("#menu");
+  await page.clock.runFor(5000);
+  await expect(art).toHaveAttribute("data-cut", "sing");
+  // The close event resumes the cut timer after the button's click.
+  const closeMenu = () =>
+    page.locator("#ok").evaluate(
+      (button: HTMLButtonElement) =>
+        new Promise<void>((done) => {
+          button.closest("dialog")!.addEventListener("close", () => done(), {
+            once: true,
+          });
+          button.click();
+        }),
+    );
+  await closeMenu();
+  for (const [cut, time] of [
+    ["tambourine", 1000],
+    ["ice-cream", 4000],
+    ["sing", 4000],
+  ] as const) {
+    await page.clock.runFor(time);
+    await expect(art).toHaveAttribute("data-cut", cut);
+    await lcd.screenshot({ path: info.outputPath(cut + ".png") });
+  }
+  await page.click("#menu");
+  await page.selectOption("#moviesMode", "off");
+  await closeMenu();
+  await page.clock.runFor(8000);
+  await expect(art).toHaveAttribute("data-cut", "sing");
+});

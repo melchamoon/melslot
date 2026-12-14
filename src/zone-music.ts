@@ -37,6 +37,7 @@ export type Music = Track | Part | BonusMusic;
 // A premium film can accompany a blue seven. Only the actual bonus
 // kind determines the recording, never the clip, camera or ST setlist.
 function bonusMode(kind: GameState["bonusType"]): BonusMusic {
+  if (kind === "opening") return "prologueBonus";
   if (kind === "bonus") return "singleBonus";
   if (kind === "blue") return "blueBonus";
   return "originalBonus";

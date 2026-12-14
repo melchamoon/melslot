@@ -106,7 +106,7 @@ await test("収録用の全15区間をゲームの抽選・保存・復元・入
 await test("7を決めるレバーで実機のボーナス曲を選び、青の上乗せ中も維持する", async () => {
   const original = "originalBonus";
   const cues: Partial<Record<string, string[]>> = {
-    intro: ["notice", ...Array<string>(6).fill(original), "result"],
+    intro: ["notice", ...Array<string>(6).fill("prologueBonus"), "result"],
     double: ["notice", "live", original, original],
     lock: ["notice"],
     red: ["singleBonus", "singleBonus"],

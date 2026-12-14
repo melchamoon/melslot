@@ -6,6 +6,13 @@
     "archive": "bonus.encore",
     "gain": 0.69
   },
+  "prologueBonus": {
+    "title": "終焉の薔薇",
+    "bpm": 145,
+    "duration": 170.187755,
+    "archive": "bonus-prologue.encore",
+    "gain": 0.69
+  },
   "singleBonus": {
     "title": "明日を照らそう",
     "bpm": 120,

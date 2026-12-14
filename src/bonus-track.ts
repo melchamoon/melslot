@@ -41,6 +41,8 @@ export async function readBonusRecording(
 // Never glob the assets directory, which also holds private authoring files.
 const urls: Record<BonusMusic, () => string> = {
   originalBonus: () => new URL("../assets/bonus.encore", import.meta.url).href,
+  prologueBonus: () =>
+    new URL("../assets/bonus-prologue.encore", import.meta.url).href,
   singleBonus: () =>
     new URL("../assets/bonus-single.encore", import.meta.url).href,
   blueBonus: () => new URL("../assets/bonus-blue.encore", import.meta.url).href,

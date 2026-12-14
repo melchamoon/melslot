@@ -5,6 +5,7 @@ import type { Part } from "../src/zone-score.ts";
 // Local authoring only. These names never become URLs or display labels.
 export const bonusInputs: Record<BonusMusic, string> = {
   originalBonus: "bonus-theme.mp3",
+  prologueBonus: "bonus-prologue.mp3",
   singleBonus: "bonus-single.mp3",
   blueBonus: "bonus-blue.mp3",
   driveBonus: "dual-drive.mp3",

@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { bonusCredit, credits } from "../src/credits.ts";
 
-await test("メニューと単体HTMLでボーナス3曲を同じ用途・曲名で案内する", () => {
+await test("メニューと単体HTMLでボーナス4曲を同じ用途・曲名で案内する", () => {
   const expected = [
     "赤7シングル　明日を照らそう",
     "青7　空へ解き放て",
-    "赤7ダブル・プロローグ・DUAL BONUS　最高のスリルを抱きしめて",
+    "赤7ダブル・DUAL BONUS　最高のスリルを抱きしめて",
+    "プロローグBONUS　終焉の薔薇",
   ];
   assert.deepEqual(bonusCredit.split("\n"), expected);
   const section = credits().match(

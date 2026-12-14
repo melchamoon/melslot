@@ -79,6 +79,9 @@ ST からの通常当選と DUAL DRIVE はこの文字だけを同じ絵に載�
 - **LIVE RESULT**　通常の初回のみは雨上がりの帰り道の `live-home.jpg`、1 連以上は二人の記念写真の `live-snapshot.jpg`。
   上位は連数を問わず夜明けの屋上の `live-sunrise.jpg`。顔を右寄りにして、左の総払出と右上の新記録を避ける。
   背景が明るいときは表示側で文字の下を暗くし、成績を読みやすくする。
+- **プロローグBONUS**　`prologue-sing.jpg`、`prologue-tambourine.jpg`、`prologue-ice-cream.jpg`。
+  `bonus-celebrate.jpg` を二人の資料に添え、Gemini アプリの新しいチャットで1枚ずつ制作した。
+  カラオケの熱唱、タンバリンと白いドリンク・コーラ、ソフトクリームの順に4秒ずつ表示する。
 
 練習の `rehearsal.jpg` と V 確定の `st-victory.jpg` は、それぞれ Gemini アプリの新しいチャットで、
 「Neon 高」の「画像を作成」を使って横長 16:9 で制作した。練習は Nano Banana 3 の表示を確認した。

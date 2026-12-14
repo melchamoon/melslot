@@ -96,7 +96,7 @@ test("プロローグからSTを経て赤7シングルへ。自動・手動選�
   await turn(page, "miss");
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
-  await checkSong(page, "originalBonus");
+  await checkSong(page, "prologueBonus");
   for (const key of "123") await page.keyboard.press(key);
   await turn(page, "miss");
   await page.clock.fastForward(5250);

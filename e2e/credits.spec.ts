@@ -6,7 +6,8 @@ import { expect, test } from "./fixtures.ts";
 const bonusCredits = [
   "赤7シングル　明日を照らそう",
   "青7　空へ解き放て",
-  "赤7ダブル・プロローグ・DUAL BONUS　最高のスリルを抱きしめて",
+  "赤7ダブル・DUAL BONUS　最高のスリルを抱きしめて",
+  "プロローグBONUS　終焉の薔薇",
 ];
 const credit = "効果音：hitoshi by Senses Circuit";
 const homepage = "https://www.senses-circuit.com/";

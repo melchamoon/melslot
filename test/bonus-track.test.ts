@@ -51,6 +51,15 @@ const variants = [
     size: 2580680,
     hash: "bb5aa19eae4a03643e27dfa2ccdd945da23896be7e6b2afc7a7ab76d26503a47",
   },
+  {
+    mode: "prologueBonus",
+    archive: "bonus-prologue.encore",
+    title: "終焉の薔薇",
+    bpm: 145,
+    duration: 170.187755,
+    size: 4092275,
+    hash: "c95299d96cb436f02e0dc17b00a35ef08161f0631b32a603a5b246752cdbfaed",
+  },
 ] as const;
 const files = new Map<BonusMusic, Buffer<ArrayBuffer>>();
 for (const { archive, mode } of variants)
@@ -61,7 +70,7 @@ for (const { archive, mode } of variants)
 const file = files.get("originalBonus")!;
 const bytes = Uint8Array.from(file).buffer;
 
-await test("4曲のMBG1はそれぞれ原音MP3の全バイトと曲名・テンポを保持する", async () => {
+await test("5曲のMBG1はそれぞれ原音MP3の全バイトと曲名・テンポを保持する", async () => {
   assert.equal(bonusRate, 44100);
   assert.equal(bonusTracks.originalBonus.bpm, 155);
   assert.equal(bonusTracks.originalBonus.title, "最高のスリルを抱きしめて");
@@ -135,13 +144,15 @@ await test("読込失敗は停止ごとに繰り返さず、オンライン復�
   assert.equal(request.mock.callCount(), 3);
 });
 
-await test("公開キャッシュと単体版はパス順・ファイル名に依存せず4曲を復元し、欠落・上書き・未知のパックを拒む", () => {
-  const { originalBonus, singleBonus, blueBonus, driveBonus } = bonusTracks;
+await test("公開キャッシュと単体版はパス順・ファイル名に依存せず5曲を復元し、欠落・上書き・未知のパックを拒む", () => {
+  const { originalBonus, singleBonus, blueBonus, driveBonus, prologueBonus } =
+    bonusTracks;
   const paths = [
     "assets/bonus-blue-short.encore",
     "assets/other.encore",
     "assets/bonus-id.encore",
     "assets/duet-id.encore",
+    "assets/opening-id.encore",
   ];
   const source = new Map(
     variants.map(
@@ -156,8 +167,13 @@ await test("公開キャッシュと単体版はパス順・ファイル名に�
   assert.equal(packed.get(paths[1]), singleBonus.archive);
   assert.equal(packed.get(paths[2]), blueBonus.archive);
   assert.equal(packed.get(paths[3]), driveBonus.archive);
+  assert.equal(packed.get(paths[4]), prologueBonus.archive);
   assert.throws(
-    () => bonusFiles(paths.slice(0, 3), read),
+    () =>
+      bonusFiles(
+        paths.filter((_, i) => i !== 3),
+        read,
+      ),
     /dual-drive\.encore/,
   );
   assert.throws(() => bonusFiles(paths.slice(1), read), /bonus\.encore/);

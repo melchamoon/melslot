@@ -12,6 +12,7 @@ import { currentLegend } from "./engine/legend.ts";
 import { gameZone } from "./engine/zone.ts";
 import { showWagakki } from "./wagakki.ts";
 import { showRushScenes } from "./encore-scenes.ts";
+import { showPrologue } from "./prologue-scenes.ts";
 const deck = $("backdrop");
 const cabinet = element("main");
 const lcd = element(".lcd");
@@ -90,7 +91,7 @@ function clear() {
 
 // Pause the existing pan under a movie or menu. Recreating the animation
 // on every reel stop would visibly jump back to its first frame.
-function frameStill(s: GameState, busy: boolean) {
+function frameStill(s: GameState, busy: boolean, prologue: boolean) {
   const enabled = !reduced.matches && s.moviesMode === "all";
   const zone = gameZone(s);
   const pause = busy || document.hidden || cabinet.hasAttribute("data-calm");
@@ -106,7 +107,8 @@ function frameStill(s: GameState, busy: boolean) {
   );
   // Both CZs pan the art and its accents together. The encore moves its
   // individual cuts and stories instead, and the bonus has its own camera.
-  const stage = zone === "at" || zone === "chance" || zone === "cz";
+  const stage =
+    (zone === "at" && !prologue) || zone === "chance" || zone === "cz";
   if (enabled && stage) {
     if (lcd.dataset.stagePan !== state) lcd.dataset.stagePan = state;
   } else delete lcd.dataset.stagePan;
@@ -115,7 +117,16 @@ function frameStill(s: GameState, busy: boolean) {
 export function stageFilm(s: GameState, busy: boolean) {
   lastState = s;
   covered = busy;
-  frameStill(s, busy);
+  const prologue = s.mode === "bonus" && s.bonusType === "opening";
+  frameStill(s, busy, prologue);
+  showPrologue(
+    prologue,
+    busy ||
+      !!s.scene ||
+      document.hidden ||
+      reduced.matches ||
+      s.moviesMode === "off",
+  );
   showRushScenes(s, busy || document.hidden, reduced.matches);
   showWagakki(s, busy || document.hidden || reduced.matches);
   const next = camera(s, busy || document.hidden);

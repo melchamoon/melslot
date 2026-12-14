@@ -4,7 +4,8 @@ import { asset } from "./files.ts";
 const bonusSongs = [
   "赤7シングル　" + bonusTracks.singleBonus.title,
   "青7　" + bonusTracks.blueBonus.title,
-  "赤7ダブル・プロローグ・DUAL BONUS　" + bonusTracks.originalBonus.title,
+  "赤7ダブル・DUAL BONUS　" + bonusTracks.originalBonus.title,
+  "プロローグBONUS　" + bonusTracks.prologueBonus.title,
 ];
 export const bonusCredit = bonusSongs.join("\n");
 export const soundCredit = "効果音：hitoshi by Senses Circuit";

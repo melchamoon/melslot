@@ -94,7 +94,8 @@ class MenuTests(TestCase):
         for text in [page, guide]:
             self.assertNotIn("melzon", text.lower())
             for credit in ("赤7シングル　明日を照らそう", "青7　空へ解き放て",
-                           "赤7ダブル・プロローグ・DUAL BONUS　最高のスリルを抱きしめて",
+                           "赤7ダブル・DUAL BONUS　最高のスリルを抱きしめて",
+                           "プロローグBONUS　終焉の薔薇",
                            "BGM：hitoshi by Senses Circuit　DUAL DRIVE　The BigFour"):
                 self.assertEqual(text.count(credit), 1)
             self.assertIn("効果音：hitoshi by Senses Circuit", text)

@@ -123,7 +123,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       mark(
         drive
           ? "DUAL DRIVE・連続上乗せ"
-          : `プロローグ・${bonusTracks.originalBonus.title}`,
+          : `プロローグ・${bonusTracks.prologueBonus.title}`,
         musicPlan(active).mode,
         lever,
       );

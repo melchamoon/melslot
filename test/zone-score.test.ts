@@ -53,13 +53,18 @@ await test("町と楽屋、夜の公園の遊技曲だけを8割にする。試�
   }
   assert.equal(loopGain("driveBonus", true), 0.39);
   assert.equal(loopGain("driveBonus", false), 0.39);
-  for (const song of ["originalBonus", "singleBonus", "blueBonus"] as const) {
+  for (const song of [
+    "originalBonus",
+    "prologueBonus",
+    "singleBonus",
+    "blueBonus",
+  ] as const) {
     assert.equal(loopGain(song, true), 0.69);
     assert.equal(loopGain(song, false), 0.69);
   }
 });
 
-await test("練習・セッション・STの選曲と表示保留を維持し、プロローグとDUAL BONUSは従来曲", () => {
+await test("練習・セッション・STの選曲と表示保留を維持し、プロローグとDUAL BONUSは各ボーナスの曲", () => {
   const s = initial();
   const next = () => musicPlan(s).mode;
   s.boost = 13;
@@ -73,7 +78,7 @@ await test("練習・セッション・STの選曲と表示保留を維持し、
   s.bonusType = "opening";
   assert.equal(next(), "session");
   delete s.scene;
-  assert.equal(next(), "originalBonus");
+  assert.equal(next(), "prologueBonus");
   s.mode = "rush";
   assert.equal(next(), "live");
   s.upper = true;
@@ -133,7 +138,7 @@ await test("公園での直撃は当落待ちの途中で復元しても曲を�
   assert.equal(musicPlan(held).mode, "park");
   assert(start(held, "bell"));
   delete held.scene;
-  assert.equal(musicPlan(held).mode, "originalBonus");
+  assert.equal(musicPlan(held).mode, "prologueBonus");
 });
 
 function finish(s: GameState) {
@@ -150,7 +155,7 @@ await test("直行ボーナスは確定画で該当する1曲だけ準備。前�
   t.after(clearBonusTrack);
   for (const [flag, expected, bpm, archive] of [
     ["legend", "driveBonus", 165, "dual-drive.encore"],
-    ["at", "originalBonus", 155, "bonus.encore"],
+    ["at", "prologueBonus", 145, "bonus-prologue.encore"],
   ] as const) {
     clearBonusTrack();
     requests.length = 0;

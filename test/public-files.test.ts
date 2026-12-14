@@ -49,6 +49,7 @@ await test("Finder の管理ファイルは両ビルド・キャッシュ・単�
     ["bonus-single.encore", "assets/bonus-single-uwxtzasp.encore"],
     ["bonus-blue.encore", "assets/bonus-blue-hjdgtypp.encore"],
     ["dual-drive.encore", "assets/dual-drive-abefijtu.encore"],
+    ["bonus-prologue.encore", "assets/prologue-song-ghbtdjhq.encore"],
   ] as const;
   const keep = [
     ".well-known/config.json",
