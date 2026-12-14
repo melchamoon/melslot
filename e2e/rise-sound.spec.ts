@@ -104,6 +104,7 @@ async function ready(page: Page) {
   }))
     expect(decoded).toHaveProperty(key, { rate: 44100, channels: 2, seconds });
 }
+const judged = ["session", "session", "session"] as const;
 async function sounds(page: Page, ...expected: Cue[]) {
   const { hits, silent } = await read(page);
   expect(silent).toBe(true);
@@ -239,25 +240,28 @@ for (const [kind, roll, landing] of [
         "data-step",
         "ready",
       );
-      await sounds(page, "jackpot", "rise");
+      // LIVE JUDGE stops strike with the session accent.
+      await sounds(page, "jackpot", "rise", ...judged);
       await page.evaluate((value) => {
         Math.random = () => value;
       }, roll);
       const { stops } = await read(page);
       const decision = await pull(page);
       const approach = kind === "blue" ? "mechanism" : "reveal";
-      const wind = (await sounds(page, "jackpot", "rise", approach))[2];
+      const wind = (
+        await sounds(page, "jackpot", "rise", ...judged, approach)
+      )[5];
       expect(wind).toMatchObject({ when: decision, offset: 0 });
       if (kind === "blue")
         expect(wind.level).toBeCloseTo(expectedGain("mechanism"), 5);
       await page.clock.runFor(landing - 1);
       expect((await read(page)).stops).toEqual(stops);
-      await sounds(page, "jackpot", "rise", approach);
+      await sounds(page, "jackpot", "rise", ...judged, approach);
       const away = kind === "double" ? 8000 : 0;
       if (away) {
         await visibility(page, true);
         await page.clock.fastForward(away);
-        await sounds(page, "jackpot", "rise", approach);
+        await sounds(page, "jackpot", "rise", ...judged, approach);
         expect((await read(page)).stops).toEqual(stops);
         await visibility(page, false);
       }
@@ -266,8 +270,14 @@ for (const [kind, roll, landing] of [
       await expect(frame).toHaveAttribute("data-seven", kind);
       const seated = [...stops, decision + landing + away];
       expect((await read(page)).stops).toEqual(seated);
-      const accents = ["jackpot", "rise", approach, "jackpotHit"] as const;
-      const landed = (await sounds(page, ...accents))[3];
+      const accents = [
+        "jackpot",
+        "rise",
+        ...judged,
+        approach,
+        "jackpotHit",
+      ] as const;
+      const landed = (await sounds(page, ...accents))[6];
       expect(landed).toMatchObject({
         when: decision + landing + away,
         stage: "seven",
@@ -315,17 +325,17 @@ test("演出オフ・動き軽減でもLIVE JUDGE開始で1度。停止前の再
   await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
   await expect(page.locator(".spinning")).toHaveCount(3);
   await finish(page);
-  await sounds(page);
+  await sounds(page, ...judged);
   const prior = (await read(page)).stops;
   const when = await pull(page);
   await expect(page.locator(".frame")).toHaveAttribute("data-seven", "bonus");
-  const [hit] = await sounds(page, "jackpotHit");
+  const [, , , hit] = await sounds(page, ...judged, "jackpotHit");
   expect(hit.when).toBe(when);
   expect(hit.level).toBeCloseTo(expectedGain("jackpotHit"), 5);
   expect((await read(page)).stops).toEqual([...prior, when]);
   await page.click("#menu");
   await page.click("#ok");
-  await sounds(page, "jackpotHit");
+  await sounds(page, ...judged, "jackpotHit");
 });
 
 for (const mute of ["sound", "fx"] as const) {
@@ -357,7 +367,7 @@ for (const mute of ["sound", "fx"] as const) {
         "data-step",
         "ready",
       );
-      await sounds(page, "jackpot");
+      await sounds(page, "jackpot", ...judged);
       await toggle(false);
       const { stops } = await read(page);
       await pull(page);
@@ -367,7 +377,7 @@ for (const mute of ["sound", "fx"] as const) {
       );
       await toggle(true);
       await page.clock.runFor(lightSpan);
-      await sounds(page, "jackpot");
+      await sounds(page, "jackpot", ...judged);
       expect((await read(page)).stops).toEqual(stops);
     },
   );

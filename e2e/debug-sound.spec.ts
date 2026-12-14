@@ -554,8 +554,9 @@ for (const route of ["scene", "manual", "auto"] as const) {
         await spin(page);
         await finish(page);
       }
+      // LIVE JUDGE stops strike with the session accent in place of reelStop.
       const events = async () =>
-        (await keys(page)).filter((k) => k !== "reelStop");
+        (await keys(page)).filter((k) => k !== "reelStop" && k !== "session");
       expect(await events()).toEqual([]);
       await page.keyboard.press("Space");
       expect(await events()).toEqual(["jackpot"]);
