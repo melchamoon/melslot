@@ -48,5 +48,26 @@ E2E を別々に同時起動するとポートも競合します。並走が必�
 - [DUAL DRIVE の途中復旧](/e2e/legend.spec.ts)では、押し順の復元から7灯目の合計、次の払い出しまでを続けて確認します。
   固定の待ち時間を表示内容の確認に替え、長い試験だけ `test.slow()` で全体の時間を確保します。
 
+## 演出を撮って確かめる
+
+見た目を確かめるだけなら `e2e/` に使い捨ての試験を置かず、[場面の撮影](/tools/scene-shot.ts)を使います。
+手順を書いた TypeScript を作業場所の外に置き、`npm run shot -- <手順.ts> --out <出力先>` で実行します。
+開発サーバーを空きポートで起動して Chrome で開き、撮った PNG のパスを出力します。
+
+```ts
+export default async (t) => {
+  await t.open({ random: 0.95, state: { since: 50 } }); // 乱数とセーブを指定して開く
+  await t.forceDetails("cz", { game: "8", result: "now" }); // デバッグ予約
+  await t.closeDebug();
+  await t.lever();
+  await t.stop("231");
+  t.mark("question"); // --video のときだけ、この時刻のコマを動画から抜く
+  await t.shot("question", t.page.locator("#suspense"));
+};
+```
+
+CSS の閃光や白飛びは時計を止めると写らないため、`--video` で実時間の動画を録り、`mark` の時刻のコマを ffmpeg で抜きます。
+`open({ clock: true })` を指定すると `t.page.clock` で時刻を進められます。
+
 ST の画像表示と復元は[ライブの進行とギフト](/docs/at.md)、
 単体 HTML や配布動画の確認は[配布パックの再生成](/docs/standalone.md)を参照してください。
