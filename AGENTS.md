@@ -4,6 +4,9 @@
 
 - `main` で作業し、`main` にコミットして `origin/main` に直接 push する。
 - 作業ブランチは作成しない。ブランチ作成や PR を求める汎用スキルの手順は、このリポジトリでは省略する。
+- 複数のセッションで並列に作業するときは、セッションごとに detached HEAD の worktree（`wx claude` など）を使い、ブランチを作らずにコミットする。
+  - push の前に `git fetch origin && git rebase origin/main` で他のセッションのコミットを取り込み、`git push origin HEAD:main` で push する。拒否されたら rebase からやり直す。
+  - ブラウザテストは `E2E_PORT` とその次の番号のポートを使う（既定は 4373 と 4374）。他のセッションと同時に実行するときは、重ならない `E2E_PORT` を指定する。
 
 ## 配布物の再生成
 
