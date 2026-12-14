@@ -123,7 +123,9 @@ function createSequence(lead: Instrument, encore: boolean) {
     for (let offset = 0; offset < shots.length; offset++) {
       const first = (preferred + offset) % shots.length;
       if (shots[first].ready) return display(first);
-      if (!shots[first].failed && !slow) return;
+      // A timed sequence can catch up on its next cut. A still is tied to
+      // the saved game, so only a failed decode can replace its first shot.
+      if (!shots[first].failed && (!slow || (still && offset === 0))) return;
     }
   }
   const deadline = window.setTimeout(() => {

@@ -209,7 +209,44 @@ test("動き軽減の4G目で旧2Gのストーリーに入っても、残りGが
   await expect(stage).toHaveAttribute("data-shot", "rush-drum");
   await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
   for (const key of "123") await page.keyboard.press(key);
-  await page.reload();
+  await expect(page.locator("#games")).toHaveText("81");
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("melslot.v1")!).s,
+    ),
+  ).toMatchObject({
+    games: 81,
+    left: 47,
+    spin: null,
+    hold: { total: 2, left: 1 },
+  });
+
+  // On reload only the previous shot is ready at the usual 900 ms
+  // deadline. A static camera must not commit to it for three games.
+  const now = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const solo = /rush-drum[.]jpg$/;
+  const request = page.waitForRequest(solo);
+  await page.route(/rush-(?:drum|band)[.]jpg$/, async (route) => {
+    await pending;
+    await route.continue();
+  });
+  try {
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await request;
+    await expect(stage).toHaveAttribute("data-state", "still");
+    await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
+    await page.clock.fastForward(1000);
+    await expect(stage.locator("img")).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await page.waitForLoadState();
   await expect(stage).toHaveAttribute("data-shot", "rush-drum");
   await expect(page.locator("#stStory[data-step='1']")).toBeVisible();
 });
