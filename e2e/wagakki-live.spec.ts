@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { forceDetails, forceNext } from "./debug.ts";
+import { passEntryTitle } from "./entry-title.ts";
 import { test, expect } from "./fixtures.ts";
 
 test.use({ viewport: { width: 320, height: 650 } });
@@ -260,6 +261,9 @@ for (const [phase, upper, left] of [
 test("前半STの途中に戻るレバーでも開演。結果欄と見出しはライブRUSH", async ({
   page,
 }) => {
+  const epoch = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60000);
   const state = {
     ...initial(),
     mode: "bonus",
@@ -293,6 +297,7 @@ test("前半STの途中に戻るレバーでも開演。結果欄と見出しは
     message: "ライブRUSH！",
   });
   await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
+  await forceNext(page, "replay");
   await lever(page);
   const entry = await page.locator("#lowerPanel").evaluate((panel) => {
     if (!(panel instanceof HTMLButtonElement)) throw Error("Lower panel");
@@ -301,13 +306,19 @@ test("前半STの途中に戻るレバーでも開演。結果欄と見出しは
     return { phase: card?.dataset.phase, title: card?.textContent };
   });
   expect(entry).toEqual({ phase: "main", title: "ライブRUSH！" });
+  const title = page.locator("#encoreStart > strong");
+  const subtitle = page.locator(".lyric");
+  await expect(title).toHaveCSS("flex-direction", "column");
+  await expect(title).toHaveCSS("left", "0px");
+  await expect(subtitle).toBeHidden();
   await expect(page.locator(".filmTitle:not([hidden])")).toHaveCount(0);
   // The reels wait for the card and ignore stops until it ends.
   await expect(page.locator(".spinning")).toHaveCount(0);
   await halt(page);
   await expect(page.locator(".spinning")).toHaveCount(0);
+  await passEntryTitle(page);
   await expect(page.locator("#encoreStart")).toHaveCount(0);
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(subtitle).toBeVisible();
   await halt(page);
   await expect(page.locator("#count")).toHaveText("残り 29 G");
   await expect(page.locator("html")).toHaveAttribute("data-cuts", "1");

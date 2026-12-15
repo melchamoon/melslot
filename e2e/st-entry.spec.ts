@@ -93,11 +93,19 @@ for (const [phase, role, part, draw, level] of [
       if (phase === "main") await expect(page.locator("#gifts")).toBeHidden();
       await forceNext(page, role);
       await pull(page);
+      if (phase === "intro") {
+        const title = page.locator("#encoreStart > strong");
+        await expect(title).toHaveText("ライブRUSH！");
+        await expect(title).toHaveCSS("flex-direction", "column");
+        await expect(title).toHaveCSS("left", "0px");
+        await expect(page.locator(".lyric")).toBeHidden();
+      }
       await passEntryTitle(page);
       const medal = page.locator("#stStory[data-step=v] .st-v");
       const lamp = page.locator('#skills [data-part="' + part + '"]');
       await expect(lamp).toBeVisible();
       await expect(lamp).toHaveAttribute("data-level", String(level));
+      await expect(page.locator(".lyric")).toBeVisible();
       await expect(page.locator(".lyric")).toHaveCSS(
         "color",
         level === 2 ? "rgb(146, 21, 49)" : "rgb(20, 36, 63)",

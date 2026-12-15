@@ -42,7 +42,7 @@
       center / 100% 86% no-repeat;
   transform: skewX(-7deg);
 }
-.lcd:has(.lyric:not(:empty)) #encoreStart strong {
+.lcd:has(.lyric:not(:empty)) #encoreStart[data-phase="st"] strong {
   top: 7.75cqw;
 }
 #encoreStart[data-tier="upper"] strong {

@@ -144,7 +144,7 @@
 
 /* Move the title beside the vocalist while a line occupies the lower third.
    The first close-up of the encore drummer is on the left. */
-.lcd:has(.lyric:not(:empty)) #encoreStart:is([data-tier]) strong {
+.lcd:has(.lyric:not(:empty)) #encoreStart[data-phase="st"][data-tier] strong {
   inset: 14cqw auto auto 1%;
   width: 51%;
   font-size: 4.7cqw;
@@ -156,7 +156,10 @@
   strong {
   left: 48%;
 }
-.lcd:has(.lyric:not(:empty)) .concert-overture svg {
+.lcd:has(.lyric:not(:empty))
+  #encoreStart[data-phase="st"]
+  .concert-overture
+  svg {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
