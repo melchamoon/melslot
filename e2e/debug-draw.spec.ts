@@ -38,6 +38,32 @@ test("候補変更だけでは予約せず、解除・復元・1Gだけの中段
   });
   expect((await read(page)).debug?.force).toBe("");
 });
+test("詳細欄は予約を消化しても残り、同じ条件や一部を変えた条件で再予約できる", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect(page.locator("#debugPanel")).toBeVisible();
+  await forceDetails(page, "boost", { boost: "18" });
+  const boost = page.locator("#draw-boost");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#queued")).toBeEmpty();
+  await expect(page.locator("#debugQueue")).toHaveText("通常抽選");
+  await expect(page.locator("#useDetails")).toBeChecked();
+  await expect(boost).toBeVisible();
+  await expect(boost).toHaveValue("18");
+  for (const key of "123") await page.keyboard.press(key);
+  await expect(page.locator("#games")).toHaveText("1");
+  expect((await read(page)).debug?.details).toBeUndefined();
+
+  await page.click("#queueFlag");
+  expect((await read(page)).debug?.details?.boost).toBe("18");
+  await play(page);
+  await expect(page.locator("#queued")).toBeEmpty();
+  await expect(boost).toHaveValue("18");
+  await boost.fill("17");
+  await page.click("#queueFlag");
+  expect((await read(page)).debug?.details?.boost).toBe("17");
+});
 test("通常時に押し順ベルを1G予約し、再読込後も押し順で払い出す", async ({
   page,
 }) => {

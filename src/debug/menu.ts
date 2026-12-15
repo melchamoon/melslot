@@ -78,6 +78,7 @@ export function setupDebug(host: Cabinet) {
     delete preferences.judge;
     Object.assign(preferences, next ?? debugPreferences());
     if (!host.state().spin?.forced) delete preferences.inFlight;
+    displayDraw(host.state(), true);
   }
   function commit() {
     host.save();

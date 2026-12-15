@@ -268,16 +268,19 @@ export function setupDraw(
   $("cancelFlag").onclick = () => {
     prefs.force = "";
     delete prefs.details;
+    choose();
     commit();
   };
   let last: string | undefined;
-  return (s: GameState) => {
+  return (s: GameState, restore = false) => {
     displayScenes(s);
     const { force, details } = prefs;
     const state = JSON.stringify([force, details]);
-    if (state === last) return;
+    if (state === last && !restore) return;
     last = state;
-    choose(categoryOf(force), force, details);
+    // Keep the detailed draft available when play consumes the reservation.
+    if (restore || force || !advanced.checked)
+      choose(categoryOf(force), force, details);
     const title = force ? flagLabel(force) : "通常抽選";
     $("queued").textContent = force ? "次回　" + title : "";
     $("debugQueue").textContent = title;
