@@ -243,7 +243,7 @@ test("結果と貸出を短くフェードし、動き抑制では省略する",
     });
     await page.evaluate(() => {
       const save = JSON.parse(localStorage.getItem("melslot.v2")!);
-      // Old saves already disclosed the result and have no pending verdict.
+      // Old saves can have a retry flag without a pending verdict.
       delete save.s.verdict;
       Object.assign(save.s, {
         coins: 2,
@@ -260,7 +260,6 @@ test("結果と貸出を短くフェードし、動き抑制では省略する",
     const smooth = mode === "all";
     await expect(page.locator("#borrow")).toBeVisible();
     expect(await animation("#panel")).toBe(smooth ? "creditIn" : "none");
-    expect(await animation("#recap")).toBe(smooth ? "recapIn" : "none");
     if (smooth)
       await page.screenshot({
         animations: "disabled",
@@ -271,6 +270,8 @@ test("結果と貸出を短くフェードし、動き抑制では省略する",
     await expect(page.locator("#pay")).toHaveText("0");
     await expect(page.locator("#panel")).toBeHidden();
     expect(await animation("main")).toBe(smooth ? "creditReturn" : "none");
+    await page.tap("#lowerPanel");
+    expect(await animation("#recap")).toBe(smooth ? "recapIn" : "none");
     await expect(page.locator("#tourValue")).toHaveText("セッション失敗");
     await expect(page.locator("#tourName")).toHaveText("SESSION RESULT");
     await expect(page.locator("#tourLine")).toHaveText(

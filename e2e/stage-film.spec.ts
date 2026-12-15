@@ -30,7 +30,7 @@ test("3Dループはボーナス専用。メニュー・2倍オート・軽量�
   await expect(bg).toHaveCount(0);
   for (const key of "123") {
     await page.keyboard.press(key);
-    await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+    await expect(page.locator("#awardArt")).toBeHidden();
     await expect(bg).toHaveCount(0);
   }
   // Continue from the decided seven. Its first paid lever opens the stage.
@@ -165,7 +165,7 @@ for (const [flag, name, zone, music, art] of [
         );
         for (const key of "123") {
           await page.keyboard.press(key);
-          await expect(winning).toBeVisible();
+          await expect(winning).toBeHidden();
         }
         await forceNext(page, flag === "top" ? "bell" : "miss");
         await page.click("#lowerPanel");

@@ -197,7 +197,7 @@ export async function expectBank(page: Page) {
 }
 
 // The natural middle cherry has paid out. The award itself is disclosed on
-// the next lever. The film and the siren belong to DUAL DRIVE itself.
+// MAX BET. The film and the siren belong to DUAL DRIVE itself.
 export async function expectOfflineAward(page: Page) {
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator("#hits")).toHaveText("0");
@@ -205,14 +205,16 @@ export async function expectOfflineAward(page: Page) {
   await page.reload();
   await expect(page.locator("#suspense")).toBeVisible();
   await page.click("#lowerPanel");
+  const award = page.locator("#awardArt");
+  await expect(award).toHaveAttribute("data-kind", "legend");
+  await expect(award).toHaveAttribute("data-confirmed", "");
+  await expect(award.locator("video")).toHaveCount(0);
+  await page.click("#lowerPanel");
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
   const counts = () => page.evaluate(() => window.cabinetAudio);
   await expect.poll(async () => (await counts()).jackpots).toBe(1);
-  const award = page.locator("#awardArt");
-  await expect(award).toHaveAttribute("data-kind", "legend");
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(award).toHaveAttribute("data-confirmed", "");
-  await expect(award.locator("video")).toHaveCount(0);
+  await expect(award).toBeHidden();
   const sirens = async () =>
     (await playLog(page)).filter((hit) => hit.key === "sirenHigh");
   expect(await sirens()).toEqual([]);

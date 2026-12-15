@@ -58,16 +58,19 @@ export function cabinetReadout(
           " G"
       : "残り " + view.left + (view.mode === "bonus" ? " 枚" : " G");
   const step = s.judge?.step;
+  const confirmed =
+    s.resultBet && !s.bonusResult ? s.verdict?.kind : s.bonusNotice?.kind;
   if (step === "live" || step === "ready" || (step === "seven" && turning)) {
     $("stage").textContent = "LIVE JUDGE";
     $("count").textContent = "";
-  } else if (
-    s.bonusNotice?.kind === "judge" ||
-    s.bonusNotice?.kind === "legend"
-  ) {
+  } else if (confirmed === "judge" || confirmed === "legend") {
     $("stage").textContent = "ボーナス";
     $("count").textContent = "";
-  } else if ((step === "seven" && !s.left) || s.amount) {
+  } else if (
+    (step === "seven" && !s.left) ||
+    s.amount ||
+    (s.amountResult && !s.resultBet)
+  ) {
     $("count").textContent = "枚数決定";
   }
 }

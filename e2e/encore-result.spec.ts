@@ -27,7 +27,10 @@ const tours = [
     camera: "dawn",
   },
 ];
-function lastReel({ tier, chain, paid }: (typeof tours)[number]) {
+function lastReel(
+  { tier, chain, paid }: (typeof tours)[number],
+  role: "miss" | "replay" = "miss",
+) {
   const s = initial();
   Object.assign(s, {
     games: 100,
@@ -35,7 +38,7 @@ function lastReel({ tier, chain, paid }: (typeof tours)[number]) {
     best: 120,
     at: 3,
     mode: "rush",
-    phase: "st",
+    phase: role === "replay" ? "intro" : "st",
     left: 1,
     upper: tier === 2,
     chain,
@@ -45,7 +48,7 @@ function lastReel({ tier, chain, paid }: (typeof tours)[number]) {
   s.totalIn += 270;
   s.best = Math.max(s.best, paid);
   s.totalOut = s.earned = paid;
-  expect(start(s, "miss", () => 0.98)).toBe(true);
+  expect(start(s, role, () => 0.98)).toBe(true);
   stop(s, 2);
   stop(s, 0);
   return s;
@@ -118,6 +121,9 @@ for (const tour of tours) {
       const result = page.locator("#recap");
       await expect(result).toBeHidden();
       await page.keyboard.press("2");
+      await expect(result).toBeHidden();
+      await page.click("#lowerPanel");
+      await expect(page.locator(".spinning")).toHaveCount(0);
       await expect(result).toHaveAttribute("data-tier", String(tour.tier));
       await expect(result).toHaveAttribute("data-arrival", "");
       await expect(page.locator("#bonusResult")).toBeHidden();
@@ -207,6 +213,7 @@ test("終演の成績は液晶のタップ・メニュー・BET・再読込で�
   const state = lastReel(tours[1]);
   await load(page, state);
   await page.keyboard.press("2");
+  await page.keyboard.press("b");
   const card = page.locator("#recap");
   const checkResult = async () => {
     await expect(card.locator("button, [role=button], [tabindex]")).toHaveCount(
@@ -257,6 +264,7 @@ test("動き軽減時は一枚絵と獲得枚数を静止表示し、旧記録�
   const s = lastReel(tours[2]);
   await load(page, s);
   await page.keyboard.press("2");
+  await page.click("#lowerPanel");
   await expect(page.locator("#tourStill img[data-ready]")).toBeVisible();
   await expect(page.locator("#recap button")).toHaveCount(0);
   await expect(page.locator("#tourValue")).toHaveText("1,940 枚");
@@ -303,6 +311,7 @@ test("終幕の一枚が遅れても金額は見え、次ゲームで画像が�
     await load(page, lastReel(tours[0]));
     await asked;
     await page.keyboard.press("2");
+    await page.click("#lowerPanel");
     await expect(page.locator("#tourValue")).toHaveText("105 枚");
     await expect(page.locator("#tourValue")).toBeVisible();
     await expect(page.locator("#tourStill img[data-ready]")).toHaveCount(0);
@@ -314,4 +323,37 @@ test("終幕の一枚が遅れても金額は見え、次ゲームで画像が�
   await page.waitForLoadState();
   await expect(page.locator("#tourStill img")).toHaveCount(0);
   await expect(page.locator("#recap")).toBeHidden();
+});
+
+test("リプレイで終演したときは無料でリザルトを表示し、次のタップで回る", async ({
+  page,
+}) => {
+  await load(page, lastReel(tours[0], "replay"));
+  await page.keyboard.press("2");
+  const { coins, games, totalIn } = await saved(page);
+  const control = page.locator("#lowerPanel");
+  await expect(control).toHaveAttribute("data-action", "bet");
+  await control.click();
+  await expect(page.locator("#recap")).toBeVisible();
+  expect(await saved(page)).toMatchObject({
+    coins,
+    games,
+    totalIn,
+    bet: false,
+    replay: true,
+    spin: null,
+  });
+  await page.reload();
+  await expect(page.locator("#recap")).toBeVisible();
+  await expect(control).toHaveAttribute("data-action", "replay");
+  await control.click();
+  await expect(page.locator("#recap")).toBeHidden();
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  expect(await saved(page)).toMatchObject({
+    coins,
+    games,
+    totalIn,
+    bet: false,
+    replay: false,
+  });
 });

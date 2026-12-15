@@ -1,4 +1,4 @@
-import { acceptAward } from "./award-controls.ts";
+import { finishReveal, showAward } from "./award-controls.ts";
 import { trackNames } from "../src/tracks.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect, createSave } from "./fixtures.ts";
@@ -34,7 +34,7 @@ test("ATの成功絵の後は当選動画を無音で重ね、第1停止を受�
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator(".lcd > video")).toBeHidden();
   await expect(page.locator(".light-guide")).toHaveCount(0);
-  await acceptAward(page);
+  await showAward(page);
   const art = page.locator("#awardArt");
   const film = art.locator("video");
   await expect(art).toHaveAttribute("data-award-clip", "live");
@@ -43,12 +43,14 @@ test("ATの成功絵の後は当選動画を無音で重ね、第1停止を受�
   await expect(film).toHaveClass(/ready/);
   await expect(film).toHaveJSProperty("muted", true);
   await expect(page.locator(".lcd > video")).toBeHidden();
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  await page.keyboard.press("2");
-  await expect(page.locator(".spinning")).toHaveCount(2);
   await expect(art).toBeVisible();
   await expect(art.locator("span")).toHaveText("ボーナス確定");
   await expect(art).toHaveAttribute("data-confirmed", "");
+  await page.click("#lowerPanel");
+  await finishReveal(page);
+  await page.keyboard.press("2");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(art).toBeHidden();
 });
 test("音量とミュートを復元し11曲すべてデコードできる", async ({ page }) => {
   await page.goto("/");
@@ -86,15 +88,18 @@ test("プロローグの確定画はナビなしで払い出し、次のゲー�
   await page.click("#lowerPanel");
   for (const key of ["3", "1", "2"]) await page.keyboard.press(key);
   await forceNext(page, "bell");
-  await acceptAward(page, "paused");
+  await showAward(page);
+  await expect(page.locator('#awardArt[data-kind="opening"]')).toBeVisible();
+  await page.click("#lowerPanel");
+  await finishReveal(page, "paused");
   const order = page.locator("#bonusOrder");
   const buttons = page.locator(".stops button[data-nav]");
-  await expect(page.locator('#awardArt[data-kind="opening"]')).toBeVisible();
+  await expect(page.locator("#awardArt")).toBeHidden();
   await expect(order).toBeHidden();
   await expect(buttons).toHaveCount(0);
   await page.keyboard.press("3");
   await page.reload();
-  await expect(page.locator('#awardArt[data-kind="opening"]')).toBeVisible();
+  await expect(page.locator("#awardArt")).toBeHidden();
   await expect(order).toBeHidden();
   await expect(buttons).toHaveCount(0);
   for (const key of "21") await page.keyboard.press(key);
@@ -184,10 +189,12 @@ test("楽曲チャレンジを再開してCZに突入", async ({ page }) => {
   }
   await expect(movie).toBeHidden();
   await expect(page.locator("#stage")).not.toContainText("セッション");
-  await acceptAward(page);
-  await expect(page.locator("#stage")).toContainText("セッション");
+  await showAward(page);
   await expect(page.locator("#awardArt")).toHaveAttribute(
     "data-award-clip",
     "session",
   );
+  await page.click("#lowerPanel");
+  await finishReveal(page);
+  await expect(page.locator("#stage")).toContainText("セッション");
 });

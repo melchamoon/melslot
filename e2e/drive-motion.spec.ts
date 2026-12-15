@@ -201,6 +201,7 @@ test("7灯目の加算と合計を分け、次レバーでDUAL BONUSへ。目標
   await stopAll(page);
   const score = page.locator("#driveScore");
   await expect(page.locator("#segments .clear")).toHaveCount(7);
+  await page.keyboard.press("b");
   await expect(score.locator(".drive-closing")).toHaveText("＋1000枚");
   await expect(score.locator(".drive-tag")).toHaveText("合計");
   await expect(score.locator(".drive-figure")).toHaveText("1,300");
@@ -239,6 +240,7 @@ test("5桁の合計と残り枚数も、7灯と右端の間に収まる", async 
   expect(start(s, "miss", () => 0.999)).toBe(true);
   await load(page, s);
   await stopAll(page);
+  await page.keyboard.press("b");
   await expect(page.locator(".drive-figure")).toHaveText("10,300");
   await fits(page);
   await forceNext(page, "strong");
@@ -339,6 +341,7 @@ test("DUAL DRIVEの7灯目からDUAL BONUSに入り、停止・次ゲーム・�
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#backdrop video")).toHaveCount(0);
 
+  await page.keyboard.press("b");
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
   await expectMovingDuet(page);

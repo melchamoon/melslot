@@ -104,7 +104,7 @@ await test("加算額が色と演出の長さを決め、延長は枚数の大�
   }
 });
 
-await test("最後の加算から7灯・合計を表示し、BET、再描画、転送後も同額。次のレバーから目標枚数を表示", () => {
+await test("最後の加算で7灯、MAX BETで合計を表示。再描画と転送後も同額で、レバーから目標枚数を表示", () => {
   const s = entry();
   for (let i = 0; i < 5; i++) {
     lever(s, "miss", 0);
@@ -113,7 +113,7 @@ await test("最後の加算から7灯・合計を表示し、BET、再描画、�
   lever(s, "miss", 0.999);
   const rolling = driveStep(s);
   const closed = land(s)!;
-  assert.equal(closed.phase, "finish");
+  assert.equal(closed.phase, "drive");
   assert.equal(closed.lamps, 7);
   assert.equal(closed.gain, 1000);
   assert.equal(closed.total, 1300);
@@ -121,10 +121,12 @@ await test("最後の加算から7灯・合計を表示し、BET、再描画、�
   const settled = driveStep(displayedScene(s));
   assert.equal(driveAction(rolling, settled), "hit");
   assert(maxBet(s));
-  assert.deepEqual(driveFrame(displayedScene(s)), closed);
+  const result = driveFrame(displayedScene(s))!;
+  assert.equal(result.phase, "finish");
+  assert.equal(result.total, closed.total);
   assert.equal(driveAction(settled, driveStep(displayedScene(s))), undefined);
   const t = load(s);
-  assert.deepEqual(driveFrame(displayedScene(t)), closed);
+  assert.deepEqual(driveFrame(displayedScene(t)), result);
   assert.equal(driveAction(rolling, driveStep(displayedScene(t))), undefined);
   lever(t, "strong", 0.85);
   assert.equal(driveFrame(t)!.phase, "payout");

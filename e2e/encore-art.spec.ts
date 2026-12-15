@@ -233,6 +233,7 @@ test("ST背景の読み込み中でも最終ゲームを停止でき、退出後
     );
     await page.keyboard.press("Space");
     await finish(page);
+    await page.keyboard.press("b");
     await expect(page.locator("#recap")).toBeVisible();
     await page.keyboard.press("Space");
     await expect(page.locator("main")).toHaveAttribute("data-zone", "normal");

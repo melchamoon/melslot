@@ -252,12 +252,12 @@ test("「失敗 → 次のレバーで復活」は役を指定せず次のレバ
   await page.click("#lowerPanel");
   const card = page.locator("#failure");
   await expect(card.locator("b")).toHaveText("チャレンジ失敗");
+  await expect(card.locator("strong")).toHaveText("返しが一拍遅れた…");
+  await page.click("#lowerPanel");
   await stop(page, "12");
-  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
+  await expect(card).toHaveCount(0);
   expect((await read(page)).s.rematch).toMatchObject({ overturn: true });
   await stop(page, "3");
-  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
-  await expect(card.locator("strong")).toHaveText("返しが一拍遅れた…");
   await expect(page.locator("#awardArt")).toBeHidden();
   expect((await read(page)).s.judge?.step).toBe("win");
   await page.click("#lowerPanel");

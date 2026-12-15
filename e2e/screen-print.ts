@@ -35,7 +35,12 @@ export function screenPrint(page: Page) {
       // Where a reel stops depends on the moment of the key press. Its
       // payline marks are still compared.
       const reel = !!el.closest(".reel");
+      const cabinetControl = el.id === "lowerPanel" || el.id === "lever";
       const attrs = Array.from(el.attributes)
+        .filter(
+          (a) =>
+            !cabinetControl || !["data-action", "aria-label"].includes(a.name),
+        )
         .filter(
           (a) =>
             !reel || !["data-id", "data-symbol", "src", "alt"].includes(a.name),

@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test";
-import { test, expect } from "./fixtures.ts";
+import { test, expect, pullLever } from "./fixtures.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { checkSong, listen, mix, played, verifyLoop } from "./music-loop.ts";
 
 async function turn(page: Page, flag?: string) {
   if (flag) await forceNext(page, flag);
-  await page.click("#lowerPanel");
+  await pullLever(page);
   await expect(page.locator(".spinning")).toHaveCount(3);
   for (const key of "123") await page.keyboard.press(key);
 }
@@ -89,7 +89,7 @@ test("プロローグからSTを経て赤7シングルへ。区間ごとの曲�
   await turn(page);
   await turn(page, "miss");
   await forceNext(page, "bell");
-  await page.click("#lowerPanel");
+  await pullLever(page);
   await checkSong(page, "prologueBonus");
   await expect(page.locator(".spinning")).toHaveCount(3);
   for (const key of "123") await page.keyboard.press(key);
@@ -172,7 +172,7 @@ test("DUAL DRIVEの確定中は先読みだけ。7灯目の合計まで専用曲
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   expect(await played(page)).toEqual(heard);
   await forceNext(page, "bell");
-  await page.click("#lowerPanel");
+  await pullLever(page);
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
   await checkSong(page, "originalBonus");
   const payout = await played(page);
@@ -204,7 +204,7 @@ test("DUAL DRIVE途中の再読込は専用曲を一度だけ復帰、合計画�
   await page.reload();
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await forceNext(page, "common");
-  await page.click("#lowerPanel");
+  await pullLever(page);
   await checkSong(page, "originalBonus");
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
   // A decoder left over from the total screen must not replace the payout.

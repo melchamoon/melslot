@@ -162,8 +162,9 @@ test("確定中に1Gで終了した場合はリザルト後に開始表示を出
   page,
 }) => {
   await resume(page, announced("bonus", true));
-  await expect(page.locator("#bonusResult")).toBeVisible();
+  await expect(page.locator("#bonusResult")).toBeHidden();
   await page.keyboard.press("b");
+  await expect(page.locator("#bonusResult")).toBeVisible();
   await press(page);
   await expect(page.locator("#bonusResult")).toBeHidden();
   await expect(page.locator(startCard)).toHaveCount(0);

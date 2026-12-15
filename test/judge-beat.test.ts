@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initial, start, stop } from "../src/engine/game.ts";
+import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { blueBeat, judgeBeat, judgeLamp } from "../src/judge-beat.ts";
@@ -101,6 +101,7 @@ await test("旧保存の青7では公開済みの加算と停止ランプを引�
     s.amount.value = turn * 100 + hits[0];
     for (const [index, n] of hits.entries()) {
       if (index) assert(stop(s, order[index - 1]));
+      if (s.amountResult) assert(maxBet(s));
       const frame = view(s);
       assert.equal(frame?.value, turn * 100 + [5, 25, 50, 100][index]);
       assert.deepEqual(blueBeat(frame), {

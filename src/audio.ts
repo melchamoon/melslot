@@ -95,7 +95,7 @@ function connectChannels(context: AudioContext) {
   fx.gain.value = levels.fx / 100;
   fx.connect(master);
 }
-export function beginBonusFanfare(fresh: boolean, type: Fanfare) {
+function beginBonusFanfare(fresh: boolean, type: Fanfare) {
   opening.cancel();
   if (fanfare === type) {
     // Updating the same card preserves its jingle. Replacing a save or
@@ -121,16 +121,19 @@ export function beginBonusFanfare(fresh: boolean, type: Fanfare) {
     fx.disconnect();
     connectChannels(ctx);
   }
-  if (play && type === "result") {
-    playCue("reelStop", fx);
-    playCue("result", fx);
-  } else if (play) playCue("jackpot", fx);
+  if (play) playCue(type === "result" ? "result" : "jackpot", fx);
 }
 export function endBonusFanfare(fresh = true) {
   if (!fresh) opening.cancel();
   if (!fresh || fanfare === "result") silenceSamples();
   else if (fanfare === "notice") stopSample("jackpot", 0.09);
   fanfare = null;
+}
+// Restoring a MAX BET result or a bonus announcement keeps it silent.
+export function bonusSound(s: GameState, fresh: boolean) {
+  if (s.bonusResult && s.resultBet) beginBonusFanfare(fresh, "result");
+  else if (s.bonusNotice) beginBonusFanfare(fresh, "notice");
+  else endBonusFanfare(fresh);
 }
 const opening = stOpening((game) => {
   // A finale can temporarily own the score. Its completion resyncs the game.

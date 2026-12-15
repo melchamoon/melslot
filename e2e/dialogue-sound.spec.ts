@@ -187,6 +187,7 @@ test("押し順ナビと演出結果は無音。続けて話者を切り替え�
   await forceNext(page, "common");
   await page.click("#lowerPanel");
   await expect(page.locator("#awardArt")).toContainText("プロローグBONUS");
+  await page.click("#lowerPanel");
   for (const key of "132") await page.keyboard.press(key);
   await forceNext(page, "bell");
   await page.click("#lowerPanel");

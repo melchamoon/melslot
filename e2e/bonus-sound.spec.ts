@@ -162,7 +162,7 @@ async function bellOrder(page: Page): Promise<number[]> {
   );
   return order ?? [0, 1, 2];
 }
-// The LIVE JUDGE win, then the lever that opens its confirmed card.
+// MAX BET opens the confirmed card. The next lever starts the award game.
 async function draw(page: Page, next = "bell") {
   await forceNext(page, "judge");
   await page.click("#lowerPanel");
@@ -172,6 +172,8 @@ async function draw(page: Page, next = "bell") {
   await forceNext(page, next);
   await page.click("#lowerPanel");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await page.click("#lowerPanel");
+  await expect(page.locator("#awardArt")).toBeHidden();
 }
 // The last paid game of a seven won during the prologue, which returns to a
 // full 50G set. The next lever is drawn as `next`.
@@ -208,8 +210,10 @@ async function jingle(page: Page, kind: "jackpot" | "result") {
   const snapshot = await read(page);
   expect(snapshot.muted).toBe(true);
   expect(snapshot.starts).not.toContain("retired");
-  expect(snapshot.starts.at(-1)).toBe(kind);
-  expect((await playLog(page)).at(-1)?.key).toBe(kind);
+  expect(snapshot.starts.filter((type) => type === kind)).toHaveLength(1);
+  expect((await playLog(page)).filter(({ key }) => key === kind)).toHaveLength(
+    1,
+  );
   return snapshot.starts;
 }
 async function quiet(page: Page, starts: string[]) {
@@ -325,15 +329,16 @@ async function startSet(page: Page) {
   expect((await read(page)).liveStarts).toBe(0);
   await page.clock.runFor(1);
 }
-test("最終払い出しは終了の#22で置き換え、鳴り終わっても設定や復元で再開しない", async ({
+test("終了のMAX BETで#22を再生し、鳴り終わっても設定や復元で再開しない", async ({
   page,
 }) => {
   await ending(page);
   for (const index of await bellOrder(page))
     await page.keyboard.press(String(index + 1));
-  const started = await jingle(page, "result");
   await expect(page.locator("#pay")).toHaveText("15");
   await expectChimes(page);
+  await page.click("#lowerPanel");
+  const started = await jingle(page, "result");
   expect((await read(page)).reelStops).toBe(3);
   expect(
     started.filter((type) => type === "jackpot" || type === "result"),
@@ -349,7 +354,7 @@ test("最終払い出しは終了の#22で置き換え、鳴り終わっても�
   await startSet(page);
   await expect.poll(async () => (await read(page)).starts).toContain("bgm");
 });
-test("効果音ゼロで大当り音を中断。確定画面の再読込後は新たな停止音だけ鳴る", async ({
+test("効果音ゼロで大当り音を中断。回転中の再読込後は新たな停止音だけ鳴る", async ({
   page,
 }) => {
   // A miss isolates the stop samples from regular payout notes.
@@ -380,6 +385,7 @@ test("終了ジングルの途中で有効なレバーを引くと残響を切�
 }) => {
   await ending(page);
   await stops(page);
+  await page.click("#lowerPanel");
   await jingle(page, "result");
   await startSet(page);
   await expect.poll(async () => (await read(page)).active).toEqual([]);
@@ -406,8 +412,10 @@ for (const mode of ["ミュート", "効果音ゼロ"]) {
         await enter(page, enter === draw ? "miss" : "bell");
         const starts = (await read(page)).starts;
         await stops(page);
-        if (enter === ending)
+        if (enter === ending) {
+          await page.click("#lowerPanel");
           await expect(page.locator("#bonusResult")).toBeVisible();
+        }
         expect((await read(page)).reelStops).toBe(0);
         await silence(false);
         if (enter === ending) await quiet(page, starts);
@@ -427,7 +435,7 @@ for (const mode of ["ミュート", "効果音ゼロ"]) {
   );
 }
 
-test("同じ確定画面を別タブの保存で置き換えたら、先の大当り音を終了して無音で復元", async ({
+test("当選後の同じ回転を別タブの保存で置き換えたら、大当り音を終了して無音で復元", async ({
   page,
 }) => {
   await draw(page);
@@ -437,7 +445,8 @@ test("同じ確定画面を別タブの保存で置き換えたら、先の大�
   );
   await quiet(page, started);
   expect((await read(page)).ended.at(-1)).toBeLessThan(4.3);
-  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await expect(page.locator("#awardArt")).toBeHidden();
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await stops(page);
   await onlyEffects(page, started);
 });
@@ -469,6 +478,7 @@ test("終了画面はBGMゼロではAT曲を準備せず、音量を戻すと次
   await page.fill("#music", "0");
   await page.click("#ok");
   await stops(page);
+  await page.click("#lowerPanel");
   const started = await jingle(page, "result");
   await quiet(page, started);
   expect((await read(page)).prepared).toBe(0);
@@ -487,6 +497,7 @@ test("連続当選の保留中は次のATを先読みせず、レバーまでは
 }) => {
   await ending(page, "judge");
   await stops(page);
+  await page.click("#lowerPanel");
   await expect(page.locator("#bonusResult")).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
   const started = await jingle(page, "result");
   await quiet(page, started);

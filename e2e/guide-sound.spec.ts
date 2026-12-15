@@ -181,6 +181,9 @@ test("セッション最終ゲームの虹色導光板は専用音と合成音�
   await expect(page.locator(plate)).toHaveCount(0);
   expect((await read(page)).started).toBe(0);
   await page.click("#lowerPanel");
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  expect(await jackpots(page)).toHaveLength(0);
+  await page.click("#lowerPanel");
   // The rainbow freeze comes first. The glass stays dark and the fanfare waits.
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
   await expect(page.locator(plate)).toHaveCount(0);
@@ -208,7 +211,8 @@ test("セッション最終ゲームの虹色導光板は専用音と合成音�
   await page.clock.runFor(bonusUnlock - plateEnd - 1);
   await expect(page.locator("#awardArt[data-confirmed]")).toBeHidden();
   await page.clock.runFor(1);
-  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await expect(page.locator("#awardArt")).toBeHidden();
+  await expect(page.locator(".spinning")).toHaveCount(3);
   expect(await jackpots(page)).toEqual(fanfare);
   expect(await read(page)).toEqual(silent);
 });

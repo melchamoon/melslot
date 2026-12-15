@@ -133,6 +133,7 @@ test("超セッションのレバー停止中に別の見どころへ切り替�
     verdict: { kind: "opening" },
     czFreeze: "red",
   });
+  await page.keyboard.press("b");
   await pull(page);
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
   await reserve(page, "park-duo");
@@ -153,6 +154,7 @@ test("見どころの青7は1G目を0枚で始め、第3停止で上乗せする
   await moviesOff(page);
   await reserve(page, "judge-blue");
   for (let i = 0; i < 3; i++) {
+    if (i === 1) await page.keyboard.press("b");
     await pull(page);
     await stop(page);
   }

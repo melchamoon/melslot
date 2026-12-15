@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initial, start, stop } from "../src/engine/game.ts";
+import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import type { GameState, JudgeKind } from "../src/engine/types.ts";
 import { judgeFrame } from "../src/judge-frame.ts";
@@ -76,7 +76,7 @@ await test("Wは着地で枚数を出さず、次のレバーでは通常のボ�
   assert.equal(s.left, 200);
 });
 
-await test("青7の上乗せは第3停止で表示し、終了Gは合計だけを表示する", () => {
+await test("青7の上乗せは第3停止で表示し、終了後はMAX BETで合計だけを表示する", () => {
   const s = selected("blue");
   for (let game = 0; game < 7; game++) {
     assert(start(s, "miss", rng));
@@ -90,6 +90,8 @@ await test("青7の上乗せは第3停止で表示し、終了Gは合計だけ�
     }
     if (game < 6) assert.deepEqual(view(s)?.hits, [50]);
   }
+  assert.equal(view(s)?.step, "amount");
+  assert(maxBet(s));
   assert.equal(view(s)?.step, "result");
   assert.equal(view(s)?.cue, "");
   assert.equal(view(s)?.value, 300);

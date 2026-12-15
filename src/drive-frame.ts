@@ -9,7 +9,8 @@ export function driveFrame(s: GameState) {
   const { total, value, gains, plus } = s.legend;
   // The last stop keeps the outgoing DRIVE scene (left=0) on the LCD.
   // DUAL BONUS takes it over on the next accepted lever.
-  const phase = s.mode === "bonus" ? "payout" : s.left ? "drive" : "finish";
+  const phase =
+    s.mode === "bonus" ? "payout" : !s.left && s.resultBet ? "finish" : "drive";
   const blocked = !!(
     s.bonusNotice ||
     s.bonusResult ||

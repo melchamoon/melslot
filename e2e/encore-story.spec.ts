@@ -234,7 +234,7 @@ for (const [phase, caption, left] of sections) {
         script.title +
         "の" +
         total +
-        "G。初回だけ逆回転し、次レバーで" +
+        "G。初回のレバーで逆回転し、MAX BETで" +
         (won ? "確定" : "失敗"),
       async ({ page }) => {
         const first = await hold(page, story, total, won, phase, peak);
@@ -345,7 +345,7 @@ for (const [phase, caption, left] of sections) {
             await checkFraming(true);
           }
           await stop(page, "3");
-          await checkFraming();
+          if (!final) await checkFraming();
           const s = await read(page);
           expect(s).toMatchObject({
             games: first.games + n,
@@ -378,6 +378,21 @@ for (const [phase, caption, left] of sections) {
             .evaluate((el) => (el instanceof HTMLImageElement ? el.src : "")),
         ).toBe(closingArt);
         await pull(page);
+        const outcome = won
+          ? stage.locator(".st-win")
+          : page.locator("#failure");
+        await expect(outcome).toContainText(won ? script.win : script.miss);
+        await expect(outcome).toBeVisible();
+        if (won) await sharedNotice(page);
+        else await expect(outcome).toHaveAttribute("data-story", story);
+        await rim(page, 0);
+        await expect(page.locator("#points")).toBeHidden();
+        await expect(page.locator(".spinning")).toHaveCount(0);
+        const held = await read(page);
+        await page.reload();
+        await expect(outcome).toBeVisible();
+        expect((await read(page)).games).toBe(held.games);
+        await pull(page);
         if (won) {
           await expect(page.locator(".light-guide")).toHaveAttribute(
             "data-tone",
@@ -393,41 +408,23 @@ for (const [phase, caption, left] of sections) {
           await expect(page.locator(".light-guide")).toHaveCount(0);
           await expect(page.locator("#awardArt")).toBeHidden();
           await page.clock.runFor(bonusUnlock - plateEnd);
-          await sharedNotice(page);
-          await expect(stage.locator(".st-win")).toContainText(script.win);
         } else {
           await expect(
             page.locator(".frame[data-reveal],.light-guide"),
           ).toHaveCount(0);
-          await expect(page.locator("#failure")).toContainText(script.miss);
-          await expect(page.locator("#failure")).toHaveAttribute(
-            "data-story",
-            story,
-          );
         }
-        await rim(page, 0);
-        await expect(page.locator("#points")).toBeHidden();
+        await expect(outcome).toBeHidden();
         await expect(page.locator(".spinning")).toHaveCount(3);
-        const outcome = won
-          ? stage.locator(".st-win")
-          : page.locator("#failure");
         await stop(page, "1");
         await expect(page.locator(".spinning")).toHaveCount(2);
-        await expect(outcome).toBeVisible();
         await stop(page, "32");
-        await expect(outcome).toBeVisible();
-        const held = await read(page);
-        await page.reload();
-        await expect(outcome).toContainText(won ? script.win : script.miss);
-        await expect(outcome).toBeVisible();
-        await expect(
-          page.locator(".light-guide,.frame[data-reveal]"),
-        ).toHaveCount(0);
-        expect((await read(page)).games).toBe(held.games);
-        if (won) await sharedNotice(page);
-        await pull(page);
         await expect(outcome).toBeHidden();
-        if (!won) await expect(page.locator("#points")).toBeVisible();
+        if (
+          (await page.locator("#lowerPanel").getAttribute("data-action")) ===
+          "bet"
+        )
+          await pull(page);
+        await pull(page);
         if (won) {
           await expect(page.locator("#awardArt")).toBeHidden();
           const judge = page.locator("#judgeView[data-step=live]");

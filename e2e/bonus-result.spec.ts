@@ -41,7 +41,7 @@ function background(page: Page, art: string) {
   );
 }
 
-test("プロローグ終了はTOTALのみ。第3停止からメニュー・手動BET・復元を越えて保持", async ({
+test("プロローグ終了はTOTALのみ。手動MAX BETで表示し再読み込み後も保持", async ({
   page,
 }, testInfo) => {
   const s = initial();
@@ -58,16 +58,14 @@ test("プロローグ終了はTOTALのみ。第3停止からメニュー・手�
   await expect(result).toBeHidden();
   await page.reload();
   await finish(page, order.slice(2));
-  await expect(result).toBeVisible();
-  await expect(result).toHaveText("TOTAL90枚");
-  await background(page, "opening");
+  await expect(result).toBeHidden();
   await page.click("#menu");
   await page.keyboard.press("1");
   await page.click("#ok");
-  await expect(result).toBeVisible();
+  await expect(result).toBeHidden();
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "start",
+    "bet",
   );
   await page.keyboard.press("b");
   await expect(result).toBeVisible();
@@ -98,6 +96,7 @@ test("シングルの終了画面はドラムRUSHの絵とTOTALのみ。視差�
   start(s, "bell", () => 0.5);
   await load(page, s);
   await finish(page, s.spin!.nav!);
+  await page.click("#lowerPanel");
   await expect(page.locator("#bonusResult")).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
   await background(page, "drum");
   await expect(page.locator("#gifts")).toBeHidden();
@@ -135,6 +134,7 @@ for (const [kind, art] of [
       settle(s, "bell");
       expect(s.bonusResult?.kind).toBe(kind);
       await load(page, s);
+      await page.keyboard.press("b");
       await expect(page.locator("#bonusResult")).toHaveText("TOTAL15枚");
       await background(page, art);
       const loaded = await page.evaluate(
@@ -161,6 +161,7 @@ test("ボーナス中の連続当選は前回の結果だけを表示し、次�
   expect(start(s, "judge", () => 0.99)).toBe(true);
   await load(page, s);
   await finish(page, [0, 1, 2]);
+  await page.click("#lowerPanel");
   const result = page.locator("#bonusResult");
   await expect(result).toBeVisible();
   await expect(result).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
@@ -195,6 +196,7 @@ test("ボーナス終了のフィナーレは結果画面の次レバーまで�
   start(s, "finale", () => 0.99);
   await load(page, s);
   await finish(page, [0, 1, 2]);
+  await page.click("#lowerPanel");
   await expect(page.locator("#bonusResult")).toBeVisible();
   const film = page.locator(".lcd > video");
   await expect(film).toBeHidden();
@@ -223,6 +225,7 @@ test("SKY BONUSはギフトが満タンでも320pxで青空の絵とTOTALのみ�
   expect(s.bonusResult).toMatchObject({ kind: "blue", clip: "blue" });
   await page.setViewportSize({ width: 320, height: 568 });
   await load(page, s);
+  await page.click("#lowerPanel");
   await expect(page.locator("#bonusResult")).toHaveText(
     "TOTAL" + s.bonusResult.paid + "枚",
   );
@@ -234,7 +237,7 @@ test("SKY BONUSはギフトが満タンでも320pxで青空の絵とTOTALのみ�
   });
   expect(await page.locator(".lcd").evaluate(fits)).toBe(true);
 });
-test("ボーナス終了時の貸出は結果を隠さず、再読込後も同じ集計を表示する", async ({
+test("ボーナス終了時に貸出を挟み、MAX BET後は再読込しても同じ集計を表示する", async ({
   page,
 }) => {
   const s = initial();
@@ -247,9 +250,10 @@ test("ボーナス終了時の貸出は結果を隠さず、再読込後も同�
   await finish(page, s.spin!.nav!.slice().reverse());
   await expect(page.locator("#borrow")).toBeVisible();
   const result = page.locator("#bonusResult");
-  await expect(result).toHaveText("TOTAL15枚");
+  await expect(result).toBeHidden();
   await page.click("#borrow");
   await expect(page.locator("#coins")).toHaveText("500");
+  await page.click("#lowerPanel");
   await expect(result).toBeVisible();
   await page.reload();
   await expect(result).toHaveText("TOTAL15枚");

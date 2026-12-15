@@ -207,6 +207,6 @@ test("ソロの読み込みが遅く合奏絵が欠けても舞台を残し、�
   await page.waitForLoadState();
   await page.clock.fastForward(9000);
   await expect(page.locator(deck)).toHaveCount(0);
-  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await expect(page.locator("#awardArt")).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(3);
 });

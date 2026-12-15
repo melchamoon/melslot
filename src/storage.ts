@@ -25,7 +25,7 @@ import { sanitizeMeters } from "./engine/counters.ts";
 import { validLegendRoll, validLegend } from "./engine/legend.ts";
 import { isInstrument } from "./engine/instruments.ts";
 import { ceilings } from "./engine/normal.ts";
-import { validLive, validSummary } from "./engine/results.ts";
+import { hasBetResult, validLive, validSummary } from "./engine/results.ts";
 import { finaleCount } from "./scene-readout.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
 import { restoreBonus } from "./engine/bonus-result.ts";
@@ -251,6 +251,7 @@ function normalize(saved: Snapshot): Snapshot {
       s.spin?.verdict?.kind === "judge")
   )
     throw Error("missing live judge");
+  s.verdictSeen = enabled(s.verdictSeen);
   restoreVerdict(s, saved.s);
   for (const name of [
     "returning",
@@ -351,6 +352,7 @@ function normalize(saved: Snapshot): Snapshot {
   restoreBonus(s, saved.s);
   if (!validJudge(s) || !validAmount(s)) throw Error("invalid live judge");
   restoreScene(s, saved.s.scene);
+  s.resultBet = enabled(s.resultBet) && (s.bet || s.replay) && hasBetResult(s);
   keepReply(s, saved.s.reply);
   const levels: Partial<Levels> = {};
   for (const k of ["fx", "music"] as const) {

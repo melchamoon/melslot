@@ -27,11 +27,12 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  // The next lever reveals the session award.
+  await page.click("#lowerPanel");
+  await expect(page.locator("#awardArt")).toContainText("セッション");
   await page.click("#lowerPanel");
   await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(page.locator("#awardArt")).toContainText("セッション");
+  await expect(page.locator("#awardArt")).toBeHidden();
 });
 test("プレミアの掛け合いは音を出して遊ぶときも字幕を常時表示できる", async ({
   page,

@@ -344,6 +344,7 @@ for (const [kind, landing, line] of [
         }
         expect((await saved(page)).amountResult?.kind).toBe("blue");
         await expect(page.locator("#bonusStart")).toHaveCount(0);
+        await page.keyboard.press("b");
         await page.click("#lowerPanel");
       } else {
         expect(next.amount).toBeNull();

@@ -1,4 +1,4 @@
-import { acceptAward, previewFilm } from "./award-controls.ts";
+import { acceptAward, previewFilm, showAward } from "./award-controls.ts";
 import { forceNext } from "./debug.ts";
 import { listenForAudio } from "./observe.ts";
 import type { Page, TestInfo } from "@playwright/test";
@@ -34,8 +34,8 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await spin(page, "legend");
-  await spin(page, "strong");
-  // The confirmation spin pays its role but does not charge or extend a lamp.
+  await showAward(page);
+  // MAX BET shows the confirmation before the next spin.
   const card = page.locator("#awardArt[data-confirmed][data-kind=legend]");
   await expect(card).toBeVisible();
   await expect(card.locator(":scope > div")).toHaveText("ボーナス確定");
@@ -50,6 +50,9 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await expect(page.locator("#event")).toBeEmpty();
   await expect(page.locator("#drive")).toBeHidden();
   await expect(page.locator("#driveStage, #driveScore")).toHaveCount(0);
+  await spin(page, "strong");
+  await expect(card).toBeHidden();
+  await expect(page.locator("#segments i.clear")).toHaveCount(0);
   await forceNext(page, "strong");
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
@@ -103,6 +106,11 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   expect(saved.games).toBe(11);
   expect(saved.legend.gains).toBe(9);
   expect(saved.left).toBeGreaterThanOrEqual(1300);
+  await expect(page.locator("#driveScore")).toHaveAttribute(
+    "data-phase",
+    "drive",
+  );
+  await page.click("#lowerPanel");
   await expect(
     page.locator("#driveScore[data-phase=finish] .drive-figure"),
   ).toHaveText(saved.left.toLocaleString("ja-JP"));

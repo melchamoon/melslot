@@ -1,3 +1,4 @@
+import { hasBetResult } from "./engine/results.ts";
 import { $ } from "./dom.ts";
 import type { Action } from "./dom.ts";
 import type { Spin, GameState } from "./engine/types.ts";
@@ -152,6 +153,7 @@ export function buttonAction(
   if (s.judge?.step === "ready") return "judge";
   if (s.spin) return "stop";
   if (!s.bet && !s.replay && s.coins < 3) return "credit";
+  if (!s.resultBet && hasBetResult(s)) return "bet";
   return s.replay ? "replay" : "start";
 }
 const labels = {
@@ -160,6 +162,7 @@ const labels = {
   skip: "演出をスキップ",
   stop: "リール停止",
   start: "回転開始",
+  bet: "MAX BET",
   replay: "リプレイ",
   credit: "メダルを借りる",
 };

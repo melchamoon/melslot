@@ -101,10 +101,13 @@ test("各曲は3Gの停止に合わせて寄りと2人の切り返し。履歴�
     await expect(frame).toHaveCSS("opacity", "0");
     await expect(page.locator("#failure")).toHaveCount(0);
     await page.keyboard.press("Space");
-    await expect(frame).toHaveCount(0);
+    await expect(frame).toHaveCSS("opacity", "0");
+    await expect(page.locator(".spinning")).toHaveCount(0);
     await expect(page.locator("#failure b")).toHaveText("チャレンジ失敗");
+    await page.keyboard.press("Space");
+    await expect(frame).toHaveCount(0);
     for (const k of "231") await page.keyboard.press(k);
-    await expect(page.locator("#failure")).toBeVisible();
+    await expect(page.locator("#failure")).toBeHidden();
   }
 });
 test("応答用の画像が遅れても停止可能。次のカットで前の分割を再生しない", async ({

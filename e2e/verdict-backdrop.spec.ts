@@ -1,7 +1,7 @@
+import { freezeHold } from "./reveal-times.ts";
 import { finishReveal } from "./award-controls.ts";
 import type { Locator, Page } from "@playwright/test";
 import type { HoldStory } from "../src/engine/types.ts";
-import { stories } from "../src/st-story.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -95,19 +95,19 @@ test("和楽器セッションの失敗画から復帰する先頭でも、屋�
   await turn(page);
   const card = page.locator("#failure");
   await expect(card).toContainText("和楽器セッション失敗");
-  // The last game always freezes, so the stops above landed in the freeze.
-  for (const i of "123") await page.keyboard.press(i);
   await expect(page.locator(".spinning")).toHaveCount(0);
   const image = await card.evaluate(
     (layer) => getComputedStyle(layer, "::before").backgroundImage,
   );
   expect(image).toContain("rooftop.jpg");
   const stage = page.locator("main");
-  await expect(stage).toHaveAttribute("data-location", "night-park");
   await freezeExit(page);
   await page.keyboard.press("Space");
+  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
+  await expect(card).toBeHidden();
+  await page.clock.runFor(freezeHold);
   await expect(stage).toHaveAttribute("data-location", "night-park");
-  const frame = page.locator('.scene-cut[data-cut="return"] > .scene-frame');
+  const frame = page.locator(".scene-cut > .scene-frame");
   await expect(frame).toContainText("祭りのあと");
   await expect(frame.locator("[id]")).toHaveCount(0);
   await expect(frame.locator(":scope > div > div").first()).toHaveCSS(
@@ -204,16 +204,15 @@ test("成功絵の読み込みは3停止を妨げず次のレバー後に届い�
     await song(page, "8", "short", "cz");
     await pin(page);
     await page.click("#lowerPanel");
-    await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-    await finishReveal(page);
+    await expect(page.locator(".spinning")).toHaveCount(0);
     await covered(page, "#awardArt", /backstage[.]jpg/);
     await expect(page.locator("#awardArt > img")).toHaveCount(0);
     await page
       .locator(".lcd")
       .screenshot({ path: info.outputPath("waiting.png") });
-    for (const key of "132") await page.keyboard.press(key);
-    await expect(page.locator("#awardArt")).toBeVisible();
     await page.click("#lowerPanel");
+    await finishReveal(page);
+    for (const key of "132") await page.keyboard.press(key);
     await expect(page.locator("#awardArt")).toBeHidden();
   } finally {
     release();
@@ -287,15 +286,11 @@ for (const story of ["count", "answer", "unison"] as const) {
       await checkStoryPicture(card, story);
       await page.reload();
       await checkStoryPicture(card, story);
+      await page.click("#lowerPanel");
       await page.keyboard.press("3");
       await expect(page.locator(".spinning")).toHaveCount(2);
-      await expect(card).toBeVisible();
+      await expect(card).toBeHidden();
       for (const key of "12") await page.keyboard.press(key);
-      await expect(card).toContainText(stories[story].title);
-      await expect(page.locator("#stStory")).toHaveAttribute(
-        "data-step",
-        "miss",
-      );
       await page.click("#lowerPanel");
       await expect(card).toHaveCount(0);
       await expect(page.locator("#stStory")).toBeHidden();
@@ -309,7 +304,6 @@ test("ST成功の確定絵を待つ間と復元後も演目の背景を読める
   try {
     await finalStop(page, "unison", true);
     await page.click("#lowerPanel");
-    await finishReveal(page);
     await checkStoryPicture(card, "unison");
     await expect(card.locator(":scope > img")).toHaveCount(0);
   } finally {
@@ -322,9 +316,9 @@ test("ST成功の確定絵を待つ間と復元後も演目の背景を読める
 
 for (const flag of ["strong", "replay"] as const) {
   test(
-    "ST失敗画面の1Gで" +
+    "ST失敗後の1Gで" +
       flag +
-      "が成立しても失敗画面を保ち、当選時だけ次のレバーで虹の逆回転を行う",
+      "が成立したとき、当選時だけMAX BETで告知し、次のレバーで虹の逆回転を行う",
     async ({ page }, info) => {
       await page.setViewportSize({ width: 320, height: 568 });
       await forceDetails(page, "hold", {
@@ -336,6 +330,34 @@ for (const flag of ["strong", "replay"] as const) {
       });
       await turn(page);
       await turn(page);
+      await page.keyboard.press("b");
+      const card = page.locator("#failure[data-story=count]");
+      await expect(card.locator("b")).toHaveText("チャレンジ失敗");
+      await expect(card.locator("strong")).toHaveText("拍を見失った…");
+      await expect(card.locator("small")).toHaveCount(0);
+      // Measure the resting frame after any entrance animation.
+      expect(
+        await card.evaluate(async (layer) => {
+          await Promise.all(
+            layer
+              .getAnimations({ subtree: true })
+              .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+              .map((a) => a.finished),
+          );
+          const lcd = layer.getBoundingClientRect();
+          return [...layer.querySelectorAll("span,b,strong,small")]
+            .filter((el) => {
+              const r = el.getBoundingClientRect();
+              return (
+                r.left < lcd.left ||
+                r.right > lcd.right ||
+                r.top < lcd.top ||
+                r.bottom > lcd.bottom
+              );
+            })
+            .map((el) => el.textContent);
+        }),
+      ).toEqual([]);
       await forceNext(page, flag);
       // A replay at 0.5 misses the 25% rewrite at Lv.1. A strong always wins.
       if (flag === "replay")
@@ -343,10 +365,9 @@ for (const flag of ["strong", "replay"] as const) {
           Math.random = () => 0.5;
         });
       await page.click("#lowerPanel");
-      const card = page.locator("#failure[data-story=count]");
-      await expect(card).toContainText("チャレンジ失敗");
+      await expect(card).toBeHidden();
       for (const k of "13") await page.keyboard.press(k);
-      await expect(card.locator("b")).toHaveText("チャレンジ失敗");
+      await expect(card).toBeHidden();
       await page.keyboard.press("2");
       const won = flag === "strong";
       const read = () =>
@@ -356,37 +377,13 @@ for (const flag of ["strong", "replay"] as const) {
         expect(s.hold).toBeNull();
         expect(s.rematch).toBeNull();
         expect(s.judge?.step).toBe(won ? "win" : undefined);
-        await expect(card).toBeVisible();
-        await expect(card.locator("b")).toHaveText("チャレンジ失敗");
-        await expect(card.locator("strong")).toHaveText("拍を見失った…");
-        await expect(card.locator("small")).toHaveCount(0);
-        await expect(page.locator("#suspense")).toBeHidden();
+        await expect(card).toBeHidden();
+        const suspense = page.locator("#suspense");
+        if (won) await expect(suspense).toBeVisible();
+        else await expect(suspense).toBeHidden();
         await expect(
           page.locator("#judgeView,#awardArt").filter({ visible: true }),
         ).toHaveCount(0);
-        // Measure the resting frame after any entrance animation.
-        expect(
-          await card.evaluate(async (layer) => {
-            await Promise.all(
-              layer
-                .getAnimations({ subtree: true })
-                .filter((a) => a.effect?.getTiming().iterations !== Infinity)
-                .map((a) => a.finished),
-            );
-            const lcd = layer.getBoundingClientRect();
-            return [...layer.querySelectorAll("span,b,strong,small")]
-              .filter((el) => {
-                const r = el.getBoundingClientRect();
-                return (
-                  r.left < lcd.left ||
-                  r.right > lcd.right ||
-                  r.top < lcd.top ||
-                  r.bottom > lcd.bottom
-                );
-              })
-              .map((el) => el.textContent);
-          }),
-        ).toEqual([]);
       };
       await check();
       await page.locator(".lcd").screenshot({
@@ -395,6 +392,12 @@ for (const flag of ["strong", "replay"] as const) {
       });
       await page.reload();
       await check();
+      if (won) {
+        await page.keyboard.press("b");
+        await expect(
+          page.locator('#awardArt[data-kind="judge"]'),
+        ).toBeVisible();
+      }
       await page.click("#lowerPanel");
       await expect(card).toHaveCount(0);
       if (won) {
@@ -403,9 +406,7 @@ for (const flag of ["strong", "replay"] as const) {
         await expect(frame).toHaveAttribute("data-glow", "rainbow");
         await expect(frame.locator('.hit-lit[data-symbol="7"]')).toHaveCount(3);
         await finishReveal(page);
-        await expect(
-          page.locator('#awardArt[data-kind="judge"]'),
-        ).toBeVisible();
+        await expect(page.locator("#awardArt")).toBeHidden();
       } else {
         await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
         await expect(page.locator("#stStory")).toBeHidden();

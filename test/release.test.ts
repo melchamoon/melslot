@@ -80,7 +80,7 @@ await test("オート停止で次回予定を破棄し、再開時は現在の�
   const auto = new AutoPlay();
   const pace = {
     movie: false,
-    recap: false,
+    result: false,
   };
   auto.begin(0, 10);
   assert.equal(auto.delay(s, 1, pace, 0), 320);

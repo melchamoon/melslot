@@ -144,6 +144,8 @@ async function prepare(
 }
 
 async function pull(page: Page) {
+  const panel = page.locator("#lowerPanel");
+  if ((await panel.getAttribute("data-action")) === "bet") await panel.click();
   const timestamp = await page.evaluate(() => performance.now());
   await page.click("#lowerPanel");
   return timestamp;
@@ -541,7 +543,7 @@ for (const [phase, roll] of [
   );
 }
 
-test("ST失敗画面の1Gで当選しても第3停止は入賞音だけ。復元後のレバーで大当り音が鳴る", async ({
+test("ST失敗の次に当選しても第3停止は入賞音だけ。MAX BETで確定画、レバーで大当り音", async ({
   page,
 }) => {
   await prepare(page, "", "off");
@@ -557,18 +559,23 @@ test("ST失敗画面の1Gで当選しても第3停止は入賞音だけ。復元
     await finish(page);
   }
   await forceNext(page, "strong");
-  await pull(page);
   const card = page.locator("#failure");
+  await page.click("#lowerPanel");
   await expect(card.locator("b")).toHaveText("チャレンジ失敗");
+  await pull(page);
+  await expect(card).toHaveCount(0);
   for (const key of "13") await page.keyboard.press(key);
   await sounds(page);
   await page.keyboard.press("2");
-  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
+  await expect(card).toHaveCount(0);
   await expect(page.locator("#awardArt")).toBeHidden();
   await sounds(page, "session");
   await page.reload();
   await ready(page);
-  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
+  await expect(page.locator("#awardArt")).toBeHidden();
+  await sounds(page);
+  await page.click("#lowerPanel");
+  await expect(page.locator("#awardArt")).toBeVisible();
   await sounds(page);
   const onset = await pull(page);
   await expect(card).toHaveCount(0);

@@ -25,6 +25,7 @@ const keys = Array.from({ length: 7 }, () => {
 lights.setAttribute("role", "img");
 let previous: ReturnType<typeof driveStep> | undefined;
 let score: HTMLElement | undefined;
+let previousPhase: DriveFrame["phase"] | undefined;
 
 function indicators(frame: DriveFrame) {
   const { lamps, total: target, phase } = frame;
@@ -74,10 +75,13 @@ export function showDrive(s: GameState) {
     !cabinet.hasAttribute("data-calm") &&
     !$("panel").open &&
     !document.hidden;
-  const hit = moving && action === "hit" && !!frame?.gain;
+  const result =
+    !restored && frame?.phase === "finish" && previousPhase === "drive";
+  previousPhase = frame?.phase;
+  const hit = moving && (action === "hit" || result) && !!frame?.gain;
   if (!moving || restored) settle();
   showDriveStage(frame, moving, hit, action);
-  if (restored || !frame?.gain || hit) {
+  if (restored || !frame?.gain || hit || result) {
     score?.remove();
     score = undefined;
     delete drive.dataset.hit;

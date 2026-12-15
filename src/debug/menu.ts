@@ -260,7 +260,7 @@ export function setupDebug(host: Cabinet) {
     return auto.delay(s, speed(), {
       ...pace,
       movie: blockingMovie(),
-      recap: !$("recap").hidden,
+      result: host.state().resultBet || !$("recap").hidden,
     });
   }
 

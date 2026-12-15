@@ -228,8 +228,9 @@ test("ボーナスの押し順とダイヤの光を合わせ、全停止後は�
     );
     await page.keyboard.press(String(reel + 1));
   }
-  await expect(page.locator("#bonusResult")).toBeVisible();
   await expect(page.locator("#pay")).toHaveText("15");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#bonusResult")).toBeVisible();
   const finish = await page.evaluate(diamonds);
   expect(finish.every((g) => g.name === "cabinet-finish")).toBe(true);
   expect(finish[0].offset).toBeLessThan(finish[1].offset);
@@ -246,6 +247,7 @@ test("当落待ちと導光板では飾りの光を止め、導光板の既存�
   const before = await page.evaluate(lamps);
   expect(before.guide.name).toBe("none");
   expect(before.left.name).toBe("none");
+  await page.keyboard.press("b");
   await page.click("#lowerPanel");
   await expect(page.locator(".light-guide[data-tone=cyan]")).toBeVisible();
   const guide = await page.evaluate(lamps);

@@ -129,6 +129,7 @@ test("7灯目の途中復帰で突入音は復唱せず、最後の100枚とDUAL
   await expect(page.locator("#driveTotal")).toHaveText("400 枚");
   await expect(page.locator("#segments i.clear")).toHaveCount(7);
   await sound(page, "hotCut");
+  await page.keyboard.press("b");
 
   const heard = ["hotCut"];
   for (const [flag, value, cue] of [
@@ -163,6 +164,7 @@ for (const clip of ["legend", "finale"] as const) {
       expect(s.bonusResult?.kind).toBe("legend");
       expect(s.verdict).toMatchObject({ kind: "legend", clip });
       await enter(page, s);
+      await lever(page);
       await expect(page.locator("#bonusResult")).toBeVisible();
       await forceNext(page, "miss");
       await lever(page);

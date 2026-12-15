@@ -48,6 +48,7 @@ export function finalGifts(s: GameState) {
   if (
     gain?.state === s &&
     s.bonusResult &&
+    !s.resultBet &&
     !document.hidden &&
     !$("panel").open
   )

@@ -94,6 +94,7 @@ test("確定明けとカメラ切替で動画が遅れても演奏を保ち、�
     await expectStage(page, "duo");
     await stops(page);
   }
+  await page.click("#lowerPanel");
   await expect(page.locator("#bonusResult")).toBeVisible();
   await expect(player).toHaveCount(0);
   await expect(page.locator("#backdrop canvas")).toHaveCount(0);
@@ -207,6 +208,7 @@ test("ソロの初コマより早い切替は同じ下絵でつなぎ、終了�
       await expect(still).toBeVisible();
       await stops(page);
     }
+    await page.click("#lowerPanel");
     await expect(page.locator("#bonusResult")).toBeVisible();
     await expect(
       page.locator("#backdrop .stage-still, #backdrop video"),

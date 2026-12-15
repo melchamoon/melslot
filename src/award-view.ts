@@ -8,6 +8,7 @@ import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import { guideTone } from "./guide-timing.ts";
 import type { Reveal } from "./reveal-timing.ts";
 import { symbolSource } from "./symbols.ts";
+import { isBonusNotice } from "./engine/verdict.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import "./styles/award-view.css";
 import "./styles/bonus-notice.css";
@@ -227,11 +228,11 @@ export function lightAward(s: GameState, cue: Reveal, onset: number) {
     // The lever already played the reverse or jackpot sample.
     silent: true,
   });
-  if (win?.won) holdBacking(s, win, onset);
+  if (win?.won && !s.verdictSeen) holdBacking(s, win, onset);
 }
 
-// This turn's artwork stays above the stage while the reels are live and
-// after settlement, even if a different verdict is already pending.
+// The MAX BET card owns the artwork until the next accepted lever.
+// Older saves can still have a card associated with the running spin.
 export function showAward(s: GameState, active: boolean, fresh = false) {
   const spin = s.spin;
   const win = playingResult(s);
@@ -255,7 +256,7 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
   const card = awardCard(win);
   const image = kept ?? prepared!;
   if (kept) dropBacking();
-  dress(win, card, !!s.bonusNotice);
+  dress(win, card, isBonusNotice(win));
   award.toggleAttribute("data-restored", !fresh);
   useVerdictStill(award, win);
   // After the light guide the new still is already on screen. The card's
@@ -283,8 +284,7 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
   if (fresh && win.kind === "upper") wagakkiWin(award, s);
   if (
     fresh &&
-    spin &&
-    !spin.stopped.length &&
+    (s.resultBet || spin?.stopped.length === 0) &&
     !sessionEntry &&
     win.kind !== "judge" &&
     win.clip !== "legend" &&

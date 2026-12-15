@@ -49,6 +49,7 @@ test("開幕の幕は最初の停止で畳み、最後の停止で帯と照明�
   payingBonus(s, "blue");
   await restore(page, s);
   await forceNext(page, "bell");
+  await page.keyboard.press("b");
   await page.keyboard.press("Space");
   const card = page.locator("#bonusStart");
   await expect(card).toContainText("BONUS START");
@@ -186,6 +187,8 @@ test("払出額は最初から精算と同じ。桁は順に着地し、読込�
   await restore(page, s);
   await stopAll(page, s);
   const result = page.locator("#bonusResult");
+  await expect(result).toBeHidden();
+  await page.keyboard.press("b");
   const paid = result.locator("[data-paid]");
   const digits = paid.locator("[data-digit]");
   await expect(result).toHaveAttribute("data-arrival", "");
@@ -210,6 +213,7 @@ for (const mode of ["reduce"] as const) {
     if (mode === "reduce") await page.emulateMedia({ reducedMotion: "reduce" });
     await restore(page, s);
     await stopAll(page, s);
+    await page.keyboard.press("b");
     await expect(page.locator("#bonusResult [data-paid]")).toHaveText("16");
     await expect(page.locator("#bonusResult [data-digit]").first()).toHaveCSS(
       "animation-name",
@@ -241,6 +245,8 @@ test("動き軽減時も最終停止の空箱をゲージ上に表示し、再�
   ).toBe("none");
   await expect(page.locator("#bonusResult")).toBeHidden();
   await page.reload();
+  await expect(page.locator("#bonusResult")).toBeHidden();
+  await page.keyboard.press("b");
   await expect(page.locator("#bonusResult")).toBeVisible();
   await expect(page.locator("#gifts")).toBeHidden();
 });

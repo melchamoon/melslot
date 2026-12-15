@@ -84,8 +84,9 @@ export function showRecap(s: GameState) {
   game = s;
   const covered = s.verdict || s.bonusResult || playingResult(s);
   if (!covered && s.mode === "rush") image(liveTier(s));
-  const retry = !covered && s.retry && !s.spin && s.mode === "normal";
-  const run = covered || retry ? null : latest(s);
+  const active = s.resultBet && !covered;
+  const retry = active && s.retry && !s.spin && s.mode === "normal";
+  const run = active && !retry ? latest(s) : null;
   if (!run && !retry) {
     if (!recap.hidden) {
       recap.hidden = true;

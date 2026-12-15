@@ -28,6 +28,7 @@ test("次回レバー予告の途中で再入力しても抽選は一度だけ�
   await expect(page.locator("#pay")).toHaveText("1");
   await expect(page.locator("#coins")).toHaveText("498");
   await expect(page.locator("#suspense")).toBeVisible();
+  await page.keyboard.press("b");
   await page.keyboard.press("Space");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
@@ -85,10 +86,12 @@ test("モーション抑制は景品や遊技の進行に影響しない", async
   await play(page, "at");
   await finish(page);
   await expect(page.locator(".lcd>video")).toBeHidden();
+  await page.keyboard.press("b");
   await play(page, "reverse");
   await finish(page);
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator("#reels img")).toHaveCount(12);
+  await page.keyboard.press("b");
   // The forced CZ ends the prologue on its first actual game. The result
   // stays on screen until the following lever reveals that CZ.
   await expect(page.locator("#suspense")).toBeHidden();

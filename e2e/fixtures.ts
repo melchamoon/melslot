@@ -42,6 +42,13 @@ export const test = base.extend({
 });
 export { expect };
 
+// Scenarios that begin a game can pass through its result prompt first.
+export async function pullLever(page: Page) {
+  const panel = page.locator("#lowerPanel");
+  if ((await panel.getAttribute("data-action")) === "bet") await panel.click();
+  await panel.click();
+}
+
 // Create an untouched game through the UI before editing a test fixture.
 // Both clicks are muted by the context fixture and restore the initial setting.
 export async function createSave(page: Page) {

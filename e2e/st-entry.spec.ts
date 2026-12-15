@@ -92,6 +92,7 @@ for (const [phase, role, part, draw, level] of [
       expect(before).toMatchObject({ mode: "rush", phase, left: initialLeft });
       if (phase === "main") await expect(page.locator("#gifts")).toBeHidden();
       await forceNext(page, role);
+      if (phase !== "st") await page.keyboard.press("b");
       await pull(page);
       if (phase === "intro") {
         const title = page.locator("#encoreStart > strong");
@@ -172,6 +173,8 @@ for (const [phase, role, part, draw, level] of [
       await expect(page.locator("#suspense")).toBeVisible();
       await pull(page);
       await expect(page.locator("#failure")).toContainText("チャレンジ失敗");
+      await pull(page);
+      await expect(page.locator("#failure")).toBeHidden();
       await expect(
         page.locator(".frame[data-reveal],.light-guide"),
       ).toHaveCount(0);

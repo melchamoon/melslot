@@ -54,8 +54,10 @@ for (const [flag, clip, index] of clips) {
     });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const film = page.locator(".lcd > video");
-    if (flag === "bonus")
+    if (flag === "bonus") {
+      await page.keyboard.press("b");
       await expect(page.locator("#bonusResult")).toBeVisible();
+    }
     try {
       const observed = await page.evaluate(() => {
         const lever = document.querySelector<HTMLButtonElement>("#lever")!;

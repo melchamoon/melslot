@@ -16,7 +16,7 @@ export function autoPause(
 
 type Pace = {
   movie: boolean;
-  recap: boolean;
+  result: boolean;
 };
 
 export class AutoPlay {
@@ -46,14 +46,22 @@ export class AutoPlay {
     else if (this.target && s.games >= this.target) this.stop("上限で停止");
   }
 
+  bet(s: GameState, pause: DebugPreferences["autoPause"]) {
+    if (!this.running) return false;
+    this.nextAt = 0;
+    const verdict = s.resultBet && !s.bonusResult ? s.verdict : null;
+    if (verdict?.won) this.result({ ...s, lastClip: verdict.clip }, pause);
+    return true;
+  }
+
   // Only automatic play schedules a gap between actions.
   delay(s: GameState, speed: number, pace: Pace, now = Date.now()) {
-    const { movie, recap } = pace;
+    const { movie, result } = pace;
     if (!this.running || s.spin || movie) this.nextAt = 0;
     if (!this.running || movie) return undefined;
     if (s.spin) return 180 / speed;
     if (!this.nextAt) {
-      const interval = recap ? 1450 : 320;
+      const interval = result ? 1450 : 320;
       this.nextAt = now + interval / speed;
     }
     return Math.max(0, this.nextAt - now);

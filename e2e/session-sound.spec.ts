@@ -112,6 +112,7 @@ test("当落を保留する弱セッション目は入賞時だけ発音。告�
   await stop(page);
   await expect(page.locator("#suspense")).toBeVisible();
   await count(page, 1);
+  await page.keyboard.press("b");
   await draw(page, "miss");
   await page.clock.fastForward(flowerLanding);
   await expect(page.locator(".frame")).toHaveAttribute(
@@ -189,6 +190,7 @@ test("ボーナス中の実入賞は通常どおり。終了リザルトだけ�
   await expect(page.locator("#gifts [data-arrived]").first()).toBeVisible();
   await count(page, 1);
   await page.clock.runFor(1000);
+  await page.keyboard.press("b");
   await expect(page.locator("#bonusResult")).toBeVisible();
   await count(page, 1);
   await draw(page, "miss");

@@ -18,6 +18,7 @@ import { blueTotal, finalLeverCue } from "./engine/sound-cues.ts";
 import { playSettledCues } from "./settled-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
+import { playingResult } from "./verdict-still.ts";
 import { alignsReels } from "./engine/verdict.ts";
 import { enteringStory } from "./engine/hold-story.ts";
 import { clearLightGuide } from "./light-guide.ts";
@@ -47,7 +48,7 @@ import { showStats } from "./panels.ts";
 import { showMachineMenu } from "./machine-menu.ts";
 import { screenPlace } from "./story.ts";
 import {
-  beginBonusFanfare,
+  bonusSound,
   endBonusFanfare,
   syncSound,
   unlock,
@@ -97,13 +98,6 @@ function warn(text: string) {
   $("warning").textContent = text;
   $("warning").hidden = false;
 }
-// An award starts on the result lever. The end jingle belongs to settlement.
-// Restoring either screen must not replay its audio.
-function bonusSound(fresh: boolean) {
-  if (s.bonusResult) beginBonusFanfare(fresh, "result");
-  else if (s.bonusNotice) beginBonusFanfare(fresh, "notice");
-  else endBonusFanfare(fresh);
-}
 // Track the exact primary record seen by this tab. A failed write must
 // not make the old on-disk state look like another player's new input.
 let lastRecord: string | null = null;
@@ -115,7 +109,7 @@ function load(onlyChanged = false) {
     if (!saved || (onlyChanged && saved.recovered)) return false;
     lastRecord = raw;
     ({ s, sound } = saved);
-    bonusSound(false);
+    bonusSound(s, false);
     debug?.restore(saved.debug);
     Object.assign(levels, saved.levels);
     if (saved.recovered) warn("予備データから復元しました");
@@ -162,7 +156,7 @@ function clearPlayEffects() {
 function replaceState(state: typeof s) {
   s = state;
   clearPlayEffects();
-  bonusSound(false);
+  bonusSound(s, false);
   syncSound(sound, s);
 }
 window.addEventListener("storage", (e) => {
@@ -182,7 +176,7 @@ const reveal = reelReveal(
     delete s.scene;
     afterReveal?.();
     afterReveal = undefined;
-    bonusSound(true);
+    bonusSound(s, true);
     playStoryAccent();
     resume();
   },
@@ -229,20 +223,19 @@ function update() {
   cabinetReadout(view, s, reveal.turning);
   showSuspense(s, reveal.active, automatic(), reveal.freezing);
   setScene(view, reveal.active, s, automatic());
-  // Only this lever can start the result's introduction. Loading an
-  // unstopped spin restores its card without restarting the film.
   const active = !reveal.active && !showing() && !s.bonusResult;
-  const fresh = active && !!liveVerdict && liveVerdict === s.spin?.verdict;
+  const verdict = playingResult(s);
+  const fresh = active && !!verdict && liveVerdict === verdict;
   showFailure(s, fresh, reveal.freezing);
   showAward(s, active, fresh);
   if (fresh) liveVerdict = undefined;
-  showBonusResult(s, !showing() && !gifts);
+  showBonusResult(s, s.resultBet && !showing());
   stageFilm(
     view,
     showing() ||
       !!s.bonusNotice ||
       !!s.bonusResult ||
-      !!s.resultNotice ||
+      !!verdict ||
       !!s.judge ||
       !!s.amount ||
       !!s.amountResult ||
@@ -300,9 +293,12 @@ function play() {
   if (command === "judge") return judgeSevens();
   if (command === "stop") return stopNext();
   if (command === "credit") return credit();
+  if (command === "bet") return bet();
+  if (s.resultBet && syncOtherTab(true)) return;
   const backstage = screenPlace(displayedScene(s)) === "green-room";
   const notice = openingAward(s);
-  const result = s.resultNotice;
+  const betResult = s.resultBet && !s.bonusResult ? s.verdict : null;
+  const result = betResult ?? s.resultNotice;
   const story = enteringStory(s);
   const from = s.positions.slice();
   const held = s.scene;
@@ -323,19 +319,22 @@ function play() {
   // The lever has already drawn (and paid for) exactly one game.
   // Playback and reload both lead to the same saved reel positions.
   const verdict = s.spin?.verdict;
-  liveVerdict = verdict;
+  liveVerdict = s.verdictSeen ? undefined : verdict;
   const effects = !reduce.matches && (debug?.speed() ?? 1) === 1;
   // A session freeze reveals the previous game's draw on this lever.
   const freezeColor = effects ? s.spin?.freeze : undefined;
   const chance =
     !verdict && !!story && s.hold?.story === story && s.mode === "rush";
-  // A settled result stays visible through BET and credit. Only an
-  // accepted lever may dissolve it into the next playable frame.
   const intro = introClip(s, previous);
   const song = intro && intro !== "encore" ? intro : undefined;
   const film = finale || intro === "encore";
+  const resultExit = betResult?.won === false;
   const change =
-    !song && !auto && !notice && !chance && !verdict && !freezeColor
+    !song &&
+    !auto &&
+    !notice &&
+    !chance &&
+    (resultExit || (!verdict && !freezeColor))
       ? captureSceneChange(s, film, !!held || !!result)
       : undefined;
   cancelAwardView();
@@ -367,7 +366,7 @@ function play() {
     return;
   }
   if (verdict?.won) {
-    if (auto)
+    if (auto && !s.verdictSeen)
       debug?.auto.result(
         { ...s, lastClip: verdict.clip },
         debug.preferences.autoPause,
@@ -391,7 +390,7 @@ function play() {
     if (freezeColor)
       reveal.freeze(from, freezeColor, (to) => open(undefined, to), onset);
     else if (align) open(onset);
-    if (!reveal.active) bonusSound(true);
+    if (!reveal.active) bonusSound(s, true);
     if (align && !reveal.active) {
       delete s.scene;
       syncSound(sound, s);
@@ -399,14 +398,15 @@ function play() {
     update();
     return;
   }
-  // The failure card owns this cut. Never cover it with another transition.
   if (verdict || freezeColor) {
     const thaw = () => {
       delete s.scene;
       resume();
+      change?.();
     };
     if (freezeColor) reveal.freeze(from, freezeColor, thaw, onset);
     update();
+    if (!freezeColor) change?.();
     return;
   }
   if (!song && !film && !backstage && screenPlace(s) === "green-room")
@@ -454,7 +454,7 @@ function halt(i: number) {
   if (!stop(s, i, elapsed)) return;
   stopCabinetSamples("stop");
   // LIVE JUDGE and SKY BONUS stops share the session accent.
-  if (!s.bonusResult) playSample(sessionStop ? "session" : "reelStop");
+  playSample(sessionStop ? "session" : "reelStop");
   playBlueGain(s, priorBlue);
   let change: ReturnType<typeof captureSceneChange>;
   if (!s.spin) {
@@ -463,7 +463,7 @@ function halt(i: number) {
     debug?.auto.result(s, s.verdict ? "never" : debug.preferences.autoPause);
     if (before) holdScene(s, before);
     keepReply(s, reply);
-    bonusSound(true);
+    bonusSound(s, true);
     const clip =
       s.bonusResult ||
       s.bonusNotice ||
@@ -537,7 +537,7 @@ function importSave(next: Snapshot) {
   }
   cancelAwardView();
   ({ s, sound } = next);
-  bonusSound(false);
+  bonusSound(s, false);
   debug?.restore(next.debug);
   Object.assign(levels, next.levels);
   $("warning").hidden = true;
@@ -566,18 +566,28 @@ $("sound").onclick = () => {
   save();
   update();
 };
+function bet() {
+  if (document.hidden || reelsHeld() || syncOtherTab(true) || !maxBet(s))
+    return;
+  if (!debug?.auto.bet(s, debug.preferences.autoPause)) feedback(s, "bet");
+  liveVerdict =
+    s.resultBet && !s.bonusResult ? (s.verdict ?? undefined) : undefined;
+  unlock(sound, s);
+  if (s.resultBet && s.bonusResult) {
+    bonusSound(s, true);
+    syncSound(sound, s);
+  } else {
+    chime("bet");
+    if (s.resultBet && s.amountResult?.last === 0) playSample("hotCut");
+  }
+  save();
+  update();
+}
 bindCabinetKeys({
   ignore: (e) => !!debug?.handlesKeys(e) || $("panel").open,
   lever: play,
-  bet() {
-    if (document.hidden || automatic() || reelsHeld() || syncOtherTab(true))
-      return;
-    if (!maxBet(s)) return;
-    unlock(sound, s);
-    chime("bet");
-    feedback(s, "bet");
-    save();
-    update();
+  bet: () => {
+    if (!automatic()) bet();
   },
   halt,
 });

@@ -265,6 +265,7 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
     for (let j = 0; j < 4; j++) await page.click("#lowerPanel");
   }
   await forceNext(page, "bell");
+  await page.keyboard.press("b");
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
   await expect(page.locator("#bonusOrder > span:visible")).toHaveCount(3);
@@ -519,5 +520,6 @@ test("終了リザルトへの切替と軽減設定では退場アイコンを�
     return [before, document.querySelectorAll("#orderTrails > span").length];
   });
   expect(count).toEqual([1, 0]);
+  await page.click("#lowerPanel");
   await expect(page.locator("#bonusResult")).toBeVisible();
 });

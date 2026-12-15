@@ -127,6 +127,9 @@ test("青7は継続役の第3停止でだけ加算音が鳴り、次の共通ベ
   await pull(page);
   await check(page, 350);
   for (const key of "312") await page.keyboard.press(key);
+  await expect(page.locator('#judgeView[data-step="result"]')).toHaveCount(0);
+  await score(page, "bell");
+  await pull(page);
   await check(page, 350, "bell", win);
   expect(await read(page)).toMatchObject({
     amount: null,
@@ -151,7 +154,7 @@ test("青7は継続役の第3停止でだけ加算音が鳴り、次の共通ベ
   await score(page);
 });
 
-test("消音中の加算音は後追いせず、解除後の第3停止で確定音が鳴る", async ({
+test("消音中の加算音は後追いせず、解除後のMAX BETで確定音が鳴る", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -168,6 +171,8 @@ test("消音中の加算音は後追いせず、解除後の第3停止で確定�
   await pull(page);
   await check(page, 400);
   for (const key of "132") await page.keyboard.press(key);
+  await score(page);
+  await pull(page);
   await check(page, 400, win);
 });
 
@@ -203,7 +208,11 @@ test("単体HTMLは青7の曲、第三停止の加算音、確定音を分ける
       await button.click();
       await expect(button).toBeDisabled();
       await expect(page.locator(".reel.spinning")).toHaveCount(2 - index);
-      if (index === 2) played.push(base === 300 ? win : gain);
+      if (index === 2 && base === 300) {
+        await score(page, ...played);
+        await page.keyboard.press("b");
+        played.push(win);
+      } else if (index === 2) played.push(gain);
       await check(page, base, ...played);
     }
   }
@@ -211,7 +220,7 @@ test("単体HTMLは青7の曲、第三停止の加算音、確定音を分ける
   expect(await music(page)).toEqual(first);
 });
 
-test("青7は終了ゲームの第3停止で確定音が鳴り、次レバーと再読込では繰り返さない", async ({
+test("青7は終了後のMAX BETで確定音が鳴り、次レバーと再読込では繰り返さない", async ({
   page,
 }) => {
   const epoch = Date.UTC(2026, 1, 1);
@@ -226,13 +235,20 @@ test("青7は終了ゲームの第3停止で確定音が鳴り、次レバーと
   const before = (await playLog(page)).length;
   for (const [index, reel] of ["2", "1", "3"].entries()) {
     await page.keyboard.press(reel);
-    await check(page, 300, ...(index === 2 ? [win] : []));
+    if (index === 2) await score(page);
+    else await check(page, 300);
     const strikes = (await playLog(page))
       .slice(before)
       .map(({ key }) => key)
       .filter((key) => key === "session" || key === "reelStop");
     expect(strikes).toEqual(Array<string>(index + 1).fill("session"));
   }
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "amount",
+  );
+  await pull(page);
+  await check(page, 300, win);
   await expect(page.locator(".judge-cue")).toBeHidden();
   await page.clock.runFor(travelMs);
   await score(page, win);

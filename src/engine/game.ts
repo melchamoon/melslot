@@ -20,7 +20,7 @@ import type {
 import { beforeStop, afterStop } from "./counters.ts";
 import { currentLegend, rollLegend } from "./legend.ts";
 import { nextCeiling, direct, normalDraw, commonBell } from "./normal.ts";
-import { readyForFinale } from "./results.ts";
+import { hasBetResult, readyForFinale } from "./results.ts";
 import { showExtension } from "./hold-story.ts";
 import { baseSkills, rushDraw } from "./rush.ts";
 import { pointDraw, prologueSkill } from "./gifts.ts";
@@ -63,6 +63,8 @@ export function initial(): GameState {
     verdict: null,
     resultNotice: null,
     bonusNotice: null,
+    resultBet: false,
+    verdictSeen: false,
     bonusProgress: null,
     bonusResult: null,
     judge: null,
@@ -141,11 +143,18 @@ function exclusive(s: GameState) {
   return s.judge?.step === "ready";
 }
 export function maxBet(s: GameState) {
-  if (s.spin || exclusive(s) || s.bet || s.replay || s.coins < 3) return false;
-  s.bet = true;
-  s.coins -= 3;
-  s.totalIn += 3;
-  s.pay = 0;
+  if (s.spin || exclusive(s) || s.resultBet) return false;
+  const result = hasBetResult(s);
+  if (s.bet || s.replay) {
+    if (!result) return false;
+  } else {
+    if (s.coins < 3) return false;
+    s.bet = true;
+    s.coins -= 3;
+    s.totalIn += 3;
+    s.pay = 0;
+  }
+  s.resultBet = result;
   return true;
 }
 export function start(
@@ -178,6 +187,8 @@ export function start(
   s.lastClip = "";
   s.common = false;
   s.lastRole = "";
+  s.verdictSeen = s.resultBet && !s.bonusResult && !!s.verdict;
+  s.resultBet = false;
   const verdict = beginReels(s);
   s.bonusResult = null;
   s.amountResult = null;
@@ -186,7 +197,7 @@ export function start(
     s.judge = null;
     if (kind === "blue") startBlueAmount(s);
   } else if (s.judge && !verdict) s.judge.step = "live";
-  showVerdict(s, verdict);
+  showVerdict(s, s.verdictSeen && !verdict?.won ? null : verdict);
   // A session freeze waits through BET, menus and reloads for this lever.
   const shownFreeze = s.czFreeze;
   s.czFreeze = "";

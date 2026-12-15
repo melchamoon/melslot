@@ -53,7 +53,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("カード発行は失敗を明かすレバーから。第3停止で1個進み、復元では押し直さない", async ({
+test("MAX BETでカードを発行。次のゲームの第3停止で1個進み、復元で押し直さない", async ({
   page,
 }) => {
   await load(page, { cue: { left: 1, track: "drum", prize: "", card: true } });
@@ -66,7 +66,6 @@ test("カード発行は失敗を明かすレバーから。第3停止で1個進
   await page.reload();
   await expect(ticket).toBeEmpty();
   const arrivals = await page.evaluate(() => {
-    Math.random = () => 0.1;
     document.querySelector<HTMLButtonElement>("#lowerPanel")!.click();
     return document.querySelector("#stamp")!.getAnimations().length;
   });
@@ -74,8 +73,12 @@ test("カード発行は失敗を明かすレバーから。第3停止で1個進
   await expect(page.locator("#failure small")).toHaveText("スタンプ開始！");
   await expect(ticket.locator("small")).toHaveText("リプレイ12回で追加抽選");
   await check(page, 0);
-  await page.keyboard.press("3");
-  await page.keyboard.press("1");
+  await page.reload();
+  await check(page, 0);
+  expect(await ticket.evaluate((el) => el.getAnimations().length)).toBe(0);
+  await turn(page, 0.1);
+  await expect(page.locator("#failure")).toHaveCount(0);
+  await expect(ticket.locator("small")).toHaveCount(0);
   await check(page, 0);
   expect(await lastStop(page)).toEqual([1]);
   await check(page, 1);
@@ -87,7 +90,7 @@ test("カード発行は失敗を明かすレバーから。第3停止で1個進
   });
   await page.reload();
   await check(page, 1);
-  await expect(ticket.locator("small")).toBeVisible();
+  await expect(ticket.locator("small")).toHaveCount(0);
   expect(
     await ticket.evaluate((el) => el.getAnimations({ subtree: true }).length),
   ).toBe(0);

@@ -428,7 +428,7 @@ for (const [games, roll, skies] of [
   });
 }
 
-test("青7は演出中も次のゲームを受け付け、7G目のハズレで枚数が確定する", async ({
+test("青7は演出中も次のゲームを受け付け、終了後のMAX BETで合計を表示する", async ({
   page,
 }) => {
   await animated(page, blueSeven());
@@ -443,13 +443,15 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
       await stageTotal(page, Math.max(total - 50, 0));
     }
     await page.keyboard.press("3");
-    await stageTotal(page, total);
+    if (game === 6) await expect(stage).toHaveAttribute("data-step", "amount");
+    else await stageTotal(page, total);
     const s = await saved(page);
     expect(s.amount?.value ?? s.amountResult?.value).toBe(
       Math.min(total + 50, 300),
     );
     await page.clock.runFor(40);
   }
+  await advance(page);
   await noTable(page);
   await expect(page.locator(".judge-cue")).toBeHidden();
   const result = page.locator('#judgeView[data-step="result"] .judge-medals');
@@ -504,6 +506,10 @@ test("旧保存の青7は吸収中の再読込とメニューで新合計を保�
     ] as const
   ).entries()) {
     await page.keyboard.press(keys[index]);
+    if (index === keys.length - 1) {
+      await expect(stage).toHaveAttribute("data-step", "amount");
+      await advance(page);
+    }
     const gain = stage.locator(".judge-add > span");
     await expect(gain).toHaveText("＋" + n);
     await expect(stage).toHaveAttribute("data-beat", String(index + 2));
@@ -562,6 +568,7 @@ for (const mode of ["reduce"] as const) {
       await expect(page.locator(".cut-solo")).toHaveCount(0);
       for (const [index, key] of s.spin!.nav!.entries()) {
         await page.keyboard.press(String(key + 1));
+        if (index === s.spin!.nav!.length - 1) await advance(page);
         await noTable(page);
         await stageTotal(page, [315, 340, 390][index]);
         await expect(page.locator(".judge-add > span")).toHaveText(

@@ -189,6 +189,7 @@ test("最終ゲームの加算でMAX特典は有効になり、終了画面で�
   ).toBeVisible();
   await expect(page.locator("#bonusResult")).toBeHidden();
   await page.clock.runFor(1000);
+  await page.keyboard.press("b");
   await expect(page.locator("#bonusResult")).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
   await expect(page.locator("#gifts")).toBeHidden();
   expect(await saved(page)).toMatchObject({ mode: "extra", points: 0 });

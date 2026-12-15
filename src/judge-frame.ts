@@ -48,12 +48,17 @@ export function judgeFrame(
   }
   if (amountResult) {
     const { kind, value, last } = amountResult;
+    const frame = { kind, title: bonusCaption(kind), cue: "", value };
+    if (!s.resultBet)
+      return {
+        ...frame,
+        step: "amount",
+        value: value - (last ?? 0),
+        ...(last === 0 ? { stops: 3, remaining: 0, sky: "day" as const } : {}),
+      };
     return {
+      ...frame,
       step: "result",
-      kind,
-      title: bonusCaption(kind),
-      cue: "",
-      value,
       last,
       sky: last === 0 ? "day" : undefined,
     };

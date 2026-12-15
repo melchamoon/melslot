@@ -160,7 +160,7 @@ for (const [flag, clip, stage] of [
   ["cz", "session", "セッション"],
   ["at", "live", "プロローグ"],
 ] as const) {
-  test(`${stage}の煽り中は前の場所と履歴を維持し、次レバーで当選を開く`, async ({
+  test(`${stage}の煽り中は前の場所と履歴を維持し、MAX BETで当選を開く`, async ({
     page,
   }) => {
     await fromGame(page, 2, flag);
@@ -184,7 +184,11 @@ for (const [flag, clip, stage] of [
     await page.keyboard.press("b");
     await page.keyboard.press("1");
     await page.reload();
-    await expect(page.locator("#suspense")).toBeVisible();
+    await expect(page.locator("#suspense")).toBeHidden();
+    await expect(page.locator("#awardArt")).toHaveAttribute(
+      "data-award-clip",
+      clip,
+    );
     await expect(page.locator("#stage")).toHaveText("放課後");
     await expect(page.locator("#lowerPanel")).toHaveAttribute(
       "data-action",
@@ -198,10 +202,7 @@ for (const [flag, clip, stage] of [
     await expect(page.locator("#awardArt")).toBeHidden();
     await finishReveal(page, "paused");
     await expect(page.locator("#suspense")).toBeHidden();
-    await expect(page.locator("#awardArt")).toHaveAttribute(
-      "data-award-clip",
-      clip,
-    );
+    await expect(page.locator("#awardArt")).toBeHidden();
     await expect(page.locator(".spinning")).toHaveCount(3);
     await expect(page.locator("#stage")).toContainText(stage);
     await expect(page.locator("#at")).toHaveText(flag === "at" ? "1" : "0");
@@ -223,6 +224,8 @@ test("貸出と再読込を挟んでも当選を先取りせず、逆回転か�
   await expect(page.locator("#stage")).toHaveText("放課後");
   await expect(page.locator("#hits")).toHaveText("0");
   await expect(page.locator("#awardArt")).toBeHidden();
+  await page.keyboard.press("b");
+  await expect(page.locator("#awardArt")).toBeVisible();
   await page.click("#lowerPanel");
   await page.clock.runFor(2000);
   await expect(page.locator(".light-guide")).toHaveCount(1);
@@ -233,7 +236,7 @@ test("貸出と再読込を挟んでも当選を先取りせず、逆回転か�
   await page.reload();
   await expect(page.locator(".light-guide")).toHaveCount(0);
   await expect(page.locator("#hits")).toHaveText("1");
-  await expect(page.locator("#awardArt")).toBeVisible();
+  await expect(page.locator("#awardArt")).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#coins")).toHaveText("497");
   expect(await snapshot()).toEqual(spin);
@@ -241,7 +244,7 @@ test("貸出と再読込を挟んでも当選を先取りせず、逆回転か�
   await expect(page.locator(".spinning")).toHaveCount(2);
 });
 
-test("CZ最終Gの失敗も次レバーまで伏せ、失敗絵と本回転は同時に始まる", async ({
+test("CZ最終Gの失敗はMAX BETで開き、次のレバーからフリーズして本回転へ進む", async ({
   page,
 }) => {
   await forceDetails(page, "cz", { result: "fail" });
@@ -257,48 +260,51 @@ test("CZ最終Gの失敗も次レバーまで伏せ、失敗絵と本回転は�
       .filter({ visible: true }),
   ).toHaveCount(0);
   await page.click("#lowerPanel");
-  // The last game always freezes and keeps the failure until it ends.
+  await expect(page.locator("#failure")).toContainText("セッション失敗");
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await page.click("#lowerPanel");
+  // The last game always freezes on the lever.
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
   await expect(page.locator("#failure")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(0);
   await page.clock.runFor(freezeHold);
-  await expect(page.locator("#failure")).toContainText("セッション失敗");
+  await expect(page.locator("#failure")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(
-    page.locator(".frame[data-reveal],.light-guide,.scene-cut"),
-  ).toHaveCount(0);
+  await expect(page.locator(".frame[data-reveal],.light-guide")).toHaveCount(0);
+  await expect(page.locator('.scene-cut[data-cut="return"]')).toHaveCount(1);
   await page.keyboard.press("1");
-  await expect(page.locator("#failure")).toBeVisible();
+  await expect(page.locator("#failure")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(2);
   for (const key of "23") await page.keyboard.press(key);
-  await expect(page.locator("#failure")).toBeVisible();
+  await expect(page.locator("#failure")).toHaveCount(0);
   await page.click("#lowerPanel");
   await expect(page.locator("#failure")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(page.locator('.scene-cut[data-cut="return"]')).toHaveCount(1);
+  await expect(page.locator(".scene-cut")).toHaveCount(0);
   await page.keyboard.press("2");
   await expect(page.locator(".scene-cut")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(2);
 });
 
-test("突入札を出したまま3停止し、貸出後の有効レバーだけでセッションへ進む", async ({
+test("MAX BETで突入札を出し、貸出後の有効レバーでセッションを続ける", async ({
   page,
 }) => {
   await fromGame(page, 2, "cz", 6);
   await finishSpin(page);
   await forceNext(page, "miss");
   await page.click("#lowerPanel");
-  await finishReveal(page, "paused");
   const card = page.locator('#awardArt[data-kind="cz"]');
   await expect(card).toBeVisible();
+  await page.click("#lowerPanel");
+  await finishReveal(page, "paused");
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator("#borrow")).toBeVisible();
   await page.click("#borrow");
-  await expect(card).toBeVisible();
+  await expect(card).toBeHidden();
   await expect(page.locator("main")).toHaveAttribute("data-music", "cz");
   await expect(page.locator("#coins")).toHaveText("500");
   await page.reload();
-  await expect(card).toBeVisible();
+  await expect(card).toBeHidden();
   await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator("#games")).toHaveText("4");
   await page.click("#lowerPanel");

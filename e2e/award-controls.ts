@@ -34,15 +34,22 @@ export async function finishReveal(
   );
   await expect(page.locator(".spinning")).toHaveCount(3);
 }
+export async function showAward(page: Page) {
+  const award = page.locator("#awardArt");
+  await expect(award).toBeHidden();
+  await page.click("#lowerPanel");
+  await expect(award).toBeVisible();
+  await expect(page.locator(".spinning")).toHaveCount(0);
+}
 export async function acceptAward(
   page: Page,
   clock: "live" | "paused" = "live",
 ) {
-  await expect(page.locator("#awardArt")).toBeHidden();
+  await showAward(page);
   await page.click("#lowerPanel");
   await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
   await finishReveal(page, clock);
-  await expect(page.locator("#awardArt")).toBeVisible();
+  await expect(page.locator("#awardArt")).toBeHidden();
 }
 export async function previewFilm(page: Page, clip: string) {
   await openDebug(page, "films");
