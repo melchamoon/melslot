@@ -50,4 +50,21 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   jackpotHit: ["jackpot-hit.wav", 19, 6],
   // +1.5 LUFS before gain. Plays over DUAL DRIVE's music and reel hits.
   sirenHigh: ["siren-high.wav", 14, 7],
+  // HSS02 measures -1.6 to +2.6 LUFS before gain. Preserve the baked timing.
+  overlayIntroAHalf: ["overlay-intro-a-half.wav", 13, 2],
+  overlayIntroAOne: ["overlay-intro-a-one.wav", 13, 2],
+  overlayIntroBHalf: ["overlay-intro-b-half.wav", 13, 2],
+  overlayIntroBOne: ["overlay-intro-b-one.wav", 13, 2],
+  overlayIntroCHalf: ["overlay-intro-c-half.wav", 13, 2],
+  overlayIntroCOne: ["overlay-intro-c-one.wav", 13, 2],
+  overlayIntroDHalf: ["overlay-intro-d-half.wav", 13, 2],
+  overlayIntroDOne: ["overlay-intro-d-one.wav", 13, 2],
+  overlayResultSmallA: ["overlay-result-small-a.wav", 13, 5],
+  overlayResultSmallB: ["overlay-result-small-b.wav", 13, 5],
+  overlayResultMediumA: ["overlay-result-medium-a.wav", 13, 5],
+  overlayResultMediumB: ["overlay-result-medium-b.wav", 13, 5],
+  overlayResultLargeA: ["overlay-result-large-a.wav", 13, 5],
+  overlayResultLargeB: ["overlay-result-large-b.wav", 13, 5],
+  overlayResultRainbowA: ["overlay-result-rainbow-a.wav", 13, 5],
+  overlayResultRainbowB: ["overlay-result-rainbow-b.wav", 13, 5],
 };

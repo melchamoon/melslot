@@ -76,11 +76,7 @@ function recordBank() {
         window.takes.name(node.buffer) === "jackpot"
       )
         audio.jackpots++;
-      if (
-        !node.loop &&
-        node.buffer?.duration === 2 &&
-        node.buffer.numberOfChannels === 2
-      )
+      if (!node.loop && window.takes.name(node.buffer) === "reelStop")
         audio.reelStops++;
       if (node.loop && node.buffer) {
         audio.music.push(node.buffer.length);
@@ -121,6 +117,15 @@ export async function expectBank(page: Page) {
   })) {
     expect(decoded).toHaveProperty(key, { rate: 44100, channels: 2, seconds });
   }
+  for (const key of cues) {
+    if (key.startsWith("overlay")) {
+      expect(decoded).toHaveProperty(key, {
+        rate: 44100,
+        channels: 2,
+        seconds: key.startsWith("overlayIntro") ? 2 : 5,
+      });
+    }
+  }
   expect(decoded.blueGain).toMatchObject({ rate: 44100, channels: 1 });
   expect(Math.abs(decoded.blueGain!.seconds - 0.313)).toBeLessThan(0.09);
   for (const absent of ["suspense", "sirenLow", "tremor", "impact"])
@@ -134,9 +139,9 @@ export async function expectBank(page: Page) {
     ).toBe(true);
   }
   for (const [seconds, total] of [
-    [2, 1],
+    [2, 9],
     [4, 2],
-    [5, 1],
+    [5, 9],
     [6, 1],
     [7, 2],
     [10, 2],

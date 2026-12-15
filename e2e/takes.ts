@@ -85,13 +85,16 @@ function observe(signatures: Catalog) {
   const known = new WeakMap<AudioBuffer, Cue>();
   const trace: Trace = (window.takes = {
     name(data) {
+      if (!data) return undefined;
+      const decoded = known.get(data);
+      if (decoded) return decoded;
       if (
-        data?.length === 88200 &&
+        data.length === 88200 &&
         data.sampleRate === 44100 &&
         data.numberOfChannels === 2
       )
         return "reelStop";
-      return data ? known.get(data) : undefined;
+      return undefined;
     },
     decoded: {},
     played: [],

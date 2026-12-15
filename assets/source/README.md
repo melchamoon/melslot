@@ -30,9 +30,9 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
 払い出しの DUAL BONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
 
-## 効果音 26 点
+## 効果音 42 点
 
-`assets/source/se/` のうち 22 点を `assets/cabinet.sfx` の 23 音に収めます。
+`assets/source/se/` のうち 38 点を `assets/cabinet.sfx` の 39 音に収めます。
 `green-room-entry.mp3` は楽屋移行と ST の通常カットの 2 音に、それぞれ収録します。
 旧確定音と未採用の 3 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
@@ -95,3 +95,27 @@ DUAL DRIVE の上乗せが始まるレバーで、`siren-high.wav` を一度鳴�
 DUAL DRIVE と DUAL BONUS の上乗せ音は、有効な第3停止で今回加算した枚数に応じて選びます。
 1〜99 枚なら `build-up.wav`、100 枚以上なら `hot-cut.wav` を 1 回鳴らします。
 合計枚数は判定に使いません。上乗せがなければ上乗せ音は鳴りません。
+
+### HSS02 上乗せ効果音
+
+導入 8 音と結果 8 音を収録します。`half` と `one` は元の素材名にある導入の区分です。ファイル全体の長さは導入が 2 秒、結果が 5 秒です。
+ゲームからの再生には [効果音のキー](/tools/sound-inputs.ts) を使います。
+
+| 現在のファイル名               | 元のファイル名                    | 区分               |
+| ------------------------------ | --------------------------------- | ------------------ |
+| `overlay-intro-a-half.wav`     | `HSS02_001_上乗せ_導入A_0.5s.wav` | 導入 A（0.5 秒版） |
+| `overlay-intro-a-one.wav`      | `HSS02_002_上乗せ_導入A_1.0s.wav` | 導入 A（1.0 秒版） |
+| `overlay-intro-b-half.wav`     | `HSS02_003_上乗せ_導入B_0.5s.wav` | 導入 B（0.5 秒版） |
+| `overlay-intro-b-one.wav`      | `HSS02_004_上乗せ_導入B_1.0s.wav` | 導入 B（1.0 秒版） |
+| `overlay-intro-c-half.wav`     | `HSS02_005_上乗せ_導入C_0.5s.wav` | 導入 C（0.5 秒版） |
+| `overlay-intro-c-one.wav`      | `HSS02_006_上乗せ_導入C_1.0s.wav` | 導入 C（1.0 秒版） |
+| `overlay-intro-d-half.wav`     | `HSS02_007_上乗せ_導入D_0.5s.wav` | 導入 D（0.5 秒版） |
+| `overlay-intro-d-one.wav`      | `HSS02_008_上乗せ_導入D_1.0s.wav` | 導入 D（1.0 秒版） |
+| `overlay-result-small-a.wav`   | `HSS02_011_上乗せ_結果_小_A.wav`  | 結果 小 A          |
+| `overlay-result-small-b.wav`   | `HSS02_012_上乗せ_結果_小_B.wav`  | 結果 小 B          |
+| `overlay-result-medium-a.wav`  | `HSS02_013_上乗せ_結果_中_A.wav`  | 結果 中 A          |
+| `overlay-result-medium-b.wav`  | `HSS02_014_上乗せ_結果_中_B.wav`  | 結果 中 B          |
+| `overlay-result-large-a.wav`   | `HSS02_015_上乗せ_結果_大_A.wav`  | 結果 大 A          |
+| `overlay-result-large-b.wav`   | `HSS02_016_上乗せ_結果_大_B.wav`  | 結果 大 B          |
+| `overlay-result-rainbow-a.wav` | `HSS02_017_上乗せ_結果_虹_A.wav`  | 結果 虹 A          |
+| `overlay-result-rainbow-b.wav` | `HSS02_018_上乗せ_結果_虹_B.wav`  | 結果 虹 B          |

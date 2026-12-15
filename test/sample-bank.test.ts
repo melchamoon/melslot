@@ -55,6 +55,38 @@ const checksums = {
   jackpotHit:
     "203bd848784c5c6ddb6c7ebac58eabf2d125041fee12f7608b2be9177f522019",
   sirenHigh: "b6b4fa7579b7dc0e661bfb9ff67c1787580e2b838c41512291b6de8a8a06f43d",
+  overlayIntroAHalf:
+    "181eb40bbb97b4bd512856d9ebfc3ac468db1fb79e8857e151921845b6a65e31",
+  overlayIntroAOne:
+    "7b3ea581edbde03205f4d42aec93451a6ae26490f10dede7f810cca0324b2357",
+  overlayIntroBHalf:
+    "65418affbb329339855ec1515a5357fbfb7ca5d25405cbb036007d57ff3605e6",
+  overlayIntroBOne:
+    "335fb39e58e32e7f2c94717fbb2e896257fbe43f9628a9bd9de1824aecdc49ff",
+  overlayIntroCHalf:
+    "8b0fff1edea1dc7d6137c7f76996de4d7f8415704d5348f0346748d67d213bab",
+  overlayIntroCOne:
+    "eacabc28ccdd1c1ed2036f9ccebc4183cf8af8c5bb7dea422a72374a8e079b7e",
+  overlayIntroDHalf:
+    "17230ed7307c0b49cffb21cc6c224bd311f1f7451faa748ce901b83394ac44e9",
+  overlayIntroDOne:
+    "b0eae98de08e2fb085f58f41aa050dc1badf4e846a48eef6f37bad845d78dbd0",
+  overlayResultSmallA:
+    "e6f19f7d8c83a96216d0b598c70a6969f522b6ca9c0c8c80c9599a066f40d617",
+  overlayResultSmallB:
+    "f82905eccf3550d84e5da45f1b201acab0d8986f8759de9e89f82a34e2ab16cb",
+  overlayResultMediumA:
+    "0fb3dbda2fbf401f4ed7fbe02e1db70196189860eba0b193d88a8f30aaf0b6bc",
+  overlayResultMediumB:
+    "035349aec1a107baba2673f645e9bcb725077e81793423240ddbda9cd3a32f75",
+  overlayResultLargeA:
+    "e24344e48ad6f07953ac440152d3a3c761401ad96610a758491a28d4c69edd7d",
+  overlayResultLargeB:
+    "75e387ea013bf37b2bba52d6cc6dca9271a441f61297d044252b29d59e4178a2",
+  overlayResultRainbowA:
+    "5e9347a7a5866d4c14cac520b24ca27a8a995eeb83a7b4248ce71d154a9fa04b",
+  overlayResultRainbowB:
+    "955b82a31ff2dc6f2c94dba278eaf5257ed3476556cc72c8096463c75e0bb920",
 };
 
 const wav = [
@@ -67,6 +99,22 @@ const wav = [
   ["mechanism", 10, 0.15],
   ["jackpotHit", 6, 0.19],
   ["sirenHigh", 7, 0.14],
+  ["overlayIntroAHalf", 2, 0.13],
+  ["overlayIntroAOne", 2, 0.13],
+  ["overlayIntroBHalf", 2, 0.13],
+  ["overlayIntroBOne", 2, 0.13],
+  ["overlayIntroCHalf", 2, 0.13],
+  ["overlayIntroCOne", 2, 0.13],
+  ["overlayIntroDHalf", 2, 0.13],
+  ["overlayIntroDOne", 2, 0.13],
+  ["overlayResultSmallA", 5, 0.13],
+  ["overlayResultSmallB", 5, 0.13],
+  ["overlayResultMediumA", 5, 0.13],
+  ["overlayResultMediumB", 5, 0.13],
+  ["overlayResultLargeA", 5, 0.13],
+  ["overlayResultLargeB", 5, 0.13],
+  ["overlayResultRainbowA", 5, 0.13],
+  ["overlayResultRainbowB", 5, 0.13],
 ] as const;
 // Pass the real PCM through the same channel conversion as the browser,
 // then reassemble it for a bit-exact comparison with the source hash.
@@ -93,9 +141,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ23音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ39音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 23);
+  assert.equal(bank.size, 39);
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
     const entry = bank.get(key)!;
@@ -108,7 +156,7 @@ await test("組み込んだ23音の波形・割り当てとセリフの音量を
 
 await test("演出とレア入賞の16音だけを3〜4dB上げ、通常入賞・会話・結果・停止は従来どおり", () => {
   // Historical levels are independent of the packer's current inputs.
-  const before: Record<Exclude<Cue, "sirenHigh" | "normalCut">, number> = {
+  const before: Partial<Record<Cue, number>> = {
     freeze: 21,
     reveal: 18,
     power: 29,
@@ -140,15 +188,15 @@ await test("演出とレア入賞の16音だけを3〜4dB上げ、通常入賞�
     "cherry",
   ];
   for (const key of cues) {
-    // Added after the original 22 cues.
-    if (key === "sirenHigh" || key === "normalCut") continue;
+    const previous = before[key];
+    if (previous === undefined) continue;
     const gain = bank.get(key)!.level;
     if (unchanged.includes(key)) {
-      assert.equal(gain, before[key] / 100, key);
+      assert.equal(gain, previous / 100, key);
     } else {
-      const db = 20 * Math.log10(gain / (before[key] / 100));
+      const db = 20 * Math.log10(gain / (previous / 100));
       assert.ok(db >= 3 && db <= 4, key + " " + db + " dB");
-      assert.equal(gain, Math.floor(before[key] * 1.5) / 100, key);
+      assert.equal(gain, Math.floor(previous * 1.5) / 100, key);
     }
   }
 });
@@ -218,7 +266,7 @@ await test("専用ゲインをかけたST突入音は曲の頭出し時に小さ
   assert.ok(rms(stMusicDelay + 300) < tail - 5);
 });
 
-await test("購入10音は制作情報を含めず、ステレオPCMの秒数と個別音量を守る", () => {
+await test("購入した PCM 音源は制作情報を含めず、ステレオPCMの秒数と個別音量を守る", () => {
   for (const [key, seconds, level] of wav) {
     const entry = bank.get(key)!;
     const buffer = entry.buffer;
@@ -263,6 +311,7 @@ await test("一部の音源を再生できなくても他の効果音は使え�
       "rise",
       ...stageCues.filter((key) => key !== "normalCut"),
       "sirenHigh",
+      ...cues.slice(cues.indexOf("overlayIntroAHalf")),
     ],
   );
 });
@@ -390,7 +439,7 @@ await test("青7の上乗せ、入賞3種と練習の青緑赤はモノラルの
   }
 });
 
-await test("初回入力の前に停止音を同期で引き渡し、他22音の解凍とデコード完了には依存しない", async () => {
+await test("初回入力の前に停止音を同期で引き渡し、他の音の解凍とデコード完了には依存しない", async () => {
   const observed: string[] = [];
   let calls = 0;
   const task = readBank(
@@ -405,7 +454,7 @@ await test("初回入力の前に停止音を同期で引き渡し、他22音の
   assert.deepEqual(observed, ["reelStop"]);
   assert.equal(calls, 0);
   await task;
-  assert.equal(calls, 22);
+  assert.equal(calls, cues.length - 1);
   assert.deepEqual(observed, [
     "reelStop",
     ...cues.filter((key) => key !== "reelStop"),
@@ -433,7 +482,7 @@ await test("同期停止音の形式・長さ・音量が不正なバンクは�
   }
 });
 
-await test("実際の23音を再パックしても先行停止音と残り22音の並びと波形を保つ", async () => {
+await test("全音源を再パックしても先行停止音と後続の効果音の並びと波形を保つ", async () => {
   const header = Buffer.from(bank.get("jackpot")!.buffer.subarray(0, 44));
   const pcm = bank.get("reelStop")!.buffer;
   header.writeUInt32LE(pcm.length + 36, 4);
@@ -453,7 +502,7 @@ await test("実際の23音を再パックしても先行停止音と残り22音�
   assert.deepEqual(fresh, bank);
 });
 
-await test("先頭の非同期デコードを待たず、末尾のサイレンまで順に読み取る", async () => {
+await test("先頭の非同期デコードを待たず、末尾の効果音まで順に読み取る", async () => {
   let finish!: (value: number) => void;
   const slow = new Promise<number>((release) => {
     finish = release;
@@ -466,7 +515,7 @@ await test("先頭の非同期デコードを待たず、末尾のサイレン�
     (pcm) => pcm.byteLength,
     (key) => {
       order.push(key);
-      if (key === "sirenHigh") finish(1);
+      if (key === cues.at(-1)) finish(1);
     },
   );
   const result = await task;

@@ -33,6 +33,22 @@ CUES = (
     "rise",
     *STAGE,
     "sirenHigh",
+    "overlayIntroAHalf",
+    "overlayIntroAOne",
+    "overlayIntroBHalf",
+    "overlayIntroBOne",
+    "overlayIntroCHalf",
+    "overlayIntroCOne",
+    "overlayIntroDHalf",
+    "overlayIntroDOne",
+    "overlayResultSmallA",
+    "overlayResultSmallB",
+    "overlayResultMediumA",
+    "overlayResultMediumB",
+    "overlayResultLargeA",
+    "overlayResultLargeB",
+    "overlayResultRainbowA",
+    "overlayResultRainbowB",
 )
 ZONES = ("rehearsal", "session", "festival", "live", "park")
 

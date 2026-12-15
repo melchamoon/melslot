@@ -30,6 +30,23 @@ export const cues = [
   ...stageCues,
   // Keep the opening siren independent of the next reel and award cues.
   "sirenHigh",
+  // HSS02 introduction and result variants.
+  "overlayIntroAHalf",
+  "overlayIntroAOne",
+  "overlayIntroBHalf",
+  "overlayIntroBOne",
+  "overlayIntroCHalf",
+  "overlayIntroCOne",
+  "overlayIntroDHalf",
+  "overlayIntroDOne",
+  "overlayResultSmallA",
+  "overlayResultSmallB",
+  "overlayResultMediumA",
+  "overlayResultMediumB",
+  "overlayResultLargeA",
+  "overlayResultLargeB",
+  "overlayResultRainbowA",
+  "overlayResultRainbowB",
 ] as const;
 export type Cue = (typeof cues)[number];
 // The game and the offline recorder use the same cut and reel accents.
