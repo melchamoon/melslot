@@ -136,6 +136,19 @@ function numerals(target: HTMLElement, text: string) {
 const panel = $("panel");
 addition.style.setProperty("--travel", travelMs + "ms");
 layer.style.setProperty("--sky-intro", skyIntroMs + "ms");
+
+function sizeSkyGain(width: number) {
+  addition.style.setProperty("--sky-start-size", String(1 / width));
+  addition.style.setProperty("--sky-pulse-size", String(20 / width));
+}
+
+new ResizeObserver(([entry]) => {
+  const phase = layer.dataset.skyAward;
+  const width = entry.borderBoxSize[0].inlineSize;
+  if (width > 0 && (phase === "intro" || phase === "reveal"))
+    sizeSkyGain(width);
+}).observe(addition, { box: "border-box" });
+
 let gainKey = "";
 const counter = blueCounter(({ total, gain, phase }) => {
   const text = total?.toLocaleString("ja-JP") ?? "";
@@ -175,11 +188,7 @@ const counter = blueCounter(({ total, gain, phase }) => {
     const artwork = sky ? awardNumerals(gainText) : undefined;
     addition.toggleAttribute("data-illustrated", !!artwork);
     if (artwork) addition.append(artwork);
-    if (intro) {
-      const width = Math.max(1, addition.offsetWidth);
-      addition.style.setProperty("--sky-start-size", String(1 / width));
-      addition.style.setProperty("--sky-pulse-size", String(20 / width));
-    }
+    if (intro) sizeSkyGain(Math.max(1, addition.offsetWidth));
   }
   score.setAttribute("aria-busy", String(flying || intro));
   if (sky && total != null) {

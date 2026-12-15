@@ -318,9 +318,13 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
     const rotation = Math.atan2(matrix.b, matrix.a);
     grow.currentTime = 500;
     const width = el.getBoundingClientRect().width;
-    const pulse = [0.25, 0.75].map((step) => {
-      scale.currentTime = 500 + (1000 / 15) * step;
-      return el.getBoundingClientRect().width - width;
+    // Four paints per cycle at 60 Hz, with different phase offsets.
+    const pulse = [0, 1 / 16, 1 / 8, 3 / 16].map((offset) => {
+      const frames = [0, 1 / 4, 1 / 2, 3 / 4].map((step) => {
+        scale.currentTime = 500 + (1000 / 15) * (offset + step);
+        return el.getBoundingClientRect().width - width;
+      });
+      return [Math.max(...frames), Math.min(...frames)];
     });
     grow.currentTime = growTime;
     scale.currentTime = scaleTime;
@@ -331,10 +335,9 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
     { delay: 500, endTime: expect.closeTo(1000), iterations: 7.5 },
   ]);
   expect(animation.rotation).toBeCloseTo(Math.PI / 2, 2);
-  expect(animation.pulse).toEqual([
-    expect.closeTo(20, 0),
-    expect.closeTo(-20, 0),
-  ]);
+  for (const extremes of animation.pulse) {
+    expect(extremes).toEqual([expect.closeTo(20, 0), expect.closeTo(-20, 0)]);
+  }
   const bounds = (await stage.boundingBox())!;
   const number = (await gain.boundingBox())!;
   expect(
@@ -343,6 +346,18 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   expect(
     Math.abs(number.y + number.height / 2 - bounds.y - bounds.height / 2),
   ).toBeLessThan(2);
+  await page.setViewportSize({ width: 430, height: 900 });
+  await expect
+    .poll(() =>
+      gain.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return (
+          parseFloat(style.getPropertyValue("--sky-pulse-size")) *
+          parseFloat(style.width)
+        );
+      }),
+    )
+    .toBeCloseTo(20, 0);
   await advance(page);
   await expect(stage).toHaveAttribute("data-sky", "day");
   await expect(gain).toHaveCSS("animation-name", "sky-collect");

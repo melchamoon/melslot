@@ -237,10 +237,13 @@
   100% {
     transform: scale(1);
   }
-  25% {
+  /* Hold each extreme for one frame at 60 Hz, regardless of paint timing. */
+  12.5%,
+  37.5% {
     transform: scale(calc(1 + var(--sky-pulse-size)));
   }
-  75% {
+  62.5%,
+  87.5% {
     transform: scale(calc(1 - var(--sky-pulse-size)));
   }
 }
