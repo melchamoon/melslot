@@ -1,10 +1,9 @@
 import { asset } from "./files.ts";
 import "./styles/blue-montage.css";
 
-// The blue seven's reverse spin flashes through the illustrations met
-// before any bonus: the ordinary places, the conversations on the way
-// backstage, practice, the 3G songs and both sessions. AT, ST, bonus,
-// DUAL DRIVE and result art never appear here.
+// The blue seven's reverse spin flashes through ordinary places, backstage
+// conversations, practice, the 3G songs, a prologue bonus cut and the regular
+// session. Keep the regular session as the last picture held until landing.
 export const montage = [
   "night",
   "arcade",
@@ -25,7 +24,7 @@ export const montage = [
   "challenge-drum",
   "challenge-guitar",
   "challenge-duo",
-  "wagakki",
+  "prologue-sing",
   "session",
 ] as const;
 // The last picture holds until the sevens land.

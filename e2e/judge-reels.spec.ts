@@ -240,15 +240,18 @@ for (const [kind, landing, line] of [
       await expect(montage.locator("img")).toHaveCount(
         kind === "blue" ? 21 : 0,
       );
-      if (kind === "blue")
-        for (const name of await montage
+      if (kind === "blue") {
+        const names = await montage
           .locator("img")
           .evaluateAll((all) =>
             all.map((img) => img.getAttribute("src")!.replace(/.*\//, "")),
-          ))
-          expect(name).not.toMatch(
-            /^(st-|rush|stage-|drive|judge|live|cut-|encore|clear|bonus|wagakki-)/,
           );
+        expect(names.slice(-2)).toEqual(["prologue-sing.jpg", "session.jpg"]);
+        for (const name of names)
+          expect(name).not.toMatch(
+            /^(st-|rush|stage-|drive|judge|live|cut-|encore|clear|bonus|wagakki)/,
+          );
+      }
       const entered = await saved(page);
       expect(entered.judge).toMatchObject({ step: "seven", kind });
       expect(entered.spin).toBeNull();
