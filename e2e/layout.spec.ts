@@ -44,6 +44,24 @@ for (const [width, height] of [
         .evaluateAll((images: HTMLImageElement[]) =>
           Promise.all(images.map((img) => img.decode())),
         );
+      if (id === "menu") {
+        const cropped = await panel
+          .locator("#howto figure:has(img)")
+          .evaluateAll((figures: HTMLElement[]) =>
+            figures.flatMap((figure) => {
+              const image = figure.querySelector("img")!;
+              const caption = figure.querySelector("figcaption")!;
+              const box = image.getBoundingClientRect();
+              const fullHeight =
+                (box.width * image.naturalHeight) / image.naturalWidth;
+              return Math.abs(box.height - fullHeight) < 1 &&
+                caption.getBoundingClientRect().top >= box.bottom
+                ? []
+                : [caption.textContent];
+            }),
+          );
+        expect(cropped).toEqual([]);
+      }
       if (width === 390)
         await page.screenshot({
           path: "test-results/" + testInfo.project.name + "/" + id + ".png",

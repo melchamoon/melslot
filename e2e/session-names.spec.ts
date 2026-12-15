@@ -53,7 +53,7 @@ test("320pxのメニュー、集計、デバッグもセッションの呼び方
   await page.click("#menu");
   await page.click("#howtoTab");
   const guide = page.getByRole("tabpanel", { name: "遊び方" });
-  for (const name of names)
+  for (const name of ["セッション", "超セッション", "上位セッション"])
     await expect(guide.getByText(name, { exact: true })).toBeVisible();
   await labels(page, "#panel");
   await page.click("#ok");

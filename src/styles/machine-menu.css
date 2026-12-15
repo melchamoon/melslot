@@ -94,46 +94,37 @@ dialog #content .menu-tabs button[aria-selected="true"] {
   text-align: center;
 }
 #howto figure {
-  position: relative;
   overflow: hidden;
-  display: grid;
-  isolation: isolate;
-  min-height: 82px;
   margin: 0;
   border: 1px solid #c6a5ff8a;
   border-radius: 10px;
   background: #1b1533;
 }
-#howto figure img,
-#howto figure::after {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
 #howto figure img {
-  object-fit: cover;
-  object-position: center 44%;
+  display: block;
+  width: 100%;
+  aspect-ratio: auto 16 / 9;
 }
-#howto figure::after {
-  content: "";
-  background: linear-gradient(0deg, #120820 4%, #170e2ef2 21%, #170e2e00 77%);
+.flow-mystery {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  background: radial-gradient(ellipse, #462753, #110b22 80%);
+  color: #ffe096;
+  font-size: clamp(16px, 6cqw, 32px);
+  font-weight: 800;
 }
 #howto figcaption {
-  position: relative;
-  z-index: 1;
-  align-self: end;
-  padding: 16px 8px 6px;
+  padding: 7px 8px 8px;
   font-size: clamp(12px, 4cqw, 17px);
   line-height: 1.3;
-  text-shadow: 0 1px 3px #0b0621;
 }
-#howto figcaption small,
-.flow-arrow small {
+#howto figcaption small {
   display: block;
   font-size: 11px;
 }
 .flow-pair,
+.flow-normal,
 .flow-rush {
   display: grid;
   gap: 6px;
@@ -141,14 +132,10 @@ dialog #content .menu-tabs button[aria-selected="true"] {
 .flow-pair {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-#howto > figure {
-  min-height: clamp(110px, 32cqw, 170px);
-}
 .flow-arrow {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  display: flex;
   align-items: center;
-  column-gap: 8px;
+  gap: 8px;
   width: fit-content;
   max-width: 100%;
   margin: 3px auto;
@@ -157,24 +144,21 @@ dialog #content .menu-tabs button[aria-selected="true"] {
   font-weight: 700;
 }
 .flow-arrow > span {
-  grid-row: span 2;
   color: #ffafdb;
   font-size: 23px;
   line-height: 1.15;
 }
-.flow-arrow small {
-  color: #b7dfef;
-  font-weight: 400;
-}
+.flow-normal,
 .flow-rush {
   padding: 8px;
   border: 1px solid #c69759;
   border-radius: 12px;
   background: #352445;
 }
-.flow-pair figure + figure {
+#howto > .flow-pair figure + figure {
   border-color: #ffd67b;
 }
+.flow-normal h4,
 .flow-rush h4 {
   margin: 0;
   color: #ffe096;

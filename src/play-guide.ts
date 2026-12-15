@@ -12,11 +12,10 @@ function scene(title: string, image: string, hint = "") {
   );
 }
 
-function arrow(label: string, branch = "") {
+function arrow(label: string) {
   return (
     '<div class="flow-arrow"><span aria-hidden="true">↓</span>' +
     label +
-    (branch ? "<small>" + branch + "</small>" : "") +
     "</div>"
   );
 }
@@ -25,32 +24,40 @@ export function playGuide() {
   return (
     '<div id="howto">' +
     "<h3>基本的なゲームの流れ</h3>" +
-    scene(
-      "通常ゲーム",
-      "arcade",
-      "レバーで回転 → 左から停止（ナビが出たら数字順）",
-    ) +
+    '<section class="flow-normal"><h4>通常ゲーム</h4><div class="flow-pair">' +
+    scene("楽屋", "green-room", "期待度アップ") +
+    scene("夜の公園", "night-park", "期待度アップ") +
+    "</div></section>" +
     arrow("練習へ") +
     scene("練習・楽曲チャレンジ", "rehearsal") +
-    arrow("クリア", "↩ 通常ゲームへ戻ることも") +
+    arrow("クリア") +
     '<div class="flow-pair">' +
     scene("セッション", "session") +
     scene("超セッション", "session", "成功期待度アップ") +
     "</div>" +
-    arrow("成功", "↩ 失敗で通常ゲームへ") +
+    arrow("成功") +
     scene("プロローグBONUS", "prologue-sing", "100枚") +
     arrow("消化後") +
     '<section class="flow-rush"><h4>ライブRUSH</h4>' +
-    scene("初回ST", "rush-drum", "20G") +
-    arrow("ボーナス当選", "↩ 駆け抜けで通常ゲームへ") +
-    scene("前半ST", "rush-band", "50G") +
-    arrow("前半ST終了") +
-    scene("アンコールST", "st-duet", "10G") +
-    '<p class="flow-repeat">↻ ボーナス後はSTへ</p></section>' +
+    scene("ライブRUSH 20G", "rush-band") +
+    arrow("ボーナス当選") +
+    '<div class="flow-pair">' +
+    scene("ギターRUSH 50G", "rush-guitar") +
+    scene("ドラムRUSH 50G", "rush-drum") +
+    "</div>" +
+    arrow("終了後") +
+    scene("アンコールRUSH 10G", "st-duet") +
+    '<p class="flow-repeat">↻ ボーナス後もライブRUSH継続</p></section>' +
     arrow("1,000pt到達がチャンス") +
-    scene("和楽器セッション", "wagakki") +
+    scene("上位セッション", "wagakki") +
+    '<div class="flow-pair"><div>' +
     arrow("成功") +
-    scene("上位ライブ", "wagakki-win") +
+    scene("上位ライブRUSH", "wagakki-win") +
+    "</div><div>" +
+    arrow("一部で") +
+    '<figure><div class="flow-mystery">？？？</div>' +
+    "<figcaption><strong>超上乗せステージ DUAL DRIVE</strong></figcaption></figure>" +
+    "</div></div>" +
     "</div>"
   );
 }

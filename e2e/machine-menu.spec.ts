@@ -43,12 +43,27 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator("#howtoTab")).toBeFocused();
   const guide = panel.getByRole("tabpanel", { name: "遊び方" });
   const pictures = guide.locator("figure img");
-  await expect(pictures).toHaveCount(10);
+  await expect(pictures).toHaveCount(12);
   await pictures.evaluateAll((images: HTMLImageElement[]) =>
     Promise.all(images.map((img) => img.decode())),
   );
   await expect(guide.locator(".flow-arrow").first()).toBeVisible();
-  await expect(guide).not.toContainText("LIVE JUDGE");
+  await expect(guide.locator(".flow-normal figcaption")).toHaveText([
+    "楽屋期待度アップ",
+    "夜の公園期待度アップ",
+  ]);
+  await expect(guide.locator(".flow-rush figcaption")).toHaveText([
+    "ライブRUSH 20G",
+    "ギターRUSH 50G",
+    "ドラムRUSH 50G",
+    "アンコールRUSH 10G",
+  ]);
+  await expect(
+    guide.locator("figure").filter({ hasText: "超上乗せステージ DUAL DRIVE" }),
+  ).toContainText("？？？");
+  await expect(guide).not.toContainText(
+    /LIVE JUDGE|ST|駆け抜け|失敗|レバーで回転|和楽器セッション/,
+  );
   await page.keyboard.press("Home");
   await expect(panel.getByRole("tabpanel")).toHaveAccessibleName("設定");
   await expect(page.locator("#music")).toBeInViewport();

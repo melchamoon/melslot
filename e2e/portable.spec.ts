@@ -60,7 +60,7 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   );
   await page.click("#howtoTab");
   const guideArt = page.locator("#howto img");
-  await expect(guideArt).toHaveCount(10);
+  await expect(guideArt).toHaveCount(12);
   await guideArt.evaluateAll((images: HTMLImageElement[]) =>
     Promise.all(images.map((img) => img.decode())),
   );

@@ -267,7 +267,7 @@ test("ライブRUSHと上位ライブの名称は遊び方・遊技実績でも�
   await page.click("#menu");
   await page.click("#howtoTab");
   await expect(page.locator("#howto")).toContainText("ライブRUSH");
-  await expect(page.locator("#howto")).toContainText("上位ライブ");
+  await expect(page.locator("#howto")).toContainText("上位ライブRUSH");
   await expect(page.locator("#panel")).not.toContainText(legacy);
   const s = initial();
   s.games = 72;
