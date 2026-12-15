@@ -16,6 +16,7 @@ export const loopInputs: Record<Part, string> = {
   festival: "wagakki-session.wav",
   live: "live-rush.wav",
   park: "night-park.wav",
+  encore: "encore-rush.wav",
 };
 // Cues for chances, upgrades and wins are about 3.5 dB above their
 // original mix. The bank stores gain in whole percent, rounded down.

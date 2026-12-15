@@ -31,7 +31,7 @@ await test("突入から5.25秒で最新の選曲を一度だけ開始。停止�
   assert.deepEqual(tracks, ["upper"]);
 });
 
-await test("高速で次の区間に入ったら古い予約を破棄し、新しいSTの突入音を待つ", (t) => {
+await test("高速でアンコールに入ったら古い予約を破棄し、突入音の後にアンコール曲を開始する", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const game = live();
   const tracks: string[] = [];
@@ -44,7 +44,7 @@ await test("高速で次の区間に入ったら古い予約を破棄し、新�
   t.mock.timers.tick(5249);
   assert.deepEqual(tracks, []);
   t.mock.timers.tick(1);
-  assert.deepEqual(tracks, ["live"]);
+  assert.deepEqual(tracks, ["encore"]);
 });
 
 await test("BET中の旧画面を維持。実際の遷移、消音、復元、別タブ置換で予約を消す", (t) => {

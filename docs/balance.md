@@ -122,17 +122,18 @@ done
   夜の公園は[ループ#164](https://www.senses-circuit.com/sounds/bgm/loop164/)、
   練習は[ループ#160](https://www.senses-circuit.com/sounds/bgm/loop160/)、
   上位CZの和楽器セッションは[ループ#158](https://www.senses-circuit.com/sounds/bgm/loop158/)のイントロなし版です。
+  アンコールSTでは[ループ#10](https://www.senses-circuit.com/sounds/bgm/loop10/)を使います。
   DUAL DRIVE の上乗せ区間では
   [The BigFour](https://www.senses-circuit.com/sounds/bgm/the-big-four/) を使います。
 - BGM：TAZ by [Senses Circuit](https://www.senses-circuit.com/)。
   通常・超セッションは[ループTAZ#04](https://www.senses-circuit.com/sounds/bgm/loop-taz-04/)、
-  自動選曲時の通常ST・上位STは[ループTAZ#1](https://www.senses-circuit.com/sounds/bgm/loop-taz-01/)です。
+  自動選曲時の初回・前半STは[ループTAZ#1](https://www.senses-circuit.com/sounds/bgm/loop-taz-01/)です。
 - ボーナス中は[種類に応じた1曲](/docs/game.md#遊技中の演出と音量)を繰り返します。
   STからの当選では LIVE JUDGE の3本停止後、7を揃えるレバーで初めて種類が決まり、その曲を読み込みます。
   赤7シングルと青7にはそれぞれ専用曲があります。青7はプレミア演出でも同じ曲で、枚数決定から払い出しまで続きます。
   赤7ダブルと払い出しのDUAL BONUSは「最高のスリルを抱きしめて」です。
   プロローグBONUSでは確定画面の次のレバーから「終焉の薔薇」が始まります。リプレイや小役、メニューの開閉では頭に戻りません。
-  手動選曲はST中にだけ反映します。ボーナス終了時には曲を止め、次のレバーで移行先の演出を始めます。
+  手動選曲は初回・前半STに反映します。ボーナス終了時には曲を止め、次のレバーで移行先の演出を始めます。
 - 通常の町と楽屋、3Gの課題曲、フィナーレは既存の曲を使います。
   町・楽屋と夜の公園では、遊技中のBGMを各曲の基準から約2 dB下げています。
   効果音、音量スライダーの値は変わりません。演出オフでもBGMの設定は有効です。
@@ -141,12 +142,12 @@ done
 
 #### 通常時・練習・セッション・STのBGMを更新するとき
 
-1. [音源の対応表](/assets/source/README.md)にある WAV 5 点を、現在の名前で
+1. [音源の対応表](/assets/source/README.md)にある WAV 6 点を、現在の名前で
    `assets/source/bgm/` に置きます。
 2. libopus 対応の FFmpeg を用意し、`node tools/pack-music.ts` を実行します。
 3. `node --test test/zone-score.test.ts` で各曲のサンプル数と選曲を確認します。
 
-[作成ツール](/tools/pack-music.ts)は5曲をステレオの Opus に圧縮し、拍数・音量・元の長さとまとめて
+[作成ツール](/tools/pack-music.ts)は6曲をステレオの Opus に圧縮し、拍数・音量・元の長さとまとめて
 ゲーム用の `assets/stage.score` に保存します。原本と中間ファイルは配布物に含めません。
 [再生時](/src/zone-score.ts)は各曲を元の長さに戻し、両端の1ミリ秒ずつをなじませます。
 夜の公園の1周は44.1kHzで2,194,245フレームです。ゲームでは82 BPM・68拍として扱います。

@@ -15,6 +15,7 @@ const music = [
   ["hitoshi", "夜の公園　ループ#164", "loop164"],
   ["hitoshi", "練習　ループ#160", "loop160"],
   ["hitoshi", "和楽器セッション　ループ#158", "loop158"],
+  ["hitoshi", "アンコール　ループ#10", "loop10"],
   ["hitoshi", "DUAL DRIVE　The BigFour", "the-big-four"],
   ["hitoshi", "ボーナス終了　ジングル#22", "jingle-22"],
   ["TAZ", "セッション　ループTAZ#04", "loop-taz-04"],

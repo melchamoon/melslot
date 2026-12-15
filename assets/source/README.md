@@ -8,9 +8,9 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 [パックの入力名](/tools/sound-inputs.ts)はゲーム内の曲名・クレジットと独立しています。
 再パックの方法と各音の使用条件は[音源の更新手順](/docs/balance.md)を参照してください。
 
-## BGM 10 点
+## BGM 11 点
 
-`assets/source/bgm/` の WAV 5 点を `assets/stage.score` にまとめます。
+`assets/source/bgm/` の WAV 6 点を `assets/stage.score` にまとめます。
 ボーナス用の MP3 は 5 曲とも、再エンコードせず 1 曲ずつ別のパックに収めます。
 出力ファイル名と[再パックの手順](/docs/balance.md#ボーナス曲を更新するとき)を確認してください。
 
@@ -20,7 +20,8 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 | `practice.wav`        | `loop_160.wav`                 | 練習             |
 | `session.wav`         | `Loop_TAZ_04.wav`              | セッション・超   |
 | `wagakki-session.wav` | `loop_158_loop.wav`            | 和楽器セッション |
-| `live-rush.wav`       | `Loop_TAZ_01.wav`              | ST 自動選曲      |
+| `live-rush.wav`       | `Loop_TAZ_01.wav`              | 初回・前半ST     |
+| `encore-rush.wav`     | `loop_10.wav`                  | アンコールST     |
 | `bonus-single.mp3`    | `明日を照らそう.mp3`           | 赤7シングル      |
 | `bonus-blue.mp3`      | `空へ解き放て.mp3`             | 青7              |
 | `bonus-theme.mp3`     | `最高のスリルを抱きしめて.mp3` | 赤7ダブルほか    |

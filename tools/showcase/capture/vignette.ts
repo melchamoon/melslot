@@ -21,7 +21,7 @@ export async function vignette(id: string, { play, wait, mark }: Timeline) {
     lock: "session",
     drive: "notice",
     promise: "live",
-    ending: "live",
+    ending: "encore",
   };
   mark(titles[id], track[id] ?? null);
   await wait(id === "drive" ? 430 : 315);

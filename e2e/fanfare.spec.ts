@@ -249,11 +249,12 @@ for (const [phase, games] of [
       await heard(page, 1, prior);
       await page.clock.runFor(1);
       const bgm = await playing(page, prior + 1);
+      const frames = phase === "st" ? 951372 : live;
       expect(bgm).toMatchObject({
-        frames: live,
+        frames,
         at: start + startAt,
         offset: 0,
-        loop: live / 44100,
+        loop: frames / 44100,
       });
       await stopReels(page);
       await page.clock.runFor(5500);

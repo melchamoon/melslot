@@ -56,8 +56,10 @@ export function loopGain(mode: Music, playing: boolean) {
     : level;
 }
 
-function autoLive(s: GameState) {
-  return s.mode === "rush" && s.setlist === "auto" && !s.legend;
+function livePart(s: GameState): Part | undefined {
+  if (s.mode !== "rush" || s.legend) return undefined;
+  if (s.phase === "st") return "encore";
+  return s.setlist === "auto" ? "live" : undefined;
 }
 
 // A held scene belongs to the previous spin, even after the real state has
@@ -71,7 +73,7 @@ export function musicPlan(state: GameState) {
   else if (track === "normal" && parkDisplay(s)) mode = "park";
   else if (track === "chance") mode = "rehearsal";
   else if (track === "cz") mode = s.mode === "extra" ? "festival" : "session";
-  else if (autoLive(s)) mode = "live";
+  else mode = livePart(s) ?? track;
   const bpm = isBonusMusic(mode)
     ? bonusTracks[mode].bpm
     : isPart(mode)
@@ -136,7 +138,8 @@ export function prepareMusic() {
 // the seven lever, without even fetching a provisional recording.
 export function prepareFanfare(s: GameState) {
   if (s.bonusResult) {
-    if (!s.verdict && autoLive(s)) loadPart("live").catch(() => {});
+    const part = livePart(s);
+    if (!s.verdict && part) loadPart(part).catch(() => {});
     return;
   }
   const kind = s.bonusNotice?.kind;

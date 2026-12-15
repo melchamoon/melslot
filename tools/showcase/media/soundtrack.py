@@ -4,7 +4,7 @@ from array import array
 
 from duet import duet_cues
 
-from banks import BONUS, CHANNELS, PUBLIC, RATE, STAGE, ZONES, bonus, decode, effects, zone
+from banks import BONUS, CHANNELS, PUBLIC, RATE, STAGE, ST_TRACKS, ZONES, bonus, decode, effects, zone
 
 # Broadcast mix levels are applied once to each full-band source. The score
 # bank's gains apply to interactive play; here the dialogue needs more space.
@@ -13,6 +13,7 @@ LEVELS = {
     "session": 0.49,
     "festival": 0.42,
     "live": 0.44,
+    "encore": 0.28,
     "normal": 0.83 * 0.8,
     "chance": 0.85,
     "cz": 0.62,
@@ -267,8 +268,8 @@ def timeline(segment, recording, duration):
             if not start < at < end:
                 continue
             track = chapter["bgm"]
-            if (key == "jackpot" and (track in BONUS or track == "live")) or (
-                key == "result" and track == "live"
+            if (key == "jackpot" and (track in BONUS or track in ST_TRACKS)) or (
+                key == "result" and track in ST_TRACKS
             ):
                 end, fade = at + 0.085, 0.09
         end = min(duration, end, start + len(samples[key][0]) / (CHANNELS * RATE))
@@ -297,7 +298,7 @@ def score(chapters, events, frames, fps):
         frame = event["at"] * fps
         index = max(i for i, track in enumerate(tracks) if track["at"] <= frame + 0.501)
         current = tracks[index]
-        if current["track"] != "live":
+        if current["track"] not in ST_TRACKS:
             raise ValueError(f"ST stinger outside a live cut: {current}")
         stop = tracks[index + 1]["at"] if index + 1 < len(tracks) else frames
         silence = dict(current, track="notice")

@@ -12,7 +12,7 @@ import { snapshot } from "./support.ts";
 import { beforeSettlement, holdScene } from "../src/scene-view.ts";
 import { partNames, parts, readScore } from "../src/zone-score.ts";
 
-await test("遊技用の5曲は元のフレーム数でループし、曲と譜面を一つのパックから復元する", async () => {
+await test("遊技用の6曲は元のフレーム数でループし、曲と譜面を一つのパックから復元する", async () => {
   const file = await readFile(
     new URL("../assets/stage.score", import.meta.url),
   );
@@ -22,7 +22,7 @@ await test("遊技用の5曲は元のフレーム数でループし、曲と譜�
   assert.deepEqual([...scores.keys()], partNames);
   assert.deepEqual(
     [...scores.values()].map((entry) => entry.frames),
-    [1451521, 1881600, 1638814, 2716750, 2194245],
+    [1451521, 1881600, 1638814, 2716750, 2194245, 951372],
   );
   for (const part of partNames) {
     const { encoded } = scores.get(part)!;
@@ -85,6 +85,10 @@ await test("練習・セッション・STの選曲と表示保留を維持し、
   assert.equal(next(), "live");
   s.setlist = "upper";
   assert.equal(next(), "upper");
+  s.phase = "st";
+  assert.equal(next(), "encore");
+  s.setlist = "auto";
+  assert.equal(next(), "encore");
   s.mode = "extra";
   assert.equal(next(), "festival");
   s.mode = "bonus";

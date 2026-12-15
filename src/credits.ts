@@ -19,6 +19,7 @@ export const musicCredits = [
       { name: "夜の公園　ループ#164", url: library + "loop164/" },
       { name: "練習　ループ#160", url: library + "loop160/" },
       { name: "和楽器セッション　ループ#158", url: library + "loop158/" },
+      { name: "アンコール　ループ#10", url: library + "loop10/" },
       {
         name: "DUAL DRIVE　" + bonusTracks.driveBonus.title,
         url: library + "the-big-four/",

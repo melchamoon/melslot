@@ -7,7 +7,7 @@ from math import ceil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from banks import BONUS
+from banks import BONUS, ST_TRACKS
 from soundtrack import timeline
 from video import FILMS, FLAT, FPS, GLASS_FRAMES, MASK, SERIES, cue, encoder, publish, pulse_count, read_levels, still, validate_video
 
@@ -166,7 +166,7 @@ def recorded_chapters(name, shot, frames, count):
             raise ValueError(f"Chapter outside {name}: {chapter['name']}")
         track = chapter["bgm"]
         item = cue(chapter["name"], frames + round(offset), track)
-        if track in BONUS or track in ("notice", "result", "live"):
+        if track in BONUS or track in ("notice", "result", *ST_TRACKS):
             item["music_at"] = frames + offset
         yield item
 

@@ -146,7 +146,11 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
         st: "アンコールST 10G",
       };
       assert(active.phase);
-      mark(names[active.phase], segment === "double" ? null : "live", lever);
+      mark(
+        names[active.phase],
+        segment === "double" ? null : musicPlan(active).mode,
+        lever,
+      );
       assert.equal(
         await page.locator("#encoreStart").getAttribute("data-phase"),
         active.phase,

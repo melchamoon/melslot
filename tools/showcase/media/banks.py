@@ -50,7 +50,8 @@ CUES = (
     "overlayResultRainbowA",
     "overlayResultRainbowB",
 )
-ZONES = ("rehearsal", "session", "festival", "live", "park")
+ZONES = ("rehearsal", "session", "festival", "live", "park", "encore")
+ST_TRACKS = ("live", "encore")
 
 
 def inflate(data, name):

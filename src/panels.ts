@@ -211,7 +211,7 @@ export function settings(
       ' ms</output><button id="resetTiming">0 に戻す</button></div><p class="hint">リール停止のリズム記録に使う補正です。</p>' +
       '<button id="startCheck">8拍タップして補正値を測る</button><p id="checkWarning" class="hint" hidden>サウンドと効果音をオンにしてください。</p>' +
       '<h3 id="soundTitle" tabindex="-1">サウンド</h3>' +
-      '<label>ST中のBGM<select id="setlist"></select></label><p class="hint">自動ではプロローグの後にST専用曲が流れます。お好みで2曲から指定できます。</p>' +
+      '<label>ST中のBGM<select id="setlist"></select></label><p class="hint">初回・前半STの選曲です。アンコールでは専用曲が流れます。</p>' +
       audioKeys
         .map(
           (key) =>
