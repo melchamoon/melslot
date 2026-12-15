@@ -78,8 +78,6 @@ let s = initial(),
   sound = true,
   liveVerdict: Verdict | undefined,
   autoTimer: ReturnType<typeof setTimeout>;
-
-// Input handlers must be ready when the initial document finishes loading.
 const debug = SLOT_LOCAL_DEBUG
   ? setupDebug({
       state: () => s,
@@ -595,6 +593,8 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 update();
+$("cabinet").inert = false;
+$("startupLoading").remove();
 if (broke(s)) credit();
 else showDemo(s, debug?.preferences.force ?? "");
 registerServiceWorker();
