@@ -91,7 +91,9 @@ export function validJudge(s: GameState) {
       spin.nextFreeze ||
       spin.cue ||
       !!spin.nav !==
-        (s.amount?.kind === "blue" && spin.role === "bell" && !spin.common))
+        (spin.role === "bell" &&
+          !spin.common &&
+          (s.amount?.kind === "blue" || (spin.forced && !!spin.nav))))
   )
     return false;
   if (!j)

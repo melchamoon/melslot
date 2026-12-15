@@ -18,9 +18,12 @@ export function startDebug(
   if (s.spin || broke(s)) return false;
   // A zone or another award cannot replace an active JUDGE. Leave it
   // queued until the next eligible spin, including across saved sessions.
-  const waiting =
-    (s.judge || s.amount) && prefs.force !== "common" && !isRole(prefs.force);
   const { details } = prefs;
+  const waiting =
+    (s.judge || s.amount) &&
+    prefs.force !== "common" &&
+    prefs.force !== "orderBell" &&
+    !isRole(prefs.force);
   const force = waiting ? "" : prefs.force;
   const decided = s.judge?.step === "seven";
   const preview =

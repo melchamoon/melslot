@@ -4,7 +4,7 @@ import { challenges } from "../engine/practice.ts";
 
 export const categories: Record<string, [string, Flag[]]> = {
   cherry: ["チェリー", ["cherry", "middleCherry"]],
-  bell: ["ベル", ["bell", "common"]],
+  bell: ["ベル", ["bell", "orderBell", "common"]],
   session: ["セッション目", ["chance", "strong"]],
   roles: ["その他の役", ["replay", "melon", "miss"]],
   boost: ["高確", ["boost"]],

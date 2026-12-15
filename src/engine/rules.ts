@@ -68,6 +68,7 @@ export const flags = {
   boost: "高確",
   park: "夜の公園",
   common: "右下がりベル",
+  orderBell: "押し順ベル",
   prelude: "楽曲チャレンジ（セッション当選）",
   hold: "ストーリー",
   judge: "LIVE JUDGE",

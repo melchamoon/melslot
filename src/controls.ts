@@ -57,7 +57,6 @@ function paintStopLights(
     s.bonusResult ||
     s.resultNotice ||
     s.verdict ||
-    (s.mode !== "bonus" && s.mode !== "legend") ||
     (s.spin && s.spin !== previous) ||
     document.hidden ||
     $("panel").open ||
@@ -97,8 +96,7 @@ export function paintStops(
     $("panel").open ||
     matchMedia("(prefers-reduced-motion: reduce)").matches;
   paintStopLights(s, blocked, digits, previous?.nav ? previous : null);
-  order.hidden =
-    next === undefined || (s.mode !== "bonus" && s.mode !== "legend");
+  order.hidden = next === undefined;
   if (!order.hidden && spin?.nav) {
     const remaining = spin.nav.filter((i) => !spin.stopped.includes(i));
     order.setAttribute(

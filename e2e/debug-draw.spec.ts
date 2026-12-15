@@ -38,6 +38,32 @@ test("候補変更だけでは予約せず、解除・復元・1Gだけの中段
   });
   expect((await read(page)).debug?.force).toBe("");
 });
+test("通常時に押し順ベルを1G予約し、再読込後も押し順で払い出す", async ({
+  page,
+}) => {
+  await openDebug(page, "draw");
+  await page.click('[data-force-group="bell"]');
+  await page.selectOption("#force", { label: "押し順ベル" });
+  await page.click("#queueFlag");
+  await expect(page.locator("#queued")).toContainText("押し順ベル");
+  await page.reload();
+  await page.evaluate(() => {
+    Math.random = () => 0.94;
+  });
+  await page.click("#lowerPanel");
+  await expect(page.locator("main")).toHaveAttribute("data-mode", "normal");
+  const order = page.locator("#bonusOrder");
+  await expect(order).toHaveAccessibleName("停止順 右、中、左");
+  await expect(page.locator("#queued")).toBeEmpty();
+  await page.keyboard.press("3");
+  await page.reload();
+  await expect(order).toHaveAccessibleName("停止順 中、左");
+  for (const key of "21") await page.keyboard.press(key);
+  await expect(page.locator("#pay")).toHaveText("15");
+  await page.click("#lowerPanel");
+  await expect(order).toBeHidden();
+  expect((await read(page)).s.forced).toBe(1);
+});
 test("後半の練習回数・目盛りを指定し、予約前と回転途中の保存を分離する", async ({
   page,
 }, info) => {

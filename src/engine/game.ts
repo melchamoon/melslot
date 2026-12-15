@@ -169,8 +169,10 @@ export function start(
   if (!debugBuild) s.setting = defaultSetting;
   const reserved = !!s.judge || !!s.amount;
   const czPreset = debugBuild && !reserved ? takeCZ(s) : undefined;
-  const allowed = !reserved || requested === "common" || isRole(requested);
-  const force = debugBuild && allowed && isFlag(requested) ? requested : "";
+  const orderBell = requested === "orderBell";
+  const draw = orderBell ? "bell" : requested;
+  const allowed = !reserved || draw === "common" || isRole(draw);
+  const force = debugBuild && allowed && isFlag(draw) ? draw : "";
   const origin = force === "park" ? enterParkPreview(s, parkPreset) : undefined;
   const betCost = s.replay ? 0 : 3;
   if (!s.replay && !s.bet) {
@@ -253,7 +255,9 @@ export function start(
     force === "common" ||
     (blueTurn && !force && role === "bell" && commonBell(s, rng));
   const nav =
-    (s.mode === "bonus" || s.mode === "legend") && role === "bell" && !common
+    ((debugBuild && orderBell) || s.mode === "bonus" || s.mode === "legend") &&
+    role === "bell" &&
+    !common
       ? orders[Math.floor(rng() * 6)]
       : null;
   const track =
