@@ -1,38 +1,14 @@
-/* Keep the example in view while the roles scroll. Use an independent
-   window, not cabinet selectors that also run while real reels are moving. */
-#panel:has(#payoutBook) {
+/* Keep the example in view while the roles scroll. */
+#payoutTablePanel:not([hidden]) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   padding: 0;
   overflow: hidden;
-}
-#panel:has(#payoutBook) .close-button {
-  right: 6px;
-  top: 4px;
-}
-#panel:has(#payoutBook) #content {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr);
-  height: 100%;
-}
-#panel:has(#payoutBook) h2 {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  min-height: 52px;
-  padding: 0 54px 0 14px;
-  margin: 0;
-}
-#panel:has(#payoutBook) h2 small {
-  padding: 2px 7px;
-  font-size: 12px;
-  color: #abf2ff;
-  border-radius: 5px;
-  background: #82edff17;
 }
 #payoutExample {
   --sample-tint: #f4a625;
   display: grid;
-  grid-template-columns: 53% 1fr;
+  grid-template-columns: min(53%, 215px) minmax(0, 1fr);
   /* Leave ten full-width glyphs for each hint at 320px, keeping the
      three-row label and the selection buttons still between taps. */
   gap: 8px;
@@ -174,6 +150,21 @@
   min-height: 3lh;
   text-wrap: balance;
   color: #e9e5fa;
+}
+
+@container (max-width: 250px) {
+  #payoutExample {
+    grid-template-columns: 36% minmax(0, 1fr);
+    gap: 7px;
+    padding: 4px 8px 7px;
+  }
+  .payout-info strong {
+    min-height: 2lh;
+    font-size: 13px;
+  }
+  .payout-info span {
+    min-height: 4lh;
+  }
 }
 
 #payoutBook {

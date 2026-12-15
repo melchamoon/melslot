@@ -75,13 +75,6 @@ test("配当表は設定から開ける。開閉でメダルや回転数を変�
   await page.goto("/");
   await expect(page.locator("#payoutTable")).toHaveCount(0);
   await page.click("#menu");
-  const guide = page.locator("#howto");
-  await guide.locator("summary").click();
-  await expect(guide).toContainText("LIVE JUDGE");
-  await expect(guide).toContainText("3つのリール");
-  await expect(guide).toContainText("赤7ダブルは200枚固定");
-  await expect(guide).toContainText("50〜300枚");
-  await expect(guide).not.toContainText(/STチャンス|期待度は弱|7音で/);
   await page.click("#panel #payoutTable");
   await expect(page.locator(".payout")).toHaveCount(12);
   for (const [label, amount] of [
@@ -111,7 +104,6 @@ test("配当表は設定から開ける。開閉でメダルや回転数を変�
   await expect(
     page.locator(".payout").filter({ hasText: "リプレイ" }),
   ).toContainText("再遊技");
-  await page.click("#backToMenu");
   await page.click("#ok");
   await expect(page.locator("#coins")).toHaveText("500");
   await expect(page.locator("#games")).toHaveText("0");

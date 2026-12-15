@@ -11,10 +11,17 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await forceNext(page, "melon");
   await page.click("#menu");
   const panel = page.locator("#panel");
-  await expect(panel.getByRole("navigation").getByRole("button")).toHaveText([
+  const tabs = panel.getByRole("tablist").getByRole("tab");
+  await expect(tabs).toHaveText([
+    "設定",
+    "遊び方",
     "配列",
     "配当表",
+    "クレジット",
   ]);
+  await expect(panel.getByRole("tab", { selected: true })).toHaveText("設定");
+  await expect(panel.getByRole("tabpanel")).toHaveAccessibleName("設定");
+  await expect(panel.getByRole("button", { name: /戻る/ })).toHaveCount(0);
   const bounds = await panel.boundingBox();
   await page.screenshot({
     path: "test-results/" + info.project.name + "/machine.png",
@@ -30,21 +37,24 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await page.screenshot({
     path: "test-results/" + info.project.name + "/strips.png",
   });
-  await page.click("#backToMenu");
   await expect(page.locator("#force")).toHaveValue("melon");
-  await page.click("#howto > summary");
-  await expect(page.locator("#howto")).toHaveAttribute("open", "");
-  const flow = panel
-    .locator("details")
-    .filter({ hasText: "セッション・ST・上位ライブの流れ" });
-  await flow.locator("summary").click();
-  await expect(flow.getByText("青→黄→緑→赤→虹")).toBeVisible();
-  await expect(flow.getByText("「ラスト一音」が出たら第1停止")).toContainText(
-    "なし→通常→赤",
+  await page.keyboard.press("ArrowLeft");
+  await expect(panel.getByRole("tab", { selected: true })).toHaveText("遊び方");
+  await expect(page.locator("#howtoTab")).toBeFocused();
+  const guide = panel.getByRole("tabpanel", { name: "遊び方" });
+  const pictures = guide.locator("figure img");
+  await expect(pictures).toHaveCount(10);
+  await pictures.evaluateAll((images: HTMLImageElement[]) =>
+    Promise.all(images.map((img) => img.decode())),
   );
-  await flow.locator("summary").click();
-  await page.locator("#music").scrollIntoViewIfNeeded();
+  await expect(guide.locator(".flow-arrow").first()).toBeVisible();
+  await expect(guide).not.toContainText("LIVE JUDGE");
+  await page.keyboard.press("Home");
+  await expect(panel.getByRole("tabpanel")).toHaveAccessibleName("設定");
   await expect(page.locator("#music")).toBeInViewport();
+  await page.keyboard.press("End");
+  await expect(panel.getByRole("tabpanel")).toHaveAccessibleName("クレジット");
+  expect(await panel.boundingBox()).toEqual(bounds);
   await page.click("#ok");
   await openDebug(page, "draw");
   await forceNext(page, "legend");
@@ -55,6 +65,7 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator("#queued")).toBeEmpty();
   await page.keyboard.press("2");
   await page.click("#menu");
+  await expect(panel.getByRole("tab", { selected: true })).toHaveText("設定");
   await expect(page.locator("#force")).toHaveValue("");
   await page.click("#stripGuide");
   await expect(page.locator(".centerCell")).toHaveCount(1);

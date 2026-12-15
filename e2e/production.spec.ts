@@ -70,9 +70,6 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
   await expect(
     page.locator('.strip-layout img[src$="/replay.svg"]'),
   ).toHaveCount(12);
-  await page.click("#backToMenu");
-  await page.click("#ok");
-  await page.click("#menu");
   await page.click("#payoutTable");
   const rows = page.locator(".payout");
   await expect(rows).toHaveCount(12);
@@ -107,7 +104,6 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
   ).toHaveCount(5);
   await expect(example).toContainText("目標 200枚");
   await expect(missing).toHaveCount(0);
-  await page.click("#backToMenu");
   await page.click("#ok");
   await page.click("#data");
   await page.click("#openAnalysis");

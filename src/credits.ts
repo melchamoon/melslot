@@ -49,7 +49,7 @@ function creditLink(url: string, label: string, note = "") {
 
 export function credits() {
   return (
-    '<details id="credits"><summary>著作権・クレジット</summary>' +
+    '<div id="credits">' +
     '<div class="credit-songs"><strong>ボーナス中の楽曲</strong>' +
     bonusSongs.map((line) => "<span>" + line + "</span>").join("") +
     "</div>" +
@@ -72,6 +72,6 @@ export function credits() {
         "Copyright (c) 2011-2012, Jovanny Lemonad<br>" +
         "Copyright (c) 2017, keshikan<br>SIL Open Font License 1.1",
     ) +
-    "</details>"
+    "</div>"
   );
 }

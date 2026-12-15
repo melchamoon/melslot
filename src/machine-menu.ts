@@ -1,19 +1,159 @@
-import { $ } from "./dom.ts";
+import { $, element } from "./dom.ts";
+import { levels, unlock, pad } from "./audio.ts";
+import { credits } from "./credits.ts";
+import { displayMenu, bindDisplayMenu } from "./display-controls.ts";
+import { playGuide } from "./play-guide.ts";
+import { payoutGuide, bindPayoutGuide } from "./payout-guide.ts";
 import type { Action, Dialog } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { barLabel, symbolSource, symbolNames } from "./symbols.ts";
 import { strips, position } from "./engine/reels.ts";
-export function quickMenu() {
+const audioKeys = ["music", "fx"] as const;
+const soundNames = { music: "BGM", fx: "効果音" };
+
+function settingsOptions() {
   return (
-    '<nav class="library" aria-label="設定メニュー">' +
-    '<button id="stripGuide">配列</button>' +
-    '<button id="payoutTable">配当表</button></nav>'
+    '<h3 id="controlTitle">操作・演出</h3>' +
+    '<p class="hint">PCではBキーで3枚を投入（MAX BET）、スペースキーで回転・停止できます。</p>' +
+    displayMenu() +
+    (typeof navigator.vibrate === "function"
+      ? '<label class="switch">タップ時に振動<input id="vibrate" type="checkbox"></label>'
+      : "") +
+    '<h3 id="volumeTitle">音量</h3>' +
+    audioKeys
+      .map(
+        (key) =>
+          '<label class="volume">' +
+          soundNames[key] +
+          '<input type="range" id="' +
+          key +
+          '" min="0" max="100" value="' +
+          levels[key] +
+          '"><output>' +
+          levels[key] +
+          "</output></label>",
+      )
+      .join("")
   );
 }
-export function bindMenu(s: GameState, dialog: Dialog, back: Action) {
-  $("stripGuide").onclick = () => showStrips(s, dialog, back);
+
+function bindSettings(s: GameState, save: Action, sound: boolean) {
+  bindDisplayMenu();
+  const vibrate = document.querySelector<HTMLInputElement>("#vibrate");
+  if (vibrate) {
+    vibrate.checked = s.vibrate;
+    vibrate.onchange = () => {
+      s.vibrate = vibrate.checked;
+      save();
+    };
+  }
+  for (const key of audioKeys) {
+    const input = $(key);
+    input.oninput = () => {
+      levels[key] = input.valueAsNumber;
+      if (input.nextElementSibling instanceof HTMLOutputElement)
+        input.nextElementSibling.value = String(levels[key]);
+      unlock(sound, s);
+      save();
+    };
+    $(key).onchange = () => {
+      if (key === "fx") pad(1);
+    };
+  }
 }
-function showStrips(s: GameState, dialog: Dialog, back: Action) {
+
+export function showMachineMenu(
+  s: GameState,
+  dialog: Dialog,
+  save: Action,
+  sound: boolean,
+) {
+  const tabs = [
+    {
+      id: "settingsTab",
+      label: "設定",
+      render: settingsOptions,
+      bind: () => bindSettings(s, save, sound),
+    },
+    { id: "howtoTab", label: "遊び方", render: playGuide },
+    { id: "stripGuide", label: "配列", render: () => reelLayout(s) },
+    {
+      id: "payoutTable",
+      label: "配当表",
+      render: payoutGuide,
+      bind: bindPayoutGuide,
+    },
+    { id: "creditsTab", label: "クレジット", render: credits },
+  ];
+  dialog(
+    "遊び方・設定",
+    '<div class="menu-tabs" role="tablist" aria-label="遊び方・設定">' +
+      tabs
+        .map(
+          ({ id, label }) =>
+            '<button type="button" role="tab" aria-selected="false" tabindex="-1" id="' +
+            id +
+            '" aria-controls="' +
+            id +
+            'Panel">' +
+            label +
+            "</button>",
+        )
+        .join("") +
+      "</div>" +
+      tabs
+        .map(
+          ({ id }) =>
+            '<section role="tabpanel" class="menu-tab-panel" tabindex="0" id="' +
+            id +
+            'Panel" aria-labelledby="' +
+            id +
+            '" hidden></section>',
+        )
+        .join(""),
+  );
+  // The dialog may decline to open during a reel reveal.
+  if (!$("panel").matches("[open][data-page]")) return;
+
+  const buttons = tabs.map(({ id }) => element(HTMLButtonElement, "#" + id));
+  const panels = tabs.map(({ id }) => $(id + "Panel"));
+  function select(index: number) {
+    for (const [i, button] of buttons.entries()) {
+      const selected = i === index;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+      panels[i].hidden = !selected;
+    }
+    const panel = panels[index];
+    if (!panel.hasChildNodes()) {
+      panel.innerHTML = tabs[index].render();
+      tabs[index].bind?.();
+    }
+  }
+
+  for (const [i, button] of buttons.entries()) {
+    button.onclick = () => {
+      select(i);
+      button.focus({ preventScroll: true });
+    };
+    button.onkeydown = (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const next = new Map([
+        ["ArrowLeft", (i + tabs.length - 1) % tabs.length],
+        ["ArrowRight", (i + 1) % tabs.length],
+        ["Home", 0],
+        ["End", tabs.length - 1],
+      ]).get(event.key);
+      if (next === undefined) return;
+      event.preventDefault();
+      select(next);
+      buttons[next].focus();
+    };
+  }
+  select(0);
+}
+
+function reelLayout(s: GameState) {
   const names = symbolNames;
   const center = strips.map((_, i) =>
     s.spin && !s.spin.stopped.includes(i) ? null : position(s, i),
@@ -45,17 +185,11 @@ function showStrips(s: GameState, dialog: Dialog, back: Action) {
         "</tr>",
     )
     .join("");
-  dialog(
-    "リール配列",
+  return (
     '<p class="hint">各20コマ。金枠は停止中の中段です。図柄は上から下へ流れ、20番の次は01番です。</p>' +
-      '<div class="strip-layout"><table><thead><tr><th>NO.</th><th>左</th><th>中</th><th>右</th></tr></thead><tbody>' +
-      cells +
-      "</tbody></table></div>" +
-      '<p class="hint">目押し中も回転速度は変わりません。BARは左中段、スイカは左上・中段・右下を狙います。逆回転中のセッション柄と7は自動で揃います。</p>' +
-      '<button id="backToMenu">設定へ戻る</button>',
+    '<div class="strip-layout"><table><thead><tr><th>NO.</th><th>左</th><th>中</th><th>右</th></tr></thead><tbody>' +
+    cells +
+    "</tbody></table></div>" +
+    '<p class="hint">目押し中も回転速度は変わりません。BARは左中段、スイカは左上・中段・右下を狙います。逆回転中のセッション柄と7は自動で揃います。</p>'
   );
-  $("backToMenu").onclick = () => {
-    back();
-    $("stripGuide").focus({ preventScroll: true });
-  };
 }

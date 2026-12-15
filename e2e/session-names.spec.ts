@@ -51,9 +51,10 @@ test("320pxのメニュー、集計、デバッグもセッションの呼び方
   await expect(page.locator(".lcd")).not.toContainText(legacy);
   await labels(page, "#event");
   await page.click("#menu");
-  await expect(
-    page.locator("#panel h3").filter({ hasText: /夜の公園|楽屋/ }),
-  ).toHaveText(["夜の公園", "楽屋と練習"]);
+  await page.click("#howtoTab");
+  const guide = page.getByRole("tabpanel", { name: "遊び方" });
+  for (const name of names)
+    await expect(guide.getByText(name, { exact: true })).toBeVisible();
   await labels(page, "#panel");
   await page.click("#ok");
   await page.click("#data");

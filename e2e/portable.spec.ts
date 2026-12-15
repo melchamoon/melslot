@@ -58,7 +58,13 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   await symbols.evaluateAll((images: HTMLImageElement[]) =>
     Promise.all(images.map((img) => img.decode())),
   );
-  await page.click("#backToMenu");
+  await page.click("#howtoTab");
+  const guideArt = page.locator("#howto img");
+  await expect(guideArt).toHaveCount(10);
+  await guideArt.evaluateAll((images: HTMLImageElement[]) =>
+    Promise.all(images.map((img) => img.decode())),
+  );
+  expect(await guideArt.first().getAttribute("src")).toMatch(/^blob:/);
   await page.click("#ok");
   await page.click("#lowerPanel");
   for (const k of ["1", "2", "3"]) await page.keyboard.press(k);

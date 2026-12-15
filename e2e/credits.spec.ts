@@ -49,10 +49,10 @@ for (const [edition, path] of [
       expect(before).toBeTruthy();
 
       await page.click("#menu");
+      await expect(page.locator("#credits")).toBeHidden();
+      await page.getByRole("tab", { name: "クレジット" }).click();
       const panel = page.locator("#credits");
       const sound = panel.getByRole("link", { name: credit, exact: true });
-      await expect(sound).toBeHidden();
-      await panel.locator("summary").click();
       await expect(sound).toHaveAttribute("href", homepage);
       const originals = panel
         .locator(".credit-songs")
@@ -112,7 +112,6 @@ for (const [edition, path] of [
         await expect(link).not.toHaveAttribute("href", /\.(wav|mp3|zip)$/);
       }
       await measureLinks(links, "既定");
-      await page.locator("#ok").scrollIntoViewIfNeeded();
       await expect(page.locator("#ok")).toBeInViewport({ ratio: 0.99 });
       for (const face of ["10px Arial, sans-serif", "16px monospace"]) {
         const style = await page.addStyleTag({

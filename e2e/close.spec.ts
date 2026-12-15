@@ -40,10 +40,12 @@ for (const width of [390, 1440]) {
         await expect(dialog.getByRole("heading", { level: 2 })).toHaveText(
           "遊び方・設定",
         );
-        if (end)
-          await dialog.evaluate((el) => {
+        if (end) {
+          await dialog.getByRole("tab", { name: "遊び方" }).click();
+          await dialog.getByRole("tabpanel").evaluate((el) => {
             el.scrollTop = el.scrollHeight;
           });
+        }
         await pressClose(page, close);
         await expect(dialog).toBeHidden();
         expect(await cabinet.boundingBox()).toEqual(original);
@@ -73,7 +75,7 @@ test.describe("タッチ操作", () => {
   });
 });
 
-test("設定の見出しと×をスクロール中も揃え、開いた項目を隠さない", async ({
+test("遊び方・設定のタブと×は、各タブの末尾までスクロールしても同じ位置に表示する", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -89,24 +91,22 @@ test("設定の見出しと×をスクロール中も揃え、開いた項目を
   await expect(title).toHaveCSS("background-color", /^rgb\(/);
   expect(button.y).toBeGreaterThanOrEqual(top.y);
   expect(button.y + button.height).toBeLessThanOrEqual(top.y + top.height);
-  for (const target of ["#howto", "#credits"]) {
-    const summary = panel.locator(target + " > summary");
-    await summary.click();
-    await expect(summary).toBeInViewport({ ratio: 0.99 });
-    const chapter = await summary.boundingBox();
-    expect(chapter?.y).toBeGreaterThanOrEqual(top.y + top.height - 1);
+  const tabs = panel.getByRole("tablist");
+  const tabBounds = await tabs.boundingBox();
+  for (const name of ["遊び方", "配列", "クレジット"]) {
+    await tabs.getByRole("tab", { name, exact: true }).click();
+    const content = panel.getByRole("tabpanel", { name, exact: true });
+    expect(
+      await content.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+        return el.scrollTop;
+      }),
+    ).toBeGreaterThan(0);
+    await expect(tabs).toBeInViewport({ ratio: 1 });
     expect(await panel.boundingBox()).toEqual(bounds);
+    expect(await tabs.boundingBox()).toEqual(tabBounds);
     expect(await title.boundingBox()).toEqual(top);
     expect(await close.boundingBox()).toEqual(button);
   }
-  await page.locator("#ok").scrollIntoViewIfNeeded();
-  await expect(page.locator("#ok")).toBeInViewport({ ratio: 0.99 });
-  expect(await title.boundingBox()).toEqual(top);
-  expect(await close.boundingBox()).toEqual(button);
   await pressClose(page, close);
-  await page.click("#menu");
-  await page.click("#stripGuide");
-  await expect(title).toHaveText("リール配列");
-  await expect(title).toHaveCSS("position", "sticky");
-  expect(await panel.boundingBox()).toEqual(bounds);
 });

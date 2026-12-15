@@ -43,7 +43,8 @@ import {
 } from "./controls.ts";
 import { drawReel, installReels, reelTime } from "./reel-view.ts";
 import { restore, persist, key } from "./storage.ts";
-import { settings, showStats } from "./panels.ts";
+import { showStats } from "./panels.ts";
+import { showMachineMenu } from "./machine-menu.ts";
 import { screenPlace } from "./story.ts";
 import {
   beginBonusFanfare,
@@ -292,7 +293,6 @@ function judgeSevens() {
   else reveal.stillSeven(kind);
   update();
 }
-
 function play() {
   if ($("panel").open) return;
   const auto = automatic();
@@ -555,7 +555,7 @@ function data() {
 }
 $("data").onclick = data;
 $("menu").onclick = () =>
-  settings(s, (title, html) => dialog(title, html, true), save, sound);
+  showMachineMenu(s, (title, html) => dialog(title, html, true), save, sound);
 for (const id of ["lever", "lowerPanel"] as const)
   bindCabinetControl($(id), play);
 $("sound").onclick = () => {

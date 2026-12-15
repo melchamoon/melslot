@@ -166,13 +166,13 @@ test("小さい画面でも筐体と遊び方・設定の操作ボタンを切�
   await expect(panel.locator("h2")).toHaveText("遊び方・設定");
   await expect(panel).not.toContainText("金ネームへの道");
   await expect(panel.locator(".close-button")).toBeInViewport({ ratio: 1 });
-  const entry = panel.locator("#howto > summary");
+  const entry = panel.getByRole("tab", { name: "遊び方" });
   await expect(entry).toBeInViewport({ ratio: 1 });
   await page.screenshot({
     path: "test-results/" + info.project.name + "/settings.png",
   });
   await entry.tap();
-  await expect(panel.locator("#howto")).toHaveJSProperty("open", true);
+  await expect(panel.getByRole("tabpanel")).toHaveAccessibleName("遊び方");
   await page.tap("dialog .close-button");
   await expect(page.locator("#panel")).toBeHidden();
 });

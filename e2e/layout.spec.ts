@@ -29,15 +29,11 @@ for (const [width, height] of [
       if (id === "menu") {
         expect(await panel.boundingBox()).toEqual(rect);
         expect(await panel.evaluate((el) => el.matches(":modal"))).toBe(false);
-        const guide = panel.locator("details#howto");
-        const summary = guide.locator(":scope > summary");
-        await expect(summary).toHaveText("遊び方");
-        await expect(guide).toHaveJSProperty("open", false);
-        await summary.click();
-        await expect(guide).toHaveJSProperty("open", true);
-        await expect(
-          guide.getByRole("heading", { name: "LIVE JUDGE", exact: true }),
-        ).toBeVisible();
+        await page.click("#howtoTab");
+        await expect(panel.getByRole("tabpanel")).toHaveAccessibleName(
+          "遊び方",
+        );
+        await expect(panel.getByRole("tablist")).toBeInViewport({ ratio: 1 });
         expect(await panel.boundingBox()).toEqual(rect);
       }
       expect(
@@ -105,8 +101,8 @@ async function checkSafeMenus(page: Page) {
     await expect(last).toHaveAttribute("aria-pressed", "true");
     await expect(last).toBeInViewport({ ratio: 1 });
     await expect(panel.locator("#payoutExample")).toBeInViewport({ ratio: 1 });
-    await panel.locator("#backToMenu").click();
-    await expect(panel.locator("#howto")).toBeAttached();
+    await panel.locator("#settingsTab").click();
+    await expect(panel.getByRole("tabpanel")).toHaveAccessibleName("設定");
     await close.click();
     await expect(panel).toBeHidden();
     if (width === 667) {
@@ -145,10 +141,9 @@ test.describe("タッチ端末の設定画面", () => {
       const panel = page.locator("#panel");
       const box = { x: 0, y: 0, width, height };
       expect(await panel.boundingBox()).toEqual(box);
-      for (const id of ["stripGuide", "payoutTable"]) {
-        await page.tap("#" + id);
-        expect(await panel.boundingBox()).toEqual(box);
-        await page.tap("#backToMenu");
+      for (const tab of await panel.getByRole("tab").all()) {
+        await tab.tap();
+        await expect(tab).toHaveAttribute("aria-selected", "true");
         expect(await panel.boundingBox()).toEqual(box);
       }
       await panel.getByRole("heading", { name: "遊び方・設定" }).tap();

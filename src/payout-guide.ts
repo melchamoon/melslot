@@ -1,5 +1,4 @@
 import { $ } from "./dom.ts";
-import type { Action, Dialog } from "./dom.ts";
 import { payoutCells, payoutExamples } from "./payout-examples.ts";
 import type { PayoutExample } from "./payout-examples.ts";
 import { barLabel, symbolSource } from "./symbols.ts";
@@ -80,17 +79,18 @@ const notes =
   "<p>7は目押し不要です。7の枚数はボーナスの払い出し目標です。7揃いの瞬間にメダルの投入・払い出しはありません。</p>" +
   "<p>青7は6Gの上乗せを保証します。7G目以降はリプレイかレア役で上乗せして継続し、ハズレかベルで終了します。</p>";
 
-export function showPayouts(dialog: Dialog, back: Action) {
-  dialog(
-    "配当表 <small>出目見本</small>",
+export function payoutGuide() {
+  return (
     '<div id="payoutExample" role="status" aria-atomic="true" aria-label="出目見本"></div>' +
-      '<section id="payoutBook" aria-label="役の早見表">' +
-      group("小役・再遊技 <small>役を選んで見比べる</small>", false) +
-      group("ボーナスの払い出し目標", true) +
-      notes +
-      '<button id="backToMenu" type="button">設定へ戻る</button></section>',
+    '<section id="payoutBook" aria-label="役の早見表">' +
+    group("小役・再遊技 <small>役を選んで見比べる</small>", false) +
+    group("ボーナスの払い出し目標", true) +
+    notes +
+    "</section>"
   );
+}
 
+export function bindPayoutGuide() {
   const display = $("payoutExample");
   const choices = [
     ...$("payoutBook").querySelectorAll<HTMLButtonElement>(".payout"),
@@ -107,7 +107,7 @@ export function showPayouts(dialog: Dialog, back: Action) {
         !matchMedia("(prefers-reduced-motion: reduce)").matches,
     );
     display.innerHTML = sample(example);
-    choices[index].scrollIntoView({ block: "nearest" });
+    if (animate) choices[index].scrollIntoView({ block: "nearest" });
   }
 
   for (const [i, choice] of choices.entries()) {
@@ -130,8 +130,4 @@ export function showPayouts(dialog: Dialog, back: Action) {
     };
   }
   select(0, false);
-  $("backToMenu").onclick = () => {
-    back();
-    $("payoutTable").focus({ preventScroll: true });
-  };
 }

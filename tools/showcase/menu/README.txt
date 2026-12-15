@@ -162,5 +162,5 @@ $bonus_lines
 Copyright 2020 The Dela Gothic Project Authors
 SIL Open Font License 1.1（OFL.txt）
 
-ゲームの右上のメニューに「著作権・クレジット」があります。
+ゲームのメニューに「クレジット」タブがあります。
 外部の配布サイトを開くにはインターネットへの接続が必要です。

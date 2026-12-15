@@ -254,8 +254,8 @@ test("視差軽減時もダブルの5マスは読める。見本の光は動か�
       (root) => root.getAnimations({ subtree: true }).length,
     ),
   ).toBe(0);
-  await page.click("#backToMenu");
-  await expect(page.locator("#payoutTable")).toBeFocused();
+  await page.click("#settingsTab");
+  await expect(page.locator("#settingsTab")).toBeFocused();
   await page.click("#ok");
 });
 
@@ -265,6 +265,9 @@ test("ライブRUSHと上位ライブの名称は遊び方・遊技実績でも�
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
   await page.click("#menu");
+  await page.click("#howtoTab");
+  await expect(page.locator("#howto")).toContainText("ライブRUSH");
+  await expect(page.locator("#howto")).toContainText("上位ライブ");
   await expect(page.locator("#panel")).not.toContainText(legacy);
   const s = initial();
   s.games = 72;
