@@ -52,7 +52,7 @@ export function judgeFrame(
       step: "result",
       kind,
       title: bonusCaption(kind),
-      cue: "枚数決定！",
+      cue: "",
       value,
       last,
       sky: last === 0 ? "day" : undefined,

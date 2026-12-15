@@ -223,13 +223,17 @@ test("青7は終了ゲームの第3停止で確定音が鳴り、次レバーと
   await ready(page);
   await pull(page);
   await check(page, 300);
-  for (const key of ["2", "1"]) {
-    await page.keyboard.press(key);
-    await check(page, 300);
+  const before = (await playLog(page)).length;
+  for (const [index, reel] of ["2", "1", "3"].entries()) {
+    await page.keyboard.press(reel);
+    await check(page, 300, ...(index === 2 ? [win] : []));
+    const strikes = (await playLog(page))
+      .slice(before)
+      .map(({ key }) => key)
+      .filter((key) => key === "session" || key === "reelStop");
+    expect(strikes).toEqual(Array<string>(index + 1).fill("session"));
   }
-  await page.keyboard.press("3");
-  await check(page, 300, win);
-  await expect(page.locator(".judge-cue")).toHaveText("枚数決定！");
+  await expect(page.locator(".judge-cue")).toBeHidden();
   await page.clock.runFor(travelMs);
   await score(page, win);
   await reload(page, 300);

@@ -303,17 +303,37 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
     );
   }
   await stageTotal(page, 0);
-  await expect(gain).toHaveCSS("animation-name", "sky-grow, sky-shake");
-  const timing = await gain.evaluate((el) =>
-    el.getAnimations().map((animation) => {
-      const { delay, endTime, iterations } =
-        animation.effect!.getComputedTiming();
+  await expect(gain).toHaveCSS("animation-name", "sky-grow, sky-pulse");
+  const animation = await gain.evaluate((el) => {
+    const [grow, scale] = el.getAnimations();
+    const timing = [grow, scale].map((track) => {
+      const { delay, endTime, iterations } = track.effect!.getComputedTiming();
       return { delay, endTime, iterations };
-    }),
-  );
-  expect(timing).toEqual([
+    });
+    const growTime = grow.currentTime;
+    const scaleTime = scale.currentTime;
+    scale.currentTime = 0;
+    grow.currentTime = 25;
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+    const rotation = Math.atan2(matrix.b, matrix.a);
+    grow.currentTime = 500;
+    const width = el.getBoundingClientRect().width;
+    const pulse = [0.25, 0.75].map((step) => {
+      scale.currentTime = 500 + (1000 / 15) * step;
+      return el.getBoundingClientRect().width - width;
+    });
+    grow.currentTime = growTime;
+    scale.currentTime = scaleTime;
+    return { timing, rotation, pulse };
+  });
+  expect(animation.timing).toEqual([
     { delay: 0, endTime: 500, iterations: 1 },
     { delay: 500, endTime: expect.closeTo(1000), iterations: 7.5 },
+  ]);
+  expect(animation.rotation).toBeCloseTo(Math.PI / 2, 2);
+  expect(animation.pulse).toEqual([
+    expect.closeTo(20, 0),
+    expect.closeTo(-20, 0),
   ]);
   const bounds = (await stage.boundingBox())!;
   const number = (await gain.boundingBox())!;
@@ -352,6 +372,7 @@ for (const [games, roll, skies] of [
     const sky = stage.locator(".sky-background");
     await expect(stage).toHaveAttribute("data-sky", "day");
     await expect(stage.locator(".cut-solo")).toHaveCount(0);
+    await expect(stage.locator(".judge-sweep")).toBeHidden();
     for (const [n, key] of ["3", "1"].entries()) {
       await page.keyboard.press(key);
       await expect(stage).toHaveAttribute("data-sky", skies[n]);
@@ -359,9 +380,13 @@ for (const [games, roll, skies] of [
         "background-image",
         new RegExp(`sky-background-${skies[n]}\\.webp`),
       );
-      await expect(stage.locator(".sky-flash")).toHaveCSS(
+      await expect(stage.locator(".judge-flash")).toHaveCSS(
         "animation-name",
-        n ? "sky-flash-second" : "sky-flash-first",
+        n ? "judge-flash-b" : "judge-flash-a",
+      );
+      await expect(stage.locator(".judge-flash")).toHaveCSS(
+        "animation-duration",
+        "0.52s",
       );
       await expect(stage.locator(".judge-add")).toBeHidden();
       if (n === 0) {
@@ -372,6 +397,7 @@ for (const [games, roll, skies] of [
     }
     await page.keyboard.press("2");
     await expect(stage).toHaveAttribute("data-sky", skies[1]);
+    await expect(stage.locator(".sky-light")).toHaveCount(0);
   });
 }
 
@@ -398,9 +424,10 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
     await page.clock.runFor(40);
   }
   await noTable(page);
-  await expect(page.locator(".judge-cue")).toHaveText("枚数決定！");
+  await expect(page.locator(".judge-cue")).toBeHidden();
   const result = page.locator('#judgeView[data-step="result"] .judge-medals');
   await expect(result.locator("em")).toHaveText("TOTAL");
+  await expect(result).toHaveCSS("animation-name", "sky-total-in");
   const bounds = (await page.locator(view).boundingBox())!;
   const number = (await result.boundingBox())!;
   expect(
@@ -414,6 +441,8 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   });
   await page.reload();
   await collected(page, 300);
+  await expect(result).toHaveCSS("animation-name", "none");
+  await expect(result).toHaveCSS("opacity", "1");
   await advance(page);
   await expect(page.locator(view)).toBeHidden();
   expect(await saved(page)).toMatchObject({

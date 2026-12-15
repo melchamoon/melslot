@@ -449,12 +449,12 @@ function halt(i: number) {
   const before = spin.stopped.length === 2 ? beforeSettlement(s) : undefined;
   const reply = before && closingReply(s);
   const priorBlue = blueTotal(s);
-  const judging = s.judge?.step === "live";
+  const sessionStop =
+    s.judge?.step === "live" || (s.amount && "games" in s.amount);
   if (!stop(s, i, elapsed)) return;
   stopCabinetSamples("stop");
-  // The closing hit shares the new result bus with its jingle. LIVE JUDGE
-  // stops strike with the session accent instead of the reel stop.
-  if (!s.bonusResult) playSample(judging ? "session" : "reelStop");
+  // LIVE JUDGE and SKY BONUS stops share the session accent.
+  if (!s.bonusResult) playSample(sessionStop ? "session" : "reelStop");
   playBlueGain(s, priorBlue);
   let change: ReturnType<typeof captureSceneChange>;
   if (!s.spin) {

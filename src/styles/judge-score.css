@@ -23,14 +23,11 @@
     position: absolute;
     inset: 0;
     z-index: 1;
-    background:
-      radial-gradient(ellipse at 22% 31%, var(--rim), transparent 26%),
-      repeating-conic-gradient(
-        from 7deg at 22% 31%,
-        transparent 0 11deg,
-        var(--coin) 11.3deg,
-        transparent 11.9deg 17deg
-      );
+    background: radial-gradient(
+      ellipse at 22% 31%,
+      var(--rim),
+      transparent 26%
+    );
     mask-image: linear-gradient(110deg, #000, #000 32%, transparent 59%);
     opacity: 0.28;
   }

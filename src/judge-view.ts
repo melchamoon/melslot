@@ -9,7 +9,7 @@ import { judgeShots } from "./judge-shots.ts";
 import { prepareMontage } from "./blue-montage.ts";
 import { symbolSource } from "./symbols.ts";
 import { awardNumerals, prepareAwardNumerals } from "./award-numerals.ts";
-import { prepareSkyArt, skyPrism } from "./sky-art.ts";
+import { prepareSkyArt } from "./sky-art.ts";
 import stage from "./judge-stage.svg?raw";
 import "./styles/gold-letters.css";
 import "./styles/judge.css";
@@ -20,12 +20,10 @@ layer.hidden = true;
 layer.innerHTML = `
   ${stage}
   <div class="sky-background" aria-hidden="true"></div>
-  <div class="sky-flash" aria-hidden="true"></div>
   <div class="judge-halo" aria-hidden="true"></div>
   <div class="judge-sweep" aria-hidden="true"></div>
   <div class="judge-shots" aria-hidden="true" hidden></div>
   <div class="judge-flash" aria-hidden="true"></div>
-  <div class="sky-light" aria-hidden="true"></div>
   <div class="judge-lights" aria-hidden="true"><span></span><span></span><span></span></div>
   <div class="judge-score" role="status" aria-atomic="true">
     <span class="judge-badge"></span>
@@ -41,7 +39,6 @@ layer.innerHTML = `
   </div>`;
 element(".lcd").append(layer);
 const shots = element(".judge-shots", layer);
-const skyLight = element(".sky-light", layer);
 const badge = element(".judge-badge", layer);
 const title = element(".judge-title", layer);
 const remaining = element(".sky-remaining", layer);
@@ -178,14 +175,12 @@ const counter = blueCounter(({ total, gain, phase }) => {
     const artwork = sky ? awardNumerals(gainText) : undefined;
     addition.toggleAttribute("data-illustrated", !!artwork);
     if (artwork) addition.append(artwork);
-    if (intro)
-      addition.style.setProperty(
-        "--sky-start-size",
-        String(1 / Math.max(1, addition.offsetWidth)),
-      );
+    if (intro) {
+      const width = Math.max(1, addition.offsetWidth);
+      addition.style.setProperty("--sky-start-size", String(1 / width));
+      addition.style.setProperty("--sky-pulse-size", String(20 / width));
+    }
   }
-  const prism = revealed && gain === 300 ? skyPrism() : undefined;
-  skyLight.replaceChildren(...(prism ? [prism] : []));
   score.setAttribute("aria-busy", String(flying || intro));
   if (sky && total != null) {
     const award = revealed ? gain + "枚上乗せ、" : "";

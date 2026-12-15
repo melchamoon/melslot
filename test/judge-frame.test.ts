@@ -91,7 +91,7 @@ await test("青7の上乗せは第3停止で表示し、終了Gは合計だけ�
     if (game < 6) assert.deepEqual(view(s)?.hits, [50]);
   }
   assert.equal(view(s)?.step, "result");
-  assert.equal(view(s)?.cue, "枚数決定！");
+  assert.equal(view(s)?.cue, "");
   assert.equal(view(s)?.value, 300);
   assert.equal(view(s)?.last, 0);
   assert(start(s, "miss", rng));
