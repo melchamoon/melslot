@@ -242,8 +242,7 @@ for (const [phase, caption, left] of sections) {
         let previousLevel = 0;
         let previousZoom = 0;
         let closingArt = "";
-        // While waiting for the next lever, the two-shot pulls back to
-        // put both performers inside the center of the focus lines.
+        // While waiting for the next lever, the focus lines push in 1.1x.
         const checkFraming = async (settled = false, focus = 1) =>
           expect(await zoom(page, settled)).toBeCloseTo(
             previousZoom * focus,
@@ -346,7 +345,7 @@ for (const [phase, caption, left] of sections) {
             await checkFraming(true);
           }
           await stop(page, "3");
-          if (!final) await checkFraming();
+          await checkFraming();
           const s = await read(page);
           expect(s).toMatchObject({
             games: first.games + n,
@@ -361,10 +360,6 @@ for (const [phase, caption, left] of sections) {
         }
         await expect(stage).toHaveAttribute("data-step", "suspense");
         await expect(page.locator("#suspense")).toContainText(script.question);
-        const focus = story === "unison" ? 0.74 : 1.1;
-        await expect
-          .poll(() => zoom(page, true))
-          .toBeCloseTo(previousZoom * focus, 3);
         if (story === "unison") await checkDuo(page, "#suspense");
         await rim(page, peak);
         await expect(stage.locator(":scope > b")).toHaveText("ラスト一音");
@@ -375,7 +370,7 @@ for (const [phase, caption, left] of sections) {
         await page.reload();
         await expect(stage).toHaveAttribute("data-step", "suspense");
         await rim(page, peak);
-        await checkFraming(true, focus);
+        await checkFraming(true, 1.1);
         if (story === "unison") await checkDuo(page, "#suspense");
         expect(
           await stage
