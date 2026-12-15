@@ -24,7 +24,7 @@ function song(flag: Flag, track: keyof typeof challenges): Highlight {
   return {
     id: flag,
     label: challenges[track][0] + "・終盤",
-    image: "posters/" + track,
+    image: "assets/challenge-" + track,
     flag,
     details: {
       songGame: "2",

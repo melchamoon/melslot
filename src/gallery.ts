@@ -9,6 +9,7 @@ import { asset } from "./files.ts";
 import { displayedScene } from "./scene-view.ts";
 import { chapters, chapterIndex } from "./story.ts";
 import { isInstrument } from "./chart.ts";
+import { challengeArt, isChallenge } from "./challenge-intro.ts";
 import { clips, isClip } from "./collection.ts";
 import { tracks, isTrack } from "./tracks.ts";
 import { playMovie, hasCaption } from "./movie.ts";
@@ -51,6 +52,8 @@ export function gallery(
         render();
       };
   }
+  const poster = (key: string) =>
+    isChallenge(key) ? challengeArt(key) : asset("posters/" + key + ".jpg");
   function theater() {
     dialog(
       "演出図鑑　" +
@@ -68,7 +71,7 @@ export function gallery(
               '" ' +
               (count ? "" : "disabled") +
               '><img alt="" src="' +
-              asset("posters/" + key + ".jpg") +
+              poster(key) +
               '"><b>' +
               title +
               "</b><small>" +
@@ -90,7 +93,7 @@ export function gallery(
     dialog(
       intro ? "ふたりで、金ネーム！" : clips[key][0],
       '<div class="preview"><img alt="" src="' +
-        asset("posters/" + key + ".jpg") +
+        poster(key) +
         '"><video id="screening" aria-label="収録映像" playsinline muted hidden></video></div>' +
         (hasCaption(key) ? '<div id="caption"></div>' : "") +
         '<div class="pager"><button id="back">一覧へ</button><button class="primary" id="again">もう一度</button></div>',

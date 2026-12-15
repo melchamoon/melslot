@@ -325,53 +325,45 @@ test("突入札を出したまま3停止し、貸出後の有効レバーだけ�
   await expect(page.locator(".spinning")).toHaveCount(2);
 });
 
-test("楽曲の予告はレバーの動画だけにつなぎ、スキップで旧画面を消す", async ({
+test("課題曲の予告はレバーで演奏画に切り替わり、液晶タップは曲紹介だけを閉じる", async ({
   page,
 }) => {
   await fromGame(page, 2, "songDrum");
   await finishSpin(page);
-  const video = page.locator(".lcd > video");
-  await expect(video).toBeHidden();
+  const title = page.locator(".lcd > .challenge-intro");
+  await expect(title).toHaveCount(0);
   await expect(page.locator("#stage")).toHaveText("放課後");
   await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(video).toBeVisible();
-  await expect(video).toHaveAttribute("src", /drum[.]mp4/);
-  await expect(page.locator(".scene-cut")).toHaveAttribute("data-cut", "film");
-  await expect(page.locator(".scene-frame")).toContainText("放課後");
-  await expect(page.locator(".practice-card")).toHaveCount(0);
-  await video.click();
-  await expect(video).toBeHidden();
+  await expect(title.locator("b")).toHaveText("星屑スネア");
+  await expect(page.locator(".lcd > video")).toBeHidden();
+  await expect(page.locator(".scene-cut,.practice-card")).toHaveCount(0);
+  await title.click();
+  await expect(title).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(page.locator(".scene-cut")).toHaveCount(0);
+  await expect(page.locator(".challenge-stage")).toHaveAttribute(
+    "data-cut",
+    "drum",
+  );
 });
 
-test("動画の自然終了は最終フレームを残して新ステージへ溶け込む", async ({
+test("曲紹介の自然終了後も同じ演奏画を保ち、第1停止で次のカットに進む", async ({
   page,
 }) => {
   await fromGame(page, 2, "songDrum");
   await finishSpin(page);
   await page.click("#lowerPanel");
-  const video = page.locator(".lcd > video");
-  await expect(page.locator(".scene-cut")).not.toHaveAttribute(
-    "data-waiting",
-    "",
-  );
-  await page.clock.runFor(235);
+  const title = page.locator(".lcd > .challenge-intro");
+  const stage = page.locator(".challenge-stage");
+  await expect(title).toBeVisible();
+  await expect(stage).toHaveAttribute("data-beat", "0");
+  await page.clock.runFor(1100);
+  await expect(title).toHaveCount(0);
+  await expect(stage).toHaveAttribute("data-beat", "0");
   await expect(page.locator(".scene-cut")).toHaveCount(0);
-  await video.evaluate((el: HTMLVideoElement) => {
-    el.currentTime = el.duration - 0.2;
-  });
-  await expect(video).toBeHidden();
-  const frame = page.locator('.scene-cut[data-cut="end"] > canvas');
-  await expect(frame).toHaveCount(1);
-  await expect(page.locator("#stage")).toContainText("星屑スネア");
-  await expect(page.locator(".scene-cut")).not.toHaveAttribute(
-    "data-waiting",
-    "",
-  );
-  await page.clock.runFor(210);
-  await expect(frame).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await page.keyboard.press("1");
+  await expect(stage).toHaveAttribute("data-beat", "1");
 });
 
 test("軽量・演出オフ・端末の動き抑制時も場面はレバーで切り替え、カットインを省略", async ({

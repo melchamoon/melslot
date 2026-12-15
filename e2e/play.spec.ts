@@ -204,10 +204,13 @@ test("楽曲チャレンジを再開してCZに突入", async ({ page }) => {
   await page.reload();
   await expect(movie).toBeHidden();
   await page.click("#lowerPanel");
-  await expect(movie).toBeVisible();
-  await expect(movie).toHaveAttribute("src", "./assets/duo.mp4");
+  await expect(movie).toBeHidden();
+  const intro = page.locator(".lcd > .challenge-intro");
+  await expect(intro.locator("b")).toHaveText("彗星ユニゾン");
+  await expect(intro.locator("span")).toHaveText("★★★");
   await expect(page.locator(".spinning")).toHaveCount(3);
   await page.reload();
+  await expect(intro).toHaveCount(0);
   await expect(movie).toBeHidden();
   await expect(page.locator("#reels")).not.toHaveAttribute("aria-busy", "true");
   for (let g = 0; g < 3; g++) {

@@ -1,4 +1,5 @@
 import { clips } from "../collection.ts";
+import { challengeArt, isChallenge } from "../challenge-intro.ts";
 import { asset } from "../files.ts";
 import { drawPane } from "./draw-view.ts";
 import type { Film } from "../movie.ts";
@@ -7,7 +8,10 @@ import { limits, pauses } from "./preferences.ts";
 const option = (value: string | number, text: string) =>
   '<option value="' + value + '">' + text + "</option>";
 function poster(id: string) {
-  return '<img alt="" src="' + asset("posters/" + id + ".jpg") + '">';
+  const picture = isChallenge(id)
+    ? challengeArt(id)
+    : asset("posters/" + id + ".jpg");
+  return '<img alt="" src="' + picture + '">';
 }
 function autoPane() {
   return (

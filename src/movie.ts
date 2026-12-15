@@ -4,12 +4,15 @@ import { clearLightGuide } from "./light-guide.ts";
 import { followFilm } from "./film-titles.ts";
 import type { Film } from "./film-titles.ts";
 export type { Film } from "./film-titles.ts";
-import type { Track } from "./tracks.ts";
+import { songTracks, type Track } from "./tracks.ts";
+import {
+  challengeIntroMs,
+  challengeTitle,
+  isChallenge,
+} from "./challenge-intro.ts";
 import { drivePreview } from "./drive-preview.ts";
 import { bonusSong, type Music } from "./zone-music.ts";
 import type { Action } from "./dom.ts";
-import type { Clip, GameState } from "./engine/types.ts";
-import { introClip } from "./intro-clip.ts";
 export { introClip, deferredMovie } from "./intro-clip.ts";
 import { isCaption, captions } from "./dialogue.ts";
 import { asset } from "./files.ts";
@@ -37,15 +40,13 @@ let finish: Action | null,
   duringSpin = false,
   watchdog: ReturnType<typeof setTimeout>,
   stopFollowing: Action | null = null;
+let challengeScore: Action | undefined;
 type MovieCues = [number, string][];
 const filmTracks: Partial<Record<Film, Track>> = {
   opening: "normal",
   finale: "finale",
 };
 const scores: Partial<Record<Film, MovieCues>> = {
-  drum: [[0.04, "snare"]],
-  guitar: [[0.04, "riff"]],
-  duo: [[0.04, "unison"]],
   session: [[0.08, "meet"]],
   live: [[0.1, "curtain"]],
   finale: [
@@ -129,6 +130,7 @@ export function blockingMovie() {
 // Preserve the cut when the phone is locked. While a film is suspended
 // it owns neither a timeout nor the next queued spin.
 export function resumeFilmScore() {
+  if (challengeScore) return challengeScore();
   if (finish && !document.hidden && !film.paused)
     film.onplaying?.(new Event("playing"));
 }
@@ -151,6 +153,10 @@ function playVisibleFilm() {
 }
 export function filmVisibility() {
   if (!finish) return;
+  if (challengeScore) {
+    if (document.hidden) endMovie();
+    return;
+  }
   if (document.hidden) {
     suspended = true;
     playRequest = undefined;
@@ -165,6 +171,13 @@ export function filmVisibility() {
 export function endMovie() {
   if (!finish) return;
   const done = finish;
+  if (challengeScore) {
+    finish = null;
+    challengeScore = undefined;
+    clearTimeout(watchdog);
+    done();
+    return;
+  }
   clearStageWait();
   playRequest = undefined;
   finish = null;
@@ -214,6 +227,33 @@ export function playMovie(
   if (!clip) return;
   endMovie();
   clearSceneChange();
+  if (isChallenge(clip)) {
+    stopSample("dialogue");
+    const card = challengeTitle(clip, true);
+    player.after(card);
+    const dispose = score ? undefined : openTrial();
+    const started = performance.now();
+    const clock = {
+      paused: false,
+      playbackRate: 1,
+      get currentTime() {
+        return (performance.now() - started) / 1000;
+      },
+    };
+    const complete = () => {
+      card.remove();
+      dispose?.();
+      done();
+    };
+    finish = complete;
+    challengeScore = () =>
+      syncFilmTrack(clock, () => finish === complete, songTracks[clip]);
+    challengeScore();
+    if (!score) chime(clip);
+    card.onclick = endMovie;
+    watchdog = setTimeout(endMovie, challengeIntroMs);
+    return;
+  }
   if (motion.matches && player === lcdFilm && !explicit) {
     if (!entrySound) chime(clip);
     return;
@@ -288,22 +328,4 @@ export function playMovie(
     () => begin(true),
     () => begin(false),
   );
-}
-
-// Only a newly accepted lever can start this film. Reloading mid-roll
-// restores its song and running reels without replaying the title or chime.
-export function playPracticeIntro(
-  s: GameState,
-  previous: Clip | "",
-  onEnd: Action,
-  entrySound?: Playback["entrySound"],
-) {
-  const clip = introClip(s, previous);
-  if (!clip) return false;
-  if (s.moviesMode !== "all") {
-    if (!entrySound) chime(clip);
-    return false;
-  }
-  playMovie(clip, onEnd, { rolling: true, entrySound });
-  return showing();
 }

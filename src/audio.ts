@@ -307,7 +307,7 @@ export const canScoreFilm = () =>
   ctx && master.gain.value && levels.music && !concert && !fanfare;
 // Re-align the score after a seek or buffering, including device latency.
 export function syncFilmTrack(
-  film: HTMLVideoElement,
+  film: Pick<HTMLVideoElement, "paused" | "currentTime" | "playbackRate">,
   isCurrent: () => boolean,
   mode: Music,
 ) {

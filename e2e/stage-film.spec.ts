@@ -147,11 +147,15 @@ for (const [flag, name, zone, music, art] of [
       if (flag === "prelude") {
         await expect(page.locator(".lcd>video")).toBeHidden();
         await page.click("#lowerPanel");
-      }
-      if (flag !== "prelude") {
+        await expect(page.locator(".lcd > .challenge-intro")).toHaveAttribute(
+          "data-track",
+          "duo",
+        );
+        await expect(page.locator(".lcd>video")).toBeHidden();
+      } else {
         await forceNext(page, "miss");
         await acceptAward(page);
-      } else await page.click(".lcd>video");
+      }
       await check(zone, music, art);
       if (flag !== "prelude") {
         const winning = page.locator(

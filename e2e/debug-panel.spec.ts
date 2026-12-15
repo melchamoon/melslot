@@ -151,7 +151,7 @@ test("小画面ではヘッダーから開き、Esc・画面の回転・予約�
   await expect(page.locator("#force")).toHaveValue("");
 });
 
-test.describe("全12本を解禁前・演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
+test.describe("全12演出を解禁前・演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
   const names = [
     "opening",
     ...Object.keys(clips),
@@ -162,26 +162,26 @@ test.describe("全12本を解禁前・演出オフでも液晶で再生し、予
   test.describe("通し再生", () => {
     test.skip(
       ({ browserName }) => browserName === "webkit",
-      "WebKitは下の3組で全映像を検査",
+      "WebKitは下の組で全演出を検査",
     );
-    test("12本を同じ台で確認", async ({ page }) => {
+    test("12演出を同じ台で確認", async ({ page }) => {
       await previewBatch(page, names);
     });
   });
 
   // WebKit on Linux can take more than a minute just to start and stop
-  // all 12 videos. Keep the same real controls and include the gallery
+  // all previews. Keep the same real controls and include the gallery
   // in each independent batch, within the original time budget.
   test.describe("WebKit", () => {
     test.skip(
       ({ browserName }) => browserName !== "webkit",
-      "他のブラウザは全映像を通して検査",
+      "他のブラウザは全演出を通して検査",
     );
     const size = 6;
     for (let first = 0; first < names.length; first += size) {
       const batch = names.slice(first, first + size);
       test(
-        first + 1 + "〜" + (first + batch.length) + "本目",
+        first + 1 + "〜" + (first + batch.length) + "件目",
         async ({ page }) => {
           await previewBatch(page, batch);
         },
@@ -234,21 +234,33 @@ async function previewFilm(page: Page, name: string) {
   const film = page.locator(".lcd > video");
   const tile = page.locator('[data-preview="' + name + '"]');
   const poster = tile.locator("img");
-  await expect(poster).toHaveAttribute("src", "./posters/" + name + ".jpg");
+  const challenge = ["drum", "guitar", "duo"].includes(name);
+  const card = page.locator(`.lcd > .challenge-preview[data-track="${name}"]`);
+  await expect(poster).toHaveAttribute(
+    "src",
+    challenge ? `./assets/challenge-${name}.jpg` : `./posters/${name}.jpg`,
+  );
   await expect
     .poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
   const start = (await playLog(page)).length;
   await tile.click();
-  await expect(film).toHaveAttribute("src", "./assets/" + name + ".mp4");
-  await expect(film).toBeVisible();
   const panel = page.locator("#lowerPanel");
   await expect(panel).toHaveAttribute("data-action", "skip");
-  await page.waitForFunction(
-    () =>
-      document.querySelector<HTMLVideoElement>(".lcd > video")!.currentTime >
-      0.04,
-  );
+  if (challenge) {
+    await expect(card.locator("b")).toHaveText(
+      await tile.locator("span").innerText(),
+    );
+    await expect(film).toBeHidden();
+  } else {
+    await expect(film).toHaveAttribute("src", "./assets/" + name + ".mp4");
+    await expect(film).toBeVisible();
+    await page.waitForFunction(
+      () =>
+        document.querySelector<HTMLVideoElement>(".lcd > video")!.currentTime >
+        0.04,
+    );
+  }
   // Check the real decoded cabinet samples, even when ordinary movies
   // are disabled. A late first decoded frame can already include the rise.
   const effects = (await playLog(page))
@@ -267,6 +279,7 @@ async function previewFilm(page: Page, name: string) {
   ).toEqual(expected);
   const stop = page.locator("#endPreview");
   await stop.click();
+  await expect(card).toHaveCount(0);
   await expect(film).toBeHidden();
   await expect(film).toHaveJSProperty("paused", true);
   await expect(stop).toBeDisabled();

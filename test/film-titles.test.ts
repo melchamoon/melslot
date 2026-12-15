@@ -4,10 +4,9 @@ import { clips, isClip } from "../src/collection.ts";
 import { challenges } from "../src/engine/practice.ts";
 import { titleAt } from "../src/film-titles.ts";
 
-await test("課題曲は曲名を一元化し、3Dのループにタイトルを重ねない", () => {
+await test("課題曲と3Dのループに動画用の題字を重ねない", () => {
   for (const key of ["drum", "guitar", "duo"] as const) {
-    assert.equal(titleAt(key, 0.85), undefined);
-    assert.equal(titleAt(key, 1.3)?.text, challenges[key][0]);
+    assert.equal(titleAt(key, 1.3), undefined);
     assert.equal(clips[key][0], challenges[key][0]);
     assert.equal(titleAt(`stage-${key}`, 3), undefined);
   }

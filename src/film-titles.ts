@@ -1,4 +1,3 @@
-import { challenges } from "./engine/practice.ts";
 import { shortTitle, subtitle } from "./brand.ts";
 import type { Clip } from "./engine/types.ts";
 
@@ -29,9 +28,6 @@ interface Title {
 // The first frame starts at the visual accent in each cut. These are
 // playback seconds, independent of monitor refresh rate and game time.
 const titles: Partial<Record<Film, readonly Title[]>> = {
-  drum: [{ at: 0.9, text: challenges.drum[0], tag: "DRUM" }],
-  guitar: [{ at: 0.96, text: challenges.guitar[0], tag: "GUITAR" }],
-  duo: [{ at: 1, text: challenges.duo[0], tag: "SESSION" }],
   // Session, RUSH and DUAL DRIVE play behind their award art without a
   // title in play, and a set return shows the live-entry card instead.
   opening: [{ at: 14.16, text: shortTitle, tag: subtitle }],

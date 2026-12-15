@@ -19,7 +19,7 @@ const clips = [
 ] as const;
 
 for (const [flag, clip, index] of clips) {
-  test(`${clip}の動画を受信する前のレバー操作${clip === "encore" ? "は開演の見出しの後に回転し、" : "と同じフレームで回転し、その場で"}第1停止を受ける`, async ({
+  test(`${clip}は${clip === "encore" ? "開演の見出しの後" : "課題曲紹介と同じフレーム"}に回転し、第1停止を受ける`, async ({
     page,
   }) => {
     const s = initial();
@@ -46,11 +46,13 @@ for (const [flag, clip, index] of clips) {
     const pending = new Promise<void>((resolve) => {
       unblock = resolve;
     });
-    await page.route("**/assets/" + clip + ".mp4", async (route) => {
+    const path =
+      clip === "encore" ? "encore.mp4" : "challenge-" + clip + ".jpg";
+    await page.route("**/assets/" + path, async (route) => {
       await pending;
       await route.continue();
     });
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     const film = page.locator(".lcd > video");
     if (flag === "bonus")
       await expect(page.locator("#bonusResult")).toBeVisible();
@@ -66,6 +68,8 @@ for (const [flag, clip, index] of clips) {
           waiting: !!document.querySelector(
             ".lcd > video[data-waiting-frame]:not([hidden])",
           ),
+          song: document.querySelector<HTMLElement>(".lcd > .challenge-intro")
+            ?.dataset.track,
           result: !!document.querySelector("#bonusResult:not([hidden])"),
         };
       });
@@ -75,20 +79,22 @@ for (const [flag, clip, index] of clips) {
         moving: held ? [] : ["spin", "spin", "spin"],
         enabled: held ? 0 : 3,
         action: "stop",
-        waiting: true,
+        waiting: held,
+        song: held ? undefined : clip,
         result: false,
       });
-      await expect(film).toHaveAttribute("src", "./assets/" + clip + ".mp4");
       if (held) {
+        await expect(film).toHaveAttribute("src", "./assets/encore.mp4");
         await expect(page.locator("#encoreStart")).toHaveCount(0);
         await expect(page.locator(".reel.spinning")).toHaveCount(3);
-      }
+      } else await expect(film).toBeHidden();
       if (flag === "bonus") await page.locator(".reel").nth(index).click();
       else if (index === 0) await page.click("#lowerPanel");
       else if (index === 1)
         await page.locator(".stops button").nth(index).click();
       else await page.keyboard.press(String(index + 1));
       await expect(film).toBeHidden();
+      await expect(page.locator(".lcd > .challenge-intro")).toHaveCount(0);
       await expect(page.locator(".scene-cut")).toHaveCount(0);
       await expect(page.locator(".reel.spinning")).toHaveCount(2);
       const saved: GameState = await page.evaluate(

@@ -1,0 +1,136 @@
+.challenge-intro {
+  --beam: #a8defa;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: pointer;
+  isolation: isolate;
+}
+.lcd > .challenge-intro {
+  z-index: 1;
+}
+.challenge-intro[data-track="guitar"] {
+  --beam: #79bdff;
+}
+.challenge-intro[data-track="duo"] {
+  --beam: #f5cead;
+}
+.challenge-intro::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: linear-gradient(
+    transparent 28%,
+    #070d20ba 61%,
+    #070d2033 79%,
+    transparent 88%
+  );
+  pointer-events: none;
+}
+.challenge-title {
+  position: absolute;
+  inset: 48% 4% auto;
+  display: grid;
+  justify-items: center;
+  gap: 0.7cqw;
+  color: #fbfaff;
+  text-align: center;
+  text-shadow:
+    0 0.24cqw 0.5cqw #0a1129,
+    0 0 1.4cqw #071225;
+}
+.challenge-title b {
+  font: 900 9cqw/1.13 var(--font-caption);
+  letter-spacing: 0.02em;
+}
+.challenge-title span {
+  font: 800 3.6cqw/1.2 var(--font-caption);
+  letter-spacing: 0.24em;
+}
+.challenge-preview {
+  z-index: 8;
+}
+.challenge-preview img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+.lcd > .challenge-preview {
+  z-index: 12;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .challenge-title,
+  .challenge-intro::before {
+    animation: challenge-title-in 1100ms both;
+  }
+  .challenge-intro[data-track="guitar"]::after,
+  .challenge-intro[data-track="duo"]::after {
+    position: absolute;
+    content: "";
+    left: 14%;
+    top: 43%;
+    width: 76%;
+    height: 0.46cqw;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--beam) 48%,
+      #fff 57%,
+      transparent 92%
+    );
+    transform: rotate(-24deg);
+    transform-origin: 82% 50%;
+    pointer-events: none;
+    --beam-spread: 2;
+    filter: drop-shadow(0 0 0.9cqw var(--beam));
+    animation: challenge-pickup 540ms ease-out both;
+  }
+  .challenge-intro[data-track="duo"]::after {
+    --beam-spread: 1.12;
+    left: 49%;
+    top: 21%;
+    width: 36%;
+    height: 0.35cqw;
+    transform: rotate(-32deg);
+  }
+  .lcd:has(> .challenge-intro:not(.challenge-preview)[data-track="drum"])
+    .challenge-panel[data-part="drum"]
+    img,
+  .challenge-preview[data-track="drum"] img {
+    animation: challenge-drum-push 300ms ease-out both;
+  }
+}
+@keyframes challenge-title-in {
+  0% {
+    opacity: 0.78;
+  }
+  15%,
+  81% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes challenge-drum-push {
+  36% {
+    scale: 1.047;
+  }
+}
+@keyframes challenge-pickup {
+  0% {
+    scale: 0 1;
+    opacity: 0;
+  }
+  52% {
+    scale: var(--beam-spread) 1;
+    opacity: 0.86;
+  }
+  100% {
+    scale: calc(1.25 * var(--beam-spread)) 1;
+    opacity: 0;
+  }
+}

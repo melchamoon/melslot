@@ -32,26 +32,28 @@ test("楽曲名は字幕オフでも表示。スキップ時と演出図鑑を�
   await roll(page, "songGuitar");
   await expect(page.locator(".lcd > video")).toBeHidden();
   await page.click("#lowerPanel");
-  const title = page.locator(".filmTitle b");
-  const video = page.locator(".lcd > video");
-  await hold(video, 1.48);
+  const title = page.locator(".challenge-title b");
+  await expect(page.locator(".lcd > video")).toBeHidden();
   await expect(title).toHaveText("群青リフレイン");
   await expect(page.locator("#filmLine")).toBeHidden();
-  await page.click("#lowerPanel");
-  await expect(page.locator(".filmTitle")).toHaveCount(0);
+  await page.click(".lcd > .challenge-intro");
+  await expect(title).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#stage")).toContainText("群青リフレイン");
   for (const k of "123") await page.keyboard.press(k);
   await page.click("#menu");
   await page.click("#story");
   await page.click("#theater");
   await page.click('[data-clip="guitar"]');
-  await hold(page.locator("#screening"), 1.52);
-  await expect(page.locator(".preview .filmTitle b")).toHaveText(
+  await expect(page.locator(".preview .challenge-title b")).toHaveText(
     "群青リフレイン",
   );
-  await expect(page.locator("#caption")).toBeEmpty();
+  await expect(page.locator(".preview .challenge-title span")).toHaveText(
+    "★★☆",
+  );
+  await expect(page.locator("#caption")).toHaveCount(0);
   await page.click("#back");
-  await expect(page.locator(".filmTitle")).toHaveCount(0);
+  await expect(title).toHaveCount(0);
 });
 test("字幕は現在のカットだけを表示し、遊技で出ない題字は重ねない", async ({
   page,

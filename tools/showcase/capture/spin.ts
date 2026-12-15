@@ -206,7 +206,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
           );
         }
       } else if (trackIntro) {
-        await page.waitForSelector(".lcd > video");
+        await page.waitForSelector(".lcd > .challenge-intro");
         const isDuo = previous.lastClip === "duo";
         assert.equal(
           await page.locator("main").getAttribute("data-music"),

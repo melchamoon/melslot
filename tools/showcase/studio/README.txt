@@ -39,15 +39,15 @@ tools/challenge_music.py がNode.jsを通して読み取り、楽器ごとに合
 
 ■ 2D映像を描く
 cinema/ で、Node.js 24、npm、FFmpeg（libx264対応）を使います。
-次の例で「彗星ユニゾン」の演出とポスターを rendered/ に出力します。
+次の例でセッションのイラスト映像とポスターを rendered/ に出力します。
 
   npm ci
-  node produce.cjs duo
+  node produce.cjs session
 
 art/ のイラストにカメラの動き、光、モチーフを重ねます。
 せりふや演出名はゲーム側で表示します。produce.cjs の jobs に、名前と尺が載っています。
 
-■ 3D映像を含む全18本を作る
+■ 3Dと合成の映像を作る
 Blender 5.3 のコマンド blender を使えるようにした上で、cinema/ で実行します。
 全フレームを描画するので時間と空き容量が必要です。最初は drum のみでも試せます。
 
@@ -56,7 +56,7 @@ Blender 5.3 のコマンド blender を使えるようにした上で、cinema/ 
 
 frames.py で4本の映像と、合成用の連番PNGを作ります。
 episode はハイタッチの200フレームです。
-premium はセッションのカットを使います。produce.cjs で2Dと合成映像を計14本出力します。
+premium はセッションのカットを使います。produce.cjs で2Dと合成映像を計11本出力します。
 出力先は rendered/ です。映像のみを作る手順で、効果音やセリフの合成は行いません。
 
 ■ 3Dシーンをスクリプトから作り直す

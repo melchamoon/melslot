@@ -15,12 +15,12 @@
   pointer-events: none;
   background: linear-gradient(transparent, #0c0b2145 42%, #040c20a6);
 }
-.filmTitle:is([data-film="session"], [data-film="guitar"], [data-film="blue"]) {
+.filmTitle:is([data-film="session"], [data-film="blue"]) {
   --ink: #061632;
   --edge: #0873bc;
   --light: #7bfaff;
 }
-.filmTitle:is([data-film="duo"], [data-film="legend"]) {
+.filmTitle[data-film="legend"] {
   --ink: #211541;
   --edge: #8545d5;
   --light: #ffcf7a;
@@ -67,20 +67,6 @@
 }
 .filmTitle span:after {
   transform: rotate(180deg);
-}
-/* The soloists play on the right half of their respective cuts. */
-.filmTitle:is([data-film="drum"], [data-film="guitar"]):not([hidden]) {
-  inset: 0 auto 0 2.6%;
-  width: 48%;
-  padding: 0;
-  justify-content: center;
-  background: none;
-}
-.filmTitle[data-film="drum"] b {
-  font-size: 8.5cqw;
-}
-.filmTitle[data-film="guitar"] b {
-  font-size: 6.8cqw;
 }
 .filmTitle.machine-logo:not([hidden]) {
   font-size: 7.75cqw;

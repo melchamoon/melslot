@@ -267,16 +267,12 @@ test("軽量・オフ・動き抑制では成功絵から動画を読まない",
   expect(movies).toEqual([]);
 });
 
-test("16Gの次のレバーで練習曲を開始し、最初の映像フレームが届くまで静止画を保持", async ({
+test("16Gの次のレバーで課題曲を開始し、イラストの読込中も曲名と操作を保つ", async ({
   page,
 }) => {
   let release!: () => void;
   const pending = new Promise<void>((done) => {
     release = done;
-  });
-  await page.route("**/assets/drum.mp4", async (route) => {
-    await pending;
-    await route.continue();
   });
   // The explicit BET below must not be consumed as a replay lever.
   await page.addInitScript(() => {
@@ -288,7 +284,7 @@ test("16Gの次のレバーで練習曲を開始し、最初の映像フレー�
   await settle(page);
   const film = page.locator(".lcd > video");
   await expect(film).toBeHidden();
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("main")).toHaveAttribute("data-music", "chance");
   await page.click("#lowerPanel");
   await expect(page.locator("#count")).toHaveText("16 / 16 G");
@@ -303,7 +299,11 @@ test("16Gの次のレバーで練習曲を開始し、最初の映像フレー�
     "bet",
   );
   await page.click("#lowerPanel");
-  await page.reload();
+  await page.route("**/assets/challenge-drum.jpg", async (route) => {
+    await pending;
+    await route.continue();
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#count")).toHaveText("16 / 16 G");
   await expect(page.locator("#stage")).toHaveText("ギター練習");
   await expect(film).toBeHidden();
@@ -311,8 +311,9 @@ test("16Gの次のレバーで練習曲を開始し、最初の映像フレー�
   try {
     await expect(page.locator("#songSteps .active")).toHaveText("ビート");
     await expect(page.locator("#count")).toHaveText("残り 3 G");
-    await expect(film).toHaveAttribute("data-waiting-frame", "");
-    await expect(film).toHaveCSS("opacity", "0");
+    await expect(film).toBeHidden();
+    await expect(page.locator(".challenge-title b")).toHaveText("星屑スネア");
+    await expect(page.locator(".challenge-stage")).toHaveCount(0);
     await expect(page.locator(".spinning")).toHaveCount(3);
     await expect(page.locator(".stops button:enabled")).toHaveCount(3);
     await expect(page.locator("main")).toHaveAttribute(
@@ -322,10 +323,13 @@ test("16Gの次のレバーで練習曲を開始し、最初の映像フレー�
   } finally {
     release();
   }
-  await expect(film).toHaveCSS("opacity", "1");
-  await expect(page.locator("#filmLine")).toContainText("刻むよっ");
+  await expect(page.locator(".challenge-stage")).toHaveAttribute(
+    "data-cut",
+    "drum",
+  );
   await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(page.locator(".challenge-intro")).toHaveCount(0);
   await expect(film).toBeHidden();
   for (const key of "23") await page.keyboard.press(key);
   await expect(film).toBeHidden();

@@ -24,6 +24,7 @@ import { clearLightGuide } from "./light-guide.ts";
 import type { JudgeKind, Snapshot, Verdict } from "./engine/types.ts";
 import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
 import { stageFilm } from "./stage-film.ts";
+import { clearChallengeIntro, showChallengeIntro } from "./challenge-intro.ts";
 import { filmOf } from "./film-titles.ts";
 import { showDemo } from "./opening.ts";
 import { stopCabinetSamples } from "./effects.ts";
@@ -65,7 +66,6 @@ import {
   playMovie,
   introClip,
   deferredMovie,
-  playPracticeIntro,
   endMovie,
   filmVisibility,
   resumeFilmScore,
@@ -154,6 +154,7 @@ function clearPlayEffects() {
   liveVerdict = afterReveal = undefined;
   reveal.cancel();
   cancelAwardView();
+  clearChallengeIntro();
   stopCabinetSamples();
   clearSceneChange();
   clearLightGuide();
@@ -347,9 +348,11 @@ function play() {
     !verdict && !!story && s.hold?.story === story && s.mode === "rush";
   // A settled result stays visible through BET and credit. Only an
   // accepted lever may dissolve it into the next playable frame.
-  const film = finale || !!introClip(s, previous);
+  const intro = introClip(s, previous);
+  const song = intro && intro !== "encore" ? intro : undefined;
+  const film = finale || intro === "encore";
   const change =
-    !auto && !notice && !chance && !verdict && !freezeColor
+    !song && !auto && !notice && !chance && !verdict && !freezeColor
       ? captureSceneChange(s, film, !!held || !!result)
       : undefined;
   cancelAwardView();
@@ -424,11 +427,18 @@ function play() {
     update();
     return;
   }
-  if (!film && !backstage && screenPlace(s) === "green-room")
+  if (!song && !film && !backstage && screenPlace(s) === "green-room")
     playSample("power");
   if (finale && s.moviesMode !== "off")
     playMovie("finale", resume, { rolling: true });
-  else playPracticeIntro(s, previous, resume, entry);
+  else if (intro === "encore") {
+    if (s.moviesMode === "all")
+      playMovie(intro, resume, { rolling: true, entrySound: entry });
+    else if (!entry) chime(intro);
+  } else if (song) {
+    chime(song);
+    if (!auto && s.moviesMode === "all") showChallengeIntro(song);
+  }
   update();
   if (notice && !film) bonusStart(s, notice, (debug?.speed() ?? 1) > 1);
   change?.();
@@ -450,6 +460,7 @@ function halt(i: number) {
   // Sample the reel at the actual press, before dismissing an intro or
   // switching the soundtrack. The same press stops the chosen reel.
   const elapsed = auto ? undefined : reelTime(reels[i]);
+  clearChallengeIntro();
   if (showing()) endMovie();
   if (!auto) {
     feedback(s, "stop");
@@ -503,6 +514,7 @@ function halt(i: number) {
 }
 function dialog(title: string, html: string) {
   if (reveal.active) return;
+  clearChallengeIntro();
   debug?.stop();
   clearLightGuide();
   endMovie();
@@ -575,6 +587,7 @@ document.addEventListener("visibilitychange", () => {
   filmVisibility();
   if (!document.hidden) update();
   if (document.hidden) {
+    clearChallengeIntro();
     if (!reveal.active) clearLightGuide();
     debug?.auto.stop();
     update();

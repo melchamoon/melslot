@@ -1,5 +1,5 @@
 import { $ } from "./dom.ts";
-import { asset } from "./files.ts";
+import { challengeArt } from "./challenge-intro.ts";
 import {
   type ChallengeFrame,
   type Track,
@@ -63,7 +63,7 @@ function prepare() {
       panel.append(picture);
       if (frame) render();
     };
-    picture.src = asset("assets/challenge-" + track + ".jpg");
+    picture.src = challengeArt(track);
     stage.append(panel);
   }
   stage.append(edge, sparks);

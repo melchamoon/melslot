@@ -131,11 +131,11 @@ async function song(page: Page, seconds: number, music = 36) {
 async function preview(page: Page, clip: string) {
   await openDebug(page, "films");
   await page.click('[data-preview="' + clip + '"]');
-  await expect(page.locator(movie)).toHaveAttribute(
-    "src",
-    "./assets/" + clip + ".mp4",
-  );
-  await expect(page.locator(movie)).toBeVisible();
+  await expect(
+    page.locator(
+      `${movie}[src="./assets/${clip}.mp4"], .lcd > .challenge-preview[data-track="${clip}"]`,
+    ),
+  ).toBeVisible();
 }
 async function setting(page: Page, fx: number, music: number) {
   await page.click("#menu");

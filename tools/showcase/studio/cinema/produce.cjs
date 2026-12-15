@@ -8,9 +8,6 @@ const { W, H, FPS, screen, preload, film } = require("./screen.cjs");
 const jobs = {
   episode: [200, 2.72],
   opening: [480, 13.38],
-  drum: [60, 0.33],
-  guitar: [60, 0.23],
-  duo: [60, 1.48],
   session: [96, 2.42],
   wagakki: [116, 2.2],
   live: [102, 2.47],

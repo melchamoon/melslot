@@ -1,8 +1,5 @@
 // Duration in seconds, speaker and text. Start times live in movie.ts.
 export const captions = {
-  snare: [0.71, "M", "刻むよっ！"],
-  riff: [0.77, "N", "鳴らすよ！"],
-  unison: [0.79, "MN", "せーのっ！"],
   meet: [1.22, "N", "合図、聞こえた？"],
   curtain: [1.48, "M", "届け、二人の音！"],
   drum: [1.55, "M", "フィルイン、行くよっ！"],
