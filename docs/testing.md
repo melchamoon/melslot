@@ -9,7 +9,8 @@ npm run e2e -- e2e/award-view.spec.ts e2e/drive-sound.spec.ts --project=chrome
 
 [Playwright の起動時](/playwright.config.ts)にローカル版と本番版を作り、単体 HTML も更新します。
 同じ作業場所で `npm run check` などのビルドを重ねると、検査中に配信ファイルが入れ替わります。
-E2E を別々に同時起動するとポートも競合します。並走が必要なら作業場所とポートの両方を分けます。
+`npm run e2e` は[実行ロック](/tools/e2e-lock.ts)を取ってから Playwright を起動します。ロックは worktree が共有する git ディレクトリにあり、
+他の作業場所のブラウザテストが終わるまで待ってから始めます。持ち主のプロセスが終わったロックは自動で取り直します。
 
 ## 逆回転と次のレバー
 
