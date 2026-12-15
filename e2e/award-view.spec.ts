@@ -28,7 +28,11 @@ function observeReveal() {
     elapsed: 0,
     picture: false,
     overlays: -1,
+    primed: false,
+    kept: false,
+    sweeping: true,
   };
+  let primedImage: Element | null = null;
   // The game clock starts inside the click handler, before drawing the
   // guide and reel strips. A mutation callback runs after all that work.
   let start: number | undefined;
@@ -50,6 +54,16 @@ function observeReveal() {
     }
     if (!plate) return;
     const spinning = document.querySelectorAll(".spinning").length;
+    // Once the plate is gone the card owns the screen without its text.
+    const card = document.getElementById("awardArt")!;
+    if (!guide && !trace.primed && card.hasAttribute("data-primed")) {
+      primedImage = card.querySelector(":scope > img");
+      trace.primed =
+        !!primedImage &&
+        getComputedStyle(card).visibility === "visible" &&
+        getComputedStyle(card.querySelector(":scope > div")!).display ===
+          "none";
+    }
     if (
       trace.spinningAtLanding === -1 &&
       phase === "session" &&
@@ -74,6 +88,11 @@ function observeReveal() {
     observer.disconnect();
     trace.elapsed = performance.now() - start;
     trace.picture = !!document.querySelector("#awardArt:not([hidden])");
+    const image = card.querySelector(":scope > img");
+    trace.kept = !!image && image === primedImage;
+    trace.sweeping = !!image
+      ?.getAnimations()
+      .some((a) => a.playState === "running");
     trace.overlays = document.querySelectorAll(
       "#awardArt>video,.light-guide",
     ).length;
@@ -119,6 +138,9 @@ for (const [flag, tone, label, title] of [
         spinningAtLanding: 0,
         picture: true,
         overlays: 0,
+        primed: true,
+        kept: true,
+        sweeping: false,
       });
       const expected = flag === "judge" ? bonusUnlock : flowerUnlock;
       expect(trace.elapsed).toBeGreaterThanOrEqual(expected - 100);

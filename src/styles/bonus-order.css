@@ -136,7 +136,7 @@
   > img {
   translate: 0 -3.2cqw;
 }
-.lcd:has(#awardArt[data-confirmed]:not([hidden]))
+.lcd:has(#awardArt[data-confirmed]:not([hidden], [data-primed]))
   :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   bottom: 1.45cqw;
 }

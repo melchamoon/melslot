@@ -143,30 +143,61 @@ function prepare(win: Win) {
   prepared.alt = "";
   prepared.src = src;
 }
-// The still waits under the light guide and fades in with the plate's
-// own fade-out, so the old stage never shows between them. It is dropped
-// once the card itself, or anything else, owns the screen.
+function dress(win: Win, card: Card, confirmed: boolean) {
+  award.toggleAttribute("data-confirmed", confirmed);
+  award.dataset.kind = win.kind;
+  award.dataset.tone = card.color;
+  award.dataset.awardClip = win.clip;
+}
+// The card waits under the light guide and fades in with the plate's own
+// fade-out, so the old stage never shows between them. Its picture, shade
+// and frame are already final; the main spin only adds text and lights.
+// The festival keeps a bare still: its doors exchange the picture later.
+let primed: { win: Win; image: HTMLImageElement } | undefined;
 let backing: HTMLImageElement | undefined;
 function dropBacking() {
   backing?.remove();
   backing = undefined;
+  if (!primed) return;
+  const { image } = primed;
+  primed = undefined;
+  award.removeAttribute("data-primed");
+  award.style.removeProperty("--guide-duration");
+  award.style.animationDelay = "";
+  if (presented) return;
+  award.hidden = true;
+  if (image.parentNode === award) image.remove();
 }
-function holdBacking(onset: number) {
+function holdBacking(s: GameState, win: Win, onset: number) {
   const plate = lcd.querySelector<HTMLElement>(":scope > .light-guide");
-  if (!plate || !prepared) return;
+  if (!plate || !prepared || presented) return;
+  const duration = plate.style.getPropertyValue("--guide-duration");
+  const delay = -Math.max(0, performance.now() - onset) + "ms";
+  // A late picture keeps the stage still under the card's later sweep.
+  if (win.kind !== "upper" && prepared.complete && prepared.naturalWidth) {
+    const image = prepared;
+    primed = { win, image };
+    dress(win, awardCard(win), !!s.bonusNotice);
+    delete award.dataset.restored;
+    award.style.setProperty("--outgoing", 'url("' + image.src + '")');
+    award.style.setProperty("--guide-duration", duration);
+    award.style.animationDelay = delay;
+    award.setAttribute("data-primed", "");
+    award.prepend(image);
+    award.hidden = false;
+    return;
+  }
   backing = new Image();
   backing.alt = "";
   backing.className = "award-backing";
   backing.setAttribute("aria-hidden", "true");
   backing.src = prepared.src;
-  backing.style.setProperty(
-    "--guide-duration",
-    plate.style.getPropertyValue("--guide-duration"),
-  );
-  backing.style.animationDelay = -Math.max(0, performance.now() - onset) + "ms";
+  backing.style.setProperty("--guide-duration", duration);
+  backing.style.animationDelay = delay;
   lcd.insertBefore(backing, award);
 }
 function removeCard() {
+  presented = undefined;
   dropBacking();
   clearAwardFilm();
   lights.remove();
@@ -185,11 +216,9 @@ export function cancelAwardView() {
 
 export function lightAward(s: GameState, cue: Reveal, onset: number) {
   if (s.moviesMode === "off" || !s.spin) return;
-  if (cue !== "chance") {
-    const win = s.spin.verdict;
-    if (!win?.won) return;
-    prepare(win);
-  }
+  const win = cue === "chance" ? undefined : s.spin.verdict;
+  if (cue !== "chance" && !win?.won) return;
+  if (win?.won) prepare(win);
   dropBacking();
   playLightGuide({
     light: s.moviesMode === "major",
@@ -198,7 +227,7 @@ export function lightAward(s: GameState, cue: Reveal, onset: number) {
     // The lever already played the reverse or jackpot sample.
     silent: true,
   });
-  if (cue !== "chance") holdBacking(onset);
+  if (win?.won) holdBacking(s, win, onset);
 }
 
 // This turn's artwork stays above the stage while the reels are live and
@@ -217,30 +246,31 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
       clearAwardFilm();
     return;
   }
-  const handoff = backing?.complete && !!backing.naturalWidth;
-  if (!award.hidden) removeCard();
+  const kept = primed?.win === win ? primed.image : undefined;
+  const handoff = !!kept || (backing?.complete && !!backing.naturalWidth);
+  if (kept) presented = win;
+  else if (!award.hidden) removeCard();
   if (lcd.querySelector(".light-guide")) clearLightGuide();
   presented = win;
-  prepare(win);
+  if (!kept) prepare(win);
   const card = awardCard(win);
-  const image = prepared!;
-  award.toggleAttribute("data-confirmed", !!s.bonusNotice);
+  const image = kept ?? prepared!;
+  if (kept) dropBacking();
+  dress(win, card, !!s.bonusNotice);
   award.toggleAttribute("data-restored", !fresh);
   useVerdictStill(award, win);
   // After the light guide the new still is already on screen. The card's
   // sweep must not uncover the stage from before the lever again.
   if (handoff)
     award.style.setProperty("--outgoing", 'url("' + image.src + '")');
-  award.dataset.kind = win.kind;
-  award.dataset.tone = card.color;
-  award.dataset.awardClip = win.clip;
   detail.textContent = card.detail;
   detail.dataset.headline = card.detail;
   title.textContent = card.title;
   if (win.kind === "upper") rushTitle(title);
   showSevens(card.seven);
   const reveal = () => {
-    if (win === presented && image.naturalWidth) award.prepend(image);
+    if (win === presented && image.naturalWidth && image.parentNode !== award)
+      award.prepend(image);
     dropBacking();
   };
   if (image.complete) reveal();

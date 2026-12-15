@@ -91,7 +91,7 @@
 .lcd:has(#bonusResult:not([hidden])):has(#giftCheck:not([hidden])) #pointGain {
   bottom: 22.1cqw;
 }
-.lcd:has(#awardArt[data-confirmed]:not([hidden])) #pointGain {
+.lcd:has(#awardArt[data-confirmed]:not([hidden], [data-primed])) #pointGain {
   top: 6.5cqw;
   bottom: auto;
 }

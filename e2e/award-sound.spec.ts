@@ -63,7 +63,9 @@ function observeAwards() {
       flash.afterglow ||=
         frame.classList.contains("flash") &&
         frame.querySelectorAll(".hit-lit").length === 3 &&
-        !document.querySelector("#awardArt:not([hidden]),.spinning");
+        !document.querySelector(
+          "#awardArt:not([hidden], [data-primed]),.spinning",
+        );
     }
     if (phase === "release" && !flash.release)
       flash.release = performance.now();
@@ -76,7 +78,12 @@ function observeAwards() {
         !!plate?.isConnected &&
         plate.getClientRects().length > 0 &&
         getComputedStyle(plate).visibility === "visible";
-      timing.covered = !!document.querySelector("#awardArt[hidden]");
+      // The card may already wait under the plate, but it must not show.
+      const card = document.getElementById("awardArt");
+      timing.covered =
+        !!card &&
+        (card.hasAttribute("hidden") ||
+          getComputedStyle(card).visibility === "hidden");
       timing.flowers = frame.querySelectorAll(
         '.hit-lit[data-symbol="7"]',
       ).length;
@@ -307,9 +314,10 @@ for (const [view, label] of [
         expect(fresh.align).toBe(0);
         expect(fresh.landed).toBe(0);
       }
-      await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible({
-        timeout: 6500,
-      });
+      // A primed card already waits under the plate; wait for its text.
+      await expect(
+        page.locator("#awardArt[data-confirmed]:not([data-primed])"),
+      ).toBeVisible({ timeout: 6500 });
       const flash = await page.evaluate(() => window.awardFlash());
       if (guide) {
         expect(flash.afterglow).toBe(true);
