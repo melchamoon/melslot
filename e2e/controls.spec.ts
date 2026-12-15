@@ -81,7 +81,7 @@ test("配当表は設定から開ける。開閉でメダルや回転数を変�
   await expect(guide).toContainText("LIVE JUDGE");
   await expect(guide).toContainText("3つのリール");
   await expect(guide).toContainText("赤7ダブルは200枚固定");
-  await expect(guide).toContainText("5〜50枚");
+  await expect(guide).toContainText("50〜300枚");
   await expect(guide).not.toContainText(/STチャンス|期待度は弱|7音で/);
   await page.click("#panel #payoutTable");
   await expect(page.locator(".payout")).toHaveCount(12);
@@ -101,7 +101,7 @@ test("配当表は設定から開ける。開閉でメダルや回転数を変�
     );
   }
   const notes = page.locator("#payoutBook");
-  await expect(notes).toContainText("300枚到達後も加算");
+  await expect(notes).toContainText("6Gの上乗せを保証");
   await expect(notes).toContainText(
     "目押しや押し順を外すと、そのゲームの払い出しは0枚",
   );

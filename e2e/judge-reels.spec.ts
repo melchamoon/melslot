@@ -335,10 +335,10 @@ for (const [kind, landing, line] of [
       expect(next.spin?.stopped).toEqual([]);
       await expect(page.locator(".spinning")).toHaveCount(3);
       if (kind === "blue") {
-        expect(next.amount).toMatchObject({ kind, step: 1 });
+        expect(next.amount).toMatchObject({ kind, games: 0, value: 0 });
         await expect(page.locator("#bonusStart")).toHaveCount(0);
-        // Each seeded blue turn adds four 50-medal increments.
-        for (let n = 0; n < 3 && (await saved(page)).amount; n++) {
+        // Six guaranteed additions followed by the ending miss.
+        for (let n = 0; n < 7 && (await saved(page)).amount; n++) {
           if (!(await saved(page)).spin) await page.click("#lowerPanel");
           await stopAll(page);
         }
@@ -569,7 +569,7 @@ test("青7の静止虹が残っていても加算レバーで即消灯し、再�
   await expect(page.locator("#lowerPanel")).toBeEnabled();
   await page.click("#lowerPanel");
   await landingLights(page, "off");
-  expect((await saved(page)).amount?.step).toBe(1);
+  expect((await saved(page)).amount).toMatchObject({ games: 0, value: 0 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.clock.runFor(lightSpan);
   await landingLights(page, "off");

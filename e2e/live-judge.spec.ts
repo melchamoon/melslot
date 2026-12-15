@@ -164,60 +164,44 @@ test("赤7ダブルは200枚確定。復帰後の次レバーから3リールで
 });
 
 for (const outcome of ["bell", "cross", "common", "replay"]) {
-  test("青7の4加算と300枚判定を内部役で分ける " + outcome, async ({ page }) => {
-    await seven(page, {
-      kind: "blue",
-      outcome,
-      lever: "5",
-      first: "10",
-      second: "25",
-      third: "50",
-    });
+  test("青7の6G保証と第3停止の上乗せ・終了 " + outcome, async ({ page }) => {
+    await seven(page, { kind: "blue", outcome });
     await expect(page.locator(".judge-title")).toHaveText("SKY BONUS");
     const cue = page.locator(".judge-cue");
-    await expect(cue).toBeHidden();
-    await expect(cue).toBeEmpty();
-    const base = outcome === "cross" ? 295 : 300;
+    const gain = page.locator(".judge-add");
+    const base = outcome === "cross" ? 250 : 300;
     await pull(page);
     await step(page, "amount");
-    const gain = page.locator(".judge-add");
-    await expect(gain).toHaveText("＋5");
-    await amount(page, base + 5);
+    await amount(page, base);
+    await expect(gain).toBeHidden();
     await expect(cue).toBeHidden();
     if (outcome === "bell" || outcome === "cross")
       await expect(page.locator("#bonusOrder")).toBeVisible();
     else await expect(page.locator("#bonusOrder")).toBeHidden();
     await stop(page, "33");
-    await expect(gain).toHaveText("＋10");
-    await amount(page, base + 15);
+    await amount(page, base);
     await page.reload();
-    await amount(page, base + 15);
-    await expect(cue).toBeHidden();
     await stop(page, "1");
-    await expect(gain).toHaveText("＋25");
-    await amount(page, base + 40);
+    await amount(page, base);
+    await expect(gain).toBeHidden();
     await stop(page, "2");
-    const value = base + 90;
-    await amount(page, value);
-    if (outcome === "bell") {
+    if (outcome === "bell" || outcome === "common") {
       await step(page, "result");
-      await expect(gain).toHaveText("＋50");
-      expect((await read(page)).amountResult).toMatchObject({
+      await expect(gain).toBeHidden();
+      expect((await read(page)).amountResult).toEqual({
         kind: "blue",
-        value,
+        value: base,
+        last: 0,
       });
       return;
     }
     await step(page, "amount");
     await expect(cue).toBeHidden();
-    await expect(gain).toHaveText("＋50");
     const saved = await read(page);
-    expect(saved.amount).toMatchObject({
-      kind: "blue",
-      value,
-      step: 4,
-      done: false,
-    });
+    const value = saved.amount!.value;
+    expect(outcome === "cross" ? [300] : [350, 400]).toContain(value);
+    await amount(page, value);
+    await expect(gain).toHaveText("＋" + (value - base));
     await forceNext(page, "miss");
     await pull(page);
     expect((await read(page)).totalIn).toBe(
@@ -225,8 +209,7 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     );
     await stop(page);
     await step(page, "result");
-    await amount(page, value + 200);
-    expect((await read(page)).amountResult?.value).toBe(value + 200);
+    await amount(page, value);
   });
 }
 test("残高0でも種類判定を完了し、次のW消化ゲームから500枚を借りて1回だけ賭ける", async ({

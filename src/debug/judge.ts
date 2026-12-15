@@ -1,18 +1,8 @@
 import type { GameState } from "../engine/types.ts";
-import { blueEnd } from "../engine/bonus-amount.ts";
+import { blueEnds, blueGuarantee } from "../engine/bonus-amount.ts";
 import type { Form } from "./draw-fields.ts";
 
 const auto = ["auto", "自動"] as const;
-
-function increment(f: Form, id: string, label: string) {
-  return f.pick<number | "auto">(id, label, [
-    auto,
-    ...Array.from({ length: 10 }, (_, n) => {
-      const amount = 5 * (n + 1);
-      return [amount, "＋" + amount + "枚"] as const;
-    }),
-  ]);
-}
 
 export function judgeDetails(f: Form, upper = false) {
   const zone = "judge";
@@ -24,41 +14,37 @@ export function judgeDetails(f: Form, upper = false) {
   ]);
   if (kind !== "blue") return { zone, kind } as const;
   const outcome = f.pick("outcome", "枚数決定の開始条件", [
-    ["auto", "0枚から通常抽選"],
-    ["cross", "295枚・押し順ベルで300枚に到達"],
-    ["bell", "300枚・押し順ベルで終了"],
-    ["miss", "300枚・ハズレで終了"],
-    ["replay", "300枚・リプレイで継続"],
-    ["common", "300枚・共通ベルで継続"],
-    ["cherry", "300枚・チェリーで継続"],
+    ["auto", "1G目から通常抽選"],
+    ["cross", "6G目・押し順ベルで50枚加算"],
+    ["bell", "7G目・押し順ベルで終了"],
+    ["miss", "7G目・ハズレで終了"],
+    ["replay", "7G目・リプレイで継続"],
+    ["common", "7G目・共通ベルで終了"],
+    ["cherry", "7G目・チェリーで継続"],
   ]);
   const role = outcome === "auto" ? "" : outcome === "cross" ? "bell" : outcome;
-  const value = outcome === "auto" ? 0 : outcome === "cross" ? 295 : 300;
-  const hits = [
-    increment(f, "lever", "レバー"),
-    increment(f, "first", "第1停止"),
-    increment(f, "second", "第2停止"),
-    increment(f, "third", "第3停止"),
-  ];
-  return { zone, kind, role, value, hits } as const;
+  const games =
+    outcome === "auto"
+      ? 0
+      : outcome === "cross"
+        ? blueGuarantee - 1
+        : blueGuarantee;
+  return { zone, kind, role, games } as const;
 }
 
-// Edit only the just-drawn amount round. The ordinary input, settlement
-// and validation paths still handle all later stops and reloads.
+// Seed only the first debug round. Later stops use normal settlement.
 export function previewAmount(
   s: GameState,
   plan: ReturnType<typeof judgeDetails>,
 ) {
   const a = s.amount;
-  if (a?.kind === "blue" && s.spin && plan.kind === "blue") {
-    if (!s.spin.forced && plan.hits.some((n) => n !== "auto")) {
-      s.spin.forced = true;
-      s.forced++;
-    }
-    for (const [i, value] of plan.hits.entries()) {
-      if (value !== "auto") a.hits[i] = value;
-    }
-    a.value = plan.value + a.hits[0];
-    a.done = blueEnd(plan.value, s.spin);
+  if (!a || !("games" in a) || !s.spin || plan.kind !== "blue" || !plan.games)
+    return;
+  if (!s.spin.forced) {
+    s.spin.forced = true;
+    s.forced++;
   }
+  a.games = plan.games;
+  a.value = plan.games * 50;
+  if (blueEnds(a.games, s.spin.role)) a.gain = 0;
 }

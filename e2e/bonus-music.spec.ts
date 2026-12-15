@@ -51,10 +51,6 @@ for (const [kind, mode, tempo] of [
           ? {
               kind,
               outcome: "bell",
-              lever: "5",
-              first: "10",
-              second: "25",
-              third: "50",
             }
           : { kind },
       );
@@ -84,7 +80,7 @@ for (const [kind, mode, tempo] of [
         await expect(judge).toHaveAttribute("data-step", "amount");
         await stop(page);
         await expect(judge).toHaveAttribute("data-step", "result");
-        await expect(judge.locator(".judge-value")).toHaveText("390");
+        await expect(judge.locator(".judge-value")).toHaveText("300");
         expect(await played(page)).toEqual(first);
       }
       await turn(page, "replay");

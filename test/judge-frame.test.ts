@@ -76,29 +76,24 @@ await test("Wは着地で枚数を出さず、次のレバーでは通常のボ�
   assert.equal(s.left, 200);
 });
 
-await test("青7はレバーと各停止済みの分だけ表示し、最終停止の加算も結果に残す", () => {
+await test("青7の上乗せは第3停止で表示し、終了Gは合計だけを表示する", () => {
   const s = selected("blue");
-  assert.equal(view(s)?.cue, "");
-  for (const game of [0, 1, 2]) {
+  for (let game = 0; game < 7; game++) {
     assert(start(s, "miss", rng));
-    for (const [n, i] of [2, 1, 0].entries()) {
+    for (const i of [2, 1, 0]) {
       const frame = view(s);
       assert(frame);
-      assert.equal(frame.value, game * 200 + (n + 1) * 50);
-      assert.deepEqual(frame.hits, Array(n + 1).fill(50));
-      assert(!Object.hasOwn(frame, "done"));
+      assert.equal(frame.value, game * 50);
+      assert.deepEqual(frame.hits, []);
       assert.equal(frame.cue, "");
       assert(stop(s, i));
     }
-    if (game < 2) {
-      assert.deepEqual(view(s)?.hits, [50, 50, 50, 50]);
-      assert.equal(view(s)?.cue, "");
-    }
+    if (game < 6) assert.deepEqual(view(s)?.hits, [50]);
   }
   assert.equal(view(s)?.step, "result");
   assert.equal(view(s)?.cue, "枚数決定！");
-  assert.equal(view(s)?.value, 600);
-  assert.equal(view(s)?.last, 50);
+  assert.equal(view(s)?.value, 300);
+  assert.equal(view(s)?.last, 0);
   assert(start(s, "miss", rng));
   assert.equal(view(s), undefined);
 });

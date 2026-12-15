@@ -11,7 +11,7 @@ export function judgeBeat(
   frame: JudgeFrame | undefined,
 ): { cut: string; badge?: string } | undefined {
   if (frame?.step === "align") return { cut: "focus", badge: "運命の一音" };
-  if (frame?.stops == null) return undefined;
+  if (frame?.stops == null || frame.step === "amount") return undefined;
   return { cut: cuts[frame.stops] };
 }
 
@@ -24,7 +24,18 @@ export function blueBeat(frame?: JudgeFrame) {
   return {
     amount,
     count: result ? 4 : hits.length,
-    accent: amount < 25 ? "light" : amount < 40 ? "bright" : "gold",
+    accent:
+      frame.step === "amount" && frame.stops != null
+        ? amount < 100
+          ? "light"
+          : amount < 200
+            ? "bright"
+            : "gold"
+        : amount < 25
+          ? "light"
+          : amount < 40
+            ? "bright"
+            : "gold",
   };
 }
 
@@ -39,7 +50,10 @@ export function judgeLamp(
     return undefined;
   const button = order.at(-1);
   if (button != null) return lamps[button];
-  const end = frame.stops === 3 || blueBeat(frame)?.count === 4;
+  const end =
+    frame.stops === 3 ||
+    frame.step === "result" ||
+    blueBeat(frame)?.count === 4;
   if (end && previous.length === 2)
     return lamps.find((_, index) => !previous.includes(index));
   return undefined;

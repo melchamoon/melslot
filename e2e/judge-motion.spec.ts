@@ -30,10 +30,13 @@ function blueSeven() {
 function blueSpin() {
   const s = blueSeven();
   expect(start(s, "bell", rng)).toBe(true);
-  const a = s.amount!;
-  a.hits = [5, 10, 25, 50];
-  a.value = 305;
-  a.done = true;
+  s.amount = {
+    kind: "blue",
+    hits: [5, 10, 25, 50],
+    step: 1,
+    value: 305,
+    done: true,
+  };
   return s;
 }
 
@@ -291,76 +294,63 @@ async function collected(page: Page, value: number) {
   await expect(page.locator(".judge-medals[data-collecting]")).toHaveCount(0);
 }
 
-test("青7のレバーと全停止で、上乗せが飛び込んだ瞬間に合計が更新される", async ({
-  page,
-}) => {
+test("青7は第3停止で上乗せが飛び込み、合計が更新される", async ({ page }) => {
   await animated(page, blueSeven());
-  for (const [n, key] of ["", "2", "1", "3"].entries()) {
-    if (key) await page.keyboard.press(key);
-    else await advance(page);
-    const before = 50 * n;
-    const after = before + 50;
-    await noTable(page);
-    await expect(page.locator(".judge-medals[data-collecting]")).toBeVisible();
-    await expect(page.locator(".judge-add > span")).toHaveText("＋50");
-    await stageTotal(page, before);
-    expect((await saved(page)).amount).toMatchObject({
-      value: after,
-      step: n + 1,
-    });
-    await flight(page);
-    await page.clock.runFor(travel - 1);
-    await stageTotal(page, before);
-    await page.clock.runFor(1);
-    await collected(page, after);
-    await expect(page.locator(".judge-value > span")).toHaveCSS(
-      "animation-name",
-      "blue-credit",
-    );
+  await advance(page);
+  for (const key of ["2", "1"]) {
+    await page.keyboard.press(key);
+    await stageTotal(page, 0);
+    await expect(page.locator(".judge-add")).toBeHidden();
   }
-  await page.clock.runFor(900);
-  await collected(page, 200);
+  await page.keyboard.press("3");
+  await noTable(page);
+  await expect(page.locator(".judge-medals[data-collecting]")).toBeVisible();
+  await expect(page.locator(".judge-add > span")).toHaveText("＋50");
+  await stageTotal(page, 0);
+  expect((await saved(page)).amount).toMatchObject({ value: 50, games: 1 });
+  await flight(page);
+  await page.clock.runFor(travel - 1);
+  await stageTotal(page, 0);
+  await page.clock.runFor(1);
+  await collected(page, 50);
+  await expect(page.locator(".judge-value > span")).toHaveCSS(
+    "animation-name",
+    "blue-credit",
+  );
 });
 
-test("青7は連打で演出待ちを作らず、300枚通過と次の終了Gを二重加算しない", async ({
+test("青7は演出中も次のゲームを受け付け、7G目のハズレで枚数が確定する", async ({
   page,
 }) => {
   await animated(page, blueSeven());
-  for (let game = 0; game < 3; game++) {
+  for (let game = 0; game < 7; game++) {
     await advance(page);
-    for (const [n, key] of ["", "2", "1", "3"].entries()) {
-      if (key) await page.keyboard.press(key);
-      const amount = game * 200 + n * 50;
-      await stageTotal(page, amount);
-      await expect(page.locator(".judge-add > span")).toHaveText("＋50");
-      const s = await saved(page);
-      expect(s.amount?.value ?? s.amountResult?.value).toBe(amount + 50);
-      await page.clock.runFor(40);
+    const total = game * 50;
+    await stageTotal(page, total);
+    for (const key of ["2", "1"]) {
+      await page.keyboard.press(key);
+      await stageTotal(page, total);
     }
-    await expect(page.locator(view)).toHaveAttribute(
-      "data-step",
-      game === 2 ? "result" : "amount",
+    await page.keyboard.press("3");
+    await stageTotal(page, total);
+    const s = await saved(page);
+    expect(s.amount?.value ?? s.amountResult?.value).toBe(
+      Math.min(total + 50, 300),
     );
+    await page.clock.runFor(40);
   }
   await noTable(page);
-  await expect(page.locator(".judge-cue")).toBeHidden();
-  await page.clock.runFor(travel - 41);
-  await stageTotal(page, 550);
-  await page.clock.runFor(1);
-  await collected(page, 600);
-  await expect(page.locator(".judge-cue")).toBeVisible();
   await expect(page.locator(".judge-cue")).toHaveText("枚数決定！");
   expect(await saved(page)).toMatchObject({
     amount: null,
-    amountResult: { value: 600, last: 50 },
-    left: 600,
-    bonusProgress: { games: 3 },
+    amountResult: { value: 300, last: 0 },
+    left: 300,
+    bonusProgress: { games: 7 },
   });
   await page.reload();
-  await collected(page, 600);
+  await collected(page, 300);
   await advance(page);
   await expect(page.locator(view)).toBeHidden();
-  await page.clock.runFor(1000);
   expect(await saved(page)).toMatchObject({
     amountResult: null,
     bonusType: "blue",
@@ -368,7 +358,7 @@ test("青7は連打で演出待ちを作らず、300枚通過と次の終了Gを
   });
 });
 
-test("青7は吸収中の再読込とメニューで新合計を保ち、同じ停止の上乗せを再演しない", async ({
+test("旧保存の青7は吸収中の再読込とメニューで新合計を保ち、同じ停止の上乗せを再演しない", async ({
   page,
 }) => {
   const s = blueSpin();
@@ -434,7 +424,7 @@ test("青7は吸収中の再読込とメニューで新合計を保ち、同じ�
 
 for (const mode of ["off", "major", "reduce"] as const) {
   test(
-    "青7は画像取得失敗と動き抑制でも合計と停止操作を維持 " + mode,
+    "旧保存の青7は画像取得失敗と動き抑制でも合計と停止操作を維持 " + mode,
     async ({ page }) => {
       await page.emulateMedia({
         reducedMotion: mode === "reduce" ? "reduce" : "no-preference",

@@ -46,6 +46,7 @@ export function blueTotal(s: GameState) {
   return current?.kind === "blue" ? current.value : 0;
 }
 export function blueGainCue(s: GameState, previous: number) {
+  if (s.spin && s.amount && "games" in s.amount) return "";
   return blueTotal(s) > previous ? "blueGain" : "";
 }
 

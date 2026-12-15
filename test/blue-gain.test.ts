@@ -3,7 +3,7 @@ import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { blueGainCue, blueTotal, payoutCue } from "../src/engine/signal.ts";
-import type { JudgeKind } from "../src/engine/types.ts";
+import type { GameState, JudgeKind } from "../src/engine/types.ts";
 import { judgeFrame } from "../src/judge-frame.ts";
 import { cabinetPlayer } from "../src/samples.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -25,7 +25,7 @@ function judged(kind: JudgeKind) {
   return s;
 }
 
-await test("青7は各上乗せで1音。300枚を超えて継続し、最終第3停止の加算も鳴る", () => {
+await test("青7は第三停止だけで上乗せ音を鳴らす", () => {
   for (const end of ["bell", "miss"] as const) {
     let s = judged("blue");
     let total = 0;
@@ -45,18 +45,21 @@ await test("青7は各上乗せで1音。300枚を超えて継続し、最終第
     input(() => maxBet(s), false);
     for (const [role, gain] of [
       ["miss", 50],
-      ["bell", 25],
-      ["common", 5],
-      ["replay", 10],
-      [end, 15],
+      ["bell", 50],
+      ["common", 50],
+      ["miss", 50],
+      ["miss", 50],
+      ["miss", 50],
+      ["replay", 50],
+      [end, 0],
     ] as const) {
-      input(() => start(s, role, () => (gain - 1) / 50), true, gain);
+      input(() => start(s, role, () => 0.01), true);
       input(() => start(s, "miss"), false);
       const order = s.spin?.nav ?? [2, 0, 1];
       for (const i of order) {
         const spin = s.spin;
         assert(spin);
-        input(() => stop(s, i), true, gain);
+        input(() => stop(s, i), true, spin.stopped.length === 2 ? gain : 0);
         if (!s.spin && (role === "bell" || role === "common"))
           assert.equal(payoutCue(s, spin), "bell");
         input(() => stop(s, i), false);
@@ -64,7 +67,7 @@ await test("青7は各上乗せで1音。300枚を超えて継続し、最終第
       if (s.amount) assert.equal(s.amount.value, total);
     }
     assert.equal(s.amount, null);
-    assert.deepEqual(s.amountResult, { kind: "blue", value: 420, last: 15 });
+    assert.deepEqual(s.amountResult, { kind: "blue", value: 350, last: 0 });
     input(() => maxBet(s), true);
     const previous = blueTotal(s);
     assert(start(s, "bell", () => 0.9));
@@ -89,7 +92,7 @@ await test("赤7とダブルの払い出し開始では青の加算音を鳴ら�
   }
 });
 
-await test("青の4操作を連打しても前の加算音だけを消し、3打音と入賞音・枚数確定音を残す", () => {
+await test("旧保存の青の4操作を連打しても前の加算音だけを消し、3打音と入賞音・枚数確定音を残す", () => {
   const hits: string[] = [];
   const stopped: [number, number][] = [];
   const player = cabinetPlayer<{ duration: number; name: string }, null>(
@@ -105,7 +108,19 @@ await test("青の4操作を連打しても前の加算音だけを消し、3打
     },
     () => 0,
   );
-  const s = judged("blue");
+  const entered = judged("blue");
+  assert(start(entered, "miss", () => 0));
+  const s: GameState = {
+    ...entered,
+    spin: null,
+    amount: {
+      kind: "blue",
+      value: 0,
+      hits: [0, 0, 0, 0],
+      step: 0,
+      done: false,
+    },
+  };
   for (const n of [50, 25]) {
     assert(start(s, "common", () => (n - 1) / 50));
     for (const i of [0, 1, 2]) assert(stop(s, i));

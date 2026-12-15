@@ -16,45 +16,14 @@ export function blueGains(
     const value = blueTotal(s);
     const added = value - previous;
     previous = value;
-    if (!key) return;
-    if (s.amount) {
-      assert.equal(s.amount.step, step);
-      assert.equal(s.amount.hits[step - 1], added);
-    } else {
-      assert.equal(step, 4);
-      assert.equal(s.amountResult?.last, added);
+    if (step === 4 && s.amountResult?.last === 0) {
+      evidence.push({ kind: "blue-total", time, value });
     }
+    if (!key) return;
+    assert.equal(step, 4);
+    assert(s.amount && "games" in s.amount);
+    assert.equal(s.amount.gain, added);
     effects.push({ key, time, trigger: "blue-add" });
     evidence.push({ kind: "blue-add", time, step, added, value });
-  };
-}
-
-// Run in the silent browser. Intermediate flights can arrive too, so
-// listen to the final counter only, never a clone in a scene transition.
-export function observeBlueCredit() {
-  const marks: Evidence[] = [];
-  const medals = document.querySelector<HTMLElement>(
-    "#judgeView .judge-medals",
-  )!;
-  const observer = new MutationObserver(() => {
-    if (
-      !medals.matches(
-        '#judgeView[data-step="result"][data-kind="blue"]:not([hidden]) .judge-medals[data-credited]',
-      )
-    )
-      return;
-    const time = (performance.timeOrigin + performance.now()) / 1000;
-    const value = Number(
-      medals.querySelector(".judge-value")!.textContent?.replaceAll(",", ""),
-    );
-    marks.push({ kind: "blue-total", time, value });
-  });
-  observer.observe(medals, {
-    attributes: true,
-    attributeFilter: ["data-credited"],
-  });
-  return () => {
-    observer.disconnect();
-    return marks;
   };
 }

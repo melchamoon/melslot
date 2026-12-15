@@ -62,5 +62,13 @@ export function judgeFrame(
     title: bonusCaption(kind),
     step: "amount",
   } as const;
+  if ("games" in amount) {
+    return {
+      ...basic,
+      cue: "",
+      stops: s.spin?.stopped.length ?? 3,
+      hits: !s.spin && amount.gain ? [amount.gain] : [],
+    };
+  }
   return { ...basic, cue: "", hits: amount.hits.slice(0, amount.step) };
 }

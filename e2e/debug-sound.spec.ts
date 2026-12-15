@@ -536,10 +536,6 @@ for (const route of ["scene", "manual", "auto"] as const) {
         await forceDetails(page, "judge", {
           kind: "blue",
           outcome: "miss",
-          lever: "5",
-          first: "15",
-          second: "30",
-          third: "50",
         });
       }
       expect(await playLog(page)).toEqual([]);
@@ -556,7 +552,9 @@ for (const route of ["scene", "manual", "auto"] as const) {
       }
       // LIVE JUDGE stops strike with the session accent in place of reelStop.
       const events = async () =>
-        (await keys(page)).filter((k) => k !== "reelStop" && k !== "session");
+        (await keys(page)).filter(
+          (k) => !["reelStop", "session", "bell"].includes(k),
+        );
       expect(await events()).toEqual([]);
       await page.keyboard.press("Space");
       expect(await events()).toEqual(["jackpot"]);
@@ -578,16 +576,21 @@ for (const route of ["scene", "manual", "auto"] as const) {
       ]);
       await page.clock.runFor(lightSpan);
       await spin(page);
-      await finish(page);
-      await page.clock.runFor(travelMs);
-      await expect(page.locator(".judge-value")).toHaveText("400");
       expect(await events()).toEqual([
         "jackpot",
         "rise",
         "mechanism",
         "jackpotHit",
-        ...Array.from({ length: 4 }, () => "blueGain"),
-        "hotCut",
+      ]);
+      await finish(page);
+      await page.clock.runFor(travelMs);
+      await expect(page.locator(".judge-value")).toHaveText("300");
+      expect(await events()).toEqual([
+        "jackpot",
+        "rise",
+        "mechanism",
+        "jackpotHit",
+        route === "scene" ? "blueGain" : "hotCut",
       ]);
     },
   );

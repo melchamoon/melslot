@@ -22,7 +22,7 @@ function photo(name: string) {
 // and take it straight to the next mark. Only fetch the solo after blue lands.
 export function judgeShots(stage: HTMLElement, frame?: JudgeFrame) {
   const reel =
-    frame?.stops != null ? "pair" : frame?.kind === "blue" ? "solo" : "";
+    frame?.kind === "blue" ? "solo" : frame?.stops != null ? "pair" : "";
   stage.hidden = !reel || frame?.step === "seven";
   if (stage.dataset.reel === reel) return;
   if (reel) stage.dataset.reel = reel;

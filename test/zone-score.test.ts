@@ -213,16 +213,16 @@ await test("LIVE JUDGEは決定レバーまで曲未定。青は上乗せから�
     assert.deepEqual(musicPlan(s), track);
     s.setlist = "upper";
     if (expected === "blueBonus") {
-      for (const prior of [0, 200, 400]) {
+      for (const prior of [0, 50, 100, 150, 200, 250, 300]) {
         assert(start(s, "miss", () => 0.98));
-        assert.equal(s.amount?.value, prior + 50);
+        assert.equal(s.amount?.value, prior);
         for (const reel of [2, 0, 1]) {
           assert(stop(s, reel));
           s = readTransfer(writeTransfer(snapshot(s))).s;
           assert.deepEqual(musicPlan(s), track);
         }
       }
-      assert.equal(s.amountResult?.value, 600);
+      assert.equal(s.amountResult?.value, 300);
     }
     assert(start(s, "replay", () => 0.98));
     finish(s);

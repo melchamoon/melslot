@@ -28,21 +28,20 @@ def game_gains():
 def blue_capture():
     shot = dict(zero=1, effects=[], evidence=[], chapters=[], draws=[], guides=[])
     value = 0
-    for i, added in enumerate((45, 35, 10, 25)):
+    for i, added in enumerate((50, 50, 50, 50, 50, 50, 100, 0)):
         lever = 1.25 + 2 * i
-        times = [lever, lever + 0.5, lever + 0.875, lever + 1.25]
-        for step, at in enumerate(times, 1):
-            value += added
-            if step > 1:
-                shot["effects"].append(dict(key="reelStop", time=at))
-            shot["effects"].append(dict(key="blueGain", trigger="blue-add", time=at))
-            shot["evidence"].append(dict(kind="blue-add", step=step, added=added, time=at, value=value))
+        times = [lever + 0.5, lever + 0.875, lever + 1.25]
+        shot["effects"].extend(dict(key="reelStop", time=at) for at in times)
+        value += added
+        if added:
+            shot["effects"].append(dict(key="blueGain", trigger="blue-add", time=times[-1]))
+            shot["evidence"].append(dict(kind="blue-add", step=4, added=added, time=times[-1], value=value))
         shot["draws"].append(
-            dict(lever=lever, time=times[-1], payout="bell" if i >= 2 else "", pay=15 if i >= 2 else 0,
+            dict(lever=lever, time=times[-1], payout="bell" if i == 7 else "", pay=15 if i == 7 else 0,
                  role="bell", last="bell", practice="", result=False, storyBeat=None)
         )
-    shot["evidence"].append(dict(kind="blue-total", time=times[-1] + 0.44, value=value))
-    shot["draws"].append(dict(lever=9.25, time=10.5, payout="", practice="", storyBeat=None))
+    shot["evidence"].append(dict(kind="blue-total", time=times[-1], value=value))
+    shot["draws"].append(dict(lever=17.25, time=18.5, payout="", practice="", storyBeat=None))
     return shot
 
 
@@ -466,42 +465,38 @@ class RenderTests(TestCase):
         levels = game_gains()
         bank = {"blueGain": (tone, levels["blueGain"]), "hotCut": (tone, levels["hotCut"]), "bell": silence, "reelStop": silence}
         with patch("soundtrack.effects", return_value=bank):
-            events = timeline("premium", shot, 10)
+            events = timeline("premium", shot, 18)
             notes = [e for e in events if e["key"] == "blueGain"]
-            self.assertEqual(len(notes), 16)
-            sound = mix(10 * FPS, FPS, [], events)
+            self.assertEqual(len(notes), 7)
+            sound = mix(18 * FPS, FPS, [], events)
         unit = levels["blueGain"] * 1.72
-        credit = unit + levels["hotCut"] * 1.72
         total = [e for e in events if e["key"] == "hotCut"]
         self.assertEqual(len(total), 1)
-        arrival = total[0]["at"]
-        self.assertEqual(arrival, shot["evidence"][-1]["time"] - shot["zero"])
-        self.assertAlmostEqual(total[0]["end"], 8.25 + 0.025)
-        self.assertAlmostEqual(sound[round(arrival * RATE) * CHANNELS], credit)
-        self.assertAlmostEqual(sound[round(notes[0]["at"] * RATE) * CHANNELS], unit)
+        closing = total[0]["at"]
+        self.assertEqual(closing, shot["evidence"][-1]["time"] - shot["zero"])
+        self.assertAlmostEqual(total[0]["end"], 16.25 + 0.025)
+        self.assertAlmostEqual(sound[round(closing * RATE) * CHANNELS], levels["hotCut"] * 1.72)
         for i, note in enumerate(notes):
             self.assertEqual(note["at"], shot["evidence"][i]["time"] - shot["zero"])
-            next_at = notes[i + 1]["at"] if i < 15 else 8.25
-            self.assertAlmostEqual(note["end"], next_at + 0.025)
-            half = round((next_at + 0.0125) * RATE) * CHANNELS
-            expected = unit * 1.5 if i < 15 else credit * 0.5
-            self.assertAlmostEqual(sound[half], expected)
-        final = [e["key"] for e in events if e["at"] == notes[-1]["at"]]
-        self.assertEqual(final, ["reelStop", "blueGain", "bell"])
-        self.assertEqual(shot["evidence"][-1]["value"], 460)
+            self.assertAlmostEqual(note["end"], shot["draws"][i + 1]["lever"] - 1 + 0.025)
+            self.assertAlmostEqual(sound[round(note["at"] * RATE) * CHANNELS], unit)
+        final = [e["key"] for e in events if e["at"] == closing]
+        self.assertEqual(final, ["reelStop", "bell", "hotCut"])
+        self.assertEqual(shot["evidence"][-1]["value"], 400)
 
     def test_blue_bonus_rejects_missing_mistimed_or_duplicate_additions(self):
         for defect in ("missing", "wrong key", "late", "double", "wrong step", "wrong value"):
             shot = blue_capture()
             notes = shot["effects"]
+            last = next(i for i in reversed(range(len(notes))) if notes[i]["key"] == "blueGain")
             if defect == "missing":
-                notes.pop()
+                notes.pop(last)
             elif defect == "wrong key":
-                notes[-1]["key"] = "excellent"
+                notes[last]["key"] = "excellent"
             elif defect == "late":
-                notes[-1]["time"] += 0.0001
+                notes[last]["time"] += 0.0001
             elif defect == "double":
-                notes.append(dict(key="skillUp", time=notes[-1]["time"] + 0.001))
+                notes.append(dict(key="skillUp", time=notes[last]["time"] + 0.001))
             elif defect == "wrong step":
                 shot["evidence"][-2]["step"] = 3
             else:

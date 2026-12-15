@@ -6,7 +6,6 @@ import { sevenHold, sevenLanding } from "../../../src/reveal-timing.ts";
 import type { Controls } from "./plan.ts";
 import type { Take } from "./take.ts";
 import { pulseClock } from "./observe.ts";
-import { observeBlueCredit } from "./blue-gains.ts";
 import type { GameState, JudgeKind } from "../../../src/engine/types.ts";
 import { musicPlan } from "../../../src/zone-music.ts";
 const cueNames = {
@@ -104,14 +103,7 @@ export function liveJudge(
     if (kind === "double") assert.match(await award.innerText(), /200/);
     if (kind === "bonus") assert.equal(s.left, 100);
     else if (kind === "double") assert(s.left === 200 && !s.amount);
-    if (kind !== "blue") return playAward(kind, play);
-    const watch = await page.evaluateHandle(observeBlueCredit);
-    const played = await playAward(kind, play);
-    const receipts = await watch.evaluate((finish) => finish());
-    await watch.dispose();
-    assert.equal(receipts.length, 1, "SKY BONUS credit");
-    state.evidence.push(...receipts);
-    return played;
+    return playAward(kind, play);
   }
   return choose;
 }
@@ -130,32 +122,28 @@ export async function playAward(kind: JudgeKind, play: Controls["play"]) {
 }
 async function blue(play: Controls["play"]) {
   const rounds = [
-    ["replay", 0.82, 180],
-    ["miss", 0.66, 320],
-    ["common", 0.19, 360],
-    ["bell", 0.42, 460],
+    ["miss", 0.82, 50, "青7・第3停止で上乗せ"],
+    ["bell", 0.66, 100],
+    ["common", 0.19, 150],
+    ["miss", 0.42, 200],
+    ["miss", 0.42, 250],
+    ["miss", 0.42, 300, "青7・6Gの上乗せ保証"],
+    ["replay", 0.82, 400, "青7・リプレイで継続"],
+    ["bell", 0.42, 400, "青7・枚数決定"],
   ] as const;
-  for (const [index, [flag, rng, value]] of rounds.entries()) {
+  for (const [index, [flag, rng, value, chapter]] of rounds.entries()) {
     const s = await play(flag, {
       rng,
       pre: index === 0 ? 1150 : 750,
       tick: 370,
-      end: index === 3 ? 1650 : 690,
+      end: index === rounds.length - 1 ? 1650 : 690,
       input: "buttons",
-      launch: [
-        [
-          "青7・レバーと停止で上乗せ",
-          "青7・300枚到達",
-          "青7・小役で継続",
-          "青7・枚数決定",
-        ][index],
-        null,
-      ],
+      launch: chapter ? [chapter, null] : undefined,
     });
     assert.equal((s.amount ?? s.amountResult)?.value, value);
     if (index === rounds.length - 1) {
-      assert.deepEqual(s.amountResult, { kind: "blue", value: 460, last: 25 });
-      assert.equal(s.left, 460);
+      assert.deepEqual(s.amountResult, { kind: "blue", value, last: 0 });
+      assert.equal(s.left, value);
     }
   }
 }

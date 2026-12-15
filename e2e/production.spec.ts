@@ -321,10 +321,6 @@ test("本番のLIVE JUDGEは旧設定6や予約中の青7を引き継がず、�
       judge: {
         kind: "blue",
         outcome: "bell",
-        lever: "50",
-        first: "25",
-        second: "50",
-        third: "5",
       },
     },
   };
@@ -372,17 +368,18 @@ test("本番復元は青7の強制途中だけを巻き戻し、同じBETで役�
   const { plan } = describe("judge", {
     kind: "blue",
     outcome: "bell",
-    lever: "15",
-    first: "20",
-    second: "25",
-    third: "30",
   });
   if (plan?.zone !== "judge" || plan.kind !== "blue")
     throw Error("missing debug amount");
   expect(start(s, plan.role, () => 0.98)).toBe(true);
   previewAmount(s, plan);
   expect(stop(s, 0)).toBe(true);
-  expect(s.amount).toMatchObject({ kind: "blue", done: true, value: 335 });
+  expect(s.amount).toMatchObject({
+    kind: "blue",
+    games: 6,
+    gain: 0,
+    value: 300,
+  });
   await page.goto(production);
   await page.evaluate(
     ({ k, save }) =>
@@ -397,15 +394,15 @@ test("本番復元は青7の強制途中だけを巻き戻し、同じBETで役�
     page.locator(".spinning,#bonusOrder:visible,.judge-add:visible"),
   ).toHaveCount(0);
   await page.click("#lowerPanel");
-  await expect(page.locator(".judge-add")).toHaveText("＋50");
-  await expect(page.locator(".judge-value")).toHaveText("50");
+  await expect(page.locator(".judge-add")).toBeHidden();
+  await expect(page.locator(".judge-value")).toHaveText("0");
   const saved = await read(page);
   expect(saved.s).toMatchObject({
     coins: s.coins,
     totalIn: s.totalIn,
     games: s.games,
     spin: { forced: false, role: "miss", nav: null, stopped: [] },
-    amount: { kind: "blue", hits: [50, 50, 50, 50], value: 50 },
+    amount: { kind: "blue", games: 0, gain: 50, value: 0 },
   });
   expect(saved.debug).toBeUndefined();
 });

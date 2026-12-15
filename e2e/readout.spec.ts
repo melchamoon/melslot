@@ -268,7 +268,7 @@ test("Wの払い出しでは満タン表示をナビに重ねず、青7の上乗
     if (kind === "double") {
       expect(s.left).toBe(200);
       expect(s.amount).toBeNull();
-    } else expect(s.amount).toMatchObject({ kind, step: 1 });
+    } else expect(s.amount).toMatchObject({ kind, games: 0, value: 0 });
     await load(page, s);
     const lcd = page.locator(".lcd");
     const nav = lcd.locator("#bonusOrder");

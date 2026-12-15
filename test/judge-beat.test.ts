@@ -76,15 +76,27 @@ await test("3種類とも着地までは同じカメラ。上位当選・青7の
   }
 });
 
-await test("青7の加算は公開分だけ。最終Gの4発目、再読込、連打、払い出しをまたいで混ざらない", () => {
-  const s = prepared();
-  for (const reel of [1, 2, 0]) assert(stop(s, reel));
-  assert(decideJudge(s, rng, "blue"));
+await test("旧保存の青7では公開済みの加算と停止ランプを引き継ぐ", () => {
+  const entered = prepared();
+  for (const reel of [1, 2, 0]) assert(stop(entered, reel));
+  assert(decideJudge(entered, rng, "blue"));
   const hits = [5, 20, 25, 50] as const;
+  assert(start(entered, "miss", rng));
+  const s: GameState = {
+    ...entered,
+    spin: null,
+    amount: {
+      kind: "blue",
+      value: 0,
+      hits: [0, 0, 0, 0],
+      step: 0,
+      done: false,
+    },
+  };
   for (let turn = 0; turn < 4; turn++) {
     assert(start(s, "bell", rng));
     const order = s.spin?.nav;
-    assert(order && s.amount);
+    assert(order && s.amount && "hits" in s.amount);
     s.amount.hits = [...hits];
     s.amount.value = turn * 100 + hits[0];
     for (const [index, n] of hits.entries()) {

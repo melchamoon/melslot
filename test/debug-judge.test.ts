@@ -90,7 +90,7 @@ await test("赤7は種類だけ指定でき、Wは旧予約の枚数指定に関
   }
 });
 
-await test("青7の各停止を独立指定し、300枚をまたぐゲームと終了・継続を区別", () => {
+await test("青7の6G目と7G目以降の終了・継続をデバッグで再現する", () => {
   for (const outcome of [
     "auto",
     "cross",
@@ -103,35 +103,38 @@ await test("青7の各停止を独立指定し、300枚をまたぐゲームと�
     const { s, debug } = ready({
       kind: "blue",
       outcome,
-      lever: "5",
-      first: "10",
-      second: "25",
-      third: "50",
     });
     assert(startDebug(s, debug, () => 0.98));
-    const base = outcome === "auto" ? 0 : outcome === "cross" ? 295 : 300;
-    const done = outcome === "miss" || outcome === "bell";
-    assert.equal(s.amount?.value, base + 5);
+    const base = outcome === "auto" ? 0 : outcome === "cross" ? 250 : 300;
+    const done = ["miss", "bell", "common"].includes(outcome);
+    assert.equal(s.amount?.value, base);
     assert.equal(debug.judge, undefined);
     assert(stop(s, 2));
     const copy = restore(s, debug);
-    assert.equal(copy.s.amount?.value, base + 15);
+    assert.equal(copy.s.amount?.value, base);
     assert(!stop(copy.s, 2));
     assert(stop(copy.s, 1));
-    assert.equal(copy.s.amount?.value, base + 40);
+    assert.equal(copy.s.amount?.value, base);
     assert(stop(copy.s, 0));
     const settled = restore(copy.s, copy.debug);
     assert.equal(!!settled.s.amountResult, done);
     assert.equal(
       (settled.s.amountResult ?? settled.s.amount)?.value,
-      base + 90,
+      base +
+        (done
+          ? 0
+          : outcome === "cherry"
+            ? 300
+            : outcome === "replay"
+              ? 100
+              : 50),
     );
   }
 });
 
-await test("対象外の予約は捨てず、壊れた種類・加算・枚数は復元しない", () => {
+await test("対象外の予約は捨てず、壊れた種類・開始条件は復元しない", () => {
   for (const data of [
-    { kind: "blue", outcome: "miss", lever: "55" },
+    { kind: "blue", outcome: "invalid" },
     { kind: "invalid" },
   ]) {
     const judge = { ...describe("judge", data).data, ...data };

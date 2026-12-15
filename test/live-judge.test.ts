@@ -197,15 +197,16 @@ await test("7判定からの各ボーナスは枚数決定分も含め実際の�
       play(s, "miss", 0.99);
       play(s, "common", 0);
       play(s, "bell", 0);
-      assert.equal(s.left, 440);
+      for (let i = 0; i < 3; i++) play(s, "miss");
+      assert.equal(s.left, 300);
       assert.equal(s.bonusProgress?.paid, 45);
-      assert.equal(s.bonusProgress?.games, 4);
+      assert.equal(s.bonusProgress?.games, 7);
     }
     s = reload(s);
     assert.equal(s.judge?.step, kind === "blue" ? undefined : "seven");
     const payout = s.left;
     const allocated = s.games - games;
-    assert.equal(allocated, kind === "blue" ? 4 : 0);
+    assert.equal(allocated, kind === "blue" ? 7 : 0);
     assert(start(s, "bell", () => 0));
     assert(stop(s, 2)); // deliberately miss the first guided payout
     finish(s);
@@ -245,7 +246,7 @@ await test("強制回転途中で本番に移るときは賭けを維持し、�
       play(s, "miss");
       assert(decideJudge(s, () => 0));
       play(s, "common", 0.99);
-      assert.equal(s.amount?.value, 200);
+      assert.equal(s.amount?.value, 50);
     }
     const games = s.games;
     assert(start(s, "bell", () => 0.99));
@@ -258,16 +259,16 @@ await test("強制回転途中で本番に移るときは賭けを維持し、�
     assert.equal(s.games, games);
     assert(s.bet);
     assert.equal(s.judge?.kind, undefined);
-    if (step === "blue") assert.equal(s.amount?.value, 200);
+    if (step === "blue") assert.equal(s.amount?.value, 50);
     assert(start(s, "", () => 0.99));
     assert.equal(reload(s).spin?.role, "miss");
-    if (step === "blue") assert.equal(s.amount?.value, 250);
+    if (step === "blue") assert.equal(s.amount?.value, 50);
     else assert.equal(s.judge?.step, step);
     finish(s);
     assert.equal(s.totalIn, paid);
     assert.equal(s.games, games + 1);
     assert.equal(s.hits, 1);
-    if (step === "blue") assert.equal(s.amount?.value, 400);
+    if (step === "blue") assert.equal(s.amount?.value, 100);
     else assert.equal(s.judge?.step, step === "win" ? "win" : "ready");
     assert.deepEqual(reload(s).judge, s.judge);
   }
@@ -340,7 +341,7 @@ await test("通常と上位の青7は図鑑を解禁せず、同じ新規の枚�
     assert.deepEqual(reload(s).movies, {});
     assert(start(s, "", () => 0.99));
     assert.equal(s.amount?.kind, "blue");
-    assert.equal(s.amount?.value, 50);
+    assert.equal(s.amount?.value, 0);
   }
 });
 
@@ -357,14 +358,11 @@ await test("STの途中に共通ベルを揃えても当選権が消えず、共
   assert.equal(s.judge?.step, "win");
 });
 
-await test("青7の強制開始295枚・300枚は初回の本番引き継ぎで取り消し、元の賭けを戻す", () => {
+await test("青7の強制開始250枚・300枚は初回の本番引き継ぎで取り消し、元の賭けを戻す", () => {
   for (const outcome of ["cross", "miss", "replay", "common"]) {
     const { plan } = describe("judge", {
       kind: "blue",
       outcome,
-      lever: "5",
-      first: "10",
-      second: "20",
     });
     assert(plan?.zone === "judge" && plan.kind === "blue");
     for (const stops of [0, 1, 2]) {
@@ -376,10 +374,7 @@ await test("青7の強制開始295枚・300枚は初回の本番引き継ぎで�
       previewAmount(s, plan);
       for (let i = 0; i < stops; i++) assert(stop(s, i));
       s = reload(s);
-      assert.equal(
-        s.amount?.value,
-        (outcome === "cross" ? 295 : 300) + [5, 15, 35][stops],
-      );
+      assert.equal(s.amount?.value, outcome === "cross" ? 250 : 300);
       lockCabinet(s);
       s = reload(s);
       assert.equal(s.amount?.value, 0);
@@ -388,7 +383,7 @@ await test("青7の強制開始295枚・300枚は初回の本番引き継ぎで�
       assert.deepEqual(s.history, history);
       assert.equal(s.games, games);
       play(s, "", 0.98);
-      assert.equal(s.amount?.value, 200);
+      assert.equal(s.amount?.value, 50);
       assert.equal(s.amountResult, null);
       assert.equal(s.games, games + 1);
       assert.equal(s.totalIn, totalIn);
@@ -397,13 +392,19 @@ await test("青7の強制開始295枚・300枚は初回の本番引き継ぎで�
   }
 });
 
-await test("青7で自然に貯めた295枚・300枚とリプレイは強制途中の本番引き継ぎでも残る", () => {
-  for (const expected of [295, 300]) {
+await test("青7で自然に貯めた100枚・150枚とリプレイは強制途中の本番引き継ぎでも残る", () => {
+  for (const expected of [100, 150]) {
     let s = ready();
     assert(decideJudge(s, () => 0));
     play(s, "", 0.98);
-    const rolls = [0.1, 0.41, 0.41, 0.41, expected === 295 ? 0.31 : 0.41];
-    assert(start(s, "", () => rolls.shift() ?? assert.fail("unexpected draw")));
+    let first = true;
+    assert(
+      start(s, "", () => {
+        if (!first) return expected === 100 ? 0.31 : 0.51;
+        first = false;
+        return 0.1;
+      }),
+    );
     assert.equal(s.spin?.role, "replay");
     finish(s);
     assert.equal(s.bonusProgress?.games, 2);
@@ -422,7 +423,7 @@ await test("青7で自然に貯めた295枚・300枚とリプレイは強制途�
     assert.equal(s.games, games + 1);
     assert.equal(s.totalIn, totalIn);
     assert.equal(s.coins, coins);
-    assert.equal((s.amount ?? s.amountResult)?.value, expected + 200);
-    assert.equal(!!s.amountResult, expected === 300);
+    assert.equal((s.amount ?? s.amountResult)?.value, expected + 50);
+    assert.equal(s.amountResult, null);
   }
 });

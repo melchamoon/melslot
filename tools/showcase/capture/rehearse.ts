@@ -96,19 +96,21 @@ export async function rehearse(
     wait: () => Promise.resolve(),
     visibleTitle: () => Promise.resolve(),
   });
-  // The four blue games are consecutive. Replays, practice, the next
-  // paying bell and every other segment must leave this track silent.
-  const hits = segment === "premium" ? [45, 35, 10, 25] : [];
-  assert.equal(gains.length, hits.length * 4);
+  const hits = segment === "premium" ? [50, 50, 50, 50, 50, 50, 100] : [];
+  const additions = gains.filter(({ kind }) => kind === "blue-add");
   let value = 0;
-  const expected = hits.flatMap((added, round) =>
-    [1, 2, 3, 4].map((step) => {
-      const time = gains[0].time + round * 4 + step - 1;
-      value += added;
-      return { kind: "blue-add", time, step, added, value };
-    }),
+  const expected = hits.map((added, round) => {
+    const time = additions[0].time + round * 4;
+    value += added;
+    return { kind: "blue-add", time, step: 4, added, value };
+  });
+  assert.deepEqual(additions, expected);
+  assert.deepEqual(
+    gains.filter(({ kind }) => kind === "blue-total"),
+    hits.length
+      ? [{ kind: "blue-total", time: expected.at(-1)!.time + 4, value }]
+      : [],
   );
-  assert.deepEqual(gains, expected);
   assert.deepEqual(
     effects,
     expected.map(({ time }) => ({

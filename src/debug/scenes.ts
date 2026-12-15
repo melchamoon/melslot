@@ -152,19 +152,15 @@ export function highlights(): Group[] {
       scenes: [
         {
           id: "judge-blue",
-          label: "青7・4回の枚数加算",
+          label: "青7・第3停止で枚数加算",
           image: "assets/judge-blue",
           flag: "judge",
           details: {
             kind: "blue",
-            outcome: "miss",
-            lever: "5",
-            first: "15",
-            second: "30",
-            third: "50",
+            outcome: "cross",
           },
           guide:
-            "1G遊び、確定画とLIVE JUDGEを各1G。レバーで青7、次の1Gで300枚から400枚へ。",
+            "1G遊び、確定画とLIVE JUDGEを各1G。レバーで青7、6G目の第3停止で250枚から300枚へ。",
         },
         {
           id: "judge-double",

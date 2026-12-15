@@ -1,4 +1,4 @@
-import { blueLimit } from "./engine/bonus-amount.ts";
+import { blueGuarantee } from "./engine/bonus-amount.ts";
 import {
   rows,
   sevenPositions,
@@ -33,7 +33,8 @@ function seven(kind: JudgeKind, name: string, hint: string, upper = false) {
   return {
     key: upper ? "upperBlue" : kind,
     name,
-    amount: kind === "blue" ? blueLimit + "枚＋" : amounts[kind] + "枚",
+    amount:
+      kind === "blue" ? blueGuarantee * 50 + "枚＋" : amounts[kind] + "枚",
     bonus: true,
     role: kind,
     positions: sevenPositions(kind),

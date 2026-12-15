@@ -110,7 +110,7 @@ await test("7を決めるレバーで実機のボーナス曲を選び、青の�
     double: ["notice", "live", original, original],
     lock: ["notice"],
     red: ["singleBonus", "singleBonus"],
-    premium: ["notice", "live", ...Array<string>(6).fill("blueBonus")],
+    premium: ["notice", "live", ...Array<string>(10).fill("blueBonus")],
     story: [original, "result"],
     drive: [
       "notice",
