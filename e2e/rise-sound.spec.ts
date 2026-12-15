@@ -540,7 +540,7 @@ for (const [phase, roll] of [
   );
 }
 
-test("ST失敗中の次回V確定は強セッション目の入賞音と同時。復帰時は静か", async ({
+test("ST失敗画面の1Gで強セッション目なら第3停止で成功に差し替え、入賞音と昇格音を同時に。復帰時は静か", async ({
   page,
 }) => {
   await prepare(page, "", "off");
@@ -557,18 +557,49 @@ test("ST失敗中の次回V確定は強セッション目の入賞音と同時�
   }
   await forceNext(page, "strong");
   await pull(page);
-  const seal = page.locator("#failure .next-v");
+  const card = page.locator("#failure");
+  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
+  await expect(card.locator("small")).toHaveCount(0);
   for (const key of "13") await page.keyboard.press(key);
-  await expect(seal).toHaveCount(0);
+  await expect(card).not.toHaveAttribute("data-overturned");
   await sounds(page);
   await page.keyboard.press("2");
-  await expect(seal).toHaveText("次回 V確定");
+  await expect(card).toHaveAttribute("data-overturned");
+  await expect(card.locator("b")).toHaveText("チャレンジ成功");
+  await expect(card.locator("small")).toHaveText("ボーナス確定！");
+  await expect(card.locator(".next-v")).toHaveCount(0);
   const [role, medal] = await sounds(page, "session", "rise");
   expect(medal.when).toBe(role.when);
   await page.reload();
   await ready(page);
-  await expect(seal).toBeVisible();
+  await expect(card).toHaveAttribute("data-overturned");
   await sounds(page);
+});
+
+test("デバッグの「失敗 → 失敗画面で確定」は役を指定せず第3停止で成功に差し替わる", async ({
+  page,
+}) => {
+  await prepare(page, "", "off");
+  await forceDetails(page, "hold", {
+    phase: "st",
+    hold: "overturn",
+    story: "answer",
+    holdTotal: "2",
+    holdLeft: "1",
+  });
+  for (let i = 0; i < 2; i++) {
+    await pull(page);
+    await finish(page);
+  }
+  await pull(page);
+  const card = page.locator("#failure");
+  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
+  for (const key of "12") await page.keyboard.press(key);
+  await sounds(page);
+  await page.keyboard.press("3");
+  await expect(card).toHaveAttribute("data-overturned");
+  await expect(card.locator("strong")).toHaveText("ソロがつながった！");
+  await sounds(page, "rise");
 });
 
 for (const muted of [false, true]) {

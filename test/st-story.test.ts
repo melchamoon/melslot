@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
 import { finalLeverCue } from "../src/engine/signal.ts";
+import { overturned } from "../src/engine/verdict.ts";
 import type { GameState, Hold, HoldStory } from "../src/engine/types.ts";
 import { playLine } from "../src/play-lines.ts";
 import {
@@ -150,7 +151,7 @@ for (const phase of ["intro", "main", "st"] as const)
       },
     );
   }
-await test("前の結果を出す1Gで次の物語が確定しても、新しい絵は次レバーまで出さない", () => {
+await test("前の結果を出す1Gで強セッション目なら第3停止で成功に上書きし、新しい物語は始めない", () => {
   for (const phase of ["intro", "main", "st"] as const) {
     const s = initial();
     s.mode = "rush";
@@ -162,20 +163,22 @@ await test("前の結果を出す1Gで次の物語が確定しても、新しい
     assert(start(s, "strong", miss));
     for (const reel of [0, 1, 2]) assert(stop(s, reel));
     const held = reload(s);
-    assert.equal(enteringStory(held), "unison");
+    assert.equal(held.hold, null);
+    assert.equal(enteringStory(held), undefined);
+    assert(overturned(held));
     assert.deepEqual(storyFrame(held, false), {
       story: "count",
       step: "miss",
       level: 0,
     });
     assert(start(held, "miss", miss));
-    assert.equal(storyFrame(held, true)?.step, "v");
-    assert.equal(storyFrame(held, false)?.step, 1);
-    assert.equal(storyFrame(held, false)?.story, "unison");
+    assert.equal(held.bonusNotice?.kind, "judge");
+    assert.equal(held.bonusNotice?.story, "count");
+    assert.equal(storyFrame(held, false)?.step, "win");
   }
 });
 
-await test("ST最終Gは、演奏終了やアンコールへの移行を決着前に見せない", () => {
+await test("ST最終Gは、演奏終了やアンコールへの移行を失敗画面のゲームまで見せない", () => {
   for (const phase of ["intro", "main", "st"] as const) {
     const s = initial();
     s.mode = "rush";
@@ -189,13 +192,16 @@ await test("ST最終Gは、演奏終了やアンコールへの移行を決着�
     assert(stop(s, 2));
     holdScene(s, prior);
     const t = reload(s);
-    assert.equal(t.phase, phase === "main" ? "st" : "");
+    assert.equal(t.phase, phase);
+    assert.equal(t.left, 1);
     assert.equal(displayedScene(t).phase, phase);
     assert.equal(storyFrame(t, false)?.level, 3);
     assert.equal(storyFrame(t, false)?.step, "suspense");
     assert(start(t, "miss", miss));
     delete t.scene;
     assert.equal(storyFrame(t, false)?.step, "miss");
+    for (const reel of [0, 1, 2]) assert(stop(t, reel));
+    assert.equal(t.phase, phase === "main" ? "st" : "");
   }
 });
 

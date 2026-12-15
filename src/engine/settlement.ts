@@ -86,7 +86,7 @@ function beginAT(s: GameState, track: Instrument, upper = false) {
   s.returning = false;
   s.skills = baseSkills();
   s.doubleNext = false;
-  s.hold = null;
+  s.hold = s.rematch = null;
   s.track = track;
   s.points = 0;
   s.chain = 0;
@@ -151,7 +151,7 @@ function playFinale(
   s.upperTicket = false;
   s.upper = true;
   s.skills = baseSkills();
-  s.hold = null;
+  s.hold = s.rematch = null;
   s.doubleNext = false;
   s.legend = null;
   s.bonusType = "";
@@ -224,6 +224,19 @@ export function settle(s: GameState, spin: Spin) {
     beginJudge(s, spin.rush?.right ?? rightFor(s), spin.setting);
     return announce(s, "bonus", "ボーナス確定！");
   }
+  // A lost closing game keeps the ST timer. The failure card's game spends
+  // the story's one game at its own third stop, or overturns the loss.
+  const story = s.hold?.story;
+  if (s.mode === "rush" && spin.rush?.final && story && !event) {
+    s.rematch = {
+      story,
+      part: s.hold!.part,
+      ...(s.hold!.overturn ? { overturn: true as const } : {}),
+    };
+    s.hold = null;
+    return;
+  }
+  s.rematch = null;
   if (s.mode === "rush" && settleHold(s, spin.rush)) return;
   if (event && event !== "pass") {
     s.park = null;
@@ -233,7 +246,7 @@ export function settle(s: GameState, spin: Spin) {
     s.legend = null;
     s.boost = 0;
     s.secret = false;
-    s.hold = null;
+    s.hold = s.rematch = null;
   }
   if (event === "finale") return playFinale(s, track, false);
   if (event === "legend") {

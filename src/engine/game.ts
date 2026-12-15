@@ -81,6 +81,7 @@ export function initial(): GameState {
     skills: baseSkills(),
     doubleNext: false,
     hold: null,
+    rematch: null,
     chain: 0,
     upper: false,
     high: false,
@@ -358,7 +359,7 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   countPreset(s, spin);
   const contest = finalContest(s, spin);
   const stamp = contest === "song" && !!s.cue?.card && spin.stamps === 0;
-  const challenge = spin.rush?.final ? s.hold : null;
+  const challenge = spin.rush?.final ? (s.hold ?? s.rematch) : null;
   const bonus = activeBonus(s);
   settle(s, spin);
   s.czFreeze = spin.nextFreeze ?? "";
@@ -371,7 +372,8 @@ export function stop(s: GameState, i: number, elapsed?: number) {
       : s.verdict.kind === "hold")
   ) {
     s.verdict.story = challenge.story;
-    if (challenge.guaranteed) s.verdict.guaranteed = true;
+    if ("guaranteed" in challenge && challenge.guaranteed)
+      s.verdict.guaranteed = true;
   }
   settleBonus(s, spin, bonus);
   afterStop(s, result);

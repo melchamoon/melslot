@@ -94,9 +94,18 @@ export interface Hold {
   story?: HoldStory;
   guaranteed?: true;
   middle?: true;
+  // Local presets only: the game behind the failure card always wins.
+  overturn?: true;
   total?: 2 | 3 | 4 | 5 | 6;
   left: 1 | 2 | 3 | 4 | 5 | 6;
   part: number;
+}
+// The failure card's game still belongs to the lost story. It draws like
+// a story game, with no new story, and spends the story's single ST game.
+export interface Rematch {
+  story: HoldStory;
+  part: number;
+  overturn?: true;
 }
 export interface RushDraw {
   right?: JudgeRight;
@@ -278,6 +287,7 @@ export interface GameState extends Preferences {
   skills: number[];
   doubleNext: boolean;
   hold: Hold | null;
+  rematch: Rematch | null;
   chain: number;
   upper: boolean;
   high: boolean;

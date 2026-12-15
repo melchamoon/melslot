@@ -7,7 +7,14 @@ import {
   showExtension,
   withStory,
 } from "./hold-story.ts";
-import type { Role, Hold, Random, RushDraw, GameState } from "./types.ts";
+import type {
+  Role,
+  Hold,
+  Random,
+  Rematch,
+  RushDraw,
+  GameState,
+} from "./types.ts";
 
 export const parts = ["リプレイ", "チェリー", "スイカ", "弱セッション目"];
 export function baseSkills() {
@@ -41,11 +48,17 @@ function follow(s: GameState, hold: Hold, role: Role, rng: Random): RushDraw {
     right !== hold.right,
   );
 }
+// The failure card's game draws like a closing game that has not won yet.
+function rematchDraw(s: GameState, r: Rematch, role: Role, rng: Random) {
+  if (r.overturn) return { final: true, up: true, right: rightFor(s) };
+  return follow(s, { left: 1, part: r.part, story: r.story }, role, rng);
+}
 export function rushDraw(
   s: GameState,
   role: Role,
   rng: Random,
 ): RushDraw | null {
+  if (s.rematch) return rematchDraw(s, s.rematch, role, rng);
   if (s.hold) return follow(s, s.hold, role, rng);
   if (role === "middleCherry")
     return {
@@ -85,7 +98,12 @@ export function restoreStory(s: GameState) {
   const spin = s.spin;
   const draw = spin?.rush;
   const next = draw?.hold;
-  if (draw?.right && (!s.hold || s.hold.left !== 1 || spin?.event))
+  if (s.rematch && (s.hold || s.mode !== "rush" || next || spin?.event))
+    throw Error("invalid story rematch");
+  if (
+    draw?.right &&
+    (!(s.rematch || s.hold?.left === 1) || !draw.final || spin?.event)
+  )
     throw Error("invalid story award");
   if (s.hold && draw) {
     const prior = s.hold.right;

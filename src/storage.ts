@@ -5,6 +5,7 @@ import { debugBuild } from "./build.ts";
 import { debugPreferences } from "./debug/preferences.ts";
 import { lockCabinet } from "./release.ts";
 import type {
+  GameState,
   Hold,
   Skill,
   Gift,
@@ -17,7 +18,7 @@ import { validatePark } from "./engine/park.ts";
 import { restoreBoost, stageLengths, validBoostPhase } from "./engine/boost.ts";
 import { restoreScene } from "./scene-view.ts";
 import { keepReply } from "./play-lines.ts";
-import { validStory } from "./engine/hold-story.ts";
+import { isHoldStory, validStory } from "./engine/hold-story.ts";
 import { restoreStory } from "./engine/rush.ts";
 import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
@@ -71,6 +72,19 @@ const record = (value: unknown) =>
   !!value && typeof value === "object" && !Array.isArray(value);
 function validHold(hold?: Hold | null) {
   return !hold || (validStory(hold) && [-1, 0, 1, 2, 3].includes(hold.part));
+}
+function validRematch(s: Pick<GameState, "rematch" | "mode" | "hold">) {
+  const r = s.rematch;
+  return (
+    !r ||
+    (record(r) &&
+      s.mode === "rush" &&
+      !s.hold &&
+      isHoldStory(r.story) &&
+      [-1, 0, 1, 2, 3].includes(r.part) &&
+      (r.overturn === undefined || enabled(r.overturn)) &&
+      Object.keys(r).every((k) => ["story", "part", "overturn"].includes(k)))
+  );
 }
 function validSkill(skill: Skill) {
   return (
@@ -208,6 +222,7 @@ function normalize(saved: Snapshot): Snapshot {
   if (small(saved.s.read, 9)) s.read = saved.s.read;
   if (!validCue(s.cue) || !validStamp(s.stamps) || !validHold(s.hold))
     throw Error("invalid phase data");
+  if (!validRematch(s)) throw Error("invalid story rematch");
   if (
     !Array.isArray(s.skills) ||
     s.skills.length !== 4 ||

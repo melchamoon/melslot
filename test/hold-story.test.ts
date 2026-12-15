@@ -208,7 +208,8 @@ await test("強・5Gも失敗する。最後の落選と次レバーの演目を
     s = reload(s);
   }
   assert.deepEqual(s.verdict, { won: false, kind: "hold", story: "unison" });
-  assert.equal(s.left, 8);
+  // The failure card's game still belongs to the story and spends its game.
+  assert.equal(s.left, 9);
   assert(start(s, "miss"));
   assert.deepEqual(reload(s).spin?.verdict, {
     won: false,

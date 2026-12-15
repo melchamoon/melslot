@@ -68,7 +68,8 @@ await test("判定予定のレバーで当選なら緑に進み、赤・虹を�
     assert.equal(s.scene?.storyLevel, won ? 5 : 2);
     assert.equal(reload(s).scene?.storyLevel, won ? 5 : 2);
     assert.equal(s.judge?.floor, won ? "bonus" : undefined);
-    assert.equal(won ? s.resume : s.left, 41);
+    // A loss spends its game behind the failure card, after this check.
+    assert.equal(won ? s.resume : s.left, won ? 41 : 42);
   }
 });
 
@@ -203,7 +204,7 @@ await test("V確定は強セッション目・中段チェリーとも全区間�
 
 await test("実抽選の書換え込みで外れは青黄緑赤40・30・20・10%、V以外の当選は5・15・25・40・15%。Vは必ず虹。虹を除く各色でなし＜通常＜赤", () => {
   for (const [i, section] of sections.entries()) {
-    const result = sampleStories(section, 1, 20_000, 0x4d454c43 + i);
+    const result = sampleStories(section, 1, 60_000, 0x4d454c43 + i);
     // Every V adds to the rainbow. The other wins keep the target shares.
     const { normal, all } = result;
     assert(
@@ -214,6 +215,7 @@ await test("実抽選の書換え込みで外れは青黄緑赤40・30・20・10
       assert(all.winShares[j]! < normal.winShares[j]!, String(all.winShares));
     for (const row of [normal, all]) {
       assert(row.rewrites > 0);
+      assert(row.overturns > 0 && row.overturns < row.rewrites);
       assert(
         row.meanUpWin && row.meanUpLoss && row.meanUpWin > row.meanUpLoss + 1,
       );
@@ -222,8 +224,9 @@ await test("実抽選の書換え込みで外れは青黄緑赤40・30・20・10
       assert.deepEqual(row.previous, row.expectation);
       for (const [shares, targets] of [
         [row.lossShares, [40, 30, 20, 10, 0]],
+        // Failure card wins keep the losing colour, outside these targets.
         ...(row === normal
-          ? ([[row.winShares, [5, 15, 25, 40, 15]]] as const)
+          ? ([[row.closingShares, [5, 15, 25, 40, 15]]] as const)
           : []),
       ] as const)
         for (const [j, target] of targets.entries()) {

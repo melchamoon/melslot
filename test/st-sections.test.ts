@@ -196,9 +196,11 @@ await test("全区間で3演目×2〜5Gの当落を保つ。セッション柄�
           assert.equal(s.mode, "rush");
           assert.equal(s.judge?.step, won ? "win" : undefined);
           if (won) assert.equal(s.resume, resume);
-          else assert.equal(s.left, left - 1);
+          else assert.equal(s.left, left);
           const verdict = s.verdict;
           play(s, "bell");
+          // A loss spends its one game behind the failure card.
+          if (!won) assert.equal(s.left, left - 1);
           assert(maxBet(s));
           s = reload(s);
           assert.deepEqual(won ? s.bonusNotice : s.resultNotice, verdict);
@@ -255,15 +257,18 @@ await test("残り1Gでストーリーを外したときも、区間の終了と
       play(s, "miss");
     }
     s = reload(s);
-    const encore = phase === "main";
-    assert.equal(s.phase, encore ? "st" : "");
-    assert.equal(s.mode, encore ? "rush" : "normal");
-    assert.equal(s.left, encore ? 10 : 0);
+    // The section ends only after the failure card's game.
+    assert.equal(s.phase, phase);
+    assert.equal(s.mode, "rush");
+    assert.equal(s.left, 1);
     const miss = { won: false, kind: "hold", story };
     assert.deepEqual(s.verdict, miss);
     play(s, "miss");
     assert.deepEqual(reload(s).resultNotice, miss);
-    assert.equal(s.left, encore ? 9 : 0);
+    const encore = phase === "main";
+    assert.equal(s.phase, encore ? "st" : "");
+    assert.equal(s.mode, encore ? "rush" : "normal");
+    assert.equal(s.left, encore ? 10 : 0);
     assert.equal(s.games, total + 2);
   }
 });

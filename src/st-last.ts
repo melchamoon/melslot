@@ -11,8 +11,10 @@ export interface LastBeat {
 
 // The stopped picture (also after BET) belongs to the lever that produced
 // it. A developing story hasn't spent that game yet.
-export function gameOnStage(s: Pick<GameState, "spin" | "hold" | "left">) {
-  return s.left + Number(!s.spin && !s.hold);
+export function gameOnStage(
+  s: Pick<GameState, "spin" | "hold" | "rematch" | "left">,
+) {
+  return s.left + Number(!s.spin && !s.hold && !s.rematch);
 }
 
 // The light desk knows only the public segment, game and accepted stops.

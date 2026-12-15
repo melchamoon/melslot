@@ -20,7 +20,8 @@ const ranks = ["count", "answer", "unison"] as const;
 
 // Every story resolves through LIVE JUDGE, exactly like an ordinary ST.
 // The seven is chosen by the JUDGE fields, never by the story itself.
-export function holdDetails(f: Form, win: boolean) {
+// An overturn loses the closing game and wins the failure card's game.
+export function holdDetails(f: Form, win: boolean, overturn = false) {
   const hold: Hold = {
     left: 2,
     part: f.pick("part", "契機役", [
@@ -29,6 +30,7 @@ export function holdDetails(f: Form, win: boolean) {
     ]),
   };
   if (win) hold.right = { floor: "bonus" };
+  if (overturn) hold.overturn = true;
   const story = f.pick("story", "期待度と演目", [
     ["auto", "自動"],
     ...ranks.map(

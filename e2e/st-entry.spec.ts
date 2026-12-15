@@ -156,7 +156,8 @@ for (const [phase, role, part, draw, level] of [
       await halt(page);
       const result = await read(page);
       expect(result.verdict).toMatchObject({ won: false, kind: "hold" });
-      expect(result.left).toBe(initialLeft - 1);
+      // The failure card's game spends that one game at its third stop.
+      expect(result.left).toBe(initialLeft);
       expect(result.skills).toEqual(before.skills);
       await expect(page.locator("#suspense")).toBeVisible();
       await pull(page);
@@ -164,6 +165,8 @@ for (const [phase, role, part, draw, level] of [
       await expect(
         page.locator(".frame[data-reveal],.light-guide,.next-v"),
       ).toHaveCount(0);
+      await halt(page);
+      expect((await read(page)).left).toBe(initialLeft - 1);
     },
   );
 }

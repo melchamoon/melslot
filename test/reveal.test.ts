@@ -169,7 +169,8 @@ await test("練習は逆回転なし。前半STの外れ演目も初回レバー
     finish(t);
     if (i + 1 !== total) assert.equal(t.verdict, null);
   }
-  assert.equal(t.left, 10);
+  // The failure card's game spends the story's single game.
+  assert.equal(t.left, 11);
   assert.deepEqual(t.verdict, { won: false, kind: "hold", story });
   assert.deepEqual(restore(t).verdict, t.verdict);
 });

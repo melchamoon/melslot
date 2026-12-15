@@ -183,6 +183,10 @@ await test("前半ST最終→アンコールST。発展して残り10Gを保つ�
     assert.equal(lever(t, "miss"), undefined);
     finish(t);
   }
+  // The failure card's game still belongs to the story.
+  assert.equal(t.left, 10);
+  assert.equal(lever(t, "miss"), undefined);
+  finish(t);
   assert.equal(t.left, 9);
   assert.equal(lever(t, "miss"), undefined);
   finish(t);
@@ -261,6 +265,9 @@ await test("初回・前半STの最初の1Gで物語へ。満タンのまま連�
       assert.equal(lever(s, "miss"), undefined);
       finish(s);
     }
+    assert.equal(s.left, left);
+    assert.equal(lever(s, "miss"), undefined);
+    finish(s);
     assert.equal(s.left, left - 1);
     assert.equal(lever(s, "miss"), undefined);
   }

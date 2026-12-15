@@ -25,10 +25,13 @@ function tally() {
     count: 0,
     hits: 0,
     rewrites: 0,
+    overturns: 0,
     rainbowRewrites: 0,
     extended: 0,
     boosts: [0, 0],
     colors: Array.from({ length: 5 }, () => [0, 0]),
+    // Wins on the failure card's game, by the colour the story closed on.
+    late: Array.from({ length: 5 }, () => 0),
     lengths: Array.from({ length: 5 }, () => [0, 0]),
   };
 }
@@ -42,12 +45,15 @@ function record(
   rewritten: boolean,
   cut: number,
   planned: number,
+  overturn = false,
 ) {
   row.cuts[0][cut][hit]++;
   row.cuts[level][cut][hit]++;
   row.count++;
   row.hits += hit;
   row.rewrites += Number(rewritten);
+  row.overturns += Number(overturn);
+  if (overturn) row.late[level - 1]++;
   if (rewritten && level === 5) row.rainbowRewrites++;
   if (length > planned) row.extended++;
   row.boosts[hit] += boosts;
@@ -66,12 +72,17 @@ function summary(row: ReturnType<typeof tally>) {
     won: rate(row.hits, row.count),
     initialWins: row.hits - row.rewrites,
     rewrites: row.rewrites,
+    overturns: row.overturns,
     rainbowRewrites: row.rainbowRewrites,
     extended: row.extended,
     lengths: row.lengths.map(([m, h]) => m + h),
     appearance: row.colors.map(([m, h]) => rate(m + h, row.count)),
     lossShares: row.colors.map(([m]) => rate(m, row.count - row.hits)),
     winShares: row.colors.map(([, h]) => rate(h, row.hits)),
+    // The colour targets plan the wins decided by the closing game.
+    closingShares: row.colors.map(([, h], i) =>
+      rate(h - row.late[i], row.hits - row.overturns),
+    ),
     expectation: row.colors.map(wins),
     previous: row.lengths.map(wins),
     meanUpWin: row.hits ? +(row.boosts[1] / row.hits).toFixed(3) : null,
@@ -150,14 +161,22 @@ export function sampleStories(
       level = next;
       finish(s);
     }
+    // The failure card's game still belongs to the story and can win.
+    const overturn = !!s.rematch;
+    if (overturn) {
+      assert.equal(s.verdict?.won, false);
+      assert(start(s, "", random));
+      finish(s);
+    }
     const hit = Number(!!s.verdict?.won);
     assert(cut >= 0);
     assert(hit || (!initiallyWon && level < 5));
     const rewrite = !!hit && !initiallyWon;
     assert(length >= planned && (rewrite || length === planned));
-    record(all, level, length, hit, boosts, rewrite, cut, planned);
+    const late = overturn && !!hit;
+    record(all, level, length, hit, boosts, rewrite, cut, planned, late);
     if (!guaranteed)
-      record(normal, level, length, hit, boosts, rewrite, cut, planned);
+      record(normal, level, length, hit, boosts, rewrite, cut, planned, late);
   }
   return {
     phase,

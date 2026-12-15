@@ -322,7 +322,9 @@ test("ST成功の確定絵を待つ間と復元後も演目の背景を読める
 
 for (const flag of ["strong", "replay"] as const) {
   test(
-    "ST失敗の表示中に次の" + flag + "が成立しても、保証時だけ右上に金Vを添える",
+    "ST失敗画面の1Gで" +
+      flag +
+      "が成立しても新しい物語は始めず、当選時だけ第3停止で成功に差し替える",
     async ({ page }, info) => {
       await page.setViewportSize({ width: 320, height: 568 });
       await forceDetails(page, "hold", {
@@ -335,88 +337,78 @@ for (const flag of ["strong", "replay"] as const) {
       await turn(page);
       await turn(page);
       await forceNext(page, flag);
-      // A replay at 0.15 wins a new ST hold (25% at Lv.1), but it does not
-      // guarantee a win from the trigger itself and must not show the V.
+      // A replay at 0.5 misses the 25% rewrite at Lv.1. A strong always wins.
       if (flag === "replay")
         await page.evaluate(() => {
-          Math.random = () => 0.15;
+          Math.random = () => 0.5;
         });
       await page.click("#lowerPanel");
       const card = page.locator("#failure[data-story=count]");
-      const seal = card.locator(".next-v");
-      const script = await card
-        .locator("span,b,strong,small")
-        .allTextContents();
       await expect(card).toContainText("チャレンジ失敗");
       for (const k of "13") await page.keyboard.press(k);
-      await expect(seal).toHaveCount(0);
+      await expect(card).not.toHaveAttribute("data-overturned");
       await page.keyboard.press("2");
+      const won = flag === "strong";
       const read = () =>
-        page.evaluate(
-          () => JSON.parse(localStorage.getItem("melslot.v2")!).s.hold,
-        );
-      const next = await read();
-      expect(next).toMatchObject({
-        right: { floor: "bonus" },
-        part: flag === "strong" ? 3 : 0,
-      });
-      expect(!!next.guaranteed).toBe(flag === "strong");
-      // V shares the winning colours, so only the pacing is fixed.
-      if (flag === "strong") {
-        expect(next.total).toBe(next.peak + 1);
-        expect(next.left).toBe(next.total);
-      }
+        page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
       const check = async () => {
-        expect(await read()).toEqual(next);
+        const s = await read();
+        expect(s.hold).toBeNull();
+        expect(s.rematch).toBeNull();
+        expect(s.judge?.step).toBe(won ? "win" : undefined);
+        await expect(card).toBeVisible();
+        await expect(card.locator("b")).toHaveText(
+          won ? "チャレンジ成功" : "チャレンジ失敗",
+        );
+        await expect(card.locator("small")).toHaveText(
+          won ? "ボーナス確定！" : "RUSH継続",
+        );
+        await expect(card.locator(".next-v")).toHaveCount(0);
         await expect(
           page.locator("#judgeView,#awardArt").filter({ visible: true }),
         ).toHaveCount(0);
-        await expect(card).toBeVisible();
-        await expect(card.locator("span,b,strong,small")).toHaveText(script);
-        await expect(
-          page.locator("#stStory[data-step=v], #suspense:visible"),
-        ).toHaveCount(0);
-        if (flag === "replay") return expect(seal).toHaveCount(0);
-        await expect(seal).toHaveText("次回 V確定");
-        await expect(seal).toBeVisible();
+        // The overturn replays the card's entrance. Measure its resting frame.
         expect(
-          await seal.evaluate((v) => {
-            const box = v.getBoundingClientRect();
-            const parent = v.parentElement!;
-            const lcd = parent.getBoundingClientRect();
-            return (
-              box.left > lcd.left + lcd.width * 0.6 &&
-              box.right <= lcd.right &&
-              box.top >= lcd.top &&
-              box.bottom < lcd.top + lcd.height * 0.25 &&
-              [...parent.querySelectorAll("span,b,strong,small")].every(
-                (el) => {
-                  const r = el.getBoundingClientRect();
-                  return r.right <= box.left || r.top >= box.bottom;
-                },
-              )
+          await card.evaluate(async (layer) => {
+            await Promise.all(
+              layer
+                .getAnimations({ subtree: true })
+                .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+                .map((a) => a.finished),
             );
+            const lcd = layer.getBoundingClientRect();
+            return [...layer.querySelectorAll("span,b,strong,small")]
+              .filter((el) => {
+                const r = el.getBoundingClientRect();
+                return (
+                  r.left < lcd.left ||
+                  r.right > lcd.right ||
+                  r.top < lcd.top ||
+                  r.bottom > lcd.bottom
+                );
+              })
+              .map((el) => el.textContent);
           }),
-        ).toBe(true);
+        ).toEqual([]);
       };
       await check();
       await page.locator(".lcd").screenshot({
-        path: info.outputPath("consecutive-" + flag + ".png"),
+        path: info.outputPath("rematch-" + flag + ".png"),
         animations: "disabled",
       });
       await page.reload();
       await check();
       await page.click("#lowerPanel");
       await expect(card).toHaveCount(0);
-      await expect(page.locator(".frame[data-chance]")).toHaveAttribute(
-        "data-reveal",
-        "align",
-      );
-      if (flag === "strong")
-        await expect(page.locator("#stStory[data-step=v] .st-v")).toHaveText(
-          "V確定",
+      if (won)
+        await expect(page.locator(".frame[data-jackpot]")).toHaveAttribute(
+          "data-reveal",
+          "align",
         );
-      else await expect(page.locator("#stStory")).toBeHidden();
+      else {
+        await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
+        await expect(page.locator("#stStory")).toBeHidden();
+      }
     },
   );
 }

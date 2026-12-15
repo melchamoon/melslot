@@ -77,7 +77,7 @@ export function startLegend(s: GameState) {
   resetGifts(s);
   s.doubleNext = false;
   s.upperTicket = false;
-  s.hold = null;
+  s.hold = s.rematch = null;
   s.left = 7;
   s.points = 0;
   s.chain++;

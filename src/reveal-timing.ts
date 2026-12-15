@@ -31,7 +31,14 @@ export function leverAccent(
   if (startsDrive(s, notice)) return "sirenHigh";
   // LIVE JUDGE borrows the ST state without opening a fresh set.
   if (s.judge) return s.judge.step === "live" ? "rise" : undefined;
-  if (s.mode === "rush" && !s.hold && s.phase && (priorBonus || startsSet(s)))
+  // The failure card's game still belongs to the lost story.
+  if (
+    s.mode === "rush" &&
+    !s.hold &&
+    !s.rematch &&
+    s.phase &&
+    (priorBonus || startsSet(s))
+  )
     return "stEntry";
   return undefined;
 }

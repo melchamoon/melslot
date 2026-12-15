@@ -15,7 +15,7 @@ import type {
 
 export function beginJudge(s: GameState, right: JudgeRight, setting: Setting) {
   s.judge = { ...right, step: "win", setting };
-  s.hold = null;
+  s.hold = s.rematch = null;
   s.hits++;
   s.chain++;
   s.bonusType = "";
@@ -106,6 +106,7 @@ export function validJudge(s: GameState) {
   if (
     !validRight(j) ||
     s.hold ||
+    s.rematch ||
     s.amount ||
     s.amountResult ||
     s.legend ||

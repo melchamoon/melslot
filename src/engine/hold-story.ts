@@ -168,6 +168,8 @@ export function validStory(hold: Hold): boolean {
   if (onWin !== undefined && (!peak || !stages.includes(onWin) || onWin < peak))
     return false;
   if (middle !== undefined && !enabled(middle)) return false;
+  if (hold.overturn !== undefined && (!enabled(hold.overturn) || right))
+    return false;
   return (
     guaranteed === undefined ||
     (enabled(guaranteed) && !!right && story === "unison")

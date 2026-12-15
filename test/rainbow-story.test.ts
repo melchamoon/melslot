@@ -119,7 +119,8 @@ await test("本番へ移した未精算の強制書換えは延長も解除し�
     finish(restored);
     assert.equal(restored.verdict?.won, false);
     assert.equal(restored.totalIn, free ? 0 : 3);
-    assert.equal(restored.left, 16);
+    // The failure card's game spends the story's single game.
+    assert.equal(restored.left, 17);
     assert.equal(restored.games, 1);
   }
 });

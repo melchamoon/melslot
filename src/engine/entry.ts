@@ -59,6 +59,7 @@ export function placeRush(s: GameState, entry: RushEntry) {
     s.message = "";
   }
   s.hold = entry.hold ? withStory(s, entry.hold) : null;
+  s.rematch = null;
   s.accel = s.accelLeft = 0;
   placeLineup(s, entry);
 }

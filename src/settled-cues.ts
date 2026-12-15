@@ -2,6 +2,7 @@ import { chime, playSample } from "./audio.ts";
 import { displayedScene } from "./scene-view.ts";
 import {
   driveGainCue,
+  overturnCue,
   payoutCue,
   practiceCue,
   victoryCue,
@@ -27,6 +28,6 @@ export function playSettledCues(
     playSample("session");
   const upgrade = practiceCue(s, before?.cue);
   if (upgrade) playSample(upgrade);
-  const victory = victoryCue(s, spin);
+  const victory = victoryCue(s, spin) || overturnCue(s, spin);
   if (victory) playSample(victory);
 }

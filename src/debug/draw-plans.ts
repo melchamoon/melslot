@@ -240,12 +240,19 @@ function rush(flag: Flag, f: Form) {
           ...(flag !== "hold" ? [["none", "ストーリーなし"] as const] : []),
           ["judge", "成功 → LIVE JUDGE"],
           ["", "失敗"],
+          ["overturn", "失敗 → 失敗画面で確定"],
         ]);
-  const hold = prize === "none" ? null : holdDetails(f, prize === "judge");
+  const hold =
+    prize === "none"
+      ? null
+      : holdDetails(f, prize === "judge", prize === "overturn");
   const skills = skillSet(f);
   const elevated = upper || skills.doubleNext;
   if (hold?.right && elevated) hold.right.floor = "double";
-  const judge = prize === "judge" ? judgeDetails(f, elevated) : undefined;
+  const judge =
+    prize === "judge" || prize === "overturn"
+      ? judgeDetails(f, elevated)
+      : undefined;
   return {
     zone: "at",
     judge,

@@ -38,7 +38,7 @@ export function startDebug(
   if (!start(s, role, rng, plan?.zone === "park" ? plan.preset : undefined))
     return false;
   if (amount) previewAmount(s, amount);
-  if (decided || (!s.judge && !s.hold)) delete prefs.judge;
+  if (decided || (!s.judge && !s.hold && !s.rematch)) delete prefs.judge;
   delete prefs.inFlight;
   if (plan?.zone === "practice") applyPracticeDetails(s, force, plan.details);
   else if (

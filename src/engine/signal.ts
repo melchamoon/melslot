@@ -1,6 +1,7 @@
 import { currentLegend } from "./legend.ts";
 import { enteringStory } from "./hold-story.ts";
 import { inPractice } from "./practice.ts";
+import { overturned } from "./verdict.ts";
 import type { Cue, GameState, Spin } from "./types.ts";
 
 // Read the existing lever draw. A reload can light the same lamp without
@@ -78,6 +79,11 @@ export function victoryCue(s: GameState, spin: Spin) {
   )
     return "";
   return "rise";
+}
+
+// The failure card turns into the success on this third stop only.
+export function overturnCue(s: GameState, spin: Spin) {
+  return spin.stopped.length === 3 && overturned(s) ? "rise" : "";
 }
 
 // Sound the closing lever independently of any border upgrade. This

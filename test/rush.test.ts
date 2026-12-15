@@ -68,6 +68,9 @@ await test("一時スキルとWを外れHOLDで失わず、次のボーナスで
   assert(s.hold);
   assert(!s.hold.right);
   for (let i = s.hold.left; i > 0; i--) round(s, "miss");
+  assert.equal(s.left, 20);
+  // The failure card's game spends the story's single game.
+  round(s, "miss");
   assert.equal(s.left, 19);
   assert(s.doubleNext);
   assert.deepEqual(s.skills, [1, 0, 2, 1]);

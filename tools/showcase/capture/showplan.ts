@@ -151,15 +151,16 @@ export async function showPlan(segment: Segment, ctx: Timeline) {
       tick: 290,
       end: 810,
     });
-    assert.equal(aftermath.left, 7);
+    // The failure card's game spends the story's single game.
+    assert.equal(aftermath.left, 8);
     mark("アンコールの終盤", null);
-    for (let step = 0; step < 7; step++) {
-      const final = step === 6;
+    for (let step = 0; step < 8; step++) {
+      const final = step === 7;
       const out = await play("miss", {
         rng: 0.93,
-        pre: final ? 835 : step >= 4 ? 455 : 200,
-        tick: final ? 410 : step >= 4 ? 275 : 146,
-        end: final ? 2380 : step >= 4 ? 380 : 150,
+        pre: final ? 835 : step >= 5 ? 455 : 200,
+        tick: final ? 410 : step >= 5 ? 275 : 146,
+        end: final ? 2380 : step >= 5 ? 380 : 150,
         resultShot: final,
       });
       assert.equal(out.mode, final ? "normal" : "rush");

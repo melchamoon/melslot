@@ -2,6 +2,7 @@ import { enteringStory } from "./engine/hold-story.ts";
 import { stories } from "./st-story.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import { element } from "./dom.ts";
+import { overturned } from "./engine/verdict.ts";
 import type { GameState, Verdict } from "./engine/types.ts";
 import "./styles/failure.css";
 
@@ -13,7 +14,7 @@ const captions = {
   extra: ["祭りのあと", "和楽器セッション失敗", "次は太鼓の音を合図にしよう。"],
   hold: ["演奏結果", "チャレンジ失敗", "次の一音で合わせよう！"],
 } as const;
-let visible: { verdict: Verdict; layer: HTMLElement } | undefined;
+let visible: { verdict: Verdict; layer: HTMLElement; key: string } | undefined;
 
 // The trigger spin of a second ST challenge can also be the result of
 // the previous one. The new gold seal must not replace the old illustration.
@@ -33,13 +34,25 @@ function showNextV(s: GameState, layer: HTMLElement) {
 
 // Hold a single card (including its own script) through all three stops.
 // A refresh with a partly played game restores the same settled loss.
+// The story's last game runs behind its failure card. Its third stop
+// decides the tail line, or turns the whole card into the success.
 export function showFailure(s: GameState, fresh = false, held = false) {
   // A lever freeze keeps the result hidden until the reels are released.
   const verdict = held ? null : playingResult(s);
-  if (visible && visible.verdict === verdict) {
+  const flip = !!verdict && overturned(s);
+  const run = s.lives[0];
+  const afterLive =
+    !!verdict &&
+    (verdict.kind === "extra" || verdict.kind === "hold") &&
+    run?.end === s.games - Number(!s.spin);
+  const pending = !!s.rematch && !!s.spin;
+  const key = flip ? "flip" : pending ? "pending" : afterLive ? "end" : "next";
+  if (visible && visible.verdict === verdict && visible.key === key) {
     showNextV(s, visible.layer);
     return;
   }
+  // Only the overturn replays the entrance on the same card.
+  const turned = !!visible && visible.verdict === verdict;
   visible?.layer.remove();
   visible = undefined;
   if (!verdict || verdict.won) return;
@@ -49,18 +62,15 @@ export function showFailure(s: GameState, fresh = false, held = false) {
   layer.setAttribute("role", "status");
   layer.dataset.kind = verdict.kind;
   layer.toggleAttribute("data-continued", !!verdict.continued);
-  layer.toggleAttribute("data-restored", !fresh);
+  layer.toggleAttribute("data-overturned", flip);
+  layer.toggleAttribute("data-restored", turned ? !flip : !fresh);
   useVerdictStill(layer, verdict);
   const [label, title, line] = captions[verdict.kind];
   const story = verdict.story && stories[verdict.story];
   if (verdict.story) layer.dataset.story = verdict.story;
-  const run = s.lives[0];
-  const afterLive =
-    (verdict.kind === "extra" || verdict.kind === "hold") &&
-    run?.end === s.games - Number(!s.spin);
   const next = verdict.continued
     ? "練習継続！"
-    : verdict.kind === "hold" && !afterLive
+    : verdict.kind === "hold" && !afterLive && !pending
       ? "RUSH継続"
       : "";
   const detail = verdict.continued
@@ -70,12 +80,20 @@ export function showFailure(s: GameState, fresh = false, held = false) {
       : verdict.stamp
         ? "スタンプ開始！"
         : line;
-  for (const [tag, text] of [
-    ["span", story?.title ?? label],
-    ["b", title],
-    ["strong", story?.miss ?? next],
-    ["small", story && !afterLive ? next : detail],
-  ]) {
+  const parts = flip
+    ? [
+        ["span", story?.title ?? label],
+        ["b", "チャレンジ成功"],
+        ["strong", story?.win ?? ""],
+        ["small", "ボーナス確定！"],
+      ]
+    : [
+        ["span", story?.title ?? label],
+        ["b", title],
+        ["strong", story?.miss ?? next],
+        ["small", story && !afterLive ? next : detail],
+      ];
+  for (const [tag, text] of parts) {
     if (!text) continue;
     const part = document.createElement(tag);
     part.textContent = text;
@@ -87,5 +105,5 @@ export function showFailure(s: GameState, fresh = false, held = false) {
   layer.append(echo);
   showNextV(s, layer);
   screen.append(layer);
-  visible = { verdict, layer };
+  visible = { verdict, layer, key };
 }

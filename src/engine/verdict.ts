@@ -32,7 +32,8 @@ export function finalContest(s: GameState, spin: Spin): Contest | null {
     return "song";
   if (s.mode === "cz" && s.left === 1) return s.high ? "high" : "cz";
   if (s.mode === "extra" && s.left === 1) return "extra";
-  if (s.mode === "rush" && spin.rush?.final) return "hold";
+  // The failure card's game never announces a second loss.
+  if (s.mode === "rush" && spin.rush?.final) return s.rematch ? null : "hold";
   return null;
 }
 
@@ -110,6 +111,21 @@ export function showVerdict(s: GameState, active: Verdict | null) {
   const bonus = isBonusNotice(active);
   s.bonusNotice = bonus ? active : null;
   s.resultNotice = bonus ? null : active;
+}
+
+// A story game behind the failure card won. The card still shows the loss
+// until the next lever, but its third stop turns it into the success.
+export function overturned(s: GameState) {
+  const shown = s.resultNotice;
+  return (
+    !s.spin &&
+    !!shown &&
+    !shown.won &&
+    shown.kind === "hold" &&
+    !!shown.story &&
+    !!s.verdict?.won &&
+    s.verdict.kind === "judge"
+  );
 }
 
 export function restoreVerdict(s: GameState, saved: GameState) {
