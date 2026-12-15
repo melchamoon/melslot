@@ -32,7 +32,7 @@ const run = 2520;
 const flash = 45;
 // The held last picture whitens out before the sevens land, and the white
 // then fades off the SKY BONUS screen.
-const whiten = 380;
+const whiten = 450;
 const clear = 620;
 const pictures = new Map<string, HTMLImageElement>();
 
