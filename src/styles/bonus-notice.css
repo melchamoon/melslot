@@ -15,11 +15,6 @@
 #awardArt[data-confirmed][data-restored] > img {
   animation: none;
 }
-#awardArt[data-confirmed] > img {
-  /* The live PUSH and stop order can raise the picture by up to 7.8cqw.
-     Cover the gap instead of exposing the previous scene beneath it. */
-  box-shadow: 0 9cqw #1d0c2d;
-}
 #awardArt[data-confirmed]::before {
   --award-shade:
     linear-gradient(transparent 45%, #29053830 59%, #160a2fd4),
@@ -162,18 +157,6 @@
   translate: 0.25cqw 0.22cqw;
 }
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #awardArt[data-confirmed] > img {
-    transition: translate 200ms ease-out;
-  }
-  main:not([data-calm]) #awardArt[data-confirmed] span {
-    transition:
-      margin-bottom 180ms ease-out,
-      font-size 180ms ease-out;
-  }
-  main:not([data-calm]) #awardArt[data-confirmed] > div::before,
-  main:not([data-calm]) #awardArt[data-confirmed] > div::after {
-    transition: bottom 180ms ease-out;
-  }
   main:not([data-calm]) #awardArt[data-confirmed]::after,
   main:not([data-calm]) #awardArt[data-confirmed] span::after {
     animation: livingSpectrum 12s linear infinite;

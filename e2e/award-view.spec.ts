@@ -459,7 +459,6 @@ test("遅れた確定絵は白金の光の境で不透明に交代し、210ms後
         solid: image.opacity === "1" && getComputedStyle(root).opacity === "1",
         clip: image.clipPath,
         rim: getComputedStyle(root, "::before").backgroundPosition,
-        shadow: image.boxShadow,
         label: root.querySelector("b")!.getBoundingClientRect().top,
       };
     });
@@ -467,7 +466,6 @@ test("遅れた確定絵は白金の光の境で不透明に交代し、210ms後
   for (const frame of samples) {
     expect(frame.solid).toBe(true);
     expect(frame.label).toBeCloseTo(samples[0].label);
-    expect(frame.shadow).not.toBe("none");
   }
   expect(samples[0].clip).toContain("polygon");
   expect(samples[2].clip).not.toBe(samples[0].clip);
@@ -482,4 +480,72 @@ test("遅れた確定絵は白金の光の境で不透明に交代し、210ms後
   await expect(still).toHaveCSS("animation-name", "none");
   await expect(still).toHaveCSS("opacity", "1");
   await expect(still).toHaveCSS("clip-path", "none");
+});
+
+// The stop order simply overlaps the card. From the primed still under the
+// plate until the card leaves, neither the picture nor the headline moves.
+test("押し順のある確定1Gでも、確定画面の絵と見出しは先出しから停止後まで動かない", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await forceNext(page, "legend");
+  await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  for (const key of "123") await page.keyboard.press(key);
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await forceNext(page, "bell");
+  const trace = await page.evaluateHandle(() => {
+    const seen = { image: [] as number[], order: false };
+    let start = 0;
+    document.getElementById("lowerPanel")!.addEventListener(
+      "click",
+      () => {
+        start = performance.now();
+      },
+      { capture: true, once: true },
+    );
+    const card = document.getElementById("awardArt")!;
+    const tick = () => {
+      const image = card.querySelector(":scope > img");
+      const visible = getComputedStyle(card).visibility === "visible";
+      if (start && image && visible && !card.hidden) {
+        const y = Math.round(image.getBoundingClientRect().y * 10) / 10;
+        if (!seen.image.includes(y)) seen.image.push(y);
+        seen.order ||= !document.getElementById("bonusOrder")!.hidden;
+      }
+      if (performance.now() - start < 9000 || !start)
+        requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    return seen;
+  });
+  await page.click("#lowerPanel");
+  const order = page.locator("#bonusOrder");
+  await expect(order).toBeVisible({ timeout: 6000 });
+  const nav = await order
+    .locator(":scope > span")
+    .evaluateAll((spans) => spans.map((span) => span.getAttribute("data-nav")));
+  const title = page.locator("#awardArt span");
+  const place = () =>
+    title.evaluate(
+      (span) =>
+        Math.round(span.getBoundingClientRect().bottom) +
+        "/" +
+        getComputedStyle(span).fontSize,
+    );
+  // Measure the headline once it has landed, then outlast the trails.
+  await expect(title).toHaveCSS("scale", "1");
+  await page.waitForTimeout(300);
+  const landed = await place();
+  for (const step of ["1", "2", "3"])
+    await page.keyboard.press(String(nav.indexOf(step) + 1));
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await expect(page.locator("#orderTrails")).toBeEmpty();
+  await page.waitForTimeout(400);
+  expect(await place()).toBe(landed);
+  const seen = await trace.jsonValue();
+  await trace.dispose();
+  expect(seen.order).toBe(true);
+  expect(seen.image).toHaveLength(1);
+  await expect(page.locator("#awardArt > img")).toHaveCSS("translate", "none");
 });

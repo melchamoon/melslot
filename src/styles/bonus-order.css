@@ -120,22 +120,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Reserve the lower strip even during a bonus announcement. Keep the
-   PUSH button and its running total on one row above the numbers. */
-.lcd:has(#bonusOrder:not([hidden]), #orderTrails:not(:empty))
-  #awardArt[data-confirmed] {
-  --title-base: 12.3cqw;
-}
-.lcd:has(#bonusOrder:not([hidden]), #orderTrails:not(:empty))
-  #awardArt[data-confirmed]
-  span {
-  font-size: 9.65cqw;
-}
-.lcd:has(#bonusOrder:not([hidden]), #orderTrails:not(:empty))
-  #awardArt[data-confirmed]
-  > img {
-  translate: 0 -3.2cqw;
-}
+/* The stop order simply overlaps a bonus announcement. The card never
+   changes its layout for it, so the picture and headline stay put. */
 .lcd:has(#awardArt[data-confirmed]:not([hidden], [data-primed]))
   :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   bottom: 1.45cqw;

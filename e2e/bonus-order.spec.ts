@@ -167,12 +167,6 @@ for (const [index, [flag, keys, width, height]] of variants.entries()) {
     );
     const plates = await page.locator("#bonusOrder").boundingBox();
     if (!plates) throw Error("Missing order indicators");
-    const title = page.locator("#awardArt[data-confirmed] span");
-    if (await title.isVisible()) {
-      const box = await title.boundingBox();
-      if (!box) throw Error("Missing award title");
-      expect(box.y + box.height).toBeLessThanOrEqual(plates.y + 0.5);
-    }
     await expect
       .poll(() => page.locator(".lcd").evaluate(placement))
       .toEqual([]);
