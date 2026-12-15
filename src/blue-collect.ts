@@ -1,17 +1,20 @@
-// Only the visible total waits for the flying increment. The engine already
-// owns the new total, so no callback can add a second time or delay a stop.
+import { skyIntroSeconds } from "./sample-bank.ts";
+
+// The engine owns the new total even while the screen plays the reveal.
 export const travelMs = 440;
+export const skyIntroMs = skyIntroSeconds * 1000;
 
 type Frame = {
   total?: number;
   gain?: number;
-  phase: "still" | "flight" | "arrival";
+  phase: "still" | "flight" | "arrival" | "intro" | "reveal";
 };
 
 type Flight = {
   total: number;
   timer: ReturnType<typeof setTimeout>;
   onResult?: () => void;
+  gain?: number;
 };
 
 export function blueCounter(paint: (frame: Frame) => void) {
@@ -19,10 +22,14 @@ export function blueCounter(paint: (frame: Frame) => void) {
 
   function finish(land: boolean, audible: boolean) {
     if (!pending) return;
-    const { timer, total, onResult } = pending;
+    const { timer, total, onResult, gain } = pending;
     pending = undefined;
     clearTimeout(timer);
-    paint({ total, phase: land ? "arrival" : "still" });
+    paint({
+      total,
+      gain: land ? gain : undefined,
+      phase: land ? (gain ? "reveal" : "arrival") : "still",
+    });
     if (audible) onResult?.();
   }
 
@@ -50,8 +57,28 @@ export function blueCounter(paint: (frame: Frame) => void) {
     };
   }
 
+  function showSky(total: number, gain: number) {
+    clearTimeout(pending?.timer);
+    paint({ total: total - gain, phase: "intro" });
+    pending = {
+      total,
+      gain,
+      timer: setTimeout(() => finish(true, false), skyIntroMs),
+    };
+  }
+
+  function advanceSky() {
+    if (!pending?.gain) return false;
+    // The next wager uses the settled total. Keep the reveal on its
+    // original clock if the player pulls again during the introduction.
+    paint({ total: pending.total, phase: "intro" });
+    return true;
+  }
+
   return {
     show,
+    showSky,
+    advanceSky,
     settle: () => finish(false, false),
     // The payout lever can beat the last animation to the finish line.
     pay: () => finish(false, true),

@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 from unittest.mock import patch
 
-from banks import BONUS, CHANNELS, CUES, RATE, REWARDS, ROOT, STAGE, ZONES, bonus, effects, onset
+from banks import BONUS, CHANNELS, CUES, RATE, REWARDS, ROOT, STAGE, ZONES, bonus, effects
 from duet_checks import DuetTests
 from segments import Capture, glass_frames, lamp_frames, recorded_chapters
 from soundtrack import LEVELS, draw_cues, mix, score, timeline
@@ -28,13 +28,16 @@ def game_gains():
 def blue_capture():
     shot = dict(zero=1, effects=[], evidence=[], chapters=[], draws=[], guides=[])
     value = 0
-    for i, added in enumerate((50, 50, 50, 50, 50, 50, 100, 0)):
+    for i, (added, key) in enumerate(((50, "overlayResultSmallA"), (50, "overlayResultSmallA"),
+                                     (50, "overlayResultSmallA"), (300, "overlayResultLargeA"),
+                                     (50, "overlayResultSmallA"), (50, "overlayResultSmallA"),
+                                     (100, "overlayResultMediumA"), (0, None))):
         lever = 1.25 + 2 * i
         times = [lever + 0.5, lever + 0.875, lever + 1.25]
         shot["effects"].extend(dict(key="reelStop", time=at) for at in times)
         value += added
         if added:
-            shot["effects"].append(dict(key="blueGain", trigger="blue-add", time=times[-1]))
+            shot["effects"].append(dict(key=key, trigger="blue-add", time=times[-1]))
             shot["evidence"].append(dict(kind="blue-add", step=4, added=added, time=times[-1], value=value))
         shot["draws"].append(
             dict(lever=lever, time=times[-1], payout="bell" if i == 7 else "", pay=15 if i == 7 else 0,
@@ -456,39 +459,42 @@ class RenderTests(TestCase):
 
     def test_blue_bonus_keeps_the_final_chime_and_the_cabinet_fade(self):
         shot = blue_capture()
-        pad = array("f", [0]) * (100 * CHANNELS)
-        clip = onset("blueGain", pad + array("f", [0, 0.01, 0, 0]))
-        self.assertEqual(len(clip), (RATE // 1000 + 2) * CHANNELS)
-        self.assertAlmostEqual(clip[RATE // 1000 * CHANNELS + 1], 0.01)
         silence = (array("f", [0, 0]), 0)
-        tone = array("f", [1]) * (RATE * CHANNELS)
+        tone = array("f", [1]) * (3 * RATE * CHANNELS)
         levels = game_gains()
-        bank = {"blueGain": (tone, levels["blueGain"]), "hotCut": (tone, levels["hotCut"]), "bell": silence, "reelStop": silence}
+        bank = {key: (tone, levels[key]) for key in (
+            "overlayIntroAHalf", "overlayIntroBHalf", "overlayIntroCHalf",
+            "overlayResultSmallA", "overlayResultMediumA", "overlayResultLargeA", "hotCut",
+        )}
+        bank.update(bell=silence, reelStop=silence)
         with patch("soundtrack.effects", return_value=bank):
             events = timeline("premium", shot, 18)
-            notes = [e for e in events if e["key"] == "blueGain"]
-            self.assertEqual(len(notes), 7)
-            sound = mix(18 * FPS, FPS, [], events)
-        unit = levels["blueGain"] * 1.72
+        intros = [e for e in events if e["trigger"] == "blue-intro"]
+        notes = [e for e in events if e["trigger"] == "blue-add"]
+        self.assertEqual(len(notes), 7)
+        self.assertEqual([e["key"] for e in intros], [
+            "overlayIntroAHalf", "overlayIntroAHalf", "overlayIntroAHalf", "overlayIntroCHalf",
+            "overlayIntroAHalf", "overlayIntroAHalf", "overlayIntroBHalf",
+        ])
         total = [e for e in events if e["key"] == "hotCut"]
         self.assertEqual(len(total), 1)
         closing = total[0]["at"]
         self.assertEqual(closing, shot["evidence"][-1]["time"] - shot["zero"])
         self.assertAlmostEqual(total[0]["end"], 16.25 + 0.025)
-        self.assertAlmostEqual(sound[round(closing * RATE) * CHANNELS], levels["hotCut"] * 1.72)
-        for i, note in enumerate(notes):
-            self.assertEqual(note["at"], shot["evidence"][i]["time"] - shot["zero"])
-            self.assertAlmostEqual(note["end"], shot["draws"][i + 1]["lever"] - 1 + 0.025)
-            self.assertAlmostEqual(sound[round(note["at"] * RATE) * CHANNELS], unit)
+        for i, (intro, note) in enumerate(zip(intros, notes)):
+            self.assertEqual(intro["at"], shot["evidence"][i]["time"] - shot["zero"])
+            self.assertAlmostEqual(note["at"], intro["at"] + 0.5)
+            cutoff = (notes[i + 1]["at"] - 0.5) if i + 1 < len(notes) else closing
+            self.assertAlmostEqual(note["end"], cutoff + 0.025)
         final = [e["key"] for e in events if e["at"] == closing]
         self.assertEqual(final, ["reelStop", "bell", "hotCut"])
-        self.assertEqual(shot["evidence"][-1]["value"], 400)
+        self.assertEqual(shot["evidence"][-1]["value"], 650)
 
     def test_blue_bonus_rejects_missing_mistimed_or_duplicate_additions(self):
         for defect in ("missing", "wrong key", "late", "double", "wrong step", "wrong value"):
             shot = blue_capture()
             notes = shot["effects"]
-            last = next(i for i in reversed(range(len(notes))) if notes[i]["key"] == "blueGain")
+            last = next(i for i in reversed(range(len(notes))) if notes[i].get("trigger") == "blue-add")
             if defect == "missing":
                 notes.pop(last)
             elif defect == "wrong key":

@@ -13,7 +13,8 @@ import { checkSong, listen, played as music } from "./music-loop.ts";
 const read = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 const pull = (page: Page) => page.click("#lowerPanel");
-const gain = "blueGain";
+const gain = "overlayResultSmallA";
+const intro = "overlayIntroAHalf";
 const win = "hotCut";
 
 // Build both checkpoints with played games. A reload must resume the most
@@ -64,15 +65,24 @@ async function ready(page: Page) {
 }
 
 async function score(page: Page, ...sounds: string[]) {
-  await expectChimes(page, ...sounds.filter((k) => k !== win));
+  await expectChimes(page, ...sounds.filter((k) => k !== win && k !== gain));
   const accents = (await playLog(page)).filter(
-    ({ key }) => key === gain || key === win,
+    ({ key }) =>
+      key === gain || key === win || key === intro || key === "blueGain",
   );
   expect(accents.map(({ key }) => key)).toEqual(
-    sounds.filter((k) => k === gain || k === win),
+    sounds.flatMap((key) =>
+      key === gain ? [intro, gain] : key === win ? [win] : [],
+    ),
   );
-  for (const item of accents)
+  for (const [index, item] of accents.entries()) {
     expect(item.gain).toBeCloseTo(expectedGain(item.key), 5);
+    if (item.key === gain) {
+      const wait = item.at - accents[index - 1].at;
+      expect(wait).toBeGreaterThan(450);
+      expect(wait).toBeLessThan(550);
+    }
+  }
 }
 
 async function reload(page: Page, value: number) {

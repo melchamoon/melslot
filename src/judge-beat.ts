@@ -28,7 +28,7 @@ export function blueBeat(frame?: JudgeFrame) {
       frame.step === "amount" && frame.stops != null
         ? amount < 100
           ? "light"
-          : amount < 200
+          : amount < 300
             ? "bright"
             : "gold"
         : amount < 25

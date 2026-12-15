@@ -46,8 +46,12 @@ export function blueTotal(s: GameState) {
   return current?.kind === "blue" ? current.value : 0;
 }
 export function blueGainCue(s: GameState, previous: number) {
-  if (s.spin && s.amount && "games" in s.amount) return "";
-  return blueTotal(s) > previous ? "blueGain" : "";
+  const added = blueTotal(s) - previous;
+  if (added <= 0) return "";
+  if (!s.amount || !("games" in s.amount)) return "blueGain";
+  if (s.spin) return "";
+  if (added < 100) return "overlayResultSmallA";
+  return added < 300 ? "overlayResultMediumA" : "overlayResultLargeA";
 }
 
 // Confirm the settled addition against the wager that earned it. The

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blueCounter } from "../src/blue-collect.ts";
+import { blueCounter, skyIntroMs } from "../src/blue-collect.ts";
 
 function monitor() {
   const events: string[] = [];
@@ -9,6 +9,21 @@ function monitor() {
   );
   return { events, counter, decision: () => events.push("sound") };
 }
+
+await test("現行のSKY BONUSは導入後に今回の枚数と新しい合計を同時に表示する", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { events, counter } = monitor();
+  counter.showSky(500, 200);
+  t.mock.timers.tick(skyIntroMs - 1);
+  assert.deepEqual(events, ["intro/300/"]);
+  assert.equal(counter.advanceSky(), true);
+  t.mock.timers.tick(1);
+  assert.deepEqual(events, ["intro/300/", "intro/500/", "reveal/500/200"]);
+  counter.showSky(800, 300);
+  counter.show(800, undefined, false);
+  t.mock.timers.tick(skyIntroMs);
+  assert.deepEqual(events.slice(3), ["intro/500/", "still/800/"]);
+});
 
 await test("青7は加算の表示中は元の合計。到着と同時に合計を更新し最終音だけ1回", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });

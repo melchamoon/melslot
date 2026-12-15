@@ -29,10 +29,15 @@ await test("青7は第三停止だけで上乗せ音を鳴らす", () => {
   for (const end of ["bell", "miss"] as const) {
     let s = judged("blue");
     let total = 0;
-    function input(action: () => boolean, accepted: boolean, gain = 0) {
+    function input(
+      action: () => boolean,
+      accepted: boolean,
+      gain = 0,
+      cue = "",
+    ) {
       const before = blueTotal(s);
       assert.equal(action(), accepted);
-      assert.equal(blueGainCue(s, before), gain ? "blueGain" : "");
+      assert.equal(blueGainCue(s, before), cue);
       total += gain;
       assert.equal(blueTotal(s), total);
       if (!gain) return;
@@ -43,23 +48,24 @@ await test("青7は第三停止だけで上乗せ音を鳴らす", () => {
     }
     input(() => maxBet(s), true);
     input(() => maxBet(s), false);
-    for (const [role, gain] of [
-      ["miss", 50],
-      ["bell", 50],
-      ["common", 50],
-      ["miss", 50],
-      ["miss", 50],
-      ["miss", 50],
-      ["replay", 50],
-      [end, 0],
+    for (const [role, roll, gain, cue] of [
+      ["miss", 0.01, 50, "overlayResultSmallA"],
+      ["bell", 0.01, 50, "overlayResultSmallA"],
+      ["common", 0.01, 50, "overlayResultSmallA"],
+      ["replay", 0.75, 100, "overlayResultMediumA"],
+      ["chance", 0.4, 200, "overlayResultMediumA"],
+      ["strong", 0.9, 300, "overlayResultLargeA"],
+      ["replay", 0.01, 50, "overlayResultSmallA"],
+      [end, 0.01, 0, ""],
     ] as const) {
-      input(() => start(s, role, () => 0.01), true);
+      input(() => start(s, role, () => roll), true);
       input(() => start(s, "miss"), false);
       const order = s.spin?.nav ?? [2, 0, 1];
       for (const i of order) {
         const spin = s.spin;
         assert(spin);
-        input(() => stop(s, i), true, spin.stopped.length === 2 ? gain : 0);
+        const last = spin.stopped.length === 2;
+        input(() => stop(s, i), true, last ? gain : 0, last ? cue : "");
         if (!s.spin && (role === "bell" || role === "common"))
           assert.equal(payoutCue(s, spin), "bell");
         input(() => stop(s, i), false);
@@ -67,7 +73,7 @@ await test("青7は第三停止だけで上乗せ音を鳴らす", () => {
       if (s.amount) assert.equal(s.amount.value, total);
     }
     assert.equal(s.amount, null);
-    assert.deepEqual(s.amountResult, { kind: "blue", value: 350, last: 0 });
+    assert.deepEqual(s.amountResult, { kind: "blue", value: 800, last: 0 });
     input(() => maxBet(s), true);
     const previous = blueTotal(s);
     assert(start(s, "bell", () => 0.9));
@@ -89,6 +95,45 @@ await test("赤7とダブルの払い出し開始では青の加算音を鳴ら�
       assert(stop(s, i));
       assert.equal(blueGainCue(s, 0), "");
     }
+  }
+});
+
+await test("SKY BONUSの音は両方の読込を待ち、遅れても同じ第3停止の0.5秒後に結果を鳴らす", async () => {
+  for (const cancel of [false, true]) {
+    let now = 0;
+    const played: [string, number, number][] = [];
+    const player = cabinetPlayer<{ duration: number; name: string }, null>(
+      async (receive) => {
+        receive("overlayResultLargeA", {
+          level: 0.13,
+          buffer: { duration: 5, name: "result" },
+        });
+        await Promise.resolve();
+        receive("overlayIntroCHalf", {
+          level: 0.13,
+          buffer: { duration: 2, name: "intro" },
+        });
+      },
+      (_, { buffer }, offset, delay) => {
+        played.push([buffer.name, offset, delay]);
+        return () => {};
+      },
+      () => now,
+    );
+    player.playSkyGain("overlayResultLargeA", null);
+    assert.deepEqual(played, []);
+    if (cancel) player.silenceSamples();
+    now = 125;
+    await Promise.resolve();
+    assert.deepEqual(
+      played,
+      cancel
+        ? []
+        : [
+            ["intro", 0.125, 0],
+            ["result", 0, 0.375],
+          ],
+    );
   }
 });
 

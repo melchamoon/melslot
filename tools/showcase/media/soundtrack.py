@@ -30,11 +30,19 @@ LEVELS = {
 }
 
 
+SKY_INTROS = {
+    "overlayResultSmallA": "overlayIntroAHalf",
+    "overlayResultMediumA": "overlayIntroBHalf",
+    "overlayResultLargeA": "overlayIntroCHalf",
+}
+SKY_INTRO_SECONDS = 0.5
+
+
 def blue_additions(segment, recording, cues):
     """Match each SKY BONUS addition and the final decision to a third stop."""
     marks = [e for e in recording.get("evidence", []) if e["kind"] == "blue-add"]
     totals = [e for e in recording.get("evidence", []) if e["kind"] == "blue-total"]
-    notes = [e for e in cues if e.get("trigger") == "blue-add" or e["key"] == "blueGain"]
+    notes = [e for e in cues if e.get("trigger") == "blue-add" or e["key"] in SKY_INTROS]
     if not marks and not notes and not totals and segment != "premium":
         return
     if segment != "premium" or len(marks) != 7 or len(notes) != len(marks):
@@ -48,15 +56,19 @@ def blue_additions(segment, recording, cues):
     for index, (mark, note) in enumerate(zip(marks, notes), first):
         draw = draws[index]
         at = draw["time"]
-        total += mark["added"]
-        if mark["step"] != 4 or mark["value"] != total or mark["added"] not in (50, 100, 200, 300):
+        added = mark["added"]
+        total += added
+        if mark["step"] != 4 or mark["value"] != total or added not in (50, 100, 200, 300):
             raise ValueError(f"{segment}: inconsistent SKY BONUS total at {at}")
-        if (mark["time"] != at or note["time"] != at or note["key"] != "blueGain"
+        key = "overlayResultSmallA" if added < 100 else (
+            "overlayResultMediumA" if added < 300 else "overlayResultLargeA"
+        )
+        if (mark["time"] != at or note["time"] != at or note["key"] != key
                 or note.get("trigger") != "blue-add"):
             raise ValueError(f"{segment}: SKY BONUS sound out of sync at {at}")
-        if sum(e["key"] in ("skillUp", "blueGain") and abs(e["time"] - at) < 0.005 for e in cues) != 1:
+        if sum((e["key"] in SKY_INTROS or e["key"] in ("skillUp", "blueGain"))
+               and abs(e["time"] - at) < 0.005 for e in cues) != 1:
             raise ValueError(f"{segment}: duplicated SKY BONUS sound at {at}")
-        note["cap"] = draws[index + 1]["lever"] - at + 0.025
 
     closing, payout = draws[index + 1:index + 3]
     at = closing["time"]
@@ -65,6 +77,15 @@ def blue_additions(segment, recording, cues):
     if any(e["key"] == "hotCut" and at <= e["time"] <= payout["lever"] for e in cues):
         raise ValueError(f"{segment}: duplicated SKY BONUS total")
     cues.append(dict(key="hotCut", time=at, trigger="blue-total", cap=payout["lever"] - at + 0.025))
+    for i, note in enumerate(notes):
+        at = marks[i]["time"]
+        until = marks[i + 1]["time"] if i + 1 < len(marks) else closing["time"]
+        cues.append(dict(key=SKY_INTROS[note["key"]], time=at, trigger="blue-intro", cap=until - at + 0.025))
+        if until <= at + SKY_INTRO_SECONDS:
+            cues.remove(note)
+        else:
+            note["time"] += SKY_INTRO_SECONDS
+            note["cap"] = until - note["time"] + 0.025
 
 
 def seven_landings(segment, recording, cues):

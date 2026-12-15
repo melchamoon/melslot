@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { travelMs } from "../src/blue-collect.ts";
+import { skyIntroMs, travelMs } from "../src/blue-collect.ts";
 import { tracks } from "../src/tracks.ts";
 import { parts } from "../src/zone-score.ts";
 import { bonusTracks } from "../src/bonus-track.ts";
@@ -27,7 +27,6 @@ declare global {
     demo: Monitor;
   }
 }
-
 // Check actual loop endpoints and the gain sent to the mix, above the
 // fixture's muted destination. A stopped loop no longer owns the scene.
 function observeMix() {
@@ -583,7 +582,7 @@ for (const route of ["scene", "manual", "auto"] as const) {
         "jackpotHit",
       ]);
       await finish(page);
-      await page.clock.runFor(travelMs);
+      await page.clock.runFor(route === "scene" ? skyIntroMs : travelMs);
       await expect(page.locator(".judge-value")).toHaveText(
         route === "scene" ? "50" : "300",
       );
@@ -592,7 +591,9 @@ for (const route of ["scene", "manual", "auto"] as const) {
         "rise",
         "mechanism",
         "jackpotHit",
-        route === "scene" ? "blueGain" : "hotCut",
+        ...(route === "scene"
+          ? ["overlayIntroAHalf", "overlayResultSmallA"]
+          : ["hotCut"]),
       ]);
     },
   );

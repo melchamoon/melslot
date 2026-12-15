@@ -1,6 +1,6 @@
 import { canPlayBlueResult, playBlueResult } from "./audio.ts";
 import { $, element } from "./dom.ts";
-import { blueCounter, travelMs } from "./blue-collect.ts";
+import { blueCounter, skyIntroMs, travelMs } from "./blue-collect.ts";
 import type { GameState } from "./engine/types.ts";
 import { showJudgeArt } from "./judge-art.ts";
 import { judgeFrame, type JudgeFrame } from "./judge-frame.ts";
@@ -8,6 +8,7 @@ import { blueBeat, judgeBeat, judgeLamp } from "./judge-beat.ts";
 import { judgeShots } from "./judge-shots.ts";
 import { prepareMontage } from "./blue-montage.ts";
 import { symbolSource } from "./symbols.ts";
+import { prepareSkyArt, skyArt } from "./sky-art.ts";
 import stage from "./judge-stage.svg?raw";
 import "./styles/gold-letters.css";
 import "./styles/judge.css";
@@ -21,6 +22,7 @@ layer.innerHTML = `
   <div class="judge-sweep" aria-hidden="true"></div>
   <div class="judge-shots" aria-hidden="true" hidden></div>
   <div class="judge-flash" aria-hidden="true"></div>
+  <div class="sky-light" aria-hidden="true"></div>
   <div class="judge-lights" aria-hidden="true"><span></span><span></span><span></span></div>
   <div class="judge-score" role="status" aria-atomic="true">
     <span class="judge-badge"></span>
@@ -35,6 +37,7 @@ layer.innerHTML = `
   </div>`;
 element(".lcd").append(layer);
 const shots = element(".judge-shots", layer);
+const skyLight = element(".sky-light", layer);
 const badge = element(".judge-badge", layer);
 const title = element(".judge-title", layer);
 const cue = element(".judge-cue", layer);
@@ -127,9 +130,14 @@ function numerals(target: HTMLElement, text: string) {
 
 const panel = $("panel");
 addition.style.setProperty("--travel", travelMs + "ms");
+layer.style.setProperty("--sky-intro", skyIntroMs + "ms");
 const counter = blueCounter(({ total, gain, phase }) => {
   const text = total?.toLocaleString("ja-JP") ?? "";
   const flying = phase === "flight";
+  const intro = phase === "intro";
+  const revealed = phase === "reveal";
+  if (intro || revealed) layer.dataset.skyAward = phase;
+  else delete layer.dataset.skyAward;
   medals.hidden = total == null;
   medals.toggleAttribute("data-collecting", flying);
   medals.toggleAttribute("data-credited", phase === "arrival");
@@ -137,7 +145,16 @@ const counter = blueCounter(({ total, gain, phase }) => {
   if (value.textContent !== text) numerals(value, text);
   addition.hidden = !gain;
   numerals(addition, gain ? "＋" + gain : "");
-  score.setAttribute("aria-busy", String(flying));
+  const artwork = revealed && gain ? skyArt(gain) : undefined;
+  addition.toggleAttribute("data-illustrated", !!artwork);
+  if (artwork) addition.append(artwork);
+  const prism = revealed && gain === 300 ? skyArt("prism") : undefined;
+  skyLight.replaceChildren(...(prism ? [prism] : []));
+  score.setAttribute("aria-busy", String(flying || intro));
+  if (layer.hasAttribute("data-sky") && total != null) {
+    const award = revealed ? gain + "枚上乗せ、" : "";
+    medals.setAttribute("aria-label", award + "合計" + total + "枚");
+  }
 });
 
 function drawBlue(
@@ -146,6 +163,20 @@ function drawBlue(
   fresh: boolean,
 ) {
   const beat = blueBeat(frame);
+  const sky =
+    (frame?.step === "amount" && frame.stops != null) ||
+    (frame?.step === "result" && frame.last === 0);
+  layer.toggleAttribute("data-sky", sky);
+  if (
+    frame?.step === "amount" &&
+    sky &&
+    !beat &&
+    local &&
+    !document.hidden &&
+    !panel.open &&
+    counter.advanceSky()
+  )
+    return;
   if (beat) {
     layer.dataset.accent = beat.accent;
     layer.dataset.beat = String(beat.count);
@@ -156,6 +187,7 @@ function drawBlue(
   const total = frame?.value;
   const gain =
     local && !document.hidden && !panel.open ? beat?.amount : undefined;
+  if (sky && total != null && gain) return counter.showSky(total, gain);
   const spoken = gain ? gain + "枚上乗せ、" : "";
   if (total != null)
     medals.setAttribute("aria-label", spoken + "合計" + total + "枚");
@@ -172,8 +204,12 @@ function settleBlue() {
   counter.settle();
   // Restoring a media query must not re-run the previous number's glint.
   medals.removeAttribute("data-credited");
+  delete layer.dataset.skyAward;
 }
-reduced.addEventListener("change", settleBlue);
+reduced.addEventListener("change", () => {
+  if (layer.hasAttribute("data-sky")) layer.removeAttribute("data-motion");
+  else settleBlue();
+});
 document.addEventListener("visibilitychange", settleBlue);
 panel.addEventListener("toggle", () => {
   if (panel.open) settleBlue();
@@ -204,7 +240,13 @@ export function showJudge(s: GameState, turning: boolean) {
   }
   if (!fresh) {
     layer.removeAttribute("data-motion");
-    settleBlue();
+    if (
+      !layer.hasAttribute("data-sky") ||
+      !local ||
+      document.hidden ||
+      panel.open
+    )
+      settleBlue();
   }
   if (local && key === previous) return !!frame;
   layer.toggleAttribute("data-motion", !!frame && fresh);
@@ -212,6 +254,7 @@ export function showJudge(s: GameState, turning: boolean) {
   layer.hidden = !frame;
   judgeShots(shots, frame);
   showJudgeArt(layer, frame);
+  if (frame?.kind === "blue") prepareSkyArt();
   drawBlue(frame, local, fresh);
   const order = s.spin?.stopped ?? [];
   const lamp = judgeLamp(frame, order, local ? previousOrder : []);

@@ -1,15 +1,18 @@
 import type { LeverAccent } from "./reveal-timing.ts";
-import { cutSounds, type Cue } from "./sample-bank.ts";
+import { cutSounds, type Cue, type SkyGainCue } from "./sample-bank.ts";
 import {
   playCue,
   playPreview,
+  playSkyGain,
   fadeSamples,
   silenceSamples,
   stopSample,
+  stopSkyGain,
 } from "./samples.ts";
-export { stopSample };
+export { stopSample, stopSkyGain };
 import { startAwardSound } from "./guide-sound.ts";
 import { isBonus } from "./engine/rules.ts";
+import { blueGainCue } from "./engine/signal.ts";
 import { connectOutput, calibration } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
 import { songTracks, tracks } from "./tracks.ts";
@@ -147,6 +150,13 @@ export function playAccent(key: LeverAccent, game: GameState) {
 type Effect = Exclude<Cue, "result" | "stEntry" | "jackpot">;
 export function playSample(key: Effect | "seven") {
   if (!concert && effectsOn()) playCue(key, fx);
+}
+export function playBlueGain(game: GameState, previous: number) {
+  if (game.amountResult?.last === 0) stopSkyGain();
+  const key: SkyGainCue | "blueGain" | "" = blueGainCue(game, previous);
+  if (!key || concert || !effectsOn()) return;
+  if (key === "blueGain") playCue(key, fx);
+  else playSkyGain(key, fx);
 }
 // A return to the upper live lands on the rainbow reverse like a bonus.
 // It borrows the notice recording without opening the bonus fanfare.

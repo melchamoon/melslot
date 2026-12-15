@@ -14,7 +14,7 @@ import { showSuspense } from "./suspense.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { cabinetReadout } from "./cabinet-readout.ts";
 import { storyCue } from "./st-story.ts";
-import { blueGainCue, blueTotal, finalLeverCue } from "./engine/signal.ts";
+import { blueTotal, finalLeverCue } from "./engine/signal.ts";
 import { playSettledCues } from "./settled-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
@@ -54,6 +54,7 @@ import {
   levels,
   playAccent,
   playJackpotReveal,
+  playBlueGain,
   playSample,
   stopSample,
   lever,
@@ -332,7 +333,9 @@ function play() {
   delete s.reply;
   delete s.scene;
   clearSceneChange();
-  stopCabinetSamples(s.mode === "legend" ? "drive" : undefined);
+  stopCabinetSamples(
+    s.mode === "legend" ? "drive" : s.amount ? "sky" : undefined,
+  );
   strikeLever();
   if (!auto) feedback(s, "lever");
   // The lever has already drawn (and paid for) exactly one game.
@@ -372,8 +375,7 @@ function play() {
   afterReveal = undefined;
   if (accent && !heldAccent) playAccent(accent, s);
   else lever();
-  const gain = blueGainCue(s, priorBlue);
-  if (gain) playSample(gain);
+  playBlueGain(s, priorBlue);
   // A reversal defers the first rise to the actual story opening.
   if (chance && align) reveal.start(from, "chance", onset);
   if (!reveal.active) playStoryAccent();
@@ -476,8 +478,7 @@ function halt(i: number) {
   // The closing hit shares the new result bus with its jingle. LIVE JUDGE
   // stops strike with the session accent instead of the reel stop.
   if (!s.bonusResult) playSample(judging ? "session" : "reelStop");
-  const gain = blueGainCue(s, priorBlue);
-  if (gain) playSample(gain);
+  playBlueGain(s, priorBlue);
   let change: ReturnType<typeof captureSceneChange>;
   if (!s.spin) {
     showMedals(s, true);

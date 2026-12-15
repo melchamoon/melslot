@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
+import { skyIntroMs } from "../src/blue-collect.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -228,7 +229,6 @@ async function positions(page: Page) {
     };
   });
 }
-const travel = 440;
 const saved = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 const stageTotal = (page: Page, n: number) =>
@@ -253,40 +253,6 @@ async function noTable(page: Page) {
   await expect(page.locator("#judgeView table")).toHaveCount(0);
 }
 
-async function flight(page: Page) {
-  const path = await page.locator(".judge-add > span").evaluate((el) => {
-    const motion = el
-      .getAnimations()
-      .find(
-        (a) => a instanceof CSSAnimation && a.animationName === "blue-collect",
-      );
-    if (!motion) throw Error("上乗せの数字に移動がありません");
-    const dst = document.querySelector(".judge-value")!.getBoundingClientRect();
-    function frame(ms: number) {
-      motion!.currentTime = ms;
-      const r = el.getBoundingClientRect();
-      return {
-        opacity: Number(getComputedStyle(el).opacity),
-        distance: Math.hypot(
-          r.left + r.width / 2 - dst.left - dst.width / 2,
-          r.top + r.height / 2 - dst.top - dst.height / 2,
-        ),
-        width: r.width,
-      };
-    }
-    return {
-      duration: motion.effect!.getTiming().duration,
-      hold: frame(180),
-      approach: frame(400),
-    };
-  });
-  expect(path.duration).toBe(travel);
-  expect(path.hold.opacity).toBeGreaterThan(0.9);
-  expect(path.hold.width).toBeGreaterThan(0);
-  expect(path.approach.distance).toBeLessThan(path.hold.distance * 0.5);
-  expect(path.approach.width).toBeLessThan(path.hold.width);
-}
-
 async function collected(page: Page, value: number) {
   await stageTotal(page, value);
   await expect(page.locator(".judge-add")).toBeHidden();
@@ -294,29 +260,49 @@ async function collected(page: Page, value: number) {
   await expect(page.locator(".judge-medals[data-collecting]")).toHaveCount(0);
 }
 
-test("青7は第3停止で上乗せが飛び込み、合計が更新される", async ({ page }) => {
+test("青7の第3停止は0.5秒の導入後に中央の上乗せと新しい合計を表示する", async ({
+  page,
+}) => {
   await animated(page, blueSeven());
+  await page.waitForLoadState("networkidle");
   await advance(page);
+  const stage = page.locator(view);
+  const gain = stage.locator(".judge-add");
   for (const key of ["2", "1"]) {
     await page.keyboard.press(key);
     await stageTotal(page, 0);
-    await expect(page.locator(".judge-add")).toBeHidden();
+    await expect(gain).toBeHidden();
   }
   await page.keyboard.press("3");
   await noTable(page);
-  await expect(page.locator(".judge-medals[data-collecting]")).toBeVisible();
-  await expect(page.locator(".judge-add > span")).toHaveText("＋50");
+  await expect(stage).toHaveAttribute("data-sky-award", "intro");
   await stageTotal(page, 0);
   expect((await saved(page)).amount).toMatchObject({ value: 50, games: 1 });
-  await flight(page);
-  await page.clock.runFor(travel - 1);
+  await page.clock.runFor(skyIntroMs - 1);
+  await expect(gain).toBeHidden();
   await stageTotal(page, 0);
   await page.clock.runFor(1);
-  await collected(page, 50);
-  await expect(page.locator(".judge-value > span")).toHaveCSS(
-    "animation-name",
-    "blue-credit",
+  await expect(stage).toHaveAttribute("data-sky-award", "reveal");
+  await expect(gain).toHaveText("＋50");
+  await expect(gain.locator("img")).toHaveAttribute(
+    "src",
+    /sky-plus-50\.webp$/,
   );
+  await stageTotal(page, 50);
+  await expect(gain).toHaveCSS("animation-name", "sky-impact");
+  const bounds = (await stage.boundingBox())!;
+  const number = (await gain.boundingBox())!;
+  expect(
+    Math.abs(number.x + number.width / 2 - bounds.x - bounds.width / 2),
+  ).toBeLessThan(2);
+  expect(
+    Math.abs(number.y + number.height / 2 - bounds.y - bounds.height / 2),
+  ).toBeLessThan(2);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(gain).toBeVisible();
+  await expect(gain).toHaveCSS("animation-name", "none");
+  await page.reload();
+  await collected(page, 50);
 });
 
 test("青7は演出中も次のゲームを受け付け、7G目のハズレで枚数が確定する", async ({

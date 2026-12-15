@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { skyIntroMs } from "../src/blue-collect.ts";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { forceDetails, forceNext } from "./debug.ts";
@@ -200,6 +201,7 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     const saved = await read(page);
     const value = saved.amount!.value;
     expect(outcome === "cross" ? [300] : [350, 400]).toContain(value);
+    await page.clock.runFor(skyIntroMs);
     await amount(page, value);
     await expect(gain).toHaveText("＋" + (value - base));
     await forceNext(page, "miss");

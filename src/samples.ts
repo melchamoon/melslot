@@ -1,5 +1,17 @@
-import { prepareBank, stageCues } from "./sample-bank.ts";
-import type { Bank, Cue, Receiver, Sample } from "./sample-bank.ts";
+import {
+  cues,
+  prepareBank,
+  skyIntroSeconds,
+  skyIntros,
+  stageCues,
+} from "./sample-bank.ts";
+import type { Bank, Cue, Receiver, Sample, SkyGainCue } from "./sample-bank.ts";
+
+const skyGainCues = cues.filter(
+  (key) =>
+    Object.hasOwn(skyIntros, key) ||
+    Object.values(skyIntros).some((intro) => intro === key),
+);
 
 type Voice = { key: Cue | symbol; stop: (fade: number) => void };
 type Request<Output> = {
@@ -7,6 +19,7 @@ type Request<Output> = {
   output: Output;
   time: number;
   preview?: symbol;
+  intro?: Cue;
 };
 type Start<Buffer, Output> = (
   bus: Output,
@@ -52,7 +65,7 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     }
   }
   function sound(
-    { key, output, preview }: Request<Output>,
+    { key, output, preview, intro }: Request<Output>,
     sample: Sample<Buffer> | undefined,
     late = 0,
     delay = 0,
@@ -61,7 +74,7 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     // Start long accents on the opening lever's clock, even on a cold decode.
     const long = key === "jackpot" || key === "stEntry" || key === "sirenHigh";
     if (long ? late >= sample.buffer.duration : late > 0.25) return;
-    const offset = (sample.offset ?? 0) + (long ? late : 0);
+    const offset = (sample.offset ?? 0) + (long || key === intro ? late : 0);
     const stop = start(output, sample, offset, delay, () => {
       active.delete(voice);
       fading.delete(voice);
@@ -73,6 +86,26 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
       if (hits.length >= 3) fade(hits[0], 0.025);
     }
     active.add(voice);
+  }
+  function ready(req: Request<Output>) {
+    return samples.has(req.key) && (!req.intro || samples.has(req.intro));
+  }
+  function playRequest(req: Request<Output>, late = 0, delay = 0) {
+    if (!ready(req)) return;
+    if (req.intro) {
+      // Schedule both attacks on the same audio clock. If either take is
+      // still decoding, neither starts; the result can never lead its intro.
+      sound({ ...req, key: req.intro }, samples.get(req.intro), late);
+      delay = skyIntroSeconds - late;
+    }
+    sound(req, samples.get(req.key), late, delay);
+  }
+  function stopSkyGain() {
+    for (const key of skyGainCues) stopSample(key);
+  }
+  function playSkyGain(key: SkyGainCue, output: Output) {
+    stopSkyGain();
+    queue({ key, output, time: clock(), intro: skyIntros[key] });
   }
   // An audition shares a buffer, never the release handle. Stopping an
   // old trial cannot silence a new movie or a live play of the same cue.
@@ -103,7 +136,7 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
   }
   function queue(req: Request<Output>) {
     const { key } = req;
-    if (!warming || samples.has(key)) return sound(req, samples.get(key));
+    if (!warming || ready(req)) return playRequest(req);
     // Separate the attacks of buttons pressed during initial decoding.
     // Once warm, each tap above starts immediately in its own callback.
     if (!req.preview && (key === "reelStop" || key === "blueGain")) {
@@ -118,11 +151,11 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     let hits = 0;
     const gap = key === "reelStop" ? 0.033 : key === "blueGain" ? 0.018 : 0;
     for (const req of pending) {
-      if (req.key !== key) continue;
+      if ((req.key !== key && req.intro !== key) || !ready(req)) continue;
       pending.delete(req);
       const late = (clock() - req.time) / 1000;
       const delay = !req.preview && gap && late <= 0.25 ? gap * hits++ : 0;
-      sound(req, sample, late, delay);
+      playRequest(req, late, delay);
     }
   }
   function finish() {
@@ -130,7 +163,15 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     pending.clear();
   }
   void load(receive).then(finish, finish);
-  return { playCue, playPreview, stopSample, fadeSamples, silenceSamples };
+  return {
+    playCue,
+    playPreview,
+    playSkyGain,
+    stopSample,
+    stopSkyGain,
+    fadeSamples,
+    silenceSamples,
+  };
 }
 
 const trigger: Start<AudioBuffer, GainNode> = (
@@ -170,5 +211,12 @@ const trigger: Start<AudioBuffer, GainNode> = (
 
 const load =
   typeof document === "undefined" ? () => Promise.resolve() : prepareBank;
-export const { playCue, playPreview, stopSample, fadeSamples, silenceSamples } =
-  cabinetPlayer(load, trigger);
+export const {
+  playCue,
+  playPreview,
+  playSkyGain,
+  stopSample,
+  stopSkyGain,
+  fadeSamples,
+  silenceSamples,
+} = cabinetPlayer(load, trigger);
