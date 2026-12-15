@@ -6,9 +6,10 @@
   flex: none;
 }
 .meter #pay {
-  /* Two 0.04em spaces plus 0.02em for glyph rounding at small sizes. */
+  /* Reserve both digits and their spacing, with the padding outside. */
+  box-sizing: content-box;
   flex: none;
-  inline-size: calc(2ch + 0.1em);
+  inline-size: calc(2ch + 0.14em);
   text-align: right;
   color: #ffb575;
   text-shadow:

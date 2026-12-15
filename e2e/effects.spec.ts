@@ -62,7 +62,17 @@ test("楽屋で右下がりベルの払出と停止位置を復元", async ({ pa
   await page.reload();
   await expect(page.locator("#stage")).toHaveText("楽屋");
   await expect(page.locator(".hit-lit")).toHaveCount(3);
-  await expect(page.locator("#pay")).toHaveText("15");
+  const payout = page.locator("#pay");
+  await expect(payout).toHaveText("15");
+  const insets = await payout.evaluate(async (element) => {
+    await document.fonts.ready;
+    const frame = element.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const text = range.getBoundingClientRect();
+    return [text.left - frame.left, frame.right - text.right];
+  });
+  expect(Math.min(...insets)).toBeGreaterThan(0);
   for (let i = 0; i < 3; i++)
     await expect(
       page.locator(".reel").nth(i).locator("img").nth(i),
