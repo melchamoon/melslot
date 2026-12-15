@@ -180,7 +180,7 @@ export function settle(s: GameState, spin: Spin) {
   s.coins += s.pay;
   s.totalOut += s.pay;
   s.replay = role === "replay";
-  s.message = mistake ? "押し順ミス" : "";
+  s.message = mistake && !s.amount && !s.amountResult ? "押し順ミス" : "";
   s.common = !!spin.common;
   if (s.mode === "normal" || s.mode === "cz") s.since++;
   else {

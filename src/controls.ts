@@ -54,6 +54,8 @@ function paintStopLights(
   if (!previous && !retiring.size) return;
   if (
     blocked ||
+    s.amount ||
+    s.amountResult ||
     s.bonusResult ||
     s.resultNotice ||
     s.verdict ||
@@ -80,7 +82,8 @@ export function paintStops(
   blocked: boolean,
 ) {
   const spin = blocked ? null : s.spin;
-  const next = spin?.nav ? nextReel(spin) : undefined;
+  const nav = s.amount ? null : spin?.nav;
+  const next = nav && spin ? nextReel(spin) : undefined;
   const order = $("bonusOrder");
   const digits = order.querySelectorAll("span");
   // All inputs go through stop(). Its third press is still on the old
@@ -96,8 +99,8 @@ export function paintStops(
     matchMedia("(prefers-reduced-motion: reduce)").matches;
   paintStopLights(s, blocked, digits, previous?.nav ? previous : null);
   order.hidden = next === undefined;
-  if (!order.hidden && spin?.nav) {
-    const remaining = spin.nav.filter((i) => !spin.stopped.includes(i));
+  if (!order.hidden && spin && nav) {
+    const remaining = nav.filter((i) => !spin.stopped.includes(i));
     order.setAttribute(
       "aria-label",
       "停止順 " + remaining.map((i) => ["左", "中", "右"][i]).join("、"),
@@ -117,8 +120,7 @@ export function paintStops(
     const action = ["左", "中", "右"][i] + "リール停止";
     if (button.getAttribute("aria-label") !== action)
       button.setAttribute("aria-label", action);
-    const number =
-      !button.disabled && spin?.nav ? String(spin.nav.indexOf(i) + 1) : "";
+    const number = !button.disabled && nav ? String(nav.indexOf(i) + 1) : "";
     if (number) button.dataset.nav = number;
     else delete button.dataset.nav;
     button.classList.toggle("next", next === i);

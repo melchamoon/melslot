@@ -199,10 +199,11 @@ export function start(
   let role =
     force && isRole(force)
       ? force
-      : drawRole(blueTurn ? "rush" : s.mode, rng());
+      : drawRole(blueTurn ? "normal" : s.mode, rng());
   let event: Outcome, rush: RushDraw | null | undefined;
   if (deciding) {
     if (force === "common") role = "bell";
+    else if (blueTurn && force && orderBell) role = "miss";
     event = "";
   } else if (force === "common" && s.mode === "rush") {
     // A forced common bell still advances an in-progress ST story.
@@ -244,12 +245,13 @@ export function start(
   const common =
     force === "common" ||
     (blueTurn && !force && role === "bell" && commonBell(s, rng));
+  // SKY BONUSの通常ベルは、ナビを出さない左中右の入賞形を使う。
   const nav =
     verdict?.kind !== "opening" &&
     ((debugBuild && orderBell) || s.mode === "bonus" || s.mode === "legend") &&
     role === "bell" &&
     !common
-      ? orders[Math.floor(rng() * 6)]
+      ? orders[blueTurn ? 0 : Math.floor(rng() * 6)]
       : null;
   const track =
     event === "at" || event === "pass" || event === "top"

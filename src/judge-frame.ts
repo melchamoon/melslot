@@ -1,4 +1,5 @@
 import type { GameState, JudgeKind } from "./engine/types.ts";
+import { blueGuarantee } from "./engine/bonus-amount.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 
 export interface JudgeFrame {
@@ -10,6 +11,7 @@ export interface JudgeFrame {
   value?: number;
   hits?: number[];
   last?: number;
+  remaining?: number;
 }
 
 // Only return the public part of the draw. Restoring the game or tapping
@@ -67,6 +69,7 @@ export function judgeFrame(
       ...basic,
       cue: "",
       stops: s.spin?.stopped.length ?? 3,
+      remaining: Math.max(0, blueGuarantee - amount.games),
       hits: !s.spin && amount.gain ? [amount.gain] : [],
     };
   }

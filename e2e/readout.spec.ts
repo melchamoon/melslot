@@ -269,12 +269,13 @@ test("Wの払い出しでは満タン表示をナビに重ねず、青7の上乗
     await load(page, s);
     const lcd = page.locator(".lcd");
     const nav = lcd.locator("#bonusOrder");
-    await expect(nav).toBeVisible();
     // LIVE JUDGE, including the blue amount round, hides the live points.
     if (kind === "blue") {
       await expect(lcd.locator("#points")).toBeHidden();
+      await expect(nav).toBeHidden();
       continue;
     }
+    await expect(nav).toBeVisible();
     await expectPointLabel(lcd.locator("#points"), 1000);
     for (const width of [320, 390, 430, 1440]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 920 });

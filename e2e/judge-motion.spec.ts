@@ -31,6 +31,7 @@ function blueSeven() {
 function blueSpin() {
   const s = blueSeven();
   expect(start(s, "bell", rng)).toBe(true);
+  s.spin!.nav = [2, 1, 0];
   s.amount = {
     kind: "blue",
     hits: [5, 10, 25, 50],
@@ -268,12 +269,18 @@ test("青7の第3停止は0.5秒の導入後に中央の上乗せと新しい合
   await advance(page);
   const stage = page.locator(view);
   const gain = stage.locator(".judge-add");
+  const remaining = stage.locator(".sky-remaining");
+  await expect(remaining).toHaveText("保証残り 6G");
+  await expect(remaining).toBeInViewport({ ratio: 1 });
+  await expect(stage.locator(".judge-rig")).toBeHidden();
   for (const key of ["2", "1"]) {
     await page.keyboard.press(key);
     await stageTotal(page, 0);
     await expect(gain).toBeHidden();
+    await expect(remaining).toHaveText("保証残り 6G");
   }
   await page.keyboard.press("3");
+  await expect(remaining).toHaveText("保証残り 5G");
   await noTable(page);
   await expect(stage).toHaveAttribute("data-sky-award", "intro");
   await stageTotal(page, 0);
@@ -358,7 +365,7 @@ test("旧保存の青7は吸収中の再読込とメニューで新合計を保�
   await expect(stage).toHaveAttribute("data-beat", "1");
   await collected(page, 305);
   await expect(stage.locator(".judge-medals em")).toHaveText("合計");
-  await expect(page.locator("#bonusOrder")).toBeVisible();
+  await expect(page.locator("#bonusOrder")).toBeHidden();
   const layout = { readable: true, inside: true, above: true, apart: true };
   for (const [index, [n, total, accent]] of (
     [
@@ -422,7 +429,7 @@ for (const mode of ["reduce"] as const) {
       const s = blueSpin();
       await page.route("**/assets/cut-solo.jpg", (route) => route.abort());
       await load(page, s);
-      await expect(page.locator(".judge-rig")).toBeVisible();
+      await expect(page.locator(".judge-rig")).toBeHidden();
       await expect(page.locator(".cut-solo")).toHaveCount(0);
       for (const [index, key] of s.spin!.nav!.entries()) {
         await page.keyboard.press(String(key + 1));

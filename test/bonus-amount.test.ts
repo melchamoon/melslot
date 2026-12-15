@@ -70,6 +70,25 @@ await test("SKY BONUSは6G目まで大量に獲得しても継続し、7G目以�
   assert.equal(s.left, total);
 });
 
+await test("SKY BONUSのベルは共通と左中右のみで、別の押し順ベルは抽選しない", () => {
+  for (const [flag, role, nav, order, pay] of [
+    ["common", "bell", null, [2, 0, 1], 15],
+    ["bell", "bell", [0, 1, 2], [0, 1, 2], 15],
+    ["bell", "bell", [0, 1, 2], [2, 0, 1], 0],
+    ["orderBell", "miss", null, [2, 0, 1], 0],
+  ] as const) {
+    const s = game();
+    assert(start(s, flag, () => 0.98));
+    assert.equal(s.spin?.role, role);
+    assert.deepEqual(s.spin?.nav, nav);
+    assert.equal(!!s.spin?.common, flag === "common");
+    for (const reel of order) assert(stop(s, reel));
+    assert.equal(s.pay, pay);
+    assert.equal(s.amount?.value, 50);
+    assert.equal(s.message, "");
+  }
+});
+
 await test("SKY BONUSの平均目標枚数は385枚付近になる", () => {
   const t = triggerRates;
   const rare = t.cherry + t.melon + t.chance;

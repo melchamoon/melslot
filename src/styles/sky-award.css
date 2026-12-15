@@ -2,6 +2,10 @@
   display: none;
 }
 
+#judgeView[data-kind="blue"] .judge-rig {
+  display: none;
+}
+
 #judgeView[data-sky] {
   --sky-ink: #061b39;
   --kick: 0;
@@ -33,6 +37,23 @@
     left: 3cqw;
     font-size: 5cqw;
     z-index: 2;
+  }
+
+  & .sky-remaining:not([hidden]) {
+    top: 8.5cqw;
+    left: 3.85cqw;
+    translate: none;
+    z-index: 2;
+    padding: 0.3cqw 1.1cqw;
+    background: #061b39de;
+    color: #d9faff;
+    font: 700 3.3cqw/1.15 var(--font-caption);
+
+    & strong {
+      color: #fff;
+      font-size: 4.25cqw;
+      font-variant-numeric: tabular-nums;
+    }
   }
 
   & .judge-medals {
