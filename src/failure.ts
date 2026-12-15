@@ -1,4 +1,3 @@
-import { enteringStory } from "./engine/hold-story.ts";
 import { stories } from "./st-story.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import { element } from "./dom.ts";
@@ -16,22 +15,6 @@ const captions = {
 } as const;
 let visible: { verdict: Verdict; layer: HTMLElement; key: string } | undefined;
 
-// The trigger spin of a second ST challenge can also be the result of
-// the previous one. The new gold seal must not replace the old illustration.
-function showNextV(s: GameState, layer: HTMLElement) {
-  if (
-    !layer.dataset.story ||
-    !s.hold?.guaranteed ||
-    enteringStory(s) !== "unison"
-  )
-    return;
-  if (layer.querySelector(".next-v")) return;
-  const seal = document.createElement("div");
-  seal.className = "next-v";
-  seal.innerHTML = "次回 <em>V</em>確定";
-  layer.append(seal);
-}
-
 // Hold a single card (including its own script) through all three stops.
 // A refresh with a partly played game restores the same settled loss.
 // The story's last game runs behind its failure card. Its third stop
@@ -47,10 +30,7 @@ export function showFailure(s: GameState, fresh = false, held = false) {
     run?.end === s.games - Number(!s.spin);
   const pending = !!s.rematch && !!s.spin;
   const key = flip ? "flip" : pending ? "pending" : afterLive ? "end" : "next";
-  if (visible && visible.verdict === verdict && visible.key === key) {
-    showNextV(s, visible.layer);
-    return;
-  }
+  if (visible && visible.verdict === verdict && visible.key === key) return;
   // Only the overturn replays the entrance on the same card.
   const turned = !!visible && visible.verdict === verdict;
   visible?.layer.remove();
@@ -103,7 +83,6 @@ export function showFailure(s: GameState, fresh = false, held = false) {
   echo.className = "last-echo";
   echo.setAttribute("aria-hidden", "true");
   layer.append(echo);
-  showNextV(s, layer);
   screen.append(layer);
   visible = { verdict, layer, key };
 }

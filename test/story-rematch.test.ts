@@ -119,3 +119,25 @@ await test("デバッグの失敗 → 確定は失敗画面のゲームの役に
   finish(s);
   assert(overturned(s));
 });
+
+await test("rematch を持たない変更前のセーブは物語の途中でも読み込める", () => {
+  const s = initial();
+  s.mode = "rush";
+  s.phase = "st";
+  s.left = 10;
+  s.hold = {
+    story: "count",
+    part: 0,
+    left: 2,
+    total: 2,
+    peak: 1,
+  } as GameState["hold"];
+  const { rematch, ...old } = s;
+  assert.equal(rematch, null);
+  const data = { ...snapshot(s), s: old };
+  const text = JSON.stringify({ format: "melslot", version: 2, data });
+  const t = readTransfer(text).s;
+  assert.equal(t.rematch, null);
+  assert.equal(t.mode, "rush");
+  assert.equal(t.left, 10);
+});

@@ -151,40 +151,6 @@
   background: radial-gradient(ellipse 48% 23%, var(--tone), transparent);
   opacity: 0.46;
 }
-.failure-card .next-v {
-  font-family: var(--font-caption);
-  position: absolute;
-  right: 2.15cqw;
-  top: 2.15cqw;
-  padding: 0.28cqw 2.5cqw 0.28cqw 3.1cqw;
-  line-height: 6.1cqw;
-  border-block: 0.35cqw solid #fff5c2;
-  font-size: 3.85cqw;
-  font-weight: 900;
-  white-space: nowrap;
-  color: #571813;
-  text-shadow: 0 0.15cqw #fff3bb;
-  background: linear-gradient(
-    120deg,
-    #ffb039,
-    #fffbc3 37%,
-    #ffce49 77%,
-    #ff9b2d
-  );
-  box-shadow:
-    0 0 0.24cqw #9a3913,
-    0 0 1.1cqw #f69f3e99;
-  transform: skewX(-8deg);
-}
-.failure-card .next-v em {
-  display: inline-block;
-  vertical-align: -0.45cqw;
-  margin-inline: 0.3cqw 0.64cqw;
-  font: italic 1000 6.35cqw/1 var(--font-sign);
-  color: #b52e15;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 0.48cqw #fff1ab;
-}
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm]) .failure-card:not([data-restored]) {
     &::before {

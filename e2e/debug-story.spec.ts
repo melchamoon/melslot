@@ -233,3 +233,31 @@ test("本番には最終色の選択欄を出さず、ローカルの未使用�
   await stop(page);
   expect((await read(page)).s.hold).toBeNull();
 });
+
+test("「失敗 → 失敗画面で確定」は役を指定せず第3停止で成功に差し替わる", async ({
+  page,
+}) => {
+  await prepare(page);
+  await forceDetails(page, "hold", {
+    phase: "st",
+    hold: "overturn",
+    story: "answer",
+    holdTotal: "2",
+    holdLeft: "1",
+  });
+  for (let i = 0; i < 2; i++) {
+    await page.click("#lowerPanel");
+    await stop(page, "213");
+  }
+  await page.click("#lowerPanel");
+  const card = page.locator("#failure");
+  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
+  await stop(page, "12");
+  await expect(card).not.toHaveAttribute("data-overturned");
+  expect((await read(page)).s.rematch).toMatchObject({ overturn: true });
+  await stop(page, "3");
+  await expect(card).toHaveAttribute("data-overturned");
+  await expect(card.locator("b")).toHaveText("チャレンジ成功");
+  await expect(card.locator("strong")).toHaveText("ソロがつながった！");
+  expect((await read(page)).s.judge?.step).toBe("win");
+});

@@ -567,39 +567,12 @@ test("ST失敗画面の1Gで強セッション目なら第3停止で成功に差
   await expect(card).toHaveAttribute("data-overturned");
   await expect(card.locator("b")).toHaveText("チャレンジ成功");
   await expect(card.locator("small")).toHaveText("ボーナス確定！");
-  await expect(card.locator(".next-v")).toHaveCount(0);
   const [role, medal] = await sounds(page, "session", "rise");
   expect(medal.when).toBe(role.when);
   await page.reload();
   await ready(page);
   await expect(card).toHaveAttribute("data-overturned");
   await sounds(page);
-});
-
-test("デバッグの「失敗 → 失敗画面で確定」は役を指定せず第3停止で成功に差し替わる", async ({
-  page,
-}) => {
-  await prepare(page, "", "off");
-  await forceDetails(page, "hold", {
-    phase: "st",
-    hold: "overturn",
-    story: "answer",
-    holdTotal: "2",
-    holdLeft: "1",
-  });
-  for (let i = 0; i < 2; i++) {
-    await pull(page);
-    await finish(page);
-  }
-  await pull(page);
-  const card = page.locator("#failure");
-  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
-  for (const key of "12") await page.keyboard.press(key);
-  await sounds(page);
-  await page.keyboard.press("3");
-  await expect(card).toHaveAttribute("data-overturned");
-  await expect(card.locator("strong")).toHaveText("ソロがつながった！");
-  await sounds(page, "rise");
 });
 
 for (const muted of [false, true]) {

@@ -162,7 +162,7 @@ for (const [phase, role, part, draw, level] of [
       await pull(page);
       await expect(page.locator("#failure")).toContainText("チャレンジ失敗");
       await expect(
-        page.locator(".frame[data-reveal],.light-guide,.next-v"),
+        page.locator(".frame[data-reveal],.light-guide"),
       ).toHaveCount(0);
       await halt(page);
       expect((await read(page)).left).toBe(initialLeft - 1);
