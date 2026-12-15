@@ -12,6 +12,20 @@ npm run e2e -- e2e/award-view.spec.ts e2e/drive-sound.spec.ts --project=chrome
 `npm run e2e` は[実行ロック](/tools/e2e-lock.ts)を取ってから Playwright を起動します。ロックは worktree が共有する git ディレクトリにあり、
 他の作業場所のブラウザテストが終わるまで待ってから始めます。持ち主のプロセスが終わったロックは自動で取り直します。
 
+## 非公開音源の準備
+
+アクセス権がある場合は、ゲーム本体と同じ親ディレクトリに `melslot-private-assets` を clone します。
+本体の各 worktree で、初回と `private-assets.sha` の変更時に次のコマンドを実行します。
+
+```sh
+git -C ~/dev/melslot-private-assets fetch origin
+python3 tools/private-assets.py ~/dev/melslot-private-assets
+```
+
+上記の保存先は例です。隣に clone した場合は Python の引数を省略できます。
+指定したコミットの音源だけを復元します。手元の内容が異なる場合は上書きせず停止するので、変更を退避してから再実行してください。
+素材の更新時は非公開側に先に push し、本体で `private-assets.sha` を更新します。
+
 ## 開発中に変更に関係する試験を実行する
 
 `npm run e2e:quick` は、ロック取得後に差分を読み、関係する試験を Chrome でまとめて実行します。

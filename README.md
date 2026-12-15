@@ -5,9 +5,11 @@
 
 ![左から初回500枚、髪に挟んだスティックを見つけた二人、課題曲「彗星ユニゾン」と2段の目盛り](/docs/cabinet.jpg)
 
-Node.js 24 で次のコマンドを実行し、[ローカル版](http://127.0.0.1:5173/)を開きます。
+起動には Node.js 24、Python 3 と非公開の音源が必要です。音源はこのリポジトリに含まれません。
+アクセス権がある場合は、隣に `melslot-private-assets` を clone してから次のコマンドを実行し、[ローカル版](http://127.0.0.1:5173/)を開きます。
 
 ```sh
+python3 tools/private-assets.py
 npm ci
 npm run dev
 ```

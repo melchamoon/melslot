@@ -11,6 +11,12 @@
   - Chrome の全件は1本で約15分かかり、待ち時間も加わるため、コマンドの timeout は60分を目安に長く指定する。
 - 挙動を変えたコミットを push する前に `npm run e2e -- --project=chrome` で Chrome の全件を通す。関係しそうな試験だけを選んで流すと、波及先の失敗を見逃す。
 
+## 音声素材
+
+- BGM・効果音・ボイスと音源パックは非公開の `melchamoon/melslot-private-assets` に分ける。原本はローカルだけに置く。
+- 本体には音源や音源入り配布物をコミットしない。CI のログ、キャッシュ、成果物にも残さない。
+- [非公開音源の準備](/docs/testing.md#非公開音源の準備) に従い、素材更新時は本体の `private-assets.sha` に非公開側のコミットを記録する。
+
 ## 配布物の再生成
 
 - [単体 HTML と配布パックの再生成](/docs/standalone.md)の手順（`npm run portable`、`npm run standalone`、`npm run standalone:menu`）は、ユーザーが指示したときだけ実行する。コードや素材を変更しても、それだけでは実行しない。

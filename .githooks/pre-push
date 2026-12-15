@@ -1,4 +1,5 @@
 #!/bin/sh
+set -eu
 
 while read -r local_ref local_oid remote_ref remote_oid; do
     case "$remote_ref" in
@@ -8,4 +9,13 @@ while read -r local_ref local_oid remote_ref remote_oid; do
             exit 1
             ;;
     esac
+    case "$local_oid" in *[!0]*) ;; *) continue ;; esac
+    # 中間コミットにだけ残った音源も公開前に検出する。
+    set -- "$local_oid"
+    case "$remote_oid" in *[!0]*) set -- "$@" "^$remote_oid" ;; esac
+    changes=$(git log --format= --name-only --no-renames --diff-filter=AMT -m "$@" --)
+    if printf '%s\n' "$changes" | grep -Eiq '^(public/audio/|standalone/)|\.(mp3|wav|ogg|opus|aac|m4a|flac|aiff?|sfx|score|encore)$'; then
+        echo 'melslot: 公開できない音源または配布物が履歴に含まれています' >&2
+        exit 1
+    fi
 done

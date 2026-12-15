@@ -13,6 +13,7 @@ MEDIA = {
     ".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".svg", ".ico",
     ".woff", ".woff2", ".otf", ".ttf", ".blend", ".glb", ".zip",
 }
+AUDIO = {".mp3", ".wav", ".ogg", ".opus", ".aac", ".m4a", ".flac", ".aif", ".aiff", ".sfx", ".score", ".encore"}
 EMPTY = {algorithm(b"blob 0\0").hexdigest() for algorithm in (sha1, sha256)}
 
 
@@ -25,7 +26,7 @@ def problems(index: bytes):
         header, raw = entry.split(b"\t", 1)
         mode, blob, stage = header.decode("ascii").split()
         path = raw.decode("utf-8", "surrogateescape")
-        if path.startswith("standalone/") or (
+        if PurePosixPath(path).suffix.lower() in AUDIO or path.startswith(("standalone/", "public/audio/")) or (
             path.startswith("assets/source/") and path != "assets/source/README.md"
         ):
             issues.append(f"Generated or private file is tracked: {path}")
@@ -43,6 +44,11 @@ class SourceTests(TestCase):
         self.assertTrue(index, "Expected a complete Git checkout")
         self.assertEqual(problems(index), [])
 
+    def test_private_audio(self):
+        for path in ("public/audio/new.bin", "assets/bonus.encore", "assets/stage.score", "assets/cabinet.sfx", "song.MP3"):
+            with self.subTest(path=path):
+                self.assertIn(path, problems(f"100644 hash 0\t{path}\0".encode())[0])
+
     def test_media_duplicates_even_with_a_renamed_extension(self):
         index = b"100644 hash 0\tpublic/a.MP4\000100755 hash 0\ttools/sample copy.bin\0"
         found = problems(index)
@@ -53,7 +59,7 @@ class SourceTests(TestCase):
     def test_empty_files_and_repeated_text_are_not_assets(self):
         index = "".join(f"100644 text 0\t{p}\0" for p in ("a.txt", "b.txt", "assets/source/README.md"))
         for blob in EMPTY:
-            index += f"100644 {blob} 0\tx.wav\000100644 {blob} 0\ty.wav\0"
+            index += f"100644 {blob} 0\tx.jpg\000100644 {blob} 0\ty.jpg\0"
         self.assertEqual(problems(index.encode()), [])
 
     def test_private_and_generated_paths_even_for_symlinks(self):

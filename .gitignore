@@ -14,3 +14,18 @@ __pycache__/
 *.py[co]
 .env*.local
 /tmp
+
+# melslot-private-assets
+/public/audio/
+*.mp3
+*.wav
+*.ogg
+*.opus
+*.m4a
+*.aac
+*.flac
+*.aif
+*.aiff
+*.encore
+*.score
+*.sfx
