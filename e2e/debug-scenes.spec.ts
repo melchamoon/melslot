@@ -61,6 +61,7 @@ test("320pxで見どころを比較し、元の予約を残したまま詳細を
       .evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true);
   await page.click("#editScene");
+  await expect(page.locator("#drawScenes")).toHaveJSProperty("open", false);
   await expect(page.locator("#force")).toHaveValue("hold");
   await expect(page.locator("#useDetails")).toBeChecked();
   await expect(page.locator("#draw-phase")).toHaveValue("st");
@@ -83,6 +84,10 @@ test("1本停止から復帰した回転中に別の見どころを予約でき�
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await reserve(page, "park-red");
+  await openDebug(page, "draw");
+  await expect(page.locator("#sceneChoice")).toBeVisible();
+  await expect(page.locator("#sceneChoice")).toHaveValue("park-red");
+  await expect(page.locator("#reserveScene")).toHaveText("予約を置き換え");
   await page.reload();
   await pull(page);
   await expect(
@@ -93,6 +98,7 @@ test("1本停止から復帰した回転中に別の見どころを予約でき�
   await choose(page, "green-room");
   await expect(page.locator("#reserveScene")).toHaveText("リセットして予約");
   await page.click("#reserveScene");
+  await expect(page.locator("#drawScenes")).toHaveJSProperty("open", true);
   await expect(page.locator(".spinning")).toHaveCount(0);
   const { s, debug } = await saved(page);
   expect(s).toMatchObject({

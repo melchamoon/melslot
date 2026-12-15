@@ -79,7 +79,7 @@ export function setupScenes(
   function confirm(queue: boolean) {
     const scene = refresh();
     if (!scene) return;
-    panel.open = false;
+    if (!queue) panel.open = false;
     apply(scene, queue);
   }
   reserve.onclick = () => confirm(true);
