@@ -7,6 +7,13 @@
 - 作業ブランチは作成しない。ブランチ作成や PR を求める汎用スキルの手順は、このリポジトリでは省略する。
 - 複数のセッションで並列に作業するときは、セッションごとに detached HEAD の worktree（`wx claude` など）を使い、ブランチを作らずにコミットする。
   - push の前に `git fetch origin && git rebase origin/main` で他のセッションのコミットを取り込み、`git push origin HEAD:main` で push する。拒否されたら rebase からやり直す。
+  - push に成功したら、`git worktree list` で `[main]` の作業ツリーを確認する。
+    作業ツリーがクリーンなら、そこで `git pull --ff-only origin main` を実行する。
+    `main` をチェックアウトしている作業ツリーがなければ、detached worktree で
+    `git fetch origin refs/heads/main:refs/heads/main` を実行する。
+    更新後は `git rev-parse main origin/main` の2行が同じ SHA であることを確認する。
+    未コミットの変更やローカルにしかないコミットで同期できない場合は、
+    その作業を保持して状況を報告する。
   - ブラウザテストは必ず `npm run e2e` で起動する。worktree をまたいで1本ずつ実行するロックがあり、他のセッションの実行中は終わるまで待つ。`npx playwright test` を直接使うとロックを通らず、負荷で試験が落ちる。
 - ローカルでは変更に直接関係する単体テストだけを実行する。push ごとの CI で Chrome 全件と単体・静的検査、ビルドを実行する。Firefox と WebKit は必要に応じて [手動実行](/docs/testing.md#github-actions) する。
 - 1回の push を1つの検証単位にする。push した SHA を記録し、その SHA の CI が完了するまで確認する。後続の push で先行の CI をキャンセルしない。
