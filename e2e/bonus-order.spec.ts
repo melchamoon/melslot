@@ -224,14 +224,35 @@ test("ボーナス中の押し順ベルはナビを出し、右下がりベル�
   await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
 });
 
-test("DUAL DRIVEとDUAL BONUSは共に押し順を表示する", async ({ page }) => {
+test("DUAL DRIVEの確定画面は押し順を隠し、上乗せとDUAL BONUSでは表示する", async ({
+  page,
+}) => {
   const s = initial();
   play(s, "legend");
-  play(s, "miss");
   start(s, "bell", () => 0.92);
+  expect(s.spin?.nav).toEqual([2, 1, 0]);
   await resume(page, s);
+  const notice = page.locator("#awardArt[data-confirmed][data-kind=legend]");
+  const order = page.locator("#bonusOrder");
+  await expect(notice).toBeVisible();
+  await expect(order).toBeHidden();
+  await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
+  await page.click("#lowerPanel");
+  await expect(page.locator(".stops button").nth(2)).toBeDisabled();
+  await page.reload();
+  await expect(page.locator(".stops button:enabled")).toHaveCount(2);
+  await expect(notice).toBeVisible();
+  await expect(order).toBeHidden();
+  await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
+  for (let i = 0; i < 2; i++) await page.click("#lowerPanel");
+  await expect(page.locator("#pay")).toHaveText("15");
+  await expect(notice).toBeVisible();
+  await expect(order).toBeHidden();
+
+  await forceNext(page, "bell");
+  await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
-  await checkOrder(page, [2, 1, 0]);
+  await expect(page.locator("#bonusOrder > span:visible")).toHaveCount(3);
   for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
   for (let i = 0; i < 6; i++) {
     await forceNext(page, "common");

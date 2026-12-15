@@ -514,9 +514,7 @@ test("遅れた確定絵は白金の光の境で不透明に交代し、210ms後
   await expect(still).toHaveCSS("clip-path", "none");
 });
 
-// The stop order simply overlaps the card. From the primed still under the
-// plate until the card leaves, neither the picture nor the headline moves.
-test("押し順のある確定1Gでも、確定画面の絵と見出しは先出しから停止後まで動かない", async ({
+test("DUAL DRIVEの確定画面はナビを出さず、絵と見出しの位置を保つ", async ({
   page,
 }) => {
   await page.goto("/");
@@ -552,11 +550,8 @@ test("押し順のある確定1Gでも、確定画面の絵と見出しは先出
     return seen;
   });
   await page.click("#lowerPanel");
-  const order = page.locator("#bonusOrder");
-  await expect(order).toBeVisible({ timeout: 6000 });
-  const nav = await order
-    .locator(":scope > span")
-    .evaluateAll((spans) => spans.map((span) => span.getAttribute("data-nav")));
+  await expect(page.locator(".stops button:enabled")).toHaveCount(3);
+  await expect(page.locator("#bonusOrder")).toBeHidden();
   const title = page.locator("#awardArt span");
   const place = () =>
     title.evaluate(
@@ -565,19 +560,18 @@ test("押し順のある確定1Gでも、確定画面の絵と見出しは先出
         "/" +
         getComputedStyle(span).fontSize,
     );
-  // Measure the headline once it has landed, then outlast the trails.
+  // Measure the headline after it has finished animating in.
   await expect(title).toHaveCSS("scale", "1");
   await page.waitForTimeout(300);
   const landed = await place();
-  for (const step of ["1", "2", "3"])
-    await page.keyboard.press(String(nav.indexOf(step) + 1));
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   await expect(page.locator(".spinning")).toHaveCount(0);
   await expect(page.locator("#orderTrails")).toBeEmpty();
   await page.waitForTimeout(400);
   expect(await place()).toBe(landed);
   const seen = await trace.jsonValue();
   await trace.dispose();
-  expect(seen.order).toBe(true);
+  expect(seen.order).toBe(false);
   expect(seen.image).toHaveLength(1);
   await expect(page.locator("#awardArt > img")).toHaveCSS("translate", "none");
 });

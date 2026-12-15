@@ -82,7 +82,8 @@ export function paintStops(
   blocked: boolean,
 ) {
   const spin = blocked ? null : s.spin;
-  const nav = s.amount ? null : spin?.nav;
+  const hideOrder = !!s.amount || s.bonusNotice?.kind === "legend";
+  const nav = hideOrder ? null : spin?.nav;
   const next = nav && spin ? nextReel(spin) : undefined;
   const order = $("bonusOrder");
   const digits = order.querySelectorAll("span");
@@ -97,7 +98,12 @@ export function paintStops(
     document.hidden ||
     $("panel").open ||
     matchMedia("(prefers-reduced-motion: reduce)").matches;
-  paintStopLights(s, blocked, digits, previous?.nav ? previous : null);
+  paintStopLights(
+    s,
+    blocked || hideOrder,
+    digits,
+    previous?.nav ? previous : null,
+  );
   order.hidden = next === undefined;
   if (!order.hidden && spin && nav) {
     const remaining = nav.filter((i) => !spin.stopped.includes(i));
