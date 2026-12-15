@@ -113,21 +113,6 @@ export function showVerdict(s: GameState, active: Verdict | null) {
   s.resultNotice = bonus ? null : active;
 }
 
-// A story game behind the failure card won. The card still shows the loss
-// until the next lever, but its third stop turns it into the success.
-export function overturned(s: GameState) {
-  const shown = s.resultNotice;
-  return (
-    !s.spin &&
-    !!shown &&
-    !shown.won &&
-    shown.kind === "hold" &&
-    !!shown.story &&
-    !!s.verdict?.won &&
-    s.verdict.kind === "judge"
-  );
-}
-
 export function restoreVerdict(s: GameState, saved: GameState) {
   // In-flight saves already have the result.
   // Settled cards are independent of the new mode and any pending verdict.

@@ -540,7 +540,7 @@ for (const [phase, roll] of [
   );
 }
 
-test("ST失敗画面の1Gで強セッション目なら第3停止で成功に差し替え、入賞音と昇格音を同時に。復帰時は静か", async ({
+test("ST失敗画面の1Gで当選しても第3停止は入賞音だけ。復元後のレバーで大当り音が鳴る", async ({
   page,
 }) => {
   await prepare(page, "", "off");
@@ -559,20 +559,20 @@ test("ST失敗画面の1Gで強セッション目なら第3停止で成功に差
   await pull(page);
   const card = page.locator("#failure");
   await expect(card.locator("b")).toHaveText("チャレンジ失敗");
-  await expect(card.locator("small")).toHaveCount(0);
   for (const key of "13") await page.keyboard.press(key);
-  await expect(card).not.toHaveAttribute("data-overturned");
   await sounds(page);
   await page.keyboard.press("2");
-  await expect(card).toHaveAttribute("data-overturned");
-  await expect(card.locator("b")).toHaveText("チャレンジ成功");
-  await expect(card.locator("small")).toHaveText("ボーナス確定！");
-  const [role, medal] = await sounds(page, "session", "rise");
-  expect(medal.when).toBe(role.when);
+  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
+  await expect(page.locator("#awardArt")).toBeHidden();
+  await sounds(page, "session");
   await page.reload();
   await ready(page);
-  await expect(card).toHaveAttribute("data-overturned");
+  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
   await sounds(page);
+  const onset = await pull(page);
+  await expect(card).toHaveCount(0);
+  const [jackpot] = await sounds(page, "jackpot");
+  expect(jackpot.when).toBe(onset);
 });
 
 for (const muted of [false, true]) {

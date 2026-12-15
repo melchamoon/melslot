@@ -1,7 +1,6 @@
 import { stories } from "./st-story.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import { element } from "./dom.ts";
-import { overturned } from "./engine/verdict.ts";
 import type { GameState, Verdict } from "./engine/types.ts";
 import "./styles/failure.css";
 
@@ -18,20 +17,18 @@ let visible: { verdict: Verdict; layer: HTMLElement; key: string } | undefined;
 // Hold a single card (including its own script) through all three stops.
 // A refresh with a partly played game restores the same settled loss.
 // The story's last game runs behind its failure card. Its third stop
-// can add the RUSH result or turn the whole card into the success.
+// can add the RUSH result. A new win is shown on the next lever.
 export function showFailure(s: GameState, fresh = false, held = false) {
   // A lever freeze keeps the result hidden until the reels are released.
   const verdict = held ? null : playingResult(s);
-  const flip = !!verdict && overturned(s);
   const run = s.lives[0];
   const afterLive =
     !!verdict &&
     (verdict.kind === "extra" || verdict.kind === "hold") &&
     run?.end === s.games - Number(!s.spin);
-  const key = flip ? "flip" : afterLive ? "end" : "next";
+  const key = afterLive ? "end" : "next";
   if (visible && visible.verdict === verdict && visible.key === key) return;
-  // Only the overturn replays the entrance on the same card.
-  const turned = !!visible && visible.verdict === verdict;
+  const sameCard = visible?.verdict === verdict;
   visible?.layer.remove();
   visible = undefined;
   if (!verdict || verdict.won) return;
@@ -41,8 +38,7 @@ export function showFailure(s: GameState, fresh = false, held = false) {
   layer.setAttribute("role", "status");
   layer.dataset.kind = verdict.kind;
   layer.toggleAttribute("data-continued", !!verdict.continued);
-  layer.toggleAttribute("data-overturned", flip);
-  layer.toggleAttribute("data-restored", turned ? !flip : !fresh);
+  layer.toggleAttribute("data-restored", sameCard || !fresh);
   useVerdictStill(layer, verdict);
   const [label, title, line] = captions[verdict.kind];
   const story = verdict.story && stories[verdict.story];
@@ -55,19 +51,12 @@ export function showFailure(s: GameState, fresh = false, held = false) {
       : verdict.stamp
         ? "スタンプ開始！"
         : line;
-  const parts = flip
-    ? [
-        ["span", story?.title ?? label],
-        ["b", "チャレンジ成功"],
-        ["strong", story?.win ?? ""],
-        ["small", "ボーナス確定！"],
-      ]
-    : [
-        ["span", story?.title ?? label],
-        ["b", title],
-        ["strong", story?.miss ?? next],
-        ["small", story && !afterLive ? next : detail],
-      ];
+  const parts = [
+    ["span", story?.title ?? label],
+    ["b", title],
+    ["strong", story?.miss ?? next],
+    ["small", story && !afterLive ? next : detail],
+  ];
   for (const [tag, text] of parts) {
     if (!text) continue;
     const part = document.createElement(tag);

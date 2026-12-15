@@ -234,7 +234,7 @@ test("本番には最終色の選択欄を出さず、ローカルの未使用�
   expect((await read(page)).s.hold).toBeNull();
 });
 
-test("「失敗 → 失敗画面で確定」は役を指定せず第3停止で成功に差し替わる", async ({
+test("「失敗 → 次のレバーで復活」は役を指定せず次のレバーで当選を告知する", async ({
   page,
 }) => {
   await prepare(page);
@@ -253,11 +253,14 @@ test("「失敗 → 失敗画面で確定」は役を指定せず第3停止で�
   const card = page.locator("#failure");
   await expect(card.locator("b")).toHaveText("チャレンジ失敗");
   await stop(page, "12");
-  await expect(card).not.toHaveAttribute("data-overturned");
+  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
   expect((await read(page)).s.rematch).toMatchObject({ overturn: true });
   await stop(page, "3");
-  await expect(card).toHaveAttribute("data-overturned");
-  await expect(card.locator("b")).toHaveText("チャレンジ成功");
-  await expect(card.locator("strong")).toHaveText("ソロがつながった！");
+  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
+  await expect(card.locator("strong")).toHaveText("返しが一拍遅れた…");
+  await expect(page.locator("#awardArt")).toBeHidden();
   expect((await read(page)).s.judge?.step).toBe("win");
+  await page.click("#lowerPanel");
+  await expect(card).toHaveCount(0);
+  await expect(page.locator('#awardArt[data-kind="judge"]')).toBeVisible();
 });

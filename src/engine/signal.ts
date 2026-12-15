@@ -1,7 +1,6 @@
 import { currentLegend } from "./legend.ts";
 import { enteringStory } from "./hold-story.ts";
 import { inPractice } from "./practice.ts";
-import { overturned } from "./verdict.ts";
 import type { Cue, GameState, Spin } from "./types.ts";
 
 // Read the existing lever draw. A reload can light the same lamp without
@@ -30,7 +29,11 @@ export function payoutCue(s: GameState, spin: Spin) {
   const { role, stopped } = spin;
   if (s.spin || stopped.length !== 3 || role !== s.lastRole || s.bonusResult)
     return "";
-  if (role === "replay") return !s.verdict && s.replay ? "replay" : "";
+  if (role === "replay") {
+    // The failure card's replay sounds the same on either rematch outcome.
+    const rematch = spin.rush?.final && spin.verdict?.kind === "hold";
+    return s.replay && (!s.verdict || rematch) ? "replay" : "";
+  }
   if (!s.pay) return "";
   if (role === "chance" || role === "strong") return "session";
   return role === "bell" || role === "cherry" || role === "melon" ? role : "";
@@ -79,11 +82,6 @@ export function victoryCue(s: GameState, spin: Spin) {
   )
     return "";
   return "rise";
-}
-
-// The failure card turns into the success on this third stop only.
-export function overturnCue(s: GameState, spin: Spin) {
-  return spin.stopped.length === 3 && overturned(s) ? "rise" : "";
 }
 
 // Sound the closing lever independently of any border upgrade. This

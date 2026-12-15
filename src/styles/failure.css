@@ -58,16 +58,6 @@
 [data-track="guitar"] .failure-card[data-kind="hold"] {
   --still: url(/assets/stage-blue.jpg);
 }
-/* A win behind the failure card turns the same picture gold. */
-.failure-card[data-overturned] {
-  --tone: #ffe27a;
-  --night: #3a1d08;
-  --ink: #4a1f06;
-  box-shadow: inset 0 0 0 0.45cqw #ffd86a99;
-}
-.failure-card[data-overturned] b {
-  color: #fff6c8;
-}
 .failure-card span {
   position: absolute;
   left: 2.7cqw;

@@ -324,7 +324,7 @@ for (const flag of ["strong", "replay"] as const) {
   test(
     "ST失敗画面の1Gで" +
       flag +
-      "が成立しても新しい物語は始めず、当選時だけ第3停止で成功に差し替える",
+      "が成立しても失敗画面を保ち、当選時だけ次のレバーで虹の逆回転を行う",
     async ({ page }, info) => {
       await page.setViewportSize({ width: 320, height: 568 });
       await forceDetails(page, "hold", {
@@ -346,7 +346,7 @@ for (const flag of ["strong", "replay"] as const) {
       const card = page.locator("#failure[data-story=count]");
       await expect(card).toContainText("チャレンジ失敗");
       for (const k of "13") await page.keyboard.press(k);
-      await expect(card).not.toHaveAttribute("data-overturned");
+      await expect(card.locator("b")).toHaveText("チャレンジ失敗");
       await page.keyboard.press("2");
       const won = flag === "strong";
       const read = () =>
@@ -357,16 +357,14 @@ for (const flag of ["strong", "replay"] as const) {
         expect(s.rematch).toBeNull();
         expect(s.judge?.step).toBe(won ? "win" : undefined);
         await expect(card).toBeVisible();
-        await expect(card.locator("b")).toHaveText(
-          won ? "チャレンジ成功" : "チャレンジ失敗",
-        );
-        if (won)
-          await expect(card.locator("small")).toHaveText("ボーナス確定！");
-        else await expect(card.locator("small")).toHaveCount(0);
+        await expect(card.locator("b")).toHaveText("チャレンジ失敗");
+        await expect(card.locator("strong")).toHaveText("拍を見失った…");
+        await expect(card.locator("small")).toHaveCount(0);
+        await expect(page.locator("#suspense")).toBeHidden();
         await expect(
           page.locator("#judgeView,#awardArt").filter({ visible: true }),
         ).toHaveCount(0);
-        // The overturn replays the card's entrance. Measure its resting frame.
+        // Measure the resting frame after any entrance animation.
         expect(
           await card.evaluate(async (layer) => {
             await Promise.all(
@@ -399,12 +397,16 @@ for (const flag of ["strong", "replay"] as const) {
       await check();
       await page.click("#lowerPanel");
       await expect(card).toHaveCount(0);
-      if (won)
-        await expect(page.locator(".frame[data-jackpot]")).toHaveAttribute(
-          "data-reveal",
-          "align",
-        );
-      else {
+      if (won) {
+        const frame = page.locator(".frame[data-jackpot]");
+        await expect(frame).toHaveAttribute("data-reveal", "align");
+        await expect(frame).toHaveAttribute("data-glow", "rainbow");
+        await expect(frame.locator('.hit-lit[data-symbol="7"]')).toHaveCount(3);
+        await finishReveal(page);
+        await expect(
+          page.locator('#awardArt[data-kind="judge"]'),
+        ).toBeVisible();
+      } else {
         await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
         await expect(page.locator("#stStory")).toBeHidden();
       }

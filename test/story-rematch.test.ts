@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initial, start, stop } from "../src/engine/game.ts";
-import { overturnCue } from "../src/engine/signal.ts";
-import { overturned } from "../src/engine/verdict.ts";
+import { initial, maxBet, start, stop } from "../src/engine/game.ts";
+import { payoutCue } from "../src/engine/signal.ts";
+import { alignsReels } from "../src/engine/verdict.ts";
 import { leverAccent } from "../src/reveal-timing.ts";
 import { gameOnStage } from "../src/st-last.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -47,7 +47,6 @@ await test("失敗画面のゲームまでストーリーに含め、STの消費
   assert.equal(s.rematch, null);
   assert.equal(s.left, 6);
   assert.equal(s.verdict, null);
-  assert(!overturned(s));
 });
 
 await test("前半最終Gのストーリーが外れても失敗画面では突入音なし。次のレバーで鳴る", () => {
@@ -71,26 +70,45 @@ await test("失敗画面のゲームは新しいストーリーを始めず、�
   assert.equal(s.left, 4);
 });
 
-await test("失敗画面のゲームで当選すると第3停止で成功に上書きし、昇格音を1回", () => {
+await test("失敗画面のゲームで当選してもBETと復元では失敗のまま。次のレバーでセッション柄を揃える", () => {
   for (const flag of ["strong", "middleCherry"] as const) {
     const s = rush("main", 20);
     lose(s);
     lever(s, flag);
-    const spin = s.spin!;
-    for (const [n, i] of (spin.nav ?? [0, 1, 2]).entries()) {
-      assert(stop(s, i));
-      assert.equal(overturned(s), n === 2);
-    }
-    assert.equal(overturnCue(s, spin), "rise");
+    const loss = s.resultNotice;
+    assert(loss && !loss.won);
+    finish(s);
+    assert.equal(s.resultNotice, loss);
+    assert.equal(s.bonusNotice, null);
     assert.equal(s.judge?.step, "win");
     assert.equal(s.resume, 19);
     assert.equal(s.verdict?.won, true);
     assert.equal(s.verdict?.story, s.resultNotice?.story);
     assert.equal(s.rematch, null);
     const t = reload(s);
-    assert(overturned(t));
-    assert.equal(lever(t, "miss"), "jackpot");
-    assert.equal(t.bonusNotice?.kind, "judge");
+    assert.deepEqual(t.resultNotice, loss);
+    assert(maxBet(t));
+    assert.deepEqual(t.resultNotice, loss);
+    const ready = reload(t);
+    assert.equal(lever(ready, "miss"), "jackpot");
+    assert.equal(ready.resultNotice, null);
+    assert.equal(ready.bonusNotice?.kind, "judge");
+    assert(alignsReels(ready.spin?.verdict));
+  }
+});
+
+await test("失敗画面のゲームで引いたリプレイは当落にかかわらず第3停止で鳴る", () => {
+  for (const [roll, won] of [
+    [0, true],
+    [0.99, false],
+  ] as const) {
+    const s = rush("st", 5);
+    lose(s);
+    lever(s, "replay", roll);
+    const spin = s.spin!;
+    finish(s);
+    assert.equal(s.verdict?.won ?? false, won);
+    assert.equal(payoutCue(s, spin), "replay");
   }
 });
 
@@ -104,7 +122,8 @@ await test("失敗画面のゲームの途中で再読み込みしても同じ�
   assert.deepEqual(t.spin?.rush, s.spin?.rush);
   assert.deepEqual(t.rematch, s.rematch);
   finish(t);
-  assert(overturned(t));
+  assert.equal(t.verdict?.won, true);
+  assert.equal(t.resultNotice?.won, false);
 });
 
 await test("デバッグの失敗 → 確定は失敗画面のゲームの役によらず当選", () => {
@@ -117,7 +136,8 @@ await test("デバッグの失敗 → 確定は失敗画面のゲームの役に
   assert.equal(s.rematch?.overturn, true);
   lever(s, "miss");
   finish(s);
-  assert(overturned(s));
+  assert.equal(s.verdict?.won, true);
+  assert.equal(s.resultNotice?.won, false);
 });
 
 await test("rematch を持たない変更前のセーブは物語の途中でも読み込める", () => {

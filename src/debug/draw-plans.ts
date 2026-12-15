@@ -240,7 +240,7 @@ function rush(flag: Flag, f: Form) {
           ...(flag !== "hold" ? [["none", "ストーリーなし"] as const] : []),
           ["judge", "成功 → LIVE JUDGE"],
           ["", "失敗"],
-          ["overturn", "失敗 → 失敗画面で確定"],
+          ["overturn", "失敗 → 次のレバーで復活"],
         ]);
   const hold =
     prize === "none"
