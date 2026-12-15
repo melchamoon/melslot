@@ -148,6 +148,7 @@ for (const [kind, game, line] of [
         await expect(page.locator("#suspense")).toHaveText(line);
         // CSS animation time is independent of the paused JS clock.
         await expect(page.locator("#lever")).not.toHaveClass(/\bstrike\b/);
+        await expect(page.locator(".stops .stop-hit")).toHaveCount(0);
         prints.push(await screenPrint(page));
         await pullLever(page);
         await expect(frame).toHaveAttribute("data-reveal", "freeze");

@@ -35,6 +35,8 @@ export function screenPrint(page: Page) {
       // Where a reel stops depends on the moment of the key press. Its
       // payline marks are still compared.
       const reel = !!el.closest(".reel");
+      // The BAR caption is part of the symbol, just like its image.
+      if (reel && el.matches(".bar-label")) continue;
       const cabinetControl = el.id === "lowerPanel" || el.id === "lever";
       const attrs = Array.from(el.attributes)
         .filter(
