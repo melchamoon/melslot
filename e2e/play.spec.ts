@@ -1,4 +1,4 @@
-import { acceptAward, pauseAwardClock } from "./award-controls.ts";
+import { acceptAward } from "./award-controls.ts";
 import { trackNames } from "../src/tracks.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect, createSave } from "./fixtures.ts";
@@ -137,37 +137,6 @@ test("貸出前の確認を閉じても所持枚数を変えない", async ({ pa
   await expect(page.locator("#coins")).toHaveText("502");
   await page.click("#data");
   await expect(page.locator("dialog")).toContainText("累計借入500 枚");
-});
-test("リズム判定は手動だけ記録、設定でオフにできる", async ({ page }) => {
-  await pauseAwardClock(page);
-  await page.goto("/");
-
-  await forceNext(page, "cz");
-  await page.click("#lowerPanel");
-  for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  await acceptAward(page, "paused");
-  await page.clock.resume();
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(page.locator("#lanes, #judge, .lcd .combo")).toHaveCount(0);
-  await page.keyboard.press("2");
-  await expect(page.locator(".lcd")).not.toContainText(
-    /GREAT|PERFECT|GOOD|FAST|SLOW|COMBO/,
-  );
-  for (const key of ["1", "3"]) await page.keyboard.press(key);
-  await page.reload();
-  const score = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("melslot.v2")!).s.records.drum,
-  );
-  expect(score.perfect + score.good + score.great).toBe(3);
-  await page.click("#menu");
-  await page.uncheck("#rhythm");
-  await page.click("#ok");
-  await page.click("#lowerPanel");
-  for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  const after = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("melslot.v2")!).s.records.drum,
-  );
-  expect(after).toEqual(score);
 });
 test("別タブでも同じ抽選結果と残高を共有", async ({ page, context }) => {
   await page.goto("/");

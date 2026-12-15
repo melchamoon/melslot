@@ -70,8 +70,8 @@ test("通常の返事を第3停止で練習の誘いに替える。BET・メニ�
 }) => {
   // A natural practice draw 22 games before the ceiling, on a turn with
   // an ordinary exchange. The same setup one game earlier stays normal.
-  await open(page, { manualBet: true });
-  await lever(page);
+  await open(page, {});
+  await page.keyboard.press("b");
   await lever(page);
   const pending = (await saved(page)).spin;
   expect(pending).toMatchObject({
@@ -107,7 +107,7 @@ test("通常の返事を第3停止で練習の誘いに替える。BET・メニ�
   await page.keyboard.press("2");
   await page.click("#menu");
   await page.click("#ok");
-  await lever(page);
+  await page.keyboard.press("b");
   await checkInvitation(page, invite, "N");
   expect(await saved(page)).toMatchObject({
     bet: true,
@@ -216,35 +216,6 @@ test("公園の二人の掛け声から一人の練習の誘いへ。第3停止�
   await firstPractice(page);
   expect(await lines(page)).toBe(before + 1);
   await expect.poll(async () => (await played(page)).length).toBe(loops + 1);
-});
-
-test("移行なしは通常の返事を残す。字幕オフでの移行は無言で、字幕復帰時にも鳴らない", async ({
-  page,
-}) => {
-  await open(page, { since: 826 });
-  await lever(page);
-  await page.keyboard.press("1");
-  await page.keyboard.press("2");
-  const before = await lines(page);
-  await page.keyboard.press("3");
-  await expect(page.locator(speech)).toHaveText("ナギ、椅子お願い！");
-  await noInvitation(page);
-  expect((await saved(page)).cue).toBeNull();
-  expect(await lines(page)).toBe(before);
-  await page.click("#menu");
-  await page.selectOption("#subtitles", "off");
-  await page.click("#ok");
-  await lever(page);
-  for (const key of "132") await page.keyboard.press(key);
-  await expect(page.locator(speech)).toBeEmpty();
-  expect((await saved(page)).cue?.course?.target).toBe(8);
-  await page.click("#menu");
-  await page.selectOption("#subtitles", "on");
-  await page.click("#ok");
-  await checkInvitation(page, invite, "M");
-  expect(await lines(page)).toBe(before);
-  await lever(page);
-  await firstPractice(page);
 });
 
 test("楽曲直行には練習の誘いも会話音も出さない", async ({ page }) => {

@@ -91,7 +91,6 @@ export function paintStops(
   const landed = fresh ? undefined : previous?.stopped.at(-1);
   const still =
     fresh ||
-    s.moviesMode !== "all" ||
     document.hidden ||
     $("panel").open ||
     matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -137,15 +136,13 @@ export function paintStops(
 
 export function buttonAction(
   s: GameState,
-  { auto, movie, reveal }: { auto: boolean; movie: boolean; reveal?: boolean },
+  { movie, reveal }: { movie: boolean; reveal?: boolean },
 ) {
   if (reveal) return "wait";
   if (movie) return "skip";
   if (s.judge?.step === "ready") return "judge";
   if (s.spin) return "stop";
   if (!s.bet && !s.replay && s.coins < 3) return "credit";
-  if (s.manualBet && !s.bet && !s.replay && !auto) return "bet";
-  if (s.manualBet && !auto) return "lever";
   return s.replay ? "replay" : "start";
 }
 const labels = {
@@ -153,8 +150,6 @@ const labels = {
   judge: "LIVE JUDGE 7揃い",
   skip: "演出をスキップ",
   stop: "リール停止",
-  bet: "MAX BET",
-  lever: "回転開始",
   start: "回転開始",
   replay: "リプレイ",
   credit: "メダルを借りる",
@@ -193,7 +188,7 @@ export function feedback(s: GameState, mode: "stop" | "lever" | "bet" | "win") {
 // click so it cannot also stop the first reel.
 export function bindCabinetControl(button: HTMLButtonElement, play: Action) {
   const canPull = () =>
-    button.dataset.action === "lever" || button.dataset.action === "judge";
+    ["start", "replay", "judge"].includes(button.dataset.action ?? "");
   let press: { id: number; y: number } | null = null,
     dragged = false;
   const reset = () => {

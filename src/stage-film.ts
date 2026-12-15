@@ -31,13 +31,7 @@ function camera(s: GameState, busy: boolean) {
   const angle =
     left < 45 || s.bonusType === "double" || currentLegend(s) ? "duo" : s.track;
   lcd.dataset.performance = angle;
-  if (
-    busy ||
-    s.mode !== "bonus" ||
-    left <= 0 ||
-    s.moviesMode !== "all" ||
-    reduced.matches
-  )
+  if (busy || s.mode !== "bonus" || left <= 0 || reduced.matches)
     return undefined;
   return angle;
 }
@@ -92,7 +86,7 @@ function clear() {
 // Pause the existing pan under a movie or menu. Recreating the animation
 // on every reel stop would visibly jump back to its first frame.
 function frameStill(s: GameState, busy: boolean, prologue: boolean) {
-  const enabled = !reduced.matches && s.moviesMode === "all";
+  const enabled = !reduced.matches;
   const zone = gameZone(s);
   const pause = busy || document.hidden || cabinet.hasAttribute("data-calm");
   const state = pause ? "paused" : "running";
@@ -119,11 +113,7 @@ export function stageFilm(s: GameState, busy: boolean) {
   covered = busy;
   const prologue = s.mode === "bonus" && s.bonusType === "opening";
   frameStill(s, busy, prologue);
-  showPrologue(
-    prologue,
-    busy || !!s.scene || document.hidden,
-    reduced.matches || s.moviesMode === "off",
-  );
+  showPrologue(prologue, busy || !!s.scene || document.hidden, reduced.matches);
   showRushScenes(s, busy || document.hidden, reduced.matches);
   showWagakki(s, busy || document.hidden || reduced.matches);
   const next = camera(s, busy || document.hidden);

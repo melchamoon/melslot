@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
   bonusLanding,
-  bonusUnlock,
   flowerLanding,
   plateEnd,
   lightSpan,
@@ -11,16 +10,11 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { expectEngraving } from "./engraving.ts";
 import { test, expect } from "./fixtures.ts";
 
-async function prepare(
-  page: Page,
-  flag: "cz" | "judge" | "hold",
-  mode: "all" | "major" = "all",
-) {
+async function prepare(page: Page, flag: "cz" | "judge" | "hold") {
   const now = Date.UTC(2026, 1, 1);
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 60000);
   const state = initial();
-  state.moviesMode = mode;
   expect(start(state, flag, () => 0.92)).toBe(true);
   for (const i of [0, 1, 2]) expect(stop(state, i)).toBe(true);
   if (flag === "hold") expect(state.hold?.story).toBeTruthy();
@@ -218,37 +212,6 @@ for (const [key, tone, width] of [
     },
   );
 }
-test("軽量時は細い本体だけを残し、動きの軽減に変更すると導光板も消える", async ({
-  page,
-}) => {
-  await prepare(page, "judge", "major");
-  const original = await page.evaluate(probe, "rest" as const);
-  const hit = await page.evaluate(probe, "observe" as const);
-  expect(hit.visible).toBe(true);
-  expect(hit.rails).toEqual(original.rails);
-  expect(hit.streak).toBeFalsy();
-  const glass = page.locator(".light-guide");
-  await expect(glass.locator("canvas")).toHaveCount(2);
-  expect(
-    await glass.evaluate((el) =>
-      el
-        .getAnimations({ subtree: true })
-        .some(
-          (a) =>
-            a instanceof CSSAnimation && a.animationName === "guide-filament",
-        ),
-    ),
-  ).toBe(false);
-  expect(hit.rim).toBe("none");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(".light-guide")).toHaveCount(0);
-  await tryControls(page);
-  await page.clock.runFor(bonusUnlock - 1);
-  await expect(page.locator(".spinning")).toHaveCount(0);
-  await page.clock.runFor(1);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  expect(await page.evaluate(probe, "rest" as const)).toEqual(original);
-});
 test("逆回転中のタブ離脱では時計も止まり、戻ってから残り時間だけ点灯する", async ({
   page,
 }) => {

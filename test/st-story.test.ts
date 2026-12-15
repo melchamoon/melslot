@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
-import { finalLeverCue } from "../src/engine/signal.ts";
+import { finalLeverCue } from "../src/engine/sound-cues.ts";
 import type { GameState, Hold, HoldStory } from "../src/engine/types.ts";
 import { playLine } from "../src/play-lines.ts";
 import {
@@ -83,7 +83,6 @@ function script(
     assert.equal(frame?.level, Math.min(i, total - 1));
     const lead = playLine(s);
     assert(lead.text);
-    assert.equal(playLine({ ...s, subtitles: "off" }).text, "");
     assert(stop(s, 2));
     assert.deepEqual(playLine(s), lead);
     assert.equal(!!storyCue(s), false);

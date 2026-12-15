@@ -204,11 +204,10 @@ test("払出額は最初から精算と同じ。桁は順に着地し、読込�
   await expect(page.locator("#pointGain")).toHaveCount(0);
 });
 
-for (const mode of ["major", "off", "reduce"] as const) {
+for (const mode of ["reduce"] as const) {
   test("簡略時も実払出は共通で開封を待たせない " + mode, async ({ page }) => {
     const s = finalSpin();
     if (mode === "reduce") await page.emulateMedia({ reducedMotion: "reduce" });
-    else s.moviesMode = mode;
     await restore(page, s);
     await stopAll(page, s);
     await expect(page.locator("#bonusResult [data-paid]")).toHaveText("16");
@@ -221,11 +220,11 @@ for (const mode of ["major", "off", "reduce"] as const) {
   });
 }
 
-test("軽量時も最終停止の空箱をゲージ上に表示し、再読込ではリザルトから再開", async ({
+test("動き軽減時も最終停止の空箱をゲージ上に表示し、再読込ではリザルトから再開", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const s = initial();
-  s.moviesMode = "off";
   enterBonus(s, "bonus");
   settle(s, "miss");
   Object.assign(s, { points: 95, left: 15 });

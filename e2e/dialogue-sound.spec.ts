@@ -115,19 +115,19 @@ test("一人のセリフは3停止・BET・読込をまたいで一度だけ鳴�
     (s) => {
       localStorage.setItem("melslot.v2", JSON.stringify({ s, sound: true }));
     },
-    { ...initial(), games: 4, since: 4, manualBet: true },
+    { ...initial(), games: 4, since: 4 },
   );
   await page.reload();
   await readyChimes(page);
   await forceNext(page, "miss");
-  await page.click("#lowerPanel");
+  await page.keyboard.press("b");
   await page.click("#lowerPanel");
   const line = page.locator(".lcd > .lyric");
   const words = "次の曲はツーバスだよ。";
   await expect(line).toHaveText(words);
   const face = await line.locator("img[alt=ナギ]").elementHandle();
   await played(page, 1);
-  for (const key of ["1", "2", "3", "Space"]) {
+  for (const key of ["1", "2", "3", "b"]) {
     await page.keyboard.press(key);
     await expect(line).toHaveText(words);
     expect(await face.evaluate((el) => el.isConnected)).toBe(true);
@@ -135,7 +135,7 @@ test("一人のセリフは3停止・BET・読込をまたいで一度だけ鳴�
   }
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "lever",
+    "start",
   );
   await page.reload();
   await readyChimes(page);
@@ -175,33 +175,11 @@ test("動画の会話SEは字幕に同期し、スキップで止まる", async 
   await expect(page.locator("#filmLine")).toBeEmpty();
   await expect.poll(() => read(page)).toMatchObject({ active: 0 });
 });
-test("字幕オフでは会話SEを鳴らさず、途中で表示に戻しても同じ発話は無音", async ({
-  page,
-}) => {
-  await page.click("#menu");
-  await page.selectOption("#subtitles", "off");
-  await page.click("#ok");
-  await movie(page);
-  await expect(page.locator("#filmLine")).toContainText("合図、聞こえた");
-  await expect(page.locator("#filmLine")).toBeHidden();
-  await page.click("#lowerPanel");
-  await played(page, 0);
-  await talk(page);
-  await expect(page.locator(".lyric")).toBeEmpty();
-  await page.click("#menu");
-  await page.selectOption("#subtitles", "on");
-  await page.click("#ok");
-  await expect(page.locator(".lyric img")).toBeVisible();
-  await page.keyboard.press("1");
-  await played(page, 0);
-  await page.keyboard.press("2");
-  await played(page, 1);
-});
 test("押し順ナビと演出結果は無音。続けて話者を切り替える時は前の効果音を止める", async ({
   page,
 }) => {
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await forceNext(page, "at");
   await page.click("#lowerPanel");

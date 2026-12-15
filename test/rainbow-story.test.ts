@@ -6,7 +6,7 @@ import {
   finalCut,
   storyLevel,
 } from "../src/engine/hold-story.ts";
-import { finalLeverCue } from "../src/engine/signal.ts";
+import { finalLeverCue } from "../src/engine/sound-cues.ts";
 import type { GameState, Hold } from "../src/engine/types.ts";
 import { lockCabinet } from "../src/release.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -47,7 +47,6 @@ await test("青の判定予定で中段チェリー。追加GのBET・再遊技�
     s.upper = upper;
     if (phase === "st") s.left = 7;
     const timer = s.left;
-    s.manualBet = true;
     const roles = [
       "miss",
       "middleCherry",

@@ -12,32 +12,25 @@ async function noJudgement(page: Page) {
   );
 }
 
-test("通常時はリズム記録の設定・成立役を問わず第3停止まで判定を出さない", async ({
-  page,
-}) => {
+test("通常時は成立役を問わず第3停止まで判定を出さない", async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0.99;
   });
   await page.goto("/");
-  for (const enabled of [true, false]) {
-    await page.click("#menu");
-    await page.setChecked("#rhythm", enabled);
-    await page.click("#ok");
-    for (const role of ["miss", "replay", "bell"]) {
-      await forceNext(page, role);
-      await page.click("#lowerPanel");
-      await expect(page.locator("main")).toHaveAttribute("data-zone", "normal");
+  for (const role of ["miss", "replay", "bell"]) {
+    await forceNext(page, role);
+    await page.click("#lowerPanel");
+    await expect(page.locator("main")).toHaveAttribute("data-zone", "normal");
+    await noJudgement(page);
+    for (const key of "231") {
+      await page.keyboard.press(key);
       await noJudgement(page);
-      for (const key of "231") {
-        await page.keyboard.press(key);
-        await noJudgement(page);
-      }
-      expect(
-        await page.evaluate(
-          () => JSON.parse(localStorage.getItem("melslot.v2")!).s.lastRole,
-        ),
-      ).toBe(role);
     }
+    expect(
+      await page.evaluate(
+        () => JSON.parse(localStorage.getItem("melslot.v2")!).s.lastRole,
+      ),
+    ).toBe(role);
   }
 });
 
@@ -55,7 +48,6 @@ for (const [flag, stage] of [
     stage + "の回転中を復元し、譜面や判定を出さずに3停止で15枚",
     async ({ page }) => {
       const state = initial();
-      state.moviesMode = "off";
       if (flag === "bonus") enterBonus(state, flag);
       else {
         start(state, flag, () => 0.9);

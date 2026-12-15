@@ -53,7 +53,6 @@ export function wagakkiWin(award: HTMLElement, s: GameState) {
     !s.spin ||
     reduce.matches ||
     document.hidden ||
-    s.moviesMode !== "all" ||
     award.closest("[data-calm]")
   )
     return;
@@ -183,7 +182,6 @@ export function liveStart(s: GameState, redraw: () => void) {
   if (
     !s.spin ||
     s.spin.verdict ||
-    s.moviesMode === "off" ||
     document.hidden ||
     lcd.querySelector("#bonusOrder:not([hidden])")
   )
@@ -195,7 +193,7 @@ export function liveStart(s: GameState, redraw: () => void) {
   card.dataset.phase = s.phase;
   card.toggleAttribute(
     "data-still",
-    reduce.matches || s.moviesMode === "major" || !!lcd.closest("[data-calm]"),
+    reduce.matches || !!lcd.closest("[data-calm]"),
   );
   if (!card.hasAttribute("data-still")) card.append(overture(s, lcd));
   const title = document.createElement("strong");

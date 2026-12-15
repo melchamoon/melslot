@@ -6,6 +6,7 @@ import { checkSong, listen, mix, played, verifyLoop } from "./music-loop.ts";
 async function turn(page: Page, flag?: string) {
   if (flag) await forceNext(page, flag);
   await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
   for (const key of "123") await page.keyboard.press(key);
 }
 // After the LIVE JUDGE win and its confirmed card, play the live game and
@@ -29,7 +30,7 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto("/");
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
 });
 
@@ -80,7 +81,7 @@ test("CZと超は曲をつなぎ、上位CZのレバーで和楽器に切り替�
   expect(tails).toHaveLength(2);
   for (const t of tails) expect(t).toBeCloseTo(0.25, 1);
 });
-test("プロローグからSTを経て赤7シングルへ。自動・手動選曲とも区間ごとの曲を維持", async ({
+test("プロローグからSTを経て赤7シングルへ。区間ごとの曲を維持", async ({
   page,
 }) => {
   await page.clock.install();
@@ -90,19 +91,12 @@ test("プロローグからSTを経て赤7シングルへ。自動・手動選�
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
   await checkSong(page, "prologueBonus");
+  await expect(page.locator(".spinning")).toHaveCount(3);
   for (const key of "123") await page.keyboard.press(key);
   await turn(page, "miss");
   await page.clock.fastForward(5250);
   await verifyLoop(page, 2716750);
   await mix(page, 0.76);
-  await page.click("#menu");
-  await page.selectOption("#setlist", "upper");
-  await expect
-    .poll(async () => (await played(page)).at(-1)?.seconds)
-    .toBeCloseTo(20, 0);
-  await page.selectOption("#setlist", "auto");
-  await page.click("#ok");
-  await verifyLoop(page, 2716750);
   const at = await played(page);
   await forceDetails(page, "judge", { kind: "bonus" });
   await turn(page);
@@ -125,9 +119,6 @@ test("プロローグからSTを経て赤7シングルへ。自動・手動選�
   await turn(page, "miss");
   await checkSong(page, "singleBonus");
   const heard = await played(page);
-  await page.click("#menu");
-  await page.selectOption("#setlist", "upper");
-  await page.click("#ok");
   await turn(page, "replay");
   await turn(page, "bell");
   expect(await played(page)).toEqual(heard);

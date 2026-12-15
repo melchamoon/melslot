@@ -198,21 +198,16 @@ test("和楽器・通常・超の各セッションは進捗マスを出さず�
   }
 });
 
-test("軽量・演出オフ・動きの抑制中も上位CZの進み具合は分かり、光は静止する", async ({
+test("動きの抑制中も上位CZの進み具合は分かり、光は静止する", async ({
   page,
 }) => {
-  for (const mode of ["major", "off", "all"]) {
-    if (mode === "all") await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.click("#menu");
-    await page.selectOption("#moviesMode", mode);
-    await page.click("#ok");
-    await begin(page, "extra", 8);
-    await expect(page.locator("#backdrop")).toHaveCSS("animation-name", "none");
-    await expect(page.locator("#count")).toHaveText("残り 3 G");
-    await expect(page.locator("#phrase")).toHaveCount(0);
-    await finish(page);
-    await expect(page.locator("#count")).toHaveText("残り 2 G");
-    await expect(page.locator("[data-wagakki]")).toHaveCount(0);
-    await expect(page.locator("body")).not.toHaveAttribute("data-strokes");
-  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await begin(page, "extra", 8);
+  await expect(page.locator("#backdrop")).toHaveCSS("animation-name", "none");
+  await expect(page.locator("#count")).toHaveText("残り 3 G");
+  await expect(page.locator("#phrase")).toHaveCount(0);
+  await finish(page);
+  await expect(page.locator("#count")).toHaveText("残り 2 G");
+  await expect(page.locator("[data-wagakki]")).toHaveCount(0);
+  await expect(page.locator("body")).not.toHaveAttribute("data-strokes");
 });

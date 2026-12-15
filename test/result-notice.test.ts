@@ -45,7 +45,6 @@ function held(s: GameState, verdict: Verdict) {
   assert.equal(s.loan, loan + 500);
   s = reload(s);
   assert.deepEqual(s.resultNotice, verdict);
-  s.manualBet = true;
   assert(maxBet(s));
   s = reload(s);
   assert.deepEqual(s.resultNotice, verdict);

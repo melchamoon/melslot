@@ -35,7 +35,7 @@ export function loopBuffer(ctx: BaseAudioContext, mode: Track) {
 export type Music = Track | Part | BonusMusic;
 
 // A premium film can accompany a blue seven. Only the actual bonus
-// kind determines the recording, never the clip, camera or ST setlist.
+// kind determines the recording, never the clip or camera.
 function bonusMode(kind: GameState["bonusType"]): BonusMusic {
   if (kind === "opening") return "prologueBonus";
   if (kind === "bonus") return "singleBonus";
@@ -58,8 +58,7 @@ export function loopGain(mode: Music, playing: boolean) {
 
 function livePart(s: GameState): Part | undefined {
   if (s.mode !== "rush" || s.legend) return undefined;
-  if (s.phase === "st") return "encore";
-  return s.setlist === "auto" ? "live" : undefined;
+  return s.phase === "st" ? "encore" : "live";
 }
 
 // A held scene belongs to the previous spin, even after the real state has
@@ -88,7 +87,6 @@ function originalScore(s: GameState): Track {
   if (cue && !inPractice(cue)) return songTracks[cue.track];
   const zone = gameZone(s);
   if (zone !== "at") return zone;
-  if (s.setlist !== "auto") return s.setlist;
   return s.upper ? "upper" : "rush";
 }
 

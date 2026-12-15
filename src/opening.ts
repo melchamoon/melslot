@@ -11,7 +11,6 @@ export function showDemo(s: GameState, force: Flag | "") {
     s.spin ||
     s.bet ||
     force ||
-    s.moviesMode === "off" ||
     matchMedia("(prefers-reduced-motion: reduce)").matches
   )
     return;

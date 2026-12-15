@@ -120,8 +120,7 @@ function display(kind: Cut, photo: HTMLElement) {
 // Capture the outgoing live DOM on the accepted lever (or an immediate
 // award). Paint the new DOM before mounting the outgoing frame above it.
 export function captureSceneChange(s: GameState, film: boolean, held = false) {
-  if (s.moviesMode !== "all" || reduce.matches || document.hidden)
-    return undefined;
+  if (reduce.matches || document.hidden) return undefined;
   const kind = film ? "film" : nextCut(s, held);
   if (!kind) return undefined;
   const photo = sceneStill(screen);

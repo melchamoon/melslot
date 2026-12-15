@@ -42,10 +42,7 @@ export function showSuspense(
       ? sessionQuestion(s.mode === "extra", s.high)
       : questionCut(s.scene);
   card.dataset.motif = motif;
-  card.toggleAttribute(
-    "data-enter",
-    fresh && !auto && !reduce.matches && s.moviesMode === "all",
-  );
+  card.toggleAttribute("data-enter", fresh && !auto && !reduce.matches);
   if (text.textContent !== line) text.textContent = line;
   card.hidden = false;
 }

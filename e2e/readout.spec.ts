@@ -64,7 +64,6 @@ test("G数は濃紺のまま、セッションの最終Gだけ文字と下線を
   );
   for (const mode of ["legend", "extra", "high"] as const) {
     const s = initial();
-    s.moviesMode = "off";
     play(s, mode);
     play(s, "miss");
     if (mode === "high") s.left = 1;
@@ -185,7 +184,6 @@ for (const [part, points] of [
     const lcd = page.locator(".lcd");
     const meter = page.getByRole("meter", { name: "ライブポイント" });
     const s = initial();
-    s.moviesMode = "off";
     const bonus = part === "at" || part === "bonus";
     if (bonus) {
       if (part === "bonus") enterBonus(s, part);
@@ -258,7 +256,6 @@ test("Wの払い出しでは満タン表示をナビに重ねず、青7の上乗
   await page.goto("/");
   for (const kind of ["double", "blue"] as const) {
     const s = initial();
-    s.moviesMode = "off";
     play(s, "judge");
     play(s, "miss");
     play(s, "miss");
@@ -325,7 +322,6 @@ for (const flag of [
   }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const s = initial();
-    s.moviesMode = "off";
     if (flag === "boost") {
       Object.assign(s, { boost: 12, games: 20, since: 20, stamps: 11 });
       start(s, "miss", () => 0.99);
@@ -405,7 +401,6 @@ test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビ�
   page,
 }) => {
   const s = initial();
-  s.moviesMode = "off";
   s.since = 48;
   s.games = 48;
   start(s, "miss", () => 0.97);
@@ -421,7 +416,6 @@ test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビ�
   );
   expect(tail).toContain("polygon");
   const t = initial();
-  t.moviesMode = "off";
   play(t, "cz");
   play(t, "miss");
   start(t, "bell", () => 0.93);
@@ -438,7 +432,6 @@ test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビ�
       await portrait.evaluate((el) => getComputedStyle(el).left),
     ).not.toEqual(firstCrop);
   const nav = initial();
-  nav.moviesMode = "off";
   play(nav, "at");
   play(nav, "common");
   start(nav, "bell", () => 0.93);

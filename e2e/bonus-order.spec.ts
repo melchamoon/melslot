@@ -147,10 +147,9 @@ for (const [index, [flag, keys, width, height]] of variants.entries()) {
   test(`${flag}・${width}pxで押し順${keys}を各リールの真上に表示し、停止済みだけ消す`, async ({
     page,
   }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width, height });
     const s = initial();
-    s.moviesMode = "off";
-    if (index % 2) s.subtitles = "off";
     enter(s, flag);
     if (flag === "at" || index % 2) play(s, "common");
     const order = keys.split("").map((key) => Number(key) - 1);
@@ -225,7 +224,6 @@ test("ボーナス中の押し順ベルはナビを出し、右下がりベル�
 
 test("DUAL DRIVEとDUAL BONUSは共に押し順を表示する", async ({ page }) => {
   const s = initial();
-  s.moviesMode = "off";
   play(s, "legend");
   play(s, "miss");
   start(s, "bell", () => 0.92);
@@ -268,9 +266,9 @@ for (const [flag, selector] of [
   test(`${selector}の位置は掛け合い・押し順・再び掛け合いの間で変わらない`, async ({
     page,
   }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 320, height: 568 });
     const s = initial();
-    s.moviesMode = "major";
     enter(s, flag);
     play(s, "common");
     // Let acceleration expire on the bell. The presents must not shift
@@ -324,7 +322,6 @@ test("押し順の光は次の一枚に渡り、軽減設定では静止した�
   enterBonus(s, "bonus");
   play(s, "common");
   const order = [2, 0, 1];
-  s.moviesMode = "all";
   start(s, "bell", () => 0.74);
   expect(s.spin?.nav).toEqual(order);
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -350,7 +347,6 @@ test("押し順の光は次の一枚に渡り、軽減設定では静止した�
 
 function litBonus() {
   const s = initial();
-  s.moviesMode = "all";
   enterBonus(s, "bonus");
   play(s, "common");
   expect(start(s, "bell", () => 0.24)).toBe(true);

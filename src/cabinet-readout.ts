@@ -2,7 +2,6 @@ import { $ } from "./dom.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { bonusNames } from "./engine/bonus-names.ts";
 import type { GameState } from "./engine/types.ts";
-import { signalFor } from "./engine/signal.ts";
 import { practiceDisplay } from "./engine/practice.ts";
 import { practiceStage, practiceCount } from "./practice-scene.ts";
 import { locations, screenPlace } from "./story.ts";
@@ -71,9 +70,4 @@ export function cabinetReadout(
   } else if ((step === "seven" && !s.left) || s.amount) {
     $("count").textContent = "枚数決定";
   }
-  const signal = signalFor(s);
-  $("signalLamp").hidden = !signal;
-  $("signalLamp").dataset.light = signal;
-  $("signalLamp").textContent =
-    signal === "victory" ? "V  LIVE !!" : "♪  CHANCE";
 }

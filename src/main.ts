@@ -14,14 +14,14 @@ import { showSuspense } from "./suspense.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { cabinetReadout } from "./cabinet-readout.ts";
 import { storyCue } from "./st-story.ts";
-import { blueTotal, finalLeverCue } from "./engine/signal.ts";
+import { blueTotal, finalLeverCue } from "./engine/sound-cues.ts";
 import { playSettledCues } from "./settled-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
 import { alignsReels } from "./engine/verdict.ts";
 import { enteringStory } from "./engine/hold-story.ts";
 import { clearLightGuide } from "./light-guide.ts";
-import type { JudgeKind, Snapshot, Verdict } from "./engine/types.ts";
+import type { Snapshot, Verdict } from "./engine/types.ts";
 import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
 import { stageFilm } from "./stage-film.ts";
 import { clearChallengeIntro, showChallengeIntro } from "./challenge-intro.ts";
@@ -43,7 +43,6 @@ import {
 } from "./controls.ts";
 import { drawReel, installReels, reelTime } from "./reel-view.ts";
 import { restore, persist, key } from "./storage.ts";
-import { scoreTap } from "./rhythm.ts";
 import { settings, showStats } from "./panels.ts";
 import { screenPlace } from "./story.ts";
 import {
@@ -195,7 +194,6 @@ const reveal = reelReveal(
 const reelsHeld = () => reveal.active || blockingMovie() || holdingReels();
 function action() {
   return buttonAction(s, {
-    auto: automatic(),
     movie: blockingMovie(),
     reveal: reveal.active,
   });
@@ -228,7 +226,6 @@ function update() {
     $(id).textContent = view[id].toLocaleString();
   showMedals(s);
   $("sound").setAttribute("aria-pressed", String(sound));
-  $("filmLine").hidden = s.subtitles === "off";
   const speed = debug?.speed() ?? 1;
   cabinetReadout(view, s, reveal.turning);
   showSuspense(s, reveal.active, automatic(), reveal.freezing);
@@ -272,14 +269,10 @@ function update() {
 }
 // The reverse spin's light guide color hints at the kind. It is drawn
 // here, only for the animated spin, and is not saved.
-function sevenGlow(kind: JudgeKind) {
-  const tone = judgeGlow(kind, Math.random);
-  return tone && { tone, light: s.moviesMode === "major" };
-}
 // This lever selects the type once. Its saved position is the resting
 // seven pattern, even if the tab is reloaded during the reverse spin.
 function judgeSevens() {
-  // Another tab may have decided and bet before its storage event arrives.
+  // Another tab may have decided before its storage event arrives.
   // Adopt that save and discard this stale gesture, even if play is ready.
   if (syncOtherTab(true)) return;
   const from = s.positions.slice();
@@ -294,9 +287,9 @@ function judgeSevens() {
   strikeLever();
   if (!automatic()) feedback(s, "lever");
   unlock(sound, s);
-  if (s.moviesMode !== "off" && !reduce.matches && (debug?.speed() ?? 1) === 1)
-    reveal.seven(from, kind, sevenGlow(kind));
-  else reveal.stillSeven(kind, s.moviesMode !== "off");
+  if (!reduce.matches && (debug?.speed() ?? 1) === 1)
+    reveal.seven(from, kind, judgeGlow(kind, Math.random));
+  else reveal.stillSeven(kind);
   update();
 }
 
@@ -309,15 +302,6 @@ function play() {
   if (command === "judge") return judgeSevens();
   if (command === "stop") return stopNext();
   if (command === "credit") return credit();
-  if (command === "bet") {
-    if (!maxBet(s)) return;
-    unlock(sound, s);
-    chime("bet");
-    feedback(s, "bet");
-    save();
-    update();
-    return;
-  }
   const backstage = screenPlace(displayedScene(s)) === "green-room";
   const notice = openingAward(s);
   const result = s.resultNotice;
@@ -342,8 +326,7 @@ function play() {
   // Playback and reload both lead to the same saved reel positions.
   const verdict = s.spin?.verdict;
   liveVerdict = verdict;
-  const effects =
-    s.moviesMode !== "off" && !reduce.matches && (debug?.speed() ?? 1) === 1;
+  const effects = !reduce.matches && (debug?.speed() ?? 1) === 1;
   // A session freeze reveals the previous game's draw on this lever.
   const freezeColor = effects ? s.spin?.freeze : undefined;
   const chance =
@@ -430,15 +413,12 @@ function play() {
   }
   if (!song && !film && !backstage && screenPlace(s) === "green-room")
     playSample("power");
-  if (finale && s.moviesMode !== "off")
-    playMovie("finale", resume, { rolling: true });
-  else if (intro === "encore") {
-    if (s.moviesMode === "all")
-      playMovie(intro, resume, { rolling: true, entrySound: entry });
-    else if (!entry) chime(intro);
-  } else if (song) {
+  if (finale) playMovie("finale", resume, { rolling: true });
+  else if (intro === "encore")
+    playMovie(intro, resume, { rolling: true, entrySound: entry });
+  else if (song) {
     chime(song);
-    if (!auto && s.moviesMode === "all") showChallengeIntro(song);
+    if (!auto) showChallengeIntro(song);
   }
   update();
   if (notice && !film) bonusStart(s, notice, (debug?.speed() ?? 1) > 1);
@@ -465,7 +445,6 @@ function halt(i: number) {
   if (showing()) endMovie();
   if (!auto) {
     feedback(s, "stop");
-    scoreTap(s, i);
     unlock(sound, s);
   }
   const spin = s.spin;
@@ -502,8 +481,7 @@ function halt(i: number) {
     if (clip) {
       if (!auto) change = captureSceneChange(s, true);
       const film = filmOf(clip);
-      if (s.moviesMode === "off") chime(clip);
-      else if (film) playMovie(film, resume);
+      if (film) playMovie(film, resume);
     }
     playSettledCues(s, spin, before, clip);
   }
@@ -579,6 +557,16 @@ $("sound").onclick = () => {
 bindCabinetKeys({
   ignore: (e) => !!debug?.handlesKeys(e) || $("panel").open,
   lever: play,
+  bet() {
+    if (document.hidden || automatic() || reelsHeld() || syncOtherTab(true))
+      return;
+    if (!maxBet(s)) return;
+    unlock(sound, s);
+    chime("bet");
+    feedback(s, "bet");
+    save();
+    update();
+  },
   halt,
 });
 document.addEventListener("visibilitychange", () => {

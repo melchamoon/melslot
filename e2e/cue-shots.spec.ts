@@ -101,13 +101,13 @@ async function sample(page: Page, info: TestInfo, ms: number) {
 test("幕の向こうと返すまで元の景色。三停止、BET、再読込では開き直さず次の会話に残さない", async ({
   page,
 }, info) => {
-  await load(page, 3, { manualBet: true });
-  await lever(page);
+  await load(page, 3, {});
+  await page.keyboard.press("b");
   await expect(page.locator(shot)).toHaveCount(0);
   await lever(page);
   await expect(page.locator(lyric)).toHaveText("ねえ、今の音、聞こえた？");
   await stop(page);
-  await lever(page);
+  await page.keyboard.press("b");
   await expect(page.locator(shot)).toHaveCount(0);
   await lever(page);
   await expect(page.locator(lyric)).toHaveText("うん。あの幕の向こうからだ！");
@@ -117,7 +117,7 @@ test("幕の向こうと返すまで元の景色。三停止、BET、再読込�
   const gap = await sample(page, info, 115);
   expect(await sample(page, info, 510)).not.toBe(gap);
   await stop(page);
-  await lever(page);
+  await page.keyboard.press("b");
   await expect(page.locator(".spinning")).toHaveCount(0);
   await restored(page, "curtain", "listen");
   await lever(page);
@@ -244,27 +244,17 @@ test("遅い絵を待たずに止める。話が進めば古い絵が読み込�
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
 
-test("主要演出・オフ・字幕なし・視差軽減は差し込み絵を読み込まない", async ({
-  page,
-}) => {
+test("動きを減らす設定は差し込み絵を読み込まない", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (r) => {
     if (/assets\/cue-/.test(r.url())) requests.push(r.url());
   });
-  for (const option of [
-    { moviesMode: "major" },
-    { moviesMode: "off" },
-    { subtitles: "off" },
-    {},
-  ] as const) {
-    if (!Object.keys(option).length)
-      await page.emulateMedia({ reducedMotion: "reduce" });
-    await load(page, 6, option);
-    await lever(page);
-    await stop(page);
-    await lever(page);
-    await expect(page.locator(shot)).toHaveCount(0);
-    await expect(page.locator(".spinning")).toHaveCount(3);
-  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await load(page, 6);
+  await lever(page);
+  await stop(page);
+  await lever(page);
+  await expect(page.locator(shot)).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
   expect(requests).toEqual([]);
 });

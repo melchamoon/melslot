@@ -23,9 +23,7 @@ import { restoreStory } from "./engine/rush.ts";
 import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
 import { validLegendRoll, validLegend } from "./engine/legend.ts";
-import { isAtTrack } from "./tracks.ts";
-import { timingRange } from "./timing.ts";
-import { instruments, isInstrument } from "./engine/instruments.ts";
+import { isInstrument } from "./engine/instruments.ts";
 import { ceilings } from "./engine/normal.ts";
 import { validLive, validSummary } from "./engine/results.ts";
 import { finaleCount } from "./scene-readout.ts";
@@ -34,16 +32,7 @@ import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
 import { freezeColors } from "./engine/session-cz.ts";
 import { restoreReels } from "./engine/reels.ts";
-import {
-  bonusTypes,
-  isRole,
-  modes,
-  moviesModes,
-  outcomes,
-  phases,
-  signalModes,
-  subtitleModes,
-} from "./engine/rules.ts";
+import { bonusTypes, isRole, modes, outcomes, phases } from "./engine/rules.ts";
 // Saves from before v2 used formats that are no longer migrated.
 export const key = "melslot.v2";
 // Only literal booleans may enable options in imported JSON.
@@ -195,7 +184,6 @@ function normalize(saved: Snapshot): Snapshot {
   }
   s.meters = sanitizeMeters(saved.s.meters);
   s.finales = finaleCount(saved.s);
-  s.timing = timingRange(saved.s.timing);
   if (!validLegend(s)) throw Error("invalid legend");
   if (!validLive(s)) s.live = null;
   if (
@@ -204,6 +192,26 @@ function normalize(saved: Snapshot): Snapshot {
     !s.lives.every(validSummary)
   )
     s.lives = [];
+  // Keep the financial history while dropping retired rhythm statistics.
+  if (s.live) {
+    const { game, anchor, spent, best, missed } = s.live;
+    s.live = {
+      game,
+      anchor,
+      spent,
+      best,
+      ...(missed === undefined ? {} : { missed }),
+    };
+  }
+  s.lives = s.lives.map(({ end, games, paid, net, chain, upper, best }) => ({
+    end,
+    games,
+    paid,
+    net,
+    chain,
+    upper,
+    best,
+  }));
   s.retry = enabled(s.retry);
   s.upperTicket = enabled(s.upperTicket);
   // Saves from before the wagakki lever freeze still name a lock player.
@@ -254,7 +262,6 @@ function normalize(saved: Snapshot): Snapshot {
     "czAnnounced",
     "upper",
     "doubleNext",
-    "rhythm",
   ] as const)
     if (typeof s[name] !== "boolean") throw Error("invalid switch");
   for (const name of [
@@ -288,12 +295,7 @@ function normalize(saved: Snapshot): Snapshot {
     throw Error("invalid cabinet");
   if (typeof s.bet !== "boolean" || (s.bet && (s.replay || s.spin)))
     throw Error("invalid bet");
-  for (const option of ["manualBet", "vibrate"] as const)
-    s[option] = enabled(s[option]);
-  if (!moviesModes.includes(s.moviesMode)) s.moviesMode = "all";
-  if (!subtitleModes.includes(s.subtitles)) s.subtitles = "on";
-  if (!signalModes.includes(s.signal)) s.signal = "normal";
-  if (!isAtTrack(s.setlist)) s.setlist = "auto";
+  s.vibrate = enabled(s.vibrate);
   if (s.spin) {
     // Saves from before PUSH was removed still have an empty spin.attack.
     Reflect.deleteProperty(s.spin, "attack");
@@ -343,15 +345,6 @@ function normalize(saved: Snapshot): Snapshot {
   if (!isRole(s.lastRole)) s.lastRole = "";
   restoreReels(s);
   if (!isInstrument(s.track)) s.track = "drum";
-  if (!record(s.records)) s.records = {};
-  for (const instrument of instruments) {
-    if (
-      !(["combo", "best", "great", "perfect", "good"] as const).every((k) =>
-        uint(s.records[instrument]?.[k]),
-      )
-    )
-      delete s.records[instrument];
-  }
   validatePark(s);
   restoreBoost(s);
   restoreStory(s);

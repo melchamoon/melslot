@@ -7,7 +7,7 @@ export function quickMenu() {
   return (
     '<nav class="library jumps" aria-label="設定メニュー">' +
     '<button data-jump="howto">遊び方</button><button data-jump="controlTitle">操作</button>' +
-    '<button data-jump="soundTitle">音量</button><button id="stripGuide">配列</button>' +
+    '<button data-jump="volumeTitle">音量</button><button id="stripGuide">配列</button>' +
     '<button id="payoutTable">配当表</button></nav>'
   );
 }

@@ -216,13 +216,12 @@ export function cancelAwardView() {
 }
 
 export function lightAward(s: GameState, cue: Reveal, onset: number) {
-  if (s.moviesMode === "off" || !s.spin) return;
+  if (!s.spin) return;
   const win = cue === "chance" ? undefined : s.spin.verdict;
   if (cue !== "chance" && !win?.won) return;
   if (win?.won) prepare(win);
   dropBacking();
   playLightGuide({
-    light: s.moviesMode === "major",
     tone: guideTone[cue],
     onset,
     // The lever already played the reverse or jackpot sample.
@@ -243,8 +242,7 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
     return;
   }
   if (win === presented) {
-    if (s.moviesMode !== "all" || document.querySelector("dialog[open]"))
-      clearAwardFilm();
+    if (document.querySelector("dialog[open]")) clearAwardFilm();
     return;
   }
   const kept = primed?.win === win ? primed.image : undefined;
@@ -287,7 +285,6 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
     fresh &&
     spin &&
     !spin.stopped.length &&
-    s.moviesMode === "all" &&
     !sessionEntry &&
     win.kind !== "judge" &&
     win.clip !== "legend" &&

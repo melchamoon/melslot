@@ -8,7 +8,7 @@ import { beforeSettlement, holdScene } from "../../../src/scene-view.ts";
 import { startDebug, finishDebug } from "../../../src/debug/draw.ts";
 import { describe } from "../../../src/debug/draw-plans.ts";
 import { debugPreferences } from "../../../src/debug/preferences.ts";
-import { highlights, unavailable } from "../../../src/debug/scenes.ts";
+import { highlights } from "../../../src/debug/scenes.ts";
 import { restore } from "../../../src/storage.ts";
 
 import type { Flag, GameState, JudgeKind } from "../../../src/engine/types.ts";
@@ -63,7 +63,6 @@ export class Checkpoint {
   }
   scene(id: string, roll: Roll = 0.93) {
     const { flag, details } = sceneRequest(id);
-    assert(!unavailable(this.s, flag));
     return this.turn(flag, roll, details);
   }
   ready(kind: JudgeKind) {
@@ -97,7 +96,6 @@ export class Checkpoint {
       "since",
       "boost",
       "upper",
-      "manualBet",
       "judge",
       "park",
       "cue",
@@ -194,7 +192,6 @@ export function checkpoint(segment: Segment) {
     // same engine carries it forward and selects the repeat reaction.
     for (let i = 0; i < 14; i++)
       live.turn("miss", i === 2 ? 0.999 : sequence[i % sequence.length]);
-    live.s.manualBet = true;
     assert.equal(live.s.cue?.left, 2);
     assert.equal(live.s.cue?.course?.previous?.length, 8);
     return live;

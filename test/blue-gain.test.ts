@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
-import { blueGainCue, blueTotal, payoutCue } from "../src/engine/signal.ts";
+import { blueGainCue, blueTotal, payoutCue } from "../src/engine/sound-cues.ts";
 import type { GameState, JudgeKind } from "../src/engine/types.ts";
 import { judgeFrame } from "../src/judge-frame.ts";
 import { cabinetPlayer } from "../src/samples.ts";

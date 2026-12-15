@@ -13,20 +13,19 @@ import { buttonAction, nextReel } from "../src/controls.ts";
 await test("3枚ちょうどでMAX BET後はレバー分を再投入せず、リプレイも無料", () => {
   const s = initial();
   s.coins = 3;
-  s.manualBet = true;
-  const action = () => buttonAction(s, { auto: false, movie: false });
-  assert.equal(action(), "bet");
+  const action = () => buttonAction(s, { movie: false });
+  assert.equal(action(), "start");
   assert(maxBet(s));
   assert(!maxBet(s));
   assert(!broke(s));
-  assert.equal(action(), "lever");
+  assert.equal(action(), s.replay ? "replay" : "start");
   borrow(s);
   assert.equal(s.loan, 0);
   assert(start(s, "replay", () => 0.9));
   assert.equal(s.totalIn, 3);
   while (s.spin) stop(s, nextReel(s.spin)!);
   assert(!maxBet(s));
-  assert.equal(action(), "lever");
+  assert.equal(action(), s.replay ? "replay" : "start");
   assert(start(s, "miss", () => 0.9));
   while (s.spin) stop(s, nextReel(s.spin)!);
   assert.equal(s.totalIn, 3);
@@ -46,7 +45,7 @@ await test("オートの停止条件は指定した当選のみを含む", () =>
 });
 await test("停止の直後に次の回転へ移り、演出を優先する", () => {
   const s = initial();
-  const action = (movie = false) => buttonAction(s, { auto: false, movie });
+  const action = (movie = false) => buttonAction(s, { movie });
   for (let game = 0; game < 3; game++) {
     assert.equal(action(), "start");
     assert(start(s, "miss", () => 0.8));
@@ -67,19 +66,12 @@ await test("停止の直後に次の回転へ移り、演出を優先する", ()
 
 await test("逆回転と発光は通常の動画より優先。消灯後の入力で停止を再開", () => {
   const s = initial();
-  const locked = (auto: boolean, movie: boolean) =>
-    buttonAction(s, { auto, movie, reveal: true });
-  for (const auto of [true, false]) {
-    assert.equal(locked(auto, true), "wait");
-    assert.equal(locked(auto, false), "wait");
-  }
   assert(start(s, "at", () => 0.98));
   for (const i of [0, 1, 2]) assert(stop(s, i));
   assert(start(s, "miss", () => 0.98));
-  for (const auto of [true, false]) {
-    assert.equal(locked(auto, false), "wait");
-    assert.equal(buttonAction(s, { auto, movie: false }), "stop");
-    assert.equal(buttonAction(s, { auto, movie: true }), "skip");
-  }
+  assert.equal(buttonAction(s, { movie: false, reveal: true }), "wait");
+  assert.equal(buttonAction(s, { movie: true, reveal: true }), "wait");
+  assert.equal(buttonAction(s, { movie: false }), "stop");
+  assert.equal(buttonAction(s, { movie: true }), "skip");
   assert.deepEqual(s.spin?.stopped, []);
 });

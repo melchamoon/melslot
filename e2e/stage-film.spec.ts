@@ -74,7 +74,7 @@ test("3Dループはボーナス専用。メニュー・2倍オート・軽量�
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(bg).toHaveClass(/ready/);
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "major");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await expect(bg).toHaveCount(0);
   expect(errors).toEqual([]);

@@ -14,7 +14,6 @@
 @import "./speech.css";
 @import "./faceplate.css";
 @import "./dialogs.css";
-@import "./rhythm.css";
 @import "./practice.css";
 @import "./suspense.css";
 @import "./focus-lines.css";
@@ -22,7 +21,5 @@
 @import "./zone-motion.css";
 @import "./deck.css";
 @import "./recap.css";
-@import "./timing.css";
-@import "./signal.css";
 @import "./reels.css";
 @import "./reel-warmup.css";

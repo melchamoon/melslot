@@ -36,7 +36,7 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await page.goto("/");
 
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await spin(page, "legend");
   await spin(page, "strong");

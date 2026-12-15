@@ -112,9 +112,7 @@ test("会話中は同じカメラを保ち、メニューと映像の裏では�
   await expect(deck).toHaveCSS("animation-name", "none");
 });
 
-test("視差効果を抑えた端末、軽量設定、演出オフ、前兆では通常のカメラが止まる", async ({
-  page,
-}) => {
+test("視差効果を抑えた端末と前兆では通常のカメラが止まる", async ({ page }) => {
   await page.goto("/");
   const deck = page.locator("#backdrop");
   await expect(deck).toHaveCSS("animation-name", "after-school");
@@ -122,15 +120,6 @@ test("視差効果を抑えた端末、軽量設定、演出オフ、前兆で�
   await expect(deck).toHaveCSS("animation-name", "none");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(deck).toHaveCSS("animation-name", "after-school");
-  for (const mode of ["major", "off", "all"]) {
-    await page.click("#menu");
-    await page.selectOption("#moviesMode", mode);
-    await page.click("#ok");
-    await expect(deck).toHaveCSS(
-      "animation-name",
-      mode === "all" ? "after-school" : "none",
-    );
-  }
   await forceNext(page, "practice8");
   await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(3);

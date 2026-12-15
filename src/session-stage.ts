@@ -16,7 +16,7 @@ export function showSessionStage(s: GameState) {
   // The freeze still belongs to the session. The air leaves with the result.
   const frozen = !!document.querySelector('.frame[data-reveal="freeze"]');
   const result = !frozen && (!!spin?.verdict || !!s.resultNotice);
-  if (room && s.moviesMode === "all" && !result) {
+  if (room && !result) {
     if (!air.isConnected) deck.append(air);
     if (air.dataset.room !== room) air.dataset.room = room;
     air.toggleAttribute(

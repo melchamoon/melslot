@@ -26,6 +26,8 @@ const budget = (s: GameState) => [
   s.bet,
 ];
 
+test.use({ reducedMotion: "reduce" });
+
 test.beforeEach(async ({ page }) => {
   const now = Date.UTC(2026, 1, 1);
   await page.clock.install({ time: now });
@@ -34,9 +36,6 @@ test.beforeEach(async ({ page }) => {
     Math.random = () => 0.98;
   });
   await page.goto("/");
-  await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
-  await page.click("#ok");
 });
 async function live(page: Page, settings: Record<string, string>) {
   await forceDetails(page, "judge", settings);
@@ -98,7 +97,6 @@ test("途中復帰・二重押し・別タブでも決定レバーまで種類�
   ).toHaveCount(0);
   await expect(page.locator(".judge-title")).toHaveText("LIVE JUDGE");
   await page.click("#menu");
-  await page.check("#manualBet");
   await page.click("#ok");
   const before = await read(page);
   expect(before.judge?.kind).toBeUndefined();
@@ -114,10 +112,10 @@ test("途中復帰・二重押し・別タブでも決定レバーまで種類�
   await expect(other.locator(".judge-title")).toBeInViewport({ ratio: 1 });
   expect(budget(await read(other))).toEqual(budget(before));
   await other.bringToFront();
-  await pull(other);
+  await other.keyboard.press("b");
   await expect(other.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "lever",
+    "start",
   );
   await step(page, "seven");
   expect((await read(page)).coins).toBe(before.coins - 3);
@@ -220,7 +218,7 @@ test("残高0でも種類判定を完了し、次のW消化ゲームから500枚
   await page.evaluate(
     (s) =>
       localStorage.setItem("melslot.v2", JSON.stringify({ s, sound: false })),
-    { ...initial(), moviesMode: "off", coins: 9 },
+    { ...initial(), coins: 9 },
   );
   await page.reload();
   await seven(page, { kind: "double" });

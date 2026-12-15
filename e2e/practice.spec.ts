@@ -46,7 +46,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
 });
 
@@ -313,9 +313,8 @@ test("7Gの札はBET・再読込でも維持。8Gを終えた次のレバーで�
   const stage = page.locator("#stage");
   await expect(label).toContainText("フルコンボ");
   await page.click("#menu");
-  await page.check("#manualBet");
   await page.click("#ok");
-  await page.click("#lowerPanel");
+  await page.keyboard.press("b");
   await page.reload();
   await expect(stage).toContainText("ドラム練習");
   await expect(label).toContainText("フルコンボ");
@@ -328,9 +327,9 @@ test("7Gの札はBET・再読込でも維持。8Gを終えた次のレバーで�
   await checkpoint(page, 8);
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "bet",
+    "start",
   );
-  await page.click("#lowerPanel");
+  await page.keyboard.press("b");
   await page.reload();
   await checkpoint(page, 8);
   await page.click("#lowerPanel");
@@ -338,7 +337,6 @@ test("7Gの札はBET・再読込でも維持。8Gを終えた次のレバーで�
   await expect(page.locator("#count")).toHaveText("残り 3 G");
   await finish(page);
   await page.click("#menu");
-  await page.uncheck("#manualBet");
   await page.click("#ok");
   for (let i = 0; i < 2; i++) await play(page);
   const suspense = page.locator("#suspense");
@@ -346,9 +344,8 @@ test("7Gの札はBET・再読込でも維持。8Gを終えた次のレバーで�
   await expect(label).toBeHidden();
   await expect(stage).toContainText("群青リフレイン");
   await page.click("#menu");
-  await page.check("#manualBet");
   await page.click("#ok");
-  await page.click("#lowerPanel");
+  await page.keyboard.press("b");
   await expect(suspense).toBeVisible();
   await page.reload();
   await expect(suspense).toBeVisible();

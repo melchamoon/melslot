@@ -45,7 +45,6 @@ test("プロローグ終了はTOTALのみ。第3停止からメニュー・手�
   page,
 }, testInfo) => {
   const s = initial();
-  s.manualBet = true;
   settle(s, "at");
   settle(s, "bell");
   start(s, "bell", () => 0.3);
@@ -68,9 +67,9 @@ test("プロローグ終了はTOTALのみ。第3停止からメニュー・手�
   await expect(result).toBeVisible();
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "bet",
+    "start",
   );
-  await page.click("#lowerPanel");
+  await page.keyboard.press("b");
   await expect(result).toBeVisible();
   await page.reload();
   await expect(result.locator("strong")).toHaveAttribute(
@@ -88,11 +87,11 @@ test("プロローグ終了はTOTALのみ。第3停止からメニュー・手�
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
 
-test("シングルの終了画面はドラムRUSHの絵とTOTALのみ。軽量時の結果に動画や拡大なし", async ({
+test("シングルの終了画面はドラムRUSHの絵とTOTALのみ。視差軽減時の結果に動画や拡大なし", async ({
   page,
 }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const s = initial();
-  s.moviesMode = "off";
   enterBonus(s, "bonus");
   s.left = 16;
   settle(s, "strong");
@@ -218,7 +217,6 @@ test("SKY BONUSはギフトが満タンでも320pxで青空の絵とTOTALのみ�
   page,
 }, testInfo) => {
   const s = initial();
-  s.moviesMode = "major";
   payingBonus(s, "blue");
   for (let i = 0; i < 4; i++) settle(s, "strong", 0.999);
   while (!s.bonusResult) settle(s, "bell");

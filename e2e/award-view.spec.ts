@@ -135,12 +135,11 @@ for (const [flag, tone, label, title] of [
       await page.goto("/");
       await setup(page, flag);
       await page.click("#menu");
-      await page.check("#manualBet");
       await page.click("#ok");
-      await page.click("#lowerPanel");
+      await page.keyboard.press("b");
       await expect(page.locator("#lowerPanel")).toHaveAttribute(
         "data-action",
-        "lever",
+        "start",
       );
       await expect(page.locator("#suspense")).toBeVisible();
       await page.reload();
@@ -229,7 +228,7 @@ for (const [kind, label, image] of [
   );
 }
 
-test("軽量・オフ・動き抑制では成功絵から動画を読まない", async ({ page }) => {
+test("動き抑制では成功絵から動画を読まない", async ({ page }) => {
   const movies: string[] = [];
   page.on("request", (r) => {
     if (/\/assets\/(?!stage-)[\w-]+\.mp4$/.test(r.url())) movies.push(r.url());
@@ -237,33 +236,25 @@ test("軽量・オフ・動き抑制では成功絵から動画を読まない",
   await pauseAwardClock(page);
   await page.addInitScript(observeAwardVideo);
   await page.goto("/");
-  for (const mode of ["major", "off", "reduce"]) {
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
-    if (mode === "reduce") await page.emulateMedia({ reducedMotion: "reduce" });
-    else {
-      await page.click("#menu");
-      await page.selectOption("#moviesMode", mode);
-      await page.click("#ok");
-    }
-    await setup(page, "judge");
-    if (mode === "major") await acceptAward(page, "paused");
-    else await page.click("#lowerPanel");
-    const plate = page.locator("#awardArt[data-confirmed]");
-    await expect(plate).toBeVisible();
-    await expect(plate.locator("span")).toHaveText("ボーナス確定");
-    await expect(plate.locator("span")).toHaveCSS("animation-name", "none");
-    expect(
-      await plate.evaluate((e) => e.getAnimations({ subtree: true }).length),
-    ).toBe(0);
-    await expect(page.locator(".spinning")).toHaveCount(3);
-    await page.clock.runFor(1680);
-    await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
-    await expect(page.locator("#awardArt video")).toHaveCount(0);
-    expect(movies).toEqual([]);
-    await page.keyboard.press("2");
-    await expect(page.locator(".spinning")).toHaveCount(2);
-  }
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await setup(page, "judge");
+  await page.click("#lowerPanel");
+  const plate = page.locator("#awardArt[data-confirmed]");
+  await expect(plate).toBeVisible();
+  await expect(plate.locator("span")).toHaveText("ボーナス確定");
+  await expect(plate.locator("span")).toHaveCSS("animation-name", "none");
+  expect(
+    await plate.evaluate((e) => e.getAnimations({ subtree: true }).length),
+  ).toBe(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await page.clock.runFor(1680);
+  await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
+  await expect(page.locator("#awardArt video")).toHaveCount(0);
+  expect(movies).toEqual([]);
+  await page.keyboard.press("2");
+  await expect(page.locator(".spinning")).toHaveCount(2);
   expect(movies).toEqual([]);
 });
 
@@ -292,13 +283,12 @@ test("16Gの次のレバーで課題曲を開始し、イラストの読込中�
   await expect(film).toBeHidden();
   for (const key of "123") await page.keyboard.press(key);
   await page.click("#menu");
-  await page.check("#manualBet");
   await page.click("#ok");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "bet",
+    "start",
   );
-  await page.click("#lowerPanel");
+  await page.keyboard.press("b");
   await page.route("**/assets/challenge-drum.jpg", async (route) => {
     await pending;
     await route.continue();
@@ -334,7 +324,6 @@ test("16Gの次のレバーで課題曲を開始し、イラストの読込中�
   for (const key of "23") await page.keyboard.press(key);
   await expect(film).toBeHidden();
   await page.click("#menu");
-  await page.uncheck("#manualBet");
   await page.click("#ok");
   await page.click("#lowerPanel");
   await expect(film).toBeHidden();
@@ -433,16 +422,15 @@ test("虹色の確定画は3停止・BET・復元を経て次の有効レバー�
   }
   await expect(page.locator("#games")).toHaveText("2");
   await page.click("#menu");
-  await page.check("#manualBet");
   await page.click("#ok");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "bet",
+    "start",
   );
-  await page.click("#lowerPanel");
+  await page.keyboard.press("b");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "lever",
+    "start",
   );
   await expect(notice).toBeVisible();
   await page.reload();

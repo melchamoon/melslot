@@ -3,7 +3,7 @@ import type { GameState, Flag } from "../src/engine/types.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { initial, borrow, start, stop, maxBet } from "../src/engine/game.ts";
-import { recordTiming, latest } from "../src/engine/results.ts";
+import { latest } from "../src/engine/results.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 
 function spin(s: GameState, flag: Flag | "") {
@@ -16,11 +16,18 @@ await test("AT終了の集計は突入後から。貸出は除外し、リプレ
   s.coins = 3;
   spin(s, "at");
   for (let i = 0; i < 7; i++) spin(s, "bell");
-  recordTiming(s, "great");
-  recordTiming(s, "perfect");
   spin(s, "replay");
-  s = readTransfer(writeTransfer(snapshot(s))).s;
-  recordTiming(s, "good");
+  const old = snapshot(s);
+  Object.assign(old.s.live!, {
+    perfect: 5,
+    great: 2,
+    good: 1,
+    combo: 3,
+    longest: 4,
+  });
+  s = readTransfer(writeTransfer(old)).s;
+  assert(s.live && !("perfect" in s.live));
+  assert.equal(s.live.spent, 3);
   for (let i = 0; i < 19; i++) spin(s, "miss");
   assert.equal(s.loan, 500);
   assert.deepEqual(latest(s), {
@@ -31,12 +38,13 @@ await test("AT終了の集計は突入後から。貸出は除外し、リプレ
     chain: 0,
     upper: false,
     best: true,
-    longest: 2,
-    taps: 3,
-    perfect: 1,
   });
   assert.equal(s.coins, 527);
   assert(maxBet(s));
+  Object.assign(s.lives[0], { longest: 4, taps: 8, perfect: 5 });
+  s = readTransfer(writeTransfer(snapshot(s))).s;
+  assert(s.bet);
+  assert(!("taps" in s.lives[0]));
   assert.equal(latest(s)?.paid, 105);
   spin(s, "miss");
   assert.equal(latest(s), null);

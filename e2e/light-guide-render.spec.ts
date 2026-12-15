@@ -21,7 +21,6 @@ for (const fallback of [false, true]) {
       "でも初回レバーで顔を出し、点刻の追加で点滅を巻き戻さない",
     async ({ page }) => {
       const s = initial();
-      s.moviesMode = "all";
       expect(start(s, "cz", () => 0.92)).toBe(true);
       for (const key of [0, 1, 2]) expect(stop(s, key)).toBe(true);
       await page.emulateMedia({ reducedMotion: "no-preference" });

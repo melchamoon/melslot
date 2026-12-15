@@ -205,7 +205,6 @@ test("終演の成績は液晶のタップ・メニュー・BET・再読込で�
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const state = lastReel(tours[1]);
-  state.manualBet = true;
   await load(page, state);
   await page.keyboard.press("2");
   const card = page.locator("#recap");
@@ -240,7 +239,7 @@ test("終演の成績は液晶のタップ・メニュー・BET・再読込で�
   await page.click("#menu");
   await page.click("#ok");
   await checkResult();
-  await page.click("#lowerPanel");
+  await page.keyboard.press("b");
   expect((await saved(page)).bet).toBe(true);
   await checkResult();
   await page.reload();
@@ -251,24 +250,21 @@ test("終演の成績は液晶のタップ・メニュー・BET・再読込で�
   expect((await saved(page)).lives).toEqual(before.lives);
 });
 
-test("軽量、演出オフ、動き軽減は一枚絵と獲得枚数を静止表示し、旧記録や大きな枚数も表示する", async ({
+test("動き軽減時は一枚絵と獲得枚数を静止表示し、旧記録や大きな枚数も表示する", async ({
   page,
 }) => {
-  for (const mode of ["major", "off", "all"] as const) {
-    if (mode === "all") await page.emulateMedia({ reducedMotion: "reduce" });
-    const s = lastReel(tours[2]);
-    s.moviesMode = mode;
-    await load(page, s);
-    await page.keyboard.press("2");
-    await expect(page.locator("#tourStill img[data-ready]")).toBeVisible();
-    await expect(page.locator("#recap button")).toHaveCount(0);
-    await expect(page.locator("#tourValue")).toHaveText("1,940 枚");
-    expect(
-      await page
-        .locator("#recap")
-        .evaluate((el) => el.getAnimations({ subtree: true }).length),
-    ).toBe(0);
-  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const s = lastReel(tours[2]);
+  await load(page, s);
+  await page.keyboard.press("2");
+  await expect(page.locator("#tourStill img[data-ready]")).toBeVisible();
+  await expect(page.locator("#recap button")).toHaveCount(0);
+  await expect(page.locator("#tourValue")).toHaveText("1,940 枚");
+  expect(
+    await page
+      .locator("#recap")
+      .evaluate((el) => el.getAnimations({ subtree: true }).length),
+  ).toBe(0);
   const game = await saved(page);
   Object.assign(game.lives[0], { games: null, net: null, best: false });
   await load(page, game);

@@ -9,17 +9,12 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { test, expect } from "./fixtures.ts";
 import { display, samples, visibility } from "./reel-pulse.ts";
 
-async function prepare(
-  page: Page,
-  flag: "hold" | "cz" | "judge" | "chance",
-  mode: "all" | "major" = "all",
-) {
+async function prepare(page: Page, flag: "hold" | "cz" | "judge" | "chance") {
   const now = Date.UTC(2026, 1, 1);
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 60000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const s = initial();
-  s.moviesMode = mode;
   start(s, flag, () => 0.92);
   for (const i of [0, 1, 2]) stop(s, i);
   await page.addInitScript((state) => {
@@ -133,18 +128,6 @@ test("通常の弱セッション目は払い出しの点灯だけを保つ", as
   expect(await page.evaluate(display)).toMatchObject(dark);
   await page.click("#lowerPanel");
   await expect(page.locator(".reel.spinning")).toHaveCount(3);
-  expect(await page.evaluate(display)).toMatchObject(dark);
-});
-
-test("軽量モードでは着地中もリールを点滅させない", async ({ page }) => {
-  await prepare(page, "judge", "major");
-  await page.click("#lowerPanel");
-  await page.clock.fastForward(bonusLanding);
-  await expect(page.locator(".frame")).toHaveAttribute(
-    "data-reveal",
-    "session",
-  );
-  await expect(page.locator(".cell.hit-lit")).toHaveCount(3);
   expect(await page.evaluate(display)).toMatchObject(dark);
 });
 

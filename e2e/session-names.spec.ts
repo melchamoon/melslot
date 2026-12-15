@@ -54,21 +54,6 @@ test("320pxのメニュー、集計、デバッグもセッションの呼び方
   await expect(
     page.locator("#panel h3").filter({ hasText: /夜の公園|楽屋/ }),
   ).toHaveText(["夜の公園", "楽屋と練習"]);
-  await page.selectOption("#signal", "win");
-  await page.selectOption("#moviesMode", "major");
-  await expect(page.locator("#signalHint")).toContainText(names[2]);
-  const gap = await page
-    .locator("#moviesMode")
-    .evaluate((el: HTMLSelectElement) => {
-      const style = getComputedStyle(el);
-      const ctx = document.createElement("canvas").getContext("2d")!;
-      ctx.font = style.fontSize + " " + style.fontFamily;
-      return (
-        el.clientWidth - ctx.measureText(el.selectedOptions[0].label).width
-      );
-    });
-  // Leave room for the native arrow and the horizontal padding.
-  expect(gap).toBeGreaterThanOrEqual(35);
   await labels(page, "#panel");
   await page.click("#ok");
   await page.click("#data");
@@ -117,7 +102,6 @@ test("RUSH回数を保ち、上位RUSHの楽器名に赤い超を付け、ATと�
   await page.goto("/");
   const s = initial();
   s.mode = "rush";
-  s.moviesMode = "off";
   s.at = 17;
   s.games = 200;
   s.left = 8;

@@ -4,7 +4,6 @@ import { guideDuration, type GuideTone } from "./guide-timing.ts";
 import "./styles/light-guide.css";
 
 interface Options {
-  light?: boolean;
   tone?: GuideTone;
   onset?: number;
   silent?: boolean;
@@ -36,7 +35,6 @@ export function clearLightGuide() {
 }
 
 export function playLightGuide({
-  light = false,
   tone = "rainbow",
   onset,
   silent = false,
@@ -59,7 +57,7 @@ export function playLightGuide({
   plate.setAttribute("aria-hidden", "true");
   plate.style.setProperty("--guide-duration", duration + "ms");
   plate.dataset.tone = tone;
-  const stopDrawing = drawLightGuide(plate, light, tone);
+  const stopDrawing = drawLightGuide(plate, tone);
   if (onset !== undefined) {
     const elapsed = Math.max(0, performance.now() - onset);
     plate.style.animationDelay = -elapsed + "ms";

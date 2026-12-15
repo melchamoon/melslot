@@ -204,20 +204,16 @@ test("練習開始でスティックを交差。次のギターで二段の目�
   await expect(page.locator(cut)).toHaveCount(0);
 });
 
-test("軽量・オフ・視差軽減では幕を出さず、通常回転は同時に始まる", async ({
-  page,
-}) => {
-  for (const moviesMode of ["major", "off", "all"] as const) {
-    await page.emulateMedia({
-      reducedMotion: moviesMode === "all" ? "reduce" : "no-preference",
-    });
-    await load(page, { moviesMode });
-    await lever(page);
-    await expect(page.locator("#stage")).toHaveText("夜の公園");
-    await expect(page.locator(cut)).toHaveCount(0);
-    await expect(page.locator(".spinning")).toHaveCount(3);
-    await stop(page);
-  }
+test("視差軽減では幕を出さず、通常回転は同時に始まる", async ({ page }) => {
+  await page.emulateMedia({
+    reducedMotion: "reduce",
+  });
+  await load(page, {});
+  await lever(page);
+  await expect(page.locator("#stage")).toHaveText("夜の公園");
+  await expect(page.locator(cut)).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await stop(page);
 });
 
 test("練習の画像待ちで二本の軌跡を止める。先に押すと読み込み後にも戻らない", async ({

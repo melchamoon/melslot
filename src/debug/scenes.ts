@@ -228,17 +228,9 @@ export function resetForScene(s: GameState): GameState {
     history,
     graph,
     finales,
-    records,
     meters,
     setting,
-    rhythm,
-    manualBet,
     vibrate,
-    subtitles,
-    moviesMode,
-    signal,
-    setlist,
-    timing,
   } = s;
   return {
     ...initial(),
@@ -259,27 +251,8 @@ export function resetForScene(s: GameState): GameState {
     history,
     graph,
     finales,
-    records,
     meters,
     setting,
-    rhythm,
-    manualBet,
     vibrate,
-    subtitles,
-    moviesMode,
-    signal,
-    setlist,
-    timing,
   };
-}
-
-export function unavailable(s: GameState, flag: Flag) {
-  if (
-    s.moviesMode === "off" &&
-    (flag === "cz" || flag === "high" || flag === "extra")
-  )
-    return "逆回転を見るには「演出動画」を「すべて再生」にしてください。";
-  if ((flag === "park" || flag === "boost") && s.subtitles === "off")
-    return "「遊技中のセリフ字幕」を「常に表示」にしてください。";
-  return "";
 }

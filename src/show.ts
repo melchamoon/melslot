@@ -115,7 +115,7 @@ export function setScene(
   settled = s,
   auto = false,
 ) {
-  cabinet.toggleAttribute("data-calm", auto || settled.moviesMode !== "all");
+  cabinet.toggleAttribute("data-calm", auto);
   const judge = showJudge(settled, aligning);
   showDrive(s);
   showRecap(settled);

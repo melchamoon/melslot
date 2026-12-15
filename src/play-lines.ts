@@ -207,7 +207,7 @@ export function keepReply(s: GameState, reply: GameState["reply"]) {
 }
 
 export function playLine(s: SceneView): Line {
-  if (s.spin?.nav || s.subtitles === "off" || songEnded(s)) return line();
+  if (s.spin?.nav || songEnded(s)) return line();
   const spoken = currentLine(s);
   if (!s.practiceNext) return spoken;
   // Answer the visible player, including the park's two-stop exchange.

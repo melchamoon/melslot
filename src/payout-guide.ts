@@ -80,7 +80,7 @@ const notes =
   "<p>7は目押し不要です。7の枚数はボーナスの払い出し目標です。7揃いの瞬間にメダルの投入・払い出しはありません。</p>" +
   "<p>青7は6Gの上乗せを保証します。7G目以降はリプレイかレア役で上乗せして継続し、ハズレかベルで終了します。</p>";
 
-export function showPayouts(dialog: Dialog, back: Action, motion: boolean) {
+export function showPayouts(dialog: Dialog, back: Action) {
   dialog(
     "配当表 <small>出目見本</small>",
     '<div id="payoutExample" role="status" aria-atomic="true" aria-label="出目見本"></div>' +
@@ -103,7 +103,6 @@ export function showPayouts(dialog: Dialog, back: Action, motion: boolean) {
     display.toggleAttribute(
       "data-animate",
       animate &&
-        motion &&
         !document.hidden &&
         !matchMedia("(prefers-reduced-motion: reduce)").matches,
     );

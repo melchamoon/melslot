@@ -18,7 +18,6 @@ const judged = (flag: Entry): flag is JudgeKind =>
 // LIVE JUDGE and waits on its decided kind (blue after its amount round).
 function announced(flag: Entry, end = false) {
   const s = initial();
-  s.manualBet = true;
   if (judged(flag)) payingBonus(s, flag);
   else game(s, flag);
   if (end) s.left = 1;
@@ -65,11 +64,11 @@ for (const [flag, title, sevens] of variants) {
     await expect(notice).toBeVisible();
     await expect(intro).toHaveCount(0);
     await forceNext(page, "bell");
-    await press(page);
+    await page.keyboard.press("b");
     await expect(notice).toBeVisible();
     await expect(page.locator("#lowerPanel")).toHaveAttribute(
       "data-action",
-      "lever",
+      "start",
     );
     await expect(intro).toHaveCount(0);
     await press(page);
@@ -113,19 +112,19 @@ for (const [flag, title, sevens] of variants) {
     await expect(intro).toHaveCount(0);
     await page.clock.fastForward(500);
     await expect(page.locator("#pay")).toHaveText("15");
-    await press(page);
+    await page.keyboard.press("b");
     await press(page);
     await expect(intro).toHaveCount(0);
   });
 }
 
-test("軽量と視差軽減は静止表示にし、時間満了や回転中の再読込で再演しない", async ({
+test("視差軽減は静止表示にし、時間満了や回転中の再読込で再演しない", async ({
   page,
 }) => {
   const s = announced("bonus");
-  s.moviesMode = "major";
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await resume(page, s);
-  await press(page);
+  await page.keyboard.press("b");
   await press(page);
   const intro = page.locator(startCard);
   await expect(intro).toHaveAttribute("data-still", "");
@@ -140,11 +139,11 @@ test("軽量と視差軽減は静止表示にし、時間満了や回転中の�
         JSON.stringify({ s: saved, levels: {}, sound: false }),
       );
     },
-    { ...s, moviesMode: "all" },
+    { ...s },
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
-  await press(page);
+  await page.keyboard.press("b");
   await press(page);
   await expect(intro).toHaveAttribute("data-still", "");
   await page.reload();
@@ -157,20 +156,15 @@ test("確定中に1Gで終了した場合はリザルト後に開始表示を出
 }) => {
   await resume(page, announced("bonus", true));
   await expect(page.locator("#bonusResult")).toBeVisible();
-  await press(page);
+  await page.keyboard.press("b");
   await press(page);
   await expect(page.locator("#bonusResult")).toBeHidden();
   await expect(page.locator(startCard)).toHaveCount(0);
 });
 
-test("演出オフや高速オートで開始を待たせない", async ({ page }) => {
+test("高速オートでは開始を待たせない", async ({ page }) => {
   const state = announced("bonus");
-  state.moviesMode = "off";
   await resume(page, state);
-  await press(page);
-  await press(page);
-  await expect(page.locator(".stops button:enabled")).toHaveCount(3);
-  await expect(page.locator(startCard)).toHaveCount(0);
   await page.evaluate(
     (saved) => {
       localStorage.setItem(
@@ -178,7 +172,7 @@ test("演出オフや高速オートで開始を待たせない", async ({ page 
         JSON.stringify({ s: saved, levels: {}, sound: false }),
       );
     },
-    { ...state, moviesMode: "all" },
+    { ...state },
   );
   await page.reload();
   await openDebug(page, "run");

@@ -7,7 +7,7 @@ import type { GameState } from "../../../src/engine/types.ts";
 import { driveAddition } from "./drive-cue.ts";
 import { blueGains } from "./blue-gains.ts";
 import { finalCut, storyLevel } from "../../../src/engine/hold-story.ts";
-import { finalLeverCue } from "../../../src/engine/signal.ts";
+import { finalLeverCue } from "../../../src/engine/sound-cues.ts";
 import { storyCue } from "../../../src/st-story.ts";
 import { checkpoint } from "./checkpoint.ts";
 import { judgeRoll, playAward, sevenChapter } from "./decisions.ts";

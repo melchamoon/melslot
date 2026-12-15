@@ -5,10 +5,10 @@ import {
   payoutCue,
   practiceCue,
   victoryCue,
-} from "./engine/signal.ts";
+} from "./engine/sound-cues.ts";
 import type { GameState, SceneHold, Spin } from "./engine/types.ts";
 
-// The payout and signal sounds of a settled game, after its clip has been
+// The payout and result sounds of a settled game, after its clip has been
 // chosen. A clip or a drive gain already covers the replay chime.
 export function playSettledCues(
   s: GameState,

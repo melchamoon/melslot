@@ -7,9 +7,8 @@ import { expect, test } from "./fixtures.ts";
 
 test.use({ hasTouch: true, reducedMotion: "no-preference" });
 
-function spinning(mode: GameState["moviesMode"] = "all") {
+function spinning() {
   const s = initial();
-  s.moviesMode = mode;
   expect(start(s, "miss", () => 0.98)).toBe(true);
   return s;
 }
@@ -236,10 +235,6 @@ test("音量タップ直後のSpaceは1停止だけ。音の切替と設定画�
   await expect(sound).toHaveAttribute("aria-pressed", "true");
   await expect(sound).toHaveAttribute("data-clicks", "3");
   await page.click("#menu");
-  const manual = page.locator("#manualBet");
-  await expect(manual).not.toBeChecked();
-  await manual.press("Space");
-  await expect(manual).toBeChecked();
   expect(await saved()).toEqual({ sound: true, stopped: [0, 1] });
 });
 
@@ -249,13 +244,13 @@ test("オートでもナビ順の3個に同じクリック感を残す", async (
   await hits(page, /^201/);
 });
 
-for (const mode of ["major", "off", "reduce"] as const) {
+for (const mode of ["reduce"] as const) {
   test(
     mode + "では色と停止だけが変わり、押し込みや反射は再生しない",
     async ({ page }) => {
       if (mode === "reduce")
         await page.emulateMedia({ reducedMotion: "reduce" });
-      await setup(page, spinning(mode === "reduce" ? "all" : mode));
+      await setup(page, spinning());
       const state = await page
         .locator(".stops button")
         .first()

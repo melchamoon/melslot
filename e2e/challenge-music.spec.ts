@@ -19,7 +19,9 @@ for (const movies of ["all", "off"] as const)
     });
     await page.goto("/");
     await page.click("#menu");
-    await page.selectOption("#moviesMode", movies);
+    await page.emulateMedia({
+      reducedMotion: movies === "all" ? "no-preference" : "reduce",
+    });
     await page.click("#ok");
     const stage = page.locator("main");
     const current = () =>

@@ -95,7 +95,6 @@ export function drawReel(s: GameState, el: Reel, i: number, running: boolean) {
     s.resultNotice ||
     s.bonusNotice ||
     s.bonusResult ||
-    s.moviesMode !== "all" ||
     document.hidden ||
     $("panel").open ||
     el.closest("[data-calm]") ||

@@ -93,12 +93,7 @@ function scoreMovie(cues: MovieCues, effects = true) {
       if (!next) filmLine.replaceChildren();
       else {
         const [, who, words] = captions[next.key];
-        say(
-          filmLine,
-          who,
-          words,
-          !filmLine.hidden && !film.paused && time - next.at < 0.32,
-        );
+        say(filmLine, who, words, !film.paused && time - next.at < 0.32);
       }
     }
     while (cursor < cues.length && time >= cues[cursor][0]) {
@@ -106,8 +101,7 @@ function scoreMovie(cues: MovieCues, effects = true) {
       if (time - at >= 0.32) continue;
       if (!isCaption(cue)) {
         if (effects) movieScore(cue);
-      } else if (!filmLine.hidden && next?.at === at && !film.paused)
-        playSample("dialogue");
+      } else if (next?.at === at && !film.paused) playSample("dialogue");
     }
   };
 }

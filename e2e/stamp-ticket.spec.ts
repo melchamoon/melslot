@@ -154,8 +154,7 @@ test("未所持時は空、夜の公園では会話・場面名・回転数の�
     );
   });
   expect(fits).toBe(true);
-  await load(page, { stamps: 10, moviesMode: "off" });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await load(page, { stamps: 10 });
   await turn(page, 0.1);
   expect(await lastStop(page)).toEqual([]);
   await check(page, 11);

@@ -186,7 +186,6 @@ export function setupDebug(host: Cabinet) {
       levels,
       openTrial,
       previewSample,
-      setlist: host.state().setlist,
       cabinetMusic: musicPlan(host.state()).mode,
     });
     const stageMusic =

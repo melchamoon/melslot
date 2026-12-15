@@ -90,8 +90,6 @@ test("パネルがMAX BETとレバー、ボーナスの順押し以外のナビ�
     Math.random = () => 0.91;
   });
   const s = enterBonus(initial(), "bonus");
-  s.manualBet = true;
-  s.moviesMode = "off";
   await page.addInitScript((state) => {
     if (!localStorage.getItem("melslot.v2"))
       localStorage.setItem(
@@ -108,10 +106,10 @@ test("パネルがMAX BETとレバー、ボーナスの順押し以外のナビ�
     );
   expect((await read()).mode).toBe("bonus");
   await forceNext(page, "bell");
-  await tap();
+  await page.keyboard.press("b");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "lever",
+    "start",
   );
   expect((await read()).coins).toBe(s.coins - 3);
   await tap();
@@ -234,18 +232,18 @@ test("メダル帯はリール・3灯の下、ボタンの上。大きな枚数�
   }
 });
 
-test("結果と貸出を短くフェードし、軽量・演出オフ・動き抑制では省略する", async ({
+test("結果と貸出を短くフェードし、動き抑制では省略する", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.addInitScript(() => (Math.random = () => 0.98));
   await page.goto("/");
   await createSave(page);
-  for (const mode of ["all", "major", "off", "reduce"]) {
+  for (const mode of ["all", "reduce"]) {
     await page.emulateMedia({
       reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
     });
-    await page.evaluate((selected) => {
+    await page.evaluate(() => {
       const save = JSON.parse(localStorage.getItem("melslot.v2")!);
       // Old saves already disclosed the result and have no pending verdict.
       delete save.s.verdict;
@@ -253,10 +251,9 @@ test("結果と貸出を短くフェードし、軽量・演出オフ・動き�
         coins: 2,
         loan: 0,
         retry: true,
-        moviesMode: selected === "reduce" ? "all" : selected,
       });
       localStorage.setItem("melslot.v2", JSON.stringify(save));
-    }, mode);
+    });
     await page.reload();
     const animation = (selector: string) =>
       page

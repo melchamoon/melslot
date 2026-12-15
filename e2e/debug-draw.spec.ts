@@ -15,7 +15,7 @@ async function play(page: Page) {
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
 });
 test("候補変更だけでは予約せず、解除・復元・1Gだけの中段チェリー予約に対応", async ({

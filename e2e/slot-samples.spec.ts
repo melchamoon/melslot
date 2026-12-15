@@ -121,7 +121,7 @@ test("セッションは停止で鳴らさず、次のレバーのフリーズ�
 
 test("演出OFFではレバー停止もその効果音も出さない", async ({ page }) => {
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await forceDetails(page, "extra", { result: "miss", freeze: "red" });
   await page.click("#lowerPanel");
@@ -238,18 +238,17 @@ test("STの初回は逆回転音、最終は決着音。大当り専用音は結
 
 async function pendingReveal(page: Page, flag: "judge" | "cz") {
   await page.click("#menu");
-  await page.check("#manualBet");
   await page.click("#ok");
   await forceNext(page, flag);
-  await page.click("#lowerPanel");
+  await page.keyboard.press("b");
   await page.click("#lowerPanel");
   await press(page, "231");
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator(".lcd > video")).toBeHidden();
-  await page.click("#lowerPanel");
+  await page.keyboard.press("b");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "lever",
+    "start",
   );
   await stopped(page, []);
   await page.click("#lowerPanel");
@@ -301,7 +300,7 @@ for (const flag of ["judge", "cz"] as const) {
     if (bonus) expect((await read(page)).active).toEqual([cue]);
     else await stopped(page, [cue]);
     await press(page, "13");
-    await page.click("#lowerPanel");
+    await page.keyboard.press("b");
     if (bonus) expect((await read(page)).active).toEqual([cue]);
     await page.click("#lowerPanel");
     await expect(page.locator(".spinning")).toHaveCount(3);

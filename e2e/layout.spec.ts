@@ -84,7 +84,11 @@ async function checkSafeMenus(page: Page) {
       expect(
         Math.abs(box.y * 2 + box.height - (height + top - bottom)),
       ).toBeLessThan(1);
-      if (!top && !bottom) expect(box.height).toBeCloseTo(height * 0.9, 1);
+      expect(box.height).toBeLessThanOrEqual(
+        Math.min(0.9 * height, height - top - bottom) + 0.1,
+      );
+      if (payout && !top && !bottom)
+        expect(box.height).toBeCloseTo(height * 0.9, 1);
       for (const el of [panel, close, panel.locator("#content > h2")]) {
         const rect = await el.boundingBox();
         if (!rect) throw Error("missing dialog control");

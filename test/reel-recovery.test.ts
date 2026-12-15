@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { completeReels, symbolAt, winningRows } from "../src/engine/reels.ts";
-import { payoutCue } from "../src/engine/signal.ts";
+import { payoutCue } from "../src/engine/sound-cues.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";

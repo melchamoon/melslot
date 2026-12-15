@@ -14,7 +14,6 @@ function capture(s: GameState) {
   const face = expressionFor(line.text);
   assert.deepEqual(s, state);
   assert.deepEqual(playLine(readTransfer(writeTransfer(snapshot(s))).s), line);
-  assert.equal(playLine({ ...s, subtitles: "off" }).text, "");
   assert.doesNotMatch(
     line.text,
     /高確|当選|残り|\d+枚|練習確定|レア役|チェリー|スイカ|セッション目|リプレイ|ベル/,

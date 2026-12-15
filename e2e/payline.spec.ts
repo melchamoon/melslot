@@ -230,14 +230,13 @@ test("逆押しの中段チェリーは左中段の双光のみ。下段のス�
   ).toHaveCount(0);
   await expect(page.locator("#reels .hit-lit")).toHaveCount(1);
   await page.click("#menu");
-  await page.check("#manualBet");
   await page.click("#ok");
   await expect(page.locator(".payline-beam")).toHaveCount(0);
   await expect(page.locator("#reels .hit-lit")).toHaveCount(1);
-  await page.click("#lowerPanel");
+  await page.keyboard.press("b");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "lever",
+    "start",
   );
   await expect(
     page.locator("#reels .hit-lit, .payline-beam, #reels .shutter"),
@@ -294,20 +293,15 @@ test("取りこぼしとナビ違反は0枚。ボーナス確定の逆回転と�
   await expect(page.locator(".hit-lit, .payline-beam")).toHaveCount(0);
 });
 
-test("軽量・オフ・視差効果軽減は中段の入賞位置だけを示し、回転中は消える", async ({
+test("視差効果軽減は中段の入賞位置だけを示し、回転中は消える", async ({
   page,
 }) => {
   await page.goto("/");
-  for (const mode of ["major", "off", "all"]) {
-    await page.click("#menu");
-    await page.selectOption("#moviesMode", mode);
-    await page.click("#ok");
-    if (mode === "all") await page.emulateMedia({ reducedMotion: "reduce" });
-    await start(page, "replay");
-    const result = await finish(page);
-    expect(result.replay).toBe(true);
-    expect(result.cells.map((c) => c.light)).toEqual([0, 0, 0]);
-    await expect(page.locator(".payline-beam")).toHaveCount(0);
-    await expect(page.locator(".cell:nth-child(2).hit-lit")).toHaveCount(3);
-  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await start(page, "replay");
+  const result = await finish(page);
+  expect(result.replay).toBe(true);
+  expect(result.cells.map((c) => c.light)).toEqual([0, 0, 0]);
+  await expect(page.locator(".payline-beam")).toHaveCount(0);
+  await expect(page.locator(".cell:nth-child(2).hit-lit")).toHaveCount(3);
 });

@@ -23,10 +23,9 @@ async function prepare(
   page: Page,
   at: "ready" | "300",
   roll: number,
-  movies: GameState["moviesMode"] = "off",
+  movies: "all" | "major" | "off" = "off",
 ) {
   const s = initial();
-  s.moviesMode = movies;
   function spin(flag: "judge" | "miss" | "", r: number) {
     expect(start(s, flag, () => r)).toBe(true);
     for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
@@ -38,7 +37,10 @@ async function prepare(
     for (let game = 0; game < 6; game++) spin("", 0.98);
     expect(s.amount).toMatchObject({ kind: "blue", value: 300, games: 6 });
     expect(s.bonusProgress?.games).toBe(6);
-  } else s.manualBet = true;
+  }
+  await page.emulateMedia({
+    reducedMotion: movies === "off" ? "reduce" : "no-preference",
+  });
   await observeTakes(page);
   await page.addInitScript(observeChimes);
   await page.addInitScript(
@@ -189,9 +191,9 @@ test("単体HTMLは青7の曲、第三停止の加算音、確定音を分ける
   });
   const played: string[] = [];
   for (const base of [0, 50, 100, 150, 200, 250, 300]) {
-    await expect(panel).toHaveAttribute("data-action", "bet");
-    await pull(page);
-    await expect(panel).toHaveAttribute("data-action", "lever");
+    await expect(panel).toHaveAttribute("data-action", "start");
+    await page.keyboard.press("b");
+    await expect(panel).toHaveAttribute("data-action", "start");
     await score(page, ...played);
     await pull(page);
     await check(page, base, ...played);

@@ -134,28 +134,21 @@ test("応答用の画像が遅れても停止可能。次のカットで前の�
     resume();
   }
 });
-test("軽量・静止・動き低減では停止順に関係なく曲の絵だけを保つ", async ({
-  page,
-}) => {
-  for (const mode of ["major", "off", "all"] as const) {
-    await page.emulateMedia({
-      reducedMotion: mode === "all" ? "reduce" : "no-preference",
-    });
-    const s = song("duo");
-    s.moviesMode = mode;
-    await load(page, s);
-    const frame = page.locator(".challenge-stage");
+test("動き低減では停止順に関係なく曲の絵だけを保つ", async ({ page }) => {
+  await page.emulateMedia({
+    reducedMotion: "reduce",
+  });
+  const s = song("duo");
+  await load(page, s);
+  const frame = page.locator(".challenge-stage");
+  await expect(frame).toHaveAttribute("data-cut", "duo");
+  for (const key of "213") {
+    await page.keyboard.press(key);
     await expect(frame).toHaveAttribute("data-cut", "duo");
-    for (const key of "213") {
-      await page.keyboard.press(key);
-      await expect(frame).toHaveAttribute("data-cut", "duo");
-      await expect(frame.locator(".challenge-sparks i")).toHaveCount(0);
-      expect(
-        await frame.evaluate(
-          (el) => el.getAnimations({ subtree: true }).length,
-        ),
-      ).toBe(0);
-    }
+    await expect(frame.locator(".challenge-sparks i")).toHaveCount(0);
+    expect(
+      await frame.evaluate((el) => el.getAnimations({ subtree: true }).length),
+    ).toBe(0);
   }
 });
 test("練習の色と札は第3停止のみ。発光の着地点は後半の該当マスで、再読込時は再演しない", async ({

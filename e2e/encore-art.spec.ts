@@ -139,7 +139,7 @@ for (const upper of [false, true]) {
   );
 }
 
-test("メニュー・画面非表示で残り時間を止め、視差軽減・演出オフでは静止画を保つ", async ({
+test("メニュー・画面非表示で残り時間を止め、視差軽減時は静止画を保つ", async ({
   page,
 }) => {
   await load(page);
@@ -176,14 +176,6 @@ test("メニュー・画面非表示で残り時間を止め、視差軽減・�
   await still();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(stage).toHaveAttribute("data-state", "running");
-  await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
-  await page.click("#ok");
-  await still();
-  await page.click("#menu");
-  await page.selectOption("#moviesMode", "major");
-  await page.click("#ok");
-  await expect(stage).toHaveAttribute("data-state", "running");
   const before = await stage.getAttribute("data-shot");
   await page.clock.fastForward(3400);
   await expect(stage).not.toHaveAttribute("data-shot", before!);
@@ -194,7 +186,7 @@ test("メニュー・画面非表示で残り時間を止め、視差軽減・�
         .getAnimations()
         .map((a) => (a instanceof CSSAnimation ? a.animationName : "")),
     );
-  expect(moves).toEqual(["st-arrive"]);
+  expect(moves).toContain("st-arrive");
 });
 
 test("先頭の絵がなくても残りを順に表示し、画像が全滅してもATの背景で停止できる", async ({

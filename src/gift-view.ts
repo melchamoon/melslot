@@ -169,7 +169,6 @@ export function showPointGain(
     !s.amount &&
     !s.amountResult &&
     s.mode === "bonus" &&
-    s.moviesMode === "all" &&
     !motion.matches &&
     !meter.closest("[data-calm]")
   ) {

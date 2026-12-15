@@ -317,7 +317,7 @@ header button svg {
 /* Reflective frame, LED bars and the three reel windows. */
 .bay {
   position: relative;
-  margin: auto;
+  margin: 2.8cqw auto 0;
   width: 85cqw;
   height: 36cqw;
   display: grid;

@@ -83,11 +83,7 @@ await test("練習・セッション・STの選曲と表示保留を維持し、
   assert.equal(next(), "live");
   s.upper = true;
   assert.equal(next(), "live");
-  s.setlist = "upper";
-  assert.equal(next(), "upper");
   s.phase = "st";
-  assert.equal(next(), "encore");
-  s.setlist = "auto";
   assert.equal(next(), "encore");
   s.mode = "extra";
   assert.equal(next(), "festival");
@@ -164,7 +160,6 @@ await test("直行ボーナスは確定画で該当する1曲だけ準備。前�
     clearBonusTrack();
     requests.length = 0;
     const s = initial();
-    s.setlist = "upper";
     assert(start(s, flag, () => 0.98));
     const previous = beforeSettlement(s);
     const plan = musicPlan(s);
@@ -195,17 +190,16 @@ await test("LIVE JUDGEは決定レバーまで曲未定。青は上乗せから�
     [0, "blueBonus", 155],
   ] as const) {
     let s = initial();
-    s.setlist = "rush";
     assert(start(s, "judge", () => 0.98));
     finish(s);
     for (const step of ["win", "live"] as const) {
       assert(start(s, "miss", () => 0.98));
       assert.equal(s.judge?.step, step);
       prepareFanfare(s);
-      assert.equal(musicPlan(s).mode, "rush");
+      assert.equal(musicPlan(s).mode, "live");
       finish(s);
       s = readTransfer(writeTransfer(snapshot(s))).s;
-      assert.equal(musicPlan(s).mode, "rush");
+      assert.equal(musicPlan(s).mode, "live");
       prepareFanfare(s);
     }
     assert.equal(request.mock.callCount(), 0);
@@ -215,7 +209,6 @@ await test("LIVE JUDGEは決定レバーまで曲未定。青は上乗せから�
     assert.deepEqual(musicPlan(s), track);
     s = readTransfer(writeTransfer(snapshot(s))).s;
     assert.deepEqual(musicPlan(s), track);
-    s.setlist = "upper";
     if (expected === "blueBonus") {
       for (const prior of [0, 50, 100, 150, 200, 250, 300]) {
         assert(start(s, "miss", () => 0.98));
@@ -239,7 +232,6 @@ await test("LIVE JUDGEは決定レバーまで曲未定。青は上乗せから�
 
 await test("7灯目の合計・BET・復元まで専用曲を継続し、払い出しの最初の有効レバーから従来曲", () => {
   let s = initial();
-  s.setlist = "upper";
   const drive = { mode: "driveBonus", track: "legend", bpm: 165 };
   const payout = { mode: "originalBonus", track: "legend", bpm: 155 };
   function turn(

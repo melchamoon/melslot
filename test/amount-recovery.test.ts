@@ -30,7 +30,6 @@ function roundtrip(s: GameState) {
 }
 function prepare(kind: "blue" | "double", replay = false) {
   let s = initial();
-  s.manualBet = true;
   for (const flag of ["judge", "miss", replay ? "replay" : "miss"] as const) {
     assert(maxBet(s));
     assert(start(s, flag, () => 0.96));

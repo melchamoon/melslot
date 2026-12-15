@@ -3,7 +3,6 @@ import test from "node:test";
 import { initial, start, stop, maxBet } from "../src/engine/game.ts";
 import { revealPositions, stopCount, symbolAt } from "../src/engine/reels.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
-import { signalFor } from "../src/engine/signal.ts";
 import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
 import { leverAccent, reverseMoves, startsSet } from "../src/reveal-timing.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -148,21 +147,6 @@ await test("LIVE JUDGEのレバー音は開始時だけ。7着地音にレバー
     assert.equal(next.judge?.kind, kind);
     assert.equal(leverAccent(next), undefined);
     assert.equal(leverAccent(reload(next)), undefined);
-  }
-});
-
-await test("告知ランプの赤と金は光る。専用音は追加せず、当選音の選択も変えない", () => {
-  for (const award of ["cz", "high", "extra"] as const) {
-    const s = initial();
-    s.signal = "early";
-    assert.equal(lever(s, award), undefined);
-    assert.equal(signalFor(s), "headsUp");
-    finish(s);
-    s.signal = "win";
-    assert.equal(lever(s, "common"), undefined);
-    assert.equal(signalFor(s), "victory");
-    assert.equal(signalFor(reload(s)), "victory");
-    finish(s);
   }
 });
 

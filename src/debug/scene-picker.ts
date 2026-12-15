@@ -3,12 +3,7 @@ import { asset } from "../files.ts";
 import type { GameState } from "../engine/types.ts";
 import { describe } from "./draw-plans.ts";
 import type { DebugPreferences } from "./preferences.ts";
-import {
-  highlights,
-  needsSceneReset,
-  unavailable,
-  type Highlight,
-} from "./scenes.ts";
+import { highlights, needsSceneReset, type Highlight } from "./scenes.ts";
 
 export function scenePicker() {
   return (
@@ -17,9 +12,8 @@ export function scenePicker() {
     '<p id="sceneImpact">遊技結果は所持メダル・履歴に反映されます。見るだけなら「演出」へ。</p>' +
     '<select id="sceneChoice" aria-label="見たい場面" aria-describedby="sceneGuide"></select>' +
     '<div class="scene-guide"><img alt="" id="sceneImage"><p id="sceneGuide" role="status"></p></div>' +
-    '<p id="sceneBlocked" role="status"></p>' +
     '<div class="scene-actions"><button type="button" id="editScene">詳細を調整</button>' +
-    '<button type="button" id="reserveScene" aria-describedby="sceneImpact sceneBlocked">この場面を予約</button></div>' +
+    '<button type="button" id="reserveScene" aria-describedby="sceneImpact">この場面を予約</button></div>' +
     "</div></details>"
   );
 }
@@ -32,7 +26,6 @@ export function setupScenes(
   const choice = element(HTMLSelectElement, "#sceneChoice");
   const poster = element(HTMLImageElement, "#sceneImage");
   const reserve = element(HTMLButtonElement, "#reserveScene");
-  const edit = element(HTMLButtonElement, "#editScene");
   const scenes = new Map<string, Highlight>();
   for (const { name, scenes: list } of highlights()) {
     const group = document.createElement("optgroup");
@@ -49,21 +42,17 @@ export function setupScenes(
     if (!panel.open) return undefined;
     const scene = scenes.get(choice.value);
     if (!scene) return undefined;
-    const reason = unavailable(current, scene.flag);
     const reset = needsSceneReset(current);
     $("sceneImpact").textContent = reset
       ? "予約すると進行中の遊技をリセットします。投入済みのメダルは戻りません。"
       : "遊技結果は所持メダル・履歴に反映されます。見るだけなら「演出」へ。";
-    if ($("sceneBlocked").textContent !== reason)
-      $("sceneBlocked").textContent = reason;
-    reserve.disabled = edit.disabled = !!reason;
     const action = reset
       ? "リセットして予約"
       : prefs.force
         ? "予約を置き換え"
         : "この場面を予約";
     if (reserve.textContent !== action) reserve.textContent = action;
-    return reason ? undefined : scene;
+    return scene;
   }
   function select() {
     if (!panel.open) return;
@@ -83,7 +72,7 @@ export function setupScenes(
     apply(scene, queue);
   }
   reserve.onclick = () => confirm(true);
-  edit.onclick = () => confirm(false);
+  $("editScene").onclick = () => confirm(false);
   return (s: GameState) => {
     current = s;
     // Restore a choice only if the saved draw matches *every* field.

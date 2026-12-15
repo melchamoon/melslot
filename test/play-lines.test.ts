@@ -78,7 +78,6 @@ await test("出番の4つの会話は当落を先に知らせず、2Gと見送�
           spoken.text,
           /高確|セッション目|チェリー|スイカ|リプレイ|ベル|当選/,
         );
-        assert.equal(playLine({ ...s, subtitles: "off" }).text, "");
         speaker = spoken.speaker;
         lines.push(spoken.text);
         for (const i of [1, 0, 2]) {
@@ -174,28 +173,25 @@ await test("STのリプレイはLv.0でも会話し、物語中は役別の会�
     assert.equal(playLine(last).text, final);
   }
 });
-await test("ボーナスとDUAL DRIVEの押し順は字幕の有無にかかわらず会話を出さない", () => {
-  for (const subtitles of ["on", "off"] as const) {
-    for (const flag of ["at", "bonus", "legend"] as const) {
-      const s = initial();
-      s.subtitles = subtitles;
-      if (flag === "bonus") enterBonus(s, flag);
-      else {
-        assert(start(s, flag, () => 0.98));
+await test("ボーナスとDUAL DRIVEの押し順は会話を出さない", () => {
+  for (const flag of ["at", "bonus", "legend"] as const) {
+    const s = initial();
+    if (flag === "bonus") enterBonus(s, flag);
+    else {
+      assert(start(s, flag, () => 0.98));
+      for (const i of [0, 1, 2]) assert(stop(s, i));
+      if (flag === "at") {
+        assert(start(s, "miss", () => 0.98));
         for (const i of [0, 1, 2]) assert(stop(s, i));
-        if (flag === "at") {
-          assert(start(s, "miss", () => 0.98));
-          for (const i of [0, 1, 2]) assert(stop(s, i));
-        }
       }
-      assert(start(s, "bell", () => 0.95));
-      assert(s.spin?.nav);
-      for (const i of s.spin.nav) {
-        assert.equal(storyBeat(s), undefined);
-        assert.equal(playLine(s).text, "");
-        assert.equal(playLine(s).speaker, "");
-        stop(s, i);
-      }
+    }
+    assert(start(s, "bell", () => 0.95));
+    assert(s.spin?.nav);
+    for (const i of s.spin.nav) {
+      assert.equal(storyBeat(s), undefined);
+      assert.equal(playLine(s).text, "");
+      assert.equal(playLine(s).speaker, "");
+      stop(s, i);
     }
   }
 });
@@ -225,9 +221,6 @@ await test("レバーと第2停止で話者が交代。第3停止は同じ返事
   assert.notEqual(a.text, b.text);
   assert.notEqual(a.speaker, b.speaker);
   assert.deepEqual(playLine(structuredClone(s)), b);
-  s.subtitles = "off";
-  assert.equal(playLine(s).text, "");
-  s.subtitles = "on";
   const withoutSpeech = structuredClone(s);
   assert(stop(withoutSpeech, 0));
   assert.deepEqual(third(s, 0), b);
@@ -248,10 +241,6 @@ await test("通常の一言は全停止・BET・再読込まで。次の静か�
   assert.deepEqual(third(s, 1), lead);
   assert(maxBet(s));
   const saved = restored(s);
-  assert.deepEqual(playLine(saved), lead);
-  saved.subtitles = "off";
-  assert.equal(playLine(saved).text, "");
-  saved.subtitles = "on";
   assert.deepEqual(playLine(saved), lead);
   assert(start(saved, "bell", () => 0.98));
   assert.equal(playLine(saved).text, "");
@@ -444,10 +433,6 @@ await test("STのV確定は中段チェリー、強セッション目、担当�
     }
     for (const role of ["bell", "miss"] as const)
       assert.equal(playLine(draw({ ...stage, phase }, role)).text, "");
-    const off = draw({ ...stage, phase, subtitles: "off" }, "strong");
-    assert.equal(playLine(off).text, "");
-    assert(stop(off, 0) && stop(off, 1));
-    assert.equal(playLine(off).text, "");
   }
 });
 

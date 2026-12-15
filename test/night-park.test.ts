@@ -4,7 +4,6 @@ import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { parkDisplay, parkGates } from "../src/engine/park.ts";
 import { boostPhase } from "../src/engine/boost.ts";
-import { signalFor } from "../src/engine/signal.ts";
 import { startDebug } from "../src/debug/draw.ts";
 import { describe } from "../src/debug/draw-plans.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
@@ -90,7 +89,6 @@ await test("16〜32Gの全長で行き先は入口だけ。停止・再開・最
     [0.92, 32],
   ]) {
     let s = initial();
-    s.signal = "early";
     let plan;
     let prior = 0;
     let previous = -1;
@@ -107,7 +105,6 @@ await test("16〜32Gの全長で行き先は入口だけ。停止・再開・最
         "turn",
       ]);
       assert.equal(p.turn, turn);
-      assert.equal(signalFor(s), "");
       assert.equal(s.spin?.cue, undefined);
       if (turn === 1) plan = structuredClone(s.spin?.park?.cue);
       assert.deepEqual(s.spin?.park?.cue, plan);

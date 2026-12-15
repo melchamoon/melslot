@@ -20,7 +20,7 @@ async function ready(
   role: Flag = "common",
   state: Partial<GameState> = {},
 ) {
-  const s: GameState = { ...initial(), games: 80, moviesMode: "off", ...state };
+  const s: GameState = { ...initial(), games: 80, ...state };
   expect(start(s, role, () => 0.98)).toBe(true);
   for (const reel of [0, 1]) expect(stop(s, reel)).toBe(true);
   await page.evaluate(
@@ -98,16 +98,17 @@ test("途中の次レバーと手動BETは待たせず、古いカウントが�
   page,
 }) => {
   for (const manualBet of [true, false]) {
-    await ready(page, "common", { manualBet });
+    await ready(page, "common", {});
     await finish(page);
     await page.clock.runFor(100);
     await amounts(page, 500, 3);
-    await lever(page);
+    if (manualBet) await page.keyboard.press("b");
+    else await lever(page);
     await amounts(page, 509, 0);
     if (manualBet) {
       await expect(page.locator("#lowerPanel")).toHaveAttribute(
         "data-action",
-        "lever",
+        "start",
       );
       await lever(page);
     }
@@ -133,7 +134,6 @@ test("0枚・リプレイ・押し順ミスでは増やさず、残り1枚での
       phase: "main",
     } as const;
     await ready(page, role, {
-      moviesMode: "all",
       ...(role === "bell" ? bonus : {}),
     });
     if (role === "bell")
@@ -169,7 +169,7 @@ test("0枚・リプレイ・押し順ミスでは増やさず、残り1枚での
 test("オートの次ゲームも所持表示の完了を待たず、二重加算しない", async ({
   page,
 }) => {
-  await ready(page, "common", { moviesMode: "all" });
+  await ready(page, "common", {});
   await toggleAuto(page);
   await page.clock.runFor(180);
   expect(await saved(page)).toMatchObject({
@@ -241,7 +241,7 @@ test("実際の1・2・5・15枚に沿って右から点灯し、最終枚で所
     ["melon", 5],
     ["common", 15],
   ] as const) {
-    await ready(page, role, { moviesMode: "all" });
+    await ready(page, role, {});
     await holdReflection(page);
     const rail = page.locator(".payout-rail");
     await expect(rail).toHaveCount(0);
@@ -335,7 +335,6 @@ test("320幅からPCの最大所持枚数でも、数字とラベル、レール
     await page.setViewportSize({ width, height });
     await ready(page, "common", {
       coins: Number.MAX_SAFE_INTEGER - 12,
-      moviesMode: "all",
     });
     await holdReflection(page);
     await finish(page);
@@ -355,13 +354,11 @@ test("320幅からPCの最大所持枚数でも、数字とラベル、レール
   }
 });
 
-test("メニュー・軽量・オフ・動きの軽減は数値だけ進め、残像は次レバーや再読込に持ち越さない", async ({
+test("メニュー・動きの軽減は数値だけ進め、残像は次レバーや再読込に持ち越さない", async ({
   page,
 }) => {
   const rail = page.locator(".payout-rail");
   for (const mode of [
-    "off",
-    "major",
     "reduce",
     "dialog",
     "next",
@@ -371,9 +368,7 @@ test("メニュー・軽量・オフ・動きの軽減は数値だけ進め、�
     await page.emulateMedia({
       reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
     });
-    await ready(page, "common", {
-      moviesMode: mode === "off" || mode === "major" ? mode : "all",
-    });
+    await ready(page, "common", {});
     await finish(page);
     await page.clock.fastForward(100);
     await amounts(page, 500, 3);

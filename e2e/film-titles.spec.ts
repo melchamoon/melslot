@@ -21,11 +21,10 @@ async function roll(page: Page, flag: string) {
   await page.click("#lowerPanel");
   for (const k of "123") await page.keyboard.press(k);
 }
-test("楽曲名は字幕オフでも表示。スキップ時に消える", async ({ page }) => {
+test("楽曲名を表示し、スキップ時に消える", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
   await page.click("#menu");
-  await page.selectOption("#subtitles", "off");
   await page.click("#ok");
   await roll(page, "songGuitar");
   await expect(page.locator(".lcd > video")).toBeHidden();

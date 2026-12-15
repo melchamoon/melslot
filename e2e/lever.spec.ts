@@ -56,16 +56,15 @@ test("MAX BET ではレバーを動かさず、続けて操作するとその場
 }) => {
   const lever = await prepare(page);
   await page.tap("#menu");
-  await page.check("#manualBet");
   await page.tap("#ok");
   const panel = page.locator("#lowerPanel");
-  await panel.tap();
+  await page.keyboard.press("b");
   await expect(lever).toHaveAttribute("data-strikes", "0");
   await panel.tap();
   await expect(lever).toHaveAttribute("data-strikes", "1");
   for (let k = 0; k < 3; k++) await panel.tap();
-  await panel.tap();
-  await expect(panel).toHaveAttribute("data-action", "lever");
+  await page.keyboard.press("b");
+  await expect(panel).toHaveAttribute("data-action", "start");
   await expect(lever).toHaveAttribute("data-strikes", "1");
   await panel.tap();
   await expect(panel).toHaveAttribute("data-action", "stop");

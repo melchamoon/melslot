@@ -20,10 +20,6 @@ test("小役専用の発光・狙え表示はなく、全役で通常速度を�
     Math.random = () => 0.95;
   });
   await page.goto("/");
-
-  await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
-  await page.click("#ok");
   const lcd = page.locator(".lcd");
   for (const role of [
     "miss",
@@ -73,14 +69,8 @@ async function prepare(page: Page, flag: string, manualBet = false) {
     Math.random = () => 0.98;
   });
   await page.goto("/");
-  if (manualBet) {
-    await page.click("#menu");
-    await page.check("#manualBet");
-    await page.selectOption("#moviesMode", "major");
-    await page.click("#ok");
-  }
   await forceNext(page, flag);
-  if (manualBet) await page.click("#lowerPanel");
+  if (manualBet) await page.keyboard.press("b");
   await page.click("#lowerPanel");
   for (const key of "321") await page.keyboard.press(key);
   await expect(
@@ -115,11 +105,11 @@ test("セッション突入は次のレバーだけで中段にセッション�
   expect(prior.verdict).toEqual({ won: true, kind: "cz", clip: "session" });
   await page.reload();
   await forceNext(page, "miss");
-  await page.click("#lowerPanel");
+  await page.keyboard.press("b");
   expect((await read(page)).verdict).toEqual(prior.verdict);
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "lever",
+    "start",
   );
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await page.click("#lever");
@@ -186,7 +176,7 @@ test("セッション突入は次のレバーだけで中段にセッション�
   ).toEqual(["0.75s", "0.75s", "0.75s"]);
   expect(await read(page)).toEqual(spin);
   for (const key of "123") await page.keyboard.press(key);
-  await page.keyboard.press("Space");
+  await page.keyboard.press("b");
   await page.keyboard.press("Space");
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
@@ -379,7 +369,7 @@ test("中段チェリーの第1停止から左下スイカを表示。2枚の入
   });
   await page.goto("/");
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await forceNext(page, "middleCherry");
   await page.click("#lowerPanel");

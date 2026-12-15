@@ -66,9 +66,8 @@ await test("上位CZの成功・復活・V保証は上位ライブの告知だ�
   assert.equal(ticket.top, 1);
 });
 
-await test("一発告知からのBONUSも次の有効レバーへ一度だけ引き継ぐ", () => {
+await test("BONUS告知も次の有効レバーへ一度だけ引き継ぐ", () => {
   const s = initial();
-  s.signal = "win";
   s.mode = "cz";
   s.left = 2;
   const rolls = [0.01];
@@ -79,7 +78,7 @@ await test("一発告知からのBONUSも次の有効レバーへ一度だけ引
   assert.equal(s.mode, "bonus");
 });
 
-await test("HOLD途中は未確定。動画オフでもボーナスの種類を引き継ぐ", () => {
+await test("HOLD途中は未確定。復元後もボーナスの種類を引き継ぐ", () => {
   const s = initial();
   assert.equal(round(s, "at")?.kind, "opening");
   assert(round(s, "judge"));
@@ -99,11 +98,9 @@ await test("HOLD途中は未確定。動画オフでもボーナスの種類を�
   assert.equal(hold.hits, 1);
   const other = initial();
   assert.equal(round(other, "at")?.kind, "opening");
-  other.moviesMode = "off";
   assert.equal(round(other, "judge")?.kind, "judge");
   assert.equal(other.hits, 1);
   const next = initial();
-  next.moviesMode = "off";
   assert.equal(round(next, "cz")?.kind, "cz");
   assert.equal(round(next, "strong")?.kind, "opening");
   assert.equal(next.bonusType, "opening");

@@ -8,7 +8,6 @@ test("最後の3枚を投入後リロードし、下に引くレバーで1回転
 }, testInfo) => {
   await page.goto("/");
   await page.click("#menu");
-  await page.check("#manualBet");
   await page.click("#ok");
   await forceNext(page, "miss");
   await page.evaluate(() => {
@@ -18,10 +17,10 @@ test("最後の3枚を投入後リロードし、下に引くレバーで1回転
   });
   await page.reload();
   const button = page.locator("#lowerPanel");
-  await expect(button).toHaveAttribute("data-action", "bet");
-  await button.click();
+  await expect(button).toHaveAttribute("data-action", "start");
+  await page.keyboard.press("b");
   await page.reload();
-  await expect(button).toHaveAttribute("data-action", "lever");
+  await expect(button).toHaveAttribute("data-action", "start");
   await expect(page.locator("#coins")).toHaveText("0");
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/lever.png",
@@ -121,7 +120,7 @@ test("オートをATで解除し、下パネルの停止も15枚ナビに従う"
   await page.goto("/");
 
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await forceNext(page, "at");
   await openDebug(page, "run");
@@ -145,6 +144,5 @@ test("オートをATで解除し、下パネルの停止も15枚ナビに従う"
   await expect(page.locator("#pay")).toHaveText("15");
   await page.reload();
   await page.click("#menu");
-  await expect(page.locator("#moviesMode")).toHaveValue("off");
   await expect(page.locator("#autoPause")).toHaveValue("at");
 });

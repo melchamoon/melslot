@@ -89,7 +89,7 @@ test("設定の見出しと×をスクロール中も揃え、ジャンプ先と
   await expect(title).toHaveCSS("background-color", /^rgb\(/);
   expect(button.y).toBeGreaterThanOrEqual(top.y);
   expect(button.y + button.height).toBeLessThanOrEqual(top.y + top.height);
-  for (const target of ["howto", "controlTitle", "soundTitle", "credits"]) {
+  for (const target of ["howto", "controlTitle", "volumeTitle", "credits"]) {
     if (target === "credits") {
       await page.click("#credits summary");
       await expect(page.locator("#credits summary")).toBeInViewport({

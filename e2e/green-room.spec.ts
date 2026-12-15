@@ -144,10 +144,10 @@ test("BET・途中停止・再読込では会話を送らず、入場は3回転�
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await load(page, { manualBet: true });
+  await load(page, {});
   await forceDetails(page, "boost", { boostPhase: "first", boost: "17" });
   await page.reload();
-  await pull(page);
+  await page.keyboard.press("b");
   await expect(page.locator(caption)).not.toHaveText(first);
   await pull(page);
   await conversation(page, first);
@@ -155,13 +155,13 @@ test("BET・途中停止・再読込では会話を送らず、入場は3回転�
   await page.reload();
   await conversation(page, first);
   await finish(page, "2");
-  await pull(page);
+  await page.keyboard.press("b");
   await conversation(page, first);
   await pull(page);
   await conversation(page, reply);
   await finish(page);
   await page.reload();
-  await pull(page);
+  await page.keyboard.press("b");
   await conversation(page, reply);
   expect((await saved(page)).boost).toBe(17);
   await pull(page);
@@ -175,7 +175,7 @@ test("BET・途中停止・再読込では会話を送らず、入場は3回転�
   await finish(page, "23");
   expect((await saved(page)).boost).toBe(16);
   await forceNext(page, "judge");
-  await pull(page);
+  await page.keyboard.press("b");
   await pull(page);
   await finish(page);
   await expect(page.locator("#suspense")).toBeVisible();

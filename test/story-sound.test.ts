@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
-import { finalLeverCue, payoutCue } from "../src/engine/signal.ts";
+import { finalLeverCue, payoutCue } from "../src/engine/sound-cues.ts";
 import { cutSounds } from "../src/sample-bank.ts";
 import { cabinetPlayer } from "../src/samples.ts";
 import type { GameState, FinalCut } from "../src/engine/types.ts";
@@ -75,34 +75,31 @@ await test("決着のレバーは全色で枠音を重ねず、第1停止のカ�
   }
 });
 
-await test("演出オフ・オート時は決着レバーの音だけ。静止画のカットインでも通常と赤を区別", () => {
+await test("オート時は決着レバーの音だけ。静止画のカットインでも通常と赤を区別", () => {
   for (const cut of ["normal", "red"] satisfies FinalCut[]) {
-    for (const moviesMode of ["all", "major", "off"] as const) {
-      for (const auto of [true, false]) {
-        const s = initial();
-        s.mode = "rush";
-        s.phase = "st";
-        s.left = 4;
-        s.moviesMode = moviesMode;
-        s.hold = {
-          story: "count",
-          left: 1,
-          total: 3,
-          part: -1,
-          cut,
-        };
-        assert(start(s, "miss", miss));
-        assert.equal(finalLeverCue(s), "buildUp");
-        assert(stop(s, 1));
-        const shot = lastShot(s, auto, true);
-        if (auto || moviesMode === "off") assert.equal(shot, undefined);
-        else {
-          assert(shot?.still);
-          assert.equal(
-            cutSounds[shot.cut],
-            cut === "normal" ? "normalCut" : "hotCut",
-          );
-        }
+    for (const auto of [true, false]) {
+      const s = initial();
+      s.mode = "rush";
+      s.phase = "st";
+      s.left = 4;
+      s.hold = {
+        story: "count",
+        left: 1,
+        total: 3,
+        part: -1,
+        cut,
+      };
+      assert(start(s, "miss", miss));
+      assert.equal(finalLeverCue(s), "buildUp");
+      assert(stop(s, 1));
+      const shot = lastShot(s, auto, true);
+      if (auto) assert.equal(shot, undefined);
+      else {
+        assert(shot?.still);
+        assert.equal(
+          cutSounds[shot.cut],
+          cut === "normal" ? "normalCut" : "hotCut",
+        );
       }
     }
   }

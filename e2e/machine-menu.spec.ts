@@ -37,7 +37,7 @@ test("設定内でジャンプ・各20コマの配列を表示し、動画ボタ
     "なし→通常→赤",
   );
   await flow.locator("summary").click();
-  await page.click('[data-jump="soundTitle"]');
+  await page.click('[data-jump="volumeTitle"]');
   await expect(page.locator("#music")).toBeInViewport();
   await page.click("#ok");
   await openDebug(page, "draw");
@@ -96,7 +96,7 @@ test("設定を復元し、4倍速で指定した10Gを消化して自動停止�
   await page.addInitScript(() => (Math.random = () => 0.94));
   await page.goto("/");
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await openDebug(page, "run");
   await page.selectOption("#autoSpeed", "4");

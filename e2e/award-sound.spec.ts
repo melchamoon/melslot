@@ -254,11 +254,9 @@ test("突入札を消さずに音を切り替え、停止・メニュー・復�
 
 for (const [view, label] of [
   ["normal", "通常"],
-  ["major", "軽量"],
-  ["off", "動画オフ"],
   ["reduce", "動きの抑制"],
 ]) {
-  const guide = view === "normal" || view === "major";
+  const guide = view === "normal";
   const step = guide
     ? "逆回転の開始から2秒でセッション柄が揃う"
     : "導光板を挟まず本回転";
@@ -270,11 +268,6 @@ for (const [view, label] of [
       "大当り音が一度だけ鳴り、" +
       step,
     async ({ page }) => {
-      if (view === "off" || view === "major") {
-        await page.click("#menu");
-        await page.selectOption("#moviesMode", view);
-        await page.click("#ok");
-      }
       if (view === "reduce")
         await page.emulateMedia({ reducedMotion: "reduce" });
       await forceDetails(page, "high", {

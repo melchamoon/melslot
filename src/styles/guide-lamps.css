@@ -1,16 +1,16 @@
 /* The edge makes six passes in three seconds, independently of the
    engraving's shorter pulse. Removing the guide restores the red lenses. */
 @media (prefers-reduced-motion: no-preference) {
-  main:has(> .lcd > .light-guide:not([data-light])) {
+  main:has(> .lcd > .light-guide) {
     --guide-circuit: 500ms linear 6 both;
     --filament: #84fbff;
     --lens: linear-gradient(#133775, #008fd2 34%, #1454ad 66%, #127eaa);
   }
-  main:has(> .lcd > .light-guide[data-tone="silver"]:not([data-light])) {
+  main:has(> .lcd > .light-guide[data-tone="silver"]) {
     --filament: #f0f5ff;
     --lens: linear-gradient(#344f78, #c0d9ef 34%, #576d94 65%, #9bb7d5);
   }
-  main:has(> .lcd > .light-guide[data-tone="rainbow"]:not([data-light])) {
+  main:has(> .lcd > .light-guide[data-tone="rainbow"]) {
     --filament: #fff1bb;
     --lens: linear-gradient(
       #bc1257,
@@ -27,8 +27,8 @@
 
   /* These are the actual side lenses from cabinet.css. Keep their fixed
      chrome, clipped outline, stacking order and mirrored right side. */
-  main:has(> .lcd > .light-guide:not([data-light]))::before,
-  main:has(> .lcd > .light-guide:not([data-light]))::after {
+  main:has(> .lcd > .light-guide)::before,
+  main:has(> .lcd > .light-guide)::after {
     background:
       linear-gradient(
         90deg,
@@ -61,14 +61,14 @@
     animation: lamp-chase var(--guide-circuit);
   }
 
-  .light-guide:not([data-light])::before,
-  .light-guide:not([data-light])::after {
+  .light-guide::before,
+  .light-guide::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
   }
-  .light-guide:not([data-light])::before {
+  .light-guide::before {
     z-index: 1;
     --across: linear-gradient(
       90deg,
@@ -91,7 +91,7 @@
     filter: drop-shadow(0 0 0.65cqw var(--filament));
     animation: rim-chase var(--guide-circuit);
   }
-  .light-guide:not([data-light])::after {
+  .light-guide::after {
     background: linear-gradient(
       108deg,
       transparent 45%,

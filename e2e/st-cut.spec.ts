@@ -10,7 +10,6 @@ async function arrive(
   page: Page,
   story: HoldStory,
   phase: "intro" | "main" | "st",
-  mode: GameState["moviesMode"] = "all",
   upper = false,
   total: 2 | 5 = 2,
 ) {
@@ -24,7 +23,6 @@ async function arrive(
     left: 4,
     points: 125,
     track: phase === "main" ? "guitar" : "drum",
-    moviesMode: mode,
     hold: { total, left: total, part: -1, story },
   };
   await page.setViewportSize({ width: 320, height: 568 });
@@ -184,7 +182,7 @@ for (const [phase, story, call, reply, light, duration] of [
   test(
     "上位" + phase + "は固有の掛け合いと間。復帰後は直前の返答だけを保つ",
     async ({ page }) => {
-      await arrive(page, story, phase, "all", true);
+      await arrive(page, story, phase, true);
       await expect(page.locator("html")).toHaveAttribute(
         "data-cuts-decoded",
         "3",
@@ -246,13 +244,13 @@ test("連打と復帰では過去のカットが残らない。途中の静止�
   await expect(cut).toHaveCount(0);
 });
 
-for (const mode of ["major", "off", "reduce"] as const) {
+for (const mode of ["reduce"] as const) {
   test(
     mode + "は台詞と青枠を維持しカットや光の移動を増やさない",
     async ({ page }) => {
       if (mode === "reduce")
         await page.emulateMedia({ reducedMotion: "reduce" });
-      await arrive(page, "unison", "st", mode === "reduce" ? "all" : mode);
+      await arrive(page, "unison", "st");
       for (const key of "123") {
         await page.keyboard.press(key);
         await expect(page.locator(moment)).toHaveCount(0);
@@ -269,7 +267,7 @@ for (const mode of ["major", "off", "reduce"] as const) {
 test("5Gのユニゾンは青〜赤でも顔写真を出さず、最終Gは決着の絵に切り替わる", async ({
   page,
 }, info) => {
-  await arrive(page, "unison", "st", "all", false, 5);
+  await arrive(page, "unison", "st", false, 5);
   await expect(page.locator("html")).toHaveAttribute("data-cuts-decoded", "3");
   for (const step of [1, 2, 3, 4] as const) {
     if (step !== 1) await page.keyboard.press("Space");

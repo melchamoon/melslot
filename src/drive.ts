@@ -71,7 +71,6 @@ export function showDrive(s: GameState) {
   const moving =
     !!frame &&
     !motion.matches &&
-    s.moviesMode === "all" &&
     !cabinet.hasAttribute("data-calm") &&
     !$("panel").open &&
     !document.hidden;

@@ -142,7 +142,7 @@ test("停止と手動BETでリセットせず、設定や裏画面では照明�
   const now = Date.UTC(2026, 0, 1);
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 60000);
-  await load(page, { ...rush, manualBet: true });
+  await load(page, { ...rush });
   const deck = page.locator("#backdrop");
   const picture = deck.locator(".rush-scenes > img:first-child");
   await expect(picture).toHaveCSS("animation-name", "red-stage");
@@ -167,7 +167,7 @@ test("停止と手動BETでリセットせず、設定や裏画面では照明�
     ).toBe(state);
     await sameMotion();
   };
-  for (const key of ["Space", "Space", "1", "2", "3", "Space"]) {
+  for (const key of ["b", "Space", "1", "2", "3", "b"]) {
     await page.keyboard.press(key);
     await sameMotion();
   }
@@ -183,13 +183,8 @@ test("停止と手動BETでリセットせず、設定や裏画面では照明�
     }, hidden);
     await paused(hidden);
   }
-  for (const mode of ["major", "off", "all"] as const) {
-    await load(page, { ...rush, moviesMode: mode });
-    await expect(picture).toHaveCSS(
-      "animation-name",
-      mode === "all" ? "red-stage" : "none",
-    );
-  }
+  await load(page, rush);
+  await expect(picture).toHaveCSS("animation-name", "red-stage");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(picture).toHaveCSS("animation-name", "none");
 });

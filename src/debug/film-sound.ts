@@ -4,7 +4,6 @@ import { flowerAccent } from "../guide-timing.ts";
 import { sessionLanding } from "../reveal-timing.ts";
 import { songTracks } from "../tracks.ts";
 import type { Action } from "../dom.ts";
-import type { GameState } from "../engine/types.ts";
 import type { Film } from "../film-titles.ts";
 import type { Music } from "../zone-music.ts";
 
@@ -15,7 +14,6 @@ interface Playback {
   ) => Action;
   openTrial: () => Action;
   levels: { fx: number };
-  setlist: GameState["setlist"];
   cabinetMusic: Music;
 }
 
@@ -141,7 +139,7 @@ export function filmScore(clip: Film, audio: Playback) {
       // Both clips finish before the 5.25 s ST hand-off. Like a fresh
       // set, start with the music instead when effects are turned off.
       if (audio.levels.fx) pending.push(audio.previewSample("stEntry"));
-      else track = audio.setlist === "auto" ? "live" : audio.setlist;
+      else track = "live";
       break;
     default:
       return clip satisfies never;

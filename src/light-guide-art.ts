@@ -37,11 +37,7 @@ function update(ctx: CanvasRenderingContext2D, image: FinishedLayer) {
   ctx.drawImage(image, 0, 0);
 }
 
-export function drawLightGuide(
-  plate: HTMLDivElement,
-  light: boolean,
-  tone: GuideTone,
-) {
+export function drawLightGuide(plate: HTMLDivElement, tone: GuideTone) {
   if (!plates || plates.tone !== tone) {
     if ((plates?.tone === "rainbow") !== (tone === "rainbow"))
       burst = undefined;
@@ -49,25 +45,20 @@ export function drawLightGuide(
   }
   const sheet = plates;
   const { prism, lines, color, core } = sheet;
-  if (light) {
-    plate.toggleAttribute("data-light", true);
-    mountEngraving(plate, prism, lines);
-  } else {
-    if (!burst) {
-      burst = layer("guide-burst");
-      const ctx = burst.getContext("2d");
-      if (ctx) drawBurst(ctx, tone !== "rainbow");
-    }
-    if (!current) {
-      current = layer("guide-current");
-      const ctx = current.getContext("2d");
-      if (ctx) reflection(ctx);
-    }
-    stars ??= glints();
-    plate.append(burst);
-    mountEngraving(plate, prism, lines, current);
-    plate.append(...stars);
+  if (!burst) {
+    burst = layer("guide-burst");
+    const ctx = burst.getContext("2d");
+    if (ctx) drawBurst(ctx, tone !== "rainbow");
   }
+  if (!current) {
+    current = layer("guide-current");
+    const ctx = current.getContext("2d");
+    if (ctx) reflection(ctx);
+  }
+  stars ??= glints();
+  plate.append(burst);
+  mountEngraving(plate, prism, lines, current);
+  plate.append(...stars);
   if (sheet.ready || !color) return undefined;
   return finishGuide(
     tone,

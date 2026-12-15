@@ -6,9 +6,6 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
   await page.click("#sound");
-  await page.click("#menu");
-  await expect(page.locator("#subtitles")).toHaveValue("on");
-  await page.click("#ok");
   await openDebug(page, "films");
   await page.click('[data-preview="session"]');
   const line = page.locator("#filmLine");
@@ -35,21 +32,11 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#awardArt")).toContainText("セッション");
-  await page.click("#menu");
-  await page.selectOption("#subtitles", "off");
-  await page.click("#ok");
-  await page.reload();
-  await page.click("#menu");
-  await expect(page.locator("#subtitles")).toHaveValue("off");
-  await page.click("#ok");
 });
 test("プレミアの掛け合いは音を出して遊ぶときも字幕を常時表示できる", async ({
   page,
 }, info) => {
   await page.goto("/");
-  await page.click("#menu");
-  await page.selectOption("#subtitles", "on");
-  await page.click("#ok");
   await page.reload();
   await openDebug(page, "films");
   await page.click('[data-preview="legend"]');

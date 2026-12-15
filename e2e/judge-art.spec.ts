@@ -12,7 +12,7 @@ const files = ["judge-blue.jpg", "judge-double.jpg", "judge-single.jpg"];
 
 async function prepare(page: Page, roll: number, off = false) {
   const s = initial();
-  if (off) s.moviesMode = "off";
+  if (off) await page.emulateMedia({ reducedMotion: "reduce" });
   for (const flag of ["judge", "miss", "miss"] as const) {
     expect(start(s, flag, () => 0.98)).toBe(true);
     for (const reel of [0, 1, 2]) expect(stop(s, reel)).toBe(true);

@@ -102,19 +102,17 @@ test("練習の寄り絵とタイトルは一度だけ。再開後と8G通過に
   await expect(page.locator("main")).toHaveAttribute("data-music", "normal");
   await expect(page.locator("#practiceResult")).toBeHidden();
   await page.click("#menu");
-  await page.check("#manualBet");
   await page.click("#ok");
-  await page.click("#lowerPanel");
+  await page.keyboard.press("b");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "lever",
+    "start",
   );
   await page.reload();
   await expect(page.locator("#stage")).toHaveText("放課後");
   await expect(page.locator(".scene-cut")).toHaveCount(0);
   await expect(page.locator("main")).toHaveAttribute("data-music", "normal");
   await page.click("#menu");
-  await page.uncheck("#manualBet");
   await page.click("#ok");
   await page.click("#lowerPanel");
   await expect(page.locator("main")).toHaveAttribute("data-music", "chance");
@@ -182,16 +180,15 @@ for (const [flag, clip, stage] of [
     );
     await page.keyboard.press("Escape");
     await page.click("#menu");
-    await page.check("#manualBet");
     await page.keyboard.press("Escape");
-    await page.click("#lowerPanel");
+    await page.keyboard.press("b");
     await page.keyboard.press("1");
     await page.reload();
     await expect(page.locator("#suspense")).toBeVisible();
     await expect(page.locator("#stage")).toHaveText("放課後");
     await expect(page.locator("#lowerPanel")).toHaveAttribute(
       "data-action",
-      "lever",
+      "start",
     );
     await page.click("#lowerPanel");
     await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
@@ -356,22 +353,17 @@ test("曲紹介の自然終了後も同じ演奏画を保ち、第1停止で次�
   await expect(stage).toHaveAttribute("data-beat", "1");
 });
 
-test("軽量・演出オフ・端末の動き抑制時も場面はレバーで切り替え、カットインを省略", async ({
+test("端末の動き抑制時も場面はレバーで切り替え、カットインを省略", async ({
   page,
 }) => {
-  for (const setting of ["off", "major", "all"]) {
-    if (setting === "all") await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.click("#menu");
-    await page.selectOption("#moviesMode", setting);
-    await page.click("#ok");
-    await fromGame(page, 9, "common");
-    await finishSpin(page);
-    await expect(page.locator("#stage")).toHaveText("放課後");
-    await page.click("#lowerPanel");
-    await expect(page.locator("#stage")).toHaveText("ゲームセンター");
-    await expect(page.locator(".scene-cut")).toHaveCount(0);
-    for (const key of "123") await page.keyboard.press(key);
-  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fromGame(page, 9, "common");
+  await finishSpin(page);
+  await expect(page.locator("#stage")).toHaveText("放課後");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#stage")).toHaveText("ゲームセンター");
+  await expect(page.locator(".scene-cut")).toHaveCount(0);
+  for (const key of "123") await page.keyboard.press(key);
 });
 
 test("オート中の場面変更にカットインを挟まない", async ({ page }) => {

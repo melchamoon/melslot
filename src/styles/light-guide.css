@@ -183,7 +183,7 @@
 /* Keep all 45 cycles on the same compositor timeline as the 3 s plate.
    Each half lasts 1/30 s. No JS timer or per-pulse canvas work. */
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .light-guide:not([data-light]) > .guide-engraving {
+  main:not([data-calm]) .light-guide > .guide-engraving {
     --guide-pulses: 45;
     animation: guide-filament calc(var(--guide-duration) / var(--guide-pulses))
       steps(1, end) var(--guide-pulses) both;
@@ -231,11 +231,6 @@
 }
 .light-guide i::after {
   transform: rotate(45deg) scale(0.56);
-}
-/* Lightweight mode keeps just the two engraved layers, without running
-   light across the illustration or the side lamps. */
-.lcd > .light-guide[data-light] canvas {
-  animation: none;
 }
 /* Keep the original cut and title clock. The shortest award film is only
    3.2 s, so lower-third lettering needs to be visible during the engraving. */

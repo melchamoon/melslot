@@ -12,8 +12,8 @@ import {
 export { stopSample, stopSkyGain };
 import { startAwardSound } from "./guide-sound.ts";
 import { isBonus } from "./engine/rules.ts";
-import { blueGainCue } from "./engine/signal.ts";
-import { connectOutput, calibration } from "./output.ts";
+import { blueGainCue } from "./engine/sound-cues.ts";
+import { connectOutput } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
 import { songTracks, tracks } from "./tracks.ts";
 import { isPart } from "./zone-score.ts";
@@ -53,7 +53,7 @@ export function beat(s: GameState) {
   const elapsed = synced
     ? (ctx.currentTime - origin - (ctx.outputLatency || 0)) * 1000
     : performance.now();
-  return { phase: (elapsed - (s.timing || 0)) / ms, ms };
+  return { phase: elapsed / ms, ms };
 }
 export const levels = { music: 36, fx: 65 };
 function fadeLoop() {
@@ -68,7 +68,6 @@ function fadeLoop() {
 }
 type Fanfare = "notice" | "result";
 let fanfare: Fanfare | null = null;
-let concert: { dispose: Action } | null;
 let cancelAward: Action | undefined;
 export function stopAwardSound() {
   cancelAward?.();
@@ -109,7 +108,6 @@ export function beginBonusFanfare(fresh: boolean, type: Fanfare) {
   fanfare = type;
   if (type === "result") clearBonusTrack();
   target = null;
-  closeStage();
   stopAwardSound();
   if (play && type === "notice") fadeSamples(0.08);
   else silenceSamples();
@@ -136,12 +134,12 @@ export function endBonusFanfare(fresh = true) {
 }
 const opening = stOpening((game) => {
   // A finale can temporarily own the score. Its completion resyncs the game.
-  if (!target && !concert && !fanfare && !trial) syncSound(true, game);
+  if (!target && !fanfare && !trial) syncSound(true, game);
 });
 export function playAccent(key: LeverAccent, game: GameState) {
   if (key === "rise" || key === "sirenHigh") return playSample(key);
   if (key === "jackpot") return beginBonusFanfare(true, "notice");
-  if (concert || !effectsOn()) return;
+  if (!effectsOn()) return;
   target = null;
   fadeLoop();
   opening.begin(game);
@@ -149,27 +147,27 @@ export function playAccent(key: LeverAccent, game: GameState) {
 }
 type Effect = Exclude<Cue, "result" | "stEntry" | "jackpot">;
 export function playSample(key: Effect | "seven") {
-  if (!concert && effectsOn()) playCue(key, fx);
+  if (effectsOn()) playCue(key, fx);
 }
 export function playBlueGain(game: GameState, previous: number) {
   if (game.amountResult?.last === 0) stopSkyGain();
   const key: SkyGainCue | "blueGain" | "" = blueGainCue(game, previous);
-  if (!key || concert || !effectsOn()) return;
+  if (!key || !effectsOn()) return;
   if (key === "blueGain") playCue(key, fx);
   else playSkyGain(key, fx);
 }
 // A return to the upper live lands on the rainbow reverse like a bonus.
 // It borrows the notice recording without opening the bonus fanfare.
 export function playJackpotReveal() {
-  if (!concert && effectsOn()) playCue("jackpot", fx);
+  if (effectsOn()) playCue("jackpot", fx);
 }
 export const playFinalCut = (cut: keyof typeof cutSounds) =>
   playSample(cutSounds[cut]);
 export const playSevenLanding = () => playSample("seven");
-export const canPlayBlueResult = () => !concert && !!effectsOn();
+export const canPlayBlueResult = () => !!effectsOn();
 export const playBlueResult = () => playSample("hotCut");
 export const previewSample = (key: Cue) =>
-  !concert && effectsOn() ? playPreview(key, fx) : () => undefined;
+  effectsOn() ? playPreview(key, fx) : () => undefined;
 export const previewJackpot = () => previewSample("jackpot");
 
 // Enter a temporary film mix without changing the real award latch.
@@ -189,7 +187,7 @@ export function openTrial() {
 }
 function playAwardSound() {
   stopAwardSound();
-  if (concert || !effectsOn()) return;
+  if (!effectsOn()) return;
   cancelAward = startAwardSound(ctx, fx);
 }
 export function syncSound(on: boolean, s: GameState) {
@@ -199,7 +197,6 @@ export function syncSound(on: boolean, s: GameState) {
     trial?.bus?.disconnect();
     if (trial) trial.bus = undefined;
   }
-  if (concert) return;
   // Keep the opening tail through BET if it still belongs to this set.
   const waiting = opening.waiting(s, on && !!levels.fx && !document.hidden);
   if ((s.scene ?? s).mode !== "rush") stopSample("stEntry", 0.09);
@@ -308,7 +305,7 @@ function playLoop(mode: Music, buffer: AudioBuffer, offset = 0) {
   activeMode = mode;
 }
 export const canScoreFilm = () =>
-  ctx && master.gain.value && levels.music && !concert && !fanfare;
+  ctx && master.gain.value && levels.music && !fanfare;
 // Re-align the score after a seek or buffering, including device latency.
 export function syncFilmTrack(
   film: Pick<HTMLVideoElement, "paused" | "currentTime" | "playbackRate">,
@@ -437,23 +434,4 @@ export function movieScore(cue: string) {
   tone(100, 0.7, 0.41, 0, 43, "sine");
   hiss(3150, 0.8, 0.58);
   [523, 784, 1047, 1319].forEach((f, i) => tone(f, 0.21, 0.72, i * 0.06));
-}
-
-export const closeStage = () => concert?.dispose();
-
-// Calibration uses the same output path and latency adjustment as the song.
-// Disconnect the whole bus on cancellation, including all scheduled clicks.
-export function soundCheck(s: GameState) {
-  closeStage();
-  unlock(true, s);
-  target = null;
-  fadeLoop();
-  if (!ctx) throw Error("no AudioContext");
-  const owner = calibration(ctx, fanfare ? undefined : fx, () => {
-    concert = null;
-  });
-  opening.cancel();
-  silenceSamples();
-  concert = owner;
-  return owner;
 }

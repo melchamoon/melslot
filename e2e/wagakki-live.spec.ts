@@ -117,7 +117,6 @@ async function beforeEncore(page: Page, upper: boolean) {
     games: 80,
     at: 1,
     upper,
-    manualBet: true,
   };
   await page.addInitScript((s) => {
     if (!localStorage.getItem("melslot.v2"))
@@ -127,17 +126,17 @@ async function beforeEncore(page: Page, upper: boolean) {
       );
   }, state);
   await page.goto("/");
-  await lever(page);
+  await page.keyboard.press("b");
   await lever(page);
   await halt(page);
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "bet",
+    "start",
   );
-  await lever(page);
+  await page.keyboard.press("b");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "lever",
+    "start",
   );
   await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
 }
@@ -215,7 +214,6 @@ for (const [phase, upper, left] of [
         upper,
         games: 80,
         at: 1,
-        manualBet: true,
       };
       await page.addInitScript((s) => {
         if (!localStorage.getItem("melslot.v2"))
@@ -225,7 +223,7 @@ for (const [phase, upper, left] of [
           );
       }, state);
       await page.goto("/");
-      await lever(page);
+      await page.keyboard.press("b");
       await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
       const entry = await page.locator("#lowerPanel").evaluate((panel) => {
         if (!(panel instanceof HTMLButtonElement)) throw Error("Lower panel");
@@ -248,7 +246,7 @@ for (const [phase, upper, left] of [
       await expect(page.locator("html")).toHaveAttribute("data-cuts", "1");
       await expect(page.locator(cut)).toHaveCount(0);
       await page.reload();
-      await lever(page);
+      await page.keyboard.press("b");
       await lever(page);
       await expect(page.locator("#count")).toHaveText(
         "残り " + (left - 1) + " G",
@@ -273,7 +271,6 @@ test("前半STの途中に戻るレバーでも開演。結果欄と見出しは
     resume: 30,
     games: 80,
     at: 1,
-    manualBet: true,
   };
   await page.addInitScript((s) => {
     if (!localStorage.getItem("melslot.v2"))
@@ -284,7 +281,7 @@ test("前半STの途中に戻るレバーでも開演。結果欄と見出しは
   }, state);
   await page.goto("/");
   await forceNext(page, "bell");
-  await lever(page);
+  await page.keyboard.press("b");
   await lever(page);
   await halt(page);
   await expect(page.locator("#bonusResult")).toBeVisible();
@@ -298,7 +295,7 @@ test("前半STの途中に戻るレバーでも開演。結果欄と見出しは
   });
   await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
   await forceNext(page, "replay");
-  await lever(page);
+  await page.keyboard.press("b");
   const entry = await page.locator("#lowerPanel").evaluate((panel) => {
     if (!(panel instanceof HTMLButtonElement)) throw Error("Lower panel");
     panel.click();

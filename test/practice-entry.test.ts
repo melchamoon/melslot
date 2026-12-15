@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { practiceDisplay } from "../src/engine/practice.ts";
-import { payoutCue } from "../src/engine/signal.ts";
+import { payoutCue } from "../src/engine/sound-cues.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { closingReply, keepReply, playLine } from "../src/play-lines.ts";
 import {
@@ -83,7 +83,6 @@ await test("練習への誘いは規定G・楽屋・出番待ち・スタンプ�
     assert.equal(screenPlace(displayedScene(saved)), location);
     assert.equal(practiceDisplay(displayedScene(saved)), null);
     assert.deepEqual(project(saved), expected);
-    assert.equal(project({ ...saved, subtitles: "off" }).text, "");
     lever(saved, "miss");
     assert.equal(project(saved).text, "");
     const practice = practiceDisplay(displayedScene(saved));

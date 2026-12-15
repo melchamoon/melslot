@@ -263,7 +263,7 @@ for (const [phase, games] of [
   );
 }
 
-test("開演中のストーリー発展と選曲変更は開始時刻を動かさず、選んだ曲だけを頭から流す", async ({
+test("開演中のストーリー発展とメニュー開閉は開始時刻を動かさず、ST曲を頭から流す", async ({
   page,
 }) => {
   await prepare(page);
@@ -273,7 +273,6 @@ test("開演中のストーリー発展と選曲変更は開始時刻を動か�
   const beforeStory = 300;
   await page.clock.runFor(beforeStory);
   await page.click("#menu");
-  await page.selectOption("#setlist", "upper");
   await page.click("#ok");
   await lever(page);
   await expect(page.locator(".frame[data-chance]")).toHaveCount(1);
@@ -285,7 +284,7 @@ test("開演中のストーリー発展と選曲変更は開始時刻を動か�
   const song = await playing(page, 1);
   expect(song.at).toBe(t + startAt);
   expect(song.offset).toBe(0);
-  expect(song.loop).toBeCloseTo(20, 3);
+  expect(song.loop).toBeCloseTo(live / 44100, 3);
   await page.clock.runFor(flowerUnlock - songAt);
   await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
   await page.clock.runFor(5500);
@@ -398,14 +397,13 @@ test("前半STの残り35Gに戻るW終了時。BET・復元後のレバーで�
   }
   expect(s.bonusResult?.kind).toBe("double");
   expect(s.left).toBe(35);
-  s.manualBet = true;
   await prepare(page, "main", { state: s });
   await expect(page.locator("#bonusResult")).toBeVisible();
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "bet",
+    "start",
   );
-  await lever(page);
+  await page.keyboard.press("b");
   await heard(page, 0, 0);
   await page.reload();
   await readyEntry(page);
@@ -429,7 +427,7 @@ test("前半STの残り35Gに戻るW終了時。BET・復元後のレバーで�
   });
   await page.clock.runFor(1000);
   await heard(page, 1, 1);
-  await lever(page);
+  await page.keyboard.press("b");
   await lever(page);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await heard(page, 1, 1);

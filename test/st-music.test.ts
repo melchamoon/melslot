@@ -10,7 +10,7 @@ function live(): GameState {
   return { ...initial(), mode: "rush", phase: "main", left: 50 };
 }
 
-await test("突入から5.25秒で最新の選曲を一度だけ開始。停止、続行、設定変更では延長しない", (t) => {
+await test("突入から5.25秒でST曲を一度だけ開始。停止や続行では延長しない", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const game = live();
   const tracks: string[] = [];
@@ -21,14 +21,13 @@ await test("突入から5.25秒で最新の選曲を一度だけ開始。停止�
     t.mock.timers.tick(1000);
     assert.ok(intro.waiting(game, true));
   }
-  game.setlist = "upper";
   t.mock.timers.tick(249);
   assert.deepEqual(tracks, []);
   t.mock.timers.tick(1);
-  assert.deepEqual(tracks, ["upper"]);
+  assert.deepEqual(tracks, ["live"]);
   assert.equal(intro.waiting(game, true), false);
   t.mock.timers.tick(7000);
-  assert.deepEqual(tracks, ["upper"]);
+  assert.deepEqual(tracks, ["live"]);
 });
 
 await test("高速でアンコールに入ったら古い予約を破棄し、突入音の後にアンコール曲を開始する", (t) => {

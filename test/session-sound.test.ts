@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { payoutCue, practiceCue } from "../src/engine/signal.ts";
+import { payoutCue, practiceCue } from "../src/engine/sound-cues.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { beforeSettlement, holdScene } from "../src/scene-view.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";

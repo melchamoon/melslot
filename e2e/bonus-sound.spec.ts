@@ -176,6 +176,7 @@ async function draw(page: Page, next = "bell") {
 // The last paid game of a seven won during the prologue, which returns to a
 // full 50G set. The next lever is drawn as `next`.
 async function ending(page: Page, next = "bell") {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const s: GameState = {
     ...initial(),
     mode: "rush",
@@ -188,7 +189,6 @@ async function ending(page: Page, next = "bell") {
   expect(start(s, "common", () => 0.98)).toBe(true);
   for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
   s.left = 1;
-  s.moviesMode = "off";
   // Keep the sound settings chosen so far. Replace only the game.
   await page.evaluate((state) => {
     const saved = JSON.parse(localStorage.getItem("melslot.v2") ?? "{}");
@@ -225,7 +225,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(listen);
   await page.goto("/");
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
 });
 
@@ -250,7 +250,6 @@ test("確定中もリール停止と入賞・BETは鳴り、BGMだけはLIVE JUD
   await page.click("#menu");
   await page.fill("#music", "99");
   await page.fill("#fx", "80");
-  await page.check("#manualBet");
   await page.click("#ok");
   // Moving the effects slider plays a snare preview, without restarting music.
   const preview = await onlyEffects(page, during);
@@ -282,8 +281,8 @@ test("確定中もリール停止と入賞・BETは鳴り、BGMだけはLIVE JUD
   expect((await read(page)).reelStops).toBe(6);
   await expect(page.locator("#pay")).toHaveText("15");
   const panel = page.locator("#lowerPanel");
-  await expect(panel).toHaveAttribute("data-action", "bet");
-  await panel.click();
+  await expect(panel).toHaveAttribute("data-action", "start");
+  await page.keyboard.press("b");
   const bet = await onlyEffects(page, paid);
   expect((await read(page)).tones.slice(-3)).toEqual([1318, 1568, 1760]);
   await judgeInSilence(page, bet);
@@ -458,7 +457,7 @@ test("大当り音の最中もリプレイの音は共存し、LIVE JUDGEを経�
   await judgeInSilence(page, started);
 });
 
-test("終了画面はBGMゼロ・手動選曲ではAT曲を準備せず、自動に戻すと次レバーで一度だけ開始", async ({
+test("終了画面はBGMゼロではAT曲を準備せず、音量を戻すと次レバーで一度だけ開始", async ({
   page,
 }) => {
   let songs = 0;
@@ -474,13 +473,7 @@ test("終了画面はBGMゼロ・手動選曲ではAT曲を準備せず、自動
   await quiet(page, started);
   expect((await read(page)).prepared).toBe(0);
   await page.click("#menu");
-  await page.selectOption("#setlist", "upper");
   await page.fill("#music", "50");
-  await page.click("#ok");
-  await quiet(page, started);
-  expect((await read(page)).prepared).toBe(0);
-  await page.click("#menu");
-  await page.selectOption("#setlist", "auto");
   await page.click("#ok");
   await expect.poll(async () => (await read(page)).prepared).toBe(1);
   await quiet(page, started);

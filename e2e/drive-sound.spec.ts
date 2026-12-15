@@ -23,7 +23,7 @@ function announced() {
 }
 
 async function enter(page: Page, s: GameState, fx = 55, music = 0) {
-  s.moviesMode = "off";
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await observeTakes(page);
   await page.addInitScript(
     (save) => {
@@ -70,16 +70,15 @@ test("確定画のBETではサイレンを鳴らさず、開始レバーでサ�
   page,
 }) => {
   const state = announced();
-  state.manualBet = true;
   await enter(page, state);
   await forceNext(page, "miss");
   const card = page.locator("#awardArt[data-kind=legend][data-confirmed]");
   await expect(card).toBeVisible();
-  await lever(page);
+  await page.keyboard.press("b");
   await expect(card).toBeVisible();
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "lever",
+    "start",
   );
   await sound(page);
   await lever(page);
@@ -103,7 +102,7 @@ test("確定画のBETではサイレンを鳴らさず、開始レバーでサ�
   await page.click("#ok");
   await sound(page, "sirenHigh", "buildUp");
   await forceNext(page, "replay");
-  await lever(page);
+  await page.keyboard.press("b");
   await lever(page);
   await sound(page, "sirenHigh", "buildUp");
   await finish(page);

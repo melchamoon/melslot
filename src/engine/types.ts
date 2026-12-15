@@ -4,17 +4,13 @@ import type { BoostPhase } from "./boost.ts";
 import type { Readout } from "../scene-readout.ts";
 import type { SessionOrigin } from "./session-origin.ts";
 import type { DebugPreferences } from "../debug/preferences.ts";
-import type { AtTrack } from "../tracks.ts";
 import type {
   bonusTypes,
   flags,
   modes,
-  moviesModes,
   outcomes,
   phases,
   roles,
-  signalModes,
-  subtitleModes,
 } from "./rules.ts";
 import type { ceilings } from "./normal.ts";
 import type { Instrument } from "./instruments.ts";
@@ -77,7 +73,6 @@ export type Clip =
   | "finale";
 export type Party = "cz" | "high" | "extra";
 export type Outcome = (typeof outcomes)[number];
-export type Grade = "perfect" | "great" | "good";
 export type Meter = ReturnType<typeof emptyMeter>;
 export type Meters = Record<number, Meter>;
 export type Setting = 1 | 2 | 3 | 4 | 5 | 6;
@@ -179,16 +174,12 @@ export interface Spin {
   stamps?: number | null;
 }
 
-interface Performance extends Record<Grade, number> {
-  combo: number;
-}
-interface Live extends Performance {
+interface Live {
   game: number;
   anchor: number;
   missed?: number;
   spent: number;
   best: number;
-  longest: number;
 }
 export interface LiveSummary {
   end: number;
@@ -198,21 +189,8 @@ export interface LiveSummary {
   chain: number;
   upper: boolean;
   best: boolean;
-  longest: number;
-  taps: number;
-  perfect: number;
 }
 export type Levels = Record<"music" | "fx", number>;
-export interface Preferences {
-  manualBet: boolean;
-  vibrate: boolean;
-  subtitles: (typeof subtitleModes)[number];
-  moviesMode: (typeof moviesModes)[number];
-  signal: (typeof signalModes)[number];
-  setlist: AtTrack | "auto";
-  timing: number;
-  rhythm: boolean;
-}
 export interface SceneHold {
   parkTurn?: number;
   storyLevel?: StoryLevel;
@@ -228,7 +206,8 @@ export interface SceneHold {
   cue?: Cue;
   legend?: NonNullable<GameState["legend"]>;
 }
-export interface GameState extends Preferences {
+export interface GameState {
+  vibrate: boolean;
   scene?: SceneHold;
   // A public line on the idle reels, never a second copy of a draw.
   reply?: { game: number; text: string; strong: boolean };
@@ -308,7 +287,6 @@ export interface GameState extends Preferences {
   stamps: number | null;
   cue: Cue | null;
   bet: boolean;
-  records: Partial<Record<Instrument, Performance & { best: number }>>;
   meters: Meters;
 }
 export interface Snapshot {

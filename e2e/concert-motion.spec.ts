@@ -29,7 +29,6 @@ async function load(page: Page, state: Partial<GameState>) {
     left: 50,
     points: 125,
     track: "drum",
-    moviesMode: "all",
     ...state,
   };
   await page.evaluate((data) => {
@@ -165,10 +164,10 @@ for (const [phase, left, track, sequence] of [
 test("客席は連続停止とBETで戻らず、メニューでは照明と一緒に休止", async ({
   page,
 }) => {
-  await load(page, { left: 27, manualBet: true });
+  await load(page, { left: 27 });
   const arm = page.locator(house + " .concert-arm").first();
   const motion = await arm.evaluateHandle((el) => el.getAnimations()[0]);
-  for (const key of ["Space", "Space", "3", "2", "1", "Space"])
+  for (const key of ["b", "Space", "3", "2", "1", "b"])
     await page.keyboard.press(key);
   await expect(page.locator("#games")).toHaveText("81");
   await page.click("#menu");
@@ -192,7 +191,7 @@ test("客席は連続停止とBETで戻らず、メニューでは照明と一�
   await expect(page.locator(house)).toHaveAttribute("data-shot", "stage-red");
 });
 
-test("ストーリーと導光板には照明を重ねず、軽量・オフ・動き抑制は絵だけ残す", async ({
+test("ストーリーと導光板には照明を重ねず、動き抑制は絵だけ残す", async ({
   page,
 }) => {
   await load(page, {
@@ -211,17 +210,15 @@ test("ストーリーと導光板には照明を重ねず、軽量・オフ・�
   await finishReveal(page, "paused");
   await expect(page.locator("#stStory")).toBeVisible();
   await expect(page.locator(house)).toBeHidden();
-  for (const mode of ["major", "off", "all"] as const) {
-    if (mode === "all") await page.emulateMedia({ reducedMotion: "reduce" });
-    await load(page, { moviesMode: mode });
-    await lever(page);
-    // A still title also holds the reels. Without movies there is none.
-    if (mode !== "off") {
-      await expect(page.locator("#encoreStart")).toHaveCount(1);
-      await expect(page.locator(".spinning")).toHaveCount(0);
-      await page.clock.fastForward(entryTitle.short);
-    }
-    await expect(page.locator(".spinning")).toHaveCount(3);
-    await expect(page.locator(house + ", " + start)).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await load(page, {});
+  await lever(page);
+  // A still title also holds the reels.
+  {
+    await expect(page.locator("#encoreStart")).toHaveCount(1);
+    await expect(page.locator(".spinning")).toHaveCount(0);
+    await page.clock.fastForward(entryTitle.short);
   }
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(house + ", " + start)).toHaveCount(0);
 });

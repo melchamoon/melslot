@@ -205,7 +205,7 @@ async function previewBatch(page: Page, names: string[]) {
     await page.goto("/");
     await readyTakes(page);
     await page.click("#menu");
-    await page.selectOption("#moviesMode", "off");
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.click("#ok");
     await forceNext(page, "judge");
   });

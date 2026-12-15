@@ -220,17 +220,15 @@ await test("逆回転中と着地後の非表示は時間に含めず、結果�
 await test("LIVE JUDGEは残り50Gでも昇格音のみ。メダル0枚・手動BETでも7揃いまで判明レバーは1回だけ", () => {
   const s = initial();
   s.coins = 9;
-  s.manualBet = true;
-  const action = (reveal = false) =>
-    buttonAction(s, { reveal, auto: false, movie: false });
+  const action = (reveal = false) => buttonAction(s, { reveal, movie: false });
   for (const [flag, accent] of [
     ["judge", undefined],
     ["miss", "jackpot"],
     ["miss", "rise"],
   ] as const) {
-    assert.equal(action(), "bet");
+    assert.equal(action(), "start");
     assert(maxBet(s));
-    assert.equal(action(), "lever");
+    assert.equal(action(), "start");
     assert(start(s, flag, () => 0.95));
     assert.equal(leverAccent(s), accent);
     for (const i of [2, 1, 0]) assert(stop(s, i));

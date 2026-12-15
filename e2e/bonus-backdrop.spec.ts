@@ -114,7 +114,7 @@ test("動画エラー、復帰、軽量、動き抑制の下絵は同じ奏者�
   await expectStage(page, "guitar");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "major");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await expect(movie).toHaveCount(0);
   await expectStage(page, "guitar");
@@ -302,7 +302,7 @@ test("プロローグのカラオケがゆっくり動き、12秒ごとにフェ
     await lcd.screenshot({ path: info.outputPath(cut + ".png") });
   }
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await closeMenu();
   await page.clock.runFor(24_000);
   await expect(art).toHaveAttribute("data-cut", "sing");

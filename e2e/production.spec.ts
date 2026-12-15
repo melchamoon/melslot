@@ -71,7 +71,6 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
     page.locator('.strip-layout img[src$="/replay.svg"]'),
   ).toHaveCount(12);
   await page.click("#backToMenu");
-  await page.selectOption("#signal", "win");
   await page.click("#ok");
   await page.click("#menu");
   await page.click("#payoutTable");
@@ -307,7 +306,6 @@ test("本番のLIVE JUDGEは旧設定6や予約中の青7を引き継がず、�
 }) => {
   const s = initial();
   s.setting = 6;
-  s.moviesMode = "off";
   for (const flag of ["judge", "miss", "miss"] as const) {
     expect(start(s, flag, () => 0.98)).toBe(true);
     for (const i of [2, 1, 0]) expect(stop(s, i)).toBe(true);
@@ -359,7 +357,6 @@ test("本番復元は青7の強制途中だけを巻き戻し、同じBETで役�
   page,
 }) => {
   const s = initial();
-  s.moviesMode = "off";
   for (const flag of ["judge", "miss", "miss"] as const) {
     expect(start(s, flag, () => 0.98)).toBe(true);
     for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);

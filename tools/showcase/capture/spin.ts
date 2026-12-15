@@ -13,7 +13,7 @@ import {
   practiceCue,
   payoutCue,
   victoryCue,
-} from "../../../src/engine/signal.ts";
+} from "../../../src/engine/sound-cues.ts";
 import { leverAccent, startsSet } from "../../../src/reveal-timing.ts";
 import {
   proof,
@@ -57,15 +57,14 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     const key = previous.verdict?.won ? previous.verdict.clip : "";
     const upperReturn = won && previous.verdict?.kind === "upper";
     const opening = won && previous.verdict?.kind === "extra";
-    if (previous.manualBet && !previous.bet && !previous.replay) {
-      const host = page.locator("#lowerPanel");
-      assert.equal(await host.getAttribute("data-action"), "bet");
+    if (segment === "late" && !previous.bet && !previous.replay) {
       const before = await page.locator("#stage").textContent();
-      await tap("#lowerPanel", previous.lastClip === "guitar" ? 710 : 315);
-      assert((await snapshot()).bet);
-      assert.equal((await snapshot()).games, previous.games);
+      await wait(previous.lastClip === "guitar" ? 710 : 315);
+      await page.keyboard.press("b");
+      const paid = await snapshot();
+      assert(paid.bet);
+      assert.equal(paid.games, previous.games);
       assert.equal(await page.locator("#stage").textContent(), before);
-      assert.equal(await host.getAttribute("data-action"), "lever");
     }
     const lever = await tap(input === "lever" ? "#lever" : "#lowerPanel", 0);
     const active = await snapshot();
@@ -81,7 +80,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     const hit = (sound: string, time: number, cap?: number) =>
       effects.push({ key: sound, time, cap });
     // A session freeze holds the reels first. The result and its accent wait.
-    const frozen = active.moviesMode !== "off" ? active.spin.freeze : undefined;
+    const frozen = active.spin.freeze;
     const reveal = frozen ? lever + freezeDuration / 1000 : lever;
     if (keyAudio) hit(keyAudio, reveal);
     if (frozen) {
@@ -431,7 +430,6 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       phase: active.phase,
       left: active.left,
       nav,
-      motion: active.moviesMode,
     });
     if (opts.practiceArt) {
       assert.equal(practice, "excellent");

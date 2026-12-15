@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { currentLegend } from "../../../src/engine/legend.ts";
-import { driveGainCue } from "../../../src/engine/signal.ts";
+import { driveGainCue } from "../../../src/engine/sound-cues.ts";
 import type { GameState, Spin } from "../../../src/engine/types.ts";
 
 // Keep a separate record of the actual increase. The seventh lamp shows

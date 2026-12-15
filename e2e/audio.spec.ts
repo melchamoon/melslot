@@ -4,9 +4,7 @@ import { forceNext, openDebug } from "./debug.ts";
 import { key } from "../src/storage.ts";
 import { initial } from "../src/engine/game.ts";
 
-test("旧データのボイス設定を破棄し、BGM・効果音の音量と字幕は維持する", async ({
-  page,
-}) => {
+test("旧設定を読み飛ばし、音量と字幕付き映像を利用できる", async ({ page }) => {
   const voices: string[] = [];
   page.on("request", (r) => {
     if (/voices|voicevox/i.test(r.url())) voices.push(r.url());
@@ -23,7 +21,17 @@ test("旧データのボイス設定を破棄し、BGM・効果音の音量と�
     {
       key,
       save: {
-        s: { ...initial(), subtitles: "auto" },
+        s: {
+          ...initial(),
+          subtitles: "off",
+          moviesMode: "off",
+          manualBet: true,
+          signal: "win",
+          rhythm: true,
+          setlist: "upper",
+          timing: 100,
+          records: {},
+        },
         sound: true,
         levels: { music: 23, fx: 47, voice: 100 },
       },
@@ -37,7 +45,11 @@ test("旧データのボイス設定を破棄し、BGM・効果音の音量と�
   );
   await expect(page.locator("#music")).toHaveValue("23");
   await expect(page.locator("#fx")).toHaveValue("47");
-  await expect(page.locator("#subtitles")).toHaveValue("on");
+  await expect(
+    page.locator(
+      "#manualBet, #moviesMode, #subtitles, #signal, #rhythm, #timing, #startCheck, #setlist",
+    ),
+  ).toHaveCount(0);
   await page.click("#ok");
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
@@ -68,6 +80,22 @@ test("旧データのボイス設定を破棄し、BGM・効果音の音量と�
       key,
     ),
   ).toEqual({ music: 23, fx: 47 });
+  const state = await page.evaluate(
+    (name) => JSON.parse(localStorage.getItem(name)!).s,
+    key,
+  );
+  for (const field of [
+    "manualBet",
+    "moviesMode",
+    "subtitles",
+    "signal",
+    "rhythm",
+    "setlist",
+    "timing",
+    "records",
+  ]) {
+    expect(state).not.toHaveProperty(field);
+  }
   expect(voices).toEqual([]);
   await expect(page.locator("body")).not.toHaveAttribute("data-speech", "true");
 });

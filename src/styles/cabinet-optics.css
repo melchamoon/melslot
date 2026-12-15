@@ -120,8 +120,7 @@ main::after {
   z-index: 1;
   overflow: hidden;
 }
-/* A dark louver with a bright lower lip sits in front of each emitter.
-   Signal and victory still replace the entire louver in signal.css. */
+/* A dark louver with a bright lower lip sits in front of each emitter. */
 .bay::before,
 .bay::after {
   pointer-events: none;

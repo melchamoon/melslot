@@ -8,7 +8,6 @@ import {
 } from "./reveal-times.ts";
 import { passEntryTitle } from "./entry-title.ts";
 import { expectFlowerTravel } from "./flower-travel.ts";
-import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import type { GameState, HoldStory } from "../src/engine/types.ts";
 import { mainSet, encoreSet } from "../src/st-reprise.ts";
@@ -507,25 +506,14 @@ for (const [phase, caption, left] of sections) {
     },
   );
 }
-for (const action of [
-  "軽量で連打",
-  "逆回転中に再読込",
-  "演出オフ",
-  "動き抑制",
-]) {
+for (const action of ["逆回転中に再読込", "動き抑制"]) {
   test(
     "ST4Gの初回に" + action + "。MAX BETとレバー1回分の抽選を保持",
     async ({ page }) => {
       const before = await hold(page, "answer", 4, false);
       if (action === "動き抑制")
         await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.click("#menu");
-      await page.check("#manualBet");
-      if (action === "軽量で連打")
-        await page.selectOption("#moviesMode", "major");
-      if (action === "演出オフ") await page.selectOption("#moviesMode", "off");
-      await page.click("#ok");
-      await pull(page);
+      await page.keyboard.press("b");
       const paid = await read(page);
       expect(paid.coins).toBe(before.coins - 3);
       expect(paid.spin).toBeNull();
@@ -533,16 +521,9 @@ for (const action of [
       await expect(page.locator(".frame[data-chance]")).toHaveCount(0);
       await pull(page);
       const accepted = await read(page);
-      if (action === "逆回転中に再読込" || action === "軽量で連打") {
+      if (action === "逆回転中に再読込") {
         await expect(page.locator(".frame[data-chance]")).toHaveCount(1);
-        if (action === "逆回転中に再読込") await page.reload();
-        else {
-          await pull(page);
-          await expect(
-            page.locator(".light-guide[data-light][data-tone=silver]"),
-          ).toHaveCount(1);
-          await finishReveal(page, "paused");
-        }
+        await page.reload();
       }
       await expect(
         page.locator(".frame[data-reveal],.light-guide"),

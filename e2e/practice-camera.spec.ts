@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { hintColors } from "../src/engine/practice.ts";
-import type { GameState, Hint } from "../src/engine/types.ts";
+import type { Hint } from "../src/engine/types.ts";
 import { forceDetails, forceNext, toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -15,15 +15,8 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto("/");
 });
-async function roll(
-  page: Page,
-  game: number,
-  hint: Hint,
-  mode: GameState["moviesMode"] = "all",
-  earlierRed = false,
-) {
+async function roll(page: Page, game: number, hint: Hint, earlierRed = false) {
   const s = initial();
-  s.moviesMode = mode;
   expect(start(s, "practice8", () => 0.98)).toBe(true);
   expect(
     applyPracticeDetails(s, "practice8", {
@@ -151,7 +144,7 @@ for (const game of [5, 12]) {
       const board = page.locator("#practiceBoard");
       const lens: number[] = [];
       for (const earlier of [false, true]) {
-        await roll(page, game, 3, "all", earlier);
+        await roll(page, game, 3, earlier);
         await expect(page.locator("html")).toHaveAttribute(
           "data-rehearsals",
           "1",
@@ -316,7 +309,7 @@ test("白・青・緑でも練習専用の1枚を先読みし、赤が点くま�
 }) => {
   await watchPortraits(page);
   for (const hint of [0, 1, 2] as const) {
-    await roll(page, 4, hint, "all", true);
+    await roll(page, 4, hint, true);
     await expect(page.locator("html")).toHaveAttribute("data-rehearsals", "1");
     await pauseTake(page);
     await throughSecond(page);
@@ -511,16 +504,11 @@ test("オートでの第3停止は色と札だけ。手動に戻しても同じ�
 test("白マス・軽量・演出オフ・動き低減で寄らず、通常は同じ教室に戻り、再読込で演出なし", async ({
   page,
 }) => {
-  for (const mode of ["white", "major", "off", "reduce", "all"] as const) {
+  for (const mode of ["white", "reduce", "all"] as const) {
     await page.emulateMedia({
       reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
     });
-    await roll(
-      page,
-      12,
-      mode === "white" ? 0 : 3,
-      mode === "major" || mode === "off" ? mode : "all",
-    );
+    await roll(page, 12, mode === "white" ? 0 : 3);
     await throughSecond(page);
     await page.keyboard.press("2");
     await expect(page.locator(rail).nth(3)).toHaveAttribute(

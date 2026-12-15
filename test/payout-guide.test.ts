@@ -4,7 +4,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { period, stopCount, symbolAt, wrap } from "../src/engine/reels.ts";
 import { isFlag } from "../src/engine/rules.ts";
-import { payoutCue } from "../src/engine/signal.ts";
+import { payoutCue } from "../src/engine/sound-cues.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
 import { payoutCells, payoutExamples } from "../src/payout-examples.ts";

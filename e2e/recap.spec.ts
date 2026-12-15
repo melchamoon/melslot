@@ -9,7 +9,7 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
   await page.goto("/");
 
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await forceNext(page, "high");
   const spin = async () => {
@@ -54,9 +54,8 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
     path: "test-results/" + testInfo.project.name + "/concealed.png",
   });
   await page.click("#menu");
-  await page.check("#manualBet");
   await page.click("#ok");
-  await page.keyboard.press("Space");
+  await page.keyboard.press("b");
   expect((await read()).bet).toBe(true);
   await concealed();
   await page.reload();
@@ -97,10 +96,10 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
   await page.click("#menu");
   await page.click("#ok");
   await expect(failure).toBeVisible();
-  await page.keyboard.press("Space");
+  await page.keyboard.press("b");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "lever",
+    "start",
   );
   await page.reload();
   await expect(failure).toBeVisible();
@@ -181,5 +180,4 @@ test("ライブリザルトの表示と復元、履歴", async ({ page }, testIn
   await expect(page.locator(".run").first()).toContainText("8連");
   await expect(page.locator(".run").first()).toContainText("100 G");
   await expect(page.locator(".run").first()).toContainText("差枚");
-  await expect(page.locator(".run").first()).toContainText("最大 6 COMBO");
 });

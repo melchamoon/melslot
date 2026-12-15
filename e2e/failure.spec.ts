@@ -107,16 +107,15 @@ for (const [flag, kind, title, settings] of cases) {
         ).toHaveCount(0);
       }
       await page.click("#menu");
-      await page.check("#manualBet");
       await page.click("#ok");
       await expect(layer).toHaveText(copy);
       await page.reload();
       await expect(layer).toHaveText(copy);
       await expect(page.locator("#lowerPanel")).toHaveAttribute(
         "data-action",
-        "bet",
+        "start",
       );
-      await page.click("#lowerPanel");
+      await page.keyboard.press("b");
       await expect(layer).toHaveText(copy);
       await page.click("#lowerPanel");
       await expect(layer).toHaveCount(0);

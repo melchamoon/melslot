@@ -7,7 +7,7 @@ test("通常時のベルとリプレイ、CZの対象外の役で演出を足さ
   await page.goto("/");
 
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   const lyric = page.locator(".lyric");
   const spin = async (flag: string) => {

@@ -12,7 +12,6 @@ import {
   highlights,
   needsSceneReset,
   resetForScene,
-  unavailable,
 } from "../src/debug/scenes.ts";
 import { boostPhase } from "../src/engine/boost.ts";
 import { initial, stop } from "../src/engine/game.ts";
@@ -62,7 +61,6 @@ await test("全候補が通常の詳細欄に収まり、予約・回転中・�
     assert(categoryOf(flag), id);
     assert(existsSync("public/" + image + ".jpg"), id);
     const { s, debug } = queued(id);
-    assert.equal(unavailable(s, flag), "");
     assert(startDebug(s, debug, miss));
     assert(stop(s, 2));
     assert(needsSceneReset(s));
@@ -206,14 +204,7 @@ await test("DUAL DRIVEは2回目のレバーで確定画、3回目でサイレ�
   assert.equal(s.left, 6);
   assert.equal(pull(), undefined);
 });
-await test("見どころへの切り替えで未告知の当選とボーナスをリセットし、字幕・動画設定は引き継ぐ", () => {
-  const s = initial();
-  s.subtitles = "off";
-  s.moviesMode = "off";
-  assert.match(unavailable(s, "park"), /字幕/);
-  assert.match(unavailable(s, "boost"), /字幕/);
-  assert.match(unavailable(s, "extra"), /演出動画/);
-  assert.equal(unavailable(s, "hold"), "");
+await test("見どころへの切り替えで未告知の当選とボーナスをリセットし、振動設定は引き継ぐ", () => {
   const draw = queued("high");
   play(draw.s, draw.debug);
   assert(needsSceneReset(draw.s));
@@ -221,15 +212,13 @@ await test("見どころへの切り替えで未告知の当選とボーナス�
   assert(needsSceneReset(draw.s));
   const next = resetForScene({
     ...draw.s,
-    subtitles: s.subtitles,
-    moviesMode: s.moviesMode,
+    vibrate: true,
   });
   assert(!needsSceneReset(next));
+  assert(next.vibrate);
   assert.equal(next.coins, draw.s.coins);
   assert.equal(next.games, draw.s.games);
   assert.deepEqual(next.history, draw.s.history);
-  assert.match(unavailable(next, "park"), /字幕/);
-  assert.match(unavailable(next, "extra"), /演出動画/);
   const { debug } = queued("judge-blue");
   play(next, debug);
   assert.equal(next.judge?.step, "win");

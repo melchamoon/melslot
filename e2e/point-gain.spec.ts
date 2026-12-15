@@ -242,7 +242,7 @@ test("オートは加点後も通常の間隔で次レバーへ。別タブで�
   page,
   context,
 }) => {
-  const order = await prepare(page, "blue", "bell", { moviesMode: "off" });
+  const order = await prepare(page, "blue", "bell", {});
   await press(page, order.slice(0, 2));
   const other = await context.newPage();
   await other.goto("/");

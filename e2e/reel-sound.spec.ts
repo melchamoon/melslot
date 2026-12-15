@@ -183,7 +183,6 @@ async function beforeEncore(page: Page, upper: boolean) {
     left: 1,
     track: upper ? "guitar" : "drum",
     upper,
-    manualBet: true,
   };
   await page.evaluate((state) => {
     localStorage.setItem(
@@ -192,13 +191,13 @@ async function beforeEncore(page: Page, upper: boolean) {
     );
   }, s);
   await page.reload();
-  await lever(page);
+  await page.keyboard.press("b");
   await lever(page);
   await stop(page);
-  await lever(page);
+  await page.keyboard.press("b");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "lever",
+    "start",
   );
   await tally(page).toEqual(["strike", "strike", "strike"]);
 }
@@ -222,7 +221,7 @@ for (const upper of [false, true]) {
       await stop(page);
       await expect(page.locator('#stStory[data-step="v"]')).toBeVisible();
       await forceNext(page, "miss");
-      await lever(page);
+      await page.keyboard.press("b");
       await lever(page);
       await expect(page.locator(".frame[data-chance]")).toBeVisible();
       await expect(
@@ -271,7 +270,7 @@ test("アンコール初回を消音したら停止も無音。解除後は次�
   await page.click("#sound");
   await tally(page).toEqual(["strike", "strike", "strike"]);
   await stop(page, "23");
-  await lever(page);
+  await page.keyboard.press("b");
   await lever(page);
   await tally(page).toEqual(Array(5).fill("strike"));
 });
@@ -366,7 +365,6 @@ for (const [phase, left, upper] of [
         upper,
         at: 1,
         games: 150,
-        manualBet: true,
       };
       await page.evaluate(
         (s) =>
@@ -377,7 +375,7 @@ for (const [phase, left, upper] of [
         state,
       );
       await page.reload();
-      await lever(page);
+      await page.keyboard.press("b");
       await tally(page).toEqual([]);
       await lever(page);
       await tally(page).toEqual(["encore"]);
@@ -386,7 +384,7 @@ for (const [phase, left, upper] of [
       await tally(page).toEqual(["encore", "strike"]);
       await page.reload();
       await stop(page, "21");
-      await lever(page);
+      await page.keyboard.press("b");
       await lever(page);
       await expect(page.locator(".spinning")).toHaveCount(3);
       await tally(page).toEqual(["strike", "strike"]);
@@ -399,7 +397,7 @@ test("LIVE JUDGEは確定の大当り音を1度だけ再生し、判定レバー
   page,
 }) => {
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await forceNext(page, "judge");
   await lever(page);

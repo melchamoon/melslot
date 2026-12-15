@@ -188,7 +188,7 @@ export async function expectBank(page: Page) {
   // A strong draw while boosted enters practice. The next lever
   // plays the embedded production score even with networking disabled.
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await page.click("#lowerPanel");
   for (const key of "123") await page.keyboard.press(key);
@@ -251,7 +251,6 @@ export async function expectOfflineAward(page: Page) {
 // the debug menu or a synthetic audio buffer.
 export async function expectOfflineSingle(page: Page) {
   const s = initial();
-  s.moviesMode = "off";
   for (const flag of ["judge", "miss", "miss"] as const) {
     expect(spin(s, flag, () => 0.98)).toBe(true);
     for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);

@@ -16,8 +16,8 @@ async function stop(page: Page, keys = "213") {
   for (const key of keys) await page.keyboard.press(key);
 }
 
-async function from(page: Page, since: number, manualBet = false) {
-  const s = { ...initial(), since, games: since + 800, manualBet };
+async function from(page: Page, since: number) {
+  const s = { ...initial(), since, games: since + 800 };
   await page.evaluate(
     (state) =>
       localStorage.setItem(
@@ -193,7 +193,7 @@ test("小画面で公園の声を読み分け、練習へ誘うのは第3停止�
     ["special", "normal", "rgb(178, 16, 45)"],
     ["special", "high", "rgb(178, 16, 45)"],
   ] as const) {
-    await from(page, 26, true);
+    await from(page, 26);
     await forceDetails(page, "park", {
       gate: "101",
       left: "1",
@@ -202,7 +202,7 @@ test("小画面で公園の声を読み分け、練習へ誘うのは第3停止�
     });
     await page.reload();
     await expect(page.locator("#queued")).toContainText("夜の公園");
-    await lever(page);
+    await page.keyboard.press("b");
     await expect(page.locator(location)).toHaveCount(0);
     await expect(page.locator(".spinning")).toHaveCount(0);
     await lever(page);
@@ -267,7 +267,7 @@ test("小画面で公園の声を読み分け、練習へ誘うのは第3停止�
     await expect(last).toHaveText(words);
     await expect(last).toHaveAttribute("data-actor", actor);
     await expect(page.locator(cut)).toHaveCount(0);
-    await lever(page);
+    await page.keyboard.press("b");
     await expect(last).toHaveText(words);
     await page.reload();
     await park(page, 116, voice);

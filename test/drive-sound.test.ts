@@ -4,7 +4,7 @@ import { finishDebug, startDebug } from "../src/debug/draw.ts";
 import { describe } from "../src/debug/draw-plans.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
-import { driveGainCue, payoutCue } from "../src/engine/signal.ts";
+import { driveGainCue, payoutCue } from "../src/engine/sound-cues.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { leverAccent } from "../src/reveal-timing.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -42,7 +42,6 @@ await test("直撃・確定中と手動BETではサイレンなし。初回レ�
   assert.equal(land(s), "bell");
   assert.equal(s.legend?.total, 0);
   s = restore(s);
-  s.manualBet = true;
   assert(maxBet(s));
   assert.equal(leverAccent(s, null, s.bonusNotice), undefined);
   assert.equal(lever(s, "replay"), "sirenHigh");

@@ -1,4 +1,4 @@
-import type { Grade, LiveSummary, GameState } from "./types.ts";
+import type { LiveSummary, GameState } from "./types.ts";
 // The opening spin is settled before the live starts. The closing spin is
 // included. Borrowing cannot affect these totals, even halfway through a run.
 export function openLive(s: GameState) {
@@ -7,11 +7,6 @@ export function openLive(s: GameState) {
     anchor: 0,
     spent: s.totalIn,
     best: s.best,
-    perfect: 0,
-    great: 0,
-    good: 0,
-    combo: 0,
-    longest: 0,
   };
 }
 export function liveNet(s: GameState) {
@@ -26,13 +21,6 @@ export function readyForFinale(s: GameState, potential = 0) {
     !!s.live && qualifyingNet(s) + potential - (s.live.anchor ?? 0) >= 2400
   );
 }
-export function recordTiming(s: GameState, grade: Grade) {
-  const live = s.live;
-  if (!live) return;
-  live[grade]++;
-  live.combo = grade === "good" ? 0 : live.combo + 1;
-  live.longest = Math.max(live.combo, live.longest);
-}
 export function closeLive(s: GameState) {
   const live = s.live;
   const summary = {
@@ -43,9 +31,6 @@ export function closeLive(s: GameState) {
     chain: s.chain,
     upper: s.upper,
     best: !!live && s.earned > live.best,
-    longest: live?.longest || 0,
-    taps: live ? live.perfect + live.great + live.good : 0,
-    perfect: live?.perfect || 0,
   };
   s.lives.unshift(summary);
   if (s.lives.length > 10) s.lives.pop();
@@ -61,18 +46,7 @@ export function validLive(s: GameState) {
   const r = s.live;
   return (
     !r ||
-    ((
-      [
-        "game",
-        "spent",
-        "best",
-        "combo",
-        "longest",
-        "perfect",
-        "great",
-        "good",
-      ] as const
-    ).every((k) => uint(r[k])) &&
+    ((["game", "spent", "best"] as const).every((k) => uint(r[k])) &&
       r.game <= s.games &&
       r.spent <= s.totalIn &&
       (r.missed === undefined || uint(r.missed)) &&
@@ -82,9 +56,7 @@ export function validLive(s: GameState) {
 export function validSummary(r: LiveSummary) {
   return (
     !!r &&
-    (["end", "paid", "chain", "longest", "taps", "perfect"] as const).every(
-      (k) => uint(r[k]),
-    ) &&
+    (["end", "paid", "chain"] as const).every((k) => uint(r[k])) &&
     (r.games === null || uint(r.games)) &&
     (r.net === null || Number.isSafeInteger(r.net)) &&
     typeof r.upper === "boolean" &&

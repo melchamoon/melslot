@@ -498,46 +498,24 @@ for (const instant of ["align", "seven"]) {
   );
 }
 
-for (const mode of ["major", "off", "reduce"]) {
-  test(
-    "青7の軽量と動き軽減は静止枠、演出オフは消灯。3枚の位置は共通 " + mode,
-    async ({ page }) => {
-      const prior = await ready(page, "blue");
-      if (mode === "reduce")
-        await page.emulateMedia({ reducedMotion: "reduce" });
-      else {
-        await page.click("#menu");
-        await page.selectOption("#moviesMode", mode);
-        await page.click("#ok");
-      }
-      await page.click("#lowerPanel");
-      if (mode === "major") {
-        await expect(page.locator(".frame")).toHaveAttribute(
-          "data-reveal",
-          "align",
-        );
-        expect(await page.evaluate(border)).toMatchObject({
-          spectrum: false,
-          sweep: false,
-        });
-        await page.clock.runFor(judgeLanding.blue);
-      } else {
-        await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-      }
-      await landingLights(page, mode === "off" ? "off" : "still");
-      await expectRun(page, false);
-      expect(await page.evaluate(display)).toMatchObject(dark);
-      expect(await windows(page)).toEqual([[[0, 3]], [[0, 3]], [[0, 3]]]);
-      if (mode !== "major")
-        await expect(page.locator("#lowerPanel")).toBeEnabled();
-      await page.clock.runFor(lightSpan - 1);
-      await landingLights(page, mode === "off" ? "off" : "still");
-      await page.clock.runFor(1);
-      await landingLights(page, "off");
-      await expect(page.locator("#lowerPanel")).toBeEnabled();
-      expect(budget(await saved(page))).toEqual(budget(prior));
-    },
-  );
+for (const mode of ["reduce"]) {
+  test("青7は動き軽減時も3枚の位置と静止枠を保つ " + mode, async ({ page }) => {
+    const prior = await ready(page, "blue");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.click("#lowerPanel");
+    await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
+    await landingLights(page, "still");
+    await expectRun(page, false);
+    expect(await page.evaluate(display)).toMatchObject(dark);
+    expect(await windows(page)).toEqual([[[0, 3]], [[0, 3]], [[0, 3]]]);
+    await expect(page.locator("#lowerPanel")).toBeEnabled();
+    await page.clock.runFor(lightSpan - 1);
+    await landingLights(page, "still");
+    await page.clock.runFor(1);
+    await landingLights(page, "off");
+    await expect(page.locator("#lowerPanel")).toBeEnabled();
+    expect(budget(await saved(page))).toEqual(budget(prior));
+  });
 }
 
 test("青7の着地直後に再読込しても左右と液晶枠は光り直さず、種類と残高を維持", async ({

@@ -76,9 +76,8 @@ test("第3停止の問いは成功と失敗で同じ動き。BETや復元で出�
     if (previous.length) expect(frames).toEqual(previous);
     else previous.push(...frames);
     await page.click("#menu");
-    await page.check("#manualBet");
     await page.click("#ok");
-    await page.click("#lowerPanel");
+    await page.keyboard.press("b");
     await expect(question.locator("b")).toHaveCSS("opacity", "1");
     await page.reload();
     await expect(question.locator("b")).toHaveCSS("animation-name", "none");

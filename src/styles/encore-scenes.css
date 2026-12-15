@@ -72,9 +72,6 @@
     var(--move) var(--sweep) ease-in-out alternate infinite,
     st-arrive 700ms ease-in-out both;
 }
-:is(.st-scenes, .rush-scenes)[data-light] > img {
-  --move: none;
-}
 :is(.st-scenes, .rush-scenes):is([data-state="paused"], [data-state="still"])
   img {
   animation-play-state: paused;

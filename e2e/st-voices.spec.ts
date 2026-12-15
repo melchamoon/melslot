@@ -51,17 +51,6 @@ async function lever(page: Page, role: string) {
   await expect(page.locator(".spinning")).toHaveCount(3);
 }
 
-const checkSound = async (page: Page, count: number) => {
-  await expect
-    .poll(() =>
-      page.evaluate(() => ({
-        starts: Number(document.documentElement.dataset.spoken || 0),
-        muted: window.chimes.muted,
-      })),
-    )
-    .toEqual({ starts: count, muted: true });
-};
-
 for (const [phase, trigger] of [
   ["intro", "middleCherry"],
   ["main", "strong"],
@@ -139,38 +128,3 @@ for (const [phase, trigger] of [
     },
   );
 }
-
-test("STの会話音は交代時だけ。再表示・ミュート・字幕オフで重ねない", async ({
-  page,
-}) => {
-  await startStage(page, "main", true);
-  const line = page.locator(".lyric");
-  await lever(page, "replay");
-  await checkSound(page, 1);
-  await page.keyboard.press("1");
-  await page.click("#menu");
-  await page.click("#ok");
-  await checkSound(page, 1);
-  await page.keyboard.press("2");
-  await checkSound(page, 2);
-  const reply = await line.innerText();
-  await page.reload();
-  await readyChimes(page);
-  await expect(line).toHaveText(reply);
-  await page.click("#sound");
-  await page.keyboard.press("3");
-  await checkSound(page, 0);
-  await lever(page, "replay");
-  await expect(line.locator("img")).toBeVisible();
-  for (const key of "123") await page.keyboard.press(key);
-  await checkSound(page, 0);
-  await page.click("#sound");
-  await page.click("#menu");
-  await page.selectOption("#subtitles", "off");
-  await page.click("#ok");
-  await lever(page, "strong");
-  await expect(line).toBeEmpty();
-  for (const key of "12") await page.keyboard.press(key);
-  await expect(line).toBeEmpty();
-  await checkSound(page, 0);
-});

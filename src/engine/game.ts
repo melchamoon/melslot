@@ -110,16 +110,8 @@ export function initial(): GameState {
     finales: 0,
     stamps: null,
     cue: null,
-    rhythm: true,
-    manualBet: false,
     bet: false,
     vibrate: false,
-    subtitles: "on",
-    moviesMode: "all",
-    signal: "normal",
-    setlist: "auto",
-    timing: 0,
-    records: {},
     meters: {},
   };
 }

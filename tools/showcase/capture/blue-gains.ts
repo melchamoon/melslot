@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { blueGainCue, blueTotal } from "../../../src/engine/signal.ts";
+import { blueGainCue, blueTotal } from "../../../src/engine/sound-cues.ts";
 import type { GameState } from "../../../src/engine/types.ts";
 import type { Controls, Evidence } from "./plan.ts";
 

@@ -46,7 +46,6 @@ await test("夜の公園は第2停止まで行き先を明かさず、練習に�
           speech.text,
           /[0-9]|当選|成功|練習|レア|高確|セッション|残り|確定/,
         );
-        assert.equal(playLine({ ...s, subtitles: "off" }).text, "");
         phrases.add(speech.text);
         assert(stop(s, 2));
         const pickup = playLine(s);
@@ -79,10 +78,6 @@ await test("夜の公園は第2停止まで行き先を明かさず、練習に�
                 strong: true,
               };
         assert.deepEqual(playLine(displayedScene(s)), closing);
-        assert.equal(
-          playLine({ ...displayedScene(s), subtitles: "off" }).text,
-          "",
-        );
         assert(maxBet(s));
         const restored = reload(s);
         assert.equal(screenPlace(displayedScene(restored)), "night-park");

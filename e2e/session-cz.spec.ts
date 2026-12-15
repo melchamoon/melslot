@@ -249,7 +249,6 @@ for (const [kind, game] of [
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
       await expect(page.locator(".lcd > video")).toBeHidden();
       await expect(page.locator("#at")).toHaveText("0");
-      await expect(page.locator("#signalLamp")).toBeHidden();
       await expect(page.locator("#phrase")).toHaveCount(0);
       const prior = await read(page);
       expect(prior).toMatchObject({
@@ -389,7 +388,7 @@ test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレ�
   }
 });
 
-test("BONUSの期待演出からレバーでセッション柄を揃える。演出オフ・視差効果の抑制時はすぐに成功画面", async ({
+test("BONUSの期待演出からレバーでセッション柄を揃える。視差効果の抑制時はすぐに成功画面", async ({
   page,
 }) => {
   await forceNext(page, "judge");
@@ -416,10 +415,7 @@ test("BONUSの期待演出からレバーでセッション柄を揃える。演
   await page.reload();
 
   for (const reduced of [false, true]) {
-    if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.click("#menu");
-    await page.selectOption("#moviesMode", reduced ? "all" : "off");
-    await page.click("#ok");
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await forceDetails(page, "cz", { result: "now", game: "2" });
     await page.click("#lowerPanel");
     await press(page);
@@ -441,36 +437,4 @@ test("BONUSの期待演出からレバーでセッション柄を揃える。演
     await expect(page.locator(".spinning")).toHaveCount(3);
     await press(page);
   }
-});
-
-test("軽量設定でもセッション柄揃いで導光板の白芯と虹を残し、連打しても1Gのまま", async ({
-  page,
-}) => {
-  await page.click("#menu");
-  await page.selectOption("#moviesMode", "major");
-  await page.click("#ok");
-  await forceDetails(page, "cz", { result: "now", game: "2" });
-  await page.click("#lowerPanel");
-  await press(page);
-  await page.click("#lowerPanel");
-  const plate = page.locator(guide);
-  // A forced win without its own freeze shows the rainbow before the symbols.
-  await expect(page.locator(".frame")).toHaveAttribute("data-glow", "rainbow");
-  for (const phase of ['[data-reveal="freeze"]', "[data-jackpot]"]) {
-    await expect(page.locator(".frame" + phase)).toHaveCount(1, {
-      timeout: 4000,
-    });
-    await expect(plate).toHaveAttribute("data-tone", "rainbow");
-    await expect(plate.locator(".guide-core, .guide-prism")).toHaveCount(2);
-    await expect(plate.locator(".guide-burst, i")).toHaveCount(0);
-  }
-  await page.keyboard.press("Space");
-  await expect(plate).toHaveCount(1);
-  await expect(plate).toHaveCount(0, { timeout: 4000 });
-  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
-    timeout: 4000,
-  });
-  await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
-  await expect(page.locator("#games")).toHaveText("1");
-  await expect(page.locator(".spinning")).toHaveCount(3);
 });

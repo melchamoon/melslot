@@ -227,9 +227,6 @@ await test("曲ごとの3Gは各停止で異なる会話。字幕を切っても
       assert.notEqual(a.speaker, b.speaker);
       lines.add(a.text);
       lines.add(b.text);
-      s.subtitles = "off";
-      assert.equal(playLine(s).text, "");
-      s.subtitles = "on";
       assert.deepEqual(playLine(restore(s)), b);
       assert(stop(s, 2));
     }

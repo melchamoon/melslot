@@ -2,16 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { filmScore } from "../src/debug/film-sound.ts";
 import { reverseMoves } from "../src/reveal-timing.ts";
-import { atTracks, type AtTrack } from "../src/tracks.ts";
 import type { Film } from "../src/film-titles.ts";
 import type { Music } from "../src/zone-music.ts";
 
-function preview(
-  clip: Film,
-  fx = 65,
-  setlist: AtTrack | "auto" = "auto",
-  cabinetMusic: Music = "normal",
-) {
+function preview(clip: Film, fx = 65, cabinetMusic: Music = "normal") {
   const log: string[] = [];
   const score = filmScore(clip, {
     openTrial() {
@@ -24,7 +18,6 @@ function preview(
       return () => log.push("stop:" + key);
     },
     levels: { fx },
-    setlist,
     cabinetMusic,
   });
   return { score, log };
@@ -84,7 +77,7 @@ await test("3つの演奏映像は表示中のボーナス曲で8拍。ST中や�
     ["upper", "originalBonus", 155],
   ] as const) {
     for (const clip of ["stage-drum", "stage-guitar", "stage-duo"] as const) {
-      const { score, log } = preview(clip, 65, "upper", playing);
+      const { score, log } = preview(clip, 65, playing);
       assert.equal(score.track, expected);
       assert.ok(Math.abs(score.rate - bpm / 120) < 1e-12);
       score.dispose();
@@ -100,12 +93,6 @@ await test("ライブ開幕・アンコールはSEゼロでSTの実曲に切り�
     assert.deepEqual(log, ["open"]);
     score.dispose();
     assert.deepEqual(log, ["open", "close"]);
-    for (const track of atTracks) {
-      const selected = preview(clip, 0, track);
-      assert.equal(selected.score.track, track);
-      selected.score.dispose();
-      assert.deepEqual(selected.log, ["open", "close"]);
-    }
   }
 });
 

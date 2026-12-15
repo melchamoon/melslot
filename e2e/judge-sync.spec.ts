@@ -5,8 +5,6 @@ import { expect, test } from "./fixtures.ts";
 // Build a real JUDGE state with no reserved type in either tab.
 function checkpoint(stops = 3) {
   const s = initial();
-  s.manualBet = true;
-  s.moviesMode = "off";
   for (const flag of ["judge", "miss", "miss"] as const) {
     expect(start(s, flag, () => 0.98)).toBe(true);
     const count = s.judge?.step === "live" ? stops : 3;
@@ -14,6 +12,8 @@ function checkpoint(stops = 3) {
   }
   return { s, sound: false, levels: {} };
 }
+
+test.use({ reducedMotion: "reduce" });
 
 const record = (page: Page) =>
   page.evaluate(() => localStorage.getItem("melslot.v2"));
@@ -46,10 +46,10 @@ test("更新通知より先に古い判定レバーを操作しても、別タ�
     "data-kind",
     "bonus",
   );
-  await other.click("#lowerPanel");
+  await other.keyboard.press("b");
   await expect(other.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "lever",
+    "start",
   );
   const saved = await record(other);
   expect(JSON.parse(saved!).s).toMatchObject({
@@ -67,7 +67,7 @@ test("更新通知より先に古い判定レバーを操作しても、別タ�
     "data-kind",
     "bonus",
   );
-  await expect(panel).toHaveAttribute("data-action", "lever");
+  await expect(panel).toHaveAttribute("data-action", "start");
   expect(await record(page)).toBe(saved);
   await panel.click();
   await expect(page.locator(".spinning")).toHaveCount(3);
@@ -98,6 +98,6 @@ test("保存に失敗した1タブの未保存の第3停止は取り消さずに
     "data-kind",
     "bonus",
   );
-  await expect(panel).toHaveAttribute("data-action", "bet");
+  await expect(panel).toHaveAttribute("data-action", "start");
   expect(await record(page)).toBe(saved);
 });

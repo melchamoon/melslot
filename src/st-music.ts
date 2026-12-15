@@ -17,7 +17,7 @@ export function stOpening(resume: (s: GameState) => void) {
   function begin(game: GameState) {
     cancel();
     owner = game;
-    // Consult the current game and its setlist at the hand-off. Stops,
+    // Consult the current game at the hand-off. Stops,
     // stories and menu changes must neither restart nor extend the timer.
     timer = setTimeout(() => {
       cancel();

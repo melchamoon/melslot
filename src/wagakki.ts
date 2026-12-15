@@ -33,7 +33,6 @@ export function showWagakki(s: GameState, covered: boolean) {
     covered ||
     s.verdict ||
     s.scene ||
-    s.moviesMode !== "all" ||
     cabinet.hasAttribute("data-calm") ||
     // The freeze lever must not show that the session is still going.
     !!spin.freeze

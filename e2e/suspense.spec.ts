@@ -7,7 +7,6 @@ async function question(page: Page) {
   await expect(card).toBeVisible();
   await expect(page.locator("#at")).toHaveText("0");
   await expect(page.locator("#hits")).toHaveText("0");
-  await expect(page.locator("#signalLamp")).toBeHidden();
   await expect(page.locator(".lyric")).toBeEmpty();
   await expect(page.locator("#event")).toBeEmpty();
   await expect(page.locator("#phrase")).toHaveCount(0);
@@ -53,9 +52,8 @@ test("CZ最終Gの当たりとハズレは同じ煽り。下パネルのBET・�
     previous = text;
     await expect(page.locator("#suspense")).toHaveText("音は重なるか…!?");
     await page.click("#menu");
-    await page.check("#manualBet");
     await page.click("#ok");
-    await page.click("#lowerPanel");
+    await page.keyboard.press("b");
     await expect(page.locator("#coins")).toHaveText("494");
     expect(await question(page)).toBe(text);
     await page.reload();

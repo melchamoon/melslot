@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
 import { revealPositions } from "../src/engine/reels.ts";
-import { victoryCue } from "../src/engine/signal.ts";
+import { victoryCue } from "../src/engine/sound-cues.ts";
 import { rushDraw } from "../src/engine/rush.ts";
 import type { GameState, Flag } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";

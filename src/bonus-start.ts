@@ -43,7 +43,6 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
     s.amount ||
     (s.mode !== "bonus" && s.mode !== "legend") ||
     s.bonusType !== award.kind ||
-    s.moviesMode === "off" ||
     fast ||
     document.hidden
   )
@@ -51,7 +50,7 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
   dismiss();
   // The special film belongs to the first real DRIVE spin. Waiting for
   // it is optional, and quick stops always expose the original cameras.
-  if (startsDrive(s, award) && s.moviesMode === "all") {
+  if (startsDrive(s, award)) {
     const stage = screen.querySelector<HTMLElement>("#driveStage");
     if (stage) {
       driveIntro = s.spin;
@@ -62,10 +61,7 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
   card.id = "bonusStart";
   card.setAttribute("role", "status");
   card.dataset.kind = award.kind;
-  card.toggleAttribute(
-    "data-still",
-    s.moviesMode === "major" || motion.matches,
-  );
+  card.toggleAttribute("data-still", motion.matches);
   const type = document.createElement("b");
   type.textContent = bonusCaption(award.kind, award.clip);
   if (award.kind !== "opening" && award.kind !== "legend") {
@@ -147,10 +143,7 @@ function prologueHalo() {
 export function syncBonusStart(s: GameState, paused: boolean) {
   if (
     driveIntro &&
-    (paused ||
-      driveIntro !== s.spin ||
-      driveIntro.stopped.length ||
-      s.moviesMode !== "all")
+    (paused || driveIntro !== s.spin || driveIntro.stopped.length)
   ) {
     driveIntro = null;
     clearAwardFilm();

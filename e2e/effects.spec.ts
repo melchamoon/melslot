@@ -1,10 +1,7 @@
 import { forceNext } from "./debug.ts";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
-async function play(page: Page, flag: string, movies = "all") {
-  await page.click("#menu");
-  await page.selectOption("#moviesMode", movies);
-  await page.click("#ok");
+async function play(page: Page, flag: string) {
   await forceNext(page, flag);
   await page.click("#lowerPanel");
 }
@@ -83,13 +80,11 @@ test("楽屋で右下がりベルの払出と停止位置を復元", async ({ pa
   await page.click("#lowerPanel");
   await expect(page.locator(".hit-lit")).toHaveCount(0);
 });
-test("演出オフとモーション抑制は景品や遊技の進行に影響しない", async ({
-  page,
-}) => {
-  await play(page, "at", "off");
+test("モーション抑制は景品や遊技の進行に影響しない", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await play(page, "at");
   await finish(page);
   await expect(page.locator(".lcd>video")).toBeHidden();
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await play(page, "reverse");
   await finish(page);
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);

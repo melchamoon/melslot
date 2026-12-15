@@ -393,26 +393,6 @@ test("終映で開演音を切り、貸し出しプレビューへの切替で�
   await song(page, 3840 / tracks.normal[1], 29);
   expect(await sounds(page)).toEqual(log);
 });
-test("STの曲を手動で選ぶと、効果音ゼロの開演とアンコールの試写でも選んだ曲を使う", async ({
-  page,
-}) => {
-  await ready(page);
-  for (const [clip, mode] of [
-    ["live", "rush"],
-    ["encore", "upper"],
-  ] as const) {
-    await page.click("#menu");
-    await page.fill("#fx", "0");
-    await page.fill("#music", "31");
-    await page.selectOption("#setlist", mode);
-    await page.click("#ok");
-    await preview(page, clip);
-    await song(page, 3840 / tracks[mode][1], 31);
-    expect(await keys(page)).toEqual([]);
-    await page.click("#endPreview");
-    await song(page, 3840 / tracks.normal[1], 31);
-  }
-});
 async function twoFrames(page: Page) {
   await page.evaluate(
     () =>
@@ -457,7 +437,7 @@ async function delayedFrame(page: Page) {
   );
 }
 
-test("SE 0で開演曲のみ。BGM 0・消音と復帰、タップ補正には試写を引き継がない", async ({
+test("SE 0で開演曲のみ。BGM 0・消音と復帰には試写を引き継がない", async ({
   page,
 }) => {
   await ready(page);
@@ -466,9 +446,6 @@ test("SE 0で開演曲のみ。BGM 0・消音と復帰、タップ補正には�
   await song(page, duration("live"), 22);
   await page.click("#endPreview");
   await page.click("#menu");
-  await page.click("#startCheck");
-  await expect(page.locator("#checkWarning")).toBeVisible();
-  await expect(page.locator("#tapTest")).toHaveCount(0);
   await page.fill("#fx", "38");
   await page.fill("#music", "0");
   await page.click("#ok");
@@ -491,14 +468,6 @@ test("SE 0で開演曲のみ。BGM 0・消音と復帰、タップ補正には�
   await page.click("#menu");
   await delayedFrame(page);
   expect(await sounds(page)).toEqual(stopped);
-  await page.click("#startCheck");
-  await expect(page.locator("#tapTest")).toBeVisible();
-  const taps = await page.evaluate(() =>
-    window.demo.beats.filter((b) => b === 1670 || b === 1230),
-  );
-  expect(taps).toEqual(
-    Array.from({ length: 12 }, (_, i) => (i % 4 === 0 ? 1670 : 1230)),
-  );
   expect(await sounds(page)).toEqual(stopped);
 });
 

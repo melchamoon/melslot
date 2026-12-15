@@ -131,7 +131,7 @@ function geometry() {
   };
 }
 
-test("外枠の照明は320pxからPCまで液晶や下パネルの操作を遮らない。メニューで休止し軽量・動きの軽減で静止", async ({
+test("外枠の照明は320pxからPCまで液晶や下パネルの操作を遮らない。メニューで休止し動きの軽減で静止", async ({
   page,
 }) => {
   for (const [width, height] of [
@@ -157,15 +157,6 @@ test("外枠の照明は320pxからPCまで液晶や下パネルの操作を遮�
   expect((await page.evaluate(lamps)).left.play).toBe("paused");
   await page.click("#ok");
   expect((await page.evaluate(lamps)).left.play).toBe("running");
-  for (const moviesMode of ["major", "off"] as const) {
-    await restore(page, { moviesMode });
-    const still = await page.evaluate(lamps);
-    expect([still.left.name, still.slit.name, still.top.name]).toEqual([
-      "none",
-      "none",
-      "none",
-    ]);
-  }
 });
 
 function diamonds() {

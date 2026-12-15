@@ -122,9 +122,8 @@ async function prepare(
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 60_000);
   await page.emulateMedia({
-    reducedMotion: reduced ? "reduce" : "no-preference",
+    reducedMotion: reduced || mode === "off" ? "reduce" : "no-preference",
   });
-  state.moviesMode = mode;
   if (flag) {
     expect(start(state, flag, () => 0.94)).toBe(true);
     for (const i of [0, 1, 2]) expect(stop(state, i)).toBe(true);
@@ -418,7 +417,7 @@ test("通常の強セッション目は実入賞音だけ。演出オフと動�
   await finish(page);
   await sounds(page, "session");
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await forceNext(page, "cz");
   await pull(page);

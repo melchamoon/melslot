@@ -1,27 +1,15 @@
 import { debugBuild } from "./build.ts";
 import { credits } from "./credits.ts";
 import { displayMenu, bindDisplayMenu } from "./display-controls.ts";
-import { atTracks, tracks } from "./tracks.ts";
-import { instruments } from "./engine/instruments.ts";
 import { $, element } from "./dom.ts";
 import type { Action, Dialog } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
-import { moviesModes, signalModes, subtitleModes } from "./engine/rules.ts";
-import { calibrate } from "./soundcheck.ts";
 import { liveNet } from "./engine/results.ts";
 import { bindMenu, quickMenu } from "./machine-menu.ts";
 import { resultsPanel } from "./analysis-panel.ts";
 import { trend } from "./trend.ts";
 import { showPayouts } from "./payout-guide.ts";
 import { levels, unlock, pad } from "./audio.ts";
-
-// Each stored choice has exactly one menu label.
-function labelled<K extends string>(
-  keys: readonly K[],
-  titles: Record<K, string>,
-) {
-  return keys.map((key): [K, string] => [key, titles[key]]);
-}
 
 const number = (n: number) => n.toLocaleString("ja-JP");
 const signed = (n: number) => (n > 0 ? "+" : "") + number(n);
@@ -45,7 +33,6 @@ function runList(s: GameState) {
     "件</summary>" +
     s.lives
       .map((r) => {
-        const text = r.longest > 0 ? "　最大 " + r.longest + " COMBO" : "";
         return (
           '<div class="run"><b>' +
           (r.upper ? "上位ライブ　" : "ライブRUSH　") +
@@ -57,7 +44,6 @@ function runList(s: GameState) {
           "<small>" +
           number(r.end) +
           " G 終了" +
-          text +
           "</small></div>"
         );
       })
@@ -95,24 +81,6 @@ export function showStats(s: GameState, dialog: Dialog, transfer: Action) {
         ...(debugBuild ? { 強制フラグ使用: number(s.forced) + " 回" } : {}),
       }) +
       runList(s) +
-      "<details><summary>演奏記録</summary>" +
-      instruments
-        .map((k) => {
-          const r = s.records[k];
-          return (
-            "<h3>" +
-            (k === "drum" ? "ドラム" : "ギター") +
-            "</h3>" +
-            rows({
-              最大コンボ: number(r?.best || 0),
-              PERFECT: number(r?.perfect || 0),
-              GREAT: number(r?.great || 0),
-              GOOD: number(r?.good || 0),
-            })
-          );
-        })
-        .join("") +
-      "</details>" +
       '<button id="transfer">データ引き継ぎ</button>' +
       '<h3>当選履歴</h3><div id="history"></div>',
   );
@@ -191,27 +159,13 @@ export function settings(
     "遊び方・設定",
     quickMenu() +
       guide +
-      "<details><summary>演奏とリズム記録</summary><p>楽曲チャレンジ、セッション、ST、ボーナスで手動停止したときのリズムを記録できます。「遊技データ」の「演奏記録」で確認できます。記録はメダルや抽選に影響しません。</p></details>" +
       '<h3 id="controlTitle" tabindex="-1">操作・演出</h3>' +
+      '<p class="hint">PCではBキーで3枚を投入（MAX BET）、スペースキーで回転・停止できます。</p>' +
       displayMenu() +
-      '<label class="switch">MAX BETとレバーを分ける' +
-      '<input id="manualBet" type="checkbox"></label><p class="hint">3枚を投入したら、レバーをタップするか下に引いてください。リプレイ時は追加の投入が不要です。</p>' +
       (typeof navigator.vibrate === "function"
         ? '<label class="switch">タップ時に振動<input id="vibrate" type="checkbox"></label>'
         : "") +
-      '<label>演出動画<select id="moviesMode"></select></label>' +
-      '<label>遊技中のセリフ字幕<select id="subtitles"></select></label>' +
-      '<label>告知ランプ<select id="signal"></select></label>' +
-      '<p class="hint" id="signalHint"></p>' +
-      '<label class="switch">手動停止のリズムを記録<input id="rhythm" type="checkbox"></label>' +
-      '<label for="timing">演奏タイミング補正</label><div class="adjust"><input type="range" min="-250" max="250" step="5" id="timing" value="' +
-      s.timing +
-      '"><output id="offsetLabel">' +
-      s.timing +
-      ' ms</output><button id="resetTiming">0 に戻す</button></div><p class="hint">リール停止のリズム記録に使う補正です。</p>' +
-      '<button id="startCheck">8拍タップして補正値を測る</button><p id="checkWarning" class="hint" hidden>サウンドと効果音をオンにしてください。</p>' +
-      '<h3 id="soundTitle" tabindex="-1">サウンド</h3>' +
-      '<label>ST中のBGM<select id="setlist"></select></label><p class="hint">初回・前半STの選曲です。アンコールでは専用曲が流れます。</p>' +
+      '<h3 id="volumeTitle" tabindex="-1">音量</h3>' +
       audioKeys
         .map(
           (key) =>
@@ -236,81 +190,15 @@ export function settings(
   bindDisplayMenu();
   const back = () => settings(s, dialog, save, sound);
   bindMenu(s, dialog, back);
-  $("payoutTable").onclick = () =>
-    showPayouts(dialog, back, s.moviesMode === "all");
-  for (const id of ["manualBet", "rhythm", "vibrate"] as const) {
-    const input = document.querySelector<HTMLInputElement>("#" + id);
-    if (!input) continue;
-    input.checked = s[id];
-    input.onchange = () => {
-      s[id] = input.checked;
+  $("payoutTable").onclick = () => showPayouts(dialog, back);
+  const vibrate = document.querySelector<HTMLInputElement>("#vibrate");
+  if (vibrate) {
+    vibrate.checked = s.vibrate;
+    vibrate.onchange = () => {
+      s.vibrate = vibrate.checked;
       save();
     };
   }
-  function bindChoice<
-    K extends "subtitles" | "moviesMode" | "signal" | "setlist",
-  >(id: K, choices: [GameState[K], string][]) {
-    const select = element(HTMLSelectElement, "#" + id);
-    for (const [key, title] of choices)
-      select.add(new Option(title, key, false, s[id] === key));
-    select.onchange = () => {
-      const choice = choices[select.selectedIndex];
-      if (!choice) return;
-      s[id] = choice[0];
-      save();
-    };
-  }
-  bindChoice(
-    "moviesMode",
-    labelled(moviesModes, {
-      all: "すべて再生",
-      major: "セッション・ST・大当たり",
-      off: "再生しない",
-    }),
-  );
-  bindChoice(
-    "subtitles",
-    labelled(subtitleModes, { on: "常に表示", off: "表示しない" }),
-  );
-  bindChoice("setlist", [
-    ["auto", "ステージに合わせる"],
-    ...atTracks.map((id): [typeof id, string] => [id, tracks[id][0]]),
-  ]);
-  bindChoice(
-    "signal",
-    labelled(signalModes, { normal: "標準", early: "先バレ", win: "一発告知" }),
-  );
-  function describe() {
-    $("signalHint").textContent = {
-      normal:
-        "予告とリールの動きでチャンスを知らせます。告知方法を変えても当選率は変わりません。",
-      early:
-        "レバーで赤い音符が点灯したらチャンス。練習や物語のきっかけでも光り、そのまま外れることがあります。",
-      win: "セッションやボーナスの当選、和楽器セッションの成功を告げる次のレバーで、金色のVが点灯します。",
-    }[s.signal];
-  }
-  describe();
-  $("signal").addEventListener("change", describe);
-  $("setlist").addEventListener("change", () => {
-    if (s.mode === "rush" || s.bonusType === "opening") unlock(sound, s);
-  });
-  $("startCheck").onclick = () => {
-    if (!sound || !levels.fx) {
-      $("checkWarning").hidden = false;
-      return;
-    }
-    calibrate(s, dialog, save, () => settings(s, dialog, save, sound));
-  };
-  const updateTiming = () => {
-    s.timing = $("timing").valueAsNumber;
-    $("offsetLabel").value = s.timing + " ms";
-    save();
-  };
-  $("timing").oninput = updateTiming;
-  $("resetTiming").onclick = () => {
-    $("timing").valueAsNumber = 0;
-    updateTiming();
-  };
   for (const key of audioKeys) {
     const input = $(key);
     input.oninput = () => {

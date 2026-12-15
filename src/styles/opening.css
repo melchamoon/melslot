@@ -2,14 +2,14 @@
   pointer-events: none;
   z-index: 3;
 }
-#filmLine:not([hidden]):not(:empty) {
+#filmLine:not(:empty) {
   position: absolute;
   z-index: 7;
   bottom: 4.4cqw;
   left: 4cqw;
   font-size: 3.65cqw;
 }
-#filmLine.above:not([hidden]):not(:empty) {
+#filmLine.above:not(:empty) {
   top: 4.4cqw;
   bottom: auto;
 }

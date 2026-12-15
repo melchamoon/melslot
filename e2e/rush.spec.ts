@@ -96,7 +96,6 @@ test("開封済みギフトは途中のセーブから復元し、特典はボ�
   page,
 }) => {
   const s = initial();
-  s.moviesMode = "off";
   enterBonus(s, "bonus");
   s.left = 16;
   start(s, "strong", () => 0.999);

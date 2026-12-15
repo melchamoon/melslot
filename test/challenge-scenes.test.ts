@@ -110,7 +110,6 @@ await test("継続・成功・失敗で同じ絵と掛け合い。手順や字�
           const frozen = structuredClone(s);
           const view = displayedScene(s);
           views.push([project(s), playLine(view)]);
-          assert.equal(playLine({ ...view, subtitles: "off" }).text, "");
           assert.deepEqual(s, frozen);
           assert(stop(s, i));
         }

@@ -83,7 +83,7 @@ export function directStory(
     frame && !aligning ? [frame.story, frame.step, stops].join("/") : "";
   const advanced = moment !== cue;
   cue = moment;
-  if (document.hidden || $("panel").open || auto || s.moviesMode === "off") {
+  if (document.hidden || $("panel").open || auto) {
     clear();
     return;
   }

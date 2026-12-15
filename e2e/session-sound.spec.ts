@@ -1,6 +1,7 @@
 import { flowerLanding, flowerUnlock } from "./reveal-times.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop as land } from "../src/engine/game.ts";
+import { passEntryTitle } from "./entry-title.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -169,7 +170,6 @@ test("ボーナス中の実入賞は通常どおり。終了リザルトだけ�
   const s = enterBonus(initial(), "bonus");
   expect(start(s, "common", () => 0.98)).toBe(true);
   for (const i of [0, 1, 2]) expect(land(s, i)).toBe(true);
-  s.moviesMode = "off";
   s.left = 2;
   // Keep the sound settings chosen so far. Replace only the game.
   await page.evaluate((state) => {
@@ -192,6 +192,7 @@ test("ボーナス中の実入賞は通常どおり。終了リザルトだけ�
   await expect(page.locator("#bonusResult")).toBeVisible();
   await count(page, 1);
   await draw(page, "miss");
+  await passEntryTitle(page);
   await stop(page);
   await count(page, 1);
   await draw(page, "chance");

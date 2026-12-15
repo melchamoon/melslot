@@ -12,17 +12,8 @@ type Controls = {
     | "sound"
     | "ok"
     | "back";
-  input:
-    "music" | "fx" | "manualBet" | "vibrate" | "rhythm" | "timing" | "saveFile";
-  select:
-    | "force"
-    | "setting"
-    | "autoSpeed"
-    | "autoLimit"
-    | "autoPause"
-    | "subtitles"
-    | "moviesMode";
-  output: "offsetLabel";
+  input: "music" | "fx" | "saveFile";
+  select: "force" | "setting" | "autoSpeed" | "autoLimit" | "autoPause";
   dialog: "panel";
 };
 type TagFor<I> = {

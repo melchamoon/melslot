@@ -246,11 +246,7 @@ export function reelReveal(
     update();
   }
   // The light guide hint, if any, lights the glass for the reverse spin.
-  function seven(
-    from: number[],
-    kind: JudgeKind,
-    glow?: { tone: GuideTone; light: boolean },
-  ) {
+  function seven(from: number[], kind: JudgeKind, glow?: GuideTone) {
     if (motion.matches || clock) return;
     const onset = performance.now();
     const plan = sevenMoves(from, kind);
@@ -280,7 +276,7 @@ export function reelReveal(
     }
     if (glow)
       playLightGuide({
-        ...glow,
+        tone: glow,
         onset,
         silent: true,
         duration: sevenLanding[kind],
@@ -288,9 +284,9 @@ export function reelReveal(
   }
   // Reduced motion skips the reverse spin. Give the live decision a quiet
   // rim for the usual time, without locking input or lighting a restored card.
-  function stillSeven(kind: JudgeKind, effects: boolean) {
+  function stillSeven(kind: JudgeKind) {
     playSevenLanding();
-    if (kind !== "blue" || !motion.matches || !effects) return;
+    if (kind !== "blue" || !motion.matches) return;
     frame.toggleAttribute("data-blue-still", true);
     still = reelClock(performance.now(), [[sevenHold, clearStill]]);
   }

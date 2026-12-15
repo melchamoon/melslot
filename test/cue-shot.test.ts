@@ -27,7 +27,6 @@ function beats(s: GameState) {
     const actual = cut(s);
     assert.equal(JSON.stringify(s), before);
     assert.equal(cut(read(s)), actual);
-    assert.equal(cut({ ...s, subtitles: "off" }), "");
     if (trace.at(-1) !== actual) trace.push(actual);
   }
   observe();

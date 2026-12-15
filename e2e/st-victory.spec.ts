@@ -12,7 +12,7 @@ async function arrive(
   page: Page,
   phase: Phase,
   roll: number,
-  options: Partial<Pick<GameState, "manualBet" | "moviesMode">> = {},
+  options: Partial<GameState> = {},
 ) {
   const s: GameState = {
     ...initial(),
@@ -82,7 +82,7 @@ for (const [phase, cause, roll] of [
   test(
     phase + "の" + cause + "は第3停止で金V。羽と反射が走り、ポイントは隠れる",
     async ({ page }, info) => {
-      const hold = await arrive(page, phase, roll, { manualBet: true });
+      const hold = await arrive(page, phase, roll, {});
       expect(hold).toMatchObject({ story: "unison", guaranteed: true });
       expect(hold.total).toBe(hold.peak! + 1);
       expect(hold.left).toBe(hold.total);
@@ -119,10 +119,10 @@ for (const [phase, cause, roll] of [
       await page
         .locator(".lcd")
         .screenshot({ path: info.outputPath(phase + "-v.png") });
-      await page.keyboard.press("Space");
+      await page.keyboard.press("b");
       await expect(page.locator("#lowerPanel")).toHaveAttribute(
         "data-action",
-        "lever",
+        "start",
       );
       await held(page);
       if (phase === "intro") {
@@ -164,7 +164,7 @@ test("内部当選済みでもV対応でないリプレイは金Vを出さない
   await expect(page.locator("#stStory[data-v]")).toHaveCount(0);
 });
 
-for (const mode of ["off", "major", "reduce"] as const) {
+for (const mode of ["reduce"] as const) {
   test(
     mode +
       "では強セッション目の金Vを静かに表示。代替絵でも操作に待ちを入れない",
@@ -172,9 +172,7 @@ for (const mode of ["off", "major", "reduce"] as const) {
       await page.route("**/st-victory.jpg", (route) => route.abort());
       if (mode === "reduce")
         await page.emulateMedia({ reducedMotion: "reduce" });
-      await arrive(page, "st", 0.001, {
-        moviesMode: mode === "reduce" ? "all" : mode,
-      });
+      await arrive(page, "st", 0.001, {});
       await held(page);
       const card = page.locator(badge);
       await expect(card.locator(".st-v-stage")).toHaveCSS(
@@ -188,7 +186,6 @@ for (const mode of ["off", "major", "reduce"] as const) {
         ),
       ).toBe(0);
       await page.keyboard.press("Space");
-      if (mode === "major") await finishReveal(page, "paused");
       await expect(page.locator(metal)).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
     },

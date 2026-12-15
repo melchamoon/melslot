@@ -51,7 +51,6 @@ main:has(.frame[data-reveal-paused]) {
         .light-guide,
         .frame[data-reveal],
         .frame[data-seven],
-        #signalLamp:not([hidden]),
         #suspense:not([hidden]),
         #judgeView:not([hidden]),
         #awardArt:not([hidden])

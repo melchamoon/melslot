@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
-import { payoutCue } from "../src/engine/signal.ts";
+import { payoutCue } from "../src/engine/sound-cues.ts";
 import { alignsReels } from "../src/engine/verdict.ts";
 import { leverAccent } from "../src/reveal-timing.ts";
 import { gameOnStage } from "../src/st-last.ts";

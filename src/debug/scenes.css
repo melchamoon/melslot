@@ -84,12 +84,6 @@
 #drawScenes #sceneGuide {
   color: white;
 }
-#drawScenes #sceneBlocked {
-  color: #ffe48f;
-}
-#sceneBlocked:empty {
-  display: none;
-}
 .scene-actions {
   display: grid;
   grid-template-columns: 2fr 3fr;

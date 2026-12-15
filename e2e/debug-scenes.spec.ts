@@ -22,7 +22,7 @@ async function reserve(page: Page, id: string) {
 }
 async function moviesOff(page: Page) {
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
 }
 
@@ -146,27 +146,6 @@ test("超セッションのレバー停止中に別の見どころへ切り替�
   });
   await pull(page);
   await expect(page.locator("main[data-location=night-park]")).toBeVisible();
-});
-test("演出動画を切ったまま初回STの掛け合いを予約し、設定に合わないロックだけを避ける", async ({
-  page,
-}) => {
-  await moviesOff(page);
-  await choose(page, "extra");
-  await expect(page.locator("#sceneBlocked")).toContainText("演出動画");
-  await expect(page.locator("#reserveScene")).toBeDisabled();
-  await reserve(page, "intro-answer");
-  await pull(page);
-  await stop(page);
-  await page.reload();
-  expect((await saved(page)).s).toMatchObject({
-    phase: "intro",
-    left: 20,
-    hold: { story: "answer", left: 3 },
-  });
-  await pull(page);
-  await expect(
-    page.locator("#stStory[data-step='1'][data-story=answer] > b"),
-  ).toHaveText("アドリブの応酬");
 });
 test("見どころの青7は1G目を0枚で始め、第3停止で上乗せする", async ({
   page,

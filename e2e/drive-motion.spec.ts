@@ -245,38 +245,35 @@ test("5桁の合計と残り枚数も、7灯と右端の間に収まる", async 
   await fits(page);
 });
 
-test("軽量、動画OFF、動きを減らす設定、絵の取得失敗でも同じ加算額を読み取れる", async ({
+test("動きを減らす設定、絵の取得失敗でも同じ加算額を読み取れる", async ({
   page,
 }) => {
   await page.route("**/assets/drive-*.jpg", (r) => r.abort());
   await page.goto("/");
-  for (const mode of ["major", "off", "all"] as const) {
-    await page.emulateMedia({
-      reducedMotion: mode === "all" ? "reduce" : "no-preference",
-    });
-    const s = draw(0.89);
-    s.moviesMode = mode;
-    await load(page, s);
-    await stopAll(page);
-    await expect(page.locator("#driveStage")).not.toHaveAttribute(
-      "data-motion",
-      "",
-    );
-    await expect(page.locator("#driveScore")).not.toHaveAttribute(
-      "data-arrival",
-      "",
-    );
-    await expect(page.locator(".drive-figure")).toHaveText("300");
-    await expect(page.locator(".drive-figure span").first()).toHaveCSS(
-      "animation-name",
-      "none",
-    );
-    await expect(page.locator(".lcd")).not.toHaveCSS(
-      "background-image",
-      /stage-duo/,
-    );
-    await expect(page.locator("#driveTotal")).toHaveText("350 枚");
-  }
+  await page.emulateMedia({
+    reducedMotion: "reduce",
+  });
+  const s = draw(0.89);
+  await load(page, s);
+  await stopAll(page);
+  await expect(page.locator("#driveStage")).not.toHaveAttribute(
+    "data-motion",
+    "",
+  );
+  await expect(page.locator("#driveScore")).not.toHaveAttribute(
+    "data-arrival",
+    "",
+  );
+  await expect(page.locator(".drive-figure")).toHaveText("300");
+  await expect(page.locator(".drive-figure span").first()).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  await expect(page.locator(".lcd")).not.toHaveCSS(
+    "background-image",
+    /stage-duo/,
+  );
+  await expect(page.locator("#driveTotal")).toHaveText("350 枚");
 });
 
 // Check decoded frames as well as the composited LCD. A running clock can
@@ -358,7 +355,7 @@ test("DUAL DRIVEの7灯目からDUAL BONUSに入り、停止・次ゲーム・�
   await expect(page.locator(".spinning")).toHaveCount(2);
   await expectMovingDuet(page);
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await expect(page.locator("#backdrop video")).toHaveCount(0);
   await expect(page.locator(".lcd")).toHaveCSS(

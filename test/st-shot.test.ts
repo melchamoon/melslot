@@ -139,17 +139,9 @@ await test("決着の差し込みは有効な第1停止だけ。赤で外れ、�
         else {
           assert.equal(shot?.cut, cut);
           assert.equal(shot?.still, false);
-          assert.equal(
-            lastShot({ ...s, moviesMode: "major" }, false, false)?.still,
-            true,
-          );
           assert.equal(lastShot(s, false, true)?.still, true);
         }
         assert.equal(lastShot(s, true, false), undefined);
-        assert.equal(
-          lastShot({ ...s, moviesMode: "off" }, false, false),
-          undefined,
-        );
         assert(stop(s, (first + 1) % 3));
         assert.equal(lastShot(s, false, false), undefined);
         assert(stop(s, (first + 2) % 3));

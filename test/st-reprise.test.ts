@@ -77,7 +77,6 @@ function play(
       }
       assert(line);
       assert.equal(playLine(s).text, line.text);
-      assert.equal(playLine({ ...s, subtitles: "off" }).text, "");
       assert.doesNotMatch(
         line.text,
         /[0-9０-９]|期待度|チャンス|確定|成功|失敗|逆回転|ボーナス|セッション目/u,

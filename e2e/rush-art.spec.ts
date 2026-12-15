@@ -106,13 +106,13 @@ test("初回と通常・上位前半は4秒ごとに担当→ソロ→合奏。2
 test("上位前半の3停止と手動BETで写真を巻き戻さず、後半の有効レバーでアンコールへ渡す", async ({
   page,
 }) => {
-  await load(page, { upper: true, track: "guitar", left: 1, manualBet: true });
+  await load(page, { upper: true, track: "guitar", left: 1 });
   await shot(page, "stage-blue");
   await page.clock.fastForward(4000);
   const solo = await shot(page, "rush-guitar");
   const original = await solo.elementHandle();
   await page.clock.fastForward(1500);
-  for (const key of ["Space", "Space", "1", "2", "3", "Space"]) {
+  for (const key of ["b", "Space", "1", "2", "3", "b"]) {
     await page.keyboard.press(key);
     expect(await solo.evaluate((el, old) => el === old, original)).toBe(true);
     await expect(page.locator(encore)).toHaveCount(0);
@@ -135,7 +135,7 @@ test("上位前半の3停止と手動BETで写真を巻き戻さず、後半の�
 test("演出オフと動き抑制では時計やBETでは替えず、4・7G目のレバーだけで静かに切り替える", async ({
   page,
 }) => {
-  for (const reduced of [false, true]) {
+  for (const reduced of [true]) {
     await page.emulateMedia({
       reducedMotion: reduced ? "reduce" : "no-preference",
     });
@@ -143,8 +143,6 @@ test("演出オフと動き抑制では時計やBETでは替えず、4・7G目�
       phase: reduced ? "main" : "intro",
       upper: reduced,
       left: reduced ? 48 : 18,
-      manualBet: true,
-      moviesMode: reduced ? "all" : "off",
     });
     const pictures = page.locator(deck);
     await expect(pictures).toHaveAttribute("data-state", "still");
@@ -156,7 +154,7 @@ test("演出オフと動き抑制では時計やBETでは替えず、4・7G目�
       "rush-band",
     ].entries()) {
       if (i === 0) await shot(page, name);
-      await pull(page);
+      await page.keyboard.press("b");
       await page.clock.fastForward(12500);
       await shot(page, i === 1 ? "stage-red" : i === 4 ? "rush-drum" : name);
       await pull(page);
@@ -189,7 +187,7 @@ test("ソロの読み込みが遅く合奏絵が欠けても舞台を残し、�
     await r.continue();
   });
   try {
-    await load(page, { moviesMode: "major" });
+    await load(page, {});
     await request;
     await shot(page, "stage-red");
     await page.clock.fastForward(8500);

@@ -35,7 +35,7 @@ async function ready(page: Page) {
 
 const card = "#stStory > .st-last-cut";
 const final = "#stStory[data-step=final]";
-type Mode = GameState["moviesMode"] | "reduce";
+type Mode = "all" | "reduce";
 async function setup(
   page: Page,
   cut: FinalCut,
@@ -52,7 +52,6 @@ async function setup(
     left: 12,
     points: 125,
     track: "guitar",
-    moviesMode: mode === "reduce" ? "all" : mode,
     hold: {
       total: win ? 6 : 5,
       left,
@@ -97,9 +96,7 @@ for (const [cut, order, mode, accent] of [
   ["none", "123", "all", null],
   ["normal", "231", "all", "normalCut"],
   ["red", "312", "all", "hotCut"],
-  ["normal", "312", "major", "normalCut"],
   ["red", "123", "reduce", "hotCut"],
-  ["red", "231", "off", null],
 ] as const) {
   test(
     mode +
@@ -184,7 +181,7 @@ for (const cut of ["normal", "red"] as const) {
       cut +
       "を指定しても次の判定Gはカットインなし",
     async ({ page }) => {
-      await setup(page, cut, "major", true, 2);
+      await setup(page, cut, "all", true, 2);
       const cues: Cue[] = ["hotCut"];
       await page.keyboard.press("Space");
       await expect(page.locator("#stStory")).toHaveAttribute("data-step", "5");
@@ -256,7 +253,7 @@ for (const audio of ["mute", "fx"] as const) {
     audio +
       "で虹から判定へ。解除後も昇格音と決着音が遅れて鳴らず、カットインも出ない",
     async ({ page }) => {
-      await setup(page, "normal", "major", true, 2);
+      await setup(page, "normal", "all", true, 2);
       async function configure(zero: boolean) {
         if (audio === "mute") return page.click("#sound");
         await page.click("#menu");

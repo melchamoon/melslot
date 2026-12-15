@@ -236,30 +236,27 @@ test("実リールを1つ停止したまま矢印・Space・数字キーで見�
   await expect(page.locator("#games")).toHaveText("1");
 });
 
-test("軽量・オフ・視差軽減もダブルの5マスは読める。見本の光は動かさない", async ({
+test("視差軽減時もダブルの5マスは読める。見本の光は動かさない", async ({
   page,
 }) => {
   await page.goto("/");
-  for (const mode of ["major", "off", "all"]) {
-    await page.emulateMedia({
-      reducedMotion: mode === "all" ? "reduce" : "no-preference",
-    });
-    await page.click("#menu");
-    await page.selectOption("#moviesMode", mode);
-    await page.click("#payoutTable");
-    await page.locator('.payout[data-pick="double"]').click();
-    const matrix = page.locator("#payoutExample");
-    await expect(matrix.locator("[data-lit]")).toHaveCount(5);
-    await expect(matrix).toContainText("斜めの2ラインが中央で交差");
-    expect(
-      await matrix.evaluate(
-        (root) => root.getAnimations({ subtree: true }).length,
-      ),
-    ).toBe(0);
-    await page.click("#backToMenu");
-    await expect(page.locator("#payoutTable")).toBeFocused();
-    await page.click("#ok");
-  }
+  await page.emulateMedia({
+    reducedMotion: "reduce",
+  });
+  await page.click("#menu");
+  await page.click("#payoutTable");
+  await page.locator('.payout[data-pick="double"]').click();
+  const matrix = page.locator("#payoutExample");
+  await expect(matrix.locator("[data-lit]")).toHaveCount(5);
+  await expect(matrix).toContainText("斜めの2ラインが中央で交差");
+  expect(
+    await matrix.evaluate(
+      (root) => root.getAnimations({ subtree: true }).length,
+    ),
+  ).toBe(0);
+  await page.click("#backToMenu");
+  await expect(page.locator("#payoutTable")).toBeFocused();
+  await page.click("#ok");
 });
 
 test("ライブRUSHと上位ライブの名称は遊び方・遊技実績でも統一。旧履歴は表示のみ更新", async ({
@@ -269,9 +266,6 @@ test("ライブRUSHと上位ライブの名称は遊び方・遊技実績でも�
   await page.goto("/");
   await page.click("#menu");
   await expect(page.locator("#panel")).not.toContainText(legacy);
-  await expect(page.locator('#moviesMode option[value="major"]')).toHaveText(
-    "セッション・ST・大当たり",
-  );
   const s = initial();
   s.games = 72;
   s.since = 12;

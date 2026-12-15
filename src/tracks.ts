@@ -20,11 +20,6 @@ export const tracks = {
   finale: ["明日の一曲目", 150],
 } as const;
 export type Track = keyof typeof tracks;
-export const atTracks = ["rush", "upper"] as const satisfies readonly Track[];
-export type AtTrack = (typeof atTracks)[number];
-export function isAtTrack(value: unknown): value is AtTrack {
-  return atTracks.some((id) => id === value);
-}
 function isTrack(value: string): value is Track {
   return Object.hasOwn(tracks, value);
 }

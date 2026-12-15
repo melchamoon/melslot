@@ -17,7 +17,7 @@ async function prepare(page: Page) {
   });
   await page.goto("/");
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
 }
 

@@ -14,6 +14,7 @@ async function stop(page: Page, order = "123") {
 async function turn(page: Page, flag?: string) {
   if (flag) await forceNext(page, flag);
   await lever(page);
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await stop(page);
 }
 const songs = async (page: Page) =>
@@ -27,7 +28,7 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto("/");
   await page.click("#menu");
-  await page.selectOption("#moviesMode", "off");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
 });
 
@@ -127,7 +128,6 @@ test("赤7シングルが終了したら消音し、次の青7の確定画面を
   for (const i of [0, 1, 2]) expect(land(s, i)).toBe(true);
   s.left = 16;
   s.track = "drum";
-  s.moviesMode = "off";
   await page.evaluate((state) => {
     const saved = JSON.parse(localStorage.getItem("melslot.v2") ?? "{}");
     localStorage.setItem(

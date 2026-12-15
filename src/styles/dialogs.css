@@ -95,3 +95,21 @@ dialog dd {
 .volume {
   margin: 0;
 }
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  min-height: 40px;
+}
+.switch input {
+  accent-color: #f73c96;
+  width: 22px;
+  height: 22px;
+}
+#warning {
+  width: 100%;
+  text-align: center;
+  line-height: 1.3;
+}

@@ -412,7 +412,7 @@ test("旧保存の青7は吸収中の再読込とメニューで新合計を保�
   });
 });
 
-for (const mode of ["off", "major", "reduce"] as const) {
+for (const mode of ["reduce"] as const) {
   test(
     "旧保存の青7は画像取得失敗と動き抑制でも合計と停止操作を維持 " + mode,
     async ({ page }) => {
@@ -420,7 +420,6 @@ for (const mode of ["off", "major", "reduce"] as const) {
         reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
       });
       const s = blueSpin();
-      if (mode !== "reduce") s.moviesMode = mode;
       await page.route("**/assets/cut-solo.jpg", (route) => route.abort());
       await load(page, s);
       await expect(page.locator(".judge-rig")).toBeVisible();

@@ -151,10 +151,8 @@ function createSequence(lead: Instrument, encore: boolean) {
     encore,
     update(s: GameState, busy: boolean, reduce: boolean) {
       covered = busy;
-      still = reduce || s.moviesMode === "off";
-      root.toggleAttribute("data-light", s.moviesMode === "major");
-      const animate =
-        !still && s.moviesMode === "all" && !cabinet.hasAttribute("data-calm");
+      still = reduce;
+      const animate = !still && !cabinet.hasAttribute("data-calm");
       house.update(s.phase, animate);
       refresh();
       ending.update(

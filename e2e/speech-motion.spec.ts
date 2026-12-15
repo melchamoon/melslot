@@ -129,12 +129,14 @@ test("動画の字幕は1回だけフェード。スキップで話者ごと消�
   await expect(page.locator("#filmLine")).toBeEmpty();
   expect(await count(page)).toBe(1);
 });
-for (const calm of ["reduce", "major", "off"]) {
+for (const calm of ["reduce"]) {
   test(calm + "では顔とセリフをすぐに読み取れる", async ({ page }) => {
     if (calm === "reduce") await page.emulateMedia({ reducedMotion: "reduce" });
     else {
       await page.click("#menu");
-      await page.selectOption("#moviesMode", calm);
+      await page.emulateMedia({
+        reducedMotion: calm === "all" ? "no-preference" : "reduce",
+      });
       await page.click("#ok");
     }
     await talk(page);
@@ -144,27 +146,3 @@ for (const calm of ["reduce", "major", "off"]) {
     expect(await count(page)).toBe(0);
   });
 }
-
-test("自動消化と字幕オフでは新しい吹き出しを動かさない", async ({ page }) => {
-  await forceDetails(page, "high", {
-    result: "miss",
-    role: "replay",
-    freeze: "none",
-  });
-  await openDebug(page, "run");
-  await page.selectOption("#autoSpeed", "1");
-  await page.click("#auto");
-  await expect(page.locator("main")).toHaveAttribute("data-calm", "");
-  await expect(page.locator("#games")).not.toHaveText("0");
-  await openDebug(page, "run");
-  await page.click("#auto");
-  expect(await count(page)).toBe(0);
-  await page.click("#menu");
-  await page.selectOption("#subtitles", "off");
-  await page.click("#ok");
-  await openDebug(page, "films");
-  await page.click('[data-preview="session"]');
-  await expect(page.locator("#filmLine")).toContainText("合図、聞こえた");
-  await expect(page.locator("#filmLine")).toBeHidden();
-  expect(await count(page)).toBe(0);
-});

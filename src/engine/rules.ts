@@ -34,9 +34,6 @@ export const bonusTypes = [
   "blue",
   "legend",
 ] as const;
-export const moviesModes = ["all", "major", "off"] as const;
-export const subtitleModes = ["on", "off"] as const;
-export const signalModes = ["normal", "early", "win"] as const;
 export const symbols = [
   "7-red",
   "bell",
