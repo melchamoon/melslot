@@ -65,31 +65,10 @@
 .practice-pad {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(
-      to bottom,
-      var(--take-ink) 83%,
-      #0e785863 90%,
-      transparent 95%
-    ),
-    var(--take-photo) center/cover;
+  background: var(--take-photo) center/cover;
   mask-image: linear-gradient(transparent 83%, #000 91% 97%, transparent);
   transform-origin: 0 0;
   transform: translate(-51%, -191%) scale(2.83);
-}
-.practice-shade {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(111deg, var(--take-ink), transparent 16%),
-    linear-gradient(
-      176deg,
-      transparent 21%,
-      var(--take-ink) 39% 49%,
-      transparent 65%,
-      var(--take-ink) 88%
-    );
-  opacity: 0.72;
 }
 .practice-take .practice-detail .practice-glint {
   top: 25%;

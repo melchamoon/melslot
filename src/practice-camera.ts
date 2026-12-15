@@ -90,7 +90,6 @@ function closeUp(rows: PracticeRows) {
     if (color === "green" && player === "drum") detail.append(layer("pad"));
     detail.append(crop("instrument"), glint);
     if (color === "red") detail.append(crop("hand"));
-    detail.append(layer("shade"));
     node.append(detail, layer("edge"));
   }
   node.onanimationend = (event) => {

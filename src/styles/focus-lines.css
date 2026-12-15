@@ -34,13 +34,20 @@
         #ffffffa8 4.45deg 4.65deg,
         #fff0 4.8deg 7.1deg
       ),
-      radial-gradient(ellipse 58% 52% at 50% 47%, #0d0a2600 55%, #0d0a2680);
+      radial-gradient(
+        ellipse 58% 52% at 50% 47%,
+        #0d0a2600 55%,
+        var(--focus-edge, #0d0a2680)
+      );
     mask: radial-gradient(
       ellipse 47% 43% at 50% 47%,
       #0000 50%,
       #0009 74%,
       #000 92%
     );
+  }
+  &:has(> #suspense[data-motif="song"]) > .focus-lines {
+    --focus-edge: transparent;
   }
   /* After .st-light (-1) in tree order, under the rim glow (0) and title. */
   & > #stStory::after {

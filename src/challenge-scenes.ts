@@ -4,7 +4,7 @@ import type { Cue } from "./engine/types.ts";
 export type Track = Cue["track"];
 export const tracks = ["drum", "guitar", "duo"] as const;
 type Cut = Track | "split";
-type Accent = "strike" | "slide" | "comet" | "breath" | "rest";
+type Accent = "strike" | "slide" | "comet" | "rest";
 type Shot = readonly [Cut, number, Accent];
 
 // Each bar runs lever → first stop → reply → third stop. At the last
@@ -23,7 +23,7 @@ const shots = {
     ["split", 1.32, "strike"],
 
     ["drum", 1.06, "strike"],
-    ["drum", 1.32, "breath"],
+    ["drum", 1.32, "rest"],
     ["split", 1.22, "strike"],
   ],
   guitar: [
@@ -33,12 +33,12 @@ const shots = {
     ["drum", 1.13, "rest"],
 
     ["split", 1.24, "strike"],
-    ["split", 1.39, "breath"],
+    ["split", 1.39, "rest"],
     ["guitar", 1.17, "slide"],
     ["guitar", 1.04, "slide"],
 
     ["guitar", 1.22, "slide"],
-    ["guitar", 1.35, "breath"],
+    ["guitar", 1.35, "rest"],
     ["split", 1.28, "slide"],
   ],
   duo: [
@@ -53,7 +53,7 @@ const shots = {
     ["duo", 1.04, "comet"],
 
     ["split", 1.26, "rest"],
-    ["split", 1.39, "breath"],
+    ["split", 1.39, "rest"],
     ["duo", 1.11, "comet"],
   ],
 } as const satisfies Record<Track, readonly Shot[]>;

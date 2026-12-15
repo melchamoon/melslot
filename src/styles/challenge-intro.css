@@ -15,18 +15,6 @@
 .challenge-intro[data-track="duo"] {
   --beam: #f5cead;
 }
-.challenge-intro::before {
-  position: absolute;
-  content: "";
-  inset: 0;
-  background: linear-gradient(
-    transparent 28%,
-    #070d20ba 61%,
-    #070d2033 79%,
-    transparent 88%
-  );
-  pointer-events: none;
-}
 .challenge-title {
   position: absolute;
   inset: 48% 4% auto;
@@ -62,8 +50,7 @@
   z-index: 12;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .challenge-title,
-  .challenge-intro::before {
+  .challenge-title {
     animation: challenge-title-in 1100ms both;
   }
   .challenge-intro[data-track="guitar"]::after,

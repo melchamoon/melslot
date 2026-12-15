@@ -50,14 +50,12 @@
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse 22% 76% at 100% 23%, var(--take-key), transparent),
-    linear-gradient(
-      158deg,
-      var(--take-ink) 3%,
-      transparent 48% 68%,
-      var(--take-ink)
-    );
+  background: radial-gradient(
+    ellipse 22% 76% at 100% 23%,
+    var(--take-key),
+    transparent
+  );
+  mix-blend-mode: screen;
   opacity: 0;
   animation: practice-side-light var(--take-time) ease-out both;
 }

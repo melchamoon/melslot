@@ -40,7 +40,6 @@ function render() {
   stage.dataset.track = frame.track;
   stage.dataset.cut = shot;
   stage.dataset.beat = String(frame.index);
-  stage.dataset.accent = calm ? "rest" : frame.accent;
   stage.toggleAttribute("data-bright", frame.bright);
   stage.style.setProperty("--lens", String(calm ? 1 : frame.zoom));
   if (!stage.isConnected) deck.append(stage);
@@ -91,8 +90,7 @@ export function stageChallenge(
     !stage.isConnected ||
     calm ||
     calmMotion.matches ||
-    next.accent === "rest" ||
-    next.accent === "breath"
+    next.accent === "rest"
   )
     return;
   const stroke = document.createElement("i");

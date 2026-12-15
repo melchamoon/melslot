@@ -91,8 +91,10 @@ test("各曲は3Gの停止に合わせて寄りと2人の切り返し。履歴�
           await expect(frame).toHaveAttribute("data-cut", "split");
           await header(page);
         }
-        if (game === 2 && step === 1)
-          await expect(frame).toHaveAttribute("data-accent", "breath");
+        if (step === 1 && (game === 2 || (game === 1 && track === "guitar"))) {
+          const art = frame.locator("img").first();
+          await expect(art).toHaveCSS("filter", "none");
+        }
       }
     }
     await expect(page.locator("#suspense")).toHaveText("最後の一音は…!?");

@@ -36,7 +36,8 @@
   inset: 0;
   background:
     radial-gradient(ellipse 17% 46% at 99% 59%, #ffd48485, transparent),
-    linear-gradient(104deg, var(--take-ink) 21%, transparent 54% 84%, #e5323a69);
+    linear-gradient(104deg, transparent 84%, #e5323a69);
+  mix-blend-mode: screen;
 }
 .practice-gleam {
   position: absolute;

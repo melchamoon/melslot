@@ -106,7 +106,6 @@
   position: absolute;
   content: "";
   inset: 0;
-  background: linear-gradient(#03042659, transparent 21% 57%, #01091d7d);
   box-shadow: inset 0 0 4cqw -1.72cqw var(--key-light);
   pointer-events: none;
 }
@@ -132,11 +131,7 @@
   main:not([data-calm]) .challenge-panel img {
     transition:
       transform var(--push-time) cubic-bezier(0.22, 0.67, 0.22, 1),
-      transform-origin var(--push-time) ease,
-      filter 200ms ease-out;
-  }
-  main:not([data-calm]) [data-accent="breath"] .challenge-panel img {
-    filter: saturate(0.64) brightness(0.78);
+      transform-origin var(--push-time) ease;
   }
 }
 @keyframes challenge-arrive {
