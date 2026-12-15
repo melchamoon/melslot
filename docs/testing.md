@@ -62,7 +62,16 @@ python3 tools/private-assets.py ~/dev/melslot-private-assets
 `gh run list --workflow ci.yml --commit "$(git rev-parse HEAD)"` で対象の実行 ID を特定し、
 `gh run watch <ID> --exit-status` で完了を確認します。失敗時は `gh run view <ID> --log-failed` を確認して追加コミットで直します。
 
-静的検査・単体テスト・ビルドと、Chrome・Firefox・WebKit の操作テストを並行して実行します。
+push 時は静的検査・単体テスト・ビルドの1ジョブと、Chrome 全件を19分割したジョブを並行して実行します。
+Firefox と WebKit はそれぞれ別に起動します。対象は実行開始時の `main` です。
+
+```sh
+gh workflow run ci.yml --ref main -f browser=firefox
+gh workflow run ci.yml --ref main -f browser=webkit
+```
+
+手動実行でも同じ検査と指定ブラウザの全件を実行します。実行中の別の CI はキャンセルしません。
+
 CI には `melslot-private-assets` の Contents 読み取りだけを許可した `PRIVATE_ASSETS_TOKEN` を Actions Secret に設定します。
 外部 PR のコードには渡しません。
 

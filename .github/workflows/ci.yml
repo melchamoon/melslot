@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      browser:
+        type: choice
+        description: Browser to test on main
+        options: [chrome, firefox, webkit]
+        default: chrome
+        required: true
 
 permissions:
   contents: read
@@ -16,17 +23,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [chrome, firefox, webkit]
-        shard: [1, 2, 3, 4, 5]
+        project:
+          [
+            "${{ inputs.browser == 'webkit' && 'webkit' || inputs.browser == 'firefox' && 'firefox' || 'chrome' }}",
+          ]
+        shard:
+          [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
         include:
-          - project: webkit
-            shard: 6
-          - project: webkit
-            shard: 7
-          - project: webkit
-            shard: 8
-          - project: webkit
-            shard: 9
           - project: check
             shard: 1
     runs-on: ubuntu-24.04
@@ -71,5 +74,5 @@ jobs:
       - if: matrix.project != 'check'
         run: >-
           npm run e2e -- --project=${{ matrix.project }}
-          --shard=${{ matrix.shard }}/${{ matrix.project == 'webkit' && 9 || 5 }}
+          --shard=${{ matrix.shard }}/19
           --fully-parallel --workers=3 --timeout=90000 --reporter=list --forbid-only --retries=0 --fail-on-flaky-tests
