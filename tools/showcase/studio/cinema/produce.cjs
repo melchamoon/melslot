@@ -6,7 +6,7 @@ const nodePath = require("node:path");
 const { mkdirSync } = require("node:fs");
 const { W, H, FPS, screen, preload, film } = require("./screen.cjs");
 const jobs = {
-  episode: [240, 4.05],
+  episode: [200, 2.72],
   opening: [480, 13.38],
   drum: [60, 0.33],
   guitar: [60, 0.23],
@@ -18,7 +18,6 @@ const jobs = {
   finale: [384, 11.53],
   bonus: [108, 1.52],
   blue: [147, 2.88],
-  countdown: [177, 3.69],
   double: [96, 1.785],
   premium: [276, 7.97],
 };

@@ -12,14 +12,10 @@ from video import FF, FILMS, FLAT, FPS, MASK, SERIES, cue, encode, encoder, ff, 
 
 
 def live(work, out):
-    # The encore starts after the 40-frame transition baked into the game cut.
     inputs = []
     for asset in ("stage-drum", "stage-guitar", "stage-duo", "legend", "episode"):
         inputs += ["-i", PUBLIC / "assets" / f"{asset}.mp4"]
-    concat = (
-        "[4:v]trim=start_frame=40,setpts=PTS-STARTPTS[encore];"
-        "[0:v][1:v][2:v][3:v][encore]concat=n=5:v=1:a=0[v]"
-    )
+    concat = "[0:v][1:v][2:v][3:v][4:v]concat=n=5:v=1:a=0[v]"
     silent = work / "live-silent.mp4"
     ff(*inputs, "-filter_complex", concat, "-map", "[v]", *encode(), silent)
     chapters = [
@@ -27,6 +23,7 @@ def live(work, out):
         cue("ギターソロ", 120),
         cue("二人のセッション", 240),
         cue("ステージの共演", 360, "driveBonus"),
+        # Keep the high-five on the same beat in the bonus music.
         cue("ハイタッチ", 660, "bonus", 40 / FPS),
     ]
     publish(work, out, "live", ["-i", silent], 860, chapters, shape=(960, 540))
