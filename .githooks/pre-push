@@ -13,8 +13,13 @@ while read -r local_ref local_oid remote_ref remote_oid; do
     # 中間コミットにだけ残った音源も公開前に検出する。
     set -- "$local_oid"
     case "$remote_oid" in *[!0]*) set -- "$@" "^$remote_oid" ;; esac
-    changes=$(git log --format= --name-only --no-renames --diff-filter=AMT -m "$@" --)
-    if printf '%s\n' "$changes" | grep -Eiq '^(public/audio/|standalone/)|\.(mp3|wav|ogg|opus|aac|m4a|flac|aiff?|sfx|score|encore)$'; then
+    set -- "$@" -- public/audio/ standalone/ assets/source/ ':(exclude)assets/source/README.md'
+    for ext in mp3 wav ogg opus aac m4a flac aif aiff sfx score encore; do
+        set -- "$@" ":(icase)*.$ext"
+    done
+    # パスは Git 側で判定し、日本語名の引用符に左右されないようにする。
+    changes=$(git log --format=%H -1 --full-history --no-renames --diff-filter=AMT -m "$@")
+    if [ -n "$changes" ]; then
         echo 'melslot: 公開できない音源または配布物が履歴に含まれています' >&2
         exit 1
     fi

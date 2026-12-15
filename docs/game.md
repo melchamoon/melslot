@@ -540,6 +540,7 @@ Node.js のバージョンは [package.json](/package.json) の engines に指�
 アプリ用の環境変数とサーバー側のデータベースは不要です。
 
 無料プランのデプロイ回数の上限に当たらないよう、[配信設定](/vercel.json)の `git.deploymentEnabled` で push ごとの自動デプロイを止めています。
+配信するコミットの CI が成功したことを確認し、[非公開音源の準備](/docs/testing.md#非公開音源の準備) を済ませます。
 デプロイは、Vercel CLI でリンクした作業場所から `vercel deploy --prod` を実行して手動で行います。
 
 単体 HTML にも本番と同じ制限が適用されます。
