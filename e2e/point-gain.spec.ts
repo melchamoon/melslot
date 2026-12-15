@@ -71,9 +71,7 @@ function conflicts(lcd: HTMLElement) {
     "#giftCheck",
     "#bonusOrder",
     "#orderTrails > span",
-    "#bonusResult > b",
     "#bonusResult > strong",
-    "#bonusResult > div",
   ]) {
     for (const el of lcd.querySelectorAll<HTMLElement>(selector)) {
       if (!el.offsetHeight || getComputedStyle(el).visibility === "hidden")
@@ -173,7 +171,7 @@ test("満タンのMAXは第3停止で一度だけ現れ、加算・再読込・�
   await steady();
 });
 
-test("最終ゲームの差分はMAX開封と共存し、上限消費後の保存や再読込で繰り返さない", async ({
+test("最終ゲームの加算でMAX特典は有効になり、終了画面では枚数のみ表示", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -186,15 +184,14 @@ test("最終ゲームの差分はMAX開封と共存し、上限消費後の保�
   );
   expect((await saved(page)).spin?.points?.gain).toBe(10);
   await press(page, order);
-  await expect(page.locator("#pointGain")).toHaveText("+5");
-  await expect(page.locator("#bonusResult")).toBeVisible();
-  await expect(page.locator("#giftNotes > span")).toHaveText("MAX");
+  await expect(page.locator("#pointGain")).toHaveCount(0);
+  await expect(page.locator("#bonusResult")).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
+  await expect(page.locator("#giftCheck")).toBeHidden();
   expect(await saved(page)).toMatchObject({ mode: "extra", points: 0 });
   const lcd = page.locator(".lcd");
-  expect(await lcd.evaluate(conflicts)).toEqual([]);
   await lcd.screenshot({ path: info.outputPath("gain-final.png") });
   await page.reload();
-  await expect(page.locator("#giftCheck")).toBeVisible();
+  await expect(page.locator("#giftCheck")).toBeHidden();
   await expect(page.locator("#pointGain")).toHaveCount(0);
 });
 

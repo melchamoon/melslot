@@ -359,7 +359,7 @@ for (const flag of [
       await expect(page.locator("#points")).toBeHidden();
       await expect(page.locator("#stStory .st-progress")).toHaveCount(0);
     }
-    if (flag === "gift") await expect(page.locator("#giftCheck")).toBeVisible();
+    if (flag === "gift") await expect(page.locator("#giftCheck")).toBeHidden();
     if (flag === "songGuitar") {
       await expect(page.locator("#practicePrevious")).toBeVisible();
       await pinLampEntrance(page);

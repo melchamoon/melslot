@@ -428,14 +428,14 @@ test("BONUSの期待演出からレバーでセッション柄を揃える。演
     await page.click("#lowerPanel");
     await press(page);
     // Forcing a new contest interrupts the current bonus. Only its
-    // result and the teaser may appear before the next accepted lever.
+    // payout result may appear before the next accepted lever.
     const result = page.locator("#bonusResult");
     await expect(result).toBeVisible();
     await expect(result).toHaveAttribute(
       "data-kind",
       reduced ? "opening" : "bonus",
     );
-    await expect(result).toContainText("まだ続く…!?");
+    await expect(result).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
     await expect(page.locator("#suspense")).toBeHidden();
     await expect(page.locator("#awardArt")).toBeHidden();
     await page.click("#lowerPanel");

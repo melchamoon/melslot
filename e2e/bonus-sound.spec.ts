@@ -494,7 +494,7 @@ test("連続当選の保留中は次のATを先読みせず、レバーまでは
 }) => {
   await ending(page, "judge");
   await stops(page);
-  await expect(page.locator("#bonusResult")).toContainText("まだ続く");
+  await expect(page.locator("#bonusResult")).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
   const started = await jingle(page, "result");
   await quiet(page, started);
   expect((await read(page)).prepared).toBe(0);

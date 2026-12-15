@@ -1,6 +1,6 @@
-import { bonusCaption } from "./bonus-caption.ts";
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
+import { asset } from "./files.ts";
 import { medalWings } from "./reward-marquee.ts";
 import { payoutSteps } from "./reward-steps.ts";
 import "./styles/bonus-result.css";
@@ -12,30 +12,28 @@ result.setAttribute("role", "status");
 result.setAttribute("aria-atomic", "true");
 element(".lcd").append(result);
 
-// Shared titles keep the same name on the win and the actual payout.
-const title = document.createElement("b");
 const payout = document.createElement("strong");
-const payoutLabel = document.createElement("span");
 const medals = document.createElement("span");
 medals.dataset.paid = "";
 medals.setAttribute("aria-hidden", "true");
 payout.setAttribute("role", "group");
-payout.append(payoutLabel, medals, "枚");
-const games = document.createElement("span");
-games.dataset.games = "";
-const next = document.createElement("small");
-const footer = document.createElement("div");
-footer.append(games, next);
+payout.append("TOTAL", medals, "枚");
 const lights = document.createElement("i");
 lights.setAttribute("aria-hidden", "true");
 lights.innerHTML = medalWings;
-result.append(lights, title, payout, footer);
+result.append(lights, payout);
 
-function displayPaid(paid: number, label: string) {
+const resultArt = {
+  opening: "opening",
+  double: "double",
+  blue: "sky",
+  legend: null,
+} as const;
+
+function displayPaid(paid: number) {
   const { text, digits, places, strength } = payoutSteps(paid);
   result.dataset.strength = strength;
-  payoutLabel.textContent = label;
-  payout.setAttribute("aria-label", label + " " + text + "枚");
+  payout.setAttribute("aria-label", "TOTAL " + text + "枚");
   medals.style.setProperty("--places", String(places));
   medals.replaceChildren(
     ...digits.map((part, i) => {
@@ -71,20 +69,16 @@ export function showBonusResult(s: GameState, active: boolean) {
   // tab's settlement provides a new state and shows the completed sleeve.
   result.toggleAttribute("data-arrival", moving);
   result.dataset.kind = card.kind;
-  title.textContent = bonusCaption(card.kind, card.clip) + "　RESULT";
-  const opening = card.kind === "opening";
-  displayPaid(card.paid, opening ? "TOTAL" : "払出");
-  games.hidden = opening;
-  games.textContent = "消化 " + card.games.toLocaleString() + " G";
-  const liveNext =
-    s.mode === "rush" &&
-    (s.phase === "intro" || s.phase === "main") &&
-    !s.hold &&
-    !s.judge &&
-    s.lastClip !== "finale";
-  next.textContent = s.verdict
-    ? "まだ続く…!?"
-    : liveNext
-      ? "NEXT ライブRUSH"
-      : "";
+  const art = card.kind === "bonus" ? s.track : resultArt[card.kind];
+  if (art) {
+    const url = new URL(
+      asset("assets/bonus-result-" + art + ".jpg"),
+      result.baseURI,
+    );
+    result.style.setProperty("--result-art", 'url("' + url.href + '")');
+  } else {
+    result.style.removeProperty("--result-art");
+  }
+  result.toggleAttribute("data-art", !!art);
+  displayPaid(card.paid);
 }

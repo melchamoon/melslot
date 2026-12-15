@@ -80,17 +80,6 @@
     animation: point-comet 430ms ease-out both;
   }
 }
-/* Result and confirmation cover the track. Keep all digits and the entire
-   row of presents legible by using only the unoccupied corner. */
-.lcd:has(#bonusResult:not([hidden])) #pointGain {
-  --rise: -1.2cqw;
-  right: 3.3cqw;
-  bottom: 5.5cqw;
-  font-size: 4.12cqw;
-}
-.lcd:has(#bonusResult:not([hidden])):has(#giftCheck:not([hidden])) #pointGain {
-  bottom: 22.1cqw;
-}
 .lcd:has(#awardArt[data-confirmed]:not([hidden], [data-primed])) #pointGain {
   top: 6.5cqw;
   bottom: auto;

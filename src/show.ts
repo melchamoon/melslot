@@ -36,7 +36,6 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
   const active = !s.legend && ["rush", "bonus"].includes(s.mode);
   const collecting =
     s.mode === "bonus" && s.bonusType !== "opening" && !s.legend;
-  // Open earned boxes at payout while the outgoing stage is still held.
   showGifts(settled, !judge && collecting && !settled.scene);
   $("skills").hidden =
     !active || collecting || judge || settled.bonusNotice?.kind === "judge";

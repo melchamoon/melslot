@@ -18,16 +18,6 @@
   transition: none;
 }
 
-/* Do not restart the opening on another tab, on load, or after changing
-   motion settings. The dedicated result format lives in bonus-result.css. */
-.lcd:has(#bonusResult:not([hidden]))
-  :is(#giftCheck, #giftCheck > b, #giftNotes > span) {
-  animation: none;
-}
-.lcd:has(#bonusResult:not([hidden])) #giftNotes > [data-reward] {
-  background: linear-gradient(140deg, #6b4016, #38112b 64%, #8e4c11);
-  color: #fff4ac;
-}
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm]) .lcd:has(#giftTrack:not([hidden])) {
     & #points[data-pulse] > span > i {
@@ -79,19 +69,6 @@
         ease-out both;
     }
   }
-  main:not([data-calm]) .lcd:has(#bonusResult[data-arrival]:not([hidden])) {
-    & #giftNotes > span {
-      transform-origin: 50% 82%;
-      animation: gift-open 285ms calc(295ms + 54ms * var(--i))
-        cubic-bezier(0.2, 0.68, 0.32, 1) both;
-    }
-    & #giftNotes > [data-reward] {
-      animation-name: rare-open;
-    }
-    & #giftLine {
-      animation: gift-underline 450ms 450ms ease-out both;
-    }
-  }
 }
 @keyframes meter-glint {
   from {
@@ -135,28 +112,5 @@
   to {
     opacity: 0;
     scale: 1.65;
-  }
-}
-@keyframes gift-open {
-  from {
-    transform: perspective(25cqw) rotateX(41deg) scale(0.75);
-  }
-  63% {
-    transform: perspective(25cqw) rotateX(-4deg) scale(1.035);
-  }
-}
-@keyframes rare-open {
-  from {
-    transform: perspective(28cqw) rotateY(-50deg) scale(0.8);
-  }
-  58% {
-    transform: scale(1.06);
-    filter: brightness(1.62);
-  }
-}
-@keyframes gift-underline {
-  42% {
-    color: #ffe786;
-    text-shadow: 0 0 1cqw #ffa326;
   }
 }

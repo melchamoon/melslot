@@ -24,46 +24,24 @@ async function finish(page: Page, order: number[]) {
 }
 function fits(lcd: HTMLElement) {
   const box = lcd.getBoundingClientRect();
-  const names = [
-    "#bonusResult > b",
-    "#bonusResult > strong",
-    "#bonusResult > div",
-    "#giftCheck > b",
-    "#giftNotes",
-    "#giftLine",
-  ];
-  const visible = names
-    .map((id) => lcd.querySelector<HTMLElement>(id)!)
-    .filter((el) => el.offsetWidth);
-  const bad: string[] = [];
-  for (const [i, el] of visible.entries()) {
-    const a = el.getBoundingClientRect();
-    if (
-      a.left < box.left ||
-      a.right > box.right ||
-      a.top < box.top ||
-      a.bottom > box.bottom ||
-      el.scrollWidth > el.clientWidth + 1
-    )
-      bad.push(el.textContent || el.id);
-    for (const other of visible.slice(i + 1)) {
-      const b = other.getBoundingClientRect();
-      if (
-        a.left < b.right &&
-        a.right > b.left &&
-        a.top < b.bottom &&
-        a.bottom > b.top
-      )
-        bad.push(el.textContent + " × " + other.textContent);
-    }
-  }
-  for (const note of lcd.querySelectorAll<HTMLElement>("#giftNotes > span")) {
-    if (note.scrollWidth > note.clientWidth + 1)
-      bad.push(note.getAttribute("aria-label") || "gift");
-  }
-  return bad;
+  const payout = lcd.querySelector<HTMLElement>("#bonusResult > strong")!;
+  const a = payout.getBoundingClientRect();
+  return (
+    a.left >= box.left &&
+    a.right <= box.right &&
+    a.top >= box.top &&
+    a.bottom <= box.bottom &&
+    payout.scrollWidth <= payout.clientWidth + 1
+  );
 }
-test("プロローグ終了はTOTALとNEXT。第3停止からメニュー・手動BET・復元を越えて保持", async ({
+function background(page: Page, art: string) {
+  return expect(page.locator("#bonusResult")).toHaveCSS(
+    "background-image",
+    new RegExp("bonus-result-" + art + "\\.jpg"),
+  );
+}
+
+test("プロローグ終了はTOTALのみ。第3停止からメニュー・手動BET・復元を越えて保持", async ({
   page,
 }, testInfo) => {
   const s = initial();
@@ -81,10 +59,8 @@ test("プロローグ終了はTOTALとNEXT。第3停止からメニュー・手�
   await page.reload();
   await finish(page, order.slice(2));
   await expect(result).toBeVisible();
-  await expect(result).toContainText("プロローグBONUS");
-  await expect(result.locator("strong")).toHaveText("TOTAL90枚");
-  await expect(result.locator("[data-games]")).toBeHidden();
-  await expect(result.locator("small")).toHaveText("NEXT ライブRUSH");
+  await expect(result).toHaveText("TOTAL90枚");
+  await background(page, "opening");
   await page.click("#menu");
   await page.keyboard.press("1");
   await page.click("#ok");
@@ -100,8 +76,8 @@ test("プロローグ終了はTOTALとNEXT。第3停止からメニュー・手�
     "aria-label",
     "TOTAL 90枚",
   );
-  await expect(result.locator("[data-games]")).toBeHidden();
-  await expect(result.locator("small")).toHaveText("NEXT ライブRUSH");
+  await expect(result).toHaveText("TOTAL90枚");
+  await background(page, "opening");
   await page.locator(".lcd").screenshot({
     path: testInfo.outputPath("opening-end.png"),
     animations: "disabled",
@@ -111,7 +87,7 @@ test("プロローグ終了はTOTALとNEXT。第3停止からメニュー・手�
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
 
-test("ギフトと終了枚数は320pxでも同時に読める。軽量時の結果に動画や拡大なし", async ({
+test("シングルの終了画面はドラムRUSHの絵とTOTALのみ。軽量時の結果に動画や拡大なし", async ({
   page,
 }, testInfo) => {
   const s = initial();
@@ -122,11 +98,9 @@ test("ギフトと終了枚数は320pxでも同時に読める。軽量時の結
   start(s, "bell", () => 0.5);
   await load(page, s);
   await finish(page, s.spin!.nav!);
-  await expect(page.locator("#bonusResult")).toContainText("BIG BONUS");
-  await expect(page.locator("#bonusResult small")).toHaveText(
-    "NEXT ライブRUSH",
-  );
-  await expect(page.locator("#giftNotes > span")).toHaveCount(3);
+  await expect(page.locator("#bonusResult")).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
+  await background(page, "drum");
+  await expect(page.locator("#giftCheck")).toBeHidden();
   await expect(
     page.locator("#bonusResult :is(video,img), .lcd > video:visible"),
   ).toHaveCount(0);
@@ -140,12 +114,42 @@ test("ギフトと終了枚数は320pxでも同時に読める。軽量時の結
   ]) {
     await page.setViewportSize({ width, height });
     await page.locator(".lcd").screenshot({
-      path: testInfo.outputPath("gifts-" + width + ".png"),
+      path: testInfo.outputPath("single-drum-" + width + ".png"),
       animations: "disabled",
     });
-    expect(await page.locator(".lcd").evaluate(fits)).toEqual([]);
+    expect(await page.locator(".lcd").evaluate(fits)).toBe(true);
   }
 });
+
+for (const [kind, art] of [
+  ["bonus", "guitar"],
+  ["double", "double"],
+] as const) {
+  test(
+    "ギターRUSHの終了画面は対応する一枚絵とTOTALのみ " + kind,
+    async ({ page }) => {
+      const s = initial();
+      enterBonus(s, kind);
+      s.track = "guitar";
+      s.left = 1;
+      settle(s, "bell");
+      expect(s.bonusResult?.kind).toBe(kind);
+      await load(page, s);
+      await expect(page.locator("#bonusResult")).toHaveText("TOTAL15枚");
+      await background(page, art);
+      const loaded = await page.evaluate(
+        async (file) => {
+          const image = new Image();
+          image.src = file;
+          await image.decode();
+          return image.naturalWidth > 0;
+        },
+        "./assets/bonus-result-" + art + ".jpg",
+      );
+      expect(loaded).toBe(true);
+    },
+  );
+}
 
 test("ボーナス中の連続当選は前回の結果だけを表示し、次のレバーで初めて再告知", async ({
   page,
@@ -159,13 +163,11 @@ test("ボーナス中の連続当選は前回の結果だけを表示し、次�
   await finish(page, [0, 1, 2]);
   const result = page.locator("#bonusResult");
   await expect(result).toBeVisible();
-  await expect(result).toContainText("BIG BONUS");
-  await expect(result).not.toContainText("BLUE");
-  await expect(result).toContainText("まだ続く");
+  await expect(result).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
+  await background(page, "drum");
   await expect(
     page.locator("#suspense,#awardArt").filter({ visible: true }),
   ).toHaveCount(0);
-  await expect(result.locator("[data-games]")).toContainText("2 G");
   await page.reload();
   await expect(result).toBeVisible();
   await page.locator(".lcd").screenshot({
@@ -198,7 +200,7 @@ test("ボーナス終了のフィナーレは結果画面の次レバーまで�
   await expect(film).toBeHidden();
   await page.reload();
   await expect(page.locator("#bonusResult")).toBeVisible();
-  await expect(page.locator("#bonusResult small")).toBeHidden();
+  await expect(page.locator("#bonusResult")).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
   await page.click("#lowerPanel");
   await expect(film).toHaveAttribute("src", /finale\.mp4$/);
   await expect(page.locator(".spinning")).toHaveCount(3);
@@ -211,7 +213,7 @@ test("ボーナス終了のフィナーレは結果画面の次レバーまで�
   await expect(page.locator(".spinning")).toHaveCount(2);
 });
 
-test("ギフト10個とMAXを払い出しやタイトルと重ねず、320pxで同時に表示", async ({
+test("SKY BONUSはギフトが満タンでも320pxで青空の絵とTOTALのみ表示", async ({
   page,
 }, testInfo) => {
   const s = initial();
@@ -222,14 +224,16 @@ test("ギフト10個とMAXを払い出しやタイトルと重ねず、320pxで�
   expect(s.bonusResult).toMatchObject({ kind: "blue", clip: "blue" });
   await page.setViewportSize({ width: 320, height: 568 });
   await load(page, s);
-  await expect(page.locator("#bonusResult")).toContainText("SKY BONUS");
-  await expect(page.locator("#giftNotes > span")).toHaveCount(10);
-  await expect(page.locator("#giftNotes > span").last()).toHaveText("MAX");
+  await expect(page.locator("#bonusResult")).toHaveText(
+    "TOTAL" + s.bonusResult.paid + "枚",
+  );
+  await background(page, "sky");
+  await expect(page.locator("#giftCheck")).toBeHidden();
   await page.locator(".lcd").screenshot({
-    path: testInfo.outputPath("ten-gifts.png"),
+    path: testInfo.outputPath("sky-end.png"),
     animations: "disabled",
   });
-  expect(await page.locator(".lcd").evaluate(fits)).toEqual([]);
+  expect(await page.locator(".lcd").evaluate(fits)).toBe(true);
 });
 test("ボーナス終了時の貸出は結果を隠さず、再読込後も同じ集計を表示する", async ({
   page,
@@ -244,14 +248,12 @@ test("ボーナス終了時の貸出は結果を隠さず、再読込後も同�
   await finish(page, s.spin!.nav!.slice().reverse());
   await expect(page.locator("#borrow")).toBeVisible();
   const result = page.locator("#bonusResult");
-  await expect(result.locator("[data-paid]")).toHaveText("15");
-  await expect(result.locator("[data-games]")).toHaveText("消化 2 G");
+  await expect(result).toHaveText("TOTAL15枚");
   await page.click("#borrow");
   await expect(page.locator("#coins")).toHaveText("500");
   await expect(result).toBeVisible();
   await page.reload();
-  await expect(result.locator("[data-paid]")).toHaveText("15");
-  await expect(result.locator("[data-games]")).toHaveText("消化 2 G");
+  await expect(result).toHaveText("TOTAL15枚");
   await page.click("#lowerPanel");
   await expect(result).toBeHidden();
 });

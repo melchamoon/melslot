@@ -97,7 +97,7 @@ function clearGain() {
 export function showPointGain(s: GameState, before: SceneHold, spin: Spin) {
   clearGain();
   const step = rewardStep(s, before, spin);
-  if (!step || document.hidden) return;
+  if (!step || s.bonusResult || document.hidden) return;
   const { value, pulse, lamps, landing, travel } = step;
   const node = document.createElement("output");
   node.id = "pointGain";
@@ -105,10 +105,8 @@ export function showPointGain(s: GameState, before: SceneHold, spin: Spin) {
   node.setAttribute("aria-label", "ライブポイント " + value + "ポイント獲得");
   node.toggleAttribute("data-order", !!spin.nav);
   node.dataset.pulse = pulse;
-  // Only travel to a meter the player can actually see. The result sleeve
-  // and the confirmation illustration each have a dedicated open corner.
+  // Only travel to a meter the player can actually see.
   if (
-    !s.bonusResult &&
     !s.bonusNotice &&
     !s.verdict &&
     !s.resultNotice &&
@@ -143,7 +141,10 @@ export function showGifts(s: GameState, collecting: boolean) {
   presents.hidden = !collecting;
   if (!ribbon.hidden) displayTrack(s);
   const reveal =
-    !s.spin && s.boxes.length > 0 && (s.mode === "rush" || s.mode === "extra");
+    !s.bonusResult &&
+    !s.spin &&
+    s.boxes.length > 0 &&
+    (s.mode === "rush" || s.mode === "extra");
   opened.hidden = !reveal;
   if (!reveal) {
     delete opened.dataset.round;

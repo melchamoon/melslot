@@ -128,7 +128,7 @@ for (const [points, flag, rate, total, level, marks] of [
   );
 }
 
-test("払出額は最初から精算と同じ。桁と確定ギフトが順に着地し、読込では動かさない", async ({
+test("払出額は最初から精算と同じ。桁は順に着地し、読込では動かさない", async ({
   page,
 }) => {
   const s = finalSpin();
@@ -137,24 +137,19 @@ test("払出額は最初から精算と同じ。桁と確定ギフトが順に�
   const result = page.locator("#bonusResult");
   const paid = result.locator("[data-paid]");
   const digits = paid.locator("[data-digit]");
-  const gifts = page.locator("#giftNotes > span");
   await expect(result).toHaveAttribute("data-arrival", "");
   await expect(paid).toHaveText("16");
   await expect(digits).toHaveText(["1", "6"]);
-  await expect(gifts).toHaveCount(3);
+  await expect(page.locator("#giftCheck")).toBeHidden();
   await expect(digits.first()).toHaveCSS("animation-name", "result-digit");
-  await expect(gifts.first()).toHaveCSS("animation-name", "gift-open");
-  for (const items of [digits, gifts]) {
-    const sequence = await items.evaluateAll((nodes) =>
-      nodes.map((n) => parseFloat(getComputedStyle(n).animationDelay)),
-    );
-    expect(sequence.every((n, i) => !i || n > sequence[i - 1])).toBe(true);
-  }
+  const sequence = await digits.evaluateAll((nodes) =>
+    nodes.map((n) => parseFloat(getComputedStyle(n).animationDelay)),
+  );
+  expect(sequence[1]).toBeGreaterThan(sequence[0]);
   await page.reload();
   await expect(result).toBeVisible();
   await expect(paid).toHaveText("16");
   await expect(digits.first()).toHaveCSS("animation-name", "none");
-  await expect(gifts.first()).toHaveCSS("animation-name", "none");
   await expect(page.locator("#pointGain")).toHaveCount(0);
 });
 
@@ -170,13 +165,7 @@ for (const mode of ["major", "off", "reduce"] as const) {
       "animation-name",
       "none",
     );
-    await expect(page.locator("#giftNotes > span").first()).toHaveCSS(
-      "animation-name",
-      "none",
-    );
-    await expect(page.locator("#pointGain")).toHaveCSS(
-      "animation-name",
-      "none",
-    );
+    await expect(page.locator("#giftCheck")).toBeHidden();
+    await expect(page.locator("#pointGain")).toHaveCount(0);
   });
 }
