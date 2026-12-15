@@ -69,11 +69,15 @@ test("G数は濃紺のまま、セッションの最終Gだけ文字と下線を
     if (mode === "high") s.left = 1;
     start(s, "miss", () => 0.99);
     await load(page, s);
-    await expect(count).toBeVisible();
     await expect(page.locator("#phrase")).toHaveCount(0);
-    if (mode !== "high") {
-      if (mode === "legend") await expect(page.locator("#drive")).toBeVisible();
-      else await expect(count).toHaveText("残り 9 G");
+    if (mode === "legend") {
+      await expect(count).toBeHidden();
+      await expect(page.locator("#drive")).toBeVisible();
+      continue;
+    }
+    await expect(count).toBeVisible();
+    if (mode === "extra") {
+      await expect(count).toHaveText("残り 9 G");
       expect(await tone()).toEqual(standard);
       continue;
     }

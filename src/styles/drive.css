@@ -19,6 +19,9 @@ main.legend .frame {
     #ffe9b4
   );
 }
+main.legend[data-mode="legend"] #count {
+  display: none;
+}
 /* Reserve the right third of the header on payout. A four-digit
    remaining target must not compete with the centered lamp strip. */
 main.legend[data-mode="bonus"] #count {

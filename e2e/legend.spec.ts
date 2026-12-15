@@ -58,16 +58,16 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await forceNext(page, "strong");
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
-  await expect(page.locator("#count")).toHaveText("残り 7 G");
+  await expect(page.locator("#count")).toBeHidden();
   await expect(page.locator("#drive")).toBeVisible();
   await stopAll(page, false);
-  await expect(page.locator("#count")).toHaveText("残り 7 G");
+  await expect(page.locator("#count")).toBeHidden();
   await expect(card).toBeHidden();
   await expect(page.locator("#segments i.clear")).toHaveCount(0);
   await expect(page.locator("#event")).toHaveText(/延長！\s*＋[0-9]+枚！/);
   await spin(page, "strong");
   await expect(page.locator("#awardArt")).toBeHidden();
-  await expect(page.locator("#count")).toHaveText("残り 7 G");
+  await expect(page.locator("#count")).toBeHidden();
   await expect(page.locator("#event")).toHaveText(/延長！\s*＋[0-9]+枚！/);
   await expect(page.locator("#event")).not.toContainText(/[0-9]+\s*G/);
   await expect(
@@ -83,6 +83,7 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await shot(page, info, "dualnav");
   await page.reload();
   await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(page.locator("#count")).toBeHidden();
   await expect(order).toHaveAccessibleName(remaining!);
   await stopNext(page, 2, true);
   await stopNext(page, 3, true);
@@ -113,9 +114,12 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await shot(page, info, "dualend");
   await page.reload();
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
+  await expect(page.locator("#count")).toBeHidden();
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
+  await expect(page.locator("#count")).toBeVisible();
+  await expect(page.locator("#count")).toHaveText(`残り ${saved.left} 枚`);
   await stopAll(page, true);
   expect((await state()).left).toBe(saved.left - 15);
   expect(errors).toEqual([]);

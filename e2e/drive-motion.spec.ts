@@ -68,7 +68,10 @@ async function fits(page: Page) {
     }
     if (box("#stage").getBoundingClientRect().right > head.left + 1)
       out.push("stage");
-    if (box("#count").getBoundingClientRect().left < head.right - 1)
+    if (
+      remaining.getClientRects().length &&
+      remaining.getBoundingClientRect().left < head.right - 1
+    )
       out.push("count");
     for (const item of lcd.querySelectorAll(
       ".drive-tag,.drive-figure,.drive-closing,.drive-unit,.drive-plus",
