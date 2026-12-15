@@ -360,9 +360,9 @@ for (const flag of ["strong", "replay"] as const) {
         await expect(card.locator("b")).toHaveText(
           won ? "チャレンジ成功" : "チャレンジ失敗",
         );
-        await expect(card.locator("small")).toHaveText(
-          won ? "ボーナス確定！" : "RUSH継続",
-        );
+        if (won)
+          await expect(card.locator("small")).toHaveText("ボーナス確定！");
+        else await expect(card.locator("small")).toHaveCount(0);
         await expect(
           page.locator("#judgeView,#awardArt").filter({ visible: true }),
         ).toHaveCount(0);

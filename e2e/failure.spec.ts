@@ -67,7 +67,6 @@ for (const [flag, kind, title, settings] of cases) {
       if (kind === "hold") {
         await expect(layer.locator("span")).toHaveText("消えたカウント");
         await expect(layer.locator("strong")).toHaveText("拍を見失った…");
-        // The lost story's last game decides what follows at its third stop.
         await expect(layer.locator("small")).toHaveCount(0);
       } else {
         await expect(layer.locator("strong")).toHaveCount(0);
@@ -92,7 +91,7 @@ for (const [flag, kind, title, settings] of cases) {
         animations: "disabled",
         path: "test-results/" + info.project.name + "/failure-" + flag + ".png",
       });
-      let copy = (await layer.textContent())!;
+      const copy = (await layer.textContent())!;
       await page.click(".reel:nth-child(2)");
       await expect(layer).toHaveText(copy);
       await expect(page.locator(".spinning")).toHaveCount(2);
@@ -101,7 +100,6 @@ for (const [flag, kind, title, settings] of cases) {
       await expect(page.locator(".spinning")).toHaveCount(2);
       for (const key of "13") {
         await page.keyboard.press(key);
-        if (kind === "hold" && key === "3") copy += "RUSH継続";
         await expect(layer).toHaveText(copy);
         await expect(page.locator("#suspense")).toBeHidden();
         await expect(

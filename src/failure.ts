@@ -18,7 +18,7 @@ let visible: { verdict: Verdict; layer: HTMLElement; key: string } | undefined;
 // Hold a single card (including its own script) through all three stops.
 // A refresh with a partly played game restores the same settled loss.
 // The story's last game runs behind its failure card. Its third stop
-// decides the tail line, or turns the whole card into the success.
+// can add the RUSH result or turn the whole card into the success.
 export function showFailure(s: GameState, fresh = false, held = false) {
   // A lever freeze keeps the result hidden until the reels are released.
   const verdict = held ? null : playingResult(s);
@@ -28,8 +28,7 @@ export function showFailure(s: GameState, fresh = false, held = false) {
     !!verdict &&
     (verdict.kind === "extra" || verdict.kind === "hold") &&
     run?.end === s.games - Number(!s.spin);
-  const pending = !!s.rematch && !!s.spin;
-  const key = flip ? "flip" : pending ? "pending" : afterLive ? "end" : "next";
+  const key = flip ? "flip" : afterLive ? "end" : "next";
   if (visible && visible.verdict === verdict && visible.key === key) return;
   // Only the overturn replays the entrance on the same card.
   const turned = !!visible && visible.verdict === verdict;
@@ -48,11 +47,7 @@ export function showFailure(s: GameState, fresh = false, held = false) {
   const [label, title, line] = captions[verdict.kind];
   const story = verdict.story && stories[verdict.story];
   if (verdict.story) layer.dataset.story = verdict.story;
-  const next = verdict.continued
-    ? "練習継続！"
-    : verdict.kind === "hold" && !afterLive && !pending
-      ? "RUSH継続"
-      : "";
+  const next = verdict.continued ? "練習継続！" : "";
   const detail = verdict.continued
     ? ""
     : afterLive
