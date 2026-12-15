@@ -200,11 +200,10 @@ for (const [part, points] of [
     await openSaved(page, s);
     await expect(lcd.locator(".mini")).toHaveCount(0);
     expect(await lcd.innerText()).not.toContain("27連");
-    // The prologue awards no points, so neither the meter nor gifts appear.
     if (part === "at") {
       await expect(meter).toBeHidden();
       await expect(lcd.locator("#gifts")).toBeHidden();
-      await expect(lcd.locator("#skills")).toBeVisible();
+      await expect(lcd.locator("#skills")).toBeHidden();
       return;
     }
     const value = Math.min(1000, points);

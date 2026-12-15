@@ -41,7 +41,10 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
     !judge && collecting && (!settled.scene || !!finalGifts(settled)),
   );
   $("skills").hidden =
-    !active || collecting || judge || settled.bonusNotice?.kind === "judge";
+    !active ||
+    s.mode === "bonus" ||
+    judge ||
+    settled.bonusNotice?.kind === "judge";
   // The prologue awards no points, so it shows neither the meter nor gifts.
   const prologue = s.mode === "bonus" && s.bonusType === "opening";
   meter.hidden = !active || prologue || !!playingResult(settled);

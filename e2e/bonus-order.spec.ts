@@ -159,6 +159,7 @@ for (const [index, [flag, keys, width, height]] of variants.entries()) {
     const notice = page.locator("#awardArt[data-confirmed]");
     if (s.bonusNotice) await expect(notice).toBeVisible();
     else await expect(notice).toBeHidden();
+    if (flag === "at") await expect(page.locator("#skills")).toBeHidden();
     await checkOrder(page, order);
     await expect(page.locator("#bonusOrder > .next svg")).toHaveCSS(
       "animation-name",
@@ -176,6 +177,7 @@ for (const [index, [flag, keys, width, height]] of variants.entries()) {
       if (stopped.length < 3) await checkOrder(page, order, stopped);
     }
     await expect(page.locator("#bonusOrder")).toBeHidden();
+    if (flag === "at") await expect(page.locator("#skills")).toBeHidden();
     await expect(page.locator("#pay")).toHaveText("15");
   });
 }
@@ -259,61 +261,56 @@ test("通常と初回STのベルはナビを表示しない", async ({ page }) =
   }
 });
 
-for (const [flag, selector] of [
-  ["blue", "#giftTrack"],
-  ["at", "#skills"],
-] as const) {
-  test(`${selector}の位置は掛け合い・押し順・再び掛け合いの間で変わらない`, async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.setViewportSize({ width: 320, height: 568 });
-    const s = initial();
-    enter(s, flag);
-    play(s, "common");
-    // Let acceleration expire on the bell. The presents must not shift
-    // even when the remaining-game counter disappears from the caption.
-    if (flag === "blue") s.accelLeft = 2;
-    expect(start(s, "cherry", () => 0.69)).toBe(true);
-    await resume(page, s);
-    const hud = page.locator(selector);
-    const row = flag === "blue" ? page.locator("#gifts") : hud;
-    await expect(hud).toBeVisible();
-    const buttons = page.locator(".stops button");
-    const stopBounds = () =>
-      buttons.evaluateAll((nodes) =>
-        nodes.map((button) => button.getBoundingClientRect().toJSON()),
-      );
-    const original = await stopBounds();
-    const frame = await hud.boundingBox();
-    const first = await row.boundingBox();
-    if (!frame || !first) throw Error("Missing bonus indicators");
-    const ensureClear = async (dialogue: boolean) => {
-      expect(await stopBounds()).toEqual(original);
-      expect(await hud.boundingBox()).toEqual(frame);
-      expect(await row.boundingBox()).toEqual(first);
-      const targets = dialogue
-        ? [".lyric", ".lyric [data-speaker]"]
-        : ["#bonusOrder"];
-      for (const target of targets) {
-        const el = page.locator(target);
-        await expect(el).toBeVisible();
-        const bounds = await el.boundingBox();
-        if (!bounds) throw Error("Missing " + target);
-        expect(bounds.y + bounds.height).toBeLessThanOrEqual(frame.y);
-      }
-    };
-    await ensureClear(true);
-    for (const role of ["bell", "melon"]) {
-      for (let n = 0; n < 3; n++) await page.click("#lowerPanel");
-      expect(await row.boundingBox()).toEqual(first);
-      await forceNext(page, role);
-      await page.click("#lowerPanel");
-      await ensureClear(role !== "bell");
+test("ギフトの位置は掛け合い・押し順・再び掛け合いの間で変わらない", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 568 });
+  const s = initial();
+  enter(s, "blue");
+  play(s, "common");
+  // Let acceleration expire on the bell. The presents must not shift
+  // even when the remaining-game counter disappears from the caption.
+  s.accelLeft = 2;
+  expect(start(s, "cherry", () => 0.69)).toBe(true);
+  await resume(page, s);
+  const hud = page.locator("#giftTrack");
+  const row = page.locator("#gifts");
+  await expect(hud).toBeVisible();
+  const buttons = page.locator(".stops button");
+  const stopBounds = () =>
+    buttons.evaluateAll((nodes) =>
+      nodes.map((button) => button.getBoundingClientRect().toJSON()),
+    );
+  const original = await stopBounds();
+  const frame = await hud.boundingBox();
+  const first = await row.boundingBox();
+  if (!frame || !first) throw Error("Missing bonus indicators");
+  const ensureClear = async (dialogue: boolean) => {
+    expect(await stopBounds()).toEqual(original);
+    expect(await hud.boundingBox()).toEqual(frame);
+    expect(await row.boundingBox()).toEqual(first);
+    const targets = dialogue
+      ? [".lyric", ".lyric [data-speaker]"]
+      : ["#bonusOrder"];
+    for (const target of targets) {
+      const el = page.locator(target);
+      await expect(el).toBeVisible();
+      const bounds = await el.boundingBox();
+      if (!bounds) throw Error("Missing " + target);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(frame.y);
     }
-    if (flag === "blue") await expect(page.locator("#accel")).toBeEmpty();
-  });
-}
+  };
+  await ensureClear(true);
+  for (const role of ["bell", "melon"]) {
+    for (let n = 0; n < 3; n++) await page.click("#lowerPanel");
+    expect(await row.boundingBox()).toEqual(first);
+    await forceNext(page, role);
+    await page.click("#lowerPanel");
+    await ensureClear(role !== "bell");
+  }
+  await expect(page.locator("#accel")).toBeEmpty();
+});
 
 test("押し順の光は次の一枚に渡り、軽減設定では静止した印だけを残す", async ({
   page,
