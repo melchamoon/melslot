@@ -5,23 +5,12 @@ import { barLabel, symbolSource, symbolNames } from "./symbols.ts";
 import { strips, position } from "./engine/reels.ts";
 export function quickMenu() {
   return (
-    '<nav class="library jumps" aria-label="設定メニュー">' +
-    '<button data-jump="howto">遊び方</button><button data-jump="controlTitle">操作</button>' +
-    '<button data-jump="volumeTitle">音量</button><button id="stripGuide">配列</button>' +
+    '<nav class="library" aria-label="設定メニュー">' +
+    '<button id="stripGuide">配列</button>' +
     '<button id="payoutTable">配当表</button></nav>'
   );
 }
 export function bindMenu(s: GameState, dialog: Dialog, back: Action) {
-  for (const jump of document.querySelectorAll<HTMLElement>("[data-jump]")) {
-    jump.onclick = () => {
-      const id = jump.dataset.jump;
-      if (!id) return;
-      const el = $(id);
-      if (el instanceof HTMLDetailsElement) el.open = true;
-      el.scrollIntoView({ block: "start" });
-      (el.querySelector("summary") || el).focus({ preventScroll: true });
-    };
-  }
   $("stripGuide").onclick = () => showStrips(s, dialog, back);
 }
 function showStrips(s: GameState, dialog: Dialog, back: Action) {
@@ -65,5 +54,8 @@ function showStrips(s: GameState, dialog: Dialog, back: Action) {
       '<p class="hint">目押し中も回転速度は変わりません。BARは左中段、スイカは左上・中段・右下を狙います。逆回転中のセッション柄と7は自動で揃います。</p>' +
       '<button id="backToMenu">設定へ戻る</button>',
   );
-  $("backToMenu").onclick = back;
+  $("backToMenu").onclick = () => {
+    back();
+    $("stripGuide").focus({ preventScroll: true });
+  };
 }

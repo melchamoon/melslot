@@ -27,6 +27,8 @@ for (const [width, height] of [
       const panel = page.locator("dialog#panel");
       await expect(panel).toBeVisible();
       if (id === "menu") {
+        expect(await panel.boundingBox()).toEqual(rect);
+        expect(await panel.evaluate((el) => el.matches(":modal"))).toBe(false);
         const guide = panel.locator("details#howto");
         const summary = guide.locator(":scope > summary");
         await expect(summary).toHaveText("遊び方");
@@ -36,6 +38,7 @@ for (const [width, height] of [
         await expect(
           guide.getByRole("heading", { name: "LIVE JUDGE", exact: true }),
         ).toBeVisible();
+        expect(await panel.boundingBox()).toEqual(rect);
       }
       expect(
         await panel.evaluate((el) => el.scrollWidth - el.clientWidth),
@@ -74,21 +77,13 @@ async function checkSafeMenus(page: Page) {
       insets: { top, right, bottom, left },
     });
     await page.click("#menu");
+    const cabinetBounds = await page.locator("main").boundingBox();
+    if (!cabinetBounds) throw Error("missing cabinet");
     for (const payout of [false, true]) {
       if (payout) await page.click("#payoutTable");
       const box = await panel.boundingBox();
       if (!box) throw Error("missing menu");
-      expect(
-        Math.abs(box.x * 2 + box.width - (width + left - right)),
-      ).toBeLessThan(1);
-      expect(
-        Math.abs(box.y * 2 + box.height - (height + top - bottom)),
-      ).toBeLessThan(1);
-      expect(box.height).toBeLessThanOrEqual(
-        Math.min(0.9 * height, height - top - bottom) + 0.1,
-      );
-      if (payout && !top && !bottom)
-        expect(box.height).toBeCloseTo(height * 0.9, 1);
+      expect(box).toEqual(cabinetBounds);
       for (const el of [panel, close, panel.locator("#content > h2")]) {
         const rect = await el.boundingBox();
         if (!rect) throw Error("missing dialog control");
@@ -101,6 +96,11 @@ async function checkSafeMenus(page: Page) {
       await expect(close).toHaveCSS("width", "44px");
     }
     const last = panel.locator(".payout").last();
+    expect(
+      await panel
+        .locator("#payoutBook")
+        .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
     await last.click();
     await expect(last).toHaveAttribute("aria-pressed", "true");
     await expect(last).toBeInViewport({ ratio: 1 });
@@ -129,3 +129,32 @@ async function checkSafeMenus(page: Page) {
   }
   await session.detach();
 }
+
+test.describe("タッチ端末の設定画面", () => {
+  test.use({ hasTouch: true });
+  test("縦画面と横画面の全体を使い、配列・配当表に切り替えても同じ大きさを保つ", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    for (const [width, height] of [
+      [393, 852],
+      [852, 393],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.tap("#menu");
+      const panel = page.locator("#panel");
+      const box = { x: 0, y: 0, width, height };
+      expect(await panel.boundingBox()).toEqual(box);
+      for (const id of ["stripGuide", "payoutTable"]) {
+        await page.tap("#" + id);
+        expect(await panel.boundingBox()).toEqual(box);
+        await page.tap("#backToMenu");
+        expect(await panel.boundingBox()).toEqual(box);
+      }
+      await panel.getByRole("heading", { name: "遊び方・設定" }).tap();
+      await page.keyboard.press("Escape");
+      await expect(panel).toBeHidden();
+      await expect(page.locator("#menu")).toBeFocused();
+    }
+  });
+});

@@ -490,18 +490,31 @@ function halt(i: number) {
   change?.();
   if (broke(s)) credit();
 }
-function dialog(title: string, html: string) {
+const panel = $("panel");
+function dialog(title: string, html: string, page = false) {
   if (reveal.active) return;
   clearChallengeIntro();
   debug?.stop();
   clearLightGuide();
   endMovie();
-  $("content").innerHTML = "<h2>" + title + "</h2>" + html;
-  $("panel").showModal();
-  $("panel").scrollTop = 0;
+  if (panel.open && panel.hasAttribute("data-page") !== page) panel.close();
+  panel.toggleAttribute("data-page", page);
+  $("content").innerHTML = '<h2 id="panelTitle">' + title + "</h2>" + html;
+  if (page) {
+    panel.show();
+    panel.querySelector<HTMLButtonElement>(".close-button")?.focus();
+  } else panel.showModal();
+  panel.scrollTop = 0;
   update();
 }
-$("panel").onclose = () => {
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !panel.matches("[open][data-page]")) return;
+  event.preventDefault();
+  panel.close();
+});
+panel.onclose = () => {
+  if (panel.open) return;
+  if (panel.hasAttribute("data-page")) $("menu").focus();
   endMovie();
   syncSound(sound, s);
   update();
@@ -541,7 +554,8 @@ function data() {
   );
 }
 $("data").onclick = data;
-$("menu").onclick = () => settings(s, dialog, save, sound);
+$("menu").onclick = () =>
+  settings(s, (title, html) => dialog(title, html, true), save, sound);
 for (const id of ["lever", "lowerPanel"] as const)
   bindCabinetControl($(id), play);
 $("sound").onclick = () => {

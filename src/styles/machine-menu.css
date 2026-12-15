@@ -14,21 +14,44 @@ dialog #content .library button {
   border-radius: 9px;
 }
 
-/* Keep the settings title and the separate dialog form together. Anchor
-   jumps and keyboard focus land below the opaque strip. */
-#panel:has(#credits) {
+body:has(#panel[open][data-page]) main {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+#panel[data-page] {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  height: auto;
+  margin: 0;
+  border: 0;
+  border-radius: inherit;
+  overflow-y: auto;
+}
+@media (pointer: coarse) {
+  #panel[data-page] {
+    position: fixed;
+    inset: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+}
+
+#panel[data-page]:not(:has(#payoutBook)) {
   --menu-header: 62px;
   --menu-gutter: 21px;
   padding: 0 var(--menu-gutter) var(--menu-gutter);
   scroll-padding-block-start: var(--menu-header);
 }
-#panel:has(#credits) > form {
+#panel[data-page]:not(:has(#payoutBook)) > form {
   z-index: 2;
 }
-#panel:has(#credits) .close-button {
+#panel[data-page]:not(:has(#payoutBook)) .close-button {
   top: calc((var(--menu-header) - 44px) / 2);
 }
-#panel:has(#credits) #content > h2 {
+#panel[data-page]:not(:has(#payoutBook)) #content > h2 {
   position: sticky;
   z-index: 1;
   top: 0;
@@ -39,14 +62,6 @@ dialog #content .library button {
   padding: 0 62px 0 var(--menu-gutter);
   background: #30264d;
   border-bottom: 1px solid #615579;
-}
-dialog #content .jumps button {
-  font-size: clamp(12px, 3.45vw, 14px);
-  padding-inline: 3px;
-  white-space: nowrap;
-}
-dialog #content :is(#howto, #controlTitle, #volumeTitle) {
-  scroll-margin-top: 8px;
 }
 .strip-layout {
   margin: 0 auto;
@@ -76,6 +91,7 @@ dialog #content :is(#howto, #controlTitle, #volumeTitle) {
   object-fit: contain;
   height: 31px;
   width: 54px;
+  max-width: 100%;
 }
 .strip-layout .centerCell {
   background: #fff0ab;

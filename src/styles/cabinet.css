@@ -68,6 +68,9 @@ body {
     radial-gradient(ellipse at 40% 5%, #232b3c, transparent 64%),
     radial-gradient(ellipse at 60% 94%, #1d202d, transparent 52%), #090c13;
 }
+#cabinet {
+  position: relative;
+}
 main {
   /* Share the cabinet proportions with the stop numbers inside the LCD.
      The frame uses the same spacing for its outer trim and reel gaps. */

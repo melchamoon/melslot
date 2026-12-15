@@ -10,7 +10,7 @@ export function drawer(leaveFilms: () => void) {
   const shade = document.createElement("div");
   shade.id = "debugShade";
   shade.hidden = true;
-  main.after(shade, panel);
+  $("cabinet").after(shade, panel);
   $("data").insertAdjacentHTML("afterend", toggle);
   $("stamp").insertAdjacentHTML("afterend", '<div id="queued"></div>');
   const opener = $("debugToggle");

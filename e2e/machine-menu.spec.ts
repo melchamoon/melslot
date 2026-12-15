@@ -1,7 +1,7 @@
 import { acceptAward } from "./award-controls.ts";
 import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
-test("設定内でジャンプ・各20コマの配列を表示し、動画ボタンから1回だけ予約", async ({
+test("設定内で各20コマの配列を表示し、動画ボタンから1回だけ予約", async ({
   page,
 }, info) => {
   const now = Date.now();
@@ -11,10 +11,16 @@ test("設定内でジャンプ・各20コマの配列を表示し、動画ボタ
   await forceNext(page, "melon");
   await page.click("#menu");
   const panel = page.locator("#panel");
+  await expect(panel.getByRole("navigation").getByRole("button")).toHaveText([
+    "配列",
+    "配当表",
+  ]);
+  const bounds = await panel.boundingBox();
   await page.screenshot({
     path: "test-results/" + info.project.name + "/machine.png",
   });
   await page.click("#stripGuide");
+  expect(await panel.boundingBox()).toEqual(bounds);
   await expect(page.locator(".strip-layout img")).toHaveCount(60);
   const emblems = page.locator('.strip-layout img[alt^="セッション柄"]');
   await expect(emblems).toHaveCount(7);
@@ -26,7 +32,7 @@ test("設定内でジャンプ・各20コマの配列を表示し、動画ボタ
   });
   await page.click("#backToMenu");
   await expect(page.locator("#force")).toHaveValue("melon");
-  await page.click('[data-jump="howto"]');
+  await page.click("#howto > summary");
   await expect(page.locator("#howto")).toHaveAttribute("open", "");
   const flow = panel
     .locator("details")
@@ -37,7 +43,7 @@ test("設定内でジャンプ・各20コマの配列を表示し、動画ボタ
     "なし→通常→赤",
   );
   await flow.locator("summary").click();
-  await page.click('[data-jump="volumeTitle"]');
+  await page.locator("#music").scrollIntoViewIfNeeded();
   await expect(page.locator("#music")).toBeInViewport();
   await page.click("#ok");
   await openDebug(page, "draw");

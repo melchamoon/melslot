@@ -16,137 +16,141 @@
     <link rel="stylesheet" href="./src/styles/style.css" />
   </head>
   <body>
-    <main>
-      <header>
-        <button id="data" aria-label="遊技データ">
-          <svg viewBox="0 0 24 24"><path d="M4 20v-6m7 6V5m7 15V9" /></svg>
-        </button>
-        <div class="stat"><small>総回転</small><b id="games"></b></div>
-        <div class="stat"><small>RUSH</small><b id="at"></b></div>
-        <div class="stat"><small>大当たり</small><b id="hits"></b></div>
-        <button id="sound" aria-label="サウンド">
-          <svg viewBox="0 0 24 24">
-            <path d="M3 9h4l5-5v16l-5-5H3Z" />
-            <path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
-            <path class="cross" d="m16 10 5 5m0-5-5 5" />
-          </svg>
-        </button>
-        <button id="menu" aria-label="遊び方・設定" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
-        </button>
-      </header>
-      <div class="crown" aria-hidden="true"><i></i><span></span></div>
-      <div class="cabinet-glass" aria-hidden="true"><i></i><i></i></div>
-      <section class="lcd">
-        <div class="focus-lines" aria-hidden="true"></div>
-        <div id="skills" hidden>
-          <span data-part="0" aria-label="リプレイ">再</span>
-          <span data-part="1" aria-label="チェリー">桜</span>
-          <span data-part="2" aria-label="スイカ">瓜</span>
-          <span data-part="3" aria-label="チャンス目">紫</span>
-          <span data-part="4" aria-label="ダブル以上">W</span>
-        </div>
-        <div id="giftTrack" hidden>
-          <b id="accel"></b>
-        </div>
-        <div
-          id="points"
-          role="meter"
-          aria-label="ライブポイント"
-          aria-valuemin="0"
-          aria-valuemax="1000"
-          aria-valuenow="0"
-          hidden
-        >
-          <span aria-hidden="true"><i></i></span>
-          <div id="gifts"></div>
-          <b aria-hidden="true">0/1000 pt</b>
-        </div>
-        <div id="drive" hidden>
-          <div id="segments"></div>
-          <b id="driveTotal"></b>
-        </div>
-        <div id="stamp"></div>
-        <div id="practiceBoard" hidden>
+    <div id="cabinet">
+      <main>
+        <header>
+          <button id="data" aria-label="遊技データ">
+            <svg viewBox="0 0 24 24"><path d="M4 20v-6m7 6V5m7 15V9" /></svg>
+          </button>
+          <div class="stat"><small>総回転</small><b id="games"></b></div>
+          <div class="stat"><small>RUSH</small><b id="at"></b></div>
+          <div class="stat"><small>大当たり</small><b id="hits"></b></div>
+          <button id="sound" aria-label="サウンド">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9h4l5-5v16l-5-5H3Z" />
+              <path class="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+              <path class="cross" d="m16 10 5 5m0-5-5 5" />
+            </svg>
+          </button>
+          <button id="menu" aria-label="遊び方・設定" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+          </button>
+        </header>
+        <div class="crown" aria-hidden="true"><i></i><span></span></div>
+        <div class="cabinet-glass" aria-hidden="true"><i></i><i></i></div>
+        <section class="lcd">
+          <div class="focus-lines" aria-hidden="true"></div>
+          <div id="skills" hidden>
+            <span data-part="0" aria-label="リプレイ">再</span>
+            <span data-part="1" aria-label="チェリー">桜</span>
+            <span data-part="2" aria-label="スイカ">瓜</span>
+            <span data-part="3" aria-label="チャンス目">紫</span>
+            <span data-part="4" aria-label="ダブル以上">W</span>
+          </div>
+          <div id="giftTrack" hidden>
+            <b id="accel"></b>
+          </div>
           <div
-            id="practicePrevious"
-            role="list"
-            aria-label="練習 前半"
+            id="points"
+            role="meter"
+            aria-label="ライブポイント"
+            aria-valuemin="0"
+            aria-valuemax="1000"
+            aria-valuenow="0"
             hidden
-          ></div>
-          <div id="practiceRail" role="list" aria-label="練習 前半"></div>
-        </div>
-        <div id="practiceResult" aria-live="polite" hidden>
-          <span></span><b></b>
-        </div>
-        <div id="songSteps" hidden><span></span><span></span><span></span></div>
-        <div class="lyric" role="status"></div>
-        <video muted playsinline hidden aria-label="ライブ演出"></video>
-        <div id="backdrop" aria-hidden="true"></div>
-        <div id="greenRoom" aria-hidden="true" hidden><i></i><b></b></div>
-        <div id="recap" role="status" aria-atomic="true" hidden>
-          <div id="tourName" hidden>SESSION RESULT</div>
-          <span id="tourTotal" aria-hidden="true" hidden>TOTAL</span>
-          <b id="tourValue"></b>
-          <div id="tourLine" hidden>最後の一音、ずれちゃったね。</div>
-        </div>
-        <div id="stage"></div>
-        <div id="count"></div>
-        <div id="event" aria-live="polite"></div>
-        <div id="suspense" role="status" aria-atomic="true" hidden>
-          <b></b>
-        </div>
-        <div id="filmLine"></div>
-        <div id="bonusOrder" role="img" hidden>
-          <span hidden></span><span hidden></span><span hidden></span>
-        </div>
-      </section>
-      <div class="bay">
-        <section class="frame">
-          <div id="reels"></div>
-          <div class="reel-warmup" role="status">
-            <i></i><i></i><i></i><span>準備中</span>
+          >
+            <span aria-hidden="true"><i></i></span>
+            <div id="gifts"></div>
+            <b aria-hidden="true">0/1000 pt</b>
+          </div>
+          <div id="drive" hidden>
+            <div id="segments"></div>
+            <b id="driveTotal"></b>
+          </div>
+          <div id="stamp"></div>
+          <div id="practiceBoard" hidden>
+            <div
+              id="practicePrevious"
+              role="list"
+              aria-label="練習 前半"
+              hidden
+            ></div>
+            <div id="practiceRail" role="list" aria-label="練習 前半"></div>
+          </div>
+          <div id="practiceResult" aria-live="polite" hidden>
+            <span></span><b></b>
+          </div>
+          <div id="songSteps" hidden>
+            <span></span><span></span><span></span>
+          </div>
+          <div class="lyric" role="status"></div>
+          <video muted playsinline hidden aria-label="ライブ演出"></video>
+          <div id="backdrop" aria-hidden="true"></div>
+          <div id="greenRoom" aria-hidden="true" hidden><i></i><b></b></div>
+          <div id="recap" role="status" aria-atomic="true" hidden>
+            <div id="tourName" hidden>SESSION RESULT</div>
+            <span id="tourTotal" aria-hidden="true" hidden>TOTAL</span>
+            <b id="tourValue"></b>
+            <div id="tourLine" hidden>最後の一音、ずれちゃったね。</div>
+          </div>
+          <div id="stage"></div>
+          <div id="count"></div>
+          <div id="event" aria-live="polite"></div>
+          <div id="suspense" role="status" aria-atomic="true" hidden>
+            <b></b>
+          </div>
+          <div id="filmLine"></div>
+          <div id="bonusOrder" role="img" hidden>
+            <span hidden></span><span hidden></span><span hidden></span>
           </div>
         </section>
-        <div class="diamonds" aria-hidden="true"><i></i><i></i><i></i></div>
-      </div>
-      <section class="meter">
-        <div>
-          <i class="coin">M</i><span>所持メダル</span><b id="coins"></b>
+        <div class="bay">
+          <section class="frame">
+            <div id="reels"></div>
+            <div class="reel-warmup" role="status">
+              <i></i><i></i><i></i><span>準備中</span>
+            </div>
+          </section>
+          <div class="diamonds" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
-        <div><span>払い出し</span><b id="pay"></b></div>
-      </section>
-      <section class="console">
-        <button id="lever" aria-label="レバー"></button>
-        <div class="stops">
-          <button aria-label="左リール停止" aria-keyshortcuts="1"></button
-          ><button aria-label="中リール停止" aria-keyshortcuts="2"></button
-          ><button aria-label="右リール停止" aria-keyshortcuts="3"></button>
+        <section class="meter">
+          <div>
+            <i class="coin">M</i><span>所持メダル</span><b id="coins"></b>
+          </div>
+          <div><span>払い出し</span><b id="pay"></b></div>
+        </section>
+        <section class="console">
+          <button id="lever" aria-label="レバー"></button>
+          <div class="stops">
+            <button aria-label="左リール停止" aria-keyshortcuts="1"></button
+            ><button aria-label="中リール停止" aria-keyshortcuts="2"></button
+            ><button aria-label="右リール停止" aria-keyshortcuts="3"></button>
+          </div>
+          <div class="vents" aria-hidden="true"></div>
+        </section>
+        <div class="faceplate">
+          <h1 class="machine-logo">
+            <b>スマスロめるちゃも</b> <small>金ネームへの道</small>
+          </h1>
+          <button
+            id="lowerPanel"
+            aria-label="下部パネル"
+            aria-keyshortcuts="Space"
+          ></button>
         </div>
-        <div class="vents" aria-hidden="true"></div>
-      </section>
-      <div class="faceplate">
-        <h1 class="machine-logo">
-          <b>スマスロめるちゃも</b> <small>金ネームへの道</small>
-        </h1>
-        <button
-          id="lowerPanel"
-          aria-label="下部パネル"
-          aria-keyshortcuts="Space"
-        ></button>
-      </div>
-      <div id="warning" hidden>保存できません。この画面でのみ遊べます。</div>
-    </main>
-    <dialog id="panel">
-      <form method="dialog">
-        <button class="close-button" aria-label="閉じる">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m5 5 14 14M19 5 5 19" />
-          </svg>
-        </button>
-      </form>
-      <div id="content"></div>
-    </dialog>
+        <div id="warning" hidden>保存できません。この画面でのみ遊べます。</div>
+      </main>
+      <dialog id="panel" aria-labelledby="panelTitle">
+        <form method="dialog">
+          <button class="close-button" aria-label="閉じる">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m5 5 14 14M19 5 5 19" />
+            </svg>
+          </button>
+        </form>
+        <div id="content"></div>
+      </dialog>
+    </div>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

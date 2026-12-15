@@ -2,7 +2,6 @@
    window, not cabinet selectors that also run while real reels are moving. */
 #panel:has(#payoutBook) {
   padding: 0;
-  max-width: 94vw;
   overflow: hidden;
 }
 #panel:has(#payoutBook) .close-button {
@@ -13,7 +12,7 @@
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
-  max-height: calc(var(--panel-height) - 2px);
+  height: 100%;
 }
 #panel:has(#payoutBook) h2 {
   display: flex;
@@ -178,6 +177,7 @@
 }
 
 #payoutBook {
+  container-type: inline-size;
   padding: 2px 11px 13px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -201,6 +201,11 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+}
+@container (max-width: 250px) {
+  .payout-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 #content #payoutBook .payout {
   display: grid;

@@ -159,13 +159,13 @@ export function settings(
     "遊び方・設定",
     quickMenu() +
       guide +
-      '<h3 id="controlTitle" tabindex="-1">操作・演出</h3>' +
+      '<h3 id="controlTitle">操作・演出</h3>' +
       '<p class="hint">PCではBキーで3枚を投入（MAX BET）、スペースキーで回転・停止できます。</p>' +
       displayMenu() +
       (typeof navigator.vibrate === "function"
         ? '<label class="switch">タップ時に振動<input id="vibrate" type="checkbox"></label>'
         : "") +
-      '<h3 id="volumeTitle" tabindex="-1">音量</h3>' +
+      '<h3 id="volumeTitle">音量</h3>' +
       audioKeys
         .map(
           (key) =>

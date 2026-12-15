@@ -3,12 +3,15 @@
 @import "./scenes.css";
 @import "./queue.css";
 
+body:has(#panel[open][data-page]) :is(#debugPanel, #debugShade) {
+  visibility: hidden;
+}
 body.local-cabinet:not(.compact-debug) {
   --gap: clamp(14px, 1.6vw, 28px);
   align-content: center;
   grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
 }
-.local-cabinet:not(.compact-debug) main {
+.local-cabinet:not(.compact-debug) #cabinet {
   grid-area: 1 / 2;
 }
 .local-cabinet:not(.compact-debug) #debugPanel {

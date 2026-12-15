@@ -73,7 +73,7 @@ test.describe("タッチ操作", () => {
   });
 });
 
-test("設定の見出しと×をスクロール中も揃え、ジャンプ先とクレジットを隠さない", async ({
+test("設定の見出しと×をスクロール中も揃え、開いた項目を隠さない", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -89,14 +89,11 @@ test("設定の見出しと×をスクロール中も揃え、ジャンプ先と
   await expect(title).toHaveCSS("background-color", /^rgb\(/);
   expect(button.y).toBeGreaterThanOrEqual(top.y);
   expect(button.y + button.height).toBeLessThanOrEqual(top.y + top.height);
-  for (const target of ["howto", "controlTitle", "volumeTitle", "credits"]) {
-    if (target === "credits") {
-      await page.click("#credits summary");
-      await expect(page.locator("#credits summary")).toBeInViewport({
-        ratio: 0.99,
-      });
-    } else await page.click('[data-jump="' + target + '"]');
-    const chapter = await page.locator("#" + target).boundingBox();
+  for (const target of ["#howto", "#credits"]) {
+    const summary = panel.locator(target + " > summary");
+    await summary.click();
+    await expect(summary).toBeInViewport({ ratio: 0.99 });
+    const chapter = await summary.boundingBox();
     expect(chapter?.y).toBeGreaterThanOrEqual(top.y + top.height - 1);
     expect(await panel.boundingBox()).toEqual(bounds);
     expect(await title.boundingBox()).toEqual(top);
@@ -110,5 +107,6 @@ test("設定の見出しと×をスクロール中も揃え、ジャンプ先と
   await page.click("#menu");
   await page.click("#stripGuide");
   await expect(title).toHaveText("リール配列");
-  await expect(title).toHaveCSS("position", "static");
+  await expect(title).toHaveCSS("position", "sticky");
+  expect(await panel.boundingBox()).toEqual(bounds);
 });
