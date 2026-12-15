@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { latest, openLive, validSummary } from "../src/engine/results.ts";
 import type { LiveSummary } from "../src/engine/types.ts";
-import { liveResult, liveShots } from "../src/live-result.ts";
+import { liveTier, liveShots } from "../src/live-result.ts";
+import { payoutSteps } from "../src/reward-steps.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
 
@@ -41,55 +42,45 @@ function closing(
 
 await test("最終ゲームまでの実払出、差枚、ゲーム数と連数を分け、MAX BETと再読み込みでも保つ", () => {
   for (const [tier, upper, chain, paid, net, file] of [
-    [0, false, 0, 105, "-168", "live-home"],
-    [1, false, 3, 1573, "+1,300", "live-snapshot"],
-    [2, true, 8, 1940, "+1,667", "live-sunrise"],
+    [0, false, 0, 105, -168, "live-home"],
+    [1, false, 3, 1573, 1300, "live-snapshot"],
+    [2, true, 8, 1940, 1667, "live-sunrise"],
   ] as const) {
     const s = closing(paid, chain, upper);
     const run = latest(s)!;
     const before = structuredClone(run);
-    const card = liveResult(run, s.at);
-    assert.equal(card.tier, tier);
-    assert.equal(liveShots[card.tier].file, file);
-    assert.equal(card.digits.join(""), paid.toLocaleString("ja-JP"));
-    assert.equal(card.net, net);
-    assert.equal(card.duration, "100 G");
-    assert.equal(card.combo, chain ? chain + " 連" : "初回のみ");
-    assert.equal(card.record, paid > 120);
-    assert.equal(card.wide, false);
-    assert.deepEqual(run, before);
+    assert.equal(liveTier(run), tier);
+    assert.equal(liveShots[tier].file, file);
+    assert.equal(run.paid, paid);
+    assert.equal(run.net, net);
+    assert.equal(run.games, 100);
+    assert.equal(run.chain, chain);
+    assert.equal(run.best, paid > 120);
     assert(maxBet(s));
     const again = readTransfer(writeTransfer(snapshot(s))).s;
-    assert.deepEqual(liveResult(latest(again)!, again.at), card);
+    assert.deepEqual(latest(again), before);
     assert(start(again, "miss", () => 0.98));
     assert.equal(latest(again), null);
   }
 });
 
-await test("旧セーブの不足項目は空にして差枚0と区別し、初回、同点、未更新でNEW BESTを付けない", () => {
+await test("差枚0・自己記録と同点・旧セーブを履歴に保持する", () => {
   const run = latest(closing(273, 1, false))!;
-  assert.equal(liveResult(run, 2).net, "0");
-  assert.equal(liveResult(run, 1).record, false);
-  assert.equal(liveResult(run, 2).record, true);
+  assert.equal(run.net, 0);
+  assert.equal(run.best, true);
   const tie = latest(closing(273, 1, false, 273))!;
-  assert.equal(liveResult(tie, 2).record, false);
+  assert.equal(tie.best, false);
   const older: LiveSummary = { ...tie, games: null, net: null };
   assert(validSummary(older));
-  assert.equal(liveResult(older, 2).duration, "");
-  assert.equal(liveResult(older, 2).net, "");
-  assert.equal(liveResult(older, 2).combo, "1 連");
+  assert.equal(liveTier(older), 1);
+  assert.equal(older.paid, tie.paid);
 });
 
-await test("連数のない上位の記録にも専用の絵を使う。大きな桁は省略せず別の行に移す", () => {
+await test("連数のない上位ライブでも専用の絵を使い、払出の桁を省略しない", () => {
   const run = latest(closing(0, 0, true))!;
-  assert.equal(liveResult(run, 2).tier, 2);
-  assert.equal(liveResult(run, 2).text, "0");
+  assert.equal(liveTier(run), 2);
+  assert.equal(payoutSteps(run.paid).text, "0");
   const paid = Number.MAX_SAFE_INTEGER;
-  for (const field of ["paid", "chain", "games", "net"] as const) {
-    const large = { ...run, [field]: paid };
-    assert(validSummary(large));
-    const card = liveResult(large, 2);
-    assert.equal(card.wide, true);
-    assert.equal(card.digits.join(""), large.paid.toLocaleString("ja-JP"));
-  }
+  assert(validSummary({ ...run, paid }));
+  assert.equal(payoutSteps(paid).digits.join(""), paid.toLocaleString("ja-JP"));
 });

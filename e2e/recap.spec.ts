@@ -165,12 +165,11 @@ test("ライブリザルトの表示と復元、履歴", async ({ page }, testIn
       "data-tier",
       String(tier),
     );
-    await expect(page.locator("#tourChain")).toHaveText(
-      "100 G　" + (combo ? combo + " 連" : "初回のみ"),
-    );
+    const amount = page.locator("#tourValue");
+    const payout = await amount.textContent();
+    expect(payout).toMatch(/^[\d,]+ 枚$/);
     await page.reload();
-    await expect(page.locator("#tourDiff")).toContainText("差枚");
-    await expect(page.locator("#tourLine")).not.toContainText("COMBO");
+    await expect(amount).toHaveText(payout!);
     await page.screenshot({
       animations: "disabled",
       path: "test-results/" + testInfo.project.name + "/recap" + tier + ".png",
@@ -179,4 +178,8 @@ test("ライブリザルトの表示と復元、履歴", async ({ page }, testIn
   await page.click("#data");
   await page.getByText(/ライブリザルト/).click();
   await expect(page.locator(".run")).toHaveCount(3);
+  await expect(page.locator(".run").first()).toContainText("8連");
+  await expect(page.locator(".run").first()).toContainText("100 G");
+  await expect(page.locator(".run").first()).toContainText("差枚");
+  await expect(page.locator(".run").first()).toContainText("最大 6 COMBO");
 });

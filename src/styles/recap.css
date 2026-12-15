@@ -30,9 +30,6 @@
   color: white;
   -webkit-text-stroke: 1.1cqw #252149;
 }
-#recap.failed #tourChain {
-  display: none;
-}
 #recap.failed #tourLine {
   font-family: var(--font-caption);
   font-size: 3.45cqw;

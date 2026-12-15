@@ -276,8 +276,7 @@ test("結果と貸出を短くフェードし、軽量・演出オフ・動き�
     await expect(page.locator("#panel")).toBeHidden();
     expect(await animation("main")).toBe(smooth ? "creditReturn" : "none");
     await expect(page.locator("#tourValue")).toHaveText("セッション失敗");
-    await expect(page.locator("#tourChain")).toBeHidden();
-    await expect(page.locator("#tourChain")).toBeEmpty();
+    await expect(page.locator("#tourName")).toHaveText("SESSION RESULT");
     await expect(page.locator("#tourLine")).toHaveText(
       "最後の一音、ずれちゃったね。",
     );

@@ -2,32 +2,18 @@ import { $ } from "./dom.ts";
 import { latest } from "./engine/results.ts";
 import type { GameState, LiveSummary } from "./engine/types.ts";
 import { asset } from "./files.ts";
-import { liveResult, liveShots, liveTier } from "./live-result.ts";
+import { liveShots, liveTier } from "./live-result.ts";
+import { payoutSteps } from "./reward-steps.ts";
 import { playingResult } from "./verdict-still.ts";
 import "./styles/live-result.css";
 
 const recap = $("recap");
 const amount = $("tourValue");
-const label = document.createElement("span");
-label.id = "tourLabel";
-label.textContent = "総払出";
-label.setAttribute("aria-hidden", "true");
-amount.before(label);
 
 const still = document.createElement("div");
 still.id = "tourStill";
 still.setAttribute("aria-hidden", "true");
-const shade = document.createElement("div");
-shade.id = "tourShade";
-shade.setAttribute("aria-hidden", "true");
-recap.prepend(still, shade);
-
-const best = document.createElement("strong");
-best.id = "tourBest";
-best.hidden = true;
-best.setAttribute("role", "img");
-best.setAttribute("aria-label", "ライブ総払出の自己新記録");
-recap.append(best);
+recap.prepend(still);
 
 // Keep just one full-size image. Decode during a public ST, never in
 // response to a pending win. A late load can only reveal its own node.
@@ -61,23 +47,15 @@ function textSpan(text: string) {
   return span;
 }
 
-function display(run: LiveSummary, visits: number) {
-  const card = liveResult(run, visits);
-  recap.dataset.tier = String(card.tier);
-  recap.classList.toggle("record", card.record);
-  recap.toggleAttribute("data-wide", card.wide);
-  best.hidden = !card.record;
-  best.textContent = card.record ? "NEW BEST" : "";
-  still.replaceChildren(image(card.tier));
-  $("tourName").textContent = "LIVE RESULT";
-  label.textContent = "総払出";
+function display(run: LiveSummary) {
+  const tier = liveTier(run);
+  const { text, digits, places } = payoutSteps(run.paid);
+  recap.dataset.tier = String(tier);
+  still.replaceChildren(image(tier));
   amount.setAttribute("role", "group");
-  amount.setAttribute(
-    "aria-label",
-    label.textContent + " " + card.text + " 枚",
-  );
-  amount.style.setProperty("--places", String(card.places));
-  const figures = card.digits.map((part, i) => {
+  amount.setAttribute("aria-label", "獲得枚数 " + text + " 枚");
+  amount.style.setProperty("--places", String(places));
+  const figures = digits.map((part, i) => {
     const digit = textSpan(part);
     digit.dataset.figure = part;
     digit.setAttribute("aria-hidden", "true");
@@ -87,30 +65,15 @@ function display(run: LiveSummary, visits: number) {
   const unit = textSpan(" 枚");
   unit.setAttribute("aria-hidden", "true");
   amount.replaceChildren(...figures, unit);
-  const chain = $("tourChain");
-  chain.replaceChildren(textSpan(card.combo));
-  if (card.duration) chain.prepend(textSpan(card.duration), "　");
-  const diff = $("tourDiff");
-  diff.replaceChildren();
-  if (card.net) diff.append("差枚 ", textSpan(card.net), " 枚");
-  $("tourLine").textContent = card.line;
 }
 
 function sessionFailure() {
   // Before verdicts were introduced, a failed CZ could be saved at rest.
   still.replaceChildren();
   recap.dataset.tier = "0";
-  best.hidden = true;
-  best.textContent = "";
-  recap.classList.remove("record");
-  recap.removeAttribute("data-wide");
-  $("tourName").textContent = "SESSION RESULT";
   amount.removeAttribute("aria-label");
   amount.removeAttribute("role");
   amount.textContent = "セッション失敗";
-  $("tourChain").replaceChildren();
-  $("tourDiff").textContent = "";
-  $("tourLine").textContent = "最後の一音、ずれちゃったね。";
 }
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
@@ -128,7 +91,7 @@ export function showRecap(s: GameState) {
       recap.hidden = true;
       recap.removeAttribute("data-id");
       recap.removeAttribute("data-arrival");
-      recap.classList.remove("record", "failed");
+      recap.classList.remove("failed");
       still.replaceChildren();
       pending = undefined;
     }
@@ -145,8 +108,9 @@ export function showRecap(s: GameState) {
   if (fresh && recap.dataset.id === id) return;
   recap.dataset.id = id;
   recap.classList.toggle("failed", retry);
+  $("tourName").hidden = $("tourLine").hidden = !retry;
   recap.toggleAttribute("data-arrival", moving && !!run);
-  if (run) display(run, s.at);
+  if (run) display(run);
   else sessionFailure();
   recap.hidden = false;
 }

@@ -102,13 +102,11 @@ export async function liveResult(
   );
   await image.waitFor({ state: "visible", timeout: 2300 });
   const result = await image.evaluate((node: HTMLImageElement) => ({
-    title: document.querySelector("#tourName")?.textContent?.trim(),
     paid: document
       .querySelector("#tourValue")
       ?.textContent?.replace(/[^0-9]/g, ""),
     valid: node.naturalWidth > 0,
   }));
-  assert.equal(result.title, "LIVE RESULT");
   assert(result.valid);
   assert.equal(Number(result.paid), s.lives[0].paid);
   log.push({ time, kind: "live-result", asset, ...result });

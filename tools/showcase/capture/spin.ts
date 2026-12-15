@@ -581,7 +581,6 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       await wait(1570);
       const card = page.locator("#recap");
       assert(await card.locator("#tourStill img[data-ready]").isVisible());
-      assert(await card.locator("#tourName").isVisible());
       assert(await card.locator("#tourValue").isVisible());
       assert.deepEqual(await snapshot(), s, "The result must stay on screen");
     }

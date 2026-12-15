@@ -10,7 +10,6 @@ const tours = [
     style: "home",
     chain: 0,
     paid: 105,
-    net: "-168",
     camera: "camera",
   },
   {
@@ -18,7 +17,6 @@ const tours = [
     style: "snapshot",
     chain: 3,
     paid: 1573,
-    net: "+1,300",
     camera: "snapshot",
   },
   {
@@ -26,7 +24,6 @@ const tours = [
     style: "sunrise",
     chain: 8,
     paid: 1940,
-    net: "+1,667",
     camera: "dawn",
   },
 ];
@@ -78,7 +75,7 @@ function fitCard(card: HTMLElement) {
       (el) =>
         el.getClientRects().length &&
         getComputedStyle(el).visibility === "visible" &&
-        !["tourStill", "tourShade"].includes(el.id),
+        el.id !== "tourStill",
     )
     .map((el) => ({ name: el.id, rect: el.getBoundingClientRect() }));
   const problems: string[] = [];
@@ -114,8 +111,7 @@ test.beforeEach(async ({ page }) => {
 
 for (const tour of tours) {
   test(
-    tour.style +
-      "の終幕は本当の払出を1桁ずつ照らし、差枚・連数と新記録を別々に残す",
+    tour.style + "の終幕は一枚絵と実際の獲得枚数だけを表示する",
     async ({ page }, info) => {
       await page.setViewportSize({ width: 320, height: 568 });
       await load(page, lastReel(tour));
@@ -125,7 +121,15 @@ for (const tour of tours) {
       await expect(result).toHaveAttribute("data-tier", String(tour.tier));
       await expect(result).toHaveAttribute("data-arrival", "");
       await expect(page.locator("#bonusResult")).toBeHidden();
-      await expect(page.locator("#tourName")).toHaveText("LIVE RESULT");
+      await expect(result.locator(":scope > :visible")).toHaveCount(2);
+      await expect(result.locator(":scope > :visible").nth(0)).toHaveAttribute(
+        "id",
+        "tourStill",
+      );
+      await expect(result.locator(":scope > :visible").nth(1)).toHaveAttribute(
+        "id",
+        "tourValue",
+      );
       const image = page.locator("#tourStill img[data-ready]");
       await expect(image).toHaveAttribute("data-shot", "live-" + tour.style);
       await expect(image).toHaveCSS("animation-name", "tour-" + tour.camera);
@@ -139,22 +143,8 @@ for (const tour of tours) {
       await expect(page.locator("#tourValue")).toHaveCSS("transform", "none");
       await expect(page.locator("#tourValue")).toHaveAttribute(
         "aria-label",
-        "総払出 " + number + " 枚",
+        "獲得枚数 " + number + " 枚",
       );
-      await expect(page.locator("#tourDiff")).toHaveText(
-        "差枚 " + tour.net + " 枚",
-      );
-      await expect(page.locator("#tourChain")).toHaveText(
-        "100 G　" + (tour.chain ? tour.chain + " 連" : "初回のみ"),
-      );
-      await expect(page.locator("#tourBest")).toBeVisible({
-        visible: tour.tier > 0,
-      });
-      if (tour.tier)
-        await expect(page.locator("#tourBest")).toHaveCSS(
-          "animation-name",
-          "tour-stamp",
-        );
       const digits = await page
         .locator("#tourValue [data-figure]")
         .evaluateAll((els) =>
@@ -195,9 +185,6 @@ for (const tour of tours) {
       await page.reload();
       await expect(result).not.toHaveAttribute("data-arrival", "");
       await expect(page.locator("#tourValue")).toHaveText(number + " 枚");
-      await expect(page.locator("#tourDiff")).toHaveText(
-        "差枚 " + tour.net + " 枚",
-      );
       await expect(page.locator("#tourValue [data-figure]").first()).toHaveCSS(
         "animation-name",
         "none",
@@ -223,8 +210,6 @@ test("終演の成績は液晶のタップ・メニュー・BET・再読込で�
     await expect(card.locator("#tourStill img[data-ready]")).toBeVisible();
     await expect(card.locator("#tourValue")).toBeVisible();
     await expect(card.locator("#tourValue")).toHaveText("1,573 枚");
-    await expect(card.locator("#tourBest")).toBeVisible();
-    await expect(card.locator("#tourName")).toHaveText("LIVE RESULT");
   };
   await checkResult();
   const before = await saved(page);
@@ -260,7 +245,7 @@ test("終演の成績は液晶のタップ・メニュー・BET・再読込で�
   expect((await saved(page)).lives).toEqual(before.lives);
 });
 
-test("軽量、演出オフ、動き軽減は払出・自己記録を即時に表示。旧記録にないG数と差枚を補わない", async ({
+test("軽量、演出オフ、動き軽減は一枚絵と獲得枚数を静止表示し、旧記録や大きな枚数も表示する", async ({
   page,
 }) => {
   for (const mode of ["major", "off", "all"] as const) {
@@ -269,7 +254,6 @@ test("軽量、演出オフ、動き軽減は払出・自己記録を即時に�
     s.moviesMode = mode;
     await load(page, s);
     await page.keyboard.press("2");
-    await expect(page.locator("#tourBest")).toBeVisible();
     await expect(page.locator("#tourStill img[data-ready]")).toBeVisible();
     await expect(page.locator("#recap button")).toHaveCount(0);
     await expect(page.locator("#tourValue")).toHaveText("1,940 枚");
@@ -282,9 +266,7 @@ test("軽量、演出オフ、動き軽減は払出・自己記録を即時に�
   const game = await saved(page);
   Object.assign(game.lives[0], { games: null, net: null, best: false });
   await load(page, game);
-  await expect(page.locator("#tourDiff")).toBeHidden();
-  await expect(page.locator("#tourChain")).toHaveText("8 連");
-  await expect(page.locator("#tourBest")).toBeHidden();
+  await expect(page.locator("#tourValue")).toHaveText("1,940 枚");
   const max = Number.MAX_SAFE_INTEGER;
   Object.assign(game.lives[0], {
     paid: max,
@@ -296,7 +278,6 @@ test("軽量、演出オフ、動き軽減は払出・自己記録を即時に�
   await load(page, game);
   await expect(page.locator("#tourStill img[data-ready]")).toBeVisible();
   await expect(page.locator("#recap button")).toHaveCount(0);
-  await expect(page.locator("#recap")).toHaveAttribute("data-wide", "");
   await expect(page.locator("#tourValue")).toHaveText(
     max.toLocaleString("ja-JP") + " 枚",
   );

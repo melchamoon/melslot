@@ -11,50 +11,11 @@
     &[data-tier="2"] #tourStill img[data-ready] {
       animation-name: tour-dawn;
     }
-    & #tourName {
-      animation: tour-title 310ms cubic-bezier(0.14, 0.74, 0.44, 1.08) both;
-    }
-    & #tourName::after {
-      animation: tour-rule 550ms 60ms ease-out both;
-    }
     & #tourValue [data-figure] {
       /* Keep each digit distinct even when a long payout needs closer steps. */
       animation: tour-digit 335ms
         calc(75ms + var(--step) * min(71ms, 570ms / var(--places)))
         cubic-bezier(0.26, 0.6, 0.31, 1) both;
-    }
-    & #tourLine {
-      animation: tour-echo 515ms 320ms ease-out both;
-    }
-    & #tourBest:not([hidden]) {
-      animation: tour-stamp 490ms 490ms cubic-bezier(0.18, 0.75, 0.28, 1.14)
-        both;
-    }
-    & #tourBest:not([hidden])::after {
-      content: "";
-      position: absolute;
-      inset: -25% 0;
-      background: linear-gradient(
-        115deg,
-        transparent 30%,
-        #fff8ac6b 45%,
-        #ffffe2c4 50%,
-        transparent 63%
-      );
-      animation: tour-polish 650ms 905ms ease-out both;
-    }
-    & #tourStill::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(
-        ellipse 54% 130% at 50% 0,
-        #fffceb99,
-        var(--tint) 12%,
-        transparent 65%
-      );
-      opacity: 0;
-      animation: tour-spotlight 1280ms ease-out;
     }
   }
 }
@@ -95,17 +56,6 @@
     transform: scale(1.105) translateY(1%);
   }
 }
-@keyframes tour-title {
-  from {
-    opacity: 0.25;
-    translate: -6cqw 0;
-  }
-}
-@keyframes tour-rule {
-  from {
-    scale: 0.05 1;
-  }
-}
 @keyframes tour-digit {
   from {
     opacity: 0.63;
@@ -120,43 +70,5 @@
   74% {
     translate: 0 -0.025em;
     scale: 0.99 1.04;
-  }
-}
-@keyframes tour-echo {
-  from {
-    opacity: 0;
-    translate: 2.5cqw 0;
-  }
-}
-@keyframes tour-stamp {
-  from {
-    opacity: 0;
-    scale: 1.12;
-    translate: 0 -3cqw;
-  }
-  49% {
-    opacity: 1;
-    scale: 0.93;
-  }
-}
-@keyframes tour-polish {
-  from {
-    translate: -100% 0;
-  }
-  to {
-    translate: 100% 0;
-  }
-}
-@keyframes tour-spotlight {
-  from {
-    opacity: 0;
-    translate: -27% 0;
-  }
-  31% {
-    opacity: 0.4;
-  }
-  to {
-    opacity: 0;
-    translate: 40% 0;
   }
 }
