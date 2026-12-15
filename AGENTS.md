@@ -8,8 +8,9 @@
 - 複数のセッションで並列に作業するときは、セッションごとに detached HEAD の worktree（`wx claude` など）を使い、ブランチを作らずにコミットする。
   - push の前に `git fetch origin && git rebase origin/main` で他のセッションのコミットを取り込み、`git push origin HEAD:main` で push する。拒否されたら rebase からやり直す。
   - ブラウザテストは必ず `npm run e2e` で起動する。worktree をまたいで1本ずつ実行するロックがあり、他のセッションの実行中は終わるまで待つ。`npx playwright test` を直接使うとロックを通らず、負荷で試験が落ちる。
-  - Chrome の全件は1本で約15分かかり、待ち時間も加わるため、コマンドの timeout は60分を目安に長く指定する。
-- 挙動を変えたコミットを push する前に `npm run e2e -- --project=chrome` で Chrome の全件を通す。関係しそうな試験だけを選んで流すと、波及先の失敗を見逃す。
+- ローカルでは変更に直接関係する単体テストだけを実行する。ブラウザ全件は CI で実行する。
+- 1回の push を1つの検証単位にする。push した SHA を記録し、その SHA の CI が完了するまで確認する。後続の push で先行の CI をキャンセルしない。
+- CI が失敗したら該当 SHA のログから原因を調べ、最新の main に修正を追加コミットして push し、再度確認する。履歴の上書きはしない。
 
 ## 音声素材
 

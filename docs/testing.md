@@ -54,7 +54,19 @@ python3 tools/private-assets.py ~/dev/melslot-private-assets
 
 focus の選択実行とは別に、単体試験は `npm test` で確認します。
 手動でブラウザや試験を指定するときは `npm run e2e -- <引数>` を使います。
-挙動を変えたコミットの push 前には `npm run e2e -- --project=chrome` で Chrome 全件を通します。
+通常の開発ではローカルで変更に直接関係する単体テストだけを実行し、push 後にその SHA の CI を確認します。
+
+## GitHub Actions
+
+`main` への push ごとに先頭のコミットを検証します。複数の作業を個別に検証するときは push を分けます。
+`gh run list --workflow ci.yml --commit "$(git rev-parse HEAD)"` で対象の実行 ID を特定し、
+`gh run watch <ID> --exit-status` で完了を確認します。失敗時は `gh run view <ID> --log-failed` を確認して追加コミットで直します。
+
+静的検査・単体テスト・ビルドと、Chrome・Firefox・WebKit の操作テストを並行して実行します。
+CI には `melslot-private-assets` の Contents 読み取りだけを許可した `PRIVATE_ASSETS_TOKEN` を Actions Secret に設定します。
+外部 PR のコードには渡しません。
+
+## ローカル実行の計測
 
 ローカル実行では、終了時にロック待ち・実行・合計を標準エラーに表示し、共通 Git ディレクトリ
 （`git rev-parse --git-common-dir`）の `melslot-e2e.jsonl` に1実行1行で保存します。

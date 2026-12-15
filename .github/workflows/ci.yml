@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Each push has its own run, including while earlier commits are waiting.
+jobs:
+  test:
+    if: github.repository == 'melchamoon/melslot' && github.ref == 'refs/heads/main'
+    name: ${{ matrix.project }} ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chrome, firefox, webkit]
+        shard: [1, 2, 3, 4, 5, 6]
+        include:
+          - project: webkit
+            total: 7
+          - project: webkit
+            shard: 7
+            total: 7
+          - project: check
+            shard: 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - id: audio
+        run: |
+          grep -Ex '[0-9a-f]{40}' private-assets.sha
+          echo "rev=$(cat private-assets.sha)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: melchamoon/melslot-private-assets
+          ref: ${{ steps.audio.outputs.rev }}
+          token: ${{ secrets.PRIVATE_ASSETS_TOKEN }}
+          path: tmp/private-assets
+          persist-credentials: false
+      - run: |
+          python3 tools/private-assets.py tmp/private-assets
+          mv tmp/private-assets "$RUNNER_TEMP/private-assets"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - if: matrix.project == 'check'
+        run: |
+          python3 -B tools/showcase/test_sources.py
+          python3 -B tools/showcase/menu/test_build.py
+          python3 -B tools/showcase/media/test_render.py
+          npm run check
+      - if: matrix.project == 'webkit' || matrix.project == 'firefox'
+        run: npx playwright install --with-deps ${{ matrix.project }}
+      - if: matrix.project != 'check'
+        run: >-
+          npm run e2e -- --project=${{ matrix.project }}
+          --shard=${{ matrix.shard }}/${{ matrix.total || 6 }}
+          --fully-parallel --workers=3 --reporter=list --forbid-only --retries=0 --fail-on-flaky-tests

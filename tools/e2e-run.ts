@@ -95,7 +95,7 @@ export async function runE2e(
         }
         if (focus) {
           runner.log(
-            "e2e:focus: 単体試験と push 前の Chrome 全件確認は別途必要です。",
+            "e2e:focus: 全件の結果は push 後に CI で確認してください。",
           );
         }
       } else {
