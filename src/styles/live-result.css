@@ -9,6 +9,10 @@
   overflow: hidden;
   pointer-events: none;
   background: #142a51;
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  padding: 0 0 3cqw 4cqw;
 }
 #recap[data-tier="1"] {
   --art-origin: 68% 40%;
@@ -40,10 +44,15 @@
   z-index: -1;
   background: linear-gradient(0deg, #070914e8, transparent);
 }
+#tourTotal {
+  padding: 0.2em 0.45em;
+  border-radius: 0.22em;
+  color: #fff9df;
+  background: #090d22e8;
+  font: 900 4.1cqw / 1.15 var(--font-caption);
+  letter-spacing: 0.1em;
+}
 #recap:not(.failed) #tourValue {
-  position: absolute;
-  left: 4cqw;
-  bottom: 3cqw;
   display: flex;
   align-items: baseline;
   white-space: nowrap;

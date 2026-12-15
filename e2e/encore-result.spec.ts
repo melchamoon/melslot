@@ -111,7 +111,7 @@ test.beforeEach(async ({ page }) => {
 
 for (const tour of tours) {
   test(
-    tour.style + "の終幕は一枚絵と実際の獲得枚数だけを表示する",
+    tour.style + "の終幕は一枚絵とTOTALで実際の獲得枚数を表示する",
     async ({ page }, info) => {
       await page.setViewportSize({ width: 320, height: 568 });
       await load(page, lastReel(tour));
@@ -121,15 +121,20 @@ for (const tour of tours) {
       await expect(result).toHaveAttribute("data-tier", String(tour.tier));
       await expect(result).toHaveAttribute("data-arrival", "");
       await expect(page.locator("#bonusResult")).toBeHidden();
-      await expect(result.locator(":scope > :visible")).toHaveCount(2);
+      await expect(result.locator(":scope > :visible")).toHaveCount(3);
       await expect(result.locator(":scope > :visible").nth(0)).toHaveAttribute(
         "id",
         "tourStill",
       );
       await expect(result.locator(":scope > :visible").nth(1)).toHaveAttribute(
         "id",
+        "tourTotal",
+      );
+      await expect(result.locator(":scope > :visible").nth(2)).toHaveAttribute(
+        "id",
         "tourValue",
       );
+      await expect(result.locator("#tourTotal")).toHaveText("TOTAL");
       const image = page.locator("#tourStill img[data-ready]");
       await expect(image).toHaveAttribute("data-shot", "live-" + tour.style);
       await expect(image).toHaveCSS("animation-name", "tour-" + tour.camera);
@@ -143,7 +148,7 @@ for (const tour of tours) {
       await expect(page.locator("#tourValue")).toHaveCSS("transform", "none");
       await expect(page.locator("#tourValue")).toHaveAttribute(
         "aria-label",
-        "獲得枚数 " + number + " 枚",
+        "TOTAL " + number + " 枚",
       );
       const digits = await page
         .locator("#tourValue [data-figure]")
@@ -184,6 +189,7 @@ for (const tour of tours) {
       });
       await page.reload();
       await expect(result).not.toHaveAttribute("data-arrival", "");
+      await expect(result.locator("#tourTotal")).toBeVisible();
       await expect(page.locator("#tourValue")).toHaveText(number + " 枚");
       await expect(page.locator("#tourValue [data-figure]").first()).toHaveCSS(
         "animation-name",

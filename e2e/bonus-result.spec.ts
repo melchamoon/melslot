@@ -63,7 +63,7 @@ function fits(lcd: HTMLElement) {
   }
   return bad;
 }
-test("プロローグ終了は消化Gと実払出。第3停止からメニュー・手動BET・復元を越えて保持", async ({
+test("プロローグ終了はTOTALとNEXT。第3停止からメニュー・手動BET・復元を越えて保持", async ({
   page,
 }, testInfo) => {
   const s = initial();
@@ -82,8 +82,9 @@ test("プロローグ終了は消化Gと実払出。第3停止からメニュー
   await finish(page, order.slice(2));
   await expect(result).toBeVisible();
   await expect(result).toContainText("プロローグBONUS");
-  await expect(result.locator("[data-paid]")).toHaveText("90");
-  await expect(result.locator("[data-games]")).toContainText("7 G");
+  await expect(result.locator("strong")).toHaveText("TOTAL90枚");
+  await expect(result.locator("[data-games]")).toBeHidden();
+  await expect(result.locator("small")).toHaveText("NEXT ライブRUSH");
   await page.click("#menu");
   await page.keyboard.press("1");
   await page.click("#ok");
@@ -95,7 +96,12 @@ test("プロローグ終了は消化Gと実払出。第3停止からメニュー
   await page.click("#lowerPanel");
   await expect(result).toBeVisible();
   await page.reload();
-  await expect(result.locator("[data-paid]")).toHaveText("90");
+  await expect(result.locator("strong")).toHaveAttribute(
+    "aria-label",
+    "TOTAL 90枚",
+  );
+  await expect(result.locator("[data-games]")).toBeHidden();
+  await expect(result.locator("small")).toHaveText("NEXT ライブRUSH");
   await page.locator(".lcd").screenshot({
     path: testInfo.outputPath("opening-end.png"),
     animations: "disabled",
@@ -117,6 +123,9 @@ test("ギフトと終了枚数は320pxでも同時に読める。軽量時の結
   await load(page, s);
   await finish(page, s.spin!.nav!);
   await expect(page.locator("#bonusResult")).toContainText("BIG BONUS");
+  await expect(page.locator("#bonusResult small")).toHaveText(
+    "NEXT ライブRUSH",
+  );
   await expect(page.locator("#giftNotes > span")).toHaveCount(3);
   await expect(
     page.locator("#bonusResult :is(video,img), .lcd > video:visible"),
@@ -189,6 +198,7 @@ test("ボーナス終了のフィナーレは結果画面の次レバーまで�
   await expect(film).toBeHidden();
   await page.reload();
   await expect(page.locator("#bonusResult")).toBeVisible();
+  await expect(page.locator("#bonusResult small")).toBeHidden();
   await page.click("#lowerPanel");
   await expect(film).toHaveAttribute("src", /finale\.mp4$/);
   await expect(page.locator(".spinning")).toHaveCount(3);

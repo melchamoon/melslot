@@ -53,7 +53,7 @@ function display(run: LiveSummary) {
   recap.dataset.tier = String(tier);
   still.replaceChildren(image(tier));
   amount.setAttribute("role", "group");
-  amount.setAttribute("aria-label", "獲得枚数 " + text + " 枚");
+  amount.setAttribute("aria-label", "TOTAL " + text + " 枚");
   amount.style.setProperty("--places", String(places));
   const figures = digits.map((part, i) => {
     const digit = textSpan(part);
@@ -109,6 +109,7 @@ export function showRecap(s: GameState) {
   recap.dataset.id = id;
   recap.classList.toggle("failed", retry);
   $("tourName").hidden = $("tourLine").hidden = !retry;
+  $("tourTotal").hidden = retry;
   recap.toggleAttribute("data-arrival", moving && !!run);
   if (run) display(run);
   else sessionFailure();
