@@ -80,7 +80,13 @@ export async function runE2e(
         }
         runner.log("e2e:quick: Chrome 全件を実行します（" + detail + "）");
       }
-      args = quickPlaywrightArgs(decision);
+      const localOnly =
+        !runner.ci && decision.mode === "quick-selected" && decision.localOnly;
+      runner.log(
+        "e2e:quick: ビルド範囲 " +
+          (localOnly ? "ローカル版のみ" : "ローカル版・本番版・単体 HTML"),
+      );
+      args = quickPlaywrightArgs(decision, localOnly ? "local" : "both");
     }
     runStarted = runner.now();
     result = await runner.launch(args);

@@ -7,7 +7,7 @@
 npm run e2e -- e2e/award-view.spec.ts e2e/drive-sound.spec.ts --project=chrome
 ```
 
-[Playwright の起動時](/playwright.config.ts)にローカル版と本番版を作り、単体 HTML も更新します。
+[Playwright の通常設定](/playwright.config.ts)ではローカル版と本番版を作り、単体 HTML も更新します。
 同じ作業場所で `npm run check` などのビルドを重ねると、検査中に配信ファイルが入れ替わります。
 `npm run e2e` は[実行ロック](/tools/e2e-lock.ts)を取ってから Playwright を起動します。ロックは worktree が共有する git ディレクトリにあり、
 他の作業場所のブラウザテストが終わるまで待ってから始めます。持ち主のプロセスが終わったロックは自動で取り直します。
@@ -24,6 +24,9 @@ npm run e2e -- e2e/award-view.spec.ts e2e/drive-sound.spec.ts --project=chrome
 - 差分が空か、変更が `docs/` 以下の Markdown、ルートの `README.md`・`AGENTS.md` に限られる場合は、理由を表示して実行を省略します。削除がある場合は全件を実行します。
 
 対応表を追加するときは、変更パスを `changed` に、動作を検証する試験名を `specs` に記載し、対応関係を確認します。
+ローカルでの quick では、対象がすべて `localOnly` を付けた対応行から選ばれた場合に、ローカル版だけを毎回ビルド・起動します。
+この場合、本番版と単体 HTML は更新しません。`localOnly` の行に試験を足すときは、行内の全試験がローカル版だけで動くことを再確認します。
+試験ファイル自体の追加・変更を含む場合、未確認の対応行を使う場合、全件に戻る場合、CI では通常設定で起動します。
 手動でブラウザや試験を指定するときは `npm run e2e -- <引数>` を使います。
 挙動を変えたコミットの push 前には `npm run e2e -- --project=chrome` で Chrome 全件を通します。
 

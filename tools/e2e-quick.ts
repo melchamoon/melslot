@@ -4,21 +4,28 @@ import { join } from "node:path";
 
 const specPath = (name: string) => `e2e/${name}.spec.ts`;
 
-export const quickCoverage = [
+export const quickCoverage: {
+  changed: string[];
+  specs: string[];
+  localOnly?: true;
+}[] = [
+  // 試験を追加するときは、ローカル版だけで動くことを再確認する。
   {
     changed: ["src/bonus-result.ts", "src/styles/bonus-result.css"],
     specs: ["bonus-result", "point-gain", "reward-motion", "rush"].map(
       specPath,
     ),
+    localOnly: true,
   },
   {
     changed: ["src/styles/bonus-order.css", "src/styles/bonus-notice.css"],
     specs: ["bonus-order", "award-view"].map(specPath),
+    localOnly: true,
   },
 ];
 
 type QuickChoice =
-  | { mode: "quick-selected"; files: string[] }
+  | { mode: "quick-selected"; files: string[]; localOnly: boolean }
   | { mode: "quick-full" | "quick-skipped"; reason: string; path?: string };
 type QuickDecision = QuickChoice & { base: string | null };
 
@@ -84,15 +91,20 @@ function chooseTests(
   }
 
   const files = new Set<string>();
+  let localOnly = true;
   for (const path of paths) {
     if (/^e2e\/[^/]+\.spec\.ts$/.test(path)) {
+      localOnly = false;
       files.add(path);
       continue;
     }
     const rows = quickCoverage.filter(({ changed }) => changed.includes(path));
     if (rows.length === 0)
       return { mode: "quick-full", reason: "未登録の変更", path };
-    for (const row of rows) for (const spec of row.specs) files.add(spec);
+    for (const row of rows) {
+      if (!row.localOnly) localOnly = false;
+      for (const spec of row.specs) files.add(spec);
+    }
   }
   if (!files.size) return { mode: "quick-full", reason: "試験候補が空" };
   for (const path of files) {
@@ -100,7 +112,7 @@ function chooseTests(
       return { mode: "quick-full", reason: "対応先の試験が見つからない", path };
     }
   }
-  return { mode: "quick-selected", files: [...files].sort() };
+  return { mode: "quick-selected", files: [...files].sort(), localOnly };
 }
 
 export function selectQuickTests(cwd: string): QuickDecision {
@@ -139,11 +151,15 @@ export function selectQuickTests(cwd: string): QuickDecision {
   }
 }
 
-export function quickPlaywrightArgs(decision: QuickDecision) {
+export function quickPlaywrightArgs(
+  decision: QuickDecision,
+  build: "local" | "both" = "both",
+) {
   const chrome = "--project=chrome";
   if (decision.mode !== "quick-selected") return [chrome];
   return [
     chrome,
+    ...(build === "local" ? ["--config=playwright.quick.config.ts"] : []),
     ...decision.files.map((file) => {
       const pattern = file
         .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")

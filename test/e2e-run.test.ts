@@ -11,11 +11,14 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
-import { git } from "../tools/e2e-quick.ts";
+import { git, quickCoverage } from "../tools/e2e-quick.ts";
 import { runE2e } from "../tools/e2e-run.ts";
+import normalConfig from "../playwright.config.ts";
+import quickConfig from "../playwright.quick.config.ts";
+import { localPort, productionPort } from "../e2e/ports.ts";
 
 function runnerFixture(wait = 2000) {
   let time = 0;
@@ -138,7 +141,13 @@ function lockFixture(t: TestContext) {
   run("config", "user.email", "e2e@example.invalid");
   run("config", "core.hooksPath", "/dev/null");
   writeFileSync(join(first, ".gitignore"), "node_modules/\n");
-  run("add", ".gitignore");
+  const coverage = quickCoverage[0];
+  for (const file of [...coverage.changed, ...coverage.specs]) {
+    const path = join(first, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, "");
+  }
+  run("add", ".");
   run("commit", "-m", "base");
   run("update-ref", "refs/remotes/origin/main", run("rev-parse", "HEAD"));
   run("worktree", "add", "--detach", second);
@@ -190,6 +199,53 @@ function lockFixture(t: TestContext) {
   return { first, second, lock, records, fake, start };
 }
 
+await test("確認済みの quick 選択はローカル実行だけ専用設定を使う", async (t) => {
+  const { second } = lockFixture(t);
+  writeFileSync(join(second, "src/styles/bonus-result.css"), "changed");
+  const { runner, calls, logs } = runnerFixture();
+  runner.cwd = second;
+
+  assert.equal(await runE2e(["--quick"], runner), 4);
+  const [project, config, ...specs] = calls[0];
+  assert.equal(project, "--project=chrome");
+  assert.equal(config, "--config=playwright.quick.config.ts");
+  assert.equal(specs.length, 4);
+  assert.ok(logs.includes("e2e:quick: ビルド範囲 ローカル版のみ"));
+
+  runner.ci = true;
+  assert.equal(await runE2e(["--quick"], runner), 4);
+  assert.deepEqual(calls[1], [project, ...specs]);
+  runner.ci = false;
+  const manual = [project, "e2e/bonus-result.spec.ts"];
+  assert.equal(await runE2e(manual, runner), 4);
+  assert.deepEqual(calls[2], manual);
+  assert.equal(await runE2e([project], runner), 4);
+  assert.deepEqual(calls[3], [project]);
+
+  writeFileSync(join(second, "unmapped.ts"), "");
+  assert.equal(await runE2e(["--quick"], runner), 4);
+  assert.deepEqual(calls[4], [project]);
+});
+
+await test("専用設定は通常設定とサーバーの構成だけが異なる", () => {
+  const { webServer: quickServers, ...quick } = quickConfig;
+  const { webServer: normalServers, ...normal } = normalConfig;
+  assert.deepEqual(quick, normal);
+  assert.ok(Array.isArray(quickServers) && Array.isArray(normalServers));
+  assert.deepEqual(quickServers, normalServers.slice(0, 1));
+  assert.equal(normalServers.length, 2);
+  assert.equal(quickServers[0].port, localPort);
+  assert.match(
+    quickServers[0].command,
+    /^npm run build:local && .*dist-local$/,
+  );
+  assert.equal(normalServers[1].port, productionPort);
+  assert.match(
+    normalServers[1].command,
+    /^npm run build:bundle && node tools\/portable\.ts && .*dist$/,
+  );
+});
+
 await test(
   "共通ロックで排他し、待機中の変更を選び、中断後も再取得できる",
   { timeout: 15_000 },
@@ -205,7 +261,6 @@ await test(
     const next = start(second, "--quick");
     await next.seen(/他のブラウザテストの終了を待っています/);
     const spec = "e2e/added.spec.ts";
-    mkdirSync(join(second, "e2e"));
     writeFileSync(join(second, spec), "");
     assert.ok(holder.child.kill("SIGTERM"));
     const stopped = await holder.closed;

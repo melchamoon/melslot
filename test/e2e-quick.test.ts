@@ -74,6 +74,7 @@ await test("共通祖先からコミット済み・ステージ済み・未ス�
   assert.deepEqual(decision, {
     base,
     mode: "quick-selected",
+    localOnly: false,
     files: [
       "e2e/award-view.spec.ts",
       "e2e/bonus-order.spec.ts",
@@ -96,6 +97,85 @@ await test("共通祖先からコミット済み・ステージ済み・未ス�
   ]) {
     assert.ok(!pattern.test("/repo/" + file), file);
   }
+});
+
+await test("確認済みの対応行だけから選ぶとローカル版で実行できる", (t) => {
+  const first = [
+    "e2e/bonus-result.spec.ts",
+    "e2e/point-gain.spec.ts",
+    "e2e/reward-motion.spec.ts",
+    "e2e/rush.spec.ts",
+  ];
+  const second = ["e2e/award-view.spec.ts", "e2e/bonus-order.spec.ts"];
+  const firstChange = "src/styles/bonus-result.css";
+  const secondChange = "src/styles/bonus-order.css";
+  for (const [paths, files] of [
+    [[firstChange], first],
+    [[secondChange], second],
+    [
+      [firstChange, secondChange],
+      [...second, ...first],
+    ],
+  ]) {
+    const { root, put, base } = repo(t);
+    for (const path of paths) put(path, "changed");
+    const decision = selectQuickTests(root);
+    assert.deepEqual(decision, {
+      base,
+      mode: "quick-selected",
+      files,
+      localOnly: true,
+    });
+    const [project, ...patterns] = quickPlaywrightArgs(decision);
+    assert.deepEqual(quickPlaywrightArgs(decision, "local"), [
+      project,
+      "--config=playwright.quick.config.ts",
+      ...patterns,
+    ]);
+  }
+});
+
+await test("試験の直接変更が混ざると重複排除後も通常設定を使う", (t) => {
+  const { root, put, base } = repo(t);
+  put("src/styles/bonus-order.css", "changed");
+  put("e2e/award-view.spec.ts", "changed");
+  assert.deepEqual(selectQuickTests(root), {
+    base,
+    mode: "quick-selected",
+    files: ["e2e/award-view.spec.ts", "e2e/bonus-order.spec.ts"],
+    localOnly: false,
+  });
+  put("e2e/credits.spec.ts");
+  put("e2e/added.spec.ts");
+  assert.deepEqual(selectQuickTests(root), {
+    base,
+    mode: "quick-selected",
+    files: [
+      "e2e/added.spec.ts",
+      "e2e/award-view.spec.ts",
+      "e2e/bonus-order.spec.ts",
+      "e2e/credits.spec.ts",
+    ],
+    localOnly: false,
+  });
+});
+
+await test("確認済みと未確認の対応行が混ざると通常設定を使う", (t) => {
+  const path = "src/unreviewed.ts";
+  const spec = "e2e/unreviewed.spec.ts";
+  quickCoverage.push({ changed: [path], specs: [spec] });
+  t.after(() => {
+    quickCoverage.pop();
+  });
+  const { root, put, base } = repo(t);
+  put("src/styles/bonus-order.css", "changed");
+  put(path, "changed");
+  assert.deepEqual(selectQuickTests(root), {
+    base,
+    mode: "quick-selected",
+    files: ["e2e/award-view.spec.ts", "e2e/bonus-order.spec.ts", spec],
+    localOnly: false,
+  });
 });
 
 await test("未登録の変更は選択候補があっても全件を優先する", (t) => {
