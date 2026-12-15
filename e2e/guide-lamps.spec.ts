@@ -96,7 +96,7 @@ async function tryControls(page: Page) {
   }
   await page.evaluate(() => {
     for (const button of document.querySelectorAll<HTMLElement>(
-      "#lever, #lowerPanel, #menu, #data, .lcd, .stops button, .reel, #debugToggle, #auto",
+      "#lever, #lowerPanel, #menu, #data, .lcd, .stops button, .reel",
     )) {
       button.dispatchEvent(
         new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }),
@@ -110,8 +110,8 @@ async function tryControls(page: Page) {
   }
   await expect(page.locator("#menu")).toBeDisabled();
   await expect(page.locator("#data")).toBeDisabled();
-  await expect(page.locator("#debugToggle")).toBeDisabled();
-  await expect(page.locator("#debugPanel")).toHaveAttribute("inert");
+  await expect(page.locator("#debugToggle")).toBeEnabled();
+  await expect(page.locator("#debug-run")).toHaveAttribute("inert");
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".stops button:disabled")).toHaveCount(3);
   await expect(page.locator("#panel")).toBeHidden();

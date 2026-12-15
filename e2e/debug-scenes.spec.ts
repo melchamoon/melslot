@@ -78,7 +78,7 @@ test("320pxで見どころを比較し、元の予約を残したまま詳細を
   expect(debug?.details).toBeUndefined();
   expect(s).toMatchObject({ games: 0, coins: 500, forced: 0 });
 });
-test("予約と1本停止から復帰して公園の赤いセリフを確認。回転中は場面を差し替えない", async ({
+test("1本停止から復帰した回転中に別の見どころを予約できる", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -90,25 +90,28 @@ test("予約と1本停止から復帰して公園の赤いセリフを確認。�
   ).toBeVisible();
   await stop(page, "1");
   await page.reload();
-  await choose(page, "judge-blue");
-  await expect(page.locator("#sceneBlocked")).toContainText("回転中");
-  await expect(page.locator("#reserveScene")).toBeDisabled();
-  await page.click("#debugClose");
-  await stop(page, "32");
+  await choose(page, "green-room");
+  await expect(page.locator("#reserveScene")).toHaveText("リセットして予約");
+  await page.click("#reserveScene");
+  await expect(page.locator(".spinning")).toHaveCount(0);
   const { s, debug } = await saved(page);
   expect(s).toMatchObject({
-    games: 1,
+    games: 0,
     coins: 497,
     forced: 1,
-    cue: { left: 8 },
+    mode: "normal",
+    spin: null,
+    cue: null,
   });
-  expect(debug?.force).toBe("");
+  expect(debug?.force).toBe("boost");
+  await page.reload();
   await pull(page);
-  await expect(page.locator("#practiceRail")).toBeVisible();
+  expect((await saved(page)).s.spin?.boostView).toBe("first");
 });
-test("超セッションは停止時にロックせず、次のレバーの停止を予約する。結果待ちの間も保護する", async ({
+test("超セッションのレバー停止中に別の見どころへ切り替えられる", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   await reserve(page, "high");
   await page.reload();
   await openDebug(page, "draw");
@@ -126,9 +129,19 @@ test("超セッションは停止時にロックせず、次のレバーの停�
     verdict: { kind: "opening" },
     czFreeze: "red",
   });
-  await choose(page, "drive");
-  await expect(page.locator("#reserveScene")).toBeDisabled();
-  await expect(page.locator("#sceneBlocked")).toContainText("結果");
+  await pull(page);
+  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
+  await reserve(page, "park-duo");
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  expect((await saved(page)).s).toMatchObject({
+    mode: "normal",
+    verdict: null,
+    spin: null,
+    czFreeze: "",
+  });
+  await pull(page);
+  await expect(page.locator("main[data-location=night-park]")).toBeVisible();
 });
 test("演出動画を切ったまま初回STの掛け合いを予約し、設定に合わないロックだけを避ける", async ({
   page,

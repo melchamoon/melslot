@@ -187,7 +187,11 @@ function changeBlock(data: Draft, id: string) {
     } else data[key] = data[first];
   }
 }
-export function setupDraw(prefs: DebugPreferences, commit: () => void) {
+export function setupDraw(
+  prefs: DebugPreferences,
+  commit: () => void,
+  reserveScene: (flag: Flag, details: Draft) => void,
+) {
   const buttons =
     document.querySelectorAll<HTMLButtonElement>("[data-force-group]");
   const choices = $("force");
@@ -219,7 +223,7 @@ export function setupDraw(prefs: DebugPreferences, commit: () => void) {
   }
   const displayScenes = setupScenes(prefs, ({ flag, details }, reserve) => {
     choose(categoryOf(flag), flag, details);
-    if (reserve) form.requestSubmit(submit);
+    if (reserve) reserveScene(flag, describe(flag, details).data);
     else {
       choices.focus({ preventScroll: true });
       form.scrollIntoView({ block: "start" });
@@ -267,8 +271,8 @@ export function setupDraw(prefs: DebugPreferences, commit: () => void) {
     commit();
   };
   let last: string | undefined;
-  return (s: GameState, running: boolean, preview: boolean) => {
-    displayScenes(s, running, preview);
+  return (s: GameState) => {
+    displayScenes(s);
     const { force, details } = prefs;
     const state = JSON.stringify([force, details]);
     if (state === last) return;

@@ -3,7 +3,12 @@ import { asset } from "../files.ts";
 import type { GameState } from "../engine/types.ts";
 import { describe } from "./draw-plans.ts";
 import type { DebugPreferences } from "./preferences.ts";
-import { highlights, unavailable, type Highlight } from "./scenes.ts";
+import {
+  highlights,
+  needsSceneReset,
+  unavailable,
+  type Highlight,
+} from "./scenes.ts";
 
 export function scenePicker() {
   return (
@@ -40,16 +45,23 @@ export function setupScenes(
   }
   let scheduled: DebugPreferences["details"];
   let current: GameState;
-  let busy = "";
   function refresh() {
     if (!panel.open) return undefined;
     const scene = scenes.get(choice.value);
     if (!scene) return undefined;
-    const reason = busy || unavailable(current, scene.flag);
+    const reason = unavailable(current, scene.flag);
+    const reset = needsSceneReset(current);
+    $("sceneImpact").textContent = reset
+      ? "予約すると進行中の遊技をリセットします。投入済みのメダルは戻りません。"
+      : "遊技結果は所持メダル・履歴・図鑑に反映されます。見るだけなら「演出」へ。";
     if ($("sceneBlocked").textContent !== reason)
       $("sceneBlocked").textContent = reason;
     reserve.disabled = edit.disabled = !!reason;
-    const action = prefs.force ? "予約を置き換え" : "この場面を予約";
+    const action = reset
+      ? "リセットして予約"
+      : prefs.force
+        ? "予約を置き換え"
+        : "この場面を予約";
     if (reserve.textContent !== action) reserve.textContent = action;
     return reason ? undefined : scene;
   }
@@ -72,13 +84,8 @@ export function setupScenes(
   }
   reserve.onclick = () => confirm(true);
   edit.onclick = () => confirm(false);
-  return (s: GameState, running: boolean, preview: boolean) => {
+  return (s: GameState) => {
     current = s;
-    busy = running
-      ? "オートを停止してから予約してください。"
-      : preview
-        ? "「演出」でプレビューを停止してください。"
-        : "";
     // Restore a choice only if the saved draw matches *every* field.
     // A hand-edited draft sharing the same flag may be a different scene.
     if (scheduled !== prefs.details) {

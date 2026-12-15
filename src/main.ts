@@ -84,6 +84,7 @@ const debug = SLOT_LOCAL_DEBUG
   ? setupDebug({
       state: () => s,
       save,
+      replaceState,
       update,
       credit,
       showCredit,
@@ -142,6 +143,15 @@ function save() {
 }
 function syncOtherTab(onlyChanged = false) {
   if (!load(onlyChanged)) return false;
+  clearPlayEffects();
+  if ($("panel").open) $("panel").close();
+  syncSound(sound, s);
+  update();
+  if (broke(s)) credit();
+  return true;
+}
+function clearPlayEffects() {
+  liveVerdict = afterReveal = undefined;
   reveal.cancel();
   cancelAwardView();
   stopCabinetSamples();
@@ -149,11 +159,12 @@ function syncOtherTab(onlyChanged = false) {
   clearLightGuide();
   debug?.stop();
   endMovie();
-  if ($("panel").open) $("panel").close();
+}
+function replaceState(state: typeof s) {
+  s = state;
+  clearPlayEffects();
+  bonusSound(false);
   syncSound(sound, s);
-  update();
-  if (broke(s)) credit();
-  return true;
 }
 window.addEventListener("storage", (e) => {
   if (e.key === key) syncOtherTab();

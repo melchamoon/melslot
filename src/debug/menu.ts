@@ -21,6 +21,7 @@ import {
   resumeFilmScore,
 } from "../movie.ts";
 import type { Film } from "../movie.ts";
+import { needsSceneReset, resetForScene } from "./scenes.ts";
 import { setupDraw } from "./draw-view.ts";
 import { startDebug, finishDebug } from "./draw.ts";
 import { onMidway } from "../engine/entry.ts";
@@ -35,6 +36,7 @@ import styles from "./menu.css?inline";
 interface Cabinet {
   state: () => GameState;
   save: Action;
+  replaceState: (state: GameState) => void;
   update: Action;
   credit: Action;
   showCredit: (state: GameState, confirm: Action) => void;
@@ -85,9 +87,21 @@ export function setupDebug(host: Cabinet) {
     view.close();
     $("lowerPanel").focus({ preventScroll: true });
   }
-  const displayDraw = setupDraw(preferences, () => {
+  function commitDraw() {
     commit();
     toCabinet();
+  }
+  const displayDraw = setupDraw(preferences, commitDraw, (flag, details) => {
+    auto.stop();
+    const state = host.state();
+    if (needsSceneReset(state)) {
+      delete preferences.inFlight;
+      delete preferences.judge;
+      host.replaceState(resetForScene(state));
+    } else if (preview) endPreview();
+    preferences.force = flag;
+    preferences.details = details;
+    commitDraw();
   });
   $("setting").onchange = () => {
     const setting = ([1, 2, 3, 4, 5, 6] as const)[$("setting").selectedIndex];
@@ -224,13 +238,11 @@ export function setupDebug(host: Cabinet) {
 
   let lastFilm: Film | "guide" | null | undefined;
   function refresh(pace: { reveal: boolean }) {
-    // Autoplay may start a reveal behind an open mobile drawer.
-    if (pace.reveal && !$("debugPanel").inert) view.close();
-    $("debugPanel").inert = pace.reveal;
-    $("debugToggle").disabled = pace.reveal;
+    $("debug-run").inert = pace.reveal;
+    $("debug-films").inert = pace.reveal;
     const s = host.state();
     syncChoice($("setting"), s.setting);
-    displayDraw(s, auto.running, !!preview);
+    displayDraw(s);
     if (preview !== lastFilm) {
       lastFilm = preview;
       $("endPreview").disabled = !preview;

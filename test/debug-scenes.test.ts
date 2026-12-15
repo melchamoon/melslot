@@ -8,7 +8,12 @@ import {
   debugPreferences,
   type DebugPreferences,
 } from "../src/debug/preferences.ts";
-import { highlights, unavailable } from "../src/debug/scenes.ts";
+import {
+  highlights,
+  needsSceneReset,
+  resetForScene,
+  unavailable,
+} from "../src/debug/scenes.ts";
 import { boostPhase } from "../src/engine/boost.ts";
 import { initial, stop } from "../src/engine/game.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
@@ -60,7 +65,7 @@ await test("全候補が通常の詳細欄に収まり、予約・回転中・�
     assert.equal(unavailable(s, flag), "");
     assert(startDebug(s, debug, miss));
     assert(stop(s, 2));
-    assert.match(unavailable(s, flag), /回転中/);
+    assert(needsSceneReset(s));
     const mid = restore(s, debug);
     assert.equal(mid.debug.force, "");
     assert.equal(mid.debug.details, undefined);
@@ -133,7 +138,7 @@ await test("通常・超・和楽器は次のレバーでフリーズ。3区間�
       assert.equal(enteringStory(s), story);
       for (let i = length; i > 0; i--) {
         assert.equal(s.hold?.left, i);
-        assert(unavailable(s, "judge"));
+        assert(needsSceneReset(s));
         play(s, debug);
       }
       assert.equal(s.verdict?.kind, "judge");
@@ -147,7 +152,7 @@ await test("青7は1G目の第3停止で0枚から50枚に、ダブルは200枚�
     for (const step of ["win", "win", "ready"]) {
       play(s, debug);
       assert.equal(s.judge?.step, step);
-      assert(unavailable(s, "hold"));
+      assert(needsSceneReset(s));
     }
     const selected = debug.judge?.kind;
     assert(selected === "blue" || selected === "double");
@@ -201,7 +206,7 @@ await test("DUAL DRIVEは2回目のレバーで確定画、3回目でサイレ�
   assert.equal(s.left, 6);
   assert.equal(pull(), undefined);
 });
-await test("字幕・動画の設定に合わない場面、未告知の当選や消化中のボーナスに割り込まない", () => {
+await test("見どころへの切り替えで未告知の当選とボーナスをリセットし、字幕・動画設定は引き継ぐ", () => {
   const s = initial();
   s.subtitles = "off";
   s.moviesMode = "off";
@@ -211,7 +216,21 @@ await test("字幕・動画の設定に合わない場面、未告知の当選�
   assert.equal(unavailable(s, "hold"), "");
   const draw = queued("high");
   play(draw.s, draw.debug);
-  assert(unavailable(draw.s, "judge"));
+  assert(needsSceneReset(draw.s));
   play(draw.s, draw.debug);
-  assert.match(unavailable(draw.s, "judge"), /ボーナス/);
+  assert(needsSceneReset(draw.s));
+  const next = resetForScene({
+    ...draw.s,
+    subtitles: s.subtitles,
+    moviesMode: s.moviesMode,
+  });
+  assert(!needsSceneReset(next));
+  assert.equal(next.coins, draw.s.coins);
+  assert.equal(next.games, draw.s.games);
+  assert.deepEqual(next.history, draw.s.history);
+  assert.match(unavailable(next, "park"), /字幕/);
+  assert.match(unavailable(next, "extra"), /演出動画/);
+  const { debug } = queued("judge-blue");
+  play(next, debug);
+  assert.equal(next.judge?.step, "win");
 });

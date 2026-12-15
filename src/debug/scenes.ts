@@ -1,5 +1,5 @@
-import { broke } from "../engine/game.ts";
-import { challenges, inPractice } from "../engine/practice.ts";
+import { initial } from "../engine/game.ts";
+import { challenges } from "../engine/practice.ts";
 import { flags } from "../engine/rules.ts";
 import type { Flag, GameState, HoldStory, Party } from "../engine/types.ts";
 import { stories } from "../st-story.ts";
@@ -185,31 +185,106 @@ export function highlights(): Group[] {
   ];
 }
 
-// Only the shortcut needs a clean handoff. The ordinary editor can still
-// queue a future draw while the player finishes the current one.
+export function needsSceneReset(s: GameState) {
+  return !!(
+    s.mode !== "normal" ||
+    s.spin ||
+    s.bet ||
+    s.replay ||
+    s.verdict ||
+    s.resultNotice ||
+    s.bonusNotice ||
+    s.bonusResult ||
+    s.judge ||
+    s.amount ||
+    s.amountResult ||
+    s.cue ||
+    s.park ||
+    s.boost ||
+    s.boostView ||
+    s.stamps !== null ||
+    s.returning ||
+    s.live ||
+    s.since + 3 >= (s.ceiling ?? 850)
+  );
+}
+
+export function resetForScene(s: GameState): GameState {
+  const {
+    coins,
+    loan,
+    games,
+    at,
+    hits,
+    cz,
+    best,
+    lives,
+    totalIn,
+    totalOut,
+    forced,
+    extra,
+    top,
+    legends,
+    history,
+    graph,
+    movies,
+    scores,
+    records,
+    meters,
+    setting,
+    rhythm,
+    mirror,
+    scrollRate,
+    manualBet,
+    vibrate,
+    subtitles,
+    moviesMode,
+    signal,
+    setlist,
+    timing,
+  } = s;
+  return {
+    ...initial(),
+    coins,
+    loan,
+    games,
+    at,
+    hits,
+    cz,
+    best,
+    lives,
+    totalIn,
+    totalOut,
+    forced,
+    extra,
+    top,
+    legends,
+    history,
+    graph,
+    movies,
+    scores,
+    records,
+    meters,
+    setting,
+    rhythm,
+    mirror,
+    scrollRate,
+    manualBet,
+    vibrate,
+    subtitles,
+    moviesMode,
+    signal,
+    setlist,
+    timing,
+  };
+}
+
 export function unavailable(s: GameState, flag: Flag) {
-  if (s.spin) return "回転中です。3本とも止めてください。";
-  if (s.judge || s.amount) return "判定と枚数決定を終えてください。";
-  if (s.verdict || s.hold) return "進行中の演出と結果を先に確認してください。";
-  if (s.mode === "bonus" || s.mode === "legend")
-    return "ボーナスの終了後に予約できます。";
-  if (s.cue && !inPractice(s.cue))
-    return "今の楽曲を演奏し終えてから予約してください。";
-  if (broke(s)) return "メダルを借りてから予約してください。";
-  if (
-    flag.startsWith("song") &&
-    s.mode === "normal" &&
-    s.ceiling !== null &&
-    s.since + 3 >= s.ceiling
-  )
-    return "天井が近いため、楽曲を最後まで再現できません。";
   if (
     s.moviesMode === "off" &&
     (flag === "cz" || flag === "high" || flag === "extra")
   )
     return "逆回転を見るには「演出動画」を「すべて再生」にしてください。";
-  if (flag === "boost" && (s.mode !== "normal" || s.cue))
-    return "会話の1G目から見るには通常時に予約してください。";
   if ((flag === "park" || flag === "boost") && s.subtitles === "off")
     return "「遊技中のセリフ字幕」を「常に表示」にしてください。";
   return "";

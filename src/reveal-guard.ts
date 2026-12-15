@@ -8,6 +8,11 @@ export function revealGuard() {
   let held = false;
   const mute = (e: Event) =>
     e.target instanceof Node && sound.contains(e.target);
+  const debug = (e: Event) =>
+    SLOT_LOCAL_DEBUG &&
+    e.target instanceof Element &&
+    !!e.target.closest("#debugPanel, #debugToggle, #debugShade");
+  const allowed = (e: Event) => mute(e) || debug(e);
   function block(e: Event) {
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -15,15 +20,15 @@ export function revealGuard() {
   window.addEventListener(
     "pointerdown",
     (event) => {
-      if (event.isPrimary) held = locked && !mute(event);
-      if (locked && !mute(event)) block(event);
+      if (event.isPrimary) held = locked && !allowed(event);
+      if (locked && !allowed(event)) block(event);
     },
     true,
   );
   window.addEventListener(
     "click",
     (event) => {
-      if (mute(event)) return;
+      if (allowed(event)) return;
       if (locked || (held && event.detail > 0)) block(event);
     },
     true,
@@ -31,7 +36,14 @@ export function revealGuard() {
   window.addEventListener(
     "keydown",
     (event) => {
-      if (!locked || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (
+        !locked ||
+        debug(event) ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      )
+        return;
       if (event.key === "Tab") return;
       // Space remains the cabinet key even after tapping the volume icon.
       if (mute(event) && event.key === "Enter" && !event.repeat)
