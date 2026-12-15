@@ -1,5 +1,4 @@
 import type { GameState } from "./engine/types.ts";
-import type { Track } from "./tracks.ts";
 
 // The seven-second ST sample has a quiet tail. Hand off once that tail
 // reaches -42 dBFS RMS over 50 ms, measured after the cue's own gain.
@@ -26,7 +25,7 @@ export function stOpening(resume: (s: GameState) => void) {
     }, stMusicDelay);
   }
 
-  function waiting(s: GameState | Track, audible: boolean) {
+  function waiting(s: GameState, audible: boolean) {
     if (!owner) return false;
     if (audible && owner === s && (owner.scene ?? owner).mode === "rush")
       return true;

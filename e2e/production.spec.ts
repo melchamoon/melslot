@@ -204,7 +204,7 @@ test("本番の引き継ぎで強制当選の途中結果は無効になり、�
     setting: 1,
     forced: 0,
     mode: "normal",
-    movies: {},
+    finales: 0,
   });
   expect(saved.force).toBeUndefined();
   expect(saved.debug).toBeUndefined();

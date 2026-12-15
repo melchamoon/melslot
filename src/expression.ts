@@ -1,5 +1,5 @@
 // Only the spoken words choose the expression. The same line in the film,
-// gallery, play or a restored spin should always read exactly the same way.
+// a preview, play or a restored spin should always read exactly the same way.
 export type Expression = "talk" | "focus" | "surprise" | "joy";
 export type Player = "M" | "N";
 const surprise = [

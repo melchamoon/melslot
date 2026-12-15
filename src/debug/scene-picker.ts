@@ -14,7 +14,7 @@ export function scenePicker() {
   return (
     '<details id="drawScenes"><summary>見どころ<small>場面から予約</small></summary>' +
     '<div class="scene-choices">' +
-    '<p id="sceneImpact">遊技結果は所持メダル・履歴・図鑑に反映されます。見るだけなら「演出」へ。</p>' +
+    '<p id="sceneImpact">遊技結果は所持メダル・履歴に反映されます。見るだけなら「演出」へ。</p>' +
     '<select id="sceneChoice" aria-label="見たい場面" aria-describedby="sceneGuide"></select>' +
     '<div class="scene-guide"><img alt="" id="sceneImage"><p id="sceneGuide" role="status"></p></div>' +
     '<p id="sceneBlocked" role="status"></p>' +
@@ -53,7 +53,7 @@ export function setupScenes(
     const reset = needsSceneReset(current);
     $("sceneImpact").textContent = reset
       ? "予約すると進行中の遊技をリセットします。投入済みのメダルは戻りません。"
-      : "遊技結果は所持メダル・履歴・図鑑に反映されます。見るだけなら「演出」へ。";
+      : "遊技結果は所持メダル・履歴に反映されます。見るだけなら「演出」へ。";
     if ($("sceneBlocked").textContent !== reason)
       $("sceneBlocked").textContent = reason;
     reserve.disabled = edit.disabled = !!reason;

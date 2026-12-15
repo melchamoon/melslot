@@ -21,10 +21,19 @@ const copyPublic: Plugin = {
   generateBundle({ dir }, _bundle, write) {
     const { publicDir } = this.environment.config;
     if (!write || !dir || !publicDir || !existsSync(publicDir)) return;
+    const debug = this.environment.config.define?.SLOT_LOCAL_DEBUG === true;
     cpSync(publicDir, dir, {
       recursive: true,
       dereference: true,
-      filter: (file) => publishable(relative(publicDir, file)),
+      filter(file) {
+        const path = relative(publicDir, file).replaceAll("\\", "/");
+        // The posters serve local previews, and the clear still serves the studio.
+        return (
+          publishable(path) &&
+          path !== "assets/clear.jpg" &&
+          (debug || (path !== "posters" && !path.startsWith("posters/")))
+        );
+      },
     });
   },
 };

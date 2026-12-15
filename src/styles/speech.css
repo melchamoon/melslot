@@ -1,5 +1,5 @@
 /* The portrait frame stays fixed. Gestures move only its clipped contents. */
-:is(.lyric, #filmLine, #caption):has([data-speaker]) {
+:is(.lyric, #filmLine):has([data-speaker]) {
   --voice: #ff907c;
   --bubble: #fffdf7;
   --offset: 4.08em;

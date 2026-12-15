@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { initial } from "../src/engine/game.ts";
 import { gameZone } from "../src/engine/zone.ts";
-import { soundtrack } from "../src/audio.ts";
+import { musicPlan } from "../src/zone-music.ts";
 import { atTracks, trackNames } from "../src/tracks.ts";
 
 await test("チャンス演出とBGMは非公開の高確を明かさない", () => {
   const s = initial();
-  const current = () => [gameZone(s), soundtrack(s)];
+  const current = () => [gameZone(s), musicPlan(s).track];
   assert.deepEqual(current(), ["normal", "normal"]);
   s.boost = 20;
   s.secret = true;
@@ -33,7 +33,7 @@ await test("チャンス演出とBGMは非公開の高確を明かさない", ()
 });
 await test("上位ATからボーナスに入ったときもATの選曲を引き継がない", () => {
   const s = initial();
-  const current = () => [gameZone(s), soundtrack(s)];
+  const current = () => [gameZone(s), musicPlan(s).track];
   for (const setlist of ["auto", ...atTracks] as const) {
     s.setlist = setlist;
     s.mode = "extra";

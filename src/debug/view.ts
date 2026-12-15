@@ -1,5 +1,5 @@
-import { clips } from "../collection.ts";
 import { challengeArt, isChallenge } from "../challenge-intro.ts";
+import { challenges } from "../engine/practice.ts";
 import { asset } from "../files.ts";
 import { drawPane } from "./draw-view.ts";
 import type { Film } from "../movie.ts";
@@ -36,27 +36,27 @@ function autoPane() {
   );
 }
 
-const extras = {
+const films = {
+  opening: "オープニング",
+  drum: challenges.drum[0],
+  guitar: challenges.guitar[0],
+  duo: challenges.duo[0],
+  session: "セッション",
+  live: "ライブ開幕",
+  encore: "アンコール",
+  legend: "ふたりのシグナル",
+  finale: "明日の一曲目",
   "stage-drum": "ドラム背景",
   "stage-guitar": "ギター背景",
   "stage-duo": "合奏背景",
 };
 export function isFilm(id: string): id is Film {
-  return (
-    id === "opening" || Object.hasOwn(clips, id) || Object.hasOwn(extras, id)
-  );
+  return Object.hasOwn(films, id);
 }
 function previewPane() {
-  const films = {
-    opening: "オープニング",
-    ...Object.fromEntries(
-      Object.entries(clips).map(([id, info]) => [id, info[0]]),
-    ),
-    ...extras,
-  };
   return (
     '<div class="debug-heading"><h3>演出プレビュー</h3><button id="endPreview" disabled>再生停止</button></div>' +
-    "<p>選ぶと液晶ですぐに再生します。未解禁の演出も試せます。メダル・履歴・図鑑は変わりません。</p>" +
+    "<p>選ぶと液晶ですぐに再生します。メダル・履歴は変わりません。</p>" +
     '<button id="previewCredit">追加貸し出し<span>安心めるちゃもクレジット</span></button>' +
     '<button id="previewGuide">擬似導光板</button>' +
     '<div class="debug-films">' +

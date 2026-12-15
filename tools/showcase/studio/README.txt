@@ -11,7 +11,7 @@ scenes/ の .blend を Blender 5.3 で開きます。タイムラインを1に�
 04-HighFive.blend　200フレーム　ハイタッチ
 05-Concert.blend　 300フレーム　ステージの共演
 
-music/public/audio/ にあるサウンドルームのオリジナル11曲はそのまま聴けます。
+music/public/audio/ にあるオリジナルBGM 11曲はそのまま聴けます。
 曲名とテンポは music/TRACKS.txt にあります。
 練習・セッション・ライブRUSHで流れる外部の楽曲や効果音は含まれません。
 ボーナス中の4曲は制作資料に含まれません。配布メニューの「遊技ガイド」で、

@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
 import { flags } from "../src/engine/rules.ts";
-import { clips } from "../src/collection.ts";
 import { expect, test } from "./fixtures.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { forceNext, openDebug, toggleAuto } from "./debug.ts";
@@ -151,10 +150,17 @@ test("小画面ではヘッダーから開き、Esc・画面の回転・予約�
   await expect(page.locator("#force")).toHaveValue("");
 });
 
-test.describe("全12演出を解禁前・演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
+test.describe("全12演出を演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
   const names = [
     "opening",
-    ...Object.keys(clips),
+    "drum",
+    "guitar",
+    "duo",
+    "session",
+    "live",
+    "encore",
+    "legend",
+    "finale",
     "stage-drum",
     "stage-guitar",
     "stage-duo",
@@ -170,8 +176,7 @@ test.describe("全12演出を解禁前・演出オフでも液晶で再生し、
   });
 
   // WebKit on Linux can take more than a minute just to start and stop
-  // all previews. Keep the same real controls and include the gallery
-  // in each independent batch, within the original time budget.
+  // all previews. Split them into independent batches.
   test.describe("WebKit", () => {
     test.skip(
       ({ browserName }) => browserName !== "webkit",
@@ -194,7 +199,7 @@ async function previewBatch(page: Page, names: string[]) {
   test.setTimeout(65_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await test.step("未解禁の台で演出動画をオフにしてLIVE JUDGEを予約", async () => {
+  await test.step("初期状態で演出動画をオフにしてLIVE JUDGEを予約", async () => {
     await page.setViewportSize({ width: 1280, height: 820 });
     await observeTakes(page);
     await page.goto("/");
@@ -220,14 +225,6 @@ async function previewBatch(page: Page, names: string[]) {
       },
     );
   }
-  await test.step("遊技記録を保ち、演出図鑑は全作未解禁", async () => {
-    await page.click("#menu");
-    await page.click("#story");
-    await page.click("#theater");
-    await expect(page.locator(".movie")).toHaveCount(Object.keys(clips).length);
-    await expect(page.locator(".movie:enabled")).toHaveCount(0);
-    expect(errors).toEqual([]);
-  });
 }
 
 async function previewFilm(page: Page, name: string) {

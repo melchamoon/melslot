@@ -31,7 +31,6 @@ import { stopCabinetSamples } from "./effects.ts";
 import { reelReveal } from "./reel-reveal.ts";
 import { revealGuard } from "./reveal-guard.ts";
 import { leverAccent, startsSet } from "./reveal-timing.ts";
-import { leaveSession } from "./session.ts";
 import { transferPanel } from "./transfer.ts";
 import {
   bindCabinetControl,
@@ -524,7 +523,6 @@ function dialog(title: string, html: string) {
   update();
 }
 $("panel").onclose = () => {
-  leaveSession();
   endMovie();
   syncSound(sound, s);
   update();

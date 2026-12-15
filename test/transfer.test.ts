@@ -29,7 +29,7 @@ await test("全フラグを含む遊技を途中で引き継いでも抽選と�
     assert.equal(s.coins, t.coins);
     assert.equal(s.mode, t.mode);
     assert.equal(s.left, t.left);
-    assert.deepEqual(s.movies, t.movies);
+    assert.deepEqual(s.finales, t.finales);
     s = t;
   }
   assert.equal(s.games, 2500);

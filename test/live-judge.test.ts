@@ -75,7 +75,6 @@ await test("通常STは当選・昇格権だけを先に抽選。最後のレバ
   assert.equal(s.bonusType, "");
   assert.equal(s.hits, 1);
   assert.equal(s.resume, prior - 1);
-  assert.deepEqual(s.movies, {});
   const before = s.games;
   for (const expected of ["win", "live"] as const) {
     assert(maxBet(s));
@@ -322,7 +321,7 @@ await test("未確定の種類・余計な当選情報、途中消失、W未満�
   assert.deepEqual(reload(old), initial());
 });
 
-await test("通常と上位の青7は図鑑を解禁せず、同じ新規の枚数決定へ進む", () => {
+await test("通常と上位の青7は同じ新規の枚数決定へ進む", () => {
   for (const upper of [true, false]) {
     const s = rush();
     s.upper = upper;
@@ -332,13 +331,11 @@ await test("通常と上位の青7は図鑑を解禁せず、同じ新規の枚�
     assert.equal(s.verdict?.kind, "judge");
     play(s, "", 0.99);
     play(s, "", 0.99);
-    assert.deepEqual(s.movies, {});
     assert(decideJudge(s, () => 0));
     assert.equal(s.forced, 0);
     assert.equal(s.bonusType, "blue");
     assert.equal(s.lastClip, "blue");
     assert.equal(s.meters[1].blue, 1);
-    assert.deepEqual(reload(s).movies, {});
     assert(start(s, "", () => 0.99));
     assert.equal(s.amount?.kind, "blue");
     assert.equal(s.amount?.value, 0);

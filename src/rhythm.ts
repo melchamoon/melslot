@@ -14,7 +14,7 @@ export function instrument(s: GameState) {
   return s.track;
 }
 
-// Stop timing is an optional statistic. Slot play never starts a chart or
+// Stop timing is an optional statistic. Slot play never
 // writes timing feedback to the LCD. Auto play bypasses this path.
 export function scoreTap(s: GameState, reel: number) {
   if (

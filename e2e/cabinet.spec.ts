@@ -56,10 +56,6 @@ test("機種名がタブ・ホーム画面・下パネルで揃い、二段ロ�
   if (!line) throw Error("機種の副題がありません");
   await page.touchscreen.tap(line.x + line.width / 2, line.y + line.height / 2);
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await page.tap("#menu");
-  await page.tap("#story");
-  await page.tap("#musicroom");
-  await expect(page.locator("dialog .credits")).toContainText(name);
 });
 
 test("下パネル全体が1タップ1操作になり、途中でリールやボタンを直接押せる", async ({
@@ -129,7 +125,7 @@ test("パネルがMAX BETとレバー、ボーナスの順押し以外のナビ�
   await expect(page.locator("#pay")).toHaveText("15");
   expect((await read()).games).toBe(s.games + 1);
 });
-test("金ネームへの道をメニュー内に置き、小さい画面でも筐体と閉じるボタンを切らない", async ({
+test("小さい画面でも筐体と遊び方・設定の操作ボタンを切らない", async ({
   page,
 }, info) => {
   await page.goto("/");
@@ -161,7 +157,6 @@ test("金ネームへの道をメニュー内に置き、小さい画面でも�
     expect(layout.button).toBeGreaterThanOrEqual(44);
     expect(layout.ratio).toBeGreaterThan(0.55);
     expect(layout.ratio).toBeLessThan(0.66);
-    await expect(page.locator("main #story")).toHaveCount(0);
     if (width === 390 || width === 1440)
       await page.screenshot({
         path: "test-results/" + info.project.name + "/housing" + width + ".png",
@@ -169,13 +164,19 @@ test("金ネームへの道をメニュー内に置き、小さい画面でも�
   }
   await page.setViewportSize({ width: 320, height: 568 });
   await page.tap("#menu");
-  const entry = page.getByRole("button", { name: "金ネームへの道" });
+  const panel = page.locator("#panel");
+  await expect(panel.locator("h2")).toHaveText("遊び方・設定");
+  await expect(panel).not.toContainText("金ネームへの道");
+  await expect(panel.locator(".close-button")).toBeInViewport({ ratio: 1 });
+  const entry = panel
+    .getByRole("navigation", { name: "設定メニュー" })
+    .getByRole("button", { name: "遊び方", exact: true });
   await expect(entry).toBeInViewport({ ratio: 1 });
   await page.screenshot({
-    path: "test-results/" + info.project.name + "/gold-entry.png",
+    path: "test-results/" + info.project.name + "/settings.png",
   });
   await entry.tap();
-  await expect(page.locator("dialog h2")).toContainText("金ネームへの道");
+  await expect(panel.locator("#howto")).toHaveJSProperty("open", true);
   await page.tap("dialog .close-button");
   await expect(page.locator("#panel")).toBeHidden();
 });

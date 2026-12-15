@@ -262,7 +262,7 @@ test("軽量・オフ・視差軽減もダブルの5マスは読める。見本�
   }
 });
 
-test("ライブRUSHと上位ライブの名称は遊び方・物語・遊技実績でも統一。旧履歴は表示のみ更新", async ({
+test("ライブRUSHと上位ライブの名称は遊び方・遊技実績でも統一。旧履歴は表示のみ更新", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -272,9 +272,6 @@ test("ライブRUSHと上位ライブの名称は遊び方・物語・遊技実�
   await expect(page.locator('#moviesMode option[value="major"]')).toHaveText(
     "セッション・ST・大当たり",
   );
-  await page.click("#story");
-  await expect(page.locator("#panel")).toContainText("ライブRUSHに突入");
-  await expect(page.locator("#panel")).toContainText("上位ライブに突入");
   const s = initial();
   s.games = 72;
   s.since = 12;

@@ -182,12 +182,7 @@ for (const [flag, clip, stage] of [
     );
     await page.keyboard.press("Escape");
     await page.click("#menu");
-    await expect(page.locator("#story > b")).toHaveCount(0);
     await page.check("#manualBet");
-    await page.click("#story");
-    await page.click("#theater");
-    const entry = page.locator('.movie[data-clip="' + clip + '"]');
-    await expect(entry).toBeDisabled();
     await page.keyboard.press("Escape");
     await page.click("#lowerPanel");
     await page.keyboard.press("1");
@@ -214,11 +209,6 @@ for (const [flag, clip, stage] of [
     await expect(page.locator("#stage")).toContainText(stage);
     await expect(page.locator("#at")).toHaveText(flag === "at" ? "1" : "0");
     await expect(page.locator(".scene-cut,.light-guide")).toHaveCount(0);
-    await page.click("#menu");
-    await expect(page.locator("#story > b")).toHaveText("未読");
-    await page.click("#story");
-    await page.click("#theater");
-    await expect(entry).toBeEnabled();
   });
 }
 

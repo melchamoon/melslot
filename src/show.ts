@@ -20,7 +20,7 @@ import { playingResult, rememberVerdict } from "./verdict-still.ts";
 import { say } from "./portrait.ts";
 import { practiceDisplay } from "./engine/practice.ts";
 import { displayPractice } from "./practice-scene.ts";
-import { screenPlace, hasUnread } from "./story.ts";
+import { screenPlace } from "./story.ts";
 const screen = element(".lcd");
 const cabinet = element("main");
 const lamps = [...screen.querySelectorAll<HTMLElement>("[data-part]")];
@@ -103,7 +103,7 @@ function showExchange(s: GameState, aligning: boolean, game: GameState) {
     cut ? shotFor({ text, speaker, park }, step) : undefined,
     advanced && changed,
   );
-  // Film dialogue has its own clock, including the gallery player.
+  // Film dialogue has its own clock.
   if (showing()) return;
   if (!speaker || !visible || !recap.hidden || (changed && !advanced))
     stopSample("dialogue");
@@ -145,7 +145,6 @@ export function setScene(
   const location = screenPlace(s);
   cabinet.dataset.location = s.mode === "normal" ? location : "";
   rememberVerdict(settled, screen);
-  $("menu").classList.toggle("unread", hasUnread(s));
   const judging = judge || !!settled.verdict || !!playingResult(settled);
   $("greenRoom").hidden = location !== "green-room" || aligning || judging;
   showExchange(s, aligning || judging, settled);

@@ -1,12 +1,10 @@
 @import "./fonts.css";
 @import "./stage-film.css";
 @import "./zones.css";
-@import "./skill.css";
 @import "./opening.css";
 @import "./film-titles.css";
 @import "./machine-menu.css";
 @import "./analysis.css";
-@import "./session.css";
 @import "./drive.css";
 @import "./cabinet.css";
 @import "./cabinet-optics.css";
@@ -15,12 +13,11 @@
 @import "./display.css";
 @import "./speech.css";
 @import "./faceplate.css";
-@import "./chapters.css";
+@import "./dialogs.css";
 @import "./rhythm.css";
 @import "./practice.css";
 @import "./suspense.css";
 @import "./focus-lines.css";
-@import "./gallery.css";
 @import "./bonuses.css";
 @import "./zone-motion.css";
 @import "./deck.css";

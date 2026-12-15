@@ -2,44 +2,6 @@
   pointer-events: none;
   z-index: 3;
 }
-dialog #content #opening {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  text-align: left;
-  background: linear-gradient(120deg, #4b398a, #8b2470);
-  color: #fff;
-  padding: 8px;
-  position: relative;
-  overflow: hidden;
-  border-radius: 12px;
-  border: 1px solid #fea989;
-}
-#opening img {
-  width: 39%;
-  border-radius: 6px;
-  aspect-ratio: 2;
-  object-fit: cover;
-}
-#opening span {
-  display: grid;
-  gap: 3px;
-  font-size: 14px;
-}
-#opening b {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: #ffec85;
-}
-/* Keep a constant space below the preview between lines. */
-#caption {
-  position: relative;
-  min-height: 3.5em;
-  font-size: 14px;
-  display: grid;
-  place-items: center;
-  margin: 3px 0;
-}
 #filmLine:not([hidden]):not(:empty) {
   position: absolute;
   z-index: 7;

@@ -47,7 +47,7 @@ await test("高速で次の区間に入ったら古い予約を破棄し、新�
   assert.deepEqual(tracks, ["live"]);
 });
 
-await test("BET中の旧画面を維持。実際の遷移、消音、音楽室、復元、別タブ置換で予約を消す", (t) => {
+await test("BET中の旧画面を維持。実際の遷移、消音、復元、別タブ置換で予約を消す", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const intro = stOpening(() => assert.fail("古いST曲が後から始まった"));
   const game = live();
@@ -61,7 +61,6 @@ await test("BET中の旧画面を維持。実際の遷移、消音、音楽室�
   game.mode = "rush";
   for (const [next, audible] of [
     [game, false],
-    ["rush", true],
     [live(), true],
   ] as const) {
     intro.begin(game);

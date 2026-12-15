@@ -129,7 +129,7 @@ export function captureSceneChange(s: GameState, film: boolean, held = false) {
 }
 
 // Skip and error paths leave no film behind. Only dissolve the last
-// decoded frame on natural completion, never a debug or gallery preview.
+// decoded frame on natural completion, never a debug preview.
 export function leaveSceneFilm(video: HTMLVideoElement) {
   if (!bridge || video !== player) return;
   clearSceneChange();

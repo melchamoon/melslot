@@ -14,7 +14,6 @@ const notes = new Map<string, readonly number[]>([
   ["encore", [659, 784, 880, 988, 1175, 1318]],
   ["on", simple],
   ["auto", simple],
-  ["reward", simple],
   ["opening", simple],
   ["stage-drum", simple],
   ["stage-guitar", simple],

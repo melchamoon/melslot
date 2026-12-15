@@ -136,14 +136,7 @@ for (const [kind, game, line] of [
       const prints: Record<string, Awaited<ReturnType<typeof screenPrint>>>[] =
         [];
       for (const result of ["miss", "now"]) {
-        // The debug entry counts the session on the compared game, which
-        // real play never does. A read story keeps that out of the menu.
         await createSave(page);
-        await page.evaluate(() => {
-          const save = JSON.parse(localStorage.getItem("melslot.v2")!);
-          save.s.read = 8;
-          localStorage.setItem("melslot.v2", JSON.stringify(save));
-        });
         await page.reload();
         await forceDetails(page, kind, {
           result,

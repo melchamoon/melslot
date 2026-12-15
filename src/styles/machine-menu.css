@@ -1,3 +1,19 @@
+.library {
+  display: flex;
+  background: #0c081fb0;
+  padding: 3px;
+  border-radius: 12px;
+  margin: 0 0 12px;
+}
+dialog #content .library button {
+  flex: 1;
+  background: transparent;
+  color: #cbc2df;
+  margin: 0;
+  padding: 5px;
+  border-radius: 9px;
+}
+
 /* Keep the settings title and the separate dialog form together. Anchor
    jumps and keyboard focus land below the opaque strip. */
 #panel:has(#credits) {

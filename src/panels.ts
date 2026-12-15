@@ -2,14 +2,13 @@ import { debugBuild } from "./build.ts";
 import { credits } from "./credits.ts";
 import { displayMenu, bindDisplayMenu } from "./display-controls.ts";
 import { atTracks, tracks } from "./tracks.ts";
-import { instruments } from "./chart.ts";
+import { instruments } from "./engine/instruments.ts";
 import { $, element } from "./dom.ts";
 import type { Action, Dialog } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { moviesModes, signalModes, subtitleModes } from "./engine/rules.ts";
 import { calibrate } from "./soundcheck.ts";
 import { liveNet } from "./engine/results.ts";
-import { gallery } from "./gallery.ts";
 import { bindMenu, quickMenu } from "./machine-menu.ts";
 import { resultsPanel } from "./analysis-panel.ts";
 import { trend } from "./trend.ts";
@@ -81,7 +80,7 @@ export function showStats(s: GameState, dialog: Dialog, transfer: Action) {
         "DUAL DRIVE": number(s.legends) + " 回",
         和楽器セッション: number(s.extra) + " 回",
         上位ライブ突入: number(s.top) + " 回",
-        フィナーレ: number(s.movies.finale || 0) + " 回",
+        フィナーレ: number(s.finales) + " 回",
         ...(s.live
           ? {
               今回のライブ差枚: signed(liveNet(s) ?? 0) + " 枚",
@@ -190,10 +189,9 @@ export function settings(
 ) {
   dialog(
     "遊び方・設定",
-    quickMenu(s) +
+    quickMenu() +
       guide +
-      "<details><summary>演奏とリズム記録</summary><p>楽曲チャレンジ、セッション、ST、ボーナスで手動停止したときのリズムを記録できます。「遊技データ」の「演奏記録」で確認できます。記録はメダルや抽選に影響しません。</p>" +
-      "<p>スロットの演出では音楽ゲームの画面は表示しません。譜面を見ながら演奏できるのは、サウンドルームの単独演奏だけです。「金ネームへの道」から「楽曲」を選んでください。</p></details>" +
+      "<details><summary>演奏とリズム記録</summary><p>楽曲チャレンジ、セッション、ST、ボーナスで手動停止したときのリズムを記録できます。「遊技データ」の「演奏記録」で確認できます。記録はメダルや抽選に影響しません。</p></details>" +
       '<h3 id="controlTitle" tabindex="-1">操作・演出</h3>' +
       displayMenu() +
       '<label class="switch">MAX BETとレバーを分ける' +
@@ -210,7 +208,7 @@ export function settings(
       s.timing +
       '"><output id="offsetLabel">' +
       s.timing +
-      ' ms</output><button id="resetTiming">0 に戻す</button></div><p class="hint">単独演奏で SLOW が多ければ＋、FAST が多ければ−へ。リール停止の記録にも同じ補正を使います。</p>' +
+      ' ms</output><button id="resetTiming">0 に戻す</button></div><p class="hint">リール停止のリズム記録に使う補正です。</p>' +
       '<button id="startCheck">8拍タップして補正値を測る</button><p id="checkWarning" class="hint" hidden>サウンドと効果音をオンにしてください。</p>' +
       '<h3 id="soundTitle" tabindex="-1">サウンド</h3>' +
       '<label>ST中のBGM<select id="setlist"></select></label><p class="hint">自動ではプロローグの後にST専用曲が流れます。お好みで2曲から指定できます。</p>' +
@@ -236,7 +234,6 @@ export function settings(
     if (notices.open) notices.scrollIntoView({ block: "start" });
   };
   bindDisplayMenu();
-  $("story").onclick = () => gallery(s, dialog, save, sound);
   const back = () => settings(s, dialog, save, sound);
   bindMenu(s, dialog, back);
   $("payoutTable").onclick = () =>

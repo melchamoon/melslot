@@ -17,7 +17,8 @@ import type {
   subtitleModes,
 } from "./rules.ts";
 import type { ceilings } from "./normal.ts";
-import type { instruments } from "../chart.ts";
+import type { Instrument } from "./instruments.ts";
+export type { Instrument } from "./instruments.ts";
 import type { emptyMeter } from "./counters.ts";
 
 export type Role = keyof typeof roles;
@@ -64,7 +65,6 @@ export interface BonusResult {
 export type Flag = keyof typeof flags;
 export type Random = () => number;
 export type Mode = (typeof modes)[number];
-export type Instrument = (typeof instruments)[number];
 export type Clip =
   | Instrument
   | "duo"
@@ -202,13 +202,6 @@ export interface LiveSummary {
   taps: number;
   perfect: number;
 }
-export interface Score {
-  score: number;
-  plays: number;
-  max: number;
-  full: boolean;
-}
-export type Scores = Partial<Record<string, Score>>;
 export type Levels = Record<"music" | "fx", number>;
 export interface Preferences {
   manualBet: boolean;
@@ -219,8 +212,6 @@ export interface Preferences {
   setlist: AtTrack | "auto";
   timing: number;
   rhythm: boolean;
-  mirror: boolean;
-  scrollRate: number;
 }
 export interface SceneHold {
   parkTurn?: number;
@@ -313,14 +304,12 @@ export interface GameState extends Preferences {
   history: { g: number; label: string; diff: number }[];
   graph: number[];
   lastClip: Clip | "";
-  movies: Partial<Record<Clip, number>>;
+  finales: number;
   stamps: number | null;
   cue: Cue | null;
   bet: boolean;
-  scores: Scores;
   records: Partial<Record<Instrument, Performance & { best: number }>>;
   meters: Meters;
-  read?: number;
 }
 export interface Snapshot {
   s: GameState;

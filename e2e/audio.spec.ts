@@ -39,12 +39,6 @@ test("旧データのボイス設定を破棄し、BGM・効果音の音量と�
   await expect(page.locator("#fx")).toHaveValue("47");
   await expect(page.locator("#subtitles")).toHaveValue("on");
   await page.click("#ok");
-  await page.click("#menu");
-  await page.click("#story");
-  await expect(page.locator("#cast")).toHaveCount(0);
-  await page.click(".chapter:enabled");
-  await expect(page.locator("#listen")).toHaveCount(0);
-  await page.keyboard.press("Escape");
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
   for (const k of ["1", "2", "3"]) await page.keyboard.press(k);

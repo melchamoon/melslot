@@ -8,7 +8,6 @@ import {
   holdScene,
   displayedScene,
 } from "../src/scene-view.ts";
-import { chapterIndex } from "../src/story.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 
 function finish(s: GameState, flag: Flag) {
@@ -29,15 +28,11 @@ function reload(s: GameState) {
   return saved.s;
 }
 
-await test("第3停止の集計と表示を分ける。再描画と再読込で解禁数や履歴を二重に引かない", () => {
+await test("第3停止の集計と表示を分ける。再描画と再読込で履歴やメーターを二重に引かない", () => {
   for (const flag of ["cz", "at", "legend"] as const) {
     const s = initial();
-    s.movies = { session: 3, live: 4, legend: 2 };
-    const earlier = structuredClone(s.movies);
     finish(s, flag);
     assert(s.verdict?.won);
-    const clip = s.verdict.clip;
-    assert.equal(s.movies[clip], (earlier[clip] ?? 0) + 1);
     assert(s.history.length > 0);
     assert(maxBet(s));
     const stored = structuredClone(s);
@@ -50,16 +45,26 @@ await test("第3停止の集計と表示を分ける。再描画と再読込で�
       assert.equal(view.history.length, 0);
       assert.equal(view.games, 1);
       assert.equal(view.coins, stored.coins);
-      assert.equal(chapterIndex(view), 0);
       assert.equal(view.lastClip, "");
-      assert.deepEqual(view.movies, earlier);
-      assert.deepEqual(displayedScene(view).movies, earlier);
-      assert.deepEqual(state.movies, stored.movies);
       assert.equal(state.meters[1]?.games, 1);
     }
     assert.deepEqual(s, stored);
   }
 });
+await test("旧画面のフィナーレ回数を引き継いで結果表示まで保持する", () => {
+  const s = initial();
+  s.finales = 3;
+  finish(s, "cz");
+  const previous = s.scene?.readout;
+  assert(previous);
+  Reflect.deleteProperty(previous, "finales");
+  Object.assign(previous, { movies: { finale: 3, session: 4 } });
+  const clean = reload(s);
+  assert.equal(displayedScene(clean).finales, 3);
+  assert(clean.scene?.readout);
+  assert(!Object.hasOwn(clean.scene.readout, "movies"));
+});
+
 await test("読込時に壊れた旧画面を捨てても、当選と支払いと当該ゲームを守る", () => {
   const s = initial();
   finish(s, "legend");

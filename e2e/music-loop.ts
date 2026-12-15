@@ -48,7 +48,7 @@ export function listen() {
         }
         const out = source.context.destination;
         const video = document.querySelector<HTMLVideoElement>(
-          ".lcd > video:not([hidden]), #screening:not([hidden])",
+          ".lcd > video:not([hidden])",
         );
         const trial =
           video && !video.hidden && !video.paused && source.loopEnd > 100

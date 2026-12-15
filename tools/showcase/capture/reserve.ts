@@ -1,6 +1,6 @@
 // Use the local cabinet's real form submission, even on a narrow viewport.
 // Only the closed drawer's controls are operated. A misplaced reservation or
-// an open gallery aborts the recording rather than changing the saved state.
+// an open dialog aborts the recording rather than changing the saved state.
 import assert from "node:assert/strict";
 import { categoryOf } from "../../../src/debug/draw-fields.ts";
 import { describe } from "../../../src/debug/draw-plans.ts";

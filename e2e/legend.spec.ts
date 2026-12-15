@@ -118,13 +118,6 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
   await stopAll(page, true);
   expect((await state()).left).toBe(saved.left - 15);
-  await page.click("#menu");
-  await page.click("#story");
-  await expect(page.locator(".chapter:enabled")).toHaveCount(8);
-  await page.locator(".chapter").nth(7).click();
-  await expect(page.locator("#panel")).toContainText("ふたりのシグナル");
-  await page.click("#playChapter");
-  await expect(page.locator("#panel")).toContainText("ふたりのシグナル");
   expect(errors).toEqual([]);
 });
 test("10秒のライブ映像と掛け合いが最後まで再生されてから操作を再開", async ({
@@ -162,12 +155,5 @@ test("10秒のライブ映像と掛け合いが最後まで再生されてから
   ]);
   expect(lines[1][1]).toBeCloseTo(2.19, 0);
   expect(lines[2][1]).toBeCloseTo(8.41, 0);
-  await page.click("#menu");
-  await page.click("#story");
-  await page.click("#theater");
-  await page.click('[data-clip="legend"]');
-  await expect(page.locator("#screening")).toBeVisible();
-  await page.click("#back");
-  await page.keyboard.press("Escape");
   await expect(page.locator("#games")).toHaveText("1");
 });

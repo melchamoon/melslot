@@ -29,7 +29,7 @@ export function connectOutput(ctx: AudioContext, master: GainNode) {
   master.connect(input).connect(peaks).connect(ctx.destination);
 }
 
-export function metronomeClick(bus: GainNode, t: number, accent: boolean) {
+function metronomeClick(bus: GainNode, t: number, accent: boolean) {
   const ctx = bus.context;
   const click = ctx.createOscillator();
   const volume = ctx.createGain();

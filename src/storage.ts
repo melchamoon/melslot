@@ -25,11 +25,10 @@ import { sanitizeMeters } from "./engine/counters.ts";
 import { validLegendRoll, validLegend } from "./engine/legend.ts";
 import { isAtTrack } from "./tracks.ts";
 import { timingRange } from "./timing.ts";
-import { instruments, isInstrument, validScores } from "./chart.ts";
-import { scrollRates } from "./practice.ts";
+import { instruments, isInstrument } from "./engine/instruments.ts";
 import { ceilings } from "./engine/normal.ts";
 import { validLive, validSummary } from "./engine/results.ts";
-import { library } from "./collection.ts";
+import { finaleCount } from "./scene-readout.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
 import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
@@ -195,11 +194,8 @@ function normalize(saved: Snapshot): Snapshot {
     lockCabinet(s);
   }
   s.meters = sanitizeMeters(saved.s.meters);
-  s.movies = library(saved.s);
-  s.scores = validScores(saved.s.scores);
+  s.finales = finaleCount(saved.s);
   s.timing = timingRange(saved.s.timing);
-  s.mirror = enabled(s.mirror);
-  if (!scrollRates.some((rate) => rate === s.scrollRate)) s.scrollRate = 1;
   if (!validLegend(s)) throw Error("invalid legend");
   if (!validLive(s)) s.live = null;
   if (
@@ -219,7 +215,6 @@ function normalize(saved: Snapshot): Snapshot {
     !small(s.boost, 33)
   )
     throw Error("invalid zone");
-  if (small(saved.s.read, 9)) s.read = saved.s.read;
   if (!validCue(s.cue) || !validStamp(s.stamps) || !validHold(s.hold))
     throw Error("invalid phase data");
   if (!validRematch(s)) throw Error("invalid story rematch");

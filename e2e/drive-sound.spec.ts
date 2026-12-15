@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
-import { forceNext } from "./debug.ts";
+import { forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { listen, mix, played } from "./music-loop.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
@@ -226,19 +226,17 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
   );
 }
 
-test("演出図鑑でも映像に合わせてThe BigFourとサイレンを再生し、戻ると試写分を止める", async ({
+test("デバッグの試写でも映像に合わせてThe BigFourとサイレンを再生し、戻ると試写分を止める", async ({
   page,
 }) => {
   const s = announced();
   spin(s, "miss");
   await page.addInitScript(listen);
   await enter(page, s, 55, 30);
-  await page.click("#menu");
-  await page.click("#story");
-  await page.click("#theater");
+  await openDebug(page, "films");
   await sound(page);
-  await page.click('[data-clip="legend"]');
-  const film = page.locator("#screening");
+  await page.click('[data-preview="legend"]');
+  const film = page.locator(".lcd > video");
   await expect(film).toBeVisible();
   const screened = async () =>
     (await played(page)).filter((entry) => entry.preview);
@@ -253,8 +251,8 @@ test("演出図鑑でも映像に合わせてThe BigFourとサイレンを再生
     expect(score.loop).toBe(score.seconds);
     expect(score.muted).toBe(true);
   }
-  await page.click("#back");
-  await expect(film).toHaveCount(0);
+  await page.click("#endPreview");
+  await expect(film).toBeHidden();
   const joins = (await playLog(page)).filter(
     (entry) => entry.key === "sirenHigh",
   );

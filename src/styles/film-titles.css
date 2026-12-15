@@ -1,4 +1,3 @@
-/* The preview and the cabinet share the same 16:9 title-safe area. */
 .filmTitle:not([hidden]) {
   --ink: #280f23;
   --edge: #c52843;
@@ -103,8 +102,7 @@ video[data-waiting-frame] {
   opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .lcd:not(:has(.scene-cut)) > video:not(.attract, [data-waiting-frame]),
-  .preview video:not([data-waiting-frame]) {
+  .lcd:not(:has(.scene-cut)) > video:not(.attract, [data-waiting-frame]) {
     transition: opacity 155ms ease-out;
   }
   .filmTitle:not([hidden], .countIn) {

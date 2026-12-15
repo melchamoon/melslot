@@ -38,9 +38,7 @@ test("320pxで見どころを比較し、元の予約を残したまま詳細を
   await page.setViewportSize({ width: 320, height: 568 });
   await forceNext(page, "bell");
   await choose(page, "st-unison");
-  await expect(page.locator("#sceneImpact")).toContainText(
-    "所持メダル・履歴・図鑑",
-  );
+  await expect(page.locator("#sceneImpact")).toContainText("所持メダル・履歴");
   await expect(page.locator("#sceneImpact")).toContainText(
     "見るだけなら「演出」",
   );

@@ -57,7 +57,7 @@ export function drawPane() {
     [1, 2, 3, 4, 5, 6]
       .map((n) => '<option value="' + n + '">設定 ' + n + "</option>")
       .join("") +
-    "</select></label><p>抽選結果はメダル・履歴・図鑑に反映されます。</p>"
+    "</select></label><p>抽選結果はメダル・履歴に反映されます。</p>"
   );
 }
 

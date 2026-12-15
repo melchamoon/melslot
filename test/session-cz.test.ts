@@ -171,7 +171,6 @@ await test("全種類のCZで1G目から最終Gまで、当選したそのゲー
       assert.equal(s.games, g);
       assert.equal(s.coins, 500 - g * 3 + 1);
       assert.equal(s.verdict?.kind, kind === "extra" ? "upper" : "opening");
-      assert.equal(s.movies.live, 1);
       const t = reload(s);
       assert(start(t, "bell", noWin));
       assert.equal(t.verdict, null);
@@ -181,7 +180,6 @@ await test("全種類のCZで1G目から最終Gまで、当選したそのゲー
       assert.deepEqual(t.spin.verdict, s.verdict);
       assert.deepEqual(t.centers, [7, 7, 7]);
       for (const i of t.spin.nav ?? [2, 0, 1]) stop(t, i);
-      assert.equal(t.movies.live, 1);
       assert.equal(t.games, g + 1);
       assert.equal(t.left, kind === "extra" ? 49 : 85);
     }

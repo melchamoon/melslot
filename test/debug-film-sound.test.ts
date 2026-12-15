@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clips, isClip } from "../src/collection.ts";
 import { filmScore } from "../src/debug/film-sound.ts";
 import { reverseMoves } from "../src/reveal-timing.ts";
 import { atTracks, type AtTrack } from "../src/tracks.ts";
@@ -31,14 +30,7 @@ function preview(
   return { score, log };
 }
 
-await test("演出プレビュー14本に現行の曲とST突入音を割り当てる", () => {
-  const films = [
-    "opening",
-    ...Object.keys(clips),
-    "stage-drum",
-    "stage-guitar",
-    "stage-duo",
-  ];
+await test("演出プレビュー12種に現行の曲とST突入音を割り当てる", () => {
   const cases = {
     opening: ["normal", ""],
     drum: ["songDrum", "chime:drum"],
@@ -53,15 +45,20 @@ await test("演出プレビュー14本に現行の曲とST突入音を割り当�
     "stage-guitar": ["originalBonus", ""],
     "stage-duo": ["originalBonus", ""],
   } satisfies Record<Film, [string | null, string]>;
-  assert.deepEqual(Object.keys(cases).sort(), films.sort());
-  for (const clip of Object.keys(cases)) {
-    assert.ok(
-      isClip(clip) ||
-        clip === "opening" ||
-        clip === "stage-drum" ||
-        clip === "stage-guitar" ||
-        clip === "stage-duo",
-    );
+  for (const clip of [
+    "opening",
+    "drum",
+    "guitar",
+    "duo",
+    "session",
+    "live",
+    "encore",
+    "legend",
+    "finale",
+    "stage-drum",
+    "stage-guitar",
+    "stage-duo",
+  ] as const) {
     const [track, cue] = cases[clip];
     const { score, log } = preview(clip);
     assert.equal(score.track, track, clip);

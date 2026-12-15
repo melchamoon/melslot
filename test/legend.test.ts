@@ -92,7 +92,6 @@ await test("押し順ミスでも特化ゾーンの再演抽選を失わない",
   assert.equal(s.at, 1);
   assert.equal(s.top, 1);
   assert.equal(s.legend!.total, 0);
-  assert.equal(s.movies.legend, 2);
   assert.equal(s.bonusResult?.kind, "legend");
   const encore = reload(s);
   round(encore, "bell", 0);
@@ -109,7 +108,6 @@ await test("押し順ミスでも特化ゾーンの再演抽選を失わない",
   assert.equal(t.left, 6);
   assert.equal(t.legends, 2);
   assert.equal(t.hits, 2);
-  assert.equal(t.movies.legend, 2);
 });
 await test("通常時の中段チェリーの一部と上位CZ成功の一部から7Gに突入", () => {
   const s = initial();
@@ -118,7 +116,6 @@ await test("通常時の中段チェリーの一部と上位CZ成功の一部か
   assert.equal(s.spin!.event, "legend");
   for (const i of [1, 0, 2]) assert(stop(s, i));
   assert.equal(s.mode, "legend");
-  assert.equal(s.movies.premium, undefined);
   const t: GameState = { ...initial(), left: 1, mode: "extra", passed: true };
   round(t, "", 0.42);
   assert.equal(t.mode, "rush");
@@ -150,25 +147,6 @@ await test("特化ゾーンの保存値に欠落、矛盾や未定義の枚数�
   rejected({ spin: { ...s.spin, value: 50 } });
   rejected({ spin: { ...s.spin, repeat: true } });
 });
-await test("両パートで記録を残して後日談を解禁し、読了とともに引き継ぐ", async () => {
-  const { chapterIndex } = await import("../src/story.ts");
-  const s = initial();
-  round(s, "legend");
-  assert.equal(chapterIndex(s), 7);
-  const score = { score: 523450, plays: 1, max: 15, full: false };
-  s.scores["legend-drum-0"] = score;
-  s.scores["normal-guitar-1"] = score;
-  assert.equal(chapterIndex(s), 7);
-  s.scores["legend-guitar-1"] = { ...score, score: 0 };
-  assert.equal(chapterIndex(s), 7);
-  s.scores["legend-guitar-2"] = score;
-  assert.equal(chapterIndex(s), 8);
-  s.read = 8;
-  const t = readTransfer(writeTransfer(snapshot(s))).s;
-  assert.equal(chapterIndex(t), 8);
-  assert.equal(t.read, 8);
-});
-
 function reload(s: GameState) {
   return readTransfer(writeTransfer(snapshot(s))).s;
 }

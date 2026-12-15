@@ -5,7 +5,7 @@ interface Preview {
   previewSample: (key: "sirenHigh") => Action;
 }
 
-// Both the gallery and the debug player wait for the new song. Anchor the
+// Wait for the new song and anchor the
 // siren to the first playable frame, never to the click or a later resume.
 export function drivePreview(audio: Preview) {
   const close = audio.openTrial();

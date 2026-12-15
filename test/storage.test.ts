@@ -38,17 +38,33 @@ await test("壊れた保存データから同じ途中状態に復旧", () => {
     assert.equal(saved.s.coins, 497);
   }
 });
-await test("演出図鑑は第三停止でのみ解禁し、直撃時の中間演出を含めない", () => {
-  const store = memory(),
-    s = initial();
-  start(s, "cz");
+await test("旧セーブからフィナーレ回数と途中のリールを引き継ぐ", () => {
+  const store = memory();
+  const s = initial();
+  start(s, "bell");
   stop(s, 0);
-  stop(s, 1);
-  assert.deepEqual(s.movies, {});
-  stop(s, 2);
-  assert.deepEqual(s.movies, { session: 1 });
-  persist(store, snapshot(s));
-  assert.deepEqual(restore(store)?.s.movies, { session: 1 });
+  const { finales: _, ...previous } = s;
+  store.setItem(
+    key,
+    JSON.stringify({
+      ...snapshot(s),
+      s: {
+        ...previous,
+        movies: { finale: 2, session: 3 },
+        read: 1,
+        scores: {},
+        mirror: true,
+        scrollRate: 2,
+      },
+    }),
+  );
+  const restored = restore(store);
+  assert(restored);
+  assert.equal(restored.s.finales, 2);
+  assert.deepEqual(restored.s.spin, s.spin);
+  assert.equal(restored.s.coins, s.coins);
+  for (const field of ["movies", "read", "scores", "mirror", "scrollRate"])
+    assert(!Object.hasOwn(restored.s, field));
 });
 
 await test("旧21コマの第2停止からDUAL DRIVEを再抽選・再投入せずに復帰", () => {

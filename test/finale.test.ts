@@ -45,21 +45,21 @@ await test("差枚2400枚到達時は全額を消化してから再スタート�
   assert.equal(s.top, 1);
   assert.equal(s.points, 0);
   assert.equal(s.lastClip, "finale");
-  assert.equal(s.movies.finale, 1);
+  assert.equal(s.finales, 1);
   assert(!readyForFinale(s));
   // An upper RUSH floors the seven at W.
   enterBonus(s, "double");
   for (let i = 0; i < 14; i++) run(s, "bell");
   assert.equal(s.lastClip, "encore");
-  assert.equal(s.movies.finale, 1);
+  assert.equal(s.finales, 1);
   assert.equal(s.top, 1);
   longBonus(s, 3000);
   while (!readyForFinale(s)) run(s, "bell");
   assert.equal(s.mode, "bonus");
   assert(s.left > 0);
-  assert.equal(s.movies.finale, 1);
+  assert.equal(s.finales, 1);
   while (s.mode === "bonus") run(s, "bell");
-  assert.equal(s.movies.finale, 2);
+  assert.equal(s.finales, 2);
   assert.equal(s.top, 1);
   assert.equal(s.live!.anchor, liveNet(s));
   assert.equal(s.coins - s.loan, 3 + s.totalOut - s.totalIn);
@@ -76,7 +76,7 @@ await test("押し順を外してもフィナーレとその後の抽選を維�
   assert.equal(s.pay, 0);
   assert.equal(s.mode, "legend");
   assert.equal(s.lastClip, "finale");
-  assert.equal(s.movies.finale, 1);
+  assert.equal(s.finales, 1);
 });
 await test("フィナーレの特化ゾーン抽選をレバーで決定し、再読込でも維持", () => {
   let s = initial();
@@ -92,8 +92,7 @@ await test("フィナーレの特化ゾーン抽選をレバーで決定し、�
   assert.equal(s.left, 7);
   assert.equal(s.legends, 1);
   assert.equal(s.lastClip, "finale");
-  assert.equal(s.movies.finale, 1);
-  assert.equal(s.movies.legend, 1);
+  assert.equal(s.finales, 1);
   assert.deepEqual(restore(s).meters, s.meters);
   s = restore(s);
   run(s, "bell", 0.2);
@@ -110,8 +109,7 @@ await test("フィナーレの特化ゾーン抽選をレバーで決定し、�
   assert.equal(s.judge, null);
   assert.equal(s.left, 6);
   assert.equal(s.legend?.total, 50);
-  assert.equal(s.movies.finale, 1);
-  assert.equal(s.movies.legend, 1);
+  assert.equal(s.finales, 1);
   assert.equal(s.bonusProgress?.clip, "finale");
 });
 await test("特化ボーナスは上乗せ区間と全支払いを済ませてから完走扱い", () => {
@@ -121,7 +119,7 @@ await test("特化ボーナスは上乗せ区間と全支払いを済ませて�
   for (let i = 0; i < 7; i++) run(s, "bell", 0.9999);
   assert.equal(s.left, 7000);
   for (let i = 0; i < 300; i++) run(s, "bell");
-  assert.equal(s.movies.finale, undefined);
+  assert.equal(s.finales, 0);
   run(s, "strong");
   assert.equal(s.left, 2799);
   while (s.mode === "bonus") run(s, "bell");
@@ -144,6 +142,6 @@ await test("試聴用の強制フラグも中断可能で、その時点の差�
   assert.equal(s.top, 1);
   assert.equal(s.live!.anchor, 0);
   assert.equal(s.hits, 0);
-  assert.equal(s.movies.finale, 1);
+  assert.equal(s.finales, 1);
   assert.equal(s.forced, 1);
 });

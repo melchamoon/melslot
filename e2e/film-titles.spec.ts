@@ -21,9 +21,7 @@ async function roll(page: Page, flag: string) {
   await page.click("#lowerPanel");
   for (const k of "123") await page.keyboard.press(k);
 }
-test("楽曲名は字幕オフでも表示。スキップ時と演出図鑑を閉じたときは消える", async ({
-  page,
-}) => {
+test("楽曲名は字幕オフでも表示。スキップ時に消える", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
   await page.click("#menu");
@@ -40,20 +38,6 @@ test("楽曲名は字幕オフでも表示。スキップ時と演出図鑑を�
   await expect(title).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#stage")).toContainText("群青リフレイン");
-  for (const k of "123") await page.keyboard.press(k);
-  await page.click("#menu");
-  await page.click("#story");
-  await page.click("#theater");
-  await page.click('[data-clip="guitar"]');
-  await expect(page.locator(".preview .challenge-title b")).toHaveText(
-    "群青リフレイン",
-  );
-  await expect(page.locator(".preview .challenge-title span")).toHaveText(
-    "★★☆",
-  );
-  await expect(page.locator("#caption")).toHaveCount(0);
-  await page.click("#back");
-  await expect(title).toHaveCount(0);
 });
 test("字幕は現在のカットだけを表示し、遊技で出ない題字は重ねない", async ({
   page,
@@ -100,7 +84,7 @@ test("無音デモのロゴは最終カットのみ。下パネル1回で消え�
   await expect(page.locator(".filmTitle")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
-test("長い会話と二人同時のセリフは本人の顔を表示し、図鑑の字幕とともに消える", async ({
+test("長い会話と二人同時のセリフは本人の顔を表示し、スキップ時に消える", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -126,21 +110,10 @@ test("長い会話と二人同時のセリフは本人の顔を表示し、図�
     );
   });
   expect(bounds).toBe(true);
+  await hold(movie, 2.5);
+  await expect(line.locator("img")).toHaveAttribute("alt", "ナギ");
   await movie.click();
   await expect(line).toBeEmpty();
-  await page.click("#menu");
-  await page.click("#story");
-  await page.click("#theater");
-  await page.click('[data-clip="legend"]');
-  const preview = page.locator("#screening");
-  await hold(preview, 0.76);
-  const words = page.locator("#caption");
-  await expect(words.locator("img")).toHaveAttribute("alt", "めるちゃも");
-  await hold(preview, 2.5);
-  await expect(words.locator("img")).toHaveAttribute("alt", "ナギ");
-  await preview.click();
-  await expect(words).toBeEmpty();
-  await page.click("#panel .close-button");
   await previewFilm(page, "finale");
   await expect(line).toContainText("花火");
   await hold(movie, 11.86);

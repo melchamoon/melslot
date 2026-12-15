@@ -1,9 +1,7 @@
 type Controls = {
   button:
-    | "pauseSet"
     | "lowerPanel"
     | "lever"
-    | "story"
     | "data"
     | "menu"
     | "auto"
@@ -13,23 +11,10 @@ type Controls = {
     | "endPreview"
     | "sound"
     | "ok"
-    | "back"
-    | "again"
-    | "jamStart"
-    | "playChapter";
+    | "back";
   input:
-    | "music"
-    | "fx"
-    | "reverseLane"
-    | "manualBet"
-    | "vibrate"
-    | "rhythm"
-    | "timing"
-    | "saveFile";
+    "music" | "fx" | "manualBet" | "vibrate" | "rhythm" | "timing" | "saveFile";
   select:
-    | "scrollRate"
-    | "practiceSection"
-    | "musicRate"
     | "force"
     | "setting"
     | "autoSpeed"
@@ -38,8 +23,6 @@ type Controls = {
     | "subtitles"
     | "moviesMode";
   output: "offsetLabel";
-  canvas: "field";
-  video: "screening";
   dialog: "panel";
 };
 type TagFor<I> = {

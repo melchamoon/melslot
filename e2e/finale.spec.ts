@@ -19,7 +19,7 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   const game = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
   const live = await game();
-  expect(live.movies.finale).toBe(1);
+  expect(live.finales).toBe(1);
   expect(live.upper).toBe(true);
   expect(live.left).toBe(50);
   await page.waitForFunction(
@@ -77,13 +77,9 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   expect((await game()).games).toBe(1);
   await page.click("#data");
   await expect(page.locator("#panel")).toContainText("次の完走まで");
-  await page.keyboard.press("Escape");
-  await page.click("#menu");
-  await page.click("#story");
-  await page.click("#theater");
-  await page.click('[data-clip="finale"]');
-  await expect(page.locator("#caption")).toContainText("花火");
-  await page.click("#screening");
+  await expect(
+    page.getByText("フィナーレ", { exact: true }).locator("..").locator("dd"),
+  ).toHaveText("1 回");
   await page.keyboard.press("Escape");
   await expect(page.locator("#coins")).toHaveText("497");
   expect(errors).toEqual([]);

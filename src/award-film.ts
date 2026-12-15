@@ -5,8 +5,7 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 let pending: ReturnType<typeof setTimeout> | undefined;
 let film: HTMLVideoElement | undefined;
 
-// A decorative, silent background only. In particular, do not use the
-// modal movie player: the stop buttons and the wager are already live.
+// The silent background plays behind the award art while the reels are live.
 function stopFilm() {
   clearTimeout(pending);
   if (!film) return;

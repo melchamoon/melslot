@@ -30,8 +30,7 @@ import {
 } from "./audio.ts";
 // The movie never owns game state. A missing codec, skipped clip or reload
 // must leave exactly the same result on the cabinet.
-const lcdFilm = element(HTMLVideoElement, ".lcd > video");
-let film = lcdFilm;
+const film = element(HTMLVideoElement, ".lcd > video");
 const cabinet = element("main");
 const filmLine = element("#filmLine");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -74,12 +73,7 @@ const scores: Partial<Record<Film, MovieCues>> = {
     [8.41, "legend"],
   ],
 };
-export function hasCaption(clip: Film) {
-  return scores[clip]?.some(([, key]) => isCaption(key)) ?? false;
-}
 function scoreMovie(cues: MovieCues, effects = true) {
-  const caption =
-    film === lcdFilm ? filmLine : document.getElementById("caption");
   const lines = cues.flatMap(([at, key]) =>
     isCaption(key) ? [{ at, key, until: at + captions[key][0] + 0.13 }] : [],
   );
@@ -89,19 +83,18 @@ function scoreMovie(cues: MovieCues, effects = true) {
     // A resumed or skipped frame only shows the dialogue for its position.
     // Short audio accents are consumed once, never replayed after a pause.
     const next = lines.findLast(({ at, until }) => time >= at && time < until);
-    if (caption && current !== next) {
+    if (current !== next) {
       if (current) stopSample("dialogue");
       current = next;
-      if (caption === filmLine)
-        caption.classList.toggle(
-          "above",
-          next?.key === "legend" || next?.key === "parade",
-        );
-      if (!next) caption.replaceChildren();
+      filmLine.classList.toggle(
+        "above",
+        next?.key === "legend" || next?.key === "parade",
+      );
+      if (!next) filmLine.replaceChildren();
       else {
         const [, who, words] = captions[next.key];
         say(
-          caption,
+          filmLine,
           who,
           words,
           !filmLine.hidden && !film.paused && time - next.at < 0.32,
@@ -113,7 +106,7 @@ function scoreMovie(cues: MovieCues, effects = true) {
       if (time - at >= 0.32) continue;
       if (!isCaption(cue)) {
         if (effects) movieScore(cue);
-      } else if (caption && !filmLine.hidden && next?.at === at && !film.paused)
+      } else if (!filmLine.hidden && next?.at === at && !film.paused)
         playSample("dialogue");
     }
   };
@@ -122,7 +115,7 @@ export function showing() {
   return !!finish;
 }
 // Story clips started by an accepted lever share the screen with a live
-// spin. The gallery, deliberate previews and fixed freezes keep their own
+// spin. Deliberate previews and fixed freezes keep their own
 // controls, even if opened from the middle of a game.
 export function blockingMovie() {
   return showing() && !duringSpin;
@@ -195,7 +188,6 @@ export function endMovie() {
   stopFollowing = null;
   filmLine.replaceChildren();
   filmLine.classList.remove("above");
-  document.getElementById("caption")?.replaceChildren();
   cabinet.classList.remove("rainbow");
   done();
 }
@@ -207,7 +199,6 @@ interface Playback {
     original: boolean;
     watch?: (video: HTMLVideoElement) => void;
   };
-  player?: HTMLVideoElement;
   explicit?: boolean;
   rolling?: boolean;
   entrySound?: "start" | "resume";
@@ -216,7 +207,6 @@ export function playMovie(
   clip: Film,
   done: Action,
   {
-    player = lcdFilm,
     score,
     stageMusic,
     explicit = false,
@@ -230,7 +220,7 @@ export function playMovie(
   if (isChallenge(clip)) {
     stopSample("dialogue");
     const card = challengeTitle(clip, true);
-    player.after(card);
+    film.after(card);
     const dispose = score ? undefined : openTrial();
     const started = performance.now();
     const clock = {
@@ -254,12 +244,11 @@ export function playMovie(
     watchdog = setTimeout(endMovie, challengeIntroMs);
     return;
   }
-  if (motion.matches && player === lcdFilm && !explicit) {
+  if (motion.matches && !explicit) {
     if (!entrySound) chime(clip);
     return;
   }
   stopSample("dialogue");
-  film = player;
   const drive =
     !score && clip === "legend"
       ? drivePreview({ openTrial, previewSample })
@@ -302,7 +291,7 @@ export function playMovie(
   const play = cues && scoreMovie(cues, original);
   score?.watch?.(film);
   stopFollowing = followFilm(film, clip, play);
-  cabinet.classList.toggle("rainbow", player === lcdFilm && clip === "legend");
+  cabinet.classList.toggle("rainbow", clip === "legend");
   watchdog = setTimeout(
     endMovie,
     clip === "opening" || clip === "finale"

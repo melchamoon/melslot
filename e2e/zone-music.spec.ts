@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
   await page.click("#ok");
 });
 
-test("町と楽屋は同じ曲を8割で続け、楽曲メニューの試聴だけ元の音量に戻す", async ({
+test("町と楽屋は同じ曲を8割で続け、設定を開閉しても曲をつなぐ", async ({
   page,
 }) => {
   await forceDetails(page, "boost", { boostPhase: "first", boost: "1" });
@@ -50,13 +50,6 @@ test("町と楽屋は同じ曲を8割で続け、楽曲メニューの試聴だ�
   await page.click("#menu");
   await expect(page.locator("#music")).toHaveValue("36");
   await expect(page.locator("#fx")).toHaveValue("65");
-  await page.click("#story");
-  await page.click("#musicroom");
-  await expect(page.locator('[data-track="normal"]')).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await mix(page, 1);
   await page.keyboard.press("Escape");
   await mix(page, 0.8);
   expect(await played(page)).toEqual(normal);

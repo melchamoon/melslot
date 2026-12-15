@@ -21,7 +21,7 @@ export interface RushEntry extends Lineup {
 }
 
 // A local preset moves the award before stop() records the shown film and
-// before the view reads the stop. Skipped entries then count no gallery film.
+// before the view reads the stop.
 let midway: ((s: GameState) => void) | null = null;
 export function onMidway(place: (s: GameState) => void) {
   if (debugBuild) midway = place;

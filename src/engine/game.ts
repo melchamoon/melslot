@@ -107,12 +107,10 @@ export function initial(): GameState {
     history: [],
     graph: [0],
     lastClip: "",
-    movies: {},
+    finales: 0,
     stamps: null,
     cue: null,
     rhythm: true,
-    mirror: false,
-    scrollRate: 1,
     manualBet: false,
     bet: false,
     vibrate: false,
@@ -121,7 +119,6 @@ export function initial(): GameState {
     signal: "normal",
     setlist: "auto",
     timing: 0,
-    scores: {},
     records: {},
     meters: {},
   };
@@ -378,8 +375,6 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   settleBonus(s, spin, bonus);
   afterStop(s, result);
   placeMidway(s);
-  if (s.lastClip && !s.judge)
-    s.movies[s.lastClip] = (s.movies[s.lastClip] || 0) + 1;
   recordGraph(s);
   return true;
 }

@@ -2,7 +2,7 @@ import { initial } from "../src/engine/game.ts";
 import { observeChimes, readyChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, forceNext, openDebug } from "./debug.ts";
-import { createSave, expect, test } from "./fixtures.ts";
+import { expect, test } from "./fixtures.ts";
 
 declare global {
   interface Window {
@@ -69,13 +69,6 @@ async function talk(page: Page) {
   await page.click("#lowerPanel");
 }
 async function movie(page: Page) {
-  await createSave(page);
-  await page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem("melslot.v2")!);
-    data.s.movies.session = 1;
-    localStorage.setItem("melslot.v2", JSON.stringify(data));
-  });
-  await page.reload();
   await openDebug(page, "films");
   await page.click('[data-preview="session"]');
 }
@@ -174,25 +167,13 @@ test("吹き出しの声は全体ミュートとSEゼロで停止する", async 
     .poll(() => read(page))
     .toEqual({ played: 1, active: 0, muted: true, overlap: false });
 });
-test("動画とシアターも字幕に同期。スキップで止まり、同じ字幕の再表示で重ならない", async ({
-  page,
-}) => {
+test("動画の会話SEは字幕に同期し、スキップで止まる", async ({ page }) => {
   await movie(page);
   await expect(page.locator("#filmLine")).toContainText("合図、聞こえた");
   await played(page, 1);
   await page.click("#lowerPanel");
   await expect(page.locator("#filmLine")).toBeEmpty();
   await expect.poll(() => read(page)).toMatchObject({ active: 0 });
-  await page.click("#menu");
-  await page.click("#story");
-  await page.click("#theater");
-  await page.click('[data-clip="session"]');
-  await expect(page.locator("#caption")).toContainText("合図、聞こえた");
-  await played(page, 2);
-  await page.click("#screening");
-  await expect
-    .poll(() => read(page))
-    .toEqual({ played: 2, active: 0, muted: true, overlap: false });
 });
 test("字幕オフでは会話SEを鳴らさず、途中で表示に戻しても同じ発話は無音", async ({
   page,
@@ -204,13 +185,6 @@ test("字幕オフでは会話SEを鳴らさず、途中で表示に戻しても
   await expect(page.locator("#filmLine")).toContainText("合図、聞こえた");
   await expect(page.locator("#filmLine")).toBeHidden();
   await page.click("#lowerPanel");
-  await page.click("#menu");
-  await page.click("#story");
-  await page.click("#theater");
-  await page.click('[data-clip="session"]');
-  await expect(page.locator("#caption")).toContainText("合図、聞こえた");
-  await page.click("#screening");
-  await page.click("#panel .close-button");
   await played(page, 0);
   await talk(page);
   await expect(page.locator(".lyric")).toBeEmpty();

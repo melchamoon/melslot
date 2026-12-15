@@ -32,22 +32,24 @@ def track_list():
     tracks = json.loads(
         subprocess.check_output(["node", "--input-type=module", "-e", source], cwd=REPO)
     )
-    # Some original tracks now appear only in the sound room or bonus movies.
-    room = "サウンドルーム"
-    film = room + "・ボーナスライブ映像"
     usage = {
-        "chance": room,
-        "cz": room,
+        "normal": "通常",
+        "chance": "練習用原曲",
+        "songDrum": "ドラム挑戦",
+        "songGuitar": "ギター挑戦",
+        "songDuo": "合奏挑戦",
+        "cz": "セッション用原曲",
         "rush": "ST設定曲",
         "upper": "ST設定曲",
-        "bonus": film,
-        "legend": film,
+        "bonus": "ボーナス用原曲",
+        "legend": "DUAL DRIVE用原曲",
+        "finale": "フィナーレ",
     }
     title = (HERE / "README.txt").read_text(encoding="utf-8").splitlines()[0]
     lines = [title.removesuffix("制作スタジオ") + "オリジナル曲一覧", ""]
     for number, name in enumerate(MUSIC, 1):
-        song, bpm, label, _ = tracks[name]
-        place = usage.get(name, label)
+        song, bpm = tracks[name]
+        place = usage[name]
         lines.append(
             f"{number:02d}　{song}　{bpm} BPM　{place}　public/audio/{name}.mp3"
         )

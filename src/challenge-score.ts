@@ -1,5 +1,5 @@
 // Sixteenths in 4/4. tools/challenge_music.py also reads these scores, so
-// audio, taps and practice sections use one clock and the same arrangements.
+// the original challenge tracks and cabinet share the same tempo.
 const patterns = {
   break: { kick: [0, 3, 6, 10, 14], snare: [4, 12], ghost: [1, 7, 9, 15] },
   drag: { kick: [0, 2, 7, 8, 11, 14], snare: [4, 12], ghost: [3, 5, 10, 13] },
@@ -113,40 +113,3 @@ export const challengeScores = {
     ],
   },
 };
-type SongId = keyof typeof challengeScores;
-export function isSong(id: string): id is SongId {
-  return Object.hasOwn(challengeScores, id);
-}
-type Bar = ReturnType<typeof bar>;
-export function songDrums(measure: Bar, course: number) {
-  if (!course)
-    return [
-      [0, 0],
-      [4, 1],
-      [8, measure.kick.includes(8) ? 0 : 2],
-      [12, 1],
-    ];
-  return [
-    ...measure.kick.map((t) => [t, 0]),
-    ...measure.snare.map((t) => [t, 1]),
-    ...measure.hats
-      .filter((t) => course === 2 || t % 4 === 0)
-      .map((t) => [t, 2]),
-    ...(course === 2 ? measure.ghost.map((t) => [t, 1]) : []),
-  ];
-}
-export function songFrets(measure: Bar, course: number) {
-  const result: number[][] = [];
-  for (const [step, note] of measure.lead) {
-    if (!course && (step - (result.at(-1)?.[0] ?? -4) < 4 || step > 12))
-      continue;
-    result.push([step, note <= 73 ? 0 : note <= 79 ? 1 : 2]);
-  }
-  if (course === 2) {
-    for (const step of measure.chords) {
-      const melody = result.find(([t]) => t === step);
-      result.push([step, melody?.[1] === 0 ? 2 : 0]);
-    }
-  }
-  return result;
-}

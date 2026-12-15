@@ -19,12 +19,11 @@ function play(s: GameState, flag: Flag, input: Record<string, string>) {
   assert.equal(prefs.inFlight, undefined);
 }
 
-await test("STの途中から始めると、飛ばした突入映像を図鑑に加えない", () => {
+await test("STの途中から始めると、突入映像を飛ばす", () => {
   const s = initial();
   play(s, "at", { phase: "main", left: "30" });
   assert.equal(s.mode, "rush");
   assert.equal(s.lastClip, "");
-  assert.deepEqual(s.movies, {});
 });
 
 await test("ストーリーで上位STの途中から始めると、上位ライブ突入を1回数える", () => {

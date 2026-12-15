@@ -118,33 +118,6 @@ test("貸出前の確認を閉じても所持枚数を変えない", async ({ pa
   await page.click("#data");
   await expect(page.locator("dialog")).toContainText("累計借入500 枚");
 });
-test("ストーリーの解禁と読了を保存", async ({ page }) => {
-  const epoch = Date.UTC(2026, 0, 1);
-  await page.clock.install({ time: epoch });
-  await page.clock.pauseAt(epoch + 60_000);
-  await page.goto("/");
-  await page.click("#menu");
-  await page.click("#story");
-  await expect(page.locator(".chapter:enabled")).toHaveCount(1);
-  await page.keyboard.press("Escape");
-  await forceNext(page, "cz");
-  await page.click("#lowerPanel");
-  for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  await acceptAward(page, "paused");
-  await page.click("#menu");
-  await expect(page.locator("#menu")).toHaveClass(/unread/);
-  await expect(page.locator("dialog #story")).toContainText("未読");
-  await page.click("#story");
-  await expect(page.locator(".chapter:enabled")).toHaveCount(3);
-  await page.locator(".chapter").first().click();
-  await page.click("#forward");
-  await page.click("#forward");
-  await expect(page.locator("#panel h2")).toContainText("ふたりの選曲会議");
-  await page.reload();
-  await expect(page.locator("#menu")).not.toHaveClass(/unread/);
-  await page.click("#menu");
-  await expect(page.locator("#story")).not.toContainText("未読");
-});
 test("リズム判定は手動だけ記録、設定でオフにできる", async ({ page }) => {
   await pauseAwardClock(page);
   await page.goto("/");

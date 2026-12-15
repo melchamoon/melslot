@@ -10,9 +10,9 @@ import {
 export { stopSample };
 import { startAwardSound } from "./guide-sound.ts";
 import { isBonus } from "./engine/rules.ts";
-import { connectOutput, calibration, metronomeClick } from "./output.ts";
+import { connectOutput, calibration } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
-import { type Track, songTracks } from "./tracks.ts";
+import { songTracks, tracks } from "./tracks.ts";
 import { isPart } from "./zone-score.ts";
 import { clearBonusTrack, isBonusMusic } from "./bonus-track.ts";
 import {
@@ -25,8 +25,7 @@ import {
   musicPlan,
 } from "./zone-music.ts";
 import type { Action } from "./dom.ts";
-import type { Instrument, GameState } from "./engine/types.ts";
-import { beatLength, chordRoot } from "./chart.ts";
+import type { GameState } from "./engine/types.ts";
 import { stOpening } from "./st-music.ts";
 import { displayedScene } from "./scene-view.ts";
 // One audio context for gapless music, cabinet sounds and the drum pads.
@@ -40,7 +39,6 @@ let ctx: AudioContext,
   target: Music | null,
   noise: AudioBuffer;
 let origin = 0;
-export const soundtrack = (state: GameState) => musicPlan(state).track;
 export function beat(s: GameState) {
   const { mode, bpm } = musicPlan(s);
   const ms = 60000 / bpm;
@@ -184,7 +182,7 @@ function playAwardSound() {
   if (concert || !effectsOn()) return;
   cancelAward = startAwardSound(ctx, fx);
 }
-export function syncSound(on: boolean, s: GameState | Track) {
+export function syncSound(on: boolean, s: GameState) {
   if (!on || !levels.fx || document.hidden) {
     stopAwardSound();
     silenceSamples();
@@ -194,10 +192,8 @@ export function syncSound(on: boolean, s: GameState | Track) {
   if (concert) return;
   // Keep the opening tail through BET if it still belongs to this set.
   const waiting = opening.waiting(s, on && !!levels.fx && !document.hidden);
-  if (typeof s === "string" || (s.scene ?? s).mode !== "rush")
-    stopSample("stEntry", 0.09);
-  const { mode, track } =
-    typeof s === "string" ? { mode: s, track: s } : musicPlan(s);
+  if ((s.scene ?? s).mode !== "rush") stopSample("stEntry", 0.09);
+  const { mode, track } = musicPlan(s);
   if (!ctx || ctx.state === "closed") return;
   if (!on || document.hidden) {
     target = null;
@@ -209,8 +205,8 @@ export function syncSound(on: boolean, s: GameState | Track) {
   master.gain.value = 0.76;
   fx.gain.value = levels.fx / 100;
   // The lever unlocks audio just before it starts the announcement.
-  if (fanfare || (typeof s !== "string" && s.bonusNotice)) {
-    if (levels.music && typeof s !== "string") prepareFanfare(s);
+  if (fanfare || s.bonusNotice) {
+    if (levels.music) prepareFanfare(s);
     return;
   }
   music.gain.cancelScheduledValues(ctx.currentTime);
@@ -218,10 +214,9 @@ export function syncSound(on: boolean, s: GameState | Track) {
   if (trial) return;
   // The practice invitation holds the stage in silence until the lever.
   // LIVE JUDGE plays without music from its lever until the seven lever.
-  const game = typeof s === "string" ? undefined : s;
-  const step = game?.judge?.step;
+  const step = s.judge?.step;
   const judging = step === "live" || step === "ready";
-  if (waiting || (game && displayedScene(game).practiceNext) || judging) {
+  if (waiting || displayedScene(s).practiceNext || judging) {
     target = null;
     fadeLoop();
     return;
@@ -229,15 +224,15 @@ export function syncSound(on: boolean, s: GameState | Track) {
   const wasPark = target === "park";
   target = levels.music ? mode : null;
   if (!levels.music) return;
-  if (typeof s !== "string" && !isBonusMusic(mode)) {
+  if (!isBonusMusic(mode)) {
     clearBonusTrack();
     prepareMusic();
   }
   // Get all three tracks ready before the 8th or 16th practice lever.
-  if (track === "chance" && typeof s !== "string" && (s.cue?.left ?? 8) <= 2)
+  if (track === "chance" && (s.cue?.left ?? 8) <= 2)
     for (const id of Object.values(songTracks))
       loopBuffer(ctx, id).catch(() => {});
-  selectMix(mode, typeof s !== "string");
+  selectMix(mode, true);
   if (activeMode === mode) return;
   // Fade ST on the seven lever, even if the long recording needs
   // time to decode. A failed transfer keeps the fallback playing.
@@ -267,8 +262,7 @@ export function syncSound(on: boolean, s: GameState | Track) {
         .catch(() => {});
     });
 }
-// The music room may preview the same recording as the town. Keep the
-// playback position, and only adjust its channel on entry or return.
+// Cabinet play and synchronized films can use the same recording at different gains.
 let gameMix = true;
 let appliedGain = 1;
 function selectMix(mode: Music, playing: boolean) {
@@ -293,11 +287,11 @@ function playLoop(mode: Music, buffer: AudioBuffer, offset = 0) {
   source = ctx.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
-  // Only arcade charts stop after 16 bars. The recorded song loops in full.
+  // Original BGM loops over 16 bars. The longer recordings loop in full.
   source.loopEnd =
     isBonusMusic(mode) || isPart(mode)
       ? buffer.duration
-      : Math.min(buffer.duration, (64 * beatLength(mode)) / 1000);
+      : Math.min(buffer.duration, (64 * (60000 / tracks[mode][1])) / 1000);
   source.connect(channel);
   origin = now - offset;
   source.start(now, offset % source.loopEnd);
@@ -327,7 +321,7 @@ export function syncFilmTrack(
     })
     .catch(() => {});
 }
-export function unlock(on: boolean, s: GameState | Track) {
+export function unlock(on: boolean, s: GameState) {
   if (!on || !window.AudioContext) return;
   if (!ctx) {
     try {
@@ -406,25 +400,6 @@ export function pad(i: number) {
     tone(3170, 0.07, 0.14, 0, 3180);
   }
 }
-export function playLane(
-  lane: number,
-  part: Instrument,
-  s: GameState | Track,
-  bar?: number,
-) {
-  if (part === "drum") return pad(lane);
-  const measure =
-    bar ?? (typeof s === "string" ? 0 : Math.floor(beat(s).phase / 4));
-  const root =
-    chordRoot(typeof s === "string" ? s : soundtrack(s), measure) + 12;
-  const frequency = 440 * 2 ** ((root + [0, 7, 12][lane] - 69) / 12);
-  // Pluck plus a softer octave. Detuning and a short pick attack distinguish
-  // the guitar from the bell and payout arpeggios.
-  tone(frequency, 0.31, 0.42, 0, frequency * 1.007, "triangle");
-  tone(frequency * 2.006, 0.095, 0.28, 0, frequency * 2, "sawtooth");
-  tone(frequency * 3.008, 0.08, 0.2, 0, frequency * 3);
-  hiss(2600, 0.044, 0.15);
-}
 export function lever() {
   hiss(920, 0.12, 0.24);
   tone(140, 0.5, 0.17, 0, 72);
@@ -454,71 +429,6 @@ export function movieScore(cue: string) {
   [523, 784, 1047, 1319].forEach((f, i) => tone(f, 0.21, 0.72, i * 0.06));
 }
 
-// A practice run uses the same output and master gain as the slot. The
-// backing track and count-in share the audio clock. Menus and tab changes
-// can dispose it before decoding completes without launching a stale song.
-export function openStage(
-  mode: Track,
-  { start = 0, bars = 16, rate = 1 } = {},
-) {
-  closeStage();
-  unlock(true, mode);
-  target = null;
-  fadeLoop();
-  if (!ctx) throw Error("no AudioContext");
-  const bus = ctx.createGain();
-  if (!fanfare) bus.connect(music);
-  const backing = ctx.createBufferSource();
-  backing.connect(bus);
-  const unit = beatLength(mode) / 1000;
-  const step = unit / rate;
-  let zero = 0,
-    paused = false;
-  const owner = {
-    async begin() {
-      const buffer = await loopBuffer(ctx, mode);
-      if (concert !== owner) return false;
-      backing.buffer = buffer;
-      const now = ctx.currentTime + 0.12;
-      zero = now + 4 * step;
-      for (let n = 0; n < 4; n++) {
-        const t = now + n * step;
-        metronomeClick(bus, t, n === 0);
-      }
-      backing.playbackRate.value = rate;
-      const offset = unit * 4 * start;
-      backing.start(
-        zero,
-        offset,
-        Math.min(buffer.duration - offset, unit * 4 * bars),
-      );
-      return true;
-    },
-    now() {
-      return (ctx.currentTime - zero - (ctx.outputLatency || 0)) * 1000;
-    },
-    pause() {
-      if (paused || concert !== owner) return;
-      paused = true;
-      ctx.suspend().catch(() => {});
-    },
-    resume() {
-      if (concert !== owner) return;
-      paused = false;
-      ctx.resume().catch(() => {});
-    },
-    dispose() {
-      bus.disconnect();
-      if (backing.buffer) backing.stop();
-      backing.disconnect();
-      concert = null;
-    },
-  };
-  opening.cancel();
-  silenceSamples();
-  concert = owner;
-  return owner;
-}
 export const closeStage = () => concert?.dispose();
 
 // Calibration uses the same output path and latency adjustment as the song.

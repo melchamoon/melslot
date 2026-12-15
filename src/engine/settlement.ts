@@ -160,10 +160,8 @@ function playFinale(
   s.left = 50;
   s.points = 0;
   s.resume = 50;
-  if (special) {
-    startLegend(s);
-    s.movies.legend = (s.movies.legend || 0) + 1;
-  }
+  if (special) startLegend(s);
+  s.finales++;
   announce(
     s,
     "finale",

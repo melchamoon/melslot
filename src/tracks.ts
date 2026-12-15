@@ -5,34 +5,19 @@ export const songTracks = {
   guitar: "songGuitar",
   duo: "songDuo",
 } as const;
-// Title, tempo, stage name and jacket art for the sound room and the reels.
+// Titles are available to the ST music selector. BPM sets the timing and loop length.
 export const tracks = {
-  normal: ["三日月アーケード", 120, "通常", "arcade"],
-  chance: ["幕の向こう", 132, "練習", "backstage"],
-  songDrum: [
-    challenges.drum[0],
-    challengeScores.songDrum.bpm,
-    "ドラム挑戦",
-    "practice",
-  ],
-  songGuitar: [
-    challenges.guitar[0],
-    challengeScores.songGuitar.bpm,
-    "ギター挑戦",
-    "frets",
-  ],
-  songDuo: [
-    challenges.duo[0],
-    challengeScores.songDuo.bpm,
-    "合奏挑戦",
-    "backstage",
-  ],
-  cz: ["走れ！ツーバス", 150, "セッション", "session"],
-  rush: ["雨上がりのパレード", 168, "ライブRUSH", "stage-red"],
-  bonus: ["ハイタッチ！", 180, "ボーナス", "clear"],
-  legend: ["ふたりのシグナル", 144, "DUAL DRIVE", "clear"],
-  upper: ["虹の向こうへ", 192, "上位ライブ", "stage-blue"],
-  finale: ["明日の一曲目", 150, "フィナーレ", "rooftop"],
+  normal: ["三日月アーケード", 120],
+  chance: ["幕の向こう", 132],
+  songDrum: [challenges.drum[0], challengeScores.songDrum.bpm],
+  songGuitar: [challenges.guitar[0], challengeScores.songGuitar.bpm],
+  songDuo: [challenges.duo[0], challengeScores.songDuo.bpm],
+  cz: ["走れ！ツーバス", 150],
+  rush: ["雨上がりのパレード", 168],
+  bonus: ["ハイタッチ！", 180],
+  legend: ["ふたりのシグナル", 144],
+  upper: ["虹の向こうへ", 192],
+  finale: ["明日の一曲目", 150],
 } as const;
 export type Track = keyof typeof tracks;
 export const atTracks = ["rush", "upper"] as const satisfies readonly Track[];
@@ -40,7 +25,7 @@ export type AtTrack = (typeof atTracks)[number];
 export function isAtTrack(value: unknown): value is AtTrack {
   return atTracks.some((id) => id === value);
 }
-export const trackNames = Object.keys(tracks).filter(isTrack);
-export function isTrack(value: unknown): value is Track {
-  return typeof value === "string" && Object.hasOwn(tracks, value);
+function isTrack(value: string): value is Track {
+  return Object.hasOwn(tracks, value);
 }
+export const trackNames = Object.keys(tracks).filter(isTrack);

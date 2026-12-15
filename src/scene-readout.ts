@@ -1,7 +1,6 @@
 import type { GameState, Meter, Setting } from "./engine/types.ts";
 import { validLive } from "./engine/results.ts";
-import { library } from "./collection.ts";
-import { isInstrument } from "./chart.ts";
+import { isInstrument } from "./engine/instruments.ts";
 import { emptyMeter, sanitizeMeters } from "./engine/counters.ts";
 
 const labels = [
@@ -22,7 +21,7 @@ export interface Readout extends Counts {
   secret: boolean;
   setting: Setting;
   meter: Meter;
-  movies: GameState["movies"];
+  finales: number;
   live: GameState["live"];
   stamps: number | null;
   skills: number[];
@@ -44,7 +43,7 @@ export function beforeReadout(s: GameState): Readout {
     track: s.track,
     high: s.high,
     secret: s.secret,
-    movies: { ...s.movies },
+    finales: s.finales,
     live: s.live ? { ...s.live } : null,
     stamps: s.stamps,
     skills: s.skills.slice(),
@@ -52,7 +51,19 @@ export function beforeReadout(s: GameState): Readout {
     meter: { ...(s.meters[setting] ?? emptyMeter()) },
   };
 }
-export function validReadout(r: Readout, state: GameState) {
+export function finaleCount(saved: {
+  finales: number;
+  movies?: { finale?: number };
+}) {
+  const count = saved.finales ?? saved.movies?.finale;
+  return typeof count === "number" && Number.isSafeInteger(count) && count >= 0
+    ? count
+    : 0;
+}
+export function validReadout(
+  r: Readout & { movies?: { finale?: number } },
+  state: GameState,
+) {
   if (
     !r ||
     !validLive({ ...state, live: r.live }) ||
@@ -72,12 +83,13 @@ export function validReadout(r: Readout, state: GameState) {
   const clean = sanitizeMeters({ [r.setting]: r.meter })[r.setting];
   if (!clean) return false;
   r.meter = clean;
-  r.movies = library({ ...state, lastClip: "", movies: r.movies });
+  r.finales = finaleCount(r);
+  delete r.movies;
   return true;
 }
 
-// The panel and the gallery read the same public progress as the LCD.
-// Game count and medals have settled, but a new chapter, event or meter
+// The panel reads the same public progress as the LCD.
+// Game count and medals have settled, but a new event or meter
 // must not reveal the result before the next lever announces it.
 export function hideResult(s: GameState, r: Readout) {
   Object.assign(s, counters(r));
@@ -92,5 +104,5 @@ export function hideResult(s: GameState, r: Readout) {
   s.lives = s.lives.filter((item) => item.end < s.games);
   s.live = r.live;
   s.lastClip = "";
-  s.movies = r.movies;
+  s.finales = r.finales;
 }

@@ -94,10 +94,8 @@ done
 
 ## 音楽・映像・図柄
 
-- ドラムのタム回し、ギターのワイリング、セッションとスキル帳は
-  [GITADORA の遊び方](https://p.eagate.573.jp/game/gfdm/gitadora_galaxywave/s/howto/howto.html)と
-  [スキルの仕組み](https://p.eagate.573.jp/game/gfdm/gitadora_galaxywave/p/howto/skill.html)を参考にしました。
-  本作では各パートごとに新曲2曲と通常曲の上位3曲を集計します。
+- ドラムのタム回し、ギターのワイリング、セッションは
+  [GITADORA の遊び方](https://p.eagate.573.jp/game/gfdm/gitadora_galaxywave/s/howto/howto.html)を参考にしました。
 - ベル・チェリー・スイカは [melchamoon/melzon の slot ディレクトリ](https://github.com/melchamoon/melzon/tree/7c3f4c59956f31d0d1bc22f0cb96efefdd7f563b/public/games/slot)
   から取得した PNG を使用しています。
 - 赤7・青7は同じディレクトリの元絵とめるちゃもの顔を参照し、Mac 版 Gemini の「Neon 高」で再制作しました。
@@ -105,7 +103,7 @@ done
 - BAR の黒いプレート、リプレイの青い楕円と音符、喫茶店・電波塔は本作用に描いた SVG です。
   BAR にはリールと配列表の両方で「スマスロめるちゃも」のロゴを表示時に重ねます。
 - [セッション柄](/public/assets/reels/bloom.svg)は、エレキギターとスネアドラム、2本のスティックをピンクのネオン管風に描いた線画です。
-- 物語、登場人物のイラストと3D映像、演奏モードの楽曲と譜面は本作用に制作しました。
+- 物語、登場人物のイラストと3D映像、遊技中のオリジナル楽曲は本作用に制作しました。
 - 書体は役割ごとに4種を使い分け、[フォントのライセンス](/public/fonts/OFL.txt)を同梱しています。
   - 見出しと告知：Dela Gothic One のサブセット
   - 液晶の字幕・結果の見出し：RocknRoll One のサブセット
@@ -137,7 +135,7 @@ done
   手動選曲はST中にだけ反映します。ボーナス終了時には曲を止め、次のレバーで移行先の演出を始めます。
 - 通常の町と楽屋、3Gの課題曲、フィナーレは既存の曲を使います。
   町・楽屋と夜の公園では、遊技中のBGMを各曲の基準から約2 dB下げています。
-  楽曲メニューでの試聴、効果音、音量スライダーの値は変わりません。演出オフでもBGMの設定は有効です。
+  効果音、音量スライダーの値は変わりません。演出オフでもBGMの設定は有効です。
 - [選曲](/src/zone-music.ts)は表示中の場面に従います。当落待ちで次の曲を先に流さず、
   同じ曲の間は再始動しません。[曲の切替](/src/audio.ts)では新旧の音量を滑らかに変えます。
 
