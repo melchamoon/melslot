@@ -2,7 +2,7 @@ import { canPlayBlueResult, playBlueResult } from "./audio.ts";
 import { $, element } from "./dom.ts";
 import { blueCounter, skyIntroMs, travelMs } from "./blue-collect.ts";
 import type { GameState } from "./engine/types.ts";
-import { showJudgeArt } from "./judge-art.ts";
+import { clearJudgeArtFade, showJudgeArt } from "./judge-art.ts";
 import { judgeFrame, type JudgeFrame } from "./judge-frame.ts";
 import { blueBeat, judgeBeat, judgeLamp } from "./judge-beat.ts";
 import { judgeShots } from "./judge-shots.ts";
@@ -137,17 +137,28 @@ const panel = $("panel");
 addition.style.setProperty("--travel", travelMs + "ms");
 layer.style.setProperty("--sky-intro", skyIntroMs + "ms");
 
-function sizeSkyGain(width: number) {
-  addition.style.setProperty("--sky-start-size", String(1 / width));
-  addition.style.setProperty("--sky-pulse-size", String(20 / width));
+function sizeSkyNumber(target: HTMLElement, width: number) {
+  target.style.setProperty("--sky-start-size", String(1 / width));
+  target.style.setProperty("--sky-pulse-size", String(20 / width));
 }
 
-new ResizeObserver(([entry]) => {
-  const phase = layer.dataset.skyAward;
-  const width = entry.borderBoxSize[0].inlineSize;
-  if (width > 0 && (phase === "intro" || phase === "reveal"))
-    sizeSkyGain(width);
-}).observe(addition, { box: "border-box" });
+const skySizes = new ResizeObserver((entries) => {
+  for (const entry of entries) {
+    const width = entry.borderBoxSize[0].inlineSize;
+    const phase = layer.dataset.skyAward;
+    if (width <= 0) continue;
+    if (entry.target === addition && (phase === "intro" || phase === "reveal"))
+      sizeSkyNumber(addition, width);
+    if (
+      entry.target === value &&
+      layer.dataset.sky &&
+      layer.dataset.step === "result"
+    )
+      sizeSkyNumber(value, width);
+  }
+});
+skySizes.observe(addition, { box: "border-box" });
+skySizes.observe(value, { box: "border-box" });
 
 let gainKey = "";
 const counter = blueCounter(({ total, gain, phase }) => {
@@ -188,7 +199,7 @@ const counter = blueCounter(({ total, gain, phase }) => {
     const artwork = sky ? awardNumerals(gainText) : undefined;
     addition.toggleAttribute("data-illustrated", !!artwork);
     if (artwork) addition.append(artwork);
-    if (intro) sizeSkyGain(Math.max(1, addition.offsetWidth));
+    if (intro) sizeSkyNumber(addition, Math.max(1, addition.offsetWidth));
   }
   score.setAttribute("aria-busy", String(flying || intro));
   if (sky && total != null) {
@@ -245,6 +256,7 @@ let game: GameState | undefined;
 let previousOrder: number[] = [];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 function settleBlue() {
+  clearJudgeArtFade();
   counter.settle();
   // Restoring a media query must not re-run the previous number's glint.
   medals.removeAttribute("data-credited");
@@ -297,7 +309,13 @@ export function showJudge(s: GameState, turning: boolean) {
   previous = key;
   layer.hidden = !frame;
   judgeShots(shots, frame);
-  showJudgeArt(layer, frame);
+  const fadeToSky =
+    fresh &&
+    layer.dataset.step === "seven" &&
+    frame?.step === "amount" &&
+    frame.sky != null &&
+    frame.stops === 0;
+  showJudgeArt(layer, frame, fadeToSky);
   const games = frame?.remaining;
   remaining.hidden = games == null;
   if (games == null) remaining.replaceChildren();
@@ -336,6 +354,8 @@ export function showJudge(s: GameState, turning: boolean) {
     return false;
   }
   layer.dataset.step = frame.step;
+  if (fresh && frame.sky && frame.step === "result")
+    sizeSkyNumber(value, Math.max(1, value.offsetWidth));
   if (frame.step === "ready") prepareMontage();
   title.dataset.face = title.textContent = frame.title;
   badge.hidden = !beat?.badge;

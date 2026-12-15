@@ -7,7 +7,6 @@
 }
 
 #judgeView[data-sky] {
-  --sky-ink: #061b39;
   --kick: 0;
   --zoom: 1;
   --shine: #d9faff;
@@ -23,6 +22,16 @@
       linear-gradient(180deg, #02142a85, transparent 28% 78%, #061b3980),
       var(--sky-scene, none) center / cover,
       var(--sky-day, none) center / cover;
+  }
+
+  & .sky-outgoing-art {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center calc(50% - 1.25cqw);
   }
 
   &[data-sky="sunset"] {
@@ -102,16 +111,6 @@
     color: var(--shine);
   }
 
-  & .judge-add::after {
-    content: "枚";
-    content: "枚" / "";
-    margin-inline-start: 0.13em;
-    font: 1000 0.32em/1 var(--font-caption);
-    vertical-align: 0.13em;
-    color: #f5fdff;
-    -webkit-text-stroke: 0.065em var(--sky-ink);
-  }
-
   & .judge-add > [data-face] {
     --shine: inherit;
     --coin: inherit;
@@ -126,8 +125,6 @@
 
   & .judge-add[data-illustrated]:not([hidden]) {
     display: flex;
-    align-items: end;
-    gap: 0.8cqw;
 
     & > [data-face] {
       position: absolute;
@@ -148,10 +145,6 @@
         width: auto;
         object-fit: contain;
       }
-    }
-
-    &::after {
-      margin: 0 0 2.9cqw;
     }
   }
 
@@ -194,6 +187,11 @@
       font-size: 4.2cqw;
     }
 
+    & .judge-value {
+      transform: none;
+      scale: 1 1.11;
+    }
+
     & .judge-medals small {
       font-size: 5cqw;
       align-self: end;
@@ -203,6 +201,15 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  #judgeView[data-sky][data-motion]:has(> .sky-outgoing-art) {
+    & > .sky-outgoing-art {
+      animation: sky-entry-out 420ms ease-in-out both;
+    }
+    & > .judge-score {
+      animation: sky-entry-score 420ms ease-out both;
+    }
+  }
+
   #judgeView[data-sky][data-motion]:is(
       [data-sky-award="intro"],
       [data-sky-award="reveal"]
@@ -217,8 +224,25 @@
     animation: sky-collect var(--travel) cubic-bezier(0.45, 0, 0.8, 0.65) both;
   }
 
-  #judgeView[data-sky][data-motion][data-step="result"] .judge-medals {
-    animation: sky-total-in 650ms ease-out both;
+  #judgeView[data-sky][data-motion][data-step="result"] .judge-value {
+    animation:
+      sky-total-grow var(--sky-intro) linear,
+      sky-pulse calc(1s / 15) linear var(--sky-intro) 7.5;
+  }
+}
+
+@keyframes sky-entry-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sky-entry-score {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
@@ -262,17 +286,11 @@
   }
 }
 
-@keyframes sky-total-in {
+@keyframes sky-total-grow {
   from {
-    scale: 0.72;
-    opacity: 0;
-  }
-  65% {
-    scale: 1.04;
-    opacity: 1;
+    transform: scale(var(--sky-start-size, 0.005));
   }
   to {
-    scale: 1;
-    opacity: 1;
+    transform: scale(1);
   }
 }

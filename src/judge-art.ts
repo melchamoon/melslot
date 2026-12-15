@@ -5,6 +5,7 @@ import type { JudgeFrame } from "./judge-frame.ts";
 const names = { bonus: "single", double: "double", blue: "blue" } as const;
 const pictures = new Map<JudgeKind, HTMLImageElement>();
 let selected: HTMLImageElement | undefined;
+let outgoing: HTMLImageElement | undefined;
 
 function prepare(kind: JudgeKind) {
   if (pictures.has(kind)) return;
@@ -17,7 +18,19 @@ function prepare(kind: JudgeKind) {
   void image.decode().catch(() => {});
 }
 
-export function showJudgeArt(view: HTMLElement, frame?: JudgeFrame) {
+export function clearJudgeArtFade() {
+  if (!outgoing) return;
+  outgoing.onanimationend = outgoing.onanimationcancel = null;
+  outgoing.remove();
+  outgoing = undefined;
+}
+
+export function showJudgeArt(
+  view: HTMLElement,
+  frame?: JudgeFrame,
+  fadeToSky = false,
+) {
+  if (frame?.step !== "amount" || frame.stops !== 0) clearJudgeArtFade();
   if (!frame || frame.step === "amount" || frame.step === "result") {
     pictures.clear();
   } else if (frame.step === "seven" && frame.kind) {
@@ -32,7 +45,11 @@ export function showJudgeArt(view: HTMLElement, frame?: JudgeFrame) {
       ? pictures.get(frame.kind)
       : undefined;
   if (selected === next) return;
-  selected?.remove();
+  if (fadeToSky && selected?.parentElement === view) {
+    outgoing = selected;
+    outgoing.className = "sky-outgoing-art";
+    outgoing.onanimationend = outgoing.onanimationcancel = clearJudgeArtFade;
+  } else selected?.remove();
   selected = next;
   if (!next) return;
   const present = () => {

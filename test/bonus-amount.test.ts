@@ -48,6 +48,7 @@ await test("SKY BONUSは最初の6Gは毎回第3停止で加算し、以降の�
 
 await test("SKY BONUSは6G目まで大量に獲得しても継続し、7G目以降は内部成立役で上乗せする", () => {
   const s = game();
+  s.points = 100;
   const picks = [
     ["cherry", 0, 100],
     ["melon", 0.1, 200],
@@ -65,9 +66,14 @@ await test("SKY BONUSは6G目まで大量に獲得しても継続し、7G目以�
     total += gain;
     assert.equal(s.amount?.value, total);
     assert.equal(s.left, 0);
+    assert.equal(s.points, 100);
+    assert.deepEqual(s.boxes, []);
   }
   turn(s, "miss");
   assert.equal(s.left, total);
+  assert.equal(s.points, 100);
+  turn(s, "bell");
+  assert.equal(s.points, 105);
 });
 
 await test("SKY BONUSのベルは共通と左中右のみで、別の押し順ベルは抽選しない", () => {

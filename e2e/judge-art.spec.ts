@@ -113,8 +113,35 @@ for (const [kind, name, roll, lip, label] of [
       await expect(page.locator(".judge-title")).toHaveText(label);
       await expect(page.locator("#points")).toBeHidden();
       await expect(caption).toBeHidden();
+      if (kind === "blue")
+        await page.addStyleTag({
+          content:
+            ".sky-outgoing-art { animation-play-state: paused !important; }",
+        });
       await page.click(panel);
       await expect(art).toHaveCount(0);
+      const outgoing = page.locator(".sky-outgoing-art");
+      if (kind === "blue") {
+        await expect(outgoing).toHaveAttribute(
+          "src",
+          "./assets/judge-blue.jpg",
+        );
+        await expect(page.locator(".sky-background")).toHaveCSS(
+          "background-image",
+          /sky-background-day\.webp/,
+        );
+        await expect(page.locator(".judge-score")).toHaveCSS(
+          "animation-name",
+          "sky-entry-score",
+        );
+        const opacity = await outgoing.evaluate((el) => {
+          el.getAnimations()[0].currentTime = 210;
+          return getComputedStyle(el).opacity;
+        });
+        expect(Number(opacity)).toBeCloseTo(0.5, 2);
+        await outgoing.evaluate((el) => el.getAnimations()[0].finish());
+      }
+      await expect(outgoing).toHaveCount(0);
     },
   );
 }
@@ -136,6 +163,9 @@ test("本番は視差軽減中も青7の確定画を表示し、帯と絵を動�
       .locator(artwork + ",.judge-score")
       .evaluateAll((nodes) => nodes.flatMap((n) => n.getAnimations()).length),
   ).toBe(0);
+  await page.click(panel);
+  await expect(page.locator("#judgeView")).toHaveAttribute("data-sky", "day");
+  await expect(page.locator(".sky-outgoing-art")).toHaveCount(0);
 });
 
 test("画像が欠けた場合も7と種類は舞台上に残る", async ({ page }) => {

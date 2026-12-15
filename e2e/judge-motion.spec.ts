@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { skyIntroMs, travelMs } from "../src/blue-collect.ts";
@@ -261,6 +261,46 @@ async function collected(page: Page, value: number) {
   await expect(page.locator(".judge-medals[data-collecting]")).toHaveCount(0);
 }
 
+async function expectSkyScale(digits: Locator, angle: number) {
+  const animation = await digits.evaluate((el) => {
+    const [grow, scale] = el.getAnimations();
+    const timing = [grow, scale].map((track) => {
+      const { delay, endTime, iterations } = track.effect!.getComputedTiming();
+      return { delay, endTime, iterations };
+    });
+    const growTime = grow.currentTime;
+    const scaleTime = scale.currentTime;
+    scale.currentTime = 0;
+    grow.currentTime = 0;
+    const firstWidth = el.getBoundingClientRect().width;
+    grow.currentTime = 25;
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+    const rotation = Math.atan2(matrix.b, matrix.a);
+    grow.currentTime = 500;
+    const width = el.getBoundingClientRect().width;
+    // Four paints per cycle at 60 Hz, with different phase offsets.
+    const pulse = [0, 1 / 16, 1 / 8, 3 / 16].map((offset) => {
+      const frames = [0, 1 / 4, 1 / 2, 3 / 4].map((step) => {
+        scale.currentTime = 500 + (1000 / 15) * (offset + step);
+        return el.getBoundingClientRect().width - width;
+      });
+      return [Math.max(...frames), Math.min(...frames)];
+    });
+    grow.currentTime = growTime;
+    scale.currentTime = scaleTime;
+    return { timing, firstWidth, rotation, pulse };
+  });
+  expect(animation.timing).toEqual([
+    { delay: 0, endTime: 500, iterations: 1 },
+    { delay: 500, endTime: expect.closeTo(1000), iterations: 7.5 },
+  ]);
+  expect(animation.firstWidth).toBeCloseTo(1, 1);
+  expect(animation.rotation).toBeCloseTo(angle, 2);
+  for (const extremes of animation.pulse) {
+    expect(extremes).toEqual([expect.closeTo(20, 0), expect.closeTo(-20, 0)]);
+  }
+}
+
 test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算する", async ({
   page,
 }) => {
@@ -273,6 +313,8 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   await expect(remaining).toHaveText("残り 6G");
   await expect(remaining).toBeInViewport({ ratio: 1 });
   await expect(stage.locator(".judge-medals em")).toHaveText("TOTAL");
+  await expect(stage.locator(".judge-medals small")).toHaveText("枚");
+  await expect(stage.locator(".judge-medals small")).toBeVisible();
   await expect(stage.locator(".judge-rig")).toBeHidden();
   for (const [n, key] of ["2", "1"].entries()) {
     await page.keyboard.press(key);
@@ -294,6 +336,9 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   await page.clock.runFor(1);
   await expect(stage).toHaveAttribute("data-sky-award", "reveal");
   await expect(gain).toHaveText("＋50");
+  expect(
+    await gain.evaluate((el) => getComputedStyle(el, "::after").content),
+  ).toBe("none");
   const glyphs = gain.locator(".award-numerals img");
   await expect(glyphs).toHaveCount(3);
   for (const [index, glyph] of ["plus", "5", "0"].entries()) {
@@ -304,40 +349,7 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   }
   await stageTotal(page, 0);
   await expect(gain).toHaveCSS("animation-name", "sky-grow, sky-pulse");
-  const animation = await gain.evaluate((el) => {
-    const [grow, scale] = el.getAnimations();
-    const timing = [grow, scale].map((track) => {
-      const { delay, endTime, iterations } = track.effect!.getComputedTiming();
-      return { delay, endTime, iterations };
-    });
-    const growTime = grow.currentTime;
-    const scaleTime = scale.currentTime;
-    scale.currentTime = 0;
-    grow.currentTime = 25;
-    const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-    const rotation = Math.atan2(matrix.b, matrix.a);
-    grow.currentTime = 500;
-    const width = el.getBoundingClientRect().width;
-    // Four paints per cycle at 60 Hz, with different phase offsets.
-    const pulse = [0, 1 / 16, 1 / 8, 3 / 16].map((offset) => {
-      const frames = [0, 1 / 4, 1 / 2, 3 / 4].map((step) => {
-        scale.currentTime = 500 + (1000 / 15) * (offset + step);
-        return el.getBoundingClientRect().width - width;
-      });
-      return [Math.max(...frames), Math.min(...frames)];
-    });
-    grow.currentTime = growTime;
-    scale.currentTime = scaleTime;
-    return { timing, rotation, pulse };
-  });
-  expect(animation.timing).toEqual([
-    { delay: 0, endTime: 500, iterations: 1 },
-    { delay: 500, endTime: expect.closeTo(1000), iterations: 7.5 },
-  ]);
-  expect(animation.rotation).toBeCloseTo(Math.PI / 2, 2);
-  for (const extremes of animation.pulse) {
-    expect(extremes).toEqual([expect.closeTo(20, 0), expect.closeTo(-20, 0)]);
-  }
+  await expectSkyScale(gain, Math.PI / 2);
   const bounds = (await stage.boundingBox())!;
   const number = (await gain.boundingBox())!;
   expect(
@@ -442,7 +454,12 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   await expect(page.locator(".judge-cue")).toBeHidden();
   const result = page.locator('#judgeView[data-step="result"] .judge-medals');
   await expect(result.locator("em")).toHaveText("TOTAL");
-  await expect(result).toHaveCSS("animation-name", "sky-total-in");
+  await expect(result.locator("small")).toHaveText("枚");
+  for (const label of [result, result.locator("em"), result.locator("small")])
+    await expect(label).toHaveCSS("animation-name", "none");
+  const digits = result.locator(".judge-value");
+  await expect(digits).toHaveCSS("animation-name", "sky-total-grow, sky-pulse");
+  await expectSkyScale(digits, 0);
   const bounds = (await page.locator(view).boundingBox())!;
   const number = (await result.boundingBox())!;
   expect(
@@ -456,8 +473,8 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   });
   await page.reload();
   await collected(page, 300);
-  await expect(result).toHaveCSS("animation-name", "none");
-  await expect(result).toHaveCSS("opacity", "1");
+  await expect(digits).toHaveCSS("animation-name", "none");
+  await expect(digits).toHaveCSS("opacity", "1");
   await advance(page);
   await expect(page.locator(view)).toBeHidden();
   expect(await saved(page)).toMatchObject({

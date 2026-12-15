@@ -189,12 +189,14 @@ export function settle(s: GameState, spin: Spin) {
       s.live.missed = (s.live.missed ?? 0) + nominal - s.pay;
     s.best = Math.max(s.best, s.earned);
   }
+  const blueAmount =
+    s.amount?.kind === "blue" || s.amountResult?.kind === "blue";
   if (
     role === "middleCherry" &&
     (s.mode === "rush" || s.mode === "bonus") &&
     !currentLegend(s)
   ) {
-    s.points = Math.max(1000, s.points);
+    if (!blueAmount) s.points = Math.max(1000, s.points);
     s.upperTicket = !s.upper;
   }
   // A paid reveal and the one LIVE JUDGE game settle their real small
@@ -207,7 +209,7 @@ export function settle(s: GameState, spin: Spin) {
     }
     return;
   }
-  if (s.amount?.kind === "blue" || s.amountResult?.kind === "blue") return;
+  if (blueAmount) return;
   if (spin.rush?.right || event === "judge") {
     if (event === "judge") {
       if (s.mode !== "rush") beginAT(s, track);
