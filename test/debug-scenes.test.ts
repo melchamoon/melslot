@@ -141,7 +141,7 @@ await test("通常・超・和楽器は次のレバーでフリーズ。3区間�
     }
   }
 });
-await test("青7は第3停止で250枚から300枚に、ダブルは200枚に", () => {
+await test("青7は1G目の第3停止で0枚から50枚に、ダブルは200枚に", () => {
   for (const kind of ["blue", "double"]) {
     const { s, debug } = queued("judge-" + kind);
     for (const step of ["win", "win", "ready"]) {
@@ -156,14 +156,16 @@ await test("青7は第3停止で250枚から300枚に、ダブルは200枚に", 
     if (kind === "double") assert.equal(s.left, 200);
     else {
       assert(startDebug(s, debug, miss));
-      assert.equal(s.amount?.value, 250);
+      assert.equal(s.spin?.role, "miss");
+      assert.equal(s.spin?.forced, false);
+      assert.equal(s.amount?.value, 0);
       for (const [key, value] of [
-        [2, 250],
-        [1, 250],
-        [0, 300],
+        [2, 0],
+        [1, 0],
+        [0, 50],
       ]) {
         assert(stop(s, key));
-        assert.equal(s.amount?.value ?? s.amountResult?.value, value);
+        assert.equal(s.amount?.value, value);
       }
     }
   }

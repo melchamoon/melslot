@@ -151,7 +151,7 @@ test("演出動画を切ったまま初回STの掛け合いを予約し、設定
     page.locator("#stStory[data-step='1'][data-story=answer] > b"),
   ).toHaveText("アドリブの応酬");
 });
-test("青7の6G目を予約し、第3停止で250枚から300枚に加算する", async ({
+test("見どころの青7は1G目を0枚で始め、第3停止で上乗せする", async ({
   page,
 }) => {
   await moviesOff(page);
@@ -171,15 +171,15 @@ test("青7の6G目を予約し、第3停止で250枚から300枚に加算する"
   );
   await pull(page);
   for (const [key, value] of [
-    ["", "250"],
-    ["1", "250"],
-    ["2", "250"],
-    ["3", "300"],
+    ["", "0"],
+    ["1", "0"],
+    ["2", "0"],
+    ["3", "50"],
   ]) {
     if (key) await stop(page, key);
     await expect(page.locator(".judge-value")).toHaveText(value);
   }
-  expect((await saved(page)).s.amount).toMatchObject({ games: 6, value: 300 });
+  expect((await saved(page)).s.amount).toMatchObject({ games: 1, value: 50 });
 });
 test("ローカルの予約を本番へ持ち込んでも見どころ・強制抽選は無効", async ({
   page,

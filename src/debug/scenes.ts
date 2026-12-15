@@ -157,10 +157,10 @@ export function highlights(): Group[] {
           flag: "judge",
           details: {
             kind: "blue",
-            outcome: "cross",
+            outcome: "auto",
           },
           guide:
-            "1G遊び、確定画とLIVE JUDGEを各1G。レバーで青7、6G目の第3停止で250枚から300枚へ。",
+            "1G遊び、確定画とLIVE JUDGEを各1G。青7が揃ったら0枚で始まり、1G目の第3停止で上乗せ。",
         },
         {
           id: "judge-double",
