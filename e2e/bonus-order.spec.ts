@@ -224,7 +224,7 @@ test("ボーナス中の押し順ベルはナビを出し、右下がりベル�
   await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
 });
 
-test("DUAL DRIVEの確定画面は押し順を隠し、上乗せとDUAL BONUSでは表示する", async ({
+test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUSではナビを表示する", async ({
   page,
 }) => {
   const s = initial();
@@ -252,8 +252,14 @@ test("DUAL DRIVEの確定画面は押し順を隠し、上乗せとDUAL BONUSで
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
-  await expect(page.locator("#bonusOrder > span:visible")).toHaveCount(3);
+  await expect(order).toBeHidden();
+  await expect(order).not.toHaveAttribute("aria-label");
+  await expect(page.locator(".stops button:is(.next, [data-nav])")).toHaveCount(
+    0,
+  );
   for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
+  await expect(page.locator("#orderTrails")).toBeEmpty();
+  await expect(page.locator("#pay")).toHaveText("15");
   for (let i = 0; i < 6; i++) {
     await forceNext(page, "common");
     for (let j = 0; j < 4; j++) await page.click("#lowerPanel");

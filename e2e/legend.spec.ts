@@ -7,24 +7,19 @@ const shot = (page: Page, info: TestInfo, name: string) =>
   page.screenshot({
     path: "test-results/" + info.project.name + "/" + name + ".png",
   });
-// The lower panel follows the same stop order as Space. Check each accepted
-// stop separately, including the remaining nav after a mid-game reload.
-async function stopNext(page: Page, step: number, guided: boolean) {
-  if (guided)
-    await expect(page.locator("#bonusOrder > span.next")).toHaveText(
-      String(step),
-    );
+// The lower panel follows the internal order even with DUAL DRIVE's nav hidden.
+async function stopNext(page: Page, step: number) {
   await page.locator("#lowerPanel").click();
   await expect(page.locator(".spinning")).toHaveCount(3 - step);
 }
-async function stopAll(page: Page, guided: boolean) {
+async function stopAll(page: Page) {
   await expect(page.locator(".spinning")).toHaveCount(3);
-  for (const step of [1, 2, 3]) await stopNext(page, step, guided);
+  for (const step of [1, 2, 3]) await stopNext(page, step);
 }
 const spin = async (page: Page, role: string) => {
   await forceNext(page, role);
   await page.locator("#lowerPanel").click();
-  await stopAll(page, role === "bell");
+  await stopAll(page);
 };
 test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ", async ({
   page,
@@ -60,7 +55,7 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#count")).toBeHidden();
   await expect(page.locator("#drive")).toBeVisible();
-  await stopAll(page, false);
+  await stopAll(page);
   await expect(page.locator("#count")).toBeHidden();
   await expect(card).toBeHidden();
   await expect(page.locator("#segments i.clear")).toHaveCount(0);
@@ -76,17 +71,17 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await shot(page, info, "dual");
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
-  await stopNext(page, 1, true);
   const order = page.locator("#bonusOrder");
-  const remaining = await order.getAttribute("aria-label");
-  expect(remaining).toMatch(/^停止順 [左中右]、[左中右]$/);
-  await shot(page, info, "dualnav");
+  await stopNext(page, 1);
+  await expect(order).toBeHidden();
+  await shot(page, info, "dualspin");
   await page.reload();
   await expect(page.locator(".spinning")).toHaveCount(2);
   await expect(page.locator("#count")).toBeHidden();
-  await expect(order).toHaveAccessibleName(remaining!);
-  await stopNext(page, 2, true);
-  await stopNext(page, 3, true);
+  await expect(order).toBeHidden();
+  await expect(order).not.toHaveAttribute("aria-label");
+  await stopNext(page, 2);
+  await stopNext(page, 3);
   await expect(page.locator("#segments i.clear")).toHaveCount(1);
   await expect(page.locator("#pay")).toHaveText("15");
   // 0.25–0.875 are natural DUAL bell draws with different stop orders.
@@ -96,7 +91,7 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
       Math.random = () => roll;
     }, lamp / 8);
     await page.locator("#lowerPanel").click();
-    await stopAll(page, true);
+    await stopAll(page);
     await expect(page.locator("#segments i.clear")).toHaveCount(lamp);
   }
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
@@ -120,7 +115,8 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
   await expect(page.locator("#count")).toBeVisible();
   await expect(page.locator("#count")).toHaveText(`残り ${saved.left} 枚`);
-  await stopAll(page, true);
+  await expect(order).toBeVisible();
+  await stopAll(page);
   expect((await state()).left).toBe(saved.left - 15);
   expect(errors).toEqual([]);
 });

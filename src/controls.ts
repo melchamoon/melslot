@@ -82,7 +82,8 @@ export function paintStops(
   blocked: boolean,
 ) {
   const spin = blocked ? null : s.spin;
-  const hideOrder = !!s.amount || s.bonusNotice?.kind === "legend";
+  const hideOrder =
+    !!s.amount || s.bonusNotice?.kind === "legend" || s.mode === "legend";
   const nav = hideOrder ? null : spin?.nav;
   const next = nav && spin ? nextReel(spin) : undefined;
   const order = $("bonusOrder");

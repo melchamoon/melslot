@@ -184,7 +184,8 @@ test("延長中の同じランプと金の4桁を維持。復帰・メニュー�
   await forceNext(page, "bell");
   await page.keyboard.press("Space");
   await expect(score).toHaveCount(0);
-  await expect(page.locator("#bonusOrder span[data-nav]")).toHaveCount(3);
+  await expect(page.locator("#bonusOrder")).toBeHidden();
+  await expect(page.locator(".stops button:enabled")).toHaveCount(3);
   await expect(page.locator("#driveStage")).not.toHaveAttribute(
     "data-flare",
     "",

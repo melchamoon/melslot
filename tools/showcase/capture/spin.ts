@@ -312,7 +312,10 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       assert.equal(await meter.locator("b").innerText(), expected);
       assert.equal(await meter.getAttribute("aria-valuenow"), String(value));
     }
-    if (spin.nav) {
+    if (running.mode === "legend") {
+      assert(await page.locator("#bonusOrder").isHidden());
+      assert.equal(await page.locator("#orderTrails:not(:empty)").count(), 0);
+    } else if (spin.nav) {
       assert.equal(await page.locator("#orderTrails:not(:empty)").count(), 0);
       assert.equal(await page.locator("#bonusOrder > span > svg").count(), 3);
       const digits = await page.locator("#bonusOrder > span").allTextContents();

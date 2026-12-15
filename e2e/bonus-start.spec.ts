@@ -51,9 +51,7 @@ const variants = [
 ] as const;
 
 for (const [flag, title, sevens] of variants) {
-  test(`確定画から${title}を一度だけ開始し、押し順と同時に表示する`, async ({
-    page,
-  }) => {
+  test(`確定画から${title}の開始を一度だけ表示する`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     const s = announced(flag);
     await resume(page, s);
@@ -87,7 +85,9 @@ for (const [flag, title, sevens] of variants) {
       );
     } else await expect(gold).toHaveCount(0);
     await expect(page.locator(".stops button:enabled")).toHaveCount(3);
-    await expect(page.locator("#bonusOrder [data-nav]")).toHaveCount(3);
+    await expect(page.locator("#bonusOrder [data-nav]")).toHaveCount(
+      flag === "legend" ? 0 : 3,
+    );
     await expect(page.locator(".scene-cut")).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
     const places = await intro.evaluate((card) => {
@@ -95,9 +95,13 @@ for (const [flag, title, sevens] of variants) {
         document.querySelector(selector)!.getBoundingClientRect();
       const box = card.getBoundingClientRect();
       const word = get("#bonusStart strong");
+      const order =
+        card.parentElement!.querySelector<HTMLElement>("#bonusOrder")!;
       return [
-        box.top - get("#count").bottom,
-        get("#bonusOrder").top - box.bottom,
+        box.top - get("#stage").bottom,
+        (order.hidden
+          ? get(".lcd").bottom
+          : order.getBoundingClientRect().top) - box.bottom,
         word.left - box.left,
         box.right - word.right,
       ];
