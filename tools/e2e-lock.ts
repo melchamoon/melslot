@@ -1,8 +1,18 @@
-import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
-import { writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import {
+  appendFileSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { git } from "./e2e-quick.ts";
+import { interruptSignals, runE2e } from "./e2e-run.ts";
+import type { E2eResult } from "./e2e-run.ts";
 
 // 複数の作業場所から同時にブラウザテストを流すと、ビルドとブラウザが CPU を奪い合い、
 // 実時間に依存する試験が落ちる。worktree が共有する git ディレクトリにロックを置き、
@@ -14,23 +24,22 @@ interface Owner {
   started: string;
 }
 
-function lockPath() {
+function commonGitDir() {
   try {
-    const common = execFileSync(
-      "git",
-      ["rev-parse", "--path-format=absolute", "--git-common-dir"],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
-    ).trim();
-    return join(common, "melslot-e2e.lock");
+    return git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
+      .toString()
+      .replace(/\n$/, "");
   } catch {
-    return join(tmpdir(), "melslot-e2e.lock");
+    return undefined;
   }
 }
 
-const lock = lockPath();
+const cwd = process.cwd();
+const common = commonGitDir();
+const lock = join(common || tmpdir(), "melslot-e2e.lock");
 const me: Owner = {
   pid: process.pid,
-  cwd: process.cwd(),
+  cwd,
   started: new Date().toISOString(),
 };
 const ownerFile = join(lock, "owner.json");
@@ -75,7 +84,9 @@ function readOwner(): Owner | undefined {
 }
 
 function writeOwner(owner: Owner) {
-  writeFileSync(ownerFile, JSON.stringify(owner));
+  const pending = join(lock, "owner.tmp");
+  writeFileSync(pending, JSON.stringify(owner));
+  renameSync(pending, ownerFile);
 }
 
 // 作成直後で持ち主をまだ書いていないロックは、しばらく生きているものとして扱う。
@@ -104,7 +115,12 @@ function tryAcquire() {
     rmSync(trash, { recursive: true, force: true });
     return tryAcquire();
   }
-  writeOwner(me);
+  try {
+    writeOwner(me);
+  } catch (error) {
+    rmSync(lock, { recursive: true, force: true });
+    throw error;
+  }
   return true;
 }
 
@@ -113,38 +129,73 @@ function release() {
     rmSync(lock, { recursive: true, force: true });
 }
 
-const waitStarted = Date.now();
-let reported = 0;
-while (!tryAcquire()) {
-  const minutes = Math.floor((Date.now() - waitStarted) / 60_000);
-  if (reported === 0 || minutes > reported) {
-    const owner = readOwner();
-    const holder = owner
-      ? owner.cwd + "（" + owner.started + " 開始）"
-      : "不明";
-    console.error("e2e: 他のブラウザテストの終了を待っています: " + holder);
-    reported = Math.max(minutes, 1);
+async function acquire(waitStarted: number) {
+  let reported = -1;
+  while (!tryAcquire()) {
+    const minutes = Math.floor((performance.now() - waitStarted) / 60_000);
+    if (minutes > reported) {
+      const owner = readOwner();
+      const holder = owner
+        ? owner.cwd + "（" + owner.started + " 開始）"
+        : "不明";
+      console.error("e2e: 他のブラウザテストの終了を待っています: " + holder);
+      reported = minutes;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
   }
-  await new Promise((resolve) => setTimeout(resolve, 2_000));
-}
-if (reported) {
-  const seconds = Math.round((Date.now() - waitStarted) / 1000);
-  console.error("e2e: " + seconds + " 秒待って開始します");
+  if (reported >= 0) {
+    const seconds = Math.round((performance.now() - waitStarted) / 1000);
+    console.error("e2e: " + seconds + " 秒待って開始します");
+  }
+  return release;
 }
 
-const playwright = join("node_modules", ".bin", "playwright");
-const child = spawn(playwright, ["test", ...process.argv.slice(2)], {
-  stdio: "inherit",
-});
-writeOwner({ ...me, child: child.pid });
-for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
-  process.on(signal, () => child.kill(signal));
-child.on("error", (error) => {
-  release();
-  console.error(error);
-  process.exit(1);
-});
-child.on("exit", (status, signal) => {
-  release();
-  process.exit(status ?? (signal ? 1 : 0));
+async function launch(args: string[]): Promise<E2eResult> {
+  const playwright = join("node_modules", ".bin", "playwright");
+  const child = spawn(playwright, ["test", ...args], { stdio: "inherit" });
+  const completed = new Promise<E2eResult>((resolve) => {
+    child.on("error", (error) => console.error(error));
+    child.once("close", (status, signal) =>
+      resolve({
+        exitCode: status !== null && status >= 0 ? status : 1,
+        signal,
+      }),
+    );
+  });
+  const forward = (signal: NodeJS.Signals) => {
+    child.kill(signal);
+  };
+  for (const signal of interruptSignals) process.on(signal, forward);
+  try {
+    try {
+      writeOwner({ ...me, child: child.pid });
+    } catch (error) {
+      child.kill("SIGTERM");
+      await completed;
+      throw error;
+    }
+    return await completed;
+  } finally {
+    for (const signal of interruptSignals) process.off(signal, forward);
+  }
+}
+
+process.exitCode = await runE2e(process.argv.slice(2), {
+  cwd,
+  ci: Boolean(process.env.CI),
+  now: () => performance.now(),
+  acquire,
+  launch,
+  head: () => {
+    try {
+      return git(cwd, "rev-parse", "HEAD").toString().trim();
+    } catch {
+      return null;
+    }
+  },
+  append: (line) => {
+    if (!common) throw new Error("共通 Git ディレクトリが不明");
+    appendFileSync(join(common, "melslot-e2e.jsonl"), line);
+  },
+  log: (message) => console.error(message),
 });
