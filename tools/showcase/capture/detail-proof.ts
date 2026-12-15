@@ -44,9 +44,9 @@ export async function vow(
   assert(s.hold?.guaranteed);
   const card = page.locator("#stStory[data-step=v] .st-v");
   await card
-    .locator(".st-v-metal")
+    .locator('.st-v-gold[href$="/st-v-gold.webp"]')
     .waitFor({ state: "visible", timeout: 2100 });
-  assert((await card.textContent())?.includes("V"));
+  assert.equal(await card.textContent(), "");
   // Cold loads can use a generic duet as a fallback. Only accept the final
   // standalone art with the embossed metal above it for the filmed version.
   const img = card.locator(".st-v-stage > img");

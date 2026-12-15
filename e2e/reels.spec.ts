@@ -462,7 +462,11 @@ test("位置を記録しない旧版のST中段チェリーも途中復元して
   await expect(page.locator("#reels .hit-lit, .payline-beam")).toHaveCount(0);
   await page.keyboard.press("2");
   await middleCherryResult(page);
-  await expect(page.locator("#stStory[data-step=v] .st-v")).toHaveText("V確定");
+  await expect(
+    page
+      .locator("#stStory[data-step=v] .st-v")
+      .getByRole("img", { name: "V", exact: true }),
+  ).toBeVisible();
   expect(await read(page)).toMatchObject({
     games: 81,
     points: 1000,

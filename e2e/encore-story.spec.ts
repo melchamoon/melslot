@@ -467,7 +467,9 @@ for (const [phase, caption, left] of sections) {
       await expect(stamp).toBeHidden();
       await stop(page, "3");
       await expect(stamp).toBeVisible();
-      await expect(stamp).toContainText("V確定");
+      await expect(
+        stamp.getByRole("img", { name: "V", exact: true }),
+      ).toBeVisible();
       await rim(page, 0);
       const held = await read(page);
       expect(held.hold).toMatchObject({ story: "unison", guaranteed: true });

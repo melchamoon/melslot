@@ -57,33 +57,11 @@
 .st-v-wing-right {
   transform-origin: 60% 69%;
 }
-.st-v-cartouche {
-  transform-origin: 50% 75.25%;
-}
-.st-v-caption {
-  z-index: 3;
-  position: absolute;
-  inset: 75.25% auto auto 50%;
-  translate: -50% -50%;
-  text-align: center;
-  font: 800 8.5cqw/1 var(--font-caption);
-  letter-spacing: 0.09em;
-  padding-left: 0.09em;
-  color: #fffdeb;
-  text-shadow: 0 0.38cqw #65061b;
-  -webkit-font-smoothing: antialiased;
-}
-.st-v-caption > span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-}
 .st-v-flash {
   transform-origin: 35.4% 9.25%;
 }
 .st-v-flash + .st-v-flash {
-  transform-origin: 64.9% 84.44%;
+  transform-origin: 60.6% 41.07%;
 }
 /* The existing silver light guide takes the foreground on the next
    lever. End the strike immediately and lower only the image underneath. */
@@ -102,10 +80,6 @@
     & .st-v-wing-left,
     & .st-v-wing-right {
       animation: st-v-unfurl 580ms 100ms cubic-bezier(0.15, 0.8, 0.23, 1) both;
-    }
-    & .st-v-cartouche,
-    & .st-v-caption {
-      animation: st-v-imprint 470ms ease-out;
     }
     & .st-v-reflection {
       animation: st-v-glint 510ms 245ms ease-in-out;
@@ -174,14 +148,6 @@
   }
   70% {
     transform: scale(1.04, 1.07);
-  }
-}
-@keyframes st-v-imprint {
-  0% {
-    transform: scale(0.85);
-  }
-  38% {
-    transform: scale(1.06);
   }
 }
 @keyframes st-v-glint {

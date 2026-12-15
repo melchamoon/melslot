@@ -6,11 +6,13 @@ import "./styles/st-victory.css";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const art = new Image();
+const gold = new Image();
 const plate = medal.trim().replace(/>\s+</g, "><");
 let previous: GameState | undefined;
 let active: HTMLElement | undefined;
 let restoring: HTMLElement | undefined;
 let ready = false;
+let goldReady = false;
 
 function settle() {
   active?.removeAttribute("data-strike");
@@ -28,13 +30,27 @@ function prime() {
   void art.decode().then(
     () => {
       ready = true;
-      restoring?.replaceChildren(art);
-      restoring = undefined;
+      restoring?.querySelector(".st-v-stage")?.replaceChildren(art);
     },
-    () => {
-      restoring = undefined;
-    },
+    () => {},
   );
+  gold.src = asset("assets/st-v-gold.webp");
+  void gold.decode().then(
+    () => {
+      goldReady = true;
+      if (restoring) mountGold(restoring);
+    },
+    () => {},
+  );
+}
+
+function mountGold(card: HTMLElement) {
+  const metal = card.querySelector(".st-v-metal")!;
+  metal.querySelector(".st-v-gold")!.setAttribute("href", gold.src);
+  metal.querySelector(".st-v-fallback")!.remove();
+  const sheen = metal.querySelector(".st-v-sheen")!;
+  sheen.removeAttribute("clip-path");
+  sheen.setAttribute("mask", "url(#stv-gold-mask)");
 }
 
 export function showVictory(
@@ -73,10 +89,10 @@ export function showVictory(
   if (ready) stage.append(art);
   else {
     stage.style.backgroundImage = 'url("' + asset("assets/st-duet.jpg") + '")';
-    if (!fresh) restoring = stage;
   }
-  card.innerHTML =
-    plate + '<span class="st-v-caption"><span>V</span>確定</span>';
+  card.innerHTML = plate;
   card.prepend(stage);
+  if (goldReady) mountGold(card);
+  if (!fresh && !aligning) restoring = card;
   card.toggleAttribute("data-strike", animate);
 }

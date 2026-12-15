@@ -514,7 +514,9 @@ for (const [phase, roll] of [
       await sounds(page);
       const end = await page.evaluate(() => performance.now());
       await page.keyboard.press("3");
-      await expect(medal).toHaveText("V確定");
+      await expect(
+        medal.getByRole("img", { name: "V", exact: true }),
+      ).toBeVisible();
       const [event] = await sounds(page, "rise");
       expect(event).toMatchObject({ when: end, offset: 0 });
       expect(event.level).toBeCloseTo(expectedGain("rise"), 5);

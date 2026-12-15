@@ -122,7 +122,10 @@ for (const [phase, role, part, draw, level] of [
       expect(!!trigger.hold?.guaranteed).toBe(level === 2);
       expect(!!trigger.hold?.right).toBe(level === 2);
       expect(trigger.verdict).toBeNull();
-      if (level === 2) await expect(medal).toHaveText("V確定");
+      if (level === 2)
+        await expect(
+          medal.getByRole("img", { name: "V", exact: true }),
+        ).toBeVisible();
       else await expect(page.locator("#stStory")).toBeHidden();
       await expect(
         page.locator(".frame[data-reveal],.light-guide"),

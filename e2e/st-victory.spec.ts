@@ -58,7 +58,10 @@ async function arrive(
 async function held(page: Page) {
   const frame = page.locator(badge);
   await expect(frame).toBeVisible();
-  await expect(frame).toHaveText("V確定");
+  await expect(frame).toHaveText("");
+  await expect(
+    frame.getByRole("img", { name: "V", exact: true }),
+  ).toBeVisible();
   await expect(frame.locator(".st-v-medal")).toHaveCSS("stroke", "none");
   await expect(frame).toHaveCSS("pointer-events", "none");
   await expect(page.locator("#stStory > b")).toBeEmpty();
@@ -95,27 +98,18 @@ for (const [phase, cause, roll] of [
         const read = (time: number) => {
           for (const move of moves) move.currentTime = time;
           const get = (part: string) => node.querySelector(".st-v-" + part)!;
-          const plate = get("cartouche").getBoundingClientRect();
-          const label = get("caption").getBoundingClientRect();
-          const safe =
-            label.left > plate.left &&
-            label.right < plate.right &&
-            label.top > plate.top &&
-            label.bottom < plate.bottom;
-          const transforms = [
+          return [
             "metal",
             "wing-left",
             "wing-right",
             "reflection",
             "stage",
           ].map((part) => getComputedStyle(get(part)).transform);
-          return { safe, transforms };
         };
-        return [read(0), read(400), read(1060)];
+        return [read(0), read(400)];
       });
-      expect(visual.map((frame) => frame.safe)).toEqual([true, true, true]);
-      for (const [i, value] of visual[0].transforms.entries())
-        expect(visual[1].transforms[i]).not.toBe(value);
+      for (const [i, value] of visual[0].entries())
+        expect(visual[1][i]).not.toBe(value);
       await page
         .locator(".lcd")
         .screenshot({ path: info.outputPath(phase + "-v.png") });
@@ -134,6 +128,10 @@ for (const [phase, cause, roll] of [
         await held(page);
         await expect(card).not.toHaveAttribute("data-strike", "");
         await expect(card.locator(".st-v-stage img")).toBeVisible();
+        await expect(card.locator(".st-v-gold")).toHaveAttribute(
+          "href",
+          /st-v-gold\.webp$/,
+        );
       }
       await page.keyboard.press("Space");
       await expect(page.locator(".light-guide")).toHaveAttribute(
@@ -170,11 +168,13 @@ for (const mode of ["reduce"] as const) {
       "では強セッション目の金Vを静かに表示。代替絵でも操作に待ちを入れない",
     async ({ page }) => {
       await page.route("**/st-victory.jpg", (route) => route.abort());
+      await page.route("**/st-v-gold.webp", (route) => route.abort());
       if (mode === "reduce")
         await page.emulateMedia({ reducedMotion: "reduce" });
       await arrive(page, "st", 0.001, {});
       await held(page);
       const card = page.locator(badge);
+      await expect(card.locator(".st-v-fallback")).toBeVisible();
       await expect(card.locator(".st-v-stage")).toHaveCSS(
         "background-image",
         /st-duet\.jpg/,

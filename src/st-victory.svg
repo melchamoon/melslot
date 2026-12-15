@@ -1,5 +1,5 @@
 <svg class="st-v-medal" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 562.5"
-  aria-hidden="true" focusable="false">
+  role="img" aria-label="V" focusable="false">
   <defs>
     <linearGradient id="stv-edge" x1="0" y1="0" x2=".18" y2="1">
       <stop stop-color="#fffaaf"/>
@@ -23,14 +23,6 @@
       <stop offset=".69" stop-color="#ffcf15"/>
       <stop offset=".9" stop-color="#fff8ad"/>
       <stop offset="1" stop-color="#fff"/>
-    </linearGradient>
-    <linearGradient id="stv-red" x1="0" y1=".22" x2="0" y2=".96">
-      <stop stop-color="#ae0423"/>
-      <stop offset=".12" stop-color="#ed1927"/>
-      <stop offset=".39" stop-color="#d80e1c"/>
-      <stop offset=".43" stop-color="#b8081b"/>
-      <stop offset=".75" stop-color="#780d1a"/>
-      <stop offset="1" stop-color="#ba0d1b"/>
     </linearGradient>
     <linearGradient id="stv-canyon" x1=".15" y1="0" x2=".92" y2=".7">
       <stop stop-color="#7b230c"/>
@@ -56,8 +48,8 @@
     </linearGradient>
     <path id="stv-cut" d="M281 42H424L444 59L500 213L556 59L576 42H719L698 78L673 88L550 355L500 386L450 355L327 88L302 78Z"/>
     <clipPath id="stv-mirror"><use href="#stv-cut"/></clipPath>
-    <path id="stv-plaque" d="M347 361H653L691 422L652 491H348L309 422Z"/>
-    <g id="stv-quill" transform="translate(0 24) scale(1 .9)">
+    <mask id="stv-gold-mask" mask-type="alpha"><use href="#stv-generated-gold"/></mask>
+    <g id="stv-quill" transform="matrix(1.2 -.12 0 .9 -2 42)">
       <path d="M391 372Q160 364 12 259L28 302L91 349L64 345L103 388L155 413L122 409L179 454L240 466L228 477L329 485L415 419Z"
         fill="#290b24" stroke="#2c0d20" stroke-width="9"/>
       <path d="M401 382Q134 361 11 258Q62 357 190 389L338 414L313 435L216 412L119 390Q186 470 371 471Z"
@@ -106,35 +98,29 @@
   <g class="st-v-wing-left"><use href="#stv-quill"/></g>
   <g class="st-v-wing-right"><use href="#stv-quill" transform="translate(1000) scale(-1 1)"/></g>
   <g class="st-v-metal">
-    <use href="#stv-cut" fill="#2f0c20" stroke="#2e0b1b" stroke-width="28" transform="translate(0 17)"/>
-    <use href="#stv-cut" fill="#731414" stroke="#fe9310" stroke-width="21" transform="translate(0 11)"/>
-    <use href="#stv-cut" fill="#bb061b" stroke="#4b0b16" stroke-width="20" transform="translate(0 6)"/>
-    <use href="#stv-cut" fill="#ffd43a" stroke="url(#stv-edge)" stroke-width="15"/>
-    <use href="#stv-cut" fill="#ffdd81" stroke="#ac160e" stroke-width="8"/>
-    <use href="#stv-fin"/><use href="#stv-fin" transform="translate(1000) scale(-1 1)"/>
-    <path d="M400 54H421L435 69L429 76L414 62H400Z" fill="#fff2aa"/>
-    <path d="M667 58L621 53L576 54L568 64L588 59Z" fill="#fff1a9"/>
-    <g clip-path="url(#stv-mirror)">
+    <g class="st-v-fallback">
+      <use href="#stv-cut" fill="#2f0c20" stroke="#2e0b1b" stroke-width="28" transform="translate(0 17)"/>
+      <use href="#stv-cut" fill="#815015" stroke="#fe9310" stroke-width="21" transform="translate(0 11)"/>
+      <use href="#stv-cut" fill="#a66111" stroke="#4b0b16" stroke-width="20" transform="translate(0 6)"/>
+      <use href="#stv-cut" fill="#ffd43a" stroke="url(#stv-edge)" stroke-width="15"/>
+      <use href="#stv-cut" fill="#ffdd81" stroke="#aa640e" stroke-width="8"/>
+      <use href="#stv-fin"/><use href="#stv-fin" transform="translate(1000) scale(-1 1)"/>
+      <path d="M400 54H421L435 69L429 76L414 62H400Z" fill="#fff2aa"/>
+      <path d="M667 58L621 53L576 54L568 64L588 59Z" fill="#fff1a9"/>
+      <g transform="translate(0 -21)">
+        <path d="M478 352L500 317L522 352L500 373Z" fill="#ffed79" stroke="#a12504" stroke-width="4"/>
+        <path d="M485 351L500 329L515 351L500 367Z" fill="#e2a31a"/>
+        <path d="M485 351L500 329L504 345Z" fill="#fff1b1"/>
+        <path d="M485 351L504 345L500 367Z" fill="#c2790e"/>
+      </g>
+    </g>
+    <image id="stv-generated-gold" class="st-v-gold" x="267" y="34" width="466" height="402" preserveAspectRatio="none"/>
+    <g class="st-v-sheen" clip-path="url(#stv-mirror)">
       <path class="st-v-reflection" d="M-40 0H115L-24 411H-179Z" fill="url(#stv-sweep)"/>
     </g>
-    <g transform="translate(0 -21)">
-    <path d="M478 352L500 317L522 352L500 373Z" fill="#ffed79" stroke="#a12504" stroke-width="4"/>
-    <path d="M485 351L500 329L515 351L500 367Z" fill="#de081c"/>
-    <path d="M485 351L500 329L504 345Z" fill="#fff1b1"/>
-    <path d="M485 351L504 345L500 367Z" fill="#ff6731"/>
-    </g>
-  </g>
-  <g class="st-v-cartouche">
-    <use href="#stv-plaque" fill="#2e091e" stroke="#2e091e" stroke-width="21" transform="translate(0 9)"/>
-    <use href="#stv-plaque" fill="#9f3610" stroke="url(#stv-edge)" stroke-width="15"/>
-    <path d="M350 369H650L680 422L648 483H352L320 422Z" fill="url(#stv-red)" stroke="#440c1b" stroke-width="6"/>
-    <path d="M357 374H643L668 421L645 475H355L332 421Z" fill="none" stroke="#ffb743" stroke-width="3"/>
-    <path d="M349 371H651L671 409L651 396L632 379H368L349 397L328 409Z" fill="#fff3bc" opacity=".37"/>
-    <path d="M347 422L359 402L371 422L359 443ZM653 422L641 402L629 422L641 443Z" fill="#ffdf55"/>
-    <path d="M347 422L359 402L359 422ZM653 422L641 402L641 422Z" fill="#fff"/>
   </g>
   <g fill="#ffffec">
     <use class="st-v-flash" href="#stv-star" x="354" y="52"/>
-    <use class="st-v-flash" href="#stv-star" x="649" y="475"/>
+    <use class="st-v-flash" href="#stv-star" x="606" y="231"/>
   </g>
 </svg>
