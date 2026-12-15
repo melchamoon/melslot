@@ -74,6 +74,10 @@ export function prepareStill(
   if (request === src) return;
   releaseStill();
   request = src;
+  const show = () => {
+    picture.classList.toggle("final-still", final);
+    picture.src = src;
+  };
   if (
     final &&
     picture.getAttribute("src") === opening &&
@@ -81,11 +85,11 @@ export function prepareStill(
   ) {
     if (end.complete && end.naturalWidth) {
       if (fresh) dissolve(picture);
-      picture.src = src;
+      show();
     } else if (!end.complete) {
       pending = end;
       end.onload = () => {
-        if (request === src) picture.src = src;
+        if (request === src) show();
         pending = undefined;
         end.onload = null;
       };
@@ -93,5 +97,5 @@ export function prepareStill(
     return;
   }
   picture.classList.remove("ready");
-  picture.src = src;
+  show();
 }

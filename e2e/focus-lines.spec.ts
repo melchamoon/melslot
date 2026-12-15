@@ -28,7 +28,7 @@ async function save(page: Page, s: GameState) {
   await page.reload({ waitUntil: "domcontentloaded" });
 }
 
-test("課題曲3G目の停止後は集中線と絵の寄りで結果を待ち、次のレバーで戻る", async ({
+test("課題曲3G目の停止後は二人を中央に収め、次のレバーで通常の画角に戻る", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -60,18 +60,18 @@ test("課題曲3G目の停止後は集中線と絵の寄りで結果を待ち、
   const label = await count.boundingBox();
   await expect(page.locator("#suspense")).toHaveText("最後の一音は…!?");
   await expect(page.locator(lines)).toBeVisible();
-  await expect.poll(() => zoom(page, "#backdrop")).toBeCloseTo(1.1, 3);
+  await expect.poll(() => zoom(page, "#backdrop")).toBeCloseTo(0.74, 3);
   expect(await count.boundingBox()).toEqual(label);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator(lines)).toBeVisible();
-  expect(await zoom(page, "#backdrop")).toBeCloseTo(1.1, 3);
+  expect(await zoom(page, "#backdrop")).toBeCloseTo(0.74, 3);
   await page.click("#lowerPanel");
   await expect(page.locator("#suspense")).toBeHidden();
   await expect(page.locator(lines)).toBeHidden();
   expect(await zoom(page, "#backdrop")).toBe(1);
 });
 
-test("ST最終Gの停止後はST画像の寄りに1.1倍を重ね、集中線は画像と縁の間に出る", async ({
+test("ST最終Gの停止後はギターの奏者を中央に移し、集中線は画像と縁の間に出る", async ({
   page,
 }) => {
   const s: GameState = {
@@ -108,6 +108,7 @@ test("ST最終Gの停止後はST画像の寄りに1.1倍を重ね、集中線は
     .evaluate((el) => Number(el.style.getPropertyValue("--st-push") || 1));
   for (const key of "12") await page.keyboard.press(key);
   await expect(page.locator(lines)).toBeHidden();
+  await expect(page.locator(still)).toHaveCSS("translate", "none");
   await page.keyboard.press("3");
   await expect(page.locator("#suspense")).toBeVisible();
   // Over an ST still the lines live in the story layer, under its rim.
@@ -118,7 +119,9 @@ test("ST最終Gの停止後はST画像の寄りに1.1倍を重ね、集中線は
       .evaluate((el) => getComputedStyle(el, "::after").zIndex),
   ).toBe("-1");
   await expect.poll(() => lens(page, still)).toBeCloseTo(push * 1.1, 3);
+  await expect(page.locator(still)).toHaveCSS("translate", "24%");
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#suspense")).toBeVisible();
   await expect.poll(() => lens(page, still)).toBeCloseTo(push * 1.1, 3);
+  await expect(page.locator(still)).toHaveCSS("translate", "24%");
 });
