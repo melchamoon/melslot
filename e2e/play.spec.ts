@@ -1,4 +1,4 @@
-import { acceptAward } from "./award-controls.ts";
+import { acceptAward, pauseAwardClock } from "./award-controls.ts";
 import { trackNames } from "../src/tracks.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect, createSave } from "./fixtures.ts";
@@ -157,12 +157,14 @@ test("ストーリーの解禁と読了を保存", async ({ page }) => {
   await expect(page.locator("#story")).not.toContainText("未読");
 });
 test("リズム判定は手動だけ記録、設定でオフにできる", async ({ page }) => {
+  await pauseAwardClock(page);
   await page.goto("/");
 
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  await acceptAward(page);
+  await acceptAward(page, "paused");
+  await page.clock.resume();
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#lanes, #judge, .lcd .combo")).toHaveCount(0);
   await page.keyboard.press("2");

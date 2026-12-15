@@ -2,7 +2,26 @@ import type { Page } from "@playwright/test";
 import { forceNext, forceDetails } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 import { bonusUnlock, flowerUnlock } from "./reveal-times.ts";
-import { acceptAward } from "./award-controls.ts";
+import { acceptAward, pauseAwardClock } from "./award-controls.ts";
+
+function observeAwardVideo() {
+  new MutationObserver((records) => {
+    for (const { target, addedNodes } of records) {
+      const insideAward =
+        target instanceof Element && target.closest("#awardArt");
+      for (const node of addedNodes) {
+        if (!(node instanceof Element)) continue;
+        if (
+          (insideAward &&
+            (node.matches("video") || node.querySelector("video"))) ||
+          node.querySelector("#awardArt video")
+        ) {
+          document.documentElement.setAttribute("data-award-video-added", "");
+        }
+      }
+    }
+  }).observe(document, { childList: true, subtree: true });
+}
 
 async function settle(page: Page) {
   await page.click("#lowerPanel");
@@ -165,10 +184,12 @@ for (const [flag, tone, label, title] of [
 test("第1停止前の再読込でも、成功画だけ復元し専用映像と導光板は再生しない", async ({
   page,
 }) => {
+  await pauseAwardClock(page);
   await page.goto("/");
   await setup(page, "cz");
   await forceNext(page, "miss");
-  await acceptAward(page);
+  await acceptAward(page, "paused");
+  await page.clock.resume();
   const card = page.locator('#awardArt[data-kind="cz"]');
   const playing = card.locator("video.ready");
   await expect(playing).toHaveCount(1);
@@ -178,10 +199,12 @@ test("第1停止前の再読込でも、成功画だけ復元し専用映像と�
   const read = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
   const selected = await read();
+  await page.addInitScript(observeAwardVideo);
   await page.reload();
   await expect(card).toBeVisible();
   await expect(card).toHaveAttribute("data-restored", "");
   await page.waitForTimeout(1670);
+  await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
   await expect(
     page.locator("#awardArt video,.light-guide,.frame[data-reveal]"),
   ).toHaveCount(0);
@@ -202,6 +225,8 @@ test("軽量・オフ・動き抑制では成功絵から動画を読まない",
   page.on("request", (r) => {
     if (/\/assets\/(?!stage-)[\w-]+\.mp4$/.test(r.url())) movies.push(r.url());
   });
+  await pauseAwardClock(page);
+  await page.addInitScript(observeAwardVideo);
   await page.goto("/");
   for (const mode of ["major", "off", "reduce"]) {
     await page.evaluate(() => localStorage.clear());
@@ -213,7 +238,7 @@ test("軽量・オフ・動き抑制では成功絵から動画を読まない",
       await page.click("#ok");
     }
     await setup(page, "judge");
-    if (mode === "major") await acceptAward(page);
+    if (mode === "major") await acceptAward(page, "paused");
     else await page.click("#lowerPanel");
     const plate = page.locator("#awardArt[data-confirmed]");
     await expect(plate).toBeVisible();
@@ -223,12 +248,14 @@ test("軽量・オフ・動き抑制では成功絵から動画を読まない",
       await plate.evaluate((e) => e.getAnimations({ subtree: true }).length),
     ).toBe(0);
     await expect(page.locator(".spinning")).toHaveCount(3);
-    await page.waitForTimeout(1680);
+    await page.clock.runFor(1680);
+    await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
     await expect(page.locator("#awardArt video")).toHaveCount(0);
     expect(movies).toEqual([]);
     await page.keyboard.press("2");
     await expect(page.locator(".spinning")).toHaveCount(2);
   }
+  expect(movies).toEqual([]);
 });
 
 test("16Gの次のレバーで練習曲を開始し、最初の映像フレームが届くまで静止画を保持", async ({

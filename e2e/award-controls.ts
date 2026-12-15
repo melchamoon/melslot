@@ -3,6 +3,12 @@ import { expect } from "./fixtures.ts";
 import { bonusUnlock, flowerUnlock, freezeHold } from "./reveal-times.ts";
 import { openDebug } from "./debug.ts";
 
+export async function pauseAwardClock(page: Page) {
+  const epoch = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60_000);
+}
+
 // An accepted wager stays locked through the full reveal. Advance only a
 // test-owned clock. Repeated taps must never be used to shorten the sequence.
 export async function finishReveal(

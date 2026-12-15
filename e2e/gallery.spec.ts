@@ -1,4 +1,4 @@
-import { acceptAward } from "./award-controls.ts";
+import { acceptAward, pauseAwardClock } from "./award-controls.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("演出図鑑の解禁と再生でメダル・履歴が変わらない", async ({
@@ -6,6 +6,7 @@ test("演出図鑑の解禁と再生でメダル・履歴が変わらない", as
 }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  await pauseAwardClock(page);
   await page.goto("/");
   await page.click("#menu");
   await page.click("#story");
@@ -16,7 +17,8 @@ test("演出図鑑の解禁と再生でメダル・履歴が変わらない", as
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
   for (const i of ["1", "2", "3"]) await page.keyboard.press(i);
-  await acceptAward(page);
+  await acceptAward(page, "paused");
+  await page.clock.resume();
   await page.reload();
   const saved = () => page.evaluate(() => localStorage.getItem("melslot.v2"));
   const before = await saved();
