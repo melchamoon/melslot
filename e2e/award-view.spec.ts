@@ -181,44 +181,53 @@ for (const [flag, tone, label, title] of [
     },
   );
 }
-test("第1停止前の再読込でも、成功画だけ復元し専用映像と導光板は再生しない", async ({
-  page,
-}) => {
-  await pauseAwardClock(page);
-  await page.goto("/");
-  await setup(page, "cz");
-  await forceNext(page, "miss");
-  await acceptAward(page, "paused");
-  await page.clock.resume();
-  const card = page.locator('#awardArt[data-kind="cz"]');
-  const playing = card.locator("video.ready");
-  await expect(playing).toHaveCount(1);
-  await expect(playing).toHaveCSS("transition-property", "clip-path");
-  await expect(playing).toHaveCSS("opacity", "1");
-  await expect(card.locator("> img")).toHaveCSS("opacity", "1");
-  const read = () =>
-    page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
-  const selected = await read();
-  await page.addInitScript(observeAwardVideo);
-  await page.reload();
-  await expect(card).toBeVisible();
-  await expect(card).toHaveAttribute("data-restored", "");
-  await page.waitForTimeout(1670);
-  await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
-  await expect(
-    page.locator("#awardArt video,.light-guide,.frame[data-reveal]"),
-  ).toHaveCount(0);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  expect(await read()).toMatchObject({
-    games: selected.games,
-    coins: selected.coins,
-    totalIn: selected.totalIn,
-    spin: selected.spin,
-  });
-  await page.keyboard.press("3");
-  await expect(card).toBeVisible();
-  await expect(page.locator(".spinning")).toHaveCount(2);
-});
+for (const [kind, label, image] of [
+  ["cz", "セッション", /selection[.]jpg$/],
+  ["high", "超セッション", /encore[.]jpg$/],
+] as const) {
+  test(
+    label +
+      "突入では銀文字とイラストを残し、第1停止前の再読込でも演出をやり直さない",
+    async ({ page }) => {
+      await pauseAwardClock(page);
+      await page.addInitScript(observeAwardVideo);
+      await page.goto("/");
+      await setup(page, kind);
+      await forceNext(page, "miss");
+      await acceptAward(page, "paused");
+      const card = page.locator('#awardArt[data-kind="' + kind + '"]');
+      const title = card.locator(".silver-letters");
+      await expect(title).toHaveText(label);
+      await expect(title).toHaveCSS("animation-name", "session-title-land");
+      await expect(card.locator("> img")).toHaveAttribute("src", image);
+      await page.clock.runFor(1700);
+      await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
+      const read = () =>
+        page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+      const selected = await read();
+      await page.reload();
+      await expect(card).toBeVisible();
+      await expect(card).toHaveAttribute("data-restored", "");
+      await expect(title).toHaveText(label);
+      await expect(title).toHaveCSS("animation-name", "none");
+      await page.clock.runFor(1700);
+      await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
+      await expect(
+        page.locator("#awardArt video,.light-guide,.frame[data-reveal]"),
+      ).toHaveCount(0);
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      expect(await read()).toMatchObject({
+        games: selected.games,
+        coins: selected.coins,
+        totalIn: selected.totalIn,
+        spin: selected.spin,
+      });
+      await page.keyboard.press("3");
+      await expect(card).toBeVisible();
+      await expect(page.locator(".spinning")).toHaveCount(2);
+    },
+  );
+}
 
 test("軽量・オフ・動き抑制では成功絵から動画を読まない", async ({ page }) => {
   const movies: string[] = [];

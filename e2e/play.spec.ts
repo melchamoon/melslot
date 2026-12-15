@@ -25,42 +25,31 @@ test("回転中にリロードしても続きから遊べる", async ({ page }, 
   await expect(page.locator("#coins")).toHaveText("512");
   expect(errors).toEqual([]);
 });
-for (const [flag, clip] of Object.entries({
-  cz: "session",
-  at: "live",
-})) {
-  test(
-    flag + "の成功絵の後は同じ当選動画を無音で重ね、第1停止を受け付ける",
-    async ({ page }) => {
-      await page.goto("/");
-      await forceNext(page, flag);
-      await page.click("#lowerPanel");
-      for (const key of "123") await page.keyboard.press(key);
-      await expect(page.locator(".lcd > video")).toBeHidden();
-      await expect(page.locator(".light-guide")).toHaveCount(0);
-      await acceptAward(page);
-      const art = page.locator("#awardArt");
-      const film = art.locator("video");
-      await expect(art).toHaveAttribute("data-award-clip", clip);
-      await expect(film).toHaveCount(0);
-      await expect(film).toHaveAttribute("src", "./assets/" + clip + ".mp4");
-      await expect(film).toHaveClass(/ready/);
-      await expect(film).toHaveJSProperty("muted", true);
-      await expect(page.locator(".lcd > video")).toBeHidden();
-      await expect(page.locator(".spinning")).toHaveCount(3);
-      await page.keyboard.press("2");
-      await expect(page.locator(".spinning")).toHaveCount(2);
-      await expect(art).toBeVisible();
-      if (flag === "cz") {
-        await expect(art.locator("b")).toHaveText("セッション");
-      } else {
-        await expect(art.locator("span")).toHaveText("ボーナス確定");
-        await expect(art).toHaveAttribute("data-confirmed", "");
-        await expect(art).toBeVisible();
-      }
-    },
-  );
-}
+test("ATの成功絵の後は当選動画を無音で重ね、第1停止を受け付ける", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await forceNext(page, "at");
+  await page.click("#lowerPanel");
+  for (const key of "123") await page.keyboard.press(key);
+  await expect(page.locator(".lcd > video")).toBeHidden();
+  await expect(page.locator(".light-guide")).toHaveCount(0);
+  await acceptAward(page);
+  const art = page.locator("#awardArt");
+  const film = art.locator("video");
+  await expect(art).toHaveAttribute("data-award-clip", "live");
+  await expect(film).toHaveCount(0);
+  await expect(film).toHaveAttribute("src", "./assets/live.mp4");
+  await expect(film).toHaveClass(/ready/);
+  await expect(film).toHaveJSProperty("muted", true);
+  await expect(page.locator(".lcd > video")).toBeHidden();
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await page.keyboard.press("2");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(art).toBeVisible();
+  await expect(art.locator("span")).toHaveText("ボーナス確定");
+  await expect(art).toHaveAttribute("data-confirmed", "");
+});
 test("音量とミュートを復元し11曲すべてデコードできる", async ({ page }) => {
   await page.goto("/");
   await page.click("#menu");

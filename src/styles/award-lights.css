@@ -234,7 +234,7 @@
     &:has(> video.ready) .award-lights {
       opacity: 0.16;
     }
-    &:is([data-kind="cz"], [data-kind="high"], [data-kind="extra"]) b {
+    &[data-kind="extra"] b {
       transform-origin: center bottom;
       animation: matching-chord 490ms cubic-bezier(0.22, 0.55, 0.28, 1) both;
     }

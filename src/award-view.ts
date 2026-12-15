@@ -12,6 +12,7 @@ import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import "./styles/award-view.css";
 import "./styles/bonus-notice.css";
 import "./styles/award-lights.css";
+import "./styles/session-entry.css";
 import "./bonus-order.ts";
 
 type Win = Extract<Verdict, { won: true }>;
@@ -266,6 +267,10 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
   detail.textContent = card.detail;
   detail.dataset.headline = card.detail;
   title.textContent = card.title;
+  const sessionEntry = win.kind === "cz" || win.kind === "high";
+  title.classList.toggle("silver-letters", sessionEntry);
+  if (sessionEntry) title.dataset.text = card.title;
+  else delete title.dataset.text;
   if (win.kind === "upper") rushTitle(title);
   showSevens(card.seven);
   const reveal = () => {
@@ -283,6 +288,7 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
     spin &&
     !spin.stopped.length &&
     s.moviesMode === "all" &&
+    !sessionEntry &&
     win.kind !== "judge" &&
     win.clip !== "legend" &&
     win.kind !== "upper"
