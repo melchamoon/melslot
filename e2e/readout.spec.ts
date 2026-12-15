@@ -356,7 +356,7 @@ for (const flag of [
     }
     if (flag === "hold") {
       await expect(page.locator("#stStory > b")).toBeVisible();
-      await expect(page.locator("#points")).toBeVisible();
+      await expect(page.locator("#points")).toBeHidden();
       await expect(page.locator("#stStory .st-progress")).toHaveCount(0);
     }
     if (flag === "gift") await expect(page.locator("#giftCheck")).toBeVisible();

@@ -69,7 +69,7 @@ async function held(page: Page) {
       ".st-moment,#skills:visible,#awardArt:visible,#judgeView:visible,.light-guide",
     ),
   ).toHaveCount(0);
-  await expect(page.locator("#points b")).toBeVisible();
+  await expect(page.locator("#points")).toBeHidden();
 }
 
 for (const [phase, cause, roll] of [
@@ -80,10 +80,7 @@ for (const [phase, cause, roll] of [
   ["st", "中段チェリー", 0.00001],
 ] as const) {
   test(
-    phase +
-      "の" +
-      cause +
-      "は第3停止で金V。羽と反射が走り、文字と残高は離れている",
+    phase + "の" + cause + "は第3停止で金V。羽と反射が走り、ポイントは隠れる",
     async ({ page }, info) => {
       const hold = await arrive(page, phase, roll, { manualBet: true });
       expect(hold).toMatchObject({ story: "unison", guaranteed: true });
@@ -100,19 +97,11 @@ for (const [phase, cause, roll] of [
           const get = (part: string) => node.querySelector(".st-v-" + part)!;
           const plate = get("cartouche").getBoundingClientRect();
           const label = get("caption").getBoundingClientRect();
-          const meter = document
-            .querySelector("#points b")!
-            .getBoundingClientRect();
-          const bar = document
-            .querySelector("#points span")!
-            .getBoundingClientRect();
           const safe =
             label.left > plate.left &&
             label.right < plate.right &&
             label.top > plate.top &&
-            label.bottom < plate.bottom &&
-            plate.right < meter.left &&
-            plate.bottom < bar.top;
+            label.bottom < plate.bottom;
           const transforms = [
             "metal",
             "wing-left",

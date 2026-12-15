@@ -108,7 +108,7 @@ for (const [phase, story, lever, light] of [
     phase +
       "の" +
       story +
-      "。各停止は光だけで顔写真を出さず、台詞とポイントを残す",
+      "。各停止は光だけで顔写真を出さず、台詞を残してポイントを隠す",
     async ({ page }, info) => {
       await arrive(page, story, phase);
       await expect(page.locator("html")).toHaveAttribute(
@@ -117,7 +117,7 @@ for (const [phase, story, lever, light] of [
       );
       const cut = page.locator(moment);
       await expect(cut).toHaveAttribute("data-light", lever);
-      await expect(page.locator("#points b")).toHaveText("125/1000 pt");
+      await expect(page.locator("#points")).toBeHidden();
       if (phase === "main")
         await expect(page.locator(".lyric")).toContainText(
           "私のソロ、歌える？",

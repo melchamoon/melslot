@@ -118,12 +118,8 @@
 #stStory:not([data-step="v"]) .st-v,
 #stStory:not([data-step="win"]) .st-win,
 #stStory > b:empty,
-.lcd:has(#stStory:not([hidden])) :is(#stage, #count, #event, #skills) {
+.lcd:has(#stStory:not([hidden])) :is(#stage, #count, #event, #skills, #points) {
   display: none;
-}
-.lcd[data-st-level] #points:not([hidden]) {
-  z-index: 3;
-  bottom: 1.7cqw;
 }
 .lcd:has(#stStory:not([hidden])) .lyric:not(:empty) {
   z-index: 3;

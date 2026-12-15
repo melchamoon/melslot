@@ -305,6 +305,7 @@ for (const [phase, caption, left] of sections) {
           ).toHaveAttribute("data-state", "paused");
           const level = final ? peak : n;
           await rim(page, level);
+          await expect(page.locator("#points")).toBeHidden();
           const framing = await zoom(page, true);
           if (level > previousLevel)
             expect(framing).toBeGreaterThan(previousZoom);
@@ -406,6 +407,7 @@ for (const [phase, caption, left] of sections) {
           );
         }
         await rim(page, 0);
+        await expect(page.locator("#points")).toBeHidden();
         await expect(page.locator(".spinning")).toHaveCount(3);
         const outcome = won
           ? stage.locator(".st-win")
@@ -426,6 +428,7 @@ for (const [phase, caption, left] of sections) {
         if (won) await sharedNotice(page);
         await pull(page);
         await expect(outcome).toBeHidden();
+        if (!won) await expect(page.locator("#points")).toBeVisible();
         if (won) {
           await expect(page.locator("#awardArt")).toBeHidden();
           const judge = page.locator("#judgeView[data-step=live]");
@@ -460,6 +463,7 @@ for (const [phase, caption, left] of sections) {
         Math.random = () => 0.98;
       });
       await stop(page, "12");
+      await expect(page.locator("#points")).toBeVisible();
       const stamp = page.locator("#stStory[data-step=v] .st-v");
       await expect(stamp).toBeHidden();
       await stop(page, "3");
@@ -479,6 +483,7 @@ for (const [phase, caption, left] of sections) {
       ).toHaveText(stories.unison.title);
       await expect(page.locator("#stStory .st-rate")).toHaveCount(0);
       await rim(page, 1);
+      await expect(page.locator("#points")).toBeHidden();
       expect(held.hold).toMatchObject({ total: 6, left: 6, peak: 5 });
       for (let turn = 2; turn <= 6; turn++) {
         await stop(page);

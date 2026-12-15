@@ -1,8 +1,3 @@
-/* The V belongs to a guaranteed ST phrase, not to a particular bonus.
-   Keep a clear strip at the foot for the actual balance and its lamp. */
-.lcd:has(#stStory[data-step="v"]:not([hidden])) #points:not([hidden]) {
-  z-index: 3;
-}
 #stStory .st-v,
 .st-v-stage,
 .st-v-medal,
