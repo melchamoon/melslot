@@ -329,6 +329,11 @@ for (const [kind, game] of [
 test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレバーのフリーズから上位ATへ直行", async ({
   page,
 }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60_000);
+  await page.reload();
+
   const movie = page.locator(".lcd > video");
   const question = page.locator("#suspense");
   const award = page.locator('#awardArt[data-kind="upper"]');
@@ -374,9 +379,7 @@ test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレ�
     );
     await expect(question).toBeHidden();
     await expect(award).toBeHidden();
-    await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
-      timeout: 9000,
-    });
+    await finishReveal(page, "paused");
     await expect(award.locator("b")).toHaveText("ライブRUSH");
     await expect(movie).toBeHidden();
     await expect(page.locator(guide)).toHaveCount(0);

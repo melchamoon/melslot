@@ -86,13 +86,16 @@ test("音量とミュートを復元し11曲すべてデコードできる", asy
   expect(durations.every((d) => d >= 19.99)).toBe(true);
 });
 test("AT押し順と支払いをリロード後にも復元", async ({ page }, testInfo) => {
+  const epoch = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60_000);
   await page.goto("/");
 
   await forceNext(page, "at");
   await page.click("#lowerPanel");
   for (const key of ["3", "1", "2"]) await page.keyboard.press(key);
   await forceNext(page, "bell");
-  await acceptAward(page);
+  await acceptAward(page, "paused");
   await expect(page.locator(".stops button[data-nav]")).toHaveCount(3);
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/nav.png",
@@ -101,6 +104,7 @@ test("AT押し順と支払いをリロード後にも復元", async ({ page }, t
   await page.reload();
   await page.click('button[data-nav="2"]');
   await page.click('button[data-nav="3"]');
+  await page.clock.runFor(500);
   await expect(page.locator("#pay")).toHaveText("15");
   await expect(page.locator("#count")).toContainText("85");
 });
@@ -126,6 +130,9 @@ test("貸出前の確認を閉じても所持枚数を変えない", async ({ pa
   await expect(page.locator("dialog")).toContainText("累計借入500 枚");
 });
 test("ストーリーの解禁と読了を保存", async ({ page }) => {
+  const epoch = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch + 60_000);
   await page.goto("/");
   await page.click("#menu");
   await page.click("#story");
@@ -134,7 +141,7 @@ test("ストーリーの解禁と読了を保存", async ({ page }) => {
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  await acceptAward(page);
+  await acceptAward(page, "paused");
   await page.click("#menu");
   await expect(page.locator("#menu")).toHaveClass(/unread/);
   await expect(page.locator("dialog #story")).toContainText("未読");
