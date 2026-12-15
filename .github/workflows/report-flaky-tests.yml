@@ -1,0 +1,45 @@
+name: Report flaky tests
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+
+concurrency:
+  group: melslot-flaky-test-reports
+  queue: max
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+jobs:
+  report:
+    if: github.repository == 'melchamoon/melslot' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - id: download
+        name: Download reports for this run attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          prefix="flaky-tests-$RUN_ATTEMPT-"
+          reports=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
+            --jq ".artifacts[] | select(.expired == false and (.name | startswith(\"$prefix\"))) | .name")
+          if [[ -n "$reports" ]]; then
+            gh run download "$RUN_ID" --pattern "$prefix*" --dir "$RUNNER_TEMP/flaky-tests"
+            echo 'found=true' >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.download.outputs.found == 'true'
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        with:
+          script: |
+            const { reportFlakyTests } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/report-flaky-tests.mjs`);
+            await reportFlakyTests(github, context.repo, context.payload.workflow_run, `${process.env.RUNNER_TEMP}/flaky-tests`);

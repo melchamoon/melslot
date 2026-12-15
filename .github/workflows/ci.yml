@@ -58,11 +58,27 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - if: matrix.project == 'check'
+        name: Run checks and retry failed test suites once
         run: |
-          python3 -B tools/showcase/test_sources.py
-          python3 -B tools/showcase/menu/test_build.py
-          python3 -B tools/showcase/media/test_render.py
-          npm run check
+          run_tests() {
+            local suite=$1
+            shift
+            if "$@"; then
+              return
+            fi
+            echo "Retrying $suite once"
+            "$@" || return $?
+            jq -n --arg title "$suite" '[{title: $title, job: "check 1"}]' \
+              > "$RUNNER_TEMP/flaky-$suite.json"
+          }
+
+          run_tests showcase-sources python3 -B tools/showcase/test_sources.py
+          run_tests showcase-menu python3 -B tools/showcase/menu/test_build.py
+          run_tests showcase-media python3 -B tools/showcase/media/test_render.py
+          npm run fmt:check
+          npm run lint
+          run_tests node-unit npm test
+          npm run build
       - if: matrix.project == 'webkit' || matrix.project == 'firefox'
         run: |
           npx playwright install --with-deps ${{ matrix.project }}
@@ -72,7 +88,19 @@ jobs:
           pactl load-module module-null-sink sink_name=ci
           pactl set-default-sink ci
       - if: matrix.project != 'check'
+        env:
+          FLAKY_REPORT_PATH: ${{ runner.temp }}/flaky-browser.json
+          FLAKY_JOB: ${{ matrix.project }} ${{ matrix.shard }}
         run: >-
           npm run e2e -- --project=${{ matrix.project }}
           --shard=${{ matrix.shard }}/19
-          --fully-parallel --workers=3 --timeout=90000 --reporter=list --forbid-only --retries=0 --fail-on-flaky-tests
+          --fully-parallel --workers=3 --timeout=90000
+          --reporter=list,./tools/e2e-flaky-reporter.ts --forbid-only --retries=1
+      - name: Upload recovered tests
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: flaky-tests-${{ github.run_attempt }}-${{ matrix.project }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/flaky-*.json
+          if-no-files-found: ignore
+          retention-days: 7

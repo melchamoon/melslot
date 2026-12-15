@@ -72,6 +72,11 @@ gh workflow run ci.yml --ref main -f browser=webkit
 
 手動実行でも同じ検査と指定ブラウザの全件を実行します。実行中の別の CI はキャンセルしません。
 
+ブラウザテストが失敗したときは Playwright がそのテストを1回だけ再試行します。
+`check` ジョブでは Python と Node の単体テストを実行コマンド単位で1回だけ再試行します。
+再試行で通ればテストは成功扱いになり、再試行でも失敗すればジョブは失敗します。
+復旧したテストは `Report flaky tests` が `[flaky]` Issue に登録します。同じテストが別の CI 実行で再発したときは、既存の Issue に実行リンクを追記します。
+
 CI には `melslot-private-assets` の Contents 読み取りだけを許可した `PRIVATE_ASSETS_TOKEN` を Actions Secret に設定します。
 外部 PR のコードには渡しません。
 
