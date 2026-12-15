@@ -18,7 +18,9 @@ export function install(
           files.map(
             (file) =>
               new Request(new URL(file, scope.registration.scope), {
-                cache: "reload",
+                // Cache Storage owns this copy. Avoid replacing the HTTP cache
+                // entry while a page may be loading the same URL.
+                cache: "no-store",
               }),
           ),
         ),
