@@ -186,6 +186,9 @@ test("ボーナス中の実入賞は通常どおり。終了リザルトだけ�
   await count(page, 1);
   await draw(page, "strong");
   await stop(page);
+  await expect(page.locator("#gifts [data-arrived]").first()).toBeVisible();
+  await count(page, 1);
+  await page.clock.runFor(1000);
   await expect(page.locator("#bonusResult")).toBeVisible();
   await count(page, 1);
   await draw(page, "miss");

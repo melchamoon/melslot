@@ -153,8 +153,7 @@ dialog p.hint {
   color: #682201;
   background: #ffe177;
 }
-/* Presents stand on the live meter at the 100pt mark that earned them.
-   They stay below the 3cqw line so the speed label and total never move. */
+/* Each open box sits on its own 100pt mark. */
 #gifts {
   position: absolute;
   inset: 0;
@@ -163,139 +162,67 @@ dialog p.hint {
 #gifts i {
   position: absolute;
   left: calc(var(--slot) * 10%);
-  bottom: -0.45cqw;
-  width: 2.7cqw;
-  height: 2.2cqw;
+  bottom: -0.3cqw;
+  width: 3.7cqw;
+  height: 2.1cqw;
   translate: -50% 0;
-  border-radius: 0.3cqw;
-  background:
-    linear-gradient(
-      to right,
-      transparent 40%,
-      #774050cc 40% 60%,
-      transparent 60%
-    ),
-    linear-gradient(transparent 22%, #00000033 22% 30%, transparent 30%),
-    var(--tone, #fff);
-  box-shadow:
-    0 0 0 0.18cqw #0a1222,
-    0 0 0.9cqw var(--tone, #efeeff85);
+  border: 0.2cqw solid var(--tone, #edf6ff);
+  border-radius: 0.3cqw 0.3cqw 0.65cqw 0.65cqw;
+  background: linear-gradient(90deg, #27344a 40%, #614458 40% 60%, #27344a 60%);
+  box-shadow: 0 0 0 0.16cqw #10192a;
 }
-/* The bow: two loops tied above the lid. */
-#gifts i::after {
+#gifts i::before {
   content: "";
   position: absolute;
-  left: 50%;
   bottom: 100%;
-  width: 2cqw;
-  height: 0.6cqw;
-  translate: -50% 0.05cqw;
-  background:
-    radial-gradient(
-      ellipse 32% 50% at 27% 55%,
-      var(--tone, #fff) 82%,
-      transparent 90%
-    ),
-    radial-gradient(
-      ellipse 32% 50% at 73% 55%,
-      var(--tone, #fff) 82%,
-      transparent 90%
-    );
-  filter: drop-shadow(0 0 0.12cqw #0a1222);
+  left: -0.1cqw;
+  width: 100%;
+  height: 0.62cqw;
+  border-radius: 0.16cqw;
+  background: var(--tone, #edf6ff);
+  box-shadow: 0 0 0 0.14cqw #10192a;
 }
-#gifts i[hidden] {
-  display: none;
-}
-:is(#gifts, #giftNotes) [data-tone="red"] {
+#gifts [data-tone="red"] {
   --tone: #ff496e;
 }
-:is(#gifts, #giftNotes) :is([data-tone="special"], [data-tone="max"]) {
+#gifts :is([data-tone="special"], [data-tone="max"]) {
   --tone: #ffd66c;
 }
-#giftCheck:not([hidden]) {
+#gifts [data-outcome="hit"]::before {
+  translate: -1.25cqw 0.35cqw;
+  rotate: -18deg;
+}
+#gifts [data-outcome="hit"]::after {
+  content: "";
   position: absolute;
-  inset: 9cqw 1.6cqw 11.5cqw;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 2.1cqw;
-  border-block: 0.35cqw solid #e9c479;
-  background:
-    linear-gradient(118deg, #2033446b 24%, transparent 24% 76%, #2033446b 76%),
-    linear-gradient(100deg, #091124dd, #151c34fa 48%, #081523df);
-  color: #fff9df;
-  z-index: 2;
-  pointer-events: none;
-}
-#giftCheck > b {
-  color: #ffdf8d;
-  font:
-    italic 5.5cqw/1.1 Dela,
-    sans-serif;
-  letter-spacing: 0.1cqw;
-}
-#giftCheck > strong {
-  font-family: var(--font-sign);
-  font-size: 4.1cqw;
-  line-height: 1.15;
-  font-weight: 900;
-  letter-spacing: 0.15cqw;
-}
-#giftNotes {
-  width: 96%;
-  display: flex;
-  gap: 1.1cqw;
-  justify-content: center;
-  padding-block: 0.6cqw;
-}
-#giftNotes > span {
-  display: grid;
-  position: relative;
-  place-items: center;
-  flex: 0 1 10.4cqw;
+  left: 53%;
+  bottom: 44%;
+  width: 2.2cqw;
   aspect-ratio: 1;
-  min-width: 0;
-  border: 0.55cqw solid var(--tone, #ebeefc);
-  background: linear-gradient(#30415d, #0f1527);
-  border-radius: 1.5cqw;
-  color: #ffde89;
-  font: italic 1000 5cqw/1 var(--font-sign);
-  box-shadow: 0 0 1.2cqw
-    color-mix(in srgb, var(--tone, #ebeefc) 38%, transparent);
+  translate: -50% 0;
+  background: #fff2a4;
+  clip-path: polygon(
+    50% 0,
+    65% 35%,
+    100% 50%,
+    65% 65%,
+    50% 100%,
+    35% 65%,
+    0 50%,
+    35% 35%
+  );
 }
-#giftNotes > :is([data-tone="max"], [data-tone="special"]) {
-  font-size: 3cqw;
+#gifts [data-outcome="miss"] {
+  border-style: solid dashed;
+  background: #121c2a;
 }
-#giftNotes .letter-mark {
-  width: 56%;
-  fill: currentColor;
-  filter: drop-shadow(0 0.25cqw 0 #0008);
+#gifts [data-outcome="miss"]::before {
+  width: 82%;
+  translate: 2.3cqw 1.25cqw;
+  rotate: -56deg;
+  opacity: 0.8;
 }
-#giftNotes img {
-  max-width: 94%;
-  max-height: 94%;
-  object-fit: contain;
-}
-#giftNotes [data-level="2"]::after {
-  content: "V";
-  position: absolute;
-  bottom: -1.4cqw;
-  right: -0.6cqw;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 0.95cqw #691731;
-  font-size: 4.5cqw;
-}
-#giftCheck:not([hidden]) ~ #event {
-  visibility: hidden;
-}
-@media (prefers-reduced-motion: no-preference) {
-  #giftNotes > span {
-    animation: unlockNote 290ms ease-out calc(60ms * var(--i)) backwards;
-  }
-}
-@keyframes unlockNote {
-  from {
-    transform: translateY(1.5cqw) rotateX(70deg);
-    opacity: 0;
-  }
+#gifts i:last-child[data-outcome="miss"]::before {
+  translate: -1.95cqw 1.25cqw;
+  rotate: 56deg;
 }

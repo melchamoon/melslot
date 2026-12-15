@@ -2,7 +2,7 @@ import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { showTicket } from "./stamp-ticket.ts";
 import { showDrive } from "./drive.ts";
-import { showGifts, lampImage } from "./gift-view.ts";
+import { finalGifts, showGifts, lampImage } from "./gift-view.ts";
 import { letterMark } from "./letter-marks.ts";
 import { pointMeter } from "./point-gain.ts";
 import { gameZone } from "./engine/zone.ts";
@@ -36,7 +36,10 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
   const active = !s.legend && ["rush", "bonus"].includes(s.mode);
   const collecting =
     s.mode === "bonus" && s.bonusType !== "opening" && !s.legend;
-  showGifts(settled, !judge && collecting && !settled.scene);
+  showGifts(
+    settled,
+    !judge && collecting && (!settled.scene || !!finalGifts(settled)),
+  );
   $("skills").hidden =
     !active || collecting || judge || settled.bonusNotice?.kind === "judge";
   // The prologue awards no points, so it shows neither the meter nor gifts.

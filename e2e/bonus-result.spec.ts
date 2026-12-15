@@ -100,7 +100,7 @@ test("シングルの終了画面はドラムRUSHの絵とTOTALのみ。軽量�
   await finish(page, s.spin!.nav!);
   await expect(page.locator("#bonusResult")).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
   await background(page, "drum");
-  await expect(page.locator("#giftCheck")).toBeHidden();
+  await expect(page.locator("#gifts")).toBeHidden();
   await expect(
     page.locator("#bonusResult :is(video,img), .lcd > video:visible"),
   ).toHaveCount(0);
@@ -228,7 +228,7 @@ test("SKY BONUSはギフトが満タンでも320pxで青空の絵とTOTALのみ�
     "TOTAL" + s.bonusResult.paid + "枚",
   );
   await background(page, "sky");
-  await expect(page.locator("#giftCheck")).toBeHidden();
+  await expect(page.locator("#gifts")).toBeHidden();
   await page.locator(".lcd").screenshot({
     path: testInfo.outputPath("sky-end.png"),
     animations: "disabled",

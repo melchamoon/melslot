@@ -92,7 +92,7 @@
   transform-origin: 50% 68%;
 }
 .lcd:has(#judgeView:not([hidden])) {
-  & :is(#stage, #count, #event, #giftTrack, #giftCheck, #skills, .lyric) {
+  & :is(#stage, #count, #event, #giftTrack, #skills, .lyric) {
     display: none;
   }
   & #points:not([hidden]) {

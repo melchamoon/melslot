@@ -90,8 +90,7 @@ for (const [phase, role, part, draw, level] of [
       const initialLeft = phase === "intro" ? 20 : phase === "main" ? 50 : 7;
       const before = await read(page);
       expect(before).toMatchObject({ mode: "rush", phase, left: initialLeft });
-      if (phase === "main")
-        await expect(page.locator("#giftCheck")).toBeHidden();
+      if (phase === "main") await expect(page.locator("#gifts")).toBeHidden();
       await forceNext(page, role);
       await pull(page);
       await passEntryTitle(page);

@@ -62,9 +62,12 @@ export function showBonusResult(s: GameState, active: boolean) {
     !motion.matches &&
     !result.closest("[data-calm]");
   if (!moving) result.removeAttribute("data-arrival");
+  if (!card || result.hidden) {
+    previous = null;
+    return;
+  }
   if (previous === card) return;
   previous = card;
-  if (!card) return;
   // A live stop reuses the in-memory state. A reload, import or another
   // tab's settlement provides a new state and shows the completed sleeve.
   result.toggleAttribute("data-arrival", moving);

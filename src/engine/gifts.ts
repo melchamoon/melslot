@@ -168,12 +168,8 @@ export function awardPoints(s: GameState, points: Points) {
   if (s.points >= 1000) return;
   s.points = Math.min(1000, s.points + points.gain);
   s.boxes.push(...points.gifts);
-  if (points.gifts.length) s.message = "ギフト ＋" + points.gifts.length;
-  if (s.points === 1000)
-    s.message = s.upper ? "再セット獲得！" : "和楽器セッション獲得！";
 }
-// An opened row stays on screen until the next lever. No extra wager,
-// timer, tap or random draw is needed after the last payout.
+// Apply the settled gifts to the upcoming ST after the last payout.
 export function openGifts(s: GameState) {
   s.accel = 0;
   s.accelLeft = 0;

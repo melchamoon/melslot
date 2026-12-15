@@ -4,12 +4,6 @@
   main:not([data-calm]) :is(#drive, #skills, #giftTrack):not([hidden]) {
     animation: zoneLabel 160ms ease-out;
   }
-  main:not([data-calm]) #giftCheck:not([hidden]) {
-    animation: zoneOverlay 175ms ease-out;
-  }
-  main:not([data-calm]) #giftCheck > b {
-    animation: zoneLabel 190ms ease-out;
-  }
   main:not([data-calm]) :is(#skills span, #gifts i, #segments i, #accel) {
     transition:
       background-color 135ms ease-out,
@@ -30,11 +24,6 @@
   from {
     opacity: 0;
     translate: 0 1.15cqw;
-  }
-}
-@keyframes zoneOverlay {
-  from {
-    opacity: 0;
   }
 }
 @keyframes zoneAward {

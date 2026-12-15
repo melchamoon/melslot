@@ -1,5 +1,5 @@
 import { $ } from "./dom.ts";
-import { showPointGain } from "./gift-view.ts";
+import { finalGifts, showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
 import { showLoan } from "./loan.ts";
 import { bindCabinetKeys } from "./cabinet-keys.ts";
@@ -207,7 +207,11 @@ function update() {
   reveal.showSeven(seven);
   lockControls(reveal.active);
   if (paused) stopCabinetSamples();
-  const view = displayedScene(s);
+  const gifts = finalGifts(s);
+  const view = displayedScene(
+    gifts ? { ...s, scene: { ...gifts.scene, readout: undefined } } : s,
+  );
+  if (gifts) view.points = gifts.points;
   for (const id of ["games", "at", "hits"] as const)
     $(id).textContent = view[id].toLocaleString();
   showMedals(s);
@@ -224,7 +228,7 @@ function update() {
   showFailure(s, fresh, reveal.freezing);
   showAward(s, active, fresh);
   if (fresh) liveVerdict = undefined;
-  showBonusResult(s, !showing());
+  showBonusResult(s, !showing() && !gifts);
   stageFilm(
     view,
     showing() ||
@@ -456,7 +460,7 @@ function halt(i: number) {
   let change: ReturnType<typeof captureSceneChange>;
   if (!s.spin) {
     showMedals(s, true);
-    if (before) showPointGain(s, before, spin);
+    if (before) showPointGain(s, before, spin, update);
     debug?.auto.result(s, s.verdict ? "never" : debug.preferences.autoPause);
     if (before) holdScene(s, before);
     keepReply(s, reply);

@@ -118,6 +118,22 @@ for (const [points, flag, rate, total, level, marks] of [
           ),
         );
       expect(lit).toEqual(marks);
+      if (level === "large") {
+        const gifts = page.locator("#gifts [data-arrived]");
+        await expect(gifts).toHaveText(["", "", ""]);
+        const appearance = await gifts.evaluateAll((nodes) =>
+          nodes.map((node) => [
+            node.dataset.outcome,
+            getComputedStyle(node, "::before").animationName,
+            getComputedStyle(node, "::after").animationName,
+          ]),
+        );
+        expect(appearance).toEqual([
+          ["miss", "gift-lid", "none"],
+          ["hit", "gift-lid", "gift-star"],
+          ["miss", "gift-lid", "none"],
+        ]);
+      }
       expect(await meter.boundingBox()).toEqual(anchor);
       await page.keyboard.press("Space");
       await expect(page.locator(".reel.spinning")).toHaveCount(3);
@@ -140,7 +156,7 @@ test("払出額は最初から精算と同じ。桁は順に着地し、読込�
   await expect(result).toHaveAttribute("data-arrival", "");
   await expect(paid).toHaveText("16");
   await expect(digits).toHaveText(["1", "6"]);
-  await expect(page.locator("#giftCheck")).toBeHidden();
+  await expect(page.locator("#gifts")).toBeHidden();
   await expect(digits.first()).toHaveCSS("animation-name", "result-digit");
   const sequence = await digits.evaluateAll((nodes) =>
     nodes.map((n) => parseFloat(getComputedStyle(n).animationDelay)),
@@ -165,7 +181,32 @@ for (const mode of ["major", "off", "reduce"] as const) {
       "animation-name",
       "none",
     );
-    await expect(page.locator("#giftCheck")).toBeHidden();
+    await expect(page.locator("#gifts")).toBeHidden();
     await expect(page.locator("#pointGain")).toHaveCount(0);
   });
 }
+
+test("軽量時も最終停止の空箱をゲージ上に表示し、再読込ではリザルトから再開", async ({
+  page,
+}) => {
+  const s = initial();
+  s.moviesMode = "off";
+  enterBonus(s, "bonus");
+  settle(s, "miss");
+  Object.assign(s, { points: 95, left: 15 });
+  expect(start(s, "bell", () => 0.5)).toBe(true);
+  await restore(page, s);
+  await stopAll(page, s);
+  const miss = page.locator('#gifts [data-outcome="miss"][data-arrived]');
+  await expect(miss).toBeVisible();
+  await expect(miss).toHaveText("");
+  expect(
+    await miss.evaluate(
+      (node) => getComputedStyle(node, "::before").animationName,
+    ),
+  ).toBe("none");
+  await expect(page.locator("#bonusResult")).toBeHidden();
+  await page.reload();
+  await expect(page.locator("#bonusResult")).toBeVisible();
+  await expect(page.locator("#gifts")).toBeHidden();
+});

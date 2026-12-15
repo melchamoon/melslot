@@ -92,7 +92,7 @@ test("初回STのストーリー中に残りG数と昇格をリロード後も�
   await expect(page.locator("#hold")).toHaveCount(0);
 });
 
-test("ボーナスのギフトは最後の停止で開封し、終了画面では非表示", async ({
+test("開封済みギフトは途中のセーブから復元し、特典はボーナス終了時に反映", async ({
   page,
 }) => {
   const s = initial();
@@ -118,17 +118,23 @@ test("ボーナスのギフトは最後の停止で開封し、終了画面で�
   await expect(
     page.locator('#gifts [data-tone="red"]:not([hidden])'),
   ).toHaveCount(1);
+  await expect(
+    page.locator('#gifts [data-outcome="miss"]:visible'),
+  ).toHaveCount(2);
+  await expect(page.locator('#gifts [data-outcome="hit"]:visible')).toHaveCount(
+    1,
+  );
   for (const i of order.slice(0, 2)) await page.keyboard.press(String(i + 1));
-  await expect(page.locator("#giftCheck")).toBeHidden();
+  await expect(page.locator("#gifts [data-arrived]")).toHaveCount(0);
   await page.reload();
   await page.keyboard.press(String(order[2] + 1));
-  await expect(page.locator("#giftCheck")).toBeHidden();
+  await expect(page.locator("#gifts")).toBeHidden();
   await expect(page.locator("#bonusResult")).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
   await expect(page.locator("#count")).toHaveText("残り 0 枚");
   await page.reload();
-  await expect(page.locator("#giftCheck")).toBeHidden();
+  await expect(page.locator("#gifts")).toBeHidden();
   await page.click("#lowerPanel");
-  await expect(page.locator("#giftCheck")).toBeHidden();
+  await expect(page.locator("#gifts")).toBeHidden();
   await expect(page.locator('#skills [data-level="1"]')).toHaveCount(1);
   // LIVE JUDGE returns to the main set one game short (resume = left - 1).
   await expect(page.locator("#count")).toHaveText("残り 49 G");

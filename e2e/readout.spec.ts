@@ -109,7 +109,6 @@ function collisions(lcd: HTMLElement) {
     "#drive",
     "#stStory > b",
     "#giftTrack",
-    "#giftCheck",
     "#practiceBoard",
     "#songSteps",
     ".lyric",
@@ -335,7 +334,7 @@ for (const flag of [
       start(s, "miss", () => 0.97);
     } else if (flag === "bonus" || flag === "gift") {
       enterBonus(s, "bonus");
-      // The last paid game opens the gifts.
+      // A restored result hides the gifts.
       if (flag === "gift") {
         s.left = 16;
         play(s, "strong");
@@ -359,7 +358,7 @@ for (const flag of [
       await expect(page.locator("#points")).toBeHidden();
       await expect(page.locator("#stStory .st-progress")).toHaveCount(0);
     }
-    if (flag === "gift") await expect(page.locator("#giftCheck")).toBeHidden();
+    if (flag === "gift") await expect(page.locator("#gifts")).toBeHidden();
     if (flag === "songGuitar") {
       await expect(page.locator("#practicePrevious")).toBeVisible();
       await pinLampEntrance(page);

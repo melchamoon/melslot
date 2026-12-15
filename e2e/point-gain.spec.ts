@@ -68,7 +68,6 @@ function conflicts(lcd: HTMLElement) {
   for (const selector of [
     "#points b",
     "#giftTrack",
-    "#giftCheck",
     "#bonusOrder",
     "#orderTrails > span",
     "#bonusResult > strong",
@@ -185,13 +184,18 @@ test("最終ゲームの加算でMAX特典は有効になり、終了画面で�
   expect((await saved(page)).spin?.points?.gain).toBe(10);
   await press(page, order);
   await expect(page.locator("#pointGain")).toHaveCount(0);
+  await expect(
+    page.locator('#gifts [data-tone="max"][data-outcome="hit"]'),
+  ).toBeVisible();
+  await expect(page.locator("#bonusResult")).toBeHidden();
+  await page.clock.runFor(1000);
   await expect(page.locator("#bonusResult")).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
-  await expect(page.locator("#giftCheck")).toBeHidden();
+  await expect(page.locator("#gifts")).toBeHidden();
   expect(await saved(page)).toMatchObject({ mode: "extra", points: 0 });
   const lcd = page.locator(".lcd");
   await lcd.screenshot({ path: info.outputPath("gain-final.png") });
   await page.reload();
-  await expect(page.locator("#giftCheck")).toBeHidden();
+  await expect(page.locator("#gifts")).toBeHidden();
   await expect(page.locator("#pointGain")).toHaveCount(0);
 });
 
