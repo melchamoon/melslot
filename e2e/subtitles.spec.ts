@@ -11,6 +11,10 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   const line = page.locator("#filmLine");
   await expect(line).toBeVisible();
   await expect(line).toContainText("合図、聞こえた");
+  // Keep the first subtitle on screen while a slow runner captures it.
+  await page.locator(".lcd > video").evaluate((film: HTMLVideoElement) => {
+    film.playbackRate = 0.25;
+  });
   await page.screenshot({
     path: "test-results/" + info.project.name + "/subtitles.png",
   });

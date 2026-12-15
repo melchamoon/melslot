@@ -81,6 +81,9 @@ function fitCard(card: HTMLElement) {
         el.id !== "tourStill",
     )
     .map((el) => ({ name: el.id, rect: el.getBoundingClientRect() }));
+  // Firefox computes bottom from top + height, rounding the adjacent edge
+  // independently. Keep detecting overlaps of one layout unit (1/60 px).
+  const epsilon = 0.01;
   const problems: string[] = [];
   for (const [index, { name, rect: r }] of visible.entries()) {
     if (
@@ -93,10 +96,10 @@ function fitCard(card: HTMLElement) {
     for (const item of visible.slice(index + 1)) {
       const b = item.rect;
       if (
-        r.left < b.right &&
-        r.right > b.left &&
-        r.top < b.bottom &&
-        r.bottom > b.top
+        r.left < b.right - epsilon &&
+        r.right > b.left + epsilon &&
+        r.top < b.bottom - epsilon &&
+        r.bottom > b.top + epsilon
       )
         problems.push(name + " / " + item.name);
     }

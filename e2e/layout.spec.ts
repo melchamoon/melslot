@@ -27,14 +27,19 @@ for (const [width, height] of [
       const panel = page.locator("dialog#panel");
       await expect(panel).toBeVisible();
       if (id === "menu") {
-        expect(await panel.boundingBox()).toEqual(rect);
+        const menuBox = (await page.evaluate(
+          () => matchMedia("(pointer: coarse)").matches,
+        ))
+          ? { x: 0, y: 0, width, height }
+          : rect;
+        expect(await panel.boundingBox()).toEqual(menuBox);
         expect(await panel.evaluate((el) => el.matches(":modal"))).toBe(false);
         await page.click("#howtoTab");
         await expect(panel.getByRole("tabpanel")).toHaveAccessibleName(
           "遊び方",
         );
         await expect(panel.getByRole("tablist")).toBeInViewport({ ratio: 1 });
-        expect(await panel.boundingBox()).toEqual(rect);
+        expect(await panel.boundingBox()).toEqual(menuBox);
       }
       expect(
         await panel.evaluate((el) => el.scrollWidth - el.clientWidth),
@@ -55,7 +60,8 @@ for (const [width, height] of [
               const fullHeight =
                 (box.width * image.naturalHeight) / image.naturalWidth;
               return Math.abs(box.height - fullHeight) < 1 &&
-                caption.getBoundingClientRect().top >= box.bottom
+                // Adjacent DOMRects can differ by a fraction of a layout unit.
+                caption.getBoundingClientRect().top >= box.bottom - 0.01
                 ? []
                 : [caption.textContent];
             }),

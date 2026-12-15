@@ -510,8 +510,14 @@ for (const action of ["逆回転中に再読込", "動き抑制"]) {
     "ST4Gの初回に" + action + "。MAX BETとレバー1回分の抽選を保持",
     async ({ page }) => {
       const before = await hold(page, "answer", 4, false);
-      if (action === "動き抑制")
+      if (action === "動き抑制") {
         await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.waitForFunction(
+          () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+          undefined,
+          { polling: 50 },
+        );
+      }
       await page.keyboard.press("b");
       const paid = await read(page);
       expect(paid.coins).toBe(before.coins - 3);

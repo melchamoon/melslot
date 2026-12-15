@@ -20,7 +20,8 @@ async function entry(page: Page, track: Instrument) {
         JSON.stringify({ s: data, levels: {}, sound: false }),
       );
   }, s);
-  await page.goto("/");
+  // The test holds the initial movie request until after the first assertion.
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("main")).toHaveAttribute("data-mode", "bonus");
   await forceNext(page, "common");
   await page.click("#lowerPanel");

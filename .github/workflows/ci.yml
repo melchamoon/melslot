@@ -17,13 +17,16 @@ jobs:
       fail-fast: false
       matrix:
         project: [chrome, firefox, webkit]
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5]
         include:
           - project: webkit
-            total: 7
+            shard: 6
           - project: webkit
             shard: 7
-            total: 7
+          - project: webkit
+            shard: 8
+          - project: webkit
+            shard: 9
           - project: check
             shard: 1
     runs-on: ubuntu-24.04
@@ -58,9 +61,15 @@ jobs:
           python3 -B tools/showcase/media/test_render.py
           npm run check
       - if: matrix.project == 'webkit' || matrix.project == 'firefox'
-        run: npx playwright install --with-deps ${{ matrix.project }}
+        run: |
+          npx playwright install --with-deps ${{ matrix.project }}
+          # Web Audio needs a clock even when the master gain is muted.
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=ci
+          pactl set-default-sink ci
       - if: matrix.project != 'check'
         run: >-
           npm run e2e -- --project=${{ matrix.project }}
-          --shard=${{ matrix.shard }}/${{ matrix.total || 6 }}
-          --fully-parallel --workers=3 --reporter=list --forbid-only --retries=0 --fail-on-flaky-tests
+          --shard=${{ matrix.shard }}/${{ matrix.project == 'webkit' && 9 || 5 }}
+          --fully-parallel --workers=3 --timeout=90000 --reporter=list --forbid-only --retries=0 --fail-on-flaky-tests

@@ -410,6 +410,12 @@ for (const mode of ["ミュート", "効果音ゼロ"]) {
       for (const enter of [draw, ending]) {
         await silence(true);
         await enter(page, enter === draw ? "miss" : "bell");
+        // Muting effects leaves the last game's music enabled. Wait for
+        // its decode before taking the baseline for the silent result.
+        if (enter === ending && mode === "効果音ゼロ")
+          await expect
+            .poll(async () => (await read(page)).starts)
+            .toContain("bgm");
         const starts = (await read(page)).starts;
         await stops(page);
         if (enter === ending) {
