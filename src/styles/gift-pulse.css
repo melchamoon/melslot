@@ -79,41 +79,45 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #gifts [data-arrived]::before {
-    animation: gift-lid 340ms calc(36ms * var(--arrival-step)) ease-out
-      backwards;
+  main:not([data-calm]) #gifts [data-arrived] {
+    --opening: calc(240ms + 36ms * var(--arrival-step));
   }
-  main:not([data-calm]) #gifts [data-arrived][data-outcome="hit"] {
-    animation: gift-shine 620ms calc(36ms * var(--arrival-step)) ease-out;
+  main:not([data-calm]) #gifts [data-arrived] .gift-wrapped {
+    display: block;
+    animation: gift-wrap var(--opening) step-end forwards;
   }
-  main:not([data-calm]) #gifts [data-arrived][data-outcome="hit"]::after {
-    animation: gift-star 465ms calc(36ms * var(--arrival-step)) ease-out
-      backwards;
+  main:not([data-calm]) #gifts [data-arrived] :is(.gift-empty, .gift-reward) {
+    animation: gift-open 210ms var(--opening) ease-out backwards;
+  }
+  main:not([data-calm]) #gifts [data-arrived] .gift-empty::before {
+    animation: gift-lid 265ms var(--opening) ease-out backwards;
+  }
+}
+@keyframes gift-wrap {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes gift-open {
+  from {
+    opacity: 0;
+    visibility: hidden;
+    scale: 0.5;
+  }
+  54% {
+    scale: 1.13;
+    filter: brightness(1.5);
+  }
+  to {
+    visibility: visible;
   }
 }
 @keyframes gift-lid {
   from {
     translate: 0;
-    rotate: 0deg;
+    rotate: 0;
   }
   37% {
-    translate: -0.3cqw -1.1cqw;
-    rotate: -15deg;
-  }
-}
-@keyframes gift-shine {
-  42% {
-    box-shadow: 0 0 0.7cqw 0.25cqw #ffe899;
-  }
-}
-@keyframes gift-star {
-  from {
-    opacity: 0;
-    scale: 0.15;
-    translate: -50% 65%;
-  }
-  52% {
-    scale: 1.25;
-    translate: -50% -7%;
+    translate: 0 -1.1cqw;
   }
 }

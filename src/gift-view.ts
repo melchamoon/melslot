@@ -1,5 +1,7 @@
 import { $ } from "./dom.ts";
 import type { GameState, Gift, SceneHold, Spin } from "./engine/types.ts";
+import { parts } from "./engine/rush.ts";
+import { letterMark } from "./letter-marks.ts";
 import { rewardStep } from "./reward-steps.ts";
 import "./styles/point-gain.css";
 import { symbolSource } from "./symbols.ts";
@@ -17,9 +19,16 @@ const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const marks = Array.from({ length: 10 }, (_, i) => {
   const mark = document.createElement("i");
   mark.style.setProperty("--slot", String(i + 1));
+  const wrapped = document.createElement("span");
+  wrapped.className = "gift-box gift-wrapped";
+  wrapped.setAttribute("role", "img");
+  wrapped.setAttribute("aria-label", (i + 1) * 100 + "ポイントの未開封ギフト");
+  const opened = document.createElement("span");
+  mark.append(wrapped, opened);
   presents.append(mark);
-  return mark;
+  return { mark, opened };
 });
+const shownRewards = new WeakMap<HTMLElement, Gift["reward"]>();
 type FinalGifts = {
   scene: SceneHold;
   points: number;
@@ -46,6 +55,33 @@ export function finalGifts(s: GameState) {
   return undefined;
 }
 
+function showReward(opened: HTMLElement, reward: Gift["reward"], slot: number) {
+  if (shownRewards.has(opened) && shownRewards.get(opened) === reward) return;
+  shownRewards.set(opened, reward);
+  opened.replaceChildren();
+  opened.className = reward ? "gift-reward" : "gift-box gift-empty";
+  delete opened.dataset.icon;
+  let label = "はずれ";
+  if (reward === "max") {
+    opened.dataset.icon = "max";
+    label = "ライブポイント満タン";
+  } else if (reward?.kind === "double") {
+    opened.dataset.icon = "double";
+    opened.append(letterMark("W"));
+    label = "次回ダブル以上";
+  } else if (reward?.kind === "lamp") {
+    opened.dataset.icon = String(reward.part);
+    opened.append(lampImage(reward.part));
+    if (reward.level === 2) opened.append(letterMark("V"));
+    label = parts[reward.part] + (reward.level === 2 ? " V" : " スキルアップ");
+  }
+  opened.setAttribute("role", "img");
+  opened.setAttribute(
+    "aria-label",
+    (slot + 1) * 100 + "ポイントのギフト " + label,
+  );
+}
+
 function displayTrack(s: GameState, closing?: FinalGifts) {
   const speed = $("accel");
   speed.dataset.level = String(s.accel);
@@ -53,19 +89,13 @@ function displayTrack(s: GameState, closing?: FinalGifts) {
   const boxes = closing?.gifts ?? s.boxes;
   const first =
     closing?.first ?? Math.min(10, Math.floor(s.points / 100)) - boxes.length;
-  for (const [i, mark] of marks.entries()) {
+  for (const [i, { mark, opened }] of marks.entries()) {
     const box = boxes[i - first];
     mark.hidden = !box;
     if (box) {
       mark.dataset.tone = box.tone;
       mark.dataset.outcome = box.reward ? "hit" : "miss";
-      mark.setAttribute(
-        "aria-label",
-        (i + 1) * 100 +
-          "ポイントのギフト " +
-          (box.reward ? "当たり" : "はずれ"),
-      );
-      mark.setAttribute("role", "img");
+      showReward(opened, box.reward, i);
     }
   }
 }
@@ -74,7 +104,7 @@ function displayTrack(s: GameState, closing?: FinalGifts) {
 function clearPulse() {
   delete meter.dataset.pulse;
   meter.style.removeProperty("--landing");
-  for (const mark of marks) {
+  for (const { mark } of marks) {
     delete mark.dataset.arrived;
     mark.style.removeProperty("--arrival-step");
   }
@@ -153,7 +183,7 @@ export function showPointGain(
 }
 function markArrivals(slots: number[]) {
   slots.forEach((slot, i) => {
-    const mark = marks[slot];
+    const { mark } = marks[slot];
     mark.dataset.arrived = "";
     mark.style.setProperty("--arrival-step", String(i));
   });

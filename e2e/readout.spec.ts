@@ -234,7 +234,13 @@ for (const [part, points] of [
       expect(position.aligned).toBe(true);
       expect(position.above).toBe(true);
       expect(position.gap).toBeGreaterThan(0);
-      expect(position.gap).toBeLessThan(0.02);
+      // The bonus meter reserves room for the gift icons below its total.
+      if (part === "bonus") {
+        expect(position.gap).toBeGreaterThan(0.03);
+        expect(position.gap).toBeLessThan(0.04);
+      } else {
+        expect(position.gap).toBeLessThan(0.02);
+      }
     }
     if (points > 1000) {
       await page.keyboard.press("3");

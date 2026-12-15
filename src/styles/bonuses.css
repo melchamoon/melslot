@@ -99,9 +99,9 @@
   font: 700 3.5cqw/5.7cqw var(--font-sign);
   font-variant-numeric: tabular-nums;
 }
-/* Keep the live total at the same width as before the presents moved onto
-   the meter, with its right edge aligned to the end of the bar. */
+/* Reserve a row for the gift icons below the live total. */
 .lcd:has(#giftTrack:not([hidden])) #points b {
+  bottom: calc(100% + 3.3cqw);
   width: 30.6cqw;
   font-size: 4cqw;
 }
@@ -121,12 +121,12 @@ dialog p.hint {
 
 #giftTrack:not([hidden]) {
   position: absolute;
-  bottom: 3cqw;
+  bottom: 4.65cqw;
   left: 2.6cqw;
   display: flex;
   gap: 1.6cqw;
   align-items: center;
-  padding: 0.7cqw 1.6cqw 0.7cqw 0.9cqw;
+  padding: 0.35cqw 1.6cqw 0.35cqw 0.9cqw;
   background: #071521e6;
   border-radius: 1cqw;
 }
@@ -136,10 +136,10 @@ dialog p.hint {
 }
 #accel {
   min-width: 14cqw;
-  min-height: 4.8cqw;
+  min-height: 3.8cqw;
   padding: 0 1.5cqw;
   text-align: center;
-  font: 400 3.1cqw/4.8cqw var(--font-caption);
+  font: 400 3.1cqw/3.8cqw var(--font-caption);
   letter-spacing: 0.08em;
   white-space: nowrap;
   border-radius: 0.6cqw;
@@ -153,7 +153,7 @@ dialog p.hint {
   color: #682201;
   background: #ffe177;
 }
-/* Each open box sits on its own 100pt mark. */
+/* Each gift keeps its 100pt position as its icon changes. */
 #gifts {
   position: absolute;
   inset: 0;
@@ -163,24 +163,13 @@ dialog p.hint {
   position: absolute;
   left: calc(var(--slot) * 10%);
   bottom: -0.3cqw;
-  width: 3.7cqw;
-  height: 2.1cqw;
+  width: 4.4cqw;
+  height: 4.4cqw;
   translate: -50% 0;
-  border: 0.2cqw solid var(--tone, #edf6ff);
-  border-radius: 0.3cqw 0.3cqw 0.65cqw 0.65cqw;
-  background: linear-gradient(90deg, #27344a 40%, #614458 40% 60%, #27344a 60%);
-  box-shadow: 0 0 0 0.16cqw #10192a;
+  --tone: #edf6ff;
 }
-#gifts i::before {
-  content: "";
-  position: absolute;
-  bottom: 100%;
-  left: -0.1cqw;
-  width: 100%;
-  height: 0.62cqw;
-  border-radius: 0.16cqw;
-  background: var(--tone, #edf6ff);
-  box-shadow: 0 0 0 0.14cqw #10192a;
+#gifts i:last-child {
+  translate: -64% 0;
 }
 #gifts [data-tone="red"] {
   --tone: #ff496e;
@@ -188,41 +177,110 @@ dialog p.hint {
 #gifts :is([data-tone="special"], [data-tone="max"]) {
   --tone: #ffd66c;
 }
-#gifts [data-outcome="hit"]::before {
-  translate: -1.25cqw 0.35cqw;
-  rotate: -18deg;
+.gift-box {
+  position: absolute;
+  left: 0.3cqw;
+  right: 0.3cqw;
+  bottom: 0;
+  height: 2.4cqw;
+  border: 0.21cqw solid var(--tone);
+  border-radius: 0.3cqw 0.3cqw 0.65cqw 0.65cqw;
+  box-shadow: 0 0 0 0.16cqw #10192a;
 }
-#gifts [data-outcome="hit"]::after {
+.gift-box::before {
   content: "";
   position: absolute;
-  left: 53%;
-  bottom: 44%;
-  width: 2.2cqw;
-  aspect-ratio: 1;
-  translate: -50% 0;
-  background: #fff2a4;
-  clip-path: polygon(
-    50% 0,
-    65% 35%,
-    100% 50%,
-    65% 65%,
-    50% 100%,
-    35% 65%,
-    0 50%,
-    35% 35%
+  bottom: 100%;
+  left: -0.35cqw;
+  right: -0.35cqw;
+  height: 0.66cqw;
+  border-radius: 0.16cqw;
+  background: var(--tone);
+  box-shadow: 0 0 0 0.14cqw #10192a;
+}
+.gift-wrapped {
+  display: none;
+  background: linear-gradient(
+    90deg,
+    #37304e 33%,
+    var(--tone) 33% 67%,
+    #37304e 67%
   );
 }
-#gifts [data-outcome="miss"] {
+.gift-wrapped::after {
+  content: "";
+  position: absolute;
+  inset: auto 18% calc(100% + 0.65cqw);
+  height: 1.15cqw;
+  background: var(--tone);
+  clip-path: polygon(0 15%, 25% 0, 50% 55%, 75% 0, 100% 15%, 91% 100%, 9% 100%);
+}
+.gift-empty {
   border-style: solid dashed;
   background: #121c2a;
 }
-#gifts [data-outcome="miss"]::before {
-  width: 82%;
-  translate: 2.3cqw 1.25cqw;
+.gift-empty::before {
+  right: 0;
+  left: 0;
+  translate: 2.45cqw 1.1cqw;
   rotate: -56deg;
   opacity: 0.8;
 }
-#gifts i:last-child[data-outcome="miss"]::before {
-  translate: -1.95cqw 1.25cqw;
+#gifts i:last-child .gift-empty::before {
+  translate: -2.05cqw 1.1cqw;
   rotate: 56deg;
+}
+.gift-reward {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 45% 30%, var(--light), #171224 88%);
+  border: 0.21cqw solid #fff1bf;
+  border-radius: 36%;
+  box-shadow:
+    0 0 0 0.16cqw #10192a,
+    0 0 0.7cqw var(--light);
+  --light: #ffe177;
+}
+.gift-reward[data-icon="0"] {
+  --light: #44c7ff;
+}
+.gift-reward[data-icon="1"] {
+  --light: #ff335e;
+}
+.gift-reward[data-icon="2"] {
+  --light: #47ff81;
+}
+.gift-reward[data-icon="3"] {
+  --light: #cf52ff;
+}
+.gift-reward img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.gift-reward .letter-mark {
+  width: 72%;
+  fill: #fff873;
+  filter: drop-shadow(0 0.18cqw 0.18cqw #550f32);
+}
+.gift-reward img + .letter-mark {
+  position: absolute;
+  width: 49%;
+  right: -0.5cqw;
+  bottom: -0.17cqw;
+  stroke: #59113d;
+  stroke-width: 155;
+  paint-order: stroke fill;
+  overflow: visible;
+}
+.gift-reward[data-icon="max"]::after {
+  content: "";
+  width: 75%;
+  height: 36%;
+  border: 0.2cqw solid #fffae1;
+  border-radius: 0.28cqw;
+  background: repeating-linear-gradient(90deg, #fff873 0 22%, #674019 22% 29%);
+  box-shadow: 0 0 0 0.18cqw #674019;
 }

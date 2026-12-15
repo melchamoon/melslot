@@ -88,6 +88,9 @@ for (const [points, flag, rate, total, level, marks] of [
       settle(s, "miss");
       s.points = points;
       expect(start(s, flag, () => rate)).toBe(true);
+      if (level === "large") {
+        s.spin!.points!.gifts[1].reward = { kind: "lamp", part: 0, level: 2 };
+      }
       await restore(page, s);
       const meter = page.locator("#points b");
       const anchor = await meter.boundingBox();
@@ -119,20 +122,42 @@ for (const [points, flag, rate, total, level, marks] of [
         );
       expect(lit).toEqual(marks);
       if (level === "large") {
+        await page.addStyleTag({
+          content:
+            "#gifts [data-arrived] span { animation-play-state: paused }",
+        });
         const gifts = page.locator("#gifts [data-arrived]");
         await expect(gifts).toHaveText(["", "", ""]);
-        const appearance = await gifts.evaluateAll((nodes) =>
-          nodes.map((node) => [
-            node.dataset.outcome,
-            getComputedStyle(node, "::before").animationName,
-            getComputedStyle(node, "::after").animationName,
-          ]),
+        const wrapped = gifts.locator(".gift-wrapped");
+        const empties = gifts.locator(".gift-empty");
+        const prize = gifts.locator(".gift-reward");
+        await expect(wrapped.filter({ visible: true })).toHaveCount(3);
+        await expect(empties.filter({ visible: true })).toHaveCount(0);
+        await expect(prize).toBeHidden();
+        await gifts.evaluateAll((nodes) => {
+          for (const node of nodes) {
+            for (const animation of node.getAnimations({ subtree: true }))
+              animation.finish();
+          }
+        });
+        await expect(wrapped.filter({ visible: true })).toHaveCount(0);
+        await expect(empties.filter({ visible: true })).toHaveCount(2);
+        await expect(prize).toBeVisible();
+        await expect(prize).toHaveAttribute(
+          "aria-label",
+          "200ポイントのギフト リプレイ V",
         );
-        expect(appearance).toEqual([
-          ["miss", "gift-lid", "none"],
-          ["hit", "gift-lid", "gift-star"],
-          ["miss", "gift-lid", "none"],
-        ]);
+        await expect(prize.locator("img")).toHaveAttribute(
+          "src",
+          /replay\.svg$/,
+        );
+        await expect(prize.locator("svg.letter-mark")).toBeVisible();
+      }
+      if (level === "full") {
+        const prize = page.locator('#gifts .gift-reward[data-icon="max"]');
+        await expect(prize).toBeVisible();
+        const icon = (await prize.boundingBox())!;
+        expect(icon.y).toBeGreaterThanOrEqual(anchor!.y + anchor!.height);
       }
       expect(await meter.boundingBox()).toEqual(anchor);
       await page.keyboard.press("Space");
@@ -140,6 +165,16 @@ for (const [points, flag, rate, total, level, marks] of [
       await expect(
         page.locator("#pointGain,#points[data-pulse],#gifts [data-arrived]"),
       ).toHaveCount(0);
+      if (level === "large") {
+        await page.reload();
+        await expect(page.locator("#gifts .gift-reward img")).toHaveAttribute(
+          "src",
+          /replay\.svg$/,
+        );
+        await expect(page.locator("#gifts .gift-wrapped:visible")).toHaveCount(
+          0,
+        );
+      }
     },
   );
 }
@@ -197,7 +232,7 @@ test("軽量時も最終停止の空箱をゲージ上に表示し、再読込�
   expect(start(s, "bell", () => 0.5)).toBe(true);
   await restore(page, s);
   await stopAll(page, s);
-  const miss = page.locator('#gifts [data-outcome="miss"][data-arrived]');
+  const miss = page.locator("#gifts [data-arrived] .gift-empty");
   await expect(miss).toBeVisible();
   await expect(miss).toHaveText("");
   expect(
