@@ -14,21 +14,20 @@ type Flight = {
   total: number;
   timer: ReturnType<typeof setTimeout>;
   onResult?: () => void;
-  gain?: number;
 };
 
 export function blueCounter(paint: (frame: Frame) => void) {
   let pending: Flight | undefined;
+  let sky: { total: number; gain: number; flying: boolean } | undefined;
 
   function finish(land: boolean, audible: boolean) {
     if (!pending) return;
-    const { timer, total, onResult, gain } = pending;
+    const { timer, total, onResult } = pending;
     pending = undefined;
     clearTimeout(timer);
     paint({
       total,
-      gain: land ? gain : undefined,
-      phase: land ? (gain ? "reveal" : "arrival") : "still",
+      phase: land ? "arrival" : "still",
     });
     if (audible) onResult?.();
   }
@@ -41,6 +40,7 @@ export function blueCounter(paint: (frame: Frame) => void) {
   ) {
     clearTimeout(pending?.timer);
     pending = undefined;
+    sky = undefined;
     if (total == null || !gain || !fly) {
       paint({ total, gain, phase: "still" });
       if (total != null && gain) onResult?.();
@@ -57,21 +57,41 @@ export function blueCounter(paint: (frame: Frame) => void) {
     };
   }
 
-  function showSky(total: number, gain: number) {
+  function showSky(total: number, gain: number, animate: boolean) {
     clearTimeout(pending?.timer);
-    paint({ total: total - gain, phase: "intro" });
-    pending = {
-      total,
-      gain,
-      timer: setTimeout(() => finish(true, false), skyIntroMs),
-    };
+    pending = undefined;
+    sky = { total, gain, flying: false };
+    paint({ total: total - gain, gain, phase: animate ? "intro" : "reveal" });
+    if (animate)
+      pending = {
+        total,
+        timer: setTimeout(() => {
+          pending = undefined;
+          paint({ total: total - gain, gain, phase: "reveal" });
+        }, skyIntroMs),
+      };
   }
 
-  function advanceSky() {
-    if (!pending?.gain) return false;
-    // The next wager uses the settled total. Keep the reveal on its
-    // original clock if the player pulls again during the introduction.
-    paint({ total: pending.total, phase: "intro" });
+  function advanceSky(fly: boolean) {
+    if (!sky) return false;
+    if (sky.flying) return true;
+    const { total, gain } = sky;
+    clearTimeout(pending?.timer);
+    pending = undefined;
+    if (!fly) {
+      sky = undefined;
+      paint({ total, phase: "still" });
+      return true;
+    }
+    sky.flying = true;
+    paint({ total: total - gain, gain, phase: "flight" });
+    pending = {
+      total,
+      timer: setTimeout(() => {
+        sky = undefined;
+        finish(true, false);
+      }, travelMs),
+    };
     return true;
   }
 
@@ -79,7 +99,15 @@ export function blueCounter(paint: (frame: Frame) => void) {
     show,
     showSky,
     advanceSky,
-    settle: () => finish(false, false),
+    settle() {
+      if (sky) {
+        const { total } = sky;
+        sky = undefined;
+        clearTimeout(pending?.timer);
+        pending = undefined;
+        paint({ total, phase: "still" });
+      } else finish(false, false);
+    },
     // The payout lever can beat the last animation to the finish line.
     pay: () => finish(false, true),
     mute() {

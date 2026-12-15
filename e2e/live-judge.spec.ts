@@ -175,7 +175,7 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     await expect(gain).toBeHidden();
     await expect(cue).toBeHidden();
     const remaining = page.locator(".sky-remaining");
-    const count = outcome === "cross" ? "保証残り 1G" : "保証残り 0G";
+    const count = outcome === "cross" ? "残り 1G" : "残り ?G";
     await expect(remaining).toHaveText(count);
     await expect(page.locator("#bonusOrder")).toBeHidden();
     await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
@@ -200,13 +200,13 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
       return;
     }
     await step(page, "amount");
-    await expect(remaining).toHaveText("保証残り 0G");
+    await expect(remaining).toHaveText("残り ?G");
     await expect(cue).toBeHidden();
     const saved = await read(page);
     const value = saved.amount!.value;
     expect(outcome === "cross" ? [300] : [350, 400]).toContain(value);
     await page.clock.runFor(skyIntroMs);
-    await amount(page, value);
+    await amount(page, base);
     await expect(gain).toHaveText("＋" + (value - base));
     await forceNext(page, "miss");
     await pull(page);

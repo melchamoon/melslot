@@ -1,4 +1,6 @@
-.sky-light {
+.sky-light,
+.sky-background,
+.sky-flash {
   display: none;
 }
 
@@ -14,22 +16,38 @@
   --coin: #57ddff;
   --rim: #236ac5;
 
-  & .judge-shots::before {
+  & .sky-background {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background:
-      linear-gradient(
-        180deg,
-        #02142ad4,
-        transparent 31%,
-        transparent 64%,
-        #061b39e6
-      ),
-      linear-gradient(110deg, #061b39e6 5%, #061b3970 53%, #206caa26);
+      linear-gradient(180deg, #02142a85, transparent 28% 78%, #061b3980),
+      var(--sky-scene, none) center / cover,
+      var(--sky-day, none) center / cover;
   }
 
-  & .judge-shots::after {
-    background: radial-gradient(ellipse at 55% 52%, #3ebaed, transparent 55%);
-    mask-image: none;
-    opacity: 0.24;
+  &[data-sky="sunset"] {
+    --sky-scene: var(--sky-sunset);
+    --trace: #ffb273;
+  }
+
+  &[data-sky="night"] {
+    --sky-scene: var(--sky-night);
+    --trace: #a58bff;
+  }
+
+  & .sky-flash {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    opacity: 0;
+    background: radial-gradient(ellipse, #fff 16%, var(--trace) 100%);
+  }
+
+  & .judge-lights {
+    display: none;
   }
 
   & .judge-title {
@@ -74,7 +92,7 @@
     display: inline-flex;
     width: auto;
     gap: 0.16cqw;
-    font-size: 3.8cqw;
+    font-size: 3.2cqw;
   }
 
   & .judge-medals small {
@@ -148,13 +166,6 @@
     }
   }
 
-  &:not([data-sky-award="reveal"]) .judge-add {
-    visibility: hidden;
-  }
-  &:is([data-sky-award="reveal"], [data-step="result"]) .cut-solo {
-    visibility: hidden;
-  }
-
   & .sky-light {
     display: block;
     position: absolute;
@@ -179,13 +190,13 @@
     }
   }
 
-  &[data-sky-award] .sky-light {
+  &[data-sky-award]:not([data-sky-award="flight"]) .sky-light {
     opacity: 1;
     background:
       radial-gradient(
         ellipse 61% 40% at 50% 50%,
-        #020f2c 20%,
-        #061b39b8 63%,
+        #020f2c85 20%,
+        #061b3966 63%,
         transparent 94%
       ),
       radial-gradient(ellipse 55% 20% at 50% 50%, var(--rim), transparent 90%);
@@ -293,15 +304,33 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  #judgeView[data-sky][data-motion][data-sky-flash="1"] .sky-flash {
+    animation: sky-flash-first 240ms ease-out both;
+  }
+
+  #judgeView[data-sky][data-motion][data-sky-flash="2"] .sky-flash {
+    animation: sky-flash-second 240ms ease-out both;
+  }
+
+  #judgeView[data-sky][data-motion]:is(
+      [data-sky-award="intro"],
+      [data-sky-award="reveal"]
+    )
+    .judge-add {
+    animation:
+      sky-grow var(--sky-intro) linear,
+      sky-shake calc(1s / 15) linear var(--sky-intro) 7.5;
+  }
+
+  #judgeView[data-sky][data-motion][data-sky-award="flight"] .judge-add {
+    animation: sky-collect var(--travel) cubic-bezier(0.45, 0, 0.8, 0.65) both;
+  }
+
   #judgeView[data-sky][data-motion][data-sky-award="intro"] .sky-light::before {
     animation: sky-focus var(--sky-intro) cubic-bezier(0.42, 0, 0.66, 1) both;
   }
 
   #judgeView[data-sky][data-motion][data-sky-award="reveal"] {
-    & .judge-add {
-      animation: sky-impact 280ms cubic-bezier(0.12, 0.75, 0.27, 1) both;
-    }
-
     & .sky-light::before {
       animation: sky-rays 650ms ease-out both;
     }
@@ -325,13 +354,58 @@
   }
 }
 
-@keyframes sky-impact {
+@keyframes sky-grow {
   from {
-    scale: 1.17;
-    filter: brightness(1.3);
+    transform: rotate(-2.5turn) scale(var(--sky-start-size, 0.005));
   }
-  55% {
-    scale: 0.98;
+  to {
+    transform: rotate(0turn) scale(1);
+  }
+}
+
+@keyframes sky-shake {
+  0%,
+  50%,
+  100% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-10px);
+  }
+  75% {
+    transform: translateY(10px);
+  }
+}
+
+@keyframes sky-collect {
+  from {
+    transform: var(--flight-from, none);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--flight-x), var(--flight-y)) scale(0.04);
+    opacity: 0;
+  }
+}
+
+@keyframes sky-flash-first {
+  from {
+    opacity: 0.38;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sky-flash-second {
+  from {
+    opacity: 0.46;
+  }
+  to {
+    opacity: 0;
   }
 }
 

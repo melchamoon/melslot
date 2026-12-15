@@ -12,10 +12,11 @@ export interface JudgeFrame {
   hits?: number[];
   last?: number;
   remaining?: number;
+  sky?: "day" | "sunset" | "night";
 }
 
-// Only return the public part of the draw. Restoring the game or tapping
-// a menu never advances it, and a long reversal cannot reveal the type.
+// Only return what the current stop may reveal. A SKY chance cue can change
+// the background before the third stop, but exposes no award amount.
 export function judgeFrame(
   s: GameState,
   turning: boolean,
@@ -54,6 +55,7 @@ export function judgeFrame(
       cue: "枚数決定！",
       value,
       last,
+      sky: last === 0 ? "day" : undefined,
     };
   }
   if (!amount) return undefined;
@@ -65,10 +67,21 @@ export function judgeFrame(
     step: "amount",
   } as const;
   if ("games" in amount) {
+    const stops = s.spin?.stopped.length ?? 3;
+    // Alternate the timing of the 100–199 medal cue by round. Restoring a
+    // stopped reel keeps the same sky without consuming another draw.
+    const eveningStop = (amount.games - (s.spin ? 0 : 1)) % 2 === 0 ? 1 : 2;
+    const sky =
+      amount.gain >= 200 && stops >= 2
+        ? "night"
+        : amount.gain >= 100 && stops >= (amount.gain >= 200 ? 1 : eveningStop)
+          ? "sunset"
+          : "day";
     return {
       ...basic,
       cue: "",
-      stops: s.spin?.stopped.length ?? 3,
+      stops,
+      sky,
       remaining: Math.max(0, blueGuarantee - amount.games),
       hits: !s.spin && amount.gain ? [amount.gain] : [],
     };

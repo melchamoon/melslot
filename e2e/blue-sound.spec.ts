@@ -118,7 +118,7 @@ test("青7は継続役の第3停止でだけ加算音が鳴り、次の共通ベ
   await page.keyboard.press("3");
   await check(page, 300);
   await page.keyboard.press("1");
-  await check(page, 350, gain);
+  await check(page, 300, gain);
   await checkSong(page, "blueBonus");
   expect(await music(page)).toHaveLength(1);
 
@@ -162,10 +162,11 @@ test("消音中の加算音は後追いせず、解除後の第3停止で確定�
   await page.click("#sound");
   await pull(page);
   for (const key of "132") await page.keyboard.press(key);
-  await check(page, 400);
+  await check(page, 300);
   await page.click("#sound");
-  await check(page, 400);
+  await check(page, 300);
   await pull(page);
+  await check(page, 400);
   for (const key of "132") await page.keyboard.press(key);
   await check(page, 400, win);
 });
@@ -203,11 +204,7 @@ test("単体HTMLは青7の曲、第三停止の加算音、確定音を分ける
       await expect(button).toBeDisabled();
       await expect(page.locator(".reel.spinning")).toHaveCount(2 - index);
       if (index === 2) played.push(base === 300 ? win : gain);
-      await check(
-        page,
-        index === 2 && base < 300 ? base + 50 : base,
-        ...played,
-      );
+      await check(page, base, ...played);
     }
   }
   expect((await read(page)).amountResult?.value).toBe(300);

@@ -19,6 +19,8 @@ layer.id = "judgeView";
 layer.hidden = true;
 layer.innerHTML = `
   ${stage}
+  <div class="sky-background" aria-hidden="true"></div>
+  <div class="sky-flash" aria-hidden="true"></div>
   <div class="judge-halo" aria-hidden="true"></div>
   <div class="judge-sweep" aria-hidden="true"></div>
   <div class="judge-shots" aria-hidden="true" hidden></div>
@@ -49,6 +51,8 @@ const sevens = element(".judge-sevens", layer);
 const score = element(".judge-score", layer);
 const medals = element(".judge-medals", layer);
 const value = element(".judge-value", layer);
+const totalLabel = element(".judge-medals em", layer);
+const totalLetters = [...totalLabel.children];
 const addition = element(".judge-add", layer);
 const call = element(".judge-call", layer);
 
@@ -135,12 +139,30 @@ function numerals(target: HTMLElement, text: string) {
 const panel = $("panel");
 addition.style.setProperty("--travel", travelMs + "ms");
 layer.style.setProperty("--sky-intro", skyIntroMs + "ms");
+let gainKey = "";
 const counter = blueCounter(({ total, gain, phase }) => {
   const text = total?.toLocaleString("ja-JP") ?? "";
   const flying = phase === "flight";
   const intro = phase === "intro";
   const revealed = phase === "reveal";
-  if (intro || revealed) layer.dataset.skyAward = phase;
+  const sky = layer.hasAttribute("data-sky");
+  if (sky && flying) {
+    const from = layer.getBoundingClientRect();
+    const to = value.getBoundingClientRect();
+    addition.style.setProperty(
+      "--flight-from",
+      getComputedStyle(addition).transform,
+    );
+    addition.style.setProperty(
+      "--flight-x",
+      to.x + (to.width - from.width) / 2 - from.x + "px",
+    );
+    addition.style.setProperty(
+      "--flight-y",
+      to.y + (to.height - from.height) / 2 - from.y + "px",
+    );
+  }
+  if (sky && gain) layer.dataset.skyAward = phase;
   else delete layer.dataset.skyAward;
   medals.hidden = total == null;
   medals.toggleAttribute("data-collecting", flying);
@@ -149,16 +171,25 @@ const counter = blueCounter(({ total, gain, phase }) => {
   if (value.textContent !== text) numerals(value, text);
   addition.hidden = !gain;
   const gainText = gain ? "＋" + gain : "";
-  numerals(addition, gainText);
-  const artwork = revealed && gainText ? awardNumerals(gainText) : undefined;
-  addition.toggleAttribute("data-illustrated", !!artwork);
-  if (artwork) addition.append(artwork);
+  const key = sky + "/" + gainText;
+  if (!sky || key !== gainKey || intro) {
+    gainKey = key;
+    numerals(addition, gainText);
+    const artwork = sky ? awardNumerals(gainText) : undefined;
+    addition.toggleAttribute("data-illustrated", !!artwork);
+    if (artwork) addition.append(artwork);
+    if (intro)
+      addition.style.setProperty(
+        "--sky-start-size",
+        String(1 / Math.max(1, addition.offsetWidth)),
+      );
+  }
   const prism = revealed && gain === 300 ? skyPrism() : undefined;
   skyLight.replaceChildren(...(prism ? [prism] : []));
   score.setAttribute("aria-busy", String(flying || intro));
-  if (layer.hasAttribute("data-sky") && total != null) {
+  if (sky && total != null) {
     const award = revealed ? gain + "枚上乗せ、" : "";
-    medals.setAttribute("aria-label", award + "合計" + total + "枚");
+    medals.setAttribute("aria-label", award + "TOTAL " + total + "枚");
   }
 });
 
@@ -168,18 +199,22 @@ function drawBlue(
   fresh: boolean,
 ) {
   const beat = blueBeat(frame);
-  const sky =
-    (frame?.step === "amount" && frame.stops != null) ||
-    (frame?.step === "result" && frame.last === 0);
-  layer.toggleAttribute("data-sky", sky);
+  const sky = frame?.sky;
+  if (sky) layer.dataset.sky = sky;
+  else delete layer.dataset.sky;
+  const label = sky ? "TOTAL" : "合計";
+  if (totalLabel.textContent !== label) {
+    if (sky) totalLabel.textContent = label;
+    else totalLabel.replaceChildren(...totalLetters);
+  }
   if (
     frame?.step === "amount" &&
     sky &&
-    !beat &&
+    frame.stops !== 3 &&
     local &&
     !document.hidden &&
     !panel.open &&
-    counter.advanceSky()
+    counter.advanceSky(fresh)
   )
     return;
   if (beat) {
@@ -192,7 +227,7 @@ function drawBlue(
   const total = frame?.value;
   const gain =
     local && !document.hidden && !panel.open ? beat?.amount : undefined;
-  if (sky && total != null && gain) return counter.showSky(total, gain);
+  if (sky && total != null && gain) return counter.showSky(total, gain, fresh);
   const spoken = gain ? gain + "枚上乗せ、" : "";
   if (total != null)
     medals.setAttribute("aria-label", spoken + "合計" + total + "枚");
@@ -263,17 +298,21 @@ export function showJudge(s: GameState, turning: boolean) {
   remaining.hidden = games == null;
   if (games == null) remaining.replaceChildren();
   else {
-    const text = games + "G";
+    const text = (games || "?") + "G";
     if (remainingValue.textContent !== text) remainingValue.textContent = text;
-    if (!remainingValue.parentNode)
-      remaining.append("保証残り ", remainingValue);
+    if (!remainingValue.parentNode) remaining.append("残り ", remainingValue);
   }
   if (frame?.kind === "blue") {
     prepareAwardNumerals();
-    prepareSkyArt();
+    prepareSkyArt(layer);
   }
   drawBlue(frame, local, fresh);
   const order = s.spin?.stopped ?? [];
+  const flash =
+    fresh && frame?.sky && order.length === previousOrder.length + 1;
+  if (flash && (order.length === 1 || order.length === 2))
+    layer.dataset.skyFlash = String(order.length);
+  else delete layer.dataset.skyFlash;
   const lamp = judgeLamp(frame, order, local ? previousOrder : []);
   previousOrder = frame ? [...order] : [];
   if (lamp) layer.dataset.lamp = lamp;

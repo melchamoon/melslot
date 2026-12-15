@@ -21,8 +21,13 @@ function photo(name: string) {
 // Keep both shots on the stage, so a new stop can interrupt a travelling wipe
 // and take it straight to the next mark. Only fetch the solo after blue lands.
 export function judgeShots(stage: HTMLElement, frame?: JudgeFrame) {
-  const reel =
-    frame?.kind === "blue" ? "solo" : frame?.stops != null ? "pair" : "";
+  const reel = frame?.sky
+    ? ""
+    : frame?.kind === "blue"
+      ? "solo"
+      : frame?.stops != null
+        ? "pair"
+        : "";
   stage.hidden = !reel || frame?.step === "seven";
   if (stage.dataset.reel === reel) return;
   if (reel) stage.dataset.reel = reel;

@@ -166,16 +166,14 @@ test("見どころの青7は1G目を0枚で始め、第3停止で上乗せする
     "blue",
   );
   await pull(page);
-  for (const [key, value] of [
-    ["", "0"],
-    ["1", "0"],
-    ["2", "0"],
-    ["3", "50"],
-  ]) {
+  for (const key of ["", "1", "2", "3"]) {
     if (key) await stop(page, key);
-    await expect(page.locator(".judge-value")).toHaveText(value);
+    await expect(page.locator(".judge-value")).toHaveText("0");
   }
+  await expect(page.locator(".judge-add")).toHaveText("＋50");
   expect((await saved(page)).s.amount).toMatchObject({ games: 1, value: 50 });
+  await pull(page);
+  await expect(page.locator(".judge-value")).toHaveText("50");
 });
 test("ローカルの予約を本番へ持ち込んでも見どころ・強制抽選は無効", async ({
   page,

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
-import { skyIntroMs } from "../src/blue-collect.ts";
+import { skyIntroMs, travelMs } from "../src/blue-collect.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -261,7 +261,7 @@ async function collected(page: Page, value: number) {
   await expect(page.locator(".judge-medals[data-collecting]")).toHaveCount(0);
 }
 
-test("青7の第3停止は0.5秒の導入後に中央の上乗せと新しい合計を表示する", async ({
+test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算する", async ({
   page,
 }) => {
   await animated(page, blueSeven());
@@ -270,23 +270,26 @@ test("青7の第3停止は0.5秒の導入後に中央の上乗せと新しい合
   const stage = page.locator(view);
   const gain = stage.locator(".judge-add");
   const remaining = stage.locator(".sky-remaining");
-  await expect(remaining).toHaveText("保証残り 6G");
+  await expect(remaining).toHaveText("残り 6G");
   await expect(remaining).toBeInViewport({ ratio: 1 });
+  await expect(stage.locator(".judge-medals em")).toHaveText("TOTAL");
   await expect(stage.locator(".judge-rig")).toBeHidden();
-  for (const key of ["2", "1"]) {
+  for (const [n, key] of ["2", "1"].entries()) {
     await page.keyboard.press(key);
+    await expect(stage).toHaveAttribute("data-sky", "day");
+    await expect(stage).toHaveAttribute("data-sky-flash", String(n + 1));
     await stageTotal(page, 0);
     await expect(gain).toBeHidden();
-    await expect(remaining).toHaveText("保証残り 6G");
+    await expect(remaining).toHaveText("残り 6G");
   }
   await page.keyboard.press("3");
-  await expect(remaining).toHaveText("保証残り 5G");
+  await expect(remaining).toHaveText("残り 5G");
   await noTable(page);
   await expect(stage).toHaveAttribute("data-sky-award", "intro");
   await stageTotal(page, 0);
   expect((await saved(page)).amount).toMatchObject({ value: 50, games: 1 });
   await page.clock.runFor(skyIntroMs - 1);
-  await expect(gain).toBeHidden();
+  await expect(gain).toHaveText("＋50");
   await stageTotal(page, 0);
   await page.clock.runFor(1);
   await expect(stage).toHaveAttribute("data-sky-award", "reveal");
@@ -299,8 +302,19 @@ test("青7の第3停止は0.5秒の導入後に中央の上乗せと新しい合
       new RegExp(`award-numeral-${glyph}\\.webp$`),
     );
   }
-  await stageTotal(page, 50);
-  await expect(gain).toHaveCSS("animation-name", "sky-impact");
+  await stageTotal(page, 0);
+  await expect(gain).toHaveCSS("animation-name", "sky-grow, sky-shake");
+  const timing = await gain.evaluate((el) =>
+    el.getAnimations().map((animation) => {
+      const { delay, endTime, iterations } =
+        animation.effect!.getComputedTiming();
+      return { delay, endTime, iterations };
+    }),
+  );
+  expect(timing).toEqual([
+    { delay: 0, endTime: 500, iterations: 1 },
+    { delay: 500, endTime: expect.closeTo(1000), iterations: 7.5 },
+  ]);
   const bounds = (await stage.boundingBox())!;
   const number = (await gain.boundingBox())!;
   expect(
@@ -309,12 +323,57 @@ test("青7の第3停止は0.5秒の導入後に中央の上乗せと新しい合
   expect(
     Math.abs(number.y + number.height / 2 - bounds.y - bounds.height / 2),
   ).toBeLessThan(2);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(gain).toBeVisible();
-  await expect(gain).toHaveCSS("animation-name", "none");
+  await advance(page);
+  await expect(stage).toHaveAttribute("data-sky", "day");
+  await expect(gain).toHaveCSS("animation-name", "sky-collect");
+  await page.clock.runFor(travelMs - 1);
+  await stageTotal(page, 0);
+  await page.clock.runFor(1);
+  await collected(page, 50);
   await page.reload();
   await collected(page, 50);
 });
+
+for (const [games, roll, skies] of [
+  [0, 0.01, ["sunset", "sunset"]],
+  [1, 0.01, ["day", "sunset"]],
+  [0, 0.4, ["sunset", "night"]],
+  [0, 0.98, ["sunset", "night"]],
+] as const) {
+  test(`SKY BONUSの停止ごとの背景 ${games}G消化済み・抽選値${roll}`, async ({
+    page,
+  }) => {
+    const s = blueSeven();
+    expect(start(s, "chance", () => roll)).toBe(true);
+    const amount = s.amount!;
+    if ("games" in amount) Object.assign(amount, { games, value: games * 50 });
+    await animated(page, s);
+    const stage = page.locator(view);
+    const sky = stage.locator(".sky-background");
+    await expect(stage).toHaveAttribute("data-sky", "day");
+    await expect(stage.locator(".cut-solo")).toHaveCount(0);
+    for (const [n, key] of ["3", "1"].entries()) {
+      await page.keyboard.press(key);
+      await expect(stage).toHaveAttribute("data-sky", skies[n]);
+      await expect(sky).toHaveCSS(
+        "background-image",
+        new RegExp(`sky-background-${skies[n]}\\.webp`),
+      );
+      await expect(stage.locator(".sky-flash")).toHaveCSS(
+        "animation-name",
+        n ? "sky-flash-second" : "sky-flash-first",
+      );
+      await expect(stage.locator(".judge-add")).toBeHidden();
+      if (n === 0) {
+        await page.reload();
+        await expect(stage).toHaveAttribute("data-sky", skies[n]);
+        await expect(stage).not.toHaveAttribute("data-sky-flash");
+      }
+    }
+    await page.keyboard.press("2");
+    await expect(stage).toHaveAttribute("data-sky", skies[1]);
+  });
+}
 
 test("青7は演出中も次のゲームを受け付け、7G目のハズレで枚数が確定する", async ({
   page,
@@ -323,10 +382,12 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   for (let game = 0; game < 7; game++) {
     await advance(page);
     const total = game * 50;
-    await stageTotal(page, total);
+    await stageTotal(page, Math.max(total - 50, 0));
+    const stage = page.locator(view);
     for (const key of ["2", "1"]) {
       await page.keyboard.press(key);
-      await stageTotal(page, total);
+      await expect(stage).toHaveAttribute("data-sky", "day");
+      await stageTotal(page, Math.max(total - 50, 0));
     }
     await page.keyboard.press("3");
     await stageTotal(page, total);
@@ -338,6 +399,13 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   }
   await noTable(page);
   await expect(page.locator(".judge-cue")).toHaveText("枚数決定！");
+  const result = page.locator('#judgeView[data-step="result"] .judge-medals');
+  await expect(result.locator("em")).toHaveText("TOTAL");
+  const bounds = (await page.locator(view).boundingBox())!;
+  const number = (await result.boundingBox())!;
+  expect(
+    Math.abs(number.x + number.width / 2 - bounds.x - bounds.width / 2),
+  ).toBeLessThan(2);
   expect(await saved(page)).toMatchObject({
     amount: null,
     amountResult: { value: 300, last: 0 },

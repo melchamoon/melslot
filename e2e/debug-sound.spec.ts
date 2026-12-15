@@ -553,7 +553,7 @@ for (const route of ["scene", "manual", "auto"] as const) {
       await finish(page);
       await page.clock.runFor(route === "scene" ? skyIntroMs : travelMs);
       await expect(page.locator(".judge-value")).toHaveText(
-        route === "scene" ? "50" : "300",
+        route === "scene" ? "0" : "300",
       );
       expect(await events()).toEqual([
         "jackpot",
