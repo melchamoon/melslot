@@ -372,6 +372,10 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
 test("虹色の確定画は3停止・BET・復元を経て次の有効レバーで消える", async ({
   page,
 }, info) => {
+  // The explicit BET below must not be consumed as a replay lever.
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
   await page.goto("/");
   await setup(page, "judge");
   await acceptAward(page);
