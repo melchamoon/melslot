@@ -7,6 +7,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -118,6 +119,24 @@ await test("--quick と他の引数の併用はロックを取らずにエラー
   assert.match(logs[0], /併用できません/);
 });
 
+await test("--focus の重複・併用・CI での指定はロックを取らずにエラーにする", async () => {
+  const { runner, logs, lines } = runnerFixture();
+  runner.acquire = () => assert.fail("ロックを取得した");
+  for (const args of [
+    ["--focus", "--focus"],
+    ["--quick", "--focus"],
+    ["--focus", "--quick"],
+    ["--focus", "--project=chrome"],
+  ]) {
+    assert.equal(await runE2e(args, runner), 1);
+    assert.match(logs.at(-1) ?? "", /併用できません/);
+  }
+  runner.ci = true;
+  assert.equal(await runE2e(["--focus"], runner), 1);
+  assert.match(logs.at(-1) ?? "", /ローカル開発専用/);
+  assert.deepEqual(lines, []);
+});
+
 function lockFixture(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), "melslot-lock-"));
   const first = join(root, "first");
@@ -227,6 +246,64 @@ await test("確認済みの quick 選択はローカル実行だけ専用設定�
   assert.deepEqual(calls[4], [project]);
 });
 
+function callsFilePattern(root: string, file: string) {
+  const path = join(realpathSync(root), file).replaceAll(".", "\\.");
+  return "/^" + path + "$/";
+}
+
+await test("focus の実行範囲、ビルド設定、記録件数を判定ごとに切り替える", async (t) => {
+  const { second } = lockFixture(t);
+  const { runner, calls, logs, lines, released } = runnerFixture();
+  runner.cwd = realpathSync(second);
+  const project = "--project=chrome";
+  const config = "--config=playwright.quick.config.ts";
+  const spec = callsFilePattern(second, "e2e/bonus-result.spec.ts");
+
+  assert.equal(await runE2e(["--focus"], runner), 0);
+  assert.equal(calls.length, 0);
+  assert.match(logs.at(-1) ?? "", /省略/);
+
+  writeFileSync(join(second, "src/styles/bonus-result.css"), "changed");
+  assert.equal(await runE2e(["--focus"], runner), 4);
+  assert.deepEqual(calls[0].slice(0, 3), [project, config, spec]);
+  assert.equal(calls[0].length, 6);
+
+  writeFileSync(join(second, "e2e/bonus-result.spec.ts"), "changed");
+  assert.equal(await runE2e(["--focus"], runner), 4);
+  assert.deepEqual(calls[1], [project, ...calls[0].slice(2)]);
+
+  writeFileSync(join(second, "src/unmapped.ts"), "");
+  assert.equal(await runE2e(["--focus"], runner), 4);
+  assert.deepEqual(calls[2], [project, spec]);
+  assert.ok(
+    logs.some((line) => line.includes("対応表にある未編集の試験は対象外")),
+  );
+
+  writeFileSync(join(second, "e2e/fixtures.ts"), "");
+  assert.equal(await runE2e(["--focus"], runner), 4);
+  assert.deepEqual(calls[3], [project]);
+  assert.ok(logs.some((line) => line.includes("Chrome 全件を実行します")));
+  assert.ok(
+    logs.some((line) =>
+      line.includes("ビルド範囲 ローカル版・本番版・単体 HTML"),
+    ),
+  );
+  assert.deepEqual(
+    lines.map((line) => {
+      const { mode, selectedFiles, runMs, exitCode } = JSON.parse(line);
+      return { mode, selectedFiles, runMs, exitCode };
+    }),
+    [
+      { mode: "focus-skipped", selectedFiles: null, runMs: 0, exitCode: 0 },
+      { mode: "focus-selected", selectedFiles: 4, runMs: 1000, exitCode: 4 },
+      { mode: "focus-selected", selectedFiles: 4, runMs: 1000, exitCode: 4 },
+      { mode: "focus-changed", selectedFiles: 1, runMs: 1000, exitCode: 4 },
+      { mode: "focus-full", selectedFiles: null, runMs: 1000, exitCode: 4 },
+    ],
+  );
+  assert.ok(released());
+});
+
 await test("専用設定は通常設定とサーバーの構成だけが異なる", () => {
   const { webServer: quickServers, ...quick } = quickConfig;
   const { webServer: normalServers, ...normal } = normalConfig;
@@ -246,73 +323,92 @@ await test("専用設定は通常設定とサーバーの構成だけが異な�
   );
 });
 
-await test(
-  "共通ロックで排他し、待機中の変更を選び、中断後も再取得できる",
-  { timeout: 15_000 },
-  async (t) => {
-    const { first, second, lock, records, fake, start } = lockFixture(t);
-    fake(first, 'console.log("holder ready"); process.stdin.resume();');
-    fake(
-      second,
-      "console.log(JSON.stringify(process.argv.slice(2))); process.exitCode = 3;",
-    );
-    const holder = start(first);
-    await holder.seen(/holder ready/);
-    const next = start(second, "--quick");
-    await next.seen(/他のブラウザテストの終了を待っています/);
-    const spec = "e2e/added.spec.ts";
-    writeFileSync(join(second, spec), "");
-    assert.ok(holder.child.kill("SIGTERM"));
-    const stopped = await holder.closed;
-    assert.equal(stopped.code, 1, stopped.output);
-    assert.equal(stopped.signal, null, stopped.output);
-    const selected = await next.closed;
-    assert.equal(selected.code, 3, selected.output);
-    assert.ok(
-      selected.output.includes(
-        JSON.stringify([
-          "test",
-          "--project=chrome",
-          "//e2e/added\\.spec\\.ts$/",
-        ]),
-      ),
-      selected.output,
-    );
-    assert.ok(!existsSync(lock));
-    const rows = records();
-    assert.equal(rows.length, 2);
-    assert.equal(rows[0].signal, "SIGTERM");
-    assert.equal(rows[1].mode, "quick-selected");
-    assert.equal(rows[1].waitMs > 0, true);
-    assert.equal(rows[1].selectedFiles, 1);
-  },
-);
+for (const mode of ["quick", "focus"]) {
+  await test(
+    `${mode} は共通ロックで排他し、待機中の変更を選び、中断後も再取得できる`,
+    { timeout: 15_000 },
+    async (t) => {
+      const { first, second, lock, records, fake, start } = lockFixture(t);
+      fake(first, 'console.log("holder ready"); process.stdin.resume();');
+      fake(
+        second,
+        "console.log(JSON.stringify(process.argv.slice(2))); process.exitCode = 3;",
+      );
+      if (mode === "focus") {
+        writeFileSync(join(first, "src/unmapped.ts"), "");
+        writeFileSync(join(first, "e2e/bonus-result.spec.ts"), "changed");
+      }
+      const holder = start(first, ...(mode === "focus" ? ["--focus"] : []));
+      await holder.seen(/holder ready/);
+      const next = start(second, "--" + mode);
+      await next.seen(/他のブラウザテストの終了を待っています/);
+      const spec = "e2e/added.spec.ts";
+      writeFileSync(join(second, spec), "");
+      if (mode === "focus") writeFileSync(join(second, "src/unmapped.ts"), "");
+      assert.ok(holder.child.kill("SIGTERM"));
+      const stopped = await holder.closed;
+      assert.equal(stopped.code, 1, stopped.output);
+      assert.equal(stopped.signal, null, stopped.output);
+      const selected = await next.closed;
+      assert.equal(selected.code, 3, selected.output);
+      assert.ok(
+        selected.output.includes(
+          JSON.stringify([
+            "test",
+            "--project=chrome",
+            mode === "focus"
+              ? callsFilePattern(second, spec)
+              : "//e2e/added\\.spec\\.ts$/",
+          ]),
+        ),
+        selected.output,
+      );
+      assert.ok(!existsSync(lock));
+      const rows = records();
+      assert.equal(rows.length, 2);
+      assert.equal(rows[0].signal, "SIGTERM");
+      if (mode === "focus") assert.equal(rows[0].mode, "focus-changed");
+      assert.equal(
+        rows[1].mode,
+        mode === "focus" ? "focus-changed" : "quick-selected",
+      );
+      assert.equal(rows[1].waitMs > 0, true);
+      assert.equal(rows[1].selectedFiles, 1);
+    },
+  );
+}
 
-await test(
-  "回復したロックを起動失敗と quick 省略のどちらでも解放する",
-  { timeout: 10_000 },
-  async (t) => {
-    const { first, lock, records, fake, start } = lockFixture(t);
-    const missing = fake(first, "");
-    rmSync(missing);
-    mkdirSync(lock);
-    writeFileSync(
-      join(lock, "owner.json"),
-      JSON.stringify({ pid: 0, cwd: first, started: "" }),
-    );
-    const failed = await start(first).closed;
-    assert.equal(failed.code, 1, failed.output);
-    assert.match(failed.output, /ENOENT/);
-    assert.ok(!existsSync(lock));
-    const skipped = await start(first, "--quick").closed;
-    assert.equal(skipped.code, 0, skipped.output);
-    assert.match(skipped.output, /実行を省略/);
-    assert.ok(!existsSync(lock));
-    const rows = records();
-    assert.equal(rows.length, 2);
-    assert.equal(rows[0].exitCode, 1);
-    assert.equal(rows[1].mode, "quick-skipped");
-    assert.equal(rows[1].reason, "差分なし");
-    assert.equal(rows[1].runMs, 0);
-  },
-);
+for (const mode of ["quick", "focus"]) {
+  await test(
+    `回復したロックを起動失敗と ${mode} 省略のどちらでも解放する`,
+    { timeout: 10_000 },
+    async (t) => {
+      const { first, lock, records, fake, start } = lockFixture(t);
+      const missing = fake(first, "");
+      rmSync(missing);
+      mkdirSync(lock);
+      writeFileSync(
+        join(lock, "owner.json"),
+        JSON.stringify({ pid: 0, cwd: first, started: "" }),
+      );
+      const args = mode === "focus" ? ["--focus"] : [];
+      const spec = join(first, "e2e/bonus-result.spec.ts");
+      if (mode === "focus") writeFileSync(spec, "changed");
+      const failed = await start(first, ...args).closed;
+      assert.equal(failed.code, 1, failed.output);
+      assert.match(failed.output, /ENOENT/);
+      assert.ok(!existsSync(lock));
+      if (mode === "focus") writeFileSync(spec, "");
+      const skipped = await start(first, "--" + mode).closed;
+      assert.equal(skipped.code, 0, skipped.output);
+      assert.match(skipped.output, /実行を省略/);
+      assert.ok(!existsSync(lock));
+      const rows = records();
+      assert.equal(rows.length, 2);
+      assert.equal(rows[0].exitCode, 1);
+      assert.equal(rows[1].mode, mode + "-skipped");
+      assert.equal(rows[1].reason, "差分なし");
+      assert.equal(rows[1].runMs, 0);
+    },
+  );
+}

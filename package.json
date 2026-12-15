@@ -13,6 +13,7 @@
     "test": "node --test test/*.test.ts",
     "e2e": "node tools/e2e-lock.ts",
     "e2e:quick": "npm run e2e -- --quick",
+    "e2e:focus": "npm run e2e -- --focus",
     "portable": "npm run build:production && node tools/portable.ts",
     "standalone": "node tools/showcase/run.ts",
     "standalone:menu": "node tools/showcase/run.ts --menu",

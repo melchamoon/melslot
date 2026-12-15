@@ -1,4 +1,8 @@
-import { quickPlaywrightArgs, selectQuickTests } from "./e2e-quick.ts";
+import {
+  quickPlaywrightArgs,
+  selectFocusTests,
+  selectQuickTests,
+} from "./e2e-quick.ts";
 
 export const interruptSignals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 
@@ -10,7 +14,11 @@ export interface E2eResult {
 interface E2eRecord extends E2eResult {
   startedAt: string;
   head: string | null;
-  mode: "chrome-full" | "custom" | ReturnType<typeof selectQuickTests>["mode"];
+  mode:
+    | "chrome-full"
+    | "custom"
+    | ReturnType<typeof selectQuickTests>["mode"]
+    | ReturnType<typeof selectFocusTests>["mode"];
   selectedFiles: number | null;
   reason: string | null;
   waitMs: number;
@@ -34,10 +42,19 @@ export async function runE2e(
   runner: E2eRunner,
 ): Promise<number> {
   const quick = args.includes("--quick");
-  if (quick && args.length !== 1) {
+  const focus = args.includes("--focus");
+  const command = focus ? "e2e:focus" : "e2e:quick";
+  if ((quick || focus) && args.length !== 1) {
     runner.log(
-      "e2e: --quick は他の引数と併用できません。手動指定には npm run e2e を使ってください。",
+      focus
+        ? "e2e:focus: --focus は他の引数と併用できません。重複指定もできません。"
+        : "e2e: --quick は他の引数と併用できません。手動指定には npm run e2e を使ってください。",
     );
+    return 1;
+  }
+
+  if (focus && runner.ci) {
+    runner.log("e2e:focus: --focus はローカル開発専用です。");
     return 1;
   }
 
@@ -56,37 +73,57 @@ export async function runE2e(
   let result: E2eResult = { exitCode: 1, signal: null };
   try {
     if (!runner.ci) head = runner.head();
-    if (quick) {
-      const decision = selectQuickTests(runner.cwd);
+    if (quick || focus) {
+      const decision = focus
+        ? selectFocusTests(runner.cwd)
+        : selectQuickTests(runner.cwd);
       mode = decision.mode;
       runner.log(
-        "e2e:quick: 差分基準 " + (decision.base?.slice(0, 12) ?? "不明"),
+        command + ": 差分基準 " + (decision.base?.slice(0, 12) ?? "不明"),
       );
-      if (decision.mode === "quick-selected") {
+      if ("files" in decision) {
         selectedFiles = decision.files.length;
         runner.log(
-          "e2e:quick: 選択した試験 " +
+          command +
+            ": 選択した試験 " +
             decision.files.map((file) => JSON.stringify(file)).join(", "),
         );
+        if (decision.mode === "focus-changed") {
+          runner.log(
+            "e2e:focus: 変更した試験の全ケースを実行します。対応表にある未編集の試験は対象外です。",
+          );
+        }
+        if (focus) {
+          runner.log(
+            "e2e:focus: 単体試験と push 前の Chrome 全件確認は別途必要です。",
+          );
+        }
       } else {
         reason = decision.reason;
         const detail =
           reason + (decision.path ? " " + JSON.stringify(decision.path) : "");
-        if (decision.mode === "quick-skipped") {
-          selectedFiles = 0;
-          runner.log("e2e:quick: 実行を省略します（" + detail + "）");
+        if (
+          decision.mode === "quick-skipped" ||
+          decision.mode === "focus-skipped"
+        ) {
+          if (quick) selectedFiles = 0;
+          runner.log(command + ": 実行を省略します（" + detail + "）");
           result = { exitCode: 0, signal: null };
           return result.exitCode;
         }
-        runner.log("e2e:quick: Chrome 全件を実行します（" + detail + "）");
+        runner.log(command + ": Chrome 全件を実行します（" + detail + "）");
       }
-      const localOnly =
-        !runner.ci && decision.mode === "quick-selected" && decision.localOnly;
+      const localOnly = !runner.ci && "files" in decision && decision.localOnly;
       runner.log(
-        "e2e:quick: ビルド範囲 " +
+        command +
+          ": ビルド範囲 " +
           (localOnly ? "ローカル版のみ" : "ローカル版・本番版・単体 HTML"),
       );
-      args = quickPlaywrightArgs(decision, localOnly ? "local" : "both");
+      args = quickPlaywrightArgs(
+        decision,
+        localOnly ? "local" : "both",
+        focus ? runner.cwd : undefined,
+      );
     }
     runStarted = runner.now();
     result = await runner.launch(args);
@@ -119,7 +156,7 @@ export async function runE2e(
 function recordResult(runner: E2eRunner, record: E2eRecord) {
   const seconds = (ms: number) => (ms / 1000).toFixed(3) + " 秒";
   const outcome =
-    record.mode === "quick-skipped"
+    record.mode === "quick-skipped" || record.mode === "focus-skipped"
       ? "省略"
       : (record.signal ?? "終了コード " + record.exitCode);
   runner.log(
