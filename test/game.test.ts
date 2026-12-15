@@ -76,6 +76,7 @@ await test("前半は残数を維持し後半は10Gに戻す", () => {
 await test("ナビミスは今回の払出のみ失い、ATの進行には影響しない", () => {
   const s = initial();
   round(s, "at");
+  round(s, "miss");
   start(s, "bell", () => 0.1);
   const [a, b, c] = s.spin!.nav!;
   stop(s, b);

@@ -152,7 +152,7 @@ for (const [index, [flag, keys, width, height]] of variants.entries()) {
     s.moviesMode = "off";
     if (index % 2) s.subtitles = "off";
     enter(s, flag);
-    if (index % 2) play(s, "common");
+    if (flag === "at" || index % 2) play(s, "common");
     const order = keys.split("").map((key) => Number(key) - 1);
     expect(start(s, "bell", () => (index + 0.5) / 6)).toBe(true);
     expect(s.spin?.nav).toEqual(order);

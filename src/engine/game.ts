@@ -253,6 +253,7 @@ export function start(
     force === "common" ||
     (blueTurn && !force && role === "bell" && commonBell(s, rng));
   const nav =
+    verdict?.kind !== "opening" &&
     ((debugBuild && orderBell) || s.mode === "bonus" || s.mode === "legend") &&
     role === "bell" &&
     !common

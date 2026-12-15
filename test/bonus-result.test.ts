@@ -114,10 +114,11 @@ await test("CZ・高確・上位AT直行には確定も終了もなく、スト�
 await test("取りこぼしは0枚、最終ベルは超過分も含めて加算。終了はBETと再読込を越える", () => {
   let s = initial();
   play(s, "at");
+  play(s, "bell");
   assert(start(s, "bell", () => 0.3));
   finish(s, true);
   assert.equal(s.pay, 0);
-  for (let i = 0; i < 5; i++) play(s, "bell");
+  for (let i = 0; i < 4; i++) play(s, "bell");
   assert.equal(s.left, 10);
   s = reload(s);
   const before = s.totalOut;
@@ -149,9 +150,10 @@ await test("確定直後の1G終了は結果を優先。所持不足や貸し出
     s.coins = 6;
     play(s, "at");
     if (end) s.left = 1;
-    assert(start(s, "bell", () => 0.94));
+    assert(start(s, end ? "cherry" : "miss", () => 0.94));
     assert.equal(s.bonusNotice?.kind, "opening");
-    finish(s, true);
+    for (const i of [2, 0, 1]) assert(stop(s, i, 0));
+    assert.equal(s.pay, 0);
     assert.equal(s.coins, 0);
     const t = reload(s);
     assert(!start(t, "cz"));

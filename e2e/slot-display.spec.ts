@@ -52,7 +52,7 @@ for (const [flag, stage] of [
   ["bonus", "赤7シングルのBIG BONUS"],
 ] as const) {
   test(
-    stage + "の回転中を復元し、譜面や判定を出さずに押し順どおり3停止で15枚",
+    stage + "の回転中を復元し、譜面や判定を出さずに3停止で15枚",
     async ({ page }) => {
       const state = initial();
       state.moviesMode = "off";
@@ -69,8 +69,8 @@ for (const [flag, stage] of [
 
       start(state, "bell", () => 0.7);
       expect(state.spin).toMatchObject({ role: "bell", stopped: [] });
-      if (flag === "at" || flag === "bonus")
-        expect(state.spin!.nav).toHaveLength(3);
+      if (flag === "bonus") expect(state.spin!.nav).toHaveLength(3);
+      else expect(state.spin!.nav).toBeNull();
       const order = state.spin!.nav ?? [0, 1, 2];
       // Seed the isolated page before its first and only navigation.
       await page.addInitScript((s) => {

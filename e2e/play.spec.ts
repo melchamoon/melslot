@@ -74,7 +74,9 @@ test("音量とミュートを復元し11曲すべてデコードできる", asy
   }, trackNames);
   expect(durations.every((d) => d >= 19.99)).toBe(true);
 });
-test("AT押し順と支払いをリロード後にも復元", async ({ page }, testInfo) => {
+test("プロローグの確定画はナビなしで払い出し、次のゲームの押し順は再読込でも復元する", async ({
+  page,
+}, testInfo) => {
   const epoch = Date.UTC(2026, 0, 1);
   await page.clock.install({ time: epoch });
   await page.clock.pauseAt(epoch + 60_000);
@@ -85,7 +87,25 @@ test("AT押し順と支払いをリロード後にも復元", async ({ page }, t
   for (const key of ["3", "1", "2"]) await page.keyboard.press(key);
   await forceNext(page, "bell");
   await acceptAward(page, "paused");
-  await expect(page.locator(".stops button[data-nav]")).toHaveCount(3);
+  const order = page.locator("#bonusOrder");
+  const buttons = page.locator(".stops button[data-nav]");
+  await expect(page.locator('#awardArt[data-kind="opening"]')).toBeVisible();
+  await expect(order).toBeHidden();
+  await expect(buttons).toHaveCount(0);
+  await page.keyboard.press("3");
+  await page.reload();
+  await expect(page.locator('#awardArt[data-kind="opening"]')).toBeVisible();
+  await expect(order).toBeHidden();
+  await expect(buttons).toHaveCount(0);
+  for (const key of "21") await page.keyboard.press(key);
+  await page.clock.runFor(500);
+  await expect(page.locator("#pay")).toHaveText("15");
+  await expect(page.locator("#count")).toContainText("85");
+
+  await forceNext(page, "bell");
+  await page.click("#lowerPanel");
+  await expect(order).toBeVisible();
+  await expect(buttons).toHaveCount(3);
   await page.screenshot({
     path: "test-results/" + testInfo.project.name + "/nav.png",
   });
@@ -95,7 +115,7 @@ test("AT押し順と支払いをリロード後にも復元", async ({ page }, t
   await page.click('button[data-nav="3"]');
   await page.clock.runFor(500);
   await expect(page.locator("#pay")).toHaveText("15");
-  await expect(page.locator("#count")).toContainText("85");
+  await expect(page.locator("#count")).toContainText("70");
 });
 test("貸出前の確認を閉じても所持枚数を変えない", async ({ page }) => {
   await page.goto("/");

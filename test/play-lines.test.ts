@@ -183,6 +183,10 @@ await test("ボーナスとDUAL DRIVEの押し順は字幕の有無にかかわ�
       else {
         assert(start(s, flag, () => 0.98));
         for (const i of [0, 1, 2]) assert(stop(s, i));
+        if (flag === "at") {
+          assert(start(s, "miss", () => 0.98));
+          for (const i of [0, 1, 2]) assert(stop(s, i));
+        }
       }
       assert(start(s, "bell", () => 0.95));
       assert(s.spin?.nav);

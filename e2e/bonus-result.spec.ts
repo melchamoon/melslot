@@ -47,9 +47,10 @@ test("プロローグ終了はTOTALのみ。第3停止からメニュー・手�
   const s = initial();
   s.manualBet = true;
   settle(s, "at");
+  settle(s, "bell");
   start(s, "bell", () => 0.3);
   for (const n of s.spin!.nav!.slice().reverse()) stop(s, n);
-  for (let i = 0; i < 5; i++) settle(s, "bell");
+  for (let i = 0; i < 4; i++) settle(s, "bell");
   start(s, "bell", () => 0.3);
   const order = s.spin!.nav!;
   await load(page, s);
