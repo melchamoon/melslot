@@ -8,7 +8,8 @@ import { blueBeat, judgeBeat, judgeLamp } from "./judge-beat.ts";
 import { judgeShots } from "./judge-shots.ts";
 import { prepareMontage } from "./blue-montage.ts";
 import { symbolSource } from "./symbols.ts";
-import { prepareSkyArt, skyArt } from "./sky-art.ts";
+import { awardNumerals, prepareAwardNumerals } from "./award-numerals.ts";
+import { prepareSkyArt, skyPrism } from "./sky-art.ts";
 import stage from "./judge-stage.svg?raw";
 import "./styles/gold-letters.css";
 import "./styles/judge.css";
@@ -144,11 +145,12 @@ const counter = blueCounter(({ total, gain, phase }) => {
   medals.style.setProperty("--digits", String(Math.max(3, text.length)));
   if (value.textContent !== text) numerals(value, text);
   addition.hidden = !gain;
-  numerals(addition, gain ? "＋" + gain : "");
-  const artwork = revealed && gain ? skyArt(gain) : undefined;
+  const gainText = gain ? "＋" + gain : "";
+  numerals(addition, gainText);
+  const artwork = revealed && gainText ? awardNumerals(gainText) : undefined;
   addition.toggleAttribute("data-illustrated", !!artwork);
   if (artwork) addition.append(artwork);
-  const prism = revealed && gain === 300 ? skyArt("prism") : undefined;
+  const prism = revealed && gain === 300 ? skyPrism() : undefined;
   skyLight.replaceChildren(...(prism ? [prism] : []));
   score.setAttribute("aria-busy", String(flying || intro));
   if (layer.hasAttribute("data-sky") && total != null) {
@@ -254,7 +256,10 @@ export function showJudge(s: GameState, turning: boolean) {
   layer.hidden = !frame;
   judgeShots(shots, frame);
   showJudgeArt(layer, frame);
-  if (frame?.kind === "blue") prepareSkyArt();
+  if (frame?.kind === "blue") {
+    prepareAwardNumerals();
+    prepareSkyArt();
+  }
   drawBlue(frame, local, fresh);
   const order = s.spin?.stopped ?? [];
   const lamp = judgeLamp(frame, order, local ? previousOrder : []);

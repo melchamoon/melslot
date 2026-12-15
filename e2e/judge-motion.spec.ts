@@ -284,10 +284,14 @@ test("青7の第3停止は0.5秒の導入後に中央の上乗せと新しい合
   await page.clock.runFor(1);
   await expect(stage).toHaveAttribute("data-sky-award", "reveal");
   await expect(gain).toHaveText("＋50");
-  await expect(gain.locator("img")).toHaveAttribute(
-    "src",
-    /sky-plus-50\.webp$/,
-  );
+  const glyphs = gain.locator(".award-numerals img");
+  await expect(glyphs).toHaveCount(3);
+  for (const [index, glyph] of ["plus", "5", "0"].entries()) {
+    await expect(glyphs.nth(index)).toHaveAttribute(
+      "src",
+      new RegExp(`award-numeral-${glyph}\\.webp$`),
+    );
+  }
   await stageTotal(page, 50);
   await expect(gain).toHaveCSS("animation-name", "sky-impact");
   const bounds = (await stage.boundingBox())!;

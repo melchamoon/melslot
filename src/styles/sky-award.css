@@ -84,14 +84,14 @@
     -webkit-text-stroke: 0.065em var(--sky-ink);
   }
 
-  & .judge-add > span {
+  & .judge-add > [data-face] {
     --shine: inherit;
     --coin: inherit;
     --rim: inherit;
     transform: none;
   }
 
-  & .judge-add > span::before,
+  & .judge-add > [data-face]::before,
   & .judge-add i {
     display: none;
   }
@@ -101,17 +101,25 @@
     align-items: end;
     gap: 0.8cqw;
 
-    & > span {
+    & > [data-face] {
       position: absolute;
       opacity: 0;
     }
 
-    & > img {
-      display: block;
-      width: auto;
-      height: 25cqw;
+    & > .award-numerals {
+      display: flex;
+      gap: 0.35cqw;
       max-width: 78cqw;
-      object-fit: contain;
+      filter: drop-shadow(0 0.6cqw 0.45cqw #020611)
+        drop-shadow(0 0 1.3cqw var(--coin));
+
+      & > img {
+        display: block;
+        height: 25cqw;
+        min-width: 0;
+        width: auto;
+        object-fit: contain;
+      }
     }
 
     &::after {
