@@ -72,6 +72,7 @@ for (const [flag, title, sevens] of variants) {
     await press(page);
     await expect(notice).toBeHidden();
     await expect(intro.locator("strong")).toHaveText("BONUS START");
+    await expect(intro).toHaveCSS("animation-duration", "1.8s");
     await expect(intro.locator("b")).toHaveText(title);
     await expect(intro.locator("img")).toHaveCount(sevens);
     // Only the prologue strikes in the extruded gold of the live opening.
@@ -133,7 +134,9 @@ test("視差軽減は静止表示にし、時間満了や回転中の再読込�
   const intro = page.locator(startCard);
   await expect(intro).toHaveAttribute("data-still", "");
   await expect(intro).toHaveCSS("animation-name", "none");
-  await page.clock.fastForward(1260);
+  await page.clock.fastForward(1799);
+  await expect(intro).toBeVisible();
+  await page.clock.fastForward(1);
   await expect(intro).toHaveCount(0);
   await expect(page.locator(".reel.spinning")).toHaveCount(3);
   await page.evaluate(

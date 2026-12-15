@@ -10,6 +10,7 @@ import "./styles/prologue-start.css";
 
 const screen = element(".lcd");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
+const bannerMs = 1800;
 let active: { card: HTMLElement; game: GameState["spin"] } | undefined;
 let driveIntro: GameState["spin"] = null;
 let expiry: ReturnType<typeof setTimeout> | undefined;
@@ -60,6 +61,7 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
   const card = document.createElement("div");
   card.id = "bonusStart";
   card.setAttribute("role", "status");
+  card.style.setProperty("--bonus-start-duration", bannerMs + "ms");
   card.dataset.kind = award.kind;
   card.toggleAttribute("data-still", motion.matches);
   const type = document.createElement("b");
@@ -109,7 +111,7 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
   card.append(type, word);
   screen.append(card);
   active = { card, game: s.spin };
-  expiry = setTimeout(dismiss, 1250);
+  expiry = setTimeout(dismiss, bannerMs);
 }
 
 // Rays, a flash and sparks behind BONUS START. A fixed pattern, so no draw

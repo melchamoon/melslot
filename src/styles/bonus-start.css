@@ -183,7 +183,7 @@
   main:not([data-calm]) #bonusStart:not([data-still]) {
     --fold: 205ms cubic-bezier(0.38, 0.02, 0.14, 1);
     transition: clip-path var(--fold);
-    animation: openBonus 1250ms ease-out both;
+    animation: openBonus var(--bonus-start-duration) ease-out both;
     & > svg,
     & strong {
       transition:
@@ -221,8 +221,8 @@
   from {
     opacity: 0.55;
   }
-  14%,
-  84% {
+  10%,
+  89% {
     opacity: 1;
   }
   to {
