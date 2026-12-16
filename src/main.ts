@@ -221,12 +221,17 @@ function update() {
   $("sound").setAttribute("aria-pressed", String(sound));
   const speed = debug?.speed() ?? 1;
   cabinetReadout(view, s, reveal.turning);
-  showSuspense(s, reveal.active, automatic(), reveal.freezing);
+  const questionCrop = showSuspense(
+    s,
+    reveal.active,
+    automatic(),
+    reveal.freezing,
+  );
   setScene(view, reveal.active, s, automatic());
   const recap = !$("recap").hidden;
   const active = !reveal.active && !showing() && !s.bonusResult && !recap;
   const fresh = active && !!liveVerdict && liveVerdict === s.spin?.verdict;
-  showFailure(s, fresh, reveal.freezing || recap);
+  showFailure(s, fresh, reveal.freezing || recap, questionCrop);
   showAward(s, active, fresh);
   if (fresh) liveVerdict = undefined;
   showBonusResult(s, s.resultBet && !showing());

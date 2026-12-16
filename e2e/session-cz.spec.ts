@@ -46,6 +46,100 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
+for (const [kind, game, final] of [
+  ["cz", "5", false],
+  ["cz", "8", true],
+  ["high", "8", true],
+  ["extra", "10", true],
+] as const) {
+  test(`${kind}の${game}Gの外れで集中線の拡大を滑らかに戻す`, async ({
+    page,
+  }) => {
+    const now = Date.now();
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(now + 60000);
+    await page.reload();
+    await forceDetails(page, kind, {
+      result: "miss",
+      game,
+      role: "bell",
+      freeze: "red",
+    });
+    await pullLever(page);
+    await press(page);
+    const question = page.locator("#suspense");
+    const backdrop = page.locator("#backdrop");
+    await expect(question).toBeVisible();
+    await expect(backdrop).toHaveCSS("scale", "1.08");
+    const pose = await backdrop.evaluate(
+      (el) => getComputedStyle(el).transform,
+    );
+    await page.addStyleTag({
+      content: "#failure::after { animation-play-state: paused !important }",
+    });
+    if (!final) {
+      await backdrop.evaluate((el) => {
+        el.addEventListener(
+          "transitionrun",
+          () => {
+            for (const animation of el.getAnimations()) {
+              if (
+                "transitionProperty" in animation &&
+                animation.transitionProperty === "scale"
+              )
+                animation.pause();
+            }
+          },
+          { once: true },
+        );
+      });
+    }
+    await pullLever(page);
+    await expect(page.locator('.frame[data-reveal="freeze"]')).toBeVisible();
+    await expect(backdrop).toHaveCSS("scale", "1.08");
+    await expect(page.locator(".focus-lines")).toBeVisible();
+    await page.clock.runFor(2700);
+    await expect(question).toBeHidden();
+    await expect(page.locator(".focus-lines")).toBeHidden();
+    const failure = page.locator("#failure");
+    await expect(failure).toHaveCount(final ? 1 : 0);
+    const samples = await (final ? failure : backdrop).evaluate(
+      (el, result) => {
+        const view = () => getComputedStyle(el, result ? "::after" : null);
+        const motion = el
+          .getAnimations({ subtree: result })
+          .find((a) =>
+            result
+              ? "animationName" in a && a.animationName === "pull-back"
+              : "transitionProperty" in a && a.transitionProperty === "scale",
+          )!;
+        const duration = motion.effect!.getTiming().duration;
+        motion.pause();
+        const frames = [0, 100, 200].map((ms) => {
+          motion.currentTime = ms;
+          const { scale, transform } = view();
+          return { scale: scale === "none" ? 1 : Number(scale), transform };
+        });
+        return { duration, frames };
+      },
+      final,
+    );
+    expect(samples.duration).toBe(200);
+    const [first, mid, last] = samples.frames;
+    expect(first.scale).toBe(1.08);
+    expect(mid.scale).toBeLessThan(first.scale);
+    expect(mid.scale).toBeGreaterThan(1);
+    expect(last.scale).toBe(1);
+    if (final) {
+      expect(first.transform).toBe(pose);
+      expect(last.transform).toBe("none");
+      await page.reload();
+      await expect(failure).toHaveAttribute("data-restored", "");
+      await expect(failure).not.toHaveAttribute("data-question-crop");
+    }
+  });
+}
+
 for (const [kind, color] of [
   ["cz", "blue"],
   ["high", "yellow"],

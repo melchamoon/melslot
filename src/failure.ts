@@ -2,6 +2,7 @@ import { stories } from "./st-story.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import { element } from "./dom.ts";
 import type { GameState, Verdict } from "./engine/types.ts";
+import type { QuestionCrop } from "./suspense.ts";
 import "./styles/failure.css";
 
 const screen = element(".lcd");
@@ -18,7 +19,12 @@ let visible: { verdict: Verdict; layer: HTMLElement; key: string } | undefined;
 // A refresh with a partly played game restores the same settled loss.
 // The story's last game runs behind its failure card. Its third stop
 // can add the RUSH result. A new win is shown on the next lever.
-export function showFailure(s: GameState, fresh = false, held = false) {
+export function showFailure(
+  s: GameState,
+  fresh: boolean,
+  held: boolean,
+  crop?: QuestionCrop,
+) {
   // A lever freeze keeps the result hidden until the reels are released.
   const verdict = held ? null : playingResult(s);
   const run = s.lives[0];
@@ -40,6 +46,12 @@ export function showFailure(s: GameState, fresh = false, held = false) {
   layer.toggleAttribute("data-continued", !!verdict.continued);
   layer.toggleAttribute("data-restored", sameCard || !fresh);
   useVerdictStill(layer, verdict);
+  if (fresh && !sameCard && crop) {
+    layer.dataset.questionCrop = "";
+    layer.style.setProperty("--outgoing-scale", crop.scale);
+    layer.style.setProperty("--outgoing-transform", crop.transform);
+    layer.style.setProperty("--outgoing-origin", crop.transformOrigin);
+  }
   const [label, title, line] = captions[verdict.kind];
   const story = verdict.story && stories[verdict.story];
   if (verdict.story) layer.dataset.story = verdict.story;

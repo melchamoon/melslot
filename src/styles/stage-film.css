@@ -1,5 +1,6 @@
 .lcd {
   isolation: isolate;
+  --backdrop-shade: linear-gradient(transparent 62%, #1b073352);
 }
 #backdrop {
   position: absolute;
@@ -88,5 +89,5 @@ main[data-calm] .prologue-scenes {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(transparent 62%, #1b073352);
+  background: var(--backdrop-shade);
 }
