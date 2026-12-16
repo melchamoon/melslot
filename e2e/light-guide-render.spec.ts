@@ -83,6 +83,17 @@ for (const fallback of [false, true]) {
             node.getAnimations().some((a) => a.id === "initial-shimmer"),
           ),
       ).toBe(true);
+      // From the jaw into the cheek, the prism fades beyond the white wire.
+      const [edge, near, far] = await page
+        .locator(".guide-prism")
+        .evaluate((node) => {
+          const ctx = (node as HTMLCanvasElement).getContext("2d")!;
+          const row = ctx.getImageData(372, 316, 29, 1).data;
+          return [0, 8, 28].map((x) => row[4 * x + 3]);
+        });
+      expect(edge).toBeGreaterThan(near);
+      expect(near).toBeGreaterThan(far);
+      expect(far).toBeGreaterThan(0);
       await expectEngraving(page);
     },
   );

@@ -142,8 +142,62 @@ export function firstLight(color: Brush, core: Brush | null, tone: GuideTone) {
   }
 }
 
-// Keep broad halos and engraved dots on the perimeter so they do not
-// obscure closely spaced lines in the iris, fingers and headphones.
+// Accumulate light from the actual lines before tinting the mask. A wide
+// pen feeds the faint spill, a narrow one keeps nearby strands distinct.
+function* bloom(color: Brush, tone: GuideTone) {
+  const lines = (portrait ??= new Path2D(ink));
+  color.save();
+  // Only the shadows land on the plate, avoiding hard steps at each width.
+  color.translate(-2 * guideWidth, 0);
+  color.shadowOffsetX = 2 * guideWidth;
+  color.shadowColor = "#fff";
+  color.strokeStyle = "#fff";
+  color.shadowBlur = 54;
+  stroke(color, lines, 12, 0.29);
+  yield;
+  color.shadowBlur = 19;
+  stroke(color, lines, 5, 0.52);
+  yield;
+  color.shadowBlur = 7;
+  stroke(color, lines, 3, 0.95);
+  color.restore();
+  color.save();
+  color.globalCompositeOperation = "source-in";
+  color.fillStyle = edgeColor(color, tone);
+  color.fillRect(0, 0, guideWidth, guideHeight);
+  color.restore();
+}
+
+// Anchor peaks to the traced fringe, hair ties, collar and stick grip.
+// Keep them on the white plate so the prism can change hue underneath.
+function highlights(core: Brush) {
+  core.save();
+  core.globalAlpha = 1;
+  for (const [x, y, radius] of [
+    [326, 117, 14],
+    [372, 41, 19],
+    [476, 180, 13],
+    [563, 47, 16],
+    [592, 104, 14],
+    [370, 280, 10],
+    [532, 282, 11],
+    [365, 377, 18],
+    [530, 359, 16],
+    [233, 431, 14],
+    [677, 415, 12],
+    [784, 343, 17],
+  ]) {
+    const light = core.createRadialGradient(x, y, 0, x, y, radius);
+    light.addColorStop(0, "#fff");
+    light.addColorStop(0.15, "#ffffffb0");
+    light.addColorStop(0.45, "#ffffff33");
+    light.addColorStop(1, "#ffffff00");
+    core.fillStyle = light;
+    core.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  core.restore();
+}
+
 export function* engrave(color: Brush, core: Brush | null, tone: GuideTone) {
   const figure = new Path2D(silhouette);
   color.lineCap = color.lineJoin = "round";
@@ -152,17 +206,18 @@ export function* engrave(color: Brush, core: Brush | null, tone: GuideTone) {
     core.lineCap = core.lineJoin = "round";
     core.fillStyle = core.strokeStyle = "#fff";
   }
+  yield* bloom(color, tone);
+  yield;
+  color.save();
+  color.globalCompositeOperation = "destination-over";
   yield* beams(color, core, figure);
-  stroke(color, figure, 26, 0.09);
-  stroke(color, figure, 15, 0.23);
-  yield;
-  stroke(color, figure, 10, 0.55);
-  color.strokeStyle = "#150a30";
-  stroke(color, figure, 7, 0.87);
-  yield;
+  color.restore();
   firstLight(color, core, tone);
   yield;
-  if (core) etched(core, figure, 6.5, 2.75);
+  if (core) {
+    etched(core, figure, 6.5, 2.75);
+    highlights(core);
+  }
   reflections(color, core);
 }
 
