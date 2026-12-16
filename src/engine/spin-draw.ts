@@ -1,3 +1,4 @@
+import { activeCeiling } from "./ceiling.ts";
 import { debugBuild } from "../build.ts";
 import { startBlueTurn } from "./bonus-amount.ts";
 import { drawRole } from "./draw-role.ts";
@@ -95,8 +96,14 @@ export function drawSpin(
       : drawRole(
           blueTurn || s.judge?.step === "live" ? "normal" : s.mode,
           rng(),
+          s.setting,
         );
   let event: Outcome, rush: RushDraw | null | undefined;
+  const ceilingDrive =
+    s.setting === 0 &&
+    (!force || isRole(force)) &&
+    (s.mode === "normal" || s.mode === "cz") &&
+    s.since + 1 >= activeCeiling(s);
   if (ending || deciding || upperReveal) {
     if (force === "common") role = "bell";
     else if (blueTurn && force && orderBell) role = "miss";
@@ -120,6 +127,9 @@ export function drawSpin(
     }
     role =
       force === "common" ? "bell" : force === "reverse" ? "chance" : "miss";
+  } else if (ceilingDrive) {
+    event = "legend";
+    if (s.mode === "cz") nextFreeze = "rainbow";
   } else if (role === "middleCherry" && s.mode !== "rush") {
     event = cherryAward(s, rng);
     if (s.mode === "cz" || s.mode === "extra") nextFreeze = "rainbow";
@@ -136,7 +146,12 @@ export function drawSpin(
   // 中段チェリーの直行分は cherryAward で決定済み。
   const upperPass = s.mode === "extra" && event === "pass";
   if (!force && !czPreset && upperPass && rng() < 1 / 32) event = "legend";
-  if (role !== "middleCherry" && event === "legend" && s.mode !== "extra")
+  if (
+    !ceilingDrive &&
+    role !== "middleCherry" &&
+    event === "legend" &&
+    s.mode !== "extra"
+  )
     role = "premium";
   const common =
     force === "common" ||

@@ -1,4 +1,4 @@
-import { triggerRates } from "./draw-role.ts";
+import { roleRates } from "./draw-role.ts";
 import type { GameState } from "./types.ts";
 
 // Temporary skills survive a failed phrase. The instrument and the final
@@ -37,9 +37,11 @@ export function chances(s: GameState, role: Trigger) {
   const enter = lv >= 1 ? 1 : display;
   const weights = settingSixWeights[s.upper ? "upper" : "normal"];
   const weight =
-    s.setting === 6 && (s.phase === "main" || s.phase === "st")
+    s.setting >= 6 && (s.phase === "main" || s.phase === "st")
       ? weights[s.phase]
-      : 1;
+      : s.setting === 0
+        ? 0.25
+        : 1;
   const chance = win[lv] === 1 ? 1 : Math.min(enter, win[lv] * weight);
   return { part, chance, enter };
 }
@@ -49,6 +51,7 @@ const triggers = Object.keys(conversion).filter(isTrigger);
 // V entries never count as weak or intermediate colours. During a
 // pending story, however, these same roles can turn a miss into a win.
 export function storyRates(s: GameState) {
+  const triggerRates = roleRates(s.setting);
   let hit = 0;
   let miss = 0;
   let upgrade = triggerRates.middleCherry;

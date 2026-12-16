@@ -38,7 +38,7 @@ test("設定変更・復元後に差枚グラフと設定別の実測値を確�
     path: "test-results/" + info.project.name + "/counts.png",
   });
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const n of [0, 1, 6]) {
+  for (const n of ["all", 0, 1, 6, 7]) {
     await page.click('[data-setting="' + n + '"]');
     expect(
       await page
@@ -52,4 +52,23 @@ test("設定変更・復元後に差枚グラフと設定別の実測値を確�
   await page.click("#returnStats");
   await expect(page.locator("#plotAmount")).toHaveText("+9 枚");
   expect(errors).toEqual([]);
+});
+
+test("デバッグの設定0・7を選択し、設定別実績を再読み込み後に確認", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const setting of [0, 7]) {
+    await forceNext(page, "miss", setting);
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
+  }
+  await page.reload();
+  await page.click("#data");
+  await page.click("#openAnalysis");
+  const games = page.locator(".highlights b").first();
+  await expect(games).toHaveText("2 G");
+  for (const setting of [0, 7]) {
+    await page.click('[data-setting="' + setting + '"]');
+    await expect(games).toHaveText("1 G");
+  }
 });

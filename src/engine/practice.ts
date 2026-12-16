@@ -8,6 +8,7 @@ import type {
   Hint,
   Route,
 } from "./types.ts";
+import { settingZeroNormalScale } from "./settings.ts";
 import { normalBellRate, triggerRates } from "./draw-role.ts";
 
 export const practiceFlags = {
@@ -115,11 +116,12 @@ export function practiceEntry(
     r < shortRouteRate ? "short" : r < skipRouteLimit ? "skip" : "retry";
   return { prize, card, track: "duo", left: 8, course: course(8, route) };
 }
-export function highRoll(role: Role, rng: Random) {
-  if (role === "strong") return rng() < 0.33;
+export function highRoll(role: Role, rng: Random, setting: Setting = 1) {
+  const scale = setting === 0 ? settingZeroNormalScale : 1;
+  if (role === "strong") return rng() < 0.33 * scale;
   if (role !== "cherry" && role !== "melon" && role !== "chance") return null;
   // A weak role only enters the practice. Its lamps decide the session.
-  return rng() < 0.625 ? false : null;
+  return rng() < 0.625 * scale ? false : null;
 }
 const replayBlueLimit = 0.86;
 const replayGreenLimit = 0.98;
@@ -186,8 +188,11 @@ function drawPracticePrize(
   setting: Setting,
 ): Cue["prize"] {
   if (!mark) return "";
-  const rates = setting === 6 ? hintWinRatesSix : hintWinRates;
-  const scale = setting === 6 ? winScaleSix : winScale;
+  const rates = setting >= 6 ? hintWinRatesSix : hintWinRates;
+  const scale =
+    setting >= 6
+      ? winScaleSix
+      : winScale * (setting === 0 ? settingZeroNormalScale : 1);
   if (rng() >= rates[mark] * scale) return "";
   return rng() < high ? "high" : "cz";
 }

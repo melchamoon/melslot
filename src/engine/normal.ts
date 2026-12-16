@@ -1,3 +1,4 @@
+import { standardSetting, settingZeroNormalScale } from "./settings.ts";
 import { activeCeiling, ceilings } from "./ceiling.ts";
 import type { Random, Setting, Cue, Spin, GameState } from "./types.ts";
 import { parkDraw, settlePark, type ParkPreset } from "./park.ts";
@@ -57,25 +58,30 @@ const normalRates = {
   },
 } as const;
 export function nextCeiling(setting: Setting, r: number) {
-  const [a, b, c] = normalRates[setting].shorter;
+  const [a, b, c] = normalRates[standardSetting(setting)].shorter;
   if ((r -= a) < 0) return ceilings[0];
   if ((r -= b) < 0) return ceilings[1];
   if ((r -= c) < 0) return ceilings[2];
   return r < 0.074 ? ceilings[3] : ceilings[4];
 }
 export function commonBell(s: GameState, rng: Random) {
-  return rng() < 1 / (normalRates[s.setting].commonBell * 0.061);
+  return (
+    rng() < 1 / (normalRates[standardSetting(s.setting)].commonBell * 0.061)
+  );
 }
 export function direct(s: GameState, rng: Random) {
   return (
-    s.since + 1 >= activeCeiling(s) || rng() < 1 / normalRates[s.setting].direct
+    s.since + 1 >= activeCeiling(s) ||
+    rng() <
+      (s.setting === 0 ? 0.25 : 1) /
+        normalRates[standardSetting(s.setting)].direct
   );
 }
 function stageChange(s: GameState, spin: Spin, rng: Random, reserved: boolean) {
   spin.boostView = nextBoostPhase(s);
   if (s.boost || s.cue || reserved) return;
   const g = s.since + 1;
-  const row = normalRates[s.setting];
+  const row = normalRates[standardSetting(s.setting)];
   const checkpoint =
     g === 151 ? row.boost151 : { 51: 0.5, 301: 1, 501: 0.5, 701: 0.25 }[g];
   const rare =
@@ -88,7 +94,11 @@ function stageChange(s: GameState, spin: Spin, rng: Random, reserved: boolean) {
           : 0;
   if (!checkpoint && !rare) return;
   if (spin.boostView !== "second") spin.boostView = "first";
-  if ((checkpoint && rng() < checkpoint) || (rare && rng() < rare)) {
+  const scale = s.setting === 0 ? settingZeroNormalScale : 1;
+  if (
+    (checkpoint && rng() < checkpoint * scale) ||
+    (rare && rng() < rare * scale)
+  ) {
     spin.boost = boostDuration(rng());
   }
 }
@@ -100,7 +110,7 @@ export function normalDraw(
 ) {
   const { role } = spin;
   const g = s.since + 1;
-  const high = normalRates[s.setting].high;
+  const high = normalRates[standardSetting(s.setting)].high;
   const nearCeiling = !s.cue && activeCeiling(s) - g === 22;
   if (!s.cue && !nearCeiling && parkDraw(s, spin, rng, { high }, preset))
     return;
@@ -111,7 +121,8 @@ export function normalDraw(
   const full = stamps === stampCapacity;
   stageChange(s, spin, rng, atBeat || nearCeiling || full);
   // 前兆中はマスの色で抽選する。突入時に当選を決めるのは強セッション目だけ。
-  const rare = !s.cue && (s.boost || spin.boost) ? highRoll(role, rng) : null;
+  const rare =
+    !s.cue && (s.boost || spin.boost) ? highRoll(role, rng, s.setting) : null;
   const win = rare === true;
   let result: Cue["prize"] = win ? (rng() < high ? "high" : "cz") : "";
   if (full) {

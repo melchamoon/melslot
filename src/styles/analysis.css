@@ -29,7 +29,7 @@ dialog #content #openAnalysis {
 }
 .meter-tabs {
   display: grid;
-  grid-template-columns: 1.39fr repeat(6, 1fr);
+  grid-template-columns: 1.39fr repeat(8, 1fr);
   gap: 2px;
   padding: 3px;
   border-radius: 12px;

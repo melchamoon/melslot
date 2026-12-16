@@ -142,12 +142,18 @@ export function gainFor(role: Role, speed: GameState["accel"], rng: Random) {
 const redGifts = [2, 6];
 function drawGift(s: GameState, n: number, rng: Random): Gift {
   if (n === 10) return { tone: "max", reward: "max" };
-  if (s.upper && rng() < (s.setting === 6 ? 0.213 : 0.08))
+  if (
+    s.upper &&
+    rng() < (s.setting >= 6 ? 0.213 : s.setting === 0 ? 0.02 : 0.08)
+  )
     return { tone: "special", reward: rng() < 0.897 ? "max" : null };
   const red = redGifts.includes(n);
   return {
     tone: red ? "red" : "white",
-    reward: red || rng() < 0.3 ? drawSkill(s, rng, giftPartWeights) : null,
+    reward:
+      red || rng() < (s.setting === 0 ? 0.075 : 0.3)
+        ? drawSkill(s, rng, giftPartWeights)
+        : null,
   };
 }
 export function pointDraw(s: GameState, role: Role, rng: Random): Points {
@@ -158,7 +164,10 @@ export function pointDraw(s: GameState, role: Role, rng: Random): Points {
   const to = Math.min(giftLimit, giftCount(s.points + gain));
   const gifts = [];
   for (let n = from + 1; n <= to; n++) gifts.push(drawGift(s, n, rng));
-  const accelerate = role === "chance" && s.accel < 2 && rng() < 0.125;
+  const accelerate =
+    role === "chance" &&
+    s.accel < 2 &&
+    rng() < (s.setting === 0 ? 0.03125 : 0.125);
   return { gain, gifts, accelerate };
 }
 export function awardPoints(s: GameState, points: Points) {

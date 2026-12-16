@@ -9,7 +9,8 @@ export async function openDebug(page: Page, tab?: "draw" | "run" | "films") {
 
 export async function selectFlag(page: Page, flag: string, setting?: number) {
   await openDebug(page, "draw");
-  if (setting) await page.selectOption("#setting", String(setting));
+  if (setting !== undefined)
+    await page.selectOption("#setting", String(setting));
   const kind = categoryOf(flag);
   if (!kind) throw Error("Missing debug group for " + flag);
   await page.click('[data-force-group="' + kind + '"]');

@@ -42,7 +42,7 @@ npm run simulate
 表の条件ではシード131071を指定しています。全設定の再計測には時間がかかります。
 
 ```sh
-for setting in 1 2 3 4 5 6
+for setting in 0 1 2 3 4 5 6 7
 do
   npm run simulate -- 1000000000 "$setting" 131071
 done

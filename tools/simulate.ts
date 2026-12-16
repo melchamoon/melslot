@@ -1,20 +1,19 @@
+import { activeCeiling } from "../src/engine/ceiling.ts";
+import { isSetting, settings } from "../src/engine/settings.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { alignsReels } from "../src/engine/verdict.ts";
 import { initial, start, stop, borrow } from "../src/engine/game.ts";
 import assert from "node:assert/strict";
 const games = Number(process.argv[2] || 1_000_000);
-const sample = process.argv[3] ? [Number(process.argv[3])] : [1, 2, 3, 4, 5, 6];
+const sample = process.argv[3] ? [Number(process.argv[3])] : settings;
 const salt = Number(process.argv[4] || 1234567);
 assert(Number.isSafeInteger(games) && games > 0, "ゲーム数は正の整数です");
 assert(
   Number.isSafeInteger(salt) && salt >= 1 && salt <= 0x7fffffff,
   "シードは1〜2147483647です",
 );
-function validSetting(n: number): n is 1 | 2 | 3 | 4 | 5 | 6 {
-  return Number.isInteger(n) && n >= 1 && n <= 6;
-}
 for (const setting of sample) {
-  assert(validSetting(setting), "設定は1〜6です");
+  assert(isSetting(setting), "設定は0〜7です");
   const s = initial();
   s.setting = setting;
   let seed = salt ^ (setting << 28) || 1;
@@ -71,10 +70,7 @@ for (const setting of sample) {
     if (mode === "legend") length++;
     if ((mode === "normal" || mode === "cz") && s.spin.common) slope++;
     if (s.boost > 0) boosted++;
-    if (
-      (mode === "normal" || mode === "cz") &&
-      s.since + 1 >= (s.ceiling ?? 850)
-    )
+    if ((mode === "normal" || mode === "cz") && s.since + 1 >= activeCeiling(s))
       ceilings++;
     else if (mode === "normal" && s.spin.event === "at") direct++;
     const returning = s.returning;

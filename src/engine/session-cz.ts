@@ -115,7 +115,9 @@ function losingColor(s: GameState, r: number): FreezeColor {
 function plainFreeze(s: GameState, role: Role, rng: Random) {
   const table = s.mode === "extra" ? "extra" : s.high ? "high" : "cz";
   const rate = freezeRates[table][role === "miss" ? "miss" : "small"];
-  return rng() < rate ? pickColor(plainColors[table], rng()) : undefined;
+  return rng() < rate * (s.setting === 0 ? 0.5 : 1)
+    ? pickColor(plainColors[table], rng())
+    : undefined;
 }
 
 // The role drawn on this lever decides the freeze of the next lever.
@@ -148,13 +150,13 @@ export function freezeDraw(
       ? true
       : result === "miss"
         ? false
-        : !!color && rng() < freezeWins[color]);
+        : !!color && rng() < freezeWins[color] * (s.setting === 0 ? 0.5 : 1));
   if (
     !won &&
     (!result || result === "auto") &&
     s.mode === "extra" &&
     s.left === 1 &&
-    rng() < reviveRate
+    rng() < reviveRate * (s.setting === 0 ? 0.5 : 1)
   )
     return { event: "pass", color: "rainbow", revive: true };
   // A forced success without a freeze still needs a cue on the next lever.

@@ -83,15 +83,17 @@ await test("無効な設定キーと矛盾した集計だけを捨て、遊技�
     1: ok,
     3: { ...ok, spent: -1 },
     4: { ...ok, common: 123 },
+    0: ok,
     7: ok,
+    8: ok,
     bad: ok,
   };
   const m = sanitizeMeters(raw);
-  assert.deepEqual(m, { 1: ok });
+  assert.deepEqual(m, { 0: ok, 1: ok, 7: ok });
   start(s, "bell", () => 0.31);
   for (const patch of [
-    { setting: 0 },
-    { setting: 7 },
+    { setting: -1 },
+    { setting: 8 },
     { forced: 1 },
     { betCost: 2 },
   ])

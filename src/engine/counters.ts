@@ -1,3 +1,4 @@
+import { settings } from "./settings.ts";
 import { wager } from "./medals.ts";
 import { alignsReels } from "./verdict.ts";
 import type { Meter, Meters, Spin, GameState } from "./types.ts";
@@ -126,7 +127,7 @@ function isCounter(v: unknown): v is number {
 }
 export function sanitizeMeters(source: Meters | undefined) {
   const clean: Meters = {};
-  for (let n = 1; n <= 6; n++) {
+  for (const n of settings) {
     const saved = source?.[n];
     if (!saved || typeof saved !== "object") continue;
     const item = Object.assign({ middleCherry: 0, judging: 0 }, saved);

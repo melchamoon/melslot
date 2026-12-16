@@ -1,3 +1,4 @@
+import { standardSetting, settingZeroNormalScale } from "./settings.ts";
 import { normalCeiling } from "./ceiling.ts";
 import { boostDuration, maxStageGames, stageLengths } from "./boost.ts";
 import { sessionOrigin } from "./session-origin.ts";
@@ -67,7 +68,10 @@ const gateRates: Record<Gate, readonly number[]> = {
   601: [0.66, 0.66, 0.66, 0.66, 0.66, 0.66],
 };
 function parkRate(g: Gate, setting: GameState["setting"]) {
-  return gateRates[g][setting - 1];
+  return (
+    gateRates[g][standardSetting(setting) - 1] *
+    (setting === 0 ? settingZeroNormalScale : 1)
+  );
 }
 
 function entryCue(
@@ -149,7 +153,7 @@ export function parkDraw(
   let cue = previous
     ? previous.cue
     : entryCue(s, gate, rng, parkRate(gate, s.setting), preset?.destination);
-  const rare = highRoll(spin.role, rng);
+  const rare = highRoll(spin.role, rng, s.setting);
   if (rare !== null) {
     const prize = rare ? (rng() < rates.high ? "high" : "cz") : "";
     cue = promote(cue, prize, rng);

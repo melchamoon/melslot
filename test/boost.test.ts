@@ -51,7 +51,7 @@ await test("51・151・301・501・701Gは当該レバーから2Gの会話。旧
     for (const [i, g] of [51, 151, 301, 501, 701].entries()) {
       const rate = rates[i];
       for (const r of [rate - 0.00001, ...(rate === 1 ? [] : [rate])]) {
-        let s = { ...initial(), setting, since: g - 1 };
+        let s: GameState = { ...initial(), setting, since: g - 1 };
         assert.equal(game(s, "miss", r), "first");
         assert.equal(s.since, g);
         assert.equal(s.boost > 0, r < rate);

@@ -1,3 +1,4 @@
+import { settings } from "./engine/settings.ts";
 import { debugBuild } from "./build.ts";
 import { $ } from "./dom.ts";
 import type { Action, Dialog } from "./dom.ts";
@@ -15,7 +16,7 @@ const percent = (n: number, base: number) =>
 const unit = (n: number, base: number) =>
   base ? (n / base).toFixed(2) + " 枚" : "—";
 const serial = (n: number) => (n > 0 ? "+" : "") + number(n) + " 枚";
-const settingOptions = [0, 1, 2, 3, 4, 5, 6];
+const settingOptions = ["all", ...settings] as const;
 function table(head: string[], entries: (string | number | undefined)[][]) {
   return (
     '<table class="counts"><thead><tr>' +
@@ -163,9 +164,9 @@ export function resultsPanel(s: GameState, dialog: Dialog, back: Action) {
             '<button data-setting="' +
             n +
             '" aria-label="' +
-            (n ? "設定" + n + "で絞り込む" : "全設定の合計") +
+            (n === "all" ? "全設定の合計" : "設定" + n + "で絞り込む") +
             '">' +
-            (n || "合計") +
+            (n === "all" ? "合計" : n) +
             "</button>",
         )
         .join("") +
@@ -173,17 +174,14 @@ export function resultsPanel(s: GameState, dialog: Dialog, back: Action) {
       '<div id="analysis"></div><button id="returnStats">遊技データへ</button>',
   );
   const options = document.querySelectorAll<HTMLElement>("[data-setting]");
-  function display(n: number) {
+  function display(n: string) {
     for (const opt of options)
-      opt.setAttribute(
-        "aria-pressed",
-        String(Number(opt.dataset.setting) === n),
-      );
-    const values = n ? s.meters[n] || emptyMeter() : totalMeter(s.meters);
+      opt.setAttribute("aria-pressed", String(opt.dataset.setting === n));
+    const values =
+      n === "all" ? totalMeter(s.meters) : s.meters[Number(n)] || emptyMeter();
     $("analysis").innerHTML = report(values, s);
   }
-  for (const opt of options)
-    opt.onclick = () => display(Number(opt.dataset.setting));
+  for (const opt of options) opt.onclick = () => display(opt.dataset.setting!);
   $("returnStats").onclick = back;
-  display(0);
+  display("all");
 }
