@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { travelMs } from "../src/blue-collect.ts";
 import { expectedGain, observeTakes, playLog, readyTakes } from "./takes.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
+import { productionSetting } from "../src/engine/rules.ts";
 import { playGame } from "../test/support.ts";
 import { liveJudgeAward } from "./award-state.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
@@ -18,8 +19,13 @@ const win = "hotCut";
 
 // Build both checkpoints with played games. A reload must resume the most
 // recent real input, never reapply the original checkpoint or its sound.
-async function prepare(page: Page, at: "ready" | "300", roll: number) {
-  const s = liveJudgeAward(0.98);
+async function prepare(
+  page: Page,
+  at: "ready" | "300",
+  roll: number,
+  production = false,
+) {
+  const s = liveJudgeAward(0.98, production ? productionSetting : undefined);
   playGame(s, "miss", 0.98);
   expect(s.judge?.step).toBe("ready");
   if (at === "300") {
@@ -28,6 +34,8 @@ async function prepare(page: Page, at: "ready" | "300", roll: number) {
     expect(s.amount).toMatchObject({ kind: "blue", value: 300, games: 6 });
     expect(s.bonusProgress?.games).toBe(6);
   }
+  // The portable production build starts from a production checkpoint.
+  if (production) s.forced = 0;
   await observeTakes(page);
   await page.addInitScript(observeChimes);
   await seedSave(page, { s, sound: true }, roll);
@@ -152,7 +160,7 @@ test("単体HTMLは青7の曲、第三停止の加算音、確定音を分ける
 }) => {
   await context.setOffline(true);
   await listen(page);
-  await prepare(page, "ready", 0.01);
+  await prepare(page, "ready", 0.01, true);
   await page.goto(pathToFileURL("standalone/melslot.html").href);
   await ready(page);
   const panel = page.locator("#lowerPanel");
