@@ -106,7 +106,7 @@ test("第3停止で初めて金色の加算分を表示。押し順・ギフト�
   await press(page, order.slice(2));
   await expect(gain).toHaveText("+5");
   await expect(gain).toHaveCSS("pointer-events", "none");
-  await expect(gain).toHaveCSS("animation-name", "point-rise");
+  await expect(gain).toHaveCSS("animation-name", "point-flight");
   await expect(gain).toHaveCSS("color", "rgb(255, 228, 138)");
   await expect(total).toHaveText("100/1000 pt");
   expect(await total.boundingBox()).toEqual(anchor);

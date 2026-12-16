@@ -4,7 +4,6 @@
    bell leave the whole span of the retreating stop light free for 230ms. */
 #pointGain {
   --rise: -3.5cqw;
-  --pop: 1.06;
   --gain-bottom: 11.4cqw;
   --gain-right: 4.5cqw;
   --scale: 6.85cqw;
@@ -47,11 +46,9 @@
 }
 #pointGain[data-flight][data-pulse="medium"] {
   --scale: 8.05cqw;
-  --pop: 1.09;
 }
 #pointGain[data-flight]:is([data-pulse="large"], [data-pulse="full"]) {
   --scale: 9.4cqw;
-  --pop: 1.12;
   --halo: #ff870b;
 }
 #pointGain[data-flight][data-pulse="full"] {
@@ -81,7 +78,7 @@ main:not([data-calm]) #pointGain {
   animation: point-rest 980ms ease-out both;
 }
 main:not([data-calm]) #pointGain[data-flight] {
-  animation-name: point-rise;
+  animation-name: point-flight;
 }
 main:not([data-calm]) #pointGain[data-flight]::before {
   animation: point-comet 430ms ease-out both;
@@ -98,24 +95,10 @@ main:not([data-calm]) #pointGain[data-flight]::before {
       0 0;
   }
 }
-@keyframes point-rise {
+@keyframes point-flight {
   from {
-    transform: translate(-1.6cqw, -0.5cqw) scale(0.64) rotate(-5deg);
-  }
-  14% {
-    transform: translateY(-1cqw) scale(var(--pop));
-  }
-  36% {
-    transform: translateY(-1.9cqw);
-  }
-  50% {
-    transform: translateY(-2.5cqw);
-    animation-timing-function: cubic-bezier(0.33, 0, 0.4, 1);
-  }
-  69% {
     opacity: 1;
-    transform: translate(calc(var(--travel) * 0.7), calc(var(--flight) * 0.35))
-      scale(0.5);
+    transform: translate(0, 0) scale(1);
     animation-timing-function: cubic-bezier(0.56, 0.04, 0.87, 0.28);
   }
   79% {

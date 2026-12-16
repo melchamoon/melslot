@@ -115,21 +115,34 @@ for (const [points, flag, rate, total, level, marks] of [
         "data-pulse",
         level,
       );
-      const landing = await page.locator("#pointGain").evaluate((el) => {
-        const flight = el
-          .getAnimations()
-          .find(
-            (animation) =>
-              animation instanceof CSSAnimation &&
-              animation.animationName === "point-rise",
-          )!;
-        flight.pause();
-        flight.currentTime = Number(flight.effect!.getTiming().duration) * 0.79;
-        const { right, bottom } = el.getBoundingClientRect();
-        return { right, bottom };
-      });
+      const [origin, midway, landing] = await page
+        .locator("#pointGain")
+        .evaluate((el) => {
+          const flight = el
+            .getAnimations()
+            .find(
+              (animation) =>
+                animation instanceof CSSAnimation &&
+                animation.animationName === "point-flight",
+            )!;
+          flight.pause();
+          const duration = Number(flight.effect!.getTiming().duration);
+          return [0, 0.395, 0.79].map((fraction) => {
+            flight.currentTime = duration * fraction;
+            const { right, bottom } = el.getBoundingClientRect();
+            return { right, bottom };
+          });
+        });
       expect(landing.right).toBeCloseTo(anchor!.x + anchor!.width / 2, 0);
       expect(landing.bottom).toBeCloseTo(anchor!.y + anchor!.height / 2, 0);
+      const progress =
+        (midway.bottom - origin.bottom) / (landing.bottom - origin.bottom);
+      expect(progress).toBeGreaterThan(0);
+      expect(progress).toBeLessThan(1);
+      expect(midway.right).toBeCloseTo(
+        origin.right + (landing.right - origin.right) * progress,
+        0,
+      );
       expect(
         await meter.evaluate(
           (el) => getComputedStyle(el, "::after").animationName,
