@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { forceNext, forceDetails } from "./debug.ts";
+import { forceNext, forceDetails, openDebug, toggleAuto } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 import { bonusUnlock, flowerUnlock } from "./reveal-times.ts";
 import { acceptAward, pauseAwardClock } from "./award-controls.ts";
@@ -312,8 +312,27 @@ for (const [kind, label, image] of [
       expect(landed.opacity).toBe(1);
       expect(landed.scale).toBe(1);
       expect(landed.dust[12].opacity).toBe(0);
-      await page.clock.runFor(630);
+      await page.clock.runFor(624);
       const visible = await frame();
+      const expectConstantSpeed = (
+        next: typeof visible,
+        before: typeof visible,
+        duration: number,
+      ) => {
+        for (const [i, dot] of next.dust.entries()) {
+          const [x, y = 0] = dot.translate.split(" ").map(parseFloat);
+          const [prevX, prevY = 0] = before.dust[i].translate
+            .split(" ")
+            .map(parseFloat);
+          expect(Math.hypot(x, y)).toBeCloseTo(1.5, 4);
+          // Measure the chord of a circle with radius 1.5cqw at 1 rad/s.
+          expect(Math.hypot(x - prevX, y - prevY)).toBeCloseTo(
+            3 * Math.sin(duration / 2000),
+            4,
+          );
+        }
+      };
+      expectConstantSpeed(visible, landed, 624);
       const expectDrifting = (next: typeof visible, before: typeof visible) => {
         expect(next.opacity).toBe(1);
         expect(next.scale).toBe(1);
@@ -333,16 +352,18 @@ for (const [kind, label, image] of [
       await page.clock.runFor(48);
       const nextFrame = await frame();
       expectDrifting(nextFrame, visible);
-      for (const [i, dot] of nextFrame.dust.entries()) {
-        const [x, y] = dot.translate.split(" ").map(parseFloat);
-        const [prevX, prevY] = visible.dust[i].translate
-          .split(" ")
-          .map(parseFloat);
-        expect(Math.abs(x - prevX)).toBeLessThan(0.1);
-        expect(Math.abs((y || 0) - (prevY || 0))).toBeLessThan(0.1);
+      expectConstantSpeed(nextFrame, visible, 48);
+      // Sample a full revolution and the frame-to-frame speed at each point.
+      let previous = nextFrame;
+      for (let i = 0; i < 8; i++) {
+        await page.clock.runFor(800);
+        const next = await frame();
+        expectDrifting(next, previous);
+        expectConstantSpeed(next, previous, 800);
+        await page.clock.runFor(16);
+        previous = await frame();
+        expectConstantSpeed(previous, next, 16);
       }
-      await page.clock.runFor(1700);
-      expectDrifting(await frame(), nextFrame);
       await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
       const read = () =>
         page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
@@ -351,8 +372,9 @@ for (const [kind, label, image] of [
       await expect(card).toBeVisible();
       await expect(card).toHaveAttribute("data-restored", "");
       const restored = await frame();
-      await page.clock.runFor(100);
-      expectDrifting(await frame(), restored);
+      await page.clock.runFor(96);
+      const resumed = await frame();
+      expectDrifting(resumed, restored);
       await expect(
         page.locator("#awardArt video,.light-guide,.frame[data-reveal]"),
       ).toHaveCount(0);
@@ -363,6 +385,17 @@ for (const [kind, label, image] of [
         totalIn: selected.totalIn,
         spin: selected.spin,
       });
+      await openDebug(page, "run");
+      await page.selectOption("#autoSpeed", "1");
+      await toggleAuto(page);
+      await expect(page.locator("main")).toHaveAttribute("data-calm", "");
+      await page.clock.runFor(96);
+      const auto = await frame();
+      expectConstantSpeed(auto, resumed, 96);
+      await toggleAuto(page);
+      await expect(page.locator("main")).not.toHaveAttribute("data-calm", "");
+      await page.clock.runFor(96);
+      expectConstantSpeed(await frame(), auto, 96);
       for (const key of "21") await page.keyboard.press(key);
       await expect(page.locator(".spinning")).toHaveCount(0);
       await page.keyboard.press("b");

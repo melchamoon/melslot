@@ -38,49 +38,47 @@ export function playSessionEntry(
     return dot;
   });
   award.insertBefore(dust, band);
+  const main = award.closest("main")!;
+  let revealed = false;
   let titleSettled = false;
   const paint = (t: number) => {
+    revealed ||= t >= 1000 || main.hasAttribute("data-calm");
+    const revealTime = revealed ? 1000 : t;
     if (!titleSettled) {
-      const x = progress(t, 35, 305);
+      const x = progress(revealTime, 35, 305);
       band.style.opacity = String(x);
       band.style.scale = String(1 + 0.25 * (1 - x) ** 3);
       award.style.setProperty(
         "--entry-brightness",
-        String(1 + 0.43 * Math.sin(Math.PI * progress(t, 0, 280))),
+        String(1 + 0.43 * Math.sin(Math.PI * progress(revealTime, 0, 280))),
       );
       award.style.setProperty(
         "--entry-shade",
-        String(handoff ? 1 : progress(t, 0, 180)),
+        String(handoff ? 1 : progress(revealTime, 0, 180)),
       );
       titleSettled = x === 1;
     }
     for (const [i, dot] of particles.entries()) {
       const start = 90 + 23 * i;
-      const u = progress(t, start, 1000 - start);
-      const phase = Math.max(0, t - start) / (900 + 120 * (i % 4));
+      const phase = (t - start) / 1000 + 2 * i;
       dot.style.opacity = String(
-        progress(t, start, 240) * (0.68 + 0.25 * Math.sin(2 * phase + 2 * i)),
+        progress(revealTime, start, 240) * (0.68 + 0.25 * Math.sin(2 * phase)),
       );
-      const dx = 1.5 * Math.sin(0.8 * phase + 2 * i);
-      const dy = (1 - u) ** 2 * (3 + (i % 4)) + 1.5 * Math.sin(phase + i);
+      // Circular paths at 1 rad/s keep every particle moving at 1.5cqw/s.
+      const dx = 1.5 * Math.cos(phase);
+      const dy = 1.5 * Math.sin(phase) * (i % 2 === 0 ? 1 : -1);
       dot.style.translate = dx + "cqw " + dy + "cqw";
     }
   };
   let frame = 0;
-  const main = award.closest("main")!;
-  let previous = performance.now();
-  let elapsed = fresh && !main.hasAttribute("data-calm") ? 0 : 1000;
+  const onset = performance.now();
+  const initial = fresh && !main.hasAttribute("data-calm") ? 0 : 1000;
   const tick = (now: number) => {
     if (!current()) return;
-    const t = main.hasAttribute("data-calm")
-      ? Math.max(1000, elapsed)
-      : elapsed + Math.max(0, now - previous);
-    if (t !== elapsed) paint(t);
-    elapsed = t;
-    previous = now;
+    paint(initial + Math.max(0, now - onset));
     frame = requestAnimationFrame(tick);
   };
-  paint(elapsed);
+  paint(initial);
   frame = requestAnimationFrame(tick);
 
   return () => {
