@@ -1,16 +1,56 @@
 import { driveSize, type DriveFrame } from "./drive-frame.ts";
 import wings from "./drive-wings.svg?raw";
+import { asset } from "./files.ts";
+
+const prism = new Map<string, Promise<HTMLImageElement | undefined>>();
+
+export function prepareDriveNumerals() {
+  if (prism.size) return;
+  for (const glyph of "＋0123456789") {
+    const image = new Image();
+    const name = glyph === "＋" ? "plus" : glyph;
+    image.alt = "";
+    image.fetchPriority = "low";
+    image.src = asset(`assets/drive-prism-${name}.webp`);
+    prism.set(
+      glyph,
+      image.decode().then(
+        () => image,
+        () => undefined,
+      ),
+    );
+  }
+}
+
+function numeral(glyph: string) {
+  const part = document.createElement("span");
+  part.textContent = part.dataset.face = glyph;
+  return part;
+}
 
 function digits(value: string) {
   const amount = document.createElement("strong");
   amount.className = "drive-figure";
   for (const glyph of value) {
-    const part = document.createElement("span");
-    part.textContent = part.dataset.face = glyph;
+    const part = numeral(glyph);
     part.style.setProperty("--place", String(amount.childElementCount));
     amount.append(part);
   }
   return amount;
+}
+
+async function illustrateResult(layer: HTMLElement) {
+  prepareDriveNumerals();
+  const parts = Array.from(
+    layer.querySelectorAll<HTMLElement>("[data-face]"),
+  ).filter((part) => part.dataset.face !== ",");
+  const images = await Promise.all(
+    parts.map((part) => Promise.resolve(prism.get(part.dataset.face!))),
+  );
+  // Keep the complete text result when a needed image fails to decode.
+  if (images.some((image) => !image)) return;
+  parts.forEach((part, i) => part.append(images[i]!.cloneNode()));
+  layer.setAttribute("data-prism", "");
 }
 
 export function driveScore(frame: DriveFrame, moving: boolean) {
@@ -49,7 +89,7 @@ export function driveScore(frame: DriveFrame, moving: boolean) {
   } else {
     const closing = document.createElement("small");
     closing.className = "drive-closing";
-    closing.textContent = "＋" + frame.gain + "枚";
+    closing.append(...Array.from("＋" + frame.gain, numeral), "枚");
     layer.append(closing);
   }
   const unit = document.createElement("span");
@@ -57,6 +97,10 @@ export function driveScore(frame: DriveFrame, moving: boolean) {
   unit.textContent = "枚";
   line.append(digits(text), unit);
   layer.append(line);
+  if (last) {
+    line.style.setProperty("--prism-size", driveSize(text, 58, 20));
+    void illustrateResult(layer);
+  }
   if (moving) {
     const glints = document.createElement("div");
     glints.className = "drive-glints";

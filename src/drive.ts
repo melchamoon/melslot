@@ -8,7 +8,7 @@ import {
   type DriveFrame,
 } from "./drive-frame.ts";
 import { showDriveStage, settleDriveStage } from "./drive-stage.ts";
-import { driveScore } from "./drive-score.ts";
+import { driveScore, prepareDriveNumerals } from "./drive-score.ts";
 
 const drive = element("#drive");
 const lights = element("#segments");
@@ -63,6 +63,7 @@ export function showDrive(s: GameState) {
   // The first real lever then moves the camera, unlike a resumed spin.
   const waiting = s.bonusNotice?.kind === "legend";
   if (!frame && !previous && !waiting) return;
+  if (waiting || frame?.phase === "drive") prepareDriveNumerals();
   const step = driveStep(s);
   const action = driveAction(previous, step);
   const restored = !previous || previous.ledger !== step.ledger;

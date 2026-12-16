@@ -201,14 +201,20 @@ test("7灯目の加算と合計を分け、次レバーでDUAL BONUSへ。目標
   await stopAll(page);
   const score = page.locator("#driveScore");
   await expect(page.locator("#segments .clear")).toHaveCount(7);
+  await expect(score.locator("img")).toHaveCount(0);
   await page.keyboard.press("b");
   await expect(score.locator(".drive-closing")).toHaveText("＋1000枚");
   await expect(score.locator(".drive-tag")).toHaveText("合計");
   await expect(score.locator(".drive-figure")).toHaveText("1,300");
+  await expect(score.locator(".drive-closing img").first()).toHaveAttribute(
+    "src",
+    /drive-prism-plus\.webp$/,
+  );
   await expect(page.locator("#pay")).toHaveText("0");
   await fits(page);
   await page.reload();
   await expect(score.locator(".drive-figure")).toHaveText("1,300");
+  await expect(score.locator(".drive-figure img")).toHaveCount(4);
   await expect(score).not.toHaveAttribute("data-arrival", "");
   await expect(page.locator("#driveStage")).not.toHaveAttribute(
     "data-motion",
@@ -241,7 +247,15 @@ test("5桁の合計と残り枚数も、7灯と右端の間に収まる", async 
   await load(page, s);
   await stopAll(page);
   await page.keyboard.press("b");
-  await expect(page.locator(".drive-figure")).toHaveText("10,300");
+  const figure = page.locator(".drive-figure");
+  await expect(figure).toHaveText("10,300");
+  const glyphs = figure.locator("img");
+  await expect(glyphs).toHaveCount(5);
+  expect(
+    await glyphs.evaluateAll((images: HTMLImageElement[]) =>
+      images.map((image) => image.src.split("/").at(-1)),
+    ),
+  ).toEqual(Array.from("10300", (digit) => `drive-prism-${digit}.webp`));
   await fits(page);
   await forceNext(page, "strong");
   await page.keyboard.press("Space");
@@ -249,6 +263,24 @@ test("5桁の合計と残り枚数も、7灯と右端の間に収まる", async 
   await expect(page.locator("#driveTotal")).toHaveText(/^10,[46]00 枚$/);
   await expect(page.locator("#count")).toHaveText(/残り\s*10[35]99\s*枚/);
   await fits(page);
+});
+
+test("リザルトの虹色素材が欠けても合計と最後の加算を文字で表示する", async ({
+  page,
+}) => {
+  await page.route("**/assets/drive-prism-3.webp", (route) => route.abort());
+  await page.goto("/");
+  await load(page, draw(0.999, "miss", 6));
+  await stopAll(page);
+  await page.keyboard.press("b");
+  const score = page.locator("#driveScore");
+  await expect(score.locator(".drive-figure")).toHaveText("1,300");
+  await expect(score.locator(".drive-closing")).toHaveText("＋1000枚");
+  await expect(score.locator("img")).toHaveCount(0);
+  await expect(score.locator(".drive-figure span").first()).not.toHaveCSS(
+    "font-size",
+    "0px",
+  );
 });
 
 test("動きを減らす設定、絵の取得失敗でも同じ加算額を読み取れる", async ({

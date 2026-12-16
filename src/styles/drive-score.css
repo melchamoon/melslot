@@ -223,3 +223,35 @@
   font-size: max(12px, 4.95cqw);
   transform: translateX(-50%);
 }
+#driveScore[data-prism] {
+  & .drive-figure {
+    transform: rotate(-3deg);
+    font-size: var(--prism-size);
+    letter-spacing: 0;
+    gap: 0.018em;
+  }
+  & .drive-figure span:has(img) {
+    filter: drop-shadow(0 0.4cqw 0.34cqw #150b22);
+    font-size: 0;
+  }
+  & .drive-figure span:has(img)::after {
+    display: none;
+  }
+  & .drive-figure img {
+    display: block;
+    height: var(--prism-size);
+    width: auto;
+  }
+  & .drive-figure [data-face=","] {
+    align-self: flex-end;
+    font-size: 0.58em;
+  }
+  & .drive-closing span {
+    font-size: 0;
+  }
+  & .drive-closing img {
+    height: max(12px, 4.95cqw);
+    width: auto;
+    vertical-align: -0.15rem;
+  }
+}
