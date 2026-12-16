@@ -87,7 +87,9 @@ for (const fallback of [false, true]) {
       const [edge, near, far] = await page
         .locator(".guide-prism")
         .evaluate((node) => {
-          const ctx = (node as HTMLCanvasElement).getContext("2d")!;
+          if (!(node instanceof HTMLCanvasElement))
+            throw Error("導光板の色面がありません");
+          const ctx = node.getContext("2d")!;
           const row = ctx.getImageData(372, 316, 29, 1).data;
           return [0, 8, 28].map((x) => row[4 * x + 3]);
         });
