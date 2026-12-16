@@ -473,15 +473,11 @@ function halt(i: number) {
     s.mode === "legend" && !spin.stopped.length
       ? driveCut(spin.value ?? 0)
       : undefined;
-  const sessionStop =
-    s.judge?.step === "live" ||
-    s.amount ||
-    (s.mode === "legend" &&
-      spin.value !== undefined &&
-      spin.stopped.length < 2);
+  const sessionStop = s.judge?.step === "live" || s.amount;
   if (!stop(s, i, elapsed)) return;
   stopCabinetSamples("stop");
-  playSample(cut?.sound ?? (sessionStop ? "session" : "reelStop"));
+  playSample(sessionStop ? "session" : "reelStop");
+  if (cut) playSample(cut.sound);
   playBlueGain(s, priorBlue);
   let change: ReturnType<typeof captureSceneChange>;
   if (!s.spin) {

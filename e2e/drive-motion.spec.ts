@@ -120,11 +120,8 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
     await page.keyboard.press(key);
     await expect(score).toHaveCount(0);
     await expect(stage.locator("canvas[data-scene=drive]")).toBeVisible();
-    await expect(stage).toHaveAttribute("data-sky-flash", String(index + 1));
-    await expect(stage.locator(".drive-flash")).toHaveCSS(
-      "animation-name",
-      index === 0 ? "judge-flash-a" : "judge-flash-b",
-    );
+    await expect(stage).not.toHaveAttribute("data-sky-flash");
+    await expect(stage.locator(".drive-flash")).toHaveCount(0);
     await expect(stage).not.toHaveAttribute("data-zoom");
     await expect(
       stage.locator(".st-last-cut[data-cut=rainbow][data-face=duo]"),
@@ -345,10 +342,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
     await page.keyboard.press(key);
     await expect(dialogue).toBeEmpty();
     await expect(stage).not.toHaveAttribute("data-sky-flash");
-    await expect(stage.locator(".drive-flash")).toHaveCSS(
-      "animation-name",
-      "none",
-    );
+    await expect(stage.locator(".drive-flash")).toHaveCount(0);
     await expect(stage).toHaveAttribute("data-zoom", String(index + 1));
     await expect(stage.locator("canvas:visible")).toHaveCount(0);
     await expect(score).toHaveCount(0);

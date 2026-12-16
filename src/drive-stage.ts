@@ -20,9 +20,7 @@ title.textContent = "DUAL DRIVE";
 const label = document.createElement("strong");
 label.textContent = "TOTAL";
 title.append(label);
-const light = document.createElement("div");
-light.className = "drive-flash";
-stage.append(canvas, title, light, outgoing);
+stage.append(canvas, title, outgoing);
 
 let scene: Lighting | undefined;
 let frame = 0;
@@ -65,8 +63,7 @@ export function setDriveMotion(moving: boolean) {
   if (moving) frame = requestAnimationFrame(draw);
 }
 
-export function clearDriveFlash() {
-  delete stage.dataset.skyFlash;
+export function clearDriveCut() {
   stage.querySelector(".st-last-cut")?.remove();
 }
 
@@ -74,7 +71,7 @@ export function showDriveStage(
   phase: DriveFrame["phase"] | undefined,
   gain: number,
   stops: number,
-  flash: 1 | 2 | undefined,
+  firstStop: boolean,
   moving: boolean,
   last: boolean,
 ) {
@@ -103,7 +100,7 @@ export function showDriveStage(
     delete stage.dataset.merge;
   }
   if (!phase || (phase === "payout" && !gain)) {
-    clearDriveFlash();
+    clearDriveCut();
     stage.remove();
     return;
   }
@@ -113,28 +110,20 @@ export function showDriveStage(
   if (zoom) stage.dataset.zoom = gain >= 300 && stops >= 2 ? "2" : "1";
   else delete stage.dataset.zoom;
   if (phase === "drive" && !stops) primePortraits();
-  if (flash) {
-    clearDriveFlash();
-    stage.dataset.skyFlash = String(flash);
-    const plan = flash === 1 && driveCut(gain);
-    if (plan) {
-      const face =
-        plan.color === "rainbow"
-          ? "duo"
-          : crypto.getRandomValues(new Uint8Array(1))[0] < 128
-            ? "drum"
-            : "string";
-      const cut = portraitCut(stage, plan.color, face);
-      cut.onanimationend = (event) => {
-        if (event.target === cut) cut.remove();
-      };
-      stage.append(cut);
-    }
-  } else if (
-    !moving ||
-    phase === "finish" ||
-    stops !== Number(stage.dataset.skyFlash)
-  )
-    clearDriveFlash();
+  if (!moving || phase !== "drive" || stops !== 1) clearDriveCut();
+  const plan = firstStop && driveCut(gain);
+  if (plan) {
+    const face =
+      plan.color === "rainbow"
+        ? "duo"
+        : crypto.getRandomValues(new Uint8Array(1))[0] < 128
+          ? "drum"
+          : "string";
+    const cut = portraitCut(stage, plan.color, face);
+    cut.onanimationend = (event) => {
+      if (event.target === cut) cut.remove();
+    };
+    stage.append(cut);
+  }
   if (!stage.isConnected) deck.append(stage);
 }

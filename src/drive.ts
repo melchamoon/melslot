@@ -3,7 +3,7 @@ import { blueCounter, skyIntroMs, travelMs } from "./blue-collect.ts";
 import type { GameState } from "./engine/types.ts";
 import { driveFrame, type DriveFrame } from "./drive-frame.ts";
 import {
-  clearDriveFlash,
+  clearDriveCut,
   setDriveMotion,
   showDriveStage,
 } from "./drive-stage.ts";
@@ -56,7 +56,7 @@ function settleMotion() {
   const moving = motionAllowed();
   setDriveMotion(moving);
   if (moving) return;
-  clearDriveFlash();
+  clearDriveCut();
   if (!score) return;
   if (score.dataset.skyAward === "flight") counter.settle();
   else score.removeAttribute("data-motion");
@@ -100,24 +100,20 @@ export function showDrive(s: GameState) {
     priorPhase === phase &&
     previous?.ledger === ledger;
   const moving = motionAllowed();
-  if (previous?.spin !== spin) clearDriveFlash();
+  if (previous?.spin !== spin) clearDriveCut();
   const shownGain = spin ? (stops ? spin.value : 0) : gain;
-  const flash =
+  const firstStop =
     moving &&
     phase === "drive" &&
     samePlay &&
-    shownGain &&
-    previous &&
-    previous.spin === spin &&
-    stops === previous.stops + 1 &&
-    (stops === 1 || stops === 2)
-      ? stops
-      : undefined;
+    stops === 1 &&
+    previous?.stops === 0 &&
+    previous.spin === spin;
   showDriveStage(
     phase,
     shownGain ?? 0,
     spin ? stops : 3,
-    flash,
+    firstStop,
     moving,
     gains === 7,
   );

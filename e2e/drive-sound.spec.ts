@@ -43,6 +43,11 @@ const button = (page: Page, reel: number) =>
 const read = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 
+const strikes = async (page: Page) =>
+  (await playLog(page))
+    .map(({ key }) => key)
+    .filter((key) => key === "session" || key === "reelStop");
+
 const small = "overlayResultSmallB";
 const medium = "overlayResultMediumB";
 const large = "overlayResultLargeB";
@@ -99,7 +104,7 @@ async function finish(page: Page) {
 
 test.use({ viewport: { width: 1280, height: 820 } });
 
-test("暗転後のロゴと同時にサイレン、第1・第2停止でセッション音、第3停止で通常停止音と50枚の上乗せ音", async ({
+test("暗転後のロゴと同時にサイレン、全停止で通常停止音、第3停止で50枚の上乗せ音", async ({
   page,
 }) => {
   const state = announced();
@@ -144,19 +149,15 @@ test("暗転後のロゴと同時にサイレン、第1・第2停止でセッシ
   await stopReel(page, 0);
   await page.keyboard.press("1");
   await expect(page.locator(".spinning")).toHaveCount(2);
-  const strikes = async () =>
-    (await playLog(page))
-      .map(({ key }) => key)
-      .filter((key) => key === "session" || key === "reelStop");
-  expect(await strikes()).toEqual(["session"]);
+  expect(await strikes(page)).toEqual(["reelStop"]);
   await stopReel(page, 2);
-  expect(await strikes()).toEqual(["session", "session"]);
+  expect(await strikes(page)).toEqual(["reelStop", "reelStop"]);
   await sound(page, "driveBlackout", "sirenHigh");
   await expect(page.locator("#driveTotal")).toHaveText("TOTAL 0");
   await stopReel(page, 1);
   await expect(page.locator("#driveScore")).toHaveText("＋50");
   await sound(page, "driveBlackout", "sirenHigh", small);
-  expect(await strikes()).toEqual(["session", "session", "reelStop"]);
+  expect(await strikes(page)).toEqual(["reelStop", "reelStop", "reelStop"]);
   await page.click("#menu");
   await page.click("#ok");
   await sound(page, "driveBlackout", "sirenHigh", small);
@@ -208,6 +209,7 @@ test("300枚の虹カットイン音は最初に止めたリールで一度だ�
   await sound(page);
   await stopReel(page, 2);
   await sound(page, "overlayResultRainbowA");
+  expect(await strikes(page)).toEqual(["reelStop"]);
   await stopReel(page, 0);
   await sound(page, "overlayResultRainbowA");
   await stopReel(page, 1);
@@ -226,6 +228,7 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
   await lever(page);
   await stopReel(page, 0);
   await sound(page, "hotCut");
+  expect(await strikes(page)).toEqual(["reelStop"]);
   await page.reload();
   await readyTakes(page);
   await expect(page.locator(".spinning")).toHaveCount(2);
@@ -260,8 +263,8 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
   }
   const log = await playLog(page);
   expect(log.filter((play) => play.key === "bell")).toHaveLength(1);
-  expect(log.filter((play) => play.key === "session")).toHaveLength(2);
-  expect(log.filter((play) => play.key === "reelStop")).toHaveLength(13);
+  expect(log.filter((play) => play.key === "session")).toHaveLength(1);
+  expect(log.filter((play) => play.key === "reelStop")).toHaveLength(14);
 });
 
 for (const clip of ["legend", "finale"] as const) {
