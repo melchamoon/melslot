@@ -24,6 +24,7 @@ import { clearLightGuide } from "./light-guide.ts";
 import type { Snapshot, Verdict } from "./engine/types.ts";
 import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
 import { stageFilm } from "./stage-film.ts";
+import { restartPrologue } from "./prologue-scenes.ts";
 import { clearChallengeIntro, showChallengeIntro } from "./challenge-intro.ts";
 import { filmOf } from "./film-titles.ts";
 import { showDemo } from "./opening.ts";
@@ -324,6 +325,7 @@ function play() {
   // The lever has already drawn (and paid for) exactly one game.
   // Playback and reload both lead to the same saved reel positions.
   const verdict = s.spin?.verdict;
+  if (notice?.kind === "opening" && !verdict) restartPrologue();
   liveVerdict = verdict;
   const effects = !reduce.matches && (debug?.speed() ?? 1) === 1;
   // A session freeze reveals the previous game's draw on this lever.

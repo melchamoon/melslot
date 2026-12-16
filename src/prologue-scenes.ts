@@ -86,6 +86,14 @@ function karaoke() {
   }
 
   return {
+    restart() {
+      clearTimeout(timer);
+      timer = undefined;
+      remaining = duration;
+      index = -1;
+      root.replaceChildren();
+      start();
+    },
     update(pause: boolean, still: boolean) {
       const state = still ? "still" : pause ? "paused" : "running";
       if (root.dataset.state === state) return;
@@ -107,6 +115,10 @@ function karaoke() {
       root.remove();
     },
   };
+}
+
+export function restartPrologue() {
+  sequence?.restart();
 }
 
 export function showPrologue(active: boolean, paused: boolean, still: boolean) {

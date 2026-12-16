@@ -1,9 +1,10 @@
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Instrument } from "../src/engine/types.ts";
+import { acceptAward, pauseAwardClock } from "./award-controls.ts";
 import { enterBonus } from "./bonus-entry.ts";
-import { forceNext } from "./debug.ts";
-import { expect, test } from "./fixtures.ts";
+import { forceDetails, forceNext } from "./debug.ts";
+import { expect, pullLever, test } from "./fixtures.ts";
 
 async function entry(page: Page, track: Instrument) {
   const s = initial();
@@ -323,4 +324,61 @@ test("プロローグのカラオケがゆっくり動き、12秒ごとにフェ
   await expect(art).toHaveAttribute("data-cut", "sing");
   await expect(art).toHaveCSS("transform", "none");
   await expect(art).toHaveCSS("opacity", "1");
+});
+
+test("連続で当選したプロローグもBONUS STARTから1枚目を12秒表示する", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await pauseAwardClock(page);
+  await page.goto("/");
+
+  const lower = page.locator("#lowerPanel");
+  const art = page.locator("#backdrop .prologue-scene").last();
+  const stopAll = async () => {
+    for (const key of "123") await page.keyboard.press(key);
+  };
+  const startPrologue = async () => {
+    await forceDetails(page, "at", { phase: "opening", left: "100" });
+    await pullLever(page);
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    await stopAll();
+    if ((await lower.getAttribute("data-action")) === "bet")
+      await lower.click();
+    await acceptAward(page, "paused");
+    await stopAll();
+    await forceNext(page, "miss");
+    await pullLever(page);
+    await expect(page.locator("#bonusStart")).toHaveAttribute(
+      "data-kind",
+      "opening",
+    );
+  };
+
+  await startPrologue();
+  await expect(art).toHaveAttribute("data-cut", "sing");
+  await page.evaluate(async () => {
+    await Promise.all(
+      ["tambourine", "ice-cream"].map((cut) => {
+        const image = new Image();
+        image.src = "./assets/prologue-" + cut + ".jpg";
+        return image.decode();
+      }),
+    );
+  });
+  await page.clock.runFor(18_000);
+  await expect(art).toHaveAttribute("data-cut", "tambourine");
+  await stopAll();
+
+  await startPrologue();
+  await expect(art).toHaveAttribute("data-cut", "sing");
+  await page.clock.runFor(11_999);
+  await expect(art).toHaveAttribute("data-cut", "sing");
+  await page.clock.runFor(1);
+  await expect(art).toHaveAttribute("data-cut", "tambourine");
+  await page.clock.runFor(12_000);
+  await expect(art).toHaveAttribute("data-cut", "ice-cream");
 });
