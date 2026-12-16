@@ -2,7 +2,7 @@ import { parkGates } from "../engine/park.ts";
 import { judgeDetails } from "./judge.ts";
 import { holdDetails } from "./hold.ts";
 import { Form } from "./draw-fields.ts";
-import { parts } from "../engine/rush.ts";
+import { parts, rushGames } from "../engine/rush.ts";
 import type { Flag, Hint } from "../engine/types.ts";
 import { sessionGames, type CZPreset } from "../engine/session-cz.ts";
 import type { PracticeDetails } from "./practice.ts";
@@ -30,8 +30,8 @@ const songs = [
   ["duo", challenges.duo[0]],
 ] as const;
 const phases = [
-  ["main", "前半ST 50G"],
-  ["st", "アンコールST 10G"],
+  ["main", `前半ST ${rushGames.main}G`],
+  ["st", `アンコールST ${rushGames.st}G`],
 ] as const;
 function practice(flag: Flag, f: Form): PracticeDetails {
   if (flag === "boost") {
@@ -214,17 +214,10 @@ function rush(flag: Flag, f: Form) {
       : flag === "top";
   const phase = f.pick("phase", "開始区間", [
     ...(flag !== "hold" ? [["opening", bonusNames.opening] as const] : []),
-    ...(!upper ? [["intro", "初回ST 20G"] as const] : []),
+    ...(!upper ? [["intro", `初回ST ${rushGames.intro}G`] as const] : []),
     ...phases,
   ]);
-  const max =
-    phase === "opening"
-      ? 100
-      : phase === "intro"
-        ? 20
-        : phase === "st"
-          ? 10
-          : 50;
+  const max = phase === "opening" ? 100 : rushGames[phase];
   const left = f.number(
     "left",
     phase === "opening" ? "残り枚数" : "残りG",
@@ -305,8 +298,8 @@ function build(flag: Flag, f: Form) {
         "left",
         "残りG",
         1,
-        flag === "legend" ? 7 : 50,
-        flag === "legend" ? 7 : 50,
+        flag === "legend" ? 7 : rushGames.main,
+        flag === "legend" ? 7 : rushGames.main,
       ),
     } as const;
   return undefined;

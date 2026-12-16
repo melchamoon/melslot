@@ -1,4 +1,5 @@
 import { asset } from "./files.ts";
+import { rushGames } from "./engine/rush.ts";
 
 function scene(title: string, image: string, hint = "") {
   return (
@@ -39,14 +40,14 @@ export function playGuide() {
     scene("プロローグBONUS", "prologue-sing", "100枚") +
     arrow("消化後") +
     '<section class="flow-rush"><h4>ライブRUSH</h4>' +
-    scene("ライブRUSH 20G", "rush-band") +
+    scene(`ライブRUSH ${rushGames.intro}G`, "rush-band") +
     arrow("ボーナス当選") +
     '<div class="flow-pair">' +
-    scene("ギターRUSH 50G", "rush-guitar") +
-    scene("ドラムRUSH 50G", "rush-drum") +
+    scene(`ギターRUSH ${rushGames.main}G`, "rush-guitar") +
+    scene(`ドラムRUSH ${rushGames.main}G`, "rush-drum") +
     "</div>" +
     arrow("終了後") +
-    scene("アンコールRUSH 10G", "st-duet") +
+    scene(`アンコールRUSH ${rushGames.st}G`, "st-duet") +
     '<p class="flow-repeat">↻ ボーナス後もライブRUSH継続</p></section>' +
     arrow("1,000pt到達がチャンス") +
     scene("上位セッション", "wagakki") +

@@ -4,6 +4,7 @@ import { beginRewards } from "./gifts.ts";
 import { bonusNames } from "./bonus-names.ts";
 import { sevenPositions, symbolAt } from "./reels.ts";
 import { validRight, blueRate, doubleRate } from "./judge-right.ts";
+import { rushGames } from "./rush.ts";
 import type {
   GameState,
   JudgeRight,
@@ -19,7 +20,12 @@ export function beginJudge(s: GameState, right: JudgeRight, setting: Setting) {
   s.hits++;
   s.chain++;
   s.bonusType = "";
-  s.resume = s.phase === "intro" ? 50 : s.phase === "st" ? 10 : s.left - 1;
+  s.resume =
+    s.phase === "intro"
+      ? rushGames.main
+      : s.phase === "st"
+        ? rushGames.st
+        : s.left - 1;
 }
 
 function result(

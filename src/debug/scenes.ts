@@ -1,6 +1,7 @@
 import { initial } from "../engine/game.ts";
 import { challenges } from "../engine/practice.ts";
 import { flags } from "../engine/rules.ts";
+import { rushGames } from "../engine/rush.ts";
 import type { Flag, GameState, HoldStory, Party } from "../engine/types.ts";
 import { stories } from "../st-story.ts";
 import type { Draft } from "./draw-fields.ts";
@@ -55,11 +56,8 @@ function freeze(flag: Party): Highlight {
   };
 }
 
-function section(
-  phase: "intro" | "main" | "st",
-  name: string,
-  left: string,
-): Group {
+function section(phase: keyof typeof rushGames, name: string): Group {
+  const left = String(rushGames[phase]);
   const lengths = { count: "2", answer: "3", unison: "5" };
   const story = (id: HoldStory): Highlight => {
     const { rank, title } = stories[id];
@@ -144,9 +142,9 @@ export function highlights(): Group[] {
       name: "セッション",
       scenes: [freeze("cz"), freeze("high"), freeze("extra")],
     },
-    section("intro", "初回ST", "20"),
-    section("main", "前半ST", "50"),
-    section("st", "アンコールST", "10"),
+    section("intro", "初回ST"),
+    section("main", "前半ST"),
+    section("st", "アンコールST"),
     {
       name: "LIVE JUDGE・特化",
       scenes: [

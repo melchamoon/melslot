@@ -1,5 +1,5 @@
 import { roles } from "./rules.ts";
-import { baseSkills } from "./rush.ts";
+import { baseSkills, rushGames } from "./rush.ts";
 import { resetGifts } from "./gifts.ts";
 import type { Role, Random, Spin, GameState } from "./types.ts";
 // Seven games with higher floors and caps for stronger roles.
@@ -52,7 +52,7 @@ export function startLegend(s: GameState) {
   if (!s.upper) s.top++;
   s.upper = true;
   s.phase = "main";
-  s.resume = 50;
+  s.resume = rushGames.main;
   s.mode = "legend";
   s.bonusType = "legend";
   s.skills = baseSkills();

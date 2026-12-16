@@ -12,7 +12,7 @@ import {
   qualifyingNet,
   readyForFinale,
 } from "./results.ts";
-import { baseSkills, settleHold } from "./rush.ts";
+import { baseSkills, rushGames, settleHold } from "./rush.ts";
 import { applySkill, openGifts, awardPoints, resetGifts } from "./gifts.ts";
 import { roles } from "./rules.ts";
 import { sessionGames } from "./session-cz.ts";
@@ -41,7 +41,7 @@ function upperAward(s: GameState, drive = false, revive = false) {
   s.top++;
   s.mode = "rush";
   s.phase = "main";
-  s.left = 50;
+  s.left = rushGames.main;
   announce(s, "live", revive ? "復活！　上位ライブへ" : "上位ライブRUSH！");
 }
 function beginCZ(s: GameState, type: Party, drive = false) {
@@ -95,7 +95,7 @@ export function openPrologue(s: GameState, upper: boolean) {
   s.mode = "bonus";
   s.bonusType = "opening";
   s.phase = upper ? "main" : "intro";
-  s.resume = upper ? 50 : 20;
+  s.resume = rushGames[s.phase];
   s.left = 100;
 }
 function finishAT(s: GameState) {
@@ -121,13 +121,13 @@ function advanceRush(s: GameState, drive?: boolean) {
     if (!s.upper) return beginCZ(s, "extra", drive);
     s.points -= 1000;
     s.phase = "main";
-    s.left = 50;
+    s.left = rushGames.main;
     announce(s, "encore", "上位RUSH 復活！");
   }
   if (s.left > 0) return;
   if (s.phase === "main") {
     s.phase = "st";
-    s.left = 10;
+    s.left = rushGames.st;
     s.message = "アンコール！";
   } else finishAT(s);
 }
@@ -151,7 +151,7 @@ function playFinale(
   s.phase = "main";
   s.left = 1;
   s.points = 0;
-  s.resume = 50;
+  s.resume = rushGames.main;
   s.finaleDrive = !!special;
   s.finales++;
   announce(s, "finale", "グランドフィナーレ");
@@ -252,7 +252,7 @@ export function advanceGame(s: GameState, spin: Spin, nominal: number) {
       if (s.mode !== "rush") beginAT(s, track);
       s.mode = "rush";
       s.phase = "main";
-      s.left = 50;
+      s.left = rushGames.main;
       s.cue = s.park = s.legend = s.stamps = null;
       s.boost = 0;
       s.boostView = "";
@@ -299,7 +299,7 @@ export function advanceGame(s: GameState, spin: Spin, nominal: number) {
     }
     s.mode = "rush";
     s.legend = null;
-    s.left = 50;
+    s.left = rushGames.main;
     return announce(s, "encore", "上位ライブRUSH！");
   }
   if (event === "hold") {
@@ -307,7 +307,7 @@ export function advanceGame(s: GameState, spin: Spin, nominal: number) {
       beginAT(s, track);
       s.lastClip = "";
       s.mode = "rush";
-      s.left = 20;
+      s.left = rushGames.intro;
       s.cue = null;
       s.stamps = null;
     }

@@ -16,6 +16,7 @@ import type {
   GameState,
 } from "./types.ts";
 
+export const rushGames = { intro: 20, main: 50, st: 10 } as const;
 export const parts = ["リプレイ", "チェリー", "スイカ", "弱セッション目"];
 export function baseSkills() {
   return [0, 0, 0, 0];
