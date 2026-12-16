@@ -2,7 +2,11 @@ import { driveResult } from "./engine/results.ts";
 import { interruptedPark } from "./engine/park.ts";
 import { inPractice, practiceDisplay, validCue } from "./engine/practice.ts";
 import type { GameState, SceneHold } from "./engine/types.ts";
-import { beforeReadout, validReadout, hideResult } from "./scene-readout.ts";
+import {
+  beforeReadout,
+  displayedReadout,
+  validReadout,
+} from "./scene-readout.ts";
 import { place } from "./story.ts";
 import { isHoldStory, storyLevel } from "./engine/hold-story.ts";
 import { stages } from "./engine/story-lights.ts";
@@ -75,17 +79,48 @@ export function holdScene(s: GameState, before: SceneHold) {
   if (change) s.scene = before;
 }
 
-// This is derived on every projection, not stored in a save. No prize,
-// route or challenge track is exposed on the outgoing screen.
-export type SceneView = GameState & { practiceNext?: true };
+type SceneStage = Pick<
+  GameState,
+  | "spin"
+  | "hold"
+  | "mode"
+  | "phase"
+  | "since"
+  | "upper"
+  | "bonusType"
+  | "cue"
+  | "left"
+  | "legend"
+  | "message"
+> & { practiceNext?: true };
+export type SceneView = GameState & SceneStage;
+
 export function displayedScene(s: GameState): SceneView {
   const old = s.scene;
   if (!old) {
     if (!driveResult(s)) return s;
     return { ...s, mode: "legend", left: 0, message: "" };
   }
-  const view: SceneView = {
+  return {
     ...s,
+    ...heldStage(s, old),
+    ...(old.readout ? displayedReadout(s, old.readout) : {}),
+  };
+}
+
+function heldStage(s: GameState, old: SceneHold): SceneStage {
+  // Derive the practice invitation from the settled game. The outgoing
+  // stage still owns its location, music and counters until the lever.
+  const practiceNext =
+    !s.spin &&
+    !s.verdict &&
+    old.mode === "normal" &&
+    !old.cue &&
+    s.mode === "normal" &&
+    s.cue?.course?.target === 8 &&
+    s.cue.left === 8 &&
+    !s.cue.course.marks.length;
+  return {
     spin: null,
     hold: null,
     mode: old.mode,
@@ -100,20 +135,8 @@ export function displayedScene(s: GameState): SceneView {
       old.mode === "legend" && !old.readout && (!driveResult(s) || s.resultBet)
         ? s.message
         : "",
+    ...(practiceNext ? { practiceNext: true } : {}),
   };
-  if (
-    !s.spin &&
-    !s.verdict &&
-    old.mode === "normal" &&
-    !old.cue &&
-    s.mode === "normal" &&
-    s.cue?.course?.target === 8 &&
-    s.cue.left === 8 &&
-    !s.cue.course.marks.length
-  )
-    view.practiceNext = true;
-  if (old.readout) hideResult(view, old.readout);
-  return view;
 }
 
 // Older files have no hold. An invalid display hint must never invalidate

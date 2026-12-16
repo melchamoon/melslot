@@ -88,17 +88,27 @@ export function validReadout(
 // The panel reads the same public progress as the LCD.
 // Game count and medals have settled, but a new event or meter
 // must not reveal the result before the next lever announces it.
-export function hideResult(s: GameState, r: Readout) {
-  Object.assign(s, counters(r));
-  s.high = r.high;
-  s.track = r.track;
-  s.skills = r.skills;
-  s.stamps = r.stamps;
-  s.doubleNext = r.doubleNext;
-  s.meters = { ...s.meters, [r.setting]: r.meter };
-  s.history = s.history.filter((item) => item.g < s.games);
-  s.lives = s.lives.filter((item) => item.end < s.games);
-  s.live = r.live;
-  s.lastClip = "";
-  s.finales = r.finales;
+export function displayedReadout(
+  {
+    games,
+    meters,
+    history,
+    lives,
+  }: Pick<GameState, "games" | "meters" | "history" | "lives">,
+  r: Readout,
+) {
+  return {
+    ...counters(r),
+    high: r.high,
+    track: r.track,
+    skills: r.skills,
+    stamps: r.stamps,
+    doubleNext: r.doubleNext,
+    meters: { ...meters, [r.setting]: r.meter },
+    history: history.filter((item) => item.g < games),
+    lives: lives.filter((item) => item.end < games),
+    live: r.live,
+    lastClip: "" as const,
+    finales: r.finales,
+  };
 }

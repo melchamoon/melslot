@@ -56,7 +56,9 @@ export function loopGain(mode: Music, playing: boolean) {
     : level;
 }
 
-function livePart(s: GameState): Part | undefined {
+function livePart(
+  s: Pick<GameState, "mode" | "legend" | "phase">,
+): Part | undefined {
   if (s.mode !== "rush" || s.legend) return undefined;
   return s.phase === "st" ? "encore" : "live";
 }
@@ -64,7 +66,23 @@ function livePart(s: GameState): Part | undefined {
 // A held scene belongs to the previous spin, even after the real state has
 // advanced. Never let the song, tempo or a preload announce the next prize.
 export function musicPlan(state: GameState) {
-  const s = displayedScene(state);
+  return sceneMusic(displayedScene(state));
+}
+
+type MusicScene = Pick<
+  GameState,
+  | "mode"
+  | "bonusType"
+  | "park"
+  | "spin"
+  | "scene"
+  | "cue"
+  | "upper"
+  | "phase"
+  | "legend"
+>;
+
+export function sceneMusic(s: MusicScene) {
   const track = originalScore(s);
   let mode: Music = track;
   if (s.mode === "bonus") mode = bonusMode(s.bonusType);
@@ -81,7 +99,7 @@ export function musicPlan(state: GameState) {
   return { track, mode, bpm };
 }
 
-function originalScore(s: GameState): Track {
+function originalScore(s: MusicScene): Track {
   if (s.mode === "finale") return "finale";
   if (s.legend || s.mode === "legend") return "legend";
   const cue = practiceDisplay(s);

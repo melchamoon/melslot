@@ -8,7 +8,7 @@ import { pointMeter } from "./point-gain.ts";
 import { gameZone } from "./engine/zone.ts";
 import { playSample, stopSample } from "./audio.ts";
 import { showing } from "./movie.ts";
-import { musicPlan } from "./zone-music.ts";
+import { sceneMusic } from "./zone-music.ts";
 import { showRecap } from "./tour-view.ts";
 import { level, parts } from "./engine/rush.ts";
 import { playLine } from "./play-lines.ts";
@@ -135,7 +135,7 @@ export function setScene(
     "session-high",
     session && s.mode === "cz" && s.high,
   );
-  const { track, bpm } = musicPlan(s);
+  const { track, bpm } = sceneMusic(s);
   cabinet.dataset.mode = s.mode;
   cabinet.dataset.zone = zone;
   cabinet.dataset.music = track;

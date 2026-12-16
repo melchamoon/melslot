@@ -25,6 +25,7 @@ import {
   prepareFanfare,
   bonusSong,
   musicPlan,
+  sceneMusic,
 } from "./zone-music.ts";
 import type { GameState } from "./engine/types.ts";
 import { stOpening } from "./st-music.ts";
@@ -192,7 +193,8 @@ export function syncSound(on: boolean, s: GameState) {
   // Keep the opening tail through BET if it still belongs to this set.
   const waiting = opening.waiting(s, on && !!levels.fx && !document.hidden);
   if ((s.scene ?? s).mode !== "rush") stopSample("stEntry", 0.09);
-  const { mode, track } = musicPlan(s);
+  const view = displayedScene(s);
+  const { mode, track } = sceneMusic(view);
   if (!ctx || ctx.state === "closed") return;
   if (!on || document.hidden) {
     target = null;
@@ -203,7 +205,7 @@ export function syncSound(on: boolean, s: GameState) {
   if (ctx.state !== "running") ctx.resume().catch(() => {});
   master.gain.value = 0.76;
   fx.gain.value = levels.fx / 100;
-  syncGameMusic(s, waiting, mode, track);
+  syncGameMusic(s, waiting || view.practiceNext === true, mode, track);
 }
 
 function gameMusicAction(s: GameState, waiting: boolean) {
@@ -214,13 +216,7 @@ function gameMusicAction(s: GameState, waiting: boolean) {
   // The practice invitation holds the stage in silence until the lever.
   // LIVE JUDGE plays without music from its lever until the seven lever.
   const step = s.judge?.step;
-  if (
-    waiting ||
-    displayedScene(s).practiceNext ||
-    step === "live" ||
-    step === "ready"
-  )
-    return "pause";
+  if (waiting || step === "live" || step === "ready") return "pause";
   return "play";
 }
 

@@ -45,7 +45,9 @@ export function inPractice(cue: Cue) {
 }
 // Only the 8G pass changes rooms on the checkpoint lever. A song is
 // selected in the same draw as before but remains hidden until its first G.
-export function practiceChange(s: GameState): Cue | null {
+export function practiceChange(
+  s: Pick<GameState, "mode" | "cue" | "spin">,
+): Cue | null {
   const { cue, spin } = s;
   if (
     s.mode !== "normal" ||
@@ -63,7 +65,7 @@ export function practiceChange(s: GameState): Cue | null {
     ? next
     : null;
 }
-export function practiceDisplay(s: GameState) {
+export function practiceDisplay(s: Pick<GameState, "mode" | "cue" | "spin">) {
   return s.mode === "normal" ? (practiceChange(s) ?? s.cue) : null;
 }
 // The settled screen is a projection of the last practice spin. Preserve

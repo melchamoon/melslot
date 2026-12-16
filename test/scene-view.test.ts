@@ -9,6 +9,7 @@ import {
   displayedScene,
 } from "../src/scene-view.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
+import { musicPlan, sceneMusic } from "../src/zone-music.ts";
 
 function finish(s: GameState, flag: Flag) {
   assert(start(s, flag, () => 0.94));
@@ -31,6 +32,7 @@ function reload(s: GameState) {
 await test("第3停止の集計と表示を分ける。再描画と再読込で履歴やメーターを二重に引かない", () => {
   for (const flag of ["cz", "at", "legend"] as const) {
     const s = initial();
+    const beforeMusic = musicPlan(s);
     finish(s, flag);
     assert(s.verdict?.won);
     assert(s.history.length > 0);
@@ -39,6 +41,8 @@ await test("第3停止の集計と表示を分ける。再描画と再読込で�
     for (const state of [s, reload(s)]) {
       const view = displayedScene(state);
       assert.equal(view.mode, "normal");
+      assert.deepEqual(sceneMusic(view), beforeMusic);
+      assert.deepEqual(musicPlan(state), beforeMusic);
       assert.equal(view.at + view.cz + view.hits + view.top + view.legends, 0);
       assert.equal(view.live, null);
       assert.equal(view.meters[1]?.games, 0);

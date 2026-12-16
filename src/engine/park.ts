@@ -27,7 +27,9 @@ export interface Park {
 
 // Only the current line is public. Never infer the destination or remaining
 // length from a displayed counter. Keep the last line through BET and reload.
-export function parkDisplay(s: GameState) {
+export function parkDisplay(
+  s: Pick<GameState, "mode" | "spin" | "scene" | "park">,
+) {
   if (s.mode !== "normal") return null;
   // A direct award interrupts the visit. Keep the park behind the
   // suspense overlay without replaying the previous character's line.
@@ -44,7 +46,7 @@ export function parkDisplay(s: GameState) {
   };
 }
 
-export function interruptedPark(s: GameState) {
+export function interruptedPark(s: Pick<GameState, "mode" | "park" | "spin">) {
   const p = s.park;
   const event = s.spin?.event;
   if (!event || ["boost", "stamp", "prelude", "hold"].includes(event))
