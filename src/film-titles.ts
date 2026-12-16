@@ -1,8 +1,8 @@
 import { shortTitle, subtitle } from "./brand.ts";
 import type { Clip } from "./engine/types.ts";
 
-// The 7 alignments show their still art and reels, never a film of their own.
-type Filmless = "bonus" | "double" | "blue" | "premium";
+// The 7 alignments and DUAL DRIVE have no film of their own.
+type Filmless = "bonus" | "double" | "blue" | "premium" | "legend";
 export type Film =
   | Exclude<Clip, Filmless>
   | "opening"

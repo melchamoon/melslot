@@ -1,4 +1,4 @@
-"""Generate the offline viewer and, optionally, the 16-file release archive."""
+"""Generate the offline viewer and, optionally, the 14-file release archive."""
 
 import argparse
 import json

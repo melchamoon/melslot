@@ -1,4 +1,4 @@
-"""Optional Blender → PNG → H.264 pipeline for the five silent stage scenes."""
+"""Optional Blender → PNG → H.264 pipeline for the three silent stage scenes."""
 
 from pathlib import Path
 import subprocess
@@ -10,20 +10,14 @@ from bake import JOBS, run_blender
 
 
 def export(name):
-    module, angle, scene, num, _cover = JOBS[name]
-    if angle is not None:
-        pattern = f"sessions/{angle}_###"
-        clip = "stage-" + name
-    else:
-        pattern = f"{module}/####"
-        clip = "legend" if module == "concert" else None
+    _, angle, scene, num, _cover = JOBS[name]
+    pattern = f"sessions/{angle}_###"
+    clip = "stage-" + name
     file = ROOT.parent / "scenes" / (scene + ".blend")
     target = ROOT / "frames" / pattern
     target.parent.mkdir(parents=True, exist_ok=True)
     run_blender(file, "-o", target, "-F", "PNG", "-a")
-    path = str(target).replace("####", "%04d").replace("###", "%03d") + ".png"
-    if not clip:
-        return
+    path = str(target).replace("###", "%03d") + ".png"
     (ROOT / "rendered").mkdir(exist_ok=True)
     subprocess.run(
         [
@@ -67,6 +61,6 @@ def export(name):
 
 if __name__ == "__main__":
     if not sys.argv[1:] or any(name not in JOBS for name in sys.argv[1:]):
-        raise SystemExit("python3 frames.py drum guitar duo highfive duet")
+        raise SystemExit("python3 frames.py drum guitar duo")
     for name in sys.argv[1:]:
         export(name)

@@ -1,4 +1,4 @@
-"""Softer skin and cloth, readable irises and a whiter key for the loop backgrounds.
+"""Softer skin and cloth, a whiter key for the loop backgrounds.
 
 Built from session.py once the stage exists, so it only touches the drum,
 guitar and duo loops. Functions keep their names out of the shared build dict.
@@ -17,14 +17,6 @@ LOOK_HAIR = {
     "Iced soda": (0.02, 0.42),
     "Blueberry": (0.03, 0.42),
     "Grape": (0.03, 0.42),
-}
-# Iris copies get a gradient: lighter below, darker above.
-LOOK_IRIS = {
-    "bottom": 1.2,
-    "top": 0.7,
-    "roughness": 0.35,
-    "specular": 0.25,
-    "emission": 0.12,
 }
 # Front left, front right and top lights, in creation order.
 LOOK_LIGHTS = {
@@ -74,21 +66,6 @@ def _look_apply():
                 painted += 1
     assert painted == 2, painted
 
-    # Irises get their own copies; Grape and Toffee stay shared elsewhere.
-    eyes = [o for o in bpy.data.objects if o.type == "EMPTY" and o.name.startswith("Eye")]
-    assert len(eyes) == 4, [o.name for o in eyes]
-    irises = {}
-    for e in eyes:
-        for c in e.children:
-            if c.type != "MESH" or not c.data.materials:
-                continue
-            m = c.data.materials[0]
-            if m.name.split(".")[0] in ("Toffee", "Grape") and round(c.scale.x, 3) == 0.147:
-                if m.name not in irises:
-                    irises[m.name] = _look_iris(m)
-                c.data.materials[0] = irises[m.name]
-    assert len(irises) == 2, irises
-
     for name, (mm, rr, ee) in LOOK_MATERIALS.items():
         (m,) = family(name)
         setp(m, mm, rr, ee)
@@ -96,7 +73,9 @@ def _look_apply():
         for m in family(name):
             setp(m, mm, rr)
 
-    lights = sorted((o for o in bpy.data.objects if o.type == "LIGHT"), key=lambda o: o.name)
+    lights = sorted(
+        (o for o in bpy.data.objects if o.type == "LIGHT"), key=lambda o: o.name
+    )
     assert len(lights) == 7
     assert [round(o.data.energy) for o in lights[:5]] == [594, 484, 510, 1360, 1580]
     for i, spec in LOOK_LIGHTS.items():
@@ -109,29 +88,81 @@ def _look_apply():
     glare.inputs["Strength"].default_value = LOOK_GLOW
 
 
-def _look_iris(src):
-    m = src.copy()
-    m.name = "Iris " + src.name
-    nt = m.node_tree
-    b = nt.nodes.get("Principled BSDF")
-    col = tuple(b.inputs["Base Color"].default_value)[:3]
-    coords = nt.nodes.new("ShaderNodeTexCoord")
-    split = nt.nodes.new("ShaderNodeSeparateXYZ")
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    nt.links.new(coords.outputs["Generated"], split.inputs[0])
-    nt.links.new(split.outputs["Z"], ramp.inputs[0])
-    ramp.color_ramp.interpolation = "EASE"
-    low, high = ramp.color_ramp.elements
-    low.position, high.position = 0.2, 0.85
-    low.color = tuple(min(1, c * LOOK_IRIS["bottom"]) for c in col) + (1,)
-    high.color = tuple(c * LOOK_IRIS["top"] for c in col) + (1,)
-    nt.links.new(ramp.outputs[0], b.inputs["Base Color"])
-    nt.links.new(ramp.outputs[0], b.inputs["Emission Color"])
-    b.inputs["Emission Strength"].default_value = LOOK_IRIS["emission"]
-    b.inputs["Specular IOR Level"].default_value = LOOK_IRIS["specular"]
-    b.inputs["Metallic"].default_value = 0
-    b.inputs["Roughness"].default_value = LOOK_IRIS["roughness"]
-    return m
+def _cel_apply(m, kind):
+    tree = m.node_tree
+    new, link = tree.nodes.new, tree.links.new
+    bs = tree.nodes.get("Principled BSDF")
+    out = tree.nodes.get("Material Output")
+    normal = new("ShaderNodeNewGeometry")
+    dot = new("ShaderNodeVectorMath")
+    dot.operation = "DOT_PRODUCT"
+    link(normal.outputs["Normal"], dot.inputs[0])
+    dot.inputs[1].default_value = (
+        (-0.10, -0.966, 0.237) if kind == "skin" else (-0.313, -0.815, 0.488)
+    )
+    ramp = new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "CONSTANT"
+    link(dot.outputs["Value"], ramp.inputs[0])
+    stops = {
+        "skin": [
+            (0, (0.76, 0.53, 0.59)),
+            (0.10, (1.08, 0.84, 0.83)),
+            (0.275, (1.37, 1.16, 1.15)),
+        ],
+        "mint": [
+            (0, (0.40, 0.29, 0.54)),
+            (0.21, (0.76, 0.76, 0.88)),
+            (0.56, (1.23, 1.20, 1.26)),
+        ],
+        "blue": [
+            (0, (0.40, 0.34, 0.61)),
+            (0.31, (1.03, 1.02, 1.29)),
+            (0.72, (2.2, 2.05, 2.1)),
+        ],
+        "cloth": [
+            (0, (0.34, 0.27, 0.45)),
+            (0.25, (0.75, 0.69, 0.82)),
+            (0.63, (1.22, 1.14, 1.22)),
+        ],
+    }[kind]
+    colors = ramp.color_ramp.elements
+    colors.remove(colors[1])
+    for i, (pos, c) in enumerate(stops):
+        e = colors.new(pos) if i else colors[0]
+        e.color = (*c, 1)
+    multiply = new("ShaderNodeMixRGB")
+    multiply.blend_type = "MULTIPLY"
+    multiply.inputs[0].default_value = 1
+    base = bs.inputs["Base Color"]
+    if base.is_linked:
+        link(base.links[0].from_socket, multiply.inputs[1])
+    else:
+        multiply.inputs[1].default_value = base.default_value
+    link(ramp.outputs[0], multiply.inputs[2])
+    emission = new("ShaderNodeEmission")
+    link(multiply.outputs[0], emission.inputs[0])
+    weight = new("ShaderNodeMath")
+    weight.operation = "MULTIPLY"
+    weight.inputs[1].default_value = 0.56
+    rays = new("ShaderNodeLightPath")
+    link(rays.outputs["Is Camera Ray"], weight.inputs[0])
+    mix = new("ShaderNodeMixShader")
+    link(weight.outputs[0], mix.inputs[0])
+    link(bs.outputs[0], mix.inputs[1])
+    link(emission.outputs[0], mix.inputs[2])
+    link(mix.outputs[0], out.inputs[0])
 
 
 _look_apply()
+for _material in list(bp.data.materials):
+    _kind = {
+        "Porcelain": "skin",
+        "Green soda": "mint",
+        "Iced soda": "mint",
+        "Blueberry": "blue",
+        "Grape": "blue",
+        "Hoodie": "cloth",
+        "Bubblegum": "cloth",
+    }.get(_material.name.split(".")[0])
+    if _kind and _material.users:
+        _cel_apply(_material, _kind)

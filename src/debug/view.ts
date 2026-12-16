@@ -46,7 +46,6 @@ const films = {
   session: "セッション",
   live: "ライブ開幕",
   encore: "アンコール",
-  legend: "ふたりのシグナル",
   finale: "NEXT STAGE",
   "stage-drum": "ドラム背景",
   "stage-guitar": "ギター背景",

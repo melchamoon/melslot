@@ -150,7 +150,7 @@ test("小画面ではヘッダーから開き、Esc・画面の回転・予約�
   await expect(page.locator("#force")).toHaveValue("");
 });
 
-test.describe("全12演出を演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
+test.describe("全11演出を演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
   const names = [
     "opening",
     "drum",
@@ -159,7 +159,6 @@ test.describe("全12演出を演出オフでも液晶で再生し、予約と遊
     "session",
     "live",
     "encore",
-    "legend",
     "finale",
     "stage-drum",
     "stage-guitar",
@@ -170,7 +169,7 @@ test.describe("全12演出を演出オフでも液晶で再生し、予約と遊
       ({ browserName }) => browserName === "webkit",
       "WebKitは下の組で全演出を検査",
     );
-    test("12演出を同じ台で確認", async ({ page }) => {
+    test("11演出を同じ台で確認", async ({ page }) => {
       await previewBatch(page, names);
     });
   });
@@ -211,7 +210,7 @@ async function previewBatch(page: Page, names: string[]) {
   const before = await saved(page);
   expect(before).not.toBeNull();
   await openDebug(page, "films");
-  await expect(page.locator("[data-preview]")).toHaveCount(12);
+  await expect(page.locator("[data-preview]")).toHaveCount(11);
   await expect(page.locator("#queued")).toContainText("LIVE JUDGE");
   for (const name of names) {
     await test.step(
@@ -267,7 +266,6 @@ async function previewFilm(page: Page, name: string) {
     .slice(start)
     .filter((t) => t.key !== "dialogue");
   const expected: string[] = [];
-  if (name === "legend") expected.push("sirenHigh");
   if (name === "session") {
     expected.push("reveal");
     if (effects.length === 2) expected.push("rise");
@@ -315,7 +313,7 @@ test("プレビューに切り替えるとオートは停止し、途中のリ�
   await toggleAuto(page);
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "true");
   await openDebug(page, "films");
-  await page.click('[data-preview="legend"]');
+  await page.click('[data-preview="stage-duo"]');
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
   await page.click(".lcd > video");
   await page.clock.fastForward(5000);
@@ -336,7 +334,7 @@ test("プレビューに切り替えるとオートは停止し、途中のリ�
     stopped: [],
   });
   await openDebug(page, "films");
-  await page.click('[data-preview="legend"]');
+  await page.click('[data-preview="stage-duo"]');
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
   await page.click(".lcd > video");
   await page.clock.fastForward(5000);

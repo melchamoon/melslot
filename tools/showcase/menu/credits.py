@@ -47,5 +47,4 @@ def game_labels() -> dict:
         "bonus_lines": "\n".join(role + bonus[key]["title"] for role, key in roles if key != "driveBonus"),
         "credit_lines": "\n".join([*with_drive, effects]),
         "play_credits": "\n".join([*music, effects]),
-        "drive_credit": duet,
     }

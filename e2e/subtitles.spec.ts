@@ -37,17 +37,17 @@ test("字幕は初期状態で表示し、音量に影響されずスキップ�
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#awardArt")).toContainText("セッション");
 });
-test("プレミアの掛け合いは音を出して遊ぶときも字幕を常時表示できる", async ({
+test("フィナーレの掛け合いは音を出して遊ぶときも字幕を常時表示できる", async ({
   page,
 }, info) => {
   await page.goto("/");
   await page.reload();
   await openDebug(page, "films");
-  await page.click('[data-preview="legend"]');
+  await page.click('[data-preview="finale"]');
   const line = page.locator("#filmLine");
   await expect(line).toBeVisible();
-  await expect(line).toContainText("合図");
-  await expect(line).toContainText("ドライブ", { timeout: 11600 });
+  await expect(line).toContainText("花火");
+  await expect(line).toContainText("もっと高く", { timeout: 11600 });
   await expect(line).toHaveClass("above");
   await page.screenshot({
     path: "test-results/" + info.project.name + "/topline.png",

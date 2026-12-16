@@ -1,4 +1,4 @@
-"""Create one of the five editable scenes from just the local Python modules."""
+"""Create one of the three editable scenes from just the local Python modules."""
 
 import os
 from pathlib import Path
@@ -9,13 +9,11 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent
 
-# Entry module, loop camera (None for linear scenes), scene name, frames, cover.
+# Entry module, loop camera, scene name, frames, cover.
 JOBS = {
     "drum": ("session", 0, "01-Drum", 120, 14),
     "guitar": ("session", 1, "02-Guitar", 120, 56),
     "duo": ("session", 2, "03-Session", 120, 89),
-    "highfive": ("highfive", None, "04-HighFive", 200, 81),
-    "duet": ("concert", None, "05-Concert", 300, 228),
 }
 
 

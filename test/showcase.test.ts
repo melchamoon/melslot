@@ -65,16 +65,16 @@ await test("別の収録が使用中のポートを避け、各自の dist-local
     assert.equal(await (await fetch(url)).text(), name);
 });
 
-await test("本体と制作キットを含む16点をZIP化し、4本60章を共通の一覧で管理する", () => {
-  assert.equal(products.length, 17);
-  assert.equal(new Set(products).size, 17);
+await test("本体と制作キットを含む14点をZIP化し、3本55章を共通の一覧で管理する", () => {
+  assert.equal(products.length, 15);
+  assert.equal(new Set(products).size, 15);
   assert(products.includes(release.archive));
-  assert.equal(new Set(release.films.map((f) => f.id)).size, 4);
+  assert.equal(new Set(release.films.map((f) => f.id)).size, 3);
   assert.equal(
     release.films.reduce((sum, f) => sum + f.chapters, 0),
-    60,
+    55,
   );
-  assert.equal(media.length, 9);
+  assert.equal(media.length, 7);
   const files = readdirSync("tools/showcase", {
     recursive: true,
     encoding: "utf8",

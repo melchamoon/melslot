@@ -1,4 +1,4 @@
-"""Rebuild the four showcase films from silent captures and repository assets."""
+"""Rebuild the showcase films from silent captures and repository assets."""
 
 import argparse
 import shutil
@@ -6,33 +6,8 @@ import subprocess
 from pathlib import Path
 from statistics import mean
 
-from banks import PUBLIC
 from segments import LAMPS, LEAD, Capture, sequence
-from video import FF, FILMS, FLAT, FPS, MASK, SERIES, cue, encode, encoder, ff, publish, still
-
-
-def live(work, out):
-    inputs = []
-    for asset in ("stage-drum", "stage-guitar", "stage-duo", "legend", "episode"):
-        inputs += ["-i", PUBLIC / "assets" / f"{asset}.mp4"]
-    concat = "[0:v][1:v][2:v][3:v][4:v]concat=n=5:v=1:a=0[v]"
-    silent = work / "live-silent.mp4"
-    ff(*inputs, "-filter_complex", concat, "-map", "[v]", *encode(), silent)
-    chapters = [
-        cue("ドラムソロ", 0, "bonus"),
-        cue("ギターソロ", 120),
-        cue("二人のセッション", 240),
-        cue("ステージの共演", 360, "driveBonus"),
-        # Keep the high-five on the same beat in the bonus music.
-        cue("ハイタッチ", 660, "bonus", 40 / FPS),
-    ]
-    publish(work, out, "live", ["-i", silent], 860, chapters, shape=(960, 540))
-    still(
-        silent,
-        out / FILMS["live"]["poster"],
-        frame=324,
-        filters="scale=960:540:in_color_matrix=bt709:out_color_matrix=bt601",
-    )
+from video import FF, FILMS, FLAT, FPS, MASK, SERIES, cue, encoder, publish, still
 
 
 def flower_frame(video, guide):
@@ -130,9 +105,7 @@ def main():
         Capture(work, args.action).compress(reuse=False)
         return
     for key in FILMS if args.action == "all" else (args.action,):
-        if key == "live":
-            live(work, out)
-        elif key == "lamps":
+        if key == "lamps":
             lamps(work, out)
         else:
             sequence(work, out, key)

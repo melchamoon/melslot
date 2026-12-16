@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expectedGain, observeTakes, playLog, readyTakes } from "./takes.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { forceDetails, forceNext, openDebug } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
@@ -322,9 +322,7 @@ for (const [view, label] of [["normal", "通常"]]) {
     },
   );
 }
-test("DUAL DRIVEの試写は突入音。合成音を重ねず停止・ミュート・SE 0を守る", async ({
-  page,
-}) => {
+test("セッション試写と当選演出はミュート・SE 0を守る", async ({ page }) => {
   await readyTakes(page);
   await openDebug(page, "films");
   await page.click('[data-preview="session"]');
@@ -333,31 +331,17 @@ test("DUAL DRIVEの試写は突入音。合成音を重ねず停止・ミュー�
   expect(await read(page)).toEqual(silence);
   const played = async () =>
     (await playLog(page)).filter(
-      (t) => t.key === "jackpot" || t.key === "sirenHigh",
+      (t) => t.key === "jackpot" || t.key === "reveal",
     );
-  let count = 0;
-  for (const clip of ["legend"]) {
-    await openDebug(page, "films");
-    await page.click('[data-preview="' + clip + '"]');
-    count++;
-    const key = "sirenHigh";
-    await expect.poll(async () => (await played()).length).toBe(count);
-    const active = await played();
-    expect(active.at(-1)?.key).toBe(key);
-    expect(active.at(-1)?.stop).toBeUndefined();
-    expect(active.at(-1)?.gain).toBeCloseTo(expectedGain(key), 5);
-    expect(active.at(-1)?.offset).toBe(0);
-    expect(await read(page)).toEqual(silence);
-    await page.click("#lowerPanel");
-    expect((await played()).every((t) => t.stop !== undefined)).toBe(true);
-    expect(await read(page)).toEqual(silence);
-  }
+  const beforeMute = await played();
+  expect(beforeMute.map((t) => t.key)).toEqual(["reveal"]);
+  expect(beforeMute[0].stop).toBeDefined();
   expect((await timing(page)).jackpot ?? []).toHaveLength(0);
   await page.click("#sound");
   await openDebug(page, "films");
-  await page.click('[data-preview="legend"]');
+  await page.click('[data-preview="session"]');
   await page.click("#lowerPanel");
-  expect(await played()).toHaveLength(count);
+  expect(await played()).toEqual(beforeMute);
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
@@ -369,7 +353,7 @@ test("DUAL DRIVEの試写は突入音。合成音を重ねず停止・ミュー�
   await page.fill("#fx", "0");
   await page.click("#ok");
   await openDebug(page, "films");
-  await page.click('[data-preview="legend"]');
+  await page.click('[data-preview="session"]');
   await page.click("#lowerPanel");
   expect(await played()).toEqual([]);
   await forceNext(page, "judge");

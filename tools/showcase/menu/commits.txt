@@ -78,7 +78,7 @@ STのストーリーでは、会話が進むにつれて、目元や手元への
 DUAL DRIVEでは、300枚以上の上乗せや合計枚数の発表で、ふたりを違う角度から映します。
 ライブが終わると、次の回転まで成績と記念の一枚が表示されます。
 
-■ 章から選べる4本の映像
+■ 章から選べる3本の映像
 「$highlights_title」は会話からライブの終演までをつないだ、全$highlights_count章の短編です。
-「$play_title」全$play_count章、「$live_title」全$live_count章、無音の「$lamps_title」と合わせて
+「$play_title」全$play_count章、無音の「$lamps_title」と合わせて
 $totalの場面から選べます。再生中も一時停止中も、前後の章へ移動できます。

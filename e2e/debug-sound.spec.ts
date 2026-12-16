@@ -363,7 +363,7 @@ test("最初のフレームを待つ間に画面を離れて戻っても、古�
   await page.click("#endPreview");
   await expect(clip).toBeHidden();
 });
-test("終映で開演音を切り、貸し出しプレビューへの切替で確定音も止める", async ({
+test("終映で開演音を切り、貸し出しプレビューへの切替でアンコールの開演音も止める", async ({
   page,
 }) => {
   await ready(page);
@@ -381,14 +381,14 @@ test("終映で開演音を切り、貸し出しプレビューへの切替で�
   await expect(page.locator(movie)).toBeHidden();
   expect((await sounds(page))[0].stop).toBeDefined();
   await song(page, 3840 / tracks.normal[1], 29);
-  await preview(page, "legend");
-  await song(page, bonusTracks.driveBonus.duration, 29);
+  await preview(page, "encore");
+  await expect.poll(() => keys(page)).toEqual(["stEntry", "stEntry"]);
   await expect(page.locator(movie)).toHaveJSProperty("playbackRate", 1);
   await page.click("#previewCredit");
   await expect(page.locator("#creditPreviewNote")).toBeVisible();
   await expect(page.locator(movie)).toBeHidden();
   const log = await sounds(page);
-  expect(log.map((t) => t.key)).toEqual(["stEntry", "sirenHigh"]);
+  expect(log.map((t) => t.key)).toEqual(["stEntry", "stEntry"]);
   expect(log[1].stop).toBeDefined();
   await page.click("#cancelCreditPreview");
   await song(page, 3840 / tracks.normal[1], 29);

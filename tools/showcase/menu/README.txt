@@ -133,12 +133,8 @@ $lamps_movie　$lamps_title　$lamps_duration
   白青・水色・虹色の順に、逆回転からセッション柄揃い、本回転までの光を紹介します。無音です。
   メニューから開き、再生ボタンを押すと始まります。
 
-$live_movie　$live_title　$live_duration
-  めるちゃものドラム、ナギのギター、二人のセッションなど$live_count場面をまとめました。
-  第4章「ステージの共演」では、DUAL DRIVEの曲だけを操作音なしで聴けます。
-
 $studio　制作スタジオ
-  展開して studio/README.txt をお読みください。5つのBlenderシーン、
+  展開して studio/README.txt をお読みください。3つのBlenderシーン、
   演出映像を組み立てるプログラム、オリジナルBGM11曲の音源と制作データが入っています。
 
 commits.txt はこの版の更新内容です。メニュー用フォントの利用許諾は OFL.txt にあります。

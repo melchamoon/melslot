@@ -32,12 +32,11 @@ export const partScenes: Record<Part, [title: string, scene: string]> = {
 };
 
 export const bonusScenes: Record<BonusMusic, string> = {
-  originalBonus:
-    "赤7ダブル、DUAL BONUS の払い出し、通常時に試写するボーナスライブ映像。",
+  originalBonus: "赤7ダブル、DUAL BONUS の払い出し、通常時の3D演奏背景の試写。",
   prologueBonus: "プロローグBONUS。確定画面の次のレバーで流れ始める。",
   singleBonus: "赤7シングル。",
   blueBonus: "青7。SKY BONUS の枚数決定から払い出しまで続く。",
-  driveBonus: "DUAL DRIVE の上乗せ区間と、DUAL DRIVE 映像の試写。",
+  driveBonus: "DUAL DRIVE の上乗せ区間。",
 };
 
 type CabinetCue = Exclude<Cue, `overlay${string}`> | "overlayResultRainbowB";
@@ -67,7 +66,7 @@ export const cueScenes: Record<CabinetCue, string> = {
   mechanism: "青7の逆回転が始まるとき。",
   jackpotHit: "7 が揃った瞬間。",
   driveBlackout: "DUAL DRIVE の確定画面が暗転する瞬間。",
-  sirenHigh: "DUAL DRIVE のロゴ出現と、DUAL DRIVE 映像の試写。",
+  sirenHigh: "DUAL DRIVE のロゴ出現。",
   overlayResultRainbowB:
     "DUAL DRIVE の最終停止後、BET で合計枚数のリザルトを開いたとき。",
 };

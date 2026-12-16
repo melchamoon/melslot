@@ -63,7 +63,7 @@ async function build(work: string, out: string) {
       },
       (part) => python("media/render", work, out, part),
     );
-    console.log("4本の動画とポスターを仕上げます");
+    console.log("3本の動画とポスターを仕上げます");
     await python("media/render", work, out, "all");
     console.log("制作キットを組み立てます");
     await python("studio/build", work, out);

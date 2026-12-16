@@ -11,13 +11,6 @@
   ],
   "films": [
     {
-      "id": "live",
-      "title": "ボーナスライブ",
-      "movie": "special-live.mp4",
-      "poster": "stage.jpg",
-      "chapters": 5
-    },
-    {
       "id": "play",
       "title": "遊技ガイド",
       "movie": "play.mp4",

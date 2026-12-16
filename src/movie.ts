@@ -25,7 +25,6 @@ import {
 // The movie never owns game state. A missing codec, skipped clip or reload
 // must leave exactly the same result on the cabinet.
 const film = element(HTMLVideoElement, ".lcd > video");
-const cabinet = element("main");
 const filmLine = element("#filmLine");
 interface MovieRun {
   done: Action;
@@ -74,11 +73,6 @@ const scores: Partial<Record<Film, MovieCues>> = {
     [12.45, "duo"],
     [14.16, "award"],
   ],
-  legend: [
-    [0.06, "signal"],
-    [2.19, "answer"],
-    [8.41, "legend"],
-  ],
 };
 function scoreMovie(cues: MovieCues, effects = true) {
   const lines = cues.flatMap(([at, key]) =>
@@ -93,10 +87,7 @@ function scoreMovie(cues: MovieCues, effects = true) {
     if (current !== next) {
       if (current) stopSample("dialogue");
       current = next;
-      filmLine.classList.toggle(
-        "above",
-        next?.key === "legend" || next?.key === "higher",
-      );
+      filmLine.classList.toggle("above", next?.key === "higher");
       if (!next) filmLine.replaceChildren();
       else {
         const [, who, words] = captions[next.key];
@@ -208,7 +199,6 @@ export function endMovie() {
     run.stopFollowing?.();
     filmLine.replaceChildren();
     filmLine.classList.remove("above");
-    cabinet.classList.remove("rainbow");
   }
   run.done();
 }
@@ -294,7 +284,6 @@ export function playMovie(
     play,
     rolling && clip === "finale" ? () => holdFinale(run) : undefined,
   );
-  cabinet.classList.toggle("rainbow", clip === "legend");
   watchTimeout(
     run,
     clip === "opening" || clip === "finale"

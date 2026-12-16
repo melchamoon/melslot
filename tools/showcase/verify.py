@@ -29,7 +29,7 @@ def verify_kit(path):
     with ZipFile(path) as studio:
         names = studio.namelist()
         require(len(names) == len(set(names)), "studio.zip に重複した名前があります")
-        require(sum(name.endswith(".blend") for name in names) == 5, "制作キットの .blend は 5 点必要です")
+        require(sum(name.endswith(".blend") for name in names) == 3, "制作キットの .blend は 3 点必要です")
         for name in names:
             member = PurePosixPath(name)
             require(name.startswith("studio/") and ".." not in member.parts and "\\" not in name, f"不正な収録先: {name}")

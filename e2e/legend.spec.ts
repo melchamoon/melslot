@@ -138,7 +138,7 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   expect((await state()).left).toBe(saved.left - 15);
   expect(errors).toEqual([]);
 });
-test("10秒のライブ映像と掛け合いが最後まで再生されてから操作を再開", async ({
+test("ライブ開幕映像と字幕が最後まで再生されてから操作を再開", async ({
   page,
 }, info) => {
   await page.addInitScript(listenForAudio);
@@ -148,13 +148,13 @@ test("10秒のライブ映像と掛け合いが最後まで再生されてから
   await acceptAward(page);
   await page.locator(".stops button").first().click();
   await expect(page.locator(".spinning")).toHaveCount(2);
-  await previewFilm(page, "legend");
+  await previewFilm(page, "live");
   const film = page.locator(".lcd > video");
   await expect(film).toBeVisible();
   await page.waitForFunction(
     () =>
       document.querySelector<HTMLVideoElement>(".lcd > video")!.currentTime >
-      8.7,
+      1.1,
     null,
     { timeout: 14000 },
   );
@@ -166,12 +166,6 @@ test("10秒のライブ映像と掛け合いが最後まで再生されてから
   );
   expect(await film.evaluate((el: HTMLVideoElement) => el.ended)).toBe(true);
   const lines = await page.evaluate(() => window.lines);
-  expect(lines.map(([text]) => text)).toEqual([
-    "ドラムから、合図を送るよっ！",
-    "その音、受け取った！",
-    "デュアル、ドライブ！",
-  ]);
-  expect(lines[1][1]).toBeCloseTo(2.19, 0);
-  expect(lines[2][1]).toBeCloseTo(8.41, 0);
+  expect(lines.map(([text]) => text)).toEqual(["届け、二人の音！"]);
   await expect(page.locator("#games")).toHaveText("1");
 });

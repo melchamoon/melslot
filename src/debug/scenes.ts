@@ -174,7 +174,7 @@ export function highlights(): Group[] {
         {
           id: "drive",
           label: "DUAL DRIVE・開幕",
-          image: "posters/legend",
+          image: "posters/stage-duo",
           flag: "legend",
           details: { track: "guitar", left: "7" },
           guide:

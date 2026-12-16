@@ -1,4 +1,4 @@
-"""Video assembly, embedded chapters and checks shared by all four films."""
+"""Video assembly, embedded chapters and checks shared by all showcase films."""
 
 import json
 from array import array
@@ -29,7 +29,7 @@ LABELS = game_labels()
 TITLE = LABELS["game_title"] + "　"
 CREDITS = {
     film: " / ".join([*LABELS[field].splitlines(), LABELS["sound_source"]])
-    for film, field in (("highlights", "credit_lines"), ("play", "play_credits"), ("live", "drive_credit"))
+    for film, field in (("highlights", "credit_lines"), ("play", "play_credits"))
 }
 
 

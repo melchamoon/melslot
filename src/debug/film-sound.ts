@@ -1,4 +1,3 @@
-import { drivePreview } from "../drive-preview.ts";
 import { bonusTracks, isBonusMusic, performanceRate } from "../bonus-track.ts";
 import { flowerAccent } from "../guide-timing.ts";
 import { sessionLanding } from "../reveal-timing.ts";
@@ -9,9 +8,7 @@ import type { Music } from "../zone-music.ts";
 
 interface Playback {
   chime: (key: string) => void;
-  previewSample: (
-    key: "stEntry" | "reveal" | "rise" | "jackpot" | "sirenHigh",
-  ) => Action;
+  previewSample: (key: "stEntry" | "reveal" | "rise" | "jackpot") => Action;
   openTrial: () => Action;
   levels: { fx: number };
   cabinetMusic: Music;
@@ -91,7 +88,6 @@ function listenForLanding(player: MediaClock, play: Action) {
 // These are the *events* the short films introduce. They don't place a
 // wager, alter a bonus, or select the music of the cabinet underneath.
 export function filmScore(clip: Film, audio: Playback) {
-  if (clip === "legend") return drivePreview(audio);
   const stop = audio.openTrial();
   const pending: Action[] = [];
   let track: Music | null = null;

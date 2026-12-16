@@ -34,7 +34,7 @@ main[inert],
 main:has(.frame[data-reveal-paused]) {
   --glass-clock: paused;
 }
-main[data-mode]:not([data-calm], .rainbow):not(
+main[data-mode]:not([data-calm]):not(
     :has(
       .light-guide,
       .frame[data-reveal],

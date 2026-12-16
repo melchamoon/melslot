@@ -47,7 +47,7 @@ npm run standalone
 
 ### 作成されるファイル
 
-`standalone/` に次の 16 点と、それらを `MEL-SLOT/` 以下に収めた
+`standalone/` に次の 14 点と、それらを `MEL-SLOT/` 以下に収めた
 `melslot-pack.zip` ができます。ZIP をフォルダーごと展開し、`index.html` を開きます。
 
 | 種類           | 出力                                                 |
@@ -55,26 +55,25 @@ npm run standalone
 | ゲーム本体     | `melslot.html`                                       |
 | メニュー       | `index.html`、`menu.css`、`dela.woff2`、`OFL.txt`    |
 | 利用案内       | `README.txt`、`commits.txt`                          |
-| 制作キット     | `studio.zip`（編集できる Blender シーン 5 本を含む） |
-| 映像とポスター | 下表の 4 組                                          |
+| 制作キット     | `studio.zip`（編集できる Blender シーン 3 本を含む） |
+| 映像とポスター | 下表の 3 組                                          |
 
 | 作品                | 動画                 | ポスター         | 章数 |
 | ------------------- | -------------------- | ---------------- | ---- |
-| ボーナスライブ      | `special-live.mp4`   | `stage.jpg`      | 5    |
 | 遊技ガイド          | `play.mp4`           | `play.jpg`       | 41   |
 | 開演前のふたり      | `highlights.mp4`     | `highlights.jpg` | 11   |
 | 3色の導光板（無音） | `guide-lamps-v2.mp4` | `lamps.jpg`      | 3    |
 
 ## 既存の動画を使って更新する
 
-`standalone/` に上表の動画とポスターの 4 組、`studio.zip` の計 9 点をそろえます。
-`npm run standalone:menu` を実行すると、その 9 点は残して本体、メニュー、案内、配布 ZIP を更新します。
+`standalone/` に上表の動画とポスターの 3 組、`studio.zip` の計 7 点をそろえます。
+`npm run standalone:menu` を実行すると、その 7 点は残して本体、メニュー、案内、配布 ZIP を更新します。
 `python3` と `ffprobe` を使います。Chrome、動画の再エンコード、Blender は要りません。
 映像、音、制作キットに変更を反映するときは `npm run standalone` で収録からやり直します。
 
 `npm run standalone:verify` は既存の配布物を再生せずに検査します。
-4 本で合計 60 章あること、各章のタイトルと時刻、映像と音声の形式、制作キットの内容、
-配布 ZIP の 16 点と展開前のファイルのバイト一致を確認します。
+3 本で合計 55 章あること、各章のタイトルと時刻、映像と音声の形式、制作キットの内容、
+配布 ZIP の 14 点と展開前のファイルのバイト一致を確認します。
 `standalone:menu` と `standalone:verify` は動画内の音量や発音時刻を検査しません。
 音を変更したときは生成後の動画の波形と、該当する操作や告知の映像を照合します。
 `npm run portable` で本体だけ作り直したときは、配布 ZIP も更新してから検査してください。
@@ -102,8 +101,7 @@ npm run standalone
   合計表示中は曲を保ち、DUAL BONUS の最初のレバーで「最高のスリルを抱きしめて」に替えます。
   [音の検査](/tools/showcase/media/duet.py)は 2 区間とも、第 3 停止ごとの加算額と上乗せ音を照合します。
   DUAL BONUS では 30 枚、100 枚、上乗せなしの順で聴き比べられます。
-  「ボーナスライブ」の第 4 章では、同じ専用曲を操作音なしで使います。
-  どちらの動画も、専用曲の音量はほかのボーナス曲に対してゲームと同じ比率です。
+  専用曲の音量はほかのボーナス曲に対してゲームと同じ比率です。
 - 連番の JPEG は区間を編集し終えるたびに削除します。
   一時作業用の空き容量は、OS の一時フォルダーと配布先の両方に確保してください。
   収録の確認時には、最も長い区間の JPEG だけで約 1.8 GiB を使いました。

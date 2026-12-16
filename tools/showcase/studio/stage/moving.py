@@ -2,9 +2,8 @@
 
 build("cast3d")
 build("bodies")
-looping = camera_angle is not None
-if looping:
-    build("halo")
+build("halo")
+build("portrait")
 
 x1, y1 = -1.99, -0.11
 x2, y2 = 1.72, -1.19
@@ -127,24 +126,6 @@ keys = [
     light((x, -2.1, 4.2), (0, 0, 1.5), 300, m, 1.25)
     for x, m in [(-4.61, (0.036, 0.2, 1)), (5.39, (0.9, 0.05, 0.465))]
 ]
-sparks = []
-for j in range(136):
-    ob = cube(
-        (0, 0, 0),
-        (0.076, 0.016, 0.133),
-        random.choice([golden, mint, pink, orange, purple, white]),
-        0.003,
-    )
-    sparks.append(
-        (
-            ob,
-            random.uniform(-6.1, 6.1),
-            random.uniform(-2.94, 2.7),
-            random.uniform(4.92, 9.23),
-            random.random() * 6,
-            random.uniform(1.3, 4.4),
-        )
-    )
 
 
 def clamp(t):
@@ -165,10 +146,7 @@ def smooth(t):
 strikes = {-1: [], 1: []}
 for n in range(-8, 113):
     beatTime = n / 4
-    if looping:
-        fill = 14 <= n % 32 <= 15 or 28 <= n % 32 <= 31
-    else:
-        fill = 8 <= beatTime < 12 or 18 <= beatTime < 20
+    fill = 14 <= n % 32 <= 15 or 28 <= n % 32 <= 31
     if fill:
         side = -1 if n % 2 else 1
         piece = "floor" if n % 8 >= 5 else "tom"
@@ -176,7 +154,7 @@ for n in range(-8, 113):
         continue
     else:
         side = -1 if n % 4 == 0 else 1
-        crash = n % 16 == 0 or (not looping and n == 88)
+        crash = n % 16 == 0
         piece = "crash" if crash else "snare" if side > 0 else "hat"
     if piece == "crash":
         target = Vector((side * 1.365, 0.193, 2.777))
@@ -211,10 +189,6 @@ def stroke(t, side):
     grip.y = min(grip.y, -0.29 - 0.605 * wave)
     stick = x.lerp(y, smooth(k))
     stick.z += 1.557 * wave * speed
-    if t > 21.75:
-        size = smooth((t - 21.75) / 1.427)
-        grip = grip.lerp(Vector((side * 1.27, -0.59, 3.19)), size)
-        stick = stick.lerp(Vector((side * 0.62, -0.17, 1)), size)
     return grip, stick
 
 
@@ -238,9 +212,6 @@ def play_guitar(t, swing, impact):
     p = cos(pi * t * 4 + 0.34)
     spectral = sin(t * pi * 0.25) * 0.367 + 0.816
     picking = finger(-1.657, -0.613, 0.324 * p)
-    if t > 21.83:
-        reach = smooth((t - 21.83) / 1.36)
-        picking = picking.lerp(Vector((-1.21, -0.524, 3.03)), reach)
     pickHand[-1]((-0.494, 0, 2.171), picking, (0.156 * p, -0.15, 0.22))
     pickHand[1](
         (0.494, 0, 2.171),
@@ -250,25 +221,14 @@ def play_guitar(t, swing, impact):
 
 
 def play_drums(t, turn):
-    dWink = (
-        1
-        if 0.93 < t < 1.68 or 18.2 < t < 19.1
-        else 2
-        if 9.88 < t < 10.21 or 22.3 < t < 22.72
-        else -1
-    )
+    dWink = 1 if 0.93 < t < 1.68 else -1
     beat(t, turn, 0.113 + 0.07 * cos(pi * t), dWink)
     for side in [-1, 1]:
         grip, stick = stroke(t, side)
         drumHand[side]((side * 0.483, 0, 2.602), grip, grip + stick)
     for ob in cymbals:
         side = 1 if ob.location.x > 0 else -1
-        if side < 0:
-            phase = t % 4
-        elif looping:
-            phase = (t + 1) % 8
-        else:
-            phase = t - 20 if t >= 20 else 3
+        phase = t % 4 if side < 0 else (t + 1) % 8
         amp = (
             0.18 * math.exp(-2.81 * phase) * sin(phase * 14.1)
             if abs(ob.location.x) < 2
@@ -280,7 +240,7 @@ def play_drums(t, turn):
 def move_stage(t, impact):
     for i, key in enumerate(keys):
         key.data.energy = 62 + 383 * max(0, cos(pi * t + i * pi)) ** 4
-    wave = t * pi * 0.5 if looping else t * 1.88
+    wave = t * pi * 0.5
     for i, bar in enumerate(rack):
         bar.scale.z = 0.875 + 0.188 * cos(wave + 0.317 * i) + 0.073 * impact
     for ob, x, y, s in cheers:
@@ -290,12 +250,3 @@ def move_stage(t, impact):
             cos(x * 0.41 + pi * t * 0.5 + s * 0.5) * 0.601,
             0.16 * s,
         )
-    for ob, x, y, z, a, v in sparks:
-        phase = (t - 17.41) / 2.4
-        ob.location = (
-            x + 0.361 * sin(a + phase * 2),
-            y,
-            z - phase * v + 0.084 * sin(phase * 5 + a),
-        )
-        ob.rotation_euler = (a + phase * v * 1.62, a + phase * v, a + phase * 2)
-        ob.hide_render = looping or t < 17.41

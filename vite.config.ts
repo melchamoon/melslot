@@ -13,12 +13,7 @@ async function protectedFiles() {
   return [...defaults.server.fs.deny, "**/assets/source/**"];
 }
 
-const studioAssets = new Set([
-  "assets/clear.jpg",
-  "assets/solo.jpg",
-  "assets/episode.mp4",
-]);
-const previewFilms = new Set(["assets/session.mp4", "assets/legend.mp4"]);
+const studioAssets = new Set(["assets/clear.jpg", "assets/solo.jpg"]);
 
 const copyPublic: Plugin = {
   name: "melslot:copy-public",
@@ -41,7 +36,7 @@ const copyPublic: Plugin = {
           (debug ||
             (path !== "posters" &&
               !path.startsWith("posters/") &&
-              !previewFilms.has(path)))
+              path !== "assets/session.mp4"))
         );
       },
     });

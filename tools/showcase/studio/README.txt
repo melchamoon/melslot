@@ -8,8 +8,6 @@ scenes/ の .blend を Blender 5.3 で開きます。タイムラインを1に�
 01-Drum.blend　　  120フレーム　めるちゃものドラム
 02-Guitar.blend　  120フレーム　ナギのギター
 03-Session.blend　 120フレーム　二人のセッション
-04-HighFive.blend　200フレーム　ハイタッチ
-05-Concert.blend　 300フレーム　ステージの共演
 
 music/public/audio/ にあるオリジナルBGM 11曲はそのまま聴けます。
 曲名とテンポは music/TRACKS.txt にあります。
@@ -51,12 +49,11 @@ art/ のイラストにカメラの動き、光、モチーフを重ねます。
 Blender 5.3 のコマンド blender を使えるようにした上で、cinema/ で実行します。
 全フレームを描画するので時間と空き容量が必要です。最初は drum のみでも試せます。
 
-  python3 frames.py drum guitar duo highfive duet
+  python3 frames.py drum guitar duo
   node produce.cjs all
 
-frames.py で4本の映像と、合成用の連番PNGを作ります。
-episode はハイタッチの200フレームです。
-premium はセッションのカットを使います。produce.cjs で2Dと合成映像を計11本出力します。
+frames.py で3本の映像と、合成用の連番PNGを作ります。
+premium はセッションのカットを使います。produce.cjs で2Dと合成映像を計10本出力します。
 出力先は rendered/ です。映像のみを作る手順で、効果音やセリフの合成は行いません。
 
 ■ 3Dシーンをスクリプトから作り直す
@@ -64,6 +61,6 @@ studio/ で、次の形式で実行します。元の .blend はバックアッ�
 
   blender --background --factory-startup --disable-autoexec --offline-mode -noaudio --python-exit-code 1 --python bake.py -- drum
 
-末尾の drum を guitar、duo、highfive、duet に替えると、別のシーンを再生成できます。
+末尾の drum を guitar、duo に替えると、別のシーンを再生成できます。
 stage/ は人物、楽器、照明、動作などを記述したPythonモジュールです。
 bake.py は動く箇所のキーフレームを記録し、scenes/ に保存します。

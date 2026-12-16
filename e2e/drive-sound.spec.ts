@@ -2,7 +2,7 @@ import { finishDriveJudge, playGame } from "../test/support.ts";
 import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
 import { driveAward } from "./award-state.ts";
-import { forceNext, openDebug } from "./debug.ts";
+import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { checkSong, listen, mix, played } from "./music-loop.ts";
 import { savedGame, seedSave } from "./save.ts";
@@ -409,38 +409,3 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
     },
   );
 }
-
-test("デバッグの試写でも映像に合わせてThe BigFourとサイレンを再生し、戻ると試写分を止める", async ({
-  page,
-}) => {
-  const s = announced();
-  playGame(s, "miss", 0.2);
-  await page.addInitScript(listen);
-  await enter(page, s, 55, 30);
-  await openDebug(page, "films");
-  await sound(page);
-  await page.click('[data-preview="legend"]');
-  const film = page.locator(".lcd > video");
-  await expect(film).toBeVisible();
-  const screened = async () =>
-    (await played(page)).filter((entry) => entry.preview);
-  await expect
-    .poll(async () => (await screened()).length, { timeout: 9000 })
-    .toBeGreaterThan(0);
-  await mix(page, 0.39);
-  await sound(page, "sirenHigh");
-  for (const score of await screened()) {
-    expect(score.preview).toEqual({ clip: "./assets/legend.mp4", speed: 1 });
-    expect(Math.abs(score.seconds - 107.598367)).toBeLessThan(0.15);
-    expect(score.loop).toBe(score.seconds);
-    expect(score.muted).toBe(true);
-  }
-  await page.click("#endPreview");
-  await expect(film).toBeHidden();
-  const joins = (await playLog(page)).filter(
-    (entry) => entry.key === "sirenHigh",
-  );
-  expect(joins).toHaveLength(1);
-  expect(joins[0].stop).toBeDefined();
-  expect((await savedGame(page)).legend).toEqual(s.legend);
-});

@@ -80,20 +80,20 @@ for (const flag of ["songDrum", "songGuitar", "songDuo"]) {
   });
 }
 
-test("字幕は現在のカットだけを表示し、遊技で出ない題字は重ねない", async ({
+test("字幕を現在のカットに合わせ、最終カット前の題字は隠す", async ({
   page,
 }) => {
   await page.goto("/");
-  await previewFilm(page, "legend");
+  await previewFilm(page, "finale");
   const video = page.locator(".lcd > video");
   const title = page.locator(".filmTitle b");
   const caption = page.locator("#filmLine");
-  await hold(video, 8.8);
-  await expect(caption).toContainText("ドライブ");
-  await expect(title).toHaveCount(0);
-  await hold(video, 2.55);
+  await hold(video, 10.99);
+  await expect(caption).toContainText("もっと高く");
   await expect(title).toBeHidden();
-  await expect(caption).toContainText("受け取った");
+  await hold(video, 3.55);
+  await expect(title).toBeHidden();
+  await expect(caption).toContainText("最後みたい");
   await expect(caption).not.toHaveClass(/above/);
   await video.click();
   await expect(caption).toBeEmpty();
@@ -144,11 +144,11 @@ test("長い会話と二人同時のセリフは本人の顔を表示し、ス�
   await roll(page, "legend");
   await acceptAward(page);
   await page.keyboard.press("1");
-  await previewFilm(page, "legend");
+  await previewFilm(page, "finale");
   const line = page.locator("#filmLine");
   const movie = page.locator(".lcd > video");
-  await hold(movie, 0.76);
-  await expect(line).toContainText("合図を送るよ");
+  await hold(movie, 1.76);
+  await expect(line).toContainText("花火");
   await expect(line.locator("img")).toHaveAttribute("alt", "めるちゃも");
   const bounds = await line.evaluate((el) => {
     const text = el.getBoundingClientRect();
@@ -162,7 +162,7 @@ test("長い会話と二人同時のセリフは本人の顔を表示し、ス�
     );
   });
   expect(bounds).toBe(true);
-  await hold(movie, 2.5);
+  await hold(movie, 3.5);
   await expect(line.locator("img")).toHaveAttribute("alt", "ナギ");
   await movie.click();
   await expect(line).toBeEmpty();

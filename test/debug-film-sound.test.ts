@@ -32,7 +32,6 @@ await test("演出プレビュー12種に現行の曲とST突入音を割り当�
     session: ["session", "reveal"],
     live: [null, "stEntry"],
     encore: [null, "stEntry"],
-    legend: ["driveBonus", ""],
     finale: ["finale", ""],
     "stage-drum": ["originalBonus", ""],
     "stage-guitar": ["originalBonus", ""],
@@ -46,7 +45,6 @@ await test("演出プレビュー12種に現行の曲とST突入音を割り当�
     "session",
     "live",
     "encore",
-    "legend",
     "finale",
     "stage-drum",
     "stage-guitar",
@@ -55,7 +53,7 @@ await test("演出プレビュー12種に現行の曲とST突入音を割り当�
     const [track, cue] = cases[clip];
     const { score, log } = preview(clip);
     assert.equal(score.track, track, clip);
-    assert.equal(!!score.watch, clip === "session" || clip === "legend", clip);
+    assert.equal(!!score.watch, clip === "session", clip);
     assert.equal(score.original, ["opening", "finale"].includes(clip), clip);
     assert.deepEqual(log, ["open", ...(cue ? [cue] : [])], clip);
     const rate = clip.startsWith("stage-") ? 155 / 120 : 1;
@@ -96,8 +94,8 @@ await test("ライブ開幕・アンコールはSEゼロでSTの実曲に切り�
   }
 });
 
-function audition(clip: "session" | "legend" = "session", launch = true) {
-  const { score, log } = preview(clip);
+function audition() {
+  const { score, log } = preview("session");
   const page = Object.assign(new EventTarget(), { hidden: false });
   const video = Object.assign(new EventTarget(), {
     currentTime: 0,
@@ -112,7 +110,7 @@ function audition(clip: "session" | "legend" = "session", launch = true) {
   assert.ok(score.watch);
   score.watch(video);
   const emit = (event: string) => video.dispatchEvent(new Event(event));
-  if (launch) emit("playing");
+  emit("playing");
   return { video, page, emit, score, log };
 }
 
@@ -204,22 +202,4 @@ await test("一時停止前に未到達なら、復帰後も動画の残り時�
   t.mock.timers.tick(1);
   assert.deepEqual(log, ["open", "reveal", "rise"]);
   score.dispose();
-});
-
-await test("DUAL DRIVEの試写は曲の準備後に最初の再生でだけサイレン。復帰と取り消しで鳴り直さない", () => {
-  const { emit, score, log } = audition("legend", false);
-  assert.equal(score.track, "driveBonus");
-  assert.equal(score.rate, 1);
-  assert.deepEqual(log, ["open"]);
-  emit("playing");
-  emit("pause");
-  emit("playing");
-  emit("timeupdate");
-  assert.deepEqual(log, ["open", "sirenHigh"]);
-  score.dispose();
-  assert.deepEqual(log, ["open", "sirenHigh", "stop:sirenHigh", "close"]);
-  const cold = audition("legend", false);
-  cold.score.dispose();
-  cold.emit("playing");
-  assert.deepEqual(cold.log, ["open", "close"]);
 });

@@ -79,8 +79,8 @@ class MenuTests(TestCase):
         self.assertNotIn("</script><x>", page)
         views = json.loads(re.search(r"const views = (.*);", page)[1])
         chapters = json.loads(re.search(r"const chapters = (.*);", page)[1])
-        self.assertEqual(len(chapters), 4)
-        self.assertEqual(sum(map(len, chapters.values())), 60)
+        self.assertEqual(set(chapters), {"highlights", "play", "lamps"})
+        self.assertEqual(sum(map(len, chapters.values())), 55)
         self.assertEqual(views["play"][3], 24)
         self.assertEqual(chapters["play"][0][1], "先頭</script><x>")
         self.assertEqual(chapters["highlights"][8], [576, "DUAL BONUS"])
@@ -118,7 +118,7 @@ class MenuTests(TestCase):
         archive = self.out / self.release["archive"]
         with ZipFile(archive) as package:
             wanted = [game, *self.media, *self.release["menu"]]
-            self.assertEqual(len(wanted), 16)
+            self.assertEqual(len(wanted), 14)
             self.assertCountEqual(
                 package.namelist(), ["MEL-SLOT/" + name for name in wanted]
             )

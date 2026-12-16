@@ -1,16 +1,14 @@
 """DUAL DRIVE soundtrack tests, using only in-memory observations and marker signals."""
 
 from array import array
-from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
 from banks import CHANNELS, RATE, STAGE
 from duet import gain_result
-from render import live
 from segments import recorded_chapters
 from soundtrack import draw_cues, mix, score, timeline
-from video import CREDITS, FILMS, FPS, metadata
+from video import CREDITS, FPS
 
 
 def duet_capture():
@@ -44,19 +42,10 @@ def duet_capture():
 
 
 class DuetTests(TestCase):
-    def test_showreel_uses_the_same_recording_for_the_duet_only(self):
-        with patch("render.ff"), patch("render.publish") as publish, patch("render.still"):
-            live(Path("."), Path("."))
-        _, _, film, _, frames, chapters = publish.call_args.args
-        self.assertEqual(film, "live")
-        self.assertEqual(publish.call_args.kwargs, {"shape": (960, 540)})
-        self.assertEqual([(t["at"], t["track"]) for t in score(chapters, [], frames, FPS)],
-                         [(0, "bonus"), (360, "driveBonus"), (660, "bonus")])
+    def test_drive_credit_is_in_highlights_only(self):
         credit = "BGM：hitoshi by Senses Circuit　DUAL DRIVE　The BigFour"
-        self.assertIn("comment=" + credit, metadata(FILMS[film], frames, chapters))
         self.assertIn(credit, CREDITS["highlights"])
         self.assertNotIn("The BigFour", CREDITS["play"])
-        self.assertNotIn("効果音", CREDITS["live"])
         self.assertNotIn("lamps", CREDITS)
 
     def test_notice_and_two_music_changes_follow_real_levers(self):

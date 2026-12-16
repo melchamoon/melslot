@@ -1,4 +1,4 @@
-"""Shared character rig for the live loops, high five and concert."""
+"""Shared character rig for the three live loops."""
 
 
 def bone(start, end, r, m, p):
@@ -22,7 +22,7 @@ def bind(ob, a, b):
     ob.rotation_euler = v.to_track_quat("Z", "Y").to_euler()
 
 
-def buildArm(actor, a, sleeve, drummer, standing):
+def buildArm(actor, a, sleeve, drummer):
     up = joint((0, 0, 0), (1, 2, 3), 0.19, sleeve, actor)
     elbow = ball((0, 0, 0), 0.19, sleeve, actor)
     low = joint((0, 0, 0), (1, 2, 3), 0.163, sleeve, actor)
@@ -33,9 +33,7 @@ def buildArm(actor, a, sleeve, drummer, standing):
     else:
         stripe = joint((0, 0, 0), (1, 2, 3), 0.203, pearl, actor)
     hand = group("Grip", (0, 0, 0), actor)
-    if standing:
-        empty_hand(hand, a, drummer)
-    elif not drummer and a == 1:
+    if not drummer and a == 1:
         ball((0, 0.036, -0.032), (0.144, 0.087, 0.137), skin, hand)
         for i in range(4):
             x = (i - 1.5) * 0.065
@@ -66,7 +64,7 @@ def buildArm(actor, a, sleeve, drummer, standing):
                 hand,
             )
     stick = None
-    if drummer and not standing:
+    if drummer:
         stick = group("Stick", (0, 0, 0), actor)
         parent(cylinder((0, 0, 0.252), 0.035, 1.027, umber, bev=0.012), stick)
         parent(cylinder((0, 0, 0.22), 0.036, 0.047, ink, bev=0.003), stick)
@@ -98,11 +96,10 @@ def buildArm(actor, a, sleeve, drummer, standing):
     return follow
 
 
-def musician(x, y, z, drummer, *, standing=False):
-    seated = drummer and not standing
+def musician(x, y, z, drummer):
     actor = group("Drums" if drummer else "Guitar", (x, y, 0))
     body = group("Shoulders", (0, 0, z), actor)
-    head, eyes, tails, mouth = pop(body, drummer)
+    head, tails, express = painted_head(body, drummer)
     uniform = bubble if drummer else coat
     ball((0, 0.018, -0.678), (0.487, 0.306, 0.687), ink, body)
     parent(cylinder((0, 0, -0.088), 0.216, 0.34, skin), body)
@@ -163,7 +160,7 @@ def musician(x, y, z, drummer, *, standing=False):
     parent(ring((0, 0, -1.198), 0.476, 0.023, golden if drummer else steel), body)
     parent(cube((0, -0.489, -1.194), (0.197, 0.062, 0.141), steel, 0.018), body)
     for a in [-1, 1]:
-        if seated:
+        if drummer:
             hip = Vector((a * 0.251, 0, z - 1.28))
             knee = Vector((a * 0.48, -0.63, 0.97))
             ankle = Vector((a * 0.41, -0.776, 0.28))
@@ -203,7 +200,7 @@ def musician(x, y, z, drummer, *, standing=False):
                 pearl,
                 foot,
             )
-    if seated:
+    if drummer:
         parent(cylinder((0, 0.049, 1.253), 0.57, 0.183, headMaterial), actor)
         parent(cylinder((0, 0, 0.591), 0.05, 1.18, steel), actor)
         for j in range(4):
@@ -237,31 +234,10 @@ def musician(x, y, z, drummer, *, standing=False):
             steel,
             body,
         )
-    controls = {a: buildArm(actor, a, uniform, drummer, standing) for a in [-1, 1]}
-    lids = []
-    for i, e in enumerate(eyes):
-        lid = group("Arc", e.location, head.children[0])
-        lid.rotation_euler.z = e.rotation_euler.z
-        path(
-            [(-0.196, -0.022, -0.029), (0, -0.047, 0.074), (0.196, -0.022, -0.029)],
-            0.031,
-            ink,
-            lid,
-            [0.33, 1, 0.33],
-        )
-        lids.append(lid)
-
-    # A closed eight-beat loop must have the same hair and shoulder pose
-    # on either side of its seam. The other scenes have a finite ending.
-    loop = camera_angle is not None
-    sway, twist = (0.5, 0.5) if loop else (0.52, 0.53)
+    controls = {a: buildArm(actor, a, uniform, drummer) for a in [-1, 1]}
 
     def dance(beat, turn, nod, smile):
-        impact = (
-            (0.5 + 0.5 * cos(beat * pi * 2)) ** 2.21
-            if loop
-            else math.exp(-4 * (beat % 1))
-        )
+        impact = (0.5 + 0.5 * cos(beat * pi * 2)) ** 2.21
         body.location.z = z - 0.058 * impact
         body.rotation_euler.y = 0.048 * sin(pi * beat / 2)
         body.location.x = 0.061 * sin(pi * beat / 2)
@@ -272,16 +248,12 @@ def musician(x, y, z, drummer, *, standing=False):
         )
         for i, tail in enumerate(tails):
             tail.rotation_euler = (
-                0.106 * sin(beat * pi * sway),
+                0.106 * sin(beat * pi * 0.5),
                 (0.07 + i * 0.029) * cos(beat * pi * 0.5)
                 - 0.12 * math.cos(beat * pi * 2 - 0.71),
-                0.12 * sin(beat * pi * twist),
+                0.12 * sin(beat * pi * 0.5),
             )
-        mouth.scale = (1 + 0.086 * impact, 1, 0.78 + 0.36 * cos(beat * pi))
-        for i, e in enumerate(eyes):
-            closed = smile in (i, 2)
-            e.scale = (0.0, 0.0, 0.0) if closed else (1, 1, 1)
-            lids[i].scale = (1, 1, 1) if closed else (0.0, 0.0, 0.0)
+        express(beat, smile)
 
     return actor, dance, controls
 
