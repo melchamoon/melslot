@@ -3,9 +3,9 @@ import type { GameState, SceneHold } from "./engine/types.ts";
 
 // Calibrated with tools/question-rates.ts to target 75% by caption context.
 const missRates = {
-  drum: 0.0024,
-  guitar: 0.0087,
-  duo: 0.0507,
+  drum: 0.0038,
+  guitar: 0.00935,
+  duo: 0.04696,
   cz: 0.0079,
   czFinal: 0.00336,
   high: 0.00788,

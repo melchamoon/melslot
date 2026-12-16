@@ -10,6 +10,7 @@ export const triggerRates = {
   chance: 1 / 50.3,
   replay: 1 / 7.3,
 } as const;
+export const normalBellRate = 0.061;
 
 export function drawRole(mode: Mode, r: number): Role {
   if ((r -= triggerRates.middleCherry) < 0) return "middleCherry";
@@ -18,7 +19,7 @@ export function drawRole(mode: Mode, r: number): Role {
   if ((r -= triggerRates.melon) < 0) return "melon";
   if ((r -= triggerRates.chance) < 0) return "chance";
   if ((r -= triggerRates.replay) < 0) return "replay";
-  if (r < (mode === "bonus" || mode === "legend" ? 0.726 : 0.061))
+  if (r < (mode === "bonus" || mode === "legend" ? 0.726 : normalBellRate))
     return "bell";
   return "miss";
 }

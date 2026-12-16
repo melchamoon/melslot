@@ -43,7 +43,7 @@ await test("通常時の保証ゲーム数と変換。高確中の弱レアは62
   for (let i = 0; i < 3; i++) spin(t, "miss");
   assert.equal(t.mode, "normal");
   const u = readTransfer(writeTransfer(snapshot(s))).s;
-  spin(u, "strong", 0.3);
+  spin(u, "strong", 0.29);
   assert.equal(u.verdict, null);
   assert.equal(u.cue!.prize, "cz");
   assert.equal(u.cue?.course?.marks[0], 3);
@@ -107,7 +107,7 @@ await test("上位後は101Gの公園から練習・セッションまで引き�
     }
     assert.equal(s.cue?.course?.target, 8);
     assert.equal(s.cue?.prize, "");
-    // Red wins at 34%.
+    // An eligible red lamp still wins at a low draw.
     spin(s, "strong", 0.09);
     for (let i = 0; i < 10; i++) spin(s, "miss");
     assert.equal(s.mode, "cz");

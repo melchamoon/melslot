@@ -8,6 +8,7 @@ import type {
   Hint,
   Route,
 } from "./types.ts";
+import { normalBellRate, triggerRates } from "./draw-role.ts";
 
 export const practiceFlags = {
   practice8: "当選済み・楽曲で決着",
@@ -113,7 +114,10 @@ export function highRoll(role: Role, rng: Random) {
   // A weak role only enters the practice. Its lamps decide the session.
   return rng() < 0.625 ? false : null;
 }
-// The lamp of each practice game follows the role drawn at the lever.
+const replayBlueLimit = 0.86;
+const replayGreenLimit = 0.98;
+const rareGreenLimit = 0.66;
+
 function roleHint(role: Role, r: number): Hint {
   switch (role) {
     case "miss":
@@ -121,21 +125,57 @@ function roleHint(role: Role, r: number): Hint {
     case "bell":
       return 1;
     case "replay":
-      return r < 0.86 ? 1 : r < 0.98 ? 2 : 3;
+      return r < replayBlueLimit ? 1 : r < replayGreenLimit ? 2 : 3;
     case "cherry":
     case "melon":
     case "chance":
-      return r < 0.66 ? 2 : 3;
+      return r < rareGreenLimit ? 2 : 3;
     default:
       return 3;
   }
 }
-// Each colored lamp draws the session by its color. With the role rates
-// and the route split, the whole practice wins about 25% of the time.
 const hintWinRates = [0, 0.08, 0.2, 0.34] as const;
 const hintWinRatesSix = [0, 0.125, 0.311, 0.528] as const;
-// The two white checkpoints and the time spent playing a song never
-// contribute. Only settled lamps are public, even with a draw in progress.
+
+function practiceWinScales([, blue, green, red]:
+  typeof hintWinRates | typeof hintWinRatesSix) {
+  const weak = triggerRates.cherry + triggerRates.melon + triggerRates.chance;
+  const expected =
+    normalBellRate * blue +
+    triggerRates.replay *
+      (replayBlueLimit * blue +
+        (replayGreenLimit - replayBlueLimit) * green +
+        (1 - replayGreenLimit) * red) +
+    weak * (rareGreenLimit * green + (1 - rareGreenLimit) * red) +
+    triggerRates.strong * red;
+  // Middle cherry takes its own award path. Conditional on reaching the
+  // practice draw, keep the original seven draws' combined success rate.
+  const mean = expected / (1 - triggerRates.middleCherry);
+  return {
+    skip: (1 - (1 - mean) ** (7 / 8)) / mean,
+    song: (1 - (1 - mean) ** (7 / 11)) / mean,
+  };
+}
+
+const winScales = practiceWinScales(hintWinRates);
+const winScalesSix = practiceWinScales(hintWinRatesSix);
+
+function drawPracticePrize(
+  c: Cue,
+  mark: Hint,
+  rng: Random,
+  high: number,
+  setting: Setting,
+): Cue["prize"] {
+  if (!mark) return "";
+  const rates = setting === 6 ? hintWinRatesSix : hintWinRates;
+  const scales = setting === 6 ? winScalesSix : winScales;
+  const scale = c.course?.route === "skip" ? scales.skip : scales.song;
+  if (rng() >= rates[mark] * scale) return "";
+  return rng() < high ? "high" : "cz";
+}
+
+// The checkpoints and songs add no visible color to the practice history.
 export function practiceTotal(
   marks: readonly Hint[],
   previous: readonly Hint[] = [],
@@ -176,9 +216,10 @@ function practiceStep(
   const mark =
     c.left === 1 ? 0 : (chosen ?? (draw ? roleHint(draw.role, rng()) : 0));
   // A won retry still loses its first song and wins after the second half.
-  const rates = draw?.setting === 6 ? hintWinRatesSix : hintWinRates;
-  if (draw && chosen === undefined && !c.prize && rng() < rates[mark])
-    c = { ...c, prize: rng() < draw.high ? "high" : "cz" };
+  if (draw && chosen === undefined && !c.prize) {
+    const prize = drawPracticePrize(c, mark, rng, draw.high, draw.setting);
+    if (prize) c = { ...c, prize };
+  }
   const marks = [...stage.marks, mark];
   if (c.left === 1 && stage.route === "skip") return secondHalf(c, marks);
   const next = { ...stage, marks };
@@ -201,12 +242,27 @@ export function advanceCue(
   high = 0,
 ) {
   const c = { ...prev };
+  const practice = inPractice(c);
+  const latePrize =
+    !hit && (!practice || c.left === 1) && (!c.prize || retrying(c))
+      ? drawPracticePrize(
+          c,
+          roleHint(spin.role, rng()),
+          rng,
+          high,
+          spin.setting,
+        )
+      : "";
   if (hit) {
     c.prize = c.prize ? "high" : hit;
-    // A new hit during the deliberately missed first song clears it now.
+  } else if (latePrize && !c.prize) {
+    c.prize = latePrize;
+  }
+  if (hit || latePrize) {
+    // A late win can replace the planned failure of the first song.
     if (c.course && retrying(c)) c.course = { ...c.course, route: "short" };
   }
-  if (inPractice(c))
+  if (practice)
     spin.cue = practiceStep(c, rng, undefined, {
       role: spin.role,
       high,

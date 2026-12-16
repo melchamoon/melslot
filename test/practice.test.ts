@@ -78,7 +78,7 @@ await test("高確は残り1Gまで小役抽選。弱役は練習だけ、強役
     assert.equal(s.cue?.prize, "");
     assert.equal(s.boost, 0);
     spin(s, "fail16");
-    // 0.1 lights green, and green wins 20% of the time.
+    // 0.1 lights green and is below the adjusted green win rate.
     spin(s, role, 0.1);
     assert.equal(s.cue?.course?.marks.at(-1), 2);
     assert.equal(s.cue?.prize, "cz");
@@ -164,7 +164,7 @@ await test("試行集計は2段を通算。8Gの失敗経由でも前半から�
     spin(s, "retry16");
     assert(s.cue);
     if (!win) s.cue.prize = "";
-    // A replay at 0.9 lights green and misses the 20% draw.
+    // A replay at 0.9 lights green and misses the draw.
     for (let i = 0; i < 8; i++) spin(s, "replay", 0.9);
     const first = [...Array<2>(7).fill(2), 0];
     assert.deepEqual(s.cue?.course?.marks, first);
@@ -180,7 +180,7 @@ await test("試行集計は2段を通算。8Gの失敗経由でも前半から�
     assert.deepEqual(s.spin?.cue?.course?.previous, first);
     assert(stop(s, 0));
     assert(stop(s, 2));
-    // Red wins at 34%. A won practice stays a regular session.
+    // A low draw wins on red. A won practice stays a regular session.
     assert.equal(s.cue?.prize, "cz");
     assert.deepEqual(s.cue?.course?.previous, first);
     spin(s, "excellent");
@@ -323,4 +323,48 @@ await test("8Gは練習のまま、赤マスで当選した課題曲を復元し
   play(s, 3);
   assert.equal(s.mode, "cz");
   assert.equal(s.games, 12);
+});
+
+await test("8G・16Gと楽曲の各Gで小役当選を反映し、白い枠と途中復元を維持", () => {
+  for (const game of [8, 9, 10, 11, 16, 17, 18, 19]) {
+    const secondHalf = game >= 16;
+    let s = initial();
+    spin(s, secondHalf ? "fail16" : "fail8");
+    play(s, game - 1);
+    assert.equal(s.cue?.prize, "");
+    assert(start(s, "strong", () => 0.1));
+    assert(stop(s, 1));
+    s = restore(s);
+    assert.equal(s.cue?.prize, "");
+    const last = secondHalf ? 19 : 11;
+    if (game === last) assert.equal(s.spin?.event, "cz");
+    else assert.equal(s.spin?.cue?.prize, "cz");
+    if (game === 8 || game === 16)
+      assert.equal(s.spin?.cue?.course?.marks.at(-1), 0);
+    assert(stop(s, 0) && stop(s, 2));
+    play(s, last - game);
+    assert.equal(s.mode, "cz");
+  }
+});
+
+await test("8Gの通過では当選を後半に持ち越し、1曲目の失敗予定は当選で成功に変わる", () => {
+  const pass = initial();
+  spin(pass, "fail16");
+  play(pass, 7);
+  spin(pass, "strong", 0.1);
+  assert.equal(pass.cue?.course?.continued, "skip");
+  assert.equal(pass.cue?.course?.previous?.at(-1), 0);
+  assert.equal(pass.cue?.prize, "cz");
+
+  for (const prize of ["", "cz", "high"] as const) {
+    const retry = initial();
+    spin(retry, "retry16");
+    assert(retry.cue);
+    retry.cue.prize = prize;
+    play(retry, 10);
+    assert.equal(retry.cue?.course?.route, "retry");
+    spin(retry, "strong", 0.1);
+    assert.equal(retry.mode, "cz");
+    assert.equal(retry.high, prize === "high");
+  }
 });
