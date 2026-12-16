@@ -165,7 +165,7 @@ for (const [kind, game, line] of [
         await expect.poll(loops).toEqual([loop]);
         await press(page);
         await expect(page.locator("#suspense")).toHaveText(line);
-        await expect(page.locator("#backdrop")).toHaveCSS("scale", "1.04");
+        await expect(page.locator("#backdrop")).toHaveCSS("scale", "1.08");
         await expect(page.locator("#backdrop")).toHaveCSS(
           "animation-play-state",
           "paused",

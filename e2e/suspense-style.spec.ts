@@ -28,7 +28,7 @@ async function save(page: Page, s: GameState) {
   await page.reload({ waitUntil: "domcontentloaded" });
 }
 
-test("課題曲の結果待ちは絵を4%寄せて固定し、字幕の後ろで集中線を切り替える", async ({
+test("課題曲の結果待ちは絵を滑らかに8%寄せて固定し、字幕の後ろで集中線を切り替える", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -100,7 +100,26 @@ test("課題曲の結果待ちは絵を4%寄せて固定し、字幕の後ろで
   ).toBe(true);
   expect(frames.positions.at(-1)).not.toBe(frames.first);
   expect(frames.wrapped).toBe(frames.first);
-  expect(await zoom(page, "#backdrop")).toBe(1.04);
+  const approach = await page.locator(".lcd").evaluate((lcd) => {
+    const motion = lcd
+      .getAnimations()
+      .find(
+        (animation) =>
+          "animationName" in animation &&
+          animation.animationName === "question-zoom-in",
+      )!;
+    const backdrop = lcd.querySelector("#backdrop")!;
+    motion.pause();
+    return [0, 50, 100, 200, 400].map((ms) => {
+      motion.currentTime = ms;
+      return Number(getComputedStyle(backdrop).scale);
+    });
+  });
+  expect(approach[0]).toBe(1);
+  expect(approach[1]).toBeGreaterThan(approach[0]);
+  expect(approach[2]).toBeGreaterThan(approach[1]);
+  expect(approach[2]).toBeLessThan(1.08);
+  expect(approach.slice(3)).toEqual([1.08, 1.08]);
   await expect(page.locator("#backdrop")).toHaveCSS(
     "animation-play-state",
     "paused",
@@ -112,7 +131,7 @@ test("課題曲の結果待ちは絵を4%寄せて固定し、字幕の後ろで
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(lines).toHaveCSS("animation-name", "none");
   await expect(lines).toHaveCSS("background-image", /^url\("data:image\/png/);
-  expect(await zoom(page, "#backdrop")).toBe(1.04);
+  expect(await zoom(page, "#backdrop")).toBe(1.08);
   await page.click("#lowerPanel");
   await expect(page.locator("#suspense")).toBeHidden();
   await expect(lines).toBeHidden();
@@ -240,7 +259,7 @@ for (const fixture of cases) {
       "-webkit-text-stroke-color",
       stroke,
     );
-    await expect.poll(() => lens(page, still)).toBeCloseTo(push * 1.04, 3);
+    await expect.poll(() => lens(page, still)).toBeCloseTo(push * 1.08, 3);
     await expect(page.locator(still)).toHaveCSS(
       "animation-play-state",
       "paused",
@@ -256,7 +275,7 @@ for (const fixture of cases) {
       "-webkit-text-stroke-color",
       stroke,
     );
-    await expect.poll(() => lens(page, still)).toBeCloseTo(push * 1.04, 3);
+    await expect.poll(() => lens(page, still)).toBeCloseTo(push * 1.08, 3);
     await expect(page.locator(still)).toHaveCSS(
       "animation-play-state",
       "paused",

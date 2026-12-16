@@ -242,10 +242,9 @@ for (const [phase, caption, left] of sections) {
         let previousZoom = 0;
         let closingArt = "";
         const checkFraming = async (question = false) =>
-          expect(await zoom(page)).toBeCloseTo(
-            previousZoom * (question ? 1.04 : 1),
-            3,
-          );
+          expect
+            .poll(() => zoom(page))
+            .toBeCloseTo(previousZoom * (question ? 1.08 : 1), 3);
         await expect(page.locator("#hold")).toHaveCount(0);
         await expect(page.locator(".lcd")).not.toContainText("HOLD");
         const stage = page.locator(art);

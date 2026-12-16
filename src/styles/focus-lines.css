@@ -1,3 +1,9 @@
+@property --question-zoom {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
 .focus-lines,
 #stStory::after {
   position: absolute;
@@ -13,7 +19,15 @@
 }
 main:not(:has(.frame:is([data-reveal="session"], [data-reveal="release"])))
   .lcd:has(> #suspense:not([hidden])):not(:has(> video:not([hidden]))) {
-  --question-zoom: 1.04;
+  --question-zoom: 1.08;
+  @media (prefers-reduced-motion: no-preference) {
+    &:has(> #suspense[data-enter]):not(main[data-calm] *) {
+      animation: question-zoom-in 200ms ease-out both;
+      &:is(main[inert] *) {
+        animation-play-state: paused;
+      }
+    }
+  }
   /* Add the crop to the paused camera without moving the HUD or the lines. */
   &:not(:has(> #stStory:not([hidden]))) > #backdrop {
     background: inherit;
@@ -42,6 +56,11 @@ main:not(:has(.frame:is([data-reveal="session"], [data-reveal="release"])))
   > #stStory:not([hidden])::after {
     content: "";
     z-index: -1;
+  }
+}
+@keyframes question-zoom-in {
+  from {
+    --question-zoom: 1;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
