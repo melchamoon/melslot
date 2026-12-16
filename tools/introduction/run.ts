@@ -14,6 +14,7 @@ import { openCamera } from "../camera.ts";
 import bonusTracks from "../../src/bonus-tracks.json" with { type: "json" };
 import { key } from "../../src/storage.ts";
 import { tapAudio } from "./audio.ts";
+import { endCardSeconds, makeEndCard } from "./end-card.ts";
 import { Cabinet, scenes } from "./scenes.ts";
 import { fps, record, viewport } from "./record.ts";
 
@@ -150,6 +151,9 @@ async function shoot(origin: string) {
       clips.push("file " + file);
       console.log((take.count / fps).toFixed(2) + " 秒");
     }
+    console.log("制作 新台告知");
+    await makeEndCard(browser, work);
+    clips.push("file end-card.mp4");
     const list = join(work, "clips.txt");
     await writeFile(list, clips.join("\n") + "\n");
     const movie = join(work, "introduction.mp4");
@@ -200,8 +204,8 @@ async function shoot(origin: string) {
     );
     ffmpeg("-xerror", "-i", movie, "-f", "null", "-");
     assert(
-      duration >= 57 && duration <= 63,
-      `約60秒の範囲を外れています (${duration} 秒)`,
+      duration >= 57 + endCardSeconds && duration <= 63 + endCardSeconds,
+      `本編約60秒と告知${endCardSeconds}秒の範囲を外れています (${duration} 秒)`,
     );
     await rename(movie, output);
     console.log(output + " (" + duration.toFixed(2) + " 秒)");
