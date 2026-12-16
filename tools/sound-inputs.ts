@@ -49,6 +49,9 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   mechanism: ["mechanism.wav", 15, 10],
   jackpotHit: ["jackpot-hit.wav", 19, 6],
   // -5.4 LUFS before gain. Keep the full decay under the siren.
+  judgeStick: ["judge-stick.wav", 95, 5292 / 44100],
+  judgeGuitar: ["judge-guitar.wav", 56, 22932 / 44100],
+  judgeImpact: ["judge-impact.wav", 22, 30870 / 44100],
   driveBlackout: ["drive-blackout.wav", 29, 126147 / 44100],
   // +1.5 LUFS before gain. Plays over DUAL DRIVE's music and reel hits.
   sirenHigh: ["siren-high.wav", 14, 7],

@@ -59,17 +59,23 @@ test("右から止めても第1停止はめるちゃも、第2停止はナギ、
   await expect(stage.locator(".judge-count img, .judge-pick img")).toHaveCount(
     2,
   );
+  const count = stage.locator(".judge-countdown");
+  await expect(count).toHaveText("3");
+  await expect(count).toBeVisible();
+  await expect(count).toHaveCSS("animation-name", "judge-count-in");
   const call = stage.locator(".judge-call");
   await expect(call).toBeHidden();
   await expect(stage.locator(".judge-title")).toBeVisible();
-  for (const [key, cut, lamp] of [
-    ["3", "count", "right"],
-    ["1", "pick", "left"],
-    ["2", "unison", "center"],
+  for (const [key, cut, lamp, digit] of [
+    ["3", "count", "right", "2"],
+    ["1", "pick", "left", "1"],
+    ["2", "unison", "center", ""],
   ]) {
     await page.keyboard.press(key);
     await expect(stage).toHaveAttribute("data-cut", cut);
     await expect(stage).toHaveAttribute("data-lamp", lamp);
+    await expect(count).toHaveText(digit);
+    await expect(count).toBeVisible({ visible: !!digit });
     await expect(stage.locator(".judge-badge")).toBeHidden();
     await expect(call).toBeVisible({ visible: cut === "unison" });
     await expect(stage.locator(".judge-title")).toBeVisible({
@@ -80,14 +86,7 @@ test("右から止めても第1停止はめるちゃも、第2停止はナギ、
     );
   }
   await expect(stage).toHaveAttribute("data-step", "ready");
-  await expect(call).toHaveText("レバーを叩け！oror");
-  const odds = call.locator(".judge-call-odds");
-  await expect(odds).toHaveAttribute("role", "img");
-  await expect(odds.locator("> span")).toHaveCount(3);
-  for (const [n, src] of [/7-red/, /7-red/, /7-red/, /7-blue/].entries())
-    await expect(odds.locator("img").nth(n)).toHaveAttribute("src", src);
-  await expect(odds.locator("img")).toHaveCount(4);
-  await expect(odds.locator("> span").nth(1).locator("img")).toHaveCount(2);
+  await expect(call).toHaveText("レバーを叩け！");
   await expect(call.locator(".gold-letters")).toHaveCSS(
     "animation-name",
     "judge-call-slam",
@@ -108,6 +107,7 @@ test("右から止めても第1停止はめるちゃも、第2停止はナギ、
   await page.reload();
   await expect(stage).toHaveAttribute("data-cut", "unison");
   await expect(call).toBeVisible();
+  await expect(count).toBeHidden();
   await expect(call.locator(".gold-letters")).toHaveCSS(
     "animation-name",
     "none",

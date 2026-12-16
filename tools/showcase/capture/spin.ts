@@ -7,7 +7,7 @@ import { bonusTracks } from "../../../src/bonus-track.ts";
 import { musicPlan } from "../../../src/zone-music.ts";
 import { storyCue } from "../../../src/st-story.ts";
 import { lastShot } from "../../../src/st-shot.ts";
-import { cutSounds } from "../../../src/sample-bank.ts";
+import { cutSounds, judgeStops } from "../../../src/sample-bank.ts";
 import {
   finalLeverCue,
   practiceCue,
@@ -340,7 +340,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
           ? "#lowerPanel"
           : ".stops button:nth-child(" + (nav[i] + 1) + ")";
       settled = await tap(button, 0);
-      hit("reelStop", settled);
+      hit(active.judge?.step === "live" ? judgeStops[i] : "reelStop", settled);
       if (lastBeat && i === 0) {
         // Read the first accepted stop, even for right- or centre-first play.
         // Record the same mix as the game only if the cut actually appeared.

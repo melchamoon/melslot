@@ -51,6 +51,9 @@ CUES = (
     "overlayResultRainbowA",
     "overlayResultRainbowB",
     "driveBlackout",
+    "judgeStick",
+    "judgeGuitar",
+    "judgeImpact",
 )
 ZONES = ("rehearsal", "session", "festival", "live", "park", "encore")
 ST_TRACKS = ("live", "encore")

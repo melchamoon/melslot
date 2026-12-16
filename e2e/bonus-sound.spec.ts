@@ -294,18 +294,20 @@ async function judgeInSilence(page: Page, before: string[]) {
   const view = page.locator("#judgeView");
   await page.click("#lowerPanel");
   await expect(view).toHaveAttribute("data-step", "live");
-  // Each LIVE JUDGE stop strikes the session accent, not the reel stop.
   const strikes = async (from: number) =>
     (await playLog(page))
       .slice(from)
       .map(({ key }) => key)
-      .filter((key) => key === "session" || key === "reelStop");
+      .filter(
+        (key) =>
+          key.startsWith("judge") || key === "session" || key === "reelStop",
+      );
   const taken = (await playLog(page)).length;
   await stops(page);
   await expect(view).toHaveAttribute("data-step", "ready");
   await expect
     .poll(() => strikes(taken))
-    .toEqual(["session", "session", "session"]);
+    .toEqual(["judgeStick", "judgeGuitar", "judgeImpact"]);
   await expect.poll(async () => (await read(page)).active).toEqual([]);
   expect((await read(page)).starts.slice(before.length)).not.toContain("bgm");
   await page.click("#lowerPanel");

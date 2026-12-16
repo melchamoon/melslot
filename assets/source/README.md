@@ -31,13 +31,26 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
 払い出しの DUAL BONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
 
-## 効果音 42 点
+## 効果音 45 点
 
-`assets/source/se/` のうち 39 点を `assets/cabinet.sfx` の 40 音に収めます。
+`assets/source/se/` のうち 41 点を `assets/cabinet.sfx` の 42 音に収めます。
 `green-room-entry.mp3` は楽屋移行と ST の通常カットの 2 音に、それぞれ収録します。
 旧確定音と未採用の 3 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
+
+### LIVE JUDGE の停止音
+
+| 現在のファイル名   | 元のファイル名                 | 用途    |
+| ------------------ | ------------------------------ | ------- |
+| `judge-stick.wav`  | `445370_336074-hq.mp3`         | 第1停止 |
+| `judge-guitar.wav` | `49270_177850-hq.mp3`          | 第2停止 |
+| `judge-impact.wav` | `PSV08_003_激熱インパクト.wav` | 第3停止 |
+
+Freesound の [pushkin のスティック](https://freesound.org/people/pushkin/sounds/445370/)と
+[stomachache のギター](https://freesound.org/people/stomachache/sounds/49270/)はともに CC0。
+ステレオ 44.1 kHz、16 bit PCM で、スティックは 5 dB 上げて末尾を無音で 0.12 秒まで延長。
+ギターは 0.19 秒から 0.52 秒まで、衝撃音は 520 Hz のローパスをかけて 0.08 秒から 0.70 秒までフェードアウトし、そこで切る。
 
 ### PSV08
 

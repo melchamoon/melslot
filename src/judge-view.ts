@@ -30,6 +30,7 @@ layer.innerHTML = `
   <div class="judge-score" role="status" aria-atomic="true">
     <span class="judge-badge"></span>
     <div class="judge-sevens"></div>
+    <span class="judge-countdown" hidden><b class="gold-letters"></b></span>
     <b class="judge-title"></b>
     <div class="drive-title" hidden>SKY BONUS<strong>TOTAL</strong></div>
     <span class="judge-medals" role="img">
@@ -41,6 +42,8 @@ layer.innerHTML = `
 element(".lcd").append(layer);
 const shots = element(".judge-shots", layer);
 const badge = element(".judge-badge", layer);
+const countdown = element(".judge-countdown", layer);
+const digit = element("b", countdown);
 const title = element(".judge-title", layer);
 const resultTitle = element(".drive-title", layer);
 const showGames = awardGames(title, false);
@@ -50,35 +53,6 @@ const medals = element(".judge-medals", layer);
 const value = element(".judge-value", layer);
 const addition = element(".judge-add", layer);
 const call = element(".judge-call", layer);
-
-// The three outcomes under the call, drawn with the reel symbols:
-// 赤7, 赤7 twice for the double, and 青7, joined by "or".
-function buildOdds() {
-  const odds = document.createElement("span");
-  odds.className = "judge-call-odds";
-  odds.setAttribute("role", "img");
-  odds.setAttribute("aria-label", "赤7、赤7ダブル、青7のどれか");
-  for (const [n, [id, count]] of [
-    [0, 1],
-    [0, 2],
-    [3, 1],
-  ].entries()) {
-    if (n) {
-      const or = document.createElement("small");
-      or.textContent = "or";
-      odds.append(or);
-    }
-    const group = document.createElement("span");
-    for (let i = 0; i < count; i++) {
-      const icon = new Image();
-      icon.src = symbolSource(id);
-      icon.alt = "";
-      group.append(icon);
-    }
-    odds.append(group);
-  }
-  return odds;
-}
 
 // The third stop slams the call for the lever in gold. Rays and a fixed
 // ring of sparks sit behind it, so no draw RNG is consumed.
@@ -106,7 +80,7 @@ function buildCall() {
   const words = document.createElement("b");
   words.className = "gold-letters";
   words.dataset.text = words.textContent = "レバーを叩け！";
-  call.replaceChildren(burst, words, buildOdds());
+  call.replaceChildren(burst, words);
 }
 buildCall();
 
@@ -283,6 +257,8 @@ export function showJudge(s: GameState, turning: boolean) {
   else delete layer.dataset.kind;
   if (stops != null) layer.dataset.stops = String(stops);
   else delete layer.dataset.stops;
+  countdown.hidden = !beat?.countdown;
+  digit.dataset.text = digit.textContent = beat?.countdown?.toString() ?? "";
   call.hidden = beat?.cut !== "unison";
   if (!frame) {
     sevens.replaceChildren();

@@ -17,6 +17,7 @@ import { storyCue } from "./st-story.ts";
 import { blueTotal, finalLeverCue } from "./engine/sound-cues.ts";
 import { driveCut } from "./drive-frame.ts";
 import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
+import { judgeStops } from "./sample-bank.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
 import { alignsReels } from "./engine/verdict.ts";
@@ -477,10 +478,16 @@ function halt(i: number) {
     s.mode === "legend" && !spin.stopped.length
       ? driveCut(spin.value ?? 0)
       : undefined;
-  const sessionStop = s.judge?.step === "live" || s.amount;
+  const strike =
+    s.judge?.step === "live"
+      ? judgeStops[spin.stopped.length]
+      : s.amount
+        ? "session"
+        : "reelStop";
   if (!stop(s, i, elapsed)) return;
   stopCabinetSamples("stop");
-  playSample(sessionStop ? "session" : "reelStop");
+  if (strike === "judgeStick") stopSample("rise");
+  if (strike) playSample(strike);
   if (cut) playSample(cut.sound);
   playBlueGain(s, priorBlue);
   let change: ReturnType<typeof captureSceneChange>;

@@ -1,4 +1,4 @@
-import { rewardCues, stageCues } from "./sample-bank.ts";
+import { judgeStops, rewardCues, stageCues } from "./sample-bank.ts";
 import { stopSample, stopGainSound } from "./audio.ts";
 
 export function stopCabinetSamples(
@@ -13,6 +13,7 @@ export function stopCabinetSamples(
   stopSample("reveal");
   stopSample("freeze");
   stopSample("driveBlackout");
+  for (const id of judgeStops) stopSample(id);
   // Let the short entrance chime finish even on a quick first stop.
   if (reason !== "stop") {
     stopSample("power");
