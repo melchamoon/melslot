@@ -1,5 +1,4 @@
-import { installGuideGlass } from "./light-guide-glass.ts";
-import { $, element } from "./dom.ts";
+import { $ } from "./dom.ts";
 import { finalGifts, showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
 import { showLoan } from "./loan.ts";
@@ -166,7 +165,6 @@ function replaceState(state: typeof s) {
 window.addEventListener("storage", (e) => {
   if (e.key === key) syncOtherTab();
 });
-installGuideGlass(element(".lcd"));
 const { stops, reels } = installReels(halt);
 const lockControls = revealGuard();
 function playStoryAccent() {

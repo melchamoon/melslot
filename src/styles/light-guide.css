@@ -1,43 +1,5 @@
 @import "./guide-lamps.css";
 
-/* Fixed room reflections and unlit cuts share one transparent surface.
-   Keep the luminous drawing registered to it during the entrance and fade. */
-.lcd > .guide-glass {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 7;
-  pointer-events: none;
-  background:
-    linear-gradient(
-      116deg,
-      transparent 8%,
-      #e8fbff38 8.2%,
-      #d5ebff0a 24%,
-      transparent 24.2%
-    ),
-    linear-gradient(
-      116deg,
-      transparent 26%,
-      #fff2 26.2%,
-      transparent 29%,
-      transparent 80%,
-      #bcdeff26 80.2%,
-      transparent 95%
-    ),
-    linear-gradient(#e4f6ff30, transparent 17%, transparent 88%, #a3deff1f);
-  box-shadow:
-    inset 0 1px 1px #fff9,
-    inset 0 -2px 2px #9ce1ff66;
-  opacity: 0.055;
-  transition: opacity 180ms ease-out;
-}
-.lcd:has(> .light-guide) > .guide-glass {
-  opacity: 0.34;
-  transition-duration: 55ms;
-}
-
 .lcd > .light-guide {
   position: absolute;
   inset: 0;
@@ -215,6 +177,9 @@
     filter: brightness(1.45) saturate(1.5);
   }
 }
+.guide-core {
+  animation: guide-engrave var(--guide-duration) ease-out both;
+}
 /* Keep all 45 cycles on the same compositor timeline as the 3 s plate.
    Each half lasts 1/30 s. No JS timer or per-pulse canvas work. */
 main:not([data-calm]) .light-guide > .guide-engraving {
@@ -290,13 +255,16 @@ main:not([data-calm]) .light-guide > .guide-engraving {
 @keyframes guide-reveal {
   from {
     opacity: 0.78;
+    scale: 1.025;
   }
   3%,
   90% {
     opacity: 1;
+    scale: 1;
   }
   to {
     opacity: 0;
+    scale: 1.035;
   }
 }
 /* The color track keeps running between flashes so each bright half
@@ -325,6 +293,18 @@ main:not([data-calm]) .light-guide > .guide-engraving {
   }
   100% {
     filter: hue-rotate(2650deg) brightness(1.12) saturate(1.3);
+  }
+}
+@keyframes guide-engrave {
+  0% {
+    transform: scale(0.992);
+  }
+  3%,
+  90% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.014);
   }
 }
 @keyframes guide-rush {
