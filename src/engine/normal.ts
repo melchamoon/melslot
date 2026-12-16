@@ -3,6 +3,7 @@ import { parkDraw, settlePark, type ParkPreset } from "./park.ts";
 import { boostDuration, nextBoostPhase, settleBoost } from "./boost.ts";
 export { boostDuration };
 import { practiceEntry, advanceCue, inPractice, highRoll } from "./practice.ts";
+import { countStamp, drawFullStamp, stampCapacity } from "./stamp.ts";
 // 通常時の抽選。すべてレバー時に確定し、第3停止まで結果を spin に保持する。
 const settings = [
   // 共通ベル分母、弱セッション目・151Gの高確移行率、直撃分母
@@ -75,16 +76,15 @@ export function normalDraw(
   // 進行中は別の規定Gと重なっても再抽選しない。レア役と
   // 既に貯めたスタンプの追加抽選だけを前兆の上書きに使う。
   const atBeat = !s.cue && g === 750;
-  let stamps = s.stamps;
-  if (stamps !== null && role === "replay") stamps++;
-  const full = stamps === 12;
+  let stamps = countStamp(s.stamps, role);
+  const full = stamps === stampCapacity;
   stageChange(s, spin, rng, atBeat || nearCeiling || full);
   // 前兆中はマスの色で抽選する。突入時に当選を決めるのは強セッション目だけ。
   const rare = !s.cue && (s.boost || spin.boost) ? highRoll(role, rng) : null;
   const win = rare === true;
   let result: Cue["prize"] = win ? (rng() < high ? "high" : "cz") : "";
   if (full) {
-    if (rng() < 0.14 + 0.015 * s.setting) result = result ? "high" : "cz";
+    if (drawFullStamp(s.setting, rng)) result = result ? "high" : "cz";
     stamps = null;
   }
   if (s.cue) {

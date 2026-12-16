@@ -2,6 +2,7 @@ import type { GameState, Meter, Setting } from "./engine/types.ts";
 import { validLive } from "./engine/results.ts";
 import { isInstrument } from "./engine/instruments.ts";
 import { emptyMeter, sanitizeMeters } from "./engine/counters.ts";
+import { stampCapacity } from "./engine/stamp.ts";
 
 const labels = [
   "at",
@@ -69,7 +70,9 @@ export function validReadout(
     !isInstrument(r.track) ||
     typeof r.high !== "boolean" ||
     (r.stamps !== null &&
-      (!Number.isInteger(r.stamps) || r.stamps < 0 || r.stamps > 12)) ||
+      (!Number.isInteger(r.stamps) ||
+        r.stamps < 0 ||
+        r.stamps > stampCapacity)) ||
     !Array.isArray(r.skills) ||
     r.skills.length !== 4 ||
     !r.skills.every((level) => [0, 1, 2].includes(level)) ||

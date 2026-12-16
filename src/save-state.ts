@@ -29,6 +29,7 @@ import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
 import { freezeColors } from "./engine/session-cz.ts";
 import { restoreReels } from "./engine/reels.ts";
+import { stampCapacity } from "./engine/stamp.ts";
 import { bonusTypes, isRole, modes, outcomes, phases } from "./engine/rules.ts";
 
 const enabled = (v: unknown) => v === true;
@@ -104,7 +105,7 @@ function validPoints(points: Points) {
   );
 }
 function validStamp(n: unknown) {
-  return n == null || small(n, 12);
+  return n == null || small(n, stampCapacity);
 }
 function validFreeze(color: unknown) {
   return color === undefined || freezeColors.some((c) => c === color);

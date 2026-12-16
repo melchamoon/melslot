@@ -1,10 +1,10 @@
 import { $ } from "./dom.ts";
+import { stampCapacity } from "./engine/stamp.ts";
 import type { GameState } from "./engine/types.ts";
 import { playingResult } from "./verdict-still.ts";
 import "./styles/stamp-ticket.css";
 
 const card = $("stamp");
-const capacity = 12;
 let awaiting: GameState["verdict"] = null;
 let previous:
   | {
@@ -30,23 +30,27 @@ function printTicket(count: number, issued: boolean) {
   stub.setAttribute("role", "meter");
   stub.setAttribute("aria-label", "スタンプカード");
   stub.setAttribute("aria-valuemin", "0");
-  stub.setAttribute("aria-valuemax", String(capacity));
+  stub.toggleAttribute("data-full", count === stampCapacity);
+  stub.setAttribute("aria-valuemax", String(stampCapacity));
   stub.setAttribute("aria-valuenow", String(count));
-  stub.setAttribute("aria-valuetext", count + "個（12個で追加抽選）");
+  stub.setAttribute(
+    "aria-valuetext",
+    `${count}個（${stampCapacity}個で追加抽選）`,
+  );
   const holes = document.createElement("span");
   holes.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < capacity; i++) {
+  for (let i = 0; i < stampCapacity; i++) {
     const mark = document.createElement("i");
     mark.toggleAttribute("data-ink", i < count);
     holes.append(mark);
   }
   const tally = document.createElement("b");
-  tally.textContent = count + "/" + capacity;
+  tally.textContent = count + "/" + stampCapacity;
   stub.append(holes, tally);
   card.replaceChildren(stub);
   if (issued) {
     const hint = document.createElement("small");
-    hint.textContent = "リプレイ12回で追加抽選";
+    hint.textContent = `リプレイ${stampCapacity}回で追加抽選`;
     card.append(hint);
   }
   return holes;
@@ -96,17 +100,17 @@ export function showTicket(view: GameState, s: GameState, aligning: boolean) {
   const stopped = !!old && old.spinning && !s.spin && s.games === old.games + 1;
   const earned = stopped && s.replay;
   let count = view.stamps;
-  // The engine spends the card at the twelfth replay. Keep its last mark
+  // The engine spends the card when it fills. Keep its last mark
   // for the settled screen only, without recreating a usable card.
   if (
     count == null &&
     !s.spin &&
     s.replay &&
     old &&
-    ((earned && old.count === capacity - 1) ||
-      (old.count === capacity && s.games === old.games))
+    ((earned && old.count === stampCapacity - 1) ||
+      (old.count === stampCapacity && s.games === old.games))
   )
-    count = capacity;
+    count = stampCapacity;
   if (count == null) return clearTicket();
   previous = { game: s, games: s.games, spinning: !!s.spin, count, issued };
   if (old?.count === count && old.issued === issued) return;

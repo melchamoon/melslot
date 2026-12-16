@@ -2,6 +2,7 @@ import { boostDuration, stageLengths } from "./boost.ts";
 import { sessionOrigin } from "./session-origin.ts";
 import { clearZone } from "./zone.ts";
 import { highRoll, practiceEntry, validCue } from "./practice.ts";
+import { countStamp, drawFullStamp, stampCapacity } from "./stamp.ts";
 import type { Cue, GameState, Random, Spin } from "./types.ts";
 
 export const parkGates = [1, 101, 251, 401, 601] as const;
@@ -152,9 +153,9 @@ export function parkDraw(
     const prize = rare ? (rng() < rates.high ? "high" : "cz") : "";
     cue = promote(cue, prize, rng);
   }
-  let stamps = s.stamps;
-  if (stamps !== null && spin.role === "replay" && ++stamps === 12) {
-    cue = promote(cue, rng() < 0.14 + 0.015 * s.setting ? "cz" : "", rng);
+  let stamps = countStamp(s.stamps, spin.role);
+  if (stamps === stampCapacity && stamps !== s.stamps) {
+    cue = promote(cue, drawFullStamp(s.setting, rng) ? "cz" : "", rng);
     stamps = null;
   }
   const tone =

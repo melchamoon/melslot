@@ -71,7 +71,7 @@
   font: 800 3.55cqw/1 var(--font-sign);
   font-variant-numeric: tabular-nums;
 }
-.stamp-stub[aria-valuenow="12"] b {
+.stamp-stub[data-full] b {
   background-color: #552041;
   color: #ffe396;
 }
