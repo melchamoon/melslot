@@ -168,22 +168,30 @@ test("暗転後のロゴと同時にサイレン、第1・第2停止でセッシ
   await sound(page, "driveBlackout", "sirenHigh", small, medium);
 });
 
-test("突入中の再読込は抽選済みの1G目から回転し、サイレンを繰り返さない", async ({
+test("突入中の再読込はサイレンを繰り返さず、次のレバーで1G目を始める", async ({
   page,
 }) => {
-  const legacy = announced();
-  legacy.judge = null;
-  await enter(page, legacy);
-  await forceNext(page, "miss");
+  const s = announced();
+  spin(s, "miss");
+  await enter(page, s);
   await lever(page);
   await expect(page.locator("#driveEntry")).toBeVisible();
   await sound(page, "driveBlackout");
-  const savedSpin = (await read(page)).spin;
+  expect(await read(page)).toMatchObject({
+    judge: null,
+    spin: null,
+    games: s.games,
+    totalIn: s.totalIn,
+    legend: { gains: 0, total: 0 },
+  });
   await page.reload();
   await readyTakes(page);
   await expect(page.locator("#driveEntry")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  await sound(page);
+  await forceNext(page, "miss");
+  await lever(page);
   await expect(page.locator(".spinning")).toHaveCount(3);
-  expect((await read(page)).spin).toEqual(savedSpin);
   await finish(page);
   await sound(page, small);
 });
