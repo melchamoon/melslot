@@ -72,11 +72,12 @@ body {
   position: relative;
 }
 main {
-  /* Share the cabinet proportions with the stop numbers inside the LCD.
-     The frame uses the same spacing for its outer trim and reel gaps. */
+  /* Share the reel window proportions with the stop numbers inside the LCD. */
   --lcd-width: 92;
   --reel-frame: 63.6;
-  --reel-gap: 1.1;
+  --reel-trim: 1.1;
+  --reel-window: calc(var(--reel-frame) - 2 * var(--reel-trim));
+  --reel-gap: 3;
   --rail-width: 2.45cqw;
   --rail-inset: 0.35cqw;
   --perforated: radial-gradient(#050609 41%, #45454c 49%, transparent 55%) 0 0 /
@@ -278,7 +279,7 @@ header button svg {
   position: relative;
   width: calc(var(--reel-frame) * 1cqw);
   height: 30cqw;
-  padding: calc(var(--reel-gap) * 1cqw);
+  padding: calc(var(--reel-trim) * 1cqw);
   border-radius: 1.2cqw;
   background: linear-gradient(
     120deg,
@@ -292,13 +293,18 @@ header button svg {
     0 0.45cqw 0.3cqw #fff4;
 }
 #reels {
+  --gap: calc(var(--reel-gap) * 1cqw);
+  --reel-backdrop: linear-gradient(#121321, #212230 50%, #121321);
   position: relative;
   display: flex;
-  gap: calc(var(--reel-gap) * 1cqw);
+  gap: var(--gap);
   width: 100%;
   height: 100%;
-  /* Keep one dark surface visible through every transparent reel strip. */
-  background: linear-gradient(#121321, #212230 50%, #121321);
+  /* Repeat one reel and its leading separator, aligned to the right edge. */
+  background:
+    linear-gradient(90deg, #020308 var(--gap), transparent 0) right /
+      calc((100% + var(--gap)) / 3) 100% repeat-x,
+    var(--reel-backdrop);
   outline: 0.5cqw solid #020308;
   border-radius: 0.6cqw;
   overflow: hidden;
@@ -315,7 +321,8 @@ header button svg {
   display: flex;
   justify-content: space-around;
   align-items: center;
-  width: 62cqw;
+  width: calc(var(--reel-window) * 1cqw);
+  gap: calc(var(--reel-gap) * 1cqw);
 }
 .diamonds i {
   position: relative;

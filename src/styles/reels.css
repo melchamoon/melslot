@@ -99,7 +99,7 @@
   }
 }
 .frame[data-reveal="align"] #reels {
-  background: linear-gradient(#0c1732, #172744 50%, #0c1732);
+  --reel-backdrop: linear-gradient(#0c1732, #172744 50%, #0c1732);
 }
 
 /* A narrow amber edge climbs with the reverse spin. Reserve the full

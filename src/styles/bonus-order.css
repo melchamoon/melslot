@@ -1,15 +1,16 @@
-/* A reel pitch is one third of the frame minus one gap. The LCD has
-   its own container, so translate from cabinet width to screen width. */
+/* The LCD has its own container, so translate the reel window width
+   from cabinet width to screen width. */
 :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   position: absolute;
   z-index: 7;
   pointer-events: none;
   inset: auto 0 2.2cqw;
   margin-inline: auto;
-  width: calc(100% * (var(--reel-frame) - var(--reel-gap)) / var(--lcd-width));
+  width: calc(100% * var(--reel-window) / var(--lcd-width));
   height: 10cqw;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  column-gap: calc(100% * var(--reel-gap) / var(--reel-window));
   justify-items: center;
 }
 :is(#bonusOrder, #orderTrails) > span {
