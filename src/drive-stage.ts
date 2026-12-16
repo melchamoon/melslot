@@ -110,7 +110,8 @@ export function showDriveStage(
   if (zoom) stage.dataset.zoom = gain >= 300 && stops >= 2 ? "2" : "1";
   else delete stage.dataset.zoom;
   if (phase === "drive" && !stops) primePortraits();
-  if (!moving || phase !== "drive" || stops !== 1) clearDriveCut();
+  if (!moving || phase !== "drive" || stops === 0 || stops === 3)
+    clearDriveCut();
   const plan = firstStop && driveCut(gain);
   if (plan) {
     const face =

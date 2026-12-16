@@ -95,6 +95,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
   const stage = page.locator("#driveStage");
+  const cut = stage.locator(".st-last-cut[data-cut=rainbow][data-face=duo]");
   const score = page.locator("#driveScore");
   const amount = score.locator(".drive-figure");
   const total = page.locator("#driveTotal");
@@ -122,14 +123,18 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   ).toHaveCount(0);
   for (const [index, key] of ["1", "3"].entries()) {
     await page.keyboard.press(key);
+    if (index === 0) {
+      // Keep the CSS animation from ending while checking the stop inputs.
+      await cut.evaluate((el) => {
+        for (const animation of el.getAnimations()) animation.pause();
+      });
+    }
     await expect(score).toHaveCount(0);
     await expect(stage.locator("canvas[data-scene=drive]")).toBeVisible();
     await expect(stage).not.toHaveAttribute("data-sky-flash");
     await expect(stage.locator(".drive-flash")).toHaveCount(0);
     await expect(stage).not.toHaveAttribute("data-zoom");
-    await expect(
-      stage.locator(".st-last-cut[data-cut=rainbow][data-face=duo]"),
-    ).toHaveCount(index === 0 ? 1 : 0);
+    await expect(cut).toHaveCount(1);
     await expect(total).toHaveText("TOTAL 50");
     await expect(games).toHaveText("LAST 6G");
   }
@@ -138,6 +143,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(stage).not.toHaveAttribute("data-sky-flash");
   await expect(stage).not.toHaveAttribute("data-zoom");
   await expect(score).toHaveAttribute("data-sky-award", "intro");
+  await expect(stage.locator(".st-last-cut")).toHaveCount(0);
   await expectAwardMotion(amount, 0.8);
   await expectAwardFlash(score);
   await expect(score.locator("img")).toHaveCount(5);
