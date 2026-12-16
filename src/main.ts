@@ -13,13 +13,11 @@ import { showFailure } from "./failure.ts";
 import { showSuspense } from "./suspense.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { cabinetReadout } from "./cabinet-readout.ts";
-import { storyCue } from "./st-story.ts";
-import { blueTotal, finalLeverCue } from "./engine/sound-cues.ts";
+import { blueTotal } from "./engine/sound-cues.ts";
 import { driveCut } from "./drive-frame.ts";
 import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
-import { alignsReels } from "./engine/verdict.ts";
 import { enteringStory } from "./engine/hold-story.ts";
 import { clearLightGuide } from "./light-guide.ts";
 import type { Snapshot, Verdict } from "./engine/types.ts";
@@ -30,6 +28,7 @@ import { clearChallengeIntro, showChallengeIntro } from "./challenge-intro.ts";
 import { showDemo } from "./opening.ts";
 import { stopCabinetSamples } from "./effects.ts";
 import { reelReveal } from "./reel-reveal.ts";
+import { leverReveal, leverRevealTiming } from "./lever-reveal.ts";
 import { revealGuard } from "./reveal-guard.ts";
 import { leverAccent, startsSet } from "./reveal-timing.ts";
 import { transferPanel } from "./transfer.ts";
@@ -55,13 +54,9 @@ import {
   syncSound,
   unlock,
   levels,
-  playAccent,
-  playJackpotReveal,
   playBlueGain,
   playSevenLanding,
   playSample,
-  stopSample,
-  lever,
   chime,
 } from "./audio.ts";
 import {
@@ -145,7 +140,8 @@ function syncOtherTab(onlyChanged = false) {
   return true;
 }
 function clearPlayEffects() {
-  liveVerdict = afterReveal = undefined;
+  liveVerdict = undefined;
+  leverEffects.cancel();
   reveal.cancel();
   cancelAwardView();
   clearChallengeIntro();
@@ -166,25 +162,13 @@ window.addEventListener("storage", (e) => {
 });
 const { stops, reels } = installReels(halt);
 const lockControls = revealGuard();
-function playStoryAccent() {
-  const cue = storyCue(s);
-  if (cue) playSample(cue);
-}
-// Played when the current reversal hands the reels back to the player.
-let afterReveal: (() => void) | undefined;
 const reveal = reelReveal(
   reels,
-  () => {
-    delete s.scene;
-    afterReveal?.();
-    afterReveal = undefined;
-    bonusSound(s, true);
-    playStoryAccent();
-    resume();
-  },
+  () => leverEffects.finish(s),
   (cue, onset) => lightAward(s, cue, onset),
   update,
 );
+const leverEffects = leverReveal(reveal, update, resume);
 // The reels cannot be stopped during a reversal, a movie or an entry card.
 const reelsHeld = () => reveal.active || blockingMovie() || holdingReels();
 function action() {
@@ -347,10 +331,9 @@ function play() {
   if (notice?.kind === "opening" && !verdict) restartPrologue();
   liveVerdict = verdict;
   const effects = (debug?.speed() ?? 1) === 1;
-  // A session freeze reveals the previous game's draw on this lever.
-  const freezeColor = effects ? s.spin?.freeze : undefined;
   const chance =
     !verdict && !!story && s.hold?.story === story && s.mode === "rush";
+  const { align, freezeColor } = leverRevealTiming(s.spin, chance, effects);
   // A settled result stays visible through BET and credit. Only an
   // accepted lever may dissolve it into the next playable frame.
   const intro = introClip(s, previous);
@@ -364,7 +347,6 @@ function play() {
   if (showing()) endMovie();
   const accent = leverAccent(s, priorBonus);
   cancelAwardView(verdict);
-  const align = (chance || alignsReels(verdict)) && effects;
   save();
   // A freeze keeps the played stage until its color has been shown.
   if ((align || freezeColor) && held) s.scene = held;
@@ -379,67 +361,24 @@ function play() {
     s.phase === "main" &&
     (priorUpperAward ||
       (entry === "start" && (!priorBonus || priorBonus.kind === "opening")));
-  const onset = performance.now();
-  // The jackpot recording would give the freeze away. It starts after it.
-  // The upper live opens only once its session symbols have landed.
-  const upperOpen = align && verdict?.kind === "upper";
-  const heldAccent =
-    (freezeColor && verdict?.won) || upperOpen ? accent : undefined;
-  afterReveal = undefined;
-  if (accent && !heldAccent) playAccent(accent, s);
-  else lever();
-  // A reversal defers the first rise to the actual story opening.
-  if (chance && align) reveal.start(from, "chance", onset);
-  if (!reveal.active) playStoryAccent();
-  const closing = finalLeverCue(s);
-  if (closing) playSample(closing);
-  if (chance) {
-    update();
+  if (
+    leverEffects.play(s, {
+      from,
+      verdict,
+      chance,
+      align,
+      freezeColor,
+      accent,
+      onWin: (clip) => {
+        if (auto)
+          debug?.auto.result(
+            { ...s, lastClip: clip },
+            debug.preferences.autoPause,
+          );
+      },
+    })
+  )
     return;
-  }
-  if (verdict?.won) {
-    if (auto)
-      debug?.auto.result(
-        { ...s, lastClip: verdict.clip },
-        debug.preferences.autoPause,
-      );
-    const cue = verdict.clip === "session" ? "session" : "bonus";
-    // A win spins backward into the session symbols, after the colored
-    // one-cell hold if any. The upper live opens once they land.
-    const open = (at?: number, origin = from) => {
-      // The rainbow reverse rings the bonus notice. The live opening
-      // replaces it once the symbols have landed.
-      if (upperOpen) playJackpotReveal();
-      if (heldAccent && upperOpen)
-        afterReveal = () => {
-          stopSample("jackpot", 0.09);
-          playAccent(heldAccent, s);
-        };
-      else if (heldAccent) playAccent(heldAccent, s);
-      reveal.start(origin, cue, at);
-      update();
-    };
-    if (freezeColor)
-      reveal.freeze(from, freezeColor, (to) => open(undefined, to), onset);
-    else if (align) open(onset);
-    if (!reveal.active) bonusSound(s, true);
-    if (align && !reveal.active) {
-      delete s.scene;
-      syncSound(sound, s);
-    }
-    update();
-    return;
-  }
-  // The failure card owns this cut. Never cover it with another transition.
-  if (verdict || freezeColor) {
-    const thaw = () => {
-      delete s.scene;
-      resume();
-    };
-    if (freezeColor) reveal.freeze(from, freezeColor, thaw, onset);
-    update();
-    return;
-  }
   if (!song && !film && !backstage && screenPlace(s) === "green-room")
     playSample("power");
   if (finale) playMovie("finale", resume, { rolling: true });
