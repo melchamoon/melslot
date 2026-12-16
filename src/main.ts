@@ -155,7 +155,6 @@ function clearPlayEffects() {
   delete cabinet.dataset.payout;
   for (const reel of reels) resetReelEffects(reel);
   liveVerdict = undefined;
-  leverEffects.cancel();
   reveal.cancel();
   cancelAwardView();
   clearChallengeIntro();

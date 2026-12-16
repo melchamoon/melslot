@@ -35,19 +35,9 @@ export function leverReveal(
   update: () => void,
   resume: () => void,
 ) {
-  let landingAccent: LeverAccent | undefined;
-
-  function cancel() {
-    landingAccent = undefined;
-  }
-
   function finish(s: GameState) {
     delete s.scene;
-    if (landingAccent) {
-      stopSample("jackpot", 0.09);
-      playAccent(landingAccent, s);
-    }
-    cancel();
+    if (s.spin?.verdict?.kind === "upper") stopSample("jackpot", 0.09);
     bonusSound(s, true);
     playStoryAccent(s);
     resume();
@@ -75,12 +65,10 @@ export function leverReveal(
     },
   ) {
     const onset = performance.now();
-    // The jackpot recording would give the freeze away. The upper live
-    // opening also waits until its session symbols have landed.
-    const upperOpen = align && verdict?.kind === "upper";
+    // Bonus notices wait for the rainbow reversal. An ST starts its
+    // entrance sound as soon as the lever is accepted.
     const heldAccent =
-      (freezeColor && verdict?.won) || upperOpen ? accent : undefined;
-    cancel();
+      freezeColor && verdict?.won && accent !== "stEntry" ? accent : undefined;
     if (accent && !heldAccent) playAccent(accent, s);
     else lever();
     // A reversal defers the first rise to the actual story opening.
@@ -96,11 +84,8 @@ export function leverReveal(
       onWin(verdict.clip);
       const cue = verdict.clip === "session" ? "session" : "bonus";
       const open = (at?: number, origin = from) => {
-        // The rainbow reverse rings the bonus notice before the opening.
-        if (upperOpen) {
-          playJackpotReveal();
-          landingAccent = heldAccent;
-        } else if (heldAccent) playAccent(heldAccent, s);
+        if (verdict.kind === "upper") playJackpotReveal();
+        else if (heldAccent) playAccent(heldAccent, s);
         reveal.start(origin, cue, at);
         update();
       };
@@ -132,5 +117,5 @@ export function leverReveal(
     return false;
   }
 
-  return { play, finish, cancel };
+  return { play, finish };
 }

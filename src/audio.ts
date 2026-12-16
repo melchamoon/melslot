@@ -138,8 +138,10 @@ export function bonusSound(s: GameState, fresh: boolean) {
   else endBonusFanfare(fresh);
 }
 const opening = stOpening((game) => {
-  // A finale can temporarily own the score. Its completion resyncs the game.
-  if (!target && !fanfare && !trial) syncSound(true, game);
+  // A finale or the upper-session reveal can still own the screen.
+  // Its completion resyncs the game without restarting the entrance sound.
+  if (!target && !fanfare && !trial && (game.scene ?? game).mode === "rush")
+    syncSound(true, game);
 });
 export function playAccent(key: LeverAccent, game: GameState) {
   if (key === "rise") return playSample(key);
