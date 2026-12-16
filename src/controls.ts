@@ -1,3 +1,4 @@
+import { needsMedals } from "./engine/medals.ts";
 import { hasBetResult } from "./engine/results.ts";
 import { $ } from "./dom.ts";
 import type { Action } from "./dom.ts";
@@ -11,7 +12,7 @@ export function buttonAction(
   if (movie) return "skip";
   if (s.judge?.step === "ready") return "judge";
   if (s.spin) return "stop";
-  if (!s.bet && !s.replay && s.coins < 3) return "credit";
+  if (needsMedals(s)) return "credit";
   if (!s.resultBet && hasBetResult(s)) return "bet";
   return s.replay ? "replay" : "start";
 }

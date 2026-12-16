@@ -1,3 +1,5 @@
+import { activeCeiling, ceilings } from "./ceiling.ts";
+export { ceilings } from "./ceiling.ts";
 import type { Random, Setting, Cue, Spin, GameState } from "./types.ts";
 import { parkDraw, settlePark, type ParkPreset } from "./park.ts";
 import { boostDuration, nextBoostPhase, settleBoost } from "./boost.ts";
@@ -5,51 +7,83 @@ export { boostDuration };
 import { practiceEntry, advanceCue, inPractice, highRoll } from "./practice.ts";
 import { countStamp, drawFullStamp, stampCapacity } from "./stamp.ts";
 // 通常時の抽選。すべてレバー時に確定し、第3停止まで結果を spin に保持する。
-const settings = [
-  // 共通ベル分母、弱セッション目・151Gの高確移行率、直撃分母
-  [95.8, 0.383, 0.5, 22429.5],
-  [95.8, 0.383, 0.5, 19006.5],
-  [95.8, 0.391, 0.5, 15454.1],
-  [87.6, 0.41, 0.547, 10809.3],
-  [83.2, 0.43, 0.586, 7809.6],
-  [79.1, 0.449, 0.625, 6263.7],
-];
-const shorter = [
-  [0.008, 0.023, 0.012],
-  [0.008, 0.027, 0.012],
-  [0.012, 0.031, 0.016],
-  [0.02, 0.051, 0.023],
-  [0.027, 0.07, 0.031],
-  [0.035, 0.078, 0.047],
-];
-export const ceilings = [250, 400, 600, 750, 850] as const;
+const normalRates = {
+  1: {
+    commonBell: 95.8,
+    chanceBoost: 0.383,
+    boost151: 0.5,
+    direct: 22429.5,
+    shorter: [0.008, 0.023, 0.012],
+    high: 0.026,
+  },
+  2: {
+    commonBell: 95.8,
+    chanceBoost: 0.383,
+    boost151: 0.5,
+    direct: 19006.5,
+    shorter: [0.008, 0.027, 0.012],
+    high: 0.03,
+  },
+  3: {
+    commonBell: 95.8,
+    chanceBoost: 0.391,
+    boost151: 0.5,
+    direct: 15454.1,
+    shorter: [0.012, 0.031, 0.016],
+    high: 0.039,
+  },
+  4: {
+    commonBell: 87.6,
+    chanceBoost: 0.41,
+    boost151: 0.547,
+    direct: 10809.3,
+    shorter: [0.02, 0.051, 0.023],
+    high: 0.042,
+  },
+  5: {
+    commonBell: 83.2,
+    chanceBoost: 0.43,
+    boost151: 0.586,
+    direct: 7809.6,
+    shorter: [0.027, 0.07, 0.031],
+    high: 0.051,
+  },
+  6: {
+    commonBell: 79.1,
+    chanceBoost: 0.449,
+    boost151: 0.625,
+    direct: 6263.7,
+    shorter: [0.035, 0.078, 0.047],
+    high: 0.08,
+  },
+} as const;
 export function nextCeiling(setting: Setting, r: number) {
-  const [a, b, c] = shorter[setting - 1];
+  const [a, b, c] = normalRates[setting].shorter;
   if ((r -= a) < 0) return ceilings[0];
   if ((r -= b) < 0) return ceilings[1];
   if ((r -= c) < 0) return ceilings[2];
   return r < 0.074 ? ceilings[3] : ceilings[4];
 }
 export function commonBell(s: GameState, rng: Random) {
-  return rng() < 1 / (settings[s.setting - 1][0] * 0.061);
+  return rng() < 1 / (normalRates[s.setting].commonBell * 0.061);
 }
 export function direct(s: GameState, rng: Random) {
   return (
-    s.since + 1 >= (s.ceiling ?? 850) || rng() < 1 / settings[s.setting - 1][3]
+    s.since + 1 >= activeCeiling(s) || rng() < 1 / normalRates[s.setting].direct
   );
 }
 function stageChange(s: GameState, spin: Spin, rng: Random, reserved: boolean) {
   spin.boostView = nextBoostPhase(s);
   if (s.boost || s.cue || reserved) return;
   const g = s.since + 1;
-  const row = settings[s.setting - 1];
+  const row = normalRates[s.setting];
   const checkpoint =
-    g === 151 ? row[2] : { 51: 0.5, 301: 1, 501: 0.5, 701: 0.25 }[g];
+    g === 151 ? row.boost151 : { 51: 0.5, 301: 1, 501: 0.5, 701: 0.25 }[g];
   const rare =
     spin.role === "strong"
       ? 1
       : spin.role === "chance"
-        ? row[1]
+        ? row.chanceBoost
         : spin.role === "cherry" || spin.role === "melon"
           ? 0.5
           : 0;
@@ -59,8 +93,6 @@ function stageChange(s: GameState, spin: Spin, rng: Random, reserved: boolean) {
     spin.boost = boostDuration(rng());
   }
 }
-// 本作用の調整値。セッション当選のうち超セッションになる比率。
-const highRates = [0.026, 0.03, 0.039, 0.042, 0.051, 0.08];
 export function normalDraw(
   s: GameState,
   spin: Spin,
@@ -69,8 +101,8 @@ export function normalDraw(
 ) {
   const { role } = spin;
   const g = s.since + 1;
-  const high = highRates[s.setting - 1];
-  const nearCeiling = !s.cue && (s.ceiling ?? 850) - g === 22;
+  const high = normalRates[s.setting].high;
+  const nearCeiling = !s.cue && activeCeiling(s) - g === 22;
   if (!s.cue && !nearCeiling && parkDraw(s, spin, rng, { high }, preset))
     return;
   // 進行中は別の規定Gと重なっても再抽選しない。レア役と

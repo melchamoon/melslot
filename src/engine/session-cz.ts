@@ -1,3 +1,4 @@
+import { activeCeiling } from "./ceiling.ts";
 import { debugBuild } from "../build.ts";
 import { sessionOrigin } from "./session-origin.ts";
 import { openLive } from "./results.ts";
@@ -53,7 +54,7 @@ export function takeCZ(s: GameState) {
     }
   } else {
     s.live = null;
-    s.since = Math.min(s.since, (s.ceiling ?? 850) - s.left);
+    s.since = Math.min(s.since, activeCeiling(s) - s.left);
   }
   return { ...preset, origin };
 }
@@ -68,7 +69,7 @@ export function countPreset(s: GameState, spin: Spin) {
 }
 
 function atCeiling(s: GameState) {
-  return s.mode === "cz" && s.since + 1 >= (s.ceiling ?? 850);
+  return s.mode === "cz" && s.since + 1 >= activeCeiling(s);
 }
 
 export const freezeColors = [

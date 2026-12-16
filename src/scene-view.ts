@@ -1,3 +1,4 @@
+import { maxStageGames } from "./engine/boost.ts";
 import { driveResult } from "./engine/results.ts";
 import { interruptedPark } from "./engine/park.ts";
 import { inPractice, practiceDisplay, validCue } from "./engine/practice.ts";
@@ -174,7 +175,7 @@ export function restoreScene(s: GameState, old?: SceneHold) {
       old.cue ||
       !Number.isSafeInteger(old.parkTurn) ||
       old.parkTurn < 2 ||
-      old.parkTurn > 32)
+      old.parkTurn > maxStageGames)
   )
     delete old.parkTurn;
   // A display hint may repeat a public ST story, never invent one.

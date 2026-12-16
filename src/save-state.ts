@@ -1,3 +1,5 @@
+import { isSetting } from "./engine/settings.ts";
+import { graphLimit, medalDifference, wager } from "./engine/medals.ts";
 import { validAmount } from "./engine/bonus-amount.ts";
 import { validJudge } from "./engine/live-judge.ts";
 import { validStoryRight } from "./engine/judge-right.ts";
@@ -12,7 +14,12 @@ import type {
   Spin,
 } from "./engine/types.ts";
 import { validatePark } from "./engine/park.ts";
-import { restoreBoost, stageLengths, validBoostPhase } from "./engine/boost.ts";
+import {
+  restoreBoost,
+  maxStageGames,
+  stageLengths,
+  validBoostPhase,
+} from "./engine/boost.ts";
 import { restoreScene } from "./scene-view.ts";
 import { keepReply } from "./play-lines.ts";
 import { isHoldStory, validStory } from "./engine/hold-story.ts";
@@ -21,7 +28,7 @@ import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
 import { validLegendRoll, validLegend } from "./engine/legend.ts";
 import { isInstrument } from "./engine/instruments.ts";
-import { ceilings } from "./engine/normal.ts";
+import { ceilings } from "./engine/ceiling.ts";
 import { hasBetResult, validLive, validSummary } from "./engine/results.ts";
 import { finaleCount } from "./scene-readout.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
@@ -114,10 +121,8 @@ function validRoll(roll: Spin) {
   const { points, rush } = roll;
   return (
     typeof roll.forced === "boolean" &&
-    [0, 3].includes(roll.betCost) &&
-    uint(roll.setting) &&
-    roll.setting >= 1 &&
-    roll.setting <= 6 &&
+    (roll.betCost === 0 || roll.betCost === wager) &&
+    isSetting(roll.setting) &&
     (roll.afterFinale == null || typeof roll.afterFinale === "boolean") &&
     (roll.revive === undefined ||
       (typeof roll.revive === "boolean" &&
@@ -128,7 +133,7 @@ function validRoll(roll: Spin) {
     (roll.boostView === undefined || validBoostPhase(roll.boostView)) &&
     (roll.boost == null ||
       (roll.forced && roll.event === "boost"
-        ? uint(roll.boost) && roll.boost > 0 && roll.boost <= 32
+        ? uint(roll.boost) && roll.boost > 0 && roll.boost <= maxStageGames
         : stageLengths.includes(roll.boost))) &&
     (roll.ticketDrive === undefined || typeof roll.ticketDrive === "boolean") &&
     (roll.common == null ||
@@ -215,7 +220,7 @@ function restoreProgress(s: GameState, saved: GameState) {
   if (!validFreeze(s.czFreeze) || !s.czFreeze) s.czFreeze = "";
   if (
     !(s.ceiling === null || ceilings.includes(s.ceiling)) ||
-    !small(s.boost, 33)
+    !small(s.boost, maxStageGames + 1)
   )
     throw Error("invalid zone");
   if (!validCue(s.cue) || !validStamp(s.stamps) || !validHold(s.hold))
@@ -286,7 +291,7 @@ function restoreCabinet(s: GameState) {
   if (
     !modes.includes(s.mode) ||
     !centers(s.centers) ||
-    (debugBuild && (!uint(s.setting) || s.setting < 1 || s.setting > 6))
+    (debugBuild && !isSetting(s.setting))
   )
     throw Error("invalid cabinet");
   if (typeof s.bet !== "boolean" || (s.bet && (s.replay || s.spin)))
@@ -312,10 +317,10 @@ function restoreCabinet(s: GameState) {
   if (
     !Array.isArray(s.graph) ||
     !s.graph.length ||
-    s.graph.length > 201 ||
+    s.graph.length > graphLimit ||
     !s.graph.every(Number.isSafeInteger)
   )
-    s.graph = [s.coins - 500 - s.loan];
+    s.graph = [medalDifference(s)];
   if (
     !Array.isArray(s.history) ||
     s.history.length > 30 ||

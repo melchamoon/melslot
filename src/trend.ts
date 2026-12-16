@@ -1,3 +1,4 @@
+import { graphInterval, medalDifference } from "./engine/medals.ts";
 import { $ } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 const show = (n: number) => n.toLocaleString("ja-JP");
@@ -5,20 +6,21 @@ const amount = (v: number) => (v > 0 ? "+" : "") + show(v) + " 枚";
 // A point every ten games, plus a live point for a partial interval or
 // wagered game. Gathering a loan doesn't move the line.
 export function pointsAt(s: GameState) {
-  const base = Math.floor(s.games / 10) * 10;
+  const base = Math.floor(s.games / graphInterval) * graphInterval;
+  const current = medalDifference(s);
   const series: { value: number; games: number; pending?: boolean }[] =
     s.graph.map((value, index) => ({
       value,
-      games: Math.max(0, base - 10 * (s.graph.length - 1 - index)),
+      games: Math.max(0, base - graphInterval * (s.graph.length - 1 - index)),
     }));
   if (
-    s.games % 10 ||
+    s.games % graphInterval ||
     s.spin ||
     s.bet ||
-    series.at(-1)?.value !== s.coins - s.loan - 500
+    series.at(-1)?.value !== current
   )
     series.push({
-      value: s.coins - s.loan - 500,
+      value: current,
       games: s.games,
       pending: !!(s.spin || s.bet),
     });

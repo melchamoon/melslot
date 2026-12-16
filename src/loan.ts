@@ -1,3 +1,4 @@
+import { loanMedals, wager } from "./engine/medals.ts";
 import { $, element } from "./dom.ts";
 import type { Action, Dialog } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
@@ -19,10 +20,10 @@ export function showLoan(
     `<div class="loan-desk">
        <div class="loan-office"><img alt="サングラス姿の二人。葉巻をくわえためるちゃもと、帳簿を持つナギ" hidden></div>
        <div class="loan-ledger">
-         <p>3枚掛けに必要なメダルが足りません。</p>
+         <p>${wager}枚掛けに必要なメダルが足りません。</p>
          <dl>${balance("所持", state.coins)}${balance("累計借入", state.loan)}</dl>
          <div class="loan-actions">
-           <button class="primary" type="button" id="borrow" aria-describedby="loanTerms">500枚借りる</button>
+           <button class="primary" type="button" id="borrow" aria-describedby="loanTerms">${loanMedals}枚借りる</button>
          </div>
          <p id="loanTerms"><span>ゲーム内専用の無料メダルです。</span><span>課金・換金はありません。</span></p>
        </div>

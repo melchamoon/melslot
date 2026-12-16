@@ -1,3 +1,4 @@
+import { wager } from "./medals.ts";
 import { alignsReels } from "./verdict.ts";
 import type { Meter, Meters, Spin, GameState } from "./types.ts";
 // Counters use the setting and the actual wager from lever time, even if
@@ -131,7 +132,7 @@ export function sanitizeMeters(source: Meters | undefined) {
     const item = Object.assign({ middleCherry: 0, judging: 0 }, saved);
     if (!meterNames.every((k) => isCounter(item[k]))) continue;
     if (
-      item.spent > item.games * 3 ||
+      item.spent > item.games * wager ||
       item.paid > item.games * 15 ||
       item.forced > item.games ||
       item.normal + item.bonusGames > item.games

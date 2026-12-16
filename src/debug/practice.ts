@@ -1,4 +1,8 @@
-import { validBoostPhase, type BoostPhase } from "../engine/boost.ts";
+import {
+  maxStageGames,
+  validBoostPhase,
+  type BoostPhase,
+} from "../engine/boost.ts";
 import { debugBuild } from "../build.ts";
 import { inPractice, validCue } from "../engine/practice.ts";
 import type { Cue, Flag, GameState, Hint, Route } from "../engine/types.ts";
@@ -64,12 +68,13 @@ export function applyPracticeDetails(
   const { spin } = s;
   if (!debugBuild || !spin?.forced || spin.stopped.length) return false;
   if (flag === "boost" && spin.event === "boost") {
-    if (details.boost !== undefined && !within(details.boost, 32)) return false;
+    if (details.boost !== undefined && !within(details.boost, maxStageGames))
+      return false;
     const phase = details.boostPhase ?? "first";
     if (!phase || !validBoostPhase(phase)) return false;
     spin.boostView = phase === "miss" ? "first" : phase;
     if (phase === "miss") delete spin.boost;
-    else spin.boost = details.boost ?? 32;
+    else spin.boost = details.boost ?? maxStageGames;
     return true;
   }
   if (spin.event !== "prelude") return false;

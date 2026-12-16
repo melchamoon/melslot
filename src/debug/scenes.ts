@@ -1,3 +1,4 @@
+import { activeCeiling } from "../engine/ceiling.ts";
 import { initial } from "../engine/game.ts";
 import { challenges } from "../engine/practice.ts";
 import { flags } from "../engine/rules.ts";
@@ -203,7 +204,7 @@ export function needsSceneReset(s: GameState) {
     s.stamps !== null ||
     s.returning ||
     s.live ||
-    s.since + 3 >= (s.ceiling ?? 850)
+    s.since + 3 >= activeCeiling(s)
   );
 }
 

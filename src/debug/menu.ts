@@ -1,3 +1,4 @@
+import { settings } from "../engine/settings.ts";
 import { $, element } from "../dom.ts";
 import type { Action } from "../dom.ts";
 import type { GameState } from "../engine/types.ts";
@@ -101,7 +102,7 @@ export function setupDebug(host: Cabinet) {
     commitDraw();
   });
   $("setting").onchange = () => {
-    const setting = ([1, 2, 3, 4, 5, 6] as const)[$("setting").selectedIndex];
+    const setting = settings[$("setting").selectedIndex];
     host.state().setting = setting ?? defaultSetting;
     commit();
   };

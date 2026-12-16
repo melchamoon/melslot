@@ -1,3 +1,4 @@
+import { maxStageGames, stageLengths } from "../engine/boost.ts";
 import { parkGates } from "../engine/park.ts";
 import { judgeDetails } from "./judge.ts";
 import { holdDetails } from "./hold.ts";
@@ -42,7 +43,10 @@ function practice(flag: Flag, f: Form): PracticeDetails {
       ["miss", "見送り"],
     ]);
     if (boostPhase === "miss") return { boostPhase };
-    return { boostPhase, boost: f.number("boost", "高確の残りG", 1, 32, 32) };
+    return {
+      boostPhase,
+      boost: f.number("boost", "高確の残りG", 1, maxStageGames, maxStageGames),
+    };
   }
   const song = flag === "prelude" || flag.startsWith("song");
   const second = flag === "practice16" || flag === "fail16";
@@ -265,7 +269,13 @@ function build(flag: Flag, f: Form) {
       "開始地点",
       parkGates.map((g) => [g, g + " G"] as const),
     );
-    const left = f.number("left", "公園の残りG", 1, 32, 16);
+    const left = f.number(
+      "left",
+      "公園の残りG",
+      1,
+      maxStageGames,
+      stageLengths[0],
+    );
     const destination = f.pick("destination", "行き先", [
       auto,
       ["normal", "通常へ"],

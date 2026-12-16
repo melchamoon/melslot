@@ -1,3 +1,4 @@
+import { settings } from "../engine/settings.ts";
 import { $, element } from "../dom.ts";
 import { asset } from "../files.ts";
 import { symbolSource } from "../symbols.ts";
@@ -54,7 +55,7 @@ export function drawPane() {
     '<div id="drawOptions" hidden><label class="debug-check">詳細を指定<input type="checkbox" id="useDetails"></label>' +
     '<div id="drawFields"></div></div></form>' +
     '<label class="debug-row">台設定<select id="setting">' +
-    [1, 2, 3, 4, 5, 6]
+    settings
       .map((n) => '<option value="' + n + '">設定 ' + n + "</option>")
       .join("") +
     "</select></label><p>抽選結果はメダル・履歴に反映されます。</p>"

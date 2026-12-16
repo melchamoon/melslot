@@ -1,3 +1,14 @@
+import {
+  graphInterval,
+  graphLimit,
+  loanMedals,
+  medalDifference,
+  needsMedals,
+  payWager,
+  startingMedals,
+  wager,
+} from "./medals.ts";
+import { normalCeiling } from "./ceiling.ts";
 import { startBlueAmount, stopBlueTurn } from "./bonus-amount.ts";
 import type { ParkPreset } from "./park.ts";
 import { debugBuild } from "../build.ts";
@@ -26,14 +37,14 @@ import { drawSpin, prepareSpinDraw } from "./spin-draw.ts";
 export { roles, flags, symbols } from "./rules.ts";
 export function initial(): GameState {
   return {
-    coins: 500,
+    coins: startingMedals,
     loan: 0,
     games: 0,
     at: 0,
     hits: 0,
     cz: 0,
     since: 0,
-    ceiling: 850,
+    ceiling: normalCeiling,
     returning: false,
     park: null,
     boost: 0,
@@ -109,10 +120,9 @@ export function maxBet(s: GameState) {
   if (s.bet || s.replay) {
     if (!result) return false;
   } else {
-    if (s.coins < 3) return false;
+    if (needsMedals(s)) return false;
     s.bet = true;
-    s.coins -= 3;
-    s.totalIn += 3;
+    payWager(s);
     s.pay = 0;
   }
   s.resultBet = result;
@@ -124,15 +134,13 @@ export function start(
   rng: Random = Math.random,
   parkPreset?: ParkPreset,
 ) {
-  if (s.spin || exclusive(s) || (!s.bet && !s.replay && s.coins < 3))
-    return false;
+  if (s.spin || exclusive(s) || needsMedals(s)) return false;
   if (!debugBuild) s.setting = productionSetting;
   leaveFinale(s);
   const draw = prepareSpinDraw(s, requested, parkPreset);
-  const betCost = s.replay ? 0 : 3;
+  const betCost = s.replay ? 0 : wager;
   if (!s.replay && !s.bet) {
-    s.coins -= 3;
-    s.totalIn += 3;
+    payWager(s);
   }
   if (s.mode !== "bonus") s.boxes = [];
   s.retry = false;
@@ -211,17 +219,17 @@ function finishSpin(
   recordGraph(s);
 }
 function recordGraph(s: GameState) {
-  if (s.games % 10 === 0) {
-    s.graph.push(s.coins - 500 - s.loan);
-    if (s.graph.length > 201) s.graph.shift();
+  if (s.games % graphInterval === 0) {
+    s.graph.push(medalDifference(s));
+    if (s.graph.length > graphLimit) s.graph.shift();
   }
 }
 export function broke(s: GameState) {
-  return !s.spin && !exclusive(s) && !s.bet && !s.replay && s.coins < 3;
+  return !s.spin && !exclusive(s) && needsMedals(s);
 }
 export function borrow(s: GameState) {
   if (broke(s)) {
-    s.loan += 500;
-    s.coins += 500;
+    s.loan += loanMedals;
+    s.coins += loanMedals;
   }
 }

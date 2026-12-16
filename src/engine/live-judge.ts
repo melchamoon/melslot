@@ -1,3 +1,4 @@
+import { isSetting } from "./settings.ts";
 import { amounts, productionSetting } from "./rules.ts";
 import { debugBuild } from "../build.ts";
 import { beginRewards } from "./gifts.ts";
@@ -126,7 +127,7 @@ export function validJudge(s: GameState) {
       !Object.keys(j).every((k) =>
         ["drive", "floor", "step", "setting"].includes(k),
       ) ||
-      ![1, 2, 3, 4, 5, 6].includes(j.setting) ||
+      !isSetting(j.setting) ||
       s.mode !== "legend" ||
       s.bonusType !== "legend" ||
       !legend ||
@@ -160,7 +161,7 @@ export function validJudge(s: GameState) {
     !Object.keys(j).every((k) =>
       ["floor", "middle", "boost", "step", "kind", "setting"].includes(k),
     ) ||
-    ![1, 2, 3, 4, 5, 6].includes(j.setting) ||
+    !isSetting(j.setting) ||
     ((s.upper || s.doubleNext) && j.floor !== "double")
   )
     return false;

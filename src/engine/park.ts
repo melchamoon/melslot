@@ -1,4 +1,5 @@
-import { boostDuration, stageLengths } from "./boost.ts";
+import { normalCeiling } from "./ceiling.ts";
+import { boostDuration, maxStageGames, stageLengths } from "./boost.ts";
 import { sessionOrigin } from "./session-origin.ts";
 import { clearZone } from "./zone.ts";
 import { highRoll, practiceEntry, validCue } from "./practice.ts";
@@ -172,7 +173,7 @@ export function parkDraw(
 }
 
 function previewLength(left: number) {
-  return stageLengths.find((n) => n >= left) ?? 32;
+  return stageLengths.find((n) => n >= left) ?? maxStageGames;
 }
 
 export function settlePark(s: GameState, spin: Spin) {
@@ -258,7 +259,7 @@ export function enterParkPreview(s: GameState, preset?: ParkPreset) {
   s.since = preset
     ? preset.gate - 1 + previewLength(preset.left) - preset.left
     : 0;
-  s.ceiling = 850;
+  s.ceiling = normalCeiling;
   clearZone(s);
   s.live = null;
   s.left = 0;

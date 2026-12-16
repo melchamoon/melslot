@@ -1,3 +1,4 @@
+import type { Setting } from "./settings.ts";
 import type { BonusAmount } from "./bonus-amount.ts";
 import type { Park } from "./park.ts";
 import type { BoostPhase } from "./boost.ts";
@@ -12,7 +13,7 @@ import type {
   phases,
   roles,
 } from "./rules.ts";
-import type { ceilings } from "./normal.ts";
+import type { ceilings } from "./ceiling.ts";
 import type { Instrument } from "./instruments.ts";
 export type { Instrument } from "./instruments.ts";
 import type { emptyMeter } from "./counters.ts";
@@ -76,7 +77,7 @@ export type Party = "cz" | "high" | "extra";
 export type Outcome = (typeof outcomes)[number];
 export type Meter = ReturnType<typeof emptyMeter>;
 export type Meters = Record<number, Meter>;
-export type Setting = 1 | 2 | 3 | 4 | 5 | 6;
+export type { Setting } from "./settings.ts";
 
 // The lever freeze of every session.
 export type FreezeColor = "blue" | "yellow" | "green" | "red" | "rainbow";

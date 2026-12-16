@@ -1,3 +1,5 @@
+import { medalDifference } from "./medals.ts";
+import { normalCeiling } from "./ceiling.ts";
 import { emptyMeter } from "./counters.ts";
 import { beginJudge } from "./live-judge.ts";
 import { rightFor } from "./judge-right.ts";
@@ -17,7 +19,7 @@ import { applySkill, openGifts, awardPoints, resetGifts } from "./gifts.ts";
 import { roles } from "./rules.ts";
 import { sessionGames } from "./session-cz.ts";
 function log(s: GameState, label: string) {
-  s.history.unshift({ g: s.games, label, diff: s.coins - 500 - s.loan });
+  s.history.unshift({ g: s.games, label, diff: medalDifference(s) });
   if (s.history.length > 30) s.history.pop();
 }
 // Keep tier information in the history, never in a live or restored LCD cue.
@@ -77,7 +79,7 @@ function beginAT(s: GameState, track: Instrument, upper = false) {
   s.at++;
   s.since = 0;
   s.upper = upper;
-  s.ceiling = 850;
+  s.ceiling = normalCeiling;
   s.returning = false;
   s.skills = baseSkills();
   s.doubleNext = false;
@@ -107,7 +109,13 @@ function finishAT(s: GameState) {
   s.since = 0;
   s.returning = s.upper;
   s.ceiling =
-    s.mode === "extra" ? 250 : s.upper ? 850 : s.phase === "intro" ? 600 : null;
+    s.mode === "extra"
+      ? 250
+      : s.upper
+        ? normalCeiling
+        : s.phase === "intro"
+          ? 600
+          : null;
   s.mode = "normal";
   s.left = 0;
   s.phase = "";
@@ -323,7 +331,7 @@ export function advanceGame(s: GameState, spin: Spin, nominal: number) {
   if (event === "prelude" || event === "stamp" || event === "boost") {
     if (!spin.cue || s.mode !== "normal") {
       s.since = 0;
-      s.ceiling = 850;
+      s.ceiling = normalCeiling;
     }
     s.mode = "normal";
     s.returning = false;

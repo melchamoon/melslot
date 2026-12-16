@@ -1,6 +1,7 @@
 import type { GameState, Spin } from "./types.ts";
 
-export const stageLengths = [16, 20, 24, 28, 32];
+export const maxStageGames = 32;
+export const stageLengths = [16, 20, 24, 28, maxStageGames];
 export function boostDuration(r: number) {
   const index = r < 0.25 ? 0 : r < 0.6 ? 1 : r < 0.8 ? 2 : r < 0.92 ? 3 : 4;
   return stageLengths[index];
@@ -36,7 +37,7 @@ export function settleBoost(s: GameState, spin: Spin) {
   if (spin.cue) {
     s.boost = 0;
   } else if (awarded) {
-    s.boost = Math.min(32, awarded);
+    s.boost = Math.min(maxStageGames, awarded);
     if (spin.boostView === undefined) s.boostView = "stage";
     if (spin.boostView === "stage") s.boost--;
   } else if (s.boost && spin.boostView !== "second") {

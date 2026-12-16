@@ -1,3 +1,4 @@
+import { isSetting } from "./engine/settings.ts";
 import type { GameState, Meter, Setting } from "./engine/types.ts";
 import { validLive } from "./engine/results.ts";
 import { isInstrument } from "./engine/instruments.ts";
@@ -77,7 +78,7 @@ export function validReadout(
     r.skills.length !== 4 ||
     !r.skills.every((level) => [0, 1, 2].includes(level)) ||
     typeof r.doubleNext !== "boolean" ||
-    ![1, 2, 3, 4, 5, 6].includes(r.setting)
+    !isSetting(r.setting)
   )
     return false;
   const clean = sanitizeMeters({ [r.setting]: r.meter })[r.setting];
