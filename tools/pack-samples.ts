@@ -1,7 +1,15 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { deflateSync } from "node:zlib";
-import { packedCues, bankVersion, prefixSize } from "../src/sample-bank.ts";
+import {
+  packedCues,
+  bankVersion,
+  bankHeaderBytes,
+  prefixSize,
+  sampleRecord,
+  strikePcm,
+  strikeFrameBytes,
+} from "../src/sample-bank.ts";
 
 import { sampleInputs as inputs } from "./sound-inputs.ts";
 
@@ -27,10 +35,10 @@ function pcmWave(source: Buffer, seconds: number) {
     source.toString("ascii", 8, 12) !== "WAVE" ||
     format?.length !== 24 ||
     format.readUInt16LE(8) !== 1 ||
-    format.readUInt16LE(10) !== 2 ||
-    format.readUInt32LE(12) !== 44100 ||
-    format.readUInt16LE(22) !== 16 ||
-    data?.length !== seconds * 44100 * 4 + 8
+    format.readUInt16LE(10) !== strikePcm.channels ||
+    format.readUInt32LE(12) !== strikePcm.rate ||
+    format.readUInt16LE(22) !== strikePcm.bytesPerSample * 8 ||
+    data?.length !== seconds * strikePcm.rate * strikeFrameBytes + 8
   )
     throw Error("Expected stereo 44.1 kHz 16-bit PCM WAV of " + seconds + "s");
   const wav = Buffer.concat([source.subarray(0, 12), format, data]);
@@ -40,23 +48,27 @@ function pcmWave(source: Buffer, seconds: number) {
 
 export function packSamples(read: (name: string) => Buffer) {
   const [stopName, stopLevel, stopSeconds] = inputs.reelStop;
-  const pcm = pcmWave(read(stopName), stopSeconds ?? 2).subarray(44);
+  const pcm = pcmWave(
+    read(stopName),
+    stopSeconds ?? strikePcm.seconds,
+  ).subarray(44);
   let end = pcm.length;
-  while (end && pcm.readUInt32LE(end - 4) === 0) end -= 4;
+  while (end && pcm.readUInt32LE(end - strikeFrameBytes) === 0)
+    end -= strikeFrameBytes;
   if (!end) throw Error("Empty strike");
   const prefix = Buffer.alloc(prefixSize);
   prefix.writeUInt32BE(bankVersion);
-  prefix.writeUInt8(stopLevel, 4);
-  prefix.writeUInt32BE(end, 5);
+  prefix.writeUInt8(stopLevel, bankHeaderBytes + sampleRecord.level);
+  prefix.writeUInt32BE(end, bankHeaderBytes + sampleRecord.size);
   const parts = packedCues.flatMap((key) => {
     if (key === "reelStop") return [];
-    if (key === null) return [Buffer.alloc(5)];
+    if (key === null) return [Buffer.alloc(sampleRecord.bytes)];
     const [name, level, seconds] = inputs[key];
     const source = read(name);
     const clip = seconds ? pcmWave(source, seconds) : source;
-    const header = Buffer.alloc(5);
-    header.writeUInt8(level, 0);
-    header.writeUInt32BE(clip.length, 1);
+    const header = Buffer.alloc(sampleRecord.bytes);
+    header.writeUInt8(level, sampleRecord.level);
+    header.writeUInt32BE(clip.length, sampleRecord.size);
     return [header, clip];
   });
   return Buffer.concat([

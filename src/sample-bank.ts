@@ -76,19 +76,29 @@ export type Receiver<T = AudioBuffer> = (key: Cue, sample: Sample<T>) => void;
 // MSF1 stores the first strike as interleaved PCM ahead of the deflated
 // archive. Any zero-only tail is implicit, including the original duration.
 export const bankVersion = 0x4d534631;
-export const strikeFrames = 88200;
-export const prefixSize = 9;
+export const sampleRecord = { level: 0, size: 1, bytes: 5 } as const;
+export const bankHeaderBytes = Uint32Array.BYTES_PER_ELEMENT;
+export const prefixSize = bankHeaderBytes + sampleRecord.bytes;
+export const strikePcm = {
+  channels: 2,
+  rate: 44100,
+  bytesPerSample: 2,
+  seconds: 2,
+} as const;
+export const strikeFrameBytes = strikePcm.channels * strikePcm.bytesPerSample;
+export const strikeFrames = strikePcm.rate * strikePcm.seconds;
 
 export function readStrike<T extends Pick<AudioBuffer, "getChannelData">>(
   pcm: DataView,
   create: (channels: number, length: number, rate: number) => T,
 ) {
-  const buffer = create(2, strikeFrames, 44100);
+  const buffer = create(strikePcm.channels, strikeFrames, strikePcm.rate);
   const left = buffer.getChannelData(0),
     right = buffer.getChannelData(1);
-  for (let i = 0; i < pcm.byteLength; i += 4) {
-    left[i / 4] = pcm.getInt16(i, true) / 32768;
-    right[i / 4] = pcm.getInt16(i + 2, true) / 32768;
+  for (let i = 0; i < pcm.byteLength; i += strikeFrameBytes) {
+    left[i / strikeFrameBytes] = pcm.getInt16(i, true) / 32768;
+    right[i / strikeFrameBytes] =
+      pcm.getInt16(i + strikePcm.bytesPerSample, true) / 32768;
   }
   return buffer;
 }
@@ -133,13 +143,13 @@ export async function readBank<T>(
   const header = new DataView(bytes);
   if (header.byteLength < prefixSize || header.getUint32(0) !== bankVersion)
     throw Error("cabinet sound bank version");
-  const stopSize = header.getUint32(5);
-  const stopLevel = header.getUint8(4) / 100;
+  const stopSize = header.getUint32(bankHeaderBytes + sampleRecord.size);
+  const stopLevel = header.getUint8(bankHeaderBytes + sampleRecord.level) / 100;
   const rest = prefixSize + stopSize;
   if (
     !stopSize ||
-    stopSize % 4 ||
-    stopSize > strikeFrames * 4 ||
+    stopSize % strikeFrameBytes ||
+    stopSize > strikeFrames * strikeFrameBytes ||
     rest > bytes.byteLength ||
     stopLevel > 1
   )
@@ -172,11 +182,11 @@ export async function readBank<T>(
   try {
     for (const key of packedCues) {
       if (key === "reelStop") continue;
-      const record = await reader.take(5);
+      const record = await reader.take(sampleRecord.bytes);
       if (!record) break;
       const fields = new DataView(record);
-      const level = fields.getUint8(0) / 100;
-      const clip = await reader.take(fields.getUint32(1));
+      const level = fields.getUint8(sampleRecord.level) / 100;
+      const clip = await reader.take(fields.getUint32(sampleRecord.size));
       if (!clip) break;
       if (key && clip.byteLength && level <= 1)
         jobs.push(load(key, level, clip));
@@ -228,7 +238,7 @@ export async function prepareBank(receive?: Receiver) {
   const bytes = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
   // Decode on page load before the first gesture, without any hardware output.
-  const offline = new OfflineAudioContext(1, 1, 44100);
+  const offline = new OfflineAudioContext(1, 1, strikePcm.rate);
   return readBank(
     bytes.buffer,
     (input) => offline.decodeAudioData(input),
