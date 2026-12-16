@@ -350,14 +350,15 @@ function normalize(saved: Snapshot): Snapshot {
   restoreStory(s);
   restoreBonus(s, saved.s);
   if (!validJudge(s) || !validAmount(s)) throw Error("invalid live judge");
+  const czHotQuestion = saved.s.czHotQuestion;
   if (
-    s.spin ||
-    s.verdict ||
-    !s.czFreeze ||
-    (s.mode !== "cz" && s.mode !== "extra") ||
-    typeof s.czHotQuestion !== "boolean"
+    !s.spin &&
+    !s.verdict &&
+    s.czFreeze &&
+    (s.mode === "cz" || s.mode === "extra") &&
+    typeof czHotQuestion === "boolean"
   )
-    delete s.czHotQuestion;
+    s.czHotQuestion = czHotQuestion;
   restoreScene(s, saved.s.scene);
   s.resultBet = enabled(s.resultBet) && (s.bet || s.replay) && hasBetResult(s);
   keepReply(s, saved.s.reply);

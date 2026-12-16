@@ -89,7 +89,6 @@ export function initial(): GameState {
     passed: false,
     czAnnounced: false,
     czFreeze: "",
-    czHotQuestion: undefined,
     upperTicket: false,
     track: "drum",
     resume: 0,
