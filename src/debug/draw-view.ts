@@ -5,9 +5,9 @@ import { symbolSource } from "../symbols.ts";
 import { isFlag } from "../engine/rules.ts";
 import type { Flag, GameState } from "../engine/types.ts";
 import { categories, categoryOf, flagLabel } from "./draw-fields.ts";
-import type { Draft } from "./draw-fields.ts";
+import type { Draft, MarkBlock } from "./draw-fields.ts";
 import type { DebugPreferences } from "./preferences.ts";
-import { describe } from "./draw-plans.ts";
+import { describe, firstPracticeEnd, practiceEnd } from "./draw-plans.ts";
 import { scenePicker, setupScenes } from "./scene-picker.ts";
 
 const icons: Record<string, number> = {
@@ -68,14 +68,11 @@ function readDraft(form: HTMLFormElement) {
     if (typeof value === "string") data[key] = value;
   return data;
 }
-function marksBlock(
-  container: HTMLElement,
-  block: "previous" | "later" | "current",
-) {
+function marksBlock(container: HTMLElement, block: MarkBlock) {
   const heading = document.createElement("p");
   heading.textContent =
     block === "previous"
-      ? "前半の目盛り（8G目は白固定）"
+      ? `前半の目盛り（${firstPracticeEnd}G目は白固定）`
       : block === "later"
         ? "後半の目盛り"
         : "消化済みの目盛り";
@@ -83,13 +80,16 @@ function marksBlock(
   marks.dataset.block = block;
   marks.className = "draw-marks";
   if (block === "previous")
-    marks.innerHTML =
-      '<span class="draw-mark draw-boundary">8G<span>白</span></span>';
+    marks.innerHTML = `<span class="draw-mark draw-boundary">${firstPracticeEnd}G<span>白</span></span>`;
   container.append(heading, marks);
   return marks;
 }
-function fieldList(flag: Flag, details: Draft) {
-  const { fields, plan } = describe(flag, details);
+function fieldList(
+  flag: Flag,
+  details: Draft,
+  markColors?: ReadonlyMap<number, string>,
+) {
+  const { fields, plan } = describe(flag, details, markColors);
   const container = $("drawFields");
   container.replaceChildren();
   const text = document.createElement("p");
@@ -103,11 +103,10 @@ function fieldList(flag: Flag, details: Draft) {
         : "第3停止後に指定した状態へ移ります。";
   container.append(text);
   let marks: HTMLElement | undefined;
-  const later = plan?.zone === "practice" && !!plan.details.previous;
   for (const field of fields) {
     const label = document.createElement("label");
     label.textContent = field.label;
-    const mark = field.id.startsWith("mark");
+    const { mark } = field;
     label.className = mark ? "draw-mark" : "debug-row";
     const control = field.options
       ? document.createElement("select")
@@ -132,12 +131,9 @@ function fieldList(flag: Flag, details: Draft) {
     control.value = field.value;
     label.append(control);
     if (mark) {
-      const block = field.id.startsWith("markFirst")
-        ? "previous"
-        : later
-          ? "later"
-          : "current";
-      if (marks?.dataset.block !== block) marks = marksBlock(container, block);
+      if (marks?.dataset.block !== mark.block)
+        marks = marksBlock(container, mark.block);
+      control.dataset.markGame = String(mark.game);
       label.dataset.level = field.value;
       marks.append(label);
     } else container.append(label);
@@ -151,12 +147,7 @@ function detailSummary(flag: Flag, details: Draft) {
     if (index > 0) fields.unshift(...fields.splice(index, 1));
   }
   return fields
-    .filter(
-      (f) =>
-        !f.id.startsWith("mark") &&
-        !f.id.startsWith("skill") &&
-        f.value !== "auto",
-    )
+    .filter((f) => !f.mark && !f.id.startsWith("skill") && f.value !== "auto")
     .map(({ options, label, value, id }) => {
       const caption = options?.find(([key]) => String(key) === value)?.[1];
       if (
@@ -171,22 +162,14 @@ function detailSummary(flag: Flag, details: Draft) {
     .join(" ・ ");
 }
 
-// When crossing 8G in the editor, keep the colors on the same game numbers.
-function changeBlock(data: Draft, id: string) {
-  if (id !== "draw-game" && id !== "draw-songGame") return;
-  const previous = Object.hasOwn(data, "markFirst0");
-  const later = Number(data.game) > 8;
-  if (id === "draw-songGame" && data.songGame !== "0")
-    data.game = later ? "16" : "8";
-  if (previous === later) return;
-  for (let i = 0; i < 7; i++) {
-    const key = "mark" + i;
-    const first = "markFirst" + i;
-    if (later) {
-      data[first] = data[key] ?? "0";
-      delete data[key];
-    } else data[key] = data[first];
-  }
+// The form keeps its saved field names, but colors follow the game number.
+function practiceColors(form: HTMLFormElement) {
+  const colors = new Map<number, string>();
+  for (const mark of form.querySelectorAll<HTMLSelectElement>(
+    "[data-mark-game]",
+  ))
+    colors.set(Number(mark.dataset.markGame), mark.value);
+  return colors;
 }
 export function setupDraw(
   prefs: DebugPreferences,
@@ -244,7 +227,9 @@ export function setupDraw(
       return;
     }
     const draft = readDraft(form);
-    changeBlock(draft, id);
+    const changingPractice = id === "draw-game" || id === "draw-songGame";
+    if (id === "draw-songGame" && draft.songGame !== "0")
+      draft.game = String(practiceEnd(Number(draft.game)));
     // A new section or new story length starts from its first game.
     if (
       id === "draw-phase" ||
@@ -254,7 +239,11 @@ export function setupDraw(
       else delete draft.resume;
     }
     if (id === "draw-holdTotal") delete draft.holdLeft;
-    fieldList(choices.value, draft);
+    fieldList(
+      choices.value,
+      draft,
+      changingPractice ? practiceColors(form) : undefined,
+    );
     document.getElementById(id)?.focus({ preventScroll: true });
   };
   form.onsubmit = (event) => {

@@ -5,7 +5,7 @@ import { maxStageGames, stageLengths } from "../engine/boost.ts";
 import { parkGates } from "../engine/park.ts";
 import { judgeDetails } from "./judge.ts";
 import { holdDetails } from "./hold.ts";
-import { Form } from "./draw-fields.ts";
+import { Form, type MarkBlock } from "./draw-fields.ts";
 import { rushGames } from "../engine/rush.ts";
 import type { Flag, Hint } from "../engine/types.ts";
 import { sessionGames, type CZPreset } from "../engine/session-cz.ts";
@@ -37,6 +37,23 @@ const phases = [
   ["main", `前半ST ${rushGames.main}G`],
   ["st", `アンコールST ${rushGames.st}G`],
 ] as const;
+export const firstPracticeEnd = 8;
+const lastPracticeEnd = 16;
+const editableMarks = firstPracticeEnd - 1;
+export function practiceEnd(game: number) {
+  return game > firstPracticeEnd ? lastPracticeEnd : firstPracticeEnd;
+}
+function practiceMarks(f: Form, block: MarkBlock, count: number) {
+  const offset = block === "later" ? firstPracticeEnd : 0;
+  const prefix = block === "previous" ? "markFirst" : "mark";
+  return Array.from({ length: count }, (_, i) => {
+    const game = offset + i + 1;
+    return f.pick(prefix + i, game + "G", colors, 0, undefined, {
+      game,
+      block,
+    });
+  });
+}
 function practice(flag: Flag, f: Form): PracticeDetails {
   if (flag === "boost") {
     const boostPhase = f.pick("boostPhase", "開始位置", [
@@ -64,33 +81,33 @@ function practice(flag: Flag, f: Form): PracticeDetails {
         "game",
         "練習の長さ",
         [
-          [8, "8 G"],
-          [16, "16 G"],
+          [firstPracticeEnd, "8 G"],
+          [lastPracticeEnd, "16 G"],
         ],
-        second ? 16 : 8,
+        second ? lastPracticeEnd : firstPracticeEnd,
       )
-    : f.step("game", "次の練習G", 16);
-  const route =
-    game > 8
-      ? f.pick(
-          "route",
-          "8G目の経路",
-          [
-            ["skip", "ギター練習へ続行"],
-            ["retry", "楽曲失敗から継続"],
-          ],
-          flag === "retry16" ? "retry" : "skip",
-        )
-      : f.pick(
-          "route",
-          "8G目の経路",
-          [
-            ["short", "楽曲で決着"],
-            ...(!songGame ? [["skip", "ギター練習へ続行"] as const] : []),
-            ["retry", "楽曲失敗から継続"],
-          ],
-          flag === "retry16" ? "retry" : second ? "skip" : "short",
-        );
+    : f.step("game", "次の練習G", lastPracticeEnd);
+  const later = practiceEnd(game) === lastPracticeEnd;
+  const route = later
+    ? f.pick(
+        "route",
+        "8G目の経路",
+        [
+          ["skip", "ギター練習へ続行"],
+          ["retry", "楽曲失敗から継続"],
+        ],
+        flag === "retry16" ? "retry" : "skip",
+      )
+    : f.pick(
+        "route",
+        "8G目の経路",
+        [
+          ["short", "楽曲で決着"],
+          ...(!songGame ? [["skip", "ギター練習へ続行"] as const] : []),
+          ["retry", "楽曲失敗から継続"],
+        ],
+        flag === "retry16" ? "retry" : second ? "skip" : "short",
+      );
   // From the practice, this is only the state at entry: a miss can still
   // win on a later lamp, as in a real practice.
   const prize = f.pick(
@@ -120,19 +137,14 @@ function practice(flag: Flag, f: Form): PracticeDetails {
   const track =
     fixed ?? f.pick("track", "課題曲", songGame ? songs : [auto, ...songs]);
   const hint =
-    !songGame && game % 8
+    !songGame && game % firstPracticeEnd
       ? f.pick<"auto" | Hint>("hint", "次の目盛り", [auto, ...colors])
       : "auto";
-  const previous =
-    game > 8
-      ? Array.from({ length: 7 }, (_, i) =>
-          f.pick("markFirst" + i, i + 1 + "G", colors),
-        )
-      : undefined;
-  const count = songGame ? 7 : (game - 1) % 8;
-  const marks: Hint[] = Array.from({ length: count }, (_, i) =>
-    f.pick("mark" + i, (game > 8 ? 9 : 1) + i + "G", colors),
-  );
+  const previous = later
+    ? practiceMarks(f, "previous", editableMarks)
+    : undefined;
+  const count = songGame ? editableMarks : (game - 1) % firstPracticeEnd;
+  const marks = practiceMarks(f, later ? "later" : "current", count);
   return { game, route, prize, track, songGame, hint, previous, marks };
 }
 
@@ -317,8 +329,12 @@ function build(flag: Flag, f: Form) {
     } as const;
   return undefined;
 }
-export function describe(flag: Flag, raw?: unknown) {
-  const form = new Form(raw);
+export function describe(
+  flag: Flag,
+  raw?: unknown,
+  markColors?: ReadonlyMap<number, string>,
+) {
+  const form = new Form(raw, markColors);
   const plan = build(flag, form);
   return { plan, fields: form.fields, data: form.data };
 }

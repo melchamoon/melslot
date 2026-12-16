@@ -512,3 +512,19 @@ await test("ST途中からの予約は飛ばした突入の動画と告知を残
   assert.equal(opening.verdict.clip, "live");
   assert.equal(opening.lastClip, "live");
 });
+
+await test("練習フォームの目盛りは保存用のキーが変わっても元のゲーム番号の色を保つ", () => {
+  const front = describe("practice16", { game: "8", mark0: "3" });
+  const colors = new Map(
+    front.fields.flatMap(({ mark, value }) =>
+      mark ? [[mark.game, value] as const] : [],
+    ),
+  );
+  const back = describe("practice16", { ...front.data, game: "16" }, colors);
+  assert.equal(back.data.markFirst0, "3");
+  assert.equal(back.data.mark0, "0");
+  assert.deepEqual(back.fields.find((field) => field.id === "mark0")?.mark, {
+    game: 9,
+    block: "later",
+  });
+});

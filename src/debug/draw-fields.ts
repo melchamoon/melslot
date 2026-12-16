@@ -37,6 +37,8 @@ export function categoryOf(flag: string) {
 
 export type Draft = Record<string, string>;
 type Key = string | number;
+export type MarkBlock = "previous" | "later" | "current";
+type PracticeMark = { game: number; block: MarkBlock };
 type Choices<T extends Key = Key> = readonly (readonly [T, string])[];
 interface Field {
   id: string;
@@ -45,13 +47,16 @@ interface Field {
   options?: Choices;
   min?: number;
   max?: number;
+  mark?: PracticeMark;
 }
 export class Form {
   fields: Field[] = [];
   data: Draft = {};
   private raw: unknown;
-  constructor(raw: unknown) {
+  private markColors?: ReadonlyMap<number, string>;
+  constructor(raw: unknown, markColors?: ReadonlyMap<number, string>) {
     this.raw = raw;
+    this.markColors = markColors;
   }
   private read(id: string) {
     const input = this.raw;
@@ -70,18 +75,27 @@ export class Form {
     options: Choices<T>,
     initial: T = options[0][0],
     dependsOn?: string,
+    mark?: PracticeMark,
   ): T {
     // Reset a dependent choice if the parent was coerced to a different value.
     const prior = dependsOn && this.read(dependsOn);
     const value =
-      dependsOn && prior !== undefined && prior !== this.data[dependsOn]
-        ? undefined
-        : this.read(id);
+      mark && this.markColors
+        ? this.markColors.get(mark.game)
+        : dependsOn && prior !== undefined && prior !== this.data[dependsOn]
+          ? undefined
+          : this.read(id);
     const selected =
       options.find(([v]) => String(v) === value) ??
       options.find(([v]) => v === initial) ??
       options[0];
-    this.add({ id, label, value: String(selected[0]), options });
+    this.add({
+      id,
+      label,
+      value: String(selected[0]),
+      options,
+      ...(mark && { mark }),
+    });
     return selected[0];
   }
   number(id: string, label: string, min: number, max: number, initial: number) {
