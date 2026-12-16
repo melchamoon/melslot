@@ -27,10 +27,6 @@
 #encoreStart[data-tier="upper"]:not([data-phase="st"]) > strong {
   font-size: 18cqw;
 }
-/* Give the full-screen title the LCD until the reels start. */
-.lcd:has(> #encoreStart:not([data-phase="st"])) > .lyric {
-  visibility: hidden;
-}
 .rush-burst {
   position: absolute;
   inset: 58% auto auto 50%;

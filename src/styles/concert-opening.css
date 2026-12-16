@@ -141,24 +141,3 @@
     transform: translate(0, 62cqw) rotate(var(--turn));
   }
 }
-
-/* Move the title beside the vocalist while a line occupies the lower third.
-   The first close-up of the encore drummer is on the left. */
-.lcd:has(.lyric:not(:empty)) #encoreStart[data-phase="st"][data-tier] strong {
-  inset: 14cqw auto auto 1%;
-  width: 51%;
-  font-size: 4.7cqw;
-  -webkit-text-stroke-width: 0.78cqw;
-}
-[data-track="drum"]
-  .lcd:has(.lyric:not(:empty))
-  #encoreStart[data-phase="st"][data-tier]
-  strong {
-  left: 48%;
-}
-.lcd:has(.lyric:not(:empty))
-  #encoreStart[data-phase="st"]
-  .concert-overture
-  svg {
-  display: none;
-}

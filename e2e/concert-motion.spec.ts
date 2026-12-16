@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { finishReveal } from "./award-controls.ts";
+import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { entryTitle } from "./reveal-times.ts";
 
@@ -163,6 +164,35 @@ for (const [phase, left, track, sequence] of [
       }
     },
   );
+}
+
+for (const [upper, track] of [
+  [false, "drum"],
+  [true, "guitar"],
+] as const) {
+  test(`${upper ? "上位" : "通常"}のアンコールは開演中だけ字幕を隠して見出しを中央に出す`, async ({
+    page,
+  }) => {
+    await load(page, { phase: "st", left: 10, track, upper });
+    await forceNext(page, "replay");
+    await lever(page);
+
+    const title = page.locator("#encoreStart > strong");
+    const lyric = page.locator(".lcd > .lyric");
+    await expect(title).toHaveText("アンコール開演！");
+    await expect(title).toHaveCSS("left", "0px");
+    await expect(title).toHaveCSS("right", "0px");
+    const words = await lyric.textContent();
+    expect(words).toBeTruthy();
+    await expect(lyric).toBeHidden();
+    await expect(page.locator(".spinning")).toHaveCount(0);
+
+    await page.clock.fastForward(entryTitle.short);
+    await expect(title).toHaveCount(0);
+    await expect(lyric).toBeVisible();
+    await expect(lyric).toHaveText(words!);
+    await expect(page.locator(".spinning")).toHaveCount(3);
+  });
 }
 
 test("客席は連続停止とBETで戻らず、メニューでは照明と一緒に休止", async ({

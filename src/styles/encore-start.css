@@ -17,6 +17,10 @@
   --edge: #ffaf3e;
   --ink: #38102b;
 }
+/* Give the opening title the LCD until the reels start. */
+.lcd:has(> #encoreStart) > .lyric {
+  visibility: hidden;
+}
 #encoreStart strong {
   position: absolute;
   inset: 31cqw 0 auto;
@@ -41,9 +45,6 @@
     linear-gradient(90deg, transparent 10%, var(--lit), transparent 90%)
       center / 100% 86% no-repeat;
   transform: skewX(-7deg);
-}
-.lcd:has(.lyric:not(:empty)) #encoreStart[data-phase="st"] strong {
-  top: 7.75cqw;
 }
 #encoreStart[data-tier="upper"] strong {
   font-size: 7.24cqw;
