@@ -13,7 +13,6 @@ export function awardGames(title: HTMLElement, finish: "digit" | "face") {
     label.hidden = left == null;
     label.replaceChildren();
     if (left == null) return;
-    label.toggleAttribute("data-final", left === 1);
     label.toggleAttribute("data-extra", left === 0);
     const digit = document.createElement("b");
     digit.textContent = left ? String(left) : "EXTRA";

@@ -15,11 +15,6 @@
     margin-right: 0.06em;
     paint-order: stroke fill;
   }
-  &[data-final] {
-    color: #ff4930;
-    -webkit-text-stroke: 0.32cqw #ffdf72;
-    paint-order: stroke fill;
-  }
   &[data-extra] b {
     display: inline-block;
     font-size: 1.35em;

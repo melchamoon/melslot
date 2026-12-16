@@ -289,6 +289,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await load(page, draw(0.999, "miss", 6));
   const games = page.locator(".lcd > .award-games");
   await expect(games).toHaveText("LAST 1G");
+  await expect(games).toHaveCSS("color", "rgb(255, 244, 173)");
   await stopAll(page);
   await expect(games).toBeHidden();
   const score = page.locator("#driveScore");
