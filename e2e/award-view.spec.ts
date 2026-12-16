@@ -296,10 +296,15 @@ for (const [kind, label, image] of [
             getComputedStyle(el.querySelector(":scope > div")!).scale,
           ),
           dust: [...el.querySelectorAll<HTMLElement>(".entry-dust i")].map(
-            (dot) => ({
-              opacity: Number(getComputedStyle(dot).opacity),
-              translate: dot.style.translate,
-            }),
+            (dot) => {
+              const bounds = dot.parentElement!.getBoundingClientRect();
+              const rect = dot.getBoundingClientRect();
+              return {
+                opacity: Number(getComputedStyle(dot).opacity),
+                translate: dot.style.translate,
+                top: ((rect.top - bounds.top) / bounds.height) * 100,
+              };
+            },
           ),
         }));
       await page.clock.runFor(30);
@@ -320,15 +325,14 @@ for (const [kind, label, image] of [
         duration: number,
       ) => {
         for (const [i, dot] of next.dust.entries()) {
-          const [x, y = 0] = dot.translate.split(" ").map(parseFloat);
-          const [prevX, prevY = 0] = before.dust[i].translate
-            .split(" ")
-            .map(parseFloat);
-          expect(Math.hypot(x, y)).toBeCloseTo(1.5, 4);
-          // Measure the chord of a circle with radius 1.5cqw at 1 rad/s.
-          expect(Math.hypot(x - prevX, y - prevY)).toBeCloseTo(
-            3 * Math.sin(duration / 2000),
-            4,
+          // The rendered height changes linearly, including the wrap from
+          // above the LCD to below it. A reset on screen fails this check.
+          const previous = before.dust[i].top;
+          expect(dot.top).toBeGreaterThanOrEqual(-10.05);
+          expect(dot.top).toBeLessThanOrEqual(110.05);
+          expect((previous - dot.top + 120) % 120).toBeCloseTo(
+            0.018 * duration,
+            1,
           );
         }
       };
@@ -343,9 +347,8 @@ for (const [kind, label, image] of [
         for (const [i, dot] of next.dust.entries()) {
           expect(dot.opacity).toBeGreaterThanOrEqual(0.43);
           expect(dot.opacity).toBeLessThanOrEqual(0.93);
-          const [x, y] = dot.translate.split(" ").map(parseFloat);
+          const [x] = dot.translate.split(" ").map(parseFloat);
           expect(Math.abs(x)).toBeLessThanOrEqual(1.5);
-          expect(Math.abs(y || 0)).toBeLessThanOrEqual(1.5);
           expect(dot.translate).not.toBe(before.dust[i].translate);
         }
       };
@@ -353,17 +356,25 @@ for (const [kind, label, image] of [
       const nextFrame = await frame();
       expectDrifting(nextFrame, visible);
       expectConstantSpeed(nextFrame, visible, 48);
-      // Sample a full revolution and the frame-to-frame speed at each point.
+      // Sample a full rise and wrap, plus the frame-to-frame speed at each point.
       let previous = nextFrame;
-      for (let i = 0; i < 8; i++) {
+      const wrapped = new Set<number>();
+      for (let i = 0; i < 9; i++) {
         await page.clock.runFor(800);
         const next = await frame();
         expectDrifting(next, previous);
         expectConstantSpeed(next, previous, 800);
+        for (const [index, dot] of next.dust.entries()) {
+          if (dot.top > previous.dust[index].top) wrapped.add(index);
+        }
         await page.clock.runFor(16);
         previous = await frame();
         expectConstantSpeed(previous, next, 16);
+        for (const [index, dot] of previous.dust.entries()) {
+          if (dot.top > next.dust[index].top) wrapped.add(index);
+        }
       }
+      expect(wrapped.size).toBe(13);
       await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
       const read = () =>
         page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);

@@ -1,5 +1,5 @@
-// The title and flash settle while thirteen particles keep drifting
-// around their original positions until the next result.
+// The title and flash settle while thirteen particles rise along the sides
+// of the portrait until the next result.
 const dots = [
   [5, 50, 1.3],
   [12, 70, 0.85],
@@ -64,10 +64,12 @@ export function playSessionEntry(
       dot.style.opacity = String(
         progress(revealTime, start, 240) * (0.68 + 0.25 * Math.sin(2 * phase)),
       );
-      // Circular paths at 1 rad/s keep every particle moving at 1.5cqw/s.
-      const dx = 1.5 * Math.cos(phase);
-      const dy = 1.5 * Math.sin(phase) * (i % 2 === 0 ? 1 : -1);
-      dot.style.translate = dx + "cqw " + dy + "cqw";
+      const dx = 1.5 * Math.sin(phase);
+      const y = dots[i][1];
+      // Rise by 18% of the LCD height each second. Wrap only after the
+      // particle and its glow have left the screen, with 10% padding.
+      const top = 110 - ((110 - y + 0.018 * t) % 120);
+      dot.style.translate = dx + "cqw " + (top - y) + "cqh";
     }
   };
   let frame = 0;
