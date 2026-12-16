@@ -40,6 +40,7 @@ def pan(part, t):
         )
 
 
+build("look")
 sc.render.resolution_x = 1024
 sc.render.resolution_y = 576
 sc.cycles.samples = 13
