@@ -135,22 +135,28 @@
     0 0.62cqw 0.42cqw #000c,
     inset 0 0.13cqw 0.15cqw #fffc;
 }
+/* Keep the light inside the lens. The metal seat stays unlit. */
 .stops button:after {
+  --lens-color: #ff9695, #ff3044 43%, #e20425 64%, #80041b 73%;
   width: 8.05cqw;
   height: 8.05cqw;
   box-shadow:
-    inset 0 0.18cqw 0.22cqw #fffb,
-    inset 0 -0.55cqw 0.42cqw #0006,
-    inset 0 0 0 0.26cqw #0006,
+    inset 0 0.15cqw 0.19cqw #ffffffe0,
+    inset 0 -0.32cqw 0.28cqw #0006,
+    inset 0 0 0 0.14cqw #fff7,
     0 0.32cqw 0.4cqw #0009;
   background:
-    radial-gradient(ellipse 53% 21% at 46% 13%, #fff8, transparent),
-    radial-gradient(circle at 48% 36%, #d9444a, #9a1422 61%, #490613);
+    radial-gradient(
+      ellipse 39% 14% at 45% 14%,
+      #fffe,
+      #fff6 56%,
+      transparent 80%
+    ),
+    radial-gradient(ellipse 21% 40% at 87% 52%, #fff3, transparent 90%),
+    radial-gradient(circle at 50% 45%, var(--lens-color));
 }
 .stops button:enabled:after {
-  background:
-    radial-gradient(ellipse 53% 21% at 46% 13%, #fff9, transparent),
-    radial-gradient(circle at 48% 36%, #4695ec, #1454a8 61%, #0c264e);
+  --lens-color: #81eeff, #1ebaff 43%, #006aff 64%, #042784 73%;
 }
 .stops button:active:enabled:after {
   filter: brightness(0.91);
