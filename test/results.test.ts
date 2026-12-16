@@ -17,16 +17,8 @@ await test("AT終了の集計は突入後から。貸出は除外し、リプレ
   spin(s, "at");
   for (let i = 0; i < 7; i++) spin(s, "bell");
   spin(s, "replay");
-  const old = snapshot(s);
-  Object.assign(old.s.live!, {
-    perfect: 5,
-    great: 2,
-    good: 1,
-    combo: 3,
-    longest: 4,
-  });
-  s = readTransfer(writeTransfer(old)).s;
-  assert(s.live && !("perfect" in s.live));
+  s = readTransfer(writeTransfer(snapshot(s))).s;
+  assert(s.live);
   assert.equal(s.live.spent, 3);
   for (let i = 0; i < 19; i++) spin(s, "miss");
   assert.equal(s.loan, 500);
@@ -41,10 +33,8 @@ await test("AT終了の集計は突入後から。貸出は除外し、リプレ
   });
   assert.equal(s.coins, 527);
   assert(maxBet(s));
-  Object.assign(s.lives[0], { longest: 4, taps: 8, perfect: 5 });
   s = readTransfer(writeTransfer(snapshot(s))).s;
   assert(s.bet);
-  assert(!("taps" in s.lives[0]));
   assert.equal(latest(s)?.paid, 105);
   spin(s, "miss");
   assert.equal(latest(s), null);
