@@ -81,7 +81,7 @@ for (const [points, flag, rate, total, level, marks] of [
   [995, "bell", 0.91, 1000, "full", ["9"]],
 ] as const) {
   test(
-    "加算分はポイント数値へ吸い込まれ、新着ギフトだけが光る " + level,
+    "加算分は一瞬止まって数値欄へ吸い込まれ、新着ギフトだけが光る " + level,
     async ({ page }) => {
       const s = initial();
       enterBonus(s, "bonus");
@@ -115,7 +115,7 @@ for (const [points, flag, rate, total, level, marks] of [
         "data-pulse",
         level,
       );
-      const [origin, midway, landing] = await page
+      const [origin, held, midway, landing, absorbed] = await page
         .locator("#pointGain")
         .evaluate((el) => {
           const flight = el
@@ -126,15 +126,17 @@ for (const [points, flag, rate, total, level, marks] of [
                 animation.animationName === "point-flight",
             )!;
           flight.pause();
-          const duration = Number(flight.effect!.getTiming().duration);
-          return [0, 0.395, 0.79].map((fraction) => {
-            flight.currentTime = duration * fraction;
+          return [0, 299, 375, 450, 500].map((time) => {
+            flight.currentTime = time;
             const { right, bottom } = el.getBoundingClientRect();
-            return { right, bottom };
+            return { right, bottom, opacity: getComputedStyle(el).opacity };
           });
         });
+      expect(origin.opacity).toBe("1");
+      expect(held).toEqual(origin);
       expect(landing.right).toBeCloseTo(anchor!.x + anchor!.width / 2, 0);
       expect(landing.bottom).toBeCloseTo(anchor!.y + anchor!.height / 2, 0);
+      expect(absorbed.opacity).toBe("0");
       const progress =
         (midway.bottom - origin.bottom) / (landing.bottom - origin.bottom);
       expect(progress).toBeGreaterThan(0);
@@ -145,9 +147,9 @@ for (const [points, flag, rate, total, level, marks] of [
       );
       expect(
         await meter.evaluate(
-          (el) => getComputedStyle(el, "::after").animationName,
+          (el) => getComputedStyle(el, "::after").animationDelay,
         ),
-      ).toBe("meter-glint");
+      ).toBe("0.45s");
       const lit = await page
         .locator("#gifts i")
         .evaluateAll((nodes) =>

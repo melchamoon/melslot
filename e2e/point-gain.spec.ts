@@ -43,8 +43,7 @@ async function prepare(
   // Page clock controls cleanup, while CSS normally runs on the compositor.
   // Hold a frame at its full size for geometry checks and captures.
   await page.addStyleTag({
-    content:
-      "#pointGain { animation-play-state: paused !important; animation-delay: -250ms !important }",
+    content: "#pointGain { animation-play-state: paused !important }",
   });
   return s.spin!.nav ?? [0, 1, 2];
 }

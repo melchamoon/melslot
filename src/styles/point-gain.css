@@ -78,7 +78,8 @@ main:not([data-calm]) #pointGain {
   animation: point-rest 980ms ease-out both;
 }
 main:not([data-calm]) #pointGain[data-flight] {
-  animation-name: point-flight;
+  animation: point-flight var(--point-flight-duration) var(--point-hold)
+    ease-out both;
 }
 main:not([data-calm]) #pointGain[data-flight]::before {
   animation: point-comet 430ms ease-out both;
@@ -99,13 +100,12 @@ main:not([data-calm]) #pointGain[data-flight]::before {
   from {
     opacity: 1;
     transform: translate(0, 0) scale(1);
-    animation-timing-function: cubic-bezier(0.56, 0.04, 0.87, 0.28);
+    animation-timing-function: ease-in;
   }
-  79% {
+  75% {
     opacity: 0.8;
     transform: translate(var(--travel), var(--flight)) scale(0.08);
   }
-  84%,
   to {
     opacity: 0;
     transform: translate(var(--travel), var(--flight)) scale(0.04);

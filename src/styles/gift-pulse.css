@@ -1,4 +1,12 @@
 /* The arrival glint is centered on the live point total, including MAX. */
+.lcd {
+  --point-hold: 300ms;
+  --point-flight-duration: 200ms;
+  /* The gain reaches the total at the 75% keyframe, then fades out. */
+  --point-arrival: calc(
+    var(--point-hold) + var(--point-flight-duration) * 0.75
+  );
+}
 #points[data-pulse] {
   --finish: #ffe87c;
   --radius: 3cqw;
@@ -34,11 +42,11 @@ main:not([data-calm]) .lcd:has(#giftTrack:not([hidden])) {
       radial-gradient(ellipse 46% 7%, #fff, transparent),
       radial-gradient(ellipse 7% 49%, #fff, transparent),
       radial-gradient(circle, var(--finish), transparent 60%);
-    animation: meter-glint 260ms 694ms ease-out both;
+    animation: meter-glint 260ms var(--point-arrival) ease-out both;
   }
   /* Keep the MAX text styling steady during the arrival glint. */
   & #points[data-pulse]:not(.full) b {
-    animation: meter-contact 290ms 685ms ease-out;
+    animation: meter-contact 290ms var(--point-arrival) ease-out;
   }
   & #points[data-pulse="full"] > span > i {
     background: linear-gradient(
