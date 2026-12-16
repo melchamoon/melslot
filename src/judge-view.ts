@@ -1,5 +1,7 @@
+import { awardGames } from "./award-games.ts";
 import { $, element } from "./dom.ts";
 import { blueCounter, skyIntroMs, travelMs } from "./blue-collect.ts";
+import { blueGuarantee } from "./engine/bonus-amount.ts";
 import type { GameState } from "./engine/types.ts";
 import { clearJudgeArtFade, showJudgeArt } from "./judge-art.ts";
 import { judgeFrame, type JudgeFrame } from "./judge-frame.ts";
@@ -39,6 +41,7 @@ element(".lcd").append(layer);
 const shots = element(".judge-shots", layer);
 const badge = element(".judge-badge", layer);
 const title = element(".judge-title", layer);
+const showGames = awardGames(title);
 const sevens = element(".judge-sevens", layer);
 const score = element(".judge-score", layer);
 const medals = element(".judge-medals", layer);
@@ -244,6 +247,12 @@ export function showJudge(s: GameState, turning: boolean) {
     prepareAwardNumerals();
     prepareSkyArt(layer);
   }
+  showGames(
+    frame?.step === "amount" && s.amount
+      ? Math.max(0, blueGuarantee - s.amount.games)
+      : undefined,
+    fresh && frame?.stops === 3,
+  );
   drawBlue(frame, local, fresh);
   const order = s.spin?.stopped ?? [];
   const flash =

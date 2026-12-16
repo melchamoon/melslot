@@ -1,3 +1,4 @@
+import { awardGames } from "./award-games.ts";
 import { $, element } from "./dom.ts";
 import { blueCounter, skyIntroMs, travelMs } from "./blue-collect.ts";
 import type { GameState } from "./engine/types.ts";
@@ -10,6 +11,7 @@ import {
 import { driveScore, prepareDriveNumerals } from "./drive-score.ts";
 import { aimSkyNumber } from "./sky-number.ts";
 
+const showGames = awardGames($("stage"));
 const total = element("#driveTotal");
 const totalDigits = element("[data-digit]", total);
 const cabinet = element("main");
@@ -119,6 +121,10 @@ export function showDrive(s: GameState) {
   );
   const lever = samePlay && !previous?.spin && !!spin;
   const stopped = samePlay && !!previous?.spin && !spin;
+  showGames(
+    phase === "drive" && s.left > 0 ? s.left : undefined,
+    stopped && moving,
+  );
   const unchanged =
     priorPhase === phase &&
     previous?.ledger === ledger &&

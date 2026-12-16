@@ -1,0 +1,38 @@
+.lcd .award-games:not([hidden]) {
+  position: absolute;
+  z-index: 2;
+  left: 2.35cqw;
+  top: 6.1cqw;
+  translate: none;
+  color: #fff4ad;
+  font: 900 3.05cqw/1 var(--font-sign);
+  white-space: nowrap;
+  pointer-events: none;
+  filter: drop-shadow(0 0.2cqw 0.16cqw #100819) drop-shadow(0 0 0.35cqw #100819);
+
+  & b {
+    display: inline-block;
+    font-size: 1.35em;
+    font-weight: 1000;
+  }
+  &[data-final] {
+    color: #ff4930;
+    -webkit-text-stroke: 0.32cqw #ffdf72;
+    paint-order: stroke fill;
+  }
+  &[data-extra] b {
+    color: transparent;
+    background: linear-gradient(
+      105deg,
+      #ff8080,
+      #ffed62,
+      #6bffc4,
+      #75dbff,
+      #ff9dfb
+    );
+    background-clip: text;
+  }
+}
+main:has(#driveEntry) .award-games {
+  visibility: hidden;
+}

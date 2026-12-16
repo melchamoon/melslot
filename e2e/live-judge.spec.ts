@@ -182,14 +182,20 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     await step(page, "amount");
     await amount(page, base);
     await expect(gain).toBeHidden();
-    const remaining = page.locator(panel).getByText(/残り/);
-    await expect(remaining).toHaveCount(0);
+    const remaining = page.locator("#judgeView .award-games");
+    const label = outcome === "cross" ? "LAST 1G" : "EXTRA";
+    await expect(remaining).toBeVisible();
+    const title = (await page.locator(".judge-title").boundingBox())!;
+    const box = (await remaining.boundingBox())!;
+    expect(box.x).toBeCloseTo(title.x, 0);
+    expect(box.y).toBeGreaterThan(title.y);
+    await expect(remaining).toHaveText(label);
     await expect(page.locator("#bonusOrder")).toBeHidden();
     await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
     await stop(page, "33");
     await amount(page, base);
     await page.reload();
-    await expect(remaining).toHaveCount(0);
+    await expect(remaining).toHaveText(label);
     await expect(page.locator("#bonusOrder")).toBeHidden();
     await stop(page, "1");
     await amount(page, base);
@@ -197,6 +203,7 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     await stop(page, "2");
     if (outcome === "bell" || outcome === "common") {
       await step(page, "result");
+      await expect(remaining).toBeHidden();
       await expect(gain).toBeHidden();
       expect((await read(page)).amountResult).toEqual({
         kind: "blue",
@@ -206,7 +213,7 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
       return;
     }
     await step(page, "amount");
-    await expect(remaining).toHaveCount(0);
+    await expect(remaining).toHaveText("EXTRA");
     const saved = await read(page);
     const value = saved.amount!.value;
     expect(outcome === "cross" ? [300] : [350, 400]).toContain(value);
