@@ -2,6 +2,7 @@ import type {
   Cue,
   Random,
   Role,
+  Setting,
   GameState,
   Spin,
   Hint,
@@ -131,6 +132,7 @@ export function roleHint(role: Role, r: number): Hint {
 // Each colored lamp draws the session by its color. With the role rates
 // and the route split, the whole practice wins about 25% of the time.
 export const hintWinRates = [0, 0.08, 0.2, 0.34] as const;
+const hintWinRatesSix = [0, 0.125, 0.311, 0.528] as const;
 // The two white checkpoints and the time spent playing a song never
 // contribute. Only settled lamps are public, even with a draw in progress.
 export function practiceTotal(
@@ -166,14 +168,15 @@ function practiceStep(
   c: Cue,
   rng: Random,
   forced?: Hint,
-  draw?: { role: Role; high: number },
+  draw?: { role: Role; high: number; setting: Setting },
 ): Cue {
   const stage = c.course!;
   const chosen = forced ?? stage.nextHint;
   const mark =
     c.left === 1 ? 0 : (chosen ?? (draw ? roleHint(draw.role, rng()) : 0));
   // A won retry still loses its first song and wins after the second half.
-  if (draw && chosen === undefined && !c.prize && rng() < hintWinRates[mark])
+  const rates = draw?.setting === 6 ? hintWinRatesSix : hintWinRates;
+  if (draw && chosen === undefined && !c.prize && rng() < rates[mark])
     c = { ...c, prize: rng() < draw.high ? "high" : "cz" };
   const marks = [...stage.marks, mark];
   if (c.left === 1 && stage.route === "skip") return secondHalf(c, marks);
@@ -203,7 +206,11 @@ export function advanceCue(
     if (c.course && retrying(c)) c.course = { ...c.course, route: "short" };
   }
   if (inPractice(c))
-    spin.cue = practiceStep(c, rng, undefined, { role: spin.role, high });
+    spin.cue = practiceStep(c, rng, undefined, {
+      role: spin.role,
+      high,
+      setting: spin.setting,
+    });
   else if (c.left > 1) spin.cue = { ...c, left: c.left - 1 };
   else if (c.course && retrying(c)) spin.cue = secondHalf(c, c.course.marks);
   else {

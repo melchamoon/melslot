@@ -1,4 +1,4 @@
-import { conversion, isTrigger, chances, level } from "./st-trigger.ts";
+import { isTrigger, chances } from "./st-trigger.ts";
 export { level } from "./st-trigger.ts";
 import { improveRight, rightFor } from "./judge-right.ts";
 import {
@@ -33,9 +33,8 @@ function follow(s: GameState, hold: Hold, role: Role, rng: Random): RushDraw {
   if (role === "middleCherry") {
     right = { ...right, floor: "double", middle: true };
   } else if (isTrigger(role)) {
-    const rates = conversion[role];
     if (!right) {
-      if (rng() < rates.win[level(s, rates.part)]) right = rightFor(s);
+      if (rng() < chances(s, role).chance) right = rightFor(s);
     } else if (role === "strong" || rng() < (role === "replay" ? 0.095 : 0.5))
       right = improveRight(right);
   }

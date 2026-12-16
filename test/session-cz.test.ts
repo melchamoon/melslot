@@ -46,9 +46,9 @@ await test("通常・超・和楽器はハズレと小役でフリーズ率を�
     ["cz", "replay", 0.6],
     ["cz", "bell", 0.6],
     ["high", "miss", 0.8],
-    ["extra", "miss", 0.36],
-    ["extra", "replay", 0.5],
-    ["extra", "bell", 0.5],
+    ["extra", "miss", 0.39],
+    ["extra", "replay", 0.52],
+    ["extra", "bell", 0.52],
   ] as const) {
     const rolls = [rate - 0.000001, 0, 0.99];
     const hit = freezeDraw(session(kind), role, () => rolls.shift() ?? 0.99);

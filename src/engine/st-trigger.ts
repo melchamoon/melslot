@@ -22,16 +22,25 @@ export const conversion = {
   strong: { part: 3, win: [1, 1, 1], display: 1 },
 };
 type Trigger = keyof typeof conversion;
+const settingSixWeights = {
+  normal: { main: 1.36, st: 0.9 },
+  upper: { main: 1.5, st: 1.05 },
+} as const;
 export function isTrigger(role: string): role is Trigger {
   return Object.hasOwn(conversion, role);
 }
 export function chances(s: GameState, role: Trigger) {
   const { part, win, display } = conversion[role];
   const lv = level(s, part);
-  const chance = win[lv];
   // Gift lamps and the encore floor use the same threshold. A lit role
   // always starts a story, but only its winning interval grants a right.
   const enter = lv >= 1 ? 1 : display;
+  const weights = settingSixWeights[s.upper ? "upper" : "normal"];
+  const weight =
+    s.setting === 6 && (s.phase === "main" || s.phase === "st")
+      ? weights[s.phase]
+      : 1;
+  const chance = win[lv] === 1 ? 1 : Math.min(enter, win[lv] * weight);
   return { part, chance, enter };
 }
 

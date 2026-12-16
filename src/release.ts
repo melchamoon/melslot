@@ -1,15 +1,15 @@
 import { beforeExtension } from "./engine/hold-story.ts";
 import type { GameState } from "./engine/types.ts";
 import { restoreSession } from "./engine/session-origin.ts";
-import { defaultSetting } from "./engine/rules.ts";
+import { productionSetting } from "./engine/rules.ts";
 
 // A local save may have a debug roll already on the reels. Keep the
 // original stake (including a free replay), never pay the debug result,
 // and let the next lever make a regular draw. Settled history is intact.
 export function lockCabinet(s: GameState) {
   const roll = s.spin;
-  s.setting = defaultSetting;
-  if (!roll || (!roll.forced && roll.setting === defaultSetting)) return;
+  s.setting = productionSetting;
+  if (!roll || (!roll.forced && roll.setting === productionSetting)) return;
   if (roll.forced && roll.sessionOrigin !== undefined)
     restoreSession(s, roll.sessionOrigin);
   if (roll.forced && s.forced > 0) s.forced--;

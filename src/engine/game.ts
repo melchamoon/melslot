@@ -33,7 +33,14 @@ import {
   homePositions,
   homeCenters,
 } from "./reels.ts";
-import { defaultSetting, roles, isBonus, isRole, isFlag } from "./rules.ts";
+import {
+  defaultSetting,
+  productionSetting,
+  roles,
+  isBonus,
+  isRole,
+  isFlag,
+} from "./rules.ts";
 import { finalContest, showVerdict, settleVerdict } from "./verdict.ts";
 import { activeBonus, settleBonus } from "./bonus-result.ts";
 import { leaveFinale, prepareDriveJudge, settle } from "./settlement.ts";
@@ -72,7 +79,7 @@ export function initial(): GameState {
     pay: 0,
     spin: null,
     message: "",
-    setting: defaultSetting,
+    setting: debugBuild ? defaultSetting : productionSetting,
     phase: "",
     points: 0,
     accel: 0,
@@ -162,7 +169,7 @@ export function start(
 ) {
   if (s.spin || exclusive(s) || (!s.bet && !s.replay && s.coins < 3))
     return false;
-  if (!debugBuild) s.setting = defaultSetting;
+  if (!debugBuild) s.setting = productionSetting;
   leaveFinale(s);
   const ending = s.mode === "finale";
   const reserved = ending || !!s.judge || !!s.amount;

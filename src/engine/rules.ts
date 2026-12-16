@@ -1,6 +1,7 @@
 import { practiceFlags } from "./practice.ts";
 import type { Bonus } from "./types.ts";
 export const defaultSetting = 1;
+export const productionSetting = 6;
 export const modes = [
   "normal",
   "cz",

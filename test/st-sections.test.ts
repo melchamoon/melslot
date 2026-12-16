@@ -79,6 +79,29 @@ await test("全STで点灯した対応役は必ず発展し、Lv.0と各ボー�
       }
 });
 
+await test("設定6では区間別の当選率を入口とHOLDに適用し、発展条件とVを保つ", () => {
+  for (const [phase, upper, winningRoll, losingRoll] of [
+    ["intro", false, 0.099, 0.101],
+    ["main", false, 0.135, 0.137],
+    ["main", true, 0.149, 0.151],
+    ["st", false, 0.224, 0.226],
+    ["st", true, 0.262, 0.263],
+  ] as const) {
+    const s = live(phase, 10, upper);
+    s.setting = 6;
+    assert(rushDraw(s, "replay", () => winningRoll)?.hold?.right);
+    const missed = rushDraw(s, "replay", () => losingRoll)?.hold;
+    assert(missed && !missed.right);
+    assert.equal(!!rushDraw(s, "replay", () => 0.4)?.hold, phase === "st");
+    s.hold = { ...missed, left: 1, onWin: undefined };
+    assert(rushDraw(s, "replay", () => winningRoll)?.right);
+    assert(!rushDraw(s, "replay", () => losingRoll)?.right);
+    s.hold = null;
+    s.skills[0] = 2;
+    assert(rushDraw(s, "replay", () => 0.99)?.hold?.guaranteed);
+  }
+});
+
 await test("アンコールの自然抽選は全対象で最終Gからも発展し、金Vだけが第3停止で告知される", () => {
   for (const track of ["drum", "guitar"] as const)
     for (const upper of [false, true])

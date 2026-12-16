@@ -49,6 +49,11 @@ for (const setting of sample) {
     normal: { bonus: 0, double: 0, blue: 0 },
     upper: { bonus: 0, double: 0, blue: 0 },
   };
+  const sections = () => ({
+    main: { games: 0, wins: 0 },
+    encore: { games: 0, wins: 0, losses: 0 },
+  });
+  const rushSections = { normal: sections(), upper: sections() };
   for (let i = 0; i < games; i++) {
     if (s.judge?.step === "ready") {
       const counts = s.upper ? judge.upper : judge.normal;
@@ -61,7 +66,7 @@ for (const setting of sample) {
     const revealing = !!s.judge;
     assert(start(s, "", random));
     assert(s.spin, "spin did not start");
-    const { mode, phase } = s;
+    const { mode, phase, upper } = s;
     const { nav } = s.spin;
     if (mode === "legend") length++;
     if ((mode === "normal" || mode === "cz") && s.spin.common) slope++;
@@ -96,6 +101,14 @@ for (const setting of sample) {
     }
     if (mode === "rush" && !revealing) {
       const won = s.judge?.step === "win";
+      const section = rushSections[upper ? "upper" : "normal"];
+      if (phase === "main" || phase === "st") {
+        const counts = phase === "main" ? section.main : section.encore;
+        if (!s.hold && !s.rematch) counts.games++;
+        if (won) counts.wins++;
+        if (phase === "st" && !won && (s.mode !== "rush" || s.phase !== phase))
+          section.encore.losses++;
+      }
       if (phase === "intro" && (won || s.mode !== "rush")) {
         intros++;
         if (won) first++;
@@ -145,6 +158,7 @@ for (const setting of sample) {
       first: fmt((100 * first) / intros),
       rush: fmt(stages / mainHits),
       judge,
+      rushSections,
       hold,
       blue: fmt(targets / blue),
       gain: fmt(gain / bonus),

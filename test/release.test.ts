@@ -9,12 +9,13 @@ import { AutoPlay } from "../src/debug/auto.ts";
 
 await test("本番では設定を固定し、確定した通常抽選は途中の停止順も保持", () => {
   const state = initial();
+  state.setting = 6;
   start(state, "", () => 0.97);
   stop(state, 2);
   const roll = structuredClone(state.spin);
-  state.setting = 6;
+  state.setting = 1;
   lockCabinet(state);
-  assert.equal(state.setting, 1);
+  assert.equal(state.setting, 6);
   assert.deepEqual(state.spin, roll);
   assert.equal(state.coins, 497);
 });
@@ -22,11 +23,11 @@ await test("本番では設定を固定し、確定した通常抽選は途中�
 await test("ローカルで回転中だった強制当選を持ち込んでも、投入済みの3枚を二重に使わない", () => {
   for (const flag of ["judge", "legend", "finale", "cz", "at", ""] as const) {
     const s = initial();
-    s.setting = 6;
+    s.setting = 5;
     start(s, flag, () => 0.98);
     stop(s, 0);
     lockCabinet(s);
-    assert.equal(s.setting, 1);
+    assert.equal(s.setting, 6);
     assert.equal(s.forced, 0);
     assert.equal(s.spin, null);
     assert.equal(s.bet, true);
@@ -126,6 +127,7 @@ await test("詳細CZの途中で本番へ移すと投入と履歴を保持し、
     lockCabinet(saved);
     assert.deepEqual(saved, {
       ...settled,
+      setting: 6,
       // The local lever already played this cue. A regular redraw cannot repeat it.
       verdict: null,
       bonusNotice: flag === "at" ? settled.verdict : null,
@@ -150,7 +152,7 @@ await test("CZ直行時にリプレイを失わず、CZ確定後には本番で�
   stop(s, 1);
   const unfinished = structuredClone(s);
   lockCabinet(unfinished);
-  assert.deepEqual(unfinished, before);
+  assert.deepEqual(unfinished, { ...before, setting: 6 });
   stop(s, 2);
   stop(s, 0);
   assert.equal(s.mode, "rush");
@@ -158,5 +160,5 @@ await test("CZ直行時にリプレイを失わず、CZ確定後には本番で�
   assert.equal(s.left, 50);
   const settled = structuredClone(s);
   lockCabinet(s);
-  assert.deepEqual(s, settled);
+  assert.deepEqual(s, { ...settled, setting: 6 });
 });

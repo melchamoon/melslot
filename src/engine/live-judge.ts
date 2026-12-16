@@ -1,4 +1,4 @@
-import { amounts, defaultSetting } from "./rules.ts";
+import { amounts, productionSetting } from "./rules.ts";
 import { debugBuild } from "../build.ts";
 import { beginRewards } from "./gifts.ts";
 import { bonusNames } from "./bonus-names.ts";
@@ -57,7 +57,7 @@ export function decideJudge(
     return true;
   }
   const setting = judge.setting;
-  const odds = debugBuild ? setting : defaultSetting;
+  const odds = debugBuild ? setting : productionSetting;
   const requested =
     debugBuild && (force === "bonus" || force === "double" || force === "blue")
       ? force

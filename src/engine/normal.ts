@@ -59,7 +59,7 @@ function stageChange(s: GameState, spin: Spin, rng: Random, reserved: boolean) {
   }
 }
 // 本作用の調整値。セッション当選のうち超セッションになる比率。
-const highRates = [0.026, 0.03, 0.039, 0.042, 0.051, 0.061];
+const highRates = [0.026, 0.03, 0.039, 0.042, 0.051, 0.08];
 export function normalDraw(
   s: GameState,
   spin: Spin,

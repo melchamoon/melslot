@@ -140,7 +140,7 @@ export function gainFor(role: Role, speed: GameState["accel"], rng: Random) {
 const redGifts = [2, 6];
 function drawGift(s: GameState, n: number, rng: Random): Gift {
   if (n === 10) return { tone: "max", reward: "max" };
-  if (s.upper && rng() < 0.08)
+  if (s.upper && rng() < (s.setting === 6 ? 0.213 : 0.08))
     return { tone: "special", reward: rng() < 0.897 ? "max" : null };
   const red = redGifts.includes(n);
   return {

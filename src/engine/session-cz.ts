@@ -88,11 +88,10 @@ const plainColors = {
 const rareColors = [0, 0, 0.5, 0.375, 0.125] as const;
 // The chance of a freeze on the next lever. Rare roles always freeze, and so
 // does the last game, which reveals the session's end.
-// Wagakki keeps its earlier total of about 69% including the revival.
 export const freezeRates = {
   cz: { miss: 0.3, small: 0.6 },
   high: { miss: 0.8, small: 1 },
-  extra: { miss: 0.36, small: 0.5 },
+  extra: { miss: 0.39, small: 0.52 },
 } as const;
 // A lost last game of wagakki can still come back with a rainbow.
 export const reviveRate = 0.125;

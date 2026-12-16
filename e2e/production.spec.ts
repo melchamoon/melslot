@@ -12,7 +12,7 @@ const production = productionURL;
 const legacy = {
   s: {
     ...initial(),
-    setting: 6,
+    setting: 5,
     games: 72,
     coins: 243,
     autoLimit: 10,
@@ -44,7 +44,7 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
   page,
 }, info) => {
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto(production + "?debug=1&setting=6&force=at&auto=true");
+  await page.goto(production + "?debug=1&setting=5&force=at&auto=true");
   await expect(page.locator("#coins")).toHaveText("500");
   await expect(page.locator("#start,#fast,main #payoutTable")).toHaveCount(0);
   const missing = page.locator(
@@ -139,11 +139,11 @@ test("本番は予備セーブ・旧設定・別タブから強制フラグを�
   const saved = await read(page);
   expect(saved.s.spin).toMatchObject({
     forced: false,
-    setting: 1,
+    setting: 6,
     role: "miss",
     event: "",
   });
-  expect(saved.s.setting).toBe(1);
+  expect(saved.s.setting).toBe(6);
   expect(saved.s.autoSpeed).toBeUndefined();
   expect(saved.s.autoLimit).toBeUndefined();
   expect(saved.s.autoPause).toBeUndefined();
@@ -162,7 +162,7 @@ test("本番は予備セーブ・旧設定・別タブから強制フラグを�
   );
   await page.click("#lowerPanel");
   expect((await read(page)).s.spin).toMatchObject({
-    setting: 1,
+    setting: 6,
     forced: false,
     role: "miss",
   });
@@ -196,7 +196,7 @@ test("本番の引き継ぎで強制当選の途中結果は無効になり、�
   expect(saved.s).toMatchObject({
     games: 1,
     totalIn: 3,
-    setting: 1,
+    setting: 6,
     forced: 0,
     mode: "normal",
     finales: 0,
@@ -236,7 +236,7 @@ test("ローカルの強制CZを途中で移しても確定済みの前兆と投
     totalIn: 6,
     games: 1,
     forced: 1,
-    setting: 1,
+    setting: 6,
     mode: "normal",
     high: false,
     upper: false,
@@ -296,16 +296,16 @@ test("本番復元で未精算の公園指定を外し、元の散歩と投入�
   await expect(page.locator("#count")).toHaveText("2 G");
 });
 
-test("本番のLIVE JUDGEは旧設定6や予約中の青7を引き継がず、種類抽選レバーでは賭けない", async ({
+test("本番のLIVE JUDGEは別設定や予約中の青7を引き継がず、種類抽選レバーでは賭けない", async ({
   page,
 }) => {
   const s = initial();
-  s.setting = 6;
+  s.setting = 5;
   for (const flag of ["judge", "miss", "miss"] as const) {
     expect(start(s, flag, () => 0.98)).toBe(true);
     for (const i of [2, 1, 0]) expect(stop(s, i)).toBe(true);
   }
-  expect(s.judge).toMatchObject({ step: "ready", floor: "bonus", setting: 6 });
+  expect(s.judge).toMatchObject({ step: "ready", floor: "bonus", setting: 5 });
   const data = {
     s,
     sound: false,
@@ -328,9 +328,9 @@ test("本番のLIVE JUDGEは旧設定6や予約中の青7を引き継がず、�
     "data-step",
     "ready",
   );
-  // 0.69 is red under setting 1, W under setting 6. The saved preview wants blue.
+  // 0.60 is red under setting 6 and W under setting 5. The saved preview wants blue.
   await page.evaluate(() => {
-    Math.random = () => 0.69;
+    Math.random = () => 0.6;
   });
   await page.click("#lowerPanel");
   await expect(page.locator("#judgeView")).toHaveAttribute(
@@ -339,7 +339,7 @@ test("本番のLIVE JUDGEは旧設定6や予約中の青7を引き継がず、�
   );
   const saved = await read(page);
   expect(saved.s).toMatchObject({
-    setting: 1,
+    setting: 6,
     coins: s.coins,
     totalIn: s.totalIn,
     games: s.games,
