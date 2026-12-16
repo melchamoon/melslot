@@ -33,8 +33,38 @@ main:not([data-calm])
   }
 }
 
-/* The light enters behind the ink. Only the two edges move, so the
-   symbols stay at full intensity as the one-cell step comes to rest. */
+/* The cabinet emitters and the reel window share the freeze color. */
+main:has(.frame.flash[data-reveal="freeze"]) {
+  --lamp-spectrum: var(--freeze-light);
+  --lamp-wave: none;
+  &:has(.frame[data-glow="blue"]) {
+    --freeze-light: linear-gradient(120deg, #1730d6, #e6ecff 50%, #3d6bff);
+  }
+  &:has(.frame[data-glow="yellow"]) {
+    --freeze-light: linear-gradient(120deg, #e09a00, #fffbe0 50%, #ffd31a);
+  }
+  &:has(.frame[data-glow="green"]) {
+    --freeze-light: linear-gradient(120deg, #00a144, #eafff0 50%, #2cf07a);
+  }
+  &:has(.frame[data-glow="red"]) {
+    --freeze-light: linear-gradient(120deg, #d1001f, #fff0f0 50%, #ff3a52);
+  }
+  &:has(.frame[data-glow="rainbow"]) {
+    --freeze-light: linear-gradient(
+      115deg,
+      #ff174d,
+      #ffbd0a 14%,
+      #fbff5b 26%,
+      #57ff8c 37%,
+      #13ecff 49%,
+      #5570ff 62%,
+      #eb2aff 75%,
+      #ff3154 90%
+    );
+  }
+}
+
+/* The unlit symbols remain visible in front of the light. */
 .frame.flash[data-reveal="freeze"] #reels {
   &::before,
   &::after {
@@ -42,7 +72,7 @@ main:not([data-calm])
     position: absolute;
     inset: 0 0 auto;
     height: 46%;
-    background: var(--rail);
+    background: var(--freeze-light);
     mask-image: linear-gradient(black, #0009 15%, #0003 52%, transparent);
     pointer-events: none;
     transform-origin: top;
@@ -55,6 +85,9 @@ main:not([data-calm])
   }
   & .reel {
     z-index: 1;
+  }
+  & .cell {
+    filter: brightness(0.18);
   }
 }
 main:not([data-calm]) .frame.flash[data-reveal="freeze"] #reels {

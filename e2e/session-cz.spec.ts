@@ -193,6 +193,20 @@ for (const [kind, color] of [
       await expect(page.locator(".spinning")).toHaveCount(0);
       const wheels = page.locator("#reels");
       await expect(wheels).toHaveCSS("background-image", /linear-gradient/);
+      const freezeLight = await wheels.evaluate(
+        (el) => getComputedStyle(el, "::before").backgroundImage,
+      );
+      expect(freezeLight).toContain("linear-gradient");
+      const sideLamps = page.locator(".cabinet-glass > i");
+      expect(
+        await sideLamps.evaluateAll((lamps) =>
+          lamps.map((lamp) => getComputedStyle(lamp).backgroundImage),
+        ),
+      ).toEqual(Array(2).fill(expect.stringContaining(freezeLight)));
+      await expect(wheels.locator(".cell").first()).toHaveCSS(
+        "filter",
+        "brightness(0.18)",
+      );
       expect(
         await wheels.evaluate((el) =>
           ["::before", "::after"].map((part) => {
@@ -223,7 +237,7 @@ for (const [kind, color] of [
             node.getAnimations().length,
           ]),
         ),
-      ).toEqual(Array(9).fill(["none", 0]));
+      ).toEqual(Array(9).fill(["brightness(0.18)", 0]));
       // They wait 2.5 s in the freeze color.
       await page.clock.runFor(2499);
       await expect(frame).toHaveAttribute("data-reveal", "freeze");
@@ -233,6 +247,12 @@ for (const [kind, color] of [
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
       await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
+      await expect(wheels.locator(".cell").first()).toHaveCSS("filter", "none");
+      expect(
+        await sideLamps.evaluateAll((lamps) =>
+          lamps.map((lamp) => getComputedStyle(lamp).backgroundImage),
+        ),
+      ).toEqual(Array(2).fill(expect.not.stringContaining(freezeLight)));
       expect(
         await page
           .locator(".reel .strip")
