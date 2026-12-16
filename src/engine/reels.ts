@@ -11,6 +11,7 @@ export const strips = [
 ];
 export const stopCount = strips[0].length;
 export const period = 750;
+export const reelSteps = (elapsed: number) => (elapsed * stopCount) / period;
 export const wrap = (n: number) => ((n % stopCount) + stopCount) % stopCount;
 export const position = (s: GameState, i: number) => s.positions[i];
 type Line = Role | JudgeKind | "";
@@ -133,7 +134,7 @@ function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
   const from =
     elapsed === undefined && role === "miss"
       ? strips[i].indexOf(spin.centers[i])
-      : s.positions[i] - Math.floor(((elapsed ?? 0) * stopCount) / period);
+      : s.positions[i] - Math.floor(reelSteps(elapsed ?? 0));
   const first = preferredStop(role, i, from, elapsed === undefined);
   const candidate = stopped.length === 2 ? s.positions.slice() : null;
   let expected = wrongOrder(spin, i) ? "miss" : drawnLine(spin);

@@ -131,21 +131,3 @@ dialog #content .primary {
 #event {
   font-family: Dela, "Hiragino Kaku Gothic ProN", sans-serif;
 }
-.land {
-  animation: land 0.17s cubic-bezier(0.14, 0.7, 0.24, 1);
-}
-@keyframes land {
-  from {
-    transform: translateY(-24%);
-    filter: blur(0.5cqw);
-  }
-  55% {
-    transform: translateY(3%);
-  }
-  85% {
-    transform: translateY(-1%);
-  }
-  to {
-    transform: none;
-  }
-}

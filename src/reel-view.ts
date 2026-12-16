@@ -1,15 +1,18 @@
 import { $ } from "./dom.ts";
 import {
   period,
+  reelSteps,
   rows,
   stopCount,
   symbolAt,
   winningRows,
+  wrap,
 } from "./engine/reels.ts";
 import type { GameState, Role } from "./engine/types.ts";
 import { barLabel, symbolNames, symbolSource } from "./symbols.ts";
 
 type Reel = HTMLDivElement & { started: number };
+export type ReelStop = { from: number; elapsed: number };
 export function installReels(halt: (i: number) => void) {
   const stops = [
     ...document.querySelectorAll<HTMLButtonElement>(".stops button"),
@@ -29,23 +32,33 @@ export function reelTime(el: Reel) {
   const time = animation?.currentTime;
   return typeof time === "number" ? time : performance.now() - el.started;
 }
-export function makeStrip(i: number, pos: number, distance: number) {
+function makeCell(id: number, label = "") {
+  const cell = document.createElement("div");
+  cell.className = "cell";
+  cell.dataset.symbol = String(id);
+  const image = new Image();
+  image.draggable = false;
+  image.src = symbolSource(id);
+  image.alt = label;
+  cell.append(image);
+  if (id === 5) cell.insertAdjacentHTML("beforeend", barLabel(id));
+  return cell;
+}
+export function makeStrip(
+  i: number,
+  pos: number,
+  distance: number,
+  labelWindow = distance === 0,
+) {
   const strip = document.createElement("div");
   strip.className = "strip";
   // Three visible cells plus one below the window cover the slight
   // overshoot at the end of a reverse spin, including the extra bonus lap.
   for (let row = rows[0]; row < rows[0] + rows.length + distance + 1; row++) {
     const id = symbolAt(i, pos, row);
-    const cell = document.createElement("div");
-    cell.className = "cell";
-    cell.dataset.symbol = String(id);
-    const image = new Image();
-    image.draggable = false;
-    image.src = symbolSource(id);
-    image.alt = distance || !rows.includes(row) ? "" : symbolNames[id];
-    cell.append(image);
-    if (id === 5) cell.insertAdjacentHTML("beforeend", barLabel(id));
-    strip.append(cell);
+    strip.append(
+      makeCell(id, labelWindow && rows.includes(row) ? symbolNames[id] : ""),
+    );
   }
   return strip;
 }
@@ -62,19 +75,73 @@ export function paidRole(s: GameState) {
   return undefined;
 }
 
+function landingStrip(i: number, pos: number, { from, elapsed }: ReelStop) {
+  // Match the visible strip at the sampled spin phase, then move the legal
+  // landing window into view without delaying settlement or the next input.
+  const steps = reelSteps(elapsed);
+  const passed = Math.floor(steps);
+  const distance = wrap(from - passed - pos);
+  const travel = distance - (steps - passed);
+  const strip = makeStrip(i, pos, distance, true);
+  if (travel < 0) {
+    const lead = makeCell(symbolAt(i, pos, rows[0] - 1));
+    lead.classList.add("reel-lead-in");
+    strip.append(lead);
+  }
+  if (travel) {
+    const extra = [...strip.children].slice(rows.length + 1);
+    const animation = strip.animate(
+      [
+        { transform: `translateY(${(-100 * travel) / rows.length}%)` },
+        { transform: "translateY(0)" },
+      ],
+      {
+        duration: Math.min(
+          220,
+          Math.max(85, Math.abs(travel) * (period / stopCount)),
+        ),
+        easing: "cubic-bezier(0.18, 0.48, 0.4, 1)",
+      },
+    );
+    animation.id = "reel-landing";
+    animation.onfinish = animation.oncancel = () =>
+      extra.forEach((cell) => cell.remove());
+  }
+  return strip;
+}
+export function resetReelEffects(reel: Reel) {
+  const strip = reel.firstElementChild;
+  if (!strip) return;
+  strip.removeAttribute("data-flashing");
+  strip
+    .getAnimations()
+    .find((animation) => animation.id === "reel-landing")
+    ?.cancel();
+}
 export function drawReel(
   s: GameState,
   el: Reel,
   i: number,
-  { running, award, flash }: { running: boolean; award?: Role; flash: boolean },
+  {
+    running,
+    award,
+    flash,
+    landing,
+  }: {
+    running: boolean;
+    award?: Role;
+    flash: boolean;
+    landing?: ReelStop;
+  },
 ) {
   const pos = s.positions[i];
   const id = running ? "spin:" + pos : String(pos);
-  const active = el.classList.contains("spinning");
   if (el.dataset.id !== id) {
     el.dataset.id = id;
     el.classList.toggle("spinning", running);
-    const strip = makeStrip(i, pos, running ? stopCount : 0);
+    const strip = landing
+      ? landingStrip(i, pos, landing)
+      : makeStrip(i, pos, running ? stopCount : 0);
     if (running) {
       el.started = performance.now();
       strip.style.animationDuration = period + "ms";
@@ -82,8 +149,7 @@ export function drawReel(
         "--turn",
         -((100 * stopCount) / rows.length) + "%",
       );
-    } else if (active && s.spin?.stopped.includes(i))
-      strip.classList.add("land");
+    }
     el.replaceChildren(strip);
   }
   const seven = s.judge?.step === "seven" ? s.judge.kind : undefined;
@@ -91,7 +157,6 @@ export function drawReel(
   if (running) return;
 
   const strip = el.firstElementChild!;
-  if (!s.spin) strip.classList.remove("land");
   const lit = winningRows(seven ?? award ?? "", !seven && s.common, i);
   for (const [cell, row] of rows.entries())
     strip.children[cell].classList.toggle("hit-lit", lit.includes(row));

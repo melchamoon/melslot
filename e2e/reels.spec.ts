@@ -9,9 +9,69 @@ import { expectFlowerTravel } from "./flower-travel.ts";
 import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
+import { period, stopCount } from "../src/engine/reels.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
+
+test("第3停止まで回転中の図柄から着地へつなぎ、操作時点で精算する", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await forceNext(page, "bell");
+  await page.click("#lowerPanel");
+  const positions = await page.locator(".reel").evaluateAll(
+    (reels, { cycle, slots }) =>
+      reels.map((reel, i) => {
+        if (!(reel instanceof HTMLDivElement)) throw Error("Missing reel");
+        const bounds = reel.getBoundingClientRect();
+        const visible = () =>
+          [...reel.firstElementChild!.children]
+            .map((cell) => {
+              const { top, bottom } = cell.getBoundingClientRect();
+              return { id: cell.getAttribute("data-symbol"), top, bottom };
+            })
+            .filter(
+              (cell) => cell.bottom > bounds.top && cell.top < bounds.bottom,
+            )
+            .sort((a, b) => a.top - b.top);
+        const spin = reel.firstElementChild!.getAnimations()[0];
+        spin.pause();
+        spin.currentTime = ([6, 7, 12][i] + 0.41) * (cycle / slots);
+        const before = visible();
+        reel.click();
+        const strip = reel.firstElementChild!;
+        const landing = strip
+          .getAnimations()
+          .find((a) => a.id === "reel-landing")!;
+        landing.pause();
+        landing.currentTime = 0;
+        const after = visible();
+        landing.finish();
+        return {
+          before,
+          after,
+          resting: strip.children[1].getAttribute("data-symbol"),
+        };
+      }),
+    { cycle: period, slots: stopCount },
+  );
+  for (const { before, after } of positions) {
+    expect(after.map(({ id }) => id)).toEqual(before.map(({ id }) => id));
+    for (const [i, cell] of before.entries())
+      // Cell heights can round to different subpixels across engines.
+      expect(Math.abs(after[i].top - cell.top)).toBeLessThan(1);
+  }
+  const s = await read(page);
+  expect(s).toMatchObject({ spin: null, games: 1, pay: 15 });
+  expect(positions.map(({ resting }) => resting)).toEqual(
+    s.centers.map(String),
+  );
+  await expect(page.locator(".reel .cell")).toHaveCount(12);
+  await page.reload();
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  expect(await centers(page)).toEqual(s.centers.map(String));
+});
 
 test("通常時は待機・回転・各停止で暗い背面と均等なリール間隔を保つ", async ({
   page,
@@ -117,9 +177,7 @@ async function prepare(page: Page, flag: string, manualBet = false) {
   if (manualBet) await page.keyboard.press("b");
   await page.click("#lowerPanel");
   for (const key of "321") await page.keyboard.press(key);
-  await expect(
-    page.locator(".frame[data-reveal], .reel .land, .spinning"),
-  ).toHaveCount(0);
+  await expect(page.locator(".frame[data-reveal], .spinning")).toHaveCount(0);
   const state = await read(page);
   expect(state.games).toBe(1);
   expect(state.spin).toBeNull();

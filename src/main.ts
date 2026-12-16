@@ -47,7 +47,14 @@ import {
 } from "./controls.ts";
 import { paintStops, queueOrderEntrance } from "./bonus-order.ts";
 import { nextReel } from "./stop-order.ts";
-import { drawReel, installReels, paidRole, reelTime } from "./reel-view.ts";
+import {
+  drawReel,
+  installReels,
+  paidRole,
+  reelTime,
+  resetReelEffects,
+  type ReelStop,
+} from "./reel-view.ts";
 import { tabSave, key } from "./storage.ts";
 import { showStats } from "./panels.ts";
 import { showMachineMenu } from "./machine-menu.ts";
@@ -146,8 +153,7 @@ function refreshSnapshot() {
 }
 function clearPlayEffects() {
   delete cabinet.dataset.payout;
-  for (const reel of reels)
-    reel.firstElementChild?.removeAttribute("data-flashing");
+  for (const reel of reels) resetReelEffects(reel);
   liveVerdict = undefined;
   leverEffects.cancel();
   reveal.cancel();
@@ -186,7 +192,11 @@ function action() {
     reveal: reveal.active,
   });
 }
-function update(driveCut?: DriveCut, payout?: Role) {
+function update(
+  driveCut?: DriveCut,
+  payout?: Role,
+  landing?: ReelStop & { i: number },
+) {
   clearTimeout(autoTimer);
   if (
     s.spin?.stopped.length ||
@@ -219,10 +229,10 @@ function update(driveCut?: DriveCut, payout?: Role) {
     })
   )
     liveVerdict = undefined;
-  updateControls(payout);
+  updateControls(payout, landing);
   scheduleAuto();
 }
-function updateControls(payout?: Role) {
+function updateControls(payout?: Role, landing?: ReelStop & { i: number }) {
   paintStops(s, stops, reelsHeld());
   if (!reveal.active) {
     const award = payout ?? paidRole(s);
@@ -231,6 +241,7 @@ function updateControls(payout?: Role) {
         running: !!s.spin && !stops[i].disabled,
         award,
         flash: !!payout,
+        landing: landing?.i === i ? landing : undefined,
       }),
     );
   }
@@ -407,6 +418,7 @@ function halt(i: number) {
   // Sample the reel at the actual press, before dismissing an intro or
   // switching the soundtrack. The same press stops the chosen reel.
   const elapsed = auto ? undefined : reelTime(reels[i]);
+  const from = s.positions[i];
   clearChallengeIntro();
   if (s.mode !== "finale" && showing()) endMovie();
   if (!auto) {
@@ -426,7 +438,7 @@ function halt(i: number) {
   playBlueGain(s, priorBlue);
   const payout = s.spin ? undefined : finishStop(spin, before, reply);
   save();
-  update(cut, payout);
+  update(cut, payout, elapsed === undefined ? undefined : { i, from, elapsed });
   if (broke(s)) credit();
 }
 function finishStop(
