@@ -41,8 +41,6 @@ async function setup(page: Page, s: GameState) {
       const i = [...bank.children].indexOf(button);
       if (event.animationName === "stop-plunge")
         bank.dataset.caps = (bank.dataset.caps ?? "") + i;
-      if (event.animationName === "stop-rim")
-        bank.dataset.rims = (bank.dataset.rims ?? "") + i;
     });
   }, s);
   await page.goto("/");
@@ -51,8 +49,7 @@ async function setup(page: Page, s: GameState) {
 
 async function hits(page: Page, order: string | RegExp) {
   const bank = page.locator(".stops");
-  for (const key of ["caps", "rims"])
-    await expect(bank).toHaveAttribute("data-" + key, order);
+  await expect(bank).toHaveAttribute("data-caps", order);
 }
 
 test("320pxの押し込みで動くのはレンズ。取り付け座とタップ範囲は固定", async ({
@@ -80,7 +77,7 @@ test("320pxの押し込みで動くのはレンズ。取り付け座とタップ
         y: matrix.f,
         depth: matrix.d,
         color: lens.backgroundImage,
-        glint: seat.backgroundPosition,
+        rim: seat.background,
         seat: seat.transform,
         rect: node.getBoundingClientRect().toJSON(),
       };
@@ -99,13 +96,13 @@ test("320pxの押し込みで動くのはレンズ。取り付け座とタップ
       idle,
       duration: parts.map((part) => part.effect?.getTiming().duration),
       down: frame(46),
-      glint: frame(106),
+
       rebound: frame(121),
       rest: frame(176),
     };
   });
-  const { idle, down, glint, rebound, rest } = motion;
-  expect(motion.duration).toEqual([176, 176]);
+  const { idle, down, rebound, rest } = motion;
+  expect(motion.duration).toEqual([176]);
   expect(down.color).not.toBe(idle.color);
   expect(down.color).toBe(rest.color);
   expect(down.depth).toBeLessThan(0.95);
@@ -113,8 +110,9 @@ test("320pxの押し込みで動くのはレンズ。取り付け座とタップ
   expect(rebound.y).toBeLessThan(idle.y);
   expect(rest.y).toBeCloseTo(idle.y);
   expect(rest.depth).toBeCloseTo(1);
-  expect(glint.glint).not.toBe(idle.glint);
-  for (const shot of [down, glint, rebound, rest]) {
+
+  for (const shot of [down, rebound, rest]) {
+    expect(shot.rim).toBe(idle.rim);
     expect(shot.rect).toEqual(idle.rect);
     expect(shot.seat).toBe(idle.seat);
   }

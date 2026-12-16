@@ -87,7 +87,7 @@ async function checkFit(
   expect(box.overflowX).toBe(0);
   expect(box.overflowY).toBeLessThanOrEqual(1);
   expect(box.covered).toEqual([]);
-  expect(box.screen).toBeCloseTo(target * 0.82, 0);
+  expect(box.screen).toBeCloseTo(target * 0.92, 0);
   expect(box.reels).toBeCloseTo(target * 0.636, 0);
   expect(box.plate).toBeGreaterThanOrEqual(target * 0.378 - 1);
   expect(box.plate).toBeLessThanOrEqual(target * 0.5175 + 1);

@@ -2,57 +2,109 @@
   position: relative;
   z-index: 1;
   height: 17cqw;
-  background: linear-gradient(
-    #070709,
-    #222327 4%,
-    #8c8b94 6%,
-    #141516 9%,
-    #222327 12%,
-    #16171a 57%,
-    #09090c 59%,
-    #2d3034 87%,
-    #15161b 92%,
-    #070709
+  --rim: linear-gradient(
+    115deg,
+    #171e29,
+    #93a9bb 11%,
+    #394a5e 27%,
+    #fcffff 36%,
+    #56697d 42%,
+    #202937 61%,
+    #bfcad0 74%,
+    #435063 88%,
+    #dbe2ee
   );
-  box-shadow: 0 1px 0 #99979d;
+  --machined:
+    repeating-linear-gradient(
+      176deg,
+      #ffffff08 0 0.09cqw,
+      #0001 0.1cqw 0.21cqw
+    ),
+    linear-gradient(#39414f, #18202d 17%, #101622 68%, #252d38 92%, #495366);
+  --ring: conic-gradient(
+    from -40deg,
+    #26303f,
+    #ecfaff 15%,
+    #667889 21%,
+    #171e2a 35%,
+    #afc4d4 49%,
+    white 53%,
+    #576679 62%,
+    #1a222f 78%,
+    #a0adb8 93%,
+    #26303f
+  );
+  box-shadow: inset 0 -0.3cqw #555c65;
+  background:
+    linear-gradient(
+      125deg,
+      transparent 12%,
+      #ffffff0d 12.2% 22%,
+      transparent 22.2% 76%,
+      #ffffff0d 76.2% 86%,
+      transparent 86.2%
+    ),
+    var(--machined);
 }
 .console:before,
-.console:after {
+.wing,
+.wing:before,
+.wing:after {
   content: "";
   position: absolute;
-  inset: 1.2cqw 20cqw 1.8cqw;
-  background:
-    repeating-linear-gradient(
-      164deg,
-      #fff2 0 0.1cqw,
-      transparent 0.1cqw 0.45cqw
-    ),
-    var(--chrome);
-  clip-path: polygon(0 0, 100% 0, 87% 89%, 81% 100%, 19% 100%, 13% 89%);
   pointer-events: none;
 }
-.console:after {
-  inset: 1.2cqw 22.1cqw 3cqw;
+.console:before {
+  top: 0.75cqw;
+  left: 1.1cqw;
+  width: 21cqw;
+  height: 15.2cqw;
+  clip-path: polygon(0 0, 82% 0, 100% 50%, 82% 100%, 0 100%, 9% 50%);
+  background: linear-gradient(
+    65deg,
+    #0e141e 14%,
+    #626a75 15% 17%,
+    #101622 18% 76%,
+    #8596a6 77%,
+    #303842 84%
+  );
+}
+.wing,
+.wing:before,
+.wing:after {
+  clip-path: polygon(0 0, 100% 0, 94% 79%, 82% 100%, 18% 100%, 6% 79%);
+}
+.wing {
+  inset: 0.15cqw 17cqw 1cqw;
+  background: var(--rim);
+}
+.wing:before {
+  inset: 0.8cqw 1.35cqw;
+  background: linear-gradient(110deg, #516379, #151e2d 30% 70%, #516379);
+}
+.wing:after {
+  inset: 1.36cqw 3.4cqw 1.7cqw;
   background:
-    radial-gradient(ellipse at 50% 130%, #a8b2cc25, transparent 62%),
-    linear-gradient(#060509 13%, #11131a 27%, #282831 82%, #464854 92%, #121117);
+    repeating-linear-gradient(
+      50deg,
+      #ffffff0a 0 0.35cqw,
+      transparent 0.36cqw 0.85cqw
+    ),
+    #080c13;
 }
 .stops {
   position: relative;
   z-index: 1;
-  width: 45cqw;
+  width: 51cqw;
   height: 100%;
   margin: auto;
 }
 /* A small cap with a generous hit area for each finger. */
 .stops button {
-  --cap: #f11e28;
-  --edge: #74000e;
-  --beam: #f01a2822;
   position: relative;
   display: grid;
   place-items: center;
-  width: 15cqw;
+  width: 17cqw;
   height: 100%;
 }
 .stops button:active:enabled {
@@ -66,74 +118,44 @@
   border-radius: 50%;
   transform: translateY(-0.9cqw);
 }
-/* The black well cuts out the middle of the brushed metal. Its moving
-   reflection stays on the narrow rim, behind the independent lens. */
 .stops button:before {
-  width: 9.65cqw;
-  height: 9.65cqw;
+  width: 11cqw;
+  height: 11cqw;
   background:
     radial-gradient(
       circle closest-side,
-      #04060d 77%,
-      #2a2c38 80%,
-      #06060d 84%,
-      transparent 86%
+      #04060d 74%,
+      #222937 77%,
+      #020407 80%,
+      transparent 83%
     ),
-    linear-gradient(
-        116deg,
-        transparent 41%,
-        #eefbff38 44%,
-        #fff 49%,
-        #ddf5ffb8 52%,
-        transparent 58%
-      )
-      130% 0 / 210% 100% no-repeat,
-    conic-gradient(
-      from -25deg,
-      #e4eafa,
-      #6b6f80 14%,
-      #363847 23%,
-      #a7afba 34%,
-      #fff 40%,
-      #838895 47%,
-      #31303c 60%,
-      #858b98 70%,
-      #444855 81%,
-      #bec9db 92%,
-      #e4eafa
-    );
+    var(--ring);
   box-shadow:
-    inset 0 0.16cqw 0.12cqw #ffffff94,
-    0 0.33cqw 0 #23232d,
-    0 0.52cqw 0.25cqw #000a,
-    0 0 2.8cqw -0.52cqw var(--beam);
+    0 0 0 0.42cqw #02050a,
+    0 0.62cqw 0.42cqw #000c,
+    inset 0 0.13cqw 0.15cqw #fffc;
 }
 .stops button:after {
-  width: 7.65cqw;
-  height: 7.65cqw;
-  background:
-    radial-gradient(ellipse 28% 9% at 38% 16%, #fff9, #fff5 58%, transparent),
-    radial-gradient(
-      ellipse 63% 39% at 46% -3%,
-      #fffc,
-      #ffffff69 63%,
-      #ffffff30 93%,
-      transparent
-    ),
-    radial-gradient(ellipse 43% 19% at 52% 81%, #ffffff54, transparent 91%),
-    radial-gradient(circle at 50% 45%, var(--cap) 22%, var(--edge) 75%);
+  width: 8.05cqw;
+  height: 8.05cqw;
   box-shadow:
-    inset 0 0.2cqw 0.18cqw #fffa,
-    inset 0 -0.48cqw 0.25cqw var(--edge),
-    inset 0 0 0 0.23cqw var(--edge),
-    0 0.27cqw 0.22cqw #070710d6;
+    inset 0 0.18cqw 0.22cqw #fffb,
+    inset 0 -0.55cqw 0.42cqw #0006,
+    inset 0 0 0 0.26cqw #0006,
+    0 0.32cqw 0.4cqw #0009;
+  background:
+    radial-gradient(ellipse 53% 21% at 46% 13%, #fff8, transparent),
+    radial-gradient(circle at 48% 36%, #d9444a, #9a1422 61%, #490613);
+}
+.stops button:enabled:after {
+  background:
+    radial-gradient(ellipse 53% 21% at 46% 13%, #fff9, transparent),
+    radial-gradient(circle at 48% 36%, #4695ec, #1454a8 61%, #0c264e);
 }
 .stops button:active:enabled:after {
   filter: brightness(0.91);
 }
-.stops button.stop-hit:before {
-  animation: stop-rim 176ms ease-in-out;
-}
+
 .stops button.stop-hit:after {
   animation: stop-plunge 176ms ease-in-out;
 }
@@ -152,41 +174,13 @@
     filter: brightness(1.04);
   }
 }
-@keyframes stop-rim {
-  0%,
-  23% {
-    background-position:
-      center,
-      130% 0,
-      center;
-  }
-  100% {
-    background-position:
-      center,
-      -30% 0,
-      center;
-  }
-}
-.stops button:enabled {
-  --cap: #60eaff;
-  --edge: #0073fa;
-  --beam: #0185ff;
-}
-.stops button.next:enabled {
-  --cap: #8effff;
-  --edge: #0467ec;
-  --beam: #ffd314;
-}
-.stops button.next:enabled:before {
-  outline: 0.7cqw solid #fff681;
-  outline-offset: -0.65cqw;
-}
+
 .stops button[data-nav]:enabled:not(.next) {
   filter: brightness(0.73) saturate(0.68);
 }
 #lever {
   position: absolute;
-  inset: 0 auto 0 6cqw;
+  inset: 0 auto 0 4cqw;
   width: 17cqw;
   z-index: 1;
   touch-action: none;
@@ -200,33 +194,42 @@
   border-radius: 50%;
 }
 #lever:before {
-  width: 10.7cqw;
-  height: 10.7cqw;
-  background: radial-gradient(
-    circle,
-    #303740 36%,
-    #020106 41% 46%,
-    #780f12 50%,
-    #df3435 55%,
-    #211b21 57% 61%,
-    #65656c 67%,
-    #131013 70%
-  );
-  box-shadow: 0 0.38cqw 0.46cqw #03040c;
+  width: 12cqw;
+  height: 12cqw;
+  background:
+    radial-gradient(
+      circle closest-side,
+      #050810 55%,
+      #727989 58%,
+      #0a1019 64% 73%,
+      #4b535e 75% 78%,
+      #10151c 81% 84%,
+      transparent 86%
+    ),
+    var(--ring);
+  box-shadow:
+    0 0 0 0.4cqw black,
+    0 0.7cqw 0.7cqw #000a;
 }
 #lever:after {
-  width: 8.5cqw;
-  height: 8.5cqw;
+  width: 9.1cqw;
+  height: 9.1cqw;
   background:
-    radial-gradient(ellipse at 34% 20%, #fff 1%, #e4eafe 5%, transparent 15%),
     radial-gradient(
-      circle at 40% 30%,
-      #626872 1%,
-      #1c2029 22%,
-      #01040b 47%,
-      #121721 66%,
-      #6f7681 74%,
-      #08080d 84%
+      ellipse 26% 12% at 34% 18%,
+      white,
+      #e9f6ffc4 33%,
+      transparent 90%
+    ),
+    radial-gradient(ellipse 12% 29% at 83% 38%, #c7e2ff50, transparent),
+    radial-gradient(
+      circle at 43% 31%,
+      #586375,
+      #171e2e 29%,
+      #03060b 53%,
+      #162033 63%,
+      #879bb3 75%,
+      #03060b 82%
     );
   box-shadow:
     inset 0.3cqw 0.4cqw 0.9cqw #fff4,
@@ -249,14 +252,12 @@
 }
 .vents {
   position: absolute;
-  right: 6.6cqw;
-  width: 12cqw;
-  height: 5.7cqw;
-  transform: skewX(-26deg);
-  background: repeating-linear-gradient(
-    90deg,
-    #08080b 0 1cqw,
-    #38383f 1.2cqw 1.4cqw,
-    transparent 1.5cqw 2.6cqw
-  );
+  width: 13cqw;
+  right: 5.5cqw;
+  height: 7.8cqw;
+  box-shadow:
+    inset 0 0.52cqw 0.9cqw #000,
+    0 0.2cqw 0.12cqw #a2b3c760;
+  background: var(--perforated), #171d26;
+  border-radius: 1cqw;
 }

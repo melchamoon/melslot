@@ -1,5 +1,5 @@
 /* The edge makes six passes in three seconds, independently of the
-   engraving's shorter pulse. Removing the guide restores the red lenses. */
+   engraving's shorter pulse. Removing the guide restores the blue lenses. */
 main:has(> .lcd > .light-guide) {
   --guide-circuit: 500ms linear 6 both;
   --filament: #84fbff;

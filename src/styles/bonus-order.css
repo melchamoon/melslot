@@ -25,8 +25,9 @@
   position: relative;
   grid-row: 1;
   place-self: center;
-  width: 20.4cqw;
-  height: 9.05cqw;
+  /* Size the plates against their reel columns, independently of LCD width. */
+  width: 80%;
+  aspect-ratio: 2.255;
   filter: drop-shadow(0 0.35cqw 0.25cqw #050314);
 }
 #bonusOrder span:nth-child(1) {
@@ -68,8 +69,7 @@
   --recess: #6a0c03;
   --hot: #ff8806;
   --ink: #dd1804;
-  width: 22.55cqw;
-  height: 10cqw;
+  width: 89%;
   filter: drop-shadow(0 0.29cqw 0.16cqw #471207);
 }
 main:not([data-calm]) #bonusOrder > .next,

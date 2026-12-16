@@ -1,76 +1,38 @@
-/* The moving reflection and the permanent chrome share the same profile.
-   During a reveal the dedicated guide replaces the ruby background. */
 main::before,
 main::after,
 .cabinet-glass > i {
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    86% 26%,
-    62% 33%,
-    100% 42%,
-    98% 52%,
-    60% 59%,
-    55% 100%,
-    0 100%
-  );
+  clip-path: polygon(0 0, 100% 3%, 87% 51%, 100% 56%, 90% 92%, 0 100%);
 }
 main::before,
 main::after {
-  background:
-    linear-gradient(
-      90deg,
-      #06060a,
-      #8a8995 5%,
-      #ebe3e3 8%,
-      #605b65 11%,
-      #1f030ccc 17%,
-      transparent 29%,
-      #ffdfd577 45%,
-      #fff8e9ba 49%,
-      #ffedd645 54%,
-      transparent 65%,
-      #220717ca 76%,
-      #706770 86%,
-      #2a303a 92%,
-      #08080c
-    ),
-    repeating-linear-gradient(
-      162deg,
-      #50021677 0 0.2cqw,
-      #ffbfa748 0.22cqw 0.39cqw,
-      transparent 0.44cqw 1.87cqw
-    ),
-    linear-gradient(
-      #1a141b,
-      #d50919 8%,
-      #ff463a 18%,
-      #ff8771 24%,
-      #c30916 31%,
-      #660213 34%,
-      #e60918 42%,
-      #ff6756 49%,
-      #9c0014 59%,
-      #740214 88%
-    );
+  background: linear-gradient(
+    90deg,
+    #080910,
+    #959aaa 9%,
+    #212028 19%,
+    #172d45 25%,
+    #6aa3bb 46%,
+    #fff 52%,
+    #6aa3bb 59%,
+    #172d45 74%,
+    #12161e 78%,
+    #797d8a 91%,
+    #040609
+  );
 }
 .cabinet-glass {
   position: absolute;
-  z-index: 1;
-  inset: 12cqw 1.25cqw 0;
   pointer-events: none;
+  z-index: 1;
   contain: strict;
-  /* Fade to the chrome before reaching the controls and lower panel. */
-  mask-image: linear-gradient(
-    transparent 1.1cqw,
-    #000 4cqw 95cqw,
-    transparent 100.5cqw
-  );
+  inset: 13.1cqw var(--rail-inset) auto;
+  height: 99cqw;
+  mask-image: linear-gradient(transparent, #000 4cqw 92cqw, transparent);
 }
 .cabinet-glass > i {
   position: absolute;
   inset: 0 auto 0 0;
-  width: 5cqw;
+  width: var(--rail-width);
   overflow: hidden;
 }
 .cabinet-glass > i + i {
@@ -78,107 +40,39 @@ main::after {
   right: 0;
   transform: scaleX(-1);
 }
-.crown::after,
 .crown > span {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  clip-path: polygon(
-    0 0,
-    44% 0,
-    50% 26%,
-    56% 0,
-    100% 0,
-    93% 30%,
-    56% 24%,
-    50% 85%,
-    44% 24%,
-    7% 30%
-  );
-}
-.crown::after {
-  background:
-    linear-gradient(90deg, #430012a8, transparent 19% 81%, #430012a8),
-    repeating-linear-gradient(
-      120deg,
-      #ffc9a433 0 0.35cqw,
-      transparent 0.49cqw 1.75cqw
-    ),
-    linear-gradient(
-      #fa6142,
-      #ffd4ad 6%,
-      #ff995e 10%,
-      #ff2221 17%,
-      #af0015 24%,
-      #510114 31%,
-      #ff4637 49%,
-      #ac0316 69%,
-      #36000b
-    );
-}
-.crown > span {
-  z-index: 1;
+  inset: 22% 15% 48%;
   overflow: hidden;
+  background: linear-gradient(90deg, transparent, #83ecff, transparent);
 }
-/* A dark louver with a bright lower lip sits in front of each emitter. */
+/* The third layer is the moving emitter behind the fixed louvers. */
 .bay::before,
 .bay::after {
-  pointer-events: none;
+  border: 0.22cqw solid #303b48;
   background:
     repeating-linear-gradient(
       160deg,
-      #020409 0 0.26cqw,
-      #14151b 0.32cqw 0.8cqw,
-      #4c4650 0.85cqw,
-      #26070f99 0.95cqw,
-      transparent 1.18cqw 2.1cqw,
-      #24051080 2.25cqw 2.3cqw
+      #01030abf 0 0.37cqw,
+      #fff8 0.43cqw,
+      transparent 0.66cqw 2.64cqw
     ),
     linear-gradient(
       90deg,
-      #07050d,
-      #0006 13%,
-      transparent 30% 47%,
-      #fff5 48%,
-      #ffffff08 55%,
-      #0803148c 68%,
-      #080c15 85%
+      #08132193,
+      #fff5 11%,
+      transparent 30%,
+      #fffa 49%,
+      transparent 68%,
+      #fff5 84%,
+      #101627bf
     ),
     radial-gradient(
         ellipse closest-side,
-        var(--slit-core, #ffe8ca),
-        #ff9689a8 36%,
-        #ff5d534d 69%,
+        var(--slit-core),
+        var(--glass-flare) 36%,
         transparent
       )
-      32% -68% / 94% 38% no-repeat,
-    linear-gradient(
-      90deg,
-      #10040f,
-      #cc0b1c 33%,
-      #ff4d40 43%,
-      #d40920 55%,
-      #3d0716 74%,
-      #19151c
-    );
-}
-.diamonds i::before {
-  content: "";
-  position: absolute;
-  inset: 0.34cqw;
-  border-radius: 0.26cqw;
-  background:
-    radial-gradient(ellipse at 22% 24%, #fffff1 0 4%, transparent 24%),
-    conic-gradient(
-      from -45deg,
-      #ffffffe0,
-      #fff4 25%,
-      #11152e0f 25%,
-      #1413324f 50%,
-      #19102566 50%,
-      #fff2 75%,
-      #fff7 75%,
-      #ffffffad
-    );
-  pointer-events: none;
+      50% -68% / 100% 38% no-repeat,
+    linear-gradient(#172d45, #388caa 45%, #175170 75%, #172d45);
 }

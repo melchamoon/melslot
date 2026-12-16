@@ -6,17 +6,15 @@
   height: 51.75cqw;
   min-height: 37.8cqw;
   flex-shrink: 1;
-  border-radius: 4.4cqw 4.4cqw 2cqw 2cqw;
+  border-radius: 0.7cqw;
   overflow: hidden;
   background:
     linear-gradient(0deg, #070a18ba, transparent 40%),
     url(/assets/cabinet.jpg) center 44% / cover;
   box-shadow:
-    0 0 0 0.49cqw #ffcdc3,
-    0 0 0 0.99cqw #8d2c2c,
-    0 0.3cqw 0 1.2cqw #080911,
-    inset 0 0 0 0.72cqw #191922,
-    inset 0 0 0 1cqw #ffbbad94;
+    0 0 0 0.4cqw #05070d,
+    0 0 0 0.65cqw #858995,
+    inset 0 0 0 0.6cqw #080913;
 }
 .faceplate:before {
   content: "";

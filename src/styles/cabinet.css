@@ -74,20 +74,11 @@ body {
 main {
   /* Share the cabinet proportions with the stop numbers inside the LCD.
      The frame uses the same spacing for its outer trim and reel gaps. */
-  --lcd-width: 82;
+  --lcd-width: 92;
   --reel-frame: 63.6;
   --reel-gap: 1.1;
-  --chrome: linear-gradient(
-    111deg,
-    #596170,
-    #c1cbd3 10%,
-    white 18%,
-    #585f6a 32%,
-    #f7f9ff 47%,
-    #9da5af 60%,
-    #fff 77%,
-    #474a50
-  );
+  --rail-width: 2.45cqw;
+  --rail-inset: 0.35cqw;
   --perforated: radial-gradient(#050609 41%, #45454c 49%, transparent 55%) 0 0 /
     1.2cqw 1.2cqw;
   position: relative;
@@ -100,18 +91,16 @@ main {
   max-height: calc(100dvh - var(--safe));
   display: flex;
   flex-direction: column;
-  border-radius: 2.5% / 1.4%;
+  border-radius: 3% / 2%;
   background: linear-gradient(
     90deg,
-    #35373b,
-    #100e10 1%,
-    #242529 3%,
-    #101216 7%,
-    #080a0f 12% 88%,
-    #14151a 94%,
-    #39383b 97%,
-    #111114 99%,
-    #46464e
+    #06090e,
+    #656e80 1%,
+    #161923 2%,
+    #090b11 7% 93%,
+    #161923 98%,
+    #656e80 99%,
+    #06090e
   );
   box-shadow:
     0 0 0 1px #65717f80,
@@ -131,12 +120,13 @@ main:after {
   content: "";
   position: absolute;
   pointer-events: none;
-  inset: 12cqw auto 0 1.25cqw;
-  width: 5cqw;
+  inset: 13.1cqw auto auto var(--rail-inset);
+  width: var(--rail-width);
+  height: 99cqw;
 }
 main:after {
   left: auto;
-  right: 1.25cqw;
+  right: var(--rail-inset);
   transform: scaleX(-1);
 }
 /* A single panel of counters sits outside the illustrated screen. */
@@ -153,18 +143,9 @@ header {
   height: 13.1cqw;
   padding: 0 3cqw;
   background:
-    linear-gradient(112deg, #fff0 7%, #a8c6f10a 28%, #fff0 53%),
-    linear-gradient(
-      #454b55,
-      #20242d 11%,
-      #121720 46%,
-      #0c1018 76%,
-      #1b1f28 96%,
-      #393b42
-    );
-  box-shadow:
-    inset 0 -1px 0 #646772,
-    inset 0 2px 0 #969ba245;
+    linear-gradient(116deg, #ffffff12, transparent 31%),
+    linear-gradient(#40444f, #191e27 8%, #0a0e16 92%, #30343f);
+  box-shadow: inset 0 1px #fff6;
 }
 header button {
   display: grid;
@@ -190,53 +171,15 @@ header button svg {
 }
 .stat b {
   font: 400 3.6cqw/1 var(--font-segment);
-  color: #8ff6ff;
-  text-shadow:
-    0 0 0.6cqw #29d9ff,
-    0 0 2cqw #00a2ff80;
+  color: #effaff;
+  text-shadow: 0 0 1.5cqw #81dfff80;
 }
 .crown {
   position: relative;
-  margin: auto;
-  height: 7.8cqw;
-  width: 87cqw;
-  background: var(--perforated), linear-gradient(#0e1014, #40434a);
-  clip-path: polygon(0 0, 100% 0, 95% 75%, 84% 92%, 16% 92%, 5% 75%);
-}
-.crown:before,
-.crown:after,
-.crown i {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 100%;
-}
-.crown:before {
-  background: var(--chrome);
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    95% 49%,
-    77% 42%,
-    69% 90%,
-    64% 90%,
-    71% 35%,
-    58% 35%,
-    54% 94%,
-    46% 94%,
-    42% 35%,
-    29% 35%,
-    36% 90%,
-    31% 90%,
-    23% 42%,
-    5% 49%
-  );
-}
-.crown i {
-  inset: 12% 44% 0;
-  height: auto;
-  background: #1d1f26;
-  clip-path: polygon(0 0, 100% 0, 70% 100%, 30% 100%);
+  width: 100%;
+  /* Keep the bottom of the 16:9 LCD fixed as its width changes. */
+  height: calc((53.925 - var(--lcd-width) * 9 / 16) * 1cqw);
+  background: linear-gradient(#05060b, #161821);
 }
 .lcd {
   position: relative;
@@ -246,12 +189,11 @@ header button svg {
   container-type: inline-size;
   background: center/cover url(/assets/night.jpg);
   box-shadow:
-    0 0 0 0.35cqw #151720,
-    0 0 0 0.6cqw #747985,
-    0 0 0 1.6cqw #06070a,
-    0 1.4cqw 1.4cqw #fff3;
+    0 0 0 0.45cqw #050609,
+    0 0 0 0.66cqw #737886,
+    0 0 0 1.05cqw #020409;
+  border-radius: 0.55cqw;
   overflow: hidden;
-  border-radius: 0.7cqw;
 }
 .lcd:after {
   content: "";
@@ -321,34 +263,37 @@ header button svg {
 .bay {
   position: relative;
   margin: 2.8cqw auto 0;
-  width: 85cqw;
+  width: calc(var(--lcd-width) * 1cqw);
   height: 36cqw;
   display: grid;
   grid-template-rows: 30cqw 6cqw;
   justify-items: center;
   background:
-    linear-gradient(110deg, #dce3f00a, transparent 25% 80%, #dce3f00d),
-    linear-gradient(90deg, #191b20, #07080e 8% 92%, #191b20);
+    linear-gradient(90deg, transparent 10%, #080b10 14% 86%, transparent 90%),
+    var(--perforated),
+    linear-gradient(115deg, #171c24, #080b10 28% 80%, #181d25);
   box-shadow:
     inset 0 0.23cqw 0 #cce8fb1a,
     inset 0 -0.18cqw 0 #becbdd0d;
-  border-radius: 1.5cqw;
+  border-radius: 1cqw;
 }
+
 .bay:before,
 .bay:after {
   content: "";
   position: absolute;
-  left: 0.5cqw;
-  top: 0;
-  width: 8cqw;
-  height: 30cqw;
-  transform: skewX(-3deg);
-  clip-path: polygon(16% 0, 80% 10%, 80% 85%, 5% 100%, 5% 30%);
+  pointer-events: none;
+  box-sizing: border-box;
+  top: 0.275cqw;
+  height: 29.45cqw;
+  width: 4.8cqw;
+  right: calc(50% + 34cqw);
+  clip-path: polygon(0 0, 100% 5%, 100% 95%, 0 100%, 12% 51%);
 }
 .bay:after {
-  left: auto;
-  right: 0.5cqw;
-  transform: scaleX(-1) skewX(-3deg);
+  right: auto;
+  left: calc(50% + 34cqw);
+  transform: scaleX(-1);
 }
 .frame {
   position: relative;
@@ -357,17 +302,15 @@ header button svg {
   padding: calc(var(--reel-gap) * 1cqw);
   border-radius: 1.2cqw;
   background: linear-gradient(
-    155deg,
-    #7f7f85,
-    #26252d 20%,
-    #acb0b4 54%,
-    #4b4a55 62%,
-    #d5d7da 93%,
-    #32353e
+    120deg,
+    #697687,
+    #212832 35%,
+    #3c4856 80%,
+    #8798aa
   );
   box-shadow:
-    0 0 0 0.6cqw #14151a,
-    0 0 1.8cqw #ffffff33;
+    0 0 0 0.5cqw #030407,
+    0 0.45cqw 0.3cqw #fff4;
 }
 #reels {
   position: relative;
@@ -384,6 +327,9 @@ header button svg {
 .reel {
   position: relative;
   flex: 1;
+  background:
+    linear-gradient(#03040ac9, transparent 28% 72%, #03040ac9),
+    linear-gradient(90deg, #ffffff09, transparent 13% 88%, #0005);
   overflow: hidden;
   cursor: pointer;
   touch-action: manipulation;
@@ -394,50 +340,23 @@ header button svg {
   justify-content: space-around;
   align-items: center;
   width: 62cqw;
-  background: linear-gradient(
-    transparent 44%,
-    #b1a89a 46%,
-    #423a34 56%,
-    transparent 58%
-  );
 }
 .diamonds i {
   position: relative;
   overflow: hidden;
-  transform: rotate(45deg);
-  height: 3.35cqw;
-  width: 3.35cqw;
-  border-radius: 0.45cqw;
-  background: linear-gradient(
-    135deg,
-    #fff4bf,
-    #f8b75e 34%,
-    #9b4410 51%,
-    #f9a155
-  );
-  box-shadow:
-    inset 0 0 0 0.42cqw #5f381a,
-    0 0 0 0.24cqw #fbe8ba,
-    0 0 1cqw #fc480b85;
+  width: 7cqw;
+  height: 0.94cqw;
+  border-radius: 2cqw;
+  background: linear-gradient(#fff6ce, #ffa541);
+  box-shadow: 0 0 1.3cqw #ff782678;
 }
 .bay:has(.spinning) .diamonds i {
-  background: linear-gradient(135deg, #5584aa, #123461 50%, #3f8ac6);
-  box-shadow:
-    inset 0 0 0 0.36cqw #1c2647,
-    0 0 0 0.24cqw #7e919f;
+  background: #283950;
+  box-shadow: inset 0 0.2cqw 0.3cqw #0008;
 }
 .bay:has(.reel:first-child.spinning) .diamonds i:first-child,
 .bay:has(.reel:nth-child(2).spinning) .diamonds i:nth-child(2),
 .bay:has(.reel:nth-child(3).spinning) .diamonds i:nth-child(3) {
-  background: linear-gradient(
-    135deg,
-    #b3fcff,
-    #38bdff 34%,
-    #0680e5 55%,
-    #39dfff
-  );
-  box-shadow:
-    inset 0 0 0 0.35cqw #202951,
-    0 0 0 0.26cqw #eafcff,
-    0 0 2cqw #28afff;
+  background: linear-gradient(#b3fcff, #0680e5);
+  box-shadow: 0 0 1.4cqw #28afff;
 }

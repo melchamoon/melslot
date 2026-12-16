@@ -12,7 +12,7 @@ main:has(.frame[data-seven="blue"][data-reveal="seven"]):not(
     --arc: var(--prism), var(--prism), var(--prism), var(--prism), #ff2082;
   }
   /* Keep the mirrored chrome cutouts. The last pass fades through to the
-     ruby lenses underneath, including the narrow ends below the buttons. */
+     blue lenses above the controls. */
   & .cabinet-glass {
     mask-image: linear-gradient(
       transparent,

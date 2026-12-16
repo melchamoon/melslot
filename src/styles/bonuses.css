@@ -146,7 +146,7 @@ dialog p.hint {
 }
 #accel {
   min-width: 14cqw;
-  min-height: 3.8cqw;
+  height: 3.8cqw;
   padding: 0 1.5cqw;
   text-align: center;
   font: 400 3.1cqw/3.8cqw var(--font-caption);

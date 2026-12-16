@@ -1,14 +1,12 @@
-/* One reflection travels from the V, across the red lenses and into the
+/* One reflection travels from the crown, across both rails and into the
    two louvers. Only visible modes change its pace, never the pending win. */
 main {
   --glass-period: 11.6s;
-  --glass-left: 0s;
-  --glass-right: 180ms;
   --glass-start: -1.2s;
   --glass-intensity: 0.48;
-  --glass-core: #ffe1ce;
-  --glass-flare: #ff9b73;
-  --slit-core: #ffe5c6aa;
+  --glass-core: #f1ffff;
+  --glass-flare: #68e8ff;
+  --slit-core: #eaffff;
 }
 main:is([data-zone="chance"], [data-zone="cz"]) {
   --glass-period: calc(var(--beat, 500ms) * 16);
@@ -17,7 +15,6 @@ main:is([data-zone="chance"], [data-zone="cz"]) {
 main[data-mode="rush"] {
   --glass-period: calc(var(--beat, 400ms) * 12);
   --glass-intensity: 0.94;
-  --glass-right: calc(var(--beat, 400ms) * 0.85);
   --glass-start: calc(var(--beat, 400ms) * -1.25);
   --glass-core: #fff4d6;
   --glass-flare: #ffa747;
@@ -26,8 +23,6 @@ main[data-mode="rush"] {
   --slit-core: #fff1b7;
 }
 main[data-mode="rush"][data-track="guitar"] {
-  --glass-left: calc(var(--beat, 400ms) * 0.85);
-  --glass-right: 0s;
   --glass-core: #d8f1ff;
   --glass-flare: #629fff;
   --glass-edge: #4f91f1;
@@ -36,8 +31,6 @@ main[data-mode="rush"][data-track="guitar"] {
 }
 main:is([data-mode="bonus"], [data-mode="legend"]) {
   --glass-period: calc(var(--beat, 400ms) * 12);
-  --glass-left: 0s;
-  --glass-right: 0s;
   --glass-intensity: 0.78;
 }
 body:has(dialog[open]) main,
@@ -63,24 +56,19 @@ main[data-mode]:not([data-calm], .rainbow):not(
   --glass-reflection: 1;
 }
 
-/* Every lens keeps its steady red backlight between passes. */
+/* Both sides share one clock, including track changes and pauses. */
 .crown > span::before,
 .crown > span::after,
 .cabinet-glass i::before,
 .bay::before,
 .bay::after {
-  --glass-offset: var(--glass-left);
   animation-duration: var(--glass-period);
-  animation-delay: calc(var(--glass-start) + var(--glass-offset));
+  animation-delay: var(--glass-start);
   animation-play-state: var(--glass-clock, running);
   animation-iteration-count: infinite;
   animation-timing-function: linear;
 }
-.crown > span::after,
-.cabinet-glass i + i::before,
-.bay::after {
-  --glass-offset: var(--glass-right);
-}
+
 .crown > span::before,
 .crown > span::after {
   --travel: -260%;
@@ -104,7 +92,7 @@ main[data-mode]:not([data-calm], .rainbow):not(
   --travel: 160%;
 }
 /* A thin reflection on the inward bevel picks up the color of the
-   visible stage. The red channel stays visible on both sides of it. */
+   visible stage. Both rails use the same track color. */
 main[data-mode="rush"] .cabinet-glass i::after {
   content: "";
   position: absolute;
@@ -178,7 +166,7 @@ main[data-mode="rush"] .cabinet-glass i::after {
     background-position:
       0 0,
       0 0,
-      32% -68%,
+      50% -68%,
       0 0;
   }
   53%,
@@ -186,13 +174,13 @@ main[data-mode="rush"] .cabinet-glass i::after {
     background-position:
       0 0,
       0 0,
-      32% 168%,
+      50% 168%,
       0 0;
   }
 }
 
 /* Follow only the next visible order icon. Ordinary bell and replay stops
-   receive no moving accent. On the result the three stones answer once. */
+   receive no moving accent. On the result the three bars answer once. */
 .diamonds i::after {
   content: "";
   position: absolute;
@@ -220,22 +208,13 @@ main:has(:is(#bonusResult, #recap):not([hidden])) .diamonds i::after {
   animation-duration: 560ms;
   animation-timing-function: ease-in-out;
 }
-main:has(:is(#bonusResult, #recap):not([hidden]))
-  .diamonds
-  i:nth-child(2)::after {
-  animation-delay: 125ms;
-}
-main:has(:is(#bonusResult, #recap):not([hidden]))
-  .diamonds
-  i:nth-child(3)::after {
-  animation-delay: 250ms;
-}
+
 @keyframes cabinet-finish {
   from {
-    transform: translateY(-140%) rotate(90deg);
+    transform: translateY(-140%);
   }
   to {
-    transform: translateY(140%) rotate(90deg);
+    transform: translateY(140%);
   }
 }
 @keyframes cabinet-jewel {

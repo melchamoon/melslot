@@ -45,6 +45,7 @@ function lamps() {
     right: read(".cabinet-glass i + i"),
     inner: read(".cabinet-glass i", "::after"),
     slit: read(".bay"),
+    otherSlit: read(".bay", "::after"),
     guide: read("main"),
   };
 }
@@ -81,7 +82,7 @@ function relays() {
   };
 }
 
-test("同じ光が上のVから両側、リール横へ走り、STは担当ごとに先頭と映り込みが変わる", async ({
+test("上部から外枠とリール横へ左右同時に光が走り、STの曲ごとに反射色が変わる", async ({
   page,
 }) => {
   const usual = await page.evaluate(lamps);
@@ -92,10 +93,13 @@ test("同じ光が上のVから両側、リール横へ走り、STは担当ご�
   await restore(page, { ...rush, track: "drum" });
   const drum = await page.evaluate(lamps);
   expect(drum.left.duration).toBeLessThan(usual.left.duration);
-  expect(drum.left.delay).toBeLessThan(drum.right.delay);
+
   await restore(page, { ...rush, track: "guitar" });
   const guitar = await page.evaluate(lamps);
-  expect(guitar.right.delay).toBeLessThan(guitar.left.delay);
+  for (const state of [usual, drum, guitar]) {
+    expect(state.left).toEqual(state.right);
+    expect(state.slit).toEqual(state.otherSlit);
+  }
   expect(guitar.inner.hue).not.toEqual(drum.inner.hue);
   expect(guitar.guide.hue).toBe(usual.guide.hue);
   const { head, shoulder, rail, skirt } = await page.evaluate(relays);
@@ -199,7 +203,7 @@ test("通常ベル・リプレイは新しい発光を始めず、どこから�
   }
 });
 
-test("ボーナスの押し順とダイヤの光を合わせ、全停止後は結果画に合わせて3個を一巡させる", async ({
+test("ボーナスの押し順とダイヤの光を合わせ、全停止後は結果画に合わせて3灯を同時に光らせる", async ({
   page,
 }) => {
   const s = initial();
@@ -224,8 +228,7 @@ test("ボーナスの押し順とダイヤの光を合わせ、全停止後は�
   await expect(page.locator("#bonusResult")).toBeVisible();
   const finish = await page.evaluate(diamonds);
   expect(finish.every((g) => g.name === "cabinet-finish")).toBe(true);
-  expect(finish[0].offset).toBeLessThan(finish[1].offset);
-  expect(finish[1].offset).toBeLessThan(finish[2].offset);
+  expect(finish.map((g) => g.offset)).toEqual([0, 0, 0]);
 });
 
 test("当落待ちと導光板では飾りの光を止め、導光板の既存の輪郭と色を保つ", async ({
