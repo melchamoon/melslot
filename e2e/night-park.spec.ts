@@ -41,7 +41,7 @@ async function park(
     const words = page.locator(".lcd > .lyric");
     await expect(words).toHaveText(invitation);
     await expect(words.locator("img")).toBeVisible();
-    await expect(words).toHaveCSS("color", "rgb(146, 21, 49)");
+    await expect(words).toHaveCSS("color", "rgb(181, 30, 43)");
     await expect(page.locator(speech)).toHaveCount(0);
   } else if (voice === "quiet") {
     await expect(page.locator(".lcd > .lyric")).toBeEmpty();
@@ -189,9 +189,9 @@ test("小画面で公園の声を読み分け、練習へ誘うのは第3停止�
   await page.setViewportSize({ width: 320, height: 568 });
   for (const [tone, destination, color] of [
     ["normal", "practice", "rgb(20, 36, 63)"],
-    ["red", "cz", "rgb(188, 9, 39)"],
-    ["special", "normal", "rgb(178, 16, 45)"],
-    ["special", "high", "rgb(178, 16, 45)"],
+    ["red", "cz", "rgb(181, 30, 43)"],
+    ["special", "normal", "rgb(181, 30, 43)"],
+    ["special", "high", "rgb(181, 30, 43)"],
   ] as const) {
     await from(page, 26);
     await forceDetails(page, "park", {
@@ -210,10 +210,13 @@ test("小画面で公園の声を読み分け、練習へ誘うのは第3停止�
     const lyric = page.locator(speech);
     await expect(lyric).toHaveAttribute("data-park", tone);
     await expect(lyric).toHaveCSS("color", color);
+    if (tone !== "normal")
+      await expect(lyric).toHaveCSS("box-shadow", /rgb\(241, 58, 72\)/);
     await expect(lyric.locator("[data-speaker] img")).toHaveCount(
       tone === "special" ? 2 : 1,
     );
     if (tone === "special") {
+      await expect(lyric).toHaveCSS("box-shadow", /rgb\(249, 145, 66\)/);
       await expect(lyric.locator('[data-speaker="MN"]')).toBeVisible();
       await expect(lyric).toHaveText(
         /せーの、あの曲をもう一度！|今なら、ふたりでつながる！/,

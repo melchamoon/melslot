@@ -109,7 +109,7 @@ for (const [phase, role, part, draw, level] of [
       await expect(page.locator(".lyric")).toBeVisible();
       await expect(page.locator(".lyric")).toHaveCSS(
         "color",
-        level === 2 ? "rgb(146, 21, 49)" : "rgb(20, 36, 63)",
+        level === 2 ? "rgb(181, 30, 43)" : "rgb(20, 36, 63)",
       );
       expect((await read(page)).spin?.role).toBe(role);
       await halt(page, "31");

@@ -106,7 +106,7 @@ for (const [phase, trigger] of [
       await lever(page, trigger);
       for (const key of "123") {
         await expect(line.locator("img")).toBeVisible();
-        await expect(line).toHaveCSS("color", "rgb(146, 21, 49)");
+        await expect(line).toHaveCSS("color", "rgb(181, 30, 43)");
         await expect(v).toHaveCount(0);
         await expect(page.locator("#skills")).toBeVisible();
         await expect

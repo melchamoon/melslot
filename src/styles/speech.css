@@ -14,7 +14,7 @@
   border-radius: 1em;
   background: var(--bubble);
   box-shadow:
-    0 0.14em var(--voice),
+    0 0.14em var(--bubble-edge, var(--voice)),
     0 0.24em 0.5em #01061699;
   text-wrap: balance;
   pointer-events: none;
@@ -34,23 +34,14 @@
     --bubble: #f2fcff;
   }
   &.emphasis {
-    --voice: #ff4456;
-    --bubble: #fff3ce;
-    color: #921531;
-  }
-  &[data-park].emphasis {
-    --voice: #e32a41;
-    --bubble: #fff9ee;
-    color: #bc0927;
-    font-weight: 900;
+    --bubble-edge: #f13a48;
+    color: #b51e2b;
   }
   &[data-park="special"].emphasis {
-    --voice: #ffbf5e;
-    --bubble: #fff3ca;
-    color: #b2102d;
     box-shadow:
       inset 0 0 0 0.11em #fff4d6,
       0 0 0 0.13em #f99142,
+      0 0.14em 0 0.13em var(--bubble-edge),
       0 0 0.8em #ff992ea1,
       0 0.24em 0.5em #01061699;
   }

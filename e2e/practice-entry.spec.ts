@@ -43,7 +43,16 @@ async function checkInvitation(page: Page, line: string, speaker: "M" | "N") {
   const lyric = page.locator(speech);
   await expect(lyric).toHaveText(line);
   await expect(lyric).toHaveAttribute("data-actor", speaker);
-  await expect(lyric).toHaveCSS("color", "rgb(146, 21, 49)");
+  await expect(lyric).toHaveCSS("color", "rgb(181, 30, 43)");
+  await expect(lyric).toHaveCSS(
+    "background-color",
+    speaker === "M" ? "rgb(255, 253, 247)" : "rgb(242, 252, 255)",
+  );
+  await expect(lyric).toHaveCSS("box-shadow", /rgb\(241, 58, 72\)/);
+  await expect(lyric.locator("[data-speaker] span")).toHaveCSS(
+    "box-shadow",
+    speaker === "M" ? /rgb\(255, 144, 124\)/ : /rgb\(101, 201, 255\)/,
+  );
   await expect(lyric.locator("img")).toBeVisible();
   await expect(lyric.locator("img")).toHaveAttribute(
     "alt",

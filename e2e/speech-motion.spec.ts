@@ -103,7 +103,7 @@ test("顔と吹き出しを交代時だけ左右からフェード。第1停止�
       color: getComputedStyle(el).color,
     }));
   const spoken = await describe();
-  expect(spoken.color).toBe("rgb(146, 21, 49)");
+  expect(spoken.color).toBe("rgb(181, 30, 43)");
   await page.keyboard.press("3");
   expect(await describe()).toEqual(spoken);
   expect(await reference.evaluate((el) => el.isConnected)).toBe(true);
