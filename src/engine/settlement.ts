@@ -181,11 +181,9 @@ export function leaveFinale(s: GameState) {
 export function prepareDriveJudge(s: GameState, setting: GameState["setting"]) {
   s.judge = { step: "win", floor: "double", setting, drive: true };
 }
-export function settle(s: GameState, spin: Spin) {
-  const { event, role, track } = spin;
+export function paySpin(s: GameState, spin: Spin) {
+  const { role } = spin;
   s.boostView = spin.boostView ?? boostPhase(s);
-  const songCleared =
-    s.mode === "normal" && s.cue && !inPractice(s.cue) && s.cue.left === 1;
   const nav = spin.nav;
   const mistake = nav && spin.stopped.some((n, i) => n !== nav[i]);
   const nominal = roles[role][1];
@@ -202,6 +200,13 @@ export function settle(s: GameState, spin: Spin) {
       s.live.missed = (s.live.missed ?? 0) + nominal - s.pay;
     s.best = Math.max(s.best, s.earned);
   }
+  return nominal;
+}
+
+export function advanceGame(s: GameState, spin: Spin, nominal: number) {
+  const { event, role, track } = spin;
+  const songCleared =
+    s.mode === "normal" && s.cue && !inPractice(s.cue) && s.cue.left === 1;
   if (s.mode === "finale") {
     s.left = 0;
     return;

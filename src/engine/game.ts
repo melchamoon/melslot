@@ -1,49 +1,28 @@
-import { drawRole } from "./draw-role.ts";
-import {
-  startBlueAmount,
-  startBlueTurn,
-  stopBlueTurn,
-} from "./bonus-amount.ts";
-import { enterParkPreview, type ParkPreset } from "./park.ts";
-import { isPracticeFlag, presetCue } from "./practice.ts";
+import { startBlueAmount, stopBlueTurn } from "./bonus-amount.ts";
+import type { ParkPreset } from "./park.ts";
 import { debugBuild } from "../build.ts";
-import { takeCZ, countPreset, freezeDraw } from "./session-cz.ts";
-import type {
-  FreezeColor,
-  Role,
-  Flag,
-  Random,
-  Outcome,
-  RushDraw,
-  GameState,
-} from "./types.ts";
+import { countPreset } from "./session-cz.ts";
+import type { Flag, Random, GameState, Spin } from "./types.ts";
 import { beforeStop, afterStop } from "./counters.ts";
-import { currentLegend, rollLegend } from "./legend.ts";
-import { nextCeiling, direct, normalDraw, commonBell } from "./normal.ts";
-import { hasBetResult, readyForFinale } from "./results.ts";
-import { showExtension } from "./hold-story.ts";
-import { baseSkills, rushDraw } from "./rush.ts";
-import { pointDraw, prologueSkill } from "./gifts.ts";
+import { hasBetResult } from "./results.ts";
+import { baseSkills } from "./rush.ts";
 import {
   land,
-  strips,
-  stopCount,
   completeReels,
   beginReels,
   homePositions,
   homeCenters,
 } from "./reels.ts";
-import {
-  defaultSetting,
-  productionSetting,
-  roles,
-  isBonus,
-  isRole,
-  isFlag,
-} from "./rules.ts";
+import { defaultSetting, productionSetting, isBonus } from "./rules.ts";
 import { finalContest, showVerdict, settleVerdict } from "./verdict.ts";
 import { activeBonus, settleBonus } from "./bonus-result.ts";
-import { leaveFinale, prepareDriveJudge, settle } from "./settlement.ts";
+import {
+  advanceGame,
+  leaveFinale,
+  paySpin,
+  prepareDriveJudge,
+} from "./settlement.ts";
+import { drawSpin, prepareSpinDraw } from "./spin-draw.ts";
 import { placeMidway } from "./entry.ts";
 export { roles, flags, symbols } from "./rules.ts";
 export function initial(): GameState {
@@ -122,28 +101,6 @@ export function initial(): GameState {
     meters: {},
   };
 }
-const orders = [
-  [0, 1, 2],
-  [0, 2, 1],
-  [1, 0, 2],
-  [1, 2, 0],
-  [2, 0, 1],
-  [2, 1, 0],
-];
-function cherryAward(s: GameState, rng: Random): Outcome {
-  if (s.mode === "extra") return "legend";
-  if (s.mode === "normal" || s.mode === "cz")
-    return rng() < 0.125 ? "legend" : "at";
-  return "";
-}
-function resultCenters(role: Role, rng: Random) {
-  // Preserve the three independent reel draws on a miss. Only the stop
-  // timing changes the displayed positions, never a subsequent lottery.
-  if (role === "miss")
-    return strips.map((row) => row[Math.floor(rng() * stopCount)]);
-  const id = roles[role][2] ?? 0;
-  return [id, id, id];
-}
 function exclusive(s: GameState) {
   return s.judge?.step === "ready";
 }
@@ -172,14 +129,7 @@ export function start(
     return false;
   if (!debugBuild) s.setting = productionSetting;
   leaveFinale(s);
-  const ending = s.mode === "finale";
-  const reserved = ending || !!s.judge || !!s.amount;
-  const czPreset = debugBuild && !reserved ? takeCZ(s) : undefined;
-  const orderBell = requested === "orderBell";
-  const draw = orderBell ? "bell" : requested;
-  const allowed = !reserved || draw === "common" || isRole(draw);
-  const force = debugBuild && allowed && isFlag(draw) ? draw : "";
-  const origin = force === "park" ? enterParkPreview(s, parkPreset) : undefined;
+  const draw = prepareSpinDraw(s, requested, parkPreset);
   const betCost = s.replay ? 0 : 3;
   if (!s.replay && !s.bet) {
     s.coins -= 3;
@@ -209,156 +159,7 @@ export function start(
   const shownFreeze = s.czFreeze;
   s.czFreeze = "";
   delete s.czHotQuestion;
-  if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
-  if (force || czPreset) s.forced++;
-  let revive = false;
-  let nextFreeze: FreezeColor | undefined;
-  const blueTurn = s.amount?.kind === "blue";
-  const deciding = blueTurn || !!s.judge;
-  let role =
-    force && isRole(force)
-      ? force
-      : drawRole(
-          blueTurn || s.judge?.step === "live" ? "normal" : s.mode,
-          rng(),
-        );
-  let event: Outcome, rush: RushDraw | null | undefined;
-  if (ending || deciding) {
-    if (force === "common") role = "bell";
-    else if (blueTurn && force && orderBell) role = "miss";
-    event = "";
-  } else if (force === "common" && s.mode === "rush") {
-    // A forced common bell still advances an in-progress ST story.
-    role = "bell";
-    rush = rushDraw(s, role, rng);
-    event = "";
-  } else if (force && !isRole(force)) {
-    switch (force) {
-      case "park":
-      case "common":
-        event = "";
-        break;
-      case "reverse":
-        event = "cz";
-        break;
-      default:
-        event = isPracticeFlag(force) ? "prelude" : force;
-    }
-    role =
-      force === "common" ? "bell" : force === "reverse" ? "chance" : "miss";
-  } else if (role === "middleCherry" && s.mode !== "rush") {
-    event = cherryAward(s, rng);
-    if (s.mode === "cz" || s.mode === "extra") nextFreeze = "rainbow";
-  } else if (s.mode === "rush") {
-    rush = rushDraw(s, role, rng);
-    event = "";
-  } else if (s.mode === "normal") event = direct(s, rng) ? "at" : "";
-  else if (s.mode === "cz" || s.mode === "extra") {
-    const outcome = freezeDraw(s, role, rng, czPreset);
-    event = outcome.event;
-    nextFreeze = outcome.color;
-    revive = !!outcome.revive;
-  } else event = "";
-  // 中段チェリーの直行分は cherryAward で決定済み。
-  const upperPass = s.mode === "extra" && event === "pass";
-  if (!force && !czPreset && upperPass && rng() < 1 / 32) event = "legend";
-  if (role !== "middleCherry" && event === "legend" && s.mode !== "extra")
-    role = "premium";
-  const common =
-    force === "common" ||
-    (blueTurn && !force && role === "bell" && commonBell(s, rng));
-  // SKY BONUSの通常ベルは、ナビを出さない左中右の入賞形を使う。
-  const nav =
-    !ending &&
-    verdict?.kind !== "opening" &&
-    ((debugBuild && orderBell) ||
-      s.mode === "bonus" ||
-      (s.mode === "legend" && !s.judge)) &&
-    role === "bell" &&
-    !common
-      ? orders[blueTurn ? 0 : Math.floor(rng() * 6)]
-      : null;
-  const track =
-    event === "at" || event === "pass" || event === "top"
-      ? rng() < 0.5
-        ? "drum"
-        : "guitar"
-      : s.track;
-  s.spin = {
-    betCost,
-    forced: !!force || !!czPreset,
-    setting: s.setting,
-    role,
-    event,
-    centers: resultCenters(role, rng),
-    stopped: [],
-    nav,
-    track,
-    rush: rush ?? null,
-    points:
-      !deciding &&
-      s.mode === "bonus" &&
-      !currentLegend(s) &&
-      s.bonusType !== "opening" &&
-      !event
-        ? pointDraw(s, role, rng)
-        : null,
-  };
-  showExtension(s, rush?.hold);
-  if (verdict) s.spin.verdict = verdict;
-  if (shownFreeze) s.spin.freeze = shownFreeze;
-  if (nextFreeze) s.spin.nextFreeze = nextFreeze;
-  if (revive) s.spin.revive = true;
-  if (ending || deciding) {
-    if (common) s.spin.common = true;
-    if (blueTurn) startBlueTurn(s, s.spin, rng);
-    return true;
-  }
-  if (event === "boost") {
-    s.spin.boost = 32;
-    s.spin.boostView = "first";
-  }
-  if (czPreset) s.spin.sessionOrigin = czPreset.origin;
-  if (origin) s.spin.sessionOrigin = origin;
-  if (s.mode === "bonus" && s.bonusType === "opening" && !event) {
-    const skill = prologueSkill(s, role, rng);
-    if (skill) s.spin.openingSkill = skill;
-  }
-  if (force && isPracticeFlag(force)) s.spin.cue = presetCue(s, force, rng);
-  if (s.mode === "normal" && !event)
-    normalDraw(s, s.spin, rng, origin ? parkPreset : undefined);
-  rollLegend(s, s.spin, rng);
-  if (
-    !event &&
-    s.mode === "bonus" &&
-    !currentLegend(s) &&
-    s.left <= 15 &&
-    readyForFinale(s, 15)
-  )
-    s.spin.afterFinale = rng() < 1 / 32;
-  // Only a guaranteed transfer at this stop needs its own upgrade draw.
-  if (
-    !force &&
-    !event &&
-    !rush?.right &&
-    !s.upper &&
-    (s.upperTicket || role === "middleCherry") &&
-    ((s.mode === "rush" && (s.left === 1 || s.phase === "st") && !rush?.hold) ||
-      (s.mode === "bonus" &&
-        (s.phase === "st" || !s.resume) &&
-        s.left <= roles[role][1] &&
-        !currentLegend(s) &&
-        !readyForFinale(s, roles[role][1])))
-  )
-    s.spin.ticketDrive = rng() < 1 / 32;
-  if (
-    force === "common" ||
-    (!force &&
-      (s.mode === "normal" || s.mode === "cz") &&
-      role === "bell" &&
-      commonBell(s, rng))
-  )
-    s.spin.common = true;
+  drawSpin(s, draw, { betCost, verdict, shownFreeze }, rng);
   return true;
 }
 export function stop(s: GameState, i: number, elapsed?: number) {
@@ -367,7 +168,10 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   land(s, i, elapsed);
   spin.stopped.push(i);
   if (s.amount?.kind === "blue") stopBlueTurn(s, spin);
-  if (spin.stopped.length !== 3) return true;
+  if (spin.stopped.length === 3) finishSpin(s, spin);
+  return true;
+}
+function finishSpin(s: GameState, spin: Spin) {
   s.lastRole = completeReels(s, spin);
   s.spin = null;
   s.games++;
@@ -377,7 +181,8 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   const stamp = contest === "song" && !!s.cue?.card && spin.stamps === 0;
   const challenge = spin.rush?.final ? (s.hold ?? s.rematch) : null;
   const bonus = activeBonus(s);
-  settle(s, spin);
+  const nominal = paySpin(s, spin);
+  advanceGame(s, spin, nominal);
   s.czFreeze = spin.nextFreeze ?? "";
   s.verdict = settleVerdict(s, contest, stamp);
   if (
@@ -396,7 +201,6 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   if (s.verdict?.kind === "legend") prepareDriveJudge(s, spin.setting);
   placeMidway(s);
   recordGraph(s);
-  return true;
 }
 function recordGraph(s: GameState) {
   if (s.games % 10 === 0) {

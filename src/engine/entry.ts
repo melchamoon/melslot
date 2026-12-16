@@ -4,7 +4,7 @@ import { withStory } from "./hold-story.ts";
 import { debugBuild } from "../build.ts";
 import type { GameState, Hold } from "./types.ts";
 
-// Local presets begin from an award that settle() has already paid and only
+// Local presets begin from an award that advanceGame() has already paid and only
 // move it to a later point of the same live. Each entry owns every field it
 // changes, including the presentation of the part it skips.
 interface Lineup {
