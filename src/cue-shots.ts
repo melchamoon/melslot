@@ -1,5 +1,5 @@
 import type { CueShot } from "./cue-shot.ts";
-import { playFinalCut } from "./audio.ts";
+import { playSample } from "./audio.ts";
 import { $ } from "./dom.ts";
 import { asset } from "./files.ts";
 import "./styles/cue-shots.css";
@@ -40,7 +40,7 @@ function present(screen: HTMLElement, view: ShotView) {
     frame.hasAttribute("data-arrive") &&
     !$("panel").open
   )
-    playFinalCut("red");
+    playSample("melon");
 }
 
 function prepare(screen: HTMLElement, kind: CueShot["kind"]): ShotView {

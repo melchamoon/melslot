@@ -55,7 +55,8 @@ export const cueScenes: Record<CabinetCue, string> = {
   stEntry:
     "各 ST の開始やボーナス後の復帰の初回レバー。ST 映像の試写にも使う。",
   bell: "ベルが第3停止で入賞したとき。",
-  melon: "スイカが第3停止で入賞したとき。",
+  melon:
+    "スイカが第3停止で入賞したときと、夜の公園で第1停止に二人の絵が入るとき。",
   cherry: "通常チェリーが第3停止で入賞したとき。",
   skillUp: "練習で青のマスが新しく点灯したとき。",
   fullCombo: "練習で緑のマスが新しく点灯したとき。",
@@ -64,8 +65,7 @@ export const cueScenes: Record<CabinetCue, string> = {
   rise: "セッション突入・ST の物語開始でセッション柄が揃うとき、ST の V 確定の第3停止、LIVE JUDGE の開始レバー。",
   buildUp: "ST の決着レバー。",
   normalCut: "ST の決着で、第1停止に通常カットが出たとき。楽屋移行と同じ素材。",
-  hotCut:
-    "ST の虹点灯・赤カット、練習の赤や夜の公園のカット、青7の合計枚数確定。",
+  hotCut: "ST の虹点灯・赤カット、練習の赤、青7の合計枚数確定。",
   mechanism: "青7の逆回転が始まるとき。",
   jackpotHit: "7 が揃った瞬間。",
   sirenHigh: "DUAL DRIVE の上乗せを始めるレバーと、DUAL DRIVE 映像の試写。",

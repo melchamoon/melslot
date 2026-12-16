@@ -7,16 +7,20 @@ import { test, expect } from "./fixtures.ts";
 import { expectedGain, observeTakes, readyTakes, playLog } from "./takes.ts";
 
 const lever = (page: Page) => page.keyboard.press("Space");
-async function marks(page: Page, expected: number) {
+async function marks(
+  page: Page,
+  expected: number,
+  cue: "hotCut" | "melon" = "hotCut",
+) {
   const found = (await playLog(page)).filter(
-    (t) => t.key === "hotCut" || t.key === "normalCut",
+    (t) => t.key === "hotCut" || t.key === "normalCut" || t.key === cue,
   );
   expect(found.map((t) => t.key)).toEqual(
-    Array.from({ length: expected }, () => "hotCut"),
+    Array.from({ length: expected }, () => cue),
   );
   for (const hit of found) {
-    expect(hit.gain).toBeCloseTo(expectedGain("hotCut"), 5);
-    expect(hit.offset).toBe(0);
+    expect(hit.gain).toBeCloseTo(expectedGain(cue), 5);
+    if (cue === "hotCut") expect(hit.offset).toBe(0);
   }
   return found;
 }
@@ -150,12 +154,12 @@ for (const tone of ["red", "special"] as const) {
         tone,
       });
       await lever(page);
-      await marks(page, 0);
+      await marks(page, 0, "melon");
       const photo = page.locator("#cueShot[data-kind=park]");
       await page.keyboard.press("2");
       if (tone === "special") {
         await expect(photo).toHaveAttribute("data-beat", "count");
-        await marks(page, 1);
+        await marks(page, 1, "melon");
         await holdParkPhoto(page);
         await restore(page);
         await expect(page.locator("html")).toHaveAttribute(
@@ -173,10 +177,10 @@ for (const tone of ["red", "special"] as const) {
         await expect(photo).toHaveAttribute("data-beat", "reply");
         await expect(photo).toHaveAttribute("data-answer", "");
         await expect(photo).not.toHaveAttribute("data-arrive", "");
-        await marks(page, 0);
+        await marks(page, 0, "melon");
       }
       await page.keyboard.press("1");
-      await marks(page, 0);
+      await marks(page, 0, "melon");
     },
   );
 }
