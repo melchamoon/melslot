@@ -141,14 +141,6 @@ test("セッション突入は次のレバーだけで中段にセッション�
   await expect(page.locator("main")).not.toHaveClass(/rainbow/);
   expect(await centers(page)).toEqual(["7", "7", "7"]);
   await expect(page.locator(".cell.hit-lit")).toHaveCount(3);
-  await page.locator("#reels").evaluate((el) => {
-    for (const animation of el.getAnimations({ subtree: true }))
-      if (
-        animation instanceof CSSAnimation &&
-        animation.animationName === "reelBloom"
-      )
-        animation.finish();
-  });
   await page.screenshot({ path: info.outputPath("session-reveal.png") });
   const spin = await read(page);
   expect(spin).toMatchObject({
@@ -322,7 +314,9 @@ async function exposedLeft(page: Page) {
     )
     .toBe(true);
   await expect(lower).not.toHaveClass(/hit-lit/);
-  await expect(lower.locator(".payline-beam")).toHaveCount(0);
+  const lamp = lower.locator("canvas");
+  if (await lamp.count())
+    await expect(lamp).not.toHaveCSS("animation-name", /paylinePulse/);
 }
 
 async function middleCherryResult(page: Page) {
@@ -374,12 +368,12 @@ test("中段チェリーの第1停止から左下スイカを表示。2枚の入
   await page.click("#lowerPanel");
   await page.keyboard.press("1");
   await exposedLeft(page);
-  await expect(page.locator("#reels .hit-lit, .payline-beam")).toHaveCount(0);
+  await expect(page.locator("#reels .hit-lit, [data-flashing]")).toHaveCount(0);
   await page.reload();
   await expect(page.locator(".spinning")).toHaveCount(2);
   await exposedLeft(page);
   await page.keyboard.press("2");
-  await expect(page.locator("#reels .hit-lit, .payline-beam")).toHaveCount(0);
+  await expect(page.locator("#reels .hit-lit, [data-flashing]")).toHaveCount(0);
   await page.keyboard.press("3");
   await expect(page.locator("#at")).toHaveText("0");
   await middleCherryResult(page);
@@ -398,7 +392,7 @@ test("中段チェリーの第1停止から左下スイカを表示。2枚の入
   });
   await page.reload();
   await middleCherryResult(page);
-  await expect(page.locator(".payline-beam")).toHaveCount(0);
+  await expect(page.locator("[data-flashing] .hit-lit canvas")).toHaveCount(0);
   expect(await read(page)).toEqual(settled);
   // Even a mismatched settled record with three bottom melons cannot
   // reintroduce the false line. Remove the good fallback to test recovery.
@@ -414,7 +408,7 @@ test("中段チェリーの第1停止から左下スイカを表示。2枚の入
   await expect(
     page.locator('#reels .cell:nth-child(3)[data-symbol="4"]'),
   ).toHaveCount(2);
-  await expect(page.locator(".payline-beam")).toHaveCount(0);
+  await expect(page.locator("[data-flashing] .hit-lit canvas")).toHaveCount(0);
   await page.click("#sound");
   await middleCherryResult(page);
   expect(await read(page)).toMatchObject({
@@ -458,7 +452,7 @@ test("位置を記録しない旧版のST中段チェリーも途中復元して
   await page.reload();
   await expect(page.locator(".spinning")).toHaveCount(1);
   await exposedLeft(page);
-  await expect(page.locator("#reels .hit-lit, .payline-beam")).toHaveCount(0);
+  await expect(page.locator("#reels .hit-lit, [data-flashing]")).toHaveCount(0);
   await page.keyboard.press("2");
   await middleCherryResult(page);
   await expect(

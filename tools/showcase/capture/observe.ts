@@ -106,7 +106,7 @@ export function observe() {
         ),
       ].map((cell) => {
         const r = cell.getBoundingClientRect();
-        const style = getComputedStyle(cell);
+        const style = getComputedStyle(cell.querySelector("canvas")!);
         return [
           cell.dataset.symbol,
           r.left,

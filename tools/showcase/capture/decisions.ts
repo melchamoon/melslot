@@ -37,7 +37,7 @@ export function liveJudge(
     assert.equal(await page.locator("#judgeView .judge-art").count(), 0);
     await setFlag("", judgeRoll[kind]);
     const lever = await tap("#lowerPanel", 0);
-    // Save every available 60 Hz frame across the 10 Hz payline pulses.
+    // Save every available 60 Hz frame across the 12 Hz payline pulses.
     // The preceding long blue reverse spin is still delivered at 30 fps.
     const expected = lever + sevenLanding[kind] / 1000;
     state.criticalFrom = expected - 0.12;
@@ -54,19 +54,24 @@ export function liveJudge(
     assert(Math.abs(1000 * (shown - lever) - sevenLanding[kind]) < 280);
     assert.equal(await frame.getAttribute("data-seven"), kind);
     const lamps = await frame
-      .locator(".reel.paid .hit-lit")
+      .locator(".reel.paid .hit-lit canvas")
       .evaluateAll((cells) =>
         cells.map((cell) => {
           const style = getComputedStyle(cell);
-          return [
-            style.animationName,
-            parseFloat(style.animationDuration),
-            Number(style.animationIterationCount),
-          ];
+          return {
+            name: style.animationName,
+            period: parseFloat(style.animationDuration),
+            repeats: style.animationIterationCount,
+          };
         }),
       );
     assert.equal(lamps.length, kind === "double" ? 5 : 3);
-    for (const lamp of lamps) assert.deepEqual(lamp, ["reelPulse", 0.1, 25]);
+    // The reveal clock removes the animation after the 2.5 s hold.
+    for (const lamp of lamps) {
+      assert.equal(lamp.name, "reelPulse");
+      assert.equal(lamp.repeats, "infinite");
+      assert(Math.abs(lamp.period - 1 / 12) < 0.00001);
+    }
     effects.push(
       { key: sevenApproach[kind], time: lever, cap: shown - lever + 0.025 },
       { key: "reelStop", time: shown },

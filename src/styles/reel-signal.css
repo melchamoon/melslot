@@ -1,145 +1,115 @@
-/* A single white impact, then two alternating banks of miniature side
-   lamps. The symbols stay opaque on a midnight-blue drum throughout. */
-main:not([data-calm])
-  .frame.flash:is([data-reveal="session"], [data-reveal="seven"]) {
-  --reel-cycle: 100ms;
-
-  & #reels::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    pointer-events: none;
-    background: white;
-    box-shadow: inset 0 0 2cqw 0.65cqw var(--rim);
-    animation: reelBloom 145ms ease-out both;
-  }
-
+/* The ink beneath each lit print remains visible at minimum output. */
+.frame:is(
+    [data-reveal="freeze"],
+    [data-reveal="session"],
+    [data-seven],
+    :has([data-payline])
+  )
+  #reels {
+  background: linear-gradient(#121321, #212230 50%, #121321);
   & .reel {
-    background: linear-gradient(#0c1732, #172744 50%, #0c1732);
+    background: transparent;
   }
-
-  /* The middle seven leads. For both the single line and the double
-     cross, the outer winning sevens answer half a cycle later. */
-  &[data-reveal="seven"] {
-    & #reels {
-      isolation: isolate;
-    }
-    /* Keep the white impact around each lens. The printed sevens
-       sit above the light, including both diagonals of the cross. */
-    & #reels::after {
-      mask: radial-gradient(
-          ellipse 70% 68%,
-          transparent 33%,
-          #0001 57%,
-          #0009 100%
-        )
-        0 0 / calc(100% / 3) calc(100% / 3);
-    }
-    & .reel {
-      background: #04091a;
-    }
-    & .cell:not(.hit-lit) {
-      opacity: 0.23;
-    }
-    & .cell.hit-lit img {
-      z-index: 3;
-      filter: saturate(1.12) drop-shadow(0 0.16cqw 0.12cqw #070c24)
-        drop-shadow(0 0 0.45cqw var(--gem));
-    }
-    & .cell.hit-lit::before {
-      box-shadow: inset 0 0 0.55cqw 0.09cqw currentColor;
-    }
+  & .reel::after {
+    display: none;
   }
-  &[data-reveal="seven"] .cell.hit-lit {
-    --led-on: var(--rim);
-    --led-off: color-mix(in srgb, var(--rim) 8.63%, transparent);
-    --bright: #601733;
-    --dim: #03071a;
+  & .cell:has(.lit-print) img {
+    filter: brightness(0.163) contrast(0.937);
   }
-  &[data-seven="double"] .cell.hit-lit {
-    --bright: #602715;
-  }
-  &[data-seven="blue"] .cell.hit-lit {
-    --bright: #053e75;
-  }
-
-  /* A session reveal lights only the session symbols. The red sevens
-     around them stay steady. */
-  & .cell.hit-lit[data-symbol="7"] {
-    --led-on: #9dfaff;
-    --led-off: #9dfaff16;
-    --bright: #18345a;
-    --dim: #0d1a35;
-  }
-  &[data-reveal="seven"] .reel:not(:nth-child(2)) .cell.hit-lit {
-    --response-on: var(--led-off);
-    --response-off: var(--led-on);
-    --response-bright: var(--dim);
-    --response-dim: var(--bright);
-  }
-  & .cell.hit-lit {
-    mix-blend-mode: normal;
-    opacity: 1;
-    background: var(--dim);
-    box-shadow: inset 0 0 0 0.2cqw #060e24;
-    animation: reelPulse var(--reel-cycle) ease-in-out 25 both;
-
-    /* currentColor drives two short lens cores and the scattered light.
-       The broad glow is capped at 18%, away from the printed artwork. */
-    &::before {
-      --lamp: linear-gradient(transparent, currentColor 18% 82%, transparent);
-      --spread: color-mix(in srgb, currentColor 18%, transparent);
-      --frost: color-mix(in srgb, currentColor 43%, transparent);
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background:
-        var(--lamp) left 5% center / 3.3% 48% no-repeat,
-        var(--lamp) right 5% center / 3.3% 48% no-repeat,
-        radial-gradient(ellipse 10% 49% at 6.5% 50%, var(--frost), transparent),
-        radial-gradient(
-          ellipse 10% 49% at 93.5% 50%,
-          var(--frost),
-          transparent
-        ),
-        radial-gradient(
-          ellipse at 50% 50%,
-          transparent 22%,
-          var(--spread) 53%,
-          transparent 79%
-        );
-    }
-    &::after {
-      display: none;
-    }
-    & img {
-      filter: saturate(1.08) drop-shadow(0 0 0.3cqw #cceaffbc);
-    }
-  }
-  &[data-reveal-paused] .cell {
-    animation-play-state: paused !important;
+  & .cell canvas {
+    display: block;
   }
 }
+#reels .cell canvas {
+  display: none;
+}
 
-@keyframes reelBloom {
-  0%,
-  12% {
-    opacity: 0.84;
+.frame:is([data-reveal="session"], [data-seven])
+  .cell:not(.hit-lit)
+  :is(canvas, .bar-label) {
+  opacity: 0.025;
+}
+
+/* 30 pulses in the 2.5 s landing. Negative delays start all three
+   columns immediately, with successive peaks 1/36 s apart. */
+main:not([data-calm])
+  .frame.flash:is([data-reveal="session"], [data-reveal="seven"]) {
+  --cycle: calc(1s / 12);
+  & .reel:nth-child(2) {
+    --offset: calc(-2 * var(--cycle) / 3);
   }
-  to {
-    opacity: 0;
+  & .reel:nth-child(3) {
+    --offset: calc(-1 * var(--cycle) / 3);
+  }
+  & .hit-lit canvas {
+    animation: reelPulse var(--cycle) linear var(--offset, 0s) infinite;
+  }
+  &[data-reveal-paused] .hit-lit canvas {
+    animation-play-state: paused;
   }
 }
 @keyframes reelPulse {
   0%,
+  18%,
+  82%,
   100% {
-    color: var(--response-on, var(--led-on));
-    background-color: var(--response-bright, var(--bright));
+    opacity: 1;
   }
-  50% {
-    color: var(--response-off, var(--led-off));
-    background-color: var(--response-dim, var(--dim));
+  32%,
+  68% {
+    opacity: 0.1;
+  }
+}
+
+/* The light enters behind the ink. Only the two edges move, so the
+   symbols stay at full intensity as the one-cell step comes to rest. */
+.frame.flash[data-reveal="freeze"] #reels {
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 46%;
+    background: var(--rail);
+    mask-image: linear-gradient(black, #0009 15%, #0003 52%, transparent);
+    pointer-events: none;
+    transform-origin: top;
+  }
+  &::after {
+    inset: auto 0 0;
+    height: 46%;
+    scale: 1 -1;
+    transform-origin: center;
+  }
+  & .reel {
+    z-index: 1;
+  }
+}
+main:not([data-calm]) .frame.flash[data-reveal="freeze"] #reels {
+  &::before,
+  &::after {
+    animation: lockLight 2.7s ease-out both;
+  }
+}
+.frame[data-reveal-paused] #reels::before {
+  animation-play-state: paused !important;
+}
+@keyframes lockLight {
+  from {
+    height: 0%;
+    opacity: 0;
+  }
+  18% {
+    height: 46%;
+    opacity: 1;
+  }
+  52% {
+    height: 33%;
+    opacity: 0.74;
+  }
+  87%,
+  to {
+    height: 46%;
+    opacity: 1;
   }
 }

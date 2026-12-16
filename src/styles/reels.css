@@ -11,7 +11,8 @@
   overflow: hidden;
   position: relative;
 }
-.cell img {
+.cell img,
+.cell canvas {
   display: block;
   position: absolute;
   width: 100%;
@@ -61,41 +62,7 @@
     transform: translateY(0);
   }
 }
-.paid .cell:not(.hit-lit):after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: #06143986;
-}
-.cell.hit-lit {
-  background: radial-gradient(ellipse, #fff 33%, #fffdda 72%, #ffba1d);
-  box-shadow:
-    inset 0 0 0 0.42cqw #f39816,
-    inset 0 0 1.4cqw #ffd61b;
-}
-.cell.hit-lit img {
-  filter: drop-shadow(0 0 0.7cqw #ffe600) brightness(1.09) saturate(1.18);
-}
-.frame.flash:where([data-reveal="session"]) {
-  --rim: #9cfaff;
-  --glow: #00c6ff;
-  --rail: linear-gradient(120deg, #009ce1, #ebffff 50%, #04d6ff);
-  background: var(--rail);
-  box-shadow:
-    0 0 2cqw var(--glow),
-    0 0 5cqw color-mix(in srgb, var(--glow) 45%, transparent);
-}
-.frame.flash[data-glow="silver"] {
-  --rim: #e7f4ff;
-  --glow: #a2c8ff;
-  --rail: linear-gradient(120deg, #789aca, #ffffff 50%, #b6d8f7);
-}
-.frame.flash[data-glow="silver"] .reel {
-  background: linear-gradient(#89a1c0, #071830 28%, #0c1c36 70%, #99aecd);
-}
 .frame.flash[data-glow="rainbow"] {
-  --rim: #fff29d;
-  --glow: #ff4393;
   --rail: linear-gradient(
     115deg,
     #ff174d,
@@ -108,48 +75,17 @@
     #ff3154 90%
   );
 }
-/* A session freeze moves the reels one cell on the lever and holds them
-   on a dark drum. The rails flash in its color. The glass stays dark. */
-.frame.flash[data-reveal="freeze"] {
-  background: var(--rail);
-  box-shadow:
-    0 0 2cqw var(--glow),
-    0 0 5cqw color-mix(in srgb, var(--glow) 45%, transparent);
-}
-/* Only full effects blink. Lightweight play keeps a steady colored rim. */
-main:not([data-calm]) .frame.flash[data-reveal="freeze"] {
-  animation: freezeFlash 0.2s steps(1, end) infinite;
-}
-.frame.flash[data-reveal="freeze"] .reel {
-  box-shadow: inset 0 0 2.4cqw 0.4cqw var(--glow);
-}
 .frame.flash[data-reveal="freeze"][data-glow="blue"] {
-  --rim: #c7d6ff;
-  --glow: #2f5bff;
   --rail: linear-gradient(120deg, #1730d6, #e6ecff 50%, #3d6bff);
 }
 .frame.flash[data-reveal="freeze"][data-glow="yellow"] {
-  --rim: #fff3b0;
-  --glow: #ffc400;
   --rail: linear-gradient(120deg, #e09a00, #fffbe0 50%, #ffd31a);
 }
 .frame.flash[data-reveal="freeze"][data-glow="green"] {
-  --rim: #c9ffd9;
-  --glow: #14d964;
   --rail: linear-gradient(120deg, #00a144, #eafff0 50%, #2cf07a);
 }
 .frame.flash[data-reveal="freeze"][data-glow="red"] {
-  --rim: #ffd0d4;
-  --glow: #ff1f43;
   --rail: linear-gradient(120deg, #d1001f, #fff0f0 50%, #ff3a52);
-}
-main:not([data-calm]) .frame.flash[data-reveal="freeze"][data-glow="rainbow"] {
-  animation-duration: 0.12s;
-}
-@keyframes freezeFlash {
-  50% {
-    filter: brightness(1.55) saturate(1.2);
-  }
 }
 .frame[data-reveal="release"] .reel {
   animation: lampReturn 0.13s ease-out;
@@ -162,44 +98,6 @@ main:not([data-calm]) .frame.flash[data-reveal="freeze"][data-glow="rainbow"] {
     filter: none;
   }
 }
-.frame.flash:where([data-reveal="session"]) .reel {
-  background: linear-gradient(#008ac4, #01132b 28%, #031429 70%, #0090c8);
-}
-.frame.flash[data-glow="rainbow"] .reel {
-  background:
-    linear-gradient(#07133133, #07051ceb 27%, #060421eb 70%, #07133133),
-    var(--rail);
-}
-.frame.flash:where([data-reveal="session"]) .cell:not(.hit-lit) {
-  mix-blend-mode: multiply;
-  opacity: 0.68;
-}
-/* Static landing for light mode. Keep the red sevens legible. */
-.frame.flash:where([data-reveal="session"])
-  .cell[data-symbol="0"]:not(.hit-lit) {
-  mix-blend-mode: normal;
-  opacity: 0.76;
-  background: #080f248c;
-}
-.frame.flash:where([data-reveal="session"]) .cell:not(.hit-lit):after {
-  background: #08113044;
-}
-.frame.flash:where([data-reveal="session"]) .cell.hit-lit {
-  background: radial-gradient(ellipse, #d7fcff4a, transparent 72%), var(--rail);
-  box-shadow: none;
-}
-.frame.flash:where([data-reveal="session"]) .cell.hit-lit img {
-  filter: saturate(1.3) drop-shadow(0 0 0.32cqw var(--rim))
-    drop-shadow(0 0 0.95cqw var(--glow));
-}
-.frame.flash:where([data-reveal="session"]) .cell.hit-lit:after {
-  display: none;
-}
-
-/* The drum goes dark while it turns backwards, for both the session
-   reveal and the LIVE JUDGE sevens, and through the lever freeze.
-   Each landing paints its own drum. */
-.frame[data-reveal="freeze"] .reel,
 .frame[data-reveal="align"] .reel {
   background: linear-gradient(#0c1732, #172744 50%, #0c1732);
 }

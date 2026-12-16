@@ -158,7 +158,7 @@ for (const [kind, color] of [
     kind +
       "は小役で決めた" +
       color +
-      "の逆回転を次のレバーで再生し、外れなら普通の向きに回り直す",
+      "の光が次のレバーで上下から差し込み、外れなら通常回転に戻る",
     async ({ page }) => {
       await forceDetails(page, kind, {
         result: "miss",
@@ -191,10 +191,20 @@ for (const [kind, color] of [
       // The reels move one cell and stop on a dark drum. They never turn
       // backward.
       await expect(page.locator(".spinning")).toHaveCount(0);
-      await expect(page.locator(".reel").first()).toHaveCSS(
-        "background-image",
-        /linear-gradient\(rgb\(12, 23, 50\)/,
-      );
+      const wheels = page.locator("#reels");
+      await expect(wheels).toHaveCSS("background-image", /linear-gradient/);
+      expect(
+        await wheels.evaluate((el) =>
+          ["::before", "::after"].map((part) => {
+            const style = getComputedStyle(el, part);
+            return [
+              style.animationName,
+              style.pointerEvents,
+              style.maskImage.includes("linear-gradient"),
+            ];
+          }),
+        ),
+      ).toEqual(Array(2).fill(["lockLight", "none", true]));
       expect(await read(page)).toMatchObject({
         czFreeze: "",
         spin: { freeze: color, stopped: [] },
@@ -204,6 +214,16 @@ for (const [kind, color] of [
       expect((await read(page)).spin?.stopped).toEqual([]);
       await page.clock.runFor(200);
       expect(await moved(page)).toEqual(centre);
+      const prints = wheels.locator(".cell:nth-child(-n+3) .lit-print");
+      await expect(prints).toHaveCount(9);
+      expect(
+        await prints.evaluateAll((nodes) =>
+          nodes.map((node) => [
+            getComputedStyle(node).opacity,
+            node.getAnimations().length,
+          ]),
+        ),
+      ).toEqual(Array(9).fill(["1", 0]));
       // They wait 2.5 s in the freeze color.
       await page.clock.runFor(2499);
       await expect(frame).toHaveAttribute("data-reveal", "freeze");

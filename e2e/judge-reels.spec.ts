@@ -5,7 +5,7 @@ import { acceptAward } from "./award-controls.ts";
 import { forceDetails } from "./debug.ts";
 import { checkPass, landingLights } from "./judge-rainbow.ts";
 import { test, expect } from "./fixtures.ts";
-import { display, samples, visibility } from "./reel-pulse.ts";
+import { display, checkPulse, visibility } from "./reel-pulse.ts";
 
 function saved(page: Page): Promise<GameState> {
   return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
@@ -131,36 +131,11 @@ function sweepPositions() {
 const dark = { white: false, lamps: 0 };
 
 async function sevenFlash(page: Page, kind: JudgeKind) {
-  const { fill, duration, repeats, lit } = await page.evaluate(samples);
-  expect(fill).toBe("rgb(255, 255, 255)");
-  expect(duration).toBeGreaterThan(0);
-  expect(duration).toBeLessThanOrEqual(0.16);
-  expect(repeats).toBe("1");
-  // Four DOM cells per reel, including the invisible lower safety cell.
-  expect(lit.map((c) => c.index)).toEqual(
+  await checkPulse(
+    page,
+    kind === "blue" ? "3" : "0",
     kind === "double" ? [0, 2, 5, 8, 10] : [1, 5, 9],
   );
-  for (const cell of lit) {
-    expect(cell.symbol).toBe(kind === "blue" ? "3" : "0");
-    expect(cell.period).toBe(100);
-    expect(cell.cycles).toBe(25);
-    for (const [
-      i,
-      { lamp, ink, surface, sources, backdrop },
-    ] of cell.levels.entries()) {
-      // The centre leads. The outside pair answers half a period later.
-      const bright = (cell.index === 5) === (i % 2 === 0);
-      expect(ink).toBe(1);
-      expect(surface).toBe(1);
-      expect(sources).toBe(5);
-      expect(lamp[3] / 255).toBeCloseTo(bright ? 1 : 22 / 255, 2);
-      expect(backdrop[3]).toBe(255);
-      if (bright) {
-        const [r, , b] = lamp;
-        expect(kind === "blue" ? b - r : r - b).toBeGreaterThan(40);
-      }
-    }
-  }
 }
 
 async function blocked(page: Page, guides = 0) {
@@ -472,7 +447,6 @@ test("青7は非表示中に虹と着地の点滅を止め、同じ時刻から�
   await landingLights(page, "paused");
   expect(await page.evaluate(display)).toMatchObject({
     paused: 3,
-    bloomPaused: true,
   });
   await visibility(page, false);
   expect(await page.evaluate(display)).toMatchObject({ lamps: 3, paused: 0 });

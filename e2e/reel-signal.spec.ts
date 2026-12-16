@@ -7,7 +7,7 @@ import {
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { test, expect } from "./fixtures.ts";
-import { display, samples, visibility } from "./reel-pulse.ts";
+import { display, checkPulse, visibility } from "./reel-pulse.ts";
 
 async function prepare(page: Page, flag: "hold" | "cz" | "judge" | "chance") {
   const now = Date.UTC(2026, 1, 1);
@@ -34,7 +34,8 @@ for (const [flag, tone, end] of [
   ["judge", "rainbow", bonusLanding],
 ] as const) {
   test(
-    tone + "の逆回転着地で白く発光し、セッション柄だけが光って赤7は点滅しない",
+    tone +
+      "の逆回転着地ではセッション柄だけが左から12Hzで光り、赤7は点滅しない",
     async ({ page }) => {
       await prepare(page, flag);
       const frame = page.locator(".frame");
@@ -47,7 +48,7 @@ for (const [flag, tone, end] of [
       await expect(frame).toHaveAttribute("data-reveal", "session");
       await expect(frame).toHaveAttribute("data-glow", tone);
       expect(await page.evaluate(display)).toMatchObject({
-        white: true,
+        white: false,
         lamps: 3,
       });
       if (flag === "judge") {
@@ -55,18 +56,11 @@ for (const [flag, tone, end] of [
         await page.clock.fastForward(5000);
         expect(await page.evaluate(display)).toMatchObject({
           paused: 3,
-          bloomPaused: true,
         });
         await visibility(page, false);
         expect(await page.evaluate(display)).toMatchObject({ paused: 0 });
       }
-      const { fill, duration, repeats, lit } = await page.evaluate(samples);
-      expect(fill).toBe("rgb(255, 255, 255)");
-      expect(repeats).toBe("1");
-      expect(duration).toBeGreaterThan(0);
-      expect(duration).toBeLessThanOrEqual(0.16);
-      const emblems = lit.filter((c) => c.symbol === "7");
-      const reds = lit.filter((c) => c.symbol === "0");
+      await checkPulse(page, "7", [1, 5, 9]);
       const artwork = page.locator(
         '.cell.hit-lit[data-symbol="7"] > img[alt="セッション柄"]',
       );
@@ -74,39 +68,6 @@ for (const [flag, tone, end] of [
       for (const img of await artwork.all()) {
         await expect(img).toHaveAttribute("src", /reels\/bloom[.]svg$/);
         await expect(img).toHaveJSProperty("naturalWidth", 512);
-      }
-      expect(emblems.map((c) => c.index)).toEqual([1, 5, 9]);
-      // The red sevens around the line stay steady.
-      expect(reds).toEqual([]);
-      await expect(
-        page.locator('.cell[data-symbol="0"]').first(),
-      ).not.toHaveCSS("animation-name", "reelPulse");
-      for (const cell of lit) {
-        const emblem = cell.symbol === "7";
-        expect(cell.period).toBe(100);
-        expect(cell.cycles).toBe(25);
-        const on = cell.levels[emblem ? 0 : 1];
-        const off = cell.levels[emblem ? 1 : 0];
-        const [r, g, b] = on.lamp;
-        expect(emblem ? b - r : r - b).toBeGreaterThan(80);
-        expect(g).toBeGreaterThan(210);
-        for (const [
-          i,
-          { surface, ink, lamp, backdrop, sources, sizes },
-        ] of cell.levels.entries()) {
-          expect(surface).toBe(1);
-          expect(ink).toBe(1);
-          expect(sources).toBe(5);
-          expect(sizes).toEqual(["3.3% 48%", "3.3% 48%"]);
-          const bright = emblem === (i % 2 === 0);
-          expect(lamp[3] / 255).toBeCloseTo(bright ? 1 : 22 / 255, 2);
-          expect(backdrop[3]).toBe(255);
-          expect(Math.max(...backdrop.slice(0, 3))).toBeLessThan(100);
-          expect(backdrop[1]).toBeCloseTo((bright ? on : off).backdrop[1], 0);
-        }
-        const rise = on.backdrop[1] - off.backdrop[1];
-        expect(rise).toBeGreaterThan(16);
-        expect(rise).toBeLessThan(30);
       }
       await page.clock.runFor(lightSpan - 1);
       await expect(page.locator(".light-guide")).toHaveCount(0);

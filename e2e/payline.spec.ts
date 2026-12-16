@@ -16,7 +16,7 @@ async function start(page: Page, flag: string) {
   await forceNext(page, flag);
   await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(page.locator(".hit-lit, .payline-beam")).toHaveCount(0);
+  await expect(page.locator(".hit-lit, [data-flashing]")).toHaveCount(0);
 }
 
 // Seek and stop synchronously so a busy renderer cannot move the slide
@@ -33,7 +33,7 @@ function finish(page: Page, miss = false) {
       const before = [];
       for (const i of [2, 1, 0]) {
         before.push(
-          document.querySelectorAll(".hit-lit, .payline-beam").length,
+          document.querySelectorAll(".hit-lit, [data-flashing]").length,
         );
         const motion = reels[i].firstElementChild!.getAnimations()[0];
         if (motion) {
@@ -48,35 +48,31 @@ function finish(page: Page, miss = false) {
         Array.from(reel.querySelectorAll<HTMLElement>(".cell")).flatMap(
           (cell, row) => {
             if (!cell.classList.contains("hit-lit")) return [];
-            const beam = cell.querySelector<HTMLElement>(".payline-beam");
-            const lamp = beam
+            const lamp = cell.querySelector("canvas");
+            const pulse = lamp
               ?.getAnimations()
               .find(
                 (a) =>
                   a instanceof CSSAnimation &&
-                  a.animationName === "payline-lens",
+                  a.animationName === "paylinePulse",
               );
-            const timing = lamp?.effect?.getTiming();
-            if (lamp && timing) {
-              lamp.pause();
-              lamp.currentTime = timing.delay! + 0.28 * Number(timing.duration);
-            }
-            const style = beam && getComputedStyle(beam);
-            const ray = beam && getComputedStyle(beam, "::before");
+            const timing = pulse?.effect?.getTiming();
+            const levels =
+              pulse && lamp
+                ? [0, 75, 100, 575].map((ms) => {
+                    pulse.pause();
+                    pulse.currentTime = ms;
+                    return Number(getComputedStyle(lamp).opacity);
+                  })
+                : [];
             return [
               {
                 at: [i, row, Number(cell.dataset.symbol)],
-                hidden: getComputedStyle(cell, "::after").animationName,
-                lit: getComputedStyle(cell).backgroundImage,
-                touch: style?.pointerEvents,
                 delay: timing?.delay,
                 count: timing?.iterations,
                 duration: timing?.duration,
-                light: Number(style?.opacity ?? 0),
-                trace: ray?.animationName,
-                slope: ray && new DOMMatrixReadOnly(ray.transform).b,
-                ink: getComputedStyle(cell.querySelector("img")!).opacity,
-                behind: beam?.nextElementSibling?.tagName,
+                levels,
+                background: getComputedStyle(cell).backgroundImage,
               },
             ];
           },
@@ -88,11 +84,10 @@ function finish(page: Page, miss = false) {
   );
 }
 
-test("実入賞のマスだけを1回照らす。通常ベルとリプレイは短く、共通ベルとスイカは右下がり", async ({
+test("入賞図柄だけを10Hzで6回光らせて全点灯。共通ベルとスイカは右下がり", async ({
   page,
 }) => {
   await page.goto("/");
-  const colors = new Set<string>();
   for (const [flag, pay, symbol, line] of [
     ["bell", 15, 1, [0, 0, 0]],
     ["common", 15, 1, [0, 1, 2]],
@@ -109,27 +104,40 @@ test("実入賞のマスだけを1回照らす。通常ベルとリプレイは�
     expect(result.cells.map((c) => c.at)).toEqual(
       line.map((row, reel) => [reel, row, symbol]),
     );
-    const delays = result.cells.map((c) => c.delay);
-    expect(delays).toEqual(flag === "melon" ? [0, 165, 330] : [0, 62, 124]);
-    for (const cell of result.cells) {
+    for (const cell of result.cells)
       expect(cell).toMatchObject({
-        trace: "payline-pass",
-        touch: "none",
-        count: 1,
-        ink: "1",
-        behind: "IMG",
-        hidden: "none",
-        duration: flag === "melon" ? 318 : 260,
+        delay: 0,
+        count: 6,
+        duration: 100,
+        levels: [1, 0.18, 1, 0.18],
+        background: "none",
       });
-      expect(cell.light).toBeCloseTo(flag === "melon" ? 1 : 0.62, 1);
-      expect(cell.slope).toBeCloseTo(line[2] === 2 ? 27.8 / 62.5 : 0, 3);
-      colors.add(cell.lit);
-    }
+    const lamps = page.locator("#reels .cell:nth-child(-n+3) canvas");
+    await expect(lamps).toHaveCount(9);
+    expect(
+      await lamps.evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const animations = node.getAnimations();
+          const back = animations.find(
+            (a) =>
+              a instanceof CSSAnimation && a.animationName === "paylineReturn",
+          )!;
+          for (const a of animations) {
+            a.pause();
+            a.currentTime = 700;
+          }
+          return [
+            back.effect!.getTiming().delay,
+            back.effect!.getTiming().duration,
+            getComputedStyle(node).opacity,
+          ];
+        }),
+      ),
+    ).toEqual(Array(9).fill([600, 100, "1"]));
   }
-  expect(colors.size).toBe(3);
 });
 
-test("左下チェリーの双光とBAR、弱・強セッション目は右端のセッション柄まで。再描画やリロードは静止", async ({
+test("左下チェリーの点滅とBAR、弱・強セッション目は右端のセッション柄まで。再描画やリロードは静止", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -157,18 +165,13 @@ test("左下チェリーの双光とBAR、弱・強セッション目は右端�
     const result = await finish(page);
     expect(result.before).toEqual([0, 0, 0]);
     expect(result.cells.map((c) => c.at)).toEqual(pattern);
-    for (const { at, trace, count } of result.cells) {
-      expect(trace).toBe(
-        at[2] === 2
-          ? "payline-ruby"
-          : at[2] === 7
-            ? "payline-duet"
-            : "payline-pass",
-      );
-      expect(count).toBe(1);
-    }
-    if (role === "strong")
-      expect(result.cells.map((c) => c.delay)).toEqual([0, 138, 276]);
+    for (const cell of result.cells)
+      expect(cell).toMatchObject({
+        delay: 0,
+        count: 6,
+        duration: 100,
+        levels: [1, 0.18, 1, 0.18],
+      });
     if (role === "cherry") {
       const plate = page.locator(
         ".reel:first-child .cell:nth-child(2) .bar-label",
@@ -181,7 +184,7 @@ test("左下チェリーの双光とBAR、弱・強セッション目は右端�
           return (
             label.left >= slot.left &&
             label.right <= slot.right &&
-            !el.parentElement!.querySelector(".payline-beam")
+            !el.parentElement!.matches(".hit-lit")
           );
         }),
       ).toBe(true);
@@ -189,15 +192,15 @@ test("左下チェリーの双光とBAR、弱・強セッション目は右端�
   }
   await page.click("#menu");
   await page.click("#ok");
-  await expect(page.locator(".payline-beam")).toHaveCount(0);
+  await expect(page.locator("[data-flashing] .hit-lit canvas")).toHaveCount(0);
   await page.reload();
   await expect(page.locator(".hit-lit")).toHaveCount(3);
   await expect(page.locator(".cell:first-child.hit-lit")).toHaveCount(3);
   await expect(page.locator('.cell[data-symbol="2"]')).toHaveCount(0);
-  await expect(page.locator(".payline-beam")).toHaveCount(0);
+  await expect(page.locator("[data-flashing] .hit-lit canvas")).toHaveCount(0);
 });
 
-test("逆押しの中段チェリーは左中段の双光のみ。下段のスイカ2つは消灯し、BETで点灯を消す", async ({
+test("逆押しの中段チェリーは左中段だけが点滅。下段のスイカ2つは点滅せず、BETで入賞表示を消す", async ({
   page,
 }) => {
   await page.goto("/");
@@ -211,27 +214,24 @@ test("逆押しの中段チェリーは左中段の双光のみ。下段のス�
     cells: [
       {
         at: [0, 1, 2],
-        count: 1,
+        count: 6,
         delay: 0,
-        duration: 455,
-        trace: "payline-ruby",
-        ink: "1",
-        behind: "IMG",
+        duration: 100,
+        levels: [1, 0.18, 1, 0.18],
       },
     ],
   });
-  expect(result.cells[0].light).toBeCloseTo(1, 1);
   const fruit = page.locator('#reels .cell:nth-child(3)[data-symbol="4"]');
   await expect(fruit.locator('img[alt="スイカ"]')).toHaveCount(2);
+  for (const lamp of await fruit.locator("canvas").all())
+    await expect(lamp).not.toHaveCSS("animation-name", /paylinePulse/);
   await expect(
-    page.locator(
-      '#reels .shutter, #reels .cell[data-symbol="4"]:is(.hit-lit, :has(.payline-beam))',
-    ),
+    page.locator('#reels .shutter, #reels .cell[data-symbol="4"].hit-lit'),
   ).toHaveCount(0);
   await expect(page.locator("#reels .hit-lit")).toHaveCount(1);
   await page.click("#menu");
   await page.click("#ok");
-  await expect(page.locator(".payline-beam")).toHaveCount(0);
+  await expect(page.locator("[data-flashing] .hit-lit canvas")).toHaveCount(0);
   await expect(page.locator("#reels .hit-lit")).toHaveCount(1);
   await page.keyboard.press("b");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
@@ -239,7 +239,7 @@ test("逆押しの中段チェリーは左中段の双光のみ。下段のス�
     "start",
   );
   await expect(
-    page.locator("#reels .hit-lit, .payline-beam, #reels .shutter"),
+    page.locator("#reels .hit-lit, [data-flashing], #reels .shutter"),
   ).toHaveCount(0);
   await expect(fruit).toHaveCount(2);
 });
@@ -265,12 +265,12 @@ test("取りこぼしとナビ違反は0枚。ボーナス確定の逆回転と�
   await page.click("#lowerPanel");
   await page.clock.runFor(2000);
   await expect(page.locator(".frame.flash .hit-lit")).toHaveCount(3);
-  await expect(page.locator(".payline-beam, [data-payline]")).toHaveCount(0);
+  await expect(page.locator("[data-flashing], [data-payline]")).toHaveCount(0);
   await page.clock.runFor(2630);
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   const result = await finish(page);
   expect(result.pay).toBe(15);
-  expect(result.cells.map((c) => c.light)).toEqual([0, 0, 0]);
+  expect(result.cells.map((c) => c.levels)).toEqual([[], [], []]);
   // The navigated payout begins after LIVE JUDGE decides the seven.
   await page.evaluate(
     (state) => {
@@ -290,5 +290,5 @@ test("取りこぼしとナビ違反は0枚。ボーナス確定の逆回転と�
   );
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator("#pay")).toHaveText("0");
-  await expect(page.locator(".hit-lit, .payline-beam")).toHaveCount(0);
+  await expect(page.locator(".hit-lit, [data-flashing]")).toHaveCount(0);
 });

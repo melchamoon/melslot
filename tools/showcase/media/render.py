@@ -36,13 +36,13 @@ def live(work, out):
 
 
 def flower_frame(video, guide):
-    """Select a visibly lit flower, not an arbitrary phase of the 10 Hz flash."""
+    """Select a visibly lit flower, not an arbitrary phase of the 12 Hz flash."""
     left, top, width, height = 192, 708, 624, 300
     factor = guide["viewport"][2]
     samples = {"7": [], "0": []}
     for symbol, x, y, w, h, *_ in guide["cells"]:
-        # Sample both sides of the printed symbol, clear of the artwork.
-        for dx in (0.052, 0.925):
+        # Sample the printed artwork. The glass beside it stays dark.
+        for dx in (0.38, 0.49, 0.60):
             for row in range(round((y + 0.36 * h) * factor), round((y + 0.64 * h) * factor)):
                 for col in range(round((x + dx * w) * factor), round((x + (dx + 0.022) * w) * factor)):
                     cx, cy = col - left, row - top - 6
