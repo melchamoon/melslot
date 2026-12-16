@@ -35,6 +35,24 @@
   font: 800 3.6cqw/1.2 var(--font-caption);
   letter-spacing: 0.24em;
 }
+.challenge-intro:not(.challenge-preview) .challenge-title {
+  inset-block-start: 14%;
+  grid-auto-flow: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2cqw;
+}
+.challenge-intro:not(.challenge-preview) .challenge-title b {
+  font-size: 7cqw;
+}
+.challenge-intro[data-track="guitar"]:not(.challenge-preview) .challenge-title {
+  justify-content: end;
+}
+.challenge-intro[data-track="guitar"]:not(.challenge-preview)
+  .challenge-title
+  b {
+  font-size: 5.4cqw;
+}
 .challenge-preview {
   z-index: 8;
 }

@@ -38,6 +38,48 @@ test("楽曲名を表示し、スキップ時に消える", async ({ page }) => 
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#stage")).toContainText("群青リフレイン");
 });
+
+for (const flag of ["songDrum", "songGuitar", "songDuo"]) {
+  test(`${flag}の曲名と期待度は上部の情報とセリフの間に横並びで出る`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/");
+    await page.click("#menu");
+    await page.click("#ok");
+    await roll(page, flag);
+    const layout = await page.evaluate(() => {
+      document.querySelector<HTMLButtonElement>("#lowerPanel")!.click();
+      const box = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect();
+      const title = box(".challenge-title");
+      const name = box(".challenge-title b");
+      const stars = box(".challenge-title span");
+      const speech = box(".lyric");
+      const face = box(".lyric [data-speaker]");
+      return {
+        belowHeader:
+          title.top >
+          Math.max(
+            box("#stage").bottom,
+            box("#songSteps").bottom,
+            box("#count").bottom,
+          ),
+        aboveSpeech: title.bottom < Math.min(speech.top, face.top),
+        sideBySide:
+          name.right < stars.left &&
+          name.top < stars.bottom &&
+          stars.top < name.bottom,
+      };
+    });
+    expect(layout).toEqual({
+      belowHeader: true,
+      aboveSpeech: true,
+      sideBySide: true,
+    });
+  });
+}
+
 test("字幕は現在のカットだけを表示し、遊技で出ない題字は重ねない", async ({
   page,
 }) => {
