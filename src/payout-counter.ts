@@ -1,5 +1,4 @@
 import { $, element } from "./dom.ts";
-import { letterMark } from "./letter-marks.ts";
 import { roles } from "./engine/rules.ts";
 import "./styles/payout-counter.css";
 import type { GameState } from "./engine/types.ts";
@@ -11,7 +10,6 @@ const wallet = $("coins");
 const payout = $("pay");
 const meter = element(".meter");
 const cabinet = element("main");
-element(".coin", meter).replaceChildren(letterMark("M"));
 const capacity = Math.max(...Object.values(roles).map(([, pay]) => pay));
 
 // A single strip below the payout label. Count only medals already visible

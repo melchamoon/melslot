@@ -216,22 +216,15 @@ test("別タブは確定額を読み、そこでの次レバーは元のタブ�
   await other.close();
 });
 
-// The page clock drives the count, not the CSS timeline. Keep the return
-// reflection in frame while we check the final value and body geometry.
-async function holdReflection(page: Page) {
+// The page clock drives the count, not the CSS timeline. Keep the last
+// ticks visible while we check the final value and layout.
+async function holdRail(page: Page) {
   await page.addStyleTag({
-    content:
-      ".meter .payout-rail, .meter .coin::after {animation-play-state: paused !important}",
+    content: ".meter .payout-rail {animation-play-state: paused !important}",
   });
 }
 
-function rim() {
-  const coin = document.querySelector(".meter .coin")!;
-  const style = getComputedStyle(coin, "::after");
-  return [style.animationName, style.animationIterationCount];
-}
-
-test("実際の1・2・5・15枚に沿って右から点灯し、最終枚で所持側の縁に一度だけ映る", async ({
+test("実際の1・2・5・15枚に沿って右から点灯し、最後の目盛りが点灯してから消える", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -242,7 +235,7 @@ test("実際の1・2・5・15枚に沿って右から点灯し、最終枚で所
     ["common", 15],
   ] as const) {
     await ready(page, role, {});
-    await holdReflection(page);
+    await holdRail(page);
     const rail = page.locator(".payout-rail");
     await expect(rail).toHaveCount(0);
     if (role === "melon") {
@@ -269,13 +262,13 @@ test("実際の1・2・5・15枚に沿って右から点灯し、最終枚で所
       await page.clock.runFor(due - elapsed - 1);
       await amounts(page, 496 + n, n - 1);
       await expect(rail.locator("i")).toHaveCount(n - 1);
-      expect((await page.evaluate(rim))[0]).toBe("none");
+      await expect(rail).toHaveCSS("animation-name", "none");
       await page.clock.runFor(1);
       await amounts(page, 497 + n, n);
       await expect(rail.locator("i")).toHaveCount(n);
       elapsed = due;
     }
-    expect(await page.evaluate(rim)).toEqual(["payout-rim", "1"]);
+    await expect(rail).toHaveCSS("animation-name", "payout-tail");
     const positions = await rail
       .locator("i")
       .evaluateAll((ticks) =>
@@ -284,7 +277,6 @@ test("実際の1・2・5・15枚に沿って右から点灯し、最終枚で所
     expect(positions.every((x, i) => !i || x < positions[i - 1])).toBe(true);
     await rail.evaluate((strip) => strip.getAnimations()[0].finish());
     await expect(rail).toHaveCount(0);
-    expect((await page.evaluate(rim))[0]).toBe("none");
     await amounts(page, 497 + total, total);
   }
 });
@@ -293,7 +285,6 @@ function meterLayout() {
   const rect = (selector: string) =>
     document.querySelector(selector)!.getBoundingClientRect();
   const panels = [
-    ".meter .coin",
     ".meter div:first-child span",
     "#coins",
     ".meter div:last-child span",
@@ -310,10 +301,10 @@ function meterLayout() {
         (!i || box.left > boxes[i - 1].right),
     ),
     reserved:
-      rail.top >= Math.max(boxes[3].bottom, boxes[4].bottom) - 0.1 &&
+      rail.top >= Math.max(boxes[2].bottom, boxes[3].bottom) - 0.1 &&
       rail.bottom <= meter.bottom + 0.1 &&
       rail.bottom <= rect(".console").top + 0.1 &&
-      rail.left > boxes[2].right,
+      rail.left > boxes[1].right,
     fixed: [...boxes, rail].map(({ x, y, width, height }) => [
       x,
       y,
@@ -336,7 +327,7 @@ test("320幅からPCの最大所持枚数でも、数字とラベル、レール
     await ready(page, "common", {
       coins: Number.MAX_SAFE_INTEGER - 12,
     });
-    await holdReflection(page);
+    await holdRail(page);
     await finish(page);
     await page.clock.runFor(300);
     const before = await page.evaluate(meterLayout);
@@ -371,7 +362,6 @@ test("残像をメニュー・次レバー・再読込に持ち越さない", as
     if (mode === "reload") await page.reload();
     await page.clock.runFor(400);
     await expect(rail).toHaveCount(0);
-    expect((await page.evaluate(rim))[0]).toBe("none");
     if (mode === "next") await amounts(page, 509, 0);
     else await amounts(page, 512, 15);
   }

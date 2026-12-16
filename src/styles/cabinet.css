@@ -238,27 +238,6 @@ header button svg {
 #pay {
   color: #ff7261;
 }
-.coin {
-  display: grid;
-  place-items: center;
-  width: 4.2cqw;
-  height: 4.2cqw;
-  color: #664006;
-  border: 0.4cqw solid #ffde85;
-  border-radius: 50%;
-  background: linear-gradient(
-    140deg,
-    #ffe17d 10%,
-    #e8991d 33%,
-    #ffec9a 56%,
-    #c07608
-  );
-  box-shadow: inset 0 0 0 0.28cqw #835918;
-}
-.coin .letter-mark {
-  width: 2.6cqw;
-  fill: currentColor;
-}
 /* Reflective frame, LED bars and the three reel windows. */
 .bay {
   position: relative;
