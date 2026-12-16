@@ -250,10 +250,10 @@ test("端末で動きを減らしていても差し込み絵を表示する", as
     if (/assets\/cue-/.test(r.url())) requests.push(r.url());
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await load(page, 6);
+  await load(page, 6, { since: 300 });
   await lever(page);
-  await stop(page);
-  await lever(page);
-  await expect(page.locator(shot)).toBeVisible();
-  expect(requests.length).toBeGreaterThan(0);
+  await stop(page, "3");
+  const frame = await picture(page, "hands", "offer");
+  await expect(frame).toHaveAttribute("data-arrive", "");
+  expect(requests.some((url) => url.endsWith("/cue-hands.jpg"))).toBe(true);
 });

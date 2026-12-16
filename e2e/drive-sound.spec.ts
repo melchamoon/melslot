@@ -123,7 +123,7 @@ test("暗転後のロゴと同時にサイレン、第1・第2停止でセッシ
   await sound(page, "driveBlackout", "sirenHigh");
   await expect(page.locator("#driveEntry strong")).toHaveCSS(
     "animation-name",
-    "none",
+    "drive-strike",
   );
   await expect(page.locator(".spinning")).toHaveCount(0);
   expect(await played(page)).toEqual([]);

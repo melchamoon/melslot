@@ -73,6 +73,9 @@ for (const [kind, mode, tempo] of [
         "--beat",
         60000 / tempo + "ms",
       );
+      await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
+        timeout: 10000,
+      });
       const first = await played(page);
       expect(await songs(page)).toHaveLength(1);
       if (kind === "blue") {

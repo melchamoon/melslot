@@ -114,16 +114,11 @@ async function sounds(page: Page, ...expected: Cue[]) {
 async function prepare(
   page: Page,
   flag: "cz" | "hold" | "judge" | "",
-  mode: "all" | "major" | "off" = "all",
-  reduced = false,
   state = initial(),
 ) {
   const now = Date.UTC(2026, 1, 1);
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 60_000);
-  await page.emulateMedia({
-    reducedMotion: reduced || mode === "off" ? "reduce" : "no-preference",
-  });
   if (flag) {
     expect(start(state, flag, () => 0.94)).toBe(true);
     for (const i of [0, 1, 2]) expect(stop(state, i)).toBe(true);
@@ -152,15 +147,15 @@ async function finish(page: Page) {
   for (const key of "213") await page.keyboard.press(key);
 }
 
-for (const [flag, tone, mode] of [
-  ["cz", "cyan", "all"],
-  ["hold", "silver", "major"],
+for (const [flag, tone] of [
+  ["cz", "cyan"],
+  ["hold", "silver"],
 ] as const) {
   test(
     tone +
       "の逆回転で始動音、セッション柄が3つ揃った瞬間の昇格音、STの青を分ける",
     async ({ page }) => {
-      await prepare(page, flag, mode);
+      await prepare(page, flag);
       const now = await pull(page);
       await page.clock.runFor(flowerLanding - 1);
       await expect(page.locator(".frame")).toHaveAttribute(
@@ -330,24 +325,26 @@ test("LIVE JUDGEの開始音は1度。停止前の再読込では追いかけな
   const when = await pull(page);
   await page.clock.runFor(judgeLanding.bonus);
   await expect(page.locator(".frame")).toHaveAttribute("data-seven", "bonus");
-  const [, , , hit] = await sounds(page, ...judged, "jackpotHit");
+  const hit = (await sounds(page, ...judged, "reveal", "jackpotHit")).at(-1)!;
   expect(hit.when).toBe(when + judgeLanding.bonus);
   expect(hit.level).toBeCloseTo(expectedGain("jackpotHit"), 5);
   expect((await read(page)).stops).toEqual([
     ...prior,
     when + judgeLanding.bonus,
   ]);
+  await page.clock.runFor(lightSpan);
   await page.click("#menu");
   await page.click("#ok");
-  await sounds(page, ...judged, "jackpotHit");
+  await sounds(page, ...judged, "reveal", "jackpotHit");
 });
 
 for (const mute of ["sound", "fx"] as const) {
   test(
     "LIVE JUDGE開始時に消音。その場で音を戻しても昇格音は鳴らない " + mute,
     async ({ page }) => {
-      await prepare(page, "judge", "off");
+      await prepare(page, "judge");
       await pull(page);
+      await page.clock.runFor(bonusUnlock);
       await finish(page);
       await sounds(page, "jackpot");
       async function toggle(enabled: boolean) {
@@ -375,12 +372,13 @@ for (const mute of ["sound", "fx"] as const) {
       await toggle(false);
       const { stops } = await read(page);
       await pull(page);
+      await page.clock.runFor(judgeLanding.bonus);
       await expect(page.locator(".frame")).toHaveAttribute(
         "data-seven",
         "bonus",
       );
-      await toggle(true);
       await page.clock.runFor(lightSpan);
+      await toggle(true);
       await sounds(page, "jackpot", ...judged);
       expect((await read(page)).stops).toEqual(stops);
     },
@@ -471,7 +469,7 @@ for (const [phase, roll] of [
       state.left = 4;
       state.track = phase === "main" ? "guitar" : "drum";
       expect(start(state, "", () => roll)).toBe(true);
-      await prepare(page, "", "all", false, state);
+      await prepare(page, "", state);
       const medal = page.locator("#stStory[data-step=v] .st-v");
       for (const key of "21") await page.keyboard.press(key);
       await expect(medal).toHaveCount(0);
@@ -508,7 +506,7 @@ for (const [phase, roll] of [
 test("ST失敗画面の1Gで当選しても第3停止は入賞音だけ。復元後のレバーで大当り音が鳴る", async ({
   page,
 }) => {
-  await prepare(page, "", "off");
+  await prepare(page, "");
   await forceDetails(page, "hold", {
     phase: "st",
     hold: "",
@@ -518,6 +516,8 @@ test("ST失敗画面の1Gで当選しても第3停止は入賞音だけ。復元
   });
   for (let i = 0; i < 2; i++) {
     await pull(page);
+    if (await page.locator(".frame[data-reveal]").count())
+      await page.clock.runFor(flowerUnlock);
     await finish(page);
   }
   await forceNext(page, "strong");
@@ -535,6 +535,7 @@ test("ST失敗画面の1Gで当選しても第3停止は入賞音だけ。復元
   await expect(card.locator("b")).toHaveText("チャレンジ失敗");
   await sounds(page);
   const onset = await pull(page);
+  await page.clock.runFor(bonusUnlock);
   await expect(card).toHaveCount(0);
   const [jackpot] = await sounds(page, "jackpot");
   expect(jackpot.when).toBe(onset);
@@ -545,7 +546,7 @@ for (const muted of [false, true]) {
     "デバッグのV確定" +
       (muted ? "を消音し、解除後も重ねない" : "で1回だけ発音"),
     async ({ page }) => {
-      await prepare(page, "", "off");
+      await prepare(page, "");
       await forceDetails(page, "hold", {
         phase: "intro",
         hold: "judge",

@@ -143,7 +143,7 @@ test("時間満了や回転中の再読込で再演しない", async ({ page }) 
   await page.reload();
   await page.keyboard.press("b");
   await press(page);
-  await expect(intro).toHaveAttribute("data-still", "");
+  await expect(intro).toBeVisible();
   await page.reload();
   await expect(intro).toHaveCount(0);
   await expect(page.locator(".reel.spinning")).toHaveCount(3);

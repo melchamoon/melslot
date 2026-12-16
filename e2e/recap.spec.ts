@@ -12,7 +12,9 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
   await page.click("#ok");
   await forceNext(page, "high");
   const spin = async () => {
-    for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
+    await page.keyboard.press("Space");
+    await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 10000 });
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   };
   await spin();
   await expect(page.locator("#suspense")).toBeVisible();
@@ -158,7 +160,9 @@ test("ライブリザルトの表示と復元、履歴", async ({ page }, testIn
       [tier, top, combo] as const,
     );
     await page.reload();
-    for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
+    await page.keyboard.press("Space");
+    await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 10000 });
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
     await page.keyboard.press("b");
     await expect(page.locator("#recap")).toHaveAttribute(
       "data-tier",

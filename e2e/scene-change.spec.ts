@@ -397,7 +397,7 @@ test("次の絵が届く前は光もタイトルも動かず、旧画面から�
   }
   await expect(old).toHaveCSS("animation-play-state", "running");
   await expect(badge).toHaveCSS("animation-play-state", "running");
-  await page.clock.runFor(900);
+  await page.keyboard.press("1");
   await expect(old).toHaveCount(0);
   await expect(badge).toContainText("練習開始！");
 });

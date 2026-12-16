@@ -24,7 +24,9 @@ export async function aimReel(page: Page, reel: number) {
         const animation = node.firstElementChild?.getAnimations()[0];
         if (!animation) throw new Error("回転中のリールがありません");
         animation.currentTime = timing;
-        (node as HTMLElement).click();
+        if (!(node instanceof HTMLElement))
+          throw new Error("リール要素がありません");
+        node.click();
       }, elapsed);
     return;
   }

@@ -164,7 +164,6 @@ export async function expectBank(page: Page) {
   }
   await expect(page.locator("#count")).toHaveText("16 G");
   // Cherry, no direct hit, qualify for the room, 20 games, no early practice.
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.evaluate(() => {
     const draws = [0.009, 0.99, 0.2, 0.3, 0.9];
     Math.random = () => draws.shift() ?? 0.99;
@@ -188,7 +187,6 @@ export async function expectBank(page: Page) {
   // A strong draw while boosted enters practice. The next lever
   // plays the embedded production score even with networking disabled.
   await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await page.click("#lowerPanel");
   for (const key of "123") await page.keyboard.press(key);

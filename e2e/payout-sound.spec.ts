@@ -204,7 +204,7 @@ test("消音とSEゼロでは実入賞も練習の点灯も無音で、解除時
 }) => {
   await page.click("#sound");
   await pull(page, "melon");
-  await press(page);
+  for (const reel of [0, 1, 2]) await aimReel(page, reel);
   expect((await game(page)).pay).toBe(5);
   await page.click("#sound");
   await page.click("#menu");

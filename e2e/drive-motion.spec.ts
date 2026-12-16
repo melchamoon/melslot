@@ -41,6 +41,10 @@ async function expectResultLayout(page: Page) {
   ).toBeVisible();
   const layout = await page.locator(".lcd").evaluate(async (lcd) => {
     await document.fonts.ready;
+    const scoreLayer = lcd.querySelector("#driveScore")!;
+    for (const motion of scoreLayer.getAnimations({ subtree: true }))
+      if (Number.isFinite(motion.effect?.getComputedTiming().endTime))
+        motion.finish();
     const art = lcd
       .querySelector("canvas[data-scene=finish]")!
       .getBoundingClientRect();

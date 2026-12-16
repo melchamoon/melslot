@@ -172,6 +172,7 @@ async function draw(page: Page, next = "bell") {
   await forceNext(page, next);
   await page.click("#lowerPanel");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 10000 });
 }
 // The last paid game of a seven won during the prologue, which returns to a
 // full 50G set. The next lever is drawn as `next`.

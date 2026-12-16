@@ -157,9 +157,10 @@ test("楽屋は会話の次のレバーから。鏡の15灯を左下から上、
   expect(peak[1]).toBeGreaterThan(4);
   expect(peak[1]).toBeLessThan(10);
   expect(peak[2]).toBeGreaterThan(11);
+  await stop(page, "1");
   await expect(page.locator("#stage")).toHaveText("楽屋");
   await expect(page.locator(cut)).toHaveCount(0);
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(".spinning")).toHaveCount(2);
 });
 
 test("練習開始でスティックを交差。次のギターで二段の目盛りを保つ", async ({

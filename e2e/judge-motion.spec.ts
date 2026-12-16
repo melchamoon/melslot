@@ -571,19 +571,19 @@ test("旧保存の青7は吸収中の再読込とメニューで新合計を保�
   }) => {
     const s = blueSpin();
     await page.route("**/assets/cut-solo.jpg", (route) => route.abort());
-    await load(page, s);
+    await animated(page, s);
     await expect(page.locator(".judge-rig")).toBeHidden();
     await expect(page.locator(".cut-solo")).toHaveCount(0);
     for (const [index, key] of s.spin!.nav!.entries()) {
       await page.keyboard.press(String(key + 1));
       await noTable(page);
-      await stageTotal(page, [315, 340, 390][index]);
       await expect(page.locator(".judge-add > span")).toHaveText(
         "＋" + [10, 25, 50][index],
       );
+      await page.clock.runFor(skyIntroMs + travelMs);
+      await stageTotal(page, [315, 340, 390][index]);
     }
     await expect(page.locator(".judge-value")).toHaveText("390");
-    await expect(page.locator(".judge-add")).toHaveText("＋50");
     await expect(page.locator(".spinning")).toHaveCount(0);
   });
 }

@@ -405,6 +405,7 @@ test("LIVE JUDGEは確定の大当り音を1度だけ再生し、判定レバー
   await tally(page).toEqual(taps);
   await lever(page);
   await tally(page).toEqual([...taps, "jackpot"]);
+  await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 10000 });
   await stop(page);
   await lever(page);
   await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");

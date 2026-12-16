@@ -176,6 +176,9 @@ test("単体HTMLは青7の曲、第三停止の加算音、確定音を分ける
   await pull(page);
   await expect(page.locator(".judge-title")).toHaveText("SKY BONUS");
   await checkSong(page, "blueBonus");
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
+    timeout: 10000,
+  });
   const first = await music(page);
   await score(page);
   await page.evaluate(() => {

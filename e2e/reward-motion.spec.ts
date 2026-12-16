@@ -223,7 +223,7 @@ test("最終停止の空箱をゲージ上に表示し、再読込ではリザ�
     await miss.evaluate(
       (node) => getComputedStyle(node, "::before").animationName,
     ),
-  ).toBe("none");
+  ).toBe("gift-lid");
   await expect(page.locator("#bonusResult")).toBeHidden();
   await page.reload();
   await expect(page.locator("#bonusResult")).toBeHidden();

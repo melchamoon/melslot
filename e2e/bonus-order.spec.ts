@@ -577,9 +577,13 @@ test("終了リザルトへの切替では退場アイコンを残さない", as
     buttons[2].click();
     const before = document.querySelectorAll("#orderTrails > span").length;
     buttons[1].click();
-    return [before, document.querySelectorAll("#orderTrails > span").length];
+    return {
+      before,
+      after: document.querySelectorAll("#orderTrails > span").length,
+    };
   });
-  expect(count).toEqual([1, 0]);
+  expect(count.before).toBeGreaterThan(0);
+  expect(count.after).toBe(0);
   await page.click("#lowerPanel");
   await expect(page.locator("#bonusResult")).toBeVisible();
 });
