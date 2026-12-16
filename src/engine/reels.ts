@@ -257,22 +257,11 @@ export function beginReels(s: GameState) {
 export const homePositions = [6, 0, 10];
 export const homeCenters = () => homePositions.map((p, i) => symbolAt(i, p));
 
-function restoreStopped(s: GameState) {
-  const { spin, lastRole } = s;
-  // This role has fixed stops. Recover only those already played so
-  // missing or mismatched saved positions cannot expose a second line.
-  if ((spin?.role ?? lastRole) === "middleCherry") {
-    for (const i of spin?.stopped ?? [0, 1, 2])
-      seat(s, i, targets.middleCherry[i]);
-  }
-}
-
-// Re-seat invalid reel positions without drawing, betting or recording a game.
-export function restoreReels(s: GameState) {
+export function validReels(s: GameState, positions: unknown) {
   if (
-    Array.isArray(s.positions) &&
-    s.positions.length === 3 &&
-    s.positions.every(
+    !Array.isArray(positions) ||
+    positions.length !== strips.length ||
+    !positions.every(
       (p, i) =>
         Number.isInteger(p) &&
         p >= 0 &&
@@ -280,15 +269,12 @@ export function restoreReels(s: GameState) {
         symbolAt(i, p) === s.centers[i],
     )
   )
-    return restoreStopped(s);
-  s.positions = homePositions.slice();
-  s.centers = homeCenters();
-  const spin = s.spin;
-  if (!spin) return restoreStopped(s);
-  const order = spin.stopped;
-  spin.stopped = [];
-  for (const i of order) {
-    land(s, i);
-    spin.stopped.push(i);
-  }
+    return false;
+  const { spin, lastRole } = s;
+  return (
+    (spin?.role ?? lastRole) !== "middleCherry" ||
+    (spin?.stopped ?? [0, 1, 2]).every(
+      (i) => positions[i] === targets.middleCherry[i],
+    )
+  );
 }

@@ -119,11 +119,11 @@ export function validLegendRoll(s: GameState) {
   if (announcing || value === undefined)
     return announcing && value === undefined && repeat == null;
   if (s.mode === "legend")
-    // A previously saved spin keeps its original award even above a new cap.
     return (
       repeat == null &&
       [50, 100, 150, 200, 300, 500, 1000].includes(value) &&
-      value >= (floor[role] ?? 50)
+      value >= (floor[role] ?? 50) &&
+      value <= (ceiling[role] ?? 150)
     );
   const notes = extraNotes[role];
   const validValue = notes

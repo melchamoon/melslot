@@ -140,18 +140,17 @@ await test("セッション突入画を出す1G目のボーナス当選を別に
   assert.equal(u.at, 1);
 });
 
-await test("旧回転は表示済みの判定から復元。終了後の旧データから成功を推測しない", () => {
+await test("回転中は表示済みの判定から復元。終了後は保存済みの表示を使う", () => {
   const s = initial();
   play(s, "high");
   assert(start(s, "miss", quiet));
   assert(stop(s, 0));
-  Reflect.deleteProperty(s, "resultNotice");
   const t = reload(s);
   assert.equal(t.resultNotice, t.spin?.verdict);
   assert.equal(t.resultNotice?.kind, "high");
   assert(stop(t, 1));
   assert(stop(t, 2));
-  Reflect.deleteProperty(t, "resultNotice");
+  t.resultNotice = null;
   assert.equal(reload(t).resultNotice, null);
   const normal = reload(t);
   for (const item of [

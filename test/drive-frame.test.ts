@@ -10,7 +10,7 @@ import {
   holdScene,
 } from "../src/scene-view.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { finishDriveJudge, malformed, snapshot } from "./support.ts";
+import { finishDriveJudge, snapshot } from "./support.ts";
 
 function lever(s: GameState, flag: Flag, r: number) {
   assert(start(s, flag, () => r));
@@ -87,23 +87,6 @@ await test("ハズレとレア役のどちらも上乗せして残りゲーム�
   assert.equal(s.left, 4);
 });
 
-await test("旧セーブの延長表示を外して、保存済みの合計と残りゲーム数から再開する", () => {
-  const s = entry();
-  lever(s, "strong", 0);
-  land(s);
-  Object.assign(s.legend!, { plus: true });
-  s.left++;
-  s.message = "延長！　＋300枚！";
-  const resumed = load(s);
-  assert.equal(resumed.message, "＋300枚！");
-  assert.equal(resumed.left, 6);
-  assert.equal(resumed.legend?.total, 350);
-  lever(resumed, "strong", 0);
-  land(resumed);
-  assert.equal(resumed.left, 5);
-  assert.equal(resumed.legend?.total, 650);
-});
-
 await test("最終ゲーム後のMAX BETで合計を表示。転送後も同額で、レバーからDUAL BONUSへ進む", () => {
   const s = entry();
   for (let i = 0; i < 5; i++) {
@@ -116,17 +99,12 @@ await test("最終ゲーム後のMAX BETで合計を表示。転送後も同額�
   assert.equal(closed.gain, 1000);
   assert.equal(closed.total, 1300);
   assert.equal(s.mode, "bonus");
-  const legacy = readTransfer(
-    malformed({ ...snapshot(s), s: { ...s, driveResultPending: undefined } }),
-  ).s;
-  assert(maxBet(legacy));
   const withoutScene = load({ ...s, scene: undefined });
   assert(maxBet(withoutScene));
   assert(maxBet(s));
   const result = driveFrame(displayedScene(s))!;
   assert.equal(result.phase, "finish");
   assert.equal(result.total, closed.total);
-  assert.deepEqual(driveFrame(displayedScene(legacy)), result);
   assert.deepEqual(driveFrame(displayedScene(withoutScene)), result);
   const t = load(s);
   assert.deepEqual(driveFrame(displayedScene(t)), result);
@@ -148,7 +126,7 @@ await test("押し順ミスでも上乗せと実払出は別。ボーナスの�
   lever(s, "bell", 0.999);
   const old = structuredClone(s);
   old.spin!.value = 1000;
-  assert.equal(load(old).spin?.value, 1000);
+  assert.throws(() => load(old), /invalid spin/);
   const [a, b, c] = s.spin!.nav!;
   for (const n of [b, a, c]) assert(stop(s, n));
   assert.equal(s.pay, 0);

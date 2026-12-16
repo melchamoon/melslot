@@ -6,7 +6,6 @@ import { describe } from "../src/debug/draw-plans.ts";
 import { boostPhase, type BoostPhase } from "../src/engine/boost.ts";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
-import { lockCabinet } from "../src/release.ts";
 import {
   beforeSettlement,
   displayedScene,
@@ -175,10 +174,6 @@ await test("デバッグの標準・指定・見送りを最初のレバーか�
       game(active, "miss"),
       phase === "stage" ? "" : phase === "miss" ? "miss" : "stage",
     );
-    lockCabinet(s);
-    assert.equal(s.boost, 0);
-    assert.equal(boostPhase(s), "");
-    assert(s.bet);
   }
 });
 

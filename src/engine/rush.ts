@@ -1,12 +1,7 @@
 import { isTrigger, chances } from "./st-trigger.ts";
 export { level } from "./st-trigger.ts";
 import { improveRight, rightFor } from "./judge-right.ts";
-import {
-  beforeExtension,
-  paceStory,
-  showExtension,
-  withStory,
-} from "./hold-story.ts";
+import { beforeExtension, paceStory, withStory } from "./hold-story.ts";
 import type {
   Role,
   Hold,
@@ -91,7 +86,7 @@ export function settleHold(s: GameState, draw: RushDraw | null) {
   return true;
 }
 
-export function restoreStory(s: GameState) {
+export function validateStory(s: GameState) {
   const spin = s.spin;
   const draw = spin?.rush;
   const next = draw?.hold;
@@ -151,12 +146,4 @@ export function restoreStory(s: GameState) {
       next.guaranteed !== h.guaranteed)
   )
     throw Error("inconsistent ST progress");
-
-  // A saved closing spin already has its outcome. Do not undo it. Earlier beats can still play the missing colours.
-  if (draw?.final) return;
-  if (h && !extending) s.hold = paceStory(h);
-  if (draw && next) {
-    draw.hold = paceStory(next);
-    showExtension(s, draw.hold);
-  }
 }

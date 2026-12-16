@@ -59,8 +59,7 @@ export function takeCZ(s: GameState) {
   return { ...preset, origin };
 }
 
-// The preset zone starts at the lever but is undone until the stop commits it.
-// Count the entry then, as advanceGame() counts a drawn one.
+// The preset zone starts at the lever. Count the entry when the last stop commits it.
 export function countPreset(s: GameState, spin: Spin) {
   const origin = spin.sessionOrigin;
   if (!origin || origin.mode === s.mode) return;

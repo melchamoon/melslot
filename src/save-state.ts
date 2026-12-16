@@ -6,7 +6,6 @@ import { validAmount } from "./engine/bonus-amount.ts";
 import { validJudge } from "./engine/live-judge.ts";
 import { validStoryRight } from "./engine/judge-right.ts";
 import { debugBuild } from "./build.ts";
-import { lockCabinet } from "./release.ts";
 import type {
   GameState,
   Hold,
@@ -25,21 +24,27 @@ import {
 import { restoreScene } from "./scene-view.ts";
 import { keepReply } from "./play-lines.ts";
 import { isHoldStory, validStory } from "./engine/hold-story.ts";
-import { restoreStory, rushGames } from "./engine/rush.ts";
+import { validateStory, rushGames } from "./engine/rush.ts";
 import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
 import { validLegendRoll, validLegend } from "./engine/legend.ts";
 import { isInstrument } from "./engine/instruments.ts";
 import { ceilings } from "./engine/ceiling.ts";
 import { hasBetResult, validLive, validSummary } from "./engine/results.ts";
-import { finaleCount } from "./scene-readout.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
 import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
 import { freezeColors } from "./engine/session-cz.ts";
-import { restoreReels } from "./engine/reels.ts";
+import { validReels } from "./engine/reels.ts";
 import { stampCapacity } from "./engine/stamp.ts";
-import { bonusTypes, isRole, modes, outcomes, phases } from "./engine/rules.ts";
+import {
+  bonusTypes,
+  isRole,
+  modes,
+  outcomes,
+  phases,
+  productionSetting,
+} from "./engine/rules.ts";
 
 const enabled = (v: unknown) => v === true;
 const uint = (n: unknown): n is number =>
@@ -156,23 +161,6 @@ function validRoll(roll: Spin) {
   );
 }
 
-function restoreSessionOrigin(s: GameState) {
-  // Restore the previous zone before validating mode-specific data. Treat
-  // each restored field exactly like the corresponding ordinary save field.
-  if (!debugBuild && s.spin?.sessionOrigin !== undefined) {
-    if (
-      !s.spin.forced ||
-      !validRoll(s.spin) ||
-      !(
-        ["cz", "extra"].includes(s.mode) ||
-        (s.mode === "normal" && s.spin.park)
-      )
-    )
-      throw Error("invalid session roll");
-    lockCabinet(s);
-  }
-}
-
 function restoreLiveHistory(s: GameState) {
   if (!validLive(s)) s.live = null;
   if (
@@ -181,26 +169,6 @@ function restoreLiveHistory(s: GameState) {
     !s.lives.every(validSummary)
   )
     s.lives = [];
-  // Keep the financial history while dropping retired rhythm statistics.
-  if (s.live) {
-    const { game, anchor, spent, best, missed } = s.live;
-    s.live = {
-      game,
-      anchor,
-      spent,
-      best,
-      ...(missed === undefined ? {} : { missed }),
-    };
-  }
-  s.lives = s.lives.map(({ end, games, paid, net, chain, upper, best }) => ({
-    end,
-    games,
-    paid,
-    net,
-    chain,
-    upper,
-    best,
-  }));
 }
 
 function restoreProgress(s: GameState, saved: GameState) {
@@ -239,8 +207,7 @@ function restoreProgress(s: GameState, saved: GameState) {
     !s.boxes.every(validGift)
   )
     throw Error("invalid rewards");
-  if (typeof s.message !== "string" || s.message === "次の曲はデュエット！")
-    s.message = "";
+  if (typeof s.message !== "string") s.message = "";
   if (typeof s.lastClip !== "string") s.lastClip = "";
   if (
     !s.judge &&
@@ -279,17 +246,14 @@ function restoreCabinet(s: GameState) {
     "top",
     "extra",
     "legends",
+    "finales",
     "forced",
     "best",
     "earned",
     "resume",
   ] as const)
     if (!uint(s[name])) throw Error(name);
-  if (
-    !modes.includes(s.mode) ||
-    !centers(s.centers) ||
-    (debugBuild && !isSetting(s.setting))
-  )
+  if (!modes.includes(s.mode) || !centers(s.centers) || !isSetting(s.setting))
     throw Error("invalid cabinet");
   if (typeof s.bet !== "boolean" || (s.bet && (s.replay || s.spin)))
     throw Error("invalid bet");
@@ -310,7 +274,17 @@ function restoreCabinet(s: GameState) {
     )
       throw Error("invalid spin");
   }
-  if (!debugBuild) lockCabinet(s);
+  if (
+    !debugBuild &&
+    (s.setting !== productionSetting ||
+      s.forced !== 0 ||
+      (s.judge && s.judge.setting !== productionSetting) ||
+      (s.spin &&
+        (s.spin.forced ||
+          s.spin.setting !== productionSetting ||
+          s.spin.sessionOrigin !== undefined)))
+  )
+    throw Error("invalid production state");
   if (
     !Array.isArray(s.graph) ||
     !s.graph.length ||
@@ -331,14 +305,13 @@ function restoreCabinet(s: GameState) {
   )
     s.history = [];
   if (!isRole(s.lastRole)) s.lastRole = "";
-  restoreReels(s);
 }
 
 function restorePendingPlay(s: GameState, saved: GameState) {
   if (!isInstrument(s.track)) s.track = "drum";
   validatePark(s);
   restoreBoost(s);
-  restoreStory(s);
+  validateStory(s);
   restoreBonus(s, saved);
   if (!validJudge(s) || !validAmount(s)) throw Error("invalid live judge");
   const czHotQuestion = saved.czHotQuestion;
@@ -354,16 +327,12 @@ function restorePendingPlay(s: GameState, saved: GameState) {
 
 function restoreDisplay(s: GameState, saved: GameState) {
   restoreScene(s, saved.scene);
-  // Older saves used the outgoing DRIVE scene as the result marker.
   s.driveResultPending =
     !saved.spin &&
     s.mode === "bonus" &&
     s.bonusType === "legend" &&
     s.left === s.legend?.total &&
-    (saved.driveResultPending === undefined
-      ? s.scene?.mode === "legend"
-      : enabled(saved.driveResultPending));
-  if (s.legend && !s.spin) s.message = s.message.replace(/^延長！　/, "");
+    enabled(s.driveResultPending);
   s.resultBet = enabled(s.resultBet) && (s.bet || s.replay) && hasBetResult(s);
   keepReply(s, saved.reply);
 }
@@ -377,11 +346,10 @@ export function restoreGameState(saved: GameState | undefined) {
   for (const name of Object.keys(s))
     if (Object.hasOwn(saved, name))
       Reflect.set(s, name, Reflect.get(saved, name));
-  restoreSessionOrigin(s);
   s.meters = sanitizeMeters(saved.meters);
-  s.finales = finaleCount(saved);
   restoreProgress(s, saved);
   restoreCabinet(s);
+  if (!validReels(s, saved.positions)) throw Error("invalid reels");
   restorePendingPlay(s, saved);
   restoreDisplay(s, saved);
   return s;

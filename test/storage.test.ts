@@ -53,6 +53,8 @@ await test("壊れた保存データから同じ途中状態に復旧", () => {
     "{}",
     JSON.stringify({ s: { ...s, coins: -1 } }),
     JSON.stringify({ s: { ...s, spin: { stopped: [3] } } }),
+    JSON.stringify({ s: { ...s, positions: [6, 20, 10] } }),
+    JSON.stringify({ s: { ...s, positions: undefined } }),
   ]) {
     store.setItem(key, raw);
     const saved = restore(store);
@@ -63,57 +65,4 @@ await test("壊れた保存データから同じ途中状態に復旧", () => {
     assert.deepEqual(saved.s.spin, s.spin);
     assert.equal(saved.s.coins, 497);
   }
-});
-await test("旧セーブからフィナーレ回数と途中のリールを引き継ぐ", () => {
-  const store = memory();
-  const s = initial();
-  start(s, "bell");
-  stop(s, 0);
-  const { finales: _, ...previous } = s;
-  store.setItem(
-    key,
-    JSON.stringify({
-      ...snapshot(s),
-      s: {
-        ...previous,
-        movies: { finale: 2, session: 3 },
-        read: 1,
-        scores: {},
-        mirror: true,
-        scrollRate: 2,
-      },
-    }),
-  );
-  const restored = restore(store);
-  assert(restored);
-  assert.equal(restored.s.finales, 2);
-  assert.deepEqual(restored.s.spin, s.spin);
-  assert.equal(restored.s.coins, s.coins);
-  for (const field of ["movies", "read", "scores", "mirror", "scrollRate"])
-    assert(!Object.hasOwn(restored.s, field));
-});
-
-await test("旧21コマの第2停止からDUAL DRIVEを再抽選・再投入せずに復帰", () => {
-  const store = memory();
-  const s = initial();
-  start(s, "legend", () => 0.9);
-  stop(s, 2);
-  stop(s, 0);
-  const old = { ...snapshot(s) };
-  Reflect.deleteProperty(s, "lastRole");
-  s.positions = [6, 20, 4];
-  s.centers = [0, 5, 0];
-  s.spin!.centers = [0, 0, 0];
-  store.setItem(key, JSON.stringify(old));
-  const saved = restore(store)!.s;
-  assert.deepEqual(saved.spin?.stopped, [2, 0]);
-  assert.equal(saved.coins, 497);
-  assert.equal(saved.games, 0);
-  assert.equal(stop(saved, 0), false);
-  stop(saved, 1);
-  assert.notDeepEqual(saved.positions, [7, 7, 7]);
-  assert.equal(saved.verdict?.kind, "legend");
-  assert.equal(saved.hits, 1);
-  assert.equal(saved.games, 1);
-  assert.equal(saved.coins, 497);
 });

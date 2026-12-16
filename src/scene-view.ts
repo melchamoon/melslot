@@ -144,8 +144,8 @@ function heldStage(s: GameState, old: SceneHold): SceneStage {
   };
 }
 
-// Older files have no hold. An invalid display hint must never invalidate
-// a settled wager or restore a scene over an in-flight spin.
+// Display hints are optional. An invalid hint must never invalidate a
+// settled wager or restore a scene over an in-flight spin.
 export function restoreScene(s: GameState, old?: SceneHold) {
   if (
     !old ||
@@ -209,7 +209,6 @@ export function restoreScene(s: GameState, old?: SceneHold) {
     typeof old.hotQuestion !== "boolean"
   )
     delete old.hotQuestion;
-  // A missing color in an older save displays white, without a new draw.
   if (s.verdict) s.scene = old;
   else holdScene(s, old);
 }

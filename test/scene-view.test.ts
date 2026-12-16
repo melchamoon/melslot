@@ -56,18 +56,17 @@ await test("第3停止の集計と表示を分ける。再描画と再読込で�
     assert.deepEqual(s, stored);
   }
 });
-await test("旧画面のフィナーレ回数を引き継いで結果表示まで保持する", () => {
+await test("確定前の画面のフィナーレ回数を復元する", () => {
   const s = initial();
   s.finales = 3;
   finish(s, "cz");
   const previous = s.scene?.readout;
   assert(previous);
-  Reflect.deleteProperty(previous, "finales");
-  Object.assign(previous, { movies: { finale: 3, session: 4 } });
+  s.finales++;
   const clean = reload(s);
   assert.equal(displayedScene(clean).finales, 3);
   assert(clean.scene?.readout);
-  assert(!Object.hasOwn(clean.scene.readout, "movies"));
+  assert.equal(clean.finales, 4);
 });
 
 await test("読込時に壊れた旧画面を捨てても、当選と支払いと当該ゲームを守る", () => {

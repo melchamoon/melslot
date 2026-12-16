@@ -38,8 +38,7 @@ export const challenges = {
   duo: ["彗星ユニゾン", "SESSION", 3],
 } as const;
 
-// A cue without a course represents a three-game challenge saved by an
-// older version or selected directly from the local preview controls.
+// The local preview can start a three-game challenge without a course.
 export function inPractice(cue: Cue) {
   return !!cue.course && cue.course.marks.length < 8;
 }

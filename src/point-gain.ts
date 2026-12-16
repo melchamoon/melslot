@@ -1,7 +1,6 @@
 import { livePointLimit } from "./engine/live-points.ts";
 import type { GameState, SceneHold, Spin } from "./engine/types.ts";
 
-// Use the meter's own limit, including when an older save is over it.
 // Only the visual label changes at the cap. Keep a numeric spoken value.
 export function pointMeter(points: number, limit: number) {
   const value = Math.min(points, limit);

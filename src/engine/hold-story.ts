@@ -41,10 +41,10 @@ export function finalCut(s: GameState): FinalCut {
   if (s.mode !== "rush" || !h?.story || h.left !== 1 || !s.spin?.rush?.final)
     return "none";
   // A rainbow frame has already confirmed the win. Its closing shows no
-  // cut-in, including a preset cut or an old save.
+  // cut-in, even if a cut is set in a preset.
   if (storyLevel(s) === 5) return "none";
   if (h.cut) return h.cut;
-  // Existing saves and explicit lengths have no stored subcell.
+  // Explicit preset lengths have no stored subcell.
   const n = h.cutRoll ?? (Math.imul(s.games + 1, 0x9e3779b1) >>> 0) % 100;
   const hit = closingWin(s);
   if (n < (hit ? 10 : 60)) return "none";
@@ -52,7 +52,7 @@ export function finalCut(s: GameState): FinalCut {
 }
 
 // The fifth colour has its own turn. A closing lever holds the preceding
-// colour, even for an old save whose final spin had already been drawn.
+// colour through settlement.
 export function storyLevel(s: GameState): StoryLevel {
   const h = s.hold;
   if (!h) return 1;
@@ -102,7 +102,7 @@ export function withStory(s: GameState, hold: Hold, residual?: number): Hold {
 }
 
 // One turn per colour plus a separate closing turn. Preserve completed
-// wagers, including when the winning roll was the previous closing lever.
+// wagers when the winning roll extends the story.
 const turns = [2, 3, 4, 5, 6] as const;
 const remaining = [1, ...turns] as const;
 function pace(h: Hold, level: StoryLevel): Hold {
@@ -167,9 +167,15 @@ export function validStory(hold: Hold): boolean {
     (!Number.isInteger(cutRoll) || cutRoll < 0 || cutRoll >= 100)
   )
     return false;
-  if (peak !== undefined && (peak < total - 1 || (peak === 5 && !right)))
+  if (peak !== undefined && (peak !== total - 1 || (peak === 5 && !right)))
     return false;
-  if (onWin !== undefined && (!peak || !stages.includes(onWin) || onWin < peak))
+  if (
+    onWin !== undefined &&
+    (!peak ||
+      !stages.includes(onWin) ||
+      onWin < peak ||
+      (right && onWin !== peak))
+  )
     return false;
   if (middle !== undefined && !enabled(middle)) return false;
   if (hold.vMissed !== undefined && (!enabled(hold.vMissed) || !guaranteed))

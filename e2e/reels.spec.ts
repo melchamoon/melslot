@@ -500,30 +500,9 @@ test("中段チェリーの第1停止から左下スイカを表示。2枚の入
   await middleCherryResult(page);
   await expect(page.locator("[data-flashing] .hit-lit")).toHaveCount(0);
   expect(await read(page)).toEqual(settled);
-  // Even a mismatched settled record with three bottom melons cannot
-  // reintroduce the false line. Remove the good fallback to test recovery.
-  await page.evaluate(() => {
-    const save = JSON.parse(localStorage.getItem("melslot.v2")!);
-    save.s.positions = [17, 13, 17];
-    save.s.centers = [2, 1, 7];
-    localStorage.removeItem("melslot.v2.backup");
-    localStorage.setItem("melslot.v2", JSON.stringify(save));
-  });
-  await page.reload();
-  await exposedLeft(page);
-  await expect(
-    page.locator('#reels .cell:nth-child(3)[data-symbol="4"]'),
-  ).toHaveCount(2);
-  await expect(page.locator("[data-flashing] .hit-lit")).toHaveCount(0);
-  await page.click("#sound");
-  await middleCherryResult(page);
-  expect(await read(page)).toMatchObject({
-    games: 1,
-    verdict: settled.verdict,
-  });
 });
 
-test("位置を記録しない旧版のST中段チェリーも途中復元して1灯。金V・1000pt・上位権利とダブル以上を保つ", async ({
+test("ST中段チェリーを途中復元して1灯。金V・1000pt・上位権利とダブル以上を保つ", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -547,13 +526,6 @@ test("位置を記録しない旧版のST中段チェリーも途中復元して
     role: "middleCherry",
     forced: false,
     stopped: [0, 2],
-  });
-  await page.evaluate(() => {
-    const save = JSON.parse(localStorage.getItem("melslot.v2")!);
-    delete save.s.positions;
-    delete save.s.lastRole;
-    localStorage.removeItem("melslot.v2.backup");
-    localStorage.setItem("melslot.v2", JSON.stringify(save));
   });
   await page.reload();
   await expect(page.locator(".spinning")).toHaveCount(1);

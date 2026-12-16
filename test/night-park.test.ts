@@ -7,7 +7,6 @@ import { boostPhase } from "../src/engine/boost.ts";
 import { startDebug } from "../src/debug/draw.ts";
 import { describe } from "../src/debug/draw-plans.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
-import { lockCabinet } from "../src/release.ts";
 import {
   beforeSettlement,
   displayedScene,
@@ -264,7 +263,7 @@ await test("直撃の煽り中は公園の背景だけを残す。通常時の�
   assert.equal(parkDisplay(s), null);
 });
 
-await test("不正な公園残数・セリフ・ルート・進行の改変を拒否。旧データは再抽選しない", () => {
+await test("不正な公園残数・セリフ・ルート・進行の改変を拒否", () => {
   const s = initial();
   spin(s, "", 0.98);
   assert(start(s, "strong", () => 0.1));
@@ -292,22 +291,11 @@ await test("不正な公園残数・セリフ・ルート・進行の改変を�
       readTransfer(malformed({ s: { ...s, park: { ...s.park, ...patch } } })),
     );
   }
-  const legacy = initial();
-  legacy.since = 103;
-  assert(start(legacy, "miss", () => 0.99));
-  Reflect.deleteProperty(legacy, "park");
-  const old = reload(legacy);
-  assert.equal(old.park, null);
-  assert.equal(old.spin?.park, undefined);
-  finish(old);
-  assert.equal(old.since, 104);
-  assert.equal(parkDisplay(old), null);
 });
 
-await test("ローカルの開始指定は有効レバーだけで消費。本番読込時は中断前の賭けと公園を復元", () => {
+await test("ローカルの開始指定は有効レバーだけで消費し、停止途中から復元できる", () => {
   const s = initial();
   spin(s, "", 0.98);
-  const previous = structuredClone(s.park);
   const prefs = debugPreferences({
     debug: {
       force: "park",
@@ -323,13 +311,8 @@ await test("ローカルの開始指定は有効レバーだけで消費。本�
   assert.equal(s.spin?.park?.gate, 401);
   assert(stop(s, 1));
   const copy = reload(s);
-  lockCabinet(copy);
-  assert.equal(copy.since, 1);
-  assert.equal(copy.spin, null);
-  assert.deepEqual(copy.park, previous);
-  assert(copy.bet);
-  assert.equal(copy.coins, old - 3);
-  spin(copy, "", 0.98);
-  assert.equal(copy.park?.left, 30);
-  assert.equal(copy.coins, old - 3);
+  assert.deepEqual(copy.spin, s.spin);
+  finish(copy);
+  finish(s);
+  assert.deepEqual(copy, s);
 });

@@ -14,6 +14,7 @@ function decode(raw: string | null) {
   return normalize(JSON.parse(raw));
 }
 function normalize(saved: Snapshot): Snapshot {
+  if (!debugBuild && saved?.debug !== undefined) throw Error("local save");
   const s = restoreGameState(saved?.s);
   const levels: Partial<Levels> = {};
   for (const k of ["fx", "music"] as const) {
@@ -73,12 +74,17 @@ export function tabSave(storage: () => Pick<Storage, "getItem" | "setItem">) {
 }
 
 export function writeTransfer(snapshot: Snapshot) {
-  return JSON.stringify({ format: "melslot", version: 2, data: snapshot });
+  return JSON.stringify({
+    format: debugBuild ? "melslot-local" : "melslot",
+    version: 2,
+    data: snapshot,
+  });
 }
 export function readTransfer(text: string) {
   const file = JSON.parse(text);
   if (
-    file?.format !== "melslot" ||
+    (file?.format !== "melslot" &&
+      (!debugBuild || file?.format !== "melslot-local")) ||
     file.version !== 2 ||
     !file.data?.s ||
     typeof file.data.s !== "object" ||

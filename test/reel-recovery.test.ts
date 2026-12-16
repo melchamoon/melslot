@@ -8,7 +8,7 @@ import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
 
 const resume = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
-function legacySeat(s: GameState, reel: number, index: number) {
+function setPosition(s: GameState, reel: number, index: number) {
   s.positions[reel] = index;
   s.centers[reel] = symbolAt(reel, index);
   if (s.spin) s.spin.centers[reel] = s.centers[reel];
@@ -22,7 +22,7 @@ await test("強セッション目は第1・第2停止からでも上段の3図�
   ]) {
     const s = initial();
     // A previous cherry can also be the origin of the spinning reel.
-    legacySeat(s, 0, 16);
+    setPosition(s, 0, 16);
     assert(start(s, "strong", () => 0.98));
     const spin = s.spin!;
     for (const reel of order) {
@@ -60,7 +60,7 @@ await test("スイカ取りこぼしは復帰しても右の目押しをやり�
       [1, 2, 0],
     ]) {
       const s = initial();
-      legacySeat(s, 2, 11);
+      setPosition(s, 2, 11);
       assert(start(s, "melon", () => 0.98));
       const spin = s.spin!;
       for (const reel of order) {
@@ -108,10 +108,7 @@ await test("中段チェリーは全停止順で左下のスイカを残し、�
     assert(start(s, "middleCherry", () => 0.9));
     for (let turn = 0; turn < order.length; turn++) {
       assert(stop(s, Number(order[turn]), 183 + turn * 639));
-      const old = structuredClone(s);
-      Reflect.deleteProperty(old, "positions");
       s = resume(s);
-      assert.deepEqual(resume(old), s);
       if (s.spin?.stopped.includes(0) || !s.spin)
         assert.deepEqual(
           [-1, 0, 1].map((row) => symbolAt(0, s.positions[0], row)),
@@ -138,7 +135,7 @@ await test("中段チェリーは全停止順で左下のスイカを残し、�
   }
 });
 
-await test("左下からスイカが揃う下段・右上がりは入賞形から除外し、不整合な停止履歴の復元時にも解消する", () => {
+await test("左下からスイカが揃う下段・右上がりは入賞形から除外し、不整合な停止履歴を拒否する", () => {
   for (const [center, right] of [
     [13, 12],
     [14, 4],
@@ -147,19 +144,12 @@ await test("左下からスイカが揃う下段・右上がりは入賞形か�
     assert(start(s, "middleCherry", () => 0.9));
     assert(stop(s, 1));
     assert(stop(s, 2));
-    legacySeat(s, 1, center);
-    legacySeat(s, 2, right);
-    const loaded = resume(s);
-    assert.equal(loaded.positions[0], s.positions[0]);
-    assert.deepEqual(loaded.spin?.stopped, [1, 2]);
-    const spin = loaded.spin;
-    assert(stop(loaded, 0));
-    assert.deepEqual(loaded.positions, [17, 12, 12]);
-    assert.equal(loaded.pay, 2);
-    const old = structuredClone(loaded);
-    legacySeat(old, 1, center);
-    legacySeat(old, 2, right);
-    assert.equal(completeReels(old, spin), "miss");
-    assert.deepEqual(resume(old), resume(loaded));
+    setPosition(s, 1, center);
+    setPosition(s, 2, right);
+    assert.throws(() => resume(s), /invalid reels/);
+    const spin = s.spin;
+    setPosition(s, 0, 17);
+    assert(spin);
+    assert.equal(completeReels(s, spin), "miss");
   }
 });

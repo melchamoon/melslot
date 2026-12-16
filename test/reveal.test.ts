@@ -232,12 +232,11 @@ await test("貸し出しとBETで未消費の予約を維持。回転再開で�
   assert.equal(v.totalIn, 6);
   assert.equal(v.verdict, null);
 });
-await test("旧セーブの停止途中から予約し、決済済みの当選や不正な値は再予約しない", () => {
+await test("停止途中から予約し、決済済みの当選や不正な値は再予約しない", () => {
   const s = initial();
   assert(start(s, "cz"));
   assert(stop(s, 1));
   assert(stop(s, 0));
-  Reflect.deleteProperty(s, "verdict");
   const t = readTransfer(malformed(snapshot(s))).s;
   assert.equal(t.verdict, null);
   finish(t);

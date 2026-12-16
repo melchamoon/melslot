@@ -52,23 +52,13 @@ export function beforeReadout(s: GameState): Readout {
     meter: { ...(s.meters[setting] ?? emptyMeter()) },
   };
 }
-export function finaleCount(saved: {
-  finales: number;
-  movies?: { finale?: number };
-}) {
-  const count = saved.finales ?? saved.movies?.finale;
-  return typeof count === "number" && Number.isSafeInteger(count) && count >= 0
-    ? count
-    : 0;
-}
-export function validReadout(
-  r: Readout & { movies?: { finale?: number } },
-  state: GameState,
-) {
+export function validReadout(r: Readout, state: GameState) {
   if (
     !r ||
     !validLive({ ...state, live: r.live }) ||
     !labels.every((k) => Number.isSafeInteger(r[k]) && r[k] >= 0) ||
+    !Number.isSafeInteger(r.finales) ||
+    r.finales < 0 ||
     !isInstrument(r.track) ||
     typeof r.high !== "boolean" ||
     (r.stamps !== null &&
@@ -83,8 +73,6 @@ export function validReadout(
   const clean = sanitizeMeters({ [r.setting]: r.meter })[r.setting];
   if (!clean) return false;
   r.meter = clean;
-  r.finales = finaleCount(r);
-  delete r.movies;
   return true;
 }
 

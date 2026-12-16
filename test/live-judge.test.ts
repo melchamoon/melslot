@@ -13,9 +13,6 @@ import { sevenPositions, symbolAt } from "../src/engine/reels.ts";
 import { totalMeter } from "../src/engine/counters.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { lockCabinet } from "../src/release.ts";
-import { describe } from "../src/debug/draw-plans.ts";
-import { previewAmount } from "../src/debug/judge.ts";
 import { snapshot } from "./support.ts";
 
 const reload = (s: GameState) => readTransfer(writeTransfer(snapshot(s))).s;
@@ -241,42 +238,6 @@ await test("7判定からの各ボーナスは枚数決定分も含め実際の�
   }
 });
 
-await test("強制回転途中で本番に移るときは賭けを維持し、当該レバーの加算だけを取り消す", () => {
-  for (const step of ["win", "live", "blue"] as const) {
-    let s = win();
-    if (step !== "win") play(s, "miss");
-    if (step === "blue") {
-      play(s, "miss");
-      assert(decideJudge(s, () => 0));
-      play(s, "common", 0.99);
-      assert.equal(s.amount?.value, 50);
-    }
-    const games = s.games;
-    assert(start(s, "bell", () => 0.99));
-    const paid = s.totalIn;
-    assert(stop(s, 2));
-    assert(stop(s, 0));
-    lockCabinet(s);
-    s = reload(s);
-    assert.equal(s.spin, null);
-    assert.equal(s.games, games);
-    assert(s.bet);
-    assert.equal(s.judge?.kind, undefined);
-    if (step === "blue") assert.equal(s.amount?.value, 50);
-    assert(start(s, "", () => 0.99));
-    assert.equal(reload(s).spin?.role, "miss");
-    if (step === "blue") assert.equal(s.amount?.value, 50);
-    else assert.equal(s.judge?.step, step);
-    finish(s);
-    assert.equal(s.totalIn, paid);
-    assert.equal(s.games, games + 1);
-    assert.equal(s.hits, 1);
-    if (step === "blue") assert.equal(s.amount?.value, 100);
-    else assert.equal(s.judge?.step, step === "win" ? "win" : "ready");
-    assert.deepEqual(reload(s).judge, s.judge);
-  }
-});
-
 await test("未確定の種類・余計な当選情報、途中消失、W未満への降格や矛盾した7は復元しない", () => {
   const s = ready();
   for (const edit of [
@@ -357,74 +318,4 @@ await test("STの途中に共通ベルを揃えても当選権が消えず、共
   assert.equal(s.hits, 1);
   assert.equal(s.verdict?.kind, "judge");
   assert.equal(s.judge?.step, "win");
-});
-
-await test("青7の強制開始250枚・300枚は初回の本番引き継ぎで取り消し、元の賭けを戻す", () => {
-  for (const outcome of ["cross", "miss", "replay", "common"]) {
-    const { plan } = describe("judge", {
-      kind: "blue",
-      outcome,
-    });
-    assert(plan?.zone === "judge" && plan.kind === "blue");
-    for (const stops of [0, 1, 2]) {
-      let s = ready();
-      assert(decideJudge(s, () => 0));
-      assert(maxBet(s));
-      const { games, coins, totalIn, history } = s;
-      assert(start(s, plan.role, () => 0.98));
-      previewAmount(s, plan);
-      for (let i = 0; i < stops; i++) assert(stop(s, i));
-      s = reload(s);
-      assert.equal(s.amount?.value, outcome === "cross" ? 250 : 300);
-      lockCabinet(s);
-      s = reload(s);
-      assert.equal(s.amount?.value, 0);
-      assert.equal(s.spin, null);
-      assert(s.bet);
-      assert.deepEqual(s.history, history);
-      assert.equal(s.games, games);
-      play(s, "", 0.98);
-      assert.equal(s.amount?.value, 50);
-      assert.equal(s.amountResult, null);
-      assert.equal(s.games, games + 1);
-      assert.equal(s.totalIn, totalIn);
-      assert.equal(s.coins, coins);
-    }
-  }
-});
-
-await test("青7で自然に貯めた100枚・150枚とリプレイは強制途中の本番引き継ぎでも残る", () => {
-  for (const expected of [100, 150]) {
-    let s = ready();
-    assert(decideJudge(s, () => 0));
-    play(s, "", 0.98);
-    let first = true;
-    assert(
-      start(s, "", () => {
-        if (!first) return expected === 100 ? 0.31 : 0.51;
-        first = false;
-        return 0.1;
-      }),
-    );
-    assert.equal(s.spin?.role, "replay");
-    finish(s);
-    assert.equal(s.bonusProgress?.games, 2);
-    assert.equal(s.amount?.value, expected);
-    assert(s.replay);
-    const { games, coins, totalIn } = s;
-    assert(start(s, "bell", () => 0.98));
-    assert(stop(s, 2));
-    s = reload(s);
-    lockCabinet(s);
-    s = reload(s);
-    assert.equal(s.amount?.value, expected);
-    assert(s.replay);
-    assert(!s.bet);
-    play(s, "", 0.98);
-    assert.equal(s.games, games + 1);
-    assert.equal(s.totalIn, totalIn);
-    assert.equal(s.coins, coins);
-    assert.equal((s.amount ?? s.amountResult)?.value, expected + 50);
-    assert.equal(s.amountResult, null);
-  }
 });

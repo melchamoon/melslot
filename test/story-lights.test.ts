@@ -133,18 +133,18 @@ await test("カットインは元の当否と独立に指定可能。赤でも�
   }
 });
 
-await test("不正な虹・降格・保存中の演出差替えを拒否。旧セーブは発展の残数を引き継ぐ", () => {
+await test("不正な虹・降格・保存中の演出差替えを拒否。長さ指定の発展は残数を引き継ぐ", () => {
   const h: Hold = {
     part: 1,
     left: 3,
     total: 4,
     story: "answer",
   };
-  const legacy = reload(live(h));
-  assert.deepEqual(legacy.hold, h);
+  assert.deepEqual(reload(live(h)).hold, h);
   for (const edits of [
     { peak: 1 },
     { peak: 5 },
+    { peak: 5, right: { floor: "bonus" } },
     { peak: 4, onWin: 3 },
     { peak: 6 },
     { cut: "gold" },
