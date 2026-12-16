@@ -56,7 +56,9 @@ export function cabinetReadout(
         ? practiceCount(cue, !!view.spin, view)
         : (s.scene?.readout ? view.since + 1 : s.since + Number(!!view.spin)) +
           " G"
-      : "残り " + view.left + (view.mode === "bonus" ? " 枚" : " G");
+      : view.mode === "bonus"
+        ? "LAST " + view.left
+        : "残り " + view.left + " G";
   const step = s.judge?.step;
   if (step === "live" || step === "ready" || (step === "seven" && turning)) {
     $("stage").textContent = "LIVE JUDGE";

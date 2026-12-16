@@ -321,7 +321,8 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await expect(title).toHaveCSS("color", "rgb(255, 244, 173)");
   const count = page.locator("#count");
   await expect(count).toBeVisible();
-  await expect(count).toHaveText("残り 1300 枚");
+  await expect(count).toHaveText("LAST 1300");
+  await expect(count).toHaveCSS("color", "rgb(255, 244, 173)");
   expect(
     await count.evaluate((el) => {
       const readout = el.getBoundingClientRect();
@@ -355,7 +356,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   }
   await page.keyboard.press("2");
   await expect(score).toHaveText("＋300");
-  await expect(count).toHaveText("残り 1599 枚");
+  await expect(count).toHaveText("LAST 1599");
   await expect(dialogue).toBeEmpty();
   await expect(score.locator("img")).toHaveCount(4);
   await expect(score).toHaveAttribute("data-sky-award", "intro");
@@ -370,13 +371,13 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await expect(score).not.toHaveAttribute("data-motion");
   await expect(stage).not.toHaveAttribute("data-sky-flash");
   await expect(total).toBeHidden();
-  await expect(count).toHaveText("残り 1599 枚");
+  await expect(count).toHaveText("LAST 1599");
   await forceNext(page, "common");
   await page.keyboard.press("Space");
   await expect(score).toHaveAttribute("data-sky-award", "flight");
   await expect(stage).toHaveCount(0);
   await page.clock.runFor(travelMs - 1);
-  await expect(count).toHaveText("残り 1599 枚");
+  await expect(count).toHaveText("LAST 1599");
   await page.clock.runFor(1);
   await expect(score).toHaveCount(0);
   for (const key of "132") {
@@ -385,7 +386,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   }
   await expect(score).toHaveCount(0);
   await expect(total).toBeHidden();
-  await expect(count).toHaveText("残り 1584 枚");
+  await expect(count).toHaveText("LAST 1584");
 });
 
 test("動きを減らす設定では320px幅の4桁の合計を中央に表示する", async ({

@@ -355,8 +355,12 @@ for (const flag of [
     if (flag === "boost")
       await expect(page.locator("#stage")).toHaveText("楽屋");
     if (flag === "at") {
-      await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
-      await expect(page.locator("#count")).toHaveText("残り 100 枚");
+      const title = page.locator("#stage");
+      const count = page.locator("#count");
+      await expect(title).toHaveText("プロローグBONUS");
+      await expect(title).toHaveCSS("color", "rgb(255, 244, 173)");
+      await expect(count).toHaveText("LAST 100");
+      await expect(count).toHaveCSS("color", "rgb(255, 244, 173)");
       await expect(page.locator("#points")).toBeHidden();
     }
     if (flag === "hold") {

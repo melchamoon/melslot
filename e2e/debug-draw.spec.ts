@@ -187,7 +187,7 @@ test("CZの5G目から指定した役・次レバーの停止で開始し途中�
   await expect(page.locator("#count")).toHaveText("残り 3 G");
   await expect(page.locator("#suspense")).toBeVisible();
   await page.click("#lowerPanel");
-  await expect(page.locator("#count")).toHaveText("残り 100 枚");
+  await expect(page.locator("#count")).toHaveText("LAST 100");
   expect((await read(page)).s).toMatchObject({
     mode: "bonus",
     bonusType: "opening",

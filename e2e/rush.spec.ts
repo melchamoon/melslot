@@ -130,7 +130,7 @@ test("開封済みギフトは途中のセーブから復元し、特典はボ�
   await expect(page.locator("#gifts")).toBeHidden();
   await page.keyboard.press("b");
   await expect(page.locator("#bonusResult")).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
-  await expect(page.locator("#count")).toHaveText("残り 0 枚");
+  await expect(page.locator("#count")).toHaveText("LAST 0");
   await page.reload();
   await expect(page.locator("#gifts")).toBeHidden();
   await page.click("#lowerPanel");

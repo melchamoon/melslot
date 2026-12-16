@@ -16,14 +16,6 @@ main[data-drive="drive"] #stage {
   border: 0;
   clip-path: none;
 }
-main:is([data-drive="drive"], [data-drive="payout"]) #stage,
-#driveTotal:not([hidden]) {
-  font: 900 3.05cqw/5.25cqw var(--font-sign);
-  color: #fff4ad;
-  text-shadow:
-    0 1px 3px #000,
-    0 0 4px #000;
-}
 #driveTotal:not([hidden]) {
   --lacquer: #13306b;
   --glint: #2fdfff;

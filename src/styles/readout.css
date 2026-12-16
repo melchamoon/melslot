@@ -29,6 +29,15 @@
   color: #ffebbc;
   border-color: #d4b77e;
 }
+main[data-mode="bonus"] :is(#stage, #count),
+main[data-drive="drive"] #stage,
+#driveTotal:not([hidden]) {
+  font: 900 3.05cqw/5.25cqw var(--font-sign);
+  color: #fff4ad;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 4px #000;
+}
 #stage.session-high {
   background: linear-gradient(100deg, #ab0556, #741610d4);
   border-color: #ffe470;

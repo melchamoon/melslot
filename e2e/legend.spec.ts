@@ -118,7 +118,7 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
   await expect(page.locator("#count")).toBeVisible();
-  await expect(page.locator("#count")).toHaveText(`残り ${saved.left} 枚`);
+  await expect(page.locator("#count")).toHaveText(`LAST ${saved.left}`);
   await expect(order).toBeVisible();
   await stopAll(page);
   expect((await state()).left).toBe(saved.left - 15);
