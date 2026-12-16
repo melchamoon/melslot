@@ -26,7 +26,14 @@
   z-index: 3;
 
   & .drive-figure {
-    align-items: center;
+    position: relative;
+  }
+
+  & .drive-plus {
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    translate: 0 -50%;
   }
 
   & .drive-figure:not([data-prism]) .drive-plus {

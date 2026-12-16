@@ -126,10 +126,21 @@ function drawSevens(frame: JudgeFrame) {
   }
 }
 
-function numerals(target: HTMLElement, text: string) {
-  if (!text) return target.replaceChildren();
+function numeralFace(text: string) {
   const face = document.createElement("span");
   face.dataset.face = face.textContent = text;
+  return face;
+}
+
+function numerals(target: HTMLElement, text: string, sky = false) {
+  if (!text) return target.replaceChildren();
+  if (sky) {
+    const plus = numeralFace(text[0]);
+    plus.className = "gain-plus";
+    target.replaceChildren(plus, numeralFace(text.slice(1)));
+    return;
+  }
+  const face = numeralFace(text);
   if (target === addition) face.append(document.createElement("i"));
   target.replaceChildren(face);
 }
@@ -163,8 +174,7 @@ const counter = blueCounter(({ total, gain, phase }) => {
   const intro = phase === "intro";
   const revealed = phase === "reveal";
   const sky = layer.hasAttribute("data-sky");
-  if (sky && flying)
-    aimSkyNumber(addition, value, layer.getBoundingClientRect());
+  if (sky && flying) aimSkyNumber(addition, value);
   if (sky && gain) layer.dataset.skyAward = phase;
   else delete layer.dataset.skyAward;
   medals.hidden = total == null;
@@ -177,7 +187,7 @@ const counter = blueCounter(({ total, gain, phase }) => {
   const key = sky + "/" + gainText;
   if (!sky || key !== gainKey || intro) {
     gainKey = key;
-    numerals(addition, gainText);
+    numerals(addition, gainText, sky);
     const artwork = sky ? awardNumerals(gainText) : undefined;
     addition.toggleAttribute("data-illustrated", !!artwork);
     if (artwork) addition.append(artwork);

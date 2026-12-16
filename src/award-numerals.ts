@@ -9,6 +9,7 @@ export function prepareAwardNumerals() {
   for (const character of "＋0123456789") {
     const image = new Image();
     const name = character === "＋" ? "plus" : character;
+    if (character === "＋") image.className = "gain-plus";
     image.alt = "";
     image.fetchPriority = "low";
     image.src = asset(`assets/award-numeral-${name}.webp`);

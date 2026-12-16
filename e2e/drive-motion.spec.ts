@@ -72,11 +72,17 @@ async function expectResultMotion(page: Page) {
     const animation = el.getAnimations().find((a) => a.id === "drive-result")!;
     animation.pause();
     await animation.ready;
-    const duration = animation.effect!.getComputedTiming().activeDuration;
+    const effect = animation.effect;
+    if (!(effect instanceof KeyframeEffect))
+      throw Error("Missing result effect");
+    const duration = effect.getComputedTiming().activeDuration;
     if (typeof duration !== "number") throw Error("Invalid result duration");
     const screen = el.closest(".lcd")!.getBoundingClientRect();
-    const samples = [0, 0.17, 0.25, 0.33, 0.41, 0.49, 1].map((fraction) => {
-      animation.currentTime = duration * fraction;
+    const times = effect
+      .getKeyframes()
+      .map(({ computedOffset }) => duration * computedOffset);
+    const samples = times.map((time) => {
+      animation.currentTime = time;
       const bounds = el.getBoundingClientRect();
       return {
         fill: bounds.width / screen.width,
@@ -84,14 +90,19 @@ async function expectResultMotion(page: Page) {
       };
     });
     animation.finish();
-    return samples;
+    return { times, samples, duration };
   });
-  const [first, peak, firstDip, secondPeak, secondDip, thirdPeak, rest] =
-    frames;
+  const { times, samples, duration } = frames;
+  const [first, peak, firstDip, secondPeak, secondDip, thirdPeak] = samples;
+  const rest = samples.at(-1)!;
   expect(first.fill).toBeLessThan(0.3);
-  expect(peak.fill).toBeGreaterThan(0.88);
-  expect(peak.fill).toBeLessThan(1);
+  expect(peak.fill).toBeGreaterThan(1);
+  expect(peak.fill).toBeLessThan(1.04);
   expect(peak.center).toBeCloseTo(0.5, 1);
+  expect(times[3] - times[1]).toBeCloseTo(1000 / 15, 2);
+  expect(times[5] - times[3]).toBeCloseTo(1000 / 15, 2);
+  expect(times.at(-2)! - times[1]).toBeCloseTo(500, 2);
+  expect(duration).toBe(960);
   expect(secondPeak.fill).toBeGreaterThan(firstDip.fill);
   expect(thirdPeak.fill).toBeGreaterThan(secondDip.fill);
   expect(rest.fill).toBeLessThan(firstDip.fill);
@@ -155,20 +166,27 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(score).toHaveAttribute("data-sky-award", "intro");
   await page.clock.runFor(1);
   await expect(score).toHaveAttribute("data-sky-award", "reveal");
-  const { centered, large, fits } = await score.evaluate((card) => {
+  const layout = await score.evaluate((card) => {
     const lcd = card.parentElement!.getBoundingClientRect();
-    const digits = card.querySelector<HTMLElement>(".drive-amount")!;
+    const digits = card.querySelector<HTMLElement>(".drive-figure")!;
+    for (const animation of digits.getAnimations()) animation.finish();
     const bounds = digits.getBoundingClientRect();
+    const plus = digits.querySelector(".drive-plus")!.getBoundingClientRect();
+    const figures = [...digits.querySelectorAll("span:not(.drive-plus)")];
+    const first = figures[0].getBoundingClientRect();
+    const last = figures.at(-1)!.getBoundingClientRect();
     return {
       centered:
         Math.abs(bounds.y + bounds.height / 2 - lcd.y - lcd.height / 2) < 1 &&
-        Math.abs(bounds.x + bounds.width / 2 - lcd.x - lcd.width / 2) < 1,
+        Math.abs((first.left + last.right) / 2 - lcd.x - lcd.width / 2) < 1,
+      joined: Math.abs(plus.right - first.left) < 1,
       large: digits.offsetHeight >= lcd.width * 0.17,
-      fits: digits.offsetWidth <= lcd.width,
+      fits: plus.left >= lcd.left && last.right <= lcd.right,
     };
   });
-  expect({ centered, large, fits }).toEqual({
+  expect(layout).toEqual({
     centered: true,
+    joined: true,
     large: true,
     fits: true,
   });

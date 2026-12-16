@@ -1,5 +1,10 @@
 import type { DriveFrame } from "./drive-frame.ts";
 import { asset } from "./files.ts";
+import {
+  skyPulseDurationMs,
+  skyPulsePeriodMs,
+  skyPulsePixels,
+} from "./sky-number.ts";
 
 const prism = new Map<string, Promise<HTMLImageElement | undefined>>();
 
@@ -54,29 +59,35 @@ function playResult(amount: HTMLElement) {
   const screen = amount.closest(".lcd")!.getBoundingClientRect();
   const rest = amount.getBoundingClientRect();
   const lift = screen.y + (screen.height - rest.height) / 2 - rest.y;
+  const duration = 960;
+  const rise = 163;
+  const overfill = 1.025;
   const peak = Math.min(
-    (screen.width * 0.94) / rest.width,
-    (screen.height * 0.86) / rest.height,
+    (screen.width * overfill) / rest.width,
+    (screen.height * overfill) / rest.height,
   );
-  const wide = (factor: number) =>
-    `translateY(${lift}px) scale(${peak * factor})`;
+  const wide = (scale: number) => `translateY(${lift}px) scale(${scale})`;
+  const trough = Math.max(
+    peak * 0.75,
+    peak - (2 * skyPulsePixels) / rest.width,
+  );
+  const halfCycles = Math.round((2 * skyPulseDurationMs) / skyPulsePeriodMs);
+  const pulse = Array.from({ length: halfCycles + 1 }, (_, index) => ({
+    offset: (rise + (index * skyPulsePeriodMs) / 2) / duration,
+    transform: wide(index % 2 ? trough : peak),
+    easing: index === halfCycles ? "ease-out" : "ease-in-out",
+  }));
   amount.animate(
     [
       {
         offset: 0,
-        transform: wide(0.24),
+        transform: wide(peak * 0.24),
         easing: "cubic-bezier(.15,.85,.23,1)",
       },
-      { offset: 0.17, transform: wide(1) },
-      { offset: 0.25, transform: wide(0.85) },
-      { offset: 0.33, transform: wide(0.99) },
-      { offset: 0.41, transform: wide(0.87) },
-      { offset: 0.49, transform: wide(0.97) },
-      { offset: 0.57, transform: wide(0.9) },
-      { offset: 0.63, transform: wide(0.94), easing: "ease-out" },
+      ...pulse,
       { offset: 1, transform: "none" },
     ],
-    { id: "drive-result", duration: 960 },
+    { id: "drive-result", duration },
   );
 }
 

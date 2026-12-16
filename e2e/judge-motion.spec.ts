@@ -350,6 +350,21 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   await stageTotal(page, 0);
   await expect(gain).toHaveCSS("animation-name", "sky-grow, sky-pulse");
   await expectSkyScale(gain, Math.PI / 2);
+  const layout = await gain.evaluate((el) => {
+    for (const animation of el.getAnimations()) animation.finish();
+    const lcd = el.closest(".lcd")!.getBoundingClientRect();
+    const parts = [...el.querySelectorAll(".award-numerals img")];
+    const [plus, first, last] = parts.map((part) =>
+      part.getBoundingClientRect(),
+    );
+    const gap = first.left - plus.right;
+    return {
+      centered:
+        Math.abs((first.left + last.right) / 2 - lcd.left - lcd.width / 2) < 1,
+      joined: gap >= 0 && gap < 2,
+    };
+  });
+  expect(layout).toEqual({ centered: true, joined: true });
   const bounds = (await stage.boundingBox())!;
   const number = (await gain.boundingBox())!;
   expect(

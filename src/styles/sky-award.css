@@ -123,6 +123,13 @@
     display: none;
   }
 
+  & .judge-add .gain-plus {
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    translate: 0 -50%;
+  }
+
   & .judge-add[data-illustrated]:not([hidden]) {
     display: flex;
 
@@ -132,6 +139,7 @@
     }
 
     & > .award-numerals {
+      position: relative;
       display: flex;
       gap: 0.35cqw;
       max-width: 78cqw;
@@ -144,6 +152,10 @@
         min-width: 0;
         width: auto;
         object-fit: contain;
+      }
+
+      & > .gain-plus {
+        margin-right: 0.35cqw;
       }
     }
   }
@@ -216,7 +228,8 @@
   ):is([data-sky-award="intro"] *, [data-sky-award="reveal"] *) {
     animation:
       sky-grow var(--sky-intro) linear,
-      sky-pulse calc(1s / 15) linear var(--sky-intro) 7.5;
+      sky-pulse var(--sky-pulse-period) linear var(--sky-intro)
+        var(--sky-pulse-cycles);
   }
 
   :is(
@@ -229,7 +242,8 @@
   #judgeView[data-sky][data-motion][data-step="result"] .judge-value {
     animation:
       sky-total-grow var(--sky-intro) linear,
-      sky-pulse calc(1s / 15) linear var(--sky-intro) 7.5;
+      sky-pulse var(--sky-pulse-period) linear var(--sky-intro)
+        var(--sky-pulse-cycles);
   }
 }
 
