@@ -99,7 +99,7 @@ await test("7の見本4例は種類を決める無賭けレバーの停止位置
     };
     assert(
       decideJudge(s, () =>
-        entry.role === "bonus" ? 0.97 : entry.role === "double" ? 0.4 : 0.05,
+        entry.role === "bonus" ? 0.97 : entry.role === "double" ? 0.4 : 0.01,
       ),
     );
     assert.equal(s.bonusType, entry.role);

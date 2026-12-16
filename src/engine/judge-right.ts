@@ -1,13 +1,12 @@
 import type { GameState, JudgeRight, Setting } from "./types.ts";
 
-// Keep the original cumulative settings. LIVE JUDGE assigns the old
-// episode interval to W. Already-drawn saves preserve their own award.
-const cutoffs = [0.593, 0.579, 0.604, 0.661, 0.717, 0.761];
+// Cumulative boundary between W and red single when there is no W guarantee.
+const cutoffs = [0.513, 0.499, 0.524, 0.581, 0.637, 0.681];
 export function doubleRate(setting: Setting) {
   return cutoffs[setting - 1];
 }
-export function blueRate(setting: Setting) {
-  return 0.125 + setting * 0.008;
+export function blueRate(setting: Setting, upper: boolean) {
+  return (upper ? 0.05 : 0.06) + (setting - 1) * 0.008;
 }
 
 // Winning a story grants a floor, not a preselected colour. Further

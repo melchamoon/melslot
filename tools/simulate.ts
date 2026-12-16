@@ -45,8 +45,16 @@ for (const setting of sample) {
     mainHits = 0,
     hold = 0;
   const cz = { regular: [0, 0], high: [0, 0], extra: [0, 0] };
+  const judge = {
+    normal: { bonus: 0, double: 0, blue: 0 },
+    upper: { bonus: 0, double: 0, blue: 0 },
+  };
   for (let i = 0; i < games; i++) {
-    if (s.judge?.step === "ready") assert(decideJudge(s, random));
+    if (s.judge?.step === "ready") {
+      const counts = s.upper ? judge.upper : judge.normal;
+      assert(decideJudge(s, random));
+      if (s.judge?.kind) counts[s.judge.kind]++;
+    }
     borrow(s);
     const { coins, high } = s;
     if (s.mode === "rush" && s.hold) hold++;
@@ -136,6 +144,7 @@ for (const setting of sample) {
       extraPass: success(cz.extra),
       first: fmt((100 * first) / intros),
       rush: fmt(stages / mainHits),
+      judge,
       hold,
       blue: fmt(targets / blue),
       gain: fmt(gain / bonus),

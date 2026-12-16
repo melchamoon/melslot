@@ -156,15 +156,19 @@ await test("通常STは当選・昇格権だけを先に抽選。最後のレバ
 
 await test("昇格時にも青7は確定させない。通常・W保証・2段階優遇に3種類以外はない", () => {
   const source = ready();
-  for (const [floor, boost, chance, red] of [
-    ["bonus", undefined, 133, 407],
-    ["double", undefined, 133, 0],
-    ["double", 1, 500, 0],
-    ["double", 2, 750, 0],
+  for (const [upper, floor, boost, chance, red] of [
+    [false, "bonus", undefined, 60, 487],
+    [false, "double", undefined, 60, 0],
+    [true, "double", undefined, 50, 0],
+    [false, "double", 1, 250, 0],
+    [true, "double", 1, 250, 0],
+    [false, "double", 2, 400, 0],
+    [true, "double", 2, 400, 0],
   ] as const) {
     const counts = { blue: 0, double: 0, bonus: 0 };
     for (let i = 0; i < 1000; i++) {
       const s = structuredClone(source);
+      s.upper = upper;
       assert(s.judge);
       Object.assign(s.judge, { floor, boost });
       assert(decideJudge(s, () => (i + 0.5) / 1000));

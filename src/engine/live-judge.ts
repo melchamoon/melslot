@@ -22,8 +22,14 @@ export function beginJudge(s: GameState, right: JudgeRight, setting: Setting) {
   s.resume = s.phase === "intro" ? 50 : s.phase === "st" ? 10 : s.left - 1;
 }
 
-function result(judge: LiveJudge, setting: Setting, roll: number): JudgeKind {
-  const blue = judge.boost === 2 ? 0.75 : judge.boost ? 0.5 : blueRate(setting);
+function result(
+  judge: LiveJudge,
+  setting: Setting,
+  upper: boolean,
+  roll: number,
+): JudgeKind {
+  const blue =
+    judge.boost === 2 ? 0.4 : judge.boost ? 0.25 : blueRate(setting, upper);
   if (roll < blue) return "blue";
   return judge.floor === "double" || roll < doubleRate(setting)
     ? "double"
@@ -59,7 +65,7 @@ export function decideJudge(
   const kind =
     requested && !(requested === "bonus" && judge.floor === "double")
       ? requested
-      : result(judge, odds, rng());
+      : result(judge, odds, s.upper, rng());
   judge.kind = kind;
   judge.step = "seven";
   s.mode = "bonus";
