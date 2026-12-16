@@ -310,7 +310,7 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   for (const [index, glyph] of ["plus", "5", "0"].entries()) {
     await expect(glyphs.nth(index)).toHaveAttribute(
       "src",
-      new RegExp(`drive-prism-${glyph}\\.webp$`),
+      new RegExp(`drive-diamond-${glyph}\\.webp$`),
     );
   }
   await stageTotal(page, 0);
@@ -357,11 +357,11 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   await collected(page, 50);
 });
 
-for (const [games, roll, skies] of [
-  [0, 0.01, ["sunset", "sunset"]],
-  [1, 0.01, ["day", "sunset"]],
-  [0, 0.4, ["sunset", "night"]],
-  [0, 0.98, ["sunset", "night"]],
+for (const [games, roll, skies, finish] of [
+  [0, 0.01, ["sunset", "sunset"], "gold"],
+  [1, 0.01, ["day", "sunset"], "gold"],
+  [0, 0.4, ["sunset", "night"], "gold"],
+  [0, 0.98, ["sunset", "night"], "prism"],
 ] as const) {
   test(`SKY BONUSの停止ごとの背景 ${games}G消化済み・抽選値${roll}`, async ({
     page,
@@ -401,6 +401,10 @@ for (const [games, roll, skies] of [
     await page.keyboard.press("2");
     const gain = stage.locator(".judge-add");
     await expectAwardWidth(gain, 0.8);
+    await expect(gain.locator(".drive-plus img")).toHaveAttribute(
+      "src",
+      new RegExp(`drive-${finish}-plus\\.webp$`),
+    );
     await expectAwardGlyphHeight(
       gain.locator(".drive-glyphs > span:not(.drive-plus) img"),
       3,

@@ -123,11 +123,12 @@ const counter = blueCounter(({ total, gain, phase }) => {
   medals.hidden = total == null;
   medals.toggleAttribute("data-credited", phase === "arrival");
   medals.style.setProperty("--digits", String(Math.max(3, text.length)));
-  const showsPrism = value.firstElementChild?.matches(".drive-figure") ?? false;
-  if (value.textContent !== text || showsPrism !== result) {
-    if (result && text) {
+  const showsFigure =
+    value.firstElementChild?.matches(".drive-figure") ?? false;
+  if (value.textContent !== text || showsFigure !== result) {
+    if (result && total != null) {
       sizeAward(value, text.length);
-      value.replaceChildren(driveFigure(text));
+      value.replaceChildren(driveFigure(total));
     } else value.replaceChildren(numeralFace(text));
   }
   addition.hidden = !gain;
@@ -136,7 +137,7 @@ const counter = blueCounter(({ total, gain, phase }) => {
     gainKey = gainText;
     if (gain) {
       sizeAward(addition, String(gain).length);
-      addition.replaceChildren(driveFigure(gainText));
+      addition.replaceChildren(driveFigure(gain, true));
     } else addition.replaceChildren();
   }
   score.setAttribute("aria-busy", String(flying || intro));

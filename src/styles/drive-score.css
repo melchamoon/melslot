@@ -65,10 +65,7 @@
     filter: drop-shadow(0 0 1cqw #ffac2188);
   }
 }
-main:not([data-calm])
-  #driveScore[data-phase="finish"]
-  .drive-figure[data-prism]
-  img {
+main:not([data-calm]) #driveScore[data-phase="finish"] .drive-glyphs img {
   animation: drive-shine 3.6s ease-in-out infinite;
   animation-delay: calc(var(--glyph-index) * 80ms);
 }

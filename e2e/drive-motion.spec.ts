@@ -217,11 +217,11 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   ).toMatch(/^text(?:,\s*text)*$/);
 });
 
-for (const [roll, gain, color] of [
-  [0, 50, undefined],
-  [0.5, 100, "red"],
-  [0.85, 200, "red"],
-  [0.95, 300, "rainbow"],
+for (const [roll, gain, color, finish] of [
+  [0, 50, undefined, "diamond"],
+  [0.5, 100, "red", "gold"],
+  [0.85, 200, "red", "gold"],
+  [0.95, 300, "rainbow", "prism"],
 ] as const) {
   test(`${gain}枚の第1停止だけでカットインを判定し、復帰時に再生しない`, async ({
     page,
@@ -250,6 +250,13 @@ for (const [roll, gain, color] of [
     await page.keyboard.press("2");
     const figure = page.locator("#driveScore .drive-figure");
     await expect(figure).toHaveText(`＋${gain}`);
+    const glyphs = figure.locator(".drive-glyphs img");
+    for (const [index, glyph] of ["plus", ...String(gain)].entries()) {
+      await expect(glyphs.nth(index)).toHaveAttribute(
+        "src",
+        new RegExp(`drive-${finish}-${glyph}\\.webp$`),
+      );
+    }
     const length = String(gain).length;
     await expectAwardWidth(figure, (0.8 / 3) * length);
     await expectAwardGlyphHeight(

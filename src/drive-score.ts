@@ -2,30 +2,38 @@ import type { DriveFrame } from "./drive-frame.ts";
 import { asset } from "./files.ts";
 import { sizeAward } from "./sky-number.ts";
 
-const prism = new Map<string, Promise<HTMLImageElement | undefined>>();
+const finishes = ["diamond", "gold", "prism"] as const;
+const numerals = new Map<string, Promise<HTMLImageElement | undefined>>();
+
+function numeralPath(finish: (typeof finishes)[number], glyph: string) {
+  return `assets/drive-${finish}-${glyph === "＋" ? "plus" : glyph}.webp`;
+}
 
 export function prepareDriveNumerals() {
-  if (prism.size) return;
-  for (const glyph of "＋0123456789") {
-    const image = new Image();
-    image.alt = "";
-    image.fetchPriority = "low";
-    const name = glyph === "＋" ? "plus" : glyph;
-    image.src = asset(`assets/drive-prism-${name}.webp`);
-    prism.set(
-      glyph,
-      image.decode().then(
-        () => image,
-        () => undefined,
-      ),
-    );
+  if (numerals.size) return;
+  for (const finish of finishes) {
+    for (const glyph of "＋0123456789") {
+      const path = numeralPath(finish, glyph);
+      const image = new Image();
+      image.alt = "";
+      image.fetchPriority = "low";
+      image.src = asset(path);
+      numerals.set(
+        path,
+        image.decode().then(
+          () => image,
+          () => undefined,
+        ),
+      );
+    }
   }
 }
 
-async function illustrate(figure: HTMLElement, digits: string) {
+async function illustrate(figure: HTMLElement, digits: string, value: number) {
   prepareDriveNumerals();
+  const finish = value < 100 ? "diamond" : value < 300 ? "gold" : "prism";
   const images = await Promise.all(
-    Array.from(digits, (glyph) => Promise.resolve(prism.get(glyph))),
+    Array.from(digits, (glyph) => numerals.get(numeralPath(finish, glyph))),
   );
   if (images.some((image) => !image)) return;
   const run = document.createElement("span");
@@ -40,19 +48,19 @@ async function illustrate(figure: HTMLElement, digits: string) {
   });
   run.append(...parts);
   figure.replaceChildren(run);
-  figure.setAttribute("data-prism", "");
 }
 
-export function driveFigure(digits: string) {
+export function driveFigure(value: number, withPlus = false) {
+  const digits = String(value);
   const figure = document.createElement("strong");
   figure.className = "drive-figure";
-  if (digits.startsWith("＋")) {
+  if (withPlus) {
     const plus = document.createElement("span");
     plus.className = "drive-plus";
     plus.textContent = "＋";
-    figure.append(plus, digits.slice(1));
+    figure.append(plus, digits);
   } else figure.textContent = digits;
-  void illustrate(figure, digits);
+  void illustrate(figure, withPlus ? "＋" + digits : digits, value);
   return figure;
 }
 
@@ -64,8 +72,7 @@ export function driveScore(value: number, phase: DriveFrame["phase"]) {
   score.setAttribute("aria-hidden", "true");
   const amount = document.createElement("span");
   amount.className = "drive-amount";
-  const digits = (phase === "finish" ? "" : "＋") + String(value);
-  amount.append(driveFigure(digits));
+  amount.append(driveFigure(value, phase !== "finish"));
   sizeAward(score, String(value).length);
   score.append(amount);
   return score;
