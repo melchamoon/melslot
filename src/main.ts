@@ -132,12 +132,15 @@ function save() {
 }
 function syncOtherTab(onlyChanged = false) {
   if (!load(onlyChanged)) return false;
+  refreshSnapshot();
+  return true;
+}
+function refreshSnapshot() {
   clearPlayEffects();
   if ($("panel").open) $("panel").close();
   syncSound(sound, s);
   update();
   if (broke(s)) credit();
-  return true;
 }
 function clearPlayEffects() {
   delete cabinet.dataset.payout;
@@ -476,12 +479,9 @@ function importSave(next: Snapshot) {
   } catch {
     return false;
   }
-  cancelAwardView();
   applySnapshot(next);
   $("warning").hidden = true;
-  $("panel").close();
-  update();
-  if (broke(s)) credit();
+  refreshSnapshot();
   return true;
 }
 function data() {
