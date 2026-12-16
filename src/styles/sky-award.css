@@ -212,7 +212,7 @@
 
   :is(
     #judgeView[data-sky][data-motion] .judge-add,
-    #driveScore[data-motion] .drive-amount
+    #driveScore[data-motion] .drive-figure
   ):is([data-sky-award="intro"] *, [data-sky-award="reveal"] *) {
     animation:
       sky-grow var(--sky-intro) linear,
@@ -221,7 +221,7 @@
 
   :is(
     #judgeView[data-sky][data-motion] .judge-add,
-    #driveScore[data-motion] .drive-amount
+    #driveScore[data-motion] .drive-figure
   ):is([data-sky-award="flight"] *) {
     animation: sky-collect var(--travel) cubic-bezier(0.45, 0, 0.8, 0.65) both;
   }

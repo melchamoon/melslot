@@ -1,5 +1,5 @@
 import { $, element } from "./dom.ts";
-import { blueCounter, skyIntroMs, travelMs } from "./blue-collect.ts";
+import { blueCounter, travelMs } from "./blue-collect.ts";
 import type { GameState } from "./engine/types.ts";
 import { driveFrame, type DriveFrame } from "./drive-frame.ts";
 import { clearDriveFlash, showDriveStage } from "./drive-stage.ts";
@@ -9,9 +9,9 @@ import { aimSkyNumber, sizeSkyNumber } from "./sky-number.ts";
 const total = element("#driveTotal");
 const totalDigits = element("span", total);
 const cabinet = element("main");
-const screen = element(".lcd");
 const panel = $("panel");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const driveIntroMs = 330;
 let score: HTMLElement | undefined;
 let phase: DriveFrame["phase"] | undefined;
 let extended = false;
@@ -33,7 +33,14 @@ const counter = blueCounter(({ total: value, gain, phase: step }) => {
       totalDigits.dataset.digit = totalDigits.textContent = digits;
   }
   if (step === "flight" && score) {
-    aimSkyNumber(element(".drive-amount", score), screen, totalDigits);
+    const amount = element(".drive-amount", score).getBoundingClientRect();
+    const number = element(".drive-figure", score);
+    aimSkyNumber(number, totalDigits, {
+      x: amount.x + number.offsetLeft,
+      y: amount.y + number.offsetTop,
+      width: number.offsetWidth,
+      height: number.offsetHeight,
+    });
     score.dataset.skyAward = step;
     score.setAttribute("data-motion", "");
     return;
@@ -51,14 +58,14 @@ const counter = blueCounter(({ total: value, gain, phase: step }) => {
   total.after(score);
   if (phase === "drive") score.style.setProperty("--travel", travelMs + "ms");
   if (step === "intro") {
-    const number = element(".drive-amount", score);
+    const number = element(".drive-figure", score);
     sizeSkyNumber(number, Math.max(1, number.offsetWidth));
     skySizes.observe(number, { box: "border-box" });
-    score.style.setProperty("--sky-intro", skyIntroMs + "ms");
+    score.style.setProperty("--sky-intro", driveIntroMs + "ms");
     score.dataset.skyAward = step;
     score.setAttribute("data-motion", "");
   }
-});
+}, driveIntroMs);
 
 function motionAllowed() {
   return (

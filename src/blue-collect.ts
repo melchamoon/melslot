@@ -16,7 +16,10 @@ type Flight = {
   onResult?: () => void;
 };
 
-export function blueCounter(paint: (frame: Frame) => void) {
+export function blueCounter(
+  paint: (frame: Frame) => void,
+  introMs = skyIntroMs,
+) {
   let pending: Flight | undefined;
   let sky: { total: number; gain: number; flying: boolean } | undefined;
 
@@ -68,7 +71,7 @@ export function blueCounter(paint: (frame: Frame) => void) {
         timer: setTimeout(() => {
           pending = undefined;
           paint({ total: total - gain, gain, phase: "reveal" });
-        }, skyIntroMs),
+        }, introMs),
       };
   }
 

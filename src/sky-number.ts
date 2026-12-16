@@ -5,10 +5,9 @@ export function sizeSkyNumber(target: HTMLElement, width: number) {
 
 export function aimSkyNumber(
   number: HTMLElement,
-  stage: HTMLElement,
   total: HTMLElement,
+  from: Pick<DOMRectReadOnly, "x" | "y" | "width" | "height">,
 ) {
-  const from = stage.getBoundingClientRect();
   const to = total.getBoundingClientRect();
   number.style.setProperty("--flight-from", getComputedStyle(number).transform);
   number.style.setProperty(

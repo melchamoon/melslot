@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { skyIntroMs, travelMs } from "../src/blue-collect.ts";
+import { travelMs } from "../src/blue-collect.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { test, expect } from "./fixtures.ts";
@@ -64,7 +64,8 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await page.goto("/");
   const stage = page.locator("#driveStage");
   const score = page.locator("#driveScore");
-  const amount = score.locator(".drive-amount");
+  const amount = score.locator(".drive-figure");
+  const unit = score.locator(".drive-unit");
   const total = page.locator("#driveTotal");
   await load(page, draw(0.999));
   await expect(stage.locator(".drive-duet")).toBeVisible();
@@ -89,9 +90,41 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(stage).toHaveAttribute("data-zoom", "2");
   await expect(score).toHaveAttribute("data-sky-award", "intro");
   await expect(amount).toHaveCSS("animation-name", "sky-grow, sky-pulse");
+  expect(
+    await amount.evaluate(
+      (el) => getComputedStyle(el).animationDuration.split(",")[0],
+    ),
+  ).toBe("0.33s");
   await expect(score.locator("img")).toHaveCount(5);
+  await expect(unit).toBeVisible();
+  await expect(unit).toHaveText("枚");
+  await expect(unit).toHaveCSS("animation-name", "none");
+  await unit.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  const unitBounds = await unit.boundingBox();
+  const { lowerEdge, plusRatio } = await score.evaluate((card) => {
+    const figure = card.querySelector<HTMLElement>(".drive-figure")!;
+    const suffix = card.querySelector<HTMLElement>(".drive-unit")!;
+    const plus = card.querySelector<HTMLElement>(".drive-plus img")!;
+    const digit = figure.querySelector<HTMLElement>(
+      ":scope > span:not(.drive-plus) img",
+    )!;
+    return {
+      lowerEdge:
+        figure.offsetTop +
+        figure.offsetHeight -
+        suffix.offsetTop -
+        suffix.offsetHeight,
+      plusRatio: plus.offsetHeight / digit.offsetHeight,
+    };
+  });
+  expect(Math.abs(lowerEdge)).toBeLessThanOrEqual(1);
+  expect(plusRatio).toBeCloseTo(0.83, 1);
   await expect(total).toHaveText("合計 50枚");
-  await page.clock.runFor(skyIntroMs);
+  await page.clock.runFor(329);
+  await expect(score).toHaveAttribute("data-sky-award", "intro");
+  await page.clock.runFor(1);
   await expect(score).toHaveAttribute("data-sky-award", "reveal");
   const { centered, large, fits } = await score.evaluate((card) => {
     const lcd = card.parentElement!.getBoundingClientRect();
@@ -113,6 +146,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await page.keyboard.press("Space");
   await expect(score).toHaveAttribute("data-sky-award", "flight");
   await expect(amount).toHaveCSS("animation-name", "sky-collect");
+  expect(await unit.boundingBox()).toEqual(unitBounds);
   await expect(stage).not.toHaveAttribute("data-zoom");
   await page.clock.runFor(travelMs - 1);
   await expect(total).toHaveText("合計 50枚");
@@ -126,7 +160,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
     await digits.evaluate(
       (el) => getComputedStyle(el, "::after").backgroundClip,
     ),
-  ).toBe("text");
+  ).toMatch(/^text(?:,\s*text)*$/);
 });
 
 for (const [roll, gain, zoom] of [

@@ -30,6 +30,7 @@ async function illustrate(figure: HTMLElement, digits: string) {
   const parts = Array.from(digits, (glyph, i) => {
     const part = document.createElement("span");
     part.textContent = glyph;
+    if (glyph === "＋") part.className = "drive-plus";
     part.append(images[i]!.cloneNode());
     return part;
   });
@@ -37,10 +38,15 @@ async function illustrate(figure: HTMLElement, digits: string) {
   figure.setAttribute("data-prism", "");
 }
 
-export function driveFigure(digits: string) {
+function driveFigure(digits: string) {
   const figure = document.createElement("strong");
   figure.className = "drive-figure";
-  figure.textContent = digits;
+  if (digits.startsWith("＋")) {
+    const plus = document.createElement("span");
+    plus.className = "drive-plus";
+    plus.textContent = "＋";
+    figure.append(plus, digits.slice(1));
+  } else figure.textContent = digits;
   void illustrate(figure, digits);
   return figure;
 }
@@ -59,7 +65,12 @@ export function driveScore(
   amount.className = "drive-amount";
   const digits = (phase === "finish" ? "" : "＋") + String(value);
   if (phase === "payout") amount.textContent = digits + "枚";
-  else amount.append(driveFigure(digits), "枚");
+  else {
+    const unit = document.createElement("span");
+    unit.className = "drive-unit";
+    unit.textContent = "枚";
+    amount.append(driveFigure(digits), unit);
+  }
   score.style.setProperty("--drive-digits", String(digits.length));
   if (extended) {
     const label = document.createElement("span");

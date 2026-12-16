@@ -27,6 +27,23 @@ main[data-drive="finish"] .lcd {
   inset: 50% 0 auto;
   translate: 0 -50%;
   z-index: 3;
+
+  & .drive-amount {
+    position: relative;
+    align-items: flex-end;
+  }
+
+  & .drive-figure {
+    align-items: center;
+  }
+
+  & .drive-plus {
+    font-size: 0.83em;
+  }
+
+  & .drive-plus img {
+    height: calc(var(--digit-size) * 0.83);
+  }
 }
 .drive-amount {
   display: flex;
