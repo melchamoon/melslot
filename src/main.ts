@@ -39,6 +39,7 @@ import {
   buttonAction,
   paintControls,
   paintStops,
+  queueOrderEntrance,
   nextReel,
   feedback,
 } from "./controls.ts";
@@ -314,6 +315,7 @@ function play() {
   const finale = !!priorBonus && previous === "finale";
   const priorBlue = blueTotal(s);
   if (!(debug ? debug.startSpin() : start(s))) return;
+  queueOrderEntrance(s.spin);
   endBonusFanfare();
   delete s.reply;
   delete s.scene;

@@ -403,13 +403,15 @@ test("押し順の光は次の一枚に渡り、軽減設定では静止した�
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await resume(page, s);
   const next = page.locator("#bonusOrder > .next");
-  await expect(next.locator("svg")).toHaveCSS("animation-name", "order-light");
-  await expect(
-    page.locator("#bonusOrder > span:not(.next) svg").first(),
-  ).toHaveCSS("animation-name", "none");
+  await expect(page.locator("#bonusOrder .rim").first()).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  await expect(next.locator("svg")).toHaveCSS("animation-name", "none");
   await checkOrder(page, order);
   await page.keyboard.press("3");
   await checkOrder(page, order, [2]);
+  await expect(next.locator("svg")).toHaveCSS("animation-name", "order-light");
   await expect(next.locator(".flare")).toHaveCSS(
     "animation-name",
     "light-cross",
@@ -419,6 +421,29 @@ test("押し順の光は次の一枚に渡り、軽減設定では静止した�
   await checkOrder(page, order, [2, 0]);
   await expect(next.locator(".flare")).toHaveCSS("animation-name", "none");
   await expect(next.locator("svg")).toHaveCSS("animation-name", "none");
+  await page.keyboard.press("2");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const entrance = await page.evaluate(() => {
+    const panel = document.querySelector<HTMLButtonElement>("#lowerPanel")!;
+    Math.random = () => 0.58;
+    panel.click();
+    const nav = document.getElementById("bonusOrder")!;
+    const beforeStop = [...nav.querySelectorAll(".rim")].map(
+      (rim) => getComputedStyle(rim).animationName,
+    );
+    const readable = [...nav.querySelectorAll(".number,.lead")].filter(
+      (mark) => mark.getBoundingClientRect().height > 0,
+    );
+    const opacity = readable.map((mark) => getComputedStyle(mark).opacity);
+    panel.click();
+    return [beforeStop, opacity, nav.querySelector(".next")?.textContent];
+  });
+  expect(entrance).toEqual([
+    Array(3).fill("order-entrance"),
+    Array(4).fill("1"),
+    "2",
+  ]);
+  await expect(next.locator(".rim")).toHaveCSS("animation-name", "none");
 });
 
 function litBonus() {

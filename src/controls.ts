@@ -15,7 +15,12 @@ function driveHidesOrder(s: GameState) {
 // Keep the real SVG (including its local paint servers) in only one place.
 // The retiring plate is decorative: navigation and speech update immediately.
 let paintedSpin: Spin | null = null;
+let pendingOrderEntrance: Spin | null = null;
 const retiring = new Set<() => void>();
+
+export function queueOrderEntrance(spin: Spin | null) {
+  pendingOrderEntrance = spin?.nav ? spin : null;
+}
 
 export function clearStopLights() {
   for (const finish of retiring) finish();
@@ -110,6 +115,28 @@ export function paintStops(
     previous?.nav ? previous : null,
   );
   order.hidden = next === undefined;
+  const animate =
+    !order.hidden &&
+    !document.hidden &&
+    !$("panel").open &&
+    !order.closest("[data-calm]") &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!animate || fresh) delete order.dataset.motion;
+  else if (landed !== undefined && !stops[landed].disabled)
+    order.dataset.motion = "handoff";
+
+  // Only the accepted lever can queue an entrance. Wait for the reels to
+  // unlock, then consume it even if motion is disabled on that frame.
+  if (pendingOrderEntrance !== s.spin || !blocked || hideOrder) {
+    if (
+      animate &&
+      spin &&
+      pendingOrderEntrance === spin &&
+      !spin.stopped.length
+    )
+      order.dataset.motion = "enter";
+    pendingOrderEntrance = null;
+  }
   if (!order.hidden && spin && nav) {
     const remaining = nav.filter((i) => !spin.stopped.includes(i));
     order.setAttribute(

@@ -16,9 +16,13 @@ const trails = document.createElement("div");
 trails.id = "orderTrails";
 trails.setAttribute("aria-hidden", "true");
 order.after(trails);
-document.addEventListener("visibilitychange", clearStopLights);
-$("panel").addEventListener("toggle", clearStopLights);
+function clearOrderMotion() {
+  delete order.dataset.motion;
+  clearStopLights();
+}
+document.addEventListener("visibilitychange", clearOrderMotion);
+$("panel").addEventListener("toggle", clearOrderMotion);
 matchMedia("(prefers-reduced-motion: reduce)").addEventListener(
   "change",
-  clearStopLights,
+  clearOrderMotion,
 );
