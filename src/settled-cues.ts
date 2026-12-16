@@ -1,4 +1,6 @@
 import { chime, playSample } from "./audio.ts";
+import { stopCabinetSamples } from "./effects.ts";
+import { driveResult } from "./engine/results.ts";
 import { displayedScene } from "./scene-view.ts";
 import {
   driveGainCue,
@@ -7,6 +9,13 @@ import {
   victoryCue,
 } from "./engine/sound-cues.ts";
 import type { GameState, SceneHold, Spin } from "./engine/types.ts";
+
+export function playDriveResultSound(s: GameState) {
+  if (!s.resultBet || !driveResult(s)) return false;
+  stopCabinetSamples();
+  playSample("overlayResultRainbowB");
+  return true;
+}
 
 // The payout and result sounds of a settled game, after its clip has been
 // chosen. A clip or a drive gain already covers the replay chime.

@@ -1,6 +1,3 @@
-main[data-drive="finish"] .lcd {
-  --drive-result-band: 15cqw;
-}
 #driveScore {
   --digit-size: min(9cqw, 86cqw / var(--drive-digits));
   position: absolute;
@@ -19,7 +16,7 @@ main[data-drive="finish"] .lcd {
 #driveScore[data-phase="finish"] {
   --digit-size: min(11cqw, 86cqw / var(--drive-digits));
   inset: auto 0 0;
-  height: var(--drive-result-band);
+  height: 15cqw;
   align-items: center;
 }
 #driveScore[data-phase="drive"] {

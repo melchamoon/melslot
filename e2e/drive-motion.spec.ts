@@ -44,13 +44,58 @@ async function expectResultLayout(page: Page) {
       .querySelector("#driveScore .drive-figure")!
       .getBoundingClientRect();
     const score = lcd.querySelector("#driveScore")!;
+    const screen = lcd.getBoundingClientRect();
     return {
-      belowArt: figure.top >= art.bottom - 1,
+      fullBleed:
+        Math.abs(art.width - screen.width) < 1 &&
+        Math.abs(art.height - screen.height) < 1 &&
+        Math.abs(art.y - screen.y) < 1,
+      nearBottom: figure.top > screen.y + screen.height * 0.7,
       large: figure.height >= lcd.clientWidth * 0.1 - 1,
       fits: score.scrollWidth <= score.clientWidth + 1,
     };
   });
-  expect(layout).toEqual({ belowArt: true, large: true, fits: true });
+  expect(layout).toEqual({
+    fullBleed: true,
+    nearBottom: true,
+    large: true,
+    fits: true,
+  });
+}
+
+async function expectResultMotion(page: Page) {
+  const amount = page.locator("#driveScore .drive-amount");
+  await expect
+    .poll(() => amount.evaluate((el) => el.getAnimations().map((a) => a.id)))
+    .toContain("drive-result");
+  const frames = await amount.evaluate(async (el) => {
+    const animation = el.getAnimations().find((a) => a.id === "drive-result")!;
+    animation.pause();
+    await animation.ready;
+    const duration = animation.effect!.getComputedTiming().activeDuration;
+    if (typeof duration !== "number") throw Error("Invalid result duration");
+    const screen = el.closest(".lcd")!.getBoundingClientRect();
+    const samples = [0, 0.17, 0.25, 0.33, 0.41, 0.49, 1].map((fraction) => {
+      animation.currentTime = duration * fraction;
+      const bounds = el.getBoundingClientRect();
+      return {
+        fill: bounds.width / screen.width,
+        center: (bounds.y + bounds.height / 2 - screen.y) / screen.height,
+      };
+    });
+    animation.finish();
+    return samples;
+  });
+  const [first, peak, firstDip, secondPeak, secondDip, thirdPeak, rest] =
+    frames;
+  expect(first.fill).toBeLessThan(0.3);
+  expect(peak.fill).toBeGreaterThan(0.88);
+  expect(peak.fill).toBeLessThan(1);
+  expect(peak.center).toBeCloseTo(0.5, 1);
+  expect(secondPeak.fill).toBeGreaterThan(firstDip.fill);
+  expect(thirdPeak.fill).toBeGreaterThan(secondDip.fill);
+  expect(rest.fill).toBeLessThan(firstDip.fill);
+  expect(rest.center).toBeGreaterThan(0.75);
 }
 
 test("第3停止で虹色の加算額を中央に大きく出し、次のレバーで金色の合計に吸収する", async ({
@@ -191,6 +236,7 @@ test("延長と加算額が再読込で復元され、次のレバーで消え�
 test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでDUAL BONUSを始める", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
   await load(page, draw(0.999, "miss", 6));
@@ -206,10 +252,14 @@ test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでD
     page.locator("#stage:visible, #count:visible, #driveTotal:visible"),
   ).toHaveCount(0);
   await expect(page.locator("#pay")).toHaveText("0");
+  await expectResultMotion(page);
   await expectResultLayout(page);
   await page.reload();
   await expect(score).toHaveText("1300枚");
   await expect(score.locator("img")).toHaveCount(4);
+  expect(
+    await score.evaluate((el) => el.getAnimations({ subtree: true })),
+  ).toHaveLength(0);
   await expect(page.locator("#lever")).toHaveAttribute("data-action", "start");
   await forceNext(page, "strong");
   await page.click("#lever");
@@ -222,8 +272,11 @@ test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでD
   await expect(page.locator("#driveTotal")).toBeHidden();
 });
 
-test("320px幅でも5桁の合計がイラストの下に収まる", async ({ page }) => {
+test("動きを減らす設定では320px幅の5桁の合計を下部に表示する", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const s = initial();
   play(s, "legend");
@@ -244,6 +297,9 @@ test("320px幅でも5桁の合計がイラストの下に収まる", async ({ pa
       images.map((image) => image.src.split("/").at(-1)),
     ),
   ).toEqual(Array.from("10300", (digit) => `drive-prism-${digit}.webp`));
+  expect(
+    await score.evaluate((el) => el.getAnimations({ subtree: true })),
+  ).toHaveLength(0);
   await expectResultLayout(page);
 });
 

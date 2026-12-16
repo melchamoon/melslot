@@ -5,6 +5,7 @@ export function stopCabinetSamples(reason?: "stop" | "drive" | "sky") {
   // The introduction can span several fast spins, but never a menu,
   // the payout lever, or a transfer into a different game.
   if (!reason || reason === "sky") stopSample("sirenHigh");
+  if (!reason) stopSample("overlayResultRainbowB");
   if (!reason || reason === "drive") stopSkyGain();
   stopSample("reveal");
   stopSample("freeze");

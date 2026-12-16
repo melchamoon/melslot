@@ -47,7 +47,14 @@ async function sound(page: Page, ...expected: string[]) {
   // Both sirenHigh and stEntry last seven seconds. playLog identifies
   // the actual decoded sample and independently checks its gain.
   const cues = (await playLog(page)).filter(({ key }) =>
-    ["sirenHigh", "stEntry", "jackpot", "buildUp", "hotCut"].includes(key),
+    [
+      "sirenHigh",
+      "stEntry",
+      "jackpot",
+      "buildUp",
+      "hotCut",
+      "overlayResultRainbowB",
+    ].includes(key),
   );
   expect(cues.map(({ key }) => key)).toEqual(expected);
   for (const item of cues) expect(item.offset).toBe(0);
@@ -130,8 +137,11 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
   await sound(page, "hotCut");
   await page.keyboard.press("b");
   await expect(page.locator("#driveScore")).toHaveText("400枚");
+  await sound(page, "hotCut", "overlayResultRainbowB");
+  await page.keyboard.press("b");
+  await sound(page, "hotCut", "overlayResultRainbowB");
 
-  const heard = ["hotCut"];
+  const heard = ["hotCut", "overlayResultRainbowB"];
   for (const [flag, value, cue] of [
     ["common", 0, ""],
     ["cherry", 30, "buildUp"],

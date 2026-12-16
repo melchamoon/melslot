@@ -45,10 +45,18 @@ const counter = blueCounter(({ total: value, gain, phase: step }) => {
     return;
   }
   skySizes.disconnect();
+  const animateResult = phase === "finish" && score?.dataset.phase === "drive";
   score?.remove();
   const amount = phase === "finish" ? value : gain;
   score =
-    phase && amount != null ? driveScore(amount, phase, extended) : undefined;
+    phase && amount != null
+      ? driveScore(
+          amount,
+          phase,
+          extended,
+          animateResult ? motionAllowed : undefined,
+        )
+      : undefined;
   if (!score) return;
   total.after(score);
   if (phase === "drive") score.style.setProperty("--travel", travelMs + "ms");
@@ -77,6 +85,10 @@ function settleMotion() {
   if (!score) return;
   if (score.dataset.skyAward === "flight") counter.settle();
   else score.removeAttribute("data-motion");
+  if (phase === "finish") {
+    for (const animation of score.getAnimations({ subtree: true }))
+      animation.cancel();
+  }
 }
 reduced.addEventListener("change", settleMotion);
 document.addEventListener("visibilitychange", settleMotion);

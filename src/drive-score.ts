@@ -47,14 +47,44 @@ function driveFigure(digits: string) {
     plus.textContent = "＋";
     figure.append(plus, digits.slice(1));
   } else figure.textContent = digits;
-  void illustrate(figure, digits);
   return figure;
+}
+
+function playResult(amount: HTMLElement) {
+  const screen = amount.closest(".lcd")!.getBoundingClientRect();
+  const rest = amount.getBoundingClientRect();
+  const lift = screen.y + (screen.height - rest.height) / 2 - rest.y;
+  const peak = Math.min(
+    (screen.width * 0.94) / rest.width,
+    (screen.height * 0.86) / rest.height,
+  );
+  const wide = (factor: number) =>
+    `translateY(${lift}px) scale(${peak * factor})`;
+  amount.animate(
+    [
+      {
+        offset: 0,
+        transform: wide(0.24),
+        easing: "cubic-bezier(.15,.85,.23,1)",
+      },
+      { offset: 0.17, transform: wide(1) },
+      { offset: 0.25, transform: wide(0.85) },
+      { offset: 0.33, transform: wide(0.99) },
+      { offset: 0.41, transform: wide(0.87) },
+      { offset: 0.49, transform: wide(0.97) },
+      { offset: 0.57, transform: wide(0.9) },
+      { offset: 0.63, transform: wide(0.94), easing: "ease-out" },
+      { offset: 1, transform: "none" },
+    ],
+    { id: "drive-result", duration: 960 },
+  );
 }
 
 export function driveScore(
   value: number,
   phase: DriveFrame["phase"],
   extended: boolean,
+  animateResult?: () => boolean,
 ) {
   const score = document.createElement("div");
   score.id = "driveScore";
@@ -66,8 +96,12 @@ export function driveScore(
   const digits = (phase === "finish" ? "" : "＋") + String(value);
   if (phase === "payout") amount.textContent = digits + "枚";
   else {
-    amount.append(driveFigure(digits));
+    const figure = driveFigure(digits);
+    amount.append(figure);
     if (phase === "finish") amount.append("枚");
+    void illustrate(figure, digits).then(() => {
+      if (amount.isConnected && animateResult?.()) playResult(amount);
+    });
   }
   score.style.setProperty("--drive-digits", String(digits.length));
   if (extended) {

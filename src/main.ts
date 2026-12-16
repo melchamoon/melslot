@@ -15,7 +15,7 @@ import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { cabinetReadout } from "./cabinet-readout.ts";
 import { storyCue } from "./st-story.ts";
 import { blueTotal, finalLeverCue } from "./engine/sound-cues.ts";
-import { playSettledCues } from "./settled-cues.ts";
+import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
 import { alignsReels } from "./engine/verdict.ts";
@@ -569,7 +569,7 @@ function bet() {
   if (s.resultBet && s.bonusResult) {
     bonusSound(s, true);
     syncSound(sound, s);
-  } else chime("bet");
+  } else if (!playDriveResultSound(s)) chime("bet");
   save();
   update();
 }
