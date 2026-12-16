@@ -21,6 +21,7 @@ import { enteringStory } from "./engine/hold-story.ts";
 import { clearLightGuide } from "./light-guide.ts";
 import type {
   GameState,
+  Role,
   SceneHold,
   Snapshot,
   Spin,
@@ -45,7 +46,7 @@ import {
 } from "./controls.ts";
 import { paintStops, queueOrderEntrance } from "./bonus-order.ts";
 import { nextReel } from "./stop-order.ts";
-import { drawReel, installReels, reelTime } from "./reel-view.ts";
+import { drawReel, installReels, paidRole, reelTime } from "./reel-view.ts";
 import { tabSave, key } from "./storage.ts";
 import { showStats } from "./panels.ts";
 import { showMachineMenu } from "./machine-menu.ts";
@@ -139,6 +140,8 @@ function syncOtherTab(onlyChanged = false) {
 }
 function clearPlayEffects() {
   delete cabinet.dataset.payout;
+  for (const reel of reels)
+    reel.firstElementChild?.removeAttribute("data-flashing");
   liveVerdict = undefined;
   leverEffects.cancel();
   reveal.cancel();
@@ -177,7 +180,7 @@ function action() {
     reveal: reveal.active,
   });
 }
-function update(driveCut?: DriveCut) {
+function update(driveCut?: DriveCut, payout?: Role) {
   clearTimeout(autoTimer);
   if (
     s.spin?.stopped.length ||
@@ -210,15 +213,21 @@ function update(driveCut?: DriveCut) {
     })
   )
     liveVerdict = undefined;
-  updateControls();
+  updateControls(payout);
   scheduleAuto();
 }
-function updateControls() {
+function updateControls(payout?: Role) {
   paintStops(s, stops, reelsHeld());
-  if (!reveal.active)
+  if (!reveal.active) {
+    const award = payout ?? paidRole(s);
     reels.forEach((el, i) =>
-      drawReel(s, el, i, !!s.spin && !stops[i].disabled),
+      drawReel(s, el, i, {
+        running: !!s.spin && !stops[i].disabled,
+        award,
+        flash: !!payout,
+      }),
     );
+  }
   paintControls(action());
 }
 function scheduleAuto() {
@@ -409,9 +418,9 @@ function halt(i: number) {
   playSample(sessionStop ? "session" : "reelStop");
   if (cut) playSample(cut.sound);
   playBlueGain(s, priorBlue);
-  if (!s.spin) finishStop(spin, before, reply);
+  const payout = s.spin ? undefined : finishStop(spin, before, reply);
   save();
-  update(cut);
+  update(cut, payout);
   if (broke(s)) credit();
 }
 function finishStop(
@@ -420,8 +429,9 @@ function finishStop(
   reply: GameState["reply"],
 ) {
   // A live third stop only. A restored line or missed bell has no pulse.
-  if (!automatic() && spin.role === s.lastRole && (s.pay || s.replay))
-    cabinet.dataset.payout = spin.role;
+  const award = paidRole(s);
+  const payout = award === spin.role ? award : undefined;
+  if (payout && !automatic()) cabinet.dataset.payout = payout;
   showMedals(s, true);
   if (before) showPointGain(s, before, spin, update);
   debug?.auto.result(s, s.verdict ? "never" : debug.preferences.autoPause);
@@ -430,6 +440,7 @@ function finishStop(
   bonusSound(s, true);
   syncSound(sound, s);
   playSettledCues(s, spin, before);
+  return payout;
 }
 const dialog = installCabinetPanel({
   beforeOpen() {
