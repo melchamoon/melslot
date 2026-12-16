@@ -1,7 +1,7 @@
 import { element } from "./dom.ts";
 import { clearSceneChange, leaveSceneFilm } from "./scene-change.ts";
 import { clearLightGuide } from "./light-guide.ts";
-import { followFilm } from "./film-titles.ts";
+import { finaleStillTitle, followFilm } from "./film-titles.ts";
 import type { Film } from "./film-titles.ts";
 export type { Film } from "./film-titles.ts";
 import { songTracks, type Track } from "./tracks.ts";
@@ -35,6 +35,7 @@ const cabinet = element("main");
 const filmLine = element("#filmLine");
 let finish: Action | null,
   suspended = false,
+  holdingTitle = false,
   duringSpin = false,
   watchdog: ReturnType<typeof setTimeout>,
   stopFollowing: Action | null = null;
@@ -137,8 +138,33 @@ function playVisibleFilm() {
     if (playRequest === request) endMovie();
   });
 }
+function holdFinale() {
+  holdingTitle = true;
+  film.onclick = null;
+  clearTimeout(watchdog);
+  film.pause();
+}
+
+// Skips and reloads use the still background without replaying the cues.
+let stillTitle: HTMLDivElement | undefined;
+export function showFinaleStill(visible: boolean) {
+  if (visible && !finish) {
+    if (stillTitle) return;
+    stillTitle = finaleStillTitle();
+    film.after(stillTitle);
+    const [, who, words] = captions.parade;
+    filmLine.classList.add("above");
+    say(filmLine, who, words, false);
+  } else if (stillTitle) {
+    stillTitle.remove();
+    stillTitle = undefined;
+    filmLine.replaceChildren();
+    filmLine.classList.remove("above");
+  }
+}
+
 export function filmVisibility() {
-  if (!finish) return;
+  if (!finish || holdingTitle) return;
   if (challengeScore) {
     if (document.hidden) endMovie();
     return;
@@ -168,6 +194,7 @@ export function endMovie() {
   playRequest = undefined;
   finish = null;
   duringSpin = false;
+  holdingTitle = false;
   stopSample("dialogue");
   clearLightGuide();
   leaveSceneFilm(film);
@@ -202,6 +229,7 @@ export function playMovie(
 ) {
   if (!clip) return;
   endMovie();
+  showFinaleStill(false);
   clearSceneChange();
   if (isChallenge(clip)) {
     stopSample("dialogue");
@@ -272,7 +300,12 @@ export function playMovie(
   const cues = scores[clip];
   const play = cues && scoreMovie(cues, original);
   score?.watch?.(film);
-  stopFollowing = followFilm(film, clip, play);
+  stopFollowing = followFilm(
+    film,
+    clip,
+    play,
+    rolling && clip === "finale" ? holdFinale : undefined,
+  );
   cabinet.classList.toggle("rainbow", clip === "legend");
   watchdog = setTimeout(
     endMovie,

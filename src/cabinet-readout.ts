@@ -25,7 +25,7 @@ export function cabinetReadout(
     cz: view.high ? "超セッション" : "セッション",
     extra: "和楽器セッション",
     legend: "DUAL DRIVE",
-    finale: "グランドフィナーレ",
+    finale: "",
     rush:
       view.phase === "st"
         ? "アンコール"
@@ -58,7 +58,7 @@ export function cabinetReadout(
     $("stage").replaceChildren(mark, stageText.slice(1));
   }
   const step = s.judge?.step;
-  if (view.mode === "finale") count.textContent = "1 G";
+  if (view.mode === "finale") count.textContent = "";
   else if (
     step === "live" ||
     step === "ready" ||

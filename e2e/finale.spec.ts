@@ -56,17 +56,26 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   await page.screenshot({
     path: "test-results/" + info.project.name + "/fireworks.png",
   });
-  await page.waitForFunction(
-    () =>
-      document.querySelector<HTMLVideoElement>(".lcd>video")!.currentTime >
-      11.92,
-  );
+  const title = page.locator('.filmTitle[data-film="finale"] b');
+  const checkStill = async () => {
+    await expect(title).toHaveText("明日の一曲目");
+    await expect(title).toBeVisible();
+    await expect(page.locator("#filmLine")).toContainText(
+      "雨上がりのパレード！",
+    );
+    await expect(page.locator("#stage")).toBeHidden();
+    await expect(page.locator("#count")).toBeHidden();
+  };
+  await expect(title).toBeVisible({ timeout: 15000 });
+  await expect(film).toHaveJSProperty("paused", true);
+  await hide(true);
+  await hide(false);
+  await expect(film).toHaveJSProperty("paused", true);
+  await checkStill();
   await page.screenshot({
     path: "test-results/" + info.project.name + "/finale.png",
+    animations: "disabled",
   });
-  await expect(film).toBeHidden();
-  await expect(page.locator("#stage")).toHaveText("グランドフィナーレ");
-  await expect(page.locator("#count")).toHaveText("1 G");
   const played = await page.evaluate(() => window.filmEvents);
   expect(played.some(([d]) => Math.abs(d - 25.6) < 0.2)).toBe(true);
   expect(await page.evaluate(() => window.lines.map(([text]) => text))).toEqual(
@@ -78,6 +87,7 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
     ]),
   );
   await page.reload();
+  await checkStill();
   expect((await game()).games).toBe(1);
   await page.click("#data");
   await expect(page.locator("#panel")).toContainText("次の完走まで");
@@ -93,9 +103,13 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
     mode: "finale",
     left: 0,
   });
+  await checkStill();
   await page.reload();
+  await checkStill();
   await forceNext(page, "miss");
   await page.click("#lowerPanel");
+  await expect(title).toHaveCount(0);
+  await expect(page.locator("#filmLine")).toBeEmpty();
   expect(await game()).toMatchObject({ mode: "rush", upper: true, left: 50 });
   await expect(page.locator("#count")).toHaveText("残り 50 G");
   await expect

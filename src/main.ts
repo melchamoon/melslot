@@ -68,6 +68,7 @@ import {
 import {
   showing,
   blockingMovie,
+  showFinaleStill,
   playMovie,
   introClip,
   deferredMovie,
@@ -226,6 +227,7 @@ function update() {
   showMedals(s);
   const speed = debug?.speed() ?? 1;
   cabinetReadout(view, s, reveal.turning);
+  showFinaleStill(view.mode === "finale" && (!!s.spin || !s.left));
   const questionCrop = showSuspense(
     s,
     reveal.active,

@@ -107,6 +107,10 @@ video[data-waiting-frame] {
 .filmTitle:not([hidden], .countIn) {
   animation: titleReveal 155ms ease-out;
 }
+.filmTitle.still:not([hidden], .countIn),
+.filmTitle.still:not(.machine-logo) b {
+  animation: none;
+}
 @keyframes titleReveal {
   from {
     opacity: 0;

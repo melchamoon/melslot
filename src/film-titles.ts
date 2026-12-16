@@ -25,13 +25,15 @@ interface Title {
   counter?: boolean;
 }
 
+const finaleTitle = { at: 11.21, text: "明日の一曲目", tag: "FINALE" };
+
 // The first frame starts at the visual accent in each cut. These are
 // playback seconds, independent of monitor refresh rate and game time.
 const titles: Partial<Record<Film, readonly Title[]>> = {
   // Session and RUSH play behind their award art without a title in play.
   // A set return shows the live-entry card instead.
   opening: [{ at: 14.16, text: shortTitle, tag: subtitle }],
-  finale: [{ at: 11.21, text: "明日の一曲目", tag: "FINALE" }],
+  finale: [finaleTitle],
 };
 
 export function titleAt(clip: Film, time: number) {
@@ -61,12 +63,20 @@ function drawTitle(box: HTMLDivElement, title?: Title) {
   box.append(words);
 }
 
-// A title has exactly one owner, the video beside it. The silent attract
-// mode uses this clock without attaching the score or touching the cabinet.
+export function finaleStillTitle() {
+  const box = document.createElement("div");
+  box.className = "filmTitle still";
+  box.dataset.film = "finale";
+  drawTitle(box, finaleTitle);
+  return box;
+}
+
+// Attract mode uses this clock without attaching the score or touching the cabinet.
 export function followFilm(
   player: HTMLVideoElement,
   clip: Film,
   score?: (time: number) => void,
+  holdTitle?: () => void,
 ) {
   if (!titles[clip] && !score) return null;
   const box = document.createElement("div");
@@ -85,6 +95,11 @@ export function followFilm(
       if (current !== last) {
         drawTitle(box, current);
         last = current;
+      }
+      if (current && holdTitle) {
+        score?.(current.at);
+        holdTitle();
+        return;
       }
       score?.(time);
     }
