@@ -102,6 +102,7 @@ test("字幕は現在のカットだけを表示し、遊技で出ない題字�
 test("無音デモのロゴは最終カットのみ。下パネル1回で消えてそのまま回転", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.addInitScript(() => {
     window.setTimeout = new Proxy(window.setTimeout, {
       apply(timeout, scope, args) {
@@ -116,9 +117,19 @@ test("無音デモのロゴは最終カットのみ。下パネル1回で消え�
   await expect(page.locator(".filmTitle")).toBeHidden();
   await hold(video, 14.8);
   const logo = page.locator(".filmTitle");
-  await expect(logo.locator("b")).toHaveText("スマスロめるちゃも");
-  await expect(logo.locator("small")).toHaveText("金ネームへの道");
+  await expect(logo.locator("b")).toHaveText("スロットめるちゃも");
+  await expect(logo.locator("small")).toHaveText("～ここから、セッション！～");
   await expect(logo).toHaveText(await page.title());
+  await expect
+    .poll(() =>
+      logo.locator("small").evaluate(async (subtitle) => {
+        await document.fonts.ready;
+        const lcd = subtitle.closest(".lcd")!.getBoundingClientRect();
+        const line = subtitle.getBoundingClientRect();
+        return line.left >= lcd.left && line.right <= lcd.right;
+      }),
+    )
+    .toBe(true);
   await expect(page.locator("#filmLine")).toBeEmpty();
   await page.click("#lowerPanel");
   await expect(video).toHaveCount(0);

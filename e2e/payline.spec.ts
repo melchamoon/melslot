@@ -176,7 +176,7 @@ test("左下チェリーの点滅とBAR、弱・強セッション目は右端�
       const plate = page.locator(
         ".reel:first-child .cell:nth-child(2) .bar-label",
       );
-      await expect(plate).toHaveText("スマスロめるちゃも");
+      await expect(plate).toHaveText("スロットめるちゃも");
       expect(
         await plate.evaluate((el) => {
           const label = el.getBoundingClientRect();

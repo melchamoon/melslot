@@ -9,8 +9,8 @@ test.use({ hasTouch: true });
 test("機種名がタブ・ホーム画面・下パネルで揃い、二段ロゴをタップして遊べる", async ({
   page,
 }) => {
-  const short = "スマスロめるちゃも";
-  const name = short + " 金ネームへの道";
+  const short = "スロットめるちゃも";
+  const name = short + " ～ここから、セッション！～";
   await page.goto("/");
   await expect(page).toHaveTitle(name);
   await expect(
@@ -164,7 +164,7 @@ test("小さい画面でも筐体と遊び方・設定の操作ボタンを切�
   await page.tap("#menu");
   const panel = page.locator("#panel");
   await expect(panel.locator("h2")).toHaveText("遊び方・設定");
-  await expect(panel).not.toContainText("金ネームへの道");
+  await expect(panel).not.toContainText("～ここから、セッション！～");
   await expect(panel.locator(".close-button")).toBeInViewport({ ratio: 1 });
   const entry = panel.getByRole("tab", { name: "遊び方" });
   await expect(entry).toBeInViewport({ ratio: 1 });

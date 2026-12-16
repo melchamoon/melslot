@@ -36,6 +36,9 @@
   font-size: 7.75cqw;
   padding-bottom: 2.55cqw;
 }
+.filmTitle.machine-logo small {
+  font-size: 0.65em;
+}
 .filmTitle[data-film="finale"]:not([hidden]) {
   background: linear-gradient(transparent, #091330b8 66%, #090e27e6);
   padding: 6cqw 0 3cqw;

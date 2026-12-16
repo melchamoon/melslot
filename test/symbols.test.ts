@@ -22,7 +22,7 @@ await test("全図柄を解決し、BARとリプレイは文字を焼き込ま�
     const file = await readFile(new URL("../public/" + path, import.meta.url));
     assert.ok(file.length);
     if (path.endsWith(".svg")) assert.doesNotMatch(file.toString(), /<text\b/i);
-    assert.equal(barLabel(id).includes("スマスロめるちゃも"), id === 5);
+    assert.equal(barLabel(id).includes("スロットめるちゃも"), id === 5);
   }
 });
 

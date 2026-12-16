@@ -153,7 +153,7 @@ test.describe("片手で出目を比較", () => {
         const plate = matrix.locator(
           'i:nth-child(4) img[src$="/bar.svg"] + .bar-label',
         );
-        await expect(plate).toHaveText("スマスロめるちゃも");
+        await expect(plate).toHaveText("スロットめるちゃも");
         await expect(plate).toBeVisible();
       }
     }
