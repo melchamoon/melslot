@@ -27,13 +27,26 @@ import {
 const film = element(HTMLVideoElement, ".lcd > video");
 const cabinet = element("main");
 const filmLine = element("#filmLine");
-let finish: Action | null,
-  suspended = false,
-  holdingTitle = false,
-  duringSpin = false,
-  watchdog: ReturnType<typeof setTimeout>,
-  stopFollowing: Action | null = null;
-let challengeScore: Action | undefined;
+interface MovieRun {
+  done: Action;
+  watchdog?: ReturnType<typeof setTimeout>;
+}
+interface ChallengeRun extends MovieRun {
+  kind: "challenge";
+  card: HTMLElement;
+  syncScore: Action;
+}
+interface VideoRun extends MovieRun {
+  kind: "video";
+  rolling: boolean;
+  phase: "playing" | "suspended" | "holding-title";
+  syncScore: Action;
+  playRequest?: Promise<void>;
+  stageTimer?: ReturnType<typeof setTimeout>;
+  stopFollowing?: Action | null;
+}
+let active: ChallengeRun | VideoRun | undefined;
+
 type MovieCues = [number, string][];
 const filmTracks: Partial<Record<Film, Track>> = {
   opening: "normal",
@@ -100,49 +113,48 @@ function scoreMovie(cues: MovieCues, effects = true) {
   };
 }
 export function showing() {
-  return !!finish;
+  return !!active;
 }
 // Story clips started by an accepted lever share the screen with a live
 // spin. Deliberate previews and fixed freezes keep their own
 // controls, even if opened from the middle of a game.
 export function blockingMovie() {
-  return showing() && !duringSpin;
+  return !!active && (active.kind === "challenge" || !active.rolling);
 }
-// Preserve the cut when the phone is locked. While a film is suspended
-// it owns neither a timeout nor the next queued spin.
 export function resumeFilmScore() {
-  if (challengeScore) return challengeScore();
-  if (finish && !document.hidden && !film.paused)
-    film.onplaying?.(new Event("playing"));
+  if (active?.kind === "challenge" || (!document.hidden && !film.paused))
+    active?.syncScore();
 }
-// pause() can reject a pending play() after the tab has already resumed.
-// A late rejection belongs to that call, not the new run of the same film.
-let playRequest: Promise<void> | undefined;
-let stageTimer: ReturnType<typeof setTimeout> | undefined;
-function clearStageWait() {
-  if (stageTimer === undefined) return;
-  clearTimeout(stageTimer);
-  stageTimer = undefined;
+function watchTimeout(run: MovieRun, duration: number) {
+  run.watchdog = setTimeout(() => {
+    if (active === run) endMovie();
+  }, duration);
+}
+function clearStageWait(run: VideoRun) {
+  if (run.stageTimer === undefined) return;
+  clearTimeout(run.stageTimer);
+  run.stageTimer = undefined;
   film.removeAttribute("aria-busy");
 }
-function playVisibleFilm() {
-  if (stageTimer !== undefined) return;
-  const request = (playRequest = film.play());
+function playVisibleFilm(run: VideoRun) {
+  if (run.stageTimer !== undefined) return;
+  const request = (run.playRequest = film.play());
+  // A late rejection from pause() must not end playback after a resume.
   request.catch(() => {
-    if (playRequest === request) endMovie();
+    if (active === run && run.playRequest === request) endMovie();
   });
 }
-function holdFinale() {
-  holdingTitle = true;
+function holdFinale(run: VideoRun) {
+  run.phase = "holding-title";
   film.onclick = null;
-  clearTimeout(watchdog);
+  clearTimeout(run.watchdog);
   film.pause();
 }
 
 // Skips and reloads use the still background without replaying the cues.
 let stillTitle: HTMLDivElement | undefined;
 export function showFinaleStill(visible: boolean) {
-  if (visible && !finish) {
+  if (visible && !active) {
     if (stillTitle) return;
     stillTitle = finaleStillTitle();
     film.after(stillTitle);
@@ -158,52 +170,47 @@ export function showFinaleStill(visible: boolean) {
 }
 
 export function filmVisibility() {
-  if (!finish || holdingTitle) return;
-  if (challengeScore) {
+  const run = active;
+  if (!run) return;
+  if (run.kind === "challenge") {
     if (document.hidden) endMovie();
     return;
   }
+  // The suspended film releases its timeout and keeps its playback position.
+  if (run.phase === "holding-title") return;
   if (document.hidden) {
-    suspended = true;
-    playRequest = undefined;
-    clearTimeout(watchdog);
+    run.phase = "suspended";
+    run.playRequest = undefined;
+    clearTimeout(run.watchdog);
     film.pause();
-  } else if (suspended) {
-    suspended = false;
-    watchdog = setTimeout(endMovie, 21000);
-    playVisibleFilm();
+  } else if (run.phase === "suspended") {
+    run.phase = "playing";
+    watchTimeout(run, 21000);
+    playVisibleFilm(run);
   }
 }
 export function endMovie() {
-  if (!finish) return;
-  const done = finish;
-  if (challengeScore) {
-    finish = null;
-    challengeScore = undefined;
-    clearTimeout(watchdog);
-    done();
-    return;
+  const run = active;
+  if (!run) return;
+  active = undefined;
+  clearTimeout(run.watchdog);
+  if (run.kind === "challenge") {
+    run.card.remove();
+  } else {
+    clearStageWait(run);
+    stopSample("dialogue");
+    clearLightGuide();
+    leaveSceneFilm(film);
+    film.onplaying = film.onended = film.onerror = film.onclick = null;
+    delete film.dataset.waitingFrame;
+    film.pause();
+    film.hidden = true;
+    run.stopFollowing?.();
+    filmLine.replaceChildren();
+    filmLine.classList.remove("above");
+    cabinet.classList.remove("rainbow");
   }
-  clearStageWait();
-  playRequest = undefined;
-  finish = null;
-  duringSpin = false;
-  holdingTitle = false;
-  stopSample("dialogue");
-  clearLightGuide();
-  leaveSceneFilm(film);
-  suspended = false;
-  clearTimeout(watchdog);
-  film.onplaying = null;
-  delete film.dataset.waitingFrame;
-  film.pause();
-  film.hidden = true;
-  stopFollowing?.();
-  stopFollowing = null;
-  filmLine.replaceChildren();
-  filmLine.classList.remove("above");
-  cabinet.classList.remove("rainbow");
-  done();
+  run.done();
 }
 interface Playback {
   stageMusic?: Promise<AudioBuffer>;
@@ -216,6 +223,31 @@ interface Playback {
   rolling?: boolean;
   entrySound?: "start" | "resume";
 }
+function playChallenge(clip: keyof typeof songTracks, done: Action) {
+  const card = challengeTitle(clip, true);
+  film.after(card);
+  const started = performance.now();
+  const clock = {
+    paused: false,
+    playbackRate: 1,
+    get currentTime() {
+      return (performance.now() - started) / 1000;
+    },
+  };
+  const run: ChallengeRun = {
+    kind: "challenge",
+    done,
+    card,
+    syncScore: () =>
+      syncFilmTrack(clock, () => active === run, songTracks[clip]),
+  };
+  active = run;
+  run.syncScore();
+  card.onclick = () => {
+    if (active === run) endMovie();
+  };
+  watchTimeout(run, challengeIntroMs);
+}
 export function playMovie(
   clip: Film,
   done: Action,
@@ -224,84 +256,66 @@ export function playMovie(
   endMovie();
   showFinaleStill(false);
   clearSceneChange();
-  if (isChallenge(clip)) {
-    stopSample("dialogue");
-    const card = challengeTitle(clip, true);
-    film.after(card);
-    const started = performance.now();
-    const clock = {
-      paused: false,
-      playbackRate: 1,
-      get currentTime() {
-        return (performance.now() - started) / 1000;
-      },
-    };
-    const complete = () => {
-      card.remove();
-      done();
-    };
-    finish = complete;
-    challengeScore = () =>
-      syncFilmTrack(clock, () => finish === complete, songTracks[clip]);
-    challengeScore();
-    card.onclick = endMovie;
-    watchdog = setTimeout(endMovie, challengeIntroMs);
-    return;
-  }
   stopSample("dialogue");
-  const complete = () => done();
+  if (isChallenge(clip)) return playChallenge(clip, done);
+
+  let track = score ? score.track : filmTracks[clip];
+  const run: VideoRun = {
+    kind: "video",
+    rolling,
+    phase: "playing",
+    done,
+    syncScore() {
+      if (active !== run || film.readyState < 2) return;
+      delete film.dataset.waitingFrame;
+      if (track) syncFilmTrack(film, () => active === run, track);
+    },
+  };
+  active = run;
   film.onended =
     film.onerror =
     film.onclick =
       () => {
-        if (finish === complete) endMovie();
+        if (active === run) endMovie();
       };
-  finish = complete;
-  duringSpin = rolling;
-  let track = score ? score.track : filmTracks[clip];
-  const original = score?.original ?? true;
   // Keep the previous still visible while the player loads its first frame.
   film.dataset.waitingFrame = "";
-  film.onplaying = () => {
-    if (finish !== complete || film.readyState < 2) return;
-    delete film.dataset.waitingFrame;
-    if (track) syncFilmTrack(film, () => finish === complete, track);
-  };
+  film.onplaying = run.syncScore;
   if (clip === "encore" && !score && !entrySound) chime(clip);
   film.hidden = false;
   film.defaultPlaybackRate = film.playbackRate = score?.rate ?? 1;
   film.src = asset("assets/" + clip + ".mp4");
   const cues = scores[clip];
-  const play = cues && scoreMovie(cues, original);
+  const play = cues && scoreMovie(cues, score?.original ?? true);
   score?.watch?.(film);
-  stopFollowing = followFilm(
+  run.stopFollowing = followFilm(
     film,
     clip,
     play,
-    rolling && clip === "finale" ? holdFinale : undefined,
+    rolling && clip === "finale" ? () => holdFinale(run) : undefined,
   );
   cabinet.classList.toggle("rainbow", clip === "legend");
-  watchdog = setTimeout(
-    endMovie,
+  watchTimeout(
+    run,
     clip === "opening" || clip === "finale"
       ? 21000
       : track || score
         ? 14500
         : 8000,
   );
-  if (!stageMusic) return playVisibleFilm();
+  if (!stageMusic) return playVisibleFilm(run);
 
   // Decode the stage or DRIVE song alongside its short preview.
   // Start both from zero. A late decode cannot
   // wake up a skipped clip, or join a preview that fell back to silence.
   film.setAttribute("aria-busy", "true");
   const begin = (ready: boolean) => {
-    if (finish !== complete || stageTimer === undefined) return;
-    clearStageWait();
+    if (active !== run || run.stageTimer === undefined) return;
+    clearStageWait(run);
     if (!ready) track = null;
-    if (!suspended) playVisibleFilm();
+    if (run.phase === "playing") playVisibleFilm(run);
   };
-  stageTimer = setTimeout(() => begin(false), 6000);
+  run.stageTimer = setTimeout(() => begin(false), 6000);
   stageMusic.then(
     () => begin(true),
     () => begin(false),
