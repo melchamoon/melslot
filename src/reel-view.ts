@@ -61,10 +61,9 @@ export function drawReel(s: GameState, el: Reel, i: number, running: boolean) {
     el.replaceChildren(strip);
   }
   const seven = s.judge?.step === "seven" ? s.judge.kind : undefined;
+  // LCD notices and upcoming reveals are independent of this stop’s payout.
   const award =
     !seven &&
-    // A pending session freeze hides a mid-session win like a held verdict.
-    (!(s.verdict || s.czFreeze) || s.lastRole === "middleCherry") &&
     !s.spin &&
     !s.bet &&
     s.lastRole !== "miss" &&
@@ -89,9 +88,6 @@ export function drawReel(s: GameState, el: Reel, i: number, running: boolean) {
   // A static result from storage can light the line, never retrigger it.
   if (
     !award ||
-    s.resultNotice ||
-    s.bonusNotice ||
-    s.bonusResult ||
     document.hidden ||
     $("panel").open ||
     el.closest("[data-calm]")

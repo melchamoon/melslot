@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { period, stopCount } from "../src/engine/reels.ts";
 import type { GameState } from "../src/engine/types.ts";
-import { initial } from "../src/engine/game.ts";
+import { initial, start as spin, stop } from "../src/engine/game.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -244,7 +244,7 @@ test("逆押しの中段チェリーは左中段だけが点滅。下段のス�
   await expect(fruit).toHaveCount(2);
 });
 
-test("取りこぼしとナビ違反は0枚。ボーナス確定の逆回転と確定画は入賞の光を重ねない", async ({
+test("取りこぼしとナビ違反は0枚。逆回転後のボーナス確定画でも入賞したベルは6回点滅", async ({
   page,
 }) => {
   const now = Date.UTC(2026, 0, 1);
@@ -270,7 +270,11 @@ test("取りこぼしとナビ違反は0枚。ボーナス確定の逆回転と�
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   const result = await finish(page);
   expect(result.pay).toBe(15);
-  expect(result.cells.map((c) => c.levels)).toEqual([[], [], []]);
+  expectSixFlashes(result.cells);
+  await page.reload();
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await expect(page.locator(".hit-lit")).toHaveCount(3);
+  await expect(page.locator("[data-flashing]")).toHaveCount(0);
   // The navigated payout begins after LIVE JUDGE decides the seven.
   await page.evaluate(
     (state) => {
@@ -291,4 +295,59 @@ test("取りこぼしとナビ違反は0枚。ボーナス確定の逆回転と�
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator("#pay")).toHaveText("0");
   await expect(page.locator(".hit-lit, [data-flashing]")).toHaveCount(0);
+});
+
+function expectSixFlashes(cells: Awaited<ReturnType<typeof finish>>["cells"]) {
+  expect(cells).toHaveLength(3);
+  for (const cell of cells)
+    expect(cell).toMatchObject({
+      count: 6,
+      duration: 100,
+      levels: [1, 0.18, 1, 0.18],
+    });
+}
+
+test("セッション告知前の弱セッション目と告知中のリプレイも6回点滅", async ({
+  page,
+}) => {
+  const now = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
+  await page.goto("/");
+  await start(page, "reverse");
+  const prior = await finish(page);
+  expect(prior.lastRole).toBe("chance");
+  expectSixFlashes(prior.cells);
+  await forceNext(page, "replay");
+  await page.click("#lowerPanel");
+  await page.clock.runFor(5000);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  const result = await finish(page);
+  expect(result.replay).toBe(true);
+  expectSixFlashes(result.cells);
+});
+
+test("ボーナス最終ゲームの共通ベルも6回点滅", async ({ page }) => {
+  const s = enterBonus(initial(), "bonus");
+  for (let game = 0; game < 6; game++) {
+    spin(s, "common", () => 0.98);
+    for (const i of [2, 1, 0]) stop(s, i);
+  }
+  expect(s.left).toBe(10);
+  await page.addInitScript((state) => {
+    localStorage.setItem(
+      "melslot.v2",
+      JSON.stringify({ s: state, levels: {}, sound: false }),
+    );
+  }, s);
+  await page.goto("/");
+  await start(page, "common");
+  const result = await finish(page);
+  expect(result.pay).toBe(15);
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("melslot.v2")!).s.bonusResult,
+    ),
+  ).toMatchObject({ kind: "bonus" });
+  expectSixFlashes(result.cells);
 });
