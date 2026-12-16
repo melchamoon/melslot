@@ -2,6 +2,7 @@ import { observeTakes, playLog } from "./takes.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { openLive } from "../src/engine/results.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { forceNext } from "./debug.ts";
@@ -354,6 +355,37 @@ test("終了のMAX BETで#22を再生し、鳴り終わっても設定や復元�
   await expectChimes(page);
   await startSet(page);
   await expect.poll(async () => (await read(page)).starts).toContain("bgm");
+});
+test("RUSH終演のMAX BETで#22を一度だけ再生し、再読込では鳴り直さない", async ({
+  page,
+}) => {
+  const s: GameState = { ...initial(), mode: "rush", phase: "st", left: 1 };
+  openLive(s);
+  expect(start(s, "miss", () => 0.98)).toBe(true);
+  stop(s, 0);
+  stop(s, 1);
+  await page.evaluate((state) => {
+    localStorage.setItem(
+      "melslot.v2",
+      JSON.stringify({ s: state, levels: {}, sound: true }),
+    );
+  }, s);
+  await page.reload();
+  const recap = page.locator("#recap");
+  await page.keyboard.press("3");
+  await expect(recap).toBeHidden();
+  expect((await read(page)).starts).not.toContain("result");
+
+  await page.click("#lowerPanel");
+  await expect(recap).toBeVisible();
+  const started = await jingle(page, "result");
+  await quiet(page, started);
+
+  await page.reload();
+  await expect(recap).toBeVisible();
+  await page.click("#menu");
+  await page.click("#ok");
+  await quiet(page, []);
 });
 test("効果音ゼロで大当り音を中断。確定画面の再読込後は新たな停止音だけ鳴る", async ({
   page,

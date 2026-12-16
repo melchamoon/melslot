@@ -11,6 +11,7 @@ import {
 } from "./samples.ts";
 export { stopSample, stopGainSound };
 import { blueGainCue } from "./engine/sound-cues.ts";
+import { latest } from "./engine/results.ts";
 import { connectOutput } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
 import { songTracks, tracks, type Track } from "./tracks.ts";
@@ -126,9 +127,12 @@ export function endBonusFanfare(fresh = true) {
   else if (fanfare === "notice") stopSample("jackpot", 0.09);
   fanfare = null;
 }
+export function hasResultFanfare(s: GameState) {
+  return s.resultBet && !!(s.bonusResult || latest(s));
+}
 // Restoring a MAX BET result or a bonus announcement keeps it silent.
 export function bonusSound(s: GameState, fresh: boolean) {
-  if (s.bonusResult && s.resultBet) beginBonusFanfare(fresh, "result");
+  if (hasResultFanfare(s)) beginBonusFanfare(fresh, "result");
   else if (s.bonusNotice) beginBonusFanfare(fresh, "notice");
   else endBonusFanfare(fresh);
 }

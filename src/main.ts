@@ -54,6 +54,7 @@ import { showMachineMenu } from "./machine-menu.ts";
 import { screenPlace } from "./story.ts";
 import {
   bonusSound,
+  hasResultFanfare,
   endBonusFanfare,
   holdDriveMusic,
   syncSound,
@@ -510,7 +511,7 @@ function bet() {
   if (debug?.auto.running) debug.auto.nextAt = 0;
   else feedback(s, "bet");
   unlock(sound, s);
-  if (s.resultBet && s.bonusResult) {
+  if (hasResultFanfare(s)) {
     bonusSound(s, true);
     syncSound(sound, s);
   } else if (!playDriveResultSound(s)) chime("bet");
