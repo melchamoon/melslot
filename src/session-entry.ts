@@ -1,5 +1,5 @@
-// The song-success card uses one elapsed clock for the title, flash and
-// thirteen fixed particles. Keep the finished frame until the next result.
+// The title and flash settle while thirteen particles keep drifting
+// around their original positions until the next result.
 const dots = [
   [5, 50, 1.3],
   [12, 70, 0.85],
@@ -38,43 +38,50 @@ export function playSessionEntry(
     return dot;
   });
   award.insertBefore(dust, band);
+  let titleSettled = false;
   const paint = (t: number) => {
-    const x = progress(t, 35, 305);
-    band.style.opacity = String(x);
-    band.style.scale = String(1 + 0.25 * (1 - x) ** 3);
-    award.style.setProperty(
-      "--entry-brightness",
-      String(1 + 0.43 * Math.sin(Math.PI * progress(t, 0, 280))),
-    );
-    award.style.setProperty(
-      "--entry-shade",
-      String(handoff ? 1 : progress(t, 0, 180)),
-    );
+    if (!titleSettled) {
+      const x = progress(t, 35, 305);
+      band.style.opacity = String(x);
+      band.style.scale = String(1 + 0.25 * (1 - x) ** 3);
+      award.style.setProperty(
+        "--entry-brightness",
+        String(1 + 0.43 * Math.sin(Math.PI * progress(t, 0, 280))),
+      );
+      award.style.setProperty(
+        "--entry-shade",
+        String(handoff ? 1 : progress(t, 0, 180)),
+      );
+      titleSettled = x === 1;
+    }
     for (const [i, dot] of particles.entries()) {
       const start = 90 + 23 * i;
       const u = progress(t, start, 1000 - start);
+      const phase = Math.max(0, t - start) / (900 + 120 * (i % 4));
       dot.style.opacity = String(
-        progress(t, start, 240) * (0.68 + 0.25 * Math.sin(4 * u + 2 * i)),
+        progress(t, start, 240) * (0.68 + 0.25 * Math.sin(2 * phase + 2 * i)),
       );
-      dot.style.translate =
-        1.5 * Math.sin(2 * i) * u + "cqw " + (1 - u) * (3 + (i % 4)) + "cqw";
+      const dx = 1.5 * Math.sin(0.8 * phase + 2 * i);
+      const dy = (1 - u) ** 2 * (3 + (i % 4)) + 1.5 * Math.sin(phase + i);
+      dot.style.translate = dx + "cqw " + dy + "cqw";
     }
   };
   let frame = 0;
   const main = award.closest("main")!;
-  const onset = performance.now();
+  let previous = performance.now();
+  let elapsed = fresh && !main.hasAttribute("data-calm") ? 0 : 1000;
   const tick = (now: number) => {
     if (!current()) return;
     const t = main.hasAttribute("data-calm")
-      ? 1000
-      : Math.min(1000, Math.max(0, now - onset));
-    paint(t);
-    if (t < 1000) frame = requestAnimationFrame(tick);
-  };
-  if (fresh && !main.hasAttribute("data-calm")) {
-    paint(0);
+      ? Math.max(1000, elapsed)
+      : elapsed + Math.max(0, now - previous);
+    if (t !== elapsed) paint(t);
+    elapsed = t;
+    previous = now;
     frame = requestAnimationFrame(tick);
-  } else paint(1000);
+  };
+  paint(elapsed);
+  frame = requestAnimationFrame(tick);
 
   return () => {
     cancelAnimationFrame(frame);

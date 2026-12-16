@@ -225,8 +225,7 @@ for (const [kind, label, image] of [
   ["high", "超セッション", /encore[.]jpg$/],
 ] as const) {
   test(
-    label +
-      "の楽曲成功は文字と13粒を1秒で固定し、停止・BET・再読込でも保持する",
+    label + "の楽曲成功は文字を固定し、停止・BET・再読込でも13粒が漂い続ける",
     async ({ page }) => {
       await pauseAwardClock(page);
       await page.addInitScript(observeAwardVideo);
@@ -313,16 +312,37 @@ for (const [kind, label, image] of [
       expect(landed.opacity).toBe(1);
       expect(landed.scale).toBe(1);
       expect(landed.dust[12].opacity).toBe(0);
-      await page.clock.runFor(660);
-      const final = await frame();
-      for (const [i, dot] of final.dust.entries()) {
-        expect(dot.opacity).toBeCloseTo(0.68 + 0.25 * Math.sin(4 + 2 * i), 5);
+      await page.clock.runFor(630);
+      const visible = await frame();
+      const expectDrifting = (next: typeof visible, before: typeof visible) => {
+        expect(next.opacity).toBe(1);
+        expect(next.scale).toBe(1);
+        expect(next.dust).toHaveLength(13);
+        expect(next.dust.map((dot) => dot.opacity)).not.toEqual(
+          before.dust.map((dot) => dot.opacity),
+        );
+        for (const [i, dot] of next.dust.entries()) {
+          expect(dot.opacity).toBeGreaterThanOrEqual(0.43);
+          expect(dot.opacity).toBeLessThanOrEqual(0.93);
+          const [x, y] = dot.translate.split(" ").map(parseFloat);
+          expect(Math.abs(x)).toBeLessThanOrEqual(1.5);
+          expect(Math.abs(y || 0)).toBeLessThanOrEqual(1.5);
+          expect(dot.translate).not.toBe(before.dust[i].translate);
+        }
+      };
+      await page.clock.runFor(48);
+      const nextFrame = await frame();
+      expectDrifting(nextFrame, visible);
+      for (const [i, dot] of nextFrame.dust.entries()) {
         const [x, y] = dot.translate.split(" ").map(parseFloat);
-        expect(x).toBeCloseTo(1.5 * Math.sin(2 * i), 4);
-        expect(y || 0).toBe(0);
+        const [prevX, prevY] = visible.dust[i].translate
+          .split(" ")
+          .map(parseFloat);
+        expect(Math.abs(x - prevX)).toBeLessThan(0.1);
+        expect(Math.abs((y || 0) - (prevY || 0))).toBeLessThan(0.1);
       }
       await page.clock.runFor(1700);
-      expect(await frame()).toEqual(final);
+      expectDrifting(await frame(), nextFrame);
       await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
       const read = () =>
         page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
@@ -330,7 +350,9 @@ for (const [kind, label, image] of [
       await page.reload();
       await expect(card).toBeVisible();
       await expect(card).toHaveAttribute("data-restored", "");
-      expect(await frame()).toEqual(final);
+      const restored = await frame();
+      await page.clock.runFor(100);
+      expectDrifting(await frame(), restored);
       await expect(
         page.locator("#awardArt video,.light-guide,.frame[data-reveal]"),
       ).toHaveCount(0);
@@ -346,10 +368,14 @@ for (const [kind, label, image] of [
       await page.keyboard.press("b");
       await page.click("#menu");
       await page.click("#ok");
-      expect(await frame()).toEqual(final);
+      const stopped = await frame();
+      await page.clock.runFor(100);
+      expectDrifting(await frame(), stopped);
       await page.reload();
       await expect(card).toBeVisible();
-      expect(await frame()).toEqual(final);
+      const reloaded = await frame();
+      await page.clock.runFor(100);
+      expectDrifting(await frame(), reloaded);
       await forceNext(page, "cz");
       await page.click("#lowerPanel");
       await expect(page.locator("#awardArt")).toBeHidden();
