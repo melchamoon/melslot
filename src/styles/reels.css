@@ -11,8 +11,7 @@
   overflow: hidden;
   position: relative;
 }
-.cell img,
-.cell canvas {
+.cell img {
   display: block;
   position: absolute;
   width: 100%;

@@ -1,7 +1,7 @@
-/* Only modulate the backlight. The ink under it keeps the stops readable. */
+/* Dim the original symbol and BAR lettering together. Full light is the unmodified artwork. */
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm]) .strip[data-flashing] {
-    & .cell:nth-child(-n + 3) :is(canvas, .bar-label) {
+    & .cell:nth-child(-n + 3) {
       animation: var(--payline-signal);
       animation-timing-function: linear;
       animation-fill-mode: both, forwards;
@@ -9,11 +9,11 @@
 
     &[data-payline="bell"] {
       --payline-signal: bellInvert 240ms;
-      --first: 0.12;
+      --first: 0.28;
       --second: 1;
       & .hit-lit {
         --first: 1;
-        --second: 0.12;
+        --second: 0.28;
       }
     }
 
@@ -85,45 +85,45 @@
 @keyframes bellInvert {
   0%,
   100% {
-    opacity: 1;
+    filter: brightness(1);
   }
   18%,
   42% {
-    opacity: var(--first);
+    filter: brightness(var(--first));
   }
   54%,
   76% {
-    opacity: var(--second);
+    filter: brightness(var(--second));
   }
 }
 @keyframes replayDip {
   0%,
   100% {
-    opacity: 1;
+    filter: brightness(1);
   }
   30%,
   47% {
-    opacity: 0.12;
+    filter: brightness(0.28);
   }
 }
 @keyframes driveDip {
   0%,
   100% {
-    opacity: 1;
+    filter: brightness(1);
   }
   30%,
   55% {
-    opacity: 0.06;
+    filter: brightness(0.22);
   }
 }
 @keyframes melonSpot {
   0%,
   100% {
-    opacity: 0.06;
+    filter: brightness(0.22);
   }
   14%,
   86% {
-    opacity: 1;
+    filter: brightness(1);
   }
 }
 @keyframes paylinePulse {
@@ -131,18 +131,18 @@
   30%,
   64%,
   84% {
-    opacity: 1;
+    filter: brightness(1);
   }
   46%,
   100% {
-    opacity: 0.06;
+    filter: brightness(0.22);
   }
 }
 @keyframes paylineReturn {
   from {
-    opacity: 0.06;
+    filter: brightness(0.22);
   }
   to {
-    opacity: 1;
+    filter: brightness(1);
   }
 }

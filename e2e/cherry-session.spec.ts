@@ -49,9 +49,8 @@ function brake(page: Page, reel: number, elapsed: number) {
       motion.pause();
       motion.currentTime = at;
       node.click();
-      return Array.from(
-        document.querySelectorAll("[data-flashing] .hit-lit canvas"),
-      ).length;
+      return Array.from(document.querySelectorAll("[data-flashing] .hit-lit"))
+        .length;
     }, elapsed);
 }
 
@@ -177,9 +176,7 @@ for (const [role, title, grid, lights, pay, sound] of [
           await page.reload();
           await readyTakes(page);
           expect(await page.evaluate(windows)).toEqual(read);
-          await expect(
-            page.locator("[data-flashing] .hit-lit canvas"),
-          ).toHaveCount(0);
+          await expect(page.locator("[data-flashing] .hit-lit")).toHaveCount(0);
           expect(await sounds(page)).toEqual([]);
           expect(await saved(page)).toMatchObject({
             games: 1,

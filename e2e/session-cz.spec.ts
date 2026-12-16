@@ -214,16 +214,16 @@ for (const [kind, color] of [
       expect((await read(page)).spin?.stopped).toEqual([]);
       await page.clock.runFor(200);
       expect(await moved(page)).toEqual(centre);
-      const prints = wheels.locator(".cell:nth-child(-n+3) .lit-print");
+      const prints = wheels.locator(".cell:nth-child(-n+3)");
       await expect(prints).toHaveCount(9);
       expect(
         await prints.evaluateAll((nodes) =>
           nodes.map((node) => [
-            getComputedStyle(node).opacity,
+            getComputedStyle(node).filter,
             node.getAnimations().length,
           ]),
         ),
-      ).toEqual(Array(9).fill(["1", 0]));
+      ).toEqual(Array(9).fill(["none", 0]));
       // They wait 2.5 s in the freeze color.
       await page.clock.runFor(2499);
       await expect(frame).toHaveAttribute("data-reveal", "freeze");
@@ -298,9 +298,7 @@ for (const [kind, game, line] of [
         await expect(page.locator("#lever")).not.toHaveClass(/\bstrike\b/);
         await expect(page.locator(".stops .stop-hit")).toHaveCount(0);
         await expect(
-          page.locator(
-            '[data-flashing][data-payline="bell"] .hit-lit canvas.lit-print',
-          ),
+          page.locator('[data-flashing][data-payline="bell"] .hit-lit'),
         ).toHaveCount(3);
         prints.push(await screenPrint(page));
         await pullLever(page);

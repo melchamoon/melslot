@@ -283,7 +283,7 @@ for (const [role, roll, gain, color, finish] of [
     if (role === "replay") {
       expect(
         await page
-          .locator("[data-flashing] .hit-lit canvas")
+          .locator("[data-flashing] .hit-lit")
           .evaluateAll((nodes) =>
             nodes.map((node) => [
               getComputedStyle(node).animationName,

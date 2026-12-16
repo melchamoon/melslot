@@ -1,26 +1,5 @@
-/* The ink beneath each lit print remains visible at minimum output. */
-.frame:is(
-    [data-reveal="freeze"],
-    [data-reveal="session"],
-    [data-seven],
-    :has([data-payline])
-  )
-  #reels {
-  & .cell:has(.lit-print) img {
-    filter: brightness(0.163) contrast(0.937);
-  }
-  & .cell canvas {
-    display: block;
-  }
-}
-#reels .cell canvas {
-  display: none;
-}
-
-.frame:is([data-reveal="session"], [data-seven])
-  .cell:not(.hit-lit)
-  :is(canvas, .bar-label) {
-  opacity: 0.025;
+.frame:is([data-reveal="session"], [data-seven]) .cell:not(.hit-lit) {
+  filter: brightness(0.18);
 }
 
 /* 30 pulses in the 2.5 s landing. Negative delays start all three
@@ -34,10 +13,10 @@ main:not([data-calm])
   & .reel:nth-child(3) {
     --offset: calc(-1 * var(--cycle) / 3);
   }
-  & .hit-lit canvas {
+  & .hit-lit {
     animation: reelPulse var(--cycle) linear var(--offset, 0s) infinite;
   }
-  &[data-reveal-paused] .hit-lit canvas {
+  &[data-reveal-paused] .hit-lit {
     animation-play-state: paused;
   }
 }
@@ -46,11 +25,11 @@ main:not([data-calm])
   18%,
   82%,
   100% {
-    opacity: 1;
+    filter: brightness(1);
   }
   32%,
   68% {
-    opacity: 0.1;
+    filter: brightness(0.25);
   }
 }
 

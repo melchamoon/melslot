@@ -1,4 +1,3 @@
-import { lightStrip } from "./reel-light.ts";
 import { playSample, playSevenLanding, stopSample } from "./audio.ts";
 import { sevenApproach } from "./sample-bank.ts";
 import { $, element } from "./dom.ts";
@@ -123,7 +122,6 @@ export function reelReveal(
     reels.forEach((reel, i) => {
       const strip = makeStrip(i, to[i], 0);
       strip.children[1].classList.add("hit-lit");
-      lightStrip(strip);
       reel.classList.add("paid");
       reel.replaceChildren(strip);
     });
@@ -236,7 +234,6 @@ export function reelReveal(
     // The ordinary spin replaces these strips when the reels are drawn again.
     reels.forEach((reel, i) => {
       const strip = makeStrip(i, to[i], 0);
-      lightStrip(strip);
       reel.replaceChildren(strip);
     });
   }
@@ -249,7 +246,6 @@ export function reelReveal(
     reels.forEach((reel, i) => {
       const { cells, frames, duration } = plan[i];
       const strip = makeStrip(i, from[i], cells);
-      if (kind === "freeze") lightStrip(strip);
       reel.dataset.id = kind;
       reel.classList.remove("spinning", "paid");
       reel.replaceChildren(strip);
@@ -274,7 +270,6 @@ export function reelReveal(
       for (const row of winningRows(kind, false, i))
         strip.children[row + 1].classList.add("hit-lit");
       reel.dataset.id = String(to[i]);
-      lightStrip(strip);
       reel.classList.add("paid");
       reel.replaceChildren(strip);
     });

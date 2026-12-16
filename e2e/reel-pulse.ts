@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 export function display() {
   const reels = document.querySelector("#reels")!;
   const bloom = getComputedStyle(reels, "::after");
-  const lamps = Array.from(reels.querySelectorAll(".cell canvas"))
+  const lamps = Array.from(reels.querySelectorAll(".cell"))
     .map((cell) => getComputedStyle(cell))
     .filter((style) => style.animationName === "reelPulse");
   return {
@@ -20,17 +20,16 @@ function samples() {
   const reels = document.querySelector("#reels")!;
   const cells = Array.from(reels.querySelectorAll<HTMLElement>(".cell"));
   return cells.flatMap((cell, index) => {
-    const lamp = cell.querySelector("canvas");
-    const pulse = lamp
-      ?.getAnimations()
+    const pulse = cell
+      .getAnimations()
       .find(
         (a) => a instanceof CSSAnimation && a.animationName === "reelPulse",
       );
-    if (!pulse || !lamp) return [];
+    if (!pulse) return [];
     pulse.pause();
     const levels = [0, 1, 2, 3, 4, 5, 87, 88, 89].map((step) => {
       pulse.currentTime = (step * 1000) / 36;
-      return Number(getComputedStyle(lamp).opacity);
+      return getComputedStyle(cell).filter;
     });
     return [
       {
@@ -56,7 +55,9 @@ export async function checkPulse(
     expect(cell.background).toBe("none");
     expect(cell.levels).toEqual(
       Array.from({ length: 9 }, (_, i) =>
-        i % 3 === Math.floor(cell.index / 4) ? 1 : 0.1,
+        i % 3 === Math.floor(cell.index / 4)
+          ? "brightness(1)"
+          : "brightness(0.25)",
       ),
     );
   }

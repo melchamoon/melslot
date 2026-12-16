@@ -358,9 +358,7 @@ async function exposedLeft(page: Page) {
     )
     .toBe(true);
   await expect(lower).not.toHaveClass(/hit-lit/);
-  const lamp = lower.locator("canvas");
-  if (await lamp.count())
-    await expect(lamp).not.toHaveCSS("animation-name", /paylinePulse/);
+  await expect(lower).not.toHaveCSS("animation-name", /paylinePulse/);
 }
 
 async function middleCherryResult(page: Page) {
@@ -436,7 +434,7 @@ test("中段チェリーの第1停止から左下スイカを表示。2枚の入
   });
   await page.reload();
   await middleCherryResult(page);
-  await expect(page.locator("[data-flashing] .hit-lit canvas")).toHaveCount(0);
+  await expect(page.locator("[data-flashing] .hit-lit")).toHaveCount(0);
   expect(await read(page)).toEqual(settled);
   // Even a mismatched settled record with three bottom melons cannot
   // reintroduce the false line. Remove the good fallback to test recovery.
@@ -452,7 +450,7 @@ test("中段チェリーの第1停止から左下スイカを表示。2枚の入
   await expect(
     page.locator('#reels .cell:nth-child(3)[data-symbol="4"]'),
   ).toHaveCount(2);
-  await expect(page.locator("[data-flashing] .hit-lit canvas")).toHaveCount(0);
+  await expect(page.locator("[data-flashing] .hit-lit")).toHaveCount(0);
   await page.click("#sound");
   await middleCherryResult(page);
   expect(await read(page)).toMatchObject({

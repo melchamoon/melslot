@@ -1,4 +1,3 @@
-import { lightStrip } from "./reel-light.ts";
 import { $ } from "./dom.ts";
 import { period, stopCount, symbolAt, winningRows } from "./engine/reels.ts";
 import type { GameState, Spin } from "./engine/types.ts";
@@ -82,7 +81,6 @@ export function drawReel(s: GameState, el: Reel, i: number, running: boolean) {
     strip.children[row].classList.toggle("hit-lit", rows.includes(row - 1));
   if (award) strip.setAttribute("data-payline", award);
   else strip.removeAttribute("data-payline");
-  if (award || seven) lightStrip(strip);
 
   // The accepted last stop mutates the old spin before clearing s.spin.
   // A static result from storage can light the line, never retrigger it.
