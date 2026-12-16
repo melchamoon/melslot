@@ -12,6 +12,8 @@ export const strips = [
 export const stopCount = strips[0].length;
 export const period = 750;
 export const reelSteps = (elapsed: number) => (elapsed * stopCount) / period;
+// Only aligned positions at or ahead of the sampled phase can be reached.
+export const nextAlignedStep = (steps: number) => Math.ceil(steps);
 export const wrap = (n: number) => ((n % stopCount) + stopCount) % stopCount;
 export const position = (s: GameState, i: number) => s.positions[i];
 type Line = Role | JudgeKind | "";
@@ -134,7 +136,7 @@ function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
   const from =
     elapsed === undefined && role === "miss"
       ? strips[i].indexOf(spin.centers[i])
-      : s.positions[i] - Math.floor(reelSteps(elapsed ?? 0));
+      : s.positions[i] - nextAlignedStep(reelSteps(elapsed ?? 0));
   const first = preferredStop(role, i, from, elapsed === undefined);
   const candidate = stopped.length === 2 ? s.positions.slice() : null;
   let expected = wrongOrder(spin, i) ? "miss" : drawnLine(spin);

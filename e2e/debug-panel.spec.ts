@@ -140,7 +140,7 @@ test("小画面ではヘッダーから開き、Esc・画面の回転・予約�
       // Start the normal game at index 6, stop on BAR at index 16.
       const spin = reel.querySelector(".strip")!.getAnimations()[0];
       spin.pause();
-      spin.currentTime = 393.75;
+      spin.currentTime = 375;
     });
   for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
   await expect(page.locator("#pay")).toHaveText("2");

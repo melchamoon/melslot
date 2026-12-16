@@ -18,8 +18,8 @@ await test("配当表の小役8例は実際の第3停止後と全9マス・払�
     assert(start(s, entry.key, () => 0.98));
     const aims = entry.key === "melon" ? [14, 14, 2] : [16, 10, 5];
     for (const i of [2, 1, 0]) {
-      const passed = wrap(s.positions[i] - aims[i]);
-      assert(stop(s, i, ((passed + 0.5) * period) / stopCount));
+      const steps = wrap(s.positions[i] - aims[i]);
+      assert(stop(s, i, (steps * period) / stopCount));
     }
     assert.equal(s.lastRole, entry.role);
     assert.equal(s.common, entry.key === "common");

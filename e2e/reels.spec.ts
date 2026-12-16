@@ -14,7 +14,7 @@ import type { GameState } from "../src/engine/types.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
-test("第3停止まで回転中の図柄から着地へつなぎ、操作時点で精算する", async ({
+test("第3停止まで回転中の図柄を下に送りながら止め、操作時点で精算する", async ({
   page,
 }) => {
   await page.goto("/");
@@ -47,17 +47,23 @@ test("第3停止まで回転中の図柄から着地へつなぎ、操作時点�
         landing.pause();
         landing.currentTime = 0;
         const after = visible();
+        const top = () => strip.getBoundingClientRect().top;
+        const start = top();
+        landing.currentTime = Number(landing.effect!.getTiming().duration) / 2;
+        const middle = top();
         landing.finish();
         return {
           before,
           after,
+          travel: [middle - start, top() - middle],
           resting: strip.children[1].getAttribute("data-symbol"),
         };
       }),
     { cycle: period, slots: stopCount },
   );
-  for (const { before, after } of positions) {
+  for (const { before, after, travel } of positions) {
     expect(after.map(({ id }) => id)).toEqual(before.map(({ id }) => id));
+    for (const distance of travel) expect(distance).toBeGreaterThan(0);
     for (const [i, cell] of before.entries())
       // Cell heights can round to different subpixels across engines.
       expect(Math.abs(after[i].top - cell.top)).toBeLessThan(1);

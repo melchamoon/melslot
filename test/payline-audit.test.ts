@@ -192,7 +192,7 @@ await test("全役を6押し順×各20コマで精算し、停止図柄・配当
         for (let k = 0; k < 3; k++) {
           const i = order[k];
           const gap = (s.positions[i] - from[i] + size) % size;
-          stop(s, i, period * (k + (gap + 0.5) / size));
+          stop(s, i, ((k * size + gap) * period) / size);
         }
         const target = expected(flag, order, nav, from);
         const shown = visible[key(s.positions)];

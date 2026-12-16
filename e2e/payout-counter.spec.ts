@@ -251,7 +251,7 @@ test("実際の1・2・5・15枚に沿って右から点灯し、最後の目盛
             strip.currentTime = ms;
             if (reel instanceof HTMLElement) reel.click();
           },
-          (8.5 * period) / stopCount,
+          (8 * period) / stopCount,
         );
     } else await finish(page);
     expect((await saved(page)).pay).toBe(total);

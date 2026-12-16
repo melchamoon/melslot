@@ -39,7 +39,7 @@ function finish(page: Page, miss = false) {
         if (motion) {
           motion.pause();
           const steps = (s.positions[i] - targets[i] + slots) % slots;
-          motion.currentTime = ((steps + 0.5) * cycle) / slots;
+          motion.currentTime = (steps * cycle) / slots;
         }
         reels[i].click();
       }

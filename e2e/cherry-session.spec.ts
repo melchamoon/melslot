@@ -77,10 +77,6 @@ async function draw(page: Page, role: string) {
   });
 }
 
-// Starting at index 10 instead of 11, the right reel reaches each old
-// test position one cell earlier. Preserve the original aim for all roles.
-const right = (oldMs: number) => oldMs - 750 / 20;
-
 test("未遊技の出目と現行セーブからの復帰で右下がりにセッション目を作らない", async ({
   page,
 }) => {
@@ -112,9 +108,7 @@ for (const [role, title, grid, lights, pay, sound] of [
       async ({ page }) => {
         await draw(page, role);
         const order = resume ? [2, 1, 0] : [0, 1, 2];
-        const times = resume
-          ? [right(318.75), 356.25, 393.75]
-          : [393.75, 1106.25, right(1818.75)];
+        const times = resume ? [262.5, 337.5, 375] : [375, 1087.5, 1762.5];
         for (const i of [0, 1]) {
           expect(await brake(page, order[i], times[i])).toBe(0);
           await expect(page.locator(".hit-lit")).toHaveCount(0);

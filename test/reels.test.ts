@@ -173,15 +173,15 @@ await test("スイカとBARは止めた位置から4コマまで引き込む。�
         const s = structuredClone(a);
         start(s, flag, () => 0.13);
         const times = [
-          ((stopCount - gap) * period) / stopCount + 10,
-          period + 10,
-          period + 10,
+          ((stopCount - gap) * period) / stopCount - 10,
+          period - 10,
+          period - 10,
         ];
         // For watermelon, the next left target is only 5 stops away.
         // Offset the middle instead to place it in the 10-stop gap.
         if (flag === "melon") {
-          times[0] = period + 10;
-          times[1] = ((stopCount - gap) * period) / stopCount + 10;
+          times[0] = period - 10;
+          times[1] = ((stopCount - gap) * period) / stopCount - 10;
         }
         for (const i of [2, 0, 1]) stop(s, i, times[i]);
         return s;

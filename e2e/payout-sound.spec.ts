@@ -85,9 +85,9 @@ for (const role of ["cherry", "melon"]) {
     // Seek and tap synchronously so a delayed frame cannot move the aim.
     await page.locator(".reel").evaluateAll((reels, cellMs) => {
       for (const [index, cells] of [
-        [1, 6.5],
-        [2, 8.5],
-        [0, 15.5],
+        [1, 6],
+        [2, 8],
+        [0, 15],
       ]) {
         const reel = reels[index];
         if (!(reel instanceof HTMLElement)) throw Error("No reel");

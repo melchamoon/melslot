@@ -1,5 +1,6 @@
 import { $ } from "./dom.ts";
 import {
+  nextAlignedStep,
   period,
   reelSteps,
   rows,
@@ -79,15 +80,9 @@ function landingStrip(i: number, pos: number, { from, elapsed }: ReelStop) {
   // Match the visible strip at the sampled spin phase, then move the legal
   // landing window into view without delaying settlement or the next input.
   const steps = reelSteps(elapsed);
-  const passed = Math.floor(steps);
-  const distance = wrap(from - passed - pos);
-  const travel = distance - (steps - passed);
-  const strip = makeStrip(i, pos, distance, true);
-  if (travel < 0) {
-    const lead = makeCell(symbolAt(i, pos, rows[0] - 1));
-    lead.classList.add("reel-lead-in");
-    strip.append(lead);
-  }
+  const next = nextAlignedStep(steps);
+  const travel = wrap(from - next - pos) + (next - steps);
+  const strip = makeStrip(i, pos, Math.ceil(travel), true);
   if (travel) {
     const extra = [...strip.children].slice(rows.length + 1);
     const animation = strip.animate(
@@ -96,10 +91,7 @@ function landingStrip(i: number, pos: number, { from, elapsed }: ReelStop) {
         { transform: "translateY(0)" },
       ],
       {
-        duration: Math.min(
-          220,
-          Math.max(85, Math.abs(travel) * (period / stopCount)),
-        ),
+        duration: Math.min(220, Math.max(85, travel * (period / stopCount))),
         easing: "cubic-bezier(0.18, 0.48, 0.4, 1)",
       },
     );
