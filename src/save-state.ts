@@ -1,3 +1,5 @@
+import { giftLimit } from "./engine/live-points.ts";
+import { skillLevels, skillParts, validSkills } from "./engine/skills.ts";
 import { isSetting } from "./engine/settings.ts";
 import { graphLimit, medalDifference, wager } from "./engine/medals.ts";
 import { validAmount } from "./engine/bonus-amount.ts";
@@ -23,7 +25,7 @@ import {
 import { restoreScene } from "./scene-view.ts";
 import { keepReply } from "./play-lines.ts";
 import { isHoldStory, validStory } from "./engine/hold-story.ts";
-import { restoreStory } from "./engine/rush.ts";
+import { restoreStory, rushGames } from "./engine/rush.ts";
 import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
 import { validLegendRoll, validLegend } from "./engine/legend.ts";
@@ -80,8 +82,8 @@ function validSkill(skill: Skill) {
     record(skill) &&
     (skill.kind === "double" ||
       (skill.kind === "lamp" &&
-        small(skill.part, 4) &&
-        [1, 2].includes(skill.level)))
+        small(skill.part, skillParts.length) &&
+        skillLevels.some((level) => level > 0 && level === skill.level)))
   );
 }
 function validGift(gift: Gift) {
@@ -206,7 +208,7 @@ function restoreProgress(s: GameState, saved: GameState) {
     s.mode === "finale" &&
     (typeof s.finaleDrive !== "boolean" ||
       ![0, 1].includes(s.left) ||
-      !small(s.resume, 51) ||
+      !small(s.resume, rushGames.main + 1) ||
       !s.resume ||
       s.judge ||
       s.amount ||
@@ -226,19 +228,14 @@ function restoreProgress(s: GameState, saved: GameState) {
   if (!validCue(s.cue) || !validStamp(s.stamps) || !validHold(s.hold))
     throw Error("invalid phase data");
   if (!validRematch(s)) throw Error("invalid story rematch");
-  if (
-    !Array.isArray(s.skills) ||
-    s.skills.length !== 4 ||
-    !s.skills.every((n) => small(n, 3))
-  )
-    throw Error("invalid lamps");
+  if (!validSkills(s.skills)) throw Error("invalid lamps");
   if (!phases.includes(s.phase) || !bonusTypes.includes(s.bonusType))
     throw Error("invalid bonus");
   if (
     !small(s.accel, 3) ||
     !small(s.accelLeft, 6) ||
     !Array.isArray(s.boxes) ||
-    s.boxes.length > 10 ||
+    s.boxes.length > giftLimit ||
     !s.boxes.every(validGift)
   )
     throw Error("invalid rewards");

@@ -1,3 +1,5 @@
+import { skillParts } from "./engine/skills.ts";
+import { livePointLimit } from "./engine/live-points.ts";
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { showTicket } from "./stamp-ticket.ts";
@@ -26,13 +28,13 @@ const screen = element(".lcd");
 const cabinet = element("main");
 const lamps = [...screen.querySelectorAll<HTMLElement>("[data-part]")];
 const meter = $("points");
-const limit = Number(meter.getAttribute("aria-valuemax"));
+meter.setAttribute("aria-valuemax", String(livePointLimit));
 const fill = element("i", meter);
 const valueLabel = element("b", meter);
-for (let i = 0; i < 4; i++) {
+for (let i = 0; i < skillParts.length; i++) {
   lamps[i].replaceChildren(lampImage(i));
 }
-lamps[4].replaceChildren(letterMark("W"));
+lamps[skillParts.length].replaceChildren(letterMark("W"));
 function showRush(s: GameState, settled: GameState, judge: boolean) {
   const active = !s.legend && ["rush", "bonus"].includes(s.mode);
   const collecting =
@@ -49,9 +51,9 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
   // The prologue awards no points, so it shows neither the meter nor gifts.
   const prologue = s.mode === "bonus" && s.bonusType === "opening";
   meter.hidden = !active || prologue || !!playingResult(settled);
-  const total = pointMeter(active ? s.points : 0, limit);
+  const total = pointMeter(active ? s.points : 0, livePointLimit);
   if (meter.getAttribute("aria-valuetext") !== total.spoken) {
-    fill.style.width = (total.value * 100) / limit + "%";
+    fill.style.width = (total.value * 100) / livePointLimit + "%";
     meter.classList.toggle("full", total.full);
     meter.setAttribute("aria-valuenow", String(total.value));
     meter.setAttribute("aria-valuetext", total.spoken);
@@ -59,12 +61,12 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
   }
   if (!active) return;
   for (let i = 0; i < lamps.length; i++) {
-    const value = i < 4 ? level(s, i) : s.doubleNext ? 2 : 0;
+    const value = i < skillParts.length ? level(s, i) : s.doubleNext ? 2 : 0;
     const el = lamps[i];
     if (el.dataset.level !== String(value)) {
       el.dataset.level = String(value);
       const label =
-        i < 4
+        i < skillParts.length
           ? parts[i] + " Lv." + value
           : s.doubleNext
             ? "次回ダブル以上"

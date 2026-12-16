@@ -1,3 +1,4 @@
+import { livePointLimit } from "./engine/live-points.ts";
 import type { SceneView } from "./scene-view.ts";
 import type { GameState, Role } from "./engine/types.ts";
 import { latest } from "./engine/results.ts";
@@ -113,7 +114,7 @@ export function storyBeat(s: GameState): keyof typeof scenes | undefined {
       if (s.bonusType === "opening" && special) return "opening";
       if (
         spin.points &&
-        s.points < 1000 &&
+        s.points < livePointLimit &&
         (special || (role === "replay" && s.accel))
       )
         return "bonus";

@@ -1,6 +1,12 @@
+import {
+  giftCount,
+  giftInterval,
+  giftLimit,
+  livePointLimit,
+} from "./engine/live-points.ts";
 import { $ } from "./dom.ts";
 import type { GameState, Gift, SceneHold, Spin } from "./engine/types.ts";
-import { parts } from "./engine/rush.ts";
+import { parts, skillParts } from "./engine/skills.ts";
 import { letterMark } from "./letter-marks.ts";
 import { rewardStep } from "./reward-steps.ts";
 import "./styles/point-gain.css";
@@ -8,20 +14,23 @@ import { symbolSource } from "./symbols.ts";
 
 export function lampImage(part: number) {
   const image = new Image();
-  image.src = symbolSource([6, 2, 4, 7][part]);
+  image.src = symbolSource(skillParts[part].symbol);
   image.alt = "";
   return image;
 }
 const ribbon = $("giftTrack");
 const presents = $("gifts");
 const meter = $("points");
-const marks = Array.from({ length: 10 }, (_, i) => {
+const marks = Array.from({ length: giftLimit }, (_, i) => {
   const mark = document.createElement("i");
   mark.style.setProperty("--slot", String(i + 1));
   const wrapped = document.createElement("span");
   wrapped.className = "gift-box gift-wrapped";
   wrapped.setAttribute("role", "img");
-  wrapped.setAttribute("aria-label", (i + 1) * 100 + "ポイントの未開封ギフト");
+  wrapped.setAttribute(
+    "aria-label",
+    (i + 1) * giftInterval + "ポイントの未開封ギフト",
+  );
   const opened = document.createElement("span");
   mark.append(wrapped, opened);
   presents.append(mark);
@@ -78,7 +87,7 @@ function showReward(opened: HTMLElement, reward: Gift["reward"], slot: number) {
   opened.setAttribute("role", "img");
   opened.setAttribute(
     "aria-label",
-    (slot + 1) * 100 + "ポイントのギフト " + label,
+    (slot + 1) * giftInterval + "ポイントのギフト " + label,
   );
 }
 
@@ -88,7 +97,7 @@ function displayTrack(s: GameState, closing?: FinalGifts) {
   speed.textContent = ["", "加速", "超加速"][s.accel];
   const boxes = closing?.gifts ?? s.boxes;
   const first =
-    closing?.first ?? Math.min(10, Math.floor(s.points / 100)) - boxes.length;
+    closing?.first ?? Math.min(giftLimit, giftCount(s.points)) - boxes.length;
   for (const [i, { mark, opened }] of marks.entries()) {
     const box = boxes[i - first];
     mark.hidden = !box;
@@ -129,9 +138,9 @@ export function showPointGain(
     const draw = spin.points;
     if (!draw?.gifts.length || !before.readout) return;
     const from = before.readout.points;
-    const first = Math.floor(from / 100);
-    const points = Math.min(1000, from + draw.gain);
-    const gifts = draw.gifts.slice(0, Math.floor(points / 100) - first);
+    const first = giftCount(from);
+    const points = Math.min(livePointLimit, from + draw.gain);
+    const gifts = draw.gifts.slice(0, giftCount(points) - first);
     if (!gifts.length) return;
     const previous = s.boxes.slice(0, -draw.gifts.length);
     const closing = {

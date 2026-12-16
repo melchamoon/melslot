@@ -1,3 +1,4 @@
+import { livePointLimit } from "./live-points.ts";
 import { medalDifference } from "./medals.ts";
 import { normalCeiling } from "./ceiling.ts";
 import { emptyMeter } from "./counters.ts";
@@ -125,9 +126,9 @@ function finishAT(s: GameState) {
   log(s, (s.chain ? s.chain + "連　" : "") + "払出 " + s.earned + "枚");
 }
 function advanceRush(s: GameState, drive?: boolean) {
-  if (s.points >= 1000 && (s.phase === "st" || !s.left)) {
+  if (s.points >= livePointLimit && (s.phase === "st" || !s.left)) {
     if (!s.upper) return beginCZ(s, "extra", drive);
-    s.points -= 1000;
+    s.points -= livePointLimit;
     s.phase = "main";
     s.left = rushGames.main;
     announce(s, "encore", "上位RUSH 復活！");
@@ -241,7 +242,7 @@ export function advanceGame(s: GameState, spin: Spin, nominal: number) {
     (s.mode === "rush" || s.mode === "bonus") &&
     !currentLegend(s)
   ) {
-    if (!blueAmount) s.points = Math.max(1000, s.points);
+    if (!blueAmount) s.points = Math.max(livePointLimit, s.points);
     s.upperTicket = !s.upper;
   }
   // A paid reveal and the one LIVE JUDGE game settle their real small

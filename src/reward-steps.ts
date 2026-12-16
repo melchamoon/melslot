@@ -1,3 +1,4 @@
+import { giftCount, livePointLimit } from "./engine/live-points.ts";
 import type { GameState, SceneHold, Spin } from "./engine/types.ts";
 import { pointGain } from "./point-gain.ts";
 
@@ -16,18 +17,18 @@ export function rewardStep(s: GameState, before: SceneHold, spin: Spin) {
   const value = pointGain(before, spin, s);
   if (value <= 0 || !before.readout) return undefined;
   const from = before.readout.points;
-  const total = Math.min(1000, from + value);
-  const earned = Math.floor(total / 100);
+  const total = Math.min(livePointLimit, from + value);
+  const earned = giftCount(total);
   // Only the unopened boxes delivered on this stop get a new lamp. A
   // middle cherry can fill the meter without awarding ten new boxes.
   const count = Math.min(
     s.boxes.length,
     spin.points?.gifts.length ?? 0,
-    earned - Math.floor(from / 100),
+    earned - giftCount(from),
   );
   const lamps = Array.from({ length: count }, (_, i) => earned - count + i);
   const pulse =
-    total === 1000
+    total === livePointLimit
       ? "full"
       : value >= 100
         ? "large"

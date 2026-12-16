@@ -1,9 +1,12 @@
+import { parts, skillLevels } from "../engine/skills.ts";
+import { livePointLimit } from "../engine/live-points.ts";
+import { driveGames } from "../engine/legend.ts";
 import { maxStageGames, stageLengths } from "../engine/boost.ts";
 import { parkGates } from "../engine/park.ts";
 import { judgeDetails } from "./judge.ts";
 import { holdDetails } from "./hold.ts";
 import { Form } from "./draw-fields.ts";
-import { parts, rushGames } from "../engine/rush.ts";
+import { rushGames } from "../engine/rush.ts";
 import type { Flag, Hint } from "../engine/types.ts";
 import { sessionGames, type CZPreset } from "../engine/session-cz.ts";
 import type { PracticeDetails } from "./practice.ts";
@@ -197,14 +200,14 @@ function instrument(f: Form) {
   return f.pick("track", "担当パート", [auto, ...partNames]);
 }
 function skillSet(f: Form) {
-  const points = f.number("points", "獲得ポイント", 0, 1000, 0);
+  const points = f.number("points", "獲得ポイント", 0, livePointLimit, 0);
   const doubleNext = f.pick("doubleNext", "次回ダブル", options) === "on";
   const skills = parts.map((name, i) =>
-    f.pick("skill" + i, name, [
-      [0, "Lv.0"],
-      [1, "Lv.1"],
-      [2, "Lv.2"],
-    ]),
+    f.pick(
+      "skill" + i,
+      name,
+      skillLevels.map((level) => [level, "Lv." + level] as const),
+    ),
   );
   return { points, doubleNext, skills };
 }
@@ -308,8 +311,8 @@ function build(flag: Flag, f: Form) {
         "left",
         "残りG",
         1,
-        flag === "legend" ? 7 : rushGames.main,
-        flag === "legend" ? 7 : rushGames.main,
+        flag === "legend" ? driveGames : rushGames.main,
+        flag === "legend" ? driveGames : rushGames.main,
       ),
     } as const;
   return undefined;

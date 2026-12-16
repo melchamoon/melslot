@@ -1,5 +1,7 @@
+import { baseSkills, skillParts } from "./skills.ts";
+import { giftCount, giftLimit, livePointLimit } from "./live-points.ts";
 import type { GameState, Gift, Points, Random, Role, Skill } from "./types.ts";
-import { baseSkills, level } from "./rush.ts";
+import { level } from "./rush.ts";
 
 export function resetGifts(s: GameState) {
   s.boxes = [];
@@ -27,14 +29,15 @@ const giftPartWeights = [1, 3, 3, 3] as const;
 function drawSkill(
   s: GameState,
   rng: Random,
-  weights: readonly number[] = [1, 1, 1, 1],
+  weights?: readonly number[],
 ): Skill {
   if (rng() < 0.1) return { kind: "double" };
-  const eligible = [0, 1, 2, 3].filter((part) => level(s, part) < 2);
+  const eligible = [...skillParts.keys()].filter((part) => level(s, part) < 2);
   if (!eligible.length) return { kind: "double" };
-  let roll = rng() * eligible.reduce((sum, part) => sum + weights[part], 0);
+  let roll =
+    rng() * eligible.reduce((sum, part) => sum + (weights?.[part] ?? 1), 0);
   const part =
-    eligible.find((p) => (roll -= weights[p]) < 0) ?? eligible.at(-1)!;
+    eligible.find((p) => (roll -= weights?.[p] ?? 1) < 0) ?? eligible.at(-1)!;
   return { kind: "lamp", part, level: rng() < 0.2 ? 2 : 1 };
 }
 export function prologueSkill(s: GameState, role: Role, rng: Random) {
@@ -148,11 +151,11 @@ function drawGift(s: GameState, n: number, rng: Random): Gift {
   };
 }
 export function pointDraw(s: GameState, role: Role, rng: Random): Points {
-  if (s.points >= 1000 || role === "middleCherry")
+  if (s.points >= livePointLimit || role === "middleCherry")
     return { gain: 0, gifts: [] };
   const gain = gainFor(role, s.accel, rng);
-  const from = Math.floor(s.points / 100);
-  const to = Math.min(10, Math.floor((s.points + gain) / 100));
+  const from = giftCount(s.points);
+  const to = Math.min(giftLimit, giftCount(s.points + gain));
   const gifts = [];
   for (let n = from + 1; n <= to; n++) gifts.push(drawGift(s, n, rng));
   const accelerate = role === "chance" && s.accel < 2 && rng() < 0.125;
@@ -164,8 +167,8 @@ export function awardPoints(s: GameState, points: Points) {
     s.accel = s.accel ? 2 : 1;
     s.accelLeft = Math.max(s.accelLeft, 3);
   }
-  if (s.points >= 1000) return;
-  s.points = Math.min(1000, s.points + points.gain);
+  if (s.points >= livePointLimit) return;
+  s.points = Math.min(livePointLimit, s.points + points.gain);
   s.boxes.push(...points.gifts);
 }
 // Apply the settled gifts to the upcoming ST after the last payout.
@@ -173,7 +176,7 @@ export function openGifts(s: GameState) {
   s.accel = 0;
   s.accelLeft = 0;
   for (const box of s.boxes) {
-    if (box.reward === "max") s.points = 1000;
+    if (box.reward === "max") s.points = livePointLimit;
     else if (box.reward) box.reward = applySkill(s, box.reward);
   }
 }

@@ -17,10 +17,7 @@ import type {
 } from "./types.ts";
 
 export const rushGames = { intro: 20, main: 50, st: 10 } as const;
-export const parts = ["リプレイ", "チェリー", "スイカ", "弱セッション目"];
-export function baseSkills() {
-  return [0, 0, 0, 0];
-}
+export { baseSkills, parts } from "./skills.ts";
 const previous = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5 } as const;
 
 function progress(hold: Hold, up: boolean): RushDraw {

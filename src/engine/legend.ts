@@ -2,6 +2,7 @@ import { roles } from "./rules.ts";
 import { baseSkills, rushGames } from "./rush.ts";
 import { resetGifts } from "./gifts.ts";
 import type { Role, Random, Spin, GameState } from "./types.ts";
+export const driveGames = 7;
 // Seven games with higher floors and caps for stronger roles.
 const floor: Partial<Record<Role, number>> = {
   replay: 100,
@@ -36,12 +37,24 @@ export function legendNote(role: Role, r: number) {
                 : 1000;
   return Math.min(ceiling[role] ?? 150, Math.max(floor[role] ?? 50, base));
 }
+type ExtraNotes = readonly (readonly [below: number, medals: number])[];
+const fruitNotes = [
+  [0.625, 30],
+  [0.875, 50],
+  [Infinity, 100],
+] as const;
+const extraNotes: Partial<Record<Role, ExtraNotes>> = {
+  cherry: fruitNotes,
+  melon: fruitNotes,
+  strong: [
+    [0.5, 100],
+    [Infinity, 300],
+  ],
+  middleCherry: [[Infinity, 500]],
+};
 export function extraNote(role: Role, r: number) {
-  if (role === "middleCherry") return 500;
-  if (role === "strong") return r < 0.5 ? 100 : 300;
-  if (role === "cherry" || role === "melon")
-    return r < 0.625 ? 30 : r < 0.875 ? 50 : 100;
-  return 0;
+  const notes = extraNotes[role];
+  return notes?.find(([below]) => r < below)?.[1] ?? notes?.at(-1)?.[1] ?? 0;
 }
 export function currentLegend(s: GameState) {
   return (
@@ -60,7 +73,7 @@ export function startLegend(s: GameState) {
   s.doubleNext = false;
   s.upperTicket = false;
   s.hold = s.rematch = null;
-  s.left = 7;
+  s.left = driveGames;
   s.points = 0;
   s.chain++;
   s.hits++;
@@ -112,14 +125,10 @@ export function validLegendRoll(s: GameState) {
       [50, 100, 150, 200, 300, 500, 1000].includes(value) &&
       value >= (floor[role] ?? 50)
     );
-  const validValue =
-    role === "middleCherry"
-      ? value === 500
-      : role === "strong"
-        ? [100, 300].includes(value)
-        : role === "cherry" || role === "melon"
-          ? [30, 50, 100].includes(value)
-          : value === 0;
+  const notes = extraNotes[role];
+  const validValue = notes
+    ? notes.some(([, medals]) => medals === value)
+    : value === 0;
   return (
     validValue &&
     (s.left + value <= 15 ? typeof repeat === "boolean" : repeat == null)
@@ -137,6 +146,6 @@ export function validLegend(s: GameState) {
       (n) => Number.isSafeInteger(n) && n >= 0,
     ) &&
     l.total >= l.value &&
-    (s.mode === "legend" ? s.left <= 7 : s.left <= l.total)
+    (s.mode === "legend" ? s.left <= driveGames : s.left <= l.total)
   );
 }

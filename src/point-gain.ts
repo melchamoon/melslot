@@ -1,3 +1,4 @@
+import { livePointLimit } from "./engine/live-points.ts";
 import type { GameState, SceneHold, Spin } from "./engine/types.ts";
 
 // Use the meter's own limit, including when an older save is over it.
@@ -22,7 +23,7 @@ export function pointGain(before: SceneHold, spin: Spin, s: GameState) {
   if (!s.bonusResult || s.points > 0) return Math.max(0, s.points - previous);
 
   // The balance has already been consumed by the next stage or finale.
-  const room = Math.max(0, 1000 - previous);
+  const room = Math.max(0, livePointLimit - previous);
   if (
     spin.role === "middleCherry" ||
     s.boxes.some((box) => box.reward === "max")

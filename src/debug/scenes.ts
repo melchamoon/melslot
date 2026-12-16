@@ -1,3 +1,4 @@
+import { driveGames } from "../engine/legend.ts";
 import { activeCeiling } from "../engine/ceiling.ts";
 import { initial } from "../engine/game.ts";
 import { challenges } from "../engine/practice.ts";
@@ -175,7 +176,7 @@ export function highlights(): Group[] {
           label: "DUAL DRIVE・開幕",
           image: "posters/stage-duo",
           flag: "legend",
-          details: { track: "guitar", left: "7" },
+          details: { track: "guitar", left: String(driveGames) },
           guide:
             "1G遊び、確定画とLIVE JUDGEを各1G。次のレバーで暗転し、その次のゲームから上乗せ。",
         },

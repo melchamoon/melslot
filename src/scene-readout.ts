@@ -1,3 +1,4 @@
+import { validSkills } from "./engine/skills.ts";
 import { isSetting } from "./engine/settings.ts";
 import type { GameState, Meter, Setting } from "./engine/types.ts";
 import { validLive } from "./engine/results.ts";
@@ -74,9 +75,7 @@ export function validReadout(
       (!Number.isInteger(r.stamps) ||
         r.stamps < 0 ||
         r.stamps > stampCapacity)) ||
-    !Array.isArray(r.skills) ||
-    r.skills.length !== 4 ||
-    !r.skills.every((level) => [0, 1, 2].includes(level)) ||
+    !validSkills(r.skills) ||
     typeof r.doubleNext !== "boolean" ||
     !isSetting(r.setting)
   )

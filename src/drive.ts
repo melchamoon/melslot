@@ -1,3 +1,4 @@
+import { driveGames } from "./engine/legend.ts";
 import { awardGames } from "./award-games.ts";
 import { $, element } from "./dom.ts";
 import { blueCounter, skyIntroMs, travelMs } from "./blue-collect.ts";
@@ -121,7 +122,7 @@ export function showDrive(s: GameState, cut?: DriveCut) {
     spin ? stops : 3,
     cutColor,
     moving,
-    gains === 7,
+    gains === driveGames,
   );
   const lever = samePlay && !previous?.spin && !!spin;
   const stopped = samePlay && !!previous?.spin && !spin;
