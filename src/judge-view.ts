@@ -194,8 +194,7 @@ panel.addEventListener("toggle", () => {
   if (panel.open) settleBlue();
 });
 
-export function showJudge(s: GameState, turning: boolean) {
-  const landed = !!document.querySelector('.frame[data-reveal="seven"]');
+export function showJudge(s: GameState, turning: boolean, landed: boolean) {
   const frame = judgeFrame(s, turning, landed);
   const key = frame ? JSON.stringify(frame) : "";
   const local = game === s;

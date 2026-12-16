@@ -30,6 +30,8 @@ import {
 } from "./guide-timing.ts";
 
 type StripMove = { cells: number; frames: Keyframe[]; duration: number };
+type RevealPhase =
+  "align" | "session" | "release" | "freeze" | "seven" | "drive";
 
 // The wager is already saved. Only the last beat unlocks the physical
 // reels. A replacement save cancels the old sequence without resuming it.
@@ -41,6 +43,7 @@ export function reelReveal(
 ) {
   const frame = element(".frame");
   const wheel = $("reels");
+  let phase: RevealPhase | undefined;
   let clock: ReturnType<typeof guideClock> | undefined;
   let montage: ReturnType<typeof playMontage> | undefined;
   function clearMontage() {
@@ -53,6 +56,11 @@ export function reelReveal(
   function clearMoves() {
     while (moves.length) moves.pop()?.cancel();
   }
+  function setPhase(next?: RevealPhase) {
+    phase = next;
+    if (next) frame.dataset.reveal = next;
+    else delete frame.dataset.reveal;
+  }
   function reset() {
     clock?.cancel();
     clock = undefined;
@@ -62,7 +70,7 @@ export function reelReveal(
     darkening = false;
     clearMontage();
     clearMoves();
-    delete frame.dataset.reveal;
+    setPhase();
     delete frame.dataset.glow;
     delete frame.dataset.chance;
     delete frame.dataset.jackpot;
@@ -100,7 +108,7 @@ export function reelReveal(
     }
   }
   function release() {
-    frame.dataset.reveal = "release";
+    setPhase("release");
     frame.classList.remove("flash");
     for (const reel of reels) {
       reel.classList.remove("paid");
@@ -109,7 +117,7 @@ export function reelReveal(
   }
   function lockFlowers(to: number[], cue: Reveal) {
     clearMoves();
-    frame.dataset.reveal = "session";
+    setPhase("session");
     frame.dataset.glow = guideTone[cue];
     frame.classList.add("flash");
     reels.forEach((reel, i) => {
@@ -126,7 +134,7 @@ export function reelReveal(
     darkening = !frame.closest("[data-calm]");
     entry = driveEntry();
     wheel.setAttribute("aria-busy", "true");
-    frame.dataset.reveal = "drive";
+    setPhase("drive");
     const onset = performance.now();
     clock = reelClock(onset, [
       // The screen is black from 400 ms. Allow a few frames before
@@ -158,7 +166,7 @@ export function reelReveal(
   function start(from: number[], cue: Reveal, onset = performance.now()) {
     if (clock) return;
     wheel.setAttribute("aria-busy", "true");
-    frame.dataset.reveal = "align";
+    setPhase("align");
     frame.toggleAttribute("data-chance", cue === "chance");
     frame.toggleAttribute("data-jackpot", cue === "bonus");
     if (cue !== "bonus") playSample("reveal");
@@ -194,7 +202,7 @@ export function reelReveal(
   ) {
     if (clock) return;
     wheel.setAttribute("aria-busy", "true");
-    frame.dataset.reveal = "freeze";
+    setPhase("freeze");
     frame.dataset.glow = color;
     frame.classList.add("flash");
     // The outer reels drop one cell and the middle one rises one cell.
@@ -257,7 +265,7 @@ export function reelReveal(
     clearMontage();
     stopSample(sevenApproach[kind]);
     delete frame.dataset.blueRun;
-    frame.dataset.reveal = "seven";
+    setPhase("seven");
     frame.dataset.seven = kind;
     playSevenLanding();
     if (frame.hasAttribute("data-judging")) frame.classList.add("flash");
@@ -278,7 +286,7 @@ export function reelReveal(
     const onset = performance.now();
     const plan = sevenMoves(from, kind);
     wheel.setAttribute("aria-busy", "true");
-    frame.dataset.reveal = "align";
+    setPhase("align");
     frame.toggleAttribute("data-judging", true);
     frame.toggleAttribute("data-blue-run", kind === "blue");
     playSample(sevenApproach[kind]);
@@ -313,7 +321,7 @@ export function reelReveal(
   }
   // Only a landing or a restored result may light the static payline.
   function showSeven(kind?: JudgeKind) {
-    if (kind && frame.dataset.reveal !== "align") frame.dataset.seven = kind;
+    if (kind && phase !== "align") frame.dataset.seven = kind;
     else delete frame.dataset.seven;
   }
   return {
@@ -321,16 +329,19 @@ export function reelReveal(
       return darkening;
     },
     get turning() {
-      return frame.dataset.reveal === "align";
+      return phase === "align";
     },
     get freezing() {
-      return frame.dataset.reveal === "freeze";
+      return phase === "freeze";
     },
     get active() {
       return !!clock;
     },
     get enteringDrive() {
-      return frame.dataset.reveal === "drive";
+      return phase === "drive";
+    },
+    get sevenLanded() {
+      return phase === "seven";
     },
     start,
     drive,

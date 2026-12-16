@@ -119,13 +119,13 @@ function showExchange(
 }
 export function setScene(
   s: GameState,
-  aligning: boolean,
+  { active: aligning, sevenLanded }: { active: boolean; sevenLanded: boolean },
   settled: GameState,
   auto: boolean,
   suspense: boolean,
 ) {
   cabinet.toggleAttribute("data-calm", auto);
-  const judge = showJudge(settled, aligning);
+  const judge = showJudge(settled, aligning, sevenLanded);
   showDrive(s);
   const recap = showRecap(settled);
   const zone = gameZone(s);

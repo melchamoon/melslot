@@ -22,7 +22,12 @@ export function renderPlayScreen(
     liveVerdict,
   }: {
     auto: boolean;
-    reveal: { active: boolean; turning: boolean; freezing: boolean };
+    reveal: {
+      active: boolean;
+      turning: boolean;
+      freezing: boolean;
+      sevenLanded: boolean;
+    };
     speed: number;
     panelOpen: boolean;
     liveVerdict?: Verdict;
@@ -40,7 +45,7 @@ export function renderPlayScreen(
   showFinaleStill(view.mode === "finale" && (!!s.spin || !s.left));
 
   const suspense = showSuspense(s, reveal.active, auto, reveal.freezing);
-  const recap = setScene(view, reveal.active, s, auto, suspense.visible);
+  const recap = setScene(view, reveal, s, auto, suspense.visible);
   const movie = showing();
   const active = !reveal.active && !movie && !s.bonusResult && !recap;
   const fresh = active && !!liveVerdict && liveVerdict === s.spin?.verdict;
