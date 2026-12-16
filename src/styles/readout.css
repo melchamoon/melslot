@@ -46,9 +46,6 @@ main[data-drive="drive"] #stage,
   -webkit-text-stroke: 0.24cqw #f4ad53;
   paint-order: stroke fill;
 }
-#driveTotal > [data-digit] {
-  font-size: min(5.2cqw, calc(45cqw / var(--readout-digits)));
-}
 #stage.session-high {
   background: linear-gradient(100deg, #ab0556, #741610d4);
   border-color: #ffe470;

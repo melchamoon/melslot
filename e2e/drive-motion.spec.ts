@@ -233,6 +233,10 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(total.locator("img")).toHaveCount(0);
   const digits = total.locator("[data-digit]");
   await expect(digits).toHaveText("1050");
+  await expect(digits).toHaveCSS(
+    "font-size",
+    await total.evaluate((el) => getComputedStyle(el).fontSize),
+  );
   expect(
     await digits.evaluate(
       (el) => getComputedStyle(el, "::after").backgroundClip,
