@@ -171,7 +171,6 @@ export interface Spin {
   park?: Park;
   boost?: number;
   boostView?: BoostPhase;
-  secret?: boolean;
   stamps?: number | null;
 }
 
@@ -225,7 +224,6 @@ export interface GameState {
   park: Park | null;
   boost: number;
   boostView: BoostPhase;
-  secret: boolean;
   common: boolean;
   mode: Mode;
   left: number;
@@ -265,8 +263,6 @@ export interface GameState {
   chain: number;
   upper: boolean;
   high: boolean;
-  passed: boolean;
-  czAnnounced: boolean;
   czFreeze: FreezeColor | "";
   czHotQuestion?: boolean;
   upperTicket: boolean;

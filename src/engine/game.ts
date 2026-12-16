@@ -53,7 +53,6 @@ export function initial(): GameState {
     park: null,
     boost: 0,
     boostView: "",
-    secret: false,
     common: false,
     mode: "normal",
     left: 0,
@@ -86,8 +85,6 @@ export function initial(): GameState {
     chain: 0,
     upper: false,
     high: false,
-    passed: false,
-    czAnnounced: false,
     czFreeze: "",
     upperTicket: false,
     track: "drum",
@@ -310,7 +307,6 @@ export function start(
   }
   if (event === "boost") {
     s.spin.boost = 32;
-    s.spin.secret = false;
     s.spin.boostView = "first";
   }
   if (czPreset) s.spin.sessionOrigin = czPreset.origin;

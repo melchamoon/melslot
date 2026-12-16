@@ -7,12 +7,11 @@ export function clearZone(s: GameState) {
   delete s.czHotQuestion;
   s.park = s.cue = s.stamps = s.legend = s.hold = s.rematch = null;
   s.boost = s.points = s.accel = s.accelLeft = 0;
-  s.upper = s.high = s.passed = s.czAnnounced = s.upperTicket = false;
-  s.secret = false;
+  s.upper = s.high = s.upperTicket = false;
   s.boxes = [];
 }
 
-// Opening payouts belong to AT. A concealed boost must not change the scene.
+// Opening payouts belong to AT.
 export function gameZone(s: GameState) {
   switch (s.mode) {
     case "normal":

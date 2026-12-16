@@ -182,16 +182,12 @@ await test("デバッグの標準・指定・見送りを最初のレバーか�
   }
 });
 
-await test("旧データの残りGと秘匿を維持し、不正な表示段階を拒否", () => {
+await test("保存した高確の残りGを維持し、不正な表示段階を拒否", () => {
   const s = initial();
-  const old = { ...s, boost: 11 };
-  Reflect.deleteProperty(old, "boostView");
+  const old = { ...s, boost: 11, boostView: "stage" };
   const visible = readTransfer(malformed({ s: old })).s;
   assert.equal(boostPhase(visible), "stage");
   assert.equal(next(visible, "stage").boost, 10);
-  const secret = readTransfer(malformed({ s: { ...old, secret: true } })).s;
-  assert.equal(boostPhase(secret), "");
-  assert.equal(next(secret, "").boost, 10);
   assert.throws(() =>
     readTransfer(malformed({ s: { ...s, boostView: "unknown" } })),
   );

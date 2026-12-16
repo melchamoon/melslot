@@ -122,7 +122,7 @@ export function freezeDraw(
   preset?: CZPreset,
 ): { event: "pass" | ""; color?: FreezeColor; revive?: boolean } {
   const last = s.left === 1 || atCeiling(s);
-  if (s.passed || atCeiling(s)) return { event: "pass", color: "rainbow" };
+  if (atCeiling(s)) return { event: "pass", color: "rainbow" };
   const result = preset?.result;
   if (result === "revive")
     return { event: "pass", color: "rainbow", revive: true };

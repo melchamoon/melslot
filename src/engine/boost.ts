@@ -19,14 +19,13 @@ export function validBoostPhase(value: unknown): value is BoostPhase {
 export function boostPhase(s: GameState): BoostPhase {
   if (s.mode !== "normal" || s.cue || s.spin?.park) return "";
   if (s.spin?.boostView !== undefined) return s.spin.boostView;
-  if (s.secret) return "";
   return s.boostView || (s.boost ? "stage" : "");
 }
 
 // Called once per accepted normal lever. Keep the proposed view on the draw
 // so discarding an unfinished debug wager also discards its presentation.
 export function nextBoostPhase(s: GameState): BoostPhase {
-  if (s.cue || (s.boost && s.secret)) return "";
+  if (s.cue) return "";
   if (s.boostView === "first") return "second";
   if (s.boost) return "stage";
   return s.boostView === "second" ? "miss" : "";
@@ -38,20 +37,15 @@ export function settleBoost(s: GameState, spin: Spin) {
     s.boost = 0;
   } else if (awarded) {
     s.boost = Math.min(32, awarded);
-    s.secret = !!spin.secret;
-    if (spin.boostView === undefined) s.boostView = s.secret ? "" : "stage";
+    if (spin.boostView === undefined) s.boostView = "stage";
     if (spin.boostView === "stage") s.boost--;
   } else if (s.boost && spin.boostView !== "second") {
     s.boost--;
   }
-  if (!s.boost) s.secret = false;
 }
 
 export function restoreBoost(s: GameState) {
   if (!validBoostPhase(s.boostView)) throw Error("invalid stage");
   // A stage never survives outside the normal screen or into practice.
-  if (s.mode !== "normal" || s.cue) {
-    s.boost = 0;
-    s.secret = false;
-  }
+  if (s.mode !== "normal" || s.cue) s.boost = 0;
 }

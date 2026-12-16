@@ -30,11 +30,7 @@ function announce(s: GameState, clip: Clip, label: string) {
   s.message = liveCaption(label);
   log(s, label);
 }
-function leaveCZ(s: GameState) {
-  s.passed = s.czAnnounced = false;
-}
 function upperAward(s: GameState, drive = false, revive = false) {
-  leaveCZ(s);
   if (!s.live) openLive(s);
   if (drive) {
     startLegend(s);
@@ -53,7 +49,6 @@ function beginCZ(s: GameState, type: Party, drive = false) {
   s.bonusType = "";
   s.phase = "";
   s.high = type === "high";
-  leaveCZ(s);
   s.upperTicket = false;
   if (type === "extra") {
     if (!s.live && (s.mode === "normal" || s.mode === "cz")) {
@@ -76,7 +71,6 @@ function beginCZ(s: GameState, type: Party, drive = false) {
   }
 }
 function beginAT(s: GameState, track: Instrument, upper = false) {
-  leaveCZ(s);
   openLive(s);
   resetGifts(s);
   s.upperTicket = false;
@@ -242,7 +236,6 @@ export function settle(s: GameState, spin: Spin) {
       s.cue = s.park = s.legend = s.stamps = null;
       s.boost = 0;
       s.boostView = "";
-      s.secret = false;
     }
     beginJudge(s, spin.rush?.right ?? rightFor(s), spin.setting);
     return announce(s, "bonus", "ボーナス確定！");
@@ -268,7 +261,6 @@ export function settle(s: GameState, spin: Spin) {
     s.cue = null;
     s.legend = null;
     s.boost = 0;
-    s.secret = false;
     s.hold = s.rematch = null;
   }
   if (event === "finale") return playFinale(s, track, false);
@@ -350,11 +342,7 @@ export function settle(s: GameState, spin: Spin) {
   switch (s.mode) {
     case "extra":
     case "cz":
-      if (
-        s.passed ||
-        event === "pass" ||
-        (s.mode === "cz" && s.since >= (s.ceiling ?? 850))
-      ) {
+      if (event === "pass") {
         if (s.mode === "cz") return beginAT(s, track, s.returning);
         return upperAward(s, false, !!spin.revive);
       }

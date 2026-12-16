@@ -49,12 +49,12 @@ const roles = [
   "chance",
   "strong",
 ] as const;
-await test("通常のベル・リプレイは静かにし、レア役は出番の会話。非公開の高確は明かさない", () => {
-  for (const state of [{}, { boost: 12, secret: true }, { stamps: 3 }]) {
+await test("通常のベル・リプレイは静かにし、レア役は出番の会話", () => {
+  for (const state of [{}, { stamps: 3 }]) {
     for (const role of roles) {
       const s = draw(state, role);
       assert.equal(storyBeat(s), undefined);
-      const promised = !s.secret && role !== "replay" && role !== "bell";
+      const promised = role !== "replay" && role !== "bell";
       assert.equal(playLine(s).text, promised ? "もうすぐ出番かな？" : "");
     }
   }
@@ -110,7 +110,7 @@ await test("通常時の区切りをまたいで出番を待つ間は同じ場�
   assert(start(s, "miss", () => 0.98));
   assert.equal(screenPlace(s), "arcade");
 });
-await test("CZごとに有効な役で掛け合い。成功後・共通ベルは静かにする", () => {
+await test("CZごとに有効な役で掛け合い。共通ベルは静かにする", () => {
   const cz = { mode: "cz", left: 5 } as const;
   const extra = { mode: "extra", left: 8 } as const;
   const common = draw(cz, "bell");
@@ -120,12 +120,6 @@ await test("CZごとに有効な役で掛け合い。成功後・共通ベルは
     assert.equal(!!storyBeat(draw(cz, role)), role !== "replay");
     assert.equal(!!storyBeat(draw({ ...cz, high: true }, role)), true);
     assert.equal(!!storyBeat(draw(extra, role)), role !== "bell");
-    for (const round of [cz, extra]) {
-      assert.equal(
-        storyBeat(draw({ ...round, passed: true }, role)),
-        undefined,
-      );
-    }
   }
 });
 await test("和楽器セッションは先に入った奏者から応答へ。各自の楽器を取り違えない", () => {

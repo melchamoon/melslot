@@ -56,7 +56,6 @@ function stageChange(s: GameState, spin: Spin, rng: Random, reserved: boolean) {
   if (spin.boostView !== "second") spin.boostView = "first";
   if ((checkpoint && rng() < checkpoint) || (rare && rng() < rare)) {
     spin.boost = boostDuration(rng());
-    spin.secret = false;
   }
 }
 // 本作用の調整値。セッション当選のうち超セッションになる比率。

@@ -238,7 +238,6 @@ test("ローカルの強制CZを途中で移しても確定済みの前兆と投
     forced: 1,
     setting: 1,
     mode: "normal",
-    passed: false,
     high: false,
     upper: false,
     live: null,

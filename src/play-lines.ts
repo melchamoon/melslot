@@ -90,10 +90,9 @@ export function storyBeat(s: GameState): keyof typeof scenes | undefined {
     case "normal":
       if (!special) return undefined;
       if (s.cue) return inPractice(s.cue) ? "lesson" : undefined;
-      if (s.boost && !s.secret) return "backstage";
+      if (s.boost) return "backstage";
       break;
     case "cz":
-      if (s.passed) return undefined;
       // Red lines promise the rainbow freeze. A weak role only promises green.
       if (special)
         return s.left === 1 || role === "strong" ? "break" : "session";
@@ -101,7 +100,7 @@ export function storyBeat(s: GameState): keyof typeof scenes | undefined {
         return s.high ? "unison" : "session";
       break;
     case "extra":
-      if (!s.passed && (special || role === "replay")) return "extra";
+      if (special || role === "replay") return "extra";
       break;
     case "rush":
       if (s.hold || (!special && role !== "replay" && role !== "middleCherry"))

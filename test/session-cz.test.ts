@@ -115,12 +115,6 @@ await test("上位の復活抽選は最終Gで通常抽選に落ちたときだ�
     freeze: "none",
   });
   assert.deepEqual(auto, { event: "pass", color: "rainbow", revive: true });
-  const s = session("extra", 1);
-  s.passed = true;
-  assert.equal(
-    freezeDraw(s, "miss", () => assert.fail("既得当選の引き直し")).event,
-    "pass",
-  );
 });
 
 await test("最終Gは成立役と当落によらず必ず停止し、停止なしで外れた分は虹以外の色で外れのまま", () => {
@@ -288,9 +282,6 @@ await test("ローカル指定は次のレバーだけ。保存した復活を�
     /invalid session revival/,
   );
   broken.s.left = 1;
-  broken.s.czAnnounced = true;
-  assert.throws(() => readTransfer(malformed(broken)), /invalid session award/);
-  broken.s.czAnnounced = false;
   broken.s.spin.revive = "yes";
   assert.throws(() => readTransfer(malformed(broken)), /invalid spin/);
   broken.s.spin.revive = true;

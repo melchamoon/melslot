@@ -200,7 +200,6 @@ await test("スイカとBARは止めた位置から4コマまで引き込む。�
         "points",
         "legend",
         "cue",
-        "passed",
         "boost",
         "lastClip",
         "since",

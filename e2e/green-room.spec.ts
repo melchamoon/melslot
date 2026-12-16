@@ -224,26 +224,18 @@ test("自然突入では会話2回を除き16～32回転を消化。最後の第
   }
 });
 
-test("旧保存の楽屋は残り回数から、非告知なら非表示で復元。返事からの指定も1回転だけ滞在できる", async ({
+test("楽屋の残り回数を復元し、返事からの指定も1回転だけ滞在できる", async ({
   page,
 }) => {
-  for (const secret of [false, true]) {
-    await load(page, { since: 37, boost: 6, secret });
-    await page.evaluate(() => {
-      const save = JSON.parse(localStorage.getItem("melslot.v2")!);
-      delete save.s.boostView;
-      localStorage.setItem("melslot.v2", JSON.stringify(save));
-    });
-    await page.reload();
-    if (!secret) await inRoom(page);
-    else await expect(page.locator(room)).toHaveCount(0);
-    await expect(page.locator(entering)).toHaveCount(0);
-    await pull(page);
-    await finish(page);
-    expect((await saved(page)).boost).toBe(5);
-    await expect(page.locator(room)).toHaveCount(secret ? 0 : 1);
-    await expect(page.locator(entering)).toHaveCount(0);
-  }
+  await load(page, { since: 37, boost: 6, boostView: "stage" });
+  await page.reload();
+  await inRoom(page);
+  await expect(page.locator(entering)).toHaveCount(0);
+  await pull(page);
+  await finish(page);
+  expect((await saved(page)).boost).toBe(5);
+  await inRoom(page);
+  await expect(page.locator(entering)).toHaveCount(0);
   await load(page);
   await forceDetails(page, "boost", { boostPhase: "second", boost: "1" });
   await pull(page);

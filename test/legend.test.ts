@@ -159,15 +159,19 @@ await test("中段チェリー直撃と上位CZ成功からLIVE JUDGEに進む",
     assert.equal(s.spin!.role, "miss");
     assert.equal(s.spin!.value, undefined);
   }
-  const t: GameState = { ...initial(), left: 1, mode: "extra", passed: true };
-  round(t, "", 0.42);
-  assert.equal(t.mode, "rush");
-  const u: GameState = { ...initial(), left: 1, mode: "extra", passed: true };
-  const rolls = [0.8, 0.018];
-  assert(start(u, "", () => rolls.shift() ?? 0.8));
-  for (const n of [0, 1, 2]) stop(u, n);
-  assert.equal(u.mode, "legend");
-  assert.equal(u.judge?.drive, true);
+  for (const [upgrade, destination] of [
+    [0.42, "rush"],
+    [0.018, "legend"],
+  ] as const) {
+    const s: GameState = { ...initial(), left: 1, mode: "extra" };
+    const rolls = [0.006, upgrade];
+    assert(start(s, "", () => rolls.shift() ?? 0.8));
+    assert.equal(s.spin?.role, "cherry");
+    assert.equal(s.spin?.nextFreeze, "rainbow");
+    for (const reel of [0, 1, 2]) assert(stop(s, reel));
+    assert.equal(s.mode, destination);
+    assert.equal(s.judge?.drive, destination === "legend" ? true : undefined);
+  }
 });
 
 await test("特化ゾーンの保存値に欠落、矛盾や未定義の枚数があれば拒否する", () => {

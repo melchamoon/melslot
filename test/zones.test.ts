@@ -5,16 +5,15 @@ import { gameZone } from "../src/engine/zone.ts";
 import { musicPlan } from "../src/zone-music.ts";
 import { trackNames } from "../src/tracks.ts";
 
-await test("チャンス演出とBGMは非公開の高確を明かさない", () => {
+await test("高確のBGMは通常曲のまま、練習と課題曲で切り替える", () => {
   const s = initial();
   const current = () => [gameZone(s), musicPlan(s).track];
   assert.deepEqual(current(), ["normal", "normal"]);
   s.boost = 20;
-  s.secret = true;
-  assert.deepEqual(current(), ["normal", "normal"]);
-  s.secret = false;
+  s.boostView = "stage";
   assert.deepEqual(current(), ["normal", "normal"]);
   s.boost = 0;
+  s.boostView = "";
   s.cue = {
     track: "duo",
     left: 8,

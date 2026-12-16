@@ -35,9 +35,9 @@ await test("通常時の6地点は場所名だけを出す", () => {
   });
 });
 
-await test("未告知の高確と小役で場所の入り方を変えない", () => {
+await test("ハズレ・ベル・リプレイで場所の入り方を変えない", () => {
   for (const role of ["miss", "bell", "replay"] as const) {
-    const s = { ...initial(), since: 18, games: 18, boost: 19, secret: true };
+    const s = { ...initial(), since: 18, games: 18 };
     const visible = () => wipeFor("place", screenPlace(s));
     assert(start(s, role, () => 0.98));
     assert.equal(visible(), "rain");

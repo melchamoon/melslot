@@ -70,7 +70,6 @@ export function applyPracticeDetails(
     spin.boostView = phase === "miss" ? "first" : phase;
     if (phase === "miss") delete spin.boost;
     else spin.boost = details.boost ?? 32;
-    spin.secret = false;
     return true;
   }
   if (spin.event !== "prelude") return false;

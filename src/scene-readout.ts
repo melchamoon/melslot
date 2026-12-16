@@ -18,7 +18,6 @@ type Counts = Pick<GameState, (typeof labels)[number]>;
 export interface Readout extends Counts {
   track: GameState["track"];
   high: boolean;
-  secret: boolean;
   setting: Setting;
   meter: Meter;
   finales: number;
@@ -42,7 +41,6 @@ export function beforeReadout(s: GameState): Readout {
     setting,
     track: s.track,
     high: s.high,
-    secret: s.secret,
     finales: s.finales,
     live: s.live ? { ...s.live } : null,
     stamps: s.stamps,
@@ -70,7 +68,6 @@ export function validReadout(
     !labels.every((k) => Number.isSafeInteger(r[k]) && r[k] >= 0) ||
     !isInstrument(r.track) ||
     typeof r.high !== "boolean" ||
-    typeof r.secret !== "boolean" ||
     (r.stamps !== null &&
       (!Number.isInteger(r.stamps) || r.stamps < 0 || r.stamps > 12)) ||
     !Array.isArray(r.skills) ||
@@ -95,7 +92,6 @@ export function hideResult(s: GameState, r: Readout) {
   Object.assign(s, counters(r));
   s.high = r.high;
   s.track = r.track;
-  s.secret = r.secret;
   s.skills = r.skills;
   s.stamps = r.stamps;
   s.doubleNext = r.doubleNext;

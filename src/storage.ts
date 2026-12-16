@@ -133,10 +133,9 @@ function validRoll(roll: Spin) {
     validFreeze(roll.nextFreeze) &&
     (roll.boostView === undefined || validBoostPhase(roll.boostView)) &&
     (roll.boost == null ||
-      ((roll.forced && roll.event === "boost"
+      (roll.forced && roll.event === "boost"
         ? uint(roll.boost) && roll.boost > 0 && roll.boost <= 32
-        : stageLengths.includes(roll.boost)) &&
-        typeof roll.secret === "boolean")) &&
+        : stageLengths.includes(roll.boost))) &&
     (roll.ticketDrive === undefined || typeof roll.ticketDrive === "boolean") &&
     (roll.common == null ||
       (typeof roll.common === "boolean" && roll.role === "bell")) &&
@@ -226,7 +225,6 @@ function normalize(saved: Snapshot): Snapshot {
   s.retry = enabled(s.retry);
   s.upperTicket = enabled(s.upperTicket);
   if (!validFreeze(s.czFreeze) || !s.czFreeze) s.czFreeze = "";
-  if (s.czAnnounced && !s.passed) throw Error("invalid session award");
   if (
     !(s.ceiling === null || ceilings.includes(s.ceiling)) ||
     !small(s.boost, 33)
@@ -264,11 +262,8 @@ function normalize(saved: Snapshot): Snapshot {
   for (const name of [
     "returning",
     "common",
-    "secret",
     "replay",
     "high",
-    "passed",
-    "czAnnounced",
     "upper",
     "doubleNext",
   ] as const)

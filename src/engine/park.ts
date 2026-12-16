@@ -175,10 +175,7 @@ function previewLength(left: number) {
 export function settlePark(s: GameState, spin: Spin) {
   const p = spin.park;
   s.park = p ? { ...p, left: p.left - 1 } : null;
-  if (p) {
-    s.boost = 0;
-    s.secret = false;
-  }
+  if (p) s.boost = 0;
   return p?.left === 1 ? p.cue : (spin.cue ?? null);
 }
 

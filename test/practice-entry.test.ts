@@ -38,7 +38,6 @@ await test("練習への誘いは規定G・楽屋・出番待ち・スタンプ�
     [{ since: 827 }, "bell", 0.98, invite, 15, "bell"],
     [{ boost: 14, boostView: "stage" }, "cherry", 0.2, room, 2, "cherry"],
     [{ boost: 14, boostView: "stage" }, "strong", 0.98, room, 1, "session"],
-    [{ boost: 14, secret: true }, "strong", 0.5, invite, 1, "session"],
     [{ boost: 14, boostView: "first" }, "strong", 0.5, invite, 1, "session"],
     [{}, "strong", 0.98, invite, 1, "session"],
     [{ stamps: 11 }, "replay", 0.98, invite, 0, "replay"],

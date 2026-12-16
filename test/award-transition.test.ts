@@ -107,32 +107,24 @@ await test("HOLD途中は未確定。復元後もボーナスの種類を引き�
 });
 
 await test("CZ中と通常時の天井を越えたら次レバーでプロローグBONUSの結果を表示する", () => {
-  for (const [passed, announced] of [
-    [false, false],
-    [true, false],
-    [true, true],
-  ] as const) {
-    const s: GameState = {
-      ...initial(),
-      mode: "cz",
-      left: 2,
-      since: 249,
-      ceiling: 250,
-      passed,
-      czAnnounced: announced,
-    };
-    assert.equal(round(s, "miss")?.kind, "opening");
-    assert.equal(s.mode, "bonus");
-    assert.equal(s.bonusType, "opening");
-    assert.equal(s.at, 1);
-  }
+  const s: GameState = {
+    ...initial(),
+    mode: "cz",
+    left: 2,
+    since: 249,
+    ceiling: 250,
+  };
+  assert.equal(round(s, "miss")?.kind, "opening");
+  assert.equal(s.mode, "bonus");
+  assert.equal(s.bonusType, "opening");
+  assert.equal(s.at, 1);
   const normal = initial();
   normal.since = 849;
   assert.equal(round(normal, "miss")?.kind, "opening");
   assert.equal(normal.bonusType, "opening");
 });
 
-await test("旧版の天井到達ゲームを第2停止から復元してもプロローグBONUSの当選を引き継ぐ", () => {
+await test("天井到達ゲームを第2停止から復元してもプロローグBONUSの当選を引き継ぐ", () => {
   const old: GameState = {
     ...initial(),
     mode: "cz",
@@ -141,8 +133,7 @@ await test("旧版の天井到達ゲームを第2停止から復元してもプ�
     ceiling: 250,
   };
   assert(start(old, "miss", () => 0.99));
-  old.spin!.event = "";
-  delete old.spin!.nextFreeze;
+  assert.equal(old.spin?.event, "pass");
   assert(stop(old, 0));
   assert(stop(old, 1));
   const s = restore(old);
