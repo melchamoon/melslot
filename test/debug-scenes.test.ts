@@ -208,7 +208,7 @@ await test("DUAL DRIVEの見どころは確定画、LIVE JUDGE、告知、最初
   assert.equal(s.left, 7);
   finish(s, debug);
   assert.equal(s.legend?.gains, 1);
-  assert.equal(s.legend?.total, 500);
+  assert.equal(s.legend?.total, 150);
   assert.equal(s.left, 6);
   assert.equal(pull(), undefined);
 });

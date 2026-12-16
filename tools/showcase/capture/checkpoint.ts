@@ -113,13 +113,13 @@ export class Checkpoint {
 }
 export type Snapshot = ReturnType<Checkpoint["snapshot"]>;
 export const driveBeats: readonly [Flag, number][] = [
-  ["miss", 0.42],
-  ["miss", 0.5],
+  ["miss", 0.19],
+  ["miss", 0.21],
   ["strong", 0.5],
-  ["miss", 0.12],
-  ["replay", 0.31],
+  ["miss", 0.03],
+  ["replay", 0.2],
   ["miss", 0.77],
-  ["miss", 0.98],
+  ["strong", 0.98],
 ];
 
 // The short film follows a low addition, the exact 100-medal boundary,

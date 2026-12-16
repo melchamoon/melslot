@@ -129,7 +129,7 @@ await test("7を決めるレバーで実機のボーナス曲を選び、青の�
 await test("DUALの確定と最初のレバーを分け、両区間の実際の上乗せだけに音を付ける", async () => {
   const { duets, end } = await rehearse("drive");
   assert.equal(end.bonusProgress?.games, 12);
-  assert.equal(end.bonusProgress?.paid, 19);
+  assert.equal(end.bonusProgress?.paid, 20);
   assert.deepEqual(duets[0], { lever: "jackpot", gain: undefined });
   assert.deepEqual(duets[1], { lever: "rise", gain: undefined });
   assert.deepEqual(duets[2], { lever: "sirenHigh", gain: undefined });

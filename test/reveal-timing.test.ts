@@ -344,7 +344,7 @@ await test("DUAL BONUSの完走とフィナーレは新しいセット。次の�
       finish(s);
       assert(decideJudge(s));
       for (let i = 0; i < 7; i++) {
-        assert.equal(lever(s, "common", 0.25), undefined);
+        assert.equal(lever(s, "common", 0.02), undefined);
         finish(s);
       }
       assert.equal(s.bonusType, "legend");
