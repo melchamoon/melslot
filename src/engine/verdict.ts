@@ -1,4 +1,4 @@
-import { inPractice } from "./practice.ts";
+import { finalSong, inPractice } from "./practice.ts";
 import { isBonus } from "./rules.ts";
 import { isHoldStory } from "./hold-story.ts";
 import type { BonusNotice, Clip, GameState, Spin, Verdict } from "./types.ts";
@@ -28,8 +28,7 @@ type Contest = Extract<Verdict, { won: false }>["kind"];
 // A plain miss, the start of HOLD and interrupted challenges never qualify.
 export function finalContest(s: GameState, spin: Spin): Contest | null {
   if (spin.event) return null;
-  if (s.mode === "normal" && s.cue?.left === 1 && !inPractice(s.cue))
-    return "song";
+  if (finalSong(s)) return "song";
   if (s.mode === "cz" && s.left === 1) return s.high ? "high" : "cz";
   if (s.mode === "extra" && s.left === 1) return "extra";
   // The failure card's game never announces a second loss.
@@ -67,8 +66,11 @@ export function settleVerdict(
   s: GameState,
   kind: Contest | null,
   stamp: boolean,
+  song: boolean,
 ): Verdict | null {
   const won = winningVerdict(s);
+  if (won && song && (won.kind === "cz" || won.kind === "high"))
+    won.song = true;
   if (won || !kind) return won;
   if (
     kind === "song" &&
@@ -97,6 +99,8 @@ function readVerdict(value: Verdict | null | undefined): Verdict | null {
     return { won, kind };
   if (!won || typeof value.clip !== "string") return null;
   const win = checkedAward(kind, value.clip);
+  if (win && (kind === "cz" || kind === "high") && value.song === true)
+    win.song = true;
   if (win && (kind === "judge" || isBonus(kind)) && isHoldStory(value.story)) {
     win.story = value.story;
     if (win.story === "unison" && value.guaranteed === true)

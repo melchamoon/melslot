@@ -66,6 +66,7 @@ function observeReveal(prepared: HTMLImageElement | undefined) {
     picture: false,
     overlays: -1,
     primed: false,
+    primedDust: -1,
     kept: false,
     sweeping: true,
   };
@@ -95,6 +96,7 @@ function observeReveal(prepared: HTMLImageElement | undefined) {
     const card = document.getElementById("awardArt")!;
     if (!guide && !trace.primed && card.hasAttribute("data-primed")) {
       primedImage = card.querySelector(":scope > img");
+      trace.primedDust = card.querySelectorAll(".entry-dust i").length;
       trace.primed =
         primedImage === prepared &&
         getComputedStyle(card).visibility === "visible" &&
@@ -188,6 +190,7 @@ for (const [flag, tone, label, title, still] of [
         picture: true,
         overlays: 0,
         primed: true,
+        primedDust: 0,
         kept: true,
         sweeping: false,
       });
@@ -195,6 +198,12 @@ for (const [flag, tone, label, title, still] of [
       expect(trace.elapsed).toBeGreaterThanOrEqual(expected - 100);
       expect(trace.elapsed).toBeLessThan(expected + 1000);
       await expect(page.locator(label)).toHaveText(title);
+      if (flag === "cz") {
+        await expect(page.locator("#awardArt .silver-letters")).toHaveText(
+          title,
+        );
+        await expect(page.locator("#awardArt .entry-dust")).toHaveCount(0);
+      }
       await expect(page.locator("#awardArt>img")).toBeVisible();
       await expect(page.locator(".light-guide")).toHaveCount(0);
       await page.screenshot({
@@ -217,20 +226,103 @@ for (const [kind, label, image] of [
 ] as const) {
   test(
     label +
-      "突入では銀文字とイラストを残し、第1停止前の再読込でも演出をやり直さない",
+      "の楽曲成功は文字と13粒を1秒で固定し、停止・BET・再読込でも保持する",
     async ({ page }) => {
       await pauseAwardClock(page);
       await page.addInitScript(observeAwardVideo);
+      await page.addInitScript(trackAwardPreloads);
+      await page.addInitScript(() => {
+        Math.random = () => 0.98;
+      });
       await page.goto("/");
-      await setup(page, kind);
+      await forceDetails(page, "fail8", {
+        songGame: "3",
+        game: "8",
+        route: "short",
+        track: "drum",
+        prize: kind,
+      });
+      await settle(page);
+      await settle(page);
+      await expect(page.locator("#suspense")).toBeVisible();
       await forceNext(page, "miss");
-      await acceptAward(page, "paused");
-      const card = page.locator('#awardArt[data-kind="' + kind + '"]');
-      const title = card.locator(".silver-letters");
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            window.awardPreloads.some(
+              (photo) =>
+                /(?:selection|encore)[.]jpg$/.test(photo.src) &&
+                photo.complete &&
+                photo.naturalWidth,
+            ),
+          ),
+        )
+        .toBe(true);
+      await page.click("#lowerPanel");
+      await page.clock.runFor(3100);
+      const card = page.locator(
+        '#awardArt[data-kind="' + kind + '"][data-song-entry]',
+      );
+      const band = card.locator(":scope > div");
+      const title = band.locator("b");
+      const dust = card.locator(".entry-dust > i");
+      await expect(card).toHaveAttribute("data-primed", "");
+      await expect(band).toBeHidden();
+      await expect(dust).toHaveCount(0);
+      const handed = await card.locator("> img").elementHandle();
+      await page.clock.runFor(flowerUnlock - 3100);
+      await expect(card).not.toHaveAttribute("data-primed", "");
       await expect(title).toHaveText(label);
-      await expect(title).toHaveCSS("animation-name", "session-title-land");
+      await expect(band).toHaveText(label + " 突入！");
       await expect(card.locator("> img")).toHaveAttribute("src", image);
+      expect(
+        await handed.evaluate(
+          (el) => el === document.querySelector("#awardArt > img"),
+        ),
+      ).toBe(true);
+      await handed.dispose();
+      await expect(card.locator(".award-lights,.silver-letters")).toHaveCount(
+        0,
+      );
+      await expect(dust).toHaveCount(13);
+      await expect(band).toHaveCSS("opacity", "0");
+      await expect(band).toHaveCSS("animation-name", "none");
+      await expect(card.locator("> img")).toHaveCSS("animation-name", "none");
+      const frame = () =>
+        card.evaluate((el) => ({
+          opacity: Number(
+            getComputedStyle(el.querySelector(":scope > div")!).opacity,
+          ),
+          scale: Number(
+            getComputedStyle(el.querySelector(":scope > div")!).scale,
+          ),
+          dust: [...el.querySelectorAll<HTMLElement>(".entry-dust i")].map(
+            (dot) => ({
+              opacity: Number(getComputedStyle(dot).opacity),
+              translate: dot.style.translate,
+            }),
+          ),
+        }));
+      await page.clock.runFor(30);
+      expect((await frame()).opacity).toBe(0);
+      // A player can stop immediately after the reverse-spin unlock.
+      await page.keyboard.press("3");
+      await expect(page.locator(".spinning")).toHaveCount(2);
+      await page.clock.runFor(330);
+      const landed = await frame();
+      expect(landed.opacity).toBe(1);
+      expect(landed.scale).toBe(1);
+      expect(landed.dust[12].opacity).toBe(0);
+      await page.clock.runFor(660);
+      const final = await frame();
+      for (const [i, dot] of final.dust.entries()) {
+        expect(dot.opacity).toBeCloseTo(0.68 + 0.25 * Math.sin(4 + 2 * i), 5);
+        const [x, y] = dot.translate.split(" ").map(parseFloat);
+        expect(x).toBeCloseTo(1.5 * Math.sin(2 * i), 4);
+        expect(y || 0).toBe(0);
+      }
       await page.clock.runFor(1700);
+      expect(await frame()).toEqual(final);
       await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
       const read = () =>
         page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
@@ -238,23 +330,42 @@ for (const [kind, label, image] of [
       await page.reload();
       await expect(card).toBeVisible();
       await expect(card).toHaveAttribute("data-restored", "");
-      await expect(title).toHaveText(label);
-      await expect(title).toHaveCSS("animation-name", "none");
-      await page.clock.runFor(1700);
-      await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
+      expect(await frame()).toEqual(final);
       await expect(
         page.locator("#awardArt video,.light-guide,.frame[data-reveal]"),
       ).toHaveCount(0);
-      await expect(page.locator(".spinning")).toHaveCount(3);
+      await expect(page.locator(".spinning")).toHaveCount(2);
       expect(await read()).toMatchObject({
         games: selected.games,
         coins: selected.coins,
         totalIn: selected.totalIn,
         spin: selected.spin,
       });
-      await page.keyboard.press("3");
+      for (const key of "21") await page.keyboard.press(key);
+      await expect(page.locator(".spinning")).toHaveCount(0);
+      await page.keyboard.press("b");
+      await page.click("#menu");
+      await page.click("#ok");
+      expect(await frame()).toEqual(final);
+      await page.reload();
       await expect(card).toBeVisible();
-      await expect(page.locator(".spinning")).toHaveCount(2);
+      expect(await frame()).toEqual(final);
+      await forceNext(page, "cz");
+      await page.click("#lowerPanel");
+      await expect(page.locator("#awardArt")).toBeHidden();
+      await expect(
+        page.locator("#awardArt .entry-dust, #awardArt[data-song-entry]"),
+      ).toHaveCount(0);
+      for (const key of "123") await page.keyboard.press(key);
+      await forceNext(page, "miss");
+      await acceptAward(page, "paused");
+      await expect(page.locator("#awardArt > div > :first-child")).toHaveText(
+        "突入！",
+      );
+      await expect(page.locator("#awardArt .silver-letters")).toHaveText(
+        "セッション",
+      );
+      await expect(page.locator("#awardArt .entry-dust")).toHaveCount(0);
     },
   );
 }

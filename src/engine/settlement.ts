@@ -6,7 +6,7 @@ import { beginJudge } from "./live-judge.ts";
 import { rightFor } from "./judge-right.ts";
 import type { Instrument, Clip, Party, Spin, GameState } from "./types.ts";
 import { currentLegend, startLegend, legendGain } from "./legend.ts";
-import { inPractice } from "./practice.ts";
+import { finalSong, inPractice } from "./practice.ts";
 import { boostPhase, settleBoost } from "./boost.ts";
 import { settleNormal } from "./normal.ts";
 import {
@@ -232,8 +232,7 @@ export function advanceGame(s: GameState, spin: Spin, nominal: number) {
   // The success announcement settles its payout before the new ST starts.
   if (spin.verdict?.kind === "upper") return;
   const { event, role, track } = spin;
-  const songCleared =
-    s.mode === "normal" && s.cue && !inPractice(s.cue) && s.cue.left === 1;
+  const songCleared = finalSong(s);
   if (s.mode === "finale") {
     s.left = 0;
     return;

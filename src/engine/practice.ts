@@ -43,6 +43,9 @@ export const challenges = {
 export function inPractice(cue: Cue) {
   return !!cue.course && cue.course.marks.length < 8;
 }
+export function finalSong(s: GameState) {
+  return s.mode === "normal" && s.cue?.left === 1 && !inPractice(s.cue);
+}
 // Only the 8G pass changes rooms on the checkpoint lever. A song is
 // selected in the same draw as before but remains hidden until its first G.
 export function practiceChange(

@@ -7,6 +7,7 @@ import { asset } from "./files.ts";
 import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import { guideTone } from "./guide-timing.ts";
 import type { Reveal } from "./reveal-timing.ts";
+import { playSessionEntry } from "./session-entry.ts";
 import { symbolSource } from "./symbols.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import "./styles/award-view.css";
@@ -136,6 +137,7 @@ function showSevens(seven: Card["seven"]) {
 // text or its artwork. A slow or failed image keeps the live stage visible.
 let prepared: HTMLImageElement | undefined;
 let presented: Win | undefined;
+let stopSessionEntry: (() => void) | undefined;
 function prepare(win: Win) {
   const src = asset(awardCard(win).art + ".jpg");
   if (prepared?.getAttribute("src") === src) return;
@@ -146,6 +148,7 @@ function prepare(win: Win) {
 function dress(win: Win, card: Card, confirmed: boolean) {
   award.toggleAttribute("data-confirmed", confirmed);
   award.dataset.kind = win.kind;
+  award.toggleAttribute("data-song-entry", win.song === true);
   award.dataset.tone = card.color;
   award.dataset.awardClip = win.clip;
 }
@@ -176,6 +179,7 @@ function holdBacking(s: GameState, win: Win, onset: number) {
   // A late picture keeps the stage still under the card's later sweep.
   if (win.kind !== "upper" && prepared.complete && prepared.naturalWidth) {
     const image = prepared;
+    image.removeAttribute("data-entry-fade");
     primed = { win, image };
     dress(win, awardCard(win), !!s.bonusNotice);
     delete award.dataset.restored;
@@ -187,6 +191,9 @@ function holdBacking(s: GameState, win: Win, onset: number) {
     award.hidden = false;
     return;
   }
+  // A song card whose image missed the handoff fades in once it loads.
+  // Keep the outgoing stage instead of starting a second guide handoff.
+  if (win.song) return;
   backing = new Image();
   backing.alt = "";
   backing.className = "award-backing";
@@ -201,6 +208,10 @@ function removeCard() {
   dropBacking();
   clearAwardFilm();
   lights.remove();
+  stopSessionEntry?.();
+  stopSessionEntry = undefined;
+  delete award.dataset.songEntry;
+  band.append(detail, title);
   delete award.dataset.confirmed;
   delete award.dataset.restored;
   award.hidden = true;
@@ -256,7 +267,7 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
     return;
   }
   const kept = primed?.win === win ? primed.image : undefined;
-  const handoff = !!kept || (backing?.complete && !!backing.naturalWidth);
+  const handoff = !!kept || !!(backing?.complete && backing.naturalWidth);
   if (kept) presented = win;
   else if (!award.hidden) removeCard();
   if (lcd.querySelector(".light-guide")) clearLightGuide();
@@ -276,19 +287,37 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
   detail.dataset.headline = card.detail;
   title.textContent = card.title;
   const sessionEntry = win.kind === "cz" || win.kind === "high";
-  title.classList.toggle("silver-letters", sessionEntry);
+  const songEntry = sessionEntry && win.song === true;
+  if (songEntry) {
+    detail.textContent = " " + card.detail;
+    band.append(title, detail);
+  }
+  title.classList.toggle("silver-letters", sessionEntry && !songEntry);
   if (sessionEntry) title.dataset.text = card.title;
   else delete title.dataset.text;
   if (win.kind === "upper") rushTitle(title);
   showSevens(card.seven);
   const reveal = () => {
-    if (win === presented && image.naturalWidth && image.parentNode !== award)
+    if (win !== presented) return;
+    if (image.naturalWidth && image.parentNode !== award) {
+      if (songEntry && fresh && !handoff)
+        image.setAttribute("data-entry-fade", "");
+      else image.removeAttribute("data-entry-fade");
       award.prepend(image);
+    }
     dropBacking();
   };
   if (image.complete) reveal();
   else image.onload = image.onerror = reveal;
-  if (win.kind !== "upper") award.insertBefore(lights, band);
+  if (songEntry)
+    stopSessionEntry = playSessionEntry(
+      award,
+      band,
+      fresh,
+      handoff,
+      () => win === presented,
+    );
+  else if (win.kind !== "upper") award.insertBefore(lights, band);
   award.hidden = false;
   if (fresh && win.kind === "upper") wagakkiWin(award, s);
   if (

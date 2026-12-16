@@ -37,6 +37,7 @@ export interface LiveJudge extends JudgeRight {
 export type Verdict =
   | {
       won: true;
+      song?: true;
       story?: HoldStory;
       guaranteed?: true;
       kind: Party | "judge" | "opening" | "upper" | Bonus | "legend";

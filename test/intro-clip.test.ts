@@ -64,7 +64,12 @@ await test("練習の8・16GからBETまで曲を伏せ、楽曲1G目だけに�
       assert.equal(s.mode, "cz");
       assert.equal(s.lastClip, "session");
       assert.equal(musicPlan(s).track, songTracks[track]);
-      assert.deepEqual(s.verdict, { won: true, kind: "cz", clip: "session" });
+      assert.deepEqual(s.verdict, {
+        won: true,
+        kind: "cz",
+        clip: "session",
+        song: true,
+      });
       assert.equal(lever(s), "");
       assert.equal(musicPlan(s).track, "cz");
       assert(s.spin?.verdict?.won);

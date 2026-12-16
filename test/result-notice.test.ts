@@ -79,7 +79,7 @@ await test("楽曲の成功・失敗・8G失敗から後半へ続く札も次の
     play(s, flag);
     for (let i = 0; i < 11; i++) play(s, "miss");
     if (flag === "practice8")
-      held(s, { won: true, kind: "cz", clip: "session" });
+      held(s, { won: true, kind: "cz", clip: "session", song: true });
     else if (flag === "fail8") held(s, { won: false, kind: "song" });
     else held(s, { won: false, kind: "song", continued: true });
   }
