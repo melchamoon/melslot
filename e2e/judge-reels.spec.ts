@@ -335,7 +335,28 @@ for (const [kind, landing, line] of [
       await expect(page.locator("#lowerPanel")).toBeDisabled();
       expect(await saved(page)).toEqual(entered);
       await page.clock.runFor(1);
-      await landingLights(page, "off");
+      await landingLights(page, "wave");
+      await page.clock.fastForward(30000);
+      await landingLights(page, "wave");
+      const waiting = await page.evaluate(() => {
+        const bay = document.querySelector(".bay")!;
+        const lamps = [
+          ...Array.from(document.querySelectorAll(".cabinet-glass i"), (el) =>
+            getComputedStyle(el),
+          ),
+          getComputedStyle(bay, "::before"),
+          getComputedStyle(bay, "::after"),
+        ];
+        return lamps.map((css) => [
+          css.animationName,
+          css.animationDuration,
+          css.animationIterationCount,
+          css.animationPlayState,
+        ]);
+      });
+      expect(waiting).toEqual(
+        Array(4).fill(["cabinet-wave", "0.96s", "infinite", "running"]),
+      );
       await expect(page.locator("#lowerPanel")).toBeEnabled();
       await expect(
         page.locator(".frame.flash,.frame[data-reveal],#reels[aria-busy]"),
@@ -350,7 +371,7 @@ for (const [kind, landing, line] of [
       await expect(view).toHaveAttribute("data-step", "seven");
       await expect(screenFlash).toHaveCSS("animation-name", "none");
       await expectRun(page, false);
-      await landingLights(page, "off");
+      await landingLights(page, "wave");
       expect(await page.evaluate(display)).toMatchObject(dark);
       expect(await windows(page)).toEqual(line);
       await page.click("#lowerPanel");
@@ -402,7 +423,7 @@ test("青7の逆回転中に再読込しても再抽選や再始動をせず、�
   await page.reload();
   await expect(page.locator(".frame[data-reveal], .spinning")).toHaveCount(0);
   await expect(page.locator(".frame")).toHaveAttribute("data-seven", "blue");
-  await landingLights(page, "off");
+  await landingLights(page, "wave");
   expect(await windows(page)).toEqual([[[0, 3]], [[0, 3]], [[0, 3]]]);
   await expectRun(page, false);
   expect(await page.evaluate(display)).toMatchObject(dark);
@@ -480,12 +501,12 @@ test("青7は非表示中に虹と着地の点滅を止め、同じ時刻から�
   await page.clock.runFor(lightSpan - 100 - 1);
   await expect(page.locator("#lowerPanel")).toBeDisabled();
   await page.clock.runFor(1);
-  await landingLights(page, "off");
+  await landingLights(page, "wave");
   await expect(page.locator("#lowerPanel")).toBeEnabled();
   expect(await page.evaluate(display)).toMatchObject(dark);
 });
 
-test("青7の着地直後に再読込しても左右と液晶枠は光り直さず、種類と残高を維持", async ({
+test("青7の着地直後に再読込しても左右と液晶枠の虹は再生せず、種類と残高を維持", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -497,9 +518,9 @@ test("青7の着地直後に再読込しても左右と液晶枠は光り直さ�
   const before = await saved(page);
   await page.reload();
   await expect(page.locator("#judgeView")).toHaveAttribute("data-kind", "blue");
-  await landingLights(page, "off");
+  await landingLights(page, "wave");
   expect(await saved(page)).toEqual(before);
   await page.clock.runFor(lightSpan);
-  await landingLights(page, "off");
+  await landingLights(page, "wave");
   await expect(page.locator("#lowerPanel")).toBeEnabled();
 });

@@ -179,14 +179,9 @@ main:has(
       }
     }
 
-    &:has(
-      #judgeView[data-motion]:not([hidden]):is(
-          [data-step="live"],
-          [data-step="ready"],
-          [data-step="amount"]
-        )
-    ),
-    &:has(.frame[data-reveal="seven"]) {
+    /* The waiting light belongs to the visible card. Only the short
+       landing accent follows the reel flash clock. */
+    &:has(#judgeView:not([hidden], [data-step="align"])) {
       --glass-start: 0s;
       --lamp-wave: cabinet-wave;
       --lamp-pace: 960ms;
@@ -196,7 +191,7 @@ main:has(
       &:has(#judgeView[data-step="live"][data-stops="2"]) {
         --lamp-pace: 640ms;
       }
-      &:has(#judgeView:is([data-step="ready"], [data-step="seven"])) {
+      &:has(#judgeView[data-step="ready"], .frame[data-reveal="seven"]) {
         --lamp-pace: 480ms;
       }
     }
