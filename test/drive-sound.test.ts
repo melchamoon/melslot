@@ -4,6 +4,7 @@ import { finishDebug, startDebug } from "../src/debug/draw.ts";
 import { describe } from "../src/debug/draw-plans.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
+import { decideJudge } from "../src/engine/live-judge.ts";
 import {
   driveGainCue,
   gainResultSound,
@@ -58,7 +59,11 @@ await test("直撃・確定中と手動BETではサイレンなし。初回レ�
   s = restore(s);
   assert(maxBet(s));
   assert.equal(leverAccent(s, null, s.bonusNotice), undefined);
-  assert.equal(lever(s, "replay"), "sirenHigh");
+  assert.equal(lever(s, "miss"), "rise");
+  land(s);
+  s = restore(s);
+  assert(decideJudge(s, () => assert.fail("DUAL DRIVEの再抽選")));
+  assert.equal(lever(s, "replay"), undefined);
   assert(!start(s));
   s = restore(s);
   assert.equal(leverAccent(s), undefined);
@@ -134,7 +139,11 @@ await test("再演・フィナーレ経由も、それぞれリザルト→確�
     land(s);
     s = restore(s);
     assert.equal(s.legend?.total, 0);
-    assert.equal(lever(s, "common"), "sirenHigh");
+    assert.equal(lever(s, "miss"), "rise");
+    land(s);
+    s = restore(s);
+    assert(decideJudge(s, () => assert.fail("DUAL DRIVEの再抽選")));
+    assert.equal(lever(s, "common"), undefined);
     land(s, "overlayResultSmallB");
     assert.equal(lever(s, "common"), undefined);
   }

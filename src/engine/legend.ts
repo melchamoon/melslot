@@ -40,8 +40,8 @@ export function currentLegend(s: GameState) {
     s.mode === "legend" || (s.mode === "bonus" && s.bonusType === "legend")
   );
 }
-// The notice plays with real reels. The next accepted lever, not a
-// redraw or a resumed spin, opens the seven-game performance.
+// Direct previews and older saves can still enter on the lever after
+// confirmation. New awards reveal DRIVE from LIVE JUDGE instead.
 export function startsDrive(
   s: GameState,
   previous: Pick<BonusNotice, "kind"> | null,
@@ -49,6 +49,7 @@ export function startsDrive(
   return (
     previous?.kind === "legend" &&
     s.mode === "legend" &&
+    !s.judge &&
     !!s.spin &&
     !s.spin.stopped.length &&
     !s.spin.verdict &&
@@ -119,7 +120,7 @@ export function validLegendRoll(s: GameState) {
   if (!s.spin) return false;
   const { value, repeat, event, role } = s.spin;
   if (!currentLegend(s) || event) return value == null && repeat == null;
-  const announcing = announcingDrive(s, s.spin);
+  const announcing = announcingDrive(s, s.spin) || s.judge?.drive === true;
   if (announcing || value === undefined)
     return announcing && value === undefined && repeat == null;
   if (s.mode === "legend")

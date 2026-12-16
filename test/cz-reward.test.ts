@@ -36,6 +36,7 @@ await test("上位CZの1/32は当選したGで抽選。最初・途中・最終G
       assert.equal(t.meters[1].extraAttempts, 1);
       assert.equal(t.meters[1].extraClear, 1);
       assert.equal(t.verdict?.kind, roll < 1 / 32 ? "legend" : "upper");
+      assert.equal(t.judge?.drive, roll < 1 / 32 ? true : undefined);
     }
 });
 await test("上位V保証は突入時のレバーで1/32を保存。追加のCZ回転と重複当選を挟まない", () => {
@@ -62,6 +63,7 @@ await test("上位V保証は突入時のレバーで1/32を保存。追加のCZ�
     assert.equal(t.left, roll < 1 / 32 ? 7 : 50);
     assert.equal(t.totalIn, 3);
     assert.equal(t.verdict?.kind, roll < 1 / 32 ? "legend" : "upper");
+    assert.equal(t.judge?.drive, roll < 1 / 32 ? true : undefined);
     assert.equal(t.upperTicket, false);
     assert.equal(t.meters[1].extraAttempts, 1);
     assert.equal(t.meters[1].extraClear, 1);

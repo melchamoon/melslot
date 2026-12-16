@@ -2,7 +2,12 @@ import { currentLegend } from "./engine/legend.ts";
 import type { GameState } from "./engine/types.ts";
 
 export function driveFrame(s: GameState) {
-  if (!currentLegend(s) || !s.legend || s.bonusNotice?.kind === "legend")
+  if (
+    !currentLegend(s) ||
+    !s.legend ||
+    (s.judge?.drive && (s.judge.step !== "win" || !s.scene)) ||
+    s.bonusNotice?.kind === "legend"
+  )
     return undefined;
   // displayedScene preserves the last DRIVE stop until the next lever.
   const phase =

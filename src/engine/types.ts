@@ -31,6 +31,7 @@ export interface LiveJudge extends JudgeRight {
   step: "win" | "live" | "ready" | "seven";
   kind?: JudgeKind;
   setting: Setting;
+  drive?: true;
 }
 export type Verdict =
   | {

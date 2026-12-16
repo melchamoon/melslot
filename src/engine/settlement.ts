@@ -203,7 +203,7 @@ export function settle(s: GameState, spin: Spin) {
   // roles. Neither advances the ST timer or starts a second story.
   if (s.judge) {
     if (s.judge.step === "live") s.judge.step = "ready";
-    if (role === "middleCherry") {
+    if (!s.judge.drive && role === "middleCherry") {
       s.judge.floor = "double";
       s.judge.middle = true;
     }

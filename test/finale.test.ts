@@ -2,6 +2,7 @@ import { enterBonus, snapshot } from "./support.ts";
 import type { GameState, Flag } from "../src/engine/types.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { decideJudge } from "../src/engine/live-judge.ts";
 import { start, stop, initial, borrow } from "../src/engine/game.ts";
 import { liveNet, readyForFinale } from "../src/engine/results.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -106,6 +107,9 @@ await test("フィナーレの特化ゾーン抽選をレバーで決定し、�
   s = restore(s);
   run(s, "bell", 0.2);
   assert.equal(s.bonusNotice, null);
+  assert.equal(s.judge?.step, "ready");
+  assert(decideJudge(s));
+  run(s, "bell", 0.2);
   assert.equal(s.judge, null);
   assert.equal(s.left, 6);
   assert.equal(s.legend?.total, 50);

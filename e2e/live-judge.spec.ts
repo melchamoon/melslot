@@ -76,6 +76,7 @@ async function seven(page: Page, settings: Record<string, string>) {
   const before = await read(page);
   expect(before.judge?.kind).toBeUndefined();
   await pull(page);
+  await expect(page.locator(".judge-blackout")).toBeAttached();
   await finishSeven(page);
   await step(page, "seven");
   const type = page.locator(panel);

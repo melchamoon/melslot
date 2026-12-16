@@ -58,7 +58,7 @@ export function showStats(s: GameState, dialog: Dialog, transfer: Action) {
         セッション突入: number(s.cz) + " 回",
         ライブRUSH初当たり: number(s.at) + " 回",
         大当たり: number(s.hits) + " 回",
-        "DUAL DRIVE": number(s.legends) + " 回",
+        "DUAL DRIVE": number(s.legends - Number(!!s.judge?.drive)) + " 回",
         和楽器セッション: number(s.extra) + " 回",
         上位ライブ突入: number(s.top) + " 回",
         フィナーレ: number(s.finales) + " 回",
@@ -80,14 +80,26 @@ export function showStats(s: GameState, dialog: Dialog, transfer: Action) {
       '<h3>当選履歴</h3><div id="history"></div>',
   );
   plot.wire();
-  $("openAnalysis").onclick = () =>
-    resultsPanel(s, dialog, () => showStats(s, dialog, transfer));
+  $("openAnalysis").onclick = () => {
+    const judge = s.judge;
+    if (!judge?.drive)
+      return resultsPanel(s, dialog, () => showStats(s, dialog, transfer));
+    const meter = s.meters[judge.setting];
+    const meters = {
+      ...s.meters,
+      [judge.setting]: { ...meter, legend: meter.legend - 1, judging: 1 },
+    };
+    resultsPanel({ ...s, meters }, dialog, () =>
+      showStats(s, dialog, transfer),
+    );
+  };
   $("transfer").onclick = transfer;
   const history = $("history");
   if (!s.history.length) history.textContent = "まだ当選履歴はありません。";
-  for (const { g, label, diff } of s.history) {
+  for (const [index, { g, label, diff }] of s.history.entries()) {
     const row = document.createElement("div");
-    for (const text of [number(g) + "G", label, signed(diff) + "枚"]) {
+    const title = index === 0 && s.judge?.drive ? "ボーナス確定！" : label;
+    for (const text of [number(g) + "G", title, signed(diff) + "枚"]) {
       const cell = document.createElement("span");
       cell.textContent = text;
       row.append(cell);

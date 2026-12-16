@@ -209,7 +209,10 @@ export function start(
   let role =
     force && isRole(force)
       ? force
-      : drawRole(blueTurn ? "normal" : s.mode, rng());
+      : drawRole(
+          blueTurn || s.judge?.step === "live" ? "normal" : s.mode,
+          rng(),
+        );
   let event: Outcome, rush: RushDraw | null | undefined;
   if (deciding) {
     if (force === "common") role = "bell";
@@ -258,7 +261,9 @@ export function start(
   // SKY BONUSの通常ベルは、ナビを出さない左中右の入賞形を使う。
   const nav =
     verdict?.kind !== "opening" &&
-    ((debugBuild && orderBell) || s.mode === "bonus" || s.mode === "legend") &&
+    ((debugBuild && orderBell) ||
+      s.mode === "bonus" ||
+      (s.mode === "legend" && !s.judge)) &&
     role === "bell" &&
     !common
       ? orders[blueTurn ? 0 : Math.floor(rng() * 6)]
@@ -379,6 +384,17 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   }
   settleBonus(s, spin, bonus);
   afterStop(s, result);
+  // Direct debug previews can start partway through the DRIVE performance.
+  if (
+    s.verdict?.kind === "legend" &&
+    !(spin.forced && spin.event === "legend" && spin.role !== "middleCherry")
+  )
+    s.judge = {
+      step: "win",
+      floor: "double",
+      setting: spin.setting,
+      drive: true,
+    };
   placeMidway(s);
   recordGraph(s);
   return true;

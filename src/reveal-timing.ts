@@ -28,9 +28,9 @@ export function leverAccent(
 ): LeverAccent | undefined {
   if (!s.spin || s.spin.stopped.length) return undefined;
   if (s.bonusNotice) return "jackpot";
-  if (startsDrive(s, notice)) return "sirenHigh";
   // LIVE JUDGE borrows the ST state without opening a fresh set.
   if (s.judge) return s.judge.step === "live" ? "rise" : undefined;
+  if (startsDrive(s, notice)) return "sirenHigh";
   // The failure card's game still belongs to the lost story.
   if (
     s.mode === "rush" &&

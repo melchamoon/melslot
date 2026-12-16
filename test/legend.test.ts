@@ -3,6 +3,7 @@ import type { GameState, Flag } from "../src/engine/types.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop, borrow, maxBet } from "../src/engine/game.ts";
+import { decideJudge } from "../src/engine/live-judge.ts";
 import {
   extraNote,
   legendNote,
@@ -101,22 +102,31 @@ await test("押し順ミスでも特化ゾーンの再演抽選を失わない",
   assert.equal(encore.left, 7);
   assert.equal(encore.legend?.gains, 0);
   const t = reload(encore);
-  const notice = t.bonusNotice;
+  round(t, "replay");
+  assert.equal(t.judge?.step, "ready");
+  assert(decideJudge(t));
   assert(start(t, "bell", () => 0));
-  assert(startsDrive(t, notice));
+  assert(!startsDrive(t, null));
   for (const reel of t.spin!.nav!) assert(stop(t, reel));
   assert.equal(t.legend?.gains, 1);
   assert.equal(t.left, 6);
   assert.equal(t.legends, 2);
   assert.equal(t.hits, 2);
 });
-await test("通常時の中段チェリーの一部と上位CZ成功の一部から7Gに突入", () => {
-  const s = initial();
-  assert(start(s, "", () => 0));
-  assert.equal(s.spin!.role, "middleCherry");
-  assert.equal(s.spin!.event, "legend");
-  for (const i of [1, 0, 2]) assert(stop(s, i));
-  assert.equal(s.mode, "legend");
+await test("中段チェリー直撃と上位CZ成功からLIVE JUDGEに進む", () => {
+  for (const mode of ["normal", "cz", "extra"] as const) {
+    const s = { ...initial(), mode, left: 1 };
+    assert(start(s, "", () => 0));
+    assert.equal(s.spin!.role, "middleCherry");
+    assert.equal(s.spin!.event, "legend");
+    for (const i of [1, 0, 2]) assert(stop(s, i));
+    assert.equal(s.mode, "legend");
+    assert.equal(s.judge?.drive, true);
+    round(s, "miss");
+    assert(start(s, "", () => 0.5));
+    assert.equal(s.spin!.role, "miss");
+    assert.equal(s.spin!.value, undefined);
+  }
   const t: GameState = { ...initial(), left: 1, mode: "extra", passed: true };
   round(t, "", 0.42);
   assert.equal(t.mode, "rush");
@@ -125,6 +135,7 @@ await test("通常時の中段チェリーの一部と上位CZ成功の一部か
   assert(start(u, "", () => rolls.shift() ?? 0.8));
   for (const n of [0, 1, 2]) stop(u, n);
   assert.equal(u.mode, "legend");
+  assert.equal(u.judge?.drive, true);
 });
 
 await test("特化ゾーンの保存値に欠落、矛盾や未定義の枚数があれば拒否する", () => {
@@ -151,7 +162,7 @@ await test("特化ゾーンの保存値に欠落、矛盾や未定義の枚数�
 function reload(s: GameState) {
   return readTransfer(writeTransfer(snapshot(s))).s;
 }
-await test("DUALの確定中は小役だけを精算し、復元やBETを挟んでも次のレバーから7灯を抽選する", () => {
+await test("DUAL確定とJUDGEは7灯を消費せず、復元後も告知レバーで賭けない", () => {
   for (const flag of ["legend", "middleCherry"] as const) {
     let s = initial();
     round(s, flag, 0.01);
@@ -167,12 +178,30 @@ await test("DUALの確定中は小役だけを精算し、復元やBETを挟ん�
       assert.equal(s.left, 7);
       assert.equal(s.legend?.total, 0);
       assert.equal(s.legend?.gains, 0);
-      assert.equal(s.judge, null);
+      assert.equal(s.judge?.step, flag === "legend" ? undefined : "win");
+    }
+    let notice = s.bonusNotice;
+    if (flag === "middleCherry") {
+      assert(start(s, "replay", () => assert.fail("JUDGEの先行上乗せ")));
+      assert(!startsDrive(s, notice));
+      for (const reel of [2, 1, 0]) {
+        assert(stop(s, reel));
+        s = reload(s);
+        assert.equal(s.left, 7);
+        assert.equal(s.legend?.total, 0);
+      }
+      assert.equal(s.judge?.step, "ready");
+      assert(!start(s));
+      const budget = [s.games, s.totalIn, s.totalOut, s.replay];
+      assert(decideJudge(s, () => assert.fail("当選を再抽選")));
+      assert(!decideJudge(s));
+      assert.deepEqual([s.games, s.totalIn, s.totalOut, s.replay], budget);
+      s = reload(s);
+      notice = s.bonusNotice;
     }
     const spent = s.totalIn;
     assert(s.replay);
     assert(!maxBet(s));
-    const notice = s.bonusNotice;
     assert(!startsDrive(s, notice));
     let draws = 0;
     assert(
@@ -182,7 +211,7 @@ await test("DUALの確定中は小役だけを精算し、復元やBETを挟ん�
       }),
     );
     assert.equal(draws, 1);
-    assert(startsDrive(s, notice));
+    assert.equal(startsDrive(s, notice), flag === "legend");
     assert.equal(s.bonusNotice, null);
     assert.equal(s.totalIn, spent);
     assert.equal(s.spin!.value, 1000);

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { decideJudge } from "../src/engine/live-judge.ts";
 import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
@@ -151,6 +152,9 @@ await test("押し順ミスでも上乗せと実払出は別。ボーナスの�
   lever(s, "miss", 0);
   assert.equal(driveFrame(s), undefined);
   assert.equal(land(s), undefined);
+  lever(s, "miss", 0);
+  assert.equal(land(s), undefined);
+  assert(decideJudge(s));
   lever(s, "miss", 0);
   assert.equal(driveFrame(s)!.total, 0);
   assert.equal(land(s)!.gain, 50);

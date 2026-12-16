@@ -207,9 +207,10 @@ function update() {
   syncBonusStart(s, paused);
   syncLiveEntry(s, blockingMovie() || $("panel").open || document.hidden);
   const seven = s.judge?.step === "seven" ? s.judge.kind : undefined;
-  if (reveal.active && !s.spin && !seven) reveal.cancel();
+  if (reveal.active && !s.spin && !seven && !reveal.enteringDrive)
+    reveal.cancel();
   reveal.pause(document.hidden);
-  reveal.showSeven(seven);
+  if (!reveal.darkening) reveal.showSeven(seven);
   lockControls(reveal.active);
   if (paused) stopCabinetSamples();
   $("sound").setAttribute("aria-pressed", String(sound));
@@ -270,16 +271,14 @@ function update() {
 }
 // The reverse spin's light guide color hints at the kind. It is drawn
 // here, only for the animated spin, and is not saved.
-// This lever selects the type once. Its saved position is the resting
-// seven pattern, even if the tab is reloaded during the reverse spin.
-function judgeSevens() {
+// This lever reveals the saved DRIVE award or selects the seven once.
+function revealJudge() {
   // Another tab may have decided before its storage event arrives.
   // Adopt that save and discard this stale gesture, even if play is ready.
   if (syncOtherTab(true)) return;
   const from = s.positions.slice();
   if (!decideJudge(s, Math.random, debug?.judgeKind())) return;
   const kind = s.judge?.kind;
-  if (!kind) return;
   delete s.scene;
   save();
   clearSceneChange();
@@ -288,10 +287,20 @@ function judgeSevens() {
   strikeLever();
   if (!automatic()) feedback(s, "lever");
   unlock(sound, s);
-  if ((debug?.speed() ?? 1) === 1)
-    reveal.seven(from, kind, judgeGlow(kind, Math.random));
-  else playSevenLanding();
+  if (kind) {
+    if ((debug?.speed() ?? 1) === 1)
+      reveal.seven(from, kind, judgeGlow(kind, Math.random));
+    else playSevenLanding();
+  } else enterDrive(automatic());
   update();
+}
+function enterDrive(auto: boolean) {
+  holdDriveMusic();
+  playSample("driveBlackout");
+  reveal.drive(() => {
+    playAccent("sirenHigh", s);
+    if (!auto) feedback(s, "win");
+  });
 }
 function play() {
   if ($("panel").open) return;
@@ -299,7 +308,7 @@ function play() {
   const command = action();
   if (command === "wait" || document.hidden) return;
   if (command === "skip") return endMovie();
-  if (command === "judge") return judgeSevens();
+  if (command === "judge") return revealJudge();
   if (command === "stop") return stopNext();
   if (command === "credit") return credit();
   if (command === "bet") return bet();
@@ -353,13 +362,8 @@ function play() {
   const accent = leverAccent(s, priorBonus, notice);
   if (accent === "sirenHigh") {
     save();
-    holdDriveMusic();
     unlock(sound, s);
-    playSample("driveBlackout");
-    reveal.drive(() => {
-      playAccent(accent, s);
-      if (!auto) feedback(s, "win");
-    });
+    enterDrive(auto);
     return update();
   }
   cancelAwardView(verdict);

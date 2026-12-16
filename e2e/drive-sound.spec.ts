@@ -234,7 +234,7 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
 
 for (const clip of ["legend", "finale"] as const) {
   test(
-    "DUAL BONUSの再演でも告知音と次レバーの突入音を分ける " + clip,
+    "DUAL BONUS終了後の確定・LIVE JUDGE・再演を別々のレバーで進める " + clip,
     async ({ page }) => {
       const s = announced();
       for (let i = 0; i < 7; i++) spin(s, "miss", clip === "finale" ? 0.99 : 0);
@@ -261,8 +261,34 @@ for (const clip of ["legend", "finale"] as const) {
       });
       await forceNext(page, "miss");
       await lever(page);
+      await expect(page.locator("#judgeView")).toHaveAttribute(
+        "data-step",
+        "live",
+      );
+      await expect(page.locator("#driveTotal")).toBeHidden();
+      await finish(page);
+      await expect(page.locator("#judgeView")).toHaveAttribute(
+        "data-step",
+        "ready",
+      );
+      await sound(page, "jackpot");
+      const before = await read(page);
+      await lever(page);
       await expect(page.locator("#driveTotal")).toBeVisible({ timeout: 8000 });
+      await expect(page.locator("#driveEntry")).toHaveCount(0, {
+        timeout: 8000,
+      });
       await sound(page, "jackpot", "driveBlackout", "sirenHigh");
+      const after = await read(page);
+      expect([after.games, after.totalIn, after.left, after.spin]).toEqual([
+        before.games,
+        before.totalIn,
+        7,
+        null,
+      ]);
+      await expect(page.locator(".spinning")).toHaveCount(0);
+      await forceNext(page, "miss");
+      await lever(page);
       await finish(page);
       await sound(page, "jackpot", "driveBlackout", "sirenHigh", small);
     },

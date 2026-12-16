@@ -47,7 +47,11 @@ main:has(#driveEntry) #driveTotal {
 }
 
 main:not([data-calm]) {
-  & .lcd:has(#driveEntry) #awardArt[data-confirmed]:not([hidden]) {
+  &
+    .lcd:has(#driveEntry)
+    :is(#awardArt[data-confirmed], #judgeView[data-step="ready"]):not(
+      [hidden]
+    ) {
     z-index: 8;
     animation: drive-collapse 400ms linear both;
   }
@@ -149,7 +153,7 @@ main:not([data-calm]) {
   }
 }
 main:has(.frame[data-reveal-paused])
-  :is(#driveEntry, #driveEntry *, #reels, #awardArt),
+  :is(#driveEntry, #driveEntry *, #reels, #awardArt, #judgeView),
 main:has(.frame[data-reveal-paused]) #driveEntry::before,
 main:has(.frame[data-reveal-paused]) #driveEntry::after,
 main:has(.frame[data-reveal-paused]) #driveEntry span::after {

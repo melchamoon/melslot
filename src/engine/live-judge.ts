@@ -43,6 +43,13 @@ export function decideJudge(
 ) {
   const judge = s.judge;
   if (!judge || judge.step !== "ready" || s.spin || s.bet) return false;
+  if (judge.drive) {
+    s.judge = null;
+    s.pay = 0;
+    s.common = false;
+    s.lastRole = "";
+    return true;
+  }
   const setting = judge.setting;
   const odds = debugBuild ? setting : defaultSetting;
   const requested =
@@ -96,6 +103,34 @@ export function validJudge(s: GameState) {
           (s.amount?.kind === "blue" || (spin.forced && !!spin.nav))))
   )
     return false;
+  if (j?.drive === true) {
+    const legend = s.legend;
+    if (
+      !["win", "live", "ready"].includes(j.step) ||
+      j.kind !== undefined ||
+      j.floor !== "double" ||
+      j.middle !== undefined ||
+      j.boost !== undefined ||
+      !Object.keys(j).every((k) =>
+        ["drive", "floor", "step", "setting"].includes(k),
+      ) ||
+      ![1, 2, 3, 4, 5, 6].includes(j.setting) ||
+      s.mode !== "legend" ||
+      s.bonusType !== "legend" ||
+      s.left !== 7 ||
+      !legend ||
+      legend.total ||
+      legend.value ||
+      legend.gains ||
+      s.hold ||
+      s.rematch ||
+      s.amount ||
+      s.amountResult ||
+      Object.values(s.meters).some((meter) => meter.judging)
+    )
+      return false;
+    return validJudgeStep(s, j.step, "legend");
+  }
   if (!j)
     return (
       j === null &&
@@ -135,11 +170,19 @@ export function validJudge(s: GameState) {
   }
   if (j.kind !== undefined || s.mode !== "rush" || s.bonusType || !s.left)
     return false;
-  switch (j.step) {
+  return validJudgeStep(s, j.step, "judge");
+}
+
+function validJudgeStep(
+  s: GameState,
+  step: LiveJudge["step"],
+  award: "judge" | "legend",
+) {
+  switch (step) {
     case "win":
-      return s.verdict?.kind === "judge"
+      return s.verdict?.kind === award
         ? !s.spin && !s.bonusNotice
-        : s.bonusNotice?.kind === "judge" && !s.verdict;
+        : s.bonusNotice?.kind === award && !s.verdict;
     case "live":
       return !!s.spin && !s.verdict && !s.bonusNotice;
     case "ready":
