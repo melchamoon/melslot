@@ -14,7 +14,7 @@ const cueNames = {
   double: "赤7ダブル・W BONUS",
   blue: "青7・SKY BONUS",
 };
-export const judgeRoll = { bonus: 0.95, double: 0.42, blue: 0.07 };
+export const judgeRoll = { bonus: 0.95, double: 0.42, blue: 0.01 };
 // Pick the music only when the accepted lever has drawn a seven.
 // Do not restart it at the landing, any blue gain or the payout lever.
 export function sevenChapter(s: GameState) {
