@@ -110,8 +110,12 @@ async function tryControls(page: Page) {
   await expect(page.locator(".stops button:disabled")).toHaveCount(3);
   await expect(page.locator("#panel")).toBeHidden();
   await expect(page.locator(".spinning")).toHaveCount(0);
+  // The still can fade in under the guide before the reels unlock.
+  // Its headline must stay hidden until the main spin.
   await expect(
-    page.locator("#awardArt:visible,#failure:visible,#suspense:visible"),
+    page.locator(
+      "#awardArt:not([data-primed]):visible,#awardArt[data-primed] > div:visible,#failure:visible,#suspense:visible",
+    ),
   ).toHaveCount(0);
 }
 async function visibility(page: Page, hidden: boolean) {

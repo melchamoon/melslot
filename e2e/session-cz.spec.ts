@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { parts } from "../src/zone-score.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import {
   createSave,
@@ -12,6 +13,7 @@ import {
 import { forceDetails, forceNext } from "./debug.ts";
 import { finishReveal } from "./award-controls.ts";
 import { listenForBuffers, screenPrint } from "./screen-print.ts";
+import { observeTakes, readyTakes } from "./takes.ts";
 
 const guide = ".lcd > .light-guide";
 function read(page: Page): Promise<GameState> {
@@ -134,6 +136,7 @@ for (const [kind, game, line] of [
       "Gの当たりと外れは白字幕なら第3停止まで画面も音も同じ。レバーでは同じ色でフリーズ",
     async ({ page }, info) => {
       await page.addInitScript(listenForBuffers);
+      await observeTakes(page);
       await fixQuestionRoll(page, 0.98);
       const now = Date.now();
       await page.clock.install({ time: now });
@@ -141,9 +144,16 @@ for (const [kind, game, line] of [
       await page.reload();
       const frame = page.locator(".frame");
       const prints: Awaited<ReturnType<typeof screenPrint>>[] = [];
+      const loops = () =>
+        page.evaluate(() =>
+          window.heard.filter((cue) => cue.endsWith(" loop")),
+        );
+      const { beats, bpm } = kind === "extra" ? parts.festival : parts.session;
+      const loop = Math.round((beats * 60000) / bpm) + " loop";
       for (const result of ["miss", "now"]) {
         await createSave(page);
         await page.reload();
+        await readyTakes(page);
         await forceDetails(page, kind, {
           result,
           game,
@@ -151,6 +161,8 @@ for (const [kind, game, line] of [
           freeze: "red",
         });
         await page.click("#lowerPanel");
+        // Finish decoding the session track before recording the stop sounds.
+        await expect.poll(loops).toEqual([loop]);
         await press(page);
         await expect(page.locator("#suspense")).toHaveText(line);
         // CSS animation time is independent of the paused JS clock.

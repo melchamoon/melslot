@@ -228,16 +228,13 @@ for (const path of waits) {
         await song(page, bonusTracks.originalBonus.duration, 27);
         const { starts, attempts } = await stage.read();
         expect(attempts).toEqual(["stage-drum.mp4"]);
-        expect(starts).toHaveLength(1);
-        expect(starts[0].rate).toBeCloseTo(
-          bonusTracks.originalBonus.bpm / 120,
-          5,
-        );
-        expect(starts[0].offset).toBeCloseTo(
-          starts[0].film / starts[0].rate,
-          2,
-        );
+        expect(starts.length).toBeGreaterThan(0);
         expect(starts[0].offset).toBeLessThan(0.3);
+        // After buffering, playing can fire again and re-align the score.
+        for (const { offset, film: position, rate } of starts) {
+          expect(rate).toBeCloseTo(bonusTracks.originalBonus.bpm / 120, 5);
+          expect(offset).toBeCloseTo(position / rate, 2);
+        }
       }
       if (path !== "曲を待つ") expect((await stage.read()).starts).toEqual([]);
       await expect(film).not.toHaveAttribute("aria-busy", "true");

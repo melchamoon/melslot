@@ -133,17 +133,16 @@ async function rim(page: Page, level: number) {
 }
 // The breathing loop uses the individual CSS scale. Read the underlying
 // camera transform separately so stops cannot hide a backwards jump.
-async function zoom(page: Page, settle = false) {
-  return page.locator("#stStory > img.ready").evaluate((el, finish) => {
-    if (finish) {
-      for (const a of el.getAnimations()) {
-        if (a instanceof CSSTransition && a.transitionProperty === "transform")
-          a.finish();
-      }
+async function zoom(page: Page) {
+  return page.locator("#stStory > img.ready").evaluate((el) => {
+    // CSS transitions advance independently of the paused game clock.
+    for (const a of el.getAnimations()) {
+      if (a instanceof CSSTransition && a.transitionProperty === "transform")
+        a.finish();
     }
     const value = getComputedStyle(el).transform;
     return value === "none" ? 1 : new DOMMatrix(value).a;
-  }, settle);
+  });
 }
 // Both players' eyes and mouths in st-last-unison.jpg lie between rows
 // 210 and 365. Measure the rendered, zoomed frame against the actual captions.
@@ -242,8 +241,8 @@ for (const [phase, caption, left] of sections) {
         let previousLevel = 0;
         let previousZoom = 0;
         let closingArt = "";
-        const checkFraming = async (settled = false) =>
-          expect(await zoom(page, settled)).toBeCloseTo(previousZoom, 3);
+        const checkFraming = async () =>
+          expect(await zoom(page)).toBeCloseTo(previousZoom, 3);
         await expect(page.locator("#hold")).toHaveCount(0);
         await expect(page.locator(".lcd")).not.toContainText("HOLD");
         const stage = page.locator(art);
@@ -301,7 +300,7 @@ for (const [phase, caption, left] of sections) {
           const level = final ? peak : n;
           await rim(page, level);
           await expect(page.locator("#points")).toBeHidden();
-          const framing = await zoom(page, true);
+          const framing = await zoom(page);
           if (level > previousLevel)
             expect(framing).toBeGreaterThan(previousZoom);
           else expect(framing).toBeCloseTo(previousZoom, 3);
@@ -338,7 +337,7 @@ for (const [phase, caption, left] of sections) {
             await expect(page.locator(".spinning")).toHaveCount(1);
             await expect(speech).toContainText(answer);
             await rim(page, 3);
-            await checkFraming(true);
+            await checkFraming();
           }
           await stop(page, "3");
           await checkFraming();
@@ -366,7 +365,7 @@ for (const [phase, caption, left] of sections) {
         await page.reload();
         await expect(stage).toHaveAttribute("data-step", "suspense");
         await rim(page, peak);
-        await checkFraming(true);
+        await checkFraming();
         if (story === "unison") await checkDuo(page, "#suspense");
         expect(
           await stage
@@ -387,7 +386,7 @@ for (const [phase, caption, left] of sections) {
           await expect(page.locator(".light-guide")).toBeVisible();
           await page.clock.runFor(plateEnd - bonusLanding);
           await expect(page.locator(".light-guide")).toHaveCount(0);
-          await expect(page.locator("#awardArt")).toBeHidden();
+          await expect(page.locator("#awardArt > div")).toBeHidden();
           await page.clock.runFor(bonusUnlock - plateEnd);
           await sharedNotice(page);
           await expect(stage.locator(".st-win")).toContainText(script.win);

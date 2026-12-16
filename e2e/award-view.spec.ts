@@ -124,9 +124,9 @@ function observeReveal() {
   return trace;
 }
 
-for (const [flag, tone, label, title] of [
-  ["cz", "cyan", "#awardArt b", "セッション"],
-  ["judge", "rainbow", "#awardArt > div", "ボーナス確定"],
+for (const [flag, tone, label, title, still] of [
+  ["cz", "cyan", "#awardArt b", "セッション", "selection"],
+  ["judge", "rainbow", "#awardArt > div", "ボーナス確定", "bonus-celebrate"],
 ] as const) {
   test(
     flag +
@@ -144,6 +144,12 @@ for (const [flag, tone, label, title] of [
       await expect(page.locator("#suspense")).toBeVisible();
       await page.reload();
       await expect(page.locator("#awardArt")).toBeHidden();
+      // Exercise the ready-picture handoff regardless of decode latency.
+      await page.evaluate(async (name) => {
+        const image = new Image();
+        image.src = "./assets/" + name + ".jpg";
+        await image.decode();
+      }, still);
       const reveal = await page.evaluateHandle(observeReveal);
       await page.click("#lowerPanel");
       await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 6500 });
