@@ -70,6 +70,7 @@ export function initial(): GameState {
     resultNotice: null,
     bonusNotice: null,
     resultBet: false,
+    driveResultPending: false,
     bonusProgress: null,
     bonusResult: null,
     judge: null,
@@ -194,6 +195,7 @@ export function start(
   s.common = false;
   s.lastRole = "";
   s.resultBet = false;
+  s.driveResultPending = false;
   const verdict = beginReels(s);
   s.bonusResult = null;
   s.amountResult = null;

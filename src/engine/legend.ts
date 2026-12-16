@@ -90,6 +90,7 @@ export function legendGain(s: GameState, spin: Spin) {
     if (s.left === 0) {
       s.mode = "bonus";
       s.left = data.total;
+      s.driveResultPending = true;
       s.message = "合計 " + s.left.toLocaleString("ja-JP") + " 枚！";
     }
     return false;

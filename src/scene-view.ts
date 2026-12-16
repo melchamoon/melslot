@@ -80,7 +80,10 @@ export function holdScene(s: GameState, before: SceneHold) {
 export type SceneView = GameState & { practiceNext?: true };
 export function displayedScene(s: GameState): SceneView {
   const old = s.scene;
-  if (!old) return s;
+  if (!old) {
+    if (!driveResult(s)) return s;
+    return { ...s, mode: "legend", left: 0, message: "" };
+  }
   const view: SceneView = {
     ...s,
     spin: null,

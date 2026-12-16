@@ -42,9 +42,7 @@ export function latest(s: GameState) {
   return run?.end === s.games ? run : null;
 }
 export function driveResult(s: GameState) {
-  return (
-    s.mode === "bonus" && s.bonusType === "legend" && s.scene?.mode === "legend"
-  );
+  return s.driveResultPending;
 }
 export function hasBetResult(s: GameState) {
   return !s.spin && !!(s.bonusResult || driveResult(s) || latest(s));

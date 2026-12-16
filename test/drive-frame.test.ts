@@ -10,7 +10,7 @@ import {
   holdScene,
 } from "../src/scene-view.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { finishDriveJudge, snapshot } from "./support.ts";
+import { finishDriveJudge, malformed, snapshot } from "./support.ts";
 
 function lever(s: GameState, flag: Flag, r: number) {
   assert(start(s, flag, () => r));
@@ -116,13 +116,22 @@ await test("最終ゲーム後のMAX BETで合計を表示。転送後も同額�
   assert.equal(closed.gain, 1000);
   assert.equal(closed.total, 1300);
   assert.equal(s.mode, "bonus");
+  const legacy = readTransfer(
+    malformed({ ...snapshot(s), s: { ...s, driveResultPending: undefined } }),
+  ).s;
+  assert(maxBet(legacy));
+  const withoutScene = load({ ...s, scene: undefined });
+  assert(maxBet(withoutScene));
   assert(maxBet(s));
   const result = driveFrame(displayedScene(s))!;
   assert.equal(result.phase, "finish");
   assert.equal(result.total, closed.total);
+  assert.deepEqual(driveFrame(displayedScene(legacy)), result);
+  assert.deepEqual(driveFrame(displayedScene(withoutScene)), result);
   const t = load(s);
   assert.deepEqual(driveFrame(displayedScene(t)), result);
   lever(t, "strong", 0.85);
+  assert.equal(t.driveResultPending, false);
   assert.equal(driveFrame(t)!.phase, "payout");
   assert.equal(driveFrame(t)!.gain, 0);
   const extra = land(t)!;

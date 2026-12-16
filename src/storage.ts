@@ -354,6 +354,15 @@ function normalize(saved: Snapshot): Snapshot {
   )
     s.czHotQuestion = czHotQuestion;
   restoreScene(s, saved.s.scene);
+  // Older saves used the outgoing DRIVE scene as the result marker.
+  s.driveResultPending =
+    !saved.s.spin &&
+    s.mode === "bonus" &&
+    s.bonusType === "legend" &&
+    s.left === s.legend?.total &&
+    (saved.s.driveResultPending === undefined
+      ? s.scene?.mode === "legend"
+      : enabled(saved.s.driveResultPending));
   if (s.legend && !s.spin) s.message = s.message.replace(/^延長！　/, "");
   s.resultBet = enabled(s.resultBet) && (s.bet || s.replay) && hasBetResult(s);
   keepReply(s, saved.s.reply);
