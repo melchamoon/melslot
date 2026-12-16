@@ -180,16 +180,12 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
   for (const target of [8, 16]) {
     // A natural miss lights white. A strong role always lights red.
     await forceNext(page, "strong");
-    if (target === 16) {
-      await page.keyboard.press("b");
-      await expect(page.locator("#failure strong")).toHaveText("練習継続！");
-      await expect(page.locator(".lcd > .lyric")).toBeEmpty();
-    }
     await page.click("#lowerPanel");
     if (target === 16) {
       await expect(page.locator("#practiceResult")).toBeHidden();
-      await expect(page.locator("#failure")).toBeHidden();
-      await expect(page.locator(".lcd > .lyric")).toBeVisible();
+      await expect(page.locator("#failure b")).toHaveText("チャレンジ失敗");
+      await expect(page.locator("#failure strong")).toHaveText("練習継続！");
+      await expect(page.locator(".lcd > .lyric")).toBeEmpty();
       await expect(page.locator("#suspense")).toBeHidden();
       await expect(page.locator("#count")).toHaveText("9 / 16 G");
       await secondHalf(page);
@@ -201,10 +197,8 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
     await finish(page);
     if (target === 16) {
       await page.reload({ waitUntil: "domcontentloaded" });
-      await expect(page.locator("#failure")).toBeHidden();
-      await expect(
-        page.locator('#practiceResult[data-color="retry"]'),
-      ).toBeHidden();
+      await expect(page.locator("#failure strong")).toHaveText("練習継続！");
+      await expect(page.locator("#practiceResult")).toBeHidden();
       await secondHalf(page);
     }
     for (let i = 1; i < 7; i++) await play(page, "strong");
@@ -272,7 +266,6 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
     await expect(page.locator("#suspense")).toHaveText("最後の一音は…!?");
     await expect(page.locator("#suspense")).toBeVisible();
   }
-  await page.keyboard.press("b");
   await page.click("#lowerPanel");
   await expect(page.locator("#suspense")).toBeHidden();
   await expect(page.locator("main")).toHaveAttribute("data-zone", "cz");
@@ -353,13 +346,13 @@ test("7Gの札はBET・再読込でも維持。8Gを終えた次のレバーで�
   await page.click("#menu");
   await page.click("#ok");
   await page.keyboard.press("b");
-  await expect(suspense).toBeHidden();
-  await expect(page.locator("#failure b")).toHaveText("チャレンジ失敗");
+  await expect(suspense).toBeVisible();
   await page.reload();
-  await expect(page.locator("#failure b")).toHaveText("チャレンジ失敗");
+  await expect(suspense).toBeVisible();
+  await expect(page.locator("#failure")).toBeHidden();
   await page.click("#lowerPanel");
   await expect(suspense).toBeHidden();
-  await expect(page.locator("#failure")).toBeHidden();
+  await expect(page.locator("#failure b")).toHaveText("チャレンジ失敗");
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(stage).not.toContainText("群青リフレイン");
   await expect(page.locator("#practiceBoard")).toBeHidden();

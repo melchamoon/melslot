@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
-import { showAward } from "./award-controls.ts";
+import { acceptAward } from "./award-controls.ts";
+import { freezeHold } from "./reveal-times.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -38,7 +39,7 @@ async function seek(card: Locator, time: number) {
   }, time);
 }
 
-test("第3停止の問いは成功と失敗で同じ動き。復元で出だしを繰り返さずMAX BETで切り替える", async ({
+test("第3停止の問いは成功と失敗で同じ動き。BETや復元で出だしを繰り返さない", async ({
   page,
 }) => {
   const previous: unknown[] = [];
@@ -76,12 +77,11 @@ test("第3停止の問いは成功と失敗で同じ動き。復元で出だし�
     else previous.push(...frames);
     await page.click("#menu");
     await page.click("#ok");
+    await page.keyboard.press("b");
     await expect(question.locator("b")).toHaveCSS("opacity", "1");
     await page.reload();
     await expect(question.locator("b")).toHaveCSS("animation-name", "none");
     await expect(question).toHaveAttribute("data-motif", "session");
-    await page.keyboard.press("b");
-    await expect(question).toBeHidden();
     await page.evaluate(() => localStorage.clear());
     await page.reload();
   }
@@ -100,6 +100,9 @@ test("祭りのあと。屋上の二人より下で大見出しを先に、励�
     "rolling-wave",
   );
   await page.keyboard.press("Space");
+  // The last game always freezes before the failure.
+  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
+  await page.clock.runFor(freezeHold);
   const card = page.locator("#failure");
   await expect(card).toHaveCSS("opacity", "1");
   await seek(card, 100);
@@ -128,6 +131,7 @@ test("祭りのあと。屋上の二人より下で大見出しを先に、励�
   await page
     .locator(".lcd")
     .screenshot({ path: info.outputPath("encouragement.png") });
+  await stop(page);
   await expect(card.locator("b")).toHaveText("和楽器セッション失敗");
   await page.reload();
   await expect(card.locator("b")).toHaveCSS("animation-name", "none");
@@ -145,7 +149,7 @@ for (const [flag, light] of [
       await pin(page);
       await forceNext(page, flag);
       await turn(page);
-      await showAward(page);
+      await acceptAward(page, "paused");
       const card = page.locator("#awardArt");
       const lights = card.locator(".award-lights");
       await expect(lights).toHaveAttribute("aria-hidden", "true");
@@ -168,6 +172,9 @@ for (const [flag, light] of [
       await page
         .locator(".lcd")
         .screenshot({ path: info.outputPath(flag + "-wings.png") });
+      await page.keyboard.press("1");
+      await expect(page.locator(".spinning")).toHaveCount(2);
+      await expect(card).toBeVisible();
       await page.reload();
       await expect(card).toHaveAttribute("data-restored", "");
       await expect(lights).toBeHidden();

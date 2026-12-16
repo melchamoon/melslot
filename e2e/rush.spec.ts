@@ -1,4 +1,4 @@
-import { finishReveal, showAward } from "./award-controls.ts";
+import { acceptAward, finishReveal } from "./award-controls.ts";
 import { judgeLanding } from "./reveal-times.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { forceDetails, forceNext } from "./debug.ts";
@@ -62,16 +62,14 @@ test("初回STのストーリー中に残りG数と昇格をリロード後も�
     path: "test-results/" + testInfo.project.name + "/hold-up.png",
   });
   await step("miss");
-  await showAward(page);
+  await acceptAward(page, "paused");
   const card = page.locator("#awardArt[data-confirmed][data-kind=judge]");
   await expect(card).toBeVisible();
   await expect(card.locator(":scope > div")).toHaveText("ボーナス確定");
   await expect(card.locator(":scope > div > b")).toBeHidden();
-  await expect(page.locator("#stStory .st-win")).toBeVisible();
-  await page.click("#lowerPanel");
-  await finishReveal(page, "paused");
   await expect(page.locator("#stage")).toHaveText("ボーナス");
   await expect(page.locator("#judgeView")).toBeHidden();
+  await expect(page.locator("#stStory .st-win")).toBeVisible();
   for (const key of "123") await page.keyboard.press(key);
   await step("miss");
   await expect(page.locator("#judgeView")).toHaveAttribute(
@@ -130,7 +128,6 @@ test("開封済みギフトは途中のセーブから復元し、特典はボ�
   await page.reload();
   await page.keyboard.press(String(order[2] + 1));
   await expect(page.locator("#gifts")).toBeHidden();
-  await page.keyboard.press("b");
   await expect(page.locator("#bonusResult")).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
   await expect(page.locator("#count")).toHaveText("残り 0 枚");
   await page.reload();

@@ -1,7 +1,6 @@
 import { $, element } from "./dom.ts";
 import { challengeFrame } from "./challenge-scenes.ts";
 import { stageChallenge } from "./challenge-view.ts";
-import { playingResult } from "./verdict-still.ts";
 import { showPracticeCamera } from "./practice-camera.ts";
 import "./styles/practice-score.css";
 import { symbolNames, symbolSource } from "./symbols.ts";
@@ -117,7 +116,7 @@ function review(c: Cue) {
   return ["entry", "練習開始！", "DRUM"];
 }
 function notice(s: GameState, c: Cue) {
-  if (playingResult(s) || !$("suspense").hidden) return undefined;
+  if (s.resultNotice || !$("suspense").hidden) return undefined;
   if (songEnded(s))
     return [
       "failed",
@@ -125,12 +124,6 @@ function notice(s: GameState, c: Cue) {
       c.card && s.stamps === 0 ? "スタンプ開始！" : "",
     ];
   if (!inPractice(c)) return undefined;
-  if (
-    s.verdictSeen &&
-    c.course?.continued === "retry" &&
-    !c.course.marks.length
-  )
-    return undefined;
   if (!s.spin || practiceChange(s)) return review(c);
   // The opening badge now belongs to the first lever. The 8G pass
   // already showed its message on that checkpoint, not on the 9G lever.

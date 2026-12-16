@@ -86,7 +86,8 @@ export function showTicket(view: GameState, s: GameState, aligning: boolean) {
   if (
     aligning ||
     view.mode !== "normal" ||
-    (!issued && (view.cue || s.verdict || result))
+    view.cue ||
+    (!issued && (s.verdict || result))
   )
     return clearTicket();
 
@@ -95,7 +96,7 @@ export function showTicket(view: GameState, s: GameState, aligning: boolean) {
   const old = previous?.game === s ? previous : undefined;
   const stopped = !!old && old.spinning && !s.spin && s.games === old.games + 1;
   const earned = stopped && s.replay;
-  let count = issued ? s.stamps : view.stamps;
+  let count = view.stamps;
   // The engine spends the card at the twelfth replay. Keep its last mark
   // for the settled screen only, without recreating a usable card.
   if (

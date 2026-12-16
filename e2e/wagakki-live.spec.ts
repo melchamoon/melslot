@@ -45,13 +45,15 @@ async function win(page: Page) {
   await forceNext(page, "miss");
 }
 
-test("MAX BETの和楽器成功で襖・金箔・二段の見出し。復元は成功画だけ", async ({
+test("和楽器成功で襖・金箔・二段の見出し。停止と復元で成功画だけを保つ", async ({
   page,
 }) => {
   await win(page);
   const card = page.locator('#awardArt[data-kind="upper"]');
+  // The win is revealed by a rainbow freeze before the upper live opens.
   await page.click("#lowerPanel");
-  await expect(page.locator(".spinning")).toHaveCount(0);
+  await expect(page.locator(".frame")).toHaveAttribute("data-glow", "rainbow");
+  await expect(page.locator(".wagakki-fanfare")).toHaveCount(0);
   await page.locator(".wagakki-fanfare").waitFor({
     state: "attached",
     timeout: 9000,
@@ -77,6 +79,8 @@ test("MAX BETの和楽器成功で襖・金箔・二段の見出し。復元は�
     second: "wa-title",
   });
   expect(phase.delays[0]).toBeLessThan(phase.delays[1]);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator("#count")).toHaveText("残り 50 G");
   await expect(card.locator("span")).toHaveText("和楽器セッション 成功");
   await expect(card.locator("b")).toHaveText("ライブRUSH");
   // The same extruded gold as the live opening, RUSH slamming in last.
@@ -89,8 +93,10 @@ test("MAX BETの和楽器成功で襖・金箔・二段の見出し。復元は�
   ).toBe("rush-slam");
   await expect(card.locator("img")).toHaveAttribute("src", /wagakki-win\.jpg$/);
   await expect(page.locator(bad)).toHaveCount(0);
-  await halt(page);
-  await expect(page.locator(".spinning")).toHaveCount(0);
+  await halt(page, "3");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await halt(page, "12");
+  await expect(page.locator(cut)).toHaveCount(0);
   await expect(card).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-cuts", "1");
   await page.reload();
@@ -99,12 +105,7 @@ test("MAX BETの和楽器成功で襖・金箔・二段の見出し。復元は�
   await expect(card.locator(".gold-letters")).toHaveCount(2);
   await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
   await lever(page);
-  await expect(page.locator(".frame")).toHaveAttribute("data-glow", "rainbow");
   await expect(card).toBeHidden();
-  await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 9500 });
-  await expect(page.locator("#count")).toHaveText("残り 50 G");
-  await halt(page, "3");
-  await expect(page.locator(".spinning")).toHaveCount(2);
 });
 
 async function beforeEncore(page: Page, upper: boolean) {
@@ -191,9 +192,8 @@ test("動きの抑制中は成功画に直接移り、手動停止を受け付�
   await lever(page);
   await expect(page.locator("#awardArt b")).toHaveText("ライブRUSH");
   await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
-  await lever(page);
   await halt(page);
-  await expect(page.locator("#awardArt")).toBeHidden();
+  await expect(page.locator("#awardArt")).toBeVisible();
 });
 
 for (const [phase, upper, left] of [

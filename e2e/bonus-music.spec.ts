@@ -1,10 +1,9 @@
 import type { Page } from "@playwright/test";
 import { bonusTracks } from "../src/bonus-track.ts";
 import { initial, start, stop as land } from "../src/engine/game.ts";
-import { showAward } from "./award-controls.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext, openDebug } from "./debug.ts";
-import { test, expect, pullLever } from "./fixtures.ts";
+import { test, expect } from "./fixtures.ts";
 import { checkSong, listen, mix, played } from "./music-loop.ts";
 
 const lever = (page: Page) => page.click("#lowerPanel");
@@ -14,7 +13,7 @@ async function stop(page: Page, order = "123") {
 }
 async function turn(page: Page, flag?: string) {
   if (flag) await forceNext(page, flag);
-  await pullLever(page);
+  await lever(page);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await stop(page);
 }
@@ -58,11 +57,10 @@ for (const [kind, mode, tempo] of [
       );
       await turn(page);
       await expect(page.locator("#suspense")).toBeVisible();
-      await showAward(page);
+      await turn(page);
       await expect(
         page.locator("#awardArt[data-confirmed][data-kind=judge]"),
       ).toBeVisible();
-      await turn(page);
       await turn(page);
       const judge = page.locator("#judgeView");
       await expect(judge).toHaveAttribute("data-step", "ready");
@@ -82,7 +80,6 @@ for (const [kind, mode, tempo] of [
         await lever(page);
         await expect(judge).toHaveAttribute("data-step", "amount");
         await stop(page);
-        await lever(page);
         await expect(judge).toHaveAttribute("data-step", "result");
         await expect(judge.locator(".judge-value")).toHaveText("300");
         expect(await played(page)).toEqual(first);
@@ -154,10 +151,9 @@ test("赤7シングルが終了したら消音し、次の青7の確定画面を
   await forceDetails(page, "judge", { kind: "blue" });
   await turn(page);
   await expect(page.locator("#suspense")).toBeVisible();
-  await showAward(page);
+  await turn(page, "miss");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   expect(await songs(page)).toEqual(first);
-  await turn(page, "miss");
   await turn(page, "miss");
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",

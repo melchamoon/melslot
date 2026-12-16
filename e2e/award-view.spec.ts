@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { forceNext, forceDetails } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 import { bonusUnlock, flowerUnlock } from "./reveal-times.ts";
-import { showAward, finishReveal, pauseAwardClock } from "./award-controls.ts";
+import { acceptAward, pauseAwardClock } from "./award-controls.ts";
 
 function observeAwardVideo() {
   new MutationObserver((records) => {
@@ -47,7 +47,11 @@ function observeReveal() {
     elapsed: 0,
     picture: false,
     overlays: -1,
+    primed: false,
+    kept: false,
+    sweeping: true,
   };
+  let primedImage: Element | null = null;
   // The game clock starts inside the click handler, before drawing the
   // guide and reel strips. A mutation callback runs after all that work.
   let start: number | undefined;
@@ -69,6 +73,16 @@ function observeReveal() {
     }
     if (!plate) return;
     const spinning = document.querySelectorAll(".spinning").length;
+    // Once the plate is gone the card owns the screen without its text.
+    const card = document.getElementById("awardArt")!;
+    if (!guide && !trace.primed && card.hasAttribute("data-primed")) {
+      primedImage = card.querySelector(":scope > img");
+      trace.primed =
+        !!primedImage &&
+        getComputedStyle(card).visibility === "visible" &&
+        getComputedStyle(card.querySelector(":scope > div")!).display ===
+          "none";
+    }
     if (
       trace.spinningAtLanding === -1 &&
       phase === "session" &&
@@ -93,6 +107,11 @@ function observeReveal() {
     observer.disconnect();
     trace.elapsed = performance.now() - start;
     trace.picture = !!document.querySelector("#awardArt:not([hidden])");
+    const image = card.querySelector(":scope > img");
+    trace.kept = !!image && image === primedImage;
+    trace.sweeping = !!image
+      ?.getAnimations()
+      .some((a) => a.playState === "running");
     trace.overlays = document.querySelectorAll(
       "#awardArt>video,.light-guide",
     ).length;
@@ -122,16 +141,9 @@ for (const [flag, tone, label, title] of [
         "data-action",
         "start",
       );
-      await expect(page.locator("#suspense")).toBeHidden();
+      await expect(page.locator("#suspense")).toBeVisible();
       await page.reload();
-      const award = page.locator("#awardArt");
-      await expect(award).toBeVisible();
-      await expect(page.locator(label)).toHaveText(title);
-      await expect(page.locator("#awardArt>img")).toBeVisible();
-      await expect(page.locator(".spinning")).toHaveCount(0);
-      await page.screenshot({
-        path: "test-results/" + info.project.name + "/win-" + flag + ".png",
-      });
+      await expect(page.locator("#awardArt")).toBeHidden();
       const reveal = await page.evaluateHandle(observeReveal);
       await page.click("#lowerPanel");
       await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 6500 });
@@ -142,19 +154,28 @@ for (const [flag, tone, label, title] of [
         glow: tone,
         exposed: [],
         spinningAtLanding: 0,
-        picture: false,
+        picture: true,
         overlays: 0,
+        primed: true,
+        kept: true,
+        sweeping: false,
       });
       const expected = flag === "judge" ? bonusUnlock : flowerUnlock;
       expect(trace.elapsed).toBeGreaterThanOrEqual(expected - 100);
       expect(trace.elapsed).toBeLessThan(expected + 1000);
+      await expect(page.locator(label)).toHaveText(title);
+      await expect(page.locator("#awardArt>img")).toBeVisible();
       await expect(page.locator(".light-guide")).toHaveCount(0);
+      await page.screenshot({
+        path: "test-results/" + info.project.name + "/win-" + flag + ".png",
+      });
       await page.getByLabel("右リール停止").click();
       await expect(page.locator(".spinning")).toHaveCount(2);
-      await expect(award).toBeHidden();
+      const award = page.locator("#awardArt");
+      await expect(award).toBeVisible();
       await expect(page.locator("#games")).toHaveText("1");
       await page.reload();
-      await expect(award).toBeHidden();
+      await expect(award).toBeVisible();
       await expect(page.locator(".spinning")).toHaveCount(2);
     },
   );
@@ -165,14 +186,14 @@ for (const [kind, label, image] of [
 ] as const) {
   test(
     label +
-      "突入ではMAX BETで銀文字とイラストを表示し、再読込で演出をやり直さない",
+      "突入では銀文字とイラストを残し、第1停止前の再読込でも演出をやり直さない",
     async ({ page }) => {
       await pauseAwardClock(page);
       await page.addInitScript(observeAwardVideo);
       await page.goto("/");
       await setup(page, kind);
       await forceNext(page, "miss");
-      await showAward(page);
+      await acceptAward(page, "paused");
       const card = page.locator('#awardArt[data-kind="' + kind + '"]');
       const title = card.locator(".silver-letters");
       await expect(title).toHaveText(label);
@@ -193,17 +214,15 @@ for (const [kind, label, image] of [
       await expect(
         page.locator("#awardArt video,.light-guide,.frame[data-reveal]"),
       ).toHaveCount(0);
-      await expect(page.locator(".spinning")).toHaveCount(0);
+      await expect(page.locator(".spinning")).toHaveCount(3);
       expect(await read()).toMatchObject({
         games: selected.games,
         coins: selected.coins,
         totalIn: selected.totalIn,
         spin: selected.spin,
       });
-      await page.click("#lowerPanel");
-      await finishReveal(page, "paused");
       await page.keyboard.press("3");
-      await expect(card).toBeHidden();
+      await expect(card).toBeVisible();
       await expect(page.locator(".spinning")).toHaveCount(2);
     },
   );
@@ -229,12 +248,11 @@ test("動き抑制では成功絵から動画を読まない", async ({ page }) 
   expect(
     await plate.evaluate((e) => e.getAnimations({ subtree: true }).length),
   ).toBe(0);
-  await expect(page.locator(".spinning")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await page.clock.runFor(1680);
   await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
   await expect(page.locator("#awardArt video")).toHaveCount(0);
   expect(movies).toEqual([]);
-  await page.click("#lowerPanel");
   await page.keyboard.press("2");
   await expect(page.locator(".spinning")).toHaveCount(2);
   expect(movies).toEqual([]);
@@ -322,7 +340,7 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
   await page.goto("/");
   await setup(page, "extra");
   await forceNext(page, "strong");
-  await showAward(page);
+  await acceptAward(page);
   const award = page.locator("#awardArt");
   await expect(award.locator("b")).toHaveText("和楽器セッション");
   await expect(award.locator("img")).toHaveAttribute(
@@ -336,12 +354,25 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
   await page.screenshot({
     path: "test-results/" + info.project.name + "/wagakki-entry.png",
   });
-  await page.click("#lowerPanel");
-  await finishReveal(page);
   for (const key of "123") await page.keyboard.press(key);
-  await expect(award).toBeHidden();
-  await expect(page.locator("#suspense")).toBeVisible();
-  await showAward(page);
+  await expect(award).toBeVisible();
+  await expect(award.locator("b")).toHaveText("和楽器セッション");
+  await expect(page.locator("#suspense")).toBeHidden();
+  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
+  await page.reload();
+  await expect(award).toBeVisible();
+  await expect(award.locator("b")).toHaveText("和楽器セッション");
+  await expect(award.locator("video")).toHaveCount(0);
+  await page.click("#lowerPanel");
+  // The rainbow reverse spin lands the session symbols before the card.
+  await expect(page.locator(".frame[data-jackpot]")).toHaveCount(1, {
+    timeout: 5000,
+  });
+  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(
+    0,
+    { timeout: 12000 },
+  );
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(award.locator("b")).toHaveText("ライブRUSH");
   await expect(award.locator("img")).toHaveAttribute(
     "src",
@@ -353,14 +384,21 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
   await page.screenshot({
     path: "test-results/" + info.project.name + "/wagakki-clear.png",
   });
+  await page.keyboard.press("3");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(award).toBeVisible();
+  await page.keyboard.press("2");
+  await page.keyboard.press("1");
+  await expect(award).toBeVisible();
+  await forceNext(page, "miss");
   await page.click("#lowerPanel");
-  await finishReveal(page);
   await expect(award).toBeHidden();
+  await expect(page.locator(".spinning")).toHaveCount(3);
   expect(films.some((url) => /wagakki[.]mp4$/.test(url))).toBe(true);
   expect(films.filter((url) => !url.endsWith("/wagakki.mp4"))).toEqual([]);
 });
 
-test("虹色の確定画はMAX BETで表示し、メニューと復元を経て次のレバーで消える", async ({
+test("虹色の確定画は3停止・BET・復元を経て次の有効レバーで消える", async ({
   page,
 }, info) => {
   // The explicit BET below must not be consumed as a replay lever.
@@ -369,7 +407,7 @@ test("虹色の確定画はMAX BETで表示し、メニューと復元を経て�
   });
   await page.goto("/");
   await setup(page, "judge");
-  await showAward(page);
+  await acceptAward(page);
   const notice = page.locator("#awardArt[data-confirmed]");
   const text = notice.locator("span");
   await expect(text).toHaveText("ボーナス確定");
@@ -377,9 +415,23 @@ test("虹色の確定画はMAX BETで表示し、メニューと復元を経て�
     "src",
     /bonus-celebrate[.]jpg$/,
   );
-  await expect(page.locator("#games")).toHaveText("1");
+  for (const index of [1, 2, 3]) {
+    await page.keyboard.press(String(index));
+    await expect(page.locator(".spinning")).toHaveCount(3 - index);
+    await expect(notice).toBeVisible();
+  }
+  await expect(page.locator("#games")).toHaveText("2");
   await page.click("#menu");
   await page.click("#ok");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "start",
+  );
+  await page.keyboard.press("b");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "start",
+  );
   await expect(notice).toBeVisible();
   await page.reload();
   await expect(notice).toBeVisible();
@@ -390,7 +442,7 @@ test("虹色の確定画はMAX BETで表示し、メニューと復元を経て�
   await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("hold-confirmed.png") });
   await page.click("#lowerPanel");
-  await finishReveal(page);
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#awardArt")).toBeHidden();
 });
 
@@ -419,7 +471,7 @@ test("遅れた確定絵は白金の光の境で不透明に交代し、210ms後
   const still = card.locator("> img");
   try {
     await setup(page, "judge");
-    await showAward(page);
+    await acceptAward(page, "paused");
     await expect(card).toBeVisible();
     await expect(card).toHaveCSS("opacity", "1");
     await expect(card).toHaveCSS("background-image", /url\(/);
@@ -454,7 +506,7 @@ test("遅れた確定絵は白金の光の境で不透明に交代し、210ms後
   await page
     .locator(".lcd")
     .screenshot({ path: info.outputPath("opaque-210.png") });
-  await expect(page.locator(".stops button:enabled")).toHaveCount(0);
+  await expect(page.locator(".stops button:enabled")).toHaveCount(3);
   await page.reload();
   await expect(card).toHaveAttribute("data-restored", "");
   await expect(still).toHaveCSS("animation-name", "none");
@@ -498,7 +550,7 @@ test("DUAL DRIVEの確定画面はナビを出さず、絵と見出しの位置�
     return seen;
   });
   await page.click("#lowerPanel");
-  await expect(page.locator(".stops button:enabled")).toHaveCount(0);
+  await expect(page.locator(".stops button:enabled")).toHaveCount(3);
   await expect(page.locator("#bonusOrder")).toBeHidden();
   const title = page.locator("#awardArt span");
   const place = () =>
@@ -512,8 +564,9 @@ test("DUAL DRIVEの確定画面はナビを出さず、絵と見出しの位置�
   await expect(title).toHaveCSS("scale", "1");
   await page.waitForTimeout(300);
   const landed = await place();
-  await page.keyboard.press("b");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   await expect(page.locator(".spinning")).toHaveCount(0);
+  await expect(page.locator("#orderTrails")).toBeEmpty();
   await page.waitForTimeout(400);
   expect(await place()).toBe(landed);
   const seen = await trace.jsonValue();

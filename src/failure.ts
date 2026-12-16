@@ -25,7 +25,7 @@ export function showFailure(s: GameState, fresh = false, held = false) {
   const afterLive =
     !!verdict &&
     (verdict.kind === "extra" || verdict.kind === "hold") &&
-    run?.end === s.games - Number(!s.spin && !s.resultBet);
+    run?.end === s.games - Number(!s.spin);
   const key = afterLive ? "end" : "next";
   if (visible && visible.verdict === verdict && visible.key === key) return;
   const sameCard = visible?.verdict === verdict;

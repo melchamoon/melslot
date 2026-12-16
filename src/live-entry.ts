@@ -1,6 +1,6 @@
 import { overture } from "./concert-opening.ts";
 import { element } from "./dom.ts";
-import type { GameState, Spin, Verdict } from "./engine/types.ts";
+import type { GameState, Spin } from "./engine/types.ts";
 import "./styles/wagakki-win.css";
 import "./styles/encore-start.css";
 import "./styles/st-entry.css";
@@ -13,8 +13,7 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 // The moving ライブRUSH！ title stays longer than the other entry cards.
 const titleHold = { long: 2200, short: 1580 } as const;
 let active:
-  | { layer: HTMLElement; game: Spin | Verdict; release?: () => void }
-  | undefined;
+  { layer: HTMLElement; game: Spin; release?: () => void } | undefined;
 let expires: ReturnType<typeof setTimeout> | undefined;
 
 function dismiss() {
@@ -32,13 +31,12 @@ reduce.addEventListener("change", dismiss);
 // Only a new, accepted lever starts a cut. A restored save can show the
 // complete title without reconstructing the shutters or firing a sample.
 export function syncLiveEntry(s: GameState, paused: boolean) {
-  const game = s.spin ?? (s.resultBet ? s.verdict : null);
-  if (active && (paused || active.game !== game)) dismiss();
+  if (active && (paused || active.game !== s.spin)) dismiss();
 }
 function mount(
   root: HTMLElement,
   layer: HTMLElement,
-  game: Spin | Verdict,
+  game: Spin,
   ms: number,
   release?: () => void,
 ) {
@@ -51,9 +49,8 @@ function mount(
 // Fold the last view of the instruments aside to reveal the high five.
 // The flecks pass above or below the two faces. No draw RNG is consumed.
 export function wagakkiWin(award: HTMLElement, s: GameState) {
-  const game = s.spin ?? (s.resultBet ? s.verdict : null);
   if (
-    !game ||
+    !s.spin ||
     reduce.matches ||
     document.hidden ||
     award.closest("[data-calm]")
@@ -81,7 +78,7 @@ export function wagakkiWin(award: HTMLElement, s: GameState) {
   const white = document.createElement("div");
   white.className = "wa-rush-white";
   layer.append(white);
-  mount(award, layer, game, 1740);
+  mount(award, layer, s.spin, 1740);
 }
 
 // The session win names the live in the same extruded gold as its opening.

@@ -117,7 +117,7 @@ export function restoreVerdict(s: GameState, saved: GameState) {
   // In-flight saves already have the result.
   // Settled cards are independent of the new mode and any pending verdict.
   const active = readVerdict(saved.spin?.verdict);
-  if (saved.spin) showVerdict(s, s.verdictSeen && !active?.won ? null : active);
+  if (saved.spin) showVerdict(s, active);
   else {
     const bonus = readVerdict(saved.bonusNotice);
     const result = readVerdict(saved.resultNotice);

@@ -226,7 +226,7 @@ await test("LIVE JUDGEは残り50Gでも昇格音のみ。メダル0枚・手動
     ["miss", "jackpot"],
     ["miss", "rise"],
   ] as const) {
-    assert.equal(action(), flag === "miss" && s.verdict ? "bet" : "start");
+    assert.equal(action(), "start");
     assert(maxBet(s));
     assert.equal(action(), "start");
     assert(start(s, flag, () => 0.95));

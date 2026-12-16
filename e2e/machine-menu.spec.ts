@@ -1,4 +1,4 @@
-import { finishReveal, showAward } from "./award-controls.ts";
+import { acceptAward } from "./award-controls.ts";
 import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 test("設定内で各20コマの配列を表示し、動画ボタンから1回だけ予約", async ({
@@ -96,7 +96,7 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await page.keyboard.press("3");
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator(".lcd>video")).toBeHidden();
-  await showAward(page);
+  await acceptAward(page, "paused");
   await expect(page.locator("#awardArt")).toHaveAttribute(
     "data-kind",
     "legend",
@@ -106,11 +106,9 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator("#awardArt video, #driveStage video")).toHaveCount(
     0,
   );
-  await page.click("#lowerPanel");
-  await finishReveal(page, "paused");
   await expect(page.locator("#stage")).toHaveText("ボーナス");
   for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
-  await expect(page.locator("#awardArt")).toBeHidden();
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#awardArt")).toBeHidden();

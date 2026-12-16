@@ -126,10 +126,8 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
   await stopReel(page, 2);
   await sound(page);
   await stopReel(page, 1);
-  await expect(page.locator("#driveScore")).toHaveText("＋100枚");
-  await sound(page, "hotCut");
-  await page.keyboard.press("b");
   await expect(page.locator("#driveScore")).toHaveText("400枚");
+  await sound(page, "hotCut");
 
   const heard = ["hotCut"];
   for (const [flag, value, cue] of [

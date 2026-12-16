@@ -18,7 +18,6 @@ import { blueTotal, finalLeverCue } from "./engine/sound-cues.ts";
 import { playSettledCues } from "./settled-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
-import { playingResult } from "./verdict-still.ts";
 import { alignsReels } from "./engine/verdict.ts";
 import { enteringStory } from "./engine/hold-story.ts";
 import { clearLightGuide } from "./light-guide.ts";
@@ -224,8 +223,7 @@ function update() {
   showSuspense(s, reveal.active, automatic(), reveal.freezing);
   setScene(view, reveal.active, s, automatic());
   const active = !reveal.active && !showing() && !s.bonusResult;
-  const verdict = playingResult(s);
-  const fresh = active && !!verdict && liveVerdict === verdict;
+  const fresh = active && !!liveVerdict && liveVerdict === s.spin?.verdict;
   showFailure(s, fresh, reveal.freezing);
   showAward(s, active, fresh);
   if (fresh) liveVerdict = undefined;
@@ -235,7 +233,7 @@ function update() {
     showing() ||
       !!s.bonusNotice ||
       !!s.bonusResult ||
-      !!verdict ||
+      !!s.resultNotice ||
       !!s.judge ||
       !!s.amount ||
       !!s.amountResult ||
@@ -297,8 +295,7 @@ function play() {
   if (s.resultBet && syncOtherTab(true)) return;
   const backstage = screenPlace(displayedScene(s)) === "green-room";
   const notice = openingAward(s);
-  const betResult = s.resultBet && !s.bonusResult ? s.verdict : null;
-  const result = betResult ?? s.resultNotice;
+  const result = s.resultNotice;
   const story = enteringStory(s);
   const from = s.positions.slice();
   const held = s.scene;
@@ -319,22 +316,19 @@ function play() {
   // The lever has already drawn (and paid for) exactly one game.
   // Playback and reload both lead to the same saved reel positions.
   const verdict = s.spin?.verdict;
-  liveVerdict = s.verdictSeen ? undefined : verdict;
+  liveVerdict = verdict;
   const effects = !reduce.matches && (debug?.speed() ?? 1) === 1;
   // A session freeze reveals the previous game's draw on this lever.
   const freezeColor = effects ? s.spin?.freeze : undefined;
   const chance =
     !verdict && !!story && s.hold?.story === story && s.mode === "rush";
+  // A settled result stays visible through BET and credit. Only an
+  // accepted lever may dissolve it into the next playable frame.
   const intro = introClip(s, previous);
   const song = intro && intro !== "encore" ? intro : undefined;
   const film = finale || intro === "encore";
-  const resultExit = betResult?.won === false;
   const change =
-    !song &&
-    !auto &&
-    !notice &&
-    !chance &&
-    (resultExit || (!verdict && !freezeColor))
+    !song && !auto && !notice && !chance && !verdict && !freezeColor
       ? captureSceneChange(s, film, !!held || !!result)
       : undefined;
   cancelAwardView();
@@ -366,7 +360,7 @@ function play() {
     return;
   }
   if (verdict?.won) {
-    if (auto && !s.verdictSeen)
+    if (auto)
       debug?.auto.result(
         { ...s, lastClip: verdict.clip },
         debug.preferences.autoPause,
@@ -398,15 +392,14 @@ function play() {
     update();
     return;
   }
+  // The failure card owns this cut. Never cover it with another transition.
   if (verdict || freezeColor) {
     const thaw = () => {
       delete s.scene;
       resume();
-      change?.();
     };
     if (freezeColor) reveal.freeze(from, freezeColor, thaw, onset);
     update();
-    if (!freezeColor) change?.();
     return;
   }
   if (!song && !film && !backstage && screenPlace(s) === "green-room")
@@ -569,17 +562,12 @@ $("sound").onclick = () => {
 function bet() {
   if (document.hidden || reelsHeld() || syncOtherTab(true) || !maxBet(s))
     return;
-  if (!debug?.auto.bet(s, debug.preferences.autoPause)) feedback(s, "bet");
-  liveVerdict =
-    s.resultBet && !s.bonusResult ? (s.verdict ?? undefined) : undefined;
+  if (!automatic()) feedback(s, "bet");
   unlock(sound, s);
   if (s.resultBet && s.bonusResult) {
     bonusSound(s, true);
     syncSound(sound, s);
-  } else {
-    chime("bet");
-    if (s.resultBet && s.amountResult?.last === 0) playSample("hotCut");
-  }
+  } else chime("bet");
   save();
   update();
 }

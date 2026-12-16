@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { songTracks, tracks } from "../src/tracks.ts";
 import { forceDetails } from "./debug.ts";
-import { expect, test, pullLever } from "./fixtures.ts";
+import { expect, test } from "./fixtures.ts";
 import { listenForAudio } from "./observe.ts";
 
 async function play(page: Page) {
@@ -65,7 +65,7 @@ for (const movies of ["all", "off"] as const)
         expect(await page.evaluate(() => window.filmEvents.length)).toBe(count);
       }
       await expect(page.locator("#suspense")).toBeVisible();
-      await pullLever(page);
+      await page.click("#lowerPanel");
       if (movies === "all") await page.locator(".spinning").first().waitFor();
       await expect(stage).toHaveAttribute("data-music", "cz");
       await expect

@@ -30,10 +30,7 @@ async function prepare(page: Page, flag: "cz" | "judge" | "hold") {
   }, state);
   await page.goto("/");
   if (flag === "hold") await expect(page.locator("#stStory")).toBeHidden();
-  else {
-    await expect(page.locator("#suspense")).toBeVisible();
-    await page.keyboard.press("b");
-  }
+  else await expect(page.locator("#suspense")).toBeVisible();
 }
 
 function probe(action: "observe" | "rest") {

@@ -471,7 +471,6 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     }
     if (opts.score) {
       const closing = s.mode === "bonus";
-      const time = closing ? await tap("#lowerPanel", 0) : settled;
       const score = page.locator("#driveScore");
       await score.waitFor({ state: "visible", timeout: 1100 });
       assert(s.legend);
@@ -497,7 +496,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
         value: total,
         extended,
         closing,
-        time,
+        time: settled,
         loaded: [loaded],
         flare: closing,
       });

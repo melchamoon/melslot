@@ -30,7 +30,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("CZ最終Gの当たりとハズレは同じ煽り。復元まで維持し、下パネルのBETで分岐", async ({
+test("CZ最終Gの当たりとハズレは同じ煽り。下パネルのBET・復元で引き延ばし、レバーで分岐", async ({
   page,
 }, info) => {
   let previous = "";
@@ -53,21 +53,14 @@ test("CZ最終Gの当たりとハズレは同じ煽り。復元まで維持し�
     await expect(page.locator("#suspense")).toHaveText("音は重なるか…!?");
     await page.click("#menu");
     await page.click("#ok");
-    await expect(page.locator("#coins")).toHaveText("497");
+    await page.keyboard.press("b");
+    await expect(page.locator("#coins")).toHaveText("494");
+    expect(await question(page)).toBe(text);
     await page.reload();
     expect(await question(page)).toBe(text);
     await page
       .locator(".lcd")
       .screenshot({ path: info.outputPath("wait-" + result + ".png") });
-    await page.click("#lowerPanel");
-    await expect(page.locator("#coins")).toHaveText("494");
-    await expect(page.locator(".spinning")).toHaveCount(0);
-    const card = page.locator(result === "now" ? "#awardArt" : "#failure");
-    await expect(card).toContainText(
-      result === "now" ? "プロローグBONUS" : "セッション失敗",
-    );
-    await page.reload();
-    await expect(card).toBeVisible();
     await page.click("#lowerPanel");
     await expect(page.locator("#coins")).toHaveText("494");
     if (result === "now") {
@@ -79,13 +72,13 @@ test("CZ最終Gの当たりとハズレは同じ煽り。復元まで維持し�
       await expect(
         page.locator(".light-guide[data-tone=rainbow]"),
       ).toBeVisible();
-      await expect(card).toBeHidden();
+      await expect(page.locator("#awardArt")).toContainText("プロローグBONUS");
     } else {
       await expect(page.locator(".frame")).toHaveAttribute(
         "data-reveal",
         "freeze",
       );
-      await expect(card).toBeHidden();
+      await expect(page.locator("#failure")).toContainText("セッション失敗");
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
     }
     await expect(page.locator("#suspense")).toBeHidden();
@@ -119,12 +112,10 @@ test("最終曲の煽りは二段の記録に重ねず、曲・目盛り・当�
   expect(card && rail && card.y + card.height < rail.y).toBe(true);
   await page.click("#lowerPanel");
   await expect(page.locator("#suspense")).toBeHidden();
-  await expect(page.locator("#awardArt")).toContainText("突入！");
-  await page.click("#lowerPanel");
   await expect(page.locator(".light-guide[data-tone=cyan]")).toBeVisible();
   await page.reload();
   await expect(page.locator("#suspense")).toBeHidden();
-  await expect(page.locator("#awardArt")).toBeHidden();
+  await expect(page.locator("#awardArt")).toContainText("突入！");
   await expect(page.locator("#games")).toHaveText("2");
   await expect(page.locator("#coins")).toHaveText("491");
 });

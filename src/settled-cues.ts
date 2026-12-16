@@ -22,6 +22,7 @@ export function playSettledCues(
   if (cue === "replay") {
     if (!clip && !addition) chime(cue);
   } else if (cue) playSample(cue);
+  if (s.amountResult?.last === 0) playSample("hotCut");
   // The practice invitation shares one power-up with a session-symbol win.
   if (displayedScene(s).practiceNext && cue !== "session")
     playSample("session");

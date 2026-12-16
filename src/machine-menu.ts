@@ -14,7 +14,7 @@ const soundNames = { music: "BGM", fx: "効果音" };
 function settingsOptions() {
   return (
     '<h3 id="controlTitle">操作・演出</h3>' +
-    '<p class="hint">結果があるときはタップでMAX BET、次のタップで回転します。PCではBキーでMAX BET、スペースキーで回転・停止できます。</p>' +
+    '<p class="hint">ボーナス終了とライブ終演は、1回目のタップで結果を表示し、次のタップで回転します。PCではBキーでMAX BET、スペースキーで回転・停止できます。</p>' +
     displayMenu() +
     (typeof navigator.vibrate === "function"
       ? '<label class="switch">タップ時に振動<input id="vibrate" type="checkbox"></label>'

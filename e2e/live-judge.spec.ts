@@ -57,9 +57,6 @@ async function live(page: Page, settings: Record<string, string>) {
   await expect(page.locator("#skills")).toBeHidden();
   await expect(page.locator("#bonusOrder")).toBeHidden();
   expect((await read(page)).judge?.kind).toBeUndefined();
-  await expect(page.locator(".spinning")).toHaveCount(0);
-  await pull(page);
-  await expect(art).toBeHidden();
   await stop(page);
   await pull(page);
   await step(page, "live");
@@ -192,10 +189,6 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     await expect(gain).toBeHidden();
     await stop(page, "2");
     if (outcome === "bell" || outcome === "common") {
-      await expect(page.locator('#judgeView[data-step="result"]')).toHaveCount(
-        0,
-      );
-      await pull(page);
       await step(page, "result");
       await expect(gain).toBeHidden();
       await expect(remaining).toBeHidden();
@@ -221,8 +214,6 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
       saved.totalIn + (outcome === "replay" ? 0 : 3),
     );
     await stop(page);
-    await expect(page.locator('#judgeView[data-step="result"]')).toHaveCount(0);
-    await pull(page);
     await step(page, "result");
     await amount(page, value);
   });
@@ -263,12 +254,11 @@ test("同じベルでも汎用の確定札とLIVE JUDGEはナビなし。赤7の
   for (const confirmed of [true, false]) {
     await forceNext(page, "bell");
     await pull(page);
-    if (confirmed) {
+    if (confirmed)
       await expect(
         page.locator("#awardArt[data-confirmed][data-kind=judge]"),
       ).toBeVisible();
-      await pull(page);
-    } else await step(page, "live");
+    else await step(page, "live");
     expect((await read(page)).spin).toMatchObject({ role: "bell", nav: null });
     await expect(
       page.locator(

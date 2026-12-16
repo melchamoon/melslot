@@ -118,13 +118,11 @@ test("オートをATで解除し、下パネルの停止も15枚ナビに従う"
   await openDebug(page, "run");
   await page.selectOption("#autoPause", "at");
   await toggleAuto(page);
-  await expect(page.locator("#awardArt")).toBeVisible();
+  await expect(page.locator("#at")).toHaveText("1");
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".lcd>video")).toBeHidden();
+  // The automatic stop is now the lever that discloses the AT result.
   const button = page.locator("#lowerPanel");
-  await expect(page.locator(".spinning")).toHaveCount(0);
-  await button.click();
-  await expect(page.locator("#at")).toHaveText("1");
   await expect(page.locator(".spinning")).toHaveCount(3);
   for (let i = 0; i < 3; i++) await button.click();
   await forceNext(page, "bell");

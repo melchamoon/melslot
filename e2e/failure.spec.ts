@@ -39,8 +39,7 @@ const cases = [
 ] as const;
 for (const [flag, kind, title, settings] of cases) {
   test(
-    flag +
-      " 失敗はMAX BETで表示し、再読込・メニューを挟んでも次のレバーまで保つ",
+    flag + " 失敗は第3停止で伏せ、告知を3停止・BET・再読込後の次レバーまで保つ",
     async ({ page }, info) => {
       await page.addInitScript(() => {
         Math.random = () => 0.98;
@@ -61,10 +60,6 @@ for (const [flag, kind, title, settings] of cases) {
       await concealed(page);
       await page.reload();
       await concealed(page);
-      await expect(page.locator("#lowerPanel")).toHaveAttribute(
-        "data-action",
-        "bet",
-      );
       await page.click("#lowerPanel");
       const layer = page.locator("#failure");
       await expect(layer).toHaveAttribute("data-kind", kind);
@@ -90,13 +85,27 @@ for (const [flag, kind, title, settings] of cases) {
       await expect(
         page.locator(".light-guide,.frame[data-reveal]"),
       ).toHaveCount(0);
-      await expect(page.locator(".spinning")).toHaveCount(0);
-      await expect(page.locator(".stops button:enabled")).toHaveCount(0);
+      await expect(page.locator(".spinning")).toHaveCount(3);
+      await expect(page.locator(".stops button:enabled")).toHaveCount(3);
       await page.screenshot({
         animations: "disabled",
         path: "test-results/" + info.project.name + "/failure-" + flag + ".png",
       });
       const copy = (await layer.textContent())!;
+      await page.click(".reel:nth-child(2)");
+      await expect(layer).toHaveText(copy);
+      await expect(page.locator(".spinning")).toHaveCount(2);
+      await page.reload();
+      await expect(layer).toHaveText(copy);
+      await expect(page.locator(".spinning")).toHaveCount(2);
+      for (const key of "13") {
+        await page.keyboard.press(key);
+        await expect(layer).toHaveText(copy);
+        await expect(page.locator("#suspense")).toBeHidden();
+        await expect(
+          page.locator("#event,.lcd .lyric").filter({ hasText: /./ }),
+        ).toHaveCount(0);
+      }
       await page.click("#menu");
       await page.click("#ok");
       await expect(layer).toHaveText(copy);
@@ -110,11 +119,7 @@ for (const [flag, kind, title, settings] of cases) {
       await expect(layer).toHaveText(copy);
       await page.click("#lowerPanel");
       await expect(layer).toHaveCount(0);
-      if (["cz", "high", "extra"].includes(kind))
-        await expect(
-          page.locator('.frame[data-reveal="freeze"]').first(),
-        ).toBeVisible();
-      await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 9500 });
+      await expect(page.locator(".spinning")).toHaveCount(3);
     },
   );
 }

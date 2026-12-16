@@ -1,8 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expectedGain, observeTakes, playLog, readyTakes } from "./takes.ts";
 import { forceDetails, forceNext, openDebug } from "./debug.ts";
-import { finishReveal, showAward } from "./award-controls.ts";
-import { test, expect, pullLever } from "./fixtures.ts";
+import { test, expect } from "./fixtures.ts";
 
 declare global {
   interface Window {
@@ -166,14 +165,6 @@ const read = (page: Page) => page.evaluate(() => window.awardNotes());
 const timing = (page: Page) => page.evaluate(() => window.bonusStart());
 const silence = { session: 0, bonus: 0, guide: 0, active: 0, muted: true };
 async function round(page: Page) {
-  await finishRound(page);
-  await pullLever(page);
-  if ((await page.locator("#reels").getAttribute("aria-busy")) === "true")
-    await expect(
-      page.locator('.light-guide, .frame[data-reveal="freeze"]').first(),
-    ).toBeVisible();
-}
-async function finishRound(page: Page) {
   await page.click("#lowerPanel");
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   for (const key of ["2", "1"]) await page.keyboard.press(key);
@@ -181,6 +172,12 @@ async function finishRound(page: Page) {
   await page.keyboard.press("3");
   expect(await read(page)).toEqual(silence);
   expect((await timing(page)).jackpot).toEqual([]);
+  await page.click("#lowerPanel");
+  if ((await page.locator("#reels").getAttribute("aria-busy")) === "true")
+    // A lever freeze keeps the glass dark until it turns into a win.
+    await expect(
+      page.locator('.light-guide, .frame[data-reveal="freeze"]').first(),
+    ).toBeVisible();
 }
 async function reset(page: Page) {
   await page.evaluate(() => localStorage.clear());
@@ -219,7 +216,7 @@ test("セッション3種は予告音で青く点灯。旧12音を重ねず、�
     await reset(page);
   }
 });
-test("MAX BETの突入札をメニュー・復元で保ち、次のレバーと停止で予告音を一度だけ鳴らす", async ({
+test("突入札を消さずに音を切り替え、停止・メニュー・復元で当選音を繰り返さない", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -227,10 +224,12 @@ test("MAX BETの突入札をメニュー・復元で保ち、次のレバーと�
   });
   await page.reload();
   await forceNext(page, "cz");
-  await finishRound(page);
-  await showAward(page);
+  await round(page);
+  expect(await timing(page)).toMatchObject({ jackpot: [], old: 0, reveal: 1 });
   const card = page.locator('#awardArt[data-kind="cz"]');
-  expect(await timing(page)).toMatchObject({ jackpot: [], old: 0, reveal: 0 });
+  await expect(card).toBeVisible();
+  await expect(page.locator("main")).toHaveAttribute("data-music", "cz");
+  await page.keyboard.press("3");
   for (const enabled of [false, true]) {
     await page.click("#sound");
     await expect(page.locator("#sound")).toHaveAttribute(
@@ -241,16 +240,15 @@ test("MAX BETの突入札をメニュー・復元で保ち、次のレバーと�
   }
   await page.click("#menu");
   await page.click("#ok");
+  for (const key of "21") await page.keyboard.press(key);
   await expect(card).toBeVisible();
   expect(await read(page)).toEqual(silence);
   await page.reload();
   await expect(card).toBeVisible();
   await page.click("#lowerPanel");
-  await finishReveal(page);
   await expect(card).toBeHidden();
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("main")).toHaveAttribute("data-music", "cz");
-  for (const key of "321") await page.keyboard.press(key);
-  expect(await timing(page)).toMatchObject({ jackpot: [], old: 0, reveal: 1 });
   expect(await read(page)).toEqual(silence);
 });
 
@@ -309,8 +307,10 @@ for (const [view, label] of [
         expect(fresh.align).toBe(0);
         expect(fresh.landed).toBe(0);
       }
-      if (guide) await finishReveal(page);
-      await expect(page.locator("#awardArt")).toBeHidden();
+      // A primed card already waits under the plate; wait for its text.
+      await expect(
+        page.locator("#awardArt[data-confirmed]:not([data-primed])"),
+      ).toBeVisible({ timeout: 6500 });
       const flash = await page.evaluate(() => window.awardFlash());
       if (guide) {
         expect(flash.afterglow).toBe(true);
@@ -366,7 +366,7 @@ test("DUAL DRIVEの試写は突入音。合成音を重ねず停止・ミュー�
   await forceNext(page, "cz");
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  await pullLever(page);
+  await page.click("#lowerPanel");
   await expect(page.locator(".light-guide")).toBeVisible();
   expect(await read(page)).toEqual(silence);
   await reset(page);
@@ -392,10 +392,7 @@ test("上位CZから直接ライブに復帰するときも、色付きの停止
     role: "replay",
     freeze: "red",
   });
-  await finishRound(page);
-  await showAward(page);
-  await expect(page.locator("#awardArt[data-kind=upper]")).toBeVisible();
-  await page.click("#lowerPanel");
+  await round(page);
   await expect(page.locator('.frame[data-reveal="freeze"]')).toHaveCount(1);
   // The rainbow reversal follows the red one and lands the session symbols.
   await expect(
@@ -412,7 +409,7 @@ test("上位CZから直接ライブに復帰するときも、色付きの停止
     0,
     { timeout: 9000 },
   );
-  await expect(page.locator("#awardArt")).toBeHidden();
+  await expect(page.locator("#awardArt[data-kind=upper]")).toBeVisible();
   await expect(page.locator(".spinning")).toHaveCount(3);
   const seen = await timing(page);
   expect(seen.align).toBeGreaterThan(0);

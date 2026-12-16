@@ -1,4 +1,3 @@
-import { playingResult } from "./verdict-still.ts";
 import { $ } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { sessionRoom } from "./session-shot.ts";
@@ -16,7 +15,7 @@ export function showSessionStage(s: GameState) {
   const spin = s.spin;
   // The freeze still belongs to the session. The air leaves with the result.
   const frozen = !!document.querySelector('.frame[data-reveal="freeze"]');
-  const result = !frozen && !!playingResult(s);
+  const result = !frozen && (!!spin?.verdict || !!s.resultNotice);
   if (room && !result) {
     if (!air.isConnected) deck.append(air);
     if (air.dataset.room !== room) air.dataset.room = room;

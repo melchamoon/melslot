@@ -289,9 +289,6 @@ test("大当り音は初回の逆回転から。連打しても一度だけ流�
   await stop(page);
   await tally(page).toEqual(Array(3).fill("strike"));
   await forceNext(page, "miss");
-  await page.keyboard.press("b");
-  const confirmed = page.locator("#awardArt[data-confirmed]");
-  await expect(confirmed).toBeVisible();
   await lever(page);
   await expect(page.locator(".frame[data-jackpot]")).toHaveAttribute(
     "data-reveal",
@@ -301,9 +298,10 @@ test("大当り音は初回の逆回転から。連打しても一度だけ流�
   await lever(page);
   await expect(page.locator(".light-guide")).toBeVisible();
   await page.clock.runFor(bonusUnlock - 1);
+  const confirmed = page.locator("#awardArt[data-confirmed]");
   await expect(confirmed).toBeHidden();
   await page.clock.runFor(1);
-  await expect(confirmed).toBeHidden();
+  await expect(confirmed).toBeVisible();
   await stop(page);
   expect((await read(page)).playing).toContain("jackpot");
   await tally(page).toEqual([
@@ -405,7 +403,6 @@ test("LIVE JUDGEは確定の大当り音を1度だけ再生し、判定レバー
   await lever(page);
   await stop(page);
   const taps = ["strike", "strike", "strike"];
-  await page.keyboard.press("b");
   await tally(page).toEqual(taps);
   await lever(page);
   await tally(page).toEqual([...taps, "jackpot"]);

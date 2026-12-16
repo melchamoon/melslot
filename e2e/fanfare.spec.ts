@@ -220,18 +220,15 @@ for (const [phase, games] of [
         expect(former.frames).toBe(phase === "st" ? live : 1638814);
         await stopReels(page);
         await heard(page, 0, 1);
-        if (phase === "upper") {
+        if (phase === "upper")
           await expect(page.locator("#suspense")).toBeVisible();
-          await page.keyboard.press("b");
-          await expect(
-            page.locator('#awardArt[data-kind="upper"]'),
-          ).toBeVisible();
-        }
       }
       const start = await entry(page, phase === "upper" ? freezeHold : 0);
       await expect(page.locator("#count")).toHaveText("残り " + games + " G");
       if (phase === "upper")
-        await expect(page.locator("#awardArt")).toBeHidden();
+        await expect(
+          page.locator('#awardArt[data-kind="upper"]'),
+        ).toBeVisible();
       if (prior) {
         const { stopped, loops } = await heard(page, 1, 1);
         expect(stopped).toEqual([loops[0].frames]);
@@ -364,11 +361,9 @@ test("開演中に別のボーナス告知へ移ったら予約中のST曲を流
   await stop(page);
   await expect(page.locator("#suspense")).toBeVisible();
   await lever(page);
-  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
-  await lever(page);
   await expect(page.locator(".frame[data-jackpot]")).toHaveCount(1);
   await page.clock.runFor(7500);
-  await expect(page.locator("#awardArt")).toBeHidden();
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   await heard(page, 1, 0);
 });
 

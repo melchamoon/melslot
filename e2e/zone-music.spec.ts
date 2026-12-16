@@ -5,7 +5,7 @@ import { checkSong, listen, mix, played, verifyLoop } from "./music-loop.ts";
 
 async function turn(page: Page, flag?: string) {
   if (flag) await forceNext(page, flag);
-  await pullLever(page);
+  await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(3);
   for (const key of "123") await page.keyboard.press(key);
 }
@@ -170,18 +170,15 @@ test("DUAL DRIVEの確定中は先読みだけ。最終ゲームのリザルト�
   for (let i = 0; i < 6; i++) await turn(page, "bell");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "bet",
+    "start",
   );
-  await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
-  expect(await played(page)).toEqual(heard);
-  await page.keyboard.press("b");
   await expect(page.locator("#driveScore")).toHaveAttribute(
     "data-phase",
     "finish",
   );
   expect(await played(page)).toEqual(heard);
   await forceNext(page, "bell");
-  await pullLever(page);
+  await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
   await checkSong(page, "originalBonus");
   const payout = await played(page);
@@ -210,13 +207,13 @@ test("DUAL DRIVE途中の再読込は専用曲を一度だけ復帰、合計画�
   await page.locator(".stops button").nth(1).click();
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "bet",
+    "start",
   );
   expect(await played(page)).toEqual(restored);
   await page.reload();
-  await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
+  await expect(page.locator("#driveScore[data-phase=finish]")).toBeVisible();
   await forceNext(page, "common");
-  await pullLever(page);
+  await page.click("#lowerPanel");
   await checkSong(page, "originalBonus");
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
   // A decoder left over from the total screen must not replace the payout.

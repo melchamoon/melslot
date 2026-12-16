@@ -1,6 +1,6 @@
 import { forceNext } from "./debug.ts";
 import { test, expect, createSave } from "./fixtures.ts";
-test("超セッション最終Gの結果はMAX BETで表示し、再読込後のレバーで回転を始める", async ({
+test("超セッション最終Gの第3停止からMAX BET・再読込まで当落を保留し、レバーで初めて失敗を表示", async ({
   page,
 }, testInfo) => {
   await page.addInitScript(() => {
@@ -14,11 +14,11 @@ test("超セッション最終Gの結果はMAX BETで表示し、再読込後の
   await forceNext(page, "high");
   const spin = async () => {
     for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
+    await page.keyboard.press("b");
   };
   await spin();
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator("#phrase")).toHaveCount(0);
-  await page.keyboard.press("b");
   for (let i = 0; i < 7; i++) await spin();
   await expect(page.locator("#stage")).toHaveText("超セッション");
   await expect(page.locator("#count")).toHaveText("残り 1 G");
@@ -57,10 +57,13 @@ test("超セッション最終Gの結果はMAX BETで表示し、再読込後の
   await page.click("#menu");
   await page.click("#ok");
   await page.keyboard.press("b");
-  const bet = await read();
-  expect(bet).toMatchObject({ bet: true, resultBet: true, spin: null });
+  expect((await read()).bet).toBe(true);
+  await concealed();
+  await page.reload();
+  await concealed();
+  await page.keyboard.press("Space");
   await expect(page.locator("#recap")).toBeHidden();
-  await expect(page.locator(".spinning")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator("#failure b")).toHaveText("超セッション失敗");
   await expect(page.locator("#failure strong")).toHaveCount(0);
   await expect(page.locator("#failure small")).toHaveText(
@@ -71,17 +74,46 @@ test("超セッション最終Gの結果はMAX BETで表示し、再読込後の
     animations: "disabled",
     path: "test-results/" + testInfo.project.name + "/failure.png",
   });
+  expect(await read()).toMatchObject({
+    games: 9,
+    at: 0,
+    mode: "normal",
+    retry: false,
+    spin: { stopped: [], verdict: { won: false, kind: "high" } },
+  });
   await page.reload();
+  await expect(page.locator("#failure b")).toHaveText("超セッション失敗");
+  await page.click(".stops button:last-child");
   const failure = page.locator("#failure");
+  await expect(failure).toBeVisible();
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  for (const key of "21") await page.keyboard.press(key);
+  const settled = await read();
+  expect(settled).toMatchObject({
+    games: 10,
+    spin: null,
+    resultNotice: { won: false, kind: "high" },
+  });
+  await page.click("#menu");
+  await page.click("#ok");
+  await expect(failure).toBeVisible();
+  await page.keyboard.press("b");
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "start",
+  );
+  await page.reload();
+  await expect(failure).toBeVisible();
   await expect(failure.locator("b")).toHaveText("超セッション失敗");
-  await expect(page.locator(".spinning")).toHaveCount(0);
+  const bet = await read();
+  expect(bet.bet).toBe(true);
+  expect(bet.coins).toBe(settled.coins - 3);
   await page.keyboard.press("Space");
   await expect(failure).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
   expect(await read()).toMatchObject({
-    games: 9,
+    games: 10,
     coins: bet.coins,
-    totalIn: bet.totalIn,
     resultNotice: null,
   });
   await page.keyboard.press("1");
@@ -129,7 +161,6 @@ test("ライブリザルトの表示と復元、履歴", async ({ page }, testIn
     );
     await page.reload();
     for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
-    await page.keyboard.press("b");
     await expect(page.locator("#recap")).toHaveAttribute(
       "data-tier",
       String(tier),

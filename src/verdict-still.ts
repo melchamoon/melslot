@@ -6,12 +6,10 @@ import { asset } from "./files.ts";
 // cannot pick up another spin's art, even if the outcome is identical.
 const stills = new WeakMap<Verdict, string>();
 
-// MAX BET shows the pending verdict. A verdict displayed by an older
-// save (or covered by a bonus total) can still belong to the running spin.
+// The saved card belongs to this lever, while s.verdict already describes
+// the next one. Never surface a second outcome before the next valid spin.
 export function playingResult(s: GameState) {
   if (s.bonusResult) return undefined;
-  if (s.resultBet && s.verdict) return s.verdict;
-  if (s.verdictSeen) return undefined;
   return s.resultNotice ?? s.bonusNotice ?? s.spin?.verdict;
 }
 

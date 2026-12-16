@@ -64,7 +64,6 @@ export function initial(): GameState {
     resultNotice: null,
     bonusNotice: null,
     resultBet: false,
-    verdictSeen: false,
     bonusProgress: null,
     bonusResult: null,
     judge: null,
@@ -187,7 +186,6 @@ export function start(
   s.lastClip = "";
   s.common = false;
   s.lastRole = "";
-  s.verdictSeen = s.resultBet && !s.bonusResult && !!s.verdict;
   s.resultBet = false;
   const verdict = beginReels(s);
   s.bonusResult = null;
@@ -197,7 +195,7 @@ export function start(
     s.judge = null;
     if (kind === "blue") startBlueAmount(s);
   } else if (s.judge && !verdict) s.judge.step = "live";
-  showVerdict(s, s.verdictSeen && !verdict?.won ? null : verdict);
+  showVerdict(s, verdict);
   // A session freeze waits through BET, menus and reloads for this lever.
   const shownFreeze = s.czFreeze;
   s.czFreeze = "";

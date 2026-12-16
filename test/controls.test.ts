@@ -32,18 +32,6 @@ await test("3枚ちょうどでMAX BET後はレバー分を再投入せず、リ
   assert.equal(s.coins, 0);
   assert(broke(s));
 });
-await test("当落データがない旧セーブの失敗画面も、MAX BETから次のレバーまで表示する", () => {
-  const s = { ...initial(), games: 1, coins: 497, totalIn: 3, retry: true };
-  const action = () => buttonAction(s, { movie: false });
-  assert.equal(action(), "bet");
-  assert(maxBet(s));
-  assert.equal(action(), "start");
-  assert(s.resultBet);
-  assert.equal(s.games, 1);
-  assert(start(s, "miss", () => 0.98));
-  assert(!s.resultBet);
-  assert.equal(s.totalIn, 6);
-});
 await test("オートの停止条件は指定した当選のみを含む", () => {
   assert(!autoPause("never", "premium"));
   assert(!autoPause("premium", "bonus"));
@@ -70,8 +58,6 @@ await test("停止の直後に次の回転へ移り、演出を優先する", ()
   assert.equal(s.coins, 491);
   assert(start(s, "at", () => 0.8));
   while (s.spin) stop(s, nextReel(s.spin)!);
-  assert.equal(action(), "bet");
-  assert(maxBet(s));
   assert.equal(action(), "start");
   assert(start(s, "miss", () => 0.8));
   assert.equal(action(true), "skip");

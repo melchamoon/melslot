@@ -41,23 +41,8 @@ export function latest(s: GameState) {
   const run = s.lives[0];
   return run?.end === s.games ? run : null;
 }
-export function driveResult(s: GameState) {
-  return (
-    s.mode === "bonus" && s.bonusType === "legend" && s.scene?.mode === "legend"
-  );
-}
 export function hasBetResult(s: GameState) {
-  return (
-    !s.spin &&
-    !!(
-      s.verdict ||
-      s.bonusResult ||
-      s.amountResult ||
-      driveResult(s) ||
-      (s.retry && s.mode === "normal") ||
-      latest(s)
-    )
-  );
+  return !s.spin && !!(s.bonusResult || latest(s));
 }
 const uint = (n: number) => Number.isSafeInteger(n) && n >= 0;
 export function validLive(s: GameState) {

@@ -162,7 +162,7 @@ async function bellOrder(page: Page): Promise<number[]> {
   );
   return order ?? [0, 1, 2];
 }
-// MAX BET opens the confirmed card. The next lever starts the award game.
+// The LIVE JUDGE win, then the lever that opens its confirmed card.
 async function draw(page: Page, next = "bell") {
   await forceNext(page, "judge");
   await page.click("#lowerPanel");
@@ -172,8 +172,6 @@ async function draw(page: Page, next = "bell") {
   await forceNext(page, next);
   await page.click("#lowerPanel");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
-  await page.click("#lowerPanel");
-  await expect(page.locator("#awardArt")).toBeHidden();
 }
 // The last paid game of a seven won during the prologue, which returns to a
 // full 50G set. The next lever is drawn as `next`.
@@ -354,7 +352,7 @@ test("終了のMAX BETで#22を再生し、鳴り終わっても設定や復元�
   await startSet(page);
   await expect.poll(async () => (await read(page)).starts).toContain("bgm");
 });
-test("効果音ゼロで大当り音を中断。回転中の再読込後は新たな停止音だけ鳴る", async ({
+test("効果音ゼロで大当り音を中断。確定画面の再読込後は新たな停止音だけ鳴る", async ({
   page,
 }) => {
   // A miss isolates the stop samples from regular payout notes.
@@ -441,7 +439,7 @@ for (const mode of ["ミュート", "効果音ゼロ"]) {
   );
 }
 
-test("当選後の同じ回転を別タブの保存で置き換えたら、大当り音を終了して無音で復元", async ({
+test("同じ確定画面を別タブの保存で置き換えたら、先の大当り音を終了して無音で復元", async ({
   page,
 }) => {
   await draw(page);
@@ -451,8 +449,7 @@ test("当選後の同じ回転を別タブの保存で置き換えたら、大�
   );
   await quiet(page, started);
   expect((await read(page)).ended.at(-1)).toBeLessThan(4.3);
-  await expect(page.locator("#awardArt")).toBeHidden();
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   await stops(page);
   await onlyEffects(page, started);
 });

@@ -524,8 +524,6 @@ for (const route of ["scene", "manual", "auto"] as const) {
           (k) => !["reelStop", "session", "bell"].includes(k),
         );
       expect(await events()).toEqual([]);
-      await page.keyboard.press("b");
-      expect(await events()).toEqual([]);
       await page.keyboard.press("Space");
       expect(await events()).toEqual(["jackpot"]);
       await page.clock.runFor(bonusUnlock);
@@ -553,7 +551,6 @@ for (const route of ["scene", "manual", "auto"] as const) {
         "jackpotHit",
       ]);
       await finish(page);
-      if (route !== "scene") await page.keyboard.press("b");
       await page.clock.runFor(route === "scene" ? skyIntroMs : travelMs);
       await expect(page.locator(".judge-value")).toHaveText(
         route === "scene" ? "0" : "300",

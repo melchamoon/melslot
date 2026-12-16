@@ -115,17 +115,16 @@ function script(
   assert.equal(final?.level, total - 1);
   assert.equal(pending.scene?.phase, phase);
   assert(maxBet(pending));
-  const result = { story, step: won ? "win" : "miss", level: 0 };
-  assert.deepEqual(storyFrame(pending, false), result);
-  assert.deepEqual(storyFrame(reload(pending), false), result);
+  assert.deepEqual(storyFrame(pending, false), final);
   assert(start(pending, "miss", miss));
   if (won) assert.deepEqual(storyFrame(pending, true), final);
   delete pending.scene;
-  assert.equal(storyFrame(pending, false), undefined);
+  const result = { story, step: won ? "win" : "miss", level: 0 };
+  assert.deepEqual(storyFrame(pending, false), result);
   assert.equal(!!storyCue(pending), false);
   for (const reel of [1, 0, 2]) {
     assert(stop(pending, reel));
-    assert.equal(storyFrame(reload(pending), false), undefined);
+    assert.deepEqual(storyFrame(reload(pending), false), result);
   }
   assert(start(pending, "miss", miss));
   assert.equal(storyFrame(pending, false), undefined);

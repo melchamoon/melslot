@@ -262,14 +262,12 @@ test("取りこぼしとナビ違反は0枚。ボーナス確定の逆回転と�
   await start(page, "judge");
   expect((await finish(page)).cells).toEqual([]);
   await forceNext(page, "bell");
-  await page.keyboard.press("b");
-  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   await page.click("#lowerPanel");
   await page.clock.runFor(2000);
   await expect(page.locator(".frame.flash .hit-lit")).toHaveCount(3);
   await expect(page.locator(".payline-beam, [data-payline]")).toHaveCount(0);
   await page.clock.runFor(2630);
-  await expect(page.locator("#awardArt")).toBeHidden();
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   const result = await finish(page);
   expect(result.pay).toBe(15);
   expect(result.cells.map((c) => c.light)).toEqual([0, 0, 0]);

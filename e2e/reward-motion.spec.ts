@@ -49,7 +49,6 @@ test("開幕の幕は最初の停止で畳み、最後の停止で帯と照明�
   payingBonus(s, "blue");
   await restore(page, s);
   await forceNext(page, "bell");
-  await page.keyboard.press("b");
   await page.keyboard.press("Space");
   const card = page.locator("#bonusStart");
   await expect(card).toContainText("BONUS START");

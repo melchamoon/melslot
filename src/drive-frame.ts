@@ -5,8 +5,7 @@ export function driveFrame(s: GameState) {
   if (!currentLegend(s) || !s.legend || s.bonusNotice?.kind === "legend")
     return undefined;
   // displayedScene preserves the last DRIVE stop until the next lever.
-  const phase =
-    s.mode === "bonus" ? "payout" : !s.left && s.resultBet ? "finish" : "drive";
+  const phase = s.mode === "bonus" ? "payout" : s.left ? "drive" : "finish";
   const { total, value, gains, plus } = s.legend;
   const gain =
     !s.spin &&

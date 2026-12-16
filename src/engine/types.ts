@@ -237,8 +237,6 @@ export interface GameState {
   bonusNotice: BonusNotice | null;
   // A replay can open the result without placing a paid bet.
   resultBet: boolean;
-  // Keep the played verdict for the reveal and accounting after its card closes.
-  verdictSeen: boolean;
   bonusProgress: BonusResult | null;
   bonusResult: BonusResult | null;
   judge: LiveJudge | null;

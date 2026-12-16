@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { enterBonus } from "./bonus-entry.ts";
-import { createSave, test, expect, pullLever } from "./fixtures.ts";
+import { createSave, test, expect } from "./fixtures.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { finishReveal } from "./award-controls.ts";
 import { listenForBuffers, screenPrint } from "./screen-print.ts";
@@ -125,7 +125,7 @@ for (const [kind, game, line] of [
     kind +
       "の" +
       game +
-      "Gの当たりと外れは第3停止まで画面も音も同じ。レバーでは同じ色でフリーズ",
+      "Gの当たりと外れは同じ色のフリーズが終わるまで画面も音も同じ",
     async ({ page }, info) => {
       await page.addInitScript(listenForBuffers);
       const now = Date.now();
@@ -133,7 +133,8 @@ for (const [kind, game, line] of [
       await page.clock.pauseAt(now + 60000);
       await page.reload();
       const frame = page.locator(".frame");
-      const prints: Awaited<ReturnType<typeof screenPrint>>[] = [];
+      const prints: Record<string, Awaited<ReturnType<typeof screenPrint>>>[] =
+        [];
       for (const result of ["miss", "now"]) {
         await createSave(page);
         await page.reload();
@@ -146,17 +147,17 @@ for (const [kind, game, line] of [
         await page.click("#lowerPanel");
         await press(page);
         await expect(page.locator("#suspense")).toHaveText(line);
-        // CSS animation time is independent of the paused JS clock.
-        await expect(page.locator("#lever")).not.toHaveClass(/\bstrike\b/);
-        await expect(page.locator(".stops .stop-hit")).toHaveCount(0);
-        prints.push(await screenPrint(page));
-        await pullLever(page);
+        const third = await screenPrint(page);
+        await page.click("#lowerPanel");
         await expect(frame).toHaveAttribute("data-reveal", "freeze");
-        await expect(frame).toHaveAttribute("data-glow", "red");
-        await expect(page.locator(guide)).toHaveCount(0);
-        await page.clock.runFor(2699);
+        const onset = await screenPrint(page);
+        await page.clock.runFor(1300);
+        const middle = await screenPrint(page);
+        // The freeze thaws 2700 ms after the lever.
+        await page.clock.runFor(1399);
         await expect(frame).toHaveAttribute("data-reveal", "freeze");
-        await expect(frame).toHaveAttribute("data-glow", "red");
+        const last = await screenPrint(page);
+        prints.push({ third, onset, middle, last });
         await page.clock.runFor(12000);
         await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
         await expect(page.locator(".spinning")).toHaveCount(3);
@@ -171,9 +172,13 @@ for (const [kind, game, line] of [
         await page.reload();
       }
       const [miss, won] = prints;
-      expect(won.seen).toEqual(miss.seen);
-      // WebKit and Firefox may decode the stop sample after the print.
-      if (info.project.name === "chrome") expect(won.heard).toEqual(miss.heard);
+      for (const moment of ["third", "onset", "middle", "last"]) {
+        expect(won[moment].seen, moment).toEqual(miss[moment].seen);
+        // WebKit and Firefox may decode a sample late under load and play it
+        // in a later print or not at all. Chrome is the reference ear.
+        if (info.project.name === "chrome")
+          expect(won[moment].heard, moment).toEqual(miss[moment].heard);
+      }
     },
   );
 }
@@ -218,7 +223,7 @@ for (const [kind, game] of [
     kind +
       "の" +
       game +
-      "Gの第3停止で当落を伏せ、MAX BETでプロローグBONUS。追加のCZ消化なし",
+      "Gの第3停止で当落を伏せ、次のレバーでプロローグBONUS。追加のCZ消化なし",
     async ({ page }) => {
       await forceDetails(page, kind, {
         result: "now",
@@ -269,9 +274,6 @@ for (const [kind, game] of [
       await forceNext(page, "common");
       const centre = await row(page, 1);
       await page.click("#lowerPanel");
-      await expect(page.locator("#awardArt")).toHaveText(/プロローグBONUS/);
-      await expect(page.locator(".spinning")).toHaveCount(0);
-      await page.click("#lowerPanel");
       await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
       await expect(question).toBeHidden();
       await expect(page.locator(".frame")).toHaveAttribute("data-glow", "red");
@@ -296,7 +298,7 @@ for (const [kind, game] of [
       await expect(page.locator(".hit-lit")).toHaveCount(3);
       await finishReveal(page, "paused");
       await expect(question).toBeHidden();
-      await expect(page.locator("#awardArt")).toBeHidden();
+      await expect(page.locator("#awardArt")).toHaveText(/プロローグBONUS/);
       await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
       await expect(page.locator("#count")).toContainText("100 枚");
       await expect(page.locator("#at")).toHaveText("1");
@@ -360,9 +362,7 @@ test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレ�
     await expect(question).toBeVisible();
     await forceNext(page, "miss");
     await page.click("#lowerPanel");
-    await expect(award.locator("b")).toHaveText("ライブRUSH");
-    await page.click("#lowerPanel");
-    // The freeze precedes the upper live.
+    // The freeze reveals the win before the upper live opens.
     const frame = page.locator(".frame");
     await expect(frame).toHaveAttribute("data-reveal", "freeze");
     await expect(frame).toHaveAttribute(
@@ -372,12 +372,12 @@ test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレ�
     await expect(question).toBeHidden();
     await expect(award).toBeHidden();
     await finishReveal(page, "paused");
-    await expect(award).toBeHidden();
+    await expect(award.locator("b")).toHaveText("ライブRUSH");
     await expect(movie).toBeHidden();
     await expect(page.locator(guide)).toHaveCount(0);
     await expect(page.locator(".spinning")).toHaveCount(3);
     await press(page);
-    await expect(award).toBeHidden();
+    await expect(award).toBeVisible();
     expect(await read(page)).toMatchObject({
       resultNotice: { won: true, kind: "upper", clip: "live" },
       games: prior.games + 2,
@@ -397,11 +397,9 @@ test("BONUSの期待演出からレバーでセッション柄を揃える。視
   await expect(page.locator("#suspense")).toHaveText("つながるか…!?");
   await expect(page.locator(guide)).toHaveCount(0);
   await page.click("#lowerPanel");
-  await expect(page.locator("#awardArt")).toContainText("ボーナス確定");
-  await page.click("#lowerPanel");
   await expect(page.locator(guide + " .guide-burst")).toHaveCount(1);
   await expect(page.locator(guide)).toHaveCount(0);
-  await expect(page.locator("#awardArt")).toBeHidden();
+  await expect(page.locator("#awardArt")).toContainText("ボーナス確定");
   await press(page);
   // Continue from a paying red single, after LIVE JUDGE has decided it.
   const bonus = enterBonus(initial(), "bonus");
@@ -424,7 +422,6 @@ test("BONUSの期待演出からレバーでセッション柄を揃える。視
     // Forcing a new contest interrupts the current bonus. Only its
     // payout result may appear before the next accepted lever.
     const result = page.locator("#bonusResult");
-    await page.click("#lowerPanel");
     await expect(result).toBeVisible();
     await expect(result).toHaveAttribute(
       "data-kind",

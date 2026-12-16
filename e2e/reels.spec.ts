@@ -185,14 +185,10 @@ test("セッション突入は次のレバーだけで中段にセッション�
 for (const flag of ["judge"]) {
   test(
     flag +
-      "も逆回転で中段にセッション柄が揃うのは1回。MAX BETで成功絵を表示し次のレバーで虹と導光板",
+      "も逆回転で中段にセッション柄が揃うのは1回。虹と導光板の後、本回転中に成功絵を表示",
     async ({ page }) => {
       const prior = await prepare(page, flag);
       expect(prior.verdict).toMatchObject({ won: true, kind: flag });
-      const award = page.locator("#awardArt");
-      await page.keyboard.press("b");
-      await expect(award).toHaveAttribute("data-kind", flag);
-      await expect(award.locator('img[src*="7-"]')).toHaveCount(0);
       await page.keyboard.press("Space");
       await expect(page.locator(".frame[data-jackpot]")).toHaveAttribute(
         "data-reveal",
@@ -227,7 +223,12 @@ for (const flag of ["judge"]) {
       await expect(page.locator(".spinning")).toHaveCount(0);
       await page.clock.fastForward(releaseSpan);
       await expect(page.locator(".spinning")).toHaveCount(3);
-      await expect(award).toBeHidden();
+      await expect(page.locator("#awardArt")).toHaveAttribute(
+        "data-kind",
+        flag,
+      );
+      // The kind of seven is decided later by LIVE JUDGE.
+      await expect(page.locator('#awardArt img[src*="7-"]')).toHaveCount(0);
       await expect(
         page.locator(".frame[data-reveal],.frame[data-jackpot],.light-guide"),
       ).toHaveCount(0);
@@ -243,14 +244,14 @@ for (const flag of ["judge"]) {
       await expect(page.locator(".spinning")).toHaveCount(2);
       await page.clock.fastForward(125);
       const card = page.locator("#awardArt[data-confirmed]");
-      await expect(card).toBeHidden();
+      await expect(card).toBeVisible();
       await page.keyboard.press("3");
-      await expect(card).toBeHidden();
+      await expect(card).toBeVisible();
       await page.keyboard.press("1");
-      await expect(card).toBeHidden();
+      await expect(card).toBeVisible();
       expect((await read(page)).bonusNotice).toEqual(prior.verdict);
       await page.reload();
-      await expect(card).toBeHidden();
+      await expect(card).toBeVisible();
       await expect(
         page.locator(".light-guide,.frame[data-reveal]"),
       ).toHaveCount(0);
@@ -266,7 +267,6 @@ test("予告中のメニューは無効。終了後の開閉や再読込でも�
   page,
 }) => {
   await prepare(page, "at");
-  await page.keyboard.press("b");
   await page.click("#lowerPanel");
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
   const spin = await read(page);
@@ -285,7 +285,6 @@ test("予告中の再読込は入賞済みの進捗を保つ。次の1Gの予約
   page,
 }) => {
   await prepare(page, "cz");
-  await page.keyboard.press("b");
   await page.click("#lowerPanel");
   await page.clock.fastForward(flowerLanding);
   await expect(page.locator(".frame.flash")).toBeVisible();

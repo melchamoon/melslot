@@ -106,7 +106,6 @@ test("セッションは停止で鳴らさず、次のレバーのフリーズ�
   await page.click("#lowerPanel");
   await press(page, "123");
   await expect(page.locator("#suspense")).toBeVisible();
-  await page.keyboard.press("b");
   await history(page).toEqual([]);
   await page.click("#lowerPanel");
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
@@ -229,8 +228,6 @@ test("STの初回は逆回転音、最終は決着音。大当り専用音は結
   }
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator(".lcd > video")).toBeHidden();
-  await page.keyboard.press("b");
-  await history(page).toEqual(["reveal"]);
   await page.click("#lowerPanel");
   await expect(page.locator(".frame[data-jackpot]")).toHaveAttribute(
     "data-reveal",
@@ -291,7 +288,7 @@ for (const flag of ["judge", "cz"] as const) {
     await expect(page.locator(".spinning")).toHaveCount(0);
     await expect(page.locator("#awardArt")).toBeHidden();
     await page.clock.runFor(duration + lightSpan + releaseSpan - plateEnd);
-    await expect(page.locator("#awardArt")).toBeHidden();
+    await expect(page.locator("#awardArt")).toHaveAttribute("data-kind", flag);
     await expect(page.locator(".spinning")).toHaveCount(3);
     expect(await read(page)).toMatchObject({
       played: [cue],

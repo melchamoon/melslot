@@ -186,8 +186,6 @@ test("CZの5G目から指定した役・次レバーの停止で開始し途中�
   await expect(page.locator("#phrase")).toHaveCount(0);
   await expect(page.locator("#count")).toHaveText("残り 3 G");
   await expect(page.locator("#suspense")).toBeVisible();
-  await page.keyboard.press("b");
-  await expect(page.locator("#awardArt")).toBeVisible();
   await page.click("#lowerPanel");
   await expect(page.locator("#count")).toHaveText("残り 100 枚");
   expect((await read(page)).s).toMatchObject({
@@ -220,9 +218,8 @@ test("CZの1G目から開始、当該Gだけ外す、最終G失敗と上位最�
   await play(page);
   expect((await read(page)).s.mode).toBe("normal");
   await forceNext(page, "miss");
-  await page.click("#lowerPanel");
-  await expect(page.locator("#failure b")).toHaveText("セッション失敗");
   await play(page);
+  await expect(page.locator("#failure b")).toHaveText("セッション失敗");
   await expect(page.locator("#phrase")).toHaveCount(0);
   await forceDetails(page, "extra", { result: "revive" });
   await page.click("#lowerPanel");

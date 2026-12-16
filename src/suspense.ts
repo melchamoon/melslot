@@ -29,10 +29,9 @@ export function showSuspense(
   // card itself never tells a mid-session win from a miss.
   const pending = !!s.verdict || (!s.spin && !!s.czFreeze);
   if (
-    s.resultBet ||
     s.bonusResult ||
     (playingResult(s) && !aligning) ||
-    (!pending && !(aligning && !s.verdictSeen && s.spin?.verdict))
+    (!pending && !(aligning && s.spin?.verdict))
   ) {
     card.hidden = true;
     return;

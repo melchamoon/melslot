@@ -38,7 +38,6 @@ for (const fallback of [false, true]) {
       await page.goto("/");
       await expect(page.locator("#suspense")).toBeVisible();
       await expect(page.locator(".light-guide")).toHaveCount(0);
-      await page.keyboard.press("b");
       const first = await page.evaluate(() => {
         const panel = document.querySelector<HTMLButtonElement>("#lowerPanel")!;
         const before = performance.now();
@@ -146,7 +145,6 @@ for (const blank of [false, true]) {
           };
         });
       }
-      await page.keyboard.press("b");
       await page.locator("#lowerPanel").click();
       if (blank)
         await expect(page.locator("html")).toHaveAttribute(

@@ -251,7 +251,6 @@ function normalize(saved: Snapshot): Snapshot {
       s.spin?.verdict?.kind === "judge")
   )
     throw Error("missing live judge");
-  s.verdictSeen = enabled(s.verdictSeen);
   restoreVerdict(s, saved.s);
   for (const name of [
     "returning",
