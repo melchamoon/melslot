@@ -50,13 +50,14 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
     return;
   dismiss();
   // The special film belongs to the first real DRIVE spin. Waiting for
-  // it is optional, and quick stops always expose the original cameras.
+  // it is optional, and quick stops always expose the original illustration.
   if (startsDrive(s, award)) {
     const stage = screen.querySelector<HTMLElement>("#driveStage");
     if (stage) {
       driveIntro = s.spin;
       queueAwardFilm(stage, "legend");
     }
+    return;
   }
   const card = document.createElement("div");
   card.id = "bonusStart";
@@ -66,7 +67,7 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
   card.toggleAttribute("data-still", motion.matches);
   const type = document.createElement("b");
   type.textContent = bonusCaption(award.kind, award.clip);
-  if (award.kind !== "opening" && award.kind !== "legend") {
+  if (award.kind !== "opening") {
     const seven = document.createElement("i");
     const symbol = award.kind === "blue" ? 3 : 0;
     for (let i = 0; i < (award.kind === "double" ? 2 : 1); i++) {

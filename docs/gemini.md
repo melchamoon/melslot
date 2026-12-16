@@ -58,7 +58,7 @@ DUAL DRIVE の確定画面では押し順ナビを表示しない。
 - **LIVE JUDGE**　開始レバーで `judge-count.jpg`（めるちゃも）と `judge-pick.jpg`（ナギ）を斜めに並べ、
   第 1 停止でめるちゃも、第 2 停止でナギを単独で映す。第 3 停止は二人に戻し、帯の上に「レバーを叩け！」を重ね、その下に赤7・赤7ダブル・青7をリールの図柄で並べる。
   `cut-solo.jpg` は青 7 が揃った後の枚数決定専用。7 揃いの絵とは分ける。
-- **DUAL DRIVE**　通常は `drive-duet.jpg`、300 枚以上の加算時と最後の合計では `drive-flare.jpg`。
+- **DUAL DRIVE**　上乗せ中は `drive-duet.jpg`、リザルトは `drive-flare.jpg`。
   二人の顔を 7 灯と加算枚数から離す。
 - **ST の V 演出**　`st-victory.jpg` は左右から二人がのぞき込む構図にする。中央を広く空け、翼の上に目と口を残す。
   中央の V は従来の形を参照して Gemini の「Neon 高」で黄金の紋章に描き直し、透過素材 `st-v-gold.webp` にした。

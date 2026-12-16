@@ -43,7 +43,7 @@ export function currentLegend(s: GameState) {
   );
 }
 // The notice plays with real reels. The next accepted lever, not a
-// redraw or a resumed spin, opens the seven-lamp performance.
+// redraw or a resumed spin, opens the seven-game performance.
 export function startsDrive(
   s: GameState,
   previous: Pick<BonusNotice, "kind"> | null,

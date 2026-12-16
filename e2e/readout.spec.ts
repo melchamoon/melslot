@@ -72,7 +72,7 @@ test("G数は濃紺のまま、セッションの最終Gだけ文字と下線を
     await expect(page.locator("#phrase")).toHaveCount(0);
     if (mode === "legend") {
       await expect(count).toBeHidden();
-      await expect(page.locator("#drive")).toBeVisible();
+      await expect(page.locator("#driveTotal")).toBeVisible();
       continue;
     }
     await expect(count).toBeVisible();
@@ -109,7 +109,7 @@ function collisions(lcd: HTMLElement) {
     ".judge-cue",
     "#stamp",
     "#skills",
-    "#drive",
+    "#driveTotal",
     "#stStory > b",
     "#giftTrack",
     "#practiceBoard",

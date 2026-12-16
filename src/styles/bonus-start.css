@@ -31,11 +31,6 @@
   --velvet: #0e51a7;
   --stage-ink: #071633;
 }
-#bonusStart[data-kind="legend"] {
-  --accent: #fff0a9;
-  --velvet: #9b3667;
-  --stage-ink: #2c0d3d;
-}
 #bonusStart > svg {
   position: absolute;
   inset: 0;

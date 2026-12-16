@@ -145,7 +145,7 @@ export async function vignette(id: string, { play, wait, mark }: Timeline) {
       assert.equal(shot.legend.gains, i + 1);
       assert.equal(shot.legend.plus, plus);
       assert.equal(shot.mode, final ? "bonus" : "legend");
-      // The final lamp has changed the payout ledger but still shows DRIVE.
+      // The final stop has changed the payout ledger but still shows DRIVE.
       assert.equal(musicPlan(shot).mode, "driveBonus");
       if (final) assert.equal(shot.left, shot.legend.total);
     }

@@ -1,10 +1,10 @@
 /* Keep counters, stop order and PUSH hit areas fixed. Only enter when the
    containing display changes, never on the next stop or a counter update. */
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) :is(#drive, #skills, #giftTrack):not([hidden]) {
+  main:not([data-calm]) :is(#skills, #giftTrack):not([hidden]) {
     animation: zoneLabel 160ms ease-out;
   }
-  main:not([data-calm]) :is(#skills span, #gifts i, #segments i, #accel) {
+  main:not([data-calm]) :is(#skills span, #gifts i, #accel) {
     transition:
       background-color 135ms ease-out,
       border-color 135ms ease-out,

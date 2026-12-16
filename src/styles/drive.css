@@ -1,47 +1,42 @@
 @import "./drive-stage.css";
 @import "./drive-score.css";
-@import "./drive-impact.css";
-main.legend .lcd:after {
-  box-shadow:
-    inset 0 0 3.2cqw #ffa031ab,
-    inset 0 0 1cqw #ffc827;
+
+main:is([data-drive="drive"], [data-drive="finish"]) .lcd {
+  background: #171017;
 }
-main.legend .frame {
-  background: linear-gradient(
-    127deg,
-    #fff2a1,
-    #c57f29 14%,
-    #fee990 23%,
-    #86482a 47%,
-    #ffef99 68%,
-    #fcd153 74%,
-    #86482a 88%,
-    #ffe9b4
-  );
+main:is([data-drive="drive"], [data-drive="finish"]) .lcd::after {
+  content: none;
 }
-main.legend[data-mode="legend"] #count {
+main:is([data-drive="drive"], [data-drive="finish"]) #count,
+main[data-drive="finish"] #stage {
   display: none;
 }
-/* Reserve the right third of the header on payout. A four-digit
-   remaining target must not compete with the centered lamp strip. */
-main.legend[data-mode="bonus"] #count {
-  width: 26.35cqw;
-  text-align: center;
-  padding-inline: 1.8cqw 0.65cqw;
-  font-size: var(--drive-count-size, 3.1cqw);
+main[data-drive="drive"] #stage {
+  background: none;
+  border: 0;
+  clip-path: none;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 4px #000;
 }
-main.legend #stage {
-  font-size: 2.96cqw;
-  letter-spacing: -0.016em;
-  font-style: italic;
-  color: #ffef84;
-  border-color: #fff388;
-  text-shadow: 0 0 1cqw #ff9539;
-  background: linear-gradient(108deg, #44111f, #760c38);
+#driveTotal:not([hidden]) {
+  --digit-size: min(4.4cqw, 45cqw / var(--drive-digits));
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  gap: 0.4cqw;
+  align-items: center;
+  top: 1.1cqw;
+  right: 2.2cqw;
+  font: 900 3.05cqw/5.25cqw var(--font-caption);
+  font-variant-numeric: tabular-nums;
+  color: white;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 4px #000;
 }
-/* Keep the live announcement in the accessibility tree. The decorative
-   letters in the lower spotlight show the very same settled quantities. */
-main.legend .lcd:has(> #driveScore) #event {
+/* Retain settled messages for the live region while the score is visible. */
+.lcd:has(> #driveScore) #event {
   position: absolute;
   inset: 50% auto auto 50%;
   width: 1px;
@@ -50,116 +45,4 @@ main.legend .lcd:has(> #driveScore) #event {
   clip-path: inset(50%);
   white-space: nowrap;
   animation: none;
-}
-#drive:not([hidden]) {
-  position: absolute;
-  inset: 0.84cqw 27cqw auto;
-  display: grid;
-  grid-template-columns: 16.55cqw max-content 1fr;
-  align-items: center;
-  height: 6.58cqw;
-  padding: 0 1.38cqw;
-  border-block: 0.32cqw solid #ffda81;
-  clip-path: polygon(1.3cqw 0, 100% 0, calc(100% - 1.3cqw) 100%, 0 100%);
-  gap: 0.8cqw;
-  background: linear-gradient(
-    102deg,
-    #ffd168 0 2.6%,
-    #170d21 2.8% 47%,
-    #4f1530 80%,
-    #481434 97.2%,
-    #ffd168 97.4%
-  );
-  box-shadow: inset 0 0 1.1cqw #ef7e205e;
-  white-space: nowrap;
-  pointer-events: none;
-}
-#drive small {
-  font-family: var(--font-caption);
-  color: #ffebc0;
-  font-weight: 800;
-  font-size: 2.75cqw;
-  letter-spacing: -0.055em;
-}
-#driveTotal {
-  display: block;
-  width: fit-content;
-  justify-self: center;
-  font: 700 4.1cqw/1.1 var(--font-sign);
-  color: #ffed9f;
-  text-shadow: none;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.025em;
-}
-#segments {
-  display: flex;
-  gap: 0.48cqw;
-  margin-left: 0.65cqw;
-  transform: skewX(-11deg);
-}
-#segments i {
-  flex: 1;
-  position: relative;
-  height: 4.05cqw;
-  border: 0.22cqw solid #ffefd784;
-  background: linear-gradient(#2f182c, #0d0716);
-}
-#segments .clear {
-  background: linear-gradient(#ffefb0, #fffde2 28%, #ffce39 66%, #ed7a0e);
-  border-color: #ffffc8;
-  box-shadow: 0 0 0.85cqw #ffbe32;
-}
-#segments .active {
-  background: linear-gradient(#ffa37a, #ff3654 48%, #e60729);
-  border-color: #ffebc7;
-  box-shadow: 0 0 1.1cqw #ff2871;
-}
-#drive[data-phase="payout"] {
-  background: linear-gradient(
-    102deg,
-    #84f8ff 2.6%,
-    #0a193a 2.8% 47%,
-    #0f3b66 80%,
-    #102742 97.2%,
-    #84f8ff 97.4%
-  );
-  border-block-color: #9beaff;
-}
-#drive[data-phase="payout"] :is(small, #driveTotal) {
-  color: #ddffff;
-  text-shadow: 0 0 0.54cqw #008dff;
-}
-#drive[data-phase="payout"] #segments .clear {
-  background: linear-gradient(to right, #2edfff, #fff);
-  border-color: #e1ffff;
-  box-shadow: 0 0 1cqw #0bdeff;
-}
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #drive[data-hit] #driveTotal {
-    animation: drive-credit 375ms 155ms ease-out;
-  }
-  main:not([data-calm]) #drive[data-hit="hold"] #segments .active,
-  main:not([data-calm])
-    #drive[data-hit="advance"]
-    #segments
-    .clear:not(:has(+ .clear)) {
-    animation: drive-relay 494ms 85ms ease-out;
-  }
-  main:not([data-calm]) #drive[data-hit][data-phase="finish"] #segments .clear {
-    animation: drive-relay 440ms 193ms ease-out;
-  }
-}
-@keyframes drive-credit {
-  30% {
-    color: white;
-    transform: translateY(-0.47cqw) scale(1.06, 1.15);
-    text-shadow: 0 0 0.87cqw #feaa11;
-  }
-}
-@keyframes drive-relay {
-  34% {
-    transform: scale(0.92, 1.35);
-    background-color: #fff;
-    filter: brightness(1.6);
-  }
 }

@@ -139,6 +139,7 @@
     0 1.57cqw #6e1832,
     0 0 3.1cqw #ffbf6475;
 }
-.lcd:has(#bonusResult:not([hidden])) :is(#skills, #points, #giftTrack, #drive) {
+.lcd:has(#bonusResult:not([hidden]))
+  :is(#skills, #points, #giftTrack, #driveTotal) {
   visibility: hidden;
 }

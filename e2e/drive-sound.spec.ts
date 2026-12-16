@@ -84,16 +84,16 @@ test("確定画のBETではサイレンを鳴らさず、開始レバーでサ�
   await lever(page);
   await expect(card).toBeHidden();
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
-  await expect(page.locator("#driveTotal")).toHaveText("0 枚");
+  await expect(page.locator("#driveTotal")).toHaveText("合計 0枚");
   await sound(page, "sirenHigh");
   await stopReel(page, 0);
   await page.keyboard.press("1");
   await expect(page.locator(".spinning")).toHaveCount(2);
   await stopReel(page, 2);
   await sound(page, "sirenHigh");
-  await expect(page.locator("#driveTotal")).toHaveText("0 枚");
+  await expect(page.locator("#driveTotal")).toHaveText("合計 0枚");
   await stopReel(page, 1);
-  await expect(page.locator("#driveTotal")).toHaveText("50 枚");
+  await expect(page.locator("#driveScore")).toHaveText("＋50枚");
   await sound(page, "sirenHigh", "buildUp");
   expect(
     (await playLog(page)).filter((t) => t.key === "reelStop"),
@@ -106,11 +106,11 @@ test("確定画のBETではサイレンを鳴らさず、開始レバーでサ�
   await lever(page);
   await sound(page, "sirenHigh", "buildUp");
   await finish(page);
-  await expect(page.locator("#driveTotal")).toHaveText("150 枚");
+  await expect(page.locator("#driveScore")).toHaveText("＋100枚");
   await sound(page, "sirenHigh", "buildUp", "hotCut");
 });
 
-test("7灯目の途中復帰で突入音は復唱せず、最後の100枚とDUAL BONUSの0・30・100枚を区別", async ({
+test("最終ゲームの途中復帰で突入音は復唱せず、最後の100枚とDUAL BONUSの0・30・100枚を区別", async ({
   page,
 }) => {
   const s = announced();
@@ -122,14 +122,14 @@ test("7灯目の途中復帰で突入音は復唱せず、最後の100枚とDUAL
   await sound(page);
   await page.reload();
   await readyTakes(page);
-  await expect(page.locator("#segments i.clear")).toHaveCount(6);
+  await expect(page.locator(".spinning")).toHaveCount(2);
   await stopReel(page, 2);
   await sound(page);
   await stopReel(page, 1);
-  await expect(page.locator("#driveTotal")).toHaveText("400 枚");
-  await expect(page.locator("#segments i.clear")).toHaveCount(7);
+  await expect(page.locator("#driveScore")).toHaveText("＋100枚");
   await sound(page, "hotCut");
   await page.keyboard.press("b");
+  await expect(page.locator("#driveScore")).toHaveText("400枚");
 
   const heard = ["hotCut"];
   for (const [flag, value, cue] of [
@@ -171,7 +171,7 @@ for (const clip of ["legend", "finale"] as const) {
       await expect(page.locator("#awardArt[data-confirmed] > div")).toHaveText(
         "ボーナス確定",
       );
-      await expect(page.locator("#drive")).toBeHidden();
+      await expect(page.locator("#driveTotal")).toBeHidden();
       await sound(page, "jackpot");
       await finish(page);
       await sound(page, "jackpot");
@@ -182,7 +182,7 @@ for (const clip of ["legend", "finale"] as const) {
       });
       await forceNext(page, "miss");
       await lever(page);
-      await expect(page.locator("#drive")).toBeVisible();
+      await expect(page.locator("#driveTotal")).toBeVisible();
       await sound(page, "jackpot", "sirenHigh");
       await finish(page);
       await sound(page, "jackpot", "sirenHigh", "buildUp");
@@ -205,7 +205,7 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
       await forceNext(page, "miss");
       await lever(page);
       await finish(page);
-      await expect(page.locator("#driveTotal")).toHaveText("50 枚");
+      await expect(page.locator("#driveScore")).toHaveText("＋50枚");
       expect(await playLog(page)).toEqual([]);
       if (mute === "SEゼロ") {
         await page.click("#menu");

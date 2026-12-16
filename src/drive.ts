@@ -1,107 +1,122 @@
 import { $, element } from "./dom.ts";
+import { blueCounter, travelMs } from "./blue-collect.ts";
 import type { GameState } from "./engine/types.ts";
+import { driveFrame, type DriveFrame } from "./drive-frame.ts";
+import { showDriveStage } from "./drive-stage.ts";
 import {
-  driveFrame,
-  driveStep,
-  driveAction,
-  driveSize,
-  type DriveFrame,
-} from "./drive-frame.ts";
-import { showDriveStage, settleDriveStage } from "./drive-stage.ts";
-import { driveScore, prepareDriveNumerals } from "./drive-score.ts";
+  driveFigure,
+  driveScore,
+  prepareDriveNumerals,
+} from "./drive-score.ts";
 
-const drive = element("#drive");
-const lights = element("#segments");
 const total = element("#driveTotal");
-const caption = document.createElement("small");
-drive.insertBefore(caption, total);
+const totalDigits = element("span", total);
 const cabinet = element("main");
-const motion = matchMedia("(prefers-reduced-motion:reduce)");
-const keys = Array.from({ length: 7 }, () => {
-  const lamp = document.createElement("i");
-  lights.append(lamp);
-  return lamp;
-});
-lights.setAttribute("role", "img");
-let previous: ReturnType<typeof driveStep> | undefined;
+const panel = $("panel");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let score: HTMLElement | undefined;
-let previousPhase: DriveFrame["phase"] | undefined;
+let displayedTotal: number | undefined;
+let phase: DriveFrame["phase"] | undefined;
+let extended = false;
 
-function indicators(frame: DriveFrame) {
-  const { lamps, total: target, phase } = frame;
-  for (const [i, lamp] of keys.entries()) {
-    const state = i < lamps ? "clear" : i === lamps ? "active" : "";
-    if (lamp.className !== state) lamp.className = state;
-  }
-  lights.setAttribute("aria-label", lamps + " / 7");
-  const text = target.toLocaleString("ja-JP");
-  const amount = text + " 枚";
-  if (total.textContent !== amount) {
-    total.textContent = amount;
-    total.style.fontSize = driveSize(text, 14.6, 4.1);
-  }
-  const label = phase === "payout" ? "目標" : "合計";
-  if (caption.textContent !== label) caption.textContent = label;
-  drive.dataset.phase = phase;
+function flyToTotal() {
+  const amount = score?.querySelector(".drive-amount");
+  if (!amount) return;
+  const from = amount.getBoundingClientRect();
+  const to = totalDigits.getBoundingClientRect();
+  const x = to.x + to.width / 2 - from.x - from.width / 2;
+  const y = to.y + to.height / 2 - from.y - from.height / 2;
+  score?.setAttribute("data-collecting", "");
+  amount.animate(
+    [
+      { transform: "none" },
+      { transform: `translate(${x}px, ${y}px) scale(.2)`, opacity: 0 },
+    ],
+    { duration: travelMs, easing: "ease-in-out", fill: "forwards" },
+  );
 }
 
-// Removing the one-shot marker freezes an already credited value in
-// place. Closing a menu or switching back to this tab never replays it.
-function settle() {
-  score?.removeAttribute("data-arrival");
-  delete drive.dataset.hit;
-  settleDriveStage();
-}
-motion.addEventListener("change", settle);
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) settle();
+const counter = blueCounter(({ total: value, gain, phase: step }) => {
+  total.hidden = phase !== "drive" || value == null;
+  if (phase === "drive" && value != null && value !== displayedTotal) {
+    displayedTotal = value;
+    const digits = String(value);
+    total.style.setProperty("--drive-digits", String(digits.length));
+    totalDigits.replaceChildren(driveFigure(digits));
+  }
+  if (step === "flight") {
+    flyToTotal();
+    return;
+  }
+  score?.remove();
+  const amount = phase === "finish" ? value : gain;
+  score =
+    phase && amount != null ? driveScore(amount, phase, extended) : undefined;
+  if (score) total.after(score);
 });
+
+function motionAllowed() {
+  return (
+    !reduced.matches &&
+    !document.hidden &&
+    !panel.open &&
+    !cabinet.hasAttribute("data-calm")
+  );
+}
+
+function settleFlight() {
+  if (score?.hasAttribute("data-collecting") && !motionAllowed())
+    counter.settle();
+}
+reduced.addEventListener("change", settleFlight);
+document.addEventListener("visibilitychange", settleFlight);
+panel.addEventListener("toggle", settleFlight);
+
+let previous:
+  | {
+      ledger: GameState["legend"];
+      spin: GameState["spin"];
+      gains: number | undefined;
+      gain: number | undefined;
+      total: number | undefined;
+    }
+  | undefined;
 
 export function showDrive(s: GameState) {
   const frame = driveFrame(s);
-  // Keep only the comparison point while the generic win card is up.
-  // The first real lever then moves the camera, unlike a resumed spin.
-  const waiting = s.bonusNotice?.kind === "legend";
-  if (!frame && !previous && !waiting) return;
-  if (waiting || frame?.phase === "drive") prepareDriveNumerals();
-  const step = driveStep(s);
-  const action = driveAction(previous, step);
-  const restored = !previous || previous.ledger !== step.ledger;
-  previous = frame || waiting ? step : undefined;
-  drive.hidden = !frame;
-  cabinet.classList.toggle("legend", !!frame);
-  const moving =
-    !!frame &&
-    !motion.matches &&
-    !cabinet.hasAttribute("data-calm") &&
-    !$("panel").open &&
-    !document.hidden;
-  const result =
-    !restored && frame?.phase === "finish" && previousPhase === "drive";
-  previousPhase = frame?.phase;
-  const hit = moving && (action === "hit" || result) && !!frame?.gain;
-  if (!moving || restored) settle();
-  showDriveStage(frame, moving, hit, action);
-  if (restored || !frame?.gain || hit || result) {
-    score?.remove();
-    score = undefined;
-    delete drive.dataset.hit;
-  }
-  if (!frame) {
-    cabinet.style.removeProperty("--drive-count-size");
-    return;
-  }
-  indicators(frame);
-  // Leave enough room for the fixed nameplate even after repeated extensions.
-  if (frame.phase === "payout" && s.left >= 10000)
-    cabinet.style.setProperty(
-      "--drive-count-size",
-      Math.min(3.1, 20 / (3.75 + String(s.left).length * 0.7)) + "cqw",
-    );
-  else cabinet.style.removeProperty("--drive-count-size");
-  if (frame.gain && !score) {
-    score = driveScore(frame, hit);
-    drive.after(score);
-    if (hit) drive.dataset.hit = frame.extended ? "hold" : "advance";
+  const priorPhase = phase;
+  phase = frame?.phase;
+  if (!phase && !priorPhase) return;
+  if (phase) cabinet.dataset.drive = phase;
+  else delete cabinet.dataset.drive;
+  showDriveStage(phase);
+  if (phase === "drive") prepareDriveNumerals();
+
+  settleFlight();
+  const { legend: ledger, spin } = s;
+  const gains = ledger?.gains;
+  const gain = frame?.gain;
+  const value = frame?.total;
+  const sameDrive =
+    priorPhase === "drive" && phase === "drive" && previous?.ledger === ledger;
+  const lever = sameDrive && !previous?.spin && !!spin;
+  const unchanged =
+    priorPhase === phase &&
+    previous?.ledger === ledger &&
+    previous?.spin === spin &&
+    previous?.gains === gains &&
+    previous?.gain === gain &&
+    previous?.total === value;
+  previous = { ledger, spin, gains, gain, total: value };
+  if (unchanged) return;
+  if (lever && counter.advanceSky(motionAllowed())) return;
+
+  extended = !!frame?.extended;
+  if (phase === "drive" && gain && value != null) {
+    counter.showSky(value, gain, false);
+  } else {
+    const visibleTotal =
+      phase === "drive" || phase === "finish" ? value : undefined;
+    counter.show(visibleTotal, gain || undefined, false);
   }
 }

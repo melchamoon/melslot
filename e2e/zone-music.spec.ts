@@ -146,7 +146,7 @@ test("通信失敗後は元のCZ曲で続け、各停止で再取得せず、復
   expect(requests).toBe(2);
 });
 
-test("DUAL DRIVEの確定中は先読みだけ。7灯目の合計まで専用曲、払い出しのレバーで従来曲", async ({
+test("DUAL DRIVEの確定中は先読みだけ。最終ゲームのリザルトまで専用曲、払い出しのレバーで従来曲", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -166,10 +166,19 @@ test("DUAL DRIVEの確定中は先読みだけ。7灯目の合計まで専用曲
   await checkSong(page, "driveBonus");
   await expect(page.locator("main")).toHaveCSS("--beat", 60000 / 165 + "ms");
   const heard = await played(page);
-  await expect(page.locator("#segments .clear")).toHaveCount(1);
+  await expect(page.locator("#driveTotal")).toBeVisible();
   for (let i = 0; i < 6; i++) await turn(page, "bell");
-  await expect(page.locator("#segments .clear")).toHaveCount(7);
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "bet",
+  );
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
+  expect(await played(page)).toEqual(heard);
+  await page.keyboard.press("b");
+  await expect(page.locator("#driveScore")).toHaveAttribute(
+    "data-phase",
+    "finish",
+  );
   expect(await played(page)).toEqual(heard);
   await forceNext(page, "bell");
   await pullLever(page);
@@ -193,13 +202,16 @@ test("DUAL DRIVE途中の再読込は専用曲を一度だけ復帰、合計画�
   await page.click("#lowerPanel");
   await page.locator(".stops button").nth(0).click();
   await page.reload();
-  await expect(page.locator("#segments .clear")).toHaveCount(6);
+  await expect(page.locator(".spinning")).toHaveCount(2);
   await page.locator(".stops button").nth(2).click();
   await checkSong(page, "driveBonus");
   const restored = await played(page);
   expect(restored.filter((loop) => loop.seconds > 100)).toHaveLength(1);
   await page.locator(".stops button").nth(1).click();
-  await expect(page.locator("#segments .clear")).toHaveCount(7);
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "bet",
+  );
   expect(await played(page)).toEqual(restored);
   await page.reload();
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");

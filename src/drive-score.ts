@@ -1,5 +1,4 @@
-import { driveSize, type DriveFrame } from "./drive-frame.ts";
-import wings from "./drive-wings.svg?raw";
+import type { DriveFrame } from "./drive-frame.ts";
 import { asset } from "./files.ts";
 
 const prism = new Map<string, Promise<HTMLImageElement | undefined>>();
@@ -8,9 +7,9 @@ export function prepareDriveNumerals() {
   if (prism.size) return;
   for (const glyph of "＋0123456789") {
     const image = new Image();
-    const name = glyph === "＋" ? "plus" : glyph;
     image.alt = "";
     image.fetchPriority = "low";
+    const name = glyph === "＋" ? "plus" : glyph;
     image.src = asset(`assets/drive-prism-${name}.webp`);
     prism.set(
       glyph,
@@ -22,105 +21,52 @@ export function prepareDriveNumerals() {
   }
 }
 
-function numeral(glyph: string) {
-  const part = document.createElement("span");
-  part.textContent = part.dataset.face = glyph;
-  return part;
-}
-
-function digits(value: string) {
-  const amount = document.createElement("strong");
-  amount.className = "drive-figure";
-  for (const glyph of value) {
-    const part = numeral(glyph);
-    part.style.setProperty("--place", String(amount.childElementCount));
-    amount.append(part);
-  }
-  return amount;
-}
-
-async function illustrateResult(layer: HTMLElement) {
+async function illustrate(figure: HTMLElement, digits: string) {
   prepareDriveNumerals();
-  const parts = Array.from(
-    layer.querySelectorAll<HTMLElement>("[data-face]"),
-  ).filter((part) => part.dataset.face !== ",");
   const images = await Promise.all(
-    parts.map((part) => Promise.resolve(prism.get(part.dataset.face!))),
+    Array.from(digits, (glyph) => Promise.resolve(prism.get(glyph))),
   );
-  // Keep the complete text result when a needed image fails to decode.
   if (images.some((image) => !image)) return;
-  parts.forEach((part, i) => part.append(images[i]!.cloneNode()));
-  layer.setAttribute("data-prism", "");
+  const parts = Array.from(digits, (glyph, i) => {
+    const part = document.createElement("span");
+    part.textContent = glyph;
+    part.append(images[i]!.cloneNode());
+    return part;
+  });
+  figure.replaceChildren(...parts);
+  figure.setAttribute("data-prism", "");
 }
 
-export function driveScore(frame: DriveFrame, moving: boolean) {
-  const layer = document.createElement("div");
-  layer.id = "driveScore";
-  // The existing live region announces the engine's exact message.
-  layer.setAttribute("aria-hidden", "true");
-  layer.dataset.tier = frame.tier;
-  layer.dataset.phase = frame.phase;
-  layer.toggleAttribute("data-extended", frame.extended);
-  layer.toggleAttribute("data-arrival", moving);
-  layer.innerHTML = wings;
-  const line = document.createElement("div");
-  line.className = "drive-line";
-  const last = frame.phase === "finish";
-  const tag = last
-    ? "合計"
-    : frame.extended
-      ? "延長！"
-      : frame.phase === "payout"
-        ? "上乗せ"
-        : "";
-  if (tag) {
-    const badge = document.createElement("b");
-    badge.className = "drive-tag";
-    badge.textContent = tag;
-    line.append(badge);
+export function driveFigure(digits: string) {
+  const figure = document.createElement("strong");
+  figure.className = "drive-figure";
+  figure.textContent = digits;
+  void illustrate(figure, digits);
+  return figure;
+}
+
+export function driveScore(
+  value: number,
+  phase: DriveFrame["phase"],
+  extended: boolean,
+) {
+  const score = document.createElement("div");
+  score.id = "driveScore";
+  score.dataset.phase = phase;
+  // The existing live region announces the engine's settled amount.
+  score.setAttribute("aria-hidden", "true");
+  const amount = document.createElement("span");
+  amount.className = "drive-amount";
+  const digits = (phase === "finish" ? "" : "＋") + String(value);
+  if (phase === "payout") amount.textContent = digits + "枚";
+  else amount.append(driveFigure(digits), "枚");
+  score.style.setProperty("--drive-digits", String(digits.length));
+  if (extended) {
+    const label = document.createElement("span");
+    label.className = "drive-extension";
+    label.textContent = "延長！";
+    score.append(label, " ");
   }
-  const text = last ? frame.total.toLocaleString("ja-JP") : String(frame.gain);
-  line.style.setProperty("--size", driveSize(text, tag ? 50 : 61, 17));
-  if (!last) {
-    const sign = document.createElement("span");
-    sign.className = "drive-plus";
-    sign.textContent = "＋";
-    line.append(sign);
-  } else {
-    const closing = document.createElement("small");
-    closing.className = "drive-closing";
-    closing.append(...Array.from("＋" + frame.gain, numeral), "枚");
-    layer.append(closing);
-  }
-  const unit = document.createElement("span");
-  unit.className = "drive-unit";
-  unit.textContent = "枚";
-  line.append(digits(text), unit);
-  layer.append(line);
-  if (last) {
-    line.style.setProperty("--prism-size", driveSize(text, 58, 20));
-    void illustrateResult(layer);
-  }
-  if (moving) {
-    const glints = document.createElement("div");
-    glints.className = "drive-glints";
-    const amount =
-      last || frame.tier === "crown"
-        ? 18
-        : frame.tier === "gold"
-          ? 14
-          : frame.tier === "red"
-            ? 10
-            : 6;
-    for (let i = 0; i < amount; i++) {
-      const spark = document.createElement("i");
-      const x = (i % 2 ? 1 : -1) * (16 + ((i * 7) % 32));
-      spark.style.setProperty("--x", x + "cqw");
-      spark.style.setProperty("--y", -(7 + ((i * 11) % 23)) + "cqw");
-      spark.style.setProperty("--lag", 36 * (i % 5) + "ms");
-      glints.append(spark);
-    }
-    layer.append(glints);
-  }
-  return layer;
+  score.append(amount);
+  return score;
 }

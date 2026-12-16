@@ -47,7 +47,6 @@ const variants = [
   ["at", "プロローグBONUS", 0],
   ["blue", "SKY BONUS", 1],
   ["double", "W BONUS", 2],
-  ["legend", "DUAL DRIVE", 0],
 ] as const;
 
 for (const [flag, title, sevens] of variants) {
@@ -86,9 +85,7 @@ for (const [flag, title, sevens] of variants) {
       );
     } else await expect(gold).toHaveCount(0);
     await expect(page.locator(".stops button:enabled")).toHaveCount(3);
-    await expect(page.locator("#bonusOrder [data-nav]")).toHaveCount(
-      flag === "legend" ? 0 : 3,
-    );
+    await expect(page.locator("#bonusOrder [data-nav]")).toHaveCount(3);
     await expect(page.locator(".scene-cut")).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
     const places = await intro.evaluate((card) => {

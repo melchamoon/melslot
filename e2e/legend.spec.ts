@@ -21,7 +21,7 @@ const spin = async (page: Page, role: string) => {
   await page.locator("#lowerPanel").click();
   await stopAll(page);
 };
-test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ", async ({
+test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用ボーナスへ", async ({
   page,
 }, info) => {
   // Keep all 12 games and both reloads in the same playthrough.
@@ -48,29 +48,27 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await expect(page.locator("#count")).toBeEmpty();
   await expect(card.locator(":scope > div > b")).toBeHidden();
   await expect(page.locator("#event")).toBeEmpty();
-  await expect(page.locator("#drive")).toBeHidden();
+  await expect(page.locator("#driveTotal")).toBeHidden();
   await expect(page.locator("#driveStage, #driveScore")).toHaveCount(0);
   await spin(page, "strong");
   await expect(card).toBeHidden();
-  await expect(page.locator("#segments i.clear")).toHaveCount(0);
+  await expect(page.locator("#segments")).toHaveCount(0);
   await forceNext(page, "strong");
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#count")).toBeHidden();
-  await expect(page.locator("#drive")).toBeVisible();
+  await expect(page.locator("#driveTotal")).toBeVisible();
   await stopAll(page);
   await expect(page.locator("#count")).toBeHidden();
   await expect(card).toBeHidden();
-  await expect(page.locator("#segments i.clear")).toHaveCount(0);
+  await expect(page.locator("#segments")).toHaveCount(0);
   await expect(page.locator("#event")).toHaveText(/延長！\s*＋[0-9]+枚！/);
   await spin(page, "strong");
   await expect(page.locator("#awardArt")).toBeHidden();
   await expect(page.locator("#count")).toBeHidden();
   await expect(page.locator("#event")).toHaveText(/延長！\s*＋[0-9]+枚！/);
   await expect(page.locator("#event")).not.toContainText(/[0-9]+\s*G/);
-  await expect(
-    page.locator("#driveScore[data-extended] .drive-tag"),
-  ).toHaveText("延長！");
+  await expect(page.locator("#driveScore")).toHaveText(/延長！ ＋[0-9]+枚/);
   await shot(page, info, "dual");
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
@@ -85,17 +83,15 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
   await expect(order).not.toHaveAttribute("aria-label");
   await stopNext(page, 2);
   await stopNext(page, 3);
-  await expect(page.locator("#segments i.clear")).toHaveCount(1);
   await expect(page.locator("#pay")).toHaveText("15");
   // 0.25–0.875 are natural DUAL bell draws with different stop orders.
   // Avoid reopening the debug drawer six times. The next reload resets RNG.
-  for (let lamp = 2; lamp <= 7; lamp++) {
+  for (let game = 2; game <= 7; game++) {
     await page.evaluate((roll) => {
       Math.random = () => roll;
-    }, lamp / 8);
+    }, game / 8);
     await page.locator("#lowerPanel").click();
     await stopAll(page);
-    await expect(page.locator("#segments i.clear")).toHaveCount(lamp);
   }
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   const state = () =>
@@ -111,12 +107,13 @@ test("DUAL DRIVEで途中復旧し、7個のランプから専用ボーナスへ
     "drive",
   );
   await page.click("#lowerPanel");
-  await expect(
-    page.locator("#driveScore[data-phase=finish] .drive-figure"),
-  ).toHaveText(saved.left.toLocaleString("ja-JP"));
+  await expect(page.locator("#driveScore[data-phase=finish]")).toHaveText(
+    String(saved.left) + "枚",
+  );
   await shot(page, info, "dualend");
   await page.reload();
-  await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
+  await expect(page.locator("#driveScore[data-phase=finish]")).toBeVisible();
+  await expect(page.locator("#stage")).toBeHidden();
   await expect(page.locator("#count")).toBeHidden();
   await forceNext(page, "bell");
   await page.click("#lowerPanel");

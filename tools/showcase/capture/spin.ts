@@ -197,17 +197,12 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       assert.equal(await page.locator(".spinning").count(), 3);
       assert.equal(await page.locator(".stops button:enabled").count(), 3);
       if (begin) {
-        assert.equal(
-          await page.locator("#bonusStart strong").textContent(),
-          "BONUS START",
-        );
-        assert(!(await page.locator("#awardArt").isVisible()));
-        if (keyAudio === "sirenHigh") {
+        if (keyAudio !== "sirenHigh")
           assert.equal(
-            await page.locator("#bonusStart").getAttribute("data-kind"),
-            "legend",
+            await page.locator("#bonusStart strong").textContent(),
+            "BONUS START",
           );
-        }
+        assert(!(await page.locator("#awardArt").isVisible()));
       } else if (trackIntro) {
         await page.waitForSelector(".lcd > .challenge-intro");
         const isDuo = previous.lastClip === "duo";
@@ -475,36 +470,36 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       await liveResult(page, s, settled, evidence);
     }
     if (opts.score) {
+      const closing = s.mode === "bonus";
+      const time = closing ? await tap("#lowerPanel", 0) : settled;
       const score = page.locator("#driveScore");
       await score.waitFor({ state: "visible", timeout: 1100 });
-      const closing = s.mode === "bonus";
       assert(s.legend);
       const total = closing ? s.legend.total : s.legend.value;
-      const value = (await score
-        .locator(".drive-figure")
-        .textContent())!.replaceAll(",", "");
-      assert.equal(Number(value), total);
-      const extended = await score.evaluate((el) =>
-        el.hasAttribute("data-extended"),
-      );
-      assert.equal(extended, s.legend.plus);
-      const backdrop = await page.locator("#driveStage").evaluate((el) => ({
-        loaded: [
-          ...el.querySelectorAll<HTMLImageElement>(
-            ".drive-lens img[data-ready]",
-          ),
-        ].map((img) => new URL(img.src).pathname.split("/").at(-1)),
-        flare: el.hasAttribute("data-flare"),
-      }));
-      assert.deepEqual(backdrop.loaded, ["drive-duet.jpg", "drive-flare.jpg"]);
-      assert.equal(backdrop.flare, closing || s.legend.value >= 300);
+      const extended = s.legend.plus;
+      const label = closing
+        ? total + "枚"
+        : (extended ? "延長！ " : "") +
+          "＋" +
+          total.toLocaleString("ja-JP") +
+          "枚";
+      assert.equal(await score.textContent(), label);
+      const art = page.locator("#driveStage img:visible");
+      assert.equal(await art.count(), 1);
+      const loaded = await art.evaluate((img: HTMLImageElement) => {
+        if (!img.complete || !img.naturalWidth)
+          throw Error("Missing DRIVE art");
+        return new URL(img.src).pathname.split("/").at(-1);
+      });
+      assert.equal(loaded, closing ? "drive-flare.jpg" : "drive-duet.jpg");
       evidence.push({
         kind: "drive",
         value: total,
         extended,
         closing,
-        time: settled,
-        ...backdrop,
+        time,
+        loaded: [loaded],
+        flare: closing,
       });
     }
     if (s.boostView === "stage" && previous.boostView === "second")

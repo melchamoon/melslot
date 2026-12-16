@@ -49,9 +49,9 @@ async function sharedNotice(page: Page) {
   await expect(card.locator(":scope > div > b")).toBeHidden();
   await expect(page.locator("#stage")).toHaveText("ボーナス");
   await expect(page.locator("#count")).toBeEmpty();
-  await expect(page.locator("#judgeView:visible,#drive:visible")).toHaveCount(
-    0,
-  );
+  await expect(
+    page.locator("#judgeView:visible,#driveTotal:visible"),
+  ).toHaveCount(0);
   expect((await read(page)).judge?.kind).toBeUndefined();
 }
 const sections = [
