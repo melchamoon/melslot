@@ -6,13 +6,6 @@
     :has([data-payline])
   )
   #reels {
-  background: linear-gradient(#121321, #212230 50%, #121321);
-  & .reel {
-    background: transparent;
-  }
-  & .reel::after {
-    display: none;
-  }
   & .cell:has(.lit-print) img {
     filter: brightness(0.163) contrast(0.937);
   }

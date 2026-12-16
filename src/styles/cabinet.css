@@ -375,7 +375,8 @@ header button svg {
   gap: calc(var(--reel-gap) * 1cqw);
   width: 100%;
   height: 100%;
-  background: #06070a;
+  /* Keep one dark surface visible through every transparent reel strip. */
+  background: linear-gradient(#121321, #212230 50%, #121321);
   outline: 0.5cqw solid #020308;
   border-radius: 0.6cqw;
   overflow: hidden;
@@ -384,23 +385,8 @@ header button svg {
   position: relative;
   flex: 1;
   overflow: hidden;
-  background: #fff;
   cursor: pointer;
   touch-action: manipulation;
-}
-.reel:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    #1d182e80,
-    #58404011 23%,
-    transparent 42% 59%,
-    #3c294513 81%,
-    #17152487
-  );
-  box-shadow: inset 0 0 1.4cqw #14111d66;
-  pointer-events: none;
 }
 .diamonds {
   position: relative;

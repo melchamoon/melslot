@@ -13,6 +13,39 @@ import type { GameState } from "../src/engine/types.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
+test("通常時は待機・回転・各停止で図柄の背面が3列続きの暗い地色を保つ", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const wheels = page.locator("#reels");
+  const check = async () => {
+    await expect(wheels).toHaveCSS(
+      "background-image",
+      /linear-gradient\(rgb\(18, 19, 33\).*rgb\(33, 34, 48\)/,
+    );
+    expect(
+      await wheels
+        .locator(".reel")
+        .evaluateAll((reels) =>
+          reels.map((reel) => [
+            getComputedStyle(reel).backgroundColor,
+            getComputedStyle(reel).backgroundImage,
+            getComputedStyle(reel, "::after").content,
+          ]),
+        ),
+    ).toEqual(Array(3).fill(["rgba(0, 0, 0, 0)", "none", "none"]));
+  };
+  await check();
+  await wheels.screenshot({ path: info.outputPath("idle.png") });
+  await forceNext(page, "miss");
+  await page.click("#lowerPanel");
+  await check();
+  for (const key of "123") {
+    await page.keyboard.press(key);
+    await check();
+  }
+});
+
 test("小役専用の発光・狙え表示はなく、全役で通常速度を保つ", async ({
   page,
 }, info) => {
@@ -115,7 +148,7 @@ test("セッション突入は次のレバーだけで中段にセッション�
   await page.click("#lever");
   const frame = page.locator(".frame");
   await expect(frame).toHaveAttribute("data-reveal", "align");
-  await expect(page.locator(".reel").first()).toHaveCSS(
+  await expect(page.locator("#reels")).toHaveCSS(
     "background-image",
     /linear-gradient\(rgb\(12, 23, 50\)/,
   );

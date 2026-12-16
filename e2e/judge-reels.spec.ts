@@ -198,7 +198,7 @@ for (const [kind, landing, line] of [
       await expect(frame).toHaveAttribute("data-reveal", "align");
       await expect(view).toHaveAttribute("data-step", "align");
       await expect(page.locator(".lcd > .judge-blackout")).toHaveCount(0);
-      await expect(page.locator(".reel").first()).toHaveCSS(
+      await expect(page.locator("#reels")).toHaveCSS(
         "background-image",
         /linear-gradient\(rgb\(12, 23, 50\)/,
       );
@@ -385,7 +385,7 @@ test("青7の逆回転中に再読込しても再抽選や再始動をせず、�
   await expect(page.locator("#lowerPanel")).toBeEnabled();
 });
 
-test("赤7の着地処理が遅れた場合も、実際に揃った瞬間から25回の点滅を確保する", async ({
+test("赤7の着地処理が遅れた場合も、実際に揃った瞬間から30回の点滅を確保する", async ({
   page,
 }) => {
   await ready(page, "bonus");

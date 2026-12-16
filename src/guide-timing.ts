@@ -24,7 +24,7 @@ export function flowerAccent(cue: Reveal) {
 }
 
 // Landing follows the audio cue. Glass goes dark after three seconds,
-// while the reel lights keep a full 25 cycles from that landing.
+// while the reel lights keep a full 30 cycles from that landing.
 export function guideClock(
   onset: number,
   landing: number,

@@ -144,7 +144,7 @@ export const sevenLanding = {
 };
 export const sevenHold = reelFlashDuration;
 
-// The next wager is unlocked a full 25 pulses after the actual landing.
+// The next wager is unlocked a full 30 pulses after the actual landing.
 // A late timer must not eat the last beats, even after a tab switch.
 export function sevenClock(
   onset: number,

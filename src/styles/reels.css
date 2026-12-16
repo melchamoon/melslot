@@ -98,7 +98,7 @@
     filter: none;
   }
 }
-.frame[data-reveal="align"] .reel {
+.frame[data-reveal="align"] #reels {
   background: linear-gradient(#0c1732, #172744 50%, #0c1732);
 }
 
