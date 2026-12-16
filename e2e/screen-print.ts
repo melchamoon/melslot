@@ -38,7 +38,10 @@ export function screenPrint(page: Page) {
       // The BAR caption is part of the symbol, just like its image.
       if (reel && el.matches(".bar-label")) continue;
       const cabinetControl = el.id === "lowerPanel" || el.id === "lever";
+      // The print canvas copies the source symbol’s pixel dimensions.
+      const print = reel && el.matches("canvas.lit-print");
       const attrs = Array.from(el.attributes)
+        .filter((a) => !print || !["width", "height"].includes(a.name))
         .filter(
           (a) =>
             !cabinetControl || !["data-action", "aria-label"].includes(a.name),

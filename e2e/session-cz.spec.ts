@@ -297,6 +297,11 @@ for (const [kind, game, line] of [
         // CSS animation time is independent of the paused JS clock.
         await expect(page.locator("#lever")).not.toHaveClass(/\bstrike\b/);
         await expect(page.locator(".stops .stop-hit")).toHaveCount(0);
+        await expect(
+          page.locator(
+            '[data-flashing][data-payline="bell"] .hit-lit canvas.lit-print',
+          ),
+        ).toHaveCount(3);
         prints.push(await screenPrint(page));
         await pullLever(page);
         await expect(frame).toHaveAttribute("data-reveal", "freeze");
