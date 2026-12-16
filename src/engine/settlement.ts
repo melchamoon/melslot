@@ -203,6 +203,21 @@ export function paySpin(s: GameState, spin: Spin) {
   return nominal;
 }
 
+function advanceBonus(s: GameState, spin: Spin, nominal: number) {
+  s.left -= nominal;
+  if (s.bonusType === "opening") {
+    if (spin.openingSkill) applySkill(s, spin.openingSkill);
+  } else if (spin.points) awardPoints(s, spin.points);
+  if (s.left > 0) return;
+  if (readyForFinale(s)) return playFinale(s, spin.track, spin.afterFinale);
+  openGifts(s);
+  s.mode = "rush";
+  s.left = s.resume;
+  if (s.bonusType !== "opening")
+    announce(s, "encore", s.phase === "st" ? "アンコール！" : "ライブRUSH！");
+  advanceRush(s, spin.ticketDrive);
+}
+
 export function advanceGame(s: GameState, spin: Spin, nominal: number) {
   const { event, role, track } = spin;
   const songCleared =
@@ -358,24 +373,7 @@ export function advanceGame(s: GameState, spin: Spin, nominal: number) {
       s.retry = true;
       break;
     case "bonus":
-      s.left -= nominal;
-      if (s.bonusType === "opening") {
-        if (spin.openingSkill) applySkill(s, spin.openingSkill);
-      } else if (spin.points) awardPoints(s, spin.points);
-      if (s.left <= 0) {
-        if (readyForFinale(s)) return playFinale(s, track, spin.afterFinale);
-        openGifts(s);
-        s.mode = "rush";
-        s.left = s.resume;
-        if (s.bonusType !== "opening")
-          announce(
-            s,
-            "encore",
-            s.phase === "st" ? "アンコール！" : "ライブRUSH！",
-          );
-        advanceRush(s, spin.ticketDrive);
-      }
-      break;
+      return advanceBonus(s, spin, nominal);
     case "rush":
       s.left--;
       advanceRush(s, spin.ticketDrive);
