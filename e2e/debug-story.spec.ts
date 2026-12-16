@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { describe } from "../src/debug/draw-plans.ts";
 import { initial } from "../src/engine/game.ts";
 import type { Snapshot } from "../src/engine/types.ts";
+import { acceptAward, pauseAwardClock } from "./award-controls.ts";
 import { forceDetails, openDebug, selectFlag } from "./debug.ts";
 import { productionURL } from "./ports.ts";
 import { test, expect } from "./fixtures.ts";
@@ -152,6 +153,7 @@ test("虹を指定すれば青から5色が順に点灯。途中の保存・最�
   await expect(page.locator("#stStory")).toHaveAttribute("data-step", "final");
   await expect(lcd).toHaveAttribute("data-st-level", "5");
   await stop(page);
+  await pauseAwardClock(page);
   await page.reload();
   await expect(lcd).toHaveAttribute("data-st-level", "5");
   await expect(page.locator("#stStory")).toHaveAttribute(
@@ -162,7 +164,7 @@ test("虹を指定すれば青から5色が順に点灯。途中の保存・最�
     won: true,
     kind: "judge",
   });
-  await page.click("#lowerPanel");
+  await acceptAward(page, "paused");
   await expect(lcd).not.toHaveAttribute("data-st-level", /.+/);
 });
 

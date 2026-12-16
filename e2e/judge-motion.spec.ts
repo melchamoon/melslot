@@ -180,6 +180,36 @@ const saved = (page: Page): Promise<GameState> =>
 const stageTotal = (page: Page, n: number) =>
   expect(page.locator(".judge-value")).toHaveText(String(n));
 
+declare global {
+  interface Window {
+    decodedAwardGlyphs: string[];
+  }
+}
+
+async function observeAwardGlyphs(page: Page) {
+  await page.addInitScript(() => {
+    window.decodedAwardGlyphs = [];
+    const images = HTMLImageElement.prototype;
+    images.decode = new Proxy(Reflect.get(images, "decode"), {
+      async apply(decode, image: HTMLImageElement, args) {
+        await Reflect.apply(decode, image, args);
+        const glyph = /\/award-numeral-(plus|[0-9])\.webp$/.exec(
+          image.src,
+        )?.[1];
+        if (glyph) window.decodedAwardGlyphs.push(glyph);
+      },
+    });
+  });
+}
+
+async function waitForAwardGlyphs(page: Page) {
+  // The game chooses the text fallback at the third stop if any glyph is
+  // still decoding. Reloading creates a new set of preloaded images.
+  await expect
+    .poll(() => page.evaluate(() => [...window.decodedAwardGlyphs].sort()))
+    .toEqual([...Array.from({ length: 10 }, (_, n) => String(n)), "plus"]);
+}
+
 async function animated(page: Page, s: GameState) {
   const epoch = Date.UTC(2026, 1, 1);
   await page.clock.install({ time: epoch });
@@ -210,8 +240,9 @@ async function collected(page: Page, value: number) {
 test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算する", async ({
   page,
 }) => {
+  await observeAwardGlyphs(page);
   await animated(page, blueSeven());
-  await page.waitForLoadState("networkidle");
+  await waitForAwardGlyphs(page);
   await advance(page);
   const stage = page.locator(view);
   const gain = stage.locator(".judge-add");
@@ -339,6 +370,7 @@ for (const [games, roll, skies] of [
     expect(start(s, "chance", () => roll)).toBe(true);
     const amount = s.amount!;
     if ("games" in amount) Object.assign(amount, { games, value: games * 50 });
+    await observeAwardGlyphs(page);
     await animated(page, s);
     const stage = page.locator(view);
     const sky = stage.locator(".sky-background");
@@ -367,6 +399,7 @@ for (const [games, roll, skies] of [
         await expect(stage).not.toHaveAttribute("data-sky-flash");
       }
     }
+    await waitForAwardGlyphs(page);
     await page.keyboard.press("2");
     const gain = stage.locator(".judge-add");
     await expectAwardWidth(gain, 0.8);

@@ -165,28 +165,23 @@ const scores = [
   ["stage-guitar", bonusTracks.originalBonus.duration],
   ["stage-duo", bonusTracks.originalBonus.duration],
 ] as const;
-for (const [name, batch] of [
-  ["本編と課題曲", scores.slice(0, 5)],
-  ["演奏背景", scores.slice(5)],
-] as const) {
+for (const [clip, length] of scores) {
   test(
-    name + "の試写は専用曲を実音量で頭出し。停止すれば町の曲だけに戻る",
+    clip + "の試写は専用曲を実音量で頭出し。停止すれば町の曲だけに戻る",
     async ({ page }) => {
       await ready(page);
       await setting(page, 45, 27);
-      for (const [clip, length] of batch) {
-        await preview(page, clip);
-        await song(page, length, 27);
-        if (clip.startsWith("stage-"))
-          expect(
-            await page
-              .locator(movie)
-              .evaluate((v: HTMLVideoElement) => v.playbackRate),
-          ).toBeCloseTo(bonusTracks.originalBonus.bpm / 120, 5);
-        await page.click("#endPreview");
-        await song(page, 3840 / tracks.normal[1], 27);
-        expect(await keys(page)).toEqual([]);
-      }
+      await preview(page, clip);
+      await song(page, length, 27);
+      if (clip.startsWith("stage-"))
+        expect(
+          await page
+            .locator(movie)
+            .evaluate((v: HTMLVideoElement) => v.playbackRate),
+        ).toBeCloseTo(bonusTracks.originalBonus.bpm / 120, 5);
+      await page.click("#endPreview");
+      await song(page, 3840 / tracks.normal[1], 27);
+      expect(await keys(page)).toEqual([]);
     },
   );
 }

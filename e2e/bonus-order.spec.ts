@@ -369,6 +369,12 @@ test("ギフトの位置は掛け合い・押し順・再び掛け合いの間�
   const hud = page.locator("#giftTrack");
   const row = page.locator("#gifts");
   await expect(hud).toBeVisible();
+  await hud.evaluate(async (el) => {
+    await document.fonts.ready;
+    await Promise.all(
+      el.getAnimations().map((animation) => animation.finished),
+    );
+  });
   const buttons = page.locator(".stops button");
   const stopBounds = () =>
     buttons.evaluateAll((nodes) =>
