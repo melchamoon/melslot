@@ -280,6 +280,22 @@ for (const [role, roll, gain, color, finish] of [
     await page.keyboard.press("2");
     const figure = page.locator("#driveScore .drive-figure");
     await expect(figure).toHaveText(`＋${gain}`);
+    if (role === "replay") {
+      expect(
+        await page
+          .locator("[data-flashing] .hit-lit canvas")
+          .evaluateAll((nodes) =>
+            nodes.map((node) => [
+              getComputedStyle(node).animationName,
+              getComputedStyle(node).animationDelay,
+            ]),
+          ),
+      ).toEqual([
+        ["driveDip", "0.08s"],
+        ["driveDip", "0.04s"],
+        ["driveDip", "0s"],
+      ]);
+    }
     const glyphs = figure.locator(".drive-glyphs img");
     for (const [index, glyph] of [
       "plus",
