@@ -188,14 +188,15 @@ for (const [kind, color] of [
       // The glass stays dark until a win.
       await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-      // The reels move one cell and stop on a dark drum. They never turn
-      // backward.
+      // The reels move one cell and hold with their symbols fully lit.
       await expect(page.locator(".spinning")).toHaveCount(0);
       const wheels = page.locator("#reels");
       await expect(wheels).toHaveCSS("background-image", /linear-gradient/);
-      const freezeLight = await wheels.evaluate(
-        (el) => getComputedStyle(el, "::before").backgroundImage,
-      );
+      const reels = wheels.locator(".reel");
+      await expect(reels).toHaveCount(3);
+      const freezeLight = await reels
+        .first()
+        .evaluate((el) => getComputedStyle(el, "::before").backgroundImage);
       expect(freezeLight).toContain("linear-gradient");
       const sideLamps = page.locator(".cabinet-glass > i");
       expect(
@@ -203,28 +204,32 @@ for (const [kind, color] of [
           lamps.map((lamp) => getComputedStyle(lamp).backgroundImage),
         ),
       ).toEqual(Array(2).fill(expect.stringContaining(freezeLight)));
-      await expect(wheels.locator(".cell").first()).toHaveCSS(
-        "filter",
-        "brightness(0.18)",
-      );
       expect(
-        await wheels.evaluate((el) =>
-          ["::before", "::after"].map((part) => {
-            const style = getComputedStyle(el, part);
-            const reels = Array.from(el.querySelectorAll(".reel"));
-            return [
-              style.animationName,
-              style.pointerEvents,
-              style.maskImage.includes("linear-gradient"),
-              reels.every(
-                (reel) =>
-                  Number(style.zIndex) >
-                  (Number(getComputedStyle(reel).zIndex) || 0),
-              ),
-            ];
-          }),
+        await reels.evaluateAll((elements) =>
+          elements.flatMap((reel) =>
+            ["::before", "::after"].map((part) => {
+              const style = getComputedStyle(reel, part);
+              return [
+                style.backgroundImage,
+                style.maskImage.includes("radial-gradient"),
+                style.mixBlendMode,
+                style.animationName,
+                style.animationDuration,
+                style.animationIterationCount,
+              ];
+            }),
+          ),
         ),
-      ).toEqual(Array(2).fill(["lockLight", "none", true, true]));
+      ).toEqual(
+        Array(6).fill([
+          freezeLight,
+          true,
+          "screen",
+          "freezeBlink",
+          "0.2s",
+          "infinite",
+        ]),
+      );
       expect(await read(page)).toMatchObject({
         czFreeze: "",
         spin: { freeze: color, stopped: [] },
@@ -243,7 +248,7 @@ for (const [kind, color] of [
             node.getAnimations().length,
           ]),
         ),
-      ).toEqual(Array(9).fill(["brightness(0.18)", 0]));
+      ).toEqual(Array(9).fill(["none", 0]));
       // They wait 2.5 s in the freeze color.
       await page.clock.runFor(2499);
       await expect(frame).toHaveAttribute("data-reveal", "freeze");
@@ -254,6 +259,15 @@ for (const [kind, color] of [
       await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
       await expect(wheels.locator(".cell").first()).toHaveCSS("filter", "none");
+      expect(
+        await reels.evaluateAll((elements) =>
+          elements.flatMap((reel) =>
+            ["::before", "::after"].map(
+              (part) => getComputedStyle(reel, part).animationName,
+            ),
+          ),
+        ),
+      ).toEqual(Array(6).fill("none"));
       expect(
         await sideLamps.evaluateAll((lamps) =>
           lamps.map((lamp) => getComputedStyle(lamp).backgroundImage),
