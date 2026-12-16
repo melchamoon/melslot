@@ -58,10 +58,19 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   });
   const title = page.locator('.filmTitle[data-film="finale"] b');
   const checkStill = async () => {
-    await expect(title).toHaveText("明日の一曲目");
+    expect(
+      await title.evaluate((el) => {
+        const text = el.getBoundingClientRect();
+        const lcd = el.closest(".lcd")!.getBoundingClientRect();
+        return text.left >= lcd.left && text.right <= lcd.right;
+      }),
+    ).toBe(true);
     await expect(title).toBeVisible();
+    await expect(page.locator('.filmTitle[data-film="finale"]')).toHaveText(
+      "NEXT STAGE",
+    );
     await expect(page.locator("#filmLine")).toContainText(
-      "雨上がりのパレード！",
+      "もっと高く、もっと遠くへ！",
     );
     await expect(page.locator("#stage")).toBeHidden();
     await expect(page.locator("#count")).toBeHidden();
@@ -82,8 +91,9 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
     expect.arrayContaining([
       "ナギ、花火だよっ！",
       "あ、今の音、あの曲の最後みたい。",
-      "明日の一曲目は？",
-      "雨上がりのパレード！",
+      "次は、どこまで行こうか？",
+      "せーの！",
+      "もっと高く、もっと遠くへ！",
     ]),
   );
   await page.reload();

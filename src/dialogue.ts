@@ -15,9 +15,9 @@ export const captions = {
   firework: [1.51, "M", "ナギ、花火だよっ！"],
   likeLast: [2.52, "N", "あ、今の音、あの曲の最後みたい。"],
   lastCrash: [2.73, "M", "バス、バス、最後はシンバル！"],
-  tomorrow: [1.24, "N", "明日の一曲目は？"],
+  nextStage: [1.24, "N", "次は、どこまで行こうか？"],
   countTogether: [0.65, "M", "せーの！"],
-  parade: [1.32, "MN", "雨上がりのパレード！"],
+  higher: [1.32, "MN", "もっと高く、もっと遠くへ！"],
 } as const;
 export function isCaption(key: string): key is keyof typeof captions {
   return Object.hasOwn(captions, key);

@@ -43,12 +43,13 @@ await test("停電や出番待ちには緊張、合図に決意、達成に笑�
       "今なら、ふたりでつながる！",
       captions.answer[2],
       captions.firework[2],
+      captions.higher[2],
     ],
     [
       "talk",
       "足音、いいリズムだね。",
       "今日はどの曲からいく？",
-      captions.tomorrow[2],
+      captions.nextStage[2],
     ],
   ])
     for (const line of lines) assert.equal(expressionFor(line), mood, line);

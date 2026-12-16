@@ -25,7 +25,7 @@ interface Title {
   counter?: boolean;
 }
 
-const finaleTitle = { at: 11.21, text: "明日の一曲目", tag: "FINALE" };
+const finaleTitle = { at: 11.21, text: "NEXT STAGE" };
 
 // The first frame starts at the visual accent in each cut. These are
 // playback seconds, independent of monitor refresh rate and game time.

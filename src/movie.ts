@@ -52,9 +52,9 @@ const scores: Partial<Record<Film, MovieCues>> = {
     [1.03, "firework"],
     [2.81, "likeLast"],
     [5.61, "lastCrash"],
-    [8.57, "tomorrow"],
+    [8.57, "nextStage"],
     [10.035, "countTogether"],
-    [10.88, "parade"],
+    [10.88, "higher"],
     [11.21, "award"],
   ],
   opening: [
@@ -88,7 +88,7 @@ function scoreMovie(cues: MovieCues, effects = true) {
       current = next;
       filmLine.classList.toggle(
         "above",
-        next?.key === "legend" || next?.key === "parade",
+        next?.key === "legend" || next?.key === "higher",
       );
       if (!next) filmLine.replaceChildren();
       else {
@@ -152,7 +152,7 @@ export function showFinaleStill(visible: boolean) {
     if (stillTitle) return;
     stillTitle = finaleStillTitle();
     film.after(stillTitle);
-    const [, who, words] = captions.parade;
+    const [, who, words] = captions.higher;
     filmLine.classList.add("above");
     say(filmLine, who, words, false);
   } else if (stillTitle) {
