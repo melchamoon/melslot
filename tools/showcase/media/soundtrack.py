@@ -209,8 +209,6 @@ def draw_cues(segment, recording):
         if shot["kind"] != "hot-cut":
             continue
         source, at = shot["source"], shot["time"]
-        if source == "park":
-            continue  # Older captures marked this silent illustration as a cut cue.
         if source not in ("practice", "session"):
             raise ValueError(f"{segment}: unknown red portrait at {at}")
         following = next((row["lever"] for row in draws if row["lever"] > at), None)

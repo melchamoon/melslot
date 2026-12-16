@@ -436,7 +436,7 @@ class RenderTests(TestCase):
         # normal EXCELLENT still plays a quarter second before the smile.
         bank = {key: (array("f", [0]) * (RATE * CHANNELS * 3), game_gains()[key])
                 for key in ("hotCut", "excellent", "freeze", "reelStop", "buildUp")}
-        moments = [("practice", 1.253), ("park", 2.21), ("session", 3.11),
+        moments = [("practice", 1.253), ("session", 3.11),
                    ("session", 3.57)]
         shot = {
             "zero": 0, "chapters": [], "guides": [],
@@ -449,12 +449,12 @@ class RenderTests(TestCase):
             portraits = [e for e in events if e["trigger"].startswith("portrait-")]
             self.assertEqual([(e["trigger"], e["at"], e["key"]) for e in portraits],
                              [("portrait-" + source, t, "hotCut")
-                              for source, t in moments if source != "park"])
+                              for source, t in moments])
             self.assertEqual([e["key"] for e in events[:2]], ["reelStop", "excellent"])
             for e, until in zip(portraits, (3.11, 3.57, 3.8)):
                 self.assertAlmostEqual(e["end"], until + 0.025)
                 self.assertAlmostEqual(e["fade"], 0.025)
-            shot["evidence"][0]["source"] = "ambient"
+            shot["evidence"][0]["source"] = "park"
             with self.assertRaisesRegex(ValueError, "unknown red portrait"):
                 draw_cues("preview", shot)
 
