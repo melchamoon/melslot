@@ -1,3 +1,4 @@
+import { nextSceneCut, sceneStage } from "../src/scene-stage.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, start, stop, maxBet } from "../src/engine/game.ts";
@@ -97,4 +98,20 @@ await test("通常の場所移動には直前のメーターや履歴を複製�
   assert.equal(restored.since, 10);
   assert.equal(restored.games, 10);
   assert.equal(displayedScene(restored).meters[1]?.games, 1);
+});
+
+await test("場面転換は描画済みの場所と練習の続行表示から選ぶ", () => {
+  const s = initial();
+  const old = sceneStage(s);
+  s.since = 10;
+  assert.equal(nextSceneCut(s, old, false, false), "place");
+  assert.equal(nextSceneCut(s, sceneStage(s), true, false), "return");
+  s.cue = {
+    track: "drum",
+    left: 8,
+    prize: "",
+    course: { target: 8, marks: [], route: "short" },
+  };
+  assert.equal(nextSceneCut(s, old, false, false), "practice");
+  assert.equal(nextSceneCut(s, sceneStage(s), false, true), "next");
 });

@@ -1,7 +1,5 @@
 import type { GameState } from "./engine/types.ts";
-import { gameZone } from "./engine/zone.ts";
-import { inPractice, practiceDisplay } from "./engine/practice.ts";
-import { screenPlace } from "./story.ts";
+import { nextSceneCut, type SceneStage } from "./scene-stage.ts";
 import { element } from "./dom.ts";
 import { sceneStill, lastFrame } from "./scene-still.ts";
 import { dressCut } from "./stage-wipe.ts";
@@ -25,33 +23,6 @@ const duration = {
   end: 210,
 };
 type Cut = keyof typeof duration;
-
-function nextCut(s: GameState, held: boolean): Cut | undefined {
-  const old = cabinet.dataset;
-  const zone = gameZone(s);
-  // A result card can hide a stage that is already updating underneath.
-  // Fade its last frame out even when both location keys are identical.
-  const same = held || old.mode === "finale" ? "return" : undefined;
-  if (zone === "normal") {
-    const next = screenPlace(s);
-    if (next === "green-room" || next === "night-park")
-      return old.location === next ? same : next;
-    if (old.zone !== zone) return "return";
-    if (old.location !== next) return "place";
-    if (s.spin?.boostView) return same;
-  }
-  const cue = practiceDisplay(s);
-  if (cue && inPractice(cue)) {
-    const course = cue.course!;
-    if (old.practice === String(course.target))
-      return screen.querySelector("#failure[data-continued]") ? "next" : same;
-    if (course.target === 8 && !course.marks.length) return "practice";
-    return "next";
-  }
-  if (old.zone !== zone || (zone === "at" && old.track !== s.track))
-    return "return";
-  return same;
-}
 
 let current:
   { node: HTMLDivElement; kind: Cut; image?: HTMLImageElement } | undefined;
@@ -117,9 +88,22 @@ function display(kind: Cut, photo: HTMLElement) {
 
 // Capture the outgoing live DOM on the accepted lever (or an immediate
 // award). Paint the new DOM before mounting the outgoing frame above it.
-export function captureSceneChange(s: GameState, film: boolean, held = false) {
+export function captureSceneChange(
+  s: GameState,
+  old: SceneStage | undefined,
+  film: boolean,
+  held: boolean,
+) {
   if (document.hidden) return undefined;
-  const kind = film ? "film" : nextCut(s, held);
+  const kind = film
+    ? "film"
+    : old &&
+      nextSceneCut(
+        s,
+        old,
+        held,
+        !!screen.querySelector("#failure[data-continued]"),
+      );
   if (!kind) return undefined;
   const photo = sceneStill(screen);
   return () => display(kind, photo);

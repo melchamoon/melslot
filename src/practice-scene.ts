@@ -11,7 +11,6 @@ import {
   inPractice,
   practiceChange,
   practiceCheckpoint,
-  practiceDisplay,
   songEnded,
 } from "./engine/practice.ts";
 import type { Cue, GameState, Hint } from "./engine/types.ts";
@@ -153,8 +152,11 @@ function strike(c: Cue | null, stopped: boolean, calm: boolean) {
   }
   watching = !stopped;
 }
-export function displayPractice(cabinet: HTMLElement, s: GameState) {
-  const c = practiceDisplay(s);
+export function displayPractice(
+  cabinet: HTMLElement,
+  s: GameState,
+  c: Cue | null,
+) {
   const training = c && inPractice(c);
   const atEnd = practiceCheckpoint(s);
   const badge = c && !atEnd && notice(s, c);
@@ -181,11 +183,6 @@ export function displayPractice(cabinet: HTMLElement, s: GameState) {
     atEnd && stage ? { ...stage, marks: [...stage.marks, 0] } : stage,
     !!s.spin && !practiceChange(s),
   );
-  cabinet.dataset.practice = training
-    ? String(c.course?.target)
-    : c
-      ? "song"
-      : "";
   if (!c) return;
   if (badge) {
     result.dataset.color = badge[0];

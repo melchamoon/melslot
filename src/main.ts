@@ -27,6 +27,7 @@ import type {
   Spin,
   Verdict,
 } from "./engine/types.ts";
+import { paintedStage } from "./show.ts";
 import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
 import { restartPrologue } from "./prologue-scenes.ts";
 import { clearChallengeIntro, showChallengeIntro } from "./challenge-intro.ts";
@@ -330,7 +331,7 @@ function play() {
     auto || !!notice || chance || !!verdict || !!freezeColor,
   );
   const change = transition
-    ? captureSceneChange(s, !!movie, !!held || !!result)
+    ? captureSceneChange(s, paintedStage(), !!movie, !!held || !!result)
     : undefined;
   // The finale can still be playing after all three reels have stopped.
   if (showing()) endMovie();
