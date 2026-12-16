@@ -8,10 +8,6 @@ main {
   --glass-flare: #68e8ff;
   --slit-core: #eaffff;
 }
-main:is([data-zone="chance"], [data-zone="cz"]) {
-  --glass-period: calc(var(--beat, 500ms) * 16);
-  --glass-intensity: 0.66;
-}
 main[data-mode="rush"] {
   --glass-period: calc(var(--beat, 400ms) * 12);
   --glass-intensity: 0.94;
@@ -48,9 +44,16 @@ main[data-mode]:not([data-calm], .rainbow):not(
       #awardArt:not([hidden])
     )
   ) {
-  --glass-top: cabinet-crown;
-  --glass-side: cabinet-reflection;
-  --glass-slit: cabinet-rack;
+  &:not(
+    [data-zone="normal"],
+    [data-zone="chance"],
+    [data-zone="cz"],
+    [data-drive]
+  ) {
+    --glass-top: cabinet-crown;
+    --glass-side: cabinet-reflection;
+    --glass-slit: cabinet-rack;
+  }
   --glass-gem: cabinet-jewel;
   --glass-result: cabinet-finish;
   --glass-reflection: 1;
@@ -134,7 +137,8 @@ main[data-mode="rush"] .cabinet-glass i::after {
 }
 .bay::before,
 .bay::after {
-  animation-name: var(--glass-slit, none);
+  animation-name: var(--lamp-wave, var(--glass-slit, none));
+  animation-duration: var(--lamp-pace, var(--glass-period));
 }
 @keyframes cabinet-crown {
   from {

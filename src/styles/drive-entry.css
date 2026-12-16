@@ -130,27 +130,6 @@ main:not([data-calm]) {
   & .frame[data-reveal="drive"] #reels {
     animation: drive-dim 400ms ease-in both;
   }
-  &:has(#driveEntry[data-strike]):not(:has(.light-guide))::before,
-  &:has(#driveEntry[data-strike]):not(:has(.light-guide))::after {
-    background: linear-gradient(
-      90deg,
-      #08051c,
-      #ff083b 37%,
-      #fff 48%,
-      #ff083b 60%,
-      #08051c
-    );
-  }
-  &:has(#driveEntry[data-strike]):not(:has(.light-guide))::after {
-    background: linear-gradient(
-      90deg,
-      #08051c,
-      #007cff 37%,
-      #fff 48%,
-      #007cff 60%,
-      #08051c
-    );
-  }
 }
 main:has(.frame[data-reveal-paused])
   :is(#driveEntry, #driveEntry *, #reels, #awardArt, #judgeView),

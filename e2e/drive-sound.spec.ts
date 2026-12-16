@@ -117,6 +117,23 @@ test("暗転後のロゴと同時にサイレン、全停止で通常停止音�
   await expect(page.locator("#driveEntry strong")).toBeHidden();
   await expect(page.locator("#driveEntry strong")).toBeVisible();
   await sound(page, "driveBlackout", "sirenHigh");
+  const lights = await page.evaluate(() => {
+    const bay = document.querySelector(".bay")!;
+    return [
+      ...Array.from(document.querySelectorAll(".cabinet-glass i"), (node) =>
+        getComputedStyle(node),
+      ),
+      getComputedStyle(bay, "::before"),
+      getComputedStyle(bay, "::after"),
+    ].map((style) => [
+      style.animationName,
+      style.animationDuration,
+      style.animationDelay,
+      style.backgroundImage.includes("255, 34, 97"),
+    ]);
+  });
+  for (const light of lights)
+    expect(light).toEqual(["cabinet-wave", "1.6s", "0s", true]);
   await expect(page.locator("#driveEntry strong")).toHaveCSS(
     "animation-name",
     "drive-strike",

@@ -1,3 +1,4 @@
+import { aimReel } from "./aim-reel.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
@@ -40,6 +41,8 @@ function lamps() {
     };
   };
   return {
+    rail: read(".cabinet-glass i", ""),
+    mirror: read(".cabinet-glass i + i", ""),
     top: read(".crown > span"),
     left: read(".cabinet-glass i"),
     right: read(".cabinet-glass i + i"),
@@ -86,12 +89,15 @@ test("上部から外枠とリール横へ左右同時に光が走り、STの曲
   page,
 }) => {
   const usual = await page.evaluate(lamps);
-  expect(usual.top.name).toBe("cabinet-crown");
-  expect(usual.left.name).toBe("cabinet-reflection");
-  expect(usual.slit.name).toBe("cabinet-rack");
+  expect(usual.top.name).toBe("none");
+  expect(usual.left.name).toBe("none");
+  expect(usual.slit.name).toBe("none");
   const rush = { mode: "rush", phase: "main", left: 17 } as const;
   await restore(page, { ...rush, track: "drum" });
   const drum = await page.evaluate(lamps);
+  expect(drum.top.name).toBe("cabinet-crown");
+  expect(drum.left.name).toBe("cabinet-reflection");
+  expect(drum.slit.name).toBe("cabinet-rack");
   expect(drum.left.duration).toBeLessThan(usual.left.duration);
 
   await restore(page, { ...rush, track: "guitar" });
@@ -148,10 +154,18 @@ test("外枠の照明は320pxからPCまで液晶や下パネルの操作を遮�
     const active = await page.evaluate(geometry);
     expect(active).toMatchObject({ clear: true, target: "lowerPanel" });
   }
+  await restore(page, { mode: "cz", left: 4 });
+  const wave = await page.evaluate(lamps);
+  expect(wave.rail.name).toBe("cabinet-wave");
+  expect(wave.rail).toEqual(wave.mirror);
+  expect(wave.slit).toEqual(wave.otherSlit);
+  expect(wave.slit.name).toBe(wave.rail.name);
+  expect(wave.slit.delay).toBe(wave.rail.delay);
+  expect(wave.slit.duration).toBe(wave.rail.duration);
   await page.click("#menu");
-  expect((await page.evaluate(lamps)).left.play).toBe("paused");
+  expect((await page.evaluate(lamps)).rail.play).toBe("paused");
   await page.click("#ok");
-  expect((await page.evaluate(lamps)).left.play).toBe("running");
+  expect((await page.evaluate(lamps)).rail.play).toBe("running");
 });
 
 function diamonds() {
@@ -165,7 +179,7 @@ function diamonds() {
   });
 }
 
-test("通常ベル・リプレイは新しい発光を始めず、どこから停止しても対応するダイヤだけ消灯", async ({
+test("通常ベル・リプレイは精算時にルーバーだけを光らせ、どこから停止しても対応するダイヤだけ消灯", async ({
   page,
 }) => {
   for (const flag of ["bell", "replay"] as const) {
@@ -175,23 +189,20 @@ test("通常ベル・リプレイは新しい発光を始めず、どこから�
     await expect(page.locator(".spinning")).toHaveCount(3);
     const first = await page.evaluate(diamonds);
     expect(new Set(first.map((g) => g.color)).size).toBe(1);
-    const after = await page.evaluate(() => {
-      const main = document.querySelector("main")!;
-      const active = main
-        .getAnimations({ subtree: true })
-        .filter(
-          (a) =>
-            a instanceof CSSAnimation && a.animationName.startsWith("cabinet-"),
-        );
-      document.querySelectorAll<HTMLButtonElement>(".stops button")[2].click();
-      const next = main.getAnimations({ subtree: true });
-      return active.length > 0 && active.every((a) => next.includes(a));
-    });
-    expect(after).toBe(true);
+    expect((await page.evaluate(lamps)).slit.name).toBe("none");
+    await page.keyboard.press("3");
+    expect((await page.evaluate(lamps)).slit.name).toBe("none");
     const moved = await page.evaluate(diamonds);
     expect(moved.slice(0, 2)).toEqual(first.slice(0, 2));
     expect(moved[2].color).not.toBe(first[2].color);
     for (const key of ["1", "2"]) await page.keyboard.press(key);
+    const paid = await page.evaluate(lamps);
+    expect(paid.slit.name).toBe("cabinet-rise");
+    expect(paid.slit).toEqual(paid.otherSlit);
+    expect(paid.left.name).toBe("none");
+    expect(paid.slit.hue).toContain(
+      flag === "bell" ? "255, 207, 50" : "63, 223, 255",
+    );
     const end = await page.evaluate(diamonds);
     expect(end.map((x) => x.name)).toEqual(["none", "none", "none"]);
     expect(new Set(end.map((g) => g.color)).size).toBe(1);
@@ -251,4 +262,28 @@ test("当落待ちと導光板では飾りの光を止め、導光板の既存�
     "none",
     "none",
   ]);
+});
+
+test("はずれは静止、スイカは第3停止だけで左右同時に上昇し、復元では再発光しない", async ({
+  page,
+}) => {
+  for (const flag of ["miss", "melon"] as const) {
+    const s = initial();
+    expect(start(s, flag, () => 0.92)).toBe(true);
+    await restore(page, s);
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    for (const key of ["1", "2", "3"]) {
+      if (flag === "melon") await aimReel(page, Number(key) - 1);
+      else await page.keyboard.press(key);
+      const light = await page.evaluate(lamps);
+      const paid = flag === "melon" && key === "3";
+      expect(light.left.name).toBe(paid ? "cabinet-climb" : "none");
+      expect(light.slit.name).toBe(paid ? "cabinet-rise" : "none");
+      expect(light.left).toEqual(light.right);
+      expect(light.slit).toEqual(light.otherSlit);
+    }
+    await page.reload();
+    await expect(page.locator("main")).toHaveAttribute("data-zone", "normal");
+    expect((await page.evaluate(lamps)).slit.name).toBe("none");
+  }
 });

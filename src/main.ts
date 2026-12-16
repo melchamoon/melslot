@@ -1,4 +1,4 @@
-import { $ } from "./dom.ts";
+import { $, element } from "./dom.ts";
 import { showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
 import { showLoan } from "./loan.ts";
@@ -138,6 +138,7 @@ function syncOtherTab(onlyChanged = false) {
   return true;
 }
 function clearPlayEffects() {
+  delete cabinet.dataset.payout;
   liveVerdict = undefined;
   leverEffects.cancel();
   reveal.cancel();
@@ -159,6 +160,7 @@ window.addEventListener("storage", (e) => {
   if (e.key === key) syncOtherTab();
 });
 const { stops, reels } = installReels(halt);
+const cabinet = element("main");
 const lockControls = revealGuard();
 const reveal = reelReveal(
   reels,
@@ -284,6 +286,7 @@ function play() {
   const previous = held || priorBonus ? s.lastClip : "";
   const finale = s.mode === "finale" && s.left === 1;
   if (!(debug ? debug.startSpin() : start(s))) return;
+  delete cabinet.dataset.payout;
   queueOrderEntrance(s.spin);
   endBonusFanfare();
   delete s.reply;
@@ -416,6 +419,9 @@ function finishStop(
   before: SceneHold | undefined,
   reply: GameState["reply"],
 ) {
+  // A live third stop only. A restored line or missed bell has no pulse.
+  if (!automatic() && spin.role === s.lastRole && (s.pay || s.replay))
+    cabinet.dataset.payout = spin.role;
   showMedals(s, true);
   if (before) showPointGain(s, before, spin, update);
   debug?.auto.result(s, s.verdict ? "never" : debug.preferences.autoPause);

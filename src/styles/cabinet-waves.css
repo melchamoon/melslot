@@ -1,0 +1,238 @@
+/* Leave a dim lens at rest. The chrome and the slats never move. */
+main[data-zone="normal"]:not(
+    .rainbow,
+    :has(.light-guide, .frame[data-reveal], #awardArt:not([hidden]))
+  ) {
+  &::before,
+  &::after {
+    filter: brightness(0.65);
+  }
+  & .bay::before,
+  & .bay::after {
+    filter: brightness(0.68);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* These accents come from a paid line, never from the lever draw. */
+  main[data-zone="normal"][data-payout]:not(
+      [data-calm],
+      .rainbow,
+      :has(
+        .light-guide,
+        .frame[data-reveal],
+        #suspense:not([hidden]),
+        #judgeView:not([hidden]),
+        #awardArt:not([hidden])
+      )
+    ) {
+    --glass-start: 0s;
+    --glass-period: 420ms;
+    --glass-slit: cabinet-rise;
+    --glass-flare: #3fdfff;
+    --glass-intensity: 0.95;
+    --lamp-passes: 1;
+    &[data-payout="bell"] {
+      --glass-flare: #ffcf32;
+    }
+    &[data-payout="melon"] {
+      --glass-flare: #13ed92;
+    }
+    &:is([data-payout="cherry"], [data-payout="middleCherry"]) {
+      --glass-flare: #ff244e;
+    }
+    &[data-payout="chance"] {
+      --glass-flare: #bb75ff;
+    }
+    &[data-payout="strong"] {
+      --glass-flare: #ff3486;
+    }
+    &:not([data-payout="bell"], [data-payout="replay"]) {
+      --glass-side: cabinet-climb;
+      --lamp-passes: 3;
+    }
+    & .cabinet-glass i::before,
+    & .bay::before,
+    & .bay::after {
+      animation-iteration-count: var(--lamp-passes);
+    }
+  }
+
+  /* Use the same repeating strip on both sets of lenses. The third
+     background moves one tile per cycle so there is no seam on restart. */
+  main:not([data-calm]):not(:has(.light-guide, #suspense:not([hidden]))) {
+    &:where([data-zone="chance"], [data-zone="cz"], [data-drive]):where(
+        :not(
+          :has(
+            .frame[data-reveal],
+            .frame[data-seven],
+            #judgeView:not([hidden]),
+            #awardArt:not([hidden])
+          )
+        )
+      ) {
+      --glass-start: 0s;
+      --lamp-wave: cabinet-wave;
+      --lamp-tint: #9165ff;
+      --lamp-pace: calc(var(--beat, 500ms) * 3);
+      &[data-zone="cz"] {
+        --lamp-tint: #10c4ff;
+        --lamp-pace: calc(var(--beat, 500ms) * 2);
+      }
+      &[data-drive] {
+        --lamp-tint: #fc3585;
+        --lamp-pace: 950ms;
+      }
+      &[data-drive="finish"] {
+        --lamp-tint: #ff1937;
+        --lamp-pace: 700ms;
+      }
+    }
+
+    &:has(#awardArt:not([hidden], [data-restored])):not(
+        :has(.frame[data-reveal], #judgeView:not([hidden]))
+      ),
+    &:has(
+      :is(#driveScore, #judgeView)[data-motion][data-sky-award="reveal"]:not(
+          [hidden]
+        )
+    ) {
+      --glass-start: 0s;
+      --lamp-wave: cabinet-wave;
+      --lamp-tint: #ffb019;
+      --lamp-pace: 680ms;
+      &:has(#awardArt:not([hidden])[data-tone="aqua"]) {
+        --lamp-tint: #13e3ed;
+      }
+      &:has(#awardArt:not([hidden])[data-tone="rose"]) {
+        --lamp-tint: #ff59ae;
+      }
+      &:has(#awardArt:not([hidden])[data-tone="red"]) {
+        --lamp-tint: #ff253f;
+      }
+      &:has(#awardArt:not([hidden])[data-tone="blue"]) {
+        --lamp-tint: #358cff;
+      }
+    }
+
+    &.rainbow,
+    &:has(#driveEntry[data-strike]) {
+      --glass-start: 0s;
+      --lamp-wave: cabinet-wave;
+      --lamp-spectrum: linear-gradient(
+        #ff2261,
+        #ffa823,
+        #fff452,
+        #22f391,
+        #12dfff,
+        #5265ff,
+        #cc36ff,
+        #ff2261
+      );
+      --lamp-pitch: 88cqw;
+      --lamp-pace: 1.6s;
+    }
+
+    /* The existing score intro is the clock. Skipping to the next lever
+       or restoring a saved score cannot leave a delayed flash behind. */
+    &:has(
+      #driveEntry:not([data-strike]),
+      :is(#driveScore, #judgeView)[data-motion][data-sky-award="intro"]:not(
+          [hidden]
+        )
+    ) {
+      --lamp-wave: none;
+      &::before,
+      &::after,
+      & .bay::before,
+      & .bay::after,
+      & .cabinet-glass,
+      & .crown > span {
+        filter: brightness(0.16);
+      }
+    }
+  }
+}
+
+main {
+  --lamp-band: var(
+    --lamp-spectrum,
+    linear-gradient(
+      color-mix(in srgb, var(--lamp-tint) 28%, #06091b),
+      var(--lamp-tint) 46%,
+      #fff 61%,
+      var(--lamp-tint) 70%,
+      color-mix(in srgb, var(--lamp-tint) 28%, #06091b)
+    )
+  );
+  --lamp-pitch: 34cqw;
+  /* Without a scene tint the variables are invalid, so the optical
+     layers fall back to the idle glass and moving reflection. */
+  --slit-emitter: var(--lamp-band) 0 0 / 100% var(--lamp-pitch);
+  --rail-emitter:
+    linear-gradient(
+      90deg,
+      #061122 4%,
+      #fff8 12%,
+      #07132399 23%,
+      transparent 42%,
+      #fffa 53%,
+      transparent 62%,
+      #031323 84%,
+      #aab0bc
+    ),
+    repeating-linear-gradient(
+      160deg,
+      #0003 0 0.16cqw,
+      transparent 0.25cqw 1.65cqw
+    ),
+    var(--slit-emitter);
+}
+.cabinet-glass i {
+  background: var(--rail-emitter, none);
+  animation: var(--lamp-wave, none) var(--lamp-pace, 1s) linear infinite
+    var(--glass-clock, running);
+}
+@keyframes cabinet-rise {
+  from {
+    background-position:
+      0 0,
+      0 0,
+      50% 168%,
+      0 0;
+  }
+  45% {
+    filter: brightness(1.2);
+  }
+  to {
+    background-position:
+      0 0,
+      0 0,
+      50% -68%,
+      0 0;
+  }
+}
+@keyframes cabinet-climb {
+  from {
+    transform: translateY(136cqw);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes cabinet-wave {
+  from {
+    background-position:
+      0 0,
+      0 0,
+      0 0,
+      0 0;
+  }
+  to {
+    background-position:
+      0 0,
+      0 0,
+      0 calc(-1 * var(--lamp-pitch)),
+      0 0;
+  }
+}

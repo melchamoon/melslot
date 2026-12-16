@@ -157,10 +157,41 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   });
   expect(plusRatio).toBeCloseTo(0.83, 1);
   await expect(total).toHaveText("TOTAL 50");
+  const lamps = () =>
+    page.evaluate(() => {
+      const glass = document.querySelector(".cabinet-glass")!;
+      const bay = document.querySelector(".bay")!;
+      const read = (style: CSSStyleDeclaration) => [
+        style.animationName,
+        style.animationDelay,
+        style.animationDuration,
+        style.backgroundImage,
+      ];
+      return {
+        dim: getComputedStyle(glass).filter,
+        inner: getComputedStyle(bay, "::before").filter,
+        rails: [...glass.children].map((el) => read(getComputedStyle(el))),
+        slots: ["::before", "::after"].map((part) =>
+          read(getComputedStyle(bay, part)),
+        ),
+      };
+    });
   await page.clock.runFor(skyIntroMs - 1);
+  expect(await lamps()).toMatchObject({
+    dim: "brightness(0.16)",
+    inner: "brightness(0.16)",
+  });
   await expect(score).toHaveAttribute("data-sky-award", "intro");
   await page.clock.runFor(1);
   await expect(score).toHaveAttribute("data-sky-award", "reveal");
+  const lit = await lamps();
+  expect(lit.dim).toBe("none");
+  expect(lit.rails[0]).toEqual(lit.rails[1]);
+  expect(lit.slots[0]).toEqual(lit.slots[1]);
+  for (const lens of [lit.rails[0], lit.slots[0]]) {
+    expect(lens.slice(0, 3)).toEqual(["cabinet-wave", "0s", "0.68s"]);
+    expect(lens[3]).toContain("255, 176, 25");
+  }
   const layout = await score.evaluate((card) => {
     const lcd = card.parentElement!.getBoundingClientRect();
     const digits = card.querySelector<HTMLElement>(".drive-figure")!;

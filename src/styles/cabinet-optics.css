@@ -67,12 +67,15 @@ main::after {
       #fff5 84%,
       #101627bf
     ),
-    radial-gradient(
-        ellipse closest-side,
-        var(--slit-core),
-        var(--glass-flare) 36%,
-        transparent
-      )
-      50% -68% / 100% 38% no-repeat,
+    var(
+      --slit-emitter,
+      radial-gradient(
+          ellipse closest-side,
+          var(--slit-core),
+          var(--glass-flare) 36%,
+          transparent
+        )
+        50% -68% / 100% 38% no-repeat
+    ),
     linear-gradient(#172d45, #388caa 45%, #175170 75%, #172d45);
 }
