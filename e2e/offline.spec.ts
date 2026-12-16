@@ -33,7 +33,7 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
   await page.reload();
   await expect(page.locator("#queued, #debugPanel")).toHaveCount(0);
   const range = await page.evaluate(async () => {
-    const response = await fetch("./assets/legend.mp4", {
+    const response = await fetch("./assets/wagakki.mp4", {
       headers: { Range: "bytes=0-99" },
     });
     return [response.status, (await response.arrayBuffer()).byteLength];
