@@ -111,6 +111,15 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   await page.click("#lowerPanel");
+  await page.clock.runFor(400);
+  await expect(page.locator("#awardArt[data-confirmed] > img")).toBeVisible();
+  await expect(page.locator("#awardArt span")).toHaveText("ボーナス確定");
+  await expect(page.locator("#driveEntry")).toHaveCSS(
+    "animation-name",
+    "drive-curtain",
+  );
+  await expect(page.locator("#lowerPanel")).toBeDisabled();
+  await page.clock.runFor(100);
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#awardArt")).toBeHidden();
   const films = page.locator(".lcd video:not([hidden])");
@@ -118,7 +127,7 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
     page.locator("#driveStage canvas[data-scene=drive]"),
   ).toBeVisible();
   await expect(page.locator("#driveEntry strong")).toHaveText("DUAL DRIVE");
-  await page.clock.runFor(1800);
+  await page.clock.runFor(1300);
   await expect(page.locator('.light-guide[data-tone="rainbow"]')).toBeVisible();
   await expect(page.locator("#driveEntry strong")).toHaveCSS(
     "animation-name",

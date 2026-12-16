@@ -32,7 +32,6 @@ main:has(#driveEntry) #driveTotal {
   --gold-glow: #009aff;
   right: -5cqw;
 }
-#driveEntry .scene-frame,
 .drive-sparks {
   display: none;
 }
@@ -45,15 +44,6 @@ main:has(#driveEntry) #driveTotal {
     & #driveEntry {
       --run: var(--entry) linear both;
       animation: drive-curtain var(--run);
-      & .scene-frame {
-        display: block;
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        z-index: 1;
-        animation: dissolve-still 400ms ease-in both;
-      }
       &::before,
       &::after {
         content: "";
@@ -152,7 +142,15 @@ main:has(#driveEntry) #driveTotal {
   }
 }
 @keyframes drive-curtain {
-  0%,
+  0% {
+    opacity: 0;
+    animation-timing-function: ease-in;
+    background: #02010b;
+  }
+  10% {
+    opacity: 1;
+    background: #02010b;
+  }
   33% {
     background: #02010b;
   }

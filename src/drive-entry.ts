@@ -1,6 +1,5 @@
 import { element } from "./dom.ts";
 import { driveEntryDuration } from "./guide-timing.ts";
-import { sceneStill } from "./scene-still.ts";
 import "./styles/gold-letters.css";
 import "./styles/drive-entry.css";
 
@@ -10,11 +9,6 @@ export function driveEntry() {
   entry.id = "driveEntry";
   entry.setAttribute("role", "status");
   entry.style.setProperty("--entry", driveEntryDuration + "ms");
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const still = sceneStill(lcd);
-    still.setAttribute("aria-hidden", "true");
-    entry.append(still);
-  }
 
   const burst = document.createElement("div");
   burst.className = "drive-sparks";

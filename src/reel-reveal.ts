@@ -47,6 +47,7 @@ export function reelReveal(
     montage = undefined;
   }
   let entry: HTMLElement | undefined;
+  let darkening = false;
   const moves: Animation[] = [];
   function clearMoves() {
     while (moves.length) moves.pop()?.cancel();
@@ -57,6 +58,7 @@ export function reelReveal(
     clearLightGuide();
     entry?.remove();
     entry = undefined;
+    darkening = false;
     clearMontage();
     clearMoves();
     delete frame.dataset.reveal;
@@ -126,11 +128,22 @@ export function reelReveal(
     if (accent) playSample(accent);
   }
   function drive(impact: () => void) {
+    darkening = !motion.matches && !frame.closest("[data-calm]");
     entry = driveEntry();
     wheel.setAttribute("aria-busy", "true");
     frame.dataset.reveal = "drive";
     const onset = performance.now();
     clock = reelClock(onset, [
+      // The curtain is opaque from 400 ms. Allow a few frames before
+      // replacing the actual notice, including its masked trim and lettering.
+      [
+        500,
+        () => {
+          if (!darkening) return;
+          darkening = false;
+          update();
+        },
+      ],
       [
         1600,
         () => {
@@ -340,6 +353,9 @@ export function reelReveal(
     }
   });
   return {
+    get darkening() {
+      return darkening;
+    },
     get turning() {
       return frame.dataset.reveal === "align";
     },

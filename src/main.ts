@@ -211,6 +211,8 @@ function update() {
   reveal.showSeven(seven);
   lockControls(reveal.active);
   if (paused) stopCabinetSamples();
+  $("sound").setAttribute("aria-pressed", String(sound));
+  if (reveal.darkening) return;
   const gifts = finalGifts(s);
   const view = displayedScene(
     gifts ? { ...s, scene: { ...gifts.scene, readout: undefined } } : s,
@@ -219,7 +221,6 @@ function update() {
   for (const id of ["games", "at", "hits"] as const)
     $(id).textContent = view[id].toLocaleString();
   showMedals(s);
-  $("sound").setAttribute("aria-pressed", String(sound));
   const speed = debug?.speed() ?? 1;
   cabinetReadout(view, s, reveal.turning);
   const questionCrop = showSuspense(
@@ -355,7 +356,6 @@ function play() {
     reveal.drive(() => {
       if (!auto && !reduce.matches) feedback(s, "win");
     });
-    cancelAwardView();
     playAccent(accent, s);
     return update();
   }
