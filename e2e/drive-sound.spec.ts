@@ -167,12 +167,12 @@ test("突入中の再読込は抽選済みの1G目から回転し、サイレン
   await lever(page);
   await expect(page.locator("#driveEntry")).toBeVisible();
   await sound(page, "sirenHigh");
-  const spin = (await read(page)).spin;
+  const savedSpin = (await read(page)).spin;
   await page.reload();
   await readyTakes(page);
   await expect(page.locator("#driveEntry")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
-  expect((await read(page)).spin).toEqual(spin);
+  expect((await read(page)).spin).toEqual(savedSpin);
   await finish(page);
   await sound(page, small);
 });
