@@ -3,6 +3,7 @@ import { showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
 import { showLoan } from "./loan.ts";
 import { bindCabinetKeys } from "./cabinet-keys.ts";
+import { installCabinetPanel } from "./cabinet-panel.ts";
 import { registerServiceWorker } from "./service-worker.ts";
 import { setupDebug } from "./debug/menu.ts";
 import { cancelAwardView, lightAward } from "./award-view.ts";
@@ -427,35 +428,21 @@ function finishStop(
   syncSound(sound, s);
   playSettledCues(s, spin, before);
 }
-const panel = $("panel");
-function dialog(title: string, html: string, page = false) {
-  if (reveal.active) return;
-  clearChallengeIntro();
-  debug?.stop();
-  clearLightGuide();
-  endMovie();
-  if (panel.open && panel.hasAttribute("data-page") !== page) panel.close();
-  panel.toggleAttribute("data-page", page);
-  $("content").innerHTML = '<h2 id="panelTitle">' + title + "</h2>" + html;
-  if (page) {
-    panel.show();
-    panel.querySelector<HTMLButtonElement>(".close-button")?.focus();
-  } else panel.showModal();
-  panel.scrollTop = 0;
-  update();
-}
-document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || !panel.matches("[open][data-page]")) return;
-  event.preventDefault();
-  panel.close();
+const dialog = installCabinetPanel({
+  beforeOpen() {
+    if (reveal.active) return false;
+    clearChallengeIntro();
+    debug?.stop();
+    clearLightGuide();
+    endMovie();
+    return true;
+  },
+  afterOpen: update,
+  afterClose() {
+    endMovie();
+    resume();
+  },
 });
-panel.onclose = () => {
-  if (panel.open) return;
-  if (panel.hasAttribute("data-page")) $("menu").focus();
-  endMovie();
-  syncSound(sound, s);
-  update();
-};
 function showCredit(state: typeof s, confirm: () => void) {
   showLoan(dialog, state, confirm);
 }
