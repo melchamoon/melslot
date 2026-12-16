@@ -2,7 +2,7 @@ import { awardGames } from "./award-games.ts";
 import { $, element } from "./dom.ts";
 import { blueCounter, skyIntroMs, travelMs } from "./blue-collect.ts";
 import type { GameState } from "./engine/types.ts";
-import { driveFrame, type DriveFrame } from "./drive-frame.ts";
+import { driveFrame, type DriveCut, type DriveFrame } from "./drive-frame.ts";
 import {
   clearDriveCut,
   setDriveMotion,
@@ -74,14 +74,13 @@ let previous:
   | {
       ledger: GameState["legend"];
       spin: GameState["spin"];
-      stops: number;
       gains: number | undefined;
       gain: number | undefined;
       total: number | undefined;
     }
   | undefined;
 
-export function showDrive(s: GameState) {
+export function showDrive(s: GameState, cut?: DriveCut) {
   const frame = driveFrame(s);
   const priorPhase = phase;
   phase = frame?.phase;
@@ -104,18 +103,15 @@ export function showDrive(s: GameState) {
   const moving = motionAllowed();
   if (previous?.spin !== spin) clearDriveCut();
   const shownGain = spin ? (stops ? spin.value : 0) : gain;
-  const firstStop =
-    moving &&
-    phase === "drive" &&
-    samePlay &&
-    stops === 1 &&
-    previous?.stops === 0 &&
-    previous.spin === spin;
+  const cutColor =
+    moving && phase === "drive" && samePlay && previous?.spin === spin
+      ? cut?.color
+      : undefined;
   showDriveStage(
     phase,
     shownGain ?? 0,
     spin ? stops : 3,
-    firstStop,
+    cutColor,
     moving,
     gains === 7,
   );
@@ -130,7 +126,7 @@ export function showDrive(s: GameState) {
     previous?.gains === gains &&
     previous?.gain === gain &&
     previous?.total === value;
-  previous = { ledger, spin, stops, gains, gain, total: value };
+  previous = { ledger, spin, gains, gain, total: value };
   if (unchanged) return;
   if (lever && counter.advanceSky(moving)) return;
 

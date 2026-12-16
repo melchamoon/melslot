@@ -1,6 +1,6 @@
 import { element } from "./dom.ts";
 import { portraitCut, primePortraits } from "./portrait-cut.ts";
-import { driveCut, type DriveFrame } from "./drive-frame.ts";
+import type { DriveCut, DriveFrame } from "./drive-frame.ts";
 import { paintDrive, type Lighting } from "./drive-lights.ts";
 import { awardAmountTier } from "./engine/award-amount.ts";
 
@@ -72,7 +72,7 @@ export function showDriveStage(
   phase: DriveFrame["phase"] | undefined,
   gain: number,
   stops: number,
-  firstStop: boolean,
+  cutColor: DriveCut["color"] | undefined,
   moving: boolean,
   last: boolean,
 ) {
@@ -114,15 +114,14 @@ export function showDriveStage(
   if (phase === "drive" && !stops) primePortraits();
   if (!moving || phase !== "drive" || stops === 0 || stops === 3)
     clearDriveCut();
-  const plan = firstStop && driveCut(gain);
-  if (plan) {
+  if (cutColor) {
     const face =
-      plan.color === "rainbow"
+      cutColor === "rainbow"
         ? "duo"
         : crypto.getRandomValues(new Uint8Array(1))[0] < 128
           ? "drum"
           : "string";
-    const cut = portraitCut(stage, plan.color, face);
+    const cut = portraitCut(stage, cutColor, face);
     cut.onanimationend = (event) => {
       if (event.target === cut) cut.remove();
     };

@@ -12,7 +12,7 @@ import { bonusStart, openingAward, syncBonusStart } from "./bonus-start.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { renderPlayScreen } from "./play-screen.ts";
 import { blueTotal } from "./engine/sound-cues.ts";
-import { driveCut } from "./drive-frame.ts";
+import { driveStopCut, type DriveCut } from "./drive-frame.ts";
 import { leverScene } from "./intro-clip.ts";
 import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
@@ -175,7 +175,7 @@ function action() {
     reveal: reveal.active,
   });
 }
-function update() {
+function update(driveCut?: DriveCut) {
   clearTimeout(autoTimer);
   if (
     s.spin?.stopped.length ||
@@ -204,6 +204,7 @@ function update() {
       speed: debug?.speed() ?? 1,
       panelOpen: $("panel").open,
       liveVerdict,
+      driveCut,
     })
   )
     liveVerdict = undefined;
@@ -398,19 +399,16 @@ function halt(i: number) {
   const before = spin.stopped.length === 2 ? beforeSettlement(s) : undefined;
   const reply = before && closingReply(s);
   const priorBlue = blueTotal(s);
-  const cut =
-    s.mode === "legend" && !spin.stopped.length
-      ? driveCut(spin.value ?? 0)
-      : undefined;
   const sessionStop = s.judge?.step === "live" || s.amount;
   if (!(debug ? debug.stopReel(i, elapsed) : stop(s, i, elapsed))) return;
+  const cut = driveStopCut(s);
   stopCabinetSamples("stop");
   playSample(sessionStop ? "session" : "reelStop");
   if (cut) playSample(cut.sound);
   playBlueGain(s, priorBlue);
   if (!s.spin) finishStop(spin, before, reply);
   save();
-  update();
+  update(cut);
   if (broke(s)) credit();
 }
 function finishStop(

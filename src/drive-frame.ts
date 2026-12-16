@@ -32,10 +32,14 @@ export function driveFrame(s: GameState) {
 
 export type DriveFrame = NonNullable<ReturnType<typeof driveFrame>>;
 
-export function driveCut(gain: number) {
-  const tier = awardAmountTier(gain);
+// Called after the game accepts a reel stop.
+export function driveStopCut(s: GameState) {
+  if (s.mode !== "legend" || s.spin?.stopped.length !== 1) return undefined;
+  const tier = awardAmountTier(s.spin.value ?? 0);
   if (tier === "large")
     return { color: "rainbow", sound: "overlayResultRainbowA" } as const;
   if (tier === "medium") return { color: "red", sound: "hotCut" } as const;
   return undefined;
 }
+
+export type DriveCut = NonNullable<ReturnType<typeof driveStopCut>>;

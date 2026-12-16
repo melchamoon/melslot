@@ -2,6 +2,7 @@ import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { showTicket } from "./stamp-ticket.ts";
 import { showDrive } from "./drive.ts";
+import type { DriveCut } from "./drive-frame.ts";
 import { finalGifts, showGifts, lampImage } from "./gift-view.ts";
 import { letterMark } from "./letter-marks.ts";
 import { pointMeter } from "./point-gain.ts";
@@ -121,12 +122,15 @@ export function setScene(
   s: GameState,
   { active: aligning, sevenLanded }: { active: boolean; sevenLanded: boolean },
   settled: GameState,
-  auto: boolean,
-  suspense: boolean,
+  {
+    auto,
+    suspense,
+    driveCut,
+  }: { auto: boolean; suspense: boolean; driveCut?: DriveCut },
 ) {
   cabinet.toggleAttribute("data-calm", auto);
   const judge = showJudge(settled, aligning, sevenLanded);
-  showDrive(s);
+  showDrive(s, driveCut);
   const recap = showRecap(settled);
   const zone = gameZone(s);
   const session = zone === "cz" && !playingResult(settled) && !suspense;
