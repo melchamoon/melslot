@@ -39,11 +39,11 @@ main[data-drive="drive"] #stage,
     0 1px 3px #000,
     0 0 4px #000;
 }
-:is(#driveTotal, #count) [data-digit] {
+:is(#driveTotal, #count, .award-games) [data-digit] {
   --lacquer: #13306b;
   --glint: #2fdfff;
   color: #fffaf2;
-  font: italic 1000 1em/1.18 var(--font-sign);
+  font: italic 1000 var(--award-digit-size, 1em)/1.18 var(--font-sign);
   -webkit-text-stroke: 0.24cqw #f4ad53;
   paint-order: stroke fill;
 }

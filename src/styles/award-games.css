@@ -10,10 +10,10 @@
   pointer-events: none;
   filter: drop-shadow(0 0.2cqw 0.16cqw #100819) drop-shadow(0 0 0.35cqw #100819);
 
-  & b {
-    display: inline-block;
-    font-size: 1.35em;
-    font-weight: 1000;
+  & b:is([data-digit], [data-face]) {
+    --award-digit-size: 1.35em;
+    margin-right: 0.06em;
+    paint-order: stroke fill;
   }
   &[data-final] {
     color: #ff4930;
@@ -21,6 +21,9 @@
     paint-order: stroke fill;
   }
   &[data-extra] b {
+    display: inline-block;
+    font-size: 1.35em;
+    font-weight: 1000;
     color: transparent;
     background: linear-gradient(
       105deg,

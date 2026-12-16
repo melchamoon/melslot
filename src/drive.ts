@@ -11,7 +11,7 @@ import {
 import { driveScore, prepareDriveNumerals } from "./drive-score.ts";
 import { aimSkyNumber } from "./sky-number.ts";
 
-const showGames = awardGames($("stage"));
+const showGames = awardGames($("stage"), "digit");
 const total = element("#driveTotal");
 const totalDigits = element("[data-digit]", total);
 const cabinet = element("main");

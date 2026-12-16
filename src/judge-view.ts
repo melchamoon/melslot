@@ -41,7 +41,7 @@ element(".lcd").append(layer);
 const shots = element(".judge-shots", layer);
 const badge = element(".judge-badge", layer);
 const title = element(".judge-title", layer);
-const showGames = awardGames(title);
+const showGames = awardGames(title, "face");
 const sevens = element(".judge-sevens", layer);
 const score = element(".judge-score", layer);
 const medals = element(".judge-medals", layer);

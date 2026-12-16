@@ -106,6 +106,11 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   const title = page.locator("#stage");
   const games = page.locator(".lcd > .award-games");
   await expect(games).toBeVisible();
+  const gloss = (node: Element) =>
+    getComputedStyle(node, "::after").backgroundImage;
+  const finish = await games.locator("b").evaluate(gloss);
+  expect(finish).toContain("linear-gradient");
+  expect(finish).toBe(await totalDigits.evaluate(gloss));
   await expect(games).toHaveText("LAST 6G");
   await expect(title).toHaveText("DUAL DRIVE");
   await expect(title).toHaveCSS("color", "rgb(255, 244, 173)");

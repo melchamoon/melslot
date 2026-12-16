@@ -206,12 +206,13 @@
       text-shadow: inherit;
     }
 
+    & .award-games > [data-face],
     & .judge-value {
       --shine: #fffaf2;
       --coin: #ffce5e;
       --rim: #b56a21;
       transform: none;
-      font: italic 1000 1em/1.18 var(--font-sign);
+      font: italic 1000 var(--award-digit-size, 1em)/1.18 var(--font-sign);
       font-variant-numeric: tabular-nums;
       -webkit-text-stroke: 0.24cqw #f4ad53;
     }
