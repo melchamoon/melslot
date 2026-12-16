@@ -13,7 +13,7 @@ export { stopSample, stopGainSound };
 import { blueGainCue } from "./engine/sound-cues.ts";
 import { connectOutput } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
-import { songTracks, tracks } from "./tracks.ts";
+import { songTracks, tracks, type Track } from "./tracks.ts";
 import { isPart } from "./zone-score.ts";
 import { clearBonusTrack, isBonusMusic } from "./bonus-track.ts";
 import {
@@ -203,21 +203,44 @@ export function syncSound(on: boolean, s: GameState) {
   if (ctx.state !== "running") ctx.resume().catch(() => {});
   master.gain.value = 0.76;
   fx.gain.value = levels.fx / 100;
+  syncGameMusic(s, waiting, mode, track);
+}
+
+function gameMusicAction(s: GameState, waiting: boolean) {
   // The lever unlocks audio just before it starts the announcement.
-  if (fanfare || s.bonusNotice) {
-    if (levels.music && fanfare === "drive")
+  if (fanfare || s.bonusNotice)
+    return fanfare === "drive" ? "drive" : "fanfare";
+  if (trial) return "trial";
+  // The practice invitation holds the stage in silence until the lever.
+  // LIVE JUDGE plays without music from its lever until the seven lever.
+  const step = s.judge?.step;
+  if (
+    waiting ||
+    displayedScene(s).practiceNext ||
+    step === "live" ||
+    step === "ready"
+  )
+    return "pause";
+  return "play";
+}
+
+function syncGameMusic(
+  s: GameState,
+  waiting: boolean,
+  mode: Music,
+  track: Track,
+) {
+  const action = gameMusicAction(s, waiting);
+  if (action === "fanfare" || action === "drive") {
+    if (levels.music && action === "drive")
       void bonusSong("driveBonus").catch(() => {});
     else if (levels.music) prepareFanfare(s);
     return;
   }
   music.gain.cancelScheduledValues(ctx.currentTime);
   music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
-  if (trial) return;
-  // The practice invitation holds the stage in silence until the lever.
-  // LIVE JUDGE plays without music from its lever until the seven lever.
-  const step = s.judge?.step;
-  const judging = step === "live" || step === "ready";
-  if (waiting || displayedScene(s).practiceNext || judging) {
+  if (action === "trial") return;
+  if (action === "pause") {
     target = null;
     fadeLoop();
     return;
@@ -240,27 +263,38 @@ export function syncSound(on: boolean, s: GameState) {
   const startBonus = isBonusMusic(mode) && activeMode !== "bonus";
   if (startBonus || activeMode === "park" || (mode === "park" && !wasPark))
     fadeLoop();
-  musicBuffer(ctx, mode)
-    .then((buffer) => {
-      if (mode === target && activeMode !== mode) playLoop(mode, buffer);
-    })
-    .catch((error: unknown) => {
+  loadRequestedMusic(
+    mode,
+    (buffer) => {
+      if (activeMode !== mode) playLoop(mode, buffer);
+    },
+    (error) => {
       // Cancelled A → B → A loads cannot launch a stale fallback.
       if (error instanceof DOMException && error.name === "AbortError") return;
       const bonus = isBonusMusic(mode);
       const fallback = bonus ? "bonus" : track;
-      if (
-        (!isPart(mode) && !bonus) ||
-        mode !== target ||
-        activeMode === fallback
-      )
-        return;
+      if ((!isPart(mode) && !bonus) || activeMode === fallback) return;
       loopBuffer(ctx, fallback)
         .then((buffer) => {
           if (mode === target && activeMode !== mode && activeMode !== fallback)
             playLoop(fallback, buffer);
         })
         .catch(() => {});
+    },
+  );
+}
+
+function loadRequestedMusic(
+  mode: Music,
+  ready: (buffer: AudioBuffer) => void,
+  failed?: (error: unknown) => void,
+) {
+  musicBuffer(ctx, mode)
+    .then((buffer) => {
+      if (mode === target) ready(buffer);
+    })
+    .catch((error: unknown) => {
+      if (mode === target) failed?.(error);
     });
 }
 // Cabinet play and synchronized films can use the same recording at different gains.
@@ -308,19 +342,17 @@ export function syncFilmTrack(
 ) {
   if (!canScoreFilm()) return;
   target = mode;
-  musicBuffer(ctx, mode)
-    .then((buffer) => {
-      if (!isCurrent() || film.paused || target !== mode) return;
-      selectMix(mode, false);
-      const offset =
-        film.currentTime / film.playbackRate + (ctx.outputLatency || 0);
-      if (
-        activeMode !== mode ||
-        Math.abs(ctx.currentTime - origin - offset) > 0.04
-      )
-        playLoop(mode, buffer, offset);
-    })
-    .catch(() => {});
+  loadRequestedMusic(mode, (buffer) => {
+    if (!isCurrent() || film.paused) return;
+    selectMix(mode, false);
+    const offset =
+      film.currentTime / film.playbackRate + (ctx.outputLatency || 0);
+    if (
+      activeMode !== mode ||
+      Math.abs(ctx.currentTime - origin - offset) > 0.04
+    )
+      playLoop(mode, buffer, offset);
+  });
 }
 export function unlock(on: boolean, s: GameState) {
   if (!on || !window.AudioContext) return;
