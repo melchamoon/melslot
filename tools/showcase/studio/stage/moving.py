@@ -204,19 +204,18 @@ def play_guitar(t, swing, impact):
         1.386 + 0.056 * math.cos(pi * t / 2) + 0.323 * swing,
     )
 
-    def finger(x, y, z):
+    def guitar_point(x, y, z):
         return Vector(root.location) + root.rotation_euler.to_matrix() @ Vector(
             (x * 0.48, y * 0.48, z * 0.48)
         )
 
     p = cos(pi * t * 4 + 0.34)
     spectral = sin(t * pi * 0.25) * 0.367 + 0.816
-    picking = finger(-1.657, -0.613, 0.324 * p)
-    pickHand[-1]((-0.494, 0, 2.171), picking, (0.156 * p, -0.15, 0.22))
+    picking = guitar_point(-1.657, -0.613, 0.324 * p)
+    pickHand[-1]((-0.494, 0, 2.171), picking)
     pickHand[1](
         (0.494, 0, 2.171),
-        finger(spectral, -0.366, -0.105),
-        (0.084, root.rotation_euler.y, -0.03),
+        guitar_point(spectral, -0.366, -0.105),
     )
 
 

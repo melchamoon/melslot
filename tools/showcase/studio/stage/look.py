@@ -163,6 +163,10 @@ for _material in list(bp.data.materials):
         "Grape": "blue",
         "Hoodie": "cloth",
         "Bubblegum": "cloth",
+        "Jacket": "cloth",
+        "Sleeve": "cloth",
+        "Boot": "cloth",
+        "Sneaker": "cloth",
     }.get(_material.name.split(".")[0])
     if _kind and _material.users:
         _cel_apply(_material, _kind)
