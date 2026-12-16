@@ -97,7 +97,7 @@ test("未遊技の出目と現行セーブからの復帰で右下がりにセ�
 // The visible cells in the report were 667 / 594 / 256. No symbol should
 // imply a second win, even if the middle and right are already at rest.
 for (const [role, title, grid, lights, pay, sound] of [
-  ["cherry", "通常チェリー", "646561290", "------2--", 2, "cherry"],
+  ["cherry", "通常チェリー", "665597254", "------2--", 2, "cherry"],
   ["strong", "強セッション目", "667994756", "667------", 1, "session"],
   ["chance", "弱セッション目", "185667594", "---667---", 1, "session"],
 ] as const) {
@@ -127,7 +127,7 @@ for (const [role, title, grid, lights, pay, sound] of [
         expect(await brake(page, order[2], times[2])).toBe(pay === 2 ? 1 : 3);
         const read = await page.evaluate(windows);
         expect(read).toMatchObject({
-          grid,
+          grid: role === "cherry" && resume ? "617544266" : grid,
           lights,
           paidAs: [role, role, role],
         });

@@ -85,7 +85,7 @@ await test("チェリーを揃えたときの音と2枚の払出を維持し、�
   assert(start(s, "cherry", () => 0.98));
   const spin = s.spin!;
   for (const [i, ms] of [243.75, 800, 1400].entries()) assert(stop(s, i, ms));
-  assert.deepEqual(s.positions, [16, 10, 5]);
+  assert.deepEqual(s.positions, [16, 18, 12]);
   assert.equal(s.pay, 2);
   assert.equal(payoutCue(s, spin), "cherry");
   assert.deepEqual(resume(s).positions, s.positions);

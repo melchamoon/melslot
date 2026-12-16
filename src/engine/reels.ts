@@ -21,11 +21,6 @@ const crossed = (role: Line) => role === "double";
 export const rows = [-1, 0, 1];
 export const symbolAt = (reel: number, center: number, row = 0) =>
   strips[reel][wrap(center + row)];
-function aimSymbol(role: Role, i: number) {
-  if (role === "melon") return 4;
-  return role === "cherry" && i === 0 ? 5 : null;
-}
-
 // Row offsets within the three windows, in left to right order.
 const top = [-1, -1, -1],
   middle = [0, 0, 0],
@@ -117,6 +112,7 @@ function drawnLine(spin: Spin): Payline {
 // automatic game driver (no time argument) models perfect play.
 export const strongPositions: [number, number, number] = [11, 11, 3];
 const missedMelon = [10, 12, 10];
+const missedCherryLeft = 15;
 const targets = {
   cherry: [16, 10, 5],
   melon: [14, 14, 2],
@@ -125,8 +121,7 @@ const targets = {
   middleCherry: [17, 12, 12],
 };
 function preciseStop(role: "melon" | "cherry", i: number, from: number) {
-  const target = aimSymbol(role, i);
-  if (target === null) return targets[role][i];
+  const target = role === "melon" ? 4 : 5;
   const row = role === "melon" ? down[i] : 0;
   for (let slide = 0; slide <= 4; slide++) {
     const p = wrap(from - slide);
@@ -134,7 +129,7 @@ function preciseStop(role: "melon" | "cherry", i: number, from: number) {
   }
   // Each miss must mix with every reachable hit and miss on the other
   // reels. At 11 the right window shows a bell above a session symbol.
-  return role === "cherry" ? 15 : missedMelon[i];
+  return role === "cherry" ? missedCherryLeft : missedMelon[i];
 }
 function preferredStop(
   role: Role,
@@ -144,9 +139,18 @@ function preferredStop(
 ) {
   if (role === "strong" || role === "chance" || role === "middleCherry")
     return targets[role][i];
-  if (role === "melon" || role === "cherry")
-    return automatic ? targets[role][i] : preciseStop(role, i, from);
+  if (role === "cherry" || role === "melon") {
+    if (automatic) return targets[role][i];
+    if (role === "melon" || i === 0) return preciseStop(role, i, from);
+  }
   return from;
+}
+function leavesCherryAim(board: number[], reel: number, pos: number) {
+  board[reel] = pos;
+  board[0] = targets.cherry[0];
+  if (visibleLine(board) !== "cherry") return false;
+  board[0] = missedCherryLeft;
+  return visibleLine(board) === "miss";
 }
 function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
   const { role, stopped } = spin;
@@ -156,6 +160,11 @@ function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
       : s.positions[i] - nextAlignedStep(reelSteps(elapsed ?? 0));
   const first = preferredStop(role, i, from, elapsed === undefined);
   const candidate = stopped.length === 2 ? s.positions.slice() : null;
+  // If the left reel will stop last, keep both outcomes of the BAR aim legal.
+  const pendingCherry =
+    role === "cherry" && i !== 0 && stopped.length === 1 && stopped[0] !== 0
+      ? s.positions.slice()
+      : null;
   let expected = wrongOrder(spin, i) ? "miss" : drawnLine(spin);
   if (candidate) {
     candidate[i] = first;
@@ -191,6 +200,7 @@ function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
       candidate[i] = p;
       if (visibleLine(candidate) !== expected) continue;
     }
+    if (pendingCherry && !leavesCherryAim(pendingCherry, i, p)) continue;
     return p;
   }
   throw Error("No legal stop for " + role);
