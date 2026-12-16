@@ -94,7 +94,7 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
   play(t, "replay");
   assert.equal(t.bonusNotice?.kind, "legend");
   assert.equal(t.legend?.total, 0);
-  play(t, "replay");
+  assert.equal(play(t, "replay").value, undefined);
   assert.equal(t.judge?.step, "ready");
   assert.equal(t.left, 7);
   assert(decideJudge(t));

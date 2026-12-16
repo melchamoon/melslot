@@ -173,12 +173,8 @@ export async function expectBank(page: Page) {
     await page.click("#lowerPanel");
     await expect(page.locator(".lyric")).toBeVisible();
     // The cherry cue requires a winning stop, which depends on reel angle.
-    if (game === 0) {
-      await aimReel(page, 0);
-      for (const key of "23") await page.keyboard.press(key);
-    } else {
-      for (const key of "123") await page.keyboard.press(key);
-    }
+    await aimReel(page, 0);
+    for (const key of "23") await page.keyboard.press(key);
     expect((await read()).boosts).toBe(0);
     await expectChimes(page, "cherry");
   }
@@ -227,7 +223,6 @@ export async function expectOfflineAward(page: Page) {
   await expect(page.locator("#coins")).toHaveText("496");
   await expect(page.locator(".spinning")).toHaveCount(3);
   // Let all three stops arrive together even on a cold offline reload.
-  // Only the next lever can start the full stereo recording.
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator(".spinning")).toHaveCount(0);
   await expect.poll(counts).toMatchObject({
@@ -258,6 +253,7 @@ export async function expectOfflineAward(page: Page) {
   expect(await sirens()).toHaveLength(1);
   expect(await bonusLoops()).toHaveLength(1);
   expect((await counts()).jackpots).toBe(0);
+  await expect(page.locator(".spinning")).toHaveCount(0);
 }
 
 // Import a real decision checkpoint through the public UI, then let the
