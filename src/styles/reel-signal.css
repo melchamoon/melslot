@@ -64,7 +64,7 @@ main:has(.frame.flash[data-reveal="freeze"]) {
   }
 }
 
-/* The unlit symbols remain visible in front of the light. */
+/* The light sweeps over the unlit symbols. */
 .frame.flash[data-reveal="freeze"] #reels {
   &::before,
   &::after {
@@ -75,6 +75,7 @@ main:has(.frame.flash[data-reveal="freeze"]) {
     background: var(--freeze-light);
     mask-image: linear-gradient(black, #0009 15%, #0003 52%, transparent);
     pointer-events: none;
+    z-index: 1;
     transform-origin: top;
   }
   &::after {
@@ -82,9 +83,6 @@ main:has(.frame.flash[data-reveal="freeze"]) {
     height: 46%;
     scale: 1 -1;
     transform-origin: center;
-  }
-  & .reel {
-    z-index: 1;
   }
   & .cell {
     filter: brightness(0.18);

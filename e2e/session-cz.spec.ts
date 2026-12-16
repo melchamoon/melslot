@@ -211,14 +211,20 @@ for (const [kind, color] of [
         await wheels.evaluate((el) =>
           ["::before", "::after"].map((part) => {
             const style = getComputedStyle(el, part);
+            const reels = Array.from(el.querySelectorAll(".reel"));
             return [
               style.animationName,
               style.pointerEvents,
               style.maskImage.includes("linear-gradient"),
+              reels.every(
+                (reel) =>
+                  Number(style.zIndex) >
+                  (Number(getComputedStyle(reel).zIndex) || 0),
+              ),
             ];
           }),
         ),
-      ).toEqual(Array(2).fill(["lockLight", "none", true]));
+      ).toEqual(Array(2).fill(["lockLight", "none", true, true]));
       expect(await read(page)).toMatchObject({
         czFreeze: "",
         spin: { freeze: color, stopped: [] },
