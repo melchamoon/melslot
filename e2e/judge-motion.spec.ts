@@ -226,9 +226,15 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   await expect(total.locator("small")).toBeHidden();
   const games = stage.locator(".award-games");
   await expect(games).toHaveText("LAST 6G");
+  const digit = games.locator("b");
+  await expect(digit).toHaveCSS("position", "relative");
+  const labelBox = (await games.boundingBox())!;
+  const digitBox = (await digit.boundingBox())!;
+  expect(digitBox.x).toBeGreaterThan(labelBox.x);
+  expect(digitBox.x + digitBox.width).toBeLessThan(labelBox.x + labelBox.width);
   const gloss = (node: Element) =>
     getComputedStyle(node, "::after").backgroundImage;
-  const finish = await games.locator("b").evaluate(gloss);
+  const finish = await digit.evaluate(gloss);
   expect(finish).toContain("linear-gradient");
   expect(finish).toBe(
     await total.locator(".judge-value > span").evaluate(gloss),
