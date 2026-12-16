@@ -20,6 +20,7 @@ function engraving(tone: GuideTone, white?: HTMLCanvasElement) {
 
 let plates: ReturnType<typeof engraving> | undefined;
 let current: HTMLCanvasElement | undefined;
+let spectrum: HTMLCanvasElement | undefined;
 let burst: HTMLCanvasElement | undefined;
 let stars: HTMLElement[] | undefined;
 
@@ -55,21 +56,31 @@ export function drawLightGuide(plate: HTMLDivElement, tone: GuideTone) {
     const ctx = current.getContext("2d");
     if (ctx) reflection(ctx);
   }
+  // Keep the cheap white sweep until the first engraving is ready.
+  const trace =
+    tone === "rainbow" ? (spectrum ?? layer("guide-current")) : current;
+  const foil = tone === "rainbow" && !spectrum ? trace.getContext("2d") : null;
+  foil?.drawImage(current, 0, 0);
   stars ??= glints();
   plate.append(burst);
-  mountEngraving(plate, prism, lines, current);
+  mountEngraving(plate, prism, lines, trace);
   plate.append(...stars);
   if (sheet.ready || !color) return undefined;
   return finishGuide(
     tone,
     !!core,
-    (full, white) => {
+    (full, white, shine) => {
       update(color, full);
       if (core && white) update(core, white);
+      if (foil && shine) {
+        update(foil, shine);
+        spectrum = trace;
+      }
       sheet.ready = true;
     },
     typeof OffscreenCanvas !== "undefined" && typeof Worker !== "undefined"
       ? () => new Etcher()
       : undefined,
+    !!foil,
   );
 }

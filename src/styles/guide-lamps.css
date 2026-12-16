@@ -182,3 +182,35 @@ main:has(.frame[data-reveal-paused]) .light-guide *,
 .frame[data-reveal-paused] #reels::after {
   animation-play-state: paused !important;
 }
+
+/* A broad spectral ribbon and two fine echoes sweep over the grooves. */
+.light-guide[data-tone="rainbow"] .guide-current {
+  mask-image: repeating-linear-gradient(
+    108deg,
+    #0001 0%,
+    #0003 3%,
+    #000d 7%,
+    #000 9%,
+    #0005 11%,
+    #0001 12%,
+    #0001 14%,
+    #000b 15%,
+    #0001 16%,
+    #0001 17%,
+    #0007 17.5%,
+    #0001 18%,
+    #0001 25%
+  );
+  mask-size: 200% 100%;
+  animation: guide-diffraction var(--guide-duration) linear both;
+}
+@keyframes guide-diffraction {
+  from {
+    mask-position: 100% 50%;
+    filter: hue-rotate(0deg);
+  }
+  to {
+    mask-position: 0% 50%;
+    filter: hue-rotate(-1440deg);
+  }
+}

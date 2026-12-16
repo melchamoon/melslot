@@ -1,9 +1,19 @@
 import type { GuideTone } from "./guide-timing.ts";
-import { engrave, guideWidth, guideHeight } from "./light-guide-paint.ts";
+import { hologram } from "./light-guide-hologram.ts";
+import {
+  reflection,
+  engrave,
+  guideWidth,
+  guideHeight,
+} from "./light-guide-paint.ts";
 import { silhouette } from "./light-guide-lines.ts";
 
 export type FinishedLayer = HTMLCanvasElement | Uint8ClampedArray<ArrayBuffer>;
-type Paint = (prism: FinishedLayer, core?: FinishedLayer) => void;
+type Paint = (
+  prism: FinishedLayer,
+  core?: FinishedLayer,
+  shine?: FinishedLayer,
+) => void;
 
 // Both engraved layers cross the middle scanline. Reject an incomplete
 // hand-off before either canvas can lose the lever's first light.
@@ -55,17 +65,33 @@ export function mountEngraving(
 
 // Old WebViews and restrictive script policies can still get the same
 // engraving. Keep each drawing pass off the lever and yield between passes.
-function inFrames(tone: GuideTone, white: boolean, paint: Paint) {
+function inFrames(
+  tone: GuideTone,
+  white: boolean,
+  paint: Paint,
+  foil: boolean,
+) {
   const prism = layer("guide-prism");
   const lines = white ? layer("guide-core") : undefined;
   const color = prism.getContext("2d");
   const core = lines?.getContext("2d") ?? null;
   if (!color || (lines && !core)) return undefined;
-  const pass = engrave(color, core, tone);
+  const shine = foil ? layer("guide-current") : undefined;
+  const ctx = shine?.getContext("2d");
+  function* draw() {
+    if (color) yield* engrave(color, core, tone);
+    if (ctx) {
+      yield;
+      reflection(ctx);
+      yield;
+      yield* hologram(ctx);
+    }
+  }
+  const pass = draw();
   function step() {
     const until = performance.now() + 3;
     do {
-      if (pass.next().done) return paint(prism, lines);
+      if (pass.next().done) return paint(prism, lines, ctx ? shine : undefined);
     } while (performance.now() < until);
     frame = requestAnimationFrame(step);
   }
@@ -78,8 +104,9 @@ export function finishGuide(
   white: boolean,
   paint: Paint,
   create?: () => Worker,
+  foil = false,
 ) {
-  if (!create) return inFrames(tone, white, paint);
+  if (!create) return inFrames(tone, white, paint, foil);
   let worker: Worker | undefined;
   let cancelFrame: (() => void) | undefined;
 
@@ -90,14 +117,16 @@ export function finishGuide(
   }
   function fallback() {
     stop();
-    cancelFrame = inFrames(tone, white, paint);
+    cancelFrame = inFrames(tone, white, paint, foil);
   }
   function receive({ data }: MessageEvent<Uint8ClampedArray<ArrayBuffer>[]>) {
     if (!worker) return;
+    const shine = foil ? data.pop() : undefined;
+    if (foil && !hasStroke(shine)) return fallback();
     const [prism, lines] = data;
     if (!hasStroke(prism) || (white && !hasStroke(lines))) return fallback();
     stop();
-    paint(prism, lines);
+    paint(prism, lines, shine);
   }
   try {
     worker = create();
@@ -109,7 +138,7 @@ export function finishGuide(
       event.preventDefault();
       if (worker) fallback();
     };
-    worker.postMessage({ tone, white });
+    worker.postMessage(foil ? { tone, white, foil } : { tone, white });
   } catch {
     fallback();
   }

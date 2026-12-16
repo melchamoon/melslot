@@ -145,7 +145,7 @@ for (const [key, tone, width] of [
         visible: true,
         tone,
         rim: "rim-chase",
-        streak: "guide-trace",
+        streak: tone === "rainbow" ? "guide-diffraction" : "guide-trace",
         landed: 0,
       });
       expect(hit.white).toBeGreaterThan(1.4);

@@ -177,6 +177,17 @@ for (const blank of [false, true]) {
       await expect
         .poll(() => page.evaluate(detail), { timeout: 1200 })
         .toBeGreaterThan(80);
+      const split = await page.locator(".guide-current").evaluate((node) => {
+        if (!(node instanceof HTMLCanvasElement))
+          throw Error("走光がありません");
+        const row = node.getContext("2d")!.getImageData(360, 316, 26, 1).data;
+        for (let i = 0; i < row.length; i += 4) {
+          if (row[i + 3] > 128 && Math.abs(row[i] - row[i + 2]) > 50)
+            return true;
+        }
+        return false;
+      });
+      expect(split).toBe(true);
       await expectEngraving(page);
     },
   );
