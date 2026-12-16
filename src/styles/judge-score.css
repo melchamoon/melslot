@@ -80,7 +80,7 @@
   }
   & .judge-add {
     top: 9.5cqw;
-    left: 49cqw;
+    left: 52cqw;
     font-size: var(--gain);
     line-height: 16.6cqw;
     letter-spacing: 0.035em;
@@ -280,7 +280,7 @@
   }
   to {
     opacity: 0;
-    transform: translate(-29.9cqw, 0) scale(0.09);
+    transform: translate(-32.9cqw, 0) scale(0.09);
   }
 }
 @keyframes blue-trail {
