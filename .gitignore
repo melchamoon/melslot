@@ -29,3 +29,4 @@ __pycache__/
 *.encore
 *.score
 *.sfx
+.vercel
