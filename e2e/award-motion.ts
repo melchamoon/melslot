@@ -1,7 +1,17 @@
 import type { Locator } from "@playwright/test";
 import { expect } from "./fixtures.ts";
 
-export async function expectAwardMotion(digits: Locator, width: number) {
+export async function expectAwardWidth(digits: Locator, ratio: number) {
+  const difference = await digits.evaluate((el, proportion) => {
+    const lcdWidth = el.closest(".lcd")!.getBoundingClientRect().width;
+    return Math.abs(
+      parseFloat(getComputedStyle(el).width) - lcdWidth * proportion,
+    );
+  }, ratio);
+  expect(difference).toBeLessThan(0.1);
+}
+
+export async function expectAwardMotion(digits: Locator, ratio: number) {
   await expect(digits).toHaveCSS("animation-name", "sky-grow, sky-pulse");
   const stages = await digits.evaluate((el) => {
     const [grow, pulse] = el.getAnimations();
@@ -37,7 +47,7 @@ export async function expectAwardMotion(digits: Locator, width: number) {
     pulseLow: 1,
     pulseHigh: 1.2,
   });
-  await expect(digits).toHaveCSS("--award-width", width + "px");
+  await expectAwardWidth(digits, ratio);
 }
 
 export async function expectAwardFlash(container: Locator) {

@@ -71,7 +71,7 @@ async function expectResultLayout(page: Page) {
         score.querySelector(".drive-unit")!.getBoundingClientRect().right <
         screen.right,
       large:
-        figure.width >= Math.min(300, screen.width * 0.78) - 1 &&
+        Math.abs(figure.width - screen.width * 0.9375) < 1 &&
         figure.height >= screen.height * 0.45,
       fits: score.scrollWidth <= score.clientWidth + 1,
     };
@@ -127,7 +127,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(stage).not.toHaveAttribute("data-sky-flash");
   await expect(stage).toHaveAttribute("data-zoom", "2");
   await expect(score).toHaveAttribute("data-sky-award", "intro");
-  await expectAwardMotion(amount, 300);
+  await expectAwardMotion(amount, 0.9375);
   await expectAwardFlash(score);
   await expect(score.locator("img")).toHaveCount(5);
   await expect(amount.locator(".drive-plus")).toHaveCSS("font-size", "0px");
@@ -158,9 +158,10 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
       centered:
         Math.abs(bounds.y + bounds.height / 2 - lcd.y - lcd.height / 2) < 1 &&
         Math.abs((first.left + last.right) / 2 - lcd.x - lcd.width / 2) < 1,
-      joined: Math.abs(plus.right - first.left) < 1,
+      joined: plus.right >= first.left - 1 && plus.right < first.right,
       large: digits.offsetHeight >= lcd.width * 0.17,
       fits: plus.left >= lcd.left && last.right <= lcd.right,
+      plusReadable: plus.width >= lcd.width * 0.06 - 1,
     };
   });
   expect(layout).toEqual({
@@ -168,6 +169,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
     joined: true,
     large: true,
     fits: true,
+    plusReadable: true,
   });
   await forceNext(page, "bell");
   await page.keyboard.press("Space");
@@ -263,7 +265,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   ).toHaveCount(0);
   await expect(page.locator("#pay")).toHaveText("0");
   const resultDigits = score.locator(".drive-figure");
-  await expectAwardMotion(resultDigits, 300);
+  await expectAwardMotion(resultDigits, 0.9375);
   await expectAwardFlash(score);
   await expectResultLayout(page);
   await page.reload();
@@ -330,7 +332,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await expect(dialogue).toBeEmpty();
   await expect(score.locator("img")).toHaveCount(4);
   await expect(score).toHaveAttribute("data-sky-award", "intro");
-  await expectAwardMotion(score.locator(".drive-figure"), 300);
+  await expectAwardMotion(score.locator(".drive-figure"), 0.9375);
   await expectAwardFlash(score);
   await page.clock.runFor(skyIntroMs);
   await expect(score).toHaveAttribute("data-sky-award", "reveal");

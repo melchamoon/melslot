@@ -1,7 +1,9 @@
 export function sizeAward(target: HTMLElement, amount: number, length: number) {
   const width = amount < 100 ? 220 : amount < 300 ? 260 : 300;
-  target.style.setProperty("--award-width", width + "px");
-  target.style.setProperty("--award-width-ratio", String(width / 300));
+  target.style.setProperty(
+    "--award-display-width",
+    (width / 320) * 100 + "cqw",
+  );
   target.style.setProperty("--award-length", String(length));
 }
 
