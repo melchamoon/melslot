@@ -127,6 +127,9 @@ main:not([data-calm]) #awardArt:not([data-restored]) {
     letter-spacing: -0.055em;
     transform: translateX(-50%) skew(-9deg) rotate(-4deg);
     transform-origin: 0 50%;
+    /* Keep the clipped lettering composited during fractional scaling.
+       Chrome can briefly drop the gradient just before scale reaches 1. */
+    will-change: transform, opacity;
     filter: drop-shadow(0 0.65cqw var(--entry-edge))
       drop-shadow(0 0 0.45cqw var(--entry-light));
     z-index: 1;
@@ -147,6 +150,7 @@ main:not([data-calm]) #awardArt:not([data-restored]) {
     content: attr(data-text) / "";
     position: absolute;
     inset: 0;
+    transform: translateZ(0);
     color: transparent;
     background: linear-gradient(
       white 12%,
