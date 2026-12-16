@@ -49,7 +49,7 @@ for (const setting of sample) {
     if (s.judge?.step === "ready") assert(decideJudge(s, random));
     borrow(s);
     const { coins, high } = s;
-    if (mode === "rush" && s.hold) hold++;
+    if (s.mode === "rush" && s.hold) hold++;
     const revealing = !!s.judge;
     assert(start(s, "", random));
     assert(s.spin, "spin did not start");
