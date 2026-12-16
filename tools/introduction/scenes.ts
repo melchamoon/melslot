@@ -8,6 +8,7 @@ import { decideJudge } from "../../src/engine/live-judge.ts";
 import type { Flag, Snapshot } from "../../src/engine/types.ts";
 import { key } from "../../src/storage.ts";
 import { categoryOf, type Draft } from "../../src/debug/draw-fields.ts";
+import { beforeSettlement, holdScene } from "../../src/scene-view.ts";
 
 function setup() {
   const s = initial();
@@ -25,8 +26,11 @@ function setup() {
       startDebug(s, debug, () => 0.93),
       flag,
     );
-    for (const i of s.spin?.nav ?? [0, 1, 2])
-      assert(stopDebug(s, debug, i), flag);
+    const order = s.spin?.nav ?? [0, 1, 2];
+    for (const i of order.slice(0, -1)) assert(stopDebug(s, debug, i), flag);
+    const before = beforeSettlement(s);
+    assert(stopDebug(s, debug, order.at(-1)!), flag);
+    return before;
   }
   return {
     s,
@@ -50,6 +54,7 @@ function judge(kind: "double" | "blue" | "drive") {
 interface Scene {
   name: string;
   seed(): Snapshot;
+  prepare?(game: Cabinet): Promise<void>;
   play(game: Cabinet): Promise<void>;
 }
 
@@ -70,12 +75,12 @@ export class Cabinet {
     await this.page.keyboard.press("Space");
   }
 
-  async stops(order = [0, 2, 1]) {
+  async stops(order = [0, 2, 1], afterLast = 650) {
     const buttons = this.page.locator(".stops button");
     for (const reel of order) {
       await expect(buttons.nth(reel)).toBeEnabled();
       await this.page.keyboard.press(String(reel + 1));
-      await this.wait(650);
+      await this.wait(reel === order.at(-1) ? afterLast : 650);
     }
   }
 
@@ -123,7 +128,7 @@ export const scenes: Scene[] = [
       await game.stops();
       await game.lever();
       await game.wait(600);
-      await game.stops([0, 2]);
+      await game.stops();
       const shot = game.page.locator(
         '#cueShot[data-kind="stick"][data-beat="found"]',
       );
@@ -131,6 +136,7 @@ export const scenes: Scene[] = [
       await expect(game.page.locator(".lcd > .lyric")).toHaveText(
         "あ、髪に挟んでた！",
       );
+      await expect(game.page.locator(".spinning")).toHaveCount(0);
       await game.wait(1650);
     },
   },
@@ -157,22 +163,34 @@ export const scenes: Scene[] = [
       await expect(frame).toHaveAttribute("data-reveal", "session");
       await expect(frame).not.toHaveAttribute("data-reveal");
       await expect(game.page.locator("#stage")).toContainText("セッション");
-      await game.wait(1400);
+      await game.wait(2100);
     },
   },
   {
     name: "セッション・赤フリーズから当選",
     seed() {
       const { s, seed, turn } = setup();
-      turn("high", { game: "4", result: "now", role: "miss", freeze: "red" });
+      const before = turn("high", {
+        game: "4",
+        result: "now",
+        role: "miss",
+        freeze: "red",
+      });
+      holdScene(s, before);
       assert.equal(s.czFreeze, "red");
       return seed;
     },
     async play(game) {
+      const award = game.page.locator("#awardArt");
+      await expect(game.page.locator("#stage")).toHaveText("超セッション");
+      await expect(game.page.locator("#suspense")).toBeVisible();
+      await expect(award).toBeHidden();
+      await game.wait(500);
       await game.lever();
       const frame = game.page.locator(".frame");
       await expect(frame).toHaveAttribute("data-reveal", "freeze");
       await expect(frame).toHaveAttribute("data-glow", "red");
+      await expect(award).toBeHidden();
       await expect(frame).toHaveAttribute("data-reveal", "align");
       await expect(frame).toHaveAttribute("data-reveal", "session");
       await expect(frame).not.toHaveAttribute("data-reveal");
@@ -180,11 +198,13 @@ export const scenes: Scene[] = [
         game.page.locator('#awardArt[data-confirmed][data-kind="opening"]'),
       ).toBeVisible();
       assert.equal((await game.state()).bonusType, "opening");
+      await game.wait(1000);
+      await game.stops();
       await game.wait(1450);
     },
   },
   {
-    name: "ダブルボーナス・突入と押し順ナビ3G",
+    name: "ダブルボーナス・突入と押し順ナビ1G",
     seed: () => judge("double").seed,
     async play(game) {
       await game.lever();
@@ -197,18 +217,16 @@ export const scenes: Scene[] = [
         /W BONUS|ダブル/,
       );
       await game.wait(650);
-      for (const roll of [0.24, 0.74, 0.58]) {
-        await game.reserve("orderBell", roll);
-        await game.lever();
-        await expect(
-          game.page.locator("#bonusOrder > span:visible"),
-        ).toHaveCount(3);
-        const order = (await game.state()).spin?.nav;
-        assert.equal(order?.length, 3);
-        await game.wait(800);
-        await game.stops(order);
-      }
-      assert.equal((await game.state()).games, before.games + 3);
+      await game.reserve("orderBell", 0.24);
+      await game.lever();
+      await expect(game.page.locator("#bonusOrder > span:visible")).toHaveCount(
+        3,
+      );
+      const order = (await game.state()).spin?.nav;
+      assert.equal(order?.length, 3);
+      await game.wait(800);
+      await game.stops(order);
+      assert.equal((await game.state()).games, before.games + 1);
       await game.wait(550);
     },
   },
@@ -237,9 +255,17 @@ export const scenes: Scene[] = [
       assert(decideJudge(s, () => 0.93, "blue"));
       return seed;
     },
-    async play(game) {
+    async prepare(game) {
       await game.reserve("melon", 0.93);
       await game.lever();
+      await expect(game.page.locator("#judgeView")).toHaveAttribute(
+        "data-step",
+        "amount",
+      );
+      await expect(game.page.locator(".sky-outgoing-art")).toHaveCount(0);
+      await expect(game.page.locator("#bonusStart")).toBeHidden();
+    },
+    async play(game) {
       await expect(game.page.locator(".judge-title")).toHaveText("SKY BONUS");
       await game.wait(800);
       await game.stops();
@@ -247,21 +273,21 @@ export const scenes: Scene[] = [
       await expect(gain).toHaveText("＋300");
       await expect(gain).toBeVisible();
       assert.equal((await game.state()).amount?.gain, 300);
-      await game.wait(2200);
+      await game.wait(3200);
     },
   },
   {
     name: "LIVE JUDGE・DUAL DRIVEの暗転",
     seed: () => judge("drive").seed,
     async play(game) {
+      await game.wait(650);
       await game.lever();
       const panel = game.page.locator("#judgeView");
       await expect(panel).toHaveAttribute("data-step", "live");
       await game.wait(750);
-      await game.stops();
+      await game.stops([0, 2, 1], 0);
       await expect(panel).toHaveAttribute("data-step", "ready");
       await expect(panel).toContainText("LIVE JUDGE");
-      await game.wait(1250);
       await game.lever();
       await expect(
         game.page.locator("#driveEntry:not([data-strike])"),

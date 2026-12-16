@@ -14,7 +14,7 @@ import { openCamera } from "../camera.ts";
 import bonusTracks from "../../src/bonus-tracks.json" with { type: "json" };
 import { key } from "../../src/storage.ts";
 import { tapAudio } from "./audio.ts";
-import { scenes } from "./scenes.ts";
+import { Cabinet, scenes } from "./scenes.ts";
 import { fps, record, viewport } from "./record.ts";
 
 const output = resolve("standalone/introduction.mp4");
@@ -106,6 +106,7 @@ async function shoot(origin: string) {
           () => window.introductionAudio?.context.state === "running",
         );
         await page.waitForTimeout(950);
+        await scene.prepare?.(new Cabinet(page));
         take = await record(page, dir, (game) => scene.play(game));
         assert.deepEqual(errors, [], scene.name);
       } finally {
