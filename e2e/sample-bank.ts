@@ -4,6 +4,7 @@ import { initial, start as spin, stop } from "../src/engine/game.ts";
 import { writeTransfer } from "../src/storage.ts";
 import { checkSong, listen, played } from "./music-loop.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
+import { aimReel } from "./aim-reel.ts";
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
 
@@ -171,7 +172,13 @@ export async function expectBank(page: Page) {
   for (let game = 0; game < 2; game++) {
     await page.click("#lowerPanel");
     await expect(page.locator(".lyric")).toBeVisible();
-    for (const key of "123") await page.keyboard.press(key);
+    // The cherry cue requires a winning stop, which depends on reel angle.
+    if (game === 0) {
+      await aimReel(page, 0);
+      for (const key of "23") await page.keyboard.press(key);
+    } else {
+      for (const key of "123") await page.keyboard.press(key);
+    }
     expect((await read()).boosts).toBe(0);
     await expectChimes(page, "cherry");
   }
@@ -194,8 +201,8 @@ export async function expectBank(page: Page) {
   await expect.poll(async () => (await read()).music.at(-1)).toBe(1451521);
 }
 
-// The natural middle cherry has paid out. The next lever discloses the
-// award, then the first DRIVE spin starts the siren with the illustration.
+// The natural middle cherry has paid out. The confirmation and LIVE JUDGE
+// spins precede the lever that announces DUAL DRIVE.
 export async function expectOfflineAward(page: Page) {
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator("#hits")).toHaveText("0");
@@ -232,7 +239,18 @@ export async function expectOfflineAward(page: Page) {
   expect(await bonusLoops()).toEqual([]);
   await readyTakes(page);
   expect(await sirens()).toEqual([]);
+  await page.evaluate(() => {
+    Math.random = () => 0.99;
+  });
+  const judge = page.locator("#judgeView");
   await page.click("#lowerPanel");
+  await expect(judge).toHaveAttribute("data-step", "live");
+  for (const key of "123") await page.keyboard.press(key);
+  await expect(judge).toHaveAttribute("data-step", "ready");
+  expect(await sirens()).toEqual([]);
+  expect(await bonusLoops()).toEqual([]);
+  await page.click("#lowerPanel");
+  await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
   await checkSong(page, "driveBonus");
   const art = page.locator("#driveStage canvas[data-scene=drive]");
   await expect(art).toBeVisible();

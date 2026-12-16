@@ -92,6 +92,12 @@ for (const [points, flag, rate, total, level, marks] of [
         s.spin!.points!.gifts[1].reward = { kind: "lamp", part: 0, level: 2 };
       }
       await restore(page, s);
+      if (level === "large") {
+        await page.addStyleTag({
+          content:
+            "#gifts [data-arrived] span { animation-play-state: paused }",
+        });
+      }
       const meter = page.locator("#points b");
       const anchor = await meter.boundingBox();
       await stopAll(page, s);
@@ -122,10 +128,6 @@ for (const [points, flag, rate, total, level, marks] of [
         );
       expect(lit).toEqual(marks);
       if (level === "large") {
-        await page.addStyleTag({
-          content:
-            "#gifts [data-arrived] span { animation-play-state: paused }",
-        });
         const gifts = page.locator("#gifts [data-arrived]");
         await expect(gifts).toHaveText(["", "", ""]);
         const wrapped = gifts.locator(".gift-wrapped");

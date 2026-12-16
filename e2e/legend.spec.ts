@@ -52,6 +52,7 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#count")).toBeHidden();
+  await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
   await expect(page.locator("#driveTotal")).toBeVisible();
   await stopAll(page);
   await expect(page.locator("#count")).toBeHidden();

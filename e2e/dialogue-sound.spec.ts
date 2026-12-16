@@ -1,4 +1,5 @@
 import { initial } from "../src/engine/game.ts";
+import { acceptAward } from "./award-controls.ts";
 import { observeChimes, readyChimes } from "./chimes.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, forceNext, openDebug } from "./debug.ts";
@@ -178,14 +179,18 @@ test("動画の会話SEは字幕に同期し、スキップで止まる", async 
 test("押し順ナビと演出結果は無音。続けて話者を切り替える時は前の効果音を止める", async ({
   page,
 }) => {
+  await readyChimes(page);
   await page.click("#menu");
   await page.click("#ok");
   await forceNext(page, "at");
   await page.click("#lowerPanel");
   for (const key of "132") await page.keyboard.press(key);
   await forceNext(page, "common");
-  await page.click("#lowerPanel");
-  await expect(page.locator("#awardArt")).toContainText("プロローグBONUS");
+  await acceptAward(page);
+  await expect(page.locator("#awardArt")).toHaveAttribute(
+    "data-kind",
+    "opening",
+  );
   for (const key of "132") await page.keyboard.press(key);
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
