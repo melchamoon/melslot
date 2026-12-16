@@ -44,7 +44,7 @@ await test("払出各桁は小計を経ずに元の実額を構成し、区切�
   assert.equal(payoutSteps(100).strength, "band");
   assert.equal(payoutSteps(514).strength, "hall");
 });
-await test("増えた分だけをゲージへ移す。新たに届いたギフト以外は光らない", () => {
+await test("実際に増えた分を表示し、新たに届いたギフトだけが光る", () => {
   const s = bonus("bonus", 95);
   const first = play(s, "bell", 0.5, true);
   assert.equal(s.pay, 0);
@@ -52,7 +52,6 @@ await test("増えた分だけをゲージへ移す。新たに届いたギフ�
   assert.equal(first?.value, 5);
   assert.equal(first.pulse, "small");
   assert.deepEqual(first.lamps, [0]);
-  assert.equal(first.landing, 9.6);
   const medium = play(s, "cherry", 0.5);
   assert.equal(medium?.value, 50);
   assert.equal(medium.pulse, "medium");
@@ -61,8 +60,6 @@ await test("増えた分だけをゲージへ移す。新たに届いたギフ�
   assert.equal(strong?.value, 300);
   assert.equal(strong.pulse, "large");
   assert.deepEqual(strong.lamps, [1, 2, 3]);
-  assert.equal(strong.landing, 43.2);
-  assert.equal(strong.travel + 95.5, 2 + strong.landing);
   assert.equal(play(s, "miss"), undefined);
 });
 await test("995ptから+5で最終ランプ、直撃では架空のギフトを点灯しない", () => {
@@ -71,8 +68,6 @@ await test("995ptから+5で最終ランプ、直撃では架空のギフトを�
     value: 5,
     pulse: "full",
     lamps: [9],
-    travel: 2.5,
-    landing: 96,
   });
   assert.equal(s.points, 1000);
   assert.equal(play(s, "strong"), undefined);

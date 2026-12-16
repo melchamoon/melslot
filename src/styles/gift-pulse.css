@@ -1,5 +1,4 @@
-/* Gift and counter positions never move. The little glint touches the same
-   point on the live meter as the number above, including a capped gain. */
+/* The arrival glint is centered on the live point total, including MAX. */
 #points[data-pulse] {
   --finish: #ffe87c;
   --radius: 3cqw;
@@ -22,10 +21,10 @@ main:not([data-calm]) .lcd:has(#giftTrack:not([hidden])) {
   & #points[data-pulse] > span > i {
     transition: width 405ms 298ms cubic-bezier(0.17, 0.68, 0.19, 1);
   }
-  & #points[data-pulse]::after {
+  & #points[data-pulse] b::after {
     content: "";
     position: absolute;
-    left: var(--landing);
+    left: 50%;
     bottom: 50%;
     width: var(--radius);
     height: var(--radius);
@@ -37,7 +36,7 @@ main:not([data-calm]) .lcd:has(#giftTrack:not([hidden])) {
       radial-gradient(circle, var(--finish), transparent 60%);
     animation: meter-glint 260ms 694ms ease-out both;
   }
-  /* At the cap only the bar catches the arrival. MAX stays still. */
+  /* Keep the MAX text styling steady during the arrival glint. */
   & #points[data-pulse]:not(.full) b {
     animation: meter-contact 290ms 685ms ease-out;
   }

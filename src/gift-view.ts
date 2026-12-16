@@ -103,7 +103,6 @@ function displayTrack(s: GameState, closing?: FinalGifts) {
 // the settled marks without playing the reveal again.
 function clearPulse() {
   delete meter.dataset.pulse;
-  meter.style.removeProperty("--landing");
   for (const { mark } of marks) {
     delete mark.dataset.arrived;
     mark.style.removeProperty("--arrival-step");
@@ -152,7 +151,7 @@ export function showPointGain(
     };
     return;
   }
-  const { value, pulse, lamps, landing, travel } = step;
+  const { value, pulse, lamps } = step;
   markArrivals(lamps);
   const node = document.createElement("output");
   node.id = "pointGain";
@@ -160,7 +159,7 @@ export function showPointGain(
   node.setAttribute("aria-label", "ライブポイント " + value + "ポイント獲得");
   node.toggleAttribute("data-order", !!spin.nav);
   node.dataset.pulse = pulse;
-  // Only travel to a meter the player can actually see.
+  // Only travel to a point total the player can actually see.
   if (
     !s.bonusNotice &&
     !s.verdict &&
@@ -172,9 +171,7 @@ export function showPointGain(
     !meter.closest("[data-calm]")
   ) {
     meter.dataset.pulse = pulse;
-    meter.style.setProperty("--landing", landing + "cqw");
     node.setAttribute("data-flight", "");
-    node.style.setProperty("--travel", travel + "cqw");
   }
   meter.after(node);
   gain = { state: s, node, timer: window.setTimeout(clearGain, 1000) };

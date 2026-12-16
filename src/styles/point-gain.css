@@ -5,12 +5,13 @@
 #pointGain {
   --rise: -3.5cqw;
   --pop: 1.06;
-  --flight: 10.25cqw;
+  --gain-bottom: 11.4cqw;
+  --gain-right: 4.5cqw;
   --scale: 6.85cqw;
   --halo: #ffa526;
   position: absolute;
-  bottom: 11.4cqw;
-  right: 4.5cqw;
+  bottom: var(--gain-bottom);
+  right: var(--gain-right);
   z-index: 8;
   pointer-events: none;
   color: #ffe48a;
@@ -34,6 +35,14 @@
   -webkit-text-stroke-width: 0.2em;
 }
 #pointGain[data-flight] {
+  --travel: calc(
+    var(--gain-right) - var(--point-track-inset) -
+      var(--bonus-point-label-width) / 2
+  );
+  --flight: calc(
+    var(--gain-bottom) - var(--point-track-bottom) - var(--point-track-height) -
+      var(--bonus-point-label-gap) - var(--point-label-height) / 2
+  );
   transform-origin: right bottom;
 }
 #pointGain[data-flight][data-pulse="medium"] {
@@ -66,8 +75,7 @@
   clip-path: polygon(8% 38%, 99% 1%, 88% 87%, 0 100%, 13% 63%, 3% 62%);
 }
 main:not([data-calm]) #pointGain[data-order] {
-  bottom: 22cqw;
-  --flight: 20.85cqw;
+  --gain-bottom: 22cqw;
 }
 main:not([data-calm]) #pointGain {
   animation: point-rest 980ms ease-out both;
@@ -106,7 +114,8 @@ main:not([data-calm]) #pointGain[data-flight]::before {
   }
   69% {
     opacity: 1;
-    transform: translate(calc(var(--travel) * 0.92), -0.62cqw) scale(0.5);
+    transform: translate(calc(var(--travel) * 0.7), calc(var(--flight) * 0.35))
+      scale(0.5);
     animation-timing-function: cubic-bezier(0.56, 0.04, 0.87, 0.28);
   }
   79% {

@@ -12,8 +12,6 @@ export function payoutSteps(paid: number) {
   return { text, digits, places, strength };
 }
 
-// The bar begins 2cqw from the left edge, and ends at 98cqw. The right edge
-// of the flying number starts at 95.5cqw. Both coordinates are LCD-relative.
 export function rewardStep(s: GameState, before: SceneHold, spin: Spin) {
   const value = pointGain(before, spin, s);
   if (value <= 0 || !before.readout) return undefined;
@@ -36,6 +34,5 @@ export function rewardStep(s: GameState, before: SceneHold, spin: Spin) {
         : value >= 30
           ? "medium"
           : "small";
-  const landing = (96 * total) / 1000;
-  return { value, pulse, lamps, travel: landing - 93.5, landing };
+  return { value, pulse, lamps };
 }

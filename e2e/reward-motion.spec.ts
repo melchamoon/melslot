@@ -81,7 +81,7 @@ for (const [points, flag, rate, total, level, marks] of [
   [995, "bell", 0.91, 1000, "full", ["9"]],
 ] as const) {
   test(
-    "精算の実加算と同じ終点・新着ギフトだけが光る " + level,
+    "加算分はポイント数値へ吸い込まれ、新着ギフトだけが光る " + level,
     async ({ page }) => {
       const s = initial();
       enterBonus(s, "bonus");
@@ -115,10 +115,26 @@ for (const [points, flag, rate, total, level, marks] of [
         "data-pulse",
         level,
       );
-      const landing = await page
-        .locator("#points")
-        .evaluate((el) => parseFloat(el.style.getPropertyValue("--landing")));
-      expect(landing).toBeCloseTo((96 * total) / 1000, 2);
+      const landing = await page.locator("#pointGain").evaluate((el) => {
+        const flight = el
+          .getAnimations()
+          .find(
+            (animation) =>
+              animation instanceof CSSAnimation &&
+              animation.animationName === "point-rise",
+          )!;
+        flight.pause();
+        flight.currentTime = Number(flight.effect!.getTiming().duration) * 0.79;
+        const { right, bottom } = el.getBoundingClientRect();
+        return { right, bottom };
+      });
+      expect(landing.right).toBeCloseTo(anchor!.x + anchor!.width / 2, 0);
+      expect(landing.bottom).toBeCloseTo(anchor!.y + anchor!.height / 2, 0);
+      expect(
+        await meter.evaluate(
+          (el) => getComputedStyle(el, "::after").animationName,
+        ),
+      ).toBe("meter-glint");
       const lit = await page
         .locator("#gifts i")
         .evaluateAll((nodes) =>
