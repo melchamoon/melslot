@@ -10,8 +10,6 @@ import {
   stopGainSound,
 } from "./samples.ts";
 export { stopSample, stopGainSound };
-import { startAwardSound } from "./guide-sound.ts";
-import { isBonus } from "./engine/rules.ts";
 import { blueGainCue } from "./engine/sound-cues.ts";
 import { connectOutput } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
@@ -28,7 +26,6 @@ import {
   bonusSong,
   musicPlan,
 } from "./zone-music.ts";
-import type { Action } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { stOpening } from "./st-music.ts";
 import { displayedScene } from "./scene-view.ts";
@@ -76,14 +73,6 @@ export function holdDriveMusic() {
   target = null;
   fadeLoop();
 }
-let cancelAward: Action | undefined;
-export function stopAwardSound() {
-  cancelAward?.();
-  cancelAward = undefined;
-}
-export function awardForClip(clip: string) {
-  return isBonus(clip) || clip === "premium" ? "bonus" : null;
-}
 function effectsOn() {
   return (
     ctx &&
@@ -116,7 +105,6 @@ function beginBonusFanfare(fresh: boolean, type: Fanfare) {
   fanfare = type;
   if (type === "result") clearBonusTrack();
   target = null;
-  stopAwardSound();
   if (play && type === "notice") fadeSamples(0.08);
   else silenceSamples();
   if (!ctx || ctx.state === "closed") return;
@@ -195,14 +183,8 @@ export function openTrial() {
     fadeLoop();
   };
 }
-function playAwardSound() {
-  stopAwardSound();
-  if (!effectsOn()) return;
-  cancelAward = startAwardSound(ctx, fx);
-}
 export function syncSound(on: boolean, s: GameState) {
   if (!on || !levels.fx || document.hidden) {
-    stopAwardSound();
     silenceSamples();
     trial?.bus?.disconnect();
     if (trial) trial.bus = undefined;
@@ -434,7 +416,6 @@ export function chime(type: string) {
     tone(4438, 0.032, 0.14, 0.13, 4434, "sine");
     return;
   }
-  if (awardForClip(type)) return playAwardSound();
   const notes = chimeNotes(type);
   notes.forEach((pitch, i) => tone(pitch, 0.28, 0.52, i * 0.078));
   if (accents.has(type)) hiss(4700, 0.95, 0.25, 0.12);

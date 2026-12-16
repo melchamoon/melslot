@@ -27,7 +27,6 @@ import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
 import { stageFilm } from "./stage-film.ts";
 import { restartPrologue } from "./prologue-scenes.ts";
 import { clearChallengeIntro, showChallengeIntro } from "./challenge-intro.ts";
-import { filmOf } from "./film-titles.ts";
 import { showDemo } from "./opening.ts";
 import { stopCabinetSamples } from "./effects.ts";
 import { reelReveal } from "./reel-reveal.ts";
@@ -71,7 +70,6 @@ import {
   showFinaleStill,
   playMovie,
   introClip,
-  deferredMovie,
   endMovie,
   filmVisibility,
   resumeFilmScore,
@@ -493,7 +491,6 @@ function halt(i: number) {
   playSample(sessionStop ? "session" : "reelStop");
   if (cut) playSample(cut.sound);
   playBlueGain(s, priorBlue);
-  let change: ReturnType<typeof captureSceneChange>;
   if (!s.spin) {
     showMedals(s, true);
     if (before) showPointGain(s, before, spin, update);
@@ -501,29 +498,11 @@ function halt(i: number) {
     if (before) holdScene(s, before);
     keepReply(s, reply);
     bonusSound(s, true);
-    const clip =
-      s.mode === "finale" ||
-      s.bonusResult ||
-      s.bonusNotice ||
-      s.resultNotice ||
-      s.verdict ||
-      s.judge ||
-      s.amount ||
-      s.amountResult ||
-      deferredMovie(s.lastClip)
-        ? ""
-        : s.lastClip;
     syncSound(sound, s);
-    if (clip) {
-      if (!auto) change = captureSceneChange(s, true);
-      const film = filmOf(clip);
-      if (film) playMovie(film, resume);
-    }
-    playSettledCues(s, spin, before, clip);
+    playSettledCues(s, spin, before);
   }
   save();
   update();
-  change?.();
   if (broke(s)) credit();
 }
 const panel = $("panel");

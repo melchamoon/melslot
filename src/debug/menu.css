@@ -261,9 +261,6 @@ body.local-cabinet:not(.compact-debug) {
     width: 100%;
     min-width: 0;
   }
-  .debug-roles {
-    gap: 5px;
-  }
   #auto {
     gap: 6px;
     padding-inline: 6px;

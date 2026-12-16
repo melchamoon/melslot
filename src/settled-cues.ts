@@ -17,19 +17,17 @@ export function playDriveResultSound(s: GameState) {
   return true;
 }
 
-// The payout and result sounds of a settled game, after its clip has been
-// chosen. A clip or a drive gain already covers the replay chime.
+// A drive gain already covers the replay chime.
 export function playSettledCues(
   s: GameState,
   spin: Spin,
   before: SceneHold | undefined,
-  clip: string,
 ) {
   const addition = driveGainCue(s, spin);
   if (addition) playAdditionSound(addition);
   const cue = payoutCue(s, spin);
   if (cue === "replay") {
-    if (!clip && !addition) chime(cue);
+    if (!addition) chime(cue);
   } else if (cue) playSample(cue);
   if (s.amountResult?.last === 0) playSample("hotCut");
   // The practice invitation shares one power-up with a session-symbol win.

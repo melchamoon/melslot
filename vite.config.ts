@@ -13,6 +13,13 @@ async function protectedFiles() {
   return [...defaults.server.fs.deny, "**/assets/source/**"];
 }
 
+const studioAssets = new Set([
+  "assets/clear.jpg",
+  "assets/solo.jpg",
+  "assets/episode.mp4",
+]);
+const previewFilms = new Set(["assets/session.mp4", "assets/legend.mp4"]);
+
 const copyPublic: Plugin = {
   name: "melslot:copy-public",
   apply: "build",
@@ -27,11 +34,14 @@ const copyPublic: Plugin = {
       dereference: true,
       filter(file) {
         const path = relative(publicDir, file).replaceAll("\\", "/");
-        // The posters serve local previews, and the clear still serves the studio.
+        // Showcase tools read their source media directly from public/.
         return (
           publishable(path) &&
-          path !== "assets/clear.jpg" &&
-          (debug || (path !== "posters" && !path.startsWith("posters/")))
+          !studioAssets.has(path) &&
+          (debug ||
+            (path !== "posters" &&
+              !path.startsWith("posters/") &&
+              !previewFilms.has(path)))
         );
       },
     });

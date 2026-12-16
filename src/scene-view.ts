@@ -2,7 +2,6 @@ import { driveResult } from "./engine/results.ts";
 import { interruptedPark } from "./engine/park.ts";
 import { inPractice, practiceDisplay, validCue } from "./engine/practice.ts";
 import type { GameState, SceneHold } from "./engine/types.ts";
-import { deferredMovie } from "./intro-clip.ts";
 import { beforeReadout, validReadout, hideResult } from "./scene-readout.ts";
 import { place } from "./story.ts";
 import { isHoldStory, storyLevel } from "./engine/hold-story.ts";
@@ -65,14 +64,6 @@ export function holdScene(s: GameState, before: SceneHold) {
     const kind = questionKind(s, before);
     if (kind) s.czHotQuestion ??= questionColor(kind, false);
   }
-  // A bonus result defers even an immediate clip to the next lever.
-  if (
-    s.mode !== "finale" &&
-    s.lastClip &&
-    !s.bonusResult &&
-    !deferredMovie(s.lastClip)
-  )
-    return;
   delete before.readout;
   const change =
     before.mode !== s.mode ||

@@ -9,20 +9,10 @@ export type Film =
   | "stage-duo"
   | "stage-drum"
   | "stage-guitar";
-export function filmOf(clip: Clip | ""): Film | "" {
-  return clip === "bonus" ||
-    clip === "double" ||
-    clip === "blue" ||
-    clip === "premium"
-    ? ""
-    : clip;
-}
 interface Title {
   at: number;
-  until?: number;
   text: string;
   tag?: string;
-  counter?: boolean;
 }
 
 const finaleTitle = { at: 11.21, text: "NEXT STAGE" };
@@ -37,9 +27,7 @@ const titles: Partial<Record<Film, readonly Title[]>> = {
 };
 
 export function titleAt(clip: Film, time: number) {
-  return titles[clip]?.find(
-    ({ at, until }) => time >= at && (until === undefined || time < until),
-  );
+  return titles[clip]?.find(({ at }) => time >= at);
 }
 
 function drawTitle(box: HTMLDivElement, title?: Title) {
@@ -47,18 +35,12 @@ function drawTitle(box: HTMLDivElement, title?: Title) {
   box.replaceChildren();
   if (!title) return;
   const words = document.createElement("b");
-  box.classList.toggle("countIn", !!title.counter);
   words.textContent = title.text;
-  if (box.dataset.film === "opening" && title.tag) {
+  if (title.tag) {
     const tagline = document.createElement("small");
     tagline.textContent = title.tag;
     box.append(words, " ", tagline);
     return;
-  }
-  if (title.tag) {
-    const tag = document.createElement("span");
-    tag.textContent = title.tag;
-    box.append(tag);
   }
   box.append(words);
 }

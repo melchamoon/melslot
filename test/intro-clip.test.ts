@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop, maxBet } from "../src/engine/game.ts";
-import { deferredMovie, introClip } from "../src/intro-clip.ts";
+import { introClip } from "../src/intro-clip.ts";
 import { musicPlan } from "../src/zone-music.ts";
 import { songTracks } from "../src/tracks.ts";
 import { practiceCheckpoint } from "../src/engine/practice.ts";
@@ -64,7 +64,6 @@ await test("練習の8・16GからBETまで曲を伏せ、楽曲1G目だけに�
       assert.equal(s.mode, "cz");
       assert.equal(s.lastClip, "session");
       assert.equal(musicPlan(s).track, songTracks[track]);
-      assert(!deferredMovie(s.lastClip));
       assert.deepEqual(s.verdict, { won: true, kind: "cz", clip: "session" });
       assert.equal(lever(s), "");
       assert.equal(musicPlan(s).track, "cz");
@@ -101,5 +100,5 @@ await test("8G通過は練習のまま。アンコールと直接の楽曲は保
     "legend",
     "finale",
   ] as const)
-    assert(!deferredMovie(key), key);
+    assert.equal(introClip(at, key), "", key);
 });

@@ -236,22 +236,6 @@ main:not([data-calm]) .light-guide > .guide-engraving {
   z-index: 7;
   background: linear-gradient(transparent, #0605209c 44%, #080326cf);
 }
-.lcd:has(> .light-guide) > .filmTitle.countIn:not([hidden]) {
-  inset: 2.5cqw 3cqw auto auto;
-  width: 19cqw;
-  height: 19cqw;
-  border-radius: 50%;
-  padding: 0;
-  background: radial-gradient(
-    circle,
-    #170830da 52%,
-    #42102080 67%,
-    transparent 70%
-  );
-}
-.lcd:has(> .light-guide) > .filmTitle.countIn b {
-  font-size: 14cqw;
-}
 @keyframes guide-reveal {
   from {
     opacity: 0.78;

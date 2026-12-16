@@ -1,4 +1,4 @@
-import { previewJackpot, stopAwardSound } from "./audio.ts";
+import { previewJackpot } from "./audio.ts";
 import { drawLightGuide } from "./light-guide-art.ts";
 import { guideDuration, type GuideTone } from "./guide-timing.ts";
 import "./styles/light-guide.css";
@@ -21,7 +21,6 @@ let active:
 let expires: ReturnType<typeof setTimeout> | undefined;
 
 export function clearLightGuide() {
-  stopAwardSound();
   if (!active) return;
   const { plate, onEnd, stopDrawing, stopPreview } = active;
   active = undefined;

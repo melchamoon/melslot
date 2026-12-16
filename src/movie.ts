@@ -10,21 +10,16 @@ import {
   challengeTitle,
   isChallenge,
 } from "./challenge-intro.ts";
-import { drivePreview } from "./drive-preview.ts";
-import { bonusSong, type Music } from "./zone-music.ts";
+import type { Music } from "./zone-music.ts";
 import type { Action } from "./dom.ts";
-export { introClip, deferredMovie } from "./intro-clip.ts";
+export { introClip } from "./intro-clip.ts";
 import { isCaption, captions } from "./dialogue.ts";
 import { asset } from "./files.ts";
 import { say } from "./portrait.ts";
 import {
   movieScore,
-  openTrial,
-  previewSample,
-  canScoreFilm,
   chime,
   syncFilmTrack,
-  awardForClip,
   playSample,
   stopSample,
 } from "./audio.ts";
@@ -227,7 +222,6 @@ export function playMovie(
   done: Action,
   { score, stageMusic, rolling = false, entrySound }: Playback = {},
 ) {
-  if (!clip) return;
   endMovie();
   showFinaleStill(false);
   clearSceneChange();
@@ -235,7 +229,6 @@ export function playMovie(
     stopSample("dialogue");
     const card = challengeTitle(clip, true);
     film.after(card);
-    const dispose = score ? undefined : openTrial();
     const started = performance.now();
     const clock = {
       paused: false,
@@ -246,54 +239,36 @@ export function playMovie(
     };
     const complete = () => {
       card.remove();
-      dispose?.();
       done();
     };
     finish = complete;
     challengeScore = () =>
       syncFilmTrack(clock, () => finish === complete, songTracks[clip]);
     challengeScore();
-    if (!score) chime(clip);
     card.onclick = endMovie;
     watchdog = setTimeout(endMovie, challengeIntroMs);
     return;
   }
   stopSample("dialogue");
-  const drive =
-    !score && clip === "legend"
-      ? drivePreview({ openTrial, previewSample })
-      : undefined;
-  if (drive) {
-    score = drive;
-    if (canScoreFilm()) stageMusic = bonusSong(drive.track);
-  }
-  const current = () => {
-    drive?.dispose();
-    done();
-  };
+  const complete = () => done();
   film.onended =
     film.onerror =
     film.onclick =
       () => {
-        if (finish === current) endMovie();
+        if (finish === complete) endMovie();
       };
-  finish = current;
+  finish = complete;
   duringSpin = rolling;
   let track = score ? score.track : filmTracks[clip];
   const original = score?.original ?? true;
   // Keep the previous still visible while the player loads its first frame.
   film.dataset.waitingFrame = "";
   film.onplaying = () => {
-    if (finish !== current || film.readyState < 2) return;
+    if (finish !== complete || film.readyState < 2) return;
     delete film.dataset.waitingFrame;
-    if (track) syncFilmTrack(film, () => finish === current, track);
+    if (track) syncFilmTrack(film, () => finish === complete, track);
   };
-  if (
-    original &&
-    !entrySound &&
-    (awardForClip(clip) || (!track && !clip.startsWith("stage-")))
-  )
-    chime(clip);
+  if (clip === "encore" && !score && !entrySound) chime(clip);
   film.hidden = false;
   film.defaultPlaybackRate = film.playbackRate = score?.rate ?? 1;
   film.src = asset("assets/" + clip + ".mp4");
@@ -322,7 +297,7 @@ export function playMovie(
   // wake up a skipped clip, or join a preview that fell back to silence.
   film.setAttribute("aria-busy", "true");
   const begin = (ready: boolean) => {
-    if (finish !== current || stageTimer === undefined) return;
+    if (finish !== complete || stageTimer === undefined) return;
     clearStageWait();
     if (!ready) track = null;
     if (!suspended) playVisibleFilm();
