@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
 import { enterBonus, payingBonus } from "./bonus-entry.ts";
-import { forceDetails, forceNext } from "./debug.ts";
+import { forceDetails, forceNext, toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 function play(s: GameState, flag: Flag) {
@@ -271,6 +271,43 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
   await expect(page.locator("#bonusOrder > span:visible")).toHaveCount(3);
   await expect(page.locator(".lyric")).toBeEmpty();
 });
+
+for (const [phase, rounds, expected] of [
+  ["ボーナス確定", 0, [0, 1]],
+  ["上乗せ中", 1, [0, 1]],
+  ["DUAL BONUS", 8, [2, 1]],
+] as const) {
+  test(`${phase} のオートはナビがなければ順押しする`, async ({ page }) => {
+    const s = initial();
+    play(s, "legend");
+    for (let i = 0; i < rounds; i++) play(s, "miss");
+    expect(start(s, "bell", () => 0.92)).toBe(true);
+    expect(s.spin?.nav).toEqual([2, 1, 0]);
+
+    const now = Date.now();
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(now + 60000);
+    await resume(page, s);
+    const nav = page.locator("#bonusOrder");
+    if (phase === "DUAL BONUS") await expect(nav).toBeVisible();
+    else await expect(nav).toBeHidden();
+    await toggleAuto(page);
+    for (const reel of expected) {
+      await page.clock.fastForward(1000);
+      await expect(page.locator(".stops button").nth(reel)).toBeDisabled();
+    }
+    const stopped = await page.evaluate(
+      () => JSON.parse(localStorage.getItem("melslot.v2")!).s.spin.stopped,
+    );
+    expect(stopped).toEqual(expected);
+    await page.clock.fastForward(1000);
+    await expect(page.locator(".spinning")).toHaveCount(0);
+    const pay = await page.evaluate(
+      () => JSON.parse(localStorage.getItem("melslot.v2")!).s.pay,
+    );
+    expect(pay).toBe(phase === "DUAL BONUS" ? 15 : 0);
+  });
+}
 
 test("通常と初回STのベルはナビを表示しない", async ({ page }) => {
   await page.goto("/");

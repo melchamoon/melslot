@@ -3,9 +3,13 @@ import { $ } from "./dom.ts";
 import type { Action } from "./dom.ts";
 import type { Spin, GameState } from "./engine/types.ts";
 
-// Both physical controls and the Space key use the same nav order.
-export function nextReel(spin: Spin) {
-  return (spin.nav || [0, 1, 2]).find((i) => !spin.stopped.includes(i));
+export function nextReel(spin: Spin, autoState?: GameState) {
+  const order = autoState && driveHidesOrder(autoState) ? null : spin.nav;
+  return (order ?? [0, 1, 2]).find((i) => !spin.stopped.includes(i));
+}
+
+function driveHidesOrder(s: GameState) {
+  return s.mode === "legend" || s.bonusNotice?.kind === "legend";
 }
 
 // Keep the real SVG (including its local paint servers) in only one place.
@@ -83,8 +87,7 @@ export function paintStops(
   blocked: boolean,
 ) {
   const spin = blocked ? null : s.spin;
-  const hideOrder =
-    !!s.amount || s.bonusNotice?.kind === "legend" || s.mode === "legend";
+  const hideOrder = !!s.amount || driveHidesOrder(s);
   const nav = hideOrder ? null : spin?.nav;
   const next = nav && spin ? nextReel(spin) : undefined;
   const order = $("bonusOrder");
