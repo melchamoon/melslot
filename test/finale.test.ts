@@ -141,7 +141,7 @@ await test("フィナーレの特化ゾーン抽選をレバーで決定し、�
   assert.equal(s.bonusNotice, null);
   assert.equal(s.judge?.step, "ready");
   assert(decideJudge(s));
-  run(s, "bell", 0.2);
+  run(s, "bell", 0.02);
   assert.equal(s.judge, null);
   assert.equal(s.left, 6);
   assert.equal(s.legend?.total, 50);
@@ -153,7 +153,7 @@ await test("特化ボーナスは上乗せ区間と全支払いを済ませて�
   run(s, "legend");
   run(s, "miss");
   finishDriveJudge(s);
-  for (let i = 0; i < 7; i++) run(s, "bell", 0.9999);
+  for (let i = 0; i < 7; i++) run(s, "strong", 0.9999);
   assert.equal(s.left, 7000);
   for (let i = 0; i < 300; i++) run(s, "bell");
   assert.equal(s.finales, 0);

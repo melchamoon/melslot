@@ -2,7 +2,7 @@ import { roles } from "./rules.ts";
 import { baseSkills } from "./rush.ts";
 import { resetGifts } from "./gifts.ts";
 import type { Role, Random, Spin, GameState } from "./types.ts";
-// Seven games with higher guaranteed awards for rare roles.
+// Seven games with higher floors and caps for stronger roles.
 const floor: Partial<Record<Role, number>> = {
   replay: 100,
   chance: 200,
@@ -11,11 +11,19 @@ const floor: Partial<Record<Role, number>> = {
   strong: 300,
   middleCherry: 500,
 };
+const ceiling: Partial<Record<Role, number>> = {
+  replay: 200,
+  chance: 300,
+  melon: 500,
+  cherry: 500,
+  strong: 1000,
+  middleCherry: 1000,
+};
 export function legendNote(role: Role, r: number) {
   const base =
-    r < 0.4
+    r < 0.05
       ? 50
-      : r < 0.66
+      : r < 0.24
         ? 100
         : r < 0.8
           ? 150
@@ -26,7 +34,7 @@ export function legendNote(role: Role, r: number) {
               : r < 0.996
                 ? 500
                 : 1000;
-  return Math.max(floor[role] ?? 50, base);
+  return Math.min(ceiling[role] ?? 150, Math.max(floor[role] ?? 50, base));
 }
 export function extraNote(role: Role, r: number) {
   if (role === "middleCherry") return 500;
@@ -97,6 +105,7 @@ export function validLegendRoll(s: GameState) {
   if (announcing || value === undefined)
     return announcing && value === undefined && repeat == null;
   if (s.mode === "legend")
+    // A previously saved spin keeps its original award even above a new cap.
     return (
       repeat == null &&
       [50, 100, 150, 200, 300, 500, 1000].includes(value) &&

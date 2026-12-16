@@ -65,7 +65,7 @@ await test("DUAL DRIVEは同じ役と停止なら第2停止まで候補額が異
       assert.equal(driveFrame(t)!.gain, 0);
     }
     assert(stop(t, 3 - a - b));
-    assert.equal(driveFrame(t)!.gain, 1000);
+    assert.equal(driveFrame(t)!.gain, 150);
   }
 });
 
@@ -74,14 +74,14 @@ await test("ハズレとレア役のどちらも上乗せして残りゲーム�
   lever(s, "miss", 0.999);
   assert.deepEqual(land(s), {
     phase: "drive",
-    total: 1050,
-    gain: 1000,
+    total: 200,
+    gain: 150,
   });
   assert.equal(s.left, 5);
   lever(s, "strong", 0);
   assert.deepEqual(land(s), {
     phase: "drive",
-    total: 1350,
+    total: 500,
     gain: 300,
   });
   assert.equal(s.left, 4);
@@ -137,10 +137,13 @@ await test("最終ゲーム後のMAX BETで合計を表示。転送後も同額�
 await test("押し順ミスでも上乗せと実払出は別。ボーナスの終了と再演で前の上乗せは残らない", () => {
   const s = entry();
   lever(s, "bell", 0.999);
+  const old = structuredClone(s);
+  old.spin!.value = 1000;
+  assert.equal(load(old).spin?.value, 1000);
   const [a, b, c] = s.spin!.nav!;
   for (const n of [b, a, c]) assert(stop(s, n));
   assert.equal(s.pay, 0);
-  assert.equal(driveFrame(s)!.gain, 1000);
+  assert.equal(driveFrame(s)!.gain, 150);
   for (let i = 0; i < 5; i++) {
     lever(s, "miss", 0);
     land(s);

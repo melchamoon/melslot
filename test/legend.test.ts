@@ -1,9 +1,10 @@
 import { finishDriveJudge, malformed, snapshot } from "./support.ts";
-import type { GameState, Flag } from "../src/engine/types.ts";
+import type { GameState, Flag, Role } from "../src/engine/types.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop, borrow, maxBet } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
+import { triggerRates } from "../src/engine/draw-role.ts";
 import { extraNote, legendNote, currentLegend } from "../src/engine/legend.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 function round(s: GameState, role: Flag | "", r = 0.21) {
@@ -61,12 +62,21 @@ await test("7Gの上乗せを第3停止で反映、払い出しと別々に集�
   assert.equal(s.totalOut - s.totalIn + 500, s.coins - s.loan);
 });
 await test("すべての獲得段階と専用ボーナス中の上乗せ分布", () => {
-  assert.deepEqual(
-    [0.01, 0.4, 0.66, 0.8, 0.888, 0.966, 0.996].map((r) =>
-      legendNote("miss", r),
-    ),
-    [50, 100, 150, 200, 300, 500, 1000],
-  );
+  for (const [role, awards] of [
+    ["miss", [50, 100, 150, 150, 150, 150, 150]],
+    ["bell", [50, 100, 150, 150, 150, 150, 150]],
+    ["replay", [100, 100, 150, 200, 200, 200, 200]],
+    ["chance", [200, 200, 200, 200, 300, 300, 300]],
+    ["cherry", [300, 300, 300, 300, 300, 500, 500]],
+    ["melon", [300, 300, 300, 300, 300, 500, 500]],
+    ["strong", [300, 300, 300, 300, 300, 500, 1000]],
+    ["middleCherry", [500, 500, 500, 500, 500, 500, 1000]],
+  ] as const) {
+    assert.deepEqual(
+      [0, 0.05, 0.24, 0.8, 0.888, 0.966, 0.996].map((r) => legendNote(role, r)),
+      awards,
+    );
+  }
   for (const role of ["melon", "cherry"] as const)
     assert.deepEqual(
       [0.01, 0.625, 0.875].map((r) => extraNote(role, r)),
@@ -74,6 +84,24 @@ await test("すべての獲得段階と専用ボーナス中の上乗せ分布",
     );
   assert.equal(extraNote("strong", 0.4999), 100);
   assert.equal(extraNote("chance", 0), 0);
+});
+await test("DUAL DRIVEの7Gの平均目標枚数は約1000枚", () => {
+  const triggers = Object.values(triggerRates).reduce(
+    (sum, rate) => sum + rate,
+    0,
+  );
+  // Miss and bell share the same award distribution.
+  const roles = { ...triggerRates, miss: 1 - triggers };
+  const bounds = [0, 0.05, 0.24, 0.8, 0.888, 0.966, 0.996, 1];
+  let mean = 0;
+  for (const [role, rate] of Object.entries(roles)) {
+    for (const [i, end] of bounds.slice(1).entries()) {
+      const begin = bounds[i];
+      mean +=
+        rate * (end - begin) * legendNote(role as Role, (begin + end) / 2);
+    }
+  }
+  assert(Math.abs(7 * mean - 1000) < 1);
 });
 await test("押し順ミスでも特化ゾーンの再演抽選を失わない", () => {
   const s = initial();

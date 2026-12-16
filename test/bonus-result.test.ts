@@ -210,7 +210,7 @@ await test("DUAL DRIVEは7Gと払い出しをまとめ、上乗せ中や払い�
   assert.equal(s.bonusProgress?.games, 1);
   assert.equal(s.left, 7);
   finishDriveJudge(s);
-  for (let i = 0; i < 7; i++) play(s, "bell", 0.2);
+  for (let i = 0; i < 7; i++) play(s, "bell", 0.02);
   assert.equal(s.mode, "bonus");
   assert.equal(s.bonusType, "legend");
   assert.equal(s.bonusResult, null);

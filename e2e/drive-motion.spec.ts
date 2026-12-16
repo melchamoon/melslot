@@ -100,7 +100,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   const amount = score.locator(".drive-figure");
   const total = page.locator("#driveTotal");
   const totalDigits = total.locator("[data-digit]");
-  await load(page, draw(0.999));
+  await load(page, draw(0.999, "strong"));
   await page.evaluate(() => document.fonts.ready.then(() => true));
   const totalLeft = (await total.boundingBox())!.x;
   const digitsLeft = (await totalDigits.boundingBox())!.x;
@@ -217,17 +217,17 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   ).toMatch(/^text(?:,\s*text)*$/);
 });
 
-for (const [roll, gain, color, finish] of [
-  [0, 50, undefined, "diamond"],
-  [0.5, 100, "red", "gold"],
-  [0.85, 200, "red", "gold"],
-  [0.95, 300, "rainbow", "prism"],
+for (const [role, roll, gain, color, finish] of [
+  ["miss", 0, 50, undefined, "diamond"],
+  ["miss", 0.2, 100, "red", "gold"],
+  ["replay", 0.85, 200, "red", "gold"],
+  ["strong", 0.95, 300, "rainbow", "prism"],
 ] as const) {
   test(`${gain}枚の第1停止だけでカットインを判定し、復帰時に再生しない`, async ({
     page,
   }) => {
     await page.goto("/");
-    await load(page, draw(roll));
+    await load(page, draw(roll, role));
     const stage = page.locator("#driveStage");
     const cut = stage.locator(".st-last-cut");
     const canvas = stage.locator("canvas[data-scene=drive]");
@@ -302,7 +302,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   const games = page.locator(".lcd > .award-games");
   await expect(games).toHaveText("LAST 1G");
   await expect(games).toHaveCSS("color", "rgb(255, 244, 173)");
-  await forceNext(page, "miss");
+  await forceNext(page, "strong");
   await page.keyboard.press("Space");
   await expect(games).toBeHidden();
   await stopAll(page);
@@ -454,7 +454,7 @@ test("3桁の合計も中央に表示する", async ({ page }) => {
 test("リザルトの虹色素材が欠けても合計を文字で表示する", async ({ page }) => {
   await page.route("**/assets/drive-prism-3.webp", (route) => route.abort());
   await page.goto("/");
-  await load(page, draw(0.999, "miss", 6));
+  await load(page, draw(0.999, "strong", 6));
   await stopAll(page);
   await page.keyboard.press("b");
   const score = page.locator("#driveScore");

@@ -8,6 +8,8 @@ export type BonusAmount = {
 };
 
 export const blueGuarantee = 6;
+const blueMaxGain = 500;
+const rareGains = [100, 200, 300, blueMaxGain];
 export function startBlueAmount(s: GameState) {
   if (s.amount || s.amountResult) return;
   s.left = 0;
@@ -27,9 +29,12 @@ function reward(role: Role, rng: Random) {
   if (role === "miss" || role === "bell") return 50;
   const roll = rng();
   if (role === "replay") return roll < 0.5 ? 50 : 100;
-  const strong = role === "strong" || role === "middleCherry";
-  // 100/200/300: rare 10/75/15%, strong rare 10/55/35%.
-  return roll < 0.1 ? 100 : roll < (strong ? 0.65 : 0.85) ? 200 : 300;
+  if (roll < 0.1) return 100;
+  if (role === "strong" || role === "middleCherry") {
+    if (roll < 0.67) return 200;
+    return roll < 0.95 ? 300 : blueMaxGain;
+  }
+  return roll < 0.85 ? 200 : 300;
 }
 
 function complete(s: GameState, value: number) {
@@ -61,18 +66,21 @@ function validSky(a: BonusAmount, spin: Spin | null) {
     games < 0 ||
     value % 50 !== 0 ||
     value < games * 50 ||
-    value > games * 300
+    value > games * blueMaxGain
   )
     return false;
   if (!spin)
     return (
       gain === 0 ||
-      (games > 0 && gain <= value && [50, 100, 200, 300].includes(gain))
+      (games > 0 && gain <= value && (gain === 50 || rareGains.includes(gain)))
     );
-  if (blueEnds(games, spin.role)) return gain === 0;
-  if (spin.role === "miss" || spin.role === "bell") return gain === 50;
-  if (spin.role === "replay") return gain === 50 || gain === 100;
-  return [100, 200, 300].includes(gain);
+  const { role } = spin;
+  if (blueEnds(games, role)) return gain === 0;
+  if (role === "miss" || role === "bell") return gain === 50;
+  if (role === "replay") return gain === 50 || gain === 100;
+  if (gain === blueMaxGain && role !== "strong" && role !== "middleCherry")
+    return false;
+  return rareGains.includes(gain);
 }
 
 export function validAmount(s: GameState) {

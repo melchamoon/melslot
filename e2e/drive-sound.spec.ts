@@ -145,6 +145,10 @@ test("暗転後のロゴと同時にサイレン、全停止で通常停止音�
   expect(
     (await page.evaluate(() => performance.now())) - siren.at,
   ).toBeGreaterThanOrEqual(2550);
+  await forceNext(page, "miss");
+  await page.evaluate(() => {
+    Math.random = () => 0.02;
+  });
   await lever(page);
   await stopReel(page, 0);
   await page.keyboard.press("1");
@@ -222,7 +226,7 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
 }) => {
   const s = announced();
   finishDriveJudge(s);
-  for (let i = 0; i < 6; i++) spin(s, "miss");
+  for (let i = 0; i < 6; i++) spin(s, "miss", 0.02);
   await enter(page, s);
   await forceNext(page, "replay");
   await lever(page);
@@ -273,7 +277,12 @@ for (const clip of ["legend", "finale"] as const) {
     async ({ page }) => {
       const s = announced();
       finishDriveJudge(s);
-      for (let i = 0; i < 7; i++) spin(s, "miss", clip === "finale" ? 0.99 : 0);
+      for (let i = 0; i < 7; i++)
+        spin(
+          s,
+          clip === "finale" ? "strong" : "miss",
+          clip === "finale" ? 0.999 : 0,
+        );
       while (s.mode === "bonus" && s.left > 15) spin(s, "common", 0.98);
       spin(s, "common", 0);
       expect(s.bonusResult?.kind).toBe("legend");
@@ -346,6 +355,9 @@ for (const clip of ["legend", "finale"] as const) {
       ]);
       await expect(page.locator(".spinning")).toHaveCount(0);
       await forceNext(page, "miss");
+      await page.evaluate(() => {
+        Math.random = () => 0.02;
+      });
       await lever(page);
       await finish(page);
       await sound(page, "jackpot", "driveBlackout", "sirenHigh", small);
@@ -373,6 +385,9 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
         timeout: 8000,
       });
       await forceNext(page, "miss");
+      await page.evaluate(() => {
+        Math.random = () => 0.02;
+      });
       await lever(page);
       await finish(page);
       await expect(page.locator("#driveScore")).toHaveText("＋50");

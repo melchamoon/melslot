@@ -112,18 +112,18 @@ await test("旧Wで消化済みの払い出しを再付与せず、不整合の�
   );
 });
 
-await test("青7は各操作とBETから復元。リプレイ、スイカの取りこぼし、終了時の左中右ベルの誤押し", () => {
+await test("青7はBETと各停止から500枚上乗せを復元し、払い出しと終了も維持する", () => {
   let s = prepare("blue");
   const turns = [
     ["bell", 0.95, 50],
-    ["miss", 0.4, 100],
-    ["common", 0, 150],
-    ["miss", 0, 200],
-    ["miss", 0, 250],
-    ["miss", 0, 300],
-    ["replay", 0, 350],
-    ["melon", 0, 450],
-    ["bell", 0.2, 450],
+    ["strong", 0.95, 550],
+    ["common", 0, 600],
+    ["miss", 0, 650],
+    ["miss", 0, 700],
+    ["miss", 0, 750],
+    ["replay", 0, 800],
+    ["melon", 0, 900],
+    ["bell", 0.2, 900],
   ] as const;
   for (const [flag, roll, expected] of turns) {
     const before = s.coins;
@@ -136,7 +136,7 @@ await test("青7は各操作とBETから復元。リプレイ、スイカの取�
     if (flag === "common") assert(!s.spin?.nav);
     s = roundtrip(s);
     const total = s.amount?.value;
-    const wrongOrder = flag === "bell" && total === 450;
+    const wrongOrder = flag === "bell" && total === 900;
     const order = wrongOrder ? [2, 1, 0] : [0, 1, 2];
     for (const [index, k] of order.entries()) {
       assert(stop(s, k, flag === "melon" ? 0 : undefined));
@@ -147,13 +147,13 @@ await test("青7は各操作とBETから復元。リプレイ、スイカの取�
     if (wrongOrder || flag === "melon") assert.equal(s.pay, 0);
     else if (flag === "bell" || flag === "common") assert.equal(s.pay, 15);
     assert.equal(s.amount?.value ?? s.amountResult?.value, expected);
-    assert.equal(s.left, s.amountResult ? 450 : 0);
+    assert.equal(s.left, s.amountResult ? 900 : 0);
   }
-  assert.deepEqual(s.amountResult, { kind: "blue", value: 450, last: 0 });
+  assert.deepEqual(s.amountResult, { kind: "blue", value: 900, last: 0 });
   assert(!s.amount);
   assert(maxBet(s));
   s = roundtrip(s);
   assert(start(s, "miss", () => 0.89));
   assert(!s.amountResult);
-  assert.equal(s.left, 450);
+  assert.equal(s.left, 900);
 });

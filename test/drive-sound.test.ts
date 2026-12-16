@@ -18,7 +18,7 @@ import { enterBonus, snapshot } from "./support.ts";
 function restore(s: GameState) {
   return readTransfer(writeTransfer(snapshot(s))).s;
 }
-function lever(s: GameState, role: Flag | "", rate = 0.2) {
+function lever(s: GameState, role: Flag | "", rate = 0.02) {
   const { bonusResult } = s;
   assert(start(s, role, () => rate));
   return leverAccent(s, bonusResult);

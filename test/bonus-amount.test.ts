@@ -54,11 +54,13 @@ await test("SKY BONUSは6G目まで大量に獲得しても継続し、7G目以�
     ["melon", 0.1, 200],
     ["chance", 0.85, 300],
     ["strong", 0, 100],
-    ["middleCherry", 0.65, 300],
+    ["middleCherry", 0.67, 300],
     ["strong", 0.1, 200],
     ["replay", 0, 50],
     ["replay", 0.5, 100],
     ["cherry", 0.99, 300],
+    ["strong", 0.95, 500],
+    ["middleCherry", 0.99, 500],
   ] as const;
   let total = 0;
   for (const [role, rng, gain] of picks) {
@@ -100,7 +102,18 @@ await test("SKY BONUSの平均目標枚数は385枚付近になる", () => {
   const rare = t.cherry + t.melon + t.chance;
   const strong = t.strong + t.middleCherry;
   const extend = t.replay + rare + strong;
-  const reward = t.replay * 75 + rare * 205 + strong * 225;
+  function mean(role: Parameters<typeof turn>[1], bounds: number[]) {
+    return bounds.slice(1).reduce((sum, end, i) => {
+      const begin = bounds[i];
+      const s = game();
+      turn(s, role, (begin + end) / 2);
+      return sum + (end - begin) * s.amount!.gain;
+    }, 0);
+  }
+  const reward =
+    t.replay * mean("replay", [0, 0.5, 1]) +
+    rare * mean("cherry", [0, 0.1, 0.85, 1]) +
+    strong * mean("strong", [0, 0.1, 0.67, 0.95, 1]);
   assert(
     Math.abs(6 * (50 * (1 - extend) + reward) + reward / (1 - extend) - 385) <
       0.1,
@@ -118,4 +131,8 @@ await test("SKY BONUSの保存チェックはゲーム数・成立役・加算�
   a.gain = 50;
   a.games = 6;
   assert(!validAmount(s));
+  const weak = game();
+  assert(start(weak, "cherry", () => 0.99));
+  weak.amount!.gain = 500;
+  assert(!validAmount(weak));
 });
