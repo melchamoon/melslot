@@ -48,7 +48,6 @@ export function prologueSkill(s: GameState, role: Role, rng: Random) {
 export function applySkill(s: GameState, skill: Skill): Skill {
   if (skill.kind === "double" || level(s, skill.part) === 2) {
     s.doubleNext = true;
-    s.message = "次の曲はデュエット！";
     return { kind: "double" };
   }
   const lv = skill.level === 2 || level(s, skill.part) === 1 ? 2 : 1;

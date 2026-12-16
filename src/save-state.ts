@@ -237,7 +237,8 @@ function restoreProgress(s: GameState, saved: GameState) {
     !s.boxes.every(validGift)
   )
     throw Error("invalid rewards");
-  if (typeof s.message !== "string") s.message = "";
+  if (typeof s.message !== "string" || s.message === "次の曲はデュエット！")
+    s.message = "";
   if (typeof s.lastClip !== "string") s.lastClip = "";
   if (
     !s.judge &&

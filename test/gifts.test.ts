@@ -171,6 +171,19 @@ await test("レバーで保存した複数ギフトはボーナス終了時に�
   assert(u.doubleNext);
 });
 
+await test("プロローグでWを獲得しても告知文を出さず、旧セーブの告知文も消す", () => {
+  const s = initial();
+  play(s, "at");
+  play(s, "strong", 0);
+  assert(s.doubleNext);
+  assert.equal(s.message, "");
+
+  s.message = "次の曲はデュエット！";
+  const restored = save(s);
+  assert(restored.doubleNext);
+  assert.equal(restored.message, "");
+});
+
 await test("プロローグのスキルと赤ギフトは復帰した初回・前半STの1G目から対象役を必ず発展させる", () => {
   for (const [event, phase] of [
     ["at", "intro"],
