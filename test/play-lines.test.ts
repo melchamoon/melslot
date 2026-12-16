@@ -195,16 +195,29 @@ await test("ボーナスとDUAL DRIVEの押し順は会話を出さない", () =
     }
   }
 });
-await test("DUAL DRIVEはリプレイやレア役で会話し、DUAL BONUSは上乗せ時も会話しない", () => {
-  const bonus = { mode: "bonus", bonusType: "legend", left: 100 } as const;
-  for (const role of roles) {
-    assert.equal(
-      !!storyBeat(draw({ mode: "legend", left: 6 }, role)),
-      role !== "bell",
-    );
-    const s = draw(bonus, role);
-    assert.equal(storyBeat(s), undefined);
-    assert.equal(playLine(s).text, "");
+await test("DUAL DRIVEとDUAL BONUSはリプレイやレア役の上乗せでも会話しない", () => {
+  for (const mode of ["legend", "bonus"] as const) {
+    for (const role of roles) {
+      const s = draw(
+        {
+          mode,
+          bonusType: "legend",
+          upper: true,
+          left: mode === "legend" ? 6 : 100,
+          legend: { total: 100, gains: 1, value: 0 },
+        },
+        role,
+      );
+      const [first, second, last] = s.spin!.nav ?? [0, 1, 2];
+      for (const key of [first, second]) {
+        assert.equal(storyBeat(s), undefined);
+        assert.equal(playLine(s).text, "");
+        assert(stop(s, key));
+      }
+      assert.equal(playLine(s).text, "");
+      assert.equal(third(s, last).text, "");
+      assert.equal(s.reply, undefined);
+    }
   }
 });
 await test("レバーと第2停止で話者が交代。第3停止は同じ返事を保ち、抽選を変えない", () => {
@@ -308,14 +321,6 @@ await test("超セッションの赤い返事は赤のまま。フリーズを�
     draw({ mode: "cz", left: 1 }, "bell"),
     draw({ mode: "cz", left: 5 }, "cherry", 0.2),
     draw({ mode: "rush", phase: "st", left: 7 }, "strong"),
-    draw(
-      {
-        mode: "legend",
-        left: 6,
-        legend: { total: 100, gains: 1, value: 0 },
-      },
-      "replay",
-    ),
   ]) {
     assert(stop(s, 0));
     assert(stop(s, 1));

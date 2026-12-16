@@ -273,11 +273,14 @@ test("レア役の加算額だけが再読込で復元され、次のレバー�
 }) => {
   await page.goto("/");
   await load(page, draw(0.999, "strong"));
+  const dialogue = page.locator(".lcd .lyric");
+  await expect(dialogue).toBeEmpty();
   await stopAll(page);
   const score = page.locator("#driveScore");
   await expect(score).toHaveText("＋1000");
   await page.reload();
   await expect(score).toHaveText("＋1000");
+  await expect(dialogue).toBeEmpty();
   await forceNext(page, "bell");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.keyboard.press("Space");

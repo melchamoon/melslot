@@ -68,10 +68,6 @@ const scenes = {
     ["M", "今の、両足で踏めた！", "記録、伸びてるよ！"],
     ["N", "次の小節、見て！", "まだ上に行けるね！"],
   ],
-  drive: [
-    ["M", "四拍じゃ足りない！", "もう一小節、足そう！"],
-    ["N", "音が二重に聴こえる。", "二人、ぴったりだ！"],
-  ],
 } as const satisfies Record<string, readonly Exchange[]>;
 
 function rare(role: Role) {
@@ -112,8 +108,7 @@ export function storyBeat(s: GameState): keyof typeof scenes | undefined {
         return undefined;
       return stageVoice(s);
     case "legend":
-      if (special || role === "replay") return "drive";
-      break;
+      return undefined;
     case "bonus":
       if (s.bonusType === "legend") return undefined;
       if (s.bonusType === "opening" && special) return "opening";
@@ -203,7 +198,7 @@ export function keepReply(s: GameState, reply: GameState["reply"]) {
 }
 
 export function playLine(s: SceneView): Line {
-  if (s.spin?.nav || songEnded(s)) return line();
+  if (s.mode === "legend" || s.spin?.nav || songEnded(s)) return line();
   const spoken = currentLine(s);
   if (!s.practiceNext) return spoken;
   // Answer the visible player, including the park's two-stop exchange.
