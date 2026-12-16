@@ -80,8 +80,8 @@ for (const role of ["cherry", "melon"]) {
     await pull(page, role);
     expect((await game(page)).spin?.role).toBe(role);
     // Left starts at index 6. At t=0 it can still slide two cells and hit
-    // melon. Stop the other two right on their targets, then leave only
-    // the left at index 11, beyond the four-cell pull for either prize.
+    // melon. Stop the middle and right at 14 and 2, then aim the left
+    // at index 11, beyond the four-cell pull for either prize.
     // Seek and tap synchronously so a delayed frame cannot move the aim.
     await page.locator(".reel").evaluateAll((reels, cellMs) => {
       for (const [index, cells] of [
@@ -100,7 +100,7 @@ for (const role of ["cherry", "melon"]) {
     expect(await game(page)).toMatchObject({
       pay: 0,
       lastRole: "miss",
-      positions: role === "melon" ? [10, 14, 2] : [15, 10, 5],
+      positions: [role === "melon" ? 10 : 15, 14, 2],
     });
     await expectChimes(page);
   });
