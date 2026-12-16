@@ -43,7 +43,7 @@ await test("通常時の保証ゲーム数と変換。高確中の弱レアは62
   for (let i = 0; i < 3; i++) spin(t, "miss");
   assert.equal(t.mode, "normal");
   const u = readTransfer(writeTransfer(snapshot(s))).s;
-  spin(u, "strong", 0.29);
+  spin(u, "strong", 0.2);
   assert.equal(u.verdict, null);
   assert.equal(u.cue!.prize, "cz");
   assert.equal(u.cue?.course?.marks[0], 3);

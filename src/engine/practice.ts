@@ -97,6 +97,9 @@ function challengeTrack(win: boolean, r: number): Cue["track"] {
 function course(target: 8 | 16, route: Route) {
   return { target, route, marks: [] as Hint[] };
 }
+const shortRouteRate = 0.6;
+const skipRouteLimit = 0.87;
+
 export function practiceEntry(
   prize: Cue["prize"],
   card: boolean,
@@ -105,7 +108,8 @@ export function practiceEntry(
   // The route does not depend on the prize. Most wins are drawn later
   // from the lamps, so a 16G route has more chances to win.
   const r = rng();
-  const route = r < 0.6 ? "short" : r < 0.87 ? "skip" : "retry";
+  const route =
+    r < shortRouteRate ? "short" : r < skipRouteLimit ? "skip" : "retry";
   return { prize, card, track: "duo", left: 8, course: course(8, route) };
 }
 export function highRoll(role: Role, rng: Random) {
@@ -137,7 +141,7 @@ function roleHint(role: Role, r: number): Hint {
 const hintWinRates = [0, 0.08, 0.2, 0.34] as const;
 const hintWinRatesSix = [0, 0.125, 0.311, 0.528] as const;
 
-function practiceWinScales([, blue, green, red]:
+function practiceWinScale([, blue, green, red]:
   typeof hintWinRates | typeof hintWinRatesSix) {
   const weak = triggerRates.cherry + triggerRates.melon + triggerRates.chance;
   const expected =
@@ -148,20 +152,31 @@ function practiceWinScales([, blue, green, red]:
         (1 - replayGreenLimit) * red) +
     weak * (rareGreenLimit * green + (1 - rareGreenLimit) * red) +
     triggerRates.strong * red;
-  // Middle cherry takes its own award path. Conditional on reaching the
-  // practice draw, keep the original seven draws' combined success rate.
+  // Middle cherry takes its own award path. Match the original weighted
+  // probability of no practice win across the three routes.
   const mean = expected / (1 - triggerRates.middleCherry);
-  return {
-    skip: (1 - (1 - mean) ** (7 / 8)) / mean,
-    song: (1 - (1 - mean) ** (7 / 11)) / mean,
-  };
+  const originalMiss =
+    shortRouteRate * (1 - mean) ** 7 + (1 - shortRouteRate) * (1 - mean) ** 14;
+  let low = 0;
+  let high = mean;
+  for (let i = 0; i < 40; i++) {
+    const win = (low + high) / 2;
+    const miss = 1 - win;
+    // With no win, the routes play 11, 19, or 22 draws through the last song.
+    const zoneMiss =
+      shortRouteRate * miss ** 11 +
+      (skipRouteLimit - shortRouteRate) * miss ** 19 +
+      (1 - skipRouteLimit) * miss ** 22;
+    if (zoneMiss > originalMiss) low = win;
+    else high = win;
+  }
+  return (low + high) / (2 * mean);
 }
 
-const winScales = practiceWinScales(hintWinRates);
-const winScalesSix = practiceWinScales(hintWinRatesSix);
+const winScale = practiceWinScale(hintWinRates);
+const winScaleSix = practiceWinScale(hintWinRatesSix);
 
 function drawPracticePrize(
-  c: Cue,
   mark: Hint,
   rng: Random,
   high: number,
@@ -169,8 +184,7 @@ function drawPracticePrize(
 ): Cue["prize"] {
   if (!mark) return "";
   const rates = setting === 6 ? hintWinRatesSix : hintWinRates;
-  const scales = setting === 6 ? winScalesSix : winScales;
-  const scale = c.course?.route === "skip" ? scales.skip : scales.song;
+  const scale = setting === 6 ? winScaleSix : winScale;
   if (rng() >= rates[mark] * scale) return "";
   return rng() < high ? "high" : "cz";
 }
@@ -217,7 +231,7 @@ function practiceStep(
     c.left === 1 ? 0 : (chosen ?? (draw ? roleHint(draw.role, rng()) : 0));
   // A won retry still loses its first song and wins after the second half.
   if (draw && chosen === undefined && !c.prize) {
-    const prize = drawPracticePrize(c, mark, rng, draw.high, draw.setting);
+    const prize = drawPracticePrize(mark, rng, draw.high, draw.setting);
     if (prize) c = { ...c, prize };
   }
   const marks = [...stage.marks, mark];
@@ -245,13 +259,7 @@ export function advanceCue(
   const practice = inPractice(c);
   const latePrize =
     !hit && (!practice || c.left === 1) && (!c.prize || retrying(c))
-      ? drawPracticePrize(
-          c,
-          roleHint(spin.role, rng()),
-          rng,
-          high,
-          spin.setting,
-        )
+      ? drawPracticePrize(roleHint(spin.role, rng()), rng, high, spin.setting)
       : "";
   if (hit) {
     c.prize = c.prize ? "high" : hit;

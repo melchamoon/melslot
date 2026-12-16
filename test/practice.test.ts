@@ -368,3 +368,36 @@ await test("8Gの通過では当選を後半に持ち越し、1曲目の失敗�
     assert.equal(retry.high, prize === "high");
   }
 });
+
+await test("同一設定の色別当選率は3経路と8G目の追加抽選で共通", () => {
+  for (const setting of [1, 6] as const) {
+    const rates =
+      setting === 1
+        ? ([
+            ["bell", 0.0537, 0.0538],
+            ["cherry", 0.1344, 0.1345],
+            ["strong", 0.2285, 0.2286],
+          ] as const)
+        : ([
+            ["bell", 0.084, 0.0841],
+            ["cherry", 0.2091, 0.2092],
+            ["strong", 0.355, 0.3551],
+          ] as const);
+    for (const [role, win, miss] of rates) {
+      for (const route of ["fail8", "fail16", "retry16"] as const) {
+        for (const game of [1, 8]) {
+          for (const rate of [win, miss]) {
+            const s = initial();
+            s.setting = setting;
+            spin(s, route);
+            assert(s.cue);
+            s.cue.prize = "";
+            play(s, game - 1);
+            spin(s, role, rate);
+            assert.equal(Boolean(s.cue?.prize), rate === win);
+          }
+        }
+      }
+    }
+  }
+});
