@@ -5,6 +5,7 @@ import { driveAward } from "./award-state.ts";
 import { forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { checkSong, listen, mix, played } from "./music-loop.ts";
+import { savedGame, seedSave } from "./save.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
 function announced() {
@@ -16,14 +17,7 @@ function announced() {
 
 async function enter(page: Page, s: GameState, fx = 55, music = 0) {
   await observeTakes(page);
-  await page.addInitScript(
-    (save) => {
-      if (!localStorage.getItem("melslot.v2"))
-        localStorage.setItem("melslot.v2", JSON.stringify(save));
-      Math.random = () => 0.2;
-    },
-    { s, sound: true, levels: { fx, music } },
-  );
+  await seedSave(page, { s, sound: true, levels: { fx, music } }, 0.2);
   await page.goto("/");
   await readyTakes(page);
 }
@@ -31,8 +25,6 @@ async function enter(page: Page, s: GameState, fx = 55, music = 0) {
 const lever = (page: Page) => page.click("#lowerPanel");
 const button = (page: Page, reel: number) =>
   page.locator(".stops button").nth(reel);
-const read = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 
 async function forceSmallGain(page: Page) {
   await forceNext(page, "miss");
@@ -178,7 +170,7 @@ test("突入中の再読込はサイレンを繰り返さず、次のレバー�
   await lever(page);
   await expect(page.locator("#driveEntry")).toBeVisible();
   await sound(page, "driveBlackout");
-  expect(await read(page)).toMatchObject({
+  expect(await savedGame(page)).toMatchObject({
     judge: null,
     spin: null,
     games: s.games,
@@ -256,7 +248,7 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
     await stopReel(page, 2);
     await sound(page, ...heard);
     await stopReel(page, 1);
-    expect((await read(page)).legend?.value).toBe(value);
+    expect((await savedGame(page)).legend?.value).toBe(value);
     if (cue) heard.push(cue);
     await sound(page, ...heard);
   }
@@ -300,7 +292,7 @@ for (const clip of ["legend", "finale"] as const) {
           film.evaluate((v: HTMLVideoElement) => v.currentTime);
         const settled = await time();
         await expect.poll(time).toBeGreaterThan(settled);
-        expect(await read(page)).toMatchObject({
+        expect(await savedGame(page)).toMatchObject({
           mode: "finale",
           left: 0,
           judge: null,
@@ -316,7 +308,7 @@ for (const clip of ["legend", "finale"] as const) {
       await sound(page, "jackpot");
       await finish(page);
       await sound(page, "jackpot");
-      expect(await read(page)).toMatchObject({
+      expect(await savedGame(page)).toMatchObject({
         bonusNotice: { kind: "legend", clip },
         left: 7,
         legend: { gains: 0, total: 0 },
@@ -334,14 +326,14 @@ for (const clip of ["legend", "finale"] as const) {
         "ready",
       );
       await sound(page, "jackpot");
-      const before = await read(page);
+      const before = await savedGame(page);
       await lever(page);
       await expect(page.locator("#driveTotal")).toBeVisible({ timeout: 8000 });
       await expect(page.locator("#driveEntry")).toHaveCount(0, {
         timeout: 8000,
       });
       await sound(page, "jackpot", "driveBlackout", "sirenHigh");
-      const after = await read(page);
+      const after = await savedGame(page);
       expect([after.games, after.totalIn, after.left, after.spin]).toEqual([
         before.games,
         before.totalIn,
@@ -433,5 +425,5 @@ test("デバッグの試写でも映像に合わせてThe BigFourとサイレン
   );
   expect(joins).toHaveLength(1);
   expect(joins[0].stop).toBeDefined();
-  expect((await read(page)).legend).toEqual(s.legend);
+  expect((await savedGame(page)).legend).toEqual(s.legend);
 });

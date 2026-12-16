@@ -3,16 +3,14 @@ import type { Page } from "@playwright/test";
 import { travelMs } from "../src/blue-collect.ts";
 import { expectedGain, observeTakes, playLog, readyTakes } from "./takes.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
-import type { GameState } from "../src/engine/types.ts";
 import { playGame } from "../test/support.ts";
 import { liveJudgeAward } from "./award-state.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { checkSong, listen, played as music } from "./music-loop.ts";
+import { savedGame, seedSave } from "./save.ts";
 
-const read = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 const pull = (page: Page) => page.click("#lowerPanel");
 const gain = "overlayResultSmallB";
 const intro = "overlayIntroAHalf";
@@ -32,17 +30,7 @@ async function prepare(page: Page, at: "ready" | "300", roll: number) {
   }
   await observeTakes(page);
   await page.addInitScript(observeChimes);
-  await page.addInitScript(
-    ({ seed, random }) => {
-      if (!localStorage.getItem("melslot.v2"))
-        localStorage.setItem(
-          "melslot.v2",
-          JSON.stringify({ s: seed, sound: true }),
-        );
-      Math.random = () => random;
-    },
-    { seed: s, random: roll },
-  );
+  await seedSave(page, { s, sound: true }, roll);
 }
 
 async function check(page: Page, value: number, ...sounds: string[]) {
@@ -76,11 +64,11 @@ async function score(page: Page, ...sounds: string[]) {
 }
 
 async function reload(page: Page, value: number) {
-  const before = await read(page);
+  const before = await savedGame(page);
   await page.reload();
   await ready(page);
   await check(page, value);
-  const after = await read(page);
+  const after = await savedGame(page);
   expect(after.amount).toEqual(before.amount);
   expect(after.amountResult).toEqual(before.amountResult);
   expect(after.spin).toEqual(before.spin);
@@ -116,7 +104,7 @@ test("青7は継続役の第3停止でだけ加算音が鳴り、次の共通ベ
   await check(page, 350);
   for (const key of "312") await page.keyboard.press(key);
   await check(page, 350, "bell", win);
-  expect(await read(page)).toMatchObject({
+  expect(await savedGame(page)).toMatchObject({
     amount: null,
     amountResult: { kind: "blue", value: 350, last: 0 },
     bonusProgress: { games: 8, paid: 15 },
@@ -129,7 +117,7 @@ test("青7は継続役の第3停止でだけ加算音が鳴り、次の共通ベ
   await forceNext(page, "miss");
   await pull(page);
   for (const key of "213") await page.keyboard.press(key);
-  expect(await read(page)).toMatchObject({
+  expect(await savedGame(page)).toMatchObject({
     bonusType: "blue",
     amountResult: null,
     bonusProgress: { games: 9, paid: 15 },
@@ -197,7 +185,7 @@ test("単体HTMLは青7の曲、第三停止の加算音、確定音を分ける
       await check(page, base, ...played);
     }
   }
-  expect((await read(page)).amountResult?.value).toBe(300);
+  expect((await savedGame(page)).amountResult?.value).toBe(300);
   expect(await music(page)).toEqual(first);
 });
 

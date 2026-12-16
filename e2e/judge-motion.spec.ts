@@ -11,6 +11,7 @@ import { skyIntroMs, travelMs } from "../src/blue-collect.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { playGame } from "../test/support.ts";
 import { liveJudgeAward } from "./award-state.ts";
+import { savedGame, seedSave } from "./save.ts";
 import { expect, test } from "./fixtures.ts";
 
 const judgeRoll = 0.98;
@@ -32,14 +33,7 @@ function blueSeven() {
 
 async function load(page: Page, s: GameState) {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.addInitScript((seed) => {
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s: seed, sound: false }),
-      );
-    Math.random = () => 0.98;
-  }, s);
+  await seedSave(page, { s, sound: false }, 0.98);
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready.then(() => true));
 }
@@ -208,8 +202,6 @@ test("実画の口元とスティック先を筆跡や稲妻から離し、開�
   }
 });
 
-const saved = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 const stageTotal = (page: Page, n: number) =>
   expect(page.locator(".judge-value")).toHaveText(String(n));
 
@@ -292,7 +284,7 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   await noTable(page);
   await expect(stage).toHaveAttribute("data-sky-award", "intro");
   await stageTotal(page, 0);
-  expect((await saved(page)).amount).toMatchObject({ value: 50, games: 1 });
+  expect((await savedGame(page)).amount).toMatchObject({ value: 50, games: 1 });
   await page.clock.runFor(skyIntroMs - 1);
   await expect(gain).toHaveText("＋50");
   await stageTotal(page, 0);
@@ -436,7 +428,7 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
     }
     await page.keyboard.press("3");
     await stageTotal(page, total);
-    const s = await saved(page);
+    const s = await savedGame(page);
     expect(s.amount?.value ?? s.amountResult?.value).toBe(
       Math.min(total + 50, 300),
     );
@@ -454,7 +446,7 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   const digits = result.locator(".judge-value");
   await expectAwardMotion(digits, 0.8);
   await expectAwardFlash(page.locator(view).locator(".judge-score"));
-  expect(await saved(page)).toMatchObject({
+  expect(await savedGame(page)).toMatchObject({
     amount: null,
     amountResult: { value: 300, last: 0 },
     left: 300,
@@ -495,7 +487,7 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   }
   await advance(page);
   await expect(page.locator(view)).toBeHidden();
-  expect(await saved(page)).toMatchObject({
+  expect(await savedGame(page)).toMatchObject({
     amountResult: null,
     bonusType: "blue",
     spin: { stopped: [] },
