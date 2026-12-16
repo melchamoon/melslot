@@ -96,6 +96,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
     ),
   ).toBe("0.33s");
   await expect(score.locator("img")).toHaveCount(5);
+  await expect(amount.locator(".drive-plus")).toHaveCSS("font-size", "0px");
   await expect(unit).toBeVisible();
   await expect(unit).toHaveText("枚");
   await expect(unit).toHaveCSS("animation-name", "none");
