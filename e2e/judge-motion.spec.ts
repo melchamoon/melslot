@@ -320,7 +320,7 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
     );
   }
   await stageTotal(page, 0);
-  await expectAwardMotion(gain, 0.6875);
+  await expectAwardMotion(gain, 0.8 * (220 / 300));
   await expectAwardFlash(stage.locator(".judge-score"));
   const layout = await gain.evaluate((el) => {
     for (const animation of el.getAnimations()) animation.finish();
@@ -346,7 +346,7 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
     Math.abs(number.y + number.height / 2 - bounds.y - bounds.height / 2),
   ).toBeLessThan(2);
   await page.setViewportSize({ width: 430, height: 900 });
-  await expectAwardWidth(gain, 0.6875);
+  await expectAwardWidth(gain, 0.8 * (220 / 300));
   await advance(page);
   await expect(stage).toHaveAttribute("data-sky", "day");
   await expect(gain).toHaveCSS("animation-name", "sky-collect");
@@ -408,8 +408,17 @@ for (const [games, roll, skies] of [
     await page.keyboard.press("2");
     await expectAwardWidth(
       stage.locator(".judge-add"),
-      roll < 0.9 ? 0.8125 : 0.9375,
+      roll < 0.9 ? 0.8 * (260 / 300) : 0.8,
     );
+    if (roll >= 0.9) {
+      const plusShare = await stage
+        .locator(".award-numerals img.gain-plus")
+        .evaluate((el) => {
+          const lcd = el.closest(".lcd")!.getBoundingClientRect();
+          return parseFloat(getComputedStyle(el).width) / lcd.width;
+        });
+      expect(plusShare).toBeCloseTo(0.12, 2);
+    }
     await expect(stage).toHaveAttribute("data-sky", skies[1]);
     await expect(stage.locator(".sky-light")).toHaveCount(0);
   });
@@ -446,7 +455,7 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   for (const label of [result, result.locator("em"), result.locator("small")])
     await expect(label).toHaveCSS("animation-name", "none");
   const digits = result.locator(".judge-value");
-  await expectAwardMotion(digits, 0.9375);
+  await expectAwardMotion(digits, 0.8);
   await expectAwardFlash(page.locator(view).locator(".judge-score"));
   expect(await saved(page)).toMatchObject({
     amount: null,
@@ -458,13 +467,15 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   await collected(page, 300);
   await expect(digits).toHaveCSS("animation-name", "none");
   await expect(digits).toHaveCSS("opacity", "1");
-  await expectAwardWidth(digits, 0.9375);
+  await expectAwardWidth(digits, 0.8);
   const layout = await result.evaluate((el) => {
     const lcd = el.closest(".lcd")!.getBoundingClientRect();
-    const digits = el.querySelector(".judge-value")!.getBoundingClientRect();
+    const digitsBox = el.querySelector(".judge-value")!.getBoundingClientRect();
     return {
       centered:
-        Math.abs((digits.left + digits.right - lcd.left - lcd.right) / 2) < 1,
+        Math.abs(
+          (digitsBox.left + digitsBox.right - lcd.left - lcd.right) / 2,
+        ) < 1,
       labelsFit: [...el.querySelectorAll("em, small")].every((label) => {
         const { left, right, top, bottom } = label.getBoundingClientRect();
         return (

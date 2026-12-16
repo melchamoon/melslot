@@ -5,7 +5,7 @@
 ) {
   --award-side-room: calc((100cqw - var(--award-display-width)) / 2 - 1cqw);
   /* Keep the plus legible when the widest digits reach the edge. */
-  --award-plus-room: max(6cqw, var(--award-side-room));
+  --award-plus-room: max(12cqw, var(--award-side-room));
   --award-plus-inset: calc(var(--award-plus-room) - var(--award-side-room));
   --award-font-size: calc(
     var(--award-display-width) / var(--award-length) * 1.45
