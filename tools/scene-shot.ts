@@ -10,7 +10,7 @@ import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { forceDetails, forceNext } from "../e2e/debug.ts";
 import { muteTestPage } from "../e2e/fixtures.ts";
-import { openCamera } from "./showcase/capture/browser.ts";
+import { openCamera } from "./camera.ts";
 
 // Capture a scene without adding a throwaway spec to e2e/.
 // The scenario module lives anywhere (a scratch directory is fine) and

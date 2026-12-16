@@ -513,19 +513,18 @@ localStorage に保存します。通常の保存先は `melslot.v2`、予備は
 
 ### 検査と単体版のコマンド
 
-| コマンド                  | 内容                                      |
-| ------------------------- | ----------------------------------------- |
-| `npm run check`           | 整形、lint、単体テスト、型検査、ビルド    |
-| `npm run fmt`             | Prettier の整形を適用                     |
-| `npm run check:lines`     | ファイルの行数と1行の文字数を検査         |
-| `npm test`                | 抽選、遊技記録、楽曲などの単体テスト      |
-| `npm run e2e`             | Chrome・WebKit・Firefox の操作テスト      |
-| `npm run portable`        | 素材を埋め込んだ単体 HTML を生成          |
-| `npm run standalone`      | 本体・動画・制作キットから配布 ZIP を生成 |
-| `npm run standalone:menu` | 動画・制作キットを再利用し配布 ZIP を更新 |
-| `npm run simulate`        | 全設定で各100万ゲームの抽選を検証         |
+| コマンド                  | 内容                                   |
+| ------------------------- | -------------------------------------- |
+| `npm run check`           | 整形、lint、単体テスト、型検査、ビルド |
+| `npm run fmt`             | Prettier の整形を適用                  |
+| `npm run check:lines`     | ファイルの行数と1行の文字数を検査      |
+| `npm test`                | 抽選、遊技記録、楽曲などの単体テスト   |
+| `npm run e2e`             | Chrome・WebKit・Firefox の操作テスト   |
+| `npm run portable`        | 素材を埋め込んだ単体 HTML を生成       |
+| `make introduction-movie` | 約30秒の紹介動画を生成                 |
+| `npm run simulate`        | 全設定で各100万ゲームの抽選を検証      |
 
-必要なツールや ZIP の検査方法は[配布パックの再生成](/docs/standalone.md)を参照してください。
+必要なツールと生成手順は[単体 HTML と紹介動画](/docs/standalone.md)を参照してください。
 
 ブラウザテストには Google Chrome と Playwright の WebKit・Firefox を使います。
 初回は `npx playwright install webkit firefox` で必要なブラウザを取得します。

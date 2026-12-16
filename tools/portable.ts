@@ -2,7 +2,6 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { bonusFiles } from "./bonus-files.ts";
 import { distributionFiles } from "./public-files.ts";
 import { extname, join } from "node:path";
-import release from "./showcase/release.json" with { type: "json" };
 import { strict as assert } from "node:assert";
 import {
   bonusCredit,
@@ -102,7 +101,7 @@ const html = source
   );
 const directory = process.argv[2] ?? "standalone";
 mkdirSync(directory, { recursive: true });
-const output = join(directory, release.game);
+const output = join(directory, "melslot.html");
 writeFileSync(output, html);
 console.log(
   output,

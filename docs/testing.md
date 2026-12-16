@@ -169,4 +169,4 @@ CSS の閃光や白飛びは時計を止めると写らないため、`--video` 
 `open({ clock: true })` を指定すると `t.page.clock` で時刻を進められます。
 
 ST の画像表示と復元は[ライブの進行とギフト](/docs/at.md)、
-単体 HTML や配布動画の確認は[配布パックの再生成](/docs/standalone.md)を参照してください。
+単体 HTML や紹介動画の生成は[単体 HTML と紹介動画](/docs/standalone.md)を参照してください。

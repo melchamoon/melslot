@@ -25,9 +25,9 @@
 - 本体には音源や音源入り配布物をコミットしない。CI のログ、キャッシュ、成果物にも残さない。
 - [非公開音源の準備](/docs/testing.md#非公開音源の準備) に従い、素材更新時は本体の `private-assets.sha` に非公開側のコミットを記録する。
 
-## 配布物の再生成
+## 単体 HTML と紹介動画の生成
 
-- [単体 HTML と配布パックの再生成](/docs/standalone.md)の手順（`npm run portable`、`npm run standalone`、`npm run standalone:menu`）は、ユーザーが指示したときだけ実行する。コードや素材を変更しても、それだけでは実行しない。
+- [単体 HTML と紹介動画](/docs/standalone.md)の生成（`npm run portable`、`make introduction-movie`）は、ユーザーが指示したときだけ実行する。コードや素材を変更しても、それだけでは実行しない。
 - ブラウザテストの起動時に単体 HTML が作り直されるのは、この制限に含めない。
 
 ## Vercel
@@ -51,7 +51,7 @@
 - [Git フックの設定](/docs/git-hooks.md)（clone 後にフックを導入するとき）
 - [遊び方・引き継ぎ・開発手順](/docs/game.md)（ゲームを起動、変更、テスト、配信するとき）
 - [ブラウザテストの選び方](/docs/testing.md)（演出のタイミング、音、復元を検証するとき、演出を撮るとき、時間切れや既知の失敗を調べるとき）
-- [単体 HTML と配布パックの再生成](/docs/standalone.md)（ユーザーに再生成を指示されたとき）
+- [単体 HTML と紹介動画](/docs/standalone.md)（ユーザーに生成を指示されたとき）
 - [抽選の検証と参考資料](/docs/balance.md)（抽選値、ゲームの進行、素材を変更するとき）
 - [高確・練習ステージと楽曲チャレンジ](/docs/practice.md)（前兆の進行、目盛り、楽曲ごとの抽選を確認するとき）
 - [CZ の抽選と告知](/docs/cz.md)（CZ の抽選・告知パターンを確認するとき）

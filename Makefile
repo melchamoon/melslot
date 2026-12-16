@@ -1,8 +1,11 @@
-.PHONY: run audio-report
+.PHONY: run audio-report introduction-movie
 
 # 依存関係を入れてから開発サーバーを起動する
 run: node_modules/.package-lock.json
 	npm run dev
+
+introduction-movie: node_modules/.package-lock.json
+	node tools/introduction/run.ts
 
 audio-report:
 	node tools/audio-report.ts

@@ -29,7 +29,6 @@ const copyPublic: Plugin = {
       dereference: true,
       filter(file) {
         const path = relative(publicDir, file).replaceAll("\\", "/");
-        // Showcase tools read their source media directly from public/.
         return (
           publishable(path) &&
           !studioAssets.has(path) &&

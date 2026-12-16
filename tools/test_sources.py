@@ -6,7 +6,7 @@ from pathlib import Path, PurePosixPath
 import subprocess
 from unittest import TestCase, main
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 MEDIA = {
     ".mp3", ".wav", ".ogg", ".opus", ".aac", ".m4a", ".flac", ".aif", ".aiff",
     ".sfx", ".score", ".encore", ".mp4", ".mov", ".m4v", ".webm", ".mkv",

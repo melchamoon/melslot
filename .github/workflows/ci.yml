@@ -116,9 +116,7 @@ jobs:
               > "$RUNNER_TEMP/flaky-$suite.json"
           }
 
-          run_tests showcase-sources python3 -B tools/showcase/test_sources.py
-          run_tests showcase-menu python3 -B tools/showcase/menu/test_build.py
-          run_tests showcase-media python3 -B tools/showcase/media/test_render.py
+          run_tests tracked-assets python3 -B tools/test_sources.py
           npm run fmt:check
           npm run lint
           run_tests node-unit npm test
