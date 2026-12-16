@@ -2,7 +2,7 @@ import { snapshot } from "./support.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { key, persist, restore } from "../src/storage.ts";
+import { key, persist, restore, tabSave } from "../src/storage.ts";
 function memory() {
   const records = new Map<string, string>();
   return {
@@ -12,6 +12,32 @@ function memory() {
     },
   };
 }
+await test("タブは読み込んだ主記録と保存成功だけを同期済みとして扱う", () => {
+  const store = memory();
+  let writable = true;
+  const tab = tabSave(() => ({
+    getItem: store.getItem,
+    setItem: (k, v) => {
+      if (!writable) throw Error("write blocked");
+      store.setItem(k, v);
+    },
+  }));
+  const s = initial();
+  persist(store, snapshot(s));
+  assert(tab.load());
+  writable = false;
+  assert.throws(() => tab.save({ ...snapshot(s), sound: false }));
+  assert.equal(tab.load(true), null);
+  store.setItem(key, "{");
+  assert.equal(tab.load(true), null);
+  assert(tab.load()?.recovered);
+  persist(store, { ...snapshot(s), sound: false });
+  assert.equal(tab.load(true)?.sound, false);
+  writable = true;
+  tab.save(snapshot(s));
+  assert.equal(tab.load(true), null);
+});
+
 await test("壊れた保存データから同じ途中状態に復旧", () => {
   const store = memory(),
     s = initial();

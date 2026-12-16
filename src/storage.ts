@@ -52,6 +52,26 @@ export function persist(store: Pick<Storage, "setItem">, data: Snapshot) {
   return raw;
 }
 
+// Each tab tracks the exact primary record it last loaded or wrote.
+export function tabSave(storage: () => Pick<Storage, "getItem" | "setItem">) {
+  let lastRecord: string | null = null;
+  return {
+    load(onlyChanged = false) {
+      const store = storage();
+      const raw = store.getItem(key);
+      if (onlyChanged && (!raw || raw === lastRecord)) return null;
+      const saved = restore(store, raw);
+      if (!saved || (onlyChanged && saved.recovered)) return null;
+      lastRecord = raw;
+      return saved;
+    },
+    save(data: Snapshot) {
+      // A failed primary write must leave the last recognized record intact.
+      lastRecord = persist(storage(), data);
+    },
+  };
+}
+
 export function writeTransfer(snapshot: Snapshot) {
   return JSON.stringify({ format: "melslot", version: 2, data: snapshot });
 }

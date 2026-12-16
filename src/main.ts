@@ -46,7 +46,7 @@ import {
   feedback,
 } from "./controls.ts";
 import { drawReel, installReels, reelTime } from "./reel-view.ts";
-import { restore, persist, key } from "./storage.ts";
+import { tabSave, key } from "./storage.ts";
 import { showStats } from "./panels.ts";
 import { showMachineMenu } from "./machine-menu.ts";
 import { screenPlace } from "./story.ts";
@@ -101,16 +101,11 @@ function applySnapshot(saved: Snapshot) {
   debug?.restore(saved.debug);
   Object.assign(levels, saved.levels);
 }
-// Track the exact primary record seen by this tab. A failed write must
-// not make the old on-disk state look like another player's new input.
-let lastRecord: string | null = null;
+const saves = tabSave(() => localStorage);
 function load(onlyChanged = false) {
   try {
-    const raw = localStorage.getItem(key);
-    if (onlyChanged && (!raw || raw === lastRecord)) return false;
-    const saved = restore(localStorage, raw);
-    if (!saved || (onlyChanged && saved.recovered)) return false;
-    lastRecord = raw;
+    const saved = saves.load(onlyChanged);
+    if (!saved) return false;
     applySnapshot(saved);
     if (saved.recovered) warn("予備データから復元しました");
     return true;
@@ -128,7 +123,7 @@ function snapshot(): Snapshot {
 }
 function save() {
   try {
-    lastRecord = persist(localStorage, snapshot());
+    saves.save(snapshot());
   } catch {
     warn("保存できません。この画面でのみ遊べます。");
   }
@@ -475,7 +470,7 @@ function credit() {
 }
 function importSave(next: Snapshot) {
   try {
-    lastRecord = persist(localStorage, next);
+    saves.save(next);
   } catch {
     return false;
   }
