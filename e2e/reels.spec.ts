@@ -13,12 +13,23 @@ import type { GameState } from "../src/engine/types.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
-test("通常時は待機・回転・各停止で図柄の背面が3列続きの暗い地色を保つ", async ({
+test("通常時は待機・回転・各停止で暗い背面と均等なリール間隔を保つ", async ({
   page,
 }, info) => {
   await page.goto("/");
   const wheels = page.locator("#reels");
   const check = async () => {
+    const [leftReel, centerReel, rightReel] = await wheels
+      .locator(".reel")
+      .evaluateAll((reels) =>
+        reels.map((reel) => {
+          const { left, right, width } = reel.getBoundingClientRect();
+          return { left, right, width };
+        }),
+      );
+    const gap = centerReel.left - leftReel.right;
+    expect(gap).toBeGreaterThan(centerReel.width / 10);
+    expect(rightReel.left - centerReel.right).toBeCloseTo(gap, 1);
     await expect(wheels).toHaveCSS(
       "background-image",
       /linear-gradient\(rgb\(18, 19, 33\).*rgb\(33, 34, 48\)/,
