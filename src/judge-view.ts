@@ -174,7 +174,7 @@ const counter = blueCounter(({ total, gain, phase }) => {
   const intro = phase === "intro";
   const revealed = phase === "reveal";
   const sky = layer.hasAttribute("data-sky");
-  if (sky && flying) aimSkyNumber(addition, value);
+  if (sky && flying) aimSkyNumber(addition, value.firstElementChild ?? value);
   if (sky && gain) layer.dataset.skyAward = phase;
   else delete layer.dataset.skyAward;
   medals.hidden = total == null;

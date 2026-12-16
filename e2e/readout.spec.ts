@@ -6,8 +6,8 @@ import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { test, expect } from "./fixtures.ts";
 
-function play(s: GameState, flag: Flag) {
-  start(s, flag, () => 0.93);
+function play(s: GameState, flag: Flag, random = 0.93) {
+  start(s, flag, () => random);
   for (const index of s.spin!.nav ?? [0, 1, 2]) stop(s, index);
 }
 
@@ -32,6 +32,48 @@ async function load(page: Page, state: GameState) {
   await page.evaluate(saveGame, state);
   await page.reload();
   await expect(page.locator("#stage")).not.toBeEmpty();
+}
+
+for (const kind of ["LAST", "SKY BONUS"] as const) {
+  test(`${kind}の上部の枚数表示は4桁までラベルと数字の左端を固定する`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const s = initial();
+    const sky = kind === "SKY BONUS";
+    let zero: GameState | undefined;
+    if (sky) {
+      play(s, "judge");
+      play(s, "miss");
+      play(s, "miss");
+      expect(decideJudge(s, () => 0.3, "blue")).toBe(true);
+      zero = structuredClone(s);
+      start(zero, "miss", () => 0.93);
+      for (let round = 0; round < 4; round++) play(s, "cherry");
+      start(s, "miss", () => 0.93);
+    } else {
+      play(s, "legend");
+      play(s, "miss");
+      for (let round = 0; round < 7; round++) play(s, "miss", 0.7);
+      play(s, "bell");
+    }
+    await openSaved(page, s);
+    const counter = page.locator(sky ? ".judge-medals" : "#count");
+    const digits = counter.locator(
+      sky ? ".judge-value > span" : "[data-digit]",
+    );
+    await expect(digits).toHaveText(/^\d,?\d{3}$/);
+    const left = (await counter.boundingBox())!.x;
+    const digitsLeft = (await digits.boundingBox())!.x;
+    if (!sky) {
+      for (let round = 0; round < 3; round++) play(s, "bell");
+    }
+    await load(page, zero ?? s);
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    await expect(digits).toHaveText(sky ? "0" : String(s.left));
+    expect((await counter.boundingBox())!.x).toBeCloseTo(left, 1);
+    expect((await digits.boundingBox())!.x).toBeCloseTo(digitsLeft, 1);
+  });
 }
 
 test("G数は濃紺のまま、セッションの最終Gだけ文字と下線を淡い金色にする", async ({

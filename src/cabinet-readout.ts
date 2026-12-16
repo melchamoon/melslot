@@ -7,7 +7,10 @@ import { practiceStage, practiceCount } from "./practice-scene.ts";
 import { locations, screenPlace } from "./story.ts";
 
 const count = $("count");
+const countAmount = document.createElement("span");
 const countDigits = document.createElement("span");
+countAmount.className = "medal-digits";
+countAmount.append(countDigits);
 
 // Keep the type and payout out of the HUD until the sevens land.
 // A restored seven is already settled and does not need another reveal.
@@ -69,8 +72,8 @@ export function cabinetReadout(
     const digits = String(view.left);
     if (countDigits.textContent !== digits)
       countDigits.dataset.digit = countDigits.textContent = digits;
-    if (countDigits.parentNode !== count)
-      count.replaceChildren("LAST ", countDigits);
+    if (countAmount.parentNode !== count)
+      count.replaceChildren("LAST ", countAmount);
   } else {
     count.textContent =
       view.mode === "normal"

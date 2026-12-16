@@ -152,7 +152,11 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   const score = page.locator("#driveScore");
   const amount = score.locator(".drive-figure");
   const total = page.locator("#driveTotal");
+  const totalDigits = total.locator("[data-digit]");
   await load(page, draw(0.999));
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  const totalLeft = (await total.boundingBox())!.x;
+  const digitsLeft = (await totalDigits.boundingBox())!.x;
   const title = page.locator("#stage");
   await expect(title).toHaveText("DUAL DRIVE");
   await expect(title).toHaveCSS("color", "rgb(255, 244, 173)");
@@ -231,14 +235,15 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(score).toHaveCount(0);
   await expect(total).toHaveText("TOTAL 1050");
   await expect(total.locator("img")).toHaveCount(0);
-  const digits = total.locator("[data-digit]");
-  await expect(digits).toHaveText("1050");
-  await expect(digits).toHaveCSS(
+  await expect(totalDigits).toHaveText("1050");
+  expect((await total.boundingBox())!.x).toBeCloseTo(totalLeft, 1);
+  expect((await totalDigits.boundingBox())!.x).toBeCloseTo(digitsLeft, 1);
+  await expect(totalDigits).toHaveCSS(
     "font-size",
     await total.evaluate((el) => getComputedStyle(el).fontSize),
   );
   expect(
-    await digits.evaluate(
+    await totalDigits.evaluate(
       (el) => getComputedStyle(el, "::after").backgroundClip,
     ),
   ).toMatch(/^text(?:,\s*text)*$/);

@@ -13,7 +13,7 @@ export function sizeSkyNumber(target: HTMLElement, width: number) {
   target.style.setProperty("--sky-pulse-size", String(skyPulsePixels / width));
 }
 
-export function aimSkyNumber(number: HTMLElement, total: HTMLElement) {
+export function aimSkyNumber(number: HTMLElement, total: Element) {
   const from = number.getBoundingClientRect();
   const to = total.getBoundingClientRect();
   number.style.setProperty("--flight-from", getComputedStyle(number).transform);

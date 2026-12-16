@@ -38,13 +38,38 @@ main[data-drive="drive"] #stage,
     0 1px 3px #000,
     0 0 4px #000;
 }
-:is(#driveTotal, #count) > [data-digit] {
+:is(#driveTotal, #count) [data-digit] {
   --lacquer: #13306b;
   --glint: #2fdfff;
   color: #fffaf2;
   font: italic 1000 1em/1.18 var(--font-sign);
   -webkit-text-stroke: 0.24cqw #f4ad53;
   paint-order: stroke fill;
+}
+/* Reserve four digits in the display font while letting longer values fit. */
+.medal-digits,
+#judgeView:is([data-step="amount"], [data-step="result"]:not([data-sky]))
+  .judge-value {
+  display: inline-grid;
+  grid-template-areas: "digits";
+  justify-items: start;
+  white-space: nowrap;
+
+  & > span,
+  &::after {
+    grid-area: digits;
+  }
+
+  &::after {
+    content: var(--medal-width, "0000") / "";
+    visibility: hidden;
+  }
+}
+.medal-digits::after {
+  font: italic 1000 1em/1.18 var(--font-sign);
+}
+.judge-value {
+  --medal-width: "0,000";
 }
 #stage.session-high {
   background: linear-gradient(100deg, #ab0556, #741610d4);

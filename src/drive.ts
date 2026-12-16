@@ -11,7 +11,7 @@ import { driveScore, prepareDriveNumerals } from "./drive-score.ts";
 import { aimSkyNumber, sizeSkyNumber } from "./sky-number.ts";
 
 const total = element("#driveTotal");
-const totalDigits = element("span", total);
+const totalDigits = element("[data-digit]", total);
 const cabinet = element("main");
 const panel = $("panel");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
