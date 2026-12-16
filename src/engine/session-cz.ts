@@ -19,6 +19,12 @@ export interface CZPreset {
   freeze?: "auto" | "none" | FreezeColor;
 }
 
+export const sessionGames = {
+  cz: 8,
+  high: 8,
+  extra: 10,
+} as const satisfies Record<Party, number>;
+
 // The request is local to this game instance. Only the resolved spin is saved.
 const requests = new WeakMap<GameState, CZPreset>();
 export function prepareCZ(s: GameState, preset: CZPreset) {
@@ -31,7 +37,7 @@ export function takeCZ(s: GameState) {
   const origin = sessionOrigin(s);
   const revive = preset.result === "revive";
   const extra = preset.kind === "extra" || revive;
-  const length = extra ? 10 : 8;
+  const length = sessionGames[extra ? "extra" : preset.kind];
   const game = Number.isInteger(preset.game) ? preset.game : 1;
   s.mode = extra ? "extra" : "cz";
   s.left = revive ? 1 : Math.max(1, length + 1 - Math.max(1, game));

@@ -15,6 +15,7 @@ import {
 import { baseSkills, settleHold } from "./rush.ts";
 import { applySkill, openGifts, awardPoints, resetGifts } from "./gifts.ts";
 import { roles } from "./rules.ts";
+import { sessionGames } from "./session-cz.ts";
 function log(s: GameState, label: string) {
   s.history.unshift({ g: s.games, label, diff: s.coins - 500 - s.loan });
   if (s.history.length > 30) s.history.pop();
@@ -50,6 +51,7 @@ function beginCZ(s: GameState, type: Party, drive = false) {
   s.phase = "";
   s.high = type === "high";
   s.upperTicket = false;
+  s.left = sessionGames[type];
   if (type === "extra") {
     if (!s.live && (s.mode === "normal" || s.mode === "cz")) {
       s.earned = 0;
@@ -57,7 +59,6 @@ function beginCZ(s: GameState, type: Party, drive = false) {
       openLive(s);
     }
     s.mode = "extra";
-    s.left = 10;
     s.extra++;
     s.points = 0;
     if (guaranteed) return upperAward(s, drive);
@@ -66,7 +67,6 @@ function beginCZ(s: GameState, type: Party, drive = false) {
     s.live = null;
     s.cz++;
     s.mode = "cz";
-    s.left = 8;
     announce(s, "session", s.high ? "超セッション！" : "セッション開始！");
   }
 }

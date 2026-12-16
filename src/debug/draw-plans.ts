@@ -4,7 +4,7 @@ import { holdDetails } from "./hold.ts";
 import { Form } from "./draw-fields.ts";
 import { parts } from "../engine/rush.ts";
 import type { Flag, Hint } from "../engine/types.ts";
-import type { CZPreset } from "../engine/session-cz.ts";
+import { sessionGames, type CZPreset } from "../engine/session-cz.ts";
 import type { PracticeDetails } from "./practice.ts";
 import { challenges } from "../engine/practice.ts";
 import { bonusNames } from "../engine/bonus-names.ts";
@@ -131,7 +131,7 @@ function practice(flag: Flag, f: Form): PracticeDetails {
 
 function session(kind: CZPreset["kind"], f: Form) {
   const upper = kind === "extra";
-  const length = upper ? 10 : 8;
+  const length = sessionGames[kind];
   const choice = f.pick("result", "セッションの抽選", [
     ["auto", "通常抽選"],
     ["now", "即当選"],
