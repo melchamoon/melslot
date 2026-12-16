@@ -300,6 +300,11 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   const score = page.locator("#driveScore");
   await expect(score).toHaveText("＋1000");
   await expect(page.locator("#lever")).toHaveAttribute("data-action", "bet");
+  // Keep the short spin available while the assertions seek its keyframes.
+  await page.addStyleTag({
+    content:
+      '#driveScore[data-phase="finish"] .drive-figure { animation-play-state: paused !important }',
+  });
   await page.keyboard.press("b");
   await expect(score).toHaveText("1300");
   await expect(score.locator("img")).toHaveCount(4);
