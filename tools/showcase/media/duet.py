@@ -40,6 +40,7 @@ def duet_cues(segment, recording, cues, emit):
         raise ValueError("DUAL: notice and logo strike must each have a single cue")
     # Cut the jingle at blackout. The siren waits for the logo.
     emit("jackpot", rows[0]["lever"], "dual-notice", start)
+    emit("driveBlackout", start, "dual-blackout")
     emit("sirenHigh", strike, "dual-start", payout)
     if any(e["key"] in (*GAIN_INTROS, *GAIN_INTROS.values(), "buildUp", "hotCut") for e in cues):
         raise ValueError("DUAL: duplicate gain")

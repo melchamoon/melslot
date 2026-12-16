@@ -57,6 +57,7 @@ async function sound(page: Page, ...expected: string[]) {
   // the actual decoded sample and independently checks its gain.
   const cues = (await playLog(page)).filter(({ key }) =>
     [
+      "driveBlackout",
       "sirenHigh",
       "stEntry",
       "jackpot",
@@ -117,10 +118,10 @@ test("暗転後のロゴと同時にサイレン、第1・第2停止でセッシ
   await expect(card).toBeHidden();
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#driveTotal")).toHaveText("TOTAL 0");
-  await sound(page);
+  await sound(page, "driveBlackout");
   await expect(page.locator("#driveEntry strong")).toBeHidden();
   await expect(page.locator("#driveEntry strong")).toBeVisible();
-  await sound(page, "sirenHigh");
+  await sound(page, "driveBlackout", "sirenHigh");
   await expect(page.locator("#driveEntry strong")).toHaveCSS(
     "animation-name",
     "none",
@@ -129,7 +130,11 @@ test("暗転後のロゴと同時にサイレン、第1・第2停止でセッシ
   expect(await played(page)).toEqual([]);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await checkSong(page, "driveBonus");
-  const siren = (await playLog(page)).find(({ key }) => key === "sirenHigh")!;
+  const takes = await playLog(page);
+  const blackout = takes.find(({ key }) => key === "driveBlackout")!;
+  const siren = takes.find(({ key }) => key === "sirenHigh")!;
+  expect(siren.at - blackout.at).toBeGreaterThanOrEqual(2390);
+  expect(blackout.stop).toBeUndefined();
   expect(siren.stop).toBeUndefined();
   expect(
     (await page.evaluate(() => performance.now())) - siren.at,
@@ -144,22 +149,22 @@ test("暗転後のロゴと同時にサイレン、第1・第2停止でセッシ
   expect(await strikes()).toEqual(["session"]);
   await stopReel(page, 2);
   expect(await strikes()).toEqual(["session", "session"]);
-  await sound(page, "sirenHigh");
+  await sound(page, "driveBlackout", "sirenHigh");
   await expect(page.locator("#driveTotal")).toHaveText("TOTAL 0");
   await stopReel(page, 1);
   await expect(page.locator("#driveScore")).toHaveText("＋50");
-  await sound(page, "sirenHigh", small);
+  await sound(page, "driveBlackout", "sirenHigh", small);
   expect(await strikes()).toEqual(["session", "session", "reelStop"]);
   await page.click("#menu");
   await page.click("#ok");
-  await sound(page, "sirenHigh", small);
+  await sound(page, "driveBlackout", "sirenHigh", small);
   await forceNext(page, "replay");
   await page.keyboard.press("b");
   await lever(page);
-  await sound(page, "sirenHigh", small);
+  await sound(page, "driveBlackout", "sirenHigh", small);
   await finish(page);
   await expect(page.locator("#driveScore")).toHaveText("＋100");
-  await sound(page, "sirenHigh", small, medium);
+  await sound(page, "driveBlackout", "sirenHigh", small, medium);
 });
 
 test("突入中の再読込は抽選済みの1G目から回転し、サイレンを繰り返さない", async ({
@@ -169,7 +174,7 @@ test("突入中の再読込は抽選済みの1G目から回転し、サイレン
   await forceNext(page, "miss");
   await lever(page);
   await expect(page.locator("#driveEntry")).toBeVisible();
-  await sound(page);
+  await sound(page, "driveBlackout");
   const savedSpin = (await read(page)).spin;
   await page.reload();
   await readyTakes(page);
@@ -258,9 +263,9 @@ for (const clip of ["legend", "finale"] as const) {
       await forceNext(page, "miss");
       await lever(page);
       await expect(page.locator("#driveTotal")).toBeVisible();
-      await sound(page, "jackpot", "sirenHigh");
+      await sound(page, "jackpot", "driveBlackout", "sirenHigh");
       await finish(page);
-      await sound(page, "jackpot", "sirenHigh", small);
+      await sound(page, "jackpot", "driveBlackout", "sirenHigh", small);
     },
   );
 }

@@ -49,6 +49,7 @@ CUES = (
     "overlayResultLargeB",
     "overlayResultRainbowA",
     "overlayResultRainbowB",
+    "driveBlackout",
 )
 ZONES = ("rehearsal", "session", "festival", "live", "park", "encore")
 ST_TRACKS = ("live", "encore")

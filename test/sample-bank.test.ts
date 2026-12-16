@@ -54,6 +54,8 @@ const checksums = {
   mechanism: "91527a0452818e0f245f5f358c08e540db9648e3992c32ceb7e85c4dca126730",
   jackpotHit:
     "203bd848784c5c6ddb6c7ebac58eabf2d125041fee12f7608b2be9177f522019",
+  driveBlackout:
+    "b3d97647797a625dfbaf33dd3e05fca1d1e85d00885d7d2c60c866530e57f178",
   sirenHigh: "b6b4fa7579b7dc0e661bfb9ff67c1787580e2b838c41512291b6de8a8a06f43d",
   overlayIntroAHalf:
     "181eb40bbb97b4bd512856d9ebfc3ac468db1fb79e8857e151921845b6a65e31",
@@ -98,6 +100,7 @@ const wav = [
   ["hotCut", 5, 0.18],
   ["mechanism", 10, 0.15],
   ["jackpotHit", 6, 0.19],
+  ["driveBlackout", 126147 / 44100, 0.29],
   ["sirenHigh", 7, 0.14],
   ["overlayIntroAHalf", 2, 0.13],
   ["overlayIntroAOne", 2, 0.13],
@@ -141,9 +144,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ39音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ40音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 39);
+  assert.equal(bank.size, 40);
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
     const entry = bank.get(key)!;

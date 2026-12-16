@@ -67,7 +67,8 @@ export const cueScenes: Record<CabinetCue, string> = {
   hotCut: "ST の虹点灯・赤カット、練習の赤、青7の合計枚数確定。",
   mechanism: "青7の逆回転が始まるとき。",
   jackpotHit: "7 が揃った瞬間。",
-  sirenHigh: "DUAL DRIVE の上乗せを始めるレバーと、DUAL DRIVE 映像の試写。",
+  driveBlackout: "DUAL DRIVE の確定画面が暗転する瞬間。",
+  sirenHigh: "DUAL DRIVE のロゴ出現と、DUAL DRIVE 映像の試写。",
   overlayResultRainbowB:
     "DUAL DRIVE の最終停止後、BET で合計枚数のリザルトを開いたとき。",
 };

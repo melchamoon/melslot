@@ -12,6 +12,7 @@ export function stopCabinetSamples(
   if (!reason) stopGainSound();
   stopSample("reveal");
   stopSample("freeze");
+  stopSample("driveBlackout");
   // Let the short entrance chime finish even on a quick first stop.
   if (reason !== "stop") {
     stopSample("power");

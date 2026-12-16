@@ -49,6 +49,8 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   hotCut: ["hot-cut.wav", 18, 5],
   mechanism: ["mechanism.wav", 15, 10],
   jackpotHit: ["jackpot-hit.wav", 19, 6],
+  // -5.4 LUFS before gain. Keep the full decay under the siren.
+  driveBlackout: ["drive-blackout.wav", 29, 126147 / 44100],
   // +1.5 LUFS before gain. Plays over DUAL DRIVE's music and reel hits.
   sirenHigh: ["siren-high.wav", 14, 7],
   // HSS02 measures -1.6 to +2.6 LUFS before gain. Preserve the baked timing.

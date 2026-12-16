@@ -91,6 +91,7 @@ class DuetTests(TestCase):
         self.assertNotIn("sirenHigh", STAGE)
         self.assertEqual([(e["key"], e["time"]) for e in cues if e["key"] in ("jackpot", "sirenHigh")],
                          [("jackpot", rows[0]["lever"]), ("sirenHigh", rows[1]["lever"] + 2.4)])
+        self.assertEqual([e["time"] for e in cues if e["key"] == "driveBlackout"], [rows[1]["lever"]])
         gains = [e for e in cues if e.get("trigger") == "dual-gain"]
         intro = [e for e in cues if e.get("trigger") == "dual-intro"]
         self.assertEqual([e["key"] for e in intro], [

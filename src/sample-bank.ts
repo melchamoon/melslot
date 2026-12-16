@@ -47,6 +47,7 @@ export const cues = [
   "overlayResultLargeB",
   "overlayResultRainbowA",
   "overlayResultRainbowB",
+  "driveBlackout",
 ] as const;
 export type Cue = (typeof cues)[number];
 export const gainIntros = {

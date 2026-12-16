@@ -355,6 +355,7 @@ function play() {
     save();
     holdDriveMusic();
     unlock(sound, s);
+    playSample("driveBlackout");
     reveal.drive(() => {
       playAccent(accent, s);
       if (!auto && !reduce.matches) feedback(s, "win");

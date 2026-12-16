@@ -33,7 +33,7 @@ DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」�
 
 ## 効果音 42 点
 
-`assets/source/se/` のうち 38 点を `assets/cabinet.sfx` の 39 音に収めます。
+`assets/source/se/` のうち 39 点を `assets/cabinet.sfx` の 40 音に収めます。
 `green-room-entry.mp3` は楽屋移行と ST の通常カットの 2 音に、それぞれ収録します。
 旧確定音と未採用の 3 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
@@ -60,6 +60,7 @@ DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」�
 | `jackpot.wav`             | `PSV09_006_大当り.wav`   | ボーナス確定         |
 | `symbol-upgrade.wav`      | `PSV09_008_図柄昇格.wav` | 図柄昇格・V          |
 | `st-entry.wav`            | `PSV09_009_ST.wav`       | 各 ST の開始         |
+| `drive-blackout.wav`      | `freeze01_2.wav`         | DUAL DRIVE 暗転      |
 | `reel-lock.wav`           | `freeze01_1.wav`         | リールロック         |
 | `reel-reverse.wav`        | `sakibare_01.wav`        | 逆回転の開始         |
 | `green-room-entry.mp3`    | `power.mp3`              | 楽屋移行・通常カット |
@@ -90,7 +91,7 @@ LIVE JUDGE の逆回転は、赤7シングルと赤7ダブルでは `reel-revers
 練習の赤カットにも `hot-cut.wav` を使います。
 これらの音は次の演出や次ゲームの開始に合わせて 25 ms で消します。
 
-DUAL DRIVE の上乗せが始まるレバーで、`siren-high.wav` を一度鳴らします。
+DUAL DRIVE の暗転開始時に `drive-blackout.wav`、2.4 秒後のロゴ出現時に `siren-high.wav` を一度ずつ鳴らします。
 サイレンは停止音や上乗せ音と重ねて再生します。
 
 DUAL DRIVE と DUAL BONUS の上乗せ音は、有効な第3停止で今回加算した枚数に応じて選びます。
