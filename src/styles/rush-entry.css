@@ -127,11 +127,12 @@
 }
 
 .rush-upgrade-row {
+  --upgrade-size: 0.88em;
   display: flex;
   align-items: baseline;
 }
 #encoreStart .rush-upgrade-letter {
-  font-size: 0.76em;
+  font-size: var(--upgrade-size);
   margin-right: 0.08em;
   color: #801322;
   -webkit-text-stroke-color: #370a18;
@@ -236,7 +237,8 @@
 }
 @keyframes rush-upgrade-center {
   from {
-    translate: 7.4cqw;
+    /* Offset half the prefix's glyph and trailing margin before it appears. */
+    translate: calc(var(--upgrade-size) * 0.54);
   }
 }
 @keyframes rush-upgrade-in {
