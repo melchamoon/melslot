@@ -359,6 +359,8 @@ function play() {
     !song && !auto && !notice && !chance && !verdict && !freezeColor
       ? captureSceneChange(s, film, !!held || !!result)
       : undefined;
+  // The finale can still be playing after all three reels have stopped.
+  if (showing()) endMovie();
   const accent = leverAccent(s, priorBonus);
   cancelAwardView(verdict);
   const align = (chance || alignsReels(verdict)) && effects;
@@ -460,7 +462,7 @@ function halt(i: number) {
   // switching the soundtrack. The same press stops the chosen reel.
   const elapsed = auto ? undefined : reelTime(reels[i]);
   clearChallengeIntro();
-  if (showing()) endMovie();
+  if (s.mode !== "finale" && showing()) endMovie();
   if (!auto) {
     feedback(s, "stop");
     unlock(sound, s);

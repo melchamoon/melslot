@@ -208,7 +208,7 @@ test("ボーナス終了のフィナーレは結果画面の次レバーまで�
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator(".stops button:enabled")).toHaveCount(3);
   await page.click("#lowerPanel");
-  await expect(film).toBeHidden();
+  await expect(film).toBeVisible();
   await expect(page.locator(".spinning")).toHaveCount(2);
   await page.reload();
   await expect(film).toBeHidden();

@@ -287,16 +287,24 @@ for (const clip of ["legend", "finale"] as const) {
         await lever(page);
         await expect(page.locator(".lcd > video")).toBeVisible();
         await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
-        await finish(page);
+        const film = page.locator(".lcd > video");
+        for (const i of [0, 1, 2]) {
+          await stopReel(page, i);
+          await expect(film).toBeVisible();
+        }
+        const time = () =>
+          film.evaluate((v: HTMLVideoElement) => v.currentTime);
+        const settled = await time();
+        await expect.poll(time).toBeGreaterThan(settled);
         expect(await read(page)).toMatchObject({
           mode: "finale",
           left: 0,
           judge: null,
         });
         await sound(page);
-      }
-      await forceNext(page, "miss");
+      } else await forceNext(page, "miss");
       await lever(page);
+      await expect(page.locator(".lcd > video")).toBeHidden();
       await expect(page.locator("#awardArt[data-confirmed] > div")).toHaveText(
         "ボーナス確定",
       );
