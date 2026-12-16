@@ -145,7 +145,7 @@ await test("第1停止から第3停止まで非成立のスイカと7のテン�
         }
       }
 });
-await test("スイカとBARは止めた位置から4コマまで引き込む。目押しは払出以外を変えない", () => {
+await test("スイカとBARは止めた位置から4コマまで引き込む。取りこぼしても当選と進行を保つ", () => {
   for (const flag of ["melon", "cherry"] as const) {
     for (const mode of ["normal", "rush", "cz", "bonus", "legend"] as const) {
       const a = initial();
@@ -195,7 +195,6 @@ await test("スイカとBARは止めた位置から4コマまで引き込む。�
       for (const key of [
         "mode",
         "left",
-        "hold",
         "skills",
         "points",
         "legend",
@@ -206,7 +205,13 @@ await test("スイカとBARは止めた位置から4コマまで引き込む。�
       ] as const)
         assert.deepEqual(failed[key], perfect[key]);
       if (mode === "normal") assert.equal(failed.cue?.left, 8);
-      if (mode === "rush") assert(failed.hold);
+      if (mode === "rush") {
+        assert(failed.hold);
+        const { vMissed, ...story } = failed.hold;
+        assert.deepEqual(story, perfect.hold);
+        // The melon miss is on the centre reel, so the left already earned V.
+        assert.equal(vMissed, flag === "cherry" ? true : undefined);
+      } else assert.deepEqual(failed.hold, perfect.hold);
     }
   }
 });
