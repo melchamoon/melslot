@@ -121,7 +121,7 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   );
   await page.click("#lowerPanel");
   await expect(page.locator("#driveScore[data-phase=finish]")).toHaveText(
-    String(saved.left) + "枚",
+    String(saved.left),
   );
   await shot(page, info, "dualend");
   await page.reload();

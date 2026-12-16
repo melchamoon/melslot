@@ -238,7 +238,7 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
   await expect(page.locator("#driveScore")).toHaveText("＋100");
   await sound(page, medium);
   await page.keyboard.press("b");
-  await expect(page.locator("#driveScore")).toHaveText("400枚");
+  await expect(page.locator("#driveScore")).toHaveText("400");
   await sound(page, medium, "overlayResultRainbowB");
   await page.keyboard.press("b");
   await sound(page, medium, "overlayResultRainbowB");

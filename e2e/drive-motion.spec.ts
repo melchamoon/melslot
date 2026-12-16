@@ -72,9 +72,6 @@ async function expectResultLayout(page: Page) {
         ) < 1 &&
         Math.abs(figure.left + figure.width / 2 - screen.x - screen.width / 2) <
           1,
-      unitFits:
-        score.querySelector(".drive-unit")!.getBoundingClientRect().right <
-        screen.right,
       large:
         Math.abs(figure.width - screen.width * 0.8) < 1 &&
         figure.height >= screen.height * 0.44,
@@ -84,7 +81,6 @@ async function expectResultLayout(page: Page) {
   expect(layout).toEqual({
     fullBleed: true,
     centered: true,
-    unitFits: true,
     large: true,
     fits: true,
   });
@@ -280,7 +276,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await expect(score).toHaveText("＋1000");
   await expect(page.locator("#lever")).toHaveAttribute("data-action", "bet");
   await page.keyboard.press("b");
-  await expect(score).toHaveText("1300枚");
+  await expect(score).toHaveText("1300");
   await expect(score.locator("img")).toHaveCount(4);
   await expect(page.locator("#driveStage .drive-title strong")).toHaveText(
     "TOTAL",
@@ -294,7 +290,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await expectAwardFlash(score);
   await expectResultLayout(page);
   await page.reload();
-  await expect(score).toHaveText("1300枚");
+  await expect(score).toHaveText("1300");
   await expect(score.locator("img")).toHaveCount(4);
   expect(
     await score.evaluate((el) =>
@@ -394,7 +390,7 @@ test("320px幅の4桁の合計を中央に表示する", async ({ page }) => {
   await stopAll(page);
   await page.keyboard.press("b");
   const score = page.locator("#driveScore");
-  await expect(score).toHaveText("7000枚");
+  await expect(score).toHaveText("7000");
   const glyphs = score.locator("img");
   await expect(glyphs).toHaveCount(4);
   expect(
@@ -410,7 +406,7 @@ test("3桁の合計も中央に表示する", async ({ page }) => {
   await load(page, draw(0, "miss", 6));
   await stopAll(page);
   await page.keyboard.press("b");
-  await expect(page.locator("#driveScore")).toHaveText("350枚");
+  await expect(page.locator("#driveScore")).toHaveText("350");
   await expect(page.locator("#driveScore img")).toHaveCount(3);
   await expectResultLayout(page);
 });
@@ -422,7 +418,7 @@ test("リザルトの虹色素材が欠けても合計を文字で表示する",
   await stopAll(page);
   await page.keyboard.press("b");
   const score = page.locator("#driveScore");
-  await expect(score).toHaveText("1300枚");
+  await expect(score).toHaveText("1300");
   await expect(score.locator("img")).toHaveCount(0);
 });
 

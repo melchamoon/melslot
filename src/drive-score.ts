@@ -66,12 +66,6 @@ export function driveScore(value: number, phase: DriveFrame["phase"]) {
   const digits = (phase === "finish" ? "" : "＋") + String(value);
   const figure = driveFigure(digits);
   amount.append(figure);
-  if (phase === "finish") {
-    const unit = document.createElement("span");
-    unit.className = "drive-unit";
-    unit.textContent = "枚";
-    amount.append(unit);
-  }
   void illustrate(figure, digits);
   sizeAward(score, String(value).length);
   score.append(amount);

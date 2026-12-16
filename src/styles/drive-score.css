@@ -64,15 +64,6 @@
   & .drive-figure {
     filter: drop-shadow(0 0 1cqw #ffac2188);
   }
-  & .drive-unit {
-    position: absolute;
-    right: 2cqw;
-    bottom: 2cqw;
-    font-size: 6.5cqw;
-    color: #fff2a1;
-    -webkit-text-stroke: 0.65cqw #572100;
-    paint-order: stroke fill;
-  }
 }
 main:not([data-calm])
   #driveScore[data-phase="finish"]
