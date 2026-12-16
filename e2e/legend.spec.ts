@@ -65,7 +65,7 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   await expect(page.locator("#count")).toBeHidden();
   await expect(page.locator("#event")).toHaveText(/延長！\s*＋[0-9]+枚！/);
   await expect(page.locator("#event")).not.toContainText(/[0-9]+\s*G/);
-  await expect(page.locator("#driveScore")).toHaveText(/延長！ ＋[0-9]+枚/);
+  await expect(page.locator("#driveScore")).toHaveText(/^延長！ ＋[0-9]+$/);
   await shot(page, info, "dual");
   await forceNext(page, "bell");
   await page.click("#lowerPanel");

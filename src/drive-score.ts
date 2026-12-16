@@ -66,10 +66,8 @@ export function driveScore(
   const digits = (phase === "finish" ? "" : "＋") + String(value);
   if (phase === "payout") amount.textContent = digits + "枚";
   else {
-    const unit = document.createElement("span");
-    unit.className = "drive-unit";
-    unit.textContent = "枚";
-    amount.append(driveFigure(digits), unit);
+    amount.append(driveFigure(digits));
+    if (phase === "finish") amount.append("枚");
   }
   score.style.setProperty("--drive-digits", String(digits.length));
   if (extended) {

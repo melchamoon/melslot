@@ -28,11 +28,6 @@ main[data-drive="finish"] .lcd {
   translate: 0 -50%;
   z-index: 3;
 
-  & .drive-amount {
-    position: relative;
-    align-items: flex-end;
-  }
-
   & .drive-figure {
     align-items: center;
   }

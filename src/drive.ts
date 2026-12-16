@@ -35,12 +35,7 @@ const counter = blueCounter(({ total: value, gain, phase: step }) => {
   if (step === "flight" && score) {
     const amount = element(".drive-amount", score).getBoundingClientRect();
     const number = element(".drive-figure", score);
-    aimSkyNumber(number, totalDigits, {
-      x: amount.x + number.offsetLeft,
-      y: amount.y + number.offsetTop,
-      width: number.offsetWidth,
-      height: number.offsetHeight,
-    });
+    aimSkyNumber(number, totalDigits, amount);
     score.dataset.skyAward = step;
     score.setAttribute("data-motion", "");
     return;

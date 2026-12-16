@@ -65,7 +65,6 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   const stage = page.locator("#driveStage");
   const score = page.locator("#driveScore");
   const amount = score.locator(".drive-figure");
-  const unit = score.locator(".drive-unit");
   const total = page.locator("#driveTotal");
   await load(page, draw(0.999));
   await expect(stage.locator(".drive-duet")).toBeVisible();
@@ -97,30 +96,14 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   ).toBe("0.33s");
   await expect(score.locator("img")).toHaveCount(5);
   await expect(amount.locator(".drive-plus")).toHaveCSS("font-size", "0px");
-  await expect(unit).toBeVisible();
-  await expect(unit).toHaveText("枚");
-  await expect(unit).toHaveCSS("animation-name", "none");
-  await unit.evaluate(async () => {
-    await document.fonts.ready;
-  });
-  const unitBounds = await unit.boundingBox();
-  const { lowerEdge, plusRatio } = await score.evaluate((card) => {
-    const figure = card.querySelector<HTMLElement>(".drive-figure")!;
-    const suffix = card.querySelector<HTMLElement>(".drive-unit")!;
-    const plus = card.querySelector<HTMLElement>(".drive-plus img")!;
+  await expect(score).toHaveText("＋1000");
+  const plusRatio = await amount.evaluate((figure) => {
+    const plus = figure.querySelector<HTMLElement>(".drive-plus img")!;
     const digit = figure.querySelector<HTMLElement>(
       ":scope > span:not(.drive-plus) img",
     )!;
-    return {
-      lowerEdge:
-        figure.offsetTop +
-        figure.offsetHeight -
-        suffix.offsetTop -
-        suffix.offsetHeight,
-      plusRatio: plus.offsetHeight / digit.offsetHeight,
-    };
+    return plus.offsetHeight / digit.offsetHeight;
   });
-  expect(Math.abs(lowerEdge)).toBeLessThanOrEqual(1);
   expect(plusRatio).toBeCloseTo(0.83, 1);
   await expect(total).toHaveText("合計 50枚");
   await page.clock.runFor(329);
@@ -129,11 +112,12 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(score).toHaveAttribute("data-sky-award", "reveal");
   const { centered, large, fits } = await score.evaluate((card) => {
     const lcd = card.parentElement!.getBoundingClientRect();
-    const bounds = card.getBoundingClientRect();
     const digits = card.querySelector<HTMLElement>(".drive-amount")!;
+    const bounds = digits.getBoundingClientRect();
     return {
       centered:
-        Math.abs(bounds.y + bounds.height / 2 - lcd.y - lcd.height / 2) < 1,
+        Math.abs(bounds.y + bounds.height / 2 - lcd.y - lcd.height / 2) < 1 &&
+        Math.abs(bounds.x + bounds.width / 2 - lcd.x - lcd.width / 2) < 1,
       large: digits.offsetHeight >= lcd.width * 0.17,
       fits: digits.offsetWidth <= lcd.width,
     };
@@ -147,7 +131,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await page.keyboard.press("Space");
   await expect(score).toHaveAttribute("data-sky-award", "flight");
   await expect(amount).toHaveCSS("animation-name", "sky-collect");
-  expect(await unit.boundingBox()).toEqual(unitBounds);
+  await expect(score).toHaveText("＋1000");
   await expect(stage).not.toHaveAttribute("data-zoom");
   await page.clock.runFor(travelMs - 1);
   await expect(total).toHaveText("合計 50枚");
@@ -184,7 +168,7 @@ for (const [roll, gain, zoom] of [
     if (zoom) await expect(stage).toHaveAttribute("data-zoom", zoom);
     else await expect(stage).not.toHaveAttribute("data-zoom");
     await page.keyboard.press("2");
-    await expect(page.locator("#driveScore")).toHaveText(`＋${gain}枚`);
+    await expect(page.locator("#driveScore")).toHaveText(`＋${gain}`);
   });
 }
 
@@ -193,9 +177,9 @@ test("延長と加算額が再読込で復元され、次のレバーで消え�
   await load(page, draw(0.999, "strong"));
   await stopAll(page);
   const score = page.locator("#driveScore");
-  await expect(score).toHaveText("延長！ ＋1000枚");
+  await expect(score).toHaveText("延長！ ＋1000");
   await page.reload();
-  await expect(score).toHaveText("延長！ ＋1000枚");
+  await expect(score).toHaveText("延長！ ＋1000");
   await forceNext(page, "bell");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.keyboard.press("Space");
@@ -212,7 +196,7 @@ test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでD
   await load(page, draw(0.999, "miss", 6));
   await stopAll(page);
   const score = page.locator("#driveScore");
-  await expect(score).toHaveText("＋1000枚");
+  await expect(score).toHaveText("＋1000");
   await expect(page.locator("#lever")).toHaveAttribute("data-action", "bet");
   await page.keyboard.press("b");
   await expect(score).toHaveText("1300枚");

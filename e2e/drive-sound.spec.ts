@@ -93,7 +93,7 @@ test("確定画のBETではサイレンを鳴らさず、開始レバーでサ�
   await sound(page, "sirenHigh");
   await expect(page.locator("#driveTotal")).toHaveText("合計 0枚");
   await stopReel(page, 1);
-  await expect(page.locator("#driveScore")).toHaveText("＋50枚");
+  await expect(page.locator("#driveScore")).toHaveText("＋50");
   await sound(page, "sirenHigh", "buildUp");
   expect(
     (await playLog(page)).filter((t) => t.key === "reelStop"),
@@ -106,7 +106,7 @@ test("確定画のBETではサイレンを鳴らさず、開始レバーでサ�
   await lever(page);
   await sound(page, "sirenHigh", "buildUp");
   await finish(page);
-  await expect(page.locator("#driveScore")).toHaveText("＋100枚");
+  await expect(page.locator("#driveScore")).toHaveText("＋100");
   await sound(page, "sirenHigh", "buildUp", "hotCut");
 });
 
@@ -126,7 +126,7 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
   await stopReel(page, 2);
   await sound(page);
   await stopReel(page, 1);
-  await expect(page.locator("#driveScore")).toHaveText("＋100枚");
+  await expect(page.locator("#driveScore")).toHaveText("＋100");
   await sound(page, "hotCut");
   await page.keyboard.press("b");
   await expect(page.locator("#driveScore")).toHaveText("400枚");
@@ -205,7 +205,7 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
       await forceNext(page, "miss");
       await lever(page);
       await finish(page);
-      await expect(page.locator("#driveScore")).toHaveText("＋50枚");
+      await expect(page.locator("#driveScore")).toHaveText("＋50");
       expect(await playLog(page)).toEqual([]);
       if (mute === "SEゼロ") {
         await page.click("#menu");

@@ -475,7 +475,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       const extended = s.legend.plus;
       const label = closing
         ? total + "枚"
-        : (extended ? "延長！ " : "") + "＋" + total + "枚";
+        : (extended ? "延長！ " : "") + "＋" + total;
       assert.equal(await score.textContent(), label);
       const art = page.locator("#driveStage img:visible");
       assert.equal(await art.count(), 1);
