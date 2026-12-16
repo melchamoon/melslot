@@ -593,6 +593,14 @@ test("虹色の確定画は3停止・BET・復元を経て次の有効レバー�
   const notice = page.locator("#awardArt[data-confirmed]");
   const text = notice.locator("span");
   await expect(text).toHaveText("ボーナス確定");
+  // Without a story the shared card keeps its stars and thick rim.
+  await expect(notice).not.toHaveAttribute("data-story-win");
+  await expect(notice.locator("> .story-trim")).toBeHidden();
+  expect(
+    await notice
+      .locator("> div")
+      .evaluate((el) => getComputedStyle(el, "::before").display),
+  ).not.toBe("none");
   await expect(notice.locator("> img")).toHaveAttribute(
     "src",
     /bonus-celebrate[.]jpg$/,

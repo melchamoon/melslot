@@ -222,3 +222,80 @@ main:not([data-calm])
     rotate: 0deg;
   }
 }
+
+/* A won ST story keeps the shared text but tilts it up to the right,
+   paints it with a wider rainbow and trades the stars and the thick
+   rim for a thin frame with a white inner line. */
+#awardArt:not([data-confirmed][data-story-win]) > .story-trim {
+  display: none;
+}
+#awardArt[data-confirmed][data-story-win] > div > span {
+  font-size: 12.15cqw;
+  letter-spacing: -0.2cqw;
+  transform: skew(-10deg) rotate(-3deg);
+  transform-origin: center bottom;
+  margin-bottom: 4.1cqw;
+  filter: drop-shadow(0 0.75cqw #6b145d) drop-shadow(0 0.39cqw #ffcd6e)
+    drop-shadow(0 -0.26cqw #fff7c0);
+}
+#awardArt[data-confirmed][data-story-win] > div > span::after {
+  background:
+    linear-gradient(
+      #fff9db 10%,
+      #ffffff8c 26%,
+      transparent 46%,
+      #4a105744 47%,
+      transparent 67%,
+      #fff9dfb8 85%
+    ),
+    linear-gradient(
+        100deg,
+        #ff5794,
+        #ffc64d,
+        #faff7c,
+        #4af4cd,
+        #69cdff,
+        #da8aff,
+        #ff6285,
+        #ffcf65,
+        #7effd0
+      )
+      0 0 / 145% 100%;
+  background-clip: text;
+}
+/* Its two ends differ, so the colours sway back instead of wrapping. */
+main:not([data-calm])
+  #awardArt[data-confirmed][data-story-win]
+  > div
+  > span::after {
+  animation: livingSpectrum 12s ease-in-out infinite alternate;
+}
+#awardArt[data-confirmed][data-story-win] > div::before,
+#awardArt[data-confirmed][data-story-win] > div::after {
+  display: none;
+}
+#awardArt[data-confirmed][data-story-win]::after {
+  padding: 0.72cqw;
+  background:
+    linear-gradient(145deg, #fff, transparent 26% 70%, white),
+    var(--glint) 0 0 / 200% 100%;
+}
+#awardArt[data-confirmed][data-story-win] > .story-trim {
+  display: block;
+  position: absolute;
+  inset: 0.7cqw;
+  z-index: 2;
+  margin: 0;
+  transform: none;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 2.4cqw #fff4fe,
+    inset 0 0 0.35cqw #fff;
+}
+#awardArt[data-confirmed][data-story-win] > .story-trim::before {
+  content: "";
+  position: absolute;
+  inset: 0.5cqw;
+  border: 0.25cqw solid white;
+  mask: linear-gradient(90deg, #000, transparent 16% 84%, #000);
+}

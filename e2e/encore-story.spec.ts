@@ -54,6 +54,16 @@ async function sharedNotice(page: Page) {
   ).toHaveCount(0);
   expect((await read(page)).judge?.kind).toBeUndefined();
 }
+// Only a won story trades the stars and thick rim for its thin frame.
+async function storyCard(page: Page) {
+  const card = page.locator("#awardArt[data-confirmed][data-story-win]");
+  await expect(card).toBeVisible();
+  await expect(card.locator(":scope > .story-trim")).toBeVisible();
+  const star = await card
+    .locator(":scope > div")
+    .evaluate((el) => getComputedStyle(el, "::before").display);
+  expect(star).toBe("none");
+}
 const sections = [
   ["intro", "初回ST", 20],
   ["main", "前半ST", 50],
@@ -391,7 +401,8 @@ for (const [phase, caption, left] of sections) {
           await expect(page.locator("#awardArt > div")).toBeHidden();
           await page.clock.runFor(bonusUnlock - plateEnd);
           await sharedNotice(page);
-          await expect(stage.locator(".st-win")).toContainText(script.win);
+          await expect(stage.locator(".st-win")).toHaveText(script.win);
+          await storyCard(page);
         } else {
           await expect(
             page.locator(".frame[data-reveal],.light-guide"),
@@ -400,6 +411,9 @@ for (const [phase, caption, left] of sections) {
           await expect(page.locator("#failure")).toHaveAttribute(
             "data-story",
             story,
+          );
+          await expect(page.locator("#awardArt[data-story-win]")).toHaveCount(
+            0,
           );
         }
         await rim(page, 0);
@@ -415,14 +429,17 @@ for (const [phase, caption, left] of sections) {
         await expect(outcome).toBeVisible();
         const held = await read(page);
         await page.reload();
-        await expect(outcome).toContainText(won ? script.win : script.miss);
+        if (won) await expect(outcome).toHaveText(script.win);
+        else await expect(outcome).toContainText(script.miss);
         await expect(outcome).toBeVisible();
         await expect(
           page.locator(".light-guide,.frame[data-reveal]"),
         ).toHaveCount(0);
         expect((await read(page)).games).toBe(held.games);
         if (won) await sharedNotice(page);
+        if (won) await storyCard(page);
         await pull(page);
+        await expect(page.locator("#awardArt[data-story-win]")).toHaveCount(0);
         await expect(outcome).toBeHidden();
         if (!won) await expect(page.locator("#points")).toBeVisible();
         if (won) {

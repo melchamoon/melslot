@@ -132,17 +132,30 @@
 #stStory[data-step="win"] > :is(img, .st-light) {
   display: none;
 }
-#stStory .st-win {
-  font-family: var(--font-caption);
+/* A bare white line with a short gold underline. No plate or notes. */
+#stStory[data-step="win"]:not([hidden]) .st-win {
   position: absolute;
-  inset: 2.2cqw auto auto 1.6cqw;
-  font-size: 3.36cqw;
-  line-height: 6.45cqw;
-  padding-inline: 1.8cqw 3.3cqw;
-  color: #fff6bd;
-  background: linear-gradient(110deg, #451336, #a93724);
-  border-block: 0.3cqw solid #ffd965;
-  clip-path: polygon(0 0, 100% 0, 93% 100%, 0 100%);
+  inset: 3.6cqw auto auto 3.4cqw;
+  font: 4.1cqw/1 var(--font-caption);
+  white-space: nowrap;
+  color: white;
+  -webkit-text-stroke: 1.05cqw #302047;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 0.45cqw 0.25cqw #32103499);
+}
+#stStory[data-step="win"]:not([hidden]) .st-win::after {
+  content: "";
+  position: absolute;
+  inset: auto -1cqw -0.9cqw 0;
+  height: 0.55cqw;
+  border-radius: 50%;
+  background: linear-gradient(
+    90deg,
+    #ffca6c,
+    #fff9ce 50%,
+    #ff879b,
+    transparent
+  );
 }
 .lcd:has(#stStory[data-step="win"]:not([hidden])) #awardArt[data-confirmed] b {
   right: 2.35cqw;

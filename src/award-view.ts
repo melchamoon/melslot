@@ -8,6 +8,7 @@ import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import { guideTone } from "./guide-timing.ts";
 import type { Reveal } from "./reveal-timing.ts";
 import { playSessionEntry } from "./session-entry.ts";
+import { playStoryWin, settleStoryWin } from "./st-story-view.ts";
 import { symbolSource } from "./symbols.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import "./styles/award-view.css";
@@ -97,7 +98,11 @@ const band = document.createElement("div");
 const detail = document.createElement("span");
 const title = document.createElement("b");
 band.append(detail, title);
-award.append(band);
+// The thin story frame stays a sibling of the text, never inside it.
+const trim = document.createElement("i");
+trim.className = "story-trim";
+trim.setAttribute("aria-hidden", "true");
+award.append(band, trim);
 lcd.append(award);
 
 // Keep the two outer lighting rigs apart from the text and the real
@@ -151,6 +156,7 @@ function dress(win: Win, card: Card, confirmed: boolean) {
   award.toggleAttribute("data-song-entry", win.song === true);
   award.dataset.tone = card.color;
   award.dataset.awardClip = win.clip;
+  award.toggleAttribute("data-story-win", confirmed && !!win.story);
 }
 // The card waits under the light guide and fades in with the plate's own
 // fade-out, so the old stage never shows between them. Its picture, shade
@@ -168,6 +174,7 @@ function dropBacking() {
   award.style.removeProperty("--guide-duration");
   award.style.animationDelay = "";
   if (presented) return;
+  delete award.dataset.storyWin;
   award.hidden = true;
   if (image.parentNode === award) image.remove();
 }
@@ -213,7 +220,9 @@ function removeCard() {
   delete award.dataset.songEntry;
   band.append(detail, title);
   delete award.dataset.confirmed;
+  delete award.dataset.storyWin;
   delete award.dataset.restored;
+  settleStoryWin();
   award.hidden = true;
   presented = undefined;
   prepared = undefined;
@@ -319,6 +328,7 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
     );
   else if (win.kind !== "upper") award.insertBefore(lights, band);
   award.hidden = false;
+  if (fresh && award.hasAttribute("data-story-win")) playStoryWin();
   if (fresh && win.kind === "upper") wagakkiWin(award, s);
   if (
     fresh &&

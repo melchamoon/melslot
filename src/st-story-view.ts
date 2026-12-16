@@ -50,7 +50,7 @@ function showFrame(frame: StoryFrame, fresh: boolean) {
   layer.dataset.step = String(step);
   layer.toggleAttribute("data-v", !!guaranteed);
   heading.textContent = storyTitle(frame);
-  outcome.textContent = step === "win" ? "成功　" + stories[story].win : "";
+  outcome.textContent = step === "win" ? stories[story].win : "";
   layer.hidden = false;
 }
 
@@ -61,6 +61,33 @@ function settleLight() {
   sweep = undefined;
 }
 document.addEventListener("visibilitychange", settleLight);
+
+// The success line rises once with the first frame of its award card.
+// A redraw, a restored save or a hidden tab shows the settled line only.
+let arrival: Animation | undefined;
+export function settleStoryWin() {
+  arrival?.cancel();
+  arrival = undefined;
+}
+document.addEventListener("visibilitychange", settleStoryWin);
+export function playStoryWin() {
+  settleStoryWin();
+  if (
+    layer.hidden ||
+    layer.dataset.step !== "win" ||
+    document.hidden ||
+    $("panel").open ||
+    layer.closest("[data-calm]")
+  )
+    return;
+  arrival = outcome.animate(
+    [
+      { opacity: 0, translate: "0 2cqw" },
+      { opacity: 1, translate: "0 0" },
+    ],
+    { id: "st-win-entry", duration: 400, easing: "ease-out" },
+  );
+}
 
 // A glint and a camera move are tied to a new lever, never to mounting
 // the same saved frame or toggling the presentation settings.
@@ -114,6 +141,7 @@ export function showStory(s: GameState, aligning: boolean, auto: boolean) {
     delete layer.dataset.step;
     delete layer.dataset.story;
     delete layer.dataset.v;
+    settleStoryWin();
     outcome.replaceChildren();
     heading.replaceChildren();
     key = "";
