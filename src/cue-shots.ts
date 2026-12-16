@@ -1,6 +1,4 @@
 import type { CueShot } from "./cue-shot.ts";
-import { playSample } from "./audio.ts";
-import { $ } from "./dom.ts";
 import { asset } from "./files.ts";
 import "./styles/cue-shots.css";
 
@@ -33,14 +31,6 @@ function present(screen: HTMLElement, view: ShotView) {
     return;
   // Paint above the moving background but behind every existing caption.
   screen.prepend(frame);
-  // Only the special duet replaces the park backdrop. The second reply
-  // reuses this same frame, and a restored picture has no entry beat.
-  if (
-    view.kind === "park" &&
-    frame.hasAttribute("data-arrive") &&
-    !$("panel").open
-  )
-    playSample("melon");
 }
 
 function prepare(screen: HTMLElement, kind: CueShot["kind"]): ShotView {

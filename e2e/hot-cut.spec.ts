@@ -143,46 +143,44 @@ for (const story of ["count", "answer", "unison"] as const)
     );
 
 for (const tone of ["red", "special"] as const) {
-  test(
-    "公園の" + tone + "は二人の写真を出した時だけ。赤文字や復元には足さない",
-    async ({ page }) => {
-      await open(page, { ...initial(), games: 1200, since: 22 });
-      await forceDetails(page, "park", {
-        gate: "101",
-        left: "1",
-        destination: "normal",
-        tone,
-      });
-      await lever(page);
+  test("公園の" + tone + "では挿絵の効果音を足さない", async ({ page }) => {
+    await open(page, { ...initial(), games: 1200, since: 22 });
+    await forceDetails(page, "park", {
+      gate: "101",
+      left: "1",
+      destination: "normal",
+      tone,
+    });
+    await lever(page);
+    await marks(page, 0, "melon");
+    const photo = page.locator("#cueShot[data-kind=park]");
+    await page.keyboard.press("2");
+    if (tone === "special") {
+      await expect(photo).toHaveAttribute("data-beat", "count");
       await marks(page, 0, "melon");
-      const photo = page.locator("#cueShot[data-kind=park]");
-      await page.keyboard.press("2");
-      if (tone === "special") {
-        await expect(photo).toHaveAttribute("data-beat", "count");
-        await marks(page, 1, "melon");
-        await holdParkPhoto(page);
-        await restore(page);
-        await expect(page.locator("html")).toHaveAttribute(
-          "data-park-pending",
-          "",
-        );
-        await expect(photo).toHaveCount(0);
-      } else {
-        await expect(photo).toHaveCount(0);
-        await expect(page.locator(".lyric")).toBeVisible();
-      }
-      await page.keyboard.press("3");
-      if (tone === "special") {
-        await page.evaluate(() => window.dispatchEvent(new Event("show-park")));
-        await expect(photo).toHaveAttribute("data-beat", "reply");
-        await expect(photo).toHaveAttribute("data-answer", "");
-        await expect(photo).not.toHaveAttribute("data-arrive", "");
-        await marks(page, 0, "melon");
-      }
-      await page.keyboard.press("1");
+      await holdParkPhoto(page);
+      await restore(page);
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-park-pending",
+        "",
+      );
+      await expect(photo).toHaveCount(0);
+    } else {
+      await expect(photo).toHaveCount(0);
+      await expect(page.locator(".lyric")).toBeVisible();
+    }
+    await marks(page, 0, "melon");
+    await page.keyboard.press("3");
+    if (tone === "special") {
+      await page.evaluate(() => window.dispatchEvent(new Event("show-park")));
+      await expect(photo).toHaveAttribute("data-beat", "reply");
+      await expect(photo).toHaveAttribute("data-answer", "");
+      await expect(photo).not.toHaveAttribute("data-arrive", "");
       await marks(page, 0, "melon");
-    },
-  );
+    }
+    await page.keyboard.press("1");
+    await marks(page, 0, "melon");
+  });
 }
 
 async function practice(page: Page, game: number) {

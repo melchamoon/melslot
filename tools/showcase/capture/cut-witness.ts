@@ -37,7 +37,6 @@ export function observePortraits() {
     for (const edit of edits) {
       for (const el of edit.addedNodes) {
         if (!(el instanceof HTMLElement) || !el.isConnected) continue;
-        if (el.matches("#cueShot[data-kind=park][data-arrive]")) note("park");
         if (el.matches(".practice-take[data-color=red]")) practice(el);
       }
     }

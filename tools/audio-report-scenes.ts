@@ -55,8 +55,7 @@ export const cueScenes: Record<CabinetCue, string> = {
   stEntry:
     "各 ST の開始やボーナス後の復帰の初回レバー。ST 映像の試写にも使う。",
   bell: "ベルが第3停止で入賞したとき。",
-  melon:
-    "スイカが第3停止で入賞したときと、夜の公園で第1停止に二人の絵が入るとき。",
+  melon: "スイカが第3停止で入賞したとき。",
   cherry: "通常チェリーが第3停止で入賞したとき。",
   skillUp: "練習で青のマスが新しく点灯したとき。",
   fullCombo: "練習で緑のマスが新しく点灯したとき。",

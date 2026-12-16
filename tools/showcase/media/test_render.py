@@ -435,7 +435,7 @@ class RenderTests(TestCase):
         # The close-ups are observed on screen; the red practice lamp's
         # normal EXCELLENT still plays a quarter second before the smile.
         bank = {key: (array("f", [0]) * (RATE * CHANNELS * 3), game_gains()[key])
-                for key in ("hotCut", "melon", "excellent", "freeze", "reelStop", "buildUp")}
+                for key in ("hotCut", "excellent", "freeze", "reelStop", "buildUp")}
         moments = [("practice", 1.253), ("park", 2.21), ("session", 3.11),
                    ("session", 3.57)]
         shot = {
@@ -448,13 +448,12 @@ class RenderTests(TestCase):
             events = timeline("preview", shot, 6)
             portraits = [e for e in events if e["trigger"].startswith("portrait-")]
             self.assertEqual([(e["trigger"], e["at"], e["key"]) for e in portraits],
-                             [("portrait-" + source, t, "melon" if source == "park" else "hotCut")
-                              for source, t in moments])
+                             [("portrait-" + source, t, "hotCut")
+                              for source, t in moments if source != "park"])
             self.assertEqual([e["key"] for e in events[:2]], ["reelStop", "excellent"])
-            for e, until in zip((portraits[0], *portraits[2:]), (3.11, 3.57, 3.8)):
+            for e, until in zip(portraits, (3.11, 3.57, 3.8)):
                 self.assertAlmostEqual(e["end"], until + 0.025)
                 self.assertAlmostEqual(e["fade"], 0.025)
-            self.assertAlmostEqual(portraits[1]["end"], 2.21 + 3)
             shot["evidence"][0]["source"] = "ambient"
             with self.assertRaisesRegex(ValueError, "unknown red portrait"):
                 draw_cues("preview", shot)

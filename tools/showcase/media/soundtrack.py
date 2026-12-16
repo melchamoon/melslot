@@ -209,10 +209,12 @@ def draw_cues(segment, recording):
         if shot["kind"] != "hot-cut":
             continue
         source, at = shot["source"], shot["time"]
-        if source not in ("practice", "session", "park"):
+        if source == "park":
+            continue  # Older captures marked this silent illustration as a cut cue.
+        if source not in ("practice", "session"):
             raise ValueError(f"{segment}: unknown red portrait at {at}")
         following = next((row["lever"] for row in draws if row["lever"] > at), None)
-        emit("melon" if source == "park" else "hotCut", at, "portrait-" + source, following)
+        emit("hotCut", at, "portrait-" + source, following)
     blue_additions(segment, recording, cues)
     duet_cues(segment, recording, cues, emit)
     if len(cues) != len({(e["time"], e["key"]) for e in cues}):
