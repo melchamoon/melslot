@@ -1,5 +1,6 @@
 import {
   expectAwardFlash,
+  expectAwardGlyphHeight,
   expectAwardMotion,
   expectAwardWidth,
 } from "./award-motion.ts";
@@ -263,7 +264,11 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
     );
   }
   await stageTotal(page, 0);
-  await expectAwardMotion(gain, 0.8 * (220 / 300));
+  await expectAwardMotion(gain, (0.8 / 3) * 2);
+  await expectAwardGlyphHeight(
+    gain.locator(".award-numerals img:not(.gain-plus)"),
+    2,
+  );
   await expectAwardFlash(stage.locator(".judge-score"));
   const layout = await gain.evaluate((el) => {
     for (const animation of el.getAnimations()) animation.finish();
@@ -289,7 +294,7 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
     Math.abs(number.y + number.height / 2 - bounds.y - bounds.height / 2),
   ).toBeLessThan(2);
   await page.setViewportSize({ width: 430, height: 900 });
-  await expectAwardWidth(gain, 0.8 * (220 / 300));
+  await expectAwardWidth(gain, (0.8 / 3) * 2);
   await advance(page);
   await expect(stage).toHaveAttribute("data-sky", "day");
   await expect(gain).toHaveCSS("animation-name", "sky-collect");
@@ -349,9 +354,11 @@ for (const [games, roll, skies] of [
       }
     }
     await page.keyboard.press("2");
-    await expectAwardWidth(
-      stage.locator(".judge-add"),
-      roll < 0.9 ? 0.8 * (260 / 300) : 0.8,
+    const gain = stage.locator(".judge-add");
+    await expectAwardWidth(gain, 0.8);
+    await expectAwardGlyphHeight(
+      gain.locator(".award-numerals img:not(.gain-plus)"),
+      3,
     );
     if (roll >= 0.9) {
       const plusShare = await stage

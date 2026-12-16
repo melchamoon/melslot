@@ -151,7 +151,7 @@ const counter = blueCounter(({ total, gain, phase }) => {
       const plus = numeralFace("＋");
       plus.className = "gain-plus";
       addition.append(plus, numeralFace(String(gain)));
-      sizeAward(addition, gain, String(gain).length);
+      sizeAward(addition, String(gain).length);
     }
     const artwork = awardNumerals(gainText);
     addition.toggleAttribute("data-illustrated", !!artwork);
@@ -271,7 +271,7 @@ export function showJudge(s: GameState, turning: boolean) {
   }
   layer.dataset.step = frame.step;
   if (frame.sky && frame.step === "result" && frame.value != null)
-    sizeAward(value, frame.value, value.textContent?.length ?? 1);
+    sizeAward(value, value.textContent?.length ?? 1);
   if (frame.step === "ready") prepareMontage();
   title.dataset.face = title.textContent = frame.title;
   badge.hidden = !beat?.badge;

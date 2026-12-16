@@ -1,6 +1,17 @@
 import type { Locator } from "@playwright/test";
 import { expect } from "./fixtures.ts";
 
+export async function expectAwardGlyphHeight(glyphs: Locator, count: number) {
+  await expect(glyphs).toHaveCount(count);
+  const ratios = await glyphs.evaluateAll((images) =>
+    images.map((image) => {
+      const lcdWidth = image.closest(".lcd")!.getBoundingClientRect().width;
+      return parseFloat(getComputedStyle(image).height) / lcdWidth;
+    }),
+  );
+  for (const ratio of ratios) expect(ratio).toBeCloseTo(1 / 3, 3);
+}
+
 export async function expectAwardWidth(digits: Locator, ratio: number) {
   const difference = await digits.evaluate((el, proportion) => {
     const lcdWidth = el.closest(".lcd")!.getBoundingClientRect().width;

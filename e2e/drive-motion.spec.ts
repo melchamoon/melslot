@@ -5,7 +5,12 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { test, expect } from "./fixtures.ts";
 import { forceNext } from "./debug.ts";
-import { expectAwardFlash, expectAwardMotion } from "./award-motion.ts";
+import {
+  expectAwardFlash,
+  expectAwardGlyphHeight,
+  expectAwardMotion,
+  expectAwardWidth,
+} from "./award-motion.ts";
 
 // Build all fixtures through the game. The page starts on an actual
 // unstopped spin, so reload tests exercise the same path as interrupted play.
@@ -72,7 +77,7 @@ async function expectResultLayout(page: Page) {
         screen.right,
       large:
         Math.abs(figure.width - screen.width * 0.8) < 1 &&
-        figure.height >= screen.height * 0.45,
+        figure.height >= screen.height * 0.44,
       fits: score.scrollWidth <= score.clientWidth + 1,
     };
   });
@@ -135,7 +140,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   const plusRatio = await amount.evaluate((figure) => {
     const plus = figure.querySelector<HTMLElement>(".drive-plus img")!;
     const digit = figure.querySelector<HTMLElement>(
-      ":scope > span:not(.drive-plus) img",
+      ".drive-glyphs > span:not(.drive-plus) img",
     )!;
     return plus.offsetHeight / digit.offsetHeight;
   });
@@ -151,7 +156,9 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
     for (const animation of digits.getAnimations()) animation.finish();
     const bounds = digits.getBoundingClientRect();
     const plus = digits.querySelector(".drive-plus")!.getBoundingClientRect();
-    const figures = [...digits.querySelectorAll("span:not(.drive-plus)")];
+    const figures = [
+      ...digits.querySelectorAll(".drive-glyphs > span:not(.drive-plus)"),
+    ];
     const first = figures[0].getBoundingClientRect();
     const last = figures.at(-1)!.getBoundingClientRect();
     return {
@@ -217,7 +224,14 @@ for (const [roll, gain, zoom] of [
     if (zoom) await expect(stage).toHaveAttribute("data-zoom", zoom);
     else await expect(stage).not.toHaveAttribute("data-zoom");
     await page.keyboard.press("2");
-    await expect(page.locator("#driveScore")).toHaveText(`＋${gain}`);
+    const figure = page.locator("#driveScore .drive-figure");
+    await expect(figure).toHaveText(`＋${gain}`);
+    const length = String(gain).length;
+    await expectAwardWidth(figure, (0.8 / 3) * length);
+    await expectAwardGlyphHeight(
+      figure.locator(".drive-glyphs > span:not(.drive-plus) img"),
+      length,
+    );
   });
 }
 

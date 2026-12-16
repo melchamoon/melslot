@@ -25,14 +25,21 @@
   font-size: var(--award-font-size);
   font-variant-numeric: tabular-nums;
 }
-.drive-figure[data-prism] span {
-  flex: var(--glyph-width) 1 0;
-  min-width: 0;
+.drive-glyphs {
+  position: relative;
+  display: flex;
+  max-width: 100%;
   font-size: 0;
 }
-.drive-figure img {
+.drive-glyphs > span {
+  min-width: 0;
+}
+.drive-glyphs img {
   display: block;
-  width: 100%;
+  height: var(--award-digit-height);
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
 }
 .drive-figure .drive-plus {
   position: absolute;
@@ -43,7 +50,7 @@
   height: 83%;
   font-size: 0.83em;
 }
-.drive-plus img {
+.drive-glyphs .drive-plus img {
   height: 100%;
   width: auto;
   max-width: var(--award-plus-room);

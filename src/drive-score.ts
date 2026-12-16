@@ -28,16 +28,18 @@ async function illustrate(figure: HTMLElement, digits: string) {
     Array.from(digits, (glyph) => Promise.resolve(prism.get(glyph))),
   );
   if (images.some((image) => !image)) return;
+  const run = document.createElement("span");
+  run.className = "drive-glyphs";
   const parts = Array.from(digits, (glyph, i) => {
     const part = document.createElement("span");
     part.textContent = glyph;
     if (glyph === "＋") part.className = "drive-plus";
-    part.style.setProperty("--glyph-width", String(images[i]!.naturalWidth));
     part.style.setProperty("--glyph-index", String(i));
     part.append(images[i]!.cloneNode());
     return part;
   });
-  figure.replaceChildren(...parts);
+  run.append(...parts);
+  figure.replaceChildren(run);
   figure.setAttribute("data-prism", "");
 }
 
@@ -71,7 +73,7 @@ export function driveScore(value: number, phase: DriveFrame["phase"]) {
     amount.append(unit);
   }
   void illustrate(figure, digits);
-  sizeAward(score, value, String(value).length);
+  sizeAward(score, String(value).length);
   score.append(amount);
   return score;
 }

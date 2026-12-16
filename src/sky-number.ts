@@ -1,6 +1,4 @@
-export function sizeAward(target: HTMLElement, amount: number, length: number) {
-  const width = amount < 100 ? 220 : amount < 300 ? 260 : 300;
-  target.style.setProperty("--award-display-width", (width / 300) * 80 + "cqw");
+export function sizeAward(target: HTMLElement, length: number) {
   target.style.setProperty("--award-length", String(length));
 }
 
