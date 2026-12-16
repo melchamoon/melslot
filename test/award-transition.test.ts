@@ -48,6 +48,8 @@ await test("上位CZの成功・復活・V保証は上位ライブの告知だ�
   assert.equal(s.left, 50);
   const late = restore(s);
   assert(!round(late, "miss"));
+  assert.equal(late.left, 50);
+  assert(!round(late, "miss"));
   assert.equal(late.left, 49);
   const revived = initial();
   revived.mode = "extra";
@@ -61,6 +63,8 @@ await test("上位CZの成功・復活・V保証は上位ライブの告知だ�
   const ticket = initial();
   ticket.upperTicket = true;
   assert.equal(round(ticket, "extra")?.kind, "upper");
+  assert(!round(ticket, "miss"));
+  assert.equal(ticket.left, 50);
   assert(!round(ticket, "miss"));
   assert.equal(ticket.left, 49);
   assert.equal(ticket.top, 1);

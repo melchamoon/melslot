@@ -96,6 +96,7 @@ await test("1000ptから上位CZを経て上位AT、虹の再セット", () => {
   assert.equal(s.left, 10);
   round(s, "strong");
   assert(s.upper);
+  round(s, "miss");
   assert.equal(s.left, 50);
   s.points = 1000;
   s.left = 1;

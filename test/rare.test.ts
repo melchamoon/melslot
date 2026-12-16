@@ -86,6 +86,7 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
   const t = readTransfer(writeTransfer(snapshot(s))).s;
   assert.equal(t.mode, "rush");
   assert.equal(t.upper, true);
+  play(t, "miss");
   play(t, "extra");
   play(t, "middleCherry");
   assert.equal(t.mode, "legend");

@@ -59,13 +59,15 @@ await test("上位CZを経ても同じATとして集計し、結果を直近10�
     spin(s, "miss");
     spin(s, "strong");
     assert(s.upper);
+    spin(s, "miss"); // The upper CZ result is a paid game before the ST.
+    assert.equal(s.left, 50);
     for (let i = 0; i < 60; i++) spin(s, "miss");
     const run = latest(s);
     assert(run);
     assert(run.upper);
     assert.equal(run.chain, 1);
-    // The JUDGE card and reveal add two games to the direct entry's 69.
-    assert.equal(run.games, 71);
+    // LIVE JUDGE adds two paid games, and the upper CZ result adds one.
+    assert.equal(run.games, 72);
     assert.equal(run.paid, 106);
   }
   assert.equal(s.lives.length, 10);
