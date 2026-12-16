@@ -4,7 +4,7 @@ import type { GameState } from "../src/engine/types.ts";
 import { driveAward } from "./award-state.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
-import { checkSong, listen, mix, played } from "./music-loop.ts";
+import { checkSong, listen, played } from "./music-loop.ts";
 import { savedGame, seedSave } from "./save.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
