@@ -10,3 +10,15 @@ export function introClip(s: GameState, previous: Clip | ""): Intro | "" {
     return previous;
   return "";
 }
+
+export function leverScene(
+  s: GameState,
+  previous: Clip | "",
+  finale: boolean,
+  suppressTransition: boolean,
+) {
+  const intro = introClip(s, previous);
+  const song = intro && intro !== "encore" ? intro : undefined;
+  const movie = finale ? "finale" : intro === "encore" ? intro : undefined;
+  return { song, movie, transition: !song && !suppressTransition } as const;
+}

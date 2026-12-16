@@ -12,6 +12,7 @@ import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { renderPlayScreen } from "./play-screen.ts";
 import { blueTotal } from "./engine/sound-cues.ts";
 import { driveCut } from "./drive-frame.ts";
+import { leverScene } from "./intro-clip.ts";
 import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
@@ -65,7 +66,6 @@ import {
   showing,
   blockingMovie,
   playMovie,
-  introClip,
   endMovie,
   filmVisibility,
   resumeFilmScore,
@@ -315,13 +315,15 @@ function play() {
   const { align, freezeColor } = leverRevealTiming(s.spin, chance, effects);
   // A settled result stays visible through BET and credit. Only an
   // accepted lever may dissolve it into the next playable frame.
-  const intro = introClip(s, previous);
-  const song = intro && intro !== "encore" ? intro : undefined;
-  const film = finale || intro === "encore";
-  const change =
-    !song && !auto && !notice && !chance && !verdict && !freezeColor
-      ? captureSceneChange(s, film, !!held || !!result)
-      : undefined;
+  const { song, movie, transition } = leverScene(
+    s,
+    previous,
+    finale,
+    auto || !!notice || chance || !!verdict || !!freezeColor,
+  );
+  const change = transition
+    ? captureSceneChange(s, !!movie, !!held || !!result)
+    : undefined;
   // The finale can still be playing after all three reels have stopped.
   if (showing()) endMovie();
   const accent = leverAccent(s, priorBonus);
@@ -358,17 +360,19 @@ function play() {
     })
   )
     return;
-  if (!song && !film && !backstage && screenPlace(s) === "green-room")
+  if (!song && !movie && !backstage && screenPlace(s) === "green-room")
     playSample("power");
-  if (finale) playMovie("finale", resume, { rolling: true });
-  else if (intro === "encore")
-    playMovie(intro, resume, { rolling: true, entrySound: entry });
+  if (movie)
+    playMovie(movie, resume, {
+      rolling: true,
+      entrySound: movie === "encore" ? entry : undefined,
+    });
   else if (song) {
     chime(song);
     if (!auto) showChallengeIntro(song);
   }
   update();
-  if (notice && !film) bonusStart(s, notice, (debug?.speed() ?? 1) > 1);
+  if (notice && !movie) bonusStart(s, notice, (debug?.speed() ?? 1) > 1);
   change?.();
   if ((entry || upperEntry) && !auto && !finale)
     liveStart(s, update, upperEntry);

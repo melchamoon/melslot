@@ -12,7 +12,6 @@ import {
 } from "./challenge-intro.ts";
 import type { Music } from "./zone-music.ts";
 import type { Action } from "./dom.ts";
-export { introClip } from "./intro-clip.ts";
 import { isCaption, captions } from "./dialogue.ts";
 import { asset } from "./files.ts";
 import { say } from "./portrait.ts";
