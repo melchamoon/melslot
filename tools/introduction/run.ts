@@ -106,7 +106,7 @@ async function shoot(origin: string) {
           () => window.introductionAudio?.context.state === "running",
         );
         await page.waitForTimeout(950);
-        take = await record(page, dir, (game, omit) => scene.play(game, omit));
+        take = await record(page, dir, (game) => scene.play(game));
         assert.deepEqual(errors, [], scene.name);
       } finally {
         await context.close();
@@ -199,8 +199,8 @@ async function shoot(origin: string) {
     );
     ffmpeg("-xerror", "-i", movie, "-f", "null", "-");
     assert(
-      duration >= 27 && duration <= 33,
-      `約30秒の範囲を外れています (${duration} 秒)`,
+      duration >= 57 && duration <= 63,
+      `約60秒の範囲を外れています (${duration} 秒)`,
     );
     await rename(movie, output);
     console.log(output + " (" + duration.toFixed(2) + " 秒)");

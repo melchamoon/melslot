@@ -32,14 +32,15 @@ Chrome の代わりに `npx playwright install chromium` で導入した Chromiu
 make introduction-movie
 ```
 
-`standalone/introduction.mp4` に、ゲーム音付きの約30秒の縦長動画を出力します。
+`standalone/introduction.mp4` に、ゲーム音付きの約60秒の縦長動画を出力します。
 通常時の「あ、髪に挟んでた！」、楽曲チャレンジの3G成功、セッションの赤フリーズと当選、
 ダブルボーナス突入後の押し順ナビ3G、ライブRUSH突入、SKY BONUSの＋300枚、
 LIVE JUDGEからDUAL DRIVEに入る暗転までを順に収録します。
 
 コマンドを実行するたびに一時ディレクトリに開発版をビルドし、分離したブラウザで
 [収録台本](/tools/introduction/scenes.ts)に沿ってゲームの画面とゲーム音を収録します。
-フリーズや7揃いなどの待ち時間を部分的に詰め、指定の場面を確認してから、
+停止操作の間隔は約0.65秒とし、フリーズや7揃いの演出時間もそのまま収録します。
+指定の場面を確認してから、
 1008 × 1792 ピクセル、30 fps の MP4 を入れ替えます。
 動画は Git・Vercel の対象外です。
 
