@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { skyIntroMs, travelMs } from "../src/blue-collect.ts";
-import { tracks } from "../src/tracks.ts";
+import { songTracks, tracks } from "../src/tracks.ts";
 import { parts } from "../src/zone-score.ts";
 import { bonusTracks } from "../src/bonus-track.ts";
 import { forceDetails, openDebug, toggleAuto } from "./debug.ts";
@@ -171,6 +171,13 @@ for (const [clip, length] of scores) {
     async ({ page }) => {
       await ready(page);
       await setting(page, 45, 27);
+      if (Object.hasOwn(songTracks, clip)) {
+        // The challenge card ends on a JS timer. Keep it open while the
+        // actual Web Audio decoder runs and until this test clicks Stop.
+        const now = Date.now();
+        await page.clock.install({ time: now });
+        await page.clock.pauseAt(now + 60_000);
+      }
       await preview(page, clip);
       await song(page, length, 27);
       if (clip.startsWith("stage-"))
@@ -179,7 +186,9 @@ for (const [clip, length] of scores) {
             .locator(movie)
             .evaluate((v: HTMLVideoElement) => v.playbackRate),
         ).toBeCloseTo(bonusTracks.originalBonus.bpm / 120, 5);
-      await page.click("#endPreview");
+      const stop = page.locator("#endPreview");
+      await expect(stop).toBeEnabled();
+      await stop.click();
       await song(page, 3840 / tracks.normal[1], 27);
       expect(await keys(page)).toEqual([]);
     },
