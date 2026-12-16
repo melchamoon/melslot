@@ -1,3 +1,4 @@
+import { visibility } from "./visibility.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { expect, test } from "./fixtures.ts";
@@ -155,10 +156,7 @@ test("メニュー・画面非表示で残り時間を止める", async ({ page 
   await page.click("#ok");
   await expect(stage).toHaveAttribute("data-state", "running");
   for (const hidden of [true, false]) {
-    await page.evaluate((value) => {
-      Object.defineProperty(document, "hidden", { value, configurable: true });
-      document.dispatchEvent(new Event("visibilitychange"));
-    }, hidden);
+    await visibility(page, hidden);
     if (hidden) await freeze();
   }
   await page.clock.fastForward(800);

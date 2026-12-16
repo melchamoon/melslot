@@ -141,7 +141,7 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
 test("ライブ開幕映像と字幕が最後まで再生されてから操作を再開", async ({
   page,
 }, info) => {
-  await page.addInitScript(listenForAudio);
+  await listenForAudio(page);
   await page.goto("/");
 
   await spin(page, "legend");

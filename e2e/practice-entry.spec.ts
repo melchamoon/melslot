@@ -188,7 +188,7 @@ test("楽屋の強セッション目は入賞音と誘いを両立し、同じ�
 test("公園の二人の掛け声から一人の練習の誘いへ。第3停止でだけ会話音とパワーアップ音を追加してBGMを止め、次レバーで消す", async ({
   page,
 }) => {
-  await page.addInitScript(listen);
+  await listen(page);
   await open(page, { games: 26, since: 26 });
   await forceDetails(page, "park", {
     gate: "101",

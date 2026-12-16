@@ -1,3 +1,4 @@
+import { visibility } from "./visibility.ts";
 import type { Page } from "@playwright/test";
 import {
   bonusLanding,
@@ -116,12 +117,6 @@ async function tryControls(page: Page) {
       "#awardArt:not([data-primed]):visible,#awardArt[data-primed] > div:visible,#failure:visible,#suspense:visible",
     ),
   ).toHaveCount(0);
-}
-async function visibility(page: Page, hidden: boolean) {
-  await page.evaluate((value) => {
-    Object.defineProperty(document, "hidden", { configurable: true, value });
-    document.dispatchEvent(new Event("visibilitychange"));
-  }, hidden);
 }
 for (const [key, tone, width] of [
   ["cz", "cyan", 320],

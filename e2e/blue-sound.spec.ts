@@ -78,7 +78,7 @@ async function reload(page: Page, value: number) {
 test("青7は継続役の第3停止でだけ加算音が鳴り、次の共通ベルで確定する", async ({
   page,
 }) => {
-  await page.addInitScript(listen);
+  await listen(page);
   await prepare(page, "300", 0.01);
   await page.goto("/");
   await ready(page);
@@ -151,7 +151,7 @@ test("単体HTMLは青7の曲、第三停止の加算音、確定音を分ける
   context,
 }) => {
   await context.setOffline(true);
-  await page.addInitScript(listen);
+  await listen(page);
   await prepare(page, "ready", 0.01);
   await page.goto(pathToFileURL("standalone/melslot.html").href);
   await ready(page);

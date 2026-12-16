@@ -10,7 +10,7 @@ async function play(page: Page) {
 }
 
 test(`課題曲を頭出しし、3G中は再始動せずCZ曲に移る`, async ({ page }) => {
-  await page.addInitScript(listenForAudio);
+  await listenForAudio(page);
   await page.addInitScript(() => {
     Math.random = () => 0.98;
   });

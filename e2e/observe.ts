@@ -1,3 +1,8 @@
+import type { Page } from "@playwright/test";
+import {
+  registerBufferStartObserver,
+  type OnBufferStart,
+} from "./buffer-start.ts";
 // Runs inside the test page. Keep the real calls and capture their schedule.
 declare global {
   interface Window {
@@ -7,7 +12,10 @@ declare global {
     metronome: AudioContext;
   }
 }
-export function listenForAudio() {
+export function listenForAudio(page: Page) {
+  return registerBufferStartObserver(page, observeFilm);
+}
+function observeFilm(onStart: OnBufferStart) {
   window.filmEvents = [];
   window.lines = [];
   new MutationObserver((changes) => {
@@ -22,18 +30,10 @@ export function listenForAudio() {
       window.lines.push([text, film?.currentTime ?? 0]);
     }
   }).observe(document, { childList: true, subtree: true });
-  const nodes = AudioBufferSourceNode.prototype;
-  nodes.start = new Proxy(Reflect.get(nodes, "start"), {
-    apply(
-      start,
-      source: AudioBufferSourceNode,
-      args: Parameters<AudioBufferSourceNode["start"]>,
-    ) {
-      const length = source.buffer?.duration ?? 0;
-      const [, offset = 0] = args;
-      if (source.loop) window.filmEvents.push([length, offset]);
-      return Reflect.apply(start, source, args);
-    },
+  onStart((source, args) => {
+    const length = source.buffer?.duration ?? 0;
+    const [, offset = 0] = args;
+    if (source.loop) window.filmEvents.push([length, offset]);
   });
 }
 export function listenForClicks() {

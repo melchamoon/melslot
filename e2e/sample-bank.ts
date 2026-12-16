@@ -26,7 +26,7 @@ declare global {
 export async function observeBank(page: Page) {
   await observeTakes(page);
   await page.addInitScript(recordBank);
-  await page.addInitScript(listen);
+  await listen(page);
 }
 function recordBank() {
   const audio: Window["cabinetAudio"] = (window.cabinetAudio = {

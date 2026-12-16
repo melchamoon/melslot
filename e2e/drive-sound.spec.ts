@@ -99,7 +99,7 @@ test("暗転後のロゴと同時にサイレン、全停止で通常停止音�
 }) => {
   const state = announced();
   playGame(state, "miss", 0.2);
-  await page.addInitScript(listen);
+  await listen(page);
   await enter(page, state, 55, 30);
   await forceNext(page, "miss");
   const card = page.locator("#awardArt[data-kind=legend][data-confirmed]");

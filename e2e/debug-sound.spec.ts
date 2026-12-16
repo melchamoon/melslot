@@ -7,7 +7,7 @@ import { forceDetails, openDebug, toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { delayedStage, waits } from "./debug-stage.ts";
-import { visibility } from "./reel-pulse.ts";
+import { visibility } from "./visibility.ts";
 import {
   bonusUnlock,
   flowerLanding,
@@ -343,13 +343,7 @@ test("最初のフレームを待つ間に画面を離れて戻っても、古�
   await openDebug(page, "films");
   // Make the first play() cancellation settle after the resume request,
   // independently of decoder speed and CDP/WebKit scheduling.
-  await page.evaluate(() => {
-    document.querySelector<HTMLButtonElement>('[data-preview="live"]')!.click();
-    for (const value of [true, false]) {
-      Object.defineProperty(document, "hidden", { configurable: true, value });
-      document.dispatchEvent(new Event("visibilitychange"));
-    }
-  });
+  await visibility(page, [true, false], '[data-preview="live"]');
   const clip = page.locator(movie);
   await expect(clip).toHaveAttribute("src", "./assets/live.mp4");
   await expect

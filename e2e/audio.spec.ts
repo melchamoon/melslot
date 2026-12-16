@@ -9,7 +9,7 @@ test("旧設定を読み飛ばし、音量と字幕付き映像を利用でき�
   page.on("request", (r) => {
     if (/voices|voicevox/i.test(r.url())) voices.push(r.url());
   });
-  await page.addInitScript(listenForAudio);
+  await listenForAudio(page);
   await page.addInitScript(
     ({ key: name, save }) => {
       localStorage.setItem(name, JSON.stringify(save));

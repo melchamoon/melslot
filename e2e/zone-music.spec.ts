@@ -26,7 +26,7 @@ async function decideSeven(page: Page) {
   );
 }
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(listen);
+  await listen(page);
   await page.addInitScript(() => {
     Math.random = () => 0.98;
   });

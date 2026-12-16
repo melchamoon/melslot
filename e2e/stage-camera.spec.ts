@@ -1,3 +1,4 @@
+import { visibility } from "./visibility.ts";
 import type { Locator, Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState, HoldStory } from "../src/engine/types.ts";
@@ -177,10 +178,7 @@ test("停止と手動BETでリセットせず、設定や裏画面では照明�
   await page.click("#ok");
   await paused(false);
   for (const hidden of [true, false]) {
-    await page.evaluate((value) => {
-      Object.defineProperty(document, "hidden", { configurable: true, value });
-      document.dispatchEvent(new Event("visibilitychange"));
-    }, hidden);
+    await visibility(page, hidden);
     await paused(hidden);
   }
   await load(page, rush);

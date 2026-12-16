@@ -5,7 +5,8 @@ import { acceptAward } from "./award-controls.ts";
 import { forceDetails } from "./debug.ts";
 import { checkPass, landingLights } from "./judge-rainbow.ts";
 import { test, expect } from "./fixtures.ts";
-import { display, checkPulse, visibility } from "./reel-pulse.ts";
+import { display, checkPulse } from "./reel-pulse.ts";
+import { visibility } from "./visibility.ts";
 
 function saved(page: Page): Promise<GameState> {
   return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);

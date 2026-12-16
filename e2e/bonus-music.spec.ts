@@ -22,7 +22,7 @@ const songs = async (page: Page) =>
 
 test.use({ viewport: { width: 1280, height: 820 } });
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(listen);
+  await listen(page);
   await page.addInitScript(() => {
     Math.random = () => 0.98;
   });

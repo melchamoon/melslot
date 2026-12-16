@@ -7,7 +7,8 @@ import {
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { test, expect } from "./fixtures.ts";
-import { display, checkPulse, visibility } from "./reel-pulse.ts";
+import { display, checkPulse } from "./reel-pulse.ts";
+import { visibility } from "./visibility.ts";
 
 async function prepare(page: Page, flag: "hold" | "cz" | "judge" | "chance") {
   const now = Date.UTC(2026, 1, 1);

@@ -1,3 +1,7 @@
+import {
+  registerBufferStartObserver,
+  type OnBufferStart,
+} from "./buffer-start.ts";
 import type { Page } from "@playwright/test";
 import { bonusTracks, type BonusMusic } from "../src/bonus-track.ts";
 import { expect } from "./fixtures.ts";
@@ -21,7 +25,10 @@ declare global {
   }
 }
 
-export function listen() {
+export function listen(page: Page) {
+  return registerBufferStartObserver(page, observeMusic);
+}
+function observeMusic(onStart: OnBufferStart) {
   window.nowPlaying = [];
   window.tails = [];
   const proto = AudioBufferSourceNode.prototype;
@@ -34,45 +41,39 @@ export function listen() {
       return Reflect.apply(fn, source, args);
     },
   });
-  proto.start = new Proxy(Reflect.get(proto, "start"), {
-    apply(fn, source: AudioBufferSourceNode, args: number[]) {
-      const audio = source.buffer;
-      if (source.loop && audio) {
-        let gap = 0;
-        for (let i = 0; i < audio.numberOfChannels; i++) {
-          const channel = audio.getChannelData(i);
-          gap = Math.max(
-            gap,
-            Math.abs(channel[0] - channel[channel.length - 1]),
-          );
-        }
-        const out = source.context.destination;
-        const video = document.querySelector<HTMLVideoElement>(
-          ".lcd > video:not([hidden])",
-        );
-        const trial =
-          video && !video.hidden && !video.paused && source.loopEnd > 100
-            ? {
-                preview: {
-                  clip: video.getAttribute("src") ?? "",
-                  speed: video.playbackRate,
-                },
-              }
-            : {};
-        window.nowPlaying.push({
-          ...trial,
-          frames: audio.length,
-          offset: args[1] ?? 0,
-          rate: audio.sampleRate,
-          loop: source.loopEnd,
-          seconds: audio.duration,
-          gap,
-          stereo: audio.numberOfChannels === 2,
-          muted: out instanceof GainNode && out.gain.value === 0,
-        });
+  onStart((source, args) => {
+    const audio = source.buffer;
+    if (source.loop && audio) {
+      let gap = 0;
+      for (let i = 0; i < audio.numberOfChannels; i++) {
+        const channel = audio.getChannelData(i);
+        gap = Math.max(gap, Math.abs(channel[0] - channel[channel.length - 1]));
       }
-      return Reflect.apply(fn, source, args);
-    },
+      const out = source.context.destination;
+      const video = document.querySelector<HTMLVideoElement>(
+        ".lcd > video:not([hidden])",
+      );
+      const trial =
+        video && !video.hidden && !video.paused && source.loopEnd > 100
+          ? {
+              preview: {
+                clip: video.getAttribute("src") ?? "",
+                speed: video.playbackRate,
+              },
+            }
+          : {};
+      window.nowPlaying.push({
+        ...trial,
+        frames: audio.length,
+        offset: args[1] ?? 0,
+        rate: audio.sampleRate,
+        loop: source.loopEnd,
+        seconds: audio.duration,
+        gap,
+        stereo: audio.numberOfChannels === 2,
+        muted: out instanceof GainNode && out.gain.value === 0,
+      });
+    }
   });
   proto.stop = new Proxy(Reflect.get(proto, "stop"), {
     apply(fn, source: AudioBufferSourceNode, args: number[]) {

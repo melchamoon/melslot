@@ -1,3 +1,4 @@
+import { visibility } from "./visibility.ts";
 import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import { listenForAudio } from "./observe.ts";
 import { test, expect } from "./fixtures.ts";
@@ -7,7 +8,7 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   test.setTimeout(46000);
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(err.message));
-  await page.addInitScript(listenForAudio);
+  await listenForAudio(page);
   await page.goto("/");
   await forceNext(page, "finale");
   await openDebug(page, "run");
@@ -33,21 +34,13 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
       document.querySelector<HTMLVideoElement>(".lcd>video")!.currentTime >
       0.22,
   );
-  const hide = (hidden: boolean) =>
-    page.evaluate((h) => {
-      Object.defineProperty(document, "hidden", {
-        configurable: true,
-        value: h,
-      });
-      document.dispatchEvent(new Event("visibilitychange"));
-    }, hidden);
-  await hide(true);
+  await visibility(page, true);
   const stopTime = await film.evaluate((v: HTMLVideoElement) => v.currentTime);
   await page.waitForTimeout(460);
   expect(
     await film.evaluate((v: HTMLVideoElement) => v.currentTime),
   ).toBeCloseTo(stopTime, 1);
-  await hide(false);
+  await visibility(page, false);
   await page.waitForFunction(
     () =>
       document.querySelector<HTMLVideoElement>(".lcd>video")!.currentTime >
@@ -77,8 +70,8 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   };
   await expect(title).toBeVisible({ timeout: 15000 });
   await expect(film).toHaveJSProperty("paused", true);
-  await hide(true);
-  await hide(false);
+  await visibility(page, true);
+  await visibility(page, false);
   await expect(film).toHaveJSProperty("paused", true);
   await checkStill();
   await page.screenshot({

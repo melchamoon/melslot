@@ -5,7 +5,7 @@ import { listenForAudio } from "./observe.ts";
 test("重い端末で最初のフレームが遅れても、表示中の字幕を取りこぼさない", async ({
   page,
 }) => {
-  await page.addInitScript(listenForAudio);
+  await listenForAudio(page);
   await page.goto("/");
   await openDebug(page, "films");
   await page.evaluate(() => {

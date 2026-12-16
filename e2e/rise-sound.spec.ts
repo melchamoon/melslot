@@ -1,3 +1,7 @@
+import {
+  registerBufferStartObserver,
+  type OnBufferStart,
+} from "./buffer-start.ts";
 import { expectedGain, observeTakes, playLog, readyTakes } from "./takes.ts";
 import {
   flowerLanding,
@@ -8,7 +12,7 @@ import {
   lightSpan,
 } from "./reveal-times.ts";
 import type { Page } from "@playwright/test";
-import { visibility } from "./reel-pulse.ts";
+import { visibility } from "./visibility.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { forceNext, forceDetails } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -32,7 +36,7 @@ declare global {
 
 // The four-second stereo WAV would also match a loose duration check for
 // Jingle #22. Follow the decoded buffers to their own gains on the SE bus.
-function intercept() {
+function intercept(onStart: OnBufferStart) {
   const record: Window["accents"] = (window.accents = {
     hits: [] as Strike[],
     stops: [] as number[],
@@ -46,49 +50,46 @@ function intercept() {
       return Reflect.apply(fn, node, args);
     },
   });
-  source.start = new Proxy(Reflect.get(source, "start"), {
-    apply(fn, node: AudioBufferSourceNode, args: number[]) {
-      const b = node.buffer;
-      // The synchronous reel strike comes from 2 s of stereo PCM, not
-      // decodeAudioData. Count it separately from the encoded cues.
-      if (
-        b &&
-        !node.loop &&
-        b.numberOfChannels === 2 &&
-        b.sampleRate === 44100 &&
-        b.length === 88200
-      ) {
-        const output = node.context.destination;
-        record.silent &&= output instanceof GainNode && output.gain.value === 0;
-        record.stops.push(performance.now());
-      }
-      const cue = window.takes.name(node.buffer);
-      if (
-        cue === "reveal" ||
-        cue === "rise" ||
-        cue === "jackpot" ||
-        cue === "session" ||
-        cue === "mechanism" ||
-        cue === "jackpotHit"
-      ) {
-        const output = node.context.destination;
-        record.silent &&= output instanceof GainNode && output.gain.value === 0;
-        const frame = document.querySelector<HTMLElement>(".frame")!;
-        const delay = Math.max(0, (args[0] ?? 0) - node.context.currentTime);
-        record.hits.push({
-          cue,
-          level: bus.get(node)?.gain.value,
-          when: performance.now() + delay * 1000,
-          offset: args[1] ?? 0,
-          stage: frame.dataset.reveal,
-          tone: frame.dataset.glow,
-          flowers: frame.querySelectorAll(
-            '.reel .cell:nth-child(2).hit-lit[data-symbol="7"]',
-          ).length,
-        });
-      }
-      return Reflect.apply(fn, node, args);
-    },
+  onStart((node, args) => {
+    const b = node.buffer;
+    // The synchronous reel strike comes from 2 s of stereo PCM, not
+    // decodeAudioData. Count it separately from the encoded cues.
+    if (
+      b &&
+      !node.loop &&
+      b.numberOfChannels === 2 &&
+      b.sampleRate === 44100 &&
+      b.length === 88200
+    ) {
+      const output = node.context.destination;
+      record.silent &&= output instanceof GainNode && output.gain.value === 0;
+      record.stops.push(performance.now());
+    }
+    const cue = window.takes.name(node.buffer);
+    if (
+      cue === "reveal" ||
+      cue === "rise" ||
+      cue === "jackpot" ||
+      cue === "session" ||
+      cue === "mechanism" ||
+      cue === "jackpotHit"
+    ) {
+      const output = node.context.destination;
+      record.silent &&= output instanceof GainNode && output.gain.value === 0;
+      const frame = document.querySelector<HTMLElement>(".frame")!;
+      const delay = Math.max(0, (args[0] ?? 0) - node.context.currentTime);
+      record.hits.push({
+        cue,
+        level: bus.get(node)?.gain.value,
+        when: performance.now() + delay * 1000,
+        offset: args[1] ?? 0,
+        stage: frame.dataset.reveal,
+        tone: frame.dataset.glow,
+        flowers: frame.querySelectorAll(
+          '.reel .cell:nth-child(2).hit-lit[data-symbol="7"]',
+        ).length,
+      });
+    }
   });
 }
 
@@ -124,7 +125,7 @@ async function prepare(
     for (const i of [0, 1, 2]) expect(stop(state, i)).toBe(true);
   }
   await observeTakes(page);
-  await page.addInitScript(intercept);
+  await registerBufferStartObserver(page, intercept);
   await page.addInitScript((s) => {
     Math.random = () => 0.94;
     if (!localStorage.getItem("melslot.v2"))
@@ -393,10 +394,7 @@ test("着地後の非表示・復帰と再読み込みで昇格音を繰り返�
   await page.clock.runFor(flowerLanding);
   await sounds(page, "reveal", "rise");
   for (const hidden of [true, false]) {
-    await page.evaluate((value) => {
-      Object.defineProperty(document, "hidden", { value, configurable: true });
-      document.dispatchEvent(new Event("visibilitychange"));
-    }, hidden);
+    await visibility(page, hidden);
     await page.clock.runFor(hidden ? 5000 : 500);
     await expect(page.locator(".frame")).toHaveAttribute(
       "data-reveal",
