@@ -453,10 +453,13 @@ function halt(i: number) {
   const reply = before && closingReply(s);
   const priorBlue = blueTotal(s);
   const sessionStop =
-    s.judge?.step === "live" || (s.amount && "games" in s.amount);
+    s.judge?.step === "live" ||
+    (s.amount && "games" in s.amount) ||
+    (s.mode === "legend" &&
+      spin.value !== undefined &&
+      spin.stopped.length < 2);
   if (!stop(s, i, elapsed)) return;
   stopCabinetSamples("stop");
-  // LIVE JUDGE and SKY BONUS stops share the session accent.
   playSample(sessionStop ? "session" : "reelStop");
   playBlueGain(s, priorBlue);
   let change: ReturnType<typeof captureSceneChange>;

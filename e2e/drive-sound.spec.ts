@@ -97,7 +97,7 @@ async function finish(page: Page) {
 
 test.use({ viewport: { width: 1280, height: 820 } });
 
-test("確定画のBETではサイレンを鳴らさず、開始レバーでサイレン、50枚は有効な第3停止で一度だけ", async ({
+test("開始レバーでサイレン、第1・第2停止でセッション音、第3停止で通常停止音と50枚の上乗せ音", async ({
   page,
 }) => {
   const state = announced();
@@ -120,15 +120,19 @@ test("確定画のBETではサイレンを鳴らさず、開始レバーでサ�
   await stopReel(page, 0);
   await page.keyboard.press("1");
   await expect(page.locator(".spinning")).toHaveCount(2);
+  const strikes = async () =>
+    (await playLog(page))
+      .map(({ key }) => key)
+      .filter((key) => key === "session" || key === "reelStop");
+  expect(await strikes()).toEqual(["session"]);
   await stopReel(page, 2);
+  expect(await strikes()).toEqual(["session", "session"]);
   await sound(page, "sirenHigh");
   await expect(page.locator("#driveTotal")).toHaveText("合計 0枚");
   await stopReel(page, 1);
   await expect(page.locator("#driveScore")).toHaveText("＋50");
   await sound(page, "sirenHigh", small);
-  expect(
-    (await playLog(page)).filter((t) => t.key === "reelStop"),
-  ).toHaveLength(3);
+  expect(await strikes()).toEqual(["session", "session", "reelStop"]);
   await page.click("#menu");
   await page.click("#ok");
   await sound(page, "sirenHigh", small);
@@ -185,7 +189,8 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
   }
   const log = await playLog(page);
   expect(log.filter((play) => play.key === "bell")).toHaveLength(1);
-  expect(log.filter((play) => play.key === "session")).toHaveLength(1);
+  expect(log.filter((play) => play.key === "session")).toHaveLength(2);
+  expect(log.filter((play) => play.key === "reelStop")).toHaveLength(13);
 });
 
 for (const clip of ["legend", "finale"] as const) {
