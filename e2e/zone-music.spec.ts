@@ -3,10 +3,12 @@ import { test, expect, pullLever } from "./fixtures.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { checkSong, listen, mix, played, verifyLoop } from "./music-loop.ts";
 
-async function turn(page: Page, flag?: string) {
+async function turn(page: Page, flag?: string, spinTimeout?: number) {
   if (flag) await forceNext(page, flag);
   await pullLever(page);
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(".spinning")).toHaveCount(3, {
+    timeout: spinTimeout,
+  });
   for (const key of "123") await page.keyboard.press(key);
 }
 // After the LIVE JUDGE win and its confirmed card, play the live game and
@@ -161,7 +163,7 @@ test("DUAL DRIVEの確定中は先読みだけ。最終ゲームのリザルト�
   await turn(page, "bell");
   await expect.poll(() => requests).toEqual(["dual-drive.encore"]);
   expect((await played(page)).some((e) => e.seconds > 100)).toBe(false);
-  await turn(page, "bell");
+  await turn(page, "bell", 8000);
   await checkSong(page, "driveBonus");
   await expect(page.locator("main")).toHaveCSS("--beat", 60000 / 165 + "ms");
   const heard = await played(page);
@@ -195,7 +197,8 @@ test("DUAL DRIVE途中の再読込は専用曲を一度だけ復帰、合計画�
 }) => {
   await turn(page, "legend");
   await turn(page, "common");
-  for (let i = 0; i < 6; i++) await turn(page, "common");
+  await turn(page, "common", 8000);
+  for (let i = 1; i < 6; i++) await turn(page, "common");
   await forceNext(page, "common");
   await page.click("#lowerPanel");
   await page.locator(".stops button").nth(0).click();

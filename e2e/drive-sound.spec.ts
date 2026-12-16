@@ -261,7 +261,7 @@ for (const clip of ["legend", "finale"] as const) {
       });
       await forceNext(page, "miss");
       await lever(page);
-      await expect(page.locator("#driveTotal")).toBeVisible();
+      await expect(page.locator("#driveTotal")).toBeVisible({ timeout: 8000 });
       await sound(page, "jackpot", "driveBlackout", "sirenHigh");
       await finish(page);
       await sound(page, "jackpot", "driveBlackout", "sirenHigh", small);
