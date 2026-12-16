@@ -14,7 +14,6 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const driveIntroMs = 330;
 let score: HTMLElement | undefined;
 let phase: DriveFrame["phase"] | undefined;
-let extended = false;
 
 const skySizes = new ResizeObserver((entries) => {
   for (const { target, borderBoxSize } of entries) {
@@ -49,12 +48,7 @@ const counter = blueCounter(({ total: value, gain, phase: step }) => {
   const amount = phase === "finish" ? value : gain;
   score =
     phase && amount != null
-      ? driveScore(
-          amount,
-          phase,
-          extended,
-          animateResult ? motionAllowed : undefined,
-        )
+      ? driveScore(amount, phase, animateResult ? motionAllowed : undefined)
       : undefined;
   if (!score) return;
   total.after(score);
@@ -152,7 +146,6 @@ export function showDrive(s: GameState) {
   if (unchanged) return;
   if (lever && counter.advanceSky(moving)) return;
 
-  extended = !!frame?.extended;
   score?.removeAttribute("data-sky-award");
   if (phase !== "finish" && gain && value != null) {
     counter.showSky(value, gain, stopped && moving);

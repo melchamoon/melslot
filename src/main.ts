@@ -310,7 +310,13 @@ function play() {
   delete s.scene;
   clearSceneChange();
   stopCabinetSamples(
-    s.mode === "legend" ? "drive" : s.amount ? "sky" : undefined,
+    s.mode === "legend"
+      ? "drive"
+      : s.amount
+        ? "sky"
+        : s.mode === "bonus" && s.bonusType === "legend"
+          ? "payout"
+          : undefined,
   );
   strikeLever();
   if (!auto) feedback(s, "lever");

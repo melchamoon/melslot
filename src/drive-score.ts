@@ -94,7 +94,6 @@ function playResult(amount: HTMLElement) {
 export function driveScore(
   value: number,
   phase: DriveFrame["phase"],
-  extended: boolean,
   animateResult?: () => boolean,
 ) {
   const score = document.createElement("div");
@@ -112,12 +111,6 @@ export function driveScore(
     if (amount.isConnected && animateResult?.()) playResult(amount);
   });
   score.style.setProperty("--drive-digits", String(digits.length));
-  if (extended) {
-    const label = document.createElement("span");
-    label.className = "drive-extension";
-    label.textContent = "延長！";
-    score.append(label, " ");
-  }
   score.append(amount);
   return score;
 }

@@ -312,7 +312,7 @@ await test("超セッションの赤い返事は赤のまま。フリーズを�
       {
         mode: "legend",
         left: 6,
-        legend: { total: 100, gains: 1, value: 0, plus: false },
+        legend: { total: 100, gains: 1, value: 0 },
       },
       "replay",
     ),

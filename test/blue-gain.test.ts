@@ -49,13 +49,13 @@ await test("青7は第三停止だけで上乗せ音を鳴らす", () => {
     input(() => maxBet(s), true);
     input(() => maxBet(s), false);
     for (const [role, roll, gain, cue] of [
-      ["miss", 0.01, 50, "overlayResultSmallA"],
-      ["bell", 0.01, 50, "overlayResultSmallA"],
-      ["common", 0.01, 50, "overlayResultSmallA"],
-      ["replay", 0.75, 100, "overlayResultMediumA"],
-      ["chance", 0.4, 200, "overlayResultMediumA"],
-      ["strong", 0.9, 300, "overlayResultLargeA"],
-      ["replay", 0.01, 50, "overlayResultSmallA"],
+      ["miss", 0.01, 50, "overlayResultSmallB"],
+      ["bell", 0.01, 50, "overlayResultSmallB"],
+      ["common", 0.01, 50, "overlayResultSmallB"],
+      ["replay", 0.75, 100, "overlayResultMediumB"],
+      ["chance", 0.4, 200, "overlayResultMediumB"],
+      ["strong", 0.9, 300, "overlayResultLargeB"],
+      ["replay", 0.01, 50, "overlayResultSmallB"],
       [end, 0.01, 0, ""],
     ] as const) {
       input(() => start(s, role, () => roll), true);
@@ -104,7 +104,7 @@ await test("SKY BONUSの音は両方の読込を待ち、遅れても同じ第3�
     const played: [string, number, number][] = [];
     const player = cabinetPlayer<{ duration: number; name: string }, null>(
       async (receive) => {
-        receive("overlayResultLargeA", {
+        receive("overlayResultLargeB", {
           level: 0.13,
           buffer: { duration: 5, name: "result" },
         });
@@ -120,7 +120,7 @@ await test("SKY BONUSの音は両方の読込を待ち、遅れても同じ第3�
       },
       () => now,
     );
-    player.playSkyGain("overlayResultLargeA", null);
+    player.playGainSound("overlayResultLargeB", null);
     assert.deepEqual(played, []);
     if (cancel) player.silenceSamples();
     now = 125;

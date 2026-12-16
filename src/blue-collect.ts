@@ -1,8 +1,8 @@
-import { skyIntroSeconds } from "./sample-bank.ts";
+import { gainIntroSeconds } from "./sample-bank.ts";
 
 // The engine owns the new total even while the screen plays the reveal.
 export const travelMs = 440;
-export const skyIntroMs = skyIntroSeconds * 1000;
+export const skyIntroMs = gainIntroSeconds * 1000;
 
 type Frame = {
   total?: number;

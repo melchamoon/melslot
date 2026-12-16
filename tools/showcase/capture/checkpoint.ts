@@ -119,7 +119,6 @@ export const driveBeats: readonly [Flag, number][] = [
   ["miss", 0.12],
   ["replay", 0.31],
   ["miss", 0.77],
-  ["miss", 0.21],
   ["miss", 0.98],
 ];
 
@@ -163,7 +162,7 @@ function encore(live: Checkpoint, segment: Segment) {
   live.turn("miss", 0.42);
   assert.equal(live.s.legend?.gains, 0);
   for (const [role, rng] of driveBeats) live.turn(role, rng);
-  assert.equal(live.s.legend?.total, 1350);
+  assert.equal(live.s.legend?.total, 1300);
   for (const [role, rng] of drivePayouts) live.turn(role, rng);
   const toEnd = Math.ceil(live.s.left / roles.bell[1]);
   for (let i = 0; i < toEnd; i++) live.turn("bell", 0.19);

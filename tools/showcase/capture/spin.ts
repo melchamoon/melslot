@@ -467,16 +467,15 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     }
     if (opts.score) {
       const closing = s.mode === "bonus";
+      // Let the final per-game result sound start before BET plays the total.
+      if (closing) await wait(650);
       const time = closing ? await tap("#lowerPanel", 0) : settled;
       if (closing) hit("overlayResultRainbowB", time);
       const score = page.locator("#driveScore");
       await score.waitFor({ state: "visible", timeout: 1100 });
       assert(s.legend);
       const total = closing ? s.legend.total : s.legend.value;
-      const extended = s.legend.plus;
-      const label = closing
-        ? total + "枚"
-        : (extended ? "延長！ " : "") + "＋" + total;
+      const label = closing ? total + "枚" : "＋" + total;
       assert.equal(await score.textContent(), label);
       const art = page.locator("#driveStage img:visible");
       assert.equal(await art.count(), 1);
@@ -489,7 +488,6 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       evidence.push({
         kind: "drive",
         value: total,
-        extended,
         closing,
         time,
         loaded: [loaded],

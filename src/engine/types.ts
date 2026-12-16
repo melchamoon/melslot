@@ -283,7 +283,7 @@ export interface GameState {
   extra: number;
   top: number;
   legends: number;
-  legend: { total: number; gains: number; value: number; plus: boolean } | null;
+  legend: { total: number; gains: number; value: number } | null;
   history: { g: number; label: string; diff: number }[];
   graph: number[];
   lastClip: Clip | "";

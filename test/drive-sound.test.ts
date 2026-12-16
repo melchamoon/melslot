@@ -4,7 +4,11 @@ import { finishDebug, startDebug } from "../src/debug/draw.ts";
 import { describe } from "../src/debug/draw-plans.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
-import { driveGainCue, payoutCue } from "../src/engine/sound-cues.ts";
+import {
+  driveGainCue,
+  gainResultSound,
+  payoutCue,
+} from "../src/engine/sound-cues.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { leverAccent } from "../src/reveal-timing.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -32,6 +36,16 @@ function land(s: GameState, sound = "") {
   return payoutCue(s, spin);
 }
 
+await test("上乗せ効果音は加算なしを除き100枚と300枚で切り替わる", () => {
+  assert.deepEqual([0, 99, 100, 299, 300].map(gainResultSound), [
+    "",
+    "overlayResultSmallB",
+    "overlayResultMediumB",
+    "overlayResultMediumB",
+    "overlayResultLargeB",
+  ]);
+});
+
 await test("直撃・確定中と手動BETではサイレンなし。初回レバーと実加算の第3停止は復元後も別々", () => {
   let s = initial();
   assert.equal(lever(s, "", 0), undefined);
@@ -51,15 +65,15 @@ await test("直撃・確定中と手動BETではサイレンなし。初回レ�
   assert(stop(s, 2));
   assert(stop(s, 0));
   s = restore(s);
-  land(s, "hotCut");
+  land(s, "overlayResultMediumB");
   assert.equal(s.legend?.value, 100);
   assert.equal(lever(s, "miss"), undefined);
-  land(s, "buildUp");
+  land(s, "overlayResultSmallB");
   assert.equal(s.legend?.value, 50);
   assert.equal(s.legend?.total, 150);
 });
 
-await test("途中からのデバッグでも初回・延長・最後の1灯とDUAL BONUS中の1回分を区別", () => {
+await test("途中からのデバッグでも初回・最後の1GとDUAL BONUS中の1回分を区別", () => {
   const s = initial();
   const details = describe("legend", { left: "1" }).data;
   const prefs = debugPreferences({ debug: { force: "legend", details } });
@@ -70,20 +84,17 @@ await test("途中からのデバッグでも初回・延長・最後の1灯とD
   land(s);
   assert.equal(s.left, 1);
   assert.equal(lever(s, "strong"), "sirenHigh");
-  assert.equal(land(s, "hotCut"), "session");
-  assert.equal(s.left, 1);
-  assert.equal(s.legend?.plus, true);
-  assert.equal(lever(s, "common"), undefined);
-  assert.equal(land(s, "buildUp"), "bell");
+  assert.equal(land(s, "overlayResultLargeB"), "session");
+  assert.equal(s.legend?.gains, 1);
   assert.equal(s.mode, "bonus");
-  assert.equal(s.left, 350);
+  assert.equal(s.left, 300);
   for (const [role, rate, amount, cue] of [
     ["bell", 0.25, 0, ""],
-    ["cherry", 0, 30, "buildUp"],
-    ["melon", 0.625, 50, "buildUp"],
-    ["cherry", 0.875, 100, "hotCut"],
-    ["strong", 0.5, 300, "hotCut"],
-    ["middleCherry", 0.1, 500, "hotCut"],
+    ["cherry", 0, 30, "overlayResultSmallB"],
+    ["melon", 0.625, 50, "overlayResultSmallB"],
+    ["cherry", 0.875, 100, "overlayResultMediumB"],
+    ["strong", 0.5, 300, "overlayResultLargeB"],
+    ["middleCherry", 0.1, 500, "overlayResultLargeB"],
     ["replay", 0.2, 0, ""],
   ] as const) {
     assert.equal(lever(s, role, rate), undefined);
@@ -106,7 +117,7 @@ await test("再演・フィナーレ経由も、それぞれリザルト→確�
       land(s);
       for (let i = 0; i < 7; i++) {
         assert.equal(lever(s, "bell"), i === 0 ? "sirenHigh" : undefined);
-        land(s, "buildUp");
+        land(s, "overlayResultSmallB");
       }
     }
     while (s.mode === "bonus" && s.left > 15) {
@@ -124,7 +135,7 @@ await test("再演・フィナーレ経由も、それぞれリザルト→確�
     s = restore(s);
     assert.equal(s.legend?.total, 0);
     assert.equal(lever(s, "common"), "sirenHigh");
-    land(s, "buildUp");
+    land(s, "overlayResultSmallB");
     assert.equal(lever(s, "common"), undefined);
   }
 });

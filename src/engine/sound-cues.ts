@@ -24,13 +24,18 @@ export function blueTotal(s: GameState) {
   const current = s.amount ?? s.amountResult;
   return current?.kind === "blue" ? current.value : 0;
 }
+export function gainResultSound(added: number) {
+  if (added <= 0) return "";
+  if (added < 100) return "overlayResultSmallB";
+  return added < 300 ? "overlayResultMediumB" : "overlayResultLargeB";
+}
+
 export function blueGainCue(s: GameState, previous: number) {
   const added = blueTotal(s) - previous;
   if (added <= 0) return "";
   if (!s.amount || !("games" in s.amount)) return "blueGain";
   if (s.spin) return "";
-  if (added < 100) return "overlayResultSmallA";
-  return added < 300 ? "overlayResultMediumA" : "overlayResultLargeA";
+  return gainResultSound(added);
 }
 
 // Confirm the settled addition against the wager that earned it. The
@@ -49,7 +54,7 @@ export function driveGainCue(s: GameState, spin: Spin) {
     s.legend?.value !== amount
   )
     return "";
-  return amount >= 100 ? "hotCut" : "buildUp";
+  return gainResultSound(amount);
 }
 
 // The new V can be a full card or a seal on the previous loss. Neither

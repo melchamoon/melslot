@@ -67,14 +67,13 @@ await test("DUAL DRIVEは同じ役と停止なら第2停止まで候補額が異
   }
 });
 
-await test("通常の上乗せは残りゲームを消化し、レア役は延長する", () => {
+await test("ハズレとレア役のどちらも上乗せして残りゲームを1G消化する", () => {
   const s = entry();
   lever(s, "miss", 0.999);
   assert.deepEqual(land(s), {
     phase: "drive",
     total: 1050,
     gain: 1000,
-    extended: false,
   });
   assert.equal(s.left, 5);
   lever(s, "strong", 0);
@@ -82,9 +81,25 @@ await test("通常の上乗せは残りゲームを消化し、レア役は延�
     phase: "drive",
     total: 1350,
     gain: 300,
-    extended: true,
   });
-  assert.equal(s.left, 5);
+  assert.equal(s.left, 4);
+});
+
+await test("旧セーブの延長表示を外して、保存済みの合計と残りゲーム数から再開する", () => {
+  const s = entry();
+  lever(s, "strong", 0);
+  land(s);
+  Object.assign(s.legend!, { plus: true });
+  s.left++;
+  s.message = "延長！　＋300枚！";
+  const resumed = load(s);
+  assert.equal(resumed.message, "＋300枚！");
+  assert.equal(resumed.left, 6);
+  assert.equal(resumed.legend?.total, 350);
+  lever(resumed, "strong", 0);
+  land(resumed);
+  assert.equal(resumed.left, 5);
+  assert.equal(resumed.legend?.total, 650);
 });
 
 await test("最終ゲーム後のMAX BETで合計を表示。転送後も同額で、レバーからDUAL BONUSへ進む", () => {
@@ -93,7 +108,7 @@ await test("最終ゲーム後のMAX BETで合計を表示。転送後も同額�
     lever(s, "miss", 0);
     land(s);
   }
-  lever(s, "miss", 0.999);
+  lever(s, "strong", 0.999);
   const closed = land(s)!;
   assert.equal(closed.phase, "drive");
   assert.equal(closed.gain, 1000);
@@ -111,7 +126,6 @@ await test("最終ゲーム後のMAX BETで合計を表示。転送後も同額�
   const extra = land(t)!;
   assert.equal(extra.total, 1600);
   assert.equal(extra.gain, 300);
-  assert(!extra.extended);
   assert.equal(t.left, 1599); // 1 nominal medal is distinct from the addition.
   lever(t, "bell", 0.12);
   assert.equal(land(t)!.gain, 0);

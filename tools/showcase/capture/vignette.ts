@@ -131,19 +131,17 @@ export async function vignette(id: string, { play, wait, mark }: Timeline) {
     assert.equal(opening.legend.total, 0);
     assert.equal(opening.left, 7);
     for (const [i, [role, rng]] of driveBeats.entries()) {
-      const final = i === driveBeats.length - 1,
-        plus = role === "strong";
+      const final = i === driveBeats.length - 1;
       const shot = await play(role, {
         rng,
         pre: i === 0 ? 2350 : final ? 685 : 270,
         tick: final ? 265 : 145,
-        end: final ? 1380 : plus ? 815 : 305,
+        end: final ? 1380 : 515,
         input: "buttons",
         score: true,
       });
       assert(shot.legend);
       assert.equal(shot.legend.gains, i + 1);
-      assert.equal(shot.legend.plus, plus);
       assert.equal(shot.mode, final ? "bonus" : "legend");
       // The final stop has changed the payout ledger but still shows DRIVE.
       assert.equal(musicPlan(shot).mode, "driveBonus");
@@ -160,7 +158,7 @@ export async function vignette(id: string, { play, wait, mark }: Timeline) {
       });
       assert.equal(musicPlan(payout).mode, "originalBonus");
       assert.equal(payout.legend?.value, [30, 100, 0][i]);
-      assert.equal(payout.left, [1378, 1477, 1462][i]);
+      assert.equal(payout.left, [1328, 1427, 1412][i]);
       if (role === "bell") assert.equal(payout.pay, 15);
     }
   }

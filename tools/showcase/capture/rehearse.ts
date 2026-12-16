@@ -114,7 +114,7 @@ export async function rehearse(
   assert.deepEqual(
     effects,
     expected.map(({ time, added }) => ({
-      key: added === 100 ? "overlayResultMediumA" : "overlayResultSmallA",
+      key: added === 100 ? "overlayResultMediumB" : "overlayResultSmallB",
       time,
       trigger: "blue-add",
     })),

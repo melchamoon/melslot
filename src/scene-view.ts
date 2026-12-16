@@ -137,10 +137,9 @@ export function restoreScene(s: GameState, old?: SceneHold) {
   )
     return;
   if (old.legend) {
-    const { total, gains, value, plus } = old.legend;
+    const { total, gains, value } = old.legend;
     if (
       old.bonusType !== "legend" ||
-      typeof plus !== "boolean" ||
       ![total, gains, value].every((n) => Number.isSafeInteger(n) && n >= 0)
     )
       return;

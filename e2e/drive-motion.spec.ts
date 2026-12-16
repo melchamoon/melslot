@@ -235,14 +235,16 @@ for (const [roll, gain, zoom] of [
   });
 }
 
-test("延長と加算額が再読込で復元され、次のレバーで消える", async ({ page }) => {
+test("レア役の加算額だけが再読込で復元され、次のレバーで消える", async ({
+  page,
+}) => {
   await page.goto("/");
   await load(page, draw(0.999, "strong"));
   await stopAll(page);
   const score = page.locator("#driveScore");
-  await expect(score).toHaveText("延長！ ＋1000");
+  await expect(score).toHaveText("＋1000");
   await page.reload();
-  await expect(score).toHaveText("延長！ ＋1000");
+  await expect(score).toHaveText("＋1000");
   await forceNext(page, "bell");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.keyboard.press("Space");
@@ -343,7 +345,7 @@ test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでD
   await expect(total).toHaveText("合計 1600枚");
 });
 
-test("動きを減らす設定では320px幅の5桁の合計を下部に表示する", async ({
+test("動きを減らす設定では320px幅の4桁の合計を下部に表示する", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -352,22 +354,20 @@ test("動きを減らす設定では320px幅の5桁の合計を下部に表示�
   const s = initial();
   play(s, "legend");
   play(s, "miss");
-  play(s, "miss");
-  for (let i = 0; i < 9; i++) play(s, "strong", 0.999);
-  for (let i = 0; i < 5; i++) play(s, "miss");
-  expect(start(s, "miss", () => 0.999)).toBe(true);
+  for (let i = 0; i < 6; i++) play(s, "strong", 0.999);
+  expect(start(s, "strong", () => 0.999)).toBe(true);
   await load(page, s);
   await stopAll(page);
   await page.keyboard.press("b");
   const score = page.locator("#driveScore");
-  await expect(score).toHaveText("10300枚");
+  await expect(score).toHaveText("7000枚");
   const glyphs = score.locator("img");
-  await expect(glyphs).toHaveCount(5);
+  await expect(glyphs).toHaveCount(4);
   expect(
     await glyphs.evaluateAll((images: HTMLImageElement[]) =>
       images.map((image) => image.src.split("/").at(-1)),
     ),
-  ).toEqual(Array.from("10300", (digit) => `drive-prism-${digit}.webp`));
+  ).toEqual(Array.from("7000", (digit) => `drive-prism-${digit}.webp`));
   expect(
     await score.evaluate((el) => el.getAnimations({ subtree: true })),
   ).toHaveLength(0);

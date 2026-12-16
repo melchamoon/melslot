@@ -49,13 +49,13 @@ export const cues = [
   "overlayResultRainbowB",
 ] as const;
 export type Cue = (typeof cues)[number];
-export const skyIntros = {
-  overlayResultSmallA: "overlayIntroAHalf",
-  overlayResultMediumA: "overlayIntroBHalf",
-  overlayResultLargeA: "overlayIntroCHalf",
+export const gainIntros = {
+  overlayResultSmallB: "overlayIntroAHalf",
+  overlayResultMediumB: "overlayIntroBHalf",
+  overlayResultLargeB: "overlayIntroCHalf",
 } as const satisfies Partial<Record<Cue, Cue>>;
-export type SkyGainCue = keyof typeof skyIntros;
-export const skyIntroSeconds = 0.5;
+export type GainSound = keyof typeof gainIntros;
+export const gainIntroSeconds = 0.5;
 // The game and the offline recorder use the same cut and reel accents.
 export const cutSounds = { normal: "normalCut", red: "hotCut" } as const;
 export const sevenApproach = {

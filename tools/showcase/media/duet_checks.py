@@ -6,6 +6,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from banks import CHANNELS, RATE, STAGE
+from duet import gain_result
 from render import live
 from segments import recorded_chapters
 from soundtrack import draw_cues, mix, score, timeline
@@ -18,7 +19,7 @@ def duet_capture():
     shot = dict(zero=2, effects=[], chapters=[], draws=[], guides=[])
     shot["chapters"].append(dict(name="確定", bgm="notice", time=2))
     total = 0
-    for i, added in enumerate((0, 100, 100, 300, 50, 100, 150, 500, 50, 30, 100, 0)):
+    for i, added in enumerate((0, 100, 100, 300, 50, 100, 150, 500, 30, 100, 0)):
         at = 2.131 + i * 0.714
         stops = [at + t for t in (0.12, 0.265, 0.44)]
         if i == 0:
@@ -26,17 +27,17 @@ def duet_capture():
         if i == 1:
             shot["effects"].append(dict(key="sirenHigh", time=at))
             shot["chapters"].append(dict(name="特化", bgm="driveBonus", time=at))
-        if i == 9:
+        if i == 8:
             shot["chapters"].append(dict(name="払出", bgm="originalBonus", time=at))
         shot["effects"].extend(dict(key="reelStop", time=t) for t in stops)
         row = dict(lever=at, time=stops[-1], payout="", practice="", storyBeat=None)
         if i:
             total += added
-            row["drive"] = dict(mode="legend" if i <= 8 else "bonus", added=added, total=total,
-                                note="hotCut" if added >= 100 else "buildUp" if added else "")
-        if i in (9, 10, 11):
-            role, pay, sound = {9: ("cherry", 2, "cherry"), 10: ("strong", 1, "session"),
-                                11: ("bell", 15, "bell")}[i]
+            row["drive"] = dict(mode="legend" if i <= 7 else "bonus", added=added, total=total,
+                                note=gain_result(added))
+        if i in (8, 9, 10):
+            role, pay, sound = {8: ("cherry", 2, "cherry"), 9: ("strong", 1, "session"),
+                                10: ("bell", 15, "bell")}[i]
             row.update(role=role, last=role, pay=pay, payout=sound, result=False)
         shot["draws"].append(row)
     return shot
@@ -67,7 +68,7 @@ class DuetTests(TestCase):
         tracks = score(chapters, [], frames, FPS)
         self.assertEqual([t["track"] for t in tracks], ["notice", "driveBonus", "originalBonus"])
         first = draws[1]["lever"] - shot["zero"]
-        payout = draws[9]["lever"] - shot["zero"]
+        payout = draws[8]["lever"] - shot["zero"]
         self.assertAlmostEqual(first, offset + 0.714)
         self.assertAlmostEqual(tracks[1]["at"], first * FPS)
         self.assertAlmostEqual(tracks[2]["at"], payout * FPS)
@@ -80,7 +81,7 @@ class DuetTests(TestCase):
             self.assertGreater(output[sample + CHANNELS], 0)
             self.assertAlmostEqual(output[sample + RATE // 2], gain)
         self.assertFalse(any(output[:round(first * RATE) * CHANNELS]))
-        total = round((draws[8]["time"] - shot["zero"]) * RATE) * CHANNELS
+        total = round((draws[7]["time"] - shot["zero"]) * RATE) * CHANNELS
         self.assertAlmostEqual(output[total], 0.75 * 0.39 / 0.69)
 
     def test_siren_survives_gains_and_no_gain_on_notice_or_ordinary_bell(self):
@@ -91,19 +92,30 @@ class DuetTests(TestCase):
         self.assertEqual([(e["key"], e["time"]) for e in cues if e["key"] in ("jackpot", "sirenHigh")],
                          [("jackpot", rows[0]["lever"]), ("sirenHigh", rows[1]["lever"])])
         gains = [e for e in cues if e.get("trigger") == "dual-gain"]
-        expected = ["hotCut"] * 3 + ["buildUp", "hotCut", "hotCut", "hotCut", "buildUp", "buildUp", "hotCut"]
-        self.assertEqual([e["key"] for e in gains], expected)
-        for i, event in enumerate(gains, 1):
-            self.assertEqual(event["time"], rows[i]["time"])
-            self.assertAlmostEqual(event["cap"], rows[i + 1]["lever"] - rows[i]["time"] + 0.025)
-        for row in rows[9:]:
+        intro = [e for e in cues if e.get("trigger") == "dual-intro"]
+        self.assertEqual([e["key"] for e in intro], [
+            "overlayIntroBHalf", "overlayIntroBHalf", "overlayIntroCHalf",
+            "overlayIntroAHalf", "overlayIntroBHalf", "overlayIntroBHalf",
+            "overlayIntroCHalf", "overlayIntroAHalf", "overlayIntroBHalf",
+        ])
+        self.assertEqual([e["key"] for e in gains], [
+            "overlayResultMediumB", "overlayResultMediumB", "overlayResultLargeB",
+            "overlayResultSmallB", "overlayResultMediumB", "overlayResultMediumB",
+            "overlayResultLargeB", "overlayResultSmallB", "overlayResultMediumB",
+        ])
+        for i, (start, event) in enumerate(zip(intro, gains), 1):
+            self.assertEqual(start["time"], rows[i]["time"])
+            self.assertAlmostEqual(event["time"], start["time"] + 0.5)
+            if i < len(gains):
+                self.assertAlmostEqual(event["cap"], rows[i + 1]["time"] - event["time"] + 0.025)
+        for row in rows[8:]:
             self.assertEqual(sum(e["key"] == row["payout"] and e["time"] == row["time"] for e in cues), 1)
         fake = range(7 * CHANNELS * RATE)
         with patch("soundtrack.effects", return_value={e["key"]: (fake, 1) for e in cues}):
             notes = timeline("drive", shot, 9)
         siren, = [e for e in notes if e["key"] == "sirenHigh"]
         self.assertAlmostEqual(siren["at"], rows[1]["lever"] - shot["zero"])
-        self.assertAlmostEqual(siren["end"], rows[9]["lever"] - shot["zero"] + 0.025)
+        self.assertAlmostEqual(siren["end"], rows[8]["lever"] - shot["zero"] + 0.025)
         self.assertAlmostEqual(siren["fade"], 0.025)
 
     def test_wrong_or_duplicate_placement_is_rejected(self):
@@ -118,20 +130,20 @@ class DuetTests(TestCase):
             elif case == "absent":
                 cues[:] = [e for e in cues if e["key"] != "sirenHigh"]
             elif case == "missing-gain":
-                del rows[9]["drive"]
+                del rows[8]["drive"]
             elif case == "wrong-size":
-                rows[10]["drive"]["note"] = "buildUp"
+                rows[9]["drive"]["note"] = "overlayResultSmallB"
             elif case == "total":
-                rows[8]["drive"]["note"] = "hotCut"
+                rows[7]["drive"]["note"] = "overlayResultMediumB"
             elif case == "stale":
-                rows[9]["drive"]["added"] = 0
+                rows[8]["drive"]["added"] = 0
             elif case == "bell":
-                rows[11]["drive"]["note"] = "buildUp"
+                rows[10]["drive"]["note"] = "overlayResultSmallB"
             elif case == "duplicated":
                 cues.append(dict(key="hotCut", time=rows[2]["time"]))
             elif case == "late":
                 rows[5]["time"] += 0.001
             elif case == "music":
-                shot["chapters"][2]["time"] = rows[8]["time"]
+                shot["chapters"][2]["time"] = rows[7]["time"]
             with self.subTest(case=case), self.assertRaisesRegex(ValueError, "DUAL"):
                 draw_cues("intro" if case == "leak" else "drive", shot)

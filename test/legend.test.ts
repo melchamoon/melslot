@@ -15,7 +15,7 @@ function round(s: GameState, role: Flag | "", r = 0.21) {
   assert(start(s, role, () => r));
   for (const n of s.spin!.nav || [1, 0, 2]) assert(stop(s, n));
 }
-await test("7G＋αの上乗せを第3停止で反映、払い出しと別々に集計。セーブも復元", () => {
+await test("7Gの上乗せを第3停止で反映、払い出しと別々に集計。セーブも復元", () => {
   let s = initial();
   round(s, "legend");
   assert.equal(s.lastClip, "legend");
@@ -30,10 +30,10 @@ await test("7G＋αの上乗せを第3停止で反映、払い出しと別々に
   for (const [flag, min, left] of [
     ["miss", 50, 6],
     ["replay", 100, 5],
-    ["chance", 200, 5],
-    ["cherry", 300, 5],
-    ["melon", 300, 5],
-    ["strong", 300, 5],
+    ["chance", 200, 4],
+    ["cherry", 300, 3],
+    ["melon", 300, 2],
+    ["strong", 300, 1],
   ] as const) {
     start(s, flag, () => 0.03);
     const prev: number = s.legend!.total;
@@ -46,13 +46,14 @@ await test("7G＋αの上乗せを第3停止で反映、払い出しと別々に
     assert.equal(s.legend!.total, prev + min);
   }
   assert.equal(s.legend!.total, 1250);
-  for (let i = 0; i < 5; i++) round(s, "bell");
+  round(s, "middleCherry");
   assert.equal(s.mode, "bonus");
-  assert.equal(s.left, 1500);
+  assert.equal(s.left, 1750);
+  assert.equal(s.legend?.gains, 7);
   round(s, "cherry");
-  assert.equal(s.left, 1528);
+  assert.equal(s.left, 1778);
   round(s, "strong", 0.71);
-  assert.equal(s.left, 1827);
+  assert.equal(s.left, 2077);
   while (s.mode === "bonus") round(s, "bell");
   assert.equal(s.mode, "rush");
   assert(s.upper);
@@ -142,7 +143,7 @@ await test("特化ゾーンの保存値に欠落、矛盾や未定義の枚数�
   rejected({ spin: { ...s.spin, repeat: true } });
   rejected({ spin: { ...s.spin, value: 126187 } });
   for (const n of [0, 1, 2]) stop(s, n);
-  for (let i = 0; i < 7; i++) round(s, "bell");
+  for (let i = 0; i < 6; i++) round(s, "bell");
   start(s, "chance", () => 0.4);
   rejected({ spin: { ...s.spin, value: 50 } });
   rejected({ spin: { ...s.spin, repeat: true } });
@@ -193,7 +194,7 @@ await test("DUALの確定中は小役だけを精算し、復元やBETを挟ん�
     assert(stop(s, 2));
     assert.equal(s.legend?.total, 0);
     assert(stop(s, 0));
-    assert.equal(s.left, 7);
+    assert.equal(s.left, 6);
     assert.equal(s.legend?.total, 1000);
     assert.equal(s.legend?.gains, 1);
     assert.equal(s.hits, 1);
@@ -203,7 +204,7 @@ await test("DUALの確定中は小役だけを精算し、復元やBETを挟ん�
     assert(start(s, "bell", () => 0));
     assert(!startsDrive(s, previous));
     for (const n of s.spin!.nav!) assert(stop(s, n));
-    assert.equal(s.left, 6);
+    assert.equal(s.left, 5);
     assert.equal(s.legend?.total, 1050);
     assert.equal(s.totalIn, spent + 3);
   }

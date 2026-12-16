@@ -2,8 +2,7 @@ import { roles } from "./rules.ts";
 import { baseSkills } from "./rush.ts";
 import { resetGifts } from "./gifts.ts";
 import type { BonusNotice, Role, Random, Spin, GameState } from "./types.ts";
-// Seven charged beats. Rare roles add another beat as well as a larger
-// minimum, while a second roll powers the later payout sequence.
+// Seven games with higher guaranteed awards for rare roles.
 const floor: Partial<Record<Role, number>> = {
   replay: 100,
   chance: 200,
@@ -12,7 +11,6 @@ const floor: Partial<Record<Role, number>> = {
   strong: 300,
   middleCherry: 500,
 };
-export const extended = (role: Role) => (floor[role] ?? 0) >= 200;
 export function legendNote(role: Role, r: number) {
   const base =
     r < 0.4
@@ -83,7 +81,7 @@ export function startLegend(s: GameState) {
   s.chain++;
   s.hits++;
   s.legends++;
-  s.legend = { total: 0, gains: 0, value: 0, plus: false };
+  s.legend = { total: 0, gains: 0, value: 0 };
 }
 export function rollLegend(s: GameState, spin: Spin, rng: Random) {
   if (spin.event || !currentLegend(s) || announcingDrive(s, spin)) return;
@@ -101,13 +99,12 @@ export function legendGain(s: GameState, spin: Spin) {
   const note = s.mode === "legend";
   data.value = spin.value;
   data.total += spin.value;
-  data.plus = note && extended(spin.role);
   if (data.value) {
     data.gains++;
-    s.message = (data.plus ? "延長！　" : "") + "＋" + spin.value + "枚！";
+    s.message = "＋" + spin.value + "枚！";
   }
   if (note) {
-    if (!data.plus) s.left--;
+    s.left--;
     if (s.left === 0) {
       s.mode = "bonus";
       s.left = data.total;
@@ -156,7 +153,6 @@ export function validLegend(s: GameState) {
       (n) => Number.isSafeInteger(n) && n >= 0,
     ) &&
     l.total >= l.value &&
-    typeof l.plus === "boolean" &&
     (s.mode === "legend" ? s.left <= 7 : s.left <= l.total)
   );
 }

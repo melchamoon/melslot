@@ -43,6 +43,15 @@ const button = (page: Page, reel: number) =>
 const read = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 
+const small = "overlayResultSmallB";
+const medium = "overlayResultMediumB";
+const large = "overlayResultLargeB";
+const introductions = new Map([
+  [small, "overlayIntroAHalf"],
+  [medium, "overlayIntroBHalf"],
+  [large, "overlayIntroCHalf"],
+] as const);
+
 async function sound(page: Page, ...expected: string[]) {
   // Both sirenHigh and stEntry last seven seconds. playLog identifies
   // the actual decoded sample and independently checks its gain.
@@ -54,10 +63,25 @@ async function sound(page: Page, ...expected: string[]) {
       "buildUp",
       "hotCut",
       "overlayResultRainbowB",
+      small,
+      medium,
+      large,
+      ...introductions.values(),
     ].includes(key),
   );
-  expect(cues.map(({ key }) => key)).toEqual(expected);
-  for (const item of cues) expect(item.offset).toBe(0);
+  expect(cues.map(({ key }) => key)).toEqual(
+    expected.flatMap((key) => {
+      const intro = [...introductions].find(([result]) => result === key)?.[1];
+      return intro ? [intro, key] : [key];
+    }),
+  );
+  for (const [i, item] of cues.entries()) {
+    expect(item.offset).toBe(0);
+    if (item.key === small || item.key === medium || item.key === large) {
+      expect(item.at - cues[i - 1].at).toBeGreaterThan(450);
+      expect(item.at - cues[i - 1].at).toBeLessThan(550);
+    }
+  }
 }
 
 async function stopReel(page: Page, index: number) {
@@ -101,23 +125,23 @@ test("確定画のBETではサイレンを鳴らさず、開始レバーでサ�
   await expect(page.locator("#driveTotal")).toHaveText("合計 0枚");
   await stopReel(page, 1);
   await expect(page.locator("#driveScore")).toHaveText("＋50");
-  await sound(page, "sirenHigh", "buildUp");
+  await sound(page, "sirenHigh", small);
   expect(
     (await playLog(page)).filter((t) => t.key === "reelStop"),
   ).toHaveLength(3);
   await page.click("#menu");
   await page.click("#ok");
-  await sound(page, "sirenHigh", "buildUp");
+  await sound(page, "sirenHigh", small);
   await forceNext(page, "replay");
   await page.keyboard.press("b");
   await lever(page);
-  await sound(page, "sirenHigh", "buildUp");
+  await sound(page, "sirenHigh", small);
   await finish(page);
   await expect(page.locator("#driveScore")).toHaveText("＋100");
-  await sound(page, "sirenHigh", "buildUp", "hotCut");
+  await sound(page, "sirenHigh", small, medium);
 });
 
-test("最終ゲームの途中復帰で突入音は復唱せず、最後の100枚とDUAL BONUSの0・30・100枚を区別", async ({
+test("最終ゲームの途中復帰で突入音は復唱せず、最後の100枚とDUAL BONUSの0・30・100・500枚を区別", async ({
   page,
 }) => {
   const s = announced();
@@ -134,18 +158,19 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
   await sound(page);
   await stopReel(page, 1);
   await expect(page.locator("#driveScore")).toHaveText("＋100");
-  await sound(page, "hotCut");
+  await sound(page, medium);
   await page.keyboard.press("b");
   await expect(page.locator("#driveScore")).toHaveText("400枚");
-  await sound(page, "hotCut", "overlayResultRainbowB");
+  await sound(page, medium, "overlayResultRainbowB");
   await page.keyboard.press("b");
-  await sound(page, "hotCut", "overlayResultRainbowB");
+  await sound(page, medium, "overlayResultRainbowB");
 
-  const heard = ["hotCut", "overlayResultRainbowB"];
+  const heard = [medium, "overlayResultRainbowB"];
   for (const [flag, value, cue] of [
     ["common", 0, ""],
-    ["cherry", 30, "buildUp"],
-    ["strong", 100, "hotCut"],
+    ["cherry", 30, small],
+    ["strong", 100, medium],
+    ["middleCherry", 500, large],
   ] as const) {
     await forceNext(page, flag);
     await lever(page);
@@ -195,7 +220,7 @@ for (const clip of ["legend", "finale"] as const) {
       await expect(page.locator("#driveTotal")).toBeVisible();
       await sound(page, "jackpot", "sirenHigh");
       await finish(page);
-      await sound(page, "jackpot", "sirenHigh", "buildUp");
+      await sound(page, "jackpot", "sirenHigh", small);
     },
   );
 }
@@ -232,7 +257,7 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
       await forceNext(page, "replay");
       await lever(page);
       await finish(page);
-      await sound(page, "hotCut");
+      await sound(page, medium);
     },
   );
 }

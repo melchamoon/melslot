@@ -561,7 +561,7 @@ for (const route of ["scene", "manual", "auto"] as const) {
         "mechanism",
         "jackpotHit",
         ...(route === "scene"
-          ? ["overlayIntroAHalf", "overlayResultSmallA"]
+          ? ["overlayIntroAHalf", "overlayResultSmallB"]
           : ["hotCut"]),
       ]);
     },

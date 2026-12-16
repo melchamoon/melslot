@@ -28,10 +28,10 @@ def game_gains():
 def blue_capture():
     shot = dict(zero=1, effects=[], evidence=[], chapters=[], draws=[], guides=[])
     value = 0
-    for i, (added, key) in enumerate(((50, "overlayResultSmallA"), (50, "overlayResultSmallA"),
-                                     (50, "overlayResultSmallA"), (300, "overlayResultLargeA"),
-                                     (50, "overlayResultSmallA"), (50, "overlayResultSmallA"),
-                                     (100, "overlayResultMediumA"), (0, None))):
+    for i, (added, key) in enumerate(((50, "overlayResultSmallB"), (50, "overlayResultSmallB"),
+                                     (50, "overlayResultSmallB"), (300, "overlayResultLargeB"),
+                                     (50, "overlayResultSmallB"), (50, "overlayResultSmallB"),
+                                     (100, "overlayResultMediumB"), (0, None))):
         lever = 1.25 + 2 * i
         times = [lever + 0.5, lever + 0.875, lever + 1.25]
         shot["effects"].extend(dict(key="reelStop", time=at) for at in times)
@@ -464,7 +464,7 @@ class RenderTests(TestCase):
         levels = game_gains()
         bank = {key: (tone, levels[key]) for key in (
             "overlayIntroAHalf", "overlayIntroBHalf", "overlayIntroCHalf",
-            "overlayResultSmallA", "overlayResultMediumA", "overlayResultLargeA", "hotCut",
+            "overlayResultSmallB", "overlayResultMediumB", "overlayResultLargeB", "hotCut",
         )}
         bank.update(bell=silence, reelStop=silence)
         with patch("soundtrack.effects", return_value=bank):

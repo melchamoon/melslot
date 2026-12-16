@@ -1,15 +1,15 @@
 import type { LeverAccent } from "./reveal-timing.ts";
-import { cutSounds, type Cue, type SkyGainCue } from "./sample-bank.ts";
+import { cutSounds, type Cue, type GainSound } from "./sample-bank.ts";
 import {
   playCue,
   playPreview,
-  playSkyGain,
+  playGainSound,
   fadeSamples,
   silenceSamples,
   stopSample,
-  stopSkyGain,
+  stopGainSound,
 } from "./samples.ts";
-export { stopSample, stopSkyGain };
+export { stopSample, stopGainSound };
 import { startAwardSound } from "./guide-sound.ts";
 import { isBonus } from "./engine/rules.ts";
 import { blueGainCue } from "./engine/sound-cues.ts";
@@ -153,11 +153,13 @@ export function playSample(key: Effect | "seven") {
   if (effectsOn()) playCue(key, fx);
 }
 export function playBlueGain(game: GameState, previous: number) {
-  if (game.amountResult?.last === 0) stopSkyGain();
-  const key: SkyGainCue | "blueGain" | "" = blueGainCue(game, previous);
-  if (!key || !effectsOn()) return;
-  if (key === "blueGain") playCue(key, fx);
-  else playSkyGain(key, fx);
+  if (game.amountResult?.last === 0) stopGainSound();
+  const key = blueGainCue(game, previous);
+  if (key === "blueGain") playSample(key);
+  else if (key) playAdditionSound(key);
+}
+export function playAdditionSound(key: GainSound) {
+  if (effectsOn()) playGainSound(key, fx);
 }
 // A return to the upper live lands on the rainbow reverse like a bonus.
 // It borrows the notice recording without opening the bonus fanfare.

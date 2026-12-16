@@ -23,7 +23,7 @@ const spin = async (page: Page, role: string) => {
 test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用ボーナスへ", async ({
   page,
 }, info) => {
-  // Keep all 12 games and both reloads in the same playthrough.
+  // Keep the full playthrough and both reloads in the same playthrough.
   test.slow();
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -58,13 +58,13 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   await expect(page.locator("#count")).toBeHidden();
   await expect(card).toBeHidden();
   await expect(page.locator("#segments")).toHaveCount(0);
-  await expect(page.locator("#event")).toHaveText(/延長！\s*＋[0-9]+枚！/);
+  await expect(page.locator("#event")).toHaveText(/^＋[0-9]+枚！/);
   await spin(page, "strong");
   await expect(page.locator("#awardArt")).toBeHidden();
   await expect(page.locator("#count")).toBeHidden();
-  await expect(page.locator("#event")).toHaveText(/延長！\s*＋[0-9]+枚！/);
+  await expect(page.locator("#event")).toHaveText(/^＋[0-9]+枚！/);
   await expect(page.locator("#event")).not.toContainText(/[0-9]+\s*G/);
-  await expect(page.locator("#driveScore")).toHaveText(/^延長！ ＋[0-9]+$/);
+  await expect(page.locator("#driveScore")).toHaveText(/^＋[0-9]+$/);
   await shot(page, info, "dual");
   await page.evaluate(() => {
     Math.random = () => 0.92;
@@ -84,8 +84,8 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   await stopNext(page, 3);
   await expect(page.locator("#pay")).toHaveText("0");
   // 0.25–0.875 are natural DUAL bell draws with different stop orders.
-  // Avoid reopening the debug drawer six times. The next reload resets RNG.
-  for (let game = 2; game <= 7; game++) {
+  // Avoid reopening the debug drawer. The next reload resets RNG.
+  for (let game = 2; game <= 5; game++) {
     await page.evaluate((roll) => {
       Math.random = () => roll;
     }, game / 8);
@@ -97,10 +97,10 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
     page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
   const saved = await state();
   // Trigger and notice add nothing. Two strong hits (at least 300 each),
-  // the restored bell (at least 50), then six controlled bells totalling 650.
-  expect(saved.games).toBe(11);
-  expect(saved.legend.gains).toBe(9);
-  expect(saved.left).toBeGreaterThanOrEqual(1300);
+  // the restored bell (at least 50), then four more games.
+  expect(saved.games).toBe(9);
+  expect(saved.legend.gains).toBe(7);
+  expect(saved.left).toBeGreaterThanOrEqual(850);
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
     "bet",

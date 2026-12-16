@@ -13,7 +13,7 @@ import { checkSong, listen, played as music } from "./music-loop.ts";
 const read = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 const pull = (page: Page) => page.click("#lowerPanel");
-const gain = "overlayResultSmallA";
+const gain = "overlayResultSmallB";
 const intro = "overlayIntroAHalf";
 const win = "hotCut";
 

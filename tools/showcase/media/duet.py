@@ -1,6 +1,22 @@
 """Validate the DUAL cut against accepted inputs before adding its soundtrack."""
 
 
+GAIN_INTROS = {
+    "overlayResultSmallB": "overlayIntroAHalf",
+    "overlayResultMediumB": "overlayIntroBHalf",
+    "overlayResultLargeB": "overlayIntroCHalf",
+}
+GAIN_INTRO_SECONDS = 0.5
+
+
+def gain_result(added):
+    if not added:
+        return ""
+    if added < 100:
+        return "overlayResultSmallB"
+    return "overlayResultMediumB" if added < 300 else "overlayResultLargeB"
+
+
 def duet_cues(segment, recording, cues, emit):
     rows = recording["draws"]
     sirens = [cue for cue in cues if cue["key"] == "sirenHigh"]
@@ -10,8 +26,8 @@ def duet_cues(segment, recording, cues, emit):
         return
 
     modes = [(row.get("drive") or {}).get("mode") for row in rows]
-    if modes != [None, *(["legend"] * 8), "bonus", "bonus", "bonus"]:
-        raise ValueError("DUAL: missing notice, extension or payout")
+    if modes != [None, *(["legend"] * 7), "bonus", "bonus", "bonus"]:
+        raise ValueError("DUAL: missing notice, seven DRIVE games or payout")
     start = rows[1]["lever"]
     payout = rows[modes.index("bonus")]["lever"]
     music = [(ch["bgm"], ch["time"]) for ch in recording["chapters"]]
@@ -22,12 +38,11 @@ def duet_cues(segment, recording, cues, emit):
     if fanfare != [rows[0]["lever"]] or len(sirens) != 1 or sirens[0]["time"] != start:
         raise ValueError("DUAL: notice and first active lever must each have a single cue")
     emit("sirenHigh", start, "dual-start", payout)
-    # These two sounds are supplied by the editor using measured advances,
-    # not the full figure on the closing lamp or the net of a paid win.
-    if any(e["key"] in ("buildUp", "hotCut") for e in cues):
+    if any(e["key"] in (*GAIN_INTROS, *GAIN_INTROS.values(), "buildUp", "hotCut") for e in cues):
         raise ValueError("DUAL: duplicate gain")
     total = 0
-    for i, row in enumerate(rows[1:], 1):
+    gains = []
+    for row in rows[1:]:
         at, step = row["time"], row["drive"]
         stops = sorted(e["time"] for e in cues if e["key"] == "reelStop" and row["lever"] < e["time"] <= at)
         if len(stops) != 3 or stops[-1] != at:
@@ -36,9 +51,17 @@ def duet_cues(segment, recording, cues, emit):
         total = step["total"]
         if not isinstance(added, int) or added < 0 or step["added"] != added:
             raise ValueError("DUAL: inconsistent increase")
-        note = "hotCut" if added >= 100 else "buildUp" if added else ""
+        note = gain_result(added)
         if step["note"] != note:
             raise ValueError("DUAL: wrong gain sound")
         if note:
-            following = rows[i + 1]["lever"] if i + 1 < len(rows) else None
-            emit(note, at, "dual-gain", following)
+            gains.append((at, note))
+    boundaries = [at for at, _ in gains] + [
+        e["time"] for e in cues if e["key"] == "overlayResultRainbowB"
+    ]
+    for at, note in gains:
+        end = min((time for time in boundaries if time > at), default=None)
+        result = at + GAIN_INTRO_SECONDS
+        emit(GAIN_INTROS[note], at, "dual-intro", end)
+        if end is None or result < end:
+            emit(note, result, "dual-gain", end)

@@ -99,7 +99,7 @@ await test("収録用の全15区間をゲームの抽選・保存・復元・入
     assert.equal(start.sound, false, segment);
     assert(start.s.games < end.games, segment);
     assert.equal(end.spin, null, segment);
-    if (segment === "drive") assert.equal(end.left, 1462);
+    if (segment === "drive") assert.equal(end.left, 1412);
   }
 });
 
@@ -114,7 +114,7 @@ await test("7を決めるレバーで実機のボーナス曲を選び、青の�
     story: [original, "result"],
     drive: [
       "notice",
-      ...Array<string>(8).fill("driveBonus"),
+      ...Array<string>(7).fill("driveBonus"),
       original,
       original,
       original,
@@ -128,23 +128,29 @@ await test("7を決めるレバーで実機のボーナス曲を選び、青の�
 
 await test("DUALの確定と最初のレバーを分け、両区間の実際の上乗せだけに音を付ける", async () => {
   const { duets, end } = await rehearse("drive");
-  assert.equal(end.bonusProgress?.games, 12);
+  assert.equal(end.bonusProgress?.games, 11);
   assert.equal(end.bonusProgress?.paid, 19);
   assert.deepEqual(duets[0], { lever: "jackpot", gain: undefined });
   assert.equal(duets[1].lever, "sirenHigh");
   assert(duets.slice(2).every((row) => !row.lever));
   const draws = duets.slice(1).map((row) => row.gain);
-  const values = [100, 100, 300, 50, 100, 150, 50, 500, 30, 100, 0];
+  const values = [100, 100, 300, 50, 100, 150, 500, 30, 100, 0];
   let total = 0;
   assert.deepEqual(
     draws,
     values.map((added, i) => {
       total += added;
       return {
-        mode: i < 8 ? "legend" : "bonus",
+        mode: i < 7 ? "legend" : "bonus",
         added,
         total,
-        note: !added ? "" : added < 100 ? "buildUp" : "hotCut",
+        note: !added
+          ? ""
+          : added < 100
+            ? "overlayResultSmallB"
+            : added < 300
+              ? "overlayResultMediumB"
+              : "overlayResultLargeB",
       };
     }),
   );

@@ -1,4 +1,4 @@
-import { chime, playSample } from "./audio.ts";
+import { chime, playAdditionSound, playSample } from "./audio.ts";
 import { stopCabinetSamples } from "./effects.ts";
 import { driveResult } from "./engine/results.ts";
 import { displayedScene } from "./scene-view.ts";
@@ -26,7 +26,7 @@ export function playSettledCues(
   clip: string,
 ) {
   const addition = driveGainCue(s, spin);
-  if (addition) playSample(addition);
+  if (addition) playAdditionSound(addition);
   const cue = payoutCue(s, spin);
   if (cue === "replay") {
     if (!clip && !addition) chime(cue);

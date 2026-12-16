@@ -9,8 +9,8 @@ import {
   type Cue,
   cues,
   readBank,
-  skyIntros,
-  skyIntroSeconds,
+  gainIntros,
+  gainIntroSeconds,
   strikeFrames,
 } from "../src/sample-bank.ts";
 import { trackNames, tracks } from "../src/tracks.ts";
@@ -159,11 +159,11 @@ async function musicEntries(): Promise<Entry[]> {
   return [...loose, ...loops, ...bonus];
 }
 
-const skyGains = [
-  ["overlayResultSmallA", "50枚"],
-  ["overlayResultMediumA", "100・200枚"],
-  ["overlayResultLargeA", "300枚"],
-] as const satisfies ReadonlyArray<readonly [keyof typeof skyIntros, string]>;
+const gains = [
+  ["overlayResultSmallB", "1〜99枚"],
+  ["overlayResultMediumB", "100〜299枚"],
+  ["overlayResultLargeB", "300枚以上"],
+] as const satisfies ReadonlyArray<readonly [keyof typeof gainIntros, string]>;
 
 function isCabinetCue(key: Cue): key is keyof typeof cueScenes {
   return Object.hasOwn(cueScenes, key);
@@ -171,15 +171,19 @@ function isCabinetCue(key: Cue): key is keyof typeof cueScenes {
 
 function sampleScene(key: Cue) {
   if (isCabinetCue(key)) return cueScenes[key];
-  for (const [result, amount] of skyGains) {
-    if (key === skyIntros[result])
-      return "SKY BONUS で " + amount + "を上乗せした第3停止の導入音。";
+  for (const [result, amount] of gains) {
+    if (key === gainIntros[result])
+      return (
+        "SKY BONUS・DUAL DRIVE・DUAL BONUS で " +
+        amount +
+        "を上乗せした第3停止の導入音。"
+      );
     if (key === result)
       return (
-        "SKY BONUS で " +
+        "SKY BONUS・DUAL DRIVE・DUAL BONUS で " +
         amount +
         "を上乗せした第3停止の " +
-        skyIntroSeconds +
+        gainIntroSeconds +
         " 秒後に鳴る結果音。"
       );
   }

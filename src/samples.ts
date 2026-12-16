@@ -1,16 +1,16 @@
 import {
   cues,
   prepareBank,
-  skyIntroSeconds,
-  skyIntros,
+  gainIntroSeconds,
+  gainIntros,
   stageCues,
 } from "./sample-bank.ts";
-import type { Bank, Cue, Receiver, Sample, SkyGainCue } from "./sample-bank.ts";
+import type { Bank, Cue, Receiver, Sample, GainSound } from "./sample-bank.ts";
 
-const skyGainCues = cues.filter(
+const gainSounds = cues.filter(
   (key) =>
-    Object.hasOwn(skyIntros, key) ||
-    Object.values(skyIntros).some((intro) => intro === key),
+    Object.hasOwn(gainIntros, key) ||
+    Object.values(gainIntros).some((intro) => intro === key),
 );
 
 type Voice = { key: Cue | symbol; stop: (fade: number) => void };
@@ -96,16 +96,16 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
       // Schedule both attacks on the same audio clock. If either take is
       // still decoding, neither starts; the result can never lead its intro.
       sound({ ...req, key: req.intro }, samples.get(req.intro), late);
-      delay = skyIntroSeconds - late;
+      delay = gainIntroSeconds - late;
     }
     sound(req, samples.get(req.key), late, delay);
   }
-  function stopSkyGain() {
-    for (const key of skyGainCues) stopSample(key);
+  function stopGainSound() {
+    for (const key of gainSounds) stopSample(key);
   }
-  function playSkyGain(key: SkyGainCue, output: Output) {
-    stopSkyGain();
-    queue({ key, output, time: clock(), intro: skyIntros[key] });
+  function playGainSound(key: GainSound, output: Output) {
+    stopGainSound();
+    queue({ key, output, time: clock(), intro: gainIntros[key] });
   }
   // An audition shares a buffer, never the release handle. Stopping an
   // old trial cannot silence a new movie or a live play of the same cue.
@@ -166,9 +166,9 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
   return {
     playCue,
     playPreview,
-    playSkyGain,
+    playGainSound,
     stopSample,
-    stopSkyGain,
+    stopGainSound,
     fadeSamples,
     silenceSamples,
   };
@@ -214,9 +214,9 @@ const load =
 export const {
   playCue,
   playPreview,
-  playSkyGain,
+  playGainSound,
   stopSample,
-  stopSkyGain,
+  stopGainSound,
   fadeSamples,
   silenceSamples,
 } = cabinetPlayer(load, trigger);

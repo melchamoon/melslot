@@ -18,6 +18,5 @@ export function driveAddition(
   assert(active.legend && settled.legend);
   const added = settled.legend.total - active.legend.total;
   assert.equal(added, settled.legend.value);
-  assert.equal(note, added >= 100 ? "hotCut" : added ? "buildUp" : "");
   return { mode: active.mode, added, total: settled.legend.total, note };
 }

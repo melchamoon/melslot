@@ -48,15 +48,6 @@
   display: flex;
   align-items: center;
 }
-.drive-extension {
-  position: absolute;
-  bottom: 100%;
-  font-size: 3.8cqw;
-}
-#driveScore:is([data-sky-award="intro"], [data-sky-award="flight"])
-  .drive-extension {
-  visibility: hidden;
-}
 .drive-figure {
   display: flex;
   align-items: baseline;

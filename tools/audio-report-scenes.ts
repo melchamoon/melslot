@@ -62,11 +62,10 @@ export const cueScenes: Record<CabinetCue, string> = {
   excellent: "練習で赤のマスが新しく点灯したとき。",
   blueGain: "旧方式の青7で、レバーやリール停止によって枚数が加算されたとき。",
   rise: "セッション突入・ST の物語開始でセッション柄が揃うとき、ST の V 確定の第3停止、LIVE JUDGE の開始レバー。",
-  buildUp:
-    "ST の決着レバー、DUAL DRIVE・DUAL BONUS で今回の上乗せが100枚未満のとき。",
+  buildUp: "ST の決着レバー。",
   normalCut: "ST の決着で、第1停止に通常カットが出たとき。楽屋移行と同じ素材。",
   hotCut:
-    "ST の虹点灯・赤カット、練習の赤や夜の公園のカット、青7の枚数確定、DUAL DRIVE・DUAL BONUS で今回の上乗せが100枚以上のとき。",
+    "ST の虹点灯・赤カット、練習の赤や夜の公園のカット、青7の合計枚数確定。",
   mechanism: "青7の逆回転が始まるとき。",
   jackpotHit: "7 が揃った瞬間。",
   sirenHigh: "DUAL DRIVE の上乗せを始めるレバーと、DUAL DRIVE 映像の試写。",
