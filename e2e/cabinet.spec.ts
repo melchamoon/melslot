@@ -177,6 +177,37 @@ test("小さい画面でも筐体と遊び方・設定の操作ボタンを切�
   await expect(page.locator("#panel")).toBeHidden();
 });
 
+test("所持メダルの背景は5桁分を保ち、6桁で広がる", async ({ page }) => {
+  await page.goto("/");
+  await createSave(page);
+  const coins = page.locator("#coins");
+  const width = () =>
+    coins.evaluate(async (el) => {
+      await document.fonts.ready;
+      return el.getBoundingClientRect().width;
+    });
+  const setBalance = async (balance: number, display: string) => {
+    await page.evaluate((value) => {
+      const save = JSON.parse(localStorage.getItem("melslot.v2")!);
+      save.s.coins = value;
+      localStorage.setItem("melslot.v2", JSON.stringify(save));
+    }, balance);
+    await page.reload();
+    await expect(coins).toHaveText(display);
+    return width();
+  };
+
+  await expect(coins).toHaveText("500");
+  const fiveDigits = await width();
+  expect(await setBalance(10_000, "10,000")).toBe(fiveDigits);
+  expect(await setBalance(9_999, "9,999")).toBe(fiveDigits);
+  expect(await setBalance(100_000, "100,000")).toBeGreaterThan(fiveDigits);
+
+  await page.keyboard.press("b");
+  await expect(coins).toHaveText("99,997");
+  expect(await width()).toBe(fiveDigits);
+});
+
 test("メダル帯はリール・3灯の下、ボタンの上。大きな枚数と払出15枚が重ならない", async ({
   page,
 }, info) => {

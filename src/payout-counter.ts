@@ -7,6 +7,7 @@ type Balance = Pick<GameState, "coins" | "pay" | "games">;
 const duration = 500;
 const number = new Intl.NumberFormat();
 const wallet = $("coins");
+const walletAmount = element("span", wallet);
 const payout = $("pay");
 const meter = element(".meter");
 const cabinet = element("main");
@@ -49,8 +50,8 @@ function light(paid: number, total: number) {
 
 function paint(coins: number, pay: number) {
   const amount = number.format(coins);
-  if (wallet.textContent !== amount) {
-    wallet.textContent = amount;
+  if (walletAmount.textContent !== amount) {
+    walletAmount.textContent = amount;
     wallet.style.setProperty("--characters", String(amount.length));
   }
   const paid = number.format(pay);

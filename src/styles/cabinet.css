@@ -234,7 +234,21 @@ header button svg {
 }
 /* Leave the payout and both labels clear even at the safe-integer limit. */
 #coins {
+  display: grid;
+  grid-template-areas: "digits";
+  justify-items: end;
   font-size: min(3.6cqw, calc(40cqw / var(--characters, 1)));
+
+  & > span,
+  &::after {
+    grid-area: digits;
+  }
+
+  /* Measure five digits and the grouping separator in the display font. */
+  &::after {
+    content: "00,000" / "";
+    visibility: hidden;
+  }
 }
 #pay {
   color: #ff7261;
