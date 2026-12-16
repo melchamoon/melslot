@@ -20,7 +20,13 @@ import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
 import { enteringStory } from "./engine/hold-story.ts";
 import { clearLightGuide } from "./light-guide.ts";
-import type { Snapshot, Verdict } from "./engine/types.ts";
+import type {
+  GameState,
+  SceneHold,
+  Snapshot,
+  Spin,
+  Verdict,
+} from "./engine/types.ts";
 import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
 import { stageFilm } from "./stage-film.ts";
 import { restartPrologue } from "./prologue-scenes.ts";
@@ -433,19 +439,24 @@ function halt(i: number) {
   playSample(sessionStop ? "session" : "reelStop");
   if (cut) playSample(cut.sound);
   playBlueGain(s, priorBlue);
-  if (!s.spin) {
-    showMedals(s, true);
-    if (before) showPointGain(s, before, spin, update);
-    debug?.auto.result(s, s.verdict ? "never" : debug.preferences.autoPause);
-    if (before) holdScene(s, before);
-    keepReply(s, reply);
-    bonusSound(s, true);
-    syncSound(sound, s);
-    playSettledCues(s, spin, before);
-  }
+  if (!s.spin) finishStop(spin, before, reply);
   save();
   update();
   if (broke(s)) credit();
+}
+function finishStop(
+  spin: Spin,
+  before: SceneHold | undefined,
+  reply: GameState["reply"],
+) {
+  showMedals(s, true);
+  if (before) showPointGain(s, before, spin, update);
+  debug?.auto.result(s, s.verdict ? "never" : debug.preferences.autoPause);
+  if (before) holdScene(s, before);
+  keepReply(s, reply);
+  bonusSound(s, true);
+  syncSound(sound, s);
+  playSettledCues(s, spin, before);
 }
 const panel = $("panel");
 function dialog(title: string, html: string, page = false) {
