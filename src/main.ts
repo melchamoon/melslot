@@ -323,6 +323,7 @@ function play() {
   const from = s.positions.slice();
   const held = s.scene;
   const priorBonus = s.bonusResult;
+  const priorUpperAward = s.resultNotice?.kind === "upper";
   const previous = held || priorBonus ? s.lastClip : "";
   const finale = s.mode === "finale" && s.left === 1;
   if (!(debug ? debug.startSpin() : start(s))) return;
@@ -372,6 +373,14 @@ function play() {
   unlock(sound, s);
   const entry =
     accent === "stEntry" ? (startsSet(s) ? "start" : "resume") : undefined;
+  // The session win owns its reveal lever. Open the upper title on the
+  // following lever, or on the first ST lever after the prologue or finale.
+  const upperEntry =
+    s.upper &&
+    s.mode === "rush" &&
+    s.phase === "main" &&
+    (priorUpperAward ||
+      (entry === "start" && (!priorBonus || priorBonus.kind === "opening")));
   const onset = performance.now();
   // The jackpot recording would give the freeze away. It starts after it.
   // The upper live opens only once its session symbols have landed.
@@ -445,7 +454,8 @@ function play() {
   update();
   if (notice && !film) bonusStart(s, notice, (debug?.speed() ?? 1) > 1);
   change?.();
-  if (entry && !auto && !finale) liveStart(s, update);
+  if ((entry || upperEntry) && !auto && !finale)
+    liveStart(s, update, upperEntry);
 }
 function resume() {
   syncSound(sound, s);

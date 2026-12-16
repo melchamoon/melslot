@@ -19,7 +19,7 @@
     transform: skewX(-8deg);
     transform-style: preserve-3d;
   }
-  & .gold-letters:first-of-type {
+  & .rush-live {
     font-size: 0.6em;
     margin-bottom: -0.08em;
   }
@@ -126,6 +126,65 @@
   opacity: 0;
 }
 
+.rush-upgrade-row {
+  display: flex;
+  align-items: baseline;
+}
+#encoreStart .rush-upgrade-letter {
+  font-size: 0.76em;
+  margin-right: 0.08em;
+  color: #801322;
+  -webkit-text-stroke-color: #370a18;
+  text-shadow:
+    0.025em 0.035em #9e1a21,
+    0.05em 0.07em #72101a,
+    0.075em 0.105em #510a17,
+    0.1em 0.16em 0.08em #13050e,
+    0 0 0.32em #ff362e91;
+  &::after {
+    -webkit-text-stroke-color: #ff9b89;
+    background-image:
+      linear-gradient(112deg, transparent 40%, #fff1e0 50%, transparent 60%),
+      linear-gradient(
+        #ffa392 7%,
+        #ff5142 35%,
+        #b71625 57%,
+        #ff634e 82%,
+        #ef342e
+      );
+  }
+}
+.rush-upgrade-bolt {
+  position: absolute;
+  inset: 8% 0 6%;
+  z-index: 1;
+  filter: drop-shadow(0 0 1.25cqw #a573ff) drop-shadow(0 0 0.7cqw #dcafff);
+  opacity: 0;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, #9548ff, #fdf2ff 48%, #b98aff 78%);
+    clip-path: polygon(
+      0 79%,
+      28% 61%,
+      22% 52%,
+      48% 45%,
+      36% 31%,
+      73% 25%,
+      62% 16%,
+      100% 0,
+      71% 17%,
+      85% 30%,
+      44% 34%,
+      57% 51%,
+      29% 55%,
+      38% 65%,
+      0 84%
+    );
+  }
+}
+
 #encoreStart:not([data-still], [data-phase="st"]) {
   animation:
     rush-out var(--title-ms, 2200ms) both,
@@ -133,10 +192,10 @@
   & > strong {
     animation: rush-beat 260ms 980ms ease-out both;
   }
-  & .gold-letters:first-of-type {
+  & .rush-live {
     animation: rush-drop 330ms 30ms cubic-bezier(0.55, 0, 0.75, 0.4) both;
   }
-  & .gold-letters:last-of-type {
+  & .rush-name {
     animation: rush-slam 600ms 260ms cubic-bezier(0.5, 0, 0.3, 1) both;
   }
   & .gold-letters::after {
@@ -160,6 +219,51 @@
   }
   & .rush-white {
     animation: rush-white 300ms 510ms ease-out forwards;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #encoreStart:not([data-still]) {
+    & .rush-upgrade-row {
+      animation: rush-upgrade-center 260ms 915ms ease-out both;
+    }
+    & .rush-upgrade-letter {
+      animation: rush-upgrade-in 300ms 915ms ease-out both;
+    }
+    & .rush-upgrade-bolt {
+      animation: rush-upgrade-strike 380ms 860ms ease-out both;
+    }
+  }
+}
+@keyframes rush-upgrade-center {
+  from {
+    translate: 7.4cqw;
+  }
+}
+@keyframes rush-upgrade-in {
+  from {
+    opacity: 0;
+    transform: translateX(-21cqw) scale(0.58) rotate(-22deg);
+  }
+  52% {
+    opacity: 1;
+    transform: translateX(-2cqw) scale(1.25) rotate(8deg);
+  }
+  82% {
+    transform: scale(0.95) rotate(-3deg);
+  }
+}
+@keyframes rush-upgrade-strike {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  24% {
+    opacity: 0.88;
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    opacity: 0;
+    clip-path: inset(0 0 0 0);
   }
 }
 @keyframes rush-drop {

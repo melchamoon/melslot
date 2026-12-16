@@ -106,6 +106,7 @@ test("和楽器成功で襖・金箔・二段の見出し。停止と復元で�
   await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
   await lever(page);
   await expect(card).toBeHidden();
+  await expect(page.locator("#encoreStart")).toHaveText("超ライブRUSH！");
 });
 
 async function beforeEncore(page: Page, upper: boolean) {
@@ -226,8 +227,28 @@ for (const [phase, upper, left] of [
       expect(entry).toEqual({
         phase,
         tier: upper ? "upper" : "regular",
-        title: "ライブRUSH！",
+        title: upper ? "超ライブRUSH！" : "ライブRUSH！",
       });
+      const opener = page.locator("#encoreStart");
+      const bolt = opener.locator(".rush-upgrade-bolt");
+      await expect(bolt).toHaveCount(upper ? 1 : 0);
+      if (upper) {
+        const timing = await opener.evaluate((el) => {
+          const read = (part: string) => {
+            const animation = el.querySelector(part)?.getAnimations()[0];
+            const effect = animation?.effect?.getComputedTiming();
+            if (!effect) throw Error("Missing animation for " + part);
+            return { delay: Number(effect.delay), end: Number(effect.endTime) };
+          };
+          return {
+            rush: read(".rush-name"),
+            bolt: read(".rush-upgrade-bolt"),
+            upgrade: read(".rush-upgrade-letter"),
+          };
+        });
+        expect(timing.bolt.delay).toBeGreaterThanOrEqual(timing.rush.end);
+        expect(timing.upgrade.delay).toBeGreaterThan(timing.bolt.delay);
+      }
       await expect(page.locator(bad)).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
       await halt(page);
@@ -244,7 +265,7 @@ for (const [phase, upper, left] of [
   );
 }
 
-test("前半STの途中に戻るレバーでも開演。結果欄と見出しはライブRUSH", async ({
+test("上位前半STの途中に戻るレバーでも開演。見出しはライブRUSH", async ({
   page,
 }) => {
   const epoch = Date.UTC(2026, 0, 1);
@@ -255,6 +276,7 @@ test("前半STの途中に戻るレバーでも開演。結果欄と見出しは
     mode: "bonus",
     bonusType: "bonus",
     phase: "main",
+    upper: true,
     left: 1,
     resume: 30,
     games: 80,
@@ -292,6 +314,7 @@ test("前半STの途中に戻るレバーでも開演。結果欄と見出しは
     return { phase: card?.dataset.phase, title: card?.textContent };
   });
   expect(entry).toEqual({ phase: "main", title: "ライブRUSH！" });
+  await expect(page.locator(".rush-upgrade-bolt")).toHaveCount(0);
   const title = page.locator("#encoreStart > strong");
   const subtitle = page.locator(".lyric");
   await expect(title).toHaveCSS("flex-direction", "column");

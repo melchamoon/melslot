@@ -170,7 +170,7 @@ const jolt = [
 // An entry can share the return clip, but never a result or a bonus order.
 // Restrict both the visual and its lifetime to this actual spin.
 // Lever, then the card, then the reels: redraw holds them until it ends.
-export function liveStart(s: GameState, redraw: () => void) {
+export function liveStart(s: GameState, redraw: () => void, upgrade: boolean) {
   if (
     !s.spin ||
     s.spin.verdict ||
@@ -191,15 +191,33 @@ export function liveStart(s: GameState, redraw: () => void) {
     call.textContent = "開演";
     title.append("アンコール", call, "！");
   } else {
-    for (const text of ["ライブ", "RUSH！"]) {
-      const words = document.createElement("b");
-      words.className = "gold-letters";
-      words.dataset.text = words.textContent = text;
-      title.append(words);
+    const live = document.createElement("b");
+    live.className = "gold-letters rush-live";
+    live.dataset.text = live.textContent = "ライブ";
+    const rush = document.createElement("b");
+    rush.className = "gold-letters rush-name";
+    rush.dataset.text = rush.textContent = "RUSH！";
+    if (upgrade) {
+      const row = document.createElement("span");
+      row.className = "rush-upgrade-row";
+      const prefix = document.createElement("b");
+      prefix.className = "gold-letters rush-upgrade-letter";
+      prefix.dataset.text = prefix.textContent = "超";
+      row.append(prefix, live);
+      title.append(row);
+    } else {
+      title.append(live);
     }
+    title.append(rush);
     if (!card.hasAttribute("data-still")) {
       title.prepend(burst());
       card.append(screenBurst());
+      if (upgrade) {
+        const bolt = document.createElement("i");
+        bolt.className = "rush-upgrade-bolt";
+        bolt.setAttribute("aria-hidden", "true");
+        card.append(bolt);
+      }
       lcd
         .querySelector("#backdrop")
         ?.animate(jolt, { duration: 700, delay: 260, composite: "add" });

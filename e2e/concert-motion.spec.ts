@@ -124,7 +124,11 @@ for (const [phase, left, track, sequence] of [
       const opener = page.locator(start);
       await expect(opener).toHaveCount(1);
       expect(await page.locator("#encoreStart").textContent()).toBe(
-        phase === "st" ? "アンコール開演！" : "ライブRUSH！",
+        phase === "st"
+          ? "アンコール開演！"
+          : phase === "main"
+            ? "超ライブRUSH！"
+            : "ライブRUSH！",
       );
       await expect(opener).toHaveCSS("pointer-events", "none");
       await expect(opener).toHaveCSS("mask-image", /linear-gradient/);
