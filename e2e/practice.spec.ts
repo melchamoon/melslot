@@ -183,7 +183,8 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
     if (target === 16) {
       await expect(page.locator("#practiceResult")).toBeHidden();
       await expect(page.locator("#failure b")).toHaveText("チャレンジ失敗");
-      await expect(page.locator("#failure strong")).toHaveText("練習継続！");
+      await expect(page.locator("#failure")).not.toContainText("練習継続");
+      await expect(page.locator(".retry-cut")).toHaveCount(0);
       await expect(page.locator(".lcd > .lyric")).toBeEmpty();
       await expect(page.locator("#suspense")).toBeHidden();
       await expect(page.locator("#count")).toHaveText("9 / 16 G");
@@ -196,11 +197,31 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
     await finish(page);
     if (target === 16) {
       await page.reload({ waitUntil: "domcontentloaded" });
-      await expect(page.locator("#failure strong")).toHaveText("練習継続！");
+      await expect(page.locator("#failure b")).toHaveText("チャレンジ失敗");
+      await expect(page.locator("#failure")).not.toContainText("練習継続");
       await expect(page.locator("#practiceResult")).toBeHidden();
       await secondHalf(page);
+      // The restored card still announces the second half exactly once.
+      await forceNext(page, "strong");
+      await page.click("#lowerPanel");
+      const cut = page.locator(".retry-cut");
+      await expect(cut).toContainText("練習継続！");
+      await expect(cut.locator(".st-last-cut")).toHaveCount(1);
+      await expect(cut.locator(".st-last-cut")).toHaveAttribute(
+        "data-cut",
+        "normal",
+      );
+      await expect(cut.locator(".st-last-cut")).toHaveAttribute(
+        "data-face",
+        "string",
+      );
+      await expect(page.locator("#failure")).toHaveCount(0);
+      await expect(page.locator("#practiceResult")).toBeHidden();
+      await finish(page);
+      await expect(page.locator(".retry-cut, .st-last-cut")).toHaveCount(0);
+      await expect(page.locator("#count")).toHaveText("10 / 16 G");
     }
-    for (let i = 1; i < 7; i++) await play(page, "strong");
+    for (let i = target === 16 ? 2 : 1; i < 7; i++) await play(page, "strong");
     await expect(page.locator("#count")).toHaveText(
       target - 1 + " / " + target + " G",
     );

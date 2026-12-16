@@ -1,13 +1,14 @@
 import { stories } from "./st-story.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import { element } from "./dom.ts";
+import { primePortraits } from "./portrait-cut.ts";
 import type { GameState, Verdict } from "./engine/types.ts";
 import type { QuestionCrop } from "./suspense.ts";
 import "./styles/failure.css";
 
 const screen = element(".lcd");
 const captions = {
-  song: ["TRACK RESULT", "チャレンジ失敗", "あのフレーズ、もう一度やろう。"],
+  song: ["", "チャレンジ失敗", "あのフレーズ、もう一度やろう。"],
   cz: ["SESSION RESULT", "セッション失敗", "次は、一緒に息を吸ってから！"],
   high: ["SESSION RESULT", "超セッション失敗", "あと少し。次こそ決めよう！"],
   extra: ["祭りのあと", "和楽器セッション失敗", "次は太鼓の音を合図にしよう。"],
@@ -43,7 +44,6 @@ export function showFailure(
   layer.id = "failure";
   layer.setAttribute("role", "status");
   layer.dataset.kind = verdict.kind;
-  layer.toggleAttribute("data-continued", !!verdict.continued);
   layer.toggleAttribute("data-restored", sameCard || !fresh);
   useVerdictStill(layer, verdict);
   if (fresh && !sameCard && crop) {
@@ -52,22 +52,25 @@ export function showFailure(
     layer.style.setProperty("--outgoing-transform", crop.transform);
     layer.style.setProperty("--outgoing-origin", crop.transformOrigin);
   }
+  if (verdict.kind === "song") {
+    songCard(layer, captions.song[2]);
+    screen.append(layer);
+    visible = { verdict, layer, key };
+    // Every branch decodes the same close-ups while the card holds.
+    primePortraits();
+    return;
+  }
   const [label, title, line] = captions[verdict.kind];
   const story = verdict.story && stories[verdict.story];
   if (verdict.story) layer.dataset.story = verdict.story;
-  const next = verdict.continued ? "練習継続！" : "";
-  const detail = verdict.continued
-    ? ""
-    : afterLive
-      ? "RUSH終了　払出 " + run.paid.toLocaleString("ja-JP") + " 枚"
-      : verdict.stamp
-        ? "スタンプ開始！"
-        : line;
+  const detail = afterLive
+    ? "RUSH終了　払出 " + run.paid.toLocaleString("ja-JP") + " 枚"
+    : line;
   const parts = [
     ["span", story?.title ?? label],
     ["b", title],
-    ["strong", story?.miss ?? next],
-    ["small", story && !afterLive ? next : detail],
+    ["strong", story?.miss ?? ""],
+    ["small", story && !afterLive ? "" : detail],
   ];
   for (const [tag, text] of parts) {
     if (!text) continue;
@@ -81,4 +84,19 @@ export function showFailure(
   layer.append(echo);
   screen.append(layer);
   visible = { verdict, layer, key };
+}
+
+// All three songs share one card. Neither the second half nor a new stamp
+// card is hinted here: the next accepted lever announces either one.
+function songCard(layer: HTMLElement, line: string) {
+  const veil = document.createElement("i");
+  veil.className = "failure-veil";
+  veil.setAttribute("aria-hidden", "true");
+  const title = document.createElement("b");
+  const miss = document.createElement("em");
+  miss.textContent = "失敗";
+  title.append("チャレンジ", miss);
+  const words = document.createElement("small");
+  words.textContent = line;
+  layer.append(veil, title, words);
 }

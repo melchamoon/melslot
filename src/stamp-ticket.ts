@@ -1,30 +1,31 @@
-import { $ } from "./dom.ts";
+import { $, element } from "./dom.ts";
 import { stampCapacity } from "./engine/stamp.ts";
 import type { GameState } from "./engine/types.ts";
 import { playingResult } from "./verdict-still.ts";
 import "./styles/stamp-ticket.css";
 
 const card = $("stamp");
-let awaiting: GameState["verdict"] = null;
+const screen = element(".lcd");
 let previous:
   | {
       game: GameState;
       games: number;
       spinning: boolean;
       count: number;
-      issued: boolean;
     }
   | undefined;
+// A new card from a failed song waits for the normal screen to come back.
+let held = false;
+let arrival: { notice: HTMLElement; motion: Animation } | undefined;
 
 function clearTicket() {
   if (!previous) return;
   previous = undefined;
+  releaseTicket();
   card.replaceChildren();
-  delete card.dataset.issued;
 }
 
-function printTicket(count: number, issued: boolean) {
-  card.toggleAttribute("data-issued", issued);
+function printTicket(count: number) {
   const stub = document.createElement("div");
   stub.className = "stamp-stub";
   stub.setAttribute("role", "meter");
@@ -48,24 +49,85 @@ function printTicket(count: number, issued: boolean) {
   tally.textContent = count + "/" + stampCapacity;
   stub.append(holes, tally);
   card.replaceChildren(stub);
-  if (issued) {
-    const hint = document.createElement("small");
-    hint.textContent = `リプレイ${stampCapacity}回で追加抽選`;
-    card.append(hint);
-  }
   return holes;
 }
 
-// Both gestures are one-shot. Restoring a saved card never replays either.
-function issueTicket() {
-  card.animate(
-    [
-      { transform: "translate(6%, -5%) rotate(-3deg)", opacity: 0 },
-      { transform: "translate(0, 0) rotate(0)", opacity: 1 },
-    ],
-    { duration: 240, delay: 75, fill: "backwards", easing: "ease-out" },
-  );
+// Hide the settled card through the lever's dissolve. Only the lever after
+// the failure calls this; nothing is saved, so a reload never replays it.
+export function holdTicket() {
+  releaseTicket();
+  held = true;
+  card.toggleAttribute("data-pending", true);
 }
+// Any interruption shows the settled card in its usual place at once.
+export function releaseTicket() {
+  if (!held && !arrival) return;
+  held = false;
+  card.removeAttribute("data-pending");
+  card.removeAttribute("data-arriving");
+  arrival?.notice.remove();
+  arrival?.motion.cancel();
+  arrival = undefined;
+}
+
+// Lands the card large under the portraits, then files it in its usual
+// place. Measure that place instead of assuming the HUD layout.
+const settle = "cubic-bezier(0.33, 1, 0.68, 1)";
+const tuck = "cubic-bezier(0.33, 0, 0.67, 1)";
+export function presentTicket() {
+  if (!held) return;
+  if (!card.firstChild || document.hidden || card.closest("[data-calm]"))
+    return releaseTicket();
+  held = false;
+  const notice = document.createElement("div");
+  notice.className = "stamp-award";
+  notice.setAttribute("role", "status");
+  const title = document.createElement("b");
+  title.textContent = "スタンプカード獲得！";
+  const hint = document.createElement("small");
+  hint.textContent = `リプレイ${stampCapacity}回でチャンス！？`;
+  notice.append(title, hint);
+  screen.append(notice);
+  card.toggleAttribute("data-arriving", true);
+  card.removeAttribute("data-pending");
+  const motion = card.animate(arrive(), {
+    duration: 1630,
+    delay: 400,
+    fill: "both",
+  });
+  arrival = { notice, motion };
+  motion.onfinish = () => {
+    if (arrival?.motion === motion) releaseTicket();
+  };
+}
+function arrive(): Keyframe[] {
+  // Without motion, the card simply appears in place in the same order.
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return [
+      { offset: 0, opacity: 0 },
+      { offset: 305 / 1630, opacity: 1 },
+      { offset: 1, opacity: 1 },
+    ];
+  const lcd = screen.getBoundingClientRect();
+  const box = card.getBoundingClientRect();
+  const unit = lcd.width / 100;
+  const x = lcd.left + lcd.width / 2 - (box.left + box.width / 2);
+  const y = lcd.top + 33 * unit - (box.top + box.height / 2);
+  const at = (dy: number, turn: number, scale: number) =>
+    `translate(${x}px, ${y + dy * unit}px) rotate(${turn}deg) scale(${scale})`;
+  return [
+    { offset: 0, opacity: 0, transform: at(4, -8, 1.14), easing: settle },
+    { offset: 305 / 1630, opacity: 1, transform: at(0, 0, 1.66) },
+    {
+      offset: 1120 / 1630,
+      opacity: 1,
+      transform: at(0, 0, 1.66),
+      easing: tuck,
+    },
+    { offset: 1, opacity: 1, transform: "translate(0, 0) rotate(0) scale(1)" },
+  ];
+}
+
 function press(mark: Element) {
   mark.animate(
     [
@@ -77,20 +139,15 @@ function press(mark: Element) {
   );
 }
 
+// The card stays off a result screen, including the common song failure
+// that issued it. The following lever announces it once.
 export function showTicket(view: GameState, s: GameState, aligning: boolean) {
-  const result = playingResult(s);
-  const justRevealed = result && result === awaiting;
-  awaiting = s.verdict;
-  const issued =
-    !!result && !result.won && result.kind === "song" && !!result.stamp;
-  // A fast following lever must not carry the arrival into the normal HUD.
-  if (previous?.issued && !issued)
-    for (const arrival of card.getAnimations()) arrival.cancel();
   if (
     aligning ||
     view.mode !== "normal" ||
     view.cue ||
-    (!issued && (s.verdict || result))
+    s.verdict ||
+    playingResult(s)
   )
     return clearTicket();
 
@@ -112,10 +169,9 @@ export function showTicket(view: GameState, s: GameState, aligning: boolean) {
   )
     count = stampCapacity;
   if (count == null) return clearTicket();
-  previous = { game: s, games: s.games, spinning: !!s.spin, count, issued };
-  if (old?.count === count && old.issued === issued) return;
-  const holes = printTicket(count, issued);
+  previous = { game: s, games: s.games, spinning: !!s.spin, count };
+  if (old?.count === count) return;
+  const holes = printTicket(count);
   if (card.closest("[data-calm]")) return;
-  if (issued && justRevealed) issueTicket();
   if (earned && count === old.count + 1) press(holes.children[count - 1]);
 }

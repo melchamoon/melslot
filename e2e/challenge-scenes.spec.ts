@@ -102,9 +102,22 @@ test("各曲は3Gの停止に合わせて寄りと2人の切り返し。履歴�
     await expect(page.locator("#failure")).toHaveCount(0);
     await page.keyboard.press("Space");
     await expect(frame).toHaveCount(0);
-    await expect(page.locator("#failure b")).toHaveText("チャレンジ失敗");
+    // Every song shares one card. Neither a follow-up nor a card leaks here.
+    const failure = page.locator("#failure");
+    await expect(failure.locator("b")).toHaveText("チャレンジ失敗");
+    await expect(failure.locator("b em")).toHaveText("失敗");
+    await expect(failure).toHaveText(
+      "チャレンジ失敗あのフレーズ、もう一度やろう。",
+    );
+    await expect(failure.locator("span, strong")).toHaveCount(0);
+    expect(
+      await failure.evaluate(
+        (e) => getComputedStyle(e, "::before").backgroundImage,
+      ),
+    ).toMatch(/backstage[.]jpg/);
     for (const k of "231") await page.keyboard.press(k);
-    await expect(page.locator("#failure")).toBeVisible();
+    await expect(failure).toBeVisible();
+    await expect(page.locator("#stamp")).toBeEmpty();
   }
 });
 test("応答用の画像が遅れても停止可能。次のカットで前の分割を再生しない", async ({

@@ -143,6 +143,8 @@ test("練習の寄り絵とタイトルは一度だけ。再開後と8G通過に
   await expect(page.locator("main")).toHaveAttribute("data-practice", "8");
   await page.click("#lowerPanel");
   await expect(page.locator('.scene-cut[data-cut="next"]')).toHaveCount(1);
+  // Passing the 8G song directly is not a failure. No close-up follows it.
+  await expect(page.locator(".retry-cut, .st-last-cut")).toHaveCount(0);
   await expect(card).toHaveCount(0);
   await expect(badge).toHaveText("練習続行！");
   await expect(badge.locator("span")).toBeHidden();

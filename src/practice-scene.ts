@@ -116,12 +116,8 @@ function review(c: Cue) {
 }
 function notice(s: GameState, c: Cue) {
   if (s.resultNotice || !$("suspense").hidden) return undefined;
-  if (songEnded(s))
-    return [
-      "failed",
-      "チャレンジ失敗",
-      c.card && s.stamps === 0 ? "スタンプ開始！" : "",
-    ];
+  // The next lever announces a new stamp card after the common failure.
+  if (songEnded(s)) return ["failed", "チャレンジ失敗", ""];
   if (!inPractice(c)) return undefined;
   if (!s.spin || practiceChange(s)) return review(c);
   // The opening badge now belongs to the first lever. The 8G pass

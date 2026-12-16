@@ -19,7 +19,7 @@ export function nextSceneCut(
   s: GameState,
   old: SceneStage,
   held: boolean,
-  continued: boolean,
+  retry: boolean,
 ) {
   const cue = practiceDisplay(s);
   const next = sceneStage(s, cue);
@@ -34,7 +34,7 @@ export function nextSceneCut(
   }
   if (cue?.course && inPractice(cue)) {
     const { target, marks } = cue.course;
-    if (old.practice === target) return continued ? "next" : same;
+    if (old.practice === target) return retry ? "retry" : same;
     if (target === 8 && !marks.length) return "practice";
     return "next";
   }

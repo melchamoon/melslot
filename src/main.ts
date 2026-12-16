@@ -311,6 +311,10 @@ function play() {
   const previous = held || priorBonus ? s.lastClip : "";
   const finale = s.mode === "finale" && s.left === 1;
   if (!(debug ? debug.startSpin() : start(s))) return;
+  // The song failure shown until this lever decides what follows it. The
+  // new spin's result, zone and stamps never stand in for it.
+  const loss = result?.kind === "song" && !result.won ? result : undefined;
+  const follow = loss?.continued ? "retry" : loss?.stamp ? "stamp" : undefined;
   delete cabinet.dataset.payout;
   queueOrderEntrance(s.spin);
   endBonusFanfare();
@@ -346,7 +350,7 @@ function play() {
     auto || !!notice || chance || !!verdict || !!freezeColor,
   );
   const change = transition
-    ? captureSceneChange(s, paintedStage(), !!movie, !!held || !!result)
+    ? captureSceneChange(s, paintedStage(), !!movie, !!held || !!result, follow)
     : undefined;
   // The finale can still be playing after all three reels have stopped.
   if (showing()) endMovie();

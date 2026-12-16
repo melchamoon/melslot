@@ -99,7 +99,7 @@ await test("通常の場所移動には直前のメーターや履歴を複製�
   assert.equal(displayedScene(restored).meters[1]?.games, 1);
 });
 
-await test("場面転換は描画済みの場所と練習の続行表示から選ぶ", () => {
+await test("場面転換は描画済みの場所と、失敗から練習へ続くかで選ぶ", () => {
   const s = initial();
   const old = sceneStage(s);
   s.since = 10;
@@ -112,5 +112,6 @@ await test("場面転換は描画済みの場所と練習の続行表示から�
     course: { target: 8, marks: [], route: "short" },
   };
   assert.equal(nextSceneCut(s, old, false, false), "practice");
-  assert.equal(nextSceneCut(s, sceneStage(s), false, true), "next");
+  assert.equal(nextSceneCut(s, sceneStage(s), false, true), "retry");
+  assert.equal(nextSceneCut(s, sceneStage(s), true, false), "return");
 });

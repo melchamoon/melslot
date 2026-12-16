@@ -75,24 +75,96 @@
   background-color: #552041;
   color: #ffe396;
 }
-/* The first public result already announces the new card. Explain the
-   reward beside that announcement, above the portraits, for this turn. */
-.lcd > #stamp[data-issued]:not(:empty) {
-  z-index: 6;
-  top: 2.1cqw;
-  right: 3cqw;
-  display: grid;
-  justify-items: end;
-  gap: 0.53cqw;
+/* The lever after a failed song hides the settled card through the
+   dissolve, then lands it large below the portraits and files it here. */
+.lcd > #stamp[data-pending] {
+  opacity: 0;
 }
-#stamp small {
-  font-family: var(--font-caption);
-  border-radius: 0.48cqw;
-  padding: 0.34cqw 1.27cqw;
-  color: #ffedc7;
-  background: #24132aee;
+.lcd > #stamp[data-arriving] {
+  z-index: 6;
+  transform-origin: center;
+}
+.lcd > .stamp-award {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  pointer-events: none;
   white-space: nowrap;
-  font-size: 3.21cqw;
-  line-height: 1.32;
-  font-weight: 750;
+  text-align: center;
+}
+.stamp-award::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 45%, #090a1cbd);
+  animation: award-dim 1955ms linear both;
+}
+.stamp-award b,
+.stamp-award small {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.stamp-award b {
+  bottom: 6.2cqw;
+  font: 900 7.4cqw/1.3 var(--font-caption);
+  letter-spacing: -0.05em;
+  color: #fff1ae;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.32cqw #401535;
+  filter: drop-shadow(0 0.48cqw #b95933) drop-shadow(0 0 0.65cqw #32111e);
+  transform: skewX(-6deg);
+  animation:
+    award-title 1715ms linear both,
+    award-rise 245ms cubic-bezier(0.33, 1, 0.68, 1) 490ms both;
+}
+.stamp-award small {
+  bottom: 1.4cqw;
+  font: 700 3.7cqw/1.3 var(--font-caption);
+  color: #fff;
+  text-shadow: 0 0.3cqw 0.6cqw #000;
+  animation: award-hint 1715ms linear both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp-award b {
+    animation: award-title 1715ms linear both;
+  }
+}
+@keyframes award-dim {
+  0%,
+  20.46%,
+  100% {
+    opacity: 0;
+  }
+  30.69%,
+  76.73% {
+    opacity: 1;
+  }
+}
+@keyframes award-title {
+  0%,
+  28.57%,
+  100% {
+    opacity: 0;
+  }
+  40.82%,
+  86.3% {
+    opacity: 1;
+  }
+}
+@keyframes award-hint {
+  0%,
+  36.44%,
+  100% {
+    opacity: 0;
+  }
+  47.81%,
+  86.3% {
+    opacity: 1;
+  }
+}
+@keyframes award-rise {
+  from {
+    translate: 0 3cqw;
+  }
 }

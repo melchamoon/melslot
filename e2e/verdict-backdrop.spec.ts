@@ -155,21 +155,27 @@ for (const game of ["8", "16"] as const) {
   );
 }
 
-test("8G失敗から後半に続くときは舞台袖で練習継続を伝え、次のレバーでギターへ", async ({
+test("8G失敗から後半に続くときも共通の失敗画面。次のレバーで目元のカットインから練習継続", async ({
   page,
 }, info) => {
   const release = await postpone(page, "frets");
   try {
     await song(page, "8", "retry");
     await page.click("#lowerPanel");
-    const still = page.locator("#failure[data-continued]");
+    const still = page.locator("#failure");
     await expect(still).toHaveCSS("background-image", /backstage[.]jpg/);
     await expect(still).toHaveCSS("opacity", "1");
-    await expect(still.locator("strong")).toHaveText("練習継続！");
-    await expect(page.locator(".scene-cut")).toHaveCount(0);
+    await expect(still).toHaveText(
+      "チャレンジ失敗あのフレーズ、もう一度やろう。",
+    );
+    await expect(still).not.toHaveAttribute("data-continued");
+    await expect(page.locator(".scene-cut, .retry-cut")).toHaveCount(0);
     await expect(page.locator("#practiceResult")).toBeHidden();
     for (const key of "132") await page.keyboard.press(key);
+    await page.keyboard.press("b");
     await expect(still).toBeVisible();
+    await expect(page.locator(".retry-cut")).toHaveCount(0);
+    await expect(page.locator("#practiceResult")).toBeHidden();
     await page.locator(".lcd").screenshot({
       path: info.outputPath("retry.png"),
       animations: "disabled",
@@ -178,20 +184,57 @@ test("8G失敗から後半に続くときは舞台袖で練習継続を伝え、
     release();
   }
   await page.reload();
-  await expect(page.locator("#failure")).toContainText("練習継続！");
-  await freezeExit(page);
-  await page.click("#lowerPanel");
-  await expect(page.locator(".scene-cut[data-cut=next]")).toContainText(
-    "練習継続！",
+  await expect(page.locator("#failure")).toHaveText(
+    "チャレンジ失敗あのフレーズ、もう一度やろう。",
   );
+  await expect(page.locator(".retry-cut")).toHaveCount(0);
+  await freezeExit(page);
+  await page.addStyleTag({
+    content: ".retry-cut,.retry-cut * {animation-play-state:paused!important}",
+  });
+  await page.click("#lowerPanel");
+  // The frozen words fade with the lever while the close-up opens above.
+  const cut = page.locator(".scene-cut[data-cut=retry]");
+  await expect(cut).toHaveCount(1);
+  await expect(cut.locator("[data-caption]")).toHaveCount(2);
+  await expect(cut.locator("[data-caption]").first()).toHaveCSS(
+    "animation-name",
+    "retry-caption",
+  );
+  await expect(cut.locator(".scene-frame")).toHaveCSS(
+    "animation-delay",
+    "0.34s",
+  );
+  const layer = page.locator(".retry-cut");
+  await expect(layer).toHaveText("練習継続！");
+  await expect(layer).toHaveCSS("pointer-events", "none");
+  await expect(layer.locator(".st-last-cut")).toHaveCount(1);
+  await expect(layer.locator(".st-last-cut")).toHaveAttribute(
+    "data-cut",
+    "normal",
+  );
+  await expect(layer.locator(".st-last-cut")).toHaveAttribute(
+    "data-face",
+    "string",
+  );
+  await expect(layer.locator("b")).toHaveCSS("animation-delay", "0s, 0.88s");
   await expect(page.locator("#failure")).toHaveCount(0);
+  await expect(page.locator("#practiceResult")).toBeHidden();
+  await expect(page.locator("#stage")).toHaveText("ギター練習");
   await expect(page.locator(".lcd")).toHaveCSS(
     "background-image",
     /frets[.]jpg/,
   );
+  // An early stop shows the second half at once and never replays the cut.
   await page.keyboard.press("1");
   await expect(page.locator(".spinning")).toHaveCount(2);
-  await expect(page.locator(".scene-cut,.failure-card")).toHaveCount(0);
+  await expect(
+    page.locator(".scene-cut,.failure-card,.retry-cut,.st-last-cut"),
+  ).toHaveCount(0);
+  await expect(page.locator("#practiceResult")).toBeHidden();
+  await page.reload();
+  await expect(page.locator(".retry-cut,.st-last-cut")).toHaveCount(0);
+  await expect(page.locator("#stage")).toHaveText("ギター練習");
 });
 
 test("成功絵の読み込みは3停止を妨げず次のレバー後に届いても再表示しない", async ({

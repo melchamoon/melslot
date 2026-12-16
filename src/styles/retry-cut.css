@@ -1,0 +1,113 @@
+/* A failed song that continues into the second half. The old backstage
+   frame waits behind the guitarist's close-up, then wipes to the frets. */
+.scene-cut[data-cut="retry"] {
+  --wipe-time: 455ms;
+  --tint: #b1f7ff;
+  --edge: #3959b7;
+}
+.scene-cut[data-cut="retry"] > .scene-frame {
+  animation: open-scene var(--wipe-time) cubic-bezier(0.54, 0.03, 0.18, 0.97)
+    var(--retry-wait, 340ms) both;
+}
+.scene-cut[data-cut="retry"]::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  inset: -5% auto -5% -33%;
+  width: 32%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--tint) 30%, transparent) 26%,
+    transparent 30% 35%,
+    var(--tint) 35.5%,
+    transparent 36.2%,
+    var(--edge) 47.3%,
+    white 49.1% 50.7%,
+    var(--tint) 52%,
+    transparent 58% 63%,
+    #fffa 64%,
+    transparent 65%
+  );
+  animation: sweep-scene var(--wipe-time) cubic-bezier(0.54, 0.03, 0.18, 0.97)
+    var(--retry-wait, 340ms) both;
+}
+/* The frozen failure words leave with the lever, before the wipe. */
+.scene-cut[data-cut="retry"] [data-caption] {
+  animation: retry-caption 120ms linear both;
+}
+.lcd > .retry-cut {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.retry-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 45%, #090a1cbd);
+  animation: retry-shade 1820ms linear both;
+}
+/* Sit on top of the practice lamps (41.8cqw from the top of the LCD),
+   left of the guitarist's face, so neither is covered. */
+.retry-cut > b {
+  position: absolute;
+  left: 4cqw;
+  bottom: 15cqw;
+  white-space: nowrap;
+  font: 900 10.2cqw/1.1 var(--font-caption);
+  letter-spacing: -0.05em;
+  color: #fff;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.6cqw #0c1641;
+  filter: drop-shadow(0 0.7cqw #166897) drop-shadow(0 0 0.65cqw #4fdaff);
+  transform: skewX(-9deg) rotate(-5deg);
+  transform-origin: 0 100%;
+  animation:
+    retry-title 1820ms linear both,
+    retry-enter 250ms cubic-bezier(0.33, 1, 0.68, 1) 880ms both;
+}
+.retry-cut em {
+  font-style: normal;
+  font-size: 12cqw;
+  color: #81f5ff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .retry-cut > b {
+    animation: retry-title 1820ms linear both;
+  }
+}
+@keyframes retry-caption {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes retry-shade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  6.59%,
+  84.62% {
+    opacity: 1;
+  }
+}
+@keyframes retry-title {
+  0%,
+  48.35%,
+  100% {
+    opacity: 0;
+  }
+  57.14%,
+  84.62% {
+    opacity: 1;
+  }
+}
+@keyframes retry-enter {
+  from {
+    translate: -14cqw 0;
+    scale: 1.32;
+  }
+}

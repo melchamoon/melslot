@@ -105,6 +105,9 @@ function freeze(source: Element): HTMLElement | undefined {
     if (child instanceof Text) photo.append(child.data);
     if (child instanceof Element) {
       const layer = freeze(child);
+      // Let a following cut fade the song's failure words on their own.
+      if (layer && child.matches("#failure > :is(b, small)"))
+        layer.dataset.caption = "";
       if (layer) photo.append(layer);
     }
   }

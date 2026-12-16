@@ -83,6 +83,10 @@ for (const [flag, kind, title, settings] of cases) {
         await expect(layer.locator("strong")).toHaveText("拍を見失った…");
         await expect(layer.locator("small")).toHaveCount(0);
       } else {
+        if (kind === "song")
+          await expect(layer).toHaveText(
+            "チャレンジ失敗あのフレーズ、もう一度やろう。",
+          );
         await expect(layer.locator("strong")).toHaveCount(0);
         await expect(layer.locator("small")).toHaveText(/\S/);
         await expect(layer.locator("small")).toHaveCSS(
