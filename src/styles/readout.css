@@ -31,7 +31,8 @@
 }
 main[data-mode="bonus"] :is(#stage, #count),
 main[data-drive="drive"] #stage,
-#driveTotal:not([hidden]) {
+#driveTotal:not([hidden]),
+#judgeView[data-sky][data-step="amount"] :is(.judge-title, .judge-medals) {
   font: 900 3.05cqw/5.25cqw var(--font-sign);
   color: #fff4ad;
   text-shadow:

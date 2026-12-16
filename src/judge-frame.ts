@@ -1,5 +1,4 @@
 import type { GameState, JudgeKind } from "./engine/types.ts";
-import { blueGuarantee } from "./engine/bonus-amount.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 
 export interface JudgeFrame {
@@ -11,7 +10,6 @@ export interface JudgeFrame {
   value?: number;
   hits?: number[];
   last?: number;
-  remaining?: number;
   sky?: "day" | "sunset" | "night";
 }
 
@@ -82,7 +80,6 @@ export function judgeFrame(
       cue: "",
       stops,
       sky,
-      remaining: Math.max(0, blueGuarantee - amount.games),
       hits: !s.spin && amount.gain ? [amount.gain] : [],
     };
   }

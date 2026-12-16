@@ -71,23 +71,6 @@
     z-index: 2;
   }
 
-  & .sky-remaining:not([hidden]) {
-    top: 8.5cqw;
-    left: 3.85cqw;
-    translate: none;
-    z-index: 2;
-    padding: 0.3cqw 1.1cqw;
-    background: #061b39de;
-    color: #d9faff;
-    font: 700 3.3cqw/1.15 var(--font-caption);
-
-    & strong {
-      color: #fff;
-      font-size: 4.25cqw;
-      font-variant-numeric: tabular-nums;
-    }
-  }
-
   & .judge-medals {
     top: 1.65cqw;
     right: 3cqw;
@@ -192,6 +175,51 @@
     --shine: #fff3c1;
     --coin: #ffe17a;
     --rim: #7c4dcb;
+  }
+
+  &[data-step="amount"] {
+    & :is(.judge-title, .judge-medals) {
+      top: 1.1cqw;
+      letter-spacing: normal;
+      padding: 0;
+    }
+
+    & .judge-title {
+      left: 2.35cqw;
+      transform: none;
+      filter: none;
+      -webkit-text-stroke: 0;
+    }
+
+    & .judge-title::after,
+    & .judge-medals small {
+      display: none;
+    }
+
+    & .judge-medals {
+      right: 2.2cqw;
+      align-items: baseline;
+      gap: 0.4cqw;
+      border: 0;
+      background: none;
+      -webkit-text-stroke: 0;
+    }
+
+    & .judge-medals em {
+      font: inherit;
+      -webkit-text-stroke: 0;
+      text-shadow: inherit;
+    }
+
+    & .judge-value {
+      --shine: #fffaf2;
+      --coin: #ffce5e;
+      --rim: #b56a21;
+      transform: none;
+      font: italic 1000 1em/1.18 var(--font-sign);
+      font-variant-numeric: tabular-nums;
+      -webkit-text-stroke: 0.24cqw #f4ad53;
+    }
   }
 
   &[data-step="result"] {

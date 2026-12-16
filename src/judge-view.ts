@@ -30,7 +30,6 @@ layer.innerHTML = `
     <span class="judge-badge"></span>
     <div class="judge-sevens"></div>
     <b class="judge-title"></b>
-    <span class="sky-remaining" hidden></span>
     <span class="judge-medals" role="img">
       <em><span>合</span><span>計</span></em><strong class="judge-value"></strong><small>枚</small>
     </span>
@@ -42,8 +41,6 @@ element(".lcd").append(layer);
 const shots = element(".judge-shots", layer);
 const badge = element(".judge-badge", layer);
 const title = element(".judge-title", layer);
-const remaining = element(".sky-remaining", layer);
-const remainingValue = document.createElement("strong");
 const cue = element(".judge-cue", layer);
 const sevens = element(".judge-sevens", layer);
 const score = element(".judge-score", layer);
@@ -284,14 +281,6 @@ export function showJudge(s: GameState, turning: boolean) {
     frame.sky != null &&
     frame.stops === 0;
   showJudgeArt(layer, frame, fadeToSky);
-  const games = frame?.remaining;
-  remaining.hidden = games == null;
-  if (games == null) remaining.replaceChildren();
-  else {
-    const text = (games || "?") + "G";
-    if (remainingValue.textContent !== text) remainingValue.textContent = text;
-    if (!remainingValue.parentNode) remaining.append("残り ", remainingValue);
-  }
   if (frame?.kind === "blue") {
     prepareAwardNumerals();
     prepareSkyArt(layer);

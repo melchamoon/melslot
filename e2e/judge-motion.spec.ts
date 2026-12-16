@@ -267,12 +267,24 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   await advance(page);
   const stage = page.locator(view);
   const gain = stage.locator(".judge-add");
-  const remaining = stage.locator(".sky-remaining");
-  await expect(remaining).toHaveText("残り 6G");
-  await expect(remaining).toBeInViewport({ ratio: 1 });
-  await expect(stage.locator(".judge-medals em")).toHaveText("TOTAL");
-  await expect(stage.locator(".judge-medals small")).toHaveText("枚");
-  await expect(stage.locator(".judge-medals small")).toBeVisible();
+  const title = stage.locator(".judge-title");
+  const total = stage.locator(".judge-medals");
+  await expect(title).toHaveText("SKY BONUS");
+  await expect(total.locator("em")).toHaveText("TOTAL");
+  for (const label of [title, total.locator("em")]) {
+    await expect(label).toBeVisible();
+    await expect(label).toHaveCSS("color", "rgb(255, 244, 173)");
+  }
+  await expect(total.locator("small")).toBeHidden();
+  await expect(stage.getByText(/残り/)).toHaveCount(0);
+  const header = (await stage.boundingBox())!;
+  const titleBox = (await title.boundingBox())!;
+  const totalBox = (await total.boundingBox())!;
+  expect(titleBox.x - header.x).toBeLessThan(header.width * 0.04);
+  expect(header.x + header.width - totalBox.x - totalBox.width).toBeLessThan(
+    header.width * 0.04,
+  );
+  expect(titleBox.y).toBeCloseTo(totalBox.y, 1);
   await expect(stage.locator(".judge-rig")).toBeHidden();
   for (const [n, key] of ["2", "1"].entries()) {
     await page.keyboard.press(key);
@@ -280,10 +292,8 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
     await expect(stage).toHaveAttribute("data-sky-flash", String(n + 1));
     await stageTotal(page, 0);
     await expect(gain).toBeHidden();
-    await expect(remaining).toHaveText("残り 6G");
   }
   await page.keyboard.press("3");
-  await expect(remaining).toHaveText("残り 5G");
   await noTable(page);
   await expect(stage).toHaveAttribute("data-sky-award", "intro");
   await stageTotal(page, 0);
@@ -422,6 +432,7 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   const result = page.locator('#judgeView[data-step="result"] .judge-medals');
   await expect(result.locator("em")).toHaveText("TOTAL");
   await expect(result.locator("small")).toHaveText("枚");
+  await expect(result.locator("small")).toBeVisible();
   for (const label of [result, result.locator("em"), result.locator("small")])
     await expect(label).toHaveCSS("animation-name", "none");
   const digits = result.locator(".judge-value");
