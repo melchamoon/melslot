@@ -228,6 +228,9 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
   page,
 }) => {
   const s = initial();
+  await page.addInitScript(() => {
+    Math.random = () => 0.92;
+  });
   play(s, "legend");
   start(s, "bell", () => 0.92);
   expect(s.spin?.nav).toEqual([2, 1, 0]);
@@ -238,28 +241,38 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
   await expect(order).toBeHidden();
   await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
   await page.click("#lowerPanel");
-  await expect(page.locator(".stops button").nth(2)).toBeDisabled();
+  await expect(page.locator(".stops button").nth(0)).toBeDisabled();
   await page.reload();
   await expect(page.locator(".stops button:enabled")).toHaveCount(2);
   await expect(notice).toBeVisible();
   await expect(order).toBeHidden();
   await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
   for (let i = 0; i < 2; i++) await page.click("#lowerPanel");
-  await expect(page.locator("#pay")).toHaveText("15");
+  await expect(page.locator("#pay")).toHaveText("0");
   await expect(notice).toBeVisible();
   await expect(order).toBeHidden();
 
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
+  const hiddenOrder = await page.evaluate(
+    () => JSON.parse(localStorage.getItem("melslot.v2")!).s.spin.nav,
+  );
+  expect(hiddenOrder).toEqual([2, 1, 0]);
   await expect(order).toBeHidden();
   await expect(order).not.toHaveAttribute("aria-label");
   await expect(page.locator(".stops button:is(.next, [data-nav])")).toHaveCount(
     0,
   );
-  for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
+  await page.keyboard.press("Space");
+  await expect(page.locator(".stops button").nth(0)).toBeDisabled();
+  await page.click("#lever");
+  await expect(page.locator(".stops button").nth(1)).toBeDisabled();
+  await expect(page.locator(".stops button").nth(2)).toBeEnabled();
+  await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(0);
   await expect(page.locator("#orderTrails")).toBeEmpty();
-  await expect(page.locator("#pay")).toHaveText("15");
+  await expect(page.locator("#pay")).toHaveText("0");
   for (let i = 0; i < 6; i++) {
     await forceNext(page, "common");
     for (let j = 0; j < 4; j++) await page.click("#lowerPanel");

@@ -3,8 +3,8 @@ import { $ } from "./dom.ts";
 import type { Action } from "./dom.ts";
 import type { Spin, GameState } from "./engine/types.ts";
 
-export function nextReel(spin: Spin, autoState?: GameState) {
-  const order = autoState && driveHidesOrder(autoState) ? null : spin.nav;
+export function nextReel(spin: Spin, state?: GameState) {
+  const order = state && driveHidesOrder(state) ? null : spin.nav;
   return (order ?? [0, 1, 2]).find((i) => !spin.stopped.includes(i));
 }
 

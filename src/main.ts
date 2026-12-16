@@ -423,7 +423,7 @@ function resume() {
 }
 function stopNext() {
   if (!s.spin) return;
-  const i = nextReel(s.spin, automatic() ? s : undefined);
+  const i = nextReel(s.spin, s);
   if (i !== undefined) halt(i);
 }
 function halt(i: number) {

@@ -7,7 +7,6 @@ const shot = (page: Page, info: TestInfo, name: string) =>
   page.screenshot({
     path: "test-results/" + info.project.name + "/" + name + ".png",
   });
-// The lower panel follows the internal order even with DUAL DRIVE's nav hidden.
 async function stopNext(page: Page, step: number) {
   await page.locator("#lowerPanel").click();
   await expect(page.locator(".spinning")).toHaveCount(3 - step);
@@ -67,6 +66,9 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   await expect(page.locator("#event")).not.toContainText(/[0-9]+\s*G/);
   await expect(page.locator("#driveScore")).toHaveText(/^延長！ ＋[0-9]+$/);
   await shot(page, info, "dual");
+  await page.evaluate(() => {
+    Math.random = () => 0.92;
+  });
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
   const order = page.locator("#bonusOrder");
@@ -80,7 +82,7 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   await expect(order).not.toHaveAttribute("aria-label");
   await stopNext(page, 2);
   await stopNext(page, 3);
-  await expect(page.locator("#pay")).toHaveText("15");
+  await expect(page.locator("#pay")).toHaveText("0");
   // 0.25–0.875 are natural DUAL bell draws with different stop orders.
   // Avoid reopening the debug drawer six times. The next reload resets RNG.
   for (let game = 2; game <= 7; game++) {
