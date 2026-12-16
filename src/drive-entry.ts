@@ -1,5 +1,5 @@
 import { element } from "./dom.ts";
-import { driveEntryDuration } from "./guide-timing.ts";
+import { driveEntryDuration, driveStrike } from "./guide-timing.ts";
 import "./styles/gold-letters.css";
 import "./styles/drive-entry.css";
 
@@ -8,8 +8,10 @@ export function driveEntry() {
   const entry = document.createElement("div");
   entry.id = "driveEntry";
   entry.setAttribute("role", "status");
-  entry.style.setProperty("--entry", driveEntryDuration + "ms");
+  entry.style.setProperty("--entry", driveEntryDuration - driveStrike + "ms");
 
+  const line = document.createElement("div");
+  line.className = "drive-phosphor";
   const burst = document.createElement("div");
   burst.className = "drive-sparks";
   burst.setAttribute("aria-hidden", "true");
@@ -28,7 +30,7 @@ export function driveEntry() {
     if (logo.childNodes.length) logo.append(" ");
     logo.append(word);
   }
-  entry.append(burst, logo);
+  entry.append(line, burst, logo);
   lcd.append(entry);
   return entry;
 }

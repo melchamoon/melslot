@@ -354,9 +354,9 @@ function play() {
     holdDriveMusic();
     unlock(sound, s);
     reveal.drive(() => {
+      playAccent(accent, s);
       if (!auto && !reduce.matches) feedback(s, "win");
     });
-    playAccent(accent, s);
     return update();
   }
   cancelAwardView(verdict);

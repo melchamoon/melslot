@@ -24,6 +24,7 @@ import {
 } from "./detail-proof.ts";
 import {
   driveEntryDuration,
+  driveStrike,
   freezeDuration,
   reelFlashDuration,
 } from "../../../src/guide-timing.ts";
@@ -83,7 +84,8 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     // A session freeze holds the reels first. The result and its accent wait.
     const frozen = active.spin.freeze;
     const reveal = frozen ? lever + freezeDuration / 1000 : lever;
-    if (keyAudio) hit(keyAudio, reveal);
+    if (keyAudio === "sirenHigh") hit(keyAudio, lever + driveStrike / 1000);
+    else if (keyAudio) hit(keyAudio, reveal);
     if (frozen) {
       await page.waitForSelector('.frame[data-reveal="freeze"]', {
         timeout: 1000,

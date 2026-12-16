@@ -97,7 +97,7 @@ async function finish(page: Page) {
 
 test.use({ viewport: { width: 1280, height: 820 } });
 
-test("開始レバーでサイレン、第1・第2停止でセッション音、第3停止で通常停止音と50枚の上乗せ音", async ({
+test("暗転後のロゴと同時にサイレン、第1・第2停止でセッション音、第3停止で通常停止音と50枚の上乗せ音", async ({
   page,
 }) => {
   const state = announced();
@@ -117,6 +117,9 @@ test("開始レバーでサイレン、第1・第2停止でセッション音、
   await expect(card).toBeHidden();
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#driveTotal")).toHaveText("TOTAL 0");
+  await sound(page);
+  await expect(page.locator("#driveEntry strong")).toBeHidden();
+  await expect(page.locator("#driveEntry strong")).toBeVisible();
   await sound(page, "sirenHigh");
   await expect(page.locator("#driveEntry strong")).toHaveCSS(
     "animation-name",
@@ -130,7 +133,7 @@ test("開始レバーでサイレン、第1・第2停止でセッション音、
   expect(siren.stop).toBeUndefined();
   expect(
     (await page.evaluate(() => performance.now())) - siren.at,
-  ).toBeGreaterThanOrEqual(3950);
+  ).toBeGreaterThanOrEqual(1550);
   await stopReel(page, 0);
   await page.keyboard.press("1");
   await expect(page.locator(".spinning")).toHaveCount(2);
@@ -166,7 +169,7 @@ test("突入中の再読込は抽選済みの1G目から回転し、サイレン
   await forceNext(page, "miss");
   await lever(page);
   await expect(page.locator("#driveEntry")).toBeVisible();
-  await sound(page, "sirenHigh");
+  await sound(page);
   const savedSpin = (await read(page)).spin;
   await page.reload();
   await readyTakes(page);

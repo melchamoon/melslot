@@ -19,6 +19,7 @@ import { playMontage } from "./blue-montage.ts";
 import type { FreezeColor } from "./engine/types.ts";
 import {
   driveEntryDuration,
+  driveStrike,
   flowerAccent,
   guideClock,
   guideTone,
@@ -134,7 +135,7 @@ export function reelReveal(
     frame.dataset.reveal = "drive";
     const onset = performance.now();
     clock = reelClock(onset, [
-      // The curtain is opaque from 400 ms. Allow a few frames before
+      // The screen is black from 400 ms. Allow a few frames before
       // replacing the actual notice, including its masked trim and lettering.
       [
         500,
@@ -145,18 +146,19 @@ export function reelReveal(
         },
       ],
       [
-        1600,
+        driveStrike,
         () => {
+          entry?.setAttribute("data-strike", "");
           impact();
           if (!motion.matches && !frame.closest("[data-calm]"))
             playLightGuide({
               onset: performance.now(),
-              duration: 1600,
+              duration: 1200,
               silent: true,
             });
         },
       ],
-      [3200, clearLightGuide],
+      [driveStrike + 1200, clearLightGuide],
       [
         driveEntryDuration,
         () => {

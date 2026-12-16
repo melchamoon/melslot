@@ -20,12 +20,12 @@ def duet_capture():
     shot["chapters"].append(dict(name="確定", bgm="notice", time=2))
     total = 0
     for i, added in enumerate((0, 100, 100, 300, 50, 100, 150, 500, 30, 100, 0)):
-        at = 2.131 + i * 0.714 + (4 if i > 1 else 0)
+        at = 2.131 + i * 0.714 + (4.6 if i > 1 else 0)
         stops = [at + (4 if i == 1 else 0) + t for t in (0.12, 0.265, 0.44)]
         if i == 0:
             shot["effects"].append(dict(key="jackpot", time=at))
         if i == 1:
-            shot["effects"].append(dict(key="sirenHigh", time=at))
+            shot["effects"].append(dict(key="sirenHigh", time=at + 2.4))
             shot["chapters"].append(dict(name="特化", bgm="driveBonus", time=at + 4))
         if i == 8:
             shot["chapters"].append(dict(name="払出", bgm="originalBonus", time=at))
@@ -90,7 +90,7 @@ class DuetTests(TestCase):
         cues = draw_cues("drive", shot)
         self.assertNotIn("sirenHigh", STAGE)
         self.assertEqual([(e["key"], e["time"]) for e in cues if e["key"] in ("jackpot", "sirenHigh")],
-                         [("jackpot", rows[0]["lever"]), ("sirenHigh", rows[1]["lever"])])
+                         [("jackpot", rows[0]["lever"]), ("sirenHigh", rows[1]["lever"] + 2.4)])
         gains = [e for e in cues if e.get("trigger") == "dual-gain"]
         intro = [e for e in cues if e.get("trigger") == "dual-intro"]
         self.assertEqual([e["key"] for e in intro], [
@@ -114,7 +114,7 @@ class DuetTests(TestCase):
         with patch("soundtrack.effects", return_value={e["key"]: (fake, 1) for e in cues}):
             notes = timeline("drive", shot, 13)
         siren, = [e for e in notes if e["key"] == "sirenHigh"]
-        self.assertAlmostEqual(siren["at"], rows[1]["lever"] - shot["zero"])
+        self.assertAlmostEqual(siren["at"], rows[1]["lever"] + 2.4 - shot["zero"])
         self.assertAlmostEqual(siren["end"], siren["at"] + 7)
         self.assertAlmostEqual(siren["fade"], 0.025)
 

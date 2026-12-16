@@ -29,17 +29,18 @@ def duet_cues(segment, recording, cues, emit):
     if modes != [None, *(["legend"] * 7), "bonus", "bonus", "bonus"]:
         raise ValueError("DUAL: missing notice, seven DRIVE games or payout")
     start = rows[1]["lever"]
+    strike = start + 2.4
     payout = rows[modes.index("bonus")]["lever"]
     music = [(ch["bgm"], ch["time"]) for ch in recording["chapters"]]
     if (len(music) != 3 or music[0][0] != "notice" or music[0][1] > rows[0]["lever"]
             or music[1:] != [("driveBonus", start + 4), ("originalBonus", payout)]):
         raise ValueError("DUAL: wrong music or lever")
     fanfare = [cue["time"] for cue in cues if cue["key"] == "jackpot"]
-    if fanfare != [rows[0]["lever"]] or len(sirens) != 1 or sirens[0]["time"] != start:
-        raise ValueError("DUAL: notice and first active lever must each have a single cue")
-    # The confirmation jingle yields to the siren before the music enters.
+    if fanfare != [rows[0]["lever"]] or len(sirens) != 1 or sirens[0]["time"] != strike:
+        raise ValueError("DUAL: notice and logo strike must each have a single cue")
+    # Cut the jingle at blackout. The siren waits for the logo.
     emit("jackpot", rows[0]["lever"], "dual-notice", start)
-    emit("sirenHigh", start, "dual-start", payout)
+    emit("sirenHigh", strike, "dual-start", payout)
     if any(e["key"] in (*GAIN_INTROS, *GAIN_INTROS.values(), "buildUp", "hotCut") for e in cues):
         raise ValueError("DUAL: duplicate gain")
     total = 0

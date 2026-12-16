@@ -9,6 +9,12 @@
   place-items: center;
   background: linear-gradient(110deg, #95022580, #05031999 49%, #004daf80);
 }
+#driveEntry:not([data-strike]) {
+  background: black;
+  & strong {
+    visibility: hidden;
+  }
+}
 main:has(#driveEntry) #driveTotal {
   visibility: hidden;
 }
@@ -32,6 +38,7 @@ main:has(#driveEntry) #driveTotal {
   --gold-glow: #009aff;
   right: -5cqw;
 }
+.drive-phosphor,
 .drive-sparks {
   display: none;
 }
@@ -41,7 +48,23 @@ main:has(#driveEntry) #driveTotal {
 
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm]) {
-    & #driveEntry {
+    & .lcd:has(#driveEntry) #awardArt[data-confirmed]:not([hidden]) {
+      z-index: 8;
+      animation: drive-collapse 400ms linear both;
+    }
+    & #driveEntry .drive-phosphor {
+      display: block;
+      position: absolute;
+      width: 100%;
+      height: 0.45cqw;
+      border-radius: 50%;
+      background: white;
+      box-shadow:
+        0 0 0.6cqw white,
+        0 0 1.8cqw 0.5cqw #7ddaff;
+      animation: drive-phosphor 400ms linear both;
+    }
+    & #driveEntry[data-strike] {
       --run: var(--entry) linear both;
       animation: drive-curtain var(--run);
       &::before,
@@ -74,7 +97,7 @@ main:has(#driveEntry) #driveTotal {
         animation: drive-polish var(--run);
       }
     }
-    & .drive-sparks {
+    & #driveEntry[data-strike] .drive-sparks {
       display: block;
       position: absolute;
       inset: 0;
@@ -104,8 +127,8 @@ main:has(#driveEntry) #driveTotal {
     & .frame[data-reveal="drive"] #reels {
       animation: drive-dim 400ms ease-in both;
     }
-    &:has(#driveEntry):not(:has(.light-guide))::before,
-    &:has(#driveEntry):not(:has(.light-guide))::after {
+    &:has(#driveEntry[data-strike]):not(:has(.light-guide))::before,
+    &:has(#driveEntry[data-strike]):not(:has(.light-guide))::after {
       background: linear-gradient(
         90deg,
         #08051c,
@@ -115,7 +138,7 @@ main:has(#driveEntry) #driveTotal {
         #08051c
       );
     }
-    &:has(#driveEntry):not(:has(.light-guide))::after {
+    &:has(#driveEntry[data-strike]):not(:has(.light-guide))::after {
       background: linear-gradient(
         90deg,
         #08051c,
@@ -126,7 +149,8 @@ main:has(#driveEntry) #driveTotal {
       );
     }
   }
-  main:has(.frame[data-reveal-paused]) :is(#driveEntry, #driveEntry *, #reels),
+  main:has(.frame[data-reveal-paused])
+    :is(#driveEntry, #driveEntry *, #reels, #awardArt),
   main:has(.frame[data-reveal-paused]) #driveEntry::before,
   main:has(.frame[data-reveal-paused]) #driveEntry::after,
   main:has(.frame[data-reveal-paused]) #driveEntry span::after {
@@ -141,27 +165,60 @@ main:has(#driveEntry) #driveTotal {
     filter: brightness(0.12);
   }
 }
+@keyframes drive-collapse {
+  0% {
+    scale: 1;
+  }
+  14% {
+    scale: 1.02 0.93;
+    filter: brightness(1.35);
+  }
+  38% {
+    scale: 1 0.012;
+    filter: brightness(3) saturate(0);
+    opacity: 1;
+  }
+  44%,
+  100% {
+    scale: 1 0.006;
+    opacity: 0;
+  }
+}
+@keyframes drive-phosphor {
+  0%,
+  32% {
+    opacity: 0;
+  }
+  40%,
+  48% {
+    opacity: 1;
+    width: 100%;
+  }
+  72% {
+    width: 0.9cqw;
+    height: 0.9cqw;
+    opacity: 1;
+  }
+  80% {
+    width: 1.3cqw;
+    height: 1.3cqw;
+    opacity: 1;
+  }
+  100% {
+    width: 0.2cqw;
+    height: 0.2cqw;
+    opacity: 0;
+  }
+}
 @keyframes drive-curtain {
   0% {
-    opacity: 0;
-    animation-timing-function: ease-in;
-    background: #02010b;
-  }
-  10% {
-    opacity: 1;
-    background: #02010b;
-  }
-  33% {
-    background: #02010b;
-  }
-  40% {
     background: white;
   }
-  49%,
+  16%,
   100% {
     background: #08021e40;
   }
-  87% {
+  80% {
     opacity: 1;
   }
   100% {
@@ -169,84 +226,79 @@ main:has(#driveEntry) #driveTotal {
   }
 }
 @keyframes drive-converge {
-  0%,
-  10% {
-    transform: translateX(-85%) rotate(27deg);
-    opacity: 0;
+  0% {
+    transform: translateX(-40%) rotate(-28deg);
   }
-  19% {
-    opacity: 1;
-  }
-  30% {
-    transform: translateX(-29%) rotate(-16deg);
-  }
-  39% {
+  9% {
     transform: translateX(0) rotate(0deg);
     opacity: 1;
   }
-  47%,
+  31%,
   100% {
     transform: translateX(100%) rotate(24deg);
     opacity: 0;
   }
 }
 @keyframes drive-flare {
-  0%,
-  37% {
-    opacity: 0;
-  }
-  40% {
+  0% {
     opacity: 1;
   }
-  51% {
+  18% {
     opacity: 0.92;
   }
-  80%,
+  65%,
   100% {
     opacity: 0;
   }
 }
 @keyframes drive-trail {
-  0%,
-  42% {
+  0% {
     transform: translateX(0) scaleX(0);
   }
-  50% {
+  16% {
     transform: translateX(calc(var(--reach) * 0.67)) scaleX(1);
   }
-  78%,
+  62%,
   100% {
     transform: translateX(var(--reach)) scaleX(0.05);
   }
 }
 @keyframes drive-strike {
-  0%,
-  39% {
-    scale: 3;
+  0% {
+    scale: 3.6;
+    rotate: -14deg;
     opacity: 0;
   }
-  45% {
-    scale: 0.92;
+  5% {
     opacity: 1;
   }
-  47% {
-    scale: 1.06;
-    translate: 0 1cqw;
+  12% {
+    scale: 0.82;
+    rotate: 4deg;
+    translate: 0 2cqw;
   }
-  49% {
-    translate: 0 -0.7cqw;
+  16% {
+    scale: 1.14;
+    rotate: -2deg;
+    translate: -1cqw -1.5cqw;
   }
-  51% {
-    translate: 0 0.35cqw;
+  20% {
+    scale: 0.96;
+    rotate: 1deg;
+    translate: 0.7cqw 0.9cqw;
   }
-  53% {
+  24% {
+    translate: -0.4cqw -0.5cqw;
+  }
+  29% {
     scale: 1;
+    rotate: 0deg;
     translate: 0 0;
   }
-  81% {
-    scale: 1.05;
+  70% {
+    scale: 1.065;
   }
-  86% {
+  79% {
     scale: 0.94;
     opacity: 1;
   }
@@ -258,13 +310,13 @@ main:has(#driveEntry) #driveTotal {
 }
 @keyframes drive-polish {
   0%,
-  52% {
+  22% {
     background-position:
       100% 0,
       0 0,
       0 0;
   }
-  76%,
+  67%,
   100% {
     background-position:
       0 0,
