@@ -8,7 +8,7 @@ await test("課題曲と3Dのループに動画用の題字を重ねない", () 
     assert.equal(titleAt(`stage-${key}`, 3), undefined);
   }
 });
-await test("7揃いとセッション・RUSH・DUAL DRIVEの映像は遊技と同じく題字を重ねない", () => {
+await test("7揃いとセッション・RUSH・DUAL DRIVEの試写に題字を重ねない", () => {
   for (const key of ["session", "live", "encore", "legend"] as const)
     for (const at of [0.85, 1.53, 1.85, 8.32])
       assert.equal(titleAt(key, at), undefined);

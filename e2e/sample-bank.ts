@@ -196,8 +196,8 @@ export async function expectBank(page: Page) {
   await expect.poll(async () => (await read()).music.at(-1)).toBe(1451521);
 }
 
-// The natural middle cherry has paid out. The award itself is disclosed on
-// the next lever. The film and the siren belong to DUAL DRIVE itself.
+// The natural middle cherry has paid out. The next lever discloses the
+// award, then the first DRIVE spin starts the siren with the illustration.
 export async function expectOfflineAward(page: Page) {
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator("#hits")).toHaveText("0");
@@ -236,11 +236,10 @@ export async function expectOfflineAward(page: Page) {
   expect(await sirens()).toEqual([]);
   await page.click("#lowerPanel");
   await checkSong(page, "driveBonus");
-  const film = page.locator("#driveStage > video");
-  await expect(film).toHaveAttribute("src", /.+/);
-  await expect
-    .poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime))
-    .toBeGreaterThan(0.1);
+  const art = page.locator("#driveStage .drive-duet");
+  await expect(art).toBeVisible();
+  await art.evaluate((img: HTMLImageElement) => img.decode());
+  await expect(page.locator(".lcd video:not([hidden])")).toHaveCount(0);
   expect(await sirens()).toHaveLength(1);
   expect(await bonusLoops()).toHaveLength(1);
   expect((await counts()).jackpots).toBe(0);

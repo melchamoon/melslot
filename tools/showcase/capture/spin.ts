@@ -225,14 +225,10 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
         : null;
     if (!won) await wait(pre);
     if (keyAudio === "sirenHigh") {
-      const shot = await page
-        .locator("#driveStage > video.ready")
-        .evaluate((v: HTMLVideoElement) => ({
-          src: new URL(v.currentSrc).pathname.split("/").at(-1),
-          running: !v.paused && v.muted && v.readyState >= 2,
-        }));
-      assert.equal(shot.src, "legend.mp4");
-      assert(shot.running, "DUAL DRIVE film stalled at the opening lever");
+      const art = page.locator("#driveStage .drive-duet");
+      assert(await art.isVisible());
+      await art.evaluate((img: HTMLImageElement) => img.decode());
+      assert.equal(await page.locator(".lcd video:not([hidden])").count(), 0);
     }
     if (duo) {
       const second = await duoPosition(page);

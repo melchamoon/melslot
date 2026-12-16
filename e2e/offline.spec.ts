@@ -41,7 +41,7 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
   expect(range).toEqual([206, 100]);
   await page.click("#lowerPanel");
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
-  await test.step("再読込を挟んで当選動画とボーナス曲を確認", () =>
+  await test.step("再読込を挟んでDUAL DRIVEのイラストと専用曲を確認", () =>
     expectOfflineAward(page));
   await test.step("再読込後に夜の公園から楽屋・練習まで音源を確認", () =>
     expectBank(page));

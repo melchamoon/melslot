@@ -28,8 +28,8 @@ interface Title {
 // The first frame starts at the visual accent in each cut. These are
 // playback seconds, independent of monitor refresh rate and game time.
 const titles: Partial<Record<Film, readonly Title[]>> = {
-  // Session, RUSH and DUAL DRIVE play behind their award art without a
-  // title in play, and a set return shows the live-entry card instead.
+  // Session and RUSH play behind their award art without a title in play.
+  // A set return shows the live-entry card instead.
   opening: [{ at: 14.16, text: shortTitle, tag: subtitle }],
   finale: [{ at: 11.21, text: "明日の一曲目", tag: "FINALE" }],
 };

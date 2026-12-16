@@ -14,13 +14,6 @@ main[data-drive="finish"] #driveStage {
   object-fit: cover;
   object-position: center 42%;
 }
-#driveStage > video {
-  opacity: 0;
-  transition: opacity 200ms;
-}
-#driveStage > video.ready {
-  opacity: 1;
-}
 /* Start the bonus directly from the result, without a result snapshot. */
 main[data-drive="payout"] .scene-cut[data-cut="return"] {
   display: none;

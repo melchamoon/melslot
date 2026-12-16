@@ -5,6 +5,7 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   page,
 }, info) => {
   const now = Date.now();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 60000);
   await page.goto("/");
@@ -112,14 +113,12 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#awardArt")).toBeHidden();
-  const film = page.locator("#driveStage > video");
-  await page.clock.runFor(1499);
-  await expect(film).toHaveCount(0);
-  await page.clock.runFor(1);
-  await expect(film).toHaveAttribute("src", /legend[.]mp4$/);
-  await expect(film).toHaveJSProperty("muted", true);
+  const films = page.locator(".lcd video:not([hidden])");
+  await expect(page.locator("#driveStage .drive-duet")).toBeVisible();
+  await page.clock.runFor(1600);
+  await expect(films).toHaveCount(0);
   await page.click("#lowerPanel");
-  await expect(film).toHaveCount(0);
+  await expect(films).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(2);
 });
 test("設定を復元し、4倍速で指定した10Gを消化して自動停止する", async ({
