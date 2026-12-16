@@ -9,7 +9,7 @@ import { judgeBeat, judgeLamp } from "./judge-beat.ts";
 import { judgeShots } from "./judge-shots.ts";
 import { prepareMontage } from "./blue-montage.ts";
 import { symbolSource } from "./symbols.ts";
-import { awardNumerals, prepareAwardNumerals } from "./award-numerals.ts";
+import { driveFigure, prepareDriveNumerals } from "./drive-score.ts";
 import { prepareSkyArt } from "./sky-art.ts";
 import { aimSkyNumber, sizeAward } from "./sky-number.ts";
 import stage from "./judge-stage.svg?raw";
@@ -31,8 +31,9 @@ layer.innerHTML = `
     <span class="judge-badge"></span>
     <div class="judge-sevens"></div>
     <b class="judge-title"></b>
+    <div class="drive-title" hidden>SKY BONUS<strong>TOTAL</strong></div>
     <span class="judge-medals" role="img">
-      <em>TOTAL</em><strong class="judge-value"></strong><small>枚</small>
+      <em>TOTAL</em><span class="judge-value"></span>
     </span>
     <span class="judge-add" aria-hidden="true"></span>
     <span class="judge-call" hidden></span>
@@ -41,7 +42,8 @@ element(".lcd").append(layer);
 const shots = element(".judge-shots", layer);
 const badge = element(".judge-badge", layer);
 const title = element(".judge-title", layer);
-const showGames = awardGames(title, "face");
+const resultTitle = element(".drive-title", layer);
+const showGames = awardGames(title, false);
 const sevens = element(".judge-sevens", layer);
 const score = element(".judge-score", layer);
 const medals = element(".judge-medals", layer);
@@ -133,37 +135,42 @@ layer.style.setProperty("--sky-intro", skyIntroMs + "ms");
 
 let gainKey = "";
 const counter = blueCounter(({ total, gain, phase }) => {
-  const text = total?.toLocaleString("ja-JP") ?? "";
   const flying = phase === "flight";
   const intro = phase === "intro";
   const revealed = phase === "reveal";
   const sky = layer.hasAttribute("data-sky");
+  const result = layer.dataset.step === "result";
+  const text =
+    total == null ? "" : result ? String(total) : total.toLocaleString("ja-JP");
   if (sky && flying) aimSkyNumber(addition, value.firstElementChild ?? value);
   if (sky && gain) layer.dataset.skyAward = phase;
   else delete layer.dataset.skyAward;
   medals.hidden = total == null;
   medals.toggleAttribute("data-credited", phase === "arrival");
   medals.style.setProperty("--digits", String(Math.max(3, text.length)));
-  if (value.textContent !== text) value.replaceChildren(numeralFace(text));
+  const showsPrism = value.firstElementChild?.matches(".drive-figure") ?? false;
+  if (value.textContent !== text || showsPrism !== result) {
+    if (result && text) {
+      sizeAward(value, text.length);
+      value.replaceChildren(driveFigure(text));
+    } else value.replaceChildren(numeralFace(text));
+  }
   addition.hidden = !gain;
   const gainText = gain ? "＋" + gain : "";
   if (gainText !== gainKey || intro) {
     gainKey = gainText;
-    addition.replaceChildren();
     if (gain) {
-      const plus = numeralFace("＋");
-      plus.className = "gain-plus";
-      addition.append(plus, numeralFace(String(gain)));
       sizeAward(addition, String(gain).length);
-    }
-    const artwork = awardNumerals(gainText);
-    addition.toggleAttribute("data-illustrated", !!artwork);
-    if (artwork) addition.append(artwork);
+      addition.replaceChildren(driveFigure(gainText));
+    } else addition.replaceChildren();
   }
   score.setAttribute("aria-busy", String(flying || intro));
   if (total != null) {
     const award = revealed ? gain + "枚上乗せ、" : "";
-    medals.setAttribute("aria-label", award + "TOTAL " + total + "枚");
+    medals.setAttribute(
+      "aria-label",
+      award + "TOTAL " + total + (result ? "" : "枚"),
+    );
   } else medals.removeAttribute("aria-label");
 });
 
@@ -244,7 +251,7 @@ export function showJudge(s: GameState, turning: boolean) {
     frame.stops === 0;
   showJudgeArt(layer, frame, fadeToSky);
   if (frame?.kind === "blue") {
-    prepareAwardNumerals();
+    prepareDriveNumerals();
     prepareSkyArt(layer);
   }
   showGames(
@@ -253,6 +260,10 @@ export function showJudge(s: GameState, turning: boolean) {
       : undefined,
     fresh && frame?.stops === 3,
   );
+  if (frame) layer.dataset.step = frame.step;
+  else delete layer.dataset.step;
+  title.hidden = frame?.step === "result";
+  resultTitle.hidden = !title.hidden;
   drawBlue(frame, local, fresh);
   const order = s.spin?.stopped ?? [];
   const flash =
@@ -274,13 +285,9 @@ export function showJudge(s: GameState, turning: boolean) {
   else delete layer.dataset.stops;
   call.hidden = beat?.cut !== "unison";
   if (!frame) {
-    delete layer.dataset.step;
     sevens.replaceChildren();
     return false;
   }
-  layer.dataset.step = frame.step;
-  if (frame.sky && frame.step === "result" && frame.value != null)
-    sizeAward(value, value.textContent?.length ?? 1);
   if (frame.step === "ready") prepareMontage();
   title.dataset.face = title.textContent = frame.title;
   badge.hidden = !beat?.badge;

@@ -1,6 +1,6 @@
 import "./styles/award-games.css";
 
-export function awardGames(title: HTMLElement, finish: "digit" | "face") {
+export function awardGames(title: HTMLElement, styledDigit: boolean) {
   const label = document.createElement("span");
   label.className = "award-games";
   label.hidden = true;
@@ -13,11 +13,10 @@ export function awardGames(title: HTMLElement, finish: "digit" | "face") {
     label.hidden = left == null;
     label.replaceChildren();
     if (left == null) return;
-    label.toggleAttribute("data-extra", left === 0);
     const digit = document.createElement("b");
     digit.textContent = left ? String(left) : "EXTRA";
     if (left) {
-      digit.dataset[finish] = String(left);
+      if (styledDigit) digit.dataset.digit = String(left);
       label.append("LAST ", digit, "G");
     } else label.append(digit);
     if (animate)

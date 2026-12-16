@@ -109,7 +109,7 @@
   white-space: nowrap;
   text-align: center;
 }
-.judge-score > :not([hidden]) {
+.judge-score > :not([hidden], .drive-title) {
   position: absolute;
   left: 50%;
   translate: -50% 0;

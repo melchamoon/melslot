@@ -26,16 +26,6 @@
     -webkit-text-stroke: 0.08cqw;
     text-shadow: 0 0.28cqw 0.25cqw #010923;
   }
-  & .judge-medals small {
-    margin-top: 3.85cqw;
-    line-height: 1.1;
-    font-size: 4.55cqw;
-    letter-spacing: 0;
-    color: #e6faff;
-  }
-  & .judge-add {
-    font-variant-east-asian: proportional-width;
-  }
 }
 #judgeView[data-accent="bright"] {
   --shine: #fffbe1;
@@ -64,9 +54,7 @@
   font-weight: inherit;
   position: relative;
 }
-.award-games > [data-face],
-.judge-add > [data-face],
-.judge-value > span {
+.judge-value > [data-face] {
   display: inline-block;
   position: relative;
   text-shadow:
@@ -76,9 +64,7 @@
     0 0.112em #020f28,
     0 0.14em 0.21em var(--rim);
 }
-.award-games > [data-face]::after,
-.judge-add > [data-face]::after,
-.judge-value > span::after {
+.judge-value > [data-face]::after {
   content: attr(data-face);
   content: attr(data-face) / "";
   position: absolute;
@@ -95,7 +81,7 @@
   text-shadow: none;
 }
 main:not([data-calm]) #judgeView[data-motion][data-accent] {
-  & .judge-medals[data-credited] .judge-value > span {
+  & .judge-medals[data-credited] .judge-value > [data-face] {
     animation: blue-credit 260ms ease-out;
   }
   & .judge-medals[data-credited] .judge-value::before {

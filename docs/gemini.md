@@ -101,13 +101,8 @@ V 確定は画像モデルの世代が表示されなかった。
 
 ## 上乗せの装飾数字
 
-SKY BONUS の上乗せでは、Gemini アプリの「Neon 高」で生成した 0〜9 とプラス記号を使う。
-太い字形の青い面を金の縁と厚い黒の外枠で囲み、反射と立体感を全ての文字で揃える。
-一文字ずつ切り出した透過 WebP を `public/assets/award-numeral-*.webp` に置き、表示時に並べて枚数を作る。
-
-別の演出で使うときは、場面の開始時に [準備関数](/src/award-numerals.ts) `prepareAwardNumerals()` を呼び、
-表示時に `awardNumerals(text)` で数字列を組む。装飾画像には読み上げ用の文言を持たせず、
-加算値をテキストでも用意する。必要な画像がそろわないときはテキストを表示する。
+SKY BONUS と DUAL DRIVE の上乗せ・リザルトでは、虹色の数字画像を共用する。
+[表示処理](/src/drive-score.ts)で `public/assets/drive-prism-*.webp` を文字ごとに読み込み、画像を用意できない場合はテキストを表示する。
 
 SKY BONUS の背景は [リザルト原画](/public/assets/bonus-result-sky.jpg) の人物がいた部分を Gemini アプリで補った。
 夕方と夜は昼の絵の雲と屋上の位置を保って色と光を調整し、夜には星を入れている。

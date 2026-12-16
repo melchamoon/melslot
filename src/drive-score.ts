@@ -43,7 +43,7 @@ async function illustrate(figure: HTMLElement, digits: string) {
   figure.setAttribute("data-prism", "");
 }
 
-function driveFigure(digits: string) {
+export function driveFigure(digits: string) {
   const figure = document.createElement("strong");
   figure.className = "drive-figure";
   if (digits.startsWith("＋")) {
@@ -52,6 +52,7 @@ function driveFigure(digits: string) {
     plus.textContent = "＋";
     figure.append(plus, digits.slice(1));
   } else figure.textContent = digits;
+  void illustrate(figure, digits);
   return figure;
 }
 
@@ -64,9 +65,7 @@ export function driveScore(value: number, phase: DriveFrame["phase"]) {
   const amount = document.createElement("span");
   amount.className = "drive-amount";
   const digits = (phase === "finish" ? "" : "＋") + String(value);
-  const figure = driveFigure(digits);
-  amount.append(figure);
-  void illustrate(figure, digits);
+  amount.append(driveFigure(digits));
   sizeAward(score, String(value).length);
   score.append(amount);
   return score;

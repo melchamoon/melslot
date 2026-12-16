@@ -90,12 +90,11 @@
     font-size: 3.2cqw;
   }
 
-  & .judge-medals small {
-    margin-top: 0.42cqw;
-    font-size: 3.8cqw;
-  }
-
   & .judge-add {
+    &:not([hidden]) {
+      display: grid;
+      place-items: center;
+    }
     top: 50%;
     left: 50%;
     translate: -50% -50%;
@@ -108,68 +107,6 @@
     letter-spacing: 0;
     white-space: nowrap;
     color: var(--shine);
-  }
-
-  & .judge-add > [data-face] {
-    --shine: inherit;
-    --coin: inherit;
-    --rim: inherit;
-  }
-
-  & .judge-add .gain-plus {
-    position: absolute;
-    z-index: 1;
-    right: calc(100% - var(--award-plus-inset));
-    top: 50%;
-    translate: 0 -50%;
-  }
-
-  & .judge-add[data-illustrated]:not([hidden]) {
-    display: flex;
-
-    & > [data-face] {
-      position: absolute;
-      opacity: 0;
-    }
-
-    & > .award-numerals {
-      position: relative;
-      display: flex;
-      gap: 0.35cqw;
-      max-width: 100%;
-      margin-inline: auto;
-      filter: drop-shadow(0 0.6cqw 0.45cqw #020611)
-        drop-shadow(0 0 1.3cqw var(--coin));
-
-      & > img {
-        display: block;
-        height: var(--award-digit-height);
-        min-width: 0;
-        width: auto;
-        object-fit: contain;
-      }
-
-      & > .gain-plus {
-        margin-right: 0.35cqw;
-        width: auto;
-        height: 83%;
-        max-width: var(--award-plus-room);
-        object-fit: contain;
-        object-position: right;
-      }
-    }
-  }
-
-  &[data-sky-award="reveal"][data-accent="bright"] {
-    --shine: #fff5cb;
-    --coin: #ffcf6c;
-    --rim: #b65421;
-  }
-
-  &[data-sky-award="reveal"][data-accent="gold"] {
-    --shine: #fff3c1;
-    --coin: #ffe17a;
-    --rim: #7c4dcb;
   }
 
   &[data-step="amount"] {
@@ -186,8 +123,7 @@
       -webkit-text-stroke: 0;
     }
 
-    & .judge-title::after,
-    & .judge-medals small {
+    & .judge-title::after {
       display: none;
     }
 
@@ -206,61 +142,40 @@
       text-shadow: inherit;
     }
 
-    & .award-games > [data-face],
     & .judge-value {
       --shine: #fffaf2;
       --coin: #ffce5e;
       --rim: #b56a21;
       transform: none;
-      font: italic 1000 var(--award-digit-size, 1em)/1.18 var(--font-sign);
+      font: italic 1000 1em/1.18 var(--font-sign);
       font-variant-numeric: tabular-nums;
       -webkit-text-stroke: 0.24cqw #f4ad53;
     }
   }
 
   &[data-step="result"] {
-    --shine: #fff3c1;
-    --coin: #ffd868;
-    --rim: #b56a21;
+    & .drive-title {
+      z-index: 3;
+    }
 
     & .judge-medals {
       inset: 0;
       translate: none;
       justify-content: center;
-      max-width: none;
       padding: 0;
-      line-height: 1.12;
-      background: linear-gradient(
-          90deg,
-          transparent,
-          #04162ad9 24% 76%,
-          transparent
-        )
-        center / 100% 74% no-repeat;
-      border-color: transparent;
+      background: none;
+      border: 0;
     }
 
     & .judge-medals em {
-      position: absolute;
-      top: 2cqw;
-      right: 2cqw;
-      font-size: 4.2cqw;
+      display: none;
     }
 
     & .judge-value {
-      display: block;
-      flex: none;
       width: var(--award-display-width);
-      text-align: center;
       font-size: var(--award-font-size);
+      line-height: 1;
       transform: none;
-    }
-
-    & .judge-medals small {
-      position: absolute;
-      right: 2cqw;
-      bottom: 2cqw;
-      font-size: 5cqw;
     }
   }
 }

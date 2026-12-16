@@ -185,8 +185,14 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     const remaining = page.locator("#judgeView .award-games");
     const label = outcome === "cross" ? "LAST 1G" : "EXTRA";
     await expect(remaining).toBeVisible();
-    if (outcome === "cross")
-      await expect(remaining).toHaveCSS("color", "rgb(255, 244, 173)");
+    await expect(remaining.locator("b")).toHaveCSS(
+      "color",
+      "rgb(255, 244, 173)",
+    );
+    await expect(remaining.locator("b")).toHaveCSS(
+      "font-size",
+      await remaining.evaluate((el) => getComputedStyle(el).fontSize),
+    );
     const title = (await page.locator(".judge-title").boundingBox())!;
     const box = (await remaining.boundingBox())!;
     expect(box.x).toBeCloseTo(title.x, 0);

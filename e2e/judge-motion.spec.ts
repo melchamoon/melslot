@@ -180,36 +180,6 @@ const saved = (page: Page): Promise<GameState> =>
 const stageTotal = (page: Page, n: number) =>
   expect(page.locator(".judge-value")).toHaveText(String(n));
 
-declare global {
-  interface Window {
-    decodedAwardGlyphs: string[];
-  }
-}
-
-async function observeAwardGlyphs(page: Page) {
-  await page.addInitScript(() => {
-    window.decodedAwardGlyphs = [];
-    const images = HTMLImageElement.prototype;
-    images.decode = new Proxy(Reflect.get(images, "decode"), {
-      async apply(decode, image: HTMLImageElement, args) {
-        await Reflect.apply(decode, image, args);
-        const glyph = /\/award-numeral-(plus|[0-9])\.webp$/.exec(
-          image.src,
-        )?.[1];
-        if (glyph) window.decodedAwardGlyphs.push(glyph);
-      },
-    });
-  });
-}
-
-async function waitForAwardGlyphs(page: Page) {
-  // The game chooses the text fallback at the third stop if any glyph is
-  // still decoding. Reloading creates a new set of preloaded images.
-  await expect
-    .poll(() => page.evaluate(() => [...window.decodedAwardGlyphs].sort()))
-    .toEqual([...Array.from({ length: 10 }, (_, n) => String(n)), "plus"]);
-}
-
 async function animated(page: Page, s: GameState) {
   const epoch = Date.UTC(2026, 1, 1);
   await page.clock.install({ time: epoch });
@@ -240,9 +210,7 @@ async function collected(page: Page, value: number) {
 test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算する", async ({
   page,
 }) => {
-  await observeAwardGlyphs(page);
   await animated(page, blueSeven());
-  await waitForAwardGlyphs(page);
   await advance(page);
   const stage = page.locator(view);
   const gain = stage.locator(".judge-add");
@@ -254,22 +222,21 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
     await expect(label).toBeVisible();
     await expect(label).toHaveCSS("color", "rgb(255, 244, 173)");
   }
-  await expect(total.locator("small")).toBeHidden();
   const games = stage.locator(".award-games");
   await expect(games).toHaveText("LAST 6G");
   const digit = games.locator("b");
-  await expect(digit).toHaveCSS("position", "relative");
+  for (const property of ["font-size", "color"])
+    await expect(digit).toHaveCSS(
+      property,
+      await games.evaluate(
+        (el, name) => getComputedStyle(el).getPropertyValue(name),
+        property,
+      ),
+    );
   const labelBox = (await games.boundingBox())!;
   const digitBox = (await digit.boundingBox())!;
   expect(digitBox.x).toBeGreaterThan(labelBox.x);
   expect(digitBox.x + digitBox.width).toBeLessThan(labelBox.x + labelBox.width);
-  const gloss = (node: Element) =>
-    getComputedStyle(node, "::after").backgroundImage;
-  const finish = await digit.evaluate(gloss);
-  expect(finish).toContain("linear-gradient");
-  expect(finish).toBe(
-    await total.locator(".judge-value > span").evaluate(gloss),
-  );
   const header = (await stage.boundingBox())!;
   const titleBox = (await title.boundingBox())!;
   const totalBox = (await total.boundingBox())!;
@@ -300,33 +267,32 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   expect(
     await gain.evaluate((el) => getComputedStyle(el, "::after").content),
   ).toBe("none");
-  const glyphs = gain.locator(".award-numerals img");
+  const glyphs = gain.locator(".drive-glyphs img");
   await expect(glyphs).toHaveCount(3);
   for (const [index, glyph] of ["plus", "5", "0"].entries()) {
     await expect(glyphs.nth(index)).toHaveAttribute(
       "src",
-      new RegExp(`award-numeral-${glyph}\\.webp$`),
+      new RegExp(`drive-prism-${glyph}\\.webp$`),
     );
   }
   await stageTotal(page, 0);
   await expectAwardMotion(gain, (0.8 / 3) * 2);
   await expectAwardGlyphHeight(
-    gain.locator(".award-numerals img:not(.gain-plus)"),
+    gain.locator(".drive-glyphs > span:not(.drive-plus) img"),
     2,
   );
   await expectAwardFlash(stage.locator(".judge-score"));
   const layout = await gain.evaluate((el) => {
     for (const animation of el.getAnimations()) animation.finish();
     const lcd = el.closest(".lcd")!.getBoundingClientRect();
-    const parts = [...el.querySelectorAll(".award-numerals img")];
+    const parts = [...el.querySelectorAll(".drive-glyphs img")];
     const [plus, first, last] = parts.map((part) =>
       part.getBoundingClientRect(),
     );
-    const gap = first.left - plus.right;
     return {
       centered:
         Math.abs((first.left + last.right) / 2 - lcd.left - lcd.width / 2) < 1,
-      joined: gap >= 0 && gap < 2,
+      joined: plus.right >= first.left - 1 && plus.right < first.right,
     };
   });
   expect(layout).toEqual({ centered: true, joined: true });
@@ -343,12 +309,7 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   await advance(page);
   await expect(stage).toHaveAttribute("data-sky", "day");
   await expect(gain).toHaveCSS("animation-name", "sky-collect");
-  const textFaces = gain.locator(":scope > [data-face]");
-  await expect(textFaces).toHaveCount(2);
-  for (const face of await textFaces.all()) {
-    await expect(face).toHaveCSS("animation-name", "none");
-    await expect(face).toHaveCSS("opacity", "0");
-  }
+  await expect(glyphs).toHaveCount(3);
   await page.clock.runFor(travelMs - 1);
   await stageTotal(page, 0);
   await page.clock.runFor(1);
@@ -370,7 +331,6 @@ for (const [games, roll, skies] of [
     expect(start(s, "chance", () => roll)).toBe(true);
     const amount = s.amount!;
     if ("games" in amount) Object.assign(amount, { games, value: games * 50 });
-    await observeAwardGlyphs(page);
     await animated(page, s);
     const stage = page.locator(view);
     const sky = stage.locator(".sky-background");
@@ -399,17 +359,16 @@ for (const [games, roll, skies] of [
         await expect(stage).not.toHaveAttribute("data-sky-flash");
       }
     }
-    await waitForAwardGlyphs(page);
     await page.keyboard.press("2");
     const gain = stage.locator(".judge-add");
     await expectAwardWidth(gain, 0.8);
     await expectAwardGlyphHeight(
-      gain.locator(".award-numerals img:not(.gain-plus)"),
+      gain.locator(".drive-glyphs > span:not(.drive-plus) img"),
       3,
     );
     if (roll >= 0.9) {
       const plusShare = await stage
-        .locator(".award-numerals img.gain-plus")
+        .locator(".drive-plus img")
         .evaluate((el) => {
           const lcd = el.closest(".lcd")!.getBoundingClientRect();
           return parseFloat(getComputedStyle(el).width) / lcd.width;
@@ -445,11 +404,13 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   }
   await noTable(page);
   const result = page.locator('#judgeView[data-step="result"] .judge-medals');
-  await expect(result.locator("em")).toHaveText("TOTAL");
-  await expect(result.locator("small")).toHaveText("枚");
-  await expect(result.locator("small")).toBeVisible();
-  for (const label of [result, result.locator("em"), result.locator("small")])
-    await expect(label).toHaveCSS("animation-name", "none");
+  const heading = page.locator("#judgeView .drive-title");
+  await expect(heading).toBeVisible();
+  await expect(heading).toHaveText("SKY BONUSTOTAL");
+  await expect(heading.locator("strong")).toHaveText("TOTAL");
+  await expect(result.locator("em")).toBeHidden();
+  await expect(result).not.toContainText("枚");
+  await expect(result).toHaveCSS("animation-name", "none");
   const digits = result.locator(".judge-value");
   await expectAwardMotion(digits, 0.8);
   await expectAwardFlash(page.locator(view).locator(".judge-score"));
@@ -472,18 +433,26 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
         Math.abs(
           (digitsBox.left + digitsBox.right - lcd.left - lcd.right) / 2,
         ) < 1,
-      labelsFit: [...el.querySelectorAll("em, small")].every((label) => {
-        const { left, right, top, bottom } = label.getBoundingClientRect();
+      titleAboveTotal: (() => {
+        const title = el.parentElement!.querySelector(".drive-title")!;
+        const label = title.querySelector("strong")!.getBoundingClientRect();
         return (
-          left >= lcd.left &&
-          right <= lcd.right &&
-          top >= lcd.top &&
-          bottom <= lcd.bottom
+          title.getBoundingClientRect().top < label.top &&
+          label.bottom < digitsBox.top &&
+          Math.abs(label.left + label.width / 2 - lcd.left - lcd.width / 2) < 1
         );
-      }),
+      })(),
     };
   });
-  expect(layout).toEqual({ centered: true, labelsFit: true });
+  expect(layout).toEqual({ centered: true, titleAboveTotal: true });
+  const glyphs = digits.locator(".drive-glyphs img");
+  await expectAwardGlyphHeight(glyphs, 3);
+  for (const [index, glyph] of ["3", "0", "0"].entries()) {
+    await expect(glyphs.nth(index)).toHaveAttribute(
+      "src",
+      new RegExp(`drive-prism-${glyph}\\.webp$`),
+    );
+  }
   await advance(page);
   await expect(page.locator(view)).toBeHidden();
   expect(await saved(page)).toMatchObject({
