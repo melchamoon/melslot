@@ -423,7 +423,7 @@ for (const [kind, game] of [
       await expect(question).toBeHidden();
       await expect(page.locator("#awardArt")).toHaveText(/プロローグBONUS/);
       await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
-      await expect(page.locator("#count")).toContainText("100 枚");
+      await expect(page.locator("#count")).toHaveText("LAST 100");
       await expect(page.locator("#at")).toHaveText("1");
       await press(page);
       await expect(page.locator(guide)).toHaveCount(0);
