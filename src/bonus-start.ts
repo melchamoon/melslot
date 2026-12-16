@@ -1,3 +1,4 @@
+import { spinCard } from "./spin-card.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
 import type { BonusNotice, GameState } from "./engine/types.ts";
@@ -8,14 +9,7 @@ import "./styles/prologue-start.css";
 
 const screen = element(".lcd");
 const bannerMs = 1800;
-let active: { card: HTMLElement; game: GameState["spin"] } | undefined;
-let expiry: ReturnType<typeof setTimeout> | undefined;
-
-function dismiss() {
-  clearTimeout(expiry);
-  active?.card.remove();
-  active = undefined;
-}
+const banner = spinCard();
 
 type Banner = Pick<BonusNotice, "kind" | "clip">;
 
@@ -44,7 +38,6 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
     document.hidden
   )
     return;
-  dismiss();
   const card = document.createElement("div");
   card.id = "bonusStart";
   card.setAttribute("role", "status");
@@ -94,9 +87,7 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
     card.append(white);
   }
   card.append(type, word);
-  screen.append(card);
-  active = { card, game: s.spin };
-  expiry = setTimeout(dismiss, bannerMs);
+  banner.mount(screen, card, s.spin, bannerMs);
 }
 
 // Rays, a flash and sparks behind BONUS START. A fixed pattern, so no draw
@@ -128,13 +119,13 @@ function prologueHalo() {
 // A first or second stop keeps the start legible. The third stop, a
 // modal, a transfer or another film immediately gets the stage back.
 export function syncBonusStart(s: GameState, paused: boolean) {
-  if (!active) return;
-  if (paused || active.game !== s.spin) return dismiss();
+  const card = banner.sync(s.spin, paused);
+  if (!card) return;
   // Retarget the two moving beams on a fast first or second stop. The
   // banner itself never moves into the stop lanes or resets its clock.
   const reel = s.spin?.stopped.at(-1);
   if (reel != null) {
-    active.card.dataset.reel = String(reel);
-    active.card.dataset.folded = "";
+    card.dataset.reel = String(reel);
+    card.dataset.folded = "";
   }
 }

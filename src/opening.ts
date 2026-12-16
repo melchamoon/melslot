@@ -1,3 +1,4 @@
+import { releaseVideo } from "./background-video.ts";
 import { element } from "./dom.ts";
 import { followFilm } from "./film-titles.ts";
 import type { Flag, GameState } from "./engine/types.ts";
@@ -17,10 +18,7 @@ export function showDemo(s: GameState, force: Flag | "") {
     stopFollowing?.();
     stopFollowing = null;
     if (video) {
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-      video.remove();
+      releaseVideo(video);
       video = null;
     }
   };

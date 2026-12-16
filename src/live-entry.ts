@@ -1,6 +1,7 @@
+import { spinCard } from "./spin-card.ts";
 import { overture } from "./concert-opening.ts";
 import { element } from "./dom.ts";
-import type { GameState, Spin } from "./engine/types.ts";
+import type { GameState } from "./engine/types.ts";
 import "./styles/wagakki-win.css";
 import "./styles/encore-start.css";
 import "./styles/st-entry.css";
@@ -11,37 +12,14 @@ import "./styles/wagakki-rush.css";
 const lcd = element(".lcd");
 // The moving ライブRUSH！ title stays longer than the other entry cards.
 const titleHold = { long: 2200, short: 1580 } as const;
-let active:
-  { layer: HTMLElement; game: Spin; release?: () => void } | undefined;
-let expires: ReturnType<typeof setTimeout> | undefined;
+const entry = spinCard();
+// The reels wait for the entry card. Its removal starts them.
+export const holdingReels = () => entry.holdingReels;
 
-function dismiss() {
-  clearTimeout(expires);
-  const release = active?.release;
-  active?.layer.remove();
-  active = undefined;
-  // update() can dismiss the card itself. Redraw after it returns.
-  if (release) queueMicrotask(release);
-}
-// The reels wait for the entry card. Its removal, for any reason, starts them.
-export const holdingReels = () => !!active?.release;
-
-// Only a new, accepted lever starts a cut. A restored save can show the
-// complete title without reconstructing the shutters or firing a sample.
+// Only a new, accepted lever starts a cut. A restored save can show
+// the complete title without reconstructing the shutters or firing a sample.
 export function syncLiveEntry(s: GameState, paused: boolean) {
-  if (active && (paused || active.game !== s.spin)) dismiss();
-}
-function mount(
-  root: HTMLElement,
-  layer: HTMLElement,
-  game: Spin,
-  ms: number,
-  release?: () => void,
-) {
-  dismiss();
-  active = { layer, game, release };
-  root.append(layer);
-  expires = setTimeout(dismiss, ms);
+  entry.sync(s.spin, paused);
 }
 
 // Fold the last view of the instruments aside to reveal the high five.
@@ -70,7 +48,7 @@ export function wagakkiWin(award: HTMLElement, s: GameState) {
   const white = document.createElement("div");
   white.className = "wa-rush-white";
   layer.append(white);
-  mount(award, layer, s.spin, 1740);
+  entry.mount(award, layer, s.spin, 1740);
 }
 
 // The session win names the live in the same extruded gold as its opening.
@@ -229,6 +207,6 @@ export function liveStart(s: GameState, redraw: () => void, upgrade: boolean) {
   const ms = long ? titleHold.long : titleHold.short;
   // The CSS animations read the same length, so the card fades as it leaves.
   card.style.setProperty("--title-ms", ms + "ms");
-  mount(lcd, card, s.spin, ms, redraw);
+  entry.mount(lcd, card, s.spin, ms, redraw);
   redraw();
 }

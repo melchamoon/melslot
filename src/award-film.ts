@@ -1,3 +1,4 @@
+import { releaseVideo } from "./background-video.ts";
 import type { Clip } from "./engine/types.ts";
 import { asset } from "./files.ts";
 
@@ -8,11 +9,7 @@ let film: HTMLVideoElement | undefined;
 function stopFilm() {
   clearTimeout(pending);
   if (!film) return;
-  film.onended = film.onplaying = film.onerror = null;
-  film.pause();
-  film.removeAttribute("src");
-  film.load();
-  film.remove();
+  releaseVideo(film);
   film = undefined;
 }
 export function clearAwardFilm() {

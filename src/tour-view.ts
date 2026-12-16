@@ -1,3 +1,4 @@
+import { rewardDigits } from "./reward-digits.ts";
 import { $ } from "./dom.ts";
 import { latest } from "./engine/results.ts";
 import type { GameState, LiveSummary } from "./engine/types.ts";
@@ -55,16 +56,9 @@ function display(run: LiveSummary) {
   amount.setAttribute("role", "group");
   amount.setAttribute("aria-label", "TOTAL " + text + " 枚");
   amount.style.setProperty("--places", String(places));
-  const figures = digits.map((part, i) => {
-    const digit = textSpan(part);
-    digit.dataset.figure = part;
-    digit.setAttribute("aria-hidden", "true");
-    digit.style.setProperty("--step", String(i));
-    return digit;
-  });
   const unit = textSpan(" 枚");
   unit.setAttribute("aria-hidden", "true");
-  amount.replaceChildren(...figures, unit);
+  amount.replaceChildren(...rewardDigits(digits, "figure"), unit);
 }
 
 function sessionFailure() {

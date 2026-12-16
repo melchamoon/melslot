@@ -1,3 +1,4 @@
+import { rewardDigits } from "./reward-digits.ts";
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { asset } from "./files.ts";
@@ -36,14 +37,7 @@ function displayPaid(paid: number) {
   result.dataset.strength = strength;
   payout.setAttribute("aria-label", "TOTAL " + text + "枚");
   medals.style.setProperty("--places", String(places));
-  medals.replaceChildren(
-    ...digits.map((part, i) => {
-      const digit = document.createElement("span");
-      digit.dataset.digit = digit.textContent = part;
-      digit.style.setProperty("--step", String(i));
-      return digit;
-    }),
-  );
+  medals.replaceChildren(...rewardDigits(digits, "digit"));
 }
 
 let previous: GameState["bonusResult"] = null;

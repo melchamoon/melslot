@@ -1,3 +1,4 @@
+import { releaseVideo } from "./background-video.ts";
 import "./styles/normal-camera.css";
 import "./styles/normal-atmosphere.css";
 import { showAtmosphere } from "./normal-atmosphere.ts";
@@ -71,13 +72,7 @@ function clear() {
   deck.querySelector(".stage-still")?.remove();
   solo = undefined;
   if (timer !== null) clearInterval(timer);
-  if (film) {
-    film.onplaying = film.onerror = null;
-    film.pause();
-    film.removeAttribute("src");
-    film.load();
-    film.remove();
-  }
+  if (film) releaseVideo(film);
   view = film = null;
 }
 
