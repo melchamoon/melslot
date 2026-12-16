@@ -4,7 +4,7 @@ import "./styles/blue-montage.css";
 // The blue seven's reverse spin flashes through ordinary places, backstage
 // conversations, practice, the 3G songs, a prologue bonus cut and the regular
 // session. Keep the regular session as the last picture held until landing.
-export const montage = [
+const montage = [
   "night",
   "arcade",
   "credit",

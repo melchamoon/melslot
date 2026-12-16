@@ -6,8 +6,8 @@ type Length = (typeof storyTotals)[number];
 export const stages = [1, 2, 3, 4, 5] as const;
 
 // Final colour shares, blue to rainbow. A lost story never reaches rainbow.
-export const lossColours = [0.4, 0.3, 0.2, 0.1] as const;
-export const winColours = [0.05, 0.15, 0.25, 0.4, 0.15] as const;
+const lossColours = [0.4, 0.3, 0.2, 0.1] as const;
+const winColours = [0.05, 0.15, 0.25, 0.4, 0.15] as const;
 // Winning stories already know their colour, so their length only feeds
 // the drama rank. Keep the original 100-cell draw for them.
 const hitLengths = [18, 25, 30, 27] as const;

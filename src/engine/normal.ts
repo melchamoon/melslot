@@ -1,5 +1,4 @@
 import { activeCeiling, ceilings } from "./ceiling.ts";
-export { ceilings } from "./ceiling.ts";
 import type { Random, Setting, Cue, Spin, GameState } from "./types.ts";
 import { parkDraw, settlePark, type ParkPreset } from "./park.ts";
 import { boostDuration, nextBoostPhase, settleBoost } from "./boost.ts";

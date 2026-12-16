@@ -25,7 +25,7 @@ function log(s: GameState, label: string) {
   if (s.history.length > 30) s.history.pop();
 }
 // Keep tier information in the history, never in a live or restored LCD cue.
-export function liveCaption(label: string) {
+function liveCaption(label: string) {
   return label
     .replace(/上位ライブ[ 　]*再セット/g, "再セット")
     .replace(/上位[ 　]*/g, "");

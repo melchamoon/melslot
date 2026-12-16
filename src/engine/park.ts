@@ -66,7 +66,7 @@ const gateRates: Record<Gate, readonly number[]> = {
   401: [0.33, 0.356, 0.447, 0.521, 0.609, 0.8],
   601: [0.66, 0.66, 0.66, 0.66, 0.66, 0.66],
 };
-export function parkRate(g: Gate, setting: GameState["setting"]) {
+function parkRate(g: Gate, setting: GameState["setting"]) {
   return gateRates[g][setting - 1];
 }
 

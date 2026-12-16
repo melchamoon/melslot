@@ -8,8 +8,6 @@ declare global {
   interface Window {
     filmEvents: [number, number][];
     lines: [string, number][];
-    clocks: [number, number][];
-    metronome: AudioContext;
   }
 }
 export function listenForAudio(page: Page) {
@@ -34,26 +32,5 @@ function observeFilm(onStart: OnBufferStart) {
     const length = source.buffer?.duration ?? 0;
     const [, offset = 0] = args;
     if (source.loop) window.filmEvents.push([length, offset]);
-  });
-}
-export function listenForClicks() {
-  window.clocks = [];
-  const nodes = OscillatorNode.prototype;
-  nodes.start = new Proxy(Reflect.get(nodes, "start"), {
-    apply(
-      start,
-      source: OscillatorNode,
-      args: Parameters<OscillatorNode["start"]>,
-    ) {
-      const hz = source.frequency.value;
-      if (
-        (hz === 1670 || hz === 1230) &&
-        source.context instanceof AudioContext
-      ) {
-        window.clocks.push([args[0] ?? 0, hz]);
-        window.metronome = source.context;
-      }
-      return Reflect.apply(start, source, args);
-    },
   });
 }

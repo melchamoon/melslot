@@ -68,7 +68,7 @@ async function archivedSources(root: string, dir = ""): Promise<string[]> {
   return files;
 }
 
-export async function check(root: string) {
+async function check(root: string) {
   const files: string[] = existsSync(join(root, ".git"))
     ? execFileSync(
         "git",

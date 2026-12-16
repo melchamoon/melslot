@@ -14,7 +14,7 @@ export function level(s: GameState, i: number) {
 
 // The thresholds are cumulative against one roll. A conversion can be
 // empty, but a winning roll outside HOLD always starts a conversion.
-export const conversion = {
+const conversion = {
   replay: { part: 0, win: [0.1, 0.25, 1], display: 0.4 },
   cherry: { part: 1, win: [0.4, 0.5, 1], display: 1 },
   melon: { part: 2, win: [0.4, 0.5, 1], display: 1 },

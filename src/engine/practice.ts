@@ -115,7 +115,7 @@ export function highRoll(role: Role, rng: Random) {
   return rng() < 0.625 ? false : null;
 }
 // The lamp of each practice game follows the role drawn at the lever.
-export function roleHint(role: Role, r: number): Hint {
+function roleHint(role: Role, r: number): Hint {
   switch (role) {
     case "miss":
       return 0;
@@ -133,7 +133,7 @@ export function roleHint(role: Role, r: number): Hint {
 }
 // Each colored lamp draws the session by its color. With the role rates
 // and the route split, the whole practice wins about 25% of the time.
-export const hintWinRates = [0, 0.08, 0.2, 0.34] as const;
+const hintWinRates = [0, 0.08, 0.2, 0.34] as const;
 const hintWinRatesSix = [0, 0.125, 0.311, 0.528] as const;
 // The two white checkpoints and the time spent playing a song never
 // contribute. Only settled lamps are public, even with a draw in progress.
