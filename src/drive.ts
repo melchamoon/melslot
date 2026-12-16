@@ -16,7 +16,13 @@ const total = element("#driveTotal");
 const totalDigits = element("[data-digit]", total);
 const cabinet = element("main");
 const panel = $("panel");
-let score: HTMLElement | undefined;
+let score:
+  | {
+      node: HTMLElement;
+      phase: DriveFrame["phase"];
+      skyAward?: "intro" | "reveal" | "flight";
+    }
+  | undefined;
 let phase: DriveFrame["phase"] | undefined;
 
 const counter = blueCounter(({ total: value, gain, phase: step }) => {
@@ -27,27 +33,29 @@ const counter = blueCounter(({ total: value, gain, phase: step }) => {
       totalDigits.dataset.digit = totalDigits.textContent = digits;
   }
   if (step === "flight" && score) {
-    const number = element(".drive-figure", score);
+    const number = element(".drive-figure", score.node);
     aimSkyNumber(number, phase === "payout" ? $("count") : totalDigits);
-    score.dataset.skyAward = step;
-    score.setAttribute("data-motion", "");
+    score.skyAward = score.node.dataset.skyAward = step;
+    score.node.setAttribute("data-motion", "");
     return;
   }
-  if (step === "reveal" && score?.dataset.skyAward === "intro") {
-    score.dataset.skyAward = step;
+  if (step === "reveal" && score?.skyAward === "intro") {
+    score.skyAward = score.node.dataset.skyAward = step;
     return;
   }
-  const animateResult = phase === "finish" && score?.dataset.phase === "drive";
-  score?.remove();
+  const animateResult = phase === "finish" && score?.phase === "drive";
+  score?.node.remove();
   const amount = phase === "finish" ? value : gain;
-  score = phase && amount != null ? driveScore(amount, phase) : undefined;
-  if (!score) return;
-  total.after(score);
-  if (phase !== "finish") score.style.setProperty("--travel", travelMs + "ms");
-  score.style.setProperty("--sky-intro", skyIntroMs + "ms");
-  if (step === "intro") score.dataset.skyAward = step;
+  score = undefined;
+  if (!phase || amount == null) return;
+  const node = driveScore(amount, phase);
+  score = { node, phase };
+  total.after(node);
+  if (phase !== "finish") node.style.setProperty("--travel", travelMs + "ms");
+  node.style.setProperty("--sky-intro", skyIntroMs + "ms");
+  if (step === "intro") score.skyAward = node.dataset.skyAward = step;
   if (step === "intro" || (animateResult && motionAllowed()))
-    score.setAttribute("data-motion", "");
+    node.setAttribute("data-motion", "");
 });
 
 function motionAllowed() {
@@ -60,10 +68,10 @@ function settleMotion() {
   if (moving) return;
   clearDriveCut();
   if (!score) return;
-  if (score.dataset.skyAward === "flight") counter.settle();
-  else score.removeAttribute("data-motion");
+  if (score.skyAward === "flight") counter.settle();
+  else score.node.removeAttribute("data-motion");
   if (phase === "finish") {
-    for (const animation of score.getAnimations({ subtree: true }))
+    for (const animation of score.node.getAnimations({ subtree: true }))
       animation.cancel();
   }
 }
@@ -130,7 +138,10 @@ export function showDrive(s: GameState, cut?: DriveCut) {
   if (unchanged) return;
   if (lever && counter.advanceSky(moving)) return;
 
-  score?.removeAttribute("data-sky-award");
+  if (score) {
+    score.skyAward = undefined;
+    delete score.node.dataset.skyAward;
+  }
   if (phase !== "finish" && gain && value != null) {
     counter.showSky(value, gain, stopped && moving);
   } else {
