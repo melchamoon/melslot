@@ -284,19 +284,19 @@ for (const [kind, landing, line] of [
           const [flash] = el.getAnimations();
           const { delay, duration, iterations } = flash.effect!.getTiming();
           flash.pause();
-          const opacity = [0, 499, 505, 579, 585, 659, 665, 739, 741].map(
-            (ms) => {
-              flash.currentTime = ms;
-              return Number(getComputedStyle(el).opacity);
-            },
-          );
+          const opacity = [
+            0, 299, 305, 379, 385, 459, 465, 539, 545, 619, 625, 699, 701,
+          ].map((ms) => {
+            flash.currentTime = ms;
+            return Number(getComputedStyle(el).opacity);
+          });
           return { delay, duration, iterations, opacity };
         }),
       ).toEqual({
-        delay: 500,
+        delay: 300,
         duration: 80,
-        iterations: 3,
-        opacity: [0, 0, 1, 0, 1, 0, 1, 0, 0],
+        iterations: 5,
+        opacity: [0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0],
       });
       expect(await windows(page)).toEqual(line);
       await expectRun(page, false);
