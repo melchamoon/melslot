@@ -115,7 +115,7 @@ test("開始レバーでサイレン、第1・第2停止でセッション音、
   await lever(page);
   await expect(card).toBeHidden();
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
-  await expect(page.locator("#driveTotal")).toHaveText("合計 0枚");
+  await expect(page.locator("#driveTotal")).toHaveText("TOTAL 0");
   await sound(page, "sirenHigh");
   await stopReel(page, 0);
   await page.keyboard.press("1");
@@ -128,7 +128,7 @@ test("開始レバーでサイレン、第1・第2停止でセッション音、
   await stopReel(page, 2);
   expect(await strikes()).toEqual(["session", "session"]);
   await sound(page, "sirenHigh");
-  await expect(page.locator("#driveTotal")).toHaveText("合計 0枚");
+  await expect(page.locator("#driveTotal")).toHaveText("TOTAL 0");
   await stopReel(page, 1);
   await expect(page.locator("#driveScore")).toHaveText("＋50");
   await sound(page, "sirenHigh", small);

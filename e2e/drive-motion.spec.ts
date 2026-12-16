@@ -138,6 +138,10 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   const amount = score.locator(".drive-figure");
   const total = page.locator("#driveTotal");
   await load(page, draw(0.999));
+  const title = page.locator("#stage");
+  await expect(title).toHaveText("DUAL DRIVE");
+  await expect(title).toHaveCSS("color", "rgb(255, 244, 173)");
+  await expect(total).toHaveCSS("color", "rgb(255, 244, 173)");
   await expect(stage.locator("canvas[data-scene=drive]")).toBeVisible();
   await expect(stage.locator("canvas[data-scene=finish]")).toBeHidden();
   await expect(
@@ -153,7 +157,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
       index === 0 ? "judge-flash-a" : "judge-flash-b",
     );
     await expect(stage).toHaveAttribute("data-zoom", String(index + 1));
-    await expect(total).toHaveText("合計 50枚");
+    await expect(total).toHaveText("TOTAL 50");
   }
   await page.keyboard.press("2");
   await expect(stage).not.toHaveAttribute("data-sky-flash");
@@ -176,7 +180,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
     return plus.offsetHeight / digit.offsetHeight;
   });
   expect(plusRatio).toBeCloseTo(0.83, 1);
-  await expect(total).toHaveText("合計 50枚");
+  await expect(total).toHaveText("TOTAL 50");
   await page.clock.runFor(329);
   await expect(score).toHaveAttribute("data-sky-award", "intro");
   await page.clock.runFor(1);
@@ -212,10 +216,10 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(score).toHaveText("＋1000");
   await expect(stage).not.toHaveAttribute("data-zoom");
   await page.clock.runFor(travelMs - 1);
-  await expect(total).toHaveText("合計 50枚");
+  await expect(total).toHaveText("TOTAL 50");
   await page.clock.runFor(1);
   await expect(score).toHaveCount(0);
-  await expect(total).toHaveText("合計 1050枚");
+  await expect(total).toHaveText("TOTAL 1050");
   await expect(total.locator("img")).toHaveCount(0);
   const digits = total.locator("[data-digit]");
   await expect(digits).toHaveText("1050");
@@ -264,7 +268,7 @@ test("レア役の加算額だけが再読込で復元され、次のレバー�
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.keyboard.press("Space");
   await expect(score).toHaveCount(0);
-  await expect(page.locator("#driveTotal")).toHaveText("合計 1050枚");
+  await expect(page.locator("#driveTotal")).toHaveText("TOTAL 1050");
   await expect(page.locator("#bonusOrder")).toBeHidden();
 });
 
@@ -312,7 +316,9 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await page.clock.pauseAt(now + 60000);
   await forceNext(page, "strong");
   await page.click("#lever");
-  await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
+  const title = page.locator("#stage");
+  await expect(title).toHaveText("DUAL BONUS");
+  await expect(title).toHaveCSS("color", "rgb(255, 244, 173)");
   const count = page.locator("#count");
   await expect(count).toBeVisible();
   await expect(count).toHaveText("残り 1300 枚");

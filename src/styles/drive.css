@@ -15,6 +15,11 @@ main[data-drive="drive"] #stage {
   background: none;
   border: 0;
   clip-path: none;
+}
+main:is([data-drive="drive"], [data-drive="payout"]) #stage,
+#driveTotal:not([hidden]) {
+  font: 900 3.05cqw/5.25cqw var(--font-sign);
+  color: #fff4ad;
   text-shadow:
     0 1px 3px #000,
     0 0 4px #000;
@@ -29,12 +34,7 @@ main[data-drive="drive"] #stage {
   align-items: baseline;
   top: 1.1cqw;
   right: 2.2cqw;
-  font: 900 3.05cqw/5.25cqw var(--font-caption);
   font-variant-numeric: tabular-nums;
-  color: #fff4ad;
-  text-shadow:
-    0 1px 3px #000,
-    0 0 4px #000;
 }
 #driveTotal [data-digit] {
   color: #fffaf2;
