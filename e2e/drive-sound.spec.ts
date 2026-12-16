@@ -63,6 +63,7 @@ async function sound(page: Page, ...expected: string[]) {
       "jackpot",
       "buildUp",
       "hotCut",
+      "overlayResultRainbowA",
       "overlayResultRainbowB",
       small,
       medium,
@@ -165,7 +166,7 @@ test("暗転後のロゴと同時にサイレン、第1・第2停止でセッシ
   await sound(page, "driveBlackout", "sirenHigh", small);
   await finish(page);
   await expect(page.locator("#driveScore")).toHaveText("＋100");
-  await sound(page, "driveBlackout", "sirenHigh", small, medium);
+  await sound(page, "driveBlackout", "sirenHigh", small, "hotCut", medium);
 });
 
 test("突入中の再読込はサイレンを繰り返さず、次のレバーで1G目を始める", async ({
@@ -196,6 +197,24 @@ test("突入中の再読込はサイレンを繰り返さず、次のレバー�
   await sound(page, small);
 });
 
+test("300枚の虹カットイン音は最初に止めたリールで一度だけ鳴る", async ({
+  page,
+}) => {
+  const s = announced();
+  finishDriveJudge(s);
+  await enter(page, s);
+  await forceNext(page, "melon");
+  await lever(page);
+  await sound(page);
+  await stopReel(page, 2);
+  await sound(page, "overlayResultRainbowA");
+  await stopReel(page, 0);
+  await sound(page, "overlayResultRainbowA");
+  await stopReel(page, 1);
+  await expect(page.locator("#driveScore")).toHaveText("＋300");
+  await sound(page, "overlayResultRainbowA", large);
+});
+
 test("最終ゲームの途中復帰で突入音は復唱せず、最後の100枚とDUAL BONUSの0・30・100・500枚を区別", async ({
   page,
 }) => {
@@ -206,7 +225,7 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
   await forceNext(page, "replay");
   await lever(page);
   await stopReel(page, 0);
-  await sound(page);
+  await sound(page, "hotCut");
   await page.reload();
   await readyTakes(page);
   await expect(page.locator(".spinning")).toHaveCount(2);
@@ -348,7 +367,7 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
       await forceNext(page, "replay");
       await lever(page);
       await finish(page);
-      await sound(page, medium);
+      await sound(page, "hotCut", medium);
     },
   );
 }

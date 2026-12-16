@@ -61,14 +61,13 @@ function stageSide(c: Brush, right: boolean, time: number, scene: Lighting) {
   const color = gold ? "#ffae18" : right ? "#008aff" : "#ff143f";
   const core = gold ? "#fff6ac" : right ? "#87faff" : "#ffb09b";
   const beat = (time * bonusTracks.driveBonus.bpm) / 60;
-  const power = scene.stops >= (right ? 2 : 1) ? 1 : 0.6;
   c.save();
   if (right) {
     c.translate(960, 0);
     c.scale(-1, 1);
   }
   c.globalCompositeOperation = "lighter";
-  c.globalAlpha = power;
+  c.globalAlpha = scene.stops === 3 ? 1 : 0.6;
   glow(c, 16, 230, 350, color + "aa");
   glow(c, 166, 465, 255, color + "cc");
   // Fans of moving spotlights above the audience.

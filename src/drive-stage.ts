@@ -1,5 +1,6 @@
 import { element } from "./dom.ts";
-import type { DriveFrame } from "./drive-frame.ts";
+import { portraitCut, primePortraits } from "./portrait-cut.ts";
+import { driveCut, type DriveFrame } from "./drive-frame.ts";
 import { paintDrive, type Lighting } from "./drive-lights.ts";
 
 const deck = element("#backdrop");
@@ -66,6 +67,7 @@ export function setDriveMotion(moving: boolean) {
 
 export function clearDriveFlash() {
   delete stage.dataset.skyFlash;
+  stage.querySelector(".st-last-cut")?.remove();
 }
 
 export function showDriveStage(
@@ -107,11 +109,28 @@ export function showDriveStage(
   }
   canvas.hidden = phase === "payout";
   title.hidden = phase !== "finish";
-  const zoom = phase !== "finish" && stops && gain >= 100;
+  const zoom = phase === "payout" && stops && gain >= 100;
   if (zoom) stage.dataset.zoom = gain >= 300 && stops >= 2 ? "2" : "1";
   else delete stage.dataset.zoom;
-  if (flash) stage.dataset.skyFlash = String(flash);
-  else if (
+  if (phase === "drive" && !stops) primePortraits();
+  if (flash) {
+    clearDriveFlash();
+    stage.dataset.skyFlash = String(flash);
+    const plan = flash === 1 && driveCut(gain);
+    if (plan) {
+      const face =
+        plan.color === "rainbow"
+          ? "duo"
+          : crypto.getRandomValues(new Uint8Array(1))[0] < 128
+            ? "drum"
+            : "string";
+      const cut = portraitCut(stage, plan.color, face);
+      cut.onanimationend = (event) => {
+        if (event.target === cut) cut.remove();
+      };
+      stage.append(cut);
+    }
+  } else if (
     !moving ||
     phase === "finish" ||
     stops !== Number(stage.dataset.skyFlash)

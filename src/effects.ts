@@ -17,6 +17,7 @@ export function stopCabinetSamples(
   if (reason !== "stop") {
     stopSample("power");
     stopSample("session");
+    stopSample("overlayResultRainbowA");
     for (const id of rewardCues) stopSample(id);
     for (const id of stageCues) stopSample(id);
   }

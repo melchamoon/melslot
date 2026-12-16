@@ -15,6 +15,7 @@ import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { cabinetReadout } from "./cabinet-readout.ts";
 import { storyCue } from "./st-story.ts";
 import { blueTotal, finalLeverCue } from "./engine/sound-cues.ts";
+import { driveCut } from "./drive-frame.ts";
 import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
@@ -468,6 +469,10 @@ function halt(i: number) {
   const before = spin.stopped.length === 2 ? beforeSettlement(s) : undefined;
   const reply = before && closingReply(s);
   const priorBlue = blueTotal(s);
+  const cut =
+    s.mode === "legend" && !spin.stopped.length
+      ? driveCut(spin.value ?? 0)
+      : undefined;
   const sessionStop =
     s.judge?.step === "live" ||
     s.amount ||
@@ -476,7 +481,7 @@ function halt(i: number) {
       spin.stopped.length < 2);
   if (!stop(s, i, elapsed)) return;
   stopCabinetSamples("stop");
-  playSample(sessionStop ? "session" : "reelStop");
+  playSample(cut?.sound ?? (sessionStop ? "session" : "reelStop"));
   playBlueGain(s, priorBlue);
   let change: ReturnType<typeof captureSceneChange>;
   if (!s.spin) {

@@ -125,12 +125,15 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
       "animation-name",
       index === 0 ? "judge-flash-a" : "judge-flash-b",
     );
-    await expect(stage).toHaveAttribute("data-zoom", String(index + 1));
+    await expect(stage).not.toHaveAttribute("data-zoom");
+    await expect(
+      stage.locator(".st-last-cut[data-cut=rainbow][data-face=duo]"),
+    ).toHaveCount(index === 0 ? 1 : 0);
     await expect(total).toHaveText("TOTAL 50");
   }
   await page.keyboard.press("2");
   await expect(stage).not.toHaveAttribute("data-sky-flash");
-  await expect(stage).toHaveAttribute("data-zoom", "2");
+  await expect(stage).not.toHaveAttribute("data-zoom");
   await expect(score).toHaveAttribute("data-sky-award", "intro");
   await expectAwardMotion(amount, 0.8);
   await expectAwardFlash(score);
@@ -204,25 +207,36 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   ).toMatch(/^text(?:,\s*text)*$/);
 });
 
-for (const [roll, gain, zoom] of [
+for (const [roll, gain, color] of [
   [0, 50, undefined],
-  [0.5, 100, "1"],
-  [0.95, 300, "2"],
+  [0.5, 100, "red"],
+  [0.85, 200, "red"],
+  [0.95, 300, "rainbow"],
 ] as const) {
-  test(`${gain}枚の構図を途中復帰しても保ち、停止フラッシュは繰り返さない`, async ({
+  test(`${gain}枚の第1停止だけでカットインを判定し、復帰時に再生しない`, async ({
     page,
   }) => {
     await page.goto("/");
     await load(page, draw(roll));
     const stage = page.locator("#driveStage");
+    const cut = stage.locator(".st-last-cut");
+    const canvas = stage.locator("canvas[data-scene=drive]");
+    await expect(cut).toHaveCount(0);
     await page.keyboard.press("1");
+    if (color) {
+      await expect(cut).toHaveAttribute("data-cut", color);
+      await expect(cut).toHaveAttribute(
+        "data-face",
+        color === "red" ? /^(drum|string)$/ : "duo",
+      );
+    } else await expect(cut).toHaveCount(0);
+    await expect(canvas).toHaveCSS("transform", "none");
     await page.reload();
     await expect(stage).not.toHaveAttribute("data-sky-flash");
-    if (zoom) await expect(stage).toHaveAttribute("data-zoom", "1");
-    else await expect(stage).not.toHaveAttribute("data-zoom");
+    await expect(cut).toHaveCount(0);
     await page.keyboard.press("3");
-    if (zoom) await expect(stage).toHaveAttribute("data-zoom", zoom);
-    else await expect(stage).not.toHaveAttribute("data-zoom");
+    await expect(cut).toHaveCount(0);
+    await expect(canvas).toHaveCSS("transform", "none");
     await page.keyboard.press("2");
     const figure = page.locator("#driveScore .drive-figure");
     await expect(figure).toHaveText(`＋${gain}`);

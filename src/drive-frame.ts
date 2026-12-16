@@ -30,3 +30,10 @@ export function driveFrame(s: GameState) {
 }
 
 export type DriveFrame = NonNullable<ReturnType<typeof driveFrame>>;
+
+export function driveCut(gain: number) {
+  if (gain >= 300)
+    return { color: "rainbow", sound: "overlayResultRainbowA" } as const;
+  if (gain >= 100) return { color: "red", sound: "hotCut" } as const;
+  return undefined;
+}
