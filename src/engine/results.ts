@@ -37,9 +37,15 @@ export function closeLive(s: GameState) {
   s.live = null;
 }
 export function latest(s: GameState) {
-  if (s.mode !== "normal" || s.spin) return null;
+  if (s.spin) return null;
   const run = s.lives[0];
-  return run?.end === s.games ? run : null;
+  if (!run) return null;
+  // The last CZ stop closes the run. Offer its recap only after the
+  // following game has revealed and settled the loss.
+  if (s.verdict?.kind === "extra" && !s.verdict.won) return null;
+  if (s.resultNotice?.kind === "extra" && !s.resultNotice.won)
+    return run.end === s.games - 1 ? run : null;
+  return s.mode === "normal" && run.end === s.games ? run : null;
 }
 export function driveResult(s: GameState) {
   return s.driveResultPending;

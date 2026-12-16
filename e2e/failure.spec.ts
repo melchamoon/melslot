@@ -60,18 +60,22 @@ for (const [flag, kind, title, settings] of cases) {
       await concealed(page);
       await page.reload();
       await concealed(page);
+      const recap = page.locator("#recap");
       if (kind === "extra") {
-        await page.click("#lowerPanel");
-        const recap = page.locator("#recap");
-        await expect(recap).toBeVisible();
-        await expect(page.locator("#failure")).toHaveCount(0);
-        await expect(page.locator(".spinning")).toHaveCount(0);
-        await page.reload();
-        await expect(recap).toBeVisible();
+        await page.keyboard.press("b");
+        await concealed(page);
       }
       await page.click("#lowerPanel");
-      await expect(page.locator("#recap")).toBeHidden();
       const layer = page.locator("#failure");
+      if (kind === "extra") {
+        await expect(page.locator(".frame")).toHaveAttribute(
+          "data-reveal",
+          "freeze",
+        );
+        await expect(layer).toHaveCount(0);
+        await expect(page.locator(".spinning")).toHaveCount(0);
+      }
+      await expect(recap).toBeHidden();
       await expect(layer).toHaveAttribute("data-kind", kind);
       await expect(layer.locator("b")).toHaveText(title);
       if (kind === "hold") {
@@ -123,11 +127,17 @@ for (const [flag, kind, title, settings] of cases) {
       await expect(layer).toHaveText(copy);
       await expect(page.locator("#lowerPanel")).toHaveAttribute(
         "data-action",
-        "start",
+        kind === "extra" ? "bet" : "start",
       );
       await page.keyboard.press("b");
-      await expect(layer).toHaveText(copy);
+      if (kind === "extra") {
+        await expect(layer).toHaveCount(0);
+        await expect(recap).toBeVisible();
+        await page.reload();
+        await expect(recap).toBeVisible();
+      } else await expect(layer).toHaveText(copy);
       await page.click("#lowerPanel");
+      await expect(recap).toBeHidden();
       await expect(layer).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
     },

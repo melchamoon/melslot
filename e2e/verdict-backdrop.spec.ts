@@ -87,12 +87,11 @@ async function freezeExit(page: Page) {
   });
 }
 
-test("和楽器セッションの失敗画から復帰する先頭でも、屋上の夜景を舞台絵に戻さない", async ({
+test("和楽器の失敗画は屋上で表示し、MAX BET後はリザルトから復帰する", async ({
   page,
 }, info) => {
   await forceDetails(page, "extra", { result: "fail" });
   await turn(page);
-  await page.keyboard.press("b");
   await turn(page);
   const card = page.locator("#failure");
   await expect(card).toContainText("和楽器セッション失敗");
@@ -105,16 +104,14 @@ test("和楽器セッションの失敗画から復帰する先頭でも、屋�
   expect(image).toContain("rooftop.jpg");
   const stage = page.locator("main");
   await expect(stage).toHaveAttribute("data-location", "night-park");
+  await page.keyboard.press("b");
+  await expect(page.locator("#recap")).toBeVisible();
   await freezeExit(page);
   await page.keyboard.press("Space");
   await expect(stage).toHaveAttribute("data-location", "night-park");
   const frame = page.locator('.scene-cut[data-cut="return"] > .scene-frame');
-  await expect(frame).toContainText("祭りのあと");
+  await expect(frame).toContainText("TOTAL");
   await expect(frame.locator("[id]")).toHaveCount(0);
-  await expect(frame.locator(":scope > div > div").first()).toHaveCSS(
-    "background-image",
-    image,
-  );
   await page
     .locator(".lcd")
     .screenshot({ path: info.outputPath("rooftop.png") });
