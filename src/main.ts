@@ -11,7 +11,7 @@ import { holdingReels, liveStart, syncLiveEntry } from "./live-entry.ts";
 import { bonusStart, openingAward, syncBonusStart } from "./bonus-start.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { renderPlayScreen } from "./play-screen.ts";
-import { blueTotal } from "./engine/sound-cues.ts";
+import { blueTotal, victoryCue } from "./engine/sound-cues.ts";
 import { driveStopCut, type DriveCut } from "./drive-frame.ts";
 import { leverScene } from "./intro-clip.ts";
 import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
@@ -436,6 +436,8 @@ function halt(i: number) {
   if (cut) playSample(cut.sound);
   playBlueGain(s, priorBlue);
   const payout = s.spin ? undefined : finishStop(spin, before, reply);
+  const victory = victoryCue(s, spin);
+  if (victory) playSample(victory);
   save();
   update(cut, payout, elapsed === undefined ? undefined : { i, from, elapsed });
   if (broke(s)) credit();

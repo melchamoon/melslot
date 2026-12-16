@@ -90,6 +90,7 @@ export interface Hold {
   cutRoll?: number;
   story?: HoldStory;
   guaranteed?: true;
+  vMissed?: true;
   middle?: true;
   // Local presets only: the game behind the failure card always wins.
   overturn?: true;

@@ -4,6 +4,7 @@ import type { GameState, Role } from "./engine/types.ts";
 import { latest } from "./engine/results.ts";
 import { playingResult } from "./verdict-still.ts";
 import { gameZone } from "./engine/zone.ts";
+import { leftVictory } from "./engine/reels.ts";
 import { inPractice, practiceChange, songEnded } from "./engine/practice.ts";
 import { stageVoice, stageVoices } from "./st-voices.ts";
 import { storyLine } from "./st-story.ts";
@@ -242,6 +243,7 @@ function currentLine(s: GameState): Line {
     const speaker = held?.game === s.games && speakers.get(held.text);
     return held && speaker ? line(held.text, speaker, held.strong) : line();
   }
+  if (!s.hold && leftVictory(s, spin)) return line();
   const scene = storyBeat(s);
   if (scene) {
     const variations: readonly Exchange[] = scenes[scene];

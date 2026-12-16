@@ -54,10 +54,10 @@ async function lever(page: Page, role: string) {
 for (const [phase, trigger] of [
   ["intro", "middleCherry"],
   ["main", "strong"],
-  ["st", "cherry"],
+  ["st", "middleCherry"],
 ] as const) {
   test(
-    phase + "のSTで静かなリプレイにも会話。V対応役はレバーから赤、最後に金V",
+    phase + "のSTで静かなリプレイにも会話。V対応役はレバーから赤、告知で金V",
     async ({ page }) => {
       if (phase === "st") {
         const epoch = Date.UTC(2026, 0, 1);
@@ -104,7 +104,7 @@ for (const [phase, trigger] of [
       await expect(line).toBeEmpty();
       for (const key of "123") await page.keyboard.press(key);
       await lever(page, trigger);
-      for (const key of "123") {
+      for (const key of trigger === "middleCherry" ? "231" : "123") {
         await expect(line.locator("img")).toBeVisible();
         await expect(line).toHaveCSS("color", "rgb(181, 30, 43)");
         await expect(v).toHaveCount(0);

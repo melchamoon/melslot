@@ -17,6 +17,7 @@ import type { Flag, Random, GameState, Spin } from "./types.ts";
 import { beforeStop, afterStop } from "./counters.ts";
 import { hasBetResult } from "./results.ts";
 import { baseSkills } from "./rush.ts";
+import { announcedVictory } from "./hold-story.ts";
 import {
   land,
   completeReels,
@@ -209,7 +210,7 @@ function finishSpin(
       : s.verdict.kind === "hold")
   ) {
     s.verdict.story = challenge.story;
-    if ("guaranteed" in challenge && challenge.guaranteed)
+    if ("guaranteed" in challenge && announcedVictory(challenge))
       s.verdict.guaranteed = true;
   }
   settleBonus(s, spin, bonus);

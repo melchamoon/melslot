@@ -2,12 +2,7 @@ import { chime, playAdditionSound, playSample } from "./audio.ts";
 import { stopCabinetSamples } from "./effects.ts";
 import { driveResult } from "./engine/results.ts";
 import { displayedScene } from "./scene-view.ts";
-import {
-  driveGainCue,
-  payoutCue,
-  practiceCue,
-  victoryCue,
-} from "./engine/sound-cues.ts";
+import { driveGainCue, payoutCue, practiceCue } from "./engine/sound-cues.ts";
 import type { GameState, SceneHold, Spin } from "./engine/types.ts";
 
 export function playDriveResultSound(s: GameState) {
@@ -35,6 +30,4 @@ export function playSettledCues(
     playSample("session");
   const upgrade = practiceCue(s, before?.cue);
   if (upgrade) playSample(upgrade);
-  const victory = victoryCue(s, spin);
-  if (victory) playSample(victory);
 }

@@ -426,13 +426,13 @@ await test("STのV確定は中段チェリー、強セッション目、担当�
           assert(first.speaker && first.text);
           assert.equal(first.strong, red);
           assert.deepEqual(playLine(restored(s)), first);
-          assert(stop(s, 0) && stop(s, 1));
+          assert(stop(s, 1) && stop(s, 2));
           const second = playLine(s);
           assert(
             second.speaker && second.text && second.speaker !== first.speaker,
           );
           assert.equal(second.strong, red);
-          assert.equal(third(s, 2).text, red ? "" : second.text);
+          assert.equal(third(s, 0).text, red ? "" : second.text);
           assert.equal(playLine(restored(s)).text, red ? "" : second.text);
         }
       }

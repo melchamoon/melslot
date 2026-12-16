@@ -25,6 +25,10 @@ export function enteringStory(s: GameState) {
   return undefined;
 }
 
+export function announcedVictory(hold: Hold | null | undefined) {
+  return hold?.vMissed ? undefined : hold?.guaranteed;
+}
+
 function closingWin(s: GameState) {
   const outcome = s.spin?.rush;
   return !!outcome?.right;
@@ -168,6 +172,8 @@ export function validStory(hold: Hold): boolean {
   if (onWin !== undefined && (!peak || !stages.includes(onWin) || onWin < peak))
     return false;
   if (middle !== undefined && !enabled(middle)) return false;
+  if (hold.vMissed !== undefined && (!enabled(hold.vMissed) || !guaranteed))
+    return false;
   if (hold.overturn !== undefined && (!enabled(hold.overturn) || right))
     return false;
   return (

@@ -102,7 +102,7 @@ await test("設定6では区間別の当選率を入口とHOLDに適用し、発
   }
 });
 
-await test("アンコールの自然抽選は全対象で最終Gからも発展し、金Vだけが第3停止で告知される", () => {
+await test("アンコールの自然抽選は全対象で最終Gからも発展し、Vは対応する停止で告知される", () => {
   for (const track of ["drum", "guitar"] as const)
     for (const upper of [false, true])
       for (const [role, draw] of [
@@ -122,12 +122,10 @@ await test("アンコールの自然抽選は全対象で最終Gからも発展�
         const spin = s.spin;
         assert(spin && !spin.forced);
         assert.equal(spin.role, role);
-        for (const i of [2, 0]) {
-          assert(stop(s, i, 0));
-          assert.equal(s.hold, null);
-          assert.equal(victoryCue(s, spin), "");
-        }
-        assert(stop(s, 1, 0));
+        const cues = [2, 0, 1].map((i) => {
+          assert(stop(s, i));
+          return victoryCue(s, spin);
+        });
         if (role === "bell" || role === "miss") {
           assert.equal(s.mode, "normal");
           assert.equal(s.hold, null);
@@ -144,7 +142,13 @@ await test("アンコールの自然抽選は全対象で最終Gからも発展�
         assert.equal(first.left, 1);
         assert.equal(!!hold.guaranteed, v);
         assert.equal(!!hold.right, v);
-        assert.equal(victoryCue(s, spin), v ? "rise" : "");
+        const onLeft =
+          role === "cherry" || role === "melon" || role === "middleCherry";
+        assert.deepEqual(cues, [
+          "",
+          v && onLeft ? "rise" : "",
+          v && !onLeft ? "rise" : "",
+        ]);
         assert.equal(enteringStory(first), hold.story);
         // Another lit role inside the story can upgrade its award, never nest one.
         const next = [0.1, 0.99];

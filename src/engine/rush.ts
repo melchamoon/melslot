@@ -134,7 +134,8 @@ export function restoreStory(s: GameState) {
     (next && beforeExtension(next) !== next)
   )
     throw Error("invalid ST extension");
-  if (next && !h && next.left !== next.total) throw Error("invalid ST entry");
+  if (next && !h && (next.left !== next.total || next.vMissed))
+    throw Error("invalid ST entry");
   if (
     next &&
     h &&
@@ -146,6 +147,7 @@ export function restoreStory(s: GameState) {
       next.cut !== h.cut ||
       next.cutRoll !== h.cutRoll ||
       (h.middle && !next.middle) ||
+      next.vMissed !== h.vMissed ||
       next.guaranteed !== h.guaranteed)
   )
     throw Error("inconsistent ST progress");

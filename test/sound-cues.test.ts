@@ -1,62 +1,91 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { payoutCue, victoryCue } from "../src/engine/sound-cues.ts";
+import { victoryCue } from "../src/engine/sound-cues.ts";
+import { symbolAt } from "../src/engine/reels.ts";
+import { storyFrame } from "../src/st-story.ts";
+import { readTransfer, writeTransfer } from "../src/storage.ts";
+import { snapshot } from "./support.ts";
 
-await test("STのV確定は取りこぼしでも第3停止で昇格音。入賞音は成立したラインだけ", () => {
-  for (const [phase, roll, role] of [
-    ["intro", 0.008, "cherry"],
-    ["main", 0.014, "melon"],
-    ["st", 0.00001, "middleCherry"],
+await test("確定スイカ・チェリー・中段チェリーのVは左停止で一度。左を取りこぼしても虹当選", () => {
+  for (const [role, track, left, matched] of [
+    ["cherry", "drum", 16, true],
+    ["cherry", "drum", 6, false],
+    ["melon", "guitar", 14, true],
+    ["melon", "guitar", 10, false],
+    ["middleCherry", "drum", 6, true],
   ] as const) {
-    for (const elapsed of [0, 250]) {
-      const s = initial();
+    for (const order of [
+      [0, 1, 2],
+      [1, 0, 2],
+      [1, 2, 0],
+    ]) {
+      let s = initial();
       s.mode = "rush";
-      s.phase = phase;
-      s.track = phase === "main" ? "guitar" : "drum";
+      s.phase = "main";
+      s.track = track;
       s.left = 4;
-      assert(start(s, "", () => roll));
-      const spin = s.spin;
-      assert(spin);
-      assert.equal(spin.role, role);
-      assert.equal(victoryCue(s, spin), "");
-      for (const i of [1, 0]) {
-        assert(stop(s, i, elapsed));
-        assert.equal(victoryCue(s, spin), "");
+      // The centre and right reels miss a melon even when the left catches it.
+      s.positions[0] = left;
+      s.centers[0] = symbolAt(0, left);
+      assert(start(s, role, () => 0.9));
+      for (const i of order) {
+        const spin = s.spin!;
+        assert(stop(s, i, 0));
+        assert.equal(victoryCue(s, spin), i === 0 && matched ? "rise" : "");
+        assert.equal(
+          storyFrame(s, false)?.step,
+          matched && spin.stopped.includes(0) ? "v" : undefined,
+        );
+        s = readTransfer(writeTransfer(snapshot(s))).s;
+        assert.equal(
+          storyFrame(s, false)?.step,
+          matched && spin.stopped.includes(0) ? "v" : undefined,
+        );
       }
-      assert(stop(s, 2, elapsed));
-      assert.equal(victoryCue(s, spin), "rise");
-      assert.equal(
-        payoutCue(s, spin),
-        role !== "middleCherry" && elapsed ? role : "",
-      );
-      if (role !== "middleCherry" && !elapsed) assert.equal(s.pay, 0);
-      assert(start(s, "miss"));
-      const next = s.spin;
-      assert(next);
-      for (const i of [0, 1, 2]) assert(stop(s, i));
-      assert.equal(victoryCue(s, next), "");
+      assert.equal(s.pay, matched && role !== "melon" ? 2 : 0);
+      assert(s.hold?.right && s.hold.guaranteed);
+      assert.equal(s.hold.peak, 5);
+      for (let game = 1; game <= 6; game++) {
+        assert(start(s, "miss"));
+        assert.equal(storyFrame(s, false)?.level, Math.min(game, 5));
+        assert.equal(storyFrame(s, false)?.step, game === 6 ? "final" : game);
+        for (const i of order) {
+          const spin = s.spin!;
+          assert(stop(s, i));
+          assert.equal(victoryCue(s, spin), "");
+        }
+      }
+      assert(s.verdict?.won);
+      assert.equal(!!s.verdict.guaranteed, matched);
     }
   }
 });
 
 await test("スキルVの点灯や当選だけでは無音。Vの対応役を引いたときだけ鳴る", () => {
-  for (const [role, sound] of [
-    ["miss", ""],
-    ["replay", ""],
-    ["chance", "rise"],
-    ["strong", "rise"],
+  for (const [role, lv, sound] of [
+    ["miss", 2, ""],
+    ["replay", 0, ""],
+    ["replay", 2, "rise"],
+    ["chance", 2, "rise"],
+    ["strong", 2, "rise"],
   ] as const) {
     const s = initial();
     s.mode = "rush";
     s.phase = "st";
     s.left = 3;
-    s.skills[3] = 2;
+    s.skills[role === "replay" ? 0 : 3] = lv;
     assert(start(s, role, () => 0.02));
     const spin = s.spin;
     assert(spin);
-    for (const i of [0, 1, 2]) assert(stop(s, i));
+    for (const i of [0, 1]) {
+      assert(stop(s, i));
+      assert.equal(victoryCue(s, spin), "");
+      assert.notEqual(storyFrame(s, false)?.step, "v");
+    }
+    assert(stop(s, 2));
     if (role === "replay") assert(s.hold?.right);
     assert.equal(victoryCue(s, spin), sound);
+    assert.equal(storyFrame(s, false)?.step, sound ? "v" : undefined);
   }
 });

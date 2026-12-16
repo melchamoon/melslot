@@ -14,6 +14,7 @@ import {
 import type { Page } from "@playwright/test";
 import { visibility } from "./visibility.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { aimReel } from "./aim-reel.ts";
 import { forceNext, forceDetails } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -451,13 +452,13 @@ test("SEゼロでも白青の光とセッション柄揃いは残り、音量を
   await sounds(page);
 });
 
-for (const [phase, roll] of [
-  ["intro", 0.008],
-  ["main", 0.014],
-  ["st", 0.00001],
+for (const [phase, roll, before, after] of [
+  ["intro", 0.008, "", "23"],
+  ["main", 0.014, "2", "3"],
+  ["st", 0.00001, "", "23"],
 ] as const) {
   test(
-    phase + "のV確定は第3停止に1度。次のセッション柄揃いとは別の昇格音",
+    phase + "のV確定は左停止に1度。次のセッション柄揃いとは別の昇格音",
     async ({ page }) => {
       const state = initial();
       state.mode = "rush";
@@ -469,17 +470,19 @@ for (const [phase, roll] of [
       expect(start(state, "", () => roll)).toBe(true);
       await prepare(page, "", state);
       const medal = page.locator("#stStory[data-step=v] .st-v");
-      for (const key of "21") await page.keyboard.press(key);
+      for (const key of before) await page.keyboard.press(key);
       await expect(medal).toHaveCount(0);
       await sounds(page);
       const end = await page.evaluate(() => performance.now());
-      await page.keyboard.press("3");
+      await aimReel(page, 0);
       await expect(
         medal.getByRole("img", { name: "V", exact: true }),
       ).toBeVisible();
       const [event] = await sounds(page, "rise");
       expect(event).toMatchObject({ when: end, offset: 0 });
       expect(event.level).toBeCloseTo(expectedGain("rise"), 5);
+      for (const key of after) await page.keyboard.press(key);
+      await sounds(page, "rise");
       await page.click("#menu");
       await page.click("#ok");
       await sounds(page, "rise");

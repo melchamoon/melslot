@@ -19,6 +19,7 @@ import { baseSkills, rushGames, settleHold } from "./rush.ts";
 import { applySkill, openGifts, awardPoints, resetGifts } from "./gifts.ts";
 import { roles } from "./rules.ts";
 import { sessionGames } from "./session-cz.ts";
+import { leftVictory, leftVictoryRole } from "./reels.ts";
 function log(s: GameState, label: string) {
   s.history.unshift({ g: s.games, label, diff: medalDifference(s) });
   if (s.history.length > 30) s.history.pop();
@@ -284,6 +285,13 @@ export function advanceGame(s: GameState, spin: Spin, nominal: number) {
     return;
   }
   s.rematch = null;
+  const entry = spin.rush?.hold;
+  if (entry?.guaranteed && !s.hold) {
+    const matched = leftVictoryRole(role)
+      ? leftVictory(s, spin)
+      : s.lastRole === role;
+    if (!matched) entry.vMissed = true;
+  }
   if (s.mode === "rush" && settleHold(s, spin.rush)) return;
   if (event && event !== "pass") {
     s.park = null;

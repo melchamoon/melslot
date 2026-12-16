@@ -43,6 +43,23 @@ export function winningRows(role: Line, common: boolean, i: number) {
   if (role === "strong") return [-1];
   return [0];
 }
+
+export function leftVictoryRole(role: Role) {
+  return role === "melon" || role === "cherry" || role === "middleCherry";
+}
+
+export function leftVictory(s: GameState, spin: Spin) {
+  const { role, rush, stopped } = spin;
+  const hold = rush?.hold;
+  return (
+    hold?.guaranteed &&
+    hold.left === hold.total &&
+    leftVictoryRole(role) &&
+    stopped.includes(0) &&
+    symbolAt(0, s.positions[0], winningRows(role, false, 0)[0]) ===
+      (role === "melon" ? 4 : 2)
+  );
+}
 function wrongOrder(spin: Spin, i: number) {
   const { nav, stopped } = spin;
   return (

@@ -17,18 +17,22 @@ export async function aimReel(page: Page, reel: number) {
     const candidate = structuredClone(saved);
     land(candidate, reel, elapsed);
     if (candidate.positions[reel] !== ideal.positions[reel]) continue;
-    await page
-      .locator(".reel")
-      .nth(reel)
-      .evaluate((node, timing) => {
-        const animation = node.firstElementChild?.getAnimations()[0];
-        if (!animation) throw new Error("回転中のリールがありません");
-        animation.currentTime = timing;
-        if (!(node instanceof HTMLElement))
-          throw new Error("リール要素がありません");
-        node.click();
-      }, elapsed);
+    await stopReelAt(page, reel, elapsed);
     return;
   }
   throw new Error("指定したリールの入賞位置に合わせられません");
+}
+
+export async function stopReelAt(page: Page, reel: number, elapsed: number) {
+  await page
+    .locator(".reel")
+    .nth(reel)
+    .evaluate((node, timing) => {
+      const animation = node.firstElementChild?.getAnimations()[0];
+      if (!animation) throw new Error("回転中のリールがありません");
+      animation.currentTime = timing;
+      if (!(node instanceof HTMLElement))
+        throw new Error("リール要素がありません");
+      node.click();
+    }, elapsed);
 }

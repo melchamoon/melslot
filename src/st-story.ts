@@ -1,6 +1,7 @@
 import type { GameState, HoldStory } from "./engine/types.ts";
 import { repriseFor, type Script } from "./st-reprise.ts";
-import { storyLevel } from "./engine/hold-story.ts";
+import { announcedVictory, storyLevel } from "./engine/hold-story.ts";
+import { leftVictory } from "./engine/reels.ts";
 import { playingResult } from "./verdict-still.ts";
 
 type Exchange = readonly ["M" | "N", string, string];
@@ -102,7 +103,7 @@ export function storyTurn(s: GameState) {
   const beat = total - h.left + Number(!!s.spin);
   return {
     story: h.story,
-    guaranteed: h.guaranteed,
+    guaranteed: announcedVictory(h),
     beat,
     final: beat === total,
   };
@@ -179,6 +180,8 @@ export function storyFrame(
       guaranteed: verdict.guaranteed,
       level: 1,
     };
+  if (!aligning && !s.hold && s.spin && leftVictory(s, s.spin))
+    return { story: "unison", guaranteed: true, level: 0, step: "v" };
   const turn = storyTurn(s);
   if (!turn) return undefined;
   const { story, guaranteed, beat, final } = turn;

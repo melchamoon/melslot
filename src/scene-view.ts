@@ -9,7 +9,11 @@ import {
   validReadout,
 } from "./scene-readout.ts";
 import { place } from "./story.ts";
-import { isHoldStory, storyLevel } from "./engine/hold-story.ts";
+import {
+  announcedVictory,
+  isHoldStory,
+  storyLevel,
+} from "./engine/hold-story.ts";
 import { stages } from "./engine/story-lights.ts";
 import { bonusTypes, modes, phases } from "./engine/rules.ts";
 import { questionRate, questionKind } from "./question-color.ts";
@@ -31,7 +35,7 @@ export function beforeSettlement(s: GameState): SceneHold {
     ...(cue ? { cue } : {}),
     ...(parkTurn ? { parkTurn } : {}),
     ...(s.hold?.story ? { story: s.hold.story } : {}),
-    ...(s.hold?.guaranteed ? { guaranteed: true } : {}),
+    ...(announcedVictory(s.hold) ? { guaranteed: true } : {}),
     ...(s.hold?.story && s.hold.left === 1
       ? { storyLevel: storyLevel(s) }
       : {}),

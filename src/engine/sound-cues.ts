@@ -1,6 +1,7 @@
 import { awardAmountTier } from "./award-amount.ts";
 import { currentLegend } from "./legend.ts";
-import { enteringStory } from "./hold-story.ts";
+import { announcedVictory, enteringStory } from "./hold-story.ts";
+import { leftVictory, leftVictoryRole } from "./reels.ts";
 import { inPractice } from "./practice.ts";
 import type { Cue, GameState, Spin } from "./types.ts";
 
@@ -61,20 +62,17 @@ export function driveGainCue(s: GameState, spin: Spin) {
   return gainResultSound(amount);
 }
 
-// The new V can be a full card or a seal on the previous loss. Neither
-// depends on collecting the trigger symbol, or on the persistent skill lamp.
 export function victoryCue(s: GameState, spin: Spin) {
   const prior = s.resultNotice;
-  if (
-    spin.stopped.length !== 3 ||
-    s.bonusResult ||
-    s.bonusNotice ||
-    (prior && (prior.won || !prior.story)) ||
-    !s.hold?.guaranteed ||
-    enteringStory(s) !== "unison"
-  )
+  if (s.bonusResult || s.bonusNotice || (prior && (prior.won || !prior.story)))
     return "";
-  return "rise";
+  if (spin.rush?.hold?.guaranteed && leftVictoryRole(spin.role))
+    return spin.stopped.at(-1) === 0 && leftVictory(s, spin) ? "rise" : "";
+  return spin.stopped.length === 3 &&
+    announcedVictory(s.hold) &&
+    enteringStory(s) === "unison"
+    ? "rise"
+    : "";
 }
 
 // Sound the closing lever independently of any border upgrade. This
