@@ -268,7 +268,7 @@ export function reelReveal(
     setPhase("seven");
     frame.dataset.seven = kind;
     playSevenLanding();
-    if (frame.hasAttribute("data-judging")) frame.classList.add("flash");
+    frame.classList.add("flash");
     reels.forEach((reel, i) => {
       const strip = makeStrip(i, to[i], 0);
       for (const row of winningRows(kind, false, i))

@@ -10,11 +10,10 @@ air.setAttribute("aria-hidden", "true");
 
 // The air behind every session warms up for its last games and for a
 // result held until the next lever.
-export function showSessionStage(s: GameState) {
+export function showSessionStage(s: GameState, frozen: boolean) {
   const room = sessionRoom(s);
   const spin = s.spin;
   // The freeze still belongs to the session. The air leaves with the result.
-  const frozen = !!document.querySelector('.frame[data-reveal="freeze"]');
   const result = !frozen && (!!spin?.verdict || !!s.resultNotice);
   if (room && !result) {
     if (!air.isConnected) deck.append(air);

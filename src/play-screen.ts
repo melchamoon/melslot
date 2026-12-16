@@ -67,6 +67,6 @@ export function renderPlayScreen(
     panelOpen ||
     recap ||
     speed > 1;
-  stageFilm(view, filmCovered);
+  stageFilm(view, filmCovered, reveal.freezing);
   return fresh;
 }

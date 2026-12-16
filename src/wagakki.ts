@@ -1,7 +1,6 @@
 import type { GameState } from "./engine/types.ts";
 import { $, element } from "./dom.ts";
 import "./styles/wagakki.css";
-import { showSessionStage } from "./session-stage.ts";
 
 const stage = $("backdrop");
 const cabinet = element("main");
@@ -22,7 +21,6 @@ function strike(instrument: "taiko" | "shamisen") {
 // Only the lever marks the downbeat. The first stop clears even a short
 // remaining pulse, and a redraw or restored spin must not play it again.
 export function showWagakki(s: GameState, covered: boolean) {
-  showSessionStage(s);
   const spin = s.mode === "extra" && !s.spin?.stopped.length ? s.spin : null;
   const fresh = game === s && spin !== downbeat;
   const previous = downbeat;
