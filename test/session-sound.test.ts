@@ -57,7 +57,7 @@ await test("当落保留の実入賞も鳴り、次のレバーのセッショ�
   assert.equal(play(s, "miss"), "");
 });
 
-await test("確定画では実際の入賞音を重ね、最終リザルトはジングルだけ", () => {
+await test("確定画でもボーナス最終ゲームでも実際のセッション目の入賞音が鳴る", () => {
   const s = initial();
   assert.equal(play(s, "judge"), "");
   assert.equal(play(s, "strong"), "session");
@@ -66,7 +66,7 @@ await test("確定画では実際の入賞音を重ね、最終リザルトは�
   assert.equal(play(s, "chance"), "session");
   assert(decideJudge(s, () => 0.99, "bonus"));
   s.left = 1;
-  assert.equal(play(s, "strong"), "");
+  assert.equal(play(s, "strong"), "session");
   assert.equal(s.pay, 1);
   assert(s.bonusResult);
 });
@@ -105,7 +105,7 @@ await test("6通りの押し順は正解時のみベル音。共通ベルと違�
   assert.equal(orders.size, 6);
 });
 
-await test("確定、LIVE JUDGE、青の枚数決定でも実際のベルを鳴らし、最終リザルトは除く", () => {
+await test("確定、LIVE JUDGE、青の枚数決定でも実際のベルを鳴らす", () => {
   for (const role of ["bell", "common"] as const) {
     const s = initial();
     play(s, "judge");
@@ -116,13 +116,36 @@ await test("確定、LIVE JUDGE、青の枚数決定でも実際のベルを鳴�
     assert(decideJudge(s, () => 0));
     assert.equal(play(s, role), "bell");
     assert.equal(s.amount?.kind, "blue");
-    const t = enterBonus(initial(), "bonus");
-    play(t, "miss");
-    t.left = 1;
-    assert.equal(play(t, role), "");
-    assert.equal(t.pay, 15);
-    assert(t.bonusResult);
   }
+});
+
+await test("ボーナス最終ゲームも実入賞に応じて第3停止で鳴る", () => {
+  for (const [role, cue, pay] of [
+    ["bell", "bell", 15],
+    ["common", "bell", 15],
+    ["cherry", "cherry", 2],
+    ["melon", "melon", 5],
+    ["chance", "session", 1],
+  ] as const) {
+    const s = enterBonus(initial(), "bonus");
+    play(s, "miss");
+    s.left = 1;
+    assert.equal(play(s, role), cue);
+    assert.equal(s.pay, pay);
+    assert(s.bonusResult);
+    assert.equal(s.resultBet, false);
+  }
+  const s = enterBonus(initial(), "bonus");
+  play(s, "miss");
+  s.left = 1;
+  assert(start(s, "bell", () => 0.98));
+  const spin = s.spin;
+  assert(spin?.nav);
+  const [first, second, third] = spin.nav;
+  for (const i of [second, first, third]) assert(stop(s, i));
+  assert(s.bonusResult);
+  assert.equal(s.pay, 0);
+  assert.equal(payoutCue(s, spin), "");
 });
 
 await test("練習の青緑赤だけ新たな1マスの点灯時に鳴り、同時入賞と独立する", () => {

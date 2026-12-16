@@ -3,12 +3,11 @@ import { enteringStory } from "./hold-story.ts";
 import { inPractice } from "./practice.ts";
 import type { Cue, GameState, Spin } from "./types.ts";
 
-// Only a completed paying line belongs to the third stop. A pending
-// verdict and the following lever's decorative alignments are independent.
+// Play a completed line on the third stop, even if it ends the bonus.
+// Decorative alignments on the following lever are independent.
 export function payoutCue(s: GameState, spin: Spin) {
   const { role, stopped } = spin;
-  if (s.spin || stopped.length !== 3 || role !== s.lastRole || s.bonusResult)
-    return "";
+  if (s.spin || stopped.length !== 3 || role !== s.lastRole) return "";
   if (role === "replay") {
     // The failure card's replay sounds the same on either rematch outcome.
     const rematch = spin.rush?.final && spin.verdict?.kind === "hold";

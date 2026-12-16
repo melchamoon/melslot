@@ -164,7 +164,7 @@ test("ボーナス確定の直撃だけではセッション入賞音を鳴ら�
   await count(page, 0);
 });
 
-test("ボーナス中の実入賞は通常どおり。終了リザルトだけは入賞音を止めて持ち越さない", async ({
+test("ボーナス最終ゲームも第3停止で入賞音が鳴り、MAX BETでは繰り返さない", async ({
   page,
 }) => {
   // A decided seven keeps its full amount until its first paid game.
@@ -186,20 +186,22 @@ test("ボーナス中の実入賞は通常どおり。終了リザルトだけ�
   await stop(page);
   await count(page, 1);
   await draw(page, "strong");
-  await stop(page);
-  await expect(page.locator("#gifts [data-arrived]").first()).toBeVisible();
+  await stop(page, "12");
   await count(page, 1);
+  await stop(page, "3");
+  await expect(page.locator("#gifts [data-arrived]").first()).toBeVisible();
+  await count(page, 2);
   await page.clock.runFor(1000);
   await page.keyboard.press("b");
   await expect(page.locator("#bonusResult")).toBeVisible();
-  await count(page, 1);
+  await count(page, 2);
   await draw(page, "miss");
   await passEntryTitle(page);
   await stop(page);
-  await count(page, 1);
+  await count(page, 2);
   await draw(page, "chance");
   await stop(page);
-  await count(page, 2);
+  await count(page, 3);
 });
 
 test("ミュート・効果音ゼロを解除しても入賞音をあとから鳴らさない", async ({

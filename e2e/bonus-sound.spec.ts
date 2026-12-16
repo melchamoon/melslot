@@ -331,12 +331,15 @@ test("終了のMAX BETで#22を再生し、鳴り終わっても設定や復元�
   page,
 }) => {
   await ending(page);
+  await readyChimes(page);
   for (const index of await bellOrder(page))
     await page.keyboard.press(String(index + 1));
   await expect(page.locator("#pay")).toHaveText("15");
-  await expectChimes(page);
+  await expectChimes(page, "bell");
+  expect((await read(page)).starts).not.toContain("result");
   await page.click("#lowerPanel");
   const started = await jingle(page, "result");
+  await expectChimes(page, "bell");
   expect((await read(page)).reelStops).toBe(3);
   expect(
     started.filter((type) => type === "jackpot" || type === "result"),
@@ -349,6 +352,7 @@ test("終了のMAX BETで#22を再生し、鳴り終わっても設定や復元�
   await page.fill("#music", "100");
   await page.click("#ok");
   await quiet(page, []);
+  await expectChimes(page);
   await startSet(page);
   await expect.poll(async () => (await read(page)).starts).toContain("bgm");
 });
