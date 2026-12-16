@@ -307,13 +307,22 @@ for (const [kind, landing, line] of [
       expect(
         await screenFlash.evaluate((el) => {
           const [flash] = el.getAnimations();
+          const { delay, duration, iterations } = flash.effect!.getTiming();
           flash.pause();
-          return [0, 299, 300, 315, 399, 400, 499, 500, 599, 600].map((ms) => {
-            flash.currentTime = ms;
-            return Number(getComputedStyle(el).opacity);
-          });
+          const opacity = [0, 499, 505, 579, 585, 659, 665, 739, 741].map(
+            (ms) => {
+              flash.currentTime = ms;
+              return Number(getComputedStyle(el).opacity);
+            },
+          );
+          return { delay, duration, iterations, opacity };
         }),
-      ).toEqual([0, 0, 1, 1, 0, 1, 0, 1, 0, 0]);
+      ).toEqual({
+        delay: 500,
+        duration: 80,
+        iterations: 3,
+        opacity: [0, 0, 1, 0, 1, 0, 1, 0, 0],
+      });
       expect(await windows(page)).toEqual(line);
       await expectRun(page, false);
       await expect(page.locator(".frame.flash")).toHaveCount(1);
