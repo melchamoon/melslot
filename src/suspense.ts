@@ -2,6 +2,7 @@ import { playingResult } from "./verdict-still.ts";
 import { questionCut, sessionQuestion } from "./question-cut.ts";
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
+import { prepareFocusLines } from "./focus-lines.ts";
 
 const card = $("suspense");
 const text = element("b", card);
@@ -39,5 +40,6 @@ export function showSuspense(
   card.toggleAttribute("data-hot", !!(s.scene?.hotQuestion ?? s.czHotQuestion));
   card.toggleAttribute("data-enter", fresh && !auto && !reduce.matches);
   if (text.textContent !== line) text.textContent = line;
+  if (card.hidden) prepareFocusLines();
   card.hidden = false;
 }

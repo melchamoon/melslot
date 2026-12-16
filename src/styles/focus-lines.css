@@ -1,0 +1,41 @@
+.focus-lines,
+#stStory::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--focus-sprite, none);
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-size: 100% 400%;
+}
+.focus-lines {
+  display: none;
+}
+main:not(:has(.frame:is([data-reveal="session"], [data-reveal="release"])))
+  .lcd:has(> #suspense:not([hidden])):not(:has(> video:not([hidden]))) {
+  > .focus-lines {
+    display: block;
+    z-index: 1;
+  }
+  > :is(#stage, #count, #event, #practiceBoard) {
+    z-index: 2;
+  }
+  &:has(> #stStory:not([hidden])) > .focus-lines {
+    display: none;
+  }
+  /* Above the artwork and its shading, under the ST rim and heading. */
+  > #stStory:not([hidden])::after {
+    content: "";
+    z-index: -1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) .focus-lines,
+  main:not([data-calm]) #stStory::after {
+    animation: focus-lines var(--focus-cycle, 0s) steps(1) infinite;
+  }
+  main[inert] .focus-lines,
+  main[inert] #stStory::after {
+    animation-play-state: paused;
+  }
+}

@@ -28,7 +28,7 @@ async function save(page: Page, s: GameState) {
   await page.reload({ waitUntil: "domcontentloaded" });
 }
 
-test("課題曲3G目の停止後は絵の倍率を保って字幕を出し、次のレバーで消す", async ({
+test("課題曲3G目の停止後は字幕の後ろで集中線を切り替え、次のレバーで消す", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -50,6 +50,7 @@ test("課題曲3G目の停止後は絵の倍率を保って字幕を出し、次
   await save(page, s);
   await expect(page.locator(".spinning")).toHaveCount(3);
   const count = page.locator("#count");
+  const lines = page.locator(".focus-lines");
   for (let game = 0; game < 3; game++) {
     if (game) await page.keyboard.press("Space");
     for (const key of "213") {
@@ -64,13 +65,53 @@ test("課題曲3G目の停止後は絵の倍率を保って字幕を出し、次
     "-webkit-text-stroke-color",
     "rgb(18, 25, 39)",
   );
+  await expect(lines).toBeVisible();
+  await expect(lines).toHaveCSS("z-index", "1");
+  await expect(count).toHaveCSS("z-index", "2");
+  const frames = await lines.evaluate((el) => {
+    const motion = el
+      .getAnimations()
+      .find(
+        (animation) =>
+          "animationName" in animation &&
+          animation.animationName === "focus-lines",
+      )!;
+    motion.pause();
+    const cycle = Number(motion.effect?.getTiming().duration);
+    const position = (time: number) => {
+      motion.currentTime = time;
+      return getComputedStyle(el).backgroundPosition;
+    };
+    return {
+      first: position(0),
+      firstLast: position(79),
+      next: position(80),
+      positions: Array.from({ length: 32 }, (_, i) => position(i * 80 + 1)),
+      wrapped: position(cycle),
+    };
+  });
+  expect(frames.firstLast).toBe(frames.first);
+  expect(frames.next).not.toBe(frames.first);
+  expect(new Set(frames.positions).size).toBe(4);
+  expect(
+    frames.positions
+      .slice(1)
+      .every((frame, i) => frame !== frames.positions[i]),
+  ).toBe(true);
+  expect(frames.positions.at(-1)).not.toBe(frames.first);
+  expect(frames.wrapped).toBe(frames.first);
   expect(await zoom(page, "#backdrop")).toBe(1);
   expect(await count.boundingBox()).toEqual(label);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#suspense")).toBeVisible();
+  await expect(lines).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(lines).toHaveCSS("animation-name", "none");
+  await expect(lines).toHaveCSS("background-image", /^url\("data:image\/png/);
   expect(await zoom(page, "#backdrop")).toBe(1);
   await page.click("#lowerPanel");
   await expect(page.locator("#suspense")).toBeHidden();
+  await expect(lines).toBeHidden();
   expect(await zoom(page, "#backdrop")).toBe(1);
 });
 
@@ -174,6 +215,16 @@ for (const fixture of cases) {
     await expect(question).toBeHidden();
     await page.keyboard.press("3");
     await expect(question).toBeVisible();
+    await expect(lcd.locator(".focus-lines")).toBeHidden();
+    const lines = await lcd.locator("#stStory").evaluate((el) => {
+      const style = getComputedStyle(el, "::after");
+      return {
+        position: style.zIndex,
+        drawn: style.backgroundImage.startsWith("url("),
+        duration: style.animationDuration,
+      };
+    });
+    expect(lines).toEqual({ position: "-1", drawn: true, duration: "2.56s" });
     expect(
       await page.evaluate(
         () => JSON.parse(localStorage.getItem("melslot.v2")!).s.verdict.won,
