@@ -20,7 +20,9 @@ export function startDebug(
   // queued until the next eligible spin, including across saved sessions.
   const { details } = prefs;
   const waiting =
-    (s.judge || s.amount) &&
+    (s.judge ||
+      s.amount ||
+      (s.mode === "finale" && (s.left || s.finaleDrive))) &&
     prefs.force !== "common" &&
     prefs.force !== "orderBell" &&
     !isRole(prefs.force);
@@ -78,10 +80,11 @@ export function finishDebug(s: GameState, prefs: DebugPreferences) {
   if (plan.zone === "special") {
     if (
       (flag === "legend" && s.mode === "legend") ||
-      (flag === "finale" && s.mode === "rush")
+      (flag === "finale" && s.mode === "finale")
     ) {
       placeTrack(s, plan.track);
-      s.left = plan.left;
+      if (flag === "finale") s.resume = plan.left;
+      else s.left = plan.left;
     }
     return;
   }

@@ -289,6 +289,7 @@ export interface GameState {
   graph: number[];
   lastClip: Clip | "";
   finales: number;
+  finaleDrive: boolean;
   stamps: number | null;
   cue: Cue | null;
   bet: boolean;

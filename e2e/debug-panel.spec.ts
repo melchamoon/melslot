@@ -234,7 +234,11 @@ async function previewFilm(page: Page, name: string) {
   const card = page.locator(`.lcd > .challenge-preview[data-track="${name}"]`);
   await expect(poster).toHaveAttribute(
     "src",
-    challenge ? `./assets/challenge-${name}.jpg` : `./posters/${name}.jpg`,
+    challenge
+      ? `./assets/challenge-${name}.jpg`
+      : name === "finale"
+        ? "./assets/finale.jpg"
+        : `./posters/${name}.jpg`,
   );
   await expect
     .poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth))

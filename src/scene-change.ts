@@ -31,7 +31,7 @@ function nextCut(s: GameState, held: boolean): Cut | undefined {
   const zone = gameZone(s);
   // A result card can hide a stage that is already updating underneath.
   // Fade its last frame out even when both location keys are identical.
-  const same = held ? "return" : undefined;
+  const same = held || old.mode === "finale" ? "return" : undefined;
   if (zone === "normal") {
     const next = screenPlace(s);
     if (next === "green-room" || next === "night-park")

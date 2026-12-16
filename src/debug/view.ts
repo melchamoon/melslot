@@ -10,7 +10,9 @@ const option = (value: string | number, text: string) =>
 function poster(id: string) {
   const picture = isChallenge(id)
     ? challengeArt(id)
-    : asset("posters/" + id + ".jpg");
+    : id === "finale"
+      ? asset("assets/finale.jpg")
+      : asset("posters/" + id + ".jpg");
   return '<img alt="" src="' + picture + '">';
 }
 function autoPane() {

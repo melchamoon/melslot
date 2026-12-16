@@ -48,11 +48,12 @@ for (const setting of sample) {
   for (let i = 0; i < games; i++) {
     if (s.judge?.step === "ready") assert(decideJudge(s, random));
     borrow(s);
-    const { coins, mode, high, phase } = s;
+    const { coins, high } = s;
     if (mode === "rush" && s.hold) hold++;
     const revealing = !!s.judge;
     assert(start(s, "", random));
     assert(s.spin, "spin did not start");
+    const { mode, phase } = s;
     const { nav } = s.spin;
     if (mode === "legend") length++;
     if ((mode === "normal" || mode === "cz") && s.spin.common) slope++;

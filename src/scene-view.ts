@@ -66,7 +66,13 @@ export function holdScene(s: GameState, before: SceneHold) {
     if (kind) s.czHotQuestion ??= questionColor(kind, false);
   }
   // A bonus result defers even an immediate clip to the next lever.
-  if (s.lastClip && !s.bonusResult && !deferredMovie(s.lastClip)) return;
+  if (
+    s.mode !== "finale" &&
+    s.lastClip &&
+    !s.bonusResult &&
+    !deferredMovie(s.lastClip)
+  )
+    return;
   delete before.readout;
   const change =
     before.mode !== s.mode ||

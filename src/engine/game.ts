@@ -36,7 +36,7 @@ import {
 import { defaultSetting, roles, isBonus, isRole, isFlag } from "./rules.ts";
 import { finalContest, showVerdict, settleVerdict } from "./verdict.ts";
 import { activeBonus, settleBonus } from "./bonus-result.ts";
-import { settle } from "./settlement.ts";
+import { leaveFinale, prepareDriveJudge, settle } from "./settlement.ts";
 import { placeMidway } from "./entry.ts";
 export { roles, flags, symbols } from "./rules.ts";
 export function initial(): GameState {
@@ -109,6 +109,7 @@ export function initial(): GameState {
     graph: [0],
     lastClip: "",
     finales: 0,
+    finaleDrive: false,
     stamps: null,
     cue: null,
     bet: false,
@@ -165,7 +166,9 @@ export function start(
   if (s.spin || exclusive(s) || (!s.bet && !s.replay && s.coins < 3))
     return false;
   if (!debugBuild) s.setting = defaultSetting;
-  const reserved = !!s.judge || !!s.amount;
+  leaveFinale(s);
+  const ending = s.mode === "finale";
+  const reserved = ending || !!s.judge || !!s.amount;
   const czPreset = debugBuild && !reserved ? takeCZ(s) : undefined;
   const orderBell = requested === "orderBell";
   const draw = orderBell ? "bell" : requested;
@@ -214,7 +217,7 @@ export function start(
           rng(),
         );
   let event: Outcome, rush: RushDraw | null | undefined;
-  if (deciding) {
+  if (ending || deciding) {
     if (force === "common") role = "bell";
     else if (blueTurn && force && orderBell) role = "miss";
     event = "";
@@ -260,6 +263,7 @@ export function start(
     (blueTurn && !force && role === "bell" && commonBell(s, rng));
   // SKY BONUSの通常ベルは、ナビを出さない左中右の入賞形を使う。
   const nav =
+    !ending &&
     verdict?.kind !== "opening" &&
     ((debugBuild && orderBell) ||
       s.mode === "bonus" ||
@@ -299,7 +303,7 @@ export function start(
   if (shownFreeze) s.spin.freeze = shownFreeze;
   if (nextFreeze) s.spin.nextFreeze = nextFreeze;
   if (revive) s.spin.revive = true;
-  if (deciding) {
+  if (ending || deciding) {
     if (common) s.spin.common = true;
     if (blueTurn) startBlueTurn(s, s.spin, rng);
     return true;
@@ -384,13 +388,7 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   }
   settleBonus(s, spin, bonus);
   afterStop(s, result);
-  if (s.verdict?.kind === "legend")
-    s.judge = {
-      step: "win",
-      floor: "double",
-      setting: spin.setting,
-      drive: true,
-    };
+  if (s.verdict?.kind === "legend") prepareDriveJudge(s, spin.setting);
   placeMidway(s);
   recordGraph(s);
   return true;

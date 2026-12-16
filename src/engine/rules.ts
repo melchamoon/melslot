@@ -8,6 +8,7 @@ export const modes = [
   "bonus",
   "extra",
   "legend",
+  "finale",
 ] as const;
 export const outcomes = [
   "",

@@ -1,3 +1,4 @@
+import { emptyMeter } from "./counters.ts";
 import { beginJudge } from "./live-judge.ts";
 import { rightFor } from "./judge-right.ts";
 import type { Instrument, Clip, Party, Spin, GameState } from "./types.ts";
@@ -142,31 +143,49 @@ function playFinale(
   track: Instrument,
   special: boolean | undefined,
 ) {
-  if (!s.live || s.mode === "normal" || s.mode === "cz")
-    beginAT(s, track, true);
-  if (!s.upper) s.top++;
+  if (!s.live || s.mode === "normal" || s.mode === "cz") beginAT(s, track);
   if (!s.live) throw new Error("Missing live at finale");
   s.live.anchor = qualifyingNet(s);
   resetGifts(s);
   s.upperTicket = false;
-  s.upper = true;
   s.skills = baseSkills();
   s.hold = s.rematch = null;
   s.doubleNext = false;
   s.legend = null;
   s.bonusType = "";
-  s.mode = "rush";
+  s.mode = "finale";
   s.phase = "main";
-  s.left = 50;
+  s.left = 1;
   s.points = 0;
   s.resume = 50;
-  if (special) startLegend(s);
+  s.finaleDrive = !!special;
   s.finales++;
-  announce(
-    s,
-    "finale",
-    special ? "フィナーレ → DUAL DRIVE！" : "フィナーレ → 上位ライブ！",
-  );
+  announce(s, "finale", "グランドフィナーレ");
+}
+
+// Only the accepted lever after all three stops reveals the saved route.
+export function leaveFinale(s: GameState) {
+  if (s.mode !== "finale" || s.left) return;
+  if (!s.finaleDrive) {
+    if (!s.upper) s.top++;
+    s.upper = true;
+    s.mode = "rush";
+    s.left = s.resume;
+    log(s, "フィナーレ → 上位ライブ！");
+    return;
+  }
+  s.finaleDrive = false;
+  startLegend(s);
+  log(s, "フィナーレ → DUAL DRIVE！");
+  // This award occurs outside the usual third-stop accounting.
+  const meter = (s.meters[s.setting] ??= emptyMeter());
+  meter.hits++;
+  meter.legend++;
+  s.verdict = { won: true, kind: "legend", clip: "finale" };
+  prepareDriveJudge(s, s.setting);
+}
+export function prepareDriveJudge(s: GameState, setting: GameState["setting"]) {
+  s.judge = { step: "win", floor: "double", setting, drive: true };
 }
 export function settle(s: GameState, spin: Spin) {
   const { event, role, track } = spin;
@@ -188,6 +207,10 @@ export function settle(s: GameState, spin: Spin) {
     if (s.live && nominal > s.pay)
       s.live.missed = (s.live.missed ?? 0) + nominal - s.pay;
     s.best = Math.max(s.best, s.earned);
+  }
+  if (s.mode === "finale") {
+    s.left = 0;
+    return;
   }
   const blueAmount =
     s.amount?.kind === "blue" || s.amountResult?.kind === "blue";

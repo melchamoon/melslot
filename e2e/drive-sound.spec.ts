@@ -277,10 +277,24 @@ for (const clip of ["legend", "finale"] as const) {
       while (s.mode === "bonus" && s.left > 15) spin(s, "common", 0.98);
       spin(s, "common", 0);
       expect(s.bonusResult?.kind).toBe("legend");
-      expect(s.verdict).toMatchObject({ kind: "legend", clip });
+      if (clip === "finale") expect(s.mode).toBe("finale");
+      else expect(s.verdict).toMatchObject({ kind: "legend", clip });
       await enter(page, s);
       await lever(page);
       await expect(page.locator("#bonusResult")).toBeVisible();
+      if (clip === "finale") {
+        await forceNext(page, "orderBell");
+        await lever(page);
+        await expect(page.locator(".lcd > video")).toBeVisible();
+        await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
+        await finish(page);
+        expect(await read(page)).toMatchObject({
+          mode: "finale",
+          left: 0,
+          judge: null,
+        });
+        await sound(page);
+      }
       await forceNext(page, "miss");
       await lever(page);
       await expect(page.locator("#awardArt[data-confirmed] > div")).toHaveText(

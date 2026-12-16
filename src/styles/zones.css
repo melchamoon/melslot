@@ -32,6 +32,9 @@
 [data-zone="at"][data-upper="true"] .lcd {
   --spot: #ffda68;
 }
+[data-zone="at"][data-mode="finale"] .lcd {
+  background-image: url(/assets/finale.jpg);
+}
 [data-zone="bonus"] .lcd {
   /* Frame zero of the same loop, including the low-motion fallback. */
   background-color: #100d28;

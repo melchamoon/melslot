@@ -82,6 +82,7 @@ export function musicPlan(state: GameState) {
 }
 
 function originalScore(s: GameState): Track {
+  if (s.mode === "finale") return "finale";
   if (s.legend || s.mode === "legend") return "legend";
   const cue = practiceDisplay(s);
   if (cue && !inPractice(cue)) return songTracks[cue.track];

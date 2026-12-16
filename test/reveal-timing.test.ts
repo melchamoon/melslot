@@ -362,8 +362,12 @@ await test("DUAL BONUSの完走とフィナーレは新しいセット。次の�
     }
     const t = reload(s);
     assert(t.bonusResult);
-    const opens = path === "legend" || path === "finale";
-    assert.equal(t.mode, opens ? "rush" : path === "extra" ? "extra" : "bonus");
+    const opens = path !== "extra";
+    if (path === "finale") {
+      assert.equal(t.mode, "finale");
+      assert.equal(lever(t, "miss"), undefined);
+      finish(t);
+    } else assert.equal(t.mode, opens ? "rush" : "extra");
     assert.equal(lever(t, "miss"), opens ? "stEntry" : undefined);
     finish(t);
     assert.equal(lever(t, "miss"), undefined);

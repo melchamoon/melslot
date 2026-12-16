@@ -322,7 +322,7 @@ function play() {
   const held = s.scene;
   const priorBonus = s.bonusResult;
   const previous = held || priorBonus ? s.lastClip : "";
-  const finale = !!priorBonus && previous === "finale";
+  const finale = s.mode === "finale" && s.left === 1;
   if (!(debug ? debug.startSpin() : start(s))) return;
   queueOrderEntrance(s.spin);
   endBonusFanfare();
@@ -488,6 +488,7 @@ function halt(i: number) {
     keepReply(s, reply);
     bonusSound(s, true);
     const clip =
+      s.mode === "finale" ||
       s.bonusResult ||
       s.bonusNotice ||
       s.resultNotice ||

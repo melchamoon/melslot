@@ -14,14 +14,20 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   await page.selectOption("#autoPause", "premium");
   await toggleAuto(page);
   const film = page.locator(".lcd>video");
+  await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
+  await forceNext(page, "orderBell");
+  await page.click("#lowerPanel");
   await expect(film).toBeVisible({ timeout: 6000 });
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
   const game = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
   const live = await game();
   expect(live.finales).toBe(1);
-  expect(live.upper).toBe(true);
-  expect(live.left).toBe(50);
+  expect(live.mode).toBe("finale");
+  expect(live.left).toBe(1);
+  expect(live.spin.nav).toBeNull();
+  await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
+  await expect(page.locator("#bonusOrder")).toBeHidden();
   await page.waitForFunction(
     () =>
       document.querySelector<HTMLVideoElement>(".lcd>video")!.currentTime >
@@ -59,10 +65,8 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
     path: "test-results/" + info.project.name + "/finale.png",
   });
   await expect(film).toBeHidden();
-  await expect(page.locator("#count")).toHaveText("残り 50 G");
-  await expect
-    .poll(() => page.evaluate(() => window.filmEvents.at(-1)?.[0]))
-    .toBeCloseTo(2716750 / 44100, 4);
+  await expect(page.locator("#stage")).toHaveText("グランドフィナーレ");
+  await expect(page.locator("#count")).toHaveText("1 G");
   const played = await page.evaluate(() => window.filmEvents);
   expect(played.some(([d]) => Math.abs(d - 25.6) < 0.2)).toBe(true);
   expect(await page.evaluate(() => window.lines.map(([text]) => text))).toEqual(
@@ -81,6 +85,23 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
     page.getByText("フィナーレ", { exact: true }).locator("..").locator("dd"),
   ).toHaveText("1 回");
   await page.keyboard.press("Escape");
-  await expect(page.locator("#coins")).toHaveText("497");
+  await expect(film).toBeHidden();
+  for (const i of [2, 0, 1]) await page.locator(".stops button").nth(i).click();
+  expect(await game()).toMatchObject({
+    games: 2,
+    coins: 509,
+    mode: "finale",
+    left: 0,
+  });
+  await page.reload();
+  await forceNext(page, "miss");
+  await page.click("#lowerPanel");
+  expect(await game()).toMatchObject({ mode: "rush", upper: true, left: 50 });
+  await expect(page.locator("#count")).toHaveText("残り 50 G");
+  await expect
+    .poll(() => page.evaluate(() => window.filmEvents.at(-1)?.[0]), {
+      timeout: 10000,
+    })
+    .toBeCloseTo(2716750 / 44100, 4);
   expect(errors).toEqual([]);
 });

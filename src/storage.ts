@@ -184,6 +184,17 @@ function normalize(saved: Snapshot): Snapshot {
   }
   s.meters = sanitizeMeters(saved.s.meters);
   s.finales = finaleCount(saved.s);
+  if (
+    s.mode === "finale" &&
+    (typeof s.finaleDrive !== "boolean" ||
+      ![0, 1].includes(s.left) ||
+      !small(s.resume, 51) ||
+      !s.resume ||
+      s.judge ||
+      s.amount ||
+      (s.spin && (!s.left || s.spin.nav || s.spin.event || s.spin.rush)))
+  )
+    throw Error("invalid finale");
   if (!validLegend(s)) throw Error("invalid legend");
   if (!validLive(s)) s.live = null;
   if (
