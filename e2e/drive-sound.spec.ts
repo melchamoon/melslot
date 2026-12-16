@@ -132,12 +132,12 @@ test("暗転後のロゴと同時にサイレン、第1・第2停止でセッシ
   const takes = await playLog(page);
   const blackout = takes.find(({ key }) => key === "driveBlackout")!;
   const siren = takes.find(({ key }) => key === "sirenHigh")!;
-  expect(siren.at - blackout.at).toBeGreaterThanOrEqual(2390);
+  expect(siren.at - blackout.at).toBeGreaterThanOrEqual(2890);
   expect(blackout.stop).toBeUndefined();
   expect(siren.stop).toBeUndefined();
   expect(
     (await page.evaluate(() => performance.now())) - siren.at,
-  ).toBeGreaterThanOrEqual(1550);
+  ).toBeGreaterThanOrEqual(2550);
   await stopReel(page, 0);
   await page.keyboard.press("1");
   await expect(page.locator(".spinning")).toHaveCount(2);
