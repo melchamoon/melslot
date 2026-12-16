@@ -195,7 +195,7 @@ await test("ボーナスとDUAL DRIVEの押し順は会話を出さない", () =
     }
   }
 });
-await test("DUAL DRIVEはリプレイやレア役、専用ボーナスは上乗せ時だけ", () => {
+await test("DUAL DRIVEはリプレイやレア役で会話し、DUAL BONUSは上乗せ時も会話しない", () => {
   const bonus = { mode: "bonus", bonusType: "legend", left: 100 } as const;
   for (const role of roles) {
     assert.equal(
@@ -203,7 +203,8 @@ await test("DUAL DRIVEはリプレイやレア役、専用ボーナスは上乗�
       role !== "bell",
     );
     const s = draw(bonus, role);
-    assert.equal(!!storyBeat(s), Boolean(s.spin?.value));
+    assert.equal(storyBeat(s), undefined);
+    assert.equal(playLine(s).text, "");
   }
 });
 await test("レバーと第2停止で話者が交代。第3停止は同じ返事を保ち、抽選を変えない", () => {

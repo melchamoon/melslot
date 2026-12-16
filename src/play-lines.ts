@@ -72,10 +72,6 @@ const scenes = {
     ["M", "四拍じゃ足りない！", "もう一小節、足そう！"],
     ["N", "音が二重に聴こえる。", "二人、ぴったりだ！"],
   ],
-  payout: [
-    ["M", "余韻が消えないね。", "じゃあ、もう少しだけ！"],
-    ["N", "今の音、録れた？", "続きも録っておこうよ。"],
-  ],
 } as const satisfies Record<string, readonly Exchange[]>;
 
 function rare(role: Role) {
@@ -119,7 +115,7 @@ export function storyBeat(s: GameState): keyof typeof scenes | undefined {
       if (special || role === "replay") return "drive";
       break;
     case "bonus":
-      if (s.bonusType === "legend") return spin.value ? "payout" : undefined;
+      if (s.bonusType === "legend") return undefined;
       if (s.bonusType === "opening" && special) return "opening";
       if (
         spin.points &&

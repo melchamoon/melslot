@@ -291,12 +291,15 @@ test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでD
   await expect(page.locator("#count")).toHaveText("残り 1300 枚");
   const total = page.locator("#driveTotal");
   const stage = page.locator("#driveStage");
+  const dialogue = page.locator(".lcd .lyric");
   await expect(total).toHaveText("合計 1300枚");
+  await expect(dialogue).toBeEmpty();
   await expect(page.locator("#driveScore, #driveStage")).toHaveCount(0);
   const film = page.locator("#backdrop video.stageFilm");
   await expect(film).toHaveCSS("opacity", "1");
   for (const [index, key] of ["1", "3"].entries()) {
     await page.keyboard.press(key);
+    await expect(dialogue).toBeEmpty();
     await expect(stage).not.toHaveAttribute("data-sky-flash");
     await expect(stage.locator(".drive-flash")).toHaveCSS(
       "animation-name",
@@ -309,6 +312,7 @@ test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでD
   }
   await page.keyboard.press("2");
   await expect(score).toHaveText("＋300");
+  await expect(dialogue).toBeEmpty();
   await expect(score.locator("img")).toHaveCount(4);
   await expect(score).toHaveAttribute("data-sky-award", "intro");
   await expect(score.locator(".drive-figure")).toHaveCSS(
