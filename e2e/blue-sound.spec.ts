@@ -3,9 +3,8 @@ import type { Page } from "@playwright/test";
 import { travelMs } from "../src/blue-collect.ts";
 import { expectedGain, observeTakes, playLog, readyTakes } from "./takes.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
-import { productionSetting } from "../src/engine/rules.ts";
 import { playGame } from "../test/support.ts";
-import { liveJudgeAward } from "./award-state.ts";
+import { liveJudgeReady } from "./award-state.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -25,8 +24,7 @@ async function prepare(
   roll: number,
   production = false,
 ) {
-  const s = liveJudgeAward(0.98, production ? productionSetting : undefined);
-  playGame(s, "miss", 0.98);
+  const s = liveJudgeReady(0.98, production);
   expect(s.judge?.step).toBe("ready");
   if (at === "300") {
     expect(decideJudge(s, () => 0.01)).toBe(true);
@@ -34,8 +32,6 @@ async function prepare(
     expect(s.amount).toMatchObject({ kind: "blue", value: 300, games: 6 });
     expect(s.bonusProgress?.games).toBe(6);
   }
-  // The portable production build starts from a production checkpoint.
-  if (production) s.forced = 0;
   await observeTakes(page);
   await page.addInitScript(observeChimes);
   await seedSave(page, { s, sound: true }, roll);

@@ -1,7 +1,6 @@
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { cues } from "../src/sample-bank.ts";
-import { initial, start as spin, stop } from "../src/engine/game.ts";
-import { writeTransfer } from "../src/storage.ts";
+import { liveJudgeReady } from "./award-state.ts";
 import { checkSong, listen, played } from "./music-loop.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import { aimReel } from "./aim-reel.ts";
@@ -258,20 +257,24 @@ export async function expectOfflineAward(page: Page) {
 // offline game draw the red single. This exercises the packaged audio, not
 // the debug menu or a synthetic audio buffer.
 export async function expectOfflineSingle(page: Page) {
-  const s = initial();
-  for (const flag of ["judge", "miss", "miss"] as const) {
-    expect(spin(s, flag, () => 0.98)).toBe(true);
-    for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
-  }
+  const s = liveJudgeReady(0.98, true);
   expect(s.judge?.step).toBe("ready");
   await page.click("#data");
   await page.click("#transfer");
   await page.setInputFiles("#saveFile", {
     name: "judge.json",
     mimeType: "application/json",
-    buffer: Buffer.from(writeTransfer({ s, sound: true, levels: {} })),
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: "melslot",
+        version: 2,
+        data: { s, sound: true, levels: {} },
+      }),
+    ),
   });
-  await page.click("#confirmImport");
+  const confirm = page.locator("#confirmImport");
+  await expect(confirm).toBeVisible();
+  await confirm.click();
   await expect(page.locator("#judgeView")).toHaveAttribute(
     "data-step",
     "ready",

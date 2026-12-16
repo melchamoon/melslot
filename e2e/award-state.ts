@@ -1,5 +1,6 @@
 import { initial } from "../src/engine/game.ts";
 import type { Setting } from "../src/engine/types.ts";
+import { productionSetting } from "../src/engine/rules.ts";
 import { playGame } from "../test/support.ts";
 
 // Run the trigger and confirmation games so the saved notice follows the
@@ -16,5 +17,13 @@ export function liveJudgeAward(roll: number, setting?: Setting) {
   if (setting !== undefined) s.setting = setting;
   playGame(s, "judge", roll);
   playGame(s, "miss", roll);
+  return s;
+}
+
+export function liveJudgeReady(roll: number, production = false) {
+  const s = liveJudgeAward(roll, production ? productionSetting : undefined);
+  playGame(s, "miss", roll);
+  // Set up a settled checkpoint with the same fields as the target build.
+  if (production) s.forced = 0;
   return s;
 }

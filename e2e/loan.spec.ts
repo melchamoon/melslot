@@ -1,5 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
+import { productionSetting } from "../src/engine/rules.ts";
+import type { Setting } from "../src/engine/types.ts";
 import { key } from "../src/storage.ts";
 import { openDebug } from "./debug.ts";
 import { productionURL } from "./ports.ts";
@@ -11,9 +13,10 @@ const total = 8_123_456_789_000_000;
 const portrait = /\/assets\/credit\.jpg$/;
 const read = (page: Page) =>
   page.evaluate((name) => JSON.parse(localStorage.getItem(name)!).s, key);
-async function setup(page: Page, coins: number) {
+async function setup(page: Page, coins: number, setting?: Setting) {
   await page.setViewportSize({ width: 320, height: 568 });
   const state = { ...initial(), coins, loan: total, games: 50 };
+  if (setting !== undefined) state.setting = setting;
   await page.addInitScript(
     ({ name, s }) => {
       if (!localStorage.getItem(name))
@@ -95,7 +98,7 @@ async function checkLayout(page: Page) {
 test("本番の貸出は絵が遅れても配置と残高を保ち、決定した時だけ500枚増える", async ({
   page,
 }) => {
-  await setup(page, 2);
+  await setup(page, 2, productionSetting);
   let blocked: Route | undefined;
   await page.route(
     portrait,
