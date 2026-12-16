@@ -2,7 +2,13 @@ import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { enterBonus } from "./bonus-entry.ts";
-import { createSave, test, expect, pullLever } from "./fixtures.ts";
+import {
+  createSave,
+  test,
+  expect,
+  fixQuestionRoll,
+  pullLever,
+} from "./fixtures.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { finishReveal } from "./award-controls.ts";
 import { listenForBuffers, screenPrint } from "./screen-print.ts";
@@ -125,9 +131,10 @@ for (const [kind, game, line] of [
     kind +
       "の" +
       game +
-      "Gの当たりと外れは第3停止まで画面も音も同じ。レバーでは同じ色でフリーズ",
+      "Gの当たりと外れは白字幕なら第3停止まで画面も音も同じ。レバーでは同じ色でフリーズ",
     async ({ page }, info) => {
       await page.addInitScript(listenForBuffers);
+      await fixQuestionRoll(page, 0.98);
       const now = Date.now();
       await page.clock.install({ time: now });
       await page.clock.pauseAt(now + 60000);

@@ -19,8 +19,7 @@ export function showSuspense(
   // The question stays through the freeze it asks about. Only a win would
   // otherwise keep it, so its color alone must answer.
   if (freezing && !card.hidden) return;
-  // A pending session freeze asks the same question, won or not, so the
-  // card itself never tells a mid-session win from a miss.
+  // A pending session freeze asks the same question whether it won or missed.
   const pending = !!s.verdict || (!s.spin && !!s.czFreeze);
   if (
     s.resultBet ||
@@ -37,7 +36,7 @@ export function showSuspense(
       ? sessionQuestion(s.mode === "extra", s.high)
       : questionCut(s.scene);
   card.dataset.motif = motif;
-  card.toggleAttribute("data-hot", motif === "story" && !!s.scene?.hotQuestion);
+  card.toggleAttribute("data-hot", !!(s.scene?.hotQuestion ?? s.czHotQuestion));
   card.toggleAttribute("data-enter", fresh && !auto && !reduce.matches);
   if (text.textContent !== line) text.textContent = line;
   card.hidden = false;

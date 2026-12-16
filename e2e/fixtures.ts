@@ -42,6 +42,21 @@ export const test = base.extend({
 });
 export { expect };
 
+export function fixQuestionRoll(page: Page, roll: number) {
+  return page.addInitScript((subtitleRoll) => {
+    const getRandomValues = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (values) => {
+      if (values instanceof Uint32Array && values.length === 1) {
+        if (sessionStorage.getItem("restoring-question"))
+          throw new Error("復元中に字幕色を再抽選した");
+        values[0] = Math.min(Math.ceil(subtitleRoll * 2 ** 32), 2 ** 32 - 1);
+        return values;
+      }
+      return getRandomValues(values);
+    };
+  }, roll);
+}
+
 // Scenarios that begin a game can pass through its result prompt first.
 export async function pullLever(page: Page) {
   const panel = page.locator("#lowerPanel");

@@ -8,6 +8,7 @@ import { place } from "./story.ts";
 import { isHoldStory, storyLevel } from "./engine/hold-story.ts";
 import { stages } from "./engine/story-lights.ts";
 import { bonusTypes, modes, phases } from "./engine/rules.ts";
+import { questionRate, questionKind } from "./question-color.ts";
 
 // Preserve only the LCD's outgoing scene. No balance, draw or input from
 // this record is ever restored to the engine, including after an import.
@@ -38,9 +39,15 @@ function chapter(cue: GameState["cue"] | undefined) {
   return !cue ? "" : inPractice(cue) ? cue.course?.target : cue.track;
 }
 
-function questionRandom() {
-  // Use a separate source so this display draw never advances the game RNG.
-  return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+function questionColor(
+  kind: NonNullable<ReturnType<typeof questionKind>>,
+  won: boolean,
+) {
+  // Use a separate source so the display draw never advances the game RNG.
+  return (
+    crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 <
+    questionRate(kind, won)
+  );
 }
 
 // Compare the screen itself. The 8G pass already shows guitar practice,
@@ -48,12 +55,15 @@ function questionRandom() {
 export function holdScene(s: GameState, before: SceneHold) {
   const verdict = s.verdict;
   if (verdict) {
-    if (before.story && before.story === verdict.story && !before.guaranteed) {
-      // The miss rate targets 75% across the eligible ST reference sample.
-      before.hotQuestion ??= questionRandom() < (verdict.won ? 0.08 : 0.0155);
-    }
+    const kind = questionKind(s, before);
+    if (kind) before.hotQuestion ??= questionColor(kind, verdict.won);
     s.scene = before;
     return;
+  }
+  // An in-session miss can freeze without a held scene or a verdict.
+  if (s.czFreeze && (s.mode === "cz" || s.mode === "extra")) {
+    const kind = questionKind(s, before);
+    if (kind) s.czHotQuestion ??= questionColor(kind, false);
   }
   // A bonus result defers even an immediate clip to the next lever.
   if (s.lastClip && !s.bonusResult && !deferredMovie(s.lastClip)) return;
@@ -168,8 +178,7 @@ export function restoreScene(s: GameState, old?: SceneHold) {
     delete old.storyLevel;
   if (
     !s.verdict ||
-    !old.story ||
-    old.guaranteed ||
+    !questionKind(s, old) ||
     typeof old.hotQuestion !== "boolean"
   )
     delete old.hotQuestion;

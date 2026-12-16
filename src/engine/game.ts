@@ -89,6 +89,7 @@ export function initial(): GameState {
     passed: false,
     czAnnounced: false,
     czFreeze: "",
+    czHotQuestion: undefined,
     upperTicket: false,
     track: "drum",
     resume: 0,
@@ -199,6 +200,7 @@ export function start(
   // A session freeze waits through BET, menus and reloads for this lever.
   const shownFreeze = s.czFreeze;
   s.czFreeze = "";
+  delete s.czHotQuestion;
   if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
   if (force || czPreset) s.forced++;
   let revive = false;

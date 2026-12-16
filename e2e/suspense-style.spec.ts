@@ -2,7 +2,8 @@ import type { Page } from "@playwright/test";
 import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
-import { expect, test } from "./fixtures.ts";
+import { forceDetails } from "./debug.ts";
+import { expect, fixQuestionRoll, test } from "./fixtures.ts";
 
 // The backdrop uses transform for its camera pan.
 async function zoom(page: Page, selector: string) {
@@ -33,6 +34,7 @@ test("課題曲3G目の停止後は絵の倍率を保って字幕を出し、次
   await page.addInitScript(() => {
     Math.random = () => 0.98;
   });
+  await fixQuestionRoll(page, 0.98);
   await page.goto("/");
   const s = initial();
   expect(start(s, "practice8", () => 0.98)).toBe(true);
@@ -150,19 +152,10 @@ for (const fixture of cases) {
         ...(won ? { right: { floor: "bonus" } } : {}),
       },
     };
-    await page.addInitScript((subtitleRoll) => {
+    await page.addInitScript(() => {
       Math.random = () => 0.98;
-      const getRandomValues = crypto.getRandomValues.bind(crypto);
-      crypto.getRandomValues = (values) => {
-        if (values instanceof Uint32Array && values.length === 1) {
-          if (sessionStorage.getItem("restoring-question"))
-            throw new Error("復元中に字幕色を再抽選した");
-          values[0] = Math.ceil(subtitleRoll * 2 ** 32);
-          return values;
-        }
-        return getRandomValues(values);
-      };
-    }, roll);
+    });
+    await fixQuestionRoll(page, roll);
     await page.goto("/");
     await save(page, s);
     await page.keyboard.press("3");
@@ -204,5 +197,69 @@ for (const fixture of cases) {
       stroke,
     );
     await expect.poll(() => lens(page, still)).toBeCloseTo(push, 3);
+  });
+}
+
+for (const [kind, game, result, roll, hot] of [
+  ["cz", "3", "miss", 0.005, true],
+  ["cz", "8", "miss", 0.005, false],
+  ["high", "3", "now", 0.07, true],
+  ["extra", "10", "miss", 0.005, true],
+] as const) {
+  test(`${kind} ${game}Gの${result}で字幕色を抽選し、復元しても同じ色を出す`, async ({
+    page,
+  }) => {
+    await fixQuestionRoll(page, roll);
+    await page.goto("/");
+    await forceDetails(page, kind, {
+      game,
+      result,
+      role: "bell",
+      freeze: "blue",
+    });
+    await page.keyboard.press("Space");
+    for (const key of "123") await page.keyboard.press(key);
+    const question = page.locator("#suspense");
+    const stroke = hot ? "rgb(201, 76, 86)" : "rgb(18, 25, 39)";
+    await expect(question.locator("b")).toHaveCSS(
+      "-webkit-text-stroke-color",
+      stroke,
+    );
+    await page.evaluate(() =>
+      sessionStorage.setItem("restoring-question", "1"),
+    );
+    await page.reload();
+    await expect(question).toBeVisible();
+    await expect(question.locator("b")).toHaveCSS(
+      "-webkit-text-stroke-color",
+      stroke,
+    );
+  });
+}
+
+for (const [track, hot] of [
+  ["drum", false],
+  ["guitar", true],
+  ["duo", true],
+] as const) {
+  test(`${track}の楽曲チャレンジは曲ごとの率で外れの赤字幕を抽選する`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Math.random = () => 0.98;
+    });
+    await fixQuestionRoll(page, 0.005);
+    await page.goto("/");
+    const s = { ...initial(), cue: { track, left: 1, prize: "" as const } };
+    await save(page, s);
+    await page.keyboard.press("Space");
+    for (const key of "123") await page.keyboard.press(key);
+    const question = page.locator("#suspense");
+    await expect(question).toHaveText("最後の一音は…!?");
+    const stroke = hot ? "rgb(201, 76, 86)" : "rgb(18, 25, 39)";
+    await expect(question.locator("b")).toHaveCSS(
+      "-webkit-text-stroke-color",
+      stroke,
+    );
   });
 }

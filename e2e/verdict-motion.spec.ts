@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { acceptAward } from "./award-controls.ts";
 import { freezeHold } from "./reveal-times.ts";
 import { forceDetails, forceNext } from "./debug.ts";
-import { expect, test } from "./fixtures.ts";
+import { expect, fixQuestionRoll, test } from "./fixtures.ts";
 
 test.beforeEach(async ({ page }) => {
   const now = Date.UTC(2026, 0, 1);
@@ -13,6 +13,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0.95;
   });
+  await fixQuestionRoll(page, 0.98);
   await page.goto("/");
 });
 
