@@ -1,8 +1,6 @@
-import { gainIntroSeconds } from "./sample-bank.ts";
-
 // The engine owns the new total even while the screen plays the reveal.
 export const travelMs = 440;
-export const skyIntroMs = gainIntroSeconds * 1000;
+export const skyIntroMs = 500;
 
 type Frame = {
   total?: number;
@@ -16,10 +14,7 @@ type Flight = {
   onResult?: () => void;
 };
 
-export function blueCounter(
-  paint: (frame: Frame) => void,
-  introMs = skyIntroMs,
-) {
+export function blueCounter(paint: (frame: Frame) => void) {
   let pending: Flight | undefined;
   let sky: { total: number; gain: number; flying: boolean } | undefined;
 
@@ -71,7 +66,7 @@ export function blueCounter(
         timer: setTimeout(() => {
           pending = undefined;
           paint({ total: total - gain, gain, phase: "reveal" });
-        }, introMs),
+        }, skyIntroMs),
       };
   }
 

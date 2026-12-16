@@ -1,16 +1,8 @@
-const skyPulseHz = 15;
-export const skyPulsePeriodMs = 1000 / skyPulseHz;
-export const skyPulseDurationMs = 500;
-export const skyPulsePixels = 20;
-
-export function sizeSkyNumber(target: HTMLElement, width: number) {
-  target.style.setProperty("--sky-pulse-period", skyPulsePeriodMs + "ms");
-  target.style.setProperty(
-    "--sky-pulse-cycles",
-    String((skyPulseDurationMs / 1000) * skyPulseHz),
-  );
-  target.style.setProperty("--sky-start-size", String(1 / width));
-  target.style.setProperty("--sky-pulse-size", String(skyPulsePixels / width));
+export function sizeAward(target: HTMLElement, amount: number, length: number) {
+  const width = amount < 100 ? 220 : amount < 300 ? 260 : 300;
+  target.style.setProperty("--award-width", width + "px");
+  target.style.setProperty("--award-width-ratio", String(width / 300));
+  target.style.setProperty("--award-length", String(length));
 }
 
 export function aimSkyNumber(number: HTMLElement, total: Element) {

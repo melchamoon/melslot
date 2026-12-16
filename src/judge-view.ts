@@ -10,7 +10,7 @@ import { prepareMontage } from "./blue-montage.ts";
 import { symbolSource } from "./symbols.ts";
 import { awardNumerals, prepareAwardNumerals } from "./award-numerals.ts";
 import { prepareSkyArt } from "./sky-art.ts";
-import { aimSkyNumber, sizeSkyNumber } from "./sky-number.ts";
+import { aimSkyNumber, sizeAward } from "./sky-number.ts";
 import stage from "./judge-stage.svg?raw";
 import "./styles/gold-letters.css";
 import "./styles/judge.css";
@@ -149,24 +149,6 @@ const panel = $("panel");
 addition.style.setProperty("--travel", travelMs + "ms");
 layer.style.setProperty("--sky-intro", skyIntroMs + "ms");
 
-const skySizes = new ResizeObserver((entries) => {
-  for (const entry of entries) {
-    const width = entry.borderBoxSize[0].inlineSize;
-    const phase = layer.dataset.skyAward;
-    if (width <= 0) continue;
-    if (entry.target === addition && (phase === "intro" || phase === "reveal"))
-      sizeSkyNumber(addition, width);
-    if (
-      entry.target === value &&
-      layer.dataset.sky &&
-      layer.dataset.step === "result"
-    )
-      sizeSkyNumber(value, width);
-  }
-});
-skySizes.observe(addition, { box: "border-box" });
-skySizes.observe(value, { box: "border-box" });
-
 let gainKey = "";
 const counter = blueCounter(({ total, gain, phase }) => {
   const text = total?.toLocaleString("ja-JP") ?? "";
@@ -191,7 +173,7 @@ const counter = blueCounter(({ total, gain, phase }) => {
     const artwork = sky ? awardNumerals(gainText) : undefined;
     addition.toggleAttribute("data-illustrated", !!artwork);
     if (artwork) addition.append(artwork);
-    if (intro) sizeSkyNumber(addition, Math.max(1, addition.offsetWidth));
+    if (sky && gain) sizeAward(addition, gain, String(gain).length);
   }
   score.setAttribute("aria-busy", String(flying || intro));
   if (sky && total != null) {
@@ -340,8 +322,8 @@ export function showJudge(s: GameState, turning: boolean) {
     return false;
   }
   layer.dataset.step = frame.step;
-  if (fresh && frame.sky && frame.step === "result")
-    sizeSkyNumber(value, Math.max(1, value.offsetWidth));
+  if (frame.sky && frame.step === "result" && frame.value != null)
+    sizeAward(value, frame.value, value.textContent?.length ?? 1);
   if (frame.step === "ready") prepareMontage();
   title.dataset.face = title.textContent = frame.title;
   badge.hidden = !beat?.badge;

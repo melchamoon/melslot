@@ -1,9 +1,10 @@
-import type { Locator, Page } from "@playwright/test";
-import { travelMs } from "../src/blue-collect.ts";
+import type { Page } from "@playwright/test";
+import { skyIntroMs, travelMs } from "../src/blue-collect.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { test, expect } from "./fixtures.ts";
 import { forceNext } from "./debug.ts";
+import { expectAwardFlash, expectAwardMotion } from "./award-motion.ts";
 
 // Build all fixtures through the game. The page starts on an actual
 // unstopped spin, so reload tests exercise the same path as interrupted play.
@@ -68,7 +69,7 @@ async function expectResultLayout(page: Page) {
         score.querySelector(".drive-unit")!.getBoundingClientRect().right <
         screen.right,
       large:
-        figure.width >= screen.width * 0.8 &&
+        figure.width >= Math.min(300, screen.width * 0.78) - 1 &&
         figure.height >= screen.height * 0.45,
       fits: score.scrollWidth <= score.clientWidth + 1,
     };
@@ -80,67 +81,6 @@ async function expectResultLayout(page: Page) {
     large: true,
     fits: true,
   });
-}
-
-async function expectResultMotion(page: Page) {
-  const amount = page.locator("#driveScore .drive-amount");
-  await expect
-    .poll(() => amount.evaluate((el) => el.getAnimations().map((a) => a.id)))
-    .toContain("drive-result");
-  const frames = await amount.evaluate(async (el) => {
-    const animation = el.getAnimations().find((a) => a.id === "drive-result")!;
-    animation.pause();
-    await animation.ready;
-    const effect = animation.effect;
-    if (!(effect instanceof KeyframeEffect))
-      throw Error("Missing result effect");
-    const duration = effect.getComputedTiming().activeDuration;
-    if (typeof duration !== "number") throw Error("Invalid result duration");
-    const screen = el.closest(".lcd")!.getBoundingClientRect();
-    const times = effect
-      .getKeyframes()
-      .map(({ computedOffset }) => duration * computedOffset);
-    const samples = times.map((time) => {
-      animation.currentTime = time;
-      const bounds = el.getBoundingClientRect();
-      return {
-        fill: bounds.width / screen.width,
-        center: (bounds.y + bounds.height / 2 - screen.y) / screen.height,
-      };
-    });
-    animation.finish();
-    return { times, samples, duration };
-  });
-  const { times, samples, duration } = frames;
-  const [first, peak, firstDip, secondPeak, secondDip, thirdPeak] = samples;
-  const rest = samples.at(-1)!;
-  expect(first.fill).toBeLessThan(0.3);
-  expect(peak.fill).toBeGreaterThan(1);
-  expect(peak.fill).toBeLessThan(1.04);
-  expect(peak.center).toBeCloseTo(0.5, 1);
-  expect(times[3] - times[1]).toBeCloseTo(1000 / 15, 2);
-  expect(times[5] - times[3]).toBeCloseTo(1000 / 15, 2);
-  expect(times.at(-2)! - times[1]).toBeCloseTo(500, 2);
-  expect(duration).toBe(960);
-  expect(secondPeak.fill).toBeGreaterThan(firstDip.fill);
-  expect(thirdPeak.fill).toBeGreaterThan(secondDip.fill);
-  expect(rest.fill).toBeLessThan(firstDip.fill);
-  expect(rest.center).toBeCloseTo(0.5, 2);
-}
-
-async function expectUprightGrowth(amount: Locator) {
-  await expect(amount).toHaveCSS("animation-name", "sky-grow, sky-pulse");
-  const growth = await amount.evaluate((el) => {
-    const [grow] = el.getAnimations();
-    const duration = Number(grow.effect!.getComputedTiming().endTime);
-    const time = grow.currentTime;
-    grow.currentTime = duration / 20;
-    const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-    grow.currentTime = time;
-    return { duration, rotation: Math.atan2(matrix.b, matrix.a) };
-  });
-  expect(growth.duration).toBe(330);
-  expect(growth.rotation).toBeCloseTo(0, 2);
 }
 
 test("第3停止で虹色の加算額を中央に大きく出し、次のレバーで金色の合計に吸収する", async ({
@@ -185,7 +125,8 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(stage).not.toHaveAttribute("data-sky-flash");
   await expect(stage).toHaveAttribute("data-zoom", "2");
   await expect(score).toHaveAttribute("data-sky-award", "intro");
-  await expectUprightGrowth(amount);
+  await expectAwardMotion(amount, 300);
+  await expectAwardFlash(score);
   await expect(score.locator("img")).toHaveCount(5);
   await expect(amount.locator(".drive-plus")).toHaveCSS("font-size", "0px");
   await expect(score).toHaveText("＋1000");
@@ -198,7 +139,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   });
   expect(plusRatio).toBeCloseTo(0.83, 1);
   await expect(total).toHaveText("TOTAL 50");
-  await page.clock.runFor(329);
+  await page.clock.runFor(skyIntroMs - 1);
   await expect(score).toHaveAttribute("data-sky-award", "intro");
   await page.clock.runFor(1);
   await expect(score).toHaveAttribute("data-sky-award", "reveal");
@@ -319,7 +260,9 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
     page.locator("#stage:visible, #count:visible, #driveTotal:visible"),
   ).toHaveCount(0);
   await expect(page.locator("#pay")).toHaveText("0");
-  await expectResultMotion(page);
+  const resultDigits = score.locator(".drive-figure");
+  await expectAwardMotion(resultDigits, 300);
+  await expectAwardFlash(score);
   await expectResultLayout(page);
   await page.reload();
   await expect(score).toHaveText("1300枚");
@@ -328,7 +271,9 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
     await score.evaluate((el) =>
       el
         .getAnimations({ subtree: true })
-        .filter((a) => a.id === "drive-result"),
+        .filter(
+          (a) => a instanceof CSSAnimation && a.animationName === "sky-grow",
+        ),
     ),
   ).toHaveLength(0);
   await expect(page.locator("#driveStage")).not.toHaveAttribute("data-merge");
@@ -383,8 +328,9 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await expect(dialogue).toBeEmpty();
   await expect(score.locator("img")).toHaveCount(4);
   await expect(score).toHaveAttribute("data-sky-award", "intro");
-  await expectUprightGrowth(score.locator(".drive-figure"));
-  await page.clock.runFor(330);
+  await expectAwardMotion(score.locator(".drive-figure"), 300);
+  await expectAwardFlash(score);
+  await page.clock.runFor(skyIntroMs);
   await expect(score).toHaveAttribute("data-sky-award", "reveal");
   await page.reload();
   await expect(score).toHaveText("＋300");

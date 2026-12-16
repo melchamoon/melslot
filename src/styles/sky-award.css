@@ -1,3 +1,19 @@
+/* Keep the base widths in CSS pixels and make room for the pulse on narrow LCDs. */
+:is(
+  #driveScore,
+  #judgeView[data-sky] .judge-add,
+  #judgeView[data-sky] .judge-value
+) {
+  --award-display-width: min(
+    var(--award-width),
+    calc(78cqw * var(--award-width-ratio))
+  );
+  --award-plus-room: calc((100cqw - var(--award-display-width)) / 2 - 1cqw);
+  --award-font-size: calc(
+    var(--award-display-width) / var(--award-length) * 1.45
+  );
+}
+
 .sky-background {
   display: none;
 }
@@ -104,7 +120,9 @@
     translate: -50% -50%;
     scale: none;
     z-index: 3;
-    font-size: 21cqw;
+    width: var(--award-display-width);
+    text-align: center;
+    font-size: var(--award-font-size);
     line-height: 1;
     letter-spacing: 0;
     white-space: nowrap;
@@ -141,20 +159,25 @@
       position: relative;
       display: flex;
       gap: 0.35cqw;
-      max-width: 78cqw;
+      width: 100%;
       filter: drop-shadow(0 0.6cqw 0.45cqw #020611)
         drop-shadow(0 0 1.3cqw var(--coin));
 
       & > img {
         display: block;
-        height: 25cqw;
+        flex: var(--glyph-width) 1 0;
+        height: auto;
         min-width: 0;
-        width: auto;
-        object-fit: contain;
+        width: 0;
       }
 
       & > .gain-plus {
         margin-right: 0.35cqw;
+        width: auto;
+        height: 83%;
+        max-width: var(--award-plus-room);
+        object-fit: contain;
+        object-position: right;
       }
     }
   }
@@ -184,7 +207,7 @@
       max-width: 92%;
       gap: 1.5cqw;
       padding: 0.35cqw 2cqw 1.4cqw;
-      font-size: min(17.4cqw, calc(99cqw / var(--digits)));
+      line-height: 1.12;
       background: linear-gradient(
         90deg,
         transparent,
@@ -199,8 +222,12 @@
     }
 
     & .judge-value {
+      display: block;
+      flex: none;
+      width: var(--award-display-width);
+      text-align: center;
+      font-size: var(--award-font-size);
       transform: none;
-      scale: 1 1.11;
     }
 
     & .judge-medals small {
@@ -221,13 +248,44 @@
 }
 
 :is(
-  #judgeView[data-sky][data-motion] .judge-add,
-  #driveScore[data-motion] .drive-figure
-):is([data-sky-award="intro"] *, [data-sky-award="reveal"] *) {
+  #judgeView[data-sky][data-motion]:is(
+      [data-sky-award="intro"],
+      [data-sky-award="reveal"]
+    )
+    .judge-add,
+  #judgeView[data-sky][data-motion][data-step="result"] .judge-value,
+  #driveScore[data-motion]:is(
+      [data-phase="finish"],
+      [data-sky-award="intro"],
+      [data-sky-award="reveal"]
+    )
+    .drive-figure
+) {
   animation:
     sky-grow var(--sky-intro) linear,
-    sky-pulse var(--sky-pulse-period) linear var(--sky-intro)
-      var(--sky-pulse-cycles);
+    sky-pulse 70ms linear var(--sky-intro) 10;
+}
+
+:is(
+  #judgeView[data-sky][data-motion]:is(
+      [data-sky-award="intro"],
+      [data-sky-award="reveal"],
+      [data-step="result"]
+    )
+    .judge-score,
+  #driveScore[data-motion]:is(
+      [data-phase="finish"],
+      [data-sky-award="intro"],
+      [data-sky-award="reveal"]
+    )
+)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse, #eaf7ff, #9bceff60);
+  opacity: 0;
+  animation: award-flash 200ms ease-out var(--sky-intro) 3;
 }
 
 :is(
@@ -235,13 +293,6 @@
   #driveScore[data-motion] .drive-figure
 ):is([data-sky-award="flight"] *) {
   animation: sky-collect var(--travel) cubic-bezier(0.45, 0, 0.8, 0.65) both;
-}
-
-#judgeView[data-sky][data-motion][data-step="result"] .judge-value {
-  animation:
-    sky-total-grow var(--sky-intro) linear,
-    sky-pulse var(--sky-pulse-period) linear var(--sky-intro)
-      var(--sky-pulse-cycles);
 }
 
 @keyframes sky-entry-out {
@@ -261,27 +312,30 @@
 
 @keyframes sky-grow {
   from {
-    transform: scale(var(--sky-start-size, 0.005));
+    transform: rotate(0turn) scale(0.25);
   }
   to {
-    transform: scale(1);
+    transform: rotate(10turn) scale(1);
   }
 }
 
 @keyframes sky-pulse {
   0%,
-  50%,
   100% {
     transform: scale(1);
   }
-  /* Hold each extreme for one frame at 60 Hz, regardless of paint timing. */
-  12.5%,
-  37.5% {
-    transform: scale(calc(1 + var(--sky-pulse-size)));
+  50% {
+    transform: scale(1.2);
   }
-  62.5%,
-  87.5% {
-    transform: scale(calc(1 - var(--sky-pulse-size)));
+}
+
+@keyframes award-flash {
+  0% {
+    opacity: 0.28;
+  }
+  65%,
+  100% {
+    opacity: 0;
   }
 }
 
@@ -296,14 +350,5 @@
   to {
     transform: translate(var(--flight-x), var(--flight-y)) scale(0.04);
     opacity: 0;
-  }
-}
-
-@keyframes sky-total-grow {
-  from {
-    transform: scale(var(--sky-start-size, 0.005));
-  }
-  to {
-    transform: scale(1);
   }
 }

@@ -1,10 +1,9 @@
 #driveScore {
-  --digit-size: min(9cqw, 86cqw / var(--drive-digits));
   position: absolute;
-  z-index: 1;
-  inset: auto 0 2.5cqw;
+  z-index: 3;
+  inset: 0;
   display: grid;
-  justify-items: center;
+  place-items: center;
   color: white;
   font: 900 5.8cqw/1 var(--font-caption);
   white-space: nowrap;
@@ -13,28 +12,46 @@
     0 1px 3px #000,
     0 0 4px #000;
 }
-#driveScore[data-phase="finish"] {
-  --digit-size: min(29cqw, 108cqw / var(--drive-digits));
-  inset: 50% 0 auto;
+.drive-amount {
+  position: relative;
+  z-index: 1;
+}
+.drive-figure {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--award-display-width);
+  font-size: var(--award-font-size);
+  font-variant-numeric: tabular-nums;
+}
+.drive-figure[data-prism] span {
+  flex: var(--glyph-width) 1 0;
+  min-width: 0;
+  font-size: 0;
+}
+.drive-figure img {
+  display: block;
+  width: 100%;
+}
+.drive-figure .drive-plus {
+  position: absolute;
+  right: 100%;
+  top: 50%;
   translate: 0 -50%;
-  z-index: 3;
-  & .drive-amount {
-    position: relative;
-    width: 81cqw;
-    justify-content: center;
+  height: 83%;
+  font-size: 0.83em;
+}
+.drive-plus img {
+  height: 100%;
+  width: auto;
+  max-width: var(--award-plus-room);
+  object-fit: contain;
+  object-position: right;
+}
+#driveScore[data-phase="finish"] {
+  & .drive-figure {
     filter: drop-shadow(0 0 1cqw #ffac2188);
-  }
-  & .drive-figure[data-prism] {
-    width: 100%;
-    justify-content: center;
-  }
-  & .drive-figure[data-prism] span {
-    flex: var(--glyph-width) 1 0;
-    min-width: 0;
-  }
-  & img {
-    width: 100%;
-    object-fit: fill;
   }
   & .drive-unit {
     position: absolute;
@@ -63,47 +80,4 @@ main:not([data-calm])
   72% {
     filter: brightness(1.45);
   }
-}
-#driveScore:not([data-phase="finish"]) {
-  --digit-size: min(25cqw, 90cqw / var(--drive-digits));
-  inset: 50% 0 auto;
-  translate: 0 -50%;
-  z-index: 3;
-
-  & .drive-figure {
-    position: relative;
-  }
-
-  & .drive-plus {
-    position: absolute;
-    right: 100%;
-    top: 50%;
-    translate: 0 -50%;
-  }
-
-  & .drive-figure:not([data-prism]) .drive-plus {
-    font-size: 0.83em;
-  }
-
-  & .drive-plus img {
-    height: calc(var(--digit-size) * 0.83);
-  }
-}
-.drive-amount {
-  display: flex;
-  align-items: center;
-}
-.drive-figure {
-  display: flex;
-  align-items: baseline;
-  font-size: var(--digit-size);
-  font-variant-numeric: tabular-nums;
-}
-.drive-figure[data-prism] span:has(img) {
-  font-size: 0;
-}
-.drive-figure img {
-  display: block;
-  height: var(--digit-size);
-  width: auto;
 }

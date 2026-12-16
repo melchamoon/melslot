@@ -1,5 +1,5 @@
 import { $, element } from "./dom.ts";
-import { blueCounter, travelMs } from "./blue-collect.ts";
+import { blueCounter, skyIntroMs, travelMs } from "./blue-collect.ts";
 import type { GameState } from "./engine/types.ts";
 import { driveFrame, type DriveFrame } from "./drive-frame.ts";
 import {
@@ -8,23 +8,14 @@ import {
   showDriveStage,
 } from "./drive-stage.ts";
 import { driveScore, prepareDriveNumerals } from "./drive-score.ts";
-import { aimSkyNumber, sizeSkyNumber } from "./sky-number.ts";
+import { aimSkyNumber } from "./sky-number.ts";
 
 const total = element("#driveTotal");
 const totalDigits = element("[data-digit]", total);
 const cabinet = element("main");
 const panel = $("panel");
-const driveIntroMs = 330;
 let score: HTMLElement | undefined;
 let phase: DriveFrame["phase"] | undefined;
-
-const skySizes = new ResizeObserver((entries) => {
-  for (const { target, borderBoxSize } of entries) {
-    const width = borderBoxSize[0].inlineSize;
-    if (width > 0 && target instanceof HTMLElement)
-      sizeSkyNumber(target, width);
-  }
-});
 
 const counter = blueCounter(({ total: value, gain, phase: step }) => {
   total.hidden = phase !== "drive" || value == null;
@@ -44,26 +35,18 @@ const counter = blueCounter(({ total: value, gain, phase: step }) => {
     score.dataset.skyAward = step;
     return;
   }
-  skySizes.disconnect();
   const animateResult = phase === "finish" && score?.dataset.phase === "drive";
   score?.remove();
   const amount = phase === "finish" ? value : gain;
-  score =
-    phase && amount != null
-      ? driveScore(amount, phase, animateResult ? motionAllowed : undefined)
-      : undefined;
+  score = phase && amount != null ? driveScore(amount, phase) : undefined;
   if (!score) return;
   total.after(score);
   if (phase !== "finish") score.style.setProperty("--travel", travelMs + "ms");
-  if (step === "intro") {
-    const number = element(".drive-figure", score);
-    sizeSkyNumber(number, Math.max(1, number.offsetWidth));
-    skySizes.observe(number, { box: "border-box" });
-    score.style.setProperty("--sky-intro", driveIntroMs + "ms");
-    score.dataset.skyAward = step;
+  score.style.setProperty("--sky-intro", skyIntroMs + "ms");
+  if (step === "intro") score.dataset.skyAward = step;
+  if (step === "intro" || (animateResult && motionAllowed()))
     score.setAttribute("data-motion", "");
-  }
-}, driveIntroMs);
+});
 
 function motionAllowed() {
   return !document.hidden && !panel.open && !cabinet.hasAttribute("data-calm");

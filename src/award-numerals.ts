@@ -14,7 +14,10 @@ export function prepareAwardNumerals() {
     image.fetchPriority = "low";
     image.src = asset(`assets/award-numeral-${name}.webp`);
     void image.decode().then(
-      () => glyphs.set(character, image),
+      () => {
+        image.style.setProperty("--glyph-width", String(image.naturalWidth));
+        glyphs.set(character, image);
+      },
       () => {},
     );
   }

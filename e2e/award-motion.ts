@@ -1,0 +1,60 @@
+import type { Locator } from "@playwright/test";
+import { expect } from "./fixtures.ts";
+
+export async function expectAwardMotion(digits: Locator, width: number) {
+  await expect(digits).toHaveCSS("animation-name", "sky-grow, sky-pulse");
+  const stages = await digits.evaluate((el) => {
+    const [grow, pulse] = el.getAnimations();
+    const times = [grow, pulse].map((track) => track.currentTime);
+    const timing = [grow, pulse].map((track) => {
+      const { delay, duration, iterations } = track.effect!.getComputedTiming();
+      return { delay, duration, iterations };
+    });
+    const matrix = () => new DOMMatrixReadOnly(getComputedStyle(el).transform);
+    pulse.currentTime = 0;
+    grow.currentTime = 0;
+    const firstScale = matrix().a;
+    grow.currentTime = 12.5;
+    const quarterTurn = matrix().b > 0 && Math.abs(matrix().a) < 0.001;
+    grow.currentTime = 50;
+    const fullTurn = matrix().a > 0 && Math.abs(matrix().b) < 0.001;
+    grow.currentTime = 500;
+    pulse.currentTime = 500;
+    const pulseLow = matrix().a;
+    pulse.currentTime = 535;
+    const pulseHigh = matrix().a;
+    [grow.currentTime, pulse.currentTime] = times;
+    return { timing, firstScale, quarterTurn, fullTurn, pulseLow, pulseHigh };
+  });
+  expect(stages).toEqual({
+    timing: [
+      { delay: 0, duration: 500, iterations: 1 },
+      { delay: 500, duration: 70, iterations: 10 },
+    ],
+    firstScale: 0.25,
+    quarterTurn: true,
+    fullTurn: true,
+    pulseLow: 1,
+    pulseHigh: 1.2,
+  });
+  await expect(digits).toHaveCSS("--award-width", width + "px");
+}
+
+export async function expectAwardFlash(container: Locator) {
+  expect(
+    await container.evaluate((el) => {
+      const {
+        animationName,
+        animationDuration,
+        animationDelay,
+        animationIterationCount,
+      } = getComputedStyle(el, "::before");
+      return [
+        animationName,
+        animationDuration,
+        animationDelay,
+        animationIterationCount,
+      ];
+    }),
+  ).toEqual(["award-flash", "0.2s", "0.5s", "3"]);
+}

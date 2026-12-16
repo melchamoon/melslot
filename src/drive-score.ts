@@ -1,10 +1,6 @@
 import type { DriveFrame } from "./drive-frame.ts";
 import { asset } from "./files.ts";
-import {
-  skyPulseDurationMs,
-  skyPulsePeriodMs,
-  skyPulsePixels,
-} from "./sky-number.ts";
+import { sizeAward } from "./sky-number.ts";
 
 const prism = new Map<string, Promise<HTMLImageElement | undefined>>();
 
@@ -57,47 +53,7 @@ function driveFigure(digits: string) {
   return figure;
 }
 
-function playResult(amount: HTMLElement) {
-  const screen = amount.closest(".lcd")!.getBoundingClientRect();
-  const rest = amount.getBoundingClientRect();
-  const lift = screen.y + (screen.height - rest.height) / 2 - rest.y;
-  const duration = 960;
-  const rise = 163;
-  const overfill = 1.025;
-  const peak = Math.min(
-    (screen.width * overfill) / rest.width,
-    (screen.height * overfill) / rest.height,
-  );
-  const wide = (scale: number) => `translateY(${lift}px) scale(${scale})`;
-  const trough = Math.max(
-    peak * 0.75,
-    peak - (2 * skyPulsePixels) / rest.width,
-  );
-  const halfCycles = Math.round((2 * skyPulseDurationMs) / skyPulsePeriodMs);
-  const pulse = Array.from({ length: halfCycles + 1 }, (_, index) => ({
-    offset: (rise + (index * skyPulsePeriodMs) / 2) / duration,
-    transform: wide(index % 2 ? trough : peak),
-    easing: index === halfCycles ? "ease-out" : "ease-in-out",
-  }));
-  amount.animate(
-    [
-      {
-        offset: 0,
-        transform: wide(peak * 0.24),
-        easing: "cubic-bezier(.15,.85,.23,1)",
-      },
-      ...pulse,
-      { offset: 1, transform: "none" },
-    ],
-    { id: "drive-result", duration },
-  );
-}
-
-export function driveScore(
-  value: number,
-  phase: DriveFrame["phase"],
-  animateResult?: () => boolean,
-) {
+export function driveScore(value: number, phase: DriveFrame["phase"]) {
   const score = document.createElement("div");
   score.id = "driveScore";
   score.dataset.phase = phase;
@@ -114,10 +70,8 @@ export function driveScore(
     unit.textContent = "枚";
     amount.append(unit);
   }
-  void illustrate(figure, digits).then(() => {
-    if (amount.isConnected && animateResult?.()) playResult(amount);
-  });
-  score.style.setProperty("--drive-digits", String(digits.length));
+  void illustrate(figure, digits);
+  sizeAward(score, value, String(value).length);
   score.append(amount);
   return score;
 }
