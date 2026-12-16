@@ -13,6 +13,21 @@
 }
 main:not(:has(.frame:is([data-reveal="session"], [data-reveal="release"])))
   .lcd:has(> #suspense:not([hidden])):not(:has(> video:not([hidden]))) {
+  --question-zoom: 1.04;
+  /* Add the crop to the paused camera without moving the HUD or the lines. */
+  &:not(:has(> #stStory:not([hidden]))) > #backdrop {
+    background: inherit;
+    scale: var(--question-zoom);
+  }
+  .challenge-stage[data-curtain] {
+    transition: none;
+  }
+  > #stStory > img.ready {
+    transition: none;
+  }
+  > #stStory > .st-dissolve {
+    display: none;
+  }
   > .focus-lines {
     display: block;
     z-index: 1;

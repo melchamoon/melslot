@@ -241,8 +241,11 @@ for (const [phase, caption, left] of sections) {
         let previousLevel = 0;
         let previousZoom = 0;
         let closingArt = "";
-        const checkFraming = async () =>
-          expect(await zoom(page)).toBeCloseTo(previousZoom, 3);
+        const checkFraming = async (question = false) =>
+          expect(await zoom(page)).toBeCloseTo(
+            previousZoom * (question ? 1.04 : 1),
+            3,
+          );
         await expect(page.locator("#hold")).toHaveCount(0);
         await expect(page.locator(".lcd")).not.toContainText("HOLD");
         const stage = page.locator(art);
@@ -340,7 +343,7 @@ for (const [phase, caption, left] of sections) {
             await checkFraming();
           }
           await stop(page, "3");
-          await checkFraming();
+          await checkFraming(final);
           const s = await read(page);
           expect(s).toMatchObject({
             games: first.games + n,
@@ -365,7 +368,7 @@ for (const [phase, caption, left] of sections) {
         await page.reload();
         await expect(stage).toHaveAttribute("data-step", "suspense");
         await rim(page, peak);
-        await checkFraming();
+        await checkFraming(true);
         if (story === "unison") await checkDuo(page, "#suspense");
         expect(
           await stage

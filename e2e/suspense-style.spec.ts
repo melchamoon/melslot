@@ -28,7 +28,7 @@ async function save(page: Page, s: GameState) {
   await page.reload({ waitUntil: "domcontentloaded" });
 }
 
-test("課題曲3G目の停止後は字幕の後ろで集中線を切り替え、次のレバーで消す", async ({
+test("課題曲の結果待ちは絵を4%寄せて固定し、字幕の後ろで集中線を切り替える", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -100,7 +100,11 @@ test("課題曲3G目の停止後は字幕の後ろで集中線を切り替え、
   ).toBe(true);
   expect(frames.positions.at(-1)).not.toBe(frames.first);
   expect(frames.wrapped).toBe(frames.first);
-  expect(await zoom(page, "#backdrop")).toBe(1);
+  expect(await zoom(page, "#backdrop")).toBe(1.04);
+  await expect(page.locator("#backdrop")).toHaveCSS(
+    "animation-play-state",
+    "paused",
+  );
   expect(await count.boundingBox()).toEqual(label);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#suspense")).toBeVisible();
@@ -108,7 +112,7 @@ test("課題曲3G目の停止後は字幕の後ろで集中線を切り替え、
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(lines).toHaveCSS("animation-name", "none");
   await expect(lines).toHaveCSS("background-image", /^url\("data:image\/png/);
-  expect(await zoom(page, "#backdrop")).toBe(1);
+  expect(await zoom(page, "#backdrop")).toBe(1.04);
   await page.click("#lowerPanel");
   await expect(page.locator("#suspense")).toBeHidden();
   await expect(lines).toBeHidden();
@@ -236,7 +240,12 @@ for (const fixture of cases) {
       "-webkit-text-stroke-color",
       stroke,
     );
-    await expect.poll(() => lens(page, still)).toBeCloseTo(push, 3);
+    await expect.poll(() => lens(page, still)).toBeCloseTo(push * 1.04, 3);
+    await expect(page.locator(still)).toHaveCSS(
+      "animation-play-state",
+      "paused",
+    );
+    await expect(page.locator(still)).toHaveCSS("transition-property", "none");
     await page.evaluate(() => {
       sessionStorage.setItem("restoring-question", "1");
     });
@@ -247,7 +256,11 @@ for (const fixture of cases) {
       "-webkit-text-stroke-color",
       stroke,
     );
-    await expect.poll(() => lens(page, still)).toBeCloseTo(push, 3);
+    await expect.poll(() => lens(page, still)).toBeCloseTo(push * 1.04, 3);
+    await expect(page.locator(still)).toHaveCSS(
+      "animation-play-state",
+      "paused",
+    );
   });
 }
 

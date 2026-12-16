@@ -165,6 +165,11 @@ for (const [kind, game, line] of [
         await expect.poll(loops).toEqual([loop]);
         await press(page);
         await expect(page.locator("#suspense")).toHaveText(line);
+        await expect(page.locator("#backdrop")).toHaveCSS("scale", "1.04");
+        await expect(page.locator("#backdrop")).toHaveCSS(
+          "animation-play-state",
+          "paused",
+        );
         // CSS animation time is independent of the paused JS clock.
         await expect(page.locator("#lever")).not.toHaveClass(/\bstrike\b/);
         await expect(page.locator(".stops .stop-hit")).toHaveCount(0);

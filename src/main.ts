@@ -232,6 +232,7 @@ function update() {
   stageFilm(
     view,
     showing() ||
+      !$("suspense").hidden ||
       !!s.bonusNotice ||
       (!!s.bonusResult && s.resultBet) ||
       !!s.resultNotice ||
