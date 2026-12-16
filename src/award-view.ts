@@ -210,9 +210,20 @@ function removeCard() {
   award.querySelector(":scope > img")?.remove();
 }
 
-export function cancelAwardView() {
+export function cancelAwardView(next?: Verdict) {
+  // An accepted lever can use the same image already loading behind the
+  // question. Recreating it here races the start of the light guide.
+  const keep =
+    next?.won &&
+    prepared?.getAttribute("src") === asset(awardCard(next).art + ".jpg")
+      ? prepared
+      : undefined;
   clearLightGuide();
   removeCard();
+  if (keep) {
+    keep.onload = keep.onerror = null;
+    prepared = keep;
+  }
 }
 
 export function lightAward(s: GameState, cue: Reveal, onset: number) {

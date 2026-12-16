@@ -339,7 +339,7 @@ function play() {
     !song && !auto && !notice && !chance && !verdict && !freezeColor
       ? captureSceneChange(s, film, !!held || !!result)
       : undefined;
-  cancelAwardView();
+  cancelAwardView(verdict);
   const align = (chance || alignsReels(verdict)) && effects;
   save();
   // A freeze keeps the played stage until its color has been shown.

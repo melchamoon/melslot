@@ -4,6 +4,24 @@ import { test, expect } from "./fixtures.ts";
 import { bonusUnlock, flowerUnlock } from "./reveal-times.ts";
 import { acceptAward, pauseAwardClock } from "./award-controls.ts";
 
+declare global {
+  interface Window {
+    awardPreloads: HTMLImageElement[];
+  }
+}
+
+function trackAwardPreloads() {
+  window.awardPreloads = [];
+  window.Image = new Proxy(window.Image, {
+    construct(target, args, newTarget) {
+      const image: unknown = Reflect.construct(target, args, newTarget);
+      if (!(image instanceof HTMLImageElement)) throw Error("Expected image");
+      window.awardPreloads.push(image);
+      return image;
+    },
+  });
+}
+
 function observeAwardVideo() {
   new MutationObserver((records) => {
     for (const { target, addedNodes } of records) {
@@ -37,7 +55,7 @@ async function setup(page: Page, key: string) {
 
 // Record the landing and first live frame in the page. On a busy runner,
 // separate assertions can span the unlock and the later film entrance.
-function observeReveal() {
+function observeReveal(prepared: HTMLImageElement | undefined) {
   const frame = document.querySelector<HTMLElement>(".frame")!;
   const trace = {
     tone: "",
@@ -78,7 +96,7 @@ function observeReveal() {
     if (!guide && !trace.primed && card.hasAttribute("data-primed")) {
       primedImage = card.querySelector(":scope > img");
       trace.primed =
-        !!primedImage &&
+        primedImage === prepared &&
         getComputedStyle(card).visibility === "visible" &&
         getComputedStyle(card.querySelector(":scope > div")!).display ===
           "none";
@@ -132,6 +150,7 @@ for (const [flag, tone, label, title, still] of [
     flag +
       "は次のレバーで逆回転と導光板を同期し、セッション柄揃いを2.5秒保ってから第1停止を受け付ける",
     async ({ page }, info) => {
+      await page.addInitScript(trackAwardPreloads);
       await page.goto("/");
       await setup(page, flag);
       await page.click("#menu");
@@ -144,17 +163,23 @@ for (const [flag, tone, label, title, still] of [
       await expect(page.locator("#suspense")).toBeVisible();
       await page.reload();
       await expect(page.locator("#awardArt")).toBeHidden();
-      // Exercise the ready-picture handoff regardless of decode latency.
-      await page.evaluate(async (name) => {
-        const image = new Image();
-        image.src = "./assets/" + name + ".jpg";
-        await image.decode();
-      }, still);
-      const reveal = await page.evaluateHandle(observeReveal);
+      // Wait for the actual hidden preload and confirm it survives the lever.
+      const prepared = await page.waitForFunction(
+        (name) =>
+          window.awardPreloads.find(
+            (image) =>
+              image.getAttribute("src") === "./assets/" + name + ".jpg" &&
+              image.complete &&
+              image.naturalWidth > 0,
+          ),
+        still,
+      );
+      const reveal = await page.evaluateHandle(observeReveal, prepared);
       await page.click("#lowerPanel");
       await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 6500 });
       const trace = await reveal.jsonValue();
       await reveal.dispose();
+      await prepared.dispose();
       expect(trace).toMatchObject({
         tone,
         glow: tone,
