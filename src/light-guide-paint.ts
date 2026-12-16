@@ -1,11 +1,5 @@
 import type { GuideTone } from "./guide-timing.ts";
-import {
-  accents,
-  expression,
-  lashes,
-  outlines,
-  silhouette,
-} from "./light-guide-lines.ts";
+import { ink, silhouette } from "./light-guide-lines.ts";
 
 export const guideWidth = 960;
 export const guideHeight = 540;
@@ -132,92 +126,51 @@ function reflections(color: Brush, core: Brush | null) {
   core.fill(flashes);
 }
 
-// Render the actual engraving at the lever, including the eyes and the
-// 1.75px line of the jaw. Only the halo and etched facets need a second pass.
+// The trace describes both edges of each stroke. Fill it to retain the
+// tapered ends, solid lashes and open highlights on the very first frame.
+let portrait: Path2D | undefined;
 export function firstLight(color: Brush, core: Brush | null, tone: GuideTone) {
-  const outline = new Path2D(outlines);
-  const face = new Path2D(expression);
-  const strands = new Path2D(accents);
-  color.strokeStyle = edgeColor(color, tone);
+  const lines = (portrait ??= new Path2D(ink));
   for (const ctx of [color, core]) {
     if (!ctx) continue;
     ctx.lineCap = ctx.lineJoin = "round";
-    if (ctx === core) ctx.strokeStyle = "#fff";
-    ctx.fillStyle = ctx.strokeStyle;
-    stroke(ctx, outline, ctx === core ? 1.9 : 5.75, 1);
-    stroke(ctx, strands, ctx === core ? 1.24 : 3.35, 0.88);
-    stroke(ctx, face, ctx === core ? 1.75 : 4.6, 1);
-    ctx.fill(new Path2D(lashes));
+    ctx.fillStyle = ctx.strokeStyle =
+      ctx === core ? "#fff" : edgeColor(color, tone);
+    ctx.globalAlpha = 1;
+    ctx.fill(lines, "evenodd");
+    stroke(ctx, lines, ctx === core ? 0.55 : 3.2, 1);
   }
 }
 
-// Each yield is also a safe boundary for the non-worker fallback. The
-// completed layers replace the first pass together, without a blank frame.
+// Keep broad halos and engraved dots on the perimeter so they do not
+// obscure closely spaced lines in the iris, fingers and headphones.
 export function* engrave(color: Brush, core: Brush | null, tone: GuideTone) {
-  for (const ctx of [color, core]) {
-    if (!ctx) continue;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-  }
-  const outline = new Path2D(outlines);
-  const face = new Path2D(expression);
-  const strands = new Path2D(accents);
-  const lashesPath = new Path2D(lashes);
   const figure = new Path2D(silhouette);
-
-  color.strokeStyle = "#070522";
-  stroke(color, outline, 10, 0.42);
-  stroke(color, face, 8.3, 0.63);
-  stroke(color, strands, 4.7, 0.42);
+  color.lineCap = color.lineJoin = "round";
   color.fillStyle = color.strokeStyle = edgeColor(color, tone);
-  if (core) core.fillStyle = core.strokeStyle = "#fff";
-  yield;
+  if (core) {
+    core.lineCap = core.lineJoin = "round";
+    core.fillStyle = core.strokeStyle = "#fff";
+  }
   yield* beams(color, core, figure);
-
-  // In 960px artwork the flat white core is ~0.6 to 0.8 CSS pixels on
-  // a phone. The two thin coloured grooves carry it at lower resolutions.
-  stroke(color, outline, 28, 0.085);
+  stroke(color, figure, 26, 0.09);
+  stroke(color, figure, 15, 0.23);
   yield;
-  stroke(color, outline, 17, 0.23);
-  stroke(color, outline, 11.5, 0.57);
-  yield;
+  stroke(color, figure, 10, 0.55);
   color.strokeStyle = "#150a30";
-  stroke(color, outline, 8.7, 0.87);
-  color.strokeStyle = color.fillStyle;
-  stroke(color, outline, 5.75, 1);
+  stroke(color, figure, 7, 0.87);
   yield;
-  stroke(color, strands, 7.4, 0.36);
-  stroke(color, strands, 3.35, 1);
-  if (core) {
-    yield;
-    stroke(core, outline, 3.8, 0.21);
-    stroke(core, outline, 1.9, 1);
-    stroke(core, strands, 1.24, 0.88);
-    yield;
-    etched(core, outline, 6.5, 2.75);
-    yield;
-    etched(core, strands, 6.2, 1.85);
-  }
+  firstLight(color, core, tone);
   yield;
-
-  // Unbroken lines leave the iris, wink and smile legible even in the
-  // brightest reflection. Lashes and the small pupil retain a solid fill.
-  stroke(color, face, 10.2, 0.17);
-  stroke(color, face, 4.6, 0.98);
-  stroke(color, lashesPath, 3.6, 0.95);
-  color.fill(lashesPath);
-  if (core) {
-    stroke(core, face, 1.75, 1);
-    core.fill(lashesPath);
-  }
+  if (core) etched(core, figure, 6.5, 2.75);
   reflections(color, core);
 }
 
 export function reflection(ctx: Brush) {
-  ctx.strokeStyle = "#fff";
+  ctx.fillStyle = ctx.strokeStyle = "#fff";
   ctx.lineCap = ctx.lineJoin = "round";
-  const outline = new Path2D(outlines);
-  stroke(ctx, outline, 9, 0.28);
-  stroke(ctx, outline, 4.2, 1);
-  stroke(ctx, new Path2D(accents), 3, 0.86);
+  const lines = (portrait ??= new Path2D(ink));
+  ctx.fill(lines, "evenodd");
+  stroke(ctx, lines, 1.8, 0.9);
+  stroke(ctx, new Path2D(silhouette), 7, 0.28);
 }

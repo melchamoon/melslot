@@ -44,7 +44,7 @@ export async function expectEngraving(page: Page) {
         return 0;
       const pixels = surface
         .getContext("2d")!
-        .getImageData(333, 316, 53, 1).data;
+        .getImageData(360, 316, 26, 1).data;
       let weight = 0;
       for (let i = 0; i < pixels.length; i += 4) {
         if (Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) > 128)

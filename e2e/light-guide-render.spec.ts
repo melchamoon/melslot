@@ -46,7 +46,7 @@ for (const fallback of [false, true]) {
         const plate = document.querySelector('.light-guide[data-tone="cyan"]')!;
         const core = plate.querySelector<HTMLCanvasElement>(".guide-core")!;
         const ctx = core.getContext("2d")!;
-        const face = ctx.getImageData(333, 316, 53, 1).data;
+        const face = ctx.getImageData(360, 316, 26, 1).data;
         let jaw = 0;
         for (let i = 3; i < face.length; i += 4) jaw += face[i] / 255;
         const shimmer = plate
@@ -136,7 +136,7 @@ for (const blank of [false, true]) {
                 ].every((canvas) => {
                   const row = canvas
                     .getContext("2d")!
-                    .getImageData(333, 316, 53, 1).data;
+                    .getImageData(360, 316, 26, 1).data;
                   return row.some((value, i) => i % 4 === 3 && value > 0);
                 });
                 document.documentElement.dataset.heldStroke = String(strokes);

@@ -57,9 +57,8 @@ function probe(action: "observe" | "rest") {
   const core = plate
     ?.querySelector<HTMLCanvasElement>(".guide-core")
     ?.getContext("2d");
-  // Integrate alpha through the original 960px path at the left jaw.
-  // A 1.75px bevel at ~45 degrees yields about 2.5 pixels of white.
-  const pixels = core?.getImageData(333, 316, 53, 1).data;
+  // Measure only the left jaw, excluding the strand beside the cheek.
+  const pixels = core?.getImageData(360, 316, 26, 1).data;
   let width = 0;
   if (pixels)
     for (let i = 3; i < pixels.length; i += 4) width += pixels[i] / 255;
