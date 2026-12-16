@@ -447,11 +447,14 @@ test("同じ確定画面を別タブの保存で置き換えたら、先の大�
 }) => {
   await draw(page);
   const started = await jingle(page, "jackpot");
-  await page.evaluate(() =>
-    window.dispatchEvent(new StorageEvent("storage", { key: "melslot.v2" })),
-  );
+  const interrupted = await page.evaluate(() => {
+    const take = window.takes.played.find(({ key }) => key === "jackpot");
+    const before = take?.stop;
+    window.dispatchEvent(new StorageEvent("storage", { key: "melslot.v2" }));
+    return before === undefined && take?.stop !== undefined;
+  });
+  expect(interrupted).toBe(true);
   await quiet(page, started);
-  expect((await read(page)).ended.at(-1)).toBeLessThan(4.3);
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   await stops(page);
   await onlyEffects(page, started);
