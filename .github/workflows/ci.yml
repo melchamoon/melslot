@@ -17,8 +17,52 @@ permissions:
 
 # Each push has its own run, including while earlier commits are waiting.
 jobs:
+  changes:
+    if: github.repository == 'melchamoon/melslot' && github.ref == 'refs/heads/main' && github.event_name == 'push'
+    name: Check changes since last successful CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      skip-tests: ${{ steps.compare.outputs.skip-tests }}
+    steps:
+      - id: checkout
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - id: compare
+        if: steps.checkout.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=100" \
+            --jq "[.workflow_runs[] | select(.run_number < $GITHUB_RUN_NUMBER)] | max_by(.run_number) | .head_sha // empty"); then
+            echo 'Could not list successful push runs. Running tests.'
+            exit 0
+          fi
+          if [[ ! "$base" =~ ^[0-9a-f]{40}$ ]] || ! git merge-base --is-ancestor "$base" "$GITHUB_SHA"; then
+            echo 'No successful push run on the current history was found. Running tests.'
+            exit 0
+          fi
+
+          echo "Comparing $base with $GITHUB_SHA"
+          if git diff --quiet --no-renames "$base" "$GITHUB_SHA" -- \
+            . ':(exclude,top)README.md' ':(exclude,top)AGENTS.md' ':(exclude,top,glob)docs/**/*.md'; then
+            echo 'No test-relevant changes. Skipping tests.'
+            echo 'skip-tests=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Test-relevant changes found or comparison failed. Running tests.'
+          fi
   test:
-    if: github.repository == 'melchamoon/melslot' && github.ref == 'refs/heads/main'
+    needs: changes
+    if: >-
+      ${{ !cancelled() && github.repository == 'melchamoon/melslot' &&
+          github.ref == 'refs/heads/main' && needs.changes.outputs.skip-tests != 'true' }}
     name: ${{ matrix.project }} ${{ matrix.shard }}
     strategy:
       fail-fast: false
