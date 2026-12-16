@@ -1,4 +1,4 @@
-/* The live deck and rainbow plate stay behind the gold face. */
+/* The live deck stays behind the gold face. */
 #driveEntry {
   position: absolute;
   inset: 0;

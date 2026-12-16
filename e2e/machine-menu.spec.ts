@@ -137,7 +137,7 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator(".light-guide")).toHaveCount(0);
   await page.clock.runFor(1);
   await expect(page.locator("#driveEntry strong")).toBeVisible();
-  await expect(page.locator('.light-guide[data-tone="rainbow"]')).toBeVisible();
+  await expect(page.locator(".light-guide")).toHaveCount(0);
   await expect(page.locator("#driveEntry strong")).toHaveCSS(
     "animation-name",
     "drive-strike",

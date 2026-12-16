@@ -140,15 +140,8 @@ export function reelReveal(
         () => {
           entry?.setAttribute("data-strike", "");
           impact();
-          if (!frame.closest("[data-calm]"))
-            playLightGuide({
-              onset: performance.now(),
-              duration: 1200,
-              silent: true,
-            });
         },
       ],
-      [driveStrike + 1200, clearLightGuide],
       [
         driveEntryDuration,
         () => {
