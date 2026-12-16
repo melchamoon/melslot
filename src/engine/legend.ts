@@ -40,8 +40,7 @@ export function currentLegend(s: GameState) {
     s.mode === "legend" || (s.mode === "bonus" && s.bonusType === "legend")
   );
 }
-// Direct previews and older saves can still enter on the lever after
-// confirmation. New awards reveal DRIVE from LIVE JUDGE instead.
+// Older saves can still enter on the lever after confirmation.
 export function startsDrive(
   s: GameState,
   previous: Pick<BonusNotice, "kind"> | null,

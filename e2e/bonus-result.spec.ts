@@ -1,3 +1,4 @@
+import { finishDriveJudge } from "../test/support.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
@@ -242,6 +243,7 @@ test("DUAL BONUSの最終リザルトは専用背景の下部に実払い出し�
   const s = initial();
   settle(s, "legend");
   settle(s, "miss");
+  finishDriveJudge(s);
   for (let i = 0; i < 7; i++) settle(s, "miss", 0.02);
   const target = s.left;
   expect(s).toMatchObject({ mode: "bonus", bonusType: "legend" });

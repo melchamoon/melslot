@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { sevenApproach } from "../../../src/sample-bank.ts";
 import { sevenHold, sevenLanding } from "../../../src/reveal-timing.ts";
+import { driveEntryDuration, driveStrike } from "../../../src/guide-timing.ts";
 import type { Controls } from "./plan.ts";
 import type { Take } from "./take.ts";
 import { pulseClock } from "./observe.ts";
@@ -105,7 +106,33 @@ export function liveJudge(
     else if (kind === "double") assert(s.left === 200 && !s.amount);
     return playAward(kind, play);
   }
-  return choose;
+  async function revealDrive() {
+    const before = await snapshot();
+    assert(before.judge?.drive && before.judge.step === "ready");
+    const lever = await tap("#lowerPanel", 0);
+    const s = await snapshot();
+    assert(!s.spin && !s.judge && s.games === before.games);
+    assert.equal(s.totalIn, before.totalIn);
+    await page.locator("#driveEntry").waitFor({ state: "visible" });
+    effects.push({ key: "sirenHigh", time: lever + driveStrike / 1000 });
+    state.evidence.push({
+      kind: "drive-entry",
+      time: lever,
+      strike: lever + driveStrike / 1000,
+      release: lever + driveEntryDuration / 1000,
+    });
+    await page.locator("#driveEntry").waitFor({
+      state: "detached",
+      timeout: driveEntryDuration + 1500,
+    });
+    mark(
+      "DUAL DRIVE・連続上乗せ",
+      musicPlan(s).mode,
+      lever + driveEntryDuration / 1000,
+    );
+    return s;
+  }
+  return { choose, revealDrive };
 }
 export async function playAward(kind: JudgeKind, play: Controls["play"]) {
   if (kind === "blue") await blue(play);

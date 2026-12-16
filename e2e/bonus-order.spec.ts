@@ -1,3 +1,4 @@
+import { finishDriveJudge } from "../test/support.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
@@ -231,7 +232,7 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
     Math.random = () => 0.92;
   });
   play(s, "legend");
-  start(s, "bell", () => 0.92);
+  start(s, "orderBell", () => 0.92);
   expect(s.spin?.nav).toEqual([2, 1, 0]);
   await resume(page, s);
   const notice = page.locator("#awardArt[data-confirmed][data-kind=legend]");
@@ -250,6 +251,16 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
   await expect(page.locator("#pay")).toHaveText("0");
   await expect(notice).toBeVisible();
   await expect(order).toBeHidden();
+
+  await forceNext(page, "miss");
+  for (let i = 0; i < 4; i++) await page.click("#lowerPanel");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
+  await page.click("#lowerPanel");
+  await expect(page.locator("#driveEntry")).toBeVisible();
+  await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
 
   await forceNext(page, "bell");
   await page.click("#lowerPanel");
@@ -293,8 +304,12 @@ for (const [phase, rounds, expected] of [
   test(`${phase} のオートはナビがなければ順押しする`, async ({ page }) => {
     const s = initial();
     play(s, "legend");
-    for (let i = 0; i < rounds; i++) play(s, "miss");
-    expect(start(s, "bell", () => 0.92)).toBe(true);
+    if (rounds) {
+      play(s, "miss");
+      finishDriveJudge(s);
+    }
+    for (let i = 1; i < rounds; i++) play(s, "miss");
+    expect(start(s, "orderBell", () => 0.92)).toBe(true);
     expect(s.spin?.nav).toEqual([2, 1, 0]);
 
     const now = Date.now();

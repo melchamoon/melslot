@@ -86,6 +86,12 @@ export async function rehearse(
   };
   await showPlan(segment, {
     play,
+    revealDrive() {
+      assert(live.s.judge?.drive);
+      assert(decideJudge(live.s));
+      duets.push({ lever: "sirenHigh", gain: undefined });
+      return Promise.resolve(live.s);
+    },
     choose(kind) {
       assert(decideJudge(live.s, () => judgeRoll[kind]));
       assert.equal(live.s.judge?.kind, kind);

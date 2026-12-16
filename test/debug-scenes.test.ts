@@ -173,7 +173,7 @@ await test("青7は1G目の第3停止で0枚から50枚に、ダブルは200枚�
     }
   }
 });
-await test("DUAL DRIVEは2回目のレバーで確定画、3回目でサイレンと最初の上乗せ", () => {
+await test("DUAL DRIVEの見どころは確定画、LIVE JUDGE、告知、最初の上乗せの順に進む", () => {
   const { s, debug } = queued("drive");
   function pull() {
     const { bonusNotice, bonusResult } = s;
@@ -192,7 +192,15 @@ await test("DUAL DRIVEは2回目のレバーで確定画、3回目でサイレ�
   assert.equal(s.left, 7);
   assert.equal(s.legend?.total, 0);
 
-  assert.equal(pull(), "sirenHigh");
+  assert.equal(pull(), "rise");
+  assert.equal(s.judge?.step, "live");
+  finish(s, debug);
+  assert.equal(s.judge?.step, "ready");
+  const before = [s.games, s.totalIn, s.replay];
+  assert(decideJudge(s, () => assert.fail("DUAL DRIVEの再抽選")));
+  assert.deepEqual([s.games, s.totalIn, s.replay], before);
+  assert.equal(s.spin, null);
+  assert.equal(pull(), undefined);
   assert(stop(s, 2));
   assert(stop(s, 0));
   assert.equal(s.legend?.gains, 0);

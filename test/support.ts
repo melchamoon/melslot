@@ -24,6 +24,12 @@ function play(s: GameState, flag: Flag, roll = 0.98) {
     if (s.spin && !s.spin.stopped.includes(i)) assert(stop(s, i));
 }
 
+export function finishDriveJudge(s: GameState) {
+  assert(s.judge?.drive);
+  play(s, "miss");
+  assert(decideJudge(s, () => assert.fail("DUAL DRIVE rerolled")));
+}
+
 // Production enters every seven through LIVE JUDGE. Outside a RUSH the
 // debug JUDGE flag wins it; inside, a story keeps the RUSH phase and games.
 // Then the card, one paid reveal and the deciding lever land the kind.

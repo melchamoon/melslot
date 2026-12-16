@@ -143,12 +143,12 @@ export async function capture(
     },
   };
   const play = spins(controller, state);
-  const choose = liveJudge({ ...controller, play }, state);
+  const decisions = liveJudge({ ...controller, play }, state);
   const stop = await screen(page, state, output);
   const zero = now();
   await showPlan(segment, {
     play,
-    choose,
+    ...decisions,
     wait,
     mark: controller.mark,
     visibleTitle: async (pattern) =>

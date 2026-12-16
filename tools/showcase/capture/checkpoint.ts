@@ -160,6 +160,8 @@ function encore(live: Checkpoint, segment: Segment) {
   assert.equal(live.s.verdict?.kind, "legend");
   if (segment === "drive") return live;
   live.turn("miss", 0.42);
+  live.turn("miss", 0.42);
+  assert(decideJudge(live.s));
   assert.equal(live.s.legend?.gains, 0);
   for (const [role, rng] of driveBeats) live.turn(role, rng);
   assert.equal(live.s.legend?.total, 1300);

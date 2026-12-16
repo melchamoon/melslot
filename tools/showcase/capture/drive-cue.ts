@@ -11,7 +11,7 @@ export function driveAddition(
   spin: Spin,
 ) {
   const note = driveGainCue(settled, spin);
-  if (!currentLegend(active) || active.bonusNotice) {
+  if (!currentLegend(active) || active.bonusNotice || active.judge?.drive) {
     assert.equal(note, "");
     return undefined;
   }

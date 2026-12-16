@@ -1,4 +1,4 @@
-import { malformed, snapshot } from "./support.ts";
+import { finishDriveJudge, malformed, snapshot } from "./support.ts";
 import type { GameState, Flag } from "../src/engine/types.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -28,6 +28,7 @@ await test("7Gの上乗せを第3停止で反映、払い出しと別々に集�
   round(s, "miss");
   assert.equal(s.left, 7);
   assert.equal(s.legend!.total, 0);
+  finishDriveJudge(s);
   for (const [flag, min, left] of [
     ["miss", 50, 6],
     ["replay", 100, 5],
@@ -83,6 +84,7 @@ await test("押し順ミスでも特化ゾーンの再演抽選を失わない",
   const s = initial();
   round(s, "legend");
   round(s, "miss");
+  finishDriveJudge(s);
   for (let i = 0; i < 7; i++) round(s, "bell");
   s.left = 15;
   start(s, "bell", () => 0);
@@ -142,6 +144,7 @@ await test("特化ゾーンの保存値に欠落、矛盾や未定義の枚数�
   const s = initial();
   round(s, "legend");
   round(s, "miss");
+  finishDriveJudge(s);
   start(s, "strong", () => 0.3);
   const rejected = (fields: Record<string, unknown>) =>
     assert.throws(() => readTransfer(malformed({ s: { ...s, ...fields } })));
@@ -178,27 +181,24 @@ await test("DUAL確定とJUDGEは7灯を消費せず、復元後も告知レバ�
       assert.equal(s.left, 7);
       assert.equal(s.legend?.total, 0);
       assert.equal(s.legend?.gains, 0);
-      assert.equal(s.judge?.step, flag === "legend" ? undefined : "win");
+      assert.equal(s.judge?.step, "win");
     }
-    let notice = s.bonusNotice;
-    if (flag === "middleCherry") {
-      assert(start(s, "replay", () => assert.fail("JUDGEの先行上乗せ")));
-      assert(!startsDrive(s, notice));
-      for (const reel of [2, 1, 0]) {
-        assert(stop(s, reel));
-        s = reload(s);
-        assert.equal(s.left, 7);
-        assert.equal(s.legend?.total, 0);
-      }
-      assert.equal(s.judge?.step, "ready");
-      assert(!start(s));
-      const budget = [s.games, s.totalIn, s.totalOut, s.replay];
-      assert(decideJudge(s, () => assert.fail("当選を再抽選")));
-      assert(!decideJudge(s));
-      assert.deepEqual([s.games, s.totalIn, s.totalOut, s.replay], budget);
+    const notice = s.bonusNotice;
+    assert(start(s, "replay", () => assert.fail("JUDGEの先行上乗せ")));
+    assert(!startsDrive(s, notice));
+    for (const reel of [2, 1, 0]) {
+      assert(stop(s, reel));
       s = reload(s);
-      notice = s.bonusNotice;
+      assert.equal(s.left, 7);
+      assert.equal(s.legend?.total, 0);
     }
+    assert.equal(s.judge?.step, "ready");
+    assert(!start(s));
+    const budget = [s.games, s.totalIn, s.totalOut, s.replay];
+    assert(decideJudge(s, () => assert.fail("当選を再抽選")));
+    assert(!decideJudge(s));
+    assert.deepEqual([s.games, s.totalIn, s.totalOut, s.replay], budget);
+    s = reload(s);
     const spent = s.totalIn;
     assert(s.replay);
     assert(!maxBet(s));
@@ -211,7 +211,7 @@ await test("DUAL確定とJUDGEは7灯を消費せず、復元後も告知レバ�
       }),
     );
     assert.equal(draws, 1);
-    assert.equal(startsDrive(s, notice), flag === "legend");
+    assert(!startsDrive(s, s.bonusNotice));
     assert.equal(s.bonusNotice, null);
     assert.equal(s.totalIn, spent);
     assert.equal(s.spin!.value, 1000);
@@ -248,9 +248,9 @@ await test("残り1Gからの指定も確定画では消化せず、最初のレ
   assert.equal(s.pay, 15);
   assert.equal(s.left, 1);
   const t = reload(s);
-  const notice = t.bonusNotice;
+  finishDriveJudge(t);
+  assert.equal(t.left, 1);
   assert(start(t, "bell", () => 0));
-  assert(startsDrive(t, notice));
   for (const n of t.spin!.nav!) assert(stop(t, n));
   assert.equal(t.mode, "bonus");
   assert.equal(t.left, 50);

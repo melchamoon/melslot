@@ -1,3 +1,4 @@
+import { finishDriveJudge } from "../test/support.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
@@ -101,16 +102,15 @@ test("暗転後のロゴと同時にサイレン、第1・第2停止でセッシ
   page,
 }) => {
   const state = announced();
+  spin(state, "miss");
   await page.addInitScript(listen);
   await enter(page, state, 55, 30);
   await forceNext(page, "miss");
   const card = page.locator("#awardArt[data-kind=legend][data-confirmed]");
-  await expect(card).toBeVisible();
-  await page.keyboard.press("b");
-  await expect(card).toBeVisible();
+  await expect(card).toBeHidden();
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "start",
+    "judge",
   );
   await sound(page);
   await lever(page);
@@ -127,7 +127,8 @@ test("暗転後のロゴと同時にサイレン、第1・第2停止でセッシ
   );
   await expect(page.locator(".spinning")).toHaveCount(0);
   expect(await played(page)).toEqual([]);
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
+  await expect(page.locator(".spinning")).toHaveCount(0);
   await checkSong(page, "driveBonus");
   const takes = await playLog(page);
   const blackout = takes.find(({ key }) => key === "driveBlackout")!;
@@ -138,6 +139,7 @@ test("暗転後のロゴと同時にサイレン、第1・第2停止でセッシ
   expect(
     (await page.evaluate(() => performance.now())) - siren.at,
   ).toBeGreaterThanOrEqual(2550);
+  await lever(page);
   await stopReel(page, 0);
   await page.keyboard.press("1");
   await expect(page.locator(".spinning")).toHaveCount(2);
@@ -169,7 +171,9 @@ test("暗転後のロゴと同時にサイレン、第1・第2停止でセッシ
 test("突入中の再読込は抽選済みの1G目から回転し、サイレンを繰り返さない", async ({
   page,
 }) => {
-  await enter(page, announced());
+  const legacy = announced();
+  legacy.judge = null;
+  await enter(page, legacy);
   await forceNext(page, "miss");
   await lever(page);
   await expect(page.locator("#driveEntry")).toBeVisible();
@@ -188,6 +192,7 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
   page,
 }) => {
   const s = announced();
+  finishDriveJudge(s);
   for (let i = 0; i < 6; i++) spin(s, "miss");
   await enter(page, s);
   await forceNext(page, "replay");
@@ -237,6 +242,7 @@ for (const clip of ["legend", "finale"] as const) {
     "DUAL BONUS終了後の確定・LIVE JUDGE・再演を別々のレバーで進める " + clip,
     async ({ page }) => {
       const s = announced();
+      finishDriveJudge(s);
       for (let i = 0; i < 7; i++) spin(s, "miss", clip === "finale" ? 0.99 : 0);
       while (s.mode === "bonus" && s.left > 15) spin(s, "common", 0.98);
       spin(s, "common", 0);
@@ -299,7 +305,9 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
   test(
     mute + "は突入・加算とも無音。途中の音量復帰では過去の音を再生しない",
     async ({ page }) => {
-      await enter(page, announced(), mute === "SEゼロ" ? 0 : 55);
+      const s = announced();
+      spin(s, "miss");
+      await enter(page, s, mute === "SEゼロ" ? 0 : 55);
       if (mute === "全体消音") {
         await page.click("#sound");
         await expect(page.locator("#sound")).toHaveAttribute(
@@ -307,6 +315,11 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
           "false",
         );
       }
+      await lever(page);
+      await expect(page.locator("#driveEntry")).toBeVisible();
+      await expect(page.locator("#driveEntry")).toHaveCount(0, {
+        timeout: 8000,
+      });
       await forceNext(page, "miss");
       await lever(page);
       await finish(page);

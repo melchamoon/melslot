@@ -119,6 +119,30 @@ class DuetTests(TestCase):
         self.assertAlmostEqual(siren["end"], siren["at"] + 7)
         self.assertAlmostEqual(siren["fade"], 0.025)
 
+    def test_live_judge_has_no_gain_and_blackout_precedes_the_first_drive_lever(self):
+        shot = duet_capture()
+        rows = shot["draws"]
+        judge = dict(lever=2.7, time=3.2, payout="", practice="", storyBeat=None)
+        entry = dict(kind="drive-entry", time=3.4, strike=6.3, release=8.9)
+        for row in rows[1:]:
+            row["lever"] += 5
+            row["time"] += 5
+        rows[1]["lever"] = 10.9
+        rows.insert(1, judge)
+        for event in shot["effects"]:
+            if event["time"] > 2.6:
+                event["time"] += 5
+            if event["key"] == "sirenHigh":
+                event["time"] = entry["strike"]
+        shot["chapters"][1]["time"] = entry["release"]
+        shot["chapters"][2]["time"] = rows[9]["lever"]
+        shot["evidence"] = [entry]
+        cues = draw_cues("drive", shot)
+        self.assertIn(("rise", judge["lever"]), [(e["key"], e["time"]) for e in cues])
+        self.assertIn(("driveBlackout", entry["time"]), [(e["key"], e["time"]) for e in cues])
+        self.assertEqual(min(e["time"] for e in cues if e.get("trigger") == "dual-intro"),
+                         rows[2]["time"])
+
     def test_wrong_or_duplicate_placement_is_rejected(self):
         for case in ("early", "extra", "absent", "missing-gain", "wrong-size", "total", "stale", "bell",
                      "duplicated", "late", "music", "leak"):

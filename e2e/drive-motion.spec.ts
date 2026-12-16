@@ -1,3 +1,4 @@
+import { finishDriveJudge } from "../test/support.ts";
 import type { Page } from "@playwright/test";
 import { skyIntroMs, travelMs } from "../src/blue-collect.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -16,6 +17,7 @@ function draw(random: number, role: Flag = "miss", rounds = 1) {
   const s = initial();
   play(s, "legend");
   play(s, "miss"); // The confirmation game does not add medals.
+  finishDriveJudge(s);
   for (let i = 0; i < rounds; i++) play(s, "miss");
   expect(start(s, role, () => random)).toBe(true);
   return s;
@@ -361,6 +363,7 @@ test("320px幅の4桁の合計を中央に表示する", async ({ page }) => {
   const s = initial();
   play(s, "legend");
   play(s, "miss");
+  finishDriveJudge(s);
   for (let i = 0; i < 6; i++) play(s, "strong", 0.999);
   expect(start(s, "strong", () => 0.999)).toBe(true);
   await load(page, s);

@@ -4,7 +4,12 @@ import { borrow, initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { prepareCZ } from "../src/engine/session-cz.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { enterBonus, malformed, snapshot } from "./support.ts";
+import {
+  finishDriveJudge,
+  enterBonus,
+  malformed,
+  snapshot,
+} from "./support.ts";
 
 function reload(s: GameState) {
   return readTransfer(writeTransfer(snapshot(s))).s;
@@ -204,6 +209,7 @@ await test("DUAL DRIVEは7Gと払い出しをまとめ、上乗せ中や払い�
   play(s, "miss");
   assert.equal(s.bonusProgress?.games, 1);
   assert.equal(s.left, 7);
+  finishDriveJudge(s);
   for (let i = 0; i < 7; i++) play(s, "bell", 0.2);
   assert.equal(s.mode, "bonus");
   assert.equal(s.bonusType, "legend");
@@ -221,7 +227,7 @@ await test("DUAL DRIVEは7Gと払い出しをまとめ、上乗せ中や払い�
     kind: "legend",
     clip: "legend",
     paid: 497,
-    games: 35,
+    games: 36,
   });
   assert.equal(s.verdict?.kind, "legend");
   const saved = reload(s);

@@ -163,7 +163,15 @@ test("DUAL DRIVEの確定中は先読みだけ。最終ゲームのリザルト�
   await turn(page, "bell");
   await expect.poll(() => requests).toEqual(["dual-drive.encore"]);
   expect((await played(page)).some((e) => e.seconds > 100)).toBe(false);
-  await turn(page, "bell", 8000);
+  await turn(page, "miss");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
+  await page.click("#lowerPanel");
+  await expect(page.locator("#driveEntry")).toBeVisible();
+  await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
+  await turn(page, "bell");
   await checkSong(page, "driveBonus");
   await expect(page.locator("main")).toHaveCSS("--beat", 60000 / 165 + "ms");
   const heard = await played(page);
@@ -197,7 +205,15 @@ test("DUAL DRIVE途中の再読込は専用曲を一度だけ復帰、合計画�
 }) => {
   await turn(page, "legend");
   await turn(page, "common");
-  await turn(page, "common", 8000);
+  await turn(page, "miss");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
+  await page.click("#lowerPanel");
+  await expect(page.locator("#driveEntry")).toBeVisible();
+  await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
+  await turn(page, "common");
   for (let i = 1; i < 6; i++) await turn(page, "common");
   await forceNext(page, "common");
   await page.click("#lowerPanel");

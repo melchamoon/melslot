@@ -384,11 +384,7 @@ export function stop(s: GameState, i: number, elapsed?: number) {
   }
   settleBonus(s, spin, bonus);
   afterStop(s, result);
-  // Direct debug previews can start partway through the DRIVE performance.
-  if (
-    s.verdict?.kind === "legend" &&
-    !(spin.forced && spin.event === "legend" && spin.role !== "middleCherry")
-  )
+  if (s.verdict?.kind === "legend")
     s.judge = {
       step: "win",
       floor: "double",

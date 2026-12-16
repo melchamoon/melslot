@@ -1,5 +1,5 @@
 import { acceptAward, previewFilm } from "./award-controls.ts";
-import { forceNext } from "./debug.ts";
+import { forceNext, openDebug } from "./debug.ts";
 import { listenForAudio } from "./observe.ts";
 import type { Page, TestInfo } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
@@ -31,7 +31,12 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
 
   await page.click("#menu");
   await page.click("#ok");
-  await spin(page, "legend");
+  await openDebug(page, "draw");
+  await page.click("#drawScenes summary");
+  await page.selectOption("#sceneChoice", "drive");
+  await page.click("#reserveScene");
+  await page.click("#lowerPanel");
+  await stopAll(page);
   await spin(page, "strong");
   // The confirmation spin pays its role but does not add to the total.
   const card = page.locator("#awardArt[data-confirmed][data-kind=legend]");
@@ -48,6 +53,15 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   await expect(page.locator("#event")).toBeEmpty();
   await expect(page.locator("#driveTotal")).toBeHidden();
   await expect(page.locator("#driveStage, #driveScore")).toHaveCount(0);
+  await spin(page, "miss");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
+  );
+  await page.click("#lowerPanel");
+  await expect(page.locator("#driveEntry")).toBeVisible();
+  await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
+  await expect(page.locator(".spinning")).toHaveCount(0);
   await forceNext(page, "strong");
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
@@ -96,9 +110,9 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   const state = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
   const saved = await state();
-  // Trigger and notice add nothing. Two strong hits (at least 300 each),
+  // Trigger, notice and LIVE JUDGE add nothing. Two strong hits (at least 300 each),
   // the restored bell (at least 50), then four more games.
-  expect(saved.games).toBe(9);
+  expect(saved.games).toBe(10);
   expect(saved.legend.gains).toBe(7);
   expect(saved.left).toBeGreaterThanOrEqual(850);
   await expect(page.locator("#lowerPanel")).toHaveAttribute(

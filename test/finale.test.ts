@@ -1,4 +1,4 @@
-import { enterBonus, snapshot } from "./support.ts";
+import { finishDriveJudge, enterBonus, snapshot } from "./support.ts";
 import type { GameState, Flag } from "../src/engine/types.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -120,6 +120,7 @@ await test("特化ボーナスは上乗せ区間と全支払いを済ませて�
   const s = initial();
   run(s, "legend");
   run(s, "miss");
+  finishDriveJudge(s);
   for (let i = 0; i < 7; i++) run(s, "bell", 0.9999);
   assert.equal(s.left, 7000);
   for (let i = 0; i < 300; i++) run(s, "bell");

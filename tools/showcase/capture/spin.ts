@@ -23,8 +23,6 @@ import {
   duoPosition,
 } from "./detail-proof.ts";
 import {
-  driveEntryDuration,
-  driveStrike,
   freezeDuration,
   reelFlashDuration,
 } from "../../../src/guide-timing.ts";
@@ -84,8 +82,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     // A session freeze holds the reels first. The result and its accent wait.
     const frozen = active.spin.freeze;
     const reveal = frozen ? lever + freezeDuration / 1000 : lever;
-    if (keyAudio === "sirenHigh") hit(keyAudio, lever + driveStrike / 1000);
-    else if (keyAudio) hit(keyAudio, reveal);
+    if (keyAudio) hit(keyAudio, reveal);
     if (frozen) {
       await page.waitForSelector('.frame[data-reveal="freeze"]', {
         timeout: 1000,
@@ -110,30 +107,17 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       if (segment === "drive") assert.equal(launch[1], musicPlan(active).mode);
       mark(...launch, lever);
     }
-    const judging = previous.bonusNotice?.kind === "judge";
+    const judging = !!previous.bonusNotice && active.judge?.step === "live";
     if (judging) {
-      mark("LIVE JUDGE・運命の1ゲーム", "live", lever);
+      if (!active.judge?.drive)
+        mark("LIVE JUDGE・運命の1ゲーム", "live", lever);
       assert.equal(active.judge?.step, "live");
     } else if (previous.bonusNotice && !won) {
-      const drive = previous.bonusNotice.kind === "legend";
-      assert(drive || previous.bonusNotice.kind === "opening");
-      if (drive) {
-        assert.equal(keyAudio, "sirenHigh");
-        assert.equal(active.mode, "legend");
-        assert.equal(active.left, 7);
-        assert(await page.locator("#driveEntry").isVisible());
-        assert.equal(await page.locator(".spinning").count(), 0);
-        await page.waitForSelector("#driveEntry", {
-          state: "detached",
-          timeout: driveEntryDuration + 1500,
-        });
-      }
+      assert.equal(previous.bonusNotice.kind, "opening");
       mark(
-        drive
-          ? "DUAL DRIVE・連続上乗せ"
-          : `プロローグ・${bonusTracks.prologueBonus.title}`,
+        `プロローグ・${bonusTracks.prologueBonus.title}`,
         musicPlan(active).mode,
-        drive ? lever + driveEntryDuration / 1000 : lever,
+        lever,
       );
     }
     const entrance =

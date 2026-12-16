@@ -1,3 +1,4 @@
+import { finishDriveJudge } from "./support.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -110,6 +111,11 @@ await test("詳細CZの途中で本番へ移すと投入と履歴を保持し、
     const s = initial();
     start(s, flag, () => 0.99);
     for (const i of [1, 0, 2]) stop(s, i);
+    if (flag === "legend") {
+      assert(start(s, "miss"));
+      for (const i of [0, 1, 2]) assert(stop(s, i));
+      finishDriveJudge(s);
+    }
     const settled = structuredClone(s);
     prepareCZ(s, { ...directCZ, kind: flag === "miss" ? "extra" : "high" });
     assert(start(s, "miss"));
@@ -122,7 +128,7 @@ await test("詳細CZの途中で本番へ移すと投入と履歴を保持し、
       ...settled,
       // The local lever already played this cue. A regular redraw cannot repeat it.
       verdict: null,
-      bonusNotice: flag === "at" || flag === "legend" ? settled.verdict : null,
+      bonusNotice: flag === "at" ? settled.verdict : null,
       totalIn: settled.totalIn + 3,
       coins: settled.coins - 3,
       bet: true,

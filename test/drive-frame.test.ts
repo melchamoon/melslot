@@ -10,7 +10,7 @@ import {
   holdScene,
 } from "../src/scene-view.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
-import { snapshot } from "./support.ts";
+import { finishDriveJudge, snapshot } from "./support.ts";
 
 function lever(s: GameState, flag: Flag, r: number) {
   assert(start(s, flag, () => r));
@@ -32,6 +32,7 @@ function entry() {
   lever(s, "miss", 0);
   assert.equal(land(s), undefined);
   assert.equal(s.legend!.total, 0);
+  finishDriveJudge(s);
   lever(s, "miss", 0);
   assert.equal(land(s)?.gain, 50);
   assert.equal(s.legend!.total, 50);

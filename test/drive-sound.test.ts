@@ -88,7 +88,10 @@ await test("途中からのデバッグでも初回・最後の1GとDUAL BONUS�
   assert.equal(lever(s, "common"), "jackpot");
   land(s);
   assert.equal(s.left, 1);
-  assert.equal(lever(s, "strong"), "sirenHigh");
+  assert.equal(lever(s, "miss"), "rise");
+  land(s);
+  assert(decideJudge(s));
+  assert.equal(lever(s, "strong"), undefined);
   assert.equal(land(s, "overlayResultLargeB"), "session");
   assert.equal(s.legend?.gains, 1);
   assert.equal(s.mode, "bonus");
@@ -120,8 +123,11 @@ await test("再演・フィナーレ経由も、それぞれリザルト→確�
       land(s);
       assert.equal(lever(s, "miss"), "jackpot");
       land(s);
+      assert.equal(lever(s, "miss"), "rise");
+      land(s);
+      assert(decideJudge(s));
       for (let i = 0; i < 7; i++) {
-        assert.equal(lever(s, "bell"), i === 0 ? "sirenHigh" : undefined);
+        assert.equal(lever(s, "bell"), undefined);
         land(s, "overlayResultSmallB");
       }
     }

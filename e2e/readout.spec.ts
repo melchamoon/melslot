@@ -1,3 +1,4 @@
+import { finishDriveJudge } from "../test/support.ts";
 import type { Locator, Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
@@ -54,6 +55,7 @@ for (const kind of ["LAST", "SKY BONUS"] as const) {
     } else {
       play(s, "legend");
       play(s, "miss");
+      finishDriveJudge(s);
       for (let round = 0; round < 7; round++) play(s, "miss", 0.7);
       play(s, "bell");
     }
@@ -108,6 +110,7 @@ test("G数は濃紺のまま、セッションの最終Gだけ文字と下線を
     const s = initial();
     play(s, mode);
     play(s, "miss");
+    if (mode === "legend") finishDriveJudge(s);
     if (mode === "high") s.left = 1;
     start(s, "miss", () => 0.99);
     await load(page, s);
@@ -390,7 +393,10 @@ for (const flag of [
       } else start(s, "melon", () => 0.92);
     } else {
       play(s, flag);
-      if (flag === "legend") play(s, "miss");
+      if (flag === "legend") {
+        play(s, "miss");
+        finishDriveJudge(s);
+      }
       start(s, flag === "hold" ? "replay" : "melon", () => 0.92);
     }
     await openSaved(page, s);

@@ -37,9 +37,13 @@ export interface Timeline {
   mark: (name: string, music: string | null, time?: number) => void;
   wait: (ms: number) => Promise<void>;
   visibleTitle: (pattern: RegExp) => Promise<void>;
+  revealDrive: () => Promise<GameState>;
   choose: (kind: JudgeKind) => Promise<GameState>;
 }
-export interface Controls extends Omit<Timeline, "choose" | "visibleTitle"> {
+export interface Controls extends Omit<
+  Timeline,
+  "choose" | "visibleTitle" | "revealDrive"
+> {
   page: Page;
   snapshot: () => Promise<GameState>;
   tap: (selector: string, delay?: number) => Promise<number>;

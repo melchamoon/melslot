@@ -8,7 +8,7 @@ import type { GameState } from "../src/engine/types.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { trackNames } from "../src/tracks.ts";
-import { snapshot } from "./support.ts";
+import { finishDriveJudge, snapshot } from "./support.ts";
 import { beforeSettlement, holdScene } from "../src/scene-view.ts";
 import { partNames, parts, readScore } from "../src/zone-score.ts";
 
@@ -250,6 +250,7 @@ await test("7ゲーム目の合計・BET・復元まで専用曲を継続し、�
   finish(s);
   turn("miss", drive);
   assert.equal(s.bonusNotice?.kind, "legend");
+  finishDriveJudge(s);
   turn("strong", drive);
   assert.equal(s.left, 6);
   for (let i = 0; i < 6; i++) turn("miss", drive);

@@ -110,19 +110,17 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
   await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
   await page.click("#lowerPanel");
-  await page.clock.runFor(400);
-  await expect(page.locator("#awardArt[data-confirmed] > img")).toBeVisible();
-  await expect(page.locator("#awardArt span")).toHaveText("ボーナス確定");
-  await expect(page.locator("#awardArt")).toHaveCSS(
-    "animation-name",
-    "drive-collapse",
+  await page.clock.runFor(1500);
+  await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
+  for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
+  await expect(page.locator("#judgeView")).toHaveAttribute(
+    "data-step",
+    "ready",
   );
-  await expect(page.locator(".drive-phosphor")).toHaveCSS(
-    "animation-name",
-    "drive-phosphor",
-  );
+  await expect(page.locator("#driveEntry")).toHaveCount(0);
+  await page.click("#lowerPanel");
   await expect(page.locator("#lowerPanel")).toBeDisabled();
-  await page.clock.runFor(100);
+  await page.clock.runFor(500);
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#awardArt")).toBeHidden();
   const films = page.locator(".lcd video:not([hidden])");
@@ -152,12 +150,12 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator("#lowerPanel")).toBeDisabled();
   await page.clock.runFor(1);
   await expect(page.locator("#driveEntry, .light-guide")).toHaveCount(0);
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(".spinning")).toHaveCount(0);
   await expect(page.locator("#driveTotal")).toBeVisible();
   await expect(films).toHaveCount(0);
   await page.click("#lowerPanel");
   await expect(films).toHaveCount(0);
-  await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(page.locator(".spinning")).toHaveCount(3);
 });
 test("設定を復元し、4倍速で指定した10Gを消化して自動停止する", async ({
   page,

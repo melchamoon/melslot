@@ -117,13 +117,10 @@ await test("発表レバーでボーナス・和楽器成功のみ専用音。�
     }
     assert.equal(
       lever(u, "common"),
-      award === "extra"
-        ? "stEntry"
-        : award === "legend"
-          ? "sirenHigh"
-          : undefined,
+      award === "extra" ? "stEntry" : award === "legend" ? "rise" : undefined,
     );
     finish(u);
+    if (award === "legend") assert(decideJudge(u));
     assert.equal(lever(u, "miss"), undefined);
   }
 });
@@ -344,11 +341,11 @@ await test("DUAL BONUSの完走とフィナーレは新しいセット。次の�
     if (path === "legend") {
       assert.equal(lever(s, "common", 0.25), "jackpot");
       finish(s);
+      assert.equal(lever(s, "miss"), "rise");
+      finish(s);
+      assert(decideJudge(s));
       for (let i = 0; i < 7; i++) {
-        assert.equal(
-          lever(s, "common", 0.25),
-          i === 0 ? "sirenHigh" : undefined,
-        );
+        assert.equal(lever(s, "common", 0.25), undefined);
         finish(s);
       }
       assert.equal(s.bonusType, "legend");

@@ -178,7 +178,7 @@ export function highlights(): Group[] {
           flag: "legend",
           details: { track: "guitar", left: "7" },
           guide:
-            "1G遊び、ボーナス確定画でもう1G。次のレバーでサイレン、3本止めて上乗せ。",
+            "1G遊び、確定画とLIVE JUDGEを各1G。次のレバーで暗転し、その次のゲームから上乗せ。",
         },
       ],
     },

@@ -14,7 +14,10 @@ const titles: Record<string, string> = {
   ending: "アンコール・最後の3ゲーム",
 };
 
-export async function vignette(id: string, { play, wait, mark }: Timeline) {
+export async function vignette(
+  id: string,
+  { play, wait, mark, revealDrive }: Timeline,
+) {
   const track: Record<string, string> = {
     curtain: "normal",
     park: "park",
@@ -130,6 +133,10 @@ export async function vignette(id: string, { play, wait, mark }: Timeline) {
     assert.equal(opening.legend.gains, 0);
     assert.equal(opening.legend.total, 0);
     assert.equal(opening.left, 7);
+    const judged = await play("miss", { rng: 0.42, end: 480 });
+    assert.equal(judged.judge?.step, "ready");
+    const revealed = await revealDrive();
+    assert.equal(revealed.legend?.gains, 0);
     for (const [i, [role, rng]] of driveBeats.entries()) {
       const final = i === driveBeats.length - 1;
       const shot = await play(role, {

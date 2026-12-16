@@ -117,7 +117,6 @@ export function validJudge(s: GameState) {
       ![1, 2, 3, 4, 5, 6].includes(j.setting) ||
       s.mode !== "legend" ||
       s.bonusType !== "legend" ||
-      s.left !== 7 ||
       !legend ||
       legend.total ||
       legend.value ||
