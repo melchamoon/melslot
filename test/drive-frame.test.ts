@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initial, start, stop } from "../src/engine/game.ts";
+import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { driveFrame } from "../src/drive-frame.ts";
 import {
@@ -87,18 +87,22 @@ await test("通常の上乗せは残りゲームを消化し、レア役は延�
   assert.equal(s.left, 5);
 });
 
-await test("最終ゲームの第3停止で合計を表示。転送後も同額で、レバーからDUAL BONUSへ進む", () => {
+await test("最終ゲーム後のMAX BETで合計を表示。転送後も同額で、レバーからDUAL BONUSへ進む", () => {
   const s = entry();
   for (let i = 0; i < 5; i++) {
     lever(s, "miss", 0);
     land(s);
   }
   lever(s, "miss", 0.999);
-  const result = land(s)!;
-  assert.equal(result.phase, "finish");
-  assert.equal(result.gain, 1000);
-  assert.equal(result.total, 1300);
+  const closed = land(s)!;
+  assert.equal(closed.phase, "drive");
+  assert.equal(closed.gain, 1000);
+  assert.equal(closed.total, 1300);
   assert.equal(s.mode, "bonus");
+  assert(maxBet(s));
+  const result = driveFrame(displayedScene(s))!;
+  assert.equal(result.phase, "finish");
+  assert.equal(result.total, closed.total);
   const t = load(s);
   assert.deepEqual(driveFrame(displayedScene(t)), result);
   lever(t, "strong", 0.85);

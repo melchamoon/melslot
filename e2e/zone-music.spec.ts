@@ -170,8 +170,10 @@ test("DUAL DRIVEの確定中は先読みだけ。最終ゲームのリザルト�
   for (let i = 0; i < 6; i++) await turn(page, "bell");
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "start",
+    "bet",
   );
+  expect(await played(page)).toEqual(heard);
+  await page.keyboard.press("b");
   await expect(page.locator("#driveScore")).toHaveAttribute(
     "data-phase",
     "finish",
@@ -207,10 +209,12 @@ test("DUAL DRIVE途中の再読込は専用曲を一度だけ復帰、合計画�
   await page.locator(".stops button").nth(1).click();
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
-    "start",
+    "bet",
   );
   expect(await played(page)).toEqual(restored);
   await page.reload();
+  await expect(page.locator("#driveScore[data-phase=finish]")).toHaveCount(0);
+  await page.keyboard.press("b");
   await expect(page.locator("#driveScore[data-phase=finish]")).toBeVisible();
   await forceNext(page, "common");
   await page.click("#lowerPanel");

@@ -103,7 +103,7 @@ test("延長と加算額が再読込で復元され、次のレバーで消え�
   await expect(page.locator("#bonusOrder")).toBeHidden();
 });
 
-test("第3停止で一枚絵と枚数を表示し、レバーでDUAL BONUSを始める", async ({
+test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでDUAL BONUSを始める", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -112,7 +112,8 @@ test("第3停止で一枚絵と枚数を表示し、レバーでDUAL BONUSを始
   await stopAll(page);
   const score = page.locator("#driveScore");
   await expect(score).toHaveText("＋1000枚");
-  await expect(page.locator("#lever")).toHaveAttribute("data-action", "start");
+  await expect(page.locator("#lever")).toHaveAttribute("data-action", "bet");
+  await page.keyboard.press("b");
   await expect(score).toHaveText("1300枚");
   await expect(score.locator("img")).toHaveCount(4);
   await expect(page.locator("#driveStage img:visible")).toHaveCount(1);
@@ -148,6 +149,7 @@ test("320px幅でも5桁の合計がイラストの下に収まる", async ({ pa
   expect(start(s, "miss", () => 0.999)).toBe(true);
   await load(page, s);
   await stopAll(page);
+  await page.keyboard.press("b");
   const score = page.locator("#driveScore");
   await expect(score).toHaveText("10300枚");
   const glyphs = score.locator("img");
@@ -165,6 +167,7 @@ test("リザルトの虹色素材が欠けても合計を文字で表示する",
   await page.goto("/");
   await load(page, draw(0.999, "miss", 6));
   await stopAll(page);
+  await page.keyboard.press("b");
   const score = page.locator("#driveScore");
   await expect(score).toHaveText("1300枚");
   await expect(score.locator("img")).toHaveCount(0);
@@ -225,7 +228,8 @@ test("DUAL DRIVEのリザルトからDUAL BONUSに入り、停止・次ゲーム
   await page.goto("/");
   await load(page, draw(0, "miss", 6));
   await stopAll(page);
-  await expect(page.locator("#lever")).toHaveAttribute("data-action", "start");
+  await expect(page.locator("#lever")).toHaveAttribute("data-action", "bet");
+  await page.keyboard.press("b");
   await expect(page.locator("#stage")).toBeHidden();
   await expect(page.locator("#backdrop video")).toHaveCount(0);
 

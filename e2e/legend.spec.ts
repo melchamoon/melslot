@@ -90,7 +90,7 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
     await page.locator("#lowerPanel").click();
     await stopAll(page);
   }
-  await expect(page.locator("#stage")).toBeHidden();
+  await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   const state = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
   const saved = await state();
@@ -99,6 +99,11 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   expect(saved.games).toBe(11);
   expect(saved.legend.gains).toBe(9);
   expect(saved.left).toBeGreaterThanOrEqual(1300);
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "bet",
+  );
+  await page.click("#lowerPanel");
   await expect(page.locator("#driveScore[data-phase=finish]")).toHaveText(
     String(saved.left) + "枚",
   );

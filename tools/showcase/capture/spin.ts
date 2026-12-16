@@ -471,6 +471,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
     }
     if (opts.score) {
       const closing = s.mode === "bonus";
+      const time = closing ? await tap("#lowerPanel", 0) : settled;
       const score = page.locator("#driveScore");
       await score.waitFor({ state: "visible", timeout: 1100 });
       assert(s.legend);
@@ -478,10 +479,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       const extended = s.legend.plus;
       const label = closing
         ? total + "枚"
-        : (extended ? "延長！ " : "") +
-          "＋" +
-          total.toLocaleString("ja-JP") +
-          "枚";
+        : (extended ? "延長！ " : "") + "＋" + total + "枚";
       assert.equal(await score.textContent(), label);
       const art = page.locator("#driveStage img:visible");
       assert.equal(await art.count(), 1);
@@ -496,7 +494,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
         value: total,
         extended,
         closing,
-        time: settled,
+        time,
         loaded: [loaded],
         flare: closing,
       });

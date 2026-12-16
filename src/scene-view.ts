@@ -1,3 +1,4 @@
+import { driveResult } from "./engine/results.ts";
 import { interruptedPark } from "./engine/park.ts";
 import { inPractice, practiceDisplay, validCue } from "./engine/practice.ts";
 import type { GameState, SceneHold } from "./engine/types.ts";
@@ -74,7 +75,10 @@ export function displayedScene(s: GameState): SceneView {
     cue: old.cue ?? null,
     left: old.readout ? Math.max(0, old.left - 1) : 0,
     legend: old.legend ?? null,
-    message: old.mode === "legend" && !old.readout ? s.message : "",
+    message:
+      old.mode === "legend" && !old.readout && (!driveResult(s) || s.resultBet)
+        ? s.message
+        : "",
   };
   if (
     !s.spin &&
