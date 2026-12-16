@@ -93,9 +93,15 @@ for (const [points, flag, rate, total, level, marks] of [
       }
       await restore(page, s);
       if (level === "large") {
+        // Freeze the opening before it starts so slow browsers can inspect
+        // the wrapped gifts before advancing the animations explicitly.
         await page.addStyleTag({
-          content:
-            "#gifts [data-arrived] span { animation-play-state: paused }",
+          content: `
+            #gifts [data-arrived] span,
+            #gifts [data-arrived] .gift-empty::before {
+              animation-play-state: paused !important;
+            }
+          `,
         });
       }
       const meter = page.locator("#points b");
