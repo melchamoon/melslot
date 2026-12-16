@@ -236,9 +236,8 @@ export async function expectOfflineAward(page: Page) {
   expect(await sirens()).toEqual([]);
   await page.click("#lowerPanel");
   await checkSong(page, "driveBonus");
-  const art = page.locator("#driveStage .drive-duet");
+  const art = page.locator("#driveStage canvas[data-scene=drive]");
   await expect(art).toBeVisible();
-  await art.evaluate((img: HTMLImageElement) => img.decode());
   await expect(page.locator(".lcd video:not([hidden])")).toHaveCount(0);
   expect(await sirens()).toHaveLength(1);
   expect(await bonusLoops()).toHaveLength(1);

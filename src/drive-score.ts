@@ -36,6 +36,8 @@ async function illustrate(figure: HTMLElement, digits: string) {
     const part = document.createElement("span");
     part.textContent = glyph;
     if (glyph === "＋") part.className = "drive-plus";
+    part.style.setProperty("--glyph-width", String(images[i]!.naturalWidth));
+    part.style.setProperty("--glyph-index", String(i));
     part.append(images[i]!.cloneNode());
     return part;
   });
@@ -106,7 +108,12 @@ export function driveScore(
   const digits = (phase === "finish" ? "" : "＋") + String(value);
   const figure = driveFigure(digits);
   amount.append(figure);
-  if (phase === "finish") amount.append("枚");
+  if (phase === "finish") {
+    const unit = document.createElement("span");
+    unit.className = "drive-unit";
+    unit.textContent = "枚";
+    amount.append(unit);
+  }
   void illustrate(figure, digits).then(() => {
     if (amount.isConnected && animateResult?.()) playResult(amount);
   });

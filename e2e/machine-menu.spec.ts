@@ -114,7 +114,9 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#awardArt")).toBeHidden();
   const films = page.locator(".lcd video:not([hidden])");
-  await expect(page.locator("#driveStage .drive-duet")).toBeVisible();
+  await expect(
+    page.locator("#driveStage canvas[data-scene=drive]"),
+  ).toBeVisible();
   await page.clock.runFor(1600);
   await expect(films).toHaveCount(0);
   await page.click("#lowerPanel");

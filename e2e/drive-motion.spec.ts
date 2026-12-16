@@ -36,10 +36,14 @@ async function stopAll(page: Page) {
   for (const digit of "132") await page.keyboard.press(digit);
 }
 async function expectResultLayout(page: Page) {
-  await expect(page.locator("#driveStage .drive-flare")).toBeVisible();
+  await expect(
+    page.locator("#driveStage canvas[data-scene=finish]"),
+  ).toBeVisible();
   const layout = await page.locator(".lcd").evaluate(async (lcd) => {
     await document.fonts.ready;
-    const art = lcd.querySelector(".drive-flare")!.getBoundingClientRect();
+    const art = lcd
+      .querySelector("canvas[data-scene=finish]")!
+      .getBoundingClientRect();
     const figure = lcd
       .querySelector("#driveScore .drive-figure")!
       .getBoundingClientRect();
@@ -50,14 +54,25 @@ async function expectResultLayout(page: Page) {
         Math.abs(art.width - screen.width) < 1 &&
         Math.abs(art.height - screen.height) < 1 &&
         Math.abs(art.y - screen.y) < 1,
-      nearBottom: figure.top > screen.y + screen.height * 0.7,
-      large: figure.height >= lcd.clientWidth * 0.1 - 1,
+      centered:
+        Math.abs(
+          figure.top + figure.height / 2 - screen.y - screen.height / 2,
+        ) < 1 &&
+        Math.abs(figure.left + figure.width / 2 - screen.x - screen.width / 2) <
+          1,
+      unitFits:
+        score.querySelector(".drive-unit")!.getBoundingClientRect().right <
+        screen.right,
+      large:
+        figure.width >= screen.width * 0.8 &&
+        figure.height >= screen.height * 0.45,
       fits: score.scrollWidth <= score.clientWidth + 1,
     };
   });
   expect(layout).toEqual({
     fullBleed: true,
-    nearBottom: true,
+    centered: true,
+    unitFits: true,
     large: true,
     fits: true,
   });
@@ -106,7 +121,7 @@ async function expectResultMotion(page: Page) {
   expect(secondPeak.fill).toBeGreaterThan(firstDip.fill);
   expect(thirdPeak.fill).toBeGreaterThan(secondDip.fill);
   expect(rest.fill).toBeLessThan(firstDip.fill);
-  expect(rest.center).toBeGreaterThan(0.75);
+  expect(rest.center).toBeCloseTo(0.5, 2);
 }
 
 test("第3停止で虹色の加算額を中央に大きく出し、次のレバーで金色の合計に吸収する", async ({
@@ -123,15 +138,15 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   const amount = score.locator(".drive-figure");
   const total = page.locator("#driveTotal");
   await load(page, draw(0.999));
-  await expect(stage.locator(".drive-duet")).toBeVisible();
-  await expect(stage.locator(".drive-flare")).toBeHidden();
+  await expect(stage.locator("canvas[data-scene=drive]")).toBeVisible();
+  await expect(stage.locator("canvas[data-scene=finish]")).toBeHidden();
   await expect(
     page.locator("#segments, .drive-wings, .drive-glints"),
   ).toHaveCount(0);
   for (const [index, key] of ["1", "3"].entries()) {
     await page.keyboard.press(key);
     await expect(score).toHaveCount(0);
-    await expect(stage.locator(".drive-duet")).toBeVisible();
+    await expect(stage.locator("canvas[data-scene=drive]")).toBeVisible();
     await expect(stage).toHaveAttribute("data-sky-flash", String(index + 1));
     await expect(stage.locator(".drive-flash")).toHaveCSS(
       "animation-name",
@@ -253,7 +268,7 @@ test("レア役の加算額だけが再読込で復元され、次のレバー�
   await expect(page.locator("#bonusOrder")).toBeHidden();
 });
 
-test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでDUAL BONUSを始める", async ({
+test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表示し、レバーでDUAL BONUSを始める", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -270,7 +285,9 @@ test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでD
   await page.keyboard.press("b");
   await expect(score).toHaveText("1300枚");
   await expect(score.locator("img")).toHaveCount(4);
-  await expect(page.locator("#driveStage img:visible")).toHaveCount(1);
+  await expect(page.locator("#driveStage .drive-title strong")).toHaveText(
+    "TOTAL",
+  );
   await expect(
     page.locator("#stage:visible, #count:visible, #driveTotal:visible"),
   ).toHaveCount(0);
@@ -281,8 +298,14 @@ test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでD
   await expect(score).toHaveText("1300枚");
   await expect(score.locator("img")).toHaveCount(4);
   expect(
-    await score.evaluate((el) => el.getAnimations({ subtree: true })),
+    await score.evaluate((el) =>
+      el
+        .getAnimations({ subtree: true })
+        .filter((a) => a.id === "drive-result"),
+    ),
   ).toHaveLength(0);
+  await expect(page.locator("#driveStage")).not.toHaveAttribute("data-merge");
+  await expectResultLayout(page);
   await expect(page.locator("#lever")).toHaveAttribute("data-action", "start");
   const now = Date.now();
   await page.clock.install({ time: now });
@@ -308,7 +331,7 @@ test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでD
       "none",
     );
     await expect(stage).toHaveAttribute("data-zoom", String(index + 1));
-    await expect(stage.locator("img:visible")).toHaveCount(0);
+    await expect(stage.locator("canvas:visible")).toHaveCount(0);
     await expect(score).toHaveCount(0);
     await expect(film).toHaveCSS("scale", index === 0 ? "1.12" : "1.26");
   }
@@ -345,7 +368,7 @@ test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでD
   await expect(total).toHaveText("合計 1600枚");
 });
 
-test("動きを減らす設定では320px幅の4桁の合計を下部に表示する", async ({
+test("動きを減らす設定では320px幅の4桁の合計を中央に表示する", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -372,6 +395,30 @@ test("動きを減らす設定では320px幅の4桁の合計を下部に表示�
     await score.evaluate((el) => el.getAnimations({ subtree: true })),
   ).toHaveLength(0);
   await expectResultLayout(page);
+});
+
+test("3桁の合計も中央に残し、動きを減らす設定では背景を固定する", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await load(page, draw(0, "miss", 6));
+  await stopAll(page);
+  await page.keyboard.press("b");
+  await expect(page.locator("#driveScore")).toHaveText("350枚");
+  await expect(page.locator("#driveScore img")).toHaveCount(3);
+  await expectResultLayout(page);
+  const canvas = page.locator("#driveStage canvas[data-scene=finish]");
+  const snapshot = () =>
+    canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  const still = await snapshot();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  expect(await snapshot()).toBe(still);
 });
 
 test("リザルトの虹色素材が欠けても合計を文字で表示する", async ({ page }) => {

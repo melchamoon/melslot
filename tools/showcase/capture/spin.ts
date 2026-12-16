@@ -225,9 +225,8 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
         : null;
     if (!won) await wait(pre);
     if (keyAudio === "sirenHigh") {
-      const art = page.locator("#driveStage .drive-duet");
+      const art = page.locator("#driveStage canvas[data-scene=drive]");
       assert(await art.isVisible());
-      await art.evaluate((img: HTMLImageElement) => img.decode());
       assert.equal(await page.locator(".lcd video:not([hidden])").count(), 0);
     }
     if (duo) {
@@ -477,14 +476,10 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       const total = closing ? s.legend.total : s.legend.value;
       const label = closing ? total + "枚" : "＋" + total;
       assert.equal(await score.textContent(), label);
-      const art = page.locator("#driveStage img:visible");
-      assert.equal(await art.count(), 1);
-      const loaded = await art.evaluate((img: HTMLImageElement) => {
-        if (!img.complete || !img.naturalWidth)
-          throw Error("Missing DRIVE art");
-        return new URL(img.src).pathname.split("/").at(-1);
-      });
-      assert.equal(loaded, closing ? "drive-flare.jpg" : "drive-duet.jpg");
+      const art = page.locator("#driveStage canvas[data-scene]:visible");
+      assert(await art.isVisible());
+      const loaded = await art.getAttribute("data-scene");
+      assert.equal(loaded, closing ? "finish" : "drive");
       evidence.push({
         kind: "drive",
         value: total,

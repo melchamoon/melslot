@@ -2,7 +2,11 @@ import { $, element } from "./dom.ts";
 import { blueCounter, travelMs } from "./blue-collect.ts";
 import type { GameState } from "./engine/types.ts";
 import { driveFrame, type DriveFrame } from "./drive-frame.ts";
-import { clearDriveFlash, showDriveStage } from "./drive-stage.ts";
+import {
+  clearDriveFlash,
+  setDriveMotion,
+  showDriveStage,
+} from "./drive-stage.ts";
 import { driveScore, prepareDriveNumerals } from "./drive-score.ts";
 import { aimSkyNumber, sizeSkyNumber } from "./sky-number.ts";
 
@@ -73,7 +77,9 @@ function motionAllowed() {
 }
 
 function settleMotion() {
-  if (motionAllowed()) return;
+  const moving = motionAllowed();
+  setDriveMotion(moving);
+  if (moving) return;
   clearDriveFlash();
   if (!score) return;
   if (score.dataset.skyAward === "flight") counter.settle();
@@ -107,7 +113,7 @@ export function showDrive(s: GameState) {
   else delete cabinet.dataset.drive;
   if (phase) prepareDriveNumerals();
 
-  settleMotion();
+  if (!motionAllowed()) settleMotion();
   const { legend: ledger, spin } = s;
   const gains = ledger?.gains;
   const gain = frame?.gain;
@@ -132,7 +138,14 @@ export function showDrive(s: GameState) {
     (stops === 1 || stops === 2)
       ? stops
       : undefined;
-  showDriveStage(phase, shownGain ?? 0, spin ? stops : 3, flash, moving);
+  showDriveStage(
+    phase,
+    shownGain ?? 0,
+    spin ? stops : 3,
+    flash,
+    moving,
+    gains === 7,
+  );
   const lever = samePlay && !previous?.spin && !!spin;
   const stopped = samePlay && !!previous?.spin && !spin;
   const unchanged =
