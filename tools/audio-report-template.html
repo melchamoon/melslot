@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>めるちゃも 音源一覧</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font:
+          16px/1.65 system-ui,
+          "Hiragino Sans",
+          sans-serif;
+        color: #231c32;
+        background: #f6f4fa;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      main {
+        max-width: 78rem;
+        margin: auto;
+        padding: clamp(1rem, 4vw, 3rem);
+      }
+      header {
+        border-block-end: 4px solid #723eb1;
+        padding-block-end: 1rem;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(1.8rem, 5vw, 3rem);
+        line-height: 1.2;
+      }
+      h2 {
+        margin-block: 2rem 0.55rem;
+        font-size: 1.4rem;
+      }
+      p {
+        margin: 0.75rem 0;
+      }
+      a {
+        color: #502584;
+      }
+      nav {
+        display: flex;
+        gap: 1.2rem;
+        margin-block: 1rem;
+      }
+      input {
+        width: min(100%, 28rem);
+        display: block;
+        padding: 0.55rem 0.7rem;
+        border: 1px solid #827693;
+        border-radius: 0.35rem;
+        background: white;
+        color: inherit;
+        font: inherit;
+      }
+      :focus-visible {
+        outline: 3px solid #723eb1;
+        outline-offset: 3px;
+      }
+      .table {
+        overflow-x: auto;
+        border: 1px solid #cec3df;
+        border-radius: 0.35rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        text-align: start;
+      }
+      th,
+      td {
+        text-align: start;
+        padding: 0.8rem 1rem;
+        vertical-align: middle;
+      }
+      thead {
+        background: #e8dff4;
+      }
+      tbody tr + tr {
+        border-block-start: 1px solid #e6dfed;
+      }
+      tbody th {
+        width: 30%;
+        font-weight: normal;
+      }
+      td:nth-child(2) {
+        width: 42%;
+      }
+      code {
+        display: block;
+        font-size: 0.82rem;
+        color: #51455f;
+        overflow-wrap: anywhere;
+      }
+      audio {
+        display: block;
+        width: 100%;
+        min-width: 14rem;
+        height: 2.75rem;
+      }
+      .unavailable {
+        color: #51455f;
+        font-size: 0.875rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>めるちゃも 音源一覧</h1>
+        <p>
+          ゲームの BGM・効果音のファイル名、使用場面、単体試聴を掲載しています。
+        </p>
+      </header>
+      <nav aria-label="目次">
+        <a href="#music">BGM</a><a href="#effects">効果音</a>
+      </nav>
+      <label for="filter">曲名・ファイル名・使用場面で検索</label>
+      <input id="filter" type="search" />
+      <p id="empty" role="status" hidden>該当する音源がありません。</p>
+      <section aria-labelledby="music">
+        <h2 id="music">BGM</h2>
+        <div class="table" tabindex="0" role="region" aria-labelledby="music">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">曲名・ファイル名</th>
+                <th scope="col">使用場面・収録先</th>
+                <th scope="col">試聴</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- MUSIC -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section aria-labelledby="effects">
+        <h2 id="effects">効果音</h2>
+        <div class="table" tabindex="0" role="region" aria-labelledby="effects">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">ファイル名・再生キー</th>
+                <th scope="col">使用場面・収録先</th>
+                <th scope="col">試聴</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- EFFECTS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <p>
+        詳細は <a href="../docs/game.md">遊び方</a>、<a
+          href="../docs/balance.md"
+          >音量と使用条件</a
+        >、<a href="../assets/source/README.md">音源の対応表</a
+        >を参照してください。
+      </p>
+    </main>
+    <script>
+      const search = document.querySelector("#filter");
+      const empty = document.querySelector("#empty");
+      const rows = Array.from(document.querySelectorAll("tbody tr"));
+      const searchable = rows.map((row) => row.textContent.toLowerCase());
+      search.addEventListener("input", () => {
+        const terms = search.value.toLowerCase().trim().split(/\s+/);
+        rows.forEach((row, index) => {
+          row.hidden = !terms.every((term) => searchable[index].includes(term));
+          if (row.hidden) row.querySelector("audio")?.pause();
+        });
+        empty.hidden = rows.some((row) => !row.hidden);
+      });
+      let playing;
+      document.addEventListener(
+        "play",
+        (event) => {
+          if (playing !== event.target) playing?.pause();
+          playing = event.target;
+        },
+        true,
+      );
+    </script>
+  </body>
+</html>

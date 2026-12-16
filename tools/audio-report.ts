@@ -1,0 +1,281 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  bonusTracks,
+  isBonusMusic,
+  readBonusRecording,
+} from "../src/bonus-track.ts";
+import {
+  type Cue,
+  cues,
+  readBank,
+  skyIntros,
+  skyIntroSeconds,
+  strikeFrames,
+} from "../src/sample-bank.ts";
+import { trackNames, tracks } from "../src/tracks.ts";
+import { partNames, padding, readScore, scoreRate } from "../src/zone-score.ts";
+import {
+  bonusScenes,
+  cueScenes,
+  partScenes,
+  trackScenes,
+} from "./audio-report-scenes.ts";
+import { bonusInputs, loopInputs, sampleInputs } from "./sound-inputs.ts";
+
+const output = "tmp/audio-report.html";
+const bankPath = "assets/cabinet.sfx";
+const scorePath = "assets/stage.score";
+const bonusKeys = Object.keys(bonusTracks).filter(isBonusMusic);
+
+type Asset = { file: string; bytes: Buffer };
+type Entry = {
+  title: string;
+  file: string;
+  original?: string;
+  key?: string;
+  source: string;
+  scene: string;
+  preview?: Asset;
+};
+
+function readLocal(path: string) {
+  return readFileSync(new URL("../" + path, import.meta.url));
+}
+
+function asset(path: string): Asset {
+  return { file: path, bytes: readLocal(path) };
+}
+
+// A WAV header restores the stop sample's implicit silent tail.
+function strikeWave(pcm: DataView) {
+  const size = strikeFrames * 4;
+  const wav = Buffer.alloc(44 + size);
+  wav.write("RIFF");
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(2, 22);
+  wav.writeUInt32LE(44100, 24);
+  wav.writeUInt32LE(44100 * 4, 28);
+  wav.writeUInt16LE(4, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(size, 40);
+  Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength).copy(wav, 44);
+  return wav;
+}
+
+const originals = new Map(
+  Array.from(
+    readLocal("assets/source/README.md")
+      .toString("utf8")
+      .matchAll(/^\| `([^`]+)`\s*\| `([^`]+)`\s*\|\s*([^|]+)\|$/gm),
+    ([, file, original, scene]) => [file, { original, scene: scene.trim() }],
+  ),
+);
+
+function originalName(file: string) {
+  const entry = originals.get(file);
+  if (!entry) throw new Error("音源の対応表にファイル名がありません: " + file);
+  return entry.original;
+}
+
+async function musicEntries(): Promise<Entry[]> {
+  const score = await readScore(Uint8Array.from(readLocal(scorePath)).buffer);
+  const loops = partNames.map((key) => {
+    const [title, scene] = partScenes[key];
+    const file = loopInputs[key];
+    const { encoded, frames } = score.get(key)!;
+    // Trim the circular padding and use a format supported by local browsers.
+    const bytes = execFileSync(
+      "ffmpeg",
+      [
+        "-nostdin",
+        "-v",
+        "error",
+        "-xerror",
+        "-i",
+        "pipe:0",
+        "-ss",
+        String(padding),
+        "-t",
+        String(frames / scoreRate),
+        "-c:a",
+        "libmp3lame",
+        "-q:a",
+        "3",
+        "-f",
+        "mp3",
+        "pipe:1",
+      ],
+      { input: encoded, maxBuffer: 32 * 1024 * 1024 },
+    );
+    return {
+      title,
+      file,
+      key,
+      original: originalName(file),
+      source: scorePath,
+      scene,
+      preview: { file: key + ".mp3", bytes },
+    };
+  });
+  const bonus = await Promise.all(
+    bonusKeys.map(async (key) => {
+      const { title, archive } = bonusTracks[key];
+      const file = bonusInputs[key];
+      const source = "assets/" + archive;
+      const bytes = Buffer.from(
+        await readBonusRecording(
+          Uint8Array.from(readLocal(source)).buffer,
+          key,
+        ),
+      );
+      return {
+        title,
+        file,
+        key,
+        original: originalName(file),
+        source,
+        scene: bonusScenes[key],
+        preview: { file, bytes },
+      };
+    }),
+  );
+  const loose = trackNames.map((key) => {
+    const file = key + ".mp3";
+    const source = "public/audio/" + file;
+    return {
+      title: tracks[key][0],
+      file,
+      key,
+      scene: trackScenes[key],
+      source,
+      preview: asset(source),
+    };
+  });
+  return [...loose, ...loops, ...bonus];
+}
+
+const skyGains = [
+  ["overlayResultSmallA", "50枚"],
+  ["overlayResultMediumA", "100・200枚"],
+  ["overlayResultLargeA", "300枚"],
+] as const satisfies ReadonlyArray<readonly [keyof typeof skyIntros, string]>;
+
+function isCabinetCue(key: Cue): key is keyof typeof cueScenes {
+  return Object.hasOwn(cueScenes, key);
+}
+
+function sampleScene(key: Cue) {
+  if (isCabinetCue(key)) return cueScenes[key];
+  for (const [result, amount] of skyGains) {
+    if (key === skyIntros[result])
+      return "SKY BONUS で " + amount + "を上乗せした第3停止の導入音。";
+    if (key === result)
+      return (
+        "SKY BONUS で " +
+        amount +
+        "を上乗せした第3停止の " +
+        skyIntroSeconds +
+        " 秒後に鳴る結果音。"
+      );
+  }
+  return "HSS02 の予備バリエーション。現行のゲーム内では使用場面なし。";
+}
+
+async function effectEntries(): Promise<Entry[]> {
+  const bank = await readBank(
+    Uint8Array.from(readLocal(bankPath)).buffer,
+    async (input) => Buffer.from(input),
+    strikeWave,
+  );
+  const effects = cues.map((key) => {
+    const [file] = sampleInputs[key];
+    const sample = bank.get(key);
+    if (!sample) throw new Error(bankPath + " に音源がありません: " + key);
+    return {
+      title: file,
+      file,
+      key,
+      original: originalName(file),
+      scene: sampleScene(key),
+      source: bankPath,
+      preview: { file, bytes: sample.buffer },
+    };
+  });
+  const used = new Set([
+    ...Object.values(bonusInputs),
+    ...Object.values(loopInputs),
+    ...effects.map(({ file }) => file),
+  ]);
+  const stored = Array.from(originals)
+    .filter(([file]) => !used.has(file))
+    .map(([file, { original, scene }]) => {
+      const source = "assets/source/se/" + file;
+      const preview = existsSync(new URL("../" + source, import.meta.url))
+        ? asset(source)
+        : undefined;
+      return { title: file, file, original, scene, source, preview };
+    });
+  return [...effects, ...stored];
+}
+
+function escape(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function row({ title, file, original, key, source, scene, preview }: Entry) {
+  const mime = preview?.file.endsWith(".wav") ? "audio/wav" : "audio/mpeg";
+  const player = preview
+    ? `<audio controls preload="none" aria-label="${escape(title)}を再生" src="data:${mime};base64,${preview.bytes.toString("base64")}"></audio>`
+    : '<span class="unavailable">原本が手元にありません</span>';
+  return `<tr>
+    <th scope="row"><strong>${escape(title)}</strong>
+      ${file === title ? "" : `<code>${escape(file)}</code>`}
+      ${original ? `<code>${escape(original)}</code>` : ""}
+      ${key ? `<code>${escape(key)}</code>` : ""}
+    </th>
+    <td>${escape(scene)}<code>${escape(source)}</code></td>
+    <td>${player}</td>
+  </tr>`;
+}
+
+const required = [
+  bankPath,
+  scorePath,
+  ...bonusKeys.map((key) => "assets/" + bonusTracks[key].archive),
+  ...trackNames.map((key) => "public/audio/" + key + ".mp3"),
+];
+const missing = required.filter(
+  (path) => !existsSync(new URL("../" + path, import.meta.url)),
+);
+if (missing.length) {
+  console.error(
+    "音源パックを復元してから再実行してください。手順は docs/testing.md の「非公開音源の準備」にあります。",
+  );
+  console.error(missing.join("\n"));
+  process.exit(1);
+}
+try {
+  execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
+} catch {
+  console.error("レポートの生成には libmp3lame 対応の FFmpeg が必要です。");
+  process.exit(1);
+}
+
+const [music, effects] = await Promise.all([musicEntries(), effectEntries()]);
+const report = readLocal("tools/audio-report-template.html")
+  .toString("utf8")
+  .replace("<!-- MUSIC -->", () => music.map(row).join("\n"))
+  .replace("<!-- EFFECTS -->", () => effects.map(row).join("\n"));
+const target = new URL("../" + output, import.meta.url);
+mkdirSync(new URL(".", target), { recursive: true });
+writeFileSync(target, report);
+console.log(output);
