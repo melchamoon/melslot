@@ -42,6 +42,7 @@ let ctx: AudioContext,
   target: Music | null,
   noise: AudioBuffer;
 let origin = 0;
+let prepared: AudioContext | undefined;
 export function beat(s: GameState) {
   const { mode, bpm } = musicPlan(s);
   const ms = 60000 / bpm;
@@ -354,11 +355,23 @@ export function syncFilmTrack(
       playLoop(mode, buffer, offset);
   });
 }
+// Opening the default device can block the first frame of a lever pull.
+// Create the context while Loading is visible and leave it silent until unlock.
+export function prepareAudio() {
+  if (ctx || prepared || !window.AudioContext) return;
+  try {
+    prepared = new AudioContext();
+    void prepared.suspend().catch(() => {});
+  } catch {
+    // Retry on a gesture when the browser requires one to create the context.
+  }
+}
 export function unlock(on: boolean, s: GameState) {
   if (!on || !window.AudioContext) return;
   if (!ctx) {
     try {
-      const fresh = new AudioContext();
+      const fresh = prepared ?? new AudioContext();
+      prepared = undefined;
       master = fresh.createGain();
       connectOutput(fresh, master);
       connectChannels(fresh);

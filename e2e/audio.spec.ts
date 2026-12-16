@@ -4,6 +4,32 @@ import { forceNext, openDebug } from "./debug.ts";
 import { key } from "../src/storage.ts";
 import { initial } from "../src/engine/game.ts";
 
+test("音を初回レバーの前に準備し、操作で同じ出力を再開する", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const Original = window.AudioContext;
+    window.AudioContext = class extends Original {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        const data = document.body.dataset;
+        data.audioContexts = String(Number(data.audioContexts ?? 0) + 1);
+        const record = () => (data.audioState = this.state);
+        this.addEventListener("statechange", record);
+        record();
+      }
+    };
+  });
+  await page.goto("/");
+  const body = page.locator("body");
+  await expect(body).toHaveAttribute("data-audio-contexts", "1");
+  await expect(body).toHaveAttribute("data-audio-state", "suspended");
+  await page.keyboard.press("Space");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(body).toHaveAttribute("data-audio-contexts", "1");
+  await expect(body).toHaveAttribute("data-audio-state", "running");
+});
+
 test("旧設定を読み飛ばし、音量と字幕付き映像を利用できる", async ({ page }) => {
   const voices: string[] = [];
   page.on("request", (r) => {

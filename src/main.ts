@@ -58,6 +58,7 @@ import {
   endBonusFanfare,
   holdDriveMusic,
   syncSound,
+  prepareAudio,
   unlock,
   levels,
   playBlueGain,
@@ -538,6 +539,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 update();
+if (sound) prepareAudio();
 $("cabinet").inert = false;
 $("startupLoading").remove();
 if (broke(s)) credit();
