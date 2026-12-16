@@ -17,12 +17,6 @@
   & img {
     object-fit: cover;
   }
-  &.fading {
-    background: none;
-    & i {
-      opacity: 1;
-    }
-  }
   & i {
     background: radial-gradient(ellipse at 50% 45%, #fff 35%, #d9ecff);
   }

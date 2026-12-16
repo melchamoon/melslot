@@ -30,10 +30,8 @@ export const montage = [
 // The last picture holds until the sevens land.
 const run = 2520;
 const flash = 45;
-// The held last picture whitens out before the sevens land, and the white
-// then fades off the SKY BONUS screen.
+// The held last picture whitens out before the landing flash takes over.
 const whiten = 550;
-const clear = 620;
 const pictures = new Map<string, HTMLImageElement>();
 
 function picture(name: string) {
@@ -102,22 +100,6 @@ export function playMontage(lcd: Element, landing: number) {
     remove() {
       for (const move of moves) move.cancel();
       layer.remove();
-    },
-    // Keep only the white and fade it out over what lies beneath.
-    fade() {
-      for (const move of moves) move.cancel();
-      layer.replaceChildren(glare);
-      layer.classList.add("fading");
-      layer
-        .animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: clear,
-          easing: "ease-out",
-          fill: "forwards",
-        })
-        .finished.then(
-          () => layer.remove(),
-          () => layer.remove(),
-        );
     },
   };
 }

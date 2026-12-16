@@ -299,6 +299,21 @@ for (const [kind, landing, line] of [
       await expect(frame).toHaveAttribute("data-seven", kind);
       await expect(view).toHaveAttribute("data-step", "seven");
       await expect(view).toHaveAttribute("data-kind", kind);
+      const screenFlash = view.locator(".judge-flash");
+      await expect(screenFlash).toHaveCSS(
+        "animation-name",
+        "judge-landing-flash",
+      );
+      expect(
+        await screenFlash.evaluate((el) => {
+          const [flash] = el.getAnimations();
+          flash.pause();
+          return [0, 150, 200, 350, 400, 550, 600].map((ms) => {
+            flash.currentTime = ms;
+            return Number(getComputedStyle(el).opacity);
+          });
+        }),
+      ).toEqual([1, 0, 1, 0, 1, 0, 0]);
       expect(await windows(page)).toEqual(line);
       await expectRun(page, false);
       await expect(page.locator(".frame.flash")).toHaveCount(1);
@@ -323,6 +338,7 @@ for (const [kind, landing, line] of [
         page.locator(".frame[data-reveal], .light-guide, .spinning"),
       ).toHaveCount(0);
       await expect(view).toHaveAttribute("data-step", "seven");
+      await expect(screenFlash).toHaveCSS("animation-name", "none");
       await expectRun(page, false);
       await landingLights(page, "off");
       expect(await page.evaluate(display)).toMatchObject(dark);

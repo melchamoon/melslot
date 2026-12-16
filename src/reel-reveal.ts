@@ -253,9 +253,8 @@ export function reelReveal(
   function lockSevens(kind: JudgeKind, to: number[]) {
     clearMoves();
     clearLightGuide();
-    // The blue montage hands over through a short white fade.
-    if (montage) montage.fade();
-    montage = undefined;
+    // The last white frame of the blue montage hands over to the landing flash.
+    clearMontage();
     stopSample(sevenApproach[kind]);
     delete frame.dataset.blueRun;
     frame.dataset.reveal = "seven";
