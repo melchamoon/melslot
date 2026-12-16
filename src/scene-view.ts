@@ -38,10 +38,20 @@ function chapter(cue: GameState["cue"] | undefined) {
   return !cue ? "" : inPractice(cue) ? cue.course?.target : cue.track;
 }
 
+function questionRandom() {
+  // Use a separate source so this display draw never advances the game RNG.
+  return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+}
+
 // Compare the screen itself. The 8G pass already shows guitar practice,
 // but a song stays behind the completed practice board until its first G.
 export function holdScene(s: GameState, before: SceneHold) {
-  if (s.verdict) {
+  const verdict = s.verdict;
+  if (verdict) {
+    if (before.story && before.story === verdict.story && !before.guaranteed) {
+      // The miss rate targets 75% across the eligible ST reference sample.
+      before.hotQuestion ??= questionRandom() < (verdict.won ? 0.08 : 0.0155);
+    }
     s.scene = before;
     return;
   }
@@ -156,5 +166,14 @@ export function restoreScene(s: GameState, old?: SceneHold) {
     (old.storyLevel === 5 && !s.verdict?.won)
   )
     delete old.storyLevel;
-  holdScene(s, old);
+  if (
+    !s.verdict ||
+    !old.story ||
+    old.guaranteed ||
+    typeof old.hotQuestion !== "boolean"
+  )
+    delete old.hotQuestion;
+  // A missing color in an older save displays white, without a new draw.
+  if (s.verdict) s.scene = old;
+  else holdScene(s, old);
 }

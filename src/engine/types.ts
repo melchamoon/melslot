@@ -196,6 +196,7 @@ export interface SceneHold {
   storyLevel?: StoryLevel;
   story?: HoldStory;
   guaranteed?: true;
+  hotQuestion?: boolean;
   readout?: Readout;
   mode: Mode;
   phase: GameState["phase"];

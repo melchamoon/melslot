@@ -72,12 +72,61 @@ test("課題曲3G目の停止後は絵の倍率を保って字幕を出し、次
   expect(await zoom(page, "#backdrop")).toBe(1);
 });
 
-for (const { peak, total, won, label } of [
-  { peak: 3, total: 4, won: false, label: "緑の外れ" },
-  { peak: 4, total: 5, won: false, label: "赤の外れ" },
-  { peak: 4, total: 5, won: true, label: "赤の当選" },
-  { peak: 5, total: 6, won: true, label: "虹の当選" },
-] as const) {
+const cases = [
+  {
+    peak: 3,
+    total: 4,
+    won: false,
+    roll: 0.01549,
+    hot: true,
+    label: "緑枠・外れ・赤字幕",
+  },
+  {
+    peak: 4,
+    total: 5,
+    won: false,
+    roll: 0.0155,
+    hot: false,
+    label: "赤枠・外れ・白字幕",
+  },
+  {
+    peak: 4,
+    total: 5,
+    won: true,
+    roll: 0.04,
+    hot: true,
+    label: "赤枠・当選・赤字幕",
+  },
+  {
+    peak: 4,
+    total: 5,
+    won: true,
+    roll: 0.08,
+    hot: false,
+    label: "赤枠・当選・白字幕",
+  },
+  {
+    peak: 5,
+    total: 6,
+    won: true,
+    roll: 0.04,
+    hot: true,
+    label: "虹枠・当選・赤字幕",
+  },
+  {
+    peak: 5,
+    total: 6,
+    won: true,
+    roll: 0,
+    hot: false,
+    guaranteed: true,
+    label: "V確定・白字幕",
+  },
+] as const;
+
+for (const fixture of cases) {
+  const { peak, total, won, roll, hot, label } = fixture;
+  const guaranteed = "guaranteed" in fixture ? fixture.guaranteed : undefined;
   test(`ST最終Gの字幕と枠、画像の倍率を復元する（${label}）`, async ({
     page,
   }) => {
@@ -94,15 +143,26 @@ for (const { peak, total, won, label } of [
         total,
         left: 1,
         part: -1,
-        story: "answer",
+        story: guaranteed ? "unison" : "answer",
+        guaranteed,
         cut: "none",
         peak,
         ...(won ? { right: { floor: "bonus" } } : {}),
       },
     };
-    await page.addInitScript(() => {
+    await page.addInitScript((subtitleRoll) => {
       Math.random = () => 0.98;
-    });
+      const getRandomValues = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (values) => {
+        if (values instanceof Uint32Array && values.length === 1) {
+          if (sessionStorage.getItem("restoring-question"))
+            throw new Error("復元中に字幕色を再抽選した");
+          values[0] = Math.ceil(subtitleRoll * 2 ** 32);
+          return values;
+        }
+        return getRandomValues(values);
+      };
+    }, roll);
     await page.goto("/");
     await save(page, s);
     await page.keyboard.press("3");
@@ -126,12 +186,16 @@ for (const { peak, total, won, label } of [
         () => JSON.parse(localStorage.getItem("melslot.v2")!).s.verdict.won,
       ),
     ).toBe(won);
-    const stroke = peak === 4 ? "rgb(201, 76, 86)" : "rgb(18, 25, 39)";
+    if (guaranteed) await expect(question).toHaveText("最高の一音を、今！");
+    const stroke = hot ? "rgb(201, 76, 86)" : "rgb(18, 25, 39)";
     await expect(question.locator("b")).toHaveCSS(
       "-webkit-text-stroke-color",
       stroke,
     );
     await expect.poll(() => lens(page, still)).toBeCloseTo(push, 3);
+    await page.evaluate(() => {
+      sessionStorage.setItem("restoring-question", "1");
+    });
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(question).toBeVisible();
     await expect(lcd).toHaveAttribute("data-st-level", String(peak));

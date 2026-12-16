@@ -37,14 +37,7 @@ export function showSuspense(
       ? sessionQuestion(s.mode === "extra", s.high)
       : questionCut(s.scene);
   card.dataset.motif = motif;
-  // Echo the red frame already shown during the story's final game.
-  card.toggleAttribute(
-    "data-hot",
-    motif === "story" &&
-      !!s.scene?.story &&
-      !s.scene.guaranteed &&
-      s.scene.storyLevel === 4,
-  );
+  card.toggleAttribute("data-hot", motif === "story" && !!s.scene?.hotQuestion);
   card.toggleAttribute("data-enter", fresh && !auto && !reduce.matches);
   if (text.textContent !== line) text.textContent = line;
   card.hidden = false;

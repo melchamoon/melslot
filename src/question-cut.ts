@@ -9,8 +9,7 @@ export function sessionQuestion(extra: boolean, high: boolean) {
   return { motif: high ? "encore" : "session", line: "音は重なるか…!?" };
 }
 
-// Do not pass the settled game, the reserved verdict, or even the next
-// scene here. The entering colour belongs to the picture the player saw.
+// The outgoing scene determines which question to ask.
 export function questionCut(old: SceneHold | undefined) {
   if (old?.cue && !inPractice(old.cue))
     return { motif: "song", line: "最後の一音は…!?" };
