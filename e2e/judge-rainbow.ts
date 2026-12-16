@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
 import { lightSpan } from "./reveal-times.ts";
 
-type State = "off" | "moving" | "paused" | "still";
+type State = "wave" | "off" | "moving" | "paused" | "still";
 
 // Read the painted surfaces on the cabinet itself. The two vent lights
 // next to the reels belong to the preceding reverse spin, not this cue.
@@ -72,14 +72,16 @@ function cabinet() {
 
 export async function landingLights(page: Page, state: State) {
   const lights = await page.evaluate(cabinet);
-  const on = state !== "off";
+  const on = state !== "off" && state !== "wave";
   const animated = state === "moving" || state === "paused";
   expect(lights.rim).toBe(on);
   expect(lights.lit).toEqual([on, on, on]);
   expect(lights.names).toEqual(
     animated
       ? ["judge-prism-rail", "judge-prism-rail", "judge-prism-frame"]
-      : ["none", "none", "none"],
+      : state === "wave"
+        ? ["cabinet-wave", "cabinet-wave", "none"]
+        : ["none", "none", "none"],
   );
   if (!on) return;
   expect(lights).toMatchObject({

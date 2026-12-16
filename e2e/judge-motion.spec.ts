@@ -241,6 +241,9 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   const gain = stage.locator(".judge-add");
   const title = stage.locator(".judge-title");
   const total = stage.locator(".judge-medals");
+  const rail = page.locator(".cabinet-glass i").first();
+  await expect(rail).toHaveCSS("background-image", /35, 138, 255/);
+  await expect(rail).toHaveCSS("animation-name", "cabinet-wave");
   await expect(title).toHaveText("SKY BONUS");
   await expect(total.locator("em")).toHaveText("TOTAL");
   for (const label of [title, total.locator("em")]) {
@@ -283,6 +286,7 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   await expect(games).toHaveText("LAST 5G");
   await noTable(page);
   await expect(stage).toHaveAttribute("data-sky-award", "intro");
+  await expect(rail).toHaveCSS("animation-name", "none");
   await stageTotal(page, 0);
   expect((await savedGame(page)).amount).toMatchObject({ value: 50, games: 1 });
   await page.clock.runFor(skyIntroMs - 1);
@@ -290,6 +294,8 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   await stageTotal(page, 0);
   await page.clock.runFor(1);
   await expect(stage).toHaveAttribute("data-sky-award", "reveal");
+  await expect(rail).toHaveCSS("background-image", /255, 176, 25/);
+  await expect(rail).toHaveCSS("animation-duration", "0.68s");
   await expect(gain).toHaveText("＋50");
   expect(
     await gain.evaluate((el) => getComputedStyle(el, "::after").content),

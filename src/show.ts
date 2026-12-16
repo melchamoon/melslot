@@ -148,6 +148,9 @@ export function setScene(
   const { track, bpm } = sceneMusic(s);
   cabinet.dataset.mode = next.mode;
   cabinet.dataset.zone = zone;
+  if (s.mode === "bonus" && !judge && !playingResult(settled))
+    cabinet.dataset.bonus = s.bonusType;
+  else delete cabinet.dataset.bonus;
   cabinet.dataset.music = track;
   const beatMs = 60000 / bpm + "ms";
   if (cabinet.style.getPropertyValue("--beat") !== beatMs)

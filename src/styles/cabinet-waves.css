@@ -1,7 +1,13 @@
 /* Leave a dim lens at rest. The chrome and the slats never move. */
 main[data-zone="normal"]:not(
     .rainbow,
-    :has(.light-guide, .frame[data-reveal], #awardArt:not([hidden]))
+    :has(
+      .light-guide,
+      .frame[data-reveal],
+      #awardArt:not([hidden]),
+      #judgeView:not([hidden]),
+      #bonusResult:not([hidden])
+    )
   ) {
   &::before,
   &::after {
@@ -13,7 +19,68 @@ main[data-zone="normal"]:not(
   }
 }
 
+/* A held or restored card keeps its colour without replaying the cue.
+   Before the decision only the visible stop count changes the lamps. */
+main:has(
+  :is(#judgeView, #bonusResult, #awardArt:not([data-primed])):not([hidden])
+) {
+  --lamp-tint: #ffb019;
+  --lamp-floor: 52%;
+  &:has(#awardArt:not([hidden])[data-tone="aqua"]) {
+    --lamp-tint: #13e3ed;
+  }
+  &:has(#awardArt:not([hidden])[data-tone="rose"]) {
+    --lamp-tint: #ff59ae;
+  }
+  &:has(#awardArt:not([hidden])[data-tone="red"]) {
+    --lamp-tint: #ff253f;
+  }
+  &:has(#awardArt:not([hidden])[data-tone="blue"]) {
+    --lamp-tint: #358cff;
+  }
+  &:has(#judgeView[data-step="seven"][data-kind="bonus"]:not([hidden])) {
+    --lamp-tint: #ff253f;
+  }
+  &:has(#judgeView[data-step="seven"][data-kind="double"]:not([hidden])) {
+    --lamp-tint: #ff601c;
+  }
+  &:has(
+    #judgeView[data-kind="blue"]:is(
+        [data-step="seven"],
+        [data-step="amount"]
+      ):not([hidden])
+  ) {
+    --lamp-tint: #238aff;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  /* Keep the guide's chrome chase visible. Its lenses sit underneath
+     the glass, while the two inner louvers have their own emitter. */
+  main:not([data-calm]):has(
+      .frame:is(
+        [data-reveal="align"],
+        [data-reveal="session"],
+        [data-reveal="release"]
+      )
+    ) {
+    --glass-start: 0s;
+    --lamp-wave: cabinet-wave;
+    --lamp-pace: 480ms;
+    --lamp-tint: #18dfff;
+    --lamp-floor: 50%;
+    &:has(.frame:is([data-judging], [data-jackpot])) {
+      --lamp-tint: #ffb019;
+    }
+    &:has(.frame[data-chance]) {
+      --lamp-tint: #bbdaff;
+    }
+    &:has(.light-guide) .cabinet-glass i {
+      background: none;
+      animation: none;
+    }
+  }
+
   /* These accents come from a paid line, never from the lever draw. */
   main[data-zone="normal"][data-payout]:not(
       [data-calm],
@@ -61,11 +128,17 @@ main[data-zone="normal"]:not(
   /* Use the same repeating strip on both sets of lenses. The third
      background moves one tile per cycle so there is no seam on restart. */
   main:not([data-calm]):not(:has(.light-guide, #suspense:not([hidden]))) {
-    &:where([data-zone="chance"], [data-zone="cz"], [data-drive]):where(
+    &:where(
+        [data-zone="chance"],
+        [data-zone="cz"],
+        [data-drive],
+        [data-bonus]
+      ):where(
         :not(
           :has(
             .frame[data-reveal],
             .frame[data-seven],
+            #bonusResult:not([hidden]),
             #judgeView:not([hidden]),
             #awardArt:not([hidden])
           )
@@ -79,7 +152,24 @@ main[data-zone="normal"]:not(
         --lamp-tint: #10c4ff;
         --lamp-pace: calc(var(--beat, 500ms) * 2);
       }
-      &[data-drive] {
+      &[data-bonus] {
+        --lamp-pace: calc(var(--beat, 500ms) * 2);
+        --lamp-tint: #ffb019;
+        --lamp-floor: 38%;
+        &[data-bonus="legend"] {
+          --lamp-tint: #fc3585;
+        }
+        &[data-bonus="bonus"] {
+          --lamp-tint: #ff244e;
+        }
+        &[data-bonus="double"] {
+          --lamp-tint: #ff601c;
+        }
+        &[data-bonus="blue"] {
+          --lamp-tint: #238aff;
+        }
+      }
+      &[data-drive]:not([data-drive="payout"]) {
         --lamp-tint: #fc3585;
         --lamp-pace: 950ms;
       }
@@ -89,6 +179,32 @@ main[data-zone="normal"]:not(
       }
     }
 
+    &:has(
+      #judgeView[data-motion]:not([hidden]):is(
+          [data-step="live"],
+          [data-step="ready"],
+          [data-step="amount"]
+        )
+    ),
+    &:has(.frame[data-reveal="seven"]) {
+      --glass-start: 0s;
+      --lamp-wave: cabinet-wave;
+      --lamp-pace: 960ms;
+      &:has(#judgeView[data-step="live"][data-stops="1"]) {
+        --lamp-pace: 800ms;
+      }
+      &:has(#judgeView[data-step="live"][data-stops="2"]) {
+        --lamp-pace: 640ms;
+      }
+      &:has(#judgeView:is([data-step="ready"], [data-step="seven"])) {
+        --lamp-pace: 480ms;
+      }
+    }
+
+    &:has(
+      #bonusResult[data-arrival]:not([hidden]),
+      #judgeView[data-motion][data-step="result"]:not([hidden])
+    ),
     &:has(#awardArt:not([hidden], [data-restored])):not(
         :has(.frame[data-reveal], #judgeView:not([hidden]))
       ),
@@ -99,19 +215,11 @@ main[data-zone="normal"]:not(
     ) {
       --glass-start: 0s;
       --lamp-wave: cabinet-wave;
-      --lamp-tint: #ffb019;
       --lamp-pace: 680ms;
-      &:has(#awardArt:not([hidden])[data-tone="aqua"]) {
-        --lamp-tint: #13e3ed;
-      }
-      &:has(#awardArt:not([hidden])[data-tone="rose"]) {
-        --lamp-tint: #ff59ae;
-      }
-      &:has(#awardArt:not([hidden])[data-tone="red"]) {
-        --lamp-tint: #ff253f;
-      }
-      &:has(#awardArt:not([hidden])[data-tone="blue"]) {
-        --lamp-tint: #358cff;
+      &:has(
+        :is(#driveScore, #judgeView)[data-sky-award="reveal"]:not([hidden])
+      ) {
+        --lamp-tint: #ffb019;
       }
     }
 
@@ -158,11 +266,11 @@ main {
   --lamp-band: var(
     --lamp-spectrum,
     linear-gradient(
-      color-mix(in srgb, var(--lamp-tint) 28%, #06091b),
+      color-mix(in srgb, var(--lamp-tint) var(--lamp-floor, 28%), #06091b),
       var(--lamp-tint) 46%,
       #fff 61%,
       var(--lamp-tint) 70%,
-      color-mix(in srgb, var(--lamp-tint) 28%, #06091b)
+      color-mix(in srgb, var(--lamp-tint) var(--lamp-floor, 28%), #06091b)
     )
   );
   --lamp-pitch: 34cqw;

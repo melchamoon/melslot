@@ -224,6 +224,12 @@ test("ボーナスの押し順とダイヤの光を合わせ、全停止後は�
   expect(start(s, "bell", () => 0.58)).toBe(true);
   expect(s.spin?.nav).toEqual([1, 2, 0]);
   await restore(page, s);
+  const wave = await page.evaluate(lamps);
+  expect(wave.rail.name).toBe("cabinet-wave");
+  expect(wave.rail.hue).toContain("255, 96, 28");
+  expect(wave.rail).toEqual(wave.mirror);
+  expect(wave.slit).toEqual(wave.otherSlit);
+  expect(wave.slit.duration).toBeCloseTo(wave.top.duration / 2);
   for (const reel of s.spin!.nav!) {
     await expect(page.locator("#bonusOrder > span").nth(reel)).toHaveClass(
       /next/,
@@ -237,12 +243,15 @@ test("ボーナスの押し順とダイヤの光を合わせ、全停止後は�
   await expect(page.locator("#pay")).toHaveText("15");
   await page.click("#lowerPanel");
   await expect(page.locator("#bonusResult")).toBeVisible();
+  const total = await page.evaluate(lamps);
+  expect(total.rail.hue).toContain("255, 176, 25");
+  expect(total.slit.duration).toBe(0.68);
   const finish = await page.evaluate(diamonds);
   expect(finish.every((g) => g.name === "cabinet-finish")).toBe(true);
   expect(finish.map((g) => g.offset)).toEqual([0, 0, 0]);
 });
 
-test("当落待ちと導光板では飾りの光を止め、導光板の既存の輪郭と色を保つ", async ({
+test("当落待ちは静止し、導光板の外枠を保ちながら左右のルーバーを点灯", async ({
   page,
 }) => {
   const s = initial();
@@ -260,8 +269,16 @@ test("当落待ちと導光板では飾りの光を止め、導光板の既存�
   expect([guide.top.name, guide.left.name, guide.slit.name]).toEqual([
     "none",
     "none",
-    "none",
+    "cabinet-wave",
   ]);
+  expect(guide.slit).toEqual(guide.otherSlit);
+  expect(guide.slit.hue).toContain("24, 223, 255");
+  await expect(page.locator("#awardArt:not([data-primed])")).toBeVisible({
+    timeout: 10000,
+  });
+  const entry = await page.evaluate(lamps);
+  expect(entry.rail.hue).toContain("19, 227, 237");
+  expect(entry.slit.hue).toContain("19, 227, 237");
 });
 
 test("はずれは静止、スイカは第3停止だけで左右同時に上昇し、復元では再発光しない", async ({

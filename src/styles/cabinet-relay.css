@@ -26,7 +26,7 @@ main[data-mode="rush"][data-track="guitar"] {
   --slit-core: #cfddff;
 }
 main:is([data-mode="bonus"], [data-mode="legend"]) {
-  --glass-period: calc(var(--beat, 400ms) * 12);
+  --glass-period: calc(var(--beat, 400ms) * 4);
   --glass-intensity: 0.78;
 }
 body:has(dialog[open]) main,
@@ -48,7 +48,8 @@ main[data-mode]:not([data-calm]):not(
     [data-zone="normal"],
     [data-zone="chance"],
     [data-zone="cz"],
-    [data-drive]
+    [data-drive],
+    :has(#bonusResult:not([hidden]))
   ) {
     --glass-top: cabinet-crown;
     --glass-side: cabinet-reflection;
