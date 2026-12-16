@@ -51,7 +51,9 @@ await test("強制フラグを順番に使用しても設定別の差枚・初�
     if (s.judge?.step === "ready") assert(decideJudge(s, rng));
     borrow(s);
     s.setting = ([1, 2, 3, 4, 5, 6] as const)[i % 6];
-    assert(start(s, s.judge || s.amount ? "" : queue.shift() || "", rng));
+    // A reserved game can defer the next award, including the finale spin.
+    assert(start(s, queue[0] ?? "", rng));
+    if (s.spin?.forced) queue.shift();
     finish(s);
     if (i % 1000 === 0) {
       assert.deepEqual(sanitizeMeters(s.meters), s.meters);
