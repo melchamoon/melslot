@@ -11,6 +11,24 @@ export interface JudgeFrame {
   sky?: "day" | "sunset" | "night";
 }
 
+export function sameJudgeFrame(
+  a: JudgeFrame | undefined,
+  b: JudgeFrame | undefined,
+) {
+  return (
+    a === b ||
+    (!!a &&
+      !!b &&
+      a.step === b.step &&
+      a.stops === b.stops &&
+      a.kind === b.kind &&
+      a.title === b.title &&
+      a.value === b.value &&
+      a.gain === b.gain &&
+      a.sky === b.sky)
+  );
+}
+
 // Only return what the current stop may reveal. A SKY chance cue can change
 // the background before the third stop, but exposes no award amount.
 export function judgeFrame(
@@ -45,7 +63,6 @@ export function judgeFrame(
       step: "result",
       kind,
       title: bonusCaption(kind),
-
       value,
       sky: "day",
     };
@@ -70,7 +87,6 @@ export function judgeFrame(
         : "day";
   return {
     ...basic,
-
     stops,
     sky,
     gain: !s.spin ? amount.gain : undefined,

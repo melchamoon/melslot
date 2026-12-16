@@ -5,7 +5,7 @@ import { awardAmountTier } from "./engine/award-amount.ts";
 import { blueGuarantee } from "./engine/bonus-amount.ts";
 import type { GameState } from "./engine/types.ts";
 import { clearJudgeArtFade, showJudgeArt } from "./judge-art.ts";
-import { judgeFrame, type JudgeFrame } from "./judge-frame.ts";
+import { judgeFrame, sameJudgeFrame, type JudgeFrame } from "./judge-frame.ts";
 import { judgeBeat, judgeLamp } from "./judge-beat.ts";
 import { judgeShots } from "./judge-shots.ts";
 import { prepareMontage } from "./blue-montage.ts";
@@ -109,13 +109,20 @@ const panel = $("panel");
 addition.style.setProperty("--travel", travelMs + "ms");
 layer.style.setProperty("--sky-intro", skyIntroMs + "ms");
 
+let previous:
+  | {
+      game: GameState;
+      frame: JudgeFrame | undefined;
+      order: number[];
+    }
+  | undefined;
 let gainKey = "";
 const counter = blueCounter(({ total, gain, phase }) => {
   const flying = phase === "flight";
   const intro = phase === "intro";
   const revealed = phase === "reveal";
-  const sky = layer.hasAttribute("data-sky");
-  const result = layer.dataset.step === "result";
+  const sky = previous?.frame?.sky;
+  const result = previous?.frame?.step === "result";
   const text =
     total == null ? "" : result ? String(total) : total.toLocaleString("ja-JP");
   if (sky && flying) aimSkyNumber(addition, value.firstElementChild ?? value);
@@ -179,9 +186,6 @@ function drawBlue(
   else counter.show(total);
 }
 
-let previous = "";
-let game: GameState | undefined;
-let previousOrder: number[] = [];
 function settleBlue() {
   clearJudgeArtFade();
   counter.settle();
@@ -196,32 +200,27 @@ panel.addEventListener("toggle", () => {
 
 export function showJudge(s: GameState, turning: boolean, landed: boolean) {
   const frame = judgeFrame(s, turning, landed);
-  const key = frame ? JSON.stringify(frame) : "";
-  const local = game === s;
+  const prior = previous?.frame;
+  const priorOrder = previous?.order ?? [];
+  const local = previous?.game === s;
   const fresh =
     local &&
     !document.hidden &&
     !panel.open &&
     !layer.closest("[data-calm], [inert]");
-  game = s;
   if (!fresh) {
     layer.removeAttribute("data-motion");
-    if (
-      !layer.hasAttribute("data-sky") ||
-      !local ||
-      document.hidden ||
-      panel.open
-    )
-      settleBlue();
+    if (!prior?.sky || !local || document.hidden || panel.open) settleBlue();
   }
-  if (local && key === previous) return !!frame;
+  if (local && sameJudgeFrame(frame, prior)) return !!frame;
+  const order = s.spin?.stopped ?? [];
+  previous = { game: s, frame, order: frame ? [...order] : [] };
   layer.toggleAttribute("data-motion", !!frame && fresh);
-  previous = key;
   layer.hidden = !frame;
   judgeShots(shots, frame);
   const fadeToSky =
     fresh &&
-    layer.dataset.step === "seven" &&
+    prior?.step === "seven" &&
     frame?.step === "amount" &&
     frame.sky != null &&
     frame.stops === 0;
@@ -241,14 +240,11 @@ export function showJudge(s: GameState, turning: boolean, landed: boolean) {
   title.hidden = frame?.step === "result";
   resultTitle.hidden = !title.hidden;
   drawBlue(frame, local, fresh);
-  const order = s.spin?.stopped ?? [];
-  const flash =
-    fresh && frame?.sky && order.length === previousOrder.length + 1;
+  const flash = fresh && frame?.sky && order.length === priorOrder.length + 1;
   if (flash && (order.length === 1 || order.length === 2))
     layer.dataset.skyFlash = String(order.length);
   else delete layer.dataset.skyFlash;
-  const lamp = judgeLamp(frame, order, local ? previousOrder : []);
-  previousOrder = frame ? [...order] : [];
+  const lamp = judgeLamp(frame, order, local ? priorOrder : []);
   if (lamp) layer.dataset.lamp = lamp;
   else delete layer.dataset.lamp;
   const beat = judgeBeat(frame);
