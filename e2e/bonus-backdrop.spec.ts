@@ -89,12 +89,24 @@ test("確定明けとカメラ切替で動画が遅れても演奏を保ち、�
     duo();
   }
 
+  const duoVideo = await player.elementHandle();
   for (let i = 0; i < 3; i++) {
     await forceNext(page, "common");
     await page.click("#lowerPanel");
     await expectStage(page, "duo");
     await stops(page);
   }
+  await expect(page.locator("#lowerPanel")).toHaveAttribute(
+    "data-action",
+    "bet",
+  );
+  await expect(page.locator("#bonusResult")).toBeHidden();
+  expect(await duoVideo.evaluate((video) => video.isConnected)).toBe(true);
+  await expect(player).toHaveJSProperty("paused", false);
+  const time = await player.evaluate(
+    (video: HTMLVideoElement) => video.currentTime,
+  );
+  await expect(player).not.toHaveJSProperty("currentTime", time);
   await page.click("#lowerPanel");
   await expect(page.locator("#bonusResult")).toBeVisible();
   await expect(player).toHaveCount(0);

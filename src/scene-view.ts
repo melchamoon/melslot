@@ -45,7 +45,8 @@ export function holdScene(s: GameState, before: SceneHold) {
     s.scene = before;
     return;
   }
-  if (s.lastClip && !deferredMovie(s.lastClip)) return;
+  // A bonus result defers even an immediate clip to the next lever.
+  if (s.lastClip && !s.bonusResult && !deferredMovie(s.lastClip)) return;
   delete before.readout;
   const change =
     before.mode !== s.mode ||

@@ -233,7 +233,7 @@ function update() {
     view,
     showing() ||
       !!s.bonusNotice ||
-      !!s.bonusResult ||
+      (!!s.bonusResult && s.resultBet) ||
       !!s.resultNotice ||
       !!s.judge ||
       !!s.amount ||

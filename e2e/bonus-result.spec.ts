@@ -195,9 +195,13 @@ test("ボーナス終了のフィナーレは結果画面の次レバーまで�
   settle(s, "bell");
   start(s, "finale", () => 0.99);
   await load(page, s);
+  const stage = page.locator("#backdrop .stageFilm");
+  await expect(stage).toHaveJSProperty("paused", false);
   await finish(page, [0, 1, 2]);
+  await expect(stage).toHaveJSProperty("paused", false);
   await page.click("#lowerPanel");
   await expect(page.locator("#bonusResult")).toBeVisible();
+  await expect(stage).toHaveCount(0);
   const film = page.locator(".lcd > video");
   await expect(film).toBeHidden();
   await page.reload();
