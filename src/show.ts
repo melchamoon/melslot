@@ -76,7 +76,12 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
 // advancing the reels. Only a new line reached in play gets a sound.
 let lastGame: GameState | undefined;
 let lastStop: number | undefined;
-function showExchange(s: GameState, aligning: boolean, game: GameState) {
+function showExchange(
+  s: GameState,
+  aligning: boolean,
+  game: GameState,
+  recapVisible: boolean,
+) {
   const step = aligning ? -1 : (s.spin?.stopped.length ?? 3);
   const advanced = game === lastGame && lastStop !== step;
   const visible = !$("panel").open && !document.hidden;
@@ -97,7 +102,7 @@ function showExchange(s: GameState, aligning: boolean, game: GameState) {
   else delete lyric.dataset.park;
   const cut =
     visible &&
-    recap.hidden &&
+    !recapVisible &&
     !showing() &&
     s.mode === "normal" &&
     !cabinet.hasAttribute("data-calm");
@@ -108,23 +113,23 @@ function showExchange(s: GameState, aligning: boolean, game: GameState) {
   );
   // Film dialogue has its own clock.
   if (showing()) return;
-  if (!speaker || !visible || !recap.hidden || (changed && !advanced))
+  if (!speaker || !visible || recapVisible || (changed && !advanced))
     stopSample("dialogue");
   else if (changed) playSample("dialogue");
 }
 export function setScene(
   s: GameState,
   aligning: boolean,
-  settled = s,
-  auto = false,
+  settled: GameState,
+  auto: boolean,
+  suspense: boolean,
 ) {
   cabinet.toggleAttribute("data-calm", auto);
   const judge = showJudge(settled, aligning);
   showDrive(s);
-  showRecap(settled);
+  const recap = showRecap(settled);
   const zone = gameZone(s);
-  const session =
-    zone === "cz" && !playingResult(settled) && $("suspense").hidden;
+  const session = zone === "cz" && !playingResult(settled) && !suspense;
   $("count").classList.toggle("session-last", session && s.left === 1);
   $("stage").classList.toggle(
     "session-high",
@@ -150,11 +155,10 @@ export function setScene(
   rememberVerdict(settled, screen);
   const judging = judge || !!settled.verdict || !!playingResult(settled);
   $("greenRoom").hidden = location !== "green-room" || aligning || judging;
-  showExchange(s, aligning || judging, settled);
+  showExchange(s, aligning || judging, settled, recap);
   const result = $("event");
   const message = s.cue || judging || s.hold || aligning ? "" : s.message;
   if (result.textContent !== message) result.textContent = message;
   result.classList.toggle("small", !!s.pay || s.replay);
+  return recap;
 }
-
-const recap = $("recap");

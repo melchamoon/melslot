@@ -19,12 +19,12 @@ export function showSuspense(
   aligning: boolean,
   auto = false,
   freezing = false,
-): QuestionCrop | undefined {
+): { visible: boolean; crop?: QuestionCrop } {
   const fresh = previous === s;
   previous = s;
   // The question stays through the freeze it asks about. Only a win would
   // otherwise keep it, so its color alone must answer.
-  if (freezing && !card.hidden) return undefined;
+  if (freezing && !card.hidden) return { visible: true };
   // A pending session freeze asks the same question whether it won or missed.
   const pending = !!s.verdict || (!s.spin && !!s.czFreeze);
   const result = playingResult(s);
@@ -49,9 +49,9 @@ export function showSuspense(
       if (scale !== "none") crop = { scale, transform, transformOrigin };
     }
     card.hidden = true;
-    return crop;
+    return { visible: false, crop };
   }
-  if (!card.hidden && fresh) return undefined;
+  if (!card.hidden && fresh) return { visible: true };
   const { motif, line } =
     !s.scene && (s.mode === "cz" || s.mode === "extra") && s.czFreeze
       ? sessionQuestion(s.mode === "extra", s.high)
@@ -62,5 +62,5 @@ export function showSuspense(
   if (text.textContent !== line) text.textContent = line;
   if (card.hidden) prepareFocusLines();
   card.hidden = false;
-  return undefined;
+  return { visible: true };
 }

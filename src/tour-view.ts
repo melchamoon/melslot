@@ -93,7 +93,7 @@ export function showRecap(s: GameState) {
       still.replaceChildren();
       pending = undefined;
     }
-    return;
+    return false;
   }
   const moving =
     fresh &&
@@ -102,7 +102,7 @@ export function showRecap(s: GameState) {
     !recap.closest("[data-calm]");
   if (!moving) recap.removeAttribute("data-arrival");
   const id = run ? JSON.stringify(run) : "retry";
-  if (fresh && recap.dataset.id === id) return;
+  if (fresh && recap.dataset.id === id) return true;
   recap.dataset.id = id;
   recap.classList.toggle("failed", retry);
   $("tourName").hidden = $("tourLine").hidden = !retry;
@@ -111,4 +111,5 @@ export function showRecap(s: GameState) {
   if (run) display(run);
   else sessionFailure();
   recap.hidden = false;
+  return true;
 }

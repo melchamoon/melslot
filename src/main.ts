@@ -1,18 +1,15 @@
 import { $ } from "./dom.ts";
-import { finalGifts, showPointGain } from "./gift-view.ts";
+import { showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
 import { showLoan } from "./loan.ts";
 import { bindCabinetKeys } from "./cabinet-keys.ts";
 import { registerServiceWorker } from "./service-worker.ts";
 import { setupDebug } from "./debug/menu.ts";
-import { cancelAwardView, lightAward, showAward } from "./award-view.ts";
+import { cancelAwardView, lightAward } from "./award-view.ts";
 import { holdingReels, liveStart, syncLiveEntry } from "./live-entry.ts";
-import { showBonusResult } from "./bonus-result.ts";
 import { bonusStart, openingAward, syncBonusStart } from "./bonus-start.ts";
-import { showFailure } from "./failure.ts";
-import { showSuspense } from "./suspense.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
-import { cabinetReadout } from "./cabinet-readout.ts";
+import { renderPlayScreen } from "./play-screen.ts";
 import { blueTotal } from "./engine/sound-cues.ts";
 import { driveCut } from "./drive-frame.ts";
 import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
@@ -28,7 +25,6 @@ import type {
   Verdict,
 } from "./engine/types.ts";
 import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
-import { stageFilm } from "./stage-film.ts";
 import { restartPrologue } from "./prologue-scenes.ts";
 import { clearChallengeIntro, showChallengeIntro } from "./challenge-intro.ts";
 import { showDemo } from "./opening.ts";
@@ -68,14 +64,12 @@ import {
 import {
   showing,
   blockingMovie,
-  showFinaleStill,
   playMovie,
   introClip,
   endMovie,
   filmVisibility,
   resumeFilmScore,
 } from "./movie.ts";
-import { setScene } from "./show.ts";
 import { closingReply, keepReply } from "./play-lines.ts";
 import { initial, maxBet, start, stop, broke, borrow } from "./engine/game.ts";
 
@@ -208,52 +202,28 @@ function update() {
   if (paused) stopCabinetSamples();
   $("sound").setAttribute("aria-pressed", String(sound));
   if (reveal.darkening) return;
-  const gifts = finalGifts(s);
-  const view = displayedScene(
-    gifts ? { ...s, scene: { ...gifts.scene, readout: undefined } } : s,
-  );
-  if (gifts) view.points = gifts.points;
-  for (const id of ["games", "at", "hits"] as const)
-    $(id).textContent = view[id].toLocaleString();
-  showMedals(s);
-  const speed = debug?.speed() ?? 1;
-  cabinetReadout(view, s, reveal.turning);
-  showFinaleStill(view.mode === "finale" && (!!s.spin || !s.left));
-  const questionCrop = showSuspense(
-    s,
-    reveal.active,
-    automatic(),
-    reveal.freezing,
-  );
-  setScene(view, reveal.active, s, automatic());
-  const recap = !$("recap").hidden;
-  const active = !reveal.active && !showing() && !s.bonusResult && !recap;
-  const fresh = active && !!liveVerdict && liveVerdict === s.spin?.verdict;
-  showFailure(s, fresh, reveal.freezing || recap, questionCrop);
-  showAward(s, active, fresh);
-  if (fresh) liveVerdict = undefined;
-  showBonusResult(s, s.resultBet && !showing());
-  stageFilm(
-    view,
-    showing() ||
-      !$("suspense").hidden ||
-      !!s.bonusNotice ||
-      (!!s.bonusResult && s.resultBet) ||
-      !!s.resultNotice ||
-      !!s.judge ||
-      !!s.amount ||
-      !!s.amountResult ||
-      reveal.freezing ||
-      $("panel").open ||
-      recap ||
-      speed > 1,
-  );
+  if (
+    renderPlayScreen(s, {
+      auto: automatic(),
+      reveal,
+      speed: debug?.speed() ?? 1,
+      panelOpen: $("panel").open,
+      liveVerdict,
+    })
+  )
+    liveVerdict = undefined;
+  updateControls();
+  scheduleAuto();
+}
+function updateControls() {
   paintStops(s, stops, reelsHeld());
   if (!reveal.active)
     reels.forEach((el, i) =>
       drawReel(s, el, i, !!s.spin && !stops[i].disabled),
     );
   paintControls(action());
+}
+function scheduleAuto() {
   const next = debug?.refresh({ reveal: reveal.active });
   if (
     next !== undefined &&
