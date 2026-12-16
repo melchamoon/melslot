@@ -1,6 +1,7 @@
 import { awardGames } from "./award-games.ts";
 import { $, element } from "./dom.ts";
 import { blueCounter, skyIntroMs, travelMs } from "./blue-collect.ts";
+import { awardAmountTier } from "./engine/award-amount.ts";
 import { blueGuarantee } from "./engine/bonus-amount.ts";
 import type { GameState } from "./engine/types.ts";
 import { clearJudgeArtFade, showJudgeArt } from "./judge-art.ts";
@@ -150,6 +151,8 @@ const counter = blueCounter(({ total, gain, phase }) => {
   } else medals.removeAttribute("aria-label");
 });
 
+const skyAccents = { small: "light", medium: "bright", large: "gold" } as const;
+
 function drawBlue(
   frame: JudgeFrame | undefined,
   local: boolean,
@@ -169,9 +172,7 @@ function drawBlue(
   )
     return;
   const gain = local && !document.hidden && !panel.open ? frame?.gain : 0;
-  if (gain)
-    layer.dataset.accent =
-      gain < 100 ? "light" : gain < 300 ? "bright" : "gold";
+  if (gain) layer.dataset.accent = skyAccents[awardAmountTier(gain)];
   else delete layer.dataset.accent;
   const total = frame?.value;
   if (total != null && gain) counter.showSky(total, gain, fresh);

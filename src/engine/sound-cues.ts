@@ -1,3 +1,4 @@
+import { awardAmountTier } from "./award-amount.ts";
 import { currentLegend } from "./legend.ts";
 import { enteringStory } from "./hold-story.ts";
 import { inPractice } from "./practice.ts";
@@ -24,10 +25,14 @@ export function blueTotal(s: GameState) {
   const current = s.amount ?? s.amountResult;
   return current?.kind === "blue" ? current.value : 0;
 }
+const gainSounds = {
+  small: "overlayResultSmallB",
+  medium: "overlayResultMediumB",
+  large: "overlayResultLargeB",
+} as const;
+
 export function gainResultSound(added: number) {
-  if (added <= 0) return "";
-  if (added < 100) return "overlayResultSmallB";
-  return added < 300 ? "overlayResultMediumB" : "overlayResultLargeB";
+  return added <= 0 ? "" : gainSounds[awardAmountTier(added)];
 }
 
 export function blueGainCue(s: GameState, previous: number) {

@@ -1,17 +1,21 @@
 import type { DriveFrame } from "./drive-frame.ts";
+import { awardAmountTier } from "./engine/award-amount.ts";
 import { asset } from "./files.ts";
 import { sizeAward } from "./sky-number.ts";
 
-const finishes = ["diamond", "gold", "prism"] as const;
+const finishes = { small: "diamond", medium: "gold", large: "prism" } as const;
 const numerals = new Map<string, Promise<HTMLImageElement | undefined>>();
 
-function numeralPath(finish: (typeof finishes)[number], glyph: string) {
+function numeralPath(
+  finish: (typeof finishes)[keyof typeof finishes],
+  glyph: string,
+) {
   return `assets/drive-${finish}-${glyph === "＋" ? "plus" : glyph}.webp`;
 }
 
 export function prepareDriveNumerals() {
   if (numerals.size) return;
-  for (const finish of finishes) {
+  for (const finish of Object.values(finishes)) {
     for (const glyph of "＋0123456789") {
       const path = numeralPath(finish, glyph);
       const image = new Image();
@@ -31,7 +35,7 @@ export function prepareDriveNumerals() {
 
 async function illustrate(figure: HTMLElement, digits: string, value: number) {
   prepareDriveNumerals();
-  const finish = value < 100 ? "diamond" : value < 300 ? "gold" : "prism";
+  const finish = finishes[awardAmountTier(value)];
   const images = await Promise.all(
     Array.from(digits, (glyph) =>
       Promise.resolve(numerals.get(numeralPath(finish, glyph))),

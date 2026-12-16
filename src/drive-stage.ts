@@ -2,6 +2,7 @@ import { element } from "./dom.ts";
 import { portraitCut, primePortraits } from "./portrait-cut.ts";
 import { driveCut, type DriveFrame } from "./drive-frame.ts";
 import { paintDrive, type Lighting } from "./drive-lights.ts";
+import { awardAmountTier } from "./engine/award-amount.ts";
 
 const deck = element("#backdrop");
 const stage = document.createElement("div");
@@ -106,8 +107,9 @@ export function showDriveStage(
   }
   canvas.hidden = phase === "payout";
   title.hidden = phase !== "finish";
-  const zoom = phase === "payout" && stops && gain >= 100;
-  if (zoom) stage.dataset.zoom = gain >= 300 && stops >= 2 ? "2" : "1";
+  const tier = awardAmountTier(gain);
+  const zoom = phase === "payout" && stops && tier !== "small";
+  if (zoom) stage.dataset.zoom = tier === "large" && stops >= 2 ? "2" : "1";
   else delete stage.dataset.zoom;
   if (phase === "drive" && !stops) primePortraits();
   if (!moving || phase !== "drive" || stops === 0 || stops === 3)

@@ -1,3 +1,4 @@
+import { awardAmountTier } from "./engine/award-amount.ts";
 import { currentLegend } from "./engine/legend.ts";
 import type { GameState } from "./engine/types.ts";
 
@@ -32,8 +33,9 @@ export function driveFrame(s: GameState) {
 export type DriveFrame = NonNullable<ReturnType<typeof driveFrame>>;
 
 export function driveCut(gain: number) {
-  if (gain >= 300)
+  const tier = awardAmountTier(gain);
+  if (tier === "large")
     return { color: "rainbow", sound: "overlayResultRainbowA" } as const;
-  if (gain >= 100) return { color: "red", sound: "hotCut" } as const;
+  if (tier === "medium") return { color: "red", sound: "hotCut" } as const;
   return undefined;
 }
