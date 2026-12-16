@@ -121,10 +121,8 @@ export function showDrive(s: GameState) {
   );
   const lever = samePlay && !previous?.spin && !!spin;
   const stopped = samePlay && !!previous?.spin && !spin;
-  showGames(
-    phase === "drive" && s.left > 0 ? s.left : undefined,
-    stopped && moving,
-  );
+  const left = s.left - (spin?.value != null ? 1 : 0);
+  showGames(phase === "drive" && left > 0 ? left : undefined, lever && moving);
   const unchanged =
     priorPhase === phase &&
     previous?.ledger === ledger &&

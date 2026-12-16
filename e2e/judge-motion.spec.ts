@@ -223,7 +223,7 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
     await expect(label).toHaveCSS("color", "rgb(255, 244, 173)");
   }
   const games = stage.locator(".award-games");
-  await expect(games).toHaveText("LAST 6G");
+  await expect(games).toHaveText("LAST 5G");
   const digit = games.locator("b");
   for (const property of ["font-size", "color"])
     await expect(digit).toHaveCSS(
@@ -250,10 +250,12 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
     await page.keyboard.press(key);
     await expect(stage).toHaveAttribute("data-sky", "day");
     await expect(stage).toHaveAttribute("data-sky-flash", String(n + 1));
+    await expect(games).toHaveText("LAST 5G");
     await stageTotal(page, 0);
     await expect(gain).toBeHidden();
   }
   await page.keyboard.press("3");
+  await expect(games).toHaveText("LAST 5G");
   await noTable(page);
   await expect(stage).toHaveAttribute("data-sky-award", "intro");
   await stageTotal(page, 0);
@@ -307,6 +309,7 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   await page.setViewportSize({ width: 430, height: 900 });
   await expectAwardWidth(gain, (0.8 / 3) * 2);
   await advance(page);
+  await expect(games).toHaveText("LAST 4G");
   await expect(stage).toHaveAttribute("data-sky", "day");
   await expect(gain).toHaveCSS("animation-name", "sky-collect");
   await expect(glyphs).toHaveCount(3);

@@ -112,7 +112,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   const finish = await games.locator("b").evaluate(gloss);
   expect(finish).toContain("linear-gradient");
   expect(finish).toBe(await totalDigits.evaluate(gloss));
-  await expect(games).toHaveText("LAST 6G");
+  await expect(games).toHaveText("LAST 5G");
   await expect(title).toHaveText("DUAL DRIVE");
   await expect(title).toHaveCSS("color", "rgb(255, 244, 173)");
   await expect(total).toHaveCSS("color", "rgb(255, 244, 173)");
@@ -136,7 +136,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
     await expect(stage).not.toHaveAttribute("data-zoom");
     await expect(cut).toHaveCount(1);
     await expect(total).toHaveText("TOTAL 50");
-    await expect(games).toHaveText("LAST 6G");
+    await expect(games).toHaveText("LAST 5G");
   }
   await page.keyboard.press("2");
   await expect(games).toHaveText("LAST 5G");
@@ -192,6 +192,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   });
   await forceNext(page, "bell");
   await page.keyboard.press("Space");
+  await expect(games).toHaveText("LAST 4G");
   await expect(score).toHaveAttribute("data-sky-award", "flight");
   await expect(amount).toHaveCSS("animation-name", "sky-collect");
   await expect(score).toHaveText("＋1000");
@@ -282,14 +283,18 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   page,
 }) => {
   await page.addInitScript(() => {
-    Math.random = () => 0.98;
+    Math.random = () => 0.999;
   });
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
-  await load(page, draw(0.999, "miss", 6));
+  await load(page, draw(0, "miss", 5));
+  await stopAll(page);
   const games = page.locator(".lcd > .award-games");
   await expect(games).toHaveText("LAST 1G");
   await expect(games).toHaveCSS("color", "rgb(255, 244, 173)");
+  await forceNext(page, "miss");
+  await page.keyboard.press("Space");
+  await expect(games).toBeHidden();
   await stopAll(page);
   await expect(games).toBeHidden();
   const score = page.locator("#driveScore");

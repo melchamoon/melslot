@@ -183,7 +183,6 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     await amount(page, base);
     await expect(gain).toBeHidden();
     const remaining = page.locator("#judgeView .award-games");
-    const label = outcome === "cross" ? "LAST 1G" : "EXTRA";
     await expect(remaining).toBeVisible();
     await expect(remaining.locator("b")).toHaveCSS(
       "color",
@@ -197,13 +196,13 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     const box = (await remaining.boundingBox())!;
     expect(box.x).toBeCloseTo(title.x, 0);
     expect(box.y).toBeGreaterThan(title.y);
-    await expect(remaining).toHaveText(label);
+    await expect(remaining).toHaveText("EXTRA");
     await expect(page.locator("#bonusOrder")).toBeHidden();
     await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
     await stop(page, "33");
     await amount(page, base);
     await page.reload();
-    await expect(remaining).toHaveText(label);
+    await expect(remaining).toHaveText("EXTRA");
     await expect(page.locator("#bonusOrder")).toBeHidden();
     await stop(page, "1");
     await amount(page, base);

@@ -230,9 +230,9 @@ export function showJudge(s: GameState, turning: boolean) {
   }
   showGames(
     frame?.step === "amount" && s.amount
-      ? Math.max(0, blueGuarantee - s.amount.games)
+      ? Math.max(0, blueGuarantee - s.amount.games - (s.spin ? 1 : 0))
       : undefined,
-    fresh && frame?.stops === 3,
+    fresh && frame?.stops === 0,
   );
   if (frame) layer.dataset.step = frame.step;
   else delete layer.dataset.step;
