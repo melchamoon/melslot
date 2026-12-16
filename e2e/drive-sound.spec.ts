@@ -3,7 +3,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
-import { listen, mix, played } from "./music-loop.ts";
+import { checkSong, listen, mix, played } from "./music-loop.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
 function spin(s: GameState, flag: Flag, value = 0.2) {
@@ -101,7 +101,8 @@ test("開始レバーでサイレン、第1・第2停止でセッション音、
   page,
 }) => {
   const state = announced();
-  await enter(page, state);
+  await page.addInitScript(listen);
+  await enter(page, state, 55, 30);
   await forceNext(page, "miss");
   const card = page.locator("#awardArt[data-kind=legend][data-confirmed]");
   await expect(card).toBeVisible();
@@ -117,6 +118,19 @@ test("開始レバーでサイレン、第1・第2停止でセッション音、
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#driveTotal")).toHaveText("TOTAL 0");
   await sound(page, "sirenHigh");
+  await expect(page.locator("#driveEntry strong")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  await expect(page.locator(".spinning")).toHaveCount(0);
+  expect(await played(page)).toEqual([]);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await checkSong(page, "driveBonus");
+  const siren = (await playLog(page)).find(({ key }) => key === "sirenHigh")!;
+  expect(siren.stop).toBeUndefined();
+  expect(
+    (await page.evaluate(() => performance.now())) - siren.at,
+  ).toBeGreaterThanOrEqual(3950);
   await stopReel(page, 0);
   await page.keyboard.press("1");
   await expect(page.locator(".spinning")).toHaveCount(2);
@@ -143,6 +157,24 @@ test("開始レバーでサイレン、第1・第2停止でセッション音、
   await finish(page);
   await expect(page.locator("#driveScore")).toHaveText("＋100");
   await sound(page, "sirenHigh", small, medium);
+});
+
+test("突入中の再読込は抽選済みの1G目から回転し、サイレンを繰り返さない", async ({
+  page,
+}) => {
+  await enter(page, announced());
+  await forceNext(page, "miss");
+  await lever(page);
+  await expect(page.locator("#driveEntry")).toBeVisible();
+  await sound(page, "sirenHigh");
+  const spin = (await read(page)).spin;
+  await page.reload();
+  await readyTakes(page);
+  await expect(page.locator("#driveEntry")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  expect((await read(page)).spin).toEqual(spin);
+  await finish(page);
+  await sound(page, small);
 });
 
 test("最終ゲームの途中復帰で突入音は復唱せず、最後の100枚とDUAL BONUSの0・30・100・500枚を区別", async ({

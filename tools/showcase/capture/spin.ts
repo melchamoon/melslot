@@ -23,6 +23,7 @@ import {
   duoPosition,
 } from "./detail-proof.ts";
 import {
+  driveEntryDuration,
   freezeDuration,
   reelFlashDuration,
 } from "../../../src/guide-timing.ts";
@@ -118,13 +119,19 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
         assert.equal(keyAudio, "sirenHigh");
         assert.equal(active.mode, "legend");
         assert.equal(active.left, 7);
+        assert(await page.locator("#driveEntry").isVisible());
+        assert.equal(await page.locator(".spinning").count(), 0);
+        await page.waitForSelector("#driveEntry", {
+          state: "detached",
+          timeout: driveEntryDuration + 1500,
+        });
       }
       mark(
         drive
           ? "DUAL DRIVE・連続上乗せ"
           : `プロローグ・${bonusTracks.prologueBonus.title}`,
         musicPlan(active).mode,
-        lever,
+        drive ? lever + driveEntryDuration / 1000 : lever,
       );
     }
     const entrance =

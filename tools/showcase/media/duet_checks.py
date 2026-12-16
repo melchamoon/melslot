@@ -20,13 +20,13 @@ def duet_capture():
     shot["chapters"].append(dict(name="確定", bgm="notice", time=2))
     total = 0
     for i, added in enumerate((0, 100, 100, 300, 50, 100, 150, 500, 30, 100, 0)):
-        at = 2.131 + i * 0.714
-        stops = [at + t for t in (0.12, 0.265, 0.44)]
+        at = 2.131 + i * 0.714 + (4 if i > 1 else 0)
+        stops = [at + (4 if i == 1 else 0) + t for t in (0.12, 0.265, 0.44)]
         if i == 0:
             shot["effects"].append(dict(key="jackpot", time=at))
         if i == 1:
             shot["effects"].append(dict(key="sirenHigh", time=at))
-            shot["chapters"].append(dict(name="特化", bgm="driveBonus", time=at))
+            shot["chapters"].append(dict(name="特化", bgm="driveBonus", time=at + 4))
         if i == 8:
             shot["chapters"].append(dict(name="払出", bgm="originalBonus", time=at))
         shot["effects"].extend(dict(key="reelStop", time=t) for t in stops)
@@ -63,13 +63,13 @@ class DuetTests(TestCase):
         shot = duet_capture()
         draws = shot["draws"]
         offset = 0.131
-        frames = FPS * 9
+        frames = FPS * 13
         chapters = list(recorded_chapters("drive", shot, 0, frames))
         tracks = score(chapters, [], frames, FPS)
         self.assertEqual([t["track"] for t in tracks], ["notice", "driveBonus", "originalBonus"])
-        first = draws[1]["lever"] - shot["zero"]
+        first = draws[1]["lever"] - shot["zero"] + 4
         payout = draws[8]["lever"] - shot["zero"]
-        self.assertAlmostEqual(first, offset + 0.714)
+        self.assertAlmostEqual(first, offset + 0.714 + 4)
         self.assertAlmostEqual(tracks[1]["at"], first * FPS)
         self.assertAlmostEqual(tracks[2]["at"], payout * FPS)
         music = array("f", [1, 1]) * (RATE // 2)
@@ -112,10 +112,10 @@ class DuetTests(TestCase):
             self.assertEqual(sum(e["key"] == row["payout"] and e["time"] == row["time"] for e in cues), 1)
         fake = range(7 * CHANNELS * RATE)
         with patch("soundtrack.effects", return_value={e["key"]: (fake, 1) for e in cues}):
-            notes = timeline("drive", shot, 9)
+            notes = timeline("drive", shot, 13)
         siren, = [e for e in notes if e["key"] == "sirenHigh"]
         self.assertAlmostEqual(siren["at"], rows[1]["lever"] - shot["zero"])
-        self.assertAlmostEqual(siren["end"], rows[8]["lever"] - shot["zero"] + 0.025)
+        self.assertAlmostEqual(siren["end"], siren["at"] + 7)
         self.assertAlmostEqual(siren["fade"], 0.025)
 
     def test_wrong_or_duplicate_placement_is_rejected(self):

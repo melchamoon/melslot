@@ -1,6 +1,7 @@
 import type { Reveal } from "./reveal-timing.ts";
 import type { FreezeColor } from "./engine/types.ts";
 
+export const driveEntryDuration = 4000;
 export const guideDuration = 3000;
 export const reelFlashDuration = 2500;
 const reelReleaseDuration = 130;

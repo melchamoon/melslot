@@ -12,11 +12,13 @@ import {
 import { winningRows, wrap } from "./engine/reels.ts";
 import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
+import { driveEntry } from "./drive-entry.ts";
 import { makeStrip } from "./reel-view.ts";
 import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import { playMontage } from "./blue-montage.ts";
 import type { FreezeColor } from "./engine/types.ts";
 import {
+  driveEntryDuration,
   flowerAccent,
   guideClock,
   guideTone,
@@ -44,6 +46,7 @@ export function reelReveal(
     montage?.remove();
     montage = undefined;
   }
+  let entry: HTMLElement | undefined;
   const moves: Animation[] = [];
   function clearMoves() {
     while (moves.length) moves.pop()?.cancel();
@@ -52,6 +55,8 @@ export function reelReveal(
     clock?.cancel();
     clock = undefined;
     clearLightGuide();
+    entry?.remove();
+    entry = undefined;
     clearMontage();
     clearMoves();
     delete frame.dataset.reveal;
@@ -119,6 +124,34 @@ export function reelReveal(
     });
     const accent = flowerAccent(cue, motion.matches);
     if (accent) playSample(accent);
+  }
+  function drive(impact: () => void) {
+    entry = driveEntry();
+    wheel.setAttribute("aria-busy", "true");
+    frame.dataset.reveal = "drive";
+    const onset = performance.now();
+    clock = reelClock(onset, [
+      [
+        1600,
+        () => {
+          impact();
+          if (!motion.matches && !frame.closest("[data-calm]"))
+            playLightGuide({
+              onset: performance.now(),
+              duration: 1600,
+              silent: true,
+            });
+        },
+      ],
+      [3200, clearLightGuide],
+      [
+        driveEntryDuration,
+        () => {
+          reset();
+          resume();
+        },
+      ],
+    ]);
   }
   function start(from: number[], cue: Reveal, onset = performance.now()) {
     if (motion.matches || clock) return;
@@ -317,6 +350,7 @@ export function reelReveal(
       return !!clock;
     },
     start,
+    drive,
     freeze,
     seven,
     stillSeven,

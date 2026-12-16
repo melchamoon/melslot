@@ -50,6 +50,7 @@ import { screenPlace } from "./story.ts";
 import {
   bonusSound,
   endBonusFanfare,
+  holdDriveMusic,
   syncSound,
   unlock,
   levels,
@@ -346,13 +347,24 @@ function play() {
     !song && !auto && !notice && !chance && !verdict && !freezeColor
       ? captureSceneChange(s, film, !!held || !!result)
       : undefined;
+  const accent = leverAccent(s, priorBonus, notice);
+  if (accent === "sirenHigh") {
+    save();
+    holdDriveMusic();
+    unlock(sound, s);
+    reveal.drive(() => {
+      if (!auto && !reduce.matches) feedback(s, "win");
+    });
+    cancelAwardView();
+    playAccent(accent, s);
+    return update();
+  }
   cancelAwardView(verdict);
   const align = (chance || alignsReels(verdict)) && effects;
   save();
   // A freeze keeps the played stage until its color has been shown.
   if ((align || freezeColor) && held) s.scene = held;
   unlock(sound, s);
-  const accent = leverAccent(s, priorBonus, notice);
   const entry =
     accent === "stEntry" ? (startsSet(s) ? "start" : "resume") : undefined;
   const onset = performance.now();

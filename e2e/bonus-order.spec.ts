@@ -259,6 +259,7 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
     () => JSON.parse(localStorage.getItem("melslot.v2")!).s.spin.nav,
   );
   expect(hiddenOrder).toEqual([2, 1, 0]);
+  await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(order).toBeHidden();
   await expect(order).not.toHaveAttribute("aria-label");
   await expect(page.locator(".stops button:is(.next, [data-nav])")).toHaveCount(

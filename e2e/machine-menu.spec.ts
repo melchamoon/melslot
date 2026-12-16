@@ -117,7 +117,23 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(
     page.locator("#driveStage canvas[data-scene=drive]"),
   ).toBeVisible();
-  await page.clock.runFor(1600);
+  await expect(page.locator("#driveEntry strong")).toHaveText("DUAL DRIVE");
+  await page.clock.runFor(1800);
+  await expect(page.locator('.light-guide[data-tone="rainbow"]')).toBeVisible();
+  await expect(page.locator("#driveEntry strong")).toHaveCSS(
+    "animation-name",
+    "drive-strike",
+  );
+  await expect(page.locator("#driveTotal")).toBeHidden();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("1");
+  await page.clock.runFor(2199);
+  await expect(page.locator(".spinning, .stops button:enabled")).toHaveCount(0);
+  await expect(page.locator("#lowerPanel")).toBeDisabled();
+  await page.clock.runFor(1);
+  await expect(page.locator("#driveEntry, .light-guide")).toHaveCount(0);
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator("#driveTotal")).toBeVisible();
   await expect(films).toHaveCount(0);
   await page.click("#lowerPanel");
   await expect(films).toHaveCount(0);

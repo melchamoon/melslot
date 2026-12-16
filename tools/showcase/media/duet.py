@@ -32,11 +32,13 @@ def duet_cues(segment, recording, cues, emit):
     payout = rows[modes.index("bonus")]["lever"]
     music = [(ch["bgm"], ch["time"]) for ch in recording["chapters"]]
     if (len(music) != 3 or music[0][0] != "notice" or music[0][1] > rows[0]["lever"]
-            or music[1:] != [("driveBonus", start), ("originalBonus", payout)]):
+            or music[1:] != [("driveBonus", start + 4), ("originalBonus", payout)]):
         raise ValueError("DUAL: wrong music or lever")
     fanfare = [cue["time"] for cue in cues if cue["key"] == "jackpot"]
     if fanfare != [rows[0]["lever"]] or len(sirens) != 1 or sirens[0]["time"] != start:
         raise ValueError("DUAL: notice and first active lever must each have a single cue")
+    # The confirmation jingle yields to the siren before the music enters.
+    emit("jackpot", rows[0]["lever"], "dual-notice", start)
     emit("sirenHigh", start, "dual-start", payout)
     if any(e["key"] in (*GAIN_INTROS, *GAIN_INTROS.values(), "buildUp", "hotCut") for e in cues):
         raise ValueError("DUAL: duplicate gain")
@@ -45,7 +47,7 @@ def duet_cues(segment, recording, cues, emit):
     for row in rows[1:]:
         at, step = row["time"], row["drive"]
         stops = sorted(e["time"] for e in cues if e["key"] == "reelStop" and row["lever"] < e["time"] <= at)
-        if len(stops) != 3 or stops[-1] != at:
+        if len(stops) != 3 or stops[-1] != at or stops[0] < start + 4:
             raise ValueError("DUAL: missing third stop")
         added = step["total"] - total
         total = step["total"]

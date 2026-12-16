@@ -25,6 +25,7 @@ import {
   musicBuffer,
   prepareMusic,
   prepareFanfare,
+  bonusSong,
   musicPlan,
 } from "./zone-music.ts";
 import type { Action } from "./dom.ts";
@@ -67,7 +68,14 @@ function fadeLoop() {
   activeMode = null;
 }
 type Fanfare = "notice" | "result";
-let fanfare: Fanfare | null = null;
+let fanfare: Fanfare | "drive" | null = null;
+
+// The siren keeps its natural tail when the reels and music start together.
+export function holdDriveMusic() {
+  fanfare = "drive";
+  target = null;
+  fadeLoop();
+}
 let cancelAward: Action | undefined;
 export function stopAwardSound() {
   cancelAward?.();
@@ -218,7 +226,9 @@ export function syncSound(on: boolean, s: GameState) {
   fx.gain.value = levels.fx / 100;
   // The lever unlocks audio just before it starts the announcement.
   if (fanfare || s.bonusNotice) {
-    if (levels.music) prepareFanfare(s);
+    if (levels.music && fanfare === "drive")
+      void bonusSong("driveBonus").catch(() => {});
+    else if (levels.music) prepareFanfare(s);
     return;
   }
   music.gain.cancelScheduledValues(ctx.currentTime);
