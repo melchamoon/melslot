@@ -184,7 +184,6 @@
   --coin: #ffd566;
   --rim: #c55c0b;
   isolation: isolate;
-  transform: rotate(-4deg);
 }
 .judge-add > [data-face]::before {
   content: "";
@@ -263,25 +262,25 @@
 }
 @keyframes blue-collect {
   from {
-    transform: translate(1.55cqw, 0.8cqw) rotate(3deg) scale(0.74);
+    transform: translate(1.55cqw, 0.8cqw) scale(0.74);
   }
   16% {
-    transform: translateY(-0.3cqw) rotate(-5deg) scale(var(--burst));
+    transform: translateY(-0.3cqw) scale(var(--burst));
   }
   31%,
   54% {
-    transform: rotate(-4deg);
+    transform: none;
   }
   70% {
-    transform: translate(-3.9cqw, -2.3cqw) rotate(-2deg) scale(0.95);
+    transform: translate(-3.9cqw, -2.3cqw) scale(0.95);
   }
   85% {
     opacity: 1;
-    transform: translate(-13.8cqw, -2.8cqw) rotate(5deg) scale(0.67);
+    transform: translate(-13.8cqw, -2.8cqw) scale(0.67);
   }
   to {
     opacity: 0;
-    transform: translate(-29.9cqw, 0) rotate(9deg) scale(0.09);
+    transform: translate(-29.9cqw, 0) scale(0.09);
   }
 }
 @keyframes blue-trail {

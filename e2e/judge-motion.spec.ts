@@ -521,6 +521,7 @@ test("旧保存の青7は吸収中の再読込とメニューで新合計を保�
     await page.keyboard.press(keys[index]);
     const gain = stage.locator(".judge-add > span");
     await expect(gain).toHaveText("＋" + n);
+    await expect(gain).toHaveCSS("transform", "none");
     await expect(stage).toHaveAttribute("data-beat", String(index + 2));
     await expect(stage).toHaveAttribute("data-accent", accent);
     await stageTotal(page, total - n);

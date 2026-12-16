@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { travelMs } from "../src/blue-collect.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
@@ -124,6 +124,21 @@ async function expectResultMotion(page: Page) {
   expect(rest.center).toBeCloseTo(0.5, 2);
 }
 
+async function expectUprightGrowth(amount: Locator) {
+  await expect(amount).toHaveCSS("animation-name", "sky-grow, sky-pulse");
+  const growth = await amount.evaluate((el) => {
+    const [grow] = el.getAnimations();
+    const duration = Number(grow.effect!.getComputedTiming().endTime);
+    const time = grow.currentTime;
+    grow.currentTime = duration / 20;
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+    grow.currentTime = time;
+    return { duration, rotation: Math.atan2(matrix.b, matrix.a) };
+  });
+  expect(growth.duration).toBe(330);
+  expect(growth.rotation).toBeCloseTo(0, 2);
+}
+
 test("第3停止で虹色の加算額を中央に大きく出し、次のレバーで金色の合計に吸収する", async ({
   page,
 }) => {
@@ -163,18 +178,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(stage).not.toHaveAttribute("data-sky-flash");
   await expect(stage).toHaveAttribute("data-zoom", "2");
   await expect(score).toHaveAttribute("data-sky-award", "intro");
-  await expect(amount).toHaveCSS("animation-name", "sky-grow, sky-pulse");
-  const growth = await amount.evaluate((el) => {
-    const [grow] = el.getAnimations();
-    const duration = grow.effect!.getComputedTiming().endTime;
-    const time = grow.currentTime;
-    grow.currentTime = duration / 20;
-    const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-    grow.currentTime = time;
-    return { duration, rotation: Math.atan2(matrix.b, matrix.a) };
-  });
-  expect(growth.duration).toBe(330);
-  expect(growth.rotation).toBeCloseTo(0, 2);
+  await expectUprightGrowth(amount);
   await expect(score.locator("img")).toHaveCount(5);
   await expect(amount.locator(".drive-plus")).toHaveCSS("font-size", "0px");
   await expect(score).toHaveText("＋1000");
@@ -366,10 +370,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await expect(dialogue).toBeEmpty();
   await expect(score.locator("img")).toHaveCount(4);
   await expect(score).toHaveAttribute("data-sky-award", "intro");
-  await expect(score.locator(".drive-figure")).toHaveCSS(
-    "animation-name",
-    "sky-grow, sky-pulse",
-  );
+  await expectUprightGrowth(score.locator(".drive-figure"));
   await page.clock.runFor(330);
   await expect(score).toHaveAttribute("data-sky-award", "reveal");
   await page.reload();

@@ -115,7 +115,6 @@
     --shine: inherit;
     --coin: inherit;
     --rim: inherit;
-    transform: none;
   }
 
   & .judge-add > [data-face]::before,
@@ -222,10 +221,6 @@
     }
   }
 
-  #driveScore[data-phase="payout"] .drive-figure {
-    --sky-start-rotation: -5turn;
-  }
-
   :is(
     #judgeView[data-sky][data-motion] .judge-add,
     #driveScore[data-motion] .drive-figure
@@ -268,11 +263,10 @@
 
 @keyframes sky-grow {
   from {
-    transform: rotate(var(--sky-start-rotation, 0turn))
-      scale(var(--sky-start-size, 0.005));
+    transform: scale(var(--sky-start-size, 0.005));
   }
   to {
-    transform: rotate(0turn) scale(1);
+    transform: scale(1);
   }
 }
 
