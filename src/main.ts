@@ -95,6 +95,12 @@ function warn(text: string) {
   $("warning").textContent = text;
   $("warning").hidden = false;
 }
+function applySnapshot(saved: Snapshot) {
+  ({ s, sound } = saved);
+  bonusSound(s, false);
+  debug?.restore(saved.debug);
+  Object.assign(levels, saved.levels);
+}
 // Track the exact primary record seen by this tab. A failed write must
 // not make the old on-disk state look like another player's new input.
 let lastRecord: string | null = null;
@@ -105,10 +111,7 @@ function load(onlyChanged = false) {
     const saved = restore(localStorage, raw);
     if (!saved || (onlyChanged && saved.recovered)) return false;
     lastRecord = raw;
-    ({ s, sound } = saved);
-    bonusSound(s, false);
-    debug?.restore(saved.debug);
-    Object.assign(levels, saved.levels);
+    applySnapshot(saved);
     if (saved.recovered) warn("予備データから復元しました");
     return true;
   } catch {
@@ -492,10 +495,7 @@ function importSave(next: Snapshot) {
     return false;
   }
   cancelAwardView();
-  ({ s, sound } = next);
-  bonusSound(s, false);
-  debug?.restore(next.debug);
-  Object.assign(levels, next.levels);
+  applySnapshot(next);
   $("warning").hidden = true;
   $("panel").close();
   update();
