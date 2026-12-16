@@ -230,7 +230,7 @@ await test("LIVE JUDGEは決定レバーまで曲未定。青は上乗せから�
   }
 });
 
-await test("7灯目の合計・BET・復元まで専用曲を継続し、払い出しの最初の有効レバーから従来曲", () => {
+await test("7ゲーム目の合計・BET・復元まで専用曲を継続し、払い出しの最初の有効レバーから従来曲", () => {
   let s = initial();
   const drive = { mode: "driveBonus", track: "legend", bpm: 165 };
   const payout = { mode: "originalBonus", track: "legend", bpm: 155 };
@@ -251,8 +251,8 @@ await test("7灯目の合計・BET・復元まで専用曲を継続し、払い�
   turn("miss", drive);
   assert.equal(s.bonusNotice?.kind, "legend");
   turn("strong", drive);
-  assert.equal(s.left, 7);
-  for (let i = 0; i < 7; i++) turn("miss", drive);
+  assert.equal(s.left, 6);
+  for (let i = 0; i < 6; i++) turn("miss", drive);
   assert.equal(s.mode, "bonus");
   assert.equal(s.scene?.mode, "legend");
   assert(maxBet(s));

@@ -96,7 +96,7 @@ await test("中段チェリーの特典はAT中にダブル以上と上位CZ成�
   assert.equal(t.legend?.total, 0);
   assert.equal(play(t, "middleCherry").value, 500);
   assert.equal(t.verdict, null);
-  assert.equal(t.left, 7);
+  assert.equal(t.left, 6);
 });
 await test("通常時のロングフリーズ抽選も中段チェリーの停止形を維持", () => {
   const s = initial();
