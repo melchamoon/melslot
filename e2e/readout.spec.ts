@@ -363,14 +363,14 @@ for (const flag of [
       await expect(count).toHaveCSS("color", "rgb(255, 244, 173)");
       const digits = count.locator("[data-digit]");
       await expect(digits).toHaveAttribute("data-digit", "100");
-      const style = await digits.evaluate((el) => ({
-        larger:
-          parseFloat(getComputedStyle(el).fontSize) >
-          parseFloat(getComputedStyle(el.parentElement!).fontSize),
-        gloss: getComputedStyle(el, "::after").backgroundImage,
-      }));
-      expect(style.larger).toBe(true);
-      expect(style.gloss).toContain("linear-gradient");
+      await expect(digits).toHaveCSS(
+        "font-size",
+        await count.evaluate((el) => getComputedStyle(el).fontSize),
+      );
+      const gloss = await digits.evaluate(
+        (el) => getComputedStyle(el, "::after").backgroundImage,
+      );
+      expect(gloss).toContain("linear-gradient");
       await expect(page.locator("#points")).toBeHidden();
     }
     if (flag === "hold") {

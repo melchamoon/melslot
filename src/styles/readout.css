@@ -42,10 +42,12 @@ main[data-drive="drive"] #stage,
   --lacquer: #13306b;
   --glint: #2fdfff;
   color: #fffaf2;
-  font: italic 1000 min(5.2cqw, calc(45cqw / var(--readout-digits))) / 1.18
-    var(--font-sign);
+  font: italic 1000 1em/1.18 var(--font-sign);
   -webkit-text-stroke: 0.24cqw #f4ad53;
   paint-order: stroke fill;
+}
+#driveTotal > [data-digit] {
+  font-size: min(5.2cqw, calc(45cqw / var(--readout-digits)));
 }
 #stage.session-high {
   background: linear-gradient(100deg, #ab0556, #741610d4);

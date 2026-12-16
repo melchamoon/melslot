@@ -67,10 +67,8 @@ export function cabinetReadout(
     count.textContent = "枚数決定";
   } else if (view.mode === "bonus") {
     const digits = String(view.left);
-    if (countDigits.textContent !== digits) {
+    if (countDigits.textContent !== digits)
       countDigits.dataset.digit = countDigits.textContent = digits;
-      countDigits.style.setProperty("--readout-digits", String(digits.length));
-    }
     if (countDigits.parentNode !== count)
       count.replaceChildren("LAST ", countDigits);
   } else {
