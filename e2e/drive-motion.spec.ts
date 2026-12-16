@@ -251,7 +251,10 @@ for (const [roll, gain, color, finish] of [
     const figure = page.locator("#driveScore .drive-figure");
     await expect(figure).toHaveText(`＋${gain}`);
     const glyphs = figure.locator(".drive-glyphs img");
-    for (const [index, glyph] of ["plus", ...String(gain)].entries()) {
+    for (const [index, glyph] of [
+      "plus",
+      ...String(gain).split(""),
+    ].entries()) {
       await expect(glyphs.nth(index)).toHaveAttribute(
         "src",
         new RegExp(`drive-${finish}-${glyph}\\.webp$`),

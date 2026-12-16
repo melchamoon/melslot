@@ -33,7 +33,9 @@ async function illustrate(figure: HTMLElement, digits: string, value: number) {
   prepareDriveNumerals();
   const finish = value < 100 ? "diamond" : value < 300 ? "gold" : "prism";
   const images = await Promise.all(
-    Array.from(digits, (glyph) => numerals.get(numeralPath(finish, glyph))),
+    Array.from(digits, (glyph) =>
+      Promise.resolve(numerals.get(numeralPath(finish, glyph))),
+    ),
   );
   if (images.some((image) => !image)) return;
   const run = document.createElement("span");
