@@ -29,6 +29,8 @@ import {
   freezeStep,
 } from "./guide-timing.ts";
 
+type StripMove = { cells: number; frames: Keyframe[]; duration: number };
+
 // The wager is already saved. Only the last beat unlocks the physical
 // reels. A replacement save cancels the old sequence without resuming it.
 export function reelReveal(
@@ -209,29 +211,17 @@ export function reelReveal(
         },
       ],
     ]);
-    const above = "translateY(" + -100 / 3 + "%)";
-    const home = "translateY(0)";
-    reels.forEach((reel, i) => {
-      // The strip starts at the upper of the two positions and slides
-      // down or up by one cell.
-      const down = steps[i] < 0;
-      const strip = makeStrip(i, down ? to[i] : from[i], 1);
-      lightStrip(strip);
-      reel.dataset.id = "freeze";
-      reel.classList.remove("spinning", "paid");
-      reel.replaceChildren(strip);
-      const frames = [{ transform: above }, { transform: home }];
-      if (!down) frames.reverse();
-      moves.push(
-        strip.animate(frames, {
-          duration: freezeStep,
-          easing: "ease-out",
-          fill: "both",
-        }),
-      );
-    });
-    const elapsed = clock.elapsed();
-    if (elapsed) for (const move of moves) move.currentTime = elapsed;
+    const above = { transform: "translateY(" + -100 / 3 + "%)" };
+    const home = { transform: "translateY(0)" };
+    // The strip starts at the upper of the two positions and slides
+    // down or up by one cell.
+    const upper = from.map((position, i) => (steps[i] < 0 ? to[i] : position));
+    const plan = steps.map((step) => ({
+      cells: 1,
+      frames: step < 0 ? [above, home] : [home, above],
+      duration: freezeStep,
+    }));
+    animateStrips(upper, plan, "freeze");
   }
   function holdFreeze(to: number[]) {
     clearMoves();
@@ -244,15 +234,18 @@ export function reelReveal(
   }
   function animateStrips(
     from: number[],
-    plan: ReturnType<typeof reverseMoves>,
+    plan: StripMove[],
+    kind: "reveal" | "freeze" = "reveal",
   ) {
+    const easing = kind === "freeze" ? "ease-out" : "linear";
     reels.forEach((reel, i) => {
       const { cells, frames, duration } = plan[i];
       const strip = makeStrip(i, from[i], cells);
-      reel.dataset.id = "reveal";
+      if (kind === "freeze") lightStrip(strip);
+      reel.dataset.id = kind;
       reel.classList.remove("spinning", "paid");
       reel.replaceChildren(strip);
-      moves.push(strip.animate(frames, { duration, fill: "both" }));
+      moves.push(strip.animate(frames, { duration, easing, fill: "both" }));
     });
     const elapsed = clock?.elapsed();
     if (elapsed) for (const move of moves) move.currentTime = elapsed;
