@@ -288,7 +288,7 @@ await test("決着予定のレバーで昇格しても次の1色ずつ点灯。�
           assert.equal(opening.level, Math.min(onWin, i));
           assert.equal(!!storyCue(s), i < final);
           assert.equal(finalLeverCue(s), i === final ? "buildUp" : "");
-          assert.equal(lastShot(s, false, false), undefined);
+          assert.equal(lastShot(s, false), undefined);
           const zoom = storyZoom(opening);
           for (const n of [1, 2, 0]) {
             const view = beforeSettlement(s);
@@ -298,7 +298,7 @@ await test("決着予定のレバーで昇格しても次の1色ずつ点灯。�
             assert.equal(!!storyCue(restored), false);
             assert.equal(finalLeverCue(restored), "");
             assert.equal(
-              lastShot(restored, false, false)?.cut,
+              lastShot(restored, false)?.cut,
               i === final && n === 1 && onWin < 5 ? "red" : undefined,
             );
             const frame = storyFrame(restored, false);

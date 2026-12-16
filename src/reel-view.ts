@@ -19,7 +19,6 @@ export function installReels(halt: (i: number) => void) {
 }
 export function reelTime(el: Reel) {
   // A brake can pause the CSS strip. Judge the tile the player sees.
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
   const animation = el.firstElementChild?.getAnimations()[0];
   const time = animation?.currentTime;
   return typeof time === "number" ? time : performance.now() - el.started;
@@ -97,8 +96,7 @@ export function drawReel(s: GameState, el: Reel, i: number, running: boolean) {
     s.bonusResult ||
     document.hidden ||
     $("panel").open ||
-    el.closest("[data-calm]") ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches
+    el.closest("[data-calm]")
   ) {
     strip.querySelectorAll(".payline-beam").forEach((beam) => beam.remove());
     return;

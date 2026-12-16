@@ -14,7 +14,7 @@ async function force(page: Page, key: string) {
   await expect(page.locator(".spinning")).toHaveCount(3);
   for (const stop of ["1", "2", "3"]) await page.keyboard.press(stop);
 }
-test("3Dループはボーナス専用。メニュー・2倍オート・軽量設定で映像を休止", async ({
+test("3Dループはボーナス専用。メニュー・2倍オートで映像を休止", async ({
   page,
 }, info) => {
   const errors: string[] = [];
@@ -69,14 +69,6 @@ test("3Dループはボーナス専用。メニュー・2倍オート・軽量�
   await expect(bg).toHaveCount(0);
   await toggleAuto(page);
   await expect(bg).toHaveClass(/ready/);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(bg).toHaveCount(0);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(bg).toHaveClass(/ready/);
-  await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.click("#ok");
-  await expect(bg).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

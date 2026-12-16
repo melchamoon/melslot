@@ -5,7 +5,6 @@ import {
   reverseMoves,
   sevenMoves,
   sevenClock,
-  sevenHold,
   sevenLanding,
   type Reveal,
 } from "./reveal-timing.ts";
@@ -39,9 +38,7 @@ export function reelReveal(
 ) {
   const frame = element(".frame");
   const wheel = $("reels");
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let clock: ReturnType<typeof guideClock> | undefined;
-  let still: ReturnType<typeof reelClock> | undefined;
   let montage: ReturnType<typeof playMontage> | undefined;
   function clearMontage() {
     montage?.remove();
@@ -72,13 +69,7 @@ export function reelReveal(
     frame.classList.remove("flash");
     wheel.removeAttribute("aria-busy");
   }
-  function clearStill() {
-    still?.cancel();
-    still = undefined;
-    delete frame.dataset.blueStill;
-  }
   function cancel() {
-    clearStill();
     if (!clock) return;
     stopSample("reveal");
     stopSample("freeze");
@@ -88,13 +79,12 @@ export function reelReveal(
     reset();
   }
   function pause(hidden: boolean) {
-    still?.pause(hidden);
     if (!clock || clock.paused === hidden) return;
     clock.pause(hidden);
     frame.toggleAttribute("data-reveal-paused", hidden);
     for (const move of moves) {
       if (hidden) move.pause();
-      else if (!motion.matches) {
+      else {
         // A shorter wheel may already be at rest. play() on a finished
         // animation would rewind it just before the final wheel lands.
         const duration = Number(move.effect?.getTiming().duration);
@@ -118,18 +108,18 @@ export function reelReveal(
     clearMoves();
     frame.dataset.reveal = "session";
     frame.dataset.glow = guideTone[cue];
-    if (!motion.matches) frame.classList.add("flash");
+    frame.classList.add("flash");
     reels.forEach((reel, i) => {
       const strip = makeStrip(i, to[i], 0);
       strip.children[1].classList.add("hit-lit");
       reel.classList.add("paid");
       reel.replaceChildren(strip);
     });
-    const accent = flowerAccent(cue, motion.matches);
+    const accent = flowerAccent(cue);
     if (accent) playSample(accent);
   }
   function drive(impact: () => void) {
-    darkening = !motion.matches && !frame.closest("[data-calm]");
+    darkening = !frame.closest("[data-calm]");
     entry = driveEntry();
     wheel.setAttribute("aria-busy", "true");
     frame.dataset.reveal = "drive";
@@ -150,7 +140,7 @@ export function reelReveal(
         () => {
           entry?.setAttribute("data-strike", "");
           impact();
-          if (!motion.matches && !frame.closest("[data-calm]"))
+          if (!frame.closest("[data-calm]"))
             playLightGuide({
               onset: performance.now(),
               duration: 1200,
@@ -169,7 +159,7 @@ export function reelReveal(
     ]);
   }
   function start(from: number[], cue: Reveal, onset = performance.now()) {
-    if (motion.matches || clock) return;
+    if (clock) return;
     wheel.setAttribute("aria-busy", "true");
     frame.dataset.reveal = "align";
     frame.toggleAttribute("data-chance", cue === "chance");
@@ -205,7 +195,7 @@ export function reelReveal(
     then: (to: number[]) => void,
     onset = performance.now(),
   ) {
-    if (motion.matches || clock) return;
+    if (clock) return;
     wheel.setAttribute("aria-busy", "true");
     frame.dataset.reveal = "freeze";
     frame.dataset.glow = color;
@@ -271,18 +261,14 @@ export function reelReveal(
     clearMoves();
     clearLightGuide();
     // The blue montage hands over through a short white fade.
-    if (montage && !motion.matches) montage.fade();
-    else montage?.remove();
+    if (montage) montage.fade();
     montage = undefined;
     stopSample(sevenApproach[kind]);
     delete frame.dataset.blueRun;
     frame.dataset.reveal = "seven";
     frame.dataset.seven = kind;
     playSevenLanding();
-    // A restored card has no live clock. If motion was disabled during
-    // the spin, the remaining time also stays still after re-enabling it.
-    if (frame.hasAttribute("data-judging") && !motion.matches)
-      frame.classList.add("flash");
+    if (frame.hasAttribute("data-judging")) frame.classList.add("flash");
     reels.forEach((reel, i) => {
       const strip = makeStrip(i, to[i], 0);
       for (const row of winningRows(kind, false, i))
@@ -295,7 +281,7 @@ export function reelReveal(
   }
   // The light guide hint, if any, lights the glass for the reverse spin.
   function seven(from: number[], kind: JudgeKind, glow?: GuideTone) {
-    if (motion.matches || clock) return;
+    if (clock) return;
     const onset = performance.now();
     const plan = sevenMoves(from, kind);
     wheel.setAttribute("aria-busy", "true");
@@ -330,30 +316,11 @@ export function reelReveal(
         duration: sevenLanding[kind],
       });
   }
-  // Reduced motion skips the reverse spin. Give the live decision a quiet
-  // rim for the usual time, without locking input or lighting a restored card.
-  function stillSeven(kind: JudgeKind) {
-    playSevenLanding();
-    if (kind !== "blue" || !motion.matches) return;
-    frame.toggleAttribute("data-blue-still", true);
-    still = reelClock(performance.now(), [[sevenHold, clearStill]]);
-  }
   // Only a landing or a restored result may light the static payline.
   function showSeven(kind?: JudgeKind) {
-    if (still && kind !== "blue") clearStill();
     if (kind && frame.dataset.reveal !== "align") frame.dataset.seven = kind;
     else delete frame.dataset.seven;
   }
-  motion.addEventListener("change", () => {
-    // Prefer a still frame without unlocking the reels early.
-    if (motion.matches && clock) {
-      for (const move of moves) move.pause();
-      delete frame.dataset.blueRun;
-      delete frame.dataset.judging;
-      frame.classList.remove("flash");
-      clearLightGuide();
-    }
-  });
   return {
     get darkening() {
       return darkening;
@@ -371,7 +338,6 @@ export function reelReveal(
     drive,
     freeze,
     seven,
-    stillSeven,
     showSeven,
     cancel,
     pause,

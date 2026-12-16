@@ -19,7 +19,6 @@ let active:
     }
   | undefined;
 let expires: ReturnType<typeof setTimeout> | undefined;
-let motion: MediaQueryList | undefined;
 
 export function clearLightGuide() {
   stopAwardSound();
@@ -29,7 +28,6 @@ export function clearLightGuide() {
   stopPreview?.();
   stopDrawing?.();
   clearTimeout(expires);
-  motion?.removeEventListener("change", clearLightGuide);
   plate.remove();
   onEnd?.();
 }
@@ -42,9 +40,8 @@ export function playLightGuide({
   onEnd,
 }: Options = {}) {
   clearLightGuide();
-  motion ??= matchMedia("(prefers-reduced-motion: reduce)");
   const lcd = document.querySelector(".lcd");
-  if (motion.matches || !lcd) return onEnd?.();
+  if (!lcd) return onEnd?.();
 
   // Live play owns a longer fanfare on the reel clock. Only a standalone
   // preview should own and fade a recording when the plate goes dark.
@@ -63,7 +60,6 @@ export function playLightGuide({
     plate.style.animationDelay = -elapsed + "ms";
   }
   lcd.append(plate);
-  motion.addEventListener("change", clearLightGuide);
   active = { plate, onEnd, stopDrawing, stopPreview };
   // Live play uses the reel clock, including its hidden-tab suspension.
   // Only the standalone preview owns an independent timeout.

@@ -58,9 +58,6 @@
 main[data-calm] .prologue-scenes {
   --karaoke-pan: none;
 }
-.prologue-scenes[data-state="still"] .prologue-scene {
-  animation-name: none;
-}
 @keyframes karaoke-pan {
   from {
     transform: var(--karaoke-start);

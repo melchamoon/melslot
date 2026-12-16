@@ -46,8 +46,6 @@ function displayPaid(paid: number) {
   );
 }
 
-const motion = matchMedia("(prefers-reduced-motion: reduce)");
-motion.addEventListener("change", () => result.removeAttribute("data-arrival"));
 let previous: GameState["bonusResult"] = null;
 let game: GameState | undefined;
 export function showBonusResult(s: GameState, active: boolean) {
@@ -60,7 +58,6 @@ export function showBonusResult(s: GameState, active: boolean) {
     !result.hidden &&
     !document.hidden &&
     !$("panel").open &&
-    !motion.matches &&
     !result.closest("[data-calm]");
   if (!moving) result.removeAttribute("data-arrival");
   if (!card || result.hidden) {

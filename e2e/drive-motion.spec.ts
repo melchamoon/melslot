@@ -146,7 +146,6 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 60000);
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const stage = page.locator("#driveStage");
   const score = page.locator("#driveScore");
@@ -287,7 +286,6 @@ test("レア役の加算額だけが再読込で復元され、次のレバー�
   await expect(score).toHaveText("＋1000");
   await expect(dialogue).toBeEmpty();
   await forceNext(page, "bell");
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.keyboard.press("Space");
   await expect(score).toHaveCount(0);
   await expect(page.locator("#driveTotal")).toHaveText("TOTAL 1050");
@@ -300,7 +298,6 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await page.addInitScript(() => {
     Math.random = () => 0.98;
   });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
   await load(page, draw(0.999, "miss", 6));
@@ -408,11 +405,8 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await expect(count).toHaveText("LAST 1584");
 });
 
-test("動きを減らす設定では320px幅の4桁の合計を中央に表示する", async ({
-  page,
-}) => {
+test("320px幅の4桁の合計を中央に表示する", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const s = initial();
   play(s, "legend");
@@ -431,16 +425,10 @@ test("動きを減らす設定では320px幅の4桁の合計を中央に表示�
       images.map((image) => image.src.split("/").at(-1)),
     ),
   ).toEqual(Array.from("7000", (digit) => `drive-prism-${digit}.webp`));
-  expect(
-    await score.evaluate((el) => el.getAnimations({ subtree: true })),
-  ).toHaveLength(0);
   await expectResultLayout(page);
 });
 
-test("3桁の合計も中央に残し、動きを減らす設定では背景を固定する", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("3桁の合計も中央に表示する", async ({ page }) => {
   await page.goto("/");
   await load(page, draw(0, "miss", 6));
   await stopAll(page);
@@ -448,17 +436,6 @@ test("3桁の合計も中央に残し、動きを減らす設定では背景を�
   await expect(page.locator("#driveScore")).toHaveText("350枚");
   await expect(page.locator("#driveScore img")).toHaveCount(3);
   await expectResultLayout(page);
-  const canvas = page.locator("#driveStage canvas[data-scene=finish]");
-  const snapshot = () =>
-    canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL());
-  const still = await snapshot();
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
-  );
-  expect(await snapshot()).toBe(still);
 });
 
 test("リザルトの虹色素材が欠けても合計を文字で表示する", async ({ page }) => {
@@ -520,7 +497,6 @@ async function expectMovingDuet(page: Page) {
 test("DUAL DRIVEのリザルトからDUAL BONUSに入り、停止・次ゲーム・途中復帰でも共演映像が動く", async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
     Math.random = () => 0.98;
   });
@@ -551,15 +527,7 @@ test("DUAL DRIVEのリザルトからDUAL BONUSに入り、停止・次ゲーム
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
   await expect(page.locator(".spinning")).toHaveCount(2);
   await expectMovingDuet(page);
-  await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.click("#ok");
-  await expect(page.locator("#backdrop video")).toHaveCount(0);
-  await expect(page.locator(".lcd")).toHaveCSS(
-    "background-image",
-    /stage-duo\.webp/,
-  );
   for (const key of "13") await page.keyboard.press(key);
   await expect(page.locator(".spinning")).toHaveCount(0);
-  await expect(page.locator("#backdrop video")).toHaveCount(0);
+  await expectMovingDuet(page);
 });

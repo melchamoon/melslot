@@ -259,36 +259,6 @@ for (const [kind, label, image] of [
   );
 }
 
-test("動き抑制では成功絵から動画を読まない", async ({ page }) => {
-  const movies: string[] = [];
-  page.on("request", (r) => {
-    if (/\/assets\/(?!stage-)[\w-]+\.mp4$/.test(r.url())) movies.push(r.url());
-  });
-  await pauseAwardClock(page);
-  await page.addInitScript(observeAwardVideo);
-  await page.goto("/");
-  await page.evaluate(() => localStorage.clear());
-  await page.reload();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await setup(page, "judge");
-  await page.click("#lowerPanel");
-  const plate = page.locator("#awardArt[data-confirmed]");
-  await expect(plate).toBeVisible();
-  await expect(plate.locator("span")).toHaveText("ボーナス確定");
-  await expect(plate.locator("span")).toHaveCSS("animation-name", "none");
-  expect(
-    await plate.evaluate((e) => e.getAnimations({ subtree: true }).length),
-  ).toBe(0);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  await page.clock.runFor(1680);
-  await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
-  await expect(page.locator("#awardArt video")).toHaveCount(0);
-  expect(movies).toEqual([]);
-  await page.keyboard.press("2");
-  await expect(page.locator(".spinning")).toHaveCount(2);
-  expect(movies).toEqual([]);
-});
-
 test("16Gの次のレバーで課題曲を開始し、イラストの読込中も曲名と操作を保つ", async ({
   page,
 }) => {

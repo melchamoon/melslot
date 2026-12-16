@@ -8,16 +8,12 @@ interface ShotView {
   ready: boolean;
 }
 
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let current: ShotView | undefined;
 
 function clear() {
   current?.frame.remove();
   current = undefined;
 }
-reduced.addEventListener("change", () => {
-  if (reduced.matches) clear();
-});
 
 function present(screen: HTMLElement, view: ShotView) {
   const { frame } = view;
@@ -62,7 +58,7 @@ export function showCueShot(
   shot: CueShot | undefined,
   fresh: boolean,
 ) {
-  if (!shot || reduced.matches || document.hidden) {
+  if (!shot || document.hidden) {
     clear();
     return;
   }

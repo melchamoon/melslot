@@ -12,7 +12,6 @@ const payout = $("pay");
 const meter = element(".meter");
 const cabinet = element("main");
 element(".coin", meter).replaceChildren(letterMark("M"));
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const capacity = Math.max(...Object.values(roles).map(([, pay]) => pay));
 
 // A single strip below the payout label. Count only medals already visible
@@ -20,11 +19,7 @@ const capacity = Math.max(...Object.values(roles).map(([, pay]) => pay));
 let rail: HTMLElement | undefined;
 
 function quiet() {
-  return (
-    reduced.matches ||
-    cabinet.matches("[inert], [data-calm]") ||
-    $("panel").open
-  );
+  return cabinet.matches("[inert], [data-calm]") || $("panel").open;
 }
 function clearTrail() {
   if (!rail) return;
@@ -32,7 +27,6 @@ function clearTrail() {
   rail = undefined;
   meter.removeAttribute("data-deposit");
 }
-reduced.addEventListener("change", clearTrail);
 
 function beginTrail() {
   if (quiet()) return;

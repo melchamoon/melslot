@@ -85,10 +85,9 @@ test("プロローグ終了はTOTALのみ。手動MAX BETで表示し再読み�
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
 
-test("シングルの終了画面はドラムRUSHの絵とTOTALのみ。視差軽減時の結果に動画や拡大なし", async ({
+test("シングルの終了画面はドラムRUSHの絵とTOTALのみ", async ({
   page,
 }, testInfo) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
   const s = initial();
   enterBonus(s, "bonus");
   s.left = 16;
@@ -103,10 +102,6 @@ test("シングルの終了画面はドラムRUSHの絵とTOTALのみ。視差�
   await expect(
     page.locator("#bonusResult :is(video,img), .lcd > video:visible"),
   ).toHaveCount(0);
-  await expect(page.locator("#bonusResult > strong")).toHaveCSS(
-    "animation-name",
-    "none",
-  );
   for (const [width, height] of [
     [320, 568],
     [430, 932],

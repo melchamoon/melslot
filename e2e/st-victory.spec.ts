@@ -162,32 +162,15 @@ test("内部当選済みでもV対応でないリプレイは金Vを出さない
   await expect(page.locator("#stStory[data-v]")).toHaveCount(0);
 });
 
-for (const mode of ["reduce"] as const) {
-  test(
-    mode +
-      "では強セッション目の金Vを静かに表示。代替絵でも操作に待ちを入れない",
-    async ({ page }) => {
-      await page.route("**/st-victory.jpg", (route) => route.abort());
-      await page.route("**/st-v-gold.webp", (route) => route.abort());
-      if (mode === "reduce")
-        await page.emulateMedia({ reducedMotion: "reduce" });
-      await arrive(page, "st", 0.001, {});
-      await held(page);
-      const card = page.locator(badge);
-      await expect(card.locator(".st-v-fallback")).toBeVisible();
-      await expect(card.locator(".st-v-stage")).toHaveCSS(
-        "background-image",
-        /st-duet\.jpg/,
-      );
-      await expect(card).not.toHaveAttribute("data-strike", "");
-      expect(
-        await card.evaluate(
-          (node) => node.getAnimations({ subtree: true }).length,
-        ),
-      ).toBe(0);
-      await page.keyboard.press("Space");
-      await expect(page.locator(metal)).toHaveCount(0);
-      await expect(page.locator(".spinning")).toHaveCount(3);
-    },
+test("金Vの画像を読めない場合も代替絵を表示する", async ({ page }) => {
+  await page.route("**/st-victory.jpg", (route) => route.abort());
+  await page.route("**/st-v-gold.webp", (route) => route.abort());
+  await arrive(page, "st", 0.001, {});
+  await held(page);
+  const card = page.locator(badge);
+  await expect(card.locator(".st-v-fallback")).toBeVisible();
+  await expect(card.locator(".st-v-stage")).toHaveCSS(
+    "background-image",
+    /st-duet\.jpg/,
   );
-}
+});

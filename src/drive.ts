@@ -14,7 +14,6 @@ const total = element("#driveTotal");
 const totalDigits = element("[data-digit]", total);
 const cabinet = element("main");
 const panel = $("panel");
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const driveIntroMs = 330;
 let score: HTMLElement | undefined;
 let phase: DriveFrame["phase"] | undefined;
@@ -67,12 +66,7 @@ const counter = blueCounter(({ total: value, gain, phase: step }) => {
 }, driveIntroMs);
 
 function motionAllowed() {
-  return (
-    !reduced.matches &&
-    !document.hidden &&
-    !panel.open &&
-    !cabinet.hasAttribute("data-calm")
-  );
+  return !document.hidden && !panel.open && !cabinet.hasAttribute("data-calm");
 }
 
 function settleMotion() {
@@ -88,7 +82,6 @@ function settleMotion() {
       animation.cancel();
   }
 }
-reduced.addEventListener("change", settleMotion);
 document.addEventListener("visibilitychange", settleMotion);
 panel.addEventListener("toggle", settleMotion);
 

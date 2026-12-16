@@ -128,8 +128,6 @@ test("課題曲の結果待ちは絵を滑らかに8%寄せて固定し、字幕
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(lines).toBeVisible();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(lines).toHaveCSS("animation-name", "none");
   await expect(lines).toHaveCSS("background-image", /^url\("data:image\/png/);
   expect(await zoom(page, "#backdrop")).toBe(1.08);
   await page.click("#lowerPanel");

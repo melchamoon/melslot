@@ -7,7 +7,6 @@ import type { StoryFrame } from "./st-story.ts";
 import "./styles/st-cut.css";
 import "./styles/st-last-cut.css";
 
-const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const stills = new Map<CloseUp, HTMLImageElement>();
 
 // Decode the three closing portraits while the story is still running.
@@ -32,21 +31,19 @@ function clear() {
   shot?.remove();
   shot = undefined;
 }
-reduce.addEventListener("change", clear);
 document.addEventListener("visibilitychange", clear);
 $("panel").addEventListener("toggle", () => {
   if ($("panel").open) clear();
 });
 
 function last(layer: HTMLElement, s: GameState, auto: boolean) {
-  const plan = lastShot(s, auto, reduce.matches);
+  const plan = lastShot(s, auto);
   if (!plan) return;
   const cut = document.createElement("div");
   cut.className = "st-last-cut";
   cut.setAttribute("aria-hidden", "true");
   cut.dataset.cut = plan.cut;
   cut.dataset.face = plan.close;
-  cut.toggleAttribute("data-static", plan.still);
   // Freeze the choice at contact. If an eye close-up has not decoded
   // yet, crop the visible face rather than replacing it halfway through.
   const desired = stills.get(plan.close)!;
@@ -98,7 +95,7 @@ export function directStory(
     last(layer, s, auto);
     return;
   }
-  if (reduce.matches || layer.closest("[data-calm]")) {
+  if (layer.closest("[data-calm]")) {
     clear();
     return;
   }

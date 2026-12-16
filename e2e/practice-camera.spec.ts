@@ -501,13 +501,10 @@ test("オートでの第3停止は色と札だけ。手動に戻しても同じ�
   await expect(page.locator("main")).not.toHaveAttribute("data-calm", "");
   await expect(page.locator(take)).toHaveCount(0);
 });
-test("白マス・軽量・演出オフ・動き低減で寄らず、通常は同じ教室に戻り、再読込で演出なし", async ({
+test("白マスで寄らず、通常は同じ教室に戻り、再読込で演出なし", async ({
   page,
 }) => {
-  for (const mode of ["white", "reduce", "all"] as const) {
-    await page.emulateMedia({
-      reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
-    });
+  for (const mode of ["white", "all"] as const) {
     await roll(page, 12, mode === "white" ? 0 : 3);
     await throughSecond(page);
     await page.keyboard.press("2");

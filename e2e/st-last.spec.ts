@@ -241,13 +241,3 @@ test("終盤でもストーリー、最終停止の問い、次レバーの当�
   await expect(page.locator("#failure")).toBeVisible();
   await expect(light).toBeHidden();
 });
-
-test("動き抑制では動く照明なし。操作は同じ", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await load(page, { left: 1 });
-  await lever(page);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  await stopAll(page);
-  await expect(page.locator("#games")).toHaveText("81");
-  await expect(page.locator(lights)).toHaveCount(0);
-});

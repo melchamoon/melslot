@@ -3,9 +3,9 @@
 .judge-halo {
   display: none;
 }
-main:has(
-    .frame[data-seven="blue"]:is([data-reveal="seven"], [data-blue-still])
-  ):not(:has(.light-guide)) {
+main:has(.frame[data-seven="blue"][data-reveal="seven"]):not(
+    :has(.light-guide)
+  ) {
   & :is(.cabinet-glass, .judge-halo) {
     --prism:
       #ff2082, #ff3315, #ffac00, #fff744, #1cff83, #1dfbff, #2e66ff, #ad29ff;
@@ -98,14 +98,12 @@ main:has(
     }
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]):has(
-      .frame.flash[data-reveal="seven"][data-seven="blue"]
-    ) {
-    --prism-pass: 2500ms linear both var(--glass-clock, running);
-    --prism-rail: judge-prism-rail var(--prism-pass);
-    --prism-frame: judge-prism-frame var(--prism-pass);
-  }
+main:not([data-calm]):has(
+    .frame.flash[data-reveal="seven"][data-seven="blue"]
+  ) {
+  --prism-pass: 2500ms linear both var(--glass-clock, running);
+  --prism-rail: judge-prism-rail var(--prism-pass);
+  --prism-frame: judge-prism-frame var(--prism-pass);
 }
 @keyframes judge-prism-rail {
   0%,

@@ -131,13 +131,11 @@
 .stops button:active:enabled:after {
   filter: brightness(0.91);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .stops button.stop-hit:before {
-    animation: stop-rim 176ms ease-in-out;
-  }
-  .stops button.stop-hit:after {
-    animation: stop-plunge 176ms ease-in-out;
-  }
+.stops button.stop-hit:before {
+  animation: stop-rim 176ms ease-in-out;
+}
+.stops button.stop-hit:after {
+  animation: stop-plunge 176ms ease-in-out;
 }
 @keyframes stop-plunge {
   0%,

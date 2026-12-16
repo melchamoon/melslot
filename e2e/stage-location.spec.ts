@@ -119,18 +119,12 @@ for (const [game, title, width] of [
   );
 }
 
-test("最初の停止・再読込・途中での動き抑制でも場所名は左上に一つだけ", async ({
-  page,
-}) => {
-  for (const action of ["stop", "reload", "reduce"]) {
-    await page.emulateMedia({ reducedMotion: "no-preference" });
+test("最初の停止・再読込でも場所名は左上に一つだけ", async ({ page }) => {
+  for (const action of ["stop", "reload"]) {
     await move(page, 10);
     await expect(page.locator(cut)).toHaveCount(1);
     if (action === "stop") await page.keyboard.press("1");
     if (action === "reload") await page.reload();
-    if (action === "reduce")
-      await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(page.locator(cut)).toHaveCount(0);
     await expect(page.locator("#stage")).toHaveCSS("transform", "none");
     await expect(
       page.locator(".lcd").getByText("ゲームセンター", { exact: true }),

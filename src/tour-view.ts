@@ -76,8 +76,6 @@ function sessionFailure() {
   amount.textContent = "セッション失敗";
 }
 
-const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-reduce.addEventListener("change", () => recap.removeAttribute("data-arrival"));
 let game: GameState | undefined;
 export function showRecap(s: GameState) {
   const fresh = game === s;
@@ -101,7 +99,6 @@ export function showRecap(s: GameState) {
     fresh &&
     !document.hidden &&
     !$("panel").open &&
-    !reduce.matches &&
     !recap.closest("[data-calm]");
   if (!moving) recap.removeAttribute("data-arrival");
   const id = run ? JSON.stringify(run) : "retry";

@@ -211,39 +211,37 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  #judgeView[data-sky][data-motion]:has(> .sky-outgoing-art) {
-    & > .sky-outgoing-art {
-      animation: sky-entry-out 420ms ease-in-out both;
-    }
-    & > .judge-score {
-      animation: sky-entry-score 420ms ease-out both;
-    }
+#judgeView[data-sky][data-motion]:has(> .sky-outgoing-art) {
+  & > .sky-outgoing-art {
+    animation: sky-entry-out 420ms ease-in-out both;
   }
+  & > .judge-score {
+    animation: sky-entry-score 420ms ease-out both;
+  }
+}
 
-  :is(
-    #judgeView[data-sky][data-motion] .judge-add,
-    #driveScore[data-motion] .drive-figure
-  ):is([data-sky-award="intro"] *, [data-sky-award="reveal"] *) {
-    animation:
-      sky-grow var(--sky-intro) linear,
-      sky-pulse var(--sky-pulse-period) linear var(--sky-intro)
-        var(--sky-pulse-cycles);
-  }
+:is(
+  #judgeView[data-sky][data-motion] .judge-add,
+  #driveScore[data-motion] .drive-figure
+):is([data-sky-award="intro"] *, [data-sky-award="reveal"] *) {
+  animation:
+    sky-grow var(--sky-intro) linear,
+    sky-pulse var(--sky-pulse-period) linear var(--sky-intro)
+      var(--sky-pulse-cycles);
+}
 
-  :is(
-    #judgeView[data-sky][data-motion] .judge-add,
-    #driveScore[data-motion] .drive-figure
-  ):is([data-sky-award="flight"] *) {
-    animation: sky-collect var(--travel) cubic-bezier(0.45, 0, 0.8, 0.65) both;
-  }
+:is(
+  #judgeView[data-sky][data-motion] .judge-add,
+  #driveScore[data-motion] .drive-figure
+):is([data-sky-award="flight"] *) {
+  animation: sky-collect var(--travel) cubic-bezier(0.45, 0, 0.8, 0.65) both;
+}
 
-  #judgeView[data-sky][data-motion][data-step="result"] .judge-value {
-    animation:
-      sky-total-grow var(--sky-intro) linear,
-      sky-pulse var(--sky-pulse-period) linear var(--sky-intro)
-        var(--sky-pulse-cycles);
-  }
+#judgeView[data-sky][data-motion][data-step="result"] .judge-value {
+  animation:
+    sky-total-grow var(--sky-intro) linear,
+    sky-pulse var(--sky-pulse-period) linear var(--sky-intro)
+      var(--sky-pulse-cycles);
 }
 
 @keyframes sky-entry-out {

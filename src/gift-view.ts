@@ -15,7 +15,6 @@ export function lampImage(part: number) {
 const ribbon = $("giftTrack");
 const presents = $("gifts");
 const meter = $("points");
-const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const marks = Array.from({ length: 10 }, (_, i) => {
   const mark = document.createElement("i");
   mark.style.setProperty("--slot", String(i + 1));
@@ -170,7 +169,6 @@ export function showPointGain(
     !s.amount &&
     !s.amountResult &&
     s.mode === "bonus" &&
-    !motion.matches &&
     !meter.closest("[data-calm]")
   ) {
     meter.dataset.pulse = pulse;

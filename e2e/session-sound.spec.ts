@@ -1,3 +1,4 @@
+import { aimReel } from "./aim-reel.ts";
 import { flowerLanding, flowerUnlock } from "./reveal-times.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop as land } from "../src/engine/game.ts";
@@ -80,7 +81,6 @@ test.beforeEach(async ({ page }) => {
   const epoch = Date.UTC(2026, 0, 1);
   await page.clock.install({ time: epoch });
   await page.clock.pauseAt(epoch + 60_000);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
 });
 
@@ -129,8 +129,6 @@ test("当落を保留する弱セッション目は入賞時だけ発音。告�
 test("通常小役は対象外。チェリー・中段チェリー・スイカの旧2音も出さない", async ({
   page,
 }) => {
-  // Reduced motion chooses the ideal stop, so both aimed roles actually pay.
-  await page.emulateMedia({ reducedMotion: "reduce" });
   for (const flag of [
     "cherry",
     "melon",
@@ -140,7 +138,7 @@ test("通常小役は対象外。チェリー・中段チェリー・スイカ�
     "middleCherry",
   ]) {
     await draw(page, flag);
-    await stop(page);
+    for (const reel of [0, 1, 2]) await aimReel(page, reel);
     await count(page, 0);
     if (["cherry", "melon", "middleCherry"].includes(flag)) {
       const save = await page.evaluate(
@@ -258,10 +256,8 @@ for (const [phase, levels] of [
         (await playLog(page))
           .filter(({ key }) => key === "hotCut" || key === "buildUp")
           .map(({ key }) => key);
-      const reverse = phase === "st";
       const total = levels.length;
       const peak = String(levels.at(-1));
-      if (!reverse) await page.emulateMedia({ reducedMotion: "reduce" });
       await forceDetails(page, "hold", {
         phase,
         hold: "judge",
@@ -282,7 +278,7 @@ for (const [phase, levels] of [
         const paying = turn === 2 || rainbow;
         if (paying) await forceNext(page, "chance");
         await page.keyboard.press("Space");
-        if (reverse && turn === 1) {
+        if (turn === 1) {
           await page.clock.runFor(flowerUnlock - 1);
           await expect(page.locator(".spinning")).toHaveCount(0);
           await count(page, 0);

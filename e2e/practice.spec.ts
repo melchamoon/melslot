@@ -46,7 +46,6 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 
   await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
 });
 

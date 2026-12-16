@@ -116,46 +116,44 @@
     drop-shadow(0 0 0.6cqw var(--award-light));
   transform: skewX(-10deg);
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #awardArt:not([hidden], [data-restored])::before,
-  main:not([data-calm]) #awardArt[data-confirmed]:not([data-restored]) > div {
-    animation: awardFade 145ms ease-out;
+main:not([data-calm]) #awardArt:not([hidden], [data-restored])::before,
+main:not([data-calm]) #awardArt[data-confirmed]:not([data-restored]) > div {
+  animation: awardFade 145ms ease-out;
+}
+/* Sliding the confirmed card would move
+   the headline into the live PUSH area during the opening frames. */
+main:not([data-calm]) #awardArt:not([data-confirmed], [data-restored]) > div {
+  animation: awardTitle 240ms cubic-bezier(0.2, 0.74, 0.3, 1);
+}
+/* No partial alpha on a portrait. Begin only once the loaded still
+   is inserted. The bright edge travels 144% across a 16:9 display. */
+main:not([data-calm])
+  #awardArt:not([data-restored], [data-kind="upper"]):has(> img) {
+  --sweep: 200ms cubic-bezier(0.35, 0.14, 0.4, 1);
+  & > img {
+    animation: awardStill var(--sweep);
   }
-  /* Sliding the confirmed card would move
-     the headline into the live PUSH area during the opening frames. */
-  main:not([data-calm]) #awardArt:not([data-confirmed], [data-restored]) > div {
-    animation: awardTitle 240ms cubic-bezier(0.2, 0.74, 0.3, 1);
+  &::before {
+    background:
+      linear-gradient(
+          109.55deg,
+          transparent 45.8%,
+          #fff6ac45 47.4%,
+          #fff7bdc9 48.7%,
+          #fffdf4 49.85% 50.15%,
+          #fff3bba8 50.8%,
+          #ffd98b47 52.3%,
+          transparent 54%
+        )
+        0 0 / 244% 100% no-repeat,
+      var(--award-shade);
+    animation: awardGlint var(--sweep);
   }
-  /* No partial alpha on a portrait. Begin only once the loaded still
-     is inserted. The bright edge travels 144% across a 16:9 display. */
-  main:not([data-calm])
-    #awardArt:not([data-restored], [data-kind="upper"]):has(> img) {
-    --sweep: 200ms cubic-bezier(0.35, 0.14, 0.4, 1);
-    & > img {
-      animation: awardStill var(--sweep);
-    }
-    &::before {
-      background:
-        linear-gradient(
-            109.55deg,
-            transparent 45.8%,
-            #fff6ac45 47.4%,
-            #fff7bdc9 48.7%,
-            #fffdf4 49.85% 50.15%,
-            #fff3bba8 50.8%,
-            #ffd98b47 52.3%,
-            transparent 54%
-          )
-          0 0 / 244% 100% no-repeat,
-        var(--award-shade);
-      animation: awardGlint var(--sweep);
-    }
-  }
-  /* The festival already has its own pair of sliding doors. Exchange
-     the pictures behind them once the doors are fully opaque. */
-  main:not([data-calm]) #awardArt:has(.wagakki-fanfare) > img {
-    animation: awardBehindDoors 115ms step-end;
-  }
+}
+/* The festival already has its own pair of sliding doors. Exchange
+   the pictures behind them once the doors are fully opaque. */
+main:not([data-calm]) #awardArt:has(.wagakki-fanfare) > img {
+  animation: awardBehindDoors 115ms step-end;
 }
 @keyframes awardFade {
   from {
@@ -210,11 +208,9 @@
 .lcd #awardArt > video.ready {
   clip-path: inset(0);
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .lcd #awardArt > video {
-    /* Close before the 220ms media cleanup. The still stays opaque below. */
-    transition: clip-path 205ms cubic-bezier(0.4, 0.1, 0.38, 1);
-  }
+main:not([data-calm]) .lcd #awardArt > video {
+  /* Close before the 220ms media cleanup. The still stays opaque below. */
+  transition: clip-path 205ms cubic-bezier(0.4, 0.1, 0.38, 1);
 }
 /* Stage placards for the festival. They keep the shamisen neck and the
    taiko rim above the title clear, even on a 320px-wide cabinet. */
@@ -268,25 +264,23 @@
   letter-spacing: 0.08cqw;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  /* After the introduction, let the player watch both instruments. */
-  #awardArt[data-kind="extra"] > div {
-    transition: transform 280ms ease;
-    transform-origin: center bottom;
-  }
-  #awardArt[data-kind="extra"] span,
-  #awardArt[data-kind="extra"]::before,
-  #awardArt[data-kind="extra"]::after {
-    transition: opacity 205ms ease;
-  }
-  #awardArt[data-kind="extra"]:has(video.ready) > div {
-    transform: translateX(29%) scale(0.56);
-  }
-  #awardArt[data-kind="extra"]:has(video.ready) span,
-  #awardArt[data-kind="extra"]:has(video.ready)::after {
-    opacity: 0;
-  }
-  #awardArt[data-kind="extra"]:has(video.ready)::before {
-    opacity: 0.27;
-  }
+/* After the introduction, let the player watch both instruments. */
+#awardArt[data-kind="extra"] > div {
+  transition: transform 280ms ease;
+  transform-origin: center bottom;
+}
+#awardArt[data-kind="extra"] span,
+#awardArt[data-kind="extra"]::before,
+#awardArt[data-kind="extra"]::after {
+  transition: opacity 205ms ease;
+}
+#awardArt[data-kind="extra"]:has(video.ready) > div {
+  transform: translateX(29%) scale(0.56);
+}
+#awardArt[data-kind="extra"]:has(video.ready) span,
+#awardArt[data-kind="extra"]:has(video.ready)::after {
+  opacity: 0;
+}
+#awardArt[data-kind="extra"]:has(video.ready)::before {
+  opacity: 0.27;
 }

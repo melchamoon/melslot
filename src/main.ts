@@ -58,6 +58,7 @@ import {
   playAccent,
   playJackpotReveal,
   playBlueGain,
+  playSevenLanding,
   playSample,
   stopSample,
   lever,
@@ -94,7 +95,6 @@ const debug = SLOT_LOCAL_DEBUG
     })
   : undefined;
 const automatic = () => debug?.auto.running ?? false;
-const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
 function warn(text: string) {
   $("warning").textContent = text;
@@ -288,9 +288,9 @@ function judgeSevens() {
   strikeLever();
   if (!automatic()) feedback(s, "lever");
   unlock(sound, s);
-  if (!reduce.matches && (debug?.speed() ?? 1) === 1)
+  if ((debug?.speed() ?? 1) === 1)
     reveal.seven(from, kind, judgeGlow(kind, Math.random));
-  else reveal.stillSeven(kind);
+  else playSevenLanding();
   update();
 }
 function play() {
@@ -336,7 +336,7 @@ function play() {
   const verdict = s.spin?.verdict;
   if (notice?.kind === "opening" && !verdict) restartPrologue();
   liveVerdict = verdict;
-  const effects = !reduce.matches && (debug?.speed() ?? 1) === 1;
+  const effects = (debug?.speed() ?? 1) === 1;
   // A session freeze reveals the previous game's draw on this lever.
   const freezeColor = effects ? s.spin?.freeze : undefined;
   const chance =
@@ -358,7 +358,7 @@ function play() {
     playSample("driveBlackout");
     reveal.drive(() => {
       playAccent(accent, s);
-      if (!auto && !reduce.matches) feedback(s, "win");
+      if (!auto) feedback(s, "win");
     });
     return update();
   }

@@ -13,8 +13,6 @@ function checkpoint(stops = 3) {
   return { s, sound: false, levels: {} };
 }
 
-test.use({ reducedMotion: "reduce" });
-
 const record = (page: Page) =>
   page.evaluate(() => localStorage.getItem("melslot.v2"));
 
@@ -46,6 +44,9 @@ test("更新通知より先に古い判定レバーを操作しても、別タ�
     "data-kind",
     "bonus",
   );
+  await expect(other.locator(".frame[data-reveal]")).toHaveCount(0, {
+    timeout: 10000,
+  });
   await other.keyboard.press("b");
   await expect(other.locator("#lowerPanel")).toHaveAttribute(
     "data-action",

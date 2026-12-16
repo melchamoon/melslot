@@ -130,12 +130,3 @@ test("通常の弱セッション目は払い出しの点灯だけを保つ", as
   await expect(page.locator(".reel.spinning")).toHaveCount(3);
   expect(await page.evaluate(display)).toMatchObject(dark);
 });
-
-test("動きを減らす設定への変更で全体光と交互点滅を消す", async ({ page }) => {
-  await prepare(page, "cz");
-  await page.click("#lowerPanel");
-  await page.clock.fastForward(flowerLanding);
-  expect(await page.evaluate(display)).toMatchObject({ white: true, lamps: 3 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect.poll(() => page.evaluate(display)).toMatchObject(dark);
-});

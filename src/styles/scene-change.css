@@ -262,16 +262,9 @@
 .lcd .scene-cut[data-waiting] .practice-card::before {
   animation-play-state: paused, running;
 }
-@media (prefers-reduced-motion: reduce) {
-  .lcd > .scene-cut {
-    display: none;
-  }
-}
 
-@media (prefers-reduced-motion: no-preference) {
-  main[data-zone="normal"]:not([data-calm]) #event:not(:empty) {
-    animation: scene-message 200ms ease-out;
-  }
+main[data-zone="normal"]:not([data-calm]) #event:not(:empty) {
+  animation: scene-message 200ms ease-out;
 }
 @keyframes scene-message {
   from {
@@ -282,9 +275,4 @@
 }
 main[data-calm] #event:not(:empty) {
   animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  main #event:not(:empty) {
-    animation: none;
-  }
 }

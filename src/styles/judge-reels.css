@@ -28,14 +28,12 @@
 .frame[data-seven] .cell.hit-lit img {
   filter: saturate(1.18) brightness(1.1) drop-shadow(0 0 0.55cqw var(--gem));
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm])
-    .frame[data-judging][data-reveal="align"]:not([data-blue-run]) {
-    animation: seven-charge 625ms ease-in-out infinite alternate;
-  }
-  main:not([data-calm]) .frame[data-judging][data-reveal="align"] .strip {
-    filter: blur(0.135cqw);
-  }
+main:not([data-calm])
+  .frame[data-judging][data-reveal="align"]:not([data-blue-run]) {
+  animation: seven-charge 625ms ease-in-out infinite alternate;
+}
+main:not([data-calm]) .frame[data-judging][data-reveal="align"] .strip {
+  filter: blur(0.135cqw);
 }
 @keyframes seven-charge {
   from {

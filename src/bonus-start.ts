@@ -7,7 +7,6 @@ import "./styles/bonus-start.css";
 import "./styles/prologue-start.css";
 
 const screen = element(".lcd");
-const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const bannerMs = 1800;
 let active: { card: HTMLElement; game: GameState["spin"] } | undefined;
 let expiry: ReturnType<typeof setTimeout> | undefined;
@@ -17,7 +16,6 @@ function dismiss() {
   active?.card.remove();
   active = undefined;
 }
-motion.addEventListener("change", dismiss);
 
 type Banner = Pick<BonusNotice, "kind" | "clip">;
 
@@ -52,7 +50,6 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
   card.setAttribute("role", "status");
   card.style.setProperty("--bonus-start-duration", bannerMs + "ms");
   card.dataset.kind = award.kind;
-  card.toggleAttribute("data-still", motion.matches);
   const type = document.createElement("b");
   type.textContent = bonusCaption(award.kind, award.clip);
   if (award.kind !== "opening") {
@@ -90,7 +87,6 @@ export function bonusStart(s: GameState, award: Banner, fast: boolean) {
     )
       card.dataset.folded = "";
   };
-  if (card.hasAttribute("data-still")) card.dataset.folded = "";
   card.innerHTML = marquee;
   if (prologue) {
     const white = document.createElement("div");

@@ -252,10 +252,7 @@ test("突入札を消さずに音を切り替え、停止・メニュー・復�
   expect(await read(page)).toEqual(silence);
 });
 
-for (const [view, label] of [
-  ["normal", "通常"],
-  ["reduce", "動きの抑制"],
-]) {
+for (const [view, label] of [["normal", "通常"]]) {
   const guide = view === "normal";
   const step = guide
     ? "逆回転の開始から2秒でセッション柄が揃う"
@@ -268,8 +265,6 @@ for (const [view, label] of [
       "大当り音が一度だけ鳴り、" +
       step,
     async ({ page }) => {
-      if (view === "reduce")
-        await page.emulateMedia({ reducedMotion: "reduce" });
       await forceDetails(page, "high", {
         game: "2",
         result: "now",

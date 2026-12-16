@@ -1,7 +1,6 @@
 import type { Clip } from "./engine/types.ts";
 import { asset } from "./files.ts";
 
-const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 let pending: ReturnType<typeof setTimeout> | undefined;
 let film: HTMLVideoElement | undefined;
 
@@ -19,13 +18,11 @@ function stopFilm() {
 export function clearAwardFilm() {
   stopFilm();
   document.removeEventListener("visibilitychange", stopFilm);
-  reduce.removeEventListener("change", stopFilm);
 }
 export function queueAwardFilm(award: HTMLElement, clip: Clip | "wagakki") {
   clearAwardFilm();
-  if (reduce.matches || document.hidden || award.closest("[data-calm]")) return;
+  if (document.hidden || award.closest("[data-calm]")) return;
   document.addEventListener("visibilitychange", stopFilm);
-  reduce.addEventListener("change", stopFilm);
   pending = setTimeout(() => {
     if (
       award.hidden ||

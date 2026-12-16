@@ -4,7 +4,6 @@ import { asset } from "./files.ts";
 import medal from "./st-victory.svg?raw";
 import "./styles/st-victory.css";
 
-const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const art = new Image();
 const gold = new Image();
 const plate = medal.trim().replace(/>\s+</g, "><");
@@ -17,7 +16,6 @@ let goldReady = false;
 function settle() {
   active?.removeAttribute("data-strike");
 }
-reduce.addEventListener("change", settle);
 document.addEventListener("visibilitychange", settle);
 $("panel").addEventListener("toggle", settle);
 
@@ -73,7 +71,6 @@ export function showVictory(
   const animate =
     fresh &&
     !aligning &&
-    !reduce.matches &&
     !document.hidden &&
     !$("panel").open &&
     !card.closest("[data-calm]");

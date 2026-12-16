@@ -46,116 +46,114 @@ main:has(#driveEntry) #driveTotal {
   filter: brightness(0.25);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) {
-    & .lcd:has(#driveEntry) #awardArt[data-confirmed]:not([hidden]) {
-      z-index: 8;
-      animation: drive-collapse 400ms linear both;
-    }
-    & #driveEntry .drive-phosphor {
-      display: block;
+main:not([data-calm]) {
+  & .lcd:has(#driveEntry) #awardArt[data-confirmed]:not([hidden]) {
+    z-index: 8;
+    animation: drive-collapse 400ms linear both;
+  }
+  & #driveEntry .drive-phosphor {
+    display: block;
+    position: absolute;
+    width: 100%;
+    height: 0.45cqw;
+    border-radius: 50%;
+    background: white;
+    box-shadow:
+      0 0 0.6cqw white,
+      0 0 1.8cqw 0.5cqw #7ddaff;
+    animation: drive-phosphor 400ms linear both;
+  }
+  & #driveEntry[data-strike] {
+    --run: var(--entry) linear both;
+    animation: drive-curtain var(--run);
+    &::before,
+    &::after {
+      content: "";
       position: absolute;
-      width: 100%;
-      height: 0.45cqw;
+      width: 62%;
+      height: 0.55cqw;
       border-radius: 50%;
       background: white;
+      color: #ff083b;
       box-shadow:
-        0 0 0.6cqw white,
-        0 0 1.8cqw 0.5cqw #7ddaff;
-      animation: drive-phosphor 400ms linear both;
+        0 0 0.55cqw 0.25cqw white,
+        0 0 1cqw 0.9cqw currentColor,
+        0 0 4cqw 2cqw currentColor,
+        0 0 12cqw 4cqw currentColor;
+      transform-origin: 100% 50%;
+      top: calc(50% - 0.275cqw);
+      right: 50%;
+      animation: drive-converge var(--run);
     }
-    & #driveEntry[data-strike] {
-      --run: var(--entry) linear both;
-      animation: drive-curtain var(--run);
-      &::before,
-      &::after {
-        content: "";
-        position: absolute;
-        width: 62%;
-        height: 0.55cqw;
-        border-radius: 50%;
-        background: white;
-        color: #ff083b;
-        box-shadow:
-          0 0 0.55cqw 0.25cqw white,
-          0 0 1cqw 0.9cqw currentColor,
-          0 0 4cqw 2cqw currentColor,
-          0 0 12cqw 4cqw currentColor;
-        transform-origin: 100% 50%;
-        top: calc(50% - 0.275cqw);
-        right: 50%;
-        animation: drive-converge var(--run);
-      }
-      &::after {
-        color: #009aff;
-        rotate: 180deg;
-      }
-      & strong {
-        animation: drive-strike var(--run);
-      }
-      & .gold-letters::after {
-        animation: drive-polish var(--run);
-      }
+    &::after {
+      color: #009aff;
+      rotate: 180deg;
     }
-    & #driveEntry[data-strike] .drive-sparks {
-      display: block;
+    & strong {
+      animation: drive-strike var(--run);
+    }
+    & .gold-letters::after {
+      animation: drive-polish var(--run);
+    }
+  }
+  & #driveEntry[data-strike] .drive-sparks {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      ellipse,
+      #fff 8%,
+      #ffcd65aa 42%,
+      transparent 72%
+    );
+    animation: drive-flare var(--run);
+    & i {
       position: absolute;
-      inset: 0;
-      background: radial-gradient(
-        ellipse,
-        #fff 8%,
-        #ffcd65aa 42%,
-        transparent 72%
-      );
-      animation: drive-flare var(--run);
-      & i {
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        width: 8cqw;
-        height: 0.26cqw;
-        rotate: var(--angle);
-        transform-origin: left;
-        background: linear-gradient(90deg, transparent, #ffbb24, #fff);
-        box-shadow: 0 0 0.75cqw #ffb70a;
-        animation: drive-trail var(--run);
-      }
-      & i:nth-child(3n) {
-        height: 0.56cqw;
-      }
+      left: 50%;
+      top: 50%;
+      width: 8cqw;
+      height: 0.26cqw;
+      rotate: var(--angle);
+      transform-origin: left;
+      background: linear-gradient(90deg, transparent, #ffbb24, #fff);
+      box-shadow: 0 0 0.75cqw #ffb70a;
+      animation: drive-trail var(--run);
     }
-    & .frame[data-reveal="drive"] #reels {
-      animation: drive-dim 400ms ease-in both;
-    }
-    &:has(#driveEntry[data-strike]):not(:has(.light-guide))::before,
-    &:has(#driveEntry[data-strike]):not(:has(.light-guide))::after {
-      background: linear-gradient(
-        90deg,
-        #08051c,
-        #ff083b 37%,
-        #fff 48%,
-        #ff083b 60%,
-        #08051c
-      );
-    }
-    &:has(#driveEntry[data-strike]):not(:has(.light-guide))::after {
-      background: linear-gradient(
-        90deg,
-        #08051c,
-        #007cff 37%,
-        #fff 48%,
-        #007cff 60%,
-        #08051c
-      );
+    & i:nth-child(3n) {
+      height: 0.56cqw;
     }
   }
-  main:has(.frame[data-reveal-paused])
-    :is(#driveEntry, #driveEntry *, #reels, #awardArt),
-  main:has(.frame[data-reveal-paused]) #driveEntry::before,
-  main:has(.frame[data-reveal-paused]) #driveEntry::after,
-  main:has(.frame[data-reveal-paused]) #driveEntry span::after {
-    animation-play-state: paused !important;
+  & .frame[data-reveal="drive"] #reels {
+    animation: drive-dim 400ms ease-in both;
   }
+  &:has(#driveEntry[data-strike]):not(:has(.light-guide))::before,
+  &:has(#driveEntry[data-strike]):not(:has(.light-guide))::after {
+    background: linear-gradient(
+      90deg,
+      #08051c,
+      #ff083b 37%,
+      #fff 48%,
+      #ff083b 60%,
+      #08051c
+    );
+  }
+  &:has(#driveEntry[data-strike]):not(:has(.light-guide))::after {
+    background: linear-gradient(
+      90deg,
+      #08051c,
+      #007cff 37%,
+      #fff 48%,
+      #007cff 60%,
+      #08051c
+    );
+  }
+}
+main:has(.frame[data-reveal-paused])
+  :is(#driveEntry, #driveEntry *, #reels, #awardArt),
+main:has(.frame[data-reveal-paused]) #driveEntry::before,
+main:has(.frame[data-reveal-paused]) #driveEntry::after,
+main:has(.frame[data-reveal-paused]) #driveEntry span::after {
+  animation-play-state: paused !important;
 }
 @keyframes drive-dim {
   from {

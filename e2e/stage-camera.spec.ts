@@ -185,8 +185,6 @@ test("停止と手動BETでリセットせず、設定や裏画面では照明�
   }
   await load(page, rush);
   await expect(picture).toHaveCSS("animation-name", "red-stage");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(picture).toHaveCSS("animation-name", "none");
 });
 
 test("STの3話の寄りは演目ごと。結果の絵と裏の3枚は動かさない", async ({
@@ -221,9 +219,6 @@ test("STの3話の寄りは演目ごと。結果の絵と裏の3枚は動かさ�
     for (const shot of shots) expect(shot.hud).toEqual(shots[0].hud);
   }
   expect(times.size).toBe(3);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(art).toHaveCSS("animation-name", "none");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await load(page, {
     ...rush,
     resultNotice: { won: false, kind: "hold", story: "unison" },

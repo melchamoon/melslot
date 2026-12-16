@@ -44,47 +44,44 @@
   background-image: url(/assets/stage-guitar.webp);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  [data-zone="chance"] .lcd[data-stage-pan] #backdrop:before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      103deg,
-      transparent 6%,
-      #fec3632b 10%,
-      #fff5cfad 11%,
-      #ffd27727 13%,
-      transparent 29%
+[data-zone="chance"] .lcd[data-stage-pan] #backdrop:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    103deg,
+    transparent 6%,
+    #fec3632b 10%,
+    #fff5cfad 11%,
+    #ffd27727 13%,
+    transparent 29%
+  );
+  transform-origin: 12% 45%;
+  mix-blend-mode: screen;
+  animation: curtain-light calc(var(--beat) * 4) ease-in-out alternate infinite;
+  animation-play-state: var(--stage-play, running);
+}
+[data-zone="at"] .lcd[data-stage-pan] #backdrop:not(:has(.st-scenes)):before {
+  content: "";
+  position: absolute;
+  inset: -6% -26%;
+  transform-origin: 50% 0;
+  background:
+    conic-gradient(
+      from 164deg at 19% 0,
+      transparent 0deg,
+      var(--spot) 6deg,
+      transparent 16deg
+    ),
+    conic-gradient(
+      from 188deg at 83% 0,
+      transparent 0deg,
+      var(--spot) 8deg,
+      transparent 15deg
     );
-    transform-origin: 12% 45%;
-    mix-blend-mode: screen;
-    animation: curtain-light calc(var(--beat) * 4) ease-in-out alternate
-      infinite;
-    animation-play-state: var(--stage-play, running);
-  }
-  [data-zone="at"] .lcd[data-stage-pan] #backdrop:not(:has(.st-scenes)):before {
-    content: "";
-    position: absolute;
-    inset: -6% -26%;
-    transform-origin: 50% 0;
-    background:
-      conic-gradient(
-        from 164deg at 19% 0,
-        transparent 0deg,
-        var(--spot) 6deg,
-        transparent 16deg
-      ),
-      conic-gradient(
-        from 188deg at 83% 0,
-        transparent 0deg,
-        var(--spot) 8deg,
-        transparent 15deg
-      );
-    mix-blend-mode: screen;
-    animation: live-spots calc(var(--beat) * 8) ease-in-out alternate infinite;
-    animation-play-state: var(--stage-play, running);
-  }
+  mix-blend-mode: screen;
+  animation: live-spots calc(var(--beat) * 8) ease-in-out alternate infinite;
+  animation-play-state: var(--stage-play, running);
 }
 @keyframes curtain-light {
   from {

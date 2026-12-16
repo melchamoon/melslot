@@ -354,26 +354,14 @@ test("320幅からPCの最大所持枚数でも、数字とラベル、レール
   }
 });
 
-test("メニュー・動きの軽減は数値だけ進め、残像は次レバーや再読込に持ち越さない", async ({
-  page,
-}) => {
+test("残像をメニュー・次レバー・再読込に持ち越さない", async ({ page }) => {
   const rail = page.locator(".payout-rail");
-  for (const mode of [
-    "reduce",
-    "dialog",
-    "next",
-    "reload",
-    "switch",
-  ] as const) {
-    await page.emulateMedia({
-      reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
-    });
+  for (const mode of ["dialog", "next", "reload"] as const) {
     await ready(page, "common", {});
     await finish(page);
     await page.clock.fastForward(100);
     await amounts(page, 500, 3);
-    const visible = ["dialog", "next", "reload", "switch"].includes(mode);
-    await expect(rail).toHaveCount(Number(visible));
+    await expect(rail).toHaveCount(1);
     if (mode === "dialog") {
       await page.click("#menu");
       await expect(rail).toHaveCount(0);
@@ -381,11 +369,6 @@ test("メニュー・動きの軽減は数値だけ進め、残像は次レバ�
     }
     if (mode === "next") await lever(page);
     if (mode === "reload") await page.reload();
-    if (mode === "switch") {
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await expect(rail).toHaveCount(0);
-      await page.emulateMedia({ reducedMotion: "no-preference" });
-    }
     await page.clock.runFor(400);
     await expect(rail).toHaveCount(0);
     expect((await page.evaluate(rim))[0]).toBe("none");

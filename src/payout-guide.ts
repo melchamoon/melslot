@@ -100,12 +100,7 @@ export function bindPayoutGuide() {
     for (const [i, choice] of choices.entries())
       choice.setAttribute("aria-pressed", String(i === index));
     display.dataset.pick = example.key;
-    display.toggleAttribute(
-      "data-animate",
-      animate &&
-        !document.hidden &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches,
-    );
+    display.toggleAttribute("data-animate", animate && !document.hidden);
     display.innerHTML = sample(example);
     if (animate) choices[index].scrollIntoView({ block: "nearest" });
   }

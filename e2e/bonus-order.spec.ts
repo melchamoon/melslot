@@ -147,7 +147,6 @@ for (const [index, [flag, keys, width, height]] of variants.entries()) {
   test(`${flag}・${width}pxで押し順${keys}を各リールの真上に表示し、停止済みだけ消す`, async ({
     page,
   }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width, height });
     const s = initial();
     enter(s, flag);
@@ -343,7 +342,6 @@ test("通常と初回STのベルはナビを表示しない", async ({ page }) =
 test("ギフトの位置は掛け合い・押し順・再び掛け合いの間で変わらない", async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 320, height: 568 });
   const s = initial();
   enter(s, "blue");
@@ -391,16 +389,13 @@ test("ギフトの位置は掛け合い・押し順・再び掛け合いの間�
   await expect(page.locator("#accel")).toBeEmpty();
 });
 
-test("押し順の光は次の一枚に渡り、軽減設定では静止した印だけを残す", async ({
-  page,
-}) => {
+test("押し順の光は次の一枚に渡る", async ({ page }) => {
   const s = initial();
   enterBonus(s, "bonus");
   play(s, "common");
   const order = [2, 0, 1];
   start(s, "bell", () => 0.74);
   expect(s.spin?.nav).toEqual(order);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await resume(page, s);
   const next = page.locator("#bonusOrder > .next");
   await expect(page.locator("#bonusOrder .rim").first()).toHaveCSS(
@@ -416,13 +411,9 @@ test("押し順の光は次の一枚に渡り、軽減設定では静止した�
     "animation-name",
     "light-cross",
   );
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.keyboard.press("1");
   await checkOrder(page, order, [2, 0]);
-  await expect(next.locator(".flare")).toHaveCSS("animation-name", "none");
-  await expect(next.locator("svg")).toHaveCSS("animation-name", "none");
   await page.keyboard.press("2");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   const entrance = await page.evaluate(() => {
     const panel = document.querySelector<HTMLButtonElement>("#lowerPanel")!;
     Math.random = () => 0.58;
@@ -459,7 +450,6 @@ test("各停止で押したリムだけが光り、次の番号はそのフレ�
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await resume(page, litBonus());
   const trails = page.locator("#orderTrails");
   await expect(trails).toHaveAttribute("aria-hidden", "true");
@@ -575,18 +565,12 @@ test("押し間違いの余韻を再読込に持ち越さず、連打後の次�
   await checkOrder(page, [1, 2, 0]);
 });
 
-test("終了リザルトへの切替と軽減設定では退場アイコンを残さない", async ({
-  page,
-}) => {
+test("終了リザルトへの切替では退場アイコンを残さない", async ({ page }) => {
   const s = litBonus();
   s.left = 15;
   await resume(page, s);
-  const trails = page.locator("#orderTrails");
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.keyboard.press("1");
-  await expect(trails).toBeEmpty();
   await checkOrder(page, [0, 2, 1], [0]);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   const count = await page.evaluate(() => {
     const buttons =
       document.querySelectorAll<HTMLButtonElement>(".stops button");

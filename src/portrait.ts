@@ -76,8 +76,7 @@ export function say(
     !enter ||
     box.hidden ||
     document.hidden ||
-    document.querySelector("main[data-calm]") ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches
+    document.querySelector("main[data-calm]")
   )
     return;
   if (changed) react(current);

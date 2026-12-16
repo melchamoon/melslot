@@ -203,12 +203,10 @@ test("最終ゲームの加算でMAX特典は有効になり、終了画面で�
 test("連続加算時は次レバーですぐ切り替え、メニューや再描画で再表示しない", async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
   const order = await prepare(page, "double", "replay");
   const gain = page.locator("#pointGain");
   await press(page, order);
   await expect(gain).toHaveText("+10");
-  await expect(gain).toHaveCSS("animation-name", "none");
   await page.clock.runFor(250);
   await page.keyboard.press("Space");
   await expect(gain).toHaveCount(0);

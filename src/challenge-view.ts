@@ -10,7 +10,6 @@ import "./styles/challenge-camera.css";
 import "./styles/challenge-accents.css";
 
 const deck = $("backdrop");
-const calmMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const ready = new Set<Track>();
 const stage = document.createElement("div");
 stage.className = "challenge-stage";
@@ -22,8 +21,7 @@ let frame: ChallengeFrame | undefined;
 let quiet = false;
 
 function render() {
-  const calm = quiet || calmMotion.matches;
-  const shot = frame && readyCut(frame, ready, calm);
+  const shot = frame && readyCut(frame, ready, quiet);
   if (!frame || !shot) {
     if (!frame || !stage.isConnected) {
       stage.remove();
@@ -41,7 +39,7 @@ function render() {
   stage.dataset.cut = shot;
   stage.dataset.beat = String(frame.index);
   stage.toggleAttribute("data-bright", frame.bright);
-  stage.style.setProperty("--lens", String(calm ? 1 : frame.zoom));
+  stage.style.setProperty("--lens", String(quiet ? 1 : frame.zoom));
   if (!stage.isConnected) deck.append(stage);
 }
 
@@ -67,7 +65,6 @@ function prepare() {
   }
   stage.append(edge, sparks);
 }
-calmMotion.addEventListener("change", render);
 
 export function stageChallenge(
   next: ChallengeFrame | undefined,
@@ -85,14 +82,7 @@ export function stageChallenge(
   // Replacing one short-lived flourish interrupts rather than queues hits.
   // Repaints, a manual bet or an open settings panel never trigger one.
   sparks.replaceChildren();
-  if (
-    !next ||
-    !stage.isConnected ||
-    calm ||
-    calmMotion.matches ||
-    next.accent === "rest"
-  )
-    return;
+  if (!next || !stage.isConnected || calm || next.accent === "rest") return;
   const stroke = document.createElement("i");
   stroke.className = "challenge-" + next.accent;
   sparks.append(stroke);

@@ -1,22 +1,20 @@
 /* Result animation is armed once by the closing spin. Reloads and
    interrupted presentations settle on the actual values immediately. */
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #recap[data-arrival] {
-    & #tourStill img[data-ready] {
-      animation: tour-camera 10s ease-out both;
-    }
-    &[data-tier="1"] #tourStill img[data-ready] {
-      animation-name: tour-snapshot;
-    }
-    &[data-tier="2"] #tourStill img[data-ready] {
-      animation-name: tour-dawn;
-    }
-    & #tourValue [data-figure] {
-      /* Keep each digit distinct even when a long payout needs closer steps. */
-      animation: tour-digit 335ms
-        calc(75ms + var(--step) * min(71ms, 570ms / var(--places)))
-        cubic-bezier(0.26, 0.6, 0.31, 1) both;
-    }
+main:not([data-calm]) #recap[data-arrival] {
+  & #tourStill img[data-ready] {
+    animation: tour-camera 10s ease-out both;
+  }
+  &[data-tier="1"] #tourStill img[data-ready] {
+    animation-name: tour-snapshot;
+  }
+  &[data-tier="2"] #tourStill img[data-ready] {
+    animation-name: tour-dawn;
+  }
+  & #tourValue [data-figure] {
+    /* Keep each digit distinct even when a long payout needs closer steps. */
+    animation: tour-digit 335ms
+      calc(75ms + var(--step) * min(71ms, 570ms / var(--places)))
+      cubic-bezier(0.26, 0.6, 0.31, 1) both;
   }
 }
 @keyframes tour-camera {

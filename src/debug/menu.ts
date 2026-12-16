@@ -200,7 +200,7 @@ export function setupDebug(host: Cabinet) {
         host.resume();
         host.update();
       },
-      { explicit: true, score, stageMusic },
+      { score, stageMusic },
     );
     host.update();
     toCabinet();

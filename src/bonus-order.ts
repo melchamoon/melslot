@@ -22,7 +22,3 @@ function clearOrderMotion() {
 }
 document.addEventListener("visibilitychange", clearOrderMotion);
 $("panel").addEventListener("toggle", clearOrderMotion);
-matchMedia("(prefers-reduced-motion: reduce)").addEventListener(
-  "change",
-  clearOrderMotion,
-);

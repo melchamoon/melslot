@@ -12,16 +12,6 @@ const loadGrace = 900;
 const deck = $("backdrop");
 let sequence: ReturnType<typeof createSequence> | undefined;
 
-// Count the game currently on screen from the published segment length.
-// A settled stop and MAX BET still belong to the previous lever. No clock,
-// additional saved state or random draw is needed in reduced motion.
-function stillGroup(s: GameState) {
-  const length = s.phase === "st" ? 10 : s.phase === "intro" ? 20 : 50;
-  // A story keeps the same remaining game on screen until its finale.
-  const played = length - gameOnStage(s);
-  return Math.floor(Math.max(0, played) / 3);
-}
-
 function createSequence(lead: Instrument, encore: boolean) {
   const duration = encore ? 3400 : 4000;
   const root = document.createElement("div");
@@ -45,9 +35,6 @@ function createSequence(lead: Instrument, encore: boolean) {
   let slow = false;
   let done = false;
   let covered = false;
-  let still = false;
-  let group = -1;
-  let preferred = 0;
 
   // Keep the outgoing picture opaque while its replacement fades in above
   // it. If the next image is late, leave the current one on screen.
@@ -55,8 +42,7 @@ function createSequence(lead: Instrument, encore: boolean) {
     const { photo, name } = shots[next];
     const last = root.lastElementChild;
     if (root.childElementCount > 1) root.firstElementChild?.remove();
-    photo.classList.toggle("arrive", !!last && !still);
-    if (still) last?.remove();
+    photo.classList.toggle("arrive", !!last);
     root.append(photo);
     root.dataset.shot = name;
     house.focus(name);
@@ -95,7 +81,7 @@ function createSequence(lead: Instrument, encore: boolean) {
     );
   }
   function refresh() {
-    const state = still ? "still" : obscured() ? "paused" : "running";
+    const state = obscured() ? "paused" : "running";
     if (root.dataset.state === state) return;
     root.dataset.state = state;
     if (state === "running") return schedule();
@@ -103,10 +89,6 @@ function createSequence(lead: Instrument, encore: boolean) {
       clearTimeout(timer);
       timer = undefined;
       remaining = Math.max(0, due - performance.now());
-    }
-    if (still && root.childElementCount > 1) {
-      root.firstElementChild?.remove();
-      root.lastElementChild?.classList.remove("arrive");
     }
   }
   const observer = new MutationObserver(refresh);
@@ -121,11 +103,8 @@ function createSequence(lead: Instrument, encore: boolean) {
       return;
     }
     for (let offset = 0; offset < shots.length; offset++) {
-      const first = (preferred + offset) % shots.length;
-      if (shots[first].ready) return display(first);
-      // A timed sequence can catch up on its next cut. A still is tied to
-      // the saved game, so only a failed decode can replace its first shot.
-      if (!shots[first].failed && (!slow || (still && offset === 0))) return;
+      if (shots[offset].ready) return display(offset);
+      if (!shots[offset].failed && !slow) return;
     }
   }
   const deadline = window.setTimeout(() => {
@@ -149,10 +128,9 @@ function createSequence(lead: Instrument, encore: boolean) {
   return {
     lead,
     encore,
-    update(s: GameState, busy: boolean, reduce: boolean) {
+    update(s: GameState, busy: boolean) {
       covered = busy;
-      still = reduce;
-      const animate = !still && !cabinet.hasAttribute("data-calm");
+      const animate = !cabinet.hasAttribute("data-calm");
       house.update(s.phase, animate);
       refresh();
       ending.update(
@@ -160,18 +138,6 @@ function createSequence(lead: Instrument, encore: boolean) {
           ? lastBeat(s.phase, gameOnStage(s), s.spin?.stopped.length ?? 3)
           : undefined,
       );
-      const next = stillGroup(s);
-      if (group < 0 || !still) {
-        group = next;
-        preferred = still ? next % shots.length : 0;
-      }
-      // A new still is allowed only at a real lever. A delayed download
-      // cannot replace an existing picture while the player is stopping.
-      if (!s.spin || s.spin.stopped.length || group === next || obscured())
-        return;
-      group = next;
-      preferred = group % shots.length;
-      if (shots[preferred].ready && index !== preferred) display(preferred);
     },
     dispose() {
       done = true;
@@ -187,7 +153,7 @@ function createSequence(lead: Instrument, encore: boolean) {
 
 // s is the projected LCD scene. Its last frame can outlive settlement by
 // one lever, so never derive this decision from the new underlying mode.
-export function showRushScenes(s: GameState, busy: boolean, reduce: boolean) {
+export function showRushScenes(s: GameState, busy: boolean) {
   const active = s.mode === "rush";
   const encore = s.phase === "st";
   if (
@@ -200,5 +166,5 @@ export function showRushScenes(s: GameState, busy: boolean, reduce: boolean) {
   }
   if (!active) return;
   sequence ??= createSequence(s.track, encore);
-  sequence.update(s, busy, reduce);
+  sequence.update(s, busy);
 }

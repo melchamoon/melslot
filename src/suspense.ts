@@ -7,7 +7,6 @@ import { prepareFocusLines } from "./focus-lines.ts";
 const card = $("suspense");
 const text = element("b", card);
 const backdrop = $("backdrop");
-const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 let previous: GameState | undefined;
 
 export type QuestionCrop = Pick<
@@ -39,7 +38,6 @@ export function showSuspense(
     if (
       !card.hidden &&
       !auto &&
-      !reduce.matches &&
       result &&
       !result.won &&
       (result.kind === "cz" ||
@@ -60,7 +58,7 @@ export function showSuspense(
       : questionCut(s.scene);
   card.dataset.motif = motif;
   card.toggleAttribute("data-hot", !!(s.scene?.hotQuestion ?? s.czHotQuestion));
-  card.toggleAttribute("data-enter", fresh && !auto && !reduce.matches);
+  card.toggleAttribute("data-enter", fresh && !auto);
   if (text.textContent !== line) text.textContent = line;
   if (card.hidden) prepareFocusLines();
   card.hidden = false;

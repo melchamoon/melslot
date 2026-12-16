@@ -156,11 +156,9 @@
   margin-left: -4.25cqw;
   translate: 0.25cqw 0.22cqw;
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #awardArt[data-confirmed]::after,
-  main:not([data-calm]) #awardArt[data-confirmed] span::after {
-    animation: livingSpectrum 12s linear infinite;
-  }
+main:not([data-calm]) #awardArt[data-confirmed]::after,
+main:not([data-calm]) #awardArt[data-confirmed] span::after {
+  animation: livingSpectrum 12s linear infinite;
 }
 @keyframes livingSpectrum {
   to {
@@ -172,19 +170,17 @@
 
 /* The card opens after the reel lights fade. Land the headline
    and stars together 335 ms later. Never shift PUSH or the stop order. */
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #awardArt[data-confirmed]:not([data-restored]) span {
-    transform-origin: center bottom;
-    animation: bonus-headline 500ms ease-out both;
-  }
-  main:not([data-calm])
-    #awardArt[data-confirmed]:not([data-restored])
-    > div::before,
-  main:not([data-calm])
-    #awardArt[data-confirmed]:not([data-restored])
-    > div::after {
-    animation: bonus-star 500ms ease-out both;
-  }
+main:not([data-calm]) #awardArt[data-confirmed]:not([data-restored]) span {
+  transform-origin: center bottom;
+  animation: bonus-headline 500ms ease-out both;
+}
+main:not([data-calm])
+  #awardArt[data-confirmed]:not([data-restored])
+  > div::before,
+main:not([data-calm])
+  #awardArt[data-confirmed]:not([data-restored])
+  > div::after {
+  animation: bonus-star 500ms ease-out both;
 }
 @keyframes bonus-headline {
   0% {

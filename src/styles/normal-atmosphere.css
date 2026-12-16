@@ -16,11 +16,6 @@
 main[inert] .normal-atmosphere > div {
   animation-play-state: paused;
 }
-@media (prefers-reduced-motion: reduce) {
-  .normal-atmosphere {
-    display: none;
-  }
-}
 
 /* After school. The window ends at 20% of the picture. Two swifts bank
    across the sunset just above the skyline, behind the wooden sash. */

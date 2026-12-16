@@ -5,7 +5,6 @@ import "./styles/stamp-ticket.css";
 
 const card = $("stamp");
 const capacity = 12;
-const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 let awaiting: GameState["verdict"] = null;
 let previous:
   | {
@@ -112,7 +111,7 @@ export function showTicket(view: GameState, s: GameState, aligning: boolean) {
   previous = { game: s, games: s.games, spinning: !!s.spin, count, issued };
   if (old?.count === count && old.issued === issued) return;
   const holes = printTicket(count, issued);
-  if (reduce.matches || card.closest("[data-calm]")) return;
+  if (card.closest("[data-calm]")) return;
   if (issued && justRevealed) issueTicket();
   if (earned && count === old.count + 1) press(holes.children[count - 1]);
 }

@@ -65,20 +65,18 @@
     linear-gradient(105deg, transparent, #5a1a17a8 40% 78%, transparent);
   clip-path: polygon(8% 38%, 99% 1%, 88% 87%, 0 100%, 13% 63%, 3% 62%);
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #pointGain[data-order] {
-    bottom: 22cqw;
-    --flight: 20.85cqw;
-  }
-  main:not([data-calm]) #pointGain {
-    animation: point-rest 980ms ease-out both;
-  }
-  main:not([data-calm]) #pointGain[data-flight] {
-    animation-name: point-rise;
-  }
-  main:not([data-calm]) #pointGain[data-flight]::before {
-    animation: point-comet 430ms ease-out both;
-  }
+main:not([data-calm]) #pointGain[data-order] {
+  bottom: 22cqw;
+  --flight: 20.85cqw;
+}
+main:not([data-calm]) #pointGain {
+  animation: point-rest 980ms ease-out both;
+}
+main:not([data-calm]) #pointGain[data-flight] {
+  animation-name: point-rise;
+}
+main:not([data-calm]) #pointGain[data-flight]::before {
+  animation: point-comet 430ms ease-out both;
 }
 .lcd:has(#awardArt[data-confirmed]:not([hidden], [data-primed])) #pointGain {
   top: 6.5cqw;

@@ -369,7 +369,6 @@ test("中段チェリーの第1停止から左下スイカを表示。2枚の入
   });
   await page.goto("/");
   await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await forceNext(page, "middleCherry");
   await page.click("#lowerPanel");

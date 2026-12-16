@@ -131,7 +131,7 @@ function geometry() {
   };
 }
 
-test("外枠の照明は320pxからPCまで液晶や下パネルの操作を遮らない。メニューで休止し動きの軽減で静止", async ({
+test("外枠の照明は320pxからPCまで液晶や下パネルの操作を遮らない。メニューで休止", async ({
   page,
 }) => {
   for (const [width, height] of [
@@ -143,15 +143,6 @@ test("外枠の照明は320pxからPCまで液晶や下パネルの操作を遮�
     await page.setViewportSize({ width, height });
     const active = await page.evaluate(geometry);
     expect(active).toMatchObject({ clear: true, target: "lowerPanel" });
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    const still = await page.evaluate(lamps);
-    expect([still.left.name, still.slit.name, still.top.name]).toEqual([
-      "none",
-      "none",
-      "none",
-    ]);
-    expect(await page.evaluate(geometry)).toEqual(active);
-    await page.emulateMedia({ reducedMotion: "no-preference" });
   }
   await page.click("#menu");
   expect((await page.evaluate(lamps)).left.play).toBe("paused");

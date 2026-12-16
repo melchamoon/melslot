@@ -101,13 +101,11 @@
 video[data-waiting-frame] {
   opacity: 0;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .lcd:not(:has(.scene-cut)) > video:not(.attract, [data-waiting-frame]) {
-    transition: opacity 155ms ease-out;
-  }
-  .filmTitle:not([hidden], .countIn) {
-    animation: titleReveal 155ms ease-out;
-  }
+.lcd:not(:has(.scene-cut)) > video:not(.attract, [data-waiting-frame]) {
+  transition: opacity 155ms ease-out;
+}
+.filmTitle:not([hidden], .countIn) {
+  animation: titleReveal 155ms ease-out;
 }
 @keyframes titleReveal {
   from {

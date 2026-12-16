@@ -98,11 +98,9 @@
 .reel:nth-child(3) .payline-beam {
   --lamp-reel: 2;
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .strip[data-payline] .hit-lit .payline-beam {
-    display: block;
-    animation: payline-lens var(--lamp-time) var(--lamp-delay) ease-out both;
-  }
+main:not([data-calm]) .strip[data-payline] .hit-lit .payline-beam {
+  display: block;
+  animation: payline-lens var(--lamp-time) var(--lamp-delay) ease-out both;
 }
 @keyframes payline-lens {
   0%,

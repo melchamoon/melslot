@@ -41,10 +41,8 @@
 #recap:not([hidden]) ~ :is(#count, #stage, #event) {
   visibility: hidden;
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #recap.failed:not([hidden]) {
-    animation: recapIn 280ms ease-out;
-  }
+main:not([data-calm]) #recap.failed:not([hidden]) {
+  animation: recapIn 280ms ease-out;
 }
 @keyframes recapIn {
   from {

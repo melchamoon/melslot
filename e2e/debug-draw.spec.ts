@@ -15,7 +15,6 @@ async function play(page: Page) {
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
 });
 test("候補変更だけでは予約せず、解除・復元・1Gだけの中段チェリー予約に対応", async ({
@@ -380,7 +379,6 @@ test("擬似導光板は遊技記録に影響せず単独で一度だけ点灯�
   const epoch = Date.UTC(2026, 0, 1);
   await page.clock.install({ time: epoch });
   await page.clock.pauseAt(epoch + 60_000);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await forceNext(page, "judge");
   const before = await read(page);
   const plate = page.locator(".lcd > .light-guide");
@@ -403,10 +401,6 @@ test("擬似導光板は遊技記録に影響せず単独で一度だけ点灯�
   await openDebug(page, "films");
   await page.click("#endPreview");
   await expect(plate).toHaveCount(0);
-  await preview();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(plate).toHaveCount(0);
-  await expect(page.locator("#endPreview")).toBeDisabled();
   expect(await read(page)).toEqual(before);
 });
 

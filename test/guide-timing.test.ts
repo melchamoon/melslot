@@ -100,21 +100,20 @@ await test("セーブの差替えで取消しても以前のタイマーから�
   }
 });
 
-await test("図柄昇格音は白青・水色のセッション柄だけ。着地の前後でタブを切り替えても1回、取消・動き抑制は無音", (t) => {
+await test("図柄昇格音は白青・水色のセッション柄だけ。着地の前後でタブを切り替えても1回、取消は無音", (t) => {
   t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
   for (const cue of ["chance", "session", "bonus"] as const) {
     const landing = Math.max(
       ...reverseMoves([19, 4, 11], cue).map(({ duration }) => duration),
     );
-    for (const scenario of ["normal", "cancel", "reduce"] as const) {
+    for (const scenario of ["normal", "cancel"] as const) {
       const sounds: string[] = [];
-      let reduced = false;
       const clock = guideClock(
         Date.now(),
         landing,
         {
           flowers: () => {
-            const key = flowerAccent(cue, reduced);
+            const key = flowerAccent(cue);
             if (key) sounds.push(key);
           },
           glassOff: () => {},
@@ -128,7 +127,6 @@ await test("図柄昇格音は白青・水色のセッション柄だけ。着�
       clock.pause(true);
       t.mock.timers.tick(6000);
       if (scenario === "cancel") clock.cancel();
-      if (scenario === "reduce") reduced = true;
       clock.pause(false);
       assert.deepEqual(sounds, []);
       t.mock.timers.tick(1);

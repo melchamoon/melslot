@@ -243,31 +243,3 @@ test("オートでもナビ順の3個に同じクリック感を残す", async (
   await toggleAuto(page);
   await hits(page, /^201/);
 });
-
-for (const mode of ["reduce"] as const) {
-  test(
-    mode + "では色と停止だけが変わり、押し込みや反射は再生しない",
-    async ({ page }) => {
-      if (mode === "reduce")
-        await page.emulateMedia({ reducedMotion: "reduce" });
-      await setup(page, spinning());
-      const state = await page
-        .locator(".stops button")
-        .first()
-        .evaluate((el) => {
-          if (!(el instanceof HTMLButtonElement))
-            throw Error("左ボタンがありません");
-          const cap = () => getComputedStyle(el, "::after").backgroundImage;
-          const before = cap();
-          el.click();
-          return {
-            changed: before !== cap(),
-            moving: el.getAnimations({ subtree: true }).length,
-            disabled: el.disabled,
-          };
-        });
-      expect(state).toEqual({ changed: true, moving: 0, disabled: true });
-      await expect(page.locator(".spinning")).toHaveCount(2);
-    },
-  );
-}

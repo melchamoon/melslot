@@ -310,11 +310,12 @@ for (const [kind, roll, landing] of [
   );
 }
 
-test("演出オフ・動き軽減でもLIVE JUDGE開始で1度。停止前の再読込では追いかけない", async ({
+test("LIVE JUDGEの開始音は1度。停止前の再読込では追いかけない", async ({
   page,
 }) => {
-  await prepare(page, "judge", "off", true);
+  await prepare(page, "judge");
   await pull(page);
+  await page.clock.runFor(bonusUnlock);
   await finish(page);
   await sounds(page, "jackpot");
   await pull(page);
@@ -327,11 +328,15 @@ test("演出オフ・動き軽減でもLIVE JUDGE開始で1度。停止前の再
   await sounds(page, ...judged);
   const prior = (await read(page)).stops;
   const when = await pull(page);
+  await page.clock.runFor(judgeLanding.bonus);
   await expect(page.locator(".frame")).toHaveAttribute("data-seven", "bonus");
   const [, , , hit] = await sounds(page, ...judged, "jackpotHit");
-  expect(hit.when).toBe(when);
+  expect(hit.when).toBe(when + judgeLanding.bonus);
   expect(hit.level).toBeCloseTo(expectedGain("jackpotHit"), 5);
-  expect((await read(page)).stops).toEqual([...prior, when]);
+  expect((await read(page)).stops).toEqual([
+    ...prior,
+    when + judgeLanding.bonus,
+  ]);
   await page.click("#menu");
   await page.click("#ok");
   await sounds(page, ...judged, "jackpotHit");
@@ -408,32 +413,11 @@ test("着地後の非表示・復帰と再読み込みで昇格音を繰り返�
   await sounds(page);
 });
 
-test("通常の強セッション目は実入賞音だけ。演出オフと動き抑制でセッション柄を省く場合も昇格なし", async ({
-  page,
-}) => {
+test("通常の強セッション目は実入賞音だけ", async ({ page }) => {
   await prepare(page, "");
   await forceNext(page, "strong");
   await pull(page);
   await finish(page);
-  await sounds(page, "session");
-  await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.click("#ok");
-  await forceNext(page, "cz");
-  await pull(page);
-  await finish(page);
-  await pull(page);
-  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  await sounds(page, "session");
-});
-
-test("動きの軽減時はSTの上昇だけ鳴り、予告音とセッション柄揃いの昇格音は鳴らさない", async ({
-  page,
-}) => {
-  await prepare(page, "hold", "all", true);
-  await pull(page);
-  await expect(page.locator(".spinning")).toHaveCount(3);
   await sounds(page, "session");
 });
 
@@ -469,26 +453,6 @@ test("SEゼロでも白青の光とセッション柄揃いは残り、音量を
   await page.click("#ok");
   await page.clock.runFor(500);
   await sounds(page);
-});
-
-test("回転中に動きの軽減へ変更しても、セッション柄の着地音だけを抑え残り時間は保つ", async ({
-  page,
-}) => {
-  await prepare(page, "cz");
-  await pull(page);
-  await page.clock.runFor(700);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(".light-guide")).toHaveCount(0);
-  await page.clock.runFor(flowerLanding - 700);
-  await expect(page.locator(".frame")).toHaveAttribute(
-    "data-reveal",
-    "session",
-  );
-  await page.clock.runFor(flowerUnlock - flowerLanding - 1);
-  await expect(page.locator(".spinning")).toHaveCount(0);
-  await page.clock.runFor(1);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  await sounds(page, "reveal");
 });
 
 for (const [phase, roll] of [

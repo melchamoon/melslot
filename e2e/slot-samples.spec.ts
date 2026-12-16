@@ -119,20 +119,6 @@ test("セッションは停止で鳴らさず、次のレバーのフリーズ�
   await history(page).toEqual(["freeze", "jackpot"]);
 });
 
-test("演出OFFではレバー停止もその効果音も出さない", async ({ page }) => {
-  await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.click("#ok");
-  await forceDetails(page, "extra", { result: "miss", freeze: "red" });
-  await page.click("#lowerPanel");
-  await press(page, "123");
-  await page.click("#lowerPanel");
-  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  await press(page, "123");
-  await stopped(page, []);
-});
-
 test("楽屋の入場音は3G目のレバーだけ。会話・復元・継続中は鳴らさず、再入場で鳴る", async ({
   page,
 }) => {

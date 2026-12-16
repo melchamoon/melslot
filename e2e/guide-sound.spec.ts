@@ -126,7 +126,7 @@ test("動画への切り替えでプレビューを終了し、旧タイマー�
   expect(await jackpots(page)).toHaveLength(1);
 });
 
-test("ミュート後の再開・SE音量ゼロ・動き抑制・リロードで導光板の音を残さない", async ({
+test("ミュート後の再開・SE音量ゼロ・リロードで導光板の音を残さない", async ({
   page,
 }) => {
   await readyTakes(page);
@@ -150,13 +150,6 @@ test("ミュート後の再開・SE音量ゼロ・動き抑制・リロードで
   await page.click("#ok");
   await preview(page);
   expect(await jackpots(page)).toHaveLength(2);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(plate)).toHaveCount(0);
-  expect((await jackpots(page))[1].stop).toBeDefined();
-  await preview(page);
-  expect(await jackpots(page)).toHaveLength(2);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await preview(page);
   await page.reload();
   await readyTakes(page);
   await expect(page.locator(plate)).toHaveCount(0);

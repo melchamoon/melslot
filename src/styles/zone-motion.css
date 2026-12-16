@@ -1,24 +1,22 @@
 /* Keep counters, stop order and PUSH hit areas fixed. Only enter when the
    containing display changes, never on the next stop or a counter update. */
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) :is(#skills, #giftTrack):not([hidden]) {
-    animation: zoneLabel 160ms ease-out;
-  }
-  main:not([data-calm]) :is(#skills span, #gifts i, #accel) {
-    transition:
-      background-color 135ms ease-out,
-      border-color 135ms ease-out,
-      box-shadow 150ms ease-out,
-      filter 150ms ease-out,
-      color 135ms ease-out;
-  }
-  main:not([data-calm]) #skills [data-level="2"]:not(:last-child)::after {
-    animation: zoneLabel 165ms ease-out;
-  }
-  main:is([data-zone="at"], [data-zone="bonus"], [data-zone="cz"])
-    #event:not(:empty) {
-    animation: zoneAward 225ms ease-out;
-  }
+main:not([data-calm]) :is(#skills, #giftTrack):not([hidden]) {
+  animation: zoneLabel 160ms ease-out;
+}
+main:not([data-calm]) :is(#skills span, #gifts i, #accel) {
+  transition:
+    background-color 135ms ease-out,
+    border-color 135ms ease-out,
+    box-shadow 150ms ease-out,
+    filter 150ms ease-out,
+    color 135ms ease-out;
+}
+main:not([data-calm]) #skills [data-level="2"]:not(:last-child)::after {
+  animation: zoneLabel 165ms ease-out;
+}
+main:is([data-zone="at"], [data-zone="bonus"], [data-zone="cz"])
+  #event:not(:empty) {
+  animation: zoneAward 225ms ease-out;
 }
 @keyframes zoneLabel {
   from {

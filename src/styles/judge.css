@@ -162,23 +162,21 @@
     0 0 0.8cqw var(--trace);
   -webkit-text-stroke: 0.12cqw;
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #judgeView[data-motion] {
-    & .judge-sweep {
-      animation: judge-sweep 17s linear infinite;
-    }
-    & .judge-stars {
-      animation: judge-star 1.8s ease-in-out infinite alternate;
-    }
-    &[data-step="align"] .judge-sweep {
-      animation-duration: 4s;
-    }
+main:not([data-calm]) #judgeView[data-motion] {
+  & .judge-sweep {
+    animation: judge-sweep 17s linear infinite;
   }
-  body:has(dialog[open]) #judgeView *,
-  body:has(dialog[open]) #judgeView *::before,
-  body:has(dialog[open]) #judgeView *::after {
-    animation-play-state: paused !important;
+  & .judge-stars {
+    animation: judge-star 1.8s ease-in-out infinite alternate;
   }
+  &[data-step="align"] .judge-sweep {
+    animation-duration: 4s;
+  }
+}
+body:has(dialog[open]) #judgeView *,
+body:has(dialog[open]) #judgeView *::before,
+body:has(dialog[open]) #judgeView *::after {
+  animation-play-state: paused !important;
 }
 @keyframes judge-sweep {
   to {

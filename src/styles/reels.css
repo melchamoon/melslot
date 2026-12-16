@@ -117,10 +117,8 @@
     0 0 5cqw color-mix(in srgb, var(--glow) 45%, transparent);
 }
 /* Only full effects blink. Lightweight play keeps a steady colored rim. */
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .frame.flash[data-reveal="freeze"] {
-    animation: freezeFlash 0.2s steps(1, end) infinite;
-  }
+main:not([data-calm]) .frame.flash[data-reveal="freeze"] {
+  animation: freezeFlash 0.2s steps(1, end) infinite;
 }
 .frame.flash[data-reveal="freeze"] .reel {
   box-shadow: inset 0 0 2.4cqw 0.4cqw var(--glow);
@@ -197,11 +195,6 @@ main:not([data-calm]) .frame.flash[data-reveal="freeze"][data-glow="rainbow"] {
 .frame.flash:where([data-reveal="session"]) .cell.hit-lit:after {
   display: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .spinning .strip {
-    filter: blur(0.25cqw);
-  }
-}
 
 /* The drum goes dark while it turns backwards, for both the session
    reveal and the LIVE JUDGE sevens, and through the lever freeze.
@@ -213,32 +206,30 @@ main:not([data-calm]) .frame.flash[data-reveal="freeze"][data-glow="rainbow"] {
 
 /* A narrow amber edge climbs with the reverse spin. Reserve the full
    rainbow and the illuminated centre row for the actual 2 s downbeat. */
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .frame[data-jackpot][data-reveal="align"] {
-    animation: reverse-charge 2s ease-out both;
-  }
-  main:not([data-calm]) .frame[data-jackpot][data-reveal="align"]::after {
-    content: "";
-    pointer-events: none;
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: linear-gradient(
-        transparent,
-        #ffb13183 25%,
-        #fff9c9 46%,
-        #fff 50%,
-        #ffad4187 69%,
-        transparent
-      )
-      0 0 / 100% 48% no-repeat;
-    padding: 0.62cqw;
-    mask:
-      linear-gradient(white 0 0) content-box,
-      linear-gradient(white 0 0);
-    mask-composite: exclude;
-    animation: reverse-rim 2s linear both;
-  }
+main:not([data-calm]) .frame[data-jackpot][data-reveal="align"] {
+  animation: reverse-charge 2s ease-out both;
+}
+main:not([data-calm]) .frame[data-jackpot][data-reveal="align"]::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+      transparent,
+      #ffb13183 25%,
+      #fff9c9 46%,
+      #fff 50%,
+      #ffad4187 69%,
+      transparent
+    )
+    0 0 / 100% 48% no-repeat;
+  padding: 0.62cqw;
+  mask:
+    linear-gradient(white 0 0) content-box,
+    linear-gradient(white 0 0);
+  mask-composite: exclude;
+  animation: reverse-rim 2s linear both;
 }
 @keyframes reverse-charge {
   0% {

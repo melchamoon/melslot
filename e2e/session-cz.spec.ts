@@ -511,9 +511,7 @@ test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレ�
   }
 });
 
-test("BONUSの期待演出からレバーでセッション柄を揃える。視差効果の抑制時はすぐに成功画面", async ({
-  page,
-}) => {
+test("BONUSの期待演出からレバーでセッション柄を揃える", async ({ page }) => {
   await forceNext(page, "judge");
   await page.click("#lowerPanel");
   await press(page);
@@ -538,7 +536,6 @@ test("BONUSの期待演出からレバーでセッション柄を揃える。視
   await page.reload();
 
   for (const reduced of [false, true]) {
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await forceDetails(page, "cz", { result: "now", game: "2" });
     await page.click("#lowerPanel");
     await press(page);
@@ -555,9 +552,9 @@ test("BONUSの期待演出からレバーでセッション柄を揃える。視
     await expect(page.locator("#suspense")).toBeHidden();
     await expect(page.locator("#awardArt")).toBeHidden();
     await page.click("#lowerPanel");
+    await finishReveal(page);
     await expect(result).toBeHidden();
     await expect(page.locator("#awardArt")).toContainText("プロローグBONUS");
-    await expect(page.locator(guide)).toHaveCount(0);
     await expect(page.locator(".spinning")).toHaveCount(3);
     await press(page);
   }

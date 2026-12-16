@@ -185,16 +185,14 @@
     radial-gradient(ellipse 13% 8% at 75% 91%, var(--glow), transparent);
   mix-blend-mode: screen;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .st-last-cut:not([data-static]) {
-    animation: st-last-look 1120ms ease-out both;
-  }
-  .st-last-cut:not([data-static]) .last-slice {
-    animation: st-last-open 1120ms cubic-bezier(0.17, 0.64, 0.32, 1) both;
-  }
-  .st-last-cut:not([data-static]) .last-spark {
-    animation: st-last-polish 880ms ease-out both;
-  }
+.st-last-cut {
+  animation: st-last-look 1120ms ease-out both;
+}
+.st-last-cut .last-slice {
+  animation: st-last-open 1120ms cubic-bezier(0.17, 0.64, 0.32, 1) both;
+}
+.st-last-cut .last-spark {
+  animation: st-last-polish 880ms ease-out both;
 }
 @keyframes st-last-look {
   0%,

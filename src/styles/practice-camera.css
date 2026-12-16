@@ -205,11 +205,6 @@
     transform: scale(0.25);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .practice-take {
-    display: none;
-  }
-}
 main[data-calm] .practice-take {
   display: none;
 }

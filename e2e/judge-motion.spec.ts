@@ -59,7 +59,6 @@ async function load(page: Page, s: GameState) {
 test("右から止めても第1停止はめるちゃも、第2停止はナギ、第3停止でレバーを促し、7の種類を示さない", async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await load(page, fromAward());
   await advance(page);
   const stage = page.locator(view);
@@ -171,7 +170,6 @@ function clearFaces(stage: HTMLElement) {
 test("実画の口元・スティック先と停止の合図を帯や点灯部から離す", async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await load(page, fromAward());
   await advance(page);
   const stage = page.locator(view);
@@ -239,7 +237,6 @@ async function animated(page: Page, s: GameState) {
   const epoch = Date.UTC(2026, 1, 1);
   await page.clock.install({ time: epoch });
   await page.clock.pauseAt(epoch + 60000);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await load(page, s);
   // The JS clock drives the actual award. Seek the CSS flight independently,
   // so a slow CI worker can still inspect the first and penultimate frames.
@@ -568,36 +565,25 @@ test("旧保存の青7は吸収中の再読込とメニューで新合計を保�
   });
 });
 
-for (const mode of ["reduce"] as const) {
-  test(
-    "旧保存の青7は画像取得失敗と動き抑制でも合計と停止操作を維持 " + mode,
-    async ({ page }) => {
-      await page.emulateMedia({
-        reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
-      });
-      const s = blueSpin();
-      await page.route("**/assets/cut-solo.jpg", (route) => route.abort());
-      await load(page, s);
-      await expect(page.locator(".judge-rig")).toBeHidden();
-      await expect(page.locator(".cut-solo")).toHaveCount(0);
-      for (const [index, key] of s.spin!.nav!.entries()) {
-        await page.keyboard.press(String(key + 1));
-        await noTable(page);
-        await stageTotal(page, [315, 340, 390][index]);
-        await expect(page.locator(".judge-add > span")).toHaveText(
-          "＋" + [10, 25, 50][index],
-        );
-        await expect(page.locator(".judge-add > span")).toHaveCSS(
-          "animation-name",
-          "none",
-        );
-        await expect(
-          page.locator(".judge-medals[data-collecting]"),
-        ).toHaveCount(0);
-      }
-      await expect(page.locator(".judge-value")).toHaveText("390");
-      await expect(page.locator(".judge-add")).toHaveText("＋50");
-      await expect(page.locator(".spinning")).toHaveCount(0);
-    },
-  );
+{
+  test("旧保存の青7は画像取得失敗でも合計と停止操作を維持", async ({
+    page,
+  }) => {
+    const s = blueSpin();
+    await page.route("**/assets/cut-solo.jpg", (route) => route.abort());
+    await load(page, s);
+    await expect(page.locator(".judge-rig")).toBeHidden();
+    await expect(page.locator(".cut-solo")).toHaveCount(0);
+    for (const [index, key] of s.spin!.nav!.entries()) {
+      await page.keyboard.press(String(key + 1));
+      await noTable(page);
+      await stageTotal(page, [315, 340, 390][index]);
+      await expect(page.locator(".judge-add > span")).toHaveText(
+        "＋" + [10, 25, 50][index],
+      );
+    }
+    await expect(page.locator(".judge-value")).toHaveText("390");
+    await expect(page.locator(".judge-add")).toHaveText("＋50");
+    await expect(page.locator(".spinning")).toHaveCount(0);
+  });
 }

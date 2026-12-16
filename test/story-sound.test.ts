@@ -44,7 +44,7 @@ await test("決着のレバーは全色で枠音を重ねず、第1停止のカ�
           for (const i of [0, 1, 2]) {
             assert(stop(s, i));
             assert.equal(!!storyCue(s), false);
-            assert.equal(lastShot(s, false, false), undefined);
+            assert.equal(lastShot(s, false), undefined);
           }
         }
         assert(maxBet(s));
@@ -52,19 +52,19 @@ await test("決着のレバーは全色で枠音を重ねず、第1停止のカ�
         assert(start(s, "miss", miss));
         assert.equal(finalLeverCue(s), "buildUp");
         assert.equal(!!storyCue(s), false);
-        assert.equal(lastShot(s, false, false), undefined);
+        assert.equal(lastShot(s, false), undefined);
         assert(stop(s, 2));
         assert.equal(finalLeverCue(s), "");
         const resumed = restore(s);
         assert.equal(finalLeverCue(resumed), "");
         // The rainbow has already confirmed the win and shows no cut.
         assert.equal(
-          lastShot(resumed, false, false)?.cut,
+          lastShot(resumed, false)?.cut,
           cut === "none" || peak === 5 ? undefined : cut,
         );
         assert(!stop(resumed, 2));
         assert(stop(resumed, 1));
-        assert.equal(lastShot(resumed, false, false), undefined);
+        assert.equal(lastShot(resumed, false), undefined);
         assert(stop(resumed, 0));
         assert.equal(finalLeverCue(resumed), "");
         assert.equal(resumed.verdict?.won, peak === 5);
@@ -75,7 +75,7 @@ await test("決着のレバーは全色で枠音を重ねず、第1停止のカ�
   }
 });
 
-await test("オート時は決着レバーの音だけ。静止画のカットインでも通常と赤を区別", () => {
+await test("オート時は決着レバーの音だけ。カットインは通常と赤を区別", () => {
   for (const cut of ["normal", "red"] satisfies FinalCut[]) {
     for (const auto of [true, false]) {
       const s = initial();
@@ -92,10 +92,10 @@ await test("オート時は決着レバーの音だけ。静止画のカット�
       assert(start(s, "miss", miss));
       assert.equal(finalLeverCue(s), "buildUp");
       assert(stop(s, 1));
-      const shot = lastShot(s, auto, true);
+      const shot = lastShot(s, auto);
       if (auto) assert.equal(shot, undefined);
       else {
-        assert(shot?.still);
+        assert(shot);
         assert.equal(
           cutSounds[shot.cut],
           cut === "normal" ? "normalCut" : "hotCut",
@@ -169,14 +169,14 @@ await test("Vは赤まで通常の枠音、虹だけ赤カットイン音、決�
           i === 6 ? "" : i === 5 ? "hotCut" : "session",
         );
         assert.equal(finalLeverCue(s), i === 6 ? "buildUp" : "");
-        assert.equal(lastShot(s, false, false), undefined);
+        assert.equal(lastShot(s, false), undefined);
         for (const [n, reel] of [1, 0, 2].entries()) {
           assert(stop(s, reel));
           assert.equal(!!storyCue(s), false);
           assert.equal(finalLeverCue(s), "");
-          assert.equal(lastShot(s, false, false), undefined, String(n));
+          assert.equal(lastShot(s, false), undefined, String(n));
           const resumed = restore(s);
-          assert.equal(lastShot(resumed, false, false), undefined);
+          assert.equal(lastShot(resumed, false), undefined);
           assert.equal(finalLeverCue(resumed), "");
           assert.equal(!!storyCue(resumed), false);
         }

@@ -199,13 +199,12 @@ async function previewBatch(page: Page, names: string[]) {
   test.setTimeout(65_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await test.step("初期状態で演出動画をオフにしてLIVE JUDGEを予約", async () => {
+  await test.step("初期状態からLIVE JUDGEを予約", async () => {
     await page.setViewportSize({ width: 1280, height: 820 });
     await observeTakes(page);
     await page.goto("/");
     await readyTakes(page);
     await page.click("#menu");
-    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.click("#ok");
     await forceNext(page, "judge");
   });

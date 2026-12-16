@@ -114,25 +114,23 @@
     inset 0 0 0.65cqw var(--key-light),
     inset 0 0 5.3cqw -0.9cqw var(--key-light);
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .challenge-stage {
-    transition: opacity 265ms ease-out;
-  }
-  main:not([data-calm]) .challenge-stage:not([data-curtain]) {
-    animation: challenge-arrive 285ms cubic-bezier(0.17, 0.57, 0.33, 1) both;
-    animation-play-state: var(--stage-play, running);
-  }
-  main:not([data-calm]) .challenge-panel {
-    transition: clip-path var(--edge-time) cubic-bezier(0.32, 0.02, 0.12, 1);
-  }
-  main:not([data-calm]) .challenge-edge {
-    transition: opacity 140ms ease-out;
-  }
-  main:not([data-calm]) .challenge-panel img {
-    transition:
-      transform var(--push-time) cubic-bezier(0.22, 0.67, 0.22, 1),
-      transform-origin var(--push-time) ease;
-  }
+main:not([data-calm]) .challenge-stage {
+  transition: opacity 265ms ease-out;
+}
+main:not([data-calm]) .challenge-stage:not([data-curtain]) {
+  animation: challenge-arrive 285ms cubic-bezier(0.17, 0.57, 0.33, 1) both;
+  animation-play-state: var(--stage-play, running);
+}
+main:not([data-calm]) .challenge-panel {
+  transition: clip-path var(--edge-time) cubic-bezier(0.32, 0.02, 0.12, 1);
+}
+main:not([data-calm]) .challenge-edge {
+  transition: opacity 140ms ease-out;
+}
+main:not([data-calm]) .challenge-panel img {
+  transition:
+    transform var(--push-time) cubic-bezier(0.22, 0.67, 0.22, 1),
+    transform-origin var(--push-time) ease;
 }
 @keyframes challenge-arrive {
   from {

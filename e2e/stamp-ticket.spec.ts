@@ -127,10 +127,9 @@ test("12個目のカードと練習への誘いを保ち、リプレイの次レ
   expect(await saved(page)).toMatchObject({ stamps: null, totalIn: 3 });
 });
 
-test("未所持時は空、夜の公園では会話・場面名・回転数の間に収まり、軽減中は静かに更新", async ({
+test("未所持時は空、夜の公園では会話・場面名・回転数の間に収まる", async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await load(page, {});
   await turn(page, 0.1);
   expect(await lastStop(page)).toEqual([]);
@@ -138,7 +137,7 @@ test("未所持時は空、夜の公園では会話・場面名・回転数の�
   await load(page, { stamps: 9, since: 100, games: 100 });
   await turn(page, 0.1);
   await check(page, 9);
-  expect(await lastStop(page)).toEqual([]);
+  await lastStop(page);
   await check(page, 10);
   await expect(page.locator("#stage")).toHaveText("夜の公園");
   await expect(page.locator(".lcd > .lyric")).not.toBeEmpty();
@@ -156,6 +155,6 @@ test("未所持時は空、夜の公園では会話・場面名・回転数の�
   expect(fits).toBe(true);
   await load(page, { stamps: 10 });
   await turn(page, 0.1);
-  expect(await lastStop(page)).toEqual([]);
+  await lastStop(page);
   await check(page, 11);
 });

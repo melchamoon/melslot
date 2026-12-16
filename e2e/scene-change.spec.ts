@@ -353,19 +353,6 @@ test("曲紹介の自然終了後も同じ演奏画を保ち、第1停止で次�
   await expect(stage).toHaveAttribute("data-beat", "1");
 });
 
-test("端末の動き抑制時も場面はレバーで切り替え、カットインを省略", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await fromGame(page, 9, "common");
-  await finishSpin(page);
-  await expect(page.locator("#stage")).toHaveText("放課後");
-  await page.click("#lowerPanel");
-  await expect(page.locator("#stage")).toHaveText("ゲームセンター");
-  await expect(page.locator(".scene-cut")).toHaveCount(0);
-  for (const key of "123") await page.keyboard.press(key);
-});
-
 test("オート中の場面変更にカットインを挟まない", async ({ page }) => {
   await forceNext(page, "practice8");
   await toggleAuto(page);
@@ -410,7 +397,7 @@ test("次の絵が届く前は光もタイトルも動かず、旧画面から�
   }
   await expect(old).toHaveCSS("animation-play-state", "running");
   await expect(badge).toHaveCSS("animation-play-state", "running");
-  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.runFor(900);
   await expect(old).toHaveCount(0);
   await expect(badge).toContainText("練習開始！");
 });

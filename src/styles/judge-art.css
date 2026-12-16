@@ -139,15 +139,13 @@
     text-shadow: 0 0.35cqw 0.26cqw #000;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]):has(.frame[data-reveal="seven"])
-    #judgeView[data-step="seven"] {
-    & .judge-score {
-      animation: judge-strike 360ms ease-out both;
-    }
-    & .judge-art {
-      animation: judge-focus 540ms ease-out both;
-    }
+main:not([data-calm]):has(.frame[data-reveal="seven"])
+  #judgeView[data-step="seven"] {
+  & .judge-score {
+    animation: judge-strike 360ms ease-out both;
+  }
+  & .judge-art {
+    animation: judge-focus 540ms ease-out both;
   }
 }
 @keyframes judge-strike {

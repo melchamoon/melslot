@@ -148,8 +148,3 @@ main[data-mode="extra"] #backdrop::after {
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  [data-wagakki] {
-    display: none;
-  }
-}

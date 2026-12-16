@@ -51,14 +51,13 @@ const solo = { count: "drum", answer: "string", unison: "duo" } as const;
 
 // Only the order in which stops were accepted matters, never the reel index.
 // Read the colour on the first stop, not while painting the closing title.
-export function lastShot(s: GameState, auto: boolean, reduced: boolean) {
+export function lastShot(s: GameState, auto: boolean) {
   if (!s.hold?.story || s.spin?.stopped.length !== 1 || auto) return undefined;
   const cut = finalCut(s);
   if (cut === "none") return undefined;
   return {
     cut,
     close: cut === "red" ? "duo" : solo[s.hold.story],
-    still: reduced,
   };
 }
 

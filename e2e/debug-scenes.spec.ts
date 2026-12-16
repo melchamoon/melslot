@@ -20,12 +20,6 @@ async function reserve(page: Page, id: string) {
   await choose(page, id);
   await page.click("#reserveScene");
 }
-async function moviesOff(page: Page) {
-  await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.click("#ok");
-}
-
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0.98;
@@ -150,10 +144,10 @@ test("超セッションのレバー停止中に別の見どころへ切り替�
 test("見どころの青7は1G目を0枚で始め、第3停止で上乗せする", async ({
   page,
 }) => {
-  await moviesOff(page);
   await reserve(page, "judge-blue");
   for (let i = 0; i < 3; i++) {
     await pull(page);
+    await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 10000 });
     await stop(page);
   }
   await expect(page.locator("#judgeView")).toHaveAttribute(
@@ -165,6 +159,9 @@ test("見どころの青7は1G目を0枚で始め、第3停止で上乗せする
     "data-kind",
     "blue",
   );
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
+    timeout: 10000,
+  });
   await pull(page);
   for (const key of ["", "1", "2", "3"]) {
     if (key) await stop(page, key);

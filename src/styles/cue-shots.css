@@ -328,8 +328,3 @@
 main[data-calm] #cueShot {
   display: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .lcd > #cueShot {
-    display: none;
-  }
-}

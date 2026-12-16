@@ -107,25 +107,23 @@
     );
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .lcd[data-stage-pan] .session-air::before,
-  .lcd[data-stage-pan] .session-air::after {
-    animation: session-swing var(--swing) -1s ease-in-out alternate infinite;
-    animation-play-state: var(--stage-play, running);
-  }
-  .lcd[data-stage-pan] .session-air::after {
-    animation-delay: -3.2s;
-  }
-  .lcd[data-stage-pan] .session-air[data-room="paper"]::before {
-    animation-name: session-sun;
-    animation-duration: 4.8s;
-  }
-  .lcd[data-stage-pan] .session-air[data-room="paper"]::after {
-    animation-name: session-breeze;
-    animation-duration: 5.6s;
-    animation-direction: normal;
-    animation-timing-function: linear;
-  }
+.lcd[data-stage-pan] .session-air::before,
+.lcd[data-stage-pan] .session-air::after {
+  animation: session-swing var(--swing) -1s ease-in-out alternate infinite;
+  animation-play-state: var(--stage-play, running);
+}
+.lcd[data-stage-pan] .session-air::after {
+  animation-delay: -3.2s;
+}
+.lcd[data-stage-pan] .session-air[data-room="paper"]::before {
+  animation-name: session-sun;
+  animation-duration: 4.8s;
+}
+.lcd[data-stage-pan] .session-air[data-room="paper"]::after {
+  animation-name: session-breeze;
+  animation-duration: 5.6s;
+  animation-direction: normal;
+  animation-timing-function: linear;
 }
 @keyframes session-swing {
   from {

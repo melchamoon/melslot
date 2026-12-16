@@ -94,8 +94,8 @@ function karaoke() {
       root.replaceChildren();
       start();
     },
-    update(pause: boolean, still: boolean) {
-      const state = still ? "still" : pause ? "paused" : "running";
+    update(pause: boolean) {
+      const state = pause ? "paused" : "running";
       if (root.dataset.state === state) return;
       root.dataset.state = state;
       if (state === "running") return schedule();
@@ -103,10 +103,6 @@ function karaoke() {
         clearTimeout(timer);
         timer = undefined;
         remaining = Math.max(0, due - performance.now());
-      }
-      if (still) {
-        if (root.childElementCount > 1) root.firstElementChild?.remove();
-        root.lastElementChild?.classList.remove("arrive");
       }
     },
     dispose() {
@@ -121,10 +117,10 @@ export function restartPrologue() {
   sequence?.restart();
 }
 
-export function showPrologue(active: boolean, paused: boolean, still: boolean) {
+export function showPrologue(active: boolean, paused: boolean) {
   if (active) {
     sequence ??= karaoke();
-    sequence.update(paused, still);
+    sequence.update(paused);
   } else if (sequence) {
     sequence.dispose();
     sequence = undefined;

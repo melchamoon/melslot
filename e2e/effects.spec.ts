@@ -80,24 +80,3 @@ test("楽屋で右下がりベルの払出と停止位置を復元", async ({ pa
   await page.click("#lowerPanel");
   await expect(page.locator(".hit-lit")).toHaveCount(0);
 });
-test("モーション抑制は景品や遊技の進行に影響しない", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await play(page, "at");
-  await finish(page);
-  await expect(page.locator(".lcd>video")).toBeHidden();
-  await play(page, "reverse");
-  await finish(page);
-  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-  await expect(page.locator("#reels img")).toHaveCount(12);
-  // The forced CZ ends the prologue on its first actual game. The result
-  // stays on screen until the following lever reveals that CZ.
-  await expect(page.locator("#suspense")).toBeHidden();
-  await page.click("#lowerPanel");
-  await expect(page.locator("#bonusResult")).toHaveText(/^\s*TOTAL[0-9,]+枚$/);
-  await expect(page.locator(".lcd>video")).toBeHidden();
-  await page.click("#lowerPanel");
-  await expect(page.locator("#bonusResult")).toBeHidden();
-  await expect(page.locator("#count")).toHaveText("残り 8 G");
-  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-});

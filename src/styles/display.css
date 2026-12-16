@@ -24,14 +24,12 @@ dialog::backdrop {
 }
 /* Keep the credit controls still and immediately operable during the fade.
    Returning fades in the cabinet, so a closed dialog never blocks the lever. */
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) ~ #panel[open]:has(#borrow),
-  main:not([data-calm]) ~ #panel[open]:has(#borrow)::backdrop {
-    animation: creditIn 190ms ease-out;
-  }
-  main:not([data-calm]):has(~ #panel:not([open]) #borrow) {
-    animation: creditReturn 150ms ease-out;
-  }
+main:not([data-calm]) ~ #panel[open]:has(#borrow),
+main:not([data-calm]) ~ #panel[open]:has(#borrow)::backdrop {
+  animation: creditIn 190ms ease-out;
+}
+main:not([data-calm]):has(~ #panel:not([open]) #borrow) {
+  animation: creditReturn 150ms ease-out;
 }
 @keyframes creditIn {
   from {
@@ -144,16 +142,6 @@ dialog #content .primary {
 @keyframes hue {
   to {
     filter: hue-rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *:before,
-  *:after {
-    animation: none !important;
-  }
-  .spinning .strip {
-    filter: blur(1cqw);
   }
 }
 .volume {

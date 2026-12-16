@@ -217,8 +217,3 @@ main:has(.frame[data-reveal]) .st-concert-house {
 #backdrop .st-concert-house *::after {
   animation-play-state: var(--concert-clock, running);
 }
-@media (prefers-reduced-motion: reduce) {
-  .st-concert-house {
-    display: none;
-  }
-}

@@ -98,25 +98,23 @@
   inset: 3px;
   background: linear-gradient(#0a052750, transparent 21% 79%, #0a052750);
 }
-@media (prefers-reduced-motion: no-preference) {
-  #panel[open] #payoutExample[data-animate] [data-lit]::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      106deg,
-      transparent 22%,
-      white 47% 53%,
-      transparent 78%
-    );
-    animation: payout-sample-light 370ms var(--sample-delay, 0ms) ease-out both;
-  }
-  #payoutExample [data-lit]:nth-child(3n + 2)::before {
-    --sample-delay: 75ms;
-  }
-  #payoutExample [data-lit]:nth-child(3n)::before {
-    --sample-delay: 150ms;
-  }
+#panel[open] #payoutExample[data-animate] [data-lit]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    106deg,
+    transparent 22%,
+    white 47% 53%,
+    transparent 78%
+  );
+  animation: payout-sample-light 370ms var(--sample-delay, 0ms) ease-out both;
+}
+#payoutExample [data-lit]:nth-child(3n + 2)::before {
+  --sample-delay: 75ms;
+}
+#payoutExample [data-lit]:nth-child(3n)::before {
+  --sample-delay: 150ms;
 }
 @keyframes payout-sample-light {
   from {

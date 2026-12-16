@@ -244,26 +244,6 @@ test("連打と復帰では過去のカットが残らない。途中の静止�
   await expect(cut).toHaveCount(0);
 });
 
-for (const mode of ["reduce"] as const) {
-  test(
-    mode + "は台詞と青枠を維持しカットや光の移動を増やさない",
-    async ({ page }) => {
-      if (mode === "reduce")
-        await page.emulateMedia({ reducedMotion: "reduce" });
-      await arrive(page, "unison", "st");
-      for (const key of "123") {
-        await page.keyboard.press(key);
-        await expect(page.locator(moment)).toHaveCount(0);
-      }
-      await expect(page.locator(".lyric")).toContainText(
-        "じゃ、スティック貸して。",
-      );
-      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
-      await expect(page.locator("#stStory > img.ready")).toBeVisible();
-    },
-  );
-}
-
 test("5Gのユニゾンは青〜赤でも顔写真を出さず、最終Gは決着の絵に切り替わる", async ({
   page,
 }, info) => {

@@ -112,7 +112,6 @@ test("オートをATで解除し、下パネルの停止も15枚ナビに従う"
   await page.goto("/");
 
   await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await forceNext(page, "at");
   await openDebug(page, "run");

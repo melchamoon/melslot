@@ -1,87 +1,85 @@
 /* The reverse sweep stays on the metal bezel and its two vent lenses.
    The opaque wheel housing covers the spill behind the glass. */
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm])
-    .bay:has(> .frame[data-reveal="align"][data-judging][data-blue-run]) {
-    --seven-band:
-      #ff1686, #ff3121, #ffac00, #fff459, #27ff83, #03efff, #3675ff, #9d29ff;
-    --seven-spectrum:
-      var(--seven-band), var(--seven-band), var(--seven-band),
-      var(--seven-band), #ff1686;
-    --seven-time: 3250ms;
-    --seven-travel: var(--seven-time) cubic-bezier(0.37, 0.14, 0.73, 0.48) both;
+main:not([data-calm])
+  .bay:has(> .frame[data-reveal="align"][data-judging][data-blue-run]) {
+  --seven-band:
+    #ff1686, #ff3121, #ffac00, #fff459, #27ff83, #03efff, #3675ff, #9d29ff;
+  --seven-spectrum:
+    var(--seven-band), var(--seven-band), var(--seven-band), var(--seven-band),
+    #ff1686;
+  --seven-time: 3250ms;
+  --seven-travel: var(--seven-time) cubic-bezier(0.37, 0.14, 0.73, 0.48) both;
 
+  &::before,
+  &::after {
+    background:
+      repeating-linear-gradient(
+        160deg,
+        #050612 0 0.28cqw,
+        #14142a 0.36cqw 0.56cqw,
+        #fffb 0.7cqw,
+        #19062244 0.99cqw,
+        transparent 0.98cqw 2.14cqw,
+        #020410a8 2.3cqw
+      ),
+      linear-gradient(
+        90deg,
+        #0a0615 2%,
+        #06133255 20%,
+        transparent 32% 40%,
+        #ffffffe6 47%,
+        transparent 54%,
+        #03021a88 73%,
+        #01071d 90%
+      ),
+      linear-gradient(var(--seven-spectrum)) 0 0 / 100% 400%;
+    animation: seven-risers var(--seven-travel);
+  }
+  &:has(> [data-reveal-paused])::before,
+  &:has(> [data-reveal-paused])::after {
+    animation-play-state: paused;
+  }
+
+  & > .frame {
+    isolation: isolate;
+    background: linear-gradient(103deg, var(--seven-spectrum)) 0 0 / 400% 100%;
+    animation: seven-spectrum var(--seven-travel);
+
+    & > #reels {
+      outline: 0.24cqw solid #080c20;
+      box-shadow: 0 0 0 0.37cqw #fffa;
+    }
     &::before,
     &::after {
+      content: "";
+      position: absolute;
+      border-radius: 2.15cqw;
+      pointer-events: none;
+    }
+    &::before {
+      z-index: -1;
+      inset: -1.36cqw -1.72cqw;
+      background: inherit;
+      filter: blur(1.07cqw) saturate(1.55);
+    }
+    /* Opposed highlights race down the bevel and meet over the seven.
+       The hollow centre keeps this layer clear of the moving strips. */
+    &::after {
+      --shine:
+        transparent 16%, #fff7 41%, white 47% 51%, #fffa 54%, transparent 75%;
+      inset: -1cqw -1.24cqw;
+      padding: 1.9cqw 2.14cqw;
       background:
-        repeating-linear-gradient(
-          160deg,
-          #050612 0 0.28cqw,
-          #14142a 0.36cqw 0.56cqw,
-          #fffb 0.7cqw,
-          #19062244 0.99cqw,
-          transparent 0.98cqw 2.14cqw,
-          #020410a8 2.3cqw
-        ),
-        linear-gradient(
-          90deg,
-          #0a0615 2%,
-          #06133255 20%,
-          transparent 32% 40%,
-          #ffffffe6 47%,
-          transparent 54%,
-          #03021a88 73%,
-          #01071d 90%
-        ),
-        linear-gradient(var(--seven-spectrum)) 0 0 / 100% 400%;
-      animation: seven-risers var(--seven-travel);
-    }
-    &:has(> [data-reveal-paused])::before,
-    &:has(> [data-reveal-paused])::after {
-      animation-play-state: paused;
-    }
-
-    & > .frame {
-      isolation: isolate;
-      background: linear-gradient(103deg, var(--seven-spectrum)) 0 0 / 400% 100%;
-      animation: seven-spectrum var(--seven-travel);
-
-      & > #reels {
-        outline: 0.24cqw solid #080c20;
-        box-shadow: 0 0 0 0.37cqw #fffa;
-      }
-      &::before,
-      &::after {
-        content: "";
-        position: absolute;
-        border-radius: 2.15cqw;
-        pointer-events: none;
-      }
-      &::before {
-        z-index: -1;
-        inset: -1.36cqw -1.72cqw;
-        background: inherit;
-        filter: blur(1.07cqw) saturate(1.55);
-      }
-      /* Opposed highlights race down the bevel and meet over the seven.
-         The hollow centre keeps this layer clear of the moving strips. */
-      &::after {
-        --shine:
-          transparent 16%, #fff7 41%, white 47% 51%, #fffa 54%, transparent 75%;
-        inset: -1cqw -1.24cqw;
-        padding: 1.9cqw 2.14cqw;
-        background:
-          linear-gradient(117deg, var(--shine)) 0 0 / 34% 100% no-repeat,
-          linear-gradient(243deg, var(--shine)) 0 0 / 34% 100% no-repeat;
-        box-shadow:
-          inset 0 0 0 0.17cqw #fff9,
-          inset 0 0 0 0.37cqw #09072066;
-        mask:
-          linear-gradient(white 0 0) content-box,
-          linear-gradient(white 0 0);
-        mask-composite: exclude;
-        animation: seven-sweep var(--seven-time) linear both;
-      }
+        linear-gradient(117deg, var(--shine)) 0 0 / 34% 100% no-repeat,
+        linear-gradient(243deg, var(--shine)) 0 0 / 34% 100% no-repeat;
+      box-shadow:
+        inset 0 0 0 0.17cqw #fff9,
+        inset 0 0 0 0.37cqw #09072066;
+      mask:
+        linear-gradient(white 0 0) content-box,
+        linear-gradient(white 0 0);
+      mask-composite: exclude;
+      animation: seven-sweep var(--seven-time) linear both;
     }
   }
 }

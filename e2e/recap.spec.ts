@@ -9,7 +9,6 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
   await page.goto("/");
 
   await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await forceNext(page, "high");
   const spin = async () => {

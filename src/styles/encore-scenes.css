@@ -72,12 +72,8 @@
     var(--move) var(--sweep) ease-in-out alternate infinite,
     st-arrive 700ms ease-in-out both;
 }
-:is(.st-scenes, .rush-scenes):is([data-state="paused"], [data-state="still"])
-  img {
+:is(.st-scenes, .rush-scenes)[data-state="paused"] img {
   animation-play-state: paused;
-}
-:is(.st-scenes, .rush-scenes)[data-state="still"] img {
-  animation-name: none;
 }
 @keyframes st-drum {
   from {

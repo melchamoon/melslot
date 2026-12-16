@@ -81,13 +81,11 @@ main:has(.frame:is([data-reveal="session"], [data-reveal="release"])) #suspense,
   display: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #suspense[data-enter] b {
-    animation: subtitle-in 150ms ease-out both;
-  }
-  main[inert] #suspense[data-enter] b {
-    animation-play-state: paused;
-  }
+main:not([data-calm]) #suspense[data-enter] b {
+  animation: subtitle-in 150ms ease-out both;
+}
+main[inert] #suspense[data-enter] b {
+  animation-play-state: paused;
 }
 
 @keyframes subtitle-in {

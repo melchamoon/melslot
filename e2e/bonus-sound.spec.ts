@@ -176,7 +176,6 @@ async function draw(page: Page, next = "bell") {
 // The last paid game of a seven won during the prologue, which returns to a
 // full 50G set. The next lever is drawn as `next`.
 async function ending(page: Page, next = "bell") {
-  await page.emulateMedia({ reducedMotion: "reduce" });
   const s: GameState = {
     ...initial(),
     mode: "rush",
@@ -227,7 +226,6 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(listen);
   await page.goto("/");
   await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
 });
 

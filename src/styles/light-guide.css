@@ -182,12 +182,10 @@
 }
 /* Keep all 45 cycles on the same compositor timeline as the 3 s plate.
    Each half lasts 1/30 s. No JS timer or per-pulse canvas work. */
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .light-guide > .guide-engraving {
-    --guide-pulses: 45;
-    animation: guide-filament calc(var(--guide-duration) / var(--guide-pulses))
-      steps(1, end) var(--guide-pulses) both;
-  }
+main:not([data-calm]) .light-guide > .guide-engraving {
+  --guide-pulses: 45;
+  animation: guide-filament calc(var(--guide-duration) / var(--guide-pulses))
+    steps(1, end) var(--guide-pulses) both;
 }
 @keyframes guide-filament {
   0% {
@@ -346,11 +344,6 @@
     transform: rotate(39deg) scale(0.41);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .lcd > .light-guide {
-    display: none;
-  }
-}
 /* The glass lights at the first reverse frame. Keep the old stage under
    its outline until normal play and the new card start together. */
 main:has(.frame[data-reveal])
@@ -395,11 +388,5 @@ main:has(.frame[data-reveal])
   }
   to {
     opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lcd > #awardArt[data-primed],
-  .lcd > .award-backing {
-    display: none;
   }
 }

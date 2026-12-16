@@ -108,17 +108,11 @@ test("会話中は同じカメラを保ち、メニューと映像の裏では�
   await page.click(".lcd > video");
   await expect(deck).toHaveCSS("animation-play-state", "running");
   await samePan();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(deck).toHaveCSS("animation-name", "none");
 });
 
-test("視差効果を抑えた端末と前兆では通常のカメラが止まる", async ({ page }) => {
+test("前兆では通常のカメラから練習のカメラに切り替わる", async ({ page }) => {
   await page.goto("/");
   const deck = page.locator("#backdrop");
-  await expect(deck).toHaveCSS("animation-name", "after-school");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(deck).toHaveCSS("animation-name", "none");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(deck).toHaveCSS("animation-name", "after-school");
   await forceNext(page, "practice8");
   await page.click("#lowerPanel");

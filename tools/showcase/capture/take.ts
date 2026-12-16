@@ -75,7 +75,6 @@ export async function capture(
     deviceScaleFactor: 2,
     hasTouch: true,
     serviceWorkers: "block",
-    reducedMotion: "no-preference",
   });
   const seed = checkpoint(segment).snapshot();
   const { page, errors } = await prepare(context, origin, seed);

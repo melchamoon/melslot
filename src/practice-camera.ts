@@ -8,7 +8,6 @@ import "./styles/practice-reaction.css";
 
 const deck = $("backdrop");
 const panel = $("panel");
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let current: HTMLElement | undefined;
 let owner: object | undefined;
 let rolling = false;
@@ -43,7 +42,6 @@ function clear() {
   current?.remove();
   current = undefined;
 }
-reduced.addEventListener("change", clear);
 document.addEventListener("visibilitychange", clear);
 panel.addEventListener("toggle", clear);
 
@@ -110,8 +108,7 @@ function closeUp(rows: PracticeRows) {
         current === node &&
         !node.hasAttribute("data-leaving") &&
         !document.hidden &&
-        !panel.open &&
-        !reduced.matches
+        !panel.open
       )
         playFinalCut("red");
     },
@@ -135,7 +132,7 @@ export function showPracticeCamera(
   }
   const landed = rolling && step === undefined;
   rolling = !!rows && step !== undefined;
-  if (!rows || calm || reduced.matches || document.hidden || panel.open) {
+  if (!rows || calm || document.hidden || panel.open) {
     clear();
     return;
   }

@@ -132,46 +132,6 @@ test("上位前半の3停止と手動BETで写真を巻き戻さず、後半の�
   await passEntryTitle(page);
 });
 
-test("演出オフと動き抑制では時計やBETでは替えず、4・7G目のレバーだけで静かに切り替える", async ({
-  page,
-}) => {
-  for (const reduced of [true]) {
-    await page.emulateMedia({
-      reducedMotion: reduced ? "reduce" : "no-preference",
-    });
-    await load(page, {
-      phase: reduced ? "main" : "intro",
-      upper: reduced,
-      left: reduced ? 48 : 18,
-    });
-    const pictures = page.locator(deck);
-    await expect(pictures).toHaveAttribute("data-state", "still");
-    for (const [i, name] of [
-      "stage-red",
-      "rush-drum",
-      "rush-drum",
-      "rush-drum",
-      "rush-band",
-    ].entries()) {
-      if (i === 0) await shot(page, name);
-      await page.keyboard.press("b");
-      await page.clock.fastForward(12500);
-      await shot(page, i === 1 ? "stage-red" : i === 4 ? "rush-drum" : name);
-      await pull(page);
-      const pic = await shot(page, name);
-      await expect(pic).toHaveCSS("animation-name", "none");
-      await expect(pictures.locator("img")).toHaveCount(1);
-      await stop(page);
-      await shot(page, name);
-      if (i === 1) {
-        await page.reload();
-        await shot(page, name);
-      }
-    }
-    await expect(page.locator("#games")).toHaveText("85");
-  }
-});
-
 test("ソロの読み込みが遅く合奏絵が欠けても舞台を残し、当選画へ移った後に古い写真を戻さない", async ({
   page,
 }) => {

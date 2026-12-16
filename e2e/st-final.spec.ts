@@ -35,14 +35,7 @@ async function ready(page: Page) {
 
 const card = "#stStory > .st-last-cut";
 const final = "#stStory[data-step=final]";
-type Mode = "all" | "reduce";
-async function setup(
-  page: Page,
-  cut: FinalCut,
-  mode: Mode = "all",
-  win = false,
-  left: 1 | 2 = 1,
-) {
+async function setup(page: Page, cut: FinalCut, win = false, left: 1 | 2 = 1) {
   const s: GameState = {
     ...initial(),
     mode: "rush",
@@ -70,9 +63,6 @@ async function setup(
         JSON.stringify({ s: state, sound: true, levels: {} }),
       );
   }, s);
-  await page.emulateMedia({
-    reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
-  });
   await page.setViewportSize({ width: 320, height: 568 });
   const now = Date.UTC(2026, 1, 1);
   await page.clock.install({ time: now });
@@ -92,21 +82,15 @@ async function setup(
   await sounds(page);
 }
 
-for (const [cut, order, mode, accent] of [
-  ["none", "123", "all", null],
-  ["normal", "231", "all", "normalCut"],
-  ["red", "312", "all", "hotCut"],
-  ["red", "123", "reduce", "hotCut"],
+for (const [cut, order, accent] of [
+  ["none", "123", null],
+  ["normal", "231", "normalCut"],
+  ["red", "312", "hotCut"],
 ] as const) {
   test(
-    mode +
-      "の決着・" +
-      cut +
-      "。最初の有効停止" +
-      order[0] +
-      "だけカットインとSE",
+    "決着・" + cut + "。最初の有効停止" + order[0] + "だけカットインとSE",
     async ({ page }) => {
-      await setup(page, cut, mode);
+      await setup(page, cut);
       const cues: Cue[] = ["buildUp"];
       const overlay = page.locator(card);
       await page.keyboard.down("Space");
@@ -144,7 +128,6 @@ for (const [cut, order, mode, accent] of [
             "::before",
           );
           return {
-            still: el.hasAttribute("data-static"),
             moves: moves.length,
             portrait: style.backgroundImage,
             visible: getComputedStyle(el).opacity,
@@ -152,9 +135,7 @@ for (const [cut, order, mode, accent] of [
         });
         expect(sample.portrait).toContain("/assets/cut-" + face + ".jpg");
         expect(sample.visible).toBe("1");
-        expect(sample.still).toBe(mode !== "all");
-        if (sample.still) expect(sample.moves).toBe(0);
-        else expect(sample.moves).toBeGreaterThan(0);
+        expect(sample.moves).toBeGreaterThan(0);
       } else await expect(overlay).toHaveCount(0);
       await sounds(page, ...cues);
       await page.keyboard.press(order[0]);
@@ -181,7 +162,7 @@ for (const cut of ["normal", "red"] as const) {
       cut +
       "を指定しても次の判定Gはカットインなし",
     async ({ page }) => {
-      await setup(page, cut, "all", true, 2);
+      await setup(page, cut, true, 2);
       const cues: Cue[] = ["hotCut"];
       await page.keyboard.press("Space");
       await expect(page.locator("#stStory")).toHaveAttribute("data-step", "5");
@@ -253,7 +234,7 @@ for (const audio of ["mute", "fx"] as const) {
     audio +
       "で虹から判定へ。解除後も昇格音と決着音が遅れて鳴らず、カットインも出ない",
     async ({ page }) => {
-      await setup(page, "normal", "all", true, 2);
+      await setup(page, "normal", true, 2);
       async function configure(zero: boolean) {
         if (audio === "mute") return page.click("#sound");
         await page.click("#menu");

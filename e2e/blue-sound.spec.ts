@@ -19,12 +19,7 @@ const win = "hotCut";
 
 // Build both checkpoints with played games. A reload must resume the most
 // recent real input, never reapply the original checkpoint or its sound.
-async function prepare(
-  page: Page,
-  at: "ready" | "300",
-  roll: number,
-  movies: "all" | "major" | "off" = "off",
-) {
+async function prepare(page: Page, at: "ready" | "300", roll: number) {
   const s = initial();
   function spin(flag: "judge" | "miss" | "", r: number) {
     expect(start(s, flag, () => r)).toBe(true);
@@ -38,9 +33,6 @@ async function prepare(
     expect(s.amount).toMatchObject({ kind: "blue", value: 300, games: 6 });
     expect(s.bonusProgress?.games).toBe(6);
   }
-  await page.emulateMedia({
-    reducedMotion: movies === "off" ? "reduce" : "no-preference",
-  });
   await observeTakes(page);
   await page.addInitScript(observeChimes);
   await page.addInitScript(
@@ -154,7 +146,6 @@ test("青7は継続役の第3停止でだけ加算音が鳴り、次の共通ベ
 test("消音中の加算音は後追いせず、解除後の第3停止で確定音が鳴る", async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await prepare(page, "300", 0.98);
   await page.goto("/");
   await ready(page);
@@ -217,8 +208,7 @@ test("青7は終了ゲームの第3停止で確定音が鳴り、次レバーと
   const epoch = Date.UTC(2026, 1, 1);
   await page.clock.install({ time: epoch });
   await page.clock.pauseAt(epoch + 60000);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await prepare(page, "300", 0.98, "all");
+  await prepare(page, "300", 0.98);
   await page.goto("/");
   await ready(page);
   await pull(page);

@@ -5,7 +5,6 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   page,
 }, info) => {
   const now = Date.now();
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 60000);
   await page.goto("/");
@@ -166,7 +165,6 @@ test("設定を復元し、4倍速で指定した10Gを消化して自動停止�
   await page.addInitScript(() => (Math.random = () => 0.94));
   await page.goto("/");
   await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await openDebug(page, "run");
   await page.selectOption("#autoSpeed", "4");

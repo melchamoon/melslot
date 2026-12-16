@@ -397,7 +397,6 @@ test("LIVE JUDGEは確定の大当り音を1度だけ再生し、判定レバー
   page,
 }) => {
   await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await forceNext(page, "judge");
   await lever(page);

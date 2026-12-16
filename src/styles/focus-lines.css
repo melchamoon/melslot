@@ -23,12 +23,10 @@
 main:not(:has(.frame:is([data-reveal="session"], [data-reveal="release"])))
   .lcd:has(> #suspense:not([hidden])):not(:has(> video:not([hidden]))) {
   --question-zoom: 1.08;
-  @media (prefers-reduced-motion: no-preference) {
-    &:has(> #suspense[data-enter]):not(main[data-calm] *) {
-      animation: question-zoom-in 200ms ease-out both;
-      &:is(main[inert] *) {
-        animation-play-state: paused;
-      }
+  &:has(> #suspense[data-enter]):not(main[data-calm] *) {
+    animation: question-zoom-in 200ms ease-out both;
+    &:is(main[inert] *) {
+      animation-play-state: paused;
     }
   }
   /* Add the crop to the paused camera without moving the HUD or the lines. */
@@ -66,18 +64,16 @@ main:not(:has(.frame:is([data-reveal="session"], [data-reveal="release"])))
     --question-zoom: 1;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  main[data-zone="cz"]:not([data-calm]):not(:has(.frame[data-reveal]))
-    .lcd:has(> #suspense[hidden]):not(:has(> video:not([hidden])))
-    > #backdrop {
-    transition: scale var(--question-return) ease-out;
-  }
-  main:not([data-calm]) .focus-lines,
-  main:not([data-calm]) #stStory::after {
-    animation: focus-lines var(--focus-cycle, 0s) steps(1) infinite;
-  }
-  main[inert] .focus-lines,
-  main[inert] #stStory::after {
-    animation-play-state: paused;
-  }
+main[data-zone="cz"]:not([data-calm]):not(:has(.frame[data-reveal]))
+  .lcd:has(> #suspense[hidden]):not(:has(> video:not([hidden])))
+  > #backdrop {
+  transition: scale var(--question-return) ease-out;
+}
+main:not([data-calm]) .focus-lines,
+main:not([data-calm]) #stStory::after {
+  animation: focus-lines var(--focus-cycle, 0s) steps(1) infinite;
+}
+main[inert] .focus-lines,
+main[inert] #stStory::after {
+  animation-play-state: paused;
 }

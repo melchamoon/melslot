@@ -213,51 +213,49 @@
     visibility: hidden;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #judgeView[data-motion][data-accent] {
-    & .cut-solo img {
-      transition: scale 380ms cubic-bezier(0.12, 0.78, 0.26, 1);
-    }
-    & .judge-medals[data-collecting] + .judge-add > [data-face] {
-      animation: blue-collect var(--travel) linear both;
-    }
-    & .judge-add i {
-      position: absolute;
-      inset: 14% -9%;
-      z-index: -1;
-      opacity: 0;
-      transform-origin: right center;
-      border-radius: 50%;
-      background:
-        linear-gradient(90deg, transparent, white, var(--coin), transparent)
-          left 48% / 95% 0.32cqw no-repeat,
-        linear-gradient(90deg, transparent, var(--coin), transparent) center
-          61% / 97% 0.16cqw no-repeat,
-        radial-gradient(ellipse, #ffd56fa6, transparent 67%);
-      filter: drop-shadow(0 0 0.4cqw var(--rim));
-      animation: blue-trail var(--travel) linear both;
-    }
-    & .judge-medals[data-credited] .judge-value > span {
-      animation: blue-credit 260ms ease-out;
-    }
-    & .judge-medals[data-credited] .judge-value::before {
-      content: "";
-      position: absolute;
-      inset: 0 -4.6cqw;
-      z-index: -1;
-      background:
-        radial-gradient(
-          ellipse 56% 2.5% at 50% 48%,
-          white,
-          var(--shine) 30%,
-          transparent
-        ),
-        radial-gradient(ellipse at 50% 48%, var(--coin) 16%, transparent 70%);
-      animation: blue-catch 260ms ease-out both;
-    }
-    &[data-step="result"] .judge-medals[data-credited] ~ .judge-cue {
-      animation: blue-finish 260ms ease-out;
-    }
+main:not([data-calm]) #judgeView[data-motion][data-accent] {
+  & .cut-solo img {
+    transition: scale 380ms cubic-bezier(0.12, 0.78, 0.26, 1);
+  }
+  & .judge-medals[data-collecting] + .judge-add > [data-face] {
+    animation: blue-collect var(--travel) linear both;
+  }
+  & .judge-add i {
+    position: absolute;
+    inset: 14% -9%;
+    z-index: -1;
+    opacity: 0;
+    transform-origin: right center;
+    border-radius: 50%;
+    background:
+      linear-gradient(90deg, transparent, white, var(--coin), transparent) left
+        48% / 95% 0.32cqw no-repeat,
+      linear-gradient(90deg, transparent, var(--coin), transparent) center 61% /
+        97% 0.16cqw no-repeat,
+      radial-gradient(ellipse, #ffd56fa6, transparent 67%);
+    filter: drop-shadow(0 0 0.4cqw var(--rim));
+    animation: blue-trail var(--travel) linear both;
+  }
+  & .judge-medals[data-credited] .judge-value > span {
+    animation: blue-credit 260ms ease-out;
+  }
+  & .judge-medals[data-credited] .judge-value::before {
+    content: "";
+    position: absolute;
+    inset: 0 -4.6cqw;
+    z-index: -1;
+    background:
+      radial-gradient(
+        ellipse 56% 2.5% at 50% 48%,
+        white,
+        var(--shine) 30%,
+        transparent
+      ),
+      radial-gradient(ellipse at 50% 48%, var(--coin) 16%, transparent 70%);
+    animation: blue-catch 260ms ease-out both;
+  }
+  &[data-step="result"] .judge-medals[data-credited] ~ .judge-cue {
+    animation: blue-finish 260ms ease-out;
   }
 }
 @keyframes blue-collect {

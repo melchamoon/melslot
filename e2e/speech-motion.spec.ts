@@ -129,20 +129,3 @@ test("動画の字幕は1回だけフェード。スキップで話者ごと消�
   await expect(page.locator("#filmLine")).toBeEmpty();
   expect(await count(page)).toBe(1);
 });
-for (const calm of ["reduce"]) {
-  test(calm + "では顔とセリフをすぐに読み取れる", async ({ page }) => {
-    if (calm === "reduce") await page.emulateMedia({ reducedMotion: "reduce" });
-    else {
-      await page.click("#menu");
-      await page.emulateMedia({
-        reducedMotion: calm === "all" ? "no-preference" : "reduce",
-      });
-      await page.click("#ok");
-    }
-    await talk(page);
-    await page.keyboard.press("1");
-    await page.keyboard.press("2");
-    await expect(page.locator(".lyric")).toHaveCSS("opacity", "1");
-    expect(await count(page)).toBe(0);
-  });
-}

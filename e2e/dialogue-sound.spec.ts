@@ -179,7 +179,6 @@ test("押し順ナビと演出結果は無音。続けて話者を切り替え�
   page,
 }) => {
   await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.click("#ok");
   await forceNext(page, "at");
   await page.click("#lowerPanel");

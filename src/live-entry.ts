@@ -9,7 +9,6 @@ import "./styles/rush-entry.css";
 import "./styles/wagakki-rush.css";
 
 const lcd = element(".lcd");
-const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 // The moving ライブRUSH！ title stays longer than the other entry cards.
 const titleHold = { long: 2200, short: 1580 } as const;
 let active:
@@ -26,7 +25,6 @@ function dismiss() {
 }
 // The reels wait for the entry card. Its removal, for any reason, starts them.
 export const holdingReels = () => !!active?.release;
-reduce.addEventListener("change", dismiss);
 
 // Only a new, accepted lever starts a cut. A restored save can show the
 // complete title without reconstructing the shutters or firing a sample.
@@ -49,13 +47,7 @@ function mount(
 // Fold the last view of the instruments aside to reveal the high five.
 // The flecks pass above or below the two faces. No draw RNG is consumed.
 export function wagakkiWin(award: HTMLElement, s: GameState) {
-  if (
-    !s.spin ||
-    reduce.matches ||
-    document.hidden ||
-    award.closest("[data-calm]")
-  )
-    return;
+  if (!s.spin || document.hidden || award.closest("[data-calm]")) return;
   const layer = document.createElement("aside");
   layer.className = "wagakki-fanfare";
   layer.setAttribute("aria-hidden", "true");
@@ -191,10 +183,7 @@ export function liveStart(s: GameState, redraw: () => void) {
   card.setAttribute("role", "status");
   card.dataset.tier = s.upper ? "upper" : "regular";
   card.dataset.phase = s.phase;
-  card.toggleAttribute(
-    "data-still",
-    reduce.matches || !!lcd.closest("[data-calm]"),
-  );
+  card.toggleAttribute("data-still", !!lcd.closest("[data-calm]"));
   if (!card.hasAttribute("data-still")) card.append(overture(s, lcd));
   const title = document.createElement("strong");
   if (s.phase === "st") {

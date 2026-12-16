@@ -16,9 +16,8 @@ import { showPrologue } from "./prologue-scenes.ts";
 const deck = $("backdrop");
 const cabinet = element("main");
 const lcd = element(".lcd");
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
-// Match the still to the live camera even while a menu, reduced motion or a
+// Match the still to the live camera even while a menu or a
 // pending media request prevents playback. The prologue keeps its AT stage.
 function camera(s: GameState, busy: boolean) {
   if (gameZone(s) !== "bonus") {
@@ -31,8 +30,7 @@ function camera(s: GameState, busy: boolean) {
   const angle =
     left < 45 || s.bonusType === "double" || currentLegend(s) ? "duo" : s.track;
   lcd.dataset.performance = angle;
-  if (busy || s.mode !== "bonus" || left <= 0 || reduced.matches)
-    return undefined;
+  if (busy || s.mode !== "bonus" || left <= 0) return undefined;
   return angle;
 }
 
@@ -42,8 +40,7 @@ let view: string | null | undefined,
   film: HTMLVideoElement | null,
   solo: HTMLCanvasElement | undefined,
   timer: ReturnType<typeof setInterval> | null,
-  lastState: GameState,
-  covered = false;
+  lastState: GameState;
 const seconds = (s: GameState) => (((beat(s).phase % 8) + 8) % 8) * 0.5;
 function align() {
   if (!film || film.readyState < 2 || film.seeking || film.paused) return;
@@ -86,11 +83,10 @@ function clear() {
 // Pause the existing pan under a movie or menu. Recreating the animation
 // on every reel stop would visibly jump back to its first frame.
 function frameStill(s: GameState, busy: boolean, prologue: boolean) {
-  const enabled = !reduced.matches;
   const zone = gameZone(s);
   const pause = busy || document.hidden || cabinet.hasAttribute("data-calm");
   const state = pause ? "paused" : "running";
-  if (enabled && zone === "normal") {
+  if (zone === "normal") {
     if (deck.dataset.camera !== state) deck.dataset.camera = state;
   } else delete deck.dataset.camera;
   showAtmosphere(
@@ -103,19 +99,18 @@ function frameStill(s: GameState, busy: boolean, prologue: boolean) {
   // individual cuts and stories instead, and the bonus has its own camera.
   const stage =
     (zone === "at" && !prologue) || zone === "chance" || zone === "cz";
-  if (enabled && stage) {
+  if (stage) {
     if (lcd.dataset.stagePan !== state) lcd.dataset.stagePan = state;
   } else delete lcd.dataset.stagePan;
 }
 
 export function stageFilm(s: GameState, busy: boolean) {
   lastState = s;
-  covered = busy;
   const prologue = s.mode === "bonus" && s.bonusType === "opening";
   frameStill(s, busy, prologue);
-  showPrologue(prologue, busy || !!s.scene || document.hidden, reduced.matches);
-  showRushScenes(s, busy || document.hidden, reduced.matches);
-  showWagakki(s, busy || document.hidden || reduced.matches);
+  showPrologue(prologue, busy || !!s.scene || document.hidden);
+  showRushScenes(s, busy || document.hidden);
+  showWagakki(s, busy || document.hidden);
   const next = camera(s, busy || document.hidden);
   if (!next) {
     if (view) clear();
@@ -172,6 +167,3 @@ export function stageFilm(s: GameState, busy: boolean) {
   video.src = asset("assets/stage-" + next + ".mp4");
   video.play().catch(fallback);
 }
-reduced.addEventListener("change", () => {
-  if (lastState) stageFilm(lastState, covered);
-});

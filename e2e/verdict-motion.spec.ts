@@ -188,20 +188,3 @@ for (const [flag, light] of [
     },
   );
 }
-
-test("動き抑制では登場と余韻を止め、問いから失敗の案内へすぐ切り替える", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await forceDetails(page, "cz", { result: "fail" });
-  await turn(page);
-  for (const id of ["#suspense", "#failure"]) {
-    if (id === "#failure") await page.keyboard.press("Space");
-    const card = page.locator(id);
-    await expect(card).toBeVisible();
-    expect(
-      await card.evaluate((e) => e.getAnimations({ subtree: true }).length),
-    ).toBe(0);
-    await expect(card.locator("b")).toHaveCSS("opacity", "1");
-  }
-});

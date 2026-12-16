@@ -46,14 +46,12 @@
     paint-order: stroke fill;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm])
-    #driveScore[data-phase="finish"]
-    .drive-figure[data-prism]
-    img {
-    animation: drive-shine 3.6s ease-in-out infinite;
-    animation-delay: calc(var(--glyph-index) * 80ms);
-  }
+main:not([data-calm])
+  #driveScore[data-phase="finish"]
+  .drive-figure[data-prism]
+  img {
+  animation: drive-shine 3.6s ease-in-out infinite;
+  animation-delay: calc(var(--glyph-index) * 80ms);
 }
 @keyframes drive-shine {
   0%,

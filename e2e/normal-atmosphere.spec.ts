@@ -191,11 +191,3 @@ test("公園で途中停止から復元。練習の背景に移ったら直前�
   await expect(page.locator("main")).toHaveAttribute("data-zone", "chance");
   await expect(page.locator(air)).toHaveCount(0);
 });
-
-test("端末の視差抑制中は装飾を作らず、解除で1面だけ生成", async ({ page }) => {
-  await expect(page.locator(air)).toHaveCount(1);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(page.locator(air)).toHaveCount(0);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(page.locator(air)).toHaveCount(1);
-});

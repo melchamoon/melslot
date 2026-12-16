@@ -278,10 +278,8 @@ main[data-calm] #practiceResult:not([hidden]) {
   font-size: 6.8cqw;
   line-height: 1.48;
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #songSteps .active {
-    animation: pick-phrase 235ms ease-out;
-  }
+main:not([data-calm]) #songSteps .active {
+  animation: pick-phrase 235ms ease-out;
 }
 @keyframes pick-phrase {
   from {

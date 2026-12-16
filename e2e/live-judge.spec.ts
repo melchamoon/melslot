@@ -1,3 +1,5 @@
+import { finishReveal } from "./award-controls.ts";
+import { sevenLanding, sevenHold } from "../src/reveal-timing.ts";
 import type { Page } from "@playwright/test";
 import { skyIntroMs } from "../src/blue-collect.ts";
 import { initial } from "../src/engine/game.ts";
@@ -26,8 +28,6 @@ const budget = (s: GameState) => [
   s.bet,
 ];
 
-test.use({ reducedMotion: "reduce" });
-
 test.beforeEach(async ({ page }) => {
   const now = Date.UTC(2026, 1, 1);
   await page.clock.install({ time: now });
@@ -42,6 +42,7 @@ async function live(page: Page, settings: Record<string, string>) {
   await pull(page);
   await stop(page);
   await pull(page);
+  await finishReveal(page, "paused");
   const art = page.locator("#awardArt[data-confirmed][data-kind=judge]");
   await expect(art).toContainText("ボーナス確定");
   await expect(art.locator(":scope > div")).toHaveText("ボーナス確定");
@@ -62,6 +63,11 @@ async function live(page: Page, settings: Record<string, string>) {
   await step(page, "live");
   await expect(page.locator(panel)).toHaveAttribute("data-stops", "0");
 }
+async function finishSeven(page: Page) {
+  const kind = (await read(page)).judge?.kind;
+  if (!kind) throw new Error("7揃いの種類が未決定");
+  await page.clock.runFor(sevenLanding[kind] + sevenHold);
+}
 async function seven(page: Page, settings: Record<string, string>) {
   await live(page, settings);
   await stop(page);
@@ -70,6 +76,7 @@ async function seven(page: Page, settings: Record<string, string>) {
   expect(before.judge?.kind).toBeUndefined();
   await pull(page);
   await step(page, "seven");
+  await finishSeven(page);
   const type = page.locator(panel);
   await expect(type).toHaveAttribute("data-kind", settings.kind);
   await expect(type.locator(".judge-sevens img")).toHaveCount(
@@ -106,6 +113,7 @@ test("途中復帰・二重押し・別タブでも決定レバーまで種類�
   await page.bringToFront();
   await pull(page);
   await step(page, "seven");
+  await finishSeven(page);
   await step(other, "seven");
   await expect(other.locator(".judge-title")).toHaveText("BIG BONUS");
   await expect(other.locator(".judge-sevens img[alt=赤7]")).toHaveCount(1);
@@ -118,6 +126,7 @@ test("途中復帰・二重押し・別タブでも決定レバーまで種類�
     "start",
   );
   await step(page, "seven");
+  await finishSeven(page);
   expect((await read(page)).coins).toBe(before.coins - 3);
   await other.close();
   await page.bringToFront();
@@ -141,6 +150,7 @@ test("赤7ダブルは200枚確定。復帰後の次レバーから3リールで
   });
   await page.reload();
   await step(page, "seven");
+  await finishSeven(page);
   await expect(page.locator(".judge-cue")).toBeHidden();
   await forceNext(page, "bell");
   await pull(page);
@@ -233,6 +243,7 @@ test("残高0でも種類判定を完了し、次のW消化ゲームから500枚
   await expect(page.locator("#borrow")).toBeVisible();
   await page.click("#borrow");
   await step(page, "seven");
+  await finishSeven(page);
   await pull(page);
   await expect(page.locator(".spinning")).toHaveCount(3);
   expect(await read(page)).toMatchObject({
@@ -269,6 +280,7 @@ test("同じベルでも汎用の確定札とLIVE JUDGEはナビなし。赤7の
   }
   await pull(page);
   await step(page, "seven");
+  await finishSeven(page);
   await forceNext(page, "bell");
   await pull(page);
   await expect(page.locator("#judgeView")).toBeHidden();

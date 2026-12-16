@@ -33,7 +33,6 @@ import {
 const film = element(HTMLVideoElement, ".lcd > video");
 const cabinet = element("main");
 const filmLine = element("#filmLine");
-const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let finish: Action | null,
   suspended = false,
   duringSpin = false,
@@ -193,20 +192,13 @@ interface Playback {
     original: boolean;
     watch?: (video: HTMLVideoElement) => void;
   };
-  explicit?: boolean;
   rolling?: boolean;
   entrySound?: "start" | "resume";
 }
 export function playMovie(
   clip: Film,
   done: Action,
-  {
-    score,
-    stageMusic,
-    explicit = false,
-    rolling = false,
-    entrySound,
-  }: Playback = {},
+  { score, stageMusic, rolling = false, entrySound }: Playback = {},
 ) {
   if (!clip) return;
   endMovie();
@@ -236,10 +228,6 @@ export function playMovie(
     if (!score) chime(clip);
     card.onclick = endMovie;
     watchdog = setTimeout(endMovie, challengeIntroMs);
-    return;
-  }
-  if (motion.matches && !explicit) {
-    if (!entrySound) chime(clip);
     return;
   }
   stopSample("dialogue");

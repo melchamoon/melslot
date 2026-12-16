@@ -459,65 +459,6 @@ test("青7は非表示中に虹と着地の点滅を止め、同じ時刻から�
   expect(await page.evaluate(display)).toMatchObject(dark);
 });
 
-for (const instant of ["align", "seven"]) {
-  test(
-    "青7の動き軽減を途中で切り替えても虹や点滅を再開せず、時間は保つ " +
-      instant,
-    async ({ page }) => {
-      await ready(page, "blue");
-      await page.click("#lowerPanel");
-      await expectRun(page, true);
-      const time = instant === "align" ? 300 : judgeLanding.blue + 130;
-      await page.clock.runFor(time);
-      const prior = await saved(page);
-      if (instant === "seven")
-        expect(await page.evaluate(display)).toMatchObject({
-          white: true,
-          lamps: 3,
-        });
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      await landingLights(page, instant === "seven" ? "still" : "off");
-      await expect(
-        page.locator(".frame[data-judging],.frame[data-blue-run],.frame.flash"),
-      ).toHaveCount(0);
-      await page.emulateMedia({ reducedMotion: "no-preference" });
-      await expectRun(page, false);
-      await page.clock.runFor(judgeLanding.blue + lightSpan - time - 1);
-      await landingLights(page, "still");
-      await expect(page.locator(".frame")).toHaveAttribute(
-        "data-reveal",
-        "seven",
-      );
-      expect(await page.evaluate(display)).toMatchObject(dark);
-      await blocked(page);
-      await page.clock.runFor(1);
-      await expect(page.locator("#lowerPanel")).toBeEnabled();
-      await landingLights(page, "off");
-      expect(await saved(page)).toEqual(prior);
-    },
-  );
-}
-
-for (const mode of ["reduce"]) {
-  test("青7は動き軽減時も3枚の位置と静止枠を保つ " + mode, async ({ page }) => {
-    const prior = await ready(page, "blue");
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.click("#lowerPanel");
-    await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-    await landingLights(page, "still");
-    await expectRun(page, false);
-    expect(await page.evaluate(display)).toMatchObject(dark);
-    expect(await windows(page)).toEqual([[[0, 3]], [[0, 3]], [[0, 3]]]);
-    await expect(page.locator("#lowerPanel")).toBeEnabled();
-    await page.clock.runFor(lightSpan - 1);
-    await landingLights(page, "still");
-    await page.clock.runFor(1);
-    await landingLights(page, "off");
-    await expect(page.locator("#lowerPanel")).toBeEnabled();
-    expect(budget(await saved(page))).toEqual(budget(prior));
-  });
-}
-
 test("青7の着地直後に再読込しても左右と液晶枠は光り直さず、種類と残高を維持", async ({
   page,
 }) => {
@@ -535,21 +476,4 @@ test("青7の着地直後に再読込しても左右と液晶枠は光り直さ�
   await page.clock.runFor(lightSpan);
   await landingLights(page, "off");
   await expect(page.locator("#lowerPanel")).toBeEnabled();
-});
-
-test("青7の静止虹が残っていても加算レバーで即消灯し、再表示しない", async ({
-  page,
-}) => {
-  await ready(page, "blue");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.click("#lowerPanel");
-  await landingLights(page, "still");
-  await expect(page.locator("#lowerPanel")).toBeEnabled();
-  await page.click("#lowerPanel");
-  await landingLights(page, "off");
-  expect((await saved(page)).amount).toMatchObject({ games: 0, value: 0 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.clock.runFor(lightSpan);
-  await landingLights(page, "off");
-  await expect(page.locator(".spinning")).toHaveCount(3);
 });

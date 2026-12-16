@@ -29,7 +29,6 @@ const victory = element(".st-v", layer);
 const outcome = element(".st-win", layer);
 const heading = element("b", layer);
 const screen = element(".lcd");
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const mirror = element(".st-rim > span", layer);
 screen.append(layer);
 
@@ -61,7 +60,6 @@ function settleLight() {
   sweep?.cancel();
   sweep = undefined;
 }
-reduced.addEventListener("change", settleLight);
 document.addEventListener("visibilitychange", settleLight);
 
 // A glint and a camera move are tied to a new lever, never to mounting
@@ -73,7 +71,6 @@ function follow(s: GameState, next?: StoryFrame) {
   if (
     !live ||
     !next?.level ||
-    reduced.matches ||
     document.hidden ||
     $("panel").open ||
     layer.closest("[data-calm]")
@@ -132,7 +129,6 @@ export function showStory(s: GameState, aligning: boolean, auto: boolean) {
     local &&
       next.step === "final" &&
       s.spin?.stopped.length === 0 &&
-      !reduced.matches &&
       !document.hidden &&
       !$("panel").open &&
       !layer.closest("[data-calm]"),

@@ -141,48 +141,46 @@
   background: radial-gradient(ellipse 48% 23%, var(--tone), transparent);
   opacity: 0.46;
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .failure-card:not([data-restored]) {
-    &::before {
-      animation: dim-stage 255ms cubic-bezier(0.22, 0.56, 0.27, 1);
-    }
-    &[data-question-crop]::before {
-      animation-delay: var(--question-return);
-      animation-fill-mode: backwards;
-    }
-    &[data-question-crop]::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -3;
-      background:
-        var(--backdrop-shade),
-        var(--outgoing, var(--still)) center / cover;
-      transform-origin: var(--outgoing-origin);
-      animation: pull-back var(--question-return) ease-out;
-    }
-    & span {
-      animation: quiet-label 260ms ease-out both;
-    }
-    & b {
-      animation: offbeat 320ms cubic-bezier(0.17, 0.59, 0.39, 1) both;
-    }
-    & .last-echo {
-      animation: echo-line 420ms cubic-bezier(0.19, 0.65, 0.19, 1) both;
-    }
-    & strong {
-      animation: next-line 260ms 75ms ease-out both;
-    }
-    & small {
-      animation: next-line 265ms 135ms ease-out both;
-    }
+main:not([data-calm]) .failure-card:not([data-restored]) {
+  &::before {
+    animation: dim-stage 255ms cubic-bezier(0.22, 0.56, 0.27, 1);
   }
-  main:not([data-calm]) .failure-card:not([data-restored]) .last-echo::after {
-    animation: echo-drift 4.6s ease-in-out alternate infinite;
+  &[data-question-crop]::before {
+    animation-delay: var(--question-return);
+    animation-fill-mode: backwards;
   }
-  main[inert] .failure-card:not([data-restored]) .last-echo::after {
-    animation-play-state: paused;
+  &[data-question-crop]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -3;
+    background:
+      var(--backdrop-shade),
+      var(--outgoing, var(--still)) center / cover;
+    transform-origin: var(--outgoing-origin);
+    animation: pull-back var(--question-return) ease-out;
   }
+  & span {
+    animation: quiet-label 260ms ease-out both;
+  }
+  & b {
+    animation: offbeat 320ms cubic-bezier(0.17, 0.59, 0.39, 1) both;
+  }
+  & .last-echo {
+    animation: echo-line 420ms cubic-bezier(0.19, 0.65, 0.19, 1) both;
+  }
+  & strong {
+    animation: next-line 260ms 75ms ease-out both;
+  }
+  & small {
+    animation: next-line 265ms 135ms ease-out both;
+  }
+}
+main:not([data-calm]) .failure-card:not([data-restored]) .last-echo::after {
+  animation: echo-drift 4.6s ease-in-out alternate infinite;
+}
+main[inert] .failure-card:not([data-restored]) .last-echo::after {
+  animation-play-state: paused;
 }
 @keyframes pull-back {
   from {

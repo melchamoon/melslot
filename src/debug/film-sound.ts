@@ -125,7 +125,7 @@ export function filmScore(clip: Film, audio: Playback) {
       track = "session";
       pending.push(audio.previewSample("reveal"));
       watch = (player) => {
-        const accent = flowerAccent("session", false);
+        const accent = flowerAccent("session");
         if (accent)
           pending.push(
             listenForLanding(player, () => {

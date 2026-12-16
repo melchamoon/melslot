@@ -120,17 +120,12 @@ for (const [flag, title, sevens] of variants) {
   });
 }
 
-test("視差軽減は静止表示にし、時間満了や回転中の再読込で再演しない", async ({
-  page,
-}) => {
+test("時間満了や回転中の再読込で再演しない", async ({ page }) => {
   const s = announced("bonus");
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await resume(page, s);
   await page.keyboard.press("b");
   await press(page);
   const intro = page.locator(startCard);
-  await expect(intro).toHaveAttribute("data-still", "");
-  await expect(intro).toHaveCSS("animation-name", "none");
   await page.clock.fastForward(1799);
   await expect(intro).toBeVisible();
   await page.clock.fastForward(1);
@@ -145,7 +140,6 @@ test("視差軽減は静止表示にし、時間満了や回転中の再読込�
     },
     { ...s },
   );
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await page.keyboard.press("b");
   await press(page);

@@ -13,7 +13,6 @@ const read = (page: Page) =>
   page.evaluate((name) => JSON.parse(localStorage.getItem(name)!).s, key);
 async function setup(page: Page, coins: number) {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
   const state = { ...initial(), coins, loan: total, games: 50 };
   await page.addInitScript(
     ({ name, s }) => {

@@ -22,10 +22,6 @@ function clear() {
   old = undefined;
 }
 document.addEventListener("visibilitychange", clear);
-matchMedia("(prefers-reduced-motion: reduce)").addEventListener(
-  "change",
-  clear,
-);
 $("panel").addEventListener("toggle", clear);
 
 function dissolve(picture: HTMLImageElement) {

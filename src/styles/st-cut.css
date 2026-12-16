@@ -261,8 +261,3 @@
 main[data-calm] .st-moment {
   display: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .st-moment {
-    display: none;
-  }
-}

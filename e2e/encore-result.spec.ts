@@ -111,7 +111,6 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0.98;
   });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
 });
 
@@ -260,10 +259,9 @@ test("終演の成績は液晶のタップ・メニュー・BET・再読込で�
   expect((await saved(page)).lives).toEqual(before.lives);
 });
 
-test("動き軽減時は一枚絵と獲得枚数を静止表示し、旧記録や大きな枚数も表示する", async ({
+test("一枚絵と獲得枚数を表示し、旧記録や大きな枚数にも対応する", async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
   const s = lastReel(tours[2]);
   await load(page, s);
   await page.keyboard.press("2");
@@ -271,11 +269,6 @@ test("動き軽減時は一枚絵と獲得枚数を静止表示し、旧記録�
   await expect(page.locator("#tourStill img[data-ready]")).toBeVisible();
   await expect(page.locator("#recap button")).toHaveCount(0);
   await expect(page.locator("#tourValue")).toHaveText("1,940 枚");
-  expect(
-    await page
-      .locator("#recap")
-      .evaluate((el) => el.getAnimations({ subtree: true }).length),
-  ).toBe(0);
   const game = await saved(page);
   Object.assign(game.lives[0], { games: null, net: null, best: false });
   await load(page, game);

@@ -139,9 +139,7 @@ for (const upper of [false, true]) {
   );
 }
 
-test("メニュー・画面非表示で残り時間を止め、視差軽減時は静止画を保つ", async ({
-  page,
-}) => {
+test("メニュー・画面非表示で残り時間を止める", async ({ page }) => {
   await load(page);
   const stage = page.locator(deck);
   const first = await shot(page, "drum");
@@ -165,16 +163,6 @@ test("メニュー・画面非表示で残り時間を止め、視差軽減時�
   }
   await page.clock.fastForward(800);
   await shot(page, "guitar");
-  const still = async () => {
-    await expect(stage).toHaveAttribute("data-state", "still");
-    const picture = await stage.getAttribute("data-shot");
-    await page.clock.fastForward(12000);
-    await expect(stage).toHaveAttribute("data-shot", picture!);
-    await expect(stage.locator("img")).toHaveCSS("animation-name", "none");
-  };
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await still();
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(stage).toHaveAttribute("data-state", "running");
   const before = await stage.getAttribute("data-shot");
   await page.clock.fastForward(3400);
@@ -245,23 +233,4 @@ test("ST背景の読み込み中でも最終ゲームを停止でき、退出後
   await page.clock.fastForward(8000);
   await expect(page.locator(deck)).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
-});
-
-test("動き軽減のアンコールは4・7・10G目の有効なレバーだけで静かに切り替える", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await load(page, "st", 10);
-  await shot(page, "drum");
-  await page.waitForLoadState();
-  const stage = page.locator(deck);
-  for (let i = 0; i < 10; i++) {
-    const expected = ["drum", "guitar", "duet", "drum"][Math.floor(i / 3)];
-    await page.keyboard.press("Space");
-    await expect(stage).toHaveAttribute("data-shot", expected);
-    await expect(stage.locator("img")).toHaveCSS("animation-name", "none");
-    await page.clock.fastForward(8000);
-    await finish(page);
-    await expect(stage).toHaveAttribute("data-shot", expected);
-  }
 });

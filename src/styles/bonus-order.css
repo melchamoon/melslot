@@ -72,22 +72,20 @@
   height: 10cqw;
   filter: drop-shadow(0 0.29cqw 0.16cqw #471207);
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #bonusOrder > .next,
-  main:not([data-calm]) #orderTrails > .lit {
-    filter: drop-shadow(0 0.32cqw 0.16cqw #501305)
-      drop-shadow(0 0 0.68cqw #ff9707ce);
-  }
-  main:not([data-calm]) #bonusOrder[data-motion="enter"] .rim {
-    animation: order-entrance 150ms ease-out;
-  }
-  main:not([data-calm]) #bonusOrder[data-motion="handoff"] > .next .flare {
-    transform-origin: 52px 25px;
-    animation: light-cross 280ms ease-out;
-  }
-  main:not([data-calm]) #bonusOrder[data-motion="handoff"] > .next svg {
-    animation: order-light 240ms ease-out;
-  }
+main:not([data-calm]) #bonusOrder > .next,
+main:not([data-calm]) #orderTrails > .lit {
+  filter: drop-shadow(0 0.32cqw 0.16cqw #501305)
+    drop-shadow(0 0 0.68cqw #ff9707ce);
+}
+main:not([data-calm]) #bonusOrder[data-motion="enter"] .rim {
+  animation: order-entrance 150ms ease-out;
+}
+main:not([data-calm]) #bonusOrder[data-motion="handoff"] > .next .flare {
+  transform-origin: 52px 25px;
+  animation: light-cross 280ms ease-out;
+}
+main:not([data-calm]) #bonusOrder[data-motion="handoff"] > .next svg {
+  animation: order-light 240ms ease-out;
 }
 @keyframes order-entrance {
   from {
@@ -142,11 +140,6 @@
 #orderTrails:empty,
 main[data-calm] #orderTrails {
   display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  #orderTrails {
-    display: none;
-  }
 }
 #orderTrails > span {
   animation: ring-release 230ms linear both;

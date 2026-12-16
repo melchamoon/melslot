@@ -72,8 +72,7 @@ function paintStopLights(
     (s.spin && s.spin !== previous) ||
     document.hidden ||
     $("panel").open ||
-    $("bonusOrder").closest("[data-calm]") ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches
+    $("bonusOrder").closest("[data-calm]")
   ) {
     clearStopLights();
     return;
@@ -103,11 +102,7 @@ export function paintStops(
   paintedSpin = s.spin;
   const fresh = !!s.spin && s.spin !== previous;
   const landed = fresh ? undefined : previous?.stopped.at(-1);
-  const still =
-    fresh ||
-    document.hidden ||
-    $("panel").open ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = fresh || document.hidden || $("panel").open;
   paintStopLights(
     s,
     blocked || hideOrder,
@@ -119,8 +114,7 @@ export function paintStops(
     !order.hidden &&
     !document.hidden &&
     !$("panel").open &&
-    !order.closest("[data-calm]") &&
-    !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    !order.closest("[data-calm]");
   if (!animate || fresh) delete order.dataset.motion;
   else if (landed !== undefined && !stops[landed].disabled)
     order.dataset.motion = "handoff";
@@ -206,7 +200,6 @@ export function paintControls(action: ReturnType<typeof buttonAction>) {
 }
 // Keep the lever base still and leave the manual drag gesture independent.
 export function strikeLever() {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const lever = $("lever");
   if (lever.classList.contains("strike")) {
     lever.classList.remove("strike");

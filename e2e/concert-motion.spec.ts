@@ -191,9 +191,7 @@ test("客席は連続停止とBETで戻らず、メニューでは照明と一�
   await expect(page.locator(house)).toHaveAttribute("data-shot", "stage-red");
 });
 
-test("ストーリーと導光板には照明を重ねず、動き抑制は絵だけ残す", async ({
-  page,
-}) => {
+test("ストーリーと導光板には照明を重ねない", async ({ page }) => {
   await load(page, {
     phase: "st",
     left: 4,
@@ -210,15 +208,4 @@ test("ストーリーと導光板には照明を重ねず、動き抑制は絵�
   await finishReveal(page, "paused");
   await expect(page.locator("#stStory")).toBeVisible();
   await expect(page.locator(house)).toBeHidden();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await load(page, {});
-  await lever(page);
-  // A still title also holds the reels.
-  {
-    await expect(page.locator("#encoreStart")).toHaveCount(1);
-    await expect(page.locator(".spinning")).toHaveCount(0);
-    await page.clock.fastForward(entryTitle.short);
-  }
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(page.locator(house + ", " + start)).toHaveCount(0);
 });

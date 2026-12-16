@@ -38,7 +38,6 @@ export function challengeTitle(track: Track, preview = false) {
   return card;
 }
 
-const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let current: HTMLElement | undefined;
 let timer: ReturnType<typeof setTimeout>;
 
@@ -48,11 +47,8 @@ export function clearChallengeIntro() {
   current = undefined;
 }
 
-motion.addEventListener("change", clearChallengeIntro);
-
 export function showChallengeIntro(track: Track) {
   clearChallengeIntro();
-  if (motion.matches) return;
   current = challengeTitle(track);
   current.onclick = clearChallengeIntro;
   $("backdrop").after(current);

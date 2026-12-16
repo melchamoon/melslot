@@ -94,43 +94,40 @@
   border-radius: 40%;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #awardArt[data-kind="upper"] {
-    & .wa-rush {
-      animation: wa-rush-float 2600ms 1700ms ease-in-out infinite;
-    }
-    & .wa-rush-rays {
-      animation:
-        wa-rush-turn 9s linear infinite,
-        wa-rush-pulse 2600ms 1700ms ease-in-out infinite;
-    }
-    & .gold-letters::after {
-      animation: wa-rush-glint 2600ms 1900ms cubic-bezier(0.4, 0, 0.3, 1)
-        infinite;
-    }
+main:not([data-calm]) #awardArt[data-kind="upper"] {
+  & .wa-rush {
+    animation: wa-rush-float 2600ms 1700ms ease-in-out infinite;
   }
-  main:not([data-calm]) #awardArt[data-kind="upper"]:has(.wagakki-fanfare) {
-    & > div {
-      animation: wa-rush-quake 520ms 1120ms linear both;
-    }
-    & .gold-letters:nth-child(2) {
-      animation: rush-drop 330ms 760ms cubic-bezier(0.55, 0, 0.75, 0.4) both;
-    }
-    & .gold-letters:nth-child(3) {
-      animation: rush-slam 600ms 900ms cubic-bezier(0.5, 0, 0.3, 1) both;
-    }
-    & .wa-rush-halo {
-      animation: wa-rush-halo 1ms 1110ms both;
-    }
-    & .wa-rush-white {
-      animation: rush-white 380ms 1130ms ease-out forwards;
-    }
-    & .wa-rush-flash {
-      animation: wa-rush-flash 600ms 1120ms ease-out forwards;
-    }
-    & .wa-rush-sparks i {
-      animation: wa-rush-spark 560ms cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
-    }
+  & .wa-rush-rays {
+    animation:
+      wa-rush-turn 9s linear infinite,
+      wa-rush-pulse 2600ms 1700ms ease-in-out infinite;
+  }
+  & .gold-letters::after {
+    animation: wa-rush-glint 2600ms 1900ms cubic-bezier(0.4, 0, 0.3, 1) infinite;
+  }
+}
+main:not([data-calm]) #awardArt[data-kind="upper"]:has(.wagakki-fanfare) {
+  & > div {
+    animation: wa-rush-quake 520ms 1120ms linear both;
+  }
+  & .gold-letters:nth-child(2) {
+    animation: rush-drop 330ms 760ms cubic-bezier(0.55, 0, 0.75, 0.4) both;
+  }
+  & .gold-letters:nth-child(3) {
+    animation: rush-slam 600ms 900ms cubic-bezier(0.5, 0, 0.3, 1) both;
+  }
+  & .wa-rush-halo {
+    animation: wa-rush-halo 1ms 1110ms both;
+  }
+  & .wa-rush-white {
+    animation: rush-white 380ms 1130ms ease-out forwards;
+  }
+  & .wa-rush-flash {
+    animation: wa-rush-flash 600ms 1120ms ease-out forwards;
+  }
+  & .wa-rush-sparks i {
+    animation: wa-rush-spark 560ms cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
   }
 }
 @keyframes wa-rush-float {

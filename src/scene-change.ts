@@ -14,7 +14,6 @@ import "./styles/studio-wipe.css";
 const screen = element(".lcd");
 const cabinet = element("main");
 const player = element(HTMLVideoElement, ".lcd > video");
-const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const duration = {
   place: 1140,
   "green-room": 1420,
@@ -78,7 +77,6 @@ export function clearSceneChange() {
   bridge = false;
   removeCut();
 }
-reduce.addEventListener("change", clearSceneChange);
 
 // Use the resolved CSS URL, including the standalone build's blob: URLs.
 // Loading cannot block a lever press or hold the visual beyond the watchdog.
@@ -120,7 +118,7 @@ function display(kind: Cut, photo: HTMLElement) {
 // Capture the outgoing live DOM on the accepted lever (or an immediate
 // award). Paint the new DOM before mounting the outgoing frame above it.
 export function captureSceneChange(s: GameState, film: boolean, held = false) {
-  if (reduce.matches || document.hidden) return undefined;
+  if (document.hidden) return undefined;
   const kind = film ? "film" : nextCut(s, held);
   if (!kind) return undefined;
   const photo = sceneStill(screen);
@@ -132,7 +130,7 @@ export function captureSceneChange(s: GameState, film: boolean, held = false) {
 export function leaveSceneFilm(video: HTMLVideoElement) {
   if (!bridge || video !== player) return;
   clearSceneChange();
-  if (!video.ended || reduce.matches || document.hidden) return;
+  if (!video.ended || document.hidden) return;
   const frame = lastFrame(video);
   if (frame) display("end", frame);
 }

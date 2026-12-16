@@ -114,9 +114,7 @@ test("確定明けとカメラ切替で動画が遅れても演奏を保ち、�
   await expect(page.locator("#backdrop canvas")).toHaveCount(0);
 });
 
-test("動画エラー、復帰、軽量、動き抑制の下絵は同じ奏者のライブ", async ({
-  page,
-}, info) => {
+test("動画エラーと復帰の下絵は同じ奏者のライブ", async ({ page }) => {
   await page.route("**/assets/stage-*.mp4", (route) => route.abort());
   await entry(page, "guitar");
   const movie = page.locator("#backdrop video");
@@ -125,17 +123,6 @@ test("動画エラー、復帰、軽量、動き抑制の下絵は同じ奏者�
   await page.reload();
   await expect(movie).toHaveCount(0);
   await expectStage(page, "guitar");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expectStage(page, "guitar");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.click("#ok");
-  await expect(movie).toHaveCount(0);
-  await expectStage(page, "guitar");
-  await page
-    .locator(".lcd")
-    .screenshot({ path: info.outputPath("light-guitar.png") });
   await stops(page);
   await expectStage(page, "duo");
   await expect(movie).toHaveCount(0);
@@ -317,13 +304,6 @@ test("プロローグのカラオケがゆっくり動き、12秒ごとにフェ
     await expect(shots).toHaveCount(1);
     await lcd.screenshot({ path: info.outputPath(cut + ".png") });
   }
-  await page.click("#menu");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await closeMenu();
-  await page.clock.runFor(24_000);
-  await expect(art).toHaveAttribute("data-cut", "sing");
-  await expect(art).toHaveCSS("transform", "none");
-  await expect(art).toHaveCSS("opacity", "1");
 });
 
 test("連続で当選したプロローグもBONUS STARTから1枚目を12秒表示する", async ({

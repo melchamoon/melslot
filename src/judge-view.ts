@@ -246,7 +246,6 @@ function drawBlue(
 let previous = "";
 let game: GameState | undefined;
 let previousOrder: number[] = [];
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 function settleBlue() {
   clearJudgeArtFade();
   counter.settle();
@@ -254,10 +253,6 @@ function settleBlue() {
   medals.removeAttribute("data-credited");
   delete layer.dataset.skyAward;
 }
-reduced.addEventListener("change", () => {
-  if (layer.hasAttribute("data-sky")) layer.removeAttribute("data-motion");
-  else settleBlue();
-});
 document.addEventListener("visibilitychange", settleBlue);
 panel.addEventListener("toggle", () => {
   if (panel.open) settleBlue();
@@ -271,7 +266,6 @@ export function showJudge(s: GameState, turning: boolean) {
   const fresh =
     local &&
     !document.hidden &&
-    !reduced.matches &&
     !panel.open &&
     !layer.closest("[data-calm], [inert]");
   game = s;

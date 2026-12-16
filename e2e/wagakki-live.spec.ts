@@ -184,18 +184,6 @@ for (const upper of [false, true])
     },
   );
 
-test("動きの抑制中は成功画に直接移り、手動停止を受け付ける", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await win(page);
-  await lever(page);
-  await expect(page.locator("#awardArt b")).toHaveText("ライブRUSH");
-  await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
-  await halt(page);
-  await expect(page.locator("#awardArt")).toBeVisible();
-});
-
 for (const [phase, upper, left] of [
   ["intro", false, 20],
   ["main", false, 50],

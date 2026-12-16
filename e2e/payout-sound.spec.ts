@@ -1,3 +1,4 @@
+import { aimReel } from "./aim-reel.ts";
 import type { Page } from "@playwright/test";
 import { observeTakes, playLog } from "./takes.ts";
 import { rewardCues } from "../src/sample-bank.ts";
@@ -40,8 +41,6 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0.98;
   });
-  // The reduced-motion setting chooses an ideal stop for the two aimed roles.
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await readyChimes(page);
 });
@@ -59,10 +58,10 @@ test("実入賞の第3停止だけで役別の音が鳴り、途中・払出後�
     ["middleCherry", "middleCherry", 2],
   ] as const) {
     await pull(page, flag);
-    await press(page, "223");
+    for (const reel of [1, 1, 2]) await aimReel(page, reel);
     await expectChimes(page, ...sounds);
     if (flag === "cherry") await reload(page);
-    await press(page, "11");
+    await aimReel(page, 0);
     expect(await game(page)).toMatchObject({ pay, lastRole: role });
     if (flag === "common") expect((await game(page)).common).toBe(true);
     if (role === "cherry" || role === "melon" || role === "bell")
@@ -78,7 +77,6 @@ test("実入賞の第3停止だけで役別の音が鳴り、途中・払出後�
 
 for (const role of ["cherry", "melon"]) {
   test(role + "の取りこぼしでは払い出しも入賞音もない", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "no-preference" });
     await pull(page, role);
     expect((await game(page)).spin?.role).toBe(role);
     // Left starts at index 6. At t=0 it can still slide two cells and hit

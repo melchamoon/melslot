@@ -237,8 +237,4 @@ test("話し続ける間は枠を保ち、心情の変化で内側だけを傾�
     expect.stringMatching(/^M\/focus\/.*scale/),
     expect.stringMatching(/^N\/focus\/.*scale/),
   ]);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await load(page, park("red", 6));
-  for (const key of "123") await page.keyboard.press(key);
-  expect(await events()).toEqual([]);
 });

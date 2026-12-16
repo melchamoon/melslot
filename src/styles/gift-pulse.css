@@ -18,42 +18,40 @@
   transition: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .lcd:has(#giftTrack:not([hidden])) {
-    & #points[data-pulse] > span > i {
-      transition: width 405ms 298ms cubic-bezier(0.17, 0.68, 0.19, 1);
-    }
-    & #points[data-pulse]::after {
-      content: "";
-      position: absolute;
-      left: var(--landing);
-      bottom: 50%;
-      width: var(--radius);
-      height: var(--radius);
-      pointer-events: none;
-      translate: -50% 50%;
-      background:
-        radial-gradient(ellipse 46% 7%, #fff, transparent),
-        radial-gradient(ellipse 7% 49%, #fff, transparent),
-        radial-gradient(circle, var(--finish), transparent 60%);
-      animation: meter-glint 260ms 694ms ease-out both;
-    }
-    /* At the cap only the bar catches the arrival. MAX stays still. */
-    & #points[data-pulse]:not(.full) b {
-      animation: meter-contact 290ms 685ms ease-out;
-    }
-    & #points[data-pulse="full"] > span > i {
-      background: linear-gradient(
-          102deg,
-          #ff9722,
-          #ffeb75 35%,
-          #fff 50%,
-          #fff080 65%,
-          #ffa027
-        )
-        150% 0 / 260% 100%;
-      animation: point-comet 535ms 380ms ease-out both;
-    }
+main:not([data-calm]) .lcd:has(#giftTrack:not([hidden])) {
+  & #points[data-pulse] > span > i {
+    transition: width 405ms 298ms cubic-bezier(0.17, 0.68, 0.19, 1);
+  }
+  & #points[data-pulse]::after {
+    content: "";
+    position: absolute;
+    left: var(--landing);
+    bottom: 50%;
+    width: var(--radius);
+    height: var(--radius);
+    pointer-events: none;
+    translate: -50% 50%;
+    background:
+      radial-gradient(ellipse 46% 7%, #fff, transparent),
+      radial-gradient(ellipse 7% 49%, #fff, transparent),
+      radial-gradient(circle, var(--finish), transparent 60%);
+    animation: meter-glint 260ms 694ms ease-out both;
+  }
+  /* At the cap only the bar catches the arrival. MAX stays still. */
+  & #points[data-pulse]:not(.full) b {
+    animation: meter-contact 290ms 685ms ease-out;
+  }
+  & #points[data-pulse="full"] > span > i {
+    background: linear-gradient(
+        102deg,
+        #ff9722,
+        #ffeb75 35%,
+        #fff 50%,
+        #fff080 65%,
+        #ffa027
+      )
+      150% 0 / 260% 100%;
+    animation: point-comet 535ms 380ms ease-out both;
   }
 }
 @keyframes meter-glint {
@@ -78,20 +76,18 @@
       inset 0 0 0.24cqw var(--finish);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #gifts [data-arrived] {
-    --opening: calc(240ms + 36ms * var(--arrival-step));
-  }
-  main:not([data-calm]) #gifts [data-arrived] .gift-wrapped {
-    display: block;
-    animation: gift-wrap var(--opening) step-end forwards;
-  }
-  main:not([data-calm]) #gifts [data-arrived] :is(.gift-empty, .gift-reward) {
-    animation: gift-open 210ms var(--opening) ease-out backwards;
-  }
-  main:not([data-calm]) #gifts [data-arrived] .gift-empty::before {
-    animation: gift-lid 265ms var(--opening) ease-out backwards;
-  }
+main:not([data-calm]) #gifts [data-arrived] {
+  --opening: calc(240ms + 36ms * var(--arrival-step));
+}
+main:not([data-calm]) #gifts [data-arrived] .gift-wrapped {
+  display: block;
+  animation: gift-wrap var(--opening) step-end forwards;
+}
+main:not([data-calm]) #gifts [data-arrived] :is(.gift-empty, .gift-reward) {
+  animation: gift-open 210ms var(--opening) ease-out backwards;
+}
+main:not([data-calm]) #gifts [data-arrived] .gift-empty::before {
+  animation: gift-lid 265ms var(--opening) ease-out backwards;
 }
 @keyframes gift-wrap {
   to {

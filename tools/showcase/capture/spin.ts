@@ -370,7 +370,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       if (lastBeat && i === 0) {
         // Read the first accepted stop, even for right- or centre-first play.
         // Record the same mix as the game only if the cut actually appeared.
-        const plan = lastShot(await snapshot(), false, false);
+        const plan = lastShot(await snapshot(), false);
         const cut = await page.evaluate(
           () =>
             document.querySelector<HTMLElement>("#stStory > .st-last-cut")

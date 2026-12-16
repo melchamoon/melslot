@@ -244,7 +244,7 @@ test("遅い絵を待たずに止める。話が進めば古い絵が読み込�
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
 
-test("動きを減らす設定は差し込み絵を読み込まない", async ({ page }) => {
+test("端末で動きを減らしていても差し込み絵を表示する", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (r) => {
     if (/assets\/cue-/.test(r.url())) requests.push(r.url());
@@ -254,7 +254,6 @@ test("動きを減らす設定は差し込み絵を読み込まない", async ({
   await lever(page);
   await stop(page);
   await lever(page);
-  await expect(page.locator(shot)).toHaveCount(0);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  expect(requests).toEqual([]);
+  await expect(page.locator(shot)).toBeVisible();
+  expect(requests.length).toBeGreaterThan(0);
 });

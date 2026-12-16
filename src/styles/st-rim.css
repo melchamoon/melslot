@@ -50,13 +50,11 @@
 .lcd:not([data-st-level]) #stStory::before {
   display: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .lcd[data-st-level] #stStory::before {
-    animation: st-iris 1150ms ease-in-out alternate infinite;
-  }
-  body:has(dialog[open]) #stStory::before {
-    animation-play-state: paused;
-  }
+main:not([data-calm]) .lcd[data-st-level] #stStory::before {
+  animation: st-iris 1150ms ease-in-out alternate infinite;
+}
+body:has(dialog[open]) #stStory::before {
+  animation-play-state: paused;
 }
 @keyframes st-iris {
   to {

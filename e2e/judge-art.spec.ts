@@ -2,17 +2,14 @@ import { pathToFileURL } from "node:url";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { lightSpan, judgeLanding } from "./reveal-times.ts";
-import { productionURL } from "./ports.ts";
 import { test, expect } from "./fixtures.ts";
 
 const artwork = "#judgeView > .judge-art";
 const panel = "#lowerPanel";
-const production = productionURL;
 const files = ["judge-blue.jpg", "judge-double.jpg", "judge-single.jpg"];
 
-async function prepare(page: Page, roll: number, off = false) {
+async function prepare(page: Page, roll: number) {
   const s = initial();
-  if (off) await page.emulateMedia({ reducedMotion: "reduce" });
   for (const flag of ["judge", "miss", "miss"] as const) {
     expect(start(s, flag, () => 0.98)).toBe(true);
     for (const reel of [0, 1, 2]) expect(stop(s, reel)).toBe(true);
@@ -44,7 +41,6 @@ for (const [kind, name, roll, lip, label] of [
       const now = Date.UTC(2026, 1, 1);
       await page.clock.install({ time: now });
       await page.clock.pauseAt(now + 60000);
-      await page.emulateMedia({ reducedMotion: "no-preference" });
       const loaded = new Set<string>();
       page.on("request", (req) => {
         const file = new URL(req.url()).pathname.split("/").pop();
@@ -146,31 +142,9 @@ for (const [kind, name, roll, lip, label] of [
   );
 }
 
-test("本番は視差軽減中も青7の確定画を表示し、帯と絵を動かさない", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await prepare(page, 0.01);
-  await page.goto(production);
-  await page.click(panel);
-  await expect(page.locator(artwork)).toHaveAttribute(
-    "src",
-    "./assets/judge-blue.jpg",
-  );
-  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-  expect(
-    await page
-      .locator(artwork + ",.judge-score")
-      .evaluateAll((nodes) => nodes.flatMap((n) => n.getAnimations()).length),
-  ).toBe(0);
-  await page.click(panel);
-  await expect(page.locator("#judgeView")).toHaveAttribute("data-sky", "day");
-  await expect(page.locator(".sky-outgoing-art")).toHaveCount(0);
-});
-
 test("画像が欠けた場合も7と種類は舞台上に残る", async ({ page }) => {
   await page.route("**/assets/judge-single.jpg", (route) => route.abort());
-  await prepare(page, 0.98, true);
+  await prepare(page, 0.98);
   await page.goto("/");
   await page.click(panel);
   await expect(page.locator(".judge-title")).toHaveText("BIG BONUS");
@@ -191,7 +165,7 @@ test("遅れて届いた絵が次のゲームを上書きしない", async ({ pa
     await gate;
     await route.continue();
   });
-  await prepare(page, 0.98, true);
+  await prepare(page, 0.98);
   const done = page.waitForEvent("requestfinished", (r) =>
     r.url().endsWith("judge-single.jpg"),
   );

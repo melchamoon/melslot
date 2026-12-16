@@ -23,7 +23,6 @@ function announced() {
 }
 
 async function enter(page: Page, s: GameState, fx = 55, music = 0) {
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await observeTakes(page);
   await page.addInitScript(
     (save) => {

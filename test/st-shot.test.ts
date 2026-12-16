@@ -132,20 +132,18 @@ await test("決着の差し込みは有効な第1停止だけ。赤で外れ、�
           ...(cut === "none" ? { right: { floor: "bonus" } } : {}),
         };
         assert(start(s, "miss", () => 0.98));
-        assert.equal(lastShot(s, false, false), undefined);
+        assert.equal(lastShot(s, false), undefined);
         assert(stop(s, first));
-        const shot = lastShot(s, false, false);
+        const shot = lastShot(s, false);
         if (cut === "none") assert.equal(shot, undefined);
         else {
           assert.equal(shot?.cut, cut);
-          assert.equal(shot?.still, false);
-          assert.equal(lastShot(s, false, true)?.still, true);
         }
-        assert.equal(lastShot(s, true, false), undefined);
+        assert.equal(lastShot(s, true), undefined);
         assert(stop(s, (first + 1) % 3));
-        assert.equal(lastShot(s, false, false), undefined);
+        assert.equal(lastShot(s, false), undefined);
         assert(stop(s, (first + 2) % 3));
-        assert.equal(lastShot(s, false, false), undefined);
+        assert.equal(lastShot(s, false), undefined);
         assert.equal(s.verdict?.won, cut === "none");
       }
 });

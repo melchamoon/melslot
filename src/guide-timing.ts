@@ -19,10 +19,8 @@ export const freezeStep = 200;
 export const freezeDuration = freezeStep + 2500;
 
 // The rainbow cue already has a landing accent in its jackpot recording.
-export function flowerAccent(cue: Reveal, reduced: boolean) {
-  return !reduced && (cue === "chance" || cue === "session")
-    ? "rise"
-    : undefined;
+export function flowerAccent(cue: Reveal) {
+  return cue === "chance" || cue === "session" ? "rise" : undefined;
 }
 
 // Landing follows the audio cue. Glass goes dark after three seconds,

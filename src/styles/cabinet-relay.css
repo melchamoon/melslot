@@ -45,24 +45,22 @@ main[inert],
 main:has(.frame[data-reveal-paused]) {
   --glass-clock: paused;
 }
-@media (prefers-reduced-motion: no-preference) {
-  main[data-mode]:not([data-calm], .rainbow):not(
-      :has(
-        .light-guide,
-        .frame[data-reveal],
-        .frame[data-seven],
-        #suspense:not([hidden]),
-        #judgeView:not([hidden]),
-        #awardArt:not([hidden])
-      )
-    ) {
-    --glass-top: cabinet-crown;
-    --glass-side: cabinet-reflection;
-    --glass-slit: cabinet-rack;
-    --glass-gem: cabinet-jewel;
-    --glass-result: cabinet-finish;
-    --glass-reflection: 1;
-  }
+main[data-mode]:not([data-calm], .rainbow):not(
+    :has(
+      .light-guide,
+      .frame[data-reveal],
+      .frame[data-seven],
+      #suspense:not([hidden]),
+      #judgeView:not([hidden]),
+      #awardArt:not([hidden])
+    )
+  ) {
+  --glass-top: cabinet-crown;
+  --glass-side: cabinet-reflection;
+  --glass-slit: cabinet-rack;
+  --glass-gem: cabinet-jewel;
+  --glass-result: cabinet-finish;
+  --glass-reflection: 1;
 }
 
 /* Every lens keeps its steady red backlight between passes. */

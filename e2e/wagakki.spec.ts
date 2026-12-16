@@ -197,17 +197,3 @@ test("和楽器・通常・超の各セッションは進捗マスを出さず�
     await expect(page.locator("#phrase")).toHaveCount(0);
   }
 });
-
-test("動きの抑制中も上位CZの進み具合は分かり、光は静止する", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await begin(page, "extra", 8);
-  await expect(page.locator("#backdrop")).toHaveCSS("animation-name", "none");
-  await expect(page.locator("#count")).toHaveText("残り 3 G");
-  await expect(page.locator("#phrase")).toHaveCount(0);
-  await finish(page);
-  await expect(page.locator("#count")).toHaveText("残り 2 G");
-  await expect(page.locator("[data-wagakki]")).toHaveCount(0);
-  await expect(page.locator("body")).not.toHaveAttribute("data-strokes");
-});

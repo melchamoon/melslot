@@ -6,14 +6,7 @@ import { asset } from "./files.ts";
 // A single silent demo on a fresh, untouched cabinet. The first gesture
 // always goes through to the control below it, even during decoding.
 export function showDemo(s: GameState, force: Flag | "") {
-  if (
-    s.games ||
-    s.spin ||
-    s.bet ||
-    force ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches
-  )
-    return;
+  if (s.games || s.spin || s.bet || force) return;
   const screen = element(".lcd");
   const cancel = new AbortController();
   let video: HTMLVideoElement | null;

@@ -174,42 +174,40 @@
     transform-origin: 50% 0;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) #bonusStart:not([data-still]) {
-    --fold: 205ms cubic-bezier(0.38, 0.02, 0.14, 1);
-    transition: clip-path var(--fold);
-    animation: openBonus var(--bonus-start-duration) ease-out both;
-    & > svg,
-    & strong {
-      transition:
-        translate var(--fold),
-        scale var(--fold);
-    }
-    & b {
-      transition: opacity 92ms ease-out;
-    }
-    & .opening-flood {
-      rotate: calc(var(--swing, 0deg) * var(--reflect, 1));
-      transition: rotate 180ms ease-out;
-      animation: opening-light 740ms ease-out both;
-    }
-    & b {
-      animation: opening-crest 430ms 85ms cubic-bezier(0.2, 0.74, 0.25, 1) both;
-    }
-    & strong span {
-      --edge: -1;
-      animation: opening-drum 415ms cubic-bezier(0.18, 0.72, 0.15, 1) both;
-    }
-    & strong span:last-child {
-      --edge: 1;
-      animation-delay: 55ms;
-    }
-    & strong span::after {
-      animation: sweepBonus 470ms ease-out 260ms both;
-    }
-    & strong span:last-child::after {
-      animation-delay: 445ms;
-    }
+main:not([data-calm]) #bonusStart {
+  --fold: 205ms cubic-bezier(0.38, 0.02, 0.14, 1);
+  transition: clip-path var(--fold);
+  animation: openBonus var(--bonus-start-duration) ease-out both;
+  & > svg,
+  & strong {
+    transition:
+      translate var(--fold),
+      scale var(--fold);
+  }
+  & b {
+    transition: opacity 92ms ease-out;
+  }
+  & .opening-flood {
+    rotate: calc(var(--swing, 0deg) * var(--reflect, 1));
+    transition: rotate 180ms ease-out;
+    animation: opening-light 740ms ease-out both;
+  }
+  & b {
+    animation: opening-crest 430ms 85ms cubic-bezier(0.2, 0.74, 0.25, 1) both;
+  }
+  & strong span {
+    --edge: -1;
+    animation: opening-drum 415ms cubic-bezier(0.18, 0.72, 0.15, 1) both;
+  }
+  & strong span:last-child {
+    --edge: 1;
+    animation-delay: 55ms;
+  }
+  & strong span::after {
+    animation: sweepBonus 470ms ease-out 260ms both;
+  }
+  & strong span:last-child::after {
+    animation-delay: 445ms;
   }
 }
 @keyframes openBonus {
