@@ -261,7 +261,7 @@ async function collected(page: Page, value: number) {
   await expect(page.locator(".judge-medals[data-collecting]")).toHaveCount(0);
 }
 
-async function expectSkyScale(digits: Locator, angle: number) {
+async function expectSkyScale(digits: Locator) {
   const animation = await digits.evaluate((el) => {
     const [grow, scale] = el.getAnimations();
     const timing = [grow, scale].map((track) => {
@@ -295,7 +295,7 @@ async function expectSkyScale(digits: Locator, angle: number) {
     { delay: 500, endTime: expect.closeTo(1000), iterations: 7.5 },
   ]);
   expect(animation.firstWidth).toBeCloseTo(1, 1);
-  expect(animation.rotation).toBeCloseTo(angle, 2);
+  expect(animation.rotation).toBeCloseTo(0, 2);
   for (const extremes of animation.pulse) {
     expect(extremes).toEqual([expect.closeTo(20, 0), expect.closeTo(-20, 0)]);
   }
@@ -349,7 +349,7 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   }
   await stageTotal(page, 0);
   await expect(gain).toHaveCSS("animation-name", "sky-grow, sky-pulse");
-  await expectSkyScale(gain, Math.PI / 2);
+  await expectSkyScale(gain);
   const layout = await gain.evaluate((el) => {
     for (const animation of el.getAnimations()) animation.finish();
     const lcd = el.closest(".lcd")!.getBoundingClientRect();
@@ -474,7 +474,7 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
     await expect(label).toHaveCSS("animation-name", "none");
   const digits = result.locator(".judge-value");
   await expect(digits).toHaveCSS("animation-name", "sky-total-grow, sky-pulse");
-  await expectSkyScale(digits, 0);
+  await expectSkyScale(digits);
   const bounds = (await page.locator(view).boundingBox())!;
   const number = (await result.boundingBox())!;
   expect(

@@ -222,6 +222,10 @@
     }
   }
 
+  #driveScore[data-phase="payout"] .drive-figure {
+    --sky-start-rotation: -5turn;
+  }
+
   :is(
     #judgeView[data-sky][data-motion] .judge-add,
     #driveScore[data-motion] .drive-figure
@@ -264,7 +268,8 @@
 
 @keyframes sky-grow {
   from {
-    transform: rotate(-5turn) scale(var(--sky-start-size, 0.005));
+    transform: rotate(var(--sky-start-rotation, 0turn))
+      scale(var(--sky-start-size, 0.005));
   }
   to {
     transform: rotate(0turn) scale(1);

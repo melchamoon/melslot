@@ -164,11 +164,17 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(stage).toHaveAttribute("data-zoom", "2");
   await expect(score).toHaveAttribute("data-sky-award", "intro");
   await expect(amount).toHaveCSS("animation-name", "sky-grow, sky-pulse");
-  expect(
-    await amount.evaluate(
-      (el) => getComputedStyle(el).animationDuration.split(",")[0],
-    ),
-  ).toBe("0.33s");
+  const growth = await amount.evaluate((el) => {
+    const [grow] = el.getAnimations();
+    const duration = grow.effect!.getComputedTiming().endTime;
+    const time = grow.currentTime;
+    grow.currentTime = duration / 20;
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+    grow.currentTime = time;
+    return { duration, rotation: Math.atan2(matrix.b, matrix.a) };
+  });
+  expect(growth.duration).toBe(330);
+  expect(growth.rotation).toBeCloseTo(0, 2);
   await expect(score.locator("img")).toHaveCount(5);
   await expect(amount.locator(".drive-plus")).toHaveCSS("font-size", "0px");
   await expect(score).toHaveText("＋1000");
