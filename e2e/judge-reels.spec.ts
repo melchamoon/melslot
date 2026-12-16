@@ -308,7 +308,7 @@ for (const [kind, landing, line] of [
         await screenFlash.evaluate((el) => {
           const [flash] = el.getAnimations();
           flash.pause();
-          return [0, 199, 200, 220, 319, 320, 439, 440, 559, 560].map((ms) => {
+          return [0, 299, 300, 315, 399, 400, 499, 500, 599, 600].map((ms) => {
             flash.currentTime = ms;
             return Number(getComputedStyle(el).opacity);
           });

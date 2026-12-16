@@ -143,7 +143,7 @@ main:has(.frame[data-reveal="seven"])
   main:not([data-calm]):has(.frame[data-reveal="seven"])
     #judgeView[data-step="seven"]
     .judge-flash {
-    animation: judge-landing-flash 120ms ease-out 200ms 3;
+    animation: judge-landing-flash 100ms ease-out 300ms 3;
   }
 }
 main:has(.frame[data-reveal-paused])
