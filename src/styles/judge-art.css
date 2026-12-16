@@ -143,7 +143,7 @@ main:has(.frame[data-reveal="seven"])
   main:not([data-calm]):has(.frame[data-reveal="seven"])
     #judgeView[data-step="seven"]
     .judge-flash {
-    animation: judge-landing-flash 200ms ease-out 3;
+    animation: judge-landing-flash 120ms ease-out 200ms 3;
   }
 }
 main:has(.frame[data-reveal-paused])
@@ -152,10 +152,11 @@ main:has(.frame[data-reveal-paused])
   animation-play-state: paused;
 }
 @keyframes judge-landing-flash {
-  from {
+  from,
+  20% {
     opacity: 1;
   }
-  60%,
+  70%,
   to {
     opacity: 0;
   }

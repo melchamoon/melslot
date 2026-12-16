@@ -253,7 +253,7 @@ export function reelReveal(
   function lockSevens(kind: JudgeKind, to: number[]) {
     clearMoves();
     clearLightGuide();
-    // The last white frame of the blue montage hands over to the landing flash.
+    // End the blue montage on white as the SKY BONUS screen appears.
     clearMontage();
     stopSample(sevenApproach[kind]);
     delete frame.dataset.blueRun;
