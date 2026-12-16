@@ -92,9 +92,19 @@ test("単独プレビューも線画だけを3秒45回点滅させる", async ({
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   await openDebug(page, "films");
+  const glass = page.locator(".lcd > .guide-glass");
+  await expect(glass).toHaveCSS("pointer-events", "none");
+  const opacity = () =>
+    glass.evaluate((node) => Number(getComputedStyle(node).opacity));
+  const unlit = await opacity();
+  expect(unlit).toBeGreaterThan(0);
+  expect(unlit).toBeLessThan(0.1);
   await page.click("#previewGuide");
   await expect(page.locator('.light-guide[data-tone="rainbow"]')).toBeVisible();
   await expectEngraving(page);
+  await expect.poll(opacity).toBeGreaterThan(0.2);
+  await expect(page.locator(".light-guide")).toHaveCount(0);
+  await expect.poll(opacity).toBe(unlit);
 });
 
 for (const blank of [false, true]) {
