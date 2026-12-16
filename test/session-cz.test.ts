@@ -273,7 +273,7 @@ await test("最終Gの外れフリーズは失敗の告知と同じレバーで�
   assert.deepEqual(s.spin!.verdict, { won: false, kind: "cz" });
 });
 
-await test("ローカル指定は次のレバーだけ。保存した復活を破損させたら拒否し、旧版のENCOREは引き継ぐ", () => {
+await test("ローカル指定は次のレバーだけ。保存した復活を破損させたら拒否し、現行のENCOREは引き継ぐ", () => {
   const s = initial();
   prepareCZ(s, { ...preset, result: "revive" });
   assert(start(s, "miss", noWin));
@@ -296,16 +296,6 @@ await test("ローカル指定は次のレバーだけ。保存した復活を�
   broken.s.spin.revive = true;
   broken.s.spin.event = "";
   assert.throws(() => readTransfer(malformed(broken)), /invalid spin/);
-  // A save from the stop-lock version keeps its revival, not the lock.
-  const legacy = JSON.parse(writeTransfer(snapshot(s))).data;
-  delete legacy.s.spin.revive;
-  legacy.s.spin.lock = 3;
-  legacy.s.spin.session = { reveal: "revive", actor: "M", echo: false };
-  legacy.s.czActor = "N";
-  const old = readTransfer(malformed(legacy)).s;
-  assert.equal(old.spin!.revive, true);
-  assert(!("lock" in old.spin!) && !("session" in old.spin!));
-  assert(!("czActor" in old));
   const saved = reload(s);
   finish(saved);
   assert.equal(saved.mode, "rush");

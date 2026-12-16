@@ -138,6 +138,6 @@ export function showDrive(s: GameState) {
   if (phase !== "finish" && gain && value != null) {
     counter.showSky(value, gain, stopped && moving);
   } else {
-    counter.show(value, gain || undefined, false);
+    counter.show(value);
   }
 }

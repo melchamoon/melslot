@@ -51,15 +51,6 @@
 .judge-lights span:last-child {
   --aim: 28deg;
 }
-#judgeView[data-lamp="left"] {
-  --pan: 1.65%;
-}
-#judgeView[data-lamp="right"] {
-  --pan: -1.65%;
-}
-#judgeView[data-lamp="center"] {
-  --pan: 0%;
-}
 #judgeView[data-cut="focus"] .judge-lights span {
   opacity: 0.54;
 }
@@ -68,15 +59,9 @@
 #judgeView[data-lamp="right"] .judge-lights span:last-child {
   opacity: 0.64;
 }
-#judgeView[data-beat] .cut-solo img {
-  translate: clamp(-1%, var(--pan, 0%), 1%) 0;
-}
 main:not([data-calm]) #judgeView[data-motion] {
   & .judge-lights span {
     transition: opacity 250ms ease-out;
-  }
-  & .cut-solo img {
-    transition-property: scale, translate;
   }
   & .judge-lights span::before {
     animation: judge-roving 2350ms alternate infinite ease-in-out;

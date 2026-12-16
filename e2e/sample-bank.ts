@@ -127,8 +127,6 @@ export async function expectBank(page: Page) {
       });
     }
   }
-  expect(decoded.blueGain).toMatchObject({ rate: 44100, channels: 1 });
-  expect(Math.abs(decoded.blueGain!.seconds - 0.313)).toBeLessThan(0.09);
   for (const absent of ["suspense", "sirenLow", "tremor", "impact"])
     expect(decoded).not.toHaveProperty(absent);
   await readyChimes(page);

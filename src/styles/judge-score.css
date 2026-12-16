@@ -1,40 +1,4 @@
-/* The soloist owns the right third. The left hand side stays fixed between
-   spins, leaving the lowest 21cqw free for any stop order and the point bar. */
 #judgeView:is([data-step="amount"], [data-step="result"]) {
-  --coin: #6eddff;
-  --shine: #c4ffff;
-  --rim: #1f71cf;
-  --burst: 1.04;
-  --kick: 0;
-  --gain: 8.7cqw;
-  --zoom: 1;
-  & .judge-shots::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background:
-      linear-gradient(110deg, #031434f5, #052e69e0 35%, transparent 64%),
-      linear-gradient(0deg, #041635ce, transparent 50%);
-    box-shadow: inset 0 0 0.5cqw var(--shine);
-  }
-  & .judge-shots::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: radial-gradient(
-      ellipse at 22% 31%,
-      var(--rim),
-      transparent 26%
-    );
-    mask-image: linear-gradient(110deg, #000, #000 32%, transparent 59%);
-    opacity: 0.28;
-  }
-  & .cut-solo img {
-    transform-origin: 73% 40%;
-    scale: calc(var(--zoom) + var(--kick));
-  }
   & .judge-title {
     top: 0.5cqw;
     left: 2.4cqw;
@@ -52,20 +16,11 @@
     display: flex;
     gap: 0.9cqw;
     align-items: center;
-    /* Leave room for the four-digit total and the neighboring gain. */
-    font-size: min(9.25cqw, calc(46.25cqw / var(--digits)));
     line-height: 18.6cqw;
     letter-spacing: 0.02em;
   }
   & .judge-medals em {
-    /* Explicit rows keep both characters inside the total on Linux too.
-       Avoid shifting 計 below the second row when fonts change. */
-    display: grid;
-    grid-template-rows: repeat(2, 1.08em);
-    justify-items: center;
-    align-items: center;
     flex: none;
-    width: 3.32cqw;
     letter-spacing: 0;
     font: 900 3.12cqw/1.06 var(--font-caption);
     -webkit-text-stroke: 0.08cqw;
@@ -79,58 +34,18 @@
     color: #e6faff;
   }
   & .judge-add {
-    top: 9.5cqw;
-    left: 52cqw;
-    font-size: var(--gain);
-    line-height: 16.6cqw;
-    letter-spacing: 0.035em;
-    scale: 1 1.12;
-    color: var(--shine);
     font-variant-east-asian: proportional-width;
-    z-index: 1;
   }
-  & .judge-cue {
-    top: 28.5cqw;
-    left: 0;
-    translate: none;
-    padding: 0 3.2cqw 0 2.7cqw;
-    color: #faffff;
-    font-size: 3.87cqw;
-    line-height: 5.5cqw;
-    background: linear-gradient(
-      100deg,
-      #051637f9 55%,
-      #052258d9 91%,
-      transparent
-    );
-    border-inline-start: 0.64cqw solid var(--shine);
-    text-shadow: 0 0.2cqw 0.24cqw #020924;
-  }
-}
-#judgeView[data-beat="2"] {
-  --zoom: 1.04;
-}
-#judgeView[data-beat="3"] {
-  --zoom: 1.07;
-}
-#judgeView[data-beat="4"] {
-  --zoom: 1.1;
 }
 #judgeView[data-accent="bright"] {
   --shine: #fffbe1;
   --coin: #66faff;
   --rim: #2074f3;
-  --burst: 1.065;
-  --kick: 0.015;
-  --gain: 9.15cqw;
 }
 #judgeView[data-accent="gold"] {
   --shine: #fffdbb;
   --coin: #ffce46;
   --rim: #bb5900;
-  --burst: 1.085;
-  --kick: 0.035;
-  --gain: 9.55cqw;
 }
 .judge-add,
 .judge-medals {
@@ -177,65 +92,7 @@
   color: transparent;
   text-shadow: none;
 }
-/* The travelling digits carry the only copy of the new gain. The pale
-   comet tails and concentric bevels stay behind the face of the number. */
-.judge-add > [data-face] {
-  --shine: #ffffe9;
-  --coin: #ffd566;
-  --rim: #c55c0b;
-  isolation: isolate;
-}
-.judge-add > [data-face]::before {
-  content: "";
-  position: absolute;
-  inset: 2% -23%;
-  z-index: -1;
-  background:
-    linear-gradient(94deg, transparent, var(--shine), transparent) center 76% /
-      100% 0.18cqw no-repeat,
-    linear-gradient(94deg, transparent, var(--coin), transparent) center 79% /
-      92% 0.36cqw no-repeat,
-    radial-gradient(ellipse at 50% 55%, #e98316a3, transparent 65%);
-}
-#judgeView[data-step="result"][data-kind="blue"] {
-  --shine: #fffdbb;
-  --coin: #ffc750;
-  --rim: #b35605;
-  & .judge-cue {
-    top: 28.25cqw;
-    width: 58cqw;
-    font-size: 5.12cqw;
-    line-height: 5.85cqw;
-    color: #fff5bd;
-    border-block: 0.32cqw solid var(--coin);
-  }
-  & .judge-medals[data-collecting] ~ .judge-cue {
-    visibility: hidden;
-  }
-}
 main:not([data-calm]) #judgeView[data-motion][data-accent] {
-  & .cut-solo img {
-    transition: scale 380ms cubic-bezier(0.12, 0.78, 0.26, 1);
-  }
-  &:not([data-sky]) .judge-medals[data-collecting] + .judge-add > [data-face] {
-    animation: blue-collect var(--travel) linear both;
-  }
-  & .judge-add i {
-    position: absolute;
-    inset: 14% -9%;
-    z-index: -1;
-    opacity: 0;
-    transform-origin: right center;
-    border-radius: 50%;
-    background:
-      linear-gradient(90deg, transparent, white, var(--coin), transparent) left
-        48% / 95% 0.32cqw no-repeat,
-      linear-gradient(90deg, transparent, var(--coin), transparent) center 61% /
-        97% 0.16cqw no-repeat,
-      radial-gradient(ellipse, #ffd56fa6, transparent 67%);
-    filter: drop-shadow(0 0 0.4cqw var(--rim));
-    animation: blue-trail var(--travel) linear both;
-  }
   & .judge-medals[data-credited] .judge-value > span {
     animation: blue-credit 260ms ease-out;
   }
@@ -253,47 +110,6 @@ main:not([data-calm]) #judgeView[data-motion][data-accent] {
       ),
       radial-gradient(ellipse at 50% 48%, var(--coin) 16%, transparent 70%);
     animation: blue-catch 260ms ease-out both;
-  }
-  &[data-step="result"] .judge-medals[data-credited] ~ .judge-cue {
-    animation: blue-finish 260ms ease-out;
-  }
-}
-@keyframes blue-collect {
-  from {
-    transform: translate(1.55cqw, 0.8cqw) scale(0.74);
-  }
-  16% {
-    transform: translateY(-0.3cqw) scale(var(--burst));
-  }
-  31%,
-  54% {
-    transform: none;
-  }
-  70% {
-    transform: translate(-3.9cqw, -2.3cqw) scale(0.95);
-  }
-  85% {
-    opacity: 1;
-    transform: translate(-13.8cqw, -2.8cqw) scale(0.67);
-  }
-  to {
-    opacity: 0;
-    transform: translate(-32.9cqw, 0) scale(0.09);
-  }
-}
-@keyframes blue-trail {
-  from,
-  53% {
-    opacity: 0;
-    transform: scaleX(0.1);
-  }
-  72% {
-    opacity: 0.85;
-    transform: translateX(2.4cqw) scaleX(0.7);
-  }
-  to {
-    opacity: 0;
-    transform: translateX(17cqw) scaleX(1.4);
   }
 }
 @keyframes blue-credit {
@@ -317,13 +133,5 @@ main:not([data-calm]) #judgeView[data-motion][data-accent] {
   to {
     opacity: 0;
     transform: scale(1.24, 0.77);
-  }
-}
-@keyframes blue-finish {
-  from {
-    clip-path: polygon(0 0, 13% 0, 0 100%, 0 100%);
-  }
-  to {
-    clip-path: polygon(0 0, 113% 0, 100% 100%, 0 100%);
   }
 }

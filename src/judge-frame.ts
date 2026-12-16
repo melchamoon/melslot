@@ -6,10 +6,8 @@ export interface JudgeFrame {
   stops?: number;
   kind?: JudgeKind;
   title: string;
-  cue: string;
   value?: number;
-  hits?: number[];
-  last?: number;
+  gain?: number;
   sky?: "day" | "sunset" | "night";
 }
 
@@ -29,31 +27,27 @@ export function judgeFrame(
       return {
         title,
         step: "live",
-        cue: "",
         stops: s.spin?.stopped.length ?? 0,
       };
-    if (judge.step === "ready")
-      return { title, step: "ready", cue: "", stops: 3 };
+    if (judge.step === "ready") return { title, step: "ready", stops: 3 };
     if ((turning && !landed) || !judge.kind)
-      return { title, step: "align", cue: "", stops: 3 };
+      return { title, step: "align", stops: 3 };
     const kind = judge.kind;
     return {
       step: "seven",
       kind,
       title: bonusCaption(kind),
-      cue: "",
     };
   }
   if (amountResult) {
-    const { kind, value, last } = amountResult;
+    const { kind, value } = amountResult;
     return {
       step: "result",
       kind,
       title: bonusCaption(kind),
-      cue: "",
+
       value,
-      last,
-      sky: last === 0 ? "day" : undefined,
+      sky: "day",
     };
   }
   if (!amount) return undefined;
@@ -64,24 +58,21 @@ export function judgeFrame(
     title: bonusCaption(kind),
     step: "amount",
   } as const;
-  if ("games" in amount) {
-    const stops = s.spin?.stopped.length ?? 3;
-    // Alternate the timing of the 100–199 medal cue by round. Restoring a
-    // stopped reel keeps the same sky without consuming another draw.
-    const eveningStop = (amount.games - (s.spin ? 0 : 1)) % 2 === 0 ? 1 : 2;
-    const sky =
-      amount.gain >= 200 && stops >= 2
-        ? "night"
-        : amount.gain >= 100 && stops >= (amount.gain >= 200 ? 1 : eveningStop)
-          ? "sunset"
-          : "day";
-    return {
-      ...basic,
-      cue: "",
-      stops,
-      sky,
-      hits: !s.spin && amount.gain ? [amount.gain] : [],
-    };
-  }
-  return { ...basic, cue: "", hits: amount.hits.slice(0, amount.step) };
+  const stops = s.spin?.stopped.length ?? 3;
+  // Alternate the timing of the 100–199 medal cue by round. Restoring a
+  // stopped reel keeps the same sky without consuming another draw.
+  const eveningStop = (amount.games - (s.spin ? 0 : 1)) % 2 === 0 ? 1 : 2;
+  const sky =
+    amount.gain >= 200 && stops >= 2
+      ? "night"
+      : amount.gain >= 100 && stops >= (amount.gain >= 200 ? 1 : eveningStop)
+        ? "sunset"
+        : "day";
+  return {
+    ...basic,
+
+    stops,
+    sky,
+    gain: !s.spin ? amount.gain : undefined,
+  };
 }

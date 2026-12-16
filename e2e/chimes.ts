@@ -23,7 +23,6 @@ export function observeChimes() {
     27682: "melon",
     21412: "cherry",
     12504: "skillUp",
-    1695: "blueGain",
     36041: "fullCombo",
     23502: "excellent",
   };
@@ -73,7 +72,6 @@ export async function readyChimes(page: Page) {
     .poll(() => page.evaluate(() => window.chimes.ready.slice().sort()))
     .toEqual([
       "bell",
-      "blueGain",
       "cherry",
       "dialogue",
       "excellent",

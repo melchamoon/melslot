@@ -18,7 +18,7 @@ RATE = 48_000
 CHANNELS = 2
 # These two archive versions use ordered records, not embedded names.
 # Correspond to src/sample-bank.ts (MSF1) and src/zone-score.ts (MSS1).
-REWARDS = ("bell", "melon", "cherry", "skillUp", "fullCombo", "excellent", "blueGain")
+REWARDS = ("bell", "melon", "cherry", "skillUp", "fullCombo", "excellent")
 STAGE = ("buildUp", "normalCut", "hotCut", "mechanism", "jackpotHit")
 CUES = (
     "freeze",
@@ -30,6 +30,7 @@ CUES = (
     "jackpot",
     "stEntry",
     *REWARDS,
+    None,  # Reserved MSF1 record.
     "rise",
     *STAGE,
     "sirenHigh",
@@ -109,10 +110,11 @@ def effects():
     for key in CUES:
         gain, length = struct.unpack_from(">BI", body, pos)
         pos += 5
-        if not length or pos + length > len(body) or gain > 100:
+        if (key is not None and not length) or pos + length > len(body) or gain > 100:
             raise ValueError(f"Invalid effect {key}")
-        clip = decode(body[pos : pos + length])
-        bank[key] = (onset(key, clip), gain / 100)
+        if key is not None:
+            clip = decode(body[pos : pos + length])
+            bank[key] = (onset(key, clip), gain / 100)
         pos += length
     if pos != len(body):
         raise ValueError("Unexpected cabinet.sfx records")

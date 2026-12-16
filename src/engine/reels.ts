@@ -227,29 +227,14 @@ export function beginReels(s: GameState) {
 export const homePositions = [6, 0, 10];
 export const homeCenters = () => homePositions.map((p, i) => symbolAt(i, p));
 
-// A previous release placed a cherry under the strong session line and
-// used right 11 on a missed watermelon. Only move a reel already stopped
-// in this game. The origins of the spinning reels determine the aim.
 function restoreStopped(s: GameState) {
-  const { spin, positions, lastRole } = s;
+  const { spin, lastRole } = s;
   // This role has fixed stops. Recover only those already played so
   // missing or mismatched saved positions cannot expose a second line.
   if ((spin?.role ?? lastRole) === "middleCherry") {
     for (const i of spin?.stopped ?? [0, 1, 2])
       seat(s, i, targets.middleCherry[i]);
-    return;
   }
-  const strong = spin
-    ? spin.role === "strong" && spin.stopped.includes(0)
-    : lastRole === "strong";
-  if (strong && positions[0] === 16) seat(s, 0, strongPositions[0]);
-  if (positions[2] !== 11) return;
-  if (!spin && !lastRole && positions[0] === 6 && positions[1] === 0)
-    return seat(s, 2, homePositions[2]);
-  const missed = spin
-    ? spin.role === "melon" && spin.stopped.includes(2)
-    : lastRole === "miss" && visibleLine(positions) !== "miss";
-  if (missed) seat(s, 2, missedMelon[2]);
 }
 
 // Re-seat invalid reel positions without drawing, betting or recording a game.

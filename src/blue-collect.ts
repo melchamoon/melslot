@@ -8,88 +8,45 @@ type Frame = {
   phase: "still" | "flight" | "arrival" | "intro" | "reveal";
 };
 
-type Flight = {
-  total: number;
-  timer: ReturnType<typeof setTimeout>;
-  onResult?: () => void;
-};
-
 export function blueCounter(paint: (frame: Frame) => void) {
-  let pending: Flight | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   let sky: { total: number; gain: number; flying: boolean } | undefined;
 
-  function finish(land: boolean, audible: boolean) {
-    if (!pending) return;
-    const { timer, total, onResult } = pending;
-    pending = undefined;
+  function show(total?: number) {
     clearTimeout(timer);
-    paint({
-      total,
-      phase: land ? "arrival" : "still",
-    });
-    if (audible) onResult?.();
-  }
-
-  function show(
-    total: number | undefined,
-    gain: number | undefined,
-    fly: boolean,
-    onResult?: () => void,
-  ) {
-    clearTimeout(pending?.timer);
-    pending = undefined;
+    timer = undefined;
     sky = undefined;
-    if (total == null || !gain || !fly) {
-      paint({ total, gain, phase: "still" });
-      if (total != null && gain) onResult?.();
-      return;
-    }
-
-    // For consecutive fast stops this is also the previous target. Never
-    // queue animations or derive a balance from a half-finished display.
-    paint({ total: total - gain, gain, phase: "flight" });
-    pending = {
-      total,
-      onResult,
-      timer: setTimeout(() => finish(true, true), travelMs),
-    };
+    paint({ total, phase: "still" });
   }
 
   function showSky(total: number, gain: number, animate: boolean) {
-    clearTimeout(pending?.timer);
-    pending = undefined;
+    clearTimeout(timer);
     sky = { total, gain, flying: false };
     paint({ total: total - gain, gain, phase: animate ? "intro" : "reveal" });
-    if (animate)
-      pending = {
-        total,
-        timer: setTimeout(() => {
-          pending = undefined;
+    timer = animate
+      ? setTimeout(() => {
+          timer = undefined;
           paint({ total: total - gain, gain, phase: "reveal" });
-        }, skyIntroMs),
-      };
+        }, skyIntroMs)
+      : undefined;
   }
 
   function advanceSky(fly: boolean) {
     if (!sky) return false;
     if (sky.flying) return true;
     const { total, gain } = sky;
-    clearTimeout(pending?.timer);
-    pending = undefined;
     if (!fly) {
-      sky = undefined;
-      paint({ total, phase: "still" });
+      show(total);
       return true;
     }
+    clearTimeout(timer);
     sky.flying = true;
     paint({ total: total - gain, gain, phase: "flight" });
-    pending = {
-      total,
-      timer: setTimeout(() => {
-        sky = undefined;
-        finish(true, false);
-      }, travelMs),
-    };
+    timer = setTimeout(() => {
+      timer = undefined;
+      sky = undefined;
+      paint({ total, phase: "arrival" });
+    }, travelMs);
     return true;
   }
 
@@ -98,18 +55,7 @@ export function blueCounter(paint: (frame: Frame) => void) {
     showSky,
     advanceSky,
     settle() {
-      if (sky) {
-        const { total } = sky;
-        sky = undefined;
-        clearTimeout(pending?.timer);
-        pending = undefined;
-        paint({ total, phase: "still" });
-      } else finish(false, false);
-    },
-    // The payout lever can beat the last animation to the finish line.
-    pay: () => finish(false, true),
-    mute() {
-      if (pending) delete pending.onResult;
+      if (sky) show(sky.total);
     },
   };
 }

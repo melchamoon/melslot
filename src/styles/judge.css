@@ -152,24 +152,6 @@
   background-clip: text;
   color: transparent;
 }
-.judge-cue {
-  font-family: var(--font-caption);
-  padding-inline: 5.3cqw;
-  font-size: 4.48cqw;
-  font-weight: 1000;
-  line-height: 6.4cqw;
-  color: #fffbd7;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    #0c052be8 17% 83%,
-    transparent
-  );
-  text-shadow:
-    0 0.36cqw 0.14cqw #200e39,
-    0 0 0.8cqw var(--trace);
-  -webkit-text-stroke: 0.12cqw;
-}
 main:not([data-calm]) #judgeView[data-motion] {
   & .judge-sweep {
     animation: judge-sweep 17s linear infinite;
@@ -197,15 +179,5 @@ body:has(dialog[open]) #judgeView *::after {
   }
   to {
     opacity: 1;
-  }
-}
-@keyframes judge-stamp {
-  from {
-    opacity: 0.3;
-    scale: 1.2;
-  }
-  58% {
-    opacity: 1;
-    scale: 0.96;
   }
 }

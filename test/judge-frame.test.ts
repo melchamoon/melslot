@@ -29,13 +29,11 @@ function startJudge() {
     const frame = view(s);
     assert.equal(frame?.title, "LIVE JUDGE");
     assert.equal(frame?.stops, index);
-    assert.equal(frame?.cue, "");
     assert.equal(frame?.kind, undefined);
     assert.equal(frame?.value, undefined);
     assert(stop(s, i));
   }
   assert.equal(view(s)?.step, "ready");
-  assert.equal(view(s)?.cue, "");
   assert.equal(s.judge?.kind, undefined);
   return s;
 }
@@ -46,7 +44,6 @@ function selected(kind: JudgeKind) {
   assert(decideJudge(s, rng, kind));
   assert.deepEqual([s.games, s.coins], before);
   assert.equal(judgeFrame(s, true, false)?.kind, undefined);
-  assert.equal(judgeFrame(s, true, false)?.cue, "");
   const shown = judgeFrame(s, true, true);
   assert.equal(shown?.title, titles[kind]);
   assert.equal(shown?.kind, kind);
@@ -56,7 +53,6 @@ function selected(kind: JudgeKind) {
 
 await test("ST当選の確定画とLIVE JUDGEは種類を伏せ、着地だけで初めて示す", () => {
   const red = selected("bonus");
-  assert.equal(view(red)?.cue, "");
   assert(start(red, "miss", rng));
   assert.equal(view(red), undefined);
   const frames = (["bonus", "double", "blue"] as const).map((kind) =>
@@ -68,7 +64,6 @@ await test("ST当選の確定画とLIVE JUDGEは種類を伏せ、着地だけ�
 
 await test("Wは着地で枚数を出さず、次のレバーでは通常のボーナスへ進む", () => {
   const s = selected("double");
-  assert.equal(view(s)?.cue, "");
   assert.equal(view(s)?.step, "seven");
   assert(start(s, "bell", rng));
   assert.equal(view(s), undefined);
@@ -84,16 +79,13 @@ await test("青7の上乗せは第3停止で表示し、終了Gは合計だけ�
       const frame = view(s);
       assert(frame);
       assert.equal(frame.value, game * 50);
-      assert.deepEqual(frame.hits, []);
-      assert.equal(frame.cue, "");
+      assert.equal(frame.gain, undefined);
       assert(stop(s, i));
     }
-    if (game < 6) assert.deepEqual(view(s)?.hits, [50]);
+    if (game < 6) assert.equal(view(s)?.gain, 50);
   }
   assert.equal(view(s)?.step, "result");
-  assert.equal(view(s)?.cue, "");
   assert.equal(view(s)?.value, 300);
-  assert.equal(view(s)?.last, 0);
   assert(start(s, "miss", rng));
   assert.equal(view(s), undefined);
 });

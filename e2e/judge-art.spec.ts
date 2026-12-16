@@ -58,8 +58,6 @@ for (const [kind, name, roll, lip, label] of [
         "align",
       );
       await expect(art).toHaveCount(0);
-      const caption = page.locator(".judge-cue");
-      await expect(caption).toBeHidden();
       await page.clock.runFor(1);
       await expect(art).toHaveAttribute(
         "src",
@@ -71,7 +69,6 @@ for (const [kind, name, roll, lip, label] of [
       );
       // LIVE JUDGE shows neither the medal count nor the live points.
       await expect(page.locator("#points")).toBeHidden();
-      await expect(caption).toBeHidden();
       await page.clock.runFor(lightSpan);
       await page.evaluate(() => document.fonts.ready.then(() => true));
       for (const width of [320, 390, 1440]) {
@@ -108,7 +105,6 @@ for (const [kind, name, roll, lip, label] of [
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
       await expect(page.locator(".judge-title")).toHaveText(label);
       await expect(page.locator("#points")).toBeHidden();
-      await expect(caption).toBeHidden();
       if (kind === "blue")
         await page.addStyleTag({
           content:
@@ -148,7 +144,6 @@ test("画像が欠けた場合も7と種類は舞台上に残る", async ({ page
   await page.goto("/");
   await page.click(panel);
   await expect(page.locator(".judge-title")).toHaveText("BIG BONUS");
-  await expect(page.locator(".judge-cue")).toBeHidden();
   await expect(page.locator(".judge-sevens img")).toHaveCount(1);
   await expect(page.locator(artwork)).toHaveCount(0);
   await expect(page.locator(".judge-rig")).toBeVisible();

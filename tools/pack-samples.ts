@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { deflateSync } from "node:zlib";
-import { cues, bankVersion, prefixSize } from "../src/sample-bank.ts";
+import { packedCues, bankVersion, prefixSize } from "../src/sample-bank.ts";
 
 import { sampleInputs as inputs } from "./sound-inputs.ts";
 
@@ -48,8 +48,9 @@ export function packSamples(read: (name: string) => Buffer) {
   prefix.writeUInt32BE(bankVersion);
   prefix.writeUInt8(stopLevel, 4);
   prefix.writeUInt32BE(end, 5);
-  const parts = cues.flatMap((key) => {
+  const parts = packedCues.flatMap((key) => {
     if (key === "reelStop") return [];
+    if (key === null) return [Buffer.alloc(5)];
     const [name, level, seconds] = inputs[key];
     const source = read(name);
     const clip = seconds ? pcmWave(source, seconds) : source;

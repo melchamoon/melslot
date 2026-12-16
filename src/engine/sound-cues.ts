@@ -33,8 +33,7 @@ export function gainResultSound(added: number) {
 export function blueGainCue(s: GameState, previous: number) {
   const added = blueTotal(s) - previous;
   if (added <= 0) return "";
-  if (!s.amount || !("games" in s.amount)) return "blueGain";
-  if (s.spin) return "";
+  if (!s.amount || s.spin) return "";
   return gainResultSound(added);
 }
 

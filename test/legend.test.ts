@@ -4,12 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop, borrow, maxBet } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
-import {
-  extraNote,
-  legendNote,
-  currentLegend,
-  startsDrive,
-} from "../src/engine/legend.ts";
+import { extraNote, legendNote, currentLegend } from "../src/engine/legend.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 function round(s: GameState, role: Flag | "", r = 0.21) {
   borrow(s);
@@ -108,7 +103,6 @@ await test("押し順ミスでも特化ゾーンの再演抽選を失わない",
   assert.equal(t.judge?.step, "ready");
   assert(decideJudge(t));
   assert(start(t, "bell", () => 0));
-  assert(!startsDrive(t, null));
   for (const reel of t.spin!.nav!) assert(stop(t, reel));
   assert.equal(t.legend?.gains, 1);
   assert.equal(t.left, 6);
@@ -173,7 +167,6 @@ await test("DUAL確定とJUDGEは7灯を消費せず、復元後も告知レバ�
     assert.equal(prize?.kind, "legend");
     assert(start(s, "replay", () => assert.fail("確定Gの先行上乗せ")));
     assert.equal(s.spin!.value, undefined);
-    assert(!startsDrive(s, null));
     for (const reel of [2, 1, 0]) {
       assert(stop(s, reel));
       s = reload(s);
@@ -183,9 +176,7 @@ await test("DUAL確定とJUDGEは7灯を消費せず、復元後も告知レバ�
       assert.equal(s.legend?.gains, 0);
       assert.equal(s.judge?.step, "win");
     }
-    const notice = s.bonusNotice;
     assert(start(s, "replay", () => assert.fail("JUDGEの先行上乗せ")));
-    assert(!startsDrive(s, notice));
     for (const reel of [2, 1, 0]) {
       assert(stop(s, reel));
       s = reload(s);
@@ -202,7 +193,6 @@ await test("DUAL確定とJUDGEは7灯を消費せず、復元後も告知レバ�
     const spent = s.totalIn;
     assert(s.replay);
     assert(!maxBet(s));
-    assert(!startsDrive(s, notice));
     let draws = 0;
     assert(
       start(s, "strong", () => {
@@ -211,14 +201,12 @@ await test("DUAL確定とJUDGEは7灯を消費せず、復元後も告知レバ�
       }),
     );
     assert.equal(draws, 1);
-    assert(!startsDrive(s, s.bonusNotice));
     assert.equal(s.bonusNotice, null);
     assert.equal(s.totalIn, spent);
     assert.equal(s.spin!.value, 1000);
     assert.equal(s.spin!.verdict, undefined);
     assert(stop(s, 1));
     s = reload(s);
-    assert(!startsDrive(s, s.bonusNotice));
     assert(!start(s, "miss"));
     assert(stop(s, 2));
     assert.equal(s.legend?.total, 0);
@@ -229,9 +217,7 @@ await test("DUAL確定とJUDGEは7灯を消費せず、復元後も告知レバ�
     assert.equal(s.hits, 1);
     assert(maxBet(s));
     s = reload(s);
-    const previous = s.bonusNotice;
     assert(start(s, "bell", () => 0));
-    assert(!startsDrive(s, previous));
     for (const n of s.spin!.nav!) assert(stop(s, n));
     assert.equal(s.left, 5);
     assert.equal(s.legend?.total, 1050);

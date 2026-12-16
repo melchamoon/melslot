@@ -111,31 +111,11 @@ await test("SKY BONUSの保存チェックはゲーム数・成立役・加算�
   const s = game();
   assert(start(s, "miss", () => 0));
   const a = s.amount;
-  assert(a && "games" in a);
+  assert(a);
   assert(validAmount(s));
   a.gain = 100;
   assert(!validAmount(s));
   a.gain = 50;
   a.games = 6;
   assert(!validAmount(s));
-});
-
-await test("旧保存の途中停止と確定額は当時の抽選どおりに復元する", () => {
-  const s = game();
-  assert(start(s, "miss", () => 0));
-  assert(s.spin);
-  s.spin.stopped = [0];
-  s.amount = {
-    kind: "blue",
-    hits: [5, 10, 15, 20],
-    value: 315,
-    step: 2,
-    done: true,
-  };
-  assert(validAmount(s));
-  assert(stop(s, 1));
-  assert.equal(s.amount.value, 330);
-  assert(stop(s, 2));
-  assert.deepEqual(s.amountResult, { kind: "blue", value: 350, last: 20 });
-  assert(validAmount(s));
 });

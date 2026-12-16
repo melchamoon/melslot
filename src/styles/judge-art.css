@@ -127,17 +127,6 @@
       white 89%
     );
   }
-  & .judge-cue {
-    inset: 13.1cqw auto auto 1.6cqw;
-    translate: none;
-    width: 64cqw;
-    padding: 0;
-    font-size: 3.94cqw;
-    line-height: 5.75cqw;
-    background: transparent;
-    color: #fff9e7;
-    text-shadow: 0 0.35cqw 0.26cqw #000;
-  }
 }
 main:not([data-calm]):has(.frame[data-reveal="seven"])
   #judgeView[data-step="seven"] {

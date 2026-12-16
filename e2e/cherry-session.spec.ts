@@ -1,5 +1,4 @@
 import type { Page } from "@playwright/test";
-import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -27,17 +26,6 @@ function windows() {
 
 async function saved(page: Page): Promise<GameState> {
   return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
-}
-
-async function legacySave(page: Page, state: GameState) {
-  await page.evaluate(
-    (s) =>
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s, sound: true, levels: {} }),
-      ),
-    state,
-  );
 }
 
 async function sounds(page: Page) {
@@ -92,7 +80,7 @@ async function draw(page: Page, role: string) {
 // test position one cell earlier. Preserve the original aim for all roles.
 const right = (oldMs: number) => oldMs - 750 / 20;
 
-test("未遊技の出目と旧版からの復帰で右下がりにセッション目を作らない", async ({
+test("未遊技の出目と現行セーブからの復帰で右下がりにセッション目を作らない", async ({
   page,
 }) => {
   const idle = {
@@ -101,10 +89,6 @@ test("未遊技の出目と旧版からの復帰で右下がりにセッショ�
     paidAs: [null, null, null],
   };
   expect(await page.evaluate(windows)).toMatchObject(idle);
-  const old = initial();
-  old.positions[2] = 11;
-  old.centers[2] = 8;
-  await legacySave(page, old);
   await page.reload();
   await readyTakes(page);
   expect(await page.evaluate(windows)).toMatchObject(idle);
@@ -188,13 +172,6 @@ for (const [role, title, grid, lights, pay, sound] of [
           sound,
         ]);
         if (resume) {
-          if (role === "strong") {
-            // The old settled save shows the reported cherry below the BAR.
-            // Re-seat the left reel without re-paying or replaying the award.
-            s.positions[0] = 16;
-            s.centers[0] = 5;
-            await legacySave(page, s);
-          }
           await page.reload();
           await readyTakes(page);
           expect(await page.evaluate(windows)).toEqual(read);

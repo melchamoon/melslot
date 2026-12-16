@@ -14,21 +14,7 @@ function legacySeat(s: GameState, reel: number, index: number) {
   if (s.spin) s.spin.centers[reel] = s.centers[reel];
 }
 
-await test("最初のレバー前だけ旧初期配置を直し、回転中の右リールの起点は残す", () => {
-  const s = initial();
-  assert.deepEqual(s.positions, [6, 0, 10]);
-  legacySeat(s, 2, 11);
-  assert.deepEqual(resume(s), resume(initial()));
-  assert(start(s, "melon", () => 0.98));
-  const underway = resume(s);
-  assert.deepEqual(underway.positions, [6, 0, 11]);
-  assert.equal(underway.coins, 497);
-  assert.equal(underway.games, 0);
-  assert(stop(underway, 0));
-  assert.equal(resume(underway).positions[2], 11);
-});
-
-await test("旧強セッション目は第1・第2停止からでも上段の3図柄だけで復元し、再抽選・二重払いをしない", () => {
+await test("強セッション目は第1・第2停止からでも上段の3図柄だけで復元し、再抽選・二重払いをしない", () => {
   for (const order of [
     [0, 1, 2],
     [1, 0, 2],
@@ -42,7 +28,6 @@ await test("旧強セッション目は第1・第2停止からでも上段の3�
     for (const reel of order) {
       assert(stop(s, reel));
       const old = structuredClone(s);
-      if (spin.stopped.includes(0)) legacySeat(old, 0, 16);
       const loaded = resume(old);
       assert.deepEqual(loaded, resume(s));
       assert.deepEqual(resume(loaded), loaded);
@@ -58,7 +43,7 @@ await test("旧強セッション目は第1・第2停止からでも上段の3�
   }
 });
 
-await test("旧スイカ取りこぼしの上段ベル・下段セッション目を復帰時に解消し、右の目押しをやり直さない", () => {
+await test("スイカ取りこぼしは復帰しても右の目押しをやり直さない", () => {
   for (const [times, positions] of [
     [
       [506.25, 843.75, 1518.75],
@@ -81,7 +66,6 @@ await test("旧スイカ取りこぼしの上段ベル・下段セッション�
       for (const reel of order) {
         assert(stop(s, reel, times[reel]));
         const old = structuredClone(s);
-        if (spin.stopped.includes(2)) legacySeat(old, 2, 11);
         const loaded = resume(old);
         assert.deepEqual(loaded, resume(s));
         for (const next of order.slice(spin.stopped.length))

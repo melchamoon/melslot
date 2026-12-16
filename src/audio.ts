@@ -148,7 +148,7 @@ const opening = stOpening((game) => {
   if (!target && !fanfare && !trial) syncSound(true, game);
 });
 export function playAccent(key: LeverAccent, game: GameState) {
-  if (key === "rise" || key === "sirenHigh") return playSample(key);
+  if (key === "rise") return playSample(key);
   if (key === "jackpot") return beginBonusFanfare(true, "notice");
   if (!effectsOn()) return;
   target = null;
@@ -163,8 +163,7 @@ export function playSample(key: Effect | "seven") {
 export function playBlueGain(game: GameState, previous: number) {
   if (game.amountResult?.last === 0) stopGainSound();
   const key = blueGainCue(game, previous);
-  if (key === "blueGain") playSample(key);
-  else if (key) playAdditionSound(key);
+  if (key) playAdditionSound(key);
 }
 export function playAdditionSound(key: GainSound) {
   if (effectsOn()) playGainSound(key, fx);
@@ -177,8 +176,6 @@ export function playJackpotReveal() {
 export const playFinalCut = (cut: keyof typeof cutSounds) =>
   playSample(cutSounds[cut]);
 export const playSevenLanding = () => playSample("seven");
-export const canPlayBlueResult = () => !!effectsOn();
-export const playBlueResult = () => playSample("hotCut");
 export const previewSample = (key: Cue) =>
   effectsOn() ? playPreview(key, fx) : () => undefined;
 export const previewJackpot = () => previewSample("jackpot");

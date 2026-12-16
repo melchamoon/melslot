@@ -72,11 +72,7 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       active.spin && active.spin.stopped.length === 0,
       "No accepted lever: " + flag,
     );
-    const keyAudio = leverAccent(
-      active,
-      previous.bonusResult,
-      previous.bonusNotice,
-    );
+    const keyAudio = leverAccent(active, previous.bonusResult);
     const hit = (sound: string, time: number, cap?: number) =>
       effects.push({ key: sound, time, cap });
     // A session freeze holds the reels first. The result and its accent wait.
@@ -190,11 +186,10 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
       assert.equal(await page.locator(".spinning").count(), 3);
       assert.equal(await page.locator(".stops button:enabled").count(), 3);
       if (begin) {
-        if (keyAudio !== "sirenHigh")
-          assert.equal(
-            await page.locator("#bonusStart strong").textContent(),
-            "BONUS START",
-          );
+        assert.equal(
+          await page.locator("#bonusStart strong").textContent(),
+          "BONUS START",
+        );
         assert(!(await page.locator("#awardArt").isVisible()));
       } else if (trackIntro) {
         await page.waitForSelector(".lcd > .challenge-intro");
@@ -217,11 +212,6 @@ export function spins(controller: Omit<Controls, "play">, state: Take) {
         ? await duoPosition(page)
         : null;
     if (!won) await wait(pre);
-    if (keyAudio === "sirenHigh") {
-      const art = page.locator("#driveStage canvas[data-scene=drive]");
-      assert(await art.isVisible());
-      assert.equal(await page.locator(".lcd video:not([hidden])").count(), 0);
-    }
     if (duo) {
       const second = await duoPosition(page);
       assert(

@@ -246,7 +246,7 @@ export interface GameState {
   amountResult: {
     kind: "blue";
     value: number;
-    last?: number;
+    last: 0;
   } | null;
   replay: boolean;
   pay: number;

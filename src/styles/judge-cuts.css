@@ -174,21 +174,6 @@
     font: italic 1000 4.6cqw/1.18 var(--font-sign);
     text-shadow: 0 0.36cqw #0a0b2d;
   }
-  & .judge-cue {
-    top: 46.55cqw;
-    left: 49%;
-    color: var(--streak);
-    font-size: 4.15cqw;
-    line-height: 6.2cqw;
-    padding-inline: 2.3cqw;
-    text-shadow: 0 0.24cqw 0.16cqw #130824;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      #0b061bd9 12% 88%,
-      transparent
-    );
-  }
 }
 /* The stops cut under a flash (judge-call.css). Only the seven lever
    glides from the pair into the close-up. */

@@ -12,7 +12,6 @@ import { expect, test } from "./fixtures.ts";
 
 const rng = () => 0.98;
 const view = "#judgeView";
-const scene = ".judge-shots";
 const advance = (page: Page) => page.click("#lowerPanel");
 
 function fromAward() {
@@ -30,20 +29,6 @@ function blueSeven() {
   expect(start(s, "miss", rng)).toBe(true);
   for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
   expect(decideJudge(s, rng, "blue")).toBe(true);
-  return s;
-}
-
-function blueSpin() {
-  const s = blueSeven();
-  expect(start(s, "bell", rng)).toBe(true);
-  s.spin!.nav = [2, 1, 0];
-  s.amount = {
-    kind: "blue",
-    hits: [5, 10, 25, 50],
-    step: 1,
-    value: 305,
-    done: true,
-  };
   return s;
 }
 
@@ -70,8 +55,6 @@ test("右から止めても第1停止はめるちゃも、第2停止はナギ、
   await expect(stage).toHaveAttribute("data-cut", "duet");
   await expect(stage.locator(".judge-badge")).toBeHidden();
   await expect(stage.locator(".judge-badge")).toBeEmpty();
-  const cue = stage.locator(".judge-cue");
-  await expect(cue).toBeHidden();
   await expect(stage.locator(".judge-count img, .judge-pick img")).toHaveCount(
     2,
   );
@@ -91,11 +74,9 @@ test("右から止めても第1停止はめるちゃも、第2停止はナギ、
     await expect(stage.locator(".judge-title")).toBeVisible({
       visible: cut !== "unison",
     });
-    await expect(cue).toBeHidden();
-    await expect(cue).toBeEmpty();
-    await expect(
-      page.locator("#judgeView[data-kind], .judge-art, .cut-solo"),
-    ).toHaveCount(0);
+    await expect(page.locator("#judgeView[data-kind], .judge-art")).toHaveCount(
+      0,
+    );
   }
   await expect(stage).toHaveAttribute("data-step", "ready");
   await expect(call).toHaveText("レバーを叩け！oror");
@@ -130,8 +111,6 @@ test("右から止めても第1停止はめるちゃも、第2停止はナギ、
     "animation-name",
     "none",
   );
-  await expect(cue).toBeHidden();
-  await expect(cue).toBeEmpty();
   await expect(
     page.locator("#judgeView[data-motion], #judgeView[data-lamp]"),
   ).toHaveCount(0);
@@ -146,9 +125,7 @@ function clearFaces(stage: HTMLElement) {
   const score = stage.querySelector(".judge-score")!;
   const line = getComputedStyle(score, "::before");
   const limit = lcd.top + parseFloat(line.top) - lcd.width * 0.016;
-  const cue = box(".judge-cue");
   const errors: string[] = [];
-  if (cue.bottom >= lcd.bottom) errors.push("cue");
   if (stage.dataset.cut !== "pick") {
     const drum = box(".judge-count img");
     if (drum.top + drum.height * 0.565 >= limit) errors.push("mouth");
@@ -197,42 +174,6 @@ test("実画の口元・スティック先と停止の合図を帯や点灯部�
   }
 });
 
-async function positions(page: Page) {
-  return page.locator(view).evaluate((node) => {
-    const bounds = (sel: string) =>
-      document.querySelector(sel)!.getBoundingClientRect();
-    const lcd = node.getBoundingClientRect();
-    const rects = [".judge-title", ".judge-medals", ".judge-add", ".judge-cue"];
-    const visible = rects.map(bounds).filter((r) => r.height > 0);
-    const nav = bounds("#bonusOrder");
-    const ceiling = nav.height ? nav.top : lcd.bottom;
-    // Check the two actual Japanese characters, not just their flex row.
-    // Baseline-aligned vertical text previously lost 計 under the hit tiles.
-    const label = bounds(".judge-medals em");
-    const total = bounds(".judge-value");
-    const first = bounds(".judge-medals em > :first-child");
-    const last = bounds(".judge-medals em > :last-child");
-    const gain = bounds(".judge-add");
-    const readable =
-      first.height > 0 &&
-      last.height > 0 &&
-      first.bottom <= last.top + 0.5 &&
-      label.right <= total.left &&
-      first.top >= total.top &&
-      last.bottom <= total.bottom;
-    return {
-      readable,
-      inside: visible.every(
-        (r) =>
-          r.left >= lcd.left - 1 &&
-          r.right <= lcd.right + 1 &&
-          r.top >= lcd.top - 1,
-      ),
-      above: visible.every((r) => r.bottom < ceiling),
-      apart: !gain.height || bounds(".judge-medals").right < gain.left,
-    };
-  });
-}
 const saved = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 const stageTotal = (page: Page, n: number) =>
@@ -260,7 +201,9 @@ async function collected(page: Page, value: number) {
   await stageTotal(page, value);
   await expect(page.locator(".judge-add")).toBeHidden();
   await expect(page.locator(".judge-add")).toBeEmpty();
-  await expect(page.locator(".judge-medals[data-collecting]")).toHaveCount(0);
+  await expect(page.locator("#judgeView")).not.toHaveAttribute(
+    "data-sky-award",
+  );
 }
 
 test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算する", async ({
@@ -447,7 +390,6 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
     await page.clock.runFor(40);
   }
   await noTable(page);
-  await expect(page.locator(".judge-cue")).toBeHidden();
   const result = page.locator('#judgeView[data-step="result"] .judge-medals');
   await expect(result.locator("em")).toHaveText("TOTAL");
   await expect(result.locator("small")).toHaveText("枚");
@@ -496,95 +438,3 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
     spin: { stopped: [] },
   });
 });
-
-test("旧保存の青7は吸収中の再読込とメニューで新合計を保ち、同じ停止の上乗せを再演しない", async ({
-  page,
-}) => {
-  const s = blueSpin();
-  await animated(page, s);
-  const keys = s.spin!.nav!.map((i) => String(i + 1));
-  const stage = page.locator(view);
-  await expect(stage).toHaveAttribute("data-beat", "1");
-  await collected(page, 305);
-  await expect(stage.locator(".judge-medals em")).toHaveText("合計");
-  await expect(page.locator("#bonusOrder")).toBeHidden();
-  const layout = { readable: true, inside: true, above: true, apart: true };
-  for (const [index, [n, total, accent]] of (
-    [
-      [10, 315, "light"],
-      [25, 340, "bright"],
-      [50, 390, "gold"],
-    ] as const
-  ).entries()) {
-    await page.keyboard.press(keys[index]);
-    const gain = stage.locator(".judge-add > span");
-    await expect(gain).toHaveText("＋" + n);
-    const rotation = await gain.evaluate((el) => {
-      const { a, b } = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-      return Math.atan2(b, a);
-    });
-    expect(rotation).toBeCloseTo(0, 2);
-    await expect(stage).toHaveAttribute("data-beat", String(index + 2));
-    await expect(stage).toHaveAttribute("data-accent", accent);
-    await stageTotal(page, total - n);
-    await noTable(page);
-    const reflection = await gain.evaluate(
-      (el) => getComputedStyle(el, "::before").content,
-    );
-    expect(reflection).not.toMatch(/[0-9＋]/);
-    for (const width of [320, 390, 1440]) {
-      await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
-      expect(await positions(page)).toEqual(layout);
-    }
-    await page.setViewportSize({ width: 320, height: 568 });
-    await page.clock.runFor(310);
-    if (index === 0) {
-      const firstHit = await gain.elementHandle();
-      await page.keyboard.press(keys[index]);
-      expect(await firstHit.evaluate((el) => el.isConnected)).toBe(true);
-      await stageTotal(page, 305);
-      await page.reload();
-      await collected(page, total);
-    } else if (index === 1) {
-      await page.click("#menu");
-      await page.click("#ok");
-      await collected(page, total);
-    }
-  }
-  await expect(stage).toHaveAttribute("data-step", "result");
-  await expect(stage.locator(".judge-cue")).toBeHidden();
-  await advance(page);
-  await expect(stage).toBeHidden();
-  await page.clock.runFor(800);
-  await expect(stage).toBeHidden();
-  await expect(stage.locator(".judge-add > span")).toHaveCount(0);
-  await expect(page.locator(scene + " img")).toHaveCount(0);
-  expect(await saved(page)).toMatchObject({
-    amountResult: null,
-    bonusType: "blue",
-    spin: { stopped: [] },
-  });
-});
-
-{
-  test("旧保存の青7は画像取得失敗でも合計と停止操作を維持", async ({
-    page,
-  }) => {
-    const s = blueSpin();
-    await page.route("**/assets/cut-solo.jpg", (route) => route.abort());
-    await animated(page, s);
-    await expect(page.locator(".judge-rig")).toBeHidden();
-    await expect(page.locator(".cut-solo")).toHaveCount(0);
-    for (const [index, key] of s.spin!.nav!.entries()) {
-      await page.keyboard.press(String(key + 1));
-      await noTable(page);
-      await expect(page.locator(".judge-add > span")).toHaveText(
-        "＋" + [10, 25, 50][index],
-      );
-      await page.clock.runFor(skyIntroMs + travelMs);
-      await stageTotal(page, [315, 340, 390][index]);
-    }
-    await expect(page.locator(".judge-value")).toHaveText("390");
-    await expect(page.locator(".spinning")).toHaveCount(0);
-  });
-}

@@ -19,9 +19,9 @@ function restore(s: GameState) {
   return readTransfer(writeTransfer(snapshot(s))).s;
 }
 function lever(s: GameState, role: Flag | "", rate = 0.2) {
-  const { bonusNotice, bonusResult } = s;
+  const { bonusResult } = s;
   assert(start(s, role, () => rate));
-  return leverAccent(s, bonusResult, bonusNotice);
+  return leverAccent(s, bonusResult);
 }
 function land(s: GameState, sound = "") {
   const spin = s.spin;
@@ -58,7 +58,7 @@ await test("直撃・確定中と手動BETではサイレンなし。初回レ�
   assert.equal(s.legend?.total, 0);
   s = restore(s);
   assert(maxBet(s));
-  assert.equal(leverAccent(s, null, s.bonusNotice), undefined);
+  assert.equal(leverAccent(s), undefined);
   assert.equal(lever(s, "miss"), "rise");
   land(s);
   s = restore(s);

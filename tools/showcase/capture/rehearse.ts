@@ -30,10 +30,9 @@ export async function rehearse(
   const sounds: string[] = [];
   const bonusMusic: string[] = [];
   const duets: {
-    lever: ReturnType<typeof leverAccent>;
+    lever: ReturnType<typeof leverAccent> | "sirenHigh";
     gain: ReturnType<typeof driveAddition>;
   }[] = [];
-  let notice = start.s.bonusNotice;
   let active: GameState | undefined;
   const endings: {
     story: string;
@@ -47,10 +46,9 @@ export async function rehearse(
       if (step === 1) active = structuredClone(s);
       if (step === 4) {
         assert(active?.spin);
-        const lever = leverAccent(active, null, notice);
+        const lever = leverAccent(active);
         const spin = { ...active.spin, stopped: active.spin.nav ?? [0, 1, 2] };
         duets.push({ lever, gain: driveAddition(active, s, spin) });
-        notice = s.bonusNotice;
       }
     }
     if (

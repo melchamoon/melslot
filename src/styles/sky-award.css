@@ -21,8 +21,6 @@
 }
 
 #judgeView[data-sky] {
-  --kick: 0;
-  --zoom: 1;
   --shine: #d9faff;
   --coin: #57ddff;
   --rim: #236ac5;
@@ -114,11 +112,6 @@
     --shine: inherit;
     --coin: inherit;
     --rim: inherit;
-  }
-
-  & .judge-add > [data-face]::before,
-  & .judge-add i {
-    display: none;
   }
 
   & .judge-add .gain-plus {

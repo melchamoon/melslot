@@ -38,8 +38,7 @@ export function previewAmount(
   plan: ReturnType<typeof judgeDetails>,
 ) {
   const a = s.amount;
-  if (!a || !("games" in a) || !s.spin || plan.kind !== "blue" || !plan.games)
-    return;
+  if (!a || !s.spin || plan.kind !== "blue" || !plan.games) return;
   if (!s.spin.forced) {
     s.spin.forced = true;
     s.forced++;

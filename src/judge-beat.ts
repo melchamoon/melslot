@@ -15,30 +15,6 @@ export function judgeBeat(
   return { cut: cuts[frame.stops] };
 }
 
-export function blueBeat(frame?: JudgeFrame) {
-  if (frame?.kind !== "blue") return undefined;
-  const result = frame.step === "result";
-  const hits = frame.hits ?? [];
-  const amount = result ? frame.last : hits.at(-1);
-  if (!amount) return undefined;
-  return {
-    amount,
-    count: result ? 4 : hits.length,
-    accent:
-      frame.step === "amount" && frame.stops != null
-        ? amount < 100
-          ? "light"
-          : amount < 300
-            ? "bright"
-            : "gold"
-        : amount < 25
-          ? "light"
-          : amount < 40
-            ? "bright"
-            : "gold",
-  };
-}
-
 // Settlement clears the spin. The missing reel after two visible stops is
 // the only possible third stop. On a fresh load there is no gesture to replay.
 export function judgeLamp(
@@ -50,10 +26,7 @@ export function judgeLamp(
     return undefined;
   const button = order.at(-1);
   if (button != null) return lamps[button];
-  const end =
-    frame.stops === 3 ||
-    frame.step === "result" ||
-    blueBeat(frame)?.count === 4;
+  const end = frame.stops === 3 || frame.step === "result";
   if (end && previous.length === 2)
     return lamps.find((_, index) => !previous.includes(index));
   return undefined;

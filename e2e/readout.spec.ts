@@ -151,7 +151,6 @@ function collisions(lcd: HTMLElement) {
     "#points b",
     ".judge-medals",
     ".judge-add",
-    ".judge-cue",
     "#stamp",
     "#skills",
     "#driveTotal",

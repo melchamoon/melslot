@@ -142,7 +142,6 @@ test("赤7ダブルは200枚確定。復帰後の次レバーから3リールで
 }) => {
   await seven(page, { kind: "double" });
   await expect(page.locator(".judge-title")).toHaveText("W BONUS");
-  await expect(page.locator(".judge-cue")).toBeHidden();
   const won = await read(page);
   expect(won).toMatchObject({
     left: 200,
@@ -153,7 +152,6 @@ test("赤7ダブルは200枚確定。復帰後の次レバーから3リールで
   await page.reload();
   await finishSeven(page);
   await step(page, "seven");
-  await expect(page.locator(".judge-cue")).toBeHidden();
   await forceNext(page, "bell");
   await pull(page);
   await expect(page.locator(panel)).toBeHidden();
@@ -178,14 +176,12 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
   test("青7の6G保証と第3停止の上乗せ・終了 " + outcome, async ({ page }) => {
     await seven(page, { kind: "blue", outcome });
     await expect(page.locator(".judge-title")).toHaveText("SKY BONUS");
-    const cue = page.locator(".judge-cue");
     const gain = page.locator(".judge-add");
     const base = outcome === "cross" ? 250 : 300;
     await pull(page);
     await step(page, "amount");
     await amount(page, base);
     await expect(gain).toBeHidden();
-    await expect(cue).toBeHidden();
     const remaining = page.locator(panel).getByText(/残り/);
     await expect(remaining).toHaveCount(0);
     await expect(page.locator("#bonusOrder")).toBeHidden();
@@ -211,7 +207,6 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     }
     await step(page, "amount");
     await expect(remaining).toHaveCount(0);
-    await expect(cue).toBeHidden();
     const saved = await read(page);
     const value = saved.amount!.value;
     expect(outcome === "cross" ? [300] : [350, 400]).toContain(value);

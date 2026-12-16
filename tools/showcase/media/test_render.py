@@ -173,11 +173,11 @@ class RenderTests(TestCase):
             return sample.split(f"export const {name} = [", 1)[1].split("]", 1)[0]
 
         rewards = literals("rewardCues")
-        keys = literals("cues").replace("...rewardCues", rewards)
+        keys = literals("packedCues").replace("...rewardCues", rewards)
         self.assertEqual(tuple(re.findall(r'"(\w+)"', rewards)), REWARDS)
         self.assertEqual(tuple(re.findall(r'"(\w+)"', literals("stageCues"))), STAGE)
         keys = keys.replace("...stageCues", literals("stageCues"))
-        ordered = re.findall(r'"(\w+)"', keys)
+        ordered = [key or None for key in re.findall(r'"(\w+)"|\bnull\b', keys)]
         ordered.remove("reelStop")
         self.assertEqual(tuple(ordered), CUES)
         music = (ROOT / "src/zone-score.ts").read_text(encoding="utf-8")

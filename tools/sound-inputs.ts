@@ -40,7 +40,6 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   skillUp: ["practice-blue.mp3", 30],
   fullCombo: ["practice-green.mp3", 31],
   excellent: ["practice-red.mp3", 21],
-  blueGain: ["blue-gain.mp3", 34],
   // Original integrated LUFS of the four WAVs: -0.7, +1.1, +1.1 and +1.6.
   // Leave room for the opening rise, a dialogue cue and overlapping stops.
   buildUp: ["build-up.wav", 13, 4],

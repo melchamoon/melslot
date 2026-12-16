@@ -176,9 +176,9 @@ await test("青7は1G目の第3停止で0枚から50枚に、ダブルは200枚�
 await test("DUAL DRIVEの見どころは確定画、LIVE JUDGE、告知、最初の上乗せの順に進む", () => {
   const { s, debug } = queued("drive");
   function pull() {
-    const { bonusNotice, bonusResult } = s;
+    const { bonusResult } = s;
     assert(startDebug(s, debug, miss));
-    return leverAccent(s, bonusResult, bonusNotice);
+    return leverAccent(s, bonusResult);
   }
   assert.equal(pull(), undefined);
   finish(s, debug);

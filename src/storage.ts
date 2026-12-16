@@ -214,8 +214,6 @@ function normalize(saved: Snapshot): Snapshot {
   }));
   s.retry = enabled(s.retry);
   s.upperTicket = enabled(s.upperTicket);
-  // Saves from before the wagakki lever freeze still name a lock player.
-  Reflect.deleteProperty(s, "czActor");
   if (!validFreeze(s.czFreeze) || !s.czFreeze) s.czFreeze = "";
   if (s.czAnnounced && !s.passed) throw Error("invalid session award");
   if (
@@ -297,16 +295,6 @@ function normalize(saved: Snapshot): Snapshot {
     throw Error("invalid bet");
   s.vibrate = enabled(s.vibrate);
   if (s.spin) {
-    // Saves from before PUSH was removed still have an empty spin.attack.
-    Reflect.deleteProperty(s.spin, "attack");
-    // Saves from before the wagakki lever freeze still hold a stop lock.
-    const legacy = s.spin as Spin & {
-      lock?: unknown;
-      session?: { reveal?: unknown };
-    };
-    if (legacy.session?.reveal === "revive") s.spin.revive = true;
-    Reflect.deleteProperty(s.spin, "lock");
-    Reflect.deleteProperty(s.spin, "session");
     if (s.spin.revive && (s.mode !== "extra" || s.left !== 1))
       throw Error("invalid session revival");
     const { role, stopped, nav } = s.spin;

@@ -15,7 +15,7 @@ function rush(phase: GameState["phase"], left: number): GameState {
 function lever(s: GameState, flag: Flag | "", roll = 0.99) {
   const prior = s.bonusResult;
   assert(start(s, flag, () => roll));
-  return leverAccent(s, prior, null);
+  return leverAccent(s, prior);
 }
 function finish(s: GameState) {
   for (const i of s.spin?.nav ?? [0, 1, 2]) assert(stop(s, i));

@@ -91,25 +91,3 @@ await test("旧21コマの第2停止からDUAL DRIVEを再抽選・再投入せ�
   assert.equal(saved.games, 1);
   assert.equal(saved.coins, 497);
 });
-
-await test("直行ボーナス廃止前のv2セーブは空のattackを除いて読み込み、回転を続けられる", () => {
-  const store = memory();
-  const s = initial();
-  assert(start(s, "bell", () => 0.98));
-  assert(stop(s, s.spin!.nav?.[0] ?? 0));
-  persist(store, snapshot(s));
-  // Before PUSH was removed every save carried these empty fields.
-  const old = JSON.parse(store.getItem(key)!);
-  old.s.attack = null;
-  old.s.spin.attack = null;
-  store.setItem(key, JSON.stringify(old));
-  const saved = restore(store);
-  assert(saved);
-  assert(!saved.recovered);
-  assert(!("attack" in saved.s));
-  assert(saved.s.spin && !("attack" in saved.s.spin));
-  assert.deepEqual(saved.s.spin, s.spin);
-  for (const i of saved.s.spin.nav ?? [0, 1, 2])
-    if (!saved.s.spin?.stopped.includes(i)) assert(stop(saved.s, i));
-  assert.equal(saved.s.games, 1);
-});

@@ -61,8 +61,7 @@ async function ready(page: Page) {
 async function score(page: Page, ...sounds: string[]) {
   await expectChimes(page, ...sounds.filter((k) => k !== win && k !== gain));
   const accents = (await playLog(page)).filter(
-    ({ key }) =>
-      key === gain || key === win || key === intro || key === "blueGain",
+    ({ key }) => key === gain || key === win || key === intro,
   );
   expect(accents.map(({ key }) => key)).toEqual(
     sounds.flatMap((key) =>
@@ -226,7 +225,6 @@ test("青7は終了ゲームの第3停止で確定音が鳴り、次レバーと
       .filter((key) => key === "session" || key === "reelStop");
     expect(strikes).toEqual(Array<string>(index + 1).fill("session"));
   }
-  await expect(page.locator(".judge-cue")).toBeHidden();
   await page.clock.runFor(travelMs);
   await score(page, win);
   await reload(page, 300);

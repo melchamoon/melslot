@@ -60,7 +60,6 @@ export const cueScenes: Record<CabinetCue, string> = {
   skillUp: "練習で青のマスが新しく点灯したとき。",
   fullCombo: "練習で緑のマスが新しく点灯したとき。",
   excellent: "練習で赤のマスが新しく点灯したとき。",
-  blueGain: "旧方式の青7で、レバーやリール停止によって枚数が加算されたとき。",
   rise: "セッション突入・ST の物語開始でセッション柄が揃うとき、ST の V 確定の第3停止、LIVE JUDGE の開始レバー。",
   buildUp: "ST の決着レバー。",
   normalCut: "ST の決着で、第1停止に通常カットが出たとき。楽屋移行と同じ素材。",

@@ -6,7 +6,6 @@ export const rewardCues = [
   "skillUp",
   "fullCombo",
   "excellent",
-  "blueGain",
 ] as const;
 export const stageCues = [
   "buildUp",
@@ -15,7 +14,7 @@ export const stageCues = [
   "mechanism",
   "jackpotHit",
 ] as const;
-export const cues = [
+export const packedCues = [
   "freeze",
   "reveal",
   "power",
@@ -26,6 +25,7 @@ export const cues = [
   "jackpot",
   "stEntry",
   ...rewardCues,
+  null, // Reserved MSF1 record for the removed blue-seven cue.
   "rise",
   ...stageCues,
   // Keep the opening siren independent of the next reel and award cues.
@@ -49,6 +49,7 @@ export const cues = [
   "overlayResultRainbowB",
   "driveBlackout",
 ] as const;
+export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];
 export const gainIntros = {
   overlayResultSmallB: "overlayIntroAHalf",
@@ -169,7 +170,7 @@ export async function readBank<T>(
   }
   const jobs: Promise<void>[] = [];
   try {
-    for (const key of cues) {
+    for (const key of packedCues) {
       if (key === "reelStop") continue;
       const record = await reader.take(5);
       if (!record) break;
@@ -177,7 +178,8 @@ export async function readBank<T>(
       const level = fields.getUint8(0) / 100;
       const clip = await reader.take(fields.getUint32(1));
       if (!clip) break;
-      if (clip.byteLength && level <= 1) jobs.push(load(key, level, clip));
+      if (key && clip.byteLength && level <= 1)
+        jobs.push(load(key, level, clip));
     }
   } finally {
     await reader.close();

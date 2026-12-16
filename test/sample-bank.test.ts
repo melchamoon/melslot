@@ -30,7 +30,6 @@ const packed = await readFile(
 );
 const bytes = Uint8Array.from(packed).buffer;
 const checksums = {
-  blueGain: "1b3e842bc16c47bdbd64b4f32780f245b41f581fd16aaaa73e9e4bc85f8400ba",
   bell: "34a8190e63efecd0d1193f80af3f2526be26c8bc9fc108703e8238508c931224",
   melon: "63a7f262e1e3c6c95c9c6b9913ac8f73e41ce4510e8d71484131f8e0f8db7865",
   cherry: "b7745625512292576271edbf4962351bc75981ed5c28698fea45565021a3b4c2",
@@ -144,9 +143,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ40音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ39音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 40);
+  assert.equal(bank.size, 39);
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
     const entry = bank.get(key)!;
@@ -176,7 +175,6 @@ await test("演出とレア入賞の16音だけを3〜4dB上げ、通常入賞�
     skillUp: 20,
     fullCombo: 21,
     excellent: 14,
-    blueGain: 23,
     buildUp: 9,
     hotCut: 12,
     mechanism: 10,
@@ -398,10 +396,10 @@ await test("セッション目は左右の早い方の明瞭な音から1msだ�
   assert.equal(attackOffset("session", audio), 0);
 });
 
-await test("青7の上乗せ、入賞3種と練習の青緑赤はモノラルの弱い立ち上がりも残し、他の音の頭は変えない", () => {
+await test("入賞3種と練習の青緑赤はモノラルの弱い立ち上がりも残し、他の音の頭は変えない", () => {
   assert.deepEqual(
     rewardCues.map((id) => bank.get(id)?.level),
-    [0.22, 0.17, 0.3, 0.3, 0.31, 0.21, 0.34],
+    [0.22, 0.17, 0.3, 0.3, 0.31, 0.21],
   );
   for (const sampleRate of [22050, 44100, 48000]) {
     const data = new Float32Array(sampleRate / 5);

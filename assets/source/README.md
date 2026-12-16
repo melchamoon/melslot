@@ -70,7 +70,6 @@ DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」�
 | `bell-win.mp3`            | `titlecall.mp3`          | ベル入賞             |
 | `watermelon-win.mp3`      | `get_5.mp3`              | スイカ入賞           |
 | `cherry-win.mp3`          | `start_game.mp3`         | 通常チェリー入賞     |
-| `blue-gain.mp3`           | `button.mp3`             | 青7の上乗せ          |
 | `practice-blue.mp3`       | `get_3.mp3`              | 練習の青             |
 | `practice-green.mp3`      | `get_4.mp3`              | フルコンボ           |
 | `practice-red.mp3`        | `hanatsu (1).mp3`        | 練習の赤             |
@@ -81,7 +80,7 @@ LIVE JUDGE の開始レバーと、ST の V 確定を知らせる第3停止で�
 LIVE JUDGE の逆回転は、赤7シングルと赤7ダブルでは `reel-reverse.wav`、青7では `mechanism.wav` を使います。
 どの 7 も揃った瞬間に逆回転音を消し、停止音と `jackpot-hit.wav` を一度だけ鳴らします。
 ボーナス確定のセッション柄揃いには `jackpot.wav` の高音を合わせるので、図柄昇格音を重ねません。
-`blue-gain.mp3` は旧セーブの青7の上乗せごとに鳴らします。`hot-cut.wav` は合計枚数が確定した瞬間に一度鳴らします。
+`hot-cut.wav` は合計枚数が確定した瞬間に一度鳴らします。
 `session-accent.mp3` は弱・強セッション目の入賞と、ST の物語で縁が青・黄・緑・赤に変わるときに使います。
 赤から虹に進むレバーでは、代わりに `hot-cut.wav` を一度だけ鳴らします。
 

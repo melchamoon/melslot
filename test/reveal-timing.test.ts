@@ -64,9 +64,8 @@ await test("通常セッションとSTの物語は4周以上・最後が1.68秒�
 
 function lever(s: GameState, flag: Flag, rate = 0.98) {
   const priorBonus = s.bonusResult;
-  const notice = s.bonusNotice;
   assert(start(s, flag, () => rate));
-  return leverAccent(s, priorBonus, notice);
+  return leverAccent(s, priorBonus);
 }
 function finish(s: GameState) {
   assert(s.spin);

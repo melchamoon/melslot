@@ -57,7 +57,7 @@ def blue_additions(segment, recording, cues):
         if (mark["time"] != at or note["time"] != at or note["key"] != key
                 or note.get("trigger") != "blue-add"):
             raise ValueError(f"{segment}: SKY BONUS sound out of sync at {at}")
-        if sum((e["key"] in GAIN_INTROS or e["key"] in ("skillUp", "blueGain"))
+        if sum((e["key"] in GAIN_INTROS or e["key"] == "skillUp")
                and abs(e["time"] - at) < 0.005 for e in cues) != 1:
             raise ValueError(f"{segment}: duplicated SKY BONUS sound at {at}")
 

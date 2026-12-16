@@ -127,9 +127,7 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     // cold decode. Reel strikes, story progress and speech remain intact.
     if (stageCues.some((name) => name === key)) {
       for (const name of stageCues) stopSample(name);
-    } else if (key !== "reelStop" && (key !== "blueGain" || samples.has(key))) {
-      // On a cold restore each paid addition still needs its own attack.
-      // Once decoded the previous button's tail gets its usual 25 ms fade.
+    } else if (key !== "reelStop") {
       stopSample(key);
     }
     queue({ key, output, time: clock() });
@@ -139,9 +137,9 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     if (!warming || ready(req)) return playRequest(req);
     // Separate the attacks of buttons pressed during initial decoding.
     // Once warm, each tap above starts immediately in its own callback.
-    if (!req.preview && (key === "reelStop" || key === "blueGain")) {
+    if (!req.preview && key === "reelStop") {
       const hits = [...pending].filter((v) => v.key === key && !v.preview);
-      if (hits.length >= (key === "blueGain" ? 4 : 3)) pending.delete(hits[0]);
+      if (hits.length >= 3) pending.delete(hits[0]);
     }
     pending.add(req);
   }
@@ -149,7 +147,7 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     // A ready strike needn't wait for an unrelated ten-second WAV.
     samples.set(key, sample);
     let hits = 0;
-    const gap = key === "reelStop" ? 0.033 : key === "blueGain" ? 0.018 : 0;
+    const gap = key === "reelStop" ? 0.033 : 0;
     for (const req of pending) {
       if ((req.key !== key && req.intro !== key) || !ready(req)) continue;
       pending.delete(req);

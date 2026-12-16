@@ -5,8 +5,7 @@ import {
   stopCount,
 } from "./engine/reels.ts";
 import { reelClock, reelFlashDuration } from "./guide-timing.ts";
-import { startsDrive } from "./engine/legend.ts";
-import type { BonusNotice, GameState, JudgeKind } from "./engine/types.ts";
+import type { GameState, JudgeKind } from "./engine/types.ts";
 
 export type Reveal = "session" | "bonus" | "chance";
 const jackpotRise = 2000;
@@ -18,19 +17,17 @@ export function startsSet(s: GameState) {
   return !!s.phase && s.left === lengths[s.phase];
 }
 
-export type LeverAccent = "jackpot" | "stEntry" | "rise" | "sirenHigh";
+export type LeverAccent = "jackpot" | "stEntry" | "rise";
 // start() consumes the result. The caller passes it only on that lever,
 // so BET and restoring an already running spin cannot retrigger the sound.
 export function leverAccent(
   s: GameState,
   priorBonus: GameState["bonusResult"] = null,
-  notice: Pick<BonusNotice, "kind"> | null = null,
 ): LeverAccent | undefined {
   if (!s.spin || s.spin.stopped.length) return undefined;
   if (s.bonusNotice) return "jackpot";
   // LIVE JUDGE borrows the ST state without opening a fresh set.
   if (s.judge) return s.judge.step === "live" ? "rise" : undefined;
-  if (startsDrive(s, notice)) return "sirenHigh";
   // The failure card's game still belongs to the lost story.
   if (
     s.mode === "rush" &&

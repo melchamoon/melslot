@@ -298,7 +298,7 @@ function enterDrive(auto: boolean) {
   holdDriveMusic();
   playSample("driveBlackout");
   reveal.drive(() => {
-    playAccent("sirenHigh", s);
+    playSample("sirenHigh");
     if (!auto) feedback(s, "win");
   });
 }
@@ -322,7 +322,6 @@ function play() {
   const priorBonus = s.bonusResult;
   const previous = held || priorBonus ? s.lastClip : "";
   const finale = !!priorBonus && previous === "finale";
-  const priorBlue = blueTotal(s);
   if (!(debug ? debug.startSpin() : start(s))) return;
   queueOrderEntrance(s.spin);
   endBonusFanfare();
@@ -359,13 +358,7 @@ function play() {
     !song && !auto && !notice && !chance && !verdict && !freezeColor
       ? captureSceneChange(s, film, !!held || !!result)
       : undefined;
-  const accent = leverAccent(s, priorBonus, notice);
-  if (accent === "sirenHigh") {
-    save();
-    unlock(sound, s);
-    enterDrive(auto);
-    return update();
-  }
+  const accent = leverAccent(s, priorBonus);
   cancelAwardView(verdict);
   const align = (chance || alignsReels(verdict)) && effects;
   save();
@@ -383,7 +376,6 @@ function play() {
   afterReveal = undefined;
   if (accent && !heldAccent) playAccent(accent, s);
   else lever();
-  playBlueGain(s, priorBlue);
   // A reversal defers the first rise to the actual story opening.
   if (chance && align) reveal.start(from, "chance", onset);
   if (!reveal.active) playStoryAccent();
@@ -478,7 +470,7 @@ function halt(i: number) {
   const priorBlue = blueTotal(s);
   const sessionStop =
     s.judge?.step === "live" ||
-    (s.amount && "games" in s.amount) ||
+    s.amount ||
     (s.mode === "legend" &&
       spin.value !== undefined &&
       spin.stopped.length < 2);
