@@ -2,9 +2,10 @@ import { pathToFileURL } from "node:url";
 import type { Page } from "@playwright/test";
 import { travelMs } from "../src/blue-collect.ts";
 import { expectedGain, observeTakes, playLog, readyTakes } from "./takes.ts";
-import { initial, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import type { GameState } from "../src/engine/types.ts";
+import { playGame } from "../test/support.ts";
+import { liveJudgeAward } from "./award-state.ts";
 import { expectChimes, observeChimes, readyChimes } from "./chimes.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -20,16 +21,12 @@ const win = "hotCut";
 // Build both checkpoints with played games. A reload must resume the most
 // recent real input, never reapply the original checkpoint or its sound.
 async function prepare(page: Page, at: "ready" | "300", roll: number) {
-  const s = initial();
-  function spin(flag: "judge" | "miss" | "", r: number) {
-    expect(start(s, flag, () => r)).toBe(true);
-    for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
-  }
-  for (const flag of ["judge", "miss", "miss"] as const) spin(flag, 0.98);
+  const s = liveJudgeAward(0.98);
+  playGame(s, "miss", 0.98);
   expect(s.judge?.step).toBe("ready");
   if (at === "300") {
     expect(decideJudge(s, () => 0.01)).toBe(true);
-    for (let game = 0; game < 6; game++) spin("", 0.98);
+    for (let game = 0; game < 6; game++) playGame(s, "", 0.98);
     expect(s.amount).toMatchObject({ kind: "blue", value: 300, games: 6 });
     expect(s.bonusProgress?.games).toBe(6);
   }

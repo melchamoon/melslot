@@ -1,10 +1,11 @@
-import { finishDriveJudge } from "../test/support.ts";
+import { finishDriveJudge, playGame } from "../test/support.ts";
 import type { Page } from "@playwright/test";
 import { skyIntroMs, travelMs } from "../src/blue-collect.ts";
-import { initial, start, stop } from "../src/engine/game.ts";
+import { start } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { test, expect } from "./fixtures.ts";
 import { forceNext } from "./debug.ts";
+import { driveAward } from "./award-state.ts";
 import {
   expectAwardFlash,
   expectAwardGlyphHeight,
@@ -12,18 +13,16 @@ import {
   expectAwardWidth,
 } from "./award-motion.ts";
 
-// Build all fixtures through the game. The page starts on an actual
-// unstopped spin, so reload tests exercise the same path as interrupted play.
-function play(s: GameState, role: Flag, random = 0) {
-  expect(start(s, role, () => random)).toBe(true);
-  for (const i of s.spin!.nav ?? [0, 1, 2]) expect(stop(s, i)).toBe(true);
-}
-function draw(random: number, role: Flag = "miss", rounds = 1) {
-  const s = initial();
-  play(s, "legend");
-  play(s, "miss"); // The confirmation game does not add medals.
+function driveStarted() {
+  const s = driveAward("miss", 0);
   finishDriveJudge(s);
-  for (let i = 0; i < rounds; i++) play(s, "miss");
+  return s;
+}
+
+// The page starts on an actual unstopped spin so reload resumes the game.
+function draw(random: number, role: Flag = "miss", rounds = 1) {
+  const s = driveStarted();
+  for (let i = 0; i < rounds; i++) playGame(s, "miss", 0);
   expect(start(s, role, () => random)).toBe(true);
   return s;
 }
@@ -420,11 +419,8 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
 test("320px幅の4桁の合計を中央に表示する", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
-  const s = initial();
-  play(s, "legend");
-  play(s, "miss");
-  finishDriveJudge(s);
-  for (let i = 0; i < 6; i++) play(s, "strong", 0.999);
+  const s = driveStarted();
+  for (let i = 0; i < 6; i++) playGame(s, "strong", 0.999);
   expect(start(s, "strong", () => 0.999)).toBe(true);
   await load(page, s);
   await stopAll(page);

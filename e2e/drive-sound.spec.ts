@@ -1,23 +1,14 @@
-import { finishDriveJudge } from "../test/support.ts";
+import { finishDriveJudge, playGame } from "../test/support.ts";
 import type { Page } from "@playwright/test";
-import { initial, start, stop } from "../src/engine/game.ts";
-import type { Flag, GameState } from "../src/engine/types.ts";
+import type { GameState } from "../src/engine/types.ts";
+import { driveAward } from "./award-state.ts";
 import { forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { checkSong, listen, mix, played } from "./music-loop.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
-function spin(s: GameState, flag: Flag, value = 0.2) {
-  expect(start(s, flag, () => value)).toBe(true);
-  for (const i of s.spin!.nav ?? [0, 1, 2]) expect(stop(s, i)).toBe(true);
-}
-
-// Draw through the real trigger, announcement, and lamps. A restored
-// notice is not itself a fresh lever, even when no lamps are lit yet.
 function announced() {
-  const s = initial();
-  spin(s, "legend");
-  spin(s, "strong");
+  const s = driveAward("strong", 0.2);
   expect(s.bonusNotice?.kind).toBe("legend");
   expect(s.legend).toMatchObject({ total: 0, gains: 0 });
   return s;
@@ -115,7 +106,7 @@ test("暗転後のロゴと同時にサイレン、全停止で通常停止音�
   page,
 }) => {
   const state = announced();
-  spin(state, "miss");
+  playGame(state, "miss", 0.2);
   await page.addInitScript(listen);
   await enter(page, state, 55, 30);
   await forceNext(page, "miss");
@@ -182,7 +173,7 @@ test("突入中の再読込はサイレンを繰り返さず、次のレバー�
   page,
 }) => {
   const s = announced();
-  spin(s, "miss");
+  playGame(s, "miss", 0.2);
   await enter(page, s);
   await lever(page);
   await expect(page.locator("#driveEntry")).toBeVisible();
@@ -230,7 +221,7 @@ test("最終ゲームの途中復帰で突入音は復唱せず、最後の100�
 }) => {
   const s = announced();
   finishDriveJudge(s);
-  for (let i = 0; i < 6; i++) spin(s, "miss", 0.02);
+  for (let i = 0; i < 6; i++) playGame(s, "miss", 0.02);
   await enter(page, s);
   await forceNext(page, "replay");
   await lever(page);
@@ -282,13 +273,13 @@ for (const clip of ["legend", "finale"] as const) {
       const s = announced();
       finishDriveJudge(s);
       for (let i = 0; i < 7; i++)
-        spin(
+        playGame(
           s,
           clip === "finale" ? "strong" : "miss",
           clip === "finale" ? 0.999 : 0,
         );
-      while (s.mode === "bonus" && s.left > 15) spin(s, "common", 0.98);
-      spin(s, "common", 0);
+      while (s.mode === "bonus" && s.left > 15) playGame(s, "common", 0.98);
+      playGame(s, "common", 0);
       expect(s.bonusResult?.kind).toBe("legend");
       if (clip === "finale") expect(s.mode).toBe("finale");
       else expect(s.verdict).toMatchObject({ kind: "legend", clip });
@@ -371,7 +362,7 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
     mute + "は突入・加算とも無音。途中の音量復帰では過去の音を再生しない",
     async ({ page }) => {
       const s = announced();
-      spin(s, "miss");
+      playGame(s, "miss", 0.2);
       await enter(page, s, mute === "SEゼロ" ? 0 : 55);
       if (mute === "全体消音") {
         await page.click("#sound");
@@ -414,7 +405,7 @@ test("デバッグの試写でも映像に合わせてThe BigFourとサイレン
   page,
 }) => {
   const s = announced();
-  spin(s, "miss");
+  playGame(s, "miss", 0.2);
   await page.addInitScript(listen);
   await enter(page, s, 55, 30);
   await openDebug(page, "films");

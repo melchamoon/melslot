@@ -17,11 +17,15 @@ export function malformed(data: unknown) {
   return JSON.stringify({ format: "melslot", version: 2, data });
 }
 
+export function playGame(s: GameState, flag: Flag | "", roll: number) {
+  assert(start(s, flag, () => roll));
+  assert(s.spin);
+  for (const i of s.spin.nav ?? [0, 1, 2]) assert(stop(s, i));
+}
+
 function play(s: GameState, flag: Flag, roll = 0.98) {
   borrow(s);
-  assert(start(s, flag, () => roll));
-  for (const i of s.spin?.nav ?? [0, 1, 2])
-    if (s.spin && !s.spin.stopped.includes(i)) assert(stop(s, i));
+  playGame(s, flag, roll);
 }
 
 export function finishDriveJudge(s: GameState) {

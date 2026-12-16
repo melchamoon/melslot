@@ -5,31 +5,28 @@ import {
   expectAwardWidth,
 } from "./award-motion.ts";
 import type { Page } from "@playwright/test";
-import { initial, start, stop } from "../src/engine/game.ts";
+import { start } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { skyIntroMs, travelMs } from "../src/blue-collect.ts";
 import type { GameState } from "../src/engine/types.ts";
+import { playGame } from "../test/support.ts";
+import { liveJudgeAward } from "./award-state.ts";
 import { expect, test } from "./fixtures.ts";
 
-const rng = () => 0.98;
+const judgeRoll = 0.98;
 const view = "#judgeView";
 const advance = (page: Page) => page.click("#lowerPanel");
 
 function fromAward() {
-  const s = initial();
-  for (const role of ["judge", "miss"] as const) {
-    expect(start(s, role, rng)).toBe(true);
-    for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
-  }
+  const s = liveJudgeAward(judgeRoll);
   s.points = 1000;
   return s;
 }
 
 function blueSeven() {
   const s = fromAward();
-  expect(start(s, "miss", rng)).toBe(true);
-  for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
-  expect(decideJudge(s, rng, "blue")).toBe(true);
+  playGame(s, "miss", judgeRoll);
+  expect(decideJudge(s, () => judgeRoll, "blue")).toBe(true);
   return s;
 }
 
