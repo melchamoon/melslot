@@ -96,7 +96,7 @@ function story(s: GameState, kind: JudgeKind) {
   return accent;
 }
 
-await test("発表レバーでボーナス・和楽器成功のみ専用音。セッション開始は通常のレバー", () => {
+await test("和楽器の成功告知を精算した次のレバーで前半STが開演する", () => {
   for (const award of ["at", "top", "legend", "cz", "high", "extra"] as const) {
     const s = initial();
     assert.equal(lever(s, award), undefined);
@@ -114,13 +114,18 @@ await test("発表レバーでボーナス・和楽器成功のみ専用音。�
       finish(u);
       assert.equal(u.verdict?.kind, "upper");
     }
-    assert.equal(
-      lever(u, "common"),
-      award === "extra" ? "stEntry" : award === "legend" ? "rise" : undefined,
-    );
-    finish(u);
+    const upper = award === "extra";
+    assert.equal(lever(u, "common"), award === "legend" ? "rise" : undefined);
+    const live = upper ? reload(u) : u;
+    finish(live);
+    if (upper) {
+      assert.equal(live.left, 50);
+      assert.equal(lever(live, "miss"), "stEntry");
+      finish(live);
+      assert.equal(live.left, 49);
+    }
     if (award === "legend") assert(decideJudge(u));
-    assert.equal(lever(u, "miss"), undefined);
+    assert.equal(lever(live, "miss"), undefined);
   }
 });
 

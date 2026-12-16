@@ -228,6 +228,8 @@ function advanceBonus(s: GameState, spin: Spin, nominal: number) {
 }
 
 export function advanceGame(s: GameState, spin: Spin, nominal: number) {
+  // The success announcement settles its payout before the new ST starts.
+  if (spin.verdict?.kind === "upper") return;
   const { event, role, track } = spin;
   const songCleared =
     s.mode === "normal" && s.cue && !inPractice(s.cue) && s.cue.left === 1;

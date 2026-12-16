@@ -65,10 +65,8 @@ export function leverReveal(
     },
   ) {
     const onset = performance.now();
-    // Bonus notices wait for the rainbow reversal. An ST starts its
-    // entrance sound as soon as the lever is accepted.
-    const heldAccent =
-      freezeColor && verdict?.won && accent !== "stEntry" ? accent : undefined;
+    // The jackpot recording would give the freeze away.
+    const heldAccent = freezeColor && verdict?.won ? accent : undefined;
     if (accent && !heldAccent) playAccent(accent, s);
     else lever();
     // A reversal defers the first rise to the actual story opening.

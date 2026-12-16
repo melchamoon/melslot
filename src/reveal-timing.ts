@@ -10,8 +10,8 @@ import type { GameState, JudgeKind } from "./engine/types.ts";
 export type Reveal = "session" | "bonus" | "chance";
 const jackpotRise = 2000;
 
-// The first paid game, including an upper-session win, can have several
-// story levers at full count. Only the initial accepted lever opens the set.
+// The first paid ST game can have several story levers at full count.
+// Only the initial accepted lever opens the set.
 const lengths = { intro: 20, main: 50, st: 10 } as const;
 export function startsSet(s: GameState) {
   return !!s.phase && s.left === lengths[s.phase];
@@ -26,6 +26,7 @@ export function leverAccent(
 ): LeverAccent | undefined {
   if (!s.spin || s.spin.stopped.length) return undefined;
   if (s.bonusNotice) return "jackpot";
+  if (s.spin.verdict?.kind === "upper") return undefined;
   // LIVE JUDGE borrows the ST state without opening a fresh set.
   if (s.judge) return s.judge.step === "live" ? "rise" : undefined;
   // The failure card's game still belongs to the lost story.

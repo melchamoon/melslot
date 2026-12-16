@@ -88,6 +88,7 @@ export function drawSpin(
   let nextFreeze: FreezeColor | undefined;
   const blueTurn = s.amount?.kind === "blue";
   const deciding = blueTurn || !!s.judge;
+  const upperReveal = verdict?.kind === "upper";
   let role =
     force && isRole(force)
       ? force
@@ -96,7 +97,7 @@ export function drawSpin(
           rng(),
         );
   let event: Outcome, rush: RushDraw | null | undefined;
-  if (ending || deciding) {
+  if (ending || deciding || upperReveal) {
     if (force === "common") role = "bell";
     else if (blueTurn && force && orderBell) role = "miss";
     event = "";
@@ -182,7 +183,7 @@ export function drawSpin(
   if (shownFreeze) s.spin.freeze = shownFreeze;
   if (nextFreeze) s.spin.nextFreeze = nextFreeze;
   if (revive) s.spin.revive = true;
-  if (ending || deciding) {
+  if (ending || deciding || upperReveal) {
     if (common) s.spin.common = true;
     if (blueTurn) startBlueTurn(s, s.spin, rng);
     return;

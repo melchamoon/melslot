@@ -138,10 +138,8 @@ export function bonusSound(s: GameState, fresh: boolean) {
   else endBonusFanfare(fresh);
 }
 const opening = stOpening((game) => {
-  // A finale or the upper-session reveal can still own the screen.
-  // Its completion resyncs the game without restarting the entrance sound.
-  if (!target && !fanfare && !trial && (game.scene ?? game).mode === "rush")
-    syncSound(true, game);
+  // A finale can temporarily own the score. Its completion resyncs the game.
+  if (!target && !fanfare && !trial) syncSound(true, game);
 });
 export function playAccent(key: LeverAccent, game: GameState) {
   if (key === "rise") return playSample(key);
@@ -223,7 +221,13 @@ function gameMusicAction(s: GameState, waiting: boolean) {
   // The practice invitation holds the stage in silence until the lever.
   // LIVE JUDGE plays without music from its lever until the seven lever.
   const step = s.judge?.step;
-  if (waiting || step === "live" || step === "ready") return "pause";
+  if (
+    waiting ||
+    step === "live" ||
+    step === "ready" ||
+    s.resultNotice?.kind === "upper"
+  )
+    return "pause";
   return "play";
 }
 

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expectedGain, observeTakes } from "./takes.ts";
+import { expectedGain, observeTakes, playLog } from "./takes.ts";
 import {
   initial,
   start as beginGame,
@@ -236,7 +236,7 @@ for (const [phase, games] of [
   );
 }
 
-test("和楽器成功のST突入音は告知レバーONで一度鳴り、成功画でST曲を頭から流す", async ({
+test("和楽器の成功告知を精算し、50Gの開演レバーで通常STと同じ突入音と曲を流す", async ({
   page,
 }) => {
   await prepare(page, "upper");
@@ -244,7 +244,7 @@ test("和楽器成功のST突入音は告知レバーONで一度鳴り、成功�
     result: "now",
     role: "miss",
     game: "4",
-    freeze: "none",
+    freeze: "red",
   });
   await lever(page);
   const former = await playing(page, 1);
@@ -253,27 +253,38 @@ test("和楽器成功のST突入音は告知レバーONで一度鳴り、成功�
   await expect(page.locator("#suspense")).toBeVisible();
   await heard(page, 0, 1);
 
-  const lifted = await page.evaluate(() => performance.now());
+  const announced = await page.evaluate(() => performance.now());
   await lever(page);
   await expect(page.locator('.frame[data-reveal="freeze"]')).toHaveCount(1);
-  const { entries, stopped } = await heard(page, 1, 1);
-  expect(entries[0]).toMatchObject({ at: lifted, frames: 308700, offset: 0 });
-  expect(entries[0].gain).toBeCloseTo(expectedGain("stEntry"), 5);
+  const { stopped } = await heard(page, 0, 1);
   expect(stopped).toEqual([former.frames]);
-
   await page.clock.runFor(freezeHold);
   await expect(page.locator(".frame[data-jackpot]")).toHaveCount(1);
-  await page.clock.runFor(startAt - freezeHold);
-  await heard(page, 1, 1);
-  await page.clock.runFor(freezeHold + bonusUnlock - startAt);
+  const jackpot = (await playLog(page)).filter(({ key }) => key === "jackpot");
+  expect(jackpot).toMatchObject([{ at: announced + freezeHold }]);
+  await page.clock.runFor(bonusUnlock);
   await expect(page.locator('#awardArt[data-kind="upper"]')).toBeVisible();
   await expect(page.locator("#count")).toHaveText("残り 50 G");
-  expect(await playing(page, 2)).toMatchObject({ frames: live, offset: 0 });
-
   await stop(page);
-  await lever(page);
+  await heard(page, 0, 1);
+  await expect(page.locator("#count")).toHaveText("残り 50 G");
+
+  await page.reload();
+  await readyEntry(page);
+  await heard(page, 0, 0);
+  const start = await entry(page);
+  expect(held).toBe(entryTitle.long);
+  await expect(page.locator("#count")).toHaveText("残り 50 G");
+  await stop(page);
   await expect(page.locator("#count")).toHaveText("残り 49 G");
-  await heard(page, 1, 2);
+  await page.clock.runFor(startAt - held - 1);
+  await heard(page, 1, 0);
+  await page.clock.runFor(1);
+  expect(await playing(page, 1)).toMatchObject({
+    frames: live,
+    at: start + startAt,
+    offset: 0,
+  });
 });
 
 test("開演中のストーリー発展とメニュー開閉は開始時刻を動かさず、ST曲を頭から流す", async ({

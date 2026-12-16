@@ -528,7 +528,7 @@ test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレ�
       resultNotice: { won: true, kind: "upper", clip: "live" },
       games: prior.games + 2,
       upper: true,
-      left: 49,
+      left: 50,
       verdict: null,
     });
   }

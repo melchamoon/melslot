@@ -175,7 +175,7 @@ await test("全種類のCZで1G目から最終Gまで、当選したそのゲー
       assert.deepEqual(t.centers, [7, 7, 7]);
       for (const i of t.spin.nav ?? [2, 0, 1]) stop(t, i);
       assert.equal(t.games, g + 1);
-      assert.equal(t.left, kind === "extra" ? 49 : 85);
+      assert.equal(t.left, kind === "extra" ? 50 : 85);
     }
   }
 });
@@ -295,7 +295,7 @@ await test("ローカル指定は次のレバーだけ。保存した復活を�
   assert.equal(saved.czFreeze, "rainbow");
   const next = play(saved, "miss");
   assert.equal(next.freeze, "rainbow");
-  assert.equal(saved.left, 49);
+  assert.equal(saved.left, 50);
   assert.equal(saved.top, 1);
 });
 
