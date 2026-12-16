@@ -41,11 +41,10 @@ import {
   strikeLever,
   buttonAction,
   paintControls,
-  paintStops,
-  queueOrderEntrance,
-  nextReel,
   feedback,
 } from "./controls.ts";
+import { paintStops, queueOrderEntrance } from "./bonus-order.ts";
+import { nextReel } from "./stop-order.ts";
 import { drawReel, installReels, reelTime } from "./reel-view.ts";
 import { tabSave, key } from "./storage.ts";
 import { showStats } from "./panels.ts";

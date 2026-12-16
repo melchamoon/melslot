@@ -13,7 +13,6 @@ import "./styles/award-view.css";
 import "./styles/bonus-notice.css";
 import "./styles/award-lights.css";
 import "./styles/session-entry.css";
-import "./bonus-order.ts";
 
 type Win = Extract<Verdict, { won: true }>;
 interface Card {

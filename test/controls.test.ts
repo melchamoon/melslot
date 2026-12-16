@@ -9,7 +9,8 @@ import {
   broke,
 } from "../src/engine/game.ts";
 import { autoPause } from "../src/debug/auto.ts";
-import { buttonAction, nextReel } from "../src/controls.ts";
+import { buttonAction } from "../src/controls.ts";
+import { nextReel } from "../src/stop-order.ts";
 await test("3枚ちょうどでMAX BET後はレバー分を再投入せず、リプレイも無料", () => {
   const s = initial();
   s.coins = 3;

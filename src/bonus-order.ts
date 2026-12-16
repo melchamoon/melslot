@@ -1,4 +1,5 @@
-import { clearStopLights } from "./controls.ts";
+import { driveHidesOrder, remainingReels } from "./stop-order.ts";
+import type { GameState, Spin } from "./engine/types.ts";
 import { $ } from "./dom.ts";
 import dial from "./bonus-order.svg?raw";
 import "./styles/bonus-order.css";
@@ -6,7 +7,9 @@ import "./styles/bonus-order.css";
 // Keep each paint server local to its reel, including in the single-file build.
 // Each plate is mounted once and moved back here after its glint.
 const order = $("bonusOrder");
-order.querySelectorAll("span").forEach((node, i) => {
+const panel = $("panel");
+const digits = order.querySelectorAll("span");
+digits.forEach((node, i) => {
   const svg = dial.trim().replaceAll("dial-", "order-" + i + "-");
   node.innerHTML = "<b></b>" + svg.replace(/>\s+</g, "><");
 });
@@ -21,4 +24,152 @@ function clearOrderMotion() {
   clearStopLights();
 }
 document.addEventListener("visibilitychange", clearOrderMotion);
-$("panel").addEventListener("toggle", clearOrderMotion);
+panel.addEventListener("toggle", clearOrderMotion);
+
+// Keep the real SVG (including its local paint servers) in only one place.
+// The retiring plate is decorative: navigation and speech update immediately.
+let paintedSpin: Spin | null = null;
+let pendingOrderEntrance: Spin | null = null;
+const retiring = new Set<() => void>();
+
+export function queueOrderEntrance(spin: Spin | null) {
+  pendingOrderEntrance = spin?.nav ? spin : null;
+}
+
+function clearStopLights() {
+  for (const finish of retiring) finish();
+}
+
+function releasePlate(digit: HTMLElement, index: number) {
+  const face = digit.querySelector("svg");
+  if (digit.hidden || !face || !digit.dataset.nav) return;
+  const flash = document.createElement("span");
+  flash.dataset.value = digit.dataset.nav;
+  flash.classList.toggle("lit", digit.classList.contains("next"));
+  flash.style.gridColumn = String(index + 1);
+  flash.append(face);
+  for (let j = 0; j < 6; j++) flash.append(document.createElement("i"));
+  const finish = () => {
+    if (!retiring.delete(finish)) return;
+    digit.append(face);
+    flash.remove();
+  };
+  retiring.add(finish);
+  const onEnd = (event: AnimationEvent) => {
+    // The ::after glint also targets this span, but ends before the rim.
+    if (
+      event.target === flash &&
+      !event.pseudoElement &&
+      event.animationName === "ring-release"
+    )
+      finish();
+  };
+  flash.addEventListener("animationend", onEnd);
+  flash.addEventListener("animationcancel", onEnd);
+  trails.append(flash);
+}
+
+function paintStopLights(
+  s: GameState,
+  blocked: boolean,
+  previous: Spin | null,
+) {
+  if (!previous && !retiring.size) return;
+  if (
+    blocked ||
+    s.amount ||
+    s.amountResult ||
+    s.bonusResult ||
+    s.resultNotice ||
+    s.verdict ||
+    (s.spin && s.spin !== previous) ||
+    document.hidden ||
+    panel.open ||
+    order.closest("[data-calm]")
+  ) {
+    clearStopLights();
+    return;
+  }
+  // The engine clears s.spin on the last stop, but the accepted stop
+  // remains in the original spin until this paint.
+  if (previous?.nav)
+    for (const index of previous.stopped) releasePlate(digits[index], index);
+}
+
+// The buttons and LCD share one stop order. Keep the original numbers even
+// when the player stops a reel out of order or reloads between stops.
+export function paintStops(
+  s: GameState,
+  stops: HTMLButtonElement[],
+  blocked: boolean,
+) {
+  const spin = blocked ? null : s.spin;
+  const hideOrder = !!s.amount || driveHidesOrder(s);
+  const nav = hideOrder ? null : spin?.nav;
+  const remaining = nav && spin ? remainingReels(spin, nav) : [];
+  const next = remaining[0];
+  // All inputs go through stop(). Its third press is still on the old
+  // spin, while a save restored mid-spin always has a new object.
+  const previous = paintedSpin;
+  paintedSpin = s.spin;
+  const fresh = !!s.spin && s.spin !== previous;
+  const landed = fresh ? undefined : previous?.stopped.at(-1);
+  const still = fresh || document.hidden || panel.open;
+  paintStopLights(s, blocked || hideOrder, previous?.nav ? previous : null);
+  order.hidden = next === undefined;
+  const animate =
+    !order.hidden &&
+    !document.hidden &&
+    !panel.open &&
+    !order.closest("[data-calm]");
+  if (!animate || fresh) delete order.dataset.motion;
+  else if (landed !== undefined && !stops[landed].disabled)
+    order.dataset.motion = "handoff";
+
+  // Only the accepted lever can queue an entrance. Wait for the reels to
+  // unlock, then consume it even if motion is disabled on that frame.
+  if (pendingOrderEntrance !== s.spin || !blocked || hideOrder) {
+    if (
+      animate &&
+      spin &&
+      pendingOrderEntrance === spin &&
+      !spin.stopped.length
+    )
+      order.dataset.motion = "enter";
+    pendingOrderEntrance = null;
+  }
+  if (remaining.length) {
+    order.setAttribute(
+      "aria-label",
+      "停止順 " + remaining.map((i) => ["左", "中", "右"][i]).join("、"),
+    );
+  } else order.removeAttribute("aria-label");
+
+  stops.forEach((button, i) => {
+    // Check before disabling. A redraw, lock or repeated tap is not a stop.
+    if (still) button.classList.remove("stop-hit");
+    else if (i === landed && !button.disabled) {
+      button.classList.add("stop-hit");
+      const release = () => button.classList.remove("stop-hit");
+      button.onanimationend = release;
+      button.onanimationcancel = release;
+    }
+    button.disabled = !spin || spin.stopped.includes(i);
+    const action = ["左", "中", "右"][i] + "リール停止";
+    if (button.getAttribute("aria-label") !== action)
+      button.setAttribute("aria-label", action);
+    const number = !button.disabled && nav ? String(nav.indexOf(i) + 1) : "";
+    if (number) button.dataset.nav = number;
+    else delete button.dataset.nav;
+    button.classList.toggle("next", next === i);
+
+    const digit = digits[i];
+    digit.hidden = order.hidden || !number;
+    digit.classList.toggle("next", !digit.hidden && next === i);
+    if (digit.hidden) delete digit.dataset.nav;
+    else digit.dataset.nav = number;
+    const text = digit.hidden ? "" : number;
+    const label = digit.querySelector("b")!;
+    if (label.textContent !== text) label.textContent = text;
+  });
+}
