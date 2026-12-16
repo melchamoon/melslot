@@ -23,15 +23,10 @@
   font-family: Dela, sans-serif;
   pointer-events: none;
 }
-#bonusResult[data-kind="blue"]:not([hidden]) {
+#bonusResult:is([data-kind="blue"], [data-kind="legend"]):not([hidden]) {
   --lacquer: #13306b;
   --glint: #2fdfff;
   background: radial-gradient(ellipse at bottom, #135785, #192359 59%, #0c1331);
-}
-#bonusResult[data-kind="legend"]:not([hidden]) {
-  background:
-    radial-gradient(ellipse at 50% 124%, #d25a16, transparent 63%),
-    radial-gradient(ellipse at bottom, #7a1434, #561331 59%, #200f28);
 }
 #bonusResult > i {
   position: absolute;

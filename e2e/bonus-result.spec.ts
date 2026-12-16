@@ -241,6 +241,48 @@ test("SKY BONUSはギフトが満タンでも320pxで青空の絵とTOTALのみ�
   });
   expect(await page.locator(".lcd").evaluate(fits)).toBe(true);
 });
+test("DUAL BONUSの最終リザルトは専用背景の下部に実払い出しのTOTALを表示", async ({
+  page,
+}, testInfo) => {
+  const s = initial();
+  settle(s, "legend");
+  settle(s, "miss");
+  for (let i = 0; i < 7; i++) settle(s, "miss", 0.02);
+  const target = s.left;
+  expect(s).toMatchObject({ mode: "bonus", bonusType: "legend" });
+  while (s.left > 15) settle(s, "bell", 0.98);
+  expect(start(s, "bell", () => 0.98)).toBe(true);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await load(page, s);
+  const result = page.locator("#bonusResult");
+  await finish(page, s.spin!.nav!);
+  await expect(result).toBeHidden();
+  await page.keyboard.press("b");
+  await background(page, "dual");
+  expect(
+    await page.evaluate(async () => {
+      const image = new Image();
+      image.src = "./assets/bonus-result-dual.jpg";
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    }),
+  ).toEqual([1344, 756]);
+  const paid = Math.ceil(target / 15) * 15;
+  await expect(result).toHaveText(`TOTAL${paid}枚`);
+  await expect(result).toHaveCSS("align-content", "end");
+  await expect(result.locator("i")).toBeHidden();
+  const lcd = page.locator(".lcd");
+  expect(await lcd.evaluate(fits)).toBe(true);
+  await lcd.screenshot({
+    path: testInfo.outputPath("dual-end.png"),
+    animations: "disabled",
+  });
+  await page.reload();
+  await expect(result).toHaveText(`TOTAL${paid}枚`);
+  await page.keyboard.press("Space");
+  await expect(result).toBeHidden();
+});
+
 test("ボーナス終了時に貸出を挟み、MAX BET後は再読込しても同じ集計を表示する", async ({
   page,
 }) => {

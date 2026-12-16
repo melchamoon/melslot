@@ -129,6 +129,7 @@ export function showDrive(s: GameState) {
   const shownGain = spin ? (stops ? spin.value : 0) : gain;
   const flash =
     moving &&
+    phase === "drive" &&
     samePlay &&
     shownGain &&
     previous &&

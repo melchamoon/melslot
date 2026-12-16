@@ -297,7 +297,11 @@ test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでD
   await expect(film).toHaveCSS("opacity", "1");
   for (const [index, key] of ["1", "3"].entries()) {
     await page.keyboard.press(key);
-    await expect(stage).toHaveAttribute("data-sky-flash", String(index + 1));
+    await expect(stage).not.toHaveAttribute("data-sky-flash");
+    await expect(stage.locator(".drive-flash")).toHaveCSS(
+      "animation-name",
+      "none",
+    );
     await expect(stage).toHaveAttribute("data-zoom", String(index + 1));
     await expect(stage.locator("img:visible")).toHaveCount(0);
     await expect(score).toHaveCount(0);
