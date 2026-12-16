@@ -89,7 +89,8 @@ def _expression_tile(drum, closed, alternate):
         color((y < -0.405 - 1.85 * x * x) & (y > chin + 0.013), (0.965, 0.188, 0.231))
     else:
         color(
-            (a < 0.127) & (abs(y - (-0.409 + 0.054 * (a / 0.127) ** 2)) < 0.016), outline
+            (a < 0.127) & (abs(y - (-0.409 + 0.054 * (a / 0.127) ** 2)) < 0.016),
+            outline,
         )
         for sign in [-1, 1]:
             oval(sign * 0.127, -0.355, 0.016, 0.016, outline)
@@ -149,27 +150,29 @@ def _portrait(drum):
 
 
 def _hair_paint(drum):
-    N = 1024
-    t, u = np.mgrid[0 : 1 : complex(N), -pi : pi : complex(N)]
-    data = np.ones((N, N, 4), dtype=np.float32)
+    # U follows each lock. V measures angle from the crown so the shine
+    # stays at the same height across short bangs and long side sections.
+    t, u = np.mgrid[0:pi:768j, -pi:pi:1536j]
+    data = np.ones((*t.shape, 4), dtype=np.float32)
     rgb = data[:, :, :3]
-    rgb[:] = (0.278, 0.682, 0.214) if drum else (0.012, 0.026, 0.082)
-    wave = u + 0.28 * (t - 0.5) ** 2 + (0.06 if drum else 0.22) * t
-    flow = np.cos(13 * wave + 0.46 * np.sin(6 * wave))
-    rgb[:] *= (0.95 + 0.053 * flow)[:, :, None]
-    rgb[:] *= (
-        1 - 0.20 * np.clip((-flow - 0.68) / 0.32, 0, 1) * np.clip((t - 0.67) * 5, 0, 1)
-    )[:, :, None]
-    for c, w in [
-        (-0.65, 0.165),
-        (-0.36, 0.075),
-        (-0.155, 0.098),
-        (0.145, 0.18),
-        (0.429, 0.063),
-    ]:
-        center = 0.603 - 0.042 * np.cos(4 * u) + 0.05 * u
-        mask = ((u - c) / w) ** 2 + ((t - center) / (0.016 + w * 0.072)) ** 2 < 1
-        rgb[mask] = (0.493, 0.89, 0.39) if drum else (0.064, 0.125, 0.289)
+    base = (0.32, 0.69, 0.17) if drum else (0.013, 0.026, 0.073)
+    tip = (0.99, 0.135, 0.46) if drum else (0.027, 0.145, 0.39)
+    edge = 1.23 + 0.28 * np.clip((abs(u) - 0.48) / 0.23, 0, 1) if drum else 1.97
+    blend = np.clip((t - edge) / (0.35 if drum else 0.53), 0, 1)[:, :, None]
+    rgb[:] = base * (1 - blend) + tip * blend
+
+    # Tapered shadow strokes and a broken ribbon of reflected light.
+    seams = [-1.5, -1.22, -0.96, -0.66, -0.30, 0.06, 0.29, 0.61, 0.89, 1.21, 1.52]
+    for i, c in enumerate(seams):
+        start = 0.33 + 0.23 * (i % 3)
+        d = u - c - 0.062 * np.sin((t - 1.4) * 3 + i)
+        width = np.clip((t - start) * 0.046, 0, 0.029)
+        rgb[(d > -width * 2.4) & (d < width)] *= 0.72
+        rgb[abs(d) < width * 0.39] *= 0.48
+    shine = 0.92 + 0.046 * np.cos(5 * u) + 0.008 * np.sin(41 * u)
+    width = 0.035 + 0.018 * np.cos(42 * u) + 0.008 * np.sin(97 * u)
+    mask = (abs(t - shine) < width) & (np.cos(19 * u + 0.4) > -0.51)
+    rgb[mask] = (0.67, 0.93, 0.36) if drum else (0.07, 0.116, 0.24)
     name = "Mint cap" if drum else "Indigo cap"
     im = _paint_image(name, data)
     m = mat(name, (1, 1, 1), 0, 0.69)
@@ -183,34 +186,99 @@ def _hair_paint(drum):
 
 
 def _hair_cap(local, drum):
-    verts = []
-    polys = []
-    count = 144
+    # Angular position and height of the silhouette, from left to right.
+    # Each peak exposes the forehead between two broad locks.
+    fringe = (
+        [
+            (-0.70, 0.08),
+            (-0.52, 0.19),
+            (-0.34, 0.46),
+            (-0.28, 0.59),
+            (-0.17, 0.18),
+            (-0.13, 0.29),
+            (-0.065, -0.04),
+            (0.09, 0.10),
+            (0.14, 0.24),
+            (0.15, 0.055),
+            (0.24, 0.26),
+            (0.31, 0.55),
+            (0.43, 0.24),
+            (0.55, 0.13),
+            (0.70, 0.055),
+        ]
+        if drum
+        else [
+            (-0.70, 0.00),
+            (-0.54, 0.18),
+            (-0.47, 0.095),
+            (-0.31, 0.51),
+            (-0.16, 0.19),
+            (-0.09, 0.075),
+            (-0.06, 0.24),
+            (0.035, 0.08),
+            (0.16, 0.035),
+            (0.19, 0.26),
+            (0.22, 0.06),
+            (0.35, 0.50),
+            (0.44, 0.23),
+            (0.54, 0.115),
+            (0.70, 0.055),
+        ]
+    )
+    sides = (
+        [
+            (0.70, 0.06),
+            (0.77, -0.39),
+            (0.90, -0.22),
+            (0.95, -0.31),
+            (1.13, 0.03),
+            (1.34, -0.61),
+            (1.47, -0.46),
+            (1.7, -0.54),
+        ]
+        if drum
+        else [
+            (0.70, 0.00),
+            (0.78, -0.41),
+            (0.90, -0.22),
+            (1.05, -0.71),
+            (1.18, -0.91),
+            (1.23, -0.61),
+            (1.36, -0.83),
+            (1.49, -0.55),
+            (1.62, -0.87),
+            (1.78, -0.62),
+            (1.91, -0.85),
+            (2.08, -0.76),
+        ]
+    )
+    verts, polys, heights = [], [], []
+    count = 320
     for i in range(count):
         phi = 2 * pi * i / count - pi
         a = abs(phi)
-        q = min(1, max(0, (a - 0.68) / 0.32))
-        q = q * q * (3 - 2 * q)
-        z = (
-            0.259 + 0.10 * (abs(sin(phi * 6 + 0.3))) ** 3
-            if drum
-            else 0.235
-            + 0.114 * sin(4 * phi + 0.9) ** 2
-            - 0.084 * sin(4 * phi)
-            + 0.049 * abs(sin(phi * 8 + 0.4))
-        ) * (1 - q) + (-0.606 if drum else -0.89) * q
+        profile, x = (fringe, phi) if a < 0.70 else (sides, a)
+        z = np.interp(x, *zip(*profile))
         end = math.acos((z - 0.08) / 1.095)
         for j in range(26):
             t = 0.002 + (end - 0.002) * min(1, j / 22)
             r = sin(t)
             if not drum and t > 1.6:
-                r = 1 - 0.077 * (t - 1.6)
-            r *= [1, 0.987, 0.953, 0.875][max(0, j - 22)]
+                r = 1 + (0.09 * sin(14 * a) + 0.048) * (t - 1.6)
+            # Sweep the fringe across the forehead and turn the sides
+            # towards the cheeks, keeping the crown and the pins fixed.
+            side = min(1, max(0, (a - 0.5) / 0.22))
+            sweep = (-0.16 if drum else 0.23) * (t - 1.44) * (1 - side)
+            sweep *= min(1, t)  # Keep adjacent columns ordered at the crown.
+            curl = max(0, t - 1.46) * side * (0.43 if drum else 0.37)
+            angle = phi + sweep - math.copysign(curl * max(0, min(1, 2 - a)), phi)
+            r *= [1, 0.991, 0.975, 0.939][max(0, j - 22)]
+            heights.append(t / pi)
             verts.append(
                 (
-                    1.057 * r * sin(phi),
-                    -0.007 - 1.05 * r * cos(phi),
-                    0.08 + 1.095 * cos(t) + [0, -0.019, -0.023, 0.006][max(0, j - 22)],
+                    1.057 * r * sin(angle),
+                    -0.007 - 1.05 * r * cos(angle),
+                    0.08 + 1.095 * cos(t) + [0, -0.011, -0.012, 0.006][max(0, j - 22)],
                 )
             )
     for i in range(count):
@@ -227,7 +295,7 @@ def _hair_cap(local, drum):
             col, row = divmod(mesh.loops[idx].vertex_index, 26)
             uv.data[idx].uv = (
                 (count if i == count - 1 and col == 0 else col) / count,
-                row / 25,
+                heights[col * 26 + row],
             )
     m = _hair_paint(drum)
     ob = bp.data.objects.new("Hair cap", mesh)
@@ -258,28 +326,30 @@ def painted_head(parentObj, drum):
                 [
                     (0, 0, 0.04),
                     (a * 0.326, 0.03, -0.05),
-                    (a * 0.429, 0.09, -0.62),
-                    (a * 0.59, 0.121, -1.21),
-                    (a * 0.795, 0.109, -1.39),
+                    (a * 0.391, 0.09, -0.62),
+                    (a * 0.536, 0.121, -1.17),
+                    (a * 0.421, 0.086, -1.54),
                 ],
                 0.30,
                 tail_material,
                 root,
-                [0.52, 1, 1, 0.61, 0.048],
+                [0.52, 0.94, 0.80, 0.68, 0.032],
             )
         pads(local)
     else:
         for i in range(2):
             x = 0.795 - i * 0.115
             z = 0.431 + i * 0.207
-            y = -0.809
+
+            # Conform both crosses to the curved surface, even at grazing angles.
+            def pin_point(dx, sign):
+                px, pz = x + dx, z + dx * 0.94 * sign
+                r = math.sqrt(1 - (px / 1.057) ** 2 - ((pz - 0.08) / 1.095) ** 2)
+                return (px, -0.034 - 1.05 * r, pz)
+
             for sign in [-1, 1]:
                 path(
-                    [
-                        (x - 0.1, y - 0.1, z - 0.094 * sign),
-                        (x, y, z),
-                        (x + 0.1, y + 0.082, z + 0.094 * sign),
-                    ],
+                    [pin_point(dx, sign) for dx in (-0.1, -0.05, 0, 0.05, 0.1)],
                     0.023,
                     steelClip,
                     local,
