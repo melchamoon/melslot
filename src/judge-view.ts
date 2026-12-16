@@ -10,6 +10,7 @@ import { prepareMontage } from "./blue-montage.ts";
 import { symbolSource } from "./symbols.ts";
 import { awardNumerals, prepareAwardNumerals } from "./award-numerals.ts";
 import { prepareSkyArt } from "./sky-art.ts";
+import { aimSkyNumber, sizeSkyNumber } from "./sky-number.ts";
 import stage from "./judge-stage.svg?raw";
 import "./styles/gold-letters.css";
 import "./styles/judge.css";
@@ -137,11 +138,6 @@ const panel = $("panel");
 addition.style.setProperty("--travel", travelMs + "ms");
 layer.style.setProperty("--sky-intro", skyIntroMs + "ms");
 
-function sizeSkyNumber(target: HTMLElement, width: number) {
-  target.style.setProperty("--sky-start-size", String(1 / width));
-  target.style.setProperty("--sky-pulse-size", String(20 / width));
-}
-
 const skySizes = new ResizeObserver((entries) => {
   for (const entry of entries) {
     const width = entry.borderBoxSize[0].inlineSize;
@@ -167,22 +163,7 @@ const counter = blueCounter(({ total, gain, phase }) => {
   const intro = phase === "intro";
   const revealed = phase === "reveal";
   const sky = layer.hasAttribute("data-sky");
-  if (sky && flying) {
-    const from = layer.getBoundingClientRect();
-    const to = value.getBoundingClientRect();
-    addition.style.setProperty(
-      "--flight-from",
-      getComputedStyle(addition).transform,
-    );
-    addition.style.setProperty(
-      "--flight-x",
-      to.x + (to.width - from.width) / 2 - from.x + "px",
-    );
-    addition.style.setProperty(
-      "--flight-y",
-      to.y + (to.height - from.height) / 2 - from.y + "px",
-    );
-  }
+  if (sky && flying) aimSkyNumber(addition, layer, value);
   if (sky && gain) layer.dataset.skyAward = phase;
   else delete layer.dataset.skyAward;
   medals.hidden = total == null;

@@ -20,20 +20,28 @@ main[data-drive="drive"] #stage {
     0 0 4px #000;
 }
 #driveTotal:not([hidden]) {
-  --digit-size: min(4.4cqw, 45cqw / var(--drive-digits));
+  --lacquer: #13306b;
+  --glint: #2fdfff;
   position: absolute;
   z-index: 2;
   display: flex;
   gap: 0.4cqw;
-  align-items: center;
+  align-items: baseline;
   top: 1.1cqw;
   right: 2.2cqw;
   font: 900 3.05cqw/5.25cqw var(--font-caption);
   font-variant-numeric: tabular-nums;
-  color: white;
+  color: #fff4ad;
   text-shadow:
     0 1px 3px #000,
     0 0 4px #000;
+}
+#driveTotal [data-digit] {
+  color: #fffaf2;
+  font: italic 1000 min(5.2cqw, calc(45cqw / var(--drive-digits))) / 1.18
+    var(--font-sign);
+  -webkit-text-stroke: 0.24cqw #f4ad53;
+  paint-order: stroke fill;
 }
 /* Retain settled messages for the live region while the score is visible. */
 .lcd:has(> #driveScore) #event {

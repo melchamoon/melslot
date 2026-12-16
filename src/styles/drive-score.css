@@ -22,6 +22,12 @@ main[data-drive="finish"] .lcd {
   height: var(--drive-result-band);
   align-items: center;
 }
+#driveScore[data-phase="drive"] {
+  --digit-size: min(25cqw, 90cqw / var(--drive-digits));
+  inset: 50% 0 auto;
+  translate: 0 -50%;
+  z-index: 3;
+}
 .drive-amount {
   display: flex;
   align-items: center;
@@ -31,7 +37,8 @@ main[data-drive="finish"] .lcd {
   bottom: 100%;
   font-size: 3.8cqw;
 }
-#driveScore[data-collecting] .drive-extension {
+#driveScore:is([data-sky-award="intro"], [data-sky-award="flight"])
+  .drive-extension {
   visibility: hidden;
 }
 .drive-figure {

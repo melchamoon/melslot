@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { skyIntroMs, travelMs } from "../src/blue-collect.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { test, expect } from "./fixtures.ts";
@@ -52,40 +53,105 @@ async function expectResultLayout(page: Page) {
   expect(layout).toEqual({ belowArt: true, large: true, fits: true });
 }
 
-test("上乗せ中はイラストを固定し、第3停止で加算額を表示し、次のレバーで合計に吸収する", async ({
+test("第3停止で虹色の加算額を中央に大きく出し、次のレバーで金色の合計に吸収する", async ({
   page,
 }) => {
-  await page.clock.install();
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const stage = page.locator("#driveStage");
   const score = page.locator("#driveScore");
+  const amount = score.locator(".drive-amount");
+  const total = page.locator("#driveTotal");
   await load(page, draw(0.999));
   await expect(stage.locator(".drive-duet")).toBeVisible();
   await expect(stage.locator(".drive-flare")).toBeHidden();
   await expect(
     page.locator("#segments, .drive-wings, .drive-glints"),
   ).toHaveCount(0);
-  for (const key of "13") {
+  for (const [index, key] of ["1", "3"].entries()) {
     await page.keyboard.press(key);
     await expect(score).toHaveCount(0);
     await expect(stage.locator(".drive-duet")).toBeVisible();
-    await expect(page.locator("#driveTotal")).toHaveText("合計 50枚");
+    await expect(stage).toHaveAttribute("data-sky-flash", String(index + 1));
+    await expect(stage.locator(".drive-flash")).toHaveCSS(
+      "animation-name",
+      index === 0 ? "judge-flash-a" : "judge-flash-b",
+    );
+    await expect(stage).toHaveAttribute("data-zoom", String(index + 1));
+    await expect(total).toHaveText("合計 50枚");
   }
   await page.keyboard.press("2");
+  await expect(stage).not.toHaveAttribute("data-sky-flash");
+  await expect(stage).toHaveAttribute("data-zoom", "2");
+  await expect(score).toHaveAttribute("data-sky-award", "intro");
+  await expect(amount).toHaveCSS("animation-name", "sky-grow, sky-pulse");
   await expect(score.locator("img")).toHaveCount(5);
-  await expect(page.locator("#driveTotal")).toHaveText("合計 50枚");
-  expect(
-    await stage.evaluate((el) => el.getAnimations({ subtree: true }).length),
-  ).toBe(0);
+  await expect(total).toHaveText("合計 50枚");
+  await page.clock.runFor(skyIntroMs);
+  await expect(score).toHaveAttribute("data-sky-award", "reveal");
+  const { centered, large, fits } = await score.evaluate((card) => {
+    const lcd = card.parentElement!.getBoundingClientRect();
+    const bounds = card.getBoundingClientRect();
+    const digits = card.querySelector<HTMLElement>(".drive-amount")!;
+    return {
+      centered:
+        Math.abs(bounds.y + bounds.height / 2 - lcd.y - lcd.height / 2) < 1,
+      large: digits.offsetHeight >= lcd.width * 0.17,
+      fits: digits.offsetWidth <= lcd.width,
+    };
+  });
+  expect({ centered, large, fits }).toEqual({
+    centered: true,
+    large: true,
+    fits: true,
+  });
   await forceNext(page, "bell");
   await page.keyboard.press("Space");
-  await expect(score).toHaveAttribute("data-collecting", "");
-  await expect(page.locator("#driveTotal")).toHaveText("合計 50枚");
-  await page.clock.fastForward(440);
+  await expect(score).toHaveAttribute("data-sky-award", "flight");
+  await expect(amount).toHaveCSS("animation-name", "sky-collect");
+  await expect(stage).not.toHaveAttribute("data-zoom");
+  await page.clock.runFor(travelMs - 1);
+  await expect(total).toHaveText("合計 50枚");
+  await page.clock.runFor(1);
   await expect(score).toHaveCount(0);
-  await expect(page.locator("#driveTotal")).toHaveText("合計 1050枚");
-  await expect(page.locator("#driveTotal img")).toHaveCount(4);
+  await expect(total).toHaveText("合計 1050枚");
+  await expect(total.locator("img")).toHaveCount(0);
+  const digits = total.locator("[data-digit]");
+  await expect(digits).toHaveText("1050");
+  expect(
+    await digits.evaluate(
+      (el) => getComputedStyle(el, "::after").backgroundClip,
+    ),
+  ).toBe("text");
 });
+
+for (const [roll, gain, zoom] of [
+  [0, 50, undefined],
+  [0.5, 100, "1"],
+  [0.95, 300, "2"],
+] as const) {
+  test(`${gain}枚の構図を途中復帰しても保ち、停止フラッシュは繰り返さない`, async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await load(page, draw(roll));
+    const stage = page.locator("#driveStage");
+    await page.keyboard.press("1");
+    await page.reload();
+    await expect(stage).not.toHaveAttribute("data-sky-flash");
+    if (zoom) await expect(stage).toHaveAttribute("data-zoom", "1");
+    else await expect(stage).not.toHaveAttribute("data-zoom");
+    await page.keyboard.press("3");
+    if (zoom) await expect(stage).toHaveAttribute("data-zoom", zoom);
+    else await expect(stage).not.toHaveAttribute("data-zoom");
+    await page.keyboard.press("2");
+    await expect(page.locator("#driveScore")).toHaveText(`＋${gain}枚`);
+  });
+}
 
 test("延長と加算額が再読込で復元され、次のレバーで消える", async ({ page }) => {
   await page.goto("/");

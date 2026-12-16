@@ -33,7 +33,7 @@
 #bonusResult .reward-foil {
   opacity: 0.42;
 }
-#bonusResult [data-digit] {
+:is(#bonusResult, #driveTotal) [data-digit] {
   position: relative;
   display: inline-block;
   transform-origin: 50% 76%;
@@ -43,7 +43,7 @@
     0 0.075em 0 var(--lacquer),
     0 0.095em 0.16em #080a27;
 }
-#bonusResult [data-digit]::after {
+:is(#bonusResult, #driveTotal) [data-digit]::after {
   content: attr(data-digit);
   content: attr(data-digit) / "";
   position: absolute;

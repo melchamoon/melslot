@@ -18,16 +18,38 @@ function illustration(name: string) {
 
 let art: { duet: HTMLImageElement; result: HTMLImageElement } | undefined;
 
-export function showDriveStage(phase: DriveFrame["phase"] | undefined) {
+export function clearDriveFlash() {
+  delete stage.dataset.skyFlash;
+}
+
+export function showDriveStage(
+  phase: DriveFrame["phase"] | undefined,
+  gain: number,
+  stops: number,
+  flash: 1 | 2 | undefined,
+  moving: boolean,
+) {
   if (phase !== "drive" && phase !== "finish") {
     stage.remove();
     return;
   }
   if (!art) {
     art = { duet: illustration("duet"), result: illustration("flare") };
-    stage.append(art.duet, art.result);
+    const light = document.createElement("div");
+    light.className = "drive-flash";
+    stage.append(art.duet, art.result, light);
   }
   art.duet.hidden = phase === "finish";
   art.result.hidden = phase !== "finish";
+  const zoom = phase === "drive" && stops && gain >= 100;
+  if (zoom) stage.dataset.zoom = gain >= 300 && stops >= 2 ? "2" : "1";
+  else delete stage.dataset.zoom;
+  if (flash) stage.dataset.skyFlash = String(flash);
+  else if (
+    !moving ||
+    phase !== "drive" ||
+    stops !== Number(stage.dataset.skyFlash)
+  )
+    clearDriveFlash();
   if (!stage.isConnected) deck.append(stage);
 }

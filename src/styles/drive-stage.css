@@ -14,6 +14,17 @@ main[data-drive="finish"] #driveStage {
   object-fit: cover;
   object-position: center 42%;
 }
+#driveStage[data-zoom="1"] .drive-duet {
+  transform: scale(1.12);
+}
+#driveStage[data-zoom="2"] .drive-duet {
+  transform: scale(1.26);
+}
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) #driveStage .drive-duet {
+    transition: transform 380ms cubic-bezier(0.12, 0.78, 0.26, 1);
+  }
+}
 /* Start the bonus directly from the result, without a result snapshot. */
 main[data-drive="payout"] .scene-cut[data-cut="return"] {
   display: none;

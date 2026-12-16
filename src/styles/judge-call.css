@@ -4,7 +4,8 @@
    lever in gold and holds it still until the seven lever. The reel
    sevens under it show the three outcomes. A reload shows each state at
    rest: no flash and no slam. */
-.judge-flash {
+.judge-flash,
+.drive-flash {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -117,6 +118,16 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) {
+    & #driveStage[data-sky-flash="1"] .drive-flash {
+      --streak: #ffedbe;
+      animation: judge-flash-a 520ms ease-out;
+    }
+    & #driveStage[data-sky-flash="2"] .drive-flash {
+      --streak: #d6fbff;
+      animation: judge-flash-b 520ms ease-out;
+    }
+  }
   main:not([data-calm]) #judgeView[data-motion] {
     /* Lever: the band sweeps out from the centre and the title lands on it. */
     &[data-cut="duet"] {

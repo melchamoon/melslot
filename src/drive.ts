@@ -1,58 +1,63 @@
 import { $, element } from "./dom.ts";
-import { blueCounter, travelMs } from "./blue-collect.ts";
+import { blueCounter, skyIntroMs, travelMs } from "./blue-collect.ts";
 import type { GameState } from "./engine/types.ts";
 import { driveFrame, type DriveFrame } from "./drive-frame.ts";
-import { showDriveStage } from "./drive-stage.ts";
-import {
-  driveFigure,
-  driveScore,
-  prepareDriveNumerals,
-} from "./drive-score.ts";
+import { clearDriveFlash, showDriveStage } from "./drive-stage.ts";
+import { driveScore, prepareDriveNumerals } from "./drive-score.ts";
+import { aimSkyNumber, sizeSkyNumber } from "./sky-number.ts";
 
 const total = element("#driveTotal");
 const totalDigits = element("span", total);
 const cabinet = element("main");
+const screen = element(".lcd");
 const panel = $("panel");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let score: HTMLElement | undefined;
-let displayedTotal: number | undefined;
 let phase: DriveFrame["phase"] | undefined;
 let extended = false;
 
-function flyToTotal() {
-  const amount = score?.querySelector(".drive-amount");
-  if (!amount) return;
-  const from = amount.getBoundingClientRect();
-  const to = totalDigits.getBoundingClientRect();
-  const x = to.x + to.width / 2 - from.x - from.width / 2;
-  const y = to.y + to.height / 2 - from.y - from.height / 2;
-  score?.setAttribute("data-collecting", "");
-  amount.animate(
-    [
-      { transform: "none" },
-      { transform: `translate(${x}px, ${y}px) scale(.2)`, opacity: 0 },
-    ],
-    { duration: travelMs, easing: "ease-in-out", fill: "forwards" },
-  );
-}
+const skySizes = new ResizeObserver((entries) => {
+  for (const { target, borderBoxSize } of entries) {
+    const width = borderBoxSize[0].inlineSize;
+    if (width > 0 && target instanceof HTMLElement)
+      sizeSkyNumber(target, width);
+  }
+});
 
 const counter = blueCounter(({ total: value, gain, phase: step }) => {
   total.hidden = phase !== "drive" || value == null;
-  if (phase === "drive" && value != null && value !== displayedTotal) {
-    displayedTotal = value;
+  if (!total.hidden && value != null) {
     const digits = String(value);
     total.style.setProperty("--drive-digits", String(digits.length));
-    totalDigits.replaceChildren(driveFigure(digits));
+    if (totalDigits.textContent !== digits)
+      totalDigits.dataset.digit = totalDigits.textContent = digits;
   }
-  if (step === "flight") {
-    flyToTotal();
+  if (step === "flight" && score) {
+    aimSkyNumber(element(".drive-amount", score), screen, totalDigits);
+    score.dataset.skyAward = step;
+    score.setAttribute("data-motion", "");
     return;
   }
+  if (step === "reveal" && score?.dataset.skyAward === "intro") {
+    score.dataset.skyAward = step;
+    return;
+  }
+  skySizes.disconnect();
   score?.remove();
   const amount = phase === "finish" ? value : gain;
   score =
     phase && amount != null ? driveScore(amount, phase, extended) : undefined;
-  if (score) total.after(score);
+  if (!score) return;
+  total.after(score);
+  if (phase === "drive") score.style.setProperty("--travel", travelMs + "ms");
+  if (step === "intro") {
+    const number = element(".drive-amount", score);
+    sizeSkyNumber(number, Math.max(1, number.offsetWidth));
+    skySizes.observe(number, { box: "border-box" });
+    score.style.setProperty("--sky-intro", skyIntroMs + "ms");
+    score.dataset.skyAward = step;
+    score.setAttribute("data-motion", "");
+  }
 });
 
 function motionAllowed() {
@@ -64,18 +69,22 @@ function motionAllowed() {
   );
 }
 
-function settleFlight() {
-  if (score?.hasAttribute("data-collecting") && !motionAllowed())
-    counter.settle();
+function settleMotion() {
+  if (motionAllowed()) return;
+  clearDriveFlash();
+  if (!score) return;
+  if (score.dataset.skyAward === "flight") counter.settle();
+  else score.removeAttribute("data-motion");
 }
-reduced.addEventListener("change", settleFlight);
-document.addEventListener("visibilitychange", settleFlight);
-panel.addEventListener("toggle", settleFlight);
+reduced.addEventListener("change", settleMotion);
+document.addEventListener("visibilitychange", settleMotion);
+panel.addEventListener("toggle", settleMotion);
 
 let previous:
   | {
       ledger: GameState["legend"];
       spin: GameState["spin"];
+      stops: number;
       gains: number | undefined;
       gain: number | undefined;
       total: number | undefined;
@@ -89,17 +98,31 @@ export function showDrive(s: GameState) {
   if (!phase && !priorPhase) return;
   if (phase) cabinet.dataset.drive = phase;
   else delete cabinet.dataset.drive;
-  showDriveStage(phase);
   if (phase === "drive") prepareDriveNumerals();
 
-  settleFlight();
+  settleMotion();
   const { legend: ledger, spin } = s;
   const gains = ledger?.gains;
   const gain = frame?.gain;
   const value = frame?.total;
+  const stops = spin?.stopped.length ?? 0;
   const sameDrive =
     priorPhase === "drive" && phase === "drive" && previous?.ledger === ledger;
+  const moving = motionAllowed();
+  if (previous?.spin !== spin) clearDriveFlash();
+  const flash =
+    moving &&
+    sameDrive &&
+    previous &&
+    previous.spin === spin &&
+    stops === previous.stops + 1 &&
+    (stops === 1 || stops === 2)
+      ? stops
+      : undefined;
+  const shownGain = spin ? (stops ? spin.value : 0) : gain;
+  showDriveStage(phase, shownGain ?? 0, spin ? stops : 3, flash, moving);
   const lever = sameDrive && !previous?.spin && !!spin;
+  const stopped = sameDrive && !!previous?.spin && !spin;
   const unchanged =
     priorPhase === phase &&
     previous?.ledger === ledger &&
@@ -107,13 +130,14 @@ export function showDrive(s: GameState) {
     previous?.gains === gains &&
     previous?.gain === gain &&
     previous?.total === value;
-  previous = { ledger, spin, gains, gain, total: value };
+  previous = { ledger, spin, stops, gains, gain, total: value };
   if (unchanged) return;
-  if (lever && counter.advanceSky(motionAllowed())) return;
+  if (lever && counter.advanceSky(moving)) return;
 
   extended = !!frame?.extended;
+  score?.removeAttribute("data-sky-award");
   if (phase === "drive" && gain && value != null) {
-    counter.showSky(value, gain, false);
+    counter.showSky(value, gain, stopped && moving);
   } else {
     const visibleTotal =
       phase === "drive" || phase === "finish" ? value : undefined;
