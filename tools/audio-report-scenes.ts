@@ -48,7 +48,7 @@ export const cueScenes: Record<CabinetCue, string> = {
   dialogue: "新しいセリフが表示されたとき。",
   result: "ボーナス終了の最後の停止。",
   session:
-    "弱・強セッション目の入賞、練習への誘い、ST の物語で縁が青・黄・緑・赤に変わるとき、青7の枚数決定中のリール停止。",
+    "弱・強セッション目の入賞、練習への誘い、ST の物語で縁が青・黄・緑・赤に変わるとき、LIVE JUDGE 中のリール停止。",
   reelStop: "通常のリール停止。7 揃いでは大当り音と重なる。",
   jackpot:
     "ボーナス確定の逆回転から確定画面まで。上位への復帰告知や擬似導光板のプレビューにも使う。",
@@ -66,9 +66,6 @@ export const cueScenes: Record<CabinetCue, string> = {
   hotCut: "ST の虹点灯・赤カット、練習の赤、青7の合計枚数確定。",
   mechanism: "青7の逆回転が始まるとき。",
   jackpotHit: "7 が揃った瞬間。",
-  judgeStick: "LIVE JUDGE 第1停止。めるちゃものスティック。",
-  judgeGuitar: "LIVE JUDGE 第2停止。ナギのギター。",
-  judgeImpact: "LIVE JUDGE 第3停止。「レバーを叩け！」の衝撃音。",
   driveBlackout: "DUAL DRIVE の確定画面が暗転する瞬間。",
   sirenHigh: "DUAL DRIVE のロゴ出現と、DUAL DRIVE 映像の試写。",
   overlayResultRainbowB:

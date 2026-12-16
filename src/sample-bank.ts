@@ -14,7 +14,6 @@ export const stageCues = [
   "mechanism",
   "jackpotHit",
 ] as const;
-export const judgeStops = ["judgeStick", "judgeGuitar", "judgeImpact"] as const;
 export const packedCues = [
   "freeze",
   "reveal",
@@ -49,7 +48,6 @@ export const packedCues = [
   "overlayResultRainbowA",
   "overlayResultRainbowB",
   "driveBlackout",
-  ...judgeStops,
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];

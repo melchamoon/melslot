@@ -177,7 +177,6 @@ class RenderTests(TestCase):
         self.assertEqual(tuple(re.findall(r'"(\w+)"', rewards)), REWARDS)
         self.assertEqual(tuple(re.findall(r'"(\w+)"', literals("stageCues"))), STAGE)
         keys = keys.replace("...stageCues", literals("stageCues"))
-        keys = keys.replace("...judgeStops", literals("judgeStops"))
         ordered = [key or None for key in re.findall(r'"(\w+)"|\bnull\b', keys)]
         ordered.remove("reelStop")
         self.assertEqual(tuple(ordered), CUES)

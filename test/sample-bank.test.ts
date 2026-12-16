@@ -53,12 +53,6 @@ const checksums = {
   mechanism: "91527a0452818e0f245f5f358c08e540db9648e3992c32ceb7e85c4dca126730",
   jackpotHit:
     "203bd848784c5c6ddb6c7ebac58eabf2d125041fee12f7608b2be9177f522019",
-  judgeStick:
-    "b2091a5bfb6b5b548754bbef50c14c40701fd99791d928f12df62b6befa609c5",
-  judgeGuitar:
-    "7c3daa580a80626baa4efa78e667666b391faa23d6043c1ea36e59371840bd6d",
-  judgeImpact:
-    "a2b5f2689f0ccdfe7f9e3805de0eecd4e1adb2baa575f8100ad5cb31c5b04039",
   driveBlackout:
     "b3d97647797a625dfbaf33dd3e05fca1d1e85d00885d7d2c60c866530e57f178",
   sirenHigh: "b6b4fa7579b7dc0e661bfb9ff67c1787580e2b838c41512291b6de8a8a06f43d",
@@ -105,9 +99,6 @@ const wav = [
   ["hotCut", 5, 0.18],
   ["mechanism", 10, 0.15],
   ["jackpotHit", 6, 0.19],
-  ["judgeStick", 5292 / 44100, 0.95],
-  ["judgeGuitar", 22932 / 44100, 0.56],
-  ["judgeImpact", 30870 / 44100, 0.22],
   ["driveBlackout", 126147 / 44100, 0.29],
   ["sirenHigh", 7, 0.14],
   ["overlayIntroAHalf", 2, 0.13],
@@ -152,9 +143,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ42音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ39音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 42);
+  assert.equal(bank.size, 39);
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
     const entry = bank.get(key)!;
@@ -276,11 +267,11 @@ await test("専用ゲインをかけたST突入音は曲の頭出し時に小さ
   assert.ok(rms(stMusicDelay + 300) < tail - 5);
 });
 
-await test("パック内の PCM 音源は制作情報を含めず、ステレオPCMの秒数と個別音量を守る", () => {
+await test("購入した PCM 音源は制作情報を含めず、ステレオPCMの秒数と個別音量を守る", () => {
   for (const [key, seconds, level] of wav) {
     const entry = bank.get(key)!;
     const buffer = entry.buffer;
-    const length = Math.round(seconds * 44100) * 4;
+    const length = seconds * 44100 * 4;
     assert.equal(entry.level, level);
     if (key === "reelStop") {
       assert.equal(buffer.length, length);

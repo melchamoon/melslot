@@ -410,7 +410,7 @@ test("LIVE JUDGEは確定の大当り音を1度だけ再生し、判定レバー
   await lever(page);
   await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
   await stop(page, "3312");
-  // LIVE JUDGE stops strike with their own cues, not the reel stop.
+  // LIVE JUDGE stops strike with the session accent, not the reel stop.
   const heard = [...taps, "jackpot", ...taps];
   await tally(page).toEqual(heard);
   await lever(page);

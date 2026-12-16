@@ -34,16 +34,9 @@ await test("全6通りで停止順に照明が移り、第1停止はめるちゃ
       if (second === first) continue;
       const order = [first, second, 3 - first - second];
       const s = prepared();
-      const cuts = [
-        { cut: "count", countdown: 2 },
-        { cut: "pick", countdown: 1 },
-        { cut: "unison" },
-      ];
-      assert.deepEqual(judgeBeat(view(s)), { cut: "duet", countdown: 3 });
-      assert.deepEqual(judgeBeat(view(restore(s))), {
-        cut: "duet",
-        countdown: 3,
-      });
+      const cuts = ["count", "pick", "unison"];
+      assert.deepEqual(judgeBeat(view(s)), { cut: "duet" });
+      assert.deepEqual(judgeBeat(view(restore(s))), { cut: "duet" });
       for (const [step, reel] of order.entries()) {
         const previous = order.slice(0, step);
         assert(stop(s, reel));
@@ -52,7 +45,7 @@ await test("全6通りで停止順に照明が移り、第1停止はめるちゃ
         assert.equal(frame?.kind, undefined);
         assert.equal(judgeLamp(frame, visible, previous), positions[reel]);
         const beat = judgeBeat(frame);
-        assert.deepEqual(beat, cuts[step]);
+        assert.deepEqual(beat, { cut: cuts[step] });
         const loaded = restore(s);
         const resumed = loaded.spin?.stopped ?? [];
         assert.deepEqual(judgeBeat(view(loaded)), beat);

@@ -1,7 +1,9 @@
 /* LIVE JUDGE plays without music. Its lever opens on both players while
    the band sweeps in and the title strikes it. The first stop flashes to
    めるちゃも, the second to ナギ, and the third slams the call for the
-   lever in gold. A reload shows each state at rest: no flash and no slam. */
+   lever in gold and holds it still until the seven lever. The reel
+   sevens under it show the three outcomes. A reload shows each state at
+   rest: no flash and no slam. */
 .judge-flash {
   position: absolute;
   inset: 0;
@@ -19,15 +21,44 @@
 }
 .judge-call {
   --gold-glow: #ff9d1aa6;
-  top: 33cqw;
+  top: 33.4cqw;
   z-index: 2;
   font:
-    400 11.6cqw/1.18 Dela,
+    400 10.6cqw/1.18 Dela,
     sans-serif;
   letter-spacing: -0.04em;
   rotate: var(--tilt, 0deg);
   & > .gold-letters {
     transform: skewX(-9deg);
+  }
+}
+/* The three sevens sit still under the shaking call. */
+.judge-call-odds {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  padding: 0.8cqw 2.6cqw;
+  border-radius: 99cqw;
+  background: #160500c0;
+  box-shadow: 0 0 2cqw #ff9d1a80;
+  white-space: nowrap;
+  & > span {
+    display: flex;
+  }
+  & img {
+    width: 9cqw;
+    height: 9cqw;
+    object-fit: contain;
+    filter: drop-shadow(0 0 0.8cqw #fff6);
+  }
+  & small {
+    font: 700 4.2cqw/1 var(--font-caption);
+    color: #ffe58a;
+    letter-spacing: 0;
   }
 }
 .judge-call-burst {
@@ -85,42 +116,7 @@
   border-radius: 40%;
 }
 
-/* Place the count on the split, then opposite each musician. */
-#judgeView .judge-countdown {
-  top: 3.8cqw;
-  left: 54%;
-  width: 26cqw;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 0.45cqw solid #fff4bc;
-  background:
-    radial-gradient(circle, #150824dc 60%, transparent 61%),
-    repeating-conic-gradient(#fff4be 0deg 2deg, transparent 2deg 10deg),
-    var(--banner);
-  box-shadow:
-    0 0 0 0.4cqw #602907,
-    0 0 2cqw var(--edge),
-    inset 0 0 1cqw gold;
-  font:
-    400 21cqw/1 Dela,
-    sans-serif;
-  & b {
-    transform: translate(-3%, -6%) skewX(-8deg);
-  }
-}
-#judgeView[data-cut="count"] .judge-countdown {
-  left: 19%;
-}
-#judgeView[data-cut="pick"] .judge-countdown {
-  left: 80%;
-}
 main:not([data-calm]) #judgeView[data-motion] {
-  & .judge-countdown {
-    animation: judge-count-in 370ms ease-out both;
-  }
-  &[data-cut="count"] .judge-countdown {
-    animation-name: judge-count-left;
-  }
   /* Lever: the band sweeps out from the centre and the title lands on it. */
   &[data-cut="duet"] {
     & .judge-score::before {
@@ -175,6 +171,9 @@ main:not([data-calm]) #judgeView[data-motion] {
       animation:
         judge-call-rays 360ms 200ms ease-out both,
         judge-call-turn 5s linear infinite;
+    }
+    & .judge-call-odds {
+      animation: judge-call-odds 360ms 420ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
     }
     & .judge-call-sparks i {
       animation: judge-call-spark 620ms cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
@@ -321,6 +320,12 @@ main:not([data-calm]) #judgeView[data-motion] {
       0 0;
   }
 }
+@keyframes judge-call-odds {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
 @keyframes judge-call-rays {
   from {
     opacity: 0;
@@ -345,37 +350,5 @@ main:not([data-calm]) #judgeView[data-motion] {
     opacity: 0;
     translate: calc(-50% + var(--x)) calc(-50% + var(--y));
     scale: 0.4;
-  }
-}
-
-/* Alternate names to restart the strike even on rapid consecutive stops. */
-@keyframes judge-count-in {
-  from {
-    scale: 1.65;
-    rotate: 12deg;
-    opacity: 0;
-  }
-  46% {
-    scale: 0.9;
-    rotate: -4deg;
-    opacity: 1;
-  }
-  70% {
-    scale: 1.06;
-  }
-}
-@keyframes judge-count-left {
-  from {
-    scale: 1.65;
-    rotate: -12deg;
-    opacity: 0;
-  }
-  46% {
-    scale: 0.9;
-    rotate: 4deg;
-    opacity: 1;
-  }
-  70% {
-    scale: 1.06;
   }
 }

@@ -30,7 +30,7 @@ function pcmWave(source: Buffer, seconds: number) {
     format.readUInt16LE(10) !== 2 ||
     format.readUInt32LE(12) !== 44100 ||
     format.readUInt16LE(22) !== 16 ||
-    data?.length !== Math.round(seconds * 44100) * 4 + 8
+    data?.length !== seconds * 44100 * 4 + 8
   )
     throw Error("Expected stereo 44.1 kHz 16-bit PCM WAV of " + seconds + "s");
   const wav = Buffer.concat([source.subarray(0, 12), format, data]);

@@ -14,15 +14,7 @@ import { forceNext, forceDetails } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 type Cue =
-  | "reveal"
-  | "rise"
-  | "jackpot"
-  | "session"
-  | "judgeStick"
-  | "judgeGuitar"
-  | "judgeImpact"
-  | "mechanism"
-  | "jackpotHit";
+  "reveal" | "rise" | "jackpot" | "session" | "mechanism" | "jackpotHit";
 interface Strike {
   cue: Cue;
   level?: number;
@@ -76,9 +68,6 @@ function intercept() {
         cue === "rise" ||
         cue === "jackpot" ||
         cue === "session" ||
-        cue === "judgeStick" ||
-        cue === "judgeGuitar" ||
-        cue === "judgeImpact" ||
         cue === "mechanism" ||
         cue === "jackpotHit"
       ) {
@@ -115,7 +104,7 @@ async function ready(page: Page) {
   }))
     expect(decoded).toHaveProperty(key, { rate: 44100, channels: 2, seconds });
 }
-const judged = ["judgeStick", "judgeGuitar", "judgeImpact"] as const;
+const judged = ["session", "session", "session"] as const;
 async function sounds(page: Page, ...expected: Cue[]) {
   const { hits, silent } = await read(page);
   expect(silent).toBe(true);
@@ -245,6 +234,7 @@ for (const [kind, roll, landing] of [
         "data-step",
         "ready",
       );
+      // LIVE JUDGE stops strike with the session accent.
       await sounds(page, "jackpot", "rise", ...judged);
       await page.evaluate((value) => {
         Math.random = () => value;

@@ -248,8 +248,6 @@ def timeline(segment, recording, duration):
             # One foreground voice, matching src/samples.ts. A new cut
             # replaces the build-up or preceding portrait, never the stops.
             if ((key in STAGE and name in STAGE) or (key == "hotCut" and name == "freeze")
-                    or (key == "rise" and name == "judgeStick")
-                    or (key.startswith("judge") and name in ("judgeGuitar", "judgeImpact", "reveal", "mechanism", "driveBlackout"))
                     or (key == "reveal" and name == "reelStop")):
                 end, fade = at + 0.025, 0.025
                 break
