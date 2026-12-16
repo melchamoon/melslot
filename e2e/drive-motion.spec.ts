@@ -313,11 +313,23 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await forceNext(page, "strong");
   await page.click("#lever");
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
-  await expect(page.locator("#count")).toHaveText("残り 1300 枚");
+  const count = page.locator("#count");
+  await expect(count).toBeVisible();
+  await expect(count).toHaveText("残り 1300 枚");
+  expect(
+    await count.evaluate((el) => {
+      const readout = el.getBoundingClientRect();
+      const lcd = el.closest(".lcd")!.getBoundingClientRect();
+      return (
+        readout.left > lcd.left + lcd.width / 2 &&
+        readout.top < lcd.top + lcd.height / 4
+      );
+    }),
+  ).toBe(true);
   const total = page.locator("#driveTotal");
   const stage = page.locator("#driveStage");
   const dialogue = page.locator(".lcd .lyric");
-  await expect(total).toHaveText("合計 1300枚");
+  await expect(total).toBeHidden();
   await expect(dialogue).toBeEmpty();
   await expect(page.locator("#driveScore, #driveStage")).toHaveCount(0);
   const film = page.locator("#backdrop video.stageFilm");
@@ -337,6 +349,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   }
   await page.keyboard.press("2");
   await expect(score).toHaveText("＋300");
+  await expect(count).toHaveText("残り 1599 枚");
   await expect(dialogue).toBeEmpty();
   await expect(score.locator("img")).toHaveCount(4);
   await expect(score).toHaveAttribute("data-sky-award", "intro");
@@ -350,22 +363,23 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await expect(score).toHaveText("＋300");
   await expect(score).not.toHaveAttribute("data-motion");
   await expect(stage).not.toHaveAttribute("data-sky-flash");
-  await expect(total).toHaveText("合計 1300枚");
+  await expect(total).toBeHidden();
+  await expect(count).toHaveText("残り 1599 枚");
   await forceNext(page, "common");
   await page.keyboard.press("Space");
   await expect(score).toHaveAttribute("data-sky-award", "flight");
   await expect(stage).toHaveCount(0);
   await page.clock.runFor(travelMs - 1);
-  await expect(total).toHaveText("合計 1300枚");
+  await expect(count).toHaveText("残り 1599 枚");
   await page.clock.runFor(1);
-  await expect(total).toHaveText("合計 1600枚");
   await expect(score).toHaveCount(0);
   for (const key of "132") {
     await page.keyboard.press(key);
     await expect(stage).toHaveCount(0);
   }
   await expect(score).toHaveCount(0);
-  await expect(total).toHaveText("合計 1600枚");
+  await expect(total).toBeHidden();
+  await expect(count).toHaveText("残り 1584 枚");
 });
 
 test("動きを減らす設定では320px幅の4桁の合計を中央に表示する", async ({

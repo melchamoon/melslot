@@ -19,11 +19,6 @@ main[data-drive="drive"] #stage {
     0 1px 3px #000,
     0 0 4px #000;
 }
-main[data-drive="payout"] #count {
-  inset: 7.1cqw auto auto 0;
-  padding-inline: 2.35cqw 3.1cqw;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 1.5cqw) 100%, 0 100%);
-}
 #driveTotal:not([hidden]) {
   --lacquer: #13306b;
   --glint: #2fdfff;

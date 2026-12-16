@@ -28,7 +28,7 @@ const skySizes = new ResizeObserver((entries) => {
 });
 
 const counter = blueCounter(({ total: value, gain, phase: step }) => {
-  total.hidden = phase === "finish" || value == null;
+  total.hidden = phase !== "drive" || value == null;
   if (!total.hidden && value != null) {
     const digits = String(value);
     total.style.setProperty("--drive-digits", String(digits.length));
@@ -37,7 +37,7 @@ const counter = blueCounter(({ total: value, gain, phase: step }) => {
   }
   if (step === "flight" && score) {
     const number = element(".drive-figure", score);
-    aimSkyNumber(number, totalDigits);
+    aimSkyNumber(number, phase === "payout" ? $("count") : totalDigits);
     score.dataset.skyAward = step;
     score.setAttribute("data-motion", "");
     return;
