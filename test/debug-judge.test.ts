@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { describe } from "../src/debug/draw-plans.ts";
-import { finishDebug, startDebug } from "../src/debug/draw.ts";
+import { startDebug, stopDebug } from "../src/debug/draw.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
-import { initial, stop } from "../src/engine/game.ts";
+import { initial } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
@@ -24,8 +24,7 @@ function restore(s: GameState, debug: DebugPreferences) {
 }
 function spin(s: GameState, debug: DebugPreferences) {
   assert(startDebug(s, debug, () => 0.98));
-  for (const index of [0, 2, 1]) assert(stop(s, index));
-  finishDebug(s, debug);
+  for (const index of [0, 2, 1]) assert(stopDebug(s, debug, index));
 }
 function ready(details: Draft) {
   let s = initial(),
@@ -109,13 +108,13 @@ await test("青7の6G目と7G目以降の終了・継続をデバッグで再現
     const done = ["miss", "bell", "common"].includes(outcome);
     assert.equal(s.amount?.value, base);
     assert.equal(debug.judge, undefined);
-    assert(stop(s, 2));
+    assert(stopDebug(s, debug, 2));
     const copy = restore(s, debug);
     assert.equal(copy.s.amount?.value, base);
-    assert(!stop(copy.s, 2));
-    assert(stop(copy.s, 1));
+    assert(!stopDebug(copy.s, copy.debug, 2));
+    assert(stopDebug(copy.s, copy.debug, 1));
     assert.equal(copy.s.amount?.value, base);
-    assert(stop(copy.s, 0));
+    assert(stopDebug(copy.s, copy.debug, 0));
     const settled = restore(copy.s, copy.debug);
     assert.equal(!!settled.s.amountResult, done);
     assert.equal(

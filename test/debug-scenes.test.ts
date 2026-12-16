@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import test from "node:test";
 import { describe } from "../src/debug/draw-plans.ts";
 import { categoryOf } from "../src/debug/draw-fields.ts";
-import { startDebug, finishDebug } from "../src/debug/draw.ts";
+import { startDebug, stopDebug } from "../src/debug/draw.ts";
 import {
   debugPreferences,
   type DebugPreferences,
@@ -14,7 +14,7 @@ import {
   resetForScene,
 } from "../src/debug/scenes.ts";
 import { boostPhase } from "../src/engine/boost.ts";
-import { initial, stop } from "../src/engine/game.ts";
+import { initial } from "../src/engine/game.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
 import type { GameState } from "../src/engine/types.ts";
@@ -33,8 +33,7 @@ function restore(s: GameState, debug: DebugPreferences) {
 }
 function finish(s: GameState, debug: DebugPreferences) {
   for (const n of [2, 0, 1])
-    if (!s.spin?.stopped.includes(n)) assert(stop(s, n));
-  finishDebug(s, debug);
+    if (!s.spin?.stopped.includes(n)) assert(stopDebug(s, debug, n));
 }
 function play(s: GameState, prefs: DebugPreferences) {
   assert(startDebug(s, prefs, miss));
@@ -62,7 +61,7 @@ await test("全候補が通常の詳細欄に収まり、予約・回転中・�
     assert(existsSync("public/" + image + ".jpg"), id);
     const { s, debug } = queued(id);
     assert(startDebug(s, debug, miss));
-    assert(stop(s, 2));
+    assert(stopDebug(s, debug, 2));
     assert(needsSceneReset(s));
     const mid = restore(s, debug);
     assert.equal(mid.debug.force, "");
@@ -167,7 +166,7 @@ await test("青7は1G目の第3停止で0枚から50枚に、ダブルは200枚�
         [1, 0],
         [0, 50],
       ]) {
-        assert(stop(s, key));
+        assert(stopDebug(s, debug, key));
         assert.equal(s.amount?.value, value);
       }
     }
@@ -201,8 +200,8 @@ await test("DUAL DRIVEの見どころは確定画、LIVE JUDGE、告知、最初
   assert.deepEqual([s.games, s.totalIn, s.replay], before);
   assert.equal(s.spin, null);
   assert.equal(pull(), undefined);
-  assert(stop(s, 2));
-  assert(stop(s, 0));
+  assert(stopDebug(s, debug, 2));
+  assert(stopDebug(s, debug, 0));
   assert.equal(s.legend?.gains, 0);
   assert.equal(s.legend?.total, 0);
   assert.equal(s.left, 7);

@@ -23,8 +23,7 @@ import {
 import type { Film } from "../movie.ts";
 import { needsSceneReset, resetForScene } from "./scenes.ts";
 import { setupDraw } from "./draw-view.ts";
-import { startDebug, finishDebug } from "./draw.ts";
-import { onMidway } from "../engine/entry.ts";
+import { startDebug, stopDebug } from "./draw.ts";
 import { AutoPlay } from "./auto.ts";
 import { drawer } from "./drawer.ts";
 import { isFilm } from "./view.ts";
@@ -54,9 +53,6 @@ export function setupDebug(host: Cabinet) {
   });
   const auto = new AutoPlay();
   const preferences = debugPreferences();
-  onMidway((s) => {
-    if (s === host.state()) finishDebug(s, preferences);
-  });
   const start = $("auto");
   const label = element("span", start);
   const speedLabel = element("i", start);
@@ -274,6 +270,8 @@ export function setupDebug(host: Cabinet) {
         : undefined;
     },
     startSpin: () => startDebug(host.state(), preferences),
+    stopReel: (index: number, elapsed?: number) =>
+      stopDebug(host.state(), preferences, index, elapsed),
     restore,
     refresh,
     auto,

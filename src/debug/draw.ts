@@ -1,7 +1,7 @@
 import { previewAmount } from "./judge.ts";
 import { isRole } from "../engine/rules.ts";
 import { placeRush, placeTrack } from "../engine/entry.ts";
-import { start, broke } from "../engine/game.ts";
+import { start, stop, broke } from "../engine/game.ts";
 import { prepareCZ } from "../engine/session-cz.ts";
 import type { GameState, Random } from "../engine/types.ts";
 import { applyPracticeDetails } from "./practice.ts";
@@ -59,10 +59,19 @@ export function startDebug(
   return true;
 }
 
+export function stopDebug(
+  s: GameState,
+  prefs: DebugPreferences,
+  index: number,
+  elapsed?: number,
+) {
+  return stop(s, index, elapsed, (state) => finishDebug(state, prefs));
+}
+
 // Let the normal award and accounting run first. Starting a scene midway
 // never pays the prize twice or consumes the next draw's settings.
-export function finishDebug(s: GameState, prefs: DebugPreferences) {
-  if (s.spin || !prefs.inFlight) return;
+function finishDebug(s: GameState, prefs: DebugPreferences) {
+  if (!prefs.inFlight) return;
   const { flag, details } = prefs.inFlight;
   delete prefs.inFlight;
   const { plan } = describe(flag, details);

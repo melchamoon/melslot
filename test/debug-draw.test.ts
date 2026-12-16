@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { startDebug, finishDebug } from "../src/debug/draw.ts";
+import { startDebug, stopDebug } from "../src/debug/draw.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
 import { describe } from "../src/debug/draw-plans.ts";
 import { categories } from "../src/debug/draw-fields.ts";
-import { initial, stop } from "../src/engine/game.ts";
+import { initial } from "../src/engine/game.ts";
 import { flags } from "../src/engine/rules.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { level } from "../src/engine/rush.ts";
@@ -27,14 +27,13 @@ function restored(s: GameState, debug: DebugPreferences) {
 }
 function complete(s: GameState, debug: DebugPreferences) {
   for (const i of [0, 1, 2])
-    if (s.spin && !s.spin.stopped.includes(i)) assert(stop(s, i));
-  finishDebug(s, debug);
+    if (s.spin && !s.spin.stopped.includes(i)) assert(stopDebug(s, debug, i));
 }
 function setup(flag: Flag, config: Record<string, string> = {}) {
   const s = initial();
   const prefs = queued(flag, config);
   assert(startDebug(s, prefs, () => 0.97));
-  assert(stop(s, 2));
+  assert(stopDebug(s, prefs, 2));
   const save = restored(s, prefs);
   complete(save.s, save.debug);
   return restored(save.s, save.debug).s;
@@ -156,7 +155,7 @@ await test("残高不足や回転途中は予約を消費せず、次回予約�
   assert.equal(prefs.force, "top");
   s.coins = 500;
   assert(startDebug(s, prefs, () => 0.97));
-  assert(stop(s, 1));
+  assert(stopDebug(s, prefs, 1));
   prefs.force = "boost";
   prefs.details = queued("boost", { boost: "25" }).details;
   assert.equal(startDebug(s, prefs), false);
@@ -451,7 +450,7 @@ await test("最終Gは直前の色を維持し、虹の途中指定でも赤を�
         assert.equal(storyLevel(s), rainbow ? 5 : 4);
         assert(startDebug(s, debug, () => 0.98));
         assert.equal(storyLevel(s), holdPeak === "5" ? 5 : 4);
-        assert(stop(s, 1));
+        assert(stopDebug(s, debug, 1));
         const resumed = restored(s, debug);
         assert.equal(storyLevel(resumed.s), holdPeak === "5" ? 5 : 4);
         complete(resumed.s, resumed.debug);
@@ -485,7 +484,7 @@ await test("最終カットインは当落やVに依存せず指定でき、途�
         const shown = holdV === "on" ? "none" : cut;
         assert.equal(finalCut(s), shown);
         assert.equal(storyLevel(s), holdV === "on" ? 5 : 3);
-        assert(stop(s, 2));
+        assert(stopDebug(s, prefs, 2));
         const resumed = restored(s, prefs);
         assert.equal(finalCut(resumed.s), shown);
         complete(resumed.s, resumed.debug);

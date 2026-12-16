@@ -403,7 +403,7 @@ function halt(i: number) {
       ? driveCut(spin.value ?? 0)
       : undefined;
   const sessionStop = s.judge?.step === "live" || s.amount;
-  if (!stop(s, i, elapsed)) return;
+  if (!(debug ? debug.stopReel(i, elapsed) : stop(s, i, elapsed))) return;
   stopCabinetSamples("stop");
   playSample(sessionStop ? "session" : "reelStop");
   if (cut) playSample(cut.sound);

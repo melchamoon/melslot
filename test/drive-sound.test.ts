@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { finishDebug, startDebug } from "../src/debug/draw.ts";
+import { startDebug, stopDebug } from "../src/debug/draw.ts";
 import { describe } from "../src/debug/draw-plans.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
@@ -23,14 +23,14 @@ function lever(s: GameState, role: Flag | "", rate = 0.02) {
   assert(start(s, role, () => rate));
   return leverAccent(s, bonusResult);
 }
-function land(s: GameState, sound = "") {
+function land(s: GameState, sound = "", stopReel = stop) {
   const spin = s.spin;
   assert(spin);
   assert.equal(driveGainCue(s, spin), "");
   for (const i of spin.nav ?? [2, 0, 1]) {
     if (spin.stopped.includes(i)) continue;
-    assert(stop(s, i));
-    assert(!stop(s, i));
+    assert(stopReel(s, i));
+    assert(!stopReel(s, i));
     assert.equal(leverAccent(s), undefined);
     assert.equal(driveGainCue(s, spin), s.spin ? "" : sound);
   }
@@ -83,8 +83,7 @@ await test("途中からのデバッグでも初回・最後の1GとDUAL BONUS�
   const details = describe("legend", { left: "1" }).data;
   const prefs = debugPreferences({ debug: { force: "legend", details } });
   assert(startDebug(s, prefs, () => 0.5));
-  land(s);
-  finishDebug(s, prefs);
+  land(s, "", (state, index) => stopDebug(state, prefs, index));
   assert.equal(lever(s, "common"), "jackpot");
   land(s);
   assert.equal(s.left, 1);

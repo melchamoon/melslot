@@ -1,11 +1,11 @@
 // Saved starts are produced by wagering through the local game, including
 // its last-stop settlement and the same preset handlers as the cabinet.
 import assert from "node:assert/strict";
-import { initial, stop, borrow, broke } from "../../../src/engine/game.ts";
+import { initial, borrow, broke } from "../../../src/engine/game.ts";
 import { roles } from "../../../src/engine/rules.ts";
 import { decideJudge } from "../../../src/engine/live-judge.ts";
 import { beforeSettlement, holdScene } from "../../../src/scene-view.ts";
-import { startDebug, finishDebug } from "../../../src/debug/draw.ts";
+import { startDebug, stopDebug } from "../../../src/debug/draw.ts";
 import { describe } from "../../../src/debug/draw-plans.ts";
 import { debugPreferences } from "../../../src/debug/preferences.ts";
 import { highlights } from "../../../src/debug/scenes.ts";
@@ -50,12 +50,9 @@ export class Checkpoint {
     for (const reel of s.spin.nav ?? [0, 1, 2]) {
       const before = s.spin.stopped.length === 2 ? beforeSettlement(s) : null;
       const step = s.spin.stopped.length + 2;
-      assert(stop(s, reel), flag + " stop " + reel);
+      assert(stopDebug(s, debug, reel), flag + " stop " + reel);
       this.onInput?.(s, step);
-      if (!s.spin) {
-        finishDebug(s, debug);
-        if (before) holdScene(s, before);
-      }
+      if (!s.spin && before) holdScene(s, before);
     }
     this.count++;
     assert(!s.spin);

@@ -1,7 +1,6 @@
 import { openPrologue } from "./settlement.ts";
 import { winningVerdict } from "./verdict.ts";
 import { withStory } from "./hold-story.ts";
-import { debugBuild } from "../build.ts";
 import type { GameState, Hold } from "./types.ts";
 
 // Local presets begin from an award that advanceGame() has already paid and only
@@ -18,16 +17,6 @@ export interface RushEntry extends Lineup {
   upper: boolean;
   left: number;
   hold: Hold | null;
-}
-
-// A local preset moves the award before stop() records the shown film and
-// before the view reads the stop.
-let midway: ((s: GameState) => void) | null = null;
-export function onMidway(place: (s: GameState) => void) {
-  if (debugBuild) midway = place;
-}
-export function placeMidway(s: GameState) {
-  midway?.(s);
 }
 
 export function placeTrack(s: GameState, track: Lineup["track"]) {

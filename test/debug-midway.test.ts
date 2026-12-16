@@ -1,21 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { startDebug, finishDebug } from "../src/debug/draw.ts";
+import { startDebug, stopDebug } from "../src/debug/draw.ts";
 import { debugPreferences } from "../src/debug/preferences.ts";
 import { describe } from "../src/debug/draw-plans.ts";
-import { onMidway } from "../src/engine/entry.ts";
-import { initial, stop } from "../src/engine/game.ts";
+import { initial } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 
-// The cabinet places local presets from inside stop(), as the debug menu does.
-function play(s: GameState, flag: Flag, input: Record<string, string>) {
+function queue(flag: Flag, input: Record<string, string>) {
   const { plan, data } = describe(flag, input);
-  const prefs = debugPreferences({
+  return debugPreferences({
     debug: { force: flag, details: plan ? data : undefined },
   });
-  onMidway((state) => finishDebug(state, prefs));
+}
+function play(s: GameState, flag: Flag, input: Record<string, string>) {
+  const prefs = queue(flag, input);
   assert(startDebug(s, prefs, () => 0.97));
-  for (const i of [0, 1, 2]) if (s.spin) assert(stop(s, i));
+  for (const i of [0, 1, 2]) if (s.spin) assert(stopDebug(s, prefs, i));
   assert.equal(prefs.inFlight, undefined);
 }
 
@@ -42,4 +42,28 @@ await test("ST中にセッションを予約すると、確定した停止でセ
   assert.equal(s.cz, 1);
   assert.equal(s.meters[s.setting]?.cz, 1);
   assert(!s.upper);
+});
+
+await test("別々の遊技を交互に停止しても第3停止でそれぞれの予約だけを消化する", () => {
+  const first = initial();
+  const second = initial();
+  const firstPrefs = queue("at", { phase: "main", left: "30" });
+  const secondPrefs = queue("at", { phase: "st", left: "7" });
+  assert(startDebug(first, firstPrefs, () => 0.97));
+  assert(startDebug(second, secondPrefs, () => 0.97));
+  for (const index of [0, 1]) {
+    assert(stopDebug(first, firstPrefs, index));
+    assert(stopDebug(second, secondPrefs, index));
+  }
+  assert(firstPrefs.inFlight);
+  assert(secondPrefs.inFlight);
+  assert(stopDebug(first, firstPrefs, 2));
+  assert.equal(firstPrefs.inFlight, undefined);
+  assert(secondPrefs.inFlight);
+  assert(stopDebug(second, secondPrefs, 2));
+  assert.equal(secondPrefs.inFlight, undefined);
+  assert.equal(first.phase, "main");
+  assert.equal(first.left, 30);
+  assert.equal(second.phase, "st");
+  assert.equal(second.left, 7);
 });

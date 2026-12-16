@@ -23,7 +23,6 @@ import {
   prepareDriveJudge,
 } from "./settlement.ts";
 import { drawSpin, prepareSpinDraw } from "./spin-draw.ts";
-import { placeMidway } from "./entry.ts";
 export { roles, flags, symbols } from "./rules.ts";
 export function initial(): GameState {
   return {
@@ -162,16 +161,25 @@ export function start(
   drawSpin(s, draw, { betCost, verdict, shownFreeze }, rng);
   return true;
 }
-export function stop(s: GameState, i: number, elapsed?: number) {
+export function stop(
+  s: GameState,
+  i: number,
+  elapsed?: number,
+  afterSettlement?: (s: GameState) => void,
+) {
   const spin = s.spin;
   if (!spin || ![0, 1, 2].includes(i) || spin.stopped.includes(i)) return false;
   land(s, i, elapsed);
   spin.stopped.push(i);
   if (s.amount?.kind === "blue") stopBlueTurn(s, spin);
-  if (spin.stopped.length === 3) finishSpin(s, spin);
+  if (spin.stopped.length === 3) finishSpin(s, spin, afterSettlement);
   return true;
 }
-function finishSpin(s: GameState, spin: Spin) {
+function finishSpin(
+  s: GameState,
+  spin: Spin,
+  afterSettlement?: (s: GameState) => void,
+) {
   s.lastRole = completeReels(s, spin);
   s.spin = null;
   s.games++;
@@ -199,7 +207,7 @@ function finishSpin(s: GameState, spin: Spin) {
   settleBonus(s, spin, bonus);
   afterStop(s, result);
   if (s.verdict?.kind === "legend") prepareDriveJudge(s, spin.setting);
-  placeMidway(s);
+  afterSettlement?.(s);
   recordGraph(s);
 }
 function recordGraph(s: GameState) {
