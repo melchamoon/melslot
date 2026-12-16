@@ -31,7 +31,7 @@ const counter = blueCounter(({ total: value, gain, phase: step }) => {
   total.hidden = phase !== "drive" || value == null;
   if (!total.hidden && value != null) {
     const digits = String(value);
-    total.style.setProperty("--drive-digits", String(digits.length));
+    totalDigits.style.setProperty("--readout-digits", String(digits.length));
     if (totalDigits.textContent !== digits)
       totalDigits.dataset.digit = totalDigits.textContent = digits;
   }

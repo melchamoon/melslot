@@ -6,6 +6,9 @@ import { practiceDisplay } from "./engine/practice.ts";
 import { practiceStage, practiceCount } from "./practice-scene.ts";
 import { locations, screenPlace } from "./story.ts";
 
+const count = $("count");
+const countDigits = document.createElement("span");
+
 // Keep the type and payout out of the HUD until the sevens land.
 // A restored seven is already settled and does not need another reveal.
 export function cabinetReadout(
@@ -50,26 +53,34 @@ export function cabinetReadout(
     mark.textContent = "超";
     $("stage").replaceChildren(mark, stageText.slice(1));
   }
-  $("count").textContent =
-    view.mode === "normal"
-      ? cue
-        ? practiceCount(cue, !!view.spin, view)
-        : (s.scene?.readout ? view.since + 1 : s.since + Number(!!view.spin)) +
-          " G"
-      : view.mode === "bonus"
-        ? "LAST " + view.left
-        : "残り " + view.left + " G";
   const step = s.judge?.step;
   if (step === "live" || step === "ready" || (step === "seven" && turning)) {
     $("stage").textContent = "LIVE JUDGE";
-    $("count").textContent = "";
+    count.textContent = "";
   } else if (
     s.bonusNotice?.kind === "judge" ||
     s.bonusNotice?.kind === "legend"
   ) {
     $("stage").textContent = "ボーナス";
-    $("count").textContent = "";
+    count.textContent = "";
   } else if ((step === "seven" && !s.left) || s.amount) {
-    $("count").textContent = "枚数決定";
+    count.textContent = "枚数決定";
+  } else if (view.mode === "bonus") {
+    const digits = String(view.left);
+    if (countDigits.textContent !== digits) {
+      countDigits.dataset.digit = countDigits.textContent = digits;
+      countDigits.style.setProperty("--readout-digits", String(digits.length));
+    }
+    if (countDigits.parentNode !== count)
+      count.replaceChildren("LAST ", countDigits);
+  } else {
+    count.textContent =
+      view.mode === "normal"
+        ? cue
+          ? practiceCount(cue, !!view.spin, view)
+          : (s.scene?.readout
+              ? view.since + 1
+              : s.since + Number(!!view.spin)) + " G"
+        : "残り " + view.left + " G";
   }
 }

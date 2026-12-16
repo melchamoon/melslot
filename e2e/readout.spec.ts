@@ -361,6 +361,16 @@ for (const flag of [
       await expect(title).toHaveCSS("color", "rgb(255, 244, 173)");
       await expect(count).toHaveText("LAST 100");
       await expect(count).toHaveCSS("color", "rgb(255, 244, 173)");
+      const digits = count.locator("[data-digit]");
+      await expect(digits).toHaveAttribute("data-digit", "100");
+      const style = await digits.evaluate((el) => ({
+        larger:
+          parseFloat(getComputedStyle(el).fontSize) >
+          parseFloat(getComputedStyle(el.parentElement!).fontSize),
+        gloss: getComputedStyle(el, "::after").backgroundImage,
+      }));
+      expect(style.larger).toBe(true);
+      expect(style.gloss).toContain("linear-gradient");
       await expect(page.locator("#points")).toBeHidden();
     }
     if (flag === "hold") {

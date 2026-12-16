@@ -38,6 +38,15 @@ main[data-drive="drive"] #stage,
     0 1px 3px #000,
     0 0 4px #000;
 }
+:is(#driveTotal, #count) > [data-digit] {
+  --lacquer: #13306b;
+  --glint: #2fdfff;
+  color: #fffaf2;
+  font: italic 1000 min(5.2cqw, calc(45cqw / var(--readout-digits))) / 1.18
+    var(--font-sign);
+  -webkit-text-stroke: 0.24cqw #f4ad53;
+  paint-order: stroke fill;
+}
 #stage.session-high {
   background: linear-gradient(100deg, #ab0556, #741610d4);
   border-color: #ffe470;
