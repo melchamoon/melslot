@@ -4,14 +4,6 @@
 @import "./judge-lights.css";
 @import "./judge-call.css";
 @import "./sky-award.css";
-.judge-blackout {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  pointer-events: none;
-  background: black;
-  opacity: 0;
-}
 /* The lower 21cqw of the 56.25cqw glass are reserved for the three
    navigation plates and the points display, including glowing stop trails. */
 #judgeView:not([hidden]) {

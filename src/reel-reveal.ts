@@ -296,22 +296,12 @@ export function reelReveal(
       },
     );
     animateStrips(from, plan);
-    const lcd = document.querySelector(".lcd");
-    if (lcd) {
-      entry = document.createElement("div");
-      entry.className = "judge-blackout";
-      entry.setAttribute("aria-hidden", "true");
-      lcd.append(entry);
-      moves.push(
-        entry.animate(
-          [{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }],
-          650,
-        ),
-      );
-    }
-    if (kind === "blue" && lcd) {
-      montage = playMontage(lcd, sevenLanding[kind]);
-      moves.push(...montage.moves);
+    if (kind === "blue") {
+      const lcd = document.querySelector(".lcd");
+      if (lcd) {
+        montage = playMontage(lcd, sevenLanding[kind]);
+        moves.push(...montage.moves);
+      }
     }
     if (glow)
       playLightGuide({
