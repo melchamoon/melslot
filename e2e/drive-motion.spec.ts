@@ -236,6 +236,9 @@ test("延長と加算額が再読込で復元され、次のレバーで消え�
 test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでDUAL BONUSを始める", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/");
@@ -261,15 +264,57 @@ test("最終停止後のMAX BETで一枚絵と枚数を表示し、レバーでD
     await score.evaluate((el) => el.getAnimations({ subtree: true })),
   ).toHaveLength(0);
   await expect(page.locator("#lever")).toHaveAttribute("data-action", "start");
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
   await forceNext(page, "strong");
   await page.click("#lever");
   await expect(page.locator("#stage")).toHaveText("DUAL BONUS");
   await expect(page.locator("#count")).toHaveText("残り 1300 枚");
-  await expect(page.locator("#driveTotal")).toBeHidden();
+  const total = page.locator("#driveTotal");
+  const stage = page.locator("#driveStage");
+  await expect(total).toHaveText("合計 1300枚");
   await expect(page.locator("#driveScore, #driveStage")).toHaveCount(0);
-  await stopAll(page);
-  await expect(score).toHaveText(/^＋(?:100|300)枚$/);
-  await expect(page.locator("#driveTotal")).toBeHidden();
+  const film = page.locator("#backdrop video.stageFilm");
+  await expect(film).toHaveCSS("opacity", "1");
+  for (const [index, key] of ["1", "3"].entries()) {
+    await page.keyboard.press(key);
+    await expect(stage).toHaveAttribute("data-sky-flash", String(index + 1));
+    await expect(stage).toHaveAttribute("data-zoom", String(index + 1));
+    await expect(stage.locator("img:visible")).toHaveCount(0);
+    await expect(score).toHaveCount(0);
+    await expect(film).toHaveCSS("scale", index === 0 ? "1.12" : "1.26");
+  }
+  await page.keyboard.press("2");
+  await expect(score).toHaveText("＋300");
+  await expect(score.locator("img")).toHaveCount(4);
+  await expect(score).toHaveAttribute("data-sky-award", "intro");
+  await expect(score.locator(".drive-figure")).toHaveCSS(
+    "animation-name",
+    "sky-grow, sky-pulse",
+  );
+  await page.clock.runFor(330);
+  await expect(score).toHaveAttribute("data-sky-award", "reveal");
+  await page.reload();
+  await expect(score).toHaveText("＋300");
+  await expect(score).not.toHaveAttribute("data-motion");
+  await expect(stage).not.toHaveAttribute("data-sky-flash");
+  await expect(total).toHaveText("合計 1300枚");
+  await forceNext(page, "common");
+  await page.keyboard.press("Space");
+  await expect(score).toHaveAttribute("data-sky-award", "flight");
+  await expect(stage).toHaveCount(0);
+  await page.clock.runFor(travelMs - 1);
+  await expect(total).toHaveText("合計 1300枚");
+  await page.clock.runFor(1);
+  await expect(total).toHaveText("合計 1600枚");
+  await expect(score).toHaveCount(0);
+  for (const key of "132") {
+    await page.keyboard.press(key);
+    await expect(stage).toHaveCount(0);
+  }
+  await expect(score).toHaveCount(0);
+  await expect(total).toHaveText("合計 1600枚");
 });
 
 test("動きを減らす設定では320px幅の5桁の合計を下部に表示する", async ({

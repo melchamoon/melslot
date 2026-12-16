@@ -17,9 +17,33 @@
 #driveStage[data-zoom="2"] .drive-duet {
   transform: scale(1.26);
 }
+main[data-drive="payout"] {
+  & #driveStage {
+    z-index: 1;
+  }
+  & .lcd {
+    --drive-zoom: 1;
+
+    &:has(#driveStage[data-zoom="1"]) {
+      --drive-zoom: 1.12;
+    }
+    &:has(#driveStage[data-zoom="2"]) {
+      --drive-zoom: 1.26;
+    }
+    background-size: calc(100% * var(--drive-zoom)) auto;
+  }
+  & #backdrop .stageFilm {
+    scale: var(--drive-zoom);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm]) #driveStage .drive-duet {
     transition: transform 380ms cubic-bezier(0.12, 0.78, 0.26, 1);
+  }
+  main[data-drive="payout"]:not([data-calm]) #backdrop .stageFilm {
+    transition:
+      opacity 180ms ease-in,
+      scale 380ms cubic-bezier(0.12, 0.78, 0.26, 1);
   }
 }
 /* Start the bonus directly from the result, without a result snapshot. */

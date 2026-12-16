@@ -94,15 +94,12 @@ export function driveScore(
   const amount = document.createElement("span");
   amount.className = "drive-amount";
   const digits = (phase === "finish" ? "" : "＋") + String(value);
-  if (phase === "payout") amount.textContent = digits + "枚";
-  else {
-    const figure = driveFigure(digits);
-    amount.append(figure);
-    if (phase === "finish") amount.append("枚");
-    void illustrate(figure, digits).then(() => {
-      if (amount.isConnected && animateResult?.()) playResult(amount);
-    });
-  }
+  const figure = driveFigure(digits);
+  amount.append(figure);
+  if (phase === "finish") amount.append("枚");
+  void illustrate(figure, digits).then(() => {
+    if (amount.isConnected && animateResult?.()) playResult(amount);
+  });
   score.style.setProperty("--drive-digits", String(digits.length));
   if (extended) {
     const label = document.createElement("span");

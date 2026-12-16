@@ -29,7 +29,8 @@ export function showDriveStage(
   flash: 1 | 2 | undefined,
   moving: boolean,
 ) {
-  if (phase !== "drive" && phase !== "finish") {
+  if (!phase || (phase === "payout" && !gain)) {
+    clearDriveFlash();
     stage.remove();
     return;
   }
@@ -39,15 +40,15 @@ export function showDriveStage(
     light.className = "drive-flash";
     stage.append(art.duet, art.result, light);
   }
-  art.duet.hidden = phase === "finish";
+  art.duet.hidden = phase !== "drive";
   art.result.hidden = phase !== "finish";
-  const zoom = phase === "drive" && stops && gain >= 100;
+  const zoom = phase !== "finish" && stops && gain >= 100;
   if (zoom) stage.dataset.zoom = gain >= 300 && stops >= 2 ? "2" : "1";
   else delete stage.dataset.zoom;
   if (flash) stage.dataset.skyFlash = String(flash);
   else if (
     !moving ||
-    phase !== "drive" ||
+    phase === "finish" ||
     stops !== Number(stage.dataset.skyFlash)
   )
     clearDriveFlash();

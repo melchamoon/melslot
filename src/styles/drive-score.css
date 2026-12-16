@@ -19,7 +19,7 @@
   height: 15cqw;
   align-items: center;
 }
-#driveScore[data-phase="drive"] {
+#driveScore:not([data-phase="finish"]) {
   --digit-size: min(25cqw, 90cqw / var(--drive-digits));
   inset: 50% 0 auto;
   translate: 0 -50%;

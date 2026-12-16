@@ -25,7 +25,7 @@ const skySizes = new ResizeObserver((entries) => {
 });
 
 const counter = blueCounter(({ total: value, gain, phase: step }) => {
-  total.hidden = phase !== "drive" || value == null;
+  total.hidden = phase === "finish" || value == null;
   if (!total.hidden && value != null) {
     const digits = String(value);
     total.style.setProperty("--drive-digits", String(digits.length));
@@ -59,7 +59,7 @@ const counter = blueCounter(({ total: value, gain, phase: step }) => {
       : undefined;
   if (!score) return;
   total.after(score);
-  if (phase === "drive") score.style.setProperty("--travel", travelMs + "ms");
+  if (phase !== "finish") score.style.setProperty("--travel", travelMs + "ms");
   if (step === "intro") {
     const number = element(".drive-figure", score);
     sizeSkyNumber(number, Math.max(1, number.offsetWidth));
@@ -112,7 +112,7 @@ export function showDrive(s: GameState) {
   if (!phase && !priorPhase) return;
   if (phase) cabinet.dataset.drive = phase;
   else delete cabinet.dataset.drive;
-  if (phase === "drive") prepareDriveNumerals();
+  if (phase) prepareDriveNumerals();
 
   settleMotion();
   const { legend: ledger, spin } = s;
@@ -120,23 +120,27 @@ export function showDrive(s: GameState) {
   const gain = frame?.gain;
   const value = frame?.total;
   const stops = spin?.stopped.length ?? 0;
-  const sameDrive =
-    priorPhase === "drive" && phase === "drive" && previous?.ledger === ledger;
+  const samePlay =
+    phase !== undefined &&
+    phase !== "finish" &&
+    priorPhase === phase &&
+    previous?.ledger === ledger;
   const moving = motionAllowed();
   if (previous?.spin !== spin) clearDriveFlash();
+  const shownGain = spin ? (stops ? spin.value : 0) : gain;
   const flash =
     moving &&
-    sameDrive &&
+    samePlay &&
+    shownGain &&
     previous &&
     previous.spin === spin &&
     stops === previous.stops + 1 &&
     (stops === 1 || stops === 2)
       ? stops
       : undefined;
-  const shownGain = spin ? (stops ? spin.value : 0) : gain;
   showDriveStage(phase, shownGain ?? 0, spin ? stops : 3, flash, moving);
-  const lever = sameDrive && !previous?.spin && !!spin;
-  const stopped = sameDrive && !!previous?.spin && !spin;
+  const lever = samePlay && !previous?.spin && !!spin;
+  const stopped = samePlay && !!previous?.spin && !spin;
   const unchanged =
     priorPhase === phase &&
     previous?.ledger === ledger &&
@@ -150,11 +154,9 @@ export function showDrive(s: GameState) {
 
   extended = !!frame?.extended;
   score?.removeAttribute("data-sky-award");
-  if (phase === "drive" && gain && value != null) {
+  if (phase !== "finish" && gain && value != null) {
     counter.showSky(value, gain, stopped && moving);
   } else {
-    const visibleTotal =
-      phase === "drive" || phase === "finish" ? value : undefined;
-    counter.show(visibleTotal, gain || undefined, false);
+    counter.show(value, gain || undefined, false);
   }
 }
