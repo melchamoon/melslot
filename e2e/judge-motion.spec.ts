@@ -346,6 +346,12 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   await advance(page);
   await expect(stage).toHaveAttribute("data-sky", "day");
   await expect(gain).toHaveCSS("animation-name", "sky-collect");
+  const textFaces = gain.locator(":scope > [data-face]");
+  await expect(textFaces).toHaveCount(2);
+  for (const face of await textFaces.all()) {
+    await expect(face).toHaveCSS("animation-name", "none");
+    await expect(face).toHaveCSS("opacity", "0");
+  }
   await page.clock.runFor(travelMs - 1);
   await stageTotal(page, 0);
   await page.clock.runFor(1);
