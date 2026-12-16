@@ -62,8 +62,9 @@ python3 tools/private-assets.py ~/dev/melslot-private-assets
 `gh run list --workflow ci.yml --commit "$(git rev-parse HEAD)"` で対象の実行 ID を特定し、
 `gh run watch <ID> --exit-status` で完了を確認します。失敗時は `gh run view <ID> --log-failed` を確認して追加コミットで直します。
 
-push 時は、この実行より前に開始して成功した最新の `main` への push 実行を基準に差分を確認します。
+push 時は、今回より実行番号が小さい `main` への push のうち、成功した最新の CI を基準に差分を確認します。
 差分が空か、ルートの `README.md`・`AGENTS.md` と `docs/` 以下の Markdown だけが変わっていれば、テストジョブを省略して CI を成功にします。
+テストを省略して成功した CI も次の比較の基準になります。
 それ以外の変更がある場合や基準・差分を確認できない場合は、静的検査・単体テスト・ビルドの1ジョブと、
 Chrome 全件を19分割したジョブを並行して実行します。
 Firefox と WebKit はそれぞれ別に起動します。対象は実行開始時の `main` です。
