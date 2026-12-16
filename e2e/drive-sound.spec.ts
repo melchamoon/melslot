@@ -43,6 +43,13 @@ const button = (page: Page, reel: number) =>
 const read = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
 
+async function forceSmallGain(page: Page) {
+  await forceNext(page, "miss");
+  await page.evaluate(() => {
+    Math.random = () => 0.02;
+  });
+}
+
 const strikes = async (page: Page) =>
   (await playLog(page))
     .map(({ key }) => key)
@@ -145,10 +152,7 @@ test("暗転後のロゴと同時にサイレン、全停止で通常停止音�
   expect(
     (await page.evaluate(() => performance.now())) - siren.at,
   ).toBeGreaterThanOrEqual(2550);
-  await forceNext(page, "miss");
-  await page.evaluate(() => {
-    Math.random = () => 0.02;
-  });
+  await forceSmallGain(page);
   await lever(page);
   await stopReel(page, 0);
   await page.keyboard.press("1");
@@ -195,7 +199,7 @@ test("突入中の再読込はサイレンを繰り返さず、次のレバー�
   await expect(page.locator("#driveEntry")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(0);
   await sound(page);
-  await forceNext(page, "miss");
+  await forceSmallGain(page);
   await lever(page);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await finish(page);
@@ -354,10 +358,7 @@ for (const clip of ["legend", "finale"] as const) {
         null,
       ]);
       await expect(page.locator(".spinning")).toHaveCount(0);
-      await forceNext(page, "miss");
-      await page.evaluate(() => {
-        Math.random = () => 0.02;
-      });
+      await forceSmallGain(page);
       await lever(page);
       await finish(page);
       await sound(page, "jackpot", "driveBlackout", "sirenHigh", small);
@@ -384,10 +385,7 @@ for (const mute of ["SEゼロ", "全体消音"] as const) {
       await expect(page.locator("#driveEntry")).toHaveCount(0, {
         timeout: 8000,
       });
-      await forceNext(page, "miss");
-      await page.evaluate(() => {
-        Math.random = () => 0.02;
-      });
+      await forceSmallGain(page);
       await lever(page);
       await finish(page);
       await expect(page.locator("#driveScore")).toHaveText("＋50");

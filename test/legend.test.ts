@@ -1,5 +1,5 @@
 import { finishDriveJudge, malformed, snapshot } from "./support.ts";
-import type { GameState, Flag, Role } from "../src/engine/types.ts";
+import type { GameState, Flag } from "../src/engine/types.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop, borrow, maxBet } from "../src/engine/game.ts";
@@ -91,14 +91,22 @@ await test("DUAL DRIVEの7Gの平均目標枚数は約1000枚", () => {
     0,
   );
   // Miss and bell share the same award distribution.
-  const roles = { ...triggerRates, miss: 1 - triggers };
+  const rates = { ...triggerRates, miss: 1 - triggers };
+  const roles = [
+    "miss",
+    "replay",
+    "chance",
+    "cherry",
+    "melon",
+    "strong",
+    "middleCherry",
+  ] as const;
   const bounds = [0, 0.05, 0.24, 0.8, 0.888, 0.966, 0.996, 1];
   let mean = 0;
-  for (const [role, rate] of Object.entries(roles)) {
+  for (const role of roles) {
     for (const [i, end] of bounds.slice(1).entries()) {
       const begin = bounds[i];
-      mean +=
-        rate * (end - begin) * legendNote(role as Role, (begin + end) / 2);
+      mean += rates[role] * (end - begin) * legendNote(role, (begin + end) / 2);
     }
   }
   assert(Math.abs(7 * mean - 1000) < 1);
