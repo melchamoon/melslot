@@ -2,16 +2,10 @@ import { playingResult } from "./verdict-still.ts";
 import { questionCut, sessionQuestion } from "./question-cut.ts";
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
-import "./styles/question-beat.css";
 
 const card = $("suspense");
 const text = element("b", card);
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-const wings = document.createElement("div");
-wings.className = "question-wings";
-wings.setAttribute("aria-hidden", "true");
-wings.append(document.createElement("i"), document.createElement("i"));
-card.append(wings);
 let previous: GameState | undefined;
 
 export function showSuspense(
@@ -43,6 +37,14 @@ export function showSuspense(
       ? sessionQuestion(s.mode === "extra", s.high)
       : questionCut(s.scene);
   card.dataset.motif = motif;
+  // Echo the red frame already shown during the story's final game.
+  card.toggleAttribute(
+    "data-hot",
+    motif === "story" &&
+      !!s.scene?.story &&
+      !s.scene.guaranteed &&
+      s.scene.storyLevel === 4,
+  );
   card.toggleAttribute("data-enter", fresh && !auto && !reduce.matches);
   if (text.textContent !== line) text.textContent = line;
   card.hidden = false;

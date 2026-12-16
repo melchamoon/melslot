@@ -57,22 +57,27 @@ test("第3停止の問いは成功と失敗で同じ動き。BETや復元で出�
     await expect(question).toHaveText("音は重なるか…!?");
     await expect(question.locator("b")).toHaveCSS(
       "animation-name",
-      "last-note",
+      "subtitle-in",
     );
     await expect(page.locator("#awardArt:visible,#failure")).toHaveCount(0);
     const frames = [];
-    for (const time of [0, 170, 450]) {
+    for (const time of [0, 75, 150]) {
       await seek(question, time);
       frames.push(
         await question.evaluate((card) => {
           const ink = getComputedStyle(card.querySelector("b")!);
-          const glow = getComputedStyle(card.querySelector("i")!);
-          return [ink.opacity, ink.scale, glow.translate, glow.color];
+          const accent = getComputedStyle(card, "::after");
+          return [
+            ink.opacity,
+            ink.translate,
+            ink.color,
+            accent.backgroundColor,
+          ];
         }),
       );
     }
     expect(Number(frames[0][0])).toBeLessThan(Number(frames[2][0]));
-    expect(frames[0][2]).not.toBe(frames[2][2]);
+    expect(frames[0][1]).not.toBe(frames[2][1]);
     if (previous.length) expect(frames).toEqual(previous);
     else previous.push(...frames);
     await page.click("#menu");
@@ -95,9 +100,9 @@ test("祭りのあと。屋上の二人より下で大見出しを先に、励�
   await turn(page);
   const question = page.locator("#suspense");
   await expect(question).toHaveAttribute("data-motif", "festival");
-  await expect(question.locator("i").first()).toHaveCSS(
+  await expect(question.locator("b")).toHaveCSS(
     "animation-name",
-    "rolling-wave",
+    "subtitle-in",
   );
   await page.keyboard.press("b");
   await page.keyboard.press("Space");

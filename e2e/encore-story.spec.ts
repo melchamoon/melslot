@@ -242,12 +242,8 @@ for (const [phase, caption, left] of sections) {
         let previousLevel = 0;
         let previousZoom = 0;
         let closingArt = "";
-        // While waiting for the next lever, the focus lines push in 1.1x.
-        const checkFraming = async (settled = false, focus = 1) =>
-          expect(await zoom(page, settled)).toBeCloseTo(
-            previousZoom * focus,
-            3,
-          );
+        const checkFraming = async (settled = false) =>
+          expect(await zoom(page, settled)).toBeCloseTo(previousZoom, 3);
         await expect(page.locator("#hold")).toHaveCount(0);
         await expect(page.locator(".lcd")).not.toContainText("HOLD");
         const stage = page.locator(art);
@@ -370,7 +366,7 @@ for (const [phase, caption, left] of sections) {
         await page.reload();
         await expect(stage).toHaveAttribute("data-step", "suspense");
         await rim(page, peak);
-        await checkFraming(true, 1.1);
+        await checkFraming(true);
         if (story === "unison") await checkDuo(page, "#suspense");
         expect(
           await stage

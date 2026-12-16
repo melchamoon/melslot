@@ -1,48 +1,76 @@
-/* Keep the last illustration and any settled practice lamps in view. */
-#suspense:not([hidden]) {
+#suspense {
+  --accent: #ffba6d;
+  isolation: isolate;
   position: absolute;
   z-index: 5;
   pointer-events: none;
   inset: auto 0 5cqw;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(90deg, #090c2300, #120e2de8 30% 70%, #090c2300);
-  font:
-    900 7.55cqw / 1.6 Dela,
-    "Hiragino Kaku Gothic ProN",
-    sans-serif;
-  color: #fffdf3;
-  transform: skew(-8deg) rotate(-2deg);
+  padding: 1.7cqw 0 1.65cqw;
+  font: 750 6.1cqw / 1.24 var(--font-caption);
+  text-align: center;
+  color: #f8f8f2;
+}
+#suspense[data-motif="session"] {
+  --accent: #7cf1ff;
+}
+#suspense[data-motif="encore"] {
+  --accent: #ffacd6;
+}
+#suspense[data-motif="song"] {
+  --accent: #ffe09c;
+}
+#suspense[data-motif="festival"] {
+  --accent: #ffd493;
+}
+#suspense[data-motif="story"] {
+  --accent: var(--st-rim, #b8ddff);
+  bottom: 4.25cqw;
 }
 #suspense b {
-  letter-spacing: 0.005em;
+  display: inline-block;
+  font-weight: inherit;
+  letter-spacing: 0.085em;
   white-space: nowrap;
   paint-order: stroke fill;
-  -webkit-text-stroke: 1.4cqw #170e37;
-  text-shadow: 0 0.83cqw #54236a;
-  filter: drop-shadow(0 0.6cqw 0 #f9ac6b) drop-shadow(0 0 2cqw #0d1126);
+  -webkit-text-stroke: 0.55cqw #121927;
+  text-shadow: 0 0.42cqw 1.15cqw #080e17;
+}
+#suspense[data-hot] b {
+  color: #fff1ec;
+  -webkit-text-stroke: 1.17cqw #c94c56;
+  text-shadow: none;
+  filter: drop-shadow(0 0.36cqw 0 #551721)
+    drop-shadow(0 0.25cqw 0.52cqw #11131c);
 }
 #suspense::before,
 #suspense::after {
   content: "";
-  width: 92%;
-  height: 0.44cqw;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    #ffa647,
-    #fff 50%,
-    #ffa647,
-    transparent
-  );
+  position: absolute;
+  z-index: -1;
+}
+#suspense::before {
+  inset: -7cqw 0 -3cqw;
+  background:
+    linear-gradient(
+      transparent,
+      #101726b5 34%,
+      #101726eb 64%,
+      #10172667 84%,
+      transparent
+    ),
+    radial-gradient(ellipse 43% 25% at 50% 67%, #101726, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 22% 78%, transparent);
+}
+#suspense::after {
+  inset: auto calc(50% - 3cqw) 0;
+  height: 0.29cqw;
+  background: color-mix(in srgb, var(--accent) 69%, #eff5ff);
 }
 .lcd:has(#practiceBoard:not([hidden])) #suspense {
   bottom: 13cqw;
 }
 .lcd:has(#practiceBoard.double:not([hidden])) #suspense {
   bottom: 16.85cqw;
-  font-size: 7.05cqw;
-  line-height: 1.5;
 }
 .lcd:has(#suspense:not([hidden]))
   :is(#skills, #driveTotal, #points, #stamp, #giftTrack) {
@@ -51,4 +79,20 @@
 main:has(.frame:is([data-reveal="session"], [data-reveal="release"])) #suspense,
 .lcd:has(> video:not([hidden])) #suspense {
   display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) #suspense[data-enter] b {
+    animation: subtitle-in 150ms ease-out both;
+  }
+  main[inert] #suspense[data-enter] b {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes subtitle-in {
+  from {
+    opacity: 0;
+    translate: 0 0.6cqw;
+  }
 }
