@@ -222,9 +222,10 @@ function update() {
   cabinetReadout(view, s, reveal.turning);
   showSuspense(s, reveal.active, automatic(), reveal.freezing);
   setScene(view, reveal.active, s, automatic());
-  const active = !reveal.active && !showing() && !s.bonusResult;
+  const recap = !$("recap").hidden;
+  const active = !reveal.active && !showing() && !s.bonusResult && !recap;
   const fresh = active && !!liveVerdict && liveVerdict === s.spin?.verdict;
-  showFailure(s, fresh, reveal.freezing);
+  showFailure(s, fresh, reveal.freezing || recap);
   showAward(s, active, fresh);
   if (fresh) liveVerdict = undefined;
   showBonusResult(s, s.resultBet && !showing());
@@ -239,7 +240,7 @@ function update() {
       !!s.amountResult ||
       reveal.freezing ||
       $("panel").open ||
-      !$("recap").hidden ||
+      recap ||
       speed > 1,
   );
   paintStops(s, stops, reelsHeld());
@@ -562,7 +563,8 @@ $("sound").onclick = () => {
 function bet() {
   if (document.hidden || reelsHeld() || syncOtherTab(true) || !maxBet(s))
     return;
-  if (!automatic()) feedback(s, "bet");
+  if (debug?.auto.running) debug.auto.nextAt = 0;
+  else feedback(s, "bet");
   unlock(sound, s);
   if (s.resultBet && s.bonusResult) {
     bonusSound(s, true);

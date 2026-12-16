@@ -99,6 +99,7 @@ test("祭りのあと。屋上の二人より下で大見出しを先に、励�
     "animation-name",
     "rolling-wave",
   );
+  await page.keyboard.press("b");
   await page.keyboard.press("Space");
   // The last game always freezes before the failure.
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");

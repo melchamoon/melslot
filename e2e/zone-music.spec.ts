@@ -5,7 +5,7 @@ import { checkSong, listen, mix, played, verifyLoop } from "./music-loop.ts";
 
 async function turn(page: Page, flag?: string) {
   if (flag) await forceNext(page, flag);
-  await page.click("#lowerPanel");
+  await pullLever(page);
   await expect(page.locator(".spinning")).toHaveCount(3);
   for (const key of "123") await page.keyboard.press(key);
 }

@@ -60,7 +60,17 @@ for (const [flag, kind, title, settings] of cases) {
       await concealed(page);
       await page.reload();
       await concealed(page);
+      if (kind === "extra") {
+        await page.click("#lowerPanel");
+        const recap = page.locator("#recap");
+        await expect(recap).toBeVisible();
+        await expect(page.locator("#failure")).toHaveCount(0);
+        await expect(page.locator(".spinning")).toHaveCount(0);
+        await page.reload();
+        await expect(recap).toBeVisible();
+      }
       await page.click("#lowerPanel");
+      await expect(page.locator("#recap")).toBeHidden();
       const layer = page.locator("#failure");
       await expect(layer).toHaveAttribute("data-kind", kind);
       await expect(layer.locator("b")).toHaveText(title);

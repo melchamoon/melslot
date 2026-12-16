@@ -92,6 +92,7 @@ test("和楽器セッションの失敗画から復帰する先頭でも、屋�
 }, info) => {
   await forceDetails(page, "extra", { result: "fail" });
   await turn(page);
+  await page.keyboard.press("b");
   await turn(page);
   const card = page.locator("#failure");
   await expect(card).toContainText("和楽器セッション失敗");

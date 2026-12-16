@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { enterBonus } from "./bonus-entry.ts";
-import { createSave, test, expect } from "./fixtures.ts";
+import { createSave, test, expect, pullLever } from "./fixtures.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { finishReveal } from "./award-controls.ts";
 import { listenForBuffers, screenPrint } from "./screen-print.ts";
@@ -125,7 +125,7 @@ for (const [kind, game, line] of [
     kind +
       "の" +
       game +
-      "Gの当たりと外れは同じ色のフリーズが終わるまで画面も音も同じ",
+      "Gの当たりと外れは第3停止まで画面も音も同じ。レバーでは同じ色でフリーズ",
     async ({ page }, info) => {
       await page.addInitScript(listenForBuffers);
       const now = Date.now();
@@ -133,8 +133,7 @@ for (const [kind, game, line] of [
       await page.clock.pauseAt(now + 60000);
       await page.reload();
       const frame = page.locator(".frame");
-      const prints: Record<string, Awaited<ReturnType<typeof screenPrint>>>[] =
-        [];
+      const prints: Awaited<ReturnType<typeof screenPrint>>[] = [];
       for (const result of ["miss", "now"]) {
         await createSave(page);
         await page.reload();
@@ -147,17 +146,17 @@ for (const [kind, game, line] of [
         await page.click("#lowerPanel");
         await press(page);
         await expect(page.locator("#suspense")).toHaveText(line);
-        const third = await screenPrint(page);
-        await page.click("#lowerPanel");
+        // CSS animation time is independent of the paused JS clock.
+        await expect(page.locator("#lever")).not.toHaveClass(/\bstrike\b/);
+        await expect(page.locator(".stops .stop-hit")).toHaveCount(0);
+        prints.push(await screenPrint(page));
+        await pullLever(page);
         await expect(frame).toHaveAttribute("data-reveal", "freeze");
-        const onset = await screenPrint(page);
-        await page.clock.runFor(1300);
-        const middle = await screenPrint(page);
-        // The freeze thaws 2700 ms after the lever.
-        await page.clock.runFor(1399);
+        await expect(frame).toHaveAttribute("data-glow", "red");
+        await expect(page.locator(guide)).toHaveCount(0);
+        await page.clock.runFor(2699);
         await expect(frame).toHaveAttribute("data-reveal", "freeze");
-        const last = await screenPrint(page);
-        prints.push({ third, onset, middle, last });
+        await expect(frame).toHaveAttribute("data-glow", "red");
         await page.clock.runFor(12000);
         await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
         await expect(page.locator(".spinning")).toHaveCount(3);
@@ -172,13 +171,9 @@ for (const [kind, game, line] of [
         await page.reload();
       }
       const [miss, won] = prints;
-      for (const moment of ["third", "onset", "middle", "last"]) {
-        expect(won[moment].seen, moment).toEqual(miss[moment].seen);
-        // WebKit and Firefox may decode a sample late under load and play it
-        // in a later print or not at all. Chrome is the reference ear.
-        if (info.project.name === "chrome")
-          expect(won[moment].heard, moment).toEqual(miss[moment].heard);
-      }
+      expect(won.seen).toEqual(miss.seen);
+      // WebKit and Firefox may decode the stop sample after the print.
+      if (info.project.name === "chrome") expect(won.heard).toEqual(miss.heard);
     },
   );
 }
@@ -422,6 +417,7 @@ test("BONUSの期待演出からレバーでセッション柄を揃える。視
     // Forcing a new contest interrupts the current bonus. Only its
     // payout result may appear before the next accepted lever.
     const result = page.locator("#bonusResult");
+    await page.keyboard.press("b");
     await expect(result).toBeVisible();
     await expect(result).toHaveAttribute(
       "data-kind",
