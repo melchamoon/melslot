@@ -13,7 +13,8 @@ import { driveFigure, prepareDriveNumerals } from "./drive-score.ts";
 import { prepareSkyArt } from "./sky-art.ts";
 import { aimSkyNumber, sizeAward } from "./sky-number.ts";
 import stage from "./judge-stage.svg?raw";
-import "./styles/gold-letters.css";
+import poster from "./judge-poster.svg?raw";
+import brush from "./judge-brush.svg?raw";
 import "./styles/judge.css";
 
 const layer = document.createElement("div");
@@ -25,18 +26,20 @@ layer.innerHTML = `
   <div class="judge-halo" aria-hidden="true"></div>
   <div class="judge-sweep" aria-hidden="true"></div>
   <div class="judge-shots" aria-hidden="true" hidden></div>
+  ${poster}
   <div class="judge-flash" aria-hidden="true"></div>
   <div class="judge-lights" aria-hidden="true"><span></span><span></span><span></span></div>
   <div class="judge-score" role="status" aria-atomic="true">
     <span class="judge-badge"></span>
     <div class="judge-sevens"></div>
+    ${brush}
     <b class="judge-title"></b>
     <div class="drive-title" hidden>SKY BONUS<strong>TOTAL</strong></div>
     <span class="judge-medals" role="img">
       <em>TOTAL</em><span class="judge-value"></span>
     </span>
     <span class="judge-add" aria-hidden="true"></span>
-    <span class="judge-call" hidden></span>
+    <span class="judge-call" hidden><b>レバーを叩け！</b></span>
   </div>`;
 element(".lcd").append(layer);
 const shots = element(".judge-shots", layer);
@@ -80,35 +83,7 @@ function buildOdds() {
   return odds;
 }
 
-// The third stop slams the call for the lever in gold. Rays and a fixed
-// ring of sparks sit behind it, so no draw RNG is consumed.
-function buildCall() {
-  const burst = document.createElement("i");
-  burst.className = "judge-call-burst";
-  burst.setAttribute("aria-hidden", "true");
-  for (const name of ["judge-call-shade", "judge-call-rays"]) {
-    const part = document.createElement("i");
-    part.className = name;
-    burst.append(part);
-  }
-  const sparks = document.createElement("i");
-  sparks.className = "judge-call-sparks";
-  for (let i = 0; i < 18; i++) {
-    const spark = document.createElement("i");
-    const angle = (i / 18) * Math.PI * 2 + 0.2;
-    const reach = 34 + ((i * 7) % 5) * 6;
-    spark.style.setProperty("--x", Math.cos(angle) * reach + "cqw");
-    spark.style.setProperty("--y", Math.sin(angle) * reach * 0.45 + "cqw");
-    spark.style.animationDelay = 230 + (i % 3) * 30 + "ms";
-    sparks.append(spark);
-  }
-  burst.append(sparks);
-  const words = document.createElement("b");
-  words.className = "gold-letters";
-  words.dataset.text = words.textContent = "レバーを叩け！";
-  call.replaceChildren(burst, words, buildOdds());
-}
-buildCall();
+call.append(buildOdds());
 
 function drawSevens(frame: JudgeFrame) {
   sevens.replaceChildren();
@@ -289,7 +264,13 @@ export function showJudge(s: GameState, turning: boolean) {
     return false;
   }
   if (frame.step === "ready") prepareMontage();
-  title.dataset.face = title.textContent = frame.title;
+  title.dataset.face = frame.title;
+  if (beat?.cut === "poster") {
+    const [live, judge] = frame.title.split(" ");
+    const first = document.createElement("span");
+    first.textContent = live;
+    title.replaceChildren(first, " " + judge);
+  } else title.textContent = frame.title;
   badge.hidden = !beat?.badge;
   badge.textContent = beat?.badge ?? "";
   drawSevens(frame);

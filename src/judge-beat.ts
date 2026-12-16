@@ -6,7 +6,7 @@ const lamps = ["left", "center", "right"];
 // neither the future seven nor any unplayed blue increment is an input.
 // Whatever the stop order, the first stop flashes to めるちゃも on drums,
 // the second to ナギ on guitar, and the third calls for the lever over both.
-const cuts = ["duet", "count", "pick", "unison"] as const;
+const cuts = ["poster", "count", "pick", "unison"] as const;
 export function judgeBeat(
   frame: JudgeFrame | undefined,
 ): { cut: string; badge?: string } | undefined {

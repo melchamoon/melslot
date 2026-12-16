@@ -35,8 +35,8 @@ await test("全6通りで停止順に照明が移り、第1停止はめるちゃ
       const order = [first, second, 3 - first - second];
       const s = prepared();
       const cuts = ["count", "pick", "unison"];
-      assert.deepEqual(judgeBeat(view(s)), { cut: "duet" });
-      assert.deepEqual(judgeBeat(view(restore(s))), { cut: "duet" });
+      assert.deepEqual(judgeBeat(view(s)), { cut: "poster" });
+      assert.deepEqual(judgeBeat(view(restore(s))), { cut: "poster" });
       for (const [step, reel] of order.entries()) {
         const previous = order.slice(0, step);
         assert(stop(s, reel));
