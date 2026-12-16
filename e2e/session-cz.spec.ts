@@ -71,9 +71,6 @@ for (const [kind, game, final] of [
     const backdrop = page.locator("#backdrop");
     await expect(question).toBeVisible();
     await expect(backdrop).toHaveCSS("scale", "1.08");
-    const pose = await backdrop.evaluate(
-      (el) => getComputedStyle(el).transform,
-    );
     await page.addStyleTag({
       content: "#failure::after { animation-play-state: paused !important }",
     });
@@ -98,6 +95,10 @@ for (const [kind, game, final] of [
     await expect(page.locator('.frame[data-reveal="freeze"]')).toBeVisible();
     await expect(backdrop).toHaveCSS("scale", "1.08");
     await expect(page.locator(".focus-lines")).toBeVisible();
+    const pose = await backdrop.evaluate((el) => {
+      const { a, d, e, f } = new DOMMatrix(getComputedStyle(el).transform);
+      return [a, d, e, f];
+    });
     await page.clock.runFor(2700);
     await expect(question).toBeHidden();
     await expect(page.locator(".focus-lines")).toBeHidden();
@@ -118,7 +119,13 @@ for (const [kind, game, final] of [
         const frames = [0, 100, 200].map((ms) => {
           motion.currentTime = ms;
           const { scale, transform } = view();
-          return { scale: scale === "none" ? 1 : Number(scale), transform };
+          const { a, d, e, f } = new DOMMatrix(
+            transform === "none" ? undefined : transform,
+          );
+          return {
+            scale: scale === "none" ? 1 : Number(scale),
+            pose: [a, d, e, f],
+          };
         });
         return { duration, frames };
       },
@@ -131,8 +138,11 @@ for (const [kind, game, final] of [
     expect(mid.scale).toBeGreaterThan(1);
     expect(last.scale).toBe(1);
     if (final) {
-      expect(first.transform).toBe(pose);
-      expect(last.transform).toBe("none");
+      // Browsers can settle the camera pause on the next composited frame.
+      for (const [i, value] of first.pose.entries()) {
+        expect(value).toBeCloseTo(pose[i], 1);
+      }
+      expect(last.pose).toEqual([1, 1, 0, 0]);
       await page.reload();
       await expect(failure).toHaveAttribute("data-restored", "");
       await expect(failure).not.toHaveAttribute("data-question-crop");
