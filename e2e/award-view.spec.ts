@@ -527,15 +527,48 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
     /wagakki-entry\.jpg$/,
   );
   await expect(award.locator("video")).toHaveCount(0);
+  const line = award.locator("> div");
+  const glow = award.locator("> .wagakki-glow > i");
+  await expect(line.locator("> *")).toHaveText(["和楽器セッション", "突入！"]);
+  await expect(line.locator("> span")).toBeVisible();
+  await expect(glow).toHaveCount(26);
+  await expect(award.locator(".award-lights")).toHaveCount(0);
   const video = award.locator("video.ready");
   await expect(video).toHaveAttribute("src", /wagakki[.]mp4$/);
   await expect(video).toHaveJSProperty("muted", true);
+  // Only the name stays, small at the lower right, while the film plays.
+  await expect(line.locator("> span")).toBeHidden();
+  await expect
+    .poll(() =>
+      line.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a),
+    )
+    .toBeCloseTo(0.46, 2);
+  expect(
+    await line
+      .locator("> b")
+      .evaluate((e) => getComputedStyle(e, "::after").display),
+  ).toBe("none");
   await page.screenshot({
     path: "test-results/" + info.project.name + "/wagakki-entry.png",
   });
+  // The end of the film returns to the still line without replaying it.
+  await video.evaluate((e) => e.dispatchEvent(new Event("ended")));
+  await expect(award.locator("video")).toHaveCount(0);
+  await expect(line.locator("> span")).toBeVisible();
+  await expect
+    .poll(() =>
+      line.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a),
+    )
+    .not.toBeCloseTo(0.46, 2);
+  expect(
+    await line.evaluate(
+      (e) => e.getAnimations().filter((a) => a.playState === "running").length,
+    ),
+  ).toBe(0);
   for (const key of "123") await page.keyboard.press(key);
   await expect(award).toBeVisible();
   await expect(award.locator("b")).toHaveText("和楽器セッション");
+  await expect(glow).toHaveCount(26);
   await expect(page.locator("#suspense")).toBeHidden();
   await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
   await page.reload();
@@ -558,6 +591,12 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
     /wagakki-win[.]jpg$/,
   );
   await expect(award.locator("span")).toHaveText("和楽器セッション");
+  await expect(line.locator("> *")).toHaveText(["和楽器セッション", "成功！"]);
+  await expect(line.locator("> span")).toHaveAttribute("data-role", "name");
+  await expect(line.locator("> b")).toHaveAttribute("data-role", "result");
+  await expect(glow).toHaveCount(26);
+  await expect(award).not.toHaveAttribute("data-confirmed");
+  await expect(award.locator(".award-lights")).toHaveCount(0);
   await page.waitForTimeout(1550);
   await expect(award.locator("video")).toHaveCount(0);
   await page.screenshot({
@@ -572,6 +611,8 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
   await forceNext(page, "miss");
   await page.click("#lowerPanel");
   await expect(award).toBeHidden();
+  await expect(award.locator("[data-role], [data-text]")).toHaveCount(0);
+  await expect(award.locator(".wagakki-glow")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
   expect(films.some((url) => /wagakki[.]mp4$/.test(url))).toBe(true);
   expect(films.filter((url) => !url.endsWith("/wagakki.mp4"))).toEqual([]);

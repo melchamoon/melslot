@@ -15,6 +15,7 @@ import "./styles/award-view.css";
 import "./styles/bonus-notice.css";
 import "./styles/award-lights.css";
 import "./styles/session-entry.css";
+import { isWagakkiAward, playWagakkiAward } from "./wagakki-award.ts";
 
 type Win = Extract<Verdict, { won: true }>;
 const isSessionEntry = (win: Win) => win.kind === "cz" || win.kind === "high";
@@ -145,6 +146,7 @@ let prepared: HTMLImageElement | undefined;
 let presented: Win | undefined;
 let previewing = false;
 let stopSessionEntry: (() => void) | undefined;
+let stopWagakki: (() => void) | undefined;
 function prepare(win: Win) {
   const src = asset(awardCard(win).art + ".jpg");
   if (prepared?.getAttribute("src") === src) return;
@@ -215,6 +217,8 @@ function removeCard() {
   lights.remove();
   stopSessionEntry?.();
   stopSessionEntry = undefined;
+  stopWagakki?.();
+  stopWagakki = undefined;
   band.append(detail, title);
   delete award.dataset.confirmed;
   delete award.dataset.restored;
@@ -303,11 +307,15 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
   }
   if (sessionEntry) title.dataset.text = card.title;
   else delete title.dataset.text;
+  const wagakki = isWagakkiAward(win.kind);
+  if (wagakki) delete detail.dataset.headline;
   showSevens(card.seven);
+  // A festival picture that arrives late still fades over the kept stage.
+  const late = !image.complete;
   const reveal = () => {
     if (win !== presented) return;
     if (image.naturalWidth && image.parentNode !== award) {
-      if (sessionEntry && fresh && !handoff)
+      if (!handoff && ((sessionEntry && fresh) || (wagakki && (fresh || late))))
         image.setAttribute("data-entry-fade", "");
       else image.removeAttribute("data-entry-fade");
       award.prepend(image);
@@ -324,6 +332,11 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
       handoff,
       () => win === presented,
     );
+  else if (wagakki)
+    stopWagakki =
+      win.kind === "upper"
+        ? playWagakkiAward(award, band, detail, title)
+        : playWagakkiAward(award, band, title, detail);
   else award.insertBefore(lights, band);
   award.hidden = false;
   if (fresh && s.bonusNotice && win.story) playStoryWin();

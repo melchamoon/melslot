@@ -144,45 +144,93 @@ test("祭りのあと。屋上の二人より下で大見出しを先に、励�
   await expect(card.locator("b")).toHaveCSS("animation-name", "none");
 });
 
-for (const [flag, light] of [
-  ["extra", "festival-fan"],
-  ["judge", "curtain-call"],
-] as const) {
-  test(
-    flag + " の幕開けは左右の固有照明。虹の題字はボーナスだけ",
-    async ({ page }, info) => {
-      await pin(page);
-      await forceNext(page, flag);
-      await turn(page);
-      await acceptAward(page, "paused");
-      const card = page.locator("#awardArt");
-      const lights = card.locator(".award-lights");
-      await expect(lights).toHaveAttribute("aria-hidden", "true");
-      await expect(lights).toHaveCSS("pointer-events", "none");
-      await expect(lights.locator(".award-crown")).toHaveCount(2);
-      await expect(lights.locator(".award-crown").first()).toHaveCSS(
-        "animation-name",
-        light,
-      );
-      const rainbow = await card
-        .locator("span")
-        .evaluate(
-          (e) =>
-            getComputedStyle(e, "::before").animationName ===
-            "polished-letters",
-        );
-      expect(rainbow).toBe(flag === "judge");
-      await expect(card.locator("> img")).toBeVisible();
-      await seek(card, 980);
-      await page
-        .locator(".lcd")
-        .screenshot({ path: info.outputPath(flag + "-wings.png") });
-      await page.keyboard.press("1");
-      await expect(page.locator(".spinning")).toHaveCount(2);
-      await expect(card).toBeVisible();
-      await page.reload();
-      await expect(card).toHaveAttribute("data-restored", "");
-      await expect(lights).toBeHidden();
-    },
+test("和楽器セッション突入は演出名と結果の一行。左右の光粒だけで旧照明と虹文字なし", async ({
+  page,
+}, info) => {
+  await pin(page);
+  await forceNext(page, "extra");
+  await turn(page);
+  await acceptAward(page, "paused");
+  const card = page.locator("#awardArt");
+  const line = card.locator("> div");
+  const glow = card.locator("> .wagakki-glow");
+  await expect(line.locator("> *")).toHaveText(["和楽器セッション", "突入！"]);
+  await expect(line.locator("> b")).toHaveAttribute("data-role", "name");
+  await expect(line.locator("> span")).toHaveAttribute("data-role", "result");
+  await expect(line.locator("> span")).toHaveAttribute("data-text", "突入！");
+  await expect(line.locator("> span")).not.toHaveAttribute("data-headline");
+  await expect(glow).toHaveAttribute("aria-hidden", "true");
+  await expect(glow).toHaveCSS("pointer-events", "none");
+  await expect(glow.locator("i")).toHaveCount(26);
+  await expect(glow.locator("i").first()).toHaveCSS(
+    "animation-name",
+    "wagakki-glow",
   );
-}
+  await expect(card.locator(".award-lights")).toHaveCount(0);
+  await expect(line).toHaveCSS("animation-name", "wagakki-line");
+  await expect(card.locator("> img")).toHaveCSS("animation-name", "none");
+  const rainbow = await line
+    .locator("> span")
+    .evaluate(
+      (e) =>
+        getComputedStyle(e, "::before").animationName === "polished-letters",
+    );
+  expect(rainbow).toBe(false);
+  // The gold copy covers the word itself, not the old banner ornament.
+  const overlay = await line.locator("> b").evaluate((e) => {
+    const after = getComputedStyle(e, "::after");
+    return [after.content, after.backgroundClip, after.width === "7cqw"];
+  });
+  expect(overlay).toEqual(['"和楽器セッション" / ""', "text", false]);
+  await expect(card.locator("> img")).toBeVisible();
+  await seek(card, 980);
+  await page
+    .locator(".lcd")
+    .screenshot({ path: info.outputPath("extra-line.png") });
+  await page.keyboard.press("1");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(card).toBeVisible();
+  await expect(glow.locator("i")).toHaveCount(26);
+  await page.reload();
+  await expect(card).toHaveAttribute("data-restored", "");
+  await expect(line.locator("> *")).toHaveText(["和楽器セッション", "突入！"]);
+  await expect(line).toHaveCSS("animation-name", "none");
+  await expect(line).toHaveCSS("opacity", "1");
+  await expect(glow.locator("i")).toHaveCount(26);
+  await expect(card.locator(".award-lights")).toHaveCount(0);
+});
+
+test("judge の幕開けは左右の固有照明と虹の題字", async ({ page }, info) => {
+  await pin(page);
+  await forceNext(page, "judge");
+  await turn(page);
+  await acceptAward(page, "paused");
+  const card = page.locator("#awardArt");
+  const lights = card.locator(".award-lights");
+  await expect(lights).toHaveAttribute("aria-hidden", "true");
+  await expect(lights).toHaveCSS("pointer-events", "none");
+  await expect(lights.locator(".award-crown")).toHaveCount(2);
+  await expect(lights.locator(".award-crown").first()).toHaveCSS(
+    "animation-name",
+    "curtain-call",
+  );
+  await expect(card.locator(".wagakki-glow")).toHaveCount(0);
+  const rainbow = await card
+    .locator("span")
+    .evaluate(
+      (e) =>
+        getComputedStyle(e, "::before").animationName === "polished-letters",
+    );
+  expect(rainbow).toBe(true);
+  await expect(card.locator("> img")).toBeVisible();
+  await seek(card, 980);
+  await page
+    .locator(".lcd")
+    .screenshot({ path: info.outputPath("judge-wings.png") });
+  await page.keyboard.press("1");
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(card).toBeVisible();
+  await page.reload();
+  await expect(card).toHaveAttribute("data-restored", "");
+  await expect(lights).toBeHidden();
+});
