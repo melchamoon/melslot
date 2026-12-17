@@ -523,7 +523,7 @@ localStorage に保存します。通常の保存先は `melslot.v2`、予備は
 | `npm test`                | 抽選、遊技記録、楽曲などの単体テスト   |
 | `npm run e2e`             | Chrome・WebKit・Firefox の操作テスト   |
 | `npm run portable`        | 素材を埋め込んだ単体 HTML を生成       |
-| `make introduction-movie` | 約60秒の紹介動画を生成                 |
+| `make introduction-movie` | 約70秒の紹介動画を生成                 |
 | `npm run simulate`        | 全設定で各100万ゲームの抽選を検証      |
 
 必要なツールと生成手順は[単体 HTML と紹介動画](/docs/standalone.md)を参照してください。

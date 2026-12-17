@@ -8,6 +8,7 @@ import { decideJudge } from "../../src/engine/live-judge.ts";
 import {
   land,
   period,
+  sevenPositions,
   stopCount,
   symbolAt,
   winningRows,
@@ -17,6 +18,7 @@ import type { Flag, Snapshot } from "../../src/engine/types.ts";
 import { key } from "../../src/storage.ts";
 import { categoryOf, type Draft } from "../../src/debug/draw-fields.ts";
 import { beforeSettlement, holdScene } from "../../src/scene-view.ts";
+import { stMusicDelay } from "../../src/st-music.ts";
 
 function setup() {
   const s = initial();
@@ -59,12 +61,23 @@ function judge(kind: "blue" | "drive") {
   return game;
 }
 
+function afterPrologue() {
+  const game = setup();
+  const { s, turn } = game;
+  turn("high", { game: "4", result: "now", role: "miss", freeze: "red" });
+  while (!s.bonusResult && s.games < 20) turn("bell");
+  assert.equal(s.bonusResult?.kind, "opening");
+  return game;
+}
+
+const judgeFirstStopDelay = 1350;
+
 interface Scene {
   name: string;
   seed(): Snapshot;
   prepare?(game: Cabinet): Promise<void>;
   start?(this: void, game: Cabinet): Promise<SceneStart>;
-  play(this: void, game: Cabinet): Promise<void>;
+  play(this: void, game: Cabinet, time: number): Promise<void>;
 }
 
 export interface SceneStart {
@@ -108,7 +121,7 @@ export class Cabinet {
     }
   }
 
-  private async aimMelon(reel: number) {
+  async aimMelon(reel: number) {
     const saved = await this.state();
     assert.equal(saved.spin?.role, "melon");
     const row = winningRows("melon", false, reel)[0];
@@ -121,7 +134,7 @@ export class Cabinet {
         phases.push(step);
     }
     assert(phases.length, "No watermelon stop phase");
-    await this.page
+    return this.page
       .locator(".reel")
       .nth(reel)
       .evaluate(
@@ -138,8 +151,9 @@ export class Cabinet {
             if (typeof time === "number") {
               const phase = Math.ceil((time % revolutionMs) / stepMs);
               if (allowed.includes(phase)) {
+                const at = performance.timeOrigin + performance.now();
                 node.click();
-                return;
+                return at;
               }
             }
             await new Promise(requestAnimationFrame);
@@ -271,13 +285,7 @@ export const scenes: Scene[] = [
   },
   {
     name: "ライブ RUSH 突入",
-    seed() {
-      const { s, seed, turn } = setup();
-      turn("high", { result: "now", role: "miss", freeze: "red" });
-      while (!s.bonusResult && s.games < 20) turn("bell");
-      assert.equal(s.bonusResult?.kind, "opening");
-      return seed;
-    },
+    seed: () => afterPrologue().seed,
     async prepare(game) {
       // Exclude the settled result from the outgoing still as well as the LCD.
       await game.page.addStyleTag({
@@ -295,10 +303,51 @@ export const scenes: Scene[] = [
       );
       return { time, frameFrom: await game.paintedAt() };
     },
-    async play(game) {
+    async play(game, time) {
       await expect(game.page.locator("#encoreStart > strong")).toBeHidden();
-      await game.wait(650);
-      await game.stops();
+      await game.wait(Math.max(0, time + stMusicDelay - Date.now()));
+      await expect(game.page.locator(".spinning")).toHaveCount(3);
+    },
+  },
+  {
+    name: "LIVE JUDGE・赤7ダブル当選",
+    seed() {
+      const { s, seed, turn } = afterPrologue();
+      turn("miss"); // First ST game after the opening title.
+      turn("judge", { kind: "double" });
+      turn("miss"); // Confirmation card.
+      assert.equal(s.judge?.step, "win");
+      return seed;
+    },
+    async prepare(game) {
+      await game.reserve("melon", 0.93);
+    },
+    async start(game) {
+      const time = Date.now();
+      await game.lever();
+      await expect(game.page.locator("#judgeView")).toHaveAttribute(
+        "data-step",
+        "live",
+      );
+      return { time, frameFrom: await game.paintedAt() };
+    },
+    async play(game, time) {
+      const panel = game.page.locator("#judgeView");
+      await game.wait(Math.max(0, time + judgeFirstStopDelay - Date.now()));
+      await game.stops([0, 1, 2], true);
+      await expect(panel).toHaveAttribute("data-step", "ready");
+      const settled = await game.state();
+      assert.equal(settled.lastRole, "melon");
+      assert.equal(settled.pay, roles.melon[1]);
+      await game.wait(400);
+      await game.lever();
+      await expect(panel).toHaveAttribute("data-step", "align");
+      await expect(panel).toHaveAttribute("data-step", "seven");
+      await expect(panel.locator(".judge-title")).toHaveText("W BONUS");
+      const awarded = await game.state();
+      assert.equal(awarded.judge?.kind, "double");
+      assert.deepEqual(awarded.positions, sevenPositions("double"));
+      await game.wait(2700);
     },
   },
   {
@@ -337,27 +386,27 @@ export const scenes: Scene[] = [
     seed: () => judge("drive").seed,
     async prepare(game) {
       await game.reserve("melon", 0.93);
-    },
-    async start(game) {
       const time = Date.now();
       await game.lever();
       await expect(game.page.locator("#judgeView")).toHaveAttribute(
         "data-step",
         "live",
       );
-      return { time, frameFrom: await game.paintedAt() };
+      await game.wait(Math.max(0, time + judgeFirstStopDelay - Date.now()));
+      await game.stops([0, 1], true);
     },
-    async play(game) {
+    async start(game) {
+      const time = await game.aimMelon(2);
+      return { time, frameFrom: time };
+    },
+    async play(game, time) {
       const panel = game.page.locator("#judgeView");
-      await expect(panel).toHaveAttribute("data-step", "live");
-      await game.wait(1050);
-      await game.stops([0, 1, 2], true);
       const settled = await game.state();
       assert.equal(settled.lastRole, "melon");
       assert.equal(settled.pay, roles.melon[1]);
       await expect(panel).toHaveAttribute("data-step", "ready");
       await expect(panel).toContainText("LIVE JUDGE");
-      await game.wait(400);
+      await game.wait(Math.max(0, time + 1050 - Date.now()));
       await game.lever();
       await expect(
         game.page.locator("#driveEntry:not([data-strike])"),

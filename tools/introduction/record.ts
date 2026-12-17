@@ -43,7 +43,7 @@ async function camera(page: Page, dir: string) {
 export async function record(
   page: Page,
   dir: string,
-  play: (cabinet: Cabinet) => Promise<void>,
+  play: (cabinet: Cabinet, time: number) => Promise<void>,
   start?: (cabinet: Cabinet) => Promise<SceneStart>,
 ) {
   mkdirSync(dir);
@@ -52,7 +52,7 @@ export async function record(
   const cabinet = new Cabinet(page);
   const onset = await start?.(cabinet);
   const keepFrom = onset?.time ?? Date.now();
-  await play(cabinet);
+  await play(cabinet, keepFrom);
   const finishAt = Date.now();
   const audio = await readAudio(page);
   const frames = await finish();
