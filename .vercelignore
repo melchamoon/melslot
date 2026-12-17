@@ -1,4 +1,6 @@
 tmp/
+tools/live3d/scenes/
+tools/live3d/frames/
 standalone/
 test-results/
 playwright-report/

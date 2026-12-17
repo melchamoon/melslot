@@ -19,6 +19,7 @@
 python3 tools/live3d/render.py drum guitar duo
 ```
 
+シーンを作るたびに画素がわずかに変わるため、ソースを変えずに実行しても 9 つの素材のバイト列は変わります。
 作ったシーンは `tools/live3d/scenes/`、連番 PNG は `tools/live3d/frames/` に残ります。どちらも Git の対象外です。
 シーンだけを作り直して Blender で開くときは、次のように実行します。
 
