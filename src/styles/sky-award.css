@@ -212,28 +212,6 @@
 }
 
 :is(
-  #judgeView[data-sky][data-motion]:is(
-      [data-sky-award="intro"],
-      [data-sky-award="reveal"],
-      [data-step="result"]
-    )
-    .judge-score,
-  #driveScore[data-motion]:is(
-      [data-phase="finish"],
-      [data-sky-award="intro"],
-      [data-sky-award="reveal"]
-    )
-)::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse, #eaf7ff, #9bceff60);
-  opacity: 0;
-  animation: award-flash 60ms linear var(--sky-intro) 14;
-}
-
-:is(
   #judgeView[data-sky][data-motion] .judge-add,
   #driveScore[data-motion] .drive-figure
 ):is([data-sky-award="flight"] *) {
@@ -271,16 +249,6 @@
   }
   50% {
     transform: scale(1.5);
-  }
-}
-
-@keyframes award-flash {
-  0% {
-    opacity: 1;
-  }
-  42%,
-  100% {
-    opacity: 0;
   }
 }
 

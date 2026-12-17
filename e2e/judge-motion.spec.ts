@@ -1,5 +1,5 @@
 import {
-  expectAwardFlash,
+  expectNoAwardFlash,
   expectAwardGlyphHeight,
   expectAwardMotion,
   expectAwardPlus,
@@ -316,7 +316,7 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
     2,
     0.6,
   );
-  await expectAwardFlash(stage.locator(".judge-score"));
+  await expectNoAwardFlash(stage.locator(".judge-score"));
   const layout = await gain.evaluate((el) => {
     for (const animation of el.getAnimations()) animation.finish();
     const lcd = el.closest(".lcd")!.getBoundingClientRect();
@@ -452,7 +452,7 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   await expect(result).toHaveCSS("animation-name", "none");
   const digits = result.locator(".judge-value");
   await expectAwardMotion(digits, 0.8);
-  await expectAwardFlash(page.locator(view).locator(".judge-score"));
+  await expectNoAwardFlash(page.locator(view).locator(".judge-score"));
   expect(await savedGame(page)).toMatchObject({
     amount: null,
     amountResult: { value: 300, last: 0 },

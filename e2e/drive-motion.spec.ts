@@ -7,7 +7,7 @@ import { test, expect } from "./fixtures.ts";
 import { forceNext } from "./debug.ts";
 import { driveAward } from "./award-state.ts";
 import {
-  expectAwardFlash,
+  expectNoAwardFlash,
   expectAwardGlyphHeight,
   expectAwardMotion,
   expectAwardPlus,
@@ -159,7 +159,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(score).toHaveAttribute("data-sky-award", "intro");
   await expect(stage.locator(".st-last-cut")).toHaveCount(0);
   await expectAwardMotion(amount, 0.8);
-  await expectAwardFlash(score);
+  await expectNoAwardFlash(score);
   await expect(score.locator("img")).toHaveCount(5);
   await expect(amount.locator(".drive-plus")).toHaveCSS("font-size", "0px");
   await expect(score).toHaveText("＋1000");
@@ -407,7 +407,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await expect(page.locator("#pay")).toHaveText("0");
   const resultDigits = score.locator(".drive-figure");
   await expectAwardMotion(resultDigits, 0.8);
-  await expectAwardFlash(score);
+  await expectNoAwardFlash(score);
   await expectResultLayout(page);
   await page.reload();
   await expect(score).toHaveText("1300");
@@ -471,7 +471,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await expect(score.locator("img")).toHaveCount(4);
   await expect(score).toHaveAttribute("data-sky-award", "intro");
   await expectAwardMotion(score.locator(".drive-figure"), 0.8);
-  await expectAwardFlash(score);
+  await expectNoAwardFlash(score);
   await page.clock.runFor(skyIntroMs);
   await expect(score).toHaveAttribute("data-sky-award", "reveal");
   await page.reload();

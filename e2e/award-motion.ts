@@ -77,44 +77,13 @@ export async function expectAwardMotion(digits: Locator, ratio: number) {
   await expectAwardWidth(digits, ratio);
 }
 
-export async function expectAwardFlash(container: Locator) {
+export async function expectNoAwardFlash(container: Locator) {
   expect(
     await container.evaluate((el) => {
-      const {
-        animationName,
-        animationDuration,
-        animationDelay,
-        animationIterationCount,
-        animationTimingFunction,
-      } = getComputedStyle(el, "::before");
-      return [
-        animationName,
-        animationDuration,
-        animationDelay,
-        animationIterationCount,
-        animationTimingFunction,
-      ];
+      const { content, animationName } = getComputedStyle(el, "::before");
+      return [content, animationName];
     }),
-  ).toEqual(["award-flash", "0.06s", "0.5s", "14", "linear"]);
-  const frames = await container.evaluate((el) => {
-    const flash = el
-      .getAnimations({ subtree: true })
-      .find(
-        (animation) =>
-          animation instanceof CSSAnimation &&
-          animation.animationName === "award-flash",
-      );
-    const effect = flash?.effect as KeyframeEffect | undefined;
-    return effect?.getKeyframes().map(({ offset, opacity }) => ({
-      offset,
-      opacity,
-    }));
-  });
-  expect(frames).toEqual([
-    { offset: 0, opacity: "1" },
-    { offset: 0.42, opacity: "0" },
-    { offset: 1, opacity: "0" },
-  ]);
+  ).toEqual(["none", "none"]);
 }
 
 export async function expectAwardPlus(award: Locator) {
