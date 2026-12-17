@@ -116,6 +116,24 @@ main {
 main > * {
   flex-shrink: 0;
 }
+/* Switch off a backlit cabinet surface while keeping its artwork visible. */
+main [data-lamp-off] {
+  filter: brightness(0.25);
+}
+main:not([data-calm]) [data-lamp-off] {
+  animation: lamp-off 400ms ease-in both;
+}
+main:has(.frame[data-reveal-paused]) [data-lamp-off] {
+  animation-play-state: paused;
+}
+@keyframes lamp-off {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(0.12);
+  }
+}
 main:before,
 main:after {
   content: "";

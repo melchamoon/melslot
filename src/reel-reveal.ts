@@ -42,6 +42,7 @@ export function reelReveal(
 ) {
   const frame = element(".frame");
   const wheel = $("reels");
+  const driveLamps = [wheel, element(".faceplate")];
   let phase: RevealPhase | undefined;
   let clock: ReturnType<typeof guideClock> | undefined;
   let montage: ReturnType<typeof playMontage> | undefined;
@@ -64,6 +65,8 @@ export function reelReveal(
     clock?.cancel();
     clock = undefined;
     clearLightGuide();
+    if (entry)
+      for (const lamp of driveLamps) lamp.removeAttribute("data-lamp-off");
     entry?.remove();
     entry = undefined;
     darkening = false;
@@ -131,6 +134,7 @@ export function reelReveal(
   function drive(impact: () => void) {
     darkening = !frame.closest("[data-calm]");
     entry = driveEntry();
+    for (const lamp of driveLamps) lamp.setAttribute("data-lamp-off", "");
     wheel.setAttribute("aria-busy", "true");
     setPhase("drive");
     const onset = performance.now();

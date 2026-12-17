@@ -118,8 +118,10 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
     "ready",
   );
   await expect(page.locator("#driveEntry")).toHaveCount(0);
+  await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
   await page.click("#lowerPanel");
   await expect(page.locator("#lowerPanel")).toBeDisabled();
+  await expect(page.locator(".faceplate")).toHaveAttribute("data-lamp-off", "");
   await page.clock.runFor(500);
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#awardArt")).toBeHidden();
@@ -150,6 +152,7 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator("#lowerPanel")).toBeDisabled();
   await page.clock.runFor(1);
   await expect(page.locator("#driveEntry, .light-guide")).toHaveCount(0);
+  await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
   await expect(page.locator(".spinning")).toHaveCount(0);
   await expect(page.locator("#driveTotal")).toBeVisible();
   await expect(films).toHaveCount(0);
