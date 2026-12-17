@@ -48,6 +48,22 @@ async function win(page: Page) {
 test("和楽器成功の告知は成功画だけ。停止・復元後の次のレバーで上位開演", async ({
   page,
 }) => {
+  // The outgoing still keeps the painted words, not only their dark outline.
+  await page.addInitScript(() => {
+    new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes) {
+          if (!(node instanceof HTMLElement) || !node.matches(".scene-cut"))
+            continue;
+          const letters = [...node.querySelectorAll("span")].filter(
+            (e) => e.style.backgroundClip === "text",
+          );
+          document.documentElement.dataset.letters = letters
+            .map((e) => e.textContent)
+            .join("|");
+        }
+    }).observe(document, { childList: true, subtree: true });
+  });
   await win(page);
   const card = page.locator('#awardArt[data-kind="upper"]');
   // The win is revealed by a rainbow freeze before the upper live opens.
@@ -58,6 +74,7 @@ test("和楽器成功の告知は成功画だけ。停止・復元後の次の�
   await expect(card.locator("span")).toHaveText("和楽器セッション");
   await expect(card.locator("b")).toHaveText("成功！");
   await expect(card.locator(".gold-letters")).toHaveCount(0);
+  await expect(card.locator("> .wagakki-glow > i")).toHaveCount(26);
   await expect(page.locator(cut)).toHaveCount(0);
   await expect(card.locator("img")).toHaveAttribute("src", /wagakki-win\.jpg$/);
   await expect(page.locator(bad)).toHaveCount(0);
@@ -77,6 +94,10 @@ test("和楽器成功の告知は成功画だけ。停止・復元後の次の�
   await expect(card).toBeHidden();
   await expect(page.locator("#encoreStart")).toHaveText("超ライブRUSH！");
   await expect(page.locator("html")).toHaveAttribute("data-cuts", "1");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-letters",
+    "和楽器セッション|成功！",
+  );
 });
 
 async function beforeEncore(page: Page, upper: boolean) {

@@ -562,13 +562,31 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
     .not.toBeCloseTo(0.46, 2);
   expect(
     await line.evaluate(
-      (e) => e.getAnimations().filter((a) => a.playState === "running").length,
+      (e) =>
+        e
+          .getAnimations()
+          .filter(
+            (a) =>
+              a instanceof CSSAnimation && a.animationName === "wagakki-line",
+          )
+          .filter((a) => a.playState === "running").length,
     ),
   ).toBe(0);
   for (const key of "123") await page.keyboard.press(key);
   await expect(award).toBeVisible();
   await expect(award.locator("b")).toHaveText("和楽器セッション");
   await expect(glow).toHaveCount(26);
+  // The menu pauses the drifting lights along with the rest of the cabinet.
+  await page.click("#menu");
+  await expect(page.locator("#panel")).toHaveAttribute("open", "");
+  expect(
+    await glow.first().evaluate((e) => getComputedStyle(e).animationPlayState),
+  ).toBe("paused");
+  await page.click("#ok");
+  await expect(page.locator("#panel")).not.toHaveAttribute("open");
+  expect(
+    await glow.first().evaluate((e) => getComputedStyle(e).animationPlayState),
+  ).toBe("running");
   await expect(page.locator("#suspense")).toBeHidden();
   await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(0);
   await page.reload();

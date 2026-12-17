@@ -82,6 +82,18 @@ function freezeLight(source: Element, photo: HTMLElement, pseudo: string) {
   photo.append(light);
 }
 
+// Gold or white lettering painted by ::after over a dark outline. Without
+// it, the outgoing words dissolve as a solid block of ink.
+function freezeLetters(source: HTMLElement, photo: HTMLElement) {
+  const view = getComputedStyle(source, "::after");
+  if (view.content === "none" || view.display === "none") return;
+  const letters = document.createElement("span");
+  copyPaint(letters, view);
+  letters.style.backgroundClip = view.backgroundClip;
+  letters.textContent = source.dataset.text ?? "";
+  photo.append(letters);
+}
+
 function freeze(source: Element): HTMLElement | undefined {
   const style = getComputedStyle(source);
   if (style.display === "none" || style.visibility === "hidden")
@@ -111,6 +123,8 @@ function freeze(source: Element): HTMLElement | undefined {
       if (layer) photo.append(layer);
     }
   }
+  if (source instanceof HTMLElement && source.dataset.text)
+    freezeLetters(source, photo);
   if (lighting) freezeLight(source, photo, "::after");
   return photo;
 }

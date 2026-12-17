@@ -310,12 +310,10 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
   const wagakki = isWagakkiAward(win.kind);
   if (wagakki) delete detail.dataset.headline;
   showSevens(card.seven);
-  // A festival picture that arrives late still fades over the kept stage.
-  const late = !image.complete;
   const reveal = () => {
     if (win !== presented) return;
     if (image.naturalWidth && image.parentNode !== award) {
-      if (!handoff && ((sessionEntry && fresh) || (wagakki && (fresh || late))))
+      if ((sessionEntry || wagakki) && fresh && !handoff)
         image.setAttribute("data-entry-fade", "");
       else image.removeAttribute("data-entry-fade");
       award.prepend(image);

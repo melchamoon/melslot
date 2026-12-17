@@ -196,6 +196,8 @@ test("和楽器セッション突入は演出名と結果の一行。左右の�
   await expect(line.locator("> *")).toHaveText(["和楽器セッション", "突入！"]);
   await expect(line).toHaveCSS("animation-name", "none");
   await expect(line).toHaveCSS("opacity", "1");
+  await expect(card.locator("> img")).not.toHaveAttribute("data-entry-fade");
+  await expect(card.locator("> img")).toHaveCSS("animation-name", "none");
   await expect(glow.locator("i")).toHaveCount(26);
   await expect(card.locator(".award-lights")).toHaveCount(0);
 });

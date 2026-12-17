@@ -154,7 +154,14 @@ main:not([data-calm])
   > i {
   animation: wagakki-glow 4s linear infinite;
 }
-main[inert] #awardArt .wagakki-glow > i {
+body:has(dialog[open])
+  #awardArt:is([data-kind="extra"], [data-kind="upper"])
+  .wagakki-glow
+  > i,
+main[inert]
+  #awardArt:is([data-kind="extra"], [data-kind="upper"])
+  .wagakki-glow
+  > i {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
