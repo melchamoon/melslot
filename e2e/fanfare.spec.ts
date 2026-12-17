@@ -415,7 +415,7 @@ test("前半STの残り35Gに戻るW終了時。BET・復元後のレバーで�
   const s: GameState = { ...initial(), mode: "rush", phase: "main", left: 36 };
   enterBonus(s, "double");
   for (let i = 0; i < 14; i++) {
-    expect(beginGame(s, "common", () => 0.98)).toBe(true);
+    expect(beginGame(s, "bell", () => 0.98)).toBe(true);
     for (const reel of s.spin!.nav ?? [0, 1, 2])
       expect(land(s, reel)).toBe(true);
   }

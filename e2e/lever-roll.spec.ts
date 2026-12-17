@@ -29,7 +29,7 @@ for (const [flag, clip, index] of clips) {
       s.phase = "st";
       s.left = 1;
       s.resume = 10;
-      play(s, "common");
+      play(s, "bell");
       expect(s.bonusResult?.games).toBe(1);
       expect(s.mode).toBe("rush");
       expect(s.phase).toBe("st");

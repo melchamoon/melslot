@@ -42,12 +42,10 @@ function lastPayment(phase: "intro" | "main", draw: number) {
     Object.assign(s, { mode: "rush", phase: "intro", left: 20, track: "drum" });
     enterBonus(s, "bonus");
   }
-  s.left = opening ? 1 : 16;
+  s.left = 15;
   expect(start(s, "strong", () => draw)).toBe(true);
-  if (!opening) {
-    for (const i of [0, 1, 2]) stop(s, i);
-    expect(start(s, "bell", () => 0.5)).toBe(true);
-  }
+  for (const i of [0, 1, 2]) stop(s, i);
+  expect(start(s, "bell", () => 0.5)).toBe(true);
   return s;
 }
 
