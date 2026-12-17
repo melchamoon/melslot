@@ -44,6 +44,13 @@ async function illustrate(figure: HTMLElement, digits: string, value: number) {
   if (images.some((image) => !image)) return;
   const run = document.createElement("span");
   run.className = "drive-glyphs";
+  if (digits.startsWith("＋")) {
+    const plus = images[0]!;
+    run.style.setProperty(
+      "--award-plus-aspect",
+      String(plus.naturalWidth / plus.naturalHeight),
+    );
+  }
   const parts = Array.from(digits, (glyph, i) => {
     const part = document.createElement("span");
     part.textContent = glyph;

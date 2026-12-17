@@ -103,7 +103,7 @@ V 確定は画像モデルの世代が表示されなかった。
 ## 上乗せの装飾数字
 
 SKY BONUS・DUAL DRIVE・DUAL BONUS の上乗せと、SKY BONUS・DUAL DRIVE のリザルトで数字画像を共用する。
-ダイヤモンドと黄金は既存の虹数字を参照して Mac の Gemini アプリで生成し、文字ごとに背景を透過して切り出した。
+3色とも鋳造した金属の質感、荒々しい筆文字と厚い黒縁で統一する。Mac の Gemini アプリで選定したデザインを参照して生成し、文字ごとに背景を透過して切り出す。プラスの素材は数字と同じ高さに揃え、表示側で70%の高さに縮める。
 [表示処理](/src/drive-score.ts)で枚数に応じて `public/assets/drive-diamond-*.webp`、`public/assets/drive-gold-*.webp`、`public/assets/drive-prism-*.webp` を使い分ける。画像を用意できない場合はテキストを表示する。
 
 SKY BONUS の背景は Gemini アプリの「Neon 高」で、既存画像の雲の位置と画角を維持し、屋上を取り除いた。

@@ -10,6 +10,7 @@ import {
   expectAwardFlash,
   expectAwardGlyphHeight,
   expectAwardMotion,
+  expectAwardPlus,
   expectAwardWidth,
 } from "./award-motion.ts";
 
@@ -161,7 +162,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
     )!;
     return plus.offsetHeight / digit.offsetHeight;
   });
-  expect(plusRatio).toBeCloseTo(0.83, 1);
+  expect(plusRatio).toBeCloseTo(0.7, 2);
   await expect(total).toHaveText("TOTAL 50");
   const lamps = () =>
     page.evaluate(() => {
@@ -226,6 +227,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
     fits: true,
     plusReadable: true,
   });
+  await expectAwardPlus(amount);
   await forceNext(page, "bell");
   await page.keyboard.press("Space");
   await expect(games).toHaveText("LAST 4G");
@@ -318,6 +320,7 @@ for (const [role, roll, gain, color, finish] of [
       figure.locator(".drive-glyphs > span:not(.drive-plus) img"),
       length,
     );
+    await expectAwardPlus(figure);
   });
 }
 

@@ -79,3 +79,30 @@ export async function expectAwardFlash(container: Locator) {
     }),
   ).toEqual(["award-flash", "0.2s", "0.5s", "3"]);
 }
+
+export async function expectAwardPlus(award: Locator) {
+  const plusLayout = await award.evaluate((el) => {
+    for (const animation of el.getAnimations()) animation.finish();
+    const lcd = el.closest(".lcd")!.getBoundingClientRect();
+    const plus = el.querySelector<HTMLImageElement>(".drive-plus img")!;
+    const digits = el.querySelectorAll<HTMLImageElement>(
+      ".drive-glyphs > span:not(.drive-plus) img",
+    );
+    const plusBounds = plus.getBoundingClientRect();
+    const first = digits[0].getBoundingClientRect();
+    const last = digits[digits.length - 1].getBoundingClientRect();
+    return {
+      heightRatio: plusBounds.height / first.height,
+      sourceHeight: plus.naturalHeight === digits[0].naturalHeight,
+      aspectRatio:
+        plusBounds.width /
+        plusBounds.height /
+        (plus.naturalWidth / plus.naturalHeight),
+      fits: plusBounds.left >= lcd.left && last.right <= lcd.right,
+    };
+  });
+  expect(plusLayout.heightRatio).toBeCloseTo(0.7, 2);
+  expect(plusLayout.aspectRatio).toBeCloseTo(1, 2);
+  expect(plusLayout.fits).toBe(true);
+  expect(plusLayout.sourceHeight).toBe(true);
+}

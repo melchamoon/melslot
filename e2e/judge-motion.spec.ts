@@ -2,6 +2,7 @@ import {
   expectAwardFlash,
   expectAwardGlyphHeight,
   expectAwardMotion,
+  expectAwardPlus,
   expectAwardWidth,
 } from "./award-motion.ts";
 import type { Page } from "@playwright/test";
@@ -404,15 +405,7 @@ for (const [games, roll, skies, finish] of [
       gain.locator(".drive-glyphs > span:not(.drive-plus) img"),
       3,
     );
-    if (roll >= 0.9) {
-      const plusShare = await stage
-        .locator(".drive-plus img")
-        .evaluate((el) => {
-          const lcd = el.closest(".lcd")!.getBoundingClientRect();
-          return parseFloat(getComputedStyle(el).width) / lcd.width;
-        });
-      expect(plusShare).toBeCloseTo(0.12, 2);
-    }
+    await expectAwardPlus(gain);
     await expect(stage).toHaveAttribute("data-sky", skies[1]);
     await expect(stage.locator(".sky-light")).toHaveCount(0);
   });

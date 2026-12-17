@@ -31,6 +31,13 @@
   max-width: 100%;
   font-size: 0;
 }
+.drive-glyphs:has(.drive-plus) {
+  --award-plus-width: calc(
+    var(--award-digit-height) * 0.7 * var(--award-plus-aspect)
+  );
+  /* Shift only as far as the full-size plus needs to clear the left edge. */
+  translate: max(0px, calc(50% + var(--award-plus-width) - 51cqw)) 0;
+}
 .drive-glyphs > span {
   min-width: 0;
 }
@@ -47,15 +54,16 @@
   right: calc(100% - var(--award-plus-inset));
   top: 50%;
   translate: 0 -50%;
-  height: 83%;
-  font-size: 0.83em;
+  height: 70%;
+  font-size: 0.7em;
+}
+.drive-glyphs .drive-plus {
+  right: calc(100% - 2cqw);
 }
 .drive-glyphs .drive-plus img {
   height: 100%;
   width: auto;
-  max-width: var(--award-plus-room);
-  object-fit: contain;
-  object-position: right;
+  max-width: none;
 }
 #driveScore[data-phase="finish"] {
   & .drive-amount {
