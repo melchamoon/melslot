@@ -121,7 +121,15 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
   await page.click("#lowerPanel");
   await expect(page.locator("#lowerPanel")).toBeDisabled();
-  await expect(page.locator(".faceplate")).toHaveAttribute("data-lamp-off", "");
+  const lamps = page.locator(".faceplate, .stops, .diamonds");
+  expect(
+    await lamps.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const style = getComputedStyle(node);
+        return [style.filter, style.animationName];
+      }),
+    ),
+  ).toEqual(Array.from({ length: 3 }, () => ["brightness(0.12)", "none"]));
   await expect(page.locator("#reels")).toHaveCSS("filter", "none");
   const symbols = page.locator("#reels .cell:nth-child(-n + 3)");
   await expect(symbols).toHaveCount(9);
