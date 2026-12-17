@@ -161,8 +161,8 @@ async function shoot(origin: string) {
       console.log((take.count / fps).toFixed(2) + " 秒");
     }
     console.log("制作 新台告知");
-    await makeEndCard(browser, work);
-    clips.push("file end-card.mp4");
+    await makeEndCard(browser, work, `clip-${scenes.length - 1}.mp4`);
+    clips[clips.length - 1] = "file outro.mp4";
     const list = join(work, "clips.txt");
     await writeFile(list, clips.join("\n") + "\n");
     const movie = join(work, "introduction.mp4");
