@@ -101,7 +101,7 @@ function landingStrip(i: number, pos: number, { from, elapsed }: ReelStop) {
   }
   return strip;
 }
-export function resetReelEffects(reel: Reel) {
+export function resetReelEffects(reel: HTMLElement) {
   const strip = reel.firstElementChild;
   if (!strip) return;
   strip.removeAttribute("data-flashing");
