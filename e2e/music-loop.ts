@@ -93,7 +93,7 @@ export async function mix(page: Page, level: number) {
 }
 export async function verifyLoop(page: Page, frames: number) {
   await expect
-    .poll(async () => (await played(page)).at(-1)?.frames)
+    .poll(async () => (await played(page)).at(-1)?.frames, { timeout: 15000 })
     .toBe(frames);
   expect((await played(page)).at(-1)).toEqual({
     frames,

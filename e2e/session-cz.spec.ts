@@ -318,6 +318,10 @@ for (const [kind, game, line] of [
         await createSave(page);
         await page.reload();
         await readyTakes(page);
+        await page.addStyleTag({
+          content:
+            ".strip[data-flashing] .cell { animation-play-state: paused !important }",
+        });
         await forceDetails(page, kind, {
           result,
           game,
@@ -340,6 +344,9 @@ for (const [kind, game, line] of [
         await expect(
           page.locator('[data-flashing][data-payline="bell"] .hit-lit'),
         ).toHaveCount(3);
+        // Landing strips temporarily include the extra symbols traversed by
+        // the brake. Compare only after all three landing motions settle.
+        await expect(page.locator(".reel .strip > .cell")).toHaveCount(12);
         prints.push(await screenPrint(page));
         await pullLever(page);
         await expect(frame).toHaveAttribute("data-reveal", "freeze");

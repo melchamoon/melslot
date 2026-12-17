@@ -210,7 +210,6 @@ test("遅い絵を待たずに止める。話が進めば古い絵が読み込�
   page,
 }) => {
   const url = "**/assets/cue-stick.jpg";
-  await load(page, 7);
   let deliver!: () => void;
   const pending = new Promise<void>((resolve) => {
     deliver = resolve;
@@ -219,9 +218,13 @@ test("遅い絵を待たずに止める。話が進めば古い絵が読み込�
     await pending;
     await route.continue();
   });
+  // Route before reloading the fixture, so neither a warm image nor an
+  // early request from the restored page can bypass the delayed response.
   const request = page.waitForRequest(url);
   try {
+    await load(page, 7);
     await lever(page);
+    await expect(page.locator(lyric)).toHaveText("スティック、一本しかない！");
     await request;
     await stop(page);
     await lever(page);

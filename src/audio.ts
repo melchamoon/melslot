@@ -185,7 +185,9 @@ export function openTrial() {
     fadeLoop();
   };
 }
+let soundEnabled = false;
 export function syncSound(on: boolean, s: GameState) {
+  soundEnabled = on;
   if (!on || !levels.fx || document.hidden) {
     silenceSamples();
     trial?.bus?.disconnect();
@@ -336,7 +338,7 @@ function playLoop(mode: Music, buffer: AudioBuffer, offset = 0) {
   activeMode = mode;
 }
 export const canScoreFilm = () =>
-  ctx && master.gain.value && levels.music && !fanfare;
+  ctx && soundEnabled && !document.hidden && levels.music && !fanfare;
 // Re-align the score after a seek or buffering, including device latency.
 export function syncFilmTrack(
   film: Pick<HTMLVideoElement, "paused" | "currentTime" | "playbackRate">,

@@ -463,6 +463,7 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   await expect(digits).toHaveCSS("animation-name", "none");
   await expect(digits).toHaveCSS("opacity", "1");
   await expectAwardWidth(digits, 0.8);
+  await page.evaluate(() => document.fonts.ready.then(() => true));
   const layout = await result.evaluate((el) => {
     const lcd = el.closest(".lcd")!.getBoundingClientRect();
     const digitsBox = el.querySelector(".judge-value")!.getBoundingClientRect();

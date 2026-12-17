@@ -16,6 +16,7 @@ declare global {
       old: number;
       reveal: number;
       jackpot: number[];
+      alignWithJackpot: boolean;
     };
     awardFlash: () => { afterglow: boolean; release: number };
     awardNotes: () => {
@@ -46,6 +47,7 @@ function observeAwards() {
     old: 0,
     reveal: 0,
     jackpot: [] as number[],
+    alignWithJackpot: false,
   };
   window.bonusStart = () => timing;
   const flash = { afterglow: false, release: 0 };
@@ -121,6 +123,18 @@ function observeAwards() {
           const delay = Math.max(0, (args[0] ?? 0) - node.context.currentTime);
           const offset = args[1] ?? 0;
           timing.jackpot.push(performance.now() + (delay - offset) * 1000);
+          // The reverse starts in the same task as the sample. Observing
+          // its DOM mutations afterwards includes all synchronous painting
+          // work, which can take hundreds of milliseconds on a busy runner.
+          const beforeAlign = !timing.align;
+          queueMicrotask(() => {
+            timing.alignWithJackpot =
+              beforeAlign &&
+              Math.abs(delay - offset) < 0.15 &&
+              !!document.querySelector(
+                '.frame[data-jackpot][data-reveal="align"]',
+              );
+          });
           timing.peak = highNote(node.buffer);
           const out = node.context.destination;
           muted &&= out instanceof GainNode && out.gain.value === 0;
@@ -265,6 +279,7 @@ for (const [view, label] of [["normal", "通常"]]) {
       "大当り音が一度だけ鳴り、" +
       step,
     async ({ page }) => {
+      await readyTakes(page);
       await forceDetails(page, "high", {
         game: "2",
         result: "now",
@@ -293,7 +308,7 @@ for (const [view, label] of [["normal", "通常"]]) {
         });
         expect(fresh.align).toBeGreaterThan(0);
         const since = fresh.jackpot[0];
-        expect(Math.abs(fresh.align - since)).toBeLessThan(150);
+        expect(fresh.alignWithJackpot).toBe(true);
         const difference = fresh.landed - (since + fresh.peak);
         expect(difference).toBeGreaterThanOrEqual(-80);
         expect(difference).toBeLessThan(375);
@@ -365,6 +380,7 @@ test("セッション試写と当選演出はミュート・SE 0を守る", asyn
 test("上位CZから直接ライブに復帰するときも、色付きの停止から虹の逆回転でセッション柄を揃える", async ({
   page,
 }) => {
+  await readyTakes(page);
   await forceDetails(page, "extra", {
     result: "now",
     game: "4",
@@ -395,5 +411,5 @@ test("上位CZから直接ライブに復帰するときも、色付きの停止
   expect(seen.landed).toBeGreaterThan(seen.align);
   // The bonus notice rings with the rainbow reverse, not after it.
   expect(seen.jackpot).toHaveLength(1);
-  expect(Math.abs(seen.jackpot[0] - seen.align)).toBeLessThan(150);
+  expect(seen.alignWithJackpot).toBe(true);
 });
