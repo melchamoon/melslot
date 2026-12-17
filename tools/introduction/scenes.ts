@@ -284,32 +284,6 @@ export const scenes: Scene[] = [
     },
   },
   {
-    name: "ライブ RUSH 突入",
-    seed: () => afterPrologue().seed,
-    async prepare(game) {
-      // Exclude the settled result from the outgoing still as well as the LCD.
-      await game.page.addStyleTag({
-        content: "#bonusResult{visibility:hidden!important}",
-      });
-    },
-    async start(game) {
-      const time = Date.now();
-      await game.lever();
-      const title = game.page.locator("#encoreStart > strong");
-      await expect(title).toHaveText("ライブRUSH！");
-      await expect(game.page.locator("#bonusResult")).toHaveAttribute(
-        "hidden",
-        "",
-      );
-      return { time, frameFrom: await game.paintedAt() };
-    },
-    async play(game, time) {
-      await expect(game.page.locator("#encoreStart > strong")).toBeHidden();
-      await game.wait(Math.max(0, time + stMusicDelay - Date.now()));
-      await expect(game.page.locator(".spinning")).toHaveCount(3);
-    },
-  },
-  {
     name: "LIVE JUDGE・赤7ダブル当選",
     seed() {
       const { s, seed, turn } = afterPrologue();
@@ -348,6 +322,32 @@ export const scenes: Scene[] = [
       assert.equal(awarded.judge?.kind, "double");
       assert.deepEqual(awarded.positions, sevenPositions("double"));
       await game.wait(2700);
+    },
+  },
+  {
+    name: "ライブ RUSH 突入",
+    seed: () => afterPrologue().seed,
+    async prepare(game) {
+      // Exclude the settled result from the outgoing still as well as the LCD.
+      await game.page.addStyleTag({
+        content: "#bonusResult{visibility:hidden!important}",
+      });
+    },
+    async start(game) {
+      const time = Date.now();
+      await game.lever();
+      const title = game.page.locator("#encoreStart > strong");
+      await expect(title).toHaveText("ライブRUSH！");
+      await expect(game.page.locator("#bonusResult")).toHaveAttribute(
+        "hidden",
+        "",
+      );
+      return { time, frameFrom: await game.paintedAt() };
+    },
+    async play(game, time) {
+      await expect(game.page.locator("#encoreStart > strong")).toBeHidden();
+      await game.wait(Math.max(0, time + stMusicDelay - Date.now()));
+      await expect(game.page.locator(".spinning")).toHaveCount(3);
     },
   },
   {

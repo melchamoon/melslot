@@ -34,8 +34,9 @@ make introduction-movie
 
 `standalone/introduction.mp4` に、ゲーム音付きの約58秒の本編と13.9秒の告知を合わせた縦長動画を出力します。
 通常時の「あ、髪に挟んでた！」、楽曲チャレンジの3G成功、セッションの赤フリーズと当選、
-ライブRUSH突入、LIVE JUDGEの赤7ダブル当選、SKY BONUSの＋300枚、
+LIVE JUDGEの赤7ダブル当選、ライブRUSH突入、SKY BONUSの＋300枚、
 LIVE JUDGEの第三停止からDUAL DRIVEに入る暗転までを順に収録します。
+セッション当選後はプロローグBONUSなどの消化を省き、LIVE JUDGEの赤7ダブル当選へつなぎます。
 ライブRUSH突入時は直前のボーナスリザルトを映さず、ST曲が始まる直前までリールを回したまま収録します。
 SKY BONUSの上乗せでは順押しでスイカを揃えます。
 赤7ダブル当選のLIVE JUDGEは開始レバーから収録し、第一停止前に1.35秒待ってから順押しでスイカを揃えます。
