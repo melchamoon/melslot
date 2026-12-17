@@ -5,17 +5,17 @@ export function awardGames(title: HTMLElement, styledDigit: boolean) {
   label.className = "award-games";
   label.hidden = true;
   title.after(label);
-  let previous: number | undefined;
-  return (left: number | undefined, motion: boolean) => {
-    if (left === previous && !(left === 0 && motion)) return;
+  let previous: number | "extra" | undefined;
+  return (left: number | "extra" | undefined, motion: boolean) => {
+    if (left === previous && !(left === "extra" && motion)) return;
     const animate = previous != null && motion;
     previous = left;
     label.hidden = left == null;
     label.replaceChildren();
     if (left == null) return;
     const digit = document.createElement("b");
-    digit.textContent = left ? String(left) : "EXTRA";
-    if (left) {
+    digit.textContent = left === "extra" ? "EXTRA" : String(left);
+    if (left !== "extra") {
       if (styledDigit) digit.dataset.digit = String(left);
       label.append("LAST ", digit, "G");
     } else label.append(digit);

@@ -196,7 +196,7 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     const box = (await remaining.boundingBox())!;
     expect(box.x).toBeCloseTo(title.x, 0);
     expect(box.y).toBeGreaterThan(title.y);
-    const label = outcome === "cross" ? "LAST 1G" : "EXTRA";
+    const label = outcome === "cross" ? "LAST 0G" : "EXTRA";
     await expect(remaining).toHaveText(label);
     await expect(page.locator("#bonusOrder")).toBeHidden();
     await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
@@ -230,7 +230,7 @@ for (const outcome of ["bell", "cross", "common", "replay"]) {
     await expect(gain).toHaveText("＋" + (value - base));
     if (outcome === "cross") {
       await page.reload();
-      await expect(remaining).toHaveText("LAST 1G");
+      await expect(remaining).toHaveText("LAST 0G");
     }
     await forceNext(page, "miss");
     await pull(page);

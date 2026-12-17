@@ -68,12 +68,16 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   await expect(page.locator("#count")).toBeHidden();
   await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
   await expect(page.locator("#driveTotal")).toBeVisible();
+  const remaining = page.locator(".lcd > .award-games");
+  await expect(remaining).toHaveText("LAST 6G");
   await stopAll(page);
+  await expect(remaining).toHaveText("LAST 6G");
   await expect(page.locator("#count")).toBeHidden();
   await expect(card).toBeHidden();
   await expect(page.locator("#segments")).toHaveCount(0);
   await expect(page.locator("#event")).toHaveText(/^＋[0-9]+枚！/);
   await spin(page, "strong");
+  await expect(remaining).toHaveText("LAST 5G");
   await expect(page.locator("#awardArt")).toBeHidden();
   await expect(page.locator("#count")).toBeHidden();
   await expect(page.locator("#event")).toHaveText(/^＋[0-9]+枚！/);
@@ -87,10 +91,12 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   await page.click("#lowerPanel");
   const order = page.locator("#bonusOrder");
   await stopNext(page, 1);
+  await expect(remaining).toHaveText("LAST 4G");
   await expect(order).toBeHidden();
   await shot(page, info, "dualspin");
   await page.reload();
   await expect(page.locator(".spinning")).toHaveCount(2);
+  await expect(remaining).toHaveText("LAST 4G");
   await expect(page.locator("#count")).toBeHidden();
   await expect(order).toBeHidden();
   await expect(order).not.toHaveAttribute("aria-label");
@@ -104,7 +110,9 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
       Math.random = () => roll;
     }, game / 8);
     await page.locator("#lowerPanel").click();
+    await expect(remaining).toHaveText(`LAST ${5 - game}G`);
     await stopAll(page);
+    await expect(remaining).toHaveText(`LAST ${5 - game}G`);
   }
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   const state = () =>
@@ -120,6 +128,7 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
     "bet",
   );
   await page.click("#lowerPanel");
+  await expect(remaining).toBeHidden();
   await expect(page.locator("#driveScore[data-phase=finish]")).toHaveText(
     String(saved.left),
   );

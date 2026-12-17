@@ -350,9 +350,18 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await expect(games).toHaveCSS("color", "rgb(255, 244, 173)");
   await forceNext(page, "strong");
   await page.keyboard.press("Space");
-  await expect(games).toBeHidden();
-  await stopAll(page);
-  await expect(games).toBeHidden();
+  await expect(games).toHaveText("LAST 0G");
+  await expect(games.locator("b")).toHaveAttribute("data-digit", "0");
+  for (const key of "132") {
+    await page.keyboard.press(key);
+    await expect(games).toHaveText("LAST 0G");
+    if (key === "1") {
+      await page.reload();
+      await expect(games).toHaveText("LAST 0G");
+    }
+  }
+  await page.reload();
+  await expect(games).toHaveText("LAST 0G");
   const score = page.locator("#driveScore");
   await expect(score).toHaveText("＋1000");
   await expect(page.locator("#lever")).toHaveAttribute("data-action", "bet");
@@ -362,6 +371,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
       '#driveScore[data-phase="finish"] .drive-figure { animation-play-state: paused !important }',
   });
   await page.keyboard.press("b");
+  await expect(games).toBeHidden();
   await expect(score).toHaveText("1300");
   await expect(score.locator("img")).toHaveCount(4);
   await expect(page.locator("#driveStage .drive-title strong")).toHaveText(

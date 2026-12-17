@@ -229,14 +229,12 @@ export function showJudge(s: GameState, turning: boolean, landed: boolean) {
     prepareDriveNumerals();
     prepareSkyArt(layer);
   }
-  // Keep counting the just-finished game until the next lever, even on reload.
-  showGames(
+  const left =
     frame?.step === "amount" && s.amount
-      ? Math.max(
-          0,
-          blueGuarantee - Math.max(0, s.amount.games - (s.spin ? 0 : 1)),
-        )
-      : undefined,
+      ? blueGuarantee - s.amount.games - (s.spin ? 1 : 0)
+      : undefined;
+  showGames(
+    left != null && left < 0 ? "extra" : left,
     fresh && frame?.stops === 0,
   );
   if (frame) layer.dataset.step = frame.step;
