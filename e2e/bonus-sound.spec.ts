@@ -356,37 +356,53 @@ test("終了のMAX BETで#22を再生し、鳴り終わっても設定や復元�
   await startSet(page);
   await expect.poll(async () => (await read(page)).starts).toContain("bgm");
 });
-test("RUSH終演のMAX BETで#22を一度だけ再生し、再読込では鳴り直さない", async ({
-  page,
-}) => {
-  const s: GameState = { ...initial(), mode: "rush", phase: "st", left: 1 };
-  openLive(s);
-  expect(start(s, "miss", () => 0.98)).toBe(true);
-  stop(s, 0);
-  stop(s, 1);
-  await page.evaluate((state) => {
-    localStorage.setItem(
-      "melslot.v2",
-      JSON.stringify({ s: state, levels: {}, sound: true }),
-    );
-  }, s);
-  await page.reload();
-  const recap = page.locator("#recap");
-  await page.keyboard.press("3");
-  await expect(recap).toBeHidden();
-  expect((await read(page)).starts).not.toContain("result");
+for (const story of [undefined, "answer"] as const) {
+  test(
+    "RUSH終演のMAX BETで#22を一度だけ再生し、再読込では鳴り直さない" +
+      (story ? "・ST失敗画面" : ""),
+    async ({ page }) => {
+      const s: GameState = { ...initial(), mode: "rush", phase: "st", left: 1 };
+      openLive(s);
+      if (story) {
+        s.hold = { left: 1, total: 2, part: 0, story };
+        expect(start(s, "miss", () => 0.98)).toBe(true);
+        for (const i of [0, 1, 2]) stop(s, i);
+        expect(s.verdict).toMatchObject({ kind: "hold", won: false, story });
+      }
+      expect(start(s, "miss", () => 0.98)).toBe(true);
+      stop(s, 0);
+      stop(s, 1);
+      await page.evaluate((state) => {
+        localStorage.setItem(
+          "melslot.v2",
+          JSON.stringify({ s: state, levels: {}, sound: true }),
+        );
+      }, s);
+      await page.reload();
+      const recap = page.locator("#recap");
+      const failure = page.locator("#failure");
+      if (story)
+        await expect(failure).toHaveText("チャレンジ失敗返しが一拍遅れた…");
+      await page.keyboard.press("3");
+      await expect(recap).toBeHidden();
+      if (story)
+        await expect(failure).toHaveText("チャレンジ失敗返しが一拍遅れた…");
+      expect((await read(page)).starts).not.toContain("result");
 
-  await page.click("#lowerPanel");
-  await expect(recap).toBeVisible();
-  const started = await jingle(page, "result");
-  await quiet(page, started);
+      await page.click("#lowerPanel");
+      await expect(recap).toBeVisible();
+      await expect(failure).toHaveCount(0);
+      const started = await jingle(page, "result");
+      await quiet(page, started);
 
-  await page.reload();
-  await expect(recap).toBeVisible();
-  await page.click("#menu");
-  await page.click("#ok");
-  await quiet(page, []);
-});
+      await page.reload();
+      await expect(recap).toBeVisible();
+      await page.click("#menu");
+      await page.click("#ok");
+      await quiet(page, []);
+    },
+  );
+}
 test("効果音ゼロで大当り音を中断。確定画面の再読込後は新たな停止音だけ鳴る", async ({
   page,
 }) => {

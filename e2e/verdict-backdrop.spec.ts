@@ -289,6 +289,7 @@ async function checkStoryPicture(card: Locator, story: HoldStory) {
   expect(paint).toContain(url);
   if (shade !== null) {
     expect(shade).toContain("linear-gradient(");
+    expect(shade).not.toContain("url(");
     expect(fallback).toContain(url);
   }
   const size = await card.evaluate(async (_, src) => {
@@ -298,6 +299,18 @@ async function checkStoryPicture(card: Locator, story: HoldStory) {
     return image.naturalWidth * image.naturalHeight;
   }, expected);
   expect(size).toBeGreaterThan(0);
+}
+
+async function checkStoryFailure(card: Locator, story: HoldStory) {
+  await checkStoryPicture(card, story);
+  await expect(card).toHaveAttribute("data-kind", "hold");
+  await expect(card).toHaveAttribute("data-story", story);
+  await expect(card).toHaveText("チャレンジ失敗" + stories[story].miss);
+  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
+  await expect(card.locator("b em")).toHaveText("失敗");
+  await expect(card.locator("strong")).toHaveText(stories[story].miss);
+  await expect(card.locator("span, small, .last-echo")).toHaveCount(0);
+  await expect(card).toHaveCSS("background-size", "cover");
 }
 
 async function finalStop(page: Page, story: HoldStory, win: boolean) {
@@ -319,20 +332,30 @@ async function finalStop(page: Page, story: HoldStory, win: boolean) {
 for (const story of ["count", "answer", "unison"] as const) {
   test(
     "STの最終停止から失敗画の先頭と再読込まで同じ演目を表示・" + story,
-    async ({ page }) => {
+    async ({ page }, info) => {
+      await page.setViewportSize({ width: 320, height: 568 });
       await finalStop(page, story, false);
       await pin(page);
       await page.click("#lowerPanel");
       const card = page.locator("#failure");
       await covered(page, "#failure", new RegExp("st-" + story + "[.]jpg"));
-      await checkStoryPicture(card, story);
+      await checkStoryFailure(card, story);
       await page.reload();
-      await checkStoryPicture(card, story);
+      await checkStoryFailure(card, story);
+      await expect(card).toHaveAttribute("data-restored", "");
+      await expect(card.locator("b")).toHaveCSS("animation-name", "none");
       await page.keyboard.press("3");
       await expect(page.locator(".spinning")).toHaveCount(2);
-      await expect(card).toBeVisible();
-      for (const key of "12") await page.keyboard.press(key);
-      await expect(card).toContainText(stories[story].title);
+      await checkStoryFailure(card, story);
+      for (const key of "12") {
+        await page.keyboard.press(key);
+        await checkStoryFailure(card, story);
+      }
+      await page.reload();
+      await checkStoryFailure(card, story);
+      await page.locator(".lcd").screenshot({
+        path: info.outputPath(story + ".png"),
+      });
       await expect(page.locator("#stStory")).toHaveAttribute(
         "data-step",
         "miss",
@@ -397,10 +420,7 @@ for (const flag of ["strong", "replay"] as const) {
         expect(s.hold).toBeNull();
         expect(s.rematch).toBeNull();
         expect(s.judge?.step).toBe(won ? "win" : undefined);
-        await expect(card).toBeVisible();
-        await expect(card.locator("b")).toHaveText("チャレンジ失敗");
-        await expect(card.locator("strong")).toHaveText("拍を見失った…");
-        await expect(card.locator("small")).toHaveCount(0);
+        await checkStoryFailure(card, "count");
         await expect(page.locator("#suspense")).toBeHidden();
         await expect(
           page.locator("#judgeView,#awardArt").filter({ visible: true }),
@@ -417,7 +437,9 @@ for (const flag of ["strong", "replay"] as const) {
             const lcd = layer.getBoundingClientRect();
             return [...layer.querySelectorAll("span,b,strong,small")]
               .filter((el) => {
-                const r = el.getBoundingClientRect();
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                const r = range.getBoundingClientRect();
                 return (
                   r.left < lcd.left ||
                   r.right > lcd.right ||
@@ -454,3 +476,39 @@ for (const flag of ["strong", "replay"] as const) {
     },
   );
 }
+
+test("STの最後の失敗表示は第3停止で変わらず、MAX BETで終演画面になる", async ({
+  page,
+}) => {
+  await forceDetails(page, "hold", {
+    phase: "st",
+    left: "1",
+    hold: "",
+    story: "answer",
+    holdTotal: "2",
+    holdLeft: "1",
+  });
+  await turn(page);
+  await turn(page);
+  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator("#failure")).toHaveCount(0);
+  await forceNext(page, "miss");
+  await page.click("#lowerPanel");
+  const card = page.locator("#failure");
+  await checkStoryFailure(card, "answer");
+  await card.evaluate((el) => el.setAttribute("data-test-original", ""));
+  for (const key of "123") {
+    await page.keyboard.press(key);
+    await checkStoryFailure(card, "answer");
+    await expect(card).toHaveAttribute("data-test-original", "");
+    await expect(page.locator("#recap")).toBeHidden();
+  }
+  await page.reload();
+  await checkStoryFailure(card, "answer");
+  await expect(page.locator("#recap")).toBeHidden();
+  await page.keyboard.press("b");
+  await expect(card).toHaveCount(0);
+  await expect(page.locator("#recap")).toBeVisible();
+  await expect(page.locator("#tourTotal")).toHaveText("TOTAL");
+  await expect(page.locator("#tourValue")).toHaveText(/枚$/);
+});

@@ -33,7 +33,9 @@ export function showFailure(
     !!verdict &&
     (verdict.kind === "extra" || verdict.kind === "hold") &&
     run?.end === s.games - Number(!s.spin);
-  const key = afterLive ? "end" : "next";
+  const storyFailure = verdict?.kind === "hold" && verdict.story;
+  // A story loss keeps the same caption even when the live ends behind it.
+  const key = afterLive && !storyFailure ? "end" : "next";
   if (visible && visible.verdict === verdict && visible.key === key) return;
   const sameCard = visible?.verdict === verdict;
   visible?.layer.remove();
@@ -53,24 +55,28 @@ export function showFailure(
     layer.style.setProperty("--outgoing-origin", crop.transformOrigin);
   }
   if (verdict.kind === "song") {
-    songCard(layer, captions.song[2]);
+    challengeCard(layer, captions.song[2], "small");
     screen.append(layer);
     visible = { verdict, layer, key };
     // Every branch decodes the same close-ups while the card holds.
     primePortraits();
     return;
   }
+  if (storyFailure) {
+    layer.dataset.story = storyFailure;
+    challengeCard(layer, stories[storyFailure].miss, "strong");
+    screen.append(layer);
+    visible = { verdict, layer, key };
+    return;
+  }
   const [label, title, line] = captions[verdict.kind];
-  const story = verdict.story && stories[verdict.story];
-  if (verdict.story) layer.dataset.story = verdict.story;
   const detail = afterLive
     ? "RUSH終了　払出 " + run.paid.toLocaleString("ja-JP") + " 枚"
     : line;
   const parts = [
-    ["span", story?.title ?? label],
+    ["span", label],
     ["b", title],
-    ["strong", story?.miss ?? ""],
-    ["small", story && !afterLive ? "" : detail],
+    ["small", detail],
   ];
   for (const [tag, text] of parts) {
     if (!text) continue;
@@ -86,9 +92,13 @@ export function showFailure(
   visible = { verdict, layer, key };
 }
 
-// All three songs share one card. Neither the second half nor a new stamp
-// card is hinted here: the next accepted lever announces either one.
-function songCard(layer: HTMLElement, line: string) {
+// Song and story losses share the title and veil. The next accepted lever
+// announces the branch, so the held card only describes the played result.
+function challengeCard(
+  layer: HTMLElement,
+  line: string,
+  tag: "small" | "strong",
+) {
   const veil = document.createElement("i");
   veil.className = "failure-veil";
   veil.setAttribute("aria-hidden", "true");
@@ -96,7 +106,7 @@ function songCard(layer: HTMLElement, line: string) {
   const miss = document.createElement("em");
   miss.textContent = "失敗";
   title.append("チャレンジ", miss);
-  const words = document.createElement("small");
+  const words = document.createElement(tag);
   words.textContent = line;
   layer.append(veil, title, words);
 }

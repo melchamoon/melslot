@@ -79,7 +79,9 @@ for (const [flag, kind, title, settings] of cases) {
       await expect(layer).toHaveAttribute("data-kind", kind);
       await expect(layer.locator("b")).toHaveText(title);
       if (kind === "hold") {
-        await expect(layer.locator("span")).toHaveText("消えたカウント");
+        await expect(layer.locator("span, .last-echo")).toHaveCount(0);
+        await expect(layer.locator("b em")).toHaveText("失敗");
+        await expect(layer).toHaveText("チャレンジ失敗拍を見失った…");
         await expect(layer.locator("strong")).toHaveText("拍を見失った…");
         await expect(layer.locator("small")).toHaveCount(0);
       } else {

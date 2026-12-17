@@ -39,8 +39,6 @@
   --still: url(/assets/backstage.jpg);
   --tone: #ffcf8c;
   --night: #25102a;
-  display: block;
-  padding: 0;
 }
 .failure-card[data-kind="high"] {
   --tone: #ffaed2;
@@ -103,19 +101,10 @@
   display: block;
   line-height: 5.5cqw;
 }
-.failure-card strong {
-  color: var(--tone);
-  font-size: 3.86cqw;
-  font-weight: 900;
-}
 .failure-card small {
   font-size: 3.34cqw;
   font-weight: 720;
   color: #f0f3ff;
-}
-.failure-card strong + small {
-  padding-left: 1.65cqw;
-  border-left: 0.3cqw solid #ffffff70;
 }
 .failure-card .last-echo {
   position: absolute;
@@ -149,7 +138,12 @@ main:not([data-calm])
   transform-origin: var(--outgoing-origin);
   animation: pull-back var(--question-return) ease-out;
 }
-main:not([data-calm]) .failure-card:not([data-restored], [data-kind="song"]) {
+main:not([data-calm])
+  .failure-card:not(
+    [data-restored],
+    [data-kind="song"],
+    [data-kind="hold"][data-story]
+  ) {
   &::before {
     animation: dim-stage 255ms cubic-bezier(0.22, 0.56, 0.27, 1);
   }
@@ -165,9 +159,6 @@ main:not([data-calm]) .failure-card:not([data-restored], [data-kind="song"]) {
   }
   & .last-echo {
     animation: echo-line 420ms cubic-bezier(0.19, 0.65, 0.19, 1) both;
-  }
-  & strong {
-    animation: next-line 260ms 75ms ease-out both;
   }
   & small {
     animation: next-line 265ms 135ms ease-out both;
@@ -245,10 +236,11 @@ main[inert] .failure-card:not([data-restored]) .last-echo::after {
   }
 }
 
-/* All three songs share one backstage card. Only the line under the title
-   speaks; the next lever announces the second half or a new stamp card. */
-.failure-card[data-kind="song"]::before {
-  background:
+/* Song and story losses share centered captions and the entry veil. */
+.failure-card:is([data-kind="song"], [data-kind="hold"][data-story]) {
+  display: block;
+  padding: 0;
+  --failure-shade:
     linear-gradient(
       180deg,
       #150e2938,
@@ -256,10 +248,20 @@ main[inert] .failure-card:not([data-restored]) .last-echo::after {
       #17122d42 53%,
       #130e29ed 95%
     ),
-    linear-gradient(90deg, #170d263d, transparent 40%, #22153622),
+    linear-gradient(90deg, #170d263d, transparent 40%, #22153622);
+}
+.failure-card[data-kind="hold"][data-story] {
+  background: var(--still) center / cover no-repeat #11152e;
+}
+.failure-card[data-kind="hold"][data-story]::before {
+  background: var(--failure-shade);
+}
+.failure-card[data-kind="song"]::before {
+  background:
+    var(--failure-shade),
     var(--still) center / cover;
 }
-.failure-card[data-kind="song"] b {
+.failure-card:is([data-kind="song"], [data-kind="hold"][data-story]) b {
   left: 0;
   right: 0;
   bottom: 6.4cqw;
@@ -272,13 +274,14 @@ main[inert] .failure-card:not([data-restored]) .last-echo::after {
   color: #fff;
   filter: drop-shadow(0 0.58cqw #554f7c) drop-shadow(0 0.6cqw 0.8cqw #100b21);
 }
-.failure-card[data-kind="song"] em {
+.failure-card:is([data-kind="song"], [data-kind="hold"][data-story]) em {
   font-style: normal;
   font-size: 11.4cqw;
   color: #d4cffb;
   margin-left: 0.2cqw;
 }
-.failure-card[data-kind="song"] small {
+.failure-card:is([data-kind="song"], [data-kind="hold"][data-story])
+  :is(small, strong) {
   position: absolute;
   left: 0;
   right: 0;
@@ -298,34 +301,40 @@ main[inert] .failure-card:not([data-restored]) .last-echo::after {
   background: #1e1336;
   opacity: 0;
 }
-main:not([data-calm]) .failure-card[data-kind="song"]:not([data-restored]) {
-  --song-start: 0ms;
+main:not([data-calm])
+  .failure-card:is([data-kind="song"], [data-kind="hold"][data-story]):not(
+    [data-restored]
+  ) {
+  --failure-start: 0ms;
   &[data-question-crop] {
-    --song-start: var(--question-return);
+    --failure-start: var(--question-return);
   }
   &::before {
-    animation: song-hidden 125ms var(--song-start) backwards;
+    animation: song-hidden 125ms var(--failure-start) backwards;
   }
   & .failure-veil {
-    animation: song-veil 330ms linear var(--song-start) both;
+    animation: song-veil 330ms linear var(--failure-start) both;
   }
   & b {
     animation:
       song-drop 255ms cubic-bezier(0.33, 1, 0.68, 1)
-        calc(var(--song-start) + 125ms) both,
-      song-fade 180ms linear calc(var(--song-start) + 125ms) both;
+        calc(var(--failure-start) + 125ms) both,
+      song-fade 180ms linear calc(var(--failure-start) + 125ms) both;
   }
-  & small {
-    animation: song-line 220ms linear calc(var(--song-start) + 255ms) both;
+  & :is(small, strong) {
+    animation: song-line 220ms linear calc(var(--failure-start) + 255ms) both;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  main:not([data-calm]) .failure-card[data-kind="song"]:not([data-restored]) {
+  main:not([data-calm])
+    .failure-card:is([data-kind="song"], [data-kind="hold"][data-story]):not(
+      [data-restored]
+    ) {
     & b {
-      animation: song-fade 180ms linear calc(var(--song-start) + 125ms) both;
+      animation: song-fade 180ms linear calc(var(--failure-start) + 125ms) both;
     }
-    & small {
-      animation: song-fade 220ms linear calc(var(--song-start) + 255ms) both;
+    & :is(small, strong) {
+      animation: song-fade 220ms linear calc(var(--failure-start) + 255ms) both;
     }
   }
 }
