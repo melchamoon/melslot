@@ -1,0 +1,221 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+main {
+  position: relative;
+  width: 504px;
+  height: 896px;
+  overflow: hidden;
+  text-align: center;
+  font-family: Dela, "Hiragino Sans", sans-serif;
+  background: #f3300a;
+  color: white;
+  isolation: isolate;
+  --gold: linear-gradient(
+    112deg,
+    #f1a307,
+    #fff7a1 30%,
+    #fffddd 36%,
+    #ffcb33 57%,
+    #e29100 85%,
+    #ffdd61
+  );
+}
+main > * {
+  position: absolute;
+  left: 0;
+}
+.drums,
+.light,
+.guitar {
+  width: 100%;
+  object-fit: cover;
+}
+.drums,
+.light {
+  top: 0;
+  height: 320px;
+  object-position: 60% 45%;
+  clip-path: polygon(0 0, 100% 0, 100% 69%, 0 100%);
+}
+.light {
+  background: linear-gradient(
+    110deg,
+    #ff8c00b0,
+    #ffb00000 33%,
+    transparent 75%,
+    #ffad0060
+  );
+  mix-blend-mode: screen;
+}
+.guitar {
+  top: 223px;
+  height: 318px;
+  object-position: 100% 50%;
+  clip-path: polygon(0 31%, 100% 0, 100% 72%, 0 100%);
+}
+.divider {
+  height: 4px;
+  width: 580px;
+  left: -40px;
+  top: 268px;
+  transform: rotate(-10.5deg);
+  background: linear-gradient(
+    90deg,
+    #df9210,
+    #fff7a7 22%,
+    #fff 36%,
+    #ffb70a 65%,
+    #fff9ca
+  );
+  box-shadow: 0 0 9px 2px #ffae1580;
+}
+.wave {
+  left: -10px;
+  top: 229px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 524px;
+  height: 82px;
+  transform: rotate(-10.5deg);
+}
+.wave i {
+  width: 2.9px;
+  flex: none;
+  background: linear-gradient(
+    #ffbe18,
+    #fff7a8 27%,
+    #fff 50%,
+    #fff7a8 73%,
+    #ffbe18
+  );
+  border-radius: 2px;
+  box-shadow:
+    0 0 3px #ff9200,
+    0 0 6px #ffb30099;
+}
+.copy {
+  writing-mode: vertical-rl;
+  top: 25px;
+  left: auto;
+  right: 16px;
+  padding: 12px 6px 9px;
+  letter-spacing: 3px;
+  background: #14120ff7;
+  color: #fff4cc;
+  border-inline: 2px solid #ffdc7a;
+  font:
+    900 25px/1.24 "Hiragino Mincho ProN",
+    serif;
+}
+.banner {
+  width: 590px;
+  left: -43px;
+  height: 310px;
+  top: 673px;
+  transform: rotate(-5deg);
+  background: linear-gradient(116deg, #0f0f0e, #282722 46%, #090908 79%);
+  border-block: 4px solid #ffe09a;
+  box-shadow:
+    0 0 0 2px #a2620a,
+    0 -3px 14px #ffa80055;
+}
+.cabinet {
+  width: 146px;
+  left: 333px;
+  top: 388px;
+  transform: rotate(5deg);
+  box-shadow: 0 4px 8px #0007;
+  border-radius: 4px;
+}
+svg {
+  width: 504px;
+  overflow: visible;
+}
+.headline {
+  font-family: "Hiragino Mincho ProN", "YuMincho", serif;
+  font-weight: 900;
+  filter: drop-shadow(0 3px 2px #210e00bb);
+  transform: rotate(-10deg) skewX(-7deg);
+}
+.first {
+  left: -103px;
+  top: 392px;
+}
+.second {
+  left: -85px;
+  top: 518px;
+}
+.slot {
+  left: 334px;
+  top: 648px;
+  width: 146px;
+  padding-left: 4px;
+  letter-spacing: 4px;
+  font:
+    800 23px/31px "Hiragino Sans",
+    sans-serif;
+  background: var(--gold);
+  color: #171409;
+  transform: rotate(-5deg);
+  box-shadow:
+    0 0 0 2px #46300b,
+    0 0 0 3px #ffe093;
+}
+.logo {
+  top: 687px;
+  font-size: 86px;
+  transform: rotate(-5deg) skewX(-7deg);
+  filter: drop-shadow(0 3px 0 #10100cca);
+}
+.subtitle {
+  width: 100%;
+  top: 789px;
+  font-size: 25px;
+  line-height: 35px;
+  letter-spacing: -1px;
+  color: #fff4cd;
+}
+.footer {
+  width: 100%;
+  bottom: 0;
+  font:
+    800 22px/32px "Hiragino Sans",
+    "Yu Gothic",
+    sans-serif;
+  padding: 12px 0 14px;
+  letter-spacing: 1px;
+  color: #171309;
+  background: var(--gold);
+  border-top: 3px solid #f2be46;
+}
+.gleam {
+  height: 2px;
+  width: 78px;
+  background: linear-gradient(90deg, transparent, white, transparent);
+  filter: drop-shadow(0 0 4px #ffb000) drop-shadow(0 0 7px #ffd642);
+  transform: rotate(-10deg);
+}
+.gleam::after {
+  position: absolute;
+  content: "";
+  width: 38px;
+  height: 38px;
+  top: -18px;
+  left: 20px;
+  background: white;
+  clip-path: polygon(
+    50% 0,
+    56% 43%,
+    100% 50%,
+    56% 57%,
+    50% 100%,
+    44% 57%,
+    0 50%,
+    44% 43%
+  );
+}
