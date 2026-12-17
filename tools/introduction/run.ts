@@ -115,6 +115,12 @@ async function shoot(origin: string) {
         await context.close();
       }
       const file = `clip-${index}.mp4`;
+      const fadeFrames = Math.round(fps * 0.15);
+      const fadeOutAt = take.count - 1 - fadeFrames;
+      const videoFilters = [
+        ...(index > 0 ? [`fade=t=in:s=0:n=${fadeFrames}`] : []),
+        `fade=t=out:s=${fadeOutAt}:n=${fadeFrames}`,
+      ];
       ffmpeg(
         "-framerate",
         String(fps),
@@ -128,6 +134,8 @@ async function shoot(origin: string) {
         "0:v:0",
         "-map",
         "[audio]",
+        "-vf",
+        videoFilters.join(","),
         "-frames:v",
         String(take.count),
         "-c:v",
