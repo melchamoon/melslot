@@ -117,12 +117,6 @@
   padding-left: 1.65cqw;
   border-left: 0.3cqw solid #ffffff70;
 }
-.failure-card[data-continued] strong {
-  color: #91f6ff;
-  text-shadow:
-    0 0.35cqw #124168,
-    0 0 1.4cqw #0797bf;
-}
 .failure-card .last-echo {
   position: absolute;
   z-index: -1;

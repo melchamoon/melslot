@@ -105,6 +105,10 @@ test("楽曲失敗中はカードを伏せ、次レバーの通常画面復帰�
   await expect(page.locator("#practiceResult")).toBeHidden();
   await expect(ticket).toBeEmpty();
   await expect(notice(page)).toHaveCount(0);
+  // Not even hidden text hints at the card before the next lever.
+  expect(await page.evaluate(() => document.body.textContent)).not.toMatch(
+    /スタンプ開始|追加抽選|リプレイ12回/,
+  );
   await page.keyboard.press("3");
   await page.keyboard.press("1");
   expect(await lastStop(page)).toEqual([]);
@@ -120,6 +124,10 @@ test("楽曲失敗中はカードを伏せ、次レバーの通常画面復帰�
   await expect(failure).toBeVisible();
   await expect(ticket).toBeEmpty();
   await expect(page.locator(".lcd")).not.toContainText(/スタンプ|リプレイ12回/);
+  // Not even hidden text hints at the card before the next lever.
+  expect(await page.evaluate(() => document.body.textContent)).not.toMatch(
+    /スタンプ開始|追加抽選|リプレイ12回/,
+  );
 
   await pauseClock(page);
   await page.evaluate(() => {

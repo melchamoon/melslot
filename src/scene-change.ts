@@ -97,15 +97,12 @@ function announceRetry() {
   const go = document.createElement("em");
   go.textContent = "継続！";
   title.append("練習", go);
-  layer.append(shade);
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const cut = portraitCut(layer, "normal", "string");
-    cut.onanimationend = (event) => {
-      if (event.target === cut) cut.remove();
-    };
-    layer.append(cut);
-  }
-  layer.append(title);
+  // Reduced motion keeps the close-up in the same order, only fading it.
+  const cut = portraitCut(layer, "normal", "string");
+  cut.onanimationend = (event) => {
+    if (event.target === cut) cut.remove();
+  };
+  layer.append(shade, cut, title);
   title.onanimationend = (event) => {
     if (event.animationName === "retry-title" && announcement === layer)
       clearAnnouncement();

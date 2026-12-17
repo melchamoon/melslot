@@ -78,6 +78,13 @@
   .retry-cut > b {
     animation: retry-title 1820ms linear both;
   }
+  .retry-cut .last-slice {
+    clip-path: var(--sweep);
+    animation: none;
+  }
+  .retry-cut .last-spark {
+    animation: none;
+  }
 }
 @keyframes retry-caption {
   to {
