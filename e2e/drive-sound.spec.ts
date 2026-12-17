@@ -121,7 +121,7 @@ test("暗転後のロゴと同時にサイレン、全停止で通常停止音�
   const panel = page.locator(".faceplate");
   const wheel = page.locator("#reels");
   const symbols = wheel.locator(".cell");
-  await expect(panel).toHaveCSS("filter", "none");
+  await expect(panel).toHaveCSS("filter", "brightness(0.12)");
   await expect(wheel).toHaveCSS("filter", "none");
   await expect(symbols.first()).toHaveCSS("animation-name", "none");
   await expect(symbols.first()).toHaveCSS("filter", "brightness(0.12)");
@@ -215,7 +215,7 @@ test("突入中の再読込はサイレンを繰り返さず、次のレバー�
   );
   for (const lamp of lamps)
     await expect(lamp).toHaveAttribute("data-lamp-off", "");
-  await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
+  await expect(page.locator(".faceplate")).toHaveAttribute("data-lamp-off", "");
   await expect(page.locator("#reels .cell").first()).toHaveCSS(
     "animation-name",
     "none",
@@ -231,6 +231,7 @@ test("突入中の再読込はサイレンを繰り返さず、次のレバー�
   await page.reload();
   await readyTakes(page);
   await expect(page.locator("#driveEntry")).toHaveCount(0);
+  await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
   await expect(page.locator("#reels .cell").first()).toHaveCSS(
     "animation-name",
     "none",

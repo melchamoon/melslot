@@ -121,7 +121,7 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
   await page.click("#lowerPanel");
   await expect(page.locator("#lowerPanel")).toBeDisabled();
-  await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
+  await expect(page.locator(".faceplate")).toHaveAttribute("data-lamp-off", "");
   await expect(page.locator("#reels")).toHaveCSS("filter", "none");
   const symbols = page.locator("#reels .cell:nth-child(-n + 3)");
   await expect(symbols).toHaveCount(9);
@@ -149,11 +149,12 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   );
   await expect(page.locator("#driveEntry strong")).toBeHidden();
   expect(await styles()).toEqual(dark);
-  for (const selector of [".stops", ".diamonds"])
+  for (const selector of [".faceplate", ".stops", ".diamonds"])
     await expect(page.locator(selector)).toHaveAttribute("data-lamp-off", "");
   await expect(page.locator(".light-guide")).toHaveCount(0);
   await page.clock.runFor(1);
   await expect(page.locator("#driveEntry strong")).toBeVisible();
+  await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
   const symbolFlash = await symbols.evaluateAll((cells) => {
     const motions = cells.map((cell) => cell.getAnimations()[0]);
     const timings = motions.map((motion) => motion.effect!.getTiming());

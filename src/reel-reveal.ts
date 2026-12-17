@@ -42,7 +42,8 @@ export function reelReveal(
 ) {
   const frame = element(".frame");
   const wheel = $("reels");
-  const driveLamps = [element(".stops"), element(".diamonds")];
+  const faceplate = element(".faceplate");
+  const driveLamps = [faceplate, element(".stops"), element(".diamonds")];
   let phase: RevealPhase | undefined;
   let clock: ReturnType<typeof guideClock> | undefined;
   let montage: ReturnType<typeof playMontage> | undefined;
@@ -154,6 +155,7 @@ export function reelReveal(
         driveStrike,
         () => {
           entry?.setAttribute("data-strike", "");
+          faceplate.removeAttribute("data-lamp-off");
           impact();
         },
       ],
