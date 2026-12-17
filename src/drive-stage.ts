@@ -83,16 +83,14 @@ export function showDriveStage(
       outgoing.getContext("2d")?.drawImage(canvas, 0, 0);
       stage.dataset.merge = "";
     } else if (!finish) delete stage.dataset.merge;
-    if (merge || (moving && scene && !finish && stops === 3 && scene.stops < 3))
-      impact = performance.now();
-    else if (!scene || stops !== 3) impact = -Infinity;
+    if (merge) impact = performance.now();
+    else if (!finish) impact = -Infinity;
     const changed =
       !scene ||
       scene.finish !== finish ||
       scene.stops !== stops ||
-      scene.gain !== gain ||
       scene.last !== last;
-    scene = { finish, stops, gain, last };
+    scene = { finish, stops, last };
     if (changed || moving !== Boolean(frame)) setDriveMotion(moving);
     canvas.dataset.scene = phase;
   } else {

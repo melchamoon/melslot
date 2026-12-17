@@ -121,7 +121,30 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
   await page.click("#lowerPanel");
   await expect(page.locator("#lowerPanel")).toBeDisabled();
-  await expect(page.locator(".faceplate")).toHaveAttribute("data-lamp-off", "");
+  await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
+  await expect(page.locator("#reels")).toHaveCSS("filter", "none");
+  await expect(page.locator("#reels .cell").first()).toHaveCSS(
+    "animation-name",
+    "drive-symbol-flash",
+  );
+  const symbolFilters = await page
+    .locator("#reels .cell")
+    .evaluateAll((cells) => {
+      const frames = [0, 300, 600];
+      return frames.map((time) => {
+        for (const cell of cells) {
+          const motion = cell.getAnimations()[0];
+          motion.pause();
+          motion.currentTime = time;
+        }
+        return [...new Set(cells.map((cell) => getComputedStyle(cell).filter))];
+      });
+    });
+  expect(symbolFilters).toEqual([
+    ["brightness(1)"],
+    ["brightness(0.12)"],
+    ["brightness(1)"],
+  ]);
   await page.clock.runFor(500);
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#awardArt")).toBeHidden();
@@ -154,6 +177,10 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator("#lowerPanel")).toBeDisabled();
   await page.clock.runFor(1);
   await expect(page.locator("#driveEntry, .light-guide")).toHaveCount(0);
+  await expect(page.locator("#reels .cell").first()).toHaveCSS(
+    "animation-name",
+    "none",
+  );
   await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
   for (const selector of [".stops", ".diamonds"])
     await expect(page.locator(selector)).toHaveCSS("filter", "none");

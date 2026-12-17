@@ -115,7 +115,11 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(title).toHaveText("DUAL DRIVE");
   await expect(title).toHaveCSS("color", "rgb(255, 244, 173)");
   await expect(total).toHaveCSS("color", "rgb(255, 244, 173)");
-  await expect(stage.locator("canvas[data-scene=drive]")).toBeVisible();
+  const background = stage.locator("canvas[data-scene=drive]");
+  await expect(background).toBeVisible();
+  const frame = () =>
+    background.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  const beforeStops = await frame();
   await expect(stage.locator("canvas[data-scene=finish]")).toBeHidden();
   await expect(
     page.locator("#segments, .drive-wings, .drive-glints"),
@@ -135,9 +139,11 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
     await expect(stage).not.toHaveAttribute("data-zoom");
     await expect(cut).toHaveCount(1);
     await expect(total).toHaveText("TOTAL 50");
+    expect((await frame()) === beforeStops).toBe(true);
     await expect(games).toHaveText("LAST 5G");
   }
   await page.keyboard.press("2");
+  expect((await frame()) === beforeStops).toBe(true);
   await expect(games).toHaveText("LAST 5G");
   await expect(stage).not.toHaveAttribute("data-sky-flash");
   await expect(stage).not.toHaveAttribute("data-zoom");

@@ -4,7 +4,6 @@ type Brush = CanvasRenderingContext2D;
 export interface Lighting {
   finish: boolean;
   stops: number;
-  gain: number;
   last: boolean;
 }
 
@@ -67,7 +66,7 @@ function stageSide(c: Brush, right: boolean, time: number, scene: Lighting) {
     c.scale(-1, 1);
   }
   c.globalCompositeOperation = "lighter";
-  c.globalAlpha = scene.stops === 3 ? 1 : 0.6;
+  c.globalAlpha = gold ? 1 : 0.6;
   glow(c, 16, 230, 350, color + "aa");
   glow(c, 166, 465, 255, color + "cc");
   // Fans of moving spotlights above the audience.
@@ -103,7 +102,7 @@ function rays(c: Brush, travel: number, scene: Lighting) {
   c.translate(480, 270);
   c.globalCompositeOperation = "lighter";
   const gold = scene.finish;
-  const count = gold || scene.last ? 210 : 125;
+  const count = gold ? 210 : 125;
   for (let i = 0; i < count; i++) {
     const angle = fraction(i) * Math.PI * 2;
     const progress =
@@ -150,7 +149,7 @@ export function paintDrive(
   travel: number,
   age: number,
 ) {
-  const { finish, stops, gain } = scene;
+  const { finish } = scene;
   c.fillStyle = finish ? "#130802" : "#030520";
   c.fillRect(0, 0, 960, 540);
   stageSide(c, false, time, scene);
@@ -163,48 +162,24 @@ export function paintDrive(
   c.restore();
   audience(c, time, finish);
   if (finish) confetti(c, time);
-  if (stops !== 3 || age >= 0.75) return;
+  if (!finish || age >= 0.75) return;
   const p = age / 0.75;
   c.save();
   c.globalAlpha = 1 - p;
-  glow(c, 480, 270, 520, finish || gain >= 500 ? "#ffcf48" : "#bcecff");
+  glow(c, 480, 270, 520, "#ffcf48");
   // Sparks travel out from the impact, leaving the digits clear as they settle.
-  const sparks = finish || gain >= 500 ? 96 : gain >= 200 ? 64 : 28;
+  const sparks = 96;
   for (let i = 0; i < sparks; i++) {
     const angle = fraction(i) * 2 * Math.PI;
     const radius = (0.3 + fraction(i + 42)) * (1 - (1 - p) ** 3);
     const x = 520 * radius * Math.cos(angle);
     const y = 300 * radius * Math.sin(angle);
-    beam(
-      c,
-      480 + x,
-      270 + y,
-      480 + x * 1.08,
-      270 + y * 1.08,
-      3,
-      finish || gain >= 500 ? "#fff5ad" : x < 0 ? "#ff9c72" : "#8bfaff",
-    );
+    beam(c, 480 + x, 270 + y, 480 + x * 1.08, 270 + y * 1.08, 3, "#fff5ad");
   }
-  if (!finish && gain >= 200) {
-    for (const side of [-1, 1]) {
-      let x = 480,
-        y = 270;
-      for (let i = 1; i <= 18; i++) {
-        const nx = 480 + side * i * 28,
-          ny = 270 + (fraction(i + Math.floor(age * 18)) - 0.5) * 190;
-        beam(c, x, y, nx, ny, 12, side < 0 ? "#ff2456" : "#098fff");
-        beam(c, x, y, nx, ny, 4, "#ffffff");
-        x = nx;
-        y = ny;
-      }
-    }
-  }
-  if (finish || gain >= 500) {
-    c.lineWidth = 14 * (1 - p);
-    c.strokeStyle = finish ? "#fff5a1" : `hsl(${p * 360} 100% 72%)`;
-    c.beginPath();
-    c.ellipse(480, 270, 660 * p, 400 * p, 0, 0, 2 * Math.PI);
-    c.stroke();
-  }
+  c.lineWidth = 14 * (1 - p);
+  c.strokeStyle = "#fff5a1";
+  c.beginPath();
+  c.ellipse(480, 270, 660 * p, 400 * p, 0, 0, 2 * Math.PI);
+  c.stroke();
   c.restore();
 }

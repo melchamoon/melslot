@@ -1,3 +1,24 @@
+@media (prefers-reduced-motion: no-preference) {
+  main:not([data-calm]) .frame[data-reveal="drive"] #reels .cell {
+    animation: drive-symbol-flash 600ms steps(1, end) infinite;
+  }
+  main:not([data-calm])
+    .frame[data-reveal="drive"][data-reveal-paused]
+    #reels
+    .cell {
+    animation-play-state: paused;
+  }
+}
+@keyframes drive-symbol-flash {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(0.12);
+  }
+}
+
 /* The live deck stays behind the gold face. */
 #driveEntry {
   position: absolute;

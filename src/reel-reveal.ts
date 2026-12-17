@@ -12,7 +12,7 @@ import { winningRows, wrap } from "./engine/reels.ts";
 import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
 import { driveEntry } from "./drive-entry.ts";
-import { makeStrip } from "./reel-view.ts";
+import { makeStrip, resetReelEffects } from "./reel-view.ts";
 import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import { playMontage } from "./blue-montage.ts";
 import type { FreezeColor } from "./engine/types.ts";
@@ -42,12 +42,7 @@ export function reelReveal(
 ) {
   const frame = element(".frame");
   const wheel = $("reels");
-  const driveLamps = [
-    wheel,
-    element(".faceplate"),
-    element(".stops"),
-    element(".diamonds"),
-  ];
+  const driveLamps = [element(".stops"), element(".diamonds")];
   let phase: RevealPhase | undefined;
   let clock: ReturnType<typeof guideClock> | undefined;
   let montage: ReturnType<typeof playMontage> | undefined;
@@ -139,6 +134,7 @@ export function reelReveal(
   function drive(impact: () => void) {
     darkening = !frame.closest("[data-calm]");
     entry = driveEntry();
+    for (const reel of reels) resetReelEffects(reel);
     for (const lamp of driveLamps) lamp.setAttribute("data-lamp-off", "");
     wheel.setAttribute("aria-busy", "true");
     setPhase("drive");
