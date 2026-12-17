@@ -13,7 +13,7 @@ import { bonusUnlock, judgeLanding, lightSpan } from "./reveal-times.ts";
 type Loop = { span: number; bus: number; muted: boolean };
 interface Monitor {
   score: () => Loop[];
-  effects: { key: string; level: number }[];
+  effects: { key: string; level: number; ended: boolean }[];
   tones: number;
   beats: number[];
 }
@@ -71,11 +71,17 @@ function observeMix() {
     apply(fn, node: AudioBufferSourceNode, args: number[]) {
       if (node.loop) loops.add(node);
       const key = window.takes.name(node.buffer);
-      if (key)
-        demo.effects.push({
+      if (key) {
+        const effect = {
           key,
           level: outgoing(node),
+          ended: false,
+        };
+        demo.effects.push(effect);
+        node.addEventListener("ended", () => (effect.ended = true), {
+          once: true,
         });
+      }
       return Reflect.apply(fn, node, args);
     },
   });
@@ -287,7 +293,17 @@ test("セッションは実曲＋予告、導光板に同期して一度だけ�
   expect(await tones(page)).toBe(before);
   await page.click("#endPreview");
   await expect(page.locator("#awardArt")).toBeHidden();
-  expect((await sounds(page)).every((t) => t.stop !== undefined)).toBe(true);
+  // The longer guide-to-card preview can naturally finish the reverse sound
+  // before closing. Any still-playing sound must be explicitly stopped.
+  const retired = await page.evaluate(() =>
+    window.demo.effects.filter((e) => e.key !== "dialogue"),
+  );
+  const stopped = await sounds(page);
+  expect(retired).toHaveLength(stopped.length);
+  for (const [i, effect] of retired.entries())
+    expect(effect.ended || stopped[i].stop !== undefined, effect.key).toBe(
+      true,
+    );
   await song(page, 3840 / tracks.normal[1], 24);
 });
 
