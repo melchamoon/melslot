@@ -82,6 +82,15 @@ export class Cabinet {
     return this.page.waitForTimeout(ms);
   }
 
+  paintedAt() {
+    return this.page.evaluate(async () => {
+      // Allow the scene change to be painted before accepting camera frames.
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      return performance.timeOrigin + performance.now();
+    });
+  }
+
   async lever() {
     const panel = this.page.locator("#lowerPanel");
     if ((await panel.getAttribute("data-action")) === "bet")
@@ -269,11 +278,25 @@ export const scenes: Scene[] = [
       assert.equal(s.bonusResult?.kind, "opening");
       return seed;
     },
-    async play(game) {
+    async prepare(game) {
+      // Exclude the settled result from the outgoing still as well as the LCD.
+      await game.page.addStyleTag({
+        content: "#bonusResult{visibility:hidden!important}",
+      });
+    },
+    async start(game) {
+      const time = Date.now();
       await game.lever();
       const title = game.page.locator("#encoreStart > strong");
       await expect(title).toHaveText("ライブRUSH！");
-      await expect(title).toBeHidden();
+      await expect(game.page.locator("#bonusResult")).toHaveAttribute(
+        "hidden",
+        "",
+      );
+      return { time, frameFrom: await game.paintedAt() };
+    },
+    async play(game) {
+      await expect(game.page.locator("#encoreStart > strong")).toBeHidden();
       await game.wait(650);
       await game.stops();
     },
@@ -298,11 +321,14 @@ export const scenes: Scene[] = [
     async play(game) {
       await expect(game.page.locator(".judge-title")).toHaveText("SKY BONUS");
       await game.wait(800);
-      await game.stops();
+      await game.stops([0, 1, 2], true);
       const gain = game.page.locator(".judge-add");
       await expect(gain).toHaveText("＋300");
       await expect(gain).toBeVisible();
-      assert.equal((await game.state()).amount?.gain, 300);
+      const settled = await game.state();
+      assert.equal(settled.lastRole, "melon");
+      assert.equal(settled.pay, roles.melon[1]);
+      assert.equal(settled.amount?.gain, 300);
       await game.wait(3200);
     },
   },
@@ -319,18 +345,12 @@ export const scenes: Scene[] = [
         "data-step",
         "live",
       );
-      const frameFrom = await game.page.evaluate(async () => {
-        // Allow the scene change to be painted before accepting camera frames.
-        await new Promise(requestAnimationFrame);
-        await new Promise(requestAnimationFrame);
-        return performance.timeOrigin + performance.now();
-      });
-      return { time, frameFrom };
+      return { time, frameFrom: await game.paintedAt() };
     },
     async play(game) {
       const panel = game.page.locator("#judgeView");
       await expect(panel).toHaveAttribute("data-step", "live");
-      await game.wait(750);
+      await game.wait(1050);
       await game.stops([0, 1, 2], true);
       const settled = await game.state();
       assert.equal(settled.lastRole, "melon");
@@ -345,7 +365,7 @@ export const scenes: Scene[] = [
       await expect(
         game.page.locator('#judgeView[data-step="ready"]'),
       ).toBeHidden();
-      await game.wait(750);
+      await game.wait(1050);
       await expect(
         game.page.locator("#driveEntry:not([data-strike])"),
       ).toBeVisible();

@@ -5,7 +5,7 @@ import type { Browser } from "@playwright/test";
 import { bonusTracks, readBonusRecording } from "../../src/bonus-track.ts";
 import { fps, viewport } from "./record.ts";
 
-export const endCardSeconds = 7;
+export const endCardSeconds = 8.5;
 
 async function dataUrl(path: string, type: string) {
   return `data:${type};base64,${(await readFile(path)).toString("base64")}`;
@@ -134,6 +134,8 @@ export async function makeEndCard(browser: Browser, dir: string) {
       song,
       "-t",
       String(endCardSeconds),
+      "-vf",
+      "fade=t=in:st=0:d=0.5",
       "-af",
       `volume=${gain},afade=t=out:st=${endCardSeconds - 0.15}:d=0.15`,
       "-c:v",

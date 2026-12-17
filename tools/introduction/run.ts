@@ -103,6 +103,7 @@ async function shoot(origin: string) {
           );
         });
         await page.locator("#sound").click();
+        await page.locator("#sound").evaluate((button) => button.blur());
         await page.waitForFunction(
           () => window.introductionAudio?.context.state === "running",
         );
