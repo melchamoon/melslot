@@ -136,6 +136,8 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
     "rgb(0, 0, 0)",
   );
   await expect(page.locator("#driveEntry strong")).toBeHidden();
+  for (const selector of [".stops", ".diamonds"])
+    await expect(page.locator(selector)).toHaveAttribute("data-lamp-off", "");
   await expect(page.locator(".light-guide")).toHaveCount(0);
   await page.clock.runFor(1);
   await expect(page.locator("#driveEntry strong")).toBeVisible();
@@ -153,6 +155,8 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await page.clock.runFor(1);
   await expect(page.locator("#driveEntry, .light-guide")).toHaveCount(0);
   await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
+  for (const selector of [".stops", ".diamonds"])
+    await expect(page.locator(selector)).toHaveCSS("filter", "none");
   await expect(page.locator(".spinning")).toHaveCount(0);
   await expect(page.locator("#driveTotal")).toBeVisible();
   await expect(films).toHaveCount(0);

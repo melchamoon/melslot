@@ -42,7 +42,12 @@ export function reelReveal(
 ) {
   const frame = element(".frame");
   const wheel = $("reels");
-  const driveLamps = [wheel, element(".faceplate")];
+  const driveLamps = [
+    wheel,
+    element(".faceplate"),
+    element(".stops"),
+    element(".diamonds"),
+  ];
   let phase: RevealPhase | undefined;
   let clock: ReturnType<typeof guideClock> | undefined;
   let montage: ReturnType<typeof playMontage> | undefined;

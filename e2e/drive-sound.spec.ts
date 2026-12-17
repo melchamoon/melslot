@@ -108,8 +108,10 @@ test("暗転後のロゴと同時にサイレン、全停止で通常停止音�
     "data-action",
     "judge",
   );
-  const plate = page.locator(".faceplate");
-  await expect(plate).toHaveCSS("filter", "none");
+  const lamps = [".faceplate", "#reels", ".stops", ".diamonds"].map(
+    (selector) => page.locator(selector),
+  );
+  for (const lamp of lamps) await expect(lamp).toHaveCSS("filter", "none");
   await sound(page);
   await lever(page);
   await expect(card).toBeHidden();
@@ -117,10 +119,11 @@ test("暗転後のロゴと同時にサイレン、全停止で通常停止音�
   await expect(page.locator("#driveTotal")).toHaveText("TOTAL 0");
   await sound(page, "driveBlackout");
   await expect(page.locator("#driveEntry strong")).toBeHidden();
-  await expect(plate).toHaveCSS("filter", "brightness(0.12)");
-  await expect(page.locator("#reels")).toHaveCSS("filter", "brightness(0.12)");
+  for (const lamp of lamps)
+    await expect(lamp).toHaveCSS("filter", "brightness(0.12)");
   await expect(page.locator("#driveEntry strong")).toBeVisible();
-  await expect(plate).toHaveCSS("filter", "brightness(0.12)");
+  for (const lamp of lamps)
+    await expect(lamp).toHaveCSS("filter", "brightness(0.12)");
   await sound(page, "driveBlackout", "sirenHigh");
   const lights = await page.evaluate(() => {
     const bay = document.querySelector(".bay")!;
@@ -146,8 +149,7 @@ test("暗転後のロゴと同時にサイレン、全停止で通常停止音�
   await expect(page.locator(".spinning")).toHaveCount(0);
   expect(await played(page)).toEqual([]);
   await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
-  await expect(plate).toHaveCSS("filter", "none");
-  await expect(page.locator("#reels")).toHaveCSS("filter", "none");
+  for (const lamp of lamps) await expect(lamp).toHaveCSS("filter", "none");
   await expect(page.locator(".spinning")).toHaveCount(0);
   await checkSong(page, "driveBonus");
   const takes = await playLog(page);
@@ -193,7 +195,11 @@ test("突入中の再読込はサイレンを繰り返さず、次のレバー�
   await enter(page, s);
   await lever(page);
   await expect(page.locator("#driveEntry")).toBeVisible();
-  await expect(page.locator(".faceplate")).toHaveAttribute("data-lamp-off", "");
+  const lamps = [".faceplate", "#reels", ".stops", ".diamonds"].map(
+    (selector) => page.locator(selector),
+  );
+  for (const lamp of lamps)
+    await expect(lamp).toHaveAttribute("data-lamp-off", "");
   await sound(page, "driveBlackout");
   expect(await savedGame(page)).toMatchObject({
     judge: null,
@@ -205,7 +211,7 @@ test("突入中の再読込はサイレンを繰り返さず、次のレバー�
   await page.reload();
   await readyTakes(page);
   await expect(page.locator("#driveEntry")).toHaveCount(0);
-  await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
+  for (const lamp of lamps) await expect(lamp).toHaveCSS("filter", "none");
   await expect(page.locator(".spinning")).toHaveCount(0);
   await sound(page);
   await forceSmallGain(page);
