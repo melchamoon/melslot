@@ -1,4 +1,4 @@
-import { acceptAward, previewFilm } from "./award-controls.ts";
+import { acceptAward, pauseAwardClock, previewFilm } from "./award-controls.ts";
 import type { Locator, Page } from "@playwright/test";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
@@ -28,6 +28,9 @@ test("楽曲名を表示し、スキップ時に消える", async ({ page }) => 
   await page.click("#ok");
   await roll(page, "songGuitar");
   await expect(page.locator(".lcd > video")).toBeHidden();
+  // The intro leaves by itself after 1.1 s. A slow WebKit can spend that
+  // long waiting for a stable target, so hold the timer for the skip.
+  await pauseAwardClock(page);
   await page.click("#lowerPanel");
   const title = page.locator(".challenge-title b");
   await expect(page.locator(".lcd > video")).toBeHidden();
