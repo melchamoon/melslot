@@ -123,24 +123,8 @@ test("暗転後のロゴと同時にサイレン、全停止で通常停止音�
   const symbols = wheel.locator(".cell");
   await expect(panel).toHaveCSS("filter", "none");
   await expect(wheel).toHaveCSS("filter", "none");
-  expect(
-    await symbols.evaluateAll((cells) =>
-      cells.map((cell) => {
-        const style = getComputedStyle(cell);
-        return [
-          style.animationName,
-          style.animationDuration,
-          style.animationDelay,
-        ];
-      }),
-    ),
-  ).toEqual(
-    Array.from({ length: await symbols.count() }, () => [
-      "drive-symbol-flash",
-      "0.6s",
-      "0s",
-    ]),
-  );
+  await expect(symbols.first()).toHaveCSS("animation-name", "none");
+  await expect(symbols.first()).toHaveCSS("filter", "brightness(0.12)");
   await expect(page.locator("#driveEntry strong")).toBeHidden();
   for (const lamp of lamps)
     await expect(lamp).toHaveCSS("filter", "brightness(0.12)");
@@ -180,6 +164,7 @@ test("暗転後のロゴと同時にサイレン、全停止で通常停止音�
   await expect(page.locator("#driveEntry")).toHaveCount(0, { timeout: 8000 });
   for (const lamp of lamps) await expect(lamp).toHaveCSS("filter", "none");
   await expect(symbols.first()).toHaveCSS("animation-name", "none");
+  await expect(symbols.first()).toHaveCSS("filter", "none");
   await expect(page.locator(".spinning")).toHaveCount(0);
   await checkSong(page, "driveBonus");
   const takes = await playLog(page);
@@ -233,7 +218,7 @@ test("突入中の再読込はサイレンを繰り返さず、次のレバー�
   await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
   await expect(page.locator("#reels .cell").first()).toHaveCSS(
     "animation-name",
-    "drive-symbol-flash",
+    "none",
   );
   await sound(page, "driveBlackout");
   expect(await savedGame(page)).toMatchObject({

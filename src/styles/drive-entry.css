@@ -1,12 +1,28 @@
+main:has(#driveEntry:not([data-strike]))
+  .frame[data-reveal="drive"]
+  #reels
+  .cell {
+  filter: brightness(0.12);
+}
 @media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]) .frame[data-reveal="drive"] #reels .cell {
-    animation: drive-symbol-flash 600ms steps(1, end) infinite;
-  }
-  main:not([data-calm])
-    .frame[data-reveal="drive"][data-reveal-paused]
-    #reels
-    .cell {
-    animation-play-state: paused;
+  main:not([data-calm]):has(#driveEntry[data-strike])
+    .frame[data-reveal="drive"] {
+    --cycle: calc(1s / 12);
+    & #reels .cell {
+      animation: drive-symbol-flash var(--cycle) steps(1, end)
+        var(--flash-offset, 0s) infinite;
+    }
+    &
+      #reels
+      :is(
+        .reel:nth-child(odd) .cell:nth-child(even),
+        .reel:nth-child(even) .cell:nth-child(odd)
+      ) {
+      --flash-offset: calc(-1 * var(--cycle) / 2);
+    }
+    &[data-reveal-paused] #reels .cell {
+      animation-play-state: paused;
+    }
   }
 }
 @keyframes drive-symbol-flash {

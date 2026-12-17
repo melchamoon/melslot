@@ -123,28 +123,17 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator("#lowerPanel")).toBeDisabled();
   await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
   await expect(page.locator("#reels")).toHaveCSS("filter", "none");
-  await expect(page.locator("#reels .cell").first()).toHaveCSS(
-    "animation-name",
-    "drive-symbol-flash",
-  );
-  const symbolFilters = await page
-    .locator("#reels .cell")
-    .evaluateAll((cells) => {
-      const frames = [0, 300, 600];
-      return frames.map((time) => {
-        for (const cell of cells) {
-          const motion = cell.getAnimations()[0];
-          motion.pause();
-          motion.currentTime = time;
-        }
-        return [...new Set(cells.map((cell) => getComputedStyle(cell).filter))];
-      });
-    });
-  expect(symbolFilters).toEqual([
-    ["brightness(1)"],
-    ["brightness(0.12)"],
-    ["brightness(1)"],
-  ]);
+  const symbols = page.locator("#reels .cell:nth-child(-n + 3)");
+  await expect(symbols).toHaveCount(9);
+  const styles = () =>
+    symbols.evaluateAll((cells) =>
+      cells.map((cell) => {
+        const style = getComputedStyle(cell);
+        return [style.animationName, style.filter];
+      }),
+    );
+  const dark = Array.from({ length: 9 }, () => ["none", "brightness(0.12)"]);
+  expect(await styles()).toEqual(dark);
   await page.clock.runFor(500);
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   await expect(page.locator("#awardArt")).toBeHidden();
@@ -159,11 +148,35 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
     "rgb(0, 0, 0)",
   );
   await expect(page.locator("#driveEntry strong")).toBeHidden();
+  expect(await styles()).toEqual(dark);
   for (const selector of [".stops", ".diamonds"])
     await expect(page.locator(selector)).toHaveAttribute("data-lamp-off", "");
   await expect(page.locator(".light-guide")).toHaveCount(0);
   await page.clock.runFor(1);
   await expect(page.locator("#driveEntry strong")).toBeVisible();
+  const symbolFlash = await symbols.evaluateAll((cells) => {
+    const motions = cells.map((cell) => cell.getAnimations()[0]);
+    const timings = motions.map((motion) => motion.effect!.getTiming());
+    const frames = [1, 1000 / 24 + 1, 1000 / 12 + 1].map((time) => {
+      for (const motion of motions) {
+        motion.pause();
+        motion.currentTime = time;
+      }
+      return cells.map((cell) => getComputedStyle(cell).filter);
+    });
+    return { timings, frames };
+  });
+  const odd = Array.from({ length: 9 }, (_, i) =>
+    i % 2 ? "brightness(0.12)" : "brightness(1)",
+  );
+  const even = Array.from({ length: 9 }, (_, i) =>
+    i % 2 ? "brightness(1)" : "brightness(0.12)",
+  );
+  expect(symbolFlash.frames).toEqual([odd, even, odd]);
+  for (const [i, timing] of symbolFlash.timings.entries()) {
+    expect(Number(timing.duration)).toBeCloseTo(1000 / 12, 2);
+    expect(timing.delay).toBeCloseTo(i % 2 ? -1000 / 24 : 0, 2);
+  }
   await expect(page.locator(".light-guide")).toHaveCount(0);
   await expect(page.locator("#driveEntry strong")).toHaveCSS(
     "animation-name",
@@ -177,9 +190,8 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(page.locator("#lowerPanel")).toBeDisabled();
   await page.clock.runFor(1);
   await expect(page.locator("#driveEntry, .light-guide")).toHaveCount(0);
-  await expect(page.locator("#reels .cell").first()).toHaveCSS(
-    "animation-name",
-    "none",
+  expect(await styles()).toEqual(
+    Array.from({ length: 9 }, () => ["none", "none"]),
   );
   await expect(page.locator(".faceplate")).toHaveCSS("filter", "none");
   for (const selector of [".stops", ".diamonds"])
