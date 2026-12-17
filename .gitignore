@@ -14,6 +14,8 @@ __pycache__/
 *.py[co]
 .env*.local
 /tmp
+/tools/live3d/scenes/
+/tools/live3d/frames/
 
 # melslot-private-assets
 /public/audio/
