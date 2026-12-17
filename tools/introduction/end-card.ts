@@ -5,8 +5,7 @@ import type { Browser } from "@playwright/test";
 import { bonusTracks, readBonusRecording } from "../../src/bonus-track.ts";
 import { fps, viewport } from "./record.ts";
 
-// Finish after the opening "レディゴー" and before the next line.
-export const endCardSeconds = 12.4;
+export const endCardSeconds = 13.9;
 
 async function dataUrl(path: string, type: string) {
   return `data:${type};base64,${(await readFile(path)).toString("base64")}`;
