@@ -386,7 +386,7 @@ for (const flag of [
       enterBonus(s, "bonus");
       // A restored result hides the gifts.
       if (flag === "gift") {
-        s.left = 16;
+        s.left = 15;
         play(s, "strong");
         play(s, "bell");
       } else start(s, "melon", () => 0.92);

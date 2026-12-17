@@ -138,8 +138,8 @@ test("赤7シングルが終了したら消音し、次の青7の確定画面を
     );
   }, s);
   await page.reload();
-  await turn(page, "common");
-  await forceNext(page, "common");
+  await turn(page, "bell");
+  await forceNext(page, "bell");
   await lever(page);
   await checkSong(page, "singleBonus");
   await stop(page);

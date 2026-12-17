@@ -190,7 +190,7 @@ await test("上位のSTでボーナスを消化すると新しい10Gの最初の
   // An upper RUSH floors the seven at W.
   assert.equal(story(s, "double"), "stEntry");
   for (let count = 0; s.mode === "bonus" && count < 20; count++) {
-    assert.equal(lever(s, "common"), undefined);
+    assert.equal(lever(s, "bell"), undefined);
     finish(s);
   }
   assert.equal(s.mode, "rush");
@@ -205,7 +205,7 @@ await test("上位のSTでボーナスを消化すると新しい10Gの最初の
 function collect(s: GameState) {
   for (let i = 0; i < 20 && s.mode === "bonus"; i++) {
     const opening = !!s.verdict;
-    assert.equal(lever(s, "common"), opening ? "jackpot" : undefined);
+    assert.equal(lever(s, "bell"), opening ? "jackpot" : undefined);
     finish(s);
   }
   assert.equal(s.mode, "rush");
@@ -308,7 +308,7 @@ await test("LIVE JUDGEから消化後のSTへ。残りGや上位によらず結�
     assert.equal(play("miss"), "rise");
     assert(decideJudge(s, () => 0.98, kind));
     for (let i = 0; i < 90 && s.mode === "bonus"; i++)
-      assert.equal(play(kind === "blue" ? "bell" : "common"), undefined);
+      assert.equal(play("bell"), undefined);
     assert.equal(s.mode, "rush");
     assert.equal(s.phase, next);
     assert.equal(s.left, remaining);
@@ -354,12 +354,12 @@ await test("DUAL BONUSの完走とフィナーレは新しいセット。次の�
       }
       assert.equal(s.bonusType, "legend");
       for (let i = 0; i < 40 && s.mode === "bonus"; i++) {
-        lever(s, "common");
+        lever(s, "bell");
         finish(s);
       }
     } else if (path === "extra") {
       Object.assign(s, { left: 10, phase: "st", resume: 10, points: 1000 });
-      lever(s, "common");
+      lever(s, "bell");
       finish(s);
     } else {
       lever(s, path);

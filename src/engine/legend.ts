@@ -1,4 +1,4 @@
-import { roles } from "./rules.ts";
+import { bonusConsumption } from "./rules.ts";
 import { baseSkills, rushGames } from "./rush.ts";
 import { resetGifts } from "./gifts.ts";
 import type { Role, Random, Spin, GameState } from "./types.ts";
@@ -85,7 +85,8 @@ export function rollLegend(s: GameState, spin: Spin, rng: Random) {
   if (s.mode === "legend") spin.value = legendNote(spin.role, rng());
   else {
     spin.value = extraNote(spin.role, rng());
-    if (s.left + spin.value <= 15) spin.repeat = rng() < 0.03125;
+    if (s.left + spin.value <= bonusConsumption(spin))
+      spin.repeat = rng() < 0.03125;
   }
 }
 export function legendGain(s: GameState, spin: Spin) {
@@ -108,7 +109,7 @@ export function legendGain(s: GameState, spin: Spin) {
     }
     return false;
   }
-  s.left += spin.value - roles[spin.role][1];
+  s.left += spin.value - bonusConsumption(spin);
   return s.left <= 0;
 }
 export function validLegendRoll(s: GameState) {
@@ -129,9 +130,14 @@ export function validLegendRoll(s: GameState) {
   const validValue = notes
     ? notes.some(([, medals]) => medals === value)
     : value === 0;
+  const ending = s.left + value <= bonusConsumption(s.spin);
+  // Older saves may have drawn the repeat on a small remaining balance
+  // even when the current role no longer finishes the bonus.
   return (
     validValue &&
-    (s.left + value <= 15 ? typeof repeat === "boolean" : repeat == null)
+    (ending
+      ? typeof repeat === "boolean"
+      : repeat == null || (s.left + value <= 15 && typeof repeat === "boolean"))
   );
 }
 export function validLegend(s: GameState) {

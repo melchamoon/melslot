@@ -10,7 +10,7 @@ import { enterParkPreview, type ParkPreset } from "./park.ts";
 import { isPracticeFlag, presetCue } from "./practice.ts";
 import { stopCount, strips } from "./reels.ts";
 import { readyForFinale } from "./results.ts";
-import { isFlag, isRole, roles } from "./rules.ts";
+import { bonusConsumption, isFlag, isRole, roles } from "./rules.ts";
 import { freezeDraw, takeCZ } from "./session-cz.ts";
 import type {
   Flag,
@@ -193,13 +193,13 @@ export function drawSpin(
         ? pointDraw(s, role, rng)
         : null,
   };
+  if (common) s.spin.common = true;
   showExtension(s, rush?.hold);
   if (verdict) s.spin.verdict = verdict;
   if (shownFreeze) s.spin.freeze = shownFreeze;
   if (nextFreeze) s.spin.nextFreeze = nextFreeze;
   if (revive) s.spin.revive = true;
   if (ending || deciding || upperReveal) {
-    if (common) s.spin.common = true;
     if (blueTurn) startBlueTurn(s, s.spin, rng);
     return;
   }
@@ -217,12 +217,13 @@ export function drawSpin(
   if (s.mode === "normal" && !event)
     normalDraw(s, s.spin, rng, origin ? parkPreset : undefined);
   rollLegend(s, s.spin, rng);
+  const consumption = bonusConsumption(s.spin);
   if (
     !event &&
     s.mode === "bonus" &&
     !currentLegend(s) &&
-    s.left <= 15 &&
-    readyForFinale(s, 15)
+    s.left <= consumption &&
+    readyForFinale(s, consumption)
   )
     s.spin.afterFinale = rng() < 1 / 32;
   // Only a guaranteed transfer at this stop needs its own upgrade draw.
@@ -235,17 +236,16 @@ export function drawSpin(
     ((s.mode === "rush" && (s.left === 1 || s.phase === "st") && !rush?.hold) ||
       (s.mode === "bonus" &&
         (s.phase === "st" || !s.resume) &&
-        s.left <= roles[role][1] &&
+        s.left <= consumption &&
         !currentLegend(s) &&
-        !readyForFinale(s, roles[role][1])))
+        !readyForFinale(s, consumption)))
   )
     s.spin.ticketDrive = rng() < 1 / 32;
   if (
-    force === "common" ||
-    (!force &&
-      (s.mode === "normal" || s.mode === "cz") &&
-      role === "bell" &&
-      commonBell(s, rng))
+    !force &&
+    (s.mode === "normal" || s.mode === "cz") &&
+    role === "bell" &&
+    commonBell(s, rng)
   )
     s.spin.common = true;
 }

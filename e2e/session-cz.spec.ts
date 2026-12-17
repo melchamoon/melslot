@@ -457,7 +457,7 @@ for (const [kind, game] of [
       await expect(page.locator("#stage")).toHaveText(
         kind === "high" ? "超セッション" : "セッション",
       );
-      await forceNext(page, "common");
+      await forceNext(page, "bell");
       const centre = await row(page, 1);
       await page.click("#lowerPanel");
       await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");

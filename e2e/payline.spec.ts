@@ -313,12 +313,12 @@ test("セッション告知前の弱セッション目と告知中のリプレ�
   expectSignal(result.cells, "replayDip");
 });
 
-test("ボーナス最終ゲームの共通ベルも右下がりのラインが反転", async ({
+test("ボーナス残り10枚でも共通ベルは右下がりのラインが反転し残り枚数を維持する", async ({
   page,
 }) => {
   const s = enterBonus(initial(), "bonus");
   for (let game = 0; game < 6; game++) {
-    spin(s, "common", () => 0.98);
+    spin(s, "bell", () => 0.98);
     for (const i of [2, 1, 0]) stop(s, i);
   }
   expect(s.left).toBe(10);
@@ -334,8 +334,8 @@ test("ボーナス最終ゲームの共通ベルも右下がりのラインが�
   expect(result.pay).toBe(15);
   expect(
     await page.evaluate(
-      () => JSON.parse(localStorage.getItem("melslot.v2")!).s.bonusResult,
+      () => JSON.parse(localStorage.getItem("melslot.v2")!).s,
     ),
-  ).toMatchObject({ kind: "bonus" });
+  ).toMatchObject({ left: 10, mode: "bonus", bonusResult: null });
   expectSignal(result.cells, "bellInvert");
 });

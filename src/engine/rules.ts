@@ -1,5 +1,5 @@
 import { practiceFlags } from "./practice.ts";
-import type { Bonus } from "./types.ts";
+import type { Bonus, Spin } from "./types.ts";
 export const defaultSetting = 1;
 export const productionSetting = 6;
 export const modes = [
@@ -105,4 +105,9 @@ export function isBonus(key: string): key is Bonus {
 }
 export function isFlag(key: string): key is keyof typeof flags {
   return Object.hasOwn(flags, key);
+}
+
+// A missed stop order still consumes the internally drawn bell.
+export function bonusConsumption(spin: Spin) {
+  return spin.role === "bell" && !spin.common ? roles.bell[1] : 0;
 }

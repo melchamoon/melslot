@@ -162,7 +162,7 @@ test("ボーナス確定の直撃だけではセッション入賞音を鳴ら�
   await count(page, 0);
 });
 
-test("ボーナス最終ゲームも第3停止で入賞音が鳴り、MAX BETでは繰り返さない", async ({
+test("ボーナス残り枚数が少なくても第3停止で入賞音が鳴り、MAX BETでは繰り返さない", async ({
   page,
 }) => {
   // A decided seven keeps its full amount until its first paid game.
@@ -189,6 +189,8 @@ test("ボーナス最終ゲームも第3停止で入賞音が鳴り、MAX BETで
   await stop(page, "3");
   await expect(page.locator("#gifts [data-arrived]").first()).toBeVisible();
   await count(page, 2);
+  await draw(page, "bell");
+  for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
   await page.clock.runFor(1000);
   await page.keyboard.press("b");
   await expect(page.locator("#bonusResult")).toBeVisible();

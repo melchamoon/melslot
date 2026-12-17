@@ -149,36 +149,86 @@ await test("取りこぼしは0枚、最終ベルは超過分も含めて加算�
   assert.equal(saved.bonusResult, null);
 });
 
-await test("確定直後の1G終了は結果を優先。所持不足や貸し出しで消えず、重複計上しない", () => {
+await test("全ボーナスで押し順ベルだけが残り枚数を減らし、小役の払出は集計する", () => {
+  for (const kind of [
+    "opening",
+    "bonus",
+    "double",
+    "blue",
+    "legend",
+  ] as const) {
+    let s = initial();
+    if (kind === "opening") play(s, "at");
+    else if (kind === "legend") {
+      play(s, "legend");
+      play(s, "miss");
+      finishDriveJudge(s);
+      for (let i = 0; i < 7; i++) play(s, "miss");
+    } else {
+      enterBonus(s, kind);
+      if (kind === "blue") for (let i = 0; i < 7; i++) play(s, "miss");
+    }
+    s.left = 1;
+    const before = s.totalOut;
+    for (const [role, pay] of [
+      ["common", 15],
+      ["cherry", 2],
+      ["melon", 5],
+      ["chance", 1],
+      ["strong", 1],
+      ["middleCherry", 2],
+    ] as const) {
+      assert(start(s, role, () => 0.99));
+      const added = s.spin?.value ?? 0;
+      const left = s.left;
+      assert(stop(s, 0));
+      s = reload(s);
+      finish(s);
+      assert.equal(s.pay, pay);
+      assert.equal(s.left, left + added);
+      assert.equal(s.mode, "bonus");
+      assert.equal(s.bonusResult, null);
+    }
+    assert.equal(s.totalOut - before, 26);
+    const left = s.left;
+    play(s, "bell");
+    if (left > 15) assert.equal(s.left, left - 15);
+    else assert(s.bonusResult);
+  }
+});
+
+await test("確定直後の1G終了は結果を優先。所持不足時は貸し出し後も確定画を維持する", () => {
   for (const end of [false, true]) {
     const s = initial();
     s.coins = 6;
     play(s, "at");
     if (end) s.left = 1;
-    assert(start(s, end ? "cherry" : "miss", () => 0.94));
+    assert(start(s, end ? "bell" : "miss", () => 0.94));
     assert.equal(s.bonusNotice?.kind, "opening");
     for (const i of [2, 0, 1]) assert(stop(s, i, 0));
-    assert.equal(s.pay, 0);
-    assert.equal(s.coins, 0);
+    assert.equal(s.pay, end ? 15 : 0);
+    assert.equal(s.coins, end ? 15 : 0);
     const t = reload(s);
-    assert(!start(t, "cz"));
-    assert(!maxBet(t));
-    borrow(t);
-    assert.equal(t.coins, 500);
-    assert.equal(t.loan, 500);
+    if (!end) {
+      assert(!start(t, "cz"));
+      assert(!maxBet(t));
+      borrow(t);
+      assert.equal(t.coins, 500);
+      assert.equal(t.loan, 500);
+    }
     assert.deepEqual(
       t.bonusNotice,
       end ? null : { won: true, kind: "opening", clip: "live" },
     );
     assert.deepEqual(
       t.bonusResult,
-      end ? { kind: "opening", clip: "live", games: 1, paid: 0 } : null,
+      end ? { kind: "opening", clip: "live", games: 1, paid: 15 } : null,
     );
     assert(start(t, "miss", () => 0.97));
     assert.equal(t.bonusResult, null);
     assert.equal(t.bonusNotice, null);
     assert.equal(t.totalIn, 9);
-    assert.equal(t.totalOut, 0);
+    assert.equal(t.totalOut, end ? 15 : 0);
     assert.equal(t.at, 1);
   }
 });
@@ -218,10 +268,10 @@ await test("DUAL DRIVEは7Gと払い出しをまとめ、上乗せ中や払い�
   assert.equal(s.left, 350);
   play(s, "cherry", 0.25);
   assert.equal(s.bonusProgress?.paid, 107);
-  assert.equal(s.left, 378);
+  assert.equal(s.left, 380);
   s = reload(s);
   for (let i = 0; i < 25; i++) play(s, "bell", 0.2);
-  assert.equal(s.left, 3);
+  assert.equal(s.left, 5);
   play(s, "bell", 0);
   assert.deepEqual(s.bonusResult, {
     kind: "legend",

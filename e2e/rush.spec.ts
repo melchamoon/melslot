@@ -97,7 +97,7 @@ test("開封済みギフトは途中のセーブから復元し、特典はボ�
 }) => {
   const s = initial();
   enterBonus(s, "bonus");
-  s.left = 16;
+  s.left = 15;
   start(s, "strong", () => 0.999);
   for (const i of [0, 1, 2]) stop(s, i);
   start(s, "bell", () => 0.5);

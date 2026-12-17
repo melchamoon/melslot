@@ -17,7 +17,7 @@ import {
 } from "./results.ts";
 import { baseSkills, rushGames, settleHold } from "./rush.ts";
 import { applySkill, openGifts, awardPoints, resetGifts } from "./gifts.ts";
-import { roles } from "./rules.ts";
+import { bonusConsumption, roles } from "./rules.ts";
 import { sessionGames } from "./session-cz.ts";
 import { leftVictory, leftVictoryRole } from "./reels.ts";
 function log(s: GameState, label: string) {
@@ -210,11 +210,10 @@ export function paySpin(s: GameState, spin: Spin) {
       s.live.missed = (s.live.missed ?? 0) + nominal - s.pay;
     s.best = Math.max(s.best, s.earned);
   }
-  return nominal;
 }
 
-function advanceBonus(s: GameState, spin: Spin, nominal: number) {
-  s.left -= nominal;
+function advanceBonus(s: GameState, spin: Spin) {
+  s.left -= bonusConsumption(spin);
   if (s.bonusType === "opening") {
     if (spin.openingSkill) applySkill(s, spin.openingSkill);
   } else if (spin.points) awardPoints(s, spin.points);
@@ -228,7 +227,7 @@ function advanceBonus(s: GameState, spin: Spin, nominal: number) {
   advanceRush(s, spin.ticketDrive);
 }
 
-export function advanceGame(s: GameState, spin: Spin, nominal: number) {
+export function advanceGame(s: GameState, spin: Spin) {
   // The success announcement settles its payout before the new ST starts.
   if (spin.verdict?.kind === "upper") return;
   const { event, role, track } = spin;
@@ -391,7 +390,7 @@ export function advanceGame(s: GameState, spin: Spin, nominal: number) {
       s.retry = true;
       break;
     case "bonus":
-      return advanceBonus(s, spin, nominal);
+      return advanceBonus(s, spin);
     case "rush":
       s.left--;
       advanceRush(s, spin.ticketDrive);

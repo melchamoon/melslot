@@ -11,7 +11,7 @@ async function entry(page: Page, track: Instrument) {
   s.track = track;
   enterBonus(s, "bonus");
   s.left = 61;
-  expect(start(s, "common", () => 0.99)).toBe(true);
+  expect(start(s, "bell", () => 0)).toBe(true);
   for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
   expect(s.left).toBe(46);
   await page.addInitScript((data) => {
@@ -24,7 +24,7 @@ async function entry(page: Page, track: Instrument) {
   // The test holds the initial movie request until after the first assertion.
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("main")).toHaveAttribute("data-mode", "bonus");
-  await forceNext(page, "common");
+  await forceNext(page, "bell");
   await page.click("#lowerPanel");
   await expect(page.locator("#awardArt")).toBeHidden();
 }
@@ -57,7 +57,7 @@ async function blockLoop(page: Page, angle: string) {
 }
 
 const stops = async (page: Page) => {
-  for (const i of "123") await page.keyboard.press(i);
+  for (let i = 0; i < 3; i++) await page.click("#lowerPanel");
 };
 
 test("確定明けとカメラ切替で動画が遅れても演奏を保ち、実際の終了時だけ結果を出す", async ({
@@ -92,7 +92,7 @@ test("確定明けとカメラ切替で動画が遅れても演奏を保ち、�
 
   const duoVideo = await player.elementHandle();
   for (let i = 0; i < 3; i++) {
-    await forceNext(page, "common");
+    await forceNext(page, "bell");
     await page.click("#lowerPanel");
     await expectStage(page, "duo");
     await stops(page);
@@ -204,7 +204,7 @@ test("ソロの初コマより早い切替は同じ下絵でつなぎ、終了�
     await expect(still).toHaveAttribute("src", /stage-drum\.webp$/);
     await expect(still).toBeVisible();
     for (let i = 0; i < 3; i++) {
-      await forceNext(page, "common");
+      await forceNext(page, "bell");
       await page.click("#lowerPanel");
       await expect(still).toBeVisible();
       await stops(page);

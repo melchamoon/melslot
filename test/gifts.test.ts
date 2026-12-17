@@ -140,7 +140,7 @@ await test("レバーで保存した複数ギフトはボーナス終了時に�
   const s = initial();
   bonus(s, "double");
   s.points = 50;
-  s.left = 16;
+  s.left = 15;
   const rolls = [0.99, 0.9, 0.6, 0, 0.6, 0, 0, 0.3, 0.1];
   assert(start(s, "strong", () => rolls.shift()!));
   assert.equal(s.spin?.points?.gain, 300);
@@ -206,6 +206,7 @@ await test("プロローグのスキルと赤ギフトは復帰した初回・�
           : spin.points?.gifts[0]?.reward;
         assert.deepEqual(reward, { kind: "lamp", part, level: lv });
         for (const i of spin.nav ?? [0, 1, 2]) assert(stop(s, i));
+        if (opening) play(s, "bell");
         const restored = save(s);
         assert.equal(restored.phase, phase);
         assert.equal(restored.skills[part], lv);

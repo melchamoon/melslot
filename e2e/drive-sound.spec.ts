@@ -296,8 +296,8 @@ for (const clip of ["legend", "finale"] as const) {
           clip === "finale" ? "strong" : "miss",
           clip === "finale" ? 0.999 : 0,
         );
-      while (s.mode === "bonus" && s.left > 15) playGame(s, "common", 0.98);
-      playGame(s, "common", 0);
+      while (s.mode === "bonus" && s.left > 15) playGame(s, "bell", 0.98);
+      playGame(s, "bell", 0);
       expect(s.bonusResult?.kind).toBe("legend");
       if (clip === "finale") expect(s.mode).toBe("finale");
       else expect(s.verdict).toMatchObject({ kind: "legend", clip });

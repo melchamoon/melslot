@@ -57,7 +57,7 @@ await test("当落保留の実入賞も鳴り、次のレバーのセッショ�
   assert.equal(play(s, "miss"), "");
 });
 
-await test("確定画でもボーナス最終ゲームでも実際のセッション目の入賞音が鳴る", () => {
+await test("確定画でもボーナス中でも実際のセッション目の入賞音が鳴る", () => {
   const s = initial();
   assert.equal(play(s, "judge"), "");
   assert.equal(play(s, "strong"), "session");
@@ -68,7 +68,8 @@ await test("確定画でもボーナス最終ゲームでも実際のセッシ�
   s.left = 1;
   assert.equal(play(s, "strong"), "session");
   assert.equal(s.pay, 1);
-  assert(s.bonusResult);
+  assert.equal(s.left, 1);
+  assert.equal(s.bonusResult, null);
 });
 
 await test("確定画面でもベル・リプレイ・弱セッション目・通常チェリー・スイカは入賞時の音を使う", () => {
@@ -119,7 +120,7 @@ await test("確定、LIVE JUDGE、青の枚数決定でも実際のベルを鳴�
   }
 });
 
-await test("ボーナス最終ゲームも実入賞に応じて第3停止で鳴る", () => {
+await test("ボーナスの残り1枚でも実入賞に応じて第3停止で鳴る", () => {
   for (const [role, cue, pay] of [
     ["bell", "bell", 15],
     ["common", "bell", 15],
@@ -132,7 +133,8 @@ await test("ボーナス最終ゲームも実入賞に応じて第3停止で鳴�
     s.left = 1;
     assert.equal(play(s, role), cue);
     assert.equal(s.pay, pay);
-    assert(s.bonusResult);
+    assert.equal(!!s.bonusResult, role === "bell");
+    if (role !== "bell") assert.equal(s.left, 1);
     assert.equal(s.resultBet, false);
   }
   const s = enterBonus(initial(), "bonus");

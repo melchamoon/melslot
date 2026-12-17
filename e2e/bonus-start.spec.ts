@@ -21,7 +21,7 @@ function announced(flag: Entry, end = false) {
   if (judged(flag)) payingBonus(s, flag);
   else game(s, flag);
   if (end) s.left = 1;
-  if (end || !judged(flag)) game(s, "common");
+  if (end || !judged(flag)) game(s, end ? "bell" : "common");
   if (end) expect(s.bonusResult).toBeTruthy();
   else if (!judged(flag)) expect(s.bonusNotice).toBeTruthy();
   return s;

@@ -158,7 +158,7 @@ await test("特化ボーナスは上乗せ区間と全支払いを済ませて�
   for (let i = 0; i < 300; i++) run(s, "bell");
   assert.equal(s.finales, 0);
   run(s, "strong");
-  assert.equal(s.left, 2799);
+  assert.equal(s.left, 2800);
   while (s.mode === "bonus") run(s, "bell");
   assert.equal(s.lastClip, "finale");
   assert.equal(restore(s).live!.anchor, liveNet(s));

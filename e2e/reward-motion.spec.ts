@@ -35,7 +35,7 @@ async function stopAll(page: Page, s: GameState) {
 function finalSpin() {
   const s = initial();
   enterBonus(s, "bonus");
-  s.left = 16;
+  s.left = 15;
   settle(s, "strong", 0.999);
   expect(start(s, "bell", () => 0.5)).toBe(true);
   return s;

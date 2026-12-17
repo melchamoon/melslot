@@ -115,10 +115,10 @@ await test("最終ゲーム後のMAX BETで合計を表示。転送後も同額�
   const extra = land(t)!;
   assert.equal(extra.total, 1600);
   assert.equal(extra.gain, 300);
-  assert.equal(t.left, 1599); // 1 nominal medal is distinct from the addition.
+  assert.equal(t.left, 1600); // The rare role adds without consuming medals.
   lever(t, "bell", 0.12);
   assert.equal(land(t)!.gain, 0);
-  assert.equal(t.left, 1584);
+  assert.equal(t.left, 1585);
   assert.equal(driveFrame(t)!.total, 1600);
 });
 await test("押し順ミスでも上乗せと実払出は別。ボーナスの終了と再演で前の上乗せは残らない", () => {

@@ -125,7 +125,7 @@ await test("プロローグBONUSのスキルを初回20Gへ継承し、前半50G
   round(s, "at");
   assert.equal(s.left, 100);
   round(s, "strong", () => 0.45);
-  assert.equal(s.left, 99);
+  assert.equal(s.left, 100);
   assert.equal(
     s.skills.reduce((a, b) => a + b),
     1,

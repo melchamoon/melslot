@@ -101,6 +101,9 @@ const freezeRates = {
 } as const;
 // A lost last game of wagakki can still come back with a rainbow.
 export const reviveRate = 0.125;
+
+// Adjust CZ success without changing the role or freeze-color draws.
+const successWeights = [0.5, 0.955, 0.96, 0.935, 0.935, 0.95, 0.96, 1] as const;
 function pickColor(weights: readonly number[], r: number): FreezeColor {
   for (const [i, weight] of weights.entries())
     if ((r -= weight) < 0) return freezeColors[i];
@@ -150,13 +153,13 @@ export function freezeDraw(
       ? true
       : result === "miss"
         ? false
-        : !!color && rng() < freezeWins[color] * (s.setting === 0 ? 0.5 : 1));
+        : !!color && rng() < freezeWins[color] * successWeights[s.setting]);
   if (
     !won &&
     (!result || result === "auto") &&
     s.mode === "extra" &&
     s.left === 1 &&
-    rng() < reviveRate * (s.setting === 0 ? 0.5 : 1)
+    rng() < reviveRate * successWeights[s.setting]
   )
     return { event: "pass", color: "rainbow", revive: true };
   // A forced success without a freeze still needs a cue on the next lever.

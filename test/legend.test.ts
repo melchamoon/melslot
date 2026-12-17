@@ -49,9 +49,9 @@ await test("7Gの上乗せを第3停止で反映、払い出しと別々に集�
   assert.equal(s.left, 1750);
   assert.equal(s.legend?.gains, 7);
   round(s, "cherry");
-  assert.equal(s.left, 1778);
+  assert.equal(s.left, 1780);
   round(s, "strong", 0.71);
-  assert.equal(s.left, 2077);
+  assert.equal(s.left, 2080);
   while (s.mode === "bonus") round(s, "bell");
   assert.equal(s.mode, "rush");
   assert(s.upper);

@@ -91,7 +91,7 @@ test("シングルの終了画面はドラムRUSHの絵とTOTALのみ", async ({
 }, testInfo) => {
   const s = initial();
   enterBonus(s, "bonus");
-  s.left = 16;
+  s.left = 15;
   settle(s, "strong");
   start(s, "bell", () => 0.5);
   await load(page, s);

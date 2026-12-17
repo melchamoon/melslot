@@ -198,8 +198,8 @@ function finishSpin(
   const stamp = contest === "song" && !!s.cue?.card && spin.stamps === 0;
   const challenge = spin.rush?.final ? (s.hold ?? s.rematch) : null;
   const bonus = activeBonus(s);
-  const nominal = paySpin(s, spin);
-  advanceGame(s, spin, nominal);
+  paySpin(s, spin);
+  advanceGame(s, spin);
   s.czFreeze = spin.nextFreeze ?? "";
   s.verdict = settleVerdict(s, contest, stamp);
   if (
