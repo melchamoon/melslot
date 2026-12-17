@@ -1,5 +1,14 @@
-export function sizeAward(target: HTMLElement, length: number) {
+import { awardAmountTier } from "./engine/award-amount.ts";
+
+const awardWidths = { small: "60cqw", medium: "70cqw", large: "80cqw" };
+
+export function sizeAward(target: HTMLElement, amount: number) {
+  const length = String(amount).length;
   target.style.setProperty("--award-length", String(length));
+  target.style.setProperty(
+    "--award-width",
+    awardWidths[awardAmountTier(amount)],
+  );
 }
 
 export function aimSkyNumber(number: HTMLElement, total: Element) {

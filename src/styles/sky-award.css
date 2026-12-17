@@ -3,7 +3,10 @@
   #judgeView[data-sky] .judge-add,
   #judgeView[data-sky] .judge-value
 ) {
-  --award-display-width: min(80cqw, calc(80cqw / 3 * var(--award-length)));
+  --award-display-width: min(
+    var(--award-width),
+    calc(var(--award-width) / 3 * var(--award-length))
+  );
   --award-digit-width: calc(var(--award-display-width) / var(--award-length));
   /* Both numeral sets fit their widest glyph within this aspect ratio. */
   --award-digit-height: calc(var(--award-digit-width) * 1.25);
@@ -205,7 +208,7 @@
 ) {
   animation:
     sky-grow var(--sky-intro) linear,
-    sky-pulse 70ms linear var(--sky-intro) 10;
+    sky-pulse 60ms linear var(--sky-intro) 14;
 }
 
 :is(
@@ -227,7 +230,7 @@
   pointer-events: none;
   background: radial-gradient(ellipse, #eaf7ff, #9bceff60);
   opacity: 0;
-  animation: award-flash 200ms ease-out var(--sky-intro) 3;
+  animation: award-flash 60ms linear var(--sky-intro) 14;
 }
 
 :is(
@@ -267,15 +270,15 @@
     transform: scale(1);
   }
   50% {
-    transform: scale(1.2);
+    transform: scale(1.5);
   }
 }
 
 @keyframes award-flash {
   0% {
-    opacity: 0.28;
+    opacity: 1;
   }
-  65%,
+  42%,
   100% {
     opacity: 0;
   }

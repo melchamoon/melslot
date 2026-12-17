@@ -1,7 +1,11 @@
 import type { Locator } from "@playwright/test";
 import { expect } from "./fixtures.ts";
 
-export async function expectAwardGlyphHeight(glyphs: Locator, count: number) {
+export async function expectAwardGlyphHeight(
+  glyphs: Locator,
+  count: number,
+  width: number,
+) {
   await expect(glyphs).toHaveCount(count);
   const ratios = await glyphs.evaluateAll((images) =>
     images.map((image) => {
@@ -9,7 +13,8 @@ export async function expectAwardGlyphHeight(glyphs: Locator, count: number) {
       return parseFloat(getComputedStyle(image).height) / lcdWidth;
     }),
   );
-  for (const ratio of ratios) expect(ratio).toBeCloseTo(1 / 3, 3);
+  for (const ratio of ratios)
+    expect(ratio).toBeCloseTo((width / Math.max(3, count)) * 1.25, 3);
 }
 
 export async function expectAwardWidth(digits: Locator, ratio: number) {
@@ -42,21 +47,32 @@ export async function expectAwardMotion(digits: Locator, ratio: number) {
     grow.currentTime = 500;
     pulse.currentTime = 500;
     const pulseLow = matrix().a;
-    pulse.currentTime = 535;
+    pulse.currentTime = 530;
     const pulseHigh = matrix().a;
+    pulse.currentTime = 560;
+    const secondPulseLow = matrix().a;
     [grow.currentTime, pulse.currentTime] = times;
-    return { timing, firstScale, quarterTurn, fullTurn, pulseLow, pulseHigh };
+    return {
+      timing,
+      firstScale,
+      quarterTurn,
+      fullTurn,
+      pulseLow,
+      pulseHigh,
+      secondPulseLow,
+    };
   });
   expect(stages).toEqual({
     timing: [
       { delay: 0, duration: 500, iterations: 1 },
-      { delay: 500, duration: 70, iterations: 10 },
+      { delay: 500, duration: 60, iterations: 14 },
     ],
     firstScale: 0.25,
     quarterTurn: true,
     fullTurn: true,
     pulseLow: 1,
-    pulseHigh: 1.2,
+    pulseHigh: 1.5,
+    secondPulseLow: 1,
   });
   await expectAwardWidth(digits, ratio);
 }
@@ -69,15 +85,36 @@ export async function expectAwardFlash(container: Locator) {
         animationDuration,
         animationDelay,
         animationIterationCount,
+        animationTimingFunction,
       } = getComputedStyle(el, "::before");
       return [
         animationName,
         animationDuration,
         animationDelay,
         animationIterationCount,
+        animationTimingFunction,
       ];
     }),
-  ).toEqual(["award-flash", "0.2s", "0.5s", "3"]);
+  ).toEqual(["award-flash", "0.06s", "0.5s", "14", "linear"]);
+  const frames = await container.evaluate((el) => {
+    const flash = el
+      .getAnimations({ subtree: true })
+      .find(
+        (animation) =>
+          animation instanceof CSSAnimation &&
+          animation.animationName === "award-flash",
+      );
+    const effect = flash?.effect as KeyframeEffect | undefined;
+    return effect?.getKeyframes().map(({ offset, opacity }) => ({
+      offset,
+      opacity,
+    }));
+  });
+  expect(frames).toEqual([
+    { offset: 0, opacity: "1" },
+    { offset: 0.42, opacity: "0" },
+    { offset: 1, opacity: "0" },
+  ]);
 }
 
 export async function expectAwardPlus(award: Locator) {

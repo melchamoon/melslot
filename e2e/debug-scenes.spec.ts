@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { Snapshot } from "../src/engine/types.ts";
+import { expectAwardWidth } from "./award-motion.ts";
 import { forceNext, openDebug } from "./debug.ts";
 import { productionURL } from "./ports.ts";
 import { expect, test } from "./fixtures.ts";
@@ -168,6 +169,7 @@ test("見どころの青7は1G目を0枚で始め、第3停止で上乗せする
     await expect(page.locator(".judge-value")).toHaveText("0");
   }
   await expect(page.locator(".judge-add")).toHaveText("＋50");
+  await expectAwardWidth(page.locator(".judge-add"), (0.6 / 3) * 2);
   expect((await saved(page)).s.amount).toMatchObject({ games: 1, value: 50 });
   await pull(page);
   await expect(page.locator(".judge-value")).toHaveText("50");

@@ -86,7 +86,7 @@ export function driveScore(value: number, phase: DriveFrame["phase"]) {
   const amount = document.createElement("span");
   amount.className = "drive-amount";
   amount.append(driveFigure(value, phase !== "finish"));
-  sizeAward(score, String(value).length);
+  sizeAward(score, value);
   score.append(amount);
   return score;
 }

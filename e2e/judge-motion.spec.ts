@@ -310,10 +310,11 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
     );
   }
   await stageTotal(page, 0);
-  await expectAwardMotion(gain, (0.8 / 3) * 2);
+  await expectAwardMotion(gain, (0.6 / 3) * 2);
   await expectAwardGlyphHeight(
     gain.locator(".drive-glyphs > span:not(.drive-plus) img"),
     2,
+    0.6,
   );
   await expectAwardFlash(stage.locator(".judge-score"));
   const layout = await gain.evaluate((el) => {
@@ -339,7 +340,7 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
     Math.abs(number.y + number.height / 2 - bounds.y - bounds.height / 2),
   ).toBeLessThan(2);
   await page.setViewportSize({ width: 430, height: 900 });
-  await expectAwardWidth(gain, (0.8 / 3) * 2);
+  await expectAwardWidth(gain, (0.6 / 3) * 2);
   await advance(page);
   await expect(games).toHaveText("LAST 4G");
   await expect(stage).toHaveAttribute("data-sky", "day");
@@ -353,11 +354,11 @@ test("青7の第3停止で枚数が拡大し、次のレバーでTOTALに加算�
   await collected(page, 50);
 });
 
-for (const [games, roll, skies, finish] of [
-  [0, 0.01, ["sunset", "sunset"], "gold"],
-  [1, 0.01, ["day", "sunset"], "gold"],
-  [0, 0.4, ["sunset", "night"], "gold"],
-  [0, 0.98, ["sunset", "night"], "prism"],
+for (const [games, roll, skies, finish, width] of [
+  [0, 0.01, ["sunset", "sunset"], "gold", 0.7],
+  [1, 0.01, ["day", "sunset"], "gold", 0.7],
+  [0, 0.4, ["sunset", "night"], "gold", 0.7],
+  [0, 0.98, ["sunset", "night"], "prism", 0.8],
 ] as const) {
   test(`SKY BONUSの停止ごとの背景 ${games}G消化済み・抽選値${roll}`, async ({
     page,
@@ -396,7 +397,7 @@ for (const [games, roll, skies, finish] of [
     }
     await page.keyboard.press("2");
     const gain = stage.locator(".judge-add");
-    await expectAwardWidth(gain, 0.8);
+    await expectAwardWidth(gain, width);
     await expect(gain.locator(".drive-plus img")).toHaveAttribute(
       "src",
       new RegExp(`drive-${finish}-plus\\.webp$`),
@@ -404,6 +405,7 @@ for (const [games, roll, skies, finish] of [
     await expectAwardGlyphHeight(
       gain.locator(".drive-glyphs > span:not(.drive-plus) img"),
       3,
+      width,
     );
     await expectAwardPlus(gain);
     await expect(stage).toHaveAttribute("data-sky", skies[1]);
@@ -484,7 +486,7 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   });
   expect(layout).toEqual({ centered: true, titleAboveTotal: true });
   const glyphs = digits.locator(".drive-glyphs img");
-  await expectAwardGlyphHeight(glyphs, 3);
+  await expectAwardGlyphHeight(glyphs, 3, 0.8);
   for (const [index, glyph] of ["3", "0", "0"].entries()) {
     await expect(glyphs.nth(index)).toHaveAttribute(
       "src",

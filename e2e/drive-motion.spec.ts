@@ -255,11 +255,11 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   ).toMatch(/^text(?:,\s*text)*$/);
 });
 
-for (const [role, roll, gain, color, finish] of [
-  ["miss", 0, 50, undefined, "diamond"],
-  ["miss", 0.2, 100, "red", "gold"],
-  ["replay", 0.85, 200, "red", "gold"],
-  ["strong", 0.95, 300, "rainbow", "prism"],
+for (const [role, roll, gain, color, finish, width] of [
+  ["miss", 0, 50, undefined, "diamond", 0.6],
+  ["miss", 0.2, 100, "red", "gold", 0.7],
+  ["replay", 0.85, 200, "red", "gold", 0.7],
+  ["strong", 0.95, 300, "rainbow", "prism", 0.8],
 ] as const) {
   test(`${gain}枚の第1停止だけでカットインを判定し、復帰時に再生しない`, async ({
     page,
@@ -315,12 +315,19 @@ for (const [role, roll, gain, color, finish] of [
       );
     }
     const length = String(gain).length;
-    await expectAwardWidth(figure, (0.8 / 3) * length);
+    await expectAwardWidth(figure, (width / 3) * length);
     await expectAwardGlyphHeight(
       figure.locator(".drive-glyphs > span:not(.drive-plus) img"),
       length,
+      width,
     );
     await expectAwardPlus(figure);
+    await page.reload();
+    await expect(figure).toHaveText(`＋${gain}`);
+    await expectAwardWidth(figure, (width / 3) * length);
+    await expect(glyphs).toHaveCount(length + 1);
+    await expectAwardPlus(figure);
+    await expect(figure).toHaveCSS("animation-name", "none");
   });
 }
 

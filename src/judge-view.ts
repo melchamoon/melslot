@@ -135,7 +135,7 @@ const counter = blueCounter(({ total, gain, phase }) => {
     value.firstElementChild?.matches(".drive-figure") ?? false;
   if (value.textContent !== text || showsFigure !== result) {
     if (result && total != null) {
-      sizeAward(value, text.length);
+      sizeAward(value, total);
       value.replaceChildren(driveFigure(total));
     } else value.replaceChildren(numeralFace(text));
   }
@@ -144,7 +144,7 @@ const counter = blueCounter(({ total, gain, phase }) => {
   if (gainText !== gainKey || intro) {
     gainKey = gainText;
     if (gain) {
-      sizeAward(addition, String(gain).length);
+      sizeAward(addition, gain);
       addition.replaceChildren(driveFigure(gain, true));
     } else addition.replaceChildren();
   }
