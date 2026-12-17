@@ -129,37 +129,16 @@
   }
 }
 main:has(.frame[data-reveal="seven"])
-  #judgeView[data-step="seven"]
+  #judgeView[data-step="seven"][data-kind="blue"]
   .judge-flash {
   z-index: 2;
   background: radial-gradient(ellipse at 50% 45%, #fff 35%, #d9ecff);
-}
-main:has(.frame[data-reveal="seven"])
-  #judgeView[data-step="seven"][data-kind="blue"]
-  .judge-flash {
   animation: judge-landing-fade 620ms ease-out;
-}
-@media (prefers-reduced-motion: no-preference) {
-  main:not([data-calm]):has(.frame[data-reveal="seven"])
-    #judgeView[data-step="seven"]
-    .judge-flash {
-    animation: judge-landing-flash 80ms ease-out 300ms 5;
-  }
 }
 main:has(.frame[data-reveal-paused])
   #judgeView[data-step="seven"]
   .judge-flash {
   animation-play-state: paused;
-}
-@keyframes judge-landing-flash {
-  from,
-  20% {
-    opacity: 1;
-  }
-  70%,
-  to {
-    opacity: 0;
-  }
 }
 @keyframes judge-landing-fade {
   from {
