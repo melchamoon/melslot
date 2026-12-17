@@ -5,7 +5,7 @@ import type { Browser } from "@playwright/test";
 import { bonusTracks, readBonusRecording } from "../../src/bonus-track.ts";
 import { fps, viewport } from "./record.ts";
 
-export const endCardSeconds = 13.9;
+export const endCardSeconds = 14.4;
 
 async function dataUrl(path: string, type: string) {
   return `data:${type};base64,${(await readFile(path)).toString("base64")}`;

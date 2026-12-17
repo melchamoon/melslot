@@ -70,8 +70,6 @@ function afterPrologue() {
   return game;
 }
 
-const judgeFirstStopDelay = 1350;
-
 interface Scene {
   name: string;
   seed(): Snapshot;
@@ -307,7 +305,7 @@ export const scenes: Scene[] = [
     },
     async play(game, time) {
       const panel = game.page.locator("#judgeView");
-      await game.wait(Math.max(0, time + judgeFirstStopDelay - Date.now()));
+      await game.wait(Math.max(0, time + 1650 - Date.now()));
       await game.stops([0, 1, 2], true);
       await expect(panel).toHaveAttribute("data-step", "ready");
       const settled = await game.state();
@@ -392,7 +390,7 @@ export const scenes: Scene[] = [
         "data-step",
         "live",
       );
-      await game.wait(Math.max(0, time + judgeFirstStopDelay - Date.now()));
+      await game.wait(Math.max(0, time + 1350 - Date.now()));
       await game.stops([0, 1], true);
     },
     async start(game) {
