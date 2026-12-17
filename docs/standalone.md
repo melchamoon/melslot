@@ -32,7 +32,7 @@ Chrome の代わりに `npx playwright install chromium` で導入した Chromiu
 make introduction-movie
 ```
 
-`standalone/introduction.mp4` に、ゲーム音付きの約50秒の本編と8.5秒の告知を合わせた縦長動画を出力します。
+`standalone/introduction.mp4` に、ゲーム音付きの約50秒の本編と12.4秒の告知を合わせた縦長動画を出力します。
 通常時の「あ、髪に挟んでた！」、楽曲チャレンジの3G成功、セッションの赤フリーズと当選、
 ライブRUSH突入、SKY BONUSの＋300枚、
 LIVE JUDGEからDUAL DRIVEに入る暗転までを順に収録します。
@@ -40,7 +40,7 @@ LIVE JUDGEからDUAL DRIVEに入る暗転までを順に収録します。
 SKY BONUSの上乗せでは順押しでスイカを揃えます。
 LIVE JUDGEは開始レバーから収録し、第一停止前に1.05秒待ってから順押しでスイカを揃えます。
 第三停止から約1.05秒後に暗転へ進み、約1.05秒収録します。
-末尾には新台告知画とW BONUSの楽曲を8.5秒追加し、告知画は0.5秒でフェードインします。
+末尾には新台告知画とW BONUSの楽曲を「レディゴー」の後まで12.4秒追加し、告知画は0.5秒でフェードインします。
 
 コマンドを実行するたびに一時ディレクトリに開発版をビルドし、分離したブラウザで
 [収録台本](/tools/introduction/scenes.ts)に沿ってゲームの画面とゲーム音を収録します。
