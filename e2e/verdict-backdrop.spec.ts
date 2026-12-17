@@ -3,6 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import type { HoldStory } from "../src/engine/types.ts";
 import { stories } from "../src/st-story.ts";
 import { forceDetails, forceNext } from "./debug.ts";
+import { heldScreenshot } from "./held-screenshot.ts";
 import { expect, test } from "./fixtures.ts";
 
 test.beforeEach(async ({ page }) => {
@@ -241,6 +242,9 @@ test("成功絵の読み込みは3停止を妨げず次のレバー後に届い�
   page,
 }, info) => {
   const release = await postpone(page, "selection");
+  // Firefox and WebKit reuse the copy loaded at startup without a request.
+  // Reload so that copy waits too and the card really misses its picture.
+  await page.reload({ waitUntil: "domcontentloaded" });
   try {
     await song(page, "8", "short", "cz");
     await pin(page);
@@ -249,9 +253,7 @@ test("成功絵の読み込みは3停止を妨げず次のレバー後に届い�
     await finishReveal(page);
     await covered(page, "#awardArt", /backstage[.]jpg/);
     await expect(page.locator("#awardArt > img")).toHaveCount(0);
-    await page
-      .locator(".lcd")
-      .screenshot({ path: info.outputPath("waiting.png") });
+    await heldScreenshot(page.locator(".lcd"), info.outputPath("waiting.png"));
     for (const key of "132") await page.keyboard.press(key);
     await expect(page.locator("#awardArt")).toBeVisible();
     await page.click("#lowerPanel");

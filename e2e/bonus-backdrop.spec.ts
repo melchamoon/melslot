@@ -4,6 +4,7 @@ import type { Instrument } from "../src/engine/types.ts";
 import { acceptAward, pauseAwardClock } from "./award-controls.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext } from "./debug.ts";
+import { heldScreenshot } from "./held-screenshot.ts";
 import { expect, pullLever, test } from "./fixtures.ts";
 
 async function entry(page: Page, track: Instrument) {
@@ -71,7 +72,7 @@ test("確定明けとカメラ切替で動画が遅れても演奏を保ち、�
     await entry(page, "drum");
     await expectStage(page, "drum");
     await expect(player).toHaveCSS("opacity", "0");
-    await lcd.screenshot({ path: info.outputPath("loading-drum.png") });
+    await heldScreenshot(lcd, info.outputPath("loading-drum.png"));
     drum();
     await expect(player).toHaveCSS("opacity", "1");
 
@@ -81,7 +82,7 @@ test("確定明けとカメラ切替で動画が遅れても演奏を保ち、�
     await expect(player).toHaveCSS("opacity", "0");
     const still = page.locator("#backdrop canvas.stage-still");
     await expect(still).toBeVisible();
-    await lcd.screenshot({ path: info.outputPath("solo-to-duo.png") });
+    await heldScreenshot(lcd, info.outputPath("solo-to-duo.png"));
     duo();
     await expect(player).toHaveCSS("opacity", "1");
     await expect(still).toHaveCount(0);

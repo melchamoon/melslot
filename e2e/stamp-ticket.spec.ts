@@ -77,7 +77,11 @@ async function arrival(page: Page) {
       delay: timing?.delay,
       duration: timing?.duration,
       first: frames?.[0].opacity,
-      last: frames?.at(-1)?.transform,
+      // Firefox and WebKit shorten translate(0px, 0px) to translate(0px).
+      last: String(frames?.at(-1)?.transform).replace(
+        /translate\(0px\)/,
+        "translate(0px, 0px)",
+      ),
     };
   });
 }
