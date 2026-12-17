@@ -406,7 +406,7 @@ export const scenes: Scene[] = [
       assert.equal(settled.pay, roles.melon[1]);
       await expect(panel).toHaveAttribute("data-step", "ready");
       await expect(panel).toContainText("LIVE JUDGE");
-      await game.wait(Math.max(0, time + 1050 - Date.now()));
+      await game.wait(Math.max(0, time + 2050 - Date.now()));
       await game.lever();
       await expect(
         game.page.locator("#driveEntry:not([data-strike])"),
