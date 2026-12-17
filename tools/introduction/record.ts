@@ -6,7 +6,9 @@ import { readAudio, startAudio } from "./audio.ts";
 import { Cabinet, type SceneStart } from "./scenes.ts";
 
 export const viewport = { width: 504, height: 896 };
-export const fps = 30;
+// The double-seven guide flashes 45 times in 1.65 seconds. A 30 fps
+// sampling grid aliases that ~27 Hz pulse into a slow ~3 Hz flicker.
+export const fps = 60;
 const period = 1000 / fps;
 
 async function camera(page: Page, dir: string) {
@@ -61,7 +63,7 @@ export async function record(
   writeFileSync(join(dir, "audio.webm"), audio);
 
   // Chrome sends frames only when the page changes. Retain the last frame
-  // for each 30 fps tick, including during the intentional freeze.
+  // for each output tick, including during the intentional freeze.
   // Keep the lever sound and use the first painted scene frame from its onset.
   let source = onset
     ? frames.findIndex((frame) => frame.time >= onset.frameFrom)
