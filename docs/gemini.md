@@ -106,9 +106,11 @@ SKY BONUS・DUAL DRIVE・DUAL BONUS の上乗せと、SKY BONUS・DUAL DRIVE の
 ダイヤモンドと黄金は既存の虹数字を参照して Mac の Gemini アプリで生成し、文字ごとに背景を透過して切り出した。
 [表示処理](/src/drive-score.ts)で枚数に応じて `public/assets/drive-diamond-*.webp`、`public/assets/drive-gold-*.webp`、`public/assets/drive-prism-*.webp` を使い分ける。画像を用意できない場合はテキストを表示する。
 
-SKY BONUS の背景は [リザルト原画](/public/assets/bonus-result-sky.jpg) の人物がいた部分を Gemini アプリで補った。
-夕方と夜は昼の絵の雲と屋上の位置を保って色と光を調整し、夜には星を入れている。
+SKY BONUS の背景は Gemini アプリの「Neon 高」で、既存画像の雲の位置と画角を維持し、屋上を取り除いた。
+昼の完成画像を参照して、夕日が差し込む夕方と、星や月が輝く夜の絵をそれぞれ生成した。
 3枚とも 1344×756 の WebP で、`public/assets/sky-background-*.webp` に置く。
+[リザルト](/public/assets/bonus-result-sky.jpg) は同じ構図の空を背景に、地上で空を見上げる二人の上半身を描いた。
+総払い出し枚数は画面下中央に重ねる。
 
 ## ST の物語の決着絵
 
