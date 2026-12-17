@@ -109,11 +109,11 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(games).toBeVisible();
   const gloss = (node: Element) =>
     getComputedStyle(node, "::after").backgroundImage;
-  const digit = games.locator("b");
-  expect(await digit.evaluate(gloss)).toBe("none");
+  const remainingDigit = games.locator("b");
+  expect(await remainingDigit.evaluate(gloss)).toBe("none");
   expect(await totalDigits.evaluate(gloss)).toContain("linear-gradient");
   for (const property of ["font-size", "color"])
-    await expect(digit).toHaveCSS(
+    await expect(remainingDigit).toHaveCSS(
       property,
       await games.evaluate(
         (el, name) => getComputedStyle(el).getPropertyValue(name),
