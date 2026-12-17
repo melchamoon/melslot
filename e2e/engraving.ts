@@ -5,19 +5,19 @@ import { expect } from "./fixtures.ts";
 // independently of the lamp-chase, rim light or bright travelling glints.
 export async function expectEngraving(page: Page) {
   // Sample every bright/dark half at its center. Check both ends of the
-  // first and last halves too, without rounding a 1/30 s edge to 32/34 ms.
+  // first and last halves too, without rounding the 1/24 s edges.
   // The exact switch point is checked separately on the actual keyframes.
   const times = [
-    ...Array.from({ length: 90 }, (_, i) => i + 0.5),
+    ...Array.from({ length: 72 }, (_, i) => i + 0.5),
     0.25,
     0.75,
     1.25,
     1.75,
-    88.25,
-    88.75,
-    89.25,
-    89.75,
-  ].map((half) => (half * 1000) / 30);
+    70.25,
+    70.75,
+    71.25,
+    71.75,
+  ].map((half) => (half * 1000) / 24);
   const seen = await page.locator(".light-guide").evaluate((glass, samples) => {
     const art = glass.querySelector<HTMLElement>(":scope > .guide-engraving")!;
     const pulse = art
@@ -85,13 +85,13 @@ export async function expectEngraving(page: Page) {
       opacity,
     };
   }, times);
-  expect(seen.duration).toBeCloseTo(1000 / 15, 2);
+  expect(seen.duration).toBeCloseTo(1000 / 12, 2);
   expect(seen).toMatchObject({
     state: "running",
     rate: 1,
     delay: 0,
     edges: [0, 0.5, 1],
-    count: 45,
+    count: 36,
     layers: 1,
     trace: true,
     fixedShade: true,
@@ -102,7 +102,7 @@ export async function expectEngraving(page: Page) {
   expect(seen.color).toBeGreaterThan(seen.white);
   for (const [i, ms] of times.entries()) {
     expect(seen.opacity[i], ms + "ms の導光板の濃さ").toBeCloseTo(
-      Math.floor((ms * 30) / 1000) % 2 === 0 ? 1 : 0.03,
+      Math.floor((ms * 24) / 1000) % 2 === 0 ? 1 : 0.03,
       3,
     );
   }

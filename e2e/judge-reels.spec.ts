@@ -234,8 +234,29 @@ for (const [kind, landing, line] of [
       // blue seven has no light guide.
       const glow = { bonus: "green", double: "red", blue: undefined }[kind];
       const guide = page.locator(".lcd > .light-guide");
-      if (glow) await expect(guide).toHaveAttribute("data-tone", glow);
-      else await expect(guide).toHaveCount(0);
+      if (glow) {
+        await expect(guide).toHaveAttribute("data-tone", glow);
+        const pulse = await guide
+          .locator(".guide-engraving")
+          .evaluate((art) => {
+            const animation = art
+              .getAnimations()
+              .find(
+                (a) =>
+                  a instanceof CSSAnimation &&
+                  a.animationName === "guide-filament",
+              );
+            if (!animation?.effect) throw Error("導光板の点滅がありません");
+            const { duration, iterations } = animation.effect.getTiming();
+            return {
+              duration: Number(duration),
+              iterations: Number(iterations),
+            };
+          });
+        expect(pulse.iterations).toBe(kind === "bonus" ? 18 : 20);
+        expect(pulse.duration * pulse.iterations).toBeCloseTo(landing, 0);
+        expect(pulse.duration / 2).toBeGreaterThan(1000 / 30);
+      } else await expect(guide).toHaveCount(0);
       // Only the blue seven flashes through the earlier illustrations.
       const montage = page.locator(".lcd > .blue-montage");
       await expect(montage.locator("img")).toHaveCount(

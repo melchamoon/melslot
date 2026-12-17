@@ -52,6 +52,12 @@ export function playLightGuide({
   plate.className = "light-guide";
   plate.setAttribute("aria-hidden", "true");
   plate.style.setProperty("--guide-duration", duration + "ms");
+  // Round to complete 12 Hz cycles, with both halves longer than a
+  // 30 fps video frame even on the shorter seven reveals.
+  plate.style.setProperty(
+    "--guide-pulses",
+    String(Math.round((duration / 1000) * 12)),
+  );
   plate.dataset.tone = tone;
   const stopDrawing = drawLightGuide(plate, tone);
   if (onset !== undefined) {

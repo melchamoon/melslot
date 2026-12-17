@@ -101,7 +101,7 @@ for (const fallback of [false, true]) {
   );
 }
 
-test("単独プレビューも線画だけを3秒45回点滅させる", async ({ page }) => {
+test("単独プレビューも線画だけを3秒36回点滅させる", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   await openDebug(page, "films");

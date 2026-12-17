@@ -6,8 +6,7 @@ import { readAudio, startAudio } from "./audio.ts";
 import { Cabinet, type SceneStart } from "./scenes.ts";
 
 export const viewport = { width: 504, height: 896 };
-// The double-seven guide flashes 45 times in 1.65 seconds. A 30 fps
-// sampling grid aliases that ~27 Hz pulse into a slow ~3 Hz flicker.
+// Preserve the cabinet's fast light pulses and reel motion in the movie.
 export const fps = 60;
 const period = 1000 / fps;
 
