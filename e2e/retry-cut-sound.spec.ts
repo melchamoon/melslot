@@ -1,0 +1,59 @@
+import type { Page } from "@playwright/test";
+import { initial } from "../src/engine/game.ts";
+import { forceDetails } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+import { expectedGain, observeTakes, playLog, readyTakes } from "./takes.ts";
+
+async function cuts(page: Page) {
+  return (await playLog(page)).filter(
+    ({ key }) => key === "normalCut" || key === "hotCut",
+  );
+}
+async function turn(page: Page) {
+  await page.click("#lowerPanel");
+  for (const i of "123") await page.keyboard.press(i);
+}
+
+test("練習継続の目元カットインでSTのカットインと同じ音を一度だけ鳴らす", async ({
+  page,
+}) => {
+  await observeTakes(page);
+  await page.addInitScript((state) => {
+    Math.random = () => 0.98;
+    if (!localStorage.getItem("melslot.v2"))
+      localStorage.setItem(
+        "melslot.v2",
+        JSON.stringify({ s: state, sound: true, levels: {} }),
+      );
+  }, initial());
+  await page.goto("/");
+  await readyTakes(page);
+  await forceDetails(page, "fail8", {
+    songGame: "3",
+    game: "8",
+    route: "retry",
+    prize: "",
+  });
+  await turn(page);
+  await turn(page);
+  await page.click("#lowerPanel");
+  await expect(page.locator("#failure")).toHaveText(
+    "チャレンジ失敗あのフレーズ、もう一度やろう。",
+  );
+  for (const key of "132") await page.keyboard.press(key);
+  // The failure card itself stays silent on this sound.
+  expect(await cuts(page)).toEqual([]);
+  await page.click("#lowerPanel");
+  await expect(page.locator(".retry-cut .st-last-cut")).toHaveCount(1);
+  const [hit, ...rest] = await cuts(page);
+  expect(rest).toEqual([]);
+  expect(hit.key).toBe("normalCut");
+  expect(hit.gain).toBeCloseTo(expectedGain("normalCut"), 5);
+  expect(hit.offset).toBe(0);
+  // Stops and a reload never replay it.
+  for (const key of "123") await page.keyboard.press(key);
+  await expect(page.locator(".retry-cut")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("#stage")).toHaveText("ギター練習");
+  expect(await cuts(page)).toEqual([]);
+});

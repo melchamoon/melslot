@@ -4,6 +4,7 @@ import { element } from "./dom.ts";
 import { sceneStill, lastFrame } from "./scene-still.ts";
 import { dressCut } from "./stage-wipe.ts";
 import { portraitCut } from "./portrait-cut.ts";
+import { playFinalCut } from "./audio.ts";
 import { holdTicket, presentTicket, releaseTicket } from "./stamp-ticket.ts";
 import "./styles/scene-change.css";
 import "./styles/green-room.css";
@@ -103,6 +104,8 @@ function announceRetry() {
     if (event.target === cut) cut.remove();
   };
   layer.append(shade, cut, title);
+  // The same sound as the ST closing cut-in, once per accepted lever.
+  playFinalCut("normal");
   title.onanimationend = (event) => {
     if (event.animationName === "retry-title" && announcement === layer)
       clearAnnouncement();
