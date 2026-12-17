@@ -66,7 +66,7 @@
   --point-track-height: 1.15cqw;
   --point-label-height: 5.7cqw;
 }
-.lcd:has(#giftTrack:not([hidden])) {
+main[data-bonus] .lcd {
   --bonus-point-label-gap: 3.3cqw;
   --bonus-point-label-width: 30.6cqw;
 }
@@ -109,8 +109,8 @@
   font: 700 3.5cqw / var(--point-label-height) var(--font-sign);
   font-variant-numeric: tabular-nums;
 }
-/* Reserve a row for the gift icons below the live total. */
-.lcd:has(#giftTrack:not([hidden])) #points b {
+/* Keep the bonus label in place after the last stop dismisses the gifts. */
+main[data-bonus] #points b {
   bottom: calc(100% + var(--bonus-point-label-gap));
   width: var(--bonus-point-label-width);
   font-size: 4cqw;

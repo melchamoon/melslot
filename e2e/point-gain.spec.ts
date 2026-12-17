@@ -169,6 +169,37 @@ test("満タンのMAXは第3停止で一度だけ現れ、加算・再読込・�
   await steady();
 });
 
+for (const points of [90, 95]) {
+  test(`最終ゲームでギフト欄が消えてもポイントの位置は一定 (${points}pt)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const order = await prepare(page, "bonus", "bell", { points, left: 15 });
+    const label = page.locator("#points b");
+    await expect(label).toBeVisible();
+    const anchor = await label.boundingBox();
+    const fontSize = await label.evaluate(
+      (el) => getComputedStyle(el).fontSize,
+    );
+    const steady = async () => {
+      await expect(label).toHaveText(`${points + 5}/1000 pt`);
+      await expect(label).toHaveCSS("font-size", fontSize);
+      expect(await label.boundingBox()).toEqual(anchor);
+    };
+    await press(page, order);
+    await steady();
+    await page.clock.runFor(1000);
+    await expect(page.locator("#gifts")).toBeHidden();
+    await steady();
+    await page.reload();
+    await expect(page.locator("#gifts")).toBeHidden();
+    await steady();
+    await page.keyboard.press("b");
+    await expect(page.locator("#bonusResult")).toBeVisible();
+    await expect(label).toBeHidden();
+  });
+}
+
 test("最終ゲームの加算でMAX特典は有効になり、終了画面では枚数のみ表示", async ({
   page,
 }, info) => {
