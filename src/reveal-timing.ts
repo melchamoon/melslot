@@ -25,8 +25,7 @@ export function leverAccent(
   priorBonus: GameState["bonusResult"] = null,
 ): LeverAccent | undefined {
   if (!s.spin || s.spin.stopped.length) return undefined;
-  if (s.bonusNotice) return "jackpot";
-  if (s.spin.verdict?.kind === "upper") return undefined;
+  if (s.bonusNotice || s.spin.verdict?.kind === "upper") return "jackpot";
   // LIVE JUDGE borrows the ST state without opening a fresh set.
   if (s.judge) return s.judge.step === "live" ? "rise" : undefined;
   // The failure card's game still belongs to the lost story.

@@ -1,5 +1,4 @@
 import { queueAwardFilm, clearAwardFilm } from "./award-film.ts";
-import { rushTitle, wagakkiWin } from "./live-entry.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
 import { initial } from "./engine/game.ts";
@@ -67,8 +66,8 @@ function awardCard({ kind, clip }: Win): Card {
     case "upper":
       return {
         art: "assets/wagakki-win",
-        title: "ライブRUSH",
-        detail: "和楽器セッション 成功",
+        title: "成功！",
+        detail: "和楽器セッション",
         color: "gold",
       };
     case "opening":
@@ -162,7 +161,6 @@ function dress(win: Win, card: Card, confirmed: boolean) {
 // The card waits under the light guide and fades in with the plate's own
 // fade-out, so the old stage never shows between them. Its picture, shade
 // and frame are already final; the main spin only adds text and lights.
-// The festival keeps a bare still: its doors exchange the picture later.
 let primed: { win: Win; image: HTMLImageElement } | undefined;
 let backing: HTMLImageElement | undefined;
 function dropBacking() {
@@ -184,7 +182,7 @@ function holdBacking(s: GameState, win: Win, onset: number) {
   const duration = plate.style.getPropertyValue("--guide-duration");
   const delay = -Math.max(0, performance.now() - onset) + "ms";
   // A late picture keeps the stage still under the card's later sweep.
-  if (win.kind !== "upper" && prepared.complete && prepared.naturalWidth) {
+  if (prepared.complete && prepared.naturalWidth) {
     const image = prepared;
     image.removeAttribute("data-entry-fade");
     primed = { win, image };
@@ -305,7 +303,6 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
   }
   if (sessionEntry) title.dataset.text = card.title;
   else delete title.dataset.text;
-  if (win.kind === "upper") rushTitle(title);
   showSevens(card.seven);
   const reveal = () => {
     if (win !== presented) return;
@@ -327,10 +324,9 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
       handoff,
       () => win === presented,
     );
-  else if (win.kind !== "upper") award.insertBefore(lights, band);
+  else award.insertBefore(lights, band);
   award.hidden = false;
   if (fresh && s.bonusNotice && win.story) playStoryWin();
-  if (fresh && win.kind === "upper") wagakkiWin(award, s);
   if (
     fresh &&
     spin &&

@@ -344,7 +344,7 @@ main:has(.frame[data-reveal])
   visibility: hidden;
 }
 
-/* The award card (or the festival's bare still) under the plate. It fades
+/* The award card under the plate. It fades
    in exactly while the plate fades out (the last 10% of guide-reveal), on
    the same timeline. Until then it is hidden, not just transparent. */
 .lcd > #awardArt[data-primed] {

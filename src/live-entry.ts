@@ -2,12 +2,10 @@ import { spinCard } from "./spin-card.ts";
 import { overture } from "./concert-opening.ts";
 import { element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
-import "./styles/wagakki-win.css";
 import "./styles/encore-start.css";
 import "./styles/st-entry.css";
 import "./styles/gold-letters.css";
 import "./styles/rush-entry.css";
-import "./styles/wagakki-rush.css";
 
 const lcd = element(".lcd");
 // The moving ライブRUSH！ title stays longer than the other entry cards.
@@ -20,70 +18,6 @@ export const holdingReels = () => entry.holdingReels;
 // the complete title without reconstructing the shutters or firing a sample.
 export function syncLiveEntry(s: GameState, paused: boolean) {
   entry.sync(s.spin, paused);
-}
-
-// Fold the last view of the instruments aside to reveal the high five.
-// The flecks pass above or below the two faces. No draw RNG is consumed.
-export function wagakkiWin(award: HTMLElement, s: GameState) {
-  if (!s.spin || document.hidden || award.closest("[data-calm]")) return;
-  const layer = document.createElement("aside");
-  layer.className = "wagakki-fanfare";
-  layer.setAttribute("aria-hidden", "true");
-  layer.append(document.createElement("i"), document.createElement("i"));
-  const spark = document.createElement("em");
-  layer.append(spark);
-  for (let i = 0; i < 16; i++) {
-    const chip = document.createElement("i");
-    const direction = i % 2 ? 1 : -1;
-    const spread = Math.floor(i / 2);
-    const x = direction * (6 + spread * 5.8 + (i % 3));
-    const y = spread > 5 ? 10 + (i % 4) * 4.1 : -12 - (i % 5) * 2.5;
-    chip.style.setProperty("--x", x + "cqw");
-    chip.style.setProperty("--y", y + "cqw");
-    chip.style.setProperty("--turn", direction * (110 + i * 23) + "deg");
-    chip.style.animationDelay = 390 + (i % 5) * 42 + "ms";
-    spark.append(chip);
-  }
-  // RUSH lands at ~1150ms: the still whites out under the gold letters.
-  const white = document.createElement("div");
-  white.className = "wa-rush-white";
-  layer.append(white);
-  entry.mount(award, layer, s.spin, 1740);
-}
-
-// The session win names the live in the same extruded gold as its opening.
-// A halo of rays and sparks sits behind; the text stays "ライブRUSH".
-export function rushTitle(title: HTMLElement) {
-  const float = document.createElement("i");
-  float.className = "wa-rush";
-  const halo = document.createElement("i");
-  halo.className = "wa-rush-halo";
-  halo.setAttribute("aria-hidden", "true");
-  for (const name of ["wa-rush-shade", "wa-rush-rays", "wa-rush-flash"]) {
-    const layer = document.createElement("i");
-    layer.className = name;
-    halo.append(layer);
-  }
-  const sparks = document.createElement("i");
-  sparks.className = "wa-rush-sparks";
-  for (let i = 0; i < 20; i++) {
-    const spark = document.createElement("i");
-    const angle = (i / 20) * Math.PI * 2 + 0.3;
-    const reach = 30 + ((i * 7) % 5) * 6;
-    spark.style.setProperty("--x", Math.cos(angle) * reach + "cqw");
-    spark.style.setProperty("--y", Math.sin(angle) * reach * 0.45 + "cqw");
-    spark.style.animationDelay = 1110 + (i % 3) * 30 + "ms";
-    sparks.append(spark);
-  }
-  halo.append(sparks);
-  float.append(halo);
-  for (const text of ["ライブ", "RUSH"]) {
-    const words = document.createElement("i");
-    words.className = "gold-letters";
-    words.dataset.text = words.textContent = text;
-    float.append(words);
-  }
-  title.replaceChildren(float);
 }
 
 // Rays, a flash and gold sparks behind the letters. A fixed pattern, so no

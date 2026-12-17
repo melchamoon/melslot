@@ -1,11 +1,4 @@
-import {
-  bonusSound,
-  lever,
-  playAccent,
-  playJackpotReveal,
-  playSample,
-  stopSample,
-} from "./audio.ts";
+import { bonusSound, lever, playAccent, playSample } from "./audio.ts";
 import { finalLeverCue } from "./engine/sound-cues.ts";
 import type { Clip, FreezeColor, GameState, Verdict } from "./engine/types.ts";
 import { alignsReels } from "./engine/verdict.ts";
@@ -37,7 +30,6 @@ export function leverReveal(
 ) {
   function finish(s: GameState) {
     delete s.scene;
-    if (s.spin?.verdict?.kind === "upper") stopSample("jackpot", 0.09);
     bonusSound(s, true);
     playStoryAccent(s);
     resume();
@@ -82,8 +74,7 @@ export function leverReveal(
       onWin(verdict.clip);
       const cue = verdict.clip === "session" ? "session" : "bonus";
       const open = (at?: number, origin = from) => {
-        if (verdict.kind === "upper") playJackpotReveal();
-        else if (heldAccent) playAccent(heldAccent, s);
+        if (heldAccent) playAccent(heldAccent, s);
         reveal.start(origin, cue, at);
         update();
       };

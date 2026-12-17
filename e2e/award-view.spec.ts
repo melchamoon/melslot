@@ -552,12 +552,12 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
     { timeout: 12000 },
   );
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await expect(award.locator("b")).toHaveText("ライブRUSH");
+  await expect(award.locator("b")).toHaveText("成功！");
   await expect(award.locator("img")).toHaveAttribute(
     "src",
     /wagakki-win[.]jpg$/,
   );
-  await expect(award.locator("span")).toContainText("和楽器セッション 成功");
+  await expect(award.locator("span")).toHaveText("和楽器セッション");
   await page.waitForTimeout(1550);
   await expect(award.locator("video")).toHaveCount(0);
   await page.screenshot({

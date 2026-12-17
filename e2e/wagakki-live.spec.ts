@@ -6,7 +6,7 @@ import { test, expect } from "./fixtures.ts";
 
 test.use({ viewport: { width: 320, height: 650 } });
 
-const cut = ".wagakki-fanfare, #encoreStart";
+const cut = "#encoreStart";
 const bad = ".light-guide, .frame[data-reveal], main.rainbow";
 const lever = (page: Page) => page.keyboard.press("Space");
 
@@ -45,7 +45,7 @@ async function win(page: Page) {
   await forceNext(page, "miss");
 }
 
-test("和楽器成功で襖・金箔・二段の見出し。停止と復元で成功画だけを保つ", async ({
+test("和楽器成功の告知は成功画だけ。停止・復元後の次のレバーで上位開演", async ({
   page,
 }) => {
   await win(page);
@@ -53,44 +53,12 @@ test("和楽器成功で襖・金箔・二段の見出し。停止と復元で�
   // The win is revealed by a rainbow freeze before the upper live opens.
   await page.click("#lowerPanel");
   await expect(page.locator(".frame")).toHaveAttribute("data-glow", "rainbow");
-  await expect(page.locator(".wagakki-fanfare")).toHaveCount(0);
-  await page.locator(".wagakki-fanfare").waitFor({
-    state: "attached",
-    timeout: 9000,
-  });
-  const phase = await page.evaluate(() => {
-    const layer = document.querySelector(".wagakki-fanfare");
-    const css = (part: string) =>
-      getComputedStyle(document.querySelector("#awardArt " + part)!);
-    return {
-      doors: layer?.querySelectorAll(":scope > i").length,
-      foil: layer?.querySelectorAll("em i").length,
-      hit: layer && getComputedStyle(layer).pointerEvents,
-      first: css("span").animationName,
-      second: css("b").animationName,
-      delays: ["span", "b"].map((tag) => parseFloat(css(tag).animationDelay)),
-    };
-  });
-  expect(phase).toMatchObject({
-    doors: 2,
-    foil: 16,
-    hit: "none",
-    first: "wa-banner",
-    second: "wa-title",
-  });
-  expect(phase.delays[0]).toBeLessThan(phase.delays[1]);
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 9000 });
   await expect(page.locator("#count")).toHaveText("残り 50 G");
-  await expect(card.locator("span")).toHaveText("和楽器セッション 成功");
-  await expect(card.locator("b")).toHaveText("ライブRUSH");
-  // The same extruded gold as the live opening, RUSH slamming in last.
-  await expect(card.locator(".gold-letters")).toHaveText(["ライブ", "RUSH"]);
-  expect(
-    await card
-      .locator(".gold-letters")
-      .last()
-      .evaluate((node) => getComputedStyle(node).animationName),
-  ).toBe("rush-slam");
+  await expect(card.locator("span")).toHaveText("和楽器セッション");
+  await expect(card.locator("b")).toHaveText("成功！");
+  await expect(card.locator(".gold-letters")).toHaveCount(0);
+  await expect(page.locator(cut)).toHaveCount(0);
   await expect(card.locator("img")).toHaveAttribute("src", /wagakki-win\.jpg$/);
   await expect(page.locator(bad)).toHaveCount(0);
   await halt(page, "3");
@@ -98,15 +66,17 @@ test("和楽器成功で襖・金箔・二段の見出し。停止と復元で�
   await halt(page, "12");
   await expect(page.locator(cut)).toHaveCount(0);
   await expect(card).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("data-cuts", "1");
+  await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
   await page.reload();
   await expect(card).toHaveAttribute("data-restored");
   await expect(card.locator("b")).toBeVisible();
-  await expect(card.locator(".gold-letters")).toHaveCount(2);
+  await expect(card.locator("b")).toHaveText("成功！");
+  await expect(card.locator(".gold-letters")).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
   await lever(page);
   await expect(card).toBeHidden();
   await expect(page.locator("#encoreStart")).toHaveText("超ライブRUSH！");
+  await expect(page.locator("html")).toHaveAttribute("data-cuts", "1");
 });
 
 async function beforeEncore(page: Page, upper: boolean) {

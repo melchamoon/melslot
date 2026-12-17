@@ -134,7 +134,8 @@ export function hasResultFanfare(s: GameState) {
 // Restoring a MAX BET result or a bonus announcement keeps it silent.
 export function bonusSound(s: GameState, fresh: boolean) {
   if (hasResultFanfare(s)) beginBonusFanfare(fresh, "result");
-  else if (s.bonusNotice) beginBonusFanfare(fresh, "notice");
+  else if (s.bonusNotice || s.resultNotice?.kind === "upper")
+    beginBonusFanfare(fresh, "notice");
   else endBonusFanfare(fresh);
 }
 const opening = stOpening((game) => {
@@ -161,11 +162,6 @@ export function playBlueGain(game: GameState, previous: number) {
 }
 export function playAdditionSound(key: GainSound) {
   if (effectsOn()) playGainSound(key, fx);
-}
-// A return to the upper live lands on the rainbow reverse like a bonus.
-// It borrows the notice recording without opening the bonus fanfare.
-export function playJackpotReveal() {
-  if (effectsOn()) playCue("jackpot", fx);
 }
 export const playFinalCut = (cut: keyof typeof cutSounds) =>
   playSample(cutSounds[cut]);

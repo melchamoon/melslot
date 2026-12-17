@@ -115,7 +115,10 @@ await test("和楽器の成功告知を精算した次のレバーで前半STが
       assert.equal(u.verdict?.kind, "upper");
     }
     const upper = award === "extra";
-    assert.equal(lever(u, "common"), award === "legend" ? "rise" : undefined);
+    assert.equal(
+      lever(u, "common"),
+      award === "legend" ? "rise" : upper ? "jackpot" : undefined,
+    );
     const live = upper ? reload(u) : u;
     finish(live);
     if (upper) {

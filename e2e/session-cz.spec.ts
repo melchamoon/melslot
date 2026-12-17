@@ -558,7 +558,7 @@ test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレ�
     await expect(question).toBeHidden();
     await expect(award).toBeHidden();
     await finishReveal(page, "paused");
-    await expect(award.locator("b")).toHaveText("ライブRUSH");
+    await expect(award.locator("b")).toHaveText("成功！");
     await expect(movie).toBeHidden();
     await expect(page.locator(guide)).toHaveCount(0);
     await expect(page.locator(".spinning")).toHaveCount(3);
