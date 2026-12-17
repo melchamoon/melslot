@@ -3,7 +3,7 @@ import { linkSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { readAudio, startAudio } from "./audio.ts";
-import { Cabinet } from "./scenes.ts";
+import { Cabinet, type SceneStart } from "./scenes.ts";
 
 export const viewport = { width: 504, height: 896 };
 export const fps = 30;
@@ -44,12 +44,15 @@ export async function record(
   page: Page,
   dir: string,
   play: (cabinet: Cabinet) => Promise<void>,
+  start?: (cabinet: Cabinet) => Promise<SceneStart>,
 ) {
   mkdirSync(dir);
   const finish = await camera(page, dir);
   const audioOrigin = await startAudio(page);
-  const keepFrom = Date.now();
-  await play(new Cabinet(page));
+  const cabinet = new Cabinet(page);
+  const onset = await start?.(cabinet);
+  const keepFrom = onset?.time ?? Date.now();
+  await play(cabinet);
   const finishAt = Date.now();
   const audio = await readAudio(page);
   const frames = await finish();
@@ -59,7 +62,11 @@ export async function record(
 
   // Chrome sends frames only when the page changes. Retain the last frame
   // for each 30 fps tick, including during the intentional freeze.
-  let source = 0;
+  // Keep the lever sound and use the first painted scene frame from its onset.
+  let source = onset
+    ? frames.findIndex((frame) => frame.time >= onset.frameFrom)
+    : 0;
+  assert(source >= 0, "No frame after scene start");
   const count = Math.round((finishAt - keepFrom) / period);
   assert(count > 1, "Recording too short");
   for (let i = 0; i < count; i++) {

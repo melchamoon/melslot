@@ -108,7 +108,7 @@ async function shoot(origin: string) {
         );
         await page.waitForTimeout(950);
         await scene.prepare?.(new Cabinet(page));
-        take = await record(page, dir, (game) => scene.play(game));
+        take = await record(page, dir, scene.play, scene.start);
         assert.deepEqual(errors, [], scene.name);
       } finally {
         await context.close();

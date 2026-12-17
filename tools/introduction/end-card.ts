@@ -5,7 +5,7 @@ import type { Browser } from "@playwright/test";
 import { bonusTracks, readBonusRecording } from "../../src/bonus-track.ts";
 import { fps, viewport } from "./record.ts";
 
-export const endCardSeconds = 3;
+export const endCardSeconds = 7;
 
 async function dataUrl(path: string, type: string) {
   return `data:${type};base64,${(await readFile(path)).toString("base64")}`;
@@ -106,7 +106,7 @@ async function poster(browser: Browser, path: string) {
   }
 }
 
-// The outro is a separate three-second clip. Use the actual W BONUS song
+// The outro is a separate clip. Use the actual W BONUS song
 // from the current private asset pack and the same format as the game clips.
 export async function makeEndCard(browser: Browser, dir: string) {
   const picture = join(dir, "end-card.png");
@@ -135,7 +135,7 @@ export async function makeEndCard(browser: Browser, dir: string) {
       "-t",
       String(endCardSeconds),
       "-af",
-      `volume=${gain},afade=t=out:st=2.85:d=0.15`,
+      `volume=${gain},afade=t=out:st=${endCardSeconds - 0.15}:d=0.15`,
       "-c:v",
       "libx264",
       "-preset",

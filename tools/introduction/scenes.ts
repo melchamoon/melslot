@@ -5,6 +5,14 @@ import { describe } from "../../src/debug/draw-plans.ts";
 import { debugPreferences } from "../../src/debug/preferences.ts";
 import { initial } from "../../src/engine/game.ts";
 import { decideJudge } from "../../src/engine/live-judge.ts";
+import {
+  land,
+  period,
+  stopCount,
+  symbolAt,
+  winningRows,
+} from "../../src/engine/reels.ts";
+import { roles } from "../../src/engine/rules.ts";
 import type { Flag, Snapshot } from "../../src/engine/types.ts";
 import { key } from "../../src/storage.ts";
 import { categoryOf, type Draft } from "../../src/debug/draw-fields.ts";
@@ -55,7 +63,13 @@ interface Scene {
   name: string;
   seed(): Snapshot;
   prepare?(game: Cabinet): Promise<void>;
-  play(game: Cabinet): Promise<void>;
+  start?(this: void, game: Cabinet): Promise<SceneStart>;
+  play(this: void, game: Cabinet): Promise<void>;
+}
+
+export interface SceneStart {
+  time: number;
+  frameFrom: number;
 }
 
 export class Cabinet {
@@ -75,13 +89,56 @@ export class Cabinet {
     await this.page.keyboard.press("Space");
   }
 
-  async stops() {
+  async stops(order = [0, 2, 1], aimMelon = false) {
     const buttons = this.page.locator(".stops button");
-    for (const reel of [0, 2, 1]) {
+    for (const reel of order) {
       await expect(buttons.nth(reel)).toBeEnabled();
-      await this.page.keyboard.press(String(reel + 1));
+      if (aimMelon) await this.aimMelon(reel);
+      else await this.page.keyboard.press(String(reel + 1));
       await this.wait(650);
     }
+  }
+
+  private async aimMelon(reel: number) {
+    const saved = await this.state();
+    assert.equal(saved.spin?.role, "melon");
+    const row = winningRows("melon", false, reel)[0];
+    const interval = period / stopCount;
+    const phases = [];
+    for (let step = 1; step <= stopCount; step++) {
+      const candidate = structuredClone(saved);
+      land(candidate, reel, (step - 0.5) * interval);
+      if (symbolAt(reel, candidate.positions[reel], row) === roles.melon[2])
+        phases.push(step);
+    }
+    assert(phases.length, "No watermelon stop phase");
+    await this.page
+      .locator(".reel")
+      .nth(reel)
+      .evaluate(
+        async (
+          node,
+          { phases: allowed, period: revolutionMs, interval: stepMs },
+        ) => {
+          const animation = node.firstElementChild?.getAnimations()[0];
+          if (!animation || !(node instanceof HTMLElement))
+            throw Error("Reel is not spinning");
+          const deadline = performance.now() + 3 * revolutionMs;
+          while (performance.now() < deadline) {
+            const time = animation.currentTime;
+            if (typeof time === "number") {
+              const phase = Math.ceil((time % revolutionMs) / stepMs);
+              if (allowed.includes(phase)) {
+                node.click();
+                return;
+              }
+            }
+            await new Promise(requestAnimationFrame);
+          }
+          throw Error("Watermelon stop timing was missed");
+        },
+        { phases, period, interval },
+      );
   }
 
   state() {
@@ -252,15 +309,35 @@ export const scenes: Scene[] = [
   {
     name: "LIVE JUDGE・DUAL DRIVEの暗転",
     seed: () => judge("drive").seed,
-    async play(game) {
-      await game.wait(650);
+    async prepare(game) {
+      await game.reserve("melon", 0.93);
+    },
+    async start(game) {
+      const time = Date.now();
       await game.lever();
+      await expect(game.page.locator("#judgeView")).toHaveAttribute(
+        "data-step",
+        "live",
+      );
+      const frameFrom = await game.page.evaluate(async () => {
+        // Allow the scene change to be painted before accepting camera frames.
+        await new Promise(requestAnimationFrame);
+        await new Promise(requestAnimationFrame);
+        return performance.timeOrigin + performance.now();
+      });
+      return { time, frameFrom };
+    },
+    async play(game) {
       const panel = game.page.locator("#judgeView");
       await expect(panel).toHaveAttribute("data-step", "live");
       await game.wait(750);
-      await game.stops();
+      await game.stops([0, 1, 2], true);
+      const settled = await game.state();
+      assert.equal(settled.lastRole, "melon");
+      assert.equal(settled.pay, roles.melon[1]);
       await expect(panel).toHaveAttribute("data-step", "ready");
       await expect(panel).toContainText("LIVE JUDGE");
+      await game.wait(400);
       await game.lever();
       await expect(
         game.page.locator("#driveEntry:not([data-strike])"),
