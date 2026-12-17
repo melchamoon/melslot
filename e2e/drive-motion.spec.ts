@@ -109,9 +109,17 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
   await expect(games).toBeVisible();
   const gloss = (node: Element) =>
     getComputedStyle(node, "::after").backgroundImage;
-  const finish = await games.locator("b").evaluate(gloss);
-  expect(finish).toContain("linear-gradient");
-  expect(finish).toBe(await totalDigits.evaluate(gloss));
+  const digit = games.locator("b");
+  expect(await digit.evaluate(gloss)).toBe("none");
+  expect(await totalDigits.evaluate(gloss)).toContain("linear-gradient");
+  for (const property of ["font-size", "color"])
+    await expect(digit).toHaveCSS(
+      property,
+      await games.evaluate(
+        (el, name) => getComputedStyle(el).getPropertyValue(name),
+        property,
+      ),
+    );
   await expect(games).toHaveText("LAST 5G");
   await expect(title).toHaveText("DUAL DRIVE");
   await expect(title).toHaveCSS("color", "rgb(255, 244, 173)");
@@ -367,7 +375,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   await forceNext(page, "strong");
   await page.keyboard.press("Space");
   await expect(games).toHaveText("LAST 0G");
-  await expect(games.locator("b")).toHaveAttribute("data-digit", "0");
+  await expect(games.locator("b")).toHaveText("0");
   for (const key of "132") {
     await page.keyboard.press(key);
     await expect(games).toHaveText("LAST 0G");

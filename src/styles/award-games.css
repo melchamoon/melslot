@@ -14,11 +14,6 @@
     display: inline-block;
     font: inherit;
   }
-  & b[data-digit] {
-    --award-digit-size: 1.35em;
-    margin-right: 0.06em;
-    paint-order: stroke fill;
-  }
 }
 main:has(#driveEntry) .award-games {
   visibility: hidden;
