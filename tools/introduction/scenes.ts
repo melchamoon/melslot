@@ -39,7 +39,7 @@ function setup() {
   };
 }
 
-function judge(kind: "double" | "blue" | "drive") {
+function judge(kind: "blue" | "drive") {
   const game = setup();
   if (kind === "drive") game.turn("legend");
   else game.turn("judge", { kind });
@@ -75,12 +75,12 @@ export class Cabinet {
     await this.page.keyboard.press("Space");
   }
 
-  async stops(order = [0, 2, 1], afterLast = 650) {
+  async stops() {
     const buttons = this.page.locator(".stops button");
-    for (const reel of order) {
+    for (const reel of [0, 2, 1]) {
       await expect(buttons.nth(reel)).toBeEnabled();
       await this.page.keyboard.press(String(reel + 1));
-      await this.wait(reel === order.at(-1) ? afterLast : 650);
+      await this.wait(650);
     }
   }
 
@@ -204,33 +204,6 @@ export const scenes: Scene[] = [
     },
   },
   {
-    name: "ダブルボーナス・突入と押し順ナビ1G",
-    seed: () => judge("double").seed,
-    async play(game) {
-      await game.lever();
-      const frame = game.page.locator(".frame");
-      await expect(frame).toHaveAttribute("data-seven", "double");
-      await expect(frame).not.toHaveAttribute("data-reveal");
-      const before = await game.state();
-      assert.equal(before.bonusType, "double");
-      await expect(game.page.locator(".judge-title")).toContainText(
-        /W BONUS|ダブル/,
-      );
-      await game.wait(650);
-      await game.reserve("orderBell", 0.24);
-      await game.lever();
-      await expect(game.page.locator("#bonusOrder > span:visible")).toHaveCount(
-        3,
-      );
-      const order = (await game.state()).spin?.nav;
-      assert.equal(order?.length, 3);
-      await game.wait(800);
-      await game.stops(order);
-      assert.equal((await game.state()).games, before.games + 1);
-      await game.wait(550);
-    },
-  },
-  {
     name: "ライブ RUSH 突入",
     seed() {
       const { s, seed, turn } = setup();
@@ -285,7 +258,7 @@ export const scenes: Scene[] = [
       const panel = game.page.locator("#judgeView");
       await expect(panel).toHaveAttribute("data-step", "live");
       await game.wait(750);
-      await game.stops([0, 2, 1], 0);
+      await game.stops();
       await expect(panel).toHaveAttribute("data-step", "ready");
       await expect(panel).toContainText("LIVE JUDGE");
       await game.lever();
