@@ -2,8 +2,7 @@
    data-text: the glyphs themselves are the dark extruded side, and the
    overlay paints the gold face so that no shadow shows through it.
    Depth is in em, so the block keeps its look when a layout shrinks it. */
-.gold-letters,
-.silver-letters {
+.gold-letters {
   position: relative;
   display: inline-block;
   line-height: 1.18;
@@ -24,8 +23,7 @@
   filter: none;
   background: none;
 }
-.gold-letters::after,
-.silver-letters::after {
+.gold-letters::after {
   content: attr(data-text);
   content: attr(data-text) / "";
   position: absolute;

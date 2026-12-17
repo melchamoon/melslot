@@ -19,15 +19,15 @@ import {
   blockingMovie,
   endMovie,
   playMovie,
+  playSessionPreview,
   resumeFilmScore,
 } from "../movie.ts";
-import type { Film } from "../movie.ts";
 import { needsSceneReset, resetForScene } from "./scenes.ts";
 import { setupDraw } from "./draw-view.ts";
 import { startDebug, stopDebug } from "./draw.ts";
 import { AutoPlay } from "./auto.ts";
 import { drawer } from "./drawer.ts";
-import { isFilm } from "./view.ts";
+import { isPreview, type Preview } from "./view.ts";
 import { debugPreferences } from "./preferences.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { keepScreen, setupScreen } from "./screen.ts";
@@ -60,7 +60,7 @@ export function setupDebug(host: Cabinet) {
   const speed = () => (auto.running ? preferences.autoSpeed : 1);
   const previews =
     document.querySelectorAll<HTMLButtonElement>("[data-preview]");
-  let preview: Film | "guide" | null = null;
+  let preview: Preview | "guide" | null = null;
   const active = () => auto.running && !document.hidden && !$("panel").open;
   setupScreen(active);
 
@@ -173,7 +173,7 @@ export function setupDebug(host: Cabinet) {
     $("borrow").setAttribute("aria-describedby", "creditPreviewNote loanTerms");
     $("cancelCreditPreview").onclick = () => $("panel").close();
   };
-  function previewFilm(id: Film) {
+  function previewFilm(id: Preview) {
     auto.stop("プレビューで停止");
     endPreview();
     host.unlock();
@@ -189,23 +189,26 @@ export function setupDebug(host: Cabinet) {
       score.track && isBonusMusic(score.track) && canScoreFilm()
         ? bonusSong(score.track)
         : undefined;
-    playMovie(
-      id,
-      () => {
-        score.dispose();
-        preview = null;
-        host.resume();
-        host.update();
-      },
-      { score, stageMusic },
-    );
+    const done = () => {
+      score.dispose();
+      preview = null;
+      host.resume();
+      host.update();
+    };
+    if (id === "session" || id === "high-session")
+      playSessionPreview(
+        id === "session" ? "cz" : "high",
+        () => score.land(),
+        done,
+      );
+    else playMovie(id, done, { score, stageMusic });
     host.update();
     toCabinet();
   }
   $("endPreview").onclick = endPreview;
   for (const button of previews) {
     const id = button.dataset.preview;
-    if (!id || !isFilm(id)) continue;
+    if (!id || !isPreview(id)) continue;
     button.onclick = () => previewFilm(id);
   }
 
@@ -233,7 +236,7 @@ export function setupDebug(host: Cabinet) {
     $("debugToggle").classList.toggle("active", running);
   }
 
-  let lastFilm: Film | "guide" | null | undefined;
+  let lastFilm: Preview | "guide" | null | undefined;
   function refresh(pace: { reveal: boolean }) {
     $("debug-run").inert = pace.reveal;
     $("debug-films").inert = pace.reveal;

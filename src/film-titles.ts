@@ -2,7 +2,7 @@ import { shortTitle, subtitle } from "./brand.ts";
 import type { Clip } from "./engine/types.ts";
 
 // The 7 alignments and DUAL DRIVE have no film of their own.
-type Filmless = "bonus" | "double" | "blue" | "premium" | "legend";
+type Filmless = "bonus" | "double" | "blue" | "premium" | "legend" | "session";
 export type Film =
   | Exclude<Clip, Filmless>
   | "opening"
@@ -20,8 +20,7 @@ const finaleTitle = { at: 11.21, text: "NEXT STAGE" };
 // The first frame starts at the visual accent in each cut. These are
 // playback seconds, independent of monitor refresh rate and game time.
 const titles: Partial<Record<Film, readonly Title[]>> = {
-  // Session and RUSH play behind their award art without a title in play.
-  // A set return shows the live-entry card instead.
+  // RUSH plays behind its award art without a film title in play.
   opening: [{ at: 14.16, text: shortTitle, tag: subtitle }],
   finale: [finaleTitle],
 };

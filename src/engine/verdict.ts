@@ -66,11 +66,8 @@ export function settleVerdict(
   s: GameState,
   kind: Contest | null,
   stamp: boolean,
-  song: boolean,
 ): Verdict | null {
   const won = winningVerdict(s);
-  if (won && song && (won.kind === "cz" || won.kind === "high"))
-    won.song = true;
   if (won || !kind) return won;
   if (
     kind === "song" &&
@@ -99,8 +96,6 @@ function readVerdict(value: Verdict | null | undefined): Verdict | null {
     return { won, kind };
   if (!won || typeof value.clip !== "string") return null;
   const win = checkedAward(kind, value.clip);
-  if (win && (kind === "cz" || kind === "high") && value.song === true)
-    win.song = true;
   if (win && (kind === "judge" || isBonus(kind)) && isHoldStory(value.story)) {
     win.story = value.story;
     if (win.story === "unison" && value.guaranteed === true)

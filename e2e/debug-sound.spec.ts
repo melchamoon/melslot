@@ -8,17 +8,12 @@ import { expect, test } from "./fixtures.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { delayedStage, waits } from "./debug-stage.ts";
 import { visibility } from "./visibility.ts";
-import {
-  bonusUnlock,
-  flowerLanding,
-  judgeLanding,
-  lightSpan,
-} from "./reveal-times.ts";
+import { bonusUnlock, judgeLanding, lightSpan } from "./reveal-times.ts";
 
 type Loop = { span: number; bus: number; muted: boolean };
 interface Monitor {
   score: () => Loop[];
-  effects: { key: string; level: number; filmTime: number }[];
+  effects: { key: string; level: number }[];
   tones: number;
   beats: number[];
 }
@@ -80,9 +75,6 @@ function observeMix() {
         demo.effects.push({
           key,
           level: outgoing(node),
-          filmTime:
-            document.querySelector<HTMLVideoElement>(".lcd > video")!
-              .currentTime,
         });
       return Reflect.apply(fn, node, args);
     },
@@ -132,9 +124,11 @@ async function preview(page: Page, clip: string) {
   await page.click('[data-preview="' + clip + '"]');
   await expect(
     page.locator(
-      `${movie}[src="./assets/${clip}.mp4"], .lcd > .challenge-preview[data-track="${clip}"]`,
+      clip === "session" || clip === "high-session"
+        ? "#awardArt:not([data-primed])"
+        : `${movie}[src="./assets/${clip}.mp4"], .lcd > .challenge-preview[data-track="${clip}"]`,
     ),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 9500 });
 }
 async function setting(page: Page, fx: number, music: number) {
   await page.click("#menu");
@@ -277,7 +271,7 @@ test("演奏背景は音量0・全体消音で曲のロードを待たず、曲�
   }
 });
 
-test("セッションは実曲＋予告、映像でセッション柄が揃う瞬間に一度だけ昇格音。試写終了で双方を片付ける", async ({
+test("セッションは実曲＋予告、導光板に同期して一度だけ昇格音。試写終了で双方を片付ける", async ({
   page,
 }) => {
   await ready(page);
@@ -290,10 +284,9 @@ test("セッションは実曲＋予告、映像でセッション柄が揃う�
     window.demo.effects.filter((e) => e.key !== "dialogue"),
   );
   for (const effect of effects) expect(effect.level).toBeCloseTo(0.43, 5);
-  expect(effects[1].filmTime).toBeGreaterThanOrEqual(flowerLanding / 1000);
-  expect(effects[1].filmTime).toBeLessThan(flowerLanding / 1000 + 0.32);
   expect(await tones(page)).toBe(before);
-  await expect(page.locator(movie)).toBeHidden();
+  await page.click("#endPreview");
+  await expect(page.locator("#awardArt")).toBeHidden();
   expect((await sounds(page)).every((t) => t.stop !== undefined)).toBe(true);
   await song(page, 3840 / tracks.normal[1], 24);
 });
@@ -388,50 +381,6 @@ test("終映で開演音を切り、貸し出しプレビューへの切替で�
   await song(page, 3840 / tracks.normal[1], 29);
   expect(await sounds(page)).toEqual(log);
 });
-async function twoFrames(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
-  );
-}
-
-async function stopBeforeLanding(page: Page) {
-  const position = (flowerLanding - 10) / 1000;
-  const clip = page.locator(movie);
-  await clip.evaluate((v: HTMLVideoElement, t) => {
-    v.currentTime = t;
-  }, position);
-  await expect
-    .poll(() =>
-      clip.evaluate((v: HTMLVideoElement) =>
-        v.paused && !v.seeking && v.readyState >= 2 ? v.currentTime : -1,
-      ),
-    )
-    .toBeCloseTo(position, 2);
-  await twoFrames(page);
-}
-
-async function delayedFrame(page: Page) {
-  const clip = page.locator(movie);
-  await expect(clip).toBeHidden();
-  await expect(clip).toHaveJSProperty("paused", true);
-  // A closed player can stop decoding altogether. Model a late media
-  // notification at the landing without seeking the hidden video.
-  await clip.evaluate(
-    (v: HTMLVideoElement, t) => {
-      Object.defineProperty(v, "currentTime", { configurable: true, value: t });
-      v.dispatchEvent(new Event("timeupdate"));
-    },
-    (flowerLanding + 30) / 1000,
-  );
-  await twoFrames(page);
-  await clip.evaluate((v: HTMLVideoElement) =>
-    Reflect.deleteProperty(v, "currentTime"),
-  );
-}
-
 test("SE 0で開演曲のみ。BGM 0・消音と復帰には試写を引き継がない", async ({
   page,
 }) => {
@@ -445,24 +394,22 @@ test("SE 0で開演曲のみ。BGM 0・消音と復帰には試写を引き継�
   await page.fill("#music", "0");
   await page.click("#ok");
   expect(await keys(page)).toEqual([]);
-  // With a live clock even a valid rise can occur between unmuting and
-  // opening the menu on a slower browser. Cross 1.68 s only after disposal.
-  await page.locator(movie).evaluate((v: HTMLVideoElement) => {
-    v.addEventListener("playing", () => v.pause(), { once: true });
-  });
-  await preview(page, "session");
-  await expect(page.locator(movie)).toHaveJSProperty("paused", true);
-  await stopBeforeLanding(page);
+  // Cancel during the guide, then advance past the scheduled landing.
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
+  await openDebug(page, "films");
+  await page.click('[data-preview="session"]');
+  await page.clock.runFor(1000);
   expect(await keys(page)).toEqual(["reveal"]);
   await page.click("#sound");
   await page.click("#sound");
+  await page.click("#menu");
   const stopped = await sounds(page);
   expect(stopped.map((t) => t.key)).toEqual(["reveal"]);
   expect(stopped[0].stop).toBeDefined();
   expect(await held(page)).toEqual([]);
-  await page.click("#menu");
-  await delayedFrame(page);
-  expect(await sounds(page)).toEqual(stopped);
+  await page.clock.runFor(5000);
   expect(await sounds(page)).toEqual(stopped);
 });
 

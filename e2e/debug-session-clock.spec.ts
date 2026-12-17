@@ -3,22 +3,28 @@ import { expect, test } from "./fixtures.ts";
 import { flowerLanding } from "./reveal-times.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
-test("試写の描画を1秒以上止めても、セッションの実映像に合わせて一度だけ着地音が出る", async ({
+test("試写の描画が止まっても導光板の着地音は一度だけ鳴り、最新のセッション画面に移る", async ({
   page,
 }) => {
   await observeTakes(page);
   await page.goto("/");
   await readyTakes(page);
   await openDebug(page, "films");
-  const film = page.locator(".lcd > video");
-  await film.evaluate((player: HTMLVideoElement) => {
-    // Keep the real decoder, audio and media time running. Only the
-    // page's paint callbacks miss the entire 1.68–2.00 s interval.
+  const button = page.locator('[data-preview="session"]');
+  await button.evaluate((tile) => {
+    let start: number | undefined;
+    tile.addEventListener(
+      "click",
+      () => {
+        start = performance.now();
+      },
+      { capture: true, once: true },
+    );
     const request = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (callback) =>
       request(function frame(now) {
-        const t = player.currentTime;
-        if (!player.hidden && t >= 1 && t < 2.2) {
+        const time = start === undefined ? 0 : now - start;
+        if (time >= 1000 && time < 2200) {
           request(frame);
           return;
         }
@@ -27,18 +33,24 @@ test("試写の描画を1秒以上止めても、セッションの実映像に�
     const proto = AudioBufferSourceNode.prototype;
     proto.start = new Proxy(Reflect.get(proto, "start"), {
       apply(fn, node: AudioBufferSourceNode, args: number[]) {
-        if (window.takes.name(node.buffer) === "rise")
-          player.dataset.riseTime = String(player.currentTime);
+        if (window.takes.name(node.buffer) === "rise" && start !== undefined)
+          tile.dataset.riseTime = String(performance.now() - start);
         return Reflect.apply(fn, node, args);
       },
     });
   });
-  await page.click('[data-preview="session"]');
-  await expect(film).toHaveAttribute("src", "./assets/session.mp4");
-  await expect(film).toBeHidden();
+  await button.click();
+  await expect(page.locator(".light-guide")).toBeVisible();
+  const card = page.locator("#awardArt:not([data-primed])");
+  await expect(card).toBeVisible({ timeout: 9500 });
+  await expect(card.locator("> div")).toHaveText("セッション 突入！");
+  await expect(card.locator(".entry-dust i")).toHaveCount(13);
+  await expect(page.locator(".lcd > video")).toBeHidden();
   const log = (await playLog(page)).filter((take) => take.key !== "dialogue");
   expect(log.map((take) => take.key)).toEqual(["reveal", "rise"]);
-  const at = Number(await film.getAttribute("data-rise-time"));
-  expect(at).toBeGreaterThanOrEqual(flowerLanding / 1000);
-  expect(at).toBeLessThan(flowerLanding / 1000 + 0.32);
+  const at = Number(await button.getAttribute("data-rise-time"));
+  expect(at).toBeGreaterThanOrEqual(flowerLanding);
+  expect(at).toBeLessThan(flowerLanding + 320);
+  await page.click("#lowerPanel");
+  await expect(card).toBeHidden();
 });

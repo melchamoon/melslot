@@ -1,4 +1,5 @@
 import { element } from "./dom.ts";
+import { previewSessionAward } from "./award-view.ts";
 import { clearSceneChange, leaveSceneFilm } from "./scene-change.ts";
 import { clearLightGuide } from "./light-guide.ts";
 import { finaleStillTitle, followFilm } from "./film-titles.ts";
@@ -30,9 +31,9 @@ interface MovieRun {
   done: Action;
   watchdog?: ReturnType<typeof setTimeout>;
 }
-interface ChallengeRun extends MovieRun {
-  kind: "challenge";
-  card: HTMLElement;
+interface CardRun extends MovieRun {
+  kind: "card";
+  dispose: Action;
   syncScore: Action;
 }
 interface VideoRun extends MovieRun {
@@ -44,7 +45,7 @@ interface VideoRun extends MovieRun {
   stageTimer?: ReturnType<typeof setTimeout>;
   stopFollowing?: Action | null;
 }
-let active: ChallengeRun | VideoRun | undefined;
+let active: CardRun | VideoRun | undefined;
 
 type MovieCues = [number, string][];
 const filmTracks: Partial<Record<Film, Track>> = {
@@ -52,7 +53,6 @@ const filmTracks: Partial<Record<Film, Track>> = {
   finale: "finale",
 };
 const scores: Partial<Record<Film, MovieCues>> = {
-  session: [[0.08, "meet"]],
   live: [[0.1, "curtain"]],
   finale: [
     [1.03, "firework"],
@@ -110,10 +110,10 @@ export function showing() {
 // spin. Deliberate previews and fixed freezes keep their own
 // controls, even if opened from the middle of a game.
 export function blockingMovie() {
-  return !!active && (active.kind === "challenge" || !active.rolling);
+  return !!active && (active.kind === "card" || !active.rolling);
 }
 export function resumeFilmScore() {
-  if (active?.kind === "challenge" || (!document.hidden && !film.paused))
+  if (active?.kind === "card" || (!document.hidden && !film.paused))
     active?.syncScore();
 }
 function watchTimeout(run: MovieRun, duration: number) {
@@ -163,7 +163,7 @@ export function showFinaleStill(visible: boolean) {
 export function filmVisibility() {
   const run = active;
   if (!run) return;
-  if (run.kind === "challenge") {
+  if (run.kind === "card") {
     if (document.hidden) endMovie();
     return;
   }
@@ -185,8 +185,8 @@ export function endMovie() {
   if (!run) return;
   active = undefined;
   clearTimeout(run.watchdog);
-  if (run.kind === "challenge") {
-    run.card.remove();
+  if (run.kind === "card") {
+    run.dispose();
   } else {
     clearStageWait(run);
     stopSample("dialogue");
@@ -208,14 +208,16 @@ interface Playback {
     track: Music | null;
     rate: number;
     original: boolean;
-    watch?: (video: HTMLVideoElement) => void;
   };
   rolling?: boolean;
   entrySound?: "start" | "resume";
 }
-function playChallenge(clip: keyof typeof songTracks, done: Action) {
-  const card = challengeTitle(clip, true);
-  film.after(card);
+function playCard(
+  dispose: Action,
+  track: Music,
+  duration: number,
+  done: Action,
+) {
   const started = performance.now();
   const clock = {
     paused: false,
@@ -224,29 +226,43 @@ function playChallenge(clip: keyof typeof songTracks, done: Action) {
       return (performance.now() - started) / 1000;
     },
   };
-  const run: ChallengeRun = {
-    kind: "challenge",
+  const run: CardRun = {
+    kind: "card",
     done,
-    card,
-    syncScore: () =>
-      syncFilmTrack(clock, () => active === run, songTracks[clip]),
+    dispose,
+    syncScore: () => syncFilmTrack(clock, () => active === run, track),
   };
   active = run;
   run.syncScore();
-  card.onclick = () => {
-    if (active === run) endMovie();
-  };
-  watchTimeout(run, challengeIntroMs);
+  watchTimeout(run, duration);
+}
+function playChallenge(clip: keyof typeof songTracks, done: Action) {
+  const card = challengeTitle(clip, true);
+  film.after(card);
+  playCard(() => card.remove(), songTracks[clip], challengeIntroMs, done);
+  card.onclick = endMovie;
+}
+export function playSessionPreview(
+  kind: "cz" | "high",
+  landing: Action,
+  done: Action,
+) {
+  prepareMovie();
+  const dispose = previewSessionAward(kind, landing, endMovie);
+  playCard(dispose, "session", 10000, done);
+}
+function prepareMovie() {
+  endMovie();
+  showFinaleStill(false);
+  clearSceneChange();
+  stopSample("dialogue");
 }
 export function playMovie(
   clip: Film,
   done: Action,
   { score, stageMusic, rolling = false, entrySound }: Playback = {},
 ) {
-  endMovie();
-  showFinaleStill(false);
-  clearSceneChange();
-  stopSample("dialogue");
+  prepareMovie();
   if (isChallenge(clip)) return playChallenge(clip, done);
 
   let track = score ? score.track : filmTracks[clip];
@@ -277,7 +293,6 @@ export function playMovie(
   film.src = asset("assets/" + clip + ".mp4");
   const cues = scores[clip];
   const play = cues && scoreMovie(cues, score?.original ?? true);
-  score?.watch?.(film);
   run.stopFollowing = followFilm(
     film,
     clip,

@@ -10,9 +10,13 @@ const option = (value: string | number, text: string) =>
 function poster(id: string) {
   const picture = isChallenge(id)
     ? challengeArt(id)
-    : id === "finale"
-      ? asset("assets/finale.jpg")
-      : asset("posters/" + id + ".jpg");
+    : id === "session"
+      ? asset("assets/selection.jpg")
+      : id === "high-session"
+        ? asset("assets/encore.jpg")
+        : id === "finale"
+          ? asset("assets/finale.jpg")
+          : asset("posters/" + id + ".jpg");
   return '<img alt="" src="' + picture + '">';
 }
 function autoPane() {
@@ -44,6 +48,7 @@ const films = {
   guitar: challenges.guitar[0],
   duo: challenges.duo[0],
   session: "セッション",
+  "high-session": "超セッション",
   live: "ライブ開幕",
   encore: "アンコール",
   finale: "NEXT STAGE",
@@ -51,7 +56,8 @@ const films = {
   "stage-guitar": "ギター背景",
   "stage-duo": "合奏背景",
 };
-export function isFilm(id: string): id is Film {
+export type Preview = Film | "session" | "high-session";
+export function isPreview(id: string): id is Preview {
   return Object.hasOwn(films, id);
 }
 function previewPane() {

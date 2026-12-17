@@ -146,6 +146,7 @@ function observeReveal(prepared: HTMLImageElement | undefined) {
 
 for (const [flag, tone, label, title, still] of [
   ["cz", "cyan", "#awardArt b", "セッション", "selection"],
+  ["high", "cyan", "#awardArt b", "超セッション", "encore"],
   ["judge", "rainbow", "#awardArt > div", "ボーナス確定", "bonus-celebrate"],
 ] as const) {
   test(
@@ -198,11 +199,12 @@ for (const [flag, tone, label, title, still] of [
       expect(trace.elapsed).toBeGreaterThanOrEqual(expected - 100);
       expect(trace.elapsed).toBeLessThan(expected + 1000);
       await expect(page.locator(label)).toHaveText(title);
-      if (flag === "cz") {
-        await expect(page.locator("#awardArt .silver-letters")).toHaveText(
-          title,
+      if (flag === "cz" || flag === "high") {
+        await expect(page.locator("#awardArt > div")).toHaveText(
+          title + " 突入！",
         );
-        await expect(page.locator("#awardArt .entry-dust")).toHaveCount(0);
+        await expect(page.locator("#awardArt .entry-dust i")).toHaveCount(13);
+        await expect(page.locator("#awardArt .award-lights")).toHaveCount(0);
       }
       await expect(page.locator("#awardArt>img")).toBeVisible();
       await expect(page.locator(".light-guide")).toHaveCount(0);
@@ -217,6 +219,10 @@ for (const [flag, tone, label, title, still] of [
       await page.reload();
       await expect(award).toBeVisible();
       await expect(page.locator(".spinning")).toHaveCount(2);
+      if (flag === "cz" || flag === "high") {
+        await expect(award.locator(".entry-dust i")).toHaveCount(13);
+        await expect(award.locator("> div")).toHaveText(title + " 突入！");
+      }
     },
   );
 }
@@ -259,9 +265,7 @@ for (const [kind, label, image] of [
         .toBe(true);
       await page.click("#lowerPanel");
       await page.clock.runFor(3100);
-      const card = page.locator(
-        '#awardArt[data-kind="' + kind + '"][data-song-entry]',
-      );
+      const card = page.locator('#awardArt[data-kind="' + kind + '"]');
       const band = card.locator(":scope > div");
       const title = band.locator("b");
       const dust = card.locator(".entry-dust > i");
@@ -280,9 +284,7 @@ for (const [kind, label, image] of [
         ),
       ).toBe(true);
       await handed.dispose();
-      await expect(card.locator(".award-lights,.silver-letters")).toHaveCount(
-        0,
-      );
+      await expect(card.locator(".award-lights")).toHaveCount(0);
       await expect(dust).toHaveCount(13);
       await expect(band).toHaveCSS("opacity", "0");
       await expect(band).toHaveCSS("animation-name", "none");
@@ -423,19 +425,14 @@ for (const [kind, label, image] of [
       await forceNext(page, "cz");
       await page.click("#lowerPanel");
       await expect(page.locator("#awardArt")).toBeHidden();
-      await expect(
-        page.locator("#awardArt .entry-dust, #awardArt[data-song-entry]"),
-      ).toHaveCount(0);
+      await expect(page.locator("#awardArt .entry-dust")).toHaveCount(0);
       for (const key of "123") await page.keyboard.press(key);
       await forceNext(page, "miss");
       await acceptAward(page, "paused");
-      await expect(page.locator("#awardArt > div > :first-child")).toHaveText(
-        "突入！",
+      await expect(page.locator("#awardArt > div")).toHaveText(
+        "セッション 突入！",
       );
-      await expect(page.locator("#awardArt .silver-letters")).toHaveText(
-        "セッション",
-      );
-      await expect(page.locator("#awardArt .entry-dust")).toHaveCount(0);
+      await expect(page.locator("#awardArt .entry-dust i")).toHaveCount(13);
     },
   );
 }
@@ -593,14 +590,12 @@ test("虹色の確定画は3停止・BET・復元を経て次の有効レバー�
   const notice = page.locator("#awardArt[data-confirmed]");
   const text = notice.locator("span");
   await expect(text).toHaveText("ボーナス確定");
-  // Without a story the shared card keeps its stars and thick rim.
-  await expect(notice).not.toHaveAttribute("data-story-win");
-  await expect(notice.locator("> .story-trim")).toBeHidden();
+  await expect(notice.locator("> .notice-trim")).toBeVisible();
   expect(
     await notice
       .locator("> div")
-      .evaluate((el) => getComputedStyle(el, "::before").display),
-  ).not.toBe("none");
+      .evaluate((el) => getComputedStyle(el, "::before").content),
+  ).toBe("none");
   await expect(notice.locator("> img")).toHaveAttribute(
     "src",
     /bonus-celebrate[.]jpg$/,
@@ -626,6 +621,7 @@ test("虹色の確定画は3停止・BET・復元を経て次の有効レバー�
   await page.reload();
   await expect(notice).toBeVisible();
   await expect(text).toHaveText("ボーナス確定");
+  await expect(notice.locator("> .notice-trim")).toBeVisible();
   await expect(notice.locator("video")).toHaveCount(0);
   await expect(notice).toHaveCSS("animation-name", "none");
   await expect(notice.locator("> img")).toHaveCSS("animation-name", "none");

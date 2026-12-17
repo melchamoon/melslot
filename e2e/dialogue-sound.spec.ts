@@ -71,7 +71,7 @@ async function talk(page: Page) {
 }
 async function movie(page: Page) {
   await openDebug(page, "films");
-  await page.click('[data-preview="session"]');
+  await page.click('[data-preview="live"]');
 }
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(observeChimes);
@@ -170,7 +170,7 @@ test("吹き出しの声は全体ミュートとSEゼロで停止する", async 
 });
 test("動画の会話SEは字幕に同期し、スキップで止まる", async ({ page }) => {
   await movie(page);
-  await expect(page.locator("#filmLine")).toContainText("合図、聞こえた");
+  await expect(page.locator("#filmLine")).toContainText("届け、二人の音");
   await played(page, 1);
   await page.click("#lowerPanel");
   await expect(page.locator("#filmLine")).toBeEmpty();

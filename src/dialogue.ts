@@ -1,6 +1,5 @@
 // Duration in seconds, speaker and text. Start times live in movie.ts.
 export const captions = {
-  meet: [1.22, "N", "合図、聞こえた？"],
   curtain: [1.48, "M", "届け、二人の音！"],
   drum: [1.55, "M", "フィルイン、行くよっ！"],
   guitar: [1.34, "N", "ギター、任せて！"],

@@ -119,7 +119,7 @@ test("動画への切り替えでプレビューを終了し、旧タイマー�
   await fixedClock(page);
   await preview(page);
   await openDebug(page, "films");
-  await page.click('[data-preview="session"]');
+  await page.click('[data-preview="live"]');
   await expect(page.locator(plate)).toHaveCount(0);
   expect((await jackpots(page))[0].stop).toBeDefined();
   await page.clock.runFor(plateEnd + 100);

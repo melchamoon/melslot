@@ -145,8 +145,6 @@ test("祭りのあと。屋上の二人より下で大見出しを先に、励�
 });
 
 for (const [flag, light] of [
-  ["cz", "lift-prism"],
-  ["high", "cross-streaks"],
   ["extra", "festival-fan"],
   ["judge", "curtain-call"],
 ] as const) {

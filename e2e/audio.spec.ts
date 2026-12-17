@@ -87,13 +87,13 @@ test("旧設定を読み飛ばし、音量と字幕付き映像を利用でき�
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(line).toBeEmpty();
   await expect(film).toBeHidden();
-  await expect(page.locator(".lcd")).not.toContainText("合図、聞こえた");
+  await expect(page.locator(".lcd")).not.toContainText("届け、二人の音");
   await openDebug(page, "films");
-  await page.click('[data-preview="session"]');
+  await page.click('[data-preview="live"]');
   await expect(film).toBeVisible();
   await expect(film).toHaveJSProperty("muted", true);
   await expect(line).toBeVisible();
-  await expect(line).toContainText("合図、聞こえた");
+  await expect(line).toContainText("届け、二人の音");
   await expect
     .poll(() => page.evaluate(() => window.filmEvents.length))
     .toBeGreaterThan(0);

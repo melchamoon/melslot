@@ -1,4 +1,3 @@
-import { finalSong } from "./practice.ts";
 import {
   graphInterval,
   graphLimit,
@@ -196,14 +195,13 @@ function finishSpin(
   const result = beforeStop(s, spin);
   countPreset(s, spin);
   const contest = finalContest(s, spin);
-  const song = finalSong(s) && spin.cue === null;
   const stamp = contest === "song" && !!s.cue?.card && spin.stamps === 0;
   const challenge = spin.rush?.final ? (s.hold ?? s.rematch) : null;
   const bonus = activeBonus(s);
   const nominal = paySpin(s, spin);
   advanceGame(s, spin, nominal);
   s.czFreeze = spin.nextFreeze ?? "";
-  s.verdict = settleVerdict(s, contest, stamp, song);
+  s.verdict = settleVerdict(s, contest, stamp);
   if (
     challenge?.story &&
     s.verdict &&

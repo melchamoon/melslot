@@ -2,7 +2,6 @@
    sit behind the caption. They are never part of the PUSH or reel targets. */
 .award-lights {
   --light: var(--award-light);
-  --opening: lift-prism;
   --arc: 540ms;
   --trail: 4.1s;
   --grain: #d9fcff;
@@ -70,38 +69,6 @@
     4.4cqw 17.6cqw 0.18cqw,
     -1.85cqw 21cqw 0.12cqw,
     6.7cqw 11.2cqw 0.09cqw;
-}
-
-/* An overdriven guitar solo throws a separate pair of rose-coloured
-   trails back into the wings. No spectrum outside a confirmed bonus. */
-#awardArt[data-kind="high"] .award-lights {
-  --opening: cross-streaks;
-  --grain: #fff3c6;
-  --arc: 625ms;
-  --trail: 3.6s;
-}
-#awardArt[data-kind="high"] .award-crown {
-  top: 9%;
-  width: 18cqw;
-  background:
-    repeating-linear-gradient(
-      118deg,
-      transparent 0 3%,
-      #fff8 3.4%,
-      transparent 4.1% 9%
-    ),
-    linear-gradient(
-      122deg,
-      #d60d7f,
-      transparent 38%,
-      #f45a95a8 62%,
-      transparent 87%
-    );
-  mask-image: linear-gradient(93deg, black, transparent 91%);
-}
-#awardArt[data-kind="high"] .award-thread {
-  top: 44%;
-  transform: rotate(-25deg);
 }
 
 /* A gold fan opens from each taiko-stage corner, below the moon and
@@ -236,10 +203,6 @@ main:not([data-calm]) #awardArt:not([data-restored]) {
     transform-origin: center bottom;
     animation: matching-chord 490ms cubic-bezier(0.22, 0.55, 0.28, 1) both;
   }
-  &:is([data-kind="cz"], [data-kind="high"]) span::before,
-  &:is([data-kind="cz"], [data-kind="high"]) span::after {
-    animation: meet-sign 530ms ease-out both;
-  }
   &[data-kind="extra"] span {
     animation: unfold-banner 485ms ease-out both;
   }
@@ -300,16 +263,6 @@ main[data-calm] .award-lights,
     scale: 1;
   }
 }
-@keyframes meet-sign {
-  from {
-    opacity: 0;
-    scale: 0.1 1;
-  }
-  52% {
-    opacity: 1;
-    scale: 1.24 1;
-  }
-}
 @keyframes unfold-banner {
   from {
     opacity: 0;
@@ -318,34 +271,6 @@ main[data-calm] .award-lights,
   60% {
     opacity: 1;
     scale: 1.05 1;
-  }
-}
-@keyframes lift-prism {
-  from {
-    opacity: 0;
-    transform: translate(-2.3cqw, 8cqw) rotate(26deg);
-  }
-  65% {
-    opacity: 0.97;
-    transform: translate(0, -1.45cqw) rotate(-5deg);
-  }
-  to {
-    opacity: 0.66;
-    transform: none;
-  }
-}
-@keyframes cross-streaks {
-  from {
-    opacity: 0;
-    translate: -6cqw -10cqw;
-  }
-  61% {
-    opacity: 0.96;
-    translate: 0.6cqw 0;
-  }
-  to {
-    opacity: 0.62;
-    translate: 0 0;
   }
 }
 @keyframes festival-fan {

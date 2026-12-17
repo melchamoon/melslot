@@ -150,13 +150,14 @@ test("小画面ではヘッダーから開き、Esc・画面の回転・予約�
   await expect(page.locator("#force")).toHaveValue("");
 });
 
-test.describe("全11演出を演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
+test.describe("全12演出を演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
   const names = [
     "opening",
     "drum",
     "guitar",
     "duo",
     "session",
+    "high-session",
     "live",
     "encore",
     "finale",
@@ -169,7 +170,7 @@ test.describe("全11演出を演出オフでも液晶で再生し、予約と遊
       ({ browserName }) => browserName === "webkit",
       "WebKitは下の組で全演出を検査",
     );
-    test("11演出を同じ台で確認", async ({ page }) => {
+    test("12演出を同じ台で確認", async ({ page }) => {
       await previewBatch(page, names);
     });
   });
@@ -210,7 +211,7 @@ async function previewBatch(page: Page, names: string[]) {
   const before = await saved(page);
   expect(before).not.toBeNull();
   await openDebug(page, "films");
-  await expect(page.locator("[data-preview]")).toHaveCount(11);
+  await expect(page.locator("[data-preview]")).toHaveCount(12);
   await expect(page.locator("#queued")).toContainText("LIVE JUDGE");
   for (const name of names) {
     await test.step(
@@ -230,14 +231,19 @@ async function previewFilm(page: Page, name: string) {
   const tile = page.locator('[data-preview="' + name + '"]');
   const poster = tile.locator("img");
   const challenge = ["drum", "guitar", "duo"].includes(name);
+  const session = name === "session" || name === "high-session";
   const card = page.locator(`.lcd > .challenge-preview[data-track="${name}"]`);
   await expect(poster).toHaveAttribute(
     "src",
     challenge
       ? `./assets/challenge-${name}.jpg`
-      : name === "finale"
-        ? "./assets/finale.jpg"
-        : `./posters/${name}.jpg`,
+      : name === "session"
+        ? "./assets/selection.jpg"
+        : name === "high-session"
+          ? "./assets/encore.jpg"
+          : name === "finale"
+            ? "./assets/finale.jpg"
+            : `./posters/${name}.jpg`,
   );
   await expect
     .poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth))
@@ -246,7 +252,15 @@ async function previewFilm(page: Page, name: string) {
   await tile.click();
   const panel = page.locator("#lowerPanel");
   await expect(panel).toHaveAttribute("data-action", "skip");
-  if (challenge) {
+  if (session) {
+    const result = page.locator("#awardArt:not([data-primed])");
+    await expect(result).toBeVisible({ timeout: 9500 });
+    await expect(result.locator("> div")).toHaveText(
+      (await tile.locator("span").innerText()) + " 突入！",
+    );
+    await expect(result.locator(".entry-dust i")).toHaveCount(13);
+    await expect(film).toBeHidden();
+  } else if (challenge) {
     await expect(card.locator("b")).toHaveText(
       await tile.locator("span").innerText(),
     );
@@ -266,10 +280,7 @@ async function previewFilm(page: Page, name: string) {
     .slice(start)
     .filter((t) => t.key !== "dialogue");
   const expected: string[] = [];
-  if (name === "session") {
-    expected.push("reveal");
-    if (effects.length === 2) expected.push("rise");
-  }
+  if (session) expected.push("reveal", "rise");
   if (name === "live" || name === "encore") expected.push("stEntry");
   expect(
     effects.map((t) => t.key),
@@ -278,6 +289,7 @@ async function previewFilm(page: Page, name: string) {
   const stop = page.locator("#endPreview");
   await stop.click();
   await expect(card).toHaveCount(0);
+  if (session) await expect(page.locator("#awardArt")).toBeHidden();
   await expect(film).toBeHidden();
   await expect(film).toHaveJSProperty("paused", true);
   await expect(stop).toBeDisabled();

@@ -2,11 +2,12 @@ import { queueAwardFilm, clearAwardFilm } from "./award-film.ts";
 import { rushTitle, wagakkiWin } from "./live-entry.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
+import { initial } from "./engine/game.ts";
 import type { GameState, Verdict } from "./engine/types.ts";
 import { asset } from "./files.ts";
 import { clearLightGuide, playLightGuide } from "./light-guide.ts";
-import { guideTone } from "./guide-timing.ts";
-import type { Reveal } from "./reveal-timing.ts";
+import { guideClock, guideTone } from "./guide-timing.ts";
+import { sessionLanding, type Reveal } from "./reveal-timing.ts";
 import { playSessionEntry } from "./session-entry.ts";
 import { playStoryWin, settleStoryWin } from "./st-story-view.ts";
 import { symbolSource } from "./symbols.ts";
@@ -17,6 +18,7 @@ import "./styles/award-lights.css";
 import "./styles/session-entry.css";
 
 type Win = Extract<Verdict, { won: true }>;
+const isSessionEntry = (win: Win) => win.kind === "cz" || win.kind === "high";
 interface Card {
   art: string;
   title: string;
@@ -98,9 +100,9 @@ const band = document.createElement("div");
 const detail = document.createElement("span");
 const title = document.createElement("b");
 band.append(detail, title);
-// The thin story frame stays a sibling of the text, never inside it.
+// The thin confirmation frame stays a sibling of the text, never inside it.
 const trim = document.createElement("i");
-trim.className = "story-trim";
+trim.className = "notice-trim";
 trim.setAttribute("aria-hidden", "true");
 award.append(band, trim);
 lcd.append(award);
@@ -142,6 +144,7 @@ function showSevens(seven: Card["seven"]) {
 // text or its artwork. A slow or failed image keeps the live stage visible.
 let prepared: HTMLImageElement | undefined;
 let presented: Win | undefined;
+let previewing = false;
 let stopSessionEntry: (() => void) | undefined;
 function prepare(win: Win) {
   const src = asset(awardCard(win).art + ".jpg");
@@ -153,10 +156,8 @@ function prepare(win: Win) {
 function dress(win: Win, card: Card, confirmed: boolean) {
   award.toggleAttribute("data-confirmed", confirmed);
   award.dataset.kind = win.kind;
-  award.toggleAttribute("data-song-entry", win.song === true);
   award.dataset.tone = card.color;
   award.dataset.awardClip = win.clip;
-  award.toggleAttribute("data-story-win", confirmed && !!win.story);
 }
 // The card waits under the light guide and fades in with the plate's own
 // fade-out, so the old stage never shows between them. Its picture, shade
@@ -174,7 +175,6 @@ function dropBacking() {
   award.style.removeProperty("--guide-duration");
   award.style.animationDelay = "";
   if (presented) return;
-  delete award.dataset.storyWin;
   award.hidden = true;
   if (image.parentNode === award) image.remove();
 }
@@ -198,9 +198,9 @@ function holdBacking(s: GameState, win: Win, onset: number) {
     award.hidden = false;
     return;
   }
-  // A song card whose image missed the handoff fades in once it loads.
+  // A session card whose image missed the handoff fades in once it loads.
   // Keep the outgoing stage instead of starting a second guide handoff.
-  if (win.song) return;
+  if (isSessionEntry(win)) return;
   backing = new Image();
   backing.alt = "";
   backing.className = "award-backing";
@@ -217,10 +217,8 @@ function removeCard() {
   lights.remove();
   stopSessionEntry?.();
   stopSessionEntry = undefined;
-  delete award.dataset.songEntry;
   band.append(detail, title);
   delete award.dataset.confirmed;
-  delete award.dataset.storyWin;
   delete award.dataset.restored;
   settleStoryWin();
   award.hidden = true;
@@ -263,7 +261,7 @@ export function lightAward(s: GameState, cue: Reveal, onset: number) {
 // This turn's artwork stays above the stage while the reels are live and
 // after settlement, even if a different verdict is already pending.
 export function showAward(s: GameState, active: boolean, fresh = false) {
-  const spin = s.spin;
+  if (previewing) return;
   const win = playingResult(s);
   if (!active || !win?.won) {
     if (active) dropBacking();
@@ -271,6 +269,11 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
     if (s.verdict?.won) prepare(s.verdict);
     return;
   }
+  presentAward(s, win, fresh);
+}
+
+function presentAward(s: GameState, win: Win, fresh: boolean) {
+  const spin = s.spin;
   if (win === presented) {
     if (document.querySelector("dialog[open]")) clearAwardFilm();
     return;
@@ -295,13 +298,11 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
   detail.textContent = card.detail;
   detail.dataset.headline = card.detail;
   title.textContent = card.title;
-  const sessionEntry = win.kind === "cz" || win.kind === "high";
-  const songEntry = sessionEntry && win.song === true;
-  if (songEntry) {
+  const sessionEntry = isSessionEntry(win);
+  if (sessionEntry) {
     detail.textContent = " " + card.detail;
     band.append(title, detail);
   }
-  title.classList.toggle("silver-letters", sessionEntry && !songEntry);
   if (sessionEntry) title.dataset.text = card.title;
   else delete title.dataset.text;
   if (win.kind === "upper") rushTitle(title);
@@ -309,7 +310,7 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
   const reveal = () => {
     if (win !== presented) return;
     if (image.naturalWidth && image.parentNode !== award) {
-      if (songEntry && fresh && !handoff)
+      if (sessionEntry && fresh && !handoff)
         image.setAttribute("data-entry-fade", "");
       else image.removeAttribute("data-entry-fade");
       award.prepend(image);
@@ -318,7 +319,7 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
   };
   if (image.complete) reveal();
   else image.onload = image.onerror = reveal;
-  if (songEntry)
+  if (sessionEntry)
     stopSessionEntry = playSessionEntry(
       award,
       band,
@@ -328,7 +329,7 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
     );
   else if (win.kind !== "upper") award.insertBefore(lights, band);
   award.hidden = false;
-  if (fresh && award.hasAttribute("data-story-win")) playStoryWin();
+  if (fresh && s.bonusNotice && win.story) playStoryWin();
   if (fresh && win.kind === "upper") wagakkiWin(award, s);
   if (
     fresh &&
@@ -340,4 +341,45 @@ export function showAward(s: GameState, active: boolean, fresh = false) {
     win.kind !== "upper"
   )
     queueAwardFilm(award, win.kind === "extra" ? "wagakki" : win.clip);
+}
+
+// Preview the same handoff and card as play, without reserving a draw or
+// modifying the cabinet's state. Cleanup lets the actual card restore.
+export function previewSessionAward(
+  kind: "cz" | "high",
+  landing: () => void,
+  done: () => void,
+) {
+  cancelAwardView();
+  previewing = true;
+  const s = initial();
+  const win: Win = { won: true, kind, clip: "session" };
+  prepare(win);
+  const image = prepared!;
+  const onset = performance.now();
+  playLightGuide({ tone: guideTone.session, onset, silent: true });
+  const prime = () => {
+    if (previewing && prepared === image) holdBacking(s, win, onset);
+  };
+  if (image.complete) prime();
+  else image.onload = prime;
+  award.style.pointerEvents = "auto";
+  award.onclick = done;
+  const clock = guideClock(onset, sessionLanding, {
+    flowers: landing,
+    glassOff: clearLightGuide,
+    release() {},
+    play: () => {
+      presentAward(s, win, true);
+      award.style.zIndex = "12";
+    },
+  });
+  return () => {
+    clock.cancel();
+    previewing = false;
+    award.style.removeProperty("pointer-events");
+    award.style.removeProperty("z-index");
+    award.onclick = null;
+    cancelAwardView();
+  };
 }

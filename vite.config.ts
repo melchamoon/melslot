@@ -32,10 +32,7 @@ const copyPublic: Plugin = {
         return (
           publishable(path) &&
           !studioAssets.has(path) &&
-          (debug ||
-            (path !== "posters" &&
-              !path.startsWith("posters/") &&
-              path !== "assets/session.mp4"))
+          (debug || (path !== "posters" && !path.startsWith("posters/")))
         );
       },
     });

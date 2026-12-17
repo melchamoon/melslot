@@ -5,7 +5,6 @@
     #ff4085, #ff973b, #ffe951, #54ff9b, #5ff8ff, #8a84ff, #fa82ff, #ff4085;
   --glint: linear-gradient(106deg, var(--spectrum), var(--spectrum));
   --outline: #3f0d4a;
-  --title-base: 3.4cqw;
   /* Cover the unrelated stage and its counters before the photo decodes. */
   background:
     var(--outgoing, none) center / cover,
@@ -25,9 +24,9 @@
 }
 #awardArt[data-confirmed]::after {
   z-index: 0;
-  padding: 1.47cqw;
+  padding: 0.72cqw;
   background:
-    linear-gradient(180deg, #fff1, transparent 14% 85%, #ffd2ff08),
+    linear-gradient(145deg, #fff, transparent 26% 70%, white),
     var(--glint) 0 0 / 200% 100%;
   mask:
     linear-gradient(#fff 0 0) content-box,
@@ -51,20 +50,21 @@
   inset: auto;
   display: block;
   width: fit-content;
-  margin-bottom: var(--title-base);
+  margin-bottom: 4.1cqw;
   padding: 0.12cqw 1.1cqw 0.85cqw;
   font:
-    400 11.12cqw/1.12 Dela,
+    400 12.15cqw/1.12 Dela,
     sans-serif;
-  letter-spacing: 0.12cqw;
-  transform: skewX(-7deg);
+  letter-spacing: -0.2cqw;
+  transform: skew(-10deg) rotate(-3deg);
+  transform-origin: center bottom;
   color: #fff6a9;
   background: none;
   text-shadow: none;
   -webkit-text-stroke: 1.8cqw var(--outline);
   paint-order: stroke fill;
-  filter: drop-shadow(0 0.6cqw 0 #9b3a1a) drop-shadow(0 -0.35cqw 0 #fff9a3)
-    drop-shadow(0 0.45cqw 0 #ffe9a3) drop-shadow(0 0 0.75cqw #ff7618);
+  filter: drop-shadow(0 0.75cqw #6b145d) drop-shadow(0 0.39cqw #ffcd6e)
+    drop-shadow(0 -0.26cqw #fff7c0);
 }
 #awardArt[data-confirmed] span::after {
   content: attr(data-headline);
@@ -80,44 +80,30 @@
   color: transparent;
   background:
     linear-gradient(
-      #fff9b4 5%,
-      #fffee7 24%,
-      #fff8d84d 46%,
-      #600f421f 47%,
-      transparent 61%,
-      #fff9ddbf 82%,
-      #fff4bb 94%
+      #fff9db 10%,
+      #ffffff8c 26%,
+      transparent 46%,
+      #4a105744 47%,
+      transparent 67%,
+      #fff9dfb8 85%
     ),
-    var(--glint) 0 0 / 200% 100%;
+    linear-gradient(
+        100deg,
+        #ff5794,
+        #ffc64d,
+        #faff7c,
+        #4af4cd,
+        #69cdff,
+        #da8aff,
+        #ff6285,
+        #ffcf65,
+        #7effd0
+      )
+      0 0 / 145% 100%;
   background-clip: text;
 }
 #awardArt[data-confirmed] span::before {
   display: none;
-}
-#awardArt[data-confirmed] > div::before,
-#awardArt[data-confirmed] > div::after {
-  content: "";
-  position: absolute;
-  bottom: calc(var(--title-base) + 0.8cqw);
-  left: 7.8cqw;
-  width: 5.8cqw;
-  height: 8cqw;
-  clip-path: polygon(
-    50% 0,
-    61% 39%,
-    100% 50%,
-    61% 61%,
-    50% 100%,
-    39% 61%,
-    0 50%,
-    39% 39%
-  );
-  background: linear-gradient(#fff9ab, white, #ffd668);
-}
-#awardArt[data-confirmed] > div::after {
-  bottom: calc(var(--title-base) + 3.7cqw);
-  left: auto;
-  right: 7.8cqw;
 }
 #awardArt[data-confirmed] b {
   position: absolute;
@@ -156,9 +142,12 @@
   margin-left: -4.25cqw;
   translate: 0.25cqw 0.22cqw;
 }
-main:not([data-calm]) #awardArt[data-confirmed]::after,
-main:not([data-calm]) #awardArt[data-confirmed] span::after {
+main:not([data-calm]) #awardArt[data-confirmed]::after {
   animation: livingSpectrum 12s linear infinite;
+}
+/* The headline gradient has different ends, so sway back instead of wrapping. */
+main:not([data-calm]) #awardArt[data-confirmed] span::after {
+  animation: livingSpectrum 12s ease-in-out infinite alternate;
 }
 @keyframes livingSpectrum {
   to {
@@ -168,19 +157,10 @@ main:not([data-calm]) #awardArt[data-confirmed] span::after {
   }
 }
 
-/* The card opens after the reel lights fade. Land the headline
-   and stars together 335 ms later. Never shift PUSH or the stop order. */
+/* Land the headline after the reel lights fade. Never shift PUSH or the stop order. */
 main:not([data-calm]) #awardArt[data-confirmed]:not([data-restored]) span {
   transform-origin: center bottom;
   animation: bonus-headline 500ms ease-out both;
-}
-main:not([data-calm])
-  #awardArt[data-confirmed]:not([data-restored])
-  > div::before,
-main:not([data-calm])
-  #awardArt[data-confirmed]:not([data-restored])
-  > div::after {
-  animation: bonus-star 500ms ease-out both;
 }
 @keyframes bonus-headline {
   0% {
@@ -204,83 +184,10 @@ main:not([data-calm])
     scale: 1;
   }
 }
-@keyframes bonus-star {
-  0%,
-  35% {
-    opacity: 0.25;
-    scale: 0.28;
-    rotate: -35deg;
-  }
-  67% {
-    opacity: 1;
-    scale: 1.32;
-    rotate: -8deg;
-  }
-  100% {
-    opacity: 1;
-    scale: 1;
-    rotate: 0deg;
-  }
-}
-
-/* A won ST story keeps the shared text but tilts it up to the right,
-   paints it with a wider rainbow and trades the stars and the thick
-   rim for a thin frame with a white inner line. */
-#awardArt:not([data-confirmed][data-story-win]) > .story-trim {
+#awardArt:not([data-confirmed]) > .notice-trim {
   display: none;
 }
-#awardArt[data-confirmed][data-story-win] > div > span {
-  font-size: 12.15cqw;
-  letter-spacing: -0.2cqw;
-  transform: skew(-10deg) rotate(-3deg);
-  transform-origin: center bottom;
-  margin-bottom: 4.1cqw;
-  filter: drop-shadow(0 0.75cqw #6b145d) drop-shadow(0 0.39cqw #ffcd6e)
-    drop-shadow(0 -0.26cqw #fff7c0);
-}
-#awardArt[data-confirmed][data-story-win] > div > span::after {
-  background:
-    linear-gradient(
-      #fff9db 10%,
-      #ffffff8c 26%,
-      transparent 46%,
-      #4a105744 47%,
-      transparent 67%,
-      #fff9dfb8 85%
-    ),
-    linear-gradient(
-        100deg,
-        #ff5794,
-        #ffc64d,
-        #faff7c,
-        #4af4cd,
-        #69cdff,
-        #da8aff,
-        #ff6285,
-        #ffcf65,
-        #7effd0
-      )
-      0 0 / 145% 100%;
-  background-clip: text;
-}
-/* Its two ends differ, so the colours sway back instead of wrapping. */
-main:not([data-calm])
-  #awardArt[data-confirmed][data-story-win]
-  > div
-  > span::after {
-  animation: livingSpectrum 12s ease-in-out infinite alternate;
-}
-#awardArt[data-confirmed][data-story-win] > div::before,
-#awardArt[data-confirmed][data-story-win] > div::after {
-  display: none;
-}
-#awardArt[data-confirmed][data-story-win]::after {
-  padding: 0.72cqw;
-  background:
-    linear-gradient(145deg, #fff, transparent 26% 70%, white),
-    var(--glint) 0 0 / 200% 100%;
-}
-#awardArt[data-confirmed][data-story-win] > .story-trim {
+#awardArt[data-confirmed] > .notice-trim {
   display: block;
   position: absolute;
   inset: 0.7cqw;
@@ -292,7 +199,7 @@ main:not([data-calm])
     inset 0 0 2.4cqw #fff4fe,
     inset 0 0 0.35cqw #fff;
 }
-#awardArt[data-confirmed][data-story-win] > .story-trim::before {
+#awardArt[data-confirmed] > .notice-trim::before {
   content: "";
   position: absolute;
   inset: 0.5cqw;

@@ -54,14 +54,14 @@ async function sharedNotice(page: Page) {
   ).toHaveCount(0);
   expect((await read(page)).judge?.kind).toBeUndefined();
 }
-// Only a won story trades the stars and thick rim for its thin frame.
+// Story wins use the same thin confirmation frame as every other win.
 async function storyCard(page: Page) {
-  const card = page.locator("#awardArt[data-confirmed][data-story-win]");
+  const card = page.locator("#awardArt[data-confirmed]");
   await expect(card).toBeVisible();
-  await expect(card.locator(":scope > .story-trim")).toBeVisible();
+  await expect(card.locator(":scope > .notice-trim")).toBeVisible();
   const star = await card
     .locator(":scope > div")
-    .evaluate((el) => getComputedStyle(el, "::before").display);
+    .evaluate((el) => getComputedStyle(el, "::before").content);
   expect(star).toBe("none");
 }
 const sections = [
@@ -412,9 +412,9 @@ for (const [phase, caption, left] of sections) {
             "data-story",
             story,
           );
-          await expect(page.locator("#awardArt[data-story-win]")).toHaveCount(
-            0,
-          );
+          await expect(
+            page.locator("#awardArt[data-confirmed]:visible"),
+          ).toHaveCount(0);
         }
         await rim(page, 0);
         await expect(page.locator("#points")).toBeHidden();
@@ -439,7 +439,9 @@ for (const [phase, caption, left] of sections) {
         if (won) await sharedNotice(page);
         if (won) await storyCard(page);
         await pull(page);
-        await expect(page.locator("#awardArt[data-story-win]")).toHaveCount(0);
+        await expect(
+          page.locator("#awardArt[data-confirmed]:visible"),
+        ).toHaveCount(0);
         await expect(outcome).toBeHidden();
         if (!won) await expect(page.locator("#points")).toBeVisible();
         if (won) {
