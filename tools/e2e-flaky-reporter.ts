@@ -26,7 +26,13 @@ function attempt(test: TestCase, result: TestResult) {
 
 export default class FlakyReporter implements Reporter {
   private suite?: Suite;
-  private running = new Map<number, { title: string; start: number }>();
+  private history: {
+    title: string;
+    worker: number;
+    start: number;
+    end?: number;
+  }[] = [];
+  private running = new Map<number, (typeof this.history)[number]>();
   private started = Date.now();
 
   onBegin(_config: FullConfig, suite: Suite) {
@@ -38,15 +44,20 @@ export default class FlakyReporter implements Reporter {
   }
 
   onTestBegin(test: TestCase, result: TestResult) {
-    this.running.set(result.workerIndex, {
+    const entry = {
       title: this.title(test),
+      worker: result.workerIndex,
       start: Date.now(),
-    });
+    };
+    this.history.push(entry);
+    this.running.set(result.workerIndex, entry);
   }
 
   // Store each failed attempt next to what the fixture recorded in the page,
   // with the tests the other workers were running at the time.
   onTestEnd(test: TestCase, result: TestResult) {
+    const own = this.running.get(result.workerIndex);
+    if (own) own.end = Date.now();
     this.running.delete(result.workerIndex);
     const dir = process.env.E2E_DIAGNOSTICS_DIR;
     if (!dir || result.status === test.expectedStatus) return;
@@ -82,10 +93,21 @@ export default class FlakyReporter implements Reporter {
           errors: result.errors.map((error) =>
             plain(error.message ?? error.value, 40),
           ),
-          alongside: [...this.running.values()].map(({ title, start }) => ({
-            title,
-            runningFor: now - start,
-          })),
+          // Other attempts that overlapped this one, in ms from its start.
+          alongside: this.history
+            .filter(
+              (entry) =>
+                entry !== own &&
+                entry.start < now &&
+                (entry.end ?? now) > result.startTime.getTime(),
+            )
+            .map(({ title, worker, start, end }) => ({
+              title,
+              worker,
+              from: start - result.startTime.getTime(),
+              to: (end ?? now) - result.startTime.getTime(),
+              running: end === undefined,
+            })),
           steps,
         },
         null,

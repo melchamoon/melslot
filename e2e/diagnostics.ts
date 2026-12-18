@@ -1,6 +1,6 @@
 import type { BrowserContext, Page, TestInfo } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { freemem, loadavg, totalmem } from "node:os";
 import { join } from "node:path";
 
@@ -27,16 +27,25 @@ export function diagnose(name: string, probe: Probe) {
   probes.set(name, probe);
 }
 
-// Runs in the page. Holds native timers so page.clock cannot stop the beat,
-// and lists audio contexts so a failure can tell a stalled clock.
+// Runs in the page. Holds native timers so page.clock cannot stop the beat.
+// Each beat carries the audio and media state, so a page that stops
+// answering still leaves what it was doing just before.
 export function watchPage(tag: string) {
   const every = window.setInterval.bind(window);
   const now = performance.now.bind(performance);
   const debug = console.debug.bind(console);
-  every(() => debug(tag, Math.round(now())), 1000);
+  const contexts: AudioContext[] = [];
+  const time = (t: number) => Math.round(t * 100) / 100;
+  every(() => {
+    const media = [...document.querySelectorAll("audio, video")]
+      .filter((m) => m instanceof HTMLMediaElement)
+      .slice(0, 4)
+      .map((m) => [m.paused, m.readyState, time(m.currentTime)]);
+    const audio = contexts.map((c) => [c.state, time(c.currentTime)]);
+    debug(tag + JSON.stringify({ t: Math.round(now()), audio, media }));
+  }, 1000);
   const Base = window.AudioContext;
   if (!Base) return;
-  const contexts: AudioContext[] = [];
   window.e2eAudioContexts = contexts;
   window.AudioContext = class extends Base {
     constructor(options?: AudioContextOptions) {
@@ -84,6 +93,61 @@ function host() {
     freeMB: Math.round(freemem() / 2 ** 20),
     totalMB: Math.round(totalmem() / 2 ** 20),
     processes,
+  };
+}
+
+// The browser this worker drives, when its page stops answering: thread
+// states, CPU over half a second, and whether the shared sound server answers.
+function stuckBrowser() {
+  if (process.platform !== "linux") return undefined;
+  const run = (cmd: string, args: string[]) => {
+    try {
+      return execFileSync(cmd, args, { encoding: "utf8", timeout: 3000 });
+    } catch (error) {
+      return "error: " + String(error).slice(0, 300);
+    }
+  };
+  const children = new Map<number, number[]>();
+  for (const line of run("ps", ["-eo", "pid=,ppid="]).trim().split("\n")) {
+    const [pid, ppid] = line.trim().split(/\s+/).map(Number);
+    children.set(ppid, [...(children.get(ppid) ?? []), pid]);
+  }
+  const pids: number[] = [];
+  const visit = (pid: number) =>
+    (children.get(pid) ?? []).forEach((child) => {
+      pids.push(child);
+      visit(child);
+    });
+  visit(process.pid);
+  if (!pids.length) return { pids };
+  const ticks = () =>
+    new Map(
+      pids.map((pid) => {
+        try {
+          const stat = readFileSync("/proc/" + pid + "/stat", "utf8");
+          const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+          return [pid, Number(fields[11]) + Number(fields[12])];
+        } catch {
+          return [pid, NaN];
+        }
+      }),
+    );
+  const before = ticks();
+  execFileSync("sleep", ["0.5"]);
+  const after = ticks();
+  return {
+    // Clock ticks are 1/100 s, so ticks over 0.5 s make a percentage.
+    cpu: pids.map((pid) => [pid, (after.get(pid)! - before.get(pid)!) * 2]),
+    threads: run("ps", [
+      "-L",
+      "-o",
+      "pid,tid,stat,wchan:32,pcpu,comm",
+      "-p",
+      pids.join(","),
+    ])
+      .split("\n")
+      .slice(0, 400),
+    pulse: run("timeout", ["2", "pactl", "list", "short", "sink-inputs"]),
   };
 }
 
@@ -149,7 +213,7 @@ function pageState() {
 
 type PageLog = {
   opened: number;
-  beat?: { at: number; page: number };
+  beat?: { at: number; page: unknown };
   console: { at: number; type: string; text: string }[];
   errors: { at: number; text: string }[];
   requests: { at: number; url: string; status: number | string; ms: number }[];
@@ -160,6 +224,12 @@ type PageLog = {
 export function watchContext(context: BrowserContext) {
   const start = Date.now();
   const atStart = { loadavg: loadavg() };
+  // The one-minute load lags, and a stalled test fails long after its stall.
+  const loads: [number, number][] = [];
+  const sampler = setInterval(
+    () => bounded(loads, [since(), loadavg()[0]]),
+    2000,
+  );
   const pages = new Map<Page, PageLog>();
   const since = () => Date.now() - start;
   const path = (url: string) => {
@@ -183,7 +253,13 @@ export function watchContext(context: BrowserContext) {
     page.on("console", (message) => {
       const text = message.text();
       if (text.startsWith(heartbeat)) {
-        log.beat = { at: since(), page: Number(text.slice(heartbeat.length)) };
+        let payload: unknown = text.slice(heartbeat.length);
+        try {
+          payload = JSON.parse(String(payload));
+        } catch {
+          // Keep the raw text.
+        }
+        log.beat = { at: since(), page: payload };
         return;
       }
       bounded(log.console, {
@@ -226,6 +302,7 @@ export function watchContext(context: BrowserContext) {
   context.on("page", watch);
 
   return async function record(info: TestInfo) {
+    clearInterval(sampler);
     const added = [...probes];
     probes.clear();
     if (info.status === info.expectedStatus) return;
@@ -243,7 +320,9 @@ export function watchContext(context: BrowserContext) {
       parallel: info.parallelIndex,
       failedAt,
       atStart,
+      loads,
       atFailure: host(),
+      browser: undefined as unknown,
       pages: [] as unknown[],
     };
     let index = 0;
@@ -263,8 +342,17 @@ export function watchContext(context: BrowserContext) {
         ]);
         extra.state = state;
         extra.screenshot = "error" in shot ? shot : "page-" + n + ".png";
-        for (const [name, probe] of added)
-          extra[name] = await within(probe(page));
+        if ("error" in state) {
+          try {
+            report.browser ??= stuckBrowser();
+          } catch (error) {
+            report.browser = String(error).slice(0, 300);
+          }
+        }
+        // A page that did not answer would only make each probe wait out.
+        else
+          for (const [name, probe] of added)
+            extra[name] = await within(probe(page));
       }
       report.pages.push({
         url: path(page.url()),
