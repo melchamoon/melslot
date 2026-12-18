@@ -1,5 +1,22 @@
 import { forceNext } from "./debug.ts";
+import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
+
+// Play one game a key at a time. A press during a lever effect is ignored,
+// so wait for each key to be accepted before the next one or a reload.
+async function playGame(page: Page) {
+  const panel = page.locator("#lowerPanel");
+  const spinning = page.locator(".spinning");
+  await expect(panel).toHaveAttribute("data-action", /^(start|replay)$/);
+  await page.keyboard.press("Space");
+  for (let left = 3; left > 0; left--) {
+    await expect(panel).toHaveAttribute("data-action", "stop");
+    await expect(spinning).toHaveCount(left);
+    await page.keyboard.press("Space");
+  }
+  await expect(spinning).toHaveCount(0);
+  await expect(panel).not.toHaveAttribute("data-action", /^(stop|wait)$/);
+}
 test("設定変更・復元後に差枚グラフと設定別の実測値を確認", async ({
   page,
 }, info) => {
@@ -13,7 +30,7 @@ test("設定変更・復元後に差枚グラフと設定別の実測値を確�
     [3, "miss"],
   ] as const) {
     await forceNext(page, role, setting);
-    for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
+    await playGame(page);
   }
   await page.reload();
   await page.click("#data");
@@ -60,7 +77,7 @@ test("デバッグの設定0・7を選択し、設定別実績を再読み込み
   await page.goto("/");
   for (const setting of [0, 7]) {
     await forceNext(page, "miss", setting);
-    for (let i = 0; i < 4; i++) await page.keyboard.press("Space");
+    await playGame(page);
   }
   await page.reload();
   await page.click("#data");
