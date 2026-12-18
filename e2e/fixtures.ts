@@ -38,7 +38,10 @@ export function muteTestPage() {
 export const test = base.extend({
   context: async ({ context }, use, info) => {
     await context.addInitScript(muteTestPage);
-    await context.addInitScript(watchPage, heartbeatTag);
+    await context.addInitScript(watchPage, {
+      tag: heartbeatTag,
+      zeroLatency: info.project.name === "firefox",
+    });
     const record = watchContext(context);
     await use(context);
     // Collect while the pages are still open; the base fixture closes them.

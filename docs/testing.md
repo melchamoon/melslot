@@ -104,6 +104,10 @@ gh run download <ID> --pattern 'failure-diagnostics-*' --dir tmp/diagnostics
   - ページ内の取得は3秒で打ち切り、応答しないページでもそれ以外の記録は残します。
 - `page-<n>.png`：失敗時の画面。
 
+Firefox のテストでは `AudioContext.outputLatency` を音声サーバーに問い合わせず 0 として返します（[fixture](/e2e/diagnostics.ts)）。
+Firefox 163 以前は Linux と PulseAudio の環境でこの値を読むとページが固まることがあり（Mozilla Bug 2087988、164 で修正）、CI で90秒の時間切れになっていました。
+Playwright が同梱する Firefox が 164 以降になったら外します。
+
 試験固有の状態は、テスト内か `beforeEach` で `diagnose(名前, (page) => …)` を登録すると同じ記録に加わります。
 通信の本文、Playwright の trace と動画は記録しません。trace は応答本文を含むため、非公開の音源が成果物に入ります。
 ローカルで `E2E_DIAGNOSTICS_DIR` を指定しない場合、fixture の記録は各テストの `test-results/` 以下に書き出します。

@@ -30,7 +30,13 @@ export function diagnose(name: string, probe: Probe) {
 // Runs in the page. Holds native timers so page.clock cannot stop the beat.
 // Each beat carries the audio and media state, so a page that stops
 // answering still leaves what it was doing just before.
-export function watchPage(tag: string) {
+export function watchPage({
+  tag,
+  zeroLatency,
+}: {
+  tag: string;
+  zeroLatency: boolean;
+}) {
   const every = window.setInterval.bind(window);
   const now = performance.now.bind(performance);
   const debug = console.debug.bind(console);
@@ -42,10 +48,32 @@ export function watchPage(tag: string) {
       .slice(0, 4)
       .map((m) => [m.paused, m.readyState, time(m.currentTime)]);
     const audio = contexts.map((c) => [c.state, time(c.currentTime)]);
-    debug(tag + JSON.stringify({ t: Math.round(now()), audio, media }));
+    debug(
+      tag +
+        JSON.stringify({ t: Math.round(now()), audio, media, latencyReads }),
+    );
   }, 1000);
+  let latencyReads = 0;
   const Base = window.AudioContext;
   if (!Base) return;
+  // Firefox before 164 can deadlock on Linux with PulseAudio while the page
+  // reads the output latency (Mozilla bug 2087988). Firefox tests read 0
+  // instead, without asking the audio server.
+  let owner: object | null = Base.prototype;
+  while (owner && !Object.getOwnPropertyDescriptor(owner, "outputLatency"))
+    owner = Object.getPrototypeOf(owner);
+  const latency =
+    owner && Object.getOwnPropertyDescriptor(owner, "outputLatency");
+  if (owner && latency?.get) {
+    const read = Reflect.get(latency, "get") ?? (() => 0);
+    Object.defineProperty(owner, "outputLatency", {
+      ...latency,
+      get(this: AudioContext): number {
+        latencyReads++;
+        return zeroLatency ? 0 : Number(Reflect.apply(read, this, []));
+      },
+    });
+  }
   window.e2eAudioContexts = contexts;
   window.AudioContext = class extends Base {
     constructor(options?: AudioContextOptions) {
