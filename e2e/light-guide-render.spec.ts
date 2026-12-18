@@ -5,38 +5,63 @@ import { openDebug } from "./debug.ts";
 import { expectEngraving } from "./engraving.ts";
 import { expect, test } from "./fixtures.ts";
 
-function detail() {
+// Read everything the etched plate must show in one task. The plate can
+// stop pulsing or leave the LCD between two evaluations.
+function etchedPlate() {
   // The presentation ends with the 36 pulses, or earlier when the reel
   // clock removes the plate.
   const plate = document.querySelector(".light-guide");
-  const pulses = plate?.querySelector(".guide-engraving")?.getAnimations();
-  if (!plate || !pulses?.some((a) => a.playState === "running")) return -1;
-  const wire = plate.querySelector<HTMLCanvasElement>(".guide-core")!;
-  const ctx = wire.getContext("2d")!;
+  const pulses = plate
+    ?.querySelector(":scope > .guide-engraving")
+    ?.getAnimations()
+    .filter(
+      (a) => a instanceof CSSAnimation && a.animationName === "guide-filament",
+    );
+  if (!plate || !pulses?.some((a) => a.playState === "running")) return null;
+  const pixels = (selector: string, x: number, y: number, w: number, h = 1) =>
+    plate
+      .querySelector<HTMLCanvasElement>(selector)!
+      .getContext("2d")!
+      .getImageData(x, y, w, h).data;
   // The upper-left corner has no part of the character. It gains etched
   // points only when the full-resolution secondary pass is transferred.
-  const dots = ctx.getImageData(0, 0, 120, 100).data;
+  const dots = pixels(".guide-core", 0, 0, 120, 100);
   let sparkles = 0;
   for (let i = 3; i < dots.length; i += 4) if (dots[i]) sparkles++;
-  return sparkles;
+  // From the jaw into the cheek, the prism fades beyond the white wire.
+  const prism = pixels(".guide-prism", 372, 316, 29);
+  // The rainbow sweep splits into colors on the same scanline.
+  const sweep = pixels(".guide-current", 360, 316, 26);
+  let split = false;
+  for (let i = 0; i < sweep.length; i += 4)
+    if (sweep[i + 3] > 128 && Math.abs(sweep[i] - sweep[i + 2]) > 50)
+      split = true;
+  return {
+    sparkles,
+    pulses: pulses.map((a) => a.id),
+    prism: [0, 8, 28].map((x) => prism[4 * x + 3]),
+    split,
+  };
 }
 
 // The etched points must replace the first light while the same plate is
 // still pulsing. That presentation, not a fixed budget, bounds how many
 // frames the split drawing may take; the timeout only stops a stall.
 async function awaitEtching(page: Page) {
+  let plate: ReturnType<typeof etchedPlate> = null;
   let state = "";
   await expect
     .poll(
       async () => {
-        const sparkles = await page.evaluate(detail);
-        state = sparkles < 0 ? "gone" : sparkles > 80 ? "etched" : "drawing";
+        plate = await page.evaluate(etchedPlate);
+        state = !plate ? "gone" : plate.sparkles > 80 ? "etched" : "drawing";
         return state;
       },
       { intervals: [20, 35, 50, 80], timeout: 2 * guideDuration },
     )
     .not.toBe("drawing");
   expect(state, "点滅が終わる前に点刻が届く").toBe("etched");
+  return plate!;
 }
 
 for (const fallback of [false, true]) {
@@ -121,29 +146,16 @@ for (const fallback of [false, true]) {
       expect(first.jaw).toBeLessThan(3.5);
       expect(first.layers).toBe(4);
       expect(first.early).toBe(false);
-      await awaitEtching(page);
-      await expect(page.locator(".light-guide")).toHaveCount(1);
-      expect(
-        await page
-          .locator(".guide-engraving")
-          .evaluate((node) =>
-            node.getAnimations().some((a) => a.id === "initial-shimmer"),
-          ),
-      ).toBe(true);
-      // From the jaw into the cheek, the prism fades beyond the white wire.
-      const [edge, near, far] = await page
-        .locator(".guide-prism")
-        .evaluate((node) => {
-          if (!(node instanceof HTMLCanvasElement))
-            throw Error("導光板の色面がありません");
-          const ctx = node.getContext("2d")!;
-          const row = ctx.getImageData(372, 316, 29, 1).data;
-          return [0, 8, 28].map((x) => row[4 * x + 3]);
-        });
+      // Probe the pulse while the plate is surely presented. The etched
+      // points may land at its very end, so read them in the same task.
+      await expectEngraving(page);
+      const etched = await awaitEtching(page);
+      // The same running pulse survives the pixel update.
+      expect(etched.pulses).toEqual(["initial-shimmer"]);
+      const [edge, near, far] = etched.prism;
       expect(edge).toBeGreaterThan(near);
       expect(near).toBeGreaterThan(far);
       expect(far).toBeGreaterThan(0);
-      await expectEngraving(page);
     },
   );
 }
@@ -166,21 +178,22 @@ test("描いておく前の初回レバーでも、その場で描いて顔を�
   await page.clock.pauseAt(now + 60_000);
   await page.goto("/");
   await expect(page.locator("#suspense")).toBeVisible();
-  await page.locator("#lowerPanel").click();
-  const first = await page
-    .locator('.light-guide[data-tone="cyan"]')
-    .evaluate((plate) => {
-      const core = plate.querySelector<HTMLCanvasElement>(".guide-core")!;
-      const ctx = core.getContext("2d")!;
-      const face = ctx.getImageData(360, 316, 26, 1).data;
-      let jaw = 0;
-      for (let i = 3; i < face.length; i += 4) jaw += face[i] / 255;
-      return {
-        jaw,
-        layers: plate.querySelectorAll("canvas").length,
-        early: ctx.getImageData(0, 0, 120, 100).data.some((x) => x !== 0),
-      };
-    });
+  // The worker runs outside the paused clock. Read the first light in the
+  // lever's own task, before its etched reply can land.
+  const first = await page.evaluate(() => {
+    document.querySelector<HTMLButtonElement>("#lowerPanel")!.click();
+    const plate = document.querySelector('.light-guide[data-tone="cyan"]')!;
+    const core = plate.querySelector<HTMLCanvasElement>(".guide-core")!;
+    const ctx = core.getContext("2d")!;
+    const face = ctx.getImageData(360, 316, 26, 1).data;
+    let jaw = 0;
+    for (let i = 3; i < face.length; i += 4) jaw += face[i] / 255;
+    return {
+      jaw,
+      layers: plate.querySelectorAll("canvas").length,
+      early: ctx.getImageData(0, 0, 120, 100).data.some((x) => x !== 0),
+    };
+  });
   expect(first.jaw).toBeGreaterThan(1.4);
   expect(first.jaw).toBeLessThan(3.5);
   expect(first.layers).toBe(4);
@@ -264,19 +277,10 @@ for (const blank of [false, true]) {
         { timeout: 2 * guideDuration },
       );
       expect(await played.jsonValue(), "導光板が450ms点滅する").toBe("played");
-      await awaitEtching(page);
-      const split = await page.locator(".guide-current").evaluate((node) => {
-        if (!(node instanceof HTMLCanvasElement))
-          throw Error("走光がありません");
-        const row = node.getContext("2d")!.getImageData(360, 316, 26, 1).data;
-        for (let i = 0; i < row.length; i += 4) {
-          if (row[i + 3] > 128 && Math.abs(row[i] - row[i + 2]) > 50)
-            return true;
-        }
-        return false;
-      });
-      expect(split).toBe(true);
       await expectEngraving(page);
+      const etched = await awaitEtching(page);
+      expect(etched.pulses).toHaveLength(1);
+      expect(etched.split).toBe(true);
     },
   );
 }
