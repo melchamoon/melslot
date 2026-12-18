@@ -127,7 +127,10 @@ function pageState() {
       currentTime: a.currentTime,
     }));
   const data = (el: Element | null) =>
-    el && Object.fromEntries([...el.attributes].map((a) => [a.name, a.value]));
+    el &&
+    Object.fromEntries(
+      [...el.attributes].map((a) => [a.name, a.value.slice(0, 200)]),
+    );
   return {
     url: location.pathname + location.search + location.hash,
     readyState: document.readyState,

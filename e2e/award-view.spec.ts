@@ -2,7 +2,11 @@ import type { Page } from "@playwright/test";
 import { forceNext, forceDetails, openDebug, toggleAuto } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 import { bonusUnlock, flowerUnlock } from "./reveal-times.ts";
-import { acceptAward, pauseAwardClock } from "./award-controls.ts";
+import {
+  acceptAward,
+  pauseAwardClock,
+  spinAfterReveal,
+} from "./award-controls.ts";
 
 declare global {
   interface Window {
@@ -795,6 +799,7 @@ test("DUAL DRIVEの確定画面はナビを出さず、絵と見出しの位置�
     return seen;
   });
   await page.click("#lowerPanel");
+  await spinAfterReveal(page);
   await expect(page.locator(".stops button:enabled")).toHaveCount(3);
   await expect(page.locator("#bonusOrder")).toBeHidden();
   const title = page.locator("#awardArt span");
