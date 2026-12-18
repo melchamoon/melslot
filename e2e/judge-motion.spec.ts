@@ -4,6 +4,7 @@ import {
   expectAwardMotion,
   expectAwardPlus,
   expectAwardWidth,
+  holdAwardMotion,
 } from "./award-motion.ts";
 import type { Page } from "@playwright/test";
 import { start } from "../src/engine/game.ts";
@@ -218,6 +219,7 @@ async function animated(page: Page, s: GameState) {
     .judge-add > span, .judge-value > span {animation-play-state: paused !important;}
   `,
   });
+  await holdAwardMotion(page);
 }
 
 async function noTable(page: Page) {

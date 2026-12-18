@@ -12,6 +12,7 @@ import {
   expectAwardMotion,
   expectAwardPlus,
   expectAwardWidth,
+  holdAwardMotion,
 } from "./award-motion.ts";
 
 function driveStarted() {
@@ -151,6 +152,7 @@ test("第3停止で虹色の加算額を中央に大きく出し、次のレバ�
     expect((await frame()) === beforeStops).toBe(true);
     await expect(games).toHaveText("LAST 5G");
   }
+  await holdAwardMotion(page);
   await page.keyboard.press("2");
   expect((await frame()) === beforeStops).toBe(true);
   await expect(games).toHaveText("LAST 5G");
@@ -389,11 +391,7 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
   const score = page.locator("#driveScore");
   await expect(score).toHaveText("＋1000");
   await expect(page.locator("#lever")).toHaveAttribute("data-action", "bet");
-  // Keep the short spin available while the assertions seek its keyframes.
-  await page.addStyleTag({
-    content:
-      '#driveScore[data-phase="finish"] .drive-figure { animation-play-state: paused !important }',
-  });
+  await holdAwardMotion(page);
   await page.keyboard.press("b");
   await expect(games).toBeHidden();
   await expect(score).toHaveText("1300");
@@ -464,6 +462,8 @@ test("最終停止後のMAX BETで金色の背景と中央に合計枚数を表�
     await expect(score).toHaveCount(0);
     await expect(film).toHaveCSS("scale", index === 0 ? "1.12" : "1.26");
   }
+  // The reload dropped the earlier hold.
+  await holdAwardMotion(page);
   await page.keyboard.press("2");
   await expect(score).toHaveText("＋300");
   await expect(count).toHaveText("LAST 1600");

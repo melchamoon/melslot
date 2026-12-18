@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
 
 export async function expectAwardGlyphHeight(
@@ -27,8 +27,39 @@ export async function expectAwardWidth(digits: Locator, ratio: number) {
   expect(difference).toBeLessThan(0.1);
 }
 
+// The grow and pulse targets in src/styles/sky-award.css, without the flight.
+const awardMotion = `:is(
+  #judgeView[data-sky][data-motion]:is([data-sky-award="intro"], [data-sky-award="reveal"]) .judge-add,
+  #judgeView[data-sky][data-motion][data-step="result"] .judge-value,
+  #driveScore[data-motion]:is([data-phase="finish"], [data-sky-award="intro"], [data-sky-award="reveal"]) .drive-figure
+)`;
+
+// CSS animations run on real time even with page.clock paused. The grow
+// lasts 500ms and has no fill, so it leaves getAnimations() before slow
+// steps reach expectAwardMotion. WebKit also reads a running animation at
+// the live timeline after a seek. Call this before the award appears, and
+// again after a reload.
+export async function holdAwardMotion(page: Page) {
+  await page.addStyleTag({
+    content: awardMotion + " { animation-play-state: paused !important; }",
+  });
+}
+
 export async function expectAwardMotion(digits: Locator, ratio: number) {
   await expect(digits).toHaveCSS("animation-name", "sky-grow, sky-pulse");
+  const held = await digits.evaluate((el) =>
+    el
+      .getAnimations()
+      .map((track) => [
+        track instanceof CSSAnimation ? track.animationName : track.id,
+        track.playState,
+      ]),
+  );
+  // Without holdAwardMotion the grow may already be gone or keep moving.
+  expect(held).toEqual([
+    ["sky-grow", "paused"],
+    ["sky-pulse", "paused"],
+  ]);
   const stages = await digits.evaluate((el) => {
     const [grow, pulse] = el.getAnimations();
     const times = [grow, pulse].map((track) => track.currentTime);
