@@ -201,6 +201,8 @@ async function previewBatch(page: Page, names: string[]) {
   page.on("pageerror", (e) => errors.push(e.message));
   await test.step("初期状態からLIVE JUDGEを予約", async () => {
     await page.setViewportSize({ width: 1280, height: 820 });
+    // Runs at real speed until a challenge card pauses it.
+    await page.clock.install();
     await observeTakes(page);
     await page.goto("/");
     await readyTakes(page);
@@ -249,6 +251,10 @@ async function previewFilm(page: Page, name: string) {
     .poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
   const start = (await playLog(page)).length;
+  // A challenge card ends itself after challengeIntroMs (1.1s). Hold its
+  // timer so a slow browser still reaches the stop button while it plays.
+  if (challenge)
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1);
   await tile.click();
   const panel = page.locator("#lowerPanel");
   await expect(panel).toHaveAttribute("data-action", "skip");
@@ -295,6 +301,7 @@ async function previewFilm(page: Page, name: string) {
   await expect(stop).toBeDisabled();
   await expect(panel).toHaveAttribute("data-action", "start");
   await expect(page.locator("main")).not.toHaveClass(/freeze|rainbow/);
+  if (challenge) await page.clock.resume();
 }
 
 test("プレビューに切り替えるとオートは停止し、途中のリールと次回予約を保つ", async ({
