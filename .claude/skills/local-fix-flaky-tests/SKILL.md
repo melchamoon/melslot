@@ -34,7 +34,7 @@ docs/testing.md の「既知の失敗」にある、手元だけで起きる失�
 
 ## 3. まとめて push して Issue をクローズする
 
-原因を1つ直すたびにコミットする。push は手順 1 で集めた原因をすべて扱ってから、AGENTS.md の手順で1回だけ行う。push のたびに CI が約20並列で走るので、原因ごとに push しない。
+原因を1つ直すたびにコミットする。push は手順 1 で集めた原因をすべて扱ってから、AGENTS.md の手順で1回だけ行う。
 
 push したら、そのコミットで扱った Issue をクローズする。
 
@@ -47,7 +47,7 @@ Issue のブラウザが Firefox か WebKit なら、`gh workflow run ci.yml --r
 
 ## 4. Issue がなくなるまで続ける
 
-push の CI と手動で起動した CI がすべて終わり、`Report flaky tests` も終わるまで待つ。その後、手順 1 に戻り、新しく登録された Issue と開き直された Issue を扱う。この時点で開いている `[flaky]` Issue がなければ作業を終える。
+push の CI と手動で起動した CI がすべて終わり、`Report flaky tests` も終わるまで待つ。その後、手順 1 に戻り、新しく登録された Issue と開き直された Issue を扱う。この時点で開いている `[flaky]` Issue がなければ作業を終える。確かめるためだけの push や CI の起動はしない。
 
 - 成功した実行でも、再試行で通ったテストは flaky として残る。ログを `✘` と `N flaky` の行で検索し、新しく登録される Issue を先に把握する。
 - `gh run watch` が API の利用上限（403）で exit 1 を返すことがある。`gh api rate_limit` で上限を確かめ、実行の結論は `gh run view` で読み直す。

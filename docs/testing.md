@@ -58,7 +58,7 @@ python3 tools/private-assets.py ~/dev/melslot-private-assets
 
 ## GitHub Actions
 
-`main` への push ごとに先頭のコミットを検証します。複数の作業を個別に検証するときは push を分けます。
+`main` への push ごとに先頭のコミットを検証します。途中のコミットは個別に検証しません。
 `gh run list --workflow ci.yml --commit "$(git rev-parse HEAD)"` で対象の実行 ID を特定し、
 `gh run watch <ID> --exit-status` で完了を確認します。失敗時は `gh run view <ID> --log-failed` を確認して追加コミットで直します。
 
