@@ -344,13 +344,16 @@ test("セッション試写と当選演出はミュート・SE 0を守る", asyn
   expect(await read(page)).toEqual(silence);
   await page.click("#lowerPanel");
   expect(await read(page)).toEqual(silence);
+  // Muting also cuts a fade whose ended event has not arrived yet, which
+  // rewrites its stop. Compare the starts: no new take may begin.
   const played = async () =>
-    (await playLog(page)).filter(
-      (t) => t.key === "jackpot" || t.key === "reveal",
-    );
+    (await playLog(page))
+      .filter((t) => t.key === "jackpot" || t.key === "reveal")
+      .map(({ key, at, gain, offset }) => ({ key, at, gain, offset }));
   const beforeMute = await played();
   expect(beforeMute.map((t) => t.key)).toEqual(["reveal"]);
-  expect(beforeMute[0].stop).toBeDefined();
+  const take = (await playLog(page)).find((t) => t.key === "reveal");
+  expect(take?.stop).toBeDefined();
   expect((await timing(page)).jackpot ?? []).toHaveLength(0);
   await page.click("#sound");
   await openDebug(page, "films");
