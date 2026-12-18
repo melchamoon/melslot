@@ -5,11 +5,59 @@ import { openDebug } from "./debug.ts";
 import { expectEngraving } from "./engraving.ts";
 import { expect, test } from "./fixtures.ts";
 
-// Read everything the etched plate must show in one task. The plate can
-// stop pulsing or leave the LCD between two evaluations.
+// Count the zero-delay startup tasks, and on request hold every later
+// timer. Held timers never fire, so the reel clock cannot take the plate
+// away while a slow renderer is still etching it.
+function controlTimers() {
+  const native = window.setTimeout.bind(window);
+  let pending = 0;
+  let held = 0;
+  const timer = (handler: TimerHandler, delay?: number, ...rest: unknown[]) => {
+    if (typeof handler !== "function") return native(handler, delay, ...rest);
+    if (Number(delay) > 0) {
+      if (Reflect.get(window, "holdTimers") === true) return --held;
+      return native(handler, delay, ...rest);
+    }
+    pending++;
+    return native(() => {
+      try {
+        Reflect.apply(handler, window, rest);
+      } finally {
+        pending--;
+      }
+    });
+  };
+  Object.defineProperty(window, "setTimeout", { value: timer });
+  Object.defineProperty(window, "pendingSoon", { get: () => pending });
+}
+
+// Stop every animation of the plate where it is, so the presentation
+// cannot end while the etching is drawn. The pulse time must survive the
+// etched update.
+async function holdPlate() {
+  const plate = document.querySelector(".light-guide")!;
+  const animations = plate.getAnimations({ subtree: true });
+  for (const animation of animations) animation.pause();
+  // A pause requested before the first frame settles its time only then.
+  await Promise.all(animations.map((animation) => animation.ready));
+  const pulse = plate
+    .querySelector(":scope > .guide-engraving")!
+    .getAnimations()
+    .find(
+      (a) => a instanceof CSSAnimation && a.animationName === "guide-filament",
+    )!;
+  pulse.id ||= "held-shimmer";
+  return { id: pulse.id, time: Number(pulse.currentTime) };
+}
+
+function resumePlate() {
+  const plate = document.querySelector(".light-guide")!;
+  for (const animation of plate.getAnimations({ subtree: true }))
+    animation.play();
+}
+
+// Read everything the etched plate must show in one task.
 function etchedPlate() {
-  // The presentation ends with the 36 pulses, or earlier when the reel
-  // clock removes the plate.
   const plate = document.querySelector(".light-guide");
   const pulses = plate
     ?.querySelector(":scope > .guide-engraving")
@@ -17,7 +65,7 @@ function etchedPlate() {
     .filter(
       (a) => a instanceof CSSAnimation && a.animationName === "guide-filament",
     );
-  if (!plate || !pulses?.some((a) => a.playState === "running")) return null;
+  if (!plate || !pulses?.some((a) => a.playState !== "finished")) return null;
   const pixels = (selector: string, x: number, y: number, w: number, h = 1) =>
     plate
       .querySelector<HTMLCanvasElement>(selector)!
@@ -38,15 +86,18 @@ function etchedPlate() {
       split = true;
   return {
     sparkles,
-    pulses: pulses.map((a) => a.id),
+    pulses: pulses.map((a) => ({
+      id: a.id,
+      state: a.playState,
+      time: Number(a.currentTime),
+    })),
     prism: [0, 8, 28].map((x) => prism[4 * x + 3]),
     split,
   };
 }
 
-// The etched points must replace the first light while the same plate is
-// still pulsing. That presentation, not a fixed budget, bounds how many
-// frames the split drawing may take; the timeout only stops a stall.
+// No arrival time is specified for the etched points. Wait on a held plate
+// and pulse; the timeout only stops a stalled drawing.
 async function awaitEtching(page: Page) {
   let plate: ReturnType<typeof etchedPlate> = null;
   let state = "";
@@ -57,10 +108,10 @@ async function awaitEtching(page: Page) {
         state = !plate ? "gone" : plate.sparkles > 80 ? "etched" : "drawing";
         return state;
       },
-      { intervals: [20, 35, 50, 80], timeout: 2 * guideDuration },
+      { intervals: [20, 35, 50, 80], timeout: 10 * guideDuration },
     )
     .not.toBe("drawing");
-  expect(state, "点滅が終わる前に点刻が届く").toBe("etched");
+  expect(state, "止めた導光板に点刻が届く").toBe("etched");
   return plate!;
 }
 
@@ -81,31 +132,11 @@ for (const fallback of [false, true]) {
           );
           if (blocked)
             Object.defineProperty(window, "Worker", { value: undefined });
-          // Startup draws the outcome-independent layers one task at a
-          // time. Count those zero-delay tasks so the lever can follow them.
-          const native = window.setTimeout.bind(window);
-          let pending = 0;
-          const soon = (
-            handler: TimerHandler,
-            delay?: number,
-            ...rest: unknown[]
-          ) => {
-            if (typeof handler !== "function" || Number(delay) > 0)
-              return native(handler, delay, ...rest);
-            pending++;
-            return native(() => {
-              try {
-                Reflect.apply(handler, window, rest);
-              } finally {
-                pending--;
-              }
-            });
-          };
-          Object.defineProperty(window, "setTimeout", { value: soon });
-          Object.defineProperty(window, "pendingSoon", { get: () => pending });
         },
         { state: s, blocked: fallback },
       );
+      // Startup draws the outcome-independent layers one task at a time.
+      await page.addInitScript(controlTimers);
       await page.goto("/");
       await expect(page.locator("#suspense")).toBeVisible();
       await expect(page.locator(".light-guide")).toHaveCount(0);
@@ -117,6 +148,8 @@ for (const fallback of [false, true]) {
       );
       const first = await page.evaluate(() => {
         const panel = document.querySelector<HTMLButtonElement>("#lowerPanel")!;
+        // Keep this plate on the LCD however long the etching takes.
+        Reflect.set(window, "holdTimers", true);
         const before = performance.now();
         panel.click();
         const elapsed = performance.now() - before;
@@ -146,16 +179,18 @@ for (const fallback of [false, true]) {
       expect(first.jaw).toBeLessThan(3.5);
       expect(first.layers).toBe(4);
       expect(first.early).toBe(false);
-      // Probe the pulse while the plate is surely presented. The etched
-      // points may land at its very end, so read them in the same task.
-      await expectEngraving(page);
+      // A slow renderer may etch after three real seconds. Hold the plate
+      // so the pulse time shows whether the etched update rewinds it.
+      const held = await page.evaluate(holdPlate);
+      expect(held.id).toBe("initial-shimmer");
       const etched = await awaitEtching(page);
-      // The same running pulse survives the pixel update.
-      expect(etched.pulses).toEqual(["initial-shimmer"]);
+      expect(etched.pulses).toEqual([{ ...held, state: "paused" }]);
       const [edge, near, far] = etched.prism;
       expect(edge).toBeGreaterThan(near);
       expect(near).toBeGreaterThan(far);
       expect(far).toBeGreaterThan(0);
+      await page.evaluate(resumePlate);
+      await expectEngraving(page);
     },
   );
 }
@@ -219,6 +254,7 @@ for (const blank of [false, true]) {
       expect(start(state, "judge", () => 0.92)).toBe(true);
       for (const i of [0, 1, 2]) expect(stop(state, i)).toBe(true);
       await page.emulateMedia({ reducedMotion: "no-preference" });
+      await page.addInitScript(controlTimers);
       await page.goto("/");
       await page.setViewportSize({ width: 390, height: 844 });
       await page.evaluate((s) => {
@@ -257,6 +293,8 @@ for (const blank of [false, true]) {
           };
         });
       }
+      // Keep this plate on the LCD however long the etching takes.
+      await page.evaluate(() => Reflect.set(window, "holdTimers", true));
       await page.locator("#lowerPanel").click();
       if (blank)
         await expect(page.locator("html")).toHaveAttribute(
@@ -277,10 +315,12 @@ for (const blank of [false, true]) {
         { timeout: 2 * guideDuration },
       );
       expect(await played.jsonValue(), "導光板が450ms点滅する").toBe("played");
-      await expectEngraving(page);
+      const held = await page.evaluate(holdPlate);
       const etched = await awaitEtching(page);
-      expect(etched.pulses).toHaveLength(1);
+      expect(etched.pulses).toEqual([{ ...held, state: "paused" }]);
       expect(etched.split).toBe(true);
+      await page.evaluate(resumePlate);
+      await expectEngraving(page);
     },
   );
 }
