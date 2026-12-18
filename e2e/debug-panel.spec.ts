@@ -253,8 +253,10 @@ async function previewFilm(page: Page, name: string) {
   const start = (await playLog(page)).length;
   // A challenge card ends itself after challengeIntroMs (1.1s). Hold its
   // timer so a slow browser still reaches the stop button while it plays.
+  // The page clock keeps running until pauseAt, which cannot go back, so
+  // aim past the round trip. Nothing before the tile click waits on it.
   if (challenge)
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   await tile.click();
   const panel = page.locator("#lowerPanel");
   await expect(panel).toHaveAttribute("data-action", "skip");
