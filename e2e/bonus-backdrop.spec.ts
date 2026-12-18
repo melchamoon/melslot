@@ -6,6 +6,81 @@ import { enterBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { heldScreenshot } from "./held-screenshot.ts";
 import { expect, pullLever, test } from "./fixtures.ts";
+import { diagnose } from "./diagnostics.ts";
+
+declare global {
+  interface Window {
+    stageFilmLog?: unknown[];
+  }
+}
+
+// WebKit once kept the duet at currentTime 0 while unpaused. Keep the
+// loop's media events to tell a product seek from a stalled decoder.
+async function recordFilm(page: Page) {
+  await page.addInitScript(() => {
+    const log: unknown[] = (window.stageFilmLog = []);
+    const types = [
+      "loadeddata",
+      "play",
+      "playing",
+      "waiting",
+      "stalled",
+      "suspend",
+      "seeking",
+      "seeked",
+      "pause",
+      "ratechange",
+      "emptied",
+      "error",
+    ];
+    for (const type of types)
+      document.addEventListener(
+        type,
+        (event) => {
+          const v = event.target;
+          if (!(v instanceof HTMLVideoElement)) return;
+          if (!v.classList.contains("stageFilm")) return;
+          log.push([
+            Math.round(performance.now()),
+            type,
+            v.dataset.angle,
+            Math.round(v.currentTime * 1000) / 1000,
+            v.readyState,
+            v.playbackRate,
+          ]);
+          if (log.length > 200) log.shift();
+        },
+        true,
+      );
+  });
+  diagnose("film", (target) =>
+    target.evaluate(() => {
+      const v = document.querySelector<HTMLVideoElement>(
+        "#backdrop .stageFilm",
+      );
+      const ranges = (r?: TimeRanges) =>
+        r ? [...Array(r.length)].map((_, i) => [r.start(i), r.end(i)]) : [];
+      return {
+        now: Math.round(performance.now()),
+        events: window.stageFilmLog,
+        player: v && {
+          angle: v.dataset.angle,
+          paused: v.paused,
+          seeking: v.seeking,
+          currentTime: v.currentTime,
+          playbackRate: v.playbackRate,
+          readyState: v.readyState,
+          networkState: v.networkState,
+          buffered: ranges(v.buffered),
+          played: ranges(v.played),
+          // Frames separate a stalled decoder from a stalled clock.
+          frames: v.getVideoPlaybackQuality?.().totalVideoFrames,
+          dropped: v.getVideoPlaybackQuality?.().droppedVideoFrames,
+        },
+      };
+    }),
+  );
+}
 
 async function entry(page: Page, track: Instrument) {
   const s = initial();
@@ -64,6 +139,7 @@ const stops = async (page: Page) => {
 test("確定明けとカメラ切替で動画が遅れても演奏を保ち、実際の終了時だけ結果を出す", async ({
   page,
 }, info) => {
+  await recordFilm(page);
   const drum = await blockLoop(page, "drum");
   const duo = await blockLoop(page, "duo");
   const lcd = page.locator(".lcd");
