@@ -69,7 +69,11 @@ test("全画面の開始と解除。非対応のブラウザでは項目を表�
   await expect
     .poll(() => page.evaluate(() => !!document.fullscreenElement))
     .toBe(true);
-  await page.click("#menu");
+  // Right after entering fullscreen, Firefox can drop a pointer click on
+  // #menu at the top of the screen and leave fullscreen while its notice is
+  // shown. Open the menu from the keyboard, which the notice does not take.
+  await page.locator("#menu").press("Enter");
+  await expect(page.locator("#panel")).toBeVisible();
   await expect(toggle).toHaveText("全画面表示を終了");
   await toggle.click();
   await expect(page.locator("#panel")).not.toBeVisible();
