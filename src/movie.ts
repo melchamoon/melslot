@@ -80,9 +80,14 @@ function scoreMovie(cues: MovieCues, effects = true) {
   );
   let current: (typeof lines)[number] | undefined;
   let cursor = 0;
+  let sampled = -1;
   return (time: number) => {
     // A resumed or skipped frame only shows the dialogue for its position.
     // Short audio accents are consumed once, never replayed after a pause.
+    // A caption crossed since the previous sample still slides in, even when
+    // a busy main thread delays that sample past the voice's window.
+    const previous = sampled;
+    sampled = time;
     const next = lines.findLast(({ at, until }) => time >= at && time < until);
     if (current !== next) {
       if (current) stopSample("dialogue");
@@ -91,7 +96,7 @@ function scoreMovie(cues: MovieCues, effects = true) {
       if (!next) filmLine.replaceChildren();
       else {
         const [, who, words] = captions[next.key];
-        say(filmLine, who, words, !film.paused && time - next.at < 0.32);
+        say(filmLine, who, words, !film.paused && previous < next.at);
       }
     }
     while (cursor < cues.length && time >= cues[cursor][0]) {
