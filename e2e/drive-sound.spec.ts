@@ -4,6 +4,7 @@ import type { GameState } from "../src/engine/types.ts";
 import { driveAward } from "./award-state.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { spinAfterReveal } from "./award-controls.ts";
 import { checkSong, listen, played } from "./music-loop.ts";
 import { savedGame, seedSave } from "./save.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
@@ -358,6 +359,8 @@ for (const clip of ["legend", "finale"] as const) {
       } else await forceNext(page, "miss");
       await lever(page);
       await expect(page.locator(".lcd > video")).toBeHidden();
+      // The heading is written when the reveal releases the reels.
+      await spinAfterReveal(page);
       await expect(page.locator("#awardArt[data-confirmed] > div")).toHaveText(
         "ボーナス確定",
       );

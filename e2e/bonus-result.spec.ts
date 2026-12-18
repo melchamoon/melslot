@@ -4,6 +4,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { enterBonus, payingBonus } from "./bonus-entry.ts";
 import { test, expect } from "./fixtures.ts";
+import { spinAfterReveal } from "./award-controls.ts";
 
 function settle(s: GameState, flag: Flag, rate = 0.99) {
   expect(start(s, flag, () => rate)).toBe(true);
@@ -178,10 +179,11 @@ test("ボーナス中の連続当選は前回の結果だけを表示し、次�
     "data-action",
     "wait",
   );
+  // The heading is written when the reveal releases the reels.
+  await spinAfterReveal(page);
   await expect(
     page.locator("#awardArt[data-confirmed][data-kind=judge]"),
   ).toContainText("ボーナス確定");
-  await expect(page.locator(".spinning")).toHaveCount(3);
 });
 test("ボーナス終了のフィナーレは結果画面の次レバーまで保留し、そこで一度だけ再生", async ({
   page,
