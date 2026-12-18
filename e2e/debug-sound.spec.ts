@@ -26,7 +26,9 @@ declare global {
 // fixture's muted destination. A stopped loop no longer owns the scene.
 function observeMix() {
   const paths = new WeakMap<AudioNode, AudioNode>();
-  const targets = new WeakMap<AudioParam, number>();
+  // WebKit drops an AudioParam wrapper the page does not hold, and the next
+  // `gain` read returns a fresh object. Hold each param so its target stays.
+  const targets = new Map<AudioParam, number>();
   const loops = new Set<AudioBufferSourceNode>();
   const outgoing = (node: AudioNode) => {
     const parent = paths.get(node);
@@ -112,15 +114,39 @@ const keys = async (page: Page) => (await sounds(page)).map((t) => t.key);
 const duration = (part: keyof typeof parts) =>
   (parts[part].beats * 60) / parts[part].bpm;
 async function song(page: Page, seconds: number, music = 36) {
-  await expect
-    .poll(
-      async () => {
-        const score = await held(page);
-        return score.length === 1 ? score[0].span : -1;
-      },
-      { timeout: 9000 },
-    )
-    .toBeCloseTo(seconds, 1);
+  try {
+    await expect
+      .poll(
+        async () => {
+          const score = await held(page);
+          return score.length === 1 ? score[0].span : -1;
+        },
+        { timeout: 9000 },
+      )
+      .toBeCloseTo(seconds, 1);
+  } catch (error) {
+    // Tell a film that never reached its first frame from a score that
+    // was dropped while the film kept playing.
+    const state = await page
+      .evaluate((selector) => {
+        const film = document.querySelector<HTMLVideoElement>(selector);
+        return {
+          loops: window.demo.score().map((loop) => loop.span),
+          film: film && {
+            src: film.getAttribute("src"),
+            hidden: film.hidden,
+            waitingFrame: film.hasAttribute("data-waiting-frame"),
+            readyState: film.readyState,
+            paused: film.paused,
+            currentTime: film.currentTime,
+          },
+        };
+      }, movie)
+      .catch(() => null);
+    if (error instanceof Error)
+      error.message += "\n再生中のループと映像: " + JSON.stringify(state);
+    throw error;
+  }
   const [active] = await held(page);
   expect(active.muted).toBe(true);
   expect(active.bus).toBeCloseTo(music / 100, 5);
