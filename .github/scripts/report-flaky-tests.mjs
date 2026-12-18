@@ -30,6 +30,26 @@ export async function reportFlakyTests(github, repo, run, directory) {
     const detail = observations.map(({ job, line }) =>
       line ? `- ${job} (${line} 行目)` : `- ${job}`,
     );
+    // The first failure's message and where its diagnostics were uploaded.
+    const failures = observations
+      .filter(({ error }) => error)
+      .map(({ job, error, diagnostics }) =>
+        [
+          "<details>",
+          `<summary>${job} の初回の失敗</summary>`,
+          "",
+          "```text",
+          error.replaceAll("```", "'''"),
+          "```",
+          ...(diagnostics
+            ? [
+                "",
+                `診断: 成果物 \`failure-diagnostics-${run.run_attempt}-${job.replace(" ", "-")}\` の \`${diagnostics}/\``,
+              ]
+            : []),
+          "</details>",
+        ].join("\n"),
+      );
     const evidence = [
       occurrence,
       `${test} は初回に失敗し、1回の再試行で成功しました。`,
@@ -37,6 +57,7 @@ export async function reportFlakyTests(github, repo, run, directory) {
       `[CI 実行 ${run.id}、試行 ${run.run_attempt}](${runUrl}) · ${run.head_sha}`,
       "",
       ...new Set(detail),
+      ...failures.flatMap((failure) => ["", failure]),
     ].join("\n");
 
     const issue = issues.find(

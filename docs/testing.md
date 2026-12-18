@@ -83,6 +83,27 @@ gh workflow run ci.yml --ref main -f browser=webkit
 再試行で通ればテストは成功扱いになり、再試行でも失敗すればジョブは失敗します。
 復旧したテストは `Report flaky tests` が `[flaky]` Issue に登録します。同じテストが別の CI 実行で再発したときは、既存の Issue に実行リンクを追記します。
 
+### 失敗時の診断
+
+ブラウザテストの試行が失敗するたびに、[共通の fixture](/e2e/diagnostics.ts) と [CI のレポーター](/tools/e2e-flaky-reporter.ts) が状態を記録します。
+成功した試行では何も書き出しません。記録はジョブごとに成果物 `failure-diagnostics-<試行>-<ブラウザ>-<分割番号>` として14日間残ります。
+`[flaky]` Issue には初回の失敗メッセージと、該当する記録のディレクトリ名が載ります。
+
+```sh
+gh run download <ID> --pattern 'failure-diagnostics-*' --dir tmp/diagnostics
+```
+
+- `attempt.json`：エラー全文、各操作の開始時刻と所要時間、同じ時刻に他のワーカーが実行していたテスト。
+- `diagnostics.json`：ページごとのコンソール・例外・失敗または1秒以上かかった通信（URL・状態・時間のみ）、
+  失敗時の DOM と AudioContext・映像要素・アニメーションの状態、ランナーの負荷とプロセス一覧。
+  `sinceBeat` はページ内の1秒ごとの心拍が最後に届いてからの時間で、大きければページのメインスレッドが止まっています。
+  ページ内の取得は3秒で打ち切り、応答しないページでもそれ以外の記録は残します。
+- `page-<n>.png`：失敗時の画面。
+
+試験固有の状態は、テスト内か `beforeEach` で `diagnose(名前, (page) => …)` を登録すると同じ記録に加わります。
+通信の本文、Playwright の trace と動画は記録しません。trace は応答本文を含むため、非公開の音源が成果物に入ります。
+ローカルで `E2E_DIAGNOSTICS_DIR` を指定しない場合、fixture の記録は各テストの `test-results/` 以下に書き出します。
+
 CI には `melslot-private-assets` の Contents 読み取りだけを許可した `PRIVATE_ASSETS_TOKEN` を Actions Secret に設定します。
 外部 PR のコードには渡しません。
 

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
+import { heartbeatTag, watchContext, watchPage } from "./diagnostics.ts";
 
 // Keep the actual clock, decoder, note scheduling and volume automation.
 // Request a silent sink at construction, before a physical output can open.
@@ -35,9 +36,15 @@ export function muteTestPage() {
 }
 
 export const test = base.extend({
-  context: async ({ context }, use) => {
+  context: async ({ context }, use, info) => {
     await context.addInitScript(muteTestPage);
+    await context.addInitScript(watchPage, heartbeatTag);
+    const record = watchContext(context);
     await use(context);
+    // Collect while the pages are still open; the base fixture closes them.
+    await record(info).catch((error: unknown) =>
+      console.warn("failure diagnostics were not recorded:", error),
+    );
   },
 });
 export { expect };

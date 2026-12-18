@@ -5,6 +5,7 @@ import { parts } from "../src/zone-score.ts";
 import { bonusTracks } from "../src/bonus-track.ts";
 import { forceDetails, openDebug, toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { diagnose } from "./diagnostics.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { delayedStage, waits } from "./debug-stage.ts";
 import { visibility } from "./visibility.ts";
@@ -174,6 +175,7 @@ async function ready(page: Page) {
 }
 test.use({ viewport: { width: 1280, height: 820 } });
 test.beforeEach(async ({ page }) => {
+  diagnose("score", (target) => target.evaluate(() => window.demo.score()));
   await observeTakes(page);
   await page.addInitScript(observeMix);
   await page.addInitScript(() => {
