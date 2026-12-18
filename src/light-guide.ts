@@ -1,5 +1,6 @@
 import { previewJackpot } from "./audio.ts";
 import { drawLightGuide } from "./light-guide-art.ts";
+export { prepareLightGuide } from "./light-guide-art.ts";
 import { guideDuration, type GuideTone } from "./guide-timing.ts";
 import "./styles/light-guide.css";
 

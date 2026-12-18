@@ -18,7 +18,7 @@ import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
 import { enteringStory } from "./engine/hold-story.ts";
-import { clearLightGuide } from "./light-guide.ts";
+import { clearLightGuide, prepareLightGuide } from "./light-guide.ts";
 import type {
   GameState,
   Role,
@@ -559,6 +559,7 @@ update();
 if (sound) prepareAudio();
 $("cabinet").inert = false;
 $("startupLoading").remove();
+prepareLightGuide();
 if (broke(s)) credit();
 else showDemo(s, debug?.preferences.force ?? "");
 registerServiceWorker();

@@ -1,5 +1,5 @@
 import { drawBurst, glints } from "./light-guide-burst.ts";
-import { firstLight, reflection } from "./light-guide-paint.ts";
+import { reflection, tint, whiteLines } from "./light-guide-paint.ts";
 import {
   layer,
   finishGuide,
@@ -9,20 +9,65 @@ import {
 import type { GuideTone } from "./guide-timing.ts";
 import Etcher from "./light-guide-worker.ts?worker&inline";
 
+// Every layer below is independent of the outcome. Draw them before the
+// first lever, so the lever only copies pixels and tints the colored plate.
+function whitePlate(name: string, core: boolean) {
+  const plate = layer(name);
+  const ctx = plate.getContext("2d");
+  if (ctx) whiteLines(ctx, core);
+  return plate;
+}
+function sweep() {
+  const plate = layer("guide-current");
+  const ctx = plate.getContext("2d");
+  if (ctx) reflection(ctx);
+  return plate;
+}
+function rays(session: boolean) {
+  const canvas = layer("guide-burst");
+  const ctx = canvas.getContext("2d");
+  if (ctx) drawBurst(ctx, session);
+  return { canvas, session };
+}
+
+let mask: HTMLCanvasElement | undefined;
+let spare: HTMLCanvasElement | undefined;
 function engraving(tone: GuideTone, white?: HTMLCanvasElement) {
   const prism = layer("guide-prism");
-  const lines = white ?? layer("guide-core");
+  const lines = white ?? spare ?? whitePlate("guide-core", true);
+  if (!white) spare = undefined;
   const color = prism.getContext("2d");
   const core = white ? null : lines.getContext("2d");
-  if (color) firstLight(color, core, tone);
+  if (color) {
+    color.drawImage((mask ??= whitePlate("guide-mask", false)), 0, 0);
+    tint(color, tone);
+  }
   return { tone, prism, lines, color, core, ready: false };
 }
 
 let plates: ReturnType<typeof engraving> | undefined;
 let current: HTMLCanvasElement | undefined;
 let spectrum: HTMLCanvasElement | undefined;
-let burst: HTMLCanvasElement | undefined;
+let burst: ReturnType<typeof rays> | undefined;
 let stars: HTMLElement[] | undefined;
+
+// One step per task keeps startup responsive. A lever arriving earlier
+// draws whatever is still missing itself.
+export function prepareLightGuide() {
+  const steps = [
+    () => (mask ??= whitePlate("guide-mask", false)),
+    () => {
+      if (!plates) spare ??= whitePlate("guide-core", true);
+    },
+    () => (current ??= sweep()),
+    () => (burst ??= rays(true)),
+  ];
+  const next = () => {
+    steps.shift()?.();
+    if (steps.length) setTimeout(next);
+  };
+  setTimeout(next);
+}
 
 // Repaint the pixels, keeping the original nodes, animation start times
 // and any pause applied by the reel clock. The same white lines suit all
@@ -39,30 +84,20 @@ function update(ctx: CanvasRenderingContext2D, image: FinishedLayer) {
 }
 
 export function drawLightGuide(plate: HTMLDivElement, tone: GuideTone) {
-  if (!plates || plates.tone !== tone) {
-    if ((plates?.tone === "rainbow") !== (tone === "rainbow"))
-      burst = undefined;
+  if (!plates || plates.tone !== tone)
     plates = engraving(tone, plates?.ready ? plates.lines : undefined);
-  }
   const sheet = plates;
   const { prism, lines, color, core } = sheet;
-  if (!burst) {
-    burst = layer("guide-burst");
-    const ctx = burst.getContext("2d");
-    if (ctx) drawBurst(ctx, tone !== "rainbow");
-  }
-  if (!current) {
-    current = layer("guide-current");
-    const ctx = current.getContext("2d");
-    if (ctx) reflection(ctx);
-  }
+  const session = tone !== "rainbow";
+  if (burst?.session !== session) burst = rays(session);
+  current ??= sweep();
   // Keep the cheap white sweep until the first engraving is ready.
   const trace =
     tone === "rainbow" ? (spectrum ?? layer("guide-current")) : current;
   const foil = tone === "rainbow" && !spectrum ? trace.getContext("2d") : null;
   foil?.drawImage(current, 0, 0);
   stars ??= glints();
-  plate.append(burst);
+  plate.append(burst.canvas);
   mountEngraving(plate, prism, lines, trace);
   plate.append(...stars);
   if (sheet.ready || !color) return undefined;

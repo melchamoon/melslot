@@ -129,17 +129,32 @@ function reflections(color: Brush, core: Brush | null) {
 // The trace describes both edges of each stroke. Fill it to retain the
 // tapered ends, solid lashes and open highlights on the very first frame.
 let portrait: Path2D | undefined;
-export function firstLight(color: Brush, core: Brush | null, tone: GuideTone) {
+function lineArt(ctx: Brush, paint: string | CanvasGradient, width: number) {
   const lines = (portrait ??= new Path2D(ink));
-  for (const ctx of [color, core]) {
-    if (!ctx) continue;
-    ctx.lineCap = ctx.lineJoin = "round";
-    ctx.fillStyle = ctx.strokeStyle =
-      ctx === core ? "#fff" : edgeColor(color, tone);
-    ctx.globalAlpha = 1;
-    ctx.fill(lines, "evenodd");
-    stroke(ctx, lines, ctx === core ? 0.55 : 3.2, 1);
-  }
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.fillStyle = ctx.strokeStyle = paint;
+  ctx.globalAlpha = 1;
+  ctx.fill(lines, "evenodd");
+  stroke(ctx, lines, width, 1);
+}
+const colorWidth = 3.2;
+const coreWidth = 0.55;
+export function firstLight(color: Brush, core: Brush | null, tone: GuideTone) {
+  lineArt(color, edgeColor(color, tone), colorWidth);
+  if (core) lineArt(core, "#fff", coreWidth);
+}
+
+// The same first light, split so the lever only copies and tints pixels.
+// Firefox rasterizes each path at once, which stalled the lever there.
+export function whiteLines(ctx: Brush, core: boolean) {
+  lineArt(ctx, "#fff", core ? coreWidth : colorWidth);
+}
+export function tint(ctx: Brush, tone: GuideTone) {
+  ctx.save();
+  ctx.globalCompositeOperation = "source-in";
+  ctx.fillStyle = edgeColor(ctx, tone);
+  ctx.fillRect(0, 0, guideWidth, guideHeight);
+  ctx.restore();
 }
 
 // Accumulate light from the actual lines before tinting the mask. A wide
