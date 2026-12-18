@@ -34,6 +34,15 @@ export async function finishReveal(
   );
   await expect(page.locator(".spinning")).toHaveCount(3);
 }
+// A winning lever plays its reveal before the physical reels spin. A session
+// freeze followed by the jackpot rise holds them for over seven seconds, so
+// wait for the reveal itself rather than the reels' default timeout.
+export async function spinAfterReveal(page: Page) {
+  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
+    timeout: freezeHold + bonusUnlock + 2000,
+  });
+  await expect(page.locator(".spinning")).toHaveCount(3);
+}
 export async function acceptAward(
   page: Page,
   clock: "live" | "paused" = "live",

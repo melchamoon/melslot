@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { bonusTracks } from "../src/bonus-track.ts";
 import { initial, start, stop as land } from "../src/engine/game.ts";
+import { spinAfterReveal } from "./award-controls.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext, openDebug } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
@@ -14,7 +15,7 @@ async function stop(page: Page, order = "123") {
 async function turn(page: Page, flag?: string) {
   if (flag) await forceNext(page, flag);
   await lever(page);
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await spinAfterReveal(page);
   await stop(page);
 }
 const songs = async (page: Page) =>

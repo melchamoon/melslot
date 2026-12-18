@@ -1,14 +1,13 @@
 import type { Page } from "@playwright/test";
 import { test, expect, pullLever } from "./fixtures.ts";
+import { spinAfterReveal } from "./award-controls.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { checkSong, listen, mix, played, verifyLoop } from "./music-loop.ts";
 
-async function turn(page: Page, flag?: string, spinTimeout?: number) {
+async function turn(page: Page, flag?: string) {
   if (flag) await forceNext(page, flag);
   await pullLever(page);
-  await expect(page.locator(".spinning")).toHaveCount(3, {
-    timeout: spinTimeout,
-  });
+  await spinAfterReveal(page);
   for (const key of "123") await page.keyboard.press(key);
 }
 // After the LIVE JUDGE win and its confirmed card, play the live game and
