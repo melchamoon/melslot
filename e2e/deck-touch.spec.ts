@@ -237,7 +237,16 @@ test("音量タップ直後のSpaceは1停止だけ。音の切替と設定画�
 });
 
 test("オートでもナビ順の3個に同じクリック感を残す", async ({ page }) => {
+  // Run each auto stop only after the previous plunge has started. Plunges
+  // that start on one frame report in tree order, not press order, and the
+  // next lever clears a plunge that has not started yet.
+  const now = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
   await setup(page, ordered());
   await toggleAuto(page);
-  await hits(page, /^201/);
+  for (const order of ["2", "20", "201"]) {
+    await page.clock.runFor(180);
+    await hits(page, order);
+  }
 });
