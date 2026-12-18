@@ -194,6 +194,12 @@ for (const [points, flag, rate, total, level, marks] of [
       }
       if (level === "full") {
         const prize = page.locator('#gifts .gift-reward[data-icon="max"]');
+        // The opening runs on real time, not page.clock. Settle it here as
+        // the large case does instead of racing a slow browser's frames.
+        await page.locator("#gifts [data-arrived]").evaluate((node) => {
+          for (const animation of node.getAnimations({ subtree: true }))
+            animation.finish();
+        });
         await expect(prize).toBeVisible();
         const icon = (await prize.boundingBox())!;
         expect(icon.y).toBeGreaterThanOrEqual(anchor!.y + anchor!.height);
