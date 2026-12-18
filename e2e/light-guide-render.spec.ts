@@ -1,10 +1,16 @@
+import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { guideDuration } from "../src/guide-timing.ts";
 import { openDebug } from "./debug.ts";
 import { expectEngraving } from "./engraving.ts";
 import { expect, test } from "./fixtures.ts";
 
 function detail() {
-  const plate = document.querySelector(".light-guide")!;
+  // The presentation ends with the 36 pulses, or earlier when the reel
+  // clock removes the plate.
+  const plate = document.querySelector(".light-guide");
+  const pulses = plate?.querySelector(".guide-engraving")?.getAnimations();
+  if (!plate || !pulses?.some((a) => a.playState === "running")) return -1;
   const wire = plate.querySelector<HTMLCanvasElement>(".guide-core")!;
   const ctx = wire.getContext("2d")!;
   // The upper-left corner has no part of the character. It gains etched
@@ -13,6 +19,24 @@ function detail() {
   let sparkles = 0;
   for (let i = 3; i < dots.length; i += 4) if (dots[i]) sparkles++;
   return sparkles;
+}
+
+// The etched points must replace the first light while the same plate is
+// still pulsing. That presentation, not a fixed budget, bounds how many
+// frames the split drawing may take; the timeout only stops a stall.
+async function awaitEtching(page: Page) {
+  let state = "";
+  await expect
+    .poll(
+      async () => {
+        const sparkles = await page.evaluate(detail);
+        state = sparkles < 0 ? "gone" : sparkles > 80 ? "etched" : "drawing";
+        return state;
+      },
+      { intervals: [20, 35, 50, 80], timeout: 2 * guideDuration },
+    )
+    .not.toBe("drawing");
+  expect(state, "点滅が終わる前に点刻が届く").toBe("etched");
 }
 
 for (const fallback of [false, true]) {
@@ -32,12 +56,40 @@ for (const fallback of [false, true]) {
           );
           if (blocked)
             Object.defineProperty(window, "Worker", { value: undefined });
+          // Startup draws the outcome-independent layers one task at a
+          // time. Count those zero-delay tasks so the lever can follow them.
+          const native = window.setTimeout.bind(window);
+          let pending = 0;
+          const soon = (
+            handler: TimerHandler,
+            delay?: number,
+            ...rest: unknown[]
+          ) => {
+            if (typeof handler !== "function" || Number(delay) > 0)
+              return native(handler, delay, ...rest);
+            pending++;
+            return native(() => {
+              try {
+                Reflect.apply(handler, window, rest);
+              } finally {
+                pending--;
+              }
+            });
+          };
+          Object.defineProperty(window, "setTimeout", { value: soon });
+          Object.defineProperty(window, "pendingSoon", { get: () => pending });
         },
         { state: s, blocked: fallback },
       );
       await page.goto("/");
       await expect(page.locator("#suspense")).toBeVisible();
       await expect(page.locator(".light-guide")).toHaveCount(0);
+      // The lever cost below is for a prepared plate. A lever that beats
+      // the startup drawing paints the layers itself, checked separately.
+      await expect(page.locator("#startupLoading")).toHaveCount(0);
+      await page.waitForFunction(
+        () => Reflect.get(window, "pendingSoon") === 0,
+      );
       const first = await page.evaluate(() => {
         const panel = document.querySelector<HTMLButtonElement>("#lowerPanel")!;
         const before = performance.now();
@@ -69,12 +121,7 @@ for (const fallback of [false, true]) {
       expect(first.jaw).toBeLessThan(3.5);
       expect(first.layers).toBe(4);
       expect(first.early).toBe(false);
-      await expect
-        .poll(() => page.evaluate(detail), {
-          intervals: [20, 35, 50, 80],
-          timeout: 1800,
-        })
-        .toBeGreaterThan(80);
+      await awaitEtching(page);
       await expect(page.locator(".light-guide")).toHaveCount(1);
       expect(
         await page
@@ -100,6 +147,45 @@ for (const fallback of [false, true]) {
     },
   );
 }
+
+test("描いておく前の初回レバーでも、その場で描いて顔を出す", async ({
+  page,
+}) => {
+  const s = initial();
+  expect(start(s, "cz", () => 0.92)).toBe(true);
+  for (const key of [0, 1, 2]) expect(stop(s, key)).toBe(true);
+  await page.addInitScript((state) => {
+    localStorage.setItem(
+      "melslot.v2",
+      JSON.stringify({ s: state, sound: false, levels: {} }),
+    );
+  }, s);
+  // Hold every timer, so the startup drawing never runs before the lever.
+  const now = Date.now();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60_000);
+  await page.goto("/");
+  await expect(page.locator("#suspense")).toBeVisible();
+  await page.locator("#lowerPanel").click();
+  const first = await page
+    .locator('.light-guide[data-tone="cyan"]')
+    .evaluate((plate) => {
+      const core = plate.querySelector<HTMLCanvasElement>(".guide-core")!;
+      const ctx = core.getContext("2d")!;
+      const face = ctx.getImageData(360, 316, 26, 1).data;
+      let jaw = 0;
+      for (let i = 3; i < face.length; i += 4) jaw += face[i] / 255;
+      return {
+        jaw,
+        layers: plate.querySelectorAll("canvas").length,
+        early: ctx.getImageData(0, 0, 120, 100).data.some((x) => x !== 0),
+      };
+    });
+  expect(first.jaw).toBeGreaterThan(1.4);
+  expect(first.jaw).toBeLessThan(3.5);
+  expect(first.layers).toBe(4);
+  expect(first.early).toBe(false);
+});
 
 test("単独プレビューも線画だけを3秒36回点滅させる", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -164,19 +250,21 @@ for (const blank of [false, true]) {
           "data-held-stroke",
           "true",
         );
-      await page.waitForFunction(
+      // Let the plate play before any pixel is read. Bound the wait by the
+      // presentation itself rather than by a fixed budget.
+      const played = await page.waitForFunction(
         () => {
           const pulse = document
-            .querySelector(".guide-engraving")
+            .querySelector(".light-guide > .guide-engraving")
             ?.getAnimations()[0];
-          return Number(pulse?.currentTime) >= 450;
+          if (pulse?.playState !== "running") return "gone";
+          return Number(pulse.currentTime) >= 450 && "played";
         },
         undefined,
-        { timeout: 1800 },
+        { timeout: 2 * guideDuration },
       );
-      await expect
-        .poll(() => page.evaluate(detail), { timeout: 1200 })
-        .toBeGreaterThan(80);
+      expect(await played.jsonValue(), "導光板が450ms点滅する").toBe("played");
+      await awaitEtching(page);
       const split = await page.locator(".guide-current").evaluate((node) => {
         if (!(node instanceof HTMLCanvasElement))
           throw Error("走光がありません");
