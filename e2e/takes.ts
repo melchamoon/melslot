@@ -123,11 +123,28 @@ function observe(signatures: Catalog) {
     },
   });
   const bus = new WeakMap<AudioBufferSourceNode, GainNode>();
+  // WebKit drops an AudioParam wrapper the page does not hold, and the next
+  // `gain` read returns a fresh object. Hold the bus gain from connect on.
+  const gains = new WeakMap<AudioBufferSourceNode, AudioParam>();
   const active = new WeakMap<AudioBufferSourceNode, Take>();
+  // A fade holds the gain at the context time the player read, then ramps
+  // to zero. Measure the stop against that time: currentTime read here can
+  // already be a render callback later on a loaded runner.
+  const held = new WeakMap<AudioParam, number>();
+  const param = AudioParam.prototype;
+  param.setValueAtTime = new Proxy(Reflect.get(param, "setValueAtTime"), {
+    apply(fn, target: AudioParam, args: [number, number]) {
+      held.set(target, args[1]);
+      return Reflect.apply(fn, target, args);
+    },
+  });
   const nodes = AudioBufferSourceNode.prototype;
   nodes.connect = new Proxy(Reflect.get(nodes, "connect"), {
     apply(fn, node: AudioBufferSourceNode, args: [AudioNode]) {
-      if (args[0] instanceof GainNode) bus.set(node, args[0]);
+      if (args[0] instanceof GainNode) {
+        bus.set(node, args[0]);
+        gains.set(node, args[0].gain);
+      }
       return Reflect.apply(fn, node, args);
     },
   });
@@ -155,7 +172,12 @@ function observe(signatures: Catalog) {
       const take = active.get(node);
       if (take) {
         take.stop = performance.now();
-        take.fade = Math.max(0, (args[0] ?? 0) - node.context.currentTime);
+        const gain = gains.get(node);
+        const from = gain && held.get(gain);
+        take.fade =
+          args[0] === undefined
+            ? 0
+            : Math.max(0, args[0] - (from ?? node.context.currentTime));
       }
       return Reflect.apply(fn, node, args);
     },
