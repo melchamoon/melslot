@@ -139,7 +139,7 @@ test("無音デモのロゴは最終カットのみ。下パネル1回で消え�
   await expect(page.locator(".filmTitle")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
-test("長い会話と二人同時のセリフは本人の顔を表示し、スキップ時に消える", async ({
+test("完走の会話は一人でも二人でも字幕だけを中央に表示し、スキップで消える", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -152,31 +152,34 @@ test("長い会話と二人同時のセリフは本人の顔を表示し、ス�
   const movie = page.locator(".lcd > video");
   await hold(movie, 1.76);
   await expect(line).toContainText("花火");
-  await expect(line.locator("img")).toHaveAttribute("alt", "めるちゃも");
-  const bounds = await line.evaluate((el) => {
-    const text = el.getBoundingClientRect();
-    const first = el.querySelector("b")!.getBoundingClientRect();
-    const lcd = el.closest(".lcd")!.getBoundingClientRect();
-    return (
-      first.left > lcd.left &&
-      first.right < text.left &&
-      text.right < lcd.right &&
-      Math.max(text.bottom, first.bottom) < lcd.bottom
-    );
-  });
-  expect(bounds).toBe(true);
+  const checkSubtitle = async () => {
+    await expect(line.locator("*")).toHaveCount(0);
+    await expect(line).toHaveCSS("text-align", "center");
+    expect(
+      await line.evaluate((el) => {
+        const text = el.getBoundingClientRect();
+        const lcd = el.closest(".lcd")!.getBoundingClientRect();
+        return (
+          text.left >= lcd.left &&
+          text.right <= lcd.right &&
+          text.top >= lcd.top &&
+          text.bottom <= lcd.bottom &&
+          el.scrollWidth <= el.clientWidth
+        );
+      }),
+    ).toBe(true);
+  };
+  await checkSubtitle();
   await hold(movie, 3.5);
-  await expect(line.locator("img")).toHaveAttribute("alt", "ナギ");
+  await expect(line).toContainText("最後みたい");
+  await checkSubtitle();
   await movie.click();
   await expect(line).toBeEmpty();
   await previewFilm(page, "finale");
   await expect(line).toContainText("花火");
   await hold(movie, 11.86);
-  await expect(line.locator("img")).toHaveCount(2);
-  const names = await line
-    .locator("img")
-    .evaluateAll((els: HTMLImageElement[]) => els.map((img) => img.alt));
-  expect(names).toEqual(["めるちゃも", "ナギ"]);
+  await expect(line).toContainText("もっと高く");
+  await checkSubtitle();
   await movie.click();
   await expect(line).toBeEmpty();
 });

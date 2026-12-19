@@ -97,21 +97,6 @@
       0 0;
   }
 }
-.lcd:has(.filmTitle[data-film="finale"])
-  #filmLine.above:has([data-speaker="MN"]) {
-  --bubble: #fff9e8;
-  color: #232049;
-  box-shadow:
-    0 0 0 0.08em #fff,
-    0 0.16em 0 #ffbf53,
-    0 0.35em 0.6em #07092099;
-  & [data-player="M"] {
-    --voice: #ff637d;
-  }
-  & [data-player="N"] {
-    --voice: #5fdcff;
-  }
-}
 @keyframes filmLetter {
   from {
     opacity: 0;

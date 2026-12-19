@@ -65,6 +65,7 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
     await expect(page.locator("#filmLine")).toContainText(
       "もっと高く、もっと遠くへ！",
     );
+    await expect(page.locator("#filmLine > *")).toHaveCount(0);
     await expect(page.locator("#stage")).toBeHidden();
     await expect(page.locator("#count")).toBeHidden();
   };

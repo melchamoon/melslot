@@ -74,7 +74,9 @@ const scores: Partial<Record<Film, MovieCues>> = {
     [14.16, "award"],
   ],
 };
-function scoreMovie(cues: MovieCues, effects = true) {
+function scoreMovie(clip: Film, effects = true) {
+  const cues = scores[clip];
+  if (!cues) return;
   const lines = cues.flatMap(([at, key]) =>
     isCaption(key) ? [{ at, key, until: at + captions[key][0] + 0.13 }] : [],
   );
@@ -94,6 +96,7 @@ function scoreMovie(cues: MovieCues, effects = true) {
       current = next;
       filmLine.classList.toggle("above", next?.key === "higher");
       if (!next) filmLine.replaceChildren();
+      else if (clip === "finale") filmLine.textContent = captions[next.key][2];
       else {
         const [, who, words] = captions[next.key];
         say(filmLine, who, words, !film.paused && previous < next.at);
@@ -154,9 +157,8 @@ export function showFinaleStill(visible: boolean) {
     if (stillTitle) return;
     stillTitle = finaleStillTitle();
     film.after(stillTitle);
-    const [, who, words] = captions.higher;
     filmLine.classList.add("above");
-    say(filmLine, who, words, false);
+    filmLine.textContent = captions.higher[2];
   } else if (stillTitle) {
     stillTitle.remove();
     stillTitle = undefined;
@@ -296,8 +298,7 @@ export function playMovie(
   film.hidden = false;
   film.defaultPlaybackRate = film.playbackRate = score?.rate ?? 1;
   film.src = asset("assets/" + clip + ".mp4");
-  const cues = scores[clip];
-  const play = cues && scoreMovie(cues, score?.original ?? true);
+  const play = scoreMovie(clip, score?.original ?? true);
   run.stopFollowing = followFilm(
     film,
     clip,
