@@ -290,3 +290,39 @@ test("オートは加点後も通常の間隔で次レバーへ。別タブで�
   await toggleAuto(page);
   await other.close();
 });
+
+test("最終ベルの30ptも中央表示の後に加算し、BETで表示を終了する", async ({
+  page,
+}) => {
+  const order = await prepare(
+    page,
+    "double",
+    "bell",
+    { points: 25, left: 15, accel: 2, accelLeft: 2 },
+    0.8,
+  );
+  await press(page, order);
+  const gain = page.locator("#pointGain[data-center]");
+  const meter = page.locator("#points b");
+  await expect(gain).toHaveText("+30");
+  await expect(meter).toHaveText("25/100");
+  await page.clock.runFor(720);
+  await expect(gain).toHaveCount(0);
+  await expect(meter).toHaveText("55/100");
+  await page.keyboard.press("b");
+  await expect(page.locator("#bonusResult")).toBeVisible();
+  await page.clock.runFor(1200);
+  await expect(meter).toBeHidden();
+});
+
+test("中央表示中にリロードしても加算済みで演出を繰り返さない", async ({
+  page,
+}) => {
+  const order = await prepare(page, "double", "cherry", { points: 15 });
+  await press(page, order);
+  await expect(page.locator("#pointGain[data-center]")).toHaveText("+30");
+  await expect(page.locator("#points b")).toHaveText("15/100");
+  await page.reload();
+  await expect(page.locator("#points b")).toHaveText("45/100");
+  await expect(page.locator("#pointGain")).toHaveCount(0);
+});

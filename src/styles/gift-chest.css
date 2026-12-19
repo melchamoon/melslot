@@ -310,3 +310,7 @@ main[data-calm] {
 main[data-calm] #points:has(+ #giftReveal) #gifts {
   visibility: hidden;
 }
+
+main[data-calm] #giftReveal:has(~ #pointGain[data-center]) {
+  visibility: hidden;
+}

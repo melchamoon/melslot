@@ -25,7 +25,7 @@
     0 0.095em #42130b,
     0 0 0.24em var(--halo);
 }
-#pointGain::after {
+#pointGain:not([data-max])::after {
   content: "pt";
   margin-left: 0.15em;
   font-size: 0.56em;
@@ -40,14 +40,8 @@
   --flight: calc(var(--gain-bottom) - var(--gift-center));
   transform-origin: right bottom;
 }
-#pointGain[data-flight][data-pulse="medium"] {
-  --scale: 8.05cqw;
-}
-#pointGain[data-flight]:is([data-pulse="large"], [data-pulse="full"]) {
-  --scale: 9.4cqw;
-  --halo: #ff870b;
-}
 #pointGain[data-flight][data-pulse="full"] {
+  --halo: #ff870b;
   --scale: 10.3cqw;
   color: #fffbc2;
 }
@@ -80,7 +74,8 @@ main:not([data-calm]) #pointGain[data-flight] {
 main:not([data-calm]) #pointGain[data-flight]::before {
   animation: point-comet 430ms ease-out both;
 }
-.lcd:has(#awardArt[data-confirmed]:not([hidden], [data-primed])) #pointGain {
+.lcd:has(#awardArt[data-confirmed]:not([hidden], [data-primed]))
+  #pointGain:not([data-center]) {
   top: 6.5cqw;
   bottom: auto;
 }
@@ -123,5 +118,68 @@ main:not([data-calm]) #pointGain[data-flight]::before {
   to {
     opacity: 0;
     transform: translateY(var(--rise));
+  }
+}
+
+#pointGain[data-center] {
+  --scale: 18cqw;
+  --halo: #ff8a14;
+  --gain-right: 50%;
+  --gain-bottom: 50%;
+  width: max-content;
+  translate: 50% 50%;
+  color: #fff3ac;
+  -webkit-text-stroke: 0.094em #501a10;
+  text-shadow:
+    0 0.045em #ffbd32,
+    0 0.085em #d26009,
+    0 0.13em #54150d,
+    0 0.13em 0.16em #30082a;
+}
+#pointGain[data-center]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40% -24%;
+  background: radial-gradient(
+    ellipse,
+    #ffdf73cc,
+    #ff8e2559 45%,
+    transparent 70%
+  );
+  filter: blur(1.2cqw);
+}
+#pointGain[data-center] ~ .lyric {
+  visibility: hidden;
+}
+main:not([data-calm]) #pointGain[data-center] {
+  --gain-bottom: 50%;
+  animation:
+    point-pop var(--center-hold) ease-out,
+    point-deliver var(--center-flight) var(--center-hold) ease-in forwards;
+}
+@keyframes point-pop {
+  from {
+    scale: 0.68;
+  }
+  26% {
+    scale: 1.09;
+  }
+  52% {
+    scale: 0.98;
+  }
+  to {
+    scale: 1;
+  }
+}
+@keyframes point-deliver {
+  from {
+    scale: 1;
+  }
+  to {
+    bottom: var(--gift-center);
+    right: calc(var(--gift-inset) + var(--gift-label-width) / 2);
+    scale: 0.075;
+    opacity: 0.45;
   }
 }

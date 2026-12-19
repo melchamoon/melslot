@@ -95,53 +95,85 @@ for (const [points, flag, rate, total, level, tones] of [
       const meter = page.locator("#points b");
       const anchor = await meter.boundingBox();
       await stopAll(page, s);
+      if (level === "large") {
+        const award = page.locator("#pointGain[data-center]");
+        await expect(award).toHaveText("+300");
+        await expect(meter).toHaveText("90/100");
+        const centers = await award.evaluate((node) => {
+          const flight = node
+            .getAnimations()
+            .find(
+              (a) =>
+                a instanceof CSSAnimation &&
+                a.animationName === "point-deliver",
+            )!;
+          flight.pause();
+          return [0, 500, 720].map((time) => {
+            flight.currentTime = time;
+            const box = node.getBoundingClientRect();
+            return [box.x + box.width / 2, box.y + box.height / 2];
+          });
+        });
+        const lcd = (await page.locator(".lcd").boundingBox())!;
+        expect(centers[0][0]).toBeCloseTo(lcd.x + lcd.width / 2, 0);
+        expect(centers[0][1]).toBeCloseTo(lcd.y + lcd.height / 2, 0);
+        expect(centers[1][0]).toBeCloseTo(centers[0][0], 1);
+        expect(centers[1][1]).toBeCloseTo(centers[0][1], 1);
+        expect(centers[2][0]).toBeCloseTo(anchor!.x + anchor!.width / 2, 0);
+        expect(centers[2][1]).toBeCloseTo(anchor!.y + anchor!.height / 2, 0);
+        await page.clock.runFor(719);
+        await expect(meter).toHaveText("90/100");
+        await page.clock.runFor(1);
+        await expect(award).toHaveCount(0);
+      } else {
+        await expect(page.locator("#pointGain[data-flight]")).toHaveText(
+          "+" + (total - points),
+        );
+        await expect(page.locator("#points")).toHaveAttribute(
+          "data-pulse",
+          level,
+        );
+        const [origin, held, midway, landing, absorbed] = await page
+          .locator("#pointGain")
+          .evaluate((el) => {
+            const flight = el
+              .getAnimations()
+              .find(
+                (animation) =>
+                  animation instanceof CSSAnimation &&
+                  animation.animationName === "point-flight",
+              )!;
+            flight.pause();
+            return [0, 299, 375, 450, 500].map((time) => {
+              flight.currentTime = time;
+              const { right, bottom } = el.getBoundingClientRect();
+              return { right, bottom, opacity: getComputedStyle(el).opacity };
+            });
+          });
+        expect(origin.opacity).toBe("1");
+        expect(held).toEqual(origin);
+        expect(landing.right).toBeCloseTo(anchor!.x + anchor!.width / 2, 0);
+        expect(landing.bottom).toBeCloseTo(anchor!.y + anchor!.height / 2, 0);
+        expect(absorbed.opacity).toBe("0");
+        const progress =
+          (midway.bottom - origin.bottom) / (landing.bottom - origin.bottom);
+        expect(progress).toBeGreaterThan(0);
+        expect(progress).toBeLessThan(1);
+        expect(midway.right).toBeCloseTo(
+          origin.right + (landing.right - origin.right) * progress,
+          0,
+        );
+        expect(
+          await meter.evaluate(
+            (el) => getComputedStyle(el, "::after").animationDelay,
+          ),
+        ).toBe("0.45s");
+      }
       await expect(meter).toHaveText(total === 1000 ? "MAX" : "100/100");
       if (level === "full") {
         await expect(meter).toHaveCSS("animation-name", "none");
         await expect(meter).not.toHaveCSS("text-shadow", "none");
       }
-      await expect(page.locator("#pointGain[data-flight]")).toHaveText(
-        "+" + (total - points),
-      );
-      await expect(page.locator("#points")).toHaveAttribute(
-        "data-pulse",
-        level,
-      );
-      const [origin, held, midway, landing, absorbed] = await page
-        .locator("#pointGain")
-        .evaluate((el) => {
-          const flight = el
-            .getAnimations()
-            .find(
-              (animation) =>
-                animation instanceof CSSAnimation &&
-                animation.animationName === "point-flight",
-            )!;
-          flight.pause();
-          return [0, 299, 375, 450, 500].map((time) => {
-            flight.currentTime = time;
-            const { right, bottom } = el.getBoundingClientRect();
-            return { right, bottom, opacity: getComputedStyle(el).opacity };
-          });
-        });
-      expect(origin.opacity).toBe("1");
-      expect(held).toEqual(origin);
-      expect(landing.right).toBeCloseTo(anchor!.x + anchor!.width / 2, 0);
-      expect(landing.bottom).toBeCloseTo(anchor!.y + anchor!.height / 2, 0);
-      expect(absorbed.opacity).toBe("0");
-      const progress =
-        (midway.bottom - origin.bottom) / (landing.bottom - origin.bottom);
-      expect(progress).toBeGreaterThan(0);
-      expect(progress).toBeLessThan(1);
-      expect(midway.right).toBeCloseTo(
-        origin.right + (landing.right - origin.right) * progress,
-        0,
-      );
-      expect(
-        await meter.evaluate(
-          (el) => getComputedStyle(el, "::after").animationDelay,
-        ),
-      ).toBe("0.45s");
       const reveal = page.locator("#giftReveal");
       await expect(reveal.locator(".chest")).toHaveCount(tones.length);
       expect(

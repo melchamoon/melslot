@@ -68,3 +68,11 @@ main:not([data-calm]) #points {
       inset 0 0 0.24cqw var(--finish);
   }
 }
+
+/* The central award commits the meter only when it arrives. */
+main:not([data-calm]) #points[data-arrived] {
+  --point-arrival: 0ms;
+  & > span > i {
+    transition: width 160ms ease-out;
+  }
+}
