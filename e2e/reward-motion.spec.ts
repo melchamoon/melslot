@@ -188,6 +188,18 @@ for (const [points, flag, rate, total, level, tones] of [
         "animation-name",
         "gift-lid",
       );
+      const pause = await reveal
+        .locator(".chest")
+        .first()
+        .evaluate((box) => {
+          const zoom = box.getAnimations()[0].effect!.getComputedTiming();
+          const lid = box
+            .querySelector(".lid")!
+            .getAnimations()[0]
+            .effect!.getComputedTiming();
+          return Number(lid.delay) - Number(zoom.endTime);
+        });
+      expect(pause).toBeCloseTo(330);
       if (level === "large") {
         const replay = page.locator('#skills [data-part="0"]');
         await expect(replay).toHaveAttribute("data-level", "0");
@@ -195,24 +207,30 @@ for (const [points, flag, rate, total, level, tones] of [
         await expect(icon).toHaveAttribute("aria-label", "リプレイ Lv.2");
         await expect(icon).toHaveAttribute("data-v", "");
         await expect(reveal.locator(".gift-smoke")).toHaveCount(2);
-        await page.clock.runFor(180);
-        const [peak, mid, end] = await icon.evaluate((el) => {
+        await page.clock.runFor(360);
+        const [peak, mid, seated, end] = await icon.evaluate((el) => {
           const animation = el.getAnimations()[0];
           animation.pause();
           const { delay = 0, duration } = animation.effect!.getTiming();
-          return [0.42, 0.76, 1].map((fraction) => {
+          return [0.38, 0.68, 0.88, 1].map((fraction) => {
             animation.currentTime = delay + Number(duration) * fraction;
             const box = el.getBoundingClientRect();
             return {
               x: box.x + box.width / 2,
               y: box.y + box.height / 2,
               width: box.width,
+              opacity: getComputedStyle(el).opacity,
             };
           });
         });
         const dest = (await replay.boundingBox())!;
         expect(end.x).toBeCloseTo(dest.x + dest.width / 2, 0);
         expect(end.y).toBeCloseTo(dest.y + dest.height / 2, 0);
+        expect(seated.x).toBeCloseTo(end.x, 1);
+        expect(seated.y).toBeCloseTo(end.y, 1);
+        expect(seated.width).toBeCloseTo(dest.width, 0);
+        expect(seated.opacity).toBe("1");
+        expect(end.opacity).toBe("1");
         expect(mid.width).toBeLessThan(peak.width);
         expect(mid.width).toBeGreaterThan(dest.width);
         expect(end.width).toBeLessThan(dest.width / 3);
@@ -234,7 +252,7 @@ for (const [points, flag, rate, total, level, tones] of [
         await expect(reveal.locator(".gift-icon")).toHaveText("MAX");
       if (level === "small") {
         await expect(reveal.locator(".gift-icon")).toHaveCount(0);
-        await page.clock.runFor(2400);
+        await page.clock.runFor(2500);
         await expect(reveal).toHaveCount(0);
         await expect(meter).toHaveText("0/100");
         await expect(page.locator("#gifts")).toHaveAttribute(
@@ -243,7 +261,7 @@ for (const [points, flag, rate, total, level, tones] of [
         );
       }
       if (level === "large") {
-        await page.clock.runFor(2400);
+        await page.clock.runFor(2500);
         await expect(page.locator('#skills [data-part="0"]')).toHaveAttribute(
           "data-level",
           "2",
@@ -291,7 +309,7 @@ test("超加速中も次の宝箱だけを表示し、上位の特別枠は第3�
   await expect(
     page.locator('#giftReveal [data-tone="special"] .gift-icon'),
   ).toHaveText("MAX");
-  await page.clock.runFor(2400);
+  await page.clock.runFor(2500);
   await expect(page.locator("#points b")).toHaveText("10/100");
   await expect(page.locator("#gifts")).toHaveAttribute("data-tone", "red");
   await page.reload();
@@ -365,7 +383,7 @@ test("同じ役を3箱で引くと通常、V、Wの順に飛び、着地で対�
   await expect(icons.nth(2).locator("svg")).toHaveCount(1);
   await expect(icons).toHaveText(["", "", ""]);
   const lamps = page.locator('#skills [data-part="0"],#skills [data-part="4"]');
-  await page.clock.runFor(2269);
+  await page.clock.runFor(2449);
   for (const lamp of await lamps.all())
     await expect(lamp).toHaveAttribute("data-level", "0");
   await page.clock.runFor(1);

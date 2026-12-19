@@ -146,12 +146,12 @@
 }
 #giftReveal .chest {
   transform: scale(3.4);
-  animation: gift-zoom 0.38s var(--gift-delay) ease-out both;
+  animation: gift-zoom var(--zoom) var(--gift-delay) ease-out both;
 }
 #giftReveal .lid {
   transform-box: fill-box;
   transform-origin: 10% 80%;
-  animation: gift-lid 0.45s calc(var(--gift-delay) + 0.53s) ease-out both;
+  animation: gift-lid 0.45s var(--open-lid) ease-out both;
 }
 #giftReveal > div:has(.gift-icon)::before,
 #giftReveal > div:has(.gift-icon)::after {
@@ -199,7 +199,7 @@
     transparent 71%
   );
   filter: blur(1.6cqw);
-  animation: gift-halo 1.28s calc(var(--gift-delay) + 0.49s) ease-in-out both;
+  animation: gift-halo 1.28s calc(var(--open-lid) - 40ms) ease-in-out both;
 }
 #giftReveal > div:has(.gift-icon)::after {
   width: 26cqw;
@@ -213,7 +213,7 @@
     transparent 70%
   );
   filter: blur(0.9cqw);
-  animation: gift-bloom 1.24s calc(var(--gift-delay) + 0.53s) ease-in-out both;
+  animation: gift-bloom 1.24s var(--open-lid) ease-in-out both;
 }
 @keyframes gift-halo {
   from {
@@ -374,22 +374,24 @@ main[data-calm] #giftReveal:has(~ #pointGain[data-center]) {
     opacity: 1;
     transform: translateY(-15cqw) scale(1.1);
   }
-  42% {
+  38% {
     translate: 0 0;
-    animation-timing-function: cubic-bezier(0.42, 0, 0.8, 0.94);
+    animation-timing-function: cubic-bezier(0.38, 0, 0.53, 1);
   }
-  48% {
+  46% {
     transform: translateY(-14cqw) scale(1);
-    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.58);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.69, 1);
   }
-  89% {
-    opacity: 1;
+  /* Reach the lamp at its full diameter before shrinking in place. */
+  88% {
+    translate: var(--dx) 0;
+    transform: translateY(var(--dy)) scale(0.43);
     animation-timing-function: ease-in;
   }
   100% {
     translate: var(--dx) 0;
     transform: translateY(var(--dy)) scale(0.09);
-    opacity: 0;
+    opacity: 1;
   }
 }
 @keyframes gift-deliver {

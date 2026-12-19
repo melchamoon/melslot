@@ -190,7 +190,7 @@ for (const points of [90, 95]) {
     };
     await press(page, order);
     await steady(true);
-    await page.clock.runFor(2400);
+    await page.clock.runFor(2500);
     await expect(page.locator("#gifts")).toBeHidden();
     await steady();
     await page.reload();

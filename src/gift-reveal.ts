@@ -37,9 +37,11 @@ export function paintSkills(skills: GameState) {
     }
   }
 }
-export const openingDuration = 1850;
-const emerge = 660;
+const zoom = 380;
+const openLid = zoom + 330;
+const emerge = openLid + 130;
 const flight = 870;
+export const openingDuration = emerge + flight + 320;
 export function revealGifts(
   gifts: Gift[],
   delay: number,
@@ -51,6 +53,8 @@ export function revealGifts(
   stage.setAttribute("role", "status");
   stage.style.setProperty("--gift-delay", delay + "ms");
   $("gifts").style.setProperty("--gift-delay", delay + "ms");
+  stage.style.setProperty("--zoom", zoom + "ms");
+  stage.style.setProperty("--open-lid", delay + openLid + "ms");
   stage.style.setProperty("--duration", openingDuration + "ms");
   stage.style.setProperty("--emerge", delay + emerge + "ms");
   stage.style.setProperty("--flight", flight + "ms");

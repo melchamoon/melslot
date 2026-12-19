@@ -106,7 +106,7 @@ for (const hit of [false, true]) {
             t.key,
           ),
         );
-      await page.clock.runFor(hit ? 899 : 1129);
+      await page.clock.runFor(hit ? 1079 : 1309);
       expect(await log()).toHaveLength(0);
       await page.clock.runFor(1);
       const takes = await log();
