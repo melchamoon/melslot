@@ -1,0 +1,304 @@
+.lcd {
+  --gift-inset: 3cqw;
+  --gift-label-width: 18.6cqw;
+  --gift-center: 5.1cqw;
+}
+#points[data-gift]:not([hidden]) {
+  position: absolute;
+  inset: auto var(--gift-inset) 1.2cqw;
+  height: 7.8cqw;
+  display: flex;
+  align-items: center;
+  --color: #a7d4f1;
+  --base: #567ab4;
+}
+#points[data-gift] {
+  &[data-speed="1"] {
+    --color: #55fff0;
+    --base: #0085dd;
+    --line: #bafffa;
+    --cycle: 0.756s;
+  }
+  &[data-speed="2"] {
+    --color: #ffda48;
+    --base: #ff4b19;
+    --line: #fff9bb;
+    --cycle: 0.29s;
+  }
+  & > span {
+    height: 3.3cqw;
+    position: relative;
+    flex: 1;
+    border-radius: 3cqw 0 0 3cqw;
+    background: #141932;
+    box-shadow:
+      0 0 0 0.24cqw #b4b3de,
+      0 0 0 0.5cqw #0d0c26,
+      inset 0 0.6cqw 1cqw #020416;
+  }
+  & > span > i {
+    background:
+      linear-gradient(#fff9, transparent 44%, #fff3),
+      linear-gradient(90deg, var(--base), var(--color));
+    border-radius: inherit;
+  }
+  &:not([aria-valuenow="0"]) > span > i {
+    border-right: 0.45cqw solid white;
+    box-shadow: 0 0 1.1cqw 0.25cqw var(--color);
+  }
+  &:not([data-speed="0"], .full) > span {
+    box-shadow:
+      0 0 0 0.25cqw var(--color),
+      0 0 1.7cqw var(--base),
+      inset 0 0 1.1cqw #060823;
+  }
+  &.full > span {
+    --base: #ff9621;
+    --color: #fff48a;
+  }
+  & b {
+    position: relative;
+    bottom: auto;
+    width: var(--gift-label-width);
+    background: none;
+    text-align: right;
+    font: 4.15cqw/1 var(--font-sign);
+    height: 4.15cqw;
+    white-space: nowrap;
+    text-shadow: 0 0.35cqw 0.2cqw #04041c;
+  }
+  & small {
+    font-size: 3.36cqw;
+    color: #cedaf0;
+  }
+}
+#points[data-speed]:not([data-speed="0"], .full) #accel {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-x;
+  background-image:
+    linear-gradient(
+      60deg,
+      transparent 40%,
+      var(--line) 41% 60%,
+      transparent 61%
+    ),
+    linear-gradient(
+      120deg,
+      transparent 40%,
+      var(--line) 41% 60%,
+      transparent 61%
+    );
+  background-position:
+    0 0,
+    0 100%;
+  background-size: 5cqw 51%;
+  animation: gift-arrows var(--cycle) linear infinite;
+  opacity: 0.79;
+}
+@keyframes gift-arrows {
+  to {
+    background-position:
+      5cqw 0,
+      5cqw 100%;
+  }
+}
+#gifts {
+  position: relative;
+  top: -0.6cqw;
+  margin-right: 0.15cqw;
+  flex: none;
+}
+.chest {
+  display: block;
+  width: 6.7cqw;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 0.24cqw 0.24cqw #0009);
+}
+#gifts .chest {
+  width: 9.65cqw;
+}
+#giftReveal {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(ellipse, #1e10330d, #0f0828a8);
+  z-index: 7;
+  animation: gift-fade var(--duration) var(--gift-delay) both;
+}
+#giftReveal > div {
+  position: relative;
+  width: 30cqw;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+}
+#giftReveal .chest {
+  transform: scale(3.4);
+  animation: gift-zoom 0.38s var(--gift-delay) ease-out both;
+}
+#giftReveal .lid {
+  transform-box: fill-box;
+  transform-origin: 10% 80%;
+  animation: gift-lid 0.45s calc(var(--gift-delay) + 0.53s) ease-out both;
+}
+#giftReveal strong {
+  position: absolute;
+  top: calc(100% + 7cqw);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6cqw;
+  white-space: pre-line;
+  width: 29cqw;
+  min-height: 5cqw;
+  padding: 0.6cqw;
+  color: #fff8c4;
+  background: #210e32ed;
+  border-radius: 1cqw;
+  text-align: center;
+  font: 800 2.7cqw/1.15 var(--font-caption);
+  animation: gift-prize 0.22s calc(var(--gift-delay) + 0.74s) ease-out both;
+}
+#giftReveal strong :is(img, svg) {
+  width: 4.5cqw;
+  flex: none;
+  fill: currentColor;
+}
+#giftReveal:before,
+#giftReveal:after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  margin: auto;
+}
+@keyframes gift-lid {
+  to {
+    transform: translateY(-29%) rotate(-19deg);
+  }
+}
+@keyframes gift-zoom {
+  from {
+    translate: calc(23cqw - var(--offset)) 22cqw;
+    transform: scale(1.44);
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes gift-prize {
+  from {
+    opacity: 0;
+    translate: 0 1cqw;
+  }
+}
+@keyframes gift-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  82% {
+    opacity: 1;
+  }
+}
+#giftReveal:before {
+  width: 85%;
+  height: 100%;
+  background: radial-gradient(
+    ellipse,
+    #fffbdc 0%,
+    #ffe2a4d9 16%,
+    #ffb83b77 34%,
+    #ff993124 53%,
+    transparent 71%
+  );
+  filter: blur(1.6cqw);
+  animation: gift-halo 1.28s calc(var(--gift-delay) + 0.49s) ease-in-out both;
+}
+#giftReveal:after {
+  width: 44%;
+  height: 48%;
+  background: radial-gradient(
+    ellipse at 50% 51%,
+    #fffef9 0%,
+    #fffcecfa 14%,
+    #fff1b6c9 28%,
+    #ffd78864 46%,
+    transparent 70%
+  );
+  filter: blur(0.9cqw);
+  animation: gift-bloom 1.24s calc(var(--gift-delay) + 0.53s) ease-in-out both;
+}
+@keyframes gift-halo {
+  from {
+    opacity: 0;
+    scale: 0.45;
+  }
+  40% {
+    opacity: 0.92;
+  }
+  to {
+    opacity: 0;
+    scale: 1.19;
+  }
+}
+@keyframes gift-bloom {
+  from {
+    opacity: 0;
+    transform: translateY(1.2cqw) scale(0.43, 0.16);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-0.65cqw) scale(0.93, 0.85);
+  }
+  63% {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-3.2cqw) scale(1.2, 1.26);
+  }
+}
+main[data-calm] {
+  & #points #accel,
+  & #giftReveal,
+  & #giftReveal *,
+  & #giftReveal::before,
+  & #giftReveal::after {
+    animation: none !important;
+  }
+  & #giftReveal .lid {
+    transform: translateY(-29%) rotate(-19deg);
+  }
+  & #giftReveal:before,
+  & #giftReveal:after {
+    opacity: 0.45;
+  }
+}
+
+#giftReveal > :only-child strong {
+  width: max-content;
+  padding: 0.75cqw 2cqw;
+  font-size: 3.2cqw;
+  white-space: normal;
+}
+#giftReveal ~ .lyric {
+  visibility: hidden;
+}
+#points:has(+ #giftReveal) #gifts {
+  animation: gift-depart 0.09s var(--gift-delay) both;
+}
+@keyframes gift-depart {
+  to {
+    opacity: 0;
+  }
+}
+main[data-calm] #points:has(+ #giftReveal) #gifts {
+  visibility: hidden;
+}

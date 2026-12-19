@@ -147,7 +147,7 @@ function collisions(lcd: HTMLElement) {
   const areas = [
     "#stage",
     "#count",
-    "#points",
+    "#points > span",
     "#points b",
     ".judge-medals",
     ".judge-add",
@@ -155,7 +155,7 @@ function collisions(lcd: HTMLElement) {
     "#skills",
     "#driveTotal",
     "#stStory > b",
-    "#giftTrack",
+    "#gifts",
     "#practiceBoard",
     "#songSteps",
     ".lyric",
@@ -193,17 +193,19 @@ function collisions(lcd: HTMLElement) {
   return issues;
 }
 
-async function expectPointLabel(meter: Locator, value: number) {
-  const text = value === 1000 ? "MAX" : value + "/1000 pt";
+async function expectPointLabel(meter: Locator, value: number, bonus = false) {
+  const max = bonus ? 100 : 1000;
+  const now = bonus && value < 1000 ? value % 100 : Math.min(value, max);
+  const text = value === 1000 ? "MAX" : now + (bonus ? "/100" : "/1000 pt");
   await expect(meter.locator("b")).toHaveText(text);
   await expect(meter).toHaveText(text);
   await expect(meter.locator(".point-limit")).toHaveCount(0);
-  await expect(meter).toHaveAttribute("aria-valuenow", String(value));
+  await expect(meter).toHaveAttribute("aria-valuenow", String(now));
   await expect(meter).toHaveAttribute("aria-valuemin", "0");
-  await expect(meter).toHaveAttribute("aria-valuemax", "1000");
+  await expect(meter).toHaveAttribute("aria-valuemax", String(max));
   await expect(meter).toHaveAttribute(
     "aria-valuetext",
-    "1000ポイント中" + value + "ポイント",
+    max + "ポイント中" + now + "ポイント",
   );
   // A second right-hand MAX rendered in generated content would be
   // invisible to textContent and to accessibility assertions.
@@ -255,34 +257,40 @@ for (const [part, points] of [
       return;
     }
     const value = Math.min(1000, points);
-    await expectPointLabel(meter, value);
+    await expectPointLabel(meter, value, bonus);
     await expect(lcd.locator(bonus ? "#bonusOrder" : ".lyric")).toBeVisible();
     await expect(
-      lcd.locator(part === "bonus" ? "#giftTrack" : "#skills"),
+      lcd.locator(part === "bonus" ? "#points[data-gift]" : "#skills"),
     ).toBeVisible();
     for (const width of [320, 430, 1440]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 920 });
       expect(await lcd.evaluate(collisions), part + " " + width).toEqual([]);
       const position = await meter.evaluate((node) => {
-        const bar = node.getBoundingClientRect();
+        const bar = node.querySelector("span")!.getBoundingClientRect();
         const label = node.querySelector("b")!.getBoundingClientRect();
         const nav = document.querySelector("#bonusOrder:not([hidden])");
         return {
           percent:
             node.querySelector("i")!.getBoundingClientRect().width / bar.width,
-          aligned: Math.abs(bar.right - label.right) < 1,
-          gap: (bar.top - label.bottom) / bar.width,
+          aligned:
+            Math.abs(node.getBoundingClientRect().right - label.right) < 1,
+          gap: node.hasAttribute("data-gift")
+            ? (label.left - bar.right) / bar.width
+            : (bar.top - label.bottom) / bar.width,
           above: !nav || nav.getBoundingClientRect().bottom < label.top,
         };
       });
-      expect(position.percent).toBeCloseTo(value / 1000, 2);
+      expect(position.percent).toBeCloseTo(
+        bonus && value < 1000 ? (value % 100) / 100 : value / 1000,
+        2,
+      );
       expect(position.aligned).toBe(true);
       expect(position.above).toBe(true);
-      expect(position.gap).toBeGreaterThan(0);
-      // The bonus meter reserves room for the gift icons below its total.
-      if (part === "bonus") {
-        expect(position.gap).toBeGreaterThan(0.03);
-        expect(position.gap).toBeLessThan(0.04);
+      expect(position.gap).toBeGreaterThanOrEqual(0);
+      // Reserve space between the bar and the label for the chest.
+      if (part === "bonus" && value < 1000) {
+        expect(position.gap).toBeGreaterThan(0.1);
+        expect(position.gap).toBeLessThan(0.15);
       } else {
         expect(position.gap).toBeLessThan(0.02);
       }
@@ -323,7 +331,7 @@ test("Wの払い出しでは満タン表示をナビに重ねず、青7の上乗
       continue;
     }
     await expect(nav).toBeVisible();
-    await expectPointLabel(lcd.locator("#points"), 1000);
+    await expectPointLabel(lcd.locator("#points"), 1000, true);
     for (const width of [320, 390, 430, 1440]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 920 });
       expect(await lcd.evaluate(collisions), kind + " " + width).toEqual([]);

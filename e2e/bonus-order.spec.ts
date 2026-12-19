@@ -366,8 +366,8 @@ test("ギフトの位置は掛け合い・押し順・再び掛け合いの間�
   s.accelLeft = 2;
   expect(start(s, "cherry", () => 0.69)).toBe(true);
   await resume(page, s);
-  const hud = page.locator("#giftTrack");
-  const row = page.locator("#gifts");
+  const hud = page.locator("#points");
+  const row = page.locator("#points > span");
   await expect(hud).toBeVisible();
   await hud.evaluate(async (el) => {
     await document.fonts.ready;
@@ -407,7 +407,7 @@ test("ギフトの位置は掛け合い・押し順・再び掛け合いの間�
     await page.click("#lowerPanel");
     await ensureClear(role !== "bell");
   }
-  await expect(page.locator("#accel")).toBeEmpty();
+  await expect(page.locator("#accel")).toHaveCSS("animation-name", "none");
 });
 
 test("押し順の光は次の一枚に渡る", async ({ page }) => {

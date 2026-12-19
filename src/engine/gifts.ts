@@ -140,18 +140,22 @@ export function gainFor(role: Role, speed: GameState["accel"], rng: Random) {
 }
 // 200pt and 600pt always award. Every other white gift is empty 70% of the time.
 const redGifts = [2, 6];
+export function giftTone(n: number) {
+  return n === giftLimit ? "max" : redGifts.includes(n) ? "red" : "white";
+}
 function drawGift(s: GameState, n: number, rng: Random): Gift {
-  if (n === 10) return { tone: "max", reward: "max" };
+  const tone = giftTone(n);
+  if (tone === "max") return { tone, reward: "max" };
   if (
     s.upper &&
     rng() < (s.setting >= 6 ? 0.213 : s.setting === 0 ? 0.02 : 0.08)
   )
     return { tone: "special", reward: rng() < 0.897 ? "max" : null };
-  const red = redGifts.includes(n);
+
   return {
-    tone: red ? "red" : "white",
+    tone,
     reward:
-      red || rng() < (s.setting === 0 ? 0.075 : 0.3)
+      tone === "red" || rng() < (s.setting === 0 ? 0.075 : 0.3)
         ? drawSkill(s, rng, giftPartWeights)
         : null,
   };

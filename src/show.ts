@@ -1,5 +1,4 @@
 import { skillParts } from "./engine/skills.ts";
-import { livePointLimit } from "./engine/live-points.ts";
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { showTicket } from "./stamp-ticket.ts";
@@ -7,7 +6,6 @@ import { showDrive } from "./drive.ts";
 import type { DriveCut } from "./drive-frame.ts";
 import { finalGifts, showGifts, lampImage } from "./gift-view.ts";
 import { letterMark } from "./letter-marks.ts";
-import { pointMeter } from "./point-gain.ts";
 import { sceneStage, type SceneStage } from "./scene-stage.ts";
 import { playSample, stopSample } from "./audio.ts";
 import { showing } from "./movie.ts";
@@ -26,10 +24,6 @@ import { displayPractice } from "./practice-scene.ts";
 const screen = element(".lcd");
 const cabinet = element("main");
 const lamps = [...screen.querySelectorAll<HTMLElement>("[data-part]")];
-const meter = $("points");
-meter.setAttribute("aria-valuemax", String(livePointLimit));
-const fill = element("i", meter);
-const valueLabel = element("b", meter);
 for (let i = 0; i < skillParts.length; i++) {
   lamps[i].replaceChildren(lampImage(i));
 }
@@ -38,10 +32,6 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
   const active = !s.legend && ["rush", "bonus"].includes(s.mode);
   const collecting =
     s.mode === "bonus" && s.bonusType !== "opening" && !s.legend;
-  showGifts(
-    settled,
-    !judge && collecting && (!settled.scene || !!finalGifts(settled)),
-  );
   $("skills").hidden =
     !active ||
     s.mode === "bonus" ||
@@ -49,15 +39,13 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
     settled.bonusNotice?.kind === "judge";
   // The prologue awards no points, so it shows neither the meter nor gifts.
   const prologue = s.mode === "bonus" && s.bonusType === "opening";
-  meter.hidden = !active || prologue || !!playingResult(settled);
-  const total = pointMeter(active ? s.points : 0, livePointLimit);
-  if (meter.getAttribute("aria-valuetext") !== total.spoken) {
-    fill.style.width = (total.value * 100) / livePointLimit + "%";
-    meter.classList.toggle("full", total.full);
-    meter.setAttribute("aria-valuenow", String(total.value));
-    meter.setAttribute("aria-valuetext", total.spoken);
-    valueLabel.textContent = total.label;
-  }
+  showGifts(settled, {
+    points: active ? s.points : 0,
+    hidden: !active || prologue || !!playingResult(settled),
+    bonus: collecting,
+    collecting:
+      !judge && collecting && (!settled.scene || !!finalGifts(settled)),
+  });
   if (!active) return;
   for (let i = 0; i < lamps.length; i++) {
     const value = i < skillParts.length ? level(s, i) : s.doubleNext ? 2 : 0;

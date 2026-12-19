@@ -75,10 +75,10 @@ test("開幕の幕は最初の停止で畳み、最後の停止で帯と照明�
   await expect(page.locator("#points b")).toBeVisible();
 });
 
-for (const [points, flag, rate, total, level, marks] of [
-  [95, "bell", 0.5, 100, "small", ["0"]],
-  [90, "strong", 0.999, 390, "large", ["0", "1", "2"]],
-  [995, "bell", 0.91, 1000, "full", ["9"]],
+for (const [points, flag, rate, total, level, tones] of [
+  [95, "bell", 0.5, 100, "small", ["white"]],
+  [90, "strong", 0.999, 390, "large", ["white", "red", "white"]],
+  [995, "bell", 0.91, 1000, "full", ["max"]],
 ] as const) {
   test(
     "加算分は一瞬止まって数値欄へ吸い込まれ、新着ギフトだけが光る " + level,
@@ -92,24 +92,10 @@ for (const [points, flag, rate, total, level, marks] of [
         s.spin!.points!.gifts[1].reward = { kind: "lamp", part: 0, level: 2 };
       }
       await restore(page, s);
-      if (level === "large") {
-        // Freeze the opening before it starts so slow browsers can inspect
-        // the wrapped gifts before advancing the animations explicitly.
-        await page.addStyleTag({
-          content: `
-            #gifts [data-arrived] span,
-            #gifts [data-arrived] .gift-empty::before {
-              animation-play-state: paused !important;
-            }
-          `,
-        });
-      }
       const meter = page.locator("#points b");
       const anchor = await meter.boundingBox();
       await stopAll(page, s);
-      await expect(meter).toHaveText(
-        total === 1000 ? "MAX" : total + "/1000 pt",
-      );
+      await expect(meter).toHaveText(total === 1000 ? "MAX" : "100/100");
       if (level === "full") {
         await expect(meter).toHaveCSS("animation-name", "none");
         await expect(meter).not.toHaveCSS("text-shadow", "none");
@@ -156,73 +142,85 @@ for (const [points, flag, rate, total, level, marks] of [
           (el) => getComputedStyle(el, "::after").animationDelay,
         ),
       ).toBe("0.45s");
-      const lit = await page
-        .locator("#gifts i")
-        .evaluateAll((nodes) =>
-          nodes.flatMap((el, i) =>
-            el.hasAttribute("data-arrived") ? [String(i)] : [],
+      const reveal = page.locator("#giftReveal");
+      await expect(reveal.locator(".chest")).toHaveCount(tones.length);
+      expect(
+        await reveal
+          .locator("[data-tone]")
+          .evaluateAll((nodes) =>
+            nodes.map((el) => el.getAttribute("data-tone")),
           ),
-        );
-      expect(lit).toEqual(marks);
+      ).toEqual(tones);
+      await expect(reveal.locator(".lid").first()).toHaveCSS(
+        "animation-name",
+        "gift-lid",
+      );
       if (level === "large") {
-        const gifts = page.locator("#gifts [data-arrived]");
-        await expect(gifts).toHaveText(["", "", ""]);
-        const wrapped = gifts.locator(".gift-wrapped");
-        const empties = gifts.locator(".gift-empty");
-        const prize = gifts.locator(".gift-reward");
-        await expect(wrapped.filter({ visible: true })).toHaveCount(3);
-        await expect(empties.filter({ visible: true })).toHaveCount(0);
-        await expect(prize).toBeHidden();
-        await gifts.evaluateAll((nodes) => {
-          for (const node of nodes) {
-            for (const animation of node.getAnimations({ subtree: true }))
-              animation.finish();
-          }
-        });
-        await expect(wrapped.filter({ visible: true })).toHaveCount(0);
-        await expect(empties.filter({ visible: true })).toHaveCount(2);
-        await expect(prize).toBeVisible();
-        await expect(prize).toHaveAttribute(
-          "aria-label",
-          "200ポイントのギフト リプレイ V",
-        );
-        await expect(prize.locator("img")).toHaveAttribute(
+        await expect(reveal.locator("strong")).toHaveText("リプレイ V");
+        await expect(reveal.locator("strong img")).toHaveAttribute(
           "src",
           /replay\.svg$/,
         );
-        await expect(prize.locator("svg.letter-mark")).toBeVisible();
       }
-      if (level === "full") {
-        const prize = page.locator('#gifts .gift-reward[data-icon="max"]');
-        // The opening runs on real time, not page.clock. Settle it here as
-        // the large case does instead of racing a slow browser's frames.
-        await page.locator("#gifts [data-arrived]").evaluate((node) => {
-          for (const animation of node.getAnimations({ subtree: true }))
-            animation.finish();
-        });
-        await expect(prize).toBeVisible();
-        const icon = (await prize.boundingBox())!;
-        expect(icon.y).toBeGreaterThanOrEqual(anchor!.y + anchor!.height);
+      if (level === "full")
+        await expect(reveal.locator("strong")).toHaveText(
+          "ライブポイント満タン",
+        );
+      if (level === "small") {
+        await expect(reveal.locator("strong")).toHaveCount(0);
+        await page.clock.runFor(2400);
+        await expect(reveal).toHaveCount(0);
+        await expect(meter).toHaveText("0/100");
+        await expect(page.locator("#gifts")).toHaveAttribute(
+          "data-tone",
+          "red",
+        );
       }
       expect(await meter.boundingBox()).toEqual(anchor);
       await page.keyboard.press("Space");
       await expect(page.locator(".reel.spinning")).toHaveCount(3);
       await expect(
-        page.locator("#pointGain,#points[data-pulse],#gifts [data-arrived]"),
+        page.locator("#pointGain,#points[data-pulse],#giftReveal"),
       ).toHaveCount(0);
       if (level === "large") {
         await page.reload();
-        await expect(page.locator("#gifts .gift-reward img")).toHaveAttribute(
-          "src",
-          /replay\.svg$/,
-        );
-        await expect(page.locator("#gifts .gift-wrapped:visible")).toHaveCount(
-          0,
-        );
+        await expect(page.locator("#giftReveal")).toHaveCount(0);
+        await expect(meter).toHaveText("90/100");
+        await expect(page.locator("#gifts .chest")).toHaveCount(1);
       }
     },
   );
 }
+
+test("超加速中も次の宝箱だけを表示し、上位の特別枠は第3停止で初めて金に変わる", async ({
+  page,
+}) => {
+  const s = initial();
+  enterBonus(s, "bonus");
+  settle(s, "miss");
+  Object.assign(s, { upper: true, points: 90, accel: 2, accelLeft: 3 });
+  expect(start(s, "bell", () => 0.01)).toBe(true);
+  expect(s.spin!.points!.gifts[0].tone).toBe("special");
+  await restore(page, s);
+  const arrows = page.locator("#accel");
+  await expect(arrows).toBeEmpty();
+  await expect(arrows).toHaveCSS("animation-duration", "0.29s");
+  const order = s.spin!.nav!;
+  for (const reel of order.slice(0, 2))
+    await page.keyboard.press(String(reel + 1));
+  await expect(page.locator("#gifts")).toHaveAttribute("data-tone", "white");
+  await expect(page.locator("#giftReveal")).toHaveCount(0);
+  await page.keyboard.press(String(order[2] + 1));
+  await expect(
+    page.locator('#giftReveal [data-tone="special"] strong'),
+  ).toHaveText("ライブポイント満タン");
+  await page.clock.runFor(2400);
+  await expect(page.locator("#points b")).toHaveText("10/100");
+  await expect(page.locator("#gifts")).toHaveAttribute("data-tone", "red");
+  await page.reload();
+  await expect(page.locator("#giftReveal")).toHaveCount(0);
+  await expect(page.locator("#points b")).toHaveText("10/100");
+});
 
 test("払出額は最初から精算と同じ。桁は順に着地し、読込では動かさない", async ({
   page,
@@ -251,9 +249,7 @@ test("払出額は最初から精算と同じ。桁は順に着地し、読込�
   await expect(page.locator("#pointGain")).toHaveCount(0);
 });
 
-test("最終停止の空箱をゲージ上に表示し、再読込ではリザルトから再開", async ({
-  page,
-}) => {
+test("最終停止で開封したはずれは再読込で残さない", async ({ page }) => {
   const s = initial();
   enterBonus(s, "bonus");
   settle(s, "miss");
@@ -261,14 +257,11 @@ test("最終停止の空箱をゲージ上に表示し、再読込ではリザ�
   expect(start(s, "bell", () => 0.5)).toBe(true);
   await restore(page, s);
   await stopAll(page, s);
-  const miss = page.locator("#gifts [data-arrived] .gift-empty");
-  await expect(miss).toBeVisible();
-  await expect(miss).toHaveText("");
-  expect(
-    await miss.evaluate(
-      (node) => getComputedStyle(node, "::before").animationName,
-    ),
-  ).toBe("gift-lid");
+  await expect(page.locator("#giftReveal .lid")).toHaveCSS(
+    "animation-name",
+    "gift-lid",
+  );
+  await expect(page.locator("#giftReveal strong")).toHaveCount(0);
   await expect(page.locator("#bonusResult")).toBeHidden();
   await page.reload();
   await expect(page.locator("#bonusResult")).toBeHidden();

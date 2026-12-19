@@ -1,10 +1,13 @@
 import {
   giftCount,
   giftInterval,
-  giftLimit,
   livePointLimit,
 } from "./engine/live-points.ts";
-import { $ } from "./dom.ts";
+import { giftTone } from "./engine/gifts.ts";
+import { chest } from "./gift-chest.ts";
+import { pointMeter } from "./point-gain.ts";
+import "./styles/gift-chest.css";
+import { $, element } from "./dom.ts";
 import type { GameState, Gift, SceneHold, Spin } from "./engine/types.ts";
 import { parts, skillParts } from "./engine/skills.ts";
 import { letterMark } from "./letter-marks.ts";
@@ -18,36 +21,20 @@ export function lampImage(part: number) {
   image.alt = "";
   return image;
 }
-const ribbon = $("giftTrack");
 const presents = $("gifts");
 const meter = $("points");
-const marks = Array.from({ length: giftLimit }, (_, i) => {
-  const mark = document.createElement("i");
-  mark.style.setProperty("--slot", String(i + 1));
-  const wrapped = document.createElement("span");
-  wrapped.className = "gift-box gift-wrapped";
-  wrapped.setAttribute("role", "img");
-  wrapped.setAttribute(
-    "aria-label",
-    (i + 1) * giftInterval + "ポイントの未開封ギフト",
-  );
-  const opened = document.createElement("span");
-  mark.append(wrapped, opened);
-  presents.append(mark);
-  return { mark, opened };
-});
-const shownRewards = new WeakMap<HTMLElement, Gift["reward"]>();
-type FinalGifts = {
-  scene: SceneHold;
-  points: number;
-  first: number;
-  gifts: Gift[];
-};
+const fill = element("i", meter);
+const label = element("b", meter);
+const openingDelay = 470;
+const openingDuration = 1850;
+type FinalGifts = { scene: SceneHold; points: number };
 let gain:
   | {
       state: GameState;
       node?: HTMLElement;
+      reveal?: HTMLElement;
       timer: number;
+      nodeTimer?: number;
       closing?: FinalGifts;
     }
   | undefined;
@@ -64,67 +51,50 @@ export function finalGifts(s: GameState) {
   return undefined;
 }
 
-function showReward(opened: HTMLElement, reward: Gift["reward"], slot: number) {
-  if (shownRewards.has(opened) && shownRewards.get(opened) === reward) return;
-  shownRewards.set(opened, reward);
-  opened.replaceChildren();
-  opened.className = reward ? "gift-reward" : "gift-box gift-empty";
-  delete opened.dataset.icon;
-  let label = "はずれ";
-  if (reward === "max") {
-    opened.dataset.icon = "max";
-    label = "ライブポイント満タン";
-  } else if (reward?.kind === "double") {
-    opened.dataset.icon = "double";
-    opened.append(letterMark("W"));
-    label = "次回ダブル以上";
-  } else if (reward?.kind === "lamp") {
-    opened.dataset.icon = String(reward.part);
-    opened.append(lampImage(reward.part));
-    if (reward.level === 2) opened.append(letterMark("V"));
-    label = parts[reward.part] + (reward.level === 2 ? " V" : " スキルアップ");
-  }
-  opened.setAttribute("role", "img");
-  opened.setAttribute(
-    "aria-label",
-    (slot + 1) * giftInterval + "ポイントのギフト " + label,
-  );
-}
-
-function displayTrack(s: GameState, closing?: FinalGifts) {
-  const speed = $("accel");
-  speed.dataset.level = String(s.accel);
-  speed.textContent = ["", "加速", "超加速"][s.accel];
-  const boxes = closing?.gifts ?? s.boxes;
-  const first =
-    closing?.first ?? Math.min(giftLimit, giftCount(s.points)) - boxes.length;
-  for (const [i, { mark, opened }] of marks.entries()) {
-    const box = boxes[i - first];
-    mark.hidden = !box;
-    if (box) {
-      mark.dataset.tone = box.tone;
-      mark.dataset.outcome = box.reward ? "hit" : "miss";
-      showReward(opened, box.reward, i);
+function revealGifts(gifts: Gift[]) {
+  const stage = document.createElement("div");
+  stage.id = "giftReveal";
+  stage.setAttribute("role", "status");
+  stage.style.setProperty("--gift-delay", openingDelay + "ms");
+  presents.style.setProperty("--gift-delay", openingDelay + "ms");
+  stage.style.setProperty("--duration", openingDuration + "ms");
+  for (const [i, { tone, reward }] of gifts.entries()) {
+    const item = document.createElement("div");
+    item.dataset.tone = tone;
+    item.style.setProperty(
+      "--offset",
+      (i - (gifts.length - 1) / 2) * 30 + "cqw",
+    );
+    item.innerHTML = chest(tone);
+    if (reward) {
+      const prize = document.createElement("strong");
+      if (reward === "max") prize.textContent = "ライブポイント満タン";
+      else if (reward.kind === "double")
+        prize.append(letterMark("W"), "次回ダブル以上");
+      else
+        prize.append(
+          lampImage(reward.part),
+          parts[reward.part] + (reward.level === 2 ? " V" : "\nスキルアップ"),
+        );
+      item.append(prize);
     }
+    stage.append(item);
   }
-}
-// A fresh third stop owns the animation. Repainting or loading shows
-// the settled marks without playing the reveal again.
-function clearPulse() {
-  delete meter.dataset.pulse;
-  for (const { mark } of marks) {
-    delete mark.dataset.arrived;
-    mark.style.removeProperty("--arrival-step");
-  }
+  meter.after(stage);
+  return stage;
 }
 
 function clearGain() {
   if (!gain) return;
   clearTimeout(gain.timer);
+  clearTimeout(gain.nodeTimer);
   gain.node?.remove();
-  clearPulse();
+  gain.reveal?.remove();
+  delete meter.dataset.pulse;
   gain = undefined;
 }
+
+// Only a fresh third stop can start a reveal. Never reconstruct one from the saved history.
 export function showPointGain(
   s: GameState,
   before: SceneHold,
@@ -133,35 +103,41 @@ export function showPointGain(
 ) {
   clearGain();
   const step = rewardStep(s, before, spin);
-  if (document.hidden || !step) return;
-  if (s.bonusResult) {
-    const draw = spin.points;
-    if (!draw?.gifts.length || !before.readout) return;
-    const from = before.readout.points;
-    const first = giftCount(from);
-    const points = Math.min(livePointLimit, from + draw.gain);
-    const gifts = draw.gifts.slice(0, giftCount(points) - first);
-    if (!gifts.length) return;
-    const previous = s.boxes.slice(0, -draw.gifts.length);
-    const closing = {
-      scene: { ...before },
-      points,
-      first: first - previous.length,
-      gifts: [...previous, ...gifts],
-    };
-    markArrivals(gifts.map((_, i) => first + i));
-    gain = {
-      state: s,
-      closing,
-      timer: window.setTimeout(() => {
+  if (document.hidden || !step || !before.readout) return;
+  const { gifts } = step;
+  if (s.bonusResult && !gifts.length) return;
+  const closing = s.bonusResult
+    ? {
+        scene: { ...before },
+        points: Math.min(
+          livePointLimit,
+          before.readout.points + (spin.points?.gain ?? 0),
+        ),
+      }
+    : undefined;
+  const node =
+    closing || spin.role === "middleCherry"
+      ? undefined
+      : gainLabel(s, spin, step.value, step.pulse);
+  const reveal = gifts.length ? revealGifts(gifts) : undefined;
+  if (!node && !reveal) return;
+  gain = {
+    state: s,
+    node,
+    closing,
+    reveal,
+    nodeTimer:
+      node && reveal ? window.setTimeout(() => node.remove(), 1000) : undefined,
+    timer: window.setTimeout(
+      () => {
         clearGain();
-        onFinish();
-      }, 1000),
-    };
-    return;
-  }
-  const { value, pulse, lamps } = step;
-  markArrivals(lamps);
+        if (reveal) onFinish();
+      },
+      reveal ? openingDelay + openingDuration : 1000,
+    ),
+  };
+}
+function gainLabel(s: GameState, spin: Spin, value: number, pulse: string) {
   const node = document.createElement("output");
   node.id = "pointGain";
   node.textContent = "+" + value;
@@ -183,23 +159,63 @@ export function showPointGain(
     node.setAttribute("data-flight", "");
   }
   meter.after(node);
-  gain = { state: s, node, timer: window.setTimeout(clearGain, 1000) };
+  return node;
 }
-function markArrivals(slots: number[]) {
-  slots.forEach((slot, i) => {
-    const { mark } = marks[slot];
-    mark.dataset.arrived = "";
-    mark.style.setProperty("--arrival-step", String(i));
-  });
+function paintMeter(points: number, bonus: boolean) {
+  const limit = bonus ? giftInterval : livePointLimit;
+  const capped = points >= livePointLimit;
+  const value =
+    bonus && !capped
+      ? gain?.reveal
+        ? giftInterval
+        : points % giftInterval
+      : points;
+  const total = pointMeter(value, limit);
+  meter.toggleAttribute("data-gift", bonus);
+  meter.classList.toggle("full", capped);
+  if (meter.getAttribute("aria-valuetext") !== total.spoken) {
+    fill.style.width = (total.value * 100) / limit + "%";
+    meter.setAttribute("aria-valuemax", String(limit));
+    meter.setAttribute("aria-valuenow", String(total.value));
+    meter.setAttribute("aria-valuetext", total.spoken);
+  }
+  const text = bonus && !capped ? total.value + "/" + limit : total.label;
+  if (label.textContent !== text) {
+    if (bonus && !capped) {
+      const suffix = document.createElement("small");
+      suffix.textContent = "/" + limit;
+      label.replaceChildren(String(total.value), suffix);
+    } else label.textContent = text;
+  }
 }
-
-export function showGifts(s: GameState, collecting: boolean) {
+export function showGifts(
+  s: GameState,
+  {
+    points,
+    hidden,
+    bonus,
+    collecting,
+  }: { points: number; hidden: boolean; bonus: boolean; collecting: boolean },
+) {
   if (
     gain &&
-    (s !== gain.state || s.spin || $("panel").open || document.hidden)
+    (s !== gain.state ||
+      s.spin ||
+      $("panel").open ||
+      document.hidden ||
+      !collecting)
   )
     clearGain();
-  ribbon.hidden = !collecting;
-  presents.hidden = !collecting;
-  if (collecting) displayTrack(s, finalGifts(s));
+  meter.hidden = hidden;
+  paintMeter(points, bonus);
+  presents.hidden = !collecting || (points >= livePointLimit && !gain?.reveal);
+  if (bonus) {
+    meter.dataset.speed = String(s.accel);
+    if (gain?.reveal) return;
+    const tone = giftTone(giftCount(points) + 1);
+    if (!presents.hidden && presents.dataset.tone !== tone) {
+      presents.dataset.tone = tone;
+      presents.innerHTML = chest(tone);
+    }
+  } else delete meter.dataset.speed;
 }

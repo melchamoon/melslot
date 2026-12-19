@@ -110,21 +110,15 @@ test("開封済みギフトは途中のセーブから復元し、特典はボ�
     );
   }, s);
   await page.reload();
-  await expect(page.locator("#accel")).toHaveText("加速");
-  await expect(
-    page.locator('#gifts [data-tone="white"]:not([hidden])'),
-  ).toHaveCount(2);
-  await expect(
-    page.locator('#gifts [data-tone="red"]:not([hidden])'),
-  ).toHaveCount(1);
-  await expect(
-    page.locator('#gifts [data-outcome="miss"]:visible'),
-  ).toHaveCount(2);
-  await expect(page.locator('#gifts [data-outcome="hit"]:visible')).toHaveCount(
-    1,
+  await expect(page.locator("#accel")).toHaveCSS(
+    "animation-name",
+    "gift-arrows",
   );
+  await expect(page.locator("#accel")).toBeEmpty();
+  await expect(page.locator('#gifts[data-tone="white"] .chest')).toHaveCount(1);
+  await expect(page.locator("#points b")).toHaveText("0/100");
   for (const i of order.slice(0, 2)) await page.keyboard.press(String(i + 1));
-  await expect(page.locator("#gifts [data-arrived]")).toHaveCount(0);
+  await expect(page.locator("#giftReveal")).toHaveCount(0);
   await page.reload();
   await page.keyboard.press(String(order[2] + 1));
   await expect(page.locator("#gifts")).toBeHidden();

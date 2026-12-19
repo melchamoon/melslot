@@ -18,15 +18,14 @@ export function rewardStep(s: GameState, before: SceneHold, spin: Spin) {
   if (value <= 0 || !before.readout) return undefined;
   const from = before.readout.points;
   const total = Math.min(livePointLimit, from + value);
-  const earned = giftCount(total);
-  // Only the unopened boxes delivered on this stop get a new lamp. A
-  // middle cherry can fill the meter without awarding ten new boxes.
+
+  // A direct fill can increase the balance without delivering any gifts.
   const count = Math.min(
     s.boxes.length,
     spin.points?.gifts.length ?? 0,
-    earned - giftCount(from),
+    giftCount(total) - giftCount(from),
   );
-  const lamps = Array.from({ length: count }, (_, i) => earned - count + i);
+  const gifts = spin.points?.gifts.slice(0, count) ?? [];
   const pulse =
     total === livePointLimit
       ? "full"
@@ -35,5 +34,5 @@ export function rewardStep(s: GameState, before: SceneHold, spin: Spin) {
         : value >= 30
           ? "medium"
           : "small";
-  return { value, pulse, lamps };
+  return { value, pulse, gifts };
 }

@@ -35,13 +35,9 @@
 }
 #pointGain[data-flight] {
   --travel: calc(
-    var(--gain-right) - var(--point-track-inset) -
-      var(--bonus-point-label-width) / 2
+    var(--gain-right) - var(--gift-inset) - var(--gift-label-width) / 2
   );
-  --flight: calc(
-    var(--gain-bottom) - var(--point-track-bottom) - var(--point-track-height) -
-      var(--bonus-point-label-gap) - var(--point-label-height) / 2
-  );
+  --flight: calc(var(--gain-bottom) - var(--gift-center));
   transform-origin: right bottom;
 }
 #pointGain[data-flight][data-pulse="medium"] {

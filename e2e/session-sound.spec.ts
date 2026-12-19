@@ -187,7 +187,7 @@ test("ボーナス残り枚数が少なくても第3停止で入賞音が鳴り�
   await stop(page, "12");
   await count(page, 1);
   await stop(page, "3");
-  await expect(page.locator("#gifts [data-arrived]").first()).toBeVisible();
+  await expect(page.locator("#giftReveal .chest").first()).toBeVisible();
   await count(page, 2);
   await draw(page, "bell");
   for (let i = 0; i < 3; i++) await page.click("#lowerPanel");

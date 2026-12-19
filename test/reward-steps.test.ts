@@ -51,23 +51,23 @@ await test("実際に増えた分を表示し、新たに届いたギフトだ�
   assert.equal(s.points, 100);
   assert.equal(first?.value, 5);
   assert.equal(first.pulse, "small");
-  assert.deepEqual(first.lamps, [0]);
+  assert.deepEqual(first.gifts, s.boxes);
   const medium = play(s, "cherry", 0.5);
   assert.equal(medium?.value, 50);
   assert.equal(medium.pulse, "medium");
-  assert.deepEqual(medium.lamps, []);
+  assert.deepEqual(medium.gifts, []);
   const strong = play(s, "strong", 0.999);
   assert.equal(strong?.value, 300);
   assert.equal(strong.pulse, "large");
-  assert.deepEqual(strong.lamps, [1, 2, 3]);
+  assert.deepEqual(strong.gifts, s.boxes.slice(1));
   assert.equal(play(s, "miss"), undefined);
 });
-await test("995ptから+5で最終ランプ、直撃では架空のギフトを点灯しない", () => {
+await test("995ptから+5で金の宝箱、直撃では架空のギフトを表示しない", () => {
   const s = bonus("blue", 995);
   assert.deepEqual(play(s, "bell", 0.91), {
     value: 5,
     pulse: "full",
-    lamps: [9],
+    gifts: [{ tone: "max", reward: "max" }],
   });
   assert.equal(s.points, 1000);
   assert.equal(play(s, "strong"), undefined);
@@ -75,7 +75,7 @@ await test("995ptから+5で最終ランプ、直撃では架空のギフトを�
   const step = play(direct, "middleCherry");
   assert.equal(step?.pulse, "full");
   assert.equal(step.value, 1000);
-  assert.deepEqual(step.lamps, []);
+  assert.deepEqual(step.gifts, []);
   assert.deepEqual(direct.boxes, []);
 });
 await test("特別ギフトの中身は開封前に示唆しない。消費後は直前の残り分で判定する", () => {
@@ -90,12 +90,12 @@ await test("特別ギフトの中身は開封前に示唆しない。消費後�
   assert.equal(s.boxes[0].reward, "max");
   assert.equal(first?.pulse, "small");
   assert.equal(first.value, 20);
-  assert.deepEqual(first.lamps, [0]);
+  assert.deepEqual(first.gifts, s.boxes);
   const final = play(s, "bell");
   assert.equal(s.points, 0);
   assert.equal(final?.pulse, "full");
   assert.equal(final.value, 890);
-  assert.deepEqual(final.lamps, []);
+  assert.deepEqual(final.gifts, []);
   // Two bells and the chance that started the super acceleration.
   assert.equal(s.bonusResult?.paid, 31);
 });

@@ -120,16 +120,10 @@ main:not([data-calm]) #bonusOrder[data-motion="handoff"] > .next svg {
 }
 /* Keep the HUD anchored to the points bar for the entire bonus.
    Numbers use the same space as dialogue, never the gift or skill row. */
-.lcd:has(:is(#giftTrack, #skills):not([hidden]))
+.lcd:has(:is(#points[data-gift], #skills):not([hidden]))
   :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   bottom: 10.9cqw;
 }
-#giftTrack #accel {
-  width: 19.4cqw;
-  padding-inline: 0.5cqw;
-  font-variant-numeric: tabular-nums;
-}
-
 /* The stop order simply overlaps a bonus announcement. The card never
    changes its layout for it, so the picture and headline stay put. */
 .lcd:has(#awardArt[data-confirmed]:not([hidden], [data-primed]))

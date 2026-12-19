@@ -66,7 +66,7 @@ function conflicts(lcd: HTMLElement) {
     bad.push("outside");
   for (const selector of [
     "#points b",
-    "#giftTrack",
+    "#gifts",
     "#bonusOrder",
     "#orderTrails > span",
     "#bonusResult > strong",
@@ -101,13 +101,13 @@ test("第3停止で初めて金色の加算分を表示。押し順・ギフト�
   await expect(page.locator("#bonusOrder")).toBeVisible();
   await press(page, order.slice(0, 2));
   await expect(gain).toHaveCount(0);
-  await expect(total).toHaveText("95/1000 pt");
+  await expect(total).toHaveText("95/100");
   await press(page, order.slice(2));
   await expect(gain).toHaveText("+5");
   await expect(gain).toHaveCSS("pointer-events", "none");
   await expect(gain).toHaveCSS("animation-name", "point-flight");
   await expect(gain).toHaveCSS("color", "rgb(255, 228, 138)");
-  await expect(total).toHaveText("100/1000 pt");
+  await expect(total).toHaveText("100/100");
   expect(await total.boundingBox()).toEqual(anchor);
   expect(await saved(page)).toMatchObject({ points: 100, pay: 15 });
   for (const width of [320, 390, 1440]) {
@@ -119,7 +119,7 @@ test("第3停止で初めて金色の加算分を表示。押し順・ギフト�
   await expect(gain).toHaveCount(1);
   await page.clock.runFor(1);
   await expect(gain).toHaveCount(0);
-  await expect(total).toHaveText("100/1000 pt");
+  await expect(total).toHaveText("100/100");
 });
 
 test("満タンのMAXは第3停止で一度だけ現れ、加算・再読込・次のナビでも位置と光が一定", async ({
@@ -133,10 +133,10 @@ test("満タンのMAXは第3停止で一度だけ現れ、加算・再読込・�
   const nav = page.locator("#bonusOrder");
   const lcd = page.locator(".lcd");
   await expect(nav).toBeVisible();
-  await expect(label).toHaveText("995/1000 pt");
+  await expect(label).toHaveText("95/100");
   const anchor = await label.boundingBox();
   await press(page, order.slice(0, 2));
-  await expect(meter).toHaveText("995/1000 pt");
+  await expect(meter).toHaveText("95/100");
   await press(page, order.slice(2));
   await expect(gain).toHaveText("+5");
   expect(await lcd.evaluate(conflicts)).toEqual([]);
@@ -146,7 +146,7 @@ test("満タンのMAXは第3停止で一度だけ現れ、加算・再読込・�
   const steady = async () => {
     await expect(meter).toHaveText("MAX");
     await expect(label).toHaveText("MAX");
-    await expect(meter).toHaveAttribute("aria-valuenow", "1000");
+    await expect(meter).toHaveAttribute("aria-valuenow", "100");
     await expect(label).toHaveCSS("text-shadow", glow);
     await expect(label).toHaveCSS("animation-name", "none");
     expect(await label.boundingBox()).toEqual(anchor);
@@ -181,14 +181,16 @@ for (const points of [90, 95]) {
     const fontSize = await label.evaluate(
       (el) => getComputedStyle(el).fontSize,
     );
-    const steady = async () => {
-      await expect(label).toHaveText(`${points + 5}/1000 pt`);
+    const steady = async (opening = false) => {
+      await expect(label).toHaveText(
+        `${opening ? points + 5 : (points + 5) % 100}/100`,
+      );
       await expect(label).toHaveCSS("font-size", fontSize);
       expect(await label.boundingBox()).toEqual(anchor);
     };
     await press(page, order);
-    await steady();
-    await page.clock.runFor(1000);
+    await steady(true);
+    await page.clock.runFor(2400);
     await expect(page.locator("#gifts")).toBeHidden();
     await steady();
     await page.reload();
@@ -215,7 +217,7 @@ test("最終ゲームの加算でMAX特典は有効になり、終了画面で�
   await press(page, order);
   await expect(page.locator("#pointGain")).toHaveCount(0);
   await expect(
-    page.locator('#gifts [data-tone="max"][data-outcome="hit"]'),
+    page.locator('#giftReveal [data-tone="max"] strong'),
   ).toBeVisible();
   await expect(page.locator("#bonusResult")).toBeHidden();
   await page.clock.runFor(1000);
@@ -249,7 +251,7 @@ test("連続加算時は次レバーですぐ切り替え、メニューや再�
   await page.click("#menu");
   await page.click("#ok");
   await expect(gain).toHaveCount(0);
-  await expect(page.locator("#points b")).toHaveText("15/1000 pt");
+  await expect(page.locator("#points b")).toHaveText("15/100");
 });
 
 test("上限・ハズレ・プロローグでは加算表示を作らない", async ({ page }) => {
@@ -262,7 +264,7 @@ test("上限・ハズレ・プロローグでは加算表示を作らない", as
     await press(page, order);
     await expect(page.locator("#pointGain")).toHaveCount(0);
     await expect(page.locator("#points")).toHaveText(
-      points === 1000 ? "MAX" : points + "/1000 pt",
+      points === 1000 ? "MAX" : points + (kind === "at" ? "/1000 pt" : "/100"),
     );
   }
 });
@@ -280,7 +282,7 @@ test("オートは加点後も通常の間隔で次レバーへ。別タブで�
   await page.clock.runFor(180);
   await expect(page.locator("#pointGain")).toHaveText("+5");
   await expect(page.locator("#pointGain")).toHaveCSS("animation-name", "none");
-  await expect(other.locator("#points b")).toHaveText("5/1000 pt");
+  await expect(other.locator("#points b")).toHaveText("5/100");
   await expect(other.locator("#pointGain")).toHaveCount(0);
   await page.clock.runFor(320);
   await expect(page.locator(".spinning")).toHaveCount(3);

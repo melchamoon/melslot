@@ -1,9 +1,9 @@
 /* Keep counters, stop order and PUSH hit areas fixed. Only enter when the
    containing display changes, never on the next stop or a counter update. */
-main:not([data-calm]) :is(#skills, #giftTrack):not([hidden]) {
+main:not([data-calm]) #skills:not([hidden]) {
   animation: zoneLabel 160ms ease-out;
 }
-main:not([data-calm]) :is(#skills span, #gifts i, #accel) {
+main:not([data-calm]) #skills span {
   transition:
     background-color 135ms ease-out,
     border-color 135ms ease-out,
