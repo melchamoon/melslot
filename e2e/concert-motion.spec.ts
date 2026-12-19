@@ -153,7 +153,7 @@ for (const [phase, left, track, sequence] of [
       await expect(page.locator(".spinning")).toHaveCount(3);
       await page.keyboard.press("1");
       await expect(page.locator(".spinning")).toHaveCount(2);
-      await expect(page.locator("#points b")).toHaveText("125/1000 pt");
+      await expect(page.locator("#points b")).toHaveText("25/100");
       for (const [i, shot] of sequence.entries()) {
         if (i)
           await page.clock.fastForward(

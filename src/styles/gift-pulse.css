@@ -21,11 +21,11 @@
   --radius: 6.5cqw;
   --finish: #fff4a6;
 }
-#points[data-gift] > span > i {
+#points > span > i {
   transition: none;
 }
 
-main:not([data-calm]) #points[data-gift] {
+main:not([data-calm]) #points {
   &[data-pulse] > span > i {
     transition: width 405ms 298ms cubic-bezier(0.17, 0.68, 0.19, 1);
   }

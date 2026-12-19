@@ -126,7 +126,7 @@ for (const [phase, track] of [
         await expect(page.locator(".spinning")).toHaveCount(1);
         const down = await plate(page);
         expect(down.spots).not.toEqual(opening.spots);
-        await expect(page.locator("#points b")).toHaveText("125/1000 pt");
+        await expect(page.locator("#points b")).toHaveText("25/100");
         await expect(page.locator(".lcd")).not.toHaveAttribute(
           "data-st-level",
           /.+/,

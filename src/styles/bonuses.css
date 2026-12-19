@@ -60,51 +60,6 @@
 #skills [data-level="2"]:last-child {
   color: #6f2310;
 }
-.lcd {
-  --point-track-inset: 2cqw;
-  --point-track-bottom: 0.55cqw;
-  --point-track-height: 1.15cqw;
-  --point-label-height: 5.7cqw;
-}
-#points:not([hidden]) {
-  position: absolute;
-  inset: auto var(--point-track-inset) var(--point-track-bottom);
-  height: var(--point-track-height);
-  pointer-events: none;
-}
-#points > span {
-  display: block;
-  height: 100%;
-  border-radius: 0.6cqw;
-  overflow: hidden;
-  background: repeating-linear-gradient(
-    to right,
-    #2e134f 0 9.5%,
-    #f0cbfa 9.5% 10%
-  );
-}
-#points > span > i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, #4affff, #fff900);
-  transition: width 0.3s ease-out;
-}
-#points.full > span > i {
-  background: linear-gradient(90deg, #ffb433, #fffa93, #ff9f22);
-}
-#points b {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 1.3cqw);
-  width: 22.65cqw;
-  color: #eef6fc;
-  background: #081829e6;
-  border-radius: 1cqw;
-  text-align: center;
-  white-space: nowrap;
-  font: 700 3.5cqw / var(--point-label-height) var(--font-sign);
-  font-variant-numeric: tabular-nums;
-}
 #points.full b {
   color: #fff0cd;
   letter-spacing: 0.09em;

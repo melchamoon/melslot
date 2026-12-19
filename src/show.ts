@@ -44,7 +44,10 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
     hidden: !active || prologue || !!playingResult(settled),
     bonus: collecting,
     collecting:
-      !judge && collecting && (!settled.scene || !!finalGifts(settled)),
+      !judge &&
+      (s.mode === "rush"
+        ? active
+        : collecting && (!settled.scene || !!finalGifts(settled))),
   });
   if (!active) return;
   for (let i = 0; i < lamps.length; i++) {

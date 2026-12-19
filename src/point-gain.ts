@@ -1,15 +1,15 @@
-import { livePointLimit } from "./engine/live-points.ts";
+import { giftInterval, livePointLimit } from "./engine/live-points.ts";
 import type { GameState, SceneHold, Spin } from "./engine/types.ts";
 
-// Only the visual label changes at the cap. Keep a numeric spoken value.
-export function pointMeter(points: number, limit: number) {
-  const value = Math.min(points, limit);
-  const full = value === limit;
+// The bonus and ST share the same progress, even after restoring a save.
+export function pointMeter(points: number, opening = false) {
+  const full = points >= livePointLimit;
+  const value = full || opening ? giftInterval : points % giftInterval;
   return {
     value,
     full,
-    label: full ? "MAX" : value + "/" + limit + " pt",
-    spoken: limit + "ポイント中" + value + "ポイント",
+    label: full ? "MAX" : value + "/" + giftInterval,
+    spoken: giftInterval + "ポイント中" + value + "ポイント",
   };
 }
 

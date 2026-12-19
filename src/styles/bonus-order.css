@@ -120,7 +120,7 @@ main:not([data-calm]) #bonusOrder[data-motion="handoff"] > .next svg {
 }
 /* Keep the HUD anchored to the points bar for the entire bonus.
    Numbers use the same space as dialogue, never the gift or skill row. */
-.lcd:has(:is(#points[data-gift], #skills):not([hidden]))
+.lcd:has(:is(#points, #skills):not([hidden]))
   :is(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) {
   bottom: 10.9cqw;
 }

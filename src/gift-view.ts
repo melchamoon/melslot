@@ -161,31 +161,22 @@ function gainLabel(s: GameState, spin: Spin, value: number, pulse: string) {
   meter.after(node);
   return node;
 }
-function paintMeter(points: number, bonus: boolean) {
-  const limit = bonus ? giftInterval : livePointLimit;
-  const capped = points >= livePointLimit;
-  const value =
-    bonus && !capped
-      ? gain?.reveal
-        ? giftInterval
-        : points % giftInterval
-      : points;
-  const total = pointMeter(value, limit);
-  meter.toggleAttribute("data-gift", bonus);
-  meter.classList.toggle("full", capped);
+function paintMeter(points: number) {
+  const total = pointMeter(points, !!gain?.reveal);
+  meter.classList.toggle("full", total.full);
   if (meter.getAttribute("aria-valuetext") !== total.spoken) {
-    fill.style.width = (total.value * 100) / limit + "%";
-    meter.setAttribute("aria-valuemax", String(limit));
+    fill.style.width = (total.value * 100) / giftInterval + "%";
+    meter.setAttribute("aria-valuemax", String(giftInterval));
     meter.setAttribute("aria-valuenow", String(total.value));
     meter.setAttribute("aria-valuetext", total.spoken);
   }
-  const text = bonus && !capped ? total.value + "/" + limit : total.label;
-  if (label.textContent !== text) {
-    if (bonus && !capped) {
+  if (label.textContent !== total.label) {
+    if (total.full) label.textContent = total.label;
+    else {
       const suffix = document.createElement("small");
-      suffix.textContent = "/" + limit;
+      suffix.textContent = "/" + giftInterval;
       label.replaceChildren(String(total.value), suffix);
-    } else label.textContent = text;
+    }
   }
 }
 export function showGifts(
@@ -207,15 +198,13 @@ export function showGifts(
   )
     clearGain();
   meter.hidden = hidden;
-  paintMeter(points, bonus);
+  paintMeter(points);
   presents.hidden = !collecting || (points >= livePointLimit && !gain?.reveal);
-  if (bonus) {
-    meter.dataset.speed = String(s.accel);
-    if (gain?.reveal) return;
-    const tone = giftTone(giftCount(points) + 1);
-    if (!presents.hidden && presents.dataset.tone !== tone) {
-      presents.dataset.tone = tone;
-      presents.innerHTML = chest(tone);
-    }
-  } else delete meter.dataset.speed;
+  meter.dataset.speed = bonus ? String(s.accel) : "0";
+  if (gain?.reveal || presents.hidden) return;
+  const tone = giftTone(giftCount(points) + 1);
+  if (presents.dataset.tone !== tone) {
+    presents.dataset.tone = tone;
+    presents.innerHTML = chest(tone);
+  }
 }

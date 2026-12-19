@@ -7,14 +7,14 @@ import { pointGain, pointMeter } from "../src/point-gain.ts";
 import { isBonus } from "../src/engine/rules.ts";
 import { enterBonus } from "./support.ts";
 
-await test("ライブポイントは満タンの間だけMAX。再表示・上限超過・消費後も読み上げは実数", () => {
+await test("ライブポイントは満タンの間だけMAX。再表示・上限超過・消費後も次の宝箱までの進捗を読み上げる", () => {
   for (const points of [0, 125, 995, 999, 1000, 1000, 1250, 0, 995]) {
-    const value = Math.min(1000, points);
-    assert.deepEqual(pointMeter(points, 1000), {
+    const value = points >= 1000 ? 100 : points % 100;
+    assert.deepEqual(pointMeter(points), {
       value,
       full: points >= 1000,
-      label: points < 1000 ? points + "/1000 pt" : "MAX",
-      spoken: "1000ポイント中" + value + "ポイント",
+      label: points < 1000 ? value + "/100" : "MAX",
+      spoken: "100ポイント中" + value + "ポイント",
     });
   }
 });
@@ -61,7 +61,7 @@ await test("上限直前と中段チェリーは満タンまでの差分だけ�
   s.points = 995;
   assert.equal(turn(s, "strong", 0.99), 5);
   assert.equal(s.points, 1000);
-  assert.equal(pointMeter(s.points, 1000).label, "MAX");
+  assert.equal(pointMeter(s.points).label, "MAX");
   assert.equal(turn(s, "bell"), 0);
   s.points = 1250;
   assert.equal(turn(s, "strong"), 0);
@@ -77,7 +77,7 @@ await test("最終Gで和楽器か上位再セットに消費しても、そのG
     assert.equal(turn(s, "bell", 0.91), 5);
     assert.equal(s.mode, upper ? "rush" : "extra");
     assert.equal(s.points, 0);
-    assert.equal(pointMeter(s.points, 1000).label, "0/1000 pt");
+    assert.equal(pointMeter(s.points).label, "0/100");
     assert.equal(s.boxes.at(-1)?.reward, "max");
     assert(s.bonusResult);
   }

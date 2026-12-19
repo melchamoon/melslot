@@ -193,10 +193,10 @@ function collisions(lcd: HTMLElement) {
   return issues;
 }
 
-async function expectPointLabel(meter: Locator, value: number, bonus = false) {
-  const max = bonus ? 100 : 1000;
-  const now = bonus && value < 1000 ? value % 100 : Math.min(value, max);
-  const text = value === 1000 ? "MAX" : now + (bonus ? "/100" : "/1000 pt");
+async function expectPointLabel(meter: Locator, value: number) {
+  const max = 100;
+  const now = value < 1000 ? value % 100 : Math.min(value, max);
+  const text = value === 1000 ? "MAX" : now + "/100";
   await expect(meter.locator("b")).toHaveText(text);
   await expect(meter).toHaveText(text);
   await expect(meter.locator(".point-limit")).toHaveCount(0);
@@ -222,6 +222,7 @@ async function expectPointLabel(meter: Locator, value: number, bonus = false) {
 for (const [part, points] of [
   ["intro", 0],
   ["main", 250],
+  ["main", 0],
   ["st", 995],
   ["main", 1000],
   ["bonus", 100],
@@ -242,7 +243,8 @@ for (const [part, points] of [
     } else {
       s.mode = "rush";
       s.phase = part;
-      s.left = 9;
+      s.upper = part === "main" && points === 0;
+      s.left = s.upper ? 38 : 9;
     }
     s.points = points;
     s.chain = 27;
@@ -257,10 +259,13 @@ for (const [part, points] of [
       return;
     }
     const value = Math.min(1000, points);
-    await expectPointLabel(meter, value, bonus);
+    await expectPointLabel(meter, value);
+    await expect(meter.locator("#gifts .chest")).toBeVisible({
+      visible: value < 1000,
+    });
     await expect(lcd.locator(bonus ? "#bonusOrder" : ".lyric")).toBeVisible();
     await expect(
-      lcd.locator(part === "bonus" ? "#points[data-gift]" : "#skills"),
+      lcd.locator(part === "bonus" ? "#points" : "#skills"),
     ).toBeVisible();
     for (const width of [320, 430, 1440]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 920 });
@@ -274,23 +279,23 @@ for (const [part, points] of [
             node.querySelector("i")!.getBoundingClientRect().width / bar.width,
           aligned:
             Math.abs(node.getBoundingClientRect().right - label.right) < 1,
-          gap: node.hasAttribute("data-gift")
-            ? (label.left - bar.right) / bar.width
-            : (bar.top - label.bottom) / bar.width,
+          gap:
+            (label.left - bar.right) /
+            node.closest(".lcd")!.getBoundingClientRect().width,
           above: !nav || nav.getBoundingClientRect().bottom < label.top,
         };
       });
       expect(position.percent).toBeCloseTo(
-        bonus && value < 1000 ? (value % 100) / 100 : value / 1000,
+        value < 1000 ? (value % 100) / 100 : value / 1000,
         2,
       );
       expect(position.aligned).toBe(true);
       expect(position.above).toBe(true);
       expect(position.gap).toBeGreaterThanOrEqual(0);
       // Reserve space between the bar and the label for the chest.
-      if (part === "bonus" && value < 1000) {
-        expect(position.gap).toBeGreaterThan(0.1);
-        expect(position.gap).toBeLessThan(0.15);
+      if (value < 1000) {
+        expect(position.gap).toBeGreaterThan(0.09);
+        expect(position.gap).toBeLessThan(0.11);
       } else {
         expect(position.gap).toBeLessThan(0.02);
       }
@@ -331,7 +336,7 @@ test("Wの払い出しでは満タン表示をナビに重ねず、青7の上乗
       continue;
     }
     await expect(nav).toBeVisible();
-    await expectPointLabel(lcd.locator("#points"), 1000, true);
+    await expectPointLabel(lcd.locator("#points"), 1000);
     for (const width of [320, 390, 430, 1440]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 920 });
       expect(await lcd.evaluate(collisions), kind + " " + width).toEqual([]);
@@ -392,7 +397,7 @@ for (const flag of [
       start(s, "miss", () => 0.97);
     } else if (flag === "bonus" || flag === "gift") {
       enterBonus(s, "bonus");
-      // A restored result hides the gifts.
+      // A restored ST shows the next chest without replaying the last opening.
       if (flag === "gift") {
         s.left = 15;
         play(s, "strong");
@@ -433,7 +438,11 @@ for (const flag of [
       await expect(page.locator("#points")).toBeHidden();
       await expect(page.locator("#stStory .st-progress")).toHaveCount(0);
     }
-    if (flag === "gift") await expect(page.locator("#gifts")).toBeHidden();
+    if (flag === "gift") {
+      await expect(page.locator("#gifts .chest")).toBeVisible();
+      await expect(page.locator("#points b")).toHaveText("10/100");
+      await expect(page.locator("#giftReveal")).toHaveCount(0);
+    }
     if (flag === "songGuitar") {
       await expect(page.locator("#practicePrevious")).toBeVisible();
       await pinLampEntrance(page);

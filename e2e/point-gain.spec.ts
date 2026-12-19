@@ -264,7 +264,7 @@ test("上限・ハズレ・プロローグでは加算表示を作らない", as
     await press(page, order);
     await expect(page.locator("#pointGain")).toHaveCount(0);
     await expect(page.locator("#points")).toHaveText(
-      points === 1000 ? "MAX" : points + (kind === "at" ? "/1000 pt" : "/100"),
+      points === 1000 ? "MAX" : points + "/100",
     );
   }
 });

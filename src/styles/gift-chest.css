@@ -3,7 +3,11 @@
   --gift-label-width: 18.6cqw;
   --gift-center: 5.1cqw;
 }
-#points[data-gift]:not([hidden]) {
+#skills:not([hidden]) ~ #points {
+  left: 35cqw;
+}
+#points:not([hidden]) {
+  pointer-events: none;
   position: absolute;
   inset: auto var(--gift-inset) 1.2cqw;
   height: 7.8cqw;
@@ -12,7 +16,7 @@
   --color: #a7d4f1;
   --base: #567ab4;
 }
-#points[data-gift] {
+#points {
   &[data-speed="1"] {
     --color: #55fff0;
     --base: #0085dd;
@@ -26,6 +30,7 @@
     --cycle: 0.29s;
   }
   & > span {
+    overflow: hidden;
     height: 3.3cqw;
     position: relative;
     flex: 1;
@@ -37,6 +42,8 @@
       inset 0 0.6cqw 1cqw #020416;
   }
   & > span > i {
+    display: block;
+    height: 100%;
     background:
       linear-gradient(#fff9, transparent 44%, #fff3),
       linear-gradient(90deg, var(--base), var(--color));
@@ -58,7 +65,8 @@
   }
   & b {
     position: relative;
-    bottom: auto;
+    color: #eef6fc;
+    font-variant-numeric: tabular-nums;
     width: var(--gift-label-width);
     background: none;
     text-align: right;
