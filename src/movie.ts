@@ -76,7 +76,7 @@ const scores: Partial<Record<Film, MovieCues>> = {
 };
 function scoreMovie(clip: Film, effects = true) {
   const cues = scores[clip];
-  if (!cues) return;
+  if (!cues) return undefined;
   const lines = cues.flatMap(([at, key]) =>
     isCaption(key) ? [{ at, key, until: at + captions[key][0] + 0.13 }] : [],
   );
