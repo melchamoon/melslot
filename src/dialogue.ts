@@ -8,12 +8,12 @@ export const captions = {
   ready: [1.37, "N", "ドラム、準備いい？"],
   day: [1.89, "M", "開店ダッシュ、成功っ！"],
   feel: [2.02, "N", "クリックの奥に、ドラムが聞こえる！"],
-  firework: [1.51, "M", "ナギ、花火だよっ！"],
-  likeLast: [2.52, "N", "あ、今の音、あの曲の最後みたい。"],
-  lastCrash: [2.73, "M", "バス、バス、最後はシンバル！"],
-  nextStage: [1.24, "N", "次は、どこまで行こうか？"],
-  countTogether: [0.65, "M", "せーの！"],
-  higher: [1.32, "MN", "もっと高く、もっと遠くへ！"],
+  thatSong: [1.51, "M", "ナギ、あの曲さ……"],
+  stillScared: [2.52, "N", "うん。もう、怖くない？"],
+  didntWantItToEnd: [2.73, "M", "ううん、終わってほしくなかった！"],
+  openingNumber: [1.24, "N", "次のライブ、一曲目は？"],
+  countTogether: [0.65, "M", "せーのっ！"],
+  songTogether: [1.32, "MN", "あの曲！！"],
 } as const;
 export function isCaption(key: string): key is keyof typeof captions {
   return Object.hasOwn(captions, key);

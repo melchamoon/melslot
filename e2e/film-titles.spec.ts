@@ -92,11 +92,11 @@ test("字幕を現在のカットに合わせ、最終カット前の題字は�
   const title = page.locator(".filmTitle b");
   const caption = page.locator("#filmLine");
   await hold(video, 10.99);
-  await expect(caption).toContainText("もっと高く");
+  await expect(caption).toContainText("あの曲！！");
   await expect(title).toBeHidden();
   await hold(video, 3.55);
   await expect(title).toBeHidden();
-  await expect(caption).toContainText("最後みたい");
+  await expect(caption).toContainText("うん。もう、怖くない？");
   await expect(caption).not.toHaveClass(/above/);
   await video.click();
   await expect(caption).toBeEmpty();
@@ -151,7 +151,7 @@ test("完走の会話は一人でも二人でも字幕だけを中央に表示�
   const line = page.locator("#filmLine");
   const movie = page.locator(".lcd > video");
   await hold(movie, 1.76);
-  await expect(line).toContainText("花火");
+  await expect(line).toContainText("ナギ、あの曲さ……");
   const checkSubtitle = async () => {
     await expect(line.locator("*")).toHaveCount(0);
     await expect(line).toHaveCSS("text-align", "center");
@@ -171,14 +171,14 @@ test("完走の会話は一人でも二人でも字幕だけを中央に表示�
   };
   await checkSubtitle();
   await hold(movie, 3.5);
-  await expect(line).toContainText("最後みたい");
+  await expect(line).toContainText("うん。もう、怖くない？");
   await checkSubtitle();
   await movie.click();
   await expect(line).toBeEmpty();
   await previewFilm(page, "finale");
-  await expect(line).toContainText("花火");
+  await expect(line).toContainText("ナギ、あの曲さ……");
   await hold(movie, 11.86);
-  await expect(line).toContainText("もっと高く");
+  await expect(line).toContainText("あの曲！！");
   await checkSubtitle();
   await movie.click();
   await expect(line).toBeEmpty();

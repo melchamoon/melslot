@@ -55,12 +55,12 @@ const filmTracks: Partial<Record<Film, Track>> = {
 const scores: Partial<Record<Film, MovieCues>> = {
   live: [[0.1, "curtain"]],
   finale: [
-    [1.03, "firework"],
-    [2.81, "likeLast"],
-    [5.61, "lastCrash"],
-    [8.57, "nextStage"],
+    [1.03, "thatSong"],
+    [2.81, "stillScared"],
+    [5.61, "didntWantItToEnd"],
+    [8.57, "openingNumber"],
     [10.035, "countTogether"],
-    [10.88, "higher"],
+    [10.88, "songTogether"],
     [11.21, "award"],
   ],
   opening: [
@@ -94,7 +94,7 @@ function scoreMovie(clip: Film, effects = true) {
     if (current !== next) {
       if (current) stopSample("dialogue");
       current = next;
-      filmLine.classList.toggle("above", next?.key === "higher");
+      filmLine.classList.toggle("above", next?.key === "songTogether");
       if (!next) filmLine.replaceChildren();
       else if (clip === "finale") filmLine.textContent = captions[next.key][2];
       else {
@@ -158,7 +158,7 @@ export function showFinaleStill(visible: boolean) {
     stillTitle = finaleStillTitle();
     film.after(stillTitle);
     filmLine.classList.add("above");
-    filmLine.textContent = captions.higher[2];
+    filmLine.textContent = captions.songTogether[2];
   } else if (stillTitle) {
     stillTitle.remove();
     stillTitle = undefined;

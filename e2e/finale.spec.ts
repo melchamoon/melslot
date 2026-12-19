@@ -62,9 +62,7 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
     await expect(page.locator('.filmTitle[data-film="finale"]')).toHaveText(
       "NEXT STAGE",
     );
-    await expect(page.locator("#filmLine")).toContainText(
-      "もっと高く、もっと遠くへ！",
-    );
+    await expect(page.locator("#filmLine")).toContainText("あの曲！！");
     await expect(page.locator("#filmLine > *")).toHaveCount(0);
     await expect(page.locator("#stage")).toBeHidden();
     await expect(page.locator("#count")).toBeHidden();
@@ -83,11 +81,12 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   expect(played.some(([d]) => Math.abs(d - 25.6) < 0.2)).toBe(true);
   expect(await page.evaluate(() => window.lines.map(([text]) => text))).toEqual(
     expect.arrayContaining([
-      "ナギ、花火だよっ！",
-      "あ、今の音、あの曲の最後みたい。",
-      "次は、どこまで行こうか？",
-      "せーの！",
-      "もっと高く、もっと遠くへ！",
+      "ナギ、あの曲さ……",
+      "うん。もう、怖くない？",
+      "ううん、終わってほしくなかった！",
+      "次のライブ、一曲目は？",
+      "せーのっ！",
+      "あの曲！！",
     ]),
   );
   await page.reload();

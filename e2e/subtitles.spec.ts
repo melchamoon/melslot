@@ -46,8 +46,8 @@ test("フィナーレの掛け合いは音を出して遊ぶときも字幕を�
   await page.click('[data-preview="finale"]');
   const line = page.locator("#filmLine");
   await expect(line).toBeVisible();
-  await expect(line).toContainText("花火");
-  await expect(line).toContainText("もっと高く", { timeout: 11600 });
+  await expect(line).toContainText("ナギ、あの曲さ……");
+  await expect(line).toContainText("あの曲！！", { timeout: 11600 });
   await expect(line).toHaveClass("above");
   await page.screenshot({
     path: "test-results/" + info.project.name + "/topline.png",
