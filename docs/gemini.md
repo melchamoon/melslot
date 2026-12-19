@@ -1,8 +1,10 @@
-# Antigravity CLI でゲーム用の画像を作るとき
+# ゲーム用の画像を作るとき
 
-**新しい画像を生成するときや、同じ用途の画像でも全体を作り直すときは、必ず新しい CLI セッションで生成する。**
+**agy で新しい画像を生成するときや、同じ用途の画像でも全体を作り直すときは、必ず新しい CLI セッションで生成する。**
 同じセッションでは前に生成した画像の構図やポーズ、画風、色使いの影響を受けやすい。
 別の場面や用途の絵、構図・画風から見直す絵は、必要な参照画像を新しいセッションに渡し直す。
+
+画像生成・部分修正には Antigravity CLI（`agy`）を優先する。画像生成の利用上限に達していることを実行ログで確認した場合や、確認済みの利用上限が解除されていない場合は、Gemini API を直接使う。`agy` が未認証または認証エラーの場合は作業を中断し、ユーザーに `agy login` での認証を依頼する。認証状態を再確認してから再開する。
 
 ## CLI で生成する
 
@@ -24,6 +26,94 @@ agy -p "参考画像 ${PWD}/public/assets/drive-flare.jpg を generate_image の
 構図と画風を保ち、一部だけを直す場合は編集対象の画像を参照画像として渡し、変更する部分と維持する部分を指定する。その画像を作ったセッションを `--conversation` で継続してもよい。
 
 [Antigravity CLI の公式コマンド仕様](https://antigravity.google/docs/cli/reference/)、[Nano Banana 3 の公式発表](https://antigravity.google/blog/nano-banana-3/)
+
+## agy の画像生成が利用上限に達したとき
+
+ログに画像生成のクォータ超過が出ている場合は、公式 Gemini API の `gemini-nano-banana-3` を直接呼び出す。`agy` の認証エラーや、原因を確認できていない失敗では切り替えない。利用上限が解除されたら `agy` を使う。
+
+- API の請求先は画像生成用の `Melslot Image Generation` プロジェクト。AI Pro の月次 Google Cloud クレジットを適用済みで、前払いのオートチャージは無効にしている。画像生成は有料 API の利用として計上される。
+- API キーは macOS のキーチェーンの `melslot-gemini-api` 項目から取得する。キーをログや Git に残さない。キーを取得できない場合や API の認証・課金設定でエラーが発生した場合は作業を中断し、ユーザーに確認を依頼する。
+- 新規生成・部分修正ともに、プロンプトと必要な参照画像を毎回指定する。生成する場面に合わせ、`aspect_ratio` と `image_size` を設定し、出力を確認してから素材に使う。
+
+リポジトリのルートから、既存の絵を参照して横長 16:9、1K の PNG を1枚生成する例。Python の標準ライブラリだけで実行できる。参照画像はプロンプトの後ろに複数指定でき、テキストのみの新規生成では省略できる。
+
+```sh
+output="$(mktemp -d)/image.png"
+GEMINI_API_KEY="$(security find-generic-password -s melslot-gemini-api -w)" \
+  python3 - "$output" \
+  '参照画像の二人の容姿と画風を維持し、横長のライブ演奏シーンを1枚生成してください。文字、ロゴ、字幕、UI は描かず、下部に余白を残してください。' \
+  "${PWD}/public/assets/drive-flare.jpg" <<'PY'
+import base64
+import json
+import mimetypes
+import os
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+output, prompt, *references = sys.argv[1:]
+key = os.environ.get("GEMINI_API_KEY")
+if not key:
+    sys.exit("Gemini API key is missing")
+
+contents = []
+for reference in references:
+    image = Path(reference)
+    mime_type = mimetypes.guess_type(image)[0]
+    if mime_type not in ("image/jpeg", "image/png", "image/webp"):
+        sys.exit(f"Unsupported reference format: {image}")
+    contents.append({
+        "type": "image",
+        "mime_type": mime_type,
+        "data": base64.b64encode(image.read_bytes()).decode("ascii"),
+    })
+contents.append({"type": "text", "text": prompt})
+
+payload = {
+    "model": "gemini-nano-banana-3",
+    "input": contents,
+    "response_format": {
+        "type": "image",
+        "mime_type": "image/png",
+        "aspect_ratio": "16:9",
+        "image_size": "1K",
+    },
+}
+request = urllib.request.Request(
+    "https://generativelanguage.googleapis.com/v1beta/interactions",
+    data=json.dumps(payload).encode("utf-8"),
+    headers={
+        "Content-Type": "application/json",
+        "x-goog-api-key": key,
+        "Api-Revision": "2026-05-20",
+    },
+)
+try:
+    with urllib.request.urlopen(request, timeout=300) as response:
+        result = json.load(response)
+except urllib.error.HTTPError as error:
+    message = error.read().decode("utf-8", "replace").replace(key, "<redacted>")
+    sys.exit(f"HTTP {error.code}: {message}")
+
+images = [
+    part for step in result.get("steps", []) if step.get("type") == "model_output"
+    for part in step.get("content", []) if part.get("type") == "image"
+]
+if len(images) != 1 or images[0].get("mime_type") != "image/png":
+    sys.exit("Expected one PNG image")
+data = base64.b64decode(images[0]["data"], validate=True)
+if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+    sys.exit("Invalid PNG response")
+Path(output).write_bytes(data)
+print(output)
+print("Usage:", json.dumps(result.get("usage", {})))
+PY
+```
+
+2026年12月20日の検証では、テキストからの新規生成と既存画像を参照した部分修正が成功し、いずれも 1344×756 の PNG を得られた。API の利用状況・残高・利用上限は [Google AI Studio](https://aistudio.google.com/) で確認する。
+
+[Gemini API の画像生成仕様](https://ai.google.dev/gemini-api/docs/image-generation)、[料金](https://ai.google.dev/gemini-api/docs/pricing#gemini-nano-banana-3)
 
 ## カットごとのチェック
 
