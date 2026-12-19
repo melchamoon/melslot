@@ -95,13 +95,26 @@ const strong = [
     [0.781, 300],
   ],
 ] as const;
-const riff = [
+const chance = [
   [
     [0, 50],
     [0.445, 100],
     [0.89, 200],
     [0.98, 300],
   ],
+  [
+    [0, 100],
+    [0.89, 200],
+    [0.98, 300],
+  ],
+  [
+    [0, 150],
+    [0.875, 200],
+    [0.98, 300],
+  ],
+] as const;
+const replay = [
+  [[0, 10]],
   [
     [0, 20],
     [0.773, 30],
@@ -133,8 +146,8 @@ function pick(row: Table, r: number) {
 export function gainFor(role: Role, speed: GameState["accel"], rng: Random) {
   if (role === "cherry" || role === "melon") return pick(fruit[speed], rng());
   if (role === "strong") return pick(strong[speed], rng());
-  if (role === "replay" && !speed) return 10;
-  if (role === "chance" || role === "replay") return pick(riff[speed], rng());
+  if (role === "chance") return pick(chance[speed], rng());
+  if (role === "replay") return pick(replay[speed], speed ? rng() : 0);
   if (role === "bell") return speed ? pick(bell[speed], rng()) : 5;
   return 0;
 }

@@ -50,8 +50,8 @@ await test("通常・加速・超加速のポイントを1,000等分して検算
       "chance",
       [
         [0, 0, 0, 0, 0, 445, 445, 0, 90, 20],
-        [0, 0, 0, 773, 137, 63, 0, 0, 23, 4],
-        [0, 0, 0, 0, 0, 715, 160, 0, 105, 20],
+        [0, 0, 0, 0, 0, 0, 890, 0, 90, 20],
+        [0, 0, 0, 0, 0, 0, 0, 875, 105, 20],
       ],
     ],
     [
@@ -90,6 +90,20 @@ await test("通常・加速・超加速のポイントを1,000等分して検算
       );
     }
   }
+});
+
+await test("弱セッション目は加速するほど平均が上がり、同じ抽選値で減らない", () => {
+  const totals = [0, 0, 0];
+  for (let i = 0; i < 1000; i++) {
+    let previous = 0;
+    for (const speed of [0, 1, 2] as const) {
+      const gain = gainFor("chance", speed, () => (i + 0.5) / 1000);
+      assert(gain >= previous);
+      totals[speed] += gain;
+      previous = gain;
+    }
+  }
+  assert(totals[0] < totals[1] && totals[1] < totals[2]);
 });
 
 await test("赤は200ptと600ptで必ず当選、ほかの白は30%。上位では専用特典の抽選もある", () => {

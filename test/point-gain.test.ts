@@ -87,14 +87,17 @@ await test("未開封の特別ギフトは予告せず、開封したゲーム�
   // Special gifts belong to an upper set. A rare role during the upper
   // blue seven's acceleration starts the super one.
   const s = bonus("blue");
-  s.upper = true;
-  turn(s, "chance", 0);
+  Object.assign(s, { upper: true, setting: 1, points: 90 });
+  // A regular gift on the chance, then a special gift on the bell.
+  turn(s, "chance", 0.1);
+  assert.equal(s.points, 190);
+  assert.equal(s.boxes[0].tone, "white");
   assert.equal(s.accel, 2);
-  Object.assign(s, { phase: "st", left: 20, points: 90 });
+  Object.assign(s, { phase: "st", left: 20 });
   assert.equal(turn(s, "bell", 0.01), 20);
-  assert.deepEqual(s.boxes, [{ tone: "special", reward: "max" }]);
-  assert.equal(s.points, 110);
-  assert.equal(turn(s, "bell"), 890);
+  assert.deepEqual(s.boxes[1], { tone: "special", reward: "max" });
+  assert.equal(s.points, 210);
+  assert.equal(turn(s, "bell"), 790);
   assert.equal(s.points, 0);
   assert.equal(s.phase, "main");
 });
