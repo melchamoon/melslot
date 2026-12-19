@@ -42,6 +42,50 @@ const openLid = zoom + 330;
 const emerge = openLid + 130;
 const flight = 870;
 export const openingDuration = emerge + flight + 320;
+// Build the whole transform after measuring the destination. Even a chest
+// directly above its lamp takes a visible detour to the left.
+function absorbSkill(
+  prize: HTMLElement,
+  dx: number,
+  dy: number,
+  scale: number,
+) {
+  const pose = (x: number, y: number, size: number) =>
+    `translate(${x}cqw, ${y}cqw) scale(${size})`;
+  const path: Keyframe[] = [
+    { offset: 0, transform: pose(0, 1, 0.15), opacity: 0, easing: "ease-out" },
+    { offset: 0.28, transform: pose(0, -15, 1.1), opacity: 1 },
+  ];
+  const bend = Math.max(0, 12 + Math.min(0, dx));
+  for (let i = 0; i <= 20; i++) {
+    const u = i / 20;
+    const t = u * u * (3 - 2 * u);
+    const x = dx * t * (2 - t) - bend * 4 * t * (1 - t);
+    const y = -14 + (dy + 14) * t * t;
+    path.push({
+      offset: 0.38 + 0.5 * u,
+      transform: pose(x, y, 1 - (1 - scale) * t * t),
+      opacity: 1,
+    });
+  }
+  path.push({ offset: 1, transform: pose(dx, dy, 0.09), opacity: 1 });
+  const delay = gainIntroSeconds * 1000;
+  prize.animate(path, { duration: flight, delay, fill: "both" });
+  for (const lag of [35, 70, 105]) {
+    const mote = document.createElement("i");
+    mote.className = "gift-mote";
+    prize.before(mote);
+    mote.animate(
+      path.map(({ offset, transform }) => ({
+        offset,
+        transform,
+        opacity: offset && offset >= 0.56 && offset < 1 ? 0.9 : 0,
+      })),
+      { duration: flight, delay: delay + lag, fill: "both" },
+    );
+  }
+}
+
 export function revealGifts(
   gifts: Gift[],
   delay: number,
@@ -104,12 +148,6 @@ export function revealGifts(
           ? "次回ダブル以上"
           : parts[part] + " Lv." + skill.level,
       );
-      for (const lag of [35, 70, 105]) {
-        const mote = document.createElement("i");
-        mote.className = "gift-mote";
-        mote.style.setProperty("--lag", lag + "ms");
-        item.append(mote);
-      }
       prizes.set(prize, lamp);
     }
     item.append(prize);
@@ -126,16 +164,16 @@ export function revealGifts(
           const from = slot.getBoundingClientRect();
           const to = target.getBoundingClientRect();
           const unit = from.width / 30;
-          slot.style.setProperty(
-            "--dx",
-            (to.left + to.width / 2 - from.left - from.width / 2) / unit +
-              "cqw",
-          );
-          slot.style.setProperty(
-            "--dy",
-            (to.top + to.height / 2 - from.top - from.height / 2) / unit +
-              "cqw",
-          );
+          const dx =
+            (to.left + to.width / 2 - from.left - from.width / 2) / unit;
+          const dy =
+            (to.top + to.height / 2 - from.top - from.height / 2) / unit;
+          if (target.parentElement === meter) {
+            slot.style.setProperty("--dx", dx + "cqw");
+            slot.style.setProperty("--dy", dy + "cqw");
+          } else if (!stage.closest("[data-calm]")) {
+            absorbSkill(prize, dx, dy, to.width / (unit * 12));
+          }
         }
         introStarted = true;
         playAdditionSound("overlayResultSmallA");

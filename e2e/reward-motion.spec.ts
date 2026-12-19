@@ -394,3 +394,37 @@ test("同じ役を3箱で引くと通常、V、Wの順に飛び、着地で対�
   for (const lamp of await lamps.all())
     await expect(lamp).toHaveAttribute("data-level", "2");
 });
+
+test("左端の箱がスイカ枠の真上でも横に弧を描き、枠に重なるまで消えない", async ({
+  page,
+}) => {
+  const s = initial();
+  enterBonus(s, "double");
+  settle(s, "miss");
+  expect(start(s, "strong", () => 0.999)).toBe(true);
+  s.spin!.points!.gifts[0].reward = { kind: "lamp", part: 2, level: 1 };
+  await restore(page, s);
+  await stopAll(page, s);
+  await page.clock.runFor(1100);
+  const icon = page.locator("#giftReveal .gift-icon").first();
+  const [peak, arc, seat] = await icon.evaluate((el) => {
+    const animation = el.getAnimations()[0];
+    animation.pause();
+    const { delay = 0, duration } = animation.effect!.getTiming();
+    return [0.38, 0.63, 0.88].map((fraction) => {
+      animation.currentTime = delay + Number(duration) * fraction;
+      const box = el.getBoundingClientRect();
+      return {
+        x: box.x + box.width / 2,
+        y: box.y + box.height / 2,
+        opacity: getComputedStyle(el).opacity,
+      };
+    });
+  });
+  const lamp = (await page.locator('#skills [data-part="2"]').boundingBox())!;
+  expect(arc.x).toBeLessThan(peak.x - lamp.width * 1.5);
+  expect(arc.opacity).toBe("1");
+  expect(seat.opacity).toBe("1");
+  expect(seat.x).toBeCloseTo(lamp.x + lamp.width / 2, 0);
+  expect(seat.y).toBeCloseTo(lamp.y + lamp.height / 2, 0);
+});
