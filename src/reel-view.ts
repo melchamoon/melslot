@@ -5,6 +5,7 @@ import {
   reelSteps,
   rows,
   stopCount,
+  strips,
   symbolAt,
   winningRows,
   wrap,
@@ -25,6 +26,7 @@ export function installReels(halt: (i: number) => void) {
     $("reels").append(reel);
     return Object.assign(reel, { started: 0 });
   });
+  stocks.forEach(fillStock);
   return { stops, reels };
 }
 export function reelTime(el: Reel) {
@@ -45,11 +47,12 @@ function makeCell(id: number, label = "") {
   if (id === 5) cell.insertAdjacentHTML("beforeend", barLabel(id));
   return cell;
 }
-export function makeStrip(
+function fillStrip(
   i: number,
   pos: number,
   distance: number,
-  labelWindow = distance === 0,
+  labelWindow: boolean,
+  cell: (id: number, label: string) => HTMLDivElement,
 ) {
   const strip = document.createElement("div");
   strip.className = "strip";
@@ -58,10 +61,57 @@ export function makeStrip(
   for (let row = rows[0]; row < rows[0] + rows.length + distance + 1; row++) {
     const id = symbolAt(i, pos, row);
     strip.append(
-      makeCell(id, labelWindow && rows.includes(row) ? symbolNames[id] : ""),
+      cell(id, labelWindow && rows.includes(row) ? symbolNames[id] : ""),
     );
   }
   return strip;
+}
+// The reverse spin owns fresh cells, so it never takes the ordinary stock.
+export function makeStrip(
+  i: number,
+  pos: number,
+  distance: number,
+  labelWindow = distance === 0,
+) {
+  return fillStrip(i, pos, distance, labelWindow, makeCell);
+}
+// The ordinary spin and stops move each reel's own cells into a new strip.
+// Cells are kept per symbol, so an image never changes its source.
+// The longest strip is a full spin: the window, a lap and one cell below.
+const longest = rows.length + stopCount + 1;
+const stocks = strips.map(() => new Map<number, HTMLDivElement[]>());
+function fillStock(stock: Map<number, HTMLDivElement[]>, i: number) {
+  for (let pos = 0; pos < stopCount; pos++) {
+    const counts = new Map<number, number>();
+    for (let row = 0; row < longest; row++) {
+      const id = symbolAt(i, pos, row);
+      const n = (counts.get(id) ?? 0) + 1;
+      counts.set(id, n);
+      const cells = stock.get(id) ?? [];
+      stock.set(id, cells);
+      while (cells.length < n) cells.push(makeCell(id));
+    }
+  }
+}
+function reuseStrip(
+  i: number,
+  pos: number,
+  distance: number,
+  labelWindow: boolean,
+) {
+  const taken = new Map<number, number>();
+  return fillStrip(i, pos, distance, labelWindow, (id, label) => {
+    const n = taken.get(id) ?? 0;
+    taken.set(id, n + 1);
+    const cells = stocks[i].get(id) ?? [];
+    stocks[i].set(id, cells);
+    const cell = (cells[n] ??= makeCell(id));
+    // Clear the payline lamps left by the previous result.
+    cell.className = "cell";
+    const image = cell.querySelector("img")!;
+    if (image.alt !== label) image.alt = label;
+    return cell;
+  });
 }
 export function paidRole(s: GameState) {
   if (
@@ -82,7 +132,7 @@ function landingStrip(i: number, pos: number, { from, elapsed }: ReelStop) {
   const steps = reelSteps(elapsed);
   const next = nextAlignedStep(steps);
   const travel = wrap(from - next - pos) + (next - steps);
-  const strip = makeStrip(i, pos, Math.ceil(travel), true);
+  const strip = reuseStrip(i, pos, Math.ceil(travel), true);
   if (travel) {
     const extra = [...strip.children].slice(rows.length + 1);
     const animation = strip.animate(
@@ -96,8 +146,9 @@ function landingStrip(i: number, pos: number, { from, elapsed }: ReelStop) {
       },
     );
     animation.id = "reel-landing";
+    // A later strip may already hold these cells again.
     animation.onfinish = animation.oncancel = () =>
-      extra.forEach((cell) => cell.remove());
+      extra.forEach((cell) => cell.parentNode === strip && cell.remove());
   }
   return strip;
 }
@@ -133,7 +184,7 @@ export function drawReel(
     el.classList.toggle("spinning", running);
     const strip = landing
       ? landingStrip(i, pos, landing)
-      : makeStrip(i, pos, running ? stopCount : 0);
+      : reuseStrip(i, pos, running ? stopCount : 0, !running);
     if (running) {
       el.started = performance.now();
       strip.style.animationDuration = period + "ms";
