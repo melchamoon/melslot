@@ -100,6 +100,12 @@ export function revealGifts(
           ? "次回ダブル以上"
           : parts[part] + " Lv." + skill.level,
       );
+      for (const lag of [35, 70, 105]) {
+        const mote = document.createElement("i");
+        mote.className = "gift-mote";
+        mote.style.setProperty("--lag", lag + "ms");
+        item.append(mote);
+      }
       prizes.set(prize, lamp);
     }
     item.append(prize);
@@ -112,15 +118,16 @@ export function revealGifts(
         // Wait until the lamp row has finished its scene entrance.
         // Measure the untransformed chest slot, so a scaled cabinet keeps its aim.
         for (const [prize, target] of prizes) {
-          const from = prize.parentElement!.getBoundingClientRect();
+          const slot = prize.parentElement!;
+          const from = slot.getBoundingClientRect();
           const to = target.getBoundingClientRect();
           const unit = from.width / 30;
-          prize.style.setProperty(
+          slot.style.setProperty(
             "--dx",
             (to.left + to.width / 2 - from.left - from.width / 2) / unit +
               "cqw",
           );
-          prize.style.setProperty(
+          slot.style.setProperty(
             "--dy",
             (to.top + to.height / 2 - from.top - from.height / 2) / unit +
               "cqw",

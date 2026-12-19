@@ -335,6 +335,63 @@ main[data-calm] #giftReveal:has(~ #pointGain[data-center]) {
     0 0.6cqw 0.3cqw #42103f,
     0 0 2cqw #ffd248;
 }
+#giftReveal .gift-icon:has(*),
+#giftReveal .gift-mote {
+  animation: gift-absorb var(--flight) var(--emerge) both;
+}
+#giftReveal .gift-mote {
+  position: absolute;
+  z-index: 2;
+  width: 1.6cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fffde4;
+  box-shadow:
+    0 0 1.4cqw 0.5cqw #ffda7d,
+    1.8cqw -1.3cqw 0.6cqw -0.2cqw #fff8bf;
+  opacity: 0;
+  animation-name: gift-absorb, gift-trail;
+  animation-delay: calc(var(--emerge) + var(--lag));
+}
+@keyframes gift-trail {
+  0%,
+  56%,
+  100% {
+    opacity: 0;
+  }
+  68%,
+  91% {
+    opacity: 0.9;
+  }
+}
+/* Start the sideways pull before the drop, then accelerate into the lamp. */
+@keyframes gift-absorb {
+  0% {
+    opacity: 0;
+    transform: translateY(1cqw) scale(0.15);
+  }
+  28% {
+    opacity: 1;
+    transform: translateY(-15cqw) scale(1.1);
+  }
+  42% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.42, 0, 0.8, 0.94);
+  }
+  48% {
+    transform: translateY(-14cqw) scale(1);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.58);
+  }
+  89% {
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    translate: var(--dx) 0;
+    transform: translateY(var(--dy)) scale(0.09);
+    opacity: 0;
+  }
+}
 @keyframes gift-deliver {
   0% {
     opacity: 0;

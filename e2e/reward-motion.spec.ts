@@ -196,16 +196,31 @@ for (const [points, flag, rate, total, level, tones] of [
         await expect(icon).toHaveAttribute("data-v", "");
         await expect(reveal.locator(".gift-smoke")).toHaveCount(2);
         await page.clock.runFor(180);
-        const end = await icon.evaluate((el) => {
+        const [peak, mid, end] = await icon.evaluate((el) => {
           const animation = el.getAnimations()[0];
           animation.pause();
-          animation.finish();
-          const box = el.getBoundingClientRect();
-          return [box.x + box.width / 2, box.y + box.height / 2];
+          const { delay = 0, duration } = animation.effect!.getTiming();
+          return [0.42, 0.76, 1].map((fraction) => {
+            animation.currentTime = delay + Number(duration) * fraction;
+            const box = el.getBoundingClientRect();
+            return {
+              x: box.x + box.width / 2,
+              y: box.y + box.height / 2,
+              width: box.width,
+            };
+          });
         });
         const dest = (await replay.boundingBox())!;
-        expect(end[0]).toBeCloseTo(dest.x + dest.width / 2, 0);
-        expect(end[1]).toBeCloseTo(dest.y + dest.height / 2, 0);
+        expect(end.x).toBeCloseTo(dest.x + dest.width / 2, 0);
+        expect(end.y).toBeCloseTo(dest.y + dest.height / 2, 0);
+        expect(mid.width).toBeLessThan(peak.width);
+        expect(mid.width).toBeGreaterThan(dest.width);
+        expect(end.width).toBeLessThan(dest.width / 3);
+        const across = (mid.x - peak.x) / (end.x - peak.x);
+        const down = (mid.y - peak.y) / (end.y - peak.y);
+        expect(down).toBeGreaterThan(0);
+        expect(across).toBeGreaterThan(down + 0.15);
+        expect(across).toBeLessThan(1);
         await page.clock.runFor(1369);
         await expect(replay).toHaveAttribute("data-level", "0");
         await page.clock.runFor(1);
