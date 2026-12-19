@@ -21,7 +21,9 @@ const publicTracks = new Set(
   trackNames.map((track) => "audio/" + track + ".mp3"),
 );
 if (files.filter((path) => path.endsWith(".score")).length !== 1)
-  throw Error("遊技用の楽曲パックが見つかりません");
+  throw Error(
+    "遊技用の楽曲パックが見つかりません。python3 tools/private-assets.py で非公開音源を復元してください",
+  );
 bonusFiles(files);
 for (const path of files) {
   const file = path.replaceAll("\\", "/");

@@ -14,16 +14,20 @@ npm run e2e -- e2e/award-view.spec.ts e2e/drive-sound.spec.ts --project=chrome
 
 ## 非公開音源の準備
 
-アクセス権がある場合は、ゲーム本体と同じ親ディレクトリに `melslot-private-assets` を clone します。
+アクセス権がある場合は、ゲーム本体の main の作業ツリーと同じ親ディレクトリに `melslot-private-assets` を clone します。
 本体の各 worktree で、初回と `private-assets.sha` の変更時に次のコマンドを実行します。
 
 ```sh
-git -C ~/dev/melslot-private-assets fetch origin
-python3 tools/private-assets.py ~/dev/melslot-private-assets
+python3 tools/private-assets.py
 ```
 
-上記の保存先は例です。隣に clone した場合は Python の引数を省略できます。
-指定したコミットの音源だけを復元します。手元の内容が異なる場合は上書きせず停止するので、変更を退避してから再実行してください。
+worktree からも main の作業ツリーの隣を探します。別の場所に clone した場合は、そのパスを引数に渡します。
+指定したコミットが手元に無ければ `origin` から fetch し、そのコミットの音源だけを復元します。
+手元の音源が非公開リポジトリの過去の版と同じなら上書きします。それ以外の内容なら上書きせず停止するので、変更を退避してから再実行してください。
+ビルドが「遊技用の楽曲パックが見つかりません」で止まる場合も、このコマンドで復元します。
+
+`wx` の worktree では、準備コマンドがこのスクリプトを実行します。設定は `wx config --workspace ~/dev/melslot --repository-defaults` で確認できます。
+復元に失敗しても worktree の準備は止めないので、ビルドが上記で止まったら手動で実行してください。
 素材の更新時は非公開側に先に push し、本体で `private-assets.sha` を更新します。
 
 ## 開発中に変更に関係する試験を実行する
