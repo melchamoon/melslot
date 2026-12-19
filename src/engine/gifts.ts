@@ -184,6 +184,15 @@ export function awardPoints(s: GameState, points: Points) {
   s.points = Math.min(livePointLimit, s.points + points.gain);
   s.boxes.push(...points.gifts);
 }
+// Preview only opened chests. Actual skill settlement stays at the last payout.
+export function previewSkills(s: GameState, pending: number) {
+  const preview = { ...s, skills: s.skills.slice() };
+  for (const { reward } of s.boxes.slice(0, s.boxes.length - pending)) {
+    if (reward && reward !== "max") applySkill(preview, reward);
+  }
+  return preview;
+}
+
 // Apply the settled gifts to the upcoming ST after the last payout.
 export function openGifts(s: GameState) {
   s.accel = 0;

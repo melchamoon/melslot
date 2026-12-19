@@ -3,7 +3,7 @@ import {
   giftInterval,
   livePointLimit,
 } from "./engine/live-points.ts";
-import { giftTone } from "./engine/gifts.ts";
+import { giftTone, previewSkills } from "./engine/gifts.ts";
 import { chest } from "./gift-chest.ts";
 import { pointMeter } from "./point-gain.ts";
 import "./styles/gift-chest.css";
@@ -33,6 +33,7 @@ let gain:
       state: GameState;
       node?: HTMLElement;
       reveal?: HTMLElement;
+      pending: number;
       timer: number;
       nodeTimer?: number;
       closing?: FinalGifts;
@@ -84,6 +85,15 @@ function revealGifts(gifts: Gift[]) {
   return stage;
 }
 
+export function bonusSkills(s: GameState) {
+  // On the last payout the engine has already applied all the rewards.
+  const before = gain?.closing?.scene.readout;
+  const base = before
+    ? { ...s, skills: before.skills, doubleNext: before.doubleNext }
+    : s;
+  return previewSkills(base, gain?.pending ?? 0);
+}
+
 function clearGain() {
   if (!gain) return;
   clearTimeout(gain.timer);
@@ -126,6 +136,7 @@ export function showPointGain(
     node,
     closing,
     reveal,
+    pending: gifts.length,
     nodeTimer:
       node && reveal ? window.setTimeout(() => node.remove(), 1000) : undefined,
     timer: window.setTimeout(

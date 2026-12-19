@@ -4,7 +4,7 @@ import type { GameState } from "./engine/types.ts";
 import { showTicket } from "./stamp-ticket.ts";
 import { showDrive } from "./drive.ts";
 import type { DriveCut } from "./drive-frame.ts";
-import { finalGifts, showGifts, lampImage } from "./gift-view.ts";
+import { bonusSkills, finalGifts, showGifts, lampImage } from "./gift-view.ts";
 import { letterMark } from "./letter-marks.ts";
 import { sceneStage, type SceneStage } from "./scene-stage.ts";
 import { playSample, stopSample } from "./audio.ts";
@@ -33,10 +33,7 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
   const collecting =
     s.mode === "bonus" && s.bonusType !== "opening" && !s.legend;
   $("skills").hidden =
-    !active ||
-    s.mode === "bonus" ||
-    judge ||
-    settled.bonusNotice?.kind === "judge";
+    !active || judge || settled.bonusNotice?.kind === "judge";
   // The prologue awards no points, so it shows neither the meter nor gifts.
   const prologue = s.mode === "bonus" && s.bonusType === "opening";
   showGifts(settled, {
@@ -50,15 +47,20 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
         : collecting && (!settled.scene || !!finalGifts(settled))),
   });
   if (!active) return;
+  const skills =
+    collecting && (settled.mode === "bonus" || finalGifts(settled))
+      ? bonusSkills(s)
+      : s;
   for (let i = 0; i < lamps.length; i++) {
-    const value = i < skillParts.length ? level(s, i) : s.doubleNext ? 2 : 0;
+    const value =
+      i < skillParts.length ? level(skills, i) : skills.doubleNext ? 2 : 0;
     const el = lamps[i];
     if (el.dataset.level !== String(value)) {
       el.dataset.level = String(value);
       const label =
         i < skillParts.length
           ? parts[i] + " Lv." + value
-          : s.doubleNext
+          : skills.doubleNext
             ? "次回ダブル以上"
             : "ダブル消灯";
       el.setAttribute("aria-label", label);

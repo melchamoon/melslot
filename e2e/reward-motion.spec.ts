@@ -156,6 +156,8 @@ for (const [points, flag, rate, total, level, tones] of [
         "gift-lid",
       );
       if (level === "large") {
+        const replay = page.locator('#skills [data-part="0"]');
+        await expect(replay).toHaveAttribute("data-level", "0");
         await expect(reveal.locator("strong")).toHaveText("リプレイ V");
         await expect(reveal.locator("strong img")).toHaveAttribute(
           "src",
@@ -176,6 +178,13 @@ for (const [points, flag, rate, total, level, tones] of [
           "red",
         );
       }
+      if (level === "large") {
+        await page.clock.runFor(2400);
+        await expect(page.locator('#skills [data-part="0"]')).toHaveAttribute(
+          "data-level",
+          "2",
+        );
+      }
       expect(await meter.boundingBox()).toEqual(anchor);
       await page.keyboard.press("Space");
       await expect(page.locator(".reel.spinning")).toHaveCount(3);
@@ -185,6 +194,10 @@ for (const [points, flag, rate, total, level, tones] of [
       if (level === "large") {
         await page.reload();
         await expect(page.locator("#giftReveal")).toHaveCount(0);
+        await expect(page.locator('#skills [data-part="0"]')).toHaveAttribute(
+          "data-level",
+          "2",
+        );
         await expect(meter).toHaveText("90/100");
         await expect(page.locator("#gifts .chest")).toHaveCount(1);
       }

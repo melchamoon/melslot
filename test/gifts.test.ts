@@ -2,7 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { GameState, Flag, JudgeKind } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { gainFor, pointDraw, prologueSkill } from "../src/engine/gifts.ts";
+import {
+  gainFor,
+  pointDraw,
+  previewSkills,
+  prologueSkill,
+} from "../src/engine/gifts.ts";
 import { enterBonus, snapshot, malformed } from "./support.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { storyBeat, playLine } from "../src/play-lines.ts";
@@ -155,6 +160,10 @@ await test("レバーで保存した複数ギフトはボーナス終了時に�
     t.boxes.map((b) => b.tone),
     ["white", "red", "white"],
   );
+  const pending = previewSkills(t, 3);
+  assert.deepEqual(pending.skills, [0, 0, 0, 0]);
+  assert(!pending.doubleNext);
+  const opened = previewSkills(t, 0);
   assert.deepEqual(t.skills, [0, 0, 0, 0]);
   assert(!t.doubleNext);
   const u = save(t);
@@ -162,6 +171,8 @@ await test("レバーで保存した複数ギフトはボーナス終了時に�
   assert.equal(u.mode, "rush");
   // The JUDGE lever from the normal game used the first of 50 G.
   assert.equal(u.left, 49);
+  assert.deepEqual(opened.skills, u.skills);
+  assert.equal(opened.doubleNext, u.doubleNext);
   assert.equal(u.skills[0], 1);
   assert(u.doubleNext);
   assert.deepEqual(save(u).boxes, u.boxes);

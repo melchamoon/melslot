@@ -252,10 +252,10 @@ for (const [part, points] of [
     await openSaved(page, s);
     await expect(lcd.locator(".mini")).toHaveCount(0);
     expect(await lcd.innerText()).not.toContain("27連");
+    await expect(lcd.locator("#skills")).toBeVisible();
     if (part === "at") {
       await expect(meter).toBeHidden();
       await expect(lcd.locator("#gifts")).toBeHidden();
-      await expect(lcd.locator("#skills")).toBeHidden();
       return;
     }
     const value = Math.min(1000, points);
@@ -264,9 +264,6 @@ for (const [part, points] of [
       visible: value < 1000,
     });
     await expect(lcd.locator(bonus ? "#bonusOrder" : ".lyric")).toBeVisible();
-    await expect(
-      lcd.locator(part === "bonus" ? "#points" : "#skills"),
-    ).toBeVisible();
     for (const width of [320, 430, 1440]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 920 });
       expect(await lcd.evaluate(collisions), part + " " + width).toEqual([]);
