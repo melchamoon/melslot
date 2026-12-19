@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { forceDetails } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
 const concealed = async (page: Page) => {
   await expect(page.locator("#suspense")).toBeVisible();
@@ -41,11 +42,15 @@ for (const [flag, kind, title, settings] of cases) {
   test(
     flag + " 失敗は第3停止で伏せ、告知を3停止・BET・再読込後の次レバーまで保つ",
     async ({ page }, info) => {
+      await observeTakes(page);
+      const failures = async () =>
+        (await playLog(page)).filter(({ key }) => key === "failure");
       await page.addInitScript(() => {
         Math.random = () => 0.98;
       });
       await page.setViewportSize({ width: 320, height: 568 });
       await page.goto("/");
+      await readyTakes(page);
       await forceDetails(page, flag, settings);
       await page.click("#lowerPanel");
       for (const k of "213") await page.keyboard.press(k);
@@ -60,6 +65,8 @@ for (const [flag, kind, title, settings] of cases) {
       await concealed(page);
       await page.reload();
       await concealed(page);
+      await readyTakes(page);
+      expect(await failures()).toHaveLength(0);
       const recap = page.locator("#recap");
       if (kind === "extra") {
         await page.keyboard.press("b");
@@ -73,11 +80,13 @@ for (const [flag, kind, title, settings] of cases) {
           "freeze",
         );
         await expect(layer).toHaveCount(0);
+        expect(await failures()).toHaveLength(0);
         await expect(page.locator(".spinning")).toHaveCount(0);
       }
       await expect(recap).toBeHidden();
       await expect(layer).toHaveAttribute("data-kind", kind);
       await expect(layer.locator("b")).toHaveText(title);
+      expect(await failures()).toHaveLength(1);
       if (kind === "hold") {
         await expect(layer.locator("span, .last-echo")).toHaveCount(0);
         await expect(layer.locator("b em")).toHaveText("失敗");
@@ -115,8 +124,10 @@ for (const [flag, kind, title, settings] of cases) {
       await page.click(".reel:nth-child(2)");
       await expect(layer).toHaveText(copy);
       await expect(page.locator(".spinning")).toHaveCount(2);
+      expect(await failures()).toHaveLength(1);
       await page.reload();
       await expect(layer).toHaveText(copy);
+      expect(await failures()).toHaveLength(0);
       await expect(page.locator(".spinning")).toHaveCount(2);
       for (const key of "13") {
         await page.keyboard.press(key);

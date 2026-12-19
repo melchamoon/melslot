@@ -16,6 +16,7 @@ export function stopCabinetSamples(
   // Let the short entrance chime finish even on a quick first stop.
   if (reason !== "stop") {
     stopSample("power");
+    stopSample("failure");
     stopSample("session");
     stopSample("overlayResultRainbowA");
     for (const id of rewardCues) stopSample(id);

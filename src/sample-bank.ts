@@ -49,6 +49,7 @@ export const packedCues = [
   "overlayResultRainbowB",
   "driveBlackout",
   "giftMiss",
+  "failure",
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];

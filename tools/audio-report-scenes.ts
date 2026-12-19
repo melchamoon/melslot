@@ -54,6 +54,7 @@ export const cueScenes: Record<CabinetCue, string> = {
   stEntry:
     "各 ST の開始やボーナス後の復帰の初回レバー。ST 映像の試写にも使う。",
   giftMiss: "開封した宝箱がすべて空で、煙が出るとき。",
+  failure: "楽曲チャレンジ・セッション・ST の物語の失敗画面が出るとき。",
   bell: "ベルが第3停止で入賞したとき。",
   melon: "スイカが第3停止で入賞したとき。",
   cherry: "通常チェリーが第3停止で入賞したとき。",

@@ -1,3 +1,4 @@
+import { playSample } from "./audio.ts";
 import { stories } from "./st-story.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import { element } from "./dom.ts";
@@ -41,6 +42,7 @@ export function showFailure(
   visible?.layer.remove();
   visible = undefined;
   if (!verdict || verdict.won) return;
+  if (fresh && !sameCard) playSample("failure");
   const layer = document.createElement("div");
   layer.className = "failure-card";
   layer.id = "failure";
