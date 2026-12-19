@@ -66,4 +66,4 @@
 - [AT とボーナスの抽選](/docs/at.md)（AT・ボーナスの進行や抽選を確認するとき）
 - [Google Flow でのアニメ制作](/docs/flow.md)（演技の指示、動画の接続、字幕との同期、没案を含む試作の比較、完走映像の差し替えをするとき）
 - [ボーナス3Dライブ映像の作り直し](/docs/live3d.md)（ボーナス中の3D演奏の動き・映像・ポスターを変更するとき）
-- ゲーム用画像の生成・部分修正には Mac の Gemini アプリを使う。`imagegen` は使用しない。[Gemini での画像作成](/docs/gemini.md)の手順に従う。
+- ゲーム用画像の生成・部分修正には Google 公式の Antigravity CLI（`agy`）を使う。`imagegen` は使用しない。[Antigravity CLI での画像作成](/docs/gemini.md)の手順に従う。未認証または認証エラーの場合は、別の画像生成手段や認証手段に切り替えず、ユーザーに `agy login` での再認証を依頼する。
