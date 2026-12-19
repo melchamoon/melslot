@@ -315,12 +315,30 @@ function play() {
   // new spin's result, zone and stamps never stand in for it.
   const loss = result?.kind === "song" && !result.won ? result : undefined;
   const follow = loss?.continued ? "retry" : loss?.stamp ? "stamp" : undefined;
-  delete cabinet.dataset.payout;
-  queueOrderEntrance(s.spin);
-  endBonusFanfare();
   delete s.reply;
   delete s.scene;
   clearSceneChange();
+  const verdict = s.spin?.verdict;
+  const effects = (debug?.speed() ?? 1) === 1;
+  const chance =
+    !verdict && !!story && s.hold?.story === story && s.mode === "rush";
+  const { align, freezeColor } = leverRevealTiming(s.spin, chance, effects);
+  // A settled result stays visible through BET and credit. Only an
+  // accepted lever may dissolve it into the next playable frame.
+  const { song, movie, transition } = leverScene(
+    s,
+    previous,
+    finale,
+    auto || !!notice || chance || !!verdict || !!freezeColor,
+  );
+  // Read the outgoing LCD while its styles are still clean. Clearing the
+  // payout accent below restyles the whole cabinet, not the LCD itself.
+  const change = transition
+    ? captureSceneChange(s, paintedStage(), !!movie, !!held || !!result, follow)
+    : undefined;
+  delete cabinet.dataset.payout;
+  queueOrderEntrance(s.spin);
+  endBonusFanfare();
   stopCabinetSamples(
     s.mode === "legend"
       ? "drive"
@@ -334,24 +352,8 @@ function play() {
   if (!auto) feedback(s, "lever");
   // The lever has already drawn (and paid for) exactly one game.
   // Playback and reload both lead to the same saved reel positions.
-  const verdict = s.spin?.verdict;
   if (notice?.kind === "opening" && !verdict) restartPrologue();
   liveVerdict = verdict;
-  const effects = (debug?.speed() ?? 1) === 1;
-  const chance =
-    !verdict && !!story && s.hold?.story === story && s.mode === "rush";
-  const { align, freezeColor } = leverRevealTiming(s.spin, chance, effects);
-  // A settled result stays visible through BET and credit. Only an
-  // accepted lever may dissolve it into the next playable frame.
-  const { song, movie, transition } = leverScene(
-    s,
-    previous,
-    finale,
-    auto || !!notice || chance || !!verdict || !!freezeColor,
-  );
-  const change = transition
-    ? captureSceneChange(s, paintedStage(), !!movie, !!held || !!result, follow)
-    : undefined;
   // The finale can still be playing after all three reels have stopped.
   if (showing()) endMovie();
   const accent = leverAccent(s, priorBonus);
