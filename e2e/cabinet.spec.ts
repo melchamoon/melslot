@@ -33,11 +33,14 @@ test("機種名がタブ・ホーム画面・下パネルで揃い、二段ロ�
     await page.setViewportSize({ width, height });
     const fits = await logo.evaluate((el) => {
       const plate = el.parentElement!.getBoundingClientRect();
-      const title = el.querySelector("b")!.getBoundingClientRect();
-      const sub = el.querySelector("small")!.getBoundingClientRect();
+      const main = el.querySelector("b")!;
+      const ribbon = el.querySelector("small")!;
+      const title = main.getBoundingClientRect();
+      const sub = ribbon.getBoundingClientRect();
       return (
         title.top > plate.top + plate.height * 0.63 &&
-        title.bottom < sub.top &&
+        // 傾けたロゴの外接矩形は重なるため、行間は回転前の座標で確認する。
+        main.offsetTop + main.offsetHeight <= ribbon.offsetTop &&
         sub.bottom < plate.bottom &&
         [title, sub].every(
           (row) =>
