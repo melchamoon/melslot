@@ -34,6 +34,7 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   stEntry: ["st-entry.wav", 27, 7],
   // Before gain: -15.4, -12.1, -19.3, -15.8, -14.6, -9.4 LUFS. Leave
   // headroom for a simultaneous reel strike and practice upgrade.
+  giftMiss: ["koke.mp3", 65],
   bell: ["bell-win.mp3", 22],
   melon: ["watermelon-win.mp3", 17],
   cherry: ["cherry-win.mp3", 30],

@@ -48,10 +48,12 @@ export const packedCues = [
   "overlayResultRainbowA",
   "overlayResultRainbowB",
   "driveBlackout",
+  "giftMiss",
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];
 export const gainIntros = {
+  overlayResultSmallA: "overlayIntroAHalf",
   overlayResultSmallB: "overlayIntroAHalf",
   overlayResultMediumB: "overlayIntroBHalf",
   overlayResultLargeB: "overlayIntroCHalf",

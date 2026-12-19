@@ -74,3 +74,52 @@ for (const [role, rate, points, text, tier] of [
     },
   );
 }
+
+for (const hit of [false, true]) {
+  test(
+    "宝箱の開封音は一度だけ " + (hit ? "当たりと空が混在" : "空のみ"),
+    async ({ page }) => {
+      const s = initial();
+      payingBonus(s, "double");
+      expect(start(s, "miss", () => 0.5)).toBe(true);
+      for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
+      s.points = 95;
+      expect(start(s, hit ? "strong" : "bell", () => (hit ? 0.999 : 0.5))).toBe(
+        true,
+      );
+      const now = Date.UTC(2026, 4, 18);
+      await page.clock.install({ time: now });
+      await page.clock.pauseAt(now + 30000);
+      await observeTakes(page);
+      await seedSave(
+        page,
+        { s, sound: true, levels: { fx: 55, music: 0 } },
+        0.5,
+      );
+      await page.goto("/");
+      await readyTakes(page);
+      for (const reel of s.spin!.nav ?? [0, 1, 2])
+        await page.keyboard.press(String(reel + 1));
+      const log = async () =>
+        (await playLog(page)).filter((t) =>
+          ["giftMiss", "overlayIntroAHalf", "overlayResultSmallA"].includes(
+            t.key,
+          ),
+        );
+      await page.clock.runFor(hit ? 899 : 1129);
+      expect(await log()).toHaveLength(0);
+      await page.clock.runFor(1);
+      const takes = await log();
+      expect(takes.map((t) => t.key)).toEqual(
+        hit ? ["overlayIntroAHalf", "overlayResultSmallA"] : ["giftMiss"],
+      );
+      if (hit)
+        expect(Math.abs(takes[1].at - takes[0].at - 500)).toBeLessThan(50);
+      await page.clock.runFor(2100);
+      expect(await log()).toHaveLength(takes.length);
+      await page.reload();
+      await page.clock.runFor(2400);
+      expect(await log()).toHaveLength(0);
+    },
+  );
+}

@@ -171,6 +171,8 @@ function isCabinetCue(key: Cue): key is keyof typeof cueScenes {
 
 function sampleScene(key: Cue) {
   if (isCabinetCue(key)) return cueScenes[key];
+  if (key === "overlayResultSmallA")
+    return "宝箱の当たり。導入Aの0.5秒後にアイコンが出るとき。";
   for (const [result, amount] of gains) {
     if (key === gainIntros[result])
       return (

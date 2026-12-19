@@ -81,7 +81,8 @@ for (const [points, flag, rate, total, level, tones] of [
   [995, "bell", 0.91, 1000, "full", ["max"]],
 ] as const) {
   test(
-    "加算分は一瞬止まって数値欄へ吸い込まれ、新着ギフトだけが光る " + level,
+    "加算分は一瞬止まって数値欄へ吸い込まれ、当たりの箱からアイコンが飛ぶ " +
+      level,
     async ({ page }) => {
       const s = initial();
       enterBonus(s, "bonus");
@@ -190,18 +191,34 @@ for (const [points, flag, rate, total, level, tones] of [
       if (level === "large") {
         const replay = page.locator('#skills [data-part="0"]');
         await expect(replay).toHaveAttribute("data-level", "0");
-        await expect(reveal.locator("strong")).toHaveText("リプレイ V");
-        await expect(reveal.locator("strong img")).toHaveAttribute(
+        const icon = reveal.locator(".gift-icon");
+        await expect(icon).toHaveAttribute("aria-label", "リプレイ Lv.2");
+        await expect(icon).toHaveAttribute("data-v", "");
+        await expect(reveal.locator(".gift-smoke")).toHaveCount(2);
+        await page.clock.runFor(180);
+        const end = await icon.evaluate((el) => {
+          const animation = el.getAnimations()[0];
+          animation.pause();
+          animation.finish();
+          const box = el.getBoundingClientRect();
+          return [box.x + box.width / 2, box.y + box.height / 2];
+        });
+        const dest = (await replay.boundingBox())!;
+        expect(end[0]).toBeCloseTo(dest.x + dest.width / 2, 0);
+        expect(end[1]).toBeCloseTo(dest.y + dest.height / 2, 0);
+        await page.clock.runFor(1369);
+        await expect(replay).toHaveAttribute("data-level", "0");
+        await page.clock.runFor(1);
+        await expect(replay).toHaveAttribute("data-level", "2");
+        await expect(reveal.locator(".gift-icon img")).toHaveAttribute(
           "src",
           /replay\.svg$/,
         );
       }
       if (level === "full")
-        await expect(reveal.locator("strong")).toHaveText(
-          "ライブポイント満タン",
-        );
+        await expect(reveal.locator(".gift-icon")).toHaveText("MAX");
       if (level === "small") {
-        await expect(reveal.locator("strong")).toHaveCount(0);
+        await expect(reveal.locator(".gift-icon")).toHaveCount(0);
         await page.clock.runFor(2400);
         await expect(reveal).toHaveCount(0);
         await expect(meter).toHaveText("0/100");
@@ -257,8 +274,8 @@ test("超加速中も次の宝箱だけを表示し、上位の特別枠は第3�
   await expect(page.locator("#giftReveal")).toHaveCount(0);
   await page.keyboard.press(String(order[2] + 1));
   await expect(
-    page.locator('#giftReveal [data-tone="special"] strong'),
-  ).toHaveText("ライブポイント満タン");
+    page.locator('#giftReveal [data-tone="special"] .gift-icon'),
+  ).toHaveText("MAX");
   await page.clock.runFor(2400);
   await expect(page.locator("#points b")).toHaveText("10/100");
   await expect(page.locator("#gifts")).toHaveAttribute("data-tone", "red");
@@ -306,11 +323,41 @@ test("最終停止で開封したはずれは再読込で残さない", async ({
     "animation-name",
     "gift-lid",
   );
-  await expect(page.locator("#giftReveal strong")).toHaveCount(0);
+  await expect(page.locator("#giftReveal .gift-smoke i")).toHaveCount(6);
   await expect(page.locator("#bonusResult")).toBeHidden();
   await page.reload();
   await expect(page.locator("#bonusResult")).toBeHidden();
   await page.keyboard.press("b");
   await expect(page.locator("#bonusResult")).toBeVisible();
   await expect(page.locator("#gifts")).toBeHidden();
+});
+
+test("同じ役を3箱で引くと通常、V、Wの順に飛び、着地で対応枠に反映する", async ({
+  page,
+}) => {
+  const s = initial();
+  enterBonus(s, "double");
+  settle(s, "miss");
+  expect(start(s, "strong", () => 0.999)).toBe(true);
+  for (const gift of s.spin!.points!.gifts)
+    gift.reward = { kind: "lamp", part: 0, level: 1 };
+  await restore(page, s);
+  await stopAll(page, s);
+  const icons = page.locator("#giftReveal .gift-icon");
+  await expect(icons).toHaveCount(3);
+  await expect(icons.nth(0)).toHaveAttribute("aria-label", "リプレイ Lv.1");
+  await expect(icons.nth(1)).toHaveAttribute("data-v", "");
+  await expect(icons.nth(2).locator("svg")).toHaveCount(1);
+  await expect(icons).toHaveText(["", "", ""]);
+  const lamps = page.locator('#skills [data-part="0"],#skills [data-part="4"]');
+  await page.clock.runFor(2269);
+  for (const lamp of await lamps.all())
+    await expect(lamp).toHaveAttribute("data-level", "0");
+  await page.clock.runFor(1);
+  for (const lamp of await lamps.all())
+    await expect(lamp).toHaveAttribute("data-level", "2");
+  await page.reload();
+  await expect(icons).toHaveCount(0);
+  for (const lamp of await lamps.all())
+    await expect(lamp).toHaveAttribute("data-level", "2");
 });

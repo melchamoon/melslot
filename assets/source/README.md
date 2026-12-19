@@ -31,7 +31,7 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
 払い出しの DUAL BONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
 
-## 効果音 42 点
+## 効果音 43 点
 
 `assets/source/se/` のうち 39 点を `assets/cabinet.sfx` の 40 音に収めます。
 `green-room-entry.mp3` は楽屋移行と ST の通常カットの 2 音に、それぞれ収録します。
@@ -67,6 +67,7 @@ DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」�
 | `dialogue.mp3`            | `get.mp3`                | セリフの表示         |
 | `bonus-result.mp3`        | `j_22.mp3`               | ボーナス終了         |
 | `session-accent.mp3`      | `power_up2.mp3`          | セッション目・ST     |
+| `koke.mp3`                | `koke.mp3`               | 宝箱が空のとき       |
 | `bell-win.mp3`            | `titlecall.mp3`          | ベル入賞             |
 | `watermelon-win.mp3`      | `get_5.mp3`              | スイカ入賞           |
 | `cherry-win.mp3`          | `start_game.mp3`         | 通常チェリー入賞     |

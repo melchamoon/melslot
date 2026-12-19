@@ -11,32 +11,23 @@ import { gainIntroSeconds } from "./sample-bank.ts";
 import { pointMeter } from "./point-gain.ts";
 import "./styles/gift-chest.css";
 import { $, element } from "./dom.ts";
-import type { GameState, Gift, SceneHold, Spin } from "./engine/types.ts";
-import { parts, skillParts } from "./engine/skills.ts";
-import { letterMark } from "./letter-marks.ts";
+import type { GameState, SceneHold, Spin } from "./engine/types.ts";
 import { rewardStep } from "./reward-steps.ts";
 import "./styles/point-gain.css";
-import { symbolSource } from "./symbols.ts";
-
-export function lampImage(part: number) {
-  const image = new Image();
-  image.src = symbolSource(skillParts[part].symbol);
-  image.alt = "";
-  return image;
-}
+import { revealGifts, paintSkills, openingDuration } from "./gift-reveal.ts";
 const presents = $("gifts");
 const meter = $("points");
 const fill = element("i", meter);
 const label = element("b", meter);
 const centerHold = gainIntroSeconds * 1000;
 const centerFlight = 220;
-const openingDuration = 1850;
+
 type FinalGifts = { scene: SceneHold; points: number };
 let gain:
   | {
       state: GameState;
       node?: HTMLElement;
-      reveal?: HTMLElement;
+      reveal?: ReturnType<typeof revealGifts>;
       pending: number;
       timer: number;
       nodeTimer?: number;
@@ -56,39 +47,6 @@ export function finalGifts(s: GameState) {
   )
     return gain.closing;
   return undefined;
-}
-
-function revealGifts(gifts: Gift[], openingDelay: number) {
-  const stage = document.createElement("div");
-  stage.id = "giftReveal";
-  stage.setAttribute("role", "status");
-  stage.style.setProperty("--gift-delay", openingDelay + "ms");
-  presents.style.setProperty("--gift-delay", openingDelay + "ms");
-  stage.style.setProperty("--duration", openingDuration + "ms");
-  for (const [i, { tone, reward }] of gifts.entries()) {
-    const item = document.createElement("div");
-    item.dataset.tone = tone;
-    item.style.setProperty(
-      "--offset",
-      (i - (gifts.length - 1) / 2) * 30 + "cqw",
-    );
-    item.innerHTML = chest(tone);
-    if (reward) {
-      const prize = document.createElement("strong");
-      if (reward === "max") prize.textContent = "ライブポイント満タン";
-      else if (reward.kind === "double")
-        prize.append(letterMark("W"), "次回ダブル以上");
-      else
-        prize.append(
-          lampImage(reward.part),
-          parts[reward.part] + (reward.level === 2 ? " V" : "\nスキルアップ"),
-        );
-      item.append(prize);
-    }
-    stage.append(item);
-  }
-  meter.after(stage);
-  return stage;
 }
 
 export function bonusSkills(s: GameState) {
@@ -136,7 +94,25 @@ export function showPointGain(
     closing && !center ? undefined : gainLabel(s, spin, value, pulse, center);
   const arrival = centerHold + centerFlight;
   const delay = center ? arrival + 20 : 470;
-  const reveal = gifts.length ? revealGifts(gifts, delay) : undefined;
+  const reveal = gifts.length
+    ? revealGifts(
+        gifts,
+        delay,
+        previewSkills(
+          {
+            ...s,
+            skills: before.readout.skills,
+            doubleNext: before.readout.doubleNext,
+          },
+          gifts.length,
+        ),
+        () => {
+          if (!gain) return;
+          gain.pending = 0;
+          paintSkills(bonusSkills(s));
+        },
+      )
+    : undefined;
   if (!node && !reveal) return;
   gain = {
     state: s,

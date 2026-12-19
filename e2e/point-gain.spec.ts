@@ -217,7 +217,7 @@ test("最終ゲームの加算でMAX特典は有効になり、終了画面で�
   await press(page, order);
   await expect(page.locator("#pointGain")).toHaveCount(0);
   await expect(
-    page.locator('#giftReveal [data-tone="max"] strong'),
+    page.locator('#giftReveal [data-tone="max"] .gift-icon'),
   ).toBeVisible();
   await expect(page.locator("#bonusResult")).toBeHidden();
   await page.clock.runFor(1000);

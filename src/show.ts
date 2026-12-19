@@ -1,17 +1,15 @@
-import { skillParts } from "./engine/skills.ts";
+import { paintSkills } from "./gift-reveal.ts";
 import { $, element } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { showTicket } from "./stamp-ticket.ts";
 import { showDrive } from "./drive.ts";
 import type { DriveCut } from "./drive-frame.ts";
-import { bonusSkills, finalGifts, showGifts, lampImage } from "./gift-view.ts";
-import { letterMark } from "./letter-marks.ts";
+import { bonusSkills, finalGifts, showGifts } from "./gift-view.ts";
 import { sceneStage, type SceneStage } from "./scene-stage.ts";
 import { playSample, stopSample } from "./audio.ts";
 import { showing } from "./movie.ts";
 import { sceneMusic } from "./zone-music.ts";
 import { showRecap } from "./tour-view.ts";
-import { level, parts } from "./engine/rush.ts";
 import { playLine } from "./play-lines.ts";
 import { shotFor } from "./cue-shot.ts";
 import { showCueShot } from "./cue-shots.ts";
@@ -23,11 +21,6 @@ import { practiceDisplay } from "./engine/practice.ts";
 import { displayPractice } from "./practice-scene.ts";
 const screen = element(".lcd");
 const cabinet = element("main");
-const lamps = [...screen.querySelectorAll<HTMLElement>("[data-part]")];
-for (let i = 0; i < skillParts.length; i++) {
-  lamps[i].replaceChildren(lampImage(i));
-}
-lamps[skillParts.length].replaceChildren(letterMark("W"));
 function showRush(s: GameState, settled: GameState, judge: boolean) {
   const active = !s.legend && ["rush", "bonus"].includes(s.mode);
   const collecting =
@@ -51,21 +44,7 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
     collecting && (settled.mode === "bonus" || finalGifts(settled))
       ? bonusSkills(s)
       : s;
-  for (let i = 0; i < lamps.length; i++) {
-    const value =
-      i < skillParts.length ? level(skills, i) : skills.doubleNext ? 2 : 0;
-    const el = lamps[i];
-    if (el.dataset.level !== String(value)) {
-      el.dataset.level = String(value);
-      const label =
-        i < skillParts.length
-          ? parts[i] + " Lv." + value
-          : skills.doubleNext
-            ? "次回ダブル以上"
-            : "ダブル消灯";
-      el.setAttribute("aria-label", label);
-    }
-  }
+  paintSkills(skills);
 }
 // A load, settings change or repaint can put words on screen without
 // advancing the reels. Only a new line reached in play gets a sound.

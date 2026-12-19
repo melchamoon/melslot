@@ -1,0 +1,155 @@
+import { $, element } from "./dom.ts";
+import { playAdditionSound, playSample, stopSample } from "./audio.ts";
+import { gainIntroSeconds } from "./sample-bank.ts";
+import { applySkill } from "./engine/gifts.ts";
+import type { GameState, Gift } from "./engine/types.ts";
+import { parts, skillParts } from "./engine/skills.ts";
+import { level } from "./engine/rush.ts";
+import { letterMark } from "./letter-marks.ts";
+import { chest } from "./gift-chest.ts";
+import { symbolSource } from "./symbols.ts";
+
+function lampImage(part: number) {
+  const image = new Image();
+  image.src = symbolSource(skillParts[part].symbol);
+  image.alt = "";
+  return image;
+}
+const lamps = [...$("skills").querySelectorAll<HTMLElement>("[data-part]")];
+for (let i = 0; i < skillParts.length; i++) {
+  lamps[i].replaceChildren(lampImage(i));
+}
+lamps[skillParts.length].replaceChildren(letterMark("W"));
+export function paintSkills(skills: GameState) {
+  for (let i = 0; i < lamps.length; i++) {
+    const value =
+      i < skillParts.length ? level(skills, i) : skills.doubleNext ? 2 : 0;
+    const el = lamps[i];
+    if (el.dataset.level !== String(value)) {
+      el.dataset.level = String(value);
+      const label =
+        i < skillParts.length
+          ? parts[i] + " Lv." + value
+          : skills.doubleNext
+            ? "次回ダブル以上"
+            : "ダブル消灯";
+      el.setAttribute("aria-label", label);
+    }
+  }
+}
+export const openingDuration = 1850;
+const emerge = 660;
+const flight = 870;
+export function revealGifts(
+  gifts: Gift[],
+  delay: number,
+  preview: GameState,
+  land: () => void,
+) {
+  const stage = document.createElement("div");
+  stage.id = "giftReveal";
+  stage.setAttribute("role", "status");
+  stage.style.setProperty("--gift-delay", delay + "ms");
+  $("gifts").style.setProperty("--gift-delay", delay + "ms");
+  stage.style.setProperty("--duration", openingDuration + "ms");
+  stage.style.setProperty("--emerge", delay + emerge + "ms");
+  stage.style.setProperty("--flight", flight + "ms");
+  const meter = $("points");
+  const prizes = new Map<HTMLElement, HTMLElement>();
+  for (const [i, { tone, reward }] of gifts.entries()) {
+    const item = document.createElement("div");
+    item.dataset.tone = tone;
+    item.style.setProperty(
+      "--offset",
+      (i - (gifts.length - 1) / 2) * 30 + "cqw",
+    );
+    item.innerHTML = chest(tone);
+    stage.append(item);
+    if (!reward) {
+      item.setAttribute("aria-label", "空の宝箱");
+      const smoke = document.createElement("span");
+      smoke.className = "gift-smoke";
+      for (let j = 0; j < 6; j++) smoke.append(document.createElement("i"));
+      item.append(smoke);
+      continue;
+    }
+    const prize = document.createElement("span");
+    prize.className = "gift-icon";
+    prize.setAttribute("role", "img");
+    if (reward === "max") {
+      prize.textContent = "MAX";
+      prize.setAttribute("aria-label", "ライブポイント満タン");
+      prizes.set(prize, element("b", meter));
+    } else {
+      // Project in opening order, including a duplicate V that becomes W.
+      const skill = applySkill(preview, reward);
+      const part = skill.kind === "double" ? skillParts.length : skill.part;
+      const lamp = lamps[part];
+      prize.append(lamp.firstElementChild!.cloneNode(true));
+      prize.style.setProperty(
+        "--light",
+        getComputedStyle(lamp).getPropertyValue("--light"),
+      );
+      prize.toggleAttribute(
+        "data-v",
+        skill.kind === "lamp" && skill.level === 2,
+      );
+      prize.setAttribute(
+        "aria-label",
+        skill.kind === "double"
+          ? "次回ダブル以上"
+          : parts[part] + " Lv." + skill.level,
+      );
+      prizes.set(prize, lamp);
+    }
+    item.append(prize);
+  }
+  meter.after(stage);
+  let introStarted = false;
+  const sound = window.setTimeout(
+    () => {
+      if (prizes.size) {
+        // Wait until the lamp row has finished its scene entrance.
+        // Measure the untransformed chest slot, so a scaled cabinet keeps its aim.
+        for (const [prize, target] of prizes) {
+          const from = prize.parentElement!.getBoundingClientRect();
+          const to = target.getBoundingClientRect();
+          const unit = from.width / 30;
+          prize.style.setProperty(
+            "--dx",
+            (to.left + to.width / 2 - from.left - from.width / 2) / unit +
+              "cqw",
+          );
+          prize.style.setProperty(
+            "--dy",
+            (to.top + to.height / 2 - from.top - from.height / 2) / unit +
+              "cqw",
+          );
+        }
+        introStarted = true;
+        playAdditionSound("overlayResultSmallA");
+      } else playSample("giftMiss");
+    },
+    delay + emerge - (prizes.size ? gainIntroSeconds * 1000 : 0),
+  );
+  const arrival = window.setTimeout(
+    () => {
+      land();
+      stage.dataset.landed = "";
+      for (const target of prizes.values()) target.dataset.received = "";
+    },
+    delay + emerge + flight,
+  );
+  return {
+    remove() {
+      clearTimeout(sound);
+      clearTimeout(arrival);
+      if (introStarted && !stage.hasAttribute("data-landed")) {
+        stopSample("overlayResultSmallA");
+        stopSample("overlayIntroAHalf");
+      }
+      for (const target of prizes.values()) delete target.dataset.received;
+      stage.remove();
+    },
+  };
+}
