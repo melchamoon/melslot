@@ -84,6 +84,7 @@ import {
   endMovie,
   filmVisibility,
   resumeFilmScore,
+  rollingFinale,
 } from "./movie.ts";
 import { closingReply, keepReply } from "./play-lines.ts";
 import { initial, maxBet, start, stop, broke, borrow } from "./engine/game.ts";
@@ -227,7 +228,9 @@ function update(
   reveal.pause(document.hidden);
   if (!reveal.darkening) reveal.showSeven(seven);
   lockControls(!!cancelRevival || reveal.active || !!debug?.previewingFreeze);
-  if (paused) stopCabinetSamples();
+  // Other films own the speakers, but the finale shares them with its reels.
+  if ($("panel").open || document.hidden || (showing() && !rollingFinale()))
+    stopCabinetSamples();
   $("sound").setAttribute("aria-pressed", String(sound));
   if (cancelRevival) {
     updateControls();

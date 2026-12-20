@@ -38,6 +38,7 @@ interface CardRun extends MovieRun {
 }
 interface VideoRun extends MovieRun {
   kind: "video";
+  clip: Film;
   rolling: boolean;
   phase: "playing" | "suspended" | "holding-title";
   syncScore: Action;
@@ -112,6 +113,11 @@ export function showing() {
 // controls, even if opened from the middle of a game.
 export function blockingMovie() {
   return !!active && (active.kind === "card" || !active.rolling);
+}
+// The finale film rolls through its ten bonus games. Their reels keep the
+// same navigation, payout and stop cues as any other bonus.
+export function rollingFinale() {
+  return active?.kind === "video" && active.rolling && active.clip === "finale";
 }
 export function resumeFilmScore() {
   if (active?.kind === "card" || (!document.hidden && !film.paused))
@@ -268,6 +274,7 @@ export function playMovie(
   let track = score ? score.track : filmTracks[clip];
   const run: VideoRun = {
     kind: "video",
+    clip,
     rolling,
     phase: "playing",
     done,
