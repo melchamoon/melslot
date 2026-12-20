@@ -326,7 +326,7 @@ test("開演中のストーリー発展とメニュー開閉は開始時刻を�
   expect(song.offset).toBe(0);
   expect(song.loop).toBeCloseTo(live / 44100, 3);
   await page.clock.runFor(flowerUnlock - songAt);
-  await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "5");
+  await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "3");
   await page.clock.runFor(5500);
   await heard(page, 1, 1);
 });

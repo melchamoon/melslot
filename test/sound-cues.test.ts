@@ -7,7 +7,7 @@ import { storyFrame } from "../src/st-story.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
 
-await test("確定スイカ・チェリー・中段チェリーのVは左停止で一度。左を取りこぼしても虹当選", () => {
+await test("確定スイカ・チェリー・中段チェリーのVは左停止で一度。左を取りこぼしても当選", () => {
   for (const [role, track, left, matched] of [
     ["cherry", "drum", 16, true],
     ["cherry", "drum", 6, false],
@@ -45,10 +45,10 @@ await test("確定スイカ・チェリー・中段チェリーのVは左停止�
       }
       assert.equal(s.pay, matched && role !== "melon" ? 2 : 0);
       assert(s.hold?.right && s.hold.guaranteed);
-      assert.equal(s.hold.peak, 5);
       const total = s.hold.total!;
+      assert.equal(s.hold.peak, total === 4 ? 4 : 3);
       const levels =
-        total === 2 ? [5, 0] : total === 3 ? [1, 5, 0] : [1, 3, 5, 0];
+        total === 2 ? [3, 0] : total === 3 ? [1, 3, 0] : [1, 3, 4, 0];
       for (let game = 1; game <= total; game++) {
         assert(start(s, "miss"));
         assert.equal(storyFrame(s, false)?.level, levels[game - 1]);

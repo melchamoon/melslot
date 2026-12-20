@@ -20,7 +20,7 @@ import type { emptyMeter } from "./counters.ts";
 
 export type Role = keyof typeof roles;
 export type HoldStory = "count" | "answer" | "unison";
-export type StoryLevel = 1 | 2 | 3 | 4 | 5;
+export type StoryLevel = 1 | 2 | 3 | 4;
 export type Technique = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export type JudgeKind = "bonus" | "double" | "blue";
 export interface JudgeRight {

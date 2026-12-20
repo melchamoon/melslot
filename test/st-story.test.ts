@@ -53,11 +53,10 @@ await test("3区間で各操作の絵と枠を復元、判定Gは技だけを表
       }
 });
 
-await test("3G目のレバーで緑にも赤にもなり、虹への途中で赤は出ない", () => {
+await test("3G目のレバーで緑にも赤にもなる", () => {
   for (const [peak, levels] of [
     [3, [1, 2, 3]],
     [4, [1, 3, 4]],
-    [5, [1, 3, 5]],
   ] as const) {
     const s: GameState = { ...initial(), mode: "rush", phase: "main", left: 5 };
     s.hold = withStory(s, {
@@ -113,5 +112,37 @@ await test("全9技の配色・二段の分割・復活時の技名・停止後�
         assert.equal(storyTitle({ ...frame, stops }), "");
       }
     }
+  }
+});
+
+await test("旧虹枠の保存データは残りGと当選権を保って緑または赤へ復元する", () => {
+  for (const total of [2, 3, 4] as const) {
+    const s: GameState = { ...initial(), mode: "rush", phase: "main", left: 5 };
+    s.hold = withStory(s, {
+      part: 1,
+      total,
+      left: total,
+      right: { floor: "bonus" },
+      guaranteed: true,
+    });
+    assert(start(s, "miss", () => 0.99));
+    const peak = total === 4 ? 4 : 3;
+    const expected = storyFrame(s, false);
+    Reflect.set(s.hold, "peak", 5);
+    Reflect.set(s.spin!.rush!.hold!, "peak", 5);
+    const restored = reload(s);
+    assert.equal(restored.hold?.peak, peak);
+    assert.equal(restored.spin?.rush?.hold?.peak, peak);
+    assert.deepEqual(storyFrame(restored, false), expected);
+    for (let game = 1; game <= total; game++) {
+      if (game > 1) assert(start(restored, "miss", () => 0.99));
+      const level = storyFrame(restored, false)?.level;
+      assert.equal(
+        level,
+        game === total ? 0 : game === total - 1 ? peak : game === 1 ? 1 : 3,
+      );
+      for (const reel of [0, 1, 2]) assert(stop(restored, reel));
+    }
+    assert(restored.verdict?.won);
   }
 });

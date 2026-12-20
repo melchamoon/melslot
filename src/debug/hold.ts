@@ -70,13 +70,14 @@ export function holdDetails(
     "holdPeak",
     "最終色",
     hold.guaranteed
-      ? [[5, "虹（確定）"]]
+      ? total === "auto"
+        ? [["auto", "自動"]]
+        : [colors[total === 4 ? 3 : 2]]
       : [
           ["auto", "自動"],
           ...colors.filter(
             ([level]) => level !== 4 || total === 4 || total === "auto",
           ),
-          ...(win && move === "auto" ? [[5, "虹（当選確定）"] as const] : []),
         ],
   );
   if (peak !== "auto") hold.peak = peak;

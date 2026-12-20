@@ -295,7 +295,7 @@ test("STの区間・残りGと必殺技を指定し、開始時のVだけを予�
     hold: {
       total: 4,
       left: 4,
-      peak: 5,
+      peak: 4,
       story: "unison",
       guaranteed: true,
       right: { floor: "double" },

@@ -23,7 +23,7 @@ import {
 } from "./engine/boost.ts";
 import { restoreScene } from "./scene-view.ts";
 import { keepReply } from "./play-lines.ts";
-import { isHoldStory, validStory } from "./engine/hold-story.ts";
+import { chargePeak, isHoldStory, validStory } from "./engine/hold-story.ts";
 import { validateStory, rushGames } from "./engine/rush.ts";
 import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
@@ -354,6 +354,16 @@ export function restoreGameState(saved: GameState | undefined) {
   for (const name of Object.keys(s))
     if (Object.hasOwn(saved, name))
       Reflect.set(s, name, Reflect.get(saved, name));
+  // Existing challenges keep their length, move and award when the old
+  // rainbow peak is replaced by the highest colour for that length.
+  for (const hold of [s.hold, s.spin?.rush?.hold])
+    if (
+      hold?.total &&
+      (hold.peak as number | undefined) === 5 &&
+      hold.right &&
+      !hold.revival
+    )
+      hold.peak = chargePeak(4, hold.total);
   s.meters = sanitizeMeters(saved.meters);
   restoreProgress(s, saved);
   restoreCabinet(s);

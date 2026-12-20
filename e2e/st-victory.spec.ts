@@ -97,7 +97,7 @@ for (const [phase, cause, roll, order, showOn] of [
       expect(hold).toMatchObject({ story: "unison", guaranteed: true });
       expect([2, 3, 4]).toContain(hold.total);
       expect(hold.left).toBe(hold.total);
-      if (phase !== "st") expect(hold.peak).toBe(5);
+      expect(hold.peak).toBe(hold.total === 4 ? 4 : 3);
       await held(page);
       const card = page.locator(badge);
       await expect(card).toHaveAttribute("data-strike", "");
@@ -169,7 +169,7 @@ for (const [phase, cause, roll, order, showOn] of [
       ).toHaveText("HOLD");
       await expect(page.locator(".lcd")).toHaveAttribute(
         "data-st-level",
-        hold.total === 2 ? "5" : "1",
+        hold.total === 2 ? "3" : "1",
       );
     },
   );
@@ -206,38 +206,41 @@ for (const [phase, role, roll, positions] of [
   ["intro", "チェリー", 0.00809, [6, 0, 10]],
   ["main", "スイカ", 0.01409, [10, 14, 2]],
 ] as const) {
-  test(role + "を左で取りこぼしても金Vなしで虹まで進む", async ({ page }) => {
-    const entry = await arrive(page, phase, roll, {
-      positions: [...positions],
-    });
-    await stopReelAt(page, 0, 0);
-    await expect(page.locator(badge)).toHaveCount(0);
-    for (const key of "23") {
-      await page.keyboard.press(key);
+  test(
+    role + "を左で取りこぼしても金Vなしでチャージの枠が上限まで進む",
+    async ({ page }) => {
+      const entry = await arrive(page, phase, roll, {
+        positions: [...positions],
+      });
+      await stopReelAt(page, 0, 0);
       await expect(page.locator(badge)).toHaveCount(0);
-    }
-    await page.reload();
-    await expect(page.locator(badge)).toHaveCount(0);
-    await page.keyboard.press("b");
-    await page.keyboard.press("Space");
-    await finishReveal(page, "paused");
-    await expect(page.locator("#stStory > b")).toHaveText("HOLD");
-    for (let turn = 1; turn < entry.total!; turn++) {
-      for (const key of "123") await page.keyboard.press(key);
-      if (turn === entry.total! - 1)
-        await expect(page.locator(".lcd")).toHaveAttribute(
-          "data-st-level",
-          "5",
-        );
-      for (const key of ["b", "Space"]) await page.keyboard.press(key);
-    }
-    await expect(page.locator("#stStory")).toHaveAttribute(
-      "data-step",
-      "final",
-    );
-    await expect(page.locator(".lcd")).not.toHaveAttribute(
-      "data-st-level",
-      /.+/,
-    );
-  });
+      for (const key of "23") {
+        await page.keyboard.press(key);
+        await expect(page.locator(badge)).toHaveCount(0);
+      }
+      await page.reload();
+      await expect(page.locator(badge)).toHaveCount(0);
+      await page.keyboard.press("b");
+      await page.keyboard.press("Space");
+      await finishReveal(page, "paused");
+      await expect(page.locator("#stStory > b")).toHaveText("HOLD");
+      for (let turn = 1; turn < entry.total!; turn++) {
+        for (const key of "123") await page.keyboard.press(key);
+        if (turn === entry.total! - 1)
+          await expect(page.locator(".lcd")).toHaveAttribute(
+            "data-st-level",
+            entry.total === 4 ? "4" : "3",
+          );
+        for (const key of ["b", "Space"]) await page.keyboard.press(key);
+      }
+      await expect(page.locator("#stStory")).toHaveAttribute(
+        "data-step",
+        "final",
+      );
+      await expect(page.locator(".lcd")).not.toHaveAttribute(
+        "data-st-level",
+        /.+/,
+      );
+    },
+  );
 }

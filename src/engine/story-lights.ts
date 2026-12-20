@@ -1,5 +1,5 @@
 import type { Technique } from "./types.ts";
-export const stages = [1, 2, 3, 4, 5] as const;
+export const stages = [1, 2, 3, 4] as const;
 
 const short = 39,
   medium = 31;
@@ -8,7 +8,7 @@ const short = 39,
 export function chargePlan(hit: boolean, seed: number) {
   const ticket = Math.min(99999999, Math.floor(seed * 100000000));
   const colour = Math.floor(ticket / 1000000);
-  const limits = hit ? [5, 20, 45, 85, 100] : [40, 70, 90, 100];
+  const limits = hit ? [5, 20, 45, 100] : [40, 70, 90, 100];
   const peak = stages[limits.findIndex((n) => colour < n)];
   const length = Math.floor(ticket / 10000) % 100;
   const total = hit
@@ -27,7 +27,8 @@ export function chargePlan(hit: boolean, seed: number) {
   const power = ticket % 100;
   const tier = power < (hit ? 12 : 65) ? 0 : power < (hit ? 65 : 95) ? 1 : 2;
   const move: Technique =
-    peak === 5
+    // Preserve the original Twin Impact selection rate.
+    hit && colour >= 85
       ? 6
       : pair
         ? tier === 0

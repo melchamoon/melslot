@@ -56,7 +56,7 @@ export function performer(move: Technique): HoldStory {
 }
 
 // A short charge cannot reach red, including when restoring a saved plan.
-function chargePeak(peak: StoryLevel, total: number) {
+export function chargePeak(peak: StoryLevel, total: number) {
   return peak === 4 && total < 4 ? 3 : peak;
 }
 
@@ -84,9 +84,7 @@ export function withStory(s: GameState, hold: Hold, residual?: number): Hold {
         revival: onWin && onMiss ? "always" : onWin ? "win" : "miss",
       };
   }
-  const peak = hold.guaranteed
-    ? 5
-    : (hold.peak ?? (hold.revival && plan.peak === 5 ? 4 : plan.peak));
+  const peak = hold.guaranteed ? 4 : (hold.peak ?? plan.peak);
   const total = hold.total ?? (hold.peak === 4 ? 4 : plan.total);
   const move = hold.guaranteed ? 6 : (hold.move ?? plan.move);
   return {
@@ -118,7 +116,7 @@ export function validStory(hold: Hold): boolean {
   if (peak !== undefined && !stages.includes(peak)) return false;
   if (move !== undefined && (!isMove(move) || performer(move) !== story))
     return false;
-  if ((peak === 5 || move === 9) && !right) return false;
+  if (move === 9 && !right) return false;
   if (
     pursuit !== undefined &&
     (!enabled(pursuit) || left !== 1 || total !== 2 || guaranteed || revival)
@@ -126,7 +124,7 @@ export function validStory(hold: Hold): boolean {
     return false;
   if (
     revival !== undefined &&
-    (guaranteed || peak === 5 || !["always", "win", "miss"].includes(revival))
+    (guaranteed || !["always", "win", "miss"].includes(revival))
   )
     return false;
   if (middle !== undefined && !enabled(middle)) return false;

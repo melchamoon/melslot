@@ -334,7 +334,8 @@ await test("Vは初回成功限定。復活以外ではアルティメットユ�
     assert.notEqual(h.move, 9);
     assert.equal(!!h.guaranteed, hold === "judge");
     assert.equal(!!h.ultimate, hold === "overturn");
-    assert.equal(h.peak === 5, hold === "judge");
+    assert(h.peak! <= (h.total === 4 ? 4 : 3));
+    if (hold === "judge") assert.equal(h.peak, h.total === 4 ? 4 : 3);
   }
 });
 await test("ST途中からの予約は飛ばした突入の動画と告知を残さず、プロローグからは当選画面を出す", () => {

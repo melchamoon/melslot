@@ -12,7 +12,7 @@ const entries = [
   ["hold", "top"],
 ] as const;
 
-await test("全STで赤はチャージ3Gだけ選べて失敗は虹を選べない", () => {
+await test("全STで赤はチャージ3Gだけ選べて当落を問わず虹を選べない", () => {
   for (const [flag, rank] of entries) {
     for (const phase of ["intro", "main", "st"]) {
       if (rank === "top" && phase === "intro") continue;
@@ -29,9 +29,9 @@ await test("全STで赤はチャージ3Gだけ選べて失敗は虹を選べな�
           auto.fields
             .find((f) => f.id === "holdPeak")
             ?.options?.map(([n]) => n),
-          ["auto", 1, 2, 3, 4, ...(hold ? [5] : [])],
+          ["auto", 1, 2, 3, 4],
         );
-        for (const peak of hold ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]) {
+        for (const peak of [1, 2, 3, 4]) {
           for (const total of [2, 3, 4]) {
             const choices = {
               ...input,
@@ -73,8 +73,32 @@ await test("全STで赤はチャージ3Gだけ選べて失敗は虹を選べな�
   }
 });
 
+await test("金V予約でも虹を選べず、チャージ長に応じた上限色を表示する", () => {
+  for (const [total, peak] of [
+    ["auto", "auto"],
+    ["2", "3"],
+    ["3", "3"],
+    ["4", "4"],
+  ]) {
+    const { data, fields, plan } = describe("hold", {
+      hold: "judge",
+      holdV: "on",
+      holdTotal: total,
+      holdPeak: "5",
+    });
+    assert.equal(data.holdPeak, peak);
+    assert.deepEqual(
+      fields.find((f) => f.id === "holdPeak")?.options?.map(([n]) => String(n)),
+      [peak],
+    );
+    assert(plan?.zone === "at" && plan.hold);
+    const h = withStory(initial(), plan.hold);
+    assert.equal(h.peak, h.total === 4 ? 4 : 3);
+  }
+});
+
 await test("旧演出の長さと不正な残数は読み込まない", () => {
-  const { data } = describe("hold", { hold: "judge", holdPeak: "5" });
+  const { data } = describe("hold", { hold: "judge", holdPeak: "4" });
   for (const [holdTotal, holdLeft] of [
     ["6", "1"],
     ["6", "2"],
