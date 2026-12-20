@@ -28,6 +28,11 @@ const top = [-1, -1, -1],
 const down = [-1, 0, 1],
   up = [1, 0, -1];
 const lines = [top, middle, bottom, down, up];
+function melonAt(reel: number, center: number) {
+  const index = wrap(center + down[reel]);
+  // Only the lower red seven (No. 12) on the right strip substitutes for melon.
+  return strips[reel][index] === 4 || (reel === 2 && index === 8);
+}
 export function winningRows(role: Line, common: boolean, i: number) {
   if (!role || role === "miss") return [];
   if (crossed(role)) return i === 1 ? [0] : [-1, 1];
@@ -86,12 +91,14 @@ function visibleLine(positions: number[]): Payline | null {
     const a = left[1 + line[0]];
     const b = center[1 + line[1]];
     const c = right[1 + line[2]];
-    if (a === b && b === c) {
+    const melon =
+      line === down && a === 4 && b === 4 && melonAt(2, positions[2]);
+    if (melon || (a === b && b === c)) {
       if (found !== "miss") return null;
       if (a === 1 && line === top) found = "bell";
       else if (a === 1 && line === down) found = "common";
       else if (a === 6 && line === middle) found = "replay";
-      else if (a === 4 && line === down) found = "melon";
+      else if (melon) found = "melon";
       else return null;
     } else if (a === 6 && b === 6 && c === 7) {
       if (found !== "miss") return null;
@@ -121,14 +128,11 @@ const targets = {
   middleCherry: [17, 12, 12],
 };
 function preciseStop(role: "melon" | "cherry", i: number, from: number) {
-  const target = role === "melon" ? 4 : 5;
-  const row = role === "melon" ? down[i] : 0;
   for (let slide = 0; slide <= 4; slide++) {
     const p = wrap(from - slide);
-    if (symbolAt(i, p, row) === target) return p;
+    if (role === "melon" ? melonAt(i, p) : symbolAt(i, p) === 5) return p;
   }
-  // Each miss must mix with every reachable hit and miss on the other
-  // reels. At 11 the right window shows a bell above a session symbol.
+  // Each miss must mix with every reachable hit and miss on the other reels.
   return role === "cherry" ? missedCherryLeft : missedMelon[i];
 }
 function preferredStop(
@@ -169,10 +173,7 @@ function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
   if (candidate) {
     candidate[i] = first;
     // A missed timing can never be rescued by the conflict filter.
-    if (
-      role === "melon" &&
-      down.some((r, n) => symbolAt(n, candidate[n], r) !== 4)
-    )
+    if (role === "melon" && down.some((_, n) => !melonAt(n, candidate[n])))
       expected = "miss";
     if (role === "cherry" && symbolAt(0, candidate[0], 1) !== 2)
       expected = "miss";

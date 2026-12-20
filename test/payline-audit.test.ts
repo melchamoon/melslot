@@ -66,7 +66,13 @@ function patterns(centers: number[]) {
       z = right[c];
     if (x === 1 && y === 1 && z === 1 && n === 0) seen.push("bell");
     else if (x === 1 && y === 1 && z === 1 && n === 3) seen.push("common");
-    else if (x === 4 && y === 4 && z === 4 && n === 3) seen.push("melon");
+    else if (
+      x === 4 &&
+      y === 4 &&
+      n === 3 &&
+      (z === 4 || (z === 0 && centers[2] === 7))
+    )
+      seen.push("melon");
     else if (x === 6 && y === 6 && z === 6 && n === 1) seen.push("replay");
     else if (x === 6 && y === 6 && z === 7 && n === 0) seen.push("strong");
     else if (x === 6 && y === 6 && z === 7 && n === 1) seen.push("chance");
@@ -96,7 +102,9 @@ const key = ([a, b, c]: number[]) => (a * size + b) * size + c;
 
 function reachable(reel: number, origin: number, row: number, target: number) {
   return strips[reel].some(
-    (id, i) => id === target && (origin + row - i + size) % size <= 4,
+    (id, i) =>
+      (id === target || (target === 4 && reel === 2 && i === 8)) &&
+      (origin + row - i + size) % size <= 4,
   );
 }
 
@@ -121,6 +129,8 @@ await test("旧出目の重複とスイカこぼし時の見かけの揃いを�
   assert.equal(patterns([16, 11, 3]), "cherry+strong");
   assert.equal(patterns([10, 9, 11]), "bell");
   assert.equal(patterns([19, 9, 11]), "unexpected 667 on line 2");
+  assert.equal(patterns([14, 14, 7]), "melon");
+  assert.equal(patterns([14, 14, 5]), "miss");
 });
 
 await test("中段チェリーの左下も含め、下段と右上がりのスイカ3個を見逃さない", () => {

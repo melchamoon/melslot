@@ -48,7 +48,11 @@ export const payoutExamples = [
   ordinary("bell", [15, 9, 1], "上段にベルが3つ"),
   ordinary("bell", [15, 8, 4], "右下がりにベルが3つ", true),
   ordinary("replay", [15, 10, 4], "中段に3つ。次は投入なし"),
-  ordinary("melon", [14, 14, 2], "左上・中央・右下にスイカ"),
+  ordinary(
+    "melon",
+    [14, 14, 2],
+    "左上・中央・右下にスイカ。右は12番の赤7でも入賞",
+  ),
   ordinary("cherry", [16, 10, 5], "左下段にチェリー。目印は中段のBAR"),
   ordinary("middleCherry", [17, 12, 12], "左中段のチェリーだけが入賞"),
   ordinary("chance", [15, 0, 2], "中段にリプレイ2つとセッション柄"),

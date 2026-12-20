@@ -183,37 +183,67 @@ for (const [role, title, grid, lights, pay, sound] of [
   }
 }
 
-for (const [oldLine, times] of [
-  ["上段ベル", [487.5, 825, 1462.5]],
-  ["下段リプレイ・リプレイ・セッション柄", [0, 75, 712.5]],
-] as const) {
-  test(
-    "スイカ取りこぼしの旧停止時刻で" + oldLine + "を見せず、別役も支払わない",
-    async ({ page }) => {
-      await draw(page, "melon");
-      for (const [i, time] of times.entries())
-        expect(await brake(page, i, time)).toBe(0);
-      const { grid, lights, paidAs } = await page.evaluate(windows);
-      expect(grid).toHaveLength(9);
-      for (const line of ["012", "345", "678", "048", "642"]) {
-        const symbols = line
-          .split("")
-          .map((i) => grid[Number(i)])
-          .join("");
-        expect(symbols, grid).not.toMatch(/^(111|444|666|667)$/);
-      }
-      expect(lights).toBe("---------");
-      expect(paidAs).toEqual([null, null, null]);
-      expect(await saved(page)).toMatchObject({
-        lastRole: "miss",
-        games: 1,
-        spin: null,
-        coins: 497,
-        pay: 0,
-        totalOut: 0,
-        replay: false,
-      });
-      expect(await sounds(page)).toEqual(["reelStop", "reelStop", "reelStop"]);
-    },
-  );
-}
+test("スイカ取りこぼしの旧停止時刻で上段ベルを見せず、別役も支払わない", async ({
+  page,
+}) => {
+  await draw(page, "melon");
+  for (const [i, time] of [487.5, 825, 1462.5].entries())
+    expect(await brake(page, i, time)).toBe(0);
+  const { grid, lights, paidAs } = await page.evaluate(windows);
+  expect(grid).toHaveLength(9);
+  for (const line of ["012", "345", "678", "048", "642"]) {
+    const symbols = line
+      .split("")
+      .map((i) => grid[Number(i)])
+      .join("");
+    expect(symbols, grid).not.toMatch(/^(111|444|666|667)$/);
+  }
+  expect(lights).toBe("---------");
+  expect(paidAs).toEqual([null, null, null]);
+  expect(await saved(page)).toMatchObject({
+    lastRole: "miss",
+    games: 1,
+    spin: null,
+    coins: 497,
+    pay: 0,
+    totalOut: 0,
+    replay: false,
+  });
+  expect(await sounds(page)).toEqual(["reelStop", "reelStop", "reelStop"]);
+});
+
+test("右下の代用赤7もスイカ入賞として5枚払い出し、点灯と入賞音が一致する", async ({
+  page,
+}) => {
+  await draw(page, "melon");
+  expect(await brake(page, 0, 0)).toBe(0);
+  expect(await brake(page, 1, 75)).toBe(0);
+  expect(await brake(page, 2, 712.5)).toBe(3);
+  expect(await page.evaluate(windows)).toMatchObject({
+    grid: "410147660",
+    lights: "4---4---0",
+    paidAs: ["melon", "melon", "melon"],
+  });
+  expect(await saved(page)).toMatchObject({
+    lastRole: "melon",
+    positions: [4, 14, 7],
+    games: 1,
+    coins: 502,
+    pay: 5,
+    totalOut: 5,
+  });
+  expect(await sounds(page)).toEqual([
+    "reelStop",
+    "reelStop",
+    "reelStop",
+    "melon",
+  ]);
+  await page.reload();
+  await readyTakes(page);
+  await expect(page.locator("[data-flashing] .hit-lit")).toHaveCount(0);
+  expect(await saved(page)).toMatchObject({
+    positions: [4, 14, 7],
+    lastRole: "melon",
+    totalOut: 5,
+  });
+});

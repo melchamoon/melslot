@@ -188,6 +188,6 @@ function reelLayout(s: GameState) {
     '<div class="strip-layout"><table><thead><tr><th>NO.</th><th>左</th><th>中</th><th>右</th></tr></thead><tbody>' +
     cells +
     "</tbody></table></div>" +
-    '<p class="hint">目押し中も回転速度は変わりません。BARは左中段、スイカは左上・中段・右下を狙います。逆回転中のセッション柄と7は自動で揃います。</p>'
+    '<p class="hint">目押し中も回転速度は変わりません。BARは左中段、スイカは左上・中段を狙います。右は12番の赤7がスイカの代用になるため目押し不要です。逆回転中のセッション柄と7は自動で揃います。</p>'
   );
 }

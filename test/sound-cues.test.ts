@@ -25,7 +25,7 @@ await test("確定スイカ・チェリー・中段チェリーのVは左停止�
       s.phase = "main";
       s.track = track;
       s.left = 4;
-      // The centre and right reels miss a melon even when the left catches it.
+      // The centre reel misses a melon even when the left catches it.
       s.positions[0] = left;
       s.centers[0] = symbolAt(0, left);
       assert(start(s, role, () => 0.9));

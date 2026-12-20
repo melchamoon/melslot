@@ -81,6 +81,26 @@ await test("各役の停止形と払出が停止順によらず一致する", ()
   }
 });
 
+await test("右の下側の赤7はスイカの代用。全20コマ・全停止順で4コマ以内に入賞する", () => {
+  for (const order of orders) {
+    for (let from = 0; from < stopCount; from++) {
+      const s = initial();
+      assert(start(s, "melon", () => 0.98));
+      const aims = [14, 14, from];
+      for (const digit of order) {
+        const i = Number(digit);
+        const steps = wrap(s.positions[i] - aims[i]) || stopCount;
+        assert(stop(s, i, ((steps - 0.5) * period) / stopCount));
+      }
+      const expected = wrap(from - (wrap(from - 2) % 5));
+      assert.deepEqual(s.positions, [14, 14, expected]);
+      assert.deepEqual(at(s, [-1, 0, 1]), [4, 4, expected === 7 ? 0 : 4]);
+      assert.equal(s.lastRole, "melon");
+      assert.equal(s.pay, 5);
+    }
+  }
+});
+
 await test("ナビ順に違反したリールは横3本と斜め2本で入賞を外す", () => {
   for (let i = 0; i < 6; i++) {
     for (const sequence of orders)

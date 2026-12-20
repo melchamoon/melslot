@@ -43,16 +43,10 @@ await test("強セッション目は第1・第2停止からでも上段の3図�
   }
 });
 
-await test("スイカ取りこぼしは復帰しても右の目押しをやり直さない", () => {
-  for (const [times, positions] of [
-    [
-      [506.25, 843.75, 1518.75],
-      [10, 14, 10],
-    ],
-    [
-      [18.75, 93.75, 768.75],
-      [4, 14, 10],
-    ],
+await test("右下の代用赤7は復帰しても保持し、左の取りこぼしと入賞を区別する", () => {
+  for (const [times, positions, pay] of [
+    [[506.25, 843.75, 1518.75], [10, 14, 7], 0],
+    [[18.75, 93.75, 768.75], [4, 14, 7], 5],
   ]) {
     for (const order of [
       [0, 1, 2],
@@ -71,11 +65,11 @@ await test("スイカ取りこぼしは復帰しても右の目押しをやり�
         for (const next of order.slice(spin.stopped.length))
           assert(stop(loaded, next, times[next]));
         assert.deepEqual(loaded.positions, positions);
-        assert.equal(loaded.lastRole, "miss");
-        assert.equal(loaded.pay, 0);
-        assert.equal(loaded.coins, 497);
+        assert.equal(loaded.lastRole, pay ? "melon" : "miss");
+        assert.equal(loaded.pay, pay);
+        assert.equal(loaded.coins, 497 + pay);
       }
-      assert.equal(payoutCue(s, spin), "");
+      assert.equal(payoutCue(s, spin), pay ? "melon" : "");
     }
   }
 });
@@ -96,6 +90,8 @@ await test("チェリーを揃えたときの音と2枚の払出を維持し、�
     [[11, 11, 3], "cherry"],
     [[10, 14, 11], "melon"],
     [[4, 14, 11], "chance"],
+    [[4, 14, 5], "melon"],
+    [[4, 14, 7], "miss"],
   ] as const) {
     s.positions = [...positions];
     assert.equal(completeReels(s, { ...spin, role }), "miss");
