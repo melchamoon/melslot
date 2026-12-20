@@ -139,9 +139,10 @@ await test("ギフトのリプレイランプは各レア役の1/3。プロロ�
   assert.equal(s.track, "drum");
   const parts = [0, 0, 0, 0];
   for (let i = 0; i < 1000; i++) {
-    const rolls = [0.5, (i + 0.5) / 1000, 0.99];
+    const rolls = [0.5, (i + 0.5) / 1000, 0.01];
     const reward = pointDraw(s, "bell", () => rolls.shift()!).gifts[0].reward;
     assert(reward && reward !== "max" && reward.kind === "lamp");
+    assert.equal(reward.level, 1);
     parts[reward.part]++;
   }
   assert.deepEqual(parts, [143, 0, 428, 429]);
@@ -160,7 +161,7 @@ await test("レバーで保存した複数ギフトはボーナス終了時に�
   bonus(s, "double");
   s.points = 50;
   s.left = 15;
-  const rolls = [0.99, 0.9, 0.6, 0, 0.6, 0, 0, 0.3, 0.1];
+  const rolls = [0.99, 0.9, 0.6, 0, 0, 0];
   assert(start(s, "strong", () => rolls.shift()!));
   assert.equal(s.spin?.points?.gain, 300);
   assert.equal(s.spin?.points?.gifts.length, 3);
@@ -219,7 +220,17 @@ await test("プロローグのスキルと赤ギフトは復帰した初回・�
         else bonus(s, event);
         const opening = event === "at";
         s.left = opening ? 1 : 15;
-        if (!opening) s.points = 195;
+        if (!opening) {
+          s.points = 195;
+          if (lv === 2) {
+            s.left = 30;
+            const first = [0, 0.5, pick, 0.01];
+            assert(start(s, "bell", () => first.shift() ?? 0.99));
+            for (const i of s.spin!.nav!) assert(stop(s, i));
+            assert.equal(previewSkills(s, 0).skills[part], 1);
+            s.points = 595;
+          }
+        }
         const rolls = [0.5, pick, lv === 2 ? 0.01 : 0.99];
         if (!opening) rolls.unshift(0); // Correctly collect the last bell.
         assert(
@@ -229,7 +240,11 @@ await test("プロローグのスキルと赤ギフトは復帰した初回・�
         const reward = opening
           ? spin.openingSkill
           : spin.points?.gifts[0]?.reward;
-        assert.deepEqual(reward, { kind: "lamp", part, level: lv });
+        assert.deepEqual(reward, {
+          kind: "lamp",
+          part,
+          level: opening ? lv : 1,
+        });
         for (const i of spin.nav ?? [0, 1, 2]) assert(stop(s, i));
         if (opening) play(s, "bell");
         const restored = save(s);

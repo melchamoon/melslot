@@ -38,14 +38,23 @@ function drawSkill(
     rng() * eligible.reduce((sum, part) => sum + (weights?.[part] ?? 1), 0);
   const part =
     eligible.find((p) => (roll -= weights?.[p] ?? 1) < 0) ?? eligible.at(-1)!;
-  return { kind: "lamp", part, level: rng() < 0.2 ? 2 : 1 };
+  // Gifts award one step; applySkill upgrades a lamp that is already lit.
+  return { kind: "lamp", part, level: 1 };
 }
-export function prologueSkill(s: GameState, role: Role, rng: Random) {
+export function prologueSkill(
+  s: GameState,
+  role: Role,
+  rng: Random,
+): Skill | undefined {
   if (
     role === "strong" ||
     (["cherry", "melon", "chance"].includes(role) && rng() < 0.5)
-  )
-    return drawSkill(s, rng);
+  ) {
+    const skill = drawSkill(s, rng);
+    return skill.kind === "lamp" && rng() < 0.2
+      ? { ...skill, level: 2 }
+      : skill;
+  }
   return undefined;
 }
 export function applySkill(s: GameState, skill: Skill): Skill {

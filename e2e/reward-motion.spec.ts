@@ -88,9 +88,10 @@ for (const [points, flag, rate, total, level, tones] of [
       enterBonus(s, "bonus");
       settle(s, "miss");
       s.points = points;
+      if (level === "large") s.skills[0] = 1;
       expect(start(s, flag, () => rate)).toBe(true);
       if (level === "large") {
-        s.spin!.points!.gifts[1].reward = { kind: "lamp", part: 0, level: 2 };
+        s.spin!.points!.gifts[1].reward = { kind: "lamp", part: 0, level: 1 };
       }
       await restore(page, s);
       const meter = page.locator("#points b");
@@ -203,7 +204,7 @@ for (const [points, flag, rate, total, level, tones] of [
       expect(pause).toBeCloseTo(330);
       if (level === "large") {
         const replay = page.locator('#skills [data-part="0"]');
-        await expect(replay).toHaveAttribute("data-level", "0");
+        await expect(replay).toHaveAttribute("data-level", "1");
         const icon = reveal.locator(".gift-icon");
         await expect(icon).toHaveAttribute("aria-label", "リプレイ Lv.2");
         await expect(icon.locator(".gift-shield")).toHaveCount(1);
@@ -241,7 +242,7 @@ for (const [points, flag, rate, total, level, tones] of [
         expect(across).toBeGreaterThan(down + 0.15);
         expect(across).toBeLessThan(1);
         await page.clock.runFor(1369);
-        await expect(replay).toHaveAttribute("data-level", "0");
+        await expect(replay).toHaveAttribute("data-level", "1");
         await page.clock.runFor(1);
         await expect(replay).toHaveAttribute("data-level", "2");
         await expect(reveal.locator(".gift-icon img")).toHaveAttribute(

@@ -31,7 +31,7 @@ function rush(phase: Phase): GameState {
 
 // Start just before the last payment. Use a real skill roll and open the
 // actual gift in the browser rather than pre-lighting the corresponding lamp.
-function lastPayment(phase: "intro" | "main", draw: number) {
+function lastPayment(phase: "intro" | "main", draw: number, level: number) {
   const s = initial();
   const opening = phase === "intro";
   if (opening) {
@@ -41,6 +41,10 @@ function lastPayment(phase: "intro" | "main", draw: number) {
     // A seven won in the prologue returns to a full 50G main set.
     Object.assign(s, { mode: "rush", phase: "intro", left: 20, track: "drum" });
     enterBonus(s, "bonus");
+    if (level === 2) {
+      expect(start(s, "strong", () => draw)).toBe(true);
+      for (const i of [0, 1, 2]) stop(s, i);
+    }
   }
   s.left = 15;
   expect(start(s, "strong", () => draw)).toBe(true);
@@ -81,7 +85,8 @@ for (const [phase, role, part, draw, level] of [
   test(
     phase + "の点灯役 " + role + " は必ず発展し、V対応時だけ第3停止で確定",
     async ({ page }) => {
-      const seed = phase === "st" ? rush(phase) : lastPayment(phase, draw);
+      const seed =
+        phase === "st" ? rush(phase) : lastPayment(phase, draw, level);
       if (role === "cherry") seed.track = "guitar";
       if (phase === "st" && role === "chance") seed.upper = true;
       await load(page, seed);
