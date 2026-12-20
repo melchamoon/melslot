@@ -20,7 +20,7 @@ export function validBoostPhase(value: unknown): value is BoostPhase {
 export function boostPhase(s: GameState): BoostPhase {
   if (s.mode !== "normal" || s.cue || s.spin?.park) return "";
   if (s.spin?.boostView !== undefined) return s.spin.boostView;
-  return s.boostView || (s.boost ? "stage" : "");
+  return s.boostView;
 }
 
 // Called once per accepted normal lever. Keep the proposed view on the draw
@@ -38,7 +38,6 @@ export function settleBoost(s: GameState, spin: Spin) {
     s.boost = 0;
   } else if (awarded) {
     s.boost = Math.min(maxStageGames, awarded);
-    if (spin.boostView === undefined) s.boostView = "stage";
     if (spin.boostView === "stage") s.boost--;
   } else if (s.boost && spin.boostView !== "second") {
     s.boost--;

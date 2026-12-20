@@ -21,7 +21,7 @@ import { leverScene } from "./intro-clip.ts";
 import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
-import { defaultMove, enteringStory } from "./engine/hold-story.ts";
+import { enteringStory } from "./engine/hold-story.ts";
 import { clearLightGuide, prepareLightGuide } from "./light-guide.ts";
 import type {
   GameState,
@@ -392,21 +392,17 @@ function play() {
     s.hold?.pursuit &&
     s.hold.move &&
     result?.story &&
+    result.move &&
     !verdict &&
     !align &&
     !freezeColor
   ) {
     const kind = debug?.revivalKind() ?? "rewind";
-    cancelRevival = startRevival(
-      kind,
-      result.move ?? defaultMove[result.story],
-      s.hold.move,
-      () => {
-        cancelRevival = undefined;
-        if (!document.hidden) playSample("rapidStop");
-        update();
-      },
-    );
+    cancelRevival = startRevival(kind, result.move, s.hold.move, () => {
+      cancelRevival = undefined;
+      if (!document.hidden) playSample("rapidStop");
+      update();
+    });
     update();
     return;
   }

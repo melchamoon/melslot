@@ -140,9 +140,10 @@ function validRoll(roll: Spin) {
     validFreeze(roll.nextFreeze) &&
     (roll.boostView === undefined || validBoostPhase(roll.boostView)) &&
     (roll.boost == null ||
-      (roll.forced && roll.event === "boost"
-        ? uint(roll.boost) && roll.boost > 0 && roll.boost <= maxStageGames
-        : stageLengths.includes(roll.boost))) &&
+      (roll.boostView !== undefined &&
+        (roll.forced && roll.event === "boost"
+          ? uint(roll.boost) && roll.boost > 0 && roll.boost <= maxStageGames
+          : stageLengths.includes(roll.boost)))) &&
     (roll.ticketDrive === undefined || typeof roll.ticketDrive === "boolean") &&
     (roll.common == null ||
       (typeof roll.common === "boolean" && roll.role === "bell")) &&

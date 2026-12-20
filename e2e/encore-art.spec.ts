@@ -2,6 +2,7 @@ import { observeConcertShots, readyConcertShots } from "./concert-shots.ts";
 import { visibility } from "./visibility.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
+import { openLive } from "../src/engine/results.ts";
 import { expect, test } from "./fixtures.ts";
 
 const deck = "#backdrop > .st-scenes";
@@ -20,6 +21,7 @@ async function load(
   s.track = upper ? "guitar" : "drum";
   s.phase = phase;
   s.left = left;
+  openLive(s);
   await page.addInitScript((state) => {
     Math.random = () => 0.98;
     localStorage.setItem(

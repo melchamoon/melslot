@@ -29,7 +29,6 @@ export function announcedVictory(hold: Hold | null | undefined) {
   return hold?.vMissed ? undefined : hold?.guaranteed;
 }
 
-export const defaultMove = { count: 1, answer: 2, unison: 3 } as const;
 export const moves = [
   "轟音ドラムラッシュ",
   "閃光ギターソロ",
@@ -135,9 +134,13 @@ export function validStory(hold: Hold): boolean {
     (pursuit || !["none", "normal", "red"].includes(hold.cutIn))
   )
     return false;
-  if (peak !== undefined && !stages.includes(peak)) return false;
-  if (move !== undefined && (!isMove(move) || performer(move) !== story))
+  if (
+    !peak ||
+    !stages.includes(peak) ||
+    (!pursuit && peak !== chargePeak(total))
+  )
     return false;
+  if (!isMove(move) || performer(move) !== story) return false;
   if (move === 9 && !right) return false;
   if (
     pursuit !== undefined &&

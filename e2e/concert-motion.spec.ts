@@ -295,6 +295,8 @@ test("ストーリーと導光板には照明を重ねない", async ({ page }) 
       total: 2,
       left: 2,
       story: "unison",
+      peak: 1,
+      move: 3,
       part: -1,
     },
   });

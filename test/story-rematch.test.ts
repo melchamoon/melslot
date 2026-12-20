@@ -147,6 +147,7 @@ await test("復活は事前に決定し、失敗レバーで外れなら演出�
       total: 2,
       part: 0,
       story: "unison",
+      peak: 1,
       move: 6,
       revival: "win",
       ...(win ? { right: { floor: "bonus" as const } } : {}),

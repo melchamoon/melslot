@@ -244,8 +244,14 @@ await test("停止途中から予約し、決済済みの当選や不正な値�
   finish(t);
   assert.deepEqual(t.verdict, { won: true, kind: "cz", clip: "session" });
   const old = t;
+  assert.throws(
+    () =>
+      readTransfer(
+        malformed({ ...snapshot(old), s: { ...old, verdict: undefined } }),
+      ),
+    /missing state field/,
+  );
   for (const verdict of [
-    undefined,
     "",
     1,
     {},

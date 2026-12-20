@@ -92,16 +92,19 @@ await test("STの全演目の成否を保持。当選はLIVE JUDGEの専用確�
       s.mode = "rush";
       s.left = 5;
       s.phase = "st";
+      const move = { count: 1, answer: 2, unison: 3 }[story] as 1 | 2 | 3;
       s.hold = {
         left: 1,
         part: 0,
         story,
         total: 4,
+        peak: 4,
+        move,
         ...(won ? { right: { floor: "bonus" } } : {}),
       };
       play(s, "miss");
       if (!won) {
-        held(s, { won: false, kind: "hold", story, rim: 4 });
+        held(s, { won: false, kind: "hold", story, rim: 4, move });
         continue;
       }
       play(s, "miss");
@@ -113,6 +116,7 @@ await test("STの全演目の成否を保持。当選はLIVE JUDGEの専用確�
         clip: "bonus",
         story,
         rim: 4,
+        move,
       });
     }
 });

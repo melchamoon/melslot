@@ -1,5 +1,4 @@
 import type { GameState, Technique, Verdict } from "./engine/types.ts";
-import { defaultMove } from "./engine/hold-story.ts";
 import { asset } from "./files.ts";
 
 // Only retain the picture, never the old question, counters or controls.
@@ -33,8 +32,8 @@ export function storyStill(
 
 export function useVerdictStill(card: HTMLElement, verdict: Verdict) {
   // A saved story can restore its picture without the outgoing DOM.
-  if (verdict.story && !verdict.won) {
-    const move = verdict.move ?? defaultMove[verdict.story];
+  if (verdict.story && verdict.move && !verdict.won) {
+    const move = verdict.move;
     card.style.setProperty(
       "--outgoing",
       storyStill(move, card.baseURI, "close"),
@@ -42,9 +41,10 @@ export function useVerdictStill(card: HTMLElement, verdict: Verdict) {
     card.style.setProperty("--still", storyStill(move, card.baseURI, "fail"));
     return;
   }
-  const still = verdict.story
-    ? storyStill(verdict.move ?? defaultMove[verdict.story], card.baseURI)
-    : stills.get(verdict);
+  const still =
+    verdict.story && verdict.move
+      ? storyStill(verdict.move, card.baseURI)
+      : stills.get(verdict);
   card.style.backgroundSize = verdict.story ? "115% auto" : "";
   if (still) card.style.setProperty("--outgoing", still);
   else card.style.removeProperty("--outgoing");

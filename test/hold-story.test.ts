@@ -112,7 +112,7 @@ await test("すべてのVと確定役が必ず強へ。初回だけ3輪が中段
 
 function four() {
   const s = encore();
-  s.hold = { left: 4, total: 4, part: 0, story: "count" };
+  s.hold = { left: 4, total: 4, part: 0, peak: 4, move: 1, story: "count" };
   return s;
 }
 await test("4Gのチャレンジでも道中で当選・昇格。再HOLD・残数延長・物語の変更はしない", () => {
@@ -129,6 +129,8 @@ await test("4Gのチャレンジでも道中で当選・昇格。再HOLD・残�
     assert.deepEqual(s.hold, {
       left: remaining,
       total: 4,
+      peak: 4,
+      move: 1,
       story: "count",
       part: 0,
       right,
@@ -174,7 +176,7 @@ await test("物語途中の中段チェリーはW以上の権利と上位権利�
 
 await test("STの2Gと途中抽選を復元。矛盾する長さや物語の差替えを拒否", () => {
   const saved = encore();
-  saved.hold = { left: 2, total: 2, part: 0, story: "count" };
+  saved.hold = { left: 2, total: 2, part: 0, peak: 1, move: 1, story: "count" };
   assert(start(saved, "cherry", () => 0.98));
   const s = reload(saved);
   assert.equal(s.hold?.total, 2);
@@ -183,6 +185,9 @@ await test("STの2Gと途中抽選を復元。矛盾する長さや物語の差�
   for (const edit of [
     { left: 0 },
     { total: 6 },
+    { peak: 2 },
+    { peak: undefined },
+    { move: undefined },
     { left: 3 },
     { story: "missing" },
     { guaranteed: true },

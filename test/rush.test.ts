@@ -194,7 +194,7 @@ await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役
 });
 await test("最終HOLDで取りこぼしても付与・昇格・VとAT残数を維持", () => {
   const s = live();
-  s.hold = { left: 1, part: 0, total: 2, story: "count" };
+  s.hold = { left: 1, part: 0, total: 2, peak: 1, move: 1, story: "count" };
   s.skills[2] = 2;
   const t = structuredClone(s);
   assert(start(s, "melon", () => 0.45));
@@ -225,7 +225,7 @@ await test("最終HOLDで取りこぼしても付与・昇格・VとAT残数を�
 await test("最終HOLDのリプレイで当選したら次のBETは無料", () => {
   const s = live();
   s.skills[0] = 2;
-  s.hold = { left: 1, part: 0, total: 2, story: "count" };
+  s.hold = { left: 1, part: 0, total: 2, peak: 1, move: 1, story: "count" };
   round(s, "replay");
   assert(s.replay);
   assert.equal(s.mode, "rush");

@@ -364,7 +364,7 @@ for (const story of [undefined, "answer"] as const) {
       const s: GameState = { ...initial(), mode: "rush", phase: "st", left: 1 };
       openLive(s);
       if (story) {
-        s.hold = { left: 1, total: 2, part: 0, story };
+        s.hold = { left: 1, total: 2, part: 0, peak: 1, move: 2, story };
         expect(start(s, "miss", () => 0.98)).toBe(true);
         for (const i of [0, 1, 2]) stop(s, i);
         expect(s.verdict).toMatchObject({ kind: "hold", won: false, story });

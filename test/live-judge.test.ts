@@ -283,7 +283,7 @@ await test("未確定の種類・余計な当選情報、途中消失、W未満�
   const old = initial();
   for (const key of ["judge", "amount", "amountResult"])
     Reflect.deleteProperty(old, key);
-  assert.deepEqual(reload(old), initial());
+  assert.throws(() => reload(old), /missing state field/);
 });
 
 await test("通常と上位の青7は同じ新規の枚数決定へ進む", () => {

@@ -97,13 +97,13 @@ function readVerdict(value: Verdict | null | undefined): Verdict | null {
     rim && ([1, 3, 4].includes(rim) || (rim === 5 && move === 9))
       ? { rim }
       : {};
-  if (!won && kind === "hold" && isHoldStory(value.story))
+  if (!won && kind === "hold" && move && isHoldStory(value.story))
     return {
       won,
       kind,
       story: value.story,
       ...colour,
-      ...(move ? { move } : {}),
+      move,
     };
   if (!won && kind === "song") {
     if (value.continued === true) return { won, kind, continued: true };
@@ -113,10 +113,15 @@ function readVerdict(value: Verdict | null | undefined): Verdict | null {
     return { won, kind };
   if (!won || typeof value.clip !== "string") return null;
   const win = checkedAward(kind, value.clip);
-  if (win && (kind === "judge" || isBonus(kind)) && isHoldStory(value.story)) {
+  if (
+    win &&
+    move &&
+    (kind === "judge" || isBonus(kind)) &&
+    isHoldStory(value.story)
+  ) {
     win.story = value.story;
     if (colour.rim) win.rim = colour.rim;
-    if (move) win.move = move;
+    win.move = move;
     if (win.story === "unison" && value.guaranteed === true)
       win.guaranteed = true;
   }

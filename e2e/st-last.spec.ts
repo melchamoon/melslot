@@ -220,6 +220,8 @@ test("終盤でもストーリー、最終停止の問い、次レバーの当�
       left: 2,
       part: -1,
       story: "unison",
+      peak: 1,
+      move: 3,
     },
   });
   const light = page.locator(lights);

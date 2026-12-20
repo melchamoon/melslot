@@ -4,7 +4,6 @@ import {
   storyLevel,
   moveRim,
   moves,
-  defaultMove,
 } from "./engine/hold-story.ts";
 import { leftVictory } from "./engine/reels.ts";
 import { playingResult } from "./verdict-still.ts";
@@ -67,12 +66,12 @@ export function storyFrame(
     return { story: active.story, step: active.won ? "win" : "miss", level: 0 };
   }
   const pending = s.verdict ?? (aligning ? active : undefined);
-  if (pending?.story)
+  if (pending?.story && pending.move)
     return {
       story: pending.story,
       step: "suspense",
       guaranteed: pending.guaranteed,
-      move: pending.move ?? defaultMove[pending.story],
+      move: pending.move,
       level: pending.move === 9 ? 5 : (pending.rim ?? 0),
       stops: 3,
     };
@@ -92,7 +91,7 @@ export function storyFrame(
       guaranteed,
       step: "final",
       level: moveRim(h),
-      move: h.move ?? defaultMove[story],
+      move: h.move,
       pursuit: h.pursuit,
       stops,
     };
