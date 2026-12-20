@@ -180,6 +180,9 @@ function practiceWinScale([, blue, green, red]:
 
 const winScale = practiceWinScale(hintWinRates);
 const winScaleSix = practiceWinScale(hintWinRatesSix);
+// Compensate for the changed HOLD lengths at the CZ entry lottery. Keep
+// the mark colours, routes and all ST presentation weights independent.
+const entryBalance = [1, 0.986, 0.995, 0.99, 1.01, 1.033, 1.008, 1] as const;
 
 function drawPracticePrize(
   mark: Hint,
@@ -193,7 +196,7 @@ function drawPracticePrize(
     setting >= 6
       ? winScaleSix
       : winScale * (setting === 0 ? settingZeroNormalScale : 1.09);
-  if (rng() >= rates[mark] * scale) return "";
+  if (rng() >= rates[mark] * scale * entryBalance[setting]) return "";
   return rng() < high ? "high" : "cz";
 }
 

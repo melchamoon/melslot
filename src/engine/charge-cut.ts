@@ -7,44 +7,54 @@ import type { GameState } from "./types.ts";
 // another colour. Count opportunities, so a three-charge story contributes two.
 export function chargeCutRates(s: GameState) {
   const rates = storyRates(s);
-  const { hit, miss, upgrade: q } = rates;
+  const { miss, upgrade: q } = rates;
   const l = 1 - q;
-  const { hit: win, guaranteed, miss: loss } = chargeWeights;
-  const { two: missTwo, three: missThree } = loss;
-  const eligible =
-    hit * (win.two + 2 * win.three) +
-    (q - hit) * (guaranteed.two + 2 * guaranteed.three) +
-    miss * (missTwo + 2 * missThree);
+  const { hit: win, miss: loss } = chargeWeights(s, rates);
+  const [, missTwo, missThree] = loss;
+  const eligible = q * (win[1] + 2 * win[2]) + miss * (missTwo + 2 * missThree);
   const total = q + miss + eligible;
-  const white = eligible / 2;
-  // The current lever has already drawn. Unresolved entries can still win
-  // through the failure lever.
   const pending = miss * ((missTwo + missThree) * l + missThree * l ** 2);
   const secured = eligible - pending;
   const losses = miss * (missTwo * l ** 4 + 2 * missThree * l ** 5);
-  // Only pending entries can lose. Choose their share of red cuts so
-  // that one quarter of all red cuts lose.
-  const target = 0.75;
-  const pendingShare = losses ? ((1 - target) * pending) / losses : Infinity;
-  const securedShare = 1 - pendingShare;
-  // White reserves half of each pool. Lower the overall cut frequency
-  // if either pool cannot supply its share of the requested red cuts.
-  const red =
-    securedShare < 0 || !pending
-      ? 0
-      : Math.max(
-          0,
-          Math.min(
-            0.3 * total - white,
-            pending / (2 * pendingShare),
-            securedShare ? secured / (2 * securedShare) : Infinity,
-          ),
-        );
+  if (!pending || !losses) {
+    const white = Math.min(eligible / 2, 0.3 * total);
+    return {
+      white: white / total,
+      red: 0,
+      securedWhite: white / secured,
+      pendingWhite: 0,
+      securedRed: 0,
+      pendingRed: 0,
+    };
+  }
+  // White retains half of the opportunities where that gives at most 75%
+  // expectation. At higher hit rates reserve some wins for the red cue.
+  const whiteTarget = Math.min(0.75, 1 - losses / eligible);
+  const pendingWhiteShare = ((1 - whiteTarget) * pending) / losses;
+  const securedWhiteShare = 1 - pendingWhiteShare;
+  const white = Math.min(
+    eligible / 2,
+    pending / (2 * pendingWhiteShare),
+    secured / (2 * securedWhiteShare),
+  );
+  const pendingRedShare = (0.15 * pending) / losses;
+  const securedRedShare = 1 - pendingRedShare;
+  const red = Math.max(
+    0,
+    Math.min(
+      0.3 * total - white,
+      0.8 * white,
+      (pending - white * pendingWhiteShare) / pendingRedShare,
+      (secured - white * securedWhiteShare) / securedRedShare,
+    ),
+  );
   return {
     white: white / total,
     red: red / total,
-    securedRed: red && secured ? (red * securedShare) / secured : 0,
-    pendingRed: red ? (red * pendingShare) / pending : 0,
+    securedWhite: secured ? (white * securedWhiteShare) / secured : 0,
+    pendingWhite: (white * pendingWhiteShare) / pending,
+    securedRed: secured ? (red * securedRedShare) / secured : 0,
+    pendingRed: (red * pendingRedShare) / pending,
   };
 }
 
@@ -60,9 +70,8 @@ export function chargeCut(s: GameState, random: () => number) {
     return "none";
   if (h.chargeCut) return h.chargeCut;
   const roll = random();
-  if (roll < 0.5) return "white";
   const rates = chargeCutRates(s);
-  return roll < 0.5 + (next.right ? rates.securedRed : rates.pendingRed)
-    ? "red"
-    : "none";
+  const white = next.right ? rates.securedWhite : rates.pendingWhite;
+  const red = next.right ? rates.securedRed : rates.pendingRed;
+  return roll < white ? "white" : roll < white + red ? "red" : "none";
 }

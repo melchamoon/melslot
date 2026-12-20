@@ -149,7 +149,6 @@ export function validateStory(s: GameState) {
       next.move !== h.move ||
       next.pursuit !== h.pursuit ||
       next.revival !== h.revival ||
-      next.ultimate !== h.ultimate ||
       (h.middle && !next.middle) ||
       next.vMissed !== h.vMissed ||
       next.guaranteed !== h.guaranteed)

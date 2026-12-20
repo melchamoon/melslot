@@ -38,7 +38,7 @@ export function chances(s: GameState, role: Trigger) {
   const weights = settingSixWeights[s.upper ? "upper" : "normal"];
   const weight =
     s.setting >= 6 && (s.phase === "main" || s.phase === "st")
-      ? weights[s.phase] * (s.setting === 7 ? 0.63 : 1)
+      ? weights[s.phase] * (s.setting === 7 ? 0.615 : 1)
       : s.setting === 0
         ? 0.25
         : 1;

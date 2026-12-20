@@ -1,4 +1,3 @@
-import { storyRates } from "./st-trigger.ts";
 import { stages, chargePlan, revivalRates } from "./story-lights.ts";
 import { validStoryRight } from "./judge-right.ts";
 import type {
@@ -60,6 +59,17 @@ export function chargePeak(total: number) {
   return stages[total - 2];
 }
 
+export function revivalMove(
+  peak: StoryLevel | undefined,
+  story: HoldStory,
+  track: GameState["track"],
+): Technique {
+  if (peak === 4) return 9;
+  return story === "count" || (story === "unison" && track === "guitar")
+    ? 8
+    : 7;
+}
+
 export function moveRim(h: Hold) {
   if (h.move === 9) return 5;
   const total = h.total ?? 2;
@@ -79,23 +89,26 @@ export function storyLevel(s: GameState): StoryLevel {
 
 export function withStory(s: GameState, hold: Hold, residual?: number): Hold {
   const seed = residual ?? (Math.imul(s.games + 1, 0x9e3779b1) >>> 0) / 2 ** 32;
-  const plan = chargePlan(!!hold.right, seed);
-  if (
-    residual !== undefined &&
-    !hold.guaranteed &&
-    plan.route < revivalRates(storyRates(s)).win
-  )
-    hold = { ...hold, revival: "win" };
-  const peak = hold.guaranteed ? 4 : (hold.peak ?? plan.peak);
+  const plan = chargePlan(s, !!hold.right, seed);
+  const peak = hold.peak ?? 4;
   const requested =
     hold.total ?? (hold.peak === 4 ? 4 : hold.peak === 3 ? 3 : plan.total);
   const total = peak === 1 ? 2 : peak === 3 && requested === 4 ? 3 : requested;
+  if (
+    residual !== undefined &&
+    !hold.guaranteed &&
+    plan.route < revivalRates(s).win[total - 2]
+  )
+    hold = { ...hold, revival: "win" };
   const move = hold.guaranteed ? 6 : (hold.move ?? plan.move);
   return {
     ...hold,
     peak: chargePeak(total),
     total,
-    left: hold.total && hold.left < total ? hold.left : total,
+    left:
+      hold.total && hold.left < hold.total && hold.left < total
+        ? hold.left
+        : total,
     move,
     story: performer(move),
   };
@@ -135,13 +148,9 @@ export function validStory(hold: Hold): boolean {
   if (middle !== undefined && !enabled(middle)) return false;
   if (hold.vMissed !== undefined && (!enabled(hold.vMissed) || !guaranteed))
     return false;
-  if (pursuit && (!move || !right)) return false;
-  if (move === 9 && !pursuit) return false;
-  if (
-    hold.ultimate !== undefined &&
-    (!hold.right || !revival || !enabled(hold.ultimate))
-  )
+  if (pursuit && (!move || !right || (move === 9) !== (peak === 4)))
     return false;
+  if (move === 9 && !pursuit) return false;
   return (
     guaranteed === undefined ||
     (enabled(guaranteed) && !!right && story === "unison")

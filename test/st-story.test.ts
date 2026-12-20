@@ -153,33 +153,30 @@ await test("旧虹枠の保存データは残りGと当選権を保ってチャ�
   }
 });
 
-await test("復活の枠は初回から1段階上げ、アルティメットユニゾンは常に虹", () => {
+await test("復活の枠は必ず初回から1段階上げ、赤からアルティメットユニゾンに進む", () => {
   for (const peak of [1, 3, 4] as const) {
-    for (const ultimate of [false, true]) {
-      let s: GameState = { ...initial(), mode: "rush", phase: "main", left: 5 };
-      s.hold = withStory(s, {
-        part: 1,
-        total: 4,
-        left: 1,
-        peak,
-        move: 4,
-        right: { floor: "bonus" },
-        revival: "win",
-        ...(ultimate ? { ultimate: true } : {}),
-      });
-      const raised = ultimate ? 5 : peak === 1 ? 3 : 4;
-      for (const level of [peak, 0, raised]) {
-        assert(start(s, "miss", () => 0.99));
-        for (const reel of [0, 1, 2]) {
-          s = reload(s);
-          assert.equal(storyFrame(s, false)?.level, level);
-          assert(stop(s, reel));
-        }
+    let s: GameState = { ...initial(), mode: "rush", phase: "main", left: 5 };
+    s.hold = withStory(s, {
+      part: 1,
+      total: 4,
+      left: 1,
+      peak,
+      move: 4,
+      right: { floor: "bonus" },
+      revival: "win",
+    });
+    const raised = peak === 4 ? 5 : peak === 1 ? 3 : 4;
+    for (const level of [peak, 0, raised]) {
+      assert(start(s, "miss", () => 0.99));
+      for (const reel of [0, 1, 2]) {
         s = reload(s);
-        if (level) assert.equal(storyFrame(s, false)?.level, level);
+        assert.equal(storyFrame(s, false)?.level, level);
+        assert(stop(s, reel));
       }
-      assert.equal(s.verdict?.move, ultimate ? 9 : 8);
+      s = reload(s);
+      if (level) assert.equal(storyFrame(s, false)?.level, level);
     }
+    assert.equal(s.verdict?.move, peak === 4 ? 9 : 8);
   }
 });
 
@@ -195,4 +192,24 @@ await test("旧黄色のチャージを途中から復元しても緑に昇格�
     assert.equal(storyFrame(restored, false)?.level, level);
     for (const reel of [0, 1, 2]) assert(stop(restored, reel));
   }
+});
+
+await test("旧復活の保存を読み直すと青から虹への飛び越しを緑へ戻す", () => {
+  const s: GameState = { ...initial(), mode: "rush", phase: "main", left: 5 };
+  s.hold = {
+    part: 1,
+    left: 1,
+    total: 2,
+    story: "unison",
+    move: 9,
+    peak: 1,
+    pursuit: true,
+    right: { floor: "bonus" },
+  };
+  const restored = reload(s);
+  assert(start(restored, "miss", () => 0.99));
+  assert.equal(storyFrame(restored, false)?.level, 3);
+  assert.notEqual(restored.hold?.move, 9);
+  for (const i of [0, 1, 2]) assert(stop(restored, i));
+  assert(restored.verdict?.won);
 });

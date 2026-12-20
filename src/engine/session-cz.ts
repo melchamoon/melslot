@@ -114,6 +114,32 @@ function losingColor(s: GameState, r: number): FreezeColor {
   const total = weights.slice(0, -1).reduce((a, b) => a + b, 0);
   return pickColor(weights.slice(0, -1), r * total);
 }
+// Recolour the settled final result without changing any role, success or
+// revival draw. Rainbow awards keep their original guaranteed route.
+const zeroFinalColors = {
+  cz: {
+    win: [0.233384, 0.306647, 0.459969],
+    miss: [0.862286, 0.080707, 0.057007],
+  },
+  high: {
+    win: [0.053073, 0.347206, 0.599721],
+    miss: [0.582646, 0.230153, 0.187201],
+  },
+  extra: {
+    win: [0.025495, 0.325699, 0.648806],
+    miss: [0.760032, 0.125338, 0.11463],
+  },
+};
+function finalColor(s: GameState, won: boolean, r: number): FreezeColor {
+  const table = s.mode === "extra" ? "extra" : s.high ? "high" : "cz";
+  const weights =
+    s.setting === 0
+      ? zeroFinalColors[table]
+      : { win: [0.1, 0.3, 0.6], miss: [0.45, 0.3, 0.25] };
+  // The last bucket is red even at a floating-point interval boundary.
+  const [blue, green] = weights[won ? "win" : "miss"];
+  return r < blue ? "blue" : r < blue + green ? "green" : "red";
+}
 function plainFreeze(s: GameState, role: Role, rng: Random) {
   const table = s.mode === "extra" ? "extra" : s.high ? "high" : "cz";
   const rate = freezeRates[table][role === "miss" ? "miss" : "small"];
@@ -146,13 +172,15 @@ export function freezeDraw(
   // A forced miss never picks the rainbow on its own. Only a chosen one wins.
   if (result === "miss" && color === "rainbow" && fixed !== "rainbow")
     color = "red";
+  const chance = color ? freezeWins[color] * successWeights[s.setting] : 0;
+  let outcomeRoll: number | undefined;
   const won =
     color === "rainbow" ||
     (result === "now"
       ? true
       : result === "miss"
         ? false
-        : !!color && rng() < freezeWins[color] * successWeights[s.setting]);
+        : !!color && (outcomeRoll = rng()) < chance);
   if (
     !won &&
     (!result || result === "auto") &&
@@ -165,6 +193,22 @@ export function freezeDraw(
   if (won && !color) color = "rainbow";
   // The last game always freezes. A loss that drew none shows a losing color
   // so the success rate stays the same.
-  if (last && !color) color = losingColor(s, rng());
+  if (
+    last &&
+    color !== "rainbow" &&
+    (s.setting === 0 || s.mode === "extra") &&
+    (!fixed || fixed === "auto") &&
+    (!result || result === "auto")
+  ) {
+    // Conditional on the result, the unused part of the winning roll is
+    // uniform. Reuse it so the recolouring consumes no extra game draw.
+    const roll =
+      outcomeRoll === undefined
+        ? rng()
+        : won
+          ? outcomeRoll / chance
+          : (outcomeRoll - chance) / (1 - chance);
+    color = finalColor(s, won, roll);
+  } else if (last && !color) color = losingColor(s, rng());
   return { event: won ? "pass" : "", color };
 }

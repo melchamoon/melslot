@@ -393,7 +393,7 @@ await test("同一設定の色別当選率は3経路と8G目の追加抽選で�
             assert(s.cue);
             s.cue.prize = "";
             play(s, game - 1);
-            spin(s, role, rate);
+            spin(s, role, rate * (setting === 1 ? 0.986 : 1.008));
             assert.equal(Boolean(s.cue?.prize), rate === win);
           }
         }

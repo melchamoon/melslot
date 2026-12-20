@@ -22,7 +22,7 @@ import {
   qualifyingNet,
   readyForFinale,
 } from "./results.ts";
-import { performer } from "./hold-story.ts";
+import { performer, revivalMove } from "./hold-story.ts";
 import { baseSkills, rushGames, settleHold } from "./rush.ts";
 import { applySkill, openGifts, awardPoints, resetGifts } from "./gifts.ts";
 import { bonusConsumption, finaleGames, roles } from "./rules.ts";
@@ -301,19 +301,15 @@ export function advanceGame(s: GameState, spin: Spin) {
   if (blueAmount) return;
   if (s.rematch?.right && spin.rush?.pursuit && spin.rush.right) {
     const { right } = spin.rush;
-    const move =
-      s.rematch.ultimate || s.rematch.story === "unison"
-        ? 9
-        : s.rematch.story === "count"
-          ? 8
-          : 7;
+    const peak = spin.verdict?.rim === 5 ? 4 : spin.verdict?.rim;
+    const move = revivalMove(peak, s.rematch.story, s.track);
     s.hold = {
       part: s.rematch.part,
       story: performer(move),
       total: 2,
       left: 1,
       pursuit: true,
-      peak: spin.verdict?.rim === 5 ? 4 : spin.verdict?.rim,
+      peak,
       move,
       right,
       ...(right.middle ? { middle: true as const } : {}),
@@ -329,7 +325,6 @@ export function advanceGame(s: GameState, spin: Spin) {
         story: h.story,
         part: h.part,
         ...(right ? { right } : {}),
-        ...(h.ultimate ? { ultimate: true as const } : {}),
       };
       s.hold = null;
       return;

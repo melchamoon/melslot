@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { triggerRates } from "../src/engine/draw-role.ts";
 import { storyStopCut } from "../src/engine/sound-cues.ts";
-import { storyLevel } from "../src/engine/hold-story.ts";
+import { moveRim, storyLevel } from "../src/engine/hold-story.ts";
 import { stages } from "../src/engine/story-lights.ts";
 import type { GameState, Setting } from "../src/engine/types.ts";
 
@@ -32,6 +32,7 @@ function tally() {
     redWins: 0,
     revivals: 0,
     revivalWins: 0,
+    revivalColors: [0, 0, 0],
     ultimate: 0,
     rewrites: 0,
     overturns: 0,
@@ -90,6 +91,7 @@ function summary(row: ReturnType<typeof tally>) {
     revival: rate(row.revivals, row.count),
     revivalShare: rate(row.revivalWins, row.hits),
     revivalWin: rate(row.revivalWins, row.revivals),
+    revivalColors: row.revivalColors.map((n) => rate(n, row.revivals)),
     ultimate: row.ultimate,
     cuts: row.cuts.map((c) => c.map(wins)),
     won: rate(row.hits, row.count),
@@ -227,6 +229,7 @@ export function sampleStories(
       for (const row of guaranteed ? [all] : [all, normal]) {
         row.revivals++;
         row.revivalWins++;
+        row.revivalColors[moveRim(retry) - 3]++;
         row.ultimate += Number(retry.move === 9);
       }
     }

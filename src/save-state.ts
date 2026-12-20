@@ -23,7 +23,13 @@ import {
 } from "./engine/boost.ts";
 import { restoreScene } from "./scene-view.ts";
 import { keepReply } from "./play-lines.ts";
-import { chargePeak, isHoldStory, validStory } from "./engine/hold-story.ts";
+import {
+  chargePeak,
+  isHoldStory,
+  validStory,
+  performer,
+  revivalMove,
+} from "./engine/hold-story.ts";
 import { validateStory, rushGames } from "./engine/rush.ts";
 import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
@@ -81,10 +87,7 @@ function validRematch(s: Pick<GameState, "rematch" | "mode" | "hold">) {
       isHoldStory(r.story) &&
       [-1, 0, 1, 2, 3].includes(r.part) &&
       (r.right === undefined || validStoryRight(r.right)) &&
-      (r.ultimate === undefined || (r.right && enabled(r.ultimate))) &&
-      Object.keys(r).every((k) =>
-        ["story", "part", "right", "ultimate"].includes(k),
-      ))
+      Object.keys(r).every((k) => ["story", "part", "right"].includes(k)))
   );
 }
 function validSkill(skill: Skill) {
@@ -368,9 +371,11 @@ export function restoreGameState(saved: GameState | undefined) {
     delete s.rematch.planned;
     if (!s.rematch.right && s.spin?.rush) delete s.spin.rush.pursuit;
   }
+  if (s.rematch && "ultimate" in s.rematch) delete s.rematch.ultimate;
   // Preserve the remaining games and award when restoring an older palette.
   for (const hold of [s.hold, s.spin?.rush?.hold]) {
     if (!hold?.total) continue;
+    if ("ultimate" in hold) delete hold.ultimate;
     const route: unknown = hold.revival;
     if (route === "always") hold.revival = "win";
     if (route === "miss") delete hold.revival;
@@ -378,6 +383,11 @@ export function restoreGameState(saved: GameState | undefined) {
     const peak = hold.peak as number | undefined;
     if (hold.pursuit) {
       if (peak === 2) hold.peak = 3;
+      // An older revival could skip from blue or green to rainbow.
+      if (hold.story && (hold.move === 9) !== (hold.peak === 4)) {
+        hold.move = revivalMove(hold.peak, hold.story, s.track);
+        hold.story = performer(hold.move);
+      }
     } else if (
       peak === 2 ||
       peak === 3 ||

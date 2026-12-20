@@ -354,7 +354,7 @@ await test("Vは初回成功限定。復活以外ではアルティメットユ�
     }).hold!;
     assert.notEqual(h.move, 9);
     assert.equal(!!h.guaranteed, hold === "judge");
-    assert.equal(!!h.ultimate, hold === "overturn");
+    if (hold === "overturn") assert.equal(h.total, 4);
     assert(h.total);
     assert.equal(h.peak, h.total === 2 ? 1 : h.total);
   }

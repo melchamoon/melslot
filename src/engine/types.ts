@@ -98,7 +98,6 @@ export interface Hold {
   guaranteed?: true;
   vMissed?: true;
   middle?: true;
-  ultimate?: true;
   total?: 2 | 3 | 4;
   left: 1 | 2 | 3 | 4;
   part: number;
@@ -108,7 +107,6 @@ export interface Rematch {
   story: HoldStory;
   part: number;
   right?: JudgeRight;
-  ultimate?: true;
 }
 export interface RushDraw {
   pursuit?: true;

@@ -293,7 +293,7 @@ for (const ultimate of [false, true]) {
         ...(ultimate ? { ultimate: "on" } : {}),
         move: "4",
         cutIn: "red",
-        holdTotal: "2",
+        holdTotal: ultimate ? "4" : "2",
         holdLeft: "1",
       });
       await page.keyboard.press("Space");

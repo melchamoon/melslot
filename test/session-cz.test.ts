@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { drawRole } from "../src/engine/draw-role.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import {
   freezeColors,
@@ -351,4 +352,41 @@ await test("上位CZの成功から特化ゾーンに昇格しても当該Gの�
   assert.equal(s.pay, 15);
   assert.equal(s.mode, "legend");
   assert.equal(s.left, 7);
+});
+
+await test("和楽器の最終Gは当落と虹を維持し、出現率と期待度が色順になる", () => {
+  for (const [setting, target] of [
+    [6, [0.3515, 0.2498, 0.2314, 0.1672]],
+    [7, [0.3346, 0.2384, 0.2216, 0.2054]],
+  ] as const) {
+    const s = session("extra", 1);
+    s.setting = setting;
+    const counts = freezeColors.map(() => ({ seen: 0, won: 0 }));
+    let seed = 1234567;
+    const random = () => {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      return (seed >>> 0) / 2 ** 32;
+    };
+    const samples = 200000;
+    for (let i = 0; i < samples; i++) {
+      const outcome = freezeDraw(
+        s,
+        drawRole("extra", random(), setting),
+        random,
+      );
+      const index = freezeColors.indexOf(outcome.color!);
+      counts[index].seen++;
+      if (outcome.event === "pass") counts[index].won++;
+    }
+    counts.forEach((count, i) => {
+      assert(Math.abs(count.seen / samples - target[i]) < 0.004);
+      if (i > 0) {
+        assert(counts[i - 1].seen > count.seen);
+        assert(counts[i - 1].won / counts[i - 1].seen < count.won / count.seen);
+      }
+    });
+    assert.equal(counts[3].seen, counts[3].won);
+  }
 });

@@ -18,17 +18,17 @@ void test("7を決める逆回転の導光板: シングルは白・青、ダブ
       100,
     );
   assert.deepEqual(share("bonus"), {
-    white: 450,
+    white: 400,
     blue: 400,
-    green: 100,
+    green: 150,
     red: 50,
   });
   assert.deepEqual(share("double"), {
-    white: 100,
-    blue: 150,
-    green: 350,
-    red: 350,
-    rainbow: 50,
+    white: 150,
+    blue: 350,
+    green: 290,
+    red: 170,
+    rainbow: 40,
   });
   assert.equal(
     judgeGlow("double", () => 0.9999),

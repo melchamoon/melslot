@@ -61,6 +61,7 @@ test("320pxで見どころを比較し、元の予約を残したまま詳細を
   await expect(page.locator("#draw-phase")).toHaveValue("st");
   await expect(page.locator("#draw-ultimate")).toHaveValue("on");
   await expect(page.locator("#draw-holdTotal")).toHaveValue("4");
+  await page.selectOption("#draw-ultimate", "auto");
   await page.selectOption("#draw-holdTotal", "3");
   expect((await saved(page)).debug?.force).toBe("bell");
   await page.click("#queueFlag");

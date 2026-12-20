@@ -161,7 +161,7 @@ for (const [ultimate, initialMove, revivalMove, line] of [
         hold: "overturn",
         ...(ultimate ? { ultimate: "on" } : {}),
         move: String(initialMove),
-        holdTotal: "2",
+        holdTotal: ultimate ? "4" : "2",
         holdLeft: "1",
       });
       const pull = () => page.keyboard.press("Space");

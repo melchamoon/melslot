@@ -83,7 +83,7 @@ export function victoryCue(s: GameState, spin: Spin) {
 // entries, since a fraction "late" of those entries will still win.
 function firstCut(s: GameState, roll: number) {
   const rates = storyRates(s);
-  const { lost } = revivalRates(rates);
+  const { lost } = revivalRates(s, rates);
   if (!lost) return "none";
   const late = rates.upgrade;
   const red = ((1 - lost) * 0.25) / (0.75 - late);

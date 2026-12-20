@@ -77,16 +77,21 @@ export function setupPreview(reserve: (draft: Draft) => void) {
   function refresh() {
     const result = control("stResult").value;
     const move = Number(control("stTechnique").value);
+    const route = control("stRoute");
+    if (result === "ultimate") route.value = "44";
+    route.disabled = result === "ultimate";
     const revival =
-      result === "ultimate" || (result === "overturn" && move % 3 === 0)
-        ? 9
-        : move % 3 === 1
-          ? 8
-          : 7;
+      route.value === "44"
+        ? moves[8]
+        : move % 3 === 0
+          ? `${moves[6]} / ${moves[7]}`
+          : move % 3 === 1
+            ? moves[7]
+            : moves[6];
     const retry = ["overturn", "ultimate"].includes(result);
     control("stRevival").disabled = !retry;
     element("#stPreviewSummary").textContent = retry
-      ? "復活技　" + moves[revival - 1]
+      ? "復活技　" + revival
       : "復活なし";
   }
   for (const id of Object.keys(fields)) {

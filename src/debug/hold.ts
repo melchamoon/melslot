@@ -26,14 +26,12 @@ export function holdDetails(f: Form, win: boolean, overturn = false) {
   };
   if (win || overturn) hold.right = { floor: "bonus" };
   if (overturn) hold.revival = "win";
-  if (
+  const ultimate =
     overturn &&
     f.pick("ultimate", "復活技", [
       ["auto", "自動"],
       ["on", moves[8]],
-    ]) === "on"
-  )
-    hold.ultimate = true;
+    ]) === "on";
   const move = f.pick<number | "auto">("move", "必殺技", [
     ["auto", "自動"] as const,
     ...moves.slice(0, 8).map((name, i) => [i + 1, name] as const),
@@ -65,19 +63,21 @@ export function holdDetails(f: Form, win: boolean, overturn = false) {
   const total = f.pick<NonNullable<Hold["total"]> | "auto">(
     "holdTotal",
     "総G数（必殺技を含む）",
-    [["auto", "自動（先頭から）"], ...lengths],
+    ultimate ? [lengths[2]] : [["auto", "自動（先頭から）"], ...lengths],
   );
   const peak = f.pick<StoryLevel | "auto">(
     "holdPeak",
     "最終色",
-    hold.guaranteed
-      ? total === "auto"
-        ? [["auto", "自動"]]
-        : [colors[total - 2]]
-      : [
-          ["auto", "自動"],
-          ...colors.filter((_, i) => total === "auto" || i <= total - 2),
-        ],
+    ultimate
+      ? [colors[2]]
+      : hold.guaranteed
+        ? total === "auto"
+          ? [["auto", "自動"]]
+          : [colors[total - 2]]
+        : [
+            ["auto", "自動"],
+            ...colors.filter((_, i) => total === "auto" || i <= total - 2),
+          ],
   );
   if (peak !== "auto") hold.peak = peak;
   if (total === "auto") return hold;

@@ -2,25 +2,25 @@ import type { GuideTone } from "./guide-timing.ts";
 import type { JudgeKind, Random } from "./engine/types.ts";
 
 // The light guide during the seven lever's reverse spin hints at the kind.
-// A single leans white or blue, a double green or red, and only a double
-// lights the rainbow. Weights are percentages. The blue seven has its own
+// Green and red favour a double, and only a double lights the rainbow.
+// Each stronger colour is less frequent from blue onward. The blue seven has its own
 // presentation and no flash yet.
 export const judgeGlows: Record<
   "bonus" | "double",
   readonly (readonly [GuideTone, number])[]
 > = {
   bonus: [
-    ["white", 45],
+    ["white", 40],
     ["blue", 40],
-    ["green", 10],
+    ["green", 15],
     ["red", 5],
   ],
   double: [
-    ["white", 10],
-    ["blue", 15],
-    ["green", 35],
-    ["red", 35],
-    ["rainbow", 5],
+    ["white", 15],
+    ["blue", 35],
+    ["green", 29],
+    ["red", 17],
+    ["rainbow", 4],
   ],
 };
 
