@@ -273,7 +273,7 @@
           ></audio>
           <div class="volume">
             <label for="volume">音量</label>
-            <input id="volume" type="range" min="0" max="100" value="100" />
+            <input id="volume" type="range" min="0" max="200" value="100" />
             <output id="level" for="volume"></output>
           </div>
         </div>
@@ -330,29 +330,45 @@
       const level = document.querySelector("#level");
       const volumeKey = "melslot.audio-report.volume";
 
-      function showVolume() {
-        volume.value = player.muted ? 0 : Math.round(player.volume * 100);
+      // Media elements stop at 100%. Boost only the part above unity.
+      let boost;
+      function applyVolume() {
+        const scale = volume.valueAsNumber / 100;
+        if (scale > 1 && !boost) {
+          const context = new AudioContext();
+          boost = context.createGain();
+          context.createMediaElementSource(player).connect(boost);
+          boost.connect(context.destination);
+        }
+        if (boost) boost.gain.value = Math.max(1, scale);
+        player.volume = Math.min(1, scale);
         level.textContent = volume.value + "%";
       }
 
-      try {
-        volume.value = localStorage.getItem(volumeKey) ?? 100;
-        player.volume = volume.valueAsNumber / 100;
-      } catch {
-        // Local files may have storage disabled.
-      }
-      showVolume();
-      player.addEventListener("volumechange", () => {
-        showVolume();
+      function showVolume() {
+        const scale = player.volume * (boost?.gain.value ?? 1);
+        volume.value = player.muted ? 0 : Math.round(scale * 100);
+        level.textContent = volume.value + "%";
         try {
           localStorage.setItem(volumeKey, volume.value);
         } catch {
           // Keep the current volume for this page.
         }
-      });
+      }
+
+      try {
+        volume.value = localStorage.getItem(volumeKey) ?? 100;
+      } catch {
+        // Local files may have storage disabled.
+      }
+      applyVolume();
+      player.addEventListener("play", () => boost?.context.resume());
+      player.addEventListener("volumechange", showVolume);
       volume.addEventListener("input", () => {
-        player.volume = volume.valueAsNumber / 100;
+        applyVolume();
+        boost?.context.resume();
         player.muted = false;
+        showVolume();
       });
 
       const sections = Array.from(document.querySelectorAll("[data-section]"));
