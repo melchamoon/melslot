@@ -3,37 +3,31 @@ import { playAdditionSound, playSample, stopSample } from "./audio.ts";
 import { gainIntroSeconds } from "./sample-bank.ts";
 import { applySkill } from "./engine/gifts.ts";
 import type { GameState, Gift } from "./engine/types.ts";
-import { parts, skillParts } from "./engine/skills.ts";
+import { skillParts } from "./engine/skills.ts";
 import { level } from "./engine/rush.ts";
-import { letterMark } from "./letter-marks.ts";
+import { drawLamp } from "./gift-lamp.ts";
 import { chest } from "./gift-chest.ts";
-import { symbolSource } from "./symbols.ts";
 
-function lampImage(part: number) {
-  const image = new Image();
-  image.src = symbolSource(skillParts[part].symbol);
-  image.alt = "";
-  return image;
-}
 const lamps = [...$("skills").querySelectorAll<HTMLElement>("[data-part]")];
-for (let i = 0; i < skillParts.length; i++) {
-  lamps[i].replaceChildren(lampImage(i));
-}
-lamps[skillParts.length].replaceChildren(letterMark("W"));
-export function paintSkills(skills: GameState) {
+export function paintSkills(skills: GameState, fresh = true) {
   for (let i = 0; i < lamps.length; i++) {
     const value =
       i < skillParts.length ? level(skills, i) : skills.doubleNext ? 2 : 0;
     const el = lamps[i];
+    const animate = fresh && !el.closest("[hidden], [data-calm]");
     if (el.dataset.level !== String(value)) {
-      el.dataset.level = String(value);
-      const label =
-        i < skillParts.length
-          ? parts[i] + " Lv." + value
-          : skills.doubleNext
-            ? "次回ダブル以上"
-            : "ダブル消灯";
-      el.setAttribute("aria-label", label);
+      drawLamp(el, i, value);
+      const shield = el.querySelector(".gift-shield");
+      if (shield && animate) {
+        shield.setAttribute("data-appear", "");
+        shield.addEventListener(
+          "animationend",
+          () => shield.removeAttribute("data-appear"),
+          { once: true },
+        );
+      }
+    } else if (!animate) {
+      el.querySelector(".gift-shield")?.removeAttribute("data-appear");
     }
   }
 }
@@ -133,21 +127,7 @@ export function revealGifts(
       const skill = applySkill(preview, reward);
       const part = skill.kind === "double" ? skillParts.length : skill.part;
       const lamp = lamps[part];
-      prize.append(lamp.firstElementChild!.cloneNode(true));
-      prize.style.setProperty(
-        "--light",
-        getComputedStyle(lamp).getPropertyValue("--light"),
-      );
-      prize.toggleAttribute(
-        "data-v",
-        skill.kind === "lamp" && skill.level === 2,
-      );
-      prize.setAttribute(
-        "aria-label",
-        skill.kind === "double"
-          ? "次回ダブル以上"
-          : parts[part] + " Lv." + skill.level,
-      );
+      drawLamp(prize, part, skill.kind === "double" ? 2 : skill.level);
       prizes.set(prize, lamp);
     }
     item.append(prize);

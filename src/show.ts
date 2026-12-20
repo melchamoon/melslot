@@ -21,12 +21,22 @@ import { practiceDisplay } from "./engine/practice.ts";
 import { displayPractice } from "./practice-scene.ts";
 const screen = element(".lcd");
 const cabinet = element("main");
+let lastRushGame: GameState | undefined;
 function showRush(s: GameState, settled: GameState, judge: boolean) {
   const active = !s.legend && ["rush", "bonus"].includes(s.mode);
   const collecting =
     s.mode === "bonus" && s.bonusType !== "opening" && !s.legend;
-  $("skills").hidden =
-    !active || judge || settled.bonusNotice?.kind === "judge";
+  const row = $("skills");
+  const fresh = settled === lastRushGame;
+  lastRushGame = settled;
+  const hidden = !active || judge || settled.bonusNotice?.kind === "judge";
+  if (!fresh || row.hidden !== hidden || cabinet.hasAttribute("data-calm")) {
+    row.toggleAttribute(
+      "data-enter",
+      fresh && !hidden && !cabinet.hasAttribute("data-calm"),
+    );
+  }
+  row.hidden = hidden;
   // The prologue awards no points, so it shows neither the meter nor gifts.
   const prologue = s.mode === "bonus" && s.bonusType === "opening";
   showGifts(settled, {
@@ -44,7 +54,7 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
     collecting && (settled.mode === "bonus" || finalGifts(settled))
       ? bonusSkills(s)
       : s;
-  paintSkills(skills);
+  paintSkills(skills, fresh);
 }
 // A load, settings change or repaint can put words on screen without
 // advancing the reels. Only a new line reached in play gets a sound.

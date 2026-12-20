@@ -288,39 +288,7 @@ main[data-calm] #giftReveal:has(~ #pointGain[data-center]) {
   place-items: center;
   width: 12cqw;
   height: 12cqw;
-  border-radius: 50%;
-  border: 0.65cqw solid #fffadd;
-  color: #692414;
-  background: radial-gradient(
-    circle at 38% 25%,
-    white,
-    var(--light) 62%,
-    #351040 145%
-  );
-  box-shadow:
-    0 0 0.5cqw #ac5e21,
-    0 0 3cqw #fff5b7,
-    0 0 5cqw var(--light);
   opacity: 0;
-}
-.gift-icon img {
-  width: 92%;
-  height: 92%;
-  object-fit: contain;
-}
-.gift-icon svg {
-  width: 75%;
-  fill: currentColor;
-}
-.gift-icon[data-v]::after {
-  content: "V";
-  position: absolute;
-  bottom: -2cqw;
-  right: -1.2cqw;
-  color: #fff873;
-  font: italic 1000 6.5cqw/1 var(--font-sign);
-  paint-order: stroke fill;
-  -webkit-text-stroke: 1.4cqw #6e1146;
 }
 #giftReveal .gift-icon:not(:has(*)) {
   animation: gift-deliver var(--flight) var(--emerge) both;

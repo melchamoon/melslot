@@ -205,7 +205,7 @@ for (const [points, flag, rate, total, level, tones] of [
         await expect(replay).toHaveAttribute("data-level", "0");
         const icon = reveal.locator(".gift-icon");
         await expect(icon).toHaveAttribute("aria-label", "リプレイ Lv.2");
-        await expect(icon).toHaveAttribute("data-v", "");
+        await expect(icon.locator(".gift-shield")).toHaveCount(1);
         await expect(reveal.locator(".gift-smoke")).toHaveCount(2);
         await page.clock.runFor(360);
         const [peak, mid, seated, end] = await icon.evaluate((el) => {
@@ -379,20 +379,53 @@ test("同じ役を3箱で引くと通常、V、Wの順に飛び、着地で対�
   const icons = page.locator("#giftReveal .gift-icon");
   await expect(icons).toHaveCount(3);
   await expect(icons.nth(0)).toHaveAttribute("aria-label", "リプレイ Lv.1");
-  await expect(icons.nth(1)).toHaveAttribute("data-v", "");
-  await expect(icons.nth(2).locator("svg")).toHaveCount(1);
+  await expect(icons.nth(0).locator(".gift-shield")).toHaveCount(0);
+  await expect(icons.nth(1)).toHaveAttribute("aria-label", "リプレイ Lv.2");
+  await expect(icons.nth(1).locator(".gift-shield")).toHaveCount(1);
+  await expect(icons.nth(2)).toHaveAttribute("data-part", "4");
+  await expect(icons.nth(2)).toHaveAttribute("aria-label", "次回ダブル以上");
+  await expect(icons.nth(2).locator(".gift-shield, img")).toHaveCount(0);
+  const art = (node: Element) =>
+    node.innerHTML
+      .replace(/gift-lamp-\d+-/g, "gift-lamp-")
+      .replace(' data-appear=""', "");
+  const flying = await icons.evaluateAll((nodes) =>
+    nodes
+      .slice(1)
+      .map((node) => node.innerHTML.replace(/gift-lamp-\d+-/g, "gift-lamp-")),
+  );
   await expect(icons).toHaveText(["", "", ""]);
   const lamps = page.locator('#skills [data-part="0"],#skills [data-part="4"]');
+  await expect(lamps.last()).toHaveAttribute("aria-label", "ダブル消灯");
+  const offW = await lamps.last().evaluate(art);
   await page.clock.runFor(2449);
   for (const lamp of await lamps.all())
     await expect(lamp).toHaveAttribute("data-level", "0");
   await page.clock.runFor(1);
   for (const lamp of await lamps.all())
     await expect(lamp).toHaveAttribute("data-level", "2");
+  await expect(lamps.last()).toHaveAttribute("aria-label", "次回ダブル以上");
+  expect(await lamps.first().evaluate(art)).toBe(flying[0]);
+  expect(await lamps.last().evaluate(art)).toBe(flying[1]);
+  expect(offW).toBe(flying[1]);
+  const gradientIds = await page
+    .locator(".gift-lamp linearGradient")
+    .evaluateAll((nodes) => nodes.map((node) => node.id));
+  expect(new Set(gradientIds).size).toBe(gradientIds.length);
   await page.reload();
   await expect(icons).toHaveCount(0);
-  for (const lamp of await lamps.all())
+  for (const lamp of await lamps.all()) {
     await expect(lamp).toHaveAttribute("data-level", "2");
+    await expect(lamp).toHaveCSS("animation-name", "none");
+  }
+  await expect(lamps.last()).toHaveAttribute("aria-label", "次回ダブル以上");
+  await expect(lamps.first().locator(".gift-shield")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  await expect(page.locator("#skills")).toHaveCSS("animation-name", "none");
+  expect(await lamps.first().evaluate(art)).toBe(flying[0]);
+  expect(await lamps.last().evaluate(art)).toBe(flying[1]);
 });
 
 test("左端の箱がスイカ枠の真上でも横に弧を描き、枠に重なるまで消えない", async ({

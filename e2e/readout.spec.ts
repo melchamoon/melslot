@@ -5,6 +5,7 @@ import { decideJudge } from "../src/engine/live-judge.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { enterBonus } from "./bonus-entry.ts";
+import { forceDetails, forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 
 function play(s: GameState, flag: Flag, random = 0.93) {
@@ -518,4 +519,90 @@ test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビ�
   await expect(page.locator("#bonusOrder > span")).toHaveText(["3", "2", "1"]);
   await expect(line).toBeEmpty();
   await expect(portrait).toHaveCount(0);
+});
+
+test("全役VとW点灯はボーナス・STで同じ意匠になり、隣の図柄やゲージを覆わない", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const bonus = initial();
+  enterBonus(bonus, "bonus");
+  play(bonus, "miss");
+  bonus.skills = [2, 2, 2, 2];
+  bonus.doubleNext = true;
+  const st: GameState = {
+    ...initial(),
+    mode: "rush",
+    phase: "main",
+    left: 9,
+    skills: [2, 2, 2, 2],
+    doubleNext: true,
+  };
+  await openSaved(page, bonus);
+  const row = page.locator("#skills");
+  const art = () =>
+    row
+      .locator("[data-part]")
+      .evaluateAll((nodes) =>
+        nodes.map((node) =>
+          node.innerHTML
+            .replace(/gift-lamp-\d+-/g, "gift-lamp-")
+            .replace(' data-appear=""', ""),
+        ),
+      );
+  await expect(row.locator(".gift-shield")).toHaveCount(4);
+  const bonusArt = await art();
+  await load(page, st);
+  await expect(row.locator(".gift-shield")).toHaveCount(4);
+  await expect(row.locator('[data-part="4"]')).toHaveAttribute(
+    "aria-label",
+    "次回ダブル以上",
+  );
+  expect(await art()).toEqual(bonusArt);
+  for (const width of [320, 360, 430, 1440]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 920 : 640 });
+    const overlaps = await row.evaluate((node) => {
+      const frame = node.closest(".lcd")!.getBoundingClientRect();
+      const meter = document.querySelector("#points")!.getBoundingClientRect();
+      const lamps = [...node.children];
+      return lamps.slice(0, -1).map((lamp, i) => {
+        const shield = lamp
+          .querySelector(".gift-shield path")!
+          .getBoundingClientRect();
+        const next = lamps[i + 1]
+          .querySelector("img, .gift-face g")!
+          .getBoundingClientRect();
+        return (
+          shield.bottom > frame.bottom ||
+          shield.right > meter.left ||
+          shield.right > next.left
+        );
+      });
+    });
+    expect(overlaps).toEqual([false, false, false, false]);
+  }
+  // The debug reservation reaches the same display through normal stops.
+  await load(page, initial());
+  await forceDetails(page, "at", {
+    phase: "main",
+    left: "9",
+    track: "drum",
+    hold: "none",
+    skill0: "2",
+    skill1: "2",
+    skill2: "2",
+    skill3: "2",
+    doubleNext: "on",
+  });
+  await page.click("#lowerPanel");
+  for (const key of "123") await page.keyboard.press(key);
+  await forceNext(page, "miss");
+  await page.click("#lowerPanel");
+  await expect(row).toBeVisible();
+  await expect(row.locator(".gift-shield")).toHaveCount(4);
+  await expect(row.locator('[data-part="4"]')).toHaveAttribute(
+    "aria-label",
+    "次回ダブル以上",
+  );
+  expect(await art()).toEqual(bonusArt);
 });

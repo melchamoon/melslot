@@ -6,59 +6,47 @@
   gap: 0.75cqw;
   pointer-events: none;
 }
-#skills span {
-  --light: #44c7ff;
+#skills > span {
   position: relative;
   display: grid;
   place-items: center;
   height: 5.2cqw;
   width: 5.2cqw;
-  background: #17082d;
-  border: 0.45cqw solid #796d9c;
-  border-radius: 50%;
-  font: italic 900 3.5cqw/1 var(--font-sign);
 }
-#skills .letter-mark {
-  width: 3.3cqw;
-  fill: currentColor;
-}
-#skills img {
-  width: 88%;
-  height: 88%;
-  object-fit: contain;
-}
-#skills span:nth-child(2) {
-  --light: #ff335e;
-}
-#skills span:nth-child(3) {
-  --light: #47ff81;
-}
-#skills span:nth-child(4) {
-  --light: #cf52ff;
-}
-#skills span:nth-child(5) {
-  --light: #fff361;
-}
-#skills [data-level="0"] {
-  filter: grayscale(0.88) brightness(0.72);
-}
-#skills span:not([data-level="0"]) {
-  border-color: #ffffdd;
-  background: var(--light);
-  box-shadow: 0 0 1.25cqw var(--light);
-}
-#skills [data-level="2"]:not(:last-child):after {
-  content: "V";
-  position: absolute;
-  color: #fff873;
-  font: italic 1000 3.6cqw/1 var(--font-sign);
-  bottom: -1.5cqw;
-  right: -1cqw;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 0.95cqw #6e1146;
-}
-#skills [data-level="2"]:last-child {
-  color: #6f2310;
+.gift-lamp {
+  & > .gift-face,
+  & > .gift-shield {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  & > img {
+    position: absolute;
+    width: 80%;
+    height: 80%;
+    object-fit: contain;
+    filter: drop-shadow(0 0.14cqw 0.12cqw #080218);
+  }
+  &[data-level="0"] {
+    filter: grayscale(0.85) brightness(0.58);
+    & > img {
+      opacity: 0.7;
+    }
+  }
+  &:not([data-level="0"]) {
+    filter: drop-shadow(0 0 0.4cqw var(--light));
+  }
+  &[data-level="2"] > img {
+    top: 2%;
+    left: 3%;
+    width: 72%;
+    height: 72%;
+  }
+  & > .gift-shield {
+    z-index: 2;
+  }
 }
 #points.full b {
   color: #fff0cd;
