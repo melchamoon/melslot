@@ -21,10 +21,13 @@ def contour(shape, y, d, m, bev):
 
 
 oblist = set(parts.objects)
-surf = mat("Candy blue", (0.02, 0.28, 0.93), 0.47, 0.16)
-pearl = mat("Pearl", (0.92, 0.95, 1), 0.32, 0.15)
-maple = mat("Amber wood", (0.52, 0.22, 0.048), 0.15, 0.34)
-ebony = mat("Rosewood", (0.047, 0.009, 0.021), 0.13, 0.34)
+# The guitar's own finishes, kept apart from the shared stage and outfit colours.
+# The body is white to the back and sides; the pickguard is a glossier white.
+guitarWhite = mat("Guitar white", (0.83, 0.83, 0.8), 0, 0.42)
+guitarGuard = mat("Guitar guard", (0.92, 0.92, 0.89), 0, 0.1)
+guitarCoil = mat("Guitar pickup", (0.88, 0.87, 0.82), 0, 0.36)
+maple = mat("Guitar maple", (0.72, 0.43, 0.16), 0, 0.38)
+ebony = mat("Rosewood", (0.065, 0.024, 0.012), 0.05, 0.4)
 shape = [
     (-3, 0),
     (-2.92, 0.62),
@@ -47,9 +50,9 @@ shape = [
     (-2.02, -0.91),
     (-2.66, -0.91),
 ]
-contour(shape, 0, 0.12, shell, 0.065)
-contour([(x * 0.985 - 0.027, y * 0.972) for x, y in shape], -0.185, 0.007, mint, 0.009)
-contour([(x * 0.966 - 0.061, y * 0.946) for x, y in shape], -0.21, 0.012, bubble, 0.016)
+contour(shape, 0, 0.12, guitarWhite, 0.065)
+contour([(x * 0.985 - 0.027, y * 0.972) for x, y in shape], -0.185, 0.007, guitarWhite, 0.009)
+contour([(x * 0.966 - 0.061, y * 0.946) for x, y in shape], -0.21, 0.012, guitarWhite, 0.016)
 contour(
     [
         (-2.72, 0.07),
@@ -64,7 +67,7 @@ contour(
     ],
     -0.255,
     0.012,
-    pearl,
+    guitarGuard,
     0.014,
 )
 # Neck, fretboard and headstock
@@ -83,7 +86,7 @@ contour(
     ],
     -0.183,
     0.072,
-    bubble,
+    maple,
     0.028,
 )
 for i in range(6):
@@ -95,21 +98,22 @@ for i in range(23):
     x = -1.04 + (2 ** (i / 22) - 1) * 3.88
     cube((x, -0.287, 0), (0.012, 0.016, 0.305), steel, 0.005)
     if i in (3, 5, 7, 9, 12, 15, 17, 19):
-        cylinder((x - 0.064, -0.29, 0), 0.022, 0.006, pearl, front, 0.002)
-for x in [-1.37, -1.83]:
-    cube((x, -0.286, 0), (0.237, 0.065, 0.492), black, 0.021)
-    for dx in [-0.053, 0.053]:
-        cube((x + dx, -0.319, 0), (0.093, 0.034, 0.421), steel, 0.012)
-        for i in range(6):
-            cylinder(
-                (x + dx, -0.34, (i - 2.5) * 0.063),
-                0.012,
-                0.008,
-                black,
-                front,
-                0.003,
-                12,
-            )
+        cylinder((x - 0.064, -0.29, 0), 0.022, 0.006, guitarGuard, front, 0.002)
+# Three slim single coils on the guard, the bridge one slanted, under the strings.
+for x, slant in [(-1.24, 0), (-1.6, 0), (-1.95, 0.16)]:
+    coil = cube((x, -0.3, 0), (0.105, 0.064, 0.43), guitarCoil, 0.03)
+    coil.rotation_euler.y = slant
+    for i in range(6):
+        z = (i - 2.5) * 0.06
+        cylinder(
+            (x + z * sin(slant), -0.334, z * cos(slant)),
+            0.011,
+            0.006,
+            steel,
+            front,
+            0.002,
+            12,
+        )
 cube((-2.185, -0.30, 0), (0.214, 0.086, 0.475), steel, 0.018)
 for j in range(6):
     z = (j - 2.5) * 0.060
@@ -122,12 +126,8 @@ for j in range(6):
         steel,
     )
 for x, z in [(-2.02, -0.64), (-1.75, -0.48), (-1.52, -0.36)]:
-    cylinder((x, -0.31, z), 0.083, 0.093, steel, front)
-    cylinder((x, -0.365, z), 0.063, 0.02, black, front)
-    rod((x, -0.38, z), (x + 0.027, -0.38, z + 0.038), 0.008, mint)
-star((-2.54, -0.267, -0.51), 0.225, pearl)
-star((-2.54, -0.286, -0.51), 0.156, pink)
-star((-2.5, -0.286, 0.672), 0.092, orange)
+    cylinder((x, -0.31, z), 0.075, 0.093, guitarCoil, front)
+    cylinder((x, -0.36, z), 0.06, 0.02, guitarGuard, front)
 root = bp.data.objects.new("Solo", None)
 parts.objects.link(root)
 for ob in set(parts.objects) - oblist - {root}:

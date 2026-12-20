@@ -8,8 +8,6 @@ guitar and duo loops. Functions keep their names out of the shared build dict.
 LOOK_MATERIALS = {
     "Porcelain": (0.0, 0.58, 0.03),
     "Peach": (0.0, 0.55, 0.25),
-    "Hoodie": (0.0, 0.55, None),
-    "Bubblegum": (0.0, 0.55, None),
 }
 # Hair, including the copies dip() made for the green-to-pink tips.
 LOOK_HAIR = {
@@ -53,18 +51,6 @@ def _look_apply():
         ]
         assert found, base
         return found
-
-    # The guitar's red top and headstock keep their painted gloss.
-    (gum,) = family("Bubblegum")
-    paint = gum.copy()
-    paint.name = "Guitar paint"
-    painted = 0
-    for o in bpy.data.objects["Solo"].children:
-        for i, m in enumerate(getattr(o.data, "materials", ())):
-            if m == gum:
-                o.data.materials[i] = paint
-                painted += 1
-    assert painted == 2, painted
 
     for name, (mm, rr, ee) in LOOK_MATERIALS.items():
         (m,) = family(name)
@@ -161,12 +147,16 @@ for _material in list(bp.data.materials):
         "Iced soda": "mint",
         "Blueberry": "blue",
         "Grape": "blue",
-        "Hoodie": "cloth",
-        "Bubblegum": "cloth",
         "Jacket": "cloth",
         "Sleeve": "cloth",
-        "Boot": "cloth",
         "Sneaker": "cloth",
+        "Shorts": "cloth",
+        "Shorts leg": "cloth",
+        "Sock": "cloth",
+        "Collar": "cloth",
+        "Hood": "cloth",
+        "Hood lining": "cloth",
+        "Drawstring": "cloth",
     }.get(_material.name.split(".")[0])
     if _kind and _material.users:
         _cel_apply(_material, _kind)

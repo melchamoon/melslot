@@ -25,6 +25,25 @@ guitarist, riff, pickHand = musician(x2, y2, 2.512, False)
 build("guitar")
 root.parent = guitarist
 root.scale = (0.48, 0.48, 0.48)
+# A black strap from the upper horn over her left shoulder, across her back
+# to the end pin: flat pieces laid between points on the guitar and torso
+# every frame, so it never doubles a line painted on the chest.
+strapLeather = mat("Strap", (0.012, 0.012, 0.014), 0, 0.88)
+strap = [parent(cube((0, 0, 0), (1, 1, 1), strapLeather, 0.0), guitarist) for _ in range(5)]
+# The red-orange pick sticks out from under the picking hand on the string side.
+pickRed = mat("Pick", (0.95, 0.16, 0.025), 0, 0.3)
+pickMesh = bp.data.meshes.new("Pick")
+pickMesh.from_pydata(
+    [(0.13 * sin(a) * (1 + 0.35 * cos(3 * a)), 0, 0.13 * cos(a) * (1 + 0.35 * cos(3 * a)))
+     for a in (2 * pi * i / 36 for i in range(36))],
+    [],
+    [tuple(range(36))],
+)
+pick = bp.data.objects.new("Pick", pickMesh)
+parts.objects.link(pick)
+pick.modifiers.new("Body", "SOLIDIFY").thickness = 0.03
+finish(pick, pickRed, 0.008)
+pick.parent = guitarist
 # Reflective stage and front footlights
 cube((0, 0.13, -0.338), (55, 26, 0.126), deep)
 cylinder((0, 0, -0.143), 5.52, 0.286, black, num=128)
@@ -685,11 +704,41 @@ def play_guitar(t, swing, impact):
     b = int(t // 1) % 8
     fret = lerp(shapes[b], shapes[(b + 1) % 8], smooth((t % 1 - 0.72) / 0.24))
     guitarRig[-1](guitarRig["carry"]((-0.494, 0, 2.171)), picking)
+    pick.matrix_basis = placed @ Matrix.Translation(
+        (-1.657 - 0.26, thin_y(-0.375) - 0.05, reach * p + STRUM_BIAS - 0.2)
+    ) @ Matrix.Rotation(0.6, 4, "Y")
+    lay_strap(guitar_point)
     guitarRig[1](
         guitarRig["carry"]((0.494, 0, 2.171)),
         guitar_point(fret, -0.366, -0.105),
     )
     return lean
+
+
+# Strap path on the resting torso (actor space, before the torso moves):
+# front of the left shoulder, over it, down the back past the folded hood,
+# to the lower back on her right.
+_NAGI = 2.512
+STRAP_BODY = [
+    (0.3, torso_y(0.3, -0.16) - 0.035, _NAGI - 0.16),
+    (0.32, 0.0, _NAGI - 0.0),
+    (0.27, torso_y(0.27, -0.16, True) + 0.035, _NAGI - 0.16),
+    (-0.05, 0.53, _NAGI - 0.5),
+    (-0.42, torso_y(-0.42, -0.95, True) + 0.04, _NAGI - 0.95),
+]
+
+
+def lay_strap(guitar_point):
+    horn = guitar_point(-0.26, thin_y(0), 0.84)
+    tail = guitar_point(-3.06, thin_y(0), 0)
+    points = [horn] + [guitarRig["carry"](p) for p in STRAP_BODY] + [tail]
+    middle = guitarRig["carry"]((0, 0, _NAGI - 0.66))
+    for piece, a, b in zip(strap, points, points[1:]):
+        along = b - a
+        normal = (a + b) * 0.5 - middle
+        width = along.cross(normal)
+        aim(piece, (a + b) * 0.5, along, width)
+        piece.scale = (0.13, 0.024, along.length + 0.03)
 
 
 def play_drums(t, turn):

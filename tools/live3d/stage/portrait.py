@@ -63,7 +63,7 @@ def _expression_tile(drum, closed, alternate):
                 -0.162,
                 0.098,
                 0.111,
-                (0.47, 0.146, 0.031) if drum else (0.036, 0.228, 0.46),
+                (0.47, 0.146, 0.031) if drum else (0.15, 0.07, 0.58),
             )
             oval(cx, -0.103, 0.086, 0.126, outline)
             oval(cx - 0.044, -0.051, 0.039, 0.041, (1, 1, 1))
@@ -337,8 +337,9 @@ def painted_head(parentObj, drum):
             )
         pads(local)
     else:
+        # Both crosses sit on her right temple, screen left from the front.
         for i in range(2):
-            x = 0.795 - i * 0.115
+            x = -(0.795 - i * 0.115)
             z = 0.431 + i * 0.207
 
             # Conform both crosses to the curved surface, even at grazing angles.

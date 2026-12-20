@@ -1,17 +1,21 @@
-"""Build the full kit, including stands, lathed cymbals and LED shells."""
+"""Build the full kit: red shells, white heads, silver rims, stands and lathed cymbals."""
+
+# The kit's own lacquer, heads and rims. The shared stage colours stay as they are.
+kitShell = mat("Kit lacquer", (0.52, 0.014, 0.016), 0.18, 0.24)
+kitSkin = mat("Kit head", (0.84, 0.82, 0.76), 0, 0.5)
+kitRim = mat("Kit rim", (0.8, 0.82, 0.86), 0.95, 0.16)
 
 
-def drum(pos, r, d, rot, col, led):
+def drum(pos, r, d, rot):
     def sp(x, y, z):
         return Vector(pos) + Euler(rot).to_matrix() @ Vector((x, y, z))
 
-    cylinder(pos, r, d, col, rot, 0.025, 80)
+    cylinder(pos, r, d, kitShell, rot, 0.025, 80)
     for sign in [-1, 1]:
         z = sign * d / 2
-        cylinder(sp(0, 0, z), r * 0.99, 0.036, head, rot, 0.005)
-        ring(sp(0, 0, z), r, 0.036, steel, rot)
-        ring(sp(0, 0, z * 0.89), r, 0.022, led, rot)
-        ring(sp(0, 0, z * 1.05), r * 0.928, 0.008, steel, rot)
+        cylinder(sp(0, 0, z), r * 0.99, 0.036, kitSkin, rot, 0.005)
+        ring(sp(0, 0, z), r, 0.036, kitRim, rot)
+        ring(sp(0, 0, z * 1.05), r * 0.928, 0.008, kitRim, rot)
     for j in range(10):
         a = 2 * pi * j / 10
         x, y = cos(a) * (r + 0.016), sin(a) * (r + 0.016)
@@ -82,7 +86,7 @@ def cymbal(x, y, z, r, t, side):
     cylinder((x, y, z + 0.18), 0.028, 0.03, steel)
 
 
-drum((0, -0.35, 0.94), 0.88, 1.05, front, shell, pink)
+drum((0, -0.35, 0.94), 0.88, 1.05, front)
 for side in [-1, 1]:
     rod((side * 0.62, -0.74, 0.6), (side * 0.91, -0.95, 0.06), 0.025, steel)
     drum(
@@ -90,11 +94,9 @@ for side in [-1, 1]:
         0.46,
         0.59,
         (0.23, side * -0.17, side * 0.04),
-        violet,
-        mint,
     )
     rod((side * 0.51, -0.03, 1.85), (side * 0.32, -0.04, 1.3), 0.036, steel)
-    drum((side * 1.44, 0.19, 1.32), 0.57, 0.82, (0.12, side * -0.1, 0), shell, pink)
+    drum((side * 1.44, 0.19, 1.32), 0.57, 0.82, (0.12, side * -0.1, 0))
     for x in [-0.4, 0.4]:
         rod(
             (side * 1.44 + x, 0.01, 1.11),
@@ -105,11 +107,7 @@ for side in [-1, 1]:
     cymbal(side * 1.56, 0.48, 2.72, 0.76, side * 0.23, side)
     cymbal(side * 2.21, 0.58, 2.11, 0.59, side * 0.19, side)
 
-star((0, -0.91, 0.95), 0.61, orange)
-star((0, -0.94, 0.95), 0.49, shell)
-star((0, -0.96, 0.95), 0.30, white)
-ring((0, -0.915, 0.94), 0.714, 0.015, orange, front)
-drum((0.016, 0.56, 1.899), 0.432, 0.216, (0.051, 0, 0), steel, mint)
+drum((0.016, 0.56, 1.899), 0.432, 0.216, (0.051, 0, 0))
 stand(0.016, 0.56, 1.765)
 stand(-0.964, 0.759, 2.215)
 for h in [2.174, 2.227]:

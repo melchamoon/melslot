@@ -35,3 +35,5 @@ blender --background --factory-startup --disable-autoexec --offline-mode -noaudi
 - ゲームは各映像の 4 秒を 120 BPM の 8 拍として、ボーナス曲の拍に合わせます（[stage-film.ts](/src/stage-film.ts)）。
   30 fps・120 コマの長さと、8 拍で一巡する動きを保ってください。
 - 映像を差し替えたら `node --test test/debug-film-sound.test.ts` を実行します。
+- 楽器と衣装の色は専用の材質で持ちます。`cast3d.py` の共有色を変えると、舞台のメーターや照明の飾りまで変わります。
+- メルの左手はスネアとハイハットの振りかぶりで左の鎖骨の前を通ります。ヘッドホンの左の耳当ては肩の上に置き、手・スティック・うなずく頭と全コマで重ならないようにしています。
