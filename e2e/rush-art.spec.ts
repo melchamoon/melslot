@@ -1,3 +1,4 @@
+import { observeConcertShots, readyConcertShots } from "./concert-shots.ts";
 import type { Page } from "@playwright/test";
 import { passEntryTitle } from "./entry-title.ts";
 import { initial } from "../src/engine/game.ts";
@@ -40,6 +41,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0.98;
   });
+  await observeConcertShots(page);
   await page.goto("/");
 });
 
@@ -76,6 +78,7 @@ test("初回と通常・上位前半は4秒ごとに担当→ソロ→合奏。2
       });
       const lead = track === "drum" ? "stage-red" : "stage-blue";
       await shot(page, lead);
+      await readyConcertShots(page, lead, "rush-" + track, "rush-band");
       await expect(page.locator(deck)).toHaveAttribute("data-state", "running");
       for (const name of ["rush-" + track, "rush-band", lead]) {
         const old = await page.locator(deck).getAttribute("data-shot");
@@ -108,6 +111,7 @@ test("上位前半の3停止と手動BETで写真を巻き戻さず、後半の�
 }) => {
   await load(page, { upper: true, track: "guitar", left: 1 });
   await shot(page, "stage-blue");
+  await readyConcertShots(page, "stage-blue", "rush-guitar", "rush-band");
   await page.clock.fastForward(4000);
   const solo = await shot(page, "rush-guitar");
   const original = await solo.elementHandle();

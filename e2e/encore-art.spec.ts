@@ -1,3 +1,4 @@
+import { observeConcertShots, readyConcertShots } from "./concert-shots.ts";
 import { visibility } from "./visibility.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
@@ -29,6 +30,7 @@ async function load(
   const now = Date.UTC(2026, 0, 1);
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 60000);
+  await observeConcertShots(page);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#count")).toHaveText("残り " + left + " G");
 }
@@ -79,6 +81,7 @@ for (const upper of [false, true]) {
       const first = upper ? "guitar" : "drum";
       const other = upper ? "drum" : "guitar";
       const image = await shot(page, first);
+      await readyConcertShots(page, "st-drum", "st-guitar", "st-duet");
       const camera = await image.evaluateHandle((el) =>
         el
           .getAnimations()
@@ -144,6 +147,7 @@ test("メニュー・画面非表示で残り時間を止める", async ({ page 
   await load(page);
   const stage = page.locator(deck);
   const first = await shot(page, "drum");
+  await readyConcertShots(page, "st-drum", "st-guitar", "st-duet");
   await page.clock.fastForward(2600);
   const freeze = async () => {
     await expect(stage).toHaveAttribute("data-state", "paused");
@@ -181,6 +185,7 @@ test("先頭の絵がなくても残りを順に表示し、画像が全滅し�
   await page.route(/st-drum[.]jpg$/, (route) => route.abort());
   await load(page);
   await shot(page, "guitar");
+  await readyConcertShots(page, "st-guitar", "st-duet");
   await page.clock.fastForward(3400);
   await shot(page, "duet");
   await page.route(/st-(?:guitar|duet)[.]jpg$/, (route) => route.abort());

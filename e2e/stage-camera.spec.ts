@@ -1,3 +1,4 @@
+import { observeConcertShots, readyConcertShots } from "./concert-shots.ts";
 import { visibility } from "./visibility.ts";
 import type { Locator, Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
@@ -36,6 +37,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0.98;
   });
+  await observeConcertShots(page);
   await page.goto("/");
 });
 
@@ -128,6 +130,7 @@ test("練習2面・楽曲・セッション・RUSH全5カットは絵だけが�
     else await expect(deck).toHaveCSS("background-image", source);
     const hud = await cameraFrames(picture, pan, player);
     if (!player) continue;
+    await readyConcertShots(page, still, "rush-" + s.track, "rush-band");
     for (const cut of ["rush-" + s.track, "rush-band"]) {
       await page.clock.fastForward(4000);
       const next = deck.locator('.rush-scenes img[data-shot="' + cut + '"]');
