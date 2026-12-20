@@ -1,3 +1,6 @@
+import { storyRates } from "./st-trigger.ts";
+import { revivalRates } from "./story-lights.ts";
+import { cutSounds } from "../sample-bank.ts";
 import { awardAmountTier } from "./award-amount.ts";
 import { currentLegend } from "./legend.ts";
 import { announcedVictory, enteringStory } from "./hold-story.ts";
@@ -75,17 +78,40 @@ export function victoryCue(s: GameState, spin: Spin) {
     : "";
 }
 
-// Sound the closing lever independently of any border upgrade. This
-// predicate is evaluated on input, never in a render or resume handler.
-export function finalLeverCue(s: GameState) {
-  return s.mode === "rush" &&
-    s.hold?.story &&
-    s.hold.left === 1 &&
-    s.spin?.rush?.final &&
-    !s.spin.stopped.length &&
-    !s.spin.verdict
-    ? "buildUp"
-    : "";
+// Take 30% of secured rights. Balance red misses against those wins,
+// including later conversions on the failure lever and the revival attack.
+function redChance(s: GameState) {
+  const rates = storyRates(s);
+  const { lost, loss } = revivalRates(rates);
+  const q = rates.upgrade;
+  const late = q + (1 - q) * loss * q;
+  const win = 0.3;
+  if (s.spin?.rush?.right || !lost) return win;
+  return Math.min(1, (win * (1 - lost)) / (lost * (3 - 4 * late)));
+}
+
+// Called once on the actual lever. Rendering and reload never draw a cut.
+export function finalLeverCue(s: GameState, random: () => number) {
+  const h = s.hold;
+  if (
+    s.mode !== "rush" ||
+    !h?.story ||
+    h.left !== 1 ||
+    !s.spin?.rush?.final ||
+    s.spin.stopped.length ||
+    s.spin.verdict
+  )
+    return undefined;
+  const face = { count: "drum", answer: "string", unison: "duo" } as const;
+  const color = h.pursuit
+    ? "red"
+    : (h.cutIn ?? (random() < redChance(s) ? "red" : "normal"));
+  const sound = h.pursuit
+    ? h.move === 9
+      ? "overlayResultRainbowA"
+      : "overlayResultMediumA"
+    : cutSounds[color];
+  return { color, face: face[h.story], sound } as const;
 }
 
 // Compare the current row before and after this stop. Restored lamps,

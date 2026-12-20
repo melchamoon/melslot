@@ -234,7 +234,7 @@ const storyTest = test.extend({
 });
 
 storyTest(
-  "チャージは既存音、必殺技は決着音を一度だけ鳴らし復元は無音",
+  "通常カットインの音は必殺技レバーで一度だけ鳴らし復元は無音",
   async ({ page }) => {
     await readyTakes(page);
     await forceDetails(page, "hold", {
@@ -242,6 +242,7 @@ storyTest(
       hold: "judge",
       move: "4",
       holdPeak: "3",
+      cutIn: "normal",
       holdTotal: "2",
     });
     await page.keyboard.press("Space");
@@ -257,7 +258,12 @@ storyTest(
       (await playLog(page))
         .filter((t) => ["hotCut", "buildUp", "normalCut"].includes(t.key))
         .map((t) => t.key);
-    expect(await cues()).toEqual(["buildUp"]);
+    expect(await cues()).toEqual(["normalCut"]);
+    await expect(
+      page.locator(
+        '#stStory .st-last-cut[data-cut="normal"][data-face="drum"]',
+      ),
+    ).toBeVisible();
     await stop(page, "12");
     await page.reload();
     await readyTakes(page);
@@ -269,3 +275,55 @@ storyTest(
     );
   },
 );
+
+for (const ultimate of [false, true]) {
+  storyTest(
+    "初回赤と復活赤で専用音を一度だけ鳴らす " +
+      (ultimate ? "アルティメット" : "通常復活"),
+    async ({ page }) => {
+      await readyTakes(page);
+      await forceDetails(page, "hold", {
+        phase: "main",
+        hold: ultimate ? "overturn" : "pursuit",
+        ...(ultimate ? { ultimate: "on" } : {}),
+        move: "4",
+        cutIn: "red",
+        holdTotal: "2",
+        holdLeft: "1",
+      });
+      await page.keyboard.press("Space");
+      await stop(page);
+      const cues = async () =>
+        (await playLog(page))
+          .filter((t) =>
+            [
+              "normalCut",
+              "hotCut",
+              "overlayResultMediumA",
+              "overlayResultRainbowA",
+              "buildUp",
+            ].includes(t.key),
+          )
+          .map((t) => t.key);
+      for (let i = 0; i < 3; i++) {
+        await draw(page, "miss");
+        if (i !== 1)
+          await expect(
+            page.locator('#stStory .st-last-cut[data-cut="red"]'),
+          ).toBeVisible();
+        if (i < 2) {
+          expect(await cues()).toEqual(["hotCut"]);
+          await stop(page);
+        }
+      }
+      expect(await cues()).toEqual([
+        "hotCut",
+        ultimate ? "overlayResultRainbowA" : "overlayResultMediumA",
+      ]);
+      await page.reload();
+      await readyTakes(page);
+      await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
+      expect(await cues()).toEqual([]);
+    },
+  );
+}

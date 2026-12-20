@@ -1,5 +1,4 @@
 import { bonusSound, lever, playAccent, playSample } from "./audio.ts";
-import { finalLeverCue } from "./engine/sound-cues.ts";
 import type { Clip, FreezeColor, GameState, Verdict } from "./engine/types.ts";
 import { alignsReels } from "./engine/verdict.ts";
 import type { reelReveal } from "./reel-reveal.ts";
@@ -64,8 +63,6 @@ export function leverReveal(
     // A reversal defers the first rise to the actual story opening.
     if (chance && align) reveal.start(from, "chance", onset);
     if (!reveal.active) playStoryAccent(s);
-    const closing = finalLeverCue(s);
-    if (closing) playSample(closing);
     if (chance) {
       update();
       return true;

@@ -54,6 +54,12 @@ export function holdDetails(
     ]) === "on"
   )
     hold.guaranteed = true;
+  const cutIn = f.pick("cutIn", "初回カットイン", [
+    ["auto", "自動"],
+    ["normal", "通常"],
+    ["red", "赤"],
+  ]);
+  if (cutIn !== "auto") hold.cutIn = cutIn;
   const total = f.pick<NonNullable<Hold["total"]> | "auto">(
     "holdTotal",
     "総G数（必殺技を含む）",

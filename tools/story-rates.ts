@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { triggerRates } from "../src/engine/draw-role.ts";
+import { finalLeverCue } from "../src/engine/sound-cues.ts";
 import { storyLevel } from "../src/engine/hold-story.ts";
 import type { GameState, Setting } from "../src/engine/types.ts";
 
@@ -24,6 +25,8 @@ function tally() {
     ),
     count: 0,
     hits: 0,
+    red: 0,
+    redWins: 0,
     revivals: 0,
     revivalWins: 0,
     ultimate: 0,
@@ -70,6 +73,9 @@ function summary(row: ReturnType<typeof tally>) {
   const wins = ([miss, hit]: number[]) => rate(hit, hit + miss);
   return {
     n: row.count,
+    red: row.red,
+    redWins: row.redWins,
+    redWin: rate(row.redWins, row.red),
     revival: rate(row.revivals, row.count),
     revivalWin: rate(row.revivalWins, row.revivals),
     ultimate: row.ultimate,
@@ -115,6 +121,12 @@ export function sampleStories(
     seed ^= seed << 5;
     return (seed >>> 0) / 4294967296;
   }
+  // A separate stream keeps all game draws identical to the baseline.
+  let visual = seed >>> 0;
+  function cutRoll() {
+    visual = (Math.imul(1664525, visual) + 1013904223) >>> 0;
+    return visual / 2 ** 32;
+  }
   const all = tally();
   const normal = tally();
   let trials = 0;
@@ -142,6 +154,7 @@ export function sampleStories(
     const initiallyWon = !!original.right;
     const guaranteed = !!original.guaranteed;
     if (guaranteed) assert(initiallyWon);
+    let red = false;
     let length = 0,
       level = 0,
       boosts = 0,
@@ -154,6 +167,9 @@ export function sampleStories(
       if (s.spin?.rush?.final) {
         assert.equal(s.hold.left, 1);
         assert.equal(length, s.hold.total);
+        const cue = finalLeverCue(s, cutRoll);
+        assert(cue);
+        red = cue.color === "red";
         cut = (s.hold.move ?? 0) - 1;
       }
       assert(next >= level);
@@ -172,6 +188,12 @@ export function sampleStories(
     if (retry) {
       assert(retry.pursuit);
       assert(start(s, "", random));
+      const cue = finalLeverCue(s, cutRoll);
+      assert.equal(cue?.color, "red");
+      assert.equal(
+        cue?.sound,
+        retry.move === 9 ? "overlayResultRainbowA" : "overlayResultMediumA",
+      );
       finish(s);
       assert(!s.rematch);
       if (retry.move === 9) assert(s.verdict?.won);
@@ -182,6 +204,12 @@ export function sampleStories(
       }
     }
     const hit = Number(!!s.verdict?.won);
+    if (red) {
+      for (const row of guaranteed ? [all] : [all, normal]) {
+        row.red++;
+        row.redWins += hit;
+      }
+    }
     assert(cut >= 0);
     assert(hit || (!initiallyWon && level < 5));
     const rewrite = !!hit && !initiallyWon;

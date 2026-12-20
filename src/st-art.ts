@@ -47,7 +47,7 @@ export function prepareStill(
   const name = frame.cut ? "charge-" + frame.cut : "move-" + frame.move;
   const zoom = frame.cut
     ? [1.035, 1.055, 1.065, 1.025][(frame.cut - 1) % 4]
-    : [1.02, 1.04, 1.065, 1.08][frame.stops ?? 0];
+    : [1.02, 1.04, 1.065, 1.15][frame.stops ?? 0];
   const key = name + "/" + zoom;
   if (request === key) return;
   releaseStill();

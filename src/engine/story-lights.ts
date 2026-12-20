@@ -57,7 +57,7 @@ export function revivalRates({
     (l ** 2 * (short + medium * l + (100 - short - medium) * l * l)) / 100;
   const lost = (miss * survive) / entries;
   const eligible = (hit + miss * (1 - survive)) / entries;
-  if (!lost) return { win: 0, loss: 0 };
+  if (!lost) return { win: 0, loss: 0, lost };
   // Target 1/12 losses and 1/4 wins. At extreme settings or with lit
   // lamps, cap frequency before running out of eligible wins or losses.
   const target = Math.min(
@@ -67,6 +67,7 @@ export function revivalRates({
   );
   const planned = target / (4 * l * l);
   return {
+    lost,
     loss: planned / lost,
     win: eligible ? (target - planned - (lost - planned) * q) / eligible : 0,
   };

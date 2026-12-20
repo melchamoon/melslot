@@ -18,6 +18,7 @@ export function stopCabinetSamples(
     stopSample("power");
     stopSample("failure");
     stopSample("session");
+    stopSample("overlayResultMediumA");
     stopSample("overlayResultRainbowA");
     for (const id of rewardCues) stopSample(id);
     for (const id of stageCues) stopSample(id);

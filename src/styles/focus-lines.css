@@ -44,7 +44,7 @@ main:not(:has(.frame:is([data-reveal="session"], [data-reveal="release"])))
     z-index: 2;
   }
   &:has(> #stStory:not([hidden])) > .focus-lines {
-    display: none;
+    z-index: 2;
   }
 }
 @keyframes question-zoom-in {

@@ -1,5 +1,6 @@
 import { $, element } from "./dom.ts";
 import { prepareStill, releaseStill, primeStory } from "./st-art.ts";
+import { portraitCut, primePortraits } from "./portrait-cut.ts";
 import { showVictory } from "./st-victory.ts";
 import type { GameState } from "./engine/types.ts";
 import {
@@ -29,6 +30,17 @@ const heading = element("b", layer);
 const screen = element(".lcd");
 const mirror = element(".st-rim > span", layer);
 screen.append(layer);
+
+export function playStoryCut(
+  color: "normal" | "red",
+  face: "drum" | "string" | "duo",
+) {
+  const cut = portraitCut(layer, color, face);
+  cut.onanimationend = (event) => {
+    if (event.target === cut) cut.remove();
+  };
+  layer.append(cut);
+}
 
 let key = "";
 function showFrame(frame: StoryFrame, fresh: boolean) {
@@ -127,7 +139,11 @@ export function showStory(s: GameState, aligning: boolean, auto: boolean) {
   const local = previous === s;
   const next = storyFrame(s, aligning);
   follow(s, aligning ? undefined : next);
-  if (s.mode === "rush") primeStory();
+  if (s.mode === "rush") {
+    primeStory();
+    primePortraits();
+  }
+  if (next?.step !== "final") layer.querySelector(".st-last-cut")?.remove();
   showVictory(victory, s, next?.step === "v", aligning);
   if (!next) {
     if (key) releaseStill();

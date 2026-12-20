@@ -218,7 +218,10 @@
   }
 }
 
-#driveStage .st-last-cut[data-cut="red"] .last-slice::before {
+#stStory .st-last-cut[data-cut] {
+  background: none;
+}
+:is(#driveStage, #stStory) .st-last-cut[data-cut="red"] .last-slice::before {
   background-position:
     center,
     50% var(--gaze);

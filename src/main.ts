@@ -11,7 +11,8 @@ import { holdingReels, liveStart, syncLiveEntry } from "./live-entry.ts";
 import { bonusStart, openingAward, syncBonusStart } from "./bonus-start.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { renderPlayScreen } from "./play-screen.ts";
-import { blueTotal, victoryCue } from "./engine/sound-cues.ts";
+import { playStoryCut } from "./st-story-view.ts";
+import { blueTotal, victoryCue, finalLeverCue } from "./engine/sound-cues.ts";
 import { driveStopCut, type DriveCut } from "./drive-frame.ts";
 import { leverScene } from "./intro-clip.ts";
 import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
@@ -402,6 +403,14 @@ function play() {
     if (!auto) showChallengeIntro(song);
   }
   update();
+  const cut = finalLeverCue(
+    s,
+    () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32,
+  );
+  if (cut) {
+    playStoryCut(cut.color, cut.face);
+    playSample(cut.sound);
+  }
   if (notice && !movie) bonusStart(s, notice, (debug?.speed() ?? 1) > 1);
   change?.();
   if ((entry || upperEntry) && !auto && !finale)

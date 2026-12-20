@@ -313,7 +313,7 @@ async function checkStoryFailure(card: Locator, story: HoldStory) {
   await expect(card.locator("b em")).toHaveText("失敗");
   await expect(card.locator("strong")).toHaveText(stories[story].miss);
   await expect(card.locator("span, small, .last-echo")).toHaveCount(0);
-  await expect(card).toHaveCSS("background-size", /^108%( auto)?$/);
+  await expect(card).toHaveCSS("background-size", /^115%( auto)?$/);
 }
 
 async function finalStop(page: Page, story: HoldStory, win: boolean) {

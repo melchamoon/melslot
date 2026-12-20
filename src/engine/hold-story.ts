@@ -110,6 +110,11 @@ export function validStory(hold: Hold): boolean {
   if (!total || ![2, 3, 4].includes(total) || !isHoldStory(story)) return false;
   if (!Number.isInteger(left) || left < 1 || left > total) return false;
   const { peak, move, pursuit, revival } = hold;
+  if (
+    hold.cutIn !== undefined &&
+    (pursuit || !["normal", "red"].includes(hold.cutIn))
+  )
+    return false;
   if (peak !== undefined && !stages.includes(peak)) return false;
   if (move !== undefined && (!isMove(move) || performer(move) !== story))
     return false;

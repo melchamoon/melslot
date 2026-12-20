@@ -32,7 +32,7 @@ export function useVerdictStill(card: HTMLElement, verdict: Verdict) {
   const still = verdict.story
     ? storyStill(verdict.move ?? defaultMove[verdict.story], card.baseURI)
     : stills.get(verdict);
-  card.style.backgroundSize = verdict.story ? "108% auto" : "";
+  card.style.backgroundSize = verdict.story ? "115% auto" : "";
   if (still) card.style.setProperty("--outgoing", still);
   else card.style.removeProperty("--outgoing");
   if (verdict.story && !verdict.won && still)

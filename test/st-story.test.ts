@@ -19,7 +19,10 @@ await test("3区間で各操作の絵と枠を復元、判定Gは技だけを表
         for (let g = 0; g < total; g++) {
           assert(start(s, "miss", () => 0.99));
           const attack = g === total - 1;
-          assert.equal(finalLeverCue(s), attack ? "buildUp" : "");
+          assert.equal(
+            finalLeverCue(s, () => 0.99)?.sound,
+            attack ? "normalCut" : undefined,
+          );
           assert.equal(storyCue(s), attack ? "" : "session");
           for (let i = 0; i <= 3; i++) {
             if (i) assert(stop(s, [2, 0, 1][i - 1]));

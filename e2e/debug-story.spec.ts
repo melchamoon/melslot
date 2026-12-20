@@ -63,6 +63,7 @@ test("320pxで全12カットを操作し、赤枠から必殺技へ。停止と�
     phase: "main",
     hold: "judge",
     move: "5",
+    cutIn: "red",
     holdPeak: "4",
     holdTotal: "4",
   });
@@ -94,19 +95,27 @@ test("320pxで全12カットを操作し、赤枠から必殺技へ。停止と�
   await expect(lcd).toHaveAttribute("data-st-level", "4");
   await lcd.screenshot({ path: info.outputPath("charge.png") });
   await pull();
+  await expect(
+    page.locator('#stStory .st-last-cut[data-cut="red"][data-face="string"]'),
+  ).toBeVisible();
   await expect(page.locator("#stStory > b")).toHaveText("紅蓮ストローク");
   await expect(art).toHaveAttribute("src", /st-move-5.jpg$/);
   await expect(lcd).not.toHaveAttribute("data-st-level", /.+/);
   await lcd.screenshot({ path: info.outputPath("move.png") });
   for (const [i, k] of ["1", "2", "3"].entries()) {
+    await expect(page.locator(".focus-lines")).toBeHidden();
     await stop(page, k);
     await expect
       .poll(() =>
         art.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
       )
-      .toBeCloseTo([1.04, 1.065, 1.08][i], 3);
+      .toBeCloseTo([1.04, 1.065, 1.15][i], 3);
   }
+  await expect(page.locator(".focus-lines")).toBeVisible();
+  await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
+  await lcd.screenshot({ path: info.outputPath("finish.png") });
   await page.reload();
+  await expect(page.locator(".focus-lines")).toBeVisible();
   await expect(page.locator("#stStory")).toHaveAttribute(
     "data-step",
     "suspense",
@@ -114,7 +123,7 @@ test("320pxで全12カットを操作し、赤枠から必殺技へ。停止と�
   await expect(lcd).not.toHaveAttribute("data-st-level", /.+/);
   expect(
     await art.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
-  ).toBeCloseTo(1.08);
+  ).toBeCloseTo(1.15);
 });
 for (const won of [true, false])
   test("失敗画面を復元後に復活技から再判定 " + won, async ({ page }) => {
@@ -135,6 +144,9 @@ for (const won of [true, false])
     await page.reload();
     await expect(page.locator("#failure")).toBeVisible();
     await pull();
+    await expect(
+      page.locator('#stStory .st-last-cut[data-cut="red"]'),
+    ).toBeVisible();
     await expect(page.locator("#stStory[data-pursuit] > b")).toHaveText(
       won ? "復活！ アルティメットユニゾン" : "復活！ 天空ハーモニクス",
     );
@@ -143,6 +155,7 @@ for (const won of [true, false])
       /.+/,
     );
     await stop(page);
+    await expect(page.locator(".focus-lines")).toBeVisible();
     await page.reload();
     await pull();
     if (won) await finishReveal(page);
