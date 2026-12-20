@@ -77,7 +77,7 @@ DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」�
 | `practice-red.mp3`        | `hanatsu (1).mp3`        | 練習の赤             |
 | `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管）     |
 
-`bell-win.mp3` は Springin’ Sound Stock の `出題2.mp3` をステレオ44.1kHzのまま0、280、560、840ミリ秒の位置で加算し、ピークを0.92にそろえて320kbpsのMP3にしたものです。
+`bell-win.mp3` は Springin’ Sound Stock の `出題2.mp3` をステレオ44.1kHzのまま0、280、560ミリ秒の位置で加算し、ピークを0.92にそろえて320kbpsのMP3にしたものです。
 
 `symbol-upgrade.wav` は、セッション突入と ST の物語の開始時にセッション柄が揃う音です。
 LIVE JUDGE の開始レバーと、ST の V 確定を知らせる第3停止でも同じ音を鳴らします。

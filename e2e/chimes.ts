@@ -19,7 +19,7 @@ declare global {
 export function observeChimes() {
   const sizes: Record<number, string> = {
     8455: "dialogue",
-    111847: "bell",
+    100353: "bell",
     27682: "melon",
     21412: "cherry",
     12504: "skillUp",

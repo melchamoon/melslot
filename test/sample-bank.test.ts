@@ -32,7 +32,7 @@ const bytes = Uint8Array.from(packed).buffer;
 const checksums = {
   failure: "ad4bea612eb57a5fa1be846a4c1bdcb9da27d1c61e512a9b851df40ab28df214",
   giftMiss: "e17ebc1d34dd0ac2ea63299bd96e6cb06172dab916125ea55d47a2d5d0249d0a",
-  bell: "efe5d0378540a9459f46511d8ff460fd75f0368ea807d60e1471864572d15e3a",
+  bell: "6031ec91922de74432221e0110c04b9cd8945e03ede9435f1e611b3ea2f522f1",
   melon: "63a7f262e1e3c6c95c9c6b9913ac8f73e41ce4510e8d71484131f8e0f8db7865",
   cherry: "b7745625512292576271edbf4962351bc75981ed5c28698fea45565021a3b4c2",
   skillUp: "7f6728798c45c8fe3dcb1e106611d440176ce7a68d7b9389abb55cdb7c6f5291",
@@ -158,7 +158,7 @@ await test("組み込んだ41音の波形・割り当てとセリフの音量を
   }
 });
 
-await test("演出とレア入賞の16音だけを3〜4dB上げ、通常入賞・会話・結果・停止は従来どおり", () => {
+await test("演出とレア入賞の16音を3〜4dB上げ、ベル入賞を約1dB上げる", () => {
   // Historical levels are independent of the packer's current inputs.
   const before: Partial<Record<Cue, number>> = {
     freeze: 21,
@@ -182,20 +182,15 @@ await test("演出とレア入賞の16音だけを3〜4dB上げ、通常入賞�
     mechanism: 10,
     jackpotHit: 13,
   };
-  const unchanged = [
-    "reelStop",
-    "dialogue",
-    "result",
-    "bell",
-    "melon",
-    "cherry",
-  ];
+  const unchanged = ["reelStop", "dialogue", "result", "melon", "cherry"];
   for (const key of cues) {
     const previous = before[key];
     if (previous === undefined) continue;
     const gain = bank.get(key)!.level;
     if (unchanged.includes(key)) {
       assert.equal(gain, previous / 100, key);
+    } else if (key === "bell") {
+      assert.equal(gain, 0.25);
     } else {
       const db = 20 * Math.log10(gain / (previous / 100));
       assert.ok(db >= 3 && db <= 4, key + " " + db + " dB");
@@ -404,7 +399,7 @@ await test("セッション目は左右の早い方の明瞭な音から1msだ�
 await test("入賞3種と練習の青緑赤はモノラルの弱い立ち上がりも残し、他の音の頭は変えない", () => {
   assert.deepEqual(
     rewardCues.map((id) => bank.get(id)?.level),
-    [0.22, 0.17, 0.3, 0.3, 0.31, 0.21],
+    [0.25, 0.17, 0.3, 0.3, 0.31, 0.21],
   );
   for (const sampleRate of [22050, 44100, 48000]) {
     const data = new Float32Array(sampleRate / 5);
