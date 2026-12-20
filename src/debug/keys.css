@@ -179,13 +179,6 @@
     min-height: 40px;
   }
 }
-.debug-films [data-preview="opening"] {
-  grid-column: 1 / -1;
-  min-height: 92px;
-}
-.debug-films [data-preview="opening"] img {
-  object-position: center 33%;
-}
 @container (max-height: 700px) {
   #debug-draw {
     padding-block: 10px;

@@ -4,8 +4,7 @@ import type { Track } from "../src/tracks.ts";
 import type { Part } from "../src/zone-score.ts";
 
 export const trackScenes: Record<Track, string> = {
-  normal:
-    "通常時の町・楽屋、オープニング。夜の公園の音源を読み込めない場合にも流れる。",
+  normal: "通常時の町・楽屋。夜の公園の音源を読み込めない場合にも流れる。",
   chance: "練習用のパック音源を読み込めない場合。",
   songDrum: "ドラムの楽曲チャレンジと映像の試写。",
   songGuitar: "ギターの楽曲チャレンジと映像の試写。",

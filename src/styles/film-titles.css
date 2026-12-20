@@ -17,7 +17,7 @@
   --ink: #351934;
   --edge: #bf6120;
 }
-.filmTitle:not(.machine-logo) b {
+.filmTitle b {
   font:
     1000 9cqw / 1.1 Dela,
     "Hiragino Kaku Gothic ProN",
@@ -31,13 +31,6 @@
     drop-shadow(0 0.7cqw 0.35cqw var(--ink));
   transform: skew(-9deg);
   animation: filmLetter 220ms cubic-bezier(0.18, 0.68, 0.35, 1.28);
-}
-.filmTitle.machine-logo:not([hidden]) {
-  font-size: 7.75cqw;
-  padding-bottom: 2.55cqw;
-}
-.filmTitle.machine-logo small {
-  font-size: 0.65em;
 }
 .filmTitle[data-film="finale"]:not([hidden]) {
   background: linear-gradient(transparent, #091330b8 66%, #090e27e6);
@@ -109,14 +102,14 @@
 video[data-waiting-frame] {
   opacity: 0;
 }
-.lcd:not(:has(.scene-cut)) > video:not(.attract, [data-waiting-frame]) {
+.lcd:not(:has(.scene-cut)) > video:not([data-waiting-frame]) {
   transition: opacity 155ms ease-out;
 }
 .filmTitle:not([hidden]) {
   animation: titleReveal 155ms ease-out;
 }
 .filmTitle.still:not([hidden]),
-.filmTitle.still:not(.machine-logo) b {
+.filmTitle.still b {
   animation: none;
 }
 @keyframes titleReveal {

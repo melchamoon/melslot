@@ -1,7 +1,3 @@
-.lcd video.attract {
-  pointer-events: none;
-  z-index: 3;
-}
 #filmLine:not(:empty) {
   position: absolute;
   z-index: 7;

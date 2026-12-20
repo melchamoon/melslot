@@ -1,18 +1,12 @@
-import { shortTitle, subtitle } from "./brand.ts";
 import type { Clip } from "./engine/types.ts";
 
 // The 7 alignments and DUAL DRIVE have no film of their own.
 type Filmless = "bonus" | "double" | "blue" | "premium" | "legend" | "session";
 export type Film =
-  | Exclude<Clip, Filmless>
-  | "opening"
-  | "stage-duo"
-  | "stage-drum"
-  | "stage-guitar";
+  Exclude<Clip, Filmless> | "stage-duo" | "stage-drum" | "stage-guitar";
 interface Title {
   at: number;
   text: string;
-  tag?: string;
 }
 
 const finaleTitle = { at: 11.21, text: "NEXT STAGE" };
@@ -21,7 +15,6 @@ const finaleTitle = { at: 11.21, text: "NEXT STAGE" };
 // playback seconds, independent of monitor refresh rate and game time.
 const titles: Partial<Record<Film, readonly Title[]>> = {
   // RUSH plays behind its award art without a film title in play.
-  opening: [{ at: 14.16, text: shortTitle, tag: subtitle }],
   finale: [finaleTitle],
 };
 
@@ -35,12 +28,6 @@ function drawTitle(box: HTMLDivElement, title?: Title) {
   if (!title) return;
   const words = document.createElement("b");
   words.textContent = title.text;
-  if (title.tag) {
-    const tagline = document.createElement("small");
-    tagline.textContent = title.tag;
-    box.append(words, " ", tagline);
-    return;
-  }
   box.append(words);
 }
 
@@ -52,7 +39,6 @@ export function finaleStillTitle() {
   return box;
 }
 
-// Attract mode uses this clock without attaching the score or touching the cabinet.
 export function followFilm(
   player: HTMLVideoElement,
   clip: Film,
@@ -62,7 +48,6 @@ export function followFilm(
   const box = document.createElement("div");
   box.className = "filmTitle";
   box.dataset.film = clip;
-  if (clip === "opening") box.classList.add("machine-logo");
   box.hidden = true;
   player.after(box);
   let last: Title | undefined;

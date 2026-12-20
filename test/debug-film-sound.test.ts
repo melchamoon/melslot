@@ -22,9 +22,8 @@ function preview(clip: Preview, fx = 65, cabinetMusic: Music = "normal") {
   return { score, log };
 }
 
-await test("演出プレビュー12種に現行の曲とST突入音を割り当てる", () => {
+await test("演出プレビュー11種に現行の曲とST突入音を割り当てる", () => {
   const cases = {
-    opening: ["normal", ""],
     drum: ["songDrum", "chime:drum"],
     guitar: ["songGuitar", "chime:guitar"],
     duo: ["songDuo", "chime:duo"],
@@ -38,7 +37,6 @@ await test("演出プレビュー12種に現行の曲とST突入音を割り当�
     "stage-duo": ["originalBonus", ""],
   } satisfies Record<Preview, [string | null, string]>;
   for (const clip of [
-    "opening",
     "drum",
     "guitar",
     "duo",
@@ -54,7 +52,7 @@ await test("演出プレビュー12種に現行の曲とST突入音を割り当�
     const [track, cue] = cases[clip];
     const { score, log } = preview(clip);
     assert.equal(score.track, track, clip);
-    assert.equal(score.original, ["opening", "finale"].includes(clip), clip);
+    assert.equal(score.original, clip === "finale", clip);
     assert.deepEqual(log, ["open", ...(cue ? [cue] : [])], clip);
     const rate = clip.startsWith("stage-") ? 155 / 120 : 1;
     assert.ok(Math.abs(score.rate - rate) < 1e-12, clip);

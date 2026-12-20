@@ -13,12 +13,7 @@ await test("RUSHの試写に題字を重ねない", () => {
     for (const at of [0.85, 1.53, 1.85, 8.32])
       assert.equal(titleAt(key, at), undefined);
 });
-await test("フィナーレとOPは最後のカットで表示", () => {
-  for (const [clip, at] of [
-    ["opening", 14.16],
-    ["finale", 11.21],
-  ] as const) {
-    assert.equal(titleAt(clip, at - 0.01), undefined);
-    assert(titleAt(clip, at));
-  }
+await test("フィナーレは最後のカットで表示", () => {
+  assert.equal(titleAt("finale", 11.2), undefined);
+  assert(titleAt("finale", 11.21));
 });

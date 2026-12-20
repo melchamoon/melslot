@@ -43,7 +43,6 @@ function autoPane() {
 }
 
 const films = {
-  opening: "オープニング",
   drum: challenges.drum[0],
   guitar: challenges.guitar[0],
   duo: challenges.duo[0],

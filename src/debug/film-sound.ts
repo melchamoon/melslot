@@ -22,11 +22,10 @@ export function filmScore(clip: Preview, audio: Playback) {
   let original = false;
   let landing: Action | undefined;
   switch (clip) {
-    case "opening":
     case "finale":
-      // Keep the authored opening/ending scores and timed effects.
+      // Keep the authored ending score and timed effects.
       original = true;
-      track = clip === "opening" ? "normal" : "finale";
+      track = "finale";
       break;
     case "drum":
     case "guitar":

@@ -49,7 +49,6 @@ let active: CardRun | VideoRun | undefined;
 
 type MovieCues = [number, string][];
 const filmTracks: Partial<Record<Film, Track>> = {
-  opening: "normal",
   finale: "finale",
 };
 const scores: Partial<Record<Film, MovieCues>> = {
@@ -62,16 +61,6 @@ const scores: Partial<Record<Film, MovieCues>> = {
     [10.035, "countTogether"],
     [10.88, "songTogether"],
     [11.21, "award"],
-  ],
-  opening: [
-    [0.13, "day"],
-    [2.2, "chapter0"],
-    [4.46, "drum"],
-    [6.8, "guitar"],
-    [8.56, "feel"],
-    [11, "ready"],
-    [12.45, "duo"],
-    [14.16, "award"],
   ],
 };
 function scoreMovie(clip: Film, effects = true) {
@@ -310,14 +299,7 @@ export function playMovie(
   film.src = asset("assets/" + clip + ".mp4");
   const play = scoreMovie(clip, score?.original ?? true);
   run.stopFollowing = followFilm(film, clip, play);
-  watchTimeout(
-    run,
-    clip === "opening" || clip === "finale"
-      ? 21000
-      : track || score
-        ? 14500
-        : 8000,
-  );
+  watchTimeout(run, clip === "finale" ? 21000 : track || score ? 14500 : 8000);
   if (!stageMusic) return playVisibleFilm(run);
 
   // Decode the stage or DRIVE song alongside its short preview.

@@ -184,7 +184,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 const scores = [
-  ["opening", 3840 / tracks.normal[1]],
   ["finale", 155.2],
   ["drum", 3840 / tracks.songDrum[1]],
   ["guitar", 3840 / tracks.songGuitar[1]],
@@ -245,10 +244,10 @@ for (const path of waits) {
       expect(await held(page)).toEqual([]);
       if (stage.switching) {
         await stage.beforeSwitch();
-        await preview(page, "opening");
+        await preview(page, "finale");
         await stage.release();
-        await song(page, 3840 / tracks.normal[1], 27);
-        expect((await stage.read()).attempts).toEqual(["opening.mp4"]);
+        await song(page, 155.2, 27);
+        expect((await stage.read()).attempts).toEqual(["finale.mp4"]);
       } else if (path === "時限で映像のみ") {
         await page.clock.fastForward(2000);
         await expect(film).not.toHaveAttribute("data-waiting-frame", "");

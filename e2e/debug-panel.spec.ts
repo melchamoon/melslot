@@ -150,9 +150,8 @@ test("小画面ではヘッダーから開き、Esc・画面の回転・予約�
   await expect(page.locator("#force")).toHaveValue("");
 });
 
-test.describe("全12演出を演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
+test.describe("全11演出を演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
   const names = [
-    "opening",
     "drum",
     "guitar",
     "duo",
@@ -170,7 +169,7 @@ test.describe("全12演出を演出オフでも液晶で再生し、予約と遊
       ({ browserName }) => browserName === "webkit",
       "WebKitは下の組で全演出を検査",
     );
-    test("12演出を同じ台で確認", async ({ page }) => {
+    test("11演出を同じ台で確認", async ({ page }) => {
       await previewBatch(page, names);
     });
   });
@@ -213,7 +212,7 @@ async function previewBatch(page: Page, names: string[]) {
   const before = await saved(page);
   expect(before).not.toBeNull();
   await openDebug(page, "films");
-  await expect(page.locator("[data-preview]")).toHaveCount(12);
+  await expect(page.locator("[data-preview]")).toHaveCount(11);
   await expect(page.locator("#queued")).toContainText("LIVE JUDGE");
   for (const name of names) {
     await test.step(

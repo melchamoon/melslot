@@ -102,43 +102,6 @@ test("字幕を現在のカットに合わせ、最終カット前の題字は�
   await expect(caption).toBeEmpty();
   await expect(page.locator(".filmTitle")).toHaveCount(0);
 });
-test("無音デモのロゴは最終カットのみ。下パネル1回で消えてそのまま回転", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  await page.addInitScript(() => {
-    window.setTimeout = new Proxy(window.setTimeout, {
-      apply(timeout, scope, args) {
-        if (args[1] === 15000) args[1] = 300;
-        return Reflect.apply(timeout, scope, args);
-      },
-    });
-  });
-  await page.goto("/");
-  const video = page.locator(".lcd video.attract");
-  await hold(video, 13.8);
-  await expect(page.locator(".filmTitle")).toBeHidden();
-  await hold(video, 14.8);
-  const logo = page.locator(".filmTitle");
-  await expect(logo.locator("b")).toHaveText("スロットめるちゃも");
-  await expect(logo.locator("small")).toHaveText("～ここから、セッション！～");
-  await expect(logo).toHaveText(await page.title());
-  await expect
-    .poll(() =>
-      logo.locator("small").evaluate(async (subtitle) => {
-        await document.fonts.ready;
-        const lcd = subtitle.closest(".lcd")!.getBoundingClientRect();
-        const line = subtitle.getBoundingClientRect();
-        return line.left >= lcd.left && line.right <= lcd.right;
-      }),
-    )
-    .toBe(true);
-  await expect(page.locator("#filmLine")).toBeEmpty();
-  await page.click("#lowerPanel");
-  await expect(video).toHaveCount(0);
-  await expect(page.locator(".filmTitle")).toHaveCount(0);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-});
 test("完走の会話は一人でも二人でも字幕だけを中央に表示し、スキップで消える", async ({
   page,
 }) => {

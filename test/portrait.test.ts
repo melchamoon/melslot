@@ -34,20 +34,10 @@ await test("停電や出番待ちには緊張、合図に決意、達成に笑�
       "いち、に、さん…！",
       "ここで一度、止める。",
       "最後の一音、二人で！",
-      captions.chapter0[2],
+      captions.curtain[2],
     ],
-    [
-      "joy",
-      "ぴったり重なった！",
-      "今なら、ふたりでつながる！",
-      captions.day[2],
-    ],
-    [
-      "talk",
-      "足音、いいリズムだね。",
-      "今日はどの曲からいく？",
-      captions.ready[2],
-    ],
+    ["joy", "ぴったり重なった！", "今なら、ふたりでつながる！"],
+    ["talk", "足音、いいリズムだね。", "今日はどの曲からいく？"],
   ])
     for (const line of lines) assert.equal(expressionFor(line), mood, line);
 });

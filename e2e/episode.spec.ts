@@ -13,17 +13,17 @@ test("重い端末で最初のフレームが遅れても、表示中の字幕�
     window.requestAnimationFrame = (callback: FrameRequestCallback) => {
       const frame: FrameRequestCallback = (now) => {
         const film = document.querySelector<HTMLVideoElement>(".lcd > video");
-        if (film && !film.hidden && film.currentTime < 0.62) request(frame);
+        if (film && !film.hidden && film.currentTime < 1.62) request(frame);
         else callback(now);
       };
       return request(frame);
     };
   });
-  await page.click('[data-preview="opening"]');
-  await expect(page.locator("#filmLine")).toContainText("開店ダッシュ");
+  await page.click('[data-preview="finale"]');
+  await expect(page.locator("#filmLine")).toContainText("ナギ、あの曲さ");
   await expect
     .poll(() => page.evaluate(() => window.lines.map(([text]) => text)))
-    .toContain("開店ダッシュ、成功っ！");
+    .toContain("ナギ、あの曲さ……");
   await page.click(".lcd > video");
   await expect(page.locator("#filmLine")).toBeEmpty();
 });
