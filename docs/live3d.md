@@ -4,7 +4,7 @@
 [tools/live3d](/tools/live3d/render.py) のスクリプトから作ります。
 人物、楽器、照明、動きは `tools/live3d/stage/` の Python モジュールに書きます。`.blend` はコミットしません。
 
-人物・衣装・楽器を変更するときは、[基本ヴィジュアルに合わせる実装指示書](/docs/live3d-visual.md)を参照してください。
+人物・衣装・楽器を変更するときは、[作画設定集](/docs/visual-guide.md)と[基本ヴィジュアル](/docs/mel-nagi-reference.jpg)を参照してください。
 
 ## 必要なもの
 
