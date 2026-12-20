@@ -130,7 +130,7 @@ for (const [points, flag, rate, total, level, tones] of [
         await expect(page.locator("#pointGain[data-flight]")).toHaveText(
           "+" + (total - points),
         );
-        await expect(page.locator("#points")).toHaveAttribute(
+        await expect(page.locator("#pointGain")).toHaveAttribute(
           "data-pulse",
           level,
         );
@@ -164,6 +164,9 @@ for (const [points, flag, rate, total, level, tones] of [
           origin.right + (landing.right - origin.right) * progress,
           0,
         );
+        await page.clock.runFor(499);
+        await expect(meter).toHaveText(`${points % 100}/100`);
+        await page.clock.runFor(1);
       }
       await expect(meter).toHaveText(total === 1000 ? "MAX" : "100/100");
       await expect(meter).toHaveCSS("animation-name", "none");
@@ -269,7 +272,7 @@ for (const [points, flag, rate, total, level, tones] of [
       await page.keyboard.press("Space");
       await expect(page.locator(".reel.spinning")).toHaveCount(3);
       await expect(
-        page.locator("#pointGain,#points[data-pulse],#giftReveal"),
+        page.locator("#pointGain,#points[data-arrived],#giftReveal"),
       ).toHaveCount(0);
       if (level === "large") {
         await page.reload();
@@ -307,7 +310,11 @@ test("超加速中も次の宝箱だけを表示し、上位の特別枠は第3�
   await expect(
     page.locator('#giftReveal [data-tone="special"] .gift-icon'),
   ).toHaveText("MAX");
-  await page.clock.runFor(2500);
+  await page.clock.runFor(499);
+  await expect(page.locator("#points b")).toHaveText("90/100");
+  await page.clock.runFor(1);
+  await expect(page.locator("#points b")).toHaveText("100/100");
+  await page.clock.runFor(2050);
   await expect(page.locator("#points b")).toHaveText("10/100");
   await expect(page.locator("#gifts")).toHaveAttribute("data-tone", "red");
   await page.reload();

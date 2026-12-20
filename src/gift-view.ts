@@ -21,6 +21,8 @@ const fill = element("i", meter);
 const label = element("b", meter);
 const centerHold = gainIntroSeconds * 1000;
 const centerFlight = 220;
+const pointHold = 300;
+const pointFlight = 200;
 
 type FinalGifts = { scene: SceneHold; points: number };
 let gain:
@@ -65,7 +67,6 @@ function clearGain() {
   clearTimeout(gain.arrivalTimer);
   gain.node?.remove();
   gain.reveal?.remove();
-  delete meter.dataset.pulse;
   delete meter.dataset.arrived;
   gain = undefined;
 }
@@ -92,8 +93,9 @@ export function showPointGain(
     : undefined;
   const node =
     closing && !center ? undefined : gainLabel(s, spin, value, pulse, center);
-  const arrival = centerHold + centerFlight;
-  const delay = center ? arrival + 20 : 470;
+  const flying = center || !!node?.hasAttribute("data-flight");
+  const arrival = center ? centerHold + centerFlight : pointHold + pointFlight;
+  const delay = flying ? arrival + 20 : 470;
   const reveal = gifts.length
     ? revealGifts(
         gifts,
@@ -133,14 +135,15 @@ export function showPointGain(
     ),
   };
   if (center) {
-    gain.heldPoints = from;
     const sound = gainResultSound(max ? livePointLimit : value);
     if (sound) playAdditionSound(sound);
+  }
+  if (flying) {
+    gain.heldPoints = from;
     gain.arrivalTimer = window.setTimeout(() => {
       if (!gain) return;
       gain.heldPoints = undefined;
-      node?.remove();
-      meter.dataset.pulse = pulse;
+      if (center) node?.remove();
       meter.dataset.arrived = "";
       // Refresh just the meter so the auto-play timer keeps its cadence.
       const points = closing?.points ?? s.points;
@@ -185,8 +188,9 @@ function gainLabel(
     s.mode === "bonus" &&
     !meter.closest("[data-calm]")
   ) {
-    meter.dataset.pulse = pulse;
     node.setAttribute("data-flight", "");
+    node.style.setProperty("--point-hold", pointHold + "ms");
+    node.style.setProperty("--point-flight-duration", pointFlight + "ms");
   }
   meter.after(node);
   return node;

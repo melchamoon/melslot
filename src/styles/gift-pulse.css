@@ -1,16 +1,8 @@
-.lcd {
-  --point-hold: 300ms;
-  --point-flight-duration: 200ms;
-}
 #points > span > i {
   transition: none;
 }
 
-main:not([data-calm]) #points[data-pulse] > span > i {
-  transition: width 405ms 298ms cubic-bezier(0.17, 0.68, 0.19, 1);
-}
-
-/* The central award commits the meter only when it arrives. */
+/* The award commits the meter only when it arrives. */
 main:not([data-calm]) #points[data-arrived] > span > i {
   transition: width 160ms ease-out;
 }

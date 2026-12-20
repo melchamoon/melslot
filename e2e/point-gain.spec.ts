@@ -107,7 +107,7 @@ test("第3停止で初めて金色の加算分を表示。押し順・ギフト�
   await expect(gain).toHaveCSS("pointer-events", "none");
   await expect(gain).toHaveCSS("animation-name", "point-flight");
   await expect(gain).toHaveCSS("color", "rgb(255, 228, 138)");
-  await expect(total).toHaveText("100/100");
+  await expect(total).toHaveText("95/100");
   expect(await total.boundingBox()).toEqual(anchor);
   expect(await saved(page)).toMatchObject({ points: 100, pay: 15 });
   for (const width of [320, 390, 1440]) {
@@ -115,7 +115,13 @@ test("第3停止で初めて金色の加算分を表示。押し順・ギフト�
     expect(await lcd.evaluate(conflicts)).toEqual([]);
     await lcd.screenshot({ path: info.outputPath("gain-" + width + ".png") });
   }
-  await page.clock.runFor(999);
+  await page.clock.runFor(499);
+  await expect(total).toHaveText("95/100");
+  await expect(page.locator("#points")).toHaveAttribute("aria-valuenow", "95");
+  await page.clock.runFor(1);
+  await expect(total).toHaveText("100/100");
+  await expect(page.locator("#points")).toHaveAttribute("aria-valuenow", "100");
+  await page.clock.runFor(499);
   await expect(gain).toHaveCount(1);
   await page.clock.runFor(1);
   await expect(gain).toHaveCount(0);
@@ -141,6 +147,9 @@ test("満タンのMAXは第3停止で一度だけ現れ、加算・再読込・�
   await expect(gain).toHaveText("+5");
   expect(await lcd.evaluate(conflicts)).toEqual([]);
   expect(await saved(page)).toMatchObject({ points: 1000, pay: 15 });
+  await page.clock.runFor(499);
+  await expect(label).toHaveText("95/100");
+  await page.clock.runFor(1);
   await expect(label).not.toHaveCSS("text-shadow", "none");
   const glow = await label.evaluate((el) => getComputedStyle(el).textShadow);
   const steady = async () => {
@@ -152,7 +161,7 @@ test("満タンのMAXは第3停止で一度だけ現れ、加算・再読込・�
     expect(await label.boundingBox()).toEqual(anchor);
   };
   await steady();
-  await page.clock.runFor(1050);
+  await page.clock.runFor(550);
   await expect(gain).toHaveCount(0);
   await steady();
   await page.reload();
@@ -239,14 +248,21 @@ test("連続加算時は次レバーですぐ切り替え、メニューや再�
   const gain = page.locator("#pointGain");
   await press(page, order);
   await expect(gain).toHaveText("+10");
+  await expect(page.locator("#points b")).toHaveText("0/100");
   await page.clock.runFor(250);
   await page.keyboard.press("Space");
   await expect(gain).toHaveCount(0);
+  await expect(page.locator("#points b")).toHaveText("10/100");
   const nav = (await saved(page)).spin!.nav!;
   await press(page, nav.slice().reverse());
   await expect(gain).toHaveText("+5");
   expect(await saved(page)).toMatchObject({ points: 15, pay: 0 });
-  await page.clock.runFor(750);
+  await expect(page.locator("#points b")).toHaveText("10/100");
+  await page.clock.runFor(499);
+  await expect(page.locator("#points b")).toHaveText("10/100");
+  await page.clock.runFor(1);
+  await expect(page.locator("#points b")).toHaveText("15/100");
+  await page.clock.runFor(250);
   await expect(gain).toHaveText("+5");
   await page.click("#menu");
   await page.click("#ok");
@@ -282,6 +298,7 @@ test("オートは加点後も通常の間隔で次レバーへ。別タブで�
   await page.clock.runFor(180);
   await expect(page.locator("#pointGain")).toHaveText("+5");
   await expect(page.locator("#pointGain")).toHaveCSS("animation-name", "none");
+  await expect(page.locator("#points b")).toHaveText("5/100");
   await expect(other.locator("#points b")).toHaveText("5/100");
   await expect(other.locator("#pointGain")).toHaveCount(0);
   await page.clock.runFor(320);
@@ -315,14 +332,21 @@ test("最終ベルの30ptも中央表示の後に加算し、BETで表示を終�
   await expect(meter).toBeHidden();
 });
 
-test("中央表示中にリロードしても加算済みで演出を繰り返さない", async ({
-  page,
-}) => {
-  const order = await prepare(page, "double", "cherry", { points: 15 });
-  await press(page, order);
-  await expect(page.locator("#pointGain[data-center]")).toHaveText("+30");
-  await expect(page.locator("#points b")).toHaveText("15/100");
-  await page.reload();
-  await expect(page.locator("#points b")).toHaveText("45/100");
-  await expect(page.locator("#pointGain")).toHaveCount(0);
-});
+for (const [role, gain, animation] of [
+  ["bell", 5, "flight"],
+  ["cherry", 30, "center"],
+] as const) {
+  test(`加算演出中にリロードしても加算済みで演出を繰り返さない (+${gain})`, async ({
+    page,
+  }) => {
+    const order = await prepare(page, "double", role, { points: 15 });
+    await press(page, order);
+    await expect(page.locator(`#pointGain[data-${animation}]`)).toHaveText(
+      `+${gain}`,
+    );
+    await expect(page.locator("#points b")).toHaveText("15/100");
+    await page.reload();
+    await expect(page.locator("#points b")).toHaveText(`${15 + gain}/100`);
+    await expect(page.locator("#pointGain")).toHaveCount(0);
+  });
+}
