@@ -1,3 +1,4 @@
+import { aimReel } from "./aim-reel.ts";
 import {
   observeBank,
   expectBank,
@@ -18,7 +19,7 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   });
   page.on("pageerror", (e) => errors.push(e.message));
   await context.setOffline(true);
-  // A natural middle cherry pays two medals and leads to the freeze movie.
+  // A natural middle cherry pays fifteen medals and leads to the freeze movie.
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await observeBank(page);
   await page.addInitScript(() => {
@@ -66,8 +67,8 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
   expect(await guideArt.first().getAttribute("src")).toMatch(/^blob:/);
   await page.click("#ok");
   await page.click("#lowerPanel");
-  for (const k of ["1", "2", "3"]) await page.keyboard.press(k);
-  await expect(page.locator("#pay")).toHaveText("2");
+  for (const i of [0, 1, 2]) await aimReel(page, i);
+  await expect(page.locator("#pay")).toHaveText("15");
   await expect(
     page.locator(".reel:first-child > .strip:first-child > .cell:nth-child(2)"),
   ).toHaveAttribute("data-symbol", "2");

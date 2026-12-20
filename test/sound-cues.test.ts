@@ -13,7 +13,8 @@ await test("確定スイカ・チェリー・中段チェリーのVは左停止�
     ["cherry", "drum", 6, false],
     ["melon", "guitar", 14, true],
     ["melon", "guitar", 10, false],
-    ["middleCherry", "drum", 6, true],
+    ["middleCherry", "drum", 17, true],
+    ["middleCherry", "drum", 6, false],
   ] as const) {
     for (const order of [
       [0, 1, 2],
@@ -43,7 +44,16 @@ await test("確定スイカ・チェリー・中段チェリーのVは左停止�
           matched && spin.stopped.includes(0) ? "v" : undefined,
         );
       }
-      assert.equal(s.pay, matched && role !== "melon" ? 2 : 0);
+      assert.equal(
+        s.pay,
+        matched
+          ? role === "cherry"
+            ? 2
+            : role === "middleCherry"
+              ? 15
+              : 0
+          : 0,
+      );
       assert(s.hold?.right && s.hold.guaranteed);
       const total = s.hold.total!;
       assert.equal(s.hold.peak, total === 2 ? 1 : total);

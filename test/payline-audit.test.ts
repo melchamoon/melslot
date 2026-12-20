@@ -22,7 +22,7 @@ const pay = {
   common: 15,
   replay: 0,
   cherry: 2,
-  middleCherry: 2,
+  middleCherry: 15,
   chance: 1,
   strong: 1,
   melon: 5,
@@ -64,7 +64,8 @@ function patterns(centers: number[]) {
     const x = left[a],
       y = middle[b],
       z = right[c];
-    if (x === 1 && y === 1 && z === 1 && n === 0) seen.push("bell");
+    if (x === 5 && y === 5 && z === 5 && n === 3 && left[1] === 2) continue;
+    else if (x === 1 && y === 1 && z === 1 && n === 0) seen.push("bell");
     else if (x === 1 && y === 1 && z === 1 && n === 3) seen.push("common");
     else if (
       x === 4 &&
@@ -74,21 +75,19 @@ function patterns(centers: number[]) {
     )
       seen.push("melon");
     else if (x === 6 && y === 6 && z === 6 && n === 1) seen.push("replay");
-    else if (x === 6 && y === 6 && z === 7 && n === 0) seen.push("strong");
     else if (x === 6 && y === 6 && z === 7 && n === 1) seen.push("chance");
+    else if (x === 6 && y === 6 && z === 7) seen.push("strong");
     else if (x === 7 && y === 7 && z === 7 && n === 1) seen.push("session");
     else if (x === 0 && y === 0 && z === 0 && n === 1) seen.push("red");
     else if (x === 0 && y === 0 && z === 0 && n >= 3) seen.push("diagonal");
     else if (x === 3 && y === 3 && z === 3 && n === 1) seen.push("blue");
-    // A misplaced 667 or a second straight line looks like a win even
-    // where no line is paid. Include the old centre bell/melon/BAR shape.
-    else if (
-      (x === y && y === z) ||
-      (x === 6 && y === 6 && z === 7) ||
-      (n === 1 && x === 1 && y === 4 && z === 5)
-    )
+    // An extra straight line looks like a win even where it is unpaid.
+    // Include the old centre bell/melon/BAR shape.
+    else if ((x === y && y === z) || (n === 1 && x === 1 && y === 4 && z === 5))
       seen.push(`unexpected ${x}${y}${z} on line ${n}`);
   }
+  if (seen.includes("strong") && seen.includes("cherry"))
+    seen.splice(seen.indexOf("cherry"), 1);
   return seen.join("+") || "miss";
 }
 
@@ -116,6 +115,7 @@ function expected(
 ): Paid {
   if (nav?.some((reel, k) => order[k] !== reel)) return "miss";
   if (flag === "cherry" && !reachable(0, from[0], 0, 5)) return "miss";
+  if (flag === "middleCherry" && !reachable(0, from[0], 0, 2)) return "miss";
   if (flag === "melon" && !from.every((p, i) => reachable(i, p, i - 1, 4)))
     return "miss";
   return isPaid(flag) ? flag : "miss";
@@ -126,21 +126,22 @@ await test("旧出目の重複とスイカこぼし時の見かけの揃いを�
     strips.map((s) => s.length),
     [20, 20, 20],
   );
-  assert.equal(patterns([16, 11, 3]), "cherry+strong");
+  assert.equal(patterns([16, 11, 3]), "strong");
   assert.equal(patterns([10, 9, 11]), "bell");
-  assert.equal(patterns([19, 9, 11]), "unexpected 667 on line 2");
+  assert.equal(patterns([19, 9, 11]), "strong");
   assert.equal(patterns([14, 14, 7]), "melon");
   assert.equal(patterns([14, 14, 5]), "miss");
 });
 
 await test("中段チェリーの左下も含め、下段と右上がりのスイカ3個を見逃さない", () => {
   assert.deepEqual(windowOn(0, 17), [5, 2, 4]);
+  assert.equal(patterns([17, 12, 0]), "middleCherry");
   assert.equal(patterns([17, 12, 12]), "middleCherry");
   assert.equal(patterns([17, 13, 12]), "middleCherry+unexpected 444 on line 2");
   assert.equal(patterns([17, 14, 4]), "middleCherry+unexpected 444 on line 4");
 });
 
-await test("中段チェリーで中リールが1コマずれても、第3停止でスイカの並ぶ候補を避ける", () => {
+await test("中段チェリーで中リールのBARを取りこぼしても、別の入賞形を作らず15枚", () => {
   const s = initial();
   assert(start(s, "middleCherry", () => 0.9));
   stop(s, 0);
@@ -156,7 +157,7 @@ await test("中段チェリーで中リールが1コマずれても、第3停止
 });
 
 await test("初期表示の5ラインは入賞形も右下がりのリプレイ・リプレイ・セッション柄も含まない", () => {
-  assert.equal(patterns([6, 0, 11]), "unexpected 667 on line 3");
+  assert.equal(patterns([6, 0, 11]), "strong");
   assert.equal(patterns([6, 0, 10]), "miss");
   const fresh = initial();
   assert.equal(patterns(fresh.positions), "miss");
@@ -203,8 +204,20 @@ await test("全役を6押し順×各20コマで精算し、停止図柄・配当
           const i = order[k];
           const gap = (s.positions[i] - from[i] + size) % size;
           stop(s, i, ((k * size + gap) * period) / size);
+          assert(
+            (from[i] - s.positions[i] + size) % size <= 4,
+            `${flag} reel ${i}: ${from[i]} -> ${s.positions[i]}`,
+          );
         }
         const target = expected(flag, order, nav, from);
+        if (flag === "middleCherry" && target === "middleCherry") {
+          for (const i of [1, 2])
+            if (reachable(i, from[i], i - 1, 5))
+              assert.equal(
+                strips[i][(s.positions[i] + i - 1 + size) % size],
+                5,
+              );
+        }
         const shown = visible[key(s.positions)];
         const coins = pay[target];
         if (target === "miss") missed++;

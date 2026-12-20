@@ -13,7 +13,7 @@ function play(s: GameState, flag: Flag | "", r = 0.99) {
   for (const i of spin.nav || [0, 1, 2]) assert(stop(s, i));
   return spin;
 }
-await test("弱は中段、強は上段のリプレイ・リプレイ・セッション柄3つだけが光る", () => {
+await test("弱・強セッション目の自動停止の見本は中段・上段の3つだけが光る", () => {
   for (const [role, row] of [
     ["chance", 0],
     ["strong", -1],
@@ -50,7 +50,7 @@ await test("中段チェリーは1/16384で成立し、左中段に停止。初�
   assert.equal(t.mode, "bonus");
   assert.equal(t.at, 1);
   assert.equal(t.bonusType, "opening");
-  assert.equal(t.pay, 2);
+  assert.equal(t.pay, 15);
   assert.equal(
     readTransfer(writeTransfer(snapshot(t))).s.meters[1].middleCherry,
     1,
@@ -109,5 +109,5 @@ await test("通常時のロングフリーズ抽選も中段チェリーの停�
   assert.equal(s.mode, "legend");
   assert.equal(s.at, 1);
   assert.equal(s.centers[0], 2);
-  assert.equal(s.pay, 2);
+  assert.equal(s.pay, 15);
 });

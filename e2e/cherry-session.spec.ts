@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
+import { period, stopCount, wrap } from "../src/engine/reels.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
@@ -94,12 +95,12 @@ test("未遊技の出目と現行セーブからの復帰で右下がりにセ�
 });
 
 // All three reels are aimed at the old ambiguous [16, 11, 3] detent.
-// The visible cells in the report were 667 / 594 / 256. No symbol should
-// imply a second win, even if the middle and right are already at rest.
+// The visible cells are 667 / 594 / 256. A strong line takes precedence
+// over the lower cherry, even if the middle and right are already at rest.
 for (const [role, title, grid, lights, pay, sound] of [
   ["cherry", "通常チェリー", "665597254", "------2--", 2, "cherry"],
-  ["strong", "強セッション目", "667994756", "667------", 1, "session"],
-  ["chance", "弱セッション目", "185667594", "---667---", 1, "session"],
+  ["strong", "強セッション目", "667594256", "667------", 1, "session"],
+  ["chance", "弱セッション目", "145667594", "---667---", 1, "session"],
 ] as const) {
   for (const resume of [false, true]) {
     const how = resume ? "逆押し・第2停止で再読込" : "順押し";
@@ -133,7 +134,8 @@ for (const [role, title, grid, lights, pay, sound] of [
         });
         if (role === "cherry") expect(read.names[6]).toBe("チェリー");
         else {
-          expect(read.names).not.toContain("チェリー");
+          if (role === "strong") expect(read.names[6]).toBe("チェリー");
+          else expect(read.names).not.toContain("チェリー");
           const first = role === "strong" ? 0 : 3;
           expect(read.names.slice(first, first + 3)).toEqual([
             "リプレイ",
@@ -211,6 +213,34 @@ test("スイカ取りこぼしの旧停止時刻で上段ベルを見せず、�
   });
   expect(await sounds(page)).toEqual(["reelStop", "reelStop", "reelStop"]);
 });
+
+for (const [label, from, rows] of [
+  ["右上がり", [0, 0, 0], [2, 1, 0]],
+  ["下段", [0, 4, 0], [2, 2, 2]],
+  ["右下がり", [1, 0, 0], [0, 1, 2]],
+] as const) {
+  test(
+    "強セッション目の" + label + "だけを点灯し、復元しても1枚",
+    async ({ page }) => {
+      await draw(page, "strong");
+      const start = (await saved(page)).positions;
+      for (const i of [0, 1, 2])
+        await brake(page, i, (wrap(start[i] - from[i]) * period) / stopCount);
+      const result = await page.evaluate(windows);
+      const lit = result.lights
+        .split("")
+        .flatMap((id, n) => (id === "-" ? [] : [[n, id]]));
+      expect(lit).toEqual(
+        rows
+          .map((row, i) => [row * 3 + i, i === 2 ? "7" : "6"])
+          .sort((a, b) => Number(a[0]) - Number(b[0])),
+      );
+      expect(await saved(page)).toMatchObject({ lastRole: "strong", pay: 1 });
+      await page.reload();
+      expect(await page.evaluate(windows)).toEqual(result);
+    },
+  );
+}
 
 test("右下の代用赤7もスイカ入賞として5枚払い出し、点灯と入賞音が一致する", async ({
   page,

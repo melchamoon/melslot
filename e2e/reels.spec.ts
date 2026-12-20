@@ -1,3 +1,4 @@
+import { aimReel, stopReelAt } from "./aim-reel.ts";
 import {
   bonusLanding,
   flowerLanding,
@@ -9,7 +10,7 @@ import { expectFlowerTravel } from "./flower-travel.ts";
 import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
-import { period, stopCount } from "../src/engine/reels.ts";
+import { period, stopCount, wrap } from "../src/engine/reels.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
@@ -381,6 +382,27 @@ test("予告中のメニューは無効。終了後の開閉や再読込でも�
   await expect(page.locator(".spinning")).toHaveCount(3);
   expect(await read(page)).toEqual(spin);
 });
+test("ボーナス確定の逆回転後も共通ベルの全停止が4コマ以内になる", async ({
+  page,
+}) => {
+  await prepare(page, "judge");
+  await forceNext(page, "common");
+  await page.keyboard.press("Space");
+  await finishReveal(page, "paused");
+  const from = (await read(page)).positions;
+  expect(from).toEqual([7, 2, 7]);
+  for (const i of [0, 1, 2]) {
+    await stopReelAt(page, i, period * (i + 1));
+    expect(wrap(from[i] - (await read(page)).positions[i])).toBeLessThanOrEqual(
+      4,
+    );
+  }
+  expect(await read(page)).toMatchObject({
+    lastRole: "bell",
+    common: true,
+    pay: 15,
+  });
+});
 test("予告中の再読込は入賞済みの進捗を保つ。次の1Gの予約は復帰後に有効", async ({
   page,
 }) => {
@@ -428,7 +450,7 @@ async function exposedLeft(page: Page) {
 async function middleCherryResult(page: Page) {
   await exposedLeft(page);
   // Read all nine cells in row order, excluding each strip's buffer row.
-  // Two watermelons flank a bell; no horizontal or diagonal line has three.
+  // The diagonal BAR line is visible, but only the middle cherry is lit.
   const board = await page
     .locator("#reels .reel .strip")
     .evaluateAll((strips) => {
@@ -443,25 +465,25 @@ async function middleCherryResult(page: Page) {
           .join(""),
       };
     });
-  expect(board).toEqual({ grid: "598257414", lights: "---2-----" });
+  expect(board).toEqual({ grid: "596251415", lights: "---2-----" });
   await expect(page.locator("#reels .hit-lit")).toHaveCount(1);
   await expect(page.locator('#reels [data-payline="melon"]')).toHaveCount(0);
-  await expect(page.locator("#pay")).toHaveText("2");
-  await expect(page.locator("#coins")).toHaveText("499");
+  await expect(page.locator("#pay")).toHaveText("15");
+  await expect(page.locator("#coins")).toHaveText("512");
   expect(await read(page)).toMatchObject({
     spin: null,
     lastRole: "middleCherry",
-    positions: [17, 12, 12],
-    centers: [2, 5, 7],
-    pay: 2,
-    coins: 499,
+    positions: [17, 12, 0],
+    centers: [2, 5, 1],
+    pay: 15,
+    coins: 512,
     totalIn: 3,
-    totalOut: 2,
+    totalOut: 15,
     at: 1,
   });
 }
 
-test("中段チェリーの第1停止から左下スイカを表示。2枚の入賞とボーナス直行は再読込でも維持", async ({
+test("中段チェリーの第1停止から左下スイカを表示。15枚の入賞とボーナス直行は再読込でも維持", async ({
   page,
 }, info) => {
   await page.addInitScript(() => {
@@ -472,15 +494,15 @@ test("中段チェリーの第1停止から左下スイカを表示。2枚の入
   await page.click("#ok");
   await forceNext(page, "middleCherry");
   await page.click("#lowerPanel");
-  await page.keyboard.press("1");
+  await aimReel(page, 0);
   await exposedLeft(page);
   await expect(page.locator("#reels .hit-lit, [data-flashing]")).toHaveCount(0);
   await page.reload();
   await expect(page.locator(".spinning")).toHaveCount(2);
   await exposedLeft(page);
-  await page.keyboard.press("2");
+  await aimReel(page, 1);
   await expect(page.locator("#reels .hit-lit, [data-flashing]")).toHaveCount(0);
-  await page.keyboard.press("3");
+  await aimReel(page, 2);
   await expect(page.locator("#at")).toHaveText("0");
   await middleCherryResult(page);
   const settled = await read(page);
@@ -520,8 +542,8 @@ test("ST中段チェリーを途中復元して1灯。金V・1000pt・上位権�
   await page.goto("/");
   await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(3);
-  await page.keyboard.press("1");
-  await page.keyboard.press("3");
+  await aimReel(page, 0);
+  await aimReel(page, 2);
   expect((await read(page)).spin).toMatchObject({
     role: "middleCherry",
     forced: false,
@@ -531,7 +553,7 @@ test("ST中段チェリーを途中復元して1灯。金V・1000pt・上位権�
   await expect(page.locator(".spinning")).toHaveCount(1);
   await exposedLeft(page);
   await expect(page.locator("#reels .hit-lit, [data-flashing]")).toHaveCount(0);
-  await page.keyboard.press("2");
+  await aimReel(page, 1);
   await middleCherryResult(page);
   await expect(
     page
@@ -549,4 +571,22 @@ test("ST中段チェリーを途中復元して1灯。金V・1000pt・上位権�
       right: { floor: "double", middle: true },
     },
   });
+});
+
+test("中段チェリーの右BARを取りこぼしても左チェリーだけ点灯して15枚", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await forceNext(page, "middleCherry");
+  await page.click("#lowerPanel");
+  await aimReel(page, 0);
+  await aimReel(page, 1);
+  const from = (await read(page)).positions[2];
+  await page.reload();
+  await stopReelAt(page, 2, (wrap(from - 5) * period) / stopCount);
+  const result = await read(page);
+  expect(result).toMatchObject({ pay: 15, lastRole: "middleCherry" });
+  expect(result.positions[2]).not.toBe(0);
+  await expect(page.locator(".hit-lit")).toHaveCount(1);
+  await expect(page.locator(".hit-lit")).toHaveAttribute("data-symbol", "2");
 });

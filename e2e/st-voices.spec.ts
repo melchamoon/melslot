@@ -1,3 +1,4 @@
+import { aimReel } from "./aim-reel.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { observeChimes, readyChimes } from "./chimes.ts";
@@ -128,7 +129,8 @@ for (const [phase, trigger] of [
             }),
           )
           .toBe(true);
-        await page.keyboard.press(key);
+        if (trigger === "middleCherry" && key === "1") await aimReel(page, 0);
+        else await page.keyboard.press(key);
       }
       await expect(v).toBeVisible();
       await expect(line).toBeEmpty();

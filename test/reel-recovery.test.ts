@@ -1,7 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { completeReels, symbolAt, winningRows } from "../src/engine/reels.ts";
+import {
+  completeReels,
+  period,
+  stopCount,
+  symbolAt,
+  winningRows,
+  wrap,
+} from "../src/engine/reels.ts";
 import { payoutCue } from "../src/engine/sound-cues.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -14,7 +21,7 @@ function setPosition(s: GameState, reel: number, index: number) {
   if (s.spin) s.spin.centers[reel] = s.centers[reel];
 }
 
-await test("強セッション目は第1・第2停止からでも上段の3図柄だけで復元し、再抽選・二重払いをしない", () => {
+await test("強セッション目の自動停止は第1・第2停止からでも上段の3図柄で復元し、再抽選・二重払いをしない", () => {
   for (const order of [
     [0, 1, 2],
     [1, 0, 2],
@@ -45,7 +52,7 @@ await test("強セッション目は第1・第2停止からでも上段の3図�
 
 await test("右下の代用赤7は復帰しても保持し、左の取りこぼしと入賞を区別する", () => {
   for (const [times, positions, pay] of [
-    [[506.25, 843.75, 1518.75], [10, 14, 7], 0],
+    [[506.25, 843.75, 1518.75], [12, 14, 7], 0],
     [[18.75, 93.75, 768.75], [4, 14, 7], 5],
   ] as const) {
     for (const order of [
@@ -85,7 +92,6 @@ await test("チェリーを揃えたときの音と2枚の払出を維持し、�
   assert.deepEqual(resume(s).positions, s.positions);
   for (const [positions, role] of [
     [[16, 11, 3], "cherry"],
-    [[16, 11, 3], "strong"],
     [[16, 10, 5], "strong"],
     [[11, 11, 3], "cherry"],
     [[10, 14, 11], "melon"],
@@ -98,36 +104,38 @@ await test("チェリーを揃えたときの音と2枚の払出を維持し、�
   }
 });
 
-await test("中段チェリーは全停止順で左下のスイカを残し、再開後も左中段のみ点灯し2枚を1回払う", () => {
+await test("中段チェリーは全停止順・途中復元で左中段停止時に15枚。BARを取りこぼしても入賞", () => {
   for (const order of ["012", "021", "102", "120", "201", "210"]) {
-    let s = initial();
-    assert(start(s, "middleCherry", () => 0.9));
-    for (let turn = 0; turn < order.length; turn++) {
-      assert(stop(s, Number(order[turn]), 183 + turn * 639));
-      s = resume(s);
-      if (s.spin?.stopped.includes(0) || !s.spin)
-        assert.deepEqual(
-          [-1, 0, 1].map((row) => symbolAt(0, s.positions[0], row)),
-          [5, 2, 4],
-        );
-      if (turn < 2) {
-        assert.equal(s.pay, 0);
-        assert.equal(s.lastRole, "");
+    for (const missed of [-1, 0, 1, 2]) {
+      let s = initial();
+      assert(start(s, "middleCherry", () => 0.9));
+      const targets = [17, 12, 0];
+      for (const digit of order) {
+        const i = Number(digit);
+        const from = wrap(targets[i] + (i === missed ? 5 : 0));
+        const elapsed = (wrap(s.positions[i] - from) * period) / stopCount;
+        assert(stop(s, i, elapsed));
+        assert(wrap(from - s.positions[i]) <= 4);
+        s = resume(s);
+        if (s.spin) assert.equal(s.pay, 0);
       }
+      if (missed === -1) {
+        assert.deepEqual(s.positions, targets);
+        assert.deepEqual(
+          s.positions.map((_, i) => winningRows(s.lastRole, s.common, i)),
+          [[0], [], []],
+        );
+      }
+      const pay = missed === 0 ? 0 : 15;
+      assert.equal(s.lastRole, pay ? "middleCherry" : "miss");
+      assert.equal(s.pay, pay);
+      assert.equal(s.totalOut, pay);
+      assert.equal(s.coins, 497 + pay);
+      assert.equal(s.games, 1);
+      assert.equal(s.at, 1);
+      assert.equal(s.bonusType, "opening");
+      assert.deepEqual(resume(s), s);
     }
-    assert.deepEqual(s.positions, [17, 12, 12]);
-    assert.equal(s.lastRole, "middleCherry");
-    assert.deepEqual(
-      s.positions.map((_, i) => winningRows(s.lastRole, s.common, i)),
-      [[0], [], []],
-    );
-    assert.equal(s.pay, 2);
-    assert.equal(s.totalOut, 2);
-    assert.equal(s.coins, 499);
-    assert.equal(s.games, 1);
-    assert.equal(s.at, 1);
-    assert.equal(s.bonusType, "opening");
-    assert.deepEqual(resume(s), s);
   }
 });
 

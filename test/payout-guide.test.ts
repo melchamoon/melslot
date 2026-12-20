@@ -16,7 +16,7 @@ await test("配当表の小役8例は実際の第3停止後と全9マス・払�
     assert(isFlag(entry.key));
     const s = initial();
     assert(start(s, entry.key, () => 0.98));
-    const aims = entry.key === "melon" ? [14, 14, 2] : [16, 10, 5];
+    const aims = entry.positions;
     for (const i of [2, 1, 0]) {
       const steps = wrap(s.positions[i] - aims[i]);
       assert(stop(s, i, (steps * period) / stopCount));
@@ -43,7 +43,7 @@ await test("弱・強セッション目は右のセッション柄を含む小�
     examples.map(({ name, amount, hint }) => [name, amount, hint]),
     [
       ["弱セッション目", "1枚", "中段にリプレイ2つとセッション柄"],
-      ["強セッション目", "1枚", "上段にリプレイ2つとセッション柄"],
+      ["強セッション目", "1枚", "上段・下段・斜めにリプレイ2つとセッション柄"],
     ],
   );
   for (const entry of examples)
@@ -156,6 +156,15 @@ await test("見本の左下にスイカが見えるのは中段チェリーの�
     else assert(sevens.size <= 1, entry.key);
     for (const line of lines) {
       const [a, b, c] = line.map((i) => cells[i].symbol);
+      if (
+        entry.role === "middleCherry" &&
+        line[0] === 0 &&
+        line[1] === 4 &&
+        a === 5 &&
+        b === 5 &&
+        c === 5
+      )
+        continue;
       if (
         (a === b && b === c) ||
         (a === 6 && b === 6 && c === 7) ||

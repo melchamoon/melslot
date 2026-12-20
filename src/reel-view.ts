@@ -199,7 +199,12 @@ export function drawReel(
   if (running) return;
 
   const strip = el.firstElementChild!;
-  const lit = winningRows(seven ?? award ?? "", !seven && s.common, i);
+  const lit = winningRows(
+    seven ?? award ?? "",
+    !seven && s.common,
+    i,
+    s.positions,
+  );
   for (const [cell, row] of rows.entries())
     strip.children[cell].classList.toggle("hit-lit", lit.includes(row));
   if (award) strip.setAttribute("data-payline", award);

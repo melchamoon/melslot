@@ -55,7 +55,7 @@ test("実入賞の第3停止だけで役別の音が鳴り、途中・払出後�
     ["common", "bell", 15],
     ["bell", "bell", 15],
     ["chance", "chance", 1],
-    ["middleCherry", "middleCherry", 2],
+    ["middleCherry", "middleCherry", 15],
   ] as const) {
     await pull(page, flag);
     for (const reel of [1, 1, 2]) await aimReel(page, reel);
@@ -100,7 +100,6 @@ for (const role of ["cherry", "melon"]) {
     expect(await game(page)).toMatchObject({
       pay: 0,
       lastRole: "miss",
-      positions: [role === "melon" ? 10 : 15, 14, 2],
     });
     await expectChimes(page);
   });

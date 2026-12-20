@@ -1,3 +1,4 @@
+import { aimReel } from "./aim-reel.ts";
 import { expectMarks } from "./practice-marks.ts";
 import type { Page } from "@playwright/test";
 import type { Snapshot } from "../src/engine/types.ts";
@@ -30,11 +31,13 @@ test("候補変更だけでは予約せず、解除・復元・1Gだけの中段
   await forceNext(page, "middleCherry");
   await page.reload();
   await expect(page.locator("#queued")).toContainText("中段チェリー");
-  await play(page);
+  await page.click("#lowerPanel");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  for (const i of [0, 1, 2]) await aimReel(page, i);
   expect((await read(page)).s).toMatchObject({
     forced: 1,
     lastRole: "middleCherry",
-    pay: 2,
+    pay: 15,
   });
   expect((await read(page)).debug?.force).toBe("");
 });

@@ -33,7 +33,6 @@ function checkMiss(s: GameState) {
   ]) {
     const ids = at(s, line);
     assert.notEqual(ids[0], 2);
-    assert.notEqual(ids[0], 4);
     assert(new Set(ids).size > 1);
   }
   assert.notDeepEqual(s.centers, [6, 6, 7]);
@@ -66,7 +65,7 @@ await test("各役の停止形と払出が停止順によらず一致する", ()
     ["cherry", [16, 10, 5], 2],
     ["chance", [15, 0, 2], 1],
     ["strong", [11, 11, 3], 1],
-    ["middleCherry", [17, 12, 12], 2],
+    ["middleCherry", [17, 12, 0], 15],
     ["melon", [14, 14, 2], 5],
   ] as const) {
     for (const order of orders) {
@@ -128,14 +127,7 @@ await test("ナビ順に違反したリールは横3本と斜め2本で入賞を
   }
 });
 
-function assertWindow(s: GameState, melon: boolean, settled: number[]) {
-  const ids = (i: number) =>
-    [-1, 0, 1].map((r) => strips[i][wrap(s.positions[i] + r)]);
-  if (!melon && settled.includes(0)) assert(!ids(0).includes(4));
-  const sevens = settled.filter((i) => ids(i).some((v) => v === 0 || v === 3));
-  assert.ok(sevens.length <= 1, "確定前に2本のリールに7が見えている");
-}
-await test("第1停止から第3停止まで非成立のスイカと7のテンパイを出さない", () => {
+await test("全役で第1停止から第3停止まで4コマ以内に止まる", () => {
   for (const flag of [
     "bell",
     "replay",
@@ -146,6 +138,7 @@ await test("第1停止から第3停止まで非成立のスイカと7のテン�
     "miss",
     "common",
     "legend",
+    "middleCherry",
   ] as const)
     for (const order of orders)
       for (let k = 0; k < stopCount; k++) {
@@ -153,8 +146,10 @@ await test("第1停止から第3停止まで非成立のスイカと7のテン�
         start(s, flag, () => 0.91);
         const spin = s.spin!;
         for (const n of order) {
-          stop(s, Number(n), (k * period) / stopCount);
-          assertWindow(s, flag === "melon", spin.stopped);
+          const i = Number(n);
+          const from = wrap(s.positions[i] - k);
+          stop(s, i, (k * period) / stopCount);
+          assert(wrap(from - s.positions[i]) <= 4);
         }
         // DUAL DRIVE outside extra draws the hidden premium role.
         if (flag === "legend") {

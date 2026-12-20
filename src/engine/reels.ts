@@ -33,14 +33,22 @@ function melonAt(reel: number, center: number) {
   // Only the lower red seven (No. 12) on the right strip substitutes for melon.
   return strips[reel][index] === 4 || (reel === 2 && index === 8);
 }
-export function winningRows(role: Line, common: boolean, i: number) {
+export function winningRows(
+  role: Line,
+  common: boolean,
+  i: number,
+  positions?: number[],
+) {
   if (!role || role === "miss") return [];
   if (crossed(role)) return i === 1 ? [0] : [-1, 1];
   if (role === "melon" || (role === "bell" && common)) return [down[i]];
   if (role === "bell") return [-1];
   if (role === "cherry") return i === 0 ? [1] : [];
   if (role === "middleCherry") return i === 0 ? [0] : [];
-  if (role === "strong") return [-1];
+  if (role === "strong") {
+    const line = positions ? strongLine(positions) : top;
+    return line ? [line[i]] : [];
+  }
   return [0];
 }
 
@@ -80,6 +88,15 @@ const windows = strips.map((row, i) =>
 // A clean miss and an ambiguous board are different. An ambiguous board
 // cannot be used even for a missed aim or an incorrect stop order.
 type Payline = Role | "common";
+function strongLine(positions: number[]) {
+  return lines.find(
+    (line) =>
+      line !== middle &&
+      line.every(
+        (row, i) => symbolAt(i, positions[i], row) === (i === 2 ? 7 : 6),
+      ),
+  );
+}
 function visibleLine(positions: number[]): Payline | null {
   const left = windows[0][positions[0]].view;
   const center = windows[1][positions[1]].view;
@@ -93,6 +110,15 @@ function visibleLine(positions: number[]): Payline | null {
     const c = right[1 + line[2]];
     const melon =
       line === down && a === 4 && b === 4 && melonAt(2, positions[2]);
+    // The BARs are an optional figure accompanying the middle cherry.
+    if (
+      line === down &&
+      a === 5 &&
+      b === 5 &&
+      c === 5 &&
+      found === "middleCherry"
+    )
+      continue;
     if (melon || (a === b && b === c)) {
       if (found !== "miss") return null;
       if (a === 1 && line === top) found = "bell";
@@ -101,10 +127,14 @@ function visibleLine(positions: number[]): Payline | null {
       else if (melon) found = "melon";
       else return null;
     } else if (a === 6 && b === 6 && c === 7) {
-      if (found !== "miss") return null;
-      if (line === top) found = "strong";
-      else if (line === middle) found = "chance";
-      else return null;
+      if (line === middle) {
+        if (found !== "miss") return null;
+        found = "chance";
+      } else {
+        // A lower cherry may be visible with a strong session line.
+        if (found !== "miss" && found !== "cherry") return null;
+        found = "strong";
+      }
     } else if (line === middle && a === 1 && b === 4 && c === 5) return null;
   }
   return found;
@@ -115,96 +145,127 @@ function drawnLine(spin: Spin): Payline {
   return spin.role === "bell" && spin.common ? "common" : spin.role;
 }
 
-// Preserve the actual stop timing for watermelon and the left BAR. The
-// automatic game driver (no time argument) models perfect play.
+const maxSlide = 4;
+const reachable = Array.from({ length: stopCount }, (_phase, from) =>
+  Array.from({ length: maxSlide + 1 }, (_, slide) => wrap(from - slide)),
+);
+const fullTravel = Array.from({ length: stopCount }, (_phase, from) =>
+  Array.from({ length: stopCount }, (_, slide) => wrap(from - slide)),
+);
+
+function aimsAt(role: Payline, i: number, p: number) {
+  if (role === "melon") return melonAt(i, p);
+  if (role === "cherry" && i === 0) return symbolAt(i, p) === 5;
+  if (role === "middleCherry")
+    return symbolAt(i, p, down[i]) === 5 && (i !== 0 || symbolAt(i, p) === 2);
+  return false;
+}
+
+function timedLine(role: Payline, board: number[]): Payline {
+  if (role === "cherry" || role === "middleCherry")
+    return aimsAt(role, 0, board[0]) ? role : "miss";
+  if (role === "melon")
+    return board.every((p, i) => aimsAt(role, i, p)) ? role : "miss";
+  return role;
+}
+
+// A partial board is safe only if every possible next press can reach
+// another safe board. The final board must display exactly the paid line
+// (or a clean miss). Cache this small, finite search across games.
+const timedBoards = new Map<string, Map<number, boolean>>();
+const boardKey = (board: number[]) =>
+  board.reduce((key, p) => key * (stopCount + 1) + p + 1, 0);
+
+function safeBoard(role: Payline, nav: number[], board: number[]): boolean {
+  const context = role + ":" + nav.join("");
+  let cache = timedBoards.get(context);
+  if (!cache) timedBoards.set(context, (cache = new Map()));
+  const key = boardKey(board);
+  const known = cache.get(key);
+  if (known !== undefined) return known;
+  let safe = true;
+  if (!board.includes(-1)) safe = visibleLine(board) === timedLine(role, board);
+  else {
+    for (let i = 0; i < strips.length && safe; i++) {
+      if (board[i] !== -1) continue;
+      const followsNav = !nav.length || nav[0] === i;
+      const nextRole = followsNav ? role : "miss";
+      const nextNav = followsNav ? nav.slice(1) : [];
+      const legal = strips[i].map((_, p) => {
+        board[i] = p;
+        return safeBoard(nextRole, nextNav, board);
+      });
+      board[i] = -1;
+      safe = reachable.every((positions) => {
+        const aim = positions.some((p) => aimsAt(nextRole, i, p));
+        return positions.some(
+          (p) => legal[p] && (!aim || aimsAt(nextRole, i, p)),
+        );
+      });
+    }
+  }
+  cache.set(key, safe);
+  return safe;
+}
+
+// The automatic game driver (no time argument) models perfect play and
+// keeps the representative figures from the payout table when possible.
 export const strongPositions: [number, number, number] = [11, 11, 3];
-const missedMelon = [10, 12, 10];
-const missedCherryLeft = 15;
-const targets = {
+const targets: Partial<Record<Role, number[]>> = {
   cherry: [16, 10, 5],
   melon: [14, 14, 2],
   chance: [15, 0, 2],
   strong: strongPositions,
-  middleCherry: [17, 12, 12],
+  middleCherry: [17, 12, 0],
 };
-function preciseStop(role: "melon" | "cherry", i: number, from: number) {
-  for (let slide = 0; slide <= 4; slide++) {
-    const p = wrap(from - slide);
-    if (role === "melon" ? melonAt(i, p) : symbolAt(i, p) === 5) return p;
-  }
-  // Each miss must mix with every reachable hit and miss on the other reels.
-  return role === "cherry" ? missedCherryLeft : missedMelon[i];
+function automaticOrigin(s: GameState, spin: Spin, i: number) {
+  const { role } = spin;
+  if (role === "miss") return strips[i].indexOf(spin.centers[i]);
+  return targets[role]?.[i] ?? s.positions[i];
 }
-function preferredStop(
-  role: Role,
-  i: number,
-  from: number,
-  automatic: boolean,
-) {
-  if (role === "strong" || role === "chance" || role === "middleCherry")
-    return targets[role][i];
-  if (role === "cherry" || role === "melon") {
-    if (automatic) return targets[role][i];
-    if (role === "melon" || i === 0) return preciseStop(role, i, from);
-  }
-  return from;
-}
-function leavesCherryAim(board: number[], reel: number, pos: number) {
-  board[reel] = pos;
-  board[0] = targets.cherry[0];
-  if (visibleLine(board) !== "cherry") return false;
-  board[0] = missedCherryLeft;
-  return visibleLine(board) === "miss";
-}
+
 function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
-  const { role, stopped } = spin;
   const from =
-    elapsed === undefined && role === "miss"
-      ? strips[i].indexOf(spin.centers[i])
-      : s.positions[i] - nextAlignedStep(reelSteps(elapsed ?? 0));
-  const first = preferredStop(role, i, from, elapsed === undefined);
-  const candidate = stopped.length === 2 ? s.positions.slice() : null;
-  // If the left reel will stop last, keep both outcomes of the BAR aim legal.
-  const pendingCherry =
-    role === "cherry" && i !== 0 && stopped.length === 1 && stopped[0] !== 0
-      ? s.positions.slice()
-      : null;
-  let expected = wrongOrder(spin, i) ? "miss" : drawnLine(spin);
-  if (candidate) {
-    candidate[i] = first;
-    // A missed timing can never be rescued by the conflict filter.
-    if (role === "melon" && down.some((_, n) => !melonAt(n, candidate[n])))
-      expected = "miss";
-    if (role === "cherry" && symbolAt(0, candidate[0], 1) !== 2)
-      expected = "miss";
-  }
-  const hasSeven = stopped.some((n) => windows[n][s.positions[n]].seven);
-  for (let slide = 0; slide < stopCount; slide++) {
-    const p = wrap(first - slide);
-    const window = windows[i][p];
-    if (hasSeven && window.seven) continue;
+    elapsed === undefined
+      ? automaticOrigin(s, spin, i)
+      : wrap(s.positions[i] - nextAlignedStep(reelSteps(elapsed)));
+  const role = wrongOrder(spin, i) ? "miss" : drawnLine(spin);
+  const nav =
+    role === "miss" ? [] : (spin.nav?.slice(spin.stopped.length + 1) ?? []);
+  const board = s.positions.map((p, n) => (spin.stopped.includes(n) ? p : -1));
+  const positions =
+    elapsed === undefined ? fullTravel[wrap(from)] : reachable[from];
+  const aim = positions.some((p) => aimsAt(role, i, p));
+  const hasSeven = board.some((p, n) => p >= 0 && windows[n][p].seven);
+  const safe = (p: number, line = role, order = nav) => {
+    board[i] = p;
+    return safeBoard(line, order, board);
+  };
+  let legal: number | undefined;
+  for (const p of positions) {
+    if ((aim && !aimsAt(role, i, p)) || !safe(p)) continue;
+    legal ??= p;
+    if (hasSeven && windows[i][p].seven) continue;
     if (
       i === 0 &&
-      window.left &&
+      windows[i][p].left &&
       role !== "melon" &&
       role !== "cherry" &&
       role !== "middleCherry"
     )
       continue;
-    if (expected === "replay" && symbolAt(i, p) !== 6) continue;
-    if (
-      (expected === "bell" || expected === "common") &&
-      symbolAt(i, p, expected === "common" ? down[i] : -1) !== 1
-    )
-      continue;
-    if (candidate) {
-      candidate[i] = p;
-      if (visibleLine(candidate) !== expected) continue;
-    }
-    if (pendingCherry && !leavesCherryAim(pendingCherry, i, p)) continue;
     return p;
   }
-  throw Error("No legal stop for " + role);
+  if (legal !== undefined) return legal;
+
+  // A spin saved by the previous stop controller may already have a
+  // partial board that cannot guarantee the intended line. Keep the
+  // remaining stops within the actual reachable window in that case too.
+  return (
+    positions.find((p) => safe(p)) ??
+    positions.find((p) => safe(p, "miss", [])) ??
+    positions[0]
+  );
 }
 function seat(s: GameState, i: number, p: number) {
   s.positions[i] = p;
@@ -212,7 +273,8 @@ function seat(s: GameState, i: number, p: number) {
   if (s.spin) s.spin.centers[i] = s.centers[i];
 }
 export function land(s: GameState, i: number, elapsed?: number) {
-  if (s.spin) seat(s, i, stopIndex(s, s.spin, i, elapsed));
+  if (!s.spin) return;
+  seat(s, i, stopIndex(s, s.spin, i, elapsed));
 }
 
 // The DUAL DRIVE role uses the next lever’s award art. It does not change
@@ -280,10 +342,13 @@ export function validReels(s: GameState, positions: unknown) {
   )
     return false;
   const { spin, lastRole } = s;
+  if (spin?.role === "middleCherry") {
+    const board = positions.map((p, i) => (spin.stopped.includes(i) ? p : -1));
+    return safeBoard("middleCherry", [], board);
+  }
   return (
-    (spin?.role ?? lastRole) !== "middleCherry" ||
-    (spin?.stopped ?? [0, 1, 2]).every(
-      (i) => positions[i] === targets.middleCherry[i],
-    )
+    !!spin ||
+    lastRole !== "middleCherry" ||
+    visibleLine(positions) === "middleCherry"
   );
 }

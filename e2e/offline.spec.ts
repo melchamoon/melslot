@@ -5,6 +5,7 @@ import {
   expectOfflineSingle,
 } from "./sample-bank.ts";
 import { productionURL } from "./ports.ts";
+import { aimReel } from "./aim-reel.ts";
 import { test, expect } from "./fixtures.ts";
 test("通信がなくてもリロードして動画付きでプレイ", async ({
   page,
@@ -40,7 +41,7 @@ test("通信がなくてもリロードして動画付きでプレイ", async ({
   });
   expect(range).toEqual([206, 100]);
   await page.click("#lowerPanel");
-  for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
+  for (const i of [0, 1, 2]) await aimReel(page, i);
   await test.step("再読込を挟んでDUAL DRIVEのイラストと専用曲を確認", () =>
     expectOfflineAward(page));
   await test.step("再読込後に夜の公園から楽屋・練習まで音源を確認", () =>

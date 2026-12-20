@@ -135,7 +135,7 @@ test.describe("片手で出目を比較", () => {
         expect(reading.left).toBe("697");
         await expect(choice.locator(".payout-mark img")).toHaveCount(3);
         await expect(matrix.locator(".payout-info span")).toContainText(
-          "上段にリプレイ2つとセッション柄",
+          "上段・下段・斜めにリプレイ2つとセッション柄",
         );
         await expect(matrix.locator('[data-symbol="2"]')).toHaveCount(0);
       }

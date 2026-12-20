@@ -160,7 +160,7 @@ await test("物語途中の中段チェリーはW以上の権利と上位権利�
   let s = encore();
   play(s, "middleCherry");
   assert(s.hold?.middle && s.hold.guaranteed);
-  assert.equal(s.pay, 2);
+  assert.equal(s.pay, 15);
   play(s, "strong");
   s = reload(s);
   while (s.hold) play(s, "miss");

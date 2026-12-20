@@ -176,7 +176,7 @@ await test("全ボーナスで押し順ベルだけが残り枚数を減らし�
       ["melon", 5],
       ["chance", 1],
       ["strong", 1],
-      ["middleCherry", 2],
+      ["middleCherry", 15],
     ] as const) {
       assert(start(s, role, () => 0.99));
       const added = s.spin?.value ?? 0;
@@ -189,7 +189,7 @@ await test("全ボーナスで押し順ベルだけが残り枚数を減らし�
       assert.equal(s.mode, "bonus");
       assert.equal(s.bonusResult, null);
     }
-    assert.equal(s.totalOut - before, 26);
+    assert.equal(s.totalOut - before, 39);
     const left = s.left;
     play(s, "bell");
     if (left > 15) assert.equal(s.left, left - 15);

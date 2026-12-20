@@ -201,7 +201,7 @@ export async function expectBank(page: Page) {
 export async function expectOfflineAward(page: Page) {
   await expect(page.locator("#suspense")).toBeVisible();
   await expect(page.locator("#hits")).toHaveText("0");
-  await expect(page.locator("#coins")).toHaveText("499");
+  await expect(page.locator("#coins")).toHaveText("512");
   await page.reload();
   await expect(page.locator("#suspense")).toBeVisible();
   await page.click("#lowerPanel");
@@ -219,7 +219,7 @@ export async function expectOfflineAward(page: Page) {
   expect((await counts()).jackpots).toBe(1);
   await page.reload();
   await expect(page.locator("#hits")).toHaveText("1");
-  await expect(page.locator("#coins")).toHaveText("496");
+  await expect(page.locator("#coins")).toHaveText("509");
   await expect(page.locator(".spinning")).toHaveCount(3);
   // Let all three stops arrive together even on a cold offline reload.
   for (const key of "123") await page.keyboard.press(key);

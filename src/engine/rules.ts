@@ -54,7 +54,7 @@ export const roles = {
   bell: ["ベル", 15, 1],
   replay: ["リプレイ", 0, 6],
   cherry: ["チェリー", 2, 2],
-  middleCherry: ["中段チェリー", 2, 2],
+  middleCherry: ["中段チェリー", 15, 2],
   melon: ["スイカ", 5, 4],
   chance: ["弱セッション目", 1, 7],
   strong: ["強セッション目", 1],

@@ -54,9 +54,17 @@ export const payoutExamples = [
     "左上・中央・右下にスイカ。右は12番の赤7でも入賞",
   ),
   ordinary("cherry", [16, 10, 5], "左下段にチェリー。目印は中段のBAR"),
-  ordinary("middleCherry", [17, 12, 12], "左中段のチェリーだけが入賞"),
+  ordinary(
+    "middleCherry",
+    [17, 12, 0],
+    "左中段チェリーで入賞。右下がりBARも狙える",
+  ),
   ordinary("chance", [15, 0, 2], "中段にリプレイ2つとセッション柄"),
-  ordinary("strong", strongPositions, "上段にリプレイ2つとセッション柄"),
+  ordinary(
+    "strong",
+    strongPositions,
+    "上段・下段・斜めにリプレイ2つとセッション柄",
+  ),
   seven("bonus", "赤7シングル", "中段に赤7が3つ"),
   seven("double", "赤7ダブル", "W揃い。斜めの2ラインが中央で交差"),
   seven("blue", "青7", "中段に青7が3つ。次のゲームから枚数を加算"),
@@ -69,7 +77,7 @@ export function payoutCells({ role, key, positions }: PayoutExample) {
   return rows.flatMap((row) =>
     positions.map((center, reel) => ({
       symbol: symbolAt(reel, center, row),
-      lit: winningRows(role, key === "common", reel).includes(row),
+      lit: winningRows(role, key === "common", reel, positions).includes(row),
     })),
   );
 }

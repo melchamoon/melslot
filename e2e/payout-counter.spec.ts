@@ -86,12 +86,12 @@ test("遅れた描画は現在時刻に追いつき、再読み込みは確定�
   await ready(page, "middleCherry");
   await finish(page);
   await page.clock.runFor(250);
-  await amounts(page, 498, 1);
+  await amounts(page, 504, 7);
   await page.reload();
-  await amounts(page, 499, 2);
+  await amounts(page, 512, 15);
   await page.clock.fastForward(900);
-  await amounts(page, 499, 2);
-  expect(await saved(page)).toMatchObject({ games: 81, totalOut: 2 });
+  await amounts(page, 512, 15);
+  expect(await saved(page)).toMatchObject({ games: 81, totalOut: 15 });
 });
 
 test("途中の次レバーと手動BETは待たせず、古いカウントが新しい残高に重ならない", async ({

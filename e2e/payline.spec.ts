@@ -27,7 +27,16 @@ function finish(page: Page, miss = false) {
       const read = (): GameState =>
         JSON.parse(localStorage.getItem("melslot.v2")!).s;
       const s = read();
-      const targets = s.spin?.role === "melon" ? [14, 14, 2] : [16, 10, 5];
+      const targets =
+        s.spin?.role === "melon"
+          ? [14, 14, 2]
+          : s.spin?.role === "strong"
+            ? [11, 11, 3]
+            : s.spin?.role === "chance"
+              ? [15, 0, 2]
+              : s.spin?.role === "middleCherry"
+                ? [17, 12, 0]
+                : [16, 10, 5];
       if (dropped) targets[0] = 11;
       const reels = Array.from(document.querySelectorAll<HTMLElement>(".reel"));
       const before = [];
@@ -191,7 +200,7 @@ test("左下チェリーの点滅とBAR、弱・強セッション目は右端�
   await expect(page.locator("[data-flashing] .hit-lit")).toHaveCount(0);
 });
 
-test("逆押しの中段チェリーは左中段だけが点滅。下段のスイカ2つは点滅せず、BETで入賞表示を消す", async ({
+test("逆押しの中段チェリーは左中段だけが点滅。下段のスイカは点滅せず、BETで入賞表示を消す", async ({
   page,
 }) => {
   await page.goto("/");
@@ -200,7 +209,7 @@ test("逆押しの中段チェリーは左中段だけが点滅。下段のス�
   expect(result).toMatchObject({
     before: [0, 0, 0],
     lastRole: "middleCherry",
-    pay: 2,
+    pay: 15,
     replay: false,
     cells: [
       {
@@ -210,7 +219,7 @@ test("逆押しの中段チェリーは左中段だけが点滅。下段のス�
     ],
   });
   const fruit = page.locator('#reels .cell:nth-child(3)[data-symbol="4"]');
-  await expect(fruit.locator('img[alt="スイカ"]')).toHaveCount(2);
+  await expect(fruit.locator('img[alt="スイカ"]')).toHaveCount(1);
   for (const lamp of await fruit.all())
     await expect(lamp).not.toHaveCSS("animation-name", /paylinePulse/);
   await expect(
@@ -229,7 +238,7 @@ test("逆押しの中段チェリーは左中段だけが点滅。下段のス�
   await expect(
     page.locator("#reels .hit-lit, [data-flashing], #reels .shutter"),
   ).toHaveCount(0);
-  await expect(fruit).toHaveCount(2);
+  await expect(fruit).toHaveCount(1);
 });
 
 test("取りこぼしとナビ違反は0枚。逆回転後のボーナス確定画でもベルの入賞ラインが反転", async ({

@@ -143,7 +143,7 @@ test("通常小役は対象外。チェリー・中段チェリー・スイカ�
       );
       expect(save).toMatchObject({
         lastRole: flag,
-        pay: flag === "melon" ? 5 : 2,
+        pay: flag === "middleCherry" ? 15 : flag === "melon" ? 5 : 2,
       });
       expect((await read(page)).oldTones).toEqual([]);
     }
