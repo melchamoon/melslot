@@ -3,7 +3,7 @@ import test from "node:test";
 import { initial, start, stop, maxBet } from "../src/engine/game.ts";
 import { withStory, moves, isMove } from "../src/engine/hold-story.ts";
 import { storyFrame, storyTitle, storyCue } from "../src/st-story.ts";
-import { finalLeverCue } from "../src/engine/sound-cues.ts";
+import { storyStopCut } from "../src/engine/sound-cues.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { snapshot } from "./support.ts";
@@ -19,13 +19,13 @@ await test("3区間で各操作の絵と枠を復元、判定Gは技だけを表
         for (let g = 0; g < total; g++) {
           assert(start(s, "miss", () => 0.99));
           const attack = g === total - 1;
-          assert.equal(
-            finalLeverCue(s, () => 0.99)?.sound,
-            attack ? "normalCut" : undefined,
-          );
           assert.equal(storyCue(s), attack ? "" : "session");
           for (let i = 0; i <= 3; i++) {
             if (i) assert(stop(s, [2, 0, 1][i - 1]));
+            assert.equal(
+              storyStopCut(s, () => 0)?.sound,
+              attack && i === 1 ? "hotCut" : undefined,
+            );
             const f = storyFrame(s, false)!;
             assert.deepEqual(storyFrame(reload(s), false), f);
             assert.equal(s.left, 5);

@@ -4,9 +4,11 @@ import { sampleStories, sections } from "../tools/story-rates.ts";
 import { rushDraw } from "../src/engine/rush.ts";
 import { initial } from "../src/engine/game.ts";
 import { validStory } from "../src/engine/hold-story.ts";
-await test("通常と上位の各区間を合算し、復活約1/3・復活と初回赤カットインの期待度は各75%。初回技は8種のみ", () => {
+await test("通常と上位の各区間を合算し、初回通常50%・復活約1/3・復活と初回赤カットインの期待度は各75%。初回技は8種のみ", () => {
   let retry = 0,
     won = 0,
+    normal = 0,
+    normalWins = 0,
     red = 0,
     redWins = 0;
   for (const section of sections) {
@@ -19,6 +21,9 @@ await test("通常と上位の各区間を合算し、復活約1/3・復活と�
       all.expectation,
       [...all.expectation].sort((a, b) => Number(a) - Number(b)),
     );
+    normal += all.normalCuts;
+    normalWins += all.normalWins;
+    assert(all.noCutWin !== null && all.noCutWin > 0 && all.noCutWin < 50);
     red += all.red;
     redWins += all.redWins;
     retry += all.revival!;
@@ -26,6 +31,7 @@ await test("通常と上位の各区間を合算し、復活約1/3・復活と�
   }
   assert(Math.abs(retry / sections.length - 100 / 3) < 2);
   assert(Math.abs(won / retry - 75) < 2);
+  assert(Math.abs(normalWins / normal - 0.5) < 0.03);
   assert(Math.abs(redWins / red - 0.75) < 0.03);
 });
 await test("失敗画面に演出抽選はない。予定なしなら当選時だけ復活", () => {

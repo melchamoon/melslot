@@ -78,40 +78,54 @@ export function victoryCue(s: GameState, spin: Spin) {
     : "";
 }
 
-// Take 30% of secured rights. Balance red misses against those wins,
-// including later conversions on the failure lever and the revival attack.
-function redChance(s: GameState) {
+// For a target T, each secured win needs (1-T)/(T-late) unresolved
+// entries, since a fraction "late" of those entries will still win.
+function firstCut(s: GameState, roll: number) {
   const rates = storyRates(s);
   const { lost, loss } = revivalRates(rates);
+  if (!lost) return "none";
   const q = rates.upgrade;
   const late = q + (1 - q) * loss * q;
-  const win = 0.3;
-  if (s.spin?.rush?.right || !lost) return win;
-  return Math.min(1, (win * (1 - lost)) / (lost * (3 - 4 * late)));
+  const red = ((1 - lost) * 0.25) / (0.75 - late);
+  const normal = ((1 - lost) * 0.5) / (0.5 - late);
+  // Use 30% of secured wins per colour. With few misses available,
+  // reduce both frequencies together to preserve their expectations.
+  const share = Math.min(0.3, lost / (red + normal));
+  const secured = s.spin?.rush?.right;
+  const r = secured ? share : (share * red) / lost;
+  const n = secured ? share : (share * normal) / lost;
+  return roll < r ? "red" : roll < r + n ? "normal" : "none";
 }
 
-// Called once on the actual lever. Rendering and reload never draw a cut.
-export function finalLeverCue(s: GameState, random: () => number) {
-  const h = s.hold;
+function attacking(s: GameState) {
   if (
-    s.mode !== "rush" ||
-    !h?.story ||
-    h.left !== 1 ||
-    !s.spin?.rush?.final ||
-    s.spin.stopped.length ||
-    s.spin.verdict
+    s.mode === "rush" &&
+    s.hold?.left === 1 &&
+    s.spin?.rush?.final &&
+    !s.spin.verdict
   )
-    return undefined;
+    return s.hold;
+  return undefined;
+}
+
+export function revivalLeverSound(s: GameState) {
+  const h = attacking(s);
+  if (!h?.pursuit || s.spin?.stopped.length !== 0) return undefined;
+  return h.move === 9 ? "overlayResultRainbowA" : "overlayResultMediumA";
+}
+
+// Called only after an accepted stop, never on redraw or restore.
+export function storyStopCut(s: GameState, random: () => number) {
+  const h = attacking(s);
+  if (!h?.story || s.spin?.stopped.length !== 1) return undefined;
   const face = { count: "drum", answer: "string", unison: "duo" } as const;
-  const color = h.pursuit
-    ? "red"
-    : (h.cutIn ?? (random() < redChance(s) ? "red" : "normal"));
-  const sound = h.pursuit
-    ? h.move === 9
-      ? "overlayResultRainbowA"
-      : "overlayResultMediumA"
-    : cutSounds[color];
-  return { color, face: face[h.story], sound } as const;
+  const color = h.pursuit ? "red" : (h.cutIn ?? firstCut(s, random()));
+  if (color === "none") return undefined;
+  return {
+    color,
+    face: face[h.story],
+    sound: h.pursuit ? undefined : cutSounds[color],
+  } as const;
 }
 
 // Compare the current row before and after this stop. Restored lamps,

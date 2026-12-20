@@ -234,7 +234,7 @@ const storyTest = test.extend({
 });
 
 storyTest(
-  "通常カットインの音は必殺技レバーで一度だけ鳴らし復元は無音",
+  "通常カットインの音は必殺技の第1停止で一度だけ鳴らし復元は無音",
   async ({ page }) => {
     await readyTakes(page);
     await forceDetails(page, "hold", {
@@ -258,13 +258,16 @@ storyTest(
       (await playLog(page))
         .filter((t) => ["hotCut", "buildUp", "normalCut"].includes(t.key))
         .map((t) => t.key);
+    expect(await cues()).toEqual([]);
+    await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
+    await stop(page, "1");
     expect(await cues()).toEqual(["normalCut"]);
     await expect(
       page.locator(
         '#stStory .st-last-cut[data-cut="normal"][data-face="drum"]',
       ),
     ).toBeVisible();
-    await stop(page, "12");
+    await stop(page, "2");
     await page.reload();
     await readyTakes(page);
     expect(await cues()).toEqual([]);
@@ -307,13 +310,21 @@ for (const ultimate of [false, true]) {
           .map((t) => t.key);
       for (let i = 0; i < 3; i++) {
         await draw(page, "miss");
+        await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
+        if (i === 0) expect(await cues()).toEqual([]);
+        if (i === 2)
+          expect(await cues()).toEqual([
+            "hotCut",
+            ultimate ? "overlayResultRainbowA" : "overlayResultMediumA",
+          ]);
+        await stop(page, "3");
         if (i !== 1)
           await expect(
             page.locator('#stStory .st-last-cut[data-cut="red"]'),
           ).toBeVisible();
         if (i < 2) {
           expect(await cues()).toEqual(["hotCut"]);
-          await stop(page);
+          await stop(page, "12");
         }
       }
       expect(await cues()).toEqual([
@@ -327,3 +338,33 @@ for (const ultimate of [false, true]) {
     },
   );
 }
+
+storyTest(
+  "初回カットインなしでは全停止で目元も専用音も出ない",
+  async ({ page }) => {
+    await readyTakes(page);
+    await forceDetails(page, "hold", {
+      phase: "main",
+      hold: "judge",
+      move: "4",
+      cutIn: "none",
+      holdTotal: "2",
+      holdLeft: "1",
+    });
+    await page.keyboard.press("Space");
+    await stop(page);
+    await draw(page, "miss");
+    await page.reload();
+    await readyTakes(page);
+    for (const key of "213") {
+      await stop(page, key);
+      await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
+    }
+    expect(
+      (await playLog(page)).filter((t) =>
+        ["normalCut", "hotCut"].includes(t.key),
+      ),
+    ).toEqual([]);
+    await expect(page.locator("#suspense")).toBeVisible();
+  },
+);

@@ -56,6 +56,7 @@ export function holdDetails(
     hold.guaranteed = true;
   const cutIn = f.pick("cutIn", "初回カットイン", [
     ["auto", "自動"],
+    ["none", "なし"],
     ["normal", "通常"],
     ["red", "赤"],
   ]);

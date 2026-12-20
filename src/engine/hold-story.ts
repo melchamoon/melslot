@@ -112,7 +112,7 @@ export function validStory(hold: Hold): boolean {
   const { peak, move, pursuit, revival } = hold;
   if (
     hold.cutIn !== undefined &&
-    (pursuit || !["normal", "red"].includes(hold.cutIn))
+    (pursuit || !["none", "normal", "red"].includes(hold.cutIn))
   )
     return false;
   if (peak !== undefined && !stages.includes(peak)) return false;

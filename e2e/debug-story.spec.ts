@@ -95,9 +95,7 @@ test("320pxで全12カットを操作し、赤枠から必殺技へ。停止と�
   await expect(lcd).toHaveAttribute("data-st-level", "4");
   await lcd.screenshot({ path: info.outputPath("charge.png") });
   await pull();
-  await expect(
-    page.locator('#stStory .st-last-cut[data-cut="red"][data-face="string"]'),
-  ).toBeVisible();
+  await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
   await expect(page.locator("#stStory > b")).toHaveText("紅蓮ストローク");
   await expect(art).toHaveAttribute("src", /st-move-5.jpg$/);
   await expect(lcd).not.toHaveAttribute("data-st-level", /.+/);
@@ -105,6 +103,12 @@ test("320pxで全12カットを操作し、赤枠から必殺技へ。停止と�
   for (const [i, k] of ["1", "2", "3"].entries()) {
     await expect(page.locator(".focus-lines")).toBeHidden();
     await stop(page, k);
+    if (i === 0)
+      await expect(
+        page.locator(
+          '#stStory .st-last-cut[data-cut="red"][data-face="string"]',
+        ),
+      ).toBeVisible();
     await expect
       .poll(() =>
         art.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
@@ -150,9 +154,7 @@ for (const won of [true, false])
     await page.reload();
     await expect(page.locator("#failure")).toBeVisible();
     await pull();
-    await expect(
-      page.locator('#stStory .st-last-cut[data-cut="red"]'),
-    ).toBeVisible();
+    await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
     await expect(page.locator("#stStory[data-pursuit] > b")).toHaveText(
       won ? "復活！ アルティメットユニゾン" : "復活！ 天空ハーモニクス",
     );
@@ -160,7 +162,11 @@ for (const won of [true, false])
       "data-st-level",
       /.+/,
     );
-    await stop(page);
+    await stop(page, "1");
+    await expect(
+      page.locator('#stStory .st-last-cut[data-cut="red"]'),
+    ).toBeVisible();
+    await stop(page, "23");
     await expect(page.locator(".focus-lines")).toBeVisible();
     await expect(
       page.locator("#suspense[data-shout] svg"),
