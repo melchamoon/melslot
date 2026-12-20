@@ -51,3 +51,11 @@
   /* Seven-segment counters. Commas come from the signage face. */
   --font-segment: Seg7, "Melslot Sign", sans-serif;
 }
+
+/* Reserved for the ST technique name. */
+@font-face {
+  font-family: "Reggae One";
+  src: url(/fonts/reggaeone.woff2);
+  font-display: swap;
+  font-weight: 400;
+}

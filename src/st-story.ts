@@ -31,10 +31,19 @@ export interface StoryFrame {
   pursuit?: true;
   stops?: number;
 }
+const splitAt = [2, 2, 3, 2, 2, 3, 2, 2, 7] as const;
+
+export function storyMove(f: StoryFrame) {
+  if (f.step !== "final" || !f.move || f.stops) return undefined;
+  const title = moves[f.move - 1];
+  const split = splitAt[f.move - 1];
+  const face = f.move === 9 ? 2 : f.move >= 6 ? 1 : 0;
+  return { title, split, face };
+}
+
 export function storyTitle(f: StoryFrame) {
   if (typeof f.step === "number") return "HOLD";
-  if (f.step !== "final" || !f.move || f.stops) return "";
-  return (f.pursuit ? "復活！ " : "") + moves[f.move - 1];
+  return storyMove(f)?.title ?? "";
 }
 
 export function storyCue(s: GameState) {

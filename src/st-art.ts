@@ -24,12 +24,19 @@ export function primeStory() {
 let request = "";
 let old: HTMLElement | undefined;
 let pending: HTMLImageElement | undefined;
+let suppressTransition = false;
 function clear() {
   old?.remove();
   old = undefined;
 }
-document.addEventListener("visibilitychange", clear);
-$("panel").addEventListener("toggle", clear);
+export function settleStill() {
+  suppressTransition = true;
+  clear();
+}
+document.addEventListener("visibilitychange", settleStill);
+$("panel").addEventListener("toggle", () => {
+  if ($("panel").open) settleStill();
+});
 export function releaseStill() {
   if (pending) pending.onload = null;
   pending = undefined;
@@ -52,17 +59,56 @@ export function prepareStill(
   if (request === key) return;
   releaseStill();
   request = key;
+  suppressTransition = false;
   const photo = prime(name);
+  const requestedAt = performance.now();
+  const failure =
+    frame.pursuit && frame.stops === 0
+      ? document.querySelector<HTMLElement>("#failure:not([hidden])")
+      : null;
+  const prior = failure
+    ? getComputedStyle(failure)
+    : !frame.cut && !frame.stops && !picture.classList.contains("ready")
+      ? getComputedStyle(picture.closest(".lcd")!)
+      : undefined;
+  const priorBackground =
+    prior?.backgroundImage === "none" ? undefined : prior?.backgroundImage;
+  const priorSize = prior?.backgroundSize;
+  const priorShade = failure
+    ? getComputedStyle(failure, "::before").backgroundImage
+    : undefined;
   function paint() {
     if (request !== key) return;
-    const animate = fresh && !document.hidden && !$("panel").open;
+    const animate =
+      fresh &&
+      !suppressTransition &&
+      performance.now() - requestedAt < 180 &&
+      !document.hidden &&
+      !$("panel").open &&
+      !picture.closest("[data-calm]") &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches;
     const changed = picture.src !== photo.src;
     const lens = getComputedStyle(picture).transform;
-    if (animate && changed && picture.classList.contains("ready")) {
+    if (
+      animate &&
+      changed &&
+      (priorBackground || picture.classList.contains("ready"))
+    ) {
       const before = document.createElement("i");
       before.className = "st-dissolve";
-      before.style.backgroundImage = 'url("' + picture.src + '")';
-      before.style.transform = lens;
+      if (priorBackground) {
+        before.style.backgroundImage =
+          priorShade && priorShade !== "none"
+            ? priorShade + ", " + priorBackground
+            : priorBackground;
+        before.style.backgroundSize =
+          priorShade && priorShade !== "none"
+            ? "100% 100%, 100% 100%, " + priorSize
+            : (priorSize ?? "cover");
+      } else {
+        before.style.backgroundImage = 'url("' + picture.src + '")';
+        before.style.transform = lens;
+      }
       picture.after(before);
       old = before;
       before.animate([{ opacity: 1 }, { opacity: 0 }], {

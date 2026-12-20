@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, start, stop, maxBet } from "../src/engine/game.ts";
 import { withStory, moves, isMove } from "../src/engine/hold-story.ts";
-import { storyFrame, storyTitle, storyCue } from "../src/st-story.ts";
+import {
+  storyFrame,
+  storyTitle,
+  storyCue,
+  storyMove,
+  type StoryFrame,
+} from "../src/st-story.ts";
 import { storyStopCut } from "../src/engine/sound-cues.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import type { GameState } from "../src/engine/types.ts";
@@ -67,6 +73,44 @@ await test("3G目のレバーで緑にも赤にもなり、虹への途中で赤
       for (const reel of [0, 1, 2]) {
         assert(stop(s, reel));
         assert.equal(storyFrame(s, false)?.level, level);
+      }
+    }
+  }
+});
+
+await test("全9技の配色・二段の分割・復活時の技名・停止後の非表示", () => {
+  const rows = [
+    ["轟音", "ドラムラッシュ", 0],
+    ["閃光", "ギターソロ", 0],
+    ["クロス", "セッション", 0],
+    ["雷鳴", "ツーバス", 0],
+    ["紅蓮", "ストローク", 0],
+    ["ツイン", "インパクト", 1],
+    ["流星", "スティック", 1],
+    ["天空", "ハーモニクス", 1],
+    ["アルティメット", "ユニゾン", 2],
+  ] as const;
+  for (const [i, [top, bottom, face]] of rows.entries()) {
+    const move = i + 1;
+    assert(isMove(move));
+    for (const pursuit of [undefined, true] as const) {
+      const frame: StoryFrame = {
+        story: "unison",
+        step: "final",
+        level: 0,
+        move,
+        pursuit,
+        stops: 0,
+      } as const;
+      assert.deepEqual(storyMove(frame), {
+        title: top + bottom,
+        split: top.length,
+        face,
+      });
+      assert.equal(storyTitle(frame), moves[i]);
+      for (const stops of [1, 2, 3]) {
+        assert.equal(storyMove({ ...frame, stops }), undefined);
+        assert.equal(storyTitle({ ...frame, stops }), "");
       }
     }
   }

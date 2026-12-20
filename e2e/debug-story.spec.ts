@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { describe } from "../src/debug/draw-plans.ts";
-import { initial } from "../src/engine/game.ts";
+import { initial, start, stop as settleReel } from "../src/engine/game.ts";
+import { isMove, moves, withStory } from "../src/engine/hold-story.ts";
 import type { Snapshot } from "../src/engine/types.ts";
 import { forceDetails } from "./debug.ts";
 import { productionURL } from "./ports.ts";
@@ -135,50 +136,64 @@ test("320pxで全12カットを操作し、赤枠から必殺技へ。停止と�
     await art.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
   ).toBeCloseTo(1.15);
 });
-for (const won of [true, false])
-  test("失敗画面を復元後に復活技から再判定 " + won, async ({ page }) => {
-    await prepare(page);
-    await forceDetails(page, "hold", {
-      phase: "main",
-      hold: won ? "overturn" : "pursuit",
-      ...(won ? { ultimate: "on" } : {}),
-      move: "4",
-      holdTotal: "2",
-      holdLeft: "1",
-    });
-    const pull = () => page.keyboard.press("Space");
-    for (let i = 0; i < 3; i++) {
+for (const [won, initialMove, revivalMove, line] of [
+  [true, 4, 9, "決めろ、二人で！"],
+  [false, 4, 8, "響かせろ！"],
+  [false, 5, 7, "叩き込め！"],
+] as const)
+  test(
+    "失敗画面を復元後に復活技から再判定 " + revivalMove,
+    async ({ page }, info) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await prepare(page);
+      await forceDetails(page, "hold", {
+        phase: "main",
+        hold: won ? "overturn" : "pursuit",
+        ...(won ? { ultimate: "on" } : {}),
+        move: String(initialMove),
+        holdTotal: "2",
+        holdLeft: "1",
+      });
+      const pull = () => page.keyboard.press("Space");
+      for (let i = 0; i < 3; i++) {
+        await pull();
+        await stop(page);
+      }
+      await page.reload();
+      await expect(page.locator("#failure")).toBeVisible();
+      const now = Date.UTC(2026, 0, 1);
+      await page.clock.install({ time: now });
+      await page.clock.pauseAt(now + 60000);
       await pull();
-      await stop(page);
-    }
-    await page.reload();
-    await expect(page.locator("#failure")).toBeVisible();
-    await pull();
-    await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
-    await expect(page.locator("#stStory[data-pursuit] > b")).toHaveText(
-      won ? "復活！ アルティメットユニゾン" : "復活！ 天空ハーモニクス",
-    );
-    await expect(page.locator(".lcd")).not.toHaveAttribute(
-      "data-st-level",
-      /.+/,
-    );
-    await stop(page, "1");
-    await expect(
-      page.locator(
-        `#stStory .st-last-cut[data-cut="${won ? "rainbow" : "red"}"]`,
-      ),
-    ).toBeVisible();
-    await stop(page, "23");
-    await expect(page.locator(".focus-lines")).toBeVisible();
-    await expect(
-      page.locator("#suspense[data-shout] svg"),
-    ).toHaveAccessibleName(won ? "決めろ、二人で！" : "響かせろ！");
-    await page.reload();
-    await pull();
-    if (won) await finishReveal(page);
-    await expect(page.locator(won ? "#awardArt" : "#failure")).toBeVisible();
-    expect((await read(page)).s.rematch).toBeNull();
-  });
+      await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
+      await expect(page.locator("#stStory[data-pursuit] > b")).toHaveText(
+        moves[revivalMove - 1],
+      );
+      await expect(page.locator(".lcd")).not.toHaveAttribute(
+        "data-st-level",
+        /.+/,
+      );
+      await techniqueLayout(page, revivalMove, info.outputPath("revival"));
+      await page.clock.resume();
+      await stop(page, "1");
+      await expect(page.locator("#stStory > b")).toBeEmpty();
+      await expect(
+        page.locator(
+          `#stStory .st-last-cut[data-cut="${won ? "rainbow" : "red"}"]`,
+        ),
+      ).toBeVisible();
+      await stop(page, "23");
+      await expect(page.locator(".focus-lines")).toBeVisible();
+      await expect(
+        page.locator("#suspense[data-shout] svg"),
+      ).toHaveAccessibleName(line);
+      await page.reload();
+      await pull();
+      if (won) await finishReveal(page);
+      await expect(page.locator(won ? "#awardArt" : "#failure")).toBeVisible();
+      expect((await read(page)).s.rematch).toBeNull();
+    },
+  );
 
 for (const [move, line, gold] of [
   [1, "叩き込め！", false],
@@ -204,10 +219,22 @@ for (const [move, line, gold] of [
       holdTotal: "2",
       holdLeft: "1",
     });
-    for (let i = 0; i < 2; i++) {
-      await page.keyboard.press("Space");
-      await stop(page);
-    }
+    await page.keyboard.press("Space");
+    await stop(page);
+    const now = Date.UTC(2026, 0, 1);
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(now + 60000);
+    await page.keyboard.press("Space");
+    const heading = page.locator("#stStory > b");
+    await expect(heading).toHaveAttribute("data-moving", "");
+    await page.clock.runFor(move === 1 ? 100 : move === 2 ? 550 : 1000);
+    await stop(page, "1");
+    await expect(heading).toBeEmpty();
+    await expect(
+      page.locator(".st-move-light:visible, .st-move-sparks:visible"),
+    ).toHaveCount(0);
+    await page.clock.resume();
+    await stop(page, "23");
     const shout = page.locator("#suspense[data-shout] svg");
     await expect(shout).toHaveAccessibleName(line);
     await expect(shout.locator(".shout-beat").first()).toHaveCSS(
@@ -237,4 +264,154 @@ for (const [move, line, gold] of [
       .locator(".lcd")
       .screenshot({ path: info.outputPath("shout.png") });
   });
+}
+
+async function techniqueLayout(page: Page, move: number, path: string) {
+  const heading = page.locator("#stStory > b");
+  await expect(heading).toHaveText(moves[move - 1]);
+  await expect(heading).toHaveAccessibleName(moves[move - 1]);
+  await expect(heading).toHaveAttribute(
+    "data-face",
+    move === 9 ? "2" : move >= 6 ? "1" : "0",
+  );
+  await expect(page.locator(".lyric")).toBeEmpty();
+  const screen = page.locator(".lcd");
+  const n = moves[move - 1].length;
+  const split = [2, 2, 3, 2, 2, 3, 2, 2, 7][move - 1];
+  const complete = 25 + (n - 1) * 32 + 105;
+  const merge = Math.max(435, complete + 145);
+  await expect(heading).toHaveAttribute("data-moving", "");
+  await page.clock.runFor(complete + 32);
+  const rows = await heading.locator("i").evaluateAll((glyphs, cut) => {
+    const lcd = glyphs[0].closest(".lcd")!.getBoundingClientRect();
+    return [glyphs.slice(0, cut), glyphs.slice(cut)].map((row) =>
+      row.map((glyph) => {
+        const r = glyph.getBoundingClientRect();
+        return {
+          x: ((r.left + r.width / 2 - lcd.left) / lcd.width) * 100,
+          y: ((r.top + r.height / 2 - lcd.top) / lcd.width) * 100,
+          shown: getComputedStyle(glyph).opacity === "1",
+        };
+      }),
+    );
+  }, split);
+  for (const [i, row] of rows.entries()) {
+    expect(row.every((glyph) => glyph.shown)).toBe(true);
+    expect(
+      row.reduce((sum, glyph) => sum + glyph.x, 0) / row.length,
+    ).toBeCloseTo(i ? 54 : 46, 0);
+    expect(
+      row.reduce((sum, glyph) => sum + glyph.y, 0) / row.length,
+    ).toBeCloseTo(i ? 38 : 18, 0);
+  }
+  await screen.screenshot({ path: path + "-rows.png" });
+  await page.clock.runFor(merge + 280 - complete + 40);
+  await screen.screenshot({ path: path + "-land.png" });
+  await expect(heading.locator("i")).toHaveCount(moves[move - 1].length);
+  expect(
+    await heading.evaluate((el) => {
+      const lcd = el.closest(".lcd")!.getBoundingClientRect();
+      const name = el.getBoundingClientRect();
+      return (
+        Math.abs(lcd.right - name.right - lcd.width * 0.04) < 1 &&
+        Math.abs(lcd.bottom - name.bottom - lcd.height * 0.03) < 1 &&
+        Array.from(el.querySelectorAll("i")).every((glyph) => {
+          const r = glyph.getBoundingClientRect();
+          return (
+            r.left >= lcd.left &&
+            r.right <= lcd.right &&
+            r.top >= lcd.top &&
+            r.bottom <= lcd.bottom &&
+            getComputedStyle(glyph).opacity === "1"
+          );
+        })
+      );
+    }),
+  ).toBe(true);
+}
+
+for (const move of [1, 2, 3, 4, 5, 6, 7, 8]) {
+  test(`通常遊技の技番号${move}を二段から右下へ表示し、停止・復元に追従する`, async ({
+    page,
+  }, info) => {
+    assertMove(move);
+    const s = { ...initial(), mode: "rush", phase: "main", left: 5 } as const;
+    const state = {
+      ...s,
+      hold: withStory(s, {
+        total: 2,
+        left: 2,
+        part: 1,
+        move,
+        peak: 3,
+        cutIn: "none",
+      }),
+    };
+    expect(start(state, "", () => 0.98)).toBe(true);
+    for (const reel of [0, 1, 2]) expect(settleReel(state, reel)).toBe(true);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.addInitScript((saved) => {
+      Math.random = () => 0.98;
+      if (!localStorage.getItem("melslot.v2"))
+        localStorage.setItem(
+          "melslot.v2",
+          JSON.stringify({ s: saved, sound: false, levels: {} }),
+        );
+    }, state);
+    const now = Date.UTC(2026, 0, 1);
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(now + 60000);
+    await page.goto("/");
+    await expect(page.locator("#stStory > b")).toHaveText("HOLD");
+    await page.keyboard.press("Space");
+    const heading = page.locator("#stStory > b");
+    await expect(heading).toHaveAttribute("data-moving", "");
+    await techniqueLayout(page, move, info.outputPath("move"));
+    await page.reload();
+    await expect(heading).not.toHaveAttribute("data-moving", "");
+    await expect(heading).toHaveText(moves[move - 1]);
+    await expect(page.locator(".st-dissolve")).toHaveCount(0);
+    await stop(page, "1");
+    await expect(heading).toBeEmpty();
+    await expect(page.locator(".st-last-cut")).toHaveCount(0);
+    await page.reload();
+    await expect(heading).toBeEmpty();
+    await stop(page, "23");
+    await expect(page.locator(".focus-lines")).toBeVisible();
+    if (move <= 4) {
+      await page.evaluate((saved) => {
+        localStorage.setItem(
+          "melslot.v2",
+          JSON.stringify({ s: saved, sound: false, levels: {} }),
+        );
+      }, state);
+      await page.reload();
+      await expect(heading).toHaveText("HOLD");
+      await page.keyboard.press("Space");
+      await page.clock.runFor(
+        move === 1 || move === 4 ? 100 : move === 2 ? 550 : 1000,
+      );
+      if (move === 4) {
+        await page.locator("#menu").evaluate((el: HTMLElement) => el.click());
+        await page.clock.runFor(32);
+        await expect(heading).not.toHaveAttribute("data-moving", "");
+        await expect(heading).toHaveText(moves[move - 1]);
+        await page.locator("#ok").evaluate((el: HTMLElement) => el.click());
+        await page.clock.runFor(32);
+        await expect(heading).not.toHaveAttribute("data-moving", "");
+      }
+      await stop(page, "1");
+      await expect(heading).toBeEmpty();
+      await expect(
+        page.locator(".st-move-light:visible, .st-move-sparks:visible"),
+      ).toHaveCount(0);
+      await stop(page, "23");
+      await expect(page.locator(".focus-lines")).toBeVisible();
+    }
+  });
+}
+function assertMove(
+  move: number,
+): asserts move is import("../src/engine/types.ts").Technique {
+  if (!isMove(move)) throw new Error("Invalid technique");
 }

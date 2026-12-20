@@ -1,4 +1,5 @@
 @import "./st-rim.css";
+@import "./st-move.css";
 
 /* The story occupies the LCD only. A single pane stays put through stops,
    menu redraws, and the gesture that releases the real reels. */
@@ -24,7 +25,7 @@
 #stStory > img:not(.ready) {
   visibility: hidden;
 }
-#stStory > b {
+#stStory > b:not([data-face]) {
   position: absolute;
   top: 4%;
   left: 0;
@@ -33,38 +34,6 @@
   background: #090d22db;
   color: var(--st-rim, #fff);
   font: italic 1000 3cqw/1.5 var(--font-caption);
-}
-#stStory[data-step="final"] > b {
-  inset: auto 4% 3% auto;
-  clip-path: none;
-  padding: 0 2cqw;
-  transform: rotate(-2deg) skewX(-10deg);
-  font: 900 6.7cqw/1.24 var(--font-caption);
-  color: #fff5c2;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 1cqw #370b28;
-  letter-spacing: -0.06em;
-  background: linear-gradient(
-    105deg,
-    transparent,
-    #771456 25%,
-    #e5214b 82%,
-    transparent
-  );
-  filter: drop-shadow(0 0.4cqw #1f0925);
-}
-#stStory[data-step="final"]:is(
-    [data-move="3"],
-    [data-move="5"],
-    [data-move="8"],
-    [data-move="9"]
-  )
-  > b {
-  left: 4%;
-  right: auto;
-}
-#stStory[data-step="final"][data-pursuit] > b {
-  font-size: 5.4cqw;
 }
 #stStory:not([data-step="v"]) .st-v,
 #stStory:not([data-step="win"]) .st-win,

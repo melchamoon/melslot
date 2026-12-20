@@ -1,0 +1,157 @@
+#stStory > b[data-face] {
+  position: absolute;
+  inset: auto 4% 3% auto;
+  width: max-content;
+  clip-path: none;
+  padding: 0 2cqw;
+  background: none;
+  font:
+    400 6.7cqw/1.24 "Reggae One",
+    sans-serif;
+  filter: drop-shadow(0 0.4cqw #1f0925);
+  white-space: pre;
+}
+#stStory > b[data-face="0"] {
+  --ink: #f7fcff;
+  --edgeInk: #071326;
+  --rim: #cce4ff;
+  --depth: #3c5476;
+  --shine: #95ceff;
+  --paint: linear-gradient(
+    178deg,
+    #7890b3 7%,
+    #fff 25%,
+    #dce5f3 42%,
+    #fff 46%,
+    #475879 48%,
+    #94aac9 61%,
+    #fff 79%,
+    #d2e8ff 90%
+  );
+  --plate: #466282;
+  --bold: 0.025em;
+}
+#stStory > b[data-face="1"] {
+  --ink: #fffce0;
+  --edgeInk: #230817;
+  --rim: #ffcc67;
+  --depth: #9b130d;
+  --shine: #ff752c;
+  --paint: linear-gradient(
+    178deg,
+    #ffad24 7%,
+    #fffbd4 25%,
+    #ffda43 42%,
+    #fff4ae 46%,
+    #bd3704 48%,
+    #ff8e10 62%,
+    #ffec72 78%,
+    #fffedf 89%
+  );
+  --plate: #ba2115;
+  --bold: 0.025em;
+}
+#stStory > b[data-face="2"] {
+  --ink: #fff;
+  --edgeInk: #1e0838;
+  --rim: #fff5b7;
+  --depth: #7a1c99;
+  --shine: #ff89ea;
+  --bold: 0.023em;
+  --paint:
+    linear-gradient(
+      178deg,
+      transparent 23%,
+      #fff8 36%,
+      #fffa 42%,
+      #49006d33 45%,
+      transparent 54%,
+      #fff4 79%
+    ),
+    linear-gradient(
+      166deg,
+      #ff2657 12%,
+      #ff8933 23%,
+      #fff53a 34%,
+      #40ff9d 45%,
+      #31eaff 54%,
+      #3b79ff 65%,
+      #ad47ff 76%,
+      #ff4f9a 87%
+    );
+}
+#stStory > b[data-face]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent,
+    var(--edgeInk) 22%,
+    var(--plate) 78%,
+    transparent
+  );
+  transform: rotate(-2deg) skewX(-10deg) scaleX(var(--plate-scale, 1));
+  transform-origin: right;
+  clip-path: polygon(1% 22%, 100% 0%, 95% 88%, 0 98%, 6% 70%);
+  opacity: 0.85;
+}
+#stStory > b[data-face="2"]::before {
+  background: linear-gradient(
+    105deg,
+    transparent,
+    #b6073c,
+    #cc7402,
+    #127960,
+    #2845be,
+    #aa19ba,
+    transparent
+  );
+}
+#stStory > b[data-face] > i {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  width: 0.94em;
+  line-height: 1.24;
+  text-align: center;
+  vertical-align: top;
+  font-style: normal;
+  color: var(--ink);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.165em var(--edgeInk);
+  text-shadow: 0.022em 0.063em 0 var(--depth);
+}
+#stStory > b[data-face] > i::before,
+#stStory > b[data-face] > i::after {
+  content: attr(data-c);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#stStory > b[data-face] > i::before {
+  z-index: -1;
+  transform: translateY(0.016em);
+  -webkit-text-stroke: 0.227em var(--rim);
+  text-shadow:
+    0.03em 0.063em 0 var(--edgeInk),
+    0 0 0.17em var(--shine);
+}
+#stStory > b[data-face] > i::after {
+  background: var(--paint);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: var(--bold) var(--ink);
+  text-shadow: none;
+}
+#stStory > :is(.st-move-light, .st-move-sparks) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#stStory > .st-move-light {
+  mix-blend-mode: screen;
+}

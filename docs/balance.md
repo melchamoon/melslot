@@ -133,14 +133,15 @@ done
   「スロットめるちゃも」は2行で、「ス」はピンク、「め」は水色、ほかは白です。
 - [セッション柄](/public/assets/reels/bloom.png)は、ギターとドラムにピンクの稲妻と「SESSION」の立体文字を重ねた図柄です。
 - 物語、登場人物のイラストと3D映像、遊技中のオリジナル楽曲は本作用に制作しました。
-- 書体は役割ごとに4種を使い分け、[フォントのライセンス](/public/fonts/OFL.txt)を同梱しています。
+- 書体は役割ごとに5種を使い分け、[フォントのライセンス](/public/fonts/OFL.txt)を同梱しています。
   - 見出しと告知：Dela Gothic One のサブセット
   - 液晶の字幕・結果の見出し：RocknRoll One のサブセット
+  - ST の必殺技名：Reggae One のサブセット
   - 英字と数字の演出（BONUS、+10 など）：Russo One のサブセット。予約フォント名のため「Melslot Sign」に改名
   - 所持メダル・払い出し・回転数のカウンタ：DSEG7 Classic Bold（未改変）
-- RocknRoll One と Russo One のサブセットは [tools/subset-fonts.py](/tools/subset-fonts.py) で作ります。
+- RocknRoll One、Reggae One、Russo One のサブセットは [tools/subset-fonts.py](/tools/subset-fonts.py) で作ります。
   Russo One の数字は、回転数などが揺れないように同じ幅にそろえます。
-  原本は [google/fonts](https://github.com/google/fonts) の `ofl/rocknrollone/RocknRollOne-Regular.ttf` と `ofl/russoone/RussoOne-Regular.ttf` です。
+  原本は [google/fonts](https://github.com/google/fonts) の `ofl/rocknrollone/RocknRollOne-Regular.ttf`、`ofl/reggaeone/ReggaeOne-Regular.ttf`、`ofl/russoone/RussoOne-Regular.ttf` です。
   DSEG7 は [DSEG v0.46](https://github.com/keshikan/DSEG/releases/tag/v0.46) の `DSEG7Classic-Bold.woff2` を名前だけ変えて置いています。
   原本を1つのフォルダーに置き、`uvx --with brotli --from fonttools python tools/subset-fonts.py <フォルダー>` を実行します。
   RocknRoll One は `src/` の TypeScript と `index.html` に出てくる文字を収めるので、液晶に新しい漢字を出すときは作り直します。

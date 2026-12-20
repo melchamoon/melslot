@@ -1,12 +1,19 @@
 import { $, element } from "./dom.ts";
-import { prepareStill, releaseStill, primeStory } from "./st-art.ts";
+import {
+  prepareStill,
+  releaseStill,
+  primeStory,
+  settleStill,
+} from "./st-art.ts";
 import { portraitCut, primePortraits } from "./portrait-cut.ts";
+import { moveHeading, primeMoveFont } from "./st-move.ts";
 import { showVictory } from "./st-victory.ts";
 import type { GameState } from "./engine/types.ts";
 import {
   stories,
   storyFrame,
   storyTitle,
+  storyMove,
   type StoryFrame,
 } from "./st-story.ts";
 import "./styles/st-story.css";
@@ -30,6 +37,7 @@ const heading = element("b", layer);
 const screen = element(".lcd");
 const mirror = element(".st-rim > span", layer);
 screen.append(layer);
+const moveName = moveHeading(heading);
 
 export function playStoryCut(
   color: "normal" | "red" | "rainbow",
@@ -58,7 +66,7 @@ function showFrame(frame: StoryFrame, fresh: boolean) {
   layer.dataset.story = story;
   layer.dataset.step = String(step);
   layer.toggleAttribute("data-v", !!guaranteed);
-  heading.textContent = storyTitle(frame);
+  moveName.show(storyMove(frame), fresh, storyTitle(frame));
   outcome.textContent = step === "win" ? stories[story].win : "";
   layer.hidden = false;
 }
@@ -141,6 +149,7 @@ export function showStory(s: GameState, aligning: boolean, auto: boolean) {
   follow(s, aligning ? undefined : next);
   if (s.mode === "rush") {
     primeStory();
+    primeMoveFont();
     primePortraits();
   }
   if (next?.step !== "final") layer.querySelector(".st-last-cut")?.remove();
@@ -156,7 +165,7 @@ export function showStory(s: GameState, aligning: boolean, auto: boolean) {
     delete layer.dataset.v;
     settleStoryWin();
     outcome.replaceChildren();
-    heading.replaceChildren();
+    moveName.show(undefined, false, "");
     key = "";
     return;
   }
@@ -170,7 +179,11 @@ export function showStory(s: GameState, aligning: boolean, auto: boolean) {
     next.move,
     next.pursuit,
   ].join("-");
-  if (key === nextKey) return;
+  if (auto || document.hidden || $("panel").open) {
+    moveName.finish();
+    settleStill();
+  }
+  if (key === nextKey && local) return;
   key = nextKey;
   showFrame(next, local && !auto && !document.hidden && !$("panel").open);
 }
