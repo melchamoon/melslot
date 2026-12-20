@@ -56,15 +56,6 @@ function judge(kind: "blue" | "drive") {
   return game;
 }
 
-function afterPrologue() {
-  const game = setup();
-  const { s, turn } = game;
-  turn("high", { game: "4", result: "now", role: "miss", freeze: "red" });
-  while (!s.bonusResult && s.games < 20) turn("bell");
-  assert.equal(s.bonusResult?.kind, "opening");
-  return game;
-}
-
 interface Scene {
   name: string;
   seed(): Snapshot;
@@ -240,48 +231,7 @@ export const scenes: Scene[] = [
     },
   },
   {
-    name: "LIVE JUDGE・赤7ダブル当選",
-    seed() {
-      const { s, seed, turn } = afterPrologue();
-      turn("miss"); // First ST game after the opening title.
-      turn("judge", { kind: "double" });
-      turn("miss"); // Confirmation card.
-      assert.equal(s.judge?.step, "win");
-      return seed;
-    },
-    async prepare(game) {
-      await game.reserve("melon", 0.93);
-    },
-    async start(game) {
-      const time = Date.now();
-      await game.lever();
-      await expect(game.page.locator("#judgeView")).toHaveAttribute(
-        "data-step",
-        "live",
-      );
-      return { time, frameFrom: await game.paintedAt() };
-    },
-    async play(game, time) {
-      const panel = game.page.locator("#judgeView");
-      await game.wait(Math.max(0, time + 1650 - Date.now()));
-      await game.stops([0, 1, 2], true);
-      await expect(panel).toHaveAttribute("data-step", "ready");
-      const settled = await game.state();
-      assert.equal(settled.lastRole, "melon");
-      assert.equal(settled.pay, roles.melon[1]);
-      await game.wait(400);
-      await game.lever();
-      await expect(panel).toHaveAttribute("data-step", "align");
-      await expect(panel).toHaveAttribute("data-step", "seven");
-      await expect(panel.locator(".judge-title")).toHaveText("W BONUS");
-      const awarded = await game.state();
-      assert.equal(awarded.judge?.kind, "double");
-      assert.deepEqual(awarded.positions, sevenPositions("double"));
-      await game.wait(2700);
-    },
-  },
-  {
-    name: "ST・ツインインパクトからボーナス確定",
+    name: "ST・ツインインパクトからLIVE JUDGE・赤7ダブル当選",
     seed() {
       const { s, seed, turn } = setup();
       turn("hold", {
@@ -291,6 +241,7 @@ export const scenes: Scene[] = [
         cutIn: "red",
         holdTotal: "4",
         holdLeft: "1",
+        kind: "double",
       });
       assert.equal(s.hold?.move, 6);
       assert.equal(s.hold.left, 1);
@@ -335,6 +286,29 @@ export const scenes: Scene[] = [
       await expect(award.locator(":scope > div")).toHaveText("ボーナス確定");
       await expect(story.locator(".st-win")).toHaveText("ユニゾン成功！");
       await game.wait(1450);
+      await game.stops([0, 1, 2]);
+
+      await game.reserve("miss", 0.93);
+      const time = Date.now();
+      await game.lever();
+      const panel = game.page.locator("#judgeView");
+      await expect(panel).toHaveAttribute("data-step", "live");
+      assert.equal((await game.state()).spin?.role, "miss");
+      await game.wait(Math.max(0, time + 1650 - Date.now()));
+      await game.stops([0, 1, 2]);
+      await expect(panel).toHaveAttribute("data-step", "ready");
+      const settled = await game.state();
+      assert.equal(settled.lastRole, "miss");
+      assert.equal(settled.pay, 0);
+      await game.wait(400);
+      await game.lever();
+      await expect(panel).toHaveAttribute("data-step", "align");
+      await expect(panel).toHaveAttribute("data-step", "seven");
+      await expect(panel.locator(".judge-title")).toHaveText("W BONUS");
+      const awarded = await game.state();
+      assert.equal(awarded.judge?.kind, "double");
+      assert.deepEqual(awarded.positions, sevenPositions("double"));
+      await game.wait(2700);
     },
   },
   {

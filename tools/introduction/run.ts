@@ -213,8 +213,8 @@ async function shoot(origin: string) {
     );
     ffmpeg("-xerror", "-i", movie, "-f", "null", "-");
     assert(
-      duration >= 48 + endCardSeconds && duration <= 58 + endCardSeconds,
-      `本編約53秒と告知${endCardSeconds}秒の範囲を外れています (${duration} 秒)`,
+      duration >= 50 + endCardSeconds && duration <= 60 + endCardSeconds,
+      `本編約55秒と告知${endCardSeconds}秒の範囲を外れています (${duration} 秒)`,
     );
     await rename(movie, output);
     console.log(output + " (" + duration.toFixed(2) + " 秒)");
