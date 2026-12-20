@@ -93,9 +93,11 @@ for (const [phase, role, part, draw, level] of [
       const initialLeft = phase === "intro" ? 20 : phase === "main" ? 50 : 7;
       const before = await read(page);
       expect(before).toMatchObject({ mode: "rush", phase, left: initialLeft });
-      if (phase === "main") await expect(page.locator("#gifts")).toBeHidden();
+      if (phase === "main")
+        await expect(page.locator("#gifts .chest")).toBeVisible();
       await forceNext(page, role);
       if (phase !== "st") await page.keyboard.press("b");
+      if (phase === "main") await expect(page.locator("#gifts")).toBeHidden();
       await pull(page);
       if (phase === "intro") {
         const title = page.locator("#encoreStart > strong");
