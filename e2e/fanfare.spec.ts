@@ -326,9 +326,10 @@ test("開演中のストーリー発展とメニュー開閉は開始時刻を�
   expect(song.offset).toBe(0);
   expect(song.loop).toBeCloseTo(live / 44100, 3);
   await page.clock.runFor(flowerUnlock - songAt);
-  await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "3");
+  await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
+  expect((await playing(page, 2)).frames).toBe(1548878);
   await page.clock.runFor(5500);
-  await heard(page, 1, 1);
+  await heard(page, 1, 2);
 });
 
 test("SEゼロでは待機せず、開演レバーでBGMを開始する", async ({ page }) => {

@@ -53,6 +53,8 @@ export const packedCues = [
   "navLever",
   "rareNav",
   "moveTitle",
+  "rapidStop",
+  "bonusTitle",
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];

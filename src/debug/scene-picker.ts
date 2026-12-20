@@ -1,3 +1,4 @@
+import { previewPane } from "./st-preview.ts";
 import { element, $ } from "../dom.ts";
 import { asset } from "../files.ts";
 import type { GameState } from "../engine/types.ts";
@@ -14,6 +15,7 @@ export function scenePicker() {
     '<div class="scene-guide"><img alt="" id="sceneImage"><p id="sceneGuide" role="status"></p></div>' +
     '<div class="scene-actions"><button type="button" id="editScene">詳細を調整</button>' +
     '<button type="button" id="reserveScene" aria-describedby="sceneImpact">この場面を予約</button></div>' +
+    previewPane() +
     "</div></details>"
   );
 }
@@ -51,6 +53,9 @@ export function setupScenes(
       : prefs.force
         ? "予約を置き換え"
         : "この場面を予約";
+    $("reserveRevival").textContent = reset
+      ? "リセットしてST演出を予約"
+      : "ST演出を予約";
     if (reserve.textContent !== action) reserve.textContent = action;
     return scene;
   }

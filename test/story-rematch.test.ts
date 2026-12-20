@@ -71,53 +71,42 @@ await test("失敗画面のゲームは新しいストーリーを始めず、�
   assert.equal(s.left, 4);
 });
 
-await test("初回と復活の失敗予定レバーで新規当選したら即成功し、次GでLIVE JUDGE", () => {
-  for (const revival of [false, true]) {
-    for (const flag of ["strong", "middleCherry"] as const) {
-      const s = rush("main", 20);
-      lose(s);
-      if (revival) {
-        s.rematch!.planned = true;
-        lever(s, "miss");
-        finish(s);
-        assert(s.hold?.pursuit);
-        lever(s, "miss");
-        finish(s);
-        assert.equal(s.rematch, null);
-      }
-      const before = s.left;
-      const loss = s.verdict!;
-      assert.equal(loss.won, false);
-      assert.equal(lever(s, flag), "jackpot");
-      assert.equal(s.resultNotice, null);
-      assert.equal(s.bonusNotice?.kind, "judge");
-      assert.equal(s.bonusNotice?.story, loss.story);
-      assert.equal(s.bonusNotice?.move, loss.move);
-      assert(alignsReels(s.spin?.verdict));
-      assert.equal(s.judge?.step, "win");
-      assert.equal(s.hold, null);
-      assert.equal(s.rematch, null);
-      assert.equal(s.resume, before - 1);
-      assert.equal(s.hits, 1);
-      stop(s, 0);
-      const t = reload(s);
-      assert.deepEqual(t.judge, s.judge);
-      assert.deepEqual(t.bonusNotice, s.bonusNotice);
-      for (const i of [1, 2]) assert(stop(t, i));
-      assert.equal(t.left, before);
-      assert.equal(t.verdict, null);
-      assert.equal(t.hits, 1);
-      assert.equal(t.meters[t.setting].hits, 1);
-      assert(maxBet(t));
-      const ready = reload(t);
-      assert.equal(ready.bonusNotice?.kind, "judge");
-      assert.equal(lever(ready, "miss"), "rise");
-      assert.equal(ready.judge?.step, "live");
-      assert.equal(ready.bonusNotice, null);
-      finish(ready);
-      assert.equal(ready.judge?.step, "ready");
-      assert.equal(ready.hits, 1);
-    }
+await test("初回の失敗予定レバーで新規当選したら即成功し、次GでLIVE JUDGE", () => {
+  for (const flag of ["strong", "middleCherry"] as const) {
+    const s = rush("main", 20);
+    lose(s);
+    const before = s.left;
+    const loss = s.verdict!;
+    assert.equal(loss.won, false);
+    assert.equal(lever(s, flag), "jackpot");
+    assert.equal(s.resultNotice, null);
+    assert.equal(s.bonusNotice?.kind, "judge");
+    assert.equal(s.bonusNotice?.story, loss.story);
+    assert.equal(s.bonusNotice?.move, loss.move);
+    assert(alignsReels(s.spin?.verdict));
+    assert.equal(s.judge?.step, "win");
+    assert.equal(s.hold, null);
+    assert.equal(s.rematch, null);
+    assert.equal(s.resume, before - 1);
+    assert.equal(s.hits, 1);
+    stop(s, 0);
+    const t = reload(s);
+    assert.deepEqual(t.judge, s.judge);
+    assert.deepEqual(t.bonusNotice, s.bonusNotice);
+    for (const i of [1, 2]) assert(stop(t, i));
+    assert.equal(t.left, before);
+    assert.equal(t.verdict, null);
+    assert.equal(t.hits, 1);
+    assert.equal(t.meters[t.setting].hits, 1);
+    assert(maxBet(t));
+    const ready = reload(t);
+    assert.equal(ready.bonusNotice?.kind, "judge");
+    assert.equal(lever(ready, "miss"), "rise");
+    assert.equal(ready.judge?.step, "live");
+    assert.equal(ready.bonusNotice, null);
+    finish(ready);
+    assert.equal(ready.judge?.step, "ready");
+    assert.equal(ready.hits, 1);
   }
 });
 
@@ -184,24 +173,29 @@ await test("復活は事前に決定し、失敗レバーで外れなら演出�
       part: 0,
       story: "unison",
       move: 6,
-      revival: "always",
+      revival: "win",
       ...(win ? { right: { floor: "bonus" as const } } : {}),
     };
     lever(s, "miss");
     finish(s);
-    assert(s.rematch?.planned);
+    assert.equal(!!s.rematch?.right, win);
     assert.equal(s.verdict?.won, false);
     const t = reload(s);
     lever(t, "miss");
     finish(t);
+    if (!win) {
+      assert(!t.hold);
+      assert(!t.rematch);
+      continue;
+    }
     assert(t.hold?.pursuit);
-    assert.equal(t.hold.move === 9, win);
+    assert.equal(t.hold.move, 9);
     assert.equal(t.left, 10);
     lever(t, "miss");
     finish(t);
-    assert.equal(t.verdict?.won, win);
+    assert(t.verdict?.won);
     assert.equal(t.rematch, null);
-    assert.equal(win ? t.resume : t.left, 9);
+    assert.equal(t.resume, 9);
   }
 });
 await test("rematch を持たない変更前のセーブは物語の途中でも読み込める", () => {

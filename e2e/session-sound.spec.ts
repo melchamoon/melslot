@@ -231,7 +231,7 @@ test("必殺技のタイトルと通常カットインはそれぞれ一度だ�
     phase: "main",
     hold: "judge",
     move: "4",
-    holdPeak: "3",
+    holdPeak: "1",
     cutIn: "normal",
     holdTotal: "2",
   });
@@ -240,17 +240,26 @@ test("必殺技のタイトルと通常カットインはそれぞれ一度だ�
   await forceNext(page, "miss");
   await page.keyboard.press("Space");
   await page.clock.runFor(flowerUnlock);
-  await count(page, 1);
+  await count(page, 0);
   await stop(page);
   await forceNext(page, "miss");
   await page.keyboard.press("Space");
   const cues = async () =>
     (await playLog(page))
       .filter((t) =>
-        ["moveTitle", "hotCut", "buildUp", "normalCut"].includes(t.key),
+        [
+          "rapidStop",
+          "moveTitle",
+          "hotCut",
+          "buildUp",
+          "normalCut",
+          "bonusTitle",
+        ].includes(t.key),
       )
       .map((t) => t.key);
-  expect(await cues()).toEqual(["moveTitle"]);
+  expect(await cues()).toEqual(["rapidStop"]);
+  await page.clock.runFor(480);
+  expect(await cues()).toEqual(["rapidStop", "moveTitle"]);
   await page.reload();
   await readyTakes(page);
   expect(await cues()).toEqual([]);
@@ -265,6 +274,7 @@ test("必殺技のタイトルと通常カットインはそれぞれ一度だ�
   await readyTakes(page);
   expect(await cues()).toEqual([]);
   await stop(page, "3");
+  expect(await cues()).toEqual(["bonusTitle"]);
   await expect(page.locator("#stStory")).toHaveAttribute(
     "data-step",
     "suspense",
@@ -279,7 +289,7 @@ for (const ultimate of [false, true]) {
       await readyTakes(page);
       await forceDetails(page, "hold", {
         phase: "main",
-        hold: ultimate ? "overturn" : "pursuit",
+        hold: "overturn",
         ...(ultimate ? { ultimate: "on" } : {}),
         move: "4",
         cutIn: "red",
@@ -304,6 +314,8 @@ for (const ultimate of [false, true]) {
       for (let i = 0; i < 3; i++) {
         await draw(page, "miss");
         await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
+        await page.clock.runFor(i === 2 ? 1680 : 480);
+        if (i !== 1) await expect(page.locator("#stStory > b")).not.toBeEmpty();
         if (i === 0) expect(await cues()).toEqual(["moveTitle"]);
         if (i === 2)
           expect(await cues()).toEqual([

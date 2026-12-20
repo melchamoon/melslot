@@ -1,27 +1,34 @@
 import type { Technique } from "./types.ts";
-export const stages = [1, 2, 3, 4] as const;
+export const stages = [1, 3, 4] as const;
 
-const short = 39,
-  medium = 31;
+const won = { short: 18, medium: 25, limits: [5, 20, 100] };
+const missed = { short: 18, medium: 30, limits: [40, 70, 100] };
+
+// After trimming repeated colours, a blue peak permits one charge,
+// green permits two and red permits all three.
+function chargeLengths(plan: typeof won, guaranteed = false) {
+  const [blue, green] = guaranteed ? [0, 0] : plan.limits;
+  const long = 100 - plan.short - plan.medium;
+  return {
+    two: (plan.medium * (100 - blue) + long * (green - blue)) / 10000,
+    three: (long * (100 - green)) / 10000,
+  };
+}
+export const chargeWeights = {
+  hit: chargeLengths(won),
+  guaranteed: chargeLengths(won, true),
+  miss: chargeLengths(missed),
+};
+
 // Independent decimal cells of the original conditional roll. No draw
 // is borrowed from a future role.
 export function chargePlan(hit: boolean, seed: number) {
   const ticket = Math.min(99999999, Math.floor(seed * 100000000));
   const colour = Math.floor(ticket / 1000000);
-  const limits = hit ? [5, 20, 45, 100] : [40, 70, 90, 100];
+  const { limits, short, medium } = hit ? won : missed;
   const peak = stages[limits.findIndex((n) => colour < n)];
   const length = Math.floor(ticket / 10000) % 100;
-  const total = hit
-    ? length < 18
-      ? 2
-      : length < 43
-        ? 3
-        : 4
-    : length < short
-      ? 2
-      : length < short + medium
-        ? 3
-        : 4;
+  const total = length < short ? 2 : length < short + medium ? 3 : 4;
   const actor = Math.floor(ticket / 100) % 100;
   const pair = actor < (hit ? 40 : 18);
   const power = ticket % 100;
@@ -40,9 +47,8 @@ export function chargePlan(hit: boolean, seed: number) {
   return { total, peak, move, route: 1 - (seed * 100000000 - ticket) } as const;
 }
 
-// All entries are the denominator. q is the chance to acquire a right on
-// one more lever. A planned loss must survive both the failure and attack
-// games to remain a loss. New wins on the failure lever skip the revival.
+// V wins and new wins on the failure lever count toward the target,
+// but only non-V wins secured by the first attack can stage a loss.
 export function revivalRates({
   hit,
   miss,
@@ -52,24 +58,14 @@ export function revivalRates({
   miss: number;
   upgrade: number;
 }) {
-  const entries = q + miss;
   const l = 1 - q;
-  const survive =
-    (l ** 2 * (short + medium * l + (100 - short - medium) * l * l)) / 100;
-  const lost = (miss * survive) / entries;
-  const eligible = (hit + miss * (1 - survive)) / entries;
-  if (!lost) return { win: 0, loss: 0, lost };
-  // Target 1/12 losses and 1/4 wins. At extreme settings or with lit
-  // lamps, cap frequency before running out of eligible wins or losses.
-  const target = Math.min(
-    1 / 3,
-    4 * lost * l * l,
-    eligible / (1 - 1 / (4 * l)),
-  );
-  const planned = target / (4 * l * l);
+  const { two, three } = chargeWeights.miss;
+  const unresolved =
+    miss * l ** 2 * (1 - two - three + two * l + three * l ** 2);
+  const eligible = hit + (miss - unresolved);
+  const wins = q + miss - unresolved * l;
   return {
-    lost,
-    loss: planned / lost,
-    win: eligible ? (target - planned * l) / eligible : 0,
+    lost: unresolved / (q + miss),
+    win: eligible > 0 ? Math.min(1, (0.15 * wins) / eligible) : 0,
   };
 }

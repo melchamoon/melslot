@@ -3,14 +3,31 @@
 .lcd[data-st-level="1"] {
   --st-rim: #299cff;
 }
-.lcd[data-st-level="2"] {
-  --st-rim: #ffe142;
-}
 .lcd[data-st-level="3"] {
   --st-rim: #31ed8d;
 }
 .lcd[data-st-level="4"] {
   --st-rim: #ff354e;
+}
+.lcd[data-st-level="5"] {
+  --st-rim: #ffadfa;
+}
+.lcd[data-st-level="5"] .st-rim::after {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(
+    #ff4385,
+    #ffad35,
+    #ffef59,
+    #44f694,
+    #38dfff,
+    #7f62ff,
+    #ff4385
+  );
+  mask: var(--soft);
+  mask-composite: add;
 }
 /* The same light as the LIVE JUDGE frame at 運命の一音: a pale inner line
    and a wide inset glow that breathes, tinted with the lamp colour. It sits

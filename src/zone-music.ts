@@ -79,6 +79,9 @@ type MusicScene = Pick<
   | "upper"
   | "phase"
   | "legend"
+  | "hold"
+  | "verdict"
+  | "rematch"
 >;
 
 export function sceneMusic(s: MusicScene) {
@@ -89,6 +92,15 @@ export function sceneMusic(s: MusicScene) {
   else if (track === "normal" && parkDisplay(s)) mode = "park";
   else if (track === "chance") mode = "rehearsal";
   else if (track === "cz") mode = s.mode === "extra" ? "festival" : "session";
+  else if (
+    s.mode === "rush" &&
+    !s.legend &&
+    (s.verdict?.story ||
+      s.rematch ||
+      s.spin?.verdict?.story ||
+      (s.hold?.story && s.hold.total && (s.spin || s.hold.left < s.hold.total)))
+  )
+    mode = "stChance";
   else mode = livePart(s) ?? track;
   const bpm = isBonusMusic(mode)
     ? bonusTracks[mode].bpm

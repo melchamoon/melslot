@@ -246,6 +246,13 @@ export function resetForScene(s: GameState): GameState {
     setting,
     vibrate,
   } = s;
+  // A reset abandons the pending seven selection. Keep historical wins
+  // but exclude unclassified entries from the per-setting breakdown.
+  const settled = structuredClone(meters);
+  for (const meter of Object.values(settled)) {
+    meter.hits -= meter.judging;
+    meter.judging = 0;
+  }
   return {
     ...initial(),
     coins,
@@ -265,7 +272,7 @@ export function resetForScene(s: GameState): GameState {
     history,
     graph,
     finales,
-    meters,
+    meters: settled,
     setting,
     vibrate,
   };

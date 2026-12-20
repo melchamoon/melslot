@@ -299,10 +299,10 @@ export function advanceGame(s: GameState, spin: Spin) {
     return;
   }
   if (blueAmount) return;
-  if (s.rematch && spin.rush?.pursuit) {
+  if (s.rematch?.right && spin.rush?.pursuit && spin.rush.right) {
     const { right } = spin.rush;
     const move =
-      right && (s.rematch.ultimate || s.rematch.story === "unison")
+      s.rematch.ultimate || s.rematch.story === "unison"
         ? 9
         : s.rematch.story === "count"
           ? 8
@@ -313,9 +313,10 @@ export function advanceGame(s: GameState, spin: Spin) {
       total: 2,
       left: 1,
       pursuit: true,
+      peak: spin.verdict?.rim === 5 ? 4 : spin.verdict?.rim,
       move,
-      ...(right ? { right } : {}),
-      ...(right?.middle ? { middle: true as const } : {}),
+      right,
+      ...(right.middle ? { middle: true as const } : {}),
     };
     s.rematch = null;
     return;
@@ -323,13 +324,10 @@ export function advanceGame(s: GameState, spin: Spin) {
   const h = s.hold;
   if (h?.story && spin.rush?.final && !h.pursuit && !event) {
     const right = spin.rush.right;
-    const planned =
-      h.revival === "always" || h.revival === (right ? "win" : "miss");
-    if (!right || planned) {
+    if (!right || h.revival === "win") {
       s.rematch = {
         story: h.story,
         part: h.part,
-        ...(planned ? { planned: true as const } : {}),
         ...(right ? { right } : {}),
         ...(h.ultimate ? { ultimate: true as const } : {}),
       };

@@ -139,7 +139,7 @@ await test("通常・超・和楽器は次のレバーでフリーズ。3区間�
         play(s, debug);
       }
       if (story === "unison") {
-        assert(s.rematch?.planned);
+        assert(s.rematch?.right);
         play(s, debug);
         assert.equal(s.hold?.move, 9);
         play(s, debug);
@@ -235,4 +235,14 @@ await test("見どころへの切り替えで未告知の当選とボーナス�
   const { debug } = queued("judge-blue");
   play(next, debug);
   assert.equal(next.judge?.step, "win");
+});
+await test("LIVE JUDGEの判定前に再予約しても復元できる", () => {
+  const { s, debug } = queued("judge-blue");
+  play(s, debug);
+  assert.equal(s.judge?.step, "win");
+  const reset = resetForScene(s);
+  const saved = restore(reset, debugPreferences()).s;
+  assert.equal(saved.hits, s.hits);
+  assert.equal(saved.meters[s.setting]?.judging, 0);
+  assert.equal(s.meters[s.setting]?.judging, 1);
 });

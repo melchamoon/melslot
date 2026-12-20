@@ -2,23 +2,24 @@ import type { GameState, HoldStory, Technique } from "./engine/types.ts";
 import {
   announcedVictory,
   storyLevel,
+  moveRim,
   moves,
   defaultMove,
 } from "./engine/hold-story.ts";
 import { leftVictory } from "./engine/reels.ts";
 import { playingResult } from "./verdict-still.ts";
 
+export const chargeCuts = [1, 6, 12] as const;
+
 export const stories = {
-  count: { question: "叩き込め！", win: "会心の一打！", miss: "あと一打…" },
+  count: { question: "叩き込め！", win: "会心の一打！" },
   answer: {
     question: "響かせろ！",
     win: "響き渡った！",
-    miss: "音が途切れた…",
   },
   unison: {
     question: "決めろ、二人で！",
     win: "ユニゾン成功！",
-    miss: "あと一音…",
   },
 };
 export interface StoryFrame {
@@ -34,7 +35,8 @@ export interface StoryFrame {
 const splitAt = [2, 2, 3, 2, 2, 3, 2, 2, 7] as const;
 
 export function storyMove(f: StoryFrame) {
-  if (f.step !== "final" || !f.move || f.stops) return undefined;
+  if ((f.step !== "final" && f.step !== "suspense") || !f.move)
+    return undefined;
   const title = moves[f.move - 1];
   const split = splitAt[f.move - 1];
   const face = f.move === 9 ? 2 : f.move >= 6 ? 1 : 0;
@@ -50,8 +52,8 @@ export function storyCue(s: GameState) {
   if (!s.spin || s.spin.stopped.length) return "";
   const f = storyFrame(s, false);
   if (!f) return "";
-  if (storyMove(f)) return "moveTitle";
-  return typeof f.step === "number" ? "session" : "";
+  if (f.step === "final" && f.move) return "rapidStop";
+  return typeof f.step === "number" && f.step > 1 ? "overlayIntroAOne" : "";
 }
 
 export function storyFrame(
@@ -71,7 +73,7 @@ export function storyFrame(
       step: "suspense",
       guaranteed: pending.guaranteed,
       move: pending.move ?? defaultMove[pending.story],
-      level: 0,
+      level: pending.move === 9 ? 5 : (pending.rim ?? 0),
       stops: 3,
     };
   if (!aligning && !s.hold && s.spin && leftVictory(s, s.spin))
@@ -89,7 +91,7 @@ export function storyFrame(
       story,
       guaranteed,
       step: "final",
-      level: 0,
+      level: moveRim(h),
       move: h.move ?? defaultMove[story],
       pursuit: h.pursuit,
       stops,
@@ -99,7 +101,7 @@ export function storyFrame(
     guaranteed,
     step: beat,
     level: storyLevel(s),
-    cut: 4 * (beat - 1) + stops + 1,
+    cut: chargeCuts[beat - 1],
     stops,
   };
 }

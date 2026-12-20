@@ -1,5 +1,4 @@
 import { playSample } from "./audio.ts";
-import { stories } from "./st-story.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import { element } from "./dom.ts";
 import { primePortraits } from "./portrait-cut.ts";
@@ -57,7 +56,7 @@ export function showFailure(
     layer.style.setProperty("--outgoing-origin", crop.transformOrigin);
   }
   if (verdict.kind === "song") {
-    challengeCard(layer, captions.song[2], "small");
+    challengeCard(layer, captions.song[2]);
     screen.append(layer);
     visible = { verdict, layer, key };
     // Every branch decodes the same close-ups while the card holds.
@@ -66,7 +65,7 @@ export function showFailure(
   }
   if (storyFailure) {
     layer.dataset.story = storyFailure;
-    challengeCard(layer, stories[storyFailure].miss, "strong");
+    challengeCard(layer);
     screen.append(layer);
     visible = { verdict, layer, key };
     return;
@@ -96,11 +95,7 @@ export function showFailure(
 
 // Song and story losses share the title and veil. The next accepted lever
 // announces the branch, so the held card only describes the played result.
-function challengeCard(
-  layer: HTMLElement,
-  line: string,
-  tag: "small" | "strong",
-) {
+function challengeCard(layer: HTMLElement, line?: string) {
   const veil = document.createElement("i");
   veil.className = "failure-veil";
   veil.setAttribute("aria-hidden", "true");
@@ -108,7 +103,9 @@ function challengeCard(
   const miss = document.createElement("em");
   miss.textContent = "失敗";
   title.append("チャレンジ", miss);
-  const words = document.createElement(tag);
+  layer.append(veil, title);
+  if (!line) return;
+  const words = document.createElement("small");
   words.textContent = line;
-  layer.append(veil, title, words);
+  layer.append(words);
 }

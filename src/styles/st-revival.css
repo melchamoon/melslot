@@ -1,0 +1,87 @@
+.st-revival {
+  position: absolute;
+  inset: 0;
+  z-index: 19;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+.st-revival > div {
+  position: absolute;
+  inset: 0;
+  background: center / cover no-repeat;
+}
+.st-revival[data-kind="break"] {
+  background: #fffce6;
+}
+.st-revival > i {
+  position: absolute;
+  width: 1.3cqw;
+  height: 10cqw;
+  border-radius: 1cqw;
+  background: white;
+  box-shadow:
+    0 0 0.5cqw 0.35cqw currentColor,
+    0 0 2cqw 1cqw currentColor;
+  transform-origin: 50% 100%;
+}
+.st-revival > span {
+  position: absolute;
+  width: 80%;
+  aspect-ratio: 1;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+  box-shadow:
+    0 0 6cqw 3cqw #ff315e,
+    inset 0 0 7cqw 3cqw #ff608a;
+}
+.st-revival > b {
+  position: absolute;
+  inset: auto 0 8%;
+  text-align: center;
+  font:
+    400 11cqw/1.15 "Reggae One",
+    var(--font-caption);
+  transform: skew(-9deg) rotate(-4deg);
+  color: #fff4a4;
+  background: linear-gradient(
+    #fff 12%,
+    #ffdc49 46%,
+    #ff8d11 49%,
+    #fff7a7 79%,
+    #ffb524
+  );
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.24cqw #fff5bd;
+  filter: drop-shadow(0.45cqw 0.5cqw #912115)
+    drop-shadow(-0.3cqw -0.3cqw #641137) drop-shadow(0 0.6cqw 0.4cqw #260936);
+}
+.st-revival[data-kind="encore"] b {
+  bottom: 28%;
+  font-size: 14cqw;
+}
+.st-revival[data-kind="all"] b {
+  bottom: 19%;
+  background-image: linear-gradient(
+    100deg,
+    #ff84ad 20%,
+    #ffe865 38%,
+    #91fff2 60%,
+    #c7a0ff 82%
+  );
+}
+.st-revival small {
+  display: block;
+  font-size: 7cqw;
+  -webkit-text-fill-color: white;
+}
+.st-revival[data-kind="rewind"] b {
+  font-size: 10cqw;
+  white-space: nowrap;
+  background-image: linear-gradient(white, #43efff 65%, white);
+}
+.st-revival[data-kind="pulse"] b {
+  background-image: linear-gradient(white, #ff5986 65%, white);
+}

@@ -55,9 +55,17 @@ export function performer(move: Technique): HoldStory {
   return (["count", "answer", "unison"] as const)[(move - 1) % 3];
 }
 
-// A short charge cannot reach red, including when restoring a saved plan.
-export function chargePeak(peak: StoryLevel, total: number) {
-  return peak === 4 && total < 4 ? 3 : peak;
+// Each charge advances one colour from blue. The last game is the attack.
+export function chargePeak(total: number) {
+  return stages[total - 2];
+}
+
+export function moveRim(h: Hold) {
+  if (h.move === 9) return 5;
+  const total = h.total ?? 2;
+  if (!h.pursuit) return chargePeak(total);
+  // A revival carries the first move's colour, independent of its own length.
+  return !h.peak || h.peak === 1 ? 3 : 4;
 }
 
 export function storyLevel(s: GameState): StoryLevel {
@@ -65,33 +73,29 @@ export function storyLevel(s: GameState): StoryLevel {
   if (!h?.total) return 1;
   // The third stop decrements left and clears spin, keeping the same turn.
   const turn = h.total - h.left + Number(!!s.spin);
-  const peak = chargePeak(h.peak ?? stages[h.total - 2], h.total);
-  if (turn >= h.total - 1) return peak;
-  if (turn < 2 || peak <= 2) return 1;
-  return peak === 3 ? 2 : 3;
+  if (turn >= h.total - 1) return chargePeak(h.total);
+  return turn < 2 ? 1 : 3;
 }
 
 export function withStory(s: GameState, hold: Hold, residual?: number): Hold {
   const seed = residual ?? (Math.imul(s.games + 1, 0x9e3779b1) >>> 0) / 2 ** 32;
   const plan = chargePlan(!!hold.right, seed);
-  if (residual !== undefined && !hold.guaranteed) {
-    const rates = revivalRates(storyRates(s));
-    const onWin = plan.route < rates.win,
-      onMiss = plan.route < rates.loss;
-    if (onWin || onMiss)
-      hold = {
-        ...hold,
-        revival: onWin && onMiss ? "always" : onWin ? "win" : "miss",
-      };
-  }
+  if (
+    residual !== undefined &&
+    !hold.guaranteed &&
+    plan.route < revivalRates(storyRates(s)).win
+  )
+    hold = { ...hold, revival: "win" };
   const peak = hold.guaranteed ? 4 : (hold.peak ?? plan.peak);
-  const total = hold.total ?? (hold.peak === 4 ? 4 : plan.total);
+  const requested =
+    hold.total ?? (hold.peak === 4 ? 4 : hold.peak === 3 ? 3 : plan.total);
+  const total = peak === 1 ? 2 : peak === 3 && requested === 4 ? 3 : requested;
   const move = hold.guaranteed ? 6 : (hold.move ?? plan.move);
   return {
     ...hold,
-    peak: chargePeak(peak, total),
+    peak: chargePeak(total),
     total,
-    left: hold.total ? hold.left : total,
+    left: hold.total && hold.left < total ? hold.left : total,
     move,
     story: performer(move),
   };
@@ -109,6 +113,11 @@ export function validStory(hold: Hold): boolean {
   if (!Number.isInteger(left) || left < 1 || left > total) return false;
   const { peak, move, pursuit, revival } = hold;
   if (
+    hold.chargeCut !== undefined &&
+    (pursuit || !["none", "white", "red"].includes(hold.chargeCut))
+  )
+    return false;
+  if (
     hold.cutIn !== undefined &&
     (pursuit || !["none", "normal", "red"].includes(hold.cutIn))
   )
@@ -122,15 +131,11 @@ export function validStory(hold: Hold): boolean {
     (!enabled(pursuit) || left !== 1 || total !== 2 || guaranteed || revival)
   )
     return false;
-  if (
-    revival !== undefined &&
-    (guaranteed || !["always", "win", "miss"].includes(revival))
-  )
-    return false;
+  if (revival !== undefined && (guaranteed || revival !== "win")) return false;
   if (middle !== undefined && !enabled(middle)) return false;
   if (hold.vMissed !== undefined && (!enabled(hold.vMissed) || !guaranteed))
     return false;
-  if (pursuit && !move) return false;
+  if (pursuit && (!move || !right)) return false;
   if (move === 9 && !pursuit) return false;
   if (
     hold.ultimate !== undefined &&

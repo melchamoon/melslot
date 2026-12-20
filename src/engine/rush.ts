@@ -39,7 +39,7 @@ function follow(s: GameState, hold: Hold, role: Role, rng: Random): RushDraw {
     right !== hold.right,
   );
 }
-// No presentation draw on the failure lever. Only a newly won right can add a revival.
+// No presentation draw on the failure lever. Only a previously secured win revives.
 function rematchDraw(s: GameState, r: Rematch, role: Role, rng: Random) {
   const draw = follow(
     s,
@@ -47,7 +47,7 @@ function rematchDraw(s: GameState, r: Rematch, role: Role, rng: Random) {
     role,
     rng,
   );
-  if (draw.right || r.planned) draw.pursuit = true;
+  if (r.right) draw.pursuit = true;
   return draw;
 }
 export function rushDraw(
@@ -133,11 +133,7 @@ export function validateStory(s: GameState) {
     (!s.rematch || !draw.final || !Object.is(draw.pursuit, true))
   )
     throw Error("invalid pursuit");
-  if (
-    s.rematch &&
-    draw &&
-    !!draw.pursuit !== !!(draw.right || s.rematch.planned)
-  )
+  if (s.rematch && draw && !!draw.pursuit !== !!s.rematch.right)
     throw Error("invalid revival");
   if (next && !h && (next.left !== next.total || next.vMissed))
     throw Error("invalid ST entry");
@@ -148,6 +144,7 @@ export function validateStory(s: GameState) {
       next.left !== h.left - 1 ||
       next.story !== h.story ||
       next.peak !== h.peak ||
+      next.chargeCut !== h.chargeCut ||
       next.cutIn !== h.cutIn ||
       next.move !== h.move ||
       next.pursuit !== h.pursuit ||

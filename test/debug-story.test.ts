@@ -29,7 +29,7 @@ await test("全STで赤はチャージ3Gだけ選べて当落を問わず虹を�
           auto.fields
             .find((f) => f.id === "holdPeak")
             ?.options?.map(([n]) => n),
-          ["auto", 1, 2, 3, 4],
+          ["auto", 1, 3, 4],
         );
         for (const peak of [1, 2, 3, 4]) {
           for (const total of [2, 3, 4]) {
@@ -41,7 +41,7 @@ await test("全STで赤はチャージ3Gだけ選べて当落を問わず虹を�
             const { fields, data } = describe(flag, choices);
             assert.equal(
               data.holdPeak,
-              peak === 4 && total < 4 ? "auto" : String(peak),
+              peak === 2 || peak > total ? "auto" : String(peak),
             );
             assert.equal(data.holdTotal, String(total));
             assert.equal(data.holdLeft, String(total));
@@ -76,7 +76,7 @@ await test("全STで赤はチャージ3Gだけ選べて当落を問わず虹を�
 await test("金V予約でも虹を選べず、チャージ長に応じた上限色を表示する", () => {
   for (const [total, peak] of [
     ["auto", "auto"],
-    ["2", "3"],
+    ["2", "1"],
     ["3", "3"],
     ["4", "4"],
   ]) {
@@ -93,7 +93,7 @@ await test("金V予約でも虹を選べず、チャージ長に応じた上限�
     );
     assert(plan?.zone === "at" && plan.hold);
     const h = withStory(initial(), plan.hold);
-    assert.equal(h.peak, h.total === 4 ? 4 : 3);
+    assert.equal(h.peak, h.total === 2 ? 1 : h.total);
   }
 });
 

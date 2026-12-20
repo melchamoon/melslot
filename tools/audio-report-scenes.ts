@@ -29,6 +29,10 @@ export const partScenes: Record<Part, [title: string, scene: string]> = {
     "初回・前半 ST。効果音を切った状態での初回ST・アンコールST映像の試写にも使う。",
   ],
   park: ["ループ#164", "夜の公園。"],
+  stChance: [
+    "火花のユニゾン",
+    "STの必殺ライブチャレンジ。失敗で停止し、復活技で再開。",
+  ],
   encore: ["ループ#10", "アンコール ST。"],
 };
 
@@ -58,10 +62,12 @@ export const cueScenes: Record<CabinetCue, string> = {
   result:
     "ボーナス終了後のMAX BETで合計払い出し枚数を表示するとき。完走の獲得枚数表示にも使う。",
   session:
-    "弱・強セッション目の入賞、練習への誘い、STのチャージのレバー、LIVE JUDGEとSKY BONUSの枚数決定中の各リール停止。",
+    "弱・強セッション目の入賞、練習への誘い、LIVE JUDGEとSKY BONUSの枚数決定中の各リール停止。",
   navLever:
     "押し順ベルのナビを表示するゲームのレバーオン（ボーナス・グランドフィナーレなど）。上乗せ区間の非表示ナビやレア小役のびっくりナビでは鳴らない。",
   rareNav: "レア小役のびっくりナビが液晶に出現したとき。",
+  rapidStop: "STの初回必殺技と復活技の開始時。",
+  bonusTitle: "STの必殺技の第3停止。",
   moveTitle:
     "STの必殺技名の出現時。4回、120ms間隔、90msからフェードし、最後の余韻を残す。",
   reelStop:

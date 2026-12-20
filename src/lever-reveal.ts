@@ -62,7 +62,8 @@ export function leverReveal(
     const heldAccent = freezeColor && verdict?.won ? accent : undefined;
     if (accent && !heldAccent) playAccent(accent, s);
     if (s.spin?.nav && !hidesOrder(s)) playSample("navLever");
-    else if ((!accent || heldAccent) && !rareNavigation(s)) lever();
+    else if ((!accent || heldAccent) && !rareNavigation(s) && !storyCue(s))
+      lever();
     // A reversal defers the first rise to the actual story opening.
     if (chance && align) reveal.start(from, "chance", onset);
     if (!reveal.active) playStoryAccent(s);

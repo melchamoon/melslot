@@ -1,3 +1,5 @@
+import { flashScreen } from "./st-flash.ts";
+import { playSample, storyArtShown } from "./audio.ts";
 import { $, element } from "./dom.ts";
 import {
   prepareStill,
@@ -12,6 +14,7 @@ import type { GameState } from "./engine/types.ts";
 import {
   stories,
   storyFrame,
+  storyCue,
   storyTitle,
   storyMove,
   type StoryFrame,
@@ -31,16 +34,27 @@ layer.innerHTML = `
   <i class="st-rim" aria-hidden="true"><i></i><i></i><i></i><i></i><span></span></i>`;
 const picture = layer.querySelector("img")!;
 
+// Keep lever flashes independent of the fade from the failure card.
+const light = document.createElement("div");
+light.className = "st-flash";
+light.setAttribute("aria-hidden", "true");
+let flash: Animation | undefined;
+function stopFlash() {
+  flash?.cancel();
+  flash = undefined;
+}
+document.addEventListener("visibilitychange", stopFlash);
+
 const victory = element(".st-v", layer);
 const outcome = element(".st-win", layer);
 const heading = element("b", layer);
 const screen = element(".lcd");
 const mirror = element(".st-rim > span", layer);
-screen.append(layer);
+screen.append(layer, light);
 const moveName = moveHeading(heading);
 
 export function playStoryCut(
-  color: "normal" | "red" | "rainbow",
+  color: "white" | "normal" | "red" | "rainbow",
   face: "drum" | "string" | "duo",
 ) {
   const cut = portraitCut(layer, color, face);
@@ -51,11 +65,18 @@ export function playStoryCut(
 }
 
 let key = "";
-function showFrame(frame: StoryFrame, fresh: boolean) {
+let titleTimer: number | undefined;
+function showFrame(
+  s: GameState,
+  frame: StoryFrame,
+  fresh: boolean,
+  flashCut: boolean,
+) {
   const { story, step, guaranteed, level } = frame;
   if (level) screen.dataset.stLevel = String(level);
   else delete screen.dataset.stLevel;
-  if (frame.move || frame.cut) prepareStill(picture, frame, fresh);
+  if (frame.move || frame.cut)
+    prepareStill(picture, frame, fresh, flashCut, () => storyArtShown(s));
   else {
     releaseStill();
     picture.classList.remove("ready");
@@ -66,9 +87,36 @@ function showFrame(frame: StoryFrame, fresh: boolean) {
   layer.dataset.story = story;
   layer.dataset.step = String(step);
   layer.toggleAttribute("data-v", !!guaranteed);
-  moveName.show(storyMove(frame), fresh, storyTitle(frame));
   outcome.textContent = step === "win" ? stories[story].win : "";
   layer.hidden = false;
+  const move = storyMove(frame);
+  // Reel stops keep the same title, including its pending delay or animation.
+  if (
+    move &&
+    frame.stops &&
+    fresh &&
+    (titleTimer !== undefined ||
+      heading.getAttribute("aria-label") === move.title)
+  )
+    return;
+  clearTimeout(titleTimer);
+  titleTimer = undefined;
+  if (move && fresh && !frame.stops) {
+    moveName.show(undefined, false, "");
+    const reveal = () => {
+      titleTimer = undefined;
+      const animate = !document.hidden && !$("panel").open;
+      if (animate) {
+        playSample("moveTitle");
+        if (frame.pursuit)
+          playSample(
+            frame.move === 9 ? "overlayResultRainbowA" : "overlayResultMediumA",
+          );
+      }
+      moveName.show(move, animate, storyTitle(frame));
+    };
+    titleTimer = window.setTimeout(reveal, 480);
+  } else moveName.show(move, false, storyTitle(frame));
 }
 
 let previous: GameState | undefined;
@@ -135,7 +183,8 @@ function follow(s: GameState, next?: StoryFrame) {
       easing: "cubic-bezier(.22,.55,.34,1)",
     },
   );
-  if (!prior)
+  // A move already has its own flash or still-to-still dissolve.
+  if (!prior && next.step !== "final")
     layer.animate([{ opacity: 0 }, { opacity: 1 }], {
       id: "st-entry",
       duration: 245,
@@ -146,15 +195,21 @@ function follow(s: GameState, next?: StoryFrame) {
 export function showStory(s: GameState, aligning: boolean, auto: boolean) {
   const local = previous === s;
   const next = storyFrame(s, aligning);
+  const fresh = local && !auto && !document.hidden && !$("panel").open;
+  if (!fresh || !next || next.step === "win" || next.step === "miss")
+    stopFlash();
   follow(s, aligning ? undefined : next);
   if (s.mode === "rush") {
     primeStory();
     primeMoveFont();
     primePortraits();
   }
-  if (next?.step !== "final") layer.querySelector(".st-last-cut")?.remove();
+  if (!next?.stops || next.stops === 3 || !local)
+    layer.querySelector(".st-last-cut")?.remove();
   showVictory(victory, s, next?.step === "v", aligning);
   if (!next) {
+    clearTimeout(titleTimer);
+    titleTimer = undefined;
     if (key) releaseStill();
     picture.classList.remove("ready");
     if (!key) return;
@@ -185,5 +240,14 @@ export function showStory(s: GameState, aligning: boolean, auto: boolean) {
   }
   if (key === nextKey && local) return;
   key = nextKey;
-  showFrame(next, local && !auto && !document.hidden && !$("panel").open);
+  let flashCut = false;
+  if (fresh && !aligning && next.stops === 0) {
+    stopFlash();
+    const cue = storyCue(s);
+    if (cue) {
+      flash = flashScreen(light, cue === "rapidStop" ? "move" : "chance");
+      flashCut = cue === "rapidStop";
+    }
+  }
+  showFrame(s, next, fresh, flashCut);
 }

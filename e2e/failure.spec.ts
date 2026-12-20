@@ -90,8 +90,8 @@ for (const [flag, kind, title, settings] of cases) {
       if (kind === "hold") {
         await expect(layer.locator("span, .last-echo")).toHaveCount(0);
         await expect(layer.locator("b em")).toHaveText("失敗");
-        await expect(layer).toHaveText("チャレンジ失敗あと一打…");
-        await expect(layer.locator("strong")).toHaveText("あと一打…");
+        await expect(layer).toHaveText("チャレンジ失敗");
+        await expect(layer.locator("strong")).toHaveCount(0);
         await expect(layer.locator("small")).toHaveCount(0);
       } else {
         if (kind === "song")

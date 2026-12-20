@@ -8,49 +8,50 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 [パックの入力名](/tools/sound-inputs.ts)はゲーム内の曲名・クレジットと独立しています。
 再パックの方法と各音の使用条件は[音源の更新手順](/docs/balance.md)を参照してください。
 
-## BGM 11 点
+## BGM 12 点
 
-`assets/source/bgm/` の WAV 6 点を `assets/stage.score` にまとめます。
+`assets/source/bgm/` の WAV 7 点を `assets/stage.score` にまとめます。
 ボーナス用の MP3 は 5 曲とも、再エンコードせず 1 曲ずつ別のパックに収めます。
 出力ファイル名と[再パックの手順](/docs/balance.md#ボーナス曲を更新するとき)を確認してください。
 
-| 現在のファイル名      | 元のファイル名                 | 用途             |
-| --------------------- | ------------------------------ | ---------------- |
-| `night-park.wav`      | `loop164.wav`                  | 夜の公園         |
-| `practice.wav`        | `loop_160.wav`                 | 練習             |
-| `session.wav`         | `Loop_TAZ_04.wav`              | セッション・超   |
-| `wagakki-session.wav` | `loop_158_loop.wav`            | 和楽器セッション |
-| `live-rush.wav`       | `Loop_TAZ_01.wav`              | 初回・前半ST     |
-| `encore-rush.wav`     | `loop_10.wav`                  | アンコールST     |
-| `bonus-single.mp3`    | `明日を照らそう.mp3`           | 赤7シングル      |
-| `bonus-blue.mp3`      | `空へ解き放て.mp3`             | 青7              |
-| `bonus-theme.mp3`     | `最高のスリルを抱きしめて.mp3` | 赤7ダブルほか    |
-| `dual-drive.mp3`      | `bigfour.mp3`                  | DUAL DRIVE       |
-| `bonus-prologue.mp3`  | `終焉の薔薇.mp3`               | プロローグBONUS  |
+| 現在のファイル名      | 元のファイル名                 | 用途                                   |
+| --------------------- | ------------------------------ | -------------------------------------- |
+| `night-park.wav`      | `loop164.wav`                  | 夜の公園                               |
+| `practice.wav`        | `loop_160.wav`                 | 練習                                   |
+| `session.wav`         | `Loop_TAZ_04.wav`              | セッション・超                         |
+| `wagakki-session.wav` | `loop_158_loop.wav`            | 和楽器セッション                       |
+| `live-rush.wav`       | `Loop_TAZ_01.wav`              | 初回・前半ST                           |
+| `encore-rush.wav`     | `loop_10.wav`                  | アンコールST                           |
+| `st-chance.wav`       | `melslot-st-chance.wav`        | 必殺ライブチャレンジ（火花のユニゾン） |
+| `bonus-single.mp3`    | `明日を照らそう.mp3`           | 赤7シングル                            |
+| `bonus-blue.mp3`      | `空へ解き放て.mp3`             | 青7                                    |
+| `bonus-theme.mp3`     | `最高のスリルを抱きしめて.mp3` | 赤7ダブルほか                          |
+| `dual-drive.mp3`      | `bigfour.mp3`                  | DUAL DRIVE                             |
+| `bonus-prologue.mp3`  | `終焉の薔薇.mp3`               | プロローグBONUS                        |
 
 DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
 払い出しの DUAL BONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
 
 ## 効果音 55 点
 
-`assets/source/se/` のうち 43 点を `assets/cabinet.sfx` の 44 音に収めます。
+`assets/source/se/` のうち 45 点を `assets/cabinet.sfx` の 46 音に収めます。
 `green-room-entry.mp3` は楽屋移行と ST の通常カットの 2 音に、それぞれ収録します。
-旧確定音と未採用の 11 点はパックへ収録せず、そのまま保管します。
+旧確定音と未採用の 9 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
 
 ### PSV01
 
-| 現在のファイル名   | 元のファイル名                    | 用途           |
-| ------------------ | --------------------------------- | -------------- |
-| `spin-start.wav`   | `PSV01_001_始動音.wav`            | 未採用（保管） |
-| `blackout.wav`     | `PSV01_002_ブラックアウト.wav`    | 未採用（保管） |
-| `rise-effect.wav`  | `PSV01_003_上昇音.wav`            | 未採用（保管） |
-| `chance-stop.wav`  | `PSV01_004_停止音_チャンス系.wav` | 未採用（保管） |
-| `rapid-stop.wav`   | `PSV01_005_停止音_連打系.wav`     | 未採用（保管） |
-| `confirmation.wav` | `PSV01_006_確定音.wav`            | 未採用（保管） |
-| `bonus-title.wav`  | `PSV01_007_ボーナスタイトル.wav`  | 未採用（保管） |
-| `cut-in.wav`       | `PSV01_008_カットイン.wav`        | 未採用（保管） |
+| 現在のファイル名   | 元のファイル名                    | 用途              |
+| ------------------ | --------------------------------- | ----------------- |
+| `spin-start.wav`   | `PSV01_001_始動音.wav`            | 未採用（保管）    |
+| `blackout.wav`     | `PSV01_002_ブラックアウト.wav`    | 未採用（保管）    |
+| `rise-effect.wav`  | `PSV01_003_上昇音.wav`            | 未採用（保管）    |
+| `chance-stop.wav`  | `PSV01_004_停止音_チャンス系.wav` | 未採用（保管）    |
+| `rapid-stop.wav`   | `PSV01_005_停止音_連打系.wav`     | ST必殺技開始      |
+| `confirmation.wav` | `PSV01_006_確定音.wav`            | 未採用（保管）    |
+| `bonus-title.wav`  | `PSV01_007_ボーナスタイトル.wav`  | ST必殺技の第3停止 |
+| `cut-in.wav`       | `PSV01_008_カットイン.wav`        | 未採用（保管）    |
 
 ### PSV08
 

@@ -75,7 +75,8 @@ export function moveHeading(heading: HTMLElement) {
     });
     const { split, face } = move;
     const n = chars.length;
-    const complete = 25 + (n - 1) * 32 + 105;
+    const complete = 450;
+    const spacing = (complete - 25 - 105) / Math.max(1, n - 1);
     const merge = Math.max(435, complete + 145);
     const end = merge + 280;
     const fx = 96 - (n * glyphWidth + 4) / 2;
@@ -94,7 +95,7 @@ export function moveHeading(heading: HTMLElement) {
         const last = top ? split - 1 : n - 1;
         const step = Math.min(17, 85 / (last - first + 1));
         const offset = (j - (first + last) / 2) * step;
-        const age = t - 25 - j * 32;
+        const age = t - 25 - j * spacing;
         const v = 1 - out(age / 105);
         const d = smooth((t - merge - (top ? 0 : 35)) / 245);
         const x = 50 + side * 4 + offset + side * 19 * v;

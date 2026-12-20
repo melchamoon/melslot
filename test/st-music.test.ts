@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initial } from "../src/engine/game.ts";
+import { initial, start, stop } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { beforeSettlement } from "../src/scene-view.ts";
 import { stOpening } from "../src/st-music.ts";
@@ -70,4 +70,35 @@ await test("BET中の旧画面を維持。実際の遷移、消音、復元、�
   intro.begin(game);
   intro.cancel();
   t.mock.timers.tick(5250);
+});
+
+await test("チャンス開始レバーから判定・復活までの専用曲を選ぶ", () => {
+  const game = live();
+  const finish = () => {
+    for (const reel of [0, 1, 2]) assert(stop(game, reel));
+  };
+  assert(start(game, "chance", () => 0.5));
+  finish();
+  assert(game.hold?.story);
+  assert.equal(musicPlan(game).mode, "live");
+  const check = () =>
+    assert.equal(musicPlan(structuredClone(game)).mode, "stChance");
+  while (game.hold) {
+    assert(start(game, "miss", () => 0.99));
+    check();
+    for (const reel of [0, 1, 2]) {
+      assert(stop(game, reel));
+      check();
+    }
+  }
+  assert(game.rematch);
+  game.rematch.right = { floor: "bonus" };
+  assert(start(game, "miss", () => 0.99));
+  check();
+  finish();
+  check();
+  assert(start(game, "miss", () => 0.99));
+  check();
+  finish();
+  assert(game.verdict?.won);
 });

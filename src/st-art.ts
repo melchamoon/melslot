@@ -1,5 +1,5 @@
 import { asset } from "./files.ts";
-import type { StoryFrame } from "./st-story.ts";
+import { chargeCuts, type StoryFrame } from "./st-story.ts";
 import { moves } from "./engine/hold-story.ts";
 import { $ } from "./dom.ts";
 
@@ -17,10 +17,76 @@ function prime(name: string) {
 }
 export function primeStory() {
   if (cache.has("charge-1")) return;
-  for (let i = 1; i <= 12; i++) prime("charge-" + i);
-  for (let i = 1; i <= moves.length; i++) prime("move-" + i);
+  for (const i of chargeCuts) prime("charge-" + i);
+  for (let i = 1; i <= moves.length; i++) {
+    prime("move-" + i);
+    prime("close-" + i);
+  }
 }
 
+// Face centre in percent of the original artwork, then the close-up scale.
+type Portrait = readonly [x: number, y: number, scale: number];
+const portraits: readonly (readonly [Portrait, Portrait?])[] = [
+  [[56.5, 29, 3.6]],
+  [[59, 22, 3.4]],
+  [
+    [32.5, 29, 4],
+    [67, 32, 3.1],
+  ],
+  [[50, 38, 5]],
+  [[54, 29, 3.3]],
+  [
+    [35, 38, 5],
+    [65, 27, 4],
+  ],
+  [[59, 40, 5]],
+  [[56, 31, 4.4]],
+  [
+    [29, 48, 5.6],
+    [75, 41, 4.6],
+  ],
+];
+function closeUp([x, y, scale]: Portrait, target: number) {
+  const left = target - 50 + (50 - x) * scale;
+  const top = -13 + (50 - y) * scale;
+  return `translate(${left}%, ${top}%) scale(${scale})`;
+}
+let detail: HTMLImageElement | undefined;
+let partner: HTMLElement | undefined;
+
+// The new artwork is composed at the final framing. Blend it over both
+// lenses only in the last part of the push, when their faces line up.
+function revealDetail(
+  picture: HTMLImageElement,
+  move: number,
+  animate: boolean,
+) {
+  const image = prime("close-" + move);
+  detail = image;
+  image.className = "st-detail";
+  if (!image.complete) {
+    image.onload = () => {
+      image.onload = null;
+      if (detail === image && animate && !suppressTransition)
+        image.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 80 });
+    };
+  }
+  picture.parentElement!.append(image);
+  if (!animate || !image.complete || !image.naturalWidth) return;
+  image.animate(
+    [
+      { opacity: 0, transform: "scale(.91)" },
+      { opacity: 1, transform: "scale(1)" },
+    ],
+    {
+      id: "st-detail",
+      delay: 180,
+      duration: 80,
+      easing: "ease-out",
+      fill: "backwards",
+    },
+  );
+}
 let request = "";
 let old: HTMLElement | undefined;
 let pending: HTMLImageElement | undefined;
@@ -32,6 +98,7 @@ function clear() {
 export function settleStill() {
   suppressTransition = true;
   clear();
+  for (const animation of detail?.getAnimations() ?? []) animation.cancel();
 }
 document.addEventListener("visibilitychange", settleStill);
 $("panel").addEventListener("toggle", () => {
@@ -40,6 +107,11 @@ $("panel").addEventListener("toggle", () => {
 export function releaseStill() {
   if (pending) pending.onload = null;
   pending = undefined;
+  if (detail) detail.onload = null;
+  detail?.remove();
+  detail = undefined;
+  partner?.remove();
+  partner = undefined;
   request = "";
   clear();
 }
@@ -50,17 +122,27 @@ export function prepareStill(
   picture: HTMLImageElement,
   frame: StoryFrame,
   fresh: boolean,
+  flashCut: boolean,
+  onShown: () => void,
 ) {
   const name = frame.cut ? "charge-" + frame.cut : "move-" + frame.move;
-  const zoom = frame.cut
-    ? [1.035, 1.055, 1.065, 1.025][(frame.cut - 1) % 4]
-    : [1.02, 1.04, 1.065, 1.15][frame.stops ?? 0];
+  const faces =
+    frame.move && frame.stops === 3 ? portraits[frame.move - 1] : undefined;
+  const zoom = frame.cut || faces ? 1 : 1.02;
   const key = name + "/" + zoom;
-  if (request === key) return;
+  if (request === key) {
+    if (!pending || pending.complete) onShown();
+    return;
+  }
   releaseStill();
   request = key;
   suppressTransition = false;
   const photo = prime(name);
+  if (frame.move && frame.move !== 9) prime("fail-" + frame.move);
+  if (frame.move)
+    void prime("close-" + frame.move)
+      .decode()
+      .catch(() => {});
   const requestedAt = performance.now();
   const failure =
     frame.pursuit && frame.stops === 0
@@ -91,6 +173,7 @@ export function prepareStill(
     const lens = getComputedStyle(picture).transform;
     if (
       animate &&
+      !flashCut &&
       changed &&
       (priorBackground || picture.classList.contains("ready"))
     ) {
@@ -122,10 +205,34 @@ export function prepareStill(
 
     if (changed) {
       for (const anim of picture.getAnimations()) anim.cancel();
+      // Decode the preloaded move in the same paint as the first pulse.
+      picture.decoding = flashCut ? "sync" : "auto";
       picture.src = photo.src;
     }
     picture.classList.add("ready");
-    picture.style.transform = "scale(" + zoom + ")";
+    onShown();
+    if (faces?.[1]) {
+      partner = document.createElement("div");
+      partner.className = "st-partner";
+      const right = picture.cloneNode();
+      if (!(right instanceof HTMLImageElement)) return;
+      right.style.transition = "none";
+      right.style.transform = closeUp(faces[1], 75);
+      partner.append(right);
+      picture.after(partner);
+      if (animate && !changed)
+        right.animate(
+          [{ transform: lens }, { transform: right.style.transform }],
+          { duration: 260, easing: "ease-out" },
+        );
+    }
+    picture.style.transition =
+      !changed && animate ? "transform 260ms ease-out" : "none";
+    picture.style.transform = faces
+      ? closeUp(faces[0], faces[1] ? 25 : 50)
+      : "scale(" + zoom + ")";
+    if (faces && frame.move)
+      revealDetail(picture, frame.move, animate && !changed);
     if (animate && changed && zoom > 1)
       picture.animate(
         [{ transform: "scale(1)" }, { transform: picture.style.transform }],
@@ -135,9 +242,7 @@ export function prepareStill(
   if (photo.src === picture.src)
     for (const anim of picture.getAnimations())
       if (anim.id === "st-push") anim.finish();
-  picture.style.transition =
-    photo.src === picture.src && fresh ? "transform 260ms ease-out" : "none";
-  if (photo.complete && photo.naturalWidth) paint();
+  if (flashCut || (photo.complete && photo.naturalWidth)) paint();
   else {
     pending = photo;
     photo.onload = paint;

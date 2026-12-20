@@ -97,7 +97,7 @@ for (const [phase, cause, roll, order, showOn] of [
       expect(hold).toMatchObject({ story: "unison", guaranteed: true });
       expect([2, 3, 4]).toContain(hold.total);
       expect(hold.left).toBe(hold.total);
-      expect(hold.peak).toBe(hold.total === 4 ? 4 : 3);
+      expect(hold.peak).toBe(hold.total === 2 ? 1 : hold.total);
       await held(page);
       const card = page.locator(badge);
       await expect(card).toHaveAttribute("data-strike", "");
@@ -167,10 +167,7 @@ for (const [phase, cause, roll, order, showOn] of [
       await expect(
         page.locator("#stStory[data-step='1'][data-v] > b"),
       ).toHaveText("HOLD");
-      await expect(page.locator(".lcd")).toHaveAttribute(
-        "data-st-level",
-        hold.total === 2 ? "3" : "1",
-      );
+      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
     },
   );
 }
@@ -229,7 +226,7 @@ for (const [phase, role, roll, positions] of [
         if (turn === entry.total! - 1)
           await expect(page.locator(".lcd")).toHaveAttribute(
             "data-st-level",
-            entry.total === 4 ? "4" : "3",
+            String(entry.total === 2 ? 1 : entry.total),
           );
         for (const key of ["b", "Space"]) await page.keyboard.press(key);
       }
@@ -237,9 +234,9 @@ for (const [phase, role, roll, positions] of [
         "data-step",
         "final",
       );
-      await expect(page.locator(".lcd")).not.toHaveAttribute(
+      await expect(page.locator(".lcd")).toHaveAttribute(
         "data-st-level",
-        /.+/,
+        String(entry.total === 2 ? 1 : entry.total),
       );
     },
   );

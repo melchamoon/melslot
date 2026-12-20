@@ -30,6 +30,9 @@ const packed = await readFile(
 );
 const bytes = Uint8Array.from(packed).buffer;
 const checksums = {
+  rapidStop: "fd52bc40d0c0fc3d7714a6b205a0a2d3d95911a749a16ed6ae2569eb6d10043e",
+  bonusTitle:
+    "27d11289a84ee3be659d8de686d8ddd7b2a717cf5e1563c8f4c52594a8378a76",
   moveTitle: "5778b594ae685eed406c5549e8751778424ad01ff67ff1e12204ee7391325f5e",
   rareNav: "6c2316d7cd27f53daee61222bc7d62d5bd17bcbfd6edbe82913f678225356441",
   navLever: "655d1d38b88be9b96ccb37a41b4b95fc88b16c142fae2fd64490dc1112b8d834",
@@ -96,6 +99,8 @@ const checksums = {
 };
 
 const wav = [
+  ["rapidStop", 4, 0.26],
+  ["bonusTitle", 5, 0.26],
   ["moveTitle", 116707 / 44100, 2],
   ["reelStop", 2, 0.18],
   ["jackpot", 10, 0.21],
@@ -149,9 +154,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ44音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ46音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 44);
+  assert.equal(bank.size, 46);
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
     const entry = bank.get(key)!;
@@ -342,6 +347,8 @@ await test("一部の音源を再生できなくても他の効果音は使え�
       ),
       "navLever",
       "moveTitle",
+      "rapidStop",
+      "bonusTitle",
     ],
   );
 });
@@ -383,9 +390,7 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
     "blackout.wav",
     "rise-effect.wav",
     "chance-stop.wav",
-    "rapid-stop.wav",
     "confirmation.wav",
-    "bonus-title.wav",
     "cut-in.wav",
     "bonus-notice-unused.mp3",
     "suspense.wav",

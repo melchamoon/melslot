@@ -21,6 +21,9 @@ export function nextSceneCut(
   held: boolean,
   retry: boolean,
 ) {
+  // The revival flash (or its own dissolve when disabled) replaces the
+  // failure card. A generic return cut would cover the new move again.
+  if (s.mode === "rush" && s.hold?.pursuit) return undefined;
   const cue = practiceDisplay(s);
   const next = sceneStage(s, cue);
   // A result card can cover a stage that is already updating underneath.

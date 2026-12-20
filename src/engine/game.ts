@@ -17,7 +17,7 @@ import type { Flag, Random, GameState, Spin } from "./types.ts";
 import { beforeStop, afterStop } from "./counters.ts";
 import { hasBetResult } from "./results.ts";
 import { baseSkills } from "./rush.ts";
-import { announcedVictory } from "./hold-story.ts";
+import { announcedVictory, moveRim } from "./hold-story.ts";
 import {
   land,
   completeReels,
@@ -212,6 +212,7 @@ function finishSpin(
       : s.verdict.kind === "hold")
   ) {
     s.verdict.story = challenge.story;
+    s.verdict.rim = moveRim(challenge);
     if (challenge.move) s.verdict.move = challenge.move;
     if (announcedVictory(challenge)) s.verdict.guaranteed = true;
   }

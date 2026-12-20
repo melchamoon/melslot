@@ -21,7 +21,7 @@ export function primePortraits() {
 
 export function portraitCut(
   layer: HTMLElement,
-  color: "normal" | "red" | "rainbow",
+  color: "white" | "normal" | "red" | "rainbow",
   face: CloseUp,
 ) {
   primePortraits();

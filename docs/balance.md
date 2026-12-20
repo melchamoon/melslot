@@ -172,12 +172,12 @@ done
 
 #### 通常時・練習・セッション・STのBGMを更新するとき
 
-1. [音源の対応表](/assets/source/README.md)にある WAV 6 点を、現在の名前で
+1. [音源の対応表](/assets/source/README.md)にある WAV 7 点を、現在の名前で
    `assets/source/bgm/` に置きます。
 2. libopus 対応の FFmpeg を用意し、`node tools/pack-music.ts` を実行します。
 3. `node --test test/zone-score.test.ts` で各曲のサンプル数と選曲を確認します。
 
-[作成ツール](/tools/pack-music.ts)は6曲をステレオの Opus に圧縮し、拍数・音量・元の長さとまとめて
+[作成ツール](/tools/pack-music.ts)は7曲をステレオの Opus に圧縮し、拍数・音量・元の長さとまとめて
 ゲーム用の `assets/stage.score` に保存します。原本と中間ファイルは配布物に含めません。
 [再生時](/src/zone-score.ts)は各曲を元の長さに戻し、両端の1ミリ秒ずつをなじませます。
 夜の公園の1周は44.1kHzで2,194,245フレームです。ゲームでは82 BPM・68拍として扱います。
@@ -266,9 +266,9 @@ LIVE JUDGE の1Gは開始レバーから7の種類を決めるレバーまで BG
   [効果音の追加方針](/docs/game.md)に従い、新しい効果音には音声素材を使います。
 
 - 原本を更新するときだけ、[音源の対応表](/assets/source/README.md)に従い、
-  パックに収める43点を現在の名前で `assets/source/se/` に置きます。
+  パックに収める45点を現在の名前で `assets/source/se/` に置きます。
   `node tools/pack-samples.ts` を実行します。原本は Git と Vercel の送信対象外です。
-- ツールは44音とそれぞれの再生音量をゲーム専用の `assets/cabinet.sfx` にまとめます。削除した効果音の位置は空き枠として記録します。
+- ツールは46音とそれぞれの再生音量をゲーム専用の `assets/cabinet.sfx` にまとめます。削除した効果音の位置は空き枠として記録します。
   ビルド時にゲーム本体の JavaScript に埋め込むため、通常の開発・ビルドに原本は要りません。
   オフライン版と単体 HTML も同じ処理で再生します。
   [利用案内](https://www.senses-circuit.com/usage/)に従い、素材単体での公開や配布は行いません。

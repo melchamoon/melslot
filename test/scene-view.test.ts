@@ -115,3 +115,13 @@ await test("場面転換は描画済みの場所と、失敗から練習へ続�
   assert.equal(nextSceneCut(s, sceneStage(s), false, true), "retry");
   assert.equal(nextSceneCut(s, sceneStage(s), true, false), "return");
 });
+
+await test("復活技のレバーでは失敗画面を重ね直さない", () => {
+  const s: GameState = { ...initial(), mode: "rush", phase: "main", left: 5 };
+  const old = sceneStage(s);
+  assert.equal(nextSceneCut(s, old, true, false), "return");
+  for (const move of [7, 8, 9] as const) {
+    s.hold = { part: 1, total: 2, left: 1, move, pursuit: true };
+    assert.equal(nextSceneCut(s, old, true, false), undefined);
+  }
+});

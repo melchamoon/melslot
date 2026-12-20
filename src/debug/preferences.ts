@@ -5,6 +5,7 @@ import { isFlag } from "../engine/rules.ts";
 
 export interface DebugPreferences {
   force: Flag | "";
+  fixedStory?: true;
   details?: Draft;
   judge?: Draft;
   inFlight?: { flag: Flag; details: Draft };
@@ -70,6 +71,7 @@ export function debugPreferences(saved?: SavedOptions): DebugPreferences {
     : undefined;
   return {
     force: selected,
+    ...(props.fixedStory === true ? { fixedStory: true as const } : {}),
     ...(details ? { details } : {}),
     ...(active ? { inFlight: active } : {}),
     ...(judge ? { judge } : {}),

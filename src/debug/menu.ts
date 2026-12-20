@@ -1,3 +1,4 @@
+import { revivalOptions } from "../st-revival-plan.ts";
 import { settings } from "../engine/settings.ts";
 import { $, element } from "../dom.ts";
 import type { Action } from "../dom.ts";
@@ -89,18 +90,24 @@ export function setupDebug(host: Cabinet) {
     commit();
     toCabinet();
   }
-  const displayDraw = setupDraw(preferences, commitDraw, (flag, details) => {
-    auto.stop();
-    const state = host.state();
-    if (needsSceneReset(state)) {
-      delete preferences.inFlight;
-      delete preferences.judge;
-      host.replaceState(resetForScene(state));
-    } else if (preview) endPreview();
-    preferences.force = flag;
-    preferences.details = details;
-    commitDraw();
-  });
+  const displayDraw = setupDraw(
+    preferences,
+    commitDraw,
+    (flag, details, fixedStory) => {
+      auto.stop();
+      const state = host.state();
+      if (needsSceneReset(state)) {
+        delete preferences.inFlight;
+        delete preferences.judge;
+        host.replaceState(resetForScene(state));
+      } else if (preview) endPreview();
+      if (fixedStory) preferences.fixedStory = true;
+      else delete preferences.fixedStory;
+      preferences.force = flag;
+      preferences.details = details;
+      commitDraw();
+    },
+  );
   $("setting").onchange = () => {
     const setting = settings[$("setting").selectedIndex];
     host.state().setting = setting ?? defaultSetting;
@@ -266,6 +273,11 @@ export function setupDebug(host: Cabinet) {
 
   return {
     preferences,
+    revivalKind() {
+      if (!preferences.fixedStory) return undefined;
+      const selected = element(HTMLSelectElement, "#stRevival").value;
+      return revivalOptions.find(([id]) => id === selected)?.[0];
+    },
     judgeKind() {
       if (host.state().judge?.step !== "ready") return undefined;
       const kind = preferences.judge?.kind;

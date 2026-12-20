@@ -1,5 +1,6 @@
 #stStory > b[data-face] {
   position: absolute;
+  z-index: 3;
   inset: auto 4% 3% auto;
   width: max-content;
   clip-path: none;

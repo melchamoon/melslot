@@ -55,7 +55,7 @@ test("本番には最終色の選択欄を出さず、ローカルの未使用�
 });
 
 import { finishReveal } from "./award-controls.ts";
-test("320pxで全12カットを操作し、赤枠から必殺技へ。停止と復元で画角を引かない", async ({
+test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠から必殺技へ", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -80,12 +80,15 @@ test("320pxで全12カットを操作し、赤枠から必殺技へ。停止と�
     } else await stop(page, "312"[(n - 2) % 4]);
     await expect(art).toHaveAttribute(
       "src",
-      new RegExp("st-charge-" + n + "[.]jpg$"),
+      new RegExp(
+        "st-charge-" + [1, 6, 12][Math.floor((n - 1) / 4)] + "[.]jpg$",
+      ),
     );
     await expect(lcd).toHaveAttribute(
       "data-st-level",
       n <= 4 ? "1" : n <= 8 ? "3" : "4",
     );
+    await expect(art).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
     if (n === 6) {
       await page.reload();
       await expect(art).toHaveAttribute("src", /st-charge-6.jpg$/);
@@ -99,7 +102,7 @@ test("320pxで全12カットを操作し、赤枠から必殺技へ。停止と�
   await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
   await expect(page.locator("#stStory > b")).toHaveText("紅蓮ストローク");
   await expect(art).toHaveAttribute("src", /st-move-5.jpg$/);
-  await expect(lcd).not.toHaveAttribute("data-st-level", /.+/);
+  await expect(lcd).toHaveAttribute("data-st-level", "4");
   await lcd.screenshot({ path: info.outputPath("move.png") });
   for (const [i, k] of ["1", "2", "3"].entries()) {
     await expect(page.locator(".focus-lines")).toBeHidden();
@@ -110,11 +113,15 @@ test("320pxで全12カットを操作し、赤枠から必殺技へ。停止と�
           '#stStory .st-last-cut[data-cut="red"][data-face="string"]',
         ),
       ).toBeVisible();
+    await expect(page.locator("#stStory > .st-detail")).toHaveCount(
+      i === 2 ? 1 : 0,
+    );
     await expect
       .poll(() =>
         art.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
       )
-      .toBeCloseTo([1.04, 1.065, 1.15][i], 3);
+      .toBeCloseTo([1.02, 1.02, 3.3][i], 3);
+    await expect(page.locator("#stStory > b")).toHaveText("紅蓮ストローク");
   }
   await expect(page.locator(".focus-lines")).toBeVisible();
   await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
@@ -127,16 +134,19 @@ test("320pxで全12カットを操作し、赤枠から必殺技へ。停止と�
   await expect(page.locator(".focus-lines")).toBeVisible();
   await expect(shout).toHaveAccessibleName("響かせろ！");
   await expect(last).toHaveCSS("animation-name", "none");
+  const close = page.locator("#stStory > .st-detail");
+  await expect(close).toHaveAttribute("src", /st-close-5[.]jpg$/);
+  expect(await close.evaluate((el) => el.getAnimations().length)).toBe(0);
   await expect(page.locator("#stStory")).toHaveAttribute(
     "data-step",
     "suspense",
   );
-  await expect(lcd).not.toHaveAttribute("data-st-level", /.+/);
+  await expect(lcd).toHaveAttribute("data-st-level", "4");
   expect(
     await art.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
-  ).toBeCloseTo(1.15);
+  ).toBeCloseTo(3.3);
 });
-for (const [won, initialMove, revivalMove, line] of [
+for (const [ultimate, initialMove, revivalMove, line] of [
   [true, 4, 9, "決めろ、二人で！"],
   [false, 4, 8, "響かせろ！"],
   [false, 5, 7, "叩き込め！"],
@@ -148,8 +158,8 @@ for (const [won, initialMove, revivalMove, line] of [
       await prepare(page);
       await forceDetails(page, "hold", {
         phase: "main",
-        hold: won ? "overturn" : "pursuit",
-        ...(won ? { ultimate: "on" } : {}),
+        hold: "overturn",
+        ...(ultimate ? { ultimate: "on" } : {}),
         move: String(initialMove),
         holdTotal: "2",
         holdLeft: "1",
@@ -165,21 +175,29 @@ for (const [won, initialMove, revivalMove, line] of [
       await page.clock.install({ time: now });
       await page.clock.pauseAt(now + 60000);
       await pull();
+      await expect(page.locator(".st-revival")).toBeVisible();
+      await stop(page, "1");
+      await page.clock.runFor(1200);
+      await expect(page.locator(".st-revival")).toHaveCount(0);
+      await expect(page.locator("#stStory[data-pursuit] > b")).toBeEmpty();
+      await page.clock.runFor(480);
       await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
       await expect(page.locator("#stStory[data-pursuit] > b")).toHaveText(
         moves[revivalMove - 1],
       );
-      await expect(page.locator(".lcd")).not.toHaveAttribute(
+      await expect(page.locator(".lcd")).toHaveAttribute(
         "data-st-level",
-        /.+/,
+        ultimate ? "5" : "3",
       );
       await techniqueLayout(page, revivalMove, info.outputPath("revival"));
       await page.clock.resume();
       await stop(page, "1");
-      await expect(page.locator("#stStory > b")).toBeEmpty();
+      await expect(page.locator("#stStory > b")).toHaveText(
+        moves[revivalMove - 1],
+      );
       await expect(
         page.locator(
-          `#stStory .st-last-cut[data-cut="${won ? "rainbow" : "red"}"]`,
+          `#stStory .st-last-cut[data-cut="${ultimate ? "rainbow" : "red"}"]`,
         ),
       ).toBeVisible();
       await stop(page, "23");
@@ -189,8 +207,8 @@ for (const [won, initialMove, revivalMove, line] of [
       ).toHaveAccessibleName(line);
       await page.reload();
       await pull();
-      if (won) await finishReveal(page);
-      await expect(page.locator(won ? "#awardArt" : "#failure")).toBeVisible();
+      await finishReveal(page);
+      await expect(page.locator("#awardArt")).toBeVisible();
       expect((await read(page)).s.rematch).toBeNull();
     },
   );
@@ -226,13 +244,11 @@ for (const [move, line, gold] of [
     await page.clock.pauseAt(now + 60000);
     await page.keyboard.press("Space");
     const heading = page.locator("#stStory > b");
+    await page.clock.runFor(480);
     await expect(heading).toHaveAttribute("data-moving", "");
     await page.clock.runFor(move === 1 ? 100 : move === 2 ? 550 : 1000);
     await stop(page, "1");
-    await expect(heading).toBeEmpty();
-    await expect(
-      page.locator(".st-move-light:visible, .st-move-sparks:visible"),
-    ).toHaveCount(0);
+    await expect(heading).toHaveText(moves[move - 1]);
     await page.clock.resume();
     await stop(page, "23");
     const shout = page.locator("#suspense[data-shout] svg");
@@ -276,9 +292,8 @@ async function techniqueLayout(page: Page, move: number, path: string) {
   );
   await expect(page.locator(".lyric")).toBeEmpty();
   const screen = page.locator(".lcd");
-  const n = moves[move - 1].length;
   const split = [2, 2, 3, 2, 2, 3, 2, 2, 7][move - 1];
-  const complete = 25 + (n - 1) * 32 + 105;
+  const complete = 450;
   const merge = Math.max(435, complete + 145);
   await expect(heading).toHaveAttribute("data-moving", "");
   await page.clock.runFor(complete + 32);
@@ -365,6 +380,7 @@ for (const move of [1, 2, 3, 4, 5, 6, 7, 8]) {
     await expect(page.locator("#stStory > b")).toHaveText("HOLD");
     await page.keyboard.press("Space");
     const heading = page.locator("#stStory > b");
+    await page.clock.runFor(480);
     await expect(heading).toHaveAttribute("data-moving", "");
     await techniqueLayout(page, move, info.outputPath("move"));
     await page.reload();
@@ -372,10 +388,10 @@ for (const move of [1, 2, 3, 4, 5, 6, 7, 8]) {
     await expect(heading).toHaveText(moves[move - 1]);
     await expect(page.locator(".st-dissolve")).toHaveCount(0);
     await stop(page, "1");
-    await expect(heading).toBeEmpty();
+    await expect(heading).toHaveText(moves[move - 1]);
     await expect(page.locator(".st-last-cut")).toHaveCount(0);
     await page.reload();
-    await expect(heading).toBeEmpty();
+    await expect(heading).toHaveText(moves[move - 1]);
     await stop(page, "23");
     await expect(page.locator(".focus-lines")).toBeVisible();
     if (move <= 4) {
@@ -389,7 +405,7 @@ for (const move of [1, 2, 3, 4, 5, 6, 7, 8]) {
       await expect(heading).toHaveText("HOLD");
       await page.keyboard.press("Space");
       await page.clock.runFor(
-        move === 1 || move === 4 ? 100 : move === 2 ? 550 : 1000,
+        480 + (move === 1 || move === 4 ? 100 : move === 2 ? 550 : 1000),
       );
       if (move === 4) {
         await page.locator("#menu").evaluate((el: HTMLElement) => el.click());
@@ -401,10 +417,7 @@ for (const move of [1, 2, 3, 4, 5, 6, 7, 8]) {
         await expect(heading).not.toHaveAttribute("data-moving", "");
       }
       await stop(page, "1");
-      await expect(heading).toBeEmpty();
-      await expect(
-        page.locator(".st-move-light:visible, .st-move-sparks:visible"),
-      ).toHaveCount(0);
+      await expect(heading).toHaveText(moves[move - 1]);
       await stop(page, "23");
       await expect(page.locator(".focus-lines")).toBeVisible();
     }

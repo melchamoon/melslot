@@ -172,9 +172,6 @@
 #draw-holdPeak[data-level="1"] {
   color: #8bcfff;
 }
-#draw-holdPeak[data-level="2"] {
-  color: #ffdd72;
-}
 #draw-holdPeak[data-level="3"] {
   color: #75eaa4;
 }

@@ -1,3 +1,4 @@
+import { chargeCut } from "./charge-cut.ts";
 import { storyRates } from "./st-trigger.ts";
 import { revivalRates } from "./story-lights.ts";
 import { cutSounds } from "../sample-bank.ts";
@@ -82,10 +83,9 @@ export function victoryCue(s: GameState, spin: Spin) {
 // entries, since a fraction "late" of those entries will still win.
 function firstCut(s: GameState, roll: number) {
   const rates = storyRates(s);
-  const { lost, loss } = revivalRates(rates);
+  const { lost } = revivalRates(rates);
   if (!lost) return "none";
-  const q = rates.upgrade;
-  const late = q + (1 - q) * loss * q;
+  const late = rates.upgrade;
   const red = ((1 - lost) * 0.25) / (0.75 - late);
   const normal = ((1 - lost) * 0.5) / (0.5 - late);
   // Use 30% of secured wins per colour. With few misses available,
@@ -108,17 +108,22 @@ function attacking(s: GameState) {
   return undefined;
 }
 
-export function revivalLeverSound(s: GameState) {
-  const h = attacking(s);
-  if (!h?.pursuit || s.spin?.stopped.length !== 0) return undefined;
-  return h.move === 9 ? "overlayResultRainbowA" : "overlayResultMediumA";
-}
-
 // Called only after an accepted stop, never on redraw or restore.
 export function storyStopCut(s: GameState, random: () => number) {
-  const h = attacking(s);
-  if (!h?.story || s.spin?.stopped.length !== 1) return undefined;
+  if (s.mode !== "rush" || !s.hold?.story || s.spin?.stopped.length !== 1)
+    return undefined;
   const face = { count: "drum", answer: "string", unison: "duo" } as const;
+  if (s.hold.left > 1) {
+    const color = chargeCut(s, random);
+    if (color === "none") return undefined;
+    return {
+      color,
+      face: face[s.hold.story],
+      sound: cutSounds[color === "white" ? "normal" : color],
+    } as const;
+  }
+  const h = attacking(s);
+  if (!h?.story) return undefined;
   const color = h.pursuit ? "red" : (h.cutIn ?? firstCut(s, random()));
   if (color === "none") return undefined;
   return {

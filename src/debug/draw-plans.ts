@@ -255,17 +255,11 @@ function rush(flag: Flag, f: Form) {
           ["judge", "成功 → LIVE JUDGE"],
           ["", "失敗"],
           ["overturn", "失敗 → 復活成功"],
-          ["pursuit", "失敗 → 復活失敗"],
         ]);
   const hold =
     prize === "none"
       ? null
-      : holdDetails(
-          f,
-          prize === "judge",
-          prize === "overturn",
-          prize === "pursuit",
-        );
+      : holdDetails(f, prize === "judge", prize === "overturn");
   const skills = skillSet(f);
   const elevated = upper || skills.doubleNext;
   if (hold?.right && elevated) hold.right.floor = "double";

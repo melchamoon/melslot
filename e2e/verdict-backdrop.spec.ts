@@ -1,7 +1,6 @@
 import { finishReveal } from "./award-controls.ts";
 import type { Locator, Page } from "@playwright/test";
 import type { HoldStory } from "../src/engine/types.ts";
-import { stories } from "../src/st-story.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { heldScreenshot } from "./held-screenshot.ts";
 import { expect, test } from "./fixtures.ts";
@@ -286,7 +285,10 @@ async function checkStoryPicture(card: Locator, story: HoldStory) {
         fallback: style.getPropertyValue("--still"),
       };
     },
-    "assets/st-move-" + tech[story] + ".jpg",
+    "assets/st-" +
+      ((await card.getAttribute("id")) === "failure" ? "fail-" : "move-") +
+      tech[story] +
+      ".jpg",
   );
   const url = 'url("' + expected + '")';
   expect(paint).toContain(url);
@@ -305,15 +307,19 @@ async function checkStoryPicture(card: Locator, story: HoldStory) {
 }
 
 async function checkStoryFailure(card: Locator, story: HoldStory) {
+  await expect(card).toHaveCSS(
+    "background-image",
+    new RegExp("st-fail-" + tech[story] + "[.]jpg"),
+  );
   await checkStoryPicture(card, story);
   await expect(card).toHaveAttribute("data-kind", "hold");
   await expect(card).toHaveAttribute("data-story", story);
-  await expect(card).toHaveText("チャレンジ失敗" + stories[story].miss);
+  await expect(card).toHaveText("チャレンジ失敗");
   await expect(card.locator("b")).toHaveText("チャレンジ失敗");
   await expect(card.locator("b em")).toHaveText("失敗");
-  await expect(card.locator("strong")).toHaveText(stories[story].miss);
+  await expect(card.locator("strong")).toHaveCount(0);
   await expect(card.locator("span, small, .last-echo")).toHaveCount(0);
-  await expect(card).toHaveCSS("background-size", /^115%( auto)?$/);
+  await expect(card).toHaveCSS("background-size", "cover");
 }
 
 async function finalStop(page: Page, story: HoldStory, win: boolean) {
@@ -334,7 +340,7 @@ async function finalStop(page: Page, story: HoldStory, win: boolean) {
 
 for (const story of ["count", "answer", "unison"] as const) {
   test(
-    "STの最終停止から失敗画の先頭と再読込まで同じ演目を表示・" + story,
+    "STの最終停止の顔アップから専用の失敗絵に切り替えて復元・" + story,
     async ({ page }, info) => {
       await page.setViewportSize({ width: 320, height: 568 });
       await finalStop(page, story, false);
@@ -344,7 +350,7 @@ for (const story of ["count", "answer", "unison"] as const) {
       await covered(
         page,
         "#failure",
-        new RegExp("st-move-" + tech[story] + "[.]jpg"),
+        new RegExp("st-close-" + tech[story] + "[.]jpg"),
       );
       await checkStoryFailure(card, story);
       await page.reload();
@@ -391,13 +397,9 @@ test("ST成功の確定絵を待つ間と復元後も演目の背景を読める
   await checkStoryPicture(card, "unison");
 });
 
-for (const [flag, revival] of [
-  ["strong", false],
-  ["strong", true],
-  ["replay", false],
-] as const) {
+for (const flag of ["strong", "replay"] as const) {
   test(
-    (revival ? "ST復活失敗予定" : "ST初回失敗予定") +
+    "ST初回失敗予定" +
       "のレバーで" +
       flag +
       "が成立したとき、当選時は即成功を表示する",
@@ -405,17 +407,13 @@ for (const [flag, revival] of [
       await page.setViewportSize({ width: 320, height: 568 });
       await forceDetails(page, "hold", {
         phase: "st",
-        hold: revival ? "pursuit" : "",
+        hold: "",
         move: "1",
         holdTotal: "2",
         holdLeft: "1",
       });
       await turn(page);
       await turn(page);
-      if (revival) {
-        await turn(page);
-        await turn(page);
-      }
       await forceNext(page, flag);
       // A replay at 0.5 misses the 25% rewrite at Lv.1. A strong always wins.
       if (flag === "replay")

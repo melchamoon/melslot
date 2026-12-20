@@ -33,10 +33,17 @@ export function startDebug(
   const amount = preview?.zone === "judge" ? preview : undefined;
   const plan = force && details ? describe(force, details).plan : undefined;
   if (plan?.zone === "cz") prepareCZ(s, plan.preset);
+  // Keep only the ST preview on its selected path through the failure lever.
+  if (!force && !s.hold && !s.rematch) delete prefs.fixedStory;
   const role =
     plan?.zone === "cz"
       ? plan.role
-      : force || (amount?.kind === "blue" ? amount.role : "");
+      : force ||
+        (prefs.fixedStory && (s.hold || s.rematch)
+          ? "miss"
+          : amount?.kind === "blue"
+            ? amount.role
+            : "");
   if (!start(s, role, rng, plan?.zone === "park" ? plan.preset : undefined))
     return false;
   if (amount) previewAmount(s, amount);

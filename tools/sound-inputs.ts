@@ -16,6 +16,7 @@ export const loopInputs: Record<Part, string> = {
   festival: "wagakki-session.wav",
   live: "live-rush.wav",
   park: "night-park.wav",
+  stChance: "st-chance.wav",
   encore: "encore-rush.wav",
 };
 // Cues for chances, upgrades and wins are about 3.5 dB above their
@@ -38,6 +39,8 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   failure: ["failure.mp3", 85],
   navLever: ["nav-lever.wav", 25],
   rareNav: ["rare-nav.mp3", 30],
+  rapidStop: ["rapid-stop.wav", 26, 4],
+  bonusTitle: ["bonus-title.wav", 26, 5],
   moveTitle: ["move-title.wav", 200, 116707 / 44100],
   bell: ["bell-win.mp3", 25],
   melon: ["watermelon-win.mp3", 17],

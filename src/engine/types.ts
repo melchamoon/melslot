@@ -20,7 +20,7 @@ import type { emptyMeter } from "./counters.ts";
 
 export type Role = keyof typeof roles;
 export type HoldStory = "count" | "answer" | "unison";
-export type StoryLevel = 1 | 2 | 3 | 4;
+export type StoryLevel = 1 | 3 | 4;
 export type Technique = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export type JudgeKind = "bonus" | "double" | "blue";
 export interface JudgeRight {
@@ -38,6 +38,7 @@ export type Verdict =
   | {
       won: true;
       story?: HoldStory;
+      rim?: StoryLevel | 5;
       move?: Technique;
       guaranteed?: true;
       kind: Party | "judge" | "opening" | "upper" | Bonus | "legend";
@@ -46,6 +47,7 @@ export type Verdict =
   | {
       won: false;
       story?: HoldStory;
+      rim?: StoryLevel | 5;
       move?: Technique;
       guaranteed?: true;
       kind: Party | "song" | "hold";
@@ -87,10 +89,11 @@ export interface Hold {
   // A story carries an entitlement only. LIVE JUDGE picks the seven later.
   right?: JudgeRight;
   peak?: StoryLevel;
+  chargeCut?: "none" | "white" | "red";
   cutIn?: "none" | "normal" | "red";
   move?: Technique;
   pursuit?: true;
-  revival?: "always" | "win" | "miss";
+  revival?: "win";
   story?: HoldStory;
   guaranteed?: true;
   vMissed?: true;
@@ -104,7 +107,6 @@ export interface Hold {
 export interface Rematch {
   story: HoldStory;
   part: number;
-  planned?: true;
   right?: JudgeRight;
   ultimate?: true;
 }

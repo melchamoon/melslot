@@ -201,7 +201,7 @@ await test("残り1Gでストーリーを外したときも、区間の終了と
     assert(start(s, "replay", () => 0.35));
     finish(s);
     assert(s.hold?.story);
-    const { story, total, move } = s.hold;
+    const { story, total, move, peak } = s.hold;
     assert(total);
     for (let turn = 0; turn < total; turn++) {
       assert.equal(s.left, 1);
@@ -212,7 +212,7 @@ await test("残り1Gでストーリーを外したときも、区間の終了と
     assert.equal(s.phase, phase);
     assert.equal(s.mode, "rush");
     assert.equal(s.left, 1);
-    const miss = { won: false, kind: "hold", story, move };
+    const miss = { won: false, kind: "hold", story, move, rim: peak };
     assert.deepEqual(s.verdict, miss);
     play(s, "miss");
     assert.deepEqual(reload(s).resultNotice, miss);

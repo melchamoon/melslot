@@ -95,7 +95,6 @@
 .failure-card[data-kind="extra"] b {
   font-size: 7.1cqw;
 }
-.failure-card strong,
 .failure-card small {
   font-family: var(--font-caption);
   display: block;
@@ -250,12 +249,6 @@ main[inert] .failure-card:not([data-restored]) .last-echo::after {
     ),
     linear-gradient(90deg, #170d263d, transparent 40%, #22153622);
 }
-.failure-card[data-kind="hold"][data-story] {
-  background: var(--still) center / 115% auto no-repeat #11152e;
-}
-.failure-card[data-kind="hold"][data-story]::before {
-  background: var(--failure-shade);
-}
 .failure-card[data-kind="song"]::before {
   background:
     var(--failure-shade),
@@ -280,8 +273,7 @@ main[inert] .failure-card:not([data-restored]) .last-echo::after {
   color: #d4cffb;
   margin-left: 0.2cqw;
 }
-.failure-card:is([data-kind="song"], [data-kind="hold"][data-story])
-  :is(small, strong) {
+.failure-card:is([data-kind="song"], [data-kind="hold"][data-story]) small {
   position: absolute;
   left: 0;
   right: 0;
@@ -291,6 +283,21 @@ main[inert] .failure-card:not([data-restored]) .last-echo::after {
   line-height: 1.25;
   font-weight: 700;
   color: #f6eaff;
+}
+.failure-card[data-kind="hold"][data-story] {
+  background: var(--still) center / cover no-repeat #11152e;
+  --failure-shade: linear-gradient(transparent 66%, #130e2955 80%, #130e29f5);
+  & b {
+    bottom: 0.8cqw;
+    font-size: 6cqw;
+    -webkit-text-stroke-width: 1cqw;
+  }
+  & em {
+    font-size: 7.5cqw;
+  }
+}
+.failure-card[data-kind="hold"][data-story]::before {
+  background: var(--failure-shade);
 }
 /* An opaque curtain covers the played art before backstage replaces it,
    so the two pictures never show both pairs of eyes at once. */
@@ -321,7 +328,7 @@ main:not([data-calm])
         calc(var(--failure-start) + 125ms) both,
       song-fade 180ms linear calc(var(--failure-start) + 125ms) both;
   }
-  & :is(small, strong) {
+  & small {
     animation: song-line 220ms linear calc(var(--failure-start) + 255ms) both;
   }
 }
@@ -333,9 +340,20 @@ main:not([data-calm])
     & b {
       animation: song-fade 180ms linear calc(var(--failure-start) + 125ms) both;
     }
-    & :is(small, strong) {
+    & small {
       animation: song-fade 220ms linear calc(var(--failure-start) + 255ms) both;
     }
+  }
+}
+/* Keep the third-stop close-up until the veil is opaque. */
+main:not([data-calm])
+  .failure-card[data-kind="hold"][data-story]:not([data-restored]) {
+  animation: hold-close 125ms var(--failure-start) backwards;
+}
+@keyframes hold-close {
+  from,
+  to {
+    background-image: var(--outgoing);
   }
 }
 @keyframes song-hidden {

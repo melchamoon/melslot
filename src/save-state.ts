@@ -80,11 +80,10 @@ function validRematch(s: Pick<GameState, "rematch" | "mode" | "hold">) {
       !s.hold &&
       isHoldStory(r.story) &&
       [-1, 0, 1, 2, 3].includes(r.part) &&
-      (r.planned === undefined || enabled(r.planned)) &&
-      (r.right === undefined || (r.planned && validStoryRight(r.right))) &&
+      (r.right === undefined || validStoryRight(r.right)) &&
       (r.ultimate === undefined || (r.right && enabled(r.ultimate))) &&
       Object.keys(r).every((k) =>
-        ["story", "part", "right", "planned", "ultimate"].includes(k),
+        ["story", "part", "right", "ultimate"].includes(k),
       ))
   );
 }
@@ -356,16 +355,29 @@ export function restoreGameState(saved: GameState | undefined) {
   for (const name of Object.keys(s))
     if (Object.hasOwn(saved, name))
       Reflect.set(s, name, Reflect.get(saved, name));
-  // Existing challenges keep their length, move and award when the old
-  // rainbow peak is replaced by the highest colour for that length.
-  for (const hold of [s.hold, s.spin?.rush?.hold])
-    if (
-      hold?.total &&
-      (hold.peak as number | undefined) === 5 &&
-      hold.right &&
-      !hold.revival
-    )
-      hold.peak = chargePeak(4, hold.total);
+  // Old saves could schedule a second loss. Drop that route, never grant a prize.
+  if (s.rematch && "planned" in s.rematch) {
+    delete s.rematch.planned;
+    if (!s.rematch.right && s.spin?.rush) delete s.spin.rush.pursuit;
+  }
+  // Preserve the remaining games and award when restoring an older palette.
+  for (const hold of [s.hold, s.spin?.rush?.hold]) {
+    if (!hold?.total) continue;
+    const route: unknown = hold.revival;
+    if (route === "always") hold.revival = "win";
+    if (route === "miss") delete hold.revival;
+    if (hold.pursuit && !hold.right) delete hold.pursuit;
+    const peak = hold.peak as number | undefined;
+    if (hold.pursuit) {
+      if (peak === 2) hold.peak = 3;
+    } else if (
+      peak === 2 ||
+      peak === 3 ||
+      (peak === 5 && hold.right && !hold.revival)
+    ) {
+      hold.peak = chargePeak(hold.total);
+    }
+  }
   s.meters = sanitizeMeters(saved.meters);
   restoreProgress(s, saved);
   restoreCabinet(s);

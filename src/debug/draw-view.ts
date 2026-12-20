@@ -1,3 +1,4 @@
+import { setupPreview } from "./st-preview.ts";
 import { settings } from "../engine/settings.ts";
 import { $, element } from "../dom.ts";
 import { asset } from "../files.ts";
@@ -174,7 +175,7 @@ function practiceColors(form: HTMLFormElement) {
 export function setupDraw(
   prefs: DebugPreferences,
   commit: () => void,
-  reserveScene: (flag: Flag, details: Draft) => void,
+  reserveScene: (flag: Flag, details: Draft, fixedStory?: boolean) => void,
 ) {
   const buttons =
     document.querySelectorAll<HTMLButtonElement>("[data-force-group]");
@@ -205,6 +206,7 @@ export function setupDraw(
     if (flag) choices.value = flag;
     configure(details);
   }
+  setupPreview((details) => reserveScene("hold", details, true));
   const displayScenes = setupScenes(prefs, ({ flag, details }, reserve) => {
     choose(categoryOf(flag), flag, details);
     if (reserve) reserveScene(flag, describe(flag, details).data);
@@ -250,12 +252,14 @@ export function setupDraw(
     event.preventDefault();
     const flag = choices.value;
     if (!isFlag(flag)) return;
+    delete prefs.fixedStory;
     prefs.force = flag;
     if (advanced.checked) prefs.details = describe(flag, readDraft(form)).data;
     else delete prefs.details;
     commit();
   };
   $("cancelFlag").onclick = () => {
+    delete prefs.fixedStory;
     prefs.force = "";
     delete prefs.details;
     choose();

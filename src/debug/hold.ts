@@ -10,19 +10,13 @@ const lengths = [
 ] as const;
 const colors = [
   [1, "青"],
-  [2, "黄"],
   [3, "緑"],
   [4, "赤"],
 ] as const;
 // Every story resolves through LIVE JUDGE, exactly like an ordinary ST.
 // The seven is chosen by the JUDGE fields, never by the story itself.
 // Reserve the award across the staged loss for a winning revival.
-export function holdDetails(
-  f: Form,
-  win: boolean,
-  overturn = false,
-  forcePursuit = false,
-) {
+export function holdDetails(f: Form, win: boolean, overturn = false) {
   const hold: Hold = {
     left: 2,
     part: f.pick("part", "契機役", [
@@ -31,7 +25,7 @@ export function holdDetails(
     ]),
   };
   if (win || overturn) hold.right = { floor: "bonus" };
-  if (overturn || forcePursuit) hold.revival = "always";
+  if (overturn) hold.revival = "win";
   if (
     overturn &&
     f.pick("ultimate", "復活技", [
@@ -54,6 +48,13 @@ export function holdDetails(
     ]) === "on"
   )
     hold.guaranteed = true;
+  const chargeCut = f.pick("chargeCut", "昇格予告カットイン", [
+    ["auto", "自動"],
+    ["none", "なし"],
+    ["white", "白"],
+    ["red", "赤"],
+  ]);
+  if (chargeCut !== "auto") hold.chargeCut = chargeCut;
   const cutIn = f.pick("cutIn", "初回カットイン", [
     ["auto", "自動"],
     ["none", "なし"],
@@ -72,12 +73,10 @@ export function holdDetails(
     hold.guaranteed
       ? total === "auto"
         ? [["auto", "自動"]]
-        : [colors[total === 4 ? 3 : 2]]
+        : [colors[total - 2]]
       : [
           ["auto", "自動"],
-          ...colors.filter(
-            ([level]) => level !== 4 || total === 4 || total === "auto",
-          ),
+          ...colors.filter((_, i) => total === "auto" || i <= total - 2),
         ],
   );
   if (peak !== "auto") hold.peak = peak;

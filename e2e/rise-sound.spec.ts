@@ -186,9 +186,8 @@ for (const [flag, tone] of [
           "data-st-level",
           "1",
         );
-        const [, , blue] = await sounds(page, "reveal", "rise", "session");
-        expect(blue.when).toBe(now + flowerUnlock);
-      } else await sounds(page, "reveal", "rise");
+      }
+      await sounds(page, "reveal", "rise");
       await page.reload();
       await ready(page);
       await expect(page.locator(".spinning")).toHaveCount(3);

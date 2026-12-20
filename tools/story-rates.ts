@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { triggerRates } from "../src/engine/draw-role.ts";
-import { storyStopCut, revivalLeverSound } from "../src/engine/sound-cues.ts";
+import { storyStopCut } from "../src/engine/sound-cues.ts";
 import { storyLevel } from "../src/engine/hold-story.ts";
 import { stages } from "../src/engine/story-lights.ts";
 import type { GameState, Setting } from "../src/engine/types.ts";
@@ -40,6 +40,7 @@ function tally() {
     colors: Array.from({ length: stages.length }, () => [0, 0]),
     // Wins on the failure card's game, by the colour the story closed on.
     late: Array.from({ length: stages.length }, () => 0),
+    durations: [0, 0, 0, 0, 0],
     lengths: Array.from({ length: 3 }, () => [0, 0]),
   };
 }
@@ -56,15 +57,17 @@ function record(
   overturn = false,
 ) {
   row.cuts[0][cut][hit]++;
-  row.cuts[level][cut][hit]++;
+  const index = stages.findIndex((stage) => stage === level);
+  assert(index >= 0);
+  row.cuts[index + 1][cut][hit]++;
   row.count++;
   row.hits += hit;
   row.rewrites += Number(rewritten);
   row.overturns += Number(overturn);
-  if (overturn) row.late[level - 1]++;
+  if (overturn) row.late[index]++;
   assert.equal(length, planned);
   row.boosts[hit] += boosts;
-  row.colors[level - 1][hit]++;
+  row.colors[index][hit]++;
   row.lengths[length - 2][hit]++;
 }
 
@@ -85,6 +88,7 @@ function summary(row: ReturnType<typeof tally>) {
     redWins: row.redWins,
     redWin: rate(row.redWins, row.red),
     revival: rate(row.revivals, row.count),
+    revivalShare: rate(row.revivalWins, row.hits),
     revivalWin: rate(row.revivalWins, row.revivals),
     ultimate: row.ultimate,
     cuts: row.cuts.map((c) => c.map(wins)),
@@ -93,6 +97,7 @@ function summary(row: ReturnType<typeof tally>) {
     rewrites: row.rewrites,
     overturns: row.overturns,
 
+    durations: row.durations,
     lengths: row.lengths.map(([m, h]) => m + h),
     appearance: row.colors.map(([m, h]) => rate(m + h, row.count)),
     lossShares: row.colors.map(([m]) => rate(m, row.count - row.hits)),
@@ -135,6 +140,12 @@ export function sampleStories(
     visual = (Math.imul(1664525, visual) + 1013904223) >>> 0;
     return visual / 2 ** 32;
   }
+  let chargeSeed = seed >>> 0;
+  const chargeRoll = () => {
+    chargeSeed = (Math.imul(22695477, chargeSeed) + 1) >>> 0;
+    return chargeSeed / 2 ** 32;
+  };
+  const charge = { stops: 0, upgrades: 0, white: 0, red: 0, redWins: 0 };
   const all = tally();
   const normal = tally();
   let trials = 0;
@@ -163,6 +174,7 @@ export function sampleStories(
     const guaranteed = !!original.guaranteed;
     if (guaranteed) assert(initiallyWon);
     let color: "normal" | "red" | undefined;
+    let chargeReds = 0;
     let length = 0,
       level = 0,
       boosts = 0,
@@ -177,9 +189,17 @@ export function sampleStories(
         assert.equal(length, s.hold.total);
         assert(stop(s, 0));
         const first = storyStopCut(s, cutRoll)?.color;
-        assert(first !== "rainbow");
+        assert(first !== "rainbow" && first !== "white");
         color = first;
         cut = (s.hold.move ?? 0) - 1;
+      } else {
+        assert(stop(s, 0));
+        const cue = storyStopCut(s, chargeRoll);
+        charge.stops++;
+        if (length < planned - 1) charge.upgrades++;
+        else assert(!cue);
+        if (cue?.color === "white") charge.white++;
+        if (cue?.color === "red") chargeReds++;
       }
       assert(next >= level);
       if (next > level) boosts++;
@@ -197,24 +217,22 @@ export function sampleStories(
     if (retry) {
       assert(retry.pursuit);
       assert(start(s, "", random));
-      assert.equal(
-        revivalLeverSound(s),
-        retry.move === 9 ? "overlayResultRainbowA" : "overlayResultMediumA",
-      );
       assert(stop(s, 0));
       const revivalCut = storyStopCut(s, cutRoll);
       assert.equal(revivalCut?.color, retry.move === 9 ? "rainbow" : "red");
       assert.equal(revivalCut?.sound, "hotCut");
       finish(s);
       assert(!s.rematch);
-      if (retry.move === 9) assert(s.verdict?.won);
+      assert(s.verdict?.won);
       for (const row of guaranteed ? [all] : [all, normal]) {
         row.revivals++;
-        row.revivalWins += Number(!!s.verdict?.won);
+        row.revivalWins++;
         row.ultimate += Number(retry.move === 9);
       }
     }
     const hit = Number(!!s.verdict?.won || s.bonusNotice?.kind === "judge");
+    charge.red += chargeReds;
+    charge.redWins += chargeReds * hit;
     if (color === "normal") {
       for (const row of guaranteed ? [all] : [all, normal]) {
         row.normalCuts++;
@@ -233,6 +251,9 @@ export function sampleStories(
     const rewrite = !!hit && !initiallyWon;
     assert(length >= planned && (rewrite || length === planned));
     const late = overturn && !!hit && !initiallyWon;
+    const duration = length + (retry ? 2 : 0);
+    all.durations[duration - 2]++;
+    if (!guaranteed) normal.durations[duration - 2]++;
     record(all, level, length, hit, boosts, rewrite, cut, planned, late);
     if (!guaranteed)
       record(normal, level, length, hit, boosts, rewrite, cut, planned, late);
@@ -242,6 +263,7 @@ export function sampleStories(
     upper,
     setting,
     trials,
+    charge,
     guaranteed: all.count - normal.count,
     all: summary(all),
     normal: summary(normal),
@@ -265,9 +287,10 @@ if (
     JSON.stringify({
       seed,
       count,
-      colors: ["blue", "yellow", "green", "red"],
+      colors: ["blue", "green", "red"],
       previous: "win rates by completed length (2-4G)",
-      lengths: "completed story counts (2-4G)",
+      lengths: "counts through first attack (2-4G)",
+      durations: "counts through last attack including revival (2-6G)",
       cuts: "all then each colour, ordered by technique 1–9",
     }),
   );

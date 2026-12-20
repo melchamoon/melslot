@@ -186,7 +186,7 @@ await test("ストーリーとボーナス残数、PUSH通常継続、特化途�
     hold: "judge",
     part: "2",
     move: "2",
-    holdPeak: "2",
+    holdPeak: "3",
     holdTotal: "4",
     holdLeft: "1",
   });
@@ -198,8 +198,8 @@ await test("ストーリーとボーナス残数、PUSH通常継続、特化途�
     part: 2,
     story: "answer",
     move: 2,
-    peak: 2,
-    total: 4,
+    peak: 3,
+    total: 3, // 青 → 緑 → 必殺技。同色のチャージは省く。
   });
   const legend = setup("legend", { left: "4" });
   assert.equal(legend.left, 4);
@@ -297,7 +297,7 @@ for (const [phase, left] of [
   await test(phase + "は通常技8種と各チャージ長を独立に予約・復元", () => {
     for (let move = 1; move <= 8; move++)
       for (const total of [2, 3, 4])
-        for (const hold of ["judge", "", "overturn", "pursuit"]) {
+        for (const hold of ["judge", "", "overturn"]) {
           assert(isMove(move));
           const s = setup("hold", {
             phase,
@@ -305,7 +305,7 @@ for (const [phase, left] of [
             move: String(move),
             holdTotal: String(total),
             holdLeft: String(total - 1),
-            holdPeak: total === 4 ? "4" : "3",
+            holdPeak: String(total === 2 ? 1 : total),
           });
           assert.equal(s.left, left);
           assert(s.hold && validStory(s.hold));
@@ -313,17 +313,14 @@ for (const [phase, left] of [
           assert.equal(s.hold.total, total);
           assert.equal(s.hold.left, total - 1);
           assert.equal(s.hold.move, move);
-          assert.equal(s.hold.peak, total === 4 ? 4 : 3);
+          assert.equal(s.hold.peak, total === 2 ? 1 : total);
           assert.equal(!!s.hold.right, hold === "judge" || hold === "overturn");
-          assert.equal(
-            !!s.hold.revival,
-            hold === "overturn" || hold === "pursuit",
-          );
+          assert.equal(!!s.hold.revival, hold === "overturn");
         }
   });
 }
 await test("Vは初回成功限定。復活以外ではアルティメットユニゾンを指定できない", () => {
-  for (const hold of ["judge", "", "pursuit", "overturn"]) {
+  for (const hold of ["judge", "", "overturn"]) {
     const h = setup("hold", {
       hold,
       holdV: "on",
@@ -334,8 +331,8 @@ await test("Vは初回成功限定。復活以外ではアルティメットユ�
     assert.notEqual(h.move, 9);
     assert.equal(!!h.guaranteed, hold === "judge");
     assert.equal(!!h.ultimate, hold === "overturn");
-    assert(h.peak! <= (h.total === 4 ? 4 : 3));
-    if (hold === "judge") assert.equal(h.peak, h.total === 4 ? 4 : 3);
+    assert(h.total);
+    assert.equal(h.peak, h.total === 2 ? 1 : h.total);
   }
 });
 await test("ST途中からの予約は飛ばした突入の動画と告知を残さず、プロローグからは当選画面を出す", () => {

@@ -1,3 +1,4 @@
+import { startRevival } from "./st-revival.ts";
 import { finaleGames } from "./engine/rules.ts";
 import { $, element } from "./dom.ts";
 import { showPointGain } from "./gift-view.ts";
@@ -12,19 +13,15 @@ import { holdingReels, liveStart, syncLiveEntry } from "./live-entry.ts";
 import { bonusStart, openingAward, syncBonusStart } from "./bonus-start.ts";
 import { beforeSettlement, displayedScene, holdScene } from "./scene-view.ts";
 import { renderPlayScreen } from "./play-screen.ts";
+import { storyFrame } from "./st-story.ts";
 import { playStoryCut } from "./st-story-view.ts";
-import {
-  blueTotal,
-  victoryCue,
-  revivalLeverSound,
-  storyStopCut,
-} from "./engine/sound-cues.ts";
+import { blueTotal, victoryCue, storyStopCut } from "./engine/sound-cues.ts";
 import { driveStopCut, type DriveCut } from "./drive-frame.ts";
 import { leverScene } from "./intro-clip.ts";
 import { playDriveResultSound, playSettledCues } from "./settled-cues.ts";
 import { decideJudge } from "./engine/live-judge.ts";
 import { judgeGlow } from "./judge-glow.ts";
-import { enteringStory } from "./engine/hold-story.ts";
+import { defaultMove, enteringStory } from "./engine/hold-story.ts";
 import { clearLightGuide, prepareLightGuide } from "./light-guide.ts";
 import type {
   GameState,
@@ -70,6 +67,7 @@ import {
   hasResultFanfare,
   endBonusFanfare,
   holdDriveMusic,
+  waitForStoryArt,
   syncSound,
   prepareAudio,
   unlock,
@@ -90,6 +88,7 @@ import {
 import { closingReply, keepReply } from "./play-lines.ts";
 import { initial, maxBet, start, stop, broke, borrow } from "./engine/game.ts";
 
+let cancelRevival: (() => void) | undefined;
 let s = initial(),
   sound = true,
   liveVerdict: Verdict | undefined,
@@ -163,6 +162,8 @@ function refreshSnapshot() {
   if (broke(s)) credit();
 }
 function clearPlayEffects() {
+  cancelRevival?.();
+  cancelRevival = undefined;
   delete cabinet.dataset.payout;
   for (const reel of reels) resetReelEffects(reel);
   liveVerdict = undefined;
@@ -195,11 +196,12 @@ const reveal = reelReveal(
 );
 const leverEffects = leverReveal(reveal, update, resume);
 // The reels cannot be stopped during a reversal, a movie or an entry card.
-const reelsHeld = () => reveal.active || blockingMovie() || holdingReels();
+const reelsHeld = () =>
+  !!cancelRevival || reveal.active || blockingMovie() || holdingReels();
 function action() {
   return buttonAction(s, {
     movie: blockingMovie(),
-    reveal: reveal.active,
+    reveal: !!cancelRevival || reveal.active,
   });
 }
 function update(
@@ -224,9 +226,13 @@ function update(
     reveal.cancel();
   reveal.pause(document.hidden);
   if (!reveal.darkening) reveal.showSeven(seven);
-  lockControls(reveal.active);
+  lockControls(!!cancelRevival || reveal.active);
   if (paused) stopCabinetSamples();
   $("sound").setAttribute("aria-pressed", String(sound));
+  if (cancelRevival) {
+    updateControls();
+    return;
+  }
   if (reveal.darkening) return;
   if (
     renderPlayScreen(s, {
@@ -378,7 +384,32 @@ function play() {
   save();
   // A freeze keeps the played stage until its color has been shown.
   if ((align || freezeColor) && held) s.scene = held;
+  if (chance || s.hold?.pursuit) waitForStoryArt(s);
   unlock(sound, s);
+  if (
+    !auto &&
+    effects &&
+    s.hold?.pursuit &&
+    s.hold.move &&
+    result?.story &&
+    !verdict &&
+    !align &&
+    !freezeColor
+  ) {
+    const kind = debug?.revivalKind() ?? "rewind";
+    cancelRevival = startRevival(
+      kind,
+      result.move ?? defaultMove[result.story],
+      s.hold.move,
+      () => {
+        cancelRevival = undefined;
+        if (!document.hidden) playSample("rapidStop");
+        update();
+      },
+    );
+    update();
+    return;
+  }
   const entry =
     accent === "stEntry" ? (startsSet(s) ? "start" : "resume") : undefined;
   // The session win owns its reveal lever. Open the upper title on the
@@ -419,8 +450,7 @@ function play() {
     if (!auto) showChallengeIntro(song);
   }
   update();
-  const revival = revivalLeverSound(s);
-  if (revival) playSample(revival);
+
   if (notice && !movie) bonusStart(s, notice, (debug?.speed() ?? 1) > 1);
   change?.();
   if ((entry || upperEntry) && !auto && !finale)
@@ -450,7 +480,9 @@ function halt(i: number) {
     unlock(sound, s);
   }
   const spin = s.spin;
-  const before = spin.stopped.length === 2 ? beforeSettlement(s) : undefined;
+  const thirdStop = spin.stopped.length === 2;
+  const moveFinish = thirdStop && storyFrame(s, false)?.step === "final";
+  const before = thirdStop ? beforeSettlement(s) : undefined;
   const reply = before && closingReply(s);
   const priorBlue = blueTotal(s);
   const sessionStop = s.judge?.step === "live" || s.amount;
@@ -458,6 +490,7 @@ function halt(i: number) {
   const cut = driveStopCut(s);
   stopCabinetSamples("stop");
   playSample(sessionStop ? "session" : "reelStop");
+  if (moveFinish) playSample("bonusTitle");
   if (cut) playSample(cut.sound);
   playBlueGain(s, priorBlue);
   const payout = s.spin ? undefined : finishStop(spin, before, reply);
@@ -496,7 +529,7 @@ function finishStop(
 }
 const dialog = installCabinetPanel({
   beforeOpen() {
-    if (reveal.active) return false;
+    if (cancelRevival || reveal.active) return false;
     clearChallengeIntro();
     debug?.stop();
     clearLightGuide();

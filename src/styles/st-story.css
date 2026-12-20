@@ -22,15 +22,29 @@
   object-fit: cover;
   background: center/cover no-repeat;
 }
-#stStory > img:not(.ready) {
+#stStory > .st-partner {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  mask-image: linear-gradient(100deg, transparent 47%, black 53%);
+}
+.st-partner > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#stStory > .st-detail {
+  z-index: -1;
+}
+#stStory > img:not(.ready, .st-detail) {
   visibility: hidden;
 }
 #stStory > b:not([data-face]) {
   position: absolute;
   top: 4%;
-  left: 0;
-  padding: 0.2cqw 3cqw 0.2cqw 2cqw;
-  clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
+  right: 0;
+  padding: 0.2cqw 2cqw 0.2cqw 3cqw;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 12% 100%);
   background: #090d22db;
   color: var(--st-rim, #fff);
   font: italic 1000 3cqw/1.5 var(--font-caption);
@@ -81,4 +95,19 @@
   right: 2.35cqw;
   padding-inline: 3.2cqw;
   font-size: 3.3cqw;
+}
+
+.lcd:has(#stStory[data-step="suspense"]) #suspense[data-shout] b {
+  transform-origin: 50% 75%;
+  scale: 0.78;
+  translate: 0 -3.5cqw;
+}
+
+.lcd > .st-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: white;
+  opacity: 0;
+  pointer-events: none;
 }

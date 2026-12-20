@@ -57,12 +57,19 @@ export function beat(s: GameState) {
   return { phase: elapsed / ms, ms };
 }
 export const levels = { music: 36, fx: 65 };
-function fadeLoop() {
+function fadeLoop(immediate = false) {
   if (!source || !channel) return;
   const now = ctx.currentTime;
   channel.gain.cancelScheduledValues(now);
-  channel.gain.setTargetAtTime(0, now, 0.04);
-  source.stop(now + 0.25);
+  if (immediate) {
+    // A short ramp avoids a click when cutting music on a lever.
+    channel.gain.setValueAtTime(channel.gain.value, now);
+    channel.gain.linearRampToValueAtTime(0, now + 0.005);
+    source.stop(now + 0.005);
+  } else {
+    channel.gain.setTargetAtTime(0, now, 0.04);
+    source.stop(now + 0.25);
+  }
   channel = null;
   source = null;
   activeMode = null;
@@ -186,8 +193,20 @@ export function openTrial() {
   };
 }
 let soundEnabled = false;
+// The reversal may pause or be skipped. Use the actual picture change,
+// not a timer, and never carry a pending start into another spin.
+let awaitingArt: GameState["spin"] = null;
+export function waitForStoryArt(s: GameState) {
+  awaitingArt = s.spin;
+}
+export function storyArtShown(s: GameState) {
+  if (!awaitingArt || awaitingArt !== s.spin) return;
+  awaitingArt = null;
+  syncSound(soundEnabled, s);
+}
 export function syncSound(on: boolean, s: GameState) {
   soundEnabled = on;
+  if (awaitingArt !== s.spin) awaitingArt = null;
   if (!on || !levels.fx || document.hidden) {
     silenceSamples();
     trial?.bus?.disconnect();
@@ -197,7 +216,11 @@ export function syncSound(on: boolean, s: GameState) {
   const waiting = opening.waiting(s, on && !!levels.fx && !document.hidden);
   if ((s.scene ?? s).mode !== "rush") stopSample("stEntry", 0.09);
   const view = displayedScene(s);
-  const { mode, track } = sceneMusic(view);
+  // Keep the current ST loop through the reversal. A revival comes
+  // from a silent failure card and waits for its own artwork instead.
+  const { mode, track } = sceneMusic(
+    awaitingArt ? { ...s, scene: undefined, hold: null } : view,
+  );
   if (!ctx || ctx.state === "closed") return;
   if (!on || document.hidden) {
     target = null;
@@ -208,6 +231,10 @@ export function syncSound(on: boolean, s: GameState) {
   if (ctx.state !== "running") ctx.resume().catch(() => {});
   master.gain.value = 0.76;
   fx.gain.value = levels.fx / 100;
+  if (awaitingArt && s.hold?.pursuit) {
+    if (levels.music) musicBuffer(ctx, "stChance").catch(() => {});
+    return;
+  }
   syncGameMusic(s, waiting || view.practiceNext === true, mode, track);
 }
 
@@ -216,6 +243,9 @@ function gameMusicAction(s: GameState, waiting: boolean) {
   if (fanfare || s.bonusNotice)
     return fanfare === "drive" ? "drive" : "fanfare";
   if (trial) return "trial";
+  // The displayed loss survives settlement, BET and reload. Only the
+  // next accepted lever can choose the revival track or the ST loop.
+  if (s.resultNotice?.kind === "hold") return "failure";
   // The practice invitation holds the stage in silence until the lever.
   // LIVE JUDGE plays without music from its lever until the seven lever.
   const step = s.judge?.step;
@@ -245,9 +275,9 @@ function syncGameMusic(
   music.gain.cancelScheduledValues(ctx.currentTime);
   music.gain.setTargetAtTime(levels.music / 100, ctx.currentTime, 0.04);
   if (action === "trial") return;
-  if (action === "pause") {
+  if (action === "pause" || action === "failure") {
     target = null;
-    fadeLoop();
+    fadeLoop(action === "failure");
     return;
   }
   const wasPark = target === "park";
@@ -257,6 +287,8 @@ function syncGameMusic(
     clearBonusTrack();
     prepareMusic();
   }
+  if (mode === "live" || mode === "encore")
+    musicBuffer(ctx, "stChance").catch(() => {});
   // Get all three tracks ready before the 8th or 16th practice lever.
   if (track === "chance" && (s.cue?.left ?? 8) <= 2)
     for (const id of Object.values(songTracks))

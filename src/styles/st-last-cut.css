@@ -19,6 +19,11 @@
     transparent 76%
   );
 }
+.st-last-cut[data-cut="white"] {
+  --dark: #526071;
+  --gem: #fff;
+  --glow: #fff;
+}
 .st-last-cut[data-face="drum"] {
   --gaze: 65%;
 }

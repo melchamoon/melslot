@@ -100,6 +100,17 @@
   color: #c5faff;
   border: 1px solid #817ba2;
 }
+#drawScenes .debug-heading {
+  border-top: 1px solid #706698;
+  padding-top: 12px;
+  margin: 4px 0 0;
+}
+#reserveRevival {
+  min-height: 44px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+#reserveRevival,
 #reserveScene {
   background: linear-gradient(#fff2ac, #ffcd64);
   color: #311e27;

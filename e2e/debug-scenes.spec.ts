@@ -238,3 +238,26 @@ test("見どころからびっくりナビを表示し、停止と再読み込�
   await expect(nav).not.toHaveAttribute("data-rare");
   expect(await count()).toBe(0);
 });
+
+test("見どころからSTの復活を必殺技から予約し、失敗画面の復元後も時間逆行する", async ({
+  page,
+}) => {
+  await openDebug(page, "draw");
+  await page.click("#drawScenes summary");
+  await page.selectOption("#stStart", "move");
+  await page.selectOption("#stResult", "overturn");
+  await page.selectOption("#stTechnique", "4");
+  await expect(page.locator("#stRevival")).toHaveValue("rewind");
+  await page.click("#reserveRevival");
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press("Space");
+    await stop(page);
+  }
+  await page.reload();
+  await expect(page.locator("#failure")).toContainText("チャレンジ失敗");
+  await page.keyboard.press("Space");
+  await expect(page.locator(".st-revival b")).toHaveText("今のはノーカン！");
+  await expect(page.locator("#stStory[data-pursuit] > b")).toHaveText(
+    "天空ハーモニクス",
+  );
+});

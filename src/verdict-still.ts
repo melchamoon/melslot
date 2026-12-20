@@ -22,19 +22,30 @@ export function rememberVerdict(s: GameState, screen: HTMLElement) {
 
 // CSS resolves a custom property's relative URL against the stylesheet
 // using it. Resolve against the HTML page before handing it to either layer.
-export function storyStill(move: Technique, base: string) {
-  const url = new URL(asset("assets/st-move-" + move + ".jpg"), base);
+export function storyStill(
+  move: Technique,
+  base: string,
+  art: "move" | "close" | "fail" = "move",
+) {
+  const url = new URL(asset(`assets/st-${art}-${move}.jpg`), base);
   return 'url("' + url.href + '")';
 }
 
 export function useVerdictStill(card: HTMLElement, verdict: Verdict) {
   // A saved story can restore its picture without the outgoing DOM.
+  if (verdict.story && !verdict.won) {
+    const move = verdict.move ?? defaultMove[verdict.story];
+    card.style.setProperty(
+      "--outgoing",
+      storyStill(move, card.baseURI, "close"),
+    );
+    card.style.setProperty("--still", storyStill(move, card.baseURI, "fail"));
+    return;
+  }
   const still = verdict.story
     ? storyStill(verdict.move ?? defaultMove[verdict.story], card.baseURI)
     : stills.get(verdict);
   card.style.backgroundSize = verdict.story ? "115% auto" : "";
   if (still) card.style.setProperty("--outgoing", still);
   else card.style.removeProperty("--outgoing");
-  if (verdict.story && !verdict.won && still)
-    card.style.setProperty("--still", still);
 }
