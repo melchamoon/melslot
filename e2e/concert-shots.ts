@@ -5,7 +5,11 @@ import { expect } from "./fixtures.ts";
 // guarantee the others are ready, and page.clock doesn't drive the decoder.
 export async function observeConcertShots(page: Page) {
   await page.addInitScript(() => {
-    const decode = HTMLImageElement.prototype.decode;
+    const decode: typeof HTMLImageElement.prototype.decode =
+      Object.getOwnPropertyDescriptor(
+        HTMLImageElement.prototype,
+        "decode",
+      )!.value;
     const ready = new Set<string>();
     HTMLImageElement.prototype.decode = async function () {
       await decode.call(this);

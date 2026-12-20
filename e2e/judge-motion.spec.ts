@@ -470,8 +470,8 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   // The two have different heights even after the web fonts are ready.
   const glyphs = digits.locator(".drive-glyphs img");
   await expect(glyphs).toHaveCount(3);
-  await glyphs.evaluateAll((images) =>
-    Promise.all(images.map((image) => (image as HTMLImageElement).decode())),
+  await digits.evaluate((el) =>
+    Promise.all([...el.querySelectorAll("img")].map((image) => image.decode())),
   );
   await page.evaluate(() => document.fonts.ready.then(() => true));
   const layout = await result.evaluate((el) => {
