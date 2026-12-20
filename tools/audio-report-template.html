@@ -125,6 +125,22 @@
         flex: 1;
         min-width: 220px;
       }
+      .volume {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      #volume {
+        padding: 0;
+        cursor: pointer;
+        accent-color: var(--gold);
+      }
+      #level {
+        min-width: 4ch;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        color: var(--gold);
+      }
       audio {
         width: min(100%, 330px);
         height: 40px;
@@ -255,6 +271,11 @@
             preload="none"
             aria-label="試聴プレーヤー"
           ></audio>
+          <div class="volume">
+            <label for="volume">音量</label>
+            <input id="volume" type="range" min="0" max="100" value="100" />
+            <output id="level" for="volume"></output>
+          </div>
         </div>
         <p id="status" role="status">音源を選択してください。</p>
       </div>
@@ -305,6 +326,35 @@
       const empty = document.querySelector("#empty");
       const status = document.querySelector("#status");
       const player = document.querySelector("#player");
+      const volume = document.querySelector("#volume");
+      const level = document.querySelector("#level");
+      const volumeKey = "melslot.audio-report.volume";
+
+      function showVolume() {
+        volume.value = player.muted ? 0 : Math.round(player.volume * 100);
+        level.textContent = volume.value + "%";
+      }
+
+      try {
+        volume.value = localStorage.getItem(volumeKey) ?? 100;
+        player.volume = volume.valueAsNumber / 100;
+      } catch {
+        // Local files may have storage disabled.
+      }
+      showVolume();
+      player.addEventListener("volumechange", () => {
+        showVolume();
+        try {
+          localStorage.setItem(volumeKey, volume.value);
+        } catch {
+          // Keep the current volume for this page.
+        }
+      });
+      volume.addEventListener("input", () => {
+        player.volume = volume.valueAsNumber / 100;
+        player.muted = false;
+      });
+
       const sections = Array.from(document.querySelectorAll("[data-section]"));
       const rows = Array.from(document.querySelectorAll("tbody tr"));
       const searchable = rows.map((row) => row.textContent.toLowerCase());
