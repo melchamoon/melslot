@@ -101,7 +101,7 @@ await test("STの全演目の成否を保持。当選はLIVE JUDGEの専用確�
       };
       play(s, "miss");
       if (!won) {
-        held(s, { won: false, kind: "hold", story });
+        held(s, { won: false, kind: "hold", story, rim: 4 });
         continue;
       }
       play(s, "miss");
@@ -112,6 +112,7 @@ await test("STの全演目の成否を保持。当選はLIVE JUDGEの専用確�
         kind: "judge",
         clip: "bonus",
         story,
+        rim: 4,
       });
     }
 });

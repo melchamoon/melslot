@@ -46,9 +46,9 @@ await test("確定スイカ・チェリー・中段チェリーのVは左停止�
       assert.equal(s.pay, matched && role !== "melon" ? 2 : 0);
       assert(s.hold?.right && s.hold.guaranteed);
       const total = s.hold.total!;
-      assert.equal(s.hold.peak, total === 4 ? 4 : 3);
+      assert.equal(s.hold.peak, total === 2 ? 1 : total);
       const levels =
-        total === 2 ? [3, 0] : total === 3 ? [1, 3, 0] : [1, 3, 4, 0];
+        total === 2 ? [1, 1] : total === 3 ? [1, 3, 3] : [1, 3, 4, 4];
       for (let game = 1; game <= total; game++) {
         assert(start(s, "miss"));
         assert.equal(storyFrame(s, false)?.level, levels[game - 1]);

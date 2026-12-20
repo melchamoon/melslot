@@ -95,8 +95,15 @@ for (const [phase, trigger] of [
           "1",
         );
         await expect(page.locator("#stStory[data-v]")).toHaveCount(0);
-        for (const key of ["1", "2", "3", "Space", "1", "2", "3", "Space"])
-          await page.keyboard.press(key);
+        const story = page.locator("#stStory");
+        for (let charge = 0; charge < 3; charge++) {
+          for (const key of "123") await page.keyboard.press(key);
+          await page.keyboard.press("Space");
+          if ((await story.getAttribute("data-step")) === "final") break;
+        }
+        await expect(story).toHaveAttribute("data-step", "final");
+        for (const key of "123") await page.keyboard.press(key);
+        await page.keyboard.press("Space");
         await expect(page.locator("#failure")).toContainText("チャレンジ失敗");
         for (const key of "123") await page.keyboard.press(key);
       }

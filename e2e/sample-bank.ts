@@ -109,6 +109,8 @@ export async function expectBank(page: Page) {
     rise: 4,
     stEntry: 7,
     jackpot: 10,
+    rapidStop: 4,
+    bonusTitle: 5,
     buildUp: 4,
     hotCut: 5,
     mechanism: 10,
@@ -138,8 +140,8 @@ export async function expectBank(page: Page) {
   }
   for (const [seconds, total] of [
     [2, 9],
-    [4, 2],
-    [5, 9],
+    [4, 3],
+    [5, 10],
     [6, 1],
     [7, 2],
     [10, 2],
