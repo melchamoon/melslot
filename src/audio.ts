@@ -358,6 +358,12 @@ function playLoop(mode: Music, buffer: AudioBuffer, offset = 0) {
   channel.gain.linearRampToValueAtTime(appliedGain, now + 0.12);
   source = ctx.createBufferSource();
   source.buffer = buffer;
+  if (SLOT_LOCAL_DEBUG)
+    window.dispatchEvent(
+      new CustomEvent("melslot-audio-source", {
+        detail: { source, name: mode, kind: "BGM" },
+      }),
+    );
   source.loop = true;
   // Original BGM loops over 16 bars. The longer recordings loop in full.
   source.loopEnd =

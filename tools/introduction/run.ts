@@ -10,13 +10,13 @@ import {
 } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { build, preview } from "vite";
-import { openCamera } from "../camera.ts";
+import { openFrameBrowser, framePage } from "./browser.ts";
 import bonusTracks from "../../src/bonus-tracks.json" with { type: "json" };
 import { key } from "../../src/storage.ts";
-import { tapAudio } from "./audio.ts";
-import { endCardSeconds, makeEndCard } from "./end-card.ts";
-import { Cabinet, scenes } from "./scenes.ts";
-import { fps, record, viewport } from "./record.ts";
+import { audioOptions, installAudio, sampleRate } from "./audio.ts";
+import { endCardSeconds, makeEndCard, mixAudio } from "./end-card.ts";
+import { scenes } from "./scenes.ts";
+import { fps, framePump, record, viewport } from "./record.ts";
 
 const output = resolve("standalone/introduction.mp4");
 await mkdir("standalone", { recursive: true });
@@ -60,9 +60,12 @@ async function checkRequirements() {
 }
 
 async function shoot(origin: string) {
-  const browser = await openCamera(false);
+  const { browser, close } = await openFrameBrowser();
   try {
-    const clips = [];
+    const clips: string[] = [];
+    const clipSeconds: number[] = [];
+    const audioInputs: string[] = [];
+    const timeline = [];
     for (const [index, scene] of scenes.entries()) {
       console.log(`収録 ${index + 1}/${scenes.length} ${scene.name}`);
       const context = await browser.newContext({
@@ -81,35 +84,57 @@ async function shoot(origin: string) {
           },
           { save: key, seed: scene.seed() },
         );
-        await context.addInitScript(tapAudio);
-        const page = await context.newPage();
+        await context.addInitScript(installAudio, audioOptions);
+        const { page, client } = await framePage(context);
+        const stopPump = framePump(client);
         const errors: string[] = [];
-        page.on("pageerror", (error) => errors.push(error.message));
-        page.setDefaultTimeout(10000);
-        await page.goto(origin);
-        await page.locator("#startupLoading").waitFor({ state: "detached" });
-        await page.addStyleTag({
-          content:
-            "#debugToggle,#debugPanel,#queued,#debugShade{display:none!important}",
-        });
-        await page.evaluate(() => document.fonts.ready);
-        await page.waitForFunction(() => {
-          const reels = [
-            ...document.querySelectorAll<HTMLImageElement>(".reel img"),
-          ];
-          return (
-            reels.length > 0 &&
-            reels.every((img) => img.complete && img.naturalWidth)
-          );
-        });
-        await page.locator("#sound").click();
-        await page.locator("#sound").evaluate((button) => button.blur());
-        await page.waitForFunction(
-          () => window.introductionAudio?.context.state === "running",
+        try {
+          page.on("pageerror", (error) => errors.push(error.message));
+          page.setDefaultTimeout(10000);
+          await page.goto(origin);
+          await page.locator("#startupLoading").waitFor({ state: "detached" });
+          await page.addStyleTag({
+            content:
+              "#debugToggle,#debugPanel,#queued,#debugShade{display:none!important}",
+          });
+          await page.evaluate(() => document.fonts.ready);
+          await page.waitForFunction(() => {
+            const reels = [
+              ...document.querySelectorAll<HTMLImageElement>(".reel img"),
+            ];
+            return (
+              reels.length > 0 &&
+              reels.every((img) => img.complete && img.naturalWidth)
+            );
+          });
+          // Unlock with deterministic noise, then restore the fixed draw.
+          await page.locator("#sound").evaluate((button: HTMLElement) => {
+            const draw = Math.random;
+            let random = 1;
+            Math.random = () => {
+              random = (Math.imul(random, 1664525) + 1013904223) >>> 0;
+              return random / 4294967296;
+            };
+            try {
+              button.click();
+            } finally {
+              Math.random = draw;
+            }
+          });
+          await page.locator("#sound").evaluate((button) => button.blur());
+          await page.waitForFunction(() => !!window.introductionAudio);
+          await page.waitForTimeout(950);
+        } finally {
+          await stopPump();
+        }
+        take = await record(
+          page,
+          client,
+          dir,
+          scene.play,
+          scene.start,
+          scene.prepare,
         );
-        await page.waitForTimeout(950);
-        await scene.prepare?.(new Cabinet(page));
-        take = await record(page, dir, scene.play, scene.start);
         assert.deepEqual(errors, [], scene.name);
       } finally {
         await context.close();
@@ -124,16 +149,12 @@ async function shoot(origin: string) {
       ffmpeg(
         "-framerate",
         String(fps),
+        "-start_number",
+        String(take.first),
         "-i",
         join(dir, "frame-%d.jpg"),
-        "-i",
-        join(dir, "audio.webm"),
-        "-filter_complex",
-        take.filter,
         "-map",
         "0:v:0",
-        "-map",
-        "[audio]",
         "-vf",
         videoFilters.join(","),
         "-frames:v",
@@ -146,23 +167,25 @@ async function shoot(origin: string) {
         "18",
         "-pix_fmt",
         "yuv420p",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "192k",
-        "-ar",
-        "48000",
-        "-ac",
-        "2",
-        "-shortest",
+        "-video_track_timescale",
+        "30000",
         join(work, file),
       );
-      clips.push("file " + file);
+      clips.push("file " + file, "duration " + (take.count / fps).toFixed(9));
+      clipSeconds.push(take.count / fps);
+      audioInputs.push("-i", join(dir, "audio.wav"));
+      timeline.push({
+        name: scene.name,
+        first: take.first,
+        count: take.count,
+        events: take.events,
+        operations: take.operations,
+      });
       console.log((take.count / fps).toFixed(2) + " 秒");
     }
     console.log("制作 新台告知");
-    await makeEndCard(browser, work, `clip-${scenes.length - 1}.mp4`);
-    clips[clips.length - 1] = "file outro.mp4";
+    const { song, gain } = await makeEndCard(browser, work);
+    clips.push("file end-card.mp4", "duration " + endCardSeconds);
     const list = join(work, "clips.txt");
     await writeFile(list, clips.join("\n") + "\n");
     const movie = join(work, "introduction.mp4");
@@ -171,8 +194,25 @@ async function shoot(origin: string) {
       "concat",
       "-i",
       list,
-      "-c",
+      ...audioInputs,
+      "-i",
+      song,
+      "-filter_complex",
+      mixAudio(clipSeconds, gain),
+      "-map",
+      "0:v:0",
+      "-map",
+      "[audio]",
+      "-c:v",
       "copy",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "192k",
+      "-ar",
+      "48000",
+      "-ac",
+      "2",
       "-movflags",
       "+faststart",
       movie,
@@ -184,6 +224,10 @@ async function shoot(origin: string) {
         codec_name: string;
         width?: number;
         height?: number;
+        duration?: string;
+        nb_frames?: string;
+        r_frame_rate?: string;
+        start_time?: string;
       }[];
     } = JSON.parse(
       execFileSync(
@@ -192,7 +236,7 @@ async function shoot(origin: string) {
           "-v",
           "error",
           "-show_entries",
-          "format=duration:stream=codec_type,codec_name,width,height",
+          "format=duration:stream=codec_type,codec_name,width,height,duration,nb_frames,r_frame_rate,start_time",
           "-of",
           "json",
           movie,
@@ -205,21 +249,34 @@ async function shoot(origin: string) {
     assert.equal(video?.codec_name, "h264");
     assert.equal(video.width, viewport.width * 2);
     assert.equal(video.height, viewport.height * 2);
-    assert(
-      info.streams.some(
-        (stream) =>
-          stream.codec_type === "audio" && stream.codec_name === "aac",
-      ),
-    );
+    const sound = info.streams.find((stream) => stream.codec_type === "audio");
+    assert.equal(sound?.codec_name, "aac");
+    const frameCount =
+      timeline.reduce((sum, take) => sum + take.count, 0) +
+      endCardSeconds * fps;
+    assert.equal(Number(video.nb_frames), frameCount);
+    assert.equal(video.r_frame_rate, "30/1");
+    assert(Math.abs(Number(video.duration) - frameCount / fps) < 0.001);
+    assert(Math.abs(Number(sound.duration) - frameCount / fps) < 1 / fps);
+    assert.equal(Number(video.start_time), 0);
+    assert.equal(Number(sound.start_time), 0);
     ffmpeg("-xerror", "-i", movie, "-f", "null", "-");
     assert(
       duration >= 50 + endCardSeconds && duration <= 60 + endCardSeconds,
       `本編約55秒と告知${endCardSeconds}秒の範囲を外れています (${duration} 秒)`,
     );
     await rename(movie, output);
+    await writeFile(
+      resolve("standalone/introduction-audio.json"),
+      JSON.stringify(
+        { fps, sampleRate, scenes: timeline, endCardSeconds },
+        null,
+        2,
+      ),
+    );
     console.log(output + " (" + duration.toFixed(2) + " 秒)");
   } finally {
-    await browser.close();
+    await close();
   }
 }
 
@@ -229,13 +286,19 @@ try {
   const server = await preview({
     mode: "debug",
     build: { outDir: dist },
-    preview: { host: "127.0.0.1", port: 0 },
+    preview: {
+      host: "127.0.0.1",
+      port: 0,
+      allowedHosts: ["host.docker.internal"],
+    },
     logLevel: "error",
   });
   try {
     const address = server.httpServer.address();
     assert(address && typeof address !== "string");
-    await shoot(`http://127.0.0.1:${address.port}/`);
+    const host =
+      process.platform === "linux" ? "127.0.0.1" : "host.docker.internal";
+    await shoot(`http://${host}:${address.port}/`);
   } finally {
     await server.close();
   }

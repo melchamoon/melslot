@@ -1,87 +1,104 @@
 import assert from "node:assert/strict";
-import { linkSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Page } from "@playwright/test";
-import { readAudio, startAudio } from "./audio.ts";
+import type { CDPSession, Page } from "@playwright/test";
+import { readAudio } from "./audio.ts";
 import { Cabinet, type SceneStart } from "./scenes.ts";
 
 export const viewport = { width: 504, height: 896 };
-// Preserve the cabinet's fast light pulses and reel motion in the movie.
-export const fps = 60;
-const period = 1000 / fps;
+export const fps = 30;
+export const period = 1000 / fps;
 
-async function camera(page: Page, dir: string) {
-  const client = await page.context().newCDPSession(page);
-  const frames: { time: number; path: string }[] = [];
-  let fault: unknown;
-  client.on("Page.screencastFrame", ({ metadata, sessionId, data }) => {
-    void client.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
-    if (!metadata.timestamp || fault) return;
-    const time = metadata.timestamp * 1000;
-    if (time <= (frames.at(-1)?.time ?? 0)) return;
-    const path = join(dir, "source-" + frames.length + ".jpg");
-    try {
-      writeFileSync(path, Buffer.from(data, "base64"));
-      frames.push({ time, path });
-    } catch (error) {
-      fault = error;
+export function framePump(client: CDPSession) {
+  const warmup = { active: true };
+  const done = (async () => {
+    while (warmup.active) {
+      await client.send("HeadlessExperimental.beginFrame", {});
+      await new Promise((resolve) => setTimeout(resolve, 16));
     }
-  });
-  await client.send("Page.startScreencast", {
-    format: "jpeg",
-    quality: 92,
-    maxWidth: viewport.width * 2,
-    maxHeight: viewport.height * 2,
-  });
+  })();
   return async () => {
-    await client.send("Page.stopScreencast");
-    await client.detach();
-    if (fault) throw fault;
-    return frames;
+    warmup.active = false;
+    await done;
   };
 }
 
 export async function record(
   page: Page,
+  client: CDPSession,
   dir: string,
   play: (cabinet: Cabinet, time: number) => Promise<void>,
   start?: (cabinet: Cabinet) => Promise<SceneStart>,
+  prepare?: (cabinet: Cabinet) => Promise<void>,
 ) {
   mkdirSync(dir);
-  const finish = await camera(page, dir);
-  const audioOrigin = await startAudio(page);
-  const cabinet = new Cabinet(page);
-  const onset = await start?.(cabinet);
-  const keepFrom = onset?.time ?? Date.now();
-  await play(cabinet, keepFrom);
-  const finishAt = Date.now();
-  const audio = await readAudio(page);
-  const frames = await finish();
-  assert(frames.length > 1, "No video frames");
-  assert(audio.length > 0, "No audio bytes");
-  writeFileSync(join(dir, "audio.webm"), audio);
-
-  // Chrome sends frames only when the page changes. Retain the last frame
-  // for each output tick, including during the intentional freeze.
-  // Keep the lever sound and use the first painted scene frame from its onset.
-  let source = onset
-    ? frames.findIndex((frame) => frame.time >= onset.frameFrom)
-    : 0;
-  assert(source >= 0, "No frame after scene start");
-  const count = Math.round((finishAt - keepFrom) / period);
-  assert(count > 1, "Recording too short");
-  for (let i = 0; i < count; i++) {
-    const at = keepFrom + i * period;
-    while (source + 1 < frames.length && frames[source + 1].time <= at)
-      source++;
-    linkSync(frames[source].path, join(dir, "frame-" + i + ".jpg"));
+  const { virtualTimeTicksBase } = await client.send(
+    "Emulation.setVirtualTimePolicy",
+    { policy: "pause" },
+  );
+  const origin = await page.evaluate(() => performance.now());
+  await page.evaluate(() => window.introductionAudio!.begin());
+  let index = 0;
+  let recording = false;
+  const now = () => index * period;
+  async function step() {
+    const frameTimeTicks = virtualTimeTicksBase + now();
+    const timing = { frameTimeTicks, interval: period };
+    await client.send("HeadlessExperimental.beginFrame", timing);
+    const frame = await client.send(
+      "HeadlessExperimental.beginFrame",
+      recording
+        ? { ...timing, screenshot: { format: "jpeg", quality: 92 } }
+        : timing,
+    );
+    if (recording) {
+      assert(frame.screenshotData, `Missing frame ${index}`);
+      writeFileSync(
+        join(dir, `frame-${index}.jpg`),
+        Buffer.from(frame.screenshotData, "base64"),
+      );
+    }
+    index++;
+    const current = await page.evaluate(() => performance.now());
+    const expired = new Promise<void>((resolve) =>
+      client.once("Emulation.virtualTimeBudgetExpired", () => resolve()),
+    );
+    await client.send("Emulation.setVirtualTimePolicy", {
+      policy: "advance",
+      budget: Math.max(0.1, origin + now() - current),
+    });
+    await expired;
   }
-  assert(source > 0, "Recording stalled");
+  const cabinet = new Cabinet(page, now, async (ms) => {
+    const frames = Math.ceil(ms / period - 1e-8);
+    for (let i = 0; i < frames; i++) await step();
+  });
+  await cabinet.wait(1000);
+  await prepare?.(cabinet);
+  recording = true;
+  const onset = await start?.(cabinet);
+  const first = Math.round((onset?.time ?? now()) / period);
+  await play(cabinet, first * period);
+  const count = index - first;
+  assert(count > 1, "Recording too short");
   const seconds = count / fps;
-  const offset = Math.max(0, (keepFrom - audioOrigin) / 1000);
-  const filter =
-    `[1:a]atrim=start=${offset}:duration=${seconds},asetpts=PTS-STARTPTS,` +
-    `apad=whole_dur=${seconds},afade=d=0.025,` +
-    `afade=t=out:st=${seconds - 0.04}:d=0.04[audio]`;
-  return { count, filter };
+  const { audio, events } = await readAudio(page, client, first / fps, seconds);
+  // Every accepted reel strike must have a corresponding scheduled SE.
+  const starts = events.filter(
+    (event) =>
+      event.operation === "start" &&
+      (event.sound?.name === "reelStop" || event.sound?.name === "session"),
+  );
+  for (const operation of cabinet.operations) {
+    if (!/^[123]$/.test(operation.key)) continue;
+    assert(
+      starts.some(
+        (event) =>
+          Math.abs(Number(event.values[0]) - operation.frame / fps) <= 1 / fps,
+      ),
+      `No reel SE at frame ${operation.frame}`,
+    );
+  }
+  writeFileSync(join(dir, "audio.wav"), audio);
+  return { first, count, events, operations: cabinet.operations };
 }

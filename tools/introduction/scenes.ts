@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { expect, type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
 import { startDebug, stopDebug } from "../../src/debug/draw.ts";
 import { describe } from "../../src/debug/draw-plans.ts";
 import { debugPreferences } from "../../src/debug/preferences.ts";
@@ -59,48 +59,99 @@ function judge(kind: "blue" | "drive") {
 interface Scene {
   name: string;
   seed(): Snapshot;
-  prepare?(game: Cabinet): Promise<void>;
+  prepare?(this: void, game: Cabinet): Promise<void>;
   start?(this: void, game: Cabinet): Promise<SceneStart>;
   play(this: void, game: Cabinet, time: number): Promise<void>;
 }
 
 export interface SceneStart {
   time: number;
-  frameFrom: number;
 }
 
 export class Cabinet {
+  readonly operations: { frame: number; key: string }[] = [];
   readonly page: Page;
-  constructor(page: Page) {
+  readonly now: () => number;
+  readonly wait: (ms: number) => Promise<void>;
+  constructor(
+    page: Page,
+    now: () => number,
+    wait: (ms: number) => Promise<void>,
+  ) {
     this.page = page;
+    this.now = now;
+    this.wait = wait;
   }
 
-  wait(ms: number) {
-    return this.page.waitForTimeout(ms);
+  async until(
+    check: () => Promise<boolean>,
+    description: string,
+    timeout = 10000,
+  ) {
+    const deadline = this.now() + timeout;
+    do {
+      if (await check()) return;
+      await this.wait(1000 / 30);
+    } while (this.now() <= deadline);
+    throw Error("Scene timed out: " + description);
   }
 
-  paintedAt() {
-    return this.page.evaluate(async () => {
-      // Allow the scene change to be painted before accepting camera frames.
-      await new Promise(requestAnimationFrame);
-      await new Promise(requestAnimationFrame);
-      return performance.timeOrigin + performance.now();
+  expect(locator: Locator) {
+    const check = (test: () => Promise<boolean>, message: string) =>
+      this.until(test, locator.toString() + " " + message);
+    const text = async () =>
+      (await locator.allTextContents()).join("").replace(/\s+/g, " ").trim();
+    const attr = (name: string) =>
+      locator.evaluateAll(
+        (nodes, attribute) => nodes[0]?.getAttribute(attribute) ?? null,
+        name,
+      );
+    return {
+      toHaveText: (value: string) =>
+        check(async () => (await text()) === value, value),
+      toContainText: (value: string) =>
+        check(async () => (await text()).includes(value), value),
+      toHaveAttribute: (name: string, value: string) =>
+        check(async () => (await attr(name)) === value, name + "=" + value),
+      not: {
+        toHaveAttribute: (name: string) =>
+          check(async () => (await attr(name)) === null, "without " + name),
+      },
+      toHaveCount: (value: number) =>
+        check(async () => (await locator.count()) === value, "count " + value),
+      toBeVisible: () => check(() => locator.isVisible(), "visible"),
+      toBeHidden: () =>
+        check(async () => !(await locator.isVisible()), "hidden"),
+      toBeEnabled: () => check(() => locator.isEnabled(), "enabled"),
+      toHaveAccessibleName: (value: string) =>
+        check(
+          async () => (await locator.getAttribute("aria-label")) === value,
+          value,
+        ),
+    };
+  }
+
+  async press(keyName: string) {
+    this.operations.push({
+      frame: Math.round((this.now() * 30) / 1000),
+      key: keyName,
     });
+    await this.page.keyboard.press(keyName);
   }
 
   async lever() {
     const panel = this.page.locator("#lowerPanel");
     if ((await panel.getAttribute("data-action")) === "bet")
-      await this.page.keyboard.press("b");
-    await this.page.keyboard.press("Space");
+      await this.press("b");
+    await this.press("Space");
   }
 
   async stops(order = [0, 2, 1], aimMelon = false) {
     const buttons = this.page.locator(".stops button");
     for (const reel of order) {
-      await expect(buttons.nth(reel)).toBeEnabled();
+      await this.expect(buttons.nth(reel)).toBeEnabled();
       if (aimMelon) await this.aimMelon(reel);
-      else await this.page.keyboard.press(String(reel + 1));
+      else await this.press(String(reel + 1));
       await this.wait(650);
     }
   }
@@ -110,7 +161,7 @@ export class Cabinet {
     assert.equal(saved.spin?.role, "melon");
     const row = winningRows("melon", false, reel)[0];
     const interval = period / stopCount;
-    const phases = [];
+    const phases: number[] = [];
     for (let step = 1; step <= stopCount; step++) {
       const candidate = structuredClone(saved);
       land(candidate, reel, (step - 0.5) * interval);
@@ -118,34 +169,34 @@ export class Cabinet {
         phases.push(step);
     }
     assert(phases.length, "No watermelon stop phase");
-    return this.page
-      .locator(".reel")
-      .nth(reel)
-      .evaluate(
-        async (
-          node,
-          { phases: allowed, period: revolutionMs, interval: stepMs },
-        ) => {
-          const animation = node.firstElementChild?.getAnimations()[0];
-          if (!animation || !(node instanceof HTMLElement))
-            throw Error("Reel is not spinning");
-          const deadline = performance.now() + 3 * revolutionMs;
-          while (performance.now() < deadline) {
+    const reelNode = this.page.locator(".reel").nth(reel);
+    await this.until(
+      async () =>
+        reelNode.evaluate(
+          (
+            node,
+            { phases: allowed, period: revolutionMs, interval: stepMs },
+          ) => {
+            const animation = node.firstElementChild?.getAnimations()[0];
+            if (!animation || !(node instanceof HTMLElement))
+              throw Error("Reel is not spinning");
             const time = animation.currentTime;
-            if (typeof time === "number") {
-              const phase = Math.ceil((time % revolutionMs) / stepMs);
-              if (allowed.includes(phase)) {
-                const at = performance.timeOrigin + performance.now();
-                node.click();
-                return at;
-              }
-            }
-            await new Promise(requestAnimationFrame);
-          }
-          throw Error("Watermelon stop timing was missed");
-        },
-        { phases, period, interval },
-      );
+            if (typeof time !== "number") return false;
+            const phase = Math.ceil((time % revolutionMs) / stepMs);
+            if (!allowed.includes(phase)) return false;
+            node.click();
+            return true;
+          },
+          { phases, period, interval },
+        ),
+      "watermelon stop phase",
+      3 * period,
+    );
+    this.operations.push({
+      frame: Math.round((this.now() * 30) / 1000),
+      key: String(reel + 1),
+    });
+    return this.now();
   }
 
   state() {
@@ -196,11 +247,11 @@ export const scenes: Scene[] = [
       const shot = game.page.locator(
         '#cueShot[data-kind="stick"][data-beat="found"]',
       );
-      await expect(shot.locator("img")).toBeVisible();
-      await expect(game.page.locator(".lcd > .lyric")).toHaveText(
-        "あ、髪に挟んでた！",
-      );
-      await expect(game.page.locator(".spinning")).toHaveCount(0);
+      await game.expect(shot.locator("img")).toBeVisible();
+      await game
+        .expect(game.page.locator(".lcd > .lyric"))
+        .toHaveText("あ、髪に挟んでた！");
+      await game.expect(game.page.locator(".spinning")).toHaveCount(0);
       await game.wait(1650);
     },
   },
@@ -216,17 +267,23 @@ export const scenes: Scene[] = [
     async play(game) {
       for (const left of [3, 2, 1]) {
         await game.lever();
-        await expect(game.page.locator("#count")).toHaveText(`残り ${left} G`);
+        await game
+          .expect(game.page.locator("#count"))
+          .toHaveText(`残り ${left} G`);
         await game.wait(left === 3 ? 1050 : 480);
         await game.stops();
       }
-      await expect(game.page.locator("#suspense")).toContainText("最後の一音");
+      await game
+        .expect(game.page.locator("#suspense"))
+        .toContainText("最後の一音");
       await game.wait(850);
       await game.lever();
       const frame = game.page.locator(".frame");
-      await expect(frame).toHaveAttribute("data-reveal", "session");
-      await expect(frame).not.toHaveAttribute("data-reveal");
-      await expect(game.page.locator("#stage")).toContainText("セッション");
+      await game.expect(frame).toHaveAttribute("data-reveal", "session");
+      await game.expect(frame).not.toHaveAttribute("data-reveal");
+      await game
+        .expect(game.page.locator("#stage"))
+        .toContainText("セッション");
       await game.wait(2100);
     },
   },
@@ -250,61 +307,66 @@ export const scenes: Scene[] = [
       return seed;
     },
     async start(game) {
-      const time = Date.now();
+      const time = game.now();
       await game.lever();
-      await expect(game.page.locator("#stStory")).toHaveAttribute(
-        "data-step",
-        "final",
-      );
-      return { time, frameFrom: await game.paintedAt() };
+      await game
+        .expect(game.page.locator("#stStory"))
+        .toHaveAttribute("data-step", "final");
+      return { time };
     },
     async play(game) {
       const story = game.page.locator("#stStory");
-      await expect(story.locator(":scope > b")).toHaveText("ツインインパクト");
+      await game
+        .expect(story.locator(":scope > b"))
+        .toHaveText("ツインインパクト");
       await game.wait(1400);
-      await expect(game.page.locator(".stops button").first()).toBeEnabled();
-      await game.page.keyboard.press("1");
-      await expect(
-        story.locator('.st-last-cut[data-cut="red"][data-face="duo"]'),
-      ).toBeVisible();
+      await game
+        .expect(game.page.locator(".stops button").first())
+        .toBeEnabled();
+      await game.press("1");
+      await game
+        .expect(story.locator('.st-last-cut[data-cut="red"][data-face="duo"]'))
+        .toBeVisible();
       await game.wait(650);
       await game.stops([1, 2]);
-      await expect(story).toHaveAttribute("data-step", "suspense");
-      await expect(
-        game.page.locator("#suspense[data-shout] svg"),
-      ).toHaveAccessibleName("決めろ、二人で！");
+      await game.expect(story).toHaveAttribute("data-step", "suspense");
+      await game
+        .expect(game.page.locator("#suspense[data-shout] svg"))
+        .toHaveAccessibleName("決めろ、二人で！");
       await game.wait(850);
       await game.lever();
       const frame = game.page.locator(".frame");
-      await expect(frame).toHaveAttribute("data-reveal", "align");
-      await expect(frame).toHaveAttribute("data-reveal", "session");
-      await expect(frame).not.toHaveAttribute("data-reveal");
+      await game.expect(frame).toHaveAttribute("data-reveal", "align");
+      await game.expect(frame).toHaveAttribute("data-reveal", "session");
+      await game.expect(frame).not.toHaveAttribute("data-reveal");
       const award = game.page.locator(
         '#awardArt[data-confirmed][data-kind="judge"]',
       );
-      await expect(award).toBeVisible();
-      await expect(award.locator(":scope > div")).toHaveText("ボーナス確定");
-      await expect(story.locator(".st-win")).toHaveText("ユニゾン成功！");
+      await game.expect(award).toBeVisible();
+      await game
+        .expect(award.locator(":scope > div"))
+        .toHaveText("ボーナス確定");
+      await game.expect(story.locator(".st-win")).toHaveText("ユニゾン成功！");
       await game.wait(1450);
       await game.stops([0, 1, 2]);
 
       await game.reserve("miss", 0.93);
-      const time = Date.now();
+      const time = game.now();
       await game.lever();
       const panel = game.page.locator("#judgeView");
-      await expect(panel).toHaveAttribute("data-step", "live");
+      await game.expect(panel).toHaveAttribute("data-step", "live");
       assert.equal((await game.state()).spin?.role, "miss");
-      await game.wait(Math.max(0, time + 1650 - Date.now()));
+      await game.wait(Math.max(0, time + 1650 - game.now()));
       await game.stops([0, 1, 2]);
-      await expect(panel).toHaveAttribute("data-step", "ready");
+      await game.expect(panel).toHaveAttribute("data-step", "ready");
       const settled = await game.state();
       assert.equal(settled.lastRole, "miss");
       assert.equal(settled.pay, 0);
       await game.wait(400);
       await game.lever();
-      await expect(panel).toHaveAttribute("data-step", "align");
-      await expect(panel).toHaveAttribute("data-step", "seven");
-      await expect(panel.locator(".judge-title")).toHaveText("W BONUS");
+      await game.expect(panel).toHaveAttribute("data-step", "align");
+      await game.expect(panel).toHaveAttribute("data-step", "seven");
+      await game.expect(panel.locator(".judge-title")).toHaveText("W BONUS");
       const awarded = await game.state();
       assert.equal(awarded.judge?.kind, "double");
       assert.deepEqual(awarded.positions, sevenPositions("double"));
@@ -321,20 +383,21 @@ export const scenes: Scene[] = [
     async prepare(game) {
       await game.reserve("melon", 0.93);
       await game.lever();
-      await expect(game.page.locator("#judgeView")).toHaveAttribute(
-        "data-step",
-        "amount",
-      );
-      await expect(game.page.locator(".sky-outgoing-art")).toHaveCount(0);
-      await expect(game.page.locator("#bonusStart")).toBeHidden();
+      await game
+        .expect(game.page.locator("#judgeView"))
+        .toHaveAttribute("data-step", "amount");
+      await game.expect(game.page.locator(".sky-outgoing-art")).toHaveCount(0);
+      await game.expect(game.page.locator("#bonusStart")).toBeHidden();
     },
     async play(game) {
-      await expect(game.page.locator(".judge-title")).toHaveText("SKY BONUS");
+      await game
+        .expect(game.page.locator(".judge-title"))
+        .toHaveText("SKY BONUS");
       await game.wait(800);
       await game.stops([0, 1, 2], true);
       const gain = game.page.locator(".judge-add");
-      await expect(gain).toHaveText("＋300");
-      await expect(gain).toBeVisible();
+      await game.expect(gain).toHaveText("＋300");
+      await game.expect(gain).toBeVisible();
       const settled = await game.state();
       assert.equal(settled.lastRole, "melon");
       assert.equal(settled.pay, roles.melon[1]);
@@ -347,38 +410,37 @@ export const scenes: Scene[] = [
     seed: () => judge("drive").seed,
     async prepare(game) {
       await game.reserve("melon", 0.93);
-      const time = Date.now();
+      const time = game.now();
       await game.lever();
-      await expect(game.page.locator("#judgeView")).toHaveAttribute(
-        "data-step",
-        "live",
-      );
-      await game.wait(Math.max(0, time + 1350 - Date.now()));
+      await game
+        .expect(game.page.locator("#judgeView"))
+        .toHaveAttribute("data-step", "live");
+      await game.wait(Math.max(0, time + 1350 - game.now()));
       await game.stops([0, 1], true);
     },
     async start(game) {
       const time = await game.aimMelon(2);
-      return { time, frameFrom: time };
+      return { time };
     },
     async play(game, time) {
       const panel = game.page.locator("#judgeView");
       const settled = await game.state();
       assert.equal(settled.lastRole, "melon");
       assert.equal(settled.pay, roles.melon[1]);
-      await expect(panel).toHaveAttribute("data-step", "ready");
-      await expect(panel).toContainText("LIVE JUDGE");
-      await game.wait(Math.max(0, time + 2050 - Date.now()));
+      await game.expect(panel).toHaveAttribute("data-step", "ready");
+      await game.expect(panel).toContainText("LIVE JUDGE");
+      await game.wait(Math.max(0, time + 2050 - game.now()));
       await game.lever();
-      await expect(
-        game.page.locator("#driveEntry:not([data-strike])"),
-      ).toBeVisible();
-      await expect(
-        game.page.locator('#judgeView[data-step="ready"]'),
-      ).toBeHidden();
+      await game
+        .expect(game.page.locator("#driveEntry:not([data-strike])"))
+        .toBeVisible();
+      await game
+        .expect(game.page.locator('#judgeView[data-step="ready"]'))
+        .toBeHidden();
       await game.wait(1050);
-      await expect(
-        game.page.locator("#driveEntry:not([data-strike])"),
-      ).toBeVisible();
+      await game
+        .expect(game.page.locator("#driveEntry:not([data-strike])"))
+        .toBeVisible();
     },
   },
 ];

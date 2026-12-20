@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Browser } from "@playwright/test";
 import { bonusTracks, readBonusRecording } from "../../src/bonus-track.ts";
 import { posterHtml } from "./poster.ts";
+import { sampleRate } from "./audio.ts";
 import { fps, viewport } from "./record.ts";
 
 export const endCardSeconds = 14;
@@ -34,35 +35,11 @@ function ffmpeg(...args: string[]) {
   );
 }
 
-// Join the last game clip with the poster, with one continuous W BONUS
-// recording beginning during the game's blackout.
-export async function makeEndCard(
-  browser: Browser,
-  dir: string,
-  lastClip: string,
-) {
+// Encode the poster using the same time base as the game clips.
+export async function makeEndCard(browser: Browser, dir: string) {
   const picture = join(dir, "end-card.png");
   const song = join(dir, "end-card.mp3");
   const card = join(dir, "end-card.mp4");
-  const output = join(dir, "outro.mp4");
-  const last = join(dir, lastClip);
-  const lastSeconds = Number(
-    execFileSync(
-      "ffprobe",
-      [
-        "-v",
-        "error",
-        "-show_entries",
-        "format=duration",
-        "-of",
-        "csv=p=0",
-        last,
-      ],
-      { encoding: "utf8" },
-    ),
-  );
-  const totalSeconds = lastSeconds + endCardSeconds;
-  const songSeconds = musicLeadSeconds + endCardSeconds;
   await poster(browser, picture);
   const { archive, gain } = bonusTracks.originalBonus;
   const packed = await readFile(join("assets", archive));
@@ -78,7 +55,7 @@ export async function makeEndCard(
     "-t",
     String(endCardSeconds),
     "-vf",
-    "scale=out_range=full,format=yuvj420p,fade=t=in:st=0:d=0.5",
+    "format=yuv420p,fade=t=in:st=0:d=0.5",
     "-c:v",
     "libx264",
     "-preset",
@@ -86,46 +63,33 @@ export async function makeEndCard(
     "-crf",
     "18",
     "-pix_fmt",
-    "yuvj420p",
+    "yuv420p",
+    "-video_track_timescale",
+    "30000",
     card,
   );
-  const list = join(dir, "outro-video.txt");
-  await writeFile(list, `file ${lastClip}\nfile end-card.mp4\n`);
-  const delay = Math.round((lastSeconds - musicLeadSeconds) * 1000);
-  const audio =
-    `[1:a]atrim=duration=${lastSeconds},asetpts=PTS-STARTPTS,` +
-    `apad=whole_dur=${totalSeconds}[game];` +
-    `[2:a]aresample=48000,atrim=duration=${songSeconds},asetpts=PTS-STARTPTS,volume=${gain},` +
-    `afade=t=out:st=${songSeconds - musicFadeSeconds}:d=${musicFadeSeconds},` +
-    `adelay=${delay}:all=1[song];` +
-    `[game][song]amix=inputs=2:duration=first:normalize=0[audio]`;
-  ffmpeg(
-    "-copyts",
-    "-f",
-    "concat",
-    "-i",
-    list,
-    "-i",
-    last,
-    "-i",
-    song,
-    "-filter_complex",
-    audio,
-    "-map",
-    "0:v:0",
-    "-map",
-    "[audio]",
-    "-c:v",
-    "copy",
-    "-c:a",
-    "aac",
-    "-b:a",
-    "192k",
-    "-ar",
-    "48000",
-    "-ac",
-    "2",
-    output,
+  return { song, gain };
+}
+
+// Join PCM first and encode AAC once, so codec delay cannot accumulate
+// between clips. The W BONUS track begins during the last blackout.
+export function mixAudio(clipSeconds: number[], gain: number) {
+  const gameSeconds = clipSeconds.reduce((sum, seconds) => sum + seconds, 0);
+  const totalSeconds = gameSeconds + endCardSeconds;
+  const songSeconds = musicLeadSeconds + endCardSeconds;
+  const delaySamples = Math.round(
+    (gameSeconds - musicLeadSeconds) * sampleRate,
   );
-  return output;
+  const filters = clipSeconds.map(
+    (seconds, index) =>
+      `[${index + 1}:a]afade=d=0.025,afade=t=out:st=${seconds - 0.04}:d=0.04[a${index}]`,
+  );
+  const inputs = clipSeconds.map((_, index) => `[a${index}]`).join("");
+  filters.push(
+    `${inputs}concat=n=${clipSeconds.length}:v=0:a=1,apad=whole_dur=${totalSeconds}[game]`,
+    `[${clipSeconds.length + 1}:a]aresample=${sampleRate},atrim=duration=${songSeconds},asetpts=PTS-STARTPTS,volume=${gain},` +
+      `afade=t=out:st=${songSeconds - musicFadeSeconds}:d=${musicFadeSeconds},adelay=${delaySamples}S:all=1[song]`,
+    "[game][song]amix=inputs=2:duration=first:normalize=0[audio]",
+  );
+  return filters.join(";");
 }

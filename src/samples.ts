@@ -27,6 +27,7 @@ type Start<Buffer, Output> = (
   offset: number,
   delay: number,
   ended: () => void,
+  key: Cue,
 ) => Voice["stop"] | undefined;
 
 // Reel strikes have independent tails. The other cues are single voices:
@@ -75,10 +76,17 @@ export function cabinetPlayer<Buffer extends { duration: number }, Output>(
     const long = key === "jackpot" || key === "stEntry" || key === "sirenHigh";
     if (long ? late >= sample.buffer.duration : late > 0.25) return;
     const offset = (sample.offset ?? 0) + (long || key === intro ? late : 0);
-    const stop = start(output, sample, offset, delay, () => {
-      active.delete(voice);
-      fading.delete(voice);
-    });
+    const stop = start(
+      output,
+      sample,
+      offset,
+      delay,
+      () => {
+        active.delete(voice);
+        fading.delete(voice);
+      },
+      key,
+    );
     if (!stop) return;
     const voice = { key: preview ?? key, stop };
     if (key === "reelStop") {
@@ -178,6 +186,7 @@ const trigger: Start<AudioBuffer, GainNode> = (
   offset,
   delay,
   ended,
+  key,
 ) => {
   const ctx = output.context;
   if (ctx.state === "closed" || document.hidden) return undefined;
@@ -185,6 +194,12 @@ const trigger: Start<AudioBuffer, GainNode> = (
   const volume = ctx.createGain();
   volume.gain.value = sample.level;
   source.buffer = sample.buffer;
+  if (SLOT_LOCAL_DEBUG)
+    window.dispatchEvent(
+      new CustomEvent("melslot-audio-source", {
+        detail: { source, name: key, kind: "SE" },
+      }),
+    );
   source.connect(volume).connect(output);
   source.onended = () => {
     source.disconnect();
