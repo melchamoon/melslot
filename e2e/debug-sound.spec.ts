@@ -334,13 +334,13 @@ test("セッションは実曲＋予告、導光板に同期して一度だけ�
   await song(page, 3840 / tracks.normal[1], 24);
 });
 
-test("開演とアンコールは実機の開演音。切替・タブ離脱・中断で前の音を止める", async ({
+test("ライブ開幕は実機の開演音。再生し直し・タブ離脱・中断で前の音を止める", async ({
   page,
 }) => {
   await ready(page);
   await setting(page, 32, 45);
   const before = await tones(page);
-  for (const [i, id] of ["live", "encore"].entries()) {
+  for (const [i, id] of ["live", "live"].entries()) {
     await preview(page, id);
     const log = await sounds(page);
     expect(log).toHaveLength(i + 1);
@@ -393,7 +393,7 @@ test("最初のフレームを待つ間に画面を離れて戻っても、古�
   await page.click("#endPreview");
   await expect(clip).toBeHidden();
 });
-test("終映で開演音を切り、貸し出しプレビューへの切替でアンコールの開演音も止める", async ({
+test("終映で開演音を切り、貸し出しプレビューへの切替で再生し直した開演音も止める", async ({
   page,
 }) => {
   await ready(page);
@@ -411,7 +411,7 @@ test("終映で開演音を切り、貸し出しプレビューへの切替で�
   await expect(page.locator(movie)).toBeHidden();
   expect((await sounds(page))[0].stop).toBeDefined();
   await song(page, 3840 / tracks.normal[1], 29);
-  await preview(page, "encore");
+  await preview(page, "live");
   await expect.poll(() => keys(page)).toEqual(["stEntry", "stEntry"]);
   await expect(page.locator(movie)).toHaveJSProperty("playbackRate", 1);
   await page.click("#previewCredit");

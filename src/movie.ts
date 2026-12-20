@@ -16,13 +16,7 @@ import type { Action } from "./dom.ts";
 import { isCaption, captions } from "./dialogue.ts";
 import { asset } from "./files.ts";
 import { say } from "./portrait.ts";
-import {
-  movieScore,
-  chime,
-  syncFilmTrack,
-  playSample,
-  stopSample,
-} from "./audio.ts";
+import { movieScore, syncFilmTrack, playSample, stopSample } from "./audio.ts";
 // The movie never owns game state. A missing codec, skipped clip or reload
 // must leave exactly the same result on the cabinet.
 const film = element(HTMLVideoElement, ".lcd > video");
@@ -216,7 +210,6 @@ interface Playback {
     original: boolean;
   };
   rolling?: boolean;
-  entrySound?: "start" | "resume";
 }
 function playCard(
   dispose: Action,
@@ -266,7 +259,7 @@ function prepareMovie() {
 export function playMovie(
   clip: Film,
   done: Action,
-  { score, stageMusic, rolling = false, entrySound }: Playback = {},
+  { score, stageMusic, rolling = false }: Playback = {},
 ) {
   prepareMovie();
   if (isChallenge(clip)) return playChallenge(clip, done);
@@ -300,7 +293,6 @@ export function playMovie(
   // Keep the previous still visible while the player loads its first frame.
   film.dataset.waitingFrame = "";
   film.onplaying = run.syncScore;
-  if (clip === "encore" && !score && !entrySound) chime(clip);
   film.hidden = false;
   film.defaultPlaybackRate = film.playbackRate = score?.rate ?? 1;
   film.src = asset("assets/" + clip + ".mp4");

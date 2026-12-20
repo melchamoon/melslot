@@ -22,7 +22,7 @@ function preview(clip: Preview, fx = 65, cabinetMusic: Music = "normal") {
   return { score, log };
 }
 
-await test("演出プレビュー11種に現行の曲とST突入音を割り当てる", () => {
+await test("演出プレビュー10種に現行の曲とST突入音を割り当てる", () => {
   const cases = {
     drum: ["songDrum", "chime:drum"],
     guitar: ["songGuitar", "chime:guitar"],
@@ -30,7 +30,6 @@ await test("演出プレビュー11種に現行の曲とST突入音を割り当�
     session: ["session", "reveal"],
     "high-session": ["session", "reveal"],
     live: [null, "stEntry"],
-    encore: [null, "stEntry"],
     finale: ["finale", ""],
     "stage-drum": ["originalBonus", ""],
     "stage-guitar": ["originalBonus", ""],
@@ -43,7 +42,6 @@ await test("演出プレビュー11種に現行の曲とST突入音を割り当�
     "session",
     "high-session",
     "live",
-    "encore",
     "finale",
     "stage-drum",
     "stage-guitar",
@@ -82,14 +80,12 @@ await test("3つの演奏映像は表示中のボーナス曲で8拍。ST中や�
   }
 });
 
-await test("ライブ開幕・アンコールはSEゼロでSTの実曲に切り替える", () => {
-  for (const clip of ["live", "encore"] as const) {
-    const { score, log } = preview(clip, 0);
-    assert.equal(score.track, "live");
-    assert.deepEqual(log, ["open"]);
-    score.dispose();
-    assert.deepEqual(log, ["open", "close"]);
-  }
+await test("ライブ開幕はSEゼロでSTの実曲に切り替える", () => {
+  const { score, log } = preview("live", 0);
+  assert.equal(score.track, "live");
+  assert.deepEqual(log, ["open"]);
+  score.dispose();
+  assert.deepEqual(log, ["open", "close"]);
 });
 
 await test("セッションの試写は着地で一度だけ昇格音を鳴らし、停止後は鳴らさない", () => {

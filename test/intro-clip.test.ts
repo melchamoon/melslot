@@ -92,7 +92,6 @@ await test("8G通過は練習のまま。アンコールと直接の楽曲は保
   finish(s);
   const at: GameState = { ...initial(), mode: "rush", phase: "main", left: 35 };
   lever(at);
-  assert.equal(introClip(at, "encore"), "encore");
   assert.equal(introClip(at, ""), "");
   for (const key of [
     "session",
@@ -101,6 +100,7 @@ await test("8G通過は練習のまま。アンコールと直接の楽曲は保
     "blue",
     "premium",
     "live",
+    "encore",
     "legend",
     "finale",
   ] as const)

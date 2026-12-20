@@ -50,8 +50,7 @@ export function filmScore(clip: Preview, audio: Playback) {
       landing = () => pending.push(audio.previewSample("rise"));
       break;
     case "live":
-    case "encore":
-      // Both clips finish before the 5.25 s ST hand-off. Like a fresh
+      // The clip finishes before the 5.25 s ST hand-off. Like a fresh
       // set, start with the music instead when effects are turned off.
       if (audio.levels.fx) pending.push(audio.previewSample("stEntry"));
       else track = "live";

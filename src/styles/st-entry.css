@@ -74,7 +74,7 @@
 }
 
 /* The 50G set opens with a diagonal sweep from each side. The lettering
-   shares the encore's title-safe area, also on the short return movie. */
+   shares the encore's title-safe area. */
 #encoreStart[data-phase="main"][data-tier="regular"] {
   --lit: #fff2ef;
   --edge: #ef5276;

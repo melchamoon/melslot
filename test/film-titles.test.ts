@@ -9,9 +9,8 @@ await test("課題曲と3Dのループに動画用の題字を重ねない", () 
   }
 });
 await test("RUSHの試写に題字を重ねない", () => {
-  for (const key of ["live", "encore"] as const)
-    for (const at of [0.85, 1.53, 1.85, 8.32])
-      assert.equal(titleAt(key, at), undefined);
+  for (const at of [0.85, 1.53, 1.85, 8.32])
+    assert.equal(titleAt("live", at), undefined);
 });
 await test("フィナーレは最後のカットで表示", () => {
   assert.equal(titleAt("finale", 11.2), undefined);

@@ -438,11 +438,7 @@ function play() {
     return;
   if (!song && !movie && !backstage && screenPlace(s) === "green-room")
     playSample("power");
-  if (movie)
-    playMovie(movie, resume, {
-      rolling: true,
-      entrySound: movie === "encore" ? entry : undefined,
-    });
+  if (movie) playMovie(movie, resume, { rolling: true });
   else if (song) {
     chime(song);
     if (!auto) showChallengeIntro(song);

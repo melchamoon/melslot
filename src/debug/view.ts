@@ -14,7 +14,7 @@ function poster(id: string) {
     : id === "session"
       ? asset("assets/selection.jpg")
       : id === "high-session"
-        ? asset("assets/encore.jpg")
+        ? asset("assets/high-session.jpg")
         : id === "finale"
           ? asset("assets/finale.jpg")
           : asset("posters/" + id + ".jpg");
@@ -50,7 +50,6 @@ const films = {
   session: "セッション",
   "high-session": "超セッション",
   live: "ライブ開幕",
-  encore: "アンコール",
   finale: "NEXT STAGE",
   "stage-drum": "ドラム背景",
   "stage-guitar": "ギター背景",

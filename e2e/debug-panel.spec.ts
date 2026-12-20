@@ -150,7 +150,7 @@ test("小画面ではヘッダーから開き、Esc・画面の回転・予約�
   await expect(page.locator("#force")).toHaveValue("");
 });
 
-test.describe("全11演出を演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
+test.describe("全10演出を演出オフでも液晶で再生し、予約と遊技記録は変えない", () => {
   const names = [
     "drum",
     "guitar",
@@ -158,7 +158,6 @@ test.describe("全11演出を演出オフでも液晶で再生し、予約と遊
     "session",
     "high-session",
     "live",
-    "encore",
     "finale",
     "stage-drum",
     "stage-guitar",
@@ -169,7 +168,7 @@ test.describe("全11演出を演出オフでも液晶で再生し、予約と遊
       ({ browserName }) => browserName === "webkit",
       "WebKitは下の組で全演出を検査",
     );
-    test("11演出を同じ台で確認", async ({ page }) => {
+    test("10演出を同じ台で確認", async ({ page }) => {
       await previewBatch(page, names);
     });
   });
@@ -212,7 +211,7 @@ async function previewBatch(page: Page, names: string[]) {
   const before = await saved(page);
   expect(before).not.toBeNull();
   await openDebug(page, "films");
-  await expect(page.locator("[data-preview]")).toHaveCount(11);
+  await expect(page.locator("[data-preview]")).toHaveCount(10);
   await expect(page.locator("#queued")).toContainText("LIVE JUDGE");
   for (const name of names) {
     await test.step(
@@ -241,7 +240,7 @@ async function previewFilm(page: Page, name: string) {
       : name === "session"
         ? "./assets/selection.jpg"
         : name === "high-session"
-          ? "./assets/encore.jpg"
+          ? "./assets/high-session.jpg"
           : name === "finale"
             ? "./assets/finale.jpg"
             : `./posters/${name}.jpg`,
@@ -288,7 +287,7 @@ async function previewFilm(page: Page, name: string) {
     .filter((t) => t.key !== "dialogue");
   const expected: string[] = [];
   if (session) expected.push("reveal", "rise");
-  if (name === "live" || name === "encore") expected.push("stEntry");
+  if (name === "live") expected.push("stEntry");
   expect(
     effects.map((t) => t.key),
     name,

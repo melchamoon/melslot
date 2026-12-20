@@ -458,7 +458,7 @@ test("前半STの残り35Gに戻るW終了時。BET・復元後のレバーで�
   const t = await entry(page);
   expect(held).toBe(entryTitle.long);
   await expect(page.locator("#bonusResult")).toBeHidden();
-  await expect(page.locator(".lcd > video[src*='encore']")).toBeVisible();
+  await expect(page.locator(".lcd > video")).toBeHidden();
   await stop(page, "1");
   await expect(page.locator(".spinning")).toHaveCount(2);
   await stop(page, "23");

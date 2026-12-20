@@ -1,7 +1,8 @@
 import type { Clip } from "./engine/types.ts";
 
-// The 7 alignments and DUAL DRIVE have no film of their own.
-type Filmless = "bonus" | "double" | "blue" | "premium" | "legend" | "session";
+// The 7 alignments, DUAL DRIVE and the return to a set have no film.
+type Filmless =
+  "bonus" | "double" | "blue" | "premium" | "legend" | "session" | "encore";
 export type Film =
   Exclude<Clip, Filmless> | "stage-duo" | "stage-drum" | "stage-guitar";
 interface Title {

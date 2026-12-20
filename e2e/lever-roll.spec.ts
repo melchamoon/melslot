@@ -46,12 +46,14 @@ for (const [flag, clip, index] of clips) {
     const pending = new Promise<void>((resolve) => {
       unblock = resolve;
     });
-    const path =
-      clip === "encore" ? "encore.mp4" : "challenge-" + clip + ".jpg";
-    await page.route("**/assets/" + path, async (route) => {
-      await pending;
-      await route.continue();
-    });
+    if (clip !== "encore")
+      await page.route(
+        "**/assets/challenge-" + clip + ".jpg",
+        async (route) => {
+          await pending;
+          await route.continue();
+        },
+      );
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const film = page.locator(".lcd > video");
     if (flag === "bonus") {
@@ -81,15 +83,20 @@ for (const [flag, clip, index] of clips) {
         moving: held ? [] : ["spin", "spin", "spin"],
         enabled: held ? 0 : 3,
         action: "stop",
-        waiting: held,
+        waiting: false,
         song: held ? undefined : clip,
         result: false,
       });
+      await expect(film).toBeHidden();
       if (held) {
-        await expect(film).toHaveAttribute("src", "./assets/encore.mp4");
-        await expect(page.locator("#encoreStart")).toHaveCount(0);
+        // The return to a set shows only its title, never a film.
+        await expect(page.locator("#encoreStart")).toHaveAttribute(
+          "data-phase",
+          "st",
+        );
         await expect(page.locator(".reel.spinning")).toHaveCount(3);
-      } else await expect(film).toBeHidden();
+        await expect(film).toBeHidden();
+      }
       if (flag === "bonus") await page.locator(".reel").nth(index).click();
       else if (index === 0) await page.click("#lowerPanel");
       else if (index === 1)

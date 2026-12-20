@@ -52,7 +52,7 @@ function awardCard({ kind, clip }: Win): Card {
       };
     case "high":
       return {
-        art: "assets/encore",
+        art: "assets/high-session",
         title: "超セッション",
         detail: "突入！",
         color: "rose",

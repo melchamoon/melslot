@@ -26,7 +26,7 @@ export const partScenes: Record<Part, [title: string, scene: string]> = {
   festival: ["ループ#158", "和楽器セッション。"],
   live: [
     "ループTAZ#1",
-    "初回・前半 ST。効果音を切った状態での初回ST・アンコールST映像の試写にも使う。",
+    "初回・前半 ST。効果音を切った状態でのライブ開幕映像の試写にも使う。",
   ],
   park: ["ループ#164", "夜の公園。"],
   stChance: [

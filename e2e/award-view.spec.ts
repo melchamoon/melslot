@@ -150,7 +150,7 @@ function observeReveal(prepared: HTMLImageElement | undefined) {
 
 for (const [flag, tone, label, title, still] of [
   ["cz", "cyan", "#awardArt b", "セッション", "selection"],
-  ["high", "cyan", "#awardArt b", "超セッション", "encore"],
+  ["high", "cyan", "#awardArt b", "超セッション", "high-session"],
   ["judge", "rainbow", "#awardArt > div", "ボーナス確定", "bonus-celebrate"],
 ] as const) {
   test(
@@ -232,7 +232,7 @@ for (const [flag, tone, label, title, still] of [
 }
 for (const [kind, label, image] of [
   ["cz", "セッション", /selection[.]jpg$/],
-  ["high", "超セッション", /encore[.]jpg$/],
+  ["high", "超セッション", /high-session[.]jpg$/],
 ] as const) {
   test(
     label + "の楽曲成功は文字を固定し、停止・BET・再読込でも13粒が漂い続ける",
@@ -260,7 +260,7 @@ for (const [kind, label, image] of [
           page.evaluate(() =>
             window.awardPreloads.some(
               (photo) =>
-                /(?:selection|encore)[.]jpg$/.test(photo.src) &&
+                /(?:selection|high-session)[.]jpg$/.test(photo.src) &&
                 photo.complete &&
                 photo.naturalWidth,
             ),
