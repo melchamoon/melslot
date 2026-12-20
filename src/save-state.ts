@@ -78,8 +78,12 @@ function validRematch(s: Pick<GameState, "rematch" | "mode" | "hold">) {
       !s.hold &&
       isHoldStory(r.story) &&
       [-1, 0, 1, 2, 3].includes(r.part) &&
-      (r.overturn === undefined || enabled(r.overturn)) &&
-      Object.keys(r).every((k) => ["story", "part", "overturn"].includes(k)))
+      (r.planned === undefined || enabled(r.planned)) &&
+      (r.right === undefined || (r.planned && validStoryRight(r.right))) &&
+      (r.ultimate === undefined || (r.right && enabled(r.ultimate))) &&
+      Object.keys(r).every((k) =>
+        ["story", "part", "right", "planned", "ultimate"].includes(k),
+      ))
   );
 }
 function validSkill(skill: Skill) {

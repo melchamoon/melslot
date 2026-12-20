@@ -270,6 +270,7 @@ test("成功絵の読み込みは3停止を妨げず次のレバー後に届い�
 // A matching filename can hide a doubled assets/assets directory: the SPA
 // fallback even answers with HTTP 200. The ST card paints the photo;
 // ::before only shades the caption, unlike the other failure scenes.
+const tech = { count: 1, answer: 2, unison: 3 };
 async function checkStoryPicture(card: Locator, story: HoldStory) {
   await expect(card).toBeVisible();
   const { paint, expected, shade, fallback } = await card.evaluate(
@@ -285,7 +286,7 @@ async function checkStoryPicture(card: Locator, story: HoldStory) {
         fallback: style.getPropertyValue("--still"),
       };
     },
-    "assets/st-" + story + ".jpg",
+    "assets/st-move-" + tech[story] + ".jpg",
   );
   const url = 'url("' + expected + '")';
   expect(paint).toContain(url);
@@ -312,14 +313,14 @@ async function checkStoryFailure(card: Locator, story: HoldStory) {
   await expect(card.locator("b em")).toHaveText("失敗");
   await expect(card.locator("strong")).toHaveText(stories[story].miss);
   await expect(card.locator("span, small, .last-echo")).toHaveCount(0);
-  await expect(card).toHaveCSS("background-size", "cover");
+  await expect(card).toHaveCSS("background-size", /^108%( auto)?$/);
 }
 
 async function finalStop(page: Page, story: HoldStory, win: boolean) {
   await forceDetails(page, "hold", {
     phase: "st",
     hold: win ? "judge" : "",
-    story,
+    move: String(tech[story]),
     holdTotal: "2",
     holdLeft: "1",
   });
@@ -340,7 +341,11 @@ for (const story of ["count", "answer", "unison"] as const) {
       await pin(page);
       await page.click("#lowerPanel");
       const card = page.locator("#failure");
-      await covered(page, "#failure", new RegExp("st-" + story + "[.]jpg"));
+      await covered(
+        page,
+        "#failure",
+        new RegExp("st-move-" + tech[story] + "[.]jpg"),
+      );
       await checkStoryFailure(card, story);
       await page.reload();
       await checkStoryFailure(card, story);
@@ -390,13 +395,13 @@ for (const flag of ["strong", "replay"] as const) {
   test(
     "ST失敗画面の1Gで" +
       flag +
-      "が成立しても失敗画面を保ち、当選時だけ次のレバーで虹の逆回転を行う",
+      "が成立しても失敗画面を保ち、当選時だけ復活技を挟んで虹の逆回転を行う",
     async ({ page }, info) => {
       await page.setViewportSize({ width: 320, height: 568 });
       await forceDetails(page, "hold", {
         phase: "st",
         hold: "",
-        story: "count",
+        move: "1",
         holdTotal: "2",
         holdLeft: "1",
       });
@@ -419,9 +424,9 @@ for (const flag of ["strong", "replay"] as const) {
         page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
       const check = async () => {
         const s = await read();
-        expect(s.hold).toBeNull();
+        expect(!!s.hold?.pursuit).toBe(won);
         expect(s.rematch).toBeNull();
-        expect(s.judge?.step).toBe(won ? "win" : undefined);
+        expect(s.judge).toBeNull();
         await checkStoryFailure(card, "count");
         await expect(page.locator("#suspense")).toBeHidden();
         await expect(
@@ -463,6 +468,9 @@ for (const flag of ["strong", "replay"] as const) {
       await page.click("#lowerPanel");
       await expect(card).toHaveCount(0);
       if (won) {
+        await expect(page.locator("#stStory[data-pursuit]")).toBeVisible();
+        for (const k of "123") await page.keyboard.press(k);
+        await page.click("#lowerPanel");
         const frame = page.locator(".frame[data-jackpot]");
         await expect(frame).toHaveAttribute("data-reveal", "align");
         await expect(frame).toHaveAttribute("data-glow", "rainbow");
@@ -486,7 +494,7 @@ test("STの最後の失敗表示は第3停止で変わらず、MAX BETで終演�
     phase: "st",
     left: "1",
     hold: "",
-    story: "answer",
+    move: "2",
     holdTotal: "2",
     holdLeft: "1",
   });

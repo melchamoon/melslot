@@ -161,6 +161,7 @@ await test("練習は逆回転なし。前半STの外れ演目も初回レバー
   assert.equal(t.hold?.right, undefined);
   assert.equal(t.verdict, null);
   const story = t.hold?.story;
+  const move = t.hold?.move;
   assert(story && t.hold?.total);
   const total = t.hold.total;
   for (let i = 0; i < total; i++) {
@@ -172,7 +173,7 @@ await test("練習は逆回転なし。前半STの外れ演目も初回レバー
   }
   // The failure card's game spends the story's single game.
   assert.equal(t.left, 11);
-  assert.deepEqual(t.verdict, { won: false, kind: "hold", story });
+  assert.deepEqual(t.verdict, { won: false, kind: "hold", story, move });
   assert.deepEqual(restore(t).verdict, t.verdict);
 });
 await test("貸し出しとBETで未消費の予約を維持。回転再開で再抽選も再予約もしない", () => {

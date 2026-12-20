@@ -126,7 +126,7 @@ await test("通常・超・和楽器は次のレバーでフリーズ。3区間�
     for (const [story, length] of [
       ["count", 2],
       ["answer", 3],
-      ["unison", 5],
+      ["unison", 4],
     ] as const) {
       const { s, debug } = queued(phase + "-" + story);
       play(s, debug);
@@ -136,6 +136,12 @@ await test("通常・超・和楽器は次のレバーでフリーズ。3区間�
       for (let i = length; i > 0; i--) {
         assert.equal(s.hold?.left, i);
         assert(needsSceneReset(s));
+        play(s, debug);
+      }
+      if (story === "unison") {
+        assert(s.rematch?.planned);
+        play(s, debug);
+        assert.equal(s.hold?.move, 9);
         play(s, debug);
       }
       assert.equal(s.verdict?.kind, "judge");

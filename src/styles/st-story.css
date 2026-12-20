@@ -3,10 +3,6 @@
 /* The story occupies the LCD only. A single pane stays put through stops,
    menu redraws, and the gesture that releases the real reels. */
 #stStory:not([hidden]) {
-  --deeper: #123e99;
-  --pulse: var(--st-rim, #ffc94d);
-  --st-pivot: 50% 47%;
-  --energy: 0.6;
   position: absolute;
   z-index: 1;
   inset: 0;
@@ -15,105 +11,60 @@
   pointer-events: none;
   font-weight: 900;
   white-space: nowrap;
-  background: linear-gradient(180deg, #090f2780, #090f2717);
-}
-#stStory[data-story="answer"] {
-  --deeper: #00634a;
-  --st-pivot: 69% 55%;
-}
-#stStory[data-story="unison"] {
-  --deeper: #ad192c;
-  --st-pivot: 54% 67%;
-}
-.lcd[data-st-level="2"] #stStory {
-  --energy: 0.74;
-}
-.lcd[data-st-level="3"] #stStory {
-  --energy: 0.87;
-}
-.lcd:is([data-st-level="4"], [data-st-level="5"]) #stStory {
-  --energy: 1;
-}
-#stStory > .st-dissolve {
-  background: center / cover no-repeat;
 }
 #stStory > :is(img, .st-dissolve) {
-  display: block;
   position: absolute;
-  z-index: -2;
   inset: 0;
-  object-fit: cover;
+  z-index: -2;
   width: 100%;
   height: 100%;
-  transform-origin: var(--st-pivot);
-  transform: translateY(var(--st-shift, 0%))
-    scale(calc(var(--st-push, 1) * var(--question-zoom, 1)));
-}
-/* Give the crossed sticks clear space above the drummer. The highest
-   magnification still leaves the mouth above the unchanged bubble. */
-#stStory[data-story="count"]:not([data-step="final"], [data-step="suspense"])
-  > img {
-  --st-shift: 3.8%;
-}
-#stStory[data-story="count"]:not([hidden], [data-step="win"]):has(> img.ready) {
-  background: #080e20;
+  object-fit: cover;
+  background: center/cover no-repeat;
 }
 #stStory > img:not(.ready) {
-  opacity: 0;
-}
-#stStory > .st-light {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  opacity: var(--energy);
-  background: linear-gradient(180deg, #000b 0, transparent 31% 57%, #0a092980);
-  box-shadow: inset 0 -2.5cqw 5cqw -1.6cqw var(--pulse);
+  visibility: hidden;
 }
 #stStory > b {
-  font-family: var(--font-caption);
   position: absolute;
-  z-index: 1;
-  inset: 1.23cqw 0 auto;
-  line-height: 7.5cqw;
-  font-size: 4.5cqw;
-  letter-spacing: 0.03em;
-  color: white;
-  text-align: center;
+  top: 4%;
+  left: 0;
+  padding: 0.2cqw 3cqw 0.2cqw 2cqw;
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
+  background: #090d22db;
+  color: var(--st-rim, #fff);
+  font: italic 1000 3cqw/1.5 var(--font-caption);
+}
+#stStory[data-step="final"] > b {
+  inset: auto 4% 3% auto;
+  clip-path: none;
+  padding: 0 2cqw;
+  transform: rotate(-2deg) skewX(-10deg);
+  font: 900 6.7cqw/1.24 var(--font-caption);
+  color: #fff5c2;
   paint-order: stroke fill;
-  -webkit-text-stroke: 0.89cqw #101324;
-  font-weight: 1000;
-  text-shadow: 0 0.46cqw 0.14cqw var(--deeper);
-}
-#stStory:is([data-story="count"], [data-story="answer"]) > b {
-  left: 5.55cqw;
-  text-align: left;
-}
-#stStory:is([data-step="final"], [data-step="suspense"]) > b {
-  inset: 1.75cqw auto auto 4.7cqw;
-  padding: 0.2cqw 2.8cqw 0.18cqw 1cqw;
-  line-height: 6.55cqw;
-  font-size: 4.35cqw;
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: 0.055em;
-  background: linear-gradient(105deg, #060e28d9, #09102570 75%, transparent);
-  color: #fff6d2;
-  text-shadow: 0 0.34cqw #573322;
-}
-#stStory:is([data-step="final"], [data-step="suspense"]) > b::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 -0.3cqw -0.6cqw;
-  height: 0.42cqw;
+  -webkit-text-stroke: 1cqw #370b28;
+  letter-spacing: -0.06em;
   background: linear-gradient(
-    90deg,
+    105deg,
     transparent,
-    #f9b449 10%,
-    #fffee1 40%,
-    #ec9f2a 61%,
+    #771456 25%,
+    #e5214b 82%,
     transparent
   );
-  transform: rotate(-2deg);
+  filter: drop-shadow(0 0.4cqw #1f0925);
+}
+#stStory[data-step="final"]:is(
+    [data-move="3"],
+    [data-move="5"],
+    [data-move="8"],
+    [data-move="9"]
+  )
+  > b {
+  left: 4%;
+  right: auto;
+}
+#stStory[data-step="final"][data-pursuit] > b {
+  font-size: 5.4cqw;
 }
 #stStory:not([data-step="v"]) .st-v,
 #stStory:not([data-step="win"]) .st-win,
@@ -129,7 +80,7 @@
   z-index: 6;
   background: none;
 }
-#stStory[data-step="win"] > :is(img, .st-light) {
+#stStory[data-step="win"] > img {
   display: none;
 }
 /* A bare white line with a short gold underline. No plate or notes. */
@@ -161,12 +112,4 @@
   right: 2.35cqw;
   padding-inline: 3.2cqw;
   font-size: 3.3cqw;
-}
-#stStory[data-step="v"] > :is(img, .st-light) {
-  visibility: hidden;
-}
-main:not([data-calm]) #stStory[data-rising] > img.ready {
-  transition:
-    transform 510ms cubic-bezier(0.18, 0.76, 0.22, 1),
-    opacity 180ms ease-in;
 }

@@ -1,93 +1,99 @@
-import type { HoldStory } from "./engine/types.ts";
 import { asset } from "./files.ts";
+import type { StoryFrame } from "./st-story.ts";
+import { moves } from "./engine/hold-story.ts";
 import { $ } from "./dom.ts";
 
-// The old composition remains fully painted until the next one is ready.
-// Both cases keep one live camera node and the same lens across the edit.
-const stills = new Map<HoldStory, HTMLImageElement>();
-function prime(story: HoldStory) {
-  const cached = stills.get(story);
+const cache = new Map<string, HTMLImageElement>();
+function prime(name: string) {
+  const cached = cache.get(name);
   if (cached) return cached;
   const photo = new Image();
   photo.alt = "";
   photo.decoding = "async";
-  photo.src = asset("assets/st-last-" + story + ".jpg");
-  stills.set(story, photo);
+  photo.fetchPriority = "low";
+  photo.src = asset("assets/st-" + name + ".jpg");
+  cache.set(name, photo);
   return photo;
 }
+export function primeStory() {
+  if (cache.has("charge-1")) return;
+  for (let i = 1; i <= 12; i++) prime("charge-" + i);
+  for (let i = 1; i <= moves.length; i++) prime("move-" + i);
+}
 
+let request = "";
 let old: HTMLElement | undefined;
+let pending: HTMLImageElement | undefined;
 function clear() {
   old?.remove();
   old = undefined;
 }
 document.addEventListener("visibilitychange", clear);
 $("panel").addEventListener("toggle", clear);
-
-function dissolve(picture: HTMLImageElement) {
-  const before = document.createElement("i");
-  before.className = "st-dissolve";
-  before.setAttribute("aria-hidden", "true");
-  const style = getComputedStyle(picture);
-  before.style.backgroundImage = 'url("' + picture.src + '")';
-  before.style.transform = style.transform;
-  before.style.transformOrigin = style.transformOrigin;
-  before.style.filter = style.filter;
-  before.style.scale = style.scale;
-  old = before;
-  picture.after(before);
-  const fade = before.animate([{ opacity: 1 }, { opacity: 0 }], {
-    id: "st-dissolve",
-    duration: 320,
-    easing: "ease-in-out",
-    fill: "forwards",
-  });
-  fade.onfinish = () => {
-    if (old === before) clear();
-  };
-}
-
-let request = "";
-let pending: HTMLImageElement | undefined;
-
-// Drop any late load callback together with the outgoing angle. A fast
-// player can already be on the verdict or the next story when it arrives.
 export function releaseStill() {
   if (pending) pending.onload = null;
   pending = undefined;
   request = "";
   clear();
 }
+
+// Freeze the outgoing lens before replacing the plate. Only the old
+// opaque image fades, over an already loaded, fully opaque new one.
 export function prepareStill(
   picture: HTMLImageElement,
-  story: HoldStory,
-  final = false,
-  fresh = false,
+  frame: StoryFrame,
+  fresh: boolean,
 ) {
-  const end = prime(story);
-  const opening = asset("assets/st-" + story + ".jpg");
-  const src = final ? end.getAttribute("src")! : opening;
-  if (request === src) return;
+  const name = frame.cut ? "charge-" + frame.cut : "move-" + frame.move;
+  const zoom = frame.cut
+    ? [1.035, 1.055, 1.065, 1.025][(frame.cut - 1) % 4]
+    : [1.02, 1.04, 1.065, 1.08][frame.stops ?? 0];
+  const key = name + "/" + zoom;
+  if (request === key) return;
   releaseStill();
-  request = src;
-  if (
-    final &&
-    picture.getAttribute("src") === opening &&
-    picture.classList.contains("ready")
-  ) {
-    if (end.complete && end.naturalWidth) {
-      if (fresh) dissolve(picture);
-      picture.src = src;
-    } else if (!end.complete) {
-      pending = end;
-      end.onload = () => {
-        if (request === src) picture.src = src;
-        pending = undefined;
-        end.onload = null;
+  request = key;
+  const photo = prime(name);
+  function paint() {
+    if (request !== key) return;
+    const animate = fresh && !document.hidden && !$("panel").open;
+    const changed = picture.src !== photo.src;
+    const lens = getComputedStyle(picture).transform;
+    if (animate && changed && picture.classList.contains("ready")) {
+      const before = document.createElement("i");
+      before.className = "st-dissolve";
+      before.style.backgroundImage = 'url("' + picture.src + '")';
+      before.style.transform = lens;
+      picture.after(before);
+      old = before;
+      before.animate([{ opacity: 1 }, { opacity: 0 }], {
+        id: "st-dissolve",
+        duration: 180,
+        fill: "forwards",
+      }).onfinish = () => {
+        if (old === before) clear();
       };
     }
-    return;
+
+    if (changed) {
+      for (const anim of picture.getAnimations()) anim.cancel();
+      picture.src = photo.src;
+    }
+    picture.classList.add("ready");
+    picture.style.transform = "scale(" + zoom + ")";
+    if (animate && changed && zoom > 1)
+      picture.animate(
+        [{ transform: "scale(1)" }, { transform: picture.style.transform }],
+        { duration: 420, easing: "ease-out", id: "st-push" },
+      );
   }
-  picture.classList.remove("ready");
-  picture.src = src;
+  if (photo.src === picture.src)
+    for (const anim of picture.getAnimations())
+      if (anim.id === "st-push") anim.finish();
+  picture.style.transition =
+    photo.src === picture.src && fresh ? "transform 260ms ease-out" : "none";
+  if (photo.complete && photo.naturalWidth) paint();
+  else {
+    pending = photo;
+    photo.onload = paint;
+  }
 }

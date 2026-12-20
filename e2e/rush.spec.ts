@@ -20,7 +20,7 @@ test("初回STのストーリー中に残りG数と昇格をリロード後も�
   };
   await forceDetails(page, "hold", {
     phase: "intro",
-    story: "answer",
+    move: "2",
     hold: "judge",
     kind: "double",
     holdTotal: "2",

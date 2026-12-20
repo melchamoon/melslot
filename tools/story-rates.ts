@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { triggerRates } from "../src/engine/draw-role.ts";
-import { finalCut, storyLevel } from "../src/engine/hold-story.ts";
+import { storyLevel } from "../src/engine/hold-story.ts";
 import type { GameState, Setting } from "../src/engine/types.ts";
 
 export const sections = [
@@ -20,19 +20,22 @@ export const sections = [
 function tally() {
   return {
     cuts: Array.from({ length: 6 }, () =>
-      Array.from({ length: 3 }, () => [0, 0]),
+      Array.from({ length: 9 }, () => [0, 0]),
     ),
     count: 0,
     hits: 0,
+    revivals: 0,
+    revivalWins: 0,
+    ultimate: 0,
     rewrites: 0,
     overturns: 0,
     rainbowRewrites: 0,
-    extended: 0,
+
     boosts: [0, 0],
     colors: Array.from({ length: 5 }, () => [0, 0]),
     // Wins on the failure card's game, by the colour the story closed on.
     late: Array.from({ length: 5 }, () => 0),
-    lengths: Array.from({ length: 5 }, () => [0, 0]),
+    lengths: Array.from({ length: 3 }, () => [0, 0]),
   };
 }
 
@@ -55,26 +58,28 @@ function record(
   row.overturns += Number(overturn);
   if (overturn) row.late[level - 1]++;
   if (rewritten && level === 5) row.rainbowRewrites++;
-  if (length > planned) row.extended++;
+  assert.equal(length, planned);
   row.boosts[hit] += boosts;
   row.colors[level - 1][hit]++;
   row.lengths[length - 2][hit]++;
 }
 
 function summary(row: ReturnType<typeof tally>) {
-  assert.deepEqual(row.colors, row.lengths);
   const rate = (a: number, b: number) =>
     b ? +((a / b) * 100).toFixed(3) : null;
   const wins = ([miss, hit]: number[]) => rate(hit, hit + miss);
   return {
     n: row.count,
+    revival: rate(row.revivals, row.count),
+    revivalWin: rate(row.revivalWins, row.revivals),
+    ultimate: row.ultimate,
     cuts: row.cuts.map((c) => c.map(wins)),
     won: rate(row.hits, row.count),
     initialWins: row.hits - row.rewrites,
     rewrites: row.rewrites,
     overturns: row.overturns,
     rainbowRewrites: row.rainbowRewrites,
-    extended: row.extended,
+
     lengths: row.lengths.map(([m, h]) => m + h),
     appearance: row.colors.map(([m, h]) => rate(m + h, row.count)),
     lossShares: row.colors.map(([m]) => rate(m, row.count - row.hits)),
@@ -95,6 +100,7 @@ function summary(row: ReturnType<typeof tally>) {
 
 function finish(s: GameState) {
   for (const index of [0, 1, 2]) assert(stop(s, index));
+  return s.hold;
 }
 
 export function sampleStories(
@@ -144,36 +150,43 @@ export function sampleStories(
       assert(start(s, "", random));
       const next = storyLevel(s);
       length++;
-      assert(length <= 6);
+      assert(length <= 4);
       if (s.spin?.rush?.final) {
         assert.equal(s.hold.left, 1);
         assert.equal(length, s.hold.total);
-        assert.equal(next, length - 1);
-        assert.equal(next, level);
-        cut = ["none", "normal", "red"].indexOf(finalCut(s));
-      } else {
-        // Every non-final step shows exactly its own colour, in order.
-        // Count actual levers: even a last-moment rewrite can add beats.
-        assert.equal(next, length);
-        assert.equal(next, level + 1);
+        cut = (s.hold.move ?? 0) - 1;
       }
+      assert(next >= level);
       if (next > level) boosts++;
       level = next;
       finish(s);
     }
     // The failure card's game still belongs to the story and can win.
     const overturn = !!s.rematch;
+    let retry: GameState["hold"] = null;
     if (overturn) {
       assert.equal(s.verdict?.won, false);
       assert(start(s, "", random));
+      retry = finish(s);
+    }
+    if (retry) {
+      assert(retry.pursuit);
+      assert(start(s, "", random));
       finish(s);
+      assert(!s.rematch);
+      if (retry.move === 9) assert(s.verdict?.won);
+      for (const row of guaranteed ? [all] : [all, normal]) {
+        row.revivals++;
+        row.revivalWins += Number(!!s.verdict?.won);
+        row.ultimate += Number(retry.move === 9);
+      }
     }
     const hit = Number(!!s.verdict?.won);
     assert(cut >= 0);
     assert(hit || (!initiallyWon && level < 5));
     const rewrite = !!hit && !initiallyWon;
     assert(length >= planned && (rewrite || length === planned));
-    const late = overturn && !!hit;
+    const late = overturn && !!hit && !initiallyWon;
     record(all, level, length, hit, boosts, rewrite, cut, planned, late);
     if (!guaranteed)
       record(normal, level, length, hit, boosts, rewrite, cut, planned, late);
@@ -207,9 +220,9 @@ if (
       seed,
       count,
       colors: ["blue", "yellow", "green", "red", "rainbow"],
-      previous: "win rates by completed length (2-6G)",
-      lengths: "completed story counts (2-6G)",
-      cuts: "all then each colour, ordered none/normal/red",
+      previous: "win rates by completed length (2-4G)",
+      lengths: "completed story counts (2-4G)",
+      cuts: "all then each colour, ordered by technique 1–9",
     }),
   );
   for (const [i, section] of sections.entries())

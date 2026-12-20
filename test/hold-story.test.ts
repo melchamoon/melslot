@@ -3,7 +3,7 @@ import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState, Random } from "../src/engine/types.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
-import { storyLength } from "../src/engine/story-lights.ts";
+
 import { rushDraw } from "../src/engine/rush.ts";
 import { revealPositions } from "../src/engine/reels.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -54,33 +54,6 @@ await test("アンコールは非Vのリプレイ・レア役も必ず発展。�
       rushDraw(encore(), role, () => 0),
       null,
     );
-});
-
-await test("当選区間と失敗区間を各1万等分。演目と延長前の長さが独立。延長は当選済みのみ", () => {
-  for (const hit of [true, false]) {
-    const s = encore();
-    const ranks = hit ? [12, 33, 55] : [65, 30, 5];
-    // Lost lengths are tuned so that the stories staying lost in the
-    // encore end on 40/30/20/10%.
-    const lengths = hit ? [18, 25, 30, 27] : [38, 30, 21, 11];
-    const counts = ranks.map(() => lengths.map(() => 0));
-    for (let cell = 0; cell < 10000; cell++) {
-      const step = (cell + 0.5) / 10000;
-      const roll = hit ? 0.25 * step : 0.25 + 0.75 * step;
-      const hold = rushDraw(s, "replay", () => roll)?.hold;
-      assert(hold?.story && hold.total);
-      assert.equal(!!hold.right, hit);
-      assert.equal(hold.left, hold.total);
-      const original = storyLength(s, hit, cell % 100);
-      if (!hit) assert.equal(hold.total, original);
-      assert.equal(hold.total - 1, hold.peak);
-      counts[["count", "answer", "unison"].indexOf(hold.story)][original - 2]++;
-    }
-    assert.deepEqual(
-      counts,
-      ranks.map((weight) => lengths.map((n) => weight * n)),
-    );
-  }
 });
 
 await test("すべてのVと確定役が必ず強へ。初回だけ3輪が中段に揃い、再読込でも二重に消化しない", () => {
@@ -137,32 +110,31 @@ await test("すべてのVと確定役が必ず強へ。初回だけ3輪が中段
   }
 });
 
-function five() {
+function four() {
   const s = encore();
-  s.hold = { left: 5, total: 5, part: 0, story: "count" };
+  s.hold = { left: 4, total: 4, part: 0, story: "count" };
   return s;
 }
-await test("5Gの弱い物語でも道中で当選・昇格。再HOLD・残数延長・物語の変更はしない", () => {
-  let s = five();
+await test("4Gのチャレンジでも道中で当選・昇格。再HOLD・残数延長・物語の変更はしない", () => {
+  let s = four();
   play(s, "cherry");
   assert.deepEqual(s.hold?.right, { floor: "bonus" });
   assert.equal(s.hold?.guaranteed, undefined);
   for (const [remaining, right] of [
-    [3, { floor: "double" }],
-    [2, { floor: "double", boost: 1 }],
-    [1, { floor: "double", boost: 2 }],
+    [2, { floor: "double" }],
+    [1, { floor: "double", boost: 1 }],
   ] as const) {
     play(s, "strong");
     s = reload(s);
     assert.deepEqual(s.hold, {
       left: remaining,
-      total: 5,
+      total: 4,
       story: "count",
       part: 0,
       right,
     });
   }
-  play(s, "miss");
+  play(s, "strong");
   assert.equal(s.hold, null);
   assert.equal(s.judge?.floor, "double");
   assert.equal(s.judge?.boost, 2);
@@ -172,8 +144,8 @@ await test("5Gの弱い物語でも道中で当選・昇格。再HOLD・残数�
 });
 
 await test("物語途中の中段チェリーはW以上の権利と上位権利を維持してLIVE JUDGEへ", () => {
-  for (const steps of [0, 2, 4]) {
-    let s = five();
+  for (const steps of [0, 2, 3]) {
+    let s = four();
     for (let i = 0; i < steps; i++) play(s, "miss");
     play(s, "middleCherry");
     s = reload(s);
@@ -198,24 +170,6 @@ await test("物語途中の中段チェリーはW以上の権利と上位権利�
   assert.equal(s.judge?.kind, undefined);
   assert(s.upperTicket);
   assert.equal(s.points, 1000);
-});
-
-await test("強・5Gも失敗する。最後の落選と次レバーの演目を保存", () => {
-  let s = five();
-  s.hold!.story = "unison";
-  for (let i = 0; i < 5; i++) {
-    play(s, "miss");
-    s = reload(s);
-  }
-  assert.deepEqual(s.verdict, { won: false, kind: "hold", story: "unison" });
-  // The failure card's game still belongs to the story and spends its game.
-  assert.equal(s.left, 9);
-  assert(start(s, "miss"));
-  assert.deepEqual(reload(s).spin?.verdict, {
-    won: false,
-    kind: "hold",
-    story: "unison",
-  });
 });
 
 await test("STの2Gと途中抽選を復元。矛盾する長さや物語の差替えを拒否", () => {
@@ -255,44 +209,4 @@ await test("ST発展直前の回転は1G目から。中段チェリーの権利�
   assert(during.spin?.rush?.hold);
   delete during.spin.rush.hold.middle;
   assert.throws(() => reload(during));
-});
-
-await test("STの書換込み成功率は弱＜中＜強、2G＜3G＜4G＜5G＜6G。6Gだけ当選確定", () => {
-  let seed = 0x4d454c43;
-  function random() {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    return seed / 2 ** 32;
-  }
-  const ranks = ["count", "answer", "unison"];
-  const groups = ranks.map(() =>
-    Array.from({ length: 5 }, () => ({ n: 0, hit: 0 })),
-  );
-  for (let i = 0; i < 100000; i++) {
-    const s = encore();
-    s.track = i % 2 ? "drum" : "guitar";
-    play(s, "", random);
-    const hold = s.hold;
-    if (!hold?.story || !hold.total || hold.guaranteed) continue;
-    const before = s.games;
-    while (s.hold) play(s, "", random);
-    const group = groups[ranks.indexOf(hold.story)][s.games - before - 2];
-    group.n++;
-    group.hit += Number(!!s.verdict?.won);
-    if (hold.right) assert(s.verdict?.won);
-  }
-  for (const row of groups) {
-    for (const { n, hit } of row.slice(0, 4)) assert(hit > 0 && hit < n);
-    assert(row[4].n && row[4].n === row[4].hit);
-  }
-  const byLength = groups[0].map((_, i) => groups.map((row) => row[i]));
-  for (const table of [groups, byLength]) {
-    let previous = 0;
-    for (const row of table) {
-      const hits = row.reduce((sum, group) => sum + group.hit, 0);
-      const rate = hits / row.reduce((sum, group) => sum + group.n, 0);
-      assert(rate > previous);
-      assert.equal(rate === 1, row === byLength[4]);
-      previous = rate;
-    }
-  }
 });

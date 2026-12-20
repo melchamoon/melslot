@@ -150,11 +150,14 @@ for (const [phase, role, part, draw, level] of [
       if (level === 2) {
         // V shares the winning colours, so only the pacing is fixed.
         expect(trigger.hold).toMatchObject({ story: "unison" });
-        expect(trigger.hold!.total).toBe(trigger.hold!.peak! + 1);
+        expect([2, 3, 4]).toContain(trigger.hold!.total);
         return;
       }
 
-      // This roll gives a two-game losing story. It still takes just one ST game.
+      for (let n = 2; n < trigger.hold!.total!; n++) {
+        await halt(page);
+        await pull(page);
+      }
       await halt(page);
       expect((await read(page)).left).toBe(initialLeft);
       await pull(page);
@@ -175,6 +178,10 @@ for (const [phase, role, part, draw, level] of [
         page.locator(".frame[data-reveal],.light-guide"),
       ).toHaveCount(0);
       await halt(page);
+      if ((await read(page)).hold?.pursuit) {
+        await pull(page);
+        await halt(page);
+      }
       expect((await read(page)).left).toBe(initialLeft - 1);
     },
   );

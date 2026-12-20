@@ -1,7 +1,7 @@
 import { visibility } from "./visibility.ts";
 import type { Locator, Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
-import type { GameState, HoldStory } from "../src/engine/types.ts";
+import type { GameState } from "../src/engine/types.ts";
 import { expect, test } from "./fixtures.ts";
 
 async function load(page: Page, state: Partial<GameState>) {
@@ -183,89 +183,4 @@ test("停止と手動BETでリセットせず、設定や裏画面では照明�
   }
   await load(page, rush);
   await expect(picture).toHaveCSS("animation-name", "red-stage");
-});
-
-test("STの3話の寄りは演目ごと。結果の絵と裏の3枚は動かさない", async ({
-  page,
-}) => {
-  const art = page.locator("#stStory > img.ready");
-  const deck = page.locator("#backdrop");
-  const times = new Set<number>();
-  for (const story of ["count", "answer", "unison"] as HoldStory[]) {
-    const s = {
-      ...rush,
-      phase: "st",
-      left: 5,
-      hold: { left: 2, total: 3, story, part: 0 },
-    } as const;
-    await load(page, s);
-    await expect(deck).toHaveCSS("animation-name", "none");
-    await expect(page.locator(".st-scenes")).toHaveAttribute(
-      "data-state",
-      "paused",
-    );
-    await expect(art).toHaveCSS("animation-name", "story-focus");
-    await page.click("#menu");
-    await expect(art).toHaveCSS("animation-play-state", "paused");
-    await page.click("#ok");
-    await expect(art).toHaveCSS("animation-play-state", "running");
-    const shots = await sample(art);
-    times.add(shots[0].duration);
-    expect(shots[0].light).not.toBe(shots[4].light);
-    expect(shots[4].zoom).toBeGreaterThan(shots[0].zoom);
-    expect(shots[4].zoom).toBeLessThan(1.025);
-    for (const shot of shots) expect(shot.hud).toEqual(shots[0].hud);
-  }
-  expect(times.size).toBe(3);
-  await load(page, {
-    ...rush,
-    resultNotice: { won: false, kind: "hold", story: "unison" },
-  });
-  await expect(page.locator("#failure")).toBeVisible();
-  await expect(deck.locator(".rush-scenes")).toHaveAttribute(
-    "data-state",
-    "paused",
-  );
-  await expect(page.locator("#stStory > img")).toHaveCSS(
-    "animation-name",
-    "none",
-  );
-});
-
-test("物語の途中の各停止で画角を戻さず、最終煽りで元の寄りに合流する", async ({
-  page,
-}) => {
-  await load(page, {
-    ...rush,
-    phase: "st",
-    left: 6,
-    hold: { left: 2, total: 3, story: "answer", part: 0 },
-  });
-  const image = page.locator("#stStory > img.ready");
-  await expect(image).toHaveCSS("animation-name", "story-focus");
-  const track = await image.evaluateHandle((el) =>
-    el.getAnimations().find((a) => a instanceof CSSAnimation),
-  );
-  for (const key of ["Space", "1", "2", "3", "Space"]) {
-    await page.keyboard.press(key);
-    expect(
-      await image.evaluate(
-        (el, m) => !!m && el.getAnimations().includes(m),
-        track,
-      ),
-    ).toBe(true);
-  }
-  await expect(page.locator("#stStory")).toHaveAttribute("data-step", "final");
-  const end = await image.evaluate((el) => {
-    for (const entry of el.parentElement!.getAnimations({ subtree: true })) {
-      if (entry.effect?.getTiming().iterations !== Infinity) entry.finish();
-    }
-    const style = getComputedStyle(el);
-    return {
-      zoom: new DOMMatrix(style.transform).a,
-      scale: Number(style.scale),
-    };
-  });
-  expect(end.zoom).toBeCloseTo(1.098, 3);
-  expect(end.scale).toBeCloseTo(1, 3);
 });

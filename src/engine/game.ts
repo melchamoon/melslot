@@ -196,7 +196,7 @@ function finishSpin(
   countPreset(s, spin);
   const contest = finalContest(s, spin);
   const stamp = contest === "song" && !!s.cue?.card && spin.stamps === 0;
-  const challenge = spin.rush?.final ? (s.hold ?? s.rematch) : null;
+  const challenge = spin.rush?.final ? s.hold : null;
   const bonus = activeBonus(s);
   paySpin(s, spin);
   advanceGame(s, spin);
@@ -210,8 +210,8 @@ function finishSpin(
       : s.verdict.kind === "hold")
   ) {
     s.verdict.story = challenge.story;
-    if ("guaranteed" in challenge && announcedVictory(challenge))
-      s.verdict.guaranteed = true;
+    if (challenge.move) s.verdict.move = challenge.move;
+    if (announcedVictory(challenge)) s.verdict.guaranteed = true;
   }
   settleBonus(s, spin, bonus);
   afterStop(s, result);

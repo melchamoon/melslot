@@ -7,8 +7,7 @@
 .lcd {
   --question-return: 200ms;
 }
-.focus-lines,
-#stStory::after {
+.focus-lines {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -37,12 +36,6 @@ main:not(:has(.frame:is([data-reveal="session"], [data-reveal="release"])))
   .challenge-stage[data-curtain] {
     transition: none;
   }
-  > #stStory > img.ready {
-    transition: none;
-  }
-  > #stStory > .st-dissolve {
-    display: none;
-  }
   > .focus-lines {
     display: block;
     z-index: 1;
@@ -52,11 +45,6 @@ main:not(:has(.frame:is([data-reveal="session"], [data-reveal="release"])))
   }
   &:has(> #stStory:not([hidden])) > .focus-lines {
     display: none;
-  }
-  /* Above the artwork and its shading, under the ST rim and heading. */
-  > #stStory:not([hidden])::after {
-    content: "";
-    z-index: -1;
   }
 }
 @keyframes question-zoom-in {
@@ -69,11 +57,9 @@ main[data-zone="cz"]:not([data-calm]):not(:has(.frame[data-reveal]))
   > #backdrop {
   transition: scale var(--question-return) ease-out;
 }
-main:not([data-calm]) .focus-lines,
-main:not([data-calm]) #stStory::after {
+main:not([data-calm]) .focus-lines {
   animation: focus-lines var(--focus-cycle, 0s) steps(1) infinite;
 }
-main[inert] .focus-lines,
-main[inert] #stStory::after {
+main[inert] .focus-lines {
   animation-play-state: paused;
 }

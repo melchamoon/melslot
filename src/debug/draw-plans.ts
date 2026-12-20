@@ -248,16 +248,24 @@ function rush(flag: Flag, f: Form) {
   const prize =
     phase === "opening"
       ? "none"
-      : f.pick("hold", "ストーリーの結果", [
-          ...(flag !== "hold" ? [["none", "ストーリーなし"] as const] : []),
+      : f.pick("hold", "必殺ライブチャレンジの結果", [
+          ...(flag !== "hold"
+            ? [["none", "必殺ライブチャレンジなし"] as const]
+            : []),
           ["judge", "成功 → LIVE JUDGE"],
           ["", "失敗"],
-          ["overturn", "失敗 → 次のレバーで復活"],
+          ["overturn", "失敗 → 復活成功"],
+          ["pursuit", "失敗 → 復活失敗"],
         ]);
   const hold =
     prize === "none"
       ? null
-      : holdDetails(f, prize === "judge", prize === "overturn");
+      : holdDetails(
+          f,
+          prize === "judge",
+          prize === "overturn",
+          prize === "pursuit",
+        );
   const skills = skillSet(f);
   const elevated = upper || skills.doubleNext;
   if (hold?.right && elevated) hold.right.floor = "double";

@@ -12,7 +12,7 @@ const entries = [
   ["hold", "top"],
 ] as const;
 
-await test("全STの残り指定は最終色と整合し、虹は赤を飛ばさず、失敗は虹と6Gを選べない", () => {
+await test("全STで長さと色を独立に指定し失敗は虹を選べない", () => {
   for (const [flag, rank] of entries) {
     for (const phase of ["intro", "main", "st"]) {
       if (rank === "top" && phase === "intro") continue;
@@ -23,7 +23,7 @@ await test("全STの残り指定は最終色と整合し、虹は赤を飛ばさ
           auto.fields
             .find((f) => f.id === "holdTotal")
             ?.options?.map(([n]) => n),
-          ["auto", 2, 3, 4, 5],
+          ["auto", 2, 3, 4],
         );
         assert.deepEqual(
           auto.fields
@@ -32,29 +32,36 @@ await test("全STの残り指定は最終色と整合し、虹は赤を飛ばさ
           ["auto", 1, 2, 3, 4, ...(hold ? [5] : [])],
         );
         for (const peak of hold ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]) {
-          const total = peak + 1;
-          const choices = { ...input, holdPeak: String(peak) };
-          const { fields, data } = describe(flag, choices);
-          assert.equal(data.holdTotal, String(total));
-          assert.equal(data.holdLeft, String(total));
-          const remaining = Array.from(
-            { length: total === 6 ? 4 : total },
-            (_, i) => total - i,
-          );
-          assert.deepEqual(
-            fields.find((f) => f.id === "holdLeft")?.options?.map(([n]) => n),
-            remaining,
-          );
-          for (const left of remaining) {
-            const details = { ...data, holdLeft: String(left) };
-            const { plan } = describe(flag, details);
-            assert(plan?.zone === "at" && plan.hold);
-            assert.equal(plan.phase, phase);
-            assert.equal(plan.upper, rank === "top");
-            assert.equal(plan.hold.left, left);
-            assert(validStory(withStory(initial(), plan.hold)));
-            const debug = debugPreferences({ debug: { force: flag, details } });
-            assert.deepEqual(debug.details, details);
+          for (const total of [2, 3, 4]) {
+            const choices = {
+              ...input,
+              holdTotal: String(total),
+              holdPeak: String(peak),
+            };
+            const { fields, data } = describe(flag, choices);
+            assert.equal(data.holdTotal, String(total));
+            assert.equal(data.holdLeft, String(total));
+            const remaining = Array.from(
+              { length: total },
+              (_, i) => total - i,
+            );
+            assert.deepEqual(
+              fields.find((f) => f.id === "holdLeft")?.options?.map(([n]) => n),
+              remaining,
+            );
+            for (const left of remaining) {
+              const details = { ...data, holdLeft: String(left) };
+              const { plan } = describe(flag, details);
+              assert(plan?.zone === "at" && plan.hold);
+              assert.equal(plan.phase, phase);
+              assert.equal(plan.upper, rank === "top");
+              assert.equal(plan.hold.left, left);
+              assert(validStory(withStory(initial(), plan.hold)));
+              const debug = debugPreferences({
+                debug: { force: flag, details },
+              });
+              assert.deepEqual(debug.details, details);
+            }
           }
         }
       }
@@ -62,7 +69,7 @@ await test("全STの残り指定は最終色と整合し、虹は赤を飛ばさ
   }
 });
 
-await test("虹の判定への直行や不正な短縮指定は旧予約として扱わない", () => {
+await test("旧演出の長さと不正な残数は読み込まない", () => {
   const { data } = describe("hold", { hold: "judge", holdPeak: "5" });
   for (const [holdTotal, holdLeft] of [
     ["6", "1"],
@@ -70,7 +77,6 @@ await test("虹の判定への直行や不正な短縮指定は旧予約とし�
     ["4", "5"],
     ["2", "0"],
     ["1", "1"],
-    ["auto", "1"],
   ]) {
     const details = { ...data, holdTotal, holdLeft };
     const debug = debugPreferences({

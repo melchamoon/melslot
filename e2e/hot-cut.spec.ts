@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
-import type { GameState, HoldStory } from "../src/engine/types.ts";
+import type { GameState } from "../src/engine/types.ts";
 import { forceDetails } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 import { expectedGain, observeTakes, readyTakes, playLog } from "./takes.ts";
@@ -85,62 +85,6 @@ async function restore(page: Page) {
   await readyTakes(page);
   await marks(page, 0);
 }
-
-async function exchange(page: Page, story: HoldStory, turn: 3 | 4) {
-  await open(page, {
-    ...initial(),
-    mode: "rush",
-    phase: "main",
-    at: 1,
-    games: 85,
-    left: 12,
-    track: "drum",
-    hold: {
-      total: 5,
-      left: turn === 4 ? 2 : 3,
-      part: -1,
-      story,
-      peak: 4,
-    },
-  });
-  await expect(page.locator("html")).toHaveAttribute("data-shots-ready", "3");
-  await lever(page);
-  await expect(page.locator(".lcd")).toHaveAttribute(
-    "data-st-level",
-    String(turn),
-  );
-  await marks(page, 0);
-}
-// The red cut-in sound belongs to the closing cut-in alone. The exchanges
-// before it show only light, even at the red rim.
-for (const story of ["count", "answer", "unison"] as const)
-  for (const turn of [3, 4] as const)
-    test(
-      story +
-        "の" +
-        (turn === 4 ? "赤" : "緑") +
-        "枠の掛け合いは光だけ。写真も赤カットイン音も出さない",
-      async ({ page }) => {
-        await exchange(page, story, turn);
-        for (const key of "213") {
-          await page.keyboard.press(key);
-          await expect(page.locator(".st-moment")).toHaveCount(1);
-          await expect(page.locator(".st-moment[data-face]")).toHaveCount(0);
-          await marks(page, 0);
-        }
-        if (turn === 3) return;
-        await expect(page.locator("#stStory")).toHaveAttribute(
-          "data-step",
-          "4",
-        );
-        await lever(page);
-        await expect(page.locator("#stStory")).toHaveAttribute(
-          "data-step",
-          "final",
-        );
-        await marks(page, 0);
-      },
-    );
 
 for (const tone of ["red", "special"] as const) {
   test("公園の" + tone + "では挿絵の効果音を足さない", async ({ page }) => {

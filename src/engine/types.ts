@@ -21,7 +21,7 @@ import type { emptyMeter } from "./counters.ts";
 export type Role = keyof typeof roles;
 export type HoldStory = "count" | "answer" | "unison";
 export type StoryLevel = 1 | 2 | 3 | 4 | 5;
-export type FinalCut = "none" | "normal" | "red";
+export type Technique = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export type JudgeKind = "bonus" | "double" | "blue";
 export interface JudgeRight {
   floor: "bonus" | "double";
@@ -38,6 +38,7 @@ export type Verdict =
   | {
       won: true;
       story?: HoldStory;
+      move?: Technique;
       guaranteed?: true;
       kind: Party | "judge" | "opening" | "upper" | Bonus | "legend";
       clip: Clip;
@@ -45,6 +46,7 @@ export type Verdict =
   | {
       won: false;
       story?: HoldStory;
+      move?: Technique;
       guaranteed?: true;
       kind: Party | "song" | "hold";
       continued?: boolean;
@@ -85,27 +87,28 @@ export interface Hold {
   // A story carries an entitlement only. LIVE JUDGE picks the seven later.
   right?: JudgeRight;
   peak?: StoryLevel;
-  onWin?: StoryLevel;
-  cut?: FinalCut;
-  cutRoll?: number;
+  move?: Technique;
+  pursuit?: true;
+  revival?: "always" | "win" | "miss";
   story?: HoldStory;
   guaranteed?: true;
   vMissed?: true;
   middle?: true;
-  // Local presets only: the game behind the failure card always wins.
-  overturn?: true;
-  total?: 2 | 3 | 4 | 5 | 6;
-  left: 1 | 2 | 3 | 4 | 5 | 6;
+  ultimate?: true;
+  total?: 2 | 3 | 4;
+  left: 1 | 2 | 3 | 4;
   part: number;
 }
-// The failure card's game still belongs to the lost story. It draws like
-// a story game, with no new story, and spends the story's single ST game.
+// A staged failure can carry the original right across the failure lever.
 export interface Rematch {
   story: HoldStory;
   part: number;
-  overturn?: true;
+  planned?: true;
+  right?: JudgeRight;
+  ultimate?: true;
 }
 export interface RushDraw {
+  pursuit?: true;
   right?: JudgeRight;
   hold?: Hold;
   final?: boolean;
@@ -195,7 +198,6 @@ export interface LiveSummary {
 export type Levels = Record<"music" | "fx", number>;
 export interface SceneHold {
   parkTurn?: number;
-  storyLevel?: StoryLevel;
   story?: HoldStory;
   guaranteed?: true;
   hotQuestion?: boolean;

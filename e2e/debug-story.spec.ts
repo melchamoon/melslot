@@ -2,8 +2,7 @@ import type { Page } from "@playwright/test";
 import { describe } from "../src/debug/draw-plans.ts";
 import { initial } from "../src/engine/game.ts";
 import type { Snapshot } from "../src/engine/types.ts";
-import { acceptAward, pauseAwardClock } from "./award-controls.ts";
-import { forceDetails, openDebug, selectFlag } from "./debug.ts";
+import { forceDetails } from "./debug.ts";
 import { productionURL } from "./ports.ts";
 import { test, expect } from "./fixtures.ts";
 
@@ -21,194 +20,13 @@ async function prepare(page: Page) {
   await page.click("#ok");
 }
 
-test("320pxのST詳細で色に合う長さを表示し、失敗時は虹を外してVなら虹に固定", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  await prepare(page);
-  await selectFlag(page, "hold");
-  await page.check("#useDetails");
-  const peak = page.locator("#draw-holdPeak");
-  const total = page.locator("#draw-holdTotal");
-  await expect(peak.locator("option")).toHaveText([
-    "自動",
-    "青",
-    "黄",
-    "緑",
-    "赤",
-    "虹（当選確定）",
-  ]);
-  await total.selectOption("5");
-  await page.selectOption("#draw-holdLeft", "4");
-  const left = page.locator("#draw-holdLeft");
-  for (const n of [1, 2, 3, 4, 5]) {
-    await peak.selectOption(String(n));
-    await expect(total.locator("option")).toHaveText([String(n + 1) + " G"]);
-    await expect(left).toHaveValue(String(n + 1));
-    await expect(left.locator("option")).toHaveText(
-      Array.from(
-        { length: n === 5 ? 4 : n + 1 },
-        (_, i) => String(n + 1 - i) + " G",
-      ),
-    );
-  }
-  await page.selectOption("#draw-holdLeft", "3");
-  const cut = page.locator("#draw-holdCut");
-  await expect(cut.locator("option")).toHaveText([
-    "自動",
-    "なし",
-    "通常",
-    "赤",
-  ]);
-  await cut.selectOption("red");
-  await page.selectOption("#draw-hold", "");
-  await expect(peak.locator("option")).toHaveText([
-    "自動",
-    "青",
-    "黄",
-    "緑",
-    "赤",
-  ]);
-  await expect(peak).toHaveValue("auto");
-  await expect(cut).toHaveValue("red");
-  await peak.selectOption("4");
-  await page.selectOption("#draw-hold", "judge");
-  await expect(peak).toHaveValue("4");
-  await page.selectOption("#draw-story", "unison");
-  await page.selectOption("#draw-holdV", "on");
-  await expect(peak).toBeDisabled();
-  await expect(peak).toHaveValue("5");
-  await expect(peak.locator("option")).toHaveText(["虹（V確定）"]);
-  expect(
-    await page
-      .locator("#drawFields")
-      .evaluate((el) => el.scrollWidth <= el.clientWidth),
-  ).toBe(true);
-  await page.click("#queueFlag");
-  await page.reload();
-  await openDebug(page, "draw");
-  await expect(peak).toBeDisabled();
-  await expect(cut).toHaveValue("red");
-  await expect(page.locator("#drawSummary")).toHaveText(
-    /^最終色 虹（V確定） ・ 最終カットイン 赤/,
-  );
-  await page.click("#debugClose");
-  await page.click("#lowerPanel");
-  await stop(page);
-  expect((await read(page)).s.hold).toMatchObject({
-    story: "unison",
-    guaranteed: true,
-    cut: "red",
-    peak: 5,
-    total: 6,
-    left: 6,
-  });
-});
-
-test("虹を指定すれば青から5色が順に点灯。途中の保存・最終停止からの復帰でも虹を失わない", async ({
-  page,
-}) => {
-  await prepare(page);
-  await forceDetails(page, "hold", {
-    phase: "st",
-    story: "answer",
-    hold: "judge",
-    holdPeak: "5",
-  });
-  await page.click("#lowerPanel");
-  await stop(page, "3");
-  await page.reload();
-  await stop(page, "12");
-  const settled = await read(page);
-  expect(settled.s.hold).toMatchObject({
-    peak: 5,
-    total: 6,
-    left: 6,
-    story: "answer",
-  });
-  expect(settled.s.hold?.guaranteed).toBeUndefined();
-  expect(settled.debug?.force).toBe("");
-  const lcd = page.locator(".lcd");
-  for (const level of ["1", "2", "3", "4", "5"]) {
-    await page.click("#lowerPanel");
-    await expect(lcd).toHaveAttribute("data-st-level", level);
-    await expect(page.locator("#stStory")).toHaveAttribute("data-step", level);
-    await stop(page, "2");
-    await expect(page.locator(".st-last-cut")).toHaveCount(0);
-    if (level === "5") {
-      await page.reload();
-      await expect(lcd).toHaveAttribute("data-st-level", level);
-    }
-    await stop(page, "31");
-    await expect(lcd).toHaveAttribute("data-st-level", level);
-  }
-  await page.reload();
-  await expect(lcd).toHaveAttribute("data-st-level", "5");
-  await expect(page.locator("#stStory")).toHaveAttribute("data-step", "5");
-  expect((await read(page)).s).toMatchObject({
-    hold: { total: 6, left: 1 },
-    verdict: null,
-  });
-  await page.click("#lowerPanel");
-  await expect(page.locator("#stStory")).toHaveAttribute("data-step", "final");
-  await expect(lcd).toHaveAttribute("data-st-level", "5");
-  await stop(page);
-  await pauseAwardClock(page);
-  await page.reload();
-  await expect(lcd).toHaveAttribute("data-st-level", "5");
-  await expect(page.locator("#stStory")).toHaveAttribute(
-    "data-step",
-    "suspense",
-  );
-  expect((await read(page)).s.verdict).toMatchObject({
-    won: true,
-    kind: "judge",
-  });
-  await acceptAward(page, "paused");
-  await expect(lcd).not.toHaveAttribute("data-st-level", /.+/);
-});
-
-test("虹を途中から指定しても必ず赤を遊び、虹と決着をそれぞれ1G消化", async ({
-  page,
-}) => {
-  await prepare(page);
-  await forceDetails(page, "hold", {
-    phase: "main",
-    hold: "judge",
-    story: "count",
-    holdPeak: "5",
-    holdLeft: "3",
-  });
-  await page.click("#lowerPanel");
-  await stop(page);
-  expect((await read(page)).s.hold).toMatchObject({
-    total: 6,
-    left: 3,
-    peak: 5,
-  });
-  for (const [step, level] of [
-    ["4", "4"],
-    ["5", "5"],
-    ["final", "5"],
-  ]) {
-    await page.click("#lowerPanel");
-    await expect(page.locator("#stStory")).toHaveAttribute("data-step", step);
-    await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", level);
-    await stop(page);
-    const result = (await read(page)).s.verdict;
-    if (step === "final")
-      expect(result).toMatchObject({ won: true, kind: "judge" });
-    else expect(result).toBeNull();
-  }
-});
-
 test("本番には最終色の選択欄を出さず、ローカルの未使用の虹指定を読み込まない", async ({
   page,
 }) => {
   const details = describe("hold", {
     phase: "main",
     holdPeak: "5",
-    holdCut: "red",
+    move: "1",
   }).data;
   await page.addInitScript(
     (preset) => {
@@ -223,9 +41,9 @@ test("本番には最終色の選択欄を出さず、ローカルの未使用�
       debug: { force: "hold", details },
     },
   );
-  await page.goto(productionURL + "?debug=1&force=hold&holdPeak=5&holdCut=red");
+  await page.goto(productionURL + "?debug=1&force=hold&holdPeak=5&move=red");
   await expect(
-    page.locator("#debugToggle, #debugPanel, #draw-holdPeak, #draw-holdCut"),
+    page.locator("#debugToggle, #debugPanel, #draw-holdPeak, #draw-move"),
   ).toHaveCount(0);
   await page.click("#lowerPanel");
   const saved = await read(page);
@@ -235,33 +53,94 @@ test("本番には最終色の選択欄を出さず、ローカルの未使用�
   expect((await read(page)).s.hold).toBeNull();
 });
 
-test("「失敗 → 次のレバーで復活」は役を指定せず次のレバーで当選を告知する", async ({
+import { finishReveal } from "./award-controls.ts";
+test("320pxで全12カットを操作し、赤枠から必殺技へ。停止と復元で画角を引かない", async ({
   page,
-}) => {
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   await prepare(page);
   await forceDetails(page, "hold", {
-    phase: "st",
-    hold: "overturn",
-    story: "answer",
-    holdTotal: "2",
-    holdLeft: "1",
+    phase: "main",
+    hold: "judge",
+    move: "5",
+    holdPeak: "4",
+    holdTotal: "4",
   });
-  for (let i = 0; i < 2; i++) {
-    await page.click("#lowerPanel");
-    await stop(page, "213");
+  const pull = () => page.keyboard.press("Space");
+  await pull();
+  await stop(page);
+  const art = page.locator("#stStory > img.ready"),
+    lcd = page.locator(".lcd");
+  for (let n = 1; n <= 12; n++) {
+    if (n % 4 === 1) {
+      await pull();
+      if (n === 1) await finishReveal(page);
+    } else await stop(page, "312"[(n - 2) % 4]);
+    await expect(art).toHaveAttribute(
+      "src",
+      new RegExp("st-charge-" + n + "[.]jpg$"),
+    );
+    if (n === 6) {
+      await page.reload();
+      await expect(art).toHaveAttribute("src", /st-charge-6.jpg$/);
+      expect(await art.evaluate((el) => el.getAnimations().length)).toBe(0);
+    }
   }
-  await page.click("#lowerPanel");
-  const card = page.locator("#failure");
-  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
-  await stop(page, "12");
-  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
-  expect((await read(page)).s.rematch).toMatchObject({ overturn: true });
-  await stop(page, "3");
-  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
-  await expect(card.locator("strong")).toHaveText("返しが一拍遅れた…");
-  await expect(page.locator("#awardArt")).toBeHidden();
-  expect((await read(page)).s.judge?.step).toBe("win");
-  await page.click("#lowerPanel");
-  await expect(card).toHaveCount(0);
-  await expect(page.locator('#awardArt[data-kind="judge"]')).toBeVisible();
+  await expect(lcd).toHaveAttribute("data-st-level", "4");
+  await lcd.screenshot({ path: info.outputPath("charge.png") });
+  await pull();
+  await expect(page.locator("#stStory > b")).toHaveText("紅蓮ストローク");
+  await expect(art).toHaveAttribute("src", /st-move-5.jpg$/);
+  await expect(lcd).not.toHaveAttribute("data-st-level", /.+/);
+  await lcd.screenshot({ path: info.outputPath("move.png") });
+  for (const [i, k] of ["1", "2", "3"].entries()) {
+    await stop(page, k);
+    await expect
+      .poll(() =>
+        art.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
+      )
+      .toBeCloseTo([1.04, 1.065, 1.08][i], 3);
+  }
+  await page.reload();
+  await expect(page.locator("#stStory")).toHaveAttribute(
+    "data-step",
+    "suspense",
+  );
+  await expect(lcd).not.toHaveAttribute("data-st-level", /.+/);
+  expect(
+    await art.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
+  ).toBeCloseTo(1.08);
 });
+for (const won of [true, false])
+  test("失敗画面を復元後に復活技から再判定 " + won, async ({ page }) => {
+    await prepare(page);
+    await forceDetails(page, "hold", {
+      phase: "main",
+      hold: won ? "overturn" : "pursuit",
+      ...(won ? { ultimate: "on" } : {}),
+      move: "4",
+      holdTotal: "2",
+      holdLeft: "1",
+    });
+    const pull = () => page.keyboard.press("Space");
+    for (let i = 0; i < 3; i++) {
+      await pull();
+      await stop(page);
+    }
+    await page.reload();
+    await expect(page.locator("#failure")).toBeVisible();
+    await pull();
+    await expect(page.locator("#stStory[data-pursuit] > b")).toHaveText(
+      won ? "復活！ アルティメットユニゾン" : "復活！ 天空ハーモニクス",
+    );
+    await expect(page.locator(".lcd")).not.toHaveAttribute(
+      "data-st-level",
+      /.+/,
+    );
+    await stop(page);
+    await page.reload();
+    await pull();
+    if (won) await finishReveal(page);
+    await expect(page.locator(won ? "#awardArt" : "#failure")).toBeVisible();
+    expect((await read(page)).s.rematch).toBeNull();
+  });

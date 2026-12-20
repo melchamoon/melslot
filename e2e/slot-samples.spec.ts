@@ -188,7 +188,7 @@ test("STの初回は逆回転音、最終は決着音。大当り専用音は結
   await forceDetails(page, "hold", {
     phase: "intro",
     hold: "judge",
-    story: "count",
+    move: "1",
     holdTotal: "2",
   });
   await page.click("#lowerPanel");

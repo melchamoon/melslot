@@ -226,8 +226,6 @@ test("ミュート・効果音ゼロを解除しても入賞音をあとから�
   await count(page, 1);
 });
 
-// Attach the probe before the first navigation. The six-game stories
-// still reload and decode the bank at all four restore points.
 const storyTest = test.extend({
   page: async ({ page }, use) => {
     await observeTakes(page);
@@ -235,126 +233,39 @@ const storyTest = test.extend({
   },
 });
 
-for (const [phase, levels] of [
-  ["intro", [1, 1]],
-  ["main", [1, 2, 2]],
-  ["st", [1, 2, 3, 3]],
-  ["intro", [1, 2, 3, 4, 4]],
-  ["main", [1, 2, 3, 4, 5, 5]],
-  ["st", [1, 2, 3, 4, 5, 5]],
-] as const) {
-  storyTest(
-    phase +
-      "のST" +
-      levels.length +
-      "Gで各色1音、判定Gは決着音のみ。実入賞と復帰を区別する",
-    async ({ page }) => {
-      storyTest.slow(
-        levels.length === 6,
-        "6Gは3G目・虹・判定・精算後の4回を復元し、毎回全SEのデコードを確認する",
-      );
-      await readyTakes(page);
-      const accents = async () =>
-        (await playLog(page))
-          .filter(({ key }) => key === "hotCut" || key === "buildUp")
-          .map(({ key }) => key);
-      const total = levels.length;
-      const peak = String(levels.at(-1));
-      await forceDetails(page, "hold", {
-        phase,
-        hold: "judge",
-        story: "count",
-        holdPeak: peak,
-        holdCut: "none",
-        holdTotal: String(total),
-        holdLeft: String(total),
-      });
-      await page.keyboard.press("Space");
-      await stop(page);
-      await count(page, 0);
-      let sounds = 0;
-      for (const [i, level] of levels.entries()) {
-        const turn = i + 1;
-        const step = turn === total ? "final" : String(turn);
-        const rainbow = level === 5 && turn !== total;
-        const paying = turn === 2 || rainbow;
-        if (paying) await forceNext(page, "chance");
-        await page.keyboard.press("Space");
-        if (turn === 1) {
-          await page.clock.runFor(flowerUnlock - 1);
-          await expect(page.locator(".spinning")).toHaveCount(0);
-          await count(page, 0);
-          await page.clock.runFor(1);
-        }
-        await expect(page.locator("#stStory")).toHaveAttribute(
-          "data-step",
-          step,
-        );
-        await expect(page.locator(".lcd")).toHaveAttribute(
-          "data-st-level",
-          String(level),
-        );
-        if (level !== levels[i - 1] && !rainbow) sounds++;
-        const expected = rainbow
-          ? ["hotCut"]
-          : turn === total
-            ? ["buildUp"]
-            : [];
-        expect(await accents()).toEqual(expected);
-        await count(page, sounds);
-        // Resume once before any stop and once after two stops. In either
-        // case the lever sound belongs to the original, already settled input.
-        const early = rainbow && phase === "main";
-        if (!early) await stop(page, "12");
-        await count(page, sounds);
-        if (turn === 3 || level === 5) {
-          await page.click("#menu");
-          await page.click("#ok");
-          expect(await accents()).toEqual(expected);
-          await count(page, sounds);
-          await page.reload();
-          await readyTakes(page);
-          expect(await accents()).toEqual([]);
-          await expect(page.locator(".spinning")).toHaveCount(early ? 3 : 1);
-          await expect(page.locator("#stStory")).toHaveAttribute(
-            "data-step",
-            step,
-          );
-          await expect(page.locator(".lcd")).toHaveAttribute(
-            "data-st-level",
-            String(level),
-          );
-          await count(page, 0);
-          sounds = 0;
-        }
-        if (early) {
-          await stop(page, "12");
-          await count(page, 0);
-          expect(await accents()).toEqual([]);
-        }
-        await stop(page, "3");
-        // A real paying line is a separate cue from the earlier rise at the lever.
-        if (paying) {
-          const paid = await page.evaluate(
-            () => JSON.parse(localStorage.getItem("melslot.v2")!).s.pay,
-          );
-          expect(paid).toBe(1);
-          sounds++;
-        }
-        await count(page, sounds);
-        if (level === 5) expect(await accents()).toEqual([]);
-      }
-      await expect(page.locator("#stStory")).toHaveAttribute(
-        "data-step",
-        "suspense",
-      );
-      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", peak);
-      await count(page, sounds);
-      await page.reload();
-      await readyTakes(page);
-      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", peak);
-      expect(await accents()).toEqual([]);
-      await count(page, 0);
-    },
-  );
-}
+storyTest(
+  "チャージは既存音、必殺技は決着音を一度だけ鳴らし復元は無音",
+  async ({ page }) => {
+    await readyTakes(page);
+    await forceDetails(page, "hold", {
+      phase: "main",
+      hold: "judge",
+      move: "4",
+      holdPeak: "4",
+      holdTotal: "2",
+    });
+    await page.keyboard.press("Space");
+    await stop(page);
+    await forceNext(page, "miss");
+    await page.keyboard.press("Space");
+    await page.clock.runFor(flowerUnlock);
+    await count(page, 1);
+    await stop(page);
+    await forceNext(page, "miss");
+    await page.keyboard.press("Space");
+    const cues = async () =>
+      (await playLog(page))
+        .filter((t) => ["hotCut", "buildUp", "normalCut"].includes(t.key))
+        .map((t) => t.key);
+    expect(await cues()).toEqual(["buildUp"]);
+    await stop(page, "12");
+    await page.reload();
+    await readyTakes(page);
+    expect(await cues()).toEqual([]);
+    await stop(page, "3");
+    await expect(page.locator("#stStory")).toHaveAttribute(
+      "data-step",
+      "suspense",
+    );
+  },
+);

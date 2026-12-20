@@ -138,11 +138,6 @@
     auto,
     125% auto;
 }
-#stStory[data-story="answer"] .st-last-cut[data-fallback] .last-slice::before {
-  background-position:
-    50% 50%,
-    68% 26%;
-}
 .last-streak::before,
 .last-streak::after {
   content: "";

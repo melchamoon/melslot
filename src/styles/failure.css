@@ -251,7 +251,7 @@ main[inert] .failure-card:not([data-restored]) .last-echo::after {
     linear-gradient(90deg, #170d263d, transparent 40%, #22153622);
 }
 .failure-card[data-kind="hold"][data-story] {
-  background: var(--still) center / cover no-repeat #11152e;
+  background: var(--still) center / 108% auto no-repeat #11152e;
 }
 .failure-card[data-kind="hold"][data-story]::before {
   background: var(--failure-shade);

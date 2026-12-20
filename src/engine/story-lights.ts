@@ -1,88 +1,73 @@
-import { storyRates } from "./st-trigger.ts";
-import type { GameState, Hold } from "./types.ts";
-
-const storyTotals = [2, 3, 4, 5] as const;
-type Length = (typeof storyTotals)[number];
+import type { Technique } from "./types.ts";
 export const stages = [1, 2, 3, 4, 5] as const;
 
-// Final colour shares, blue to rainbow. A lost story never reaches rainbow.
-const lossColours = [0.4, 0.3, 0.2, 0.1] as const;
-const winColours = [0.05, 0.15, 0.25, 0.4, 0.15] as const;
-// Winning stories already know their colour, so their length only feeds
-// the drama rank. Keep the original 100-cell draw for them.
-const hitLengths = [18, 25, 30, 27] as const;
-
-// A story that starts without a right can still win on each of its t
-// turns. Draw the lengths so that the stories that stay lost end on
-// blue, yellow, green and red at the loss shares above.
-function missWeights(upgrade: number) {
-  const raw = lossColours.map((p, i) => p / (1 - upgrade) ** (i + 2));
-  const sum = raw.reduce((a, b) => a + b, 0);
-  return raw.map((w) => w / sum);
+const short = 39,
+  medium = 31;
+// Independent decimal cells of the original conditional roll. No draw
+// is borrowed from a future role. Even a one-game charge can be red.
+export function chargePlan(hit: boolean, seed: number) {
+  const ticket = Math.min(99999999, Math.floor(seed * 100000000));
+  const colour = Math.floor(ticket / 1000000);
+  const limits = hit ? [5, 20, 45, 85, 100] : [40, 70, 90, 100];
+  const peak = stages[limits.findIndex((n) => colour < n)];
+  const length = Math.floor(ticket / 10000) % 100;
+  const total = hit
+    ? length < 18
+      ? 2
+      : length < 43
+        ? 3
+        : 4
+    : length < short
+      ? 2
+      : length < short + medium
+        ? 3
+        : 4;
+  const actor = Math.floor(ticket / 100) % 100;
+  const pair = actor < (hit ? 40 : 18);
+  const power = ticket % 100;
+  const tier = power < (hit ? 12 : 65) ? 0 : power < (hit ? 65 : 95) ? 1 : 2;
+  const move: Technique =
+    peak === 5
+      ? 6
+      : pair
+        ? tier === 0
+          ? 3
+          : 6
+        : actor % 2
+          ? ([1, 4, 7] as const)[tier]
+          : ([2, 5, 8] as const)[tier];
+  return { total, peak, move, route: 1 - (seed * 100000000 - ticket) } as const;
 }
 
-export function storyLength(s: GameState, won: boolean, cell: number): Length {
-  const weights = won
-    ? hitLengths.map((n) => n / 100)
-    : missWeights(storyRates(s).upgrade);
-  let ticket = cell / 100;
-  for (const [i, w] of weights.entries()) {
-    ticket -= w;
-    if (ticket < 0) return storyTotals[i] ?? 5;
-  }
-  return 5;
-}
-
-// Work in joint probabilities per ST spin, without sampling a role or
-// changing a wager. Late wins come from open stories and can only raise
-// the light, so give them colours first, from the longest story down.
-// Stories won at the start fill the rest of each colour. A V always
-// ends on the rainbow, so it stays out of these shares.
-function lightTable(s: GameState) {
-  const { miss, hit, upgrade } = storyRates(s);
-  const weights = missWeights(upgrade);
-  const late = weights.map((w, i) => miss * w * (1 - (1 - upgrade) ** (i + 2)));
-  const total = hit + late.reduce((a, b) => a + b, 0);
-  const room = winColours.map((p) => p * total);
-  const lateShares = late.map(() => [0, 0, 0, 0, 0]);
-  for (let i = late.length - 1; i >= 0; i--) {
-    const open = room.map((r, c) => (c >= i ? Math.max(0, r) : 0));
-    const sum = open.reduce((a, b) => a + b, 0);
-    for (const [c, r] of open.entries()) {
-      const share = sum ? r / sum : c === 4 ? 1 : 0;
-      lateShares[i][c] = share;
-      room[c] -= late[i] * share;
-    }
-  }
-  // `hit` is the share of stories won at the start, without V.
-  const free = room.map((r) => Math.max(0, r));
-  const sum = free.reduce((a, b) => a + b, 0);
-  const startShares = free.map((r) => (sum ? r / sum : 0));
-  return { startShares, lateShares };
-}
-
-function pick(shares: readonly number[], ticket: number, floor = 0) {
-  for (let c = floor; c < shares.length; c++) {
-    ticket -= shares[c];
-    if (ticket < 0) return stages[c];
-  }
-  return stages[shares.length - 1];
-}
-
-// The fraction inside a rank/length cell is uniform for either result.
-// Couple the two possible endings using that same fraction. A later
-// rewrite may raise the light, never take a light away or extend the ST.
-export function storyLights(
-  s: GameState,
-  total: Length,
-  hit: boolean,
-  fraction: number,
-): Pick<Hold, "peak" | "onWin"> {
-  const { startShares, lateShares } = lightTable(s);
-  if (hit) return { peak: pick(startShares, fraction) };
-  const index = total - 2;
+// All entries are the denominator. q is the chance to acquire a right on
+// one more lever. A planned loss must survive both the failure and attack
+// games to remain a loss. Unplanned wins on the failure lever also revive.
+export function revivalRates({
+  hit,
+  miss,
+  upgrade: q,
+}: {
+  hit: number;
+  miss: number;
+  upgrade: number;
+}) {
+  const entries = q + miss;
+  const l = 1 - q;
+  const survive =
+    (l ** 2 * (short + medium * l + (100 - short - medium) * l * l)) / 100;
+  const lost = (miss * survive) / entries;
+  const eligible = (hit + miss * (1 - survive)) / entries;
+  if (!lost) return { win: 0, loss: 0 };
+  // Target 1/12 losses and 1/4 wins. At extreme settings or with lit
+  // lamps, cap frequency before running out of eligible wins or losses.
+  const target = Math.min(
+    1 / 3,
+    4 * lost * l * l,
+    (eligible + lost * q) / (1 - 1 / (4 * l)),
+  );
+  const planned = target / (4 * l * l);
   return {
-    peak: stages[index],
-    onWin: pick(lateShares[index], fraction, index),
+    loss: planned / lost,
+    win: eligible ? (target - planned - (lost - planned) * q) / eligible : 0,
   };
 }

@@ -7,7 +7,6 @@ import { gameZone } from "./engine/zone.ts";
 import { leftVictory } from "./engine/reels.ts";
 import { inPractice, practiceChange, songEnded } from "./engine/practice.ts";
 import { stageVoice, stageVoices } from "./st-voices.ts";
-import { storyLine } from "./st-story.ts";
 import { screenPlace, cues } from "./story.ts";
 import { parkDisplay, type ParkTone } from "./engine/park.ts";
 import { parkLine } from "./night-park.ts";
@@ -222,8 +221,7 @@ function currentLine(s: GameState): Line {
     return park.quiet ? line() : parkLine(park, spin?.stopped.length ?? 3);
   const exchange = greenRoomLine(s);
   if (exchange) return line(exchange.text, exchange.speaker);
-  const challenge = storyLine(s);
-  if (challenge) return line(challenge.text, challenge.speaker);
+  if (s.hold?.story && (spin || s.hold.left !== s.hold.total)) return line();
   if (practiceChange(s)) return line();
   if (s.mode === "normal" && s.cue && !inPractice(s.cue)) {
     if (!spin) {

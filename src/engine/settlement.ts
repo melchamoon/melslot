@@ -15,6 +15,7 @@ import {
   qualifyingNet,
   readyForFinale,
 } from "./results.ts";
+import { performer } from "./hold-story.ts";
 import { baseSkills, rushGames, settleHold } from "./rush.ts";
 import { applySkill, openGifts, awardPoints, resetGifts } from "./gifts.ts";
 import { bonusConsumption, roles } from "./rules.ts";
@@ -257,6 +258,44 @@ export function advanceGame(s: GameState, spin: Spin) {
     return;
   }
   if (blueAmount) return;
+  if (s.rematch && spin.rush?.pursuit) {
+    const { right } = spin.rush;
+    const move =
+      right && (s.rematch.ultimate || s.rematch.story === "unison")
+        ? 9
+        : s.rematch.story === "count"
+          ? 8
+          : 7;
+    s.hold = {
+      part: s.rematch.part,
+      story: performer(move),
+      total: 2,
+      left: 1,
+      pursuit: true,
+      move,
+      ...(right ? { right } : {}),
+      ...(right?.middle ? { middle: true as const } : {}),
+    };
+    s.rematch = null;
+    return;
+  }
+  const h = s.hold;
+  if (h?.story && spin.rush?.final && !h.pursuit && !event) {
+    const right = spin.rush.right;
+    const planned =
+      h.revival === "always" || h.revival === (right ? "win" : "miss");
+    if (!right || planned) {
+      s.rematch = {
+        story: h.story,
+        part: h.part,
+        ...(planned ? { planned: true as const } : {}),
+        ...(right ? { right } : {}),
+        ...(h.ultimate ? { ultimate: true as const } : {}),
+      };
+      s.hold = null;
+      return;
+    }
+  }
   if (spin.rush?.right || event === "judge") {
     if (event === "judge") {
       if (s.mode !== "rush") beginAT(s, track);
@@ -269,18 +308,6 @@ export function advanceGame(s: GameState, spin: Spin) {
     }
     beginJudge(s, spin.rush?.right ?? rightFor(s), spin.setting);
     return announce(s, "bonus", "ボーナス確定！");
-  }
-  // A lost closing game keeps the ST timer. The failure card's game spends
-  // the story's one game at its own third stop, or overturns the loss.
-  const story = s.hold?.story;
-  if (s.mode === "rush" && spin.rush?.final && story && !event) {
-    s.rematch = {
-      story,
-      part: s.hold!.part,
-      ...(s.hold!.overturn ? { overturn: true as const } : {}),
-    };
-    s.hold = null;
-    return;
   }
   s.rematch = null;
   const entry = spin.rush?.hold;

@@ -1,7 +1,7 @@
 import { isTrigger, chances } from "./st-trigger.ts";
 export { level } from "./st-trigger.ts";
 import { improveRight, rightFor } from "./judge-right.ts";
-import { beforeExtension, paceStory, withStory } from "./hold-story.ts";
+import { withStory } from "./hold-story.ts";
 import type {
   Role,
   Hold,
@@ -13,13 +13,12 @@ import type {
 
 export const rushGames = { intro: 20, main: 50, st: 10 } as const;
 export { baseSkills, parts } from "./skills.ts";
-const previous = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5 } as const;
+const previous = { 2: 1, 3: 2, 4: 3 } as const;
 
 function progress(hold: Hold, up: boolean): RushDraw {
-  const next = paceStory(hold);
-  if (next.left === 1)
-    return { final: true, up, ...(next.right ? { right: next.right } : {}) };
-  return { hold: { ...next, left: previous[next.left] }, up };
+  if (hold.left === 1)
+    return { final: true, up, ...(hold.right ? { right: hold.right } : {}) };
+  return { hold: { ...hold, left: previous[hold.left] }, up };
 }
 function follow(s: GameState, hold: Hold, role: Role, rng: Random): RushDraw {
   let right = hold.right;
@@ -40,10 +39,16 @@ function follow(s: GameState, hold: Hold, role: Role, rng: Random): RushDraw {
     right !== hold.right,
   );
 }
-// The failure card's game draws like a closing game that has not won yet.
+// No presentation draw on the failure lever. Only a newly won right can add a revival.
 function rematchDraw(s: GameState, r: Rematch, role: Role, rng: Random) {
-  if (r.overturn) return { final: true, up: true, right: rightFor(s) };
-  return follow(s, { left: 1, part: r.part, story: r.story }, role, rng);
+  const draw = follow(
+    s,
+    { left: 1, part: r.part, story: r.story, right: r.right },
+    role,
+    rng,
+  );
+  if (draw.right || r.planned) draw.pursuit = true;
+  return draw;
 }
 export function rushDraw(
   s: GameState,
@@ -97,12 +102,12 @@ export function validateStory(s: GameState) {
     (!(s.rematch || s.hold?.left === 1) || !draw.final || spin?.event)
   )
     throw Error("invalid story award");
-  if (s.hold && draw) {
-    const prior = s.hold.right;
+  if ((s.hold || s.rematch) && draw) {
+    const prior = s.hold?.right ?? s.rematch?.right;
     const right = draw.right ?? next?.right;
     if (
-      (s.hold.left > 1 && (!next || draw.final || spin?.event)) ||
-      (s.hold.left === 1 && (!draw.final || spin?.event)) ||
+      (s.hold && s.hold.left > 1 && (!next || draw.final || spin?.event)) ||
+      ((s.rematch || s.hold?.left === 1) && (!draw.final || spin?.event)) ||
       (!!prior &&
         (!right ||
           (prior.middle && !right.middle) ||
@@ -113,7 +118,7 @@ export function validateStory(s: GameState) {
   }
   if (
     (s.upper || s.doubleNext) &&
-    [s.hold?.right, draw?.right, next?.right].some(
+    [s.hold?.right, s.rematch?.right, draw?.right, next?.right].some(
       (right) => right?.floor === "bonus",
     )
   )
@@ -123,12 +128,17 @@ export function validateStory(s: GameState) {
     return;
   }
   const h = s.hold;
-  const extending = h && beforeExtension(h) !== h;
   if (
-    (extending && (!next?.right || !draw?.up)) ||
-    (next && beforeExtension(next) !== next)
+    draw?.pursuit !== undefined &&
+    (!s.rematch || !draw.final || !Object.is(draw.pursuit, true))
   )
-    throw Error("invalid ST extension");
+    throw Error("invalid pursuit");
+  if (
+    s.rematch &&
+    draw &&
+    !!draw.pursuit !== !!(draw.right || s.rematch.planned)
+  )
+    throw Error("invalid revival");
   if (next && !h && (next.left !== next.total || next.vMissed))
     throw Error("invalid ST entry");
   if (
@@ -137,10 +147,11 @@ export function validateStory(s: GameState) {
     (next.total !== h.total ||
       next.left !== h.left - 1 ||
       next.story !== h.story ||
-      next.peak !== (extending ? h.onWin : h.peak) ||
-      next.onWin !== h.onWin ||
-      next.cut !== h.cut ||
-      next.cutRoll !== h.cutRoll ||
+      next.peak !== h.peak ||
+      next.move !== h.move ||
+      next.pursuit !== h.pursuit ||
+      next.revival !== h.revival ||
+      next.ultimate !== h.ultimate ||
       (h.middle && !next.middle) ||
       next.vMissed !== h.vMissed ||
       next.guaranteed !== h.guaranteed)

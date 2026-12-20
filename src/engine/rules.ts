@@ -69,7 +69,7 @@ export const flags = {
   common: "右下がりベル",
   orderBell: "押し順ベル",
   prelude: "楽曲チャレンジ（セッション当選）",
-  hold: "ストーリー",
+  hold: "必殺ライブチャレンジ",
   judge: "LIVE JUDGE",
   stamp: "スタンプカード",
   cz: "セッション",

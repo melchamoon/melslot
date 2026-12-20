@@ -1,9 +1,8 @@
 import { decideJudge } from "../src/engine/live-judge.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { initial, maxBet, start, stop } from "../src/engine/game.ts";
+import { initial, start, stop } from "../src/engine/game.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
-import { revealPositions } from "../src/engine/reels.ts";
 import { victoryCue } from "../src/engine/sound-cues.ts";
 import { rushDraw } from "../src/engine/rush.ts";
 import type { GameState, Flag } from "../src/engine/types.ts";
@@ -93,7 +92,7 @@ await test("設定6では区間別の当選率を入口とHOLDに適用し、発
     const missed = rushDraw(s, "replay", () => losingRoll)?.hold;
     assert(missed && !missed.right);
     assert.equal(!!rushDraw(s, "replay", () => 0.4)?.hold, phase === "st");
-    s.hold = { ...missed, left: 1, onWin: undefined };
+    s.hold = { ...missed, left: 1 };
     assert(rushDraw(s, "replay", () => winningRoll)?.right);
     assert(!rushDraw(s, "replay", () => losingRoll)?.right);
     s.hold = null;
@@ -162,81 +161,6 @@ await test("アンコールの自然抽選は全対象で最終Gからも発展�
       }
 });
 
-const stories = [
-  ["count", 5, 45],
-  ["answer", 22, 75],
-  ["unison", 59, 98],
-] as const;
-const lengths = [
-  [2, 10, 25],
-  [3, 30, 65],
-  [4, 53, 83],
-  [5, 90, 97],
-] as const;
-await test("全区間で3演目×2〜5Gの当落を保つ。セッション柄は入口だけ、残りは1Gだけ消化、結果は1G保持", () => {
-  for (const [phase, left, upper, resume] of sections)
-    for (const won of [true, false])
-      for (const [story, hitRank, missRank] of stories)
-        for (const [total, hitLength, missLength] of lengths) {
-          let s = live(phase, left, upper);
-          const [chance, entry] = phase === "st" ? [0.25, 1] : [0.1, 0.4];
-          const cell = won
-            ? hitRank * 100 + hitLength
-            : missRank * 100 + missLength;
-          // A won story takes its length from the colour drawn with the
-          // fraction inside the cell. Aim at the middle of blue to red.
-          const fraction = won ? [0.03, 0.13, 0.34, 0.66][total - 2] : 0.0001;
-          const residual = (cell + fraction) / 1e4;
-          const roll = won
-            ? residual * chance
-            : chance + residual * (entry - chance);
-          const queue = [roll, 0.99];
-          assert(start(s, "replay", () => queue.shift() ?? 0.99));
-          finish(s);
-          s = reload(s);
-          assert.equal(s.hold?.total, total);
-          assert.equal(enteringStory(s), story);
-          assert.equal(s.hold?.guaranteed, undefined);
-          assert.equal(s.verdict, null);
-          for (let turn = total; turn >= 1; turn--) {
-            assert.equal(s.left, left);
-            assert.equal(s.hold?.left, turn);
-            assert.equal(s.hold?.story, story);
-            assert.equal(s.hold?.total, total);
-            const old = s.positions;
-            assert(start(s, "miss", () => 0.99));
-            assert.deepEqual(
-              s.positions,
-              turn === total ? revealPositions() : old,
-            );
-            assert(stop(s, 2));
-            s = reload(s);
-            assert.equal(enteringStory(s), undefined);
-            finish(s);
-          }
-          assert.equal(s.totalIn, total * 3);
-          assert.equal(s.games, 1 + total);
-          assert.equal(s.hold, null);
-          assert.equal(s.hits, Number(won));
-          assert.equal(s.verdict?.story, story);
-          assert.equal(s.verdict?.won, won);
-          assert.equal(s.mode, "rush");
-          assert.equal(s.judge?.step, won ? "win" : undefined);
-          if (won) assert.equal(s.resume, resume);
-          else assert.equal(s.left, left);
-          const verdict = s.verdict;
-          play(s, "bell");
-          // A loss spends its one game behind the failure card.
-          if (!won) assert.equal(s.left, left - 1);
-          assert(maxBet(s));
-          s = reload(s);
-          assert.deepEqual(won ? s.bonusNotice : s.resultNotice, verdict);
-          assert(start(s, "miss", () => 0.99));
-          assert.equal(s.bonusNotice, null);
-          assert.equal(s.resultNotice, null);
-        }
-});
-
 await test("各STで中段チェリーからW以上。青優遇後も本抽選前に種類が決まらない", () => {
   for (const [phase, left, upper, resume] of sections)
     for (const promotions of [0, 1, 2]) {
@@ -277,7 +201,7 @@ await test("残り1Gでストーリーを外したときも、区間の終了と
     assert(start(s, "replay", () => 0.35));
     finish(s);
     assert(s.hold?.story);
-    const { story, total } = s.hold;
+    const { story, total, move } = s.hold;
     assert(total);
     for (let turn = 0; turn < total; turn++) {
       assert.equal(s.left, 1);
@@ -288,7 +212,7 @@ await test("残り1Gでストーリーを外したときも、区間の終了と
     assert.equal(s.phase, phase);
     assert.equal(s.mode, "rush");
     assert.equal(s.left, 1);
-    const miss = { won: false, kind: "hold", story };
+    const miss = { won: false, kind: "hold", story, move };
     assert.deepEqual(s.verdict, miss);
     play(s, "miss");
     assert.deepEqual(reload(s).resultNotice, miss);

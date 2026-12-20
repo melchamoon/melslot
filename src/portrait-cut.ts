@@ -1,6 +1,6 @@
 import { asset } from "./files.ts";
-import type { CloseUp } from "./st-shot.ts";
 import "./styles/st-last-cut.css";
+type CloseUp = "drum" | "string" | "duo";
 
 const stills = new Map<CloseUp, HTMLImageElement>();
 

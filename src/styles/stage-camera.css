@@ -87,46 +87,6 @@
   }
 }
 
-@property --story-lens {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 1;
-}
-.lcd[data-stage-pan] #stStory[data-rising] {
-  transition: --story-lens 510ms cubic-bezier(0.18, 0.76, 0.22, 1);
-}
-/* Only the establishing shot breathes. From the second colour on,
-   changes of focus affect the light, not the saved lens distance. */
-.lcd[data-stage-pan][data-st-level="1"] #stStory {
-  --story-lens: var(--story-near, 1.012);
-}
-#stStory[data-story="count"] {
-  --story-near: 1.007;
-  --story-time: 4.7s;
-}
-#stStory[data-story="answer"] {
-  --story-time: 5.3s;
-}
-#stStory[data-story="unison"] {
-  --story-time: 6.1s;
-  --story-near: 1.016;
-}
-.lcd[data-stage-pan]
-  #stStory:not([hidden], [data-step="win"], [data-step="miss"], [data-step="v"])
-  > img.ready {
-  animation: story-focus var(--story-time) ease-in-out -1.4s alternate infinite;
-  animation-play-state: var(--stage-play, running);
-}
-@keyframes story-focus {
-  from {
-    scale: 1;
-    filter: brightness(0.975);
-  }
-  to {
-    scale: var(--story-lens, 1);
-    filter: brightness(1.055);
-  }
-}
 main[inert] .lcd,
 .lcd[data-stage-pan="paused"] {
   --stage-play: paused;

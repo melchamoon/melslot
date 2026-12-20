@@ -511,7 +511,7 @@ test("ST失敗画面の1Gで当選しても第3停止は入賞音だけ。復元
   await forceDetails(page, "hold", {
     phase: "st",
     hold: "",
-    story: "count",
+    move: "1",
     holdTotal: "2",
     holdLeft: "1",
   });
@@ -535,6 +535,10 @@ test("ST失敗画面の1Gで当選しても第3停止は入賞音だけ。復元
   await ready(page);
   await expect(card.locator("b")).toHaveText("チャレンジ失敗");
   await sounds(page);
+  await pull(page);
+  await expect(page.locator("#stStory[data-pursuit]")).toBeVisible();
+  await finish(page);
+  await sounds(page);
   const onset = await pull(page);
   await page.clock.runFor(bonusUnlock);
   await expect(card).toHaveCount(0);
@@ -551,7 +555,7 @@ for (const muted of [false, true]) {
       await forceDetails(page, "hold", {
         phase: "intro",
         hold: "judge",
-        story: "unison",
+        move: "6",
         holdV: "on",
       });
       if (muted) await page.click("#sound");

@@ -232,7 +232,7 @@ test("CZの1G目から開始、当該Gだけ外す、最終G失敗と上位最�
   await expect(page.locator("#phrase")).toHaveCount(0);
   expect(["rush", "legend"]).toContain((await read(page)).s.mode);
 });
-test("STの区間・残りGと3つのストーリーを指定し、開始時のVだけを予約できる", async ({
+test("STの区間・残りGと必殺技を指定し、開始時のVだけを予約できる", async ({
   page,
 }) => {
   await selectFlag(page, "hold");
@@ -240,7 +240,7 @@ test("STの区間・残りGと3つのストーリーを指定し、開始時のV
   await expect(page.locator("#force option")).toHaveText([
     "通常ST",
     "上位ST",
-    "ストーリー",
+    "必殺ライブチャレンジ",
   ]);
   await page.check("#useDetails");
   await expect(page.locator("#draw-phase option")).toHaveText([
@@ -249,12 +249,7 @@ test("STの区間・残りGと3つのストーリーを指定し、開始時のV
     "アンコールST 10G",
   ]);
   const left = page.locator("#draw-left");
-  await expect(page.locator("#draw-story option")).toHaveText([
-    "自動",
-    "弱・消えたカウント",
-    "中・アドリブの応酬",
-    "強・最後のユニゾン",
-  ]);
+  await expect(page.locator("#draw-move option")).toHaveCount(9);
   for (const [phase, max] of [
     ["intro", "20"],
     ["main", "50"],
@@ -273,40 +268,33 @@ test("STの区間・残りGと3つのストーリーを指定し、開始時のV
     "アンコールST 10G",
   ]);
   await expect(left).toHaveValue("50");
-  await page.selectOption("#draw-story", "count");
+  await page.selectOption("#draw-move", "1");
   await expect(page.locator("#draw-holdV")).toHaveCount(0);
-  await page.selectOption("#draw-story", "unison");
+  await page.selectOption("#draw-move", "6");
   await page.selectOption("#draw-hold", "");
   await expect(page.locator("#draw-holdV")).toHaveCount(0);
   await page.selectOption("#draw-hold", "judge");
-  for (const n of [2, 3, 4, 5]) {
+  for (const n of [2, 3, 4]) {
     await page.selectOption("#draw-holdTotal", String(n));
     await expect(page.locator("#draw-holdLeft option")).toHaveCount(n);
     await expect(page.locator("#draw-holdLeft")).toHaveValue(String(n));
     await page.selectOption("#draw-holdLeft", "1");
   }
   await page.selectOption("#draw-holdV", "on");
-  await expect(page.locator("#draw-holdTotal option")).toHaveText(["6 G"]);
-  await expect(page.locator("#draw-holdLeft")).toHaveValue("6");
-  await expect(page.locator("#draw-holdLeft option")).toHaveText([
-    "6 G",
-    "5 G",
-    "4 G",
-    "3 G",
-  ]);
+  await page.selectOption("#draw-holdLeft", "4");
   await left.fill("21");
   await expect(page.locator("#drawFields")).not.toContainText(/AT|HOLD/);
   await page.click("#queueFlag");
   await page.reload();
-  await expect(page.locator("#queued")).toContainText("ストーリー");
+  await expect(page.locator("#queued")).toContainText("必殺ライブチャレンジ");
   await play(page);
   expect((await read(page)).s).toMatchObject({
     phase: "main",
     left: 21,
     upper: true,
     hold: {
-      total: 6,
-      left: 6,
+      total: 4,
+      left: 4,
       peak: 5,
       story: "unison",
       guaranteed: true,

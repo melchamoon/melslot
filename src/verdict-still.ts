@@ -1,4 +1,5 @@
-import type { GameState, HoldStory, Verdict } from "./engine/types.ts";
+import type { GameState, Technique, Verdict } from "./engine/types.ts";
+import { defaultMove } from "./engine/hold-story.ts";
 import { asset } from "./files.ts";
 
 // Only retain the picture, never the old question, counters or controls.
@@ -21,16 +22,17 @@ export function rememberVerdict(s: GameState, screen: HTMLElement) {
 
 // CSS resolves a custom property's relative URL against the stylesheet
 // using it. Resolve against the HTML page before handing it to either layer.
-export function storyStill(story: HoldStory, base: string) {
-  const url = new URL(asset("assets/st-" + story + ".jpg"), base);
+export function storyStill(move: Technique, base: string) {
+  const url = new URL(asset("assets/st-move-" + move + ".jpg"), base);
   return 'url("' + url.href + '")';
 }
 
 export function useVerdictStill(card: HTMLElement, verdict: Verdict) {
   // A saved story can restore its picture without the outgoing DOM.
   const still = verdict.story
-    ? storyStill(verdict.story, card.baseURI)
+    ? storyStill(verdict.move ?? defaultMove[verdict.story], card.baseURI)
     : stills.get(verdict);
+  card.style.backgroundSize = verdict.story ? "108% auto" : "";
   if (still) card.style.setProperty("--outgoing", still);
   else card.style.removeProperty("--outgoing");
   if (verdict.story && !verdict.won && still)

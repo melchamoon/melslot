@@ -142,7 +142,7 @@ function fieldList(
 function detailSummary(flag: Flag, details: Draft) {
   const { fields } = describe(flag, details);
   // Keep the selected color visible even when the summary spans several lines.
-  for (const id of ["holdCut", "holdPeak"]) {
+  for (const id of ["move", "holdPeak"]) {
     const index = fields.findIndex((field) => field.id === id);
     if (index > 0) fields.unshift(...fields.splice(index, 1));
   }

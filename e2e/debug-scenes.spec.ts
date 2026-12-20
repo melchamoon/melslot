@@ -39,7 +39,7 @@ test("320pxで見どころを比較し、元の予約を残したまま詳細を
   );
   await expect(page.locator("#sceneChoice optgroup")).toHaveCount(7);
   await expect(page.locator("#sceneChoice option")).toHaveCount(21);
-  await expect(page.locator("#sceneGuide")).toContainText("アンコールSTで5G");
+  await expect(page.locator("#sceneGuide")).toContainText("アンコールSTで4G");
   await expect(page.locator("#reserveScene")).toHaveText("予約を置き換え");
   await expect
     .poll(() =>
@@ -58,8 +58,8 @@ test("320pxで見どころを比較し、元の予約を残したまま詳細を
   await expect(page.locator("#force")).toHaveValue("hold");
   await expect(page.locator("#useDetails")).toBeChecked();
   await expect(page.locator("#draw-phase")).toHaveValue("st");
-  await expect(page.locator("#draw-story")).toHaveValue("unison");
-  await expect(page.locator("#draw-holdTotal")).toHaveValue("5");
+  await expect(page.locator("#draw-ultimate")).toHaveValue("on");
+  await expect(page.locator("#draw-holdTotal")).toHaveValue("4");
   await page.selectOption("#draw-holdTotal", "3");
   expect((await saved(page)).debug?.force).toBe("bell");
   await page.click("#queueFlag");

@@ -46,10 +46,17 @@ await test("確定スイカ・チェリー・中段チェリーのVは左停止�
       assert.equal(s.pay, matched && role !== "melon" ? 2 : 0);
       assert(s.hold?.right && s.hold.guaranteed);
       assert.equal(s.hold.peak, 5);
-      for (let game = 1; game <= 6; game++) {
+      const total = s.hold.total!;
+      for (let game = 1; game <= total; game++) {
         assert(start(s, "miss"));
-        assert.equal(storyFrame(s, false)?.level, Math.min(game, 5));
-        assert.equal(storyFrame(s, false)?.step, game === 6 ? "final" : game);
+        assert.equal(
+          storyFrame(s, false)?.level,
+          game === total ? 0 : 1 + Math.floor((4 * (game - 1)) / (total - 1)),
+        );
+        assert.equal(
+          storyFrame(s, false)?.step,
+          game === total ? "final" : game,
+        );
         for (const i of order) {
           const spin = s.spin!;
           assert(stop(s, i));

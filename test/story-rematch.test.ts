@@ -70,7 +70,7 @@ await test("失敗画面のゲームは新しいストーリーを始めず、�
   assert.equal(s.left, 4);
 });
 
-await test("失敗画面のゲームで当選してもBETと復元では失敗のまま。次のレバーでセッション柄を揃える", () => {
+await test("失敗画面のゲームで当選してもBETと復元では失敗のまま。復活技を経てからセッション柄を揃える", () => {
   for (const flag of ["strong", "middleCherry"] as const) {
     const s = rush("main", 20);
     lose(s);
@@ -80,16 +80,18 @@ await test("失敗画面のゲームで当選してもBETと復元では失敗�
     finish(s);
     assert.equal(s.resultNotice, loss);
     assert.equal(s.bonusNotice, null);
-    assert.equal(s.judge?.step, "win");
-    assert.equal(s.resume, 19);
-    assert.equal(s.verdict?.won, true);
-    assert.equal(s.verdict?.story, s.resultNotice?.story);
-    assert.equal(s.rematch, null);
+    assert.equal(s.judge, null);
+    assert(s.hold?.right && s.hold.pursuit);
+    assert.equal(s.left, 20);
     const t = reload(s);
     assert.deepEqual(t.resultNotice, loss);
     assert(maxBet(t));
     assert.deepEqual(t.resultNotice, loss);
     const ready = reload(t);
+    lever(ready, "miss");
+    finish(ready);
+    assert(ready.verdict?.won);
+    assert.equal(ready.resume, 19);
     assert.equal(lever(ready, "miss"), "jackpot");
     assert.equal(ready.resultNotice, null);
     assert.equal(ready.bonusNotice?.kind, "judge");
@@ -107,7 +109,7 @@ await test("失敗画面のゲームで引いたリプレイは当落にかか�
     lever(s, "replay", roll);
     const spin = s.spin!;
     finish(s);
-    assert.equal(s.verdict?.won ?? false, won);
+    assert.equal(!!s.hold?.right, won);
     assert.equal(payoutCue(s, spin), "replay");
   }
 });
@@ -122,24 +124,39 @@ await test("失敗画面のゲームの途中で再読み込みしても同じ�
   assert.deepEqual(t.spin?.rush, s.spin?.rush);
   assert.deepEqual(t.rematch, s.rematch);
   finish(t);
-  assert.equal(t.verdict?.won, true);
+  assert(t.hold?.right && t.hold.pursuit);
   assert.equal(t.resultNotice?.won, false);
 });
 
-await test("デバッグの失敗 → 確定は失敗画面のゲームの役によらず当選", () => {
-  const s = rush("st", 10);
-  assert(start(s, "miss", () => 0.99));
-  finish(s);
-  s.hold = { left: 1, total: 2, part: 0, story: "count", overturn: true };
-  lever(s, "miss");
-  finish(s);
-  assert.equal(s.rematch?.overturn, true);
-  lever(s, "miss");
-  finish(s);
-  assert.equal(s.verdict?.won, true);
-  assert.equal(s.resultNotice?.won, false);
+await test("復活は事前に決定し、失敗レバーで外れなら演出抽選を一切しない", () => {
+  for (const win of [true, false]) {
+    const s = rush("main", 10);
+    s.hold = {
+      left: 1,
+      total: 2,
+      part: 0,
+      story: "unison",
+      move: 6,
+      revival: "always",
+      ...(win ? { right: { floor: "bonus" as const } } : {}),
+    };
+    lever(s, "miss");
+    finish(s);
+    assert(s.rematch?.planned);
+    assert.equal(s.verdict?.won, false);
+    const t = reload(s);
+    lever(t, "miss");
+    finish(t);
+    assert(t.hold?.pursuit);
+    assert.equal(t.hold.move === 9, win);
+    assert.equal(t.left, 10);
+    lever(t, "miss");
+    finish(t);
+    assert.equal(t.verdict?.won, win);
+    assert.equal(t.rematch, null);
+    assert.equal(win ? t.resume : t.left, 9);
+  }
 });
-
 await test("rematch を持たない変更前のセーブは物語の途中でも読み込める", () => {
   const s = initial();
   s.mode = "rush";

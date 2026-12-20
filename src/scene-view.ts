@@ -9,12 +9,7 @@ import {
   validReadout,
 } from "./scene-readout.ts";
 import { place } from "./story.ts";
-import {
-  announcedVictory,
-  isHoldStory,
-  storyLevel,
-} from "./engine/hold-story.ts";
-import { stages } from "./engine/story-lights.ts";
+import { announcedVictory, isHoldStory } from "./engine/hold-story.ts";
 import { bonusTypes, modes, phases } from "./engine/rules.ts";
 import { questionRate, questionKind } from "./question-color.ts";
 
@@ -36,9 +31,6 @@ export function beforeSettlement(s: GameState): SceneHold {
     ...(parkTurn ? { parkTurn } : {}),
     ...(s.hold?.story ? { story: s.hold.story } : {}),
     ...(announcedVictory(s.hold) ? { guaranteed: true } : {}),
-    ...(s.hold?.story && s.hold.left === 1
-      ? { storyLevel: storyLevel(s) }
-      : {}),
     ...(s.legend ? { legend: s.legend } : {}),
   };
 }
@@ -196,13 +188,6 @@ export function restoreScene(s: GameState, old?: SceneHold) {
     old.guaranteed !== true
   )
     delete old.guaranteed;
-  if (
-    !old.story ||
-    !old.storyLevel ||
-    !stages.includes(old.storyLevel) ||
-    (old.storyLevel === 5 && !s.verdict?.won)
-  )
-    delete old.storyLevel;
   if (
     !s.verdict ||
     !questionKind(s, old) ||

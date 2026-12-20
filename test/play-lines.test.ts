@@ -159,17 +159,13 @@ await test("STのリプレイはLv.0でも会話し、物語中は役別の会�
     prize: "",
     part: 1,
   } as const;
-  for (const [phase, first, final] of [
-    ["intro", "停電？　音が消えた！", "いち、に、さん…！"],
-    ["main", "真っ暗！　音まで消えた！", "そっと聴いてて…カッ！"],
-    ["st", "停電でも、手拍子が！", "カン、カン！　合わせて！"],
-  ] as const) {
+  for (const phase of ["intro", "main", "st"] as const) {
     const call = draw({ ...rush, phase, hold }, "replay");
     assert.equal(storyBeat(call), undefined);
-    assert.equal(playLine(call).text, first);
+    assert.equal(playLine(call).text, "");
     const last = draw({ ...rush, phase, hold: { ...hold, left: 1 } }, "melon");
     assert.equal(storyBeat(last), undefined);
-    assert.equal(playLine(last).text, final);
+    assert.equal(playLine(last).text, "");
   }
 });
 await test("ボーナスとDUAL DRIVEの押し順は会話を出さない", () => {

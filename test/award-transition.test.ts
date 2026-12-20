@@ -94,10 +94,9 @@ await test("HOLD途中は未確定。復元後もボーナスの種類を引き�
     phase: "main",
     left: 20,
   };
-  // A fraction of .9 inside the V cell selects the rainbow, a 6G story.
   assert(!round(hold, "cherry", () => 0.99999));
-  assert.equal(hold.hold?.left, 6);
-  for (let i = 0; i < 5; i++) assert(!round(hold, "miss"));
+  assert.equal(hold.hold?.left, 4);
+  for (let i = 0; i < 3; i++) assert(!round(hold, "miss"));
   assert(round(hold, "miss"));
   assert.equal(hold.hits, 1);
   const other = initial();

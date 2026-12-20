@@ -3,7 +3,6 @@ import { debugBuild } from "../build.ts";
 import { startBlueTurn } from "./bonus-amount.ts";
 import { drawRole } from "./draw-role.ts";
 import { pointDraw, prologueSkill } from "./gifts.ts";
-import { showExtension } from "./hold-story.ts";
 import { currentLegend, rollLegend } from "./legend.ts";
 import { commonBell, direct, nextCeiling, normalDraw } from "./normal.ts";
 import { enterParkPreview, type ParkPreset } from "./park.ts";
@@ -194,7 +193,6 @@ export function drawSpin(
         : null,
   };
   if (common) s.spin.common = true;
-  showExtension(s, rush?.hold);
   if (verdict) s.spin.verdict = verdict;
   if (shownFreeze) s.spin.freeze = shownFreeze;
   if (nextFreeze) s.spin.nextFreeze = nextFreeze;

@@ -1,6 +1,6 @@
 import { finalSong, inPractice } from "./practice.ts";
 import { isBonus } from "./rules.ts";
-import { isHoldStory } from "./hold-story.ts";
+import { isHoldStory, isMove, performer } from "./hold-story.ts";
 import type { BonusNotice, Clip, GameState, Spin, Verdict } from "./types.ts";
 
 type Win = Extract<Verdict, { won: true }>;
@@ -86,8 +86,14 @@ function readVerdict(value: Verdict | null | undefined): Verdict | null {
   if (!value || typeof value.kind !== "string") return null;
   const { kind, won } = value;
   if (typeof won !== "boolean") return null;
+  const move =
+    isMove(value.move) &&
+    performer(value.move) === value.story &&
+    (won || value.move !== 9)
+      ? value.move
+      : undefined;
   if (!won && kind === "hold" && isHoldStory(value.story))
-    return { won, kind, story: value.story };
+    return { won, kind, story: value.story, ...(move ? { move } : {}) };
   if (!won && kind === "song") {
     if (value.continued === true) return { won, kind, continued: true };
     if (value.stamp === true) return { won, kind, stamp: true };
@@ -98,6 +104,7 @@ function readVerdict(value: Verdict | null | undefined): Verdict | null {
   const win = checkedAward(kind, value.clip);
   if (win && (kind === "judge" || isBonus(kind)) && isHoldStory(value.story)) {
     win.story = value.story;
+    if (move) win.move = move;
     if (win.story === "unison" && value.guaranteed === true)
       win.guaranteed = true;
   }

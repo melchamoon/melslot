@@ -63,11 +63,6 @@
 .st-v-flash + .st-v-flash {
   transform-origin: 60.6% 41.07%;
 }
-/* The existing silver light guide takes the foreground on the next
-   lever. End the strike immediately and lower only the image underneath. */
-.lcd:has(> .light-guide[data-tone="silver"]) #stStory .st-v {
-  filter: brightness(0.59);
-}
 
 .st-v[data-strike] {
   & .st-v-stage {
@@ -117,14 +112,12 @@
 }
 @keyframes st-v-focus {
   0% {
-    transform: scale(1.14);
     clip-path: polygon(36% 0, 64% 0, 61% 100%, 39% 100%);
   }
   32% {
     clip-path: polygon(-4% 0, 104% 0, 104% 100%, -4% 100%);
   }
   100% {
-    transform: scale(1);
     clip-path: polygon(-4% 0, 104% 0, 104% 100%, -4% 100%);
   }
 }

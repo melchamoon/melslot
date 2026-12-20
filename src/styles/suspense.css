@@ -26,6 +26,9 @@
   --accent: var(--st-rim, #b8ddff);
   bottom: 4.25cqw;
 }
+#suspense[data-motif="story"]::before {
+  display: none;
+}
 #suspense b {
   display: inline-block;
   font-weight: inherit;

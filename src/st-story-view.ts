@@ -1,8 +1,6 @@
 import { $, element } from "./dom.ts";
-import { prepareStill, releaseStill } from "./st-art.ts";
+import { prepareStill, releaseStill, primeStory } from "./st-art.ts";
 import { showVictory } from "./st-victory.ts";
-import { directStory } from "./st-cut.ts";
-import { storyZoom } from "./st-shot.ts";
 import type { GameState } from "./engine/types.ts";
 import {
   stories,
@@ -18,13 +16,13 @@ layer.hidden = true;
 layer.setAttribute("role", "status");
 layer.setAttribute("aria-atomic", "true");
 layer.innerHTML = `
-  <img alt=""><i class="st-light" aria-hidden="true"></i>
+  <img alt="">
   <b></b>
   <div class="st-v"></div>
   <div class="st-win"></div>
   <i class="st-rim" aria-hidden="true"><i></i><i></i><i></i><i></i><span></span></i>`;
 const picture = layer.querySelector("img")!;
-picture.onload = () => picture.classList.add("ready");
+
 const victory = element(".st-v", layer);
 const outcome = element(".st-win", layer);
 const heading = element("b", layer);
@@ -37,15 +35,14 @@ function showFrame(frame: StoryFrame, fresh: boolean) {
   const { story, step, guaranteed, level } = frame;
   if (level) screen.dataset.stLevel = String(level);
   else delete screen.dataset.stLevel;
-  layer.style.setProperty("--st-push", String(storyZoom(frame)));
-  if (step === "win" || step === "miss") releaseStill();
-  else
-    prepareStill(
-      picture,
-      story,
-      step === "final" || step === "suspense",
-      fresh,
-    );
+  if (frame.move || frame.cut) prepareStill(picture, frame, fresh);
+  else {
+    releaseStill();
+    picture.classList.remove("ready");
+  }
+  layer.toggleAttribute("data-pursuit", !!frame.pursuit);
+  if (frame.move) layer.dataset.move = String(frame.move);
+  else delete layer.dataset.move;
   layer.dataset.story = story;
   layer.dataset.step = String(step);
   layer.toggleAttribute("data-v", !!guaranteed);
@@ -89,7 +86,7 @@ export function playStoryWin() {
   );
 }
 
-// A glint and a camera move are tied to a new lever, never to mounting
+// A glint follows a colour change, never mounting
 // the same saved frame or toggling the presentation settings.
 function follow(s: GameState, next?: StoryFrame) {
   const live = previous === s;
@@ -107,7 +104,7 @@ function follow(s: GameState, next?: StoryFrame) {
     return;
   }
   const prior = Number(screen.dataset.stLevel ?? 0);
-  if (s.spin?.stopped.length !== 0 || next.level <= prior) return;
+  if (next.level <= prior) return;
   layer.toggleAttribute("data-rising", true);
   settleLight();
   sweep = mirror.animate(
@@ -130,11 +127,11 @@ export function showStory(s: GameState, aligning: boolean, auto: boolean) {
   const local = previous === s;
   const next = storyFrame(s, aligning);
   follow(s, aligning ? undefined : next);
-  directStory(layer, s, next, aligning, auto);
+  if (s.mode === "rush") primeStory();
   showVictory(victory, s, next?.step === "v", aligning);
   if (!next) {
     if (key) releaseStill();
-    if (s.hold?.story) prepareStill(picture, s.hold.story);
+    picture.classList.remove("ready");
     if (!key) return;
     delete screen.dataset.stLevel;
     layer.hidden = true;
@@ -147,18 +144,17 @@ export function showStory(s: GameState, aligning: boolean, auto: boolean) {
     key = "";
     return;
   }
-  const nextKey = [next.story, next.step, next.guaranteed, next.level].join(
-    "-",
-  );
+  const nextKey = [
+    next.story,
+    next.step,
+    next.guaranteed,
+    next.level,
+    next.cut,
+    next.stops,
+    next.move,
+    next.pursuit,
+  ].join("-");
   if (key === nextKey) return;
   key = nextKey;
-  showFrame(
-    next,
-    local &&
-      next.step === "final" &&
-      s.spin?.stopped.length === 0 &&
-      !document.hidden &&
-      !$("panel").open &&
-      !layer.closest("[data-calm]"),
-  );
+  showFrame(next, local && !auto && !document.hidden && !$("panel").open);
 }

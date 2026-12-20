@@ -5,7 +5,7 @@ import { challenges } from "../engine/practice.ts";
 import { flags } from "../engine/rules.ts";
 import { rushGames } from "../engine/rush.ts";
 import type { Flag, GameState, HoldStory, Party } from "../engine/types.ts";
-import { stories } from "../st-story.ts";
+import { moves } from "../engine/hold-story.ts";
 import type { Draft } from "./draw-fields.ts";
 
 // These are drafts for the ordinary draw form. They never carry a second
@@ -60,21 +60,23 @@ function freeze(flag: Party): Highlight {
 
 function section(phase: keyof typeof rushGames, name: string): Group {
   const left = String(rushGames[phase]);
-  const lengths = { count: "2", answer: "3", unison: "5" };
+  const lengths = { count: "2", answer: "3", unison: "4" };
   const story = (id: HoldStory): Highlight => {
-    const { rank, title } = stories[id];
+    const move = { count: 1, answer: 5, unison: 9 }[id];
+    const title = moves[move - 1];
     const length = lengths[id];
     return {
       id: phase + "-" + id,
-      label: left + "G・" + rank + " " + title,
-      image: "assets/st-" + id,
+      label: left + "G・" + title,
+      image: "assets/st-move-" + move,
       flag: "hold",
       details: {
         phase,
         left,
         track: id === "answer" ? "guitar" : "drum",
-        hold: "judge",
-        story: id,
+        hold: move === 9 ? "overturn" : "judge",
+        ...(move === 9 ? { ultimate: "on" } : {}),
+        move: String(move === 9 ? 6 : move),
         holdTotal: length,
         holdLeft: length,
         kind: "auto",
@@ -84,7 +86,10 @@ function section(phase: keyof typeof rushGames, name: string): Group {
         name +
         "で" +
         length +
-        "Gの物語。最後まで止め、次のレバーでボーナス確定へ。",
+        "Gの必殺ライブチャレンジ。" +
+        (move === 9
+          ? "失敗画面で3つ止めると、次のレバーで復活技が発動。"
+          : "判定後のレバーでボーナス確定へ。"),
     };
   };
   return {

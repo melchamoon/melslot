@@ -1,7 +1,8 @@
-import { storyLength, storyLights, stages } from "./story-lights.ts";
+import { storyRates } from "./st-trigger.ts";
+import { stages, chargePlan, revivalRates } from "./story-lights.ts";
 import { validStoryRight } from "./judge-right.ts";
 import type {
-  FinalCut,
+  Technique,
   GameState,
   Hold,
   HoldStory,
@@ -29,119 +30,69 @@ export function announcedVictory(hold: Hold | null | undefined) {
   return hold?.vMissed ? undefined : hold?.guaranteed;
 }
 
-function closingWin(s: GameState) {
-  const outcome = s.spin?.rush;
-  return !!outcome?.right;
+export const defaultMove = { count: 1, answer: 2, unison: 3 } as const;
+export const moves = [
+  "轟音ドラムラッシュ",
+  "閃光ギターソロ",
+  "クロスセッション",
+  "雷鳴ツーバス",
+  "紅蓮ストローク",
+  "ツインインパクト",
+  "流星スティック",
+  "天空ハーモニクス",
+  "アルティメットユニゾン",
+] as const;
+
+export function isMove(value: unknown): value is Technique {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= moves.length
+  );
+}
+export function performer(move: Technique): HoldStory {
+  return (["count", "answer", "unison"] as const)[(move - 1) % 3];
 }
 
-// The reel order does not choose the cut. The first stop only unveils
-// the composition selected on the closing lever, including a late win.
-export function finalCut(s: GameState): FinalCut {
-  const h = s.hold;
-  if (s.mode !== "rush" || !h?.story || h.left !== 1 || !s.spin?.rush?.final)
-    return "none";
-  // A rainbow frame has already confirmed the win. Its closing shows no
-  // cut-in, even if a cut is set in a preset.
-  if (storyLevel(s) === 5) return "none";
-  if (h.cut) return h.cut;
-  // Explicit preset lengths have no stored subcell.
-  const n = h.cutRoll ?? (Math.imul(s.games + 1, 0x9e3779b1) >>> 0) % 100;
-  const hit = closingWin(s);
-  if (n < (hit ? 10 : 60)) return "none";
-  return n < (hit ? 50 : 95) ? "normal" : "red";
-}
-
-// The fifth colour has its own turn. A closing lever holds the preceding
-// colour through settlement.
+// During a spin keep the preceding stop's colour. The third stop commits
+// the next level. The actual technique is revealed only on the next lever.
 export function storyLevel(s: GameState): StoryLevel {
   const h = s.hold;
-  if (!h) return 1;
-  const total = h.total ?? 2;
-  const beat = total - h.left + Number(!!s.spin);
-  return stages[Math.max(0, Math.min(beat - 1, total - 2))];
+  if (!h?.total) return 1;
+  const done = h.total - h.left;
+  const peak = h.peak ?? stages[h.total - 2];
+  if (h.left === 1) return peak;
+  if (done === 0) return 1;
+  return stages[Math.floor(((peak - 1) * done) / (h.total - 1))];
 }
 
-function rank(hit: boolean, n: number): HoldStory {
-  if (n < (hit ? 12 : 65)) return "count";
-  return n < (hit ? 45 : 95) ? "answer" : "unison";
-}
-
-// Use the residual position inside the hit or miss interval of the original
-// conversion roll. Each of 100 x 100 cells has equal conditional probability.
-// Direct presets and middle cherries have no conversion roll. Mix the game
-// index for their presentation, never asking the reward RNG for a new draw.
 export function withStory(s: GameState, hold: Hold, residual?: number): Hold {
-  const seed = Math.imul(s.games + 1, 0x9e3779b1) >>> 0;
-  const normalized = residual ?? seed / 2 ** 32;
-  const cell = Math.min(9999, Math.floor(normalized * 10000));
-  const hit = !!hold.right;
-  const base = storyLength(s, hit, cell % 100);
-  const total = hold.total ?? base;
-  const fraction = Math.min(1 - Number.EPSILON, normalized * 10000 - cell);
-  // Retain only a hundred-way ticket for the final cut, taken from
-  // digits below the colour intervals. No extra game RNG is consumed.
-  const cutRoll = Math.floor(fraction * 10_000_000) % 100;
-  // Explicit lengths identify a local preset. Never redraw it.
-  // A V always climbs to the rainbow, and its drama stays fixed.
-  const lights =
-    hold.total || hold.peak
-      ? {}
-      : hold.guaranteed
-        ? { peak: 5 as const }
-        : storyLights(s, base, hit, fraction);
-  return paceStory({
+  const seed = residual ?? (Math.imul(s.games + 1, 0x9e3779b1) >>> 0) / 2 ** 32;
+  const plan = chargePlan(!!hold.right, seed);
+  if (residual !== undefined && !hold.guaranteed) {
+    const rates = revivalRates(storyRates(s));
+    const onWin = plan.route < rates.win,
+      onMiss = plan.route < rates.loss;
+    if (onWin || onMiss)
+      hold = {
+        ...hold,
+        revival: onWin && onMiss ? "always" : onWin ? "win" : "miss",
+      };
+  }
+  const peak = hold.guaranteed
+    ? 5
+    : (hold.peak ?? (hold.revival && plan.peak === 5 ? 4 : plan.peak));
+  const total = hold.total ?? plan.total;
+  const move = hold.guaranteed ? 6 : (hold.move ?? plan.move);
+  return {
     ...hold,
-    ...lights,
-    ...(!hold.total && !hold.cut ? { cutRoll } : {}),
+    peak,
     total,
     left: hold.total ? hold.left : total,
-    story: hold.guaranteed
-      ? "unison"
-      : (hold.story ?? rank(hit, Math.floor(cell / 100))),
-  });
-}
-
-// One turn per colour plus a separate closing turn. Preserve completed
-// wagers when the winning roll extends the story.
-const turns = [2, 3, 4, 5, 6] as const;
-const remaining = [1, ...turns] as const;
-function pace(h: Hold, level: StoryLevel): Hold {
-  const total = turns[level - 1];
-  const done = (h.total ?? 2) - h.left;
-  const left = remaining[total - done - 1];
-  return { ...h, total, left };
-}
-
-export function paceStory(h: Hold): Hold {
-  const won = !!h.right;
-  const peak = (won && h.onWin) || h.peak;
-  if (!peak || (h.total === turns[peak - 1] && h.peak === peak)) return h;
-  return { ...pace(h, peak), peak };
-}
-
-// The new award belongs only to the pending spin until its third stop.
-// Move the visible beat now, but keep the old peak for a discarded draw.
-export function showExtension(s: GameState, next?: Hold) {
-  const h = s.hold;
-  if (
-    h?.total &&
-    h.onWin &&
-    next?.total &&
-    next.total > h.total &&
-    next.peak === h.onWin &&
-    next.right
-  )
-    s.hold = pace(h, h.onWin);
-}
-
-export function beforeExtension(h: Hold): Hold {
-  return h.total &&
-    h.peak &&
-    h.peak < h.total - 1 &&
-    h.onWin === h.total - 1 &&
-    !h.right
-    ? pace(h, h.peak)
-    : h;
+    move,
+    story: performer(move),
+  };
 }
 
 const enabled = (v: unknown) => v === true;
@@ -152,35 +103,32 @@ export function validStory(hold: Hold): boolean {
     !!middle !== !!right?.middle
   )
     return false;
-  if (!total || ![2, 3, 4, 5, 6].includes(total) || !isHoldStory(story))
-    return false;
+  if (!total || ![2, 3, 4].includes(total) || !isHoldStory(story)) return false;
   if (!Number.isInteger(left) || left < 1 || left > total) return false;
-  const { peak, onWin, cut, cutRoll } = hold;
+  const { peak, move, pursuit, revival } = hold;
   if (peak !== undefined && !stages.includes(peak)) return false;
-  const prior = beforeExtension(hold);
-  if (prior !== hold) return validStory(prior);
-  if (total === 6 && peak !== 5) return false;
-  if (cut !== undefined && !["none", "normal", "red"].includes(cut))
+  if (move !== undefined && (!isMove(move) || performer(move) !== story))
     return false;
+  if ((peak === 5 || move === 9) && !right) return false;
   if (
-    cutRoll !== undefined &&
-    (!Number.isInteger(cutRoll) || cutRoll < 0 || cutRoll >= 100)
+    pursuit !== undefined &&
+    (!enabled(pursuit) || left !== 1 || total !== 2 || guaranteed || revival)
   )
     return false;
-  if (peak !== undefined && (peak !== total - 1 || (peak === 5 && !right)))
-    return false;
   if (
-    onWin !== undefined &&
-    (!peak ||
-      !stages.includes(onWin) ||
-      onWin < peak ||
-      (right && onWin !== peak))
+    revival !== undefined &&
+    (guaranteed || peak === 5 || !["always", "win", "miss"].includes(revival))
   )
     return false;
   if (middle !== undefined && !enabled(middle)) return false;
   if (hold.vMissed !== undefined && (!enabled(hold.vMissed) || !guaranteed))
     return false;
-  if (hold.overturn !== undefined && (!enabled(hold.overturn) || right))
+  if (pursuit && !move) return false;
+  if (move === 9 && !pursuit) return false;
+  if (
+    hold.ultimate !== undefined &&
+    (!hold.right || !revival || !enabled(hold.ultimate))
+  )
     return false;
   return (
     guaranteed === undefined ||
