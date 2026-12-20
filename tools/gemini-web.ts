@@ -68,13 +68,11 @@ async function selectTool(page: Page, music?: MusicOptions) {
   if (music) {
     const model = page.getByRole("button", { name: /^モード選択ツールを開く/ });
     await model.waitFor();
-    const musicModel = music.length === "full" ? "Neon" : "ヘリウム";
-    if (!(await model.innerText()).includes(musicModel)) {
+    // Helium can generate both lengths in the Japanese music UI.
+    if (!(await model.innerText()).includes("ヘリウム")) {
       await model.click();
-      await page
-        .getByRole("menuitemradio", { name: new RegExp(musicModel) })
-        .click();
-      await expect(model).toContainText(musicModel);
+      await page.getByRole("menuitemradio", { name: /ヘリウム/ }).click();
+      await expect(model).toContainText("ヘリウム");
     }
   }
   const selected = page.getByRole("button", {
@@ -206,7 +204,12 @@ async function downloadMusic(page: Page) {
     .or(response.getByRole("button", { name: "良い回答" }))
     .first()
     .waitFor({ timeout: musicTimeout });
-  await expect(button).toBeVisible({ timeout: 30_000 });
+  await expect(
+    button,
+    "Gemini did not return a downloadable music track",
+  ).toBeVisible({
+    timeout: 30_000,
+  });
   await button.click();
   const mp3 = page.getByRole("menuitem", { name: "音声のみ MP3 トラック" });
   const [download] = await Promise.all([
