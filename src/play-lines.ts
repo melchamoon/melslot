@@ -79,6 +79,31 @@ function rare(role: Role) {
     role === "strong"
   );
 }
+// The dialogue reserved for the current rare role can be displaced by
+// a running story or a result belonging to an earlier wager.
+export function rareNavigation(s: GameState): boolean {
+  const spin = s.spin;
+  if (!spin || spin.nav || (!rare(spin.role) && spin.role !== "middleCherry"))
+    return false;
+  if (
+    s.judge ||
+    s.amount ||
+    s.verdict ||
+    playingResult(s) ||
+    s.mode === "finale" ||
+    s.mode === "legend" ||
+    parkDisplay(s) ||
+    s.hold?.story ||
+    practiceChange(s) ||
+    (s.mode === "normal" && s.cue && !inPractice(s.cue))
+  )
+    return true;
+  // A fresh boost tease already announces the rare role. Its following
+  // exchanges belong to the earlier wager.
+  if (greenRoomLine(s)) return spin.boostView !== "first";
+  return !storyBeat(s);
+}
+
 // A payout by itself is not a cue. Stamps and push-order navigation
 // already have their own displays, so regular play stays quiet.
 export function storyBeat(s: GameState): keyof typeof scenes | undefined {

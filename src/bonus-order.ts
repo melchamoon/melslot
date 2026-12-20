@@ -1,6 +1,7 @@
 import { hidesOrder, remainingReels } from "./stop-order.ts";
 import type { GameState, Spin } from "./engine/types.ts";
 import { $ } from "./dom.ts";
+import { rareNavigation } from "./play-lines.ts";
 import dial from "./bonus-order.svg?raw";
 import "./styles/bonus-order.css";
 
@@ -33,7 +34,7 @@ let pendingOrderEntrance: Spin | null = null;
 const retiring = new Set<() => void>();
 
 export function queueOrderEntrance(spin: Spin | null) {
-  pendingOrderEntrance = spin?.nav ? spin : null;
+  pendingOrderEntrance = spin;
 }
 
 function clearStopLights() {
@@ -106,6 +107,7 @@ export function paintStops(
   const spin = blocked ? null : s.spin;
   const hideOrder = hidesOrder(s);
   const nav = hideOrder ? null : spin?.nav;
+  const surprise = !!spin && rareNavigation(s);
   const remaining = nav && spin ? remainingReels(spin, nav) : [];
   const next = remaining[0];
   // All inputs go through stop(). Its third press is still on the old
@@ -116,7 +118,8 @@ export function paintStops(
   const landed = fresh ? undefined : previous?.stopped.at(-1);
   const still = fresh || document.hidden || panel.open;
   paintStopLights(s, blocked || hideOrder, previous?.nav ? previous : null);
-  order.hidden = next === undefined;
+  order.hidden = next === undefined && !surprise;
+  order.toggleAttribute("data-rare", surprise);
   const animate =
     !order.hidden &&
     !document.hidden &&
@@ -128,7 +131,7 @@ export function paintStops(
 
   // Only the accepted lever can queue an entrance. Wait for the reels to
   // unlock, then consume it even if motion is disabled on that frame.
-  if (pendingOrderEntrance !== s.spin || !blocked || hideOrder) {
+  if (pendingOrderEntrance !== s.spin || !blocked) {
     if (
       animate &&
       spin &&
@@ -138,7 +141,9 @@ export function paintStops(
       order.dataset.motion = "enter";
     pendingOrderEntrance = null;
   }
-  if (remaining.length) {
+  if (surprise) {
+    order.setAttribute("aria-label", "びっくりナビ、レア小役成立");
+  } else if (remaining.length) {
     order.setAttribute(
       "aria-label",
       "停止順 " + remaining.map((i) => ["左", "中", "右"][i]).join("、"),
@@ -164,11 +169,12 @@ export function paintStops(
     button.classList.toggle("next", next === i);
 
     const digit = digits[i];
-    digit.hidden = order.hidden || !number;
+    const value = surprise && !button.disabled ? "!" : number;
+    digit.hidden = order.hidden || !value;
     digit.classList.toggle("next", !digit.hidden && next === i);
     if (digit.hidden) delete digit.dataset.nav;
-    else digit.dataset.nav = number;
-    const text = digit.hidden ? "" : number;
+    else digit.dataset.nav = value;
+    const text = digit.hidden ? "" : value;
     const label = digit.querySelector("b")!;
     if (label.textContent !== text) label.textContent = text;
   });

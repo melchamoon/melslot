@@ -156,6 +156,15 @@ export function highlights(): Group[] {
       name: "LIVE JUDGE・特化",
       scenes: [
         {
+          id: "rare-navigation",
+          label: "びっくりナビ・グランドフィナーレ",
+          image: "assets/finale",
+          flag: "finale",
+          details: { track: "guitar", left: String(rushGames.main) },
+          guide:
+            "1G遊んで完走へ。次に「チェリー」→「通常チェリー」を予約してレバーオン。3本のびっくりナビを確認できます。",
+        },
+        {
           id: "judge-blue",
           label: "青7・第3停止で枚数加算",
           image: "assets/judge-blue",

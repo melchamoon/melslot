@@ -38,7 +38,7 @@ test("320pxで見どころを比較し、元の予約を残したまま詳細を
     "見るだけなら「演出」",
   );
   await expect(page.locator("#sceneChoice optgroup")).toHaveCount(7);
-  await expect(page.locator("#sceneChoice option")).toHaveCount(21);
+  await expect(page.locator("#sceneChoice option")).toHaveCount(22);
   await expect(page.locator("#sceneGuide")).toContainText("アンコールSTで4G");
   await expect(page.locator("#reserveScene")).toHaveText("予約を置き換え");
   await expect
@@ -194,4 +194,36 @@ test("ローカルの予約を本番へ持ち込んでも見どころ・強制�
   expect(debug).toBeUndefined();
   expect(s.spin?.forced).toBeFalsy();
   expect(s.mode).toBe("normal");
+});
+
+test("見どころからびっくりナビを表示し、停止と再読み込みで残りのリールだけに出す", async ({
+  page,
+}, info) => {
+  await reserve(page, "rare-navigation");
+  await pull(page);
+  await stop(page);
+  await forceNext(page, "cherry");
+  await pull(page);
+  const nav = page.locator("#bonusOrder");
+  const plates = nav.locator('> span[data-nav="!"]');
+  await expect(nav).toHaveAccessibleName("びっくりナビ、レア小役成立");
+  await expect(plates).toHaveCount(3);
+  await expect(plates.first()).toHaveCSS("--hot", "#f73eb3");
+  await page.screenshot({ path: info.outputPath("rare-navigation.png") });
+  await expect(plates.locator(".bang:visible")).toHaveCount(3);
+  await expect(plates.locator(".number:visible, .lead:visible")).toHaveCount(0);
+  await expect(
+    page.locator(".stops button[data-nav], .stops button.next"),
+  ).toHaveCount(0);
+  await stop(page, "3");
+  await expect(plates).toHaveCount(2);
+  await page.reload();
+  await expect(plates).toHaveCount(2);
+  await expect(nav).not.toHaveAttribute("data-motion", "enter");
+  await stop(page, "12");
+  await expect(nav).toBeHidden();
+  await forceNext(page, "orderBell");
+  await pull(page);
+  await expect(nav.locator("> span[data-nav]:visible")).toHaveCount(3);
+  await expect(nav).not.toHaveAttribute("data-rare");
 });

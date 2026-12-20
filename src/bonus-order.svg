@@ -74,6 +74,7 @@
     <path id="dial-3" d="M88 37Q89 14 123 14Q155 14 155 34Q155 47 141 50Q157 53 157 68
       Q157 91 122 91Q88 91 87 67H111Q112 76 122 76Q132 76 132 67Q132 58 120 58H108V44H122
       Q132 44 132 36Q132 29 122 29Q113 29 112 37Z"/>
+    <path id="dial-bang" d="M107 15H137L133 61H111Z M110 72Q110 69 113 69H131Q134 69 134 72V87Q134 90 131 90H113Q110 90 110 87Z"/>
   </defs>
   <g class="rim">
     <use href="#dial-wing"/>
@@ -104,6 +105,13 @@
       <use href="#dial-3" y="3" fill="var(--trim)" stroke="url(#dial-metal)" stroke-width="8"/>
       <use href="#dial-3" fill="var(--recess)" stroke="var(--recess)" stroke-width="7"/>
       <use href="#dial-3" fill="url(#dial-digit)" stroke="var(--ivory)" stroke-width="1.7"/>
+    </g>
+    <g class="bang">
+      <use href="#dial-bang" y="4" fill="var(--shadow)" stroke="var(--shadow)" stroke-width="12"/>
+      <use href="#dial-bang" y="3" fill="var(--trim)" stroke="url(#dial-metal)" stroke-width="8"/>
+      <use href="#dial-bang" fill="var(--recess)" stroke="var(--recess)" stroke-width="7"/>
+      <use href="#dial-bang" fill="url(#dial-digit)" stroke="var(--ivory)" stroke-width="1.7"/>
+      <path d="M111 18H132M114 73H130" stroke="#fff" stroke-width="3" fill="none"/>
     </g>
     <path class="one" d="M94 36Q112 32 117 19L136 19M113 75V42" fill="none" stroke="#fff" stroke-width="3"/>
     <path class="two" d="M92 36Q94 17 124 17Q146 17 152 29M98 74H152" fill="none" stroke="#fff" stroke-width="3"/>

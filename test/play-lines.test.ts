@@ -6,6 +6,7 @@ import {
   closingReply,
   keepReply,
   playLine,
+  rareNavigation,
   storyBeat,
 } from "../src/play-lines.ts";
 import { screenPlace } from "../src/story.ts";
@@ -166,6 +167,7 @@ await test("STのリプレイはLv.0でも会話し、物語中は役別の会�
     const last = draw({ ...rush, phase, hold: { ...hold, left: 1 } }, "melon");
     assert.equal(storyBeat(last), undefined);
     assert.equal(playLine(last).text, "");
+    assert(rareNavigation(last));
   }
 });
 await test("ボーナスとDUAL DRIVEの押し順は会話を出さない", () => {
@@ -203,6 +205,10 @@ await test("DUAL DRIVEとDUAL BONUSはリプレイやレア役の上乗せでも
           legend: { total: 100, gains: 1, value: 0 },
         },
         role,
+      );
+      assert.equal(
+        rareNavigation(s),
+        ["cherry", "melon", "chance", "strong"].includes(role),
       );
       const [first, second, last] = s.spin!.nav ?? [0, 1, 2];
       for (const key of [first, second]) {
@@ -467,4 +473,53 @@ await test("通常とVの各掛け合いは楽器と区間ごとに移り、役�
     }
   }
   assert.equal(unique.size, 60);
+});
+
+await test("びっくりナビは当該役の掛け合いを出せないゲームだけに出す", () => {
+  for (const role of [
+    "cherry",
+    "melon",
+    "chance",
+    "strong",
+    "middleCherry",
+  ] as const) {
+    const finale = draw({ mode: "finale", left: 5 }, role);
+    assert(rareNavigation(finale));
+    assert(stop(finale, 2));
+    assert(rareNavigation(finale));
+    assert(stop(finale, 0));
+    assert(rareNavigation(finale));
+  }
+  for (const role of ["bell", "replay", "miss"] as const) {
+    assert(!rareNavigation(draw({ mode: "finale", left: 5 }, role)));
+  }
+  assert(!rareNavigation(draw({}, "cherry")));
+  assert(!rareNavigation(draw({ mode: "cz", left: 5 }, "cherry")));
+  assert(
+    rareNavigation(
+      draw({ mode: "normal", boost: 20, boostView: "first" }, "cherry"),
+    ),
+  );
+  assert(
+    rareNavigation(
+      draw({ cue: { track: "drum", left: 2, prize: "cz" } }, "cherry"),
+    ),
+  );
+});
+
+await test("LIVE JUDGEの確定と上乗せにレア役が成立した場合もナビを出す", () => {
+  const judge = initial();
+  assert(start(judge, "judge", () => 0.98));
+  for (const i of [0, 1, 2]) assert(stop(judge, i));
+  assert(start(judge, "melon", () => 0.98));
+  assert(rareNavigation(judge));
+  for (const i of [0, 1, 2]) assert(stop(judge, i));
+  assert(start(judge, "chance", () => 0.98));
+  assert.equal(judge.judge?.step, "live");
+  assert(rareNavigation(judge));
+  const blue = initial();
+  enterBonus(blue, "blue");
+  assert(start(blue, "strong", () => 0.98));
+  assert(blue.amount);
+  assert(rareNavigation(blue));
 });
