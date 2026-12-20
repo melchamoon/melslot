@@ -340,9 +340,9 @@ for (const clip of ["legend", "finale"] as const) {
         await forceNext(page, "orderBell");
         await lever(page);
         await expect(page.locator(".lcd > video")).toBeVisible();
-        await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
+        await expect(page.locator(".stops button[data-nav]")).toHaveCount(3);
         const film = page.locator(".lcd > video");
-        for (const i of [0, 1, 2]) {
+        for (const i of (await savedGame(page)).spin!.nav!) {
           await stopReel(page, i);
           await expect(film).toBeVisible();
         }
@@ -352,9 +352,15 @@ for (const clip of ["legend", "finale"] as const) {
         await expect.poll(time).toBeGreaterThan(settled);
         expect(await savedGame(page)).toMatchObject({
           mode: "finale",
-          left: 0,
+          left: 9,
           judge: null,
         });
+        for (let i = 0; i < 9; i++) {
+          await forceNext(page, "miss");
+          await lever(page);
+          await expect(film).toBeVisible();
+          await finish(page);
+        }
         await sound(page);
       } else await forceNext(page, "miss");
       await lever(page);

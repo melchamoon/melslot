@@ -1,3 +1,4 @@
+import { finaleGames } from "./engine/rules.ts";
 import { $ } from "./dom.ts";
 import type { GameState, Verdict } from "./engine/types.ts";
 import { showAward } from "./award-view.ts";
@@ -45,7 +46,7 @@ export function renderPlayScreen(
     $(id).textContent = view[id].toLocaleString();
   showMedals(s);
   cabinetReadout(view, s, reveal.turning);
-  showFinaleStill(view.mode === "finale" && (!!s.spin || !s.left));
+  showFinaleStill(view.mode === "finale" && (!!s.spin || s.left < finaleGames));
 
   const suspense = showSuspense(s, reveal.active, auto, reveal.freezing);
   const recap = setScene(view, reveal, s, {

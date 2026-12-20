@@ -90,7 +90,11 @@ function scoreMovie(clip: Film, effects = true) {
     // a busy main thread delays that sample past the voice's window.
     const previous = sampled;
     sampled = time;
-    const next = lines.findLast(({ at, until }) => time >= at && time < until);
+    const next = lines.findLast(
+      ({ at, until, key }) =>
+        time >= at &&
+        (time < until || (clip === "finale" && key === "songTogether")),
+    );
     if (current !== next) {
       if (current) stopSample("dialogue");
       current = next;
@@ -291,6 +295,12 @@ export function playMovie(
       () => {
         if (active === run) endMovie();
       };
+  if (rolling && clip === "finale") {
+    film.onclick = null;
+    film.onended = () => {
+      if (active === run) holdFinale(run);
+    };
+  }
   // Keep the previous still visible while the player loads its first frame.
   film.dataset.waitingFrame = "";
   film.onplaying = run.syncScore;
@@ -299,12 +309,7 @@ export function playMovie(
   film.defaultPlaybackRate = film.playbackRate = score?.rate ?? 1;
   film.src = asset("assets/" + clip + ".mp4");
   const play = scoreMovie(clip, score?.original ?? true);
-  run.stopFollowing = followFilm(
-    film,
-    clip,
-    play,
-    rolling && clip === "finale" ? () => holdFinale(run) : undefined,
-  );
+  run.stopFollowing = followFilm(film, clip, play);
   watchTimeout(
     run,
     clip === "opening" || clip === "finale"

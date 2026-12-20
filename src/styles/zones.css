@@ -35,7 +35,7 @@
 [data-zone="at"][data-mode="finale"] .lcd {
   background-image: url(/assets/finale.jpg);
 }
-[data-mode="finale"] .lcd > :is(#stage, #count, #event) {
+[data-mode="finale"] .lcd > #event {
   display: none;
 }
 [data-zone="bonus"] .lcd {

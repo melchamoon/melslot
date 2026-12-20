@@ -1,3 +1,4 @@
+import { finaleGames } from "./engine/rules.ts";
 import { $, element } from "./dom.ts";
 import { showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
@@ -315,7 +316,8 @@ function play() {
   const priorBonus = s.bonusResult;
   const priorUpperAward = s.resultNotice?.kind === "upper";
   const previous = held || priorBonus ? s.lastClip : "";
-  const finale = s.mode === "finale" && s.left === 1;
+  const finale = s.mode === "finale" && s.left === finaleGames;
+  const continuingFinale = s.mode === "finale" && s.left > 0 && !finale;
   if (!(debug ? debug.startSpin() : start(s))) return;
   // The song failure shown until this lever decides what follows it. The
   // new spin's result, zone and stamps never stand in for it.
@@ -335,7 +337,12 @@ function play() {
     s,
     previous,
     finale,
-    auto || !!notice || chance || !!verdict || !!freezeColor,
+    auto ||
+      !!notice ||
+      chance ||
+      !!verdict ||
+      !!freezeColor ||
+      continuingFinale,
   );
   // Read the outgoing LCD while its styles are still clean. Clearing the
   // payout accent below restyles the whole cabinet, not the LCD itself.
@@ -360,8 +367,8 @@ function play() {
   // Playback and reload both lead to the same saved reel positions.
   if (notice?.kind === "opening" && !verdict) restartPrologue();
   liveVerdict = verdict;
-  // The finale can still be playing after all three reels have stopped.
-  if (showing()) endMovie();
+  // Keep the finale playing across its ten games.
+  if (showing() && !continuingFinale) endMovie();
   const accent = leverAccent(s, priorBonus);
   cancelAwardView(verdict);
   save();

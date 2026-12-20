@@ -63,7 +63,7 @@ export function beforeStop(s: GameState, spin: Spin) {
     const role = spin.role;
     r[role === "premium" ? "gold" : role]++;
   }
-  if (s.mode === "bonus") {
+  if (s.mode === "bonus" || s.mode === "finale") {
     r.bonusGames++;
     r.bonusSpent += spin.betCost;
   }
@@ -88,7 +88,7 @@ export function afterStop(
     r.normalPaid += s.pay;
     if (alignsReels(s.verdict)) r.reverse++;
   }
-  if (mode === "bonus") r.bonusPaid += s.pay;
+  if (mode === "bonus" || mode === "finale") r.bonusPaid += s.pay;
   if (s.cz > cz) {
     r.cz++;
     if (s.high) r.high++;

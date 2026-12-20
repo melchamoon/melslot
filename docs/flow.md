@@ -2,7 +2,7 @@
 
 完走演出「屋上の花火」を例に、同じ画角で芝居をつなぎ、字幕と音に合わせて仕上げる手順をまとめます。
 [完成映像](/public/assets/finale.mp4)は12.8秒です。通常遊技でプレイヤーが長く見るのは、
-11.21秒で「NEXT STAGE」が出て映像が止まる瞬間です。まずこの瞬間に見せたい表情と構図を決めます。
+11.21秒で「NEXT STAGE」が出て、12.8秒の最終フレームで映像が止まる瞬間です。まずこの瞬間に見せたい表情と構図を決めます。
 
 ## 先にゲームの時刻を決める
 
@@ -20,7 +20,7 @@
 | 10.035 | めるちゃも「せーのっ！」                       | 二人で息を合わせる |
 | 10.88  | 二人「あの曲！！」                             | 二人で空を見上げる |
 | 11.21  | NEXT STAGE                                     | 左右に金と赤の花火 |
-| 12.80  | 試写の終端                                     | 火の粉が落ちる     |
+| 12.80  | 映像の終端                                     | 火の粉が落ちる     |
 
 ## 一枚の絵を共有して前後をつなぐ
 
@@ -248,7 +248,7 @@ if encoder.wait():
 実際に止まるコマが少し前後しても表情が崩れないか確認します。
 
 ```sh
-ffmpeg -v error -ss 11.2 -i finale.mp4 -frames:v 1 -q:v 2 hold.jpg
+ffmpeg -v error -ss 12.766 -i finale.mp4 -frames:v 1 -q:v 2 hold.jpg
 ffprobe -v error -show_entries \
   stream=codec_name,width,height,r_frame_rate,nb_frames,duration finale.mp4
 ffmpeg -v error -i finale.mp4 -vf 'fps=2,scale=256:-2,tile=5x6' -frames:v 1 overview.jpg

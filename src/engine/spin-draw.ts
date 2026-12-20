@@ -157,10 +157,10 @@ export function drawSpin(
     (blueTurn && !force && role === "bell" && commonBell(s, rng));
   // SKY BONUSの通常ベルは、ナビを出さない左中右の入賞形を使う。
   const nav =
-    !ending &&
     verdict?.kind !== "opening" &&
     ((debugBuild && orderBell) ||
       s.mode === "bonus" ||
+      ending ||
       (s.mode === "legend" && !s.judge)) &&
     role === "bell" &&
     !common

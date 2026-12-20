@@ -57,7 +57,6 @@ export function followFilm(
   player: HTMLVideoElement,
   clip: Film,
   score?: (time: number) => void,
-  holdTitle?: () => void,
 ) {
   if (!titles[clip] && !score) return null;
   const box = document.createElement("div");
@@ -77,12 +76,8 @@ export function followFilm(
         drawTitle(box, current);
         last = current;
       }
-      if (current && holdTitle) {
-        score?.(current.at);
-        holdTitle();
-        return;
-      }
       score?.(time);
+      if (player.ended) return;
     }
     frame = requestAnimationFrame(follow);
   }

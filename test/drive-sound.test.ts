@@ -140,8 +140,10 @@ await test("再演・フィナーレ経由も、それぞれリザルト→確�
     assert(s.bonusResult);
     assert.equal(s.lastClip, finale ? "finale" : "legend");
     if (finale) {
-      assert.equal(lever(s, "miss"), undefined);
-      land(s);
+      for (let i = 0; i < 10; i++) {
+        assert.equal(lever(s, "miss"), undefined);
+        land(s);
+      }
     }
     s = restore(s);
     assert.equal(lever(s, "miss"), "jackpot");

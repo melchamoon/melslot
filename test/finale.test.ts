@@ -40,7 +40,7 @@ await test("差枚2400枚到達時は全額を消化してから再スタート�
   assert.equal(liveNet(s), 2406);
   assert.equal(s.live!.anchor, 2406);
   assert.equal(s.mode, "finale");
-  assert.equal(s.left, 1);
+  assert.equal(s.left, 10);
   assert(!s.upper);
   assert.equal(s.hits, 1);
   assert.equal(s.at, 1);
@@ -50,15 +50,28 @@ await test("差枚2400枚到達時は全額を消化してから再スタート�
   assert.equal(s.finales, 1);
   assert(!readyForFinale(s));
   const games = s.games;
-  assert(start(s, "orderBell"));
-  assert.equal(s.spin!.nav, null);
+  assert(start(s, "orderBell", () => 0.52));
+  const order = s.spin!.nav!;
+  assert.equal(order.length, 3);
   assert.equal(s.spin!.rush, null);
-  stop(s, 2);
+  assert.equal(s.spin!.points, null);
+  stop(s, order[0]);
   s = restore(s);
-  stop(s, 0);
-  stop(s, 1);
+  assert.deepEqual(s.spin!.nav, order);
+  stop(s, order[1]);
+  stop(s, order[2]);
   assert.equal(s.pay, 15);
-  assert.equal(s.games, games + 1);
+  assert.equal(s.left, 9);
+  for (let i = 9; i > 0; i--) {
+    run(s, "middleCherry");
+    assert.equal(s.left, i - 1);
+    assert.equal(s.points, 0);
+    assert.equal(s.hits, 1);
+    assert.equal(s.judge, null);
+    assert.equal(s.mode, "finale");
+    s = restore(s);
+  }
+  assert.equal(s.games, games + 10);
   assert.equal(s.mode, "finale");
   assert.equal(s.left, 0);
   assert.equal(s.top, 0);
@@ -113,7 +126,7 @@ await test("フィナーレの特化ゾーン抽選をレバーで決定し、�
   assert.equal(s.legends, 0);
   assert.equal(s.lastClip, "finale");
   s = restore(s);
-  run(s, "middleCherry");
+  for (let i = 0; i < 10; i++) run(s, "middleCherry");
   assert.equal(s.mode, "finale");
   assert.equal(s.legends, 0);
   assert.equal(s.judge, null);
@@ -162,7 +175,7 @@ await test("特化ボーナスは上乗せ区間と全支払いを済ませて�
   while (s.mode === "bonus") run(s, "bell");
   assert.equal(s.lastClip, "finale");
   assert.equal(restore(s).live!.anchor, liveNet(s));
-  run(s, "miss");
+  for (let i = 0; i < 10; i++) run(s, "miss");
   assert(start(s, "miss"));
   assert.equal(s.left, 50);
   assert.equal(s.top, 1);
@@ -177,7 +190,11 @@ await test("試聴用の強制フラグも中断可能で、その時点の差�
   stop(s, 1);
   stop(s, 0);
   assert.equal(s.mode, "finale");
-  run(s, "", 0.2);
+  // The old, unplayed 1G entry upgrades to the current 10G scene.
+  s.left = 1;
+  s = restore(s);
+  assert.equal(s.left, 10);
+  for (let i = 0; i < 10; i++) run(s, "", 0.2);
   assert.equal(s.mode, "finale");
   assert(start(s));
   assert.equal(s.mode, "rush");

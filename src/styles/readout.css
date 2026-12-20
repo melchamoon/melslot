@@ -25,11 +25,14 @@
   font-style: italic;
   letter-spacing: 0.05em;
 }
+main[data-mode="finale"] :is(#stage, #count) {
+  z-index: 6;
+}
 #count.session-last {
   color: #ffebbc;
   border-color: #d4b77e;
 }
-main[data-mode="bonus"] :is(#stage, #count),
+main:is([data-mode="bonus"], [data-mode="finale"]) :is(#stage, #count),
 main[data-drive="drive"] #stage,
 #driveTotal:not([hidden]),
 #judgeView[data-sky][data-step="amount"] :is(.judge-title, .judge-medals) {

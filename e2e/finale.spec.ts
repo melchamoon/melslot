@@ -5,7 +5,7 @@ import { test, expect } from "./fixtures.ts";
 test("完走は動画の終了前に保存。離席で一時停止し、字幕付き映像の後に上位50Gへ戻る", async ({
   page,
 }, info) => {
-  test.setTimeout(46000);
+  test.setTimeout(90000);
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(err.message));
   await listenForAudio(page);
@@ -25,10 +25,12 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   const live = await game();
   expect(live.finales).toBe(1);
   expect(live.mode).toBe("finale");
-  expect(live.left).toBe(1);
-  expect(live.spin.nav).toBeNull();
-  await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
-  await expect(page.locator("#bonusOrder")).toBeHidden();
+  expect(live.left).toBe(10);
+  expect(live.spin.nav).toHaveLength(3);
+  await expect(page.locator(".stops button[data-nav]")).toHaveCount(3);
+  await expect(page.locator("#bonusOrder")).toBeVisible();
+  await expect(page.locator("#stage")).toHaveText("ENDING");
+  await expect(page.locator("#count")).toHaveText("LAST 9G");
   await page.waitForFunction(
     () =>
       document.querySelector<HTMLVideoElement>(".lcd>video")!.currentTime >
@@ -49,6 +51,19 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   await page.screenshot({
     path: "test-results/" + info.project.name + "/fireworks.png",
   });
+  for (const i of live.spin.nav)
+    await page.locator(".stops button").nth(i).click();
+  await expect(page.locator("#count")).toHaveText("LAST 9G");
+  const before = await film.evaluate((v: HTMLVideoElement) => v.currentTime);
+  await forceNext(page, "orderBell");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#count")).toHaveText("LAST 8G");
+  expect(
+    await film.evaluate((v: HTMLVideoElement) => v.currentTime),
+  ).toBeGreaterThan(before);
+  const second = await game();
+  for (const i of second.spin.nav)
+    await page.locator(".stops button").nth(i).click();
   const title = page.locator('.filmTitle[data-film="finale"] b');
   const checkStill = async () => {
     expect(
@@ -64,10 +79,12 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
     );
     await expect(page.locator("#filmLine")).toContainText("あの曲！！");
     await expect(page.locator("#filmLine > *")).toHaveCount(0);
-    await expect(page.locator("#stage")).toBeHidden();
-    await expect(page.locator("#count")).toBeHidden();
+    await expect(page.locator("#stage")).toHaveText("ENDING");
+    await expect(page.locator("#stage")).toBeVisible();
+    await expect(page.locator("#count")).toBeVisible();
   };
   await expect(title).toBeVisible({ timeout: 15000 });
+  await expect(film).toHaveJSProperty("ended", true);
   await expect(film).toHaveJSProperty("paused", true);
   await visibility(page, true);
   await visibility(page, false);
@@ -89,9 +106,18 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
       "あの曲！！",
     ]),
   );
+  await forceNext(page, "orderBell");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#count")).toHaveText("LAST 7G");
+  await expect(film).toBeVisible();
+  await expect(film).toHaveJSProperty("ended", true);
+  const third = await game();
+  for (const i of third.spin.nav)
+    await page.locator(".stops button").nth(i).click();
+  await checkStill();
   await page.reload();
   await checkStill();
-  expect((await game()).games).toBe(1);
+  expect((await game()).games).toBe(4);
   await page.click("#data");
   await expect(page.locator("#panel")).toContainText("次の完走まで");
   await expect(
@@ -99,10 +125,18 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   ).toHaveText("1 回");
   await page.keyboard.press("Escape");
   await expect(film).toBeHidden();
-  for (const i of [2, 0, 1]) await page.locator(".stops button").nth(i).click();
+  for (let left = 6; left >= 0; left--) {
+    await forceNext(page, "orderBell");
+    await page.click("#lowerPanel");
+    await expect(page.locator("#count")).toHaveText("LAST " + left + "G");
+    const current = await game();
+    for (const i of current.spin.nav)
+      await page.locator(".stops button").nth(i).click();
+    await expect(page.locator("#count")).toHaveText("LAST " + left + "G");
+    await checkStill();
+  }
   expect(await game()).toMatchObject({
-    games: 2,
-    coins: 509,
+    games: 11,
     mode: "finale",
     left: 0,
   });

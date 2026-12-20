@@ -1,5 +1,6 @@
 import { practiceFlags } from "./practice.ts";
 import type { Bonus, Spin } from "./types.ts";
+export const finaleGames = 10;
 export const defaultSetting = 1;
 export const productionSetting = 6;
 export const modes = [

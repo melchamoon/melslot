@@ -39,6 +39,7 @@ import { validReels } from "./engine/reels.ts";
 import { stampCapacity } from "./engine/stamp.ts";
 import {
   bonusTypes,
+  finaleGames,
   isRole,
   modes,
   outcomes,
@@ -179,14 +180,17 @@ function restoreProgress(s: GameState, saved: GameState) {
   if (
     s.mode === "finale" &&
     (typeof s.finaleDrive !== "boolean" ||
-      ![0, 1].includes(s.left) ||
+      !small(s.left, finaleGames + 1) ||
       !small(s.resume, rushGames.main + 1) ||
       !s.resume ||
       s.judge ||
       s.amount ||
-      (s.spin && (!s.left || s.spin.nav || s.spin.event || s.spin.rush)))
+      (s.spin && (!s.left || s.spin.event || s.spin.rush || s.spin.points)))
   )
     throw Error("invalid finale");
+  // A saved entry from the former 1G finale has yet to start its first spin.
+  if (s.mode === "finale" && s.left === 1 && !s.spin && s.lastClip === "finale")
+    s.left = finaleGames;
   if (!validLegend(s)) throw Error("invalid legend");
   restoreLiveHistory(s);
   s.retry = enabled(s.retry);

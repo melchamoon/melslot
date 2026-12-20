@@ -18,7 +18,7 @@ import {
 import { performer } from "./hold-story.ts";
 import { baseSkills, rushGames, settleHold } from "./rush.ts";
 import { applySkill, openGifts, awardPoints, resetGifts } from "./gifts.ts";
-import { bonusConsumption, roles } from "./rules.ts";
+import { bonusConsumption, finaleGames, roles } from "./rules.ts";
 import { sessionGames } from "./session-cz.ts";
 import { leftVictory, leftVictoryRole } from "./reels.ts";
 function log(s: GameState, label: string) {
@@ -160,7 +160,7 @@ function playFinale(
   s.bonusType = "";
   s.mode = "finale";
   s.phase = "main";
-  s.left = 1;
+  s.left = finaleGames;
   s.points = 0;
   s.resume = rushGames.main;
   s.finaleDrive = !!special;
@@ -234,7 +234,7 @@ export function advanceGame(s: GameState, spin: Spin) {
   const { event, role, track } = spin;
   const songCleared = finalSong(s);
   if (s.mode === "finale") {
-    s.left = 0;
+    s.left--;
     return;
   }
   const blueAmount =

@@ -33,7 +33,7 @@ export function drawRole(mode: Mode, r: number, setting: Setting = 1): Role {
   if ((r -= rates.replay) < 0) return "replay";
   if (
     r <
-    (mode === "bonus" || mode === "legend"
+    (mode === "bonus" || mode === "legend" || mode === "finale"
       ? 0.726
       : normalBellRate * (setting === 7 ? 2 : 1))
   )

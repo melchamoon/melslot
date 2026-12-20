@@ -13,6 +13,13 @@
   top: 4.4cqw;
   bottom: auto;
 }
+main[data-mode="finale"] #filmLine.above:not(:empty) {
+  top: 7.2cqw;
+}
+main[data-mode="finale"]:has(#bonusOrder:not([hidden]))
+  #filmLine:not(.above):not(:empty) {
+  bottom: 14cqw;
+}
 #filmLine:not(:empty, :has([data-speaker])) {
   right: 4cqw;
   text-align: center;
