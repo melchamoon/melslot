@@ -27,8 +27,8 @@ npm run gemini:web -- login
 ```sh
 output="$(mktemp -d)/image"
 npm run gemini:web -- "$output" \
-  '参考画像の二人の容姿と画風を維持して、横長16:9のライブ演奏シーンを1枚生成してください。文字、ロゴ、字幕、UIは描かないでください。' \
-  public/assets/drive-flare.jpg public/assets/bonus-celebrate.jpg
+  '基本ヴィジュアルの二人の容姿、衣装、赤いドラムセット、白いギターを維持して、横長16:9のライブ演奏シーンを1枚生成してください。文字、ロゴ、字幕、UIは描かないでください。' \
+  docs/mel-nagi-reference.jpg
 ```
 
 部分修正でも編集対象の画像を参考画像として添付し、変更する部分と維持する部分を指定する。
@@ -77,8 +77,8 @@ Web 版の画像生成が利用上限に達していることを確認できた�
 output="$(mktemp -d)/image.png"
 GEMINI_API_KEY="$(security find-generic-password -s melslot-gemini-api -w)" \
   python3 - "$output" \
-  '参照画像の二人の容姿と画風を維持し、横長のライブ演奏シーンを1枚生成してください。文字、ロゴ、字幕、UI は描かず、下部に余白を残してください。' \
-  "${PWD}/public/assets/drive-flare.jpg" <<'PY'
+  '基本ヴィジュアルの二人の容姿、衣装、赤いドラムセット、白いギターを維持し、横長のライブ演奏シーンを1枚生成してください。文字、ロゴ、字幕、UI は描かず、下部に余白を残してください。' \
+  "${PWD}/docs/mel-nagi-reference.jpg" <<'PY'
 import base64
 import json
 import mimetypes
@@ -257,7 +257,7 @@ SKY BONUS の背景は Gemini アプリの「Neon 高」で、既存画像の雲
 
 ## 二人のデザイン
 
-新規作画と部分修正では[作画設定集](/docs/visual-guide.md)から部位ごとの参照絵を選ぶ。既存絵の違いは[差分一覧](/docs/visual-audit.md)を参照する。ナギのエレキギターはボディ全体を白にする。
+メル、ナギ、二人の楽器の新規作画と部分修正では毎回、[基本ヴィジュアル](/docs/mel-nagi-reference.jpg)を添付し、[作画設定集](/docs/visual-guide.md)に従う。追加の画像は構図や表情の参考に限る。ドラムセットの胴は赤に統一する。既存絵の違いは[差分一覧](/docs/visual-audit.md)を参照する。ナギのエレキギターはボディ全体を白にする。
 
 元画像に合わせ、明るい黄緑のツインテール、前髪の内側と毛先のピンク、
 左右の白い丸い髪飾りを描く。
