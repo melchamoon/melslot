@@ -334,7 +334,12 @@ await test("CZ終了の失敗を通常・超・上位で区別。通常の途中
     assert.deepEqual(t.verdict, { won: false, kind });
     const saved = structuredClone(t.positions);
     assert(start(t, "miss", () => 0.99));
-    assert.deepEqual(t.positions, saved);
+    assert(t.spin?.freeze);
+    assert.deepEqual(t.positions, [
+      wrap(saved[0] - 1),
+      wrap(saved[1] + 1),
+      wrap(saved[2] - 1),
+    ]);
     assert.deepEqual(t.spin?.verdict, s.verdict);
     finish(t);
     assert.equal(t.verdict, null);
