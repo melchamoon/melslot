@@ -1,29 +1,29 @@
 const hands = [
   // x, depth, resting angle, delay in beats
-  [39, 1.08, 21, -3.45],
-  [154, 0.74, -23, -2.95],
-  [270, 0.82, 12, -2.4],
-  [398, 0.71, -14, -2.1],
-  [468, 0.84, 11, -1.86],
-  [624, 0.67, -17, -1.45],
-  [742, 0.94, 18, -1.02],
-  [862, 0.7, -10, -0.73],
-  [981, 0.8, 22, -0.37],
-  [1105, 1.13, -16, -0.15],
+  [64, 1, 5, 0],
+  [179, 0.81, -3, -0.56],
+  [285, 0.92, 6, -1.12],
+  [403, 0.76, -5, -1.17],
+  [508, 0.87, 1, -1.73],
+  [640, 0.74, -4, -2.29],
+  [746, 0.92, 5, -2.34],
+  [864, 0.78, -4, -2.9],
+  [962, 0.89, 3, -3.46],
+  [1085, 1.04, -6, -3.51],
 ];
 
-// Keep the palm and the glow tube together as the arm pivots. The dark
-// rim on each head is deliberately uneven to break up the line of seats.
+// The arm, grip and light share one pivot. Mirror only the drawing, so
+// the alternating grips still follow the same beat and direction.
 const hand = `
-  <g class="concert-arm">
-    <path d="M-16 8Q-9 -20 -13 -63L-20 -77L-18 -94Q-16 -102 -11 -101
-      L-10 -114Q-7 -120 0 -117L9 -110L15 -112Q19 -109 17 -103L16 -84
-      Q6 -71 8 -59L21 8Z" />
-    <path d="M-13 -91Q-8 -103 2 -91L14 -92L13 -83L1 -83L-11 -77Z" fill="#2f2745"/>
-    <path d="M-2 -111V-178" class="concert-bloom" />
-    <path d="M-2 -110V-178" class="concert-stick" />
-    <path d="M-1 -115V-174" class="concert-core" />
-    <path d="M-9 -113H6V-99H-9Z"/>
+  <g transform="translate(0 -98)">
+    <path fill="#0c0a24" d="M-19 140C-21 97 -9 52 -11 26Q-11 21 -16 13Q-20 7 -17 -4
+      L-13 -12Q-9 -17 -3 -15L9 -11Q16 -9 15 1Q14 11 10 19C6 28 15 77 20 140Z"/>
+    <path d="M0 -21V-83" stroke="currentColor" stroke-width="25" opacity=".16" stroke-linecap="round" style="filter:blur(5px)"/>
+    <path d="M0 -15V-83" stroke="currentColor" stroke-width="14" stroke-linecap="round"/>
+    <path d="M0 -19V-82" stroke="white" stroke-width="6" opacity=".92" stroke-linecap="round"/>
+    <rect x="-8" y="-18" width="16" height="9" rx="2" fill="#211934"/>
+    <path d="M-7 -16H7" stroke="currentColor" stroke-width="2" opacity=".76"/>
+    <path fill="#100d29" d="M-16 -5Q-14 -16 -8 -15L7 -12Q15 -10 13 -5Q19 -2 15 3Q18 7 13 11Q14 17 6 18L-8 15Z"/>
   </g>`;
 
 const heads = `<path d="M0 152Q51 129 59 186C63 166 94 152 114 167
@@ -43,9 +43,11 @@ export function audience() {
   row.innerHTML =
     hands
       .map(
-        ([x, depth, tilt, delay]) =>
+        ([x, depth, tilt, delay], index) =>
           `<g transform="translate(${x} 236) rotate(${tilt}) scale(${depth})"
-          style="--stagger:${delay}">${hand}</g>`,
+          style="--stagger:${delay}">
+            <g class="concert-arm"><g transform="scale(${index % 2 ? -1 : 1} 1)">${hand}</g></g>
+          </g>`,
       )
       .join("") + heads;
   return row;

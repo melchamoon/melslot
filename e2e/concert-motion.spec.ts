@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { finishReveal } from "./award-controls.ts";
-import { forceNext } from "./debug.ts";
+import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { entryTitle } from "./reveal-times.ts";
 
@@ -40,6 +40,53 @@ async function load(page: Page, state: Partial<GameState>) {
   }, s);
   await page.reload();
   await expect(page.locator("#backdrop img:last-child")).toBeVisible();
+}
+
+async function frontRow(
+  page: Page,
+  phase: "intro" | "main" | "st",
+  upper: boolean,
+) {
+  const row = page.locator(house + " .concert-row");
+  await expect(row.locator(":scope > g")).toHaveCount(10);
+  await expect(row.locator(":scope > path")).toHaveCount(1);
+  await expect(row.locator(".concert-arm:visible")).toHaveCount(
+    phase === "intro" ? 5 : 10,
+  );
+  await expect(row).toHaveCSS(
+    "opacity",
+    { intro: "0.63", main: "0.86", st: "0.93" }[phase],
+  );
+  const arms = await row.locator(".concert-arm").evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const css = getComputedStyle(node);
+      return {
+        mirror: node.firstElementChild!.getAttribute("transform"),
+        visible: getComputedStyle(node.parentElement!).display !== "none",
+        color: css.color,
+        animation: css.animationName,
+        direction: css.animationDirection,
+        beats:
+          (Number.parseFloat(css.animationDuration) * 1000) /
+          Number.parseFloat(css.getPropertyValue("--beat")),
+      };
+    }),
+  );
+  const colors = upper
+    ? ["rgb(255, 242, 163)", "rgb(255, 160, 72)"]
+    : {
+        intro: ["rgb(128, 255, 222)", "rgb(255, 180, 120)"],
+        main: ["rgb(102, 217, 255)", "rgb(255, 89, 127)"],
+        st: ["rgb(140, 202, 255)", "rgb(255, 145, 239)"],
+      }[phase];
+  for (const [i, arm] of arms.entries()) {
+    expect(arm.mirror).toBe(`scale(${i % 2 ? -1 : 1} 1)`);
+    expect(arm.visible).toBe(phase !== "intro" || i % 2 === 0);
+    expect(arm.color).toBe(colors[i % 2]);
+    expect(arm.animation).toBe("concert-wave");
+    expect(arm.direction).toBe("normal");
+    expect(arm.beats).toBeCloseTo(phase === "intro" ? 6 : 4, 4);
+  }
 }
 
 // Seek the actual compositor camera and lamp to both ends of their paths.
@@ -118,6 +165,7 @@ for (const [phase, left, track, sequence] of [
       await expect(room).toHaveAttribute("data-set", phase);
       await expect(room).toHaveCSS("pointer-events", "none");
       await expect(room).toHaveAttribute("aria-hidden", "true");
+      await frontRow(page, phase, phase === "main");
       const row = await room.locator(".concert-row").elementHandle();
       await lever(page);
       // The reels wait for the opener.
@@ -174,6 +222,7 @@ for (const [upper, track] of [
     page,
   }) => {
     await load(page, { phase: "st", left: 10, track, upper });
+    await frontRow(page, "st", upper);
     await forceNext(page, "replay");
     await lever(page);
 
@@ -199,6 +248,7 @@ test("客席は連続停止とBETで戻らず、メニューでは照明と一�
   page,
 }) => {
   await load(page, { left: 27 });
+  await frontRow(page, "main", false);
   const arm = page.locator(house + " .concert-arm").first();
   const motion = await arm.evaluateHandle((el) => el.getAnimations()[0]);
   for (const key of ["b", "Space", "3", "2", "1", "b"])
@@ -223,6 +273,18 @@ test("客席は連続停止とBETで戻らず、メニューでは照明と一�
     await arm.evaluate((el, a) => el.getAnimations()[0] === a, motion),
   ).toBe(true);
   await expect(page.locator(house)).toHaveAttribute("data-shot", "stage-red");
+});
+
+test("デバッグ予約から上位STに入り、再読み込みでも同じ最前列を表示する", async ({
+  page,
+}) => {
+  await forceDetails(page, "top", { phase: "st", left: "6", track: "guitar" });
+  await lever(page);
+  for (const key of "123") await page.keyboard.press(key);
+  await lever(page);
+  await frontRow(page, "st", true);
+  await page.reload();
+  await frontRow(page, "st", true);
 });
 
 test("ストーリーと導光板には照明を重ねない", async ({ page }) => {

@@ -32,33 +32,8 @@
 .concert-row > g:nth-child(2n) .concert-arm {
   color: var(--house-right);
 }
-.concert-row > g:nth-child(3n) .concert-arm {
-  animation-direction: reverse;
-}
 .st-concert-house[data-set="intro"] .concert-arm {
   animation-duration: calc(var(--bar) * 1.5);
-}
-.st-concert-house[data-set="st"] .concert-arm {
-  animation-name: concert-ovation;
-}
-.concert-bloom,
-.concert-stick,
-.concert-core {
-  fill: none;
-  stroke-linecap: round;
-  stroke: currentColor;
-}
-.concert-bloom {
-  stroke-width: 31;
-  opacity: 0.21;
-}
-.concert-stick {
-  stroke-width: 13;
-  filter: drop-shadow(0 0 7px currentColor);
-}
-.concert-core {
-  stroke-width: 5;
-  stroke: #fff;
 }
 @keyframes concert-sway {
   from {
@@ -71,39 +46,15 @@
 @keyframes concert-wave {
   0%,
   100% {
-    transform: translateY(31px) rotate(-12deg);
+    transform: translateY(14px) rotate(-6deg);
   }
-  22% {
-    transform: translateY(5px) rotate(1deg);
-  }
-  38% {
-    transform: translateY(21px) rotate(16deg);
-  }
-  63% {
-    transform: translateY(-4px) rotate(11deg);
-  }
-  82% {
-    transform: translateY(11px) rotate(-4deg);
-  }
-}
-@keyframes concert-ovation {
-  0%,
-  100% {
-    transform: translateY(23px) rotate(-17deg);
-  }
-  18% {
-    transform: translateY(-29px) rotate(12deg);
-  }
-  38% {
-    transform: translateY(8px) rotate(23deg);
-  }
-  55% {
+  24% {
     transform: translateY(-19px) rotate(1deg);
   }
-  73% {
-    transform: translateY(18px) rotate(-15deg);
+  48% {
+    transform: translateY(6px) rotate(6deg);
   }
-  86% {
-    transform: translateY(-11px) rotate(-19deg);
+  72% {
+    transform: translateY(-13.3px) rotate(2deg);
   }
 }
