@@ -1,3 +1,4 @@
+import { waitForMedia, watchGeminiErrors } from "./gemini-response.ts";
 import { execFileSync } from "node:child_process";
 import { constants } from "node:fs";
 import { copyFile, mkdir, stat } from "node:fs/promises";
@@ -137,48 +138,54 @@ async function generate(
   try {
     const page = context.pages()[0] ?? (await context.newPage());
     await page.goto(url, { waitUntil: "domcontentloaded" });
-    const composer = await selectTool(page, music);
-    if (references.length) {
-      await page
-        .locator(
-          music
-            ? 'input[type=file][accept="image/*,video/*"]'
-            : 'input[type=file][accept="image/*"]',
-        )
-        .setInputFiles(references);
-      await expect(
-        page.getByRole("button", { name: "添付ファイルを削除" }),
-      ).toHaveCount(references.length, { timeout: 60_000 });
-    }
-    await composer.fill(prompt);
-    await page
-      .getByRole("button", { name: "プロンプトを送信", exact: true })
-      .click({ timeout: 60_000 });
-    if (references.length) {
-      await expect(
-        page.locator("user-query").last().getByRole("button", {
-          name: "アップロードした画像をライトボックスに表示",
-        }),
-      ).toHaveCount(references.length, { timeout: 60_000 });
-    }
-    const download = music
-      ? await downloadMusic(page)
-      : await downloadImage(page);
+    const download = await Promise.race([
+      watchGeminiErrors(page),
+      submit(page, prompt, references, music),
+    ]);
     await saveDownload(download, output, music);
   } finally {
     await context.close();
   }
 }
 
+async function submit(
+  page: Page,
+  prompt: string,
+  references: string[],
+  music?: MusicOptions,
+) {
+  const composer = await selectTool(page, music);
+  if (references.length) {
+    await page
+      .locator(
+        music
+          ? 'input[type=file][accept="image/*,video/*"]'
+          : 'input[type=file][accept="image/*"]',
+      )
+      .setInputFiles(references);
+    await expect(
+      page.getByRole("button", { name: "添付ファイルを削除" }),
+    ).toHaveCount(references.length, { timeout: 60_000 });
+  }
+  await composer.fill(prompt);
+  await page
+    .getByRole("button", { name: "プロンプトを送信", exact: true })
+    .click({ timeout: 60_000 });
+  if (references.length) {
+    await expect(
+      page.locator("user-query").last().getByRole("button", {
+        name: "アップロードした画像をライトボックスに表示",
+      }),
+    ).toHaveCount(references.length, { timeout: 60_000 });
+  }
+  return music ? await downloadMusic(page) : await downloadImage(page);
+}
+
 async function downloadImage(page: Page) {
   console.error("Prompt sent. Waiting for the generated image...");
   const response = page.locator("model-response").last();
   const image = response.getByRole("img", { name: /AI 生成/ });
-  await image
-    .or(response.getByRole("button", { name: "良い回答" }))
-    .first()
-    .waitFor({ timeout: imageTimeout });
-  await expect(image).toBeVisible({ timeout: 30_000 });
+  await waitForMedia(page, image, imageTimeout, "生成画像");
   await response
     .getByRole("button", { name: "その他のオプション", exact: true })
     .click();
@@ -200,16 +207,7 @@ async function downloadMusic(page: Page) {
     name: "トラックをダウンロード",
     exact: true,
   });
-  await button
-    .or(response.getByRole("button", { name: "良い回答" }))
-    .first()
-    .waitFor({ timeout: musicTimeout });
-  await expect(
-    button,
-    "Gemini did not return a downloadable music track",
-  ).toBeVisible({
-    timeout: 30_000,
-  });
+  await waitForMedia(page, button, musicTimeout, "楽曲");
   await button.click();
   const mp3 = page.getByRole("menuitem", { name: "音声のみ MP3 トラック" });
   const [download] = await Promise.all([
