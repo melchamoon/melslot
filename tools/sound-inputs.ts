@@ -38,6 +38,7 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   failure: ["failure.mp3", 85],
   navLever: ["nav-lever.wav", 25],
   rareNav: ["rare-nav.mp3", 30],
+  moveTitle: ["move-title.wav", 200, 116707 / 44100],
   bell: ["bell-win.mp3", 25],
   melon: ["watermelon-win.mp3", 17],
   cherry: ["cherry-win.mp3", 30],

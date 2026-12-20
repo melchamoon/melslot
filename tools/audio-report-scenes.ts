@@ -63,6 +63,8 @@ export const cueScenes: Record<CabinetCue, string> = {
   navLever:
     "押し順ベルのナビを表示するゲームのレバーオン（ボーナス・グランドフィナーレなど）。上乗せ区間の非表示ナビやレア小役のびっくりナビでは鳴らない。",
   rareNav: "レア小役のびっくりナビが液晶に出現したとき。",
+  moveTitle:
+    "STの必殺技名の出現時。4回、120ms間隔、90msからフェードし、最後の余韻を残す。",
   reelStop:
     "通常のリール停止。DUAL DRIVEの上乗せ中も各停止で鳴る。7揃いでは大当り音と重なる。",
   jackpot:

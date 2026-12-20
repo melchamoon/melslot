@@ -17,6 +17,7 @@ export function stopCabinetSamples(
   if (reason !== "stop") {
     stopSample("navLever");
     stopSample("rareNav");
+    stopSample("moveTitle");
     stopSample("power");
     stopSample("failure");
     stopSample("session");

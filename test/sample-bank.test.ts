@@ -30,6 +30,7 @@ const packed = await readFile(
 );
 const bytes = Uint8Array.from(packed).buffer;
 const checksums = {
+  moveTitle: "5778b594ae685eed406c5549e8751778424ad01ff67ff1e12204ee7391325f5e",
   rareNav: "6c2316d7cd27f53daee61222bc7d62d5bd17bcbfd6edbe82913f678225356441",
   navLever: "655d1d38b88be9b96ccb37a41b4b95fc88b16c142fae2fd64490dc1112b8d834",
   failure: "ad4bea612eb57a5fa1be846a4c1bdcb9da27d1c61e512a9b851df40ab28df214",
@@ -95,6 +96,7 @@ const checksums = {
 };
 
 const wav = [
+  ["moveTitle", 116707 / 44100, 2],
   ["reelStop", 2, 0.18],
   ["jackpot", 10, 0.21],
   ["rise", 4, 0.18],
@@ -147,9 +149,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ43音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ44音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 43);
+  assert.equal(bank.size, 44);
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
     const entry = bank.get(key)!;
@@ -158,6 +160,29 @@ await test("組み込んだ43音の波形・割り当てとセリフの音量を
     assert.equal(hash.digest("hex"), checksums[key], key);
     assert.equal(entry.level, sampleInputs[key][1] / 100, key);
   }
+});
+
+await test("必殺技タイトルは120ms間隔の4打、90msからフェードし、最後の音は余韻を残す", () => {
+  const { buffer, level } = bank.get("moveTitle")!;
+  assert.equal(level, 2);
+  const pcm = buffer.subarray(44);
+  const lead = Math.floor(44100 * 0.025);
+  const interval = 44100 * 0.12;
+  const fade = 44100 * 0.09;
+  const sample = (frame: number, channel: number) =>
+    pcm.readInt16LE(frame * 4 + channel * 2);
+  assert.ok(pcm.subarray(0, lead * 4).every((v) => v === 0));
+  for (let hit = 0; hit < 3; hit++) {
+    for (let frame = 0; frame < interval; frame++) {
+      const gain = frame < fade ? 1 : (interval - frame) / (interval - fade);
+      for (let channel = 0; channel < 2; channel++) {
+        const source = sample(lead + 3 * interval + frame, channel);
+        const actual = sample(lead + hit * interval + frame, channel);
+        assert.ok(Math.abs(actual - source * gain) <= 1);
+      }
+    }
+  }
+  assert.ok(pcm.subarray((lead + 4 * interval) * 4).some((v) => v !== 0));
 });
 
 await test("演出とレア入賞の16音を3〜4dB上げ、ベル入賞を約1dB上げる", () => {
@@ -316,6 +341,7 @@ await test("一部の音源を再生できなくても他の効果音は使え�
         cues.indexOf("driveBlackout") + 1,
       ),
       "navLever",
+      "moveTitle",
     ],
   );
 });

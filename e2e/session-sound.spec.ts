@@ -223,7 +223,7 @@ test("ミュート・効果音ゼロを解除しても入賞音をあとから�
   await count(page, 1);
 });
 
-test("通常カットインの音は必殺技の第1停止で一度だけ鳴らし復元は無音", async ({
+test("必殺技のタイトルと通常カットインはそれぞれ一度だけ鳴らし復元は無音", async ({
   page,
 }) => {
   await readyTakes(page);
@@ -246,8 +246,13 @@ test("通常カットインの音は必殺技の第1停止で一度だけ鳴ら�
   await page.keyboard.press("Space");
   const cues = async () =>
     (await playLog(page))
-      .filter((t) => ["hotCut", "buildUp", "normalCut"].includes(t.key))
+      .filter((t) =>
+        ["moveTitle", "hotCut", "buildUp", "normalCut"].includes(t.key),
+      )
       .map((t) => t.key);
+  expect(await cues()).toEqual(["moveTitle"]);
+  await page.reload();
+  await readyTakes(page);
   expect(await cues()).toEqual([]);
   await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
   await stop(page, "1");
@@ -287,6 +292,7 @@ for (const ultimate of [false, true]) {
         (await playLog(page))
           .filter((t) =>
             [
+              "moveTitle",
               "normalCut",
               "hotCut",
               "overlayResultMediumA",
@@ -298,10 +304,12 @@ for (const ultimate of [false, true]) {
       for (let i = 0; i < 3; i++) {
         await draw(page, "miss");
         await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
-        if (i === 0) expect(await cues()).toEqual([]);
+        if (i === 0) expect(await cues()).toEqual(["moveTitle"]);
         if (i === 2)
           expect(await cues()).toEqual([
+            "moveTitle",
             "hotCut",
+            "moveTitle",
             ultimate ? "overlayResultRainbowA" : "overlayResultMediumA",
           ]);
         await stop(page, "3");
@@ -312,18 +320,22 @@ for (const ultimate of [false, true]) {
             ),
           ).toBeVisible();
         if (i < 2) {
-          expect(await cues()).toEqual(["hotCut"]);
+          expect(await cues()).toEqual(["moveTitle", "hotCut"]);
           await stop(page, "12");
         }
       }
       expect(await cues()).toEqual([
+        "moveTitle",
         "hotCut",
+        "moveTitle",
         ultimate ? "overlayResultRainbowA" : "overlayResultMediumA",
         "hotCut",
       ]);
       await stop(page, "1");
       expect(await cues()).toEqual([
+        "moveTitle",
         "hotCut",
+        "moveTitle",
         ultimate ? "overlayResultRainbowA" : "overlayResultMediumA",
         "hotCut",
       ]);

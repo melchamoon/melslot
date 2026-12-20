@@ -52,6 +52,7 @@ export const packedCues = [
   "failure",
   "navLever",
   "rareNav",
+  "moveTitle",
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];
@@ -193,7 +194,7 @@ export async function readBank<T>(
       const level = fields.getUint8(sampleRecord.level) / 100;
       const clip = await reader.take(fields.getUint32(sampleRecord.size));
       if (!clip) break;
-      if (key && clip.byteLength && level <= 1)
+      if (key && clip.byteLength && level <= (key === "moveTitle" ? 2 : 1))
         jobs.push(load(key, level, clip));
     }
   } finally {

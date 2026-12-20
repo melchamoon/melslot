@@ -49,8 +49,9 @@ export function storyTitle(f: StoryFrame) {
 export function storyCue(s: GameState) {
   if (!s.spin || s.spin.stopped.length) return "";
   const f = storyFrame(s, false);
-  if (typeof f?.step !== "number") return "";
-  return "session";
+  if (!f) return "";
+  if (storyMove(f)) return "moveTitle";
+  return typeof f.step === "number" ? "session" : "";
 }
 
 export function storyFrame(

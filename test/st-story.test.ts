@@ -25,7 +25,7 @@ await test("3区間で各操作の絵と枠を復元、判定Gは技だけを表
         for (let g = 0; g < total; g++) {
           assert(start(s, "miss", () => 0.99));
           const attack = g === total - 1;
-          assert.equal(storyCue(s), attack ? "" : "session");
+          assert.equal(storyCue(s), attack ? "moveTitle" : "session");
           for (let i = 0; i <= 3; i++) {
             if (i) assert(stop(s, [2, 0, 1][i - 1]));
             assert.equal(

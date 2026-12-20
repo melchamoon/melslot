@@ -31,9 +31,9 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
 払い出しの DUAL BONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
 
-## 効果音 46 点
+## 効果音 47 点
 
-`assets/source/se/` のうち 42 点を `assets/cabinet.sfx` の 43 音に収めます。
+`assets/source/se/` のうち 43 点を `assets/cabinet.sfx` の 44 音に収めます。
 `green-room-entry.mp3` は楽屋移行と ST の通常カットの 2 音に、それぞれ収録します。
 旧確定音と未採用の 3 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
@@ -100,6 +100,14 @@ DUAL DRIVE の暗転開始時に `drive-blackout.wav`、2.4 秒後のロゴ出�
 DUAL DRIVE と DUAL BONUS の上乗せ音は、有効な第3停止で今回加算した枚数に応じて選びます。
 1〜99 枚なら `build-up.wav`、100 枚以上なら `hot-cut.wav` を 1 回鳴らします。
 合計枚数は判定に使いません。上乗せがなければ上乗せ音は鳴りません。
+
+### 効果音ラボ
+
+| 現在のファイル名 | 元のファイル名        | 用途              |
+| ---------------- | --------------------- | ----------------- |
+| `move-title.wav` | `metal-title-one.mp3` | ST 必殺技タイトル |
+
+[演出・アニメ](https://soundeffect-lab.info/sound/anime/)の「金属タイトル表示1」を、冒頭25msの無音の後に120ms間隔で4回配置したステレオ44.1kHzのPCM WAVです。最初の3音は90msから30msかけて音量を0にし、最後は原音の余韻を残します。再生ゲインは入力表で2.0に設定します。原本MP3はローカルに保存します。
 
 ### Mixkit
 
