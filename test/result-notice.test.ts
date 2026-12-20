@@ -92,7 +92,7 @@ await test("STの全演目の成否を保持。当選はLIVE JUDGEの専用確�
       s.mode = "rush";
       s.left = 5;
       s.phase = "st";
-      const move = { count: 1, answer: 2, unison: 3 }[story] as 1 | 2 | 3;
+      const move = ({ count: 1, answer: 2, unison: 3 } as const)[story];
       s.hold = {
         left: 1,
         part: 0,

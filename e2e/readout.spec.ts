@@ -381,7 +381,13 @@ for (const flag of [
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const s = initial();
     if (flag === "boost") {
-      Object.assign(s, { boost: 12, games: 20, since: 20, stamps: 11 });
+      Object.assign(s, {
+        boost: 12,
+        boostView: "stage",
+        games: 20,
+        since: 20,
+        stamps: 11,
+      });
       start(s, "miss", () => 0.99);
     } else if (flag === "songGuitar" || flag === "practice8") {
       start(s, flag, () => 0.93);

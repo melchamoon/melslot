@@ -5,7 +5,13 @@ import { expect, test } from "./fixtures.ts";
 
 const air = "#backdrop > .normal-atmosphere";
 async function load(page: Page, since: number, boost = 0) {
-  const s = { ...initial(), since, games: 1000 + since, boost };
+  const s = {
+    ...initial(),
+    since,
+    games: 1000 + since,
+    boost,
+    boostView: boost ? "stage" : "",
+  };
   await page.evaluate(
     (state) =>
       localStorage.setItem(
