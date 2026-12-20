@@ -22,7 +22,7 @@ await test("遊技用の7曲は元のフレーム数でループし、曲と譜�
   assert.deepEqual([...scores.keys()], partNames);
   assert.deepEqual(
     [...scores.values()].map((entry) => entry.frames),
-    [1451521, 1881600, 1638814, 2716750, 2194245, 951372, 1548878],
+    [1451521, 1881600, 1638814, 2716750, 2194245, 951372, 1032585],
   );
   for (const part of partNames) {
     const { encoded } = scores.get(part)!;

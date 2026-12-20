@@ -7,7 +7,7 @@ export const parts = {
   live: { beats: 192, bpm: 187, gain: 0.76 },
   park: { beats: 68, bpm: 82, gain: 0.85 },
   encore: { beats: 64, bpm: 178, gain: 0.48 },
-  stChance: { beats: 96, bpm: 164, gain: 1 },
+  stChance: { beats: 64, bpm: 164, gain: 1 },
 } as const;
 export type Part = keyof typeof parts;
 export const partNames = Object.keys(parts).filter(isPart);

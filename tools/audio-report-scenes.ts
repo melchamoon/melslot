@@ -31,7 +31,7 @@ export const partScenes: Record<Part, [title: string, scene: string]> = {
   park: ["ループ#164", "夜の公園。"],
   stChance: [
     "火花のユニゾン",
-    "STの必殺ライブチャレンジ。失敗で停止し、復活技で再開。",
+    "STの必殺ライブチャレンジ。サビから16小節をループ。失敗で停止し、復活技で再開。",
   ],
   encore: ["ループ#10", "アンコール ST。"],
 };

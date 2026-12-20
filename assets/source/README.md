@@ -29,6 +29,8 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 | `dual-drive.mp3`      | `bigfour.mp3`                  | DUAL DRIVE                             |
 | `bonus-prologue.mp3`  | `終焉の薔薇.mp3`               | プロローグBONUS                        |
 
+必殺ライブチャレンジ用の `st-chance.wav` は、原曲の第9小節から16小節を切り出してループの継ぎ目を調整した64拍の編集版です。
+
 DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
 払い出しの DUAL BONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
 
