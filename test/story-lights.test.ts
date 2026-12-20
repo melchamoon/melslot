@@ -16,7 +16,8 @@ await test("通常と上位の各区間を合算し、初回通常50%・復活�
     assert(all.ultimate > 0);
     assert.equal(all.cuts[0][8], null);
     assert(all.cuts[0].slice(0, 8).every((n) => n !== null));
-    assert.equal(all.expectation[4], 100);
+    assert.equal(all.expectation.length, 4);
+    assert(all.expectation[3] !== null && all.expectation[3] < 100);
     assert.deepEqual(
       all.expectation,
       [...all.expectation].sort((a, b) => Number(a) - Number(b)),

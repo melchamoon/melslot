@@ -8,6 +8,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { triggerRates } from "../src/engine/draw-role.ts";
 import { storyStopCut, revivalLeverSound } from "../src/engine/sound-cues.ts";
 import { storyLevel } from "../src/engine/hold-story.ts";
+import { stages } from "../src/engine/story-lights.ts";
 import type { GameState, Setting } from "../src/engine/types.ts";
 
 export const sections = [
@@ -20,7 +21,7 @@ export const sections = [
 
 function tally() {
   return {
-    cuts: Array.from({ length: 6 }, () =>
+    cuts: Array.from({ length: stages.length + 1 }, () =>
       Array.from({ length: 9 }, () => [0, 0]),
     ),
     count: 0,
@@ -34,12 +35,11 @@ function tally() {
     ultimate: 0,
     rewrites: 0,
     overturns: 0,
-    rainbowRewrites: 0,
 
     boosts: [0, 0],
-    colors: Array.from({ length: 5 }, () => [0, 0]),
+    colors: Array.from({ length: stages.length }, () => [0, 0]),
     // Wins on the failure card's game, by the colour the story closed on.
-    late: Array.from({ length: 5 }, () => 0),
+    late: Array.from({ length: stages.length }, () => 0),
     lengths: Array.from({ length: 3 }, () => [0, 0]),
   };
 }
@@ -62,7 +62,6 @@ function record(
   row.rewrites += Number(rewritten);
   row.overturns += Number(overturn);
   if (overturn) row.late[level - 1]++;
-  if (rewritten && level === 5) row.rainbowRewrites++;
   assert.equal(length, planned);
   row.boosts[hit] += boosts;
   row.colors[level - 1][hit]++;
@@ -93,7 +92,6 @@ function summary(row: ReturnType<typeof tally>) {
     initialWins: row.hits - row.rewrites,
     rewrites: row.rewrites,
     overturns: row.overturns,
-    rainbowRewrites: row.rainbowRewrites,
 
     lengths: row.lengths.map(([m, h]) => m + h),
     appearance: row.colors.map(([m, h]) => rate(m + h, row.count)),
@@ -230,7 +228,8 @@ export function sampleStories(
       }
     }
     assert(cut >= 0);
-    assert(hit || (!initiallyWon && level < 5));
+    assert(hit || !initiallyWon);
+    assert(level >= 1 && level <= (planned === 4 ? 4 : 3));
     const rewrite = !!hit && !initiallyWon;
     assert(length >= planned && (rewrite || length === planned));
     const late = overturn && !!hit && !initiallyWon;
@@ -266,7 +265,7 @@ if (
     JSON.stringify({
       seed,
       count,
-      colors: ["blue", "yellow", "green", "red", "rainbow"],
+      colors: ["blue", "yellow", "green", "red"],
       previous: "win rates by completed length (2-4G)",
       lengths: "completed story counts (2-4G)",
       cuts: "all then each colour, ordered by technique 1–9",
