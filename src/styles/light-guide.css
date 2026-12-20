@@ -82,12 +82,7 @@
   filter: saturate(0);
 }
 /* Session freezes keep the cyan pulse and tint the plate to the lever color. */
-.light-guide:is(
-    [data-tone="blue"],
-    [data-tone="yellow"],
-    [data-tone="green"],
-    [data-tone="red"]
-  )
+.light-guide:is([data-tone="blue"], [data-tone="green"], [data-tone="red"])
   .guide-prism {
   animation-name: guide-cyan;
 }
@@ -105,21 +100,6 @@
 }
 .light-guide[data-tone="blue"] .guide-burst {
   filter: hue-rotate(25deg);
-}
-.lcd > .light-guide[data-tone="yellow"] {
-  background: radial-gradient(
-    ellipse at 46% 48%,
-    #2416006b,
-    #3a2a0570 65%,
-    #c4900066
-  );
-  box-shadow:
-    inset 0 0 5cqw #ffbf1db0,
-    inset 0 0 1.5cqw #fff1b8ef,
-    inset 0 0 0 0.38cqw #ffffffde;
-}
-.light-guide[data-tone="yellow"] .guide-burst {
-  filter: hue-rotate(-150deg);
 }
 .lcd > .light-guide[data-tone="green"] {
   background: radial-gradient(

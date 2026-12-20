@@ -198,7 +198,6 @@ function session(kind: CZPreset["kind"], f: Form) {
       auto,
       ["none", "なし"],
       ["blue", "青"],
-      ["yellow", "黄"],
       ["green", "緑"],
       ["red", "赤"],
       ["rainbow", "虹・成功"],

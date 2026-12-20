@@ -73,25 +73,24 @@ function atCeiling(s: GameState) {
 
 export const freezeColors = [
   "blue",
-  "yellow",
   "green",
   "red",
   "rainbow",
 ] as const satisfies readonly FreezeColor[];
 export const freezeWins: Record<FreezeColor, number> = {
   blue: 0.05,
-  yellow: 0.15,
   green: 0.25,
   red: 0.5,
   rainbow: 1,
 };
-// Without a rare role. Rare roles move the overall mix to 35/25/20/15/5.
+// Split the former yellow weight equally between blue and green. Their
+// average win rate is 15%, preserving the overall success probability.
 const plainColors = {
-  cz: [0.4, 0.28, 0.165, 0.125, 0.03],
-  high: [0.37, 0.265, 0.18, 0.14, 0.045],
-  extra: [0.39, 0.28, 0.17, 0.125, 0.035],
+  cz: [0.54, 0.305, 0.125, 0.03],
+  high: [0.5025, 0.3125, 0.14, 0.045],
+  extra: [0.53, 0.31, 0.125, 0.035],
 } as const;
-const rareColors = [0, 0, 0.5, 0.375, 0.125] as const;
+const rareColors = [0, 0.5, 0.375, 0.125] as const;
 // The chance of a freeze on the next lever. Rare roles always freeze, and so
 // does the last game, which reveals the session's end.
 const freezeRates = {

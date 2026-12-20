@@ -355,6 +355,14 @@ export function restoreGameState(saved: GameState | undefined) {
   for (const name of Object.keys(s))
     if (Object.hasOwn(saved, name))
       Reflect.set(s, name, Reflect.get(saved, name));
+  // Old CZ freezes keep their resolved outcome and use the current palette.
+  if ((s.czFreeze as string) === "yellow") s.czFreeze = "green";
+  if (s.spin) {
+    if ((s.spin.freeze as string | undefined) === "yellow")
+      s.spin.freeze = "green";
+    if ((s.spin.nextFreeze as string | undefined) === "yellow")
+      s.spin.nextFreeze = "green";
+  }
   // Old saves could schedule a second loss. Drop that route, never grant a prize.
   if (s.rematch && "planned" in s.rematch) {
     delete s.rematch.planned;

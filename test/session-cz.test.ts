@@ -89,6 +89,25 @@ await test("通常・超・和楽器はハズレと小役でフリーズ率を�
   }
 });
 
+await test("CZの停止色は黄色を除いた4色で、レア役以外の理論当選率を維持する", () => {
+  assert.deepEqual(freezeColors, ["blue", "green", "red", "rainbow"]);
+  for (const [kind, expected] of [
+    ["cz", 0.19575],
+    ["high", 0.21825],
+    ["extra", 0.2015],
+  ] as const) {
+    let winRate = 0;
+    const s = session(kind);
+    for (let i = 0; i < 4000; i++) {
+      const rolls = [0, (i + 0.5) / 4000, 0.99];
+      const { color } = freezeDraw(s, "bell", () => rolls.shift()!);
+      assert(color);
+      winRate += freezeWins[color] / 4000;
+    }
+    assert.ok(Math.abs(winRate - expected) < 1e-10, `${kind}: ${winRate}`);
+  }
+});
+
 await test("上位の復活抽選は最終Gで通常抽選に落ちたときだけ1回", () => {
   for (const [kind, left, roll, calls, color] of [
     ["cz", 1, 0, 2, "blue"],
@@ -248,6 +267,28 @@ await test("小役のフリーズは次のレバーで再生し、BET・再読�
   const spun = JSON.parse(writeTransfer(snapshot(held))).data;
   spun.s.spin.freeze = "white";
   assert.throws(() => readTransfer(malformed(spun)), /invalid spin/);
+});
+
+await test("旧黄色のフリーズは停止予約中も消化中も緑へ復元し、当落を保持する", () => {
+  const s = session("cz");
+  prepareCZ(s, { ...preset, result: "miss", freeze: "green" });
+  play(s, "bell");
+  const pending = JSON.parse(writeTransfer(snapshot(s))).data;
+  pending.s.czFreeze = "yellow";
+  const restored = readTransfer(malformed(pending)).s;
+  assert.equal(restored.czFreeze, "green");
+  assert.equal(restored.verdict, null);
+  prepareCZ(restored, { ...preset, result: "now", freeze: "green" });
+  assert(start(restored, "bell", noWin));
+  const rolling = JSON.parse(writeTransfer(snapshot(restored))).data;
+  rolling.s.spin.freeze = rolling.s.spin.nextFreeze = "yellow";
+  const held = readTransfer(malformed(rolling)).s;
+  assert.equal(held.spin!.freeze, "green");
+  assert.equal(held.spin!.nextFreeze, "green");
+  assert.equal(held.spin!.event, "pass");
+  finish(held);
+  assert.equal(held.bonusType, "opening");
+  assert.equal(held.czFreeze, "green");
 });
 
 await test("最終Gの外れフリーズは失敗の告知と同じレバーで再生する", () => {

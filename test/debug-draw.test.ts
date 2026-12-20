@@ -117,6 +117,30 @@ await test("詳細CZのレバーで指定G、成立役、次レバーの停止�
   assert.equal(upper.spin?.revive, true);
   assert.equal(upper.spin?.nextFreeze, "rainbow");
 });
+await test("旧黄色のCZ予約は緑へ変更して指定Gと当落を保つ", () => {
+  for (const kind of ["cz", "high", "extra"] as const) {
+    const { data, fields } = describe(kind, {
+      game: "3",
+      result: "now",
+      role: "bell",
+      freeze: "green",
+    });
+    const colors = fields.find((field) => field.id === "freeze")?.options;
+    assert.deepEqual(
+      colors?.map(([key]) => key),
+      ["auto", "none", "blue", "green", "red", "rainbow"],
+    );
+    const prefs = debugPreferences({
+      debug: { force: kind, details: { ...data, freeze: "yellow" } },
+    });
+    assert.deepEqual(prefs.details, data);
+    const s = initial();
+    assert(startDebug(s, prefs, () => 0.97));
+    assert.equal(s.spin?.event, "pass");
+    assert.equal(s.spin?.nextFreeze, "green");
+    assert.equal(s.left, kind === "extra" ? 8 : 6);
+  }
+});
 await test("CZは当該Gの第3停止で移行。非当選・最終Gで失敗・復活を個別に選べる", () => {
   for (const kind of ["cz", "high", "extra"] as const) {
     const upper = kind === "extra";
@@ -124,7 +148,7 @@ await test("CZは当該Gの第3停止で移行。非当選・最終Gで失敗・
     const progress = setup(kind, { game: "1", result: "miss" });
     assert.equal(progress.mode, upper ? "extra" : "cz");
     assert.equal(progress.left, length - 1);
-    for (const freeze of ["none", "blue", "red", "rainbow"]) {
+    for (const freeze of ["none", "blue", "green", "red", "rainbow"]) {
       const win = setup(kind, { game: "2", result: "now", freeze });
       assert.equal(win.mode, upper ? "rush" : "bonus");
       if (upper) assert(win.upper);

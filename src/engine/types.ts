@@ -84,7 +84,7 @@ export type Meters = Record<number, Meter>;
 export type { Setting } from "./settings.ts";
 
 // The lever freeze of every session.
-export type FreezeColor = "blue" | "yellow" | "green" | "red" | "rainbow";
+export type FreezeColor = "blue" | "green" | "red" | "rainbow";
 export interface Hold {
   // A story carries an entitlement only. LIVE JUDGE picks the seven later.
   right?: JudgeRight;

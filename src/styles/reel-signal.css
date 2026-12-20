@@ -40,9 +40,6 @@ main:has(.frame.flash[data-reveal="freeze"]) {
   &:has(.frame[data-glow="blue"]) {
     --freeze-light: linear-gradient(120deg, #1730d6, #e6ecff 50%, #3d6bff);
   }
-  &:has(.frame[data-glow="yellow"]) {
-    --freeze-light: linear-gradient(120deg, #e09a00, #fffbe0 50%, #ffd31a);
-  }
   &:has(.frame[data-glow="green"]) {
     --freeze-light: linear-gradient(120deg, #00a144, #eafff0 50%, #2cf07a);
   }

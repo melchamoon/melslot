@@ -152,7 +152,7 @@ for (const [kind, game, final] of [
 
 for (const [kind, color] of [
   ["cz", "blue"],
-  ["high", "yellow"],
+  ["high", "green"],
 ]) {
   test(
     kind +
