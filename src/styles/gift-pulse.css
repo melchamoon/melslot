@@ -1,78 +1,16 @@
-/* The arrival glint is centered on the live point total, including MAX. */
 .lcd {
   --point-hold: 300ms;
   --point-flight-duration: 200ms;
-  /* The gain reaches the total at the 75% keyframe, then fades out. */
-  --point-arrival: calc(
-    var(--point-hold) + var(--point-flight-duration) * 0.75
-  );
-}
-#points[data-pulse] {
-  --finish: #ffe87c;
-  --radius: 3cqw;
-}
-#points[data-pulse="medium"] {
-  --radius: 4.4cqw;
-}
-#points[data-pulse="large"] {
-  --radius: 5.7cqw;
-}
-#points[data-pulse="full"] {
-  --radius: 6.5cqw;
-  --finish: #fff4a6;
 }
 #points > span > i {
   transition: none;
 }
 
-main:not([data-calm]) #points {
-  &[data-pulse] > span > i {
-    transition: width 405ms 298ms cubic-bezier(0.17, 0.68, 0.19, 1);
-  }
-  &[data-pulse] b::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 50%;
-    width: var(--radius);
-    height: var(--radius);
-    pointer-events: none;
-    translate: -50% 50%;
-    background: radial-gradient(circle, var(--finish), transparent 60%);
-    animation: meter-glint 260ms var(--point-arrival) ease-out both;
-  }
-  /* Keep the MAX text styling steady during the arrival glint. */
-  &[data-pulse]:not(.full) b {
-    animation: meter-contact 290ms var(--point-arrival) ease-out;
-  }
-}
-@keyframes meter-glint {
-  from {
-    scale: 0.1;
-    opacity: 0;
-  }
-  40% {
-    scale: 1.35;
-    opacity: 1;
-  }
-  to {
-    scale: 1.5;
-    opacity: 0;
-  }
-}
-@keyframes meter-contact {
-  28% {
-    color: var(--finish);
-    box-shadow:
-      0 0 1cqw #ffac28,
-      inset 0 0 0.24cqw var(--finish);
-  }
+main:not([data-calm]) #points[data-pulse] > span > i {
+  transition: width 405ms 298ms cubic-bezier(0.17, 0.68, 0.19, 1);
 }
 
 /* The central award commits the meter only when it arrives. */
-main:not([data-calm]) #points[data-arrived] {
-  --point-arrival: 0ms;
-  & > span > i {
-    transition: width 160ms ease-out;
-  }
+main:not([data-calm]) #points[data-arrived] > span > i {
+  transition: width 160ms ease-out;
 }

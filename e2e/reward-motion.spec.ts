@@ -164,15 +164,13 @@ for (const [points, flag, rate, total, level, tones] of [
           origin.right + (landing.right - origin.right) * progress,
           0,
         );
-        expect(
-          await meter.evaluate(
-            (el) => getComputedStyle(el, "::after").animationDelay,
-          ),
-        ).toBe("0.45s");
       }
       await expect(meter).toHaveText(total === 1000 ? "MAX" : "100/100");
+      await expect(meter).toHaveCSS("animation-name", "none");
+      expect(
+        await meter.evaluate((el) => getComputedStyle(el, "::after").content),
+      ).toBe("none");
       if (level === "full") {
-        await expect(meter).toHaveCSS("animation-name", "none");
         await expect(meter).not.toHaveCSS("text-shadow", "none");
       }
       const reveal = page.locator("#giftReveal");
