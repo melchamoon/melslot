@@ -7,6 +7,8 @@ import {
   bonusCredit,
   soundCredit,
   soundSource,
+  bellCredit,
+  bellSource,
   musicCredits,
 } from "../src/credits.ts";
 type Archive = Record<string, [mime: string, data: string]>;
@@ -65,6 +67,7 @@ function unpack(assets: Archive, styles: string) {
 const notices = [
   bonusCredit,
   soundCredit + " " + soundSource,
+  bellCredit + " " + bellSource,
   ...musicCredits.flatMap(({ label, songs }) => [
     label + " " + soundSource,
     ...songs.map(({ name, url }) => name + " " + url),

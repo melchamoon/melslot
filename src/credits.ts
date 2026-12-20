@@ -10,6 +10,9 @@ const bonusSongs = [
 export const bonusCredit = bonusSongs.join("\n");
 export const soundCredit = "効果音：hitoshi by Senses Circuit";
 export const soundSource = "https://www.senses-circuit.com/";
+export const bellCredit = "効果音：Springin’ Sound Stock";
+export const bellSource =
+  "https://www.springin.org/sound-stock/category/system/";
 
 const library = soundSource + "sounds/bgm/";
 export const musicCredits = [
@@ -54,6 +57,7 @@ export function credits() {
     bonusSongs.map((line) => "<span>" + line + "</span>").join("") +
     "</div>" +
     creditLink(soundSource, soundCredit) +
+    creditLink(bellSource, bellCredit) +
     musicCredits
       .map(
         ({ label, songs }) =>

@@ -19,7 +19,7 @@ declare global {
 export function observeChimes() {
   const sizes: Record<number, string> = {
     8455: "dialogue",
-    33951: "bell",
+    111847: "bell",
     27682: "melon",
     21412: "cherry",
     12504: "skillUp",
@@ -42,7 +42,10 @@ export function observeChimes() {
       if (!cue) return task;
       return task.then((buffer) => {
         names.set(buffer, cue);
-        if (buffer.numberOfChannels === 1 && buffer.sampleRate === 44100)
+        if (
+          buffer.numberOfChannels === (cue === "bell" ? 2 : 1) &&
+          buffer.sampleRate === 44100
+        )
           log.ready.push(cue);
         return buffer;
       });
@@ -57,9 +60,14 @@ export function observeChimes() {
         const output = node.context.destination;
         log.muted &&= output instanceof GainNode && output.gain.value === 0;
         log.played.push(cue);
-        const first = sample
-          .getChannelData(0)
-          .findIndex((v) => Math.abs(v) >= 0.005);
+        const first = Math.min(
+          ...Array.from({ length: sample.numberOfChannels }, (_, channel) => {
+            const index = sample
+              .getChannelData(channel)
+              .findIndex((v) => Math.abs(v) >= 0.005);
+            return index < 0 ? Infinity : index;
+          }),
+        );
         log.beforeAttack.push(first / sample.sampleRate - (args[1] ?? 0));
       }
       return Reflect.apply(fn, node, args);
