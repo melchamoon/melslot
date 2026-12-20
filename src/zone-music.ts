@@ -15,21 +15,20 @@ import { asset } from "./files.ts";
 
 const loops = new Map<Track, Promise<AudioBuffer>>();
 export function loopBuffer(ctx: BaseAudioContext, mode: Track) {
-  if (!loops.has(mode))
-    loops.set(
-      mode,
-      fetch(asset("audio/" + mode + ".mp3"))
-        .then((r) => {
-          if (!r.ok) throw Error("track");
-          return r.arrayBuffer();
-        })
-        .then((data) => ctx.decodeAudioData(data))
-        .catch((error) => {
-          loops.delete(mode);
-          throw error;
-        }),
-    );
-  return loops.get(mode)!;
+  const cached = loops.get(mode);
+  if (cached) return cached;
+  const job = fetch(asset("audio/" + mode + ".mp3"))
+    .then((r) => {
+      if (!r.ok) throw Error("track");
+      return r.arrayBuffer();
+    })
+    .then((data) => ctx.decodeAudioData(data))
+    .catch((error) => {
+      if (loops.get(mode) === job) loops.delete(mode);
+      throw error;
+    });
+  loops.set(mode, job);
+  return job;
 }
 
 export type Music = Track | Part | BonusMusic;
@@ -170,6 +169,7 @@ export function prepareFanfare(s: GameState) {
 // Release references to the previous zone loops before warming it up.
 export function bonusSong(mode: BonusMusic) {
   decoded.clear();
+  loops.delete("finale");
   return loadBonusTrack(mode);
 }
 
@@ -177,5 +177,7 @@ export function bonusSong(mode: BonusMusic) {
 // tempo and caches.
 export function musicBuffer(ctx: BaseAudioContext, mode: Music) {
   if (isBonusMusic(mode)) return bonusSong(mode);
+  // The finale is a full-length recording, so release it after its scene.
+  if (mode !== "finale") loops.delete("finale");
   return isPart(mode) ? loadPart(mode) : loopBuffer(ctx, mode);
 }

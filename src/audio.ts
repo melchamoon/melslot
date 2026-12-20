@@ -329,7 +329,7 @@ function playLoop(mode: Music, buffer: AudioBuffer, offset = 0) {
   source.loop = true;
   // Original BGM loops over 16 bars. The longer recordings loop in full.
   source.loopEnd =
-    isBonusMusic(mode) || isPart(mode)
+    isBonusMusic(mode) || isPart(mode) || mode === "finale"
       ? buffer.duration
       : Math.min(buffer.duration, (64 * (60000 / tracks[mode][1])) / 1000);
   source.connect(channel);

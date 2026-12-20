@@ -17,7 +17,7 @@ export const tracks = {
   bonus: ["ハイタッチ！", 180],
   legend: ["ふたりのシグナル", 144],
   upper: ["虹の向こうへ", 192],
-  finale: ["明日の一曲目", 150],
+  finale: ["After the Fireworks", 150],
 } as const;
 export type Track = keyof typeof tracks;
 function isTrack(value: string): value is Track {

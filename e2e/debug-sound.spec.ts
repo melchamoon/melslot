@@ -185,7 +185,7 @@ test.beforeEach(async ({ page }) => {
 
 const scores = [
   ["opening", 3840 / tracks.normal[1]],
-  ["finale", 3840 / tracks.finale[1]],
+  ["finale", 155.2],
   ["drum", 3840 / tracks.songDrum[1]],
   ["guitar", 3840 / tracks.songGuitar[1]],
   ["duo", 3840 / tracks.songDuo[1]],
