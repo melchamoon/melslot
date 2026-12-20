@@ -32,7 +32,7 @@ const mirror = element(".st-rim > span", layer);
 screen.append(layer);
 
 export function playStoryCut(
-  color: "normal" | "red",
+  color: "normal" | "red" | "rainbow",
   face: "drum" | "string" | "duo",
 ) {
   const cut = portraitCut(layer, color, face);

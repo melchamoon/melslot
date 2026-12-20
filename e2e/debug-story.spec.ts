@@ -164,7 +164,9 @@ for (const won of [true, false])
     );
     await stop(page, "1");
     await expect(
-      page.locator('#stStory .st-last-cut[data-cut="red"]'),
+      page.locator(
+        `#stStory .st-last-cut[data-cut="${won ? "rainbow" : "red"}"]`,
+      ),
     ).toBeVisible();
     await stop(page, "23");
     await expect(page.locator(".focus-lines")).toBeVisible();

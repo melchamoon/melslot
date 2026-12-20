@@ -178,7 +178,9 @@ export function sampleStories(
         assert.equal(s.hold.left, 1);
         assert.equal(length, s.hold.total);
         assert(stop(s, 0));
-        color = storyStopCut(s, cutRoll)?.color;
+        const first = storyStopCut(s, cutRoll)?.color;
+        assert(first !== "rainbow");
+        color = first;
         cut = (s.hold.move ?? 0) - 1;
       }
       assert(next >= level);
@@ -202,7 +204,9 @@ export function sampleStories(
         retry.move === 9 ? "overlayResultRainbowA" : "overlayResultMediumA",
       );
       assert(stop(s, 0));
-      assert.equal(storyStopCut(s, cutRoll)?.color, "red");
+      const revivalCut = storyStopCut(s, cutRoll);
+      assert.equal(revivalCut?.color, retry.move === 9 ? "rainbow" : "red");
+      assert.equal(revivalCut?.sound, "hotCut");
       finish(s);
       assert(!s.rematch);
       if (retry.move === 9) assert(s.verdict?.won);

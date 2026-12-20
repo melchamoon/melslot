@@ -63,8 +63,9 @@ export const cueScenes: Record<CabinetCue, string> = {
   excellent: "練習で赤のマスが新しく点灯したとき。",
   rise: "セッション突入・ST の物語開始でセッション柄が揃うとき、ST の V 確定の第3停止、LIVE JUDGE の開始レバー。",
   buildUp: "予備の上昇音。",
-  normalCut: "ST の必殺技レバーで通常カットが出たとき。楽屋移行と同じ素材。",
-  hotCut: "ST の初回必殺技の赤カット、練習の赤、青7の合計枚数確定。",
+  normalCut: "ST の必殺技の第1停止で通常カットが出たとき。楽屋移行と同じ素材。",
+  hotCut:
+    "ST の必殺技の赤カットと復活技の虹カット、練習の赤、青7の合計枚数確定。",
   mechanism: "青7の逆回転が始まるとき。",
   jackpotHit: "7 が揃った瞬間。",
   driveBlackout: "DUAL DRIVE の確定画面が暗転する瞬間。",

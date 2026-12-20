@@ -467,7 +467,7 @@ function halt(i: number) {
   );
   if (storyCut) {
     playStoryCut(storyCut.color, storyCut.face);
-    if (storyCut.sound) playSample(storyCut.sound);
+    playSample(storyCut.sound);
   }
   if (broke(s)) credit();
 }

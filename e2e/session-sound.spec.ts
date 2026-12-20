@@ -281,7 +281,7 @@ storyTest(
 
 for (const ultimate of [false, true]) {
   storyTest(
-    "初回赤と復活赤で専用音を一度だけ鳴らす " +
+    "初回と復活のカットインでそれぞれ専用音を一度だけ鳴らす " +
       (ultimate ? "アルティメット" : "通常復活"),
     async ({ page }) => {
       await readyTakes(page);
@@ -320,7 +320,9 @@ for (const ultimate of [false, true]) {
         await stop(page, "3");
         if (i !== 1)
           await expect(
-            page.locator('#stStory .st-last-cut[data-cut="red"]'),
+            page.locator(
+              `#stStory .st-last-cut[data-cut="${i === 2 && ultimate ? "rainbow" : "red"}"]`,
+            ),
           ).toBeVisible();
         if (i < 2) {
           expect(await cues()).toEqual(["hotCut"]);
@@ -330,10 +332,19 @@ for (const ultimate of [false, true]) {
       expect(await cues()).toEqual([
         "hotCut",
         ultimate ? "overlayResultRainbowA" : "overlayResultMediumA",
+        "hotCut",
+      ]);
+      await stop(page, "1");
+      expect(await cues()).toEqual([
+        "hotCut",
+        ultimate ? "overlayResultRainbowA" : "overlayResultMediumA",
+        "hotCut",
       ]);
       await page.reload();
       await readyTakes(page);
       await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
+      expect(await cues()).toEqual([]);
+      await stop(page, "2");
       expect(await cues()).toEqual([]);
     },
   );

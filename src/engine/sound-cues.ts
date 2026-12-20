@@ -122,9 +122,9 @@ export function storyStopCut(s: GameState, random: () => number) {
   const color = h.pursuit ? "red" : (h.cutIn ?? firstCut(s, random()));
   if (color === "none") return undefined;
   return {
-    color,
+    color: h.move === 9 ? "rainbow" : color,
     face: face[h.story],
-    sound: h.pursuit ? undefined : cutSounds[color],
+    sound: cutSounds[color],
   } as const;
 }
 
