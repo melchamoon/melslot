@@ -1,5 +1,14 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   bonusTracks,
   isBonusMusic,
@@ -45,6 +54,64 @@ function readLocal(path: string) {
 
 function asset(path: string): Asset {
   return { file: path, bytes: readLocal(path) };
+}
+
+// Use one integrated loudness target for music and effects. Pad only the
+// measurement so that sounds shorter than the 400 ms EBU R128 window count.
+function normalizePreview(preview: Asset, directory: string): Buffer {
+  const measurement = spawnSync(
+    "ffmpeg",
+    [
+      "-nostdin",
+      "-hide_banner",
+      "-nostats",
+      "-i",
+      "pipe:0",
+      "-af",
+      "apad=whole_dur=0.4,ebur128=peak=true:framelog=verbose",
+      "-f",
+      "null",
+      "-",
+    ],
+    { input: preview.bytes, encoding: "utf8" },
+  );
+  if (measurement.error) throw measurement.error;
+  const summary = measurement.stderr.split("Summary:").at(-1)!;
+  const loudness = summary.match(/I:\s+(-?[\d.]+) LUFS/);
+  const peak = summary.match(/Peak:\s+(-?[\d.]+|-inf) dBFS/);
+  if (measurement.status !== 0 || !loudness || !peak)
+    throw new Error("音量を測定できません: " + preview.file);
+  // Silence has no measurable loudness. Keep the original in that case.
+  if (peak[1] === "-inf" || Number(loudness[1]) <= -70) return preview.bytes;
+
+  const targetLufs = -21;
+  const maximumTruePeak = -2;
+  const gain = Math.min(
+    targetLufs - Number(loudness[1]),
+    maximumTruePeak - Number(peak[1]),
+  );
+  const wav = preview.file.endsWith(".wav");
+  // A seekable output lets FFmpeg write the WAV length and MP3 gapless
+  // metadata. A constant gain preserves the attack and decay of each sound.
+  const path = join(directory, wav ? "preview.wav" : "preview.mp3");
+  execFileSync(
+    "ffmpeg",
+    [
+      "-nostdin",
+      "-v",
+      "error",
+      "-xerror",
+      "-y",
+      "-i",
+      "pipe:0",
+      "-af",
+      "volume=" + gain + "dB",
+      ...(wav ? ["-c:a", "pcm_s16le"] : ["-c:a", "libmp3lame", "-q:a", "2"]),
+      path,
+    ],
+    { input: preview.bytes },
+  );
+  return readFileSync(path);
 }
 
 // A WAV header restores the stop sample's implicit silent tail.
@@ -247,10 +314,11 @@ function escape(value: string) {
 function row(
   { title, file, original, key, source, scene, preview }: Entry,
   repeat: boolean,
+  directory: string,
 ) {
   const mime = preview?.file.endsWith(".wav") ? "audio/wav" : "audio/mpeg";
   const player = preview
-    ? `<div class="buttons" data-audio="data:${mime};base64,${preview.bytes.toString("base64")}">
+    ? `<div class="buttons" data-audio="data:${mime};base64,${normalizePreview(preview, directory).toString("base64")}">
       <button type="button" class="play" aria-label="${escape(title)}を再生" data-play="1">▶ 再生</button>
       ${repeat ? `<button type="button" aria-label="${escape(title)}を3回再生" data-play="3">3回</button>` : ""}
     </div>`
@@ -290,14 +358,20 @@ try {
 }
 
 const [music, effects] = await Promise.all([musicEntries(), effectEntries()]);
-const report = readLocal("tools/audio-report-template.html")
-  .toString("utf8")
-  .replace("<!-- MUSIC -->", () =>
-    music.map((entry) => row(entry, false)).join("\n"),
-  )
-  .replace("<!-- EFFECTS -->", () =>
-    effects.map((entry) => row(entry, true)).join("\n"),
-  );
+const directory = mkdtempSync(join(tmpdir(), "melslot-audio-report-"));
+let report: string;
+try {
+  report = readLocal("tools/audio-report-template.html")
+    .toString("utf8")
+    .replace("<!-- MUSIC -->", () =>
+      music.map((entry) => row(entry, false, directory)).join("\n"),
+    )
+    .replace("<!-- EFFECTS -->", () =>
+      effects.map((entry) => row(entry, true, directory)).join("\n"),
+    );
+} finally {
+  rmSync(directory, { recursive: true, force: true });
+}
 const target = new URL("../" + output, import.meta.url);
 mkdirSync(new URL(".", target), { recursive: true });
 writeFileSync(target, report);
