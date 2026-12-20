@@ -214,7 +214,7 @@ export function sampleStories(
         row.ultimate += Number(retry.move === 9);
       }
     }
-    const hit = Number(!!s.verdict?.won);
+    const hit = Number(!!s.verdict?.won || s.bonusNotice?.kind === "judge");
     if (color === "normal") {
       for (const row of guaranteed ? [all] : [all, normal]) {
         row.normalCuts++;

@@ -4,7 +4,14 @@ import { normalCeiling } from "./ceiling.ts";
 import { emptyMeter } from "./counters.ts";
 import { beginJudge } from "./live-judge.ts";
 import { rightFor } from "./judge-right.ts";
-import type { Instrument, Clip, Party, Spin, GameState } from "./types.ts";
+import type {
+  Instrument,
+  Clip,
+  Party,
+  Spin,
+  GameState,
+  Verdict,
+} from "./types.ts";
 import { currentLegend, startLegend, legendGain } from "./legend.ts";
 import { finalSong, inPractice } from "./practice.ts";
 import { boostPhase, settleBoost } from "./boost.ts";
@@ -20,9 +27,10 @@ import { baseSkills, rushGames, settleHold } from "./rush.ts";
 import { applySkill, openGifts, awardPoints, resetGifts } from "./gifts.ts";
 import { bonusConsumption, finaleGames, roles } from "./rules.ts";
 import { sessionGames } from "./session-cz.ts";
-import { leftVictory, leftVictoryRole } from "./reels.ts";
-function log(s: GameState, label: string) {
-  s.history.unshift({ g: s.games, label, diff: medalDifference(s) });
+import { beginReels, leftVictory, leftVictoryRole } from "./reels.ts";
+import { showVerdict } from "./verdict.ts";
+function log(s: GameState, label: string, game = s.games) {
+  s.history.unshift({ g: game, label, diff: medalDifference(s) });
   if (s.history.length > 30) s.history.pop();
 }
 // Keep tier information in the history, never in a live or restored LCD cue.
@@ -35,6 +43,39 @@ function announce(s: GameState, clip: Clip, label: string) {
   s.lastClip = clip;
   s.message = liveCaption(label);
   log(s, label);
+}
+
+// A new win on a failed story's announcement lever uses that very spin
+// as the bonus confirmation game. An already secured revival keeps its plan.
+export function rewriteStoryFailure(
+  s: GameState,
+  verdict: Verdict | null,
+  align = true,
+) {
+  const spin = s.spin;
+  if (
+    !spin ||
+    verdict?.won !== false ||
+    verdict.kind !== "hold" ||
+    s.rematch?.right
+  )
+    return;
+  const right = spin.rush?.right ?? spin.rush?.hold?.right;
+  if (!right) return;
+  beginJudge(s, right, spin.setting);
+  spin.rush = null;
+  const meter = (s.meters[spin.setting] ??= emptyMeter());
+  meter.hits++;
+  meter.judging++;
+  s.message = "ボーナス確定！";
+  log(s, s.message, s.games + 1);
+  const win = { ...verdict, kind: "judge", won: true, clip: "bonus" } as const;
+  if (align) {
+    s.verdict = win;
+    beginReels(s);
+  }
+  showVerdict(s, win);
+  spin.verdict = win;
 }
 function upperAward(s: GameState, drive = false, revive = false) {
   if (!s.live) openLive(s);

@@ -33,6 +33,7 @@ import {
   leaveFinale,
   paySpin,
   prepareDriveJudge,
+  rewriteStoryFailure,
 } from "./settlement.ts";
 import { drawSpin, prepareSpinDraw } from "./spin-draw.ts";
 export { roles, flags, symbols } from "./rules.ts";
@@ -168,6 +169,7 @@ export function start(
   s.czFreeze = "";
   delete s.czHotQuestion;
   drawSpin(s, draw, { betCost, verdict, shownFreeze }, rng);
+  rewriteStoryFailure(s, verdict);
   return true;
 }
 export function stop(

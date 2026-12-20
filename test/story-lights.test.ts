@@ -35,7 +35,7 @@ await test("通常と上位の各区間を合算し、初回通常50%・復活�
   assert(Math.abs(normalWins / normal - 0.5) < 0.03);
   assert(Math.abs(redWins / red - 0.75) < 0.03);
 });
-await test("失敗画面に演出抽選はない。予定なしなら当選時だけ復活", () => {
+await test("失敗予定のゲームに演出抽選はなく、当選権を書き換える", () => {
   const s = initial();
   s.mode = "rush";
   s.phase = "main";

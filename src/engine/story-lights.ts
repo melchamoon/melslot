@@ -42,7 +42,7 @@ export function chargePlan(hit: boolean, seed: number) {
 
 // All entries are the denominator. q is the chance to acquire a right on
 // one more lever. A planned loss must survive both the failure and attack
-// games to remain a loss. Unplanned wins on the failure lever also revive.
+// games to remain a loss. New wins on the failure lever skip the revival.
 export function revivalRates({
   hit,
   miss,
@@ -64,12 +64,12 @@ export function revivalRates({
   const target = Math.min(
     1 / 3,
     4 * lost * l * l,
-    (eligible + lost * q) / (1 - 1 / (4 * l)),
+    eligible / (1 - 1 / (4 * l)),
   );
   const planned = target / (4 * l * l);
   return {
     lost,
     loss: planned / lost,
-    win: eligible ? (target - planned - (lost - planned) * q) / eligible : 0,
+    win: eligible ? (target - planned * l) / eligible : 0,
   };
 }

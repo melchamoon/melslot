@@ -34,6 +34,7 @@ import { hasBetResult, validLive, validSummary } from "./engine/results.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
 import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
+import { rewriteStoryFailure } from "./engine/settlement.ts";
 import { freezeColors } from "./engine/session-cz.ts";
 import { validReels } from "./engine/reels.ts";
 import { stampCapacity } from "./engine/stamp.ts";
@@ -322,6 +323,7 @@ function restorePendingPlay(s: GameState, saved: GameState) {
   validateStory(s);
   restoreBonus(s, saved);
   if (!validJudge(s) || !validAmount(s)) throw Error("invalid live judge");
+  if (s.spin?.verdict) rewriteStoryFailure(s, s.spin.verdict, false);
   const czHotQuestion = saved.czHotQuestion;
   if (
     !s.spin &&

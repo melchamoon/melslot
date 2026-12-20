@@ -504,7 +504,7 @@ for (const [phase, roll, before, after] of [
   );
 }
 
-test("ST失敗画面の1Gで当選しても第3停止は入賞音だけ。復元後のレバーで大当り音が鳴る", async ({
+test("ST失敗予定のレバーで当選したら大当り音が鳴り、次のレバーでLIVE JUDGE", async ({
   page,
 }) => {
   await prepare(page, "");
@@ -522,28 +522,21 @@ test("ST失敗画面の1Gで当選しても第3停止は入賞音だけ。復元
     await finish(page);
   }
   await forceNext(page, "strong");
-  await pull(page);
-  const card = page.locator("#failure");
-  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
-  for (const key of "13") await page.keyboard.press(key);
-  await sounds(page);
-  await page.keyboard.press("2");
-  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
-  await expect(page.locator("#awardArt")).toBeHidden();
-  await sounds(page, "session");
-  await page.reload();
-  await ready(page);
-  await expect(card.locator("b")).toHaveText("チャレンジ失敗");
-  await sounds(page);
-  await pull(page);
-  await expect(page.locator("#stStory[data-pursuit]")).toBeVisible();
-  await finish(page);
-  await sounds(page);
   const onset = await pull(page);
-  await page.clock.runFor(bonusUnlock);
-  await expect(card).toHaveCount(0);
   const [jackpot] = await sounds(page, "jackpot");
   expect(jackpot.when).toBe(onset);
+  await page.clock.runFor(bonusUnlock);
+  await expect(page.locator("#failure")).toHaveCount(0);
+  await expect(page.locator("#awardArt")).toBeVisible();
+  await finish(page);
+  await sounds(page, "jackpot", "session");
+  await page.reload();
+  await ready(page);
+  await expect(page.locator("#awardArt")).toBeVisible();
+  await sounds(page);
+  await pull(page);
+  await expect(page.locator("#judgeView")).toHaveAttribute("data-step", "live");
+  await sounds(page, "rise");
 });
 
 for (const muted of [false, true]) {

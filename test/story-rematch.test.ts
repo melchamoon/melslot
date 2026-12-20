@@ -3,6 +3,7 @@ import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { payoutCue } from "../src/engine/sound-cues.ts";
 import { alignsReels } from "../src/engine/verdict.ts";
+import { rushDraw } from "../src/engine/rush.ts";
 import { leverAccent } from "../src/reveal-timing.ts";
 import { gameOnStage } from "../src/st-last.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -70,32 +71,53 @@ await test("失敗画面のゲームは新しいストーリーを始めず、�
   assert.equal(s.left, 4);
 });
 
-await test("失敗画面のゲームで当選してもBETと復元では失敗のまま。復活技を経てからセッション柄を揃える", () => {
-  for (const flag of ["strong", "middleCherry"] as const) {
-    const s = rush("main", 20);
-    lose(s);
-    lever(s, flag);
-    const loss = s.resultNotice;
-    assert(loss && !loss.won);
-    finish(s);
-    assert.equal(s.resultNotice, loss);
-    assert.equal(s.bonusNotice, null);
-    assert.equal(s.judge, null);
-    assert(s.hold?.right && s.hold.pursuit);
-    assert.equal(s.left, 20);
-    const t = reload(s);
-    assert.deepEqual(t.resultNotice, loss);
-    assert(maxBet(t));
-    assert.deepEqual(t.resultNotice, loss);
-    const ready = reload(t);
-    lever(ready, "miss");
-    finish(ready);
-    assert(ready.verdict?.won);
-    assert.equal(ready.resume, 19);
-    assert.equal(lever(ready, "miss"), "jackpot");
-    assert.equal(ready.resultNotice, null);
-    assert.equal(ready.bonusNotice?.kind, "judge");
-    assert(alignsReels(ready.spin?.verdict));
+await test("初回と復活の失敗予定レバーで新規当選したら即成功し、次GでLIVE JUDGE", () => {
+  for (const revival of [false, true]) {
+    for (const flag of ["strong", "middleCherry"] as const) {
+      const s = rush("main", 20);
+      lose(s);
+      if (revival) {
+        s.rematch!.planned = true;
+        lever(s, "miss");
+        finish(s);
+        assert(s.hold?.pursuit);
+        lever(s, "miss");
+        finish(s);
+        assert.equal(s.rematch, null);
+      }
+      const before = s.left;
+      const loss = s.verdict!;
+      assert.equal(loss.won, false);
+      assert.equal(lever(s, flag), "jackpot");
+      assert.equal(s.resultNotice, null);
+      assert.equal(s.bonusNotice?.kind, "judge");
+      assert.equal(s.bonusNotice?.story, loss.story);
+      assert.equal(s.bonusNotice?.move, loss.move);
+      assert(alignsReels(s.spin?.verdict));
+      assert.equal(s.judge?.step, "win");
+      assert.equal(s.hold, null);
+      assert.equal(s.rematch, null);
+      assert.equal(s.resume, before - 1);
+      assert.equal(s.hits, 1);
+      stop(s, 0);
+      const t = reload(s);
+      assert.deepEqual(t.judge, s.judge);
+      assert.deepEqual(t.bonusNotice, s.bonusNotice);
+      for (const i of [1, 2]) assert(stop(t, i));
+      assert.equal(t.left, before);
+      assert.equal(t.verdict, null);
+      assert.equal(t.hits, 1);
+      assert.equal(t.meters[t.setting].hits, 1);
+      assert(maxBet(t));
+      const ready = reload(t);
+      assert.equal(ready.bonusNotice?.kind, "judge");
+      assert.equal(lever(ready, "miss"), "rise");
+      assert.equal(ready.judge?.step, "live");
+      assert.equal(ready.bonusNotice, null);
+      finish(ready);
+      assert.equal(ready.judge?.step, "ready");
+      assert.equal(ready.hits, 1);
+    }
   }
 });
 
@@ -109,7 +131,7 @@ await test("失敗画面のゲームで引いたリプレイは当落にかか�
     lever(s, "replay", roll);
     const spin = s.spin!;
     finish(s);
-    assert.equal(!!s.hold?.right, won);
+    assert.equal(!!s.judge, won);
     assert.equal(payoutCue(s, spin), "replay");
   }
 });
@@ -124,8 +146,33 @@ await test("失敗画面のゲームの途中で再読み込みしても同じ�
   assert.deepEqual(t.spin?.rush, s.spin?.rush);
   assert.deepEqual(t.rematch, s.rematch);
   finish(t);
-  assert(t.hold?.right && t.hold.pursuit);
-  assert.equal(t.resultNotice?.won, false);
+  assert.equal(t.judge?.step, "win");
+  assert.equal(t.bonusNotice?.kind, "judge");
+  assert.equal(t.resultNotice, null);
+});
+
+await test("変更前の失敗ゲームを途中から復元しても新規当選は成功表示へ書き換える", () => {
+  const s = rush("main", 5);
+  lose(s);
+  // Reconstruct the prior version's in-flight failure announcement.
+  lever(s, "miss");
+  const spin = s.spin!;
+  spin.role = "strong";
+  spin.rush = rushDraw(s, "strong", () => 0.99);
+  assert(spin.rush?.right);
+  assert(stop(s, 0));
+  const positions = [...s.positions];
+  const restored = reload(s);
+  assert.deepEqual(restored.positions, positions);
+  assert.deepEqual(restored.spin?.stopped, [0]);
+  assert.equal(restored.bonusNotice?.kind, "judge");
+  assert.equal(restored.hits, 1);
+  assert.equal(restored.resultNotice, null);
+  const again = reload(restored);
+  assert.equal(again.hits, 1);
+  for (const i of [1, 2]) assert(stop(again, i));
+  assert.equal(lever(again, "miss"), "rise");
+  assert.equal(again.judge?.step, "live");
 });
 
 await test("復活は事前に決定し、失敗レバーで外れなら演出抽選を一切しない", () => {

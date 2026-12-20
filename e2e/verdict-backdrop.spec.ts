@@ -391,22 +391,31 @@ test("ST成功の確定絵を待つ間と復元後も演目の背景を読める
   await checkStoryPicture(card, "unison");
 });
 
-for (const flag of ["strong", "replay"] as const) {
+for (const [flag, revival] of [
+  ["strong", false],
+  ["strong", true],
+  ["replay", false],
+] as const) {
   test(
-    "ST失敗画面の1Gで" +
+    (revival ? "ST復活失敗予定" : "ST初回失敗予定") +
+      "のレバーで" +
       flag +
-      "が成立しても失敗画面を保ち、当選時だけ復活技を挟んで虹の逆回転を行う",
+      "が成立したとき、当選時は即成功を表示する",
     async ({ page }, info) => {
       await page.setViewportSize({ width: 320, height: 568 });
       await forceDetails(page, "hold", {
         phase: "st",
-        hold: "",
+        hold: revival ? "pursuit" : "",
         move: "1",
         holdTotal: "2",
         holdLeft: "1",
       });
       await turn(page);
       await turn(page);
+      if (revival) {
+        await turn(page);
+        await turn(page);
+      }
       await forceNext(page, flag);
       // A replay at 0.5 misses the 25% rewrite at Lv.1. A strong always wins.
       if (flag === "replay")
@@ -415,16 +424,36 @@ for (const flag of ["strong", "replay"] as const) {
         });
       await page.click("#lowerPanel");
       const card = page.locator("#failure[data-story=count]");
+      if (flag === "strong") {
+        const frame = page.locator(".frame[data-jackpot]");
+        await expect(frame).toHaveAttribute("data-reveal", "align");
+        await expect(frame).toHaveAttribute("data-glow", "rainbow");
+        await expect(page.locator("#failure")).toHaveCount(0);
+        await finishReveal(page);
+        const award = page.locator('#awardArt[data-kind="judge"]');
+        await expect(award).toBeVisible();
+        await expect(page.locator("#stStory[data-step=win]")).toBeVisible();
+        await page.keyboard.press("1");
+        await page.reload();
+        await expect(award).toBeVisible();
+        for (const k of "23") await page.keyboard.press(k);
+        await expect(award).toBeVisible();
+        await page.click("#lowerPanel");
+        await expect(page.locator("#judgeView")).toHaveAttribute(
+          "data-step",
+          "live",
+        );
+        return;
+      }
       await expect(card).toContainText("チャレンジ失敗");
       for (const k of "13") await page.keyboard.press(k);
       await expect(card.locator("b")).toHaveText("チャレンジ失敗");
       await page.keyboard.press("2");
-      const won = flag === "strong";
       const read = () =>
         page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
       const check = async () => {
         const s = await read();
-        expect(!!s.hold?.pursuit).toBe(won);
+        expect(s.hold).toBeNull();
         expect(s.rematch).toBeNull();
         expect(s.judge).toBeNull();
         await checkStoryFailure(card, "count");
@@ -467,22 +496,8 @@ for (const flag of ["strong", "replay"] as const) {
       await check();
       await page.click("#lowerPanel");
       await expect(card).toHaveCount(0);
-      if (won) {
-        await expect(page.locator("#stStory[data-pursuit]")).toBeVisible();
-        for (const k of "123") await page.keyboard.press(k);
-        await page.click("#lowerPanel");
-        const frame = page.locator(".frame[data-jackpot]");
-        await expect(frame).toHaveAttribute("data-reveal", "align");
-        await expect(frame).toHaveAttribute("data-glow", "rainbow");
-        await expect(frame.locator('.hit-lit[data-symbol="7"]')).toHaveCount(3);
-        await finishReveal(page);
-        await expect(
-          page.locator('#awardArt[data-kind="judge"]'),
-        ).toBeVisible();
-      } else {
-        await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-        await expect(page.locator("#stStory")).toBeHidden();
-      }
+      await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
+      await expect(page.locator("#stStory")).toBeHidden();
     },
   );
 }
