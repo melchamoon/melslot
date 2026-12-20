@@ -159,28 +159,38 @@ export function freezeDraw(
   const last = s.left === 1 || atCeiling(s);
   if (atCeiling(s)) return { event: "pass", color: "rainbow" };
   const result = preset?.result;
+  const fixed = preset?.freeze;
+  const ceilingOnly =
+    s.setting === 0 &&
+    s.mode === "cz" &&
+    (!result || result === "auto") &&
+    fixed !== "rainbow";
   if (result === "revive")
     return { event: "pass", color: "rainbow", revive: true };
   const weak = role === "cherry" || role === "melon" || role === "chance";
-  const fixed = preset?.freeze;
   let color: FreezeColor | undefined;
   if (fixed && fixed !== "auto") color = fixed === "none" ? undefined : fixed;
   else if (role === "strong" || role === "middleCherry" || (weak && last))
     color = "rainbow";
   else if (weak) color = pickColor(rareColors, rng());
   else color = plainFreeze(s, role, rng);
-  // A forced miss never picks the rainbow on its own. Only a chosen one wins.
-  if (result === "miss" && color === "rainbow" && fixed !== "rainbow")
+  // A forced miss or a ceiling-only CZ cannot announce a natural rainbow.
+  if (
+    (ceilingOnly || result === "miss") &&
+    color === "rainbow" &&
+    fixed !== "rainbow"
+  )
     color = "red";
   const chance = color ? freezeWins[color] * successWeights[s.setting] : 0;
   let outcomeRoll: number | undefined;
   const won =
-    color === "rainbow" ||
-    (result === "now"
-      ? true
-      : result === "miss"
-        ? false
-        : !!color && (outcomeRoll = rng()) < chance);
+    !ceilingOnly &&
+    (color === "rainbow" ||
+      (result === "now"
+        ? true
+        : result === "miss"
+          ? false
+          : !!color && (outcomeRoll = rng()) < chance));
   if (
     !won &&
     (!result || result === "auto") &&

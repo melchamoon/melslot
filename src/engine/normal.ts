@@ -72,9 +72,8 @@ export function commonBell(s: GameState, rng: Random) {
 export function direct(s: GameState, rng: Random) {
   return (
     s.since + 1 >= activeCeiling(s) ||
-    rng() <
-      (s.setting === 0 ? 0.25 : 1) /
-        normalRates[standardSetting(s.setting)].direct
+    (s.setting !== 0 &&
+      rng() < 1 / normalRates[standardSetting(s.setting)].direct)
   );
 }
 function stageChange(s: GameState, spin: Spin, rng: Random, reserved: boolean) {

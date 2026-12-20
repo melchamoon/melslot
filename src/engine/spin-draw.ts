@@ -98,11 +98,10 @@ export function drawSpin(
           s.setting,
         );
   let event: Outcome, rush: RushDraw | null | undefined;
+  const ceilingOnly =
+    s.setting === 0 && (s.mode === "normal" || s.mode === "cz");
   const ceilingDrive =
-    s.setting === 0 &&
-    (!force || isRole(force)) &&
-    (s.mode === "normal" || s.mode === "cz") &&
-    s.since + 1 >= activeCeiling(s);
+    ceilingOnly && (!force || isRole(force)) && s.since + 1 >= activeCeiling(s);
   if (ending || deciding || upperReveal) {
     if (force === "common") role = "bell";
     else if (blueTurn && force && orderBell) role = "miss";
@@ -129,7 +128,7 @@ export function drawSpin(
   } else if (ceilingDrive) {
     event = "legend";
     if (s.mode === "cz") nextFreeze = "rainbow";
-  } else if (role === "middleCherry" && s.mode !== "rush") {
+  } else if (role === "middleCherry" && s.mode !== "rush" && !ceilingOnly) {
     event = cherryAward(s, rng);
     if (s.mode === "cz" || s.mode === "extra") nextFreeze = "rainbow";
   } else if (s.mode === "rush") {

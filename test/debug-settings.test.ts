@@ -1,14 +1,70 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initial, start, stop } from "../src/engine/game.ts";
+import { borrow, initial, start, stop } from "../src/engine/game.ts";
 import { activeCeiling } from "../src/engine/ceiling.ts";
 import { drawRole, roleRates, triggerRates } from "../src/engine/draw-role.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
+import { prepareCZ } from "../src/engine/session-cz.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { playGame, snapshot } from "./support.ts";
 
 const reload = (s: ReturnType<typeof initial>) =>
   readTransfer(writeTransfer(snapshot(s))).s;
+
+await test("設定0は天井前の直撃・練習・スタンプ・通常CZでボーナスに当選しない", () => {
+  for (const high of [false, true]) {
+    for (const role of [
+      "middleCherry",
+      "strong",
+      "cherry",
+      "bell",
+      "miss",
+    ] as const) {
+      const s = initial();
+      Object.assign(s, { setting: 0, mode: "cz", high, left: 1, since: 200 });
+      assert(start(s, role, () => 0));
+      assert.equal(s.spin?.event, "");
+      assert.notEqual(s.spin?.nextFreeze, "rainbow");
+      for (const i of [0, 1, 2]) assert(stop(s, i));
+      assert.equal(s.mode, "normal");
+      assert.equal(s.at, 0);
+    }
+  }
+  for (const result of ["auto", "now"] as const) {
+    const s = initial();
+    s.setting = 0;
+    prepareCZ(s, { kind: "cz", game: 8, result });
+    assert(start(s, "middleCherry", () => 0));
+    assert.equal(s.spin?.event, result === "auto" ? "" : "pass");
+  }
+  const s = initial();
+  s.setting = 0;
+  s.since = 150;
+  s.stamps = 11;
+  // A low draw would win the direct, high-stage or stamp lottery in setting 1.
+  for (const role of [
+    "replay",
+    "strong",
+    "middleCherry",
+    ...Array<"strong">(24).fill("strong"),
+  ] as const) {
+    borrow(s);
+    playGame(s, role, 0);
+    assert.equal(s.mode, "normal");
+    assert.ok(!s.cue?.prize && !s.park?.cue?.prize);
+    assert.equal(s.at, 0);
+  }
+  assert.equal(s.stamps, null);
+  // Even a park visit with rare roles does not pre-award a session.
+  const p = initial();
+  p.setting = 0;
+  for (let i = 0; i < 40; i++) {
+    borrow(p);
+    playGame(p, "", triggerRates.middleCherry + triggerRates.strong / 2);
+    assert.equal(p.mode, "normal");
+    assert.ok(!p.cue?.prize && !p.park?.cue?.prize);
+  }
+});
 
 await test("設定0は設定1と同じ小役を抽選し、通常時とCZの天井でDUAL DRIVEを確定する", () => {
   for (const mode of ["normal", "cz", "rush", "bonus", "legend"] as const) {
@@ -20,6 +76,7 @@ await test("設定0は設定1と同じ小役を抽選し、通常時とCZの天�
     s.setting = 0;
     s.mode = mode;
     s.left = mode === "cz" ? 3 : 0;
+    s.ceiling = mode === "cz" ? 250 : 850;
     s.since = activeCeiling(s) - 1;
     assert(start(s, "", () => 0.99));
     assert.equal(s.spin?.role, "miss");

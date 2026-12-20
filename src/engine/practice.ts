@@ -118,7 +118,7 @@ export function practiceEntry(
 }
 export function highRoll(role: Role, rng: Random, setting: Setting = 1) {
   const scale = setting === 0 ? settingZeroNormalScale : 1;
-  if (role === "strong") return rng() < 0.33 * scale;
+  if (role === "strong") return setting !== 0 && rng() < 0.33;
   if (role !== "cherry" && role !== "melon" && role !== "chance") return null;
   // A weak role only enters the practice. Its lamps decide the session.
   return rng() < 0.625 * scale ? false : null;
@@ -190,12 +190,9 @@ function drawPracticePrize(
   high: number,
   setting: Setting,
 ): Cue["prize"] {
-  if (!mark) return "";
+  if (!mark || setting === 0) return "";
   const rates = setting >= 6 ? hintWinRatesSix : hintWinRates;
-  const scale =
-    setting >= 6
-      ? winScaleSix
-      : winScale * (setting === 0 ? settingZeroNormalScale : 1.09);
+  const scale = setting >= 6 ? winScaleSix : winScale * 1.09;
   if (rng() >= rates[mark] * scale * entryBalance[setting]) return "";
   return rng() < high ? "high" : "cz";
 }
