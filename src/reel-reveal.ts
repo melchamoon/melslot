@@ -8,7 +8,7 @@ import {
   sevenLanding,
   type Reveal,
 } from "./reveal-timing.ts";
-import { winningRows, wrap } from "./engine/reels.ts";
+import { freezePositions, winningRows } from "./engine/reels.ts";
 import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
 import { driveEntry } from "./drive-entry.ts";
@@ -212,7 +212,7 @@ export function reelReveal(
     frame.classList.add("flash");
     // The outer reels drop one cell and the middle one rises one cell.
     const steps = [-1, 1, -1];
-    const to = from.map((p, i) => wrap(p + steps[i]));
+    const to = freezePositions(from);
     playSample("freeze");
     clock = reelClock(onset, [
       [freezeStep, () => holdFreeze(to)],

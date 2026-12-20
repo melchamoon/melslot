@@ -253,11 +253,13 @@ for (const [kind, color] of [
       await page.clock.runFor(2499);
       await expect(frame).toHaveAttribute("data-reveal", "freeze");
       expect(await moved(page)).toEqual(centre);
+      const frozen = await row(page, 1);
       await expect(page.locator(guide)).toHaveCount(0);
       await page.clock.runFor(1);
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
       await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator(".spinning")).toHaveCount(3);
+      expect(await row(page, 1)).toEqual(frozen);
       await expect(wheels.locator(".cell").first()).toHaveCSS("filter", "none");
       expect(
         await reels.evaluateAll((elements) =>

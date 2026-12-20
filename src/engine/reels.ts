@@ -234,6 +234,9 @@ export function revealPositions() {
   // Both outer session symbols sit between red sevens. They do not pay.
   return [7, 2, 7];
 }
+export function freezePositions(from: number[]) {
+  return from.map((p, i) => wrap(p + (i === 1 ? 1 : -1)));
+}
 // Presentation only. These are physical centre indices in the existing
 // strips, not an extra paying line. The 7s flanking each session symbol
 // form the two diagonals through the middle reel's single red 7.
@@ -251,8 +254,13 @@ export function beginReels(s: GameState) {
   s.verdict = null;
   if (alignsReels(verdict) || story) {
     s.positions = revealPositions();
-    s.centers = s.positions.map((p, i) => symbolAt(i, p));
+  } else if (s.czFreeze) {
+    // A losing freeze starts the normal spin at the shifted window.
+    s.positions = freezePositions(s.positions);
+  } else {
+    return verdict;
   }
+  s.centers = s.positions.map((p, i) => symbolAt(i, p));
   return verdict;
 }
 export const homePositions = [6, 0, 10];
