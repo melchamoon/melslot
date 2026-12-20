@@ -198,10 +198,13 @@ test("セッション最終ゲームの虹色導光板は専用音と合成音�
   await expect(page.locator(plate)).toHaveCount(1);
   await page.clock.runFor(1);
   await expect(page.locator(plate)).toHaveCount(0);
+  // The artwork may already be primed under the plate. The completed
+  // notice appears only when the reels unlock.
+  const notice = page.locator("#awardArt[data-confirmed]:not([data-primed])");
   await page.clock.runFor(bonusUnlock - plateEnd - 1);
-  await expect(page.locator("#awardArt[data-confirmed]")).toBeHidden();
+  await expect(notice).toBeHidden();
   await page.clock.runFor(1);
-  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await expect(notice).toBeVisible();
   expect(await jackpots(page)).toEqual(fanfare);
   expect(await read(page)).toEqual(silent);
 });
