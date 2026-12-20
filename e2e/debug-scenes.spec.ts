@@ -248,6 +248,7 @@ test("見どころからSTの復活を必殺技から予約し、失敗画面の
   await page.selectOption("#stStart", "move");
   await page.selectOption("#stResult", "overturn");
   await page.selectOption("#stTechnique", "4");
+  await page.selectOption("#stRoute", "21");
   await expect(page.locator("#stRevival")).toHaveValue("rewind");
   await page.click("#reserveRevival");
   for (let i = 0; i < 3; i++) {
@@ -261,4 +262,5 @@ test("見どころからSTの復活を必殺技から予約し、失敗画面の
   await expect(page.locator("#stStory[data-pursuit] > b")).toHaveText(
     "天空ハーモニクス",
   );
+  await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "3");
 });
