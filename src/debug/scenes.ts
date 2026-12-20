@@ -54,7 +54,8 @@ function freeze(flag: Party): Highlight {
       role: "miss",
       freeze: flag === "cz" ? "green" : "red",
     },
-    guide: "1G遊ぶと次のレバーで青から2段階のリール停止。各2.5秒待って逆回転。",
+    guide:
+      "1G遊ぶと次のレバーで青から始まる2回のリール停止。各2.5秒待って逆回転。",
   };
 }
 

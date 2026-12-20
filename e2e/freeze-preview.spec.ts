@@ -68,7 +68,7 @@ test("最終色ごとの待機を保持し、範囲外の入力を拒否して�
   await observeTakes(page);
   await page.goto("/#freeze");
   await readyTakes(page);
-  await page.click('button[aria-label="青 → 赤を50ミリ秒延長"]');
+  await page.click('button[aria-label="青 → 赤に50ミリ秒足す"]');
   await expect(page.locator("#wait-blueRed")).toHaveValue("2550");
   await page.fill("#wait-red", "10001");
   await expect(page.locator("#playFreeze")).toBeDisabled();
