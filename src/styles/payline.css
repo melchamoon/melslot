@@ -1,4 +1,4 @@
-/* Dim the original symbol and BAR lettering together. Full light is the unmodified artwork. */
+/* Full light is the unmodified artwork. */
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm]) .strip[data-flashing] {
     & .cell:nth-child(-n + 3) {

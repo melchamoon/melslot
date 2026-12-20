@@ -150,10 +150,8 @@ test.describe("片手で出目を比較", () => {
         );
       }
       if (id === "cherry") {
-        const plate = matrix.locator(
-          'i:nth-child(4) img[src$="/bar.svg"] + .bar-label',
-        );
-        await expect(plate).toHaveText("スロットめるちゃも");
+        const plate = matrix.locator('i:nth-child(4) img[src$="/bar.png"]');
+        await expect(plate).toHaveJSProperty("naturalWidth", 700);
         await expect(plate).toBeVisible();
       }
     }

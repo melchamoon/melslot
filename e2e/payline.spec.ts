@@ -165,16 +165,16 @@ test("左下チェリーの点滅とBAR、弱・強セッション目は右端�
     );
     if (role === "cherry") {
       const plate = page.locator(
-        ".reel:first-child .cell:nth-child(2) .bar-label",
+        '.reel:first-child .cell:nth-child(2) img[src$="/bar.png"]',
       );
-      await expect(plate).toHaveText("スロットめるちゃも");
+      await expect(plate).toHaveJSProperty("naturalWidth", 700);
       expect(
         await plate.evaluate((el) => {
-          const label = el.getBoundingClientRect();
+          const image = el.getBoundingClientRect();
           const slot = el.parentElement!.getBoundingClientRect();
           return (
-            label.left >= slot.left &&
-            label.right <= slot.right &&
+            image.left >= slot.left &&
+            image.right <= slot.right &&
             !el.parentElement!.matches(".hit-lit")
           );
         }),

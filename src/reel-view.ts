@@ -11,7 +11,7 @@ import {
   wrap,
 } from "./engine/reels.ts";
 import type { GameState, Role } from "./engine/types.ts";
-import { barLabel, symbolNames, symbolSource } from "./symbols.ts";
+import { symbolNames, symbolSource } from "./symbols.ts";
 
 type Reel = HTMLDivElement & { started: number };
 export type ReelStop = { from: number; elapsed: number };
@@ -44,7 +44,6 @@ function makeCell(id: number, label = "") {
   image.src = symbolSource(id);
   image.alt = label;
   cell.append(image);
-  if (id === 5) cell.insertAdjacentHTML("beforeend", barLabel(id));
   return cell;
 }
 function fillStrip(

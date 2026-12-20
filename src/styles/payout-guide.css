@@ -75,9 +75,6 @@
   pointer-events: none;
   mix-blend-mode: multiply;
 }
-.payout-reels .bar-label {
-  font-size: clamp(6px, 1.95vw, 8px);
-}
 .payout-reels i:not([data-lit]) img {
   opacity: 0.76;
 }

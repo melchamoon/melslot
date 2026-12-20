@@ -37,9 +37,9 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
     /オート|台設定|強制フラグ/,
   );
   await page.click("#stripGuide");
-  await expect(
-    page.locator('.strip-layout img[src$="/bar.svg"] + .bar-label'),
-  ).toHaveCount(3);
+  await expect(page.locator('.strip-layout img[src$="/bar.png"]')).toHaveCount(
+    3,
+  );
   await expect(
     page.locator('.strip-layout img[src$="/replay.svg"]'),
   ).toHaveCount(12);

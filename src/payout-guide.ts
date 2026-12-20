@@ -1,7 +1,7 @@
 import { $ } from "./dom.ts";
 import { payoutCells, payoutExamples } from "./payout-examples.ts";
 import type { PayoutExample } from "./payout-examples.ts";
-import { barLabel, symbolSource } from "./symbols.ts";
+import { symbolSource } from "./symbols.ts";
 import "./styles/payout-guide.css";
 
 function picture(symbol: number) {
@@ -56,7 +56,6 @@ function sample(example: PayoutExample) {
         (lit ? " data-lit" : "") +
         ">" +
         picture(symbol) +
-        barLabel(symbol) +
         "</i>",
     )
     .join("");

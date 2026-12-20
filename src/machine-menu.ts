@@ -6,7 +6,7 @@ import { playGuide } from "./play-guide.ts";
 import { payoutGuide, bindPayoutGuide } from "./payout-guide.ts";
 import type { Action, Dialog } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
-import { barLabel, symbolSource, symbolNames } from "./symbols.ts";
+import { symbolSource, symbolNames } from "./symbols.ts";
 import { strips, position } from "./engine/reels.ts";
 const audioKeys = ["music", "fx"] as const;
 const soundNames = { music: "BGM", fx: "効果音" };
@@ -176,9 +176,7 @@ function reelLayout(s: GameState) {
               (active ? "（停止中段）" : "") +
               '" src="' +
               symbolSource(symbol) +
-              '">' +
-              barLabel(symbol) +
-              "</td>"
+              '"></td>'
             );
           })
           .join("") +
