@@ -73,6 +73,8 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
     await page.locator(".stops button").nth(i).click();
   const titleBox = page.locator('.filmTitle[data-film="finale"]');
   const title = titleBox.locator("b");
+  const loop = page.locator("#backdrop > video.finaleLoop");
+  const loopTime = () => loop.evaluate((v: HTMLVideoElement) => v.currentTime);
   const checkStill = async () => {
     expect(
       await title.evaluate((el) => {
@@ -84,8 +86,14 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
     await expect(title).toBeVisible();
     await expect(titleBox).toHaveText("NEXT STAGE");
     await expect(titleBox).toHaveCSS("bottom", "0px");
-    await expect(page.locator("#filmLine")).toContainText("あの曲！！");
-    await expect(page.locator("#filmLine > *")).toHaveCount(0);
+    // The quiet wide shot replaces the shout. Only NEXT STAGE stays.
+    await expect(page.locator("#filmLine")).toBeEmpty();
+    await expect(loop).toHaveCount(1);
+    await expect(loop).toHaveAttribute("src", /finale-loop\.mp4$/);
+    await expect(loop).toHaveJSProperty("muted", true);
+    await expect(loop).toHaveJSProperty("loop", true);
+    const from = await loopTime();
+    await expect.poll(loopTime).not.toBe(from);
     await expect(page.locator("#stage")).toHaveText("ENDING");
     await expect(page.locator("#stage")).toBeVisible();
     await expect(page.locator("#count")).toBeVisible();
@@ -93,7 +101,13 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   await expect(title).toBeVisible({ timeout: 15000 });
   await expect(film).toHaveJSProperty("ended", true);
   await expect(film).toHaveJSProperty("paused", true);
+  // The close-up holds the shout, then dissolves into the wide loop.
+  await expect(page.locator("#filmLine")).toContainText("あの曲！！");
+  await expect(film).toHaveAttribute("data-leaving", "", { timeout: 6000 });
+  await expect(film).toHaveCSS("opacity", "0");
+  await checkStill();
   await visibility(page, true);
+  await expect(loop).toHaveJSProperty("paused", true);
   await visibility(page, false);
   await expect(film).toHaveJSProperty("paused", true);
   await checkStill();
@@ -155,6 +169,7 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   await forceNext(page, "miss");
   await page.click("#lowerPanel");
   await expect(title).toHaveCount(0);
+  await expect(loop).toHaveCount(0);
   await expect(page.locator("#filmLine")).toBeEmpty();
   expect(await game()).toMatchObject({ mode: "rush", upper: true, left: 50 });
   await expect(page.locator("#count")).toHaveText("残り 50 G");

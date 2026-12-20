@@ -33,7 +33,7 @@
   --spot: #ffda68;
 }
 [data-zone="at"][data-mode="finale"] .lcd {
-  background-image: url(/assets/finale.jpg);
+  background-image: url(/assets/finale-loop.jpg);
 }
 [data-mode="finale"] .lcd > #event {
   display: none;

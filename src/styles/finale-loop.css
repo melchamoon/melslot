@@ -1,0 +1,15 @@
+/* Frame zero of the loop is also the LCD still, so a reload starts on it. */
+#backdrop .finaleLoop {
+  z-index: 0;
+  cursor: auto;
+  pointer-events: none;
+}
+/* The close-up dissolves into the wide shot without dimming. */
+.lcd > video[data-leaving]:not([data-waiting-frame]):not([hidden]) {
+  opacity: 0;
+  transition: opacity 1200ms ease-in-out;
+}
+#filmLine[data-leaving] {
+  opacity: 0;
+  transition: opacity 1200ms ease-in-out;
+}

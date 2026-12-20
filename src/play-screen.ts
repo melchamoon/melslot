@@ -46,7 +46,10 @@ export function renderPlayScreen(
     $(id).textContent = view[id].toLocaleString();
   showMedals(s);
   cabinetReadout(view, s, reveal.turning);
-  showFinaleStill(view.mode === "finale" && (!!s.spin || s.left < finaleGames));
+  showFinaleStill(
+    view.mode === "finale" && (!!s.spin || s.left < finaleGames),
+    panelOpen || document.hidden,
+  );
 
   const suspense = showSuspense(s, reveal.active, auto);
   const recap = setScene(view, reveal, s, {

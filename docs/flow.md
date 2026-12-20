@@ -1,8 +1,8 @@
 # Google Flow で会話のあるアニメを作る
 
 完走演出「屋上の花火」を例に、同じ画角で芝居をつなぎ、字幕と音に合わせて仕上げる手順をまとめます。
-[完成映像](/public/assets/finale.mp4)は12.8秒です。通常遊技でプレイヤーが長く見るのは、
-11.21秒で「NEXT STAGE」が出て、12.8秒の最終フレームで映像が止まる瞬間です。まずこの瞬間に見せたい表情と構図を決めます。
+[完成映像](/public/assets/finale.mp4)は12.8秒です。11.21秒で「NEXT STAGE」が出て、12.8秒の最終フレームで二人の叫びを約1.4秒止めます。
+その後、[後ろ姿の引きのループ](#完走後のループ映像)へ1.2秒でクロスフェードし、残りのフィナーレ中はループを流します。まず最終フレームで見せたい表情と構図を決めます。
 
 ## 先にゲームの時刻を決める
 
@@ -268,10 +268,28 @@ ffmpeg -v error -i finale.mp4 \
   完成ファイルはH.264・960×540・30 fps・384コマ・12.8秒で音声ストリームなしです。
 - **差し替え**。完成MP4を [public/assets/finale.mp4](/public/assets/finale.mp4)、
   `hold.jpg` を [public/assets/finale.jpg](/public/assets/finale.jpg) として一緒に更新します。
-  [再生処理](/src/movie.ts)、[復元背景](/src/styles/zones.css)、
-  [デバッグのサムネイル](/src/debug/view.ts)が参照します。
+  [再生処理](/src/movie.ts)が動画を、[デバッグのサムネイル](/src/debug/view.ts)が静止画を参照します。
 - **動作確認**。単体テストは
   `node --test test/film-titles.test.ts test/finale.test.ts` です。
   CIの[完走テスト](/e2e/finale.spec.ts)で予約から通常遊技への移行、離席、題字の保持、再読み込みを、
   [試写テスト](/e2e/film-titles.spec.ts)で字幕の位置と題字の時刻を確認します。
   [ブラウザテストの選び方](/docs/testing.md)と[遊び方](/docs/game.md)も参照してください。
+
+## 完走後のループ映像
+
+[ループ映像](/public/assets/finale-loop.mp4)は、同じ夜の屋上を二人の後ろから引きで撮り、川と山に向かって静かに話す8秒の素材です。
+顔は描かず、花火が上がって開き、最初と同じ余韻に戻ります。[再生処理](/src/finale-loop.ts)は無音でループし、離席やメニュー中は止めます。
+先頭コマの[静止画](/public/assets/finale-loop.jpg)は[復元背景](/src/styles/zones.css)に使うので、再読み込みではクロスフェードを挟まずにループから表示します。
+
+- **原画**。Gemini の Web 版で、基本ヴィジュアルと花火の最終コマを添えて後ろ姿の引きを生成し、ナギが横を向いた部分だけを部分修正しました。
+- **生成**。原画を開始画像と終了画像の両方に指定し、`omni-1.2-flash`・8秒・720p で1本生成しました（24クレジット）。
+  最初と最後のコマがほぼ同じになり、つなぎ目が目立ちません。採用した素材では、1〜1.5秒付近でメルが横を向き、横顔が少し映ります。
+- **仕上げ**。末尾の1コマを除いて191コマにし、音声を外して 960×540・24 fps の H.264 にします。30 fps に変換するとコマが重複して花火の動きが不均一になるため、生成時の 24 fps のまま書き出します。
+
+```sh
+ffmpeg -v error -i loop-01.mp4 -an \
+  -vf 'select=lt(n\,191),setpts=N/24/TB,scale=960:540:flags=lanczos:out_color_matrix=bt709' \
+  -r 24 -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+  -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p -movflags +faststart finale-loop.mp4
+ffmpeg -v error -i finale-loop.mp4 -frames:v 1 -q:v 3 finale-loop.jpg
+```

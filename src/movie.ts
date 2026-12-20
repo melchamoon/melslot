@@ -15,6 +15,7 @@ import type { Music } from "./zone-music.ts";
 import type { Action } from "./dom.ts";
 import { isCaption, captions } from "./dialogue.ts";
 import { asset } from "./files.ts";
+import { finaleLoop } from "./finale-loop.ts";
 import { say } from "./portrait.ts";
 import { movieScore, syncFilmTrack, playSample, stopSample } from "./audio.ts";
 // The movie never owns game state. A missing codec, skipped clip or reload
@@ -35,6 +36,9 @@ interface VideoRun extends MovieRun {
   clip: Film;
   rolling: boolean;
   phase: "playing" | "suspended" | "holding-title";
+  // The finale has started dissolving its last frame into the wide loop.
+  leaving?: boolean;
+  crossTimer?: ReturnType<typeof setTimeout>;
   syncScore: Action;
   playRequest?: Promise<void>;
   stageTimer?: ReturnType<typeof setTimeout>;
@@ -136,27 +140,55 @@ function playVisibleFilm(run: VideoRun) {
     if (active === run && run.playRequest === request) endMovie();
   });
 }
+// Keep the shout and NEXT STAGE on the last close-up for a moment, then
+// cross-dissolve into the quiet wide shot. The title stays over the loop.
+const finaleHold = 1400;
+const finaleCross = 1200;
 function holdFinale(run: VideoRun) {
   run.phase = "holding-title";
   film.onclick = null;
   clearTimeout(run.watchdog);
   film.pause();
+  // Decode the first frame of the loop underneath while the shout holds.
+  const loop = finaleLoop(true, true);
+  run.crossTimer = setTimeout(() => {
+    if (active !== run) return;
+    const start = () => {
+      if (active !== run || run.leaving) return;
+      run.leaving = true;
+      stopSample("dialogue");
+      film.dataset.leaving = "";
+      filmLine.dataset.leaving = "";
+      run.crossTimer = setTimeout(() => {
+        if (active !== run) return;
+        filmLine.replaceChildren();
+        filmLine.classList.remove("above");
+        delete filmLine.dataset.leaving;
+      }, finaleCross);
+    };
+    if (!loop || document.hidden) return start();
+    loop.addEventListener("playing", start, { once: true });
+    // A slow decoder must not keep the close-up forever.
+    run.crossTimer = setTimeout(start, 1500);
+    finaleLoop(true, false);
+  }, finaleHold);
 }
 
-// Skips and reloads use the still background without replaying the cues.
+// Skips and reloads land directly on the wide loop with its title,
+// without replaying the dissolve or the cues.
 let stillTitle: HTMLDivElement | undefined;
-export function showFinaleStill(visible: boolean) {
+export function showFinaleStill(visible: boolean, paused: boolean) {
+  const run = active?.kind === "video" ? active : undefined;
+  const holding = run?.phase === "holding-title";
+  const waiting = holding && !run?.leaving;
+  finaleLoop(visible && (!active || holding), paused || waiting);
   if (visible && !active) {
     if (stillTitle) return;
     stillTitle = finaleStillTitle();
     film.after(stillTitle);
-    filmLine.classList.add("above");
-    filmLine.textContent = captions.songTogether[2];
   } else if (stillTitle) {
     stillTitle.remove();
     stillTitle = undefined;
-    filmLine.replaceChildren();
-    filmLine.classList.remove("above");
   }
 }
 
@@ -189,9 +221,14 @@ export function endMovie() {
     run.dispose();
   } else {
     clearStageWait(run);
+    clearTimeout(run.crossTimer);
     stopSample("dialogue");
     clearLightGuide();
-    leaveSceneFilm(film);
+    // The wide loop already replaced the close-up. Never bring it back.
+    if (run.leaving) clearSceneChange();
+    else leaveSceneFilm(film);
+    delete film.dataset.leaving;
+    delete filmLine.dataset.leaving;
     film.onplaying = film.onended = film.onerror = film.onclick = null;
     delete film.dataset.waitingFrame;
     film.pause();
@@ -252,7 +289,7 @@ export function playSessionPreview(
 }
 function prepareMovie() {
   endMovie();
-  showFinaleStill(false);
+  showFinaleStill(false, false);
   clearSceneChange();
   stopSample("dialogue");
 }
