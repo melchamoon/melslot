@@ -23,7 +23,7 @@ const conversion = {
 };
 type Trigger = keyof typeof conversion;
 const settingSixWeights = {
-  normal: { main: 1.36, st: 0.9 },
+  normal: { main: 1.42, st: 0.92 },
   upper: { main: 1.5, st: 1.05 },
 } as const;
 export function isTrigger(role: string): role is Trigger {
@@ -38,9 +38,9 @@ export function chances(s: GameState, role: Trigger) {
   const weights = settingSixWeights[s.upper ? "upper" : "normal"];
   const weight =
     s.setting >= 6 && (s.phase === "main" || s.phase === "st")
-      ? weights[s.phase] * (s.setting === 7 ? 0.91 : 1)
+      ? weights[s.phase] * (s.setting === 7 ? 0.63 : 1)
       : s.setting === 0
-        ? 0.215
+        ? 0.25
         : 1;
   const chance = win[lv] === 1 ? 1 : Math.min(enter, win[lv] * weight);
   return { part, chance, enter };

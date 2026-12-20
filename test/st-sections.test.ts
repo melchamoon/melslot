@@ -81,9 +81,9 @@ await test("全STで点灯した対応役は必ず発展し、Lv.0と各ボー�
 await test("設定6では区間別の当選率を入口とHOLDに適用し、発展条件とVを保つ", () => {
   for (const [phase, upper, winningRoll, losingRoll] of [
     ["intro", false, 0.099, 0.101],
-    ["main", false, 0.135, 0.137],
+    ["main", false, 0.141, 0.143],
     ["main", true, 0.149, 0.151],
-    ["st", false, 0.224, 0.226],
+    ["st", false, 0.229, 0.231],
     ["st", true, 0.262, 0.263],
   ] as const) {
     const s = live(phase, 10, upper);

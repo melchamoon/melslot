@@ -192,7 +192,7 @@ function drawPracticePrize(
   const scale =
     setting >= 6
       ? winScaleSix
-      : winScale * (setting === 0 ? settingZeroNormalScale : 1);
+      : winScale * (setting === 0 ? settingZeroNormalScale : 1.09);
   if (rng() >= rates[mark] * scale) return "";
   return rng() < high ? "high" : "cz";
 }
