@@ -29,12 +29,7 @@ function monitor() {
   source.start = new Proxy(Reflect.get(source, "start"), {
     apply(fn, node: AudioBufferSourceNode, args: number[]) {
       const data = node.buffer;
-      if (
-        data &&
-        !node.loop &&
-        data.numberOfChannels === 2 &&
-        Math.abs(data.duration - 1.523) < 0.06
-      ) {
+      if (data && !node.loop && window.takes.name(data) === "session") {
         const output = node.context.destination;
         log.muted &&= output instanceof GainNode && output.gain.value === 0;
         const offset = args[1] ?? 0;
@@ -77,11 +72,13 @@ async function count(page: Page, total: number) {
   }
 }
 test.beforeEach(async ({ page }) => {
+  await observeTakes(page);
   await page.addInitScript(monitor);
   const epoch = Date.UTC(2026, 0, 1);
   await page.clock.install({ time: epoch });
   await page.clock.pauseAt(epoch + 60_000);
   await page.goto("/");
+  await readyTakes(page);
 });
 
 test("弱・強は第3停止で無音部分を飛ばして1回。途中復元と結果の再表示で二重発音しない", async ({
@@ -226,61 +223,51 @@ test("ミュート・効果音ゼロを解除しても入賞音をあとから�
   await count(page, 1);
 });
 
-const storyTest = test.extend({
-  page: async ({ page }, use) => {
-    await observeTakes(page);
-    await use(page);
-  },
+test("通常カットインの音は必殺技の第1停止で一度だけ鳴らし復元は無音", async ({
+  page,
+}) => {
+  await readyTakes(page);
+  await forceDetails(page, "hold", {
+    phase: "main",
+    hold: "judge",
+    move: "4",
+    holdPeak: "3",
+    cutIn: "normal",
+    holdTotal: "2",
+  });
+  await page.keyboard.press("Space");
+  await stop(page);
+  await forceNext(page, "miss");
+  await page.keyboard.press("Space");
+  await page.clock.runFor(flowerUnlock);
+  await count(page, 1);
+  await stop(page);
+  await forceNext(page, "miss");
+  await page.keyboard.press("Space");
+  const cues = async () =>
+    (await playLog(page))
+      .filter((t) => ["hotCut", "buildUp", "normalCut"].includes(t.key))
+      .map((t) => t.key);
+  expect(await cues()).toEqual([]);
+  await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
+  await stop(page, "1");
+  expect(await cues()).toEqual(["normalCut"]);
+  await expect(
+    page.locator('#stStory .st-last-cut[data-cut="normal"][data-face="drum"]'),
+  ).toBeVisible();
+  await stop(page, "2");
+  await page.reload();
+  await readyTakes(page);
+  expect(await cues()).toEqual([]);
+  await stop(page, "3");
+  await expect(page.locator("#stStory")).toHaveAttribute(
+    "data-step",
+    "suspense",
+  );
 });
 
-storyTest(
-  "通常カットインの音は必殺技の第1停止で一度だけ鳴らし復元は無音",
-  async ({ page }) => {
-    await readyTakes(page);
-    await forceDetails(page, "hold", {
-      phase: "main",
-      hold: "judge",
-      move: "4",
-      holdPeak: "3",
-      cutIn: "normal",
-      holdTotal: "2",
-    });
-    await page.keyboard.press("Space");
-    await stop(page);
-    await forceNext(page, "miss");
-    await page.keyboard.press("Space");
-    await page.clock.runFor(flowerUnlock);
-    await count(page, 1);
-    await stop(page);
-    await forceNext(page, "miss");
-    await page.keyboard.press("Space");
-    const cues = async () =>
-      (await playLog(page))
-        .filter((t) => ["hotCut", "buildUp", "normalCut"].includes(t.key))
-        .map((t) => t.key);
-    expect(await cues()).toEqual([]);
-    await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
-    await stop(page, "1");
-    expect(await cues()).toEqual(["normalCut"]);
-    await expect(
-      page.locator(
-        '#stStory .st-last-cut[data-cut="normal"][data-face="drum"]',
-      ),
-    ).toBeVisible();
-    await stop(page, "2");
-    await page.reload();
-    await readyTakes(page);
-    expect(await cues()).toEqual([]);
-    await stop(page, "3");
-    await expect(page.locator("#stStory")).toHaveAttribute(
-      "data-step",
-      "suspense",
-    );
-  },
-);
-
 for (const ultimate of [false, true]) {
-  storyTest(
+  test(
     "初回と復活のカットインでそれぞれ専用音を一度だけ鳴らす " +
       (ultimate ? "アルティメット" : "通常復活"),
     async ({ page }) => {
@@ -350,32 +337,29 @@ for (const ultimate of [false, true]) {
   );
 }
 
-storyTest(
-  "初回カットインなしでは全停止で目元も専用音も出ない",
-  async ({ page }) => {
-    await readyTakes(page);
-    await forceDetails(page, "hold", {
-      phase: "main",
-      hold: "judge",
-      move: "4",
-      cutIn: "none",
-      holdTotal: "2",
-      holdLeft: "1",
-    });
-    await page.keyboard.press("Space");
-    await stop(page);
-    await draw(page, "miss");
-    await page.reload();
-    await readyTakes(page);
-    for (const key of "213") {
-      await stop(page, key);
-      await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
-    }
-    expect(
-      (await playLog(page)).filter((t) =>
-        ["normalCut", "hotCut"].includes(t.key),
-      ),
-    ).toEqual([]);
-    await expect(page.locator("#suspense")).toBeVisible();
-  },
-);
+test("初回カットインなしでは全停止で目元も専用音も出ない", async ({ page }) => {
+  await readyTakes(page);
+  await forceDetails(page, "hold", {
+    phase: "main",
+    hold: "judge",
+    move: "4",
+    cutIn: "none",
+    holdTotal: "2",
+    holdLeft: "1",
+  });
+  await page.keyboard.press("Space");
+  await stop(page);
+  await draw(page, "miss");
+  await page.reload();
+  await readyTakes(page);
+  for (const key of "213") {
+    await stop(page, key);
+    await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
+  }
+  expect(
+    (await playLog(page)).filter((t) =>
+      ["normalCut", "hotCut"].includes(t.key),
+    ),
+  ).toEqual([]);
+  await expect(page.locator("#suspense")).toBeVisible();
+});
