@@ -140,7 +140,10 @@ for (const [phase, role, part, draw, level] of [
       ).toBeVisible();
       await finishReveal(page, "paused");
       await expect(page.locator("#stStory")).toHaveAttribute("data-step", "1");
-      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
+      await expect(page.locator(".lcd")).toHaveAttribute(
+        "data-st-level",
+        trigger.hold!.total === 2 ? String(trigger.hold!.peak) : "1",
+      );
       await expect(page.locator("#stStory[data-v]")).toHaveCount(
         level === 2 ? 1 : 0,
       );

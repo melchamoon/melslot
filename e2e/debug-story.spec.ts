@@ -80,9 +80,14 @@ test("320pxで全12カットを操作し、赤枠から必殺技へ。停止と�
       "src",
       new RegExp("st-charge-" + n + "[.]jpg$"),
     );
+    await expect(lcd).toHaveAttribute(
+      "data-st-level",
+      n <= 4 ? "1" : n <= 8 ? "3" : "4",
+    );
     if (n === 6) {
       await page.reload();
       await expect(art).toHaveAttribute("src", /st-charge-6.jpg$/);
+      await expect(lcd).toHaveAttribute("data-st-level", "3");
       expect(await art.evaluate((el) => el.getAnimations().length)).toBe(0);
     }
   }

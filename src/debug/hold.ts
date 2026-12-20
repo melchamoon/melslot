@@ -54,6 +54,11 @@ export function holdDetails(
     ]) === "on"
   )
     hold.guaranteed = true;
+  const total = f.pick<NonNullable<Hold["total"]> | "auto">(
+    "holdTotal",
+    "総G数（必殺技を含む）",
+    [["auto", "自動（先頭から）"], ...lengths],
+  );
   const peak = f.pick<StoryLevel | "auto">(
     "holdPeak",
     "最終色",
@@ -61,16 +66,13 @@ export function holdDetails(
       ? [[5, "虹（確定）"]]
       : [
           ["auto", "自動"],
-          ...colors,
+          ...colors.filter(
+            ([level]) => level !== 4 || total === 4 || total === "auto",
+          ),
           ...(win && move === "auto" ? [[5, "虹（当選確定）"] as const] : []),
         ],
   );
   if (peak !== "auto") hold.peak = peak;
-  const total = f.pick<NonNullable<Hold["total"]> | "auto">(
-    "holdTotal",
-    "総G数（必殺技を含む）",
-    [["auto", "自動（先頭から）"], ...lengths],
-  );
   if (total === "auto") return hold;
   hold.total = total;
   const remaining = [

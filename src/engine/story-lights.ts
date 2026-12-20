@@ -4,7 +4,7 @@ export const stages = [1, 2, 3, 4, 5] as const;
 const short = 39,
   medium = 31;
 // Independent decimal cells of the original conditional roll. No draw
-// is borrowed from a future role. Even a one-game charge can be red.
+// is borrowed from a future role.
 export function chargePlan(hit: boolean, seed: number) {
   const ticket = Math.min(99999999, Math.floor(seed * 100000000));
   const colour = Math.floor(ticket / 1000000);

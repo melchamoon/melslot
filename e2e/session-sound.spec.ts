@@ -241,7 +241,7 @@ storyTest(
       phase: "main",
       hold: "judge",
       move: "4",
-      holdPeak: "4",
+      holdPeak: "3",
       holdTotal: "2",
     });
     await page.keyboard.press("Space");

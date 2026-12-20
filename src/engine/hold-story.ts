@@ -55,16 +55,20 @@ export function performer(move: Technique): HoldStory {
   return (["count", "answer", "unison"] as const)[(move - 1) % 3];
 }
 
-// During a spin keep the preceding stop's colour. The third stop commits
-// the next level. The actual technique is revealed only on the next lever.
+// A short charge cannot reach red, including when restoring a saved plan.
+function chargePeak(peak: StoryLevel, total: number) {
+  return peak === 4 && total < 4 ? 3 : peak;
+}
+
 export function storyLevel(s: GameState): StoryLevel {
   const h = s.hold;
   if (!h?.total) return 1;
-  const done = h.total - h.left;
-  const peak = h.peak ?? stages[h.total - 2];
-  if (h.left === 1) return peak;
-  if (done === 0) return 1;
-  return stages[Math.floor(((peak - 1) * done) / (h.total - 1))];
+  // The third stop decrements left and clears spin, keeping the same turn.
+  const turn = h.total - h.left + Number(!!s.spin);
+  const peak = chargePeak(h.peak ?? stages[h.total - 2], h.total);
+  if (turn >= h.total - 1) return peak;
+  if (turn < 2 || peak <= 2) return 1;
+  return peak === 3 ? 2 : 3;
 }
 
 export function withStory(s: GameState, hold: Hold, residual?: number): Hold {
@@ -83,11 +87,11 @@ export function withStory(s: GameState, hold: Hold, residual?: number): Hold {
   const peak = hold.guaranteed
     ? 5
     : (hold.peak ?? (hold.revival && plan.peak === 5 ? 4 : plan.peak));
-  const total = hold.total ?? plan.total;
+  const total = hold.total ?? (hold.peak === 4 ? 4 : plan.total);
   const move = hold.guaranteed ? 6 : (hold.move ?? plan.move);
   return {
     ...hold,
-    peak,
+    peak: chargePeak(peak, total),
     total,
     left: hold.total ? hold.left : total,
     move,

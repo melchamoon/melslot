@@ -167,7 +167,10 @@ for (const [phase, cause, roll, order, showOn] of [
       await expect(
         page.locator("#stStory[data-step='1'][data-v] > b"),
       ).toHaveText("HOLD");
-      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "1");
+      await expect(page.locator(".lcd")).toHaveAttribute(
+        "data-st-level",
+        hold.total === 2 ? "5" : "1",
+      );
     },
   );
 }

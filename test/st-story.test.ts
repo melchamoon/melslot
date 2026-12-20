@@ -15,7 +15,7 @@ await test("3区間で各操作の絵と枠を復元、判定Gは技だけを表
         assert(isMove(move));
         const s: GameState = { ...initial(), mode: "rush", phase, left: 5 };
         s.hold = withStory(s, { total, left: total, part: 1, move, peak: 4 });
-        let level = 1;
+        const expected = total === 4 ? [1, 3, 4] : total === 3 ? [1, 3] : [3];
         for (let g = 0; g < total; g++) {
           assert(start(s, "miss", () => 0.99));
           const attack = g === total - 1;
@@ -34,14 +34,37 @@ await test("3区間で各操作の絵と枠を復元、判定Gは技だけを表
             } else {
               assert.equal(f.cut, g * 4 + i + 1);
               assert.equal(storyTitle(f), "HOLD");
-              assert(f.level >= level);
-              level = f.level;
+              assert.equal(f.level, expected[g]);
             }
           }
           const before = storyFrame(s, false);
           assert(maxBet(s));
           assert.deepEqual(storyFrame(s, false), before);
         }
-        assert.equal(level, 4);
       }
+});
+
+await test("3G目のレバーで緑にも赤にもなり、虹への途中で赤は出ない", () => {
+  for (const [peak, levels] of [
+    [3, [1, 2, 3]],
+    [4, [1, 3, 4]],
+    [5, [1, 3, 5]],
+  ] as const) {
+    const s: GameState = { ...initial(), mode: "rush", phase: "main", left: 5 };
+    s.hold = withStory(s, {
+      part: 1,
+      total: 4,
+      left: 4,
+      right: { floor: "bonus" },
+      peak,
+    });
+    for (const level of levels) {
+      assert(start(s, "miss", () => 0.99));
+      assert.equal(storyFrame(s, false)?.level, level);
+      for (const reel of [0, 1, 2]) {
+        assert(stop(s, reel));
+        assert.equal(storyFrame(s, false)?.level, level);
+      }
+    }
+  }
 });

@@ -305,7 +305,7 @@ for (const [phase, left] of [
             move: String(move),
             holdTotal: String(total),
             holdLeft: String(total - 1),
-            holdPeak: "4",
+            holdPeak: total === 4 ? "4" : "3",
           });
           assert.equal(s.left, left);
           assert(s.hold && validStory(s.hold));
@@ -313,7 +313,7 @@ for (const [phase, left] of [
           assert.equal(s.hold.total, total);
           assert.equal(s.hold.left, total - 1);
           assert.equal(s.hold.move, move);
-          assert.equal(s.hold.peak, 4);
+          assert.equal(s.hold.peak, total === 4 ? 4 : 3);
           assert.equal(!!s.hold.right, hold === "judge" || hold === "overturn");
           assert.equal(
             !!s.hold.revival,
