@@ -189,7 +189,7 @@ test("金Vの画像を読めない場合も代替絵を表示する", async ({ p
   await page.route("**/st-victory.jpg", (route) => route.abort());
   await page.route("**/st-v-gold.webp", (route) => route.abort());
   await arrive(page, "st", 0.00001);
-  await page.keyboard.press("1");
+  await aimReel(page, 0);
   await held(page);
   const card = page.locator(badge);
   await expect(card.locator(".st-v-fallback")).toBeVisible();
