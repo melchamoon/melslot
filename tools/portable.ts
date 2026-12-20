@@ -11,6 +11,7 @@ import {
   bellSource,
   navCredit,
   navSource,
+  navLicense,
   musicCredits,
 } from "../src/credits.ts";
 type Archive = Record<string, [mime: string, data: string]>;
@@ -70,7 +71,7 @@ const notices = [
   bonusCredit,
   soundCredit + " " + soundSource,
   bellCredit + " " + bellSource,
-  navCredit + " (CC0) " + navSource,
+  navCredit + " (" + navLicense + ") " + navSource,
   ...musicCredits.flatMap(({ label, songs }) => [
     label + " " + soundSource,
     ...songs.map(({ name, url }) => name + " " + url),

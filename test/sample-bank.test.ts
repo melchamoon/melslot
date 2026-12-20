@@ -30,7 +30,7 @@ const packed = await readFile(
 );
 const bytes = Uint8Array.from(packed).buffer;
 const checksums = {
-  navLever: "e18e74ce8edd0ca7866626856c10de09d40ff4d0f9b5a0b727114dee3d56352d",
+  navLever: "655d1d38b88be9b96ccb37a41b4b95fc88b16c142fae2fd64490dc1112b8d834",
   failure: "ad4bea612eb57a5fa1be846a4c1bdcb9da27d1c61e512a9b851df40ab28df214",
   giftMiss: "e17ebc1d34dd0ac2ea63299bd96e6cb06172dab916125ea55d47a2d5d0249d0a",
   bell: "6031ec91922de74432221e0110c04b9cd8945e03ede9435f1e611b3ea2f522f1",
@@ -314,6 +314,7 @@ await test("一部の音源を再生できなくても他の効果音は使え�
         cues.indexOf("overlayIntroAHalf"),
         cues.indexOf("driveBlackout") + 1,
       ),
+      "navLever",
     ],
   );
 });

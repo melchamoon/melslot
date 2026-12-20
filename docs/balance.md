@@ -226,8 +226,8 @@ LIVE JUDGE の1Gは開始レバーから7の種類を決めるレバーまで BG
 - 効果音：[Springin’ Sound Stock](https://www.springin.org/sound-stock/category/system/)。
   ベル（共通ベルを含む）の15枚入賞は、「出題2」を280ミリ秒間隔で3回重ねた `bell-win.mp3` を第3停止で一度再生します。
   再生ゲインは0.25です。
-- 押し順ナビを表示するゲームでは、レバーオンで plasterbrain の [Game Start](https://freesound.org/people/plasterbrain/sounds/243020/)（CC0）を一度鳴らします。
-  再生ゲインは1.0です。ナビを隠す上乗せ区間や途中復元では鳴りません。
+- 押し順ナビを表示するゲームでは、レバーオンで Mixkit の [Video game treasure](https://mixkit.co/free-sound-effects/game/)（Mixkit Free License）を一度鳴らします。
+  再生ゲインは0.25です。ナビを隠す上乗せ区間や途中復元では鳴りません。
 - 上記の入賞音3種、練習の点灯音3種、セッション目はデコード後に波形の立ち上がりを検出し、約1ミリ秒前から再生します。
 - STの必殺技では、第1停止のカットインと復活技のレバーで[それぞれに対応する音](/docs/at.md#必殺ライブチャレンジの効果音)を1回鳴らします。
   青7は終了ゲームの第3停止で獲得枚数が確定し、赤カットイン音を一度鳴らします。

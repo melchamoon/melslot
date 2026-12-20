@@ -64,14 +64,11 @@ for (const [edition, path] of [
           bellCredit + " " + bellSource,
         );
       await expect(
-        panel.getByRole("link", { name: /Game Start by plasterbrain/ }),
-      ).toHaveAttribute(
-        "href",
-        "https://freesound.org/people/plasterbrain/sounds/243020/",
-      );
+        panel.getByRole("link", { name: /Video game treasure by Mixkit/ }),
+      ).toHaveAttribute("href", "https://mixkit.co/free-sound-effects/game/");
       if (standalone)
         await expect(page.locator("#notices")).toContainText(
-          "Game Start by plasterbrain (CC0)",
+          "Video game treasure by Mixkit (Mixkit Free License)",
         );
       const originals = panel
         .locator(".credit-songs")

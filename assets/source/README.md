@@ -101,13 +101,13 @@ DUAL DRIVE と DUAL BONUS の上乗せ音は、有効な第3停止で今回加�
 1〜99 枚なら `build-up.wav`、100 枚以上なら `hot-cut.wav` を 1 回鳴らします。
 合計枚数は判定に使いません。上乗せがなければ上乗せ音は鳴りません。
 
-### Freesound
+### Mixkit
 
-| 現在のファイル名 | 元のファイル名          | 用途                         |
-| ---------------- | ----------------------- | ---------------------------- |
-| `nav-lever.mp3`  | `243020_4284968-lq.mp3` | 押し順ナビ出現時のレバーオン |
+| 現在のファイル名 | 元のファイル名 | 用途                         |
+| ---------------- | -------------- | ---------------------------- |
+| `nav-lever.wav`  | `2066.wav`     | 押し順ナビ出現時のレバーオン |
 
-[Game Start](https://freesound.org/people/plasterbrain/sounds/243020/) by plasterbrain（CC0）の試聴レポートに収録した音源です。
+[Video game treasure](https://mixkit.co/free-sound-effects/game/)（[Mixkit Free License](https://mixkit.co/license/modal/sfxFree/)）の原本 WAV です。
 
 ### HSS02 上乗せ効果音
 
