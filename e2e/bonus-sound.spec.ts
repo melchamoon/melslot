@@ -382,11 +382,11 @@ for (const story of [undefined, "answer"] as const) {
       const recap = page.locator("#recap");
       const failure = page.locator("#failure");
       if (story)
-        await expect(failure).toHaveText("チャレンジ失敗返しが一拍遅れた…");
+        await expect(failure).toHaveText("チャレンジ失敗音が途切れた…");
       await page.keyboard.press("3");
       await expect(recap).toBeHidden();
       if (story)
-        await expect(failure).toHaveText("チャレンジ失敗返しが一拍遅れた…");
+        await expect(failure).toHaveText("チャレンジ失敗音が途切れた…");
       expect((await read(page)).starts).not.toContain("result");
 
       await page.click("#lowerPanel");
