@@ -40,6 +40,10 @@ await test("誤ファイルと破損した抽選値は書き戻さない", () =>
   start(s, "cherry", () => 0.9);
   for (const patch of [
     { coins: -1 },
+    { points: 1250 },
+    { spin: { ...s.spin, track: undefined } },
+    { spin: { ...s.spin, event: undefined } },
+    { spin: { ...s.spin, nav: undefined } },
     { bet: true },
     { skills: [0, 0, 3, 4] },
     { hold: { left: 2, part: 0 } },

@@ -3,7 +3,6 @@ import { debugPreferences } from "./debug/preferences.ts";
 import type { Levels, Snapshot } from "./engine/types.ts";
 import { restoreGameState } from "./save-state.ts";
 
-// Saves from before v2 used formats that are no longer migrated.
 export const key = "melslot.v2";
 const fallback = key + ".backup";
 // Only a literal false mutes audio in imported JSON.

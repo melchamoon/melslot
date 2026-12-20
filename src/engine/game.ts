@@ -92,7 +92,6 @@ export function initial(): GameState {
     best: 0,
     live: null,
     lives: [],
-    retry: false,
     bonusType: "",
     totalIn: 0,
     totalOut: 0,
@@ -145,7 +144,6 @@ export function start(
     payWager(s);
   }
   if (s.mode !== "bonus") s.boxes = [];
-  s.retry = false;
   s.bet = false;
   s.replay = false;
   s.pay = 0;

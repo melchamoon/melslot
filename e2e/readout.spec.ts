@@ -228,7 +228,6 @@ for (const [part, points] of [
   ["main", 1000],
   ["bonus", 100],
   ["at", 1000],
-  ["bonus", 1250], // An older save may contain points over the meter's cap.
 ] as const) {
   test(`連数を出さず、ゲージの現在値だけを満タンでMAXに切り替える（${part}・${points}pt）`, async ({
     page,

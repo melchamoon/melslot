@@ -287,28 +287,6 @@ await test("小役のフリーズは次のレバーで再生し、BET・再読�
   assert.throws(() => readTransfer(malformed(spun)), /invalid spin/);
 });
 
-await test("旧黄色のフリーズは停止予約中も消化中も緑へ復元し、当落を保持する", () => {
-  const s = session("cz");
-  prepareCZ(s, { ...preset, result: "miss", freeze: "green" });
-  play(s, "bell");
-  const pending = JSON.parse(writeTransfer(snapshot(s))).data;
-  pending.s.czFreeze = "yellow";
-  const restored = readTransfer(malformed(pending)).s;
-  assert.equal(restored.czFreeze, "green");
-  assert.equal(restored.verdict, null);
-  prepareCZ(restored, { ...preset, result: "now", freeze: "green" });
-  assert(start(restored, "bell", noWin));
-  const rolling = JSON.parse(writeTransfer(snapshot(restored))).data;
-  rolling.s.spin.freeze = rolling.s.spin.nextFreeze = "yellow";
-  const held = readTransfer(malformed(rolling)).s;
-  assert.equal(held.spin!.freeze, "green");
-  assert.equal(held.spin!.nextFreeze, "green");
-  assert.equal(held.spin!.event, "pass");
-  finish(held);
-  assert.equal(held.bonusType, "opening");
-  assert.equal(held.czFreeze, "green");
-});
-
 await test("最終Gの外れフリーズは失敗の告知と同じレバーで再生する", () => {
   const s = session("cz", 1);
   prepareCZ(s, {

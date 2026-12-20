@@ -92,7 +92,7 @@ function readVerdict(value: Verdict | null | undefined): Verdict | null {
     (won || value.move !== 9)
       ? value.move
       : undefined;
-  const rim = Number(value.rim) === 2 ? 3 : value.rim;
+  const rim = value.rim;
   const colour =
     rim && ([1, 3, 4].includes(rim) || (rim === 5 && move === 9))
       ? { rim }

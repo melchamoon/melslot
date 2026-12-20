@@ -32,15 +32,11 @@ function isPause(v: unknown): v is DebugPreferences["autoPause"] {
 // Never copy saved strings or unknown keys directly to form markup.
 function restored(flag: Flag, raw: unknown): Draft | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
-  const migrated =
-    (flag === "cz" || flag === "high" || flag === "extra") &&
-    Reflect.get(raw, "freeze") === "yellow"
-      ? { ...raw, freeze: "green" }
-      : raw;
-  const { plan, data } = describe(flag, migrated);
+  const { plan, data } = describe(flag, raw);
   if (
     !plan ||
-    !Object.keys(data).every((key) => Reflect.get(migrated, key) === data[key])
+    Object.keys(raw).length !== Object.keys(data).length ||
+    !Object.keys(data).every((key) => Reflect.get(raw, key) === data[key])
   )
     return undefined;
   return data;

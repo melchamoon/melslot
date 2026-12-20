@@ -61,15 +61,6 @@ function display(run: LiveSummary) {
   amount.replaceChildren(...rewardDigits(digits, "figure"), unit);
 }
 
-function sessionFailure() {
-  // Before verdicts were introduced, a failed CZ could be saved at rest.
-  still.replaceChildren();
-  recap.dataset.tier = "0";
-  amount.removeAttribute("aria-label");
-  amount.removeAttribute("role");
-  amount.textContent = "セッション失敗";
-}
-
 let game: GameState | undefined;
 export function showRecap(s: GameState) {
   const fresh = game === s;
@@ -77,13 +68,11 @@ export function showRecap(s: GameState) {
   const covered = s.verdict || s.bonusResult || playingResult(s);
   if (!covered && s.mode === "rush") image(liveTier(s));
   const run = s.resultBet && !s.bonusResult ? latest(s) : null;
-  const retry = !run && !covered && s.retry && !s.spin && s.mode === "normal";
-  if (!run && !retry) {
+  if (!run) {
     if (!recap.hidden) {
       recap.hidden = true;
       recap.removeAttribute("data-id");
       recap.removeAttribute("data-arrival");
-      recap.classList.remove("failed");
       still.replaceChildren();
       pending = undefined;
     }
@@ -95,15 +84,11 @@ export function showRecap(s: GameState) {
     !$("panel").open &&
     !recap.closest("[data-calm]");
   if (!moving) recap.removeAttribute("data-arrival");
-  const id = run ? JSON.stringify(run) : "retry";
+  const id = JSON.stringify(run);
   if (fresh && recap.dataset.id === id) return true;
   recap.dataset.id = id;
-  recap.classList.toggle("failed", retry);
-  $("tourName").hidden = $("tourLine").hidden = !retry;
-  $("tourTotal").hidden = retry;
-  recap.toggleAttribute("data-arrival", moving && !!run);
-  if (run) display(run);
-  else sessionFailure();
+  recap.toggleAttribute("data-arrival", moving);
+  display(run);
   recap.hidden = false;
   return true;
 }

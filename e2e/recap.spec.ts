@@ -45,7 +45,6 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
     games: 9,
     at: 0,
     mode: "normal",
-    retry: true,
     spin: null,
     verdict: { won: false, kind: "high" },
   });
@@ -78,7 +77,6 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
     games: 9,
     at: 0,
     mode: "normal",
-    retry: false,
     spin: { stopped: [], verdict: { won: false, kind: "high" } },
   });
   await page.reload();
@@ -148,11 +146,7 @@ test("ライブリザルトの表示と復元、履歴", async ({ page }, testIn
             game: games - 99,
             spent: games * 3 - 270,
             best: 120,
-            perfect: 6,
-            great: 0,
-            good: 0,
-            longest: 6,
-            combo: 0,
+            anchor: 0,
           },
         });
         localStorage.setItem("melslot.v2", JSON.stringify(data));

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { latest, openLive, validSummary } from "../src/engine/results.ts";
-import type { LiveSummary } from "../src/engine/types.ts";
 import { liveTier, liveShots } from "../src/live-result.ts";
 import { payoutSteps } from "../src/reward-steps.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -64,16 +63,12 @@ await test("最終ゲームまでの実払出、差枚、ゲーム数と連数�
   }
 });
 
-await test("差枚0・自己記録と同点・旧セーブを履歴に保持する", () => {
+await test("差枚0・自己記録との同点を履歴に保持する", () => {
   const run = latest(closing(273, 1, false))!;
   assert.equal(run.net, 0);
   assert.equal(run.best, true);
   const tie = latest(closing(273, 1, false, 273))!;
   assert.equal(tie.best, false);
-  const older: LiveSummary = { ...tie, games: null, net: null };
-  assert(validSummary(older));
-  assert.equal(liveTier(older), 1);
-  assert.equal(older.paid, tie.paid);
 });
 
 await test("連数のない上位ライブでも専用の絵を使い、払出の桁を省略しない", () => {

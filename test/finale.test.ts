@@ -190,8 +190,6 @@ await test("試聴用の強制フラグも中断可能で、その時点の差�
   stop(s, 1);
   stop(s, 0);
   assert.equal(s.mode, "finale");
-  // The old, unplayed 1G entry upgrades to the current 10G scene.
-  s.left = 1;
   s = restore(s);
   assert.equal(s.left, 10);
   for (let i = 0; i < 10; i++) run(s, "", 0.2);

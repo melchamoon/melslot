@@ -31,7 +31,6 @@ await test("CZ突入・突破・失敗を別の判定で保存し、復元後に
   assert.equal(round(fail, "high")?.kind, "high");
   for (let i = 0; i < 7; i++) assert(!round(fail, "miss"));
   assert.deepEqual(round(fail, "miss"), { won: false, kind: "high" });
-  assert(fail.retry);
   assert.equal(fail.mode, "normal");
 });
 

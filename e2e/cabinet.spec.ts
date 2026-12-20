@@ -264,7 +264,9 @@ test("メダル帯はリール・3灯の下、ボタンの上。大きな枚数�
   }
 });
 
-test("結果と貸出を短くフェードする", async ({ page }, info) => {
+test("貸出を短くフェードし、現行の失敗画面を復元する", async ({
+  page,
+}, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.addInitScript(() => (Math.random = () => 0.98));
   await page.goto("/");
@@ -272,12 +274,11 @@ test("結果と貸出を短くフェードする", async ({ page }, info) => {
   {
     await page.evaluate(() => {
       const save = JSON.parse(localStorage.getItem("melslot.v2")!);
-      // Old saves already disclosed the result and have no pending verdict.
-      delete save.s.verdict;
       Object.assign(save.s, {
         coins: 2,
         loan: 0,
-        retry: true,
+        games: 1,
+        resultNotice: { won: false, kind: "cz" },
       });
       localStorage.setItem("melslot.v2", JSON.stringify(save));
     });
@@ -288,7 +289,7 @@ test("結果と貸出を短くフェードする", async ({ page }, info) => {
         .evaluate((el) => getComputedStyle(el).animationName);
     await expect(page.locator("#borrow")).toBeVisible();
     expect(await animation("#panel")).toBe("creditIn");
-    expect(await animation("#recap")).toBe("recapIn");
+    await expect(page.locator("#failure")).toBeVisible();
     await page.screenshot({
       animations: "disabled",
       path: "test-results/" + info.project.name + "/loan-320.png",
@@ -298,17 +299,13 @@ test("結果と貸出を短くフェードする", async ({ page }, info) => {
     await expect(page.locator("#pay")).toHaveText("0");
     await expect(page.locator("#panel")).toBeHidden();
     expect(await animation("main")).toBe("creditReturn");
-    await expect(page.locator("#tourValue")).toHaveText("セッション失敗");
-    await expect(page.locator("#tourName")).toHaveText("SESSION RESULT");
-    await expect(page.locator("#tourLine")).toHaveText(
-      "最後の一音、ずれちゃったね。",
-    );
+    await expect(page.locator("#failure b")).toHaveText("セッション失敗");
     await page.screenshot({
       animations: "disabled",
       path: "test-results/" + info.project.name + "/failure-320.png",
     });
     await page.tap("#lowerPanel");
-    await expect(page.locator("#recap")).toBeHidden();
+    await expect(page.locator("#failure")).toHaveCount(0);
     await expect(page.locator(".spinning")).toHaveCount(3);
     await page.reload();
     for (const key of ["1", "2", "3"]) await page.keyboard.press(key);

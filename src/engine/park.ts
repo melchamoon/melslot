@@ -255,8 +255,7 @@ export function validatePark(s: GameState) {
 }
 
 // Only the local flag calls this after the wager has passed all guards.
-// Retain the old zone so importing an unfinished preview into production
-// rolls back the scene as well as the forced draw, preserving the bet.
+// Retain the outgoing zone for counting the entry and interrupted bonus.
 export function enterParkPreview(s: GameState, preset?: ParkPreset) {
   const origin = sessionOrigin(s);
   s.mode = "normal";

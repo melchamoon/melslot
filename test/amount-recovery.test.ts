@@ -84,31 +84,24 @@ await test("Wは直前のリプレイを引き継ぎ、持ちメダルが空で�
   assert.equal(roundtrip(s).coins, 500);
 });
 
-function legacy(s: GameState, fields: Record<string, unknown>) {
+function edited(s: GameState, fields: Record<string, unknown>) {
   return readTransfer(malformed({ ...snapshot(s), s: { ...s, ...fields } })).s;
 }
 const kind = "double";
-await test("旧Wで消化済みの払い出しを再付与せず、不整合のある旧抽選を拒否する", () => {
+await test("不整合のある枚数抽選を拒否する", () => {
   const s = prepare(kind);
   s.judge = null;
-  for (const left of [15, 185, 335]) {
-    const progress = { kind, clip: kind, paid: 15, games: 2 };
-    const t = legacy(s, { bonusProgress: progress, totalOut: 15, left });
-    assert.equal(t.left, left);
-    assert.deepEqual(t.bonusProgress, progress);
-    assert.equal(t.replay, false);
-  }
   for (const amount of [
     { kind, minimum: 100, target: 351, value: 0 },
     { kind, minimum: 100, target: 225, value: 225 },
     { kind, minimum: 350, target: 250, value: 0 },
   ])
-    assert.throws(() => legacy(s, { amount, left: 0 }));
+    assert.throws(() => edited(s, { amount, left: 0 }));
   assert.throws(() =>
-    legacy(s, { amountResult: { kind, value: 250 }, left: 260 }),
+    edited(s, { amountResult: { kind, value: 250 }, left: 260 }),
   );
   assert.throws(() =>
-    legacy(s, { amountResult: { kind, value: 250, last: 5 }, left: 250 }),
+    edited(s, { amountResult: { kind, value: 250, last: 5 }, left: 250 }),
   );
 });
 

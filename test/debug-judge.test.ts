@@ -70,11 +70,10 @@ await test("STストーリーは初回・前半・アンコールで7の種類�
     }
 });
 
-await test("赤7は種類だけ指定でき、Wは旧予約の枚数指定に関係なく200枚から開始", () => {
+await test("赤7は種類だけ指定でき、Wは200枚から開始", () => {
   assert.equal(ready({ kind: "bonus" }).s.left, 100);
-  for (const target of ["200", "253", "350"]) {
-    const legacy = { kind: "double", fixed: "fixed", target };
-    const { s, debug } = ready(legacy);
+  {
+    const { s, debug } = ready({ kind: "double" });
     assert.deepEqual(debug.judge, { kind: "double" });
     assert.equal(s.left, 200);
     debug.force = "legend";

@@ -12,7 +12,7 @@ export function snapshot(s: GameState): Snapshot {
   return { s, sound: true, levels: {} };
 }
 
-// Encode invalid or older records without weakening the production writer.
+// Encode invalid records without weakening the production writer.
 export function malformed(data: unknown) {
   return JSON.stringify({ format: "melslot", version: 2, data });
 }

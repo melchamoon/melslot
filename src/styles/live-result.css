@@ -1,6 +1,6 @@
 @import "./tour-motion.css";
 
-#recap:not([hidden], .failed) {
+#recap:not([hidden]) {
   --art-origin: 72% 42%;
   position: absolute;
   inset: 0;
@@ -37,7 +37,7 @@
 #tourStill img:not([data-ready]) {
   visibility: hidden;
 }
-#recap:not(.failed)::before {
+#recap::before {
   content: "";
   position: absolute;
   inset: 50% 0 0;
@@ -52,7 +52,7 @@
   font: 900 4.1cqw / 1.15 var(--font-caption);
   letter-spacing: 0.1em;
 }
-#recap:not(.failed) #tourValue {
+#recap #tourValue {
   display: flex;
   align-items: baseline;
   white-space: nowrap;

@@ -35,7 +35,10 @@ function runList(s: GameState) {
           "連　" +
           number(r.paid) +
           "枚払出</b><br>" +
-          (r.net == null ? "" : r.games + " G　差枚 " + signed(r.net) + " 枚") +
+          r.games +
+          " G　差枚 " +
+          signed(r.net) +
+          " 枚" +
           "<small>" +
           number(r.end) +
           " G 終了" +
@@ -66,9 +69,8 @@ export function showStats(s: GameState, dialog: Dialog, transfer: Action) {
           ? {
               今回のライブ差枚: signed(liveNet(s) ?? 0) + " 枚",
               次の完走まで:
-                number(
-                  Math.max(0, 2400 + (s.live.anchor || 0) - (liveNet(s) ?? 0)),
-                ) + " 枚",
+                number(Math.max(0, 2400 + s.live.anchor - (liveNet(s) ?? 0))) +
+                " 枚",
             }
           : {}),
         ライブ最大払い出し: number(s.best) + " 枚",

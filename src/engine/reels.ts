@@ -237,9 +237,9 @@ function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
     elapsed === undefined ? fullTravel[wrap(from)] : reachable[from];
   const aim = positions.some((p) => aimsAt(role, i, p));
   const hasSeven = board.some((p, n) => p >= 0 && windows[n][p].seven);
-  const safe = (p: number, line = role, order = nav) => {
+  const safe = (p: number) => {
     board[i] = p;
-    return safeBoard(line, order, board);
+    return safeBoard(role, nav, board);
   };
   let legal: number | undefined;
   for (const p of positions) {
@@ -258,14 +258,7 @@ function stopIndex(s: GameState, spin: Spin, i: number, elapsed?: number) {
   }
   if (legal !== undefined) return legal;
 
-  // A spin saved by the previous stop controller may already have a
-  // partial board that cannot guarantee the intended line. Keep the
-  // remaining stops within the actual reachable window in that case too.
-  return (
-    positions.find((p) => safe(p)) ??
-    positions.find((p) => safe(p, "miss", [])) ??
-    positions[0]
-  );
+  throw Error("no legal reel stop");
 }
 function seat(s: GameState, i: number, p: number) {
   s.positions[i] = p;
@@ -342,13 +335,18 @@ export function validReels(s: GameState, positions: unknown) {
   )
     return false;
   const { spin, lastRole } = s;
-  if (spin?.role === "middleCherry") {
+  if (spin) {
     const board = positions.map((p, i) => (spin.stopped.includes(i) ? p : -1));
-    return safeBoard("middleCherry", [], board);
+    const wrong = spin.nav?.some(
+      (n, i) => i < spin.stopped.length && n !== spin.stopped[i],
+    );
+    return safeBoard(
+      wrong ? "miss" : drawnLine(spin),
+      wrong ? [] : (spin.nav?.slice(spin.stopped.length) ?? []),
+      board,
+    );
   }
   return (
-    !!spin ||
-    lastRole !== "middleCherry" ||
-    visibleLine(positions) === "middleCherry"
+    lastRole !== "middleCherry" || visibleLine(positions) === "middleCherry"
   );
 }

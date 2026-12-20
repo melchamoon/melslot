@@ -3,7 +3,6 @@ import test from "node:test";
 import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import { payoutCue } from "../src/engine/sound-cues.ts";
 import { alignsReels } from "../src/engine/verdict.ts";
-import { rushDraw } from "../src/engine/rush.ts";
 import { leverAccent } from "../src/reveal-timing.ts";
 import { gameOnStage } from "../src/st-last.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
@@ -140,30 +139,6 @@ await test("失敗画面のゲームの途中で再読み込みしても同じ�
   assert.equal(t.resultNotice, null);
 });
 
-await test("変更前の失敗ゲームを途中から復元しても新規当選は成功表示へ書き換える", () => {
-  const s = rush("main", 5);
-  lose(s);
-  // Reconstruct the prior version's in-flight failure announcement.
-  lever(s, "miss");
-  const spin = s.spin!;
-  spin.role = "strong";
-  spin.rush = rushDraw(s, "strong", () => 0.99);
-  assert(spin.rush?.right);
-  assert(stop(s, 0));
-  const positions = [...s.positions];
-  const restored = reload(s);
-  assert.deepEqual(restored.positions, positions);
-  assert.deepEqual(restored.spin?.stopped, [0]);
-  assert.equal(restored.bonusNotice?.kind, "judge");
-  assert.equal(restored.hits, 1);
-  assert.equal(restored.resultNotice, null);
-  const again = reload(restored);
-  assert.equal(again.hits, 1);
-  for (const i of [1, 2]) assert(stop(again, i));
-  assert.equal(lever(again, "miss"), "rise");
-  assert.equal(again.judge?.step, "live");
-});
-
 await test("復活は事前に決定し、失敗レバーで外れなら演出抽選を一切しない", () => {
   for (const win of [true, false]) {
     const s = rush("main", 10);
@@ -198,7 +173,7 @@ await test("復活は事前に決定し、失敗レバーで外れなら演出�
     assert.equal(t.resume, 9);
   }
 });
-await test("rematch を持たない変更前のセーブは物語の途中でも読み込める", () => {
+await test("必須項目が欠けたセーブは読み込まない", () => {
   const s = initial();
   s.mode = "rush";
   s.phase = "st";
@@ -214,8 +189,5 @@ await test("rematch を持たない変更前のセーブは物語の途中でも
   assert.equal(rematch, null);
   const data = { ...snapshot(s), s: old };
   const text = JSON.stringify({ format: "melslot", version: 2, data });
-  const t = readTransfer(text).s;
-  assert.equal(t.rematch, null);
-  assert.equal(t.mode, "rush");
-  assert.equal(t.left, 10);
+  assert.throws(() => readTransfer(text), /missing state field/);
 });

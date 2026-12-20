@@ -131,14 +131,7 @@ export function validLegendRoll(s: GameState) {
     ? notes.some(([, medals]) => medals === value)
     : value === 0;
   const ending = s.left + value <= bonusConsumption(s.spin);
-  // Older saves may have drawn the repeat on a small remaining balance
-  // even when the current role no longer finishes the bonus.
-  return (
-    validValue &&
-    (ending
-      ? typeof repeat === "boolean"
-      : repeat == null || (s.left + value <= 15 && typeof repeat === "boolean"))
-  );
+  return validValue && (ending ? typeof repeat === "boolean" : repeat == null);
 }
 export function validLegend(s: GameState) {
   if (!currentLegend(s)) return !s.legend;

@@ -4,6 +4,7 @@ import type { GameState, Meter, Setting } from "./engine/types.ts";
 import { validLive } from "./engine/results.ts";
 import { isInstrument } from "./engine/instruments.ts";
 import { emptyMeter, sanitizeMeters } from "./engine/counters.ts";
+import { livePointLimit } from "./engine/live-points.ts";
 import { stampCapacity } from "./engine/stamp.ts";
 
 const labels = [
@@ -57,6 +58,7 @@ export function validReadout(r: Readout, state: GameState) {
     !r ||
     !validLive({ ...state, live: r.live }) ||
     !labels.every((k) => Number.isSafeInteger(r[k]) && r[k] >= 0) ||
+    r.points > livePointLimit ||
     !Number.isSafeInteger(r.finales) ||
     r.finales < 0 ||
     !isInstrument(r.track) ||

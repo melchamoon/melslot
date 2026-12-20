@@ -102,7 +102,7 @@ await test("無効な設定キーと矛盾した集計だけを捨て、遊技�
     );
 });
 
-await test("直行ボーナス廃止前の本番のメーターは、空の7揃いの回数を落として残す", () => {
+await test("現行形式と異なる集計は復元しない", () => {
   const s = initial();
   for (const flag of ["bell", "miss"] as const) {
     assert(start(s, flag, () => 0.98));
@@ -112,5 +112,5 @@ await test("直行ボーナス廃止前の本番のメーターは、空の7揃�
   assert(current);
   // Production never drew a seven role, so these counters stayed at zero.
   const old = { ...current, seven: 0, episode: 0, premium: 0 };
-  assert.deepEqual(sanitizeMeters({ 1: old }), { 1: current });
+  assert.deepEqual(sanitizeMeters({ 1: old }), {});
 });

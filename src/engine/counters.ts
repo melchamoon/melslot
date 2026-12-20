@@ -130,8 +130,12 @@ export function sanitizeMeters(source: Meters | undefined) {
   for (const n of settings) {
     const saved = source?.[n];
     if (!saved || typeof saved !== "object") continue;
-    const item = Object.assign({ middleCherry: 0, judging: 0 }, saved);
-    if (!meterNames.every((k) => isCounter(item[k]))) continue;
+    const item = saved;
+    if (
+      Object.keys(item).length !== meterNames.length ||
+      !meterNames.every((k) => isCounter(item[k]))
+    )
+      continue;
     if (
       item.spent > item.games * wager ||
       item.paid > item.games * 15 ||

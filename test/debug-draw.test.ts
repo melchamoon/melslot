@@ -117,7 +117,7 @@ await test("詳細CZのレバーで指定G、成立役、次レバーの停止�
   assert.equal(upper.spin?.revive, true);
   assert.equal(upper.spin?.nextFreeze, "rainbow");
 });
-await test("旧黄色のCZ予約は緑へ変更して指定Gと当落を保つ", () => {
+await test("CZ予約の色は現行の選択肢のみ復元する", () => {
   for (const kind of ["cz", "high", "extra"] as const) {
     const { data, fields } = describe(kind, {
       game: "3",
@@ -133,8 +133,9 @@ await test("旧黄色のCZ予約は緑へ変更して指定Gと当落を保つ",
     const prefs = debugPreferences({
       debug: { force: kind, details: { ...data, freeze: "yellow" } },
     });
-    assert.deepEqual(prefs.details, data);
+    assert.equal(prefs.details, undefined);
     const s = initial();
+    prefs.details = data;
     assert(startDebug(s, prefs, () => 0.97));
     assert.equal(s.spin?.event, "pass");
     assert.equal(s.spin?.nextFreeze, "green");

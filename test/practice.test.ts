@@ -234,7 +234,7 @@ await test("曲ごとの3Gは各停止で異なる会話。字幕を切っても
   }
   assert.equal(lines.size, 18);
 });
-await test("当落や進行と矛盾する履歴、8G目の色、曲の予約を拒否。旧3G形式は復元可能", () => {
+await test("当落や進行と矛盾する履歴、8G目の色、曲の予約を拒否。デバッグの3G楽曲は復元可能", () => {
   const cue = { prize: "", track: "duo", left: 3 } as const;
   assert(validCue(cue));
   const stage = { target: 8, route: "short", marks: [1, 2, 3, 1, 0] } as const;

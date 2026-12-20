@@ -124,35 +124,6 @@ await test("全9技の配色・二段の分割・復活時の技名・第三停�
   }
 });
 
-await test("旧虹枠の保存データは残りGと当選権を保ってチャージ長に応じた色へ復元する", () => {
-  for (const total of [2, 3, 4] as const) {
-    const s: GameState = { ...initial(), mode: "rush", phase: "main", left: 5 };
-    s.hold = withStory(s, {
-      part: 1,
-      total,
-      left: total,
-      right: { floor: "bonus" },
-      guaranteed: true,
-    });
-    assert(start(s, "miss", () => 0.99));
-    const peak = total === 2 ? 1 : total;
-    const expected = storyFrame(s, false);
-    Reflect.set(s.hold, "peak", 5);
-    Reflect.set(s.spin!.rush!.hold!, "peak", 5);
-    const restored = reload(s);
-    assert.equal(restored.hold?.peak, peak);
-    assert.equal(restored.spin?.rush?.hold?.peak, peak);
-    assert.deepEqual(storyFrame(restored, false), expected);
-    for (let game = 1; game <= total; game++) {
-      if (game > 1) assert(start(restored, "miss", () => 0.99));
-      const level = storyFrame(restored, false)?.level;
-      assert.equal(level, game >= total - 1 ? peak : game === 1 ? 1 : 3);
-      for (const reel of [0, 1, 2]) assert(stop(restored, reel));
-    }
-    assert(restored.verdict?.won);
-  }
-});
-
 await test("復活の枠は必ず初回から1段階上げ、赤からアルティメットユニゾンに進む", () => {
   for (const peak of [1, 3, 4] as const) {
     let s: GameState = { ...initial(), mode: "rush", phase: "main", left: 5 };
@@ -178,38 +149,4 @@ await test("復活の枠は必ず初回から1段階上げ、赤からアルテ�
     }
     assert.equal(s.verdict?.move, peak === 4 ? 9 : 8);
   }
-});
-
-await test("旧黄色のチャージを途中から復元しても緑に昇格し、必殺技で維持する", () => {
-  const s: GameState = { ...initial(), mode: "rush", phase: "main", left: 5 };
-  s.hold = withStory(s, { part: 1, total: 3, left: 3, peak: 3 });
-  assert(start(s, "miss", () => 0.99));
-  Reflect.set(s.hold, "peak", 2);
-  Reflect.set(s.spin!.rush!.hold!, "peak", 2);
-  const restored = reload(s);
-  for (const level of [1, 3, 3]) {
-    if (!restored.spin) assert(start(restored, "miss", () => 0.99));
-    assert.equal(storyFrame(restored, false)?.level, level);
-    for (const reel of [0, 1, 2]) assert(stop(restored, reel));
-  }
-});
-
-await test("旧復活の保存を読み直すと青から虹への飛び越しを緑へ戻す", () => {
-  const s: GameState = { ...initial(), mode: "rush", phase: "main", left: 5 };
-  s.hold = {
-    part: 1,
-    left: 1,
-    total: 2,
-    story: "unison",
-    move: 9,
-    peak: 1,
-    pursuit: true,
-    right: { floor: "bonus" },
-  };
-  const restored = reload(s);
-  assert(start(restored, "miss", () => 0.99));
-  assert.equal(storyFrame(restored, false)?.level, 3);
-  assert.notEqual(restored.hold?.move, 9);
-  for (const i of [0, 1, 2]) assert(stop(restored, i));
-  assert(restored.verdict?.won);
 });

@@ -7,8 +7,8 @@ import { pointGain, pointMeter } from "../src/point-gain.ts";
 import { isBonus } from "../src/engine/rules.ts";
 import { enterBonus } from "./support.ts";
 
-await test("ライブポイントは満タンの間だけMAX。再表示・上限超過・消費後も次の宝箱までの進捗を読み上げる", () => {
-  for (const points of [0, 125, 995, 999, 1000, 1000, 1250, 0, 995]) {
+await test("ライブポイントは満タンの間だけMAX。再表示・消費後も次の宝箱までの進捗を読み上げる", () => {
+  for (const points of [0, 125, 995, 999, 1000, 1000, 0, 995]) {
     const value = points >= 1000 ? 100 : points % 100;
     assert.deepEqual(pointMeter(points), {
       value,
@@ -56,15 +56,13 @@ await test("表示値はボーナス消化中に増えたライブポイント�
     assert.equal(turn(bonus(type), "bell"), 0);
 });
 
-await test("上限直前と中段チェリーは満タンまでの差分だけ加算。超過分は増やさない", () => {
+await test("上限直前と中段チェリーは満タンまでの差分だけ加算", () => {
   const s = bonus("bonus");
   s.points = 995;
   assert.equal(turn(s, "strong", 0.99), 5);
   assert.equal(s.points, 1000);
   assert.equal(pointMeter(s.points).label, "MAX");
   assert.equal(turn(s, "bell"), 0);
-  s.points = 1250;
-  assert.equal(turn(s, "strong"), 0);
   const cherry = bonus("blue");
   assert.equal(turn(cherry, "middleCherry"), 1000);
   assert.equal(turn(cherry, "middleCherry"), 0);

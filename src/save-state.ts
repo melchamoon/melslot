@@ -1,4 +1,4 @@
-import { giftLimit } from "./engine/live-points.ts";
+import { giftLimit, livePointLimit } from "./engine/live-points.ts";
 import { skillLevels, skillParts, validSkills } from "./engine/skills.ts";
 import { isSetting } from "./engine/settings.ts";
 import { graphLimit, medalDifference, wager } from "./engine/medals.ts";
@@ -23,13 +23,7 @@ import {
 } from "./engine/boost.ts";
 import { restoreScene } from "./scene-view.ts";
 import { keepReply } from "./play-lines.ts";
-import {
-  chargePeak,
-  isHoldStory,
-  validStory,
-  performer,
-  revivalMove,
-} from "./engine/hold-story.ts";
+import { isHoldStory, validStory } from "./engine/hold-story.ts";
 import { validateStory, rushGames } from "./engine/rush.ts";
 import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
@@ -40,7 +34,6 @@ import { hasBetResult, validLive, validSummary } from "./engine/results.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
 import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
-import { rewriteStoryFailure } from "./engine/settlement.ts";
 import { freezeColors } from "./engine/session-cz.ts";
 import { validReels } from "./engine/reels.ts";
 import { stampCapacity } from "./engine/stamp.ts";
@@ -155,17 +148,17 @@ function validRoll(roll: Spin) {
       (typeof roll.common === "boolean" && roll.role === "bell")) &&
     validCue(roll.cue) &&
     validStamp(roll.stamps) &&
-    (!points || validPoints(points)) &&
+    (points === null || validPoints(points)) &&
     (roll.openingSkill === undefined || validSkill(roll.openingSkill)) &&
-    (!rush ||
+    (rush === null ||
       (record(rush) &&
         validHold(rush.hold) &&
         (rush.right === undefined ||
           (rush.final === true && !rush.hold && validStoryRight(rush.right))) &&
         (rush.up == null || typeof rush.up === "boolean") &&
         (rush.final == null || typeof rush.final === "boolean"))) &&
-    (roll.event == null || outcomes.includes(roll.event)) &&
-    (roll.track == null || isInstrument(roll.track))
+    outcomes.includes(roll.event) &&
+    isInstrument(roll.track)
   );
 }
 
@@ -191,12 +184,8 @@ function restoreProgress(s: GameState, saved: GameState) {
       (s.spin && (!s.left || s.spin.event || s.spin.rush || s.spin.points)))
   )
     throw Error("invalid finale");
-  // A saved entry from the former 1G finale has yet to start its first spin.
-  if (s.mode === "finale" && s.left === 1 && !s.spin && s.lastClip === "finale")
-    s.left = finaleGames;
   if (!validLegend(s)) throw Error("invalid legend");
   restoreLiveHistory(s);
-  s.retry = enabled(s.retry);
   s.upperTicket = enabled(s.upperTicket);
   if (!validFreeze(s.czFreeze) || !s.czFreeze) s.czFreeze = "";
   if (
@@ -211,6 +200,7 @@ function restoreProgress(s: GameState, saved: GameState) {
   if (!phases.includes(s.phase) || !bonusTypes.includes(s.bonusType))
     throw Error("invalid bonus");
   if (
+    !small(s.points, livePointLimit + 1) ||
     !small(s.accel, 3) ||
     !small(s.accelLeft, 6) ||
     !Array.isArray(s.boxes) ||
@@ -250,7 +240,6 @@ function restoreCabinet(s: GameState) {
     "left",
     "since",
     "pay",
-    "points",
     "chain",
     "totalIn",
     "totalOut",
@@ -281,7 +270,7 @@ function restoreCabinet(s: GameState) {
       !centers(s.spin.centers) ||
       !order(stopped) ||
       stopped.length >= 3 ||
-      (nav && (!order(nav) || nav.length !== 3))
+      (nav !== null && (!order(nav) || nav.length !== 3))
     )
       throw Error("invalid spin");
   }
@@ -325,7 +314,6 @@ function restorePendingPlay(s: GameState, saved: GameState) {
   validateStory(s);
   restoreBonus(s, saved);
   if (!validJudge(s) || !validAmount(s)) throw Error("invalid live judge");
-  if (s.spin?.verdict) rewriteStoryFailure(s, s.spin.verdict, false);
   const czHotQuestion = saved.czHotQuestion;
   if (
     !s.spin &&
@@ -355,46 +343,9 @@ export function restoreGameState(saved: GameState | undefined) {
   const s = initial();
   // Only restore state fields the game actually understands. User text stays
   // out of markup, including event labels from other devices.
-  for (const name of Object.keys(s))
-    if (Object.hasOwn(saved, name))
-      Reflect.set(s, name, Reflect.get(saved, name));
-  // Old CZ freezes keep their resolved outcome and use the current palette.
-  if ((s.czFreeze as string) === "yellow") s.czFreeze = "green";
-  if (s.spin) {
-    if ((s.spin.freeze as string | undefined) === "yellow")
-      s.spin.freeze = "green";
-    if ((s.spin.nextFreeze as string | undefined) === "yellow")
-      s.spin.nextFreeze = "green";
-  }
-  // Old saves could schedule a second loss. Drop that route, never grant a prize.
-  if (s.rematch && "planned" in s.rematch) {
-    delete s.rematch.planned;
-    if (!s.rematch.right && s.spin?.rush) delete s.spin.rush.pursuit;
-  }
-  if (s.rematch && "ultimate" in s.rematch) delete s.rematch.ultimate;
-  // Preserve the remaining games and award when restoring an older palette.
-  for (const hold of [s.hold, s.spin?.rush?.hold]) {
-    if (!hold?.total) continue;
-    if ("ultimate" in hold) delete hold.ultimate;
-    const route: unknown = hold.revival;
-    if (route === "always") hold.revival = "win";
-    if (route === "miss") delete hold.revival;
-    if (hold.pursuit && !hold.right) delete hold.pursuit;
-    const peak = hold.peak as number | undefined;
-    if (hold.pursuit) {
-      if (peak === 2) hold.peak = 3;
-      // An older revival could skip from blue or green to rainbow.
-      if (hold.story && (hold.move === 9) !== (hold.peak === 4)) {
-        hold.move = revivalMove(hold.peak, hold.story, s.track);
-        hold.story = performer(hold.move);
-      }
-    } else if (
-      peak === 2 ||
-      peak === 3 ||
-      (peak === 5 && hold.right && !hold.revival)
-    ) {
-      hold.peak = chargePeak(hold.total);
-    }
+  for (const name of Object.keys(s)) {
+    if (!Object.hasOwn(saved, name)) throw Error("missing state field");
+    Reflect.set(s, name, Reflect.get(saved, name));
   }
   s.meters = sanitizeMeters(saved.meters);
   restoreProgress(s, saved);

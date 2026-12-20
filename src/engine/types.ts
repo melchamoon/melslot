@@ -189,9 +189,9 @@ interface Live {
 }
 export interface LiveSummary {
   end: number;
-  games: number | null;
+  games: number;
   paid: number;
-  net: number | null;
+  net: number;
   chain: number;
   upper: boolean;
   best: boolean;
@@ -278,7 +278,6 @@ export interface GameState {
   best: number;
   live: Live | null;
   lives: LiveSummary[];
-  retry: boolean;
   bonusType: (typeof bonusTypes)[number];
   totalIn: number;
   totalOut: number;

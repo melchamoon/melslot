@@ -47,11 +47,7 @@ function announce(s: GameState, clip: Clip, label: string) {
 
 // A new win on a failed story's announcement lever uses that very spin
 // as the bonus confirmation game. An already secured revival keeps its plan.
-export function rewriteStoryFailure(
-  s: GameState,
-  verdict: Verdict | null,
-  align = true,
-) {
+export function rewriteStoryFailure(s: GameState, verdict: Verdict | null) {
   const spin = s.spin;
   if (
     !spin ||
@@ -70,10 +66,8 @@ export function rewriteStoryFailure(
   s.message = "ボーナス確定！";
   log(s, s.message, s.games + 1);
   const win = { ...verdict, kind: "judge", won: true, clip: "bonus" } as const;
-  if (align) {
-    s.verdict = win;
-    beginReels(s);
-  }
+  s.verdict = win;
+  beginReels(s);
   showVerdict(s, win);
   spin.verdict = win;
 }
@@ -448,7 +442,6 @@ export function advanceGame(s: GameState, spin: Spin) {
       if (s.mode === "extra") return finishAT(s);
       if (s.since >= 101) s.returning = false;
       s.mode = "normal";
-      s.retry = true;
       break;
     case "bonus":
       return advanceBonus(s, spin);

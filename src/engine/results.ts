@@ -17,20 +17,19 @@ export function qualifyingNet(s: GameState) {
   return (liveNet(s) ?? 0) + (s.live?.missed ?? 0);
 }
 export function readyForFinale(s: GameState, potential = 0) {
-  return (
-    !!s.live && qualifyingNet(s) + potential - (s.live.anchor ?? 0) >= 2400
-  );
+  return !!s.live && qualifyingNet(s) + potential - s.live.anchor >= 2400;
 }
 export function closeLive(s: GameState) {
   const live = s.live;
+  if (!live) return;
   const summary = {
     end: s.games,
-    games: live ? s.games - live.game : null,
+    games: s.games - live.game,
     paid: s.earned,
-    net: liveNet(s),
+    net: s.earned - (s.totalIn - live.spent),
     chain: s.chain,
     upper: s.upper,
-    best: !!live && s.earned > live.best,
+    best: s.earned > live.best,
   };
   s.lives.unshift(summary);
   if (s.lives.length > 10) s.lives.pop();
@@ -62,15 +61,15 @@ export function validLive(s: GameState) {
       r.game <= s.games &&
       r.spent <= s.totalIn &&
       (r.missed === undefined || uint(r.missed)) &&
-      (r.anchor === undefined || Number.isSafeInteger(r.anchor)))
+      Number.isSafeInteger(r.anchor))
   );
 }
 export function validSummary(r: LiveSummary) {
   return (
     !!r &&
     (["end", "paid", "chain"] as const).every((k) => uint(r[k])) &&
-    (r.games === null || uint(r.games)) &&
-    (r.net === null || Number.isSafeInteger(r.net)) &&
+    uint(r.games) &&
+    Number.isSafeInteger(r.net) &&
     typeof r.upper === "boolean" &&
     typeof r.best === "boolean"
   );
