@@ -284,11 +284,14 @@ ffmpeg -v error -i finale.mp4 \
 - **原画**。Gemini の Web 版で、基本ヴィジュアルと花火の最終コマを添えて後ろ姿の引きを生成し、ナギが横を向いた部分だけを部分修正しました。
 - **生成**。原画を開始画像と終了画像の両方に指定し、`omni-1.2-flash`・8秒・720p で1本生成しました（24クレジット）。
   最初と最後のコマがほぼ同じになり、つなぎ目が目立ちません。採用した素材では、1〜1.5秒付近でメルが横を向き、横顔が少し映ります。
-- **仕上げ**。末尾の1コマを除いて191コマにし、音声を外して 960×540・24 fps の H.264 にします。30 fps に変換するとコマが重複して花火の動きが不均一になるため、生成時の 24 fps のまま書き出します。
+- **仕上げ**。終了画像に向かう末尾と開始直後は動きが止まりかけ、そのままループすると境目で一瞬止まって見えます。
+  隣り合うコマの PSNR で動きの量を測り、末尾の172〜191コマ目はどれも先頭のコマとほぼ同じ（約40dB）だったので削りました。
+  0〜11コマ目と156〜171コマ目は1コマおきに間引いて2倍速にし、158コマ・約6.6秒にそろえます。
+  音声を外し、960×540・24 fps の H.264 にします。30 fps に変換するとコマが重複して花火の動きが不均一になるため、生成時の 24 fps のまま書き出します。
 
 ```sh
 ffmpeg -v error -i loop-01.mp4 -an \
-  -vf 'select=lt(n\,191),setpts=N/24/TB,scale=960:540:flags=lanczos:out_color_matrix=bt709' \
+  -vf "select='(lt(n\,12)*not(mod(n\,2)))+(gte(n\,12)*lt(n\,156))+(gte(n\,156)*lt(n\,172)*not(mod(n\,2)))',setpts=N/24/TB,scale=960:540:flags=lanczos:out_color_matrix=bt709" \
   -r 24 -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
   -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p -movflags +faststart finale-loop.mp4
 ffmpeg -v error -i finale-loop.mp4 -frames:v 1 -q:v 3 finale-loop.jpg
