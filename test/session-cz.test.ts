@@ -202,19 +202,23 @@ await test("全種類のCZで1G目から最終Gまで、当選したそのゲー
 });
 
 await test("外れフリーズの次の通常回転と途中復元はずらしたリール位置から始まる", () => {
-  const s = session("cz");
-  s.czFreeze = "blue";
-  const from = s.positions.slice();
-  assert(start(s, "miss", noWin));
-  const shifted = from.map((p, i) => wrap(p + (i === 1 ? 1 : -1)));
-  assert.deepEqual(s.positions, shifted);
-  assert.deepEqual(
-    s.centers,
-    shifted.map((p, i) => symbolAt(i, p)),
-  );
-  assert.deepEqual(reload(s).positions, shifted);
-  for (const i of [0, 2, 1]) assert(stop(s, i, 0));
-  assert.equal(s.lastRole, "miss");
+  for (const color of ["blue", "green", "red"] as const) {
+    const s = session("cz");
+    s.czFreeze = color;
+    const from = s.positions.slice();
+    assert(start(s, "miss", noWin));
+    const shifted = from.map((p, i) =>
+      wrap(p + (i === 1 ? 1 : -1) * (color === "blue" ? 1 : 2)),
+    );
+    assert.deepEqual(s.positions, shifted);
+    assert.deepEqual(
+      s.centers,
+      shifted.map((p, i) => symbolAt(i, p)),
+    );
+    assert.deepEqual(reload(s).positions, shifted);
+    for (const i of [0, 2, 1]) assert(stop(s, i, 0));
+    assert.equal(s.lastRole, "miss");
+  }
 });
 
 await test("スイカの虹フリーズで即移行し、途中復元と取りこぼしは払い出しだけに影響", () => {

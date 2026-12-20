@@ -1,3 +1,4 @@
+import { freezePlan } from "./freeze-plan.ts";
 import { bonusSound, lever, playAccent, playSample } from "./audio.ts";
 import type { Clip, FreezeColor, GameState, Verdict } from "./engine/types.ts";
 import { alignsReels } from "./engine/verdict.ts";
@@ -58,6 +59,9 @@ export function leverReveal(
     },
   ) {
     const onset = performance.now();
+    const lock =
+      freezeColor &&
+      freezePlan(freezeColor, !!verdict?.won, (s.scene ?? s).mode === "extra");
     // The jackpot recording would give the freeze away.
     const heldAccent = freezeColor && verdict?.won ? accent : undefined;
     if (accent && !heldAccent) playAccent(accent, s);
@@ -79,8 +83,7 @@ export function leverReveal(
         reveal.start(origin, cue, at);
         update();
       };
-      if (freezeColor)
-        reveal.freeze(from, freezeColor, (to) => open(undefined, to), onset);
+      if (lock) reveal.freeze(from, lock, (to) => open(undefined, to), onset);
       else if (align) open(onset);
       if (!reveal.active) bonusSound(s, true);
       if (align && !reveal.active) {
@@ -90,11 +93,11 @@ export function leverReveal(
       return true;
     }
     // The failure card owns this cut, including its return to real reels.
-    if (verdict || freezeColor) {
-      if (freezeColor)
+    if (verdict || lock) {
+      if (lock)
         reveal.freeze(
           from,
-          freezeColor,
+          lock,
           () => {
             delete s.scene;
             resume();

@@ -291,7 +291,7 @@ await test("練習中の一言・楽屋・ST・和楽器で二人目の表情と
   }
 });
 
-await test("超セッションの赤い返事は赤のまま。フリーズを控えた第3停止と当落・V確定・加算結果の上には重ねない", () => {
+await test("超セッションの赤い返事は赤のまま。フリーズの有無を伏せ、当落・V確定・加算結果の上には重ねない", () => {
   // A weak role only promises green or better, so it is never red.
   assert.equal(
     playLine(draw({ mode: "cz", high: true, left: 5 }, "cherry", 0.3)).strong,
@@ -312,12 +312,9 @@ await test("超セッションの赤い返事は赤のまま。フリーズを�
     const reply = playLine(s);
     assert(reply.strong);
     const final = third(s, 1);
-    // A pending freeze shows the question instead, exactly as a win does.
-    const kept =
-      freeze === "none" ? reply : { text: "", speaker: "", strong: false };
-    assert.deepEqual(final, kept);
-    assert.deepEqual(playLine(restored(s)), kept);
-    assert.equal(!!s.reply, freeze === "none");
+    assert.deepEqual(final, reply);
+    assert.deepEqual(playLine(restored(s)), reply);
+    assert(s.reply);
   }
   for (const s of [
     draw({ mode: "cz", left: 1 }, "bell"),
@@ -327,8 +324,13 @@ await test("超セッションの赤い返事は赤のまま。フリーズを�
     assert(stop(s, 0));
     assert(stop(s, 1));
     assert(playLine(s).text);
-    assert.equal(third(s, 2).text, "");
-    assert.equal(s.reply, undefined);
+    const reply = playLine(s);
+    const closing = third(s, 2);
+    if (s.czFreeze) assert.deepEqual(closing, reply);
+    else {
+      assert.equal(closing.text, "");
+      assert.equal(s.reply, undefined);
+    }
   }
 });
 

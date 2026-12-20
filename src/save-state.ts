@@ -315,15 +315,6 @@ function restorePendingPlay(s: GameState, saved: GameState) {
   validateStory(s);
   restoreBonus(s, saved);
   if (!validJudge(s) || !validAmount(s)) throw Error("invalid live judge");
-  const czHotQuestion = saved.czHotQuestion;
-  if (
-    !s.spin &&
-    !s.verdict &&
-    s.czFreeze &&
-    (s.mode === "cz" || s.mode === "extra") &&
-    typeof czHotQuestion === "boolean"
-  )
-    s.czHotQuestion = czHotQuestion;
 }
 
 function restoreDisplay(s: GameState, saved: GameState) {

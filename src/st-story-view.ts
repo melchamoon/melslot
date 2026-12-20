@@ -1,3 +1,4 @@
+import { mountRim } from "./st-rim.ts";
 import { flashScreen } from "./st-flash.ts";
 import { playSample, storyArtShown } from "./audio.ts";
 import { $, element } from "./dom.ts";
@@ -30,8 +31,7 @@ layer.innerHTML = `
   <img alt="">
   <b></b>
   <div class="st-v"></div>
-  <div class="st-win"></div>
-  <i class="st-rim" aria-hidden="true"><i></i><i></i><i></i><i></i><span></span></i>`;
+  <div class="st-win"></div>`;
 const picture = layer.querySelector("img")!;
 
 // Keep lever flashes independent of the fade from the failure card.
@@ -49,7 +49,7 @@ const victory = element(".st-v", layer);
 const outcome = element(".st-win", layer);
 const heading = element("b", layer);
 const screen = element(".lcd");
-const mirror = element(".st-rim > span", layer);
+const reflect = mountRim(layer);
 screen.append(layer, light);
 const moveName = moveHeading(heading);
 
@@ -172,14 +172,7 @@ function follow(s: GameState, next?: StoryFrame) {
   if (next.level <= prior) return;
   layer.toggleAttribute("data-rising", true);
   settleLight();
-  sweep = mirror.animate(
-    [{ backgroundPosition: "150% 0" }, { backgroundPosition: "-50% 0" }],
-    {
-      id: "st-reflection",
-      duration: 880,
-      easing: "cubic-bezier(.22,.55,.34,1)",
-    },
-  );
+  sweep = reflect();
   // A move already has its own flash or still-to-still dissolve.
   if (!prior && next.step !== "final")
     layer.animate([{ opacity: 0 }, { opacity: 1 }], {

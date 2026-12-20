@@ -48,23 +48,23 @@ export function renderPlayScreen(
   cabinetReadout(view, s, reveal.turning);
   showFinaleStill(view.mode === "finale" && (!!s.spin || s.left < finaleGames));
 
-  const suspense = showSuspense(s, reveal.active, auto, reveal.freezing);
+  const suspense = showSuspense(s, reveal.active, auto);
   const recap = setScene(view, reveal, s, {
     auto,
-    suspense: suspense.visible,
+    suspense,
     driveCut,
   });
   const movie = showing();
   const active = !reveal.active && !movie && !s.bonusResult && !recap;
   const fresh = active && !!liveVerdict && liveVerdict === s.spin?.verdict;
-  showFailure(s, fresh, reveal.freezing || recap, suspense.crop);
+  showFailure(s, fresh, reveal.freezing || recap);
   showAward(s, active, fresh);
   const bonusResult = !!s.bonusResult && s.resultBet;
   showBonusResult(s, s.resultBet && !movie);
 
   const filmCovered =
     movie ||
-    suspense.visible ||
+    suspense ||
     !!s.bonusNotice ||
     bonusResult ||
     !!s.resultNotice ||

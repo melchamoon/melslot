@@ -3,13 +3,14 @@ import { forceDetails } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
-const concealed = async (page: Page) => {
-  await expect(page.locator("#suspense")).toBeVisible();
+const concealed = async (page: Page, kind: string) => {
+  const session = kind !== "song" && kind !== "hold";
+  await expect(page.locator("#suspense")).toBeVisible({ visible: !session });
   await expect(page.locator("#failure")).toHaveCount(0);
   await expect(page.locator("#recap")).toBeHidden();
   await expect(page.locator("#awardArt")).toBeHidden();
   await expect(page.locator("#event")).toBeEmpty();
-  await expect(page.locator(".lcd .lyric")).toBeEmpty();
+  if (!session) await expect(page.locator(".lcd .lyric")).toBeEmpty();
   await expect(page.locator(".light-guide, .frame[data-reveal]")).toHaveCount(
     0,
   );
@@ -59,18 +60,18 @@ for (const [flag, kind, title, settings] of cases) {
         await page.click("#lowerPanel");
         for (const k of "132") await page.keyboard.press(k);
       }
-      await concealed(page);
+      await concealed(page, kind);
       await page.click("#menu");
       await page.click("#ok");
-      await concealed(page);
+      await concealed(page, kind);
       await page.reload();
-      await concealed(page);
+      await concealed(page, kind);
       await readyTakes(page);
       expect(await failures()).toHaveLength(0);
       const recap = page.locator("#recap");
       if (kind === "extra") {
         await page.keyboard.press("b");
-        await concealed(page);
+        await concealed(page, kind);
       }
       await page.click("#lowerPanel");
       const layer = page.locator("#failure");
@@ -84,7 +85,7 @@ for (const [flag, kind, title, settings] of cases) {
         await expect(page.locator(".spinning")).toHaveCount(0);
       }
       await expect(recap).toBeHidden();
-      await expect(layer).toHaveAttribute("data-kind", kind);
+      await expect(layer).toHaveAttribute("data-kind", kind, { timeout: 7500 });
       await expect(layer.locator("b")).toHaveText(title);
       expect(await failures()).toHaveLength(1);
       if (kind === "hold") {

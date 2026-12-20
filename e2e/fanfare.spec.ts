@@ -252,7 +252,7 @@ for (const reload of [false, true])
       const former = await playing(page, 1);
       expect(former.frames).toBe(1638814);
       await stop(page);
-      await expect(page.locator("#suspense")).toBeVisible();
+      await expect(page.locator("#suspense")).toBeHidden();
       await heard(page, 0, 1);
 
       const announced = await page.evaluate(() => performance.now());

@@ -2,12 +2,13 @@ import type { Page } from "@playwright/test";
 import { forceDetails } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
-async function question(page: Page) {
+async function question(page: Page, session = false) {
   const card = page.locator("#suspense");
-  await expect(card).toBeVisible();
+  if (session) await expect(card).toBeHidden();
+  else await expect(card).toBeVisible();
   await expect(page.locator("#at")).toHaveText("0");
   await expect(page.locator("#hits")).toHaveText("0");
-  await expect(page.locator(".lyric")).toBeEmpty();
+  if (!session) await expect(page.locator(".lyric")).toBeEmpty();
   await expect(page.locator("#event")).toBeEmpty();
   await expect(page.locator("#phrase")).toHaveCount(0);
   await expect(page.locator("#awardArt")).toBeHidden();
@@ -30,7 +31,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("CZ最終Gの当たりとハズレは同じ煽り。下パネルのBET・復元で引き延ばし、レバーで分岐", async ({
+test("CZ最終Gの当たりとハズレはともに予告なし。下パネルのBET・復元で引き延ばし、レバーで分岐", async ({
   page,
 }, info) => {
   let previous = "";
@@ -47,17 +48,17 @@ test("CZ最終Gの当たりとハズレは同じ煽り。下パネルのBET・�
       freeze: "blue",
     });
     await end(page);
-    const text = await question(page);
+    const text = await question(page, true);
     if (previous) expect(text).toBe(previous);
     previous = text;
-    await expect(page.locator("#suspense")).toHaveText("音は重なるか…!?");
+    await expect(page.locator("#suspense")).toBeHidden();
     await page.click("#menu");
     await page.click("#ok");
     await page.keyboard.press("b");
     await expect(page.locator("#coins")).toHaveText("494");
-    expect(await question(page)).toBe(text);
+    expect(await question(page, true)).toBe(text);
     await page.reload();
-    expect(await question(page)).toBe(text);
+    expect(await question(page, true)).toBe(text);
     await page
       .locator(".lcd")
       .screenshot({ path: info.outputPath("wait-" + result + ".png") });

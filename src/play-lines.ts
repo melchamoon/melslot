@@ -204,9 +204,7 @@ export function keepReply(s: GameState, reply: GameState["reply"]) {
     s.spin ||
     !speakers.has(reply.text) ||
     typeof reply.strong !== "boolean" ||
-    s.verdict ||
-    // A pending freeze hides the result like a held verdict does.
-    s.czFreeze ||
+    (s.verdict && !s.czFreeze) ||
     playingResult(s) ||
     s.bonusResult ||
     s.judge ||
@@ -214,7 +212,7 @@ export function keepReply(s: GameState, reply: GameState["reply"]) {
     s.amountResult ||
     s.legend?.value ||
     s.scene?.legend?.value ||
-    (s.mode === "bonus" && s.message) ||
+    (!s.czFreeze && s.mode === "bonus" && s.message) ||
     latest(s) ||
     (s.hold?.guaranteed && s.hold.left === s.hold.total)
   )

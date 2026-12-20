@@ -250,7 +250,7 @@ test("CZ最終Gの失敗も次レバーまで伏せ、失敗絵と本回転は�
   await page.click("#lowerPanel");
   for (const key of "123") await page.keyboard.press(key);
   await page.reload();
-  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator("#suspense")).toBeHidden();
   await expect(page.locator("#stage")).toContainText("セッション");
   await expect(page.locator("main")).toHaveAttribute("data-music", "cz");
   await expect(

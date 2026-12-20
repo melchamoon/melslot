@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
-import { forceDetails } from "./debug.ts";
 import { expect, fixQuestionRoll, test } from "./fixtures.ts";
 
 // The backdrop uses transform for its camera pan.
@@ -130,43 +129,6 @@ test("課題曲の結果待ちは絵を滑らかに8%寄せて固定し、字幕
   await expect(lines).toBeHidden();
   expect(await zoom(page, "#backdrop")).toBe(1);
 });
-
-for (const [kind, game, result, roll, hot] of [
-  ["cz", "3", "miss", 0.005, true],
-  ["cz", "8", "miss", 0.005, false],
-  ["high", "3", "now", 0.07, true],
-  ["extra", "10", "miss", 0.005, true],
-] as const) {
-  test(`${kind} ${game}Gの${result}で字幕色を抽選し、復元しても同じ色を出す`, async ({
-    page,
-  }) => {
-    await fixQuestionRoll(page, roll);
-    await page.goto("/");
-    await forceDetails(page, kind, {
-      game,
-      result,
-      role: "bell",
-      freeze: "blue",
-    });
-    await page.keyboard.press("Space");
-    for (const key of "123") await page.keyboard.press(key);
-    const question = page.locator("#suspense");
-    const stroke = hot ? "rgb(201, 76, 86)" : "rgb(18, 25, 39)";
-    await expect(question.locator("b")).toHaveCSS(
-      "-webkit-text-stroke-color",
-      stroke,
-    );
-    await page.evaluate(() =>
-      sessionStorage.setItem("restoring-question", "1"),
-    );
-    await page.reload();
-    await expect(question).toBeVisible();
-    await expect(question.locator("b")).toHaveCSS(
-      "-webkit-text-stroke-color",
-      stroke,
-    );
-  });
-}
 
 for (const [track, hot] of [
   ["drum", false],

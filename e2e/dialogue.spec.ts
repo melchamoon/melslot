@@ -63,7 +63,7 @@ test("通常時のベルとリプレイ、CZの対象外の役で演出を足さ
   await expect(page.locator("#accent")).toHaveCount(0);
   await finish();
 
-  // A deciding stop must clear even a real reply, not leave it under the result.
+  // Keep the reply until the lock begins, then clear it for the result.
   await forceDetails(page, "high", {
     result: "fail",
     role: "replay",
@@ -74,9 +74,9 @@ test("通常時のベルとリプレイ、CZの対象外の役で演出を足さ
   await page.keyboard.press("3");
   await expect(lyric.locator("img")).toBeVisible();
   await page.keyboard.press("2");
-  await expect(page.locator("#suspense")).toBeVisible();
-  await expect(lyric).toBeEmpty();
+  await expect(page.locator("#suspense")).toBeHidden();
+  await expect(lyric.locator("img")).toBeVisible();
   await page.click("#lowerPanel");
-  await expect(page.locator("#failure")).toBeVisible();
+  await expect(page.locator("#failure")).toBeVisible({ timeout: 7500 });
   await expect(lyric).toBeEmpty();
 });

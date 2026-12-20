@@ -40,7 +40,7 @@ async function win(page: Page) {
   });
   await lever(page);
   await halt(page);
-  await expect(page.locator("#suspense")).toContainText("響き合うか");
+  await expect(page.locator("#suspense")).toBeHidden();
   await expect(page.locator(cut)).toHaveCount(0);
   await forceNext(page, "miss");
 }
@@ -69,7 +69,7 @@ test("和楽器成功の告知は成功画だけ。停止・復元後の次の�
   // The win is revealed by a rainbow freeze before the upper live opens.
   await page.click("#lowerPanel");
   await expect(page.locator(".frame")).toHaveAttribute("data-glow", "rainbow");
-  await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 9000 });
+  await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 12000 });
   await expect(page.locator("#count")).toHaveText("残り 50 G");
   await expect(card.locator("span")).toHaveText("和楽器セッション");
   await expect(card.locator("b")).toHaveText("成功！");

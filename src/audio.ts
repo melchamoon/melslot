@@ -192,6 +192,24 @@ export function openTrial() {
     fadeLoop();
   };
 }
+// A short lead-in makes the cut to silence audible even from an idle cabinet.
+export function trialMusic(mode: "session" | "festival" | null) {
+  if (!trial) return;
+  target = mode;
+  if (!mode) fadeLoop(true);
+  else if (canScoreFilm())
+    loadRequestedMusic(mode, (buffer) => {
+      if (trial && activeMode !== mode) playLoop(mode, buffer);
+    });
+}
+let locking = false;
+export function holdSessionMusic(active: boolean) {
+  locking = active;
+  if (active) {
+    target = null;
+    fadeLoop(true);
+  }
+}
 let soundEnabled = false;
 // The reversal may pause or be skipped. Use the actual picture change,
 // not a timer, and never carry a pending start into another spin.
@@ -243,6 +261,7 @@ function gameMusicAction(s: GameState, waiting: boolean) {
   if (fanfare || s.bonusNotice)
     return fanfare === "drive" ? "drive" : "fanfare";
   if (trial) return "trial";
+  if (locking) return "pause";
   // The displayed loss survives settlement, BET and reload. Only the
   // next accepted lever can choose the revival track or the ST loop.
   if (s.resultNotice?.kind === "hold") return "failure";
@@ -443,7 +462,7 @@ function envelope(
   }
   node.connect(gain).connect(trial?.bus ?? fx);
 }
-function tone(
+export function tone(
   pitch: number,
   volume = 0.35,
   duration = 0.28,

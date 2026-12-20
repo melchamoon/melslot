@@ -22,7 +22,10 @@ export async function finishReveal(
   if (clock === "paused") {
     // A session lever spins the reels backward first. The symbols follow it.
     if (await page.locator('.frame[data-reveal="freeze"]').count()) {
-      await page.clock.runFor(freezeHold);
+      const color = await page.evaluate(
+        () => JSON.parse(localStorage.getItem("melslot.v2")!).s.spin.freeze,
+      );
+      await page.clock.runFor(color === "blue" ? 2655 : freezeHold);
       await expect(page.locator('.frame[data-reveal="freeze"]')).toHaveCount(0);
     }
     const jackpot = await page.locator(".frame[data-jackpot]").count();
@@ -30,12 +33,12 @@ export async function finishReveal(
   }
   await expect(page.locator(".frame[data-reveal], .light-guide")).toHaveCount(
     0,
-    { timeout: 9500 },
+    { timeout: freezeHold + bonusUnlock + 2000 },
   );
   await expect(page.locator(".spinning")).toHaveCount(3);
 }
 // A winning lever plays its reveal before the physical reels spin. A session
-// freeze followed by the jackpot rise holds them for over seven seconds, so
+// freeze followed by the jackpot rise holds them for up to ten seconds, so
 // wait for the reveal itself rather than the reels' default timeout.
 export async function spinAfterReveal(page: Page) {
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {

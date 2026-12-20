@@ -226,7 +226,7 @@ function update(
     reveal.cancel();
   reveal.pause(document.hidden);
   if (!reveal.darkening) reveal.showSeven(seven);
-  lockControls(!!cancelRevival || reveal.active);
+  lockControls(!!cancelRevival || reveal.active || !!debug?.previewingFreeze);
   if (paused) stopCabinetSamples();
   $("sound").setAttribute("aria-pressed", String(sound));
   if (cancelRevival) {
@@ -622,4 +622,5 @@ $("cabinet").inert = false;
 $("startupLoading").remove();
 prepareLightGuide();
 if (broke(s)) credit();
+else debug?.openFreezePanel();
 registerServiceWorker();

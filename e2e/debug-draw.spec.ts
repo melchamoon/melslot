@@ -11,7 +11,7 @@ async function read(page: Page) {
 }
 async function play(page: Page) {
   await page.click("#lowerPanel");
-  await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 10000 });
+  await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 12000 });
   for (const key of ["1", "2", "3"]) await page.keyboard.press(key);
 }
 test.beforeEach(async ({ page }) => {
@@ -188,10 +188,10 @@ test("CZの5G目から指定した役・次レバーの停止で開始し途中�
   await page.keyboard.press("1");
   await expect(page.locator("#phrase")).toHaveCount(0);
   await expect(page.locator("#count")).toHaveText("残り 3 G");
-  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator("#suspense")).toBeHidden();
   await page.click("#lowerPanel");
   await expect(page.locator("#count")).toHaveText("LAST 100", {
-    timeout: 10000,
+    timeout: 12000,
   });
   expect((await read(page)).s).toMatchObject({
     mode: "bonus",

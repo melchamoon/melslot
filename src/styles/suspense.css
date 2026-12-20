@@ -10,17 +10,8 @@
   text-align: center;
   color: #f8f8f2;
 }
-#suspense[data-motif="session"] {
-  --accent: #7cf1ff;
-}
-#suspense[data-motif="encore"] {
-  --accent: #ffacd6;
-}
 #suspense[data-motif="song"] {
   --accent: #ffe09c;
-}
-#suspense[data-motif="festival"] {
-  --accent: #ffd493;
 }
 #suspense[data-motif="story"] {
   --accent: var(--st-rim, #b8ddff);

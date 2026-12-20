@@ -165,7 +165,6 @@ export function start(
   // A session freeze waits through BET, menus and reloads for this lever.
   const shownFreeze = s.czFreeze;
   s.czFreeze = "";
-  delete s.czHotQuestion;
   drawSpin(s, draw, { betCost, verdict, shownFreeze }, rng);
   rewriteStoryFailure(s, verdict);
   return true;

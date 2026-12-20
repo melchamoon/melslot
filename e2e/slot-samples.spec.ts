@@ -105,14 +105,21 @@ test("セッションは停止で鳴らさず、次のレバーのフリーズ�
   await forceDetails(page, "cz", { result: "now", freeze: "red" });
   await page.click("#lowerPanel");
   await press(page, "123");
-  await expect(page.locator("#suspense")).toBeVisible();
+  await expect(page.locator("#suspense")).toBeHidden();
   await history(page).toEqual([]);
   await page.click("#lowerPanel");
   await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
   await expect(page.locator(".lcd > .light-guide")).toHaveCount(0);
   await history(page).toEqual(["freeze"]);
   expect((await playLog(page)).map(({ key }) => key)).toContain("freeze");
-  await page.clock.runFor(freezeHold);
+  const upgrades = async () =>
+    (await playLog(page)).filter((t) => t.key === "overlayResultMediumA");
+  const initial = (await upgrades()).length;
+  await page.clock.runFor(2654);
+  expect(await upgrades()).toHaveLength(initial);
+  await page.clock.runFor(1);
+  await expect.poll(upgrades).toHaveLength(initial + 1);
+  await page.clock.runFor(freezeHold - 2655);
   await history(page).toEqual(["freeze", "jackpot"]);
   await page.clock.runFor(2050);
   await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);

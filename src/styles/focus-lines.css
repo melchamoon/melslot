@@ -4,9 +4,6 @@
   initial-value: 1;
 }
 
-.lcd {
-  --question-return: 200ms;
-}
 .focus-lines {
   position: absolute;
   inset: 0;
@@ -51,11 +48,6 @@ main:not(:has(.frame:is([data-reveal="session"], [data-reveal="release"])))
   from {
     --question-zoom: 1;
   }
-}
-main[data-zone="cz"]:not([data-calm]):not(:has(.frame[data-reveal]))
-  .lcd:has(> #suspense[hidden]):not(:has(> video:not([hidden])))
-  > #backdrop {
-  transition: scale var(--question-return) ease-out;
 }
 main:not([data-calm]) .focus-lines {
   animation: focus-lines var(--focus-cycle, 0s) steps(1) infinite;

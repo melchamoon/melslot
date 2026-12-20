@@ -312,6 +312,7 @@ export function beginReels(s: GameState) {
   } else if (s.czFreeze) {
     // A losing freeze starts the normal spin at the shifted window.
     s.positions = freezePositions(s.positions);
+    if (s.czFreeze !== "blue") s.positions = freezePositions(s.positions);
   } else {
     return verdict;
   }

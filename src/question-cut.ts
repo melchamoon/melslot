@@ -2,19 +2,10 @@ import { inPractice } from "./engine/practice.ts";
 import type { SceneHold } from "./engine/types.ts";
 import { stories } from "./st-story.ts";
 
-// A miss with a pending freeze is still in the session. A win has left it,
-// so both read the same question from the session they were played in.
-export function sessionQuestion(extra: boolean, high: boolean) {
-  if (extra) return { motif: "festival", line: "響き合うか…!?" };
-  return { motif: high ? "encore" : "session", line: "音は重なるか…!?" };
-}
-
 // The outgoing scene determines which question to ask.
 export function questionCut(old: SceneHold | undefined) {
   if (old?.cue && !inPractice(old.cue))
     return { motif: "song", line: "最後の一音は…!?" };
-  if (old?.mode === "extra" || old?.mode === "cz")
-    return sessionQuestion(old.mode === "extra", !!old.readout?.high);
   if (old?.story)
     return {
       motif: "story",

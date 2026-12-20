@@ -270,7 +270,6 @@ export interface GameState {
   upper: boolean;
   high: boolean;
   czFreeze: FreezeColor | "";
-  czHotQuestion?: boolean;
   upperTicket: boolean;
   track: Instrument;
   resume: number;

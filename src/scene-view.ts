@@ -60,11 +60,6 @@ export function holdScene(s: GameState, before: SceneHold) {
     s.scene = before;
     return;
   }
-  // An in-session miss can freeze without a held scene or a verdict.
-  if (s.czFreeze && (s.mode === "cz" || s.mode === "extra")) {
-    const kind = questionKind(s, before);
-    if (kind) s.czHotQuestion ??= questionColor(kind, false);
-  }
   delete before.readout;
   const change =
     before.mode !== s.mode ||

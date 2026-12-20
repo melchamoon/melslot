@@ -1,3 +1,5 @@
+import { bindFreeze } from "./freeze-panel.ts";
+import { freezePreview } from "./freeze-preview.ts";
 import { revivalOptions } from "../st-revival-plan.ts";
 import { settings } from "../engine/settings.ts";
 import { $, element } from "../dom.ts";
@@ -61,11 +63,13 @@ export function setupDebug(host: Cabinet) {
   const speed = () => (auto.running ? preferences.autoSpeed : 1);
   const previews =
     document.querySelectorAll<HTMLButtonElement>("[data-preview]");
-  let preview: Preview | "guide" | null = null;
+  let preview: Preview | "guide" | "freeze" | null = null;
   const active = () => auto.running && !document.hidden && !$("panel").open;
   setupScreen(active);
 
+  let cancelFreeze: (() => void) | undefined;
   function stop() {
+    if (cancelFreeze) endPreview();
     auto.stop();
     view.close();
   }
@@ -143,7 +147,29 @@ export function setupDebug(host: Cabinet) {
     toCabinet();
   };
 
+  bindFreeze((plan) => {
+    auto.stop("プレビューで停止");
+    endPreview();
+    host.unlock();
+    preview = "freeze";
+    $("playFreeze").setAttribute("aria-pressed", "true");
+    cancelFreeze = freezePreview(plan, host.state().positions, endPreview);
+    host.update();
+    toCabinet();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && cancelFreeze) endPreview();
+  });
   function endPreview() {
+    if (cancelFreeze) {
+      cancelFreeze();
+      cancelFreeze = undefined;
+      $("playFreeze").removeAttribute("aria-pressed");
+      preview = null;
+      host.resume();
+      host.update();
+      return;
+    }
     clearLightGuide();
     endMovie();
   }
@@ -243,7 +269,7 @@ export function setupDebug(host: Cabinet) {
     $("debugToggle").classList.toggle("active", running);
   }
 
-  let lastFilm: Preview | "guide" | null | undefined;
+  let lastFilm: Preview | "guide" | "freeze" | null | undefined;
   function refresh(pace: { reveal: boolean }) {
     $("debug-run").inert = pace.reveal;
     $("debug-films").inert = pace.reveal;
@@ -272,6 +298,9 @@ export function setupDebug(host: Cabinet) {
   }
 
   return {
+    get previewingFreeze() {
+      return !!cancelFreeze;
+    },
     preferences,
     revivalKind() {
       if (!preferences.fixedStory) return undefined;
@@ -294,5 +323,6 @@ export function setupDebug(host: Cabinet) {
     speed,
     stop,
     handlesKeys: view.handlesKeys,
+    openFreezePanel: view.openFreezePanel,
   };
 }

@@ -289,7 +289,9 @@ for (const [view, label] of [["normal", "通常"]]) {
       await round(page);
       expect(await read(page)).toEqual(silence);
       await expect
-        .poll(async () => (await timing(page)).jackpot.length)
+        .poll(async () => (await timing(page)).jackpot.length, {
+          timeout: 7500,
+        })
         .toBe(1);
       if (guide)
         await expect
@@ -395,7 +397,7 @@ test("上位CZから直接ライブに復帰するときも、色付きの停止
   // The rainbow reversal follows the red one and lands the session symbols.
   await expect(
     page.locator('.frame[data-jackpot][data-reveal="align"]'),
-  ).toHaveCount(1, { timeout: 5000 });
+  ).toHaveCount(1, { timeout: 7500 });
   await expect(
     page.locator(".lcd > .light-guide[data-tone=rainbow]"),
   ).toBeVisible();

@@ -135,10 +135,10 @@ test("G数は濃紺のまま、セッションの最終Gだけ文字と下線を
       line: "rgb(212, 183, 126)",
     });
     for (const key of "123") await page.keyboard.press(key);
-    await expect(page.locator("#suspense")).toBeVisible();
+    await expect(page.locator("#suspense")).toBeHidden();
     await expect(count).toHaveText("残り 0 G");
     expect(await tone()).toEqual(standard);
-    await expect(header).toHaveCSS("background-image", normal);
+    await expect(header).not.toHaveCSS("background-image", normal);
   }
 });
 

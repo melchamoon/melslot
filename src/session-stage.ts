@@ -8,8 +8,6 @@ const air = document.createElement("div");
 air.className = "session-air";
 air.setAttribute("aria-hidden", "true");
 
-// The air behind every session warms up for its last games and for a
-// result held until the next lever.
 export function showSessionStage(s: GameState, frozen: boolean) {
   const room = sessionRoom(s);
   const spin = s.spin;
@@ -18,9 +16,6 @@ export function showSessionStage(s: GameState, frozen: boolean) {
   if (room && !result) {
     if (!air.isConnected) deck.append(air);
     if (air.dataset.room !== room) air.dataset.room = room;
-    air.toggleAttribute(
-      "data-finale",
-      s.left <= 2 || !!s.verdict || frozen || (!spin && !!s.czFreeze),
-    );
+    air.toggleAttribute("data-finale", s.left <= 2);
   } else if (air.isConnected) air.remove();
 }

@@ -13,11 +13,6 @@ export const guideTone = {
 } as const satisfies Record<Reveal, string>;
 // White is reserved for the LIVE JUDGE reverse spin.
 export type GuideTone = (typeof guideTone)[Reveal] | FreezeColor | "white";
-// The lever freeze of a session moves the reels one cell down, then holds
-// them still for 2.5 s before they spin or turn back into the line.
-export const freezeStep = 200;
-export const freezeDuration = freezeStep + 2500;
-
 // The rainbow cue already has a landing accent in its jackpot recording.
 export function flowerAccent(cue: Reveal) {
   return cue === "chance" || cue === "session" ? "rise" : undefined;

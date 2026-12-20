@@ -40,71 +40,13 @@ async function seek(card: Locator, time: number) {
   }, time);
 }
 
-test("第3停止の問いは成功と失敗で同じ動き。BETや復元で出だしを繰り返さない", async ({
-  page,
-}) => {
-  const previous: unknown[] = [];
-  for (const result of ["miss", "now"]) {
-    await pin(page);
-    await forceDetails(page, "cz", {
-      game: "8",
-      result,
-      role: "miss",
-      freeze: "none",
-    });
-    await turn(page);
-    const question = page.locator("#suspense");
-    await expect(question).toHaveAttribute("data-motif", "session");
-    await expect(question).toHaveText("音は重なるか…!?");
-    await expect(question.locator("b")).toHaveCSS(
-      "animation-name",
-      "subtitle-in",
-    );
-    await expect(page.locator("#awardArt:visible,#failure")).toHaveCount(0);
-    const frames = [];
-    for (const time of [0, 75, 150]) {
-      await seek(question, time);
-      frames.push(
-        await question.evaluate((card) => {
-          const ink = getComputedStyle(card.querySelector("b")!);
-          const accent = getComputedStyle(card, "::after");
-          return [
-            ink.opacity,
-            ink.translate,
-            ink.color,
-            accent.backgroundColor,
-          ];
-        }),
-      );
-    }
-    expect(Number(frames[0][0])).toBeLessThan(Number(frames[2][0]));
-    expect(frames[0][1]).not.toBe(frames[2][1]);
-    if (previous.length) expect(frames).toEqual(previous);
-    else previous.push(...frames);
-    await page.click("#menu");
-    await page.click("#ok");
-    await page.keyboard.press("b");
-    await expect(question.locator("b")).toHaveCSS("opacity", "1");
-    await page.reload();
-    await expect(question.locator("b")).toHaveCSS("animation-name", "none");
-    await expect(question).toHaveAttribute("data-motif", "session");
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
-  }
-});
-
 test("祭りのあと。屋上の二人より下で大見出しを先に、励ましを後から出す", async ({
   page,
 }, info) => {
   await pin(page);
   await forceDetails(page, "extra", { result: "fail" });
   await turn(page);
-  const question = page.locator("#suspense");
-  await expect(question).toHaveAttribute("data-motif", "festival");
-  await expect(question.locator("b")).toHaveCSS(
-    "animation-name",
-    "subtitle-in",
-  );
+  await expect(page.locator("#suspense")).toBeHidden();
   await page.keyboard.press("b");
   await page.keyboard.press("Space");
   // The last game always freezes before the failure.

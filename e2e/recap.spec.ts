@@ -31,7 +31,7 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
   });
   for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   const concealed = async () => {
-    await expect(page.locator("#suspense")).toBeVisible();
+    await expect(page.locator("#suspense")).toBeHidden();
     await expect(
       page.locator("#recap,#failure,#awardArt").filter({ visible: true }),
     ).toHaveCount(0);
@@ -62,7 +62,7 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
   await concealed();
   await page.keyboard.press("Space");
   await expect(page.locator("#recap")).toBeHidden();
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 7500 });
   await expect(page.locator("#failure b")).toHaveText("超セッション失敗");
   await expect(page.locator("#failure strong")).toHaveCount(0);
   await expect(page.locator("#failure small")).toHaveText(

@@ -1,4 +1,11 @@
-import { playSample, playSevenLanding, stopSample } from "./audio.ts";
+import { freezeScreen } from "./freeze-screen.ts";
+import { lockMove, motionMs, type Plan } from "./freeze-plan.ts";
+import {
+  holdSessionMusic,
+  playSample,
+  playSevenLanding,
+  stopSample,
+} from "./audio.ts";
 import { sevenApproach } from "./sample-bank.ts";
 import { $, element } from "./dom.ts";
 import {
@@ -8,14 +15,13 @@ import {
   sevenLanding,
   type Reveal,
 } from "./reveal-timing.ts";
-import { freezePositions, winningRows } from "./engine/reels.ts";
+import { winningRows } from "./engine/reels.ts";
 import type { JudgeKind } from "./engine/types.ts";
 import "./styles/judge-reels.css";
 import { driveEntry } from "./drive-entry.ts";
 import { makeStrip, resetReelEffects } from "./reel-view.ts";
 import { clearLightGuide, playLightGuide } from "./light-guide.ts";
 import { playMontage } from "./blue-montage.ts";
-import type { FreezeColor } from "./engine/types.ts";
 import {
   driveEntryDuration,
   driveStrike,
@@ -24,8 +30,6 @@ import {
   guideTone,
   type GuideTone,
   reelClock,
-  freezeDuration,
-  freezeStep,
 } from "./guide-timing.ts";
 
 type StripMove = { cells: number; frames: Keyframe[]; duration: number };
@@ -53,6 +57,9 @@ export function reelReveal(
   }
   let entry: HTMLElement | undefined;
   let darkening = false;
+  let display: ReturnType<typeof freezeScreen> | undefined;
+  let painting = 0;
+  let moveStart = 0;
   const moves: Animation[] = [];
   function clearMoves() {
     while (moves.length) moves.pop()?.cancel();
@@ -62,7 +69,14 @@ export function reelReveal(
     if (next) frame.dataset.reveal = next;
     else delete frame.dataset.reveal;
   }
-  function reset() {
+  function reset(keepDisplay = false) {
+    if (display && !keepDisplay) {
+      cancelAnimationFrame(painting);
+      display.remove();
+      display = undefined;
+      holdSessionMusic(false);
+    }
+    moveStart = 0;
     clock?.cancel();
     clock = undefined;
     clearLightGuide();
@@ -87,6 +101,7 @@ export function reelReveal(
     if (!clock) return;
     stopSample("reveal");
     stopSample("freeze");
+    if (display) stopSample("overlayResultMediumA");
     stopSample("rise");
     stopSample("mechanism");
     stopSample("jackpotHit");
@@ -102,10 +117,10 @@ export function reelReveal(
         // A shorter wheel may already be at rest. play() on a finished
         // animation would rewind it just before the final wheel lands.
         const duration = Number(move.effect?.getTiming().duration);
-        if (clock.elapsed() >= duration) move.finish();
+        if (clock.elapsed() - moveStart >= duration) move.finish();
         else {
           move.play();
-          move.currentTime = clock.elapsed();
+          move.currentTime = clock.elapsed() - moveStart;
         }
       }
     }
@@ -196,45 +211,55 @@ export function reelReveal(
     light(cue, onset);
     animateStrips(from, plan);
   }
-  // The lever moves the reels one cell down and holds them in the freeze
-  // color. The glass stays dark. The caller decides what follows from
-  // there: the reverse spin into the session line on a win, or the spin.
   function freeze(
     from: number[],
-    color: FreezeColor,
+    plan: Plan,
     then: (to: number[]) => void,
-    onset = performance.now(),
+    onset: number,
   ) {
     if (clock) return;
+    const { color, won } = plan;
+    const lcd = freezeScreen(plan);
+    display = lcd;
+    holdSessionMusic(true);
     wheel.setAttribute("aria-busy", "true");
     setPhase("freeze");
-    frame.dataset.glow = color;
     frame.classList.add("flash");
-    // The outer reels drop one cell and the middle one rises one cell.
-    const steps = [-1, 1, -1];
-    const to = freezePositions(from);
-    playSample("freeze");
-    clock = reelClock(onset, [
-      [freezeStep, () => holdFreeze(to)],
-      [
-        freezeDuration,
-        () => {
-          reset();
-          then(to);
-        },
-      ],
+    let position = from;
+    function advance(index: number) {
+      const tone = index === 0 ? "blue" : color;
+      frame.dataset.glow = tone;
+      lcd.lock(tone);
+      if (index) stopSample("freeze");
+      playSample(index ? "overlayResultMediumA" : "freeze");
+      const { next, upper, moves: strips } = lockMove(position, index);
+      moveStart = plan.locks[index];
+      animateStrips(upper, strips, "freeze");
+      position = next;
+    }
+    const steps: [number, () => void][] = [];
+    plan.locks.forEach((at, index) => {
+      if (index) steps.push([at, () => advance(index)]);
+      steps.push([at + motionMs[index], () => holdFreeze(position)]);
+    });
+    steps.push([
+      plan.duration,
+      () => {
+        stopSample(plan.locks.length === 1 ? "freeze" : "overlayResultMediumA");
+        if (won) lcd.result();
+        reset(won);
+        then(position);
+      },
     ]);
-    const above = { transform: "translateY(" + -100 / 3 + "%)" };
-    const home = { transform: "translateY(0)" };
-    // The strip starts at the upper of the two positions and slides
-    // down or up by one cell.
-    const upper = from.map((position, i) => (steps[i] < 0 ? to[i] : position));
-    const plan = steps.map((step) => ({
-      cells: 1,
-      frames: step < 0 ? [above, home] : [home, above],
-      duration: freezeStep,
-    }));
-    animateStrips(upper, plan, "freeze");
+    clock = reelClock(onset, steps);
+    advance(0);
+    function draw() {
+      if (!clock || display !== lcd) return;
+      const elapsed = clock.elapsed();
+      lcd.paint(phase === "freeze" ? elapsed : plan.duration + elapsed);
+      painting = requestAnimationFrame(draw);
+    }
+    draw();
   }
   function holdFreeze(to: number[]) {
     clearMoves();
@@ -258,7 +283,7 @@ export function reelReveal(
       reel.replaceChildren(strip);
       moves.push(strip.animate(frames, { duration, easing, fill: "both" }));
     });
-    const elapsed = clock?.elapsed();
+    const elapsed = (clock?.elapsed() ?? 0) - moveStart;
     if (elapsed) for (const move of moves) move.currentTime = elapsed;
   }
   function lockSevens(kind: JudgeKind, to: number[]) {

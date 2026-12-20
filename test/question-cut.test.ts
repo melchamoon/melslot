@@ -20,7 +20,7 @@ await test("通常時は未公開の当選内容を問わず、同じ色・同�
   }
 });
 
-await test("曲の当選先やセッションの未公開の賞と演出の色を分ける", () => {
+await test("曲の当選先によらず同じ問いを選ぶ", () => {
   const s = initial();
   const known = beforeSettlement(s);
   for (const prize of ["", "cz", "high"] as const) {
@@ -30,18 +30,6 @@ await test("曲の当選先やセッションの未公開の賞と演出の色�
       line: "最後の一音は…!?",
     });
   }
-  s.mode = "cz";
-  const session = beforeSettlement(s);
-  s.high = true;
-  const encore = beforeSettlement(s);
-  assert.equal(questionCut(session).motif, "session");
-  assert.equal(questionCut(encore).motif, "encore");
-  assert.equal(questionCut(session).line, questionCut(encore).line);
-  s.mode = "extra";
-  assert.deepEqual(questionCut(beforeSettlement(s)), {
-    motif: "festival",
-    line: "響き合うか…!?",
-  });
 });
 
 await test("STの演目に対応し、公表済みのVだけは問いを結びの台詞に置き換える", () => {

@@ -52,7 +52,7 @@ for (const [kind, game, final] of [
   ["high", "8", true],
   ["extra", "10", true],
 ] as const) {
-  test(`${kind}の${game}Gの外れで集中線の拡大を滑らかに戻す`, async ({
+  test(`${kind}の${game}Gの外れは予告を出さず2段階の静止画を経て本回転に戻る`, async ({
     page,
   }) => {
     const now = Date.now();
@@ -67,86 +67,37 @@ for (const [kind, game, final] of [
     });
     await pullLever(page);
     await press(page);
-    const question = page.locator("#suspense");
-    const backdrop = page.locator("#backdrop");
-    await expect(question).toBeVisible();
-    await expect(backdrop).toHaveCSS("scale", "1.08");
-    await page.addStyleTag({
-      content: "#failure::after { animation-play-state: paused !important }",
-    });
-    if (!final) {
-      await backdrop.evaluate((el) => {
-        el.addEventListener(
-          "transitionrun",
-          () => {
-            for (const animation of el.getAnimations()) {
-              if (
-                "transitionProperty" in animation &&
-                animation.transitionProperty === "scale"
-              )
-                animation.pause();
-            }
-          },
-          { once: true },
-        );
-      });
-    }
-    await pullLever(page);
-    await expect(page.locator('.frame[data-reveal="freeze"]')).toBeVisible();
-    await expect(backdrop).toHaveCSS("scale", "1.08");
-    await expect(page.locator(".focus-lines")).toBeVisible();
-    const pose = await backdrop.evaluate((el) => {
-      const { a, d, e, f } = new DOMMatrix(getComputedStyle(el).transform);
-      return [a, d, e, f];
-    });
-    await page.clock.runFor(2700);
-    await expect(question).toBeHidden();
+    await expect(page.locator("#suspense")).toBeHidden();
     await expect(page.locator(".focus-lines")).toBeHidden();
-    const failure = page.locator("#failure");
-    await expect(failure).toHaveCount(final ? 1 : 0);
-    const samples = await (final ? failure : backdrop).evaluate(
-      (el, result) => {
-        const view = () => getComputedStyle(el, result ? "::after" : null);
-        const motion = el
-          .getAnimations({ subtree: result })
-          .find((a) =>
-            result
-              ? "animationName" in a && a.animationName === "pull-back"
-              : "transitionProperty" in a && a.transitionProperty === "scale",
-          )!;
-        const duration = motion.effect!.getTiming().duration;
-        motion.pause();
-        const frames = [0, 100, 200].map((ms) => {
-          motion.currentTime = ms;
-          const { scale, transform } = view();
-          const { a, d, e, f } = new DOMMatrix(
-            transform === "none" ? undefined : transform,
-          );
-          return {
-            scale: scale === "none" ? 1 : Number(scale),
-            pose: [a, d, e, f],
-          };
-        });
-        return { duration, frames };
-      },
-      final,
-    );
-    expect(samples.duration).toBe(200);
-    const [first, mid, last] = samples.frames;
-    expect(first.scale).toBe(1.08);
-    expect(mid.scale).toBeLessThan(first.scale);
-    expect(mid.scale).toBeGreaterThan(1);
-    expect(last.scale).toBe(1);
-    if (final) {
-      // Browsers can settle the camera pause on the next composited frame.
-      for (const [i, value] of first.pose.entries()) {
-        expect(value).toBeCloseTo(pose[i], 1);
-      }
-      expect(last.pose).toEqual([1, 1, 0, 0]);
-      await page.reload();
-      await expect(failure).toHaveAttribute("data-restored", "");
-      await expect(failure).not.toHaveAttribute("data-question-crop");
-    }
+    await expect(page.locator(".freeze-screen")).toHaveCount(0);
+    await pullLever(page);
+    const lcd = page.locator(".freeze-screen");
+    await expect(lcd).toHaveAttribute("data-st-level", "1");
+    await page.clock.runFor(400);
+    const still = () =>
+      lcd.evaluate((el) => el.querySelector("canvas")!.toDataURL());
+    const first = await still();
+    await page.clock.runFor(2254);
+    expect((await still()) === first).toBe(true);
+    await page.clock.runFor(1);
+    await expect(lcd).toHaveAttribute("data-st-level", "4");
+    await page.clock.runFor(400);
+    const second = await still();
+    expect(second !== first).toBe(true);
+    await page.clock.runFor(2294);
+    expect((await still()) === second).toBe(true);
+    await expect(page.locator("#failure")).toHaveCount(0);
+    await page.clock.runFor(1);
+    await expect(lcd).toHaveCount(0);
+    await expect(page.locator(".spinning")).toHaveCount(3);
+    await expect(page.locator("#failure")).toHaveCount(final ? 1 : 0);
+    await page.reload();
+    await expect(lcd).toHaveCount(0);
+    if (final)
+      await expect(page.locator("#failure")).toHaveAttribute(
+        "data-restored",
+        "",
+      );
   });
 }
 
@@ -183,7 +134,7 @@ for (const [kind, color] of [
       const centre = await row(page, 1);
       await page.click("#lowerPanel");
       await expect(frame).toHaveAttribute("data-reveal", "freeze");
-      await expect(frame).toHaveAttribute("data-glow", color);
+      await expect(frame).toHaveAttribute("data-glow", "blue");
       await expect(frame).toHaveClass(/flash/);
       // The glass stays dark until a win.
       await expect(page.locator(guide)).toHaveCount(0);
@@ -237,7 +188,7 @@ for (const [kind, color] of [
       // Stops are ignored while the reels are locked.
       await page.keyboard.press("1");
       expect((await read(page)).spin?.stopped).toEqual([]);
-      await page.clock.runFor(200);
+      await page.clock.runFor(155);
       expect(await moved(page)).toEqual(centre);
       const prints = wheels.locator(".cell:nth-child(-n+3)");
       await expect(prints).toHaveCount(9);
@@ -253,6 +204,13 @@ for (const [kind, color] of [
       await page.clock.runFor(2499);
       await expect(frame).toHaveAttribute("data-reveal", "freeze");
       expect(await moved(page)).toEqual(centre);
+      if (color !== "blue") {
+        const first = await row(page, 1);
+        await page.clock.runFor(1);
+        await expect(frame).toHaveAttribute("data-glow", color);
+        await page.clock.runFor(195 + 2499);
+        expect(await moved(page)).toEqual(first);
+      }
       const frozen = await row(page, 1);
       await expect(page.locator(guide)).toHaveCount(0);
       await page.clock.runFor(1);
@@ -289,17 +247,17 @@ for (const [kind, color] of [
   );
 }
 
-for (const [kind, game, line] of [
-  ["cz", "3", "音は重なるか…!?"],
-  ["extra", "3", "響き合うか…!?"],
-  ["cz", "8", "音は重なるか…!?"],
-  ["extra", "10", "響き合うか…!?"],
+for (const [kind, game] of [
+  ["cz", "3"],
+  ["extra", "3"],
+  ["cz", "8"],
+  ["extra", "10"],
 ]) {
   test(
     kind +
       "の" +
       game +
-      "Gの当たりと外れは白字幕なら第3停止まで画面も音も同じ。レバーでは同じ色でフリーズ",
+      "Gの当たりと外れは予告なしで第3停止まで画面も音も同じ。レバーでは同じ色でフリーズ",
     async ({ page }, info) => {
       await page.addInitScript(listenForBuffers);
       await observeTakes(page);
@@ -334,12 +292,8 @@ for (const [kind, game, line] of [
         // Finish decoding the session track before recording the stop sounds.
         await expect.poll(loops).toEqual([loop]);
         await press(page);
-        await expect(page.locator("#suspense")).toHaveText(line);
-        await expect(page.locator("#backdrop")).toHaveCSS("scale", "1.08");
-        await expect(page.locator("#backdrop")).toHaveCSS(
-          "animation-play-state",
-          "paused",
-        );
+        await expect(page.locator("#suspense")).toBeHidden();
+        await expect(page.locator(".focus-lines")).toBeHidden();
         // CSS animation time is independent of the paused JS clock.
         await expect(page.locator("#lever")).not.toHaveClass(/\bstrike\b/);
         await expect(page.locator(".stops .stop-hit")).toHaveCount(0);
@@ -349,10 +303,21 @@ for (const [kind, game, line] of [
         // Landing strips temporarily include the extra symbols traversed by
         // the brake. Compare only after all three landing motions settle.
         await expect(page.locator(".reel .strip > .cell")).toHaveCount(12);
+        await expect
+          .poll(() =>
+            page
+              .locator(".lyric")
+              .evaluate(
+                (el) =>
+                  el.getAnimations().filter((a) => a.playState === "running")
+                    .length,
+              ),
+          )
+          .toBe(0);
         prints.push(await screenPrint(page));
         await pullLever(page);
         await expect(frame).toHaveAttribute("data-reveal", "freeze");
-        await expect(frame).toHaveAttribute("data-glow", "red");
+        await expect(frame).toHaveAttribute("data-glow", "blue");
         await expect(page.locator(guide)).toHaveCount(0);
         await page.clock.runFor(2699);
         await expect(frame).toHaveAttribute("data-reveal", "freeze");
@@ -378,7 +343,7 @@ for (const [kind, game, line] of [
   );
 }
 
-test("和楽器も小役で決めたフリーズを次のレバーで再生し、問いかけは響き合うか", async ({
+test("和楽器も小役で決めたフリーズを次のレバーで再生し、事前の字幕は出さない", async ({
   page,
 }) => {
   await forceDetails(page, "extra", {
@@ -390,10 +355,10 @@ test("和楽器も小役で決めたフリーズを次のレバーで再生し�
   await page.click("#lowerPanel");
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await press(page);
-  await expect(page.locator("#suspense")).toHaveText("響き合うか…!?");
+  await expect(page.locator("#suspense")).toBeHidden();
   expect(await read(page)).toMatchObject({ mode: "extra", czFreeze: "green" });
   await page.reload();
-  await expect(page.locator("#suspense")).toHaveText("響き合うか…!?");
+  await expect(page.locator("#suspense")).toBeHidden();
   await page.click("#lowerPanel");
   const frame = page.locator(".frame");
   await expect(frame).toHaveAttribute("data-reveal", "freeze");
@@ -439,7 +404,7 @@ for (const [kind, game] of [
       await page.reload();
       await press(page, "3");
       const question = page.locator("#suspense");
-      await expect(question).toHaveText("音は重なるか…!?");
+      await expect(question).toBeHidden();
       await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
       await expect(page.locator(".lcd > video")).toBeHidden();
@@ -462,7 +427,7 @@ for (const [kind, game] of [
       await page.clock.pauseAt(now + 60000);
       await page.reload();
       await expect(page.locator(guide)).toHaveCount(0);
-      await expect(question).toBeVisible();
+      await expect(question).toBeHidden();
       await expect(page.locator("#stage")).toHaveText(
         kind === "high" ? "超セッション" : "セッション",
       );
@@ -471,7 +436,7 @@ for (const [kind, game] of [
       await page.click("#lowerPanel");
       await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
       await expect(question).toBeHidden();
-      await expect(page.locator(".frame")).toHaveAttribute("data-glow", "red");
+      await expect(page.locator(".frame")).toHaveAttribute("data-glow", "blue");
       await expect(page.locator(guide)).toHaveCount(0);
       await expect(page.locator(".frame[data-jackpot]")).toHaveCount(0);
       await expect(page.locator("#awardArt")).toBeHidden();
@@ -480,7 +445,7 @@ for (const [kind, game] of [
       await page.clock.runFor(200);
       expect(await moved(page)).toEqual(centre);
       await expect(page.locator(guide)).toHaveCount(0);
-      await page.clock.runFor(2500);
+      await page.clock.runFor(5150);
       const frame = page.locator(".frame");
       await expect(frame).toHaveAttribute("data-reveal", "align");
       await expect(page.locator(guide)).toHaveAttribute("data-tone", "rainbow");
@@ -538,7 +503,7 @@ test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレ�
     expect(prior.mode).toBe("extra");
     expect(prior.left).toBe(result === "now" ? 7 : 1);
     await press(page, "2");
-    await expect(question).toHaveText("響き合うか…!?");
+    await expect(question).toBeHidden();
     await expect(page.locator(guide)).toHaveCount(0);
     await expect(movie).toBeHidden();
     await expect(award).toBeHidden();
@@ -554,12 +519,14 @@ test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレ�
     });
     if (result === "revive") expect((await read(page)).message).toMatch(/復活/);
     await page.reload();
-    await expect(question).toBeVisible();
+    await expect(question).toBeHidden();
     await forceNext(page, "miss");
     await page.click("#lowerPanel");
     // The freeze reveals the win before the upper live opens.
     const frame = page.locator(".frame");
     await expect(frame).toHaveAttribute("data-reveal", "freeze");
+    await expect(frame).toHaveAttribute("data-glow", "blue");
+    await page.clock.runFor(2655);
     await expect(frame).toHaveAttribute(
       "data-glow",
       result === "now" ? "red" : "rainbow",
