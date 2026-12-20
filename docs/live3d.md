@@ -4,6 +4,8 @@
 [tools/live3d](/tools/live3d/render.py) のスクリプトから作ります。
 人物、楽器、照明、動きは `tools/live3d/stage/` の Python モジュールに書きます。`.blend` はコミットしません。
 
+人物・衣装・楽器を変更するときは、[基本ヴィジュアルに合わせる実装指示書](/docs/live3d-visual.md)を参照してください。
+
 ## 必要なもの
 
 - Blender 5.3 以降。環境変数 `BLENDER`、PATH 上の `blender`、`/Applications/Blender.app` の順に探します。

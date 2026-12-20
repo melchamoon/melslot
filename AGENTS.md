@@ -68,6 +68,7 @@
 - [CZ の抽選と告知](/docs/cz.md)（CZ の抽選・告知パターンを確認するとき）
 - [AT とボーナスの抽選](/docs/at.md)（AT・ボーナスの進行や抽選を確認するとき）
 - [Google Flow でのアニメ制作](/docs/flow.md)（演技の指示、動画の接続、字幕との同期、没案を含む試作の比較、完走映像の差し替えをするとき）
+- [3Dライブの実装指示書](/docs/live3d-visual.md)（3Dの人物・衣装・楽器を基本ヴィジュアルに合わせるとき）
 - [ボーナス3Dライブ映像の作り直し](/docs/live3d.md)（ボーナス中の3D演奏の動き・映像・ポスターを変更するとき）
 - [メルとナギの作画設定集](/docs/visual-guide.md)（メル・ナギや二人の楽器を描くときは新規・修正とも毎回[基本ヴィジュアル](/docs/mel-nagi-reference.jpg)を添付する。既存絵の比較は[差分一覧](/docs/visual-audit.md)）
 - ゲーム用画像の生成・部分修正には Gemini の Web 版をヘッドレスで利用する `npm run gemini:web` を優先する。Web 版の画像生成が利用上限に達していることを確認した場合は Gemini API を直接使う。`imagegen` は使用しない。[画像作成の手順](/docs/gemini.md)に従う。Web 版のログインが切れた場合は、ユーザーに `npm run gemini:web -- login` での再認証を依頼する。
