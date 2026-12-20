@@ -47,12 +47,11 @@ await test("確定スイカ・チェリー・中段チェリーのVは左停止�
       assert(s.hold?.right && s.hold.guaranteed);
       assert.equal(s.hold.peak, 5);
       const total = s.hold.total!;
+      const levels =
+        total === 2 ? [5, 0] : total === 3 ? [1, 5, 0] : [1, 3, 5, 0];
       for (let game = 1; game <= total; game++) {
         assert(start(s, "miss"));
-        assert.equal(
-          storyFrame(s, false)?.level,
-          game === total ? 0 : 1 + Math.floor((4 * (game - 1)) / (total - 1)),
-        );
+        assert.equal(storyFrame(s, false)?.level, levels[game - 1]);
         assert.equal(
           storyFrame(s, false)?.step,
           game === total ? "final" : game,
@@ -61,6 +60,7 @@ await test("確定スイカ・チェリー・中段チェリーのVは左停止�
           const spin = s.spin!;
           assert(stop(s, i));
           assert.equal(victoryCue(s, spin), "");
+          assert.equal(storyFrame(s, false)?.level, levels[game - 1]);
         }
       }
       assert(s.verdict?.won);
