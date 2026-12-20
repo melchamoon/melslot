@@ -54,7 +54,7 @@ function paint(coins: number, pay: number) {
     walletAmount.textContent = amount;
     wallet.style.setProperty("--characters", String(amount.length));
   }
-  const paid = number.format(pay);
+  const paid = String(pay);
   if (payout.textContent !== paid) payout.textContent = paid;
 }
 

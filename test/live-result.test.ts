@@ -77,5 +77,5 @@ await test("連数のない上位ライブでも専用の絵を使い、払出�
   assert.equal(payoutSteps(run.paid).text, "0");
   const paid = Number.MAX_SAFE_INTEGER;
   assert(validSummary({ ...run, paid }));
-  assert.equal(payoutSteps(paid).digits.join(""), paid.toLocaleString("ja-JP"));
+  assert.equal(payoutSteps(paid).digits.join(""), String(paid));
 });

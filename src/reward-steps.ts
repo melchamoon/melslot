@@ -2,12 +2,12 @@ import { giftCount, livePointLimit } from "./engine/live-points.ts";
 import type { GameState, SceneHold, Spin } from "./engine/types.ts";
 import { pointGain } from "./point-gain.ts";
 
-// Group punctuation with its preceding digit. The real number is present in
-// the very first frame. Only its relief and the reflection travel in time.
+// Plain digits without grouping. The real number is present in the very
+// first frame. Only its relief and the reflection travel in time.
 export function payoutSteps(paid: number) {
-  const text = paid.toLocaleString("ja-JP");
-  const digits = text.match(/\d,?/g) ?? [];
-  const places = digits.length + (text.length - digits.length) * 0.5;
+  const text = String(paid);
+  const digits = text.split("");
+  const places = digits.length;
   const strength =
     paid === 0 ? "quiet" : paid < 100 ? "single" : paid < 300 ? "band" : "hall";
   return { text, digits, places, strength };

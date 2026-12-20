@@ -59,9 +59,7 @@ export function showFailure(s: GameState, fresh: boolean, held: boolean) {
     return;
   }
   const [label, title, line] = captions[verdict.kind];
-  const detail = afterLive
-    ? "RUSH終了　払出 " + run.paid.toLocaleString("ja-JP") + " 枚"
-    : line;
+  const detail = afterLive ? "RUSH終了　払出 " + run.paid + " 枚" : line;
   const parts = [
     ["span", label],
     ["b", title],

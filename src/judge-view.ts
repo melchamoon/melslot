@@ -123,8 +123,7 @@ const counter = blueCounter(({ total, gain, phase }) => {
   const revealed = phase === "reveal";
   const sky = previous?.frame?.sky;
   const result = previous?.frame?.step === "result";
-  const text =
-    total == null ? "" : result ? String(total) : total.toLocaleString("ja-JP");
+  const text = total == null ? "" : String(total);
   if (sky && flying) aimSkyNumber(addition, value.firstElementChild ?? value);
   if (sky && gain) layer.dataset.skyAward = phase;
   else delete layer.dataset.skyAward;

@@ -29,17 +29,17 @@ function bonus(flag: Flag | JudgeKind, points = 0) {
   return s;
 }
 
-await test("払出各桁は小計を経ずに元の実額を構成し、区切りは左の数字と一緒に着地する", () => {
+await test("払出各桁は小計を経ずに元の実額を構成し、4桁以上も区切らない", () => {
   for (const paid of [0, 1, 15, 99, 100, 299, 300, 514, 1005, 9999999]) {
     const { text, digits, strength, places } = payoutSteps(paid);
-    assert.equal(text, paid.toLocaleString("ja-JP"));
+    assert.equal(text, String(paid));
     assert.equal(digits.join(""), text);
     assert.equal(digits.length, String(paid).length);
-    assert(digits.every((n) => /^\d,?$/.test(n)));
-    assert(places >= digits.length);
+    assert(digits.every((n) => /^\d$/.test(n)));
+    assert.equal(places, digits.length);
     if (!paid) assert.equal(strength, "quiet");
   }
-  assert.deepEqual(payoutSteps(1005).digits, ["1,", "0", "0", "5"]);
+  assert.deepEqual(payoutSteps(1005).digits, ["1", "0", "0", "5"]);
   assert.equal(payoutSteps(15).strength, "single");
   assert.equal(payoutSteps(100).strength, "band");
   assert.equal(payoutSteps(514).strength, "hall");

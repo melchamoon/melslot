@@ -146,7 +146,7 @@ for (const tour of tours) {
       const image = page.locator("#tourStill img[data-ready]");
       await expect(image).toHaveAttribute("data-shot", "live-" + tour.style);
       await expect(image).toHaveCSS("animation-name", "tour-" + tour.camera);
-      const number = tour.paid.toLocaleString("ja-JP");
+      const number = String(tour.paid);
       await expect(page.locator("#tourValue")).toHaveText(number + " 枚");
       const unit = page.locator("#tourValue span:last-child");
       await expect(unit).not.toHaveCSS("font-family", /Dela/);
@@ -223,7 +223,7 @@ test("終演の成績は液晶のタップ・メニュー・BET・再読込で�
     );
     await expect(card.locator("#tourStill img[data-ready]")).toBeVisible();
     await expect(card.locator("#tourValue")).toBeVisible();
-    await expect(card.locator("#tourValue")).toHaveText("1,573 枚");
+    await expect(card.locator("#tourValue")).toHaveText("1573 枚");
   };
   await checkResult();
   const before = await saved(page);
@@ -266,7 +266,7 @@ test("一枚絵と獲得枚数を表示し、大きな枚数にも対応する",
   await page.click("#lowerPanel");
   await expect(page.locator("#tourStill img[data-ready]")).toBeVisible();
   await expect(page.locator("#recap button")).toHaveCount(0);
-  await expect(page.locator("#tourValue")).toHaveText("1,940 枚");
+  await expect(page.locator("#tourValue")).toHaveText("1940 枚");
   const game = await saved(page);
   const max = Number.MAX_SAFE_INTEGER;
   Object.assign(game.lives[0], {
@@ -279,9 +279,7 @@ test("一枚絵と獲得枚数を表示し、大きな枚数にも対応する",
   await load(page, game);
   await expect(page.locator("#tourStill img[data-ready]")).toBeVisible();
   await expect(page.locator("#recap button")).toHaveCount(0);
-  await expect(page.locator("#tourValue")).toHaveText(
-    max.toLocaleString("ja-JP") + " 枚",
-  );
+  await expect(page.locator("#tourValue")).toHaveText(max + " 枚");
   expect(await page.locator("#recap").evaluate(fitCard)).toEqual([]);
 });
 
