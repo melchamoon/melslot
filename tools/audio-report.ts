@@ -57,7 +57,7 @@ function asset(path: string): Asset {
 }
 
 // Use one integrated loudness target for music and effects. Pad only the
-// measurement so that sounds shorter than the 400 ms EBU R128 window count.
+// measurement beyond the 400 ms EBU R128 window so even very short sounds count.
 function normalizePreview(preview: Asset, directory: string): Buffer {
   const measurement = spawnSync(
     "ffmpeg",
@@ -68,7 +68,7 @@ function normalizePreview(preview: Asset, directory: string): Buffer {
       "-i",
       "pipe:0",
       "-af",
-      "apad=whole_dur=0.4,ebur128=peak=true:framelog=verbose",
+      "apad=whole_dur=0.6,ebur128=peak=true:framelog=verbose",
       "-f",
       "null",
       "-",

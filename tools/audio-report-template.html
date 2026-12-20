@@ -235,7 +235,10 @@
           <h1>めるちゃも 音源試聴レポート</h1>
           <p>ゲームの BGM・効果音のファイル名、使用場面、単体試聴。</p>
           <p>再生ボタンを押すたびに、音源の先頭から試聴できます。</p>
-          <p>試聴音量は全音源で揃えています。</p>
+          <p>
+            試聴音量は -21 LUFS
+            を目標に調整しています。ピーク上限により一部の音は小さくなる場合があります。
+          </p>
         </div>
         <div class="count"><strong id="total"></strong>掲載音源</div>
       </header>
@@ -273,7 +276,7 @@
             aria-label="試聴プレーヤー"
           ></audio>
           <div class="volume">
-            <label for="volume">音量</label>
+            <label for="volume">全体音量（0〜200%）</label>
             <input id="volume" type="range" min="0" max="200" value="100" />
             <output id="level" for="volume"></output>
           </div>
