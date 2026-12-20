@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { forceNext, forceDetails, openDebug, toggleAuto } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
-import { bonusUnlock, flowerUnlock } from "./reveal-times.ts";
+import { bonusUnlock, flowerUnlock, freezeHold } from "./reveal-times.ts";
 import {
   acceptAward,
   pauseAwardClock,
@@ -598,9 +598,10 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
   await expect(award.locator("b")).toHaveText("和楽器セッション");
   await expect(award.locator("video")).toHaveCount(0);
   await page.click("#lowerPanel");
-  // The rainbow reverse spin lands the session symbols before the card.
+  // Both locks play before the rainbow reverse spin and the success card.
+  await expect(page.locator('.frame[data-reveal="freeze"]')).toHaveCount(1);
   await expect(page.locator(".frame[data-jackpot]")).toHaveCount(1, {
-    timeout: 5000,
+    timeout: freezeHold + 2000,
   });
   await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(
     0,
