@@ -70,3 +70,4 @@
 - [Google Flow でのアニメ制作](/docs/flow.md)（演技の指示、動画の接続、字幕との同期、没案を含む試作の比較、完走映像の差し替えをするとき）
 - [ボーナス3Dライブ映像の作り直し](/docs/live3d.md)（ボーナス中の3D演奏の動き・映像・ポスターを変更するとき）
 - ゲーム用画像の生成・部分修正には Gemini の Web 版をヘッドレスで利用する `npm run gemini:web` を優先する。Web 版の画像生成が利用上限に達していることを確認した場合は Gemini API を直接使う。`imagegen` は使用しない。[画像作成の手順](/docs/gemini.md)に従う。Web 版のログインが切れた場合は、ユーザーに `npm run gemini:web -- login` での再認証を依頼する。
+- ゲーム用楽曲の生成には Gemini の Web 版をヘッドレスで利用する `npm run gemini:web -- music` を優先する。[楽曲作成の手順](/docs/gemini.md#gemini-の-web-版で楽曲を生成する)に従い、音声素材は非公開で管理する。
