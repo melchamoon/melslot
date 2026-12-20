@@ -77,7 +77,7 @@ function listen() {
         b.sampleRate === 44100
       ) {
         const clip =
-          b.length === 88200
+          window.takes.name(b) === "reelStop"
             ? "strike"
             : b.length === 308700 && window.takes.name(b) === "stEntry"
               ? "encore"
