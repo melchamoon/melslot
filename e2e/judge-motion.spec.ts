@@ -466,6 +466,13 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
   await expect(digits).toHaveCSS("animation-name", "none");
   await expect(digits).toHaveCSS("opacity", "1");
   await expectAwardWidth(digits, 0.8);
+  // The result initially displays text, then replaces it with decoded glyphs.
+  // The two have different heights even after the web fonts are ready.
+  const glyphs = digits.locator(".drive-glyphs img");
+  await expect(glyphs).toHaveCount(3);
+  await glyphs.evaluateAll((images) =>
+    Promise.all(images.map((image) => (image as HTMLImageElement).decode())),
+  );
   await page.evaluate(() => document.fonts.ready.then(() => true));
   const layout = await result.evaluate((el) => {
     const lcd = el.closest(".lcd")!.getBoundingClientRect();
@@ -487,7 +494,6 @@ test("青7は演出中も次のゲームを受け付け、7G目のハズレで�
     };
   });
   expect(layout).toEqual({ centered: true, titleAboveTotal: true });
-  const glyphs = digits.locator(".drive-glyphs img");
   await expectAwardGlyphHeight(glyphs, 3, 0.8);
   for (const [index, glyph] of ["3", "0", "0"].entries()) {
     await expect(glyphs.nth(index)).toHaveAttribute(
