@@ -67,6 +67,7 @@ export const cueScenes: Record<CabinetCue, string> = {
   rareNav: "レア小役のびっくりナビが液晶に出現したとき。",
   rapidStop: "STの初回必殺技と復活技の開始時。",
   bonusTitle: "STの必殺技の第3停止。",
+  episodeHit: "必殺ライブチャレンジの開始時、3段の文字が出るたびに1回。",
   moveTitle:
     "STの必殺技名の出現時。4回、120ms間隔、90msからフェードし、最後の余韻を残す。",
   reelStop:

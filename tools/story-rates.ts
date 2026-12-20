@@ -142,12 +142,6 @@ export function sampleStories(
     visual = (Math.imul(1664525, visual) + 1013904223) >>> 0;
     return visual / 2 ** 32;
   }
-  let chargeSeed = seed >>> 0;
-  const chargeRoll = () => {
-    chargeSeed = (Math.imul(22695477, chargeSeed) + 1) >>> 0;
-    return chargeSeed / 2 ** 32;
-  };
-  const charge = { stops: 0, upgrades: 0, white: 0, red: 0, redWins: 0 };
   const all = tally();
   const normal = tally();
   let trials = 0;
@@ -176,7 +170,6 @@ export function sampleStories(
     const guaranteed = !!original.guaranteed;
     if (guaranteed) assert(initiallyWon);
     let color: "normal" | "red" | undefined;
-    let chargeReds = 0;
     let length = 0,
       level = 0,
       boosts = 0,
@@ -191,17 +184,15 @@ export function sampleStories(
         assert.equal(length, s.hold.total);
         assert(stop(s, 0));
         const first = storyStopCut(s, cutRoll)?.color;
-        assert(first !== "rainbow" && first !== "white");
+        assert(first !== "rainbow");
         color = first;
         cut = (s.hold.move ?? 0) - 1;
       } else {
         assert(stop(s, 0));
-        const cue = storyStopCut(s, chargeRoll);
-        charge.stops++;
-        if (length < planned - 1) charge.upgrades++;
-        else assert(!cue);
-        if (cue?.color === "white") charge.white++;
-        if (cue?.color === "red") chargeReds++;
+        assert.equal(
+          storyStopCut(s, () => assert.fail()),
+          undefined,
+        );
       }
       assert(next >= level);
       if (next > level) boosts++;
@@ -221,7 +212,8 @@ export function sampleStories(
       assert(start(s, "", random));
       assert(stop(s, 0));
       const revivalCut = storyStopCut(s, cutRoll);
-      assert.equal(revivalCut?.color, retry.move === 9 ? "rainbow" : "red");
+      assert.equal(retry.move, 9);
+      assert.equal(revivalCut?.color, "rainbow");
       assert.equal(revivalCut?.sound, "hotCut");
       finish(s);
       assert(!s.rematch);
@@ -234,8 +226,6 @@ export function sampleStories(
       }
     }
     const hit = Number(!!s.verdict?.won || s.bonusNotice?.kind === "judge");
-    charge.red += chargeReds;
-    charge.redWins += chargeReds * hit;
     if (color === "normal") {
       for (const row of guaranteed ? [all] : [all, normal]) {
         row.normalCuts++;
@@ -266,7 +256,6 @@ export function sampleStories(
     upper,
     setting,
     trials,
-    charge,
     guaranteed: all.count - normal.count,
     all: summary(all),
     normal: summary(normal),

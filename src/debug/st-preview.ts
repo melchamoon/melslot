@@ -1,6 +1,6 @@
-import { revivalOptions } from "../st-revival-plan.ts";
 import { element } from "../dom.ts";
-import { moves } from "../engine/hold-story.ts";
+import { moveTotal } from "../engine/story-lights.ts";
+import { isMove, moves } from "../engine/hold-story.ts";
 import { describe } from "./draw-plans.ts";
 import type { Draft } from "./draw-fields.ts";
 
@@ -14,26 +14,15 @@ const fields = {
     "演出パターン",
     [
       ["overturn", "失敗 → 復活成功"],
-      ["ultimate", "復活成功（アルティメットユニゾン）"],
       ["judge", "成功"],
       ["miss", "失敗"],
     ],
   ],
-  stRevival: ["復活演出", revivalOptions],
   stTechnique: [
     "初回の必殺技",
     moves.slice(0, 8).map((title, i) => [String(i + 1), title]),
   ],
   stRoute: ["枠色の流れ", routes],
-  stChargeCut: [
-    "昇格予告カットイン",
-    [
-      ["auto", "自動"],
-      ["white", "白"],
-      ["red", "赤"],
-      ["none", "なし"],
-    ],
-  ],
   stCut: [
     "初回カットイン",
     [
@@ -78,20 +67,13 @@ export function setupPreview(reserve: (draft: Draft) => void) {
     const result = control("stResult").value;
     const move = Number(control("stTechnique").value);
     const route = control("stRoute");
-    if (result === "ultimate") route.value = "44";
-    route.disabled = result === "ultimate";
-    const revival =
-      route.value === "44"
-        ? moves[8]
-        : move % 3 === 0
-          ? `${moves[6]} / ${moves[7]}`
-          : move % 3 === 1
-            ? moves[7]
-            : moves[6];
-    const retry = ["overturn", "ultimate"].includes(result);
-    control("stRevival").disabled = !retry;
+    if (isMove(move))
+      route.value = routes.find(
+        ([id]) => Number(id[0]) === moveTotal(move),
+      )![0];
+    const retry = result === "overturn";
     element("#stPreviewSummary").textContent = retry
-      ? "復活技　" + revival
+      ? "時間逆行 → " + moves[8]
       : "復活なし";
   }
   for (const id of Object.keys(fields)) {
@@ -102,6 +84,12 @@ export function setupPreview(reserve: (draft: Draft) => void) {
       (id === "stTechnique" ? "4" : select.options[0].value);
     if (select.selectedIndex < 0) select.selectedIndex = 0;
     select.onchange = () => {
+      if (id === "stRoute") {
+        const technique = control("stTechnique");
+        technique.value =
+          select.value === "21" ? "1" : select.value === "33" ? "3" : "6";
+        localStorage.setItem("mel.preview.stTechnique", technique.value);
+      }
       localStorage.setItem(key, select.value);
       refresh();
     };
@@ -114,10 +102,7 @@ export function setupPreview(reserve: (draft: Draft) => void) {
       describe("hold", {
         phase: "main",
         move: control("stTechnique").value,
-        hold:
-          result === "ultimate" ? "overturn" : result === "miss" ? "" : result,
-        ultimate: result === "ultimate" ? "on" : "auto",
-        chargeCut: control("stChargeCut").value,
+        hold: result === "miss" ? "" : result,
         cutIn: control("stCut").value,
         holdTotal,
         holdPeak,

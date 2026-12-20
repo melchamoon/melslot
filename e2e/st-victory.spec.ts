@@ -94,7 +94,7 @@ for (const [phase, cause, roll, order, showOn] of [
         if (key === "1") await aimReel(page, 0);
         else await page.keyboard.press(key);
       }
-      expect(hold).toMatchObject({ story: "unison", guaranteed: true });
+      expect(hold).toMatchObject({ guaranteed: true });
       expect([2, 3, 4]).toContain(hold.total);
       expect(hold.left).toBe(hold.total);
       expect(hold.peak).toBe(hold.total === 2 ? 1 : hold.total);
@@ -175,7 +175,7 @@ for (const [phase, cause, roll, order, showOn] of [
 test("内部当選済みでもV対応でないリプレイは金Vを出さない", async ({ page }) => {
   const hold = await arrive(page, "main", 0.098);
   for (const key of "213") await page.keyboard.press(key);
-  expect(hold).toMatchObject({ story: "unison", right: { floor: "bonus" } });
+  expect(hold).toMatchObject({ right: { floor: "bonus" } });
   expect(hold.guaranteed).toBeUndefined();
   await expect(page.locator("#stStory")).toBeHidden();
   await page.keyboard.press("Space");

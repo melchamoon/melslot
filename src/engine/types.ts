@@ -89,7 +89,6 @@ export interface Hold {
   // A story carries an entitlement only. LIVE JUDGE picks the seven later.
   right?: JudgeRight;
   peak?: StoryLevel;
-  chargeCut?: "none" | "white" | "red";
   cutIn?: "none" | "normal" | "red";
   move?: Technique;
   pursuit?: true;

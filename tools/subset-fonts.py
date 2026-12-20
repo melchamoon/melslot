@@ -30,7 +30,7 @@ shared_text = "".join(sorted(c for c in used if c.isprintable() or c == "\u3000"
 move_source = (root / "src" / "engine" / "hold-story.ts").read_text(encoding="utf-8")
 move_text = move_source.split("export const moves = [", 1)[1].split("] as const", 1)[0]
 fonts = {
-    "reggaeone.woff2": ("ReggaeOne-Regular.ttf", move_text + "復活！", None),
+    "reggaeone.woff2": ("ReggaeOne-Regular.ttf", move_text + "復活！必殺ライブチャレンジライブで必殺技を決めろ！成功でボーナス！？必殺ゲージ", None),
     "rocknroll.woff2": ("RocknRollOne-Regular.ttf", game_text, None),
     "sign.woff2": ("RussoOne-Regular.ttf", ascii_text + "×", "Melslot Sign"),
     "noto-sans-jp.woff2": ("NotoSansJP[wght].ttf", shared_text, None),

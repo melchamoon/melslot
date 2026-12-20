@@ -1,6 +1,5 @@
 import { bindFreeze } from "./freeze-panel.ts";
 import { freezePreview } from "./freeze-preview.ts";
-import { revivalOptions } from "../st-revival-plan.ts";
 import { settings } from "../engine/settings.ts";
 import { $, element } from "../dom.ts";
 import type { Action } from "../dom.ts";
@@ -302,11 +301,6 @@ export function setupDebug(host: Cabinet) {
       return !!cancelFreeze;
     },
     preferences,
-    revivalKind() {
-      if (!preferences.fixedStory) return undefined;
-      const selected = element(HTMLSelectElement, "#stRevival").value;
-      return revivalOptions.find(([id]) => id === selected)?.[0];
-    },
     judgeKind() {
       if (host.state().judge?.step !== "ready") return undefined;
       const kind = preferences.judge?.kind;

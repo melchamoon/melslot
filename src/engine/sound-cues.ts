@@ -1,4 +1,3 @@
-import { chargeCut } from "./charge-cut.ts";
 import { storyRates } from "./st-trigger.ts";
 import { revivalRates } from "./story-lights.ts";
 import { cutSounds } from "../sample-bank.ts";
@@ -74,7 +73,7 @@ export function victoryCue(s: GameState, spin: Spin) {
     return spin.stopped.at(-1) === 0 && leftVictory(s, spin) ? "rise" : "";
   return spin.stopped.length === 3 &&
     announcedVictory(s.hold) &&
-    enteringStory(s) === "unison"
+    enteringStory(s)
     ? "rise"
     : "";
 }
@@ -97,33 +96,19 @@ function firstCut(s: GameState, roll: number) {
   return roll < r ? "red" : roll < r + n ? "normal" : "none";
 }
 
-function attacking(s: GameState) {
-  if (
-    s.mode === "rush" &&
-    s.hold?.left === 1 &&
-    s.spin?.rush?.final &&
-    !s.spin.verdict
-  )
-    return s.hold;
-  return undefined;
-}
-
-// Called only after an accepted stop, never on redraw or restore.
+// Only the first stop of a technique can trigger a portrait and its sound.
 export function storyStopCut(s: GameState, random: () => number) {
-  if (s.mode !== "rush" || !s.hold?.story || s.spin?.stopped.length !== 1)
+  const h = s.hold;
+  if (
+    s.mode !== "rush" ||
+    !h?.story ||
+    h.left !== 1 ||
+    !s.spin?.rush?.final ||
+    s.spin.verdict ||
+    s.spin.stopped.length !== 1
+  )
     return undefined;
   const face = { count: "drum", answer: "string", unison: "duo" } as const;
-  if (s.hold.left > 1) {
-    const color = chargeCut(s, random);
-    if (color === "none") return undefined;
-    return {
-      color,
-      face: face[s.hold.story],
-      sound: cutSounds[color === "white" ? "normal" : color],
-    } as const;
-  }
-  const h = attacking(s);
-  if (!h?.story) return undefined;
   const color = h.pursuit ? "red" : (h.cutIn ?? firstCut(s, random()));
   if (color === "none") return undefined;
   return {

@@ -59,9 +59,9 @@ test("320pxで見どころを比較し、元の予約を残したまま詳細を
   await expect(page.locator("#force")).toHaveValue("hold");
   await expect(page.locator("#useDetails")).toBeChecked();
   await expect(page.locator("#draw-phase")).toHaveValue("st");
-  await expect(page.locator("#draw-ultimate")).toHaveValue("on");
+  await expect(page.locator("#draw-move")).toHaveValue("6");
   await expect(page.locator("#draw-holdTotal")).toHaveValue("4");
-  await page.selectOption("#draw-ultimate", "auto");
+  await page.selectOption("#draw-move", "3");
   await page.selectOption("#draw-holdTotal", "3");
   expect((await saved(page)).debug?.force).toBe("bell");
   await page.click("#queueFlag");
@@ -247,9 +247,12 @@ test("見どころからSTの復活を必殺技から予約し、失敗画面の
   await page.click("#drawScenes summary");
   await page.selectOption("#stStart", "move");
   await page.selectOption("#stResult", "overturn");
-  await page.selectOption("#stTechnique", "4");
-  await page.selectOption("#stRoute", "21");
-  await expect(page.locator("#stRevival")).toHaveValue("rewind");
+  await page.selectOption("#stTechnique", "3");
+  await expect(page.locator("#stRoute")).toHaveValue("33");
+  await expect(page.getByRole("combobox", { name: "復活演出" })).toHaveCount(0);
+  await expect(page.locator("#stPreviewSummary")).toHaveText(
+    "時間逆行 → アルティメットユニゾン",
+  );
   await page.click("#reserveRevival");
   for (let i = 0; i < 3; i++) {
     await page.keyboard.press("Space");
@@ -260,7 +263,7 @@ test("見どころからSTの復活を必殺技から予約し、失敗画面の
   await page.keyboard.press("Space");
   await expect(page.locator(".st-revival b")).toHaveText("今のはノーカン！");
   await expect(page.locator("#stStory[data-pursuit] > b")).toHaveText(
-    "天空ハーモニクス",
+    "アルティメットユニゾン",
   );
-  await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "3");
+  await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "5");
 });

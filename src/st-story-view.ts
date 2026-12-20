@@ -20,6 +20,7 @@ import {
   storyMove,
   type StoryFrame,
 } from "./st-story.ts";
+import episodeArt from "./st-episode.svg?raw";
 import "./styles/st-story.css";
 
 const layer = document.createElement("div");
@@ -30,6 +31,12 @@ layer.setAttribute("aria-atomic", "true");
 layer.innerHTML = `
   <img alt="">
   <b></b>
+  <span class="st-episode-stage">必殺ライブチャレンジ</span>
+  <div class="st-episode" hidden>${episodeArt}</div>
+  <div class="st-gauge" role="meter" aria-label="必殺ゲージ" aria-valuemin="0" aria-valuemax="24" hidden>
+    <span>必殺ゲージ</span>
+    <div>${"<i></i>".repeat(24)}</div>
+  </div>
   <div class="st-v"></div>
   <div class="st-win"></div>`;
 const picture = layer.querySelector("img")!;
@@ -54,7 +61,7 @@ screen.append(layer, light);
 const moveName = moveHeading(heading);
 
 export function playStoryCut(
-  color: "white" | "normal" | "red" | "rainbow",
+  color: "normal" | "red" | "rainbow",
   face: "drum" | "string" | "duo",
 ) {
   const cut = portraitCut(layer, color, face);
@@ -62,6 +69,52 @@ export function playStoryCut(
     if (event.target === cut) cut.remove();
   };
   layer.append(cut);
+}
+
+const episode = element(".st-episode", layer);
+function settleEpisode() {
+  episode.removeAttribute("data-enter");
+}
+episode.addEventListener("animationstart", (event) => {
+  if (
+    event.animationName === "episode-line" &&
+    episode.hasAttribute("data-enter")
+  )
+    playSample("episodeHit");
+});
+document.addEventListener("visibilitychange", settleEpisode);
+$("panel").addEventListener("toggle", settleEpisode);
+
+function showEpisode(frame: StoryFrame, fresh: boolean) {
+  episode.hidden = frame.step !== 1;
+  // Stops preserve the active entrance, including any remaining beats.
+  if (episode.hidden || !fresh) settleEpisode();
+  else if (frame.stops === 0) episode.setAttribute("data-enter", "");
+}
+
+const gauge = element(".st-gauge", layer);
+const segments = gauge.querySelectorAll("i");
+function showGauge({ charge }: StoryFrame, fresh: boolean) {
+  gauge.hidden = charge === undefined;
+  const previous = Number(gauge.getAttribute("aria-valuenow"));
+  gauge.setAttribute("aria-valuenow", String(charge ?? 0));
+  if (charge === undefined) return;
+  const animate = fresh && !layer.closest("[data-calm]");
+  segments.forEach((segment, i) => {
+    const lit = i < charge;
+    segment.classList.toggle("lit", lit);
+    if (!animate || !lit) {
+      for (const animation of segment.getAnimations()) animation.cancel();
+    } else if (i >= previous) {
+      segment.animate(
+        [
+          { filter: "brightness(2.6)", scale: "1 1.24" },
+          { filter: "brightness(1)", scale: "1" },
+        ],
+        { duration: 350, delay: (i - previous) * 45 },
+      );
+    }
+  });
 }
 
 let key = "";
@@ -89,6 +142,8 @@ function showFrame(
   layer.toggleAttribute("data-v", !!guaranteed);
   outcome.textContent = step === "win" ? stories[story].win : "";
   layer.hidden = false;
+  showEpisode(frame, fresh);
+  showGauge(frame, fresh);
   const move = storyMove(frame);
   // Reel stops keep the same title, including its pending delay or animation.
   if (
@@ -204,6 +259,9 @@ export function showStory(s: GameState, aligning: boolean, auto: boolean) {
     if (!key) return;
     delete screen.dataset.stLevel;
     layer.hidden = true;
+    settleEpisode();
+    episode.hidden = true;
+    gauge.hidden = true;
     delete layer.dataset.step;
     delete layer.dataset.story;
     delete layer.dataset.v;
@@ -220,10 +278,12 @@ export function showStory(s: GameState, aligning: boolean, auto: boolean) {
     next.level,
     next.cut,
     next.stops,
+    next.charge,
     next.move,
     next.pursuit,
   ].join("-");
   if (auto || document.hidden || $("panel").open) {
+    settleEpisode();
     moveName.finish();
     settleStill();
   }

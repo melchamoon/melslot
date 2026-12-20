@@ -190,7 +190,7 @@ done
 - 書体は役割ごとに7種を使い分け、[フォントのライセンス](/public/fonts/OFL.txt)を同梱しています。
   - 見出しと告知：Dela Gothic One のサブセット
   - 液晶の字幕・結果の見出し：RocknRoll One のサブセット
-  - ST の必殺技名：Reggae One のサブセット
+  - ST のチャレンジ開始・必殺技名・復活：Reggae One のサブセット
   - 英字と数字の演出（BONUS、+10 など）：Russo One のサブセット。予約フォント名のため「Melslot Sign」に改名
   - 所持メダル・払い出し・回転数のカウンタ：DSEG7 Classic Bold（未改変）
   - 通常の表示・STの叫び文字：Noto Sans JP の可変ウェイトのサブセット

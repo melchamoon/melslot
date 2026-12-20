@@ -177,11 +177,7 @@ export function restoreScene(s: GameState, old?: SceneHold) {
     old.story !== s.verdict?.story
   )
     delete old.story;
-  if (
-    old.story !== "unison" ||
-    !s.verdict?.guaranteed ||
-    old.guaranteed !== true
-  )
+  if (!old.story || !s.verdict?.guaranteed || old.guaranteed !== true)
     delete old.guaranteed;
   if (
     !s.verdict ||

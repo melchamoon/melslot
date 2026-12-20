@@ -397,8 +397,7 @@ function play() {
     !align &&
     !freezeColor
   ) {
-    const kind = debug?.revivalKind() ?? "rewind";
-    cancelRevival = startRevival(kind, result.move, s.hold.move, () => {
+    cancelRevival = startRevival(result.move, () => {
       cancelRevival = undefined;
       if (!document.hidden) playSample("rapidStop");
       update();
@@ -477,7 +476,7 @@ function halt(i: number) {
   }
   const spin = s.spin;
   const thirdStop = spin.stopped.length === 2;
-  const moveFinish = thirdStop && storyFrame(s, false)?.step === "final";
+  const storyStep = storyFrame(s, false)?.step;
   const before = thirdStop ? beforeSettlement(s) : undefined;
   const reply = before && closingReply(s);
   const priorBlue = blueTotal(s);
@@ -486,7 +485,8 @@ function halt(i: number) {
   const cut = driveStopCut(s);
   stopCabinetSamples("stop");
   playSample(sessionStop ? "session" : "reelStop");
-  if (moveFinish) playSample("bonusTitle");
+  if (typeof storyStep === "number") playSample("overlayIntroDHalf");
+  if (thirdStop && storyStep === "final") playSample("bonusTitle");
   if (cut) playSample(cut.sound);
   playBlueGain(s, priorBlue);
   const payout = s.spin ? undefined : finishStop(spin, before, reply);

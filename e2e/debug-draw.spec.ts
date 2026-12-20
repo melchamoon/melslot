@@ -272,13 +272,14 @@ test("STの区間・残りGと必殺技を指定し、開始時のVだけを予�
   ]);
   await expect(left).toHaveValue("50");
   await page.selectOption("#draw-move", "1");
-  await expect(page.locator("#draw-holdV")).toHaveCount(0);
+  await expect(page.locator("#draw-holdTotal")).toHaveValue("2");
   await page.selectOption("#draw-move", "6");
   await page.selectOption("#draw-hold", "");
   await expect(page.locator("#draw-holdV")).toHaveCount(0);
   await page.selectOption("#draw-hold", "judge");
   for (const n of [2, 3, 4]) {
-    await page.selectOption("#draw-holdTotal", String(n));
+    await page.selectOption("#draw-move", ["1", "3", "6"][n - 2]);
+    await expect(page.locator("#draw-holdTotal")).toHaveValue(String(n));
     await expect(page.locator("#draw-holdLeft option")).toHaveCount(n);
     await expect(page.locator("#draw-holdLeft")).toHaveValue(String(n));
     await page.selectOption("#draw-holdLeft", "1");

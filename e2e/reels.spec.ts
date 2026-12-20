@@ -566,7 +566,6 @@ test("ST中段チェリーを途中復元して1灯。金V・1000pt・上位権�
     upperTicket: true,
     hold: {
       guaranteed: true,
-      story: "unison",
       middle: true,
       right: { floor: "double", middle: true },
     },

@@ -2,6 +2,7 @@ import { decideJudge } from "../src/engine/live-judge.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { moveTotal } from "../src/engine/story-lights.ts";
 import { enteringStory } from "../src/engine/hold-story.ts";
 import { victoryCue } from "../src/engine/sound-cues.ts";
 import { rushDraw } from "../src/engine/rush.ts";
@@ -70,7 +71,7 @@ await test("全STで点灯した対応役は必ず発展し、Lv.0と各ボー�
             if (!hold) continue;
             assert.equal(!!hold.right, roll < win);
             assert.equal(!!hold.guaranteed, win === 1);
-            if (win === 1) assert.equal(hold.story, "unison");
+            assert.equal(moveTotal(hold.move!), hold.total);
             assert(hold.total && hold.story);
             assert.equal(hold.left, hold.total);
           }
@@ -166,7 +167,7 @@ await test("各STで中段チェリーからW以上。青優遇後も本抽選�
     for (const promotions of [0, 1, 2]) {
       let s = live(phase, left, upper);
       play(s, "middleCherry");
-      assert.equal(s.hold?.story, "unison");
+      assert.equal(moveTotal(s.hold!.move!), s.hold?.total);
       assert.equal(s.hold?.guaranteed, true);
       assert.equal(s.hold?.middle, true);
       assert.equal(s.points, 1000);

@@ -230,8 +230,7 @@ test("必殺技のタイトルと通常カットインはそれぞれ一度だ�
   await forceDetails(page, "hold", {
     phase: "main",
     hold: "judge",
-    move: "4",
-    holdPeak: "1",
+    move: "1",
     cutIn: "normal",
     holdTotal: "2",
   });
@@ -281,19 +280,17 @@ test("必殺技のタイトルと通常カットインはそれぞれ一度だ�
   );
 });
 
-for (const ultimate of [false, true]) {
+for (const move of ["1", "6"]) {
   test(
-    "初回と復活のカットインでそれぞれ専用音を一度だけ鳴らす " +
-      (ultimate ? "アルティメット" : "通常復活"),
+    "初回と復活のカットインでそれぞれ専用音を一度だけ鳴らす 初回技" + move,
     async ({ page }) => {
       await readyTakes(page);
       await forceDetails(page, "hold", {
         phase: "main",
         hold: "overturn",
-        ...(ultimate ? { ultimate: "on" } : {}),
-        move: "4",
+        move,
         cutIn: "red",
-        holdTotal: ultimate ? "4" : "2",
+        holdTotal: move === "6" ? "4" : "2",
         holdLeft: "1",
       });
       await page.keyboard.press("Space");
@@ -328,7 +325,7 @@ for (const ultimate of [false, true]) {
         if (i !== 1)
           await expect(
             page.locator(
-              `#stStory .st-last-cut[data-cut="${i === 2 && ultimate ? "rainbow" : "red"}"]`,
+              `#stStory .st-last-cut[data-cut="${i === 2 ? "rainbow" : "red"}"]`,
             ),
           ).toBeVisible();
         if (i < 2) {
@@ -366,7 +363,7 @@ test("初回カットインなしでは全停止で目元も専用音も出な�
   await forceDetails(page, "hold", {
     phase: "main",
     hold: "judge",
-    move: "4",
+    move: "1",
     cutIn: "none",
     holdTotal: "2",
     holdLeft: "1",

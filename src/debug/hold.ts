@@ -1,4 +1,5 @@
 import type { Hold, StoryLevel } from "../engine/types.ts";
+import { moveTotal } from "../engine/story-lights.ts";
 import { parts } from "../engine/rush.ts";
 import { moves, isMove } from "../engine/hold-story.ts";
 import type { Form } from "./draw-fields.ts";
@@ -26,12 +27,6 @@ export function holdDetails(f: Form, win: boolean, overturn = false) {
   };
   if (win || overturn) hold.right = { floor: "bonus" };
   if (overturn) hold.revival = "win";
-  const ultimate =
-    overturn &&
-    f.pick("ultimate", "復活技", [
-      ["auto", "自動"],
-      ["on", moves[8]],
-    ]) === "on";
   const move = f.pick<number | "auto">("move", "必殺技", [
     ["auto", "自動"] as const,
     ...moves.slice(0, 8).map((name, i) => [i + 1, name] as const),
@@ -39,20 +34,12 @@ export function holdDetails(f: Form, win: boolean, overturn = false) {
   if (isMove(move)) hold.move = move;
   if (
     win &&
-    (move === "auto" || move === 6) &&
     f.pick("holdV", "V確定演出", [
       ["off", "なし"],
-      ["on", "あり（強）"],
+      ["on", "あり"],
     ]) === "on"
   )
     hold.guaranteed = true;
-  const chargeCut = f.pick("chargeCut", "昇格予告カットイン", [
-    ["auto", "自動"],
-    ["none", "なし"],
-    ["white", "白"],
-    ["red", "赤"],
-  ]);
-  if (chargeCut !== "auto") hold.chargeCut = chargeCut;
   const cutIn = f.pick("cutIn", "初回カットイン", [
     ["auto", "自動"],
     ["none", "なし"],
@@ -63,21 +50,18 @@ export function holdDetails(f: Form, win: boolean, overturn = false) {
   const total = f.pick<NonNullable<Hold["total"]> | "auto">(
     "holdTotal",
     "総G数（必殺技を含む）",
-    ultimate ? [lengths[2]] : [["auto", "自動（先頭から）"], ...lengths],
+    hold.move
+      ? [lengths[moveTotal(hold.move) - 2]]
+      : [["auto", "自動（先頭から）"], ...lengths],
   );
   const peak = f.pick<StoryLevel | "auto">(
     "holdPeak",
     "最終色",
-    ultimate
-      ? [colors[2]]
+    total !== "auto"
+      ? [colors[total - 2]]
       : hold.guaranteed
-        ? total === "auto"
-          ? [["auto", "自動"]]
-          : [colors[total - 2]]
-        : [
-            ["auto", "自動"],
-            ...colors.filter((_, i) => total === "auto" || i <= total - 2),
-          ],
+        ? [["auto", "自動"]]
+        : [["auto", "自動"], ...colors],
   );
   if (peak !== "auto") hold.peak = peak;
   if (total === "auto") return hold;

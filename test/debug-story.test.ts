@@ -39,10 +39,7 @@ await test("全STで赤はチャージ3Gだけ選べて当落を問わず虹を�
               holdPeak: String(peak),
             };
             const { fields, data } = describe(flag, choices);
-            assert.equal(
-              data.holdPeak,
-              peak === 2 || peak > total ? "auto" : String(peak),
-            );
+            assert.equal(data.holdPeak, total === 2 ? "1" : String(total));
             assert.equal(data.holdTotal, String(total));
             assert.equal(data.holdLeft, String(total));
             const remaining = Array.from(

@@ -23,7 +23,13 @@ import {
 } from "./engine/boost.ts";
 import { restoreScene } from "./scene-view.ts";
 import { keepReply } from "./play-lines.ts";
-import { isHoldStory, validStory } from "./engine/hold-story.ts";
+import { initialMove, moveTotal } from "./engine/story-lights.ts";
+import {
+  isHoldStory,
+  validStory,
+  isMove,
+  performer,
+} from "./engine/hold-story.ts";
 import { validateStory, rushGames } from "./engine/rush.ts";
 import { validCue } from "./engine/practice.ts";
 import { sanitizeMeters } from "./engine/counters.ts";
@@ -68,7 +74,27 @@ const small = (v: unknown, limit: number) => uint(v) && v < limit;
 const record = (value: unknown) =>
   !!value && typeof value === "object" && !Array.isArray(value);
 function validHold(hold?: Hold | null) {
-  return !hold || (validStory(hold) && [-1, 0, 1, 2, 3].includes(hold.part));
+  if (!hold) return true;
+  // Keep an in-progress wager when an older save paired a move with a
+  // different colour. Both sides of a pending stop use the same mapping.
+  const { move, total, story } = hold;
+  if (
+    isMove(move) &&
+    move !== 9 &&
+    performer(move) === story &&
+    total &&
+    [2, 3, 4].includes(total) &&
+    (hold.pursuit || moveTotal(move) !== total)
+  ) {
+    hold.move = hold.pursuit
+      ? 9
+      : initialMove(
+          total,
+          story === "answer" ? 90 : story === "count" ? 40 : 0,
+        );
+    hold.story = performer(hold.move);
+  }
+  return validStory(hold) && [-1, 0, 1, 2, 3].includes(hold.part);
 }
 function validRematch(s: Pick<GameState, "rematch" | "mode" | "hold">) {
   const r = s.rematch;

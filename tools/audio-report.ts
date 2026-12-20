@@ -249,6 +249,8 @@ function gainScene(amount: string) {
 
 function sampleScene(key: Cue) {
   if (isCabinetCue(key)) return cueScenes[key];
+  if (key === "overlayIntroDHalf")
+    return "必殺ライブチャレンジのチャージ中、各リール停止で必殺ゲージが増えるとき。";
   if (key === "overlayIntroAHalf")
     return gainScene("1〜99枚") + "の導入音。宝箱の当たりの導入音にも使う。";
   if (key === "overlayResultSmallA")

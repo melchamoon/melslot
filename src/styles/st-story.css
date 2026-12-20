@@ -111,3 +111,123 @@
   opacity: 0;
   pointer-events: none;
 }
+
+.st-episode {
+  transform: translateY(-6%) scale(0.8);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.st-episode svg {
+  fill: white;
+  stroke: none;
+  width: 100%;
+  height: 100%;
+}
+.lcd:not([data-st-level]) .st-episode-stage {
+  display: none;
+}
+.st-episode-stage {
+  z-index: 1;
+}
+.st-episode text {
+  font-family: "Reggae One", var(--font-sans);
+  font-weight: 400;
+  text-anchor: middle;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+.st-episode[data-enter] [data-beat] {
+  animation: episode-line 270ms cubic-bezier(0.18, 0.75, 0.24, 1) backwards;
+}
+.st-episode[data-enter] [data-beat="1"] {
+  animation-delay: 280ms;
+}
+.st-episode[data-enter] [data-beat="2"] {
+  animation-delay: 560ms;
+}
+@keyframes episode-line {
+  from {
+    opacity: 0;
+    transform: translateX(-75px);
+  }
+}
+/* Keep the reward above the stop order without covering the performers. */
+.lcd:has(#bonusOrder:not([hidden])) .st-episode {
+  transform-origin: 50% 40%;
+  transform: translateY(-7%) scale(0.64);
+}
+
+.st-gauge {
+  position: absolute;
+  z-index: 1;
+  bottom: 3%;
+  left: 16%;
+  width: 68%;
+  height: 10.4%;
+  transform: skew(-13deg);
+  filter: drop-shadow(0 0.35cqw 0.4cqw #0009);
+}
+.st-gauge > span {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 0.55cqw);
+  padding: 0.12cqw 1.3cqw 0.1cqw;
+  background: #0c182c;
+  border: 0.26cqw solid #c1c9d7;
+  border-bottom: 0;
+  border-radius: 0.4cqw 0.4cqw 0 0;
+  font:
+    2.95cqw/1.2 "Reggae One",
+    var(--font-sans);
+  color: white;
+  text-shadow: 0 0.24cqw 0.2cqw #03071d;
+  -webkit-text-stroke: 0.75cqw #081327;
+  paint-order: stroke fill;
+}
+.st-gauge > div {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 0.23cqw;
+  height: 100%;
+  padding: 0.7cqw 1.3cqw;
+  background: linear-gradient(#23304b, #05091c);
+  border: 0.32cqw solid #c1c9d7;
+  border-radius: 0.2cqw;
+  box-shadow:
+    inset 0 0 0 0.33cqw #42455e,
+    0 0 0 0.32cqw #101326;
+}
+.st-gauge i {
+  background: #363b46;
+  box-shadow: inset 0 0 0 0.12cqw #4e5360;
+}
+.st-gauge i.lit {
+  --shade: #299cff;
+  --pale: #94edff;
+  background: linear-gradient(
+    var(--pale),
+    var(--shade) 40%,
+    var(--shade) 85%,
+    var(--pale)
+  );
+  box-shadow:
+    0 0 0.7cqw color-mix(in srgb, var(--shade) 60%, transparent),
+    inset 0 0 0.28cqw var(--pale);
+}
+.st-gauge i.lit:nth-child(n + 9) {
+  --shade: #31ed8d;
+  --pale: #bcffbd;
+}
+.st-gauge i.lit:nth-child(n + 17) {
+  --shade: #ff354e;
+  --pale: #ffb09d;
+}
+/* Leave the lower row to the stop plates until their last glint clears. */
+.lcd:has(#bonusOrder:not([hidden]), #orderTrails:not(:empty)) .st-gauge {
+  bottom: auto;
+  top: 7%;
+  left: 26%;
+  transform: skew(-13deg) scale(0.65);
+  transform-origin: top center;
+}

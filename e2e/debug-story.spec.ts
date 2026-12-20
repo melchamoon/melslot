@@ -1,3 +1,4 @@
+import { observeTakes, readyTakes, playLog } from "./takes.ts";
 import type { Page } from "@playwright/test";
 import { describe } from "../src/debug/draw-plans.ts";
 import { initial, start, stop as settleReel } from "../src/engine/game.ts";
@@ -59,13 +60,14 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
+  await observeTakes(page);
   await prepare(page);
+  await readyTakes(page);
   await forceDetails(page, "hold", {
     phase: "main",
     hold: "judge",
-    move: "5",
+    move: "8",
     cutIn: "red",
-    holdPeak: "4",
     holdTotal: "4",
   });
   const pull = () => page.keyboard.press("Space");
@@ -73,11 +75,21 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
   await stop(page);
   const art = page.locator("#stStory > img.ready"),
     lcd = page.locator(".lcd");
+  const episode = page.locator(".st-episode");
+  const gauge = page.getByRole("meter", { name: "必殺ゲージ" });
+  const gaugeHits = async () =>
+    (await playLog(page)).filter((t) => t.key === "overlayIntroDHalf");
+  let charge = 0;
+  let stopCount = 0;
   for (let n = 1; n <= 12; n++) {
     if (n % 4 === 1) {
       await pull();
       if (n === 1) await finishReveal(page);
-    } else await stop(page, "312"[(n - 2) % 4]);
+    } else {
+      await stop(page, "312"[(n - 2) % 4]);
+      stopCount++;
+    }
+    expect(await gaugeHits()).toHaveLength(stopCount);
     await expect(art).toHaveAttribute(
       "src",
       new RegExp(
@@ -89,19 +101,86 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
       n <= 4 ? "1" : n <= 8 ? "3" : "4",
     );
     await expect(art).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+    await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
+    await expect(gauge).toBeVisible();
+    const next = Number(await gauge.getAttribute("aria-valuenow"));
+    if (n % 4 === 1) expect(next).toBe(n === 1 ? 0 : n === 5 ? 9 : 17);
+    else expect([1, 2, 3, 4]).toContain(next - charge);
+    if (n % 4 === 0) expect(next).toBeGreaterThanOrEqual(n * 2 - 4);
+    expect(next).toBeLessThanOrEqual(Math.ceil(n / 4) * 8);
+    charge = next;
+    await expect(gauge.locator(".lit")).toHaveCount(charge);
+    const stage = page.locator(".st-episode-stage");
+    await expect(stage).toBeVisible();
+    await expect(stage).toHaveText("必殺ライブチャレンジ");
+    if (n <= 4) await expect(episode).toBeVisible();
+    else await expect(episode).toBeHidden();
+    if (n === 1) {
+      await expect(episode.locator("text:not([aria-hidden])")).toHaveText([
+        "必殺ライブチャレンジ",
+        "ライブで",
+        "必殺技",
+        "を決めろ！",
+        "成功でボーナス！？",
+      ]);
+      await expect(episode.locator("text").last()).toHaveCSS(
+        "fill",
+        "rgb(7, 13, 33)",
+      );
+    }
+    if (n === 4) {
+      await episode.evaluate(async (el) => {
+        await Promise.all(
+          el.getAnimations({ subtree: true }).map((a) => a.finished),
+        );
+      });
+      const hits = async () =>
+        (await playLog(page)).filter((t) => t.key === "episodeHit");
+      expect(
+        (await playLog(page)).filter(
+          (t) => t.key === "normalCut" || t.key === "hotCut",
+        ),
+      ).toHaveLength(0);
+      const beats = await hits();
+      expect(beats).toHaveLength(3);
+      for (let i = 1; i < beats.length; i++)
+        expect(Math.abs(beats[i].at - beats[i - 1].at - 280)).toBeLessThan(100);
+      await lcd.screenshot({ path: info.outputPath("episode.png") });
+      await page.reload();
+      await expect(episode).toBeVisible();
+      await readyTakes(page);
+      expect(await hits()).toHaveLength(0);
+      expect(
+        await episode.evaluate(
+          (el) => el.getAnimations({ subtree: true }).length,
+        ),
+      ).toBe(0);
+    }
     if (n === 6) {
       await page.reload();
       await expect(art).toHaveAttribute("src", /st-charge-6.jpg$/);
       await expect(lcd).toHaveAttribute("data-st-level", "3");
       expect(await art.evaluate((el) => el.getAnimations().length)).toBe(0);
     }
+    if (n === 4 || n === 6) {
+      await readyTakes(page);
+      stopCount = 0;
+      expect(await gaugeHits()).toHaveLength(0);
+      await expect(gauge.locator(".lit")).toHaveCount(charge);
+      expect(
+        await gauge.evaluate(
+          (el) => el.getAnimations({ subtree: true }).length,
+        ),
+      ).toBe(0);
+    }
   }
   await expect(lcd).toHaveAttribute("data-st-level", "4");
   await lcd.screenshot({ path: info.outputPath("charge.png") });
   await pull();
   await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
-  await expect(page.locator("#stStory > b")).toHaveText("紅蓮ストローク");
-  await expect(art).toHaveAttribute("src", /st-move-5.jpg$/);
+  await expect(page.locator("#stStory > b")).toHaveText("天空ハーモニクス");
+  await expect(gauge).toBeHidden();
+  await expect(art).toHaveAttribute("src", /st-move-8.jpg$/);
   await expect(lcd).toHaveAttribute("data-st-level", "4");
   await lcd.screenshot({ path: info.outputPath("move.png") });
   for (const [i, k] of ["1", "2", "3"].entries()) {
@@ -120,9 +199,10 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
       .poll(() =>
         art.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
       )
-      .toBeCloseTo([1.02, 1.02, 3.3][i], 3);
-    await expect(page.locator("#stStory > b")).toHaveText("紅蓮ストローク");
+      .toBeCloseTo([1.02, 1.02, 4.4][i], 3);
+    await expect(page.locator("#stStory > b")).toHaveText("天空ハーモニクス");
   }
+  expect(await gaugeHits()).toHaveLength(stopCount);
   await expect(page.locator(".focus-lines")).toBeVisible();
   await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
   const shout = page.locator("#suspense[data-shout] svg");
@@ -135,7 +215,7 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
   await expect(shout).toHaveAccessibleName("響かせろ！");
   await expect(last).toHaveCSS("animation-name", "none");
   const close = page.locator("#stStory > .st-detail");
-  await expect(close).toHaveAttribute("src", /st-close-5[.]jpg$/);
+  await expect(close).toHaveAttribute("src", /st-close-8[.]jpg$/);
   expect(await close.evaluate((el) => el.getAnimations().length)).toBe(0);
   await expect(page.locator("#stStory")).toHaveAttribute(
     "data-step",
@@ -144,24 +224,23 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
   await expect(lcd).toHaveAttribute("data-st-level", "4");
   expect(
     await art.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a),
-  ).toBeCloseTo(3.3);
+  ).toBeCloseTo(4.4);
 });
-for (const [ultimate, initialMove, revivalMove, line] of [
-  [true, 4, 9, "決めろ、二人で！"],
-  [false, 4, 8, "響かせろ！"],
-  [false, 5, 7, "叩き込め！"],
+for (const [initialMove, total] of [
+  [1, 2],
+  [3, 3],
+  [8, 4],
 ] as const)
   test(
-    "失敗画面を復元後に復活技から再判定 " + revivalMove,
+    "失敗画面を復元後に復活技から再判定 " + initialMove,
     async ({ page }, info) => {
       await page.setViewportSize({ width: 320, height: 568 });
       await prepare(page);
       await forceDetails(page, "hold", {
         phase: "main",
         hold: "overturn",
-        ...(ultimate ? { ultimate: "on" } : {}),
         move: String(initialMove),
-        holdTotal: ultimate ? "4" : "2",
+        holdTotal: String(total),
         holdLeft: "1",
       });
       const pull = () => page.keyboard.press("Space");
@@ -183,28 +262,21 @@ for (const [ultimate, initialMove, revivalMove, line] of [
       await page.clock.runFor(480);
       await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
       await expect(page.locator("#stStory[data-pursuit] > b")).toHaveText(
-        moves[revivalMove - 1],
+        moves[8],
       );
-      await expect(page.locator(".lcd")).toHaveAttribute(
-        "data-st-level",
-        ultimate ? "5" : "3",
-      );
-      await techniqueLayout(page, revivalMove, info.outputPath("revival"));
+      await expect(page.locator(".lcd")).toHaveAttribute("data-st-level", "5");
+      await techniqueLayout(page, 9, info.outputPath("revival"));
       await page.clock.resume();
       await stop(page, "1");
-      await expect(page.locator("#stStory > b")).toHaveText(
-        moves[revivalMove - 1],
-      );
+      await expect(page.locator("#stStory > b")).toHaveText(moves[8]);
       await expect(
-        page.locator(
-          `#stStory .st-last-cut[data-cut="${ultimate ? "rainbow" : "red"}"]`,
-        ),
+        page.locator(`#stStory .st-last-cut[data-cut="rainbow"]`),
       ).toBeVisible();
       await stop(page, "23");
       await expect(page.locator(".focus-lines")).toBeVisible();
       await expect(
         page.locator("#suspense[data-shout] svg"),
-      ).toHaveAccessibleName(line);
+      ).toHaveAccessibleName("決めろ、二人で！");
       await page.reload();
       await pull();
       await finishReveal(page);
@@ -234,7 +306,7 @@ for (const [move, line, gold] of [
       hold: "judge",
       move: String(move),
       ...(gold ? { holdV: "on" } : {}),
-      holdTotal: "2",
+      holdTotal: String(move <= 2 ? 2 : move <= 5 ? 3 : 4),
       holdLeft: "1",
     });
     await page.keyboard.press("Space");
@@ -385,11 +457,10 @@ for (const move of [1, 2, 3, 4, 5, 6, 7, 8]) {
     const state = {
       ...s,
       hold: withStory(s, {
-        total: 2,
+        total: move <= 2 ? 2 : move <= 5 ? 3 : 4,
         left: 2,
         part: 1,
         move,
-        peak: 3,
         cutIn: "none",
       }),
     };

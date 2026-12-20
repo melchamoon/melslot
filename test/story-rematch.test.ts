@@ -146,9 +146,9 @@ await test("復活は事前に決定し、失敗レバーで外れなら演出�
       left: 1,
       total: 2,
       part: 0,
-      story: "unison",
+      story: "count",
       peak: 1,
-      move: 6,
+      move: 1,
       revival: "win",
       ...(win ? { right: { floor: "bonus" as const } } : {}),
     };
@@ -165,7 +165,7 @@ await test("復活は事前に決定し、失敗レバーで外れなら演出�
       continue;
     }
     assert(t.hold?.pursuit);
-    assert.equal(t.hold.move, t.track === "guitar" ? 8 : 7);
+    assert.equal(t.hold.move, 9);
     assert.equal(t.left, 10);
     lever(t, "miss");
     finish(t);

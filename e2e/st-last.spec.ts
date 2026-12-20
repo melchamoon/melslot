@@ -219,9 +219,9 @@ test("終盤でもストーリー、最終停止の問い、次レバーの当�
       total: 2,
       left: 2,
       part: -1,
-      story: "unison",
+      story: "count",
       peak: 1,
-      move: 3,
+      move: 1,
     },
   });
   const light = page.locator(lights);

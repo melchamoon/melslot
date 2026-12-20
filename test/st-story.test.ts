@@ -3,6 +3,7 @@ import test from "node:test";
 import { initial, start, stop, maxBet } from "../src/engine/game.ts";
 import { withStory, moves, isMove } from "../src/engine/hold-story.ts";
 import {
+  chargeValue,
   storyFrame,
   storyTitle,
   storyCue,
@@ -18,6 +19,7 @@ await test("3区間で各操作の絵と枠を復元、判定Gは枠色を引き
   for (const phase of ["intro", "main", "st"] as const)
     for (const total of [2, 3, 4] as const)
       for (let move = 1; move <= 8; move++) {
+        if (total !== (move <= 2 ? 2 : move <= 5 ? 3 : 4)) continue;
         assert(isMove(move));
         const s: GameState = { ...initial(), mode: "rush", phase, left: 5 };
         s.hold = withStory(s, { total, left: total, part: 1, move, peak: 4 });
@@ -33,13 +35,7 @@ await test("3区間で各操作の絵と枠を復元、判定Gは枠色を引き
             if (i) assert(stop(s, [2, 0, 1][i - 1]));
             assert.equal(
               storyStopCut(s, () => 0)?.sound,
-              i !== 1
-                ? undefined
-                : attack
-                  ? "hotCut"
-                  : g < total - 2
-                    ? "normalCut"
-                    : undefined,
+              attack && i === 1 ? "hotCut" : undefined,
             );
             const f = storyFrame(s, false)!;
             assert.deepEqual(storyFrame(reload(s), false), f);
@@ -124,7 +120,7 @@ await test("全9技の配色・二段の分割・復活時の技名・第三停�
   }
 });
 
-await test("復活の枠は必ず初回から1段階上げ、赤からアルティメットユニゾンに進む", () => {
+await test("どの初回色からも復活は虹のアルティメットユニゾン", () => {
   for (const peak of [1, 3, 4] as const) {
     let s: GameState = { ...initial(), mode: "rush", phase: "main", left: 5 };
     s.hold = withStory(s, {
@@ -136,7 +132,7 @@ await test("復活の枠は必ず初回から1段階上げ、赤からアルテ�
       right: { floor: "bonus" },
       revival: "win",
     });
-    const raised = peak === 4 ? 5 : peak === 1 ? 3 : 4;
+    const raised = 5;
     for (const level of [peak, 0, raised]) {
       assert(start(s, "miss", () => 0.99));
       for (const reel of [0, 1, 2]) {
@@ -147,6 +143,26 @@ await test("復活の枠は必ず初回から1段階上げ、赤からアルテ�
       s = reload(s);
       if (level) assert.equal(storyFrame(s, false)?.level, level);
     }
-    assert.equal(s.verdict?.move, peak === 4 ? 9 : 8);
+    assert.equal(s.verdict?.move, 9);
+  }
+});
+
+await test("チャージは0から開始し、各停止で1〜4増加して予定色内に収まる", () => {
+  for (const step of [1, 2, 3]) {
+    const seen = new Set<number>();
+    for (let game = 0; game < 1000; game++) {
+      let value = chargeValue(game, step, 0);
+      assert.equal(value, [0, 9, 17][step - 1]);
+      for (let stops = 1; stops <= 3; stops++) {
+        const next = chargeValue(game, step, stops);
+        seen.add(next - value);
+        value = next;
+      }
+      assert(value >= (step - 1) * 8 + 4 && value <= step * 8);
+    }
+    assert.deepEqual(
+      [...seen].sort((a, b) => a - b),
+      [1, 2, 3, 4],
+    );
   }
 });

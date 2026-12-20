@@ -62,29 +62,26 @@ export function chargeWeights(s: GameState, rates = storyRates(s)) {
   };
 }
 
-// Independent decimal cells of the conditional roll. The length uses four
-// cells; actor and technique retain their original draw.
+// The first four digits select the colour, the next two select the move.
+// Keep the fractional remainder for revival, without consuming another roll.
 export function chargePlan(s: GameState, hit: boolean, seed: number) {
   const ticket = Math.min(99999999, Math.floor(seed * 100000000));
   const length = Math.floor(ticket / 10000) / 10000;
   const weights = chargeWeights(s)[hit ? "hit" : "miss"];
   const total =
     length < weights[0] ? 2 : length < weights[0] + weights[1] ? 3 : 4;
-  const actor = Math.floor(ticket / 100) % 100;
-  const pair = actor < (hit ? 40 : 18);
-  const power = ticket % 100;
-  const tier = power < (hit ? 12 : 65) ? 0 : power < (hit ? 65 : 95) ? 1 : 2;
-  const move: Technique =
-    hit && Math.floor(ticket / 1000000) >= 85
-      ? 6
-      : pair
-        ? tier === 0
-          ? 3
-          : 6
-        : actor % 2
-          ? ([1, 4, 7] as const)[tier]
-          : ([2, 5, 8] as const)[tier];
-  return { total, move, route: 1 - (seed * 100000000 - ticket) } as const;
+  const roll = Math.floor(ticket / 100) % 100;
+  return { total, roll, route: 1 - (seed * 100000000 - ticket) } as const;
+}
+
+export function moveTotal(move: Technique) {
+  return move <= 2 ? 2 : move <= 5 ? 3 : 4;
+}
+
+export function initialMove(total: 2 | 3 | 4, roll: number): Technique {
+  if (total === 2) return roll < 50 ? 1 : 2;
+  if (total === 3) return roll < 20 ? 3 : roll < 60 ? 4 : 5;
+  return roll < 30 ? 6 : roll < 65 ? 7 : 8;
 }
 
 // V wins and new wins on the failure lever count toward the target,
@@ -103,8 +100,7 @@ export function revivalRates(s: GameState, rates = storyRates(s)) {
   const wins = q + miss - pending * l;
   const available = eligible.reduce((a, b) => a + b, 0);
   const target = Math.min(available, 0.15 * wins);
-  // Select by the first attack's colour, so the revival can advance exactly
-  // one step. Redistribute a share if its pool cannot supply enough wins.
+  // Preserve the distribution of initial colours leading to a revival.
   const shares = [0.1, 0.47, 0.43];
   if (eligible.every((weight, i) => weight >= target * shares[i])) {
     return {

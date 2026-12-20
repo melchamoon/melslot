@@ -65,7 +65,7 @@
   --font-segment: Seg7, "Melslot Sign", var(--font-sans);
 }
 
-/* Reserved for the ST technique name. */
+/* ST challenge, technique names and revival. */
 @font-face {
   font-family: "Reggae One";
   src: url(/fonts/reggaeone.woff2);

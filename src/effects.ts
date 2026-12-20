@@ -18,6 +18,8 @@ export function stopCabinetSamples(
     stopSample("navLever");
     stopSample("rareNav");
     stopSample("moveTitle");
+    stopSample("episodeHit");
+    stopSample("overlayIntroDHalf");
     stopSample("power");
     stopSample("failure");
     stopSample("session");

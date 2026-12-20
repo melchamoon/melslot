@@ -144,7 +144,6 @@ export function validateStory(s: GameState) {
       next.left !== h.left - 1 ||
       next.story !== h.story ||
       next.peak !== h.peak ||
-      next.chargeCut !== h.chargeCut ||
       next.cutIn !== h.cutIn ||
       next.move !== h.move ||
       next.pursuit !== h.pursuit ||

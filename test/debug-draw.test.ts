@@ -210,9 +210,9 @@ await test("ストーリーとボーナス残数、PUSH通常継続、特化途�
     rank: "top",
     hold: "judge",
     part: "2",
-    move: "2",
+    move: "5",
     holdPeak: "3",
-    holdTotal: "4",
+    holdTotal: "3",
     holdLeft: "1",
   });
   assert.equal(hold.upper, true);
@@ -222,7 +222,7 @@ await test("ストーリーとボーナス残数、PUSH通常継続、特化途�
     left: 1,
     part: 2,
     story: "answer",
-    move: 2,
+    move: 5,
     peak: 3,
     total: 3, // 青 → 緑 → 必殺技。同色のチャージは省く。
   });
@@ -319,9 +319,9 @@ for (const [phase, left] of [
   ["main", 50],
   ["st", 10],
 ] as const) {
-  await test(phase + "は通常技8種と各チャージ長を独立に予約・復元", () => {
+  await test(phase + "は通常技8種に応じたチャージ長で予約・復元", () => {
     for (let move = 1; move <= 8; move++)
-      for (const total of [2, 3, 4])
+      for (const total of [move <= 2 ? 2 : move <= 5 ? 3 : 4])
         for (const hold of ["judge", "", "overturn"]) {
           assert(isMove(move));
           const s = setup("hold", {
@@ -350,12 +350,10 @@ await test("Vは初回成功限定。復活以外ではアルティメットユ�
       hold,
       holdV: "on",
       move: "9",
-      ultimate: "on",
       holdPeak: "5",
     }).hold!;
     assert.notEqual(h.move, 9);
     assert.equal(!!h.guaranteed, hold === "judge");
-    if (hold === "overturn") assert.equal(h.total, 4);
     assert(h.total);
     assert.equal(h.peak, h.total === 2 ? 1 : h.total);
   }

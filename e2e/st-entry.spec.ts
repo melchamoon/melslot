@@ -145,7 +145,13 @@ for (const [phase, role, part, draw, level] of [
       await expect(
         page.locator(".light-guide[data-tone=silver]"),
       ).toBeVisible();
+      const episode = page.locator(".st-episode");
+      await expect(episode).toBeHidden();
       await finishReveal(page, "paused");
+      await expect(episode).toBeVisible();
+      const gauge = page.locator(".st-gauge");
+      await expect(gauge).toBeVisible();
+      await expect(gauge.locator(".lit")).toHaveCount(0);
       await expect(page.locator("#stStory")).toHaveAttribute("data-step", "1");
       await expect(page.locator(".lcd")).toHaveAttribute(
         "data-st-level",
@@ -158,19 +164,25 @@ for (const [phase, role, part, draw, level] of [
         trigger.totalIn + (role === "replay" ? 0 : 3),
       );
       if (level === 2) {
-        // V shares the winning colours, so only the pacing is fixed.
-        expect(trigger.hold).toMatchObject({ story: "unison" });
+        expect(trigger.hold?.guaranteed).toBe(true);
         expect([2, 3, 4]).toContain(trigger.hold!.total);
         return;
       }
 
       for (let n = 2; n < trigger.hold!.total!; n++) {
         await halt(page);
+        if (n === 2) await expect(episode).toBeVisible();
         await pull(page);
+        await expect(episode).toBeHidden();
+        await expect(gauge.locator(".lit")).toHaveCount((n - 1) * 8 + 1);
       }
       await halt(page);
+      if (trigger.hold!.total === 2) await expect(episode).toBeVisible();
       expect((await read(page)).left).toBe(initialLeft);
       await pull(page);
+      await expect(episode).toBeHidden();
+      await expect(gauge).toBeHidden();
+      await expect(page.locator(".st-episode-stage")).toBeVisible();
       await expect(page.locator("#stStory")).toHaveAttribute(
         "data-step",
         "final",

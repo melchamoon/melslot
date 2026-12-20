@@ -122,8 +122,7 @@ function readVerdict(value: Verdict | null | undefined): Verdict | null {
     win.story = value.story;
     if (colour.rim) win.rim = colour.rim;
     win.move = move;
-    if (win.story === "unison" && value.guaranteed === true)
-      win.guaranteed = true;
+    if (value.guaranteed === true) win.guaranteed = true;
   }
   return win;
 }

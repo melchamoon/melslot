@@ -327,7 +327,7 @@ async function finalStop(page: Page, story: HoldStory, win: boolean) {
     phase: "st",
     hold: win ? "judge" : "",
     move: String(tech[story]),
-    holdTotal: "2",
+    holdTotal: story === "unison" ? "3" : "2",
     holdLeft: "1",
   });
   await turn(page);

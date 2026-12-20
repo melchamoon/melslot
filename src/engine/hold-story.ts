@@ -1,4 +1,10 @@
-import { stages, chargePlan, revivalRates } from "./story-lights.ts";
+import {
+  stages,
+  chargePlan,
+  revivalRates,
+  initialMove,
+  moveTotal,
+} from "./story-lights.ts";
 import { validStoryRight } from "./judge-right.ts";
 import type {
   Technique,
@@ -58,23 +64,8 @@ export function chargePeak(total: number) {
   return stages[total - 2];
 }
 
-export function revivalMove(
-  peak: StoryLevel | undefined,
-  story: HoldStory,
-  track: GameState["track"],
-): Technique {
-  if (peak === 4) return 9;
-  return story === "count" || (story === "unison" && track === "guitar")
-    ? 8
-    : 7;
-}
-
 export function moveRim(h: Hold) {
-  if (h.move === 9) return 5;
-  const total = h.total ?? 2;
-  if (!h.pursuit) return chargePeak(total);
-  // A revival carries the first move's colour, independent of its own length.
-  return !h.peak || h.peak === 1 ? 3 : 4;
+  return h.pursuit ? 5 : chargePeak(h.total ?? 2);
 }
 
 export function storyLevel(s: GameState): StoryLevel {
@@ -99,7 +90,10 @@ export function withStory(s: GameState, hold: Hold, residual?: number): Hold {
     plan.route < revivalRates(s).win[total - 2]
   )
     hold = { ...hold, revival: "win" };
-  const move = hold.guaranteed ? 6 : (hold.move ?? plan.move);
+  const move =
+    hold.move && hold.move !== 9 && moveTotal(hold.move) === total
+      ? hold.move
+      : initialMove(total, plan.roll);
   return {
     ...hold,
     peak: chargePeak(total),
@@ -125,11 +119,6 @@ export function validStory(hold: Hold): boolean {
   if (!Number.isInteger(left) || left < 1 || left > total) return false;
   const { peak, move, pursuit, revival } = hold;
   if (
-    hold.chargeCut !== undefined &&
-    (pursuit || !["none", "white", "red"].includes(hold.chargeCut))
-  )
-    return false;
-  if (
     hold.cutIn !== undefined &&
     (pursuit || !["none", "normal", "red"].includes(hold.cutIn))
   )
@@ -151,11 +140,7 @@ export function validStory(hold: Hold): boolean {
   if (middle !== undefined && !enabled(middle)) return false;
   if (hold.vMissed !== undefined && (!enabled(hold.vMissed) || !guaranteed))
     return false;
-  if (pursuit && (!move || !right || (move === 9) !== (peak === 4)))
+  if (pursuit ? move !== 9 || !right : move === 9 || moveTotal(move) !== total)
     return false;
-  if (move === 9 && !pursuit) return false;
-  return (
-    guaranteed === undefined ||
-    (enabled(guaranteed) && !!right && story === "unison")
-  );
+  return guaranteed === undefined || (enabled(guaranteed) && !!right);
 }

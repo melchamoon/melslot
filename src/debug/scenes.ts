@@ -76,7 +76,6 @@ function section(phase: keyof typeof rushGames, name: string): Group {
         left,
         track: id === "answer" ? "guitar" : "drum",
         hold: move === 9 ? "overturn" : "judge",
-        ...(move === 9 ? { ultimate: "on" } : {}),
         move: String(move === 9 ? 6 : move),
         holdTotal: length,
         holdLeft: length,

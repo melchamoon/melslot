@@ -56,7 +56,7 @@ await test("アンコールは非Vのリプレイ・レア役も必ず発展。�
     );
 });
 
-await test("すべてのVと確定役が必ず強へ。初回だけ3輪が中段に揃い、再読込でも二重に消化しない", () => {
+await test("すべてのVと確定役で当選を維持。初回だけ3輪が中段に揃い、再読込でも二重に消化しない", () => {
   for (const role of [
     "cherry",
     "melon",
@@ -75,13 +75,13 @@ await test("すべてのVと確定役が必ず強へ。初回だけ3輪が中段
     complete(s);
     const triggered = s.hold;
     assert(triggered?.guaranteed && triggered.right);
-    assert.equal(enteringStory(s), "unison");
+    assert.equal(enteringStory(s), triggered.story);
     assert.equal(s.verdict, null);
     const cost = s.replay ? 0 : 3;
     const coins = s.coins;
     if (!s.replay) assert(maxBet(s));
     s = reload(s);
-    assert.equal(enteringStory(s), "unison");
+    assert.equal(enteringStory(s), triggered.story);
     const total = triggered.left;
     for (let turn = total; turn > 0; turn--) {
       assert.equal(s.hold?.total, total);
@@ -101,18 +101,18 @@ await test("すべてのVと確定役が必ず強へ。初回だけ3輪が中段
       s = reload(s);
       assert.equal(enteringStory(s), undefined);
     }
-    assert.equal(s.verdict?.story, "unison");
+    assert.equal(s.verdict?.story, triggered.story);
     assert.equal(s.verdict?.guaranteed, true);
     assert.equal(s.resume, 10);
     assert.equal(s.hits, 1);
     assert(start(s, "miss"));
-    assert.equal(reload(s).spin?.verdict?.story, "unison");
+    assert.equal(reload(s).spin?.verdict?.story, triggered.story);
   }
 });
 
 function four() {
   const s = encore();
-  s.hold = { left: 4, total: 4, part: 0, peak: 4, move: 1, story: "count" };
+  s.hold = { left: 4, total: 4, part: 0, peak: 4, move: 7, story: "count" };
   return s;
 }
 await test("4Gのチャレンジでも道中で当選・昇格。再HOLD・残数延長・物語の変更はしない", () => {
@@ -130,7 +130,7 @@ await test("4Gのチャレンジでも道中で当選・昇格。再HOLD・残�
       left: remaining,
       total: 4,
       peak: 4,
-      move: 1,
+      move: 7,
       story: "count",
       part: 0,
       right,
