@@ -13,8 +13,6 @@ async function protectedFiles() {
   return [...defaults.server.fs.deny, "**/assets/source/**"];
 }
 
-const studioAssets = new Set(["assets/clear.jpg", "assets/solo.jpg"]);
-
 const copyPublic: Plugin = {
   name: "melslot:copy-public",
   apply: "build",
@@ -31,7 +29,6 @@ const copyPublic: Plugin = {
         const path = relative(publicDir, file).replaceAll("\\", "/");
         return (
           publishable(path) &&
-          !studioAssets.has(path) &&
           (debug || (path !== "posters" && !path.startsWith("posters/")))
         );
       },
