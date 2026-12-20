@@ -9,9 +9,12 @@ export function registerServiceWorker() {
     location.protocol === "file:"
   )
     return;
-  window.addEventListener("load", () => {
+  const register = () => {
     navigator.serviceWorker.register("./sw.js").catch(() => {
       /* Play online when storage is restricted. */
     });
-  });
+  };
+  // The cabinet may finish loading its fonts after the load event has fired.
+  if (document.readyState === "complete") register();
+  else window.addEventListener("load", register, { once: true });
 }
