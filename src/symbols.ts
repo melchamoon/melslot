@@ -11,13 +11,13 @@ export const symbolNames = [
   "BAR",
   "リプレイ",
   "セッション柄",
-  "喫茶店",
-  "電波塔",
+  "ギターピック",
+  "スネア",
 ];
 
 export function symbolSource(id: number) {
   const name = symbols[id];
-  const svg = ["bar", "replay", "bloom", "cafe", "tower"].includes(name);
+  const svg = ["bar", "replay", "bloom", "pick", "snare"].includes(name);
   return asset("assets/reels/" + name + (svg ? ".svg" : ".png"));
 }
 

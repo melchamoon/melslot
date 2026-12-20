@@ -45,8 +45,8 @@ export const symbols = [
   "bar",
   "replay",
   "bloom",
-  "cafe",
-  "tower",
+  "pick",
+  "snare",
 ];
 export const roles = {
   miss: ["ハズレ", 0],

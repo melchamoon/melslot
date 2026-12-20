@@ -1,29 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 96">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" stroke-linejoin="round" stroke-linecap="round">
   <defs>
     <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#efffff"/>
+      <stop offset=".22" stop-color="#6ee5ff"/>
+      <stop offset=".49" stop-color="#188aff"/>
+      <stop offset=".52" stop-color="#0a42c1"/>
+      <stop offset=".84" stop-color="#1879ff"/>
+      <stop offset="1" stop-color="#81e8ff"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".12" y2="1">
+      <stop stop-color="#40e2ff"/>
+      <stop offset=".46" stop-color="#138bfc"/>
+      <stop offset=".65" stop-color="#0857e8"/>
+      <stop offset="1" stop-color="#062999"/>
+    </linearGradient>
+    <linearGradient id="pearl" x2=".16" y2="1">
       <stop stop-color="#fff"/>
-      <stop offset=".36" stop-color="#9af7ff"/>
-      <stop offset=".62" stop-color="#308dff"/>
-      <stop offset="1" stop-color="#183cba"/>
+      <stop offset=".55" stop-color="#f8ffff"/>
+      <stop offset="1" stop-color="#a9eaff"/>
     </linearGradient>
-    <linearGradient id="blue" x2="0" y2="1">
-      <stop stop-color="#09c9ff"/>
-      <stop offset=".47" stop-color="#0078ff"/>
-      <stop offset=".62" stop-color="#0048db"/>
-      <stop offset="1" stop-color="#082aab"/>
-    </linearGradient>
-    <path id="loop" d="M30 42C44 17 90 11 125 24L129 18L140 34L119 35L122 30C91 19 51 25 39 43Z"/>
-    <g id="mark">
-      <use href="#loop"/>
-      <use href="#loop" transform="rotate(180 88 48)"/>
-      <path transform="translate(0 -3)" d="M79 41L105 36V54C105 61 91 64 90 58C89 53 94 50 99 50V44L85 47V59C85 66 71 69 70 63C69 58 74 55 79 55Z"/>
+    <path id="plate" d="M43 15H117L144 50L117 85H43L16 50Z"/>
+    <path id="loop" d="M102 44C116 63 97 68 81 68C65 68 57 63 57 53C57 42 66 37 79 37H90L88 41L107 33L87 22L89 29H77C58 29 47 38 47 53C47 68 60 76 81 76C107 76 125 65 113 44Z"/>
+    <path id="play" d="M74 44L92 53L74 62Z"/>
+    <g id="facet">
+      <path d="M18 50L43 17L49 24L29 50Z" fill="#74e4ff"/>
+      <path d="M18 50H29L49 76L43 83Z" fill="#2255cf"/>
+      <path d="M22 49L43 21M23 53L44 80" fill="none" stroke="#9eeaff" stroke-width="1.6"/>
+      <path d="M34 50L41 41L38 50L41 59Z" fill="#a6f6ff"/>
     </g>
   </defs>
-  <g transform="translate(23.056 8.256) scale(.738 .828)">
-    <ellipse cx="88" cy="48" rx="85" ry="45" fill="url(#edge)" stroke="#081c67" stroke-width="4"/>
-    <ellipse cx="88" cy="48" rx="79" ry="39" fill="url(#blue)" stroke="#0050db" stroke-width="2"/>
-    <path d="M13 42C25 4 143 1 162 40C128 31 83 49 13 42Z" fill="#b4f6ff" opacity=".23"/>
-    <use href="#mark" transform="translate(0 2)" fill="#002986" stroke="#002986" stroke-width="2" stroke-linejoin="round"/>
-    <use href="#mark" fill="white" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>
+  <use href="#plate" y="2" fill="#092875" stroke="#071433" stroke-width="5"/>
+  <use href="#plate" fill="url(#edge)" stroke="#082461" stroke-width="3"/>
+  <path d="M47 22H113L135 50L113 78H47L25 50Z" fill="url(#glass)" stroke="#072e95" stroke-width="3"/>
+  <path d="M29 49L48 25H112L130 48C108 37 71 51 29 49Z" fill="#adf7ff" opacity=".34"/>
+  <path d="M41 66Q80 83 119 66L112 76H48Z" fill="#2664e3"/>
+  <use href="#facet"/>
+  <use href="#facet" transform="translate(160 0) scale(-1 1)"/>
+  <path d="M44 17H111M47 82H113" stroke="#c1f9ff" stroke-width="1.8"/>
+  <g stroke="#062564" stroke-width="4" fill="#367ad8" transform="translate(0 2)">
+    <use href="#loop"/>
+    <use href="#play"/>
   </g>
+  <g stroke="#103e99" stroke-width="1.5" fill="url(#pearl)">
+    <use href="#loop"/>
+    <use href="#play"/>
+  </g>
+  <path d="M50 50Q53 32 76 31M76 58V47L87 52" fill="none" stroke="white" stroke-width="1.8"/>
 </svg>

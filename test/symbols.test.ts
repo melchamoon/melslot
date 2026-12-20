@@ -6,7 +6,12 @@ import { barLabel, symbolNames, symbolSource } from "../src/symbols.ts";
 await test("全図柄を解決し、BARとリプレイは文字を焼き込まないSVGを使う", async () => {
   const paths = symbolNames.map((_, id) => symbolSource(id));
   assert.equal(new Set(paths).size, 10);
-  assert.equal(paths[7], "./assets/reels/bloom.svg");
+  assert.deepEqual(symbolNames.slice(8), ["ギターピック", "スネア"]);
+  assert.deepEqual(paths.slice(7), [
+    "./assets/reels/bloom.svg",
+    "./assets/reels/pick.svg",
+    "./assets/reels/snare.svg",
+  ]);
   const art = await readdir(
     new URL("../public/assets/reels/", import.meta.url),
   );
