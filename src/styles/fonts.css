@@ -1,5 +1,18 @@
-/* Machine typefaces. Each face has a single weight, so the whole weight range
-   maps to it instead of synthesising a heavier copy. */
+/* Shared Japanese text faces, including the full range of game weights. */
+@font-face {
+  font-family: "Melslot Sans";
+  src: url(/fonts/noto-sans-jp.woff2);
+  font-display: block;
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: "Melslot Serif";
+  src: url(/fonts/noto-serif-jp.woff2);
+  font-display: block;
+  font-weight: 200 900;
+}
+/* Display faces each have a single weight. Map the whole weight range to it
+   instead of synthesising a heavier copy. */
 @font-face {
   font-family: RocknRoll;
   src: url(/fonts/rocknroll.woff2);
@@ -42,14 +55,14 @@
   font-style: italic;
 }
 :root {
+  --font-sans: "Melslot Sans";
+  --font-serif: "Melslot Serif";
   /* Signage numerals and English call-outs; Japanese falls to the caption. */
-  --font-sign: "Melslot Sign", RocknRoll, "Hiragino Sans", sans-serif;
+  --font-sign: "Melslot Sign", RocknRoll, var(--font-sans);
   /* Rounded heavy Japanese for LCD captions and result labels. */
-  --font-caption:
-    RocknRoll, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic",
-    "Noto Sans CJK JP", sans-serif;
+  --font-caption: RocknRoll, var(--font-sans);
   /* Seven-segment counters. Commas come from the signage face. */
-  --font-segment: Seg7, "Melslot Sign", sans-serif;
+  --font-segment: Seg7, "Melslot Sign", var(--font-sans);
 }
 
 /* Reserved for the ST technique name. */

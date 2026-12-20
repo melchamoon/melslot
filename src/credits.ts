@@ -82,12 +82,14 @@ export function credits() {
       .join("") +
     creditLink(
       asset("fonts/OFL.txt"),
-      "書体：Dela Gothic One、RocknRoll One、Reggae One、Russo One、DSEG7",
+      "書体：Dela Gothic One、RocknRoll One、Reggae One、Russo One、DSEG7、Noto Sans JP、Noto Serif JP",
       "Copyright 2020 The Dela Gothic Project Authors<br>" +
         "Copyright 2020 The RocknRoll Project Authors<br>" +
         "Copyright 2020 The Reggae Project Authors<br>" +
         "Copyright (c) 2011-2012, Jovanny Lemonad<br>" +
-        "Copyright (c) 2017, keshikan<br>SIL Open Font License 1.1",
+        "Copyright (c) 2017, keshikan<br>" +
+        "Copyright 2014-2021 Adobe<br>" +
+        "Copyright 2012 Google Inc.<br>SIL Open Font License 1.1",
     ) +
     "</div>"
   );

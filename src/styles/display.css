@@ -129,5 +129,5 @@ dialog #content .primary {
   font-weight: 400 1000;
 }
 #event {
-  font-family: Dela, "Hiragino Kaku Gothic ProN", sans-serif;
+  font-family: Dela, var(--font-sans);
 }

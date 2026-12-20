@@ -3,11 +3,14 @@ Copyright 2020 The RocknRoll Project Authors (https://github.com/fontworks-fonts
 Copyright 2020 The Reggae Project Authors (https://github.com/fontworks-fonts/Reggae)
 Copyright (c) 2011-2012, Jovanny Lemonad (jovanny.ru), with Reserved Font Name "Russo"
 Copyright (c) 2017, keshikan (http://www.keshikan.net), with Reserved Font Name "DSEG"
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+Copyright 2012 Google Inc. All Rights Reserved.
 
 dela.woff2, rocknroll.woff2, reggaeone.woff2 and sign.woff2 are subsets of
 Dela Gothic One, RocknRoll One, Reggae One and Russo One. sign.woff2 is renamed "Melslot Sign" because
 "Russo" is a Reserved Font Name. dseg7.woff2 is DSEG7 Classic Bold
 from DSEG v0.46, unmodified.
+noto-sans-jp.woff2 and noto-serif-jp.woff2 are subsets of Noto Sans JP and Noto Serif JP.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

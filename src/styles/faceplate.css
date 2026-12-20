@@ -35,8 +35,7 @@
   color: white;
   font:
     400 min(8.35cqw, 14.8cqh)/1.2 Dela,
-    "Hiragino Kaku Gothic ProN",
-    sans-serif;
+    var(--font-sans);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -68,8 +67,7 @@
   gap: 0.13em;
   font:
     400 5.85cqw/1.08 Dela,
-    "Hiragino Kaku Gothic ProN",
-    sans-serif;
+    var(--font-sans);
   font-synthesis: none;
   white-space: nowrap;
   text-align: center;

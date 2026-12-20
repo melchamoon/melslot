@@ -73,7 +73,7 @@
   gap: 0.75cqw;
   text-align: center;
   transform: rotate(-4deg);
-  font-family: Dela, sans-serif;
+  font-family: Dela, var(--font-sans);
   white-space: nowrap;
 }
 #awardArt span {

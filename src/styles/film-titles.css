@@ -20,8 +20,7 @@
 .filmTitle b {
   font:
     1000 9cqw / 1.1 Dela,
-    "Hiragino Kaku Gothic ProN",
-    sans-serif;
+    var(--font-sans);
   display: block;
   letter-spacing: -0.025em;
   white-space: nowrap;

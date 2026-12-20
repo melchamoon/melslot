@@ -8,7 +8,7 @@
   background: none;
   font:
     400 6.7cqw/1.24 "Reggae One",
-    sans-serif;
+    var(--font-sans);
   filter: drop-shadow(0 0.4cqw #1f0925);
   white-space: pre;
 }

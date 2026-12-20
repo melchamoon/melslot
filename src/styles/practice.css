@@ -146,8 +146,7 @@ main[data-calm] #practiceResult:not([hidden]) {
 #practiceResult b {
   font:
     1000 6.4cqw / 1.4 Dela,
-    "Hiragino Kaku Gothic ProN",
-    sans-serif;
+    var(--font-sans);
   letter-spacing: -0.05em;
   white-space: nowrap;
   paint-order: stroke fill;

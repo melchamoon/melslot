@@ -15,13 +15,6 @@ const pulse = (x: number, w: number) => Math.exp(-((x / w) ** 2));
 const glyphWidth = 6.7 * 0.94;
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
-let primed = false;
-export function primeMoveFont() {
-  if (primed) return;
-  primed = true;
-  void document.fonts.load('24px "Reggae One"').catch(() => {});
-}
-
 export function moveHeading(heading: HTMLElement) {
   const light = document.createElement("div");
   light.className = "st-move-light";

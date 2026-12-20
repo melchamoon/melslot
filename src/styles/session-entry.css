@@ -34,7 +34,7 @@
     width: max-content;
     font:
       9.4cqw/1.23 Dela,
-      sans-serif;
+      var(--font-sans);
     letter-spacing: -0.055em;
     transform: translateX(-50%) skew(-9deg) rotate(-4deg);
     transform-origin: 0 50%;
@@ -80,7 +80,7 @@
     background: none;
     font:
       6.3cqw Dela,
-      sans-serif;
+      var(--font-sans);
     letter-spacing: -0.06em;
     margin-left: 1.35cqw;
     color: white;

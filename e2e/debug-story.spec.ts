@@ -253,6 +253,37 @@ for (const [move, line, gold] of [
     await stop(page, "23");
     const shout = page.locator("#suspense[data-shout] svg");
     await expect(shout).toHaveAccessibleName(line);
+    await expect(shout.locator("text").first()).toHaveCSS(
+      "font-family",
+      /Melslot Sans/,
+    );
+    await expect(shout.locator("text").first()).toHaveCSS("font-weight", "900");
+    if (move === 6 && !gold && info.project.name === "chrome") {
+      const client = await page.context().newCDPSession(page);
+      try {
+        await client.send("DOM.enable");
+        await client.send("CSS.enable");
+        const { root } = await client.send("DOM.getDocument");
+        const { nodeIds } = await client.send("DOM.querySelectorAll", {
+          nodeId: root.nodeId,
+          selector: "#suspense[data-shout] svg text",
+        });
+        expect(nodeIds).toHaveLength(Array.from(line).length);
+        for (const nodeId of nodeIds) {
+          const { fonts } = await client.send("CSS.getPlatformFontsForNode", {
+            nodeId,
+          });
+          expect(fonts).toEqual([
+            expect.objectContaining({
+              familyName: expect.stringMatching(/^Noto Sans JP(?:\s|$)/),
+              isCustomFont: true,
+            }),
+          ]);
+        }
+      } finally {
+        await client.detach();
+      }
+    }
     await expect(shout.locator(".shout-beat").first()).toHaveCSS(
       "stroke",
       move === 1 ? "rgb(173, 0, 36)" : "rgb(17, 22, 48)",

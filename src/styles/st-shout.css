@@ -17,10 +17,7 @@
 }
 #suspense[data-shout] b {
   display: block;
-  font:
-    900 1em "Hiragino Sans",
-    "Yu Gothic",
-    sans-serif;
+  font: 900 1em var(--font-sans);
   letter-spacing: normal;
   -webkit-text-stroke: 0;
   text-shadow: none;

@@ -150,7 +150,7 @@
   border: none;
 }
 #auto i {
-  font: 900 14px Arial;
+  font: 900 14px var(--font-sans);
   border-left: 1px solid #1210254d;
   padding-left: 10px;
   margin-left: 6px;

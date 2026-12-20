@@ -618,6 +618,8 @@ document.addEventListener("visibilitychange", () => {
     update();
   }
 });
+// Load even the faces used only by later scenes before showing the cabinet.
+await Promise.allSettled([...document.fonts].map((face) => face.load()));
 update();
 if (sound) prepareAudio();
 $("cabinet").inert = false;

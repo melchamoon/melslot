@@ -10,7 +10,7 @@ main {
   height: 896px;
   overflow: hidden;
   text-align: center;
-  font-family: Dela, "Hiragino Sans", sans-serif;
+  font-family: Dela, "Melslot Sans";
   background: #f3300a;
   color: white;
   isolation: isolate;
@@ -108,9 +108,7 @@ main > * {
   background: #14120ff7;
   color: #fff4cc;
   border-inline: 2px solid #ffdc7a;
-  font:
-    900 25px/1.24 "Hiragino Mincho ProN",
-    serif;
+  font: 900 25px/1.24 "Melslot Serif";
 }
 .banner {
   width: 590px;
@@ -137,7 +135,7 @@ svg {
   overflow: visible;
 }
 .headline {
-  font-family: "Hiragino Mincho ProN", "YuMincho", serif;
+  font-family: "Melslot Serif";
   font-weight: 900;
   filter: drop-shadow(0 3px 2px #210e00bb);
   transform: rotate(-10deg) skewX(-7deg);
@@ -156,9 +154,7 @@ svg {
   width: 146px;
   padding-left: 4px;
   letter-spacing: 4px;
-  font:
-    800 23px/31px "Hiragino Sans",
-    sans-serif;
+  font: 800 23px/31px "Melslot Sans";
   background: var(--gold);
   color: #171409;
   transform: rotate(-5deg);
@@ -183,10 +179,7 @@ svg {
 .footer {
   width: 100%;
   bottom: 0;
-  font:
-    800 22px/32px "Hiragino Sans",
-    "Yu Gothic",
-    sans-serif;
+  font: 800 22px/32px "Melslot Sans";
   padding: 12px 0 14px;
   letter-spacing: 1px;
   color: #171309;

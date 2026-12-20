@@ -30,8 +30,7 @@
   white-space: nowrap;
   font:
     900 7.65cqw/1.45 Dela,
-    "Hiragino Sans",
-    sans-serif;
+    var(--font-sans);
   color: #fff;
   text-shadow:
     0 -0.17cqw var(--lit),

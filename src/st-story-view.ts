@@ -8,7 +8,7 @@ import {
   settleStill,
 } from "./st-art.ts";
 import { portraitCut, primePortraits } from "./portrait-cut.ts";
-import { moveHeading, primeMoveFont } from "./st-move.ts";
+import { moveHeading } from "./st-move.ts";
 import { showVictory } from "./st-victory.ts";
 import type { GameState } from "./engine/types.ts";
 import {
@@ -201,7 +201,6 @@ export function showStory(s: GameState, aligning: boolean, auto: boolean) {
   follow(s, aligning ? undefined : next);
   if (s.mode === "rush") {
     primeStory();
-    primeMoveFont();
     primePortraits();
   }
   if (!next?.stops || next.stops === 3 || !local)

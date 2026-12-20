@@ -56,16 +56,22 @@ function headline(text: string, size: number, width: number) {
 }
 
 export async function posterHtml() {
-  const [drums, guitar, cabinet, dela, styles] = await Promise.all([
-    dataUrl("public/assets/cut-drum.jpg", "image/jpeg"),
-    dataUrl("public/assets/cut-string.jpg", "image/jpeg"),
-    dataUrl("tools/introduction/cabinet.jpg", "image/jpeg"),
-    dataUrl("public/fonts/dela.woff2", "font/woff2"),
-    readFile(new URL("./poster.css", import.meta.url), "utf8"),
-  ]);
+  const [drums, guitar, cabinet, dela, sans, serif, styles] = await Promise.all(
+    [
+      dataUrl("public/assets/cut-drum.jpg", "image/jpeg"),
+      dataUrl("public/assets/cut-string.jpg", "image/jpeg"),
+      dataUrl("tools/introduction/cabinet.jpg", "image/jpeg"),
+      dataUrl("public/fonts/dela.woff2", "font/woff2"),
+      dataUrl("public/fonts/noto-sans-jp.woff2", "font/woff2"),
+      dataUrl("public/fonts/noto-serif-jp.woff2", "font/woff2"),
+      readFile(new URL("./poster.css", import.meta.url), "utf8"),
+    ],
+  );
   return `<!doctype html><html lang="ja"><meta charset="utf-8">
     <style>
       @font-face { font-family: Dela; src: url(${dela}); }
+      @font-face { font-family: "Melslot Sans"; src: url(${sans}); font-weight: 100 900; }
+      @font-face { font-family: "Melslot Serif"; src: url(${serif}); font-weight: 200 900; }
       ${styles}
     </style>
     <main aria-label="スロットめるちゃも 新台入荷">

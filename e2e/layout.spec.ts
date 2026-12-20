@@ -1,5 +1,73 @@
 import type { Page } from "@playwright/test";
+import { readFileSync, readdirSync } from "node:fs";
 import { test, expect } from "./fixtures.ts";
+import { productionURL } from "./ports.ts";
+
+test("本番の同梱書体でゲームと告知の全文字を描画できる", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "chrome", "CDP で実際の書体を確認する");
+  const files = [
+    "index.html",
+    "tools/introduction/poster.ts",
+    ...readdirSync("src", { recursive: true, encoding: "utf8" })
+      .filter((path) => /\.(ts|css|json)$/.test(path))
+      .map((path) => "src/" + path),
+  ];
+  // Match the characters collected by tools/subset-fonts.py, including the
+  // Japanese space. A new glyph must be bundled before it reaches the UI.
+  const characters = [
+    ...new Set(
+      files.flatMap((path) =>
+        Array.from(readFileSync(path, "utf8")).filter((char) =>
+          /[\p{L}\p{M}\p{N}\p{P}\p{S} \u3000]/u.test(char),
+        ),
+      ),
+    ),
+  ]
+    .sort()
+    .join("");
+  await page.goto(productionURL);
+  const families = ["Melslot Sans", "Melslot Serif"];
+  await page.evaluate(
+    ({ text, faces }) => {
+      for (const [i, family] of faces.entries()) {
+        const node = document.createElement("p");
+        node.id = "font-coverage-" + i;
+        node.style.fontFamily = family;
+        node.style.position = "absolute";
+        node.style.opacity = "0.01";
+        node.textContent = text;
+        document.body.append(node);
+      }
+    },
+    { text: characters, faces: families },
+  );
+  const client = await page.context().newCDPSession(page);
+  try {
+    await client.send("DOM.enable");
+    await client.send("CSS.enable");
+    const { root } = await client.send("DOM.getDocument");
+    for (const [i, family] of ["Noto Sans JP", "Noto Serif JP"].entries()) {
+      const { nodeId } = await client.send("DOM.querySelector", {
+        nodeId: root.nodeId,
+        selector: "#font-coverage-" + i,
+      });
+      const { fonts } = await client.send("CSS.getPlatformFontsForNode", {
+        nodeId,
+      });
+      expect(fonts, family).toEqual([
+        expect.objectContaining({
+          familyName: expect.stringContaining(family),
+          isCustomFont: true,
+        }),
+      ]);
+    }
+  } finally {
+    await client.detach();
+  }
+});
+
 for (const [width, height] of [
   [320, 568],
   [375, 667],
@@ -13,6 +81,17 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator("#cabinet")).toHaveCSS(
+      "font-family",
+      /Melslot Sans/,
+    );
+    expect(
+      await page.evaluate(() =>
+        [...document.fonts]
+          .filter((face) => face.status !== "loaded")
+          .map((face) => face.family),
+      ),
+    ).toEqual([]);
     const rect = await page.locator("main").boundingBox();
     if (!rect) throw Error("missing cabinet");
     expect(rect.height).toBeLessThanOrEqual(height + 1);

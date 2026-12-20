@@ -92,7 +92,7 @@
   min-height: 5.7cqw;
   font:
     400 3.65cqw/1.22 Dela,
-    sans-serif;
+    var(--font-sans);
   color: #fff9e2;
   letter-spacing: 0.16cqw;
   text-shadow: 0 0.28cqw 0.16cqw #000;
@@ -123,8 +123,7 @@
   position: relative;
   font:
     400 9.85cqw/1.22 Dela,
-    "Arial Black",
-    sans-serif;
+    var(--font-sans);
   letter-spacing: -0.1cqw;
   transform: skewX(-10deg);
   color: #ffda69;

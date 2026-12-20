@@ -54,7 +54,7 @@
   padding: 0.12cqw 1.1cqw 0.85cqw;
   font:
     400 12.15cqw/1.12 Dela,
-    sans-serif;
+    var(--font-sans);
   letter-spacing: -0.2cqw;
   transform: skew(-10deg) rotate(-3deg);
   transform-origin: center bottom;

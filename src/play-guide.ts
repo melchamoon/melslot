@@ -48,7 +48,8 @@ export function playGuide() {
     "</div>" +
     arrow("終了後") +
     scene(`アンコールRUSH ${rushGames.st}G`, "st-duet") +
-    '<p class="flow-repeat">↻ ボーナス後もライブRUSH継続</p></section>' +
+    '<p class="flow-repeat"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M13 7a5 5 0 1 0-1.5 4.6M13 2v5H8"/></svg>' +
+    " ボーナス後もライブRUSH継続</p></section>" +
     arrow("1,000pt到達がチャンス") +
     scene("上位セッション", "wagakki") +
     '<div class="flow-pair"><div>' +

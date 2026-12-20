@@ -66,16 +66,13 @@
   color: var(--tone);
   font:
     400 3.6cqw/1.55 Dela,
-    sans-serif;
+    var(--font-sans);
   letter-spacing: 0.11cqw;
   border-left: 0.64cqw solid;
   background: linear-gradient(90deg, var(--ink), #120f2cc7 80%, transparent);
 }
 .failure-card[data-kind="extra"] span {
-  font:
-    850 3.95cqw/1.47 "Hiragino Mincho ProN",
-    "Yu Mincho",
-    serif;
+  font: 850 3.95cqw/1.47 var(--font-serif);
   letter-spacing: 0.25em;
 }
 .failure-card b {

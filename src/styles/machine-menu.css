@@ -172,6 +172,11 @@ dialog .flow-repeat {
   font-size: 11px;
   text-align: center;
 }
+.flow-repeat svg {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+}
 .strip-layout {
   margin: 0 auto;
   max-width: 288px;

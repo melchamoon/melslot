@@ -58,7 +58,7 @@
   white-space: nowrap;
   font:
     400 min(12.85cqw, calc(83cqw / var(--places))) / 1.15 Dela,
-    sans-serif;
+    var(--font-sans);
   letter-spacing: -0.045em;
   text-shadow:
     0 0.4cqw 0 #cb7b36,

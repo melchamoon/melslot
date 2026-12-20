@@ -20,7 +20,7 @@
   color: #fff5d4;
   text-align: center;
   white-space: nowrap;
-  font-family: Dela, sans-serif;
+  font-family: Dela, var(--font-sans);
   pointer-events: none;
 }
 #bonusResult:is([data-kind="blue"], [data-kind="legend"]):not([hidden]) {

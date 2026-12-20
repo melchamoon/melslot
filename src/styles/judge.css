@@ -117,7 +117,7 @@
 .judge-title {
   font:
     400 9.9cqw/1.24 Dela,
-    sans-serif;
+    var(--font-sans);
   letter-spacing: -0.31cqw;
   padding-inline: 0.85cqw;
   transform: skewX(-10deg);

@@ -21,7 +21,7 @@
   color: var(--accent);
   font:
     italic 4.8cqw/1.55 Dela,
-    sans-serif;
+    var(--font-sans);
   transform: rotate(-3deg);
 }
 #recap.failed #tourValue {
