@@ -50,7 +50,6 @@ export const bonusScenes: Record<BonusMusic, string> = {
 
 type CabinetCue =
   | Exclude<Cue, `overlay${string}`>
-  | "overlayResultMediumA"
   | "overlayResultRainbowA"
   | "overlayResultRainbowB";
 export const cueScenes: Record<CabinetCue, string> = {
@@ -94,10 +93,8 @@ export const cueScenes: Record<CabinetCue, string> = {
   jackpotHit: "7 が揃った瞬間。",
   driveBlackout: "DUAL DRIVE の確定画面が暗転する瞬間。",
   sirenHigh: "DUAL DRIVE のロゴ出現。",
-  overlayResultMediumA:
-    "STの復活技（アルティメットユニゾン以外）のレバーオン。",
   overlayResultRainbowA:
-    "STのアルティメットユニゾンの復活レバー、DUAL DRIVEで300枚以上の上乗せを示唆する第1停止の虹カット。",
+    "STの復活技の技名表示、DUAL DRIVEで300枚以上の上乗せを示唆する第1停止の虹カット。",
   overlayResultRainbowB:
     "DUAL DRIVEの最終停止後、MAX BETで合計枚数のリザルトを開いたとき。",
 };

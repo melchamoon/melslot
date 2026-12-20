@@ -108,10 +108,7 @@ function showFrame(
       const animate = !document.hidden && !$("panel").open;
       if (animate) {
         playSample("moveTitle");
-        if (frame.pursuit)
-          playSample(
-            frame.move === 9 ? "overlayResultRainbowA" : "overlayResultMediumA",
-          );
+        if (frame.pursuit) playSample("overlayResultRainbowA");
       }
       moveName.show(move, animate, storyTitle(frame));
     };

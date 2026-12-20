@@ -318,7 +318,7 @@ SKY BONUS、DUAL DRIVE、DUAL BONUS の毎ゲームの上乗せと、SKY BONUS�
 [必殺技の専用音](/src/engine/sound-cues.ts)は初回と復活で鳴らすタイミングが異なる。再読み込みでは鳴り直さない。
 
 - 初回は第1停止でカットインが出たときだけ鳴らす。通常は `green-room-entry.mp3`、赤は `hot-cut.wav`。
-- 復活演出が終わると、復活技の絵と同時に `rapid-stop.wav` を鳴らし、480ms後の技名表示で `overlay-result-medium-a.wav` を鳴らす。アルティメットユニゾンだけ `overlay-result-rainbow-a.wav`。第1停止では赤・虹どちらのカットインでも `hot-cut.wav` を鳴らす。
+- 復活演出が終わると、復活技の絵と同時に `rapid-stop.wav` を鳴らし、480ms後の技名表示で `move-title.wav` とボーナス当選確定を示す `overlay-result-rainbow-a.wav` を鳴らす。第1停止では赤・虹どちらのカットインでも `hot-cut.wav` を鳴らす。
 
 失敗画面の第3停止でも当落にかかわらず入賞音を鳴らす。
 

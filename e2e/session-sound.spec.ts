@@ -322,7 +322,7 @@ for (const ultimate of [false, true]) {
             "moveTitle",
             "hotCut",
             "moveTitle",
-            ultimate ? "overlayResultRainbowA" : "overlayResultMediumA",
+            "overlayResultRainbowA",
           ]);
         await stop(page, "3");
         if (i !== 1)
@@ -340,7 +340,7 @@ for (const ultimate of [false, true]) {
         "moveTitle",
         "hotCut",
         "moveTitle",
-        ultimate ? "overlayResultRainbowA" : "overlayResultMediumA",
+        "overlayResultRainbowA",
         "hotCut",
       ]);
       await stop(page, "1");
@@ -348,7 +348,7 @@ for (const ultimate of [false, true]) {
         "moveTitle",
         "hotCut",
         "moveTitle",
-        ultimate ? "overlayResultRainbowA" : "overlayResultMediumA",
+        "overlayResultRainbowA",
         "hotCut",
       ]);
       await page.reload();
