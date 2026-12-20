@@ -78,10 +78,6 @@
     animation: none;
   }
 }
-main[data-mode="finale"]:has(#bonusOrder:not([hidden]))
-  .filmTitle[data-film="finale"] {
-  bottom: 10cqw;
-}
 @media (prefers-reduced-motion: no-preference) {
   main:not([data-calm]) .filmTitle[data-film="finale"]:not(.still) b {
     animation:

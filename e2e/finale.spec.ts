@@ -48,12 +48,19 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
       document.querySelector<HTMLVideoElement>(".lcd>video")!.currentTime >
       1.88,
   );
+  const dialogue = page.locator("#filmLine:not(.above):not(:empty)");
+  await expect(dialogue).toBeVisible();
+  const subtitleBottom = await dialogue.evaluate(
+    (el) => getComputedStyle(el).bottom,
+  );
   await page.screenshot({
     path: "test-results/" + info.project.name + "/fireworks.png",
   });
   for (const i of live.spin.nav)
     await page.locator(".stops button").nth(i).click();
   await expect(page.locator("#count")).toHaveText("LAST 9G");
+  await expect(page.locator("#bonusOrder")).toBeHidden();
+  await expect(dialogue).toHaveCSS("bottom", subtitleBottom);
   const before = await film.evaluate((v: HTMLVideoElement) => v.currentTime);
   await forceNext(page, "orderBell");
   await page.click("#lowerPanel");
@@ -64,7 +71,8 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   const second = await game();
   for (const i of second.spin.nav)
     await page.locator(".stops button").nth(i).click();
-  const title = page.locator('.filmTitle[data-film="finale"] b');
+  const titleBox = page.locator('.filmTitle[data-film="finale"]');
+  const title = titleBox.locator("b");
   const checkStill = async () => {
     expect(
       await title.evaluate((el) => {
@@ -74,9 +82,8 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
       }),
     ).toBe(true);
     await expect(title).toBeVisible();
-    await expect(page.locator('.filmTitle[data-film="finale"]')).toHaveText(
-      "NEXT STAGE",
-    );
+    await expect(titleBox).toHaveText("NEXT STAGE");
+    await expect(titleBox).toHaveCSS("bottom", "0px");
     await expect(page.locator("#filmLine")).toContainText("あの曲！！");
     await expect(page.locator("#filmLine > *")).toHaveCount(0);
     await expect(page.locator("#stage")).toHaveText("ENDING");
@@ -111,6 +118,8 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
   await expect(page.locator("#count")).toHaveText("LAST 7G");
   await expect(film).toBeVisible();
   await expect(film).toHaveJSProperty("ended", true);
+  await expect(page.locator("#bonusOrder")).toBeVisible();
+  await checkStill();
   const third = await game();
   for (const i of third.spin.nav)
     await page.locator(".stops button").nth(i).click();
