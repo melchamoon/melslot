@@ -303,14 +303,16 @@ for (const [kind, game] of [
         // Landing strips temporarily include the extra symbols traversed by
         // the brake. Compare only after all three landing motions settle.
         await expect(page.locator(".reel .strip > .cell")).toHaveCount(12);
+        // The portrait reaction runs on an inner element of the speech bubble.
         await expect
           .poll(() =>
             page
               .locator(".lyric")
               .evaluate(
                 (el) =>
-                  el.getAnimations().filter((a) => a.playState === "running")
-                    .length,
+                  el
+                    .getAnimations({ subtree: true })
+                    .filter((a) => a.playState === "running").length,
               ),
           )
           .toBe(0);
