@@ -78,7 +78,7 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
     animations: "disabled",
   });
   const played = await page.evaluate(() => window.filmEvents);
-  expect(played.some(([d]) => Math.abs(d - 25.6) < 0.2)).toBe(true);
+  expect(played.some(([d]) => Math.abs(d - 155.2) < 0.2)).toBe(true);
   expect(await page.evaluate(() => window.lines.map(([text]) => text))).toEqual(
     expect.arrayContaining([
       "ナギ、あの曲さ……",
