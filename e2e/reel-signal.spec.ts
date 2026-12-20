@@ -67,7 +67,7 @@ for (const [flag, tone, end] of [
       );
       await expect(artwork).toHaveCount(3);
       for (const img of await artwork.all()) {
-        await expect(img).toHaveAttribute("src", /reels\/bloom[.]svg$/);
+        await expect(img).toHaveAttribute("src", /reels\/bloom[.]png$/);
         await expect(img).toHaveJSProperty("naturalWidth", 512);
       }
       await page.clock.runFor(lightSpan - 1);
