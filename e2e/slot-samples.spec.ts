@@ -182,13 +182,14 @@ test("会話だけで終わるときと、会話中に練習へ進んだとき�
   }
 });
 
-test("STの初回は逆回転音、最終は決着音。大当り専用音は結果の次レバーまで鳴らさない", async ({
+test("STの初回は逆回転音、必殺技は通常カットイン音。大当り専用音は結果の次レバーまで鳴らさない", async ({
   page,
 }) => {
   await forceDetails(page, "hold", {
     phase: "intro",
     hold: "judge",
     move: "1",
+    cutIn: "normal",
     holdTotal: "2",
   });
   await page.click("#lowerPanel");
@@ -209,7 +210,7 @@ test("STの初回は逆回転音、最終は決着音。大当り専用音は結
     await press(page, "231");
     await stopped(page, ["reveal"]);
     expect(
-      (await playLog(page)).filter((t) => t.key === "buildUp"),
+      (await playLog(page)).filter((t) => t.key === "normalCut"),
     ).toHaveLength(turn - 1);
   }
   await expect(page.locator("#suspense")).toBeVisible();
