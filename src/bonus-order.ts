@@ -1,4 +1,4 @@
-import { driveHidesOrder, remainingReels } from "./stop-order.ts";
+import { hidesOrder, remainingReels } from "./stop-order.ts";
 import type { GameState, Spin } from "./engine/types.ts";
 import { $ } from "./dom.ts";
 import dial from "./bonus-order.svg?raw";
@@ -104,7 +104,7 @@ export function paintStops(
   blocked: boolean,
 ) {
   const spin = blocked ? null : s.spin;
-  const hideOrder = !!s.amount || driveHidesOrder(s);
+  const hideOrder = hidesOrder(s);
   const nav = hideOrder ? null : spin?.nav;
   const remaining = nav && spin ? remainingReels(spin, nav) : [];
   const next = remaining[0];

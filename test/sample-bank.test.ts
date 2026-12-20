@@ -30,6 +30,7 @@ const packed = await readFile(
 );
 const bytes = Uint8Array.from(packed).buffer;
 const checksums = {
+  navLever: "e18e74ce8edd0ca7866626856c10de09d40ff4d0f9b5a0b727114dee3d56352d",
   failure: "ad4bea612eb57a5fa1be846a4c1bdcb9da27d1c61e512a9b851df40ab28df214",
   giftMiss: "e17ebc1d34dd0ac2ea63299bd96e6cb06172dab916125ea55d47a2d5d0249d0a",
   bell: "6031ec91922de74432221e0110c04b9cd8945e03ede9435f1e611b3ea2f522f1",
@@ -145,9 +146,9 @@ const bank = await readBank(
   roundTrip,
 );
 
-await test("組み込んだ41音の波形・割り当てとセリフの音量を保持する", () => {
+await test("組み込んだ42音の波形・割り当てとセリフの音量を保持する", () => {
   assert.equal(bank.size, cues.length);
-  assert.equal(bank.size, 41);
+  assert.equal(bank.size, 42);
   assert.equal(bank.get("dialogue")?.level, 0.12);
   for (const key of cues) {
     const entry = bank.get(key)!;

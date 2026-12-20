@@ -4,6 +4,7 @@ import { alignsReels } from "./engine/verdict.ts";
 import type { reelReveal } from "./reel-reveal.ts";
 import type { LeverAccent } from "./reveal-timing.ts";
 import { storyCue } from "./st-story.ts";
+import { hidesOrder } from "./stop-order.ts";
 
 export function leverRevealTiming(
   spin: GameState["spin"],
@@ -59,7 +60,8 @@ export function leverReveal(
     // The jackpot recording would give the freeze away.
     const heldAccent = freezeColor && verdict?.won ? accent : undefined;
     if (accent && !heldAccent) playAccent(accent, s);
-    else lever();
+    if (s.spin?.nav && !hidesOrder(s)) playSample("navLever");
+    else if (!accent || heldAccent) lever();
     // A reversal defers the first rise to the actual story opening.
     if (chance && align) reveal.start(from, "chance", onset);
     if (!reveal.active) playStoryAccent(s);

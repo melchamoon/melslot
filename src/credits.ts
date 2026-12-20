@@ -14,6 +14,10 @@ export const bellCredit = "効果音：Springin’ Sound Stock";
 export const bellSource =
   "https://www.springin.org/sound-stock/category/system/";
 
+export const navCredit = "効果音：Game Start by plasterbrain";
+export const navSource =
+  "https://freesound.org/people/plasterbrain/sounds/243020/";
+
 const library = soundSource + "sounds/bgm/";
 export const musicCredits = [
   {
@@ -58,6 +62,7 @@ export function credits() {
     "</div>" +
     creditLink(soundSource, soundCredit) +
     creditLink(bellSource, bellCredit) +
+    creditLink(navSource, navCredit, "CC0") +
     musicCredits
       .map(
         ({ label, songs }) =>

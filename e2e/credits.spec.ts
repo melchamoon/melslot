@@ -63,6 +63,16 @@ for (const [edition, path] of [
         await expect(page.locator("#notices")).toContainText(
           bellCredit + " " + bellSource,
         );
+      await expect(
+        panel.getByRole("link", { name: /Game Start by plasterbrain/ }),
+      ).toHaveAttribute(
+        "href",
+        "https://freesound.org/people/plasterbrain/sounds/243020/",
+      );
+      if (standalone)
+        await expect(page.locator("#notices")).toContainText(
+          "Game Start by plasterbrain (CC0)",
+        );
       const originals = panel
         .locator(".credit-songs")
         .first()
@@ -107,7 +117,7 @@ for (const [edition, path] of [
       );
       await expect(font).toContainText("SIL Open Font License 1.1");
       const links = panel.getByRole("link");
-      await expect(links).toHaveCount(music.length + 3);
+      await expect(links).toHaveCount(music.length + 4);
       await expect(panel).not.toContainText("ジングル#24");
       if (standalone)
         await expect(page.locator("#notices")).not.toContainText("jingle-24");

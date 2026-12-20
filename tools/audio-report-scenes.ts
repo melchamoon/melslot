@@ -48,6 +48,7 @@ export const cueScenes: Record<CabinetCue, string> = {
   result: "ボーナス終了の最後の停止。",
   session:
     "弱・強セッション目の入賞、練習への誘い、ST の物語で縁が青・黄・緑・赤に変わるとき、LIVE JUDGE 中のリール停止。",
+  navLever: "押し順ナビが出るゲームのレバーオン。",
   reelStop: "通常のリール停止。7 揃いでは大当り音と重なる。",
   jackpot:
     "ボーナス確定の逆回転から確定画面まで。上位への復帰告知や擬似導光板のプレビューにも使う。",

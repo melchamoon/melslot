@@ -15,6 +15,7 @@ export function stopCabinetSamples(
   stopSample("driveBlackout");
   // Let the short entrance chime finish even on a quick first stop.
   if (reason !== "stop") {
+    stopSample("navLever");
     stopSample("power");
     stopSample("failure");
     stopSample("session");

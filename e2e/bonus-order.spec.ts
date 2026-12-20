@@ -5,6 +5,8 @@ import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
 import { enterBonus, payingBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext, toggleAuto } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { seedSave } from "./save.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 
 function play(s: GameState, flag: Flag) {
   expect(start(s, flag, () => 0.92)).toBe(true);
@@ -222,6 +224,35 @@ test("ボーナス中の押し順ベルはナビを出し、右下がりベル�
   await expect(page.locator("#bonusOrder")).toBeHidden();
   await expect(page.locator(".stops button:enabled")).toHaveCount(3);
   await expect(page.locator(".stops button[data-nav]")).toHaveCount(0);
+});
+
+test("ナビが出るレバーだけ専用音を鳴らし、停止と復元で繰り返さない", async ({
+  page,
+}) => {
+  const s = initial();
+  enterBonus(s, "bonus");
+  play(s, "common");
+  await observeTakes(page);
+  await seedSave(page, { s, sound: true }, 0.92);
+  await page.goto("/");
+  await readyTakes(page);
+  const count = async () =>
+    (await playLog(page)).filter(({ key }) => key === "navLever").length;
+  await forceNext(page, "bell");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#bonusOrder")).toBeVisible();
+  await expect.poll(count).toBe(1);
+  await page.click("#lowerPanel");
+  expect(await count()).toBe(1);
+  await page.reload();
+  await readyTakes(page);
+  await expect(page.locator("#bonusOrder")).toBeVisible();
+  expect(await count()).toBe(0);
+  for (let i = 0; i < 2; i++) await page.click("#lowerPanel");
+  await forceNext(page, "common");
+  await page.click("#lowerPanel");
+  await expect(page.locator("#bonusOrder")).toBeHidden();
+  expect(await count()).toBe(0);
 });
 
 test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUSではナビを表示する", async ({

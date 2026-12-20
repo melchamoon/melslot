@@ -50,6 +50,7 @@ export const packedCues = [
   "driveBlackout",
   "giftMiss",
   "failure",
+  "navLever",
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];

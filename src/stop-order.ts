@@ -6,6 +6,10 @@ export function driveHidesOrder(s: GameState) {
   return s.mode === "legend" || s.bonusNotice?.kind === "legend";
 }
 
+export function hidesOrder(s: GameState) {
+  return !!s.amount || driveHidesOrder(s);
+}
+
 export function remainingReels(spin: Spin, order: number[]) {
   return order.filter((index) => !spin.stopped.includes(index));
 }

@@ -36,6 +36,7 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   // headroom for a simultaneous reel strike and practice upgrade.
   giftMiss: ["koke.mp3", 65],
   failure: ["failure.mp3", 85],
+  navLever: ["nav-lever.mp3", 100],
   bell: ["bell-win.mp3", 25],
   melon: ["watermelon-win.mp3", 17],
   cherry: ["cherry-win.mp3", 30],
