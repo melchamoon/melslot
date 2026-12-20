@@ -17,8 +17,6 @@ import { roles } from "../../src/engine/rules.ts";
 import type { Flag, Snapshot } from "../../src/engine/types.ts";
 import { key } from "../../src/storage.ts";
 import { categoryOf, type Draft } from "../../src/debug/draw-fields.ts";
-import { beforeSettlement, holdScene } from "../../src/scene-view.ts";
-import { stMusicDelay } from "../../src/st-music.ts";
 
 function setup() {
   const s = initial();
@@ -37,10 +35,7 @@ function setup() {
       flag,
     );
     const order = s.spin?.nav ?? [0, 1, 2];
-    for (const i of order.slice(0, -1)) assert(stopDebug(s, debug, i), flag);
-    const before = beforeSettlement(s);
-    assert(stopDebug(s, debug, order.at(-1)!), flag);
-    return before;
+    for (const i of order) assert(stopDebug(s, debug, i), flag);
   }
   return {
     s,
@@ -245,43 +240,6 @@ export const scenes: Scene[] = [
     },
   },
   {
-    name: "セッション・赤フリーズから当選",
-    seed() {
-      const { s, seed, turn } = setup();
-      const before = turn("high", {
-        game: "4",
-        result: "now",
-        role: "miss",
-        freeze: "red",
-      });
-      holdScene(s, before);
-      assert.equal(s.czFreeze, "red");
-      return seed;
-    },
-    async play(game) {
-      const award = game.page.locator("#awardArt");
-      await expect(game.page.locator("#stage")).toHaveText("超セッション");
-      await expect(game.page.locator("#suspense")).toBeVisible();
-      await expect(award).toBeHidden();
-      await game.wait(500);
-      await game.lever();
-      const frame = game.page.locator(".frame");
-      await expect(frame).toHaveAttribute("data-reveal", "freeze");
-      await expect(frame).toHaveAttribute("data-glow", "red");
-      await expect(award).toBeHidden();
-      await expect(frame).toHaveAttribute("data-reveal", "align");
-      await expect(frame).toHaveAttribute("data-reveal", "session");
-      await expect(frame).not.toHaveAttribute("data-reveal");
-      await expect(
-        game.page.locator('#awardArt[data-confirmed][data-kind="opening"]'),
-      ).toBeVisible();
-      assert.equal((await game.state()).bonusType, "opening");
-      await game.wait(1000);
-      await game.stops();
-      await game.wait(1450);
-    },
-  },
-  {
     name: "LIVE JUDGE・赤7ダブル当選",
     seed() {
       const { s, seed, turn } = afterPrologue();
@@ -323,29 +281,60 @@ export const scenes: Scene[] = [
     },
   },
   {
-    name: "ライブ RUSH 突入",
-    seed: () => afterPrologue().seed,
-    async prepare(game) {
-      // Exclude the settled result from the outgoing still as well as the LCD.
-      await game.page.addStyleTag({
-        content: "#bonusResult{visibility:hidden!important}",
+    name: "ST・ツインインパクトからボーナス確定",
+    seed() {
+      const { s, seed, turn } = setup();
+      turn("hold", {
+        phase: "main",
+        hold: "judge",
+        move: "6",
+        cutIn: "red",
+        holdTotal: "4",
+        holdLeft: "1",
       });
+      assert.equal(s.hold?.move, 6);
+      assert.equal(s.hold.left, 1);
+      assert.equal(s.hold.cutIn, "red");
+      assert(s.hold.right);
+      return seed;
     },
     async start(game) {
       const time = Date.now();
       await game.lever();
-      const title = game.page.locator("#encoreStart > strong");
-      await expect(title).toHaveText("ライブRUSH！");
-      await expect(game.page.locator("#bonusResult")).toHaveAttribute(
-        "hidden",
-        "",
+      await expect(game.page.locator("#stStory")).toHaveAttribute(
+        "data-step",
+        "final",
       );
       return { time, frameFrom: await game.paintedAt() };
     },
-    async play(game, time) {
-      await expect(game.page.locator("#encoreStart > strong")).toBeHidden();
-      await game.wait(Math.max(0, time + stMusicDelay - Date.now()));
-      await expect(game.page.locator(".spinning")).toHaveCount(3);
+    async play(game) {
+      const story = game.page.locator("#stStory");
+      await expect(story.locator(":scope > b")).toHaveText("ツインインパクト");
+      await game.wait(1400);
+      await expect(game.page.locator(".stops button").first()).toBeEnabled();
+      await game.page.keyboard.press("1");
+      await expect(
+        story.locator('.st-last-cut[data-cut="red"][data-face="duo"]'),
+      ).toBeVisible();
+      await game.wait(650);
+      await game.stops([1, 2]);
+      await expect(story).toHaveAttribute("data-step", "suspense");
+      await expect(
+        game.page.locator("#suspense[data-shout] svg"),
+      ).toHaveAccessibleName("決めろ、二人で！");
+      await game.wait(850);
+      await game.lever();
+      const frame = game.page.locator(".frame");
+      await expect(frame).toHaveAttribute("data-reveal", "align");
+      await expect(frame).toHaveAttribute("data-reveal", "session");
+      await expect(frame).not.toHaveAttribute("data-reveal");
+      const award = game.page.locator(
+        '#awardArt[data-confirmed][data-kind="judge"]',
+      );
+      await expect(award).toBeVisible();
+      await expect(award.locator(":scope > div")).toHaveText("ボーナス確定");
+      await expect(story.locator(".st-win")).toHaveText("ユニゾン成功！");
+      await game.wait(1450);
     },
   },
   {
