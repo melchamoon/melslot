@@ -1,6 +1,7 @@
 ---
 name: local-collect-se
-description: melslot の演出に使う効果音（SE）のフリー素材を広く探し、手元の基準音や既存SEと聴き比べられる HTML 試聴レポートにまとめるときに使う。追加候補の収集、選んだ素材の音程・長さ・連続再生の試聴にも使う。
+description: melslot の演出用に新しい効果音（SE）の候補を収集し、聴き比べ用の HTML レポートを作る。指定済みの音源を追加・登録するだけの依頼には使わない。
+disable-model-invocation: true
 ---
 
 # SE 素材の収集と試聴
