@@ -1,3 +1,4 @@
+import { shout } from "./st-shout.ts";
 import { playingResult } from "./verdict-still.ts";
 import { questionCut, sessionQuestion } from "./question-cut.ts";
 import { $, element } from "./dom.ts";
@@ -59,7 +60,10 @@ export function showSuspense(
   card.dataset.motif = motif;
   card.toggleAttribute("data-hot", !!(s.scene?.hotQuestion ?? s.czHotQuestion));
   card.toggleAttribute("data-enter", fresh && !auto);
-  if (text.textContent !== line) text.textContent = line;
+  const isShout = motif === "story" && !!s.scene?.story;
+  card.toggleAttribute("data-shout", isShout);
+  if (isShout) text.replaceChildren(shout(line));
+  else text.textContent = line;
   if (card.hidden) prepareFocusLines();
   card.hidden = false;
   return { visible: true };

@@ -29,7 +29,7 @@
 #suspense[data-motif="story"]::before {
   display: none;
 }
-#suspense b {
+#suspense:not([data-shout]) b {
   display: inline-block;
   font-weight: inherit;
   letter-spacing: 0.085em;
@@ -38,7 +38,7 @@
   -webkit-text-stroke: 0.55cqw #121927;
   text-shadow: 0 0.42cqw 1.15cqw #080e17;
 }
-#suspense[data-hot] b {
+#suspense[data-hot]:not([data-shout]) b {
   color: #fff1ec;
   -webkit-text-stroke: 1.17cqw #c94c56;
   text-shadow: none;
@@ -83,7 +83,7 @@ main:has(.frame:is([data-reveal="session"], [data-reveal="release"])) #suspense,
   display: none;
 }
 
-main:not([data-calm]) #suspense[data-enter] b {
+main:not([data-calm]) #suspense[data-enter]:not([data-shout]) b {
   animation: subtitle-in 150ms ease-out both;
 }
 main[inert] #suspense[data-enter] b {

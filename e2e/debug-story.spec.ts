@@ -4,7 +4,7 @@ import { initial } from "../src/engine/game.ts";
 import type { Snapshot } from "../src/engine/types.ts";
 import { forceDetails } from "./debug.ts";
 import { productionURL } from "./ports.ts";
-import { test, expect } from "./fixtures.ts";
+import { test, expect, fixQuestionRoll } from "./fixtures.ts";
 
 const read = (page: Page): Promise<Snapshot> =>
   page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!));
@@ -113,9 +113,15 @@ test("320pxで全12カットを操作し、赤枠から必殺技へ。停止と�
   }
   await expect(page.locator(".focus-lines")).toBeVisible();
   await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
+  const shout = page.locator("#suspense[data-shout] svg");
+  await expect(shout).toHaveAccessibleName("響かせろ！");
+  const last = shout.locator(".shout-beat").last();
+  await expect(last).toHaveCSS("animation-delay", "0.112s");
   await lcd.screenshot({ path: info.outputPath("finish.png") });
   await page.reload();
   await expect(page.locator(".focus-lines")).toBeVisible();
+  await expect(shout).toHaveAccessibleName("響かせろ！");
+  await expect(last).toHaveCSS("animation-name", "none");
   await expect(page.locator("#stStory")).toHaveAttribute(
     "data-step",
     "suspense",
@@ -156,9 +162,71 @@ for (const won of [true, false])
     );
     await stop(page);
     await expect(page.locator(".focus-lines")).toBeVisible();
+    await expect(
+      page.locator("#suspense[data-shout] svg"),
+    ).toHaveAccessibleName(won ? "決めろ、二人で！" : "響かせろ！");
     await page.reload();
     await pull();
     if (won) await finishReveal(page);
     await expect(page.locator(won ? "#awardArt" : "#failure")).toBeVisible();
     expect((await read(page)).s.rematch).toBeNull();
   });
+
+for (const [move, line, gold] of [
+  [1, "叩き込め！", false],
+  [2, "響かせろ！", false],
+  [3, "決めろ、二人で！", false],
+  [4, "叩き込め！", false],
+  [6, "決めろ、二人で！", false],
+  [7, "叩き込め！", false],
+  [8, "響かせろ！", false],
+  [6, "最高の一音を、今！", true],
+] as const) {
+  test(`必殺技${move}の第3停止で${line}が液晶内に収まる`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await fixQuestionRoll(page, move === 1 ? 0.005 : 0.98);
+    await prepare(page);
+    await forceDetails(page, "hold", {
+      phase: "st",
+      hold: "judge",
+      move: String(move),
+      ...(gold ? { holdV: "on" } : {}),
+      holdTotal: "2",
+      holdLeft: "1",
+    });
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press("Space");
+      await stop(page);
+    }
+    const shout = page.locator("#suspense[data-shout] svg");
+    await expect(shout).toHaveAccessibleName(line);
+    await expect(shout.locator(".shout-beat").first()).toHaveCSS(
+      "stroke",
+      move === 1 ? "rgb(173, 0, 36)" : "rgb(17, 22, 48)",
+    );
+    await shout.evaluate(async (el) => {
+      await Promise.all(
+        el.getAnimations({ subtree: true }).map((a) => a.finished),
+      );
+    });
+    expect(
+      await shout.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return Array.from(el.querySelectorAll("text")).every((c) => {
+          const rect = c.getBoundingClientRect();
+          return (
+            rect.left >= box.left &&
+            rect.right <= box.right &&
+            rect.top >= box.top &&
+            rect.bottom <= box.bottom
+          );
+        });
+      }),
+    ).toBe(true);
+    await page
+      .locator(".lcd")
+      .screenshot({ path: info.outputPath("shout.png") });
+  });
+}

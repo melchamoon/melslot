@@ -1,0 +1,82 @@
+#suspense[data-shout] {
+  --ink: #111630;
+  --edge: 16;
+  --flash: #a3f5ff;
+  inset: 0;
+  padding: 0;
+  color: white;
+}
+#suspense[data-shout][data-hot] {
+  --ink: #ad0024;
+  --edge: 25;
+  --flash: #ff283c;
+  color: #fff4cf;
+}
+#suspense[data-shout]::after {
+  display: none;
+}
+#suspense[data-shout] b {
+  display: block;
+  font:
+    900 1em "Hiragino Sans",
+    "Yu Gothic",
+    sans-serif;
+  letter-spacing: normal;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  filter: none;
+}
+#suspense[data-shout] svg {
+  display: block;
+  width: 100%;
+  text-anchor: middle;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+.shout-beat {
+  fill: currentColor;
+  stroke: var(--ink);
+  stroke-width: var(--edge);
+}
+.shout-beat use {
+  fill: #170d25;
+  stroke: #170d25;
+  stroke-width: calc(var(--edge) + 9);
+}
+.shout-swipe {
+  fill: var(--ink);
+}
+.shout-swipe path:last-child {
+  fill: var(--flash);
+}
+main:not([data-calm]) #suspense[data-enter] :is(.shout-beat, .shout-swipe) {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: shout-hit 136ms cubic-bezier(0.16, 0.69, 0.2, 1) both;
+}
+main:not([data-calm]) #suspense[data-enter] .shout-swipe {
+  animation-name: shout-line;
+  animation-duration: 170ms;
+  animation-delay: 52ms;
+}
+main[inert] #suspense[data-enter][data-shout] :is(.shout-beat, .shout-swipe) {
+  animation-play-state: paused;
+}
+@keyframes shout-hit {
+  from {
+    opacity: 0;
+    transform: translateY(24%) scale(0.48);
+  }
+  36% {
+    opacity: 1;
+  }
+}
+@keyframes shout-line {
+  from {
+    opacity: 0;
+    transform: scaleX(0.04);
+  }
+  36% {
+    opacity: 1;
+  }
+}
