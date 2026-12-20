@@ -47,7 +47,8 @@ function showRush(s: GameState, settled: GameState, judge: boolean) {
       !judge &&
       (s.mode === "rush"
         ? active
-        : collecting && (!settled.scene || !!finalGifts(settled))),
+        : collecting &&
+          (settled.bonusResult ? !settled.resultBet : !settled.scene)),
   });
   if (!active) return;
   const skills =

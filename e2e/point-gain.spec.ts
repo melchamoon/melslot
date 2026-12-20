@@ -179,12 +179,13 @@ test("満タンのMAXは第3停止で一度だけ現れ、加算・再読込・�
 });
 
 for (const points of [90, 95]) {
-  test(`最終ゲームでギフト欄が消えてもポイントの位置は一定 (${points}pt)`, async ({
+  test(`最終ゲームの開封後も次の宝箱とポイントを表示する (${points}pt)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     const order = await prepare(page, "bonus", "bell", { points, left: 15 });
     const label = page.locator("#points b");
+    const chest = page.locator("#gifts .chest");
     await expect(label).toBeVisible();
     const anchor = await label.boundingBox();
     const fontSize = await label.evaluate(
@@ -199,15 +200,21 @@ for (const points of [90, 95]) {
     };
     await press(page, order);
     await steady(true);
+    if (points === 90) await expect(chest).toBeVisible();
     await page.clock.runFor(2500);
-    await expect(page.locator("#gifts")).toBeHidden();
+    await expect(page.locator("#giftReveal")).toHaveCount(0);
+    await expect(chest).toBeVisible();
+    const tone = points === 95 ? "red" : "white";
+    await expect(page.locator("#gifts")).toHaveAttribute("data-tone", tone);
     await steady();
     await page.reload();
-    await expect(page.locator("#gifts")).toBeHidden();
+    await expect(chest).toBeVisible();
+    await expect(page.locator("#gifts")).toHaveAttribute("data-tone", tone);
     await steady();
     await page.keyboard.press("b");
     await expect(page.locator("#bonusResult")).toBeVisible();
     await expect(label).toBeHidden();
+    await expect(chest).toBeHidden();
   });
 }
 
@@ -326,6 +333,8 @@ test("最終ベルの30ptも中央表示の後に加算し、BETで表示を終�
   await page.clock.runFor(720);
   await expect(gain).toHaveCount(0);
   await expect(meter).toHaveText("55/100");
+  await page.clock.runFor(320);
+  await expect(page.locator("#gifts .chest")).toBeVisible();
   await page.keyboard.press("b");
   await expect(page.locator("#bonusResult")).toBeVisible();
   await page.clock.runFor(1200);
