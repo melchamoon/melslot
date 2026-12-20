@@ -169,22 +169,29 @@ function isCabinetCue(key: Cue): key is keyof typeof cueScenes {
   return Object.hasOwn(cueScenes, key);
 }
 
+function gainScene(amount: string) {
+  const points = amount === "1〜99枚" ? "30〜99pt" : amount.replace("枚", "pt");
+  return (
+    "SKY BONUS・DUAL DRIVE・DUAL BONUS の " +
+    amount +
+    "の上乗せ第3停止、またはライブポイント " +
+    points +
+    " の中央加算演出"
+  );
+}
+
 function sampleScene(key: Cue) {
   if (isCabinetCue(key)) return cueScenes[key];
+  if (key === "overlayIntroAHalf")
+    return gainScene("1〜99枚") + "の導入音。宝箱の当たりの導入音にも使う。";
   if (key === "overlayResultSmallA")
     return "宝箱の当たり。導入Aの0.5秒後にアイコンが出るとき。";
   for (const [result, amount] of gains) {
-    if (key === gainIntros[result])
-      return (
-        "SKY BONUS・DUAL DRIVE・DUAL BONUS で " +
-        amount +
-        "を上乗せした第3停止の導入音。"
-      );
+    if (key === gainIntros[result]) return gainScene(amount) + "の導入音。";
     if (key === result)
       return (
-        "SKY BONUS・DUAL DRIVE・DUAL BONUS で " +
-        amount +
-        "を上乗せした第3停止の " +
+        gainScene(amount) +
+        "の導入音から " +
         gainIntroSeconds +
         " 秒後に鳴る結果音。"
       );
@@ -237,10 +244,16 @@ function escape(value: string) {
     .replaceAll('"', "&quot;");
 }
 
-function row({ title, file, original, key, source, scene, preview }: Entry) {
+function row(
+  { title, file, original, key, source, scene, preview }: Entry,
+  repeat: boolean,
+) {
   const mime = preview?.file.endsWith(".wav") ? "audio/wav" : "audio/mpeg";
   const player = preview
-    ? `<audio controls preload="none" aria-label="${escape(title)}を再生" src="data:${mime};base64,${preview.bytes.toString("base64")}"></audio>`
+    ? `<div class="buttons" data-audio="data:${mime};base64,${preview.bytes.toString("base64")}">
+      <button type="button" class="play" aria-label="${escape(title)}を再生" data-play="1">▶ 再生</button>
+      ${repeat ? `<button type="button" aria-label="${escape(title)}を3回再生" data-play="3">3回</button>` : ""}
+    </div>`
     : '<span class="unavailable">原本が手元にありません</span>';
   return `<tr>
     <th scope="row"><strong>${escape(title)}</strong>
@@ -279,8 +292,12 @@ try {
 const [music, effects] = await Promise.all([musicEntries(), effectEntries()]);
 const report = readLocal("tools/audio-report-template.html")
   .toString("utf8")
-  .replace("<!-- MUSIC -->", () => music.map(row).join("\n"))
-  .replace("<!-- EFFECTS -->", () => effects.map(row).join("\n"));
+  .replace("<!-- MUSIC -->", () =>
+    music.map((entry) => row(entry, false)).join("\n"),
+  )
+  .replace("<!-- EFFECTS -->", () =>
+    effects.map((entry) => row(entry, true)).join("\n"),
+  );
 const target = new URL("../" + output, import.meta.url);
 mkdirSync(new URL(".", target), { recursive: true });
 writeFileSync(target, report);

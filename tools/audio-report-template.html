@@ -3,16 +3,22 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>めるちゃも 音源一覧</title>
+    <title>めるちゃも 音源試聴レポート</title>
     <style>
       :root {
-        color-scheme: light;
+        color-scheme: dark;
+        --bg: #11141b;
+        --panel: #1b202b;
+        --line: #343b49;
+        --muted: #a7afbf;
+        --text: #f5f5f8;
+        --gold: #eed195;
         font:
-          16px/1.65 system-ui,
+          14px/1.6 system-ui,
           "Hiragino Sans",
           sans-serif;
-        color: #231c32;
-        background: #f6f4fa;
+        color: var(--text);
+        background: var(--bg);
       }
       * {
         box-sizing: border-box;
@@ -21,174 +27,396 @@
         margin: 0;
       }
       main {
-        max-width: 78rem;
+        max-width: 1260px;
         margin: auto;
-        padding: clamp(1rem, 4vw, 3rem);
+        padding: clamp(1rem, 4vw, 2.6rem) clamp(1rem, 3vw, 1.75rem) 4rem;
       }
       header {
-        border-block-end: 4px solid #723eb1;
-        padding-block-end: 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        gap: 1rem;
+        margin-bottom: 1.4rem;
       }
       h1 {
         margin: 0;
-        font-size: clamp(1.8rem, 5vw, 3rem);
-        line-height: 1.2;
+        font-size: clamp(1.75rem, 4vw, 2.65rem);
+        letter-spacing: -0.035em;
+        line-height: 1.25;
       }
       h2 {
-        margin-block: 2rem 0.55rem;
-        font-size: 1.4rem;
+        margin: 1.5rem 0 0.5rem;
+        font-size: 1.35rem;
       }
       p {
-        margin: 0.75rem 0;
+        margin: 0.4rem 0;
+        color: var(--muted);
       }
       a {
-        color: #502584;
+        color: #9dc5ff;
+        text-underline-offset: 3px;
       }
-      nav {
-        display: flex;
-        gap: 1.2rem;
-        margin-block: 1rem;
-      }
-      input {
-        width: min(100%, 28rem);
-        display: block;
-        padding: 0.55rem 0.7rem;
-        border: 1px solid #827693;
-        border-radius: 0.35rem;
-        background: white;
-        color: inherit;
+      button,
+      input,
+      select {
         font: inherit;
+        color: inherit;
+        background: #252c39;
+        border: 1px solid #485265;
+        border-radius: 8px;
+        padding: 8px 12px;
+      }
+      button {
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      button:hover,
+      button[aria-pressed="true"] {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+      button.play {
+        background: var(--gold);
+        color: #1c1d20;
+        border-color: var(--gold);
+        font-weight: 700;
       }
       :focus-visible {
-        outline: 3px solid #723eb1;
+        outline: 2px solid var(--gold);
         outline-offset: 3px;
       }
-      .table {
-        overflow-x: auto;
-        border: 1px solid #cec3df;
-        border-radius: 0.35rem;
+      .count {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px 19px;
+        min-width: 110px;
+        text-align: center;
+        color: var(--muted);
+      }
+      .count strong {
+        display: block;
+        color: var(--gold);
+        font-size: 30px;
+        line-height: 1.2;
+      }
+      .sticky {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #11141bf5;
+        backdrop-filter: blur(12px);
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .toolbar,
+      .buttons {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .toolbar + .toolbar {
+        margin-top: 8px;
+      }
+      .toolbar label {
+        color: var(--muted);
+      }
+      input[type="search"] {
+        flex: 1;
+        min-width: 220px;
+      }
+      audio {
+        width: min(100%, 330px);
+        height: 40px;
+      }
+      #status {
+        color: var(--gold);
+        overflow-wrap: anywhere;
+      }
+      #results {
+        font-size: 12px;
+        margin-top: 14px;
       }
       table {
         width: 100%;
         border-collapse: collapse;
-        background: white;
         text-align: start;
       }
       th,
       td {
         text-align: start;
-        padding: 0.8rem 1rem;
+        padding: 12px 8px;
         vertical-align: middle;
+        overflow-wrap: anywhere;
       }
       thead {
-        background: #e8dff4;
+        background: var(--panel);
+        color: var(--muted);
+        font-size: 12px;
       }
-      tbody tr + tr {
-        border-block-start: 1px solid #e6dfed;
+      tbody tr {
+        border-bottom: 1px solid var(--line);
+      }
+      tbody tr.playing {
+        background: #302b21;
       }
       tbody th {
-        width: 30%;
+        width: 35%;
         font-weight: normal;
       }
       td:nth-child(2) {
-        width: 42%;
+        width: 47%;
       }
       code {
         display: block;
-        font-size: 0.82rem;
-        color: #51455f;
+        font-size: 12px;
+        color: var(--muted);
         overflow-wrap: anywhere;
       }
-      audio {
-        display: block;
-        width: 100%;
-        min-width: 14rem;
-        height: 2.75rem;
-      }
       .unavailable {
-        color: #51455f;
-        font-size: 0.875rem;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      footer {
+        margin-top: 24px;
+      }
+      @media (max-width: 700px) {
+        .sticky {
+          position: static;
+        }
+        thead {
+          display: none;
+        }
+        tbody tr:not([hidden]) {
+          display: grid;
+          gap: 4px;
+          padding: 12px 8px;
+        }
+        tbody th,
+        td:nth-child(2) {
+          width: auto;
+        }
+        th,
+        td {
+          padding: 0;
+        }
+      }
+      @media (max-width: 420px) {
+        header {
+          display: block;
+        }
+        .count {
+          display: inline-block;
+          margin-top: 12px;
+        }
       }
     </style>
   </head>
   <body>
     <main>
       <header>
-        <h1>めるちゃも 音源一覧</h1>
-        <p>
-          ゲームの BGM・効果音のファイル名、使用場面、単体試聴を掲載しています。
-        </p>
+        <div>
+          <h1>めるちゃも 音源試聴レポート</h1>
+          <p>ゲームの BGM・効果音のファイル名、使用場面、単体試聴。</p>
+          <p>再生ボタンを押すたびに、音源の先頭から試聴できます。</p>
+        </div>
+        <div class="count"><strong id="total"></strong>掲載音源</div>
       </header>
-      <nav aria-label="目次">
-        <a href="#music">BGM</a><a href="#effects">効果音</a>
-      </nav>
-      <label for="filter">曲名・ファイル名・使用場面で検索</label>
-      <input id="filter" type="search" />
+      <div class="sticky">
+        <div class="toolbar">
+          <input
+            id="filter"
+            type="search"
+            placeholder="曲名・ファイル名・使用場面で検索"
+            aria-label="音源を検索"
+          />
+          <button type="button" data-category="all" aria-pressed="true">
+            すべて
+          </button>
+          <button type="button" data-category="music" aria-pressed="false">
+            BGM
+          </button>
+          <button type="button" data-category="effects" aria-pressed="false">
+            効果音
+          </button>
+        </div>
+        <div class="toolbar">
+          <label for="interval">3回試聴の間隔</label>
+          <select id="interval">
+            <option value="0.3">0.3秒</option>
+            <option value="0.8">0.8秒</option>
+            <option value="1.5" selected>1.5秒</option>
+            <option value="2.5">2.5秒</option>
+          </select>
+          <button id="stop" type="button">■ 停止</button>
+          <audio
+            id="player"
+            controls
+            preload="none"
+            aria-label="試聴プレーヤー"
+          ></audio>
+        </div>
+        <p id="status" role="status">音源を選択してください。</p>
+      </div>
+      <p id="results" aria-live="polite"></p>
       <p id="empty" role="status" hidden>該当する音源がありません。</p>
-      <section aria-labelledby="music">
+      <section aria-labelledby="music" data-section="music">
         <h2 id="music">BGM</h2>
-        <div class="table" tabindex="0" role="region" aria-labelledby="music">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">曲名・ファイル名</th>
-                <th scope="col">使用場面・収録先</th>
-                <th scope="col">試聴</th>
-              </tr>
-            </thead>
-            <tbody>
-              <!-- MUSIC -->
-            </tbody>
-          </table>
-        </div>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">曲名・ファイル名</th>
+              <th scope="col">使用場面・収録先</th>
+              <th scope="col">試聴</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- MUSIC -->
+          </tbody>
+        </table>
       </section>
-      <section aria-labelledby="effects">
+      <section aria-labelledby="effects" data-section="effects">
         <h2 id="effects">効果音</h2>
-        <div class="table" tabindex="0" role="region" aria-labelledby="effects">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">ファイル名・再生キー</th>
-                <th scope="col">使用場面・収録先</th>
-                <th scope="col">試聴</th>
-              </tr>
-            </thead>
-            <tbody>
-              <!-- EFFECTS -->
-            </tbody>
-          </table>
-        </div>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">ファイル名・再生キー</th>
+              <th scope="col">使用場面・収録先</th>
+              <th scope="col">試聴</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- EFFECTS -->
+          </tbody>
+        </table>
       </section>
-      <p>
-        詳細は <a href="../docs/game.md">遊び方</a>、<a
-          href="../docs/balance.md"
-          >音量と使用条件</a
-        >、<a href="../assets/source/README.md">音源の対応表</a
-        >を参照してください。
-      </p>
+      <footer>
+        <p>
+          詳細は <a href="../docs/game.md">遊び方</a>、<a
+            href="../docs/balance.md"
+            >音量と使用条件</a
+          >、<a href="../assets/source/README.md">音源の対応表</a
+          >を参照してください。
+        </p>
+      </footer>
     </main>
     <script>
       const search = document.querySelector("#filter");
       const empty = document.querySelector("#empty");
+      const status = document.querySelector("#status");
+      const player = document.querySelector("#player");
+      const sections = Array.from(document.querySelectorAll("[data-section]"));
       const rows = Array.from(document.querySelectorAll("tbody tr"));
       const searchable = rows.map((row) => row.textContent.toLowerCase());
-      search.addEventListener("input", () => {
+      const categories = Array.from(
+        document.querySelectorAll("[data-category]"),
+      );
+      let category = "all";
+      let selected;
+      let timer;
+      let generation = 0;
+
+      function stop() {
+        generation++;
+        clearTimeout(timer);
+        timer = undefined;
+        player.pause();
+        if (selected) player.currentTime = 0;
+        selected?.classList.remove("playing");
+        status.textContent = "停止";
+      }
+
+      function showPlaying() {
+        selected?.classList.add("playing");
+        if (selected)
+          status.textContent =
+            "再生中 · " + selected.querySelector("strong").textContent;
+      }
+
+      async function play(row, times, interval) {
+        clearTimeout(timer);
+        timer = undefined;
+        const request = ++generation;
+        if (selected !== row) {
+          selected?.classList.remove("playing");
+          selected = row;
+          player.src = row.querySelector("[data-audio]").dataset.audio;
+        }
+        // Keep the loaded media on repeated presses and seek to the attack.
+        player.currentTime = 0;
+        showPlaying();
+        try {
+          await player.play();
+          if (generation !== request) return;
+          if (times > 1) {
+            timer = setTimeout(() => play(row, times - 1, interval), interval);
+          }
+        } catch (error) {
+          if (generation !== request) return;
+          row.classList.remove("playing");
+          status.textContent = "再生できません · " + error.message;
+        }
+      }
+
+      function filter() {
         const terms = search.value.toLowerCase().trim().split(/\s+/);
         rows.forEach((row, index) => {
-          row.hidden = !terms.every((term) => searchable[index].includes(term));
-          if (row.hidden) row.querySelector("audio")?.pause();
+          const section = row.closest("[data-section]").dataset.section;
+          row.hidden =
+            (category !== "all" && category !== section) ||
+            !terms.every((term) => searchable[index].includes(term));
         });
-        empty.hidden = rows.some((row) => !row.hidden);
+        for (const section of sections)
+          section.hidden = !section.querySelector("tbody tr:not([hidden])");
+        if (selected?.hidden) stop();
+        const count = rows.filter((row) => !row.hidden).length;
+        empty.hidden = count > 0;
+        document.querySelector("#results").textContent =
+          count + " 件表示 / 全 " + rows.length + " 件";
+      }
+
+      document.querySelector("#total").textContent = rows.length;
+      for (const button of categories) {
+        const value = button.dataset.category;
+        if (value !== "all")
+          button.textContent +=
+            " " +
+            rows.filter(
+              (row) => row.closest("[data-section]").dataset.section === value,
+            ).length;
+        button.addEventListener("click", () => {
+          category = value;
+          for (const item of categories)
+            item.setAttribute("aria-pressed", String(item === button));
+          filter();
+        });
+      }
+      search.addEventListener("input", filter);
+      document.querySelector("#stop").addEventListener("click", stop);
+      document.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-play]");
+        if (button)
+          play(
+            button.closest("tr"),
+            Number(button.dataset.play),
+            Number(document.querySelector("#interval").value) * 1000,
+          );
       });
-      let playing;
-      document.addEventListener(
-        "play",
-        (event) => {
-          if (playing !== event.target) playing?.pause();
-          playing = event.target;
-        },
-        true,
-      );
+      player.addEventListener("play", showPlaying);
+      player.addEventListener("pause", () => {
+        if (!player.paused || player.ended) return;
+        generation++;
+        clearTimeout(timer);
+        timer = undefined;
+        selected?.classList.remove("playing");
+        status.textContent = "停止";
+      });
+      player.addEventListener("ended", () => {
+        if (timer !== undefined || !player.ended) return;
+        selected?.classList.remove("playing");
+        status.textContent = "再生終了";
+      });
+      filter();
     </script>
   </body>
 </html>

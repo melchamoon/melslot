@@ -12,11 +12,13 @@ export const trackScenes: Record<Track, string> = {
   songDuo: "合奏の楽曲チャレンジと映像の試写。",
   cz: "セッション系 CZ のパック音源を読み込めない場合。",
   rush: "通常 AT でパック音源を読み込めない場合。",
-  bonus: "ボーナス曲のパック音源を読み込めない場合。",
+  bonus:
+    "プロローグBONUS・各7BONUS・DUAL DRIVE／DUAL BONUSのパック音源を読み込めない場合。",
   legend:
-    "選曲表に登録されている DUAL DRIVE の旧曲。現行の遊技では再生箇所を確認できず。",
+    "選曲表に登録されている DUAL DRIVE の旧曲。現行の遊技では未使用（パック音源の読み込み失敗時も bonus にフォールバック）。",
   upper: "上位 AT のパック音源を読み込めない場合。",
-  finale: "完走後、屋上で花火を見るフィナーレと映像の試写。",
+  finale:
+    "完走後の10Gボーナス「グランドフィナーレ」（屋上の花火）と映像の試写。",
 };
 
 export const partScenes: Record<Part, [title: string, scene: string]> = {
@@ -25,52 +27,69 @@ export const partScenes: Record<Part, [title: string, scene: string]> = {
   festival: ["ループ#158", "和楽器セッション。"],
   live: [
     "ループTAZ#1",
-    "初回・前半 ST。効果音を切った状態での ST 映像の試写にも使う。",
+    "初回・前半 ST。効果音を切った状態での初回ST・アンコールST映像の試写にも使う。",
   ],
   park: ["ループ#164", "夜の公園。"],
   encore: ["ループ#10", "アンコール ST。"],
 };
 
 export const bonusScenes: Record<BonusMusic, string> = {
-  originalBonus: "赤7ダブル、DUAL BONUS の払い出し、通常時の3D演奏背景の試写。",
-  prologueBonus: "プロローグBONUS。確定画面の次のレバーで流れ始める。",
-  singleBonus: "赤7シングル。",
-  blueBonus: "青7。SKY BONUS の枚数決定から払い出しまで続く。",
-  driveBonus: "DUAL DRIVE の上乗せ区間。",
+  originalBonus:
+    "赤7ダブル、DUAL BONUS の払い出し、ボーナス以外での3D演奏背景の試写。",
+  prologueBonus:
+    "プロローグBONUS。確定画面の次のレバーで流れ始める。そのBGMを使用中の3D演奏背景の試写にも使う。",
+  singleBonus: "赤7シングルの払い出しと、そのBGMを使用中の3D演奏背景の試写。",
+  blueBonus:
+    "青7。SKY BONUS の枚数決定から払い出しまで続く。そのBGMを使用中の3D演奏背景の試写にも使う。",
+  driveBonus:
+    "DUAL DRIVE の上乗せ区間。そのBGMを使用中の3D演奏背景の試写にも使う。",
 };
 
-type CabinetCue = Exclude<Cue, `overlay${string}`> | "overlayResultRainbowB";
+type CabinetCue =
+  | Exclude<Cue, `overlay${string}`>
+  | "overlayResultMediumA"
+  | "overlayResultRainbowA"
+  | "overlayResultRainbowB";
 export const cueScenes: Record<CabinetCue, string> = {
   freeze: "レバーでリールロックが始まるとき。",
-  reveal: "セッション突入・ST の物語開始、赤7シングル・ダブルの逆回転開始。",
+  reveal:
+    "セッション突入・STのチャレンジ開始、赤7シングル・ダブルの逆回転開始。セッション映像の試写にも使う。",
   power: "楽屋に移るとき。",
-  dialogue: "新しいセリフが表示されたとき。",
-  result: "ボーナス終了の最後の停止。",
+  dialogue: "新しいセリフや映像の字幕が表示されたとき。",
+  result:
+    "ボーナス終了後のMAX BETで合計払い出し枚数を表示するとき。完走の獲得枚数表示にも使う。",
   session:
-    "弱・強セッション目の入賞、練習への誘い、ST の物語で縁が青・黄・緑・赤に変わるとき、LIVE JUDGE 中のリール停止。",
-  navLever: "押し順ナビが出るゲームのレバーオン。",
-  reelStop: "通常のリール停止。7 揃いでは大当り音と重なる。",
+    "弱・強セッション目の入賞、練習への誘い、STのチャージのレバー、LIVE JUDGEとSKY BONUSの枚数決定中の各リール停止。",
+  navLever:
+    "押し順ベルのナビを表示するゲームのレバーオン（ボーナス・グランドフィナーレなど）。上乗せ区間の非表示ナビやレア小役のびっくりナビでは鳴らない。",
+  reelStop:
+    "通常のリール停止。DUAL DRIVEの上乗せ中も各停止で鳴る。7揃いでは大当り音と重なる。",
   jackpot:
-    "ボーナス確定の逆回転から確定画面まで。上位への復帰告知や擬似導光板のプレビューにも使う。",
+    "ボーナス確定の逆回転から確定画面まで。上位への突入・復帰告知や擬似導光板のプレビューにも使う。",
   stEntry:
     "各 ST の開始やボーナス後の復帰の初回レバー。ST 映像の試写にも使う。",
   giftMiss: "開封した宝箱がすべて空で、煙が出るとき。",
   failure: "楽曲チャレンジ・セッション・ST の物語の失敗画面が出るとき。",
-  bell: "ベルが第3停止で入賞したとき。",
+  bell: "ベル（共通ベルを含む）が第3停止で入賞したとき。出題2を280ミリ秒間隔で3回重ねた素材。",
   melon: "スイカが第3停止で入賞したとき。",
   cherry: "通常チェリーが第3停止で入賞したとき。",
   skillUp: "練習で青のマスが新しく点灯したとき。",
   fullCombo: "練習で緑のマスが新しく点灯したとき。",
   excellent: "練習で赤のマスが新しく点灯したとき。",
-  rise: "セッション突入・ST の物語開始でセッション柄が揃うとき、ST の V 確定の第3停止、LIVE JUDGE の開始レバー。",
-  buildUp: "予備の上昇音。",
-  normalCut: "ST の必殺技の第1停止で通常カットが出たとき。楽屋移行と同じ素材。",
+  rise: "セッション突入・STのチャレンジ開始でセッション柄が揃うとき、STのV確定を知らせる停止、LIVE JUDGEの開始レバー。セッション映像の試写にも使う。",
+  buildUp: "予備の上昇音。現行のゲーム内では使用場面なし。",
+  normalCut:
+    "STの必殺技の第1停止で通常カットが出たとき、練習継続のカットイン。楽屋移行と同じ素材。",
   hotCut:
-    "ST の必殺技の赤カットと復活技の虹カット、練習の赤、青7の合計枚数確定。",
+    "STの必殺技の第1停止の赤カット、復活技の赤・虹カット、練習の赤カット、青7の合計枚数確定、DUAL DRIVEで100〜299枚の上乗せを示唆する第1停止の赤カット。",
   mechanism: "青7の逆回転が始まるとき。",
   jackpotHit: "7 が揃った瞬間。",
   driveBlackout: "DUAL DRIVE の確定画面が暗転する瞬間。",
   sirenHigh: "DUAL DRIVE のロゴ出現。",
+  overlayResultMediumA:
+    "STの復活技（アルティメットユニゾン以外）のレバーオン。",
+  overlayResultRainbowA:
+    "STのアルティメットユニゾンの復活レバー、DUAL DRIVEで300枚以上の上乗せを示唆する第1停止の虹カット。",
   overlayResultRainbowB:
-    "DUAL DRIVE の最終停止後、BET で合計枚数のリザルトを開いたとき。",
+    "DUAL DRIVEの最終停止後、MAX BETで合計枚数のリザルトを開いたとき。",
 };
