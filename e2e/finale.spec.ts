@@ -92,6 +92,8 @@ test("完走は動画の終了前に保存。離席で一時停止し、字幕�
     await expect(loop).toHaveAttribute("src", /finale-loop\.mp4$/);
     await expect(loop).toHaveJSProperty("muted", true);
     await expect(loop).toHaveJSProperty("loop", true);
+    // A locked camera: the stage drift and its spotlights never move the loop.
+    await expect(page.locator(".lcd")).not.toHaveAttribute("data-stage-pan");
     const from = await loopTime();
     await expect.poll(loopTime).not.toBe(from);
     await expect(page.locator("#stage")).toHaveText("ENDING");

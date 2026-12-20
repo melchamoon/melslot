@@ -93,8 +93,11 @@ function frameStill(s: GameState, busy: boolean, prologue: boolean) {
   );
   // Both CZs pan the art and its accents together. The encore moves its
   // individual cuts and stories instead, and the bonus has its own camera.
+  // The finale's wide loop is a locked camera, without the stage drift.
   const stage =
-    (zone === "at" && !prologue) || zone === "chance" || zone === "cz";
+    (zone === "at" && !prologue && s.mode !== "finale") ||
+    zone === "chance" ||
+    zone === "cz";
   if (stage) {
     if (lcd.dataset.stagePan !== state) lcd.dataset.stagePan = state;
   } else delete lcd.dataset.stagePan;
