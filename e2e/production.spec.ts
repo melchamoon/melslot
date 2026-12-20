@@ -115,6 +115,23 @@ test("本番は予備セーブを復元し、ローカルのセーブは読み�
   });
 });
 
+test("保存データの読み込み警告は5秒で消える", async ({ page }) => {
+  const now = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now + 60000);
+  await page.addInitScript((k) => {
+    localStorage.setItem(k, "{");
+  }, key);
+  await page.goto(production);
+  const warning = page.locator("#warning");
+  await expect(warning).toHaveText("保存データを読み込めませんでした");
+  await expect(warning).toBeVisible();
+  await page.clock.runFor(4999);
+  await expect(warning).toBeVisible();
+  await page.clock.runFor(1);
+  await expect(warning).toBeHidden();
+});
+
 test("本番はローカル版の引き継ぎファイルを拒否し、本番のファイルを読み込む", async ({
   page,
 }) => {

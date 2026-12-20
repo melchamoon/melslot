@@ -93,7 +93,8 @@ import { initial, maxBet, start, stop, broke, borrow } from "./engine/game.ts";
 let s = initial(),
   sound = true,
   liveVerdict: Verdict | undefined,
-  autoTimer: ReturnType<typeof setTimeout>;
+  autoTimer: ReturnType<typeof setTimeout>,
+  warningTimer: ReturnType<typeof setTimeout>;
 const debug = SLOT_LOCAL_DEBUG
   ? setupDebug({
       state: () => s,
@@ -109,8 +110,12 @@ const debug = SLOT_LOCAL_DEBUG
 const automatic = () => debug?.auto.running ?? false;
 
 function warn(text: string) {
+  clearTimeout(warningTimer);
   $("warning").textContent = text;
   $("warning").hidden = false;
+  warningTimer = setTimeout(() => {
+    $("warning").hidden = true;
+  }, 5000);
 }
 function applySnapshot(saved: Snapshot) {
   ({ s, sound } = saved);
@@ -523,6 +528,7 @@ function importSave(next: Snapshot) {
     return false;
   }
   applySnapshot(next);
+  clearTimeout(warningTimer);
   $("warning").hidden = true;
   refreshSnapshot();
   return true;
