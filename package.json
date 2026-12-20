@@ -22,7 +22,8 @@
     "fmt:check": "prettier --check .",
     "check": "npm run fmt:check && npm run lint && npm test && npm run build",
     "simulate": "node tools/simulate.ts",
-    "shot": "node tools/scene-shot.ts"
+    "shot": "node tools/scene-shot.ts",
+    "gemini:web": "node tools/gemini-web.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

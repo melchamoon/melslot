@@ -115,6 +115,31 @@ PY
 
 [Gemini API の画像生成仕様](https://ai.google.dev/gemini-api/docs/image-generation)、[料金](https://ai.google.dev/gemini-api/docs/pricing#gemini-nano-banana-3)
 
+## Gemini の Web 版で生成する
+
+Web 版を使う場合は、macOS の Google Chrome を Playwright でヘッドレス起動する。
+普段の Chrome とは別の専用プロファイルを `~/Library/Application Support/melslot/gemini-web` に保存する。
+初回またはログインが切れたときだけ、次のコマンドで専用ウィンドウを開き、Google アカウントにログインする。ログイン後は専用 Chrome を ⌘Q で終了する。
+
+```sh
+npm run gemini:web -- login
+```
+
+次のコマンドは毎回新しいチャットで「画像を作成」を選び、指定した参考画像をすべて添付してからプロンプトを送信し、生成画像をダウンロードする。
+参考画像は JPEG・PNG・WebP のファイルを複数指定でき、テキストだけで生成する場合は省略する。
+プロンプトには希望する縦横比も書く。出力先は拡張子を除いて指定し、ダウンロードされた画像の形式に合わせた拡張子が付く。
+
+```sh
+output="$(mktemp -d)/image"
+npm run gemini:web -- "$output" \
+  '参考画像の二人の容姿と画風を維持して、横長16:9のライブ演奏シーンを1枚生成してください。文字、ロゴ、字幕、UIは描かないでください。' \
+  public/assets/drive-flare.jpg public/assets/bonus-celebrate.jpg
+```
+
+生成中はウィンドウを表示せず、完了すると保存した画像の絶対パスを出力する。
+同じ専用プロファイルは同時に使えないため、生成が終わってから次の生成を開始する。
+操作対象は日本語の Gemini Web 版で、UI の変更時はスクリプトのセレクターを確認する。
+
 ## カットごとのチェック
 
 演出には音楽ゲームの画面や譜面レーンを描かず、人物の表情、楽器の手元、二人の掛け合いで演奏を伝える。
