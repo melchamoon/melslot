@@ -31,13 +31,26 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
 払い出しの DUAL BONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
 
-## 効果音 47 点
+## 効果音 55 点
 
 `assets/source/se/` のうち 43 点を `assets/cabinet.sfx` の 44 音に収めます。
 `green-room-entry.mp3` は楽屋移行と ST の通常カットの 2 音に、それぞれ収録します。
-旧確定音と未採用の 3 点はパックへ収録せず、そのまま保管します。
+旧確定音と未採用の 11 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
 この値を 100 で割った値が再生ゲインです。
+
+### PSV01
+
+| 現在のファイル名   | 元のファイル名                    | 用途           |
+| ------------------ | --------------------------------- | -------------- |
+| `spin-start.wav`   | `PSV01_001_始動音.wav`            | 未採用（保管） |
+| `blackout.wav`     | `PSV01_002_ブラックアウト.wav`    | 未採用（保管） |
+| `rise-effect.wav`  | `PSV01_003_上昇音.wav`            | 未採用（保管） |
+| `chance-stop.wav`  | `PSV01_004_停止音_チャンス系.wav` | 未採用（保管） |
+| `rapid-stop.wav`   | `PSV01_005_停止音_連打系.wav`     | 未採用（保管） |
+| `confirmation.wav` | `PSV01_006_確定音.wav`            | 未採用（保管） |
+| `bonus-title.wav`  | `PSV01_007_ボーナスタイトル.wav`  | 未採用（保管） |
+| `cut-in.wav`       | `PSV01_008_カットイン.wav`        | 未採用（保管） |
 
 ### PSV08
 

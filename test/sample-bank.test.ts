@@ -379,6 +379,14 @@ await test("開発サーバーでは原本を非公開にし、Vite 標準の保
   const musicCount = bgm.size;
   const se = new Set(cues.map((cue) => sampleInputs[cue][0]));
   const unused = new Set([
+    "spin-start.wav",
+    "blackout.wav",
+    "rise-effect.wav",
+    "chance-stop.wav",
+    "rapid-stop.wav",
+    "confirmation.wav",
+    "bonus-title.wav",
+    "cut-in.wav",
     "bonus-notice-unused.mp3",
     "suspense.wav",
     "siren-low.wav",
