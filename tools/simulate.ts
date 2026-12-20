@@ -63,10 +63,11 @@ for (const setting of sample) {
     const { coins, high } = s;
     if (s.mode === "rush" && s.hold) hold++;
     const revealing = !!s.judge;
+    const challenging = !!s.hold || !!s.rematch;
     assert(start(s, "", random));
     assert(s.spin, "spin did not start");
     const { mode, phase, upper } = s;
-    const { nav } = s.spin;
+    const { nav, verdict } = s.spin;
     if (mode === "legend") length++;
     if ((mode === "normal" || mode === "cz") && s.spin.common) slope++;
     if (s.boost > 0) boosted++;
@@ -91,16 +92,16 @@ for (const setting of sample) {
       sets++;
       notes += s.left;
     }
-    if (mode === "bonus") {
+    if (mode === "bonus" || mode === "finale") {
       bonus++;
       gain += s.coins - coins;
     }
-    if (mode === "rush" && !revealing) {
+    if (mode === "rush" && !revealing && verdict?.kind !== "upper") {
       const won = s.judge?.step === "win";
       const section = rushSections[upper ? "upper" : "normal"];
       if (phase === "main" || phase === "st") {
         const counts = phase === "main" ? section.main : section.encore;
-        if (!s.hold && !s.rematch) counts.games++;
+        if (!challenging) counts.games++;
         if (won) counts.wins++;
         if (phase === "st" && !won && (s.mode !== "rush" || s.phase !== phase))
           section.encore.losses++;
@@ -109,7 +110,7 @@ for (const setting of sample) {
         intros++;
         if (won) first++;
       } else if (phase !== "intro") {
-        if (!s.hold) stages++;
+        if (!challenging) stages++;
         if (won) mainHits++;
       }
     }
@@ -129,6 +130,7 @@ for (const setting of sample) {
   assert.equal(recorded.at, s.at);
   assert.equal(recorded.cz, s.cz);
   assert.equal(recorded.common, slope);
+  assert.equal(recorded.bonusGames, bonus);
   assert.equal(recorded.bonusPaid - recorded.bonusSpent, gain);
   const fmt = (n: number) => (Number.isFinite(n) ? +n.toFixed(3) : null);
   const success = ([wins, entries]: number[]) => fmt((100 * wins) / entries);
