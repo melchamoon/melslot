@@ -31,9 +31,9 @@ Git ではこの一覧だけを管理します。音声ファイルは公開せ�
 DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」を使います。
 払い出しの DUAL BONUS は、赤7ダブルと同じ `bonus-theme.mp3` です。
 
-## 効果音 45 点
+## 効果音 46 点
 
-`assets/source/se/` のうち 41 点を `assets/cabinet.sfx` の 42 音に収めます。
+`assets/source/se/` のうち 42 点を `assets/cabinet.sfx` の 43 音に収めます。
 `green-room-entry.mp3` は楽屋移行と ST の通常カットの 2 音に、それぞれ収録します。
 旧確定音と未採用の 3 点はパックへ収録せず、そのまま保管します。
 演出音の音量調整には原本を加工せず、[入力表](/tools/sound-inputs.ts)の各ファイル名の次の数値を使います。
@@ -108,6 +108,14 @@ DUAL DRIVE と DUAL BONUS の上乗せ音は、有効な第3停止で今回加�
 | `nav-lever.wav`  | `2066.wav`     | 押し順ナビ出現時のレバーオン |
 
 [Video game treasure](https://mixkit.co/free-sound-effects/game/)（[Mixkit Free License](https://mixkit.co/license/modal/sfxFree/)）の原本 WAV です。
+
+### Freesound
+
+| 現在のファイル名 | 元のファイル名     | 用途             |
+| ---------------- | ------------------ | ---------------- |
+| `rare-nav.mp3`   | `New Skill 02.wav` | びっくりナビ出現 |
+
+[LilMati の New Skill 02.wav](https://freesound.org/people/LilMati/sounds/523754/)（CC0）の高音質試聴版 MP3 を使用します。
 
 ### HSS02 上乗せ効果音
 

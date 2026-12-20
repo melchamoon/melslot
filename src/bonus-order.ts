@@ -1,6 +1,7 @@
 import { hidesOrder, remainingReels } from "./stop-order.ts";
 import type { GameState, Spin } from "./engine/types.ts";
 import { $ } from "./dom.ts";
+import { playSample } from "./audio.ts";
 import { rareNavigation } from "./play-lines.ts";
 import dial from "./bonus-order.svg?raw";
 import "./styles/bonus-order.css";
@@ -132,13 +133,10 @@ export function paintStops(
   // Only the accepted lever can queue an entrance. Wait for the reels to
   // unlock, then consume it even if motion is disabled on that frame.
   if (pendingOrderEntrance !== s.spin || !blocked) {
-    if (
-      animate &&
-      spin &&
-      pendingOrderEntrance === spin &&
-      !spin.stopped.length
-    )
-      order.dataset.motion = "enter";
+    if (spin && pendingOrderEntrance === spin && !spin.stopped.length) {
+      if (animate) order.dataset.motion = "enter";
+      if (surprise && !document.hidden && !panel.open) playSample("rareNav");
+    }
     pendingOrderEntrance = null;
   }
   if (surprise) {

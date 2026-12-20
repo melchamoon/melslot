@@ -5,6 +5,7 @@ import type { reelReveal } from "./reel-reveal.ts";
 import type { LeverAccent } from "./reveal-timing.ts";
 import { storyCue } from "./st-story.ts";
 import { hidesOrder } from "./stop-order.ts";
+import { rareNavigation } from "./play-lines.ts";
 
 export function leverRevealTiming(
   spin: GameState["spin"],
@@ -61,7 +62,7 @@ export function leverReveal(
     const heldAccent = freezeColor && verdict?.won ? accent : undefined;
     if (accent && !heldAccent) playAccent(accent, s);
     if (s.spin?.nav && !hidesOrder(s)) playSample("navLever");
-    else if (!accent || heldAccent) lever();
+    else if ((!accent || heldAccent) && !rareNavigation(s)) lever();
     // A reversal defers the first rise to the actual story opening.
     if (chance && align) reveal.start(from, "chance", onset);
     if (!reveal.active) playStoryAccent(s);

@@ -16,6 +16,7 @@ export function stopCabinetSamples(
   // Let the short entrance chime finish even on a quick first stop.
   if (reason !== "stop") {
     stopSample("navLever");
+    stopSample("rareNav");
     stopSample("power");
     stopSample("failure");
     stopSample("session");

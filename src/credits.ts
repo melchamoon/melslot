@@ -19,6 +19,11 @@ export const navSource = "https://mixkit.co/free-sound-effects/game/";
 
 export const navLicense = "Mixkit Free License";
 
+export const rareNavCredit = "効果音：New Skill 02.wav by LilMati";
+export const rareNavSource =
+  "https://freesound.org/people/LilMati/sounds/523754/";
+export const rareNavLicense = "CC0";
+
 const library = soundSource + "sounds/bgm/";
 export const musicCredits = [
   {
@@ -64,6 +69,7 @@ export function credits() {
     creditLink(soundSource, soundCredit) +
     creditLink(bellSource, bellCredit) +
     creditLink(navSource, navCredit, navLicense) +
+    creditLink(rareNavSource, rareNavCredit, rareNavLicense) +
     musicCredits
       .map(
         ({ label, songs }) =>

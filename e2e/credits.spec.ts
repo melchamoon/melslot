@@ -70,6 +70,16 @@ for (const [edition, path] of [
         await expect(page.locator("#notices")).toContainText(
           "Video game treasure by Mixkit (Mixkit Free License)",
         );
+      await expect(
+        panel.getByRole("link", { name: /New Skill 02.wav by LilMati/ }),
+      ).toHaveAttribute(
+        "href",
+        "https://freesound.org/people/LilMati/sounds/523754/",
+      );
+      if (standalone)
+        await expect(page.locator("#notices")).toContainText(
+          "New Skill 02.wav by LilMati (CC0)",
+        );
       const originals = panel
         .locator(".credit-songs")
         .first()
@@ -114,7 +124,7 @@ for (const [edition, path] of [
       );
       await expect(font).toContainText("SIL Open Font License 1.1");
       const links = panel.getByRole("link");
-      await expect(links).toHaveCount(music.length + 4);
+      await expect(links).toHaveCount(music.length + 5);
       await expect(panel).not.toContainText("ジングル#24");
       if (standalone)
         await expect(page.locator("#notices")).not.toContainText("jingle-24");

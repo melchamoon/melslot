@@ -62,6 +62,7 @@ export const cueScenes: Record<CabinetCue, string> = {
     "弱・強セッション目の入賞、練習への誘い、STのチャージのレバー、LIVE JUDGEとSKY BONUSの枚数決定中の各リール停止。",
   navLever:
     "押し順ベルのナビを表示するゲームのレバーオン（ボーナス・グランドフィナーレなど）。上乗せ区間の非表示ナビやレア小役のびっくりナビでは鳴らない。",
+  rareNav: "レア小役のびっくりナビが液晶に出現したとき。",
   reelStop:
     "通常のリール停止。DUAL DRIVEの上乗せ中も各停止で鳴る。7揃いでは大当り音と重なる。",
   jackpot:

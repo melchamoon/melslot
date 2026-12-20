@@ -3,6 +3,7 @@ import type { Snapshot } from "../src/engine/types.ts";
 import { expectAwardWidth } from "./award-motion.ts";
 import { forceNext, openDebug } from "./debug.ts";
 import { productionURL } from "./ports.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { expect, test } from "./fixtures.ts";
 
 const saved = (page: Page): Promise<Snapshot> =>
@@ -199,6 +200,11 @@ test("ローカルの予約を本番へ持ち込んでも見どころ・強制�
 test("見どころからびっくりナビを表示し、停止と再読み込みで残りのリールだけに出す", async ({
   page,
 }, info) => {
+  await observeTakes(page);
+  await page.reload();
+  await readyTakes(page);
+  const count = async () =>
+    (await playLog(page)).filter(({ key }) => key === "rareNav").length;
   await reserve(page, "rare-navigation");
   await pull(page);
   await stop(page);
@@ -208,6 +214,7 @@ test("見どころからびっくりナビを表示し、停止と再読み込�
   const plates = nav.locator('> span[data-nav="!"]');
   await expect(nav).toHaveAccessibleName("びっくりナビ、レア小役成立");
   await expect(plates).toHaveCount(3);
+  await expect.poll(count).toBe(1);
   await expect(plates.first()).toHaveCSS("--hot", "#f73eb3");
   await page.screenshot({ path: info.outputPath("rare-navigation.png") });
   await expect(plates.locator(".bang:visible")).toHaveCount(3);
@@ -217,13 +224,17 @@ test("見どころからびっくりナビを表示し、停止と再読み込�
   ).toHaveCount(0);
   await stop(page, "3");
   await expect(plates).toHaveCount(2);
+  expect(await count()).toBe(1);
   await page.reload();
+  await readyTakes(page);
   await expect(plates).toHaveCount(2);
   await expect(nav).not.toHaveAttribute("data-motion", "enter");
+  expect(await count()).toBe(0);
   await stop(page, "12");
   await expect(nav).toBeHidden();
   await forceNext(page, "orderBell");
   await pull(page);
   await expect(nav.locator("> span[data-nav]:visible")).toHaveCount(3);
   await expect(nav).not.toHaveAttribute("data-rare");
+  expect(await count()).toBe(0);
 });
