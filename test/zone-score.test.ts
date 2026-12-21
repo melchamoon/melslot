@@ -38,14 +38,14 @@ await test("遊技用の7曲は元のフレーム数でループし、曲と譜�
   );
 });
 
-await test("町と楽屋、夜の公園の遊技曲だけを8割にする。試聴・課題曲・他のゾーンは既定音量", () => {
+await test("町と楽屋、夜の公園の遊技曲だけを7割にする。試聴・課題曲・他のゾーンは既定音量", () => {
   const s = initial();
-  assert.equal(loopGain(musicPlan(s).mode, true), 0.8);
+  assert.equal(loopGain(musicPlan(s).mode, true), 0.7);
   s.boost = 17;
   s.boostView = "stage";
-  assert.equal(loopGain(musicPlan(s).mode, true), 0.8);
+  assert.equal(loopGain(musicPlan(s).mode, true), 0.7);
   assert.equal(parts.park.gain, 0.85);
-  assert.equal(loopGain("park", true), 0.68);
+  assert.equal(loopGain("park", true), 0.595);
   for (const id of trackNames) {
     assert.equal(loopGain(id, false), 1);
     if (id !== "normal") assert.equal(loopGain(id, true), 1);

@@ -77,7 +77,7 @@ export function loopGain(mode: Music, playing: boolean) {
       ? parts[mode].gain
       : 1;
   return playing && (mode === "normal" || mode === "park")
-    ? level * 0.8
+    ? level * 0.7
     : level;
 }
 
