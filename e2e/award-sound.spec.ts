@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { forceDetails, forceNext, openDebug } from "./debug.ts";
+import { pauseAwardClock } from "./award-controls.ts";
 import { test, expect } from "./fixtures.ts";
 
 declare global {
@@ -206,7 +207,12 @@ test.beforeEach(async ({ page }) => {
 test("セッション3種は予告音で青く点灯。旧12音を重ねず、再入力でも鳴らさない", async ({
   page,
 }) => {
+  // The plate lasts three seconds. Keep it mounted through the lever
+  // response and retry even when the runner takes longer to paint it.
+  await pauseAwardClock(page);
+  await reset(page);
   for (const flag of ["cz", "high", "extra"]) {
+    await readyTakes(page);
     await forceNext(page, flag);
     await round(page);
     expect(await read(page)).toMatchObject({
