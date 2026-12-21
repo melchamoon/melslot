@@ -59,6 +59,7 @@ await test("Finder の管理ファイルは両ビルド・キャッシュ・単�
     ...songs.map(([, path]) => path),
     "icon-192.png",
     "fonts/OFL.txt",
+    "licenses/noble-ciphers.txt",
   ];
   for (const path of keep) put("public/" + path);
   for (const [key, path] of songs) put("assets/" + key, "public/" + path);
