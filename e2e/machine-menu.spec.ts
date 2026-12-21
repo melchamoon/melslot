@@ -212,7 +212,7 @@ test("設定内で各20コマの配列を表示し、動画ボタンから1回�
   await expect(films).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(3);
 });
-test("下部で速度を切り替え、設定を復元して16倍速で10Gを消化する", async ({
+test("下部で速度を切り替え、設定を復元して32倍速で10Gを消化する", async ({
   page,
 }) => {
   await page.addInitScript(() => (Math.random = () => 0.94));
@@ -221,7 +221,7 @@ test("下部で速度を切り替え、設定を復元して16倍速で10Gを消
   await page.click("#ok");
   await openDebug(page, "draw");
   const speed = page.locator("#autoSpeedStep");
-  for (const n of [2, 4, 8, 16, 1]) {
+  for (const n of [2, 4, 8, 16, 32, 1]) {
     await speed.click();
     await expect(speed).toContainText("×" + n);
     await expect(page.locator("#autoSpeed")).toHaveValue(String(n));
@@ -235,21 +235,21 @@ test("下部で速度を切り替え、設定を復元して16倍速で10Gを消
     );
   }
   await openDebug(page, "run");
-  await page.selectOption("#autoSpeed", "8");
-  await expect(speed).toContainText("×8");
+  await page.selectOption("#autoSpeed", "16");
+  await expect(speed).toContainText("×16");
   await page.selectOption("#autoLimit", "10");
   await openDebug(page, "draw");
   await speed.click();
-  await expect(speed).toContainText("×16");
+  await expect(speed).toContainText("×32");
   await page.reload();
   await toggleAuto(page);
-  await expect(speed).toContainText("×16");
+  await expect(speed).toContainText("×32");
   await expect(page.locator("#games")).toHaveText("10", { timeout: 8000 });
   await page.waitForTimeout(600);
   await expect(page.locator("#games")).toHaveText("10");
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");
   await openDebug(page, "run");
-  await expect(page.locator("#autoSpeed")).toHaveValue("16");
+  await expect(page.locator("#autoSpeed")).toHaveValue("32");
   await expect(page.locator("#autoLimit")).toHaveValue("10");
 });
 
@@ -263,12 +263,12 @@ test("オート運転中も抽選タブの下部ボタンから速度を変更�
   await page.goto("/");
   await toggleAuto(page);
   await openDebug(page, "draw");
-  for (const n of [2, 4, 8, 16]) {
+  for (const n of [2, 4, 8, 16, 32]) {
     await page.click("#autoSpeedStep");
     await expect(page.locator("#autoSpeedStep")).toContainText("×" + n);
     await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "true");
   }
-  await page.clock.fastForward(20);
+  await page.clock.fastForward(10);
   await expect(page.locator(".spinning")).toHaveCount(3);
   await toggleAuto(page);
   await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "false");

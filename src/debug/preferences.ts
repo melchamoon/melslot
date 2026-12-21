@@ -13,7 +13,7 @@ export interface DebugPreferences {
   autoLimit: number;
   autoPause: "never" | "cz" | "at" | "bonus" | "premium";
 }
-export const autoSpeeds = [1, 2, 4, 8, 16] as const;
+export const autoSpeeds = [1, 2, 4, 8, 16, 32] as const;
 export const limits = [0, 10, 30, 100, 300, 1000];
 export const pauses = {
   never: "停止しない",

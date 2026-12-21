@@ -45,22 +45,22 @@ await test("オートの停止条件は指定した当選のみを含む", () =>
   assert(autoPause("bonus", "blue"));
   assert(!autoPause("cz", "encore"));
 });
-await test("オート速度を保存値から復元し、16倍速で操作間隔を短縮する", () => {
-  for (const autoSpeed of [1, 2, 4, 8, 16])
+await test("オート速度を保存値から復元し、32倍速で操作間隔を短縮する", () => {
+  for (const autoSpeed of [1, 2, 4, 8, 16, 32])
     assert.equal(
       debugPreferences({ debug: { autoSpeed } }).autoSpeed,
       autoSpeed,
     );
-  for (const autoSpeed of [0, 3, 32, "16", null])
+  for (const autoSpeed of [0, 3, 64, "32", null])
     assert.equal(debugPreferences({ debug: { autoSpeed } }).autoSpeed, 1);
   const auto = new AutoPlay();
   const s = initial();
-  const speed = debugPreferences({ debug: { autoSpeed: 16 } }).autoSpeed;
+  const speed = debugPreferences({ debug: { autoSpeed: 32 } }).autoSpeed;
   const pace = { movie: false, recap: false };
   auto.begin(s.games, 10);
-  assert.equal(auto.delay(s, speed, pace, 1000), 320 / 16);
+  assert.equal(auto.delay(s, speed, pace, 1000), 320 / 32);
   assert(start(s, "miss", () => 0.9));
-  assert.equal(auto.delay(s, speed, pace), 180 / 16);
+  assert.equal(auto.delay(s, speed, pace), 180 / 32);
 });
 await test("停止の直後に次の回転へ移り、演出を優先する", () => {
   const s = initial();
