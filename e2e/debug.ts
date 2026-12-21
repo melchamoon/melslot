@@ -30,20 +30,21 @@ export async function forceDetails(
   await page.check("#useDetails");
   for (const [key, value] of Object.entries(settings)) {
     const input = page.locator("#draw-" + key);
-    // Fields depend on the flag and earlier choices. Fail fast on a removed
-    // or misspelt field instead of waiting for the test timeout.
-    try {
-      await input.waitFor({ state: "attached", timeout: 2000 });
-    } catch {
-      const known = await page
-        .locator('[id^="draw-"]')
-        .evaluateAll((els) => els.map((el) => el.id.slice(5)));
+    // The change handler rebuilds the fields synchronously. Inspect the
+    // completed form in one call instead of polling it on the page's clock.
+    const fields = await page.locator('[id^="draw-"]').evaluateAll((els) =>
+      els.map((el) => ({
+        key: el.id.slice(5),
+        select: el instanceof HTMLSelectElement,
+      })),
+    );
+    const field = fields.find((entry) => entry.key === key);
+    if (!field) {
       throw Error(
-        `No debug field "${key}" for ${flag}. Available: ${known.join(", ")}`,
+        `No debug field "${key}" for ${flag}. Available: ${fields.map((entry) => entry.key).join(", ")}`,
       );
     }
-    if (await input.evaluate((el) => el instanceof HTMLSelectElement))
-      await input.selectOption(value);
+    if (field.select) await input.selectOption(value);
     else await input.fill(value);
   }
   await page.click("#queueFlag");
