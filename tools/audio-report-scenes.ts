@@ -4,7 +4,7 @@ import type { Track } from "../src/tracks.ts";
 import type { Part } from "../src/zone-score.ts";
 
 export const trackScenes: Record<Track, string> = {
-  normal: "通常時の町・楽屋。",
+  normal: "通常時の日常ステージ・楽屋。",
   songDrum: "ドラムの楽曲チャレンジと映像の試写。",
   songGuitar: "ギターの楽曲チャレンジと映像の試写。",
   songDuo: "合奏の楽曲チャレンジと映像の試写。",

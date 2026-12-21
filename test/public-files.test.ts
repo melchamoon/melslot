@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { build } from "vite";
+import { trackNames } from "../src/tracks.ts";
 
 await test("Finder の管理ファイルは両ビルド・キャッシュ・単体版の内容に影響しない", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "melslot-public-"));
@@ -57,6 +58,7 @@ await test("Finder の管理ファイルは両ビルド・キャッシュ・単�
     "assets/hero._2.png",
     "assets/song.score",
     ...songs.map(([, path]) => path),
+    ...trackNames.map((track) => "audio/" + track + ".mp3"),
     "icon-192.png",
     "fonts/OFL.txt",
     "licenses/noble-ciphers.txt",
