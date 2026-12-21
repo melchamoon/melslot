@@ -100,13 +100,20 @@
   }
 }
 
-/* Move the live badge itself. Offsetting its own centre keeps every name
-   centred on the LCD, with room below for the dialogue and portrait. */
+/* Everyday place names stay in the margin above faces and hands. */
 .lcd:has(> .scene-cut[data-cut="place"]) > #stage {
-  --at-centre: translate(calc(50cqw - 50%), calc(32cqw - 50%));
   z-index: 3;
-  transform-origin: center;
-  animation: arrive-label 1140ms both;
+  animation: daily-label 1140ms both;
+}
+@keyframes daily-label {
+  0%,
+  24% {
+    opacity: 0;
+  }
+  56%,
+  100% {
+    opacity: 1;
+  }
 }
 @keyframes arrive-label {
   0%,

@@ -196,7 +196,7 @@ header button svg {
   width: calc(var(--lcd-width) * 1cqw);
   aspect-ratio: 16/9;
   container-type: inline-size;
-  background: center/cover url(/assets/night.jpg);
+  background: center/cover url(/assets/daily-school.jpg);
   box-shadow:
     0 0 0 0.45cqw #050609,
     0 0 0 0.66cqw #737886,

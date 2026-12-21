@@ -17,135 +17,76 @@ main[inert] .normal-atmosphere > div {
   animation-play-state: paused;
 }
 
-/* After school. The window ends at 20% of the picture. Two swifts bank
-   across the sunset just above the skyline, behind the wooden sash. */
-.evening-cloud {
-  top: 39%;
-  left: 0;
-  width: 12%;
-  height: 13%;
-  background:
-    radial-gradient(ellipse 45% 40% at 46% 44%, #fffbeb9e, transparent),
-    radial-gradient(ellipse 35% 20% at 66% 58%, #ffe4c382, transparent),
-    radial-gradient(ellipse 36% 16% at 30% 63%, #fff9d6c2, transparent);
-  animation: sunset-drift 18s ease-in-out -4s infinite alternate;
+/* Soft cloud and window reflections stay at the edge of the picture. */
+.school-cloud,
+.walk-cloud,
+.river-wind,
+.outing-cloud {
+  top: 0;
+  left: 2%;
+  width: 26%;
+  height: 17%;
+  background: radial-gradient(ellipse, #fff9e559, transparent 72%);
+  animation: daily-cloud 18s ease-in-out infinite alternate;
 }
-@keyframes sunset-drift {
+.walk-cloud {
+  top: 5%;
+  animation-duration: 23s;
+  background: radial-gradient(ellipse, #ffdfac55, transparent 72%);
+}
+.river-wind {
+  top: 71%;
+  width: 38%;
+  height: 20%;
+  animation-duration: 13s;
+  background: radial-gradient(ellipse, #d9edb64b, transparent 72%);
+}
+.outing-cloud {
+  left: 62%;
+  animation-duration: 21s;
+}
+@keyframes daily-cloud {
   from {
-    transform: translateX(-42%);
-    opacity: 0.68;
+    transform: translateX(-12%);
+    opacity: 0.3;
   }
   to {
-    transform: translateX(63%);
-    opacity: 0.95;
+    transform: translateX(30%);
+    opacity: 0.8;
   }
 }
-.distant-swift,
-.trailing-swift {
+.diner-glow,
+.instrument-glow,
+.record-glow,
+.store-glow {
+  top: 1%;
+  left: 78%;
+  width: 24%;
+  height: 34%;
+  background: radial-gradient(ellipse, #fff0cb55, transparent 70%);
+  animation: daily-reflection 9s ease-in-out infinite alternate;
+}
+.instrument-glow {
   left: 0;
-  top: 45%;
-  width: 2.3cqw;
-  height: 0.87cqw;
-  background: #63505d;
-  clip-path: polygon(
-    0 0,
-    28% 13%,
-    49% 59%,
-    73% 24%,
-    100% 22%,
-    73% 49%,
-    47% 100%,
-    25% 39%
-  );
-  animation: fly-home 12.8s linear -2.75s infinite;
+  animation-duration: 8s;
 }
-.trailing-swift {
-  top: 40%;
-  width: 1.6cqw;
-  height: 0.65cqw;
-  animation-delay: -2.1s;
+.record-glow {
+  left: 70%;
+  animation-duration: 11s;
 }
-@keyframes fly-home {
-  0% {
-    opacity: 0;
-    transform: translate(-3cqw, 2.5cqw) rotate(9deg);
+.store-glow {
+  left: 4%;
+  background: radial-gradient(ellipse, #e7faff65, transparent 70%);
+  animation-duration: 7s;
+}
+@keyframes daily-reflection {
+  from {
+    transform: translateX(-8%);
+    opacity: 0.24;
   }
-  8% {
-    opacity: 0.59;
-    transform: translate(2cqw, 0.7cqw) rotate(-7deg);
-  }
-  16% {
+  to {
+    transform: translateX(8%);
     opacity: 0.7;
-    transform: translate(7cqw, 0) rotate(9deg);
-  }
-  24% {
-    opacity: 0.69;
-    transform: translate(12cqw, -1.3cqw) rotate(-8deg);
-  }
-  32% {
-    opacity: 0.5;
-    transform: translate(16.3cqw, -3.3cqw) rotate(-13deg);
-  }
-  35%,
-  100% {
-    opacity: 0;
-    transform: translate(17.45cqw, -3.6cqw) rotate(-9deg);
-  }
-}
-/* Late light catches motes inside the window, then the brushed cymbal. */
-.sun-dust {
-  left: 31%;
-  top: 51%;
-  width: 0.4cqw;
-  height: 0.4cqw;
-  border-radius: 50%;
-  color: #ffe8a6b8;
-  background: currentColor;
-  box-shadow:
-    5cqw 8cqw 0.24cqw,
-    0.6cqw 4cqw 0.13cqw,
-    8.1cqw 1.8cqw 0.11cqw,
-    4cqw -3cqw 0.23cqw;
-  animation: window-motes 8.5s ease-in-out -5.7s infinite;
-}
-@keyframes window-motes {
-  0% {
-    opacity: 0;
-    transform: translate(1cqw, 10cqw) rotate(5deg);
-  }
-  40% {
-    opacity: 1;
-    transform: translate(-1cqw, 3cqw) rotate(-7deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(0, -4cqw) rotate(2deg);
-  }
-}
-.brass-glint {
-  left: 2%;
-  top: 94%;
-  width: 7%;
-  height: 8%;
-  background:
-    radial-gradient(ellipse 56% 14% at 50% 47%, #fff7cbcc, transparent),
-    radial-gradient(ellipse 30% 50%, #ffdc8077, transparent);
-  animation: cymbal-light 7.3s ease-in-out -3.5s infinite;
-}
-@keyframes cymbal-light {
-  0%,
-  66%,
-  100% {
-    opacity: 0;
-    transform: translate(-2cqw, -1.3cqw) rotate(11deg);
-  }
-  26% {
-    opacity: 0.86;
-    transform: translate(4cqw, 0) rotate(14deg);
-  }
-  53% {
-    opacity: 0;
-    transform: translate(11cqw, 1.6cqw) rotate(18deg);
   }
 }
 

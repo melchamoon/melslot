@@ -12,80 +12,103 @@
   animation: ambient-light var(--glow-time) ease-in-out alternate infinite;
 }
 
-/* After school, drift from the window towards the drummer. */
+/* A steady crop with a slow lateral drift keeps the faces in frame. */
 [data-location="night"] #backdrop[data-camera] {
-  --pan: after-school 14s;
-  --glow-time: 8s;
-  transform-origin: 65% 22%;
-  --illumination:
-    radial-gradient(ellipse 64% 86% at 3% 39%, #ffde9373, transparent),
-    linear-gradient(119deg, #ffecb344 17%, #ffe5af28 27%, transparent 57%);
+  --pan: daily-drift 18s;
+  --glow-time: 9s;
+  --illumination: radial-gradient(
+    ellipse at 18% 0%,
+    #fbf7c629,
+    transparent 57%
+  );
 }
-@keyframes after-school {
-  from {
-    transform: translate(0.4%, 0) scale(1.013);
-  }
-  to {
-    transform: translate(-1.75%, 0.5%) scale(1.093);
-  }
-}
-
-/* Pull back to reveal more of the wet street as its lamps warm up. */
 [data-location="arcade"] #backdrop[data-camera] {
-  --pan: arcade-street 17s;
+  --pan: daily-drift 17s;
   --glow-time: 5.7s;
-  transform-origin: 61% 23%;
-  --illumination:
-    radial-gradient(ellipse 10% 18% at 13.7% 28.5%, #ffe69997, transparent),
-    radial-gradient(ellipse 7% 13% at 35.4% 33.8%, #ffd4a06b, transparent),
-    radial-gradient(ellipse 8% 32% at 13% 87%, #ffc7782e, transparent),
-    radial-gradient(ellipse 18% 14% at 68.5% 4%, #fff8bf7a, transparent);
+  --illumination: radial-gradient(
+    ellipse at 13.7% 28.5%,
+    #ffe69950,
+    transparent 38%
+  );
 }
-@keyframes arcade-street {
-  from {
-    transform: translate(-2.45%, 0.5%) scale(1.099);
-  }
-  to {
-    transform: translate(0.6%, 0) scale(1.017);
-  }
-}
-
-/* Hand the focus from one player to the other, leaving headroom for both. */
 [data-location="duo"] #backdrop[data-camera] {
-  --pan: select-duet 15s;
+  --pan: daily-drift 15s;
   --glow-time: 7.8s;
-  transform-origin: 50% 23%;
-  --illumination:
-    radial-gradient(ellipse 19% 40% at 87% 18%, #ffe2bc53, transparent),
-    radial-gradient(ellipse 34% 70% at 1% 68%, #57bbff32, transparent);
+  --illumination: radial-gradient(
+    ellipse at 87% 18%,
+    #ffe2bc35,
+    transparent 40%
+  );
 }
-@keyframes select-duet {
+[data-location="walk"] #backdrop[data-camera] {
+  --pan: daily-drift 22s;
+  --glow-time: 12s;
+  --illumination: radial-gradient(
+    ellipse at 10% 7%,
+    #ffe3b739,
+    transparent 58%
+  );
+}
+[data-location="diner"] #backdrop[data-camera] {
+  --pan: daily-drift 24s;
+  --glow-time: 9s;
+  --illumination: radial-gradient(
+    ellipse at 90% 12%,
+    #fff0ba28,
+    transparent 48%
+  );
+}
+[data-location="instruments"] #backdrop[data-camera] {
+  --pan: daily-drift 19s;
+  --glow-time: 8s;
+  --illumination: radial-gradient(
+    ellipse at 26% 4%,
+    #fff0c02c,
+    transparent 48%
+  );
+}
+[data-location="records"] #backdrop[data-camera] {
+  --pan: daily-drift 26s;
+  --glow-time: 11s;
+  --illumination: radial-gradient(
+    ellipse at 80% 4%,
+    #fff1d72b,
+    transparent 52%
+  );
+}
+[data-location="store"] #backdrop[data-camera] {
+  --pan: daily-drift 20s;
+  --glow-time: 7s;
+  --illumination: radial-gradient(
+    ellipse at 62% 7%,
+    #e7faff35,
+    transparent 52%
+  );
+}
+[data-location="river"] #backdrop[data-camera] {
+  --pan: daily-drift 28s;
+  --glow-time: 12s;
+  --illumination: radial-gradient(
+    ellipse at 30% 0%,
+    #eaffff2b,
+    transparent 62%
+  );
+}
+[data-location="outing"] #backdrop[data-camera] {
+  --pan: daily-drift 21s;
+  --glow-time: 10s;
+  --illumination: radial-gradient(
+    ellipse at 66% 0%,
+    #fff7db2b,
+    transparent 52%
+  );
+}
+@keyframes daily-drift {
   from {
-    transform: translate(1.75%, 0) scale(1.061);
-  }
-  52% {
-    transform: translate(0%, 0.32%) scale(1.055);
+    transform: translateX(-1.4%) scale(1.04);
   }
   to {
-    transform: translate(-3%, -0.25%) scale(1.072);
-  }
-}
-
-/* The outer pigtail almost touches the frame. Keep this move mostly vertical. */
-[data-location="final"] #backdrop[data-camera] {
-  --pan: last-phrase 12s;
-  --glow-time: 6s;
-  transform-origin: 51% 48%;
-  --illumination:
-    radial-gradient(ellipse 33% 74% at 49% -5%, #ffe5a176, transparent),
-    radial-gradient(ellipse 36% 32% at 50% 89%, #ff8e5c26, transparent);
-}
-@keyframes last-phrase {
-  from {
-    transform: translate(0, 0.76%) scale(1.022);
-  }
-  to {
-    transform: translate(-1%, -1.75%) scale(1.053);
+    transform: translateX(1.4%) scale(1.04);
   }
 }
 

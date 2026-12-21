@@ -5,8 +5,29 @@
 [data-zone="normal"][data-location="duo"] .lcd {
   background-image: url(/assets/selection.jpg);
 }
-[data-zone="normal"][data-location="final"] .lcd {
-  background-image: url(/assets/ready.jpg);
+[data-zone="normal"][data-location="night"] .lcd {
+  background-image: url(/assets/daily-school.jpg);
+}
+[data-zone="normal"][data-location="walk"] .lcd {
+  background-image: url(/assets/daily-walk.jpg);
+}
+[data-zone="normal"][data-location="diner"] .lcd {
+  background-image: url(/assets/daily-diner.jpg);
+}
+[data-zone="normal"][data-location="instruments"] .lcd {
+  background-image: url(/assets/daily-instruments.jpg);
+}
+[data-zone="normal"][data-location="records"] .lcd {
+  background-image: url(/assets/daily-records.jpg);
+}
+[data-zone="normal"][data-location="store"] .lcd {
+  background-image: url(/assets/daily-store.jpg);
+}
+[data-zone="normal"][data-location="river"] .lcd {
+  background-image: url(/assets/daily-river.jpg);
+}
+[data-zone="normal"][data-location="outing"] .lcd {
+  background-image: url(/assets/daily-outing.jpg);
 }
 
 [data-zone="chance"] .lcd {

@@ -1,26 +1,33 @@
 import { forceNext, openDebug } from "./debug.ts";
 import { createSave, expect, test } from "./fixtures.ts";
 
-test("通常4地点で構図とカメラを切り替え、液晶の端やHUDを動かさない", async ({
+test("通常10地点で構図とカメラを切り替え、液晶の端やHUDを動かさない", async ({
   page,
 }) => {
   await page.goto("/");
   await createSave(page);
   const deck = page.locator("#backdrop");
-  for (const [g, picture, pan] of [
-    [2, "night", "after-school"],
-    [18, "arcade", "arcade-street"],
-    [60, "selection", "select-duet"],
-    [92, "ready", "last-phrase"],
+  for (const [place, picture] of [
+    ["night", "daily-school"],
+    ["arcade", "arcade"],
+    ["duo", "selection"],
+    ["walk", "daily-walk"],
+    ["diner", "daily-diner"],
+    ["instruments", "daily-instruments"],
+    ["records", "daily-records"],
+    ["store", "daily-store"],
+    ["river", "daily-river"],
+    ["outing", "daily-outing"],
   ] as const) {
-    await page.evaluate((games) => {
+    await page.evaluate((venue) => {
       const key = "melslot.v3";
       const data = JSON.parse(window.testSave.getItem(key)!);
-      data.s.since = data.s.games = games;
+      data.s.since = data.s.games = 2;
+      data.s.daily = { place: venue, remaining: 40, pending: false };
       window.testSave.setItem(key, JSON.stringify(data));
-    }, g);
+    }, place);
     await page.reload();
-    await expect(deck).toHaveCSS("animation-name", pan);
+    await expect(deck).toHaveCSS("animation-name", "daily-drift");
     await expect(deck).toHaveCSS(
       "background-image",
       new RegExp(picture + "[.]jpg"),
@@ -39,6 +46,7 @@ test("通常4地点で構図とカメラを切り替え、液晶の端やHUDを�
         const dx = view.width / frame.width;
         const dy = view.height / frame.height;
         return {
+          x: view.x,
           duration,
           dx,
           dy,
@@ -58,7 +66,8 @@ test("通常4地点で構図とカメラを切り替え、液晶の端やHUDを�
     });
     expect(views[0].duration).toBeGreaterThanOrEqual(12000);
     expect(views[0].duration).toBeLessThanOrEqual(30000);
-    expect(views[0].dx).not.toBeCloseTo(views.at(-1)!.dx, 3);
+    expect(views[0].x).not.toBeCloseTo(views.at(-1)!.x, 3);
+    expect(views[0].dx).toBeCloseTo(views.at(-1)!.dx, 3);
     for (const view of views) {
       expect(view.fills).toBe(true);
       expect(view.dx).toBeCloseTo(view.dy, 3);
@@ -73,7 +82,7 @@ test("会話中は同じカメラを保ち、メニューと映像の裏では�
 }) => {
   await page.goto("/");
   const deck = page.locator("#backdrop");
-  await expect(deck).toHaveCSS("animation-name", "after-school");
+  await expect(deck).toHaveCSS("animation-name", "daily-drift");
   const camera = await deck.evaluateHandle((el) => el.getAnimations()[0]);
   const samePan = async () => {
     expect(
@@ -113,12 +122,12 @@ test("会話中は同じカメラを保ち、メニューと映像の裏では�
 test("前兆では通常のカメラから練習のカメラに切り替わる", async ({ page }) => {
   await page.goto("/");
   const deck = page.locator("#backdrop");
-  await expect(deck).toHaveCSS("animation-name", "after-school");
+  await expect(deck).toHaveCSS("animation-name", "daily-drift");
   await forceNext(page, "practice8");
   await page.click("#lowerPanel");
   await expect(page.locator(".spinning")).toHaveCount(3);
   for (const key of "123") await page.keyboard.press(key);
-  await expect(deck).toHaveCSS("animation-name", "after-school");
+  await expect(deck).toHaveCSS("animation-name", "daily-drift");
   await page.click("#lowerPanel");
   await expect(page.locator("main")).toHaveAttribute("data-zone", "chance");
   await expect(deck).not.toHaveAttribute("data-camera");

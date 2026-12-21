@@ -1,3 +1,4 @@
+import { dailyLocations, type DailyPlace } from "../src/daily-stage.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { expect, test } from "./fixtures.ts";
@@ -15,11 +16,16 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-async function move(page: Page, game: number) {
-  const s = initial();
-  s.since = game - 1;
+async function move(page: Page, target: DailyPlace) {
+  const previous = target === "night" ? "arcade" : "night";
+  const choices = Object.keys(dailyLocations).filter(
+    (place) => place !== previous,
+  );
+  const roll = (choices.indexOf(target) + 0.5) / choices.length;
+  const s = initial({ place: previous, remaining: 1, pending: false });
+  s.since = 3;
   // Place a regular dialogue on the first lever at the new venue.
-  s.games = Math.ceil(game / 4) * 4 - 1;
+  s.games = 3;
   await page.evaluate((state) => {
     window.testSave.setItem(
       "melslot.v3",
@@ -27,6 +33,17 @@ async function move(page: Page, game: number) {
     );
   }, s);
   await page.reload();
+  await page.evaluate((value) => {
+    const random = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (values) => {
+      if (values instanceof Uint32Array && values.length === 2) {
+        values[0] = Math.floor(value * 2 ** 32);
+        values[1] = 2 ** 31;
+        return values;
+      }
+      return random(values);
+    };
+  }, roll);
   await lever(page);
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator(cut)).toHaveCount(0);
@@ -69,48 +86,38 @@ async function trace(page: Page) {
   });
 }
 
-for (const [game, title, width] of [
-  [10, "ゲームセンター", 320],
-  [45, "ふたりの選曲", 390],
-  [90, "最終フレーズ", 430],
-  // 101 now opens the park. The next ordinary return home occurs at 201.
-  [200, "放課後", 1280],
+for (const [place, width] of [
+  ["arcade", 320],
+  ["duo", 390],
+  ["walk", 430],
+  ["night", 1280],
+  ["diner", 390],
+  ["instruments", 390],
+  ["records", 390],
+  ["store", 390],
+  ["river", 390],
+  ["outing", 390],
 ] as const) {
+  const title = dailyLocations[place];
   test(
-    title + "の表示は中央から左上へ移動し、台詞・顔・G数と交差しない",
+    title + "の表示は左上でフェードし、台詞・顔・G数と交差しない",
     async ({ page }) => {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
-      await move(page, game);
+      await move(page, place);
       await expect(
         page.locator(".lcd").getByText(title, { exact: true }),
       ).toHaveCount(1);
       const frames = await trace(page);
-      const centre = frames[10];
-      expect(centre.x).toBeCloseTo(0.5, 2);
-      if (game === 45 || game === 90) {
-        expect(centre.y).toBeGreaterThan(0.67);
-        expect(centre.y).toBeLessThan(0.69);
-        // The smiles occupy the centre up to 62% of the painted height.
-        // No visible frame may cross an eye on its way to the upper left.
-        for (const frame of frames) {
-          if (frame.opacity === 0) continue;
-          expect(frame.top > 0.62 || frame.bottom < 0.16).toBe(true);
-          expect(frame.gap).toBeGreaterThan(0.007);
-        }
-      } else {
-        expect(centre.y).toBeGreaterThan(0.56);
-        expect(centre.y).toBeLessThan(0.61);
-      }
-      expect(centre.opacity).toBe(1);
-      expect(frames.every((f) => f.clear)).toBe(true);
+      const first = frames[0];
       const end = frames[20];
-      expect(centre.width).toBeGreaterThan(end.width * 1.4);
-      expect(frames[17].x).toBeGreaterThan(end.x);
-      expect(frames[17].x).toBeLessThan(centre.x);
-      expect(frames[17].y).toBeGreaterThan(end.y);
-      expect(frames[17].y).toBeLessThan(centre.y);
-      expect(Math.abs(end.left)).toBeLessThan(1);
-      expect(end.top).toBeLessThan(0.04);
+      expect(first.opacity).toBe(0);
+      expect(end.opacity).toBe(1);
+      expect(frames.every((frame) => frame.clear)).toBe(true);
+      for (const frame of frames) {
+        expect(Math.abs(frame.left)).toBeLessThan(1);
+        expect(frame.top).toBeLessThan(0.04);
+        expect(frame.width).toBeCloseTo(end.width, 2);
+      }
       await page.clock.fastForward(1300);
       await expect(page.locator(cut)).toHaveCount(0);
       await expect(page.locator("#stage")).toHaveCSS("transform", "none");
@@ -121,7 +128,7 @@ for (const [game, title, width] of [
 
 test("最初の停止・再読込でも場所名は左上に一つだけ", async ({ page }) => {
   for (const action of ["stop", "reload"]) {
-    await move(page, 10);
+    await move(page, "arcade");
     await expect(page.locator(cut)).toHaveCount(1);
     if (action === "stop") await page.keyboard.press("1");
     if (action === "reload") await page.reload();

@@ -1,3 +1,4 @@
+import { validDaily } from "./daily-stage.ts";
 import { giftLimit, livePointLimit } from "./engine/live-points.ts";
 import { skillLevels, skillParts, validSkills } from "./engine/skills.ts";
 import { isSetting } from "./engine/settings.ts";
@@ -372,10 +373,11 @@ function restoreDisplay(s: GameState, saved: GameState) {
 export function restoreGameState(saved: GameState | undefined) {
   if (!saved || !uint(saved.coins) || !uint(saved.games))
     throw Error("missing state");
-  const s = initial();
+  const s = initial(validDaily(saved.daily) ? saved.daily : undefined);
   // Only restore state fields the game actually understands. User text stays
   // out of markup, including event labels from other devices.
   for (const name of Object.keys(s)) {
+    if (name === "daily" && !validDaily(saved.daily)) continue;
     if (!Object.hasOwn(saved, name)) throw Error("missing state field");
     Reflect.set(s, name, Reflect.get(saved, name));
   }

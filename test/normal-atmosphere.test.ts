@@ -4,7 +4,7 @@ import { initial, start, stop } from "../src/engine/game.ts";
 import { sceneryAt } from "../src/normal-atmosphere.ts";
 import { locations, screenPlace } from "../src/story.ts";
 
-await test("通常6地点の装飾はその場だけで共有。未知の場所と他ゾーンは何も作らない", () => {
+await test("通常12地点の装飾はその場だけで共有。未知の場所と他ゾーンは何も作らない", () => {
   const seen = new Set<string>();
   for (const place of Object.keys(locations)) {
     const layer = sceneryAt(place);
@@ -48,7 +48,11 @@ await test("楽屋は鏡の15灯を実際の遠近に沿って一巡し、隣り
 await test("ハズレ・リプレイ・ベルでは場所の動きが変わらない", () => {
   const original = sceneryAt("arcade");
   for (const role of ["miss", "replay", "bell"] as const) {
-    const s = { ...initial(), since: 18, games: 18 };
+    const s = {
+      ...initial({ place: "arcade", remaining: 40, pending: false }),
+      since: 18,
+      games: 18,
+    };
     const check = () => assert.deepEqual(sceneryAt(screenPlace(s)), original);
     check();
     assert(start(s, role, () => 0.98));

@@ -1,0 +1,81 @@
+import { initial, start, stop } from "../src/engine/game.ts";
+import { dailyLocations } from "../src/daily-stage.ts";
+import { openDebug, forceNext } from "./debug.ts";
+import { expect, test } from "./fixtures.ts";
+
+test("日常10地点を直接選択し、会話を表示して復元する", async ({
+  page,
+}, info) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  for (const [place, title] of Object.entries(dailyLocations)) {
+    const s = initial({ place: "night", remaining: 10, pending: false });
+    s.games = 4;
+    s.since = 2;
+    await page.evaluate((state) => {
+      window.testSave.setItem(
+        "melslot.v3",
+        JSON.stringify({ s: state, sound: false, levels: {} }),
+      );
+    }, s);
+    await page.reload();
+    await openDebug(page, "draw");
+    await page.selectOption("#dailyPlace", place);
+    await page.click("#moveDaily");
+    await expect(page.locator("#stage")).toHaveText(title);
+    await expect(page.locator("main")).toHaveAttribute("data-location", place);
+    await forceNext(page, "miss");
+    await page.keyboard.press("Space");
+    await expect(page.locator(".lyric [data-speaker] span")).toBeVisible();
+    await page.keyboard.press("1");
+    await page.keyboard.press("2");
+    await expect(page.locator(".scene-cut")).toHaveCount(0);
+    await page
+      .locator(".lcd")
+      .screenshot({ path: info.outputPath(place + ".png") });
+    const line = await page.locator(".lyric").innerText();
+    await page.reload();
+    await expect(page.locator("#stage")).toHaveText(title);
+    await expect(page.locator(".lyric")).toHaveText(line);
+    await expect(page.locator(".scene-cut")).toHaveCount(0);
+    await expect(page.locator(".spinning")).toHaveCount(1);
+    await page.keyboard.press("3");
+    await expect(page.locator("#games")).toHaveText("5");
+  }
+});
+
+test("旧セーブの日常を初期化して保存し、途中のリールと遊技状態を保つ", async ({
+  page,
+}) => {
+  const state = initial();
+  state.since = 22;
+  start(state, "bell", () => 0.98);
+  stop(state, 0);
+  Reflect.deleteProperty(state, "daily");
+  await page.goto("/");
+  await page.evaluate((s) => {
+    window.testSave.setItem(
+      "melslot.v3",
+      JSON.stringify({ s, sound: false, levels: {} }),
+    );
+  }, state);
+  await page.reload();
+  await expect(page.locator(".spinning")).toHaveCount(2);
+  const saved = () =>
+    page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
+  const restored = await saved();
+  expect(restored.daily).toEqual({
+    place: "night",
+    remaining: 40,
+    pending: false,
+  });
+  expect(restored.spin).toEqual(state.spin);
+  expect(restored.coins).toBe(state.coins);
+  expect(restored.since).toBe(22);
+  await page.reload();
+  expect(await saved()).toEqual(restored);
+  await expect(page.locator(".scene-cut")).toHaveCount(0);
+});

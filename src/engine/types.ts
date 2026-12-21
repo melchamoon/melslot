@@ -1,3 +1,4 @@
+import type { DailyStage } from "../daily-stage.ts";
 import type { Setting } from "./settings.ts";
 import type { BonusAmount } from "./bonus-amount.ts";
 import type { Park } from "./park.ts";
@@ -212,6 +213,7 @@ export interface SceneHold {
   legend?: NonNullable<GameState["legend"]>;
 }
 export interface GameState {
+  daily: DailyStage;
   vibrate: boolean;
   scene?: SceneHold;
   // A public line on the idle reels, never a second copy of a draw.

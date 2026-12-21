@@ -8,7 +8,6 @@ import {
   displayedReadout,
   validReadout,
 } from "./scene-readout.ts";
-import { place } from "./story.ts";
 import { announcedVictory, isHoldStory } from "./engine/hold-story.ts";
 import { bonusTypes, modes, phases } from "./engine/rules.ts";
 import { questionRate, questionKind } from "./question-color.ts";
@@ -65,9 +64,7 @@ export function holdScene(s: GameState, before: SceneHold) {
     before.mode !== s.mode ||
     before.phase !== s.phase ||
     s.lastClip === "encore" ||
-    (s.mode === "normal" &&
-      (chapter(before.cue) !== chapter(s.cue) ||
-        (!s.cue && place(before) !== place(s))));
+    (s.mode === "normal" && chapter(before.cue) !== chapter(s.cue));
   if (change) s.scene = before;
 }
 

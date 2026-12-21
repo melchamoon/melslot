@@ -29,7 +29,12 @@ async function open(page: Page, options: Partial<GameState>) {
           JSON.stringify({ s: state, sound: true, levels: {} }),
         );
     },
-    { ...initial(), games: 832, since: 827, ...options },
+    {
+      ...initial({ place: "arcade", remaining: 40, pending: false }),
+      games: 832,
+      since: 827,
+      ...options,
+    },
   );
   await page.goto("/");
   await readyTakes(page);
@@ -90,18 +95,18 @@ test("通常の返事を第3停止で練習の誘いに替える。BET・メニ�
     role: "miss",
     cue: { left: 8, course: { target: 8, marks: [] } },
   });
-  await expect(page.locator(speech)).toHaveText("いつもの台、空いてる！");
+  await expect(page.locator(speech)).toHaveText("順番待ち、ここでしよう。");
   await noInvitation(page);
   await page.keyboard.press("3");
   await noInvitation(page);
   await page.keyboard.press("1");
-  await expect(page.locator(speech)).toHaveText("ナギ、椅子お願い！");
+  await expect(page.locator(speech)).toHaveText("見てるのも楽しいよね。");
   await expect(page.locator(speech)).toHaveAttribute("data-actor", "M");
   await noInvitation(page);
   expect(await lines(page)).toBe(2);
   await page.reload();
   await readyTakes(page);
-  await expect(page.locator(speech)).toHaveText("ナギ、椅子お願い！");
+  await expect(page.locator(speech)).toHaveText("見てるのも楽しいよね。");
   await page.keyboard.press("1");
   await noInvitation(page);
   expect(await lines(page)).toBe(0);

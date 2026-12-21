@@ -67,7 +67,15 @@ await test("出番の4つの会話は当落を先に知らせず、2Gと見送�
   for (let games = 0; games < 4; games++) {
     const outcomes: string[][] = [];
     for (const roll of [0.98, 0.24]) {
-      const s = draw({ games, since: 50 }, "miss", roll);
+      const s = draw(
+        {
+          games,
+          since: 50,
+          daily: { place: "duo", remaining: 40, pending: false },
+        },
+        "miss",
+        roll,
+      );
       const lines = [];
       let speaker = "";
       for (let n = 0; n < 3; n++) {
@@ -101,7 +109,10 @@ await test("出番の4つの会話は当落を先に知らせず、2Gと見送�
   assert.equal(pairs.size, 4);
 });
 await test("通常時の区切りをまたいで出番を待つ間は同じ場所で会話する", () => {
-  const s = draw({ since: 9 }, "cherry");
+  const s = draw(
+    { since: 9, daily: { place: "night", remaining: 0, pending: true } },
+    "cherry",
+  );
   for (let n = 0; n < 3; n++) {
     if (n) assert(start(s, "miss", () => 0.98));
     assert.equal(screenPlace(s), "night");
@@ -109,7 +120,7 @@ await test("通常時の区切りをまたいで出番を待つ間は同じ場�
     assert.equal(screenPlace(s), "night");
   }
   assert(start(s, "miss", () => 0.98));
-  assert.equal(screenPlace(s), "arcade");
+  assert.notEqual(screenPlace(s), "night");
 });
 await test("CZごとに有効な役で掛け合い。共通ベルは静かにする", () => {
   const cz = { mode: "cz", left: 5 } as const;
@@ -247,9 +258,16 @@ await test("レバーと第2停止で話者が交代。第3停止は同じ返事
 });
 
 await test("通常の一言は全停止・BET・再読込まで。次の静かなレバーには残さない", () => {
-  const s = draw({ games: 4, since: 4 }, "miss");
+  const s = draw(
+    {
+      games: 4,
+      since: 4,
+      daily: { place: "night", remaining: 40, pending: false },
+    },
+    "miss",
+  );
   const lead = playLine(s);
-  assert.equal(lead.text, "次の曲はツーバスだよ。");
+  assert.equal(lead.text, "もう下校の時間だね。");
   for (const i of [2, 0]) {
     assert(stop(s, i));
     assert.deepEqual(playLine(s), lead);
@@ -335,7 +353,14 @@ await test("超セッションの赤い返事は赤のまま。フリーズの�
 });
 
 await test("別ゲームや台本にないセリフは復元せず、保存済みの精算値は維持する", () => {
-  const s = draw({ games: 4, since: 4 }, "miss");
+  const s = draw(
+    {
+      games: 4,
+      since: 4,
+      daily: { place: "night", remaining: 40, pending: false },
+    },
+    "miss",
+  );
   assert(stop(s, 0));
   assert(stop(s, 1));
   third(s, 2);

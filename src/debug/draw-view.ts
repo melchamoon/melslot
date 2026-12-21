@@ -1,3 +1,4 @@
+import { dailyLocations } from "../daily-stage.ts";
 import { setupPreview } from "./st-preview.ts";
 import { settings } from "../engine/settings.ts";
 import { $, element } from "../dom.ts";
@@ -45,6 +46,13 @@ function categoryButton(id: string, title: string) {
 export function drawPane() {
   return (
     scenePicker() +
+    '<div class="debug-heading"><h3>日常ステージ</h3></div>' +
+    '<label class="debug-row">場所<select id="dailyPlace">' +
+    Object.entries(dailyLocations)
+      .map(([id, title]) => '<option value="' + id + '">' + title + "</option>")
+      .join("") +
+    '</select></label><button type="button" id="moveDaily">この場所へ移動</button>' +
+    "<p>進行中の特別区間・遊技はリセットされます。投入済みのメダルは戻りません。</p>" +
     '<div class="debug-heading"><h3>強制フラグ</h3><span>次の1Gのみ</span></div>' +
     '<div class="draw-picker" role="group" aria-label="フラグの種類">' +
     Object.entries(categories)

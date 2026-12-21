@@ -40,6 +40,19 @@ export const test = base.extend({
   context: async ({ context }, use, info) => {
     await context.addInitScript({ content: await saveScript() });
     await context.addInitScript(muteTestPage);
+    // Fix only the presentation lottery. Reel and subtitle draws keep their
+    // own sources, while ordinary scene fixtures start at the school gate.
+    await context.addInitScript(() => {
+      const random = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (values) => {
+        if (values instanceof Uint32Array && values.length === 2) {
+          values[0] = 0;
+          values[1] = 2 ** 31;
+          return values;
+        }
+        return random(values);
+      };
+    });
     await context.addInitScript(watchPage, {
       tag: heartbeatTag,
       zeroLatency: info.project.name === "firefox",

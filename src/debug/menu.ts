@@ -1,3 +1,4 @@
+import { isDailyPlace, newDaily } from "../daily-stage.ts";
 import { bindFreeze } from "./freeze-panel.ts";
 import { freezePreview } from "./freeze-preview.ts";
 import { settings } from "../engine/settings.ts";
@@ -39,6 +40,7 @@ interface Cabinet {
   state: () => GameState;
   save: Action;
   replaceState: (state: GameState) => void;
+  changeDaily: (state: GameState) => void;
   update: Action;
   credit: Action;
   showCredit: (state: GameState, confirm: Action) => void;
@@ -117,6 +119,23 @@ export function setupDebug(host: Cabinet) {
     const setting = settings[$("setting").selectedIndex];
     host.state().setting = setting ?? defaultSetting;
     commit();
+  };
+  $("moveDaily").onclick = () => {
+    const place = element(HTMLSelectElement, "#dailyPlace").value;
+    if (!isDailyPlace(place)) return;
+    auto.stop();
+    const state = host.state();
+    const reset = needsSceneReset(state);
+    const next = reset ? resetForScene(state) : { ...state };
+    delete next.reply;
+    delete next.scene;
+    next.daily = { ...newDaily(), place };
+    if (reset) {
+      const { autoSpeed, autoLimit, autoPause } = preferences;
+      restore({ force: "", autoSpeed, autoLimit, autoPause });
+    }
+    host.changeDaily(next);
+    toCabinet();
   };
   $("resetState").onclick = () => {
     auto.stop();

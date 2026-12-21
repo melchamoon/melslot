@@ -28,16 +28,16 @@ interface Accent {
 }
 
 const details = {
-  night: [
-    "evening-cloud",
-    "distant-swift",
-    "trailing-swift",
-    "sun-dust",
-    "brass-glint",
-  ],
+  night: ["school-cloud"],
   arcade: ["awning-drip", "road-ripple"],
   duo: ["cabinet-wash", "cabinet-grille", "arcade-lamp", "arcade-dust"],
-  final: ["wing-light", "stage-haze", "loft-dust", "loft-dust-near"],
+  walk: ["walk-cloud"],
+  diner: ["diner-glow"],
+  instruments: ["instrument-glow"],
+  records: ["record-glow"],
+  store: ["store-glow"],
+  river: ["river-wind"],
+  outing: ["outing-cloud"],
   "night-park": [
     "lantern-pool",
     "park-leaf",

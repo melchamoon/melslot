@@ -2,10 +2,16 @@ import { sceneryAt } from "./normal-atmosphere.ts";
 import type { screenPlace } from "./story.ts";
 
 const arrivals = {
-  night: "sunset",
+  night: "school",
   arcade: "rain",
   duo: "pair",
-  final: "spotlight",
+  walk: "walk",
+  diner: "diner",
+  instruments: "instruments",
+  records: "records",
+  store: "store",
+  river: "river",
+  outing: "outing",
   "night-park": "lantern",
   "green-room": "mirror",
 } as const satisfies Record<ReturnType<typeof screenPlace>, string>;

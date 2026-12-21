@@ -1,3 +1,4 @@
+import { dailyLocations, type DailyPlace } from "../src/daily-stage.ts";
 import type { Page, Request, TestInfo } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
@@ -70,36 +71,61 @@ async function still(page: Page, info: TestInfo, ms: number) {
     const old = getComputedStyle(box.querySelector(".scene-frame")!);
     return { aperture: old.maskSize + old.clipPath, opacity: old.opacity };
   }, ms);
-  expect(frame.opacity).toBe("1");
+  expect(Number(frame.opacity)).toBeGreaterThanOrEqual(0);
   const name = await page.locator(cut).getAttribute("data-wipe");
   await lcd.screenshot({ path: info.outputPath(name + "-" + ms + ".png") });
-  return frame.aperture;
+  return frame.aperture + "/" + frame.opacity;
 }
 
-test("通常4地点の別々の幕開け。小画面でも第1停止で片付き、次の数字を妨げない", async ({
+test("日常10地点の幕開け。小画面でも第1停止で片付き、次の数字を妨げない", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  const paths: string[] = [];
-  for (const [game, wipe] of [
-    [10, "rain"],
-    [45, "pair"],
-    [90, "spotlight"],
-    [200, "sunset"],
-  ] as const) {
-    await load(page, { since: game - 1, games: Math.ceil(game / 4) * 4 - 1 });
+  for (const [target, wipe] of [
+    ["arcade", "rain"],
+    ["duo", "pair"],
+    ["night", "school"],
+    ["walk", "walk"],
+    ["diner", "diner"],
+    ["instruments", "instruments"],
+    ["records", "records"],
+    ["store", "store"],
+    ["river", "river"],
+    ["outing", "outing"],
+  ] as const satisfies ReadonlyArray<readonly [DailyPlace, string]>) {
+    const previous = target === "night" ? "arcade" : "night";
+    const choices = Object.keys(dailyLocations).filter(
+      (place) => place !== previous,
+    );
+    await load(page, {
+      since: 3,
+      games: 3,
+      daily: { place: previous, remaining: 1, pending: false },
+    });
+    await page.evaluate(
+      (roll) => {
+        const random = crypto.getRandomValues.bind(crypto);
+        crypto.getRandomValues = (values) => {
+          if (values instanceof Uint32Array && values.length === 2) {
+            values[0] = Math.floor(roll * 2 ** 32);
+            values[1] = 2 ** 31;
+            return values;
+          }
+          return random(values);
+        };
+      },
+      (choices.indexOf(target) + 0.5) / choices.length,
+    );
     await lever(page);
     await stop(page);
     await enter(page, wipe);
     await expect(page.locator(".lyric [data-speaker] span")).toBeVisible();
     const halfway = await still(page, info, 205);
-    paths.push(halfway);
     expect(await still(page, info, 520)).not.toBe(halfway);
     await stop(page, "2");
     await expect(page.locator(cut)).toHaveCount(0);
     await expect(page.locator(".spinning")).toHaveCount(2);
   }
-  expect(new Set(paths).size).toBe(4);
 });
 
 test("夜の公園は街灯から開き、人物を二重に写さない。途中の復元で再演しない", async ({

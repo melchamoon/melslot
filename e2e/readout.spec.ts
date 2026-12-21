@@ -487,6 +487,7 @@ test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビ�
   page,
 }) => {
   const s = initial();
+  s.daily = { place: "duo", remaining: 40, pending: false };
   s.since = 48;
   s.games = 48;
   start(s, "miss", () => 0.97);

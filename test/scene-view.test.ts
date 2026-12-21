@@ -89,14 +89,14 @@ await test("読込時に壊れた旧画面を捨てても、当選と支払い�
   assert(!restored.scene);
   assert(!restored.verdict);
 });
-await test("通常の場所移動には直前のメーターや履歴を複製しない", () => {
-  const s = initial();
+await test("日常の滞在を終えた第3停止では場面を複製せず、次のレバーまで同じ背景", () => {
+  const s = initial({ place: "night", remaining: 1, pending: false });
   s.games = s.since = 9;
   finish(s, "common");
   const restored = reload(s);
-  assert(restored.scene);
-  assert(!restored.scene.readout);
-  assert.equal(displayedScene(restored).since, 9);
+  assert(!restored.scene);
+  assert.equal(displayedScene(restored).daily.place, "night");
+  assert.equal(restored.daily.pending, true);
   assert.equal(restored.since, 10);
   assert.equal(restored.games, 10);
   assert.equal(displayedScene(restored).meters[1]?.games, 1);
@@ -105,7 +105,11 @@ await test("通常の場所移動には直前のメーターや履歴を複製�
 await test("場面転換は描画済みの場所と、失敗から練習へ続くかで選ぶ", () => {
   const s = initial();
   const old = sceneStage(s);
-  s.since = 10;
+  s.daily = {
+    place: old.location === "arcade" ? "night" : "arcade",
+    remaining: 40,
+    pending: false,
+  };
   assert.equal(nextSceneCut(s, old, false, false), "place");
   assert.equal(nextSceneCut(s, sceneStage(s), true, false), "return");
   s.cue = {

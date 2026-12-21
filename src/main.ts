@@ -1,3 +1,4 @@
+import { newDaily } from "./daily-stage.ts";
 import { startRevival } from "./st-revival.ts";
 import { finaleGames } from "./engine/rules.ts";
 import { $, element, type DataDialog } from "./dom.ts";
@@ -90,7 +91,7 @@ import { closingReply, keepReply } from "./play-lines.ts";
 import { initial, maxBet, start, stop, broke, borrow } from "./engine/game.ts";
 
 let cancelRevival: (() => void) | undefined;
-let s = initial(),
+let s = initial({ place: "night", remaining: 40, pending: false }),
   sound = true,
   liveVerdict: Verdict | undefined,
   autoTimer: ReturnType<typeof setTimeout>,
@@ -100,6 +101,13 @@ const debug = SLOT_LOCAL_DEBUG
       state: () => s,
       save,
       replaceState,
+      changeDaily(state) {
+        const change = captureSceneChange(state, paintedStage(), false, false);
+        replaceState(state);
+        save();
+        update();
+        change?.();
+      },
       update,
       credit,
       showCredit,
@@ -124,19 +132,27 @@ function applySnapshot(saved: Snapshot) {
   Object.assign(levels, saved.levels);
 }
 const saves = tabSave(() => localStorage);
-function load(onlyChanged = false) {
+function load(onlyChanged = false, startup = false) {
   try {
     const saved = saves.load(onlyChanged);
-    if (!saved) return false;
+    if (!saved) {
+      if (startup) {
+        s.daily = newDaily();
+        save();
+      }
+      return false;
+    }
     applySnapshot(saved);
+    if (saved.dailyMigrated) save();
     if (saved.recovered) warn("予備データから復元しました");
     return true;
   } catch {
+    if (startup) s.daily = newDaily();
     warn("保存データを読み込めませんでした");
     return false;
   }
 }
-load();
+load(false, true);
 function snapshot(): Snapshot {
   // A resumed spin starts at the real reels. The transient alignment and
   // the outgoing artwork do not replay after a reload or transfer.
@@ -321,6 +337,7 @@ function play() {
   if (command === "bet") return bet();
   if (s.resultBet && syncOtherTab(true)) return;
   const backstage = screenPlace(displayedScene(s)) === "green-room";
+  const previousDaily = s.daily.place;
   const notice = openingAward(s);
   const result = s.resultNotice;
   const story = enteringStory(s);
@@ -359,9 +376,16 @@ function play() {
   );
   // Read the outgoing LCD while its styles are still clean. Clearing the
   // payout accent below restyles the whole cabinet, not the LCD itself.
-  const change = transition
-    ? captureSceneChange(s, paintedStage(), !!movie, !!held || !!result, follow)
-    : undefined;
+  const change =
+    transition || previousDaily !== s.daily.place
+      ? captureSceneChange(
+          s,
+          paintedStage(),
+          !!movie,
+          !!held || !!result,
+          follow,
+        )
+      : undefined;
   delete cabinet.dataset.payout;
   queueOrderEntrance(s.spin);
   endBonusFanfare();

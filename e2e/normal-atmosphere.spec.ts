@@ -1,12 +1,18 @@
 import type { Page } from "@playwright/test";
+import type { DailyPlace } from "../src/daily-stage.ts";
 import { initial } from "../src/engine/game.ts";
 import { forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 const air = "#backdrop > .normal-atmosphere";
-async function load(page: Page, since: number, boost = 0) {
+async function load(
+  page: Page,
+  since: number,
+  boost = 0,
+  place: DailyPlace = since === 9 ? "night" : "arcade",
+) {
   const s = {
-    ...initial(),
+    ...initial({ place, remaining: since === 9 ? 1 : 40, pending: false }),
     since,
     games: 1000 + since,
     boost,
@@ -30,19 +36,30 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("通常6地点で固有の動きがカメラに追随し、狭い画面でも人物の前を通らない", async ({
+test("通常12地点で固有の動きがカメラに追随し、狭い画面でも人物の前を通らない", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   for (const [place, since, detail, minX, maxX] of [
-    ["night", 2, "distant-swift", -0.05, 0.2],
+    ["night", 2, "school-cloud", 0.08, 0.25],
     ["arcade", 18, "awning-drip", 0.11, 0.13],
     ["duo", 60, "cabinet-wash", 0, 0.19],
-    ["final", 92, "stage-haze", 0.45, 0.55],
+    ["walk", 92, "walk-cloud", 0.08, 0.25],
+    ["diner", 92, "diner-glow", 0.85, 0.95],
+    ["instruments", 92, "instrument-glow", 0.08, 0.16],
+    ["records", 92, "record-glow", 0.77, 0.86],
+    ["store", 92, "store-glow", 0.12, 0.2],
+    ["river", 92, "river-wind", 0.15, 0.34],
+    ["outing", 92, "outing-cloud", 0.7, 0.85],
     ["green-room", 157, "mirror-bulb", 0.12, 0.38],
     ["night-park", 100, "park-leaf-near", 0, 0.25],
   ] as const) {
-    await load(page, since, place === "green-room" ? 16 : 0);
+    await load(
+      page,
+      since,
+      place === "green-room" ? 16 : 0,
+      place === "green-room" || place === "night-park" ? "arcade" : place,
+    );
     if (place === "night-park") await page.click("#lowerPanel");
     const view = page.locator(air);
     await expect(view).toHaveAttribute("data-place", place);
@@ -131,7 +148,7 @@ test("ゲームセンターへの入場と通常画面は雨の輪だけを残�
     );
     await expect(page.locator("#backdrop")).toHaveCSS(
       "animation-name",
-      "arcade-street",
+      "daily-drift",
     );
   };
   await rainOnly();

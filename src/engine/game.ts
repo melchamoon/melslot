@@ -1,3 +1,4 @@
+import { beginDaily, completeDaily, newDaily } from "../daily-stage.ts";
 import {
   graphInterval,
   graphLimit,
@@ -37,8 +38,9 @@ import {
 } from "./settlement.ts";
 import { drawSpin, prepareSpinDraw } from "./spin-draw.ts";
 export { roles, flags, symbols } from "./rules.ts";
-export function initial(): GameState {
+export function initial(daily = newDaily()): GameState {
   return {
+    daily,
     coins: startingMedals,
     loan: 0,
     games: 0,
@@ -167,6 +169,7 @@ export function start(
   s.czFreeze = "";
   drawSpin(s, draw, { betCost, verdict, shownFreeze }, rng);
   rewriteStoryFailure(s, verdict);
+  beginDaily(s);
   return true;
 }
 export function stop(
@@ -188,6 +191,7 @@ function finishSpin(
   spin: Spin,
   afterSettlement?: (s: GameState) => void,
 ) {
+  completeDaily(s);
   s.lastRole = completeReels(s, spin);
   s.spin = null;
   s.games++;

@@ -1,3 +1,4 @@
+import { validDaily } from "./daily-stage.ts";
 import { debugBuild } from "./build.ts";
 import { debugPreferences } from "./debug/preferences.ts";
 import type { Levels, Snapshot } from "./engine/types.ts";
@@ -11,7 +12,8 @@ const unmuted = (value: unknown) => value !== false;
 
 function decode(raw: string | null) {
   if (!raw) throw Error("missing save");
-  return normalize(JSON.parse(openRecord(raw, "save", debugBuild)));
+  const record = JSON.parse(openRecord(raw, "save", debugBuild));
+  return { ...normalize(record), dailyMigrated: !validDaily(record?.s?.daily) };
 }
 function normalize(saved: Snapshot): Snapshot {
   if (!debugBuild && saved?.debug !== undefined) throw Error("local save");

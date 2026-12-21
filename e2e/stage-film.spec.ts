@@ -92,10 +92,10 @@ async function watchStillStage(page: Page) {
   return { stage, check, loads };
 }
 
-for (const [count, art, name] of [
-  [31, "arcade", "ゲームセンター"],
-  [151, "selection", "ふたりの選曲"],
-  [191, "ready", "最終フレーズ"],
+for (const [count, art, name, place] of [
+  [31, "arcade", "ゲームセンター", "arcade"],
+  [151, "selection", "ふたりの選曲", "duo"],
+  [191, "daily-walk", "帰り道", "walk"],
 ] as const) {
   test(
     name + "は通常曲と専用の一枚絵を使い、3DのMP4を読み込まない",
@@ -114,7 +114,11 @@ for (const [count, art, name] of [
             }),
           );
         },
-        { ...initial(), since: count, games: count },
+        {
+          ...initial({ place, remaining: 40, pending: false }),
+          since: count,
+          games: count,
+        },
       );
       await page.goto("/");
       await page.click("#lowerPanel");

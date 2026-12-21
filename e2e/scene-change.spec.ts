@@ -24,6 +24,11 @@ async function fromGame(page: Page, games: number, flag: string, coins = 500) {
       const key = "melslot.v3";
       const saved = JSON.parse(window.testSave.getItem(key)!);
       saved.s.since = saved.s.games = seed.games;
+      saved.s.daily = {
+        place: "night",
+        remaining: seed.flag === "common" ? 1 : 40,
+        pending: false,
+      };
       saved.debug.force = seed.flag;
       saved.s.coins = seed.coins;
       window.testSave.setItem(key, JSON.stringify(saved));
@@ -43,7 +48,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("精算後は旧背景を保ち、次のレバーで光が横切り、第1停止で消える", async ({
+test("精算後は旧背景を保ち、次のレバーで柔らかく切り替わり、第1停止で消える", async ({
   page,
 }) => {
   await fromGame(page, 9, "common");
@@ -57,7 +62,7 @@ test("精算後は旧背景を保ち、次のレバーで光が横切り、第1�
   await expect(page.locator("#stage")).toHaveText("放課後");
   await expect(page.locator("#backdrop")).toHaveCSS(
     "background-image",
-    /night[.]jpg/,
+    /daily-school[.]jpg/,
   );
   await expect(page.locator(".scene-cut")).toHaveCount(0);
   await page.click("#lowerPanel");
@@ -69,7 +74,7 @@ test("精算後は旧背景を保ち、次のレバーで光が横切り、第1�
   await expect(outgoing).toContainText("10 G");
   await expect(outgoing.locator(".scene-frame > :first-child")).toHaveCSS(
     "background-image",
-    /night[.]jpg/,
+    /daily-school[.]jpg/,
   );
   await expect(page.locator("#backdrop")).toHaveCSS(
     "background-image",
@@ -82,7 +87,7 @@ test("精算後は旧背景を保ち、次のレバーで光が横切り、第1�
     wipe.pause();
     return [0, 205, 485].map((t) => {
       wipe.currentTime = t;
-      return getComputedStyle(el).clipPath;
+      return getComputedStyle(el).opacity;
     });
   });
   expect(new Set(clips).size).toBe(3);
