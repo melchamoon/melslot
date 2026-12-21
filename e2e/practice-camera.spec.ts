@@ -34,8 +34,8 @@ async function roll(page: Page, game: number, hint: Hint, earlierRed = false) {
   expect(start(s, "miss", () => 0.98)).toBe(true);
   await page.evaluate(
     (saved) =>
-      localStorage.setItem(
-        "melslot.v2",
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ s: saved, sound: false, levels: {} }),
       ),
     s,

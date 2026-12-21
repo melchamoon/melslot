@@ -3,10 +3,11 @@ import { productionURL } from "./ports.ts";
 import { test, expect } from "./fixtures.ts";
 import { initial } from "../src/engine/game.ts";
 import { key } from "../src/storage.ts";
+import { sealRecord } from "../src/save-codec.ts";
 
 const production = productionURL;
 const read = (page: Page) =>
-  page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key);
+  page.evaluate((k) => JSON.parse(window.testSave.getItem(k)!), key);
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -95,14 +96,21 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
 test("本番は予備セーブを復元し、ローカルのセーブは読み込まない", async ({
   page,
 }) => {
-  const data = { s: { ...initial(), setting: 6, coins: 243 }, sound: false };
+  const data = {
+    s: { ...initial(), setting: 6, coins: 243, totalIn: 257 },
+    sound: false,
+  };
   await page.goto(production);
   await page.evaluate(
-    ({ k, snapshot }) => {
-      localStorage.setItem(k, JSON.stringify({ ...snapshot, debug: {} }));
-      localStorage.setItem(k + ".backup", JSON.stringify(snapshot));
+    ({ k, primary, backup }) => {
+      localStorage.setItem(k, primary);
+      localStorage.setItem(k + ".backup", backup);
     },
-    { k: key, snapshot: data },
+    {
+      k: key,
+      primary: sealRecord(JSON.stringify({ ...data, debug: {} }), "save", true),
+      backup: sealRecord(JSON.stringify(data), "save", false),
+    },
   );
   await page.reload();
   await expect(page.locator("#coins")).toHaveText("243");
@@ -135,37 +143,77 @@ test("保存データの読み込み警告は5秒で消える", async ({ page })
 test("本番はローカル版の引き継ぎファイルを拒否し、本番のファイルを読み込む", async ({
   page,
 }) => {
-  const data = { s: { ...initial(), setting: 6, coins: 243 }, sound: false };
+  const data = {
+    s: { ...initial(), setting: 6, coins: 243, totalIn: 257 },
+    sound: false,
+  };
   await page.goto(production);
   await page.click("#data");
   await page.click("#transfer");
   const input = page.locator("#saveFile");
+  const valid = sealRecord(JSON.stringify(data), "transfer", false);
+  const tampered = JSON.parse(valid);
+  tampered.ciphertext =
+    (tampered.ciphertext[0] === "0" ? "1" : "0") + tampered.ciphertext.slice(1);
   for (const file of [
-    { format: "melslot-local", version: 2, data },
-    { format: "melslot", version: 2, data: { ...data, debug: {} } },
-    {
-      format: "melslot",
-      version: 2,
-      data: { ...data, s: { ...data.s, setting: 1 } },
-    },
+    JSON.stringify({ format: "melslot", version: 2, data }),
+    sealRecord(JSON.stringify(data), "transfer", true),
+    sealRecord(JSON.stringify({ ...data, debug: {} }), "transfer", false),
+    sealRecord(
+      JSON.stringify({ ...data, s: { ...data.s, setting: 1 } }),
+      "transfer",
+      false,
+    ),
+    sealRecord(
+      JSON.stringify({ ...data, s: { ...data.s, coins: 100000 } }),
+      "transfer",
+      false,
+    ),
+    JSON.stringify(tampered),
   ]) {
     await input.setInputFiles({
-      name: "local.json",
+      name: "invalid.melslot",
       mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(file)),
+      buffer: Buffer.from(file),
     });
     await expect(page.locator("#importInfo")).toContainText("読み込めません");
     await expect(page.locator("#confirmImport")).toHaveCount(0);
+    await expect(page.locator("#coins")).toHaveText("500");
   }
   await input.setInputFiles({
-    name: "production.json",
+    name: "production.melslot",
     mimeType: "application/json",
-    buffer: Buffer.from(
-      JSON.stringify({ format: "melslot", version: 2, data }),
-    ),
+    buffer: Buffer.from(valid),
   });
   await page.click("#confirmImport");
   await expect(page.locator("#coins")).toHaveText("243");
   await page.reload();
   await expect(page.locator("#coins")).toHaveText("243");
+});
+
+test("旧セーブや暗号文の改ざんから遊技データを復元しない", async ({ page }) => {
+  await page.goto(production);
+  const old = JSON.stringify({
+    s: { ...initial(), setting: 6, coins: 243, totalIn: 257 },
+    sound: false,
+  });
+  await page.evaluate((raw) => {
+    localStorage.setItem("melslot.v2", raw);
+    localStorage.setItem("melslot.v2.backup", raw);
+  }, old);
+  await page.reload();
+  await expect(page.locator("#coins")).toHaveText("500");
+  const sealed = JSON.parse(sealRecord(old, "save", false));
+  sealed.ciphertext =
+    (sealed.ciphertext[0] === "0" ? "1" : "0") + sealed.ciphertext.slice(1);
+  await page.evaluate(
+    ({ k, raw }) => {
+      localStorage.setItem(k, raw);
+      localStorage.setItem(k + ".backup", raw);
+    },
+    { k: key, raw: JSON.stringify(sealed) },
+  );
+  await page.reload();
+  await expect(page.locator("#coins")).toHaveText("500");
+  await expect(page.locator("#warning")).toContainText("読み込めませんでした");
 });

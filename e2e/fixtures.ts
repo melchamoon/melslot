@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test as base, expect } from "@playwright/test";
 import { heartbeatTag, watchContext, watchPage } from "./diagnostics.ts";
+import { saveScript } from "./save-script.ts";
 
 // Keep the actual clock, decoder, note scheduling and volume automation.
 // Request a silent sink at construction, before a physical output can open.
@@ -37,6 +38,7 @@ export function muteTestPage() {
 
 export const test = base.extend({
   context: async ({ context }, use, info) => {
+    await context.addInitScript({ content: await saveScript() });
     await context.addInitScript(muteTestPage);
     await context.addInitScript(watchPage, {
       tag: heartbeatTag,

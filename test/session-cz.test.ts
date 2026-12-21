@@ -280,13 +280,13 @@ await test("小役のフリーズは次のレバーで再生し、BET・再読�
   finish(held);
   assert.equal(held.bonusType, "opening");
   assert.equal(held.czFreeze, "rainbow");
-  const broken = JSON.parse(writeTransfer(snapshot(held))).data;
+  const broken = JSON.parse(JSON.stringify(snapshot(held)));
   broken.s.czFreeze = "white";
   assert.equal(readTransfer(malformed(broken)).s.czFreeze, "");
   assert(start(held, "miss", noWin));
   assert.equal(held.spin!.freeze, "rainbow");
   assert.equal(held.spin!.nextFreeze, undefined);
-  const spun = JSON.parse(writeTransfer(snapshot(held))).data;
+  const spun = JSON.parse(JSON.stringify(snapshot(held)));
   spun.s.spin.freeze = "white";
   assert.throws(() => readTransfer(malformed(spun)), /invalid spin/);
 });
@@ -316,7 +316,7 @@ await test("ローカル指定は次のレバーだけ。保存した復活を�
   assert.equal(s.left, 1);
   assert.equal(s.spin!.revive, true);
   assert.equal(s.spin!.nextFreeze, "rainbow");
-  const broken = JSON.parse(writeTransfer(snapshot(s))).data;
+  const broken = JSON.parse(JSON.stringify(snapshot(s)));
   broken.s.left = 2;
   assert.throws(
     () => readTransfer(malformed(broken)),

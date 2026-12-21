@@ -41,8 +41,8 @@ test("320pxのメニュー、集計、デバッグもセッションの呼び方
   await page.goto("/");
   await page.evaluate(
     (s) =>
-      localStorage.setItem(
-        "melslot.v2",
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ s, levels: {}, sound: false }),
       ),
     state,
@@ -114,8 +114,8 @@ test("RUSH回数を保ち、上位RUSHの楽器名に赤い超を付け、ATと�
     ] as const) {
       await page.evaluate(
         (state) =>
-          localStorage.setItem(
-            "melslot.v2",
+          window.testSave.setItem(
+            "melslot.v3",
             JSON.stringify({ s: state, levels: {}, sound: false }),
           ),
         { ...s, upper, phase, track, message: "RUSH継続" },

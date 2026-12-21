@@ -5,7 +5,7 @@ import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { visibility } from "./visibility.ts";
 
 const game = (page: Page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
 const takes = async (page: Page, key: string) =>
   (await playLog(page)).filter((take) => take.key === key);
 

@@ -8,7 +8,7 @@ const show = async (page: Page) => {
   await page.click("#payoutTable");
 };
 const save = (page: Page) =>
-  page.evaluate((id) => localStorage.getItem(id), key);
+  page.evaluate((id) => window.testSave.getItem(id), key);
 const legacy = /(^|[^a-zａ-ｚ])[aａ][tｔ](?![a-zａ-ｚ])/iu;
 
 // Row-major symbol ids. A dash is a visible but unlit window.
@@ -270,7 +270,7 @@ test("ライブRUSHと上位ライブの名称は遊び方・遊技実績でも�
   ];
   await page.evaluate(
     ({ state, id }) =>
-      localStorage.setItem(
+      window.testSave.setItem(
         id,
         JSON.stringify({ s: state, sound: false, levels: {} }),
       ),

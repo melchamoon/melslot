@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { forceDetails } from "./debug.ts";
@@ -18,14 +19,18 @@ test("練習継続の目元カットインでSTのカットインと同じ音を
   page,
 }) => {
   await observeTakes(page);
-  await page.addInitScript((state) => {
-    Math.random = () => 0.98;
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s: state, sound: true, levels: {} }),
-      );
-  }, initial());
+  await addSaveInitScript(
+    page,
+    (state) => {
+      Math.random = () => 0.98;
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
+          JSON.stringify({ s: state, sound: true, levels: {} }),
+        );
+    },
+    initial(),
+  );
   await page.goto("/");
   await readyTakes(page);
   await forceDetails(page, "fail8", {

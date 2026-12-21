@@ -8,7 +8,9 @@ import { forceDetails, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 function read(page: Page): Promise<GameState> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  return page.evaluate(
+    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
+  );
 }
 const pull = (page: Page) => page.click("#lowerPanel");
 async function stop(page: Page, keys = "213") {
@@ -248,7 +250,10 @@ test("残高0でも種類判定を完了し、次のW消化ゲームから500枚
 }) => {
   await page.evaluate(
     (s) =>
-      localStorage.setItem("melslot.v2", JSON.stringify({ s, sound: false })),
+      window.testSave.setItem(
+        "melslot.v3",
+        JSON.stringify({ s, sound: false }),
+      ),
     { ...initial(), coins: 9 },
   );
   await page.reload();

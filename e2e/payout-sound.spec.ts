@@ -11,7 +11,7 @@ import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
 const game = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
 
 async function pull(page: Page, flag: string) {
   await forceNext(page, flag);
@@ -111,9 +111,9 @@ test("押し順ミスは無音。15枚のナビ成功と順不問の共通ベル
   // Begin on the decided seven. Its first paid game can navigate.
   await page.evaluate(
     (s) => {
-      const saved = JSON.parse(localStorage.getItem("melslot.v2") ?? "{}");
-      localStorage.setItem(
-        "melslot.v2",
+      const saved = JSON.parse(window.testSave.getItem("melslot.v3") ?? "{}");
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ levels: {}, sound: true, ...saved, s }),
       );
     },

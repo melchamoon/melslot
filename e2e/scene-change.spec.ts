@@ -21,12 +21,12 @@ async function fromGame(page: Page, games: number, flag: string, coins = 500) {
   await createSave(page);
   await page.evaluate(
     (seed) => {
-      const key = "melslot.v2";
-      const saved = JSON.parse(localStorage.getItem(key)!);
+      const key = "melslot.v3";
+      const saved = JSON.parse(window.testSave.getItem(key)!);
       saved.s.since = saved.s.games = seed.games;
       saved.debug.force = seed.flag;
       saved.s.coins = seed.coins;
-      localStorage.setItem(key, JSON.stringify(saved));
+      window.testSave.setItem(key, JSON.stringify(saved));
     },
     { games, flag, coins },
   );
@@ -229,7 +229,9 @@ test("貸出と再読込を挟んでも当選を先取りせず、逆回転か�
   await page.clock.runFor(2000);
   await expect(page.locator(".light-guide")).toHaveCount(1);
   const snapshot = () =>
-    page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s.spin);
+    page.evaluate(
+      () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.spin,
+    );
   const spin = await snapshot();
   expect(spin.verdict).toMatchObject({ won: true, kind: "judge" });
   await page.reload();

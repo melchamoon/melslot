@@ -13,8 +13,8 @@ function play(s: GameState, flag: Flag) {
 async function restore(page: Page, fields: Partial<GameState>) {
   await page.evaluate(
     (s) => {
-      localStorage.setItem(
-        "melslot.v2",
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ s, sound: false, levels: {} }),
       );
     },

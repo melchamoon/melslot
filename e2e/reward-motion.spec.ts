@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
@@ -12,14 +13,18 @@ function settle(s: GameState, flag: Flag, rate = 0.5) {
 
 async function restore(page: Page, state: GameState) {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.addInitScript((s) => {
-    if (!localStorage.getItem("melslot.v2")) {
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s, sound: false, levels: {} }),
-      );
-    }
-  }, state);
+  await addSaveInitScript(
+    page,
+    (s) => {
+      if (!localStorage.getItem("melslot.v3")) {
+        window.testSave.setItem(
+          "melslot.v3",
+          JSON.stringify({ s, sound: false, levels: {} }),
+        );
+      }
+    },
+    state,
+  );
   const now = Date.UTC(2026, 4, 18);
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 30000);

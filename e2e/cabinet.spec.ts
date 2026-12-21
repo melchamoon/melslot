@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import { initial } from "../src/engine/game.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { forceNext } from "./debug.ts";
@@ -93,19 +94,23 @@ test("パネルがMAX BETとレバー、ボーナスの順押し以外のナビ�
     Math.random = () => 0.91;
   });
   const s = enterBonus(initial(), "bonus");
-  await page.addInitScript((state) => {
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s: state, sound: false, levels: {} }),
-      );
-  }, s);
+  await addSaveInitScript(
+    page,
+    (state) => {
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
+          JSON.stringify({ s: state, sound: false, levels: {} }),
+        );
+    },
+    s,
+  );
   await page.goto("/");
 
   const tap = () => page.tap("#lowerPanel");
   const read = () =>
     page.evaluate(
-      (): GameState => JSON.parse(localStorage.getItem("melslot.v2")!).s,
+      (): GameState => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
     );
   expect((await read()).mode).toBe("bonus");
   await forceNext(page, "bell");
@@ -191,9 +196,9 @@ test("所持メダルの背景は5桁分を保ち、6桁で広がる", async ({ 
     });
   const setBalance = async (balance: number, display: string) => {
     await page.evaluate((value) => {
-      const save = JSON.parse(localStorage.getItem("melslot.v2")!);
+      const save = JSON.parse(window.testSave.getItem("melslot.v3")!);
       save.s.coins = value;
-      localStorage.setItem("melslot.v2", JSON.stringify(save));
+      window.testSave.setItem("melslot.v3", JSON.stringify(save));
     }, balance);
     await page.reload();
     await expect(coins).toHaveText(display);
@@ -223,9 +228,9 @@ test("メダル帯はリール・3灯の下、ボタンの上。大きな枚数�
   await expect(page.locator("#coins")).toHaveText("512");
   await expect(page.locator("#pay")).toHaveText("15");
   await page.evaluate(() => {
-    const save = JSON.parse(localStorage.getItem("melslot.v2")!);
+    const save = JSON.parse(window.testSave.getItem("melslot.v3")!);
     save.s.coins = Number.MAX_SAFE_INTEGER;
-    localStorage.setItem("melslot.v2", JSON.stringify(save));
+    window.testSave.setItem("melslot.v3", JSON.stringify(save));
   });
   await page.reload();
   await expect(page.locator("#pay")).toHaveText("15");
@@ -273,14 +278,14 @@ test("貸出を短くフェードし、現行の失敗画面を復元する", as
   await createSave(page);
   {
     await page.evaluate(() => {
-      const save = JSON.parse(localStorage.getItem("melslot.v2")!);
+      const save = JSON.parse(window.testSave.getItem("melslot.v3")!);
       Object.assign(save.s, {
         coins: 2,
         loan: 0,
         games: 1,
         resultNotice: { won: false, kind: "cz" },
       });
-      localStorage.setItem("melslot.v2", JSON.stringify(save));
+      window.testSave.setItem("melslot.v3", JSON.stringify(save));
     });
     await page.reload();
     const animation = (selector: string) =>

@@ -26,8 +26,8 @@ async function load(page: Page, line: number, values: Partial<GameState> = {}) {
   const s = { ...initial(), since: 50, games: 1200 + line, ...values };
   await page.evaluate(
     (state) =>
-      localStorage.setItem(
-        "melslot.v2",
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ s: state, sound: false, levels: {} }),
       ),
     s,

@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Instrument } from "../src/engine/types.ts";
@@ -90,13 +91,17 @@ async function entry(page: Page, track: Instrument) {
   expect(start(s, "bell", () => 0)).toBe(true);
   for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
   expect(s.left).toBe(46);
-  await page.addInitScript((data) => {
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s: data, levels: {}, sound: false }),
-      );
-  }, s);
+  await addSaveInitScript(
+    page,
+    (data) => {
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
+          JSON.stringify({ s: data, levels: {}, sound: false }),
+        );
+    },
+    s,
+  );
   // The test holds the initial movie request until after the first assertion.
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("main")).toHaveAttribute("data-mode", "bonus");
@@ -306,12 +311,16 @@ test("プロローグのカラオケがゆっくり動き、12秒ごとにフェ
   expect(start(s, "miss", () => 0.98)).toBe(true);
   for (const i of [0, 1, 2]) expect(stop(s, i)).toBe(true);
   expect(start(s, "miss", () => 0.98)).toBe(true);
-  const seed = await page.addInitScript((data) => {
-    localStorage.setItem(
-      "melslot.v2",
-      JSON.stringify({ s: data, levels: {}, sound: false }),
-    );
-  }, s);
+  const seed = await addSaveInitScript(
+    page,
+    (data) => {
+      window.testSave.setItem(
+        "melslot.v3",
+        JSON.stringify({ s: data, levels: {}, sound: false }),
+      );
+    },
+    s,
+  );
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 320, height: 568 });
   const now = Date.now();

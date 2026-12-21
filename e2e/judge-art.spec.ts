@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import { pathToFileURL } from "node:url";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -16,11 +17,12 @@ async function prepare(page: Page, roll: number) {
   }
   expect(s.judge?.step).toBe("ready");
   s.points = 1000;
-  await page.addInitScript(
+  await addSaveInitScript(
+    page,
     (seed) => {
-      if (!localStorage.getItem("melslot.v2"))
-        localStorage.setItem(
-          "melslot.v2",
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
           JSON.stringify({ s: seed.s, sound: false }),
         );
       Math.random = () => seed.roll;

@@ -82,6 +82,7 @@ const notices = [
   ]),
   "Red and blue sevens redesigned with Gemini using the Melchamo mascot as a reference.",
   readFileSync("dist/fonts/OFL.txt", "utf8"),
+  readFileSync("dist/licenses/noble-ciphers.txt", "utf8"),
 ]
   .join("\n")
   .replaceAll("&", "&amp;")

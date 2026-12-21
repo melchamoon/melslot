@@ -4,6 +4,7 @@ import { isFlag } from "../src/engine/rules.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop, borrow, flags } from "../src/engine/game.ts";
+import { openRecord, sealRecord } from "../src/save-codec.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 await test("全フラグを含む遊技を途中で引き継いでも抽選と残高が変わらない", () => {
   let s = initial();
@@ -58,7 +59,37 @@ await test("誤ファイルと破損した抽選値は書き戻さない", () =>
     JSON.stringify({ s }),
     "x",
     JSON.stringify({ format: "melslot", version: 1, data: { s } }),
+    JSON.stringify({ format: "melslot", version: 2, data: { s } }),
     JSON.stringify({ format: "melslot", version: 3, data: { s } }),
   ])
     assert.throws(() => readTransfer(bad));
+});
+
+await test("新しい乱数で暗号化し、改ざん・形式変更・用途変更を拒否する", () => {
+  const state = snapshot(initial());
+  const raw = writeTransfer(state);
+  assert.notEqual(raw, writeTransfer(state));
+  assert(!raw.includes('"coins"'));
+  assert.deepEqual(JSON.parse(openRecord(raw, "transfer", true)), state);
+  const file = JSON.parse(raw);
+  const flip = (value: string) =>
+    (value[0] === "0" ? "1" : "0") + value.slice(1);
+  for (const patch of [
+    { nonce: flip(file.nonce) },
+    { ciphertext: flip(file.ciphertext) },
+    { format: "melslot" },
+    { version: 2 },
+    { purpose: "save" },
+    { data: state },
+  ])
+    assert.throws(() => readTransfer(JSON.stringify({ ...file, ...patch })));
+  assert.throws(() =>
+    readTransfer(sealRecord(JSON.stringify(state), "save", true)),
+  );
+  assert.throws(() => openRecord(raw, "transfer", false));
+  const production = sealRecord(JSON.stringify(state), "transfer", false);
+  assert.deepEqual(
+    JSON.parse(openRecord(production, "transfer", false)),
+    state,
+  );
 });

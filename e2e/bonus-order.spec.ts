@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import { finishDriveJudge } from "../test/support.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -19,13 +20,17 @@ function enter(s: GameState, flag: "at" | JudgeKind) {
 }
 
 async function resume(page: Page, state: GameState) {
-  await page.addInitScript((s) => {
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s, levels: {}, sound: false }),
-      );
-  }, state);
+  await addSaveInitScript(
+    page,
+    (s) => {
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
+          JSON.stringify({ s, levels: {}, sound: false }),
+        );
+    },
+    state,
+  );
   await page.goto("/");
   await expect(page.locator(".stops button:enabled")).toHaveCount(3);
 }
@@ -297,7 +302,7 @@ test("DUAL DRIVEの確定と上乗せはナビなしで停止でき、DUAL BONUS
   await page.click("#lowerPanel");
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   const hiddenOrder = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("melslot.v2")!).s.spin.nav,
+    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.spin.nav,
   );
   expect(hiddenOrder).toEqual([2, 1, 0]);
   await expect(page.locator(".spinning")).toHaveCount(3);
@@ -356,13 +361,13 @@ for (const [phase, rounds, expected] of [
       await expect(page.locator(".stops button").nth(reel)).toBeDisabled();
     }
     const stopped = await page.evaluate(
-      () => JSON.parse(localStorage.getItem("melslot.v2")!).s.spin.stopped,
+      () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.spin.stopped,
     );
     expect(stopped).toEqual(expected);
     await page.clock.fastForward(1000);
     await expect(page.locator(".spinning")).toHaveCount(0);
     const pay = await page.evaluate(
-      () => JSON.parse(localStorage.getItem("melslot.v2")!).s.pay,
+      () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.pay,
     );
     expect(pay).toBe(phase === "DUAL BONUS" ? 15 : 0);
   });

@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
@@ -24,25 +25,29 @@ function ordered() {
 }
 
 async function setup(page: Page, s: GameState) {
-  await page.addInitScript((state) => {
-    Math.random = () => 0.98;
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s: state, sound: false, levels: {} }),
-      );
-    // Count actual CSS starts, including quick auto stops that may already
-    // have released by the next Playwright round trip.
-    document.addEventListener("animationstart", (event) => {
-      const button = event.target;
-      if (!(button instanceof HTMLButtonElement)) return;
-      const bank = button.closest<HTMLElement>(".stops");
-      if (!bank) return;
-      const i = [...bank.children].indexOf(button);
-      if (event.animationName === "stop-plunge")
-        bank.dataset.caps = (bank.dataset.caps ?? "") + i;
-    });
-  }, s);
+  await addSaveInitScript(
+    page,
+    (state) => {
+      Math.random = () => 0.98;
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
+          JSON.stringify({ s: state, sound: false, levels: {} }),
+        );
+      // Count actual CSS starts, including quick auto stops that may already
+      // have released by the next Playwright round trip.
+      document.addEventListener("animationstart", (event) => {
+        const button = event.target;
+        if (!(button instanceof HTMLButtonElement)) return;
+        const bank = button.closest<HTMLElement>(".stops");
+        if (!bank) return;
+        const i = [...bank.children].indexOf(button);
+        if (event.animationName === "stop-plunge")
+          bank.dataset.caps = (bank.dataset.caps ?? "") + i;
+      });
+    },
+    s,
+  );
   await page.goto("/");
   await expect(page.locator(".stops button:enabled")).toHaveCount(3);
 }
@@ -176,7 +181,7 @@ for (const id of ["lowerPanel", "lever"]) {
       const progress = () =>
         page.evaluate(() => {
           const s: GameState = JSON.parse(
-            localStorage.getItem("melslot.v2")!,
+            window.testSave.getItem("melslot.v3")!,
           ).s;
           return { games: s.games, stopped: s.spin?.stopped ?? null };
         });
@@ -214,7 +219,7 @@ test("音量タップ直後のSpaceは1停止だけ。音の切替と設定画�
   const saved = () =>
     page.evaluate(() => {
       const save: { sound: boolean; s: GameState } = JSON.parse(
-        localStorage.getItem("melslot.v2")!,
+        window.testSave.getItem("melslot.v3")!,
       );
       return { sound: save.sound, stopped: save.s.spin?.stopped };
     });

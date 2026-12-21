@@ -26,7 +26,9 @@ function windows() {
 }
 
 async function saved(page: Page): Promise<GameState> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  return page.evaluate(
+    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
+  );
 }
 
 async function sounds(page: Page) {

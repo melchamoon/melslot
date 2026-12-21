@@ -17,7 +17,7 @@ const declined =
   /音合わせ|アンコールがある|リハだって|出番待ち|呼ばれるまで|まだ時間ある|空耳|出番まで|少し落ち着いた/;
 const pull = (page: Page) => page.keyboard.press("Space");
 const saved = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
 async function finish(page: Page, keys = "312") {
   for (const key of keys) await page.keyboard.press(key);
 }
@@ -29,8 +29,8 @@ async function load(page: Page, overrides: Partial<GameState> = {}) {
   };
   await page.evaluate(
     (s) =>
-      localStorage.setItem(
-        "melslot.v2",
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ s, sound: false, levels: {} }),
       ),
     state,

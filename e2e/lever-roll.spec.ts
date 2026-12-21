@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { beforeSettlement, holdScene } from "../src/scene-view.ts";
@@ -35,13 +36,17 @@ for (const [flag, clip, index] of clips) {
       expect(s.phase).toBe("st");
     }
     expect(s.lastClip).toBe(clip);
-    await page.addInitScript((saved) => {
-      if (!localStorage.getItem("melslot.v2"))
-        localStorage.setItem(
-          "melslot.v2",
-          JSON.stringify({ s: saved, sound: false, levels: {} }),
-        );
-    }, s);
+    await addSaveInitScript(
+      page,
+      (saved) => {
+        if (!localStorage.getItem("melslot.v3"))
+          window.testSave.setItem(
+            "melslot.v3",
+            JSON.stringify({ s: saved, sound: false, levels: {} }),
+          );
+      },
+      s,
+    );
     let unblock!: () => void;
     const pending = new Promise<void>((resolve) => {
       unblock = resolve;
@@ -107,7 +112,7 @@ for (const [flag, clip, index] of clips) {
       await expect(page.locator(".scene-cut")).toHaveCount(0);
       await expect(page.locator(".reel.spinning")).toHaveCount(2);
       const saved: GameState = await page.evaluate(
-        () => JSON.parse(localStorage.getItem("melslot.v2")!).s,
+        () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
       );
       expect(saved.spin?.stopped).toEqual([index]);
       expect(saved.games).toBe(s.games);

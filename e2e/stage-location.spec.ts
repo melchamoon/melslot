@@ -21,8 +21,8 @@ async function move(page: Page, game: number) {
   // Place a regular dialogue on the first lever at the new venue.
   s.games = Math.ceil(game / 4) * 4 - 1;
   await page.evaluate((state) => {
-    localStorage.setItem(
-      "melslot.v2",
+    window.testSave.setItem(
+      "melslot.v3",
       JSON.stringify({ s: state, levels: {}, sound: false }),
     );
   }, s);

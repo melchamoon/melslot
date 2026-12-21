@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import { guideDuration } from "../src/guide-timing.ts";
@@ -124,10 +125,11 @@ for (const fallback of [false, true]) {
       expect(start(s, "cz", () => 0.92)).toBe(true);
       for (const key of [0, 1, 2]) expect(stop(s, key)).toBe(true);
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      await page.addInitScript(
+      await addSaveInitScript(
+        page,
         ({ state, blocked }) => {
-          localStorage.setItem(
-            "melslot.v2",
+          window.testSave.setItem(
+            "melslot.v3",
             JSON.stringify({ s: state, sound: false, levels: {} }),
           );
           if (blocked)
@@ -201,12 +203,16 @@ test("描いておく前の初回レバーでも、その場で描いて顔を�
   const s = initial();
   expect(start(s, "cz", () => 0.92)).toBe(true);
   for (const key of [0, 1, 2]) expect(stop(s, key)).toBe(true);
-  await page.addInitScript((state) => {
-    localStorage.setItem(
-      "melslot.v2",
-      JSON.stringify({ s: state, sound: false, levels: {} }),
-    );
-  }, s);
+  await addSaveInitScript(
+    page,
+    (state) => {
+      window.testSave.setItem(
+        "melslot.v3",
+        JSON.stringify({ s: state, sound: false, levels: {} }),
+      );
+    },
+    s,
+  );
   // Hold every timer, so the startup drawing never runs before the lever.
   const now = Date.now();
   await page.clock.install({ time: now });
@@ -258,8 +264,8 @@ for (const blank of [false, true]) {
       await page.goto("/");
       await page.setViewportSize({ width: 390, height: 844 });
       await page.evaluate((s) => {
-        localStorage.setItem(
-          "melslot.v2",
+        window.testSave.setItem(
+          "melslot.v3",
           JSON.stringify({ s, sound: false, levels: {} }),
         );
       }, state);

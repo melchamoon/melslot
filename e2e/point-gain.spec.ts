@@ -33,8 +33,8 @@ async function prepare(
   Object.assign(s, extra);
   expect(start(s, role, () => rate)).toBe(true);
   await page.evaluate((state) => {
-    localStorage.setItem(
-      "melslot.v2",
+    window.testSave.setItem(
+      "melslot.v3",
       JSON.stringify({ s: state, sound: false, levels: {} }),
     );
   }, s);
@@ -87,7 +87,7 @@ function conflicts(lcd: HTMLElement) {
   return bad;
 }
 const saved = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
 
 test("第3停止で初めて金色の加算分を表示。押し順・ギフト・ゲージと重ならない", async ({
   page,

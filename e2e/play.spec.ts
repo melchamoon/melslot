@@ -121,9 +121,9 @@ test("貸出前の確認を閉じても所持枚数を変えない", async ({ pa
   await page.goto("/");
   await createSave(page);
   await page.evaluate(() => {
-    const save = JSON.parse(localStorage.getItem("melslot.v2")!);
+    const save = JSON.parse(window.testSave.getItem("melslot.v3")!);
     save.s.coins = 2;
-    localStorage.setItem("melslot.v2", JSON.stringify(save));
+    window.testSave.setItem("melslot.v3", JSON.stringify(save));
   });
   await page.reload();
   await expect(page.locator("dialog")).toContainText(

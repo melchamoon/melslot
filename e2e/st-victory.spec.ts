@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial, start } from "../src/engine/game.ts";
 import { symbolAt } from "../src/engine/reels.ts";
@@ -32,14 +33,18 @@ async function arrive(
   // hidden winning story, but only an earned V may announce it on stop 3.
   expect(start(s, "", () => roll)).toBe(true);
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.addInitScript((saved) => {
-    Math.random = () => 0.98;
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s: saved, levels: {}, sound: false }),
-      );
-  }, s);
+  await addSaveInitScript(
+    page,
+    (saved) => {
+      Math.random = () => 0.98;
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
+          JSON.stringify({ s: saved, levels: {}, sound: false }),
+        );
+    },
+    s,
+  );
   const now = Date.UTC(2026, 2, 1);
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 60000);

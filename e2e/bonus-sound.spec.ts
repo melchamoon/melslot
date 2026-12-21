@@ -159,7 +159,7 @@ async function stops(page: Page) {
 }
 async function bellOrder(page: Page): Promise<number[]> {
   const order: number[] | undefined = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("melslot.v2")!).s.spin.nav,
+    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.spin.nav,
   );
   return order ?? [0, 1, 2];
 }
@@ -192,9 +192,9 @@ async function ending(page: Page, next = "bell") {
   s.left = 1;
   // Keep the sound settings chosen so far. Replace only the game.
   await page.evaluate((state) => {
-    const saved = JSON.parse(localStorage.getItem("melslot.v2") ?? "{}");
-    localStorage.setItem(
-      "melslot.v2",
+    const saved = JSON.parse(window.testSave.getItem("melslot.v3") ?? "{}");
+    window.testSave.setItem(
+      "melslot.v3",
       JSON.stringify({ levels: {}, sound: true, ...saved, s: state }),
     );
   }, s);
@@ -373,8 +373,8 @@ for (const story of [undefined, "answer"] as const) {
       stop(s, 0);
       stop(s, 1);
       await page.evaluate((state) => {
-        localStorage.setItem(
-          "melslot.v2",
+        window.testSave.setItem(
+          "melslot.v3",
           JSON.stringify({ s: state, levels: {}, sound: true }),
         );
       }, s);
@@ -496,7 +496,7 @@ test("同じ確定画面を別タブの保存で置き換えたら、先の大�
   const interrupted = await page.evaluate(() => {
     const take = window.takes.played.find(({ key }) => key === "jackpot");
     const before = take?.stop;
-    window.dispatchEvent(new StorageEvent("storage", { key: "melslot.v2" }));
+    window.dispatchEvent(new StorageEvent("storage", { key: "melslot.v3" }));
     return before === undefined && take?.stop !== undefined;
   });
   expect(interrupted).toBe(true);
@@ -513,7 +513,7 @@ test("大当り音の最中もリプレイの音は共存し、LIVE JUDGEを経�
   const started = await jingle(page, "jackpot");
   await stops(page);
   const replay = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("melslot.v2")!).s.replay,
+    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.replay,
   );
   expect(replay).toBe(true);
   await onlyEffects(page, started);

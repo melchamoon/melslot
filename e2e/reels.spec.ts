@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import { aimReel, stopReelAt } from "./aim-reel.ts";
 import {
   bonusLanding,
@@ -199,7 +200,9 @@ async function prepare(page: Page, flag: string, manualBet = false) {
 }
 
 function read(page: Page): Promise<GameState> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  return page.evaluate(
+    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
+  );
 }
 function centers(page: Page) {
   return page
@@ -528,12 +531,13 @@ test("ST中段チェリーを途中復元して1灯。金V・1000pt・上位権�
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.addInitScript(
+  await addSaveInitScript(
+    page,
     (state) => {
       Math.random = () => 0.00001;
-      if (!localStorage.getItem("melslot.v2"))
-        localStorage.setItem(
-          "melslot.v2",
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
           JSON.stringify({ s: state, levels: {}, sound: false }),
         );
     },

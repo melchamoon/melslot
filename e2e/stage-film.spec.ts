@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import { acceptAward } from "./award-controls.ts";
 import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import type { Page, TestInfo } from "@playwright/test";
@@ -36,8 +37,8 @@ test("3Dループはボーナス専用。メニュー・2倍オートで映像�
   // Continue from the decided seven. Its first paid lever opens the stage.
   await page.evaluate(
     (s) => {
-      localStorage.setItem(
-        "melslot.v2",
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ s, sound: false, levels: {} }),
       );
     },
@@ -100,10 +101,11 @@ for (const [count, art, name] of [
     name + "は通常曲と専用の一枚絵を使い、3DのMP4を読み込まない",
     async ({ page }, info) => {
       const { check, loads } = await watchStillStage(page);
-      await page.addInitScript(
+      await addSaveInitScript(
+        page,
         (s) => {
-          localStorage.setItem(
-            "melslot.v2",
+          window.testSave.setItem(
+            "melslot.v3",
             JSON.stringify({
               s,
               sound: false,

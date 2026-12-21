@@ -28,7 +28,8 @@ test("リールロックの昇格と判定は入力した待機時間に従い�
       attributeFilter: ["data-glow", "data-result"],
     });
   });
-  const saved = () => page.evaluate(() => localStorage.getItem("melslot.v2"));
+  const saved = () =>
+    page.evaluate(() => window.testSave.getItem("melslot.v3"));
   const before = await saved();
   await page.click("#playFreeze");
   await expect(page.locator("#lever")).toBeDisabled();

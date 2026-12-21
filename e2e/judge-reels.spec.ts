@@ -9,7 +9,9 @@ import { display, checkPulse } from "./reel-pulse.ts";
 import { visibility } from "./visibility.ts";
 
 function saved(page: Page): Promise<GameState> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  return page.evaluate(
+    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
+  );
 }
 
 async function stopAll(page: Page) {

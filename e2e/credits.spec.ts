@@ -46,7 +46,7 @@ for (const [edition, path] of [
       await page.click("#lowerPanel");
       await page.keyboard.press("2");
       const save = () =>
-        page.evaluate(() => localStorage.getItem("melslot.v2"));
+        page.evaluate(() => window.testSave.getItem("melslot.v3"));
       const before = await save();
       expect(before).toBeTruthy();
 

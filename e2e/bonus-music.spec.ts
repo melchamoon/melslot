@@ -132,9 +132,9 @@ test("赤7シングルが終了したら消音し、次の青7の確定画面を
   s.left = 16;
   s.track = "drum";
   await page.evaluate((state) => {
-    const saved = JSON.parse(localStorage.getItem("melslot.v2") ?? "{}");
-    localStorage.setItem(
-      "melslot.v2",
+    const saved = JSON.parse(window.testSave.getItem("melslot.v3") ?? "{}");
+    window.testSave.setItem(
+      "melslot.v3",
       JSON.stringify({ levels: {}, sound: true, ...saved, s: state }),
     );
   }, s);

@@ -25,8 +25,8 @@ async function load(page: Page, overrides: Partial<GameState>) {
   s.left = 50;
   await page.evaluate(
     (state) =>
-      localStorage.setItem(
-        "melslot.v2",
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ s: state, sound: false, levels: {} }),
       ),
     { ...s, ...overrides },

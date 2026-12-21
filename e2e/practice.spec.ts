@@ -308,9 +308,9 @@ test("楽屋でも残り回数、上位引き戻し、短縮天井を明かさ�
   ] as const) {
     await page.evaluate(
       (patch) => {
-        const saved = JSON.parse(localStorage.getItem("melslot.v2")!);
+        const saved = JSON.parse(window.testSave.getItem("melslot.v3")!);
         Object.assign(saved.s, patch);
-        localStorage.setItem("melslot.v2", JSON.stringify(saved));
+        window.testSave.setItem("melslot.v3", JSON.stringify(saved));
       },
       { boost, returning, ceiling },
     );

@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { expectedGain, observeTakes, playLog } from "./takes.ts";
 import {
@@ -136,10 +137,14 @@ async function prepare(
     sound: options.sound ?? true,
     levels: { music: options.music ?? 36, fx: options.fx ?? 65 },
   };
-  await page.addInitScript((v) => {
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem("melslot.v2", JSON.stringify(v));
-  }, save);
+  await addSaveInitScript(
+    page,
+    (v) => {
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem("melslot.v3", JSON.stringify(v));
+    },
+    save,
+  );
   await page.goto("/");
   await readyEntry(page);
 }

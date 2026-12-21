@@ -448,7 +448,9 @@ for (const flag of ["strong", "replay"] as const) {
       await expect(card.locator("b")).toHaveText("チャレンジ失敗");
       await page.keyboard.press("2");
       const read = () =>
-        page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+        page.evaluate(
+          () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
+        );
       const check = async () => {
         const s = await read();
         expect(s.hold).toBeNull();

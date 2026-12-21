@@ -114,7 +114,7 @@ test("一人のセリフは3停止・BET・読込をまたいで一度だけ鳴�
   });
   await page.evaluate(
     (s) => {
-      localStorage.setItem("melslot.v2", JSON.stringify({ s, sound: true }));
+      window.testSave.setItem("melslot.v3", JSON.stringify({ s, sound: true }));
     },
     { ...initial(), games: 4, since: 4 },
   );

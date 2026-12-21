@@ -1,7 +1,12 @@
 import { giftLimit, livePointLimit } from "./engine/live-points.ts";
 import { skillLevels, skillParts, validSkills } from "./engine/skills.ts";
 import { isSetting } from "./engine/settings.ts";
-import { graphLimit, medalDifference, wager } from "./engine/medals.ts";
+import {
+  graphLimit,
+  medalDifference,
+  startingMedals,
+  wager,
+} from "./engine/medals.ts";
 import { validAmount } from "./engine/bonus-amount.ts";
 import { validJudge } from "./engine/live-judge.ts";
 import { validStoryRight } from "./engine/judge-right.ts";
@@ -280,6 +285,15 @@ function restoreCabinet(s: GameState) {
     "resume",
   ] as const)
     if (!uint(s[name])) throw Error(name);
+  if (
+    !debugBuild &&
+    BigInt(s.coins) !==
+      BigInt(startingMedals) +
+        BigInt(s.loan) +
+        BigInt(s.totalOut) -
+        BigInt(s.totalIn)
+  )
+    throw Error("invalid medal balance");
   if (!modes.includes(s.mode) || !centers(s.centers) || !isSetting(s.setting))
     throw Error("invalid cabinet");
   if (typeof s.bet !== "boolean" || (s.bet && (s.replay || s.spin)))

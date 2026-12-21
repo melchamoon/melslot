@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import { initial } from "../src/engine/game.ts";
 import { key } from "../src/storage.ts";
 import { expect, test } from "./fixtures.ts";
@@ -8,9 +9,10 @@ for (const hasSave of [false, true]) {
   }) => {
     const state = hasSave ? { ...initial(), games: 42, coins: 320 } : initial();
     if (hasSave) {
-      await page.addInitScript(
+      await addSaveInitScript(
+        page,
         ({ name, s }) => {
-          localStorage.setItem(name, JSON.stringify({ s, sound: false }));
+          window.testSave.setItem(name, JSON.stringify({ s, sound: false }));
         },
         { name: key, s: state },
       );

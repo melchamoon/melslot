@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import { test, expect } from "./fixtures.ts";
 import { listenForAudio } from "./observe.ts";
 import { forceNext, openDebug } from "./debug.ts";
@@ -36,9 +37,10 @@ test("旧設定を読み飛ばし、音量と字幕付き映像を利用でき�
     if (/voices|voicevox/i.test(r.url())) voices.push(r.url());
   });
   await listenForAudio(page);
-  await page.addInitScript(
+  await addSaveInitScript(
+    page,
     ({ key: name, save }) => {
-      localStorage.setItem(name, JSON.stringify(save));
+      window.testSave.setItem(name, JSON.stringify(save));
       if ("speechSynthesis" in window)
         window.speechSynthesis.speak = () => {
           document.body.dataset.speech = "true";
@@ -102,12 +104,12 @@ test("旧設定を読み飛ばし、音量と字幕付き映像を利用でき�
   await expect(page.locator("#suspense")).toBeVisible();
   expect(
     await page.evaluate(
-      (k) => JSON.parse(localStorage.getItem(k) ?? "{}").levels,
+      (k) => JSON.parse(window.testSave.getItem(k) ?? "{}").levels,
       key,
     ),
   ).toEqual({ music: 23, fx: 47 });
   const state = await page.evaluate(
-    (name) => JSON.parse(localStorage.getItem(name)!).s,
+    (name) => JSON.parse(window.testSave.getItem(name)!).s,
     key,
   );
   for (const field of [

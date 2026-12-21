@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { period, stopCount } from "../src/engine/reels.ts";
 import type { GameState } from "../src/engine/types.ts";
@@ -25,7 +26,7 @@ function finish(page: Page, miss = false) {
   return page.evaluate(
     ({ miss: dropped, period: cycle, stopCount: slots }) => {
       const read = (): GameState =>
-        JSON.parse(localStorage.getItem("melslot.v2")!).s;
+        JSON.parse(window.testSave.getItem("melslot.v3")!).s;
       const s = read();
       const targets =
         s.spin?.role === "melon"
@@ -275,9 +276,9 @@ test("取りこぼしとナビ違反は0枚。逆回転後のボーナス確定�
   // The navigated payout begins after LIVE JUDGE decides the seven.
   await page.evaluate(
     (state) => {
-      const saved = JSON.parse(localStorage.getItem("melslot.v2") ?? "{}");
-      localStorage.setItem(
-        "melslot.v2",
+      const saved = JSON.parse(window.testSave.getItem("melslot.v3") ?? "{}");
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ levels: {}, sound: false, ...saved, s: state }),
       );
     },
@@ -331,19 +332,23 @@ test("ボーナス残り10枚でも共通ベルは右下がりのラインが反
     for (const i of [2, 1, 0]) stop(s, i);
   }
   expect(s.left).toBe(10);
-  await page.addInitScript((state) => {
-    localStorage.setItem(
-      "melslot.v2",
-      JSON.stringify({ s: state, levels: {}, sound: false }),
-    );
-  }, s);
+  await addSaveInitScript(
+    page,
+    (state) => {
+      window.testSave.setItem(
+        "melslot.v3",
+        JSON.stringify({ s: state, levels: {}, sound: false }),
+      );
+    },
+    s,
+  );
   await page.goto("/");
   await start(page, "common");
   const result = await finish(page);
   expect(result.pay).toBe(15);
   expect(
     await page.evaluate(
-      () => JSON.parse(localStorage.getItem("melslot.v2")!).s,
+      () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
     ),
   ).toMatchObject({ left: 10, mode: "bonus", bonusResult: null });
   expectSignal(result.cells, "bellInvert");

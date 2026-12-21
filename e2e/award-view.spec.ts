@@ -383,7 +383,9 @@ for (const [kind, label, image] of [
       expect(wrapped.size).toBe(13);
       await expect(page.locator("html[data-award-video-added]")).toHaveCount(0);
       const read = () =>
-        page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+        page.evaluate(
+          () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
+        );
       const selected = await read();
       await page.reload();
       await expect(card).toBeVisible();

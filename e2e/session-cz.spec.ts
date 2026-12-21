@@ -17,7 +17,9 @@ import { observeTakes, readyTakes } from "./takes.ts";
 
 const guide = ".lcd > .light-guide";
 function read(page: Page): Promise<GameState> {
-  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  return page.evaluate(
+    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
+  );
 }
 // The symbols in the given row of each reel, from the top (0) to the bottom.
 // After the lever freeze the old centre sits at the bottom of the outer
@@ -568,9 +570,9 @@ test("BONUSの期待演出からレバーでセッション柄を揃える", asy
   expect(start(bonus, "common", () => 0.99)).toBe(true);
   for (const i of [0, 1, 2]) expect(stop(bonus, i)).toBe(true);
   await page.evaluate((state) => {
-    const saved = JSON.parse(localStorage.getItem("melslot.v2") ?? "{}");
-    localStorage.setItem(
-      "melslot.v2",
+    const saved = JSON.parse(window.testSave.getItem("melslot.v3") ?? "{}");
+    window.testSave.setItem(
+      "melslot.v3",
       JSON.stringify({ levels: {}, sound: false, ...saved, s: state }),
     );
   }, bonus);

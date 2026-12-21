@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
@@ -11,19 +12,20 @@ const invite = "よし、練習いこう！";
 const backstage = "出番の前に、練習しよ！";
 const park = "スタジオで練習しよう！";
 const saved = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
 const lines = async (page: Page) =>
   (await playLog(page)).filter((take) => take.key === "dialogue").length;
 const lever = (page: Page) => page.keyboard.press("Space");
 
 async function open(page: Page, options: Partial<GameState>) {
   await observeTakes(page);
-  await page.addInitScript(
+  await addSaveInitScript(
+    page,
     (state) => {
       Math.random = () => 0.98;
-      if (!localStorage.getItem("melslot.v2"))
-        localStorage.setItem(
-          "melslot.v2",
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
           JSON.stringify({ s: state, sound: true, levels: {} }),
         );
     },

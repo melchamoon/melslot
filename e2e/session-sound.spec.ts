@@ -139,7 +139,7 @@ test("通常小役は対象外。チェリー・中段チェリー・スイカ�
     await count(page, 0);
     if (["cherry", "melon", "middleCherry"].includes(flag)) {
       const save = await page.evaluate(
-        () => JSON.parse(localStorage.getItem("melslot.v2")!).s,
+        () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
       );
       expect(save).toMatchObject({
         lastRole: flag,
@@ -169,9 +169,9 @@ test("ボーナス残り枚数が少なくても第3停止で入賞音が鳴り�
   s.left = 2;
   // Keep the sound settings chosen so far. Replace only the game.
   await page.evaluate((state) => {
-    const saved = JSON.parse(localStorage.getItem("melslot.v2") ?? "{}");
-    localStorage.setItem(
-      "melslot.v2",
+    const saved = JSON.parse(window.testSave.getItem("melslot.v3") ?? "{}");
+    window.testSave.setItem(
+      "melslot.v3",
       JSON.stringify({ levels: {}, sound: true, ...saved, s: state }),
     );
   }, s);

@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import {
   registerBufferStartObserver,
   type OnBufferStart,
@@ -127,14 +128,18 @@ async function prepare(
   }
   await observeTakes(page);
   await registerBufferStartObserver(page, intercept);
-  await page.addInitScript((s) => {
-    Math.random = () => 0.94;
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s, sound: true, levels: {} }),
-      );
-  }, state);
+  await addSaveInitScript(
+    page,
+    (s) => {
+      Math.random = () => 0.94;
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
+          JSON.stringify({ s, sound: true, levels: {} }),
+        );
+    },
+    state,
+  );
   await page.goto("/");
   await ready(page);
   await sounds(page);

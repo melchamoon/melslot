@@ -56,8 +56,8 @@ function lastReel(
 
 async function load(page: Page, game: GameState) {
   await page.evaluate((s) => {
-    localStorage.setItem(
-      "melslot.v2",
+    window.testSave.setItem(
+      "melslot.v3",
       JSON.stringify({ s, levels: {}, sound: false }),
     );
   }, game);
@@ -65,7 +65,7 @@ async function load(page: Page, game: GameState) {
 }
 function saved(page: Page) {
   return page.evaluate<GameState>(
-    () => JSON.parse(localStorage.getItem("melslot.v2")!).s,
+    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
   );
 }
 

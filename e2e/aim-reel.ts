@@ -6,7 +6,7 @@ import type { GameState } from "../src/engine/types.ts";
 // and press the physical stop in the same browser task.
 export async function aimReel(page: Page, reel: number) {
   const saved = await page.evaluate(
-    (): GameState => JSON.parse(localStorage.getItem("melslot.v2")!).s,
+    (): GameState => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
   );
   if (!saved.spin || saved.spin.stopped.includes(reel)) return;
   const ideal = structuredClone(saved);

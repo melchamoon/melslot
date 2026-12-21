@@ -26,8 +26,8 @@ function backstage(n: number) {
 }
 async function load(page: Page, s: GameState) {
   await page.evaluate((state) => {
-    localStorage.setItem(
-      "melslot.v2",
+    window.testSave.setItem(
+      "melslot.v3",
       JSON.stringify({ s: state, levels: {}, sound: false }),
     );
   }, s);

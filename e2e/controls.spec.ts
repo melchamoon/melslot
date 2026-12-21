@@ -2,7 +2,7 @@ import { openDebug, forceNext, toggleAuto } from "./debug.ts";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures.ts";
 const read = (page: Page) =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
 test("最後の3枚を投入後リロードし、下に引くレバーで1回転", async ({
   page,
 }, testInfo) => {
@@ -11,9 +11,9 @@ test("最後の3枚を投入後リロードし、下に引くレバーで1回転
   await page.click("#ok");
   await forceNext(page, "miss");
   await page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem("melslot.v2")!);
+    const data = JSON.parse(window.testSave.getItem("melslot.v3")!);
     data.s.coins = 3;
-    localStorage.setItem("melslot.v2", JSON.stringify(data));
+    window.testSave.setItem("melslot.v3", JSON.stringify(data));
   });
   await page.reload();
   const button = page.locator("#lowerPanel");

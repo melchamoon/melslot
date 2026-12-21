@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -30,31 +31,35 @@ async function open(page: Page, s: GameState) {
   await page.clock.install({ time: epoch });
   await page.clock.pauseAt(epoch + 60000);
   await observeTakes(page);
-  await page.addInitScript((state) => {
-    Math.random = () => 0.98;
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s: state, sound: true, levels: {} }),
-      );
-    const decode: typeof HTMLImageElement.prototype.decode =
-      Object.getOwnPropertyDescriptor(
-        HTMLImageElement.prototype,
-        "decode",
-      )!.value;
-    const loaded = new Set<string>();
-    HTMLImageElement.prototype.decode = async function () {
-      await decode.call(this);
-      if (
-        /[/]assets[/](?:rehearsal|cut-(?:duo|drum|string))[.]jpg$/.test(
-          this.src,
-        )
-      ) {
-        loaded.add(this.src);
-        document.documentElement.dataset.shotsReady = String(loaded.size);
-      }
-    };
-  }, s);
+  await addSaveInitScript(
+    page,
+    (state) => {
+      Math.random = () => 0.98;
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
+          JSON.stringify({ s: state, sound: true, levels: {} }),
+        );
+      const decode: typeof HTMLImageElement.prototype.decode =
+        Object.getOwnPropertyDescriptor(
+          HTMLImageElement.prototype,
+          "decode",
+        )!.value;
+      const loaded = new Set<string>();
+      HTMLImageElement.prototype.decode = async function () {
+        await decode.call(this);
+        if (
+          /[/]assets[/](?:rehearsal|cut-(?:duo|drum|string))[.]jpg$/.test(
+            this.src,
+          )
+        ) {
+          loaded.add(this.src);
+          document.documentElement.dataset.shotsReady = String(loaded.size);
+        }
+      };
+    },
+    s,
+  );
   await page.goto("/");
   await readyTakes(page);
   await page.addStyleTag({

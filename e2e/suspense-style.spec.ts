@@ -14,8 +14,8 @@ async function zoom(page: Page, selector: string) {
 
 async function save(page: Page, s: GameState) {
   await page.evaluate((state) => {
-    localStorage.setItem(
-      "melslot.v2",
+    window.testSave.setItem(
+      "melslot.v3",
       JSON.stringify({ s: state, sound: false, levels: {} }),
     );
   }, s);

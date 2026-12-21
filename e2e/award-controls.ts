@@ -23,7 +23,7 @@ export async function finishReveal(
     // A session lever spins the reels backward first. The symbols follow it.
     if (await page.locator('.frame[data-reveal="freeze"]').count()) {
       const color = await page.evaluate(
-        () => JSON.parse(localStorage.getItem("melslot.v2")!).s.spin.freeze,
+        () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.spin.freeze,
       );
       await page.clock.runFor(color === "blue" ? 2655 : freezeHold);
       await expect(page.locator('.frame[data-reveal="freeze"]')).toHaveCount(0);

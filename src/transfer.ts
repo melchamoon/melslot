@@ -21,7 +21,7 @@ export function transferPanel(
       '<button id="exportSave" class="primary">保存ファイルを書き出す</button>' +
       "<h3>別のデータを読み込む</h3>" +
       "<p>ファイルを選んだ後、内容を確認してから置き換えます。</p>" +
-      '<input type="file" accept=".json,application/json" hidden id="saveFile"><button id="importSave">ファイルを選択</button>' +
+      '<input type="file" accept=".melslot,.json,application/json" hidden id="saveFile"><button id="importSave">ファイルを選択</button>' +
       '<div id="importInfo" aria-live="polite"></div>' +
       '<p class="hint">データは端末内で処理されます。引き継ぎ後は回転予約が解除されます。</p>',
     { id: "transferBack", action: back },
@@ -40,7 +40,7 @@ export function transferPanel(
       new Date().toISOString().slice(0, 10) +
       "-" +
       old.s.games +
-      "G.json";
+      "G.melslot";
     document.body.append(link);
     link.click();
     link.remove();
@@ -53,7 +53,7 @@ export function transferPanel(
     file.value = "";
     info.replaceChildren();
     try {
-      if (input.size > 262144) throw Error("too large");
+      if (input.size > 524544) throw Error("too large");
       const next = readTransfer(await input.text());
       if (!info.isConnected) return;
       const p = document.createElement("p");
@@ -80,7 +80,7 @@ export function transferPanel(
       cancel.focus();
     } catch {
       info.textContent =
-        "ファイルを読み込めません。「" +
+        "ファイルを読み込めません。旧形式・改ざん・破損の可能性があります。「" +
         machineTitle +
         "」で書き出した保存ファイルを選んでください。";
     }

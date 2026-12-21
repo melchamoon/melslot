@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { borrow, start, stop } from "../src/engine/game.ts";
 import { decideJudge } from "../src/engine/live-judge.ts";
+import { sealRecord } from "../src/save-codec.ts";
 import type {
   Flag,
   GameState,
@@ -14,7 +15,7 @@ export function snapshot(s: GameState): Snapshot {
 
 // Encode invalid records without weakening the production writer.
 export function malformed(data: unknown) {
-  return JSON.stringify({ format: "melslot", version: 2, data });
+  return sealRecord(JSON.stringify(data), "transfer", true);
 }
 
 export function playGame(s: GameState, flag: Flag | "", roll: number) {

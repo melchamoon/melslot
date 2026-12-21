@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { createServer } from "vite";
+import { sealRecord } from "../src/save-codec.ts";
 import { key } from "../src/storage.ts";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
@@ -78,7 +79,14 @@ const api: Shot = {
       const s = { ...initial(), ...state };
       const seed = await page.addInitScript(
         ([k, data]) => localStorage.setItem(k, data),
-        [key, JSON.stringify({ s, levels: {}, sound: false })] as const,
+        [
+          key,
+          sealRecord(
+            JSON.stringify({ s, levels: {}, sound: false }),
+            "save",
+            true,
+          ),
+        ] as const,
       );
       await page.goto(url, { waitUntil: "domcontentloaded" });
       await seed.dispose();

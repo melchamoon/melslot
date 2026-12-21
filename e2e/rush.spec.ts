@@ -46,7 +46,7 @@ test("初回STのストーリー中に残りG数と昇格をリロード後も�
   await page.reload();
   await expect(page.locator("#count")).toHaveText("残り 20 G");
   const held = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("melslot.v2")!).s.hold,
+    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.hold,
   );
   expect(held).toMatchObject({
     left: 1,
@@ -104,8 +104,8 @@ test("開封済みギフトは途中のセーブから復元し、特典はボ�
   const order = s.spin!.nav!;
   await page.goto("/");
   await page.evaluate((state) => {
-    localStorage.setItem(
-      "melslot.v2",
+    window.testSave.setItem(
+      "melslot.v3",
       JSON.stringify({ s: state, levels: {}, sound: false }),
     );
   }, s);

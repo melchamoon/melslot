@@ -12,6 +12,8 @@ import { join, resolve } from "node:path";
 import { build, preview } from "vite";
 import { openFrameBrowser, framePage } from "./browser.ts";
 import bonusTracks from "../../src/bonus-tracks.json" with { type: "json" };
+import { sealRecord } from "../../src/save-codec.ts";
+import { saveScript } from "../../e2e/save-script.ts";
 import { key } from "../../src/storage.ts";
 import { audioOptions, installAudio, sampleRate } from "./audio.ts";
 import { endCardSeconds, makeEndCard, mixAudio } from "./end-card.ts";
@@ -77,12 +79,16 @@ async function shoot(origin: string) {
       const dir = join(work, String(index));
       let take;
       try {
+        await context.addInitScript({ content: await saveScript() });
         await context.addInitScript(
           ({ save, seed }) => {
-            localStorage.setItem(save, JSON.stringify(seed));
+            localStorage.setItem(save, seed);
             Math.random = () => 0.98;
           },
-          { save: key, seed: scene.seed() },
+          {
+            save: key,
+            seed: sealRecord(JSON.stringify(scene.seed()), "save", true),
+          },
         );
         await context.addInitScript(installAudio, audioOptions);
         const { page, client } = await framePage(context);

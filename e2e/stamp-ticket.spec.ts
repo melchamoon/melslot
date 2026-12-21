@@ -6,8 +6,8 @@ import { expect, test } from "./fixtures.ts";
 async function load(page: Page, options: Partial<GameState>) {
   await page.evaluate(
     (s) => {
-      localStorage.setItem(
-        "melslot.v2",
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ s, sound: false, levels: {} }),
       );
     },
@@ -17,7 +17,7 @@ async function load(page: Page, options: Partial<GameState>) {
 }
 
 const saved = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
 
 async function turn(page: Page, roll = 0.98) {
   await page.evaluate((n) => {

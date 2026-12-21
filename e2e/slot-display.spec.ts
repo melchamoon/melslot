@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { forceNext } from "./debug.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -28,7 +29,7 @@ test("通常時は成立役を問わず第3停止まで判定を出さない", a
     }
     expect(
       await page.evaluate(
-        () => JSON.parse(localStorage.getItem("melslot.v2")!).s.lastRole,
+        () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.lastRole,
       ),
     ).toBe(role);
   }
@@ -65,13 +66,17 @@ for (const [flag, stage] of [
       else expect(state.spin!.nav).toBeNull();
       const order = state.spin!.nav ?? [0, 1, 2];
       // Seed the isolated page before its first and only navigation.
-      await page.addInitScript((s) => {
-        if (!localStorage.getItem("melslot.v2"))
-          localStorage.setItem(
-            "melslot.v2",
-            JSON.stringify({ s, sound: false, levels: {} }),
-          );
-      }, state);
+      await addSaveInitScript(
+        page,
+        (s) => {
+          if (!localStorage.getItem("melslot.v3"))
+            window.testSave.setItem(
+              "melslot.v3",
+              JSON.stringify({ s, sound: false, levels: {} }),
+            );
+        },
+        state,
+      );
       await page.goto("/");
       await expect(page.locator(".stops button:enabled")).toHaveCount(3);
       if (state.spin?.nav) {

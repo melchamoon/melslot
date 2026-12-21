@@ -7,7 +7,7 @@ import { leverAccent } from "../src/reveal-timing.ts";
 import { gameOnStage } from "../src/st-last.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
-import { snapshot } from "./support.ts";
+import { malformed, snapshot } from "./support.ts";
 
 function rush(phase: GameState["phase"], left: number): GameState {
   return { ...initial(), mode: "rush", phase, left, track: "drum" };
@@ -189,6 +189,6 @@ await test("必須項目が欠けたセーブは読み込まない", () => {
   const { rematch, ...old } = s;
   assert.equal(rematch, null);
   const data = { ...snapshot(s), s: old };
-  const text = JSON.stringify({ format: "melslot", version: 2, data });
+  const text = malformed(data);
   assert.throws(() => readTransfer(text), /missing state field/);
 });

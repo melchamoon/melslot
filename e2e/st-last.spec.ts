@@ -31,8 +31,8 @@ async function load(page: Page, values: Partial<GameState>) {
     ...values,
   };
   await page.evaluate((data) => {
-    localStorage.setItem(
-      "melslot.v2",
+    window.testSave.setItem(
+      "melslot.v3",
       JSON.stringify({ s: data, levels: {}, sound: false }),
     );
   }, s);

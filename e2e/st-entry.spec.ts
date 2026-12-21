@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { passEntryTitle } from "./entry-title.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -9,7 +10,7 @@ import { expect, test } from "./fixtures.ts";
 
 type Phase = "intro" | "main" | "st";
 const read = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
 const pull = (page: Page) => page.keyboard.press("Space");
 
 // A set entry shows its title first. The reels turn once it ends.
@@ -54,15 +55,19 @@ function lastPayment(phase: "intro" | "main", draw: number, level: number) {
 }
 
 async function load(page: Page, seed: GameState) {
-  await page.addInitScript((s) => {
-    // Above every old partial entry threshold, and outside every non-V win.
-    Math.random = () => 0.98;
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s, sound: false, levels: {} }),
-      );
-  }, seed);
+  await addSaveInitScript(
+    page,
+    (s) => {
+      // Above every old partial entry threshold, and outside every non-V win.
+      Math.random = () => 0.98;
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
+          JSON.stringify({ s, sound: false, levels: {} }),
+        );
+    },
+    seed,
+  );
   const epoch = Date.UTC(2026, 0, 1);
   await page.clock.install({ time: epoch });
   await page.clock.pauseAt(epoch + 60000);

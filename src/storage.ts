@@ -2,15 +2,16 @@ import { debugBuild } from "./build.ts";
 import { debugPreferences } from "./debug/preferences.ts";
 import type { Levels, Snapshot } from "./engine/types.ts";
 import { restoreGameState } from "./save-state.ts";
+import { openRecord, sealRecord } from "./save-codec.ts";
 
-export const key = "melslot.v2";
+export const key = "melslot.v3";
 const fallback = key + ".backup";
 // Only a literal false mutes audio in imported JSON.
 const unmuted = (value: unknown) => value !== false;
 
 function decode(raw: string | null) {
   if (!raw) throw Error("missing save");
-  return normalize(JSON.parse(raw));
+  return normalize(JSON.parse(openRecord(raw, "save", debugBuild)));
 }
 function normalize(saved: Snapshot): Snapshot {
   if (!debugBuild && saved?.debug !== undefined) throw Error("local save");
@@ -41,7 +42,7 @@ export function restore(
   }
 }
 export function persist(store: Pick<Storage, "setItem">, data: Snapshot) {
-  const raw = JSON.stringify(data);
+  const raw = sealRecord(JSON.stringify(data), "save", debugBuild);
   // Store the current spin independently so a bad primary entry can't reroll it.
   store.setItem(key, raw);
   try {
@@ -73,22 +74,8 @@ export function tabSave(storage: () => Pick<Storage, "getItem" | "setItem">) {
 }
 
 export function writeTransfer(snapshot: Snapshot) {
-  return JSON.stringify({
-    format: debugBuild ? "melslot-local" : "melslot",
-    version: 2,
-    data: snapshot,
-  });
+  return sealRecord(JSON.stringify(snapshot), "transfer", debugBuild);
 }
 export function readTransfer(text: string) {
-  const file = JSON.parse(text);
-  if (
-    (file?.format !== "melslot" &&
-      (!debugBuild || file?.format !== "melslot-local")) ||
-    file.version !== 2 ||
-    !file.data?.s ||
-    typeof file.data.s !== "object" ||
-    Array.isArray(file.data.s)
-  )
-    throw Error("invalid file");
-  return normalize(file.data);
+  return normalize(JSON.parse(openRecord(text, "transfer", debugBuild)));
 }

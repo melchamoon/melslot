@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import {
   flowerLanding,
   bonusLanding,
@@ -18,13 +19,17 @@ async function prepare(page: Page, flag: "hold" | "cz" | "judge" | "chance") {
   const s = initial();
   start(s, flag, () => 0.92);
   for (const i of [0, 1, 2]) stop(s, i);
-  await page.addInitScript((state) => {
-    localStorage.setItem(
-      "melslot.v2",
-      JSON.stringify({ s: state, sound: false, levels: {} }),
-    );
-    Math.random = () => 0.94;
-  }, s);
+  await addSaveInitScript(
+    page,
+    (state) => {
+      window.testSave.setItem(
+        "melslot.v3",
+        JSON.stringify({ s: state, sound: false, levels: {} }),
+      );
+      Math.random = () => 0.94;
+    },
+    s,
+  );
   await page.goto("/");
 }
 

@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { forceDetails, forceNext } from "./debug.ts";
@@ -110,13 +111,17 @@ async function beforeEncore(page: Page, upper: boolean) {
     at: 1,
     upper,
   };
-  await page.addInitScript((s) => {
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s, levels: {}, sound: false }),
-      );
-  }, state);
+  await addSaveInitScript(
+    page,
+    (s) => {
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
+          JSON.stringify({ s, levels: {}, sound: false }),
+        );
+    },
+    state,
+  );
   await page.goto("/");
   await page.keyboard.press("b");
   await lever(page);
@@ -195,13 +200,17 @@ for (const [phase, upper, left] of [
         games: 80,
         at: 1,
       };
-      await page.addInitScript((s) => {
-        if (!localStorage.getItem("melslot.v2"))
-          localStorage.setItem(
-            "melslot.v2",
-            JSON.stringify({ s, sound: false, levels: {} }),
-          );
-      }, state);
+      await addSaveInitScript(
+        page,
+        (s) => {
+          if (!localStorage.getItem("melslot.v3"))
+            window.testSave.setItem(
+              "melslot.v3",
+              JSON.stringify({ s, sound: false, levels: {} }),
+            );
+        },
+        state,
+      );
       await page.goto("/");
       await page.keyboard.press("b");
       await expect(page.locator("html")).not.toHaveAttribute("data-cuts");
@@ -273,13 +282,17 @@ test("上位前半STの途中に戻るレバーでも開演。見出しはライ
     games: 80,
     at: 1,
   };
-  await page.addInitScript((s) => {
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s, sound: false, levels: {} }),
-      );
-  }, state);
+  await addSaveInitScript(
+    page,
+    (s) => {
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
+          JSON.stringify({ s, sound: false, levels: {} }),
+        );
+    },
+    state,
+  );
   await page.goto("/");
   await forceNext(page, "bell");
   await page.keyboard.press("b");
@@ -288,7 +301,7 @@ test("上位前半STの途中に戻るレバーでも開演。見出しはライ
   await page.keyboard.press("b");
   await expect(page.locator("#bonusResult")).toBeVisible();
   const saved = await page.evaluate(
-    () => JSON.parse(localStorage.getItem("melslot.v2")!).s,
+    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
   );
   expect(saved).toMatchObject({
     mode: "rush",

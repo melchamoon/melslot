@@ -6,7 +6,7 @@ import { forceDetails, forceNext, openDebug, selectFlag } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 async function read(page: Page) {
   return page.evaluate((): Snapshot =>
-    JSON.parse(localStorage.getItem("melslot.v2")!),
+    JSON.parse(window.testSave.getItem("melslot.v3")!),
   );
 }
 async function play(page: Page) {

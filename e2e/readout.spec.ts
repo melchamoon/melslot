@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import { finishDriveJudge } from "../test/support.ts";
 import type { Locator, Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
@@ -14,8 +15,8 @@ function play(s: GameState, flag: Flag, random = 0.93) {
 }
 
 function saveGame(s: GameState) {
-  localStorage.setItem(
-    "melslot.v2",
+  window.testSave.setItem(
+    "melslot.v3",
     JSON.stringify({ s, levels: {}, sound: false }),
   );
 }
@@ -23,7 +24,7 @@ function saveGame(s: GameState) {
 // Independent layouts need just one navigation. Dispose the seed after
 // opening so a later reload would read the game's own progress.
 async function openSaved(page: Page, state: GameState) {
-  const seed = await page.addInitScript(saveGame, state);
+  const seed = await addSaveInitScript(page, saveGame, state);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await seed.dispose();
   await page.evaluate(() => document.fonts.ready);
@@ -300,7 +301,7 @@ for (const [part, points] of [
     if (points > 1000) {
       await page.keyboard.press("3");
       const saved = await page.evaluate(
-        () => JSON.parse(localStorage.getItem("melslot.v2")!).s,
+        () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
       );
       expect(saved).toMatchObject({ chain: 27, points });
     }

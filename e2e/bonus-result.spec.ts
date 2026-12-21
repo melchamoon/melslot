@@ -13,8 +13,8 @@ function settle(s: GameState, flag: Flag, rate = 0.99) {
 async function load(page: Page, state: GameState) {
   await page.goto("/");
   await page.evaluate((s) => {
-    localStorage.setItem(
-      "melslot.v2",
+    window.testSave.setItem(
+      "melslot.v3",
       JSON.stringify({ s, levels: {}, sound: false }),
     );
   }, state);

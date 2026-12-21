@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page, Route } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { productionSetting } from "../src/engine/rules.ts";
@@ -12,15 +13,22 @@ test.use({ hasTouch: true, serviceWorkers: "block" });
 const total = 8_123_456_789_000_000;
 const portrait = /\/assets\/credit\.jpg$/;
 const read = (page: Page) =>
-  page.evaluate((name) => JSON.parse(localStorage.getItem(name)!).s, key);
+  page.evaluate((name) => JSON.parse(window.testSave.getItem(name)!).s, key);
 async function setup(page: Page, coins: number, setting?: Setting) {
   await page.setViewportSize({ width: 320, height: 568 });
-  const state = { ...initial(), coins, loan: total, games: 50 };
+  const state = {
+    ...initial(),
+    coins,
+    loan: total,
+    totalIn: 500 + total - coins,
+    games: 50,
+  };
   if (setting !== undefined) state.setting = setting;
-  await page.addInitScript(
+  await addSaveInitScript(
+    page,
     ({ name, s }) => {
       if (!localStorage.getItem(name))
-        localStorage.setItem(name, JSON.stringify({ s, sound: false }));
+        window.testSave.setItem(name, JSON.stringify({ s, sound: false }));
     },
     { name: key, s: state },
   );

@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import { visibility } from "./visibility.ts";
 import type { Page } from "@playwright/test";
 import {
@@ -21,14 +22,18 @@ async function prepare(page: Page, flag: "cz" | "judge" | "hold") {
   if (flag === "hold") expect(state.hold?.story).toBeTruthy();
   else expect(state.verdict?.won).toBe(true);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.addInitScript((s) => {
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s, sound: false, levels: {} }),
-      );
-    Math.random = () => 0.94;
-  }, state);
+  await addSaveInitScript(
+    page,
+    (s) => {
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
+          JSON.stringify({ s, sound: false, levels: {} }),
+        );
+      Math.random = () => 0.94;
+    },
+    state,
+  );
   await page.goto("/");
   if (flag === "hold") await expect(page.locator("#stStory")).toBeHidden();
   else await expect(page.locator("#suspense")).toBeVisible();
@@ -80,7 +85,9 @@ function probe(action: "observe" | "rest") {
 }
 
 function saved(page: Page) {
-  return page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  return page.evaluate(
+    () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
+  );
 }
 async function tryControls(page: Page) {
   // Playwright clicks normally wait for disabled buttons to be enabled.

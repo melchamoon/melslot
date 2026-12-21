@@ -2,6 +2,7 @@ import { snapshot } from "./support.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { sealRecord } from "../src/save-codec.ts";
 import { key, persist, restore, tabSave } from "../src/storage.ts";
 function memory() {
   const records = new Map<string, string>();
@@ -48,13 +49,33 @@ await test("壊れた保存データから同じ途中状態に復旧", () => {
     sound: false,
     levels: { music: 0 },
   });
+  const encrypted = JSON.parse(store.getItem(key)!);
+  const tampered = {
+    ...encrypted,
+    ciphertext:
+      (encrypted.ciphertext[0] === "0" ? "1" : "0") +
+      encrypted.ciphertext.slice(1),
+  };
   for (const raw of [
+    JSON.stringify(tampered),
     "{",
     "{}",
     JSON.stringify({ s: { ...s, coins: -1 } }),
-    JSON.stringify({ s: { ...s, spin: { stopped: [3] } } }),
-    JSON.stringify({ s: { ...s, positions: [6, 20, 10] } }),
-    JSON.stringify({ s: { ...s, positions: undefined } }),
+    sealRecord(
+      JSON.stringify({ s: { ...s, spin: { stopped: [3] } } }),
+      "save",
+      true,
+    ),
+    sealRecord(
+      JSON.stringify({ s: { ...s, positions: [6, 20, 10] } }),
+      "save",
+      true,
+    ),
+    sealRecord(
+      JSON.stringify({ s: { ...s, positions: undefined } }),
+      "save",
+      true,
+    ),
   ]) {
     store.setItem(key, raw);
     const saved = restore(store);
@@ -65,4 +86,15 @@ await test("壊れた保存データから同じ途中状態に復旧", () => {
     assert.deepEqual(saved.s.spin, s.spin);
     assert.equal(saved.s.coins, 497);
   }
+});
+
+await test("旧保存先の記録も新保存先の平文も復元しない", () => {
+  const store = memory();
+  const old = JSON.stringify(snapshot(initial()));
+  store.setItem("melslot.v2", old);
+  store.setItem("melslot.v2.backup", old);
+  assert.equal(restore(store), null);
+  store.setItem(key, old);
+  store.setItem(key + ".backup", old);
+  assert.throws(() => restore(store));
 });

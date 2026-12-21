@@ -1,3 +1,4 @@
+import { openRecord } from "../src/save-codec.ts";
 import { forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
 import fs from "node:fs/promises";
@@ -14,13 +15,14 @@ test("途中データを書き出し、読込取消後も元の記録を保持�
   const download = page.waitForEvent("download");
   await page.click("#exportSave");
   const save = await download;
-  expect(save.suggestedFilename()).toMatch(/^melslot-.*G\.json$/);
-  const path = testInfo.outputPath("save.json");
+  expect(save.suggestedFilename()).toMatch(/^melslot-.*G\.melslot$/);
+  const path = testInfo.outputPath("save.melslot");
   await save.saveAs(path);
-  const copy = JSON.parse(await fs.readFile(path, "utf8"));
-  expect(copy.data.s.spin.stopped).toEqual([1]);
-  expect(copy.data).not.toHaveProperty("fast");
-  expect(copy.data.s).not.toHaveProperty("started");
+  const raw = await fs.readFile(path, "utf8");
+  const copy = JSON.parse(openRecord(raw, "transfer", true));
+  expect(copy.s.spin.stopped).toEqual([1]);
+  expect(copy).not.toHaveProperty("fast");
+  expect(copy.s).not.toHaveProperty("started");
   await page.keyboard.press("Escape");
   await page.keyboard.press("1");
   await page.keyboard.press("3");

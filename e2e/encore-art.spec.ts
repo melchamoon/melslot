@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import { observeConcertShots, readyConcertShots } from "./concert-shots.ts";
 import { visibility } from "./visibility.ts";
 import type { Page } from "@playwright/test";
@@ -22,13 +23,17 @@ async function load(
   s.phase = phase;
   s.left = left;
   openLive(s);
-  await page.addInitScript((state) => {
-    Math.random = () => 0.98;
-    localStorage.setItem(
-      "melslot.v2",
-      JSON.stringify({ s: state, levels: {}, sound: false }),
-    );
-  }, s);
+  await addSaveInitScript(
+    page,
+    (state) => {
+      Math.random = () => 0.98;
+      window.testSave.setItem(
+        "melslot.v3",
+        JSON.stringify({ s: state, levels: {}, sound: false }),
+      );
+    },
+    s,
+  );
   const now = Date.UTC(2026, 0, 1);
   await page.clock.install({ time: now });
   await page.clock.pauseAt(now + 60000);

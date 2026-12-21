@@ -1,3 +1,4 @@
+import { sealRecord } from "../src/save-codec.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { cues } from "../src/sample-bank.ts";
 import { liveJudgeReady } from "./award-state.ts";
@@ -264,14 +265,14 @@ export async function expectOfflineSingle(page: Page) {
   await page.click("#data");
   await page.click("#transfer");
   await page.setInputFiles("#saveFile", {
-    name: "judge.json",
+    name: "judge.melslot",
     mimeType: "application/json",
     buffer: Buffer.from(
-      JSON.stringify({
-        format: "melslot",
-        version: 2,
-        data: { s, sound: true, levels: {} },
-      }),
+      sealRecord(
+        JSON.stringify({ s, sound: true, levels: {} }),
+        "transfer",
+        false,
+      ),
     ),
   });
   const confirm = page.locator("#confirmImport");

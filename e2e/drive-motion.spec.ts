@@ -31,8 +31,8 @@ function draw(random: number, role: Flag = "miss", rounds = 1) {
 async function load(page: Page, state: GameState) {
   await page.evaluate(
     (s) =>
-      localStorage.setItem(
-        "melslot.v2",
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ s, levels: {}, sound: false }),
       ),
     state,

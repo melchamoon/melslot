@@ -40,7 +40,7 @@ test("超セッション最終Gの第3停止からMAX BET・再読込まで当�
   };
   await concealed();
   const read = () =>
-    page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+    page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
   expect(await read()).toMatchObject({
     games: 9,
     at: 0,
@@ -130,7 +130,7 @@ test("ライブリザルトの表示と復元、履歴", async ({ page }, testIn
   ] as const) {
     await page.evaluate(
       ([i, upper, chain]) => {
-        const data = JSON.parse(localStorage.getItem("melslot.v2")!);
+        const data = JSON.parse(window.testSave.getItem("melslot.v3")!);
         const games = (i + 1) * 500;
         Object.assign(data.s, {
           mode: "rush",
@@ -149,7 +149,7 @@ test("ライブリザルトの表示と復元、履歴", async ({ page }, testIn
             anchor: 0,
           },
         });
-        localStorage.setItem("melslot.v2", JSON.stringify(data));
+        window.testSave.setItem("melslot.v3", JSON.stringify(data));
       },
       [tier, top, combo] as const,
     );

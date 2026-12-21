@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import type { Page } from "@playwright/test";
 import { initial, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState, JudgeKind } from "../src/engine/types.ts";
@@ -28,13 +29,17 @@ function announced(flag: Entry, end = false) {
 }
 
 async function resume(page: Page, state: GameState) {
-  await page.addInitScript((s) => {
-    if (!localStorage.getItem("melslot.v2"))
-      localStorage.setItem(
-        "melslot.v2",
-        JSON.stringify({ s, levels: {}, sound: false }),
-      );
-  }, state);
+  await addSaveInitScript(
+    page,
+    (s) => {
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem(
+          "melslot.v3",
+          JSON.stringify({ s, levels: {}, sound: false }),
+        );
+    },
+    state,
+  );
   const date = Date.UTC(2026, 3, 24);
   await page.clock.install({ time: date });
   await page.clock.pauseAt(date + 30000);
@@ -133,8 +138,8 @@ test("時間満了や回転中の再読込で再演しない", async ({ page }) 
   await expect(page.locator(".reel.spinning")).toHaveCount(3);
   await page.evaluate(
     (saved) => {
-      localStorage.setItem(
-        "melslot.v2",
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ s: saved, levels: {}, sound: false }),
       );
     },
@@ -166,8 +171,8 @@ test("高速オートでは開始を待たせない", async ({ page }) => {
   await resume(page, state);
   await page.evaluate(
     (saved) => {
-      localStorage.setItem(
-        "melslot.v2",
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ s: saved, levels: {}, sound: false }),
       );
     },

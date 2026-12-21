@@ -201,7 +201,7 @@ export class Cabinet {
 
   state() {
     return this.page.evaluate((save) => {
-      const saved: Snapshot = JSON.parse(localStorage.getItem(save)!);
+      const saved: Snapshot = JSON.parse(window.testSave.getItem(save)!);
       return saved.s;
     }, key);
   }
@@ -218,7 +218,7 @@ export class Cabinet {
         select.value = queued;
         select.dispatchEvent(new Event("change", { bubbles: true }));
         document.querySelector<HTMLButtonElement>("#queueFlag")!.click();
-        const saved: Snapshot = JSON.parse(localStorage.getItem(save)!);
+        const saved: Snapshot = JSON.parse(window.testSave.getItem(save)!);
         if (saved.debug?.force !== queued)
           throw Error("Could not queue draw: " + queued);
         Math.random = () => value;

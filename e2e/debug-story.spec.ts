@@ -1,3 +1,4 @@
+import { addSaveInitScript } from "./save-script.ts";
 import { observeTakes, readyTakes, playLog } from "./takes.ts";
 import type { Page } from "@playwright/test";
 import { describe } from "../src/debug/draw-plans.ts";
@@ -9,7 +10,7 @@ import { productionURL } from "./ports.ts";
 import { test, expect, fixQuestionRoll } from "./fixtures.ts";
 
 const read = (page: Page): Promise<Snapshot> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!));
+  page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!));
 async function stop(page: Page, order = "123") {
   for (const key of order) await page.keyboard.press(key);
 }
@@ -30,10 +31,11 @@ test("本番には最終色の選択欄を出さず、ローカルの未使用�
     holdPeak: "5",
     move: "1",
   }).data;
-  await page.addInitScript(
+  await addSaveInitScript(
+    page,
     (preset) => {
-      if (!localStorage.getItem("melslot.v2"))
-        localStorage.setItem("melslot.v2", JSON.stringify(preset));
+      if (!localStorage.getItem("melslot.v3"))
+        window.testSave.setItem("melslot.v3", JSON.stringify(preset));
       Math.random = () => 0.98;
     },
     {
@@ -467,14 +469,18 @@ for (const move of [1, 2, 3, 4, 5, 6, 7, 8]) {
     expect(start(state, "", () => 0.98)).toBe(true);
     for (const reel of [0, 1, 2]) expect(settleReel(state, reel)).toBe(true);
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.addInitScript((saved) => {
-      Math.random = () => 0.98;
-      if (!localStorage.getItem("melslot.v2"))
-        localStorage.setItem(
-          "melslot.v2",
-          JSON.stringify({ s: saved, sound: false, levels: {} }),
-        );
-    }, state);
+    await addSaveInitScript(
+      page,
+      (saved) => {
+        Math.random = () => 0.98;
+        if (!localStorage.getItem("melslot.v3"))
+          window.testSave.setItem(
+            "melslot.v3",
+            JSON.stringify({ s: saved, sound: false, levels: {} }),
+          );
+      },
+      state,
+    );
     const now = Date.UTC(2026, 0, 1);
     await page.clock.install({ time: now });
     await page.clock.pauseAt(now + 60000);
@@ -498,8 +504,8 @@ for (const move of [1, 2, 3, 4, 5, 6, 7, 8]) {
     await expect(page.locator(".focus-lines")).toBeVisible();
     if (move <= 4) {
       await page.evaluate((saved) => {
-        localStorage.setItem(
-          "melslot.v2",
+        window.testSave.setItem(
+          "melslot.v3",
           JSON.stringify({ s: saved, sound: false, levels: {} }),
         );
       }, state);

@@ -11,7 +11,7 @@ const invitation = "スタジオで練習しよう！";
 const cut = '.scene-cut[data-cut="night-park"]';
 const lever = (page: Page) => page.keyboard.press("Space");
 const saved = (page: Page): Promise<GameState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+  page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
 async function stop(page: Page, keys = "213") {
   for (const key of keys) await page.keyboard.press(key);
 }
@@ -20,8 +20,8 @@ async function from(page: Page, since: number) {
   const s = { ...initial(), since, games: since + 800 };
   await page.evaluate(
     (state) =>
-      localStorage.setItem(
-        "melslot.v2",
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ s: state, sound: false, levels: {} }),
       ),
     s,

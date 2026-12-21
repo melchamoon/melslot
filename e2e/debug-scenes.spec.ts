@@ -3,12 +3,13 @@ import type { Snapshot } from "../src/engine/types.ts";
 import { acceptAward, pauseAwardClock } from "./award-controls.ts";
 import { expectAwardWidth } from "./award-motion.ts";
 import { forceNext, openDebug, toggleAuto } from "./debug.ts";
+import { sealRecord } from "../src/save-codec.ts";
 import { productionURL } from "./ports.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { expect, test } from "./fixtures.ts";
 
 const saved = (page: Page): Promise<Snapshot> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!));
+  page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!));
 const pull = (page: Page) => page.click("#lowerPanel");
 async function stop(page: Page, order = "123") {
   for (const key of order) await page.keyboard.press(key);
@@ -269,8 +270,8 @@ test("ローカルの予約を本番へ持ち込んでも見どころ・強制�
   expect(snapshot.debug?.force).toBe("high");
   await page.goto(productionURL);
   await page.evaluate(
-    (data) => localStorage.setItem("melslot.v2", JSON.stringify(data)),
-    snapshot,
+    (raw) => localStorage.setItem("melslot.v3", raw),
+    sealRecord(JSON.stringify(snapshot), "save", true),
   );
   await page.reload();
   await expect(

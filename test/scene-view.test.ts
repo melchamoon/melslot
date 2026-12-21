@@ -2,6 +2,7 @@ import { nextSceneCut, sceneStage } from "../src/scene-stage.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { initial, start, stop, maxBet } from "../src/engine/game.ts";
+import { sealRecord } from "../src/save-codec.ts";
 import { key, restore } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
 import {
@@ -23,7 +24,9 @@ function finish(s: GameState, flag: Flag) {
 function reload(s: GameState) {
   const saved = restore({
     getItem(k) {
-      return k === key ? JSON.stringify(snapshot(s)) : null;
+      return k === key
+        ? sealRecord(JSON.stringify(snapshot(s)), "save", true)
+        : null;
     },
   });
   assert(saved);

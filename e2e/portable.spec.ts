@@ -29,6 +29,7 @@ test("単体HTMLをローカルで開き、動画と保存を確認", async ({
     page.goto(pathToFileURL("standalone/melslot.html").href));
   const notices = page.locator("#notices");
   await expect(notices).toContainText("SIL OPEN FONT LICENSE");
+  await expect(notices).toContainText("Copyright (c) 2022 Paul Miller");
   await expect(notices).not.toContainText("VOICEVOX");
   await expect(notices).not.toContainText(/melzon/i);
   await expect(notices).toContainText(

@@ -26,8 +26,8 @@ test.beforeEach(async ({ page }) => {
 async function load(page: Page, values: Partial<GameState>) {
   await page.evaluate(
     (s) => {
-      localStorage.setItem(
-        "melslot.v2",
+      window.testSave.setItem(
+        "melslot.v3",
         JSON.stringify({ s, levels: {}, sound: false }),
       );
     },

@@ -116,7 +116,7 @@ test("DUAL DRIVEで途中復旧し、最終ゲームのリザルトから専用�
   }
   await expect(page.locator("#stage")).toHaveText("DUAL DRIVE");
   const state = () =>
-    page.evaluate(() => JSON.parse(localStorage.getItem("melslot.v2")!).s);
+    page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
   const saved = await state();
   // Trigger, notice and LIVE JUDGE add nothing. Two strong hits (at least 300 each),
   // the restored bell (at least 50), then four more games.
