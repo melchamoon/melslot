@@ -136,11 +136,12 @@ export function start(
   requested: Flag | "" = "",
   rng: Random = Math.random,
   parkPreset?: ParkPreset,
+  skipParkGate = false,
 ) {
   if (s.spin || exclusive(s) || needsMedals(s)) return false;
   if (!debugBuild) s.setting = productionSetting;
   leaveFinale(s);
-  const draw = prepareSpinDraw(s, requested, parkPreset);
+  const draw = prepareSpinDraw(s, requested, parkPreset, skipParkGate);
   const betCost = s.replay ? 0 : wager;
   if (!s.replay && !s.bet) {
     payWager(s);

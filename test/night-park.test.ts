@@ -299,6 +299,7 @@ await test("ローカルの開始指定は有効レバーだけで消費し、�
   const prefs = debugPreferences({
     debug: {
       force: "park",
+      skipParkGate: true,
       details: describe("park", { gate: "401", left: "1" }).data,
     },
   });
@@ -306,13 +307,35 @@ await test("ローカルの開始指定は有効レバーだけで消費し、�
   s.coins = 2;
   assert(!startDebug(s, prefs));
   assert.equal(prefs.force, "park");
+  assert.equal(prefs.skipParkGate, true);
   s.coins = old;
   assert(startDebug(s, prefs, () => 0.98));
   assert.equal(s.spin?.park?.gate, 401);
+  assert.equal(prefs.skipParkGate, undefined);
   assert(stop(s, 1));
   const copy = reload(s);
   assert.deepEqual(copy.spin, s.spin);
   finish(copy);
   finish(s);
   assert.deepEqual(copy, s);
+});
+
+await test("日常の移動指定は次の有効レバーでだけ規定Gの公園を省略する", () => {
+  const s = initial({ place: "diner", remaining: 40, pending: false });
+  const prefs = debugPreferences({ debug: { skipParkGate: true } });
+  const coins = s.coins;
+  s.coins = 2;
+  assert(!startDebug(s, prefs));
+  assert.equal(prefs.skipParkGate, true);
+  s.coins = coins;
+  assert(startDebug(s, prefs, () => 0.98));
+  assert(!s.spin?.park);
+  assert.equal(s.since, 0);
+  finish(s);
+  assert.equal(s.since, 1);
+  assert.equal(s.daily.remaining, 39);
+  assert.equal(prefs.skipParkGate, undefined);
+  s.since = 100;
+  assert(startDebug(s, prefs, () => 0.98));
+  assert.equal(parkDisplay(s)?.turn, 1);
 });

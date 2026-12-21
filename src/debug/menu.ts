@@ -77,6 +77,7 @@ export function setupDebug(host: Cabinet) {
   }
   function restore(next?: DebugPreferences) {
     auto.stop();
+    delete preferences.skipParkGate;
     delete preferences.fixedStory;
     delete preferences.details;
     delete preferences.inFlight;
@@ -134,6 +135,7 @@ export function setupDebug(host: Cabinet) {
       const { autoSpeed, autoLimit, autoPause } = preferences;
       restore({ force: "", autoSpeed, autoLimit, autoPause });
     }
+    preferences.skipParkGate = true;
     host.changeDaily(next);
     toCabinet();
   };

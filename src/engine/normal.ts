@@ -106,12 +106,17 @@ export function normalDraw(
   spin: Spin,
   rng: Random,
   preset?: ParkPreset,
+  skipParkGate = false,
 ) {
   const { role } = spin;
   const g = s.since + 1;
   const high = normalRates[standardSetting(s.setting)].high;
   const nearCeiling = !s.cue && activeCeiling(s) - g === 22;
-  if (!s.cue && !nearCeiling && parkDraw(s, spin, rng, { high }, preset))
+  if (
+    !s.cue &&
+    !nearCeiling &&
+    parkDraw(s, spin, rng, { high }, preset, skipParkGate)
+  )
     return;
   // 進行中は別の規定Gと重なっても再抽選しない。レア役と
   // 既に貯めたスタンプの追加抽選だけを前兆の上書きに使う。

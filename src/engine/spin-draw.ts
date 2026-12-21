@@ -49,6 +49,7 @@ export function prepareSpinDraw(
   s: GameState,
   requested: Flag | "",
   parkPreset?: ParkPreset,
+  skipParkGate = false,
 ) {
   const ending = s.mode === "finale";
   const reserved = ending || !!s.judge || !!s.amount;
@@ -58,7 +59,15 @@ export function prepareSpinDraw(
   const allowed = !reserved || draw === "common" || isRole(draw);
   const force: Flag | "" = debugBuild && allowed && isFlag(draw) ? draw : "";
   const origin = force === "park" ? enterParkPreview(s, parkPreset) : undefined;
-  return { ending, czPreset, orderBell, force, origin, parkPreset };
+  return {
+    ending,
+    czPreset,
+    orderBell,
+    force,
+    origin,
+    parkPreset,
+    skipParkGate: debugBuild && skipParkGate && force !== "park",
+  };
 }
 
 export function drawSpin(
@@ -70,6 +79,7 @@ export function drawSpin(
     force,
     origin,
     parkPreset,
+    skipParkGate,
   }: ReturnType<typeof prepareSpinDraw>,
   {
     betCost,
@@ -212,7 +222,7 @@ export function drawSpin(
   }
   if (force && isPracticeFlag(force)) s.spin.cue = presetCue(s, force, rng);
   if (s.mode === "normal" && !event)
-    normalDraw(s, s.spin, rng, origin ? parkPreset : undefined);
+    normalDraw(s, s.spin, rng, origin ? parkPreset : undefined, skipParkGate);
   rollLegend(s, s.spin, rng);
   const consumption = bonusConsumption(s.spin);
   if (

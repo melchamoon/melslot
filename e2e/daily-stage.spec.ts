@@ -3,6 +3,42 @@ import { dailyLocations } from "../src/daily-stage.ts";
 import { openDebug, forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 
+test("規定Gの直前に日常を選ぶと、再読込後も選んだ場所で遊技を開始する", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
+  await page.goto("/");
+  for (const since of [0, 100]) {
+    const state = initial({ place: "night", remaining: 40, pending: false });
+    state.since = since;
+    state.games = since;
+    await page.evaluate((s) => {
+      window.testSave.setItem(
+        "melslot.v3",
+        JSON.stringify({ s, sound: false, levels: {} }),
+      );
+    }, state);
+    await page.reload();
+    await openDebug(page, "draw");
+    await page.selectOption("#dailyPlace", "diner");
+    await page.click("#moveDaily");
+    await page.reload();
+    await expect(page.locator("#count")).toHaveText(since + " G");
+    await page.keyboard.press("Space");
+    await expect(page.locator("#stage")).toHaveText("ファミレス");
+    await expect(page.locator("#count")).toHaveText(since + 1 + " G");
+    for (const key of "123") await page.keyboard.press(key);
+    const saved = await page.evaluate(() =>
+      JSON.parse(window.testSave.getItem("melslot.v3")!),
+    );
+    expect(saved.s.since).toBe(since + 1);
+    expect(saved.s.park).toBeNull();
+    expect(saved.debug.skipParkGate).toBeUndefined();
+  }
+});
+
 test("日常10地点を直接選択し、会話を表示して復元する", async ({
   page,
 }, info) => {

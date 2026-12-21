@@ -131,9 +131,12 @@ export function parkDraw(
   rng: Random,
   rates: { high: number },
   preset?: ParkPreset,
+  skipGate = false,
 ) {
   const previous = s.park?.left ? s.park : null;
   const g = s.since + 1;
+  // A manually selected daily venue gets its first lever before a scheduled visit.
+  if (skipGate && !previous && !preset) return false;
   // A local flag at the first lever previews its own scene. A real wager,
   // including a rare role, always enters the park unless it has a direct hit.
   if (

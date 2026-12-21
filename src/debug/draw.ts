@@ -44,8 +44,17 @@ export function startDebug(
           : amount?.kind === "blue"
             ? amount.role
             : "");
-  if (!start(s, role, rng, plan?.zone === "park" ? plan.preset : undefined))
+  if (
+    !start(
+      s,
+      role,
+      rng,
+      plan?.zone === "park" ? plan.preset : undefined,
+      prefs.skipParkGate,
+    )
+  )
     return false;
+  delete prefs.skipParkGate;
   if (amount) previewAmount(s, amount);
   if (decided || (!s.judge && !s.hold && !s.rematch)) delete prefs.judge;
   delete prefs.inFlight;
