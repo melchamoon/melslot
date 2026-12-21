@@ -9,10 +9,11 @@ export interface DebugPreferences {
   details?: Draft;
   judge?: Draft;
   inFlight?: { flag: Flag; details: Draft };
-  autoSpeed: 1 | 2 | 4;
+  autoSpeed: (typeof autoSpeeds)[number];
   autoLimit: number;
   autoPause: "never" | "cz" | "at" | "bonus" | "premium";
 }
+export const autoSpeeds = [1, 2, 4, 8, 16] as const;
 export const limits = [0, 10, 30, 100, 300, 1000];
 export const pauses = {
   never: "停止しない",
@@ -76,7 +77,7 @@ export function debugPreferences(saved?: SavedOptions): DebugPreferences {
     ...(details ? { details } : {}),
     ...(active ? { inFlight: active } : {}),
     ...(judge ? { judge } : {}),
-    autoSpeed: autoSpeed === 2 || autoSpeed === 4 ? autoSpeed : 1,
+    autoSpeed: autoSpeeds.find((speed) => speed === autoSpeed) ?? 1,
     autoLimit:
       typeof autoLimit === "number" && limits.includes(autoLimit)
         ? autoLimit

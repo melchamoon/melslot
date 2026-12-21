@@ -22,7 +22,8 @@ test("本番は台だけを中央に表示し、URLやメニューからデバ�
   await expect(page.locator("#coins")).toHaveText("500");
   await expect(page.locator("#start,#fast,main #payoutTable")).toHaveCount(0);
   const missing = page.locator(
-    "#debugPanel,#debugToggle,#queued,#auto,#setting,#force,#autoSpeed,#autoLimit,#autoPause,#keepAwake,[data-demo],[data-preview],[data-setting]," +
+    "#debugPanel,#debugToggle,#queued,#auto,#autoSpeedStep,#setting,#force,#autoSpeed,#autoLimit,#autoPause,#keepAwake," +
+      "[data-demo],[data-preview],[data-setting]," +
       "[data-force-group],#drawFields,#queueFlag,#useDetails,#drawSummary,#previewCredit,#previewGuide,#cancelCreditPreview",
   );
   await expect(missing).toHaveCount(0);

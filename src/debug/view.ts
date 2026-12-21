@@ -4,7 +4,7 @@ import { challenges } from "../engine/practice.ts";
 import { asset } from "../files.ts";
 import { drawPane } from "./draw-view.ts";
 import type { Film } from "../movie.ts";
-import { limits, pauses } from "./preferences.ts";
+import { autoSpeeds, limits, pauses } from "./preferences.ts";
 
 const option = (value: string | number, text: string) =>
   '<option value="' + value + '">' + text + "</option>";
@@ -24,9 +24,7 @@ function autoPane() {
   return (
     '<div class="debug-heading"><h3>オート設定</h3><span id="autoStatus"></span></div>' +
     '<label class="debug-row">回転速度<select id="autoSpeed">' +
-    option(1, "標準") +
-    option(2, "2倍") +
-    option(4, "4倍") +
+    autoSpeeds.map((n) => option(n, n === 1 ? "標準" : n + "倍")).join("") +
     "</select></label>" +
     '<label class="debug-row">回転上限<select id="autoLimit">' +
     limits
@@ -130,6 +128,7 @@ export function markup() {
       .join("") +
     '<div class="debug-footer"><div class="debug-next"><span>次回</span>' +
     '<div class="draw-queued"><output id="debugQueue"></output><small id="drawSummary"></small></div><button id="cancelFlag">解除</button></div>' +
-    '<button id="auto" aria-pressed="false"><span>オート開始</span><i></i></button></div>'
+    '<div class="debug-auto-actions"><button id="auto" aria-pressed="false"><span>オート開始</span></button>' +
+    '<button id="autoSpeedStep" type="button"><span>速度</span><strong>×1</strong></button></div></div>'
   );
 }

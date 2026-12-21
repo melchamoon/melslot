@@ -5,6 +5,7 @@ type Controls = {
     | "data"
     | "menu"
     | "auto"
+    | "autoSpeedStep"
     | "debugToggle"
     | "payoutTable"
     | "cancelFlag"

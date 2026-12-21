@@ -262,7 +262,7 @@ body.local-cabinet:not(.compact-debug) {
     min-width: 0;
   }
   #auto {
-    gap: 6px;
+    column-gap: 6px;
     padding-inline: 6px;
   }
 }

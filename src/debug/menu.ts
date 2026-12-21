@@ -30,7 +30,7 @@ import { startDebug, stopDebug } from "./draw.ts";
 import { AutoPlay } from "./auto.ts";
 import { drawer } from "./drawer.ts";
 import { isPreview, type Preview } from "./view.ts";
-import { debugPreferences } from "./preferences.ts";
+import { autoSpeeds, debugPreferences } from "./preferences.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { keepScreen, setupScreen } from "./screen.ts";
 import styles from "./menu.css?inline";
@@ -58,7 +58,8 @@ export function setupDebug(host: Cabinet) {
   const preferences = debugPreferences();
   const start = $("auto");
   const label = element("span", start);
-  const speedLabel = element("i", start);
+  const speedButton = $("autoSpeedStep");
+  const speedLabel = element("strong", speedButton);
   const speed = () => (auto.running ? preferences.autoSpeed : 1);
   const previews =
     document.querySelectorAll<HTMLButtonElement>("[data-preview]");
@@ -136,10 +137,16 @@ export function setupDebug(host: Cabinet) {
     });
     Object.assign(preferences, next);
     auto.nextAt = 0;
+    displayAuto(host.state());
     commit();
   }
   for (const id of ["autoSpeed", "autoLimit", "autoPause"] as const)
     $(id).onchange = options;
+  speedButton.onclick = () => {
+    const index = autoSpeeds.indexOf(preferences.autoSpeed);
+    $("autoSpeed").value = String(autoSpeeds[(index + 1) % autoSpeeds.length]);
+    options();
+  };
   start.onclick = () => {
     if (broke(host.state())) return host.credit();
     if (auto.running) auto.stop();
@@ -270,6 +277,10 @@ export function setupDebug(host: Cabinet) {
     label.textContent = running ? "オート停止" : "オート開始";
     const count = running ? remaining : preferences.autoLimit;
     speedLabel.textContent = "×" + preferences.autoSpeed;
+    speedButton.setAttribute(
+      "aria-label",
+      `速度 ${preferences.autoSpeed}倍（切り替え）`,
+    );
     start.dataset.limit = count
       ? (running ? "残り " : "") + count + " G"
       : "上限なし";
