@@ -59,7 +59,9 @@ export function drawPane() {
     settings
       .map((n) => '<option value="' + n + '">設定 ' + n + "</option>")
       .join("") +
-    "</select></label><p>抽選結果はメダル・履歴に反映されます。</p>"
+    "</select></label><p>抽選結果はメダル・履歴に反映されます。</p>" +
+    '<button type="button" id="resetState" aria-describedby="resetStateNote">内部状態リセット</button>' +
+    '<p id="resetStateNote">累計ゲーム数・メダル・履歴を保持し、ボーナス・予約などを解除して通常時0Gに戻します。投入済みのメダルは戻りません。</p>'
   );
 }
 

@@ -36,7 +36,8 @@ export function closeLive(s: GameState) {
   s.live = null;
 }
 export function latest(s: GameState) {
-  if (s.spin) return null;
+  // Resetting play preserves the history but clears the settled reel result.
+  if (s.spin || !s.lastRole) return null;
   const run = s.lives[0];
   if (!run) return null;
   // The last CZ stop closes the run. Offer its recap only after the

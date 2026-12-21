@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
 import type { Snapshot } from "../src/engine/types.ts";
+import { acceptAward, pauseAwardClock } from "./award-controls.ts";
 import { expectAwardWidth } from "./award-motion.ts";
-import { forceNext, openDebug } from "./debug.ts";
+import { forceNext, openDebug, toggleAuto } from "./debug.ts";
 import { productionURL } from "./ports.ts";
 import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { expect, test } from "./fixtures.ts";
@@ -27,6 +28,90 @@ test.beforeEach(async ({ page }) => {
     Math.random = () => 0.98;
   });
   await page.goto("/");
+});
+test("内部状態リセットで通常時0Gに戻り、ボーナス途中でも累計と設定を保持する", async ({
+  page,
+}) => {
+  await pauseAwardClock(page);
+  async function reset() {
+    await openDebug(page, "draw");
+    const before = await saved(page);
+    await page.click("#resetState");
+    const after = await saved(page);
+    for (const k of [
+      "games",
+      "coins",
+      "loan",
+      "at",
+      "hits",
+      "cz",
+      "totalIn",
+      "totalOut",
+      "forced",
+      "history",
+      "graph",
+      "lives",
+      "meters",
+      "setting",
+    ] as const)
+      expect(after.s[k]).toEqual(before.s[k]);
+    expect(after.s).toMatchObject({
+      mode: "normal",
+      since: 0,
+      left: 0,
+      spin: null,
+      live: null,
+      bonusType: "",
+      verdict: null,
+      judge: null,
+      bet: false,
+      replay: false,
+    });
+    expect(after.debug).toMatchObject({ force: "" });
+    expect(after.debug?.details).toBeUndefined();
+    expect(after.debug?.inFlight).toBeUndefined();
+    await expect(page.locator("#count")).toHaveText("0 G");
+    await expect(page.locator("#lowerPanel")).toHaveAttribute(
+      "data-action",
+      "start",
+    );
+    await expect(page.locator(".spinning,.frame[data-reveal]")).toHaveCount(0);
+    await expect(page.locator("#auto")).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  }
+
+  await forceNext(page, "miss", 4);
+  await pull(page);
+  await stop(page);
+  expect((await saved(page)).s.since).toBe(1);
+  await reset();
+  await forceNext(page, "at");
+  await pull(page);
+  await stop(page);
+  await acceptAward(page, "paused");
+  await stop(page, "1");
+  expect((await saved(page)).s).toMatchObject({
+    mode: "bonus",
+    bonusType: "opening",
+    spin: { stopped: [0] },
+  });
+  await forceNext(page, "cz");
+  await openDebug(page, "run");
+  await page.selectOption("#autoSpeed", "2");
+  await toggleAuto(page);
+  await expect(page.locator("#auto")).toHaveAttribute("aria-pressed", "true");
+  await reset();
+  expect((await saved(page)).debug?.autoSpeed).toBe(2);
+  await page.clock.fastForward(5000);
+  await page.reload();
+  await expect(page.locator("#count")).toHaveText("0 G");
+  await expect(page.locator("#games")).toHaveText("2");
+  await expect(page.locator("#queued")).toBeEmpty();
+  await pull(page);
+  await expect(page.locator("#count")).toHaveText("1 G");
+  expect((await saved(page)).s.spin?.forced).toBe(false);
 });
 test("320pxで見どころを比較し、元の予約を残したまま詳細を調整。予約後も解除できる", async ({
   page,
@@ -189,7 +274,9 @@ test("ローカルの予約を本番へ持ち込んでも見どころ・強制�
   );
   await page.reload();
   await expect(
-    page.locator("#drawScenes,#sceneChoice,#reserveScene,#debugPanel"),
+    page.locator(
+      "#drawScenes,#sceneChoice,#reserveScene,#resetState,#debugPanel",
+    ),
   ).toHaveCount(0);
   await pull(page);
   const { s, debug } = await saved(page);

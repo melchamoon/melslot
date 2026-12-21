@@ -74,6 +74,7 @@ export function setupDebug(host: Cabinet) {
   }
   function restore(next?: DebugPreferences) {
     auto.stop();
+    delete preferences.fixedStory;
     delete preferences.details;
     delete preferences.inFlight;
     delete preferences.judge;
@@ -115,6 +116,13 @@ export function setupDebug(host: Cabinet) {
     const setting = settings[$("setting").selectedIndex];
     host.state().setting = setting ?? defaultSetting;
     commit();
+  };
+  $("resetState").onclick = () => {
+    auto.stop();
+    host.replaceState(resetForScene(host.state()));
+    const { autoSpeed, autoLimit, autoPause } = preferences;
+    restore({ force: "", autoSpeed, autoLimit, autoPause });
+    commitDraw();
   };
 
   function options() {

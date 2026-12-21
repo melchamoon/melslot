@@ -6,6 +6,7 @@ import { liveTier, liveShots } from "../src/live-result.ts";
 import { payoutSteps } from "../src/reward-steps.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { snapshot } from "./support.ts";
+import { resetForScene } from "../src/debug/scenes.ts";
 
 function closing(
   paid: number,
@@ -78,4 +79,14 @@ await test("連数のない上位ライブでも専用の絵を使い、払出�
   const paid = Number.MAX_SAFE_INTEGER;
   assert(validSummary({ ...run, paid }));
   assert.equal(payoutSteps(paid).digits.join(""), String(paid));
+});
+
+await test("内部状態リセット後は直前のライブ履歴を残し、終了リザルトを開かない", () => {
+  const s = closing(273, 1, false);
+  assert(latest(s));
+  const reset = resetForScene(s);
+  const restored = readTransfer(writeTransfer(snapshot(reset))).s;
+  assert.deepEqual(restored.lives, s.lives);
+  assert.equal(restored.games, s.games);
+  assert.equal(latest(restored), null);
 });
