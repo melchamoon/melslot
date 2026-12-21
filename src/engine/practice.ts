@@ -11,6 +11,7 @@ import type {
 import { settingZeroNormalScale } from "./settings.ts";
 import { normalBellRate, triggerRates } from "./draw-role.ts";
 
+export const practiceCheckpointGame = 750;
 export const practiceFlags = {
   practice8: "当選済み・楽曲で決着",
   practice16: "当選済み・ギター練習へ続行",

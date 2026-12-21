@@ -39,6 +39,45 @@ test("規定Gの直前に日常を選ぶと、再読込後も選んだ場所で�
   }
 });
 
+test("公園から規定G直前の日常へ復帰しても新しい場所を選び、再読込では引き直さない", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.98;
+  });
+  const state = initial({ place: "night", remaining: 30, pending: false });
+  state.since = state.games = 100;
+  for (let i = 0; i < 32; i++) {
+    start(state, "", () => 0.98);
+    for (const index of [0, 1, 2]) stop(state, index);
+  }
+  // Saves from before the new return rule did not include this flag.
+  delete state.daily.returnPending;
+  await page.goto("/");
+  await page.evaluate((s) => {
+    window.testSave.setItem(
+      "melslot.v3",
+      JSON.stringify({ s, sound: false, levels: {} }),
+    );
+  }, state);
+  await page.reload();
+  await expect(page.locator("#stage")).toHaveText("夜の公園");
+  await expect(page.locator("#count")).toHaveText("132 G");
+  await page.keyboard.press("Space");
+  await expect(page.locator("#stage")).toHaveText("ゲームセンター");
+  await expect(page.locator("#count")).toHaveText("133 G");
+  const savedDaily = () =>
+    page.evaluate(
+      () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.daily,
+    );
+  const selected = await savedDaily();
+  expect(selected).toEqual({ place: "arcade", remaining: 40, pending: false });
+  await page.reload();
+  await expect(page.locator("#stage")).toHaveText("ゲームセンター");
+  await expect(page.locator(".spinning")).toHaveCount(3);
+  await expect(await savedDaily()).toEqual(selected);
+});
+
 test("日常10地点を直接選択し、会話を表示して復元する", async ({
   page,
 }, info) => {

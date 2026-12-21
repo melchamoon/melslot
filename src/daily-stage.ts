@@ -1,5 +1,6 @@
-import { boostPhase } from "./engine/boost.ts";
-import { parkDisplay } from "./engine/park.ts";
+import { boostCheckpointRates, boostPhase } from "./engine/boost.ts";
+import { parkDisplay, parkGates } from "./engine/park.ts";
+import { practiceCheckpointGame } from "./engine/practice.ts";
 import type { GameState, Random } from "./engine/types.ts";
 
 export const dailyLocations = {
@@ -19,15 +20,30 @@ export interface DailyStage {
   place: DailyPlace;
   remaining: number;
   pending: boolean;
+  returnPending?: true;
 }
 
 const places = Object.keys(dailyLocations).filter(isDailyPlace);
+const minimumDailyStay = 24;
+const scheduledGames = [
+  ...parkGates,
+  ...Object.keys(boostCheckpointRates).map(Number),
+  practiceCheckpointGame,
+];
 export function isDailyPlace(value: unknown): value is DailyPlace {
   return typeof value === "string" && Object.hasOwn(dailyLocations, value);
 }
 
 export function dailyDuration(r: number) {
-  return r < 0.1 ? 24 : r < 0.3 ? 32 : r < 0.7 ? 40 : r < 0.9 ? 48 : 56;
+  return r < 0.1
+    ? minimumDailyStay
+    : r < 0.3
+      ? 32
+      : r < 0.7
+        ? 40
+        : r < 0.9
+          ? 48
+          : 56;
 }
 
 export function newDaily(previous?: DailyPlace, rng?: Random): DailyStage {
@@ -61,29 +77,67 @@ export function validDaily(value: unknown): value is DailyStage {
     Number.isInteger(remaining) &&
     remaining >= 0 &&
     remaining <= 56 &&
-    pending === (remaining === 0)
+    pending === (remaining === 0) &&
+    (!("returnPending" in value) || value.returnPending === true)
   );
 }
 
-// Only the publicly displayed interval counts. Hidden destinations and
-// results must never change the time or choice of an everyday background.
-export function dailyGame(s: GameState) {
+function dailyScene(s: GameState) {
   return (
-    !!s.spin &&
     s.mode === "normal" &&
     !s.cue &&
-    !s.spin.verdict &&
+    !s.spin?.verdict &&
     !parkDisplay(s) &&
-    !boostPhase(s)
+    boostPhase(s) !== "stage"
+  );
+}
+
+// The call-and-response before a high stage still uses the daily background.
+export function dailyGame(s: GameState) {
+  return !!s.spin && dailyScene(s) && !boostPhase(s);
+}
+
+function waitForDailyReturn(s: GameState) {
+  if (!s.daily.returnPending) s.daily = { ...s.daily, returnPending: true };
+}
+
+// Also recognize an outgoing scene in saves made before the return flag existed.
+export function prepareDaily(s: GameState) {
+  const shown = s.scene;
+  if (
+    !dailyScene(s) ||
+    (shown && (shown.mode !== "normal" || shown.cue || shown.parkTurn))
+  )
+    waitForDailyReturn(s);
+}
+
+// Only public, fixed checkpoints can postpone a voluntary place change.
+function nearScheduledGame(s: GameState) {
+  const game = s.since + 1;
+  return scheduledGames.some(
+    (next) => next >= game && next - game < minimumDailyStay,
   );
 }
 
 // Called after the accepted lever has established which scene takes priority.
 export function beginDaily(s: GameState, rng?: Random) {
-  if (s.daily.pending && dailyGame(s)) s.daily = newDaily(s.daily.place, rng);
+  if (!dailyScene(s)) {
+    waitForDailyReturn(s);
+    return;
+  }
+  if (
+    s.daily.returnPending ||
+    (s.daily.pending && dailyGame(s) && !nearScheduledGame(s))
+  )
+    s.daily = newDaily(s.daily.place, rng);
 }
 
 export function completeDaily(s: GameState) {
+  // An older save may have been restored partway through a special game.
+  if (!dailyScene(s)) {
+    waitForDailyReturn(s);
+    return;
+  }
   if (!dailyGame(s) || s.daily.pending) return;
   const remaining = s.daily.remaining - 1;
   s.daily = { ...s.daily, remaining, pending: remaining === 0 };

@@ -150,7 +150,7 @@ for (const game of ["8", "16"] as const) {
       await expect(failure).toContainText("チャレンジ失敗");
       await page.click("#lowerPanel");
       await expect(page.locator(".failure-card")).toHaveCount(0);
-      await expect(page.locator("#stage")).toHaveText("放課後");
+      await expect(page.locator("#stage")).toHaveText("ゲームセンター");
     },
   );
 }

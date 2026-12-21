@@ -110,25 +110,76 @@ await test("旧セーブは日常状態だけ初期化して遊技を復元す�
   assert.deepEqual(game, old);
 });
 
-await test("滞在途中の公園と楽屋は残りGを保持し、復帰後も同じ場所を続ける", () => {
+await test("滞在途中の公園と楽屋からは残りGに関わらず新しい場所へ復帰する", () => {
   for (const [since, role, roll, specialGames] of [
     [100, "", 0.98, 32],
     [50, "miss", 0.249, 18],
   ] as const) {
-    const s = initial({ place: "river", remaining: 3, pending: false });
+    let s = initial({ place: "river", remaining: 3, pending: false });
     s.since = since;
     for (let i = 0; i < specialGames; i++) {
       assert(start(s, i ? "miss" : role, () => (i ? 0.98 : roll)));
       turn(s);
-      assert.deepEqual(s.daily, {
-        place: "river",
-        remaining: 3,
-        pending: false,
-      });
+      assert.equal(s.daily.place, "river");
+      assert.equal(s.daily.remaining, 3);
+      if (i === specialGames - 1) assert.equal(s.daily.returnPending, true);
     }
+    s = restoreGameState(structuredClone(s));
     assert(start(s, "miss", () => 0.98));
-    assert.equal(screenPlace(s), "river");
+    assert.notEqual(screenPlace(s), "river");
+    assert.equal(s.daily.returnPending, undefined);
+    assert(s.daily.remaining >= 24);
+    const remaining = s.daily.remaining;
     turn(s);
-    assert.equal(s.daily.remaining, 2);
+    assert.equal(s.daily.remaining, remaining - 1);
   }
+});
+
+await test("規定Gまで24Gなら日常を切り替え、23G以下なら保留する", () => {
+  for (const gate of [51, 101, 151, 251, 301, 401, 501, 601, 701, 750]) {
+    for (const distance of [24, 23, 1]) {
+      const s = initial({ place: "night", remaining: 0, pending: true });
+      s.since = gate - distance - 1;
+      assert(start(s, "miss", () => 0.98));
+      assert.equal(s.daily.place === "night", distance < 24);
+      assert.equal(s.daily.pending, distance < 24);
+      assert.equal(s.since, gate - distance - 1);
+      turn(s);
+    }
+  }
+});
+
+await test("公園への移行直前でもCZからの復帰は新しい場所を選ぶ", () => {
+  let s = initial({ place: "diner", remaining: 32, pending: false });
+  s.mode = "cz";
+  s.left = 1;
+  s.since = 97;
+  s.games = 97;
+  assert(start(s, "miss", () => 0.98));
+  turn(s);
+  assert.equal(s.mode, "normal");
+  assert(s.daily.returnPending);
+  s = restoreGameState(structuredClone(s));
+  assert(start(s, "miss", () => 0.98));
+  turn(s);
+  assert(s.daily.returnPending);
+  assert(start(s, "miss", () => 0.98));
+  assert.notEqual(screenPlace(s), "diner");
+  const next = structuredClone(s.daily);
+  assert.deepEqual(restoreGameState(structuredClone(s)).daily, next);
+  turn(s);
+  assert(start(s, "miss", () => 0.98));
+  assert.equal(screenPlace(s), "night-park");
+});
+
+await test("背景が変わらない見送り後は滞在途中の場所を引き直さない", () => {
+  const s = initial({ place: "river", remaining: 30, pending: false });
+  s.since = 10;
+  for (const flag of ["cherry", "miss", "miss", "miss"] as const) {
+    assert(start(s, flag, () => 0.98));
+    assert.equal(screenPlace(s), "river");
+    assert.equal(s.daily.returnPending, undefined);
+    turn(s);
+  }
+  assert.equal(s.daily.remaining, 29);
 });

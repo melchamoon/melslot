@@ -1,4 +1,9 @@
-import { beginDaily, completeDaily, newDaily } from "../daily-stage.ts";
+import {
+  beginDaily,
+  completeDaily,
+  newDaily,
+  prepareDaily,
+} from "../daily-stage.ts";
 import {
   graphInterval,
   graphLimit,
@@ -140,6 +145,7 @@ export function start(
 ) {
   if (s.spin || exclusive(s) || needsMedals(s)) return false;
   if (!debugBuild) s.setting = productionSetting;
+  prepareDaily(s);
   leaveFinale(s);
   const draw = prepareSpinDraw(s, requested, parkPreset, skipParkGate);
   const betCost = s.replay ? 0 : wager;

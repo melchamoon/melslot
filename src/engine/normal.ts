@@ -2,9 +2,20 @@ import { standardSetting, settingZeroNormalScale } from "./settings.ts";
 import { activeCeiling, ceilings } from "./ceiling.ts";
 import type { Random, Setting, Cue, Spin, GameState } from "./types.ts";
 import { parkDraw, settlePark, type ParkPreset } from "./park.ts";
-import { boostDuration, nextBoostPhase, settleBoost } from "./boost.ts";
+import {
+  boostCheckpointRates,
+  boostDuration,
+  nextBoostPhase,
+  settleBoost,
+} from "./boost.ts";
 export { boostDuration };
-import { practiceEntry, advanceCue, inPractice, highRoll } from "./practice.ts";
+import {
+  practiceEntry,
+  advanceCue,
+  inPractice,
+  highRoll,
+  practiceCheckpointGame,
+} from "./practice.ts";
 import { countStamp, drawFullStamp, stampCapacity } from "./stamp.ts";
 // 通常時の抽選。すべてレバー時に確定し、第3停止まで結果を spin に保持する。
 const normalRates = {
@@ -81,8 +92,8 @@ function stageChange(s: GameState, spin: Spin, rng: Random, reserved: boolean) {
   if (s.boost || s.cue || reserved) return;
   const g = s.since + 1;
   const row = normalRates[standardSetting(s.setting)];
-  const checkpoint =
-    g === 151 ? row.boost151 : { 51: 0.5, 301: 1, 501: 0.5, 701: 0.25 }[g];
+  const scheduled = boostCheckpointRates[g];
+  const checkpoint = scheduled === "setting" ? row.boost151 : scheduled;
   const rare =
     spin.role === "strong"
       ? 1
@@ -120,7 +131,7 @@ export function normalDraw(
     return;
   // 進行中は別の規定Gと重なっても再抽選しない。レア役と
   // 既に貯めたスタンプの追加抽選だけを前兆の上書きに使う。
-  const atBeat = !s.cue && g === 750;
+  const atBeat = !s.cue && g === practiceCheckpointGame;
   let stamps = countStamp(s.stamps, role);
   const full = stamps === stampCapacity;
   stageChange(s, spin, rng, atBeat || nearCeiling || full);

@@ -2,6 +2,9 @@ import type { GameState, Spin } from "./types.ts";
 
 export const maxStageGames = 32;
 export const stageLengths = [16, 20, 24, 28, maxStageGames];
+export const boostCheckpointRates: Readonly<
+  Partial<Record<number, number | "setting">>
+> = { 51: 0.5, 151: "setting", 301: 1, 501: 0.5, 701: 0.25 };
 export function boostDuration(r: number) {
   const index = r < 0.25 ? 0 : r < 0.6 ? 1 : r < 0.8 ? 2 : r < 0.92 ? 3 : 4;
   return stageLengths[index];
