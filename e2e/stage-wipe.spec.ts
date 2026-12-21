@@ -1,8 +1,9 @@
-import type { Page, TestInfo } from "@playwright/test";
+import type { Page, Request, TestInfo } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
 import { forceNext } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
+import { diagnose } from "./diagnostics.ts";
 
 const cut = ".lcd > .scene-cut";
 const layer = cut + " > .stage-wipe";
@@ -209,12 +210,27 @@ test("練習の画像待ちで二本の軌跡を止める。先に押すと読�
 }) => {
   await load(page, { since: 2, games: 2 });
   await forceNext(page, "practice8");
+  const imagePath = "/assets/practice.jpg";
+  const requests: { event: string; at: number }[] = [];
+  const record = (event: string) => requests.push({ event, at: Date.now() });
+  const recordImage = (event: string, request: Request) => {
+    if (new URL(request.url()).pathname.endsWith(imagePath)) record(event);
+  };
+  page.on("request", (request) => recordImage("request", request));
+  page.on("requestfinished", (request) =>
+    recordImage("requestfinished", request),
+  );
+  page.on("requestfailed", (request) => recordImage("requestfailed", request));
+  let beforeRelease: unknown;
+  diagnose("practiceImageWait", async () => ({ requests, beforeRelease }));
   let deliver!: () => void;
   const pending = new Promise<void>((resolve) => {
     deliver = resolve;
   });
   await page.route("**/assets/practice.jpg", async (route) => {
+    record("route held");
     await pending;
+    record("route released");
     await route.continue();
   });
   try {
@@ -230,7 +246,32 @@ test("練習の画像待ちで二本の軌跡を止める。先に押すと読�
     await stop(page, "1");
     await expect(page.locator(".spinning")).toHaveCount(2);
     await expect(page.locator(cut)).toHaveCount(0);
+  } catch (error) {
+    // Teardown releases the image. Capture the cut while the route is still
+    // held to distinguish an early load from a CSS animation that ignored it.
+    beforeRelease = await page.evaluate(
+      ({ cutSelector, layerSelector }) => ({
+        waiting: document
+          .querySelector(cutSelector)
+          ?.hasAttribute("data-waiting"),
+        clock: performance.now(),
+        background: getComputedStyle(document.querySelector(".lcd")!)
+          .backgroundImage,
+        sticks: [...document.querySelectorAll(layerSelector + " > i")].map(
+          (el) => ({
+            css: getComputedStyle(el).animationPlayState,
+            animations: el.getAnimations().map((animation) => ({
+              state: animation.playState,
+              time: animation.currentTime,
+            })),
+          }),
+        ),
+      }),
+      { cutSelector: cut, layerSelector: layer },
+    );
+    throw error;
   } finally {
+    record("deliver");
     deliver();
   }
   await page.evaluate(async () => {
