@@ -14,8 +14,7 @@ import { blueGainCue } from "./engine/sound-cues.ts";
 import { latest } from "./engine/results.ts";
 import { connectOutput } from "./output.ts";
 import { accents, chimeNotes } from "./chime-notes.ts";
-import { songTracks, tracks, type Track } from "./tracks.ts";
-import { isPart } from "./zone-score.ts";
+import { songTracks } from "./tracks.ts";
 import { clearBonusTrack, isBonusMusic } from "./bonus-track.ts";
 import {
   type Music,
@@ -282,7 +281,7 @@ function syncGameMusic(
   s: GameState,
   waiting: boolean,
   mode: Music,
-  track: Track,
+  track: ReturnType<typeof sceneMusic>["track"],
 ) {
   const action = gameMusicAction(s, waiting);
   if (action === "fanfare" || action === "drive") {
@@ -315,42 +314,28 @@ function syncGameMusic(
   selectMix(mode, true);
   if (activeMode === mode) return;
   // Fade ST on the seven lever, even if the long recording needs
-  // time to decode. A failed transfer keeps the fallback playing.
-  const startBonus = isBonusMusic(mode) && activeMode !== "bonus";
+  // time to decode. A failed transfer fades the previous music out.
+  const startBonus = isBonusMusic(mode);
   if (startBonus || activeMode === "park" || (mode === "park" && !wasPark))
     fadeLoop();
-  loadRequestedMusic(
-    mode,
-    (buffer) => {
-      if (activeMode !== mode) playLoop(mode, buffer);
-    },
-    (error) => {
-      // Cancelled A → B → A loads cannot launch a stale fallback.
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      const bonus = isBonusMusic(mode);
-      const fallback = bonus ? "bonus" : track;
-      if ((!isPart(mode) && !bonus) || activeMode === fallback) return;
-      loopBuffer(ctx, fallback)
-        .then((buffer) => {
-          if (mode === target && activeMode !== mode && activeMode !== fallback)
-            playLoop(fallback, buffer);
-        })
-        .catch(() => {});
-    },
-  );
+  loadRequestedMusic(mode, (buffer) => {
+    if (activeMode !== mode) playLoop(mode, buffer);
+  });
 }
 
-function loadRequestedMusic(
-  mode: Music,
-  ready: (buffer: AudioBuffer) => void,
-  failed?: (error: unknown) => void,
-) {
+function loadRequestedMusic(mode: Music, ready: (buffer: AudioBuffer) => void) {
   musicBuffer(ctx, mode)
     .then((buffer) => {
       if (mode === target) ready(buffer);
     })
     .catch((error: unknown) => {
-      if (mode === target) failed?.(error);
+      // A superseded decode cannot silence the newer selection.
+      if (
+        mode !== target ||
+        (error instanceof DOMException && error.name === "AbortError")
+      )
+        return;
+      fadeLoop(true);
     });
 }
 // Cabinet play and synchronized films can use the same recording at different gains.
@@ -384,11 +369,8 @@ function playLoop(mode: Music, buffer: AudioBuffer, offset = 0) {
       }),
     );
   source.loop = true;
-  // Original BGM loops over 16 bars. The longer recordings loop in full.
-  source.loopEnd =
-    isBonusMusic(mode) || isPart(mode) || mode === "finale"
-      ? buffer.duration
-      : Math.min(buffer.duration, (64 * (60000 / tracks[mode][1])) / 1000);
+  // Each audio file has already been edited to its intended loop length.
+  source.loopEnd = buffer.duration;
   source.connect(channel);
   origin = now - offset;
   source.start(now, offset % source.loopEnd);

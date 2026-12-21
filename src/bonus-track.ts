@@ -103,7 +103,7 @@ export function loadBonusTrack(
   const controller = new AbortController();
   const ready = decodeBonus(mode, controller.signal).catch((error: unknown) => {
     // A late decode error from a superseded song is a cancellation.
-    // It must not start fallback music or invalidate the new selection.
+    // It must not silence or invalidate the new selection.
     controller.signal.throwIfAborted();
     globalThis.addEventListener?.("online", clearBonusTrack, { once: true });
     throw error;

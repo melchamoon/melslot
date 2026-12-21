@@ -10,6 +10,17 @@ async function turn(page: Page, flag?: string) {
   await spinAfterReveal(page);
   for (const key of "123") await page.keyboard.press(key);
 }
+async function verifyLooseLoop(page: Page, seconds: number) {
+  await expect
+    .poll(async () => (await played(page)).at(-1)?.seconds)
+    .toBeCloseTo(seconds, 4);
+  const loop = (await played(page)).at(-1)!;
+  expect(loop).toMatchObject({ offset: 0, gap: 0, stereo: true });
+  expect(
+    Math.abs(loop.frames - Math.round(loop.rate * seconds)),
+  ).toBeLessThanOrEqual(1);
+  expect(loop.loop).toBe(loop.seconds);
+}
 // After the LIVE JUDGE win and its confirmed card, play the live game and
 // land a red single seven. The next lever is its first paid game.
 async function decideSeven(page: Page) {
@@ -39,6 +50,7 @@ test("町と楽屋は同じ曲を8割で続け、設定を開閉しても曲を�
 }) => {
   await forceDetails(page, "boost", { boostPhase: "first", boost: "1" });
   await turn(page);
+  await verifyLooseLoop(page, 32);
   await mix(page, 0.8);
   const normal = await played(page);
   await turn(page, "miss");
@@ -124,7 +136,7 @@ test("プロローグからSTを経て赤7シングルへ。区間ごとの曲�
   expect(await played(page)).toEqual(heard);
 });
 
-test("通信失敗後は元のCZ曲で続け、各停止で再取得せず、復帰時に指定曲へ戻る", async ({
+test("通信失敗後は無音にし、各停止で再取得せず、復帰時に指定曲へ戻る", async ({
   page,
 }) => {
   let requests = 0;
@@ -135,15 +147,46 @@ test("通信失敗後は元のCZ曲で続け、各停止で再取得せず、復
   });
   await turn(page, "cz");
   await turn(page);
+  const before = await played(page);
   await expect
-    .poll(async () => (await played(page)).at(-1)?.seconds)
-    .toBeCloseTo(3840 / 150, 0);
+    .poll(() =>
+      page.evaluate(() => window.nowPlaying.length - window.tails.length),
+    )
+    .toBe(0);
   await turn(page, "miss");
+  expect(await played(page)).toEqual(before);
   expect(requests).toBe(1);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await turn(page, "miss");
   await verifyLoop(page, 1881600);
   expect(requests).toBe(2);
+});
+
+test("課題曲の取得に失敗しても練習曲を止め、通信復帰後に課題曲を再開する", async ({
+  page,
+}) => {
+  let unavailable = true;
+  await page.route(/\/audio\/songDrum\.mp3(?:[?#]|$)/, (route) =>
+    unavailable ? route.abort() : route.continue(),
+  );
+  await forceDetails(page, "practice8", { game: "7", track: "drum" });
+  await turn(page);
+  await turn(page);
+  await verifyLoop(page, 1451521);
+  await turn(page);
+  const rehearsal = await played(page);
+  await turn(page);
+  await expect(page.locator("main")).toHaveAttribute("data-music", "songDrum");
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.nowPlaying.length - window.tails.length),
+    )
+    .toBe(0);
+  expect(await played(page)).toEqual(rehearsal);
+  unavailable = false;
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await turn(page);
+  await verifyLooseLoop(page, 3840 / 156);
 });
 
 test("DUAL DRIVEの確定中は先読みだけ。最終ゲームのリザルトまで専用曲、払い出しのレバーで従来曲", async ({
@@ -242,7 +285,7 @@ test("DUAL DRIVE途中の再読込は専用曲を一度だけ復帰、合計画�
   for (const key of "123") await page.keyboard.press(key);
   expect(await played(page)).toEqual(paid);
 });
-test("赤7シングルの通信失敗時は代替曲を保ち、online復帰で専用曲を一度だけ再開", async ({
+test("赤7シングルの通信失敗時は無音、online復帰で専用曲を一度だけ再開", async ({
   page,
 }) => {
   let requests = 0;
@@ -255,18 +298,20 @@ test("赤7シングルの通信失敗時は代替曲を保ち、online復帰で�
   await turn(page);
   await decideSeven(page);
   await turn(page, "miss");
+  const before = await played(page);
   await expect
-    .poll(async () => (await played(page)).at(-1)?.seconds)
-    .toBeCloseTo(3840 / 180, 0);
-  const fallback = await played(page);
-  expect(fallback.every((song) => song.seconds < 100)).toBe(true);
+    .poll(() =>
+      page.evaluate(() => window.nowPlaying.length - window.tails.length),
+    )
+    .toBe(0);
+  expect(before.every((song) => song.seconds < 100)).toBe(true);
   await turn(page, "bell");
-  expect(await played(page)).toEqual(fallback);
+  expect(await played(page)).toEqual(before);
   expect(requests).toBe(1);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await turn(page, "miss");
   await checkSong(page, "singleBonus");
-  expect((await played(page)).slice(fallback.length)).toHaveLength(1);
+  expect((await played(page)).slice(before.length)).toHaveLength(1);
   expect(requests).toBe(2);
 });
 
@@ -304,7 +349,7 @@ test("夜の公園では会話や停止で曲を戻さず、再読込後も公�
   await expect(page.locator("main")).toHaveAttribute("data-music", "chance");
 });
 
-test("公園で通信に失敗しても通常曲を重ねず、オンライン復帰で専用曲へ移る", async ({
+test("公園で通信に失敗した場合は無音、オンライン復帰で専用曲へ移る", async ({
   page,
 }) => {
   let requests = 0;
@@ -313,13 +358,15 @@ test("公園で通信に失敗しても通常曲を重ねず、オンライン�
     else await route.continue();
   });
   await turn(page);
+  await expect.poll(() => requests).toBe(1);
+  const before = await played(page);
   await expect
-    .poll(async () => (await played(page)).at(-1)?.seconds)
-    .toBeCloseTo(32, 0);
-  await mix(page, 0.8);
-  const fallback = await played(page);
+    .poll(() =>
+      page.evaluate(() => window.nowPlaying.length - window.tails.length),
+    )
+    .toBe(0);
   await turn(page);
-  expect(await played(page)).toEqual(fallback);
+  expect(await played(page)).toEqual(before);
   expect(requests).toBe(1);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await turn(page);

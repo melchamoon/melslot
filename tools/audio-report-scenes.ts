@@ -4,18 +4,10 @@ import type { Track } from "../src/tracks.ts";
 import type { Part } from "../src/zone-score.ts";
 
 export const trackScenes: Record<Track, string> = {
-  normal: "通常時の町・楽屋。夜の公園の音源を読み込めない場合にも流れる。",
-  chance: "練習用のパック音源を読み込めない場合。",
+  normal: "通常時の町・楽屋。",
   songDrum: "ドラムの楽曲チャレンジと映像の試写。",
   songGuitar: "ギターの楽曲チャレンジと映像の試写。",
   songDuo: "合奏の楽曲チャレンジと映像の試写。",
-  cz: "セッション系 CZ のパック音源を読み込めない場合。",
-  rush: "通常 AT でパック音源を読み込めない場合。",
-  bonus:
-    "プロローグBONUS・各7BONUS・DUAL DRIVE／DUAL BONUSのパック音源を読み込めない場合。",
-  legend:
-    "選曲表に登録されている DUAL DRIVE の旧曲。現行の遊技では未使用（パック音源の読み込み失敗時も bonus にフォールバック）。",
-  upper: "上位 AT のパック音源を読み込めない場合。",
   finale:
     "完走後の10Gボーナス「グランドフィナーレ」（屋上の花火）と映像の試写。",
 };

@@ -54,9 +54,9 @@ export async function readScore(data: ArrayBuffer) {
 
 // The first and last samples of a supplied WAV need not be adjacent in level.
 // Join the two ends over 1 ms without losing a frame or moving the downbeat.
-function softenSeam(channel: Float32Array) {
+export function softenSeam(channel: Float32Array, rate: number) {
   const last = channel.length - 1;
-  const n = Math.round(scoreRate * 0.001);
+  const n = Math.min(Math.round(rate * 0.001), Math.floor(channel.length / 2));
   const mid = (channel[last] + channel[0]) / 2;
   for (let i = 0; i < n; i++) {
     const mix = 0.5 + 0.5 * Math.cos((Math.PI * i) / n);
@@ -77,7 +77,7 @@ export async function readPart({ frames, encoded }: Section) {
   for (let i = 0; i < 2; i++) {
     const samples = audio.getChannelData(i);
     raw.copyFromChannel(samples, i, first);
-    softenSeam(samples);
+    softenSeam(samples, scoreRate);
   }
   return audio;
 }

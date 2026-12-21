@@ -25,6 +25,9 @@ if (files.filter((path) => path.endsWith(".score")).length !== 1)
     "遊技用の楽曲パックが見つかりません。python3 tools/private-assets.py で非公開音源を復元してください",
   );
 bonusFiles(files);
+for (const path of publicTracks) {
+  if (!files.includes(path)) throw Error("楽曲が見つかりません " + path);
+}
 for (const path of files) {
   const file = path.replaceAll("\\", "/");
   if (

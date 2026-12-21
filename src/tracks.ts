@@ -1,22 +1,15 @@
 import { challenges } from "./engine/practice.ts";
-import { challengeScores } from "./challenge-score.ts";
 export const songTracks = {
   drum: "songDrum",
   guitar: "songGuitar",
   duo: "songDuo",
 } as const;
-// Titles are available to the ST music selector. BPM sets the timing and loop length.
+// Titles and beat grids for the loose music recordings.
 export const tracks = {
   normal: ["三日月アーケード", 120],
-  chance: ["幕の向こう", 132],
-  songDrum: [challenges.drum[0], challengeScores.songDrum.bpm],
-  songGuitar: [challenges.guitar[0], challengeScores.songGuitar.bpm],
-  songDuo: [challenges.duo[0], challengeScores.songDuo.bpm],
-  cz: ["走れ！ツーバス", 150],
-  rush: ["雨上がりのパレード", 168],
-  bonus: ["ハイタッチ！", 180],
-  legend: ["ふたりのシグナル", 144],
-  upper: ["虹の向こうへ", 192],
+  songDrum: [challenges.drum[0], 156],
+  songGuitar: [challenges.guitar[0], 174],
+  songDuo: [challenges.duo[0], 186],
   finale: ["After the Fireworks", 150],
 } as const;
 export type Track = keyof typeof tracks;

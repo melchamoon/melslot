@@ -68,7 +68,7 @@ await test("3つの演奏映像は表示中のボーナス曲で8拍。ST中や�
     ["originalBonus", "originalBonus", 155],
     ["driveBonus", "driveBonus", 165],
     ["live", "originalBonus", 155],
-    ["upper", "originalBonus", 155],
+    ["encore", "originalBonus", 155],
   ] as const) {
     for (const clip of ["stage-drum", "stage-guitar", "stage-duo"] as const) {
       const { score, log } = preview(clip, 65, playing);

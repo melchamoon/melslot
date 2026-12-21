@@ -10,7 +10,14 @@ import {
 import { gameZone } from "./engine/zone.ts";
 import { displayedScene } from "./scene-view.ts";
 import { songTracks, type Track, tracks } from "./tracks.ts";
-import { isPart, type Part, parts, readPart, readScore } from "./zone-score.ts";
+import {
+  isPart,
+  type Part,
+  parts,
+  readPart,
+  readScore,
+  softenSeam,
+} from "./zone-score.ts";
 import { asset } from "./files.ts";
 
 const loops = new Map<Track, Promise<AudioBuffer>>();
@@ -23,6 +30,25 @@ export function loopBuffer(ctx: BaseAudioContext, mode: Track) {
       return r.arrayBuffer();
     })
     .then((data) => ctx.decodeAudioData(data))
+    .then((buffer) => {
+      if (mode === "finale") return buffer;
+      const duration = 3840 / tracks[mode][1];
+      // Some decoders retain a small amount of MP3 padding.
+      if (Math.abs(buffer.duration - duration) > 0.08)
+        throw Error("loop duration");
+      const { sampleRate, numberOfChannels } = buffer;
+      const frames = Math.round(duration * sampleRate);
+      const loop =
+        frames < buffer.length
+          ? ctx.createBuffer(numberOfChannels, frames, sampleRate)
+          : buffer;
+      for (let i = 0; i < numberOfChannels; i++) {
+        if (loop !== buffer)
+          loop.copyToChannel(buffer.getChannelData(i).subarray(0, frames), i);
+        softenSeam(loop.getChannelData(i), sampleRate);
+      }
+      return loop;
+    })
     .catch((error) => {
       if (loops.get(mode) === job) loops.delete(mode);
       throw error;
@@ -43,7 +69,7 @@ function bonusMode(kind: GameState["bonusType"]): BonusMusic {
 }
 
 // The score loader validates stored levels against the pack's index.
-// Trim only during gameplay, including when the park falls back to normal.
+// Trim the town and night park music only during gameplay.
 export function loopGain(mode: Music, playing: boolean) {
   const level = isBonusMusic(mode)
     ? bonusTracks[mode].gain
@@ -85,10 +111,10 @@ type MusicScene = Pick<
 >;
 
 export function sceneMusic(s: MusicScene) {
-  const track = originalScore(s);
-  let mode: Music = track;
+  const track = sceneTrack(s);
+  let mode: Music;
   if (s.mode === "bonus") mode = bonusMode(s.bonusType);
-  else if (s.mode === "legend") mode = "driveBonus";
+  else if (track === "legend") mode = "driveBonus";
   else if (track === "normal" && parkDisplay(s)) mode = "park";
   else if (track === "chance") mode = "rehearsal";
   else if (track === "cz") mode = s.mode === "extra" ? "festival" : "session";
@@ -101,7 +127,9 @@ export function sceneMusic(s: MusicScene) {
       (s.hold?.story && s.hold.total && (s.spin || s.hold.left < s.hold.total)))
   )
     mode = "stChance";
-  else mode = livePart(s) ?? track;
+  else if (track === "rush" || track === "upper") mode = livePart(s) ?? "live";
+  else if (track === "bonus") mode = bonusMode(s.bonusType);
+  else mode = track;
   const bpm = isBonusMusic(mode)
     ? bonusTracks[mode].bpm
     : isPart(mode)
@@ -110,7 +138,8 @@ export function sceneMusic(s: MusicScene) {
   return { track, mode, bpm };
 }
 
-function originalScore(s: MusicScene): Track {
+// Stable scene labels describe the gameplay even when recording titles change.
+function sceneTrack(s: MusicScene) {
   if (s.mode === "finale") return "finale";
   if (s.legend || s.mode === "legend") return "legend";
   const cue = practiceDisplay(s);
@@ -133,7 +162,7 @@ function score() {
     })
     .catch((error) => {
       // A failed transfer should not download the entire score on every reel stop.
-      // The built-in songs play until connectivity returns or the next load.
+      // Retry the package after connectivity returns or the next load.
       window.addEventListener(
         "online",
         () => {

@@ -48,5 +48,5 @@ await test("上位ATからボーナスに入ったときもATの選曲を引き�
     s.mode = "legend";
     assert.deepEqual(current(), ["bonus", "legend"]);
   }
-  assert.equal(trackNames.length, 11);
+  assert.equal(trackNames.length, 5);
 });

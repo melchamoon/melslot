@@ -37,13 +37,13 @@ if not known(f"{REV}^{{commit}}"):
     git("fetch", "--quiet", "origin")
 paths = git("ls-tree", "-r", "--name-only", REV, "--", "assets", "public/audio").decode().splitlines()
 pending = []
-matched = 0
+matched = set()
 for name in paths:
     path = Path(name)
     if not ((path.parent == Path("assets") and path.suffix in {".encore", ".sfx", ".score"})
             or (path.parent == Path("public/audio") and path.suffix == ".mp3")):
         continue
-    matched += 1
+    matched.add(path)
     target = ROOT / path
     if target.resolve() != target:
         sys.exit(f"Refusing to write through a symlink: {name}")
@@ -57,9 +57,22 @@ for name in paths:
     pending.append((target, data))
 if not matched:
     sys.exit("No private assets found")
+# Remove retired distribution tracks from older pins, including existing worktrees.
+obsolete = []
+for target in (ROOT / "public/audio").glob("*.mp3"):
+    path = target.relative_to(ROOT)
+    if path in matched:
+        continue
+    if target.resolve() != target:
+        sys.exit(f"Refusing to remove a symlink: {path}")
+    if not known(git("hash-object", "--no-filters", "--stdin", input=target.read_bytes()).decode().strip()):
+        sys.exit(f"Local audio differs. Back it up and move it aside first: {path}")
+    obsolete.append(target)
 for target, data in pending:
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_name(".partial-" + target.name)  # Keeps the ignored suffix.
     temporary.write_bytes(data)
     temporary.replace(target)
-print(f"Restored {len(pending)} private files")
+for target in obsolete:
+    target.unlink()
+print(f"Restored {len(pending)} private files, removed {len(obsolete)} retired tracks")
