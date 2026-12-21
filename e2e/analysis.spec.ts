@@ -17,7 +17,7 @@ async function playGame(page: Page) {
   await expect(spinning).toHaveCount(0);
   await expect(panel).not.toHaveAttribute("data-action", /^(stop|wait)$/);
 }
-test("設定変更・復元後に差枚グラフと設定別の実測値を確認", async ({
+test("設定変更・復元後に差枚グラフと合算した遊技実績を確認", async ({
   page,
 }, info) => {
   const errors: string[] = [];
@@ -39,41 +39,34 @@ test("設定変更・復元後に差枚グラフと設定別の実測値を確�
   await expect(page.locator("#plotAmount")).toHaveText("0 枚");
   await page.locator("#trend").click({ position: { x: 238, y: 33 } });
   await expect(page.locator("#plotAmount")).toHaveText("+9 枚");
+  await expect(page.locator("#panel")).not.toContainText("強制フラグ");
   await page.click("#openAnalysis");
+  await expect(page.locator("#panelTitle")).toHaveText("遊技実績");
+  await expect(page.locator("[data-setting]")).toHaveCount(0);
   const summary = page.locator(".highlights b");
   await expect(summary.nth(0)).toHaveText("3 G");
   await expect(summary.nth(2)).toHaveText("200.0%");
-  await expect(page.locator("#analysis")).toContainText("強制フラグ使用 3 G");
-  await page.click('[data-setting="1"]');
-  await expect(summary.nth(1)).toHaveText("-3 枚");
-  await page.click('[data-setting="3"]');
-  await expect(summary.nth(1)).toHaveText("+12 枚");
+  await expect(page.locator("#analysis")).not.toContainText("強制フラグ");
+  await expect(summary.nth(1)).toHaveText("+9 枚");
   await expect(
     page.locator("tr").filter({ hasText: "共通ベル" }),
-  ).toContainText("1 / 2");
+  ).toContainText("1 / 3");
   await page.screenshot({
     path: "test-results/" + info.project.name + "/counts.png",
   });
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const n of ["all", 0, 1, 6, 7]) {
-    await page.click('[data-setting="' + n + '"]');
-    expect(
-      await page
-        .locator("dialog")
-        .evaluate((d) => d.scrollWidth - d.clientWidth),
-    ).toBeLessThanOrEqual(1);
-    await expect(page.locator("#analysis")).not.toContainText(
-      /undefined|NaN|Infinity/,
-    );
-  }
+  expect(
+    await page.locator("dialog").evaluate((d) => d.scrollWidth - d.clientWidth),
+  ).toBeLessThanOrEqual(1);
+  await expect(page.locator("#analysis")).not.toContainText(
+    /undefined|NaN|Infinity/,
+  );
   await page.click("#returnStats");
   await expect(page.locator("#plotAmount")).toHaveText("+9 枚");
   expect(errors).toEqual([]);
 });
 
-test("デバッグの設定0・7を選択し、設定別実績を再読み込み後に確認", async ({
-  page,
-}) => {
+test("デバッグの設定0・7の実績も再読み込み後に合算", async ({ page }) => {
   await page.goto("/");
   for (const setting of [0, 7]) {
     await forceNext(page, "miss", setting);
@@ -84,8 +77,5 @@ test("デバッグの設定0・7を選択し、設定別実績を再読み込み
   await page.click("#openAnalysis");
   const games = page.locator(".highlights b").first();
   await expect(games).toHaveText("2 G");
-  for (const setting of [0, 7]) {
-    await page.click('[data-setting="' + setting + '"]');
-    await expect(games).toHaveText("1 G");
-  }
+  await expect(page.locator(".highlights b").nth(1)).toHaveText("-6 枚");
 });

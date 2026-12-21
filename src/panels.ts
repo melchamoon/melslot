@@ -1,4 +1,3 @@
-import { debugBuild } from "./build.ts";
 import { $ } from "./dom.ts";
 import type { Action, Dialog } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
@@ -75,7 +74,6 @@ export function showStats(s: GameState, dialog: Dialog, transfer: Action) {
           : {}),
         ライブ最大払い出し: number(s.best) + " 枚",
         累計借入: number(s.loan) + " 枚",
-        ...(debugBuild ? { 強制フラグ使用: number(s.forced) + " 回" } : {}),
       }) +
       runList(s) +
       '<button id="transfer">データ引き継ぎ</button>' +

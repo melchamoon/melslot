@@ -1,9 +1,7 @@
-import { settings } from "./engine/settings.ts";
-import { debugBuild } from "./build.ts";
 import { $ } from "./dom.ts";
 import type { Action, Dialog } from "./dom.ts";
 import type { Meter, GameState } from "./engine/types.ts";
-import { emptyMeter, totalMeter } from "./engine/counters.ts";
+import { totalMeter } from "./engine/counters.ts";
 import { symbolSource } from "./symbols.ts";
 
 const number = (v: number) => v.toLocaleString("ja-JP");
@@ -16,7 +14,6 @@ const percent = (n: number, base: number) =>
 const unit = (n: number, base: number) =>
   base ? (n / base).toFixed(2) + " 枚" : "—";
 const serial = (n: number) => (n > 0 ? "+" : "") + number(n) + " 枚";
-const settingOptions = ["all", ...settings] as const;
 function table(head: string[], entries: (string | number | undefined)[][]) {
   return (
     '<table class="counts"><thead><tr>' +
@@ -73,11 +70,6 @@ function report(r: Meter, s: GameState) {
       ["実績出玉率", percent(3 * r.games + r.paid - r.spent, 3 * r.games)],
       ["ボーナス純増", unit(r.bonusPaid - r.bonusSpent, r.bonusGames)],
     ]) +
-    (debugBuild && r.forced
-      ? '<p class="notice">強制フラグ使用 ' +
-        number(r.forced) +
-        " Gを含む実績です。</p>"
-      : "") +
     "<h3>初当たりと予告　" +
     number(r.normal) +
     " G</h3>" +
@@ -138,50 +130,16 @@ function report(r: Meter, s: GameState) {
     "<details><summary>集計の条件</summary><p>第3停止が終わったゲームを集計します。セッションの成否は決着したゲームで集計します。途中で別のセッションへ移った場合は集計しません。</p>" +
     "<p>初当たりの出現率は通常時とセッションの合計ゲーム数から計算します。分母が足りない項目には「—」を表示します。</p>" +
     "<p>実績出玉率は差枚を全ゲーム数の3倍で割り、100%に加えた値です。借入は差枚から除外し、ボーナス純増にはプロローグBONUSを含めます。</p>" +
-    (s.games !== totalMeter(s.meters).games
-      ? "<p>集計機能追加前のゲームは対象外です。</p>"
-      : "") +
+    (s.games !== r.games ? "<p>集計機能追加前のゲームは対象外です。</p>" : "") +
     "</details>"
   );
 }
 export function resultsPanel(s: GameState, dialog: Dialog, back: Action) {
-  if (!debugBuild) {
-    dialog(
-      "遊技実績",
-      '<div id="analysis">' +
-        report(totalMeter(s.meters), s) +
-        '</div><button id="returnStats">遊技データへ</button>',
-    );
-    $("returnStats").onclick = back;
-    return;
-  }
   dialog(
-    "設定別の遊技実績",
-    '<nav class="meter-tabs" aria-label="集計する設定">' +
-      settingOptions
-        .map(
-          (n) =>
-            '<button data-setting="' +
-            n +
-            '" aria-label="' +
-            (n === "all" ? "全設定の合計" : "設定" + n + "で絞り込む") +
-            '">' +
-            (n === "all" ? "合計" : n) +
-            "</button>",
-        )
-        .join("") +
-      "</nav>" +
-      '<div id="analysis"></div><button id="returnStats">遊技データへ</button>',
+    "遊技実績",
+    '<div id="analysis">' +
+      report(totalMeter(s.meters), s) +
+      '</div><button id="returnStats">遊技データへ</button>',
   );
-  const options = document.querySelectorAll<HTMLElement>("[data-setting]");
-  function display(n: string) {
-    for (const opt of options)
-      opt.setAttribute("aria-pressed", String(opt.dataset.setting === n));
-    const values =
-      n === "all" ? totalMeter(s.meters) : s.meters[Number(n)] || emptyMeter();
-    $("analysis").innerHTML = report(values, s);
-  }
-  for (const opt of options) opt.onclick = () => display(opt.dataset.setting!);
   $("returnStats").onclick = back;
-  display("all");
 }
