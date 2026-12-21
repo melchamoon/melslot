@@ -55,6 +55,8 @@ main[inert] .normal-atmosphere > div {
     opacity: 0.8;
   }
 }
+.prize-glass,
+.game-screen-glow,
 .diner-glow,
 .instrument-glow,
 .record-glow,
@@ -65,6 +67,19 @@ main[inert] .normal-atmosphere > div {
   height: 34%;
   background: radial-gradient(ellipse, #fff0cb55, transparent 70%);
   animation: daily-reflection 9s ease-in-out infinite alternate;
+}
+.prize-glass {
+  left: 0;
+  top: 28%;
+  background: radial-gradient(ellipse, #fff8fc70, transparent 70%);
+  animation-duration: 6s;
+}
+.game-screen-glow {
+  left: 80%;
+  top: 34%;
+  background: radial-gradient(ellipse, #92eeff78, transparent 70%);
+  animation-duration: 3.5s;
+  animation-delay: -2s;
 }
 .instrument-glow {
   left: 0;
@@ -87,63 +102,5 @@ main[inert] .normal-atmosphere > div {
   to {
     transform: translateX(8%);
     opacity: 0.7;
-  }
-}
-
-/* Outside the arcade, a drop from the awning lands in a puddle. */
-.awning-drip {
-  left: 12%;
-  top: 36%;
-  width: 0.23cqw;
-  height: 1.7cqw;
-  background: linear-gradient(transparent, #ffeecddd);
-  border-radius: 50%;
-  animation: pavement-drop 5.9s cubic-bezier(0.54, 0.04, 0.86, 0.34) -1s
-    infinite;
-}
-@keyframes pavement-drop {
-  0% {
-    opacity: 0;
-    transform: translateY(0);
-  }
-  5% {
-    opacity: 0.7;
-  }
-  18% {
-    opacity: 0.84;
-    transform: translateY(20.5cqw);
-  }
-  19%,
-  100% {
-    opacity: 0;
-    transform: translateY(20.5cqw);
-  }
-}
-.road-ripple {
-  top: 74.5%;
-  left: 7.5%;
-  width: 9%;
-  height: 3%;
-  border-radius: 50%;
-  border: 0.19cqw solid #fff2bc;
-  box-shadow:
-    0 0 0.27cqw #ffefcc8f,
-    inset 0 0 0.6cqw #fff48659;
-  animation: wet-surface 5.9s ease-out -1s infinite;
-}
-@keyframes wet-surface {
-  0%,
-  18% {
-    opacity: 0;
-    transform: scale(0.1);
-  }
-  20% {
-    opacity: 0.7;
-    transform: scale(0.2);
-  }
-  41%,
-  100% {
-    opacity: 0;
-    transform: scale(1.24);
   }
 }

@@ -42,7 +42,7 @@ test("通常12地点で固有の動きがカメラに追随し、狭い画面で
   await page.setViewportSize({ width: 320, height: 568 });
   for (const [place, since, detail, minX, maxX] of [
     ["night", 2, "school-cloud", 0.08, 0.25],
-    ["arcade", 18, "awning-drip", 0.11, 0.13],
+    ["arcade", 18, "prize-glass", 0.09, 0.15],
     ["duo", 60, "cabinet-wash", 0, 0.19],
     ["walk", 92, "walk-cloud", 0.08, 0.25],
     ["diner", 92, "diner-glow", 0.85, 0.95],
@@ -111,7 +111,7 @@ test("通常12地点で固有の動きがカメラに追随し、狭い画面で
   }
 });
 
-test("ゲームセンターへの入場と通常画面は雨の輪だけを残し、車のライトと反射を映さない", async ({
+test("ゲームセンターは柔らかく切り替え、ケースと筐体の明かりを停止後も保つ", async ({
   page,
 }) => {
   const now = Date.UTC(2026, 0, 1);
@@ -122,50 +122,41 @@ test("ゲームセンターへの入場と通常画面は雨の輪だけを残�
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator("#stage")).toHaveText("放課後");
   await page.keyboard.press("Space");
-  const wipe = page.locator('.scene-cut[data-wipe="rain"] .stage-wipe');
+  const wipe = page.locator('.scene-cut[data-wipe="arcade"] .stage-wipe');
   await expect(wipe).toHaveCount(1);
-  const rings = await wipe.evaluate((layer) =>
-    ["::before", "::after"].map((pseudo) => {
-      const css = getComputedStyle(layer, pseudo);
-      return [css.animationName, css.backgroundImage, css.left, css.top];
-    }),
+  const arrival = await wipe.evaluate(
+    (layer) => getComputedStyle(layer, "::before").animationName,
   );
-  expect(rings[0].slice(0, 2)).toEqual(["puddle-ring", "none"]);
-  expect(rings[1]).toEqual(rings[0]);
-  const street = page.locator(air + '[data-place="arcade"]');
-  const rainOnly = async () => {
-    await expect(
-      page.locator(".street-headlights, .street-reflection, .shop-glass"),
-    ).toHaveCount(0);
-    await expect(street.locator(":scope > div")).toHaveCount(2);
-    await expect(street.locator(".awning-drip")).toHaveCSS(
-      "animation-name",
-      "pavement-drop",
-    );
-    await expect(street.locator(".road-ripple")).toHaveCSS(
-      "animation-name",
-      "wet-surface",
-    );
+  expect(arrival).toBe("daily-arrival");
+  const room = page.locator(air + '[data-place="arcade"]');
+  const checkLights = async () => {
+    await expect(room.locator(":scope > div")).toHaveCount(2);
+    for (const light of [".prize-glass", ".game-screen-glow"]) {
+      await expect(room.locator(light)).toHaveCSS(
+        "animation-name",
+        "daily-reflection",
+      );
+    }
     await expect(page.locator("#backdrop")).toHaveCSS(
       "animation-name",
       "daily-drift",
     );
   };
-  await rainOnly();
+  await checkLights();
   await page.keyboard.press("2");
   await expect(wipe).toHaveCount(0);
-  await rainOnly();
+  await checkLights();
 });
 
-test("小役・ハズレ・途中停止でも波紋を作り直さず、メニュー・映像の裏で止めて続きに戻す", async ({
+test("小役・ハズレ・途中停止でも筐体の明かりを作り直さず、メニュー・映像の裏で止めて続きに戻す", async ({
   page,
 }) => {
   await load(page, 18);
-  const ripple = page.locator(air + " .road-ripple");
-  const cycle = await ripple.evaluateHandle((node) => node.getAnimations()[0]);
+  const glow = page.locator(air + " .game-screen-glow");
+  const cycle = await glow.evaluateHandle((node) => node.getAnimations()[0]);
   const continuous = async () => {
     expect(
-      await ripple.evaluate(
+      await glow.evaluate(
         (node, saved) => node.getAnimations().includes(saved),
         cycle,
       ),
@@ -182,14 +173,14 @@ test("小役・ハズレ・途中停止でも波紋を作り直さず、メニ�
     }
   }
   await page.click("#menu");
-  await expect(ripple).toHaveCSS("animation-play-state", "paused");
+  await expect(glow).toHaveCSS("animation-play-state", "paused");
   await page.click("#ok");
-  await expect(ripple).toHaveCSS("animation-play-state", "running");
+  await expect(glow).toHaveCSS("animation-play-state", "running");
   await openDebug(page, "films");
   await page.click('[data-preview="live"]');
-  await expect(ripple).toHaveCSS("animation-play-state", "paused");
+  await expect(glow).toHaveCSS("animation-play-state", "paused");
   await page.click(".lcd > video");
-  await expect(ripple).toHaveCSS("animation-play-state", "running");
+  await expect(glow).toHaveCSS("animation-play-state", "running");
   await continuous();
 });
 

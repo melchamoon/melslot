@@ -50,10 +50,10 @@ await test("ハズレ・ベル・リプレイで場所の入り方を変えな�
     };
     const visible = () => wipeFor("place", screenPlace(s));
     assert(start(s, role, () => 0.98));
-    assert.equal(visible(), "rain");
+    assert.equal(visible(), "arcade");
     for (const reel of [2, 0, 1]) {
       assert(stop(s, reel));
-      assert.equal(visible(), "rain");
+      assert.equal(visible(), "arcade");
     }
   }
 });

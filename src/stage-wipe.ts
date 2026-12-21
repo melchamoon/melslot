@@ -3,7 +3,7 @@ import type { screenPlace } from "./story.ts";
 
 const arrivals = {
   night: "school",
-  arcade: "rain",
+  arcade: "arcade",
   duo: "pair",
   walk: "walk",
   diner: "diner",

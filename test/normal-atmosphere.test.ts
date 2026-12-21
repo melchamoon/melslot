@@ -20,10 +20,10 @@ await test("通常12地点の装飾はその場だけで共有。未知の場所
     assert.deepEqual(sceneryAt(key), []);
 });
 
-await test("ゲームセンターの環境演出は雨垂れと着水の波紋だけ", () => {
+await test("ゲームセンターの環境演出はケースの反射と筐体の明かりだけ", () => {
   assert.deepEqual(sceneryAt("arcade"), [
-    { name: "awning-drip" },
-    { name: "road-ripple" },
+    { name: "prize-glass" },
+    { name: "game-screen-glow" },
   ]);
 });
 

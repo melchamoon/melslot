@@ -22,6 +22,7 @@
 }
 /* Everyday arrivals use a soft dissolve and a small wash of local light. */
 .scene-cut:is(
+  [data-wipe="arcade"],
   [data-wipe="school"],
   [data-wipe="walk"],
   [data-wipe="diner"],
@@ -37,6 +38,7 @@
   --local-x: 15%;
 }
 .scene-cut:is(
+    [data-wipe="arcade"],
     [data-wipe="school"],
     [data-wipe="walk"],
     [data-wipe="diner"],
@@ -45,10 +47,13 @@
     [data-wipe="store"],
     [data-wipe="river"],
     [data-wipe="outing"],
-    [data-wipe="pair"],
-    [data-wipe="rain"]
+    [data-wipe="pair"]
   )::after {
   content: none;
+}
+.scene-cut[data-wipe="arcade"] {
+  --local-light: #b9f4ff55;
+  --local-x: 88%;
 }
 .scene-cut[data-wipe="walk"] {
   --local-light: #ffddb64d;
@@ -74,6 +79,7 @@
   --local-x: 65%;
 }
 .scene-cut:is(
+    [data-wipe="arcade"],
     [data-wipe="school"],
     [data-wipe="walk"],
     [data-wipe="diner"],
@@ -107,40 +113,6 @@
   }
   45% {
     opacity: 1;
-  }
-}
-
-/* The street uses the same dissolve under the soft ripples. */
-.scene-cut[data-wipe="rain"] {
-  --window: daily-dissolve;
-  --wipe-time: 640ms;
-}
-/* Two concentric ripples spread from a single drop in the foreground. */
-[data-wipe="rain"] > .stage-wipe::before,
-[data-wipe="rain"] > .stage-wipe::after {
-  left: 2.5%;
-  top: 82%;
-  width: 12%;
-  height: 4%;
-  border: 0.23cqw solid #dcebffb8;
-  border-radius: 50%;
-  animation: puddle-ring 680ms 190ms ease-out both;
-}
-[data-wipe="rain"] > .stage-wipe::after {
-  border-color: #dcebff7a;
-  animation-delay: 325ms;
-}
-@keyframes puddle-ring {
-  from {
-    transform: scale(0.12);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.8;
-  }
-  to {
-    transform: scale(1);
-    opacity: 0;
   }
 }
 

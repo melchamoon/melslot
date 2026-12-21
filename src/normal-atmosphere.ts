@@ -29,7 +29,7 @@ interface Accent {
 
 const details = {
   night: ["school-cloud"],
-  arcade: ["awning-drip", "road-ripple"],
+  arcade: ["prize-glass", "game-screen-glow"],
   duo: ["cabinet-wash", "cabinet-grille", "arcade-lamp", "arcade-dust"],
   walk: ["walk-cloud"],
   diner: ["diner-glow"],
