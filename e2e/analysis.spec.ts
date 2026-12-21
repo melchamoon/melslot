@@ -61,8 +61,24 @@ test("設定変更・復元後に差枚グラフと合算した遊技実績を�
   await expect(page.locator("#analysis")).not.toContainText(
     /undefined|NaN|Infinity/,
   );
+  const back = page.locator("#returnStats");
+  const close = page.locator("#ok");
+  const backBox = await back.boundingBox();
+  const closeBox = await close.boundingBox();
+  const body = page.locator(".page-body");
+  expect(
+    await body.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      return el.scrollTop;
+    }),
+  ).toBeGreaterThan(0);
+  expect(await back.boundingBox()).toEqual(backBox);
+  expect(await close.boundingBox()).toEqual(closeBox);
+  await expect(back).toBeInViewport({ ratio: 1 });
+  await expect(close).toBeInViewport({ ratio: 1 });
   await page.click("#returnStats");
   await expect(page.locator("#plotAmount")).toHaveText("+9 枚");
+  await expect(back).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

@@ -105,14 +105,14 @@ for (const [width, height] of [
       await page.click("#" + id);
       const panel = page.locator("dialog#panel");
       await expect(panel).toBeVisible();
+      const menuBox = (await page.evaluate(
+        () => matchMedia("(pointer: coarse)").matches,
+      ))
+        ? { x: 0, y: 0, width, height }
+        : rect;
+      expect(await panel.boundingBox()).toEqual(menuBox);
+      expect(await panel.evaluate((el) => el.matches(":modal"))).toBe(false);
       if (id === "menu") {
-        const menuBox = (await page.evaluate(
-          () => matchMedia("(pointer: coarse)").matches,
-        ))
-          ? { x: 0, y: 0, width, height }
-          : rect;
-        expect(await panel.boundingBox()).toEqual(menuBox);
-        expect(await panel.evaluate((el) => el.matches(":modal"))).toBe(false);
         await page.click("#howtoTab");
         await expect(panel.getByRole("tabpanel")).toHaveAccessibleName(
           "遊び方",
@@ -253,6 +253,18 @@ test.describe("タッチ端末の設定画面", () => {
       await page.keyboard.press("Escape");
       await expect(panel).toBeHidden();
       await expect(page.locator("#menu")).toBeFocused();
+      await page.tap("#data");
+      expect(await panel.boundingBox()).toEqual(box);
+      for (const id of ["openAnalysis", "transfer"]) {
+        await page.locator("#" + id).tap();
+        expect(await panel.boundingBox()).toEqual(box);
+        await panel.getByRole("button", { name: "遊技データに戻る" }).tap();
+        expect(await panel.boundingBox()).toEqual(box);
+        await expect(panel.locator("#panelTitle")).toHaveText("遊技データ");
+      }
+      await panel.getByRole("button", { name: "閉じる" }).tap();
+      await expect(panel).toBeHidden();
+      await expect(page.locator("#data")).toBeFocused();
     }
   });
 });

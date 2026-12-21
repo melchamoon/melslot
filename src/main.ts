@@ -1,6 +1,6 @@
 import { startRevival } from "./st-revival.ts";
 import { finaleGames } from "./engine/rules.ts";
-import { $, element } from "./dom.ts";
+import { $, element, type DataDialog } from "./dom.ts";
 import { showPointGain } from "./gift-view.ts";
 import { showMedals } from "./payout-counter.ts";
 import { showLoan } from "./loan.ts";
@@ -561,14 +561,16 @@ function importSave(next: Snapshot) {
   refreshSnapshot();
   return true;
 }
+const dataDialog: DataDialog = (title, html, back) =>
+  dialog(title, html, "data", back);
 function data() {
-  showStats(displayedScene(s), dialog, () =>
-    transferPanel(snapshot, dialog, importSave, data),
+  showStats(displayedScene(s), dataDialog, () =>
+    transferPanel(snapshot, dataDialog, importSave, data),
   );
 }
 $("data").onclick = data;
 $("menu").onclick = () =>
-  showMachineMenu(s, (title, html) => dialog(title, html, true), save, sound);
+  showMachineMenu(s, (title, html) => dialog(title, html, "menu"), save, sound);
 for (const id of ["lever", "lowerPanel"] as const)
   bindCabinetControl($(id), play);
 $("sound").onclick = () => {

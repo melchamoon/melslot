@@ -1,4 +1,4 @@
-import { $, type Action } from "./dom.ts";
+import { $, type Action, type PageBack } from "./dom.ts";
 
 export function installCabinetPanel({
   beforeOpen,
@@ -18,18 +18,35 @@ export function installCabinetPanel({
   });
   panel.onclose = () => {
     if (panel.open) return;
-    if (panel.hasAttribute("data-page")) $("menu").focus();
+    if (panel.dataset.page === "menu") $("menu").focus();
+    if (panel.dataset.page === "data") $("data").focus();
     afterClose();
   };
 
-  return (title: string, html: string, page = false) => {
+  return (
+    title: string,
+    html: string,
+    page?: "menu" | "data",
+    back?: PageBack,
+  ) => {
     if (!beforeOpen()) return;
-    if (panel.open && panel.hasAttribute("data-page") !== page) panel.close();
-    panel.toggleAttribute("data-page", page);
-    $("content").innerHTML = '<h2 id="panelTitle">' + title + "</h2>" + html;
+    if (panel.open && panel.hasAttribute("data-page") !== !!page) panel.close();
+    if (page) panel.dataset.page = page;
+    else panel.removeAttribute("data-page");
+    $("content").innerHTML =
+      (back
+        ? '<button type="button" class="page-back" id="' +
+          back.id +
+          '" aria-label="遊技データに戻る">‹ 戻る</button>'
+        : "") +
+      '<h2 id="panelTitle">' +
+      title +
+      "</h2>" +
+      (page === "data" ? '<div class="page-body">' + html + "</div>" : html);
+    if (back) $(back.id).onclick = back.action;
     if (page) {
       panel.show();
-      panel.querySelector<HTMLButtonElement>(".close-button")?.focus();
+      $(back?.id ?? "ok").focus();
     } else panel.showModal();
     panel.scrollTop = 0;
     afterOpen();

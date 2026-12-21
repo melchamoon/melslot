@@ -1,5 +1,4 @@
-import { $ } from "./dom.ts";
-import type { Action, Dialog } from "./dom.ts";
+import type { Action, DataDialog } from "./dom.ts";
 import type { Meter, GameState } from "./engine/types.ts";
 import { totalMeter } from "./engine/counters.ts";
 import { symbolSource } from "./symbols.ts";
@@ -134,12 +133,10 @@ function report(r: Meter, s: GameState) {
     "</details>"
   );
 }
-export function resultsPanel(s: GameState, dialog: Dialog, back: Action) {
+export function resultsPanel(s: GameState, dialog: DataDialog, back: Action) {
   dialog(
     "遊技実績",
-    '<div id="analysis">' +
-      report(totalMeter(s.meters), s) +
-      '</div><button id="returnStats">遊技データへ</button>',
+    '<div id="analysis">' + report(totalMeter(s.meters), s) + "</div>",
+    { id: "returnStats", action: back },
   );
-  $("returnStats").onclick = back;
 }

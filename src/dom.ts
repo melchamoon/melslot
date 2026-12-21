@@ -55,3 +55,5 @@ export function element(
 }
 export type Dialog = (title: string, html: string) => void;
 export type Action = () => void;
+export type PageBack = { id: string; action: Action };
+export type DataDialog = (title: string, html: string, back?: PageBack) => void;

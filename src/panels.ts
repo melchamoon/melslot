@@ -1,5 +1,5 @@
 import { $ } from "./dom.ts";
-import type { Action, Dialog } from "./dom.ts";
+import type { Action, DataDialog } from "./dom.ts";
 import type { GameState } from "./engine/types.ts";
 import { liveNet } from "./engine/results.ts";
 import { resultsPanel } from "./analysis-panel.ts";
@@ -48,7 +48,7 @@ function runList(s: GameState) {
     "</details>"
   );
 }
-export function showStats(s: GameState, dialog: Dialog, transfer: Action) {
+export function showStats(s: GameState, dialog: DataDialog, transfer: Action) {
   const plot = trend(s);
   dialog(
     "遊技データ",

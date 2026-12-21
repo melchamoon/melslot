@@ -1,13 +1,13 @@
 import { $ } from "./dom.ts";
 import { machineTitle } from "./brand.ts";
-import type { Action, Dialog } from "./dom.ts";
+import type { Action, DataDialog } from "./dom.ts";
 import type { GameState, Snapshot } from "./engine/types.ts";
 import { readTransfer, writeTransfer } from "./storage.ts";
 
 const fmt = (n: number) => n.toLocaleString("ja-JP");
 export function transferPanel(
   current: () => Snapshot,
-  dialog: Dialog,
+  dialog: DataDialog,
   confirm: (saved: Snapshot) => boolean,
   back: Action,
 ) {
@@ -23,7 +23,8 @@ export function transferPanel(
       "<p>ファイルを選んだ後、内容を確認してから置き換えます。</p>" +
       '<input type="file" accept=".json,application/json" hidden id="saveFile"><button id="importSave">ファイルを選択</button>' +
       '<div id="importInfo" aria-live="polite"></div>' +
-      '<p class="hint">データは端末内で処理されます。引き継ぎ後は回転予約が解除されます。</p><button id="transferBack">遊技データに戻る</button>',
+      '<p class="hint">データは端末内で処理されます。引き継ぎ後は回転予約が解除されます。</p>',
+    { id: "transferBack", action: back },
   );
   const file = $("saveFile"),
     info = $("importInfo");
@@ -46,7 +47,6 @@ export function transferPanel(
     setTimeout(() => URL.revokeObjectURL(path), 30000);
   };
   $("importSave").onclick = () => file.click();
-  $("transferBack").onclick = back;
   file.onchange = async () => {
     const input = file.files?.[0];
     if (!input) return;
