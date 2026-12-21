@@ -116,7 +116,11 @@ test("一人のセリフは3停止・BET・読込をまたいで一度だけ鳴�
     (s) => {
       window.testSave.setItem("melslot.v3", JSON.stringify({ s, sound: true }));
     },
-    { ...initial(), games: 4, since: 4 },
+    {
+      ...initial({ place: "night", remaining: 40, pending: false }),
+      games: 4,
+      since: 4,
+    },
   );
   await page.reload();
   await readyChimes(page);
@@ -124,7 +128,7 @@ test("一人のセリフは3停止・BET・読込をまたいで一度だけ鳴�
   await page.keyboard.press("b");
   await page.click("#lowerPanel");
   const line = page.locator(".lcd > .lyric");
-  const words = "次の曲はツーバスだよ。";
+  const words = "もう下校の時間だね。";
   await expect(line).toHaveText(words);
   const face = await line.locator("img[alt=ナギ]").elementHandle();
   await played(page, 1);
