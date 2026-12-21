@@ -45,26 +45,26 @@ test.beforeEach(async ({ page }) => {
   await page.click("#ok");
 });
 
-test("町と楽屋は同じ曲を8割で続け、設定を開閉しても曲をつなぐ", async ({
+test("町と楽屋は同じ曲を6割で続け、設定を開閉しても曲をつなぐ", async ({
   page,
 }) => {
   await forceDetails(page, "boost", { boostPhase: "first", boost: "1" });
   await turn(page);
   await verifyLooseLoop(page, 32);
-  await mix(page, 0.8);
+  await mix(page, 0.6);
   const normal = await played(page);
   await turn(page, "miss");
   await turn(page, "miss");
   await expect(page.locator("#stage")).toHaveText("楽屋");
-  await mix(page, 0.8);
+  await mix(page, 0.6);
   await turn(page, "miss");
   await expect(page.locator("#stage")).not.toHaveText("楽屋");
-  await mix(page, 0.8);
+  await mix(page, 0.6);
   await page.click("#menu");
   await expect(page.locator("#music")).toHaveValue("36");
   await expect(page.locator("#fx")).toHaveValue("65");
   await page.keyboard.press("Escape");
-  await mix(page, 0.8);
+  await mix(page, 0.6);
   expect(await played(page)).toEqual(normal);
 });
 test("CZと超は曲をつなぎ、上位CZのレバーで和楽器に切り替える", async ({
@@ -326,7 +326,7 @@ test("夜の公園では会話や停止で曲を戻さず、再読込後も公�
   });
   await turn(page);
   await verifyLoop(page, 2194245);
-  await mix(page, 0.68);
+  await mix(page, 0.51);
   const park = await played(page);
   await expect(page.locator("main")).toHaveCSS("--beat", 60000 / 82 + "ms");
   await turn(page, "miss");
@@ -337,7 +337,7 @@ test("夜の公園では会話や停止で曲を戻さず、再読込後も公�
   await expect(page.locator("#stage")).toHaveText("夜の公園");
   await page.keyboard.press("1");
   await verifyLoop(page, 2194245);
-  await mix(page, 0.68);
+  await mix(page, 0.51);
   const resumed = await played(page);
   await page.keyboard.press("3");
   await turn(page, "miss");
@@ -371,6 +371,6 @@ test("公園で通信に失敗した場合は無音、オンライン復帰で�
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await turn(page);
   await verifyLoop(page, 2194245);
-  await mix(page, 0.68);
+  await mix(page, 0.51);
   expect(requests).toBe(2);
 });
