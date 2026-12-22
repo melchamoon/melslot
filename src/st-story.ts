@@ -56,21 +56,47 @@ export function storyCue(s: GameState) {
   return typeof f.step === "number" && f.step > 1 ? "overlayIntroAOne" : "";
 }
 
-// Each legal sequence is equally represented. The next lever, not a stop,
-// crosses into the next colour. No game RNG or extra save data is needed.
-function chargePatterns(start: number) {
+// The gains of three stops, in any order, and the tickets each order holds.
+// Any sequence with a gain of four holds a single ticket. Sequences ending on
+// the fifth segment are also rare, as the next lever then adds four.
+const openingTickets: Record<string, number> = {
+  "113": 3,
+  "122": 3,
+  "123": 30,
+  "222": 168,
+  "133": 12,
+  "223": 48,
+  "233": 12,
+};
+const continuationTickets: Record<string, number> = {
+  "112": 3,
+  "113": 6,
+  "122": 33,
+  "123": 9,
+  "222": 57,
+  "133": 3,
+  "223": 16,
+};
+
+// The next lever, not a stop, crosses into the next colour. It adds at most
+// four, so every game ends on five or more of its eight segments.
+// No game RNG or extra save data is needed.
+function chargePatterns(start: number, tickets: Record<string, number>) {
   const patterns: number[][] = [];
   for (let a = 1; a <= 4; a++)
     for (let b = 1; b <= 4; b++)
       for (let c = 1; c <= 4; c++) {
         const end = start + a + b + c;
-        if (end >= 4 && end <= 8)
+        if (end < 5 || end > 8) continue;
+        const gains = [a, b, c].sort((x, y) => x - y).join("");
+        const count = gains.includes("4") ? 1 : tickets[gains];
+        for (let i = 0; i < count; i++)
           patterns.push([start, start + a, start + a + b, end]);
       }
   return patterns;
 }
-const opening = chargePatterns(0);
-const continuation = chargePatterns(1);
+const opening = chargePatterns(0, openingTickets);
+const continuation = chargePatterns(1, continuationTickets);
 export function chargeValue(game: number, step: number, stops: number) {
   const choices = step === 1 ? opening : continuation;
   const seed = Math.imul(game + 1, 0x9e3779b1) >>> 0;

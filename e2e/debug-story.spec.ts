@@ -108,7 +108,7 @@ test("320pxでチャージ3Gの各画角を停止と復元で保ち、赤枠か�
     const next = Number(await gauge.getAttribute("aria-valuenow"));
     if (n % 4 === 1) expect(next).toBe(n === 1 ? 0 : n === 5 ? 9 : 17);
     else expect([1, 2, 3, 4]).toContain(next - charge);
-    if (n % 4 === 0) expect(next).toBeGreaterThanOrEqual(n * 2 - 4);
+    if (n % 4 === 0) expect(next).toBeGreaterThanOrEqual(n * 2 - 3);
     expect(next).toBeLessThanOrEqual(Math.ceil(n / 4) * 8);
     charge = next;
     await expect(gauge.locator(".lit")).toHaveCount(charge);

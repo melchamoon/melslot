@@ -147,22 +147,33 @@ await test("どの初回色からも復活は虹のアルティメットユニ�
   }
 });
 
-await test("チャージは0から開始し、各停止で1〜4増加して予定色内に収まる", () => {
+await test("チャージは2目盛り増加が中心。4目盛りは停止・レバーともまれで、5目盛りは増えない", () => {
+  const games = 100000;
+  const near = (count: number, total: number, percent: number) =>
+    assert(
+      Math.abs((count / total) * 100 - percent) < 0.5,
+      `${(count / total) * 100}% / ${percent}%`,
+    );
   for (const step of [1, 2, 3]) {
-    const seen = new Set<number>();
-    for (let game = 0; game < 1000; game++) {
+    const gains = [0, 0, 0, 0, 0];
+    const ends = [0, 0, 0, 0];
+    for (let game = 0; game < games; game++) {
       let value = chargeValue(game, step, 0);
       assert.equal(value, [0, 9, 17][step - 1]);
       for (let stops = 1; stops <= 3; stops++) {
         const next = chargeValue(game, step, stops);
-        seen.add(next - value);
+        assert(next - value >= 1 && next - value <= 4);
+        gains[next - value]++;
         value = next;
       }
-      assert(value >= (step - 1) * 8 + 4 && value <= step * 8);
+      // The next colour starts one past this game's last segment.
+      const lever = step * 8 + 1 - value;
+      assert(lever >= 1 && lever <= 4);
+      ends[lever - 1]++;
     }
-    assert.deepEqual(
-      [...seen].sort((a, b) => a - b),
-      [1, 2, 3, 4],
-    );
+    const expected = step === 1 ? [14.5, 57.7, 26.8, 1] : [25.1, 58.7, 15.2, 1];
+    expected.forEach((percent, i) => near(gains[i + 1], games * 3, percent));
+    const levers = step === 1 ? [7.5, 31, 58.5, 3] : [20.8, 37.6, 38.6, 3];
+    levers.forEach((percent, i) => near(ends[i], games, percent));
   }
 });
