@@ -1,7 +1,7 @@
 import { test, expect, createSave } from "./fixtures.ts";
 import { openDebug } from "./debug.ts";
 for (const [kind, title] of [
-  ["opening", "プロローグBONUS"],
+  ["opening", "ボーナス確定"],
   ["upper", "上位ライブRUSH"],
   ["revive", "復活"],
   ["legend", "DUAL DRIVE"],

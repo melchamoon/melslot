@@ -7,48 +7,27 @@ import { reelFlashDuration } from "./guide-timing.ts";
 import { drawReel, type ReelStop } from "./reel-view.ts";
 import "./styles/session-bar.css";
 
-const lamp = element(".vents");
+const lamp = new Image();
 lamp.id = "sessionLamp";
-lamp.removeAttribute("aria-hidden");
-lamp.setAttribute("role", "status");
-const logo = new Image();
-logo.src = asset("assets/reels/bloom.png");
-logo.alt = "";
-lamp.append(logo);
+lamp.src = asset("assets/reels/bloom.png");
+lamp.alt = "SESSION";
+element(".bay").append(lamp);
 const cut = document.createElement("div");
 cut.className = "bar-cut";
 const caption = document.createElement("b");
-const pictures = [
-  "session-win",
-  "cut-drum",
-  "cut-string",
-  "wagakki",
-  "wagakki",
-  "wagakki",
-].map((name, i) => {
+const pictures = ["session-win", "wagakki"].map((name) => {
   const image = new Image();
   image.src = asset("assets/" + name + ".jpg");
   image.alt = "";
-  image.dataset.shot = String(i % 3);
   return image;
 });
-cut.append(...pictures, caption);
 const frame = element(".frame");
 let lampTimer: ReturnType<typeof setTimeout>;
 export function paintLamp(s: GameState, reversing = false) {
   clearTimeout(lampTimer);
-  const state =
-    s.bar?.landedAt !== undefined
-      ? "rainbow"
-      : lit(s, reversing)
-        ? "on"
-        : "off";
+  const state = lit(s, reversing) ? "on" : "off";
   lamp.dataset.state = state;
-  lamp.setAttribute(
-    "aria-label",
-    "SESSION " +
-      (state === "off" ? "消灯" : state === "on" ? "点灯" : "BAR揃い"),
-  );
+  lamp.alt = state === "on" ? "SESSION 点灯" : "SESSION 消灯";
   const due = sessionResult(s.verdict)?.due;
   if (state === "off" && due)
     lampTimer = setTimeout(() => paintLamp(s), Math.max(0, due - Date.now()));
@@ -62,17 +41,22 @@ export function barScreen(s: GameState): GameState {
   const bar = s.bar,
     signal = sessionResult(s.spin?.verdict);
   if (!bar || !signal || bar.landedAt !== undefined) {
+    // Dissolve directly into the result without exposing the stage underneath.
+    if (cut.isConnected && bar?.landedAt !== undefined) {
+      const still = cut.querySelector("img")!.cloneNode() as HTMLImageElement;
+      cut.after(still);
+      still.className = "bar-outgoing";
+      const fade = still.animate({ opacity: [1, 0] }, 155);
+      fade.onfinish = () => still.remove();
+    }
     cut.remove();
     return s;
   }
   const extra = signal.kind === "extra";
-  const step = Math.min(2, bar.stopped.length);
-  const index = step + (extra ? 3 : 0);
-  caption.textContent =
-    (signal.timing === "revive" ? "復活！ " : "") + "BARを狙え！";
-  pictures.forEach((image, i) =>
-    image.classList.toggle("current", index === i),
-  );
+  const image = pictures[extra ? 1 : 0];
+  if (cut.firstChild !== image) cut.replaceChildren(image, caption);
+  const text = (signal.timing === "revive" ? "復活！ " : "") + "BARを狙え！";
+  if (caption.textContent !== text) caption.textContent = text;
   if (!cut.isConnected) {
     cut.toggleAttribute("data-restored", entering !== bar);
     entering = undefined;

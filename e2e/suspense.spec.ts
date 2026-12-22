@@ -65,10 +65,8 @@ test("CZ最終Gの当たりとハズレはともに予告なし。下パネル�
     if (result === "now") {
       for (const key of "123") await page.keyboard.press(key);
       await expect(page.locator("#suspense")).toBeHidden();
-      await expect(
-        page.locator(".light-guide[data-tone=rainbow]"),
-      ).toBeVisible();
-      await expect(page.locator("#awardArt")).toContainText("プロローグBONUS");
+      await expect(page.locator(".light-guide")).toHaveCount(0);
+      await expect(page.locator("#awardArt")).toHaveText("ボーナス確定");
     } else {
       await expect(page.locator("#failure")).toContainText("セッション失敗");
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);

@@ -1,5 +1,4 @@
 import { beginBar, barControls, barScreen, paintLamp } from "./session-bar.ts";
-import { playLightGuide } from "./light-guide.ts";
 import { newDaily } from "./daily-stage.ts";
 import { startRevival } from "./st-revival.ts";
 import { finaleGames } from "./engine/rules.ts";
@@ -246,12 +245,10 @@ const drawBar = barControls(
     else feedback(s, "win");
     save();
     update();
-    playLightGuide({ tone: "rainbow", onset: performance.now(), silent: true });
   },
   () => {
     if (!s.bar) return;
     delete s.bar;
-    clearLightGuide();
     save();
     resume();
   },

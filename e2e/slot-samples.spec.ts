@@ -110,7 +110,7 @@ test("ランプは無音、BAR第2停止で昇格音、着地で大当り音", a
   expect((await playLog(page)).map((t) => t.key)).toContain("rise");
   await press(page, "1");
   await history(page).toEqual(["jackpot"]);
-  await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
+  await expect(page.locator(".lcd > .light-guide")).toHaveCount(0);
 });
 
 test("特訓場の入場音は3G目のレバーだけ。会話・復元・継続中は鳴らさず、再入場で鳴る", async ({

@@ -17,10 +17,7 @@ export async function finishReveal(
 ) {
   if (await page.locator(".frame[data-bar]").count()) {
     for (const key of "123") await page.keyboard.press(key);
-    await expect(page.locator("#sessionLamp")).toHaveAttribute(
-      "data-state",
-      "rainbow",
-    );
+    await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
     if (clock === "paused") await page.clock.runFor(2630);
     await expect(page.locator(".frame[data-bar]")).toHaveCount(0);
     return;

@@ -1,3 +1,4 @@
+import { playBarGold } from "./bar-gold.ts";
 import { queueAwardFilm, clearAwardFilm } from "./award-film.ts";
 import { bonusCaption } from "./bonus-caption.ts";
 import { element } from "./dom.ts";
@@ -73,13 +74,9 @@ function awardCard({ kind, clip, session }: Win): Card {
         color: "gold",
       };
     case "opening":
-      return session
-        ? { ...notice(bonusCaption(kind)), detail: "確定！" }
-        : notice(bonusCaption(kind));
+      return notice(session ? "" : bonusCaption(kind));
     case "legend":
-      return session
-        ? { ...notice("DUAL DRIVE"), detail: "確定！" }
-        : notice("");
+      return notice(session ? "DUAL DRIVE" : "");
     case "judge":
       return notice("");
     case "bonus":
@@ -162,6 +159,7 @@ function prepare(win: Win) {
 }
 function dress(win: Win, card: Card, confirmed: boolean) {
   award.toggleAttribute("data-confirmed", confirmed);
+  award.toggleAttribute("data-bar-win", !!win.session);
   award.dataset.kind = win.kind;
   award.dataset.tone = card.color;
   award.dataset.awardClip = win.clip;
@@ -221,7 +219,8 @@ function removeCard() {
   dropBacking();
   clearAwardFilm();
   lights.remove();
-  award.querySelector(".session-tip")?.remove();
+  award.querySelector(".bar-gold")?.remove();
+  delete award.dataset.barWin;
   stopSessionEntry?.();
   stopSessionEntry = undefined;
   stopWagakki?.();
@@ -326,14 +325,6 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
   detail.dataset.headline = card.detail;
   title.textContent = card.title;
   const sessionEntry = isSessionEntry(win);
-  if (sessionEntry || win.kind === "extra") {
-    const tip = document.createElement("small");
-    tip.className = "session-tip";
-    tip.textContent =
-      "SESSIONランプが光れば成功！ " +
-      (win.kind === "extra" ? "上位ライブRUSHへ" : "プロローグBONUSへ");
-    award.append(tip);
-  }
   if (sessionEntry) {
     detail.textContent = " " + card.detail;
     band.append(title, detail);
@@ -368,7 +359,9 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
       win.kind === "upper"
         ? playWagakkiAward(award, band, detail, title)
         : playWagakkiAward(award, band, title, detail);
-  else award.insertBefore(lights, band);
+  else if (!win.session) award.insertBefore(lights, band);
+  if (fresh && win.session && !award.closest("main[data-calm]"))
+    playBarGold(award);
   award.hidden = false;
   showPremiere(win, s.premiere);
   if (fresh && s.bonusNotice && win.story) playStoryWin();

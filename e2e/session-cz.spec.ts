@@ -61,17 +61,26 @@ for (const [step, timing] of [
     await forceNext(page, "bell");
     await pullLever(page);
     await expect(page.locator(".bar-cut")).toContainText("BARを狙え");
+    const still = page.locator(".bar-cut img");
     const held = await read(page);
     for (const key of "3112") {
       await press(page, key);
       expect((await read(page)).spin).toEqual(held.spin);
-      if (key !== "2") await page.reload();
+      if (key !== "2") {
+        await expect(still).toHaveAttribute("src", /session-win\.jpg$/);
+        await expect(still).toHaveCSS("transform", "none");
+        await page.reload();
+      }
     }
-    await expect(lamp).toHaveAttribute("data-state", "rainbow");
+    await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
+    await expect(lamp).toHaveAttribute("data-state", "on");
     expect(await row(page, 1)).toEqual(["5", "5", "5"]);
-    await expect(page.locator(guide)).toHaveAttribute("data-tone", "rainbow");
-    await expect(page.locator("#awardArt")).toContainText("プロローグBONUS");
+    await expect(page.locator(guide)).toHaveCount(0);
+    await expect(page.locator("#awardArt .bar-gold i")).toHaveCount(40);
+    await expect(page.locator("#awardArt b")).toBeEmpty();
+    await expect(page.locator("#awardArt")).toHaveText("ボーナス確定");
     await page.reload();
+    await expect(page.locator(".bar-gold")).toHaveCount(0);
     await expect(page.locator(guide)).toHaveCount(0);
     await expect(lamp).toHaveAttribute("data-state", "off");
     expect(await read(page)).toMatchObject({
@@ -177,17 +186,17 @@ test("BONUSの期待演出からレバーでセッション柄を揃える", asy
     await page.click("#lowerPanel");
     await finishReveal(page);
     await expect(result).toBeHidden();
-    await expect(page.locator("#awardArt")).toContainText("プロローグBONUS");
+    await expect(page.locator("#awardArt")).toHaveText("ボーナス確定");
     await expect(page.locator(".spinning")).toHaveCount(3);
     await press(page);
   }
 });
 
-test("突入説明と非当選ではSESSIONランプの外枠も消灯したまま", async ({
+test("突入画に説明を重ねず、リール左下のロゴは非当選なら消灯したまま", async ({
   page,
 }) => {
   const lamp = page.locator("#sessionLamp");
-  const frame = () => lamp.evaluate((el) => getComputedStyle(el).boxShadow);
+  const frame = () => lamp.evaluate((el) => getComputedStyle(el).filter);
   const dark = await frame();
   await forceNext(page, "cz");
   await pullLever(page);
@@ -197,9 +206,9 @@ test("突入説明と非当選ではSESSIONランプの外枠も消灯したま�
   await expect(page.locator(guide)).toHaveAttribute("data-tone", "cyan");
   await expect(lamp).toHaveAttribute("data-state", "off");
   await finishReveal(page);
-  await expect(page.locator(".session-tip")).toContainText(
-    "SESSIONランプが光れば成功！",
-  );
+  await expect(page.locator("#awardArt")).not.toContainText("ランプ");
+  await expect(page.locator(".bay > img#sessionLamp")).toBeVisible();
+  await expect(lamp).toHaveCSS("box-shadow", "none");
   expect(await frame()).toBe(dark);
   await press(page);
   await expect(lamp).toHaveAttribute("data-state", "off");

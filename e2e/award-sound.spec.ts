@@ -198,7 +198,7 @@ test("突入札を消さずに音を切り替え、停止・メニュー・復�
 
 for (const kind of ["high", "extra"]) {
   test(
-    kind + " BARの着地で大当り音と導光板を一度だけ開始する",
+    kind + " BARの着地で導光板を出さず、大当り音を一度だけ鳴らす",
     async ({ page }) => {
       await readyTakes(page);
       await forceDetails(page, kind, {
@@ -216,13 +216,11 @@ for (const kind of ["high", "extra"]) {
         3,
       );
       await expect(page.locator("#awardArt")).toBeVisible();
-      await expect(
-        page.locator(".light-guide[data-tone=rainbow]"),
-      ).toBeVisible();
+      await expect(page.locator(".light-guide")).toHaveCount(0);
       const seen = await timing(page);
       expect(seen.jackpot).toHaveLength(1);
       expect(seen.align).toBe(0);
-      expect(seen.plates).toBe(1);
+      expect(seen.plates).toBe(0);
       expect(Math.abs(seen.landed - seen.jackpot[0])).toBeLessThan(375);
       await page.keyboard.press("Space");
       await expect(page.locator(".spinning")).toHaveCount(3);

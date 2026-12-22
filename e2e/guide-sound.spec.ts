@@ -151,7 +151,7 @@ test("ミュート後の再開・SE音量ゼロ・リロードで導光板の音
   expect(await jackpots(page)).toHaveLength(0);
 });
 
-test("セッション最終ゲームの虹色導光板は専用音と合成音を重ねず、再入力でも合成音を始めない", async ({
+test("セッション最終ゲームのBAR揃いで導光板と合成音を出さない", async ({
   page,
 }) => {
   await fixedClock(page);
@@ -171,14 +171,15 @@ test("セッション最終ゲームの虹色導光板は専用音と合成音�
   await expect(page.locator(plate)).toHaveCount(0);
   expect(await jackpots(page)).toHaveLength(0);
   for (const key of "213") await page.keyboard.press(key);
-  await expect(page.locator(plate)).toHaveAttribute("data-tone", "rainbow");
+  await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
+  await expect(page.locator(plate)).toHaveCount(0);
   const fanfare = await jackpots(page);
   expect(fanfare).toHaveLength(1);
   expect(fanfare[0].stop).toBeUndefined();
   const silent = { active: 0, started: 0, muted: true };
   expect(await read(page)).toEqual(silent);
   await page.keyboard.press("Space");
-  await expect(page.locator(plate)).toHaveCount(1);
+  await expect(page.locator(plate)).toHaveCount(0);
   await page.clock.runFor(2499);
   await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
   await page.clock.runFor(1);

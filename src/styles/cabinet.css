@@ -292,6 +292,9 @@ header button svg {
   right: calc(50% + 34cqw);
   clip-path: polygon(0 0, 100% 5%, 100% 95%, 0 100%, 12% 51%);
 }
+.bay:before {
+  height: 23.9cqw;
+}
 .bay:after {
   right: auto;
   left: calc(50% + 34cqw);
