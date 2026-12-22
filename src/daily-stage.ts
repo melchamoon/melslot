@@ -106,6 +106,8 @@ export function prepareDaily(s: GameState) {
   const shown = s.scene;
   if (
     !dailyScene(s) ||
+    s.resultNotice ||
+    s.bonusNotice ||
     (shown && (shown.mode !== "normal" || shown.cue || shown.parkTurn))
   )
     waitForDailyReturn(s);

@@ -163,6 +163,10 @@ await test("公園への移行直前でもCZからの復帰は新しい場所を
   assert(start(s, "miss", () => 0.98));
   turn(s);
   assert(s.daily.returnPending);
+  // A save from before the return flag existed may be on the result card.
+  assert(s.resultNotice);
+  delete s.daily.returnPending;
+  s = restoreGameState(structuredClone(s));
   assert(start(s, "miss", () => 0.98));
   assert.notEqual(screenPlace(s), "diner");
   const next = structuredClone(s.daily);
