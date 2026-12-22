@@ -89,6 +89,31 @@
   top: -19%;
 }
 
+/* Only move the line when it would cover the action on the left.
+   Follow the incoming background throughout its dissolve. */
+.lcd:is([data-line-art="instruments-price"], [data-line-art="duo-picks"])
+  .lyric:not(#aside):has([data-speaker]),
+main[data-outing-next="drinks"]
+  .lcd:not([data-line-art])
+  .lyric:not(#aside):has([data-speaker]),
+#aside:not(:empty) {
+  left: auto;
+  right: 2.5cqw;
+  margin-left: 0;
+  margin-right: var(--offset);
+  bottom: 3cqw;
+  font-size: 3.4cqw;
+  & [data-speaker] {
+    left: auto;
+    right: calc(-1 * var(--offset));
+  }
+  &::after {
+    left: auto;
+    right: -0.49em;
+    scale: -1 1;
+  }
+}
+
 /* The partner's quick reaction above the last line. */
 #aside:not(:empty) {
   position: absolute;

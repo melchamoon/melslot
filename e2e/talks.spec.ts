@@ -275,12 +275,18 @@ test("全台詞と短いひと言が320・390pxの液晶と吹き出しに1行�
           for (const text of texts) {
             words.data = text;
             const outer = box.getBoundingClientRect();
+            const icon = box
+              .querySelector("[data-speaker]")!
+              .getBoundingClientRect();
             range.selectNodeContents(words);
             const inner = range.getBoundingClientRect();
             const rows = new Set(
               [...range.getClientRects()].map(({ top }) => Math.round(top)),
             );
             if (
+              (selector === ".lcd > #aside"
+                ? icon.left < outer.right || icon.right > frame.right
+                : icon.right > outer.left || icon.left < frame.left) ||
               outer.left < frame.left ||
               outer.right > frame.right ||
               outer.bottom > frame.bottom ||
@@ -316,11 +322,18 @@ test("全台詞と短いひと言が320・390pxの液晶と吹き出しに1行�
           const rows = new Set(
             [...range.getClientRects()].map(({ top }) => Math.round(top)),
           );
-          const face = box.querySelector("[data-speaker]")!;
+          const face = box
+            .querySelector("[data-speaker]")!
+            .getBoundingClientRect();
+          const bubble = box.getBoundingClientRect();
+          const right = ["instruments-price", "duo-picks", "drinks"].includes(
+            place,
+          );
           if (
             rows.size > 1 ||
-            face.getBoundingClientRect().left < frame.left ||
-            box.getBoundingClientRect().right > frame.right
+            Math.min(face.left, bubble.left) < frame.left ||
+            Math.max(face.right, bubble.right) > frame.right ||
+            (right ? face.left < bubble.right : face.right > bubble.left)
           )
             bad.push([place, rows.size, text].join(" "));
         };

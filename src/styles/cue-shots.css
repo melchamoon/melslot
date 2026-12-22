@@ -193,45 +193,41 @@ main[data-calm] :is(#cueShot, .cue-shot-leaving, .cue-shot-under) {
   font-size: 3.5cqw;
   bottom: 3cqw;
 }
-/* Keep the plate on the opposite side of the bubble. */
-.lcd[data-line-art="diner-flag"] .lyric:not(:empty, #aside) {
-  left: auto;
-  right: 2.5cqw;
-  bottom: 3cqw;
-}
 .lcd[data-line-art="diner-karaage"] .lyric:not(:empty, #aside) {
   bottom: 3cqw;
   left: 2.5cqw;
 }
-/* Keep the lower edge clear where the punchline is on the floor or counter. */
-.lcd:is(
-    [data-line-art="night-curtain"],
-    [data-line-art="walk-line-1"],
-    [data-line-art="walk-map"],
-    [data-line-art="instruments-price"],
-    [data-line-art="instruments-stool"],
-    [data-line-art="arcade-hot"],
-    [data-line-art="duo-quilt"],
-    [data-line-art="duo-picks"],
-    [data-line-art="store-same"],
-    [data-line-art="walk-line-3"],
-    [data-line-art="river-cat"]
-  )
-  .lyric:not(:empty, #aside) {
-  left: auto;
-  right: 2.5cqw;
-  bottom: 3cqw;
-  font-size: 3.4cqw;
-}
-
 /* Both replies fit side by side below Nagi's open palm. */
 .lcd[data-line-art="instruments-coins"] :is(.lyric, #aside):not(:empty) {
   bottom: 3cqw;
   font-size: 3.25cqw;
 }
-.lcd:is([data-line-art="diner-ketchup"], [data-line-art="river-bug"])
+.lcd:is(
+    [data-line-art="diner-ketchup"],
+    [data-line-art="diner-flag"],
+    [data-line-art="walk-map"],
+    [data-line-art="instruments-stool"],
+    [data-line-art="river-cat"],
+    [data-line-art="river-bug"]
+  )
   .lyric:not(:empty, #aside) {
   left: 2cqw;
   bottom: 3cqw;
+  font-size: 3.4cqw;
+}
+/* Leave the shoes, hair and reaching hands below the line. */
+.lcd:is(
+    [data-line-art="walk-line-1"],
+    [data-line-art="walk-line-3"],
+    [data-line-art="arcade-hot"],
+    [data-line-art="duo-quilt"],
+    [data-line-art="store-same"]
+  )
+  .lyric:not(:empty, #aside) {
+  bottom: 16cqw;
+  font-size: 3.4cqw;
+}
+.lcd[data-line-art="night-curtain"] .lyric:not(:empty, #aside) {
+  bottom: 20cqw;
   font-size: 3.4cqw;
 }

@@ -147,17 +147,14 @@ main[inert] #backdrop[data-camera]::before {
   visibility: hidden;
 }
 
-/* The laces, prize bin, drinks and record sit low on the left. Follow the
-   arriving picture, so a line spoken during the dissolve never moves. */
+/* Keep the laces, prize bin and record visible below the dialogue. */
 main:is(
     [data-outing-next="locker"],
     [data-outing-next="prizes"],
-    [data-outing-next="drinks"],
     [data-outing-next="turntable"]
   )
   .lcd:not([data-line-art])
   .lyric:not(#aside):has([data-speaker]) {
-  left: auto;
-  right: 3cqw;
+  bottom: 15cqw;
   font-size: 3.5cqw;
 }
