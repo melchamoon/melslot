@@ -242,6 +242,11 @@ test("全台詞と短いひと言が320・390pxの液晶と吹き出しに1行�
   await lever(page);
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator(aside)).toHaveText("やったー！");
+  // The bubble slides in from past its margin. Measure it where it rests.
+  await page.locator(lyric + ", " + aside).evaluateAll((boxes) => {
+    for (const box of boxes)
+      for (const slide of box.getAnimations({ subtree: true })) slide.finish();
+  });
   const beats = [...talks.values()].flatMap(({ turns, endings }) => [
     ...turns.flat(),
     ...endings.map(({ beat }) => beat),
