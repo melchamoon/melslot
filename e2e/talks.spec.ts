@@ -234,7 +234,7 @@ test("デバッグの会話再生は台の保存内容を変えず、停止ご�
   expect((await saved(page)).talks?.recent ?? []).not.toContain("diner.potato");
 });
 
-test("全台詞と短いひと言が320・390pxの液晶と吹き出しに1行で収まり、オチを隠す4枚だけ2行", async ({
+test("全台詞と短いひと言が320・390pxの液晶と吹き出しに1行で収まる", async ({
   page,
 }, info) => {
   await fixTalks(page, talkRolls("diner.potato", 0.9));
@@ -310,7 +310,7 @@ test("全台詞と短いひと言が320・390pxの液晶と吹き出しに1行�
         const frame = lcd.getBoundingClientRect();
         const range = document.createRange();
         const bad: string[] = [];
-        const check = (place: string, text: string, limit: number) => {
+        const check = (place: string, text: string) => {
           words.data = text;
           range.selectNodeContents(words);
           const rows = new Set(
@@ -318,21 +318,20 @@ test("全台詞と短いひと言が320・390pxの液晶と吹き出しに1行�
           );
           const face = box.querySelector("[data-speaker]")!;
           if (
-            rows.size > limit ||
+            rows.size > 1 ||
             face.getBoundingClientRect().left < frame.left ||
             box.getBoundingClientRect().right > frame.right
           )
             bad.push([place, rows.size, text].join(" "));
         };
-        const wrapped = /^(diner-(flag|karaage|ketchup)|duo-picks)$/;
         for (const [name, text] of cuts) {
           lcd.dataset.lineArt = name;
-          check(name, text, wrapped.test(name) ? 2 : 1);
+          check(name, text);
         }
         delete lcd.dataset.lineArt;
         for (const view of ["locker", "prizes", "drinks", "turntable"]) {
           main.dataset.outingNext = view;
-          for (const text of talkLines) check(view, text, 1);
+          for (const text of talkLines) check(view, text);
         }
         if (outingNext) main.dataset.outingNext = outingNext;
         else delete main.dataset.outingNext;
