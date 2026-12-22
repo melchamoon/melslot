@@ -190,16 +190,13 @@ main[data-calm] :is(#cueShot, .cue-shot-leaving, .cue-shot-under) {
 
 /* Leave the outstretched fingers and the plate on the right visible. */
 .lcd[data-line-art="potato-reach"] .lyric:not(:empty, #aside) {
-  max-width: 36cqw;
   font-size: 3.5cqw;
   bottom: 3cqw;
 }
-/* A single remaining bite or the ketchup portrait occupies the lower
-   centre. Wrap the line beside the plate, keeping the speaker attached. */
+/* The ketchup portrait occupies the lower centre. */
 .lcd[data-line-art="diner-ketchup"] .lyric:not(:empty, #aside) {
   font-size: 3.4cqw;
   bottom: 3cqw;
-  max-width: 24cqw;
   left: 2.5cqw;
 }
 /* Keep the lower edge clear where the punchline is on the floor or counter. */
@@ -222,7 +219,6 @@ main[data-calm] :is(#cueShot, .cue-shot-leaving, .cue-shot-under) {
   left: auto;
   right: 2.5cqw;
   bottom: 3cqw;
-  max-width: 24cqw;
   font-size: 3.4cqw;
 }
 
@@ -230,11 +226,25 @@ main[data-calm] :is(#cueShot, .cue-shot-leaving, .cue-shot-under) {
 .lcd[data-line-art="instruments-coins"] :is(.lyric, #aside):not(:empty) {
   bottom: 3cqw;
   font-size: 3.25cqw;
-  max-width: 30cqw;
 }
 .lcd[data-line-art="river-bug"] .lyric:not(:empty, #aside) {
   left: 2cqw;
   bottom: 3cqw;
-  max-width: 21cqw;
   font-size: 3.4cqw;
+}
+/* One line would cover the punchline itself: the picks on the floor, the
+   flag, the last bite or the ketchup portrait. Only these wrap, in two. */
+.lcd:is(
+    [data-line-art="diner-flag"],
+    [data-line-art="diner-karaage"],
+    [data-line-art="diner-ketchup"],
+    [data-line-art="duo-picks"]
+  )
+  .lyric:not(:empty, #aside) {
+  max-width: 27.5cqw;
+  white-space: normal;
+  text-wrap: balance;
+}
+.lcd[data-line-art="duo-picks"] .lyric:not(:empty, #aside) {
+  max-width: 31cqw;
 }

@@ -16,7 +16,7 @@
   box-shadow:
     0 0.14em var(--bubble-edge, var(--voice)),
     0 0.24em 0.5em #01061699;
-  text-wrap: balance;
+  white-space: nowrap;
   pointer-events: none;
   -webkit-font-smoothing: antialiased;
   &::after {

@@ -159,6 +159,5 @@ main:is(
   .lyric:not(#aside):has([data-speaker]) {
   left: auto;
   right: 3cqw;
-  max-width: 35cqw;
   font-size: 3.5cqw;
 }

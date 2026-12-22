@@ -226,7 +226,7 @@ test("デバッグの会話再生は台の保存内容を変えず、停止ご�
   expect((await saved(page)).talks?.recent ?? []).not.toContain("diner.potato");
 });
 
-test("全台詞と短いひと言が320・390pxの液晶と吹き出しに収まり、3行にならない", async ({
+test("全台詞と短いひと言が320・390pxの液晶と吹き出しに1行で収まり、オチを隠す4枚だけ2行", async ({
   page,
 }, info) => {
   await fixTalks(page, talkRolls("diner.potato", 0.9));
@@ -239,6 +239,9 @@ test("全台詞と短いひと言が320・390pxの液晶と吹き出しに収ま
     ...endings.map(({ beat }) => beat),
   ]);
   const lines = [...new Set(beats.map(({ text }) => text))];
+  const pictured = beats.flatMap(({ art, text }) =>
+    art && text ? [[art, text] as const] : [],
+  );
   const asides = [...new Set(beats.flatMap(({ aside: a }) => a?.text ?? []))];
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 700 });
@@ -270,7 +273,7 @@ test("全台詞と短いひと言が320・390pxの液晶と吹き出しに収ま
               outer.bottom > frame.bottom ||
               inner.left < outer.left ||
               inner.right > outer.right + 0.5 ||
-              rows.size > (box.id ? 1 : 2)
+              rows.size > 1
             )
               bad.push(rows.size + " " + text);
           }
@@ -280,6 +283,53 @@ test("全台詞と短いひと言が320・390pxの液晶と吹き出しに収ま
       [lines, asides] as const,
     );
     expect(wrong, String(width)).toEqual([]);
+    // Pictures and backgrounds that move the bubble keep it on one line too.
+    const moved = await page.evaluate(
+      ([cuts, talkLines]) => {
+        const lcd = document.querySelector<HTMLElement>(".lcd")!;
+        const main = document.querySelector("main")!;
+        const box = lcd.querySelector<HTMLElement>(".lyric")!;
+        const words = box.lastChild;
+        if (!(words instanceof Text)) return ["no text: .lyric"];
+        const { lineArt } = lcd.dataset;
+        const { outingNext } = main.dataset;
+        const said = words.data;
+        const frame = lcd.getBoundingClientRect();
+        const range = document.createRange();
+        const bad: string[] = [];
+        const check = (place: string, text: string, limit: number) => {
+          words.data = text;
+          range.selectNodeContents(words);
+          const rows = new Set(
+            [...range.getClientRects()].map(({ top }) => Math.round(top)),
+          );
+          const face = box.querySelector("[data-speaker]")!;
+          if (
+            rows.size > limit ||
+            face.getBoundingClientRect().left < frame.left ||
+            box.getBoundingClientRect().right > frame.right
+          )
+            bad.push([place, rows.size, text].join(" "));
+        };
+        const wrapped = /^(diner-(flag|karaage|ketchup)|duo-picks)$/;
+        for (const [name, text] of cuts) {
+          lcd.dataset.lineArt = name;
+          check(name, text, wrapped.test(name) ? 2 : 1);
+        }
+        delete lcd.dataset.lineArt;
+        for (const view of ["locker", "prizes", "drinks", "turntable"]) {
+          main.dataset.outingNext = view;
+          for (const text of talkLines) check(view, text, 1);
+        }
+        if (outingNext) main.dataset.outingNext = outingNext;
+        else delete main.dataset.outingNext;
+        if (lineArt) lcd.dataset.lineArt = lineArt;
+        words.data = said;
+        return bad;
+      },
+      [pictured, lines] as const,
+    );
+    expect(moved, String(width)).toEqual([]);
     await page
       .locator(".lcd")
       .screenshot({ path: info.outputPath("longest-" + width + ".png") });
