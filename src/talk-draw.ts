@@ -1,6 +1,7 @@
 import { boostPhase } from "./engine/boost.ts";
 import type { GameState, Random, Role } from "./engine/types.ts";
-import { rareRole, smallTalk, talkPool } from "./talk-pool.ts";
+import { rareRole } from "./engine/rules.ts";
+import { smallTalk, talkPool } from "./talk-pool.ts";
 import type { Talk, Tone } from "./talk-script.ts";
 import { type TalkChoice, talkPools, talks, validChoice } from "./talks.ts";
 import { borrowedKey, borrowedKeyRate } from "./training-room.ts";

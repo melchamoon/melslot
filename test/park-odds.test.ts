@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { initial, start, stop } from "../src/engine/game.ts";
+import { rareRole } from "../src/engine/rules.ts";
+import { rareNavigation } from "../src/play-lines.ts";
 import { parkDisplay, parkGates, type ParkTone } from "../src/engine/park.ts";
 
 // Play each gate equally often. This measures the conversation and eventual
@@ -40,6 +42,10 @@ for (const setting of [1, 6] as const) {
             }
             assert(p);
             if (!p.quiet) speech.push(p.tone);
+            // Red words answer a rare role, and never appear without one.
+            const rare = rareRole(s.spin.role);
+            if (p.tone !== "special") assert.equal(p.tone === "red", rare);
+            assert(!rareNavigation(s));
             for (const reel of [1, 2, 0]) assert(stop(s, reel));
           } while (s.park?.left);
           const hit = Number(!!s.cue);
@@ -64,10 +70,10 @@ for (const setting of [1, 6] as const) {
         gates.push({ gate, ...visit });
       }
       const rate = (v: ReturnType<typeof pair>) => v.hit / v.total;
-      assert(hot.total > all.total / 5 && hot.total < all.total / 2);
-      assert(rate(hot) > 0.9 && rate(hot) < 1);
+      assert(hot.total > all.total / 2 && hot.total < (all.total * 3) / 4);
+      assert(rate(hot) > 0.85 && rate(hot) < 1);
       assert(rate(lines.normal) < rate(lines.red));
-      assert(rate(lines.red) > 0.9 && rate(lines.red) < 1);
+      assert(rate(lines.red) > 0.85 && rate(lines.red) < 1);
       assert(rate(lines.special) > rate(lines.red) && rate(lines.special) < 1);
       t.diagnostic(JSON.stringify({ setting, all, gates, hot, lines }));
     },

@@ -10,7 +10,8 @@ import { screenPlace } from "./story.ts";
 import { parkDisplay, type ParkTone } from "./engine/park.ts";
 import { parkLine } from "./night-park.ts";
 import { invitation } from "./training-room.ts";
-import { inviting, rareRole, storyBeat, talkPool } from "./talk-pool.ts";
+import { rareRole } from "./engine/rules.ts";
+import { inviting, storyBeat, talkPool } from "./talk-pool.ts";
 import { talkArt, talkBeat, validChoice } from "./talks.ts";
 
 export interface Line extends Beat {
@@ -47,6 +48,7 @@ export function rareNavigation(s: GameState): boolean {
     (!rareRole(spin.role) && spin.role !== "middleCherry")
   )
     return false;
+  const park = parkDisplay(s);
   if (
     s.judge ||
     s.amount ||
@@ -54,12 +56,13 @@ export function rareNavigation(s: GameState): boolean {
     playingResult(s) ||
     s.mode === "finale" ||
     s.mode === "legend" ||
-    parkDisplay(s) ||
+    (park && (park.quiet || park.tone === "normal")) ||
     s.hold?.story ||
     practiceChange(s) ||
     (s.mode === "normal" && s.cue && !inPractice(s.cue))
   )
     return true;
+  if (park) return false;
   // A fresh boost tease already announces the rare role. Its following
   // exchanges belong to the earlier wager.
   if (inviting(s)) return spin.boostView !== "first";

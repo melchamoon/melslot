@@ -279,6 +279,7 @@ await test("不正な公園残数・セリフ・ルート・進行の改変を�
     { left: 15 },
     { cue: { track: "duo", left: 3, prize: "cz" } },
     { gap: 1, tone: "red" },
+    { rare: 1 },
   ]) {
     assert.throws(() =>
       readTransfer(

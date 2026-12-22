@@ -134,7 +134,13 @@ export function drawSpin(
         event = isPracticeFlag(force) ? "prelude" : force;
     }
     role =
-      force === "common" ? "bell" : force === "reverse" ? "chance" : "miss";
+      force === "common"
+        ? "bell"
+        : force === "reverse"
+          ? "chance"
+          : force === "park" && parkPreset?.tone === "red"
+            ? "cherry"
+            : "miss";
   } else if (ceilingDrive) {
     event = "legend";
     if (s.mode === "cz") nextFreeze = "rainbow";

@@ -308,3 +308,36 @@ test("先頭の強制ハズレは通常、101回転目のハズレは公園。�
     total: 32,
   });
 });
+
+test("公園のレア小役はびっくりナビを出さず、赤い掛け合いを停止ごとに進める。次のハズレは普段の声へ戻る", async ({
+  page,
+}) => {
+  const lyric = page.locator(speech);
+  for (const role of ["cherry", "melon", "chance", "strong"] as const) {
+    await from(page, 100);
+    await lever(page);
+    await park(page, 101);
+    await stop(page);
+    await forceNext(page, role);
+    await lever(page);
+    await park(page, 102);
+    expect((await saved(page)).spin).toMatchObject({ role });
+    await expect(page.locator("#bonusOrder")).toBeHidden();
+    await expect(lyric).toHaveAttribute("data-park", "red");
+    await expect(lyric).toHaveCSS("color", "rgb(181, 30, 43)");
+    const call = await lyric.innerText();
+    await stop(page, "21");
+    await expect(lyric).not.toHaveText(call);
+    const reply = await lyric.innerText();
+    await page.reload();
+    await expect(page.locator(".spinning")).toHaveCount(1);
+    await expect(lyric).toHaveText(reply);
+    await expect(page.locator("#bonusOrder")).toBeHidden();
+    await stop(page, "3");
+    await expect(lyric).toHaveText(reply);
+    await forceNext(page, "miss");
+    await lever(page);
+    await expect(page.locator('.lyric[data-park="red"]')).toHaveCount(0);
+    await stop(page);
+  }
+});

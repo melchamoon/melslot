@@ -4,6 +4,7 @@ import { boostDuration, maxStageGames, stageLengths } from "./boost.ts";
 import { sessionOrigin } from "./session-origin.ts";
 import { clearZone } from "./zone.ts";
 import { highRoll, practiceEntry, validCue } from "./practice.ts";
+import { rareRole } from "./rules.ts";
 import { countStamp, drawFullStamp, stampCapacity } from "./stamp.ts";
 import type { Cue, GameState, Random, Spin } from "./types.ts";
 
@@ -26,6 +27,9 @@ export interface Park {
   tone: ParkTone;
   line: number;
   gap: 0 | 1 | 2;
+  // A rare role speaks in red, even in a pause. Its lamp may be missed, so
+  // the settled screen cannot read it from the reels.
+  rare?: true;
 }
 
 // Only the current line is public. Never infer the destination or remaining
@@ -41,10 +45,12 @@ export function parkDisplay(
     return { quiet: true, tone: "normal" as const, line: 0, turn: interrupted };
   const p = s.spin ? s.spin.park : s.park;
   if (!p) return null;
+  const special = p.tone === "special";
+  const red = !special && !!p.rare;
   return {
-    quiet: !!p.gap,
-    tone: p.tone,
-    line: p.line,
+    quiet: !!p.gap && !red,
+    tone: special ? p.tone : red ? ("red" as const) : ("normal" as const),
+    line: red ? (p.line + p.gap) % 8 : p.line,
     turn: p.total - p.left + (s.spin ? 1 : 0),
   };
 }
@@ -107,6 +113,8 @@ function promote(cue: Cue | null, prize: Cue["prize"], rng: Random): Cue {
   };
 }
 
+// The middle band only makes sure that someone speaks. Red words are shown
+// for a rare role, and changing the bands would shift every later draw.
 function toneFor(hit: boolean, left: number, r: number): ParkTone {
   // Both branches have a nonzero chance of every line, even on the last spin.
   const n = r / (left === 1 ? 4 : left <= 5 ? 2 : 1);
@@ -156,7 +164,11 @@ export function parkDraw(
   let cue = previous
     ? previous.cue
     : entryCue(s, gate, rng, parkRate(gate, s.setting), preset?.destination);
-  const rare = highRoll(spin.role, rng, s.setting);
+  // A destination chosen in the debug menu is not upgraded by its own role.
+  const rare =
+    preset && preset.destination !== "auto"
+      ? null
+      : highRoll(spin.role, rng, s.setting);
   if (rare !== null) {
     const prize = rare ? (rng() < rates.high ? "high" : "cz") : "";
     cue = promote(cue, prize, rng);
@@ -174,6 +186,7 @@ export function parkDraw(
   const line =
     previous && gap ? previous.line : nextLine(previous, tone, rng());
   spin.park = { gate, total, left, cue, tone, line, gap };
+  if (rareRole(spin.role)) spin.park.rare = true;
   spin.boostView = "";
   spin.stamps = stamps;
   return true;
@@ -199,6 +212,7 @@ function validPark(p: Park, running: boolean) {
     p.left >= (running ? 1 : 0) &&
     p.left <= p.total - (running ? 0 : 1) &&
     [0, 1, 2].includes(p.gap) &&
+    [undefined, true].includes(p.rare) &&
     (!p.gap ||
       (p.tone === "normal" &&
         p.left > (running ? 2 : 1) &&

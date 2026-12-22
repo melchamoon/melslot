@@ -311,7 +311,7 @@ function build(flag: Flag, f: Form) {
     const tone = f.pick("tone", "セリフ", [
       auto,
       ["normal", "通常"],
-      ["red", "赤文字"],
+      ["red", "赤文字（レア小役）"],
       ["special", "特別"],
     ]);
     return { zone: "park", preset: { gate, left, destination, tone } } as const;

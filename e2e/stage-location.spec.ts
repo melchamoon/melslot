@@ -2,11 +2,14 @@ import { dailyLocations, type DailyPlace } from "../src/daily-stage.ts";
 import type { Page } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import { expect, test } from "./fixtures.ts";
+import { fixTalks } from "./talks.ts";
 
 const cut = '.scene-cut[data-cut="place"]';
 const lever = (page: Page) => page.keyboard.press("Space");
 
 test.beforeEach(async ({ page }) => {
+  // Nobody speaks before the move. Someone always does at the new venue.
+  await fixTalks(page, [0.99, 0]);
   await page.addInitScript(() => {
     Math.random = () => 0.99;
   });

@@ -2,19 +2,11 @@ import { boostPhase } from "./engine/boost.ts";
 import { livePointLimit } from "./engine/live-points.ts";
 import { parkDisplay } from "./engine/park.ts";
 import { inPractice, practiceChange } from "./engine/practice.ts";
-import type { GameState, Role } from "./engine/types.ts";
+import { rareRole } from "./engine/rules.ts";
+import type { GameState } from "./engine/types.ts";
 import { gameZone } from "./engine/zone.ts";
 import { stageVoice } from "./st-voices.ts";
 import { screenPlace } from "./story.ts";
-
-export function rareRole(role: Role) {
-  return (
-    role === "cherry" ||
-    role === "melon" ||
-    role === "chance" ||
-    role === "strong"
-  );
-}
 
 // The two-game call before the training room, and the line that declines it.
 export function inviting(s: GameState) {

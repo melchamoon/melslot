@@ -98,6 +98,14 @@ const bonuses: readonly string[] = [
   "blue",
 ] satisfies Bonus[];
 
+export function rareRole(role: Spin["role"]) {
+  return (
+    role === "cherry" ||
+    role === "melon" ||
+    role === "chance" ||
+    role === "strong"
+  );
+}
 export function isRole(key: string): key is keyof typeof roles {
   return Object.hasOwn(roles, key);
 }

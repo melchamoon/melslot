@@ -114,7 +114,7 @@ export function highlights(): Group[] {
           flag: "park",
           details: { gate: "101", left: "1", destination: "cz", tone: "red" },
           guide:
-            "次のレバーで公園最後の赤いセリフ。3本止め、次のレバーで練習へ。",
+            "次のレバーで公園最後のゲームにチェリーが成立し、赤いセリフが出ます。3本止め、次のレバーで練習へ。",
         },
         {
           id: "park-duo",
