@@ -412,3 +412,65 @@ for (const [width, height] of [
       expect(overflow, await tab.innerText()).toBeLessThanOrEqual(1);
     }
   });
+
+for (const [width, height] of [
+  [1366, 768],
+  [320, 568],
+] as const)
+  test(`条件や会話の詳細を開いても左のタブが残り、押すと一覧に切り替わる ${width}x${height}`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const tabs = page.getByRole("tab");
+    const sheet = page.locator(".debug-sheet:visible");
+    const fits = async (name: string) => {
+      const tab = await page.locator(".debug-tabs").boundingBox();
+      const box = await sheet.boundingBox();
+      if (!tab || !box) throw Error("missing sheet");
+      expect(box.x, name).toBeGreaterThanOrEqual(tab.x + tab.width - 1);
+      const overflow = await sheet.evaluate((el) =>
+        Math.max(
+          ...[el, ...el.querySelectorAll(".sheet-body, .sheet-actions")].map(
+            (node) => node.scrollWidth - node.clientWidth,
+          ),
+        ),
+      );
+      expect(overflow, name).toBeLessThanOrEqual(1);
+    };
+    for (const id of ["place", "omen", "cz", "st", "bonus"] as const) {
+      await openDebug(page, id);
+      const keys = await page
+        .locator(`#debug-${id} [data-edit]`)
+        .evaluateAll((els) => els.map((el) => el.getAttribute("data-edit")!));
+      for (const key of keys) {
+        await page.click(`#debug-${id} [data-edit="${key}"]`);
+        await fits(key);
+        await expect(page.locator("#tab-" + id)).toHaveAttribute(
+          "aria-selected",
+          "true",
+        );
+        // The pressed tab closes the sheet, even when it is the current one.
+        await page.click("#tab-" + id);
+        await expect(sheet).toHaveCount(0);
+      }
+    }
+    await openDebug(page, "st");
+    await page.click('[data-edit="flag:at"]');
+    await page.screenshot({ path: info.outputPath("conditions.png") });
+    await expect(tabs).toHaveCount(9);
+    await page.click("#tab-talk");
+    await expect(sheet).toHaveCount(0);
+    await page.locator("#talkList .talk-key").nth(1).click();
+    await fits("talk");
+    await page.screenshot({ path: info.outputPath("talk.png") });
+    await page.locator("#tab-talk").press("ArrowUp");
+    await expect(sheet).toHaveCount(0);
+    await expect(page.locator("#debug-place")).toBeVisible();
+    await expect(page.locator("#tab-place")).toBeFocused();
+    await openDebug(page, "st");
+    await page.click('[data-edit="flag:at"]');
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(page.locator('[data-edit="flag:at"]')).toBeFocused();
+  });

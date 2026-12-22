@@ -167,7 +167,7 @@ export function markup() {
     resetNote() +
     '<button class="close-button" id="debugClose" aria-label="デバッグを閉じる">' +
     icon("close") +
-    '</button></div><div class="debug-middle"><div id="debugMain">' +
+    '</button></div><div class="debug-middle">' +
     '<div class="debug-tabs" role="tablist" aria-orientation="vertical" aria-label="デバッグ機能">' +
     tabs
       .map(
@@ -176,7 +176,7 @@ export function markup() {
           `${icon(id)}<span>${title}</span></button>`,
       )
       .join("") +
-    "</div>" +
+    '</div><div id="debugMain">' +
     tabs
       .map(
         ([id, , render]) =>

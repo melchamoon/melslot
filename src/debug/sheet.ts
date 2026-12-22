@@ -13,7 +13,8 @@ export function sheetMarkup(id: SheetId, content: string) {
 }
 let opener: HTMLElement | null = null;
 
-// A sheet covers the tabs and the tiles. They keep their place underneath.
+// A sheet covers the tiles, which keep their place underneath. The tabs stay
+// in reach.
 export function openSheet(id: SheetId, title: string) {
   if (document.activeElement instanceof HTMLElement && $(id).hidden)
     opener = document.activeElement;
@@ -22,18 +23,18 @@ export function openSheet(id: SheetId, title: string) {
   $("debugMain").inert = true;
   element(".sheet-back", $(id)).focus({ preventScroll: true });
 }
-export function closeSheet() {
+export function closeSheet({ refocus = true } = {}) {
   const open = ids.some((id) => !$(id).hidden);
   if (!open) return false;
   for (const id of ids) $(id).hidden = true;
   $("debugMain").inert = false;
-  opener?.focus({ preventScroll: true });
+  if (refocus) opener?.focus({ preventScroll: true });
   opener = null;
   return true;
 }
 export function setupSheets(panel: HTMLElement) {
   for (const button of panel.querySelectorAll<HTMLElement>(".sheet-back"))
-    button.onclick = closeSheet;
+    button.onclick = () => closeSheet();
   panel.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !closeSheet()) return;
     event.preventDefault();

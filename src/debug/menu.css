@@ -85,13 +85,17 @@ stroke-linecap='round' stroke-linejoin='round'%3E\
   font-size: 11px;
 }
 .debug-middle {
-  position: relative;
   min-height: 0;
-}
-#debugMain {
-  height: 100%;
   display: grid;
   grid-template: minmax(0, 1fr) / 60px minmax(0, 1fr);
+}
+#debugMain,
+.debug-sheet {
+  grid-area: 1 / 2;
+}
+#debugMain {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 .debug-tabs {
   display: grid;
@@ -124,7 +128,6 @@ stroke-linecap='round' stroke-linejoin='round'%3E\
   color: var(--ice);
 }
 .debug-pane {
-  grid-column: 2;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -202,7 +205,7 @@ stroke-linecap='round' stroke-linejoin='round'%3E\
   }
 }
 @container (max-width: 330px) {
-  #debugMain {
+  .debug-middle {
     grid-template-columns: 50px minmax(0, 1fr);
   }
   .debug-tabs button {

@@ -27,7 +27,8 @@ export function drawer(change: (from: TabId, to: TabId) => void) {
   const buttons = tabs.map(([id]) => $("tab-" + id));
   let active = 0;
   function select(index: number) {
-    closeSheet();
+    // The focus belongs to the pressed tab, not to a tile about to be hidden.
+    closeSheet({ refocus: false });
     const from = tabs[active][0];
     active = index;
     for (const [i, button] of buttons.entries()) {

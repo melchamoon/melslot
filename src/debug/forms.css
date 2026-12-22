@@ -108,9 +108,8 @@
   accent-color: var(--ice);
 }
 .debug-sheet {
-  position: absolute;
-  inset: 0;
   z-index: 5;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   background: #1b1637;
@@ -370,6 +369,13 @@
   }
 }
 @container (max-width: 330px) {
+  .sheet-actions {
+    padding-inline: 8px;
+  }
+  .sheet-actions button {
+    font-size: 11px;
+    white-space: nowrap;
+  }
   .segments label {
     padding: 0 2px;
     font-size: 10.5px;

@@ -21,9 +21,6 @@ export async function openTile(page: Page, key: string) {
   )?.[0];
   if (!tab) throw Error("Missing debug tile " + key);
   await openDebug(page);
-  // An open sheet covers the tabs.
-  const back = page.locator("#debugPanel .sheet-back:visible");
-  if (await back.count()) await back.click();
   await page.click("#tab-" + tab);
 }
 export async function reserveScene(page: Page, id: string) {
