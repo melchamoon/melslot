@@ -375,19 +375,54 @@ await test("8Gの通過では当選を後半に持ち越し、1曲目の失敗�
   }
 });
 
+await test("押し順ベルは白のまま抽選せず、共通ベルだけを青で抽選する", () => {
+  for (const route of ["fail8", "fail16", "retry16"] as const) {
+    // The checkpoint and the first song draw without a colored lamp.
+    for (const game of [1, 8, 9]) {
+      for (const role of ["bell", "common"] as const) {
+        const s = initial();
+        spin(s, route);
+        assert(s.cue);
+        s.cue.prize = "";
+        play(s, game - 1);
+        // Below the blue win rate, and above the direct award rate.
+        spin(s, role, 0.05);
+        assert.equal(s.cue?.prize, role === "common" ? "cz" : "");
+        if (game === 1)
+          assert.deepEqual(s.cue?.course?.marks, [role === "common" ? 1 : 0]);
+      }
+    }
+  }
+  // A natural draw decides the common bell before the lamp.
+  for (const [share, mark] of [
+    [0.17, 1],
+    [0.18, 0],
+  ] as const) {
+    const s = initial();
+    spin(s, "fail8");
+    // The role, the direct award, the common bell and then the lamp.
+    const rolls = [0.2, 0.99, share];
+    assert(start(s, "", () => rolls.shift() ?? 0.99));
+    assert.equal(s.spin?.role, "bell");
+    assert.equal(!!s.spin?.common, mark === 1);
+    finish(s);
+    assert.deepEqual(s.cue?.course?.marks, [mark]);
+  }
+});
+
 await test("同一設定の色別当選率は3経路と8G目の追加抽選で共通", () => {
   for (const setting of [1, 6] as const) {
     const rates =
       setting === 1
         ? ([
-            ["bell", 0.0586, 0.0587],
-            ["cherry", 0.1465, 0.1466],
-            ["strong", 0.2491, 0.2492],
+            ["common", 0.0669, 0.067],
+            ["cherry", 0.1674, 0.1675],
+            ["strong", 0.2847, 0.2848],
           ] as const)
         : ([
-            ["bell", 0.084, 0.0841],
-            ["cherry", 0.2091, 0.2092],
-            ["strong", 0.355, 0.3551],
+            ["common", 0.0975, 0.0976],
+            ["cherry", 0.2427, 0.2428],
+            ["strong", 0.4121, 0.4122],
           ] as const);
     for (const [role, win, miss] of rates) {
       for (const route of ["fail8", "fail16", "retry16"] as const) {
@@ -399,7 +434,7 @@ await test("同一設定の色別当選率は3経路と8G目の追加抽選で�
             assert(s.cue);
             s.cue.prize = "";
             play(s, game - 1);
-            spin(s, role, rate * (setting === 1 ? 0.986 : 1.008));
+            spin(s, role, rate);
             assert.equal(Boolean(s.cue?.prize), rate === win);
           }
         }

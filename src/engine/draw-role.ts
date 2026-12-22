@@ -1,3 +1,4 @@
+import { standardSetting } from "./settings.ts";
 import type { Mode, Role, Setting } from "./types.ts";
 
 // Common to the reels, the ST conversion calculation and the simulator.
@@ -11,6 +12,19 @@ export const triggerRates = {
   replay: 1 / 7.3,
 } as const;
 export const normalBellRate = 0.061;
+// One common bell per this many games, by setting. The other bells need a
+// stop order. Setting 7 doubles all bells and keeps the same share.
+const commonBellGames = {
+  1: 95.8,
+  2: 95.8,
+  3: 95.8,
+  4: 87.6,
+  5: 83.2,
+  6: 79.1,
+} as const;
+export function commonBellShare(setting: Setting) {
+  return 1 / (commonBellGames[standardSetting(setting)] * normalBellRate);
+}
 
 const settingSevenRates = {
   middleCherry: triggerRates.middleCherry * 2,

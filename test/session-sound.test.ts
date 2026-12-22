@@ -175,9 +175,9 @@ await test("練習の青緑赤だけ新たな1マスの点灯時に鳴り、同�
       practice(flag, flag);
     practice("miss", "");
     practice("chance", "excellent", "session");
-    practice("bell", "skillUp", "bell");
+    practice("common", "skillUp", "bell");
     practice("melon", "excellent", "melon");
-    practice("miss", "");
+    practice("bell", "", "bell");
   }
   assert.equal(s.cue?.left, 3);
   practice("miss", "");

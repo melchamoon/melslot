@@ -226,6 +226,14 @@ export function drawSpin(
     const skill = prologueSkill(s, role, rng);
     if (skill) s.spin.openingSkill = skill;
   }
+  // The practice lamps tell common bells from the rest, so decide it first.
+  if (
+    !force &&
+    (s.mode === "normal" || s.mode === "cz") &&
+    role === "bell" &&
+    commonBell(s, rng)
+  )
+    s.spin.common = true;
   if (force && isPracticeFlag(force)) s.spin.cue = presetCue(s, force, rng);
   if (s.mode === "normal" && !event)
     normalDraw(s, s.spin, rng, origin ? parkPreset : undefined, skipParkGate);
@@ -254,11 +262,4 @@ export function drawSpin(
         !readyForFinale(s, consumption)))
   )
     s.spin.ticketDrive = rng() < 1 / 32;
-  if (
-    !force &&
-    (s.mode === "normal" || s.mode === "cz") &&
-    role === "bell" &&
-    commonBell(s, rng)
-  )
-    s.spin.common = true;
 }

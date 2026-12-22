@@ -1,5 +1,6 @@
 import { standardSetting, settingZeroNormalScale } from "./settings.ts";
 import { activeCeiling, ceilings } from "./ceiling.ts";
+import { commonBellShare } from "./draw-role.ts";
 import type { Random, Setting, Cue, Spin, GameState } from "./types.ts";
 import { parkDraw, settlePark, type ParkPreset } from "./park.ts";
 import {
@@ -20,7 +21,6 @@ import { countStamp, drawFullStamp, stampCapacity } from "./stamp.ts";
 // 通常時の抽選。すべてレバー時に確定し、第3停止まで結果を spin に保持する。
 const normalRates = {
   1: {
-    commonBell: 95.8,
     chanceBoost: 0.383,
     boost151: 0.5,
     direct: 22429.5,
@@ -28,7 +28,6 @@ const normalRates = {
     high: 0.026,
   },
   2: {
-    commonBell: 95.8,
     chanceBoost: 0.383,
     boost151: 0.5,
     direct: 19006.5,
@@ -36,7 +35,6 @@ const normalRates = {
     high: 0.03,
   },
   3: {
-    commonBell: 95.8,
     chanceBoost: 0.391,
     boost151: 0.5,
     direct: 15454.1,
@@ -44,7 +42,6 @@ const normalRates = {
     high: 0.039,
   },
   4: {
-    commonBell: 87.6,
     chanceBoost: 0.41,
     boost151: 0.547,
     direct: 10809.3,
@@ -52,7 +49,6 @@ const normalRates = {
     high: 0.042,
   },
   5: {
-    commonBell: 83.2,
     chanceBoost: 0.43,
     boost151: 0.586,
     direct: 7809.6,
@@ -60,7 +56,6 @@ const normalRates = {
     high: 0.051,
   },
   6: {
-    commonBell: 79.1,
     chanceBoost: 0.449,
     boost151: 0.625,
     direct: 6263.7,
@@ -76,9 +71,7 @@ export function nextCeiling(setting: Setting, r: number) {
   return r < 0.074 ? ceilings[3] : ceilings[4];
 }
 export function commonBell(s: GameState, rng: Random) {
-  return (
-    rng() < 1 / (normalRates[standardSetting(s.setting)].commonBell * 0.061)
-  );
+  return rng() < commonBellShare(s.setting);
 }
 export function direct(s: GameState, rng: Random) {
   return (

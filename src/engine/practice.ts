@@ -8,8 +8,13 @@ import type {
   Hint,
   Route,
 } from "./types.ts";
-import { settingZeroNormalScale } from "./settings.ts";
-import { normalBellRate, triggerRates } from "./draw-role.ts";
+import { settings, settingZeroNormalScale } from "./settings.ts";
+import {
+  commonBellShare,
+  normalBellRate,
+  roleRates,
+  triggerRates,
+} from "./draw-role.ts";
 
 export const practiceCheckpointGame = 750;
 export const practiceFlags = {
@@ -132,12 +137,16 @@ const replayBlueLimit = 0.86;
 const replayGreenLimit = 0.98;
 const rareGreenLimit = 0.66;
 
-function roleHint(role: Role, r: number): Hint {
+function roleHint(
+  { role, common }: Pick<Spin, "role" | "common">,
+  r: number,
+): Hint {
   switch (role) {
     case "miss":
       return 0;
     case "bell":
-      return 1;
+      // Only a common bell is drawn. A bell with a stop order stays white.
+      return common ? 1 : 0;
     case "replay":
       return r < replayBlueLimit ? 1 : r < replayGreenLimit ? 2 : 3;
     case "cherry":
@@ -151,17 +160,26 @@ function roleHint(role: Role, r: number): Hint {
 const hintWinRates = [0, 0.08, 0.2, 0.34] as const;
 const hintWinRatesSix = [0, 0.125, 0.311, 0.528] as const;
 
-function practiceWinScale([, blue, green, red]:
-  typeof hintWinRates | typeof hintWinRatesSix) {
-  const weak = triggerRates.cherry + triggerRates.melon + triggerRates.chance;
-  const expected =
-    normalBellRate * blue +
-    triggerRates.replay *
+type HintWinRates = typeof hintWinRates | typeof hintWinRatesSix;
+// Average win rate of one practice game when this many bells light blue.
+function lampAverage(
+  [, blue, green, red]: HintWinRates,
+  bells: number,
+  rates: ReturnType<typeof roleRates> = triggerRates,
+) {
+  const weak = rates.cherry + rates.melon + rates.chance;
+  return (
+    bells * blue +
+    rates.replay *
       (replayBlueLimit * blue +
         (replayGreenLimit - replayBlueLimit) * green +
         (1 - replayGreenLimit) * red) +
     weak * (rareGreenLimit * green + (1 - rareGreenLimit) * red) +
-    triggerRates.strong * red;
+    rates.strong * red
+  );
+}
+function practiceWinScale(hints: HintWinRates) {
+  const expected = lampAverage(hints, normalBellRate);
   // Middle cherry takes its own award path. Match the original weighted
   // probability of no practice win across the three routes.
   const mean = expected / (1 - triggerRates.middleCherry);
@@ -185,6 +203,18 @@ function practiceWinScale([, blue, green, red]:
 
 const winScale = practiceWinScale(hintWinRates);
 const winScaleSix = practiceWinScale(hintWinRatesSix);
+// Bells with a stop order no longer win. Raise every colour by the same
+// factor so that one game, and so the whole practice, wins as often as when
+// all bells were drawn.
+const commonBellBalance = settings.map((setting) => {
+  const hints = setting >= 6 ? hintWinRatesSix : hintWinRates;
+  const rates = roleRates(setting);
+  const bells = normalBellRate * (setting === 7 ? 2 : 1);
+  return (
+    lampAverage(hints, bells, rates) /
+    lampAverage(hints, bells * commonBellShare(setting), rates)
+  );
+});
 // Compensate for the changed HOLD lengths at the CZ entry lottery. Keep
 // the mark colours, routes and all ST presentation weights independent.
 const entryBalance = [1, 0.986, 0.995, 0.99, 1.01, 1.033, 1.008, 1] as const;
@@ -198,7 +228,8 @@ function drawPracticePrize(
   if (!mark || setting === 0) return "";
   const rates = setting >= 6 ? hintWinRatesSix : hintWinRates;
   const scale = setting >= 6 ? winScaleSix : winScale * 1.09;
-  if (rng() >= rates[mark] * scale * entryBalance[setting]) return "";
+  const balance = entryBalance[setting] * commonBellBalance[setting];
+  if (rng() >= rates[mark] * scale * balance) return "";
   return rng() < high ? "high" : "cz";
 }
 
@@ -236,15 +267,15 @@ function practiceStep(
   c: Cue,
   rng: Random,
   forced?: Hint,
-  draw?: { role: Role; high: number; setting: Setting },
+  draw?: { spin: Spin; high: number },
 ): Cue {
   const stage = c.course!;
   const chosen = forced ?? stage.nextHint;
   const mark =
-    c.left === 1 ? 0 : (chosen ?? (draw ? roleHint(draw.role, rng()) : 0));
+    c.left === 1 ? 0 : (chosen ?? (draw ? roleHint(draw.spin, rng()) : 0));
   // A won retry still loses its first song and wins after the second half.
   if (draw && chosen === undefined && !c.prize) {
-    const prize = drawPracticePrize(mark, rng, draw.high, draw.setting);
+    const prize = drawPracticePrize(mark, rng, draw.high, draw.spin.setting);
     if (prize) c = { ...c, prize };
   }
   const marks = [...stage.marks, mark];
@@ -272,7 +303,7 @@ export function advanceCue(
   const practice = inPractice(c);
   const latePrize =
     !hit && (!practice || c.left === 1) && (!c.prize || retrying(c))
-      ? drawPracticePrize(roleHint(spin.role, rng()), rng, high, spin.setting)
+      ? drawPracticePrize(roleHint(spin, rng()), rng, high, spin.setting)
       : "";
   if (hit) {
     c.prize = c.prize ? "high" : hit;
@@ -283,12 +314,7 @@ export function advanceCue(
     // A late win can replace the planned failure of the first song.
     if (c.course && retrying(c)) c.course = { ...c.course, route: "short" };
   }
-  if (practice)
-    spin.cue = practiceStep(c, rng, undefined, {
-      role: spin.role,
-      high,
-      setting: spin.setting,
-    });
+  if (practice) spin.cue = practiceStep(c, rng, undefined, { spin, high });
   else if (c.left > 1) spin.cue = { ...c, left: c.left - 1 };
   else if (c.course && retrying(c)) spin.cue = secondHalf(c, c.course.marks);
   else {
