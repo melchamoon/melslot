@@ -33,6 +33,9 @@ async function open(page: Page, patch: Partial<GameState> = {}) {
     },
   );
   await page.reload();
+  // The keys already work while the fonts load. A lever pulled before the
+  // first paint counts as a restored picture, which never leans in.
+  await expect(page.locator("#startupLoading")).toHaveCount(0);
 }
 async function line(page: Page, actor: string, text: string, art?: string) {
   await expect(page.locator(lyric)).toHaveText(text);

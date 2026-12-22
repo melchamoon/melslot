@@ -35,6 +35,8 @@ async function load(page: Page, talk: string, values: Partial<GameState> = {}) {
     s,
   );
   await page.reload();
+  // A lever pulled before the first paint counts as a restored picture.
+  await expect(page.locator("#startupLoading")).toHaveCount(0);
 }
 
 async function picture(page: Page, kind: string, beat: string) {
