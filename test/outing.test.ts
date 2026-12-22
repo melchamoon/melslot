@@ -433,14 +433,14 @@ await test("日常全地点で6通りの入場順を使い切り、境界で同�
 await test("日常全地点で切替待ちの復元、5Gと6G、別の場所の絵と重複の修復", () => {
   for (const place of Object.keys(pictures).filter(isDailyPlace)) {
     const [a, b, c] = ids(place);
-    const fallback = { art: a, next: [b, c], remaining: 12 };
+    const expectedArt = { art: a, next: [b, c], remaining: 12 };
     for (const broken of [
       undefined,
       { art: place === "outing" ? "gate" : "street", next: [], remaining: 0 },
       { art: b, next: [a, a], remaining: 4 },
       { art: c, next: [b], remaining: -1 },
     ]) {
-      assert.deepEqual(restoreOuting(broken, place), fallback);
+      assert.deepEqual(restoreOuting(broken, place), expectedArt);
     }
     for (const remaining of [5, 6]) {
       const s = initial({
