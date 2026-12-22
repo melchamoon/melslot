@@ -96,10 +96,10 @@ await test("上位は常にチェリーとスイカがVで、当選は200枚以�
 
 await test("レベルごとに100等分して変換・ボーナス・フェイクを検算", () => {
   for (const [role, part, display, wins] of [
-    ["replay", 0, 40, [10, 25, 100]],
-    ["cherry", 1, 100, [40, 50, 100]],
-    ["melon", 2, 100, [40, 50, 100]],
-    ["chance", 3, 70, [20, 30, 100]],
+    ["replay", 0, 40, [12, 30, 100]],
+    ["cherry", 1, 100, [48, 60, 100]],
+    ["melon", 2, 100, [48, 60, 100]],
+    ["chance", 3, 70, [24, 36, 100]],
     ["strong", 3, 100, [100, 100, 100]],
   ] as const) {
     const s = live(role === "cherry" ? "guitar" : "drum");
@@ -164,7 +164,7 @@ await test("プロローグBONUSのスキルを初回20Gへ継承し、前半50G
 
 await test("HOLD 1・2Gともに再変換せず、書き換え・昇格後の役とボーナスを別に精算", () => {
   const s = live();
-  assert(start(s, "replay", () => 0.1));
+  assert(start(s, "replay", () => 0.12));
   assert.equal(s.spin?.rush?.hold?.left, 2);
   for (const i of [1, 0, 2]) stop(s, i);
   assert.equal(s.hold?.right, undefined);

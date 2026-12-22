@@ -102,7 +102,7 @@ const freezeRates = {
 export const reviveRate = 0.125;
 
 // Adjust CZ success without changing the role or freeze-color draws.
-const successWeights = [0.5, 0.955, 0.935, 0.935, 0.935, 0.94, 1, 1] as const;
+const successWeights = [0.5, 1.13, 1.165, 1.195, 1.25, 1.285, 1, 1] as const;
 function pickColor(weights: readonly number[], r: number): FreezeColor {
   for (const [i, weight] of weights.entries())
     if ((r -= weight) < 0) return freezeColors[i];

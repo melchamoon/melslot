@@ -54,7 +54,8 @@ await test("全STで点灯した対応役は必ず発展し、Lv.0と各ボー�
         for (const skill of [0, 1, 2]) {
           s.skills[part] = skill;
           const lv = instrument ? 2 : Math.max(skill, phase === "st" ? 1 : 0);
-          const win = [low, high, 1][lv];
+          const weight = phase === "main" ? 1.2 : 1;
+          const win = Math.min(1, [low * weight, high * weight, 1][lv]);
           const gate = lv ? 1 : entry;
           for (const roll of [
             0,
@@ -82,8 +83,8 @@ await test("全STで点灯した対応役は必ず発展し、Lv.0と各ボー�
 await test("設定6では区間別の当選率を入口とHOLDに適用し、発展条件とVを保つ", () => {
   for (const [phase, upper, winningRoll, losingRoll] of [
     ["intro", false, 0.099, 0.101],
-    ["main", false, 0.141, 0.143],
-    ["main", true, 0.149, 0.151],
+    ["main", false, 0.14, 0.142],
+    ["main", true, 0.148, 0.15],
     ["st", false, 0.229, 0.231],
     ["st", true, 0.262, 0.263],
   ] as const) {

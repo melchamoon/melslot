@@ -80,7 +80,7 @@ await test("通常・超・和楽器はハズレと小役でフリーズ率を�
       color: "rainbow",
     });
   for (const color of freezeColors) {
-    const rate = freezeWins[color] * (color === "rainbow" ? 1 : 0.955);
+    const rate = freezeWins[color] * (color === "rainbow" ? 1 : 1.13);
     const win = (r: number) =>
       freezeDraw(session("cz"), "miss", () => r, {
         ...preset,
@@ -114,8 +114,8 @@ await test("上位の復活抽選は最終Gで通常抽選に落ちたときだ�
   for (const [kind, left, roll, calls, color] of [
     ["cz", 1, 0, 2, "blue"],
     ["extra", 2, 0, 1, undefined],
-    ["extra", 1, 0.119374, 2, "rainbow"],
-    ["extra", 1, 0.119375, 3, "blue"],
+    ["extra", 1, 0.141249, 2, "rainbow"],
+    ["extra", 1, 0.141251, 3, "blue"],
   ] as const) {
     let count = 0;
     // 0.9 skips the freeze. Only the revival draws a second time, and a lost

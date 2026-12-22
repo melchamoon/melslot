@@ -22,10 +22,34 @@ const conversion = {
   strong: { part: 3, win: [1, 1, 1], display: 1 },
 };
 type Trigger = keyof typeof conversion;
-const settingSixWeights = {
-  normal: { main: 1.42, st: 0.92 },
-  upper: { main: 1.5, st: 1.05 },
+// Weights on the winning intervals of the first and the encore section.
+// Settings 1 to 5 share theirs between regular and upper lives.
+const sectionWeights = {
+  1: { main: 1.2, st: 1 },
+  2: { main: 1.2, st: 1 },
+  3: { main: 1.25, st: 1 },
+  4: { main: 1.35, st: 1 },
+  5: { main: 1.4, st: 1 },
+  6: { main: 1.413, st: 0.92 },
+  7: { main: 0.8733, st: 0.5658 },
 } as const;
+const upperWeights = {
+  6: { main: 1.493, st: 1.05 },
+  7: { main: 0.9225, st: 0.64575 },
+} as const;
+function sectionWeight({
+  setting,
+  phase,
+  upper,
+}: Pick<GameState, "setting" | "phase" | "upper">) {
+  if (setting === 0) return 0.25;
+  if (phase !== "main" && phase !== "st") return 1;
+  const row =
+    upper && (setting === 6 || setting === 7)
+      ? upperWeights[setting]
+      : sectionWeights[setting];
+  return row[phase];
+}
 export function isTrigger(role: string): role is Trigger {
   return Object.hasOwn(conversion, role);
 }
@@ -35,14 +59,8 @@ export function chances(s: GameState, role: Trigger) {
   // Gift lamps and the encore floor use the same threshold. A lit role
   // always starts a story, but only its winning interval grants a right.
   const enter = lv >= 1 ? 1 : display;
-  const weights = settingSixWeights[s.upper ? "upper" : "normal"];
-  const weight =
-    s.setting >= 6 && (s.phase === "main" || s.phase === "st")
-      ? weights[s.phase] * (s.setting === 7 ? 0.615 : 1)
-      : s.setting === 0
-        ? 0.25
-        : 1;
-  const chance = win[lv] === 1 ? 1 : Math.min(enter, win[lv] * weight);
+  const chance =
+    win[lv] === 1 ? 1 : Math.min(enter, win[lv] * sectionWeight(s));
   return { part, chance, enter };
 }
 

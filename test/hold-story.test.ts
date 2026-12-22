@@ -33,7 +33,7 @@ await test("アンコールは非Vのリプレイ・レア役も必ず発展。�
   ] as const) {
     const s = encore();
     if (role === "cherry") s.track = "guitar";
-    const gifted: GameState = { ...s, phase: "main", skills: [1, 1, 1, 1] };
+    const gifted: GameState = { ...s, phase: "intro", skills: [1, 1, 1, 1] };
     for (const value of [0, win - 1e-6, win, oldLimit, 1 - Number.EPSILON]) {
       let calls = 0;
       const hold = rushDraw(s, role, () => (calls++ ? 0.98 : value))?.hold;
