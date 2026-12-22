@@ -60,7 +60,12 @@ await test("滞在終了と返答は第三停止で保持し、BET・途中復�
   keepReply(s, reply);
   const { text } = playLine(s);
   assert(text);
-  assert.deepEqual(s.daily, { place: "night", remaining: 0, pending: true });
+  assert.deepEqual(s.daily, {
+    place: "night",
+    remaining: 0,
+    pending: true,
+    outing: { art: "gate", next: ["locker", "passage"], remaining: 11 },
+  });
   assert(maxBet(s));
   s = restoreGameState(structuredClone(s));
   assert.equal(screenPlace(s), "night");
@@ -196,6 +201,7 @@ await test("旧選曲画面のセーブは同じ滞在をめるの部屋で続�
   s.games = s.since = 48;
   assert(start(s, "miss", () => 0.98));
   turn(s);
+  delete s.daily.outing;
   const old = {
     game: s.games,
     text: "ふふ、もう決めてあるよ。",
@@ -206,6 +212,11 @@ await test("旧選曲画面のセーブは同じ滞在をめるの部屋で続�
   ).s;
   assert.equal(screenPlace(restored), "duo");
   assert.equal(dailyLocations[restored.daily.place], "めるの部屋");
+  s.daily.outing = {
+    art: "bed",
+    next: ["album", "room-window"],
+    remaining: 12,
+  };
   assert.deepEqual(restored.daily, s.daily);
   assert.equal(playLine(restored).text, "");
   assert.equal(restored.reply, undefined);

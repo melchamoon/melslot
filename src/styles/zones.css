@@ -1,49 +1,5 @@
-/* Each location has its own still. The film layer is reserved for a bonus. */
-[data-zone="normal"][data-location="arcade"] .lcd {
-  background-image: url(/assets/arcade.jpg);
-}
-[data-zone="normal"][data-location="duo"] .lcd {
-  background-image: url(/assets/daily-mel-room.jpg);
-}
-/* The same painting with one small thing changed, for a whole stay. The
-   usual one stays beneath it in case the other cannot be fetched. */
-[data-zone="normal"][data-location="duo"][data-scenery] .lcd {
-  background-image:
-    url(/assets/daily-mel-room-2.jpg), url(/assets/daily-mel-room.jpg);
-}
-[data-zone="normal"][data-location="night"] .lcd {
-  background-image: url(/assets/daily-school.jpg);
-}
-[data-zone="normal"][data-location="walk"] .lcd {
-  background-image: url(/assets/daily-walk.jpg);
-}
-[data-zone="normal"][data-location="diner"] .lcd {
-  background-image: url(/assets/daily-diner.jpg);
-}
-[data-zone="normal"][data-location="instruments"] .lcd {
-  background-image: url(/assets/daily-instruments.jpg);
-}
-[data-zone="normal"][data-location="records"] .lcd {
-  background-image: url(/assets/daily-records.jpg);
-}
-[data-zone="normal"][data-location="store"] .lcd {
-  background-image: url(/assets/daily-store.jpg);
-}
-[data-zone="normal"][data-location="river"] .lcd {
-  background-image: url(/assets/daily-river.jpg);
-}
-[data-zone="normal"][data-location="river"][data-scenery] .lcd {
-  background-image:
-    url(/assets/daily-river-2.jpg), url(/assets/daily-river.jpg);
-}
-[data-zone="normal"][data-location="outing"] .lcd {
-  background-image: url(/assets/daily-outing.jpg);
-}
-[data-zone="normal"][data-location="outing"][data-outing="window"] .lcd {
-  background-image: url(/assets/daily-outing-window.jpg);
-}
-[data-zone="normal"][data-location="outing"][data-outing="bench"] .lcd {
-  background-image: url(/assets/daily-outing-bench.jpg);
+[data-zone="normal"][data-outing] .lcd {
+  background-image: var(--daily-image);
 }
 
 [data-zone="chance"] .lcd {

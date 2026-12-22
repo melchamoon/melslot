@@ -26,7 +26,7 @@ almost | M:surprise 落ちそう！ | M:focus …… | N:focus …… | M:sad �
 photo #photo | N 写真だけ撮って帰る？ | = | M:joy くま、もっと笑って！
 clap | M:joy 取れた人に拍手しよ！ | N:joy …… | = | N:shy 知らない人に頭下げられた。
 empty-hug | N:doubt 何か抱えてるの？ | = | M:smug 心の中のくま！
-dizzy | M:panic 光がいっぱいで目がまわる。 | = | N 座ろ。飲み物買ってくる。
+dizzy | M:panic 光がいっぱいで目がまわる。 | = | N ちょっと休憩しよ。
 squat | N:doubt しゃがんで何してるの。 | = | M:focus うさぎの気持ちになってる。
 strategy | M:smug 作戦がある！ | N 聞くよ。 | = | M:shy ……がんばる。
 counting | N さっきから、数えてる？ | = | M:panic 数えたら負けなの！

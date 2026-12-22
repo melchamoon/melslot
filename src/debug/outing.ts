@@ -1,16 +1,10 @@
-import { outingFinish } from "../daily-stage.ts";
+import { isDailyPlace, outingFinish } from "../daily-stage.ts";
 import { $, element } from "../dom.ts";
 import type { GameState } from "../engine/types.ts";
-import { isOutingArt, outingArts } from "../outing.ts";
+import { isOutingArt, pictures } from "../outing.ts";
 
 export function outingChoice() {
-  return (
-    '<label class="debug-row" id="outingChoice" hidden>最初の絵<select id="outingArt"><option value="">ランダム</option>' +
-    Object.entries(outingArts)
-      .map(([id, title]) => `<option value="${id}">${title}</option>`)
-      .join("") +
-    "</select></label>"
-  );
+  return '<label class="debug-row" id="outingChoice" hidden>最初の絵<select id="outingArt"></select></label>';
 }
 export function outingTools() {
   return (
@@ -21,12 +15,16 @@ export function outingTools() {
 
 export function chosenArt() {
   const { value } = element(HTMLSelectElement, "#outingArt");
-  return isOutingArt(value) ? value : undefined;
+  const place = element(HTMLSelectElement, "#dailyPlace").value;
+  return isDailyPlace(place) && isOutingArt(value, place) ? value : undefined;
 }
 
 function status(s: GameState) {
   const { outing, remaining } = s.daily;
   if (!outing) return "この場所へ移動すると、絵の状態を表示します。";
+  const outingArts = Object.fromEntries(
+    pictures[s.daily.place].map(([id, label]) => [id, label]),
+  );
   const next = outing.next.length
     ? outingArts[outing.next[0]]
     : outingArts[outing.art] + "以外から抽選";
@@ -45,13 +43,25 @@ export function setupOuting(state: () => GameState, commit: () => void) {
   const button = element(HTMLButtonElement, "#turnOuting");
   function display() {
     const s = state();
-    const hidden = place.value !== "outing";
+    const id = place.value;
+    const hidden = !isDailyPlace(id);
     $("outingChoice").hidden = $("outingTools").hidden = hidden;
+    const select = element(HTMLSelectElement, "#outingArt");
+    if (select.dataset.place !== id) {
+      select.dataset.place = id;
+      select.replaceChildren(new Option("ランダム", ""));
+      if (!hidden)
+        for (const [i, [key, label]] of pictures[id].entries())
+          select.add(new Option("ABC"[i] + "・" + label, key));
+    }
     if (hidden) return;
-    const text = status(s);
+    const active = s.daily.place === id;
+    const text = active
+      ? status(s)
+      : "この場所へ移動すると、絵の状態を表示します。";
     if ($("outingStatus").textContent !== text)
       $("outingStatus").textContent = text;
-    button.disabled = !s.daily.outing?.remaining;
+    button.disabled = !active || !s.daily.outing?.remaining;
   }
   place.addEventListener("change", display);
   button.onclick = () => {

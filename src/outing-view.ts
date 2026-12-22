@@ -1,24 +1,30 @@
 import { element } from "./dom.ts";
 import { asset } from "./files.ts";
-import type { OutingArt } from "./outing.ts";
+import type { DailyPlace } from "./daily-stage.ts";
+import { showAtmosphere } from "./normal-atmosphere.ts";
+import { pictures, type OutingArt } from "./outing.ts";
 import "./styles/outing.css";
 
 const cabinet = element("main");
-const files: Record<OutingArt, string> = {
-  street: "daily-outing",
-  window: "daily-outing-window",
-  bench: "daily-outing-bench",
-};
+const lcd = element(".lcd");
+const angles = Object.fromEntries(
+  Object.values(pictures)
+    .flat()
+    .map(([id, , file, daylight]) => [id, { file, daylight }]),
+);
 const layers = "outing-view";
 
 interface Request {
   art: OutingArt;
   image: HTMLImageElement;
   ready: boolean;
+  delayed?: boolean;
   // The game and stop at which the change was asked for.
   moment: string;
 }
 interface Visit {
+  place: DailyPlace;
+  alt: boolean;
   shown: OutingArt;
   request?: Request;
   // Hold the other pictures, so a change rarely has to wait for one.
@@ -27,36 +33,62 @@ interface Visit {
 let visit: Visit | undefined;
 let now = { moment: "", lever: false };
 
-function picture(art: OutingArt) {
+function paint(here: Visit, art: OutingArt) {
+  cabinet.dataset.outing = art;
+  const url = (name: string) =>
+    'url("' +
+    new URL(asset("assets/" + name + ".jpg"), document.baseURI).href +
+    '")';
+  const { file, daylight } = angles[art];
+  deck().style.setProperty("--daylight", daylight ?? "");
+  const original = pictures[here.place][0][0] === art;
+  lcd.style.setProperty(
+    "--daily-image",
+    original && here.alt ? url(file + "-2") + "," + url(file) : url(file),
+  );
+  deck().toggleAttribute("data-original", original);
+  showAtmosphere(
+    deck(),
+    original && !cabinet.hasAttribute("data-calm") ? here.place : undefined,
+  );
+}
+function picture(here: Visit, art: OutingArt) {
   const image = new Image();
   image.alt = "";
   image.draggable = false;
-  image.src = asset("assets/" + files[art] + ".jpg");
+  image.src = asset(
+    "assets/" +
+      angles[art].file +
+      (here.alt && pictures[here.place][0][0] === art ? "-2" : "") +
+      ".jpg",
+  );
   return image;
 }
 
 // The LCD paints the arriving picture itself, under the ordinary cut from
 // the last place. Only a missing file falls back to the original one.
-function enter(art: OutingArt) {
-  const here: Visit = { shown: art, warm: [] };
+function enter(place: DailyPlace, alt: boolean, art: OutingArt) {
+  const original = pictures[place][0][0];
+  const here: Visit = { place, alt, shown: art, warm: [] };
   visit = here;
-  cabinet.dataset.outing = art;
-  for (const other of ["street", "window", "bench"] as const) {
-    const image = picture(other);
+  paint(here, art);
+  for (const [other] of pictures[place]) {
+    const image = picture(here, other);
     if (other !== art) image.fetchPriority = "low";
     here.warm.push(image);
-    if (other !== art || art === "street") continue;
+    if (other !== art || art === original) continue;
     image.decode().catch(() => {
-      if (visit !== here || here.shown !== art) return;
-      here.shown = cabinet.dataset.outing = "street";
+      if (visit !== here || here.shown !== art || here.request) return;
+      here.shown = original;
+      paint(here, original);
       // Remember the attempt. The next change of picture asks afresh.
-      here.request ??= { art, image, ready: false, moment: "" };
+      here.request = { art, image, ready: false, moment: "" };
     });
   }
 }
 
 function ask(here: Visit, art: OutingArt): Request {
-  const image = picture(art);
+  const image = picture(here, art);
   // A picture held since the arrival is complete at once, even in fast play.
   const ready = image.complete && image.naturalWidth > 0;
   const request: Request = { art, image, ready, moment: now.moment };
@@ -64,7 +96,12 @@ function ask(here: Visit, art: OutingArt): Request {
   void image.decode().then(
     () => {
       request.ready = true;
-      if (visit === here) present(here);
+      // A late picture waits for another quiet lever. A debug move can
+      // also request a picture at rest, without a game to finish.
+      if (visit !== here || here.request !== request) return;
+      if (request.moment.endsWith("/idle") && now.moment === request.moment)
+        present(here);
+      else request.delayed = true;
     },
     // Keep the picture on screen. Do not retry on every repaint.
     () => {},
@@ -76,14 +113,15 @@ function ask(here: Visit, art: OutingArt): Request {
 // another quiet lever, or for a reload to show it directly.
 function present(here: Visit) {
   const { request } = here;
-  if (!request?.ready || (request.moment !== now.moment && !now.lever)) return;
+  if (!request?.ready) return;
+  if (request.delayed && (!now.lever || request.moment === now.moment)) return;
   const { image, art } = request;
   here.request = undefined;
   here.shown = art;
   // The departing close-up supplies the dissolve on this lever.
   if (cabinet.querySelector(".lcd > .cue-shot-leaving[data-outing-shot]")) {
     for (const old of deck().querySelectorAll("." + layers)) old.remove();
-    cabinet.dataset.outing = art;
+    paint(here, art);
     return;
   }
   image.className = layers;
@@ -95,7 +133,8 @@ function present(here: Visit) {
       if (old === image) break;
       if (old.className === layers) old.remove();
     }
-    cabinet.dataset.outing = art;
+    paint(here, art);
+    image.dataset.settled = "";
   };
   deck().append(image);
 }
@@ -105,18 +144,27 @@ function leave() {
   if (!visit) return;
   visit = undefined;
   delete cabinet.dataset.outing;
+  lcd.style.removeProperty("--daily-image");
+  deck().removeAttribute("data-original");
+  deck().style.removeProperty("--daylight");
   for (const old of deck().querySelectorAll("." + layers)) old.remove();
 }
 
 // The state has already chosen. Painting it again changes nothing.
 export function showOuting(
-  art: OutingArt | undefined,
+  place: DailyPlace | undefined,
+  alt: boolean,
+  selected: OutingArt | undefined,
   moment: string,
   lever: boolean,
 ) {
-  if (!art) return leave();
+  if (!place) return leave();
+  const art = selected ?? pictures[place][0][0];
   now = { moment, lever };
-  if (!visit) return enter(art);
+  if (!visit || visit.place !== place || visit.alt !== alt) {
+    leave();
+    return enter(place, alt, art);
+  }
   if (art === visit.shown) visit.request = undefined;
   else if (visit.request?.art !== art) visit.request = ask(visit, art);
   present(visit);

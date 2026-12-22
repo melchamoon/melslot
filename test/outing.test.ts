@@ -1,7 +1,9 @@
+import { talkArt, talkBeat } from "../src/talks.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
   completeDaily,
+  isDailyPlace,
   enterDaily,
   newDaily,
   outingLever,
@@ -11,6 +13,8 @@ import { initial, maxBet, start, stop } from "../src/engine/game.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import {
   newOuting,
+  ids,
+  pictures,
   nextOuting,
   type Outing,
   outingLength,
@@ -287,7 +291,7 @@ await test("特別な場面では延期し、離れて戻れば新しい一巡�
   const again = newDaily(undefined, () => 0.9999);
   assert.equal(again.place, "outing");
   assert.equal(again.outing?.next.length, 2);
-  assert.equal(newDaily(undefined, () => 0).outing, undefined);
+  assert.equal(newDaily(undefined, () => 0).outing?.next.length, 2);
   for (const pick of ["street", "window", "bench"] as const)
     assert.equal(enterDaily("outing", pick).outing?.art, pick);
 });
@@ -325,7 +329,11 @@ await test("旧データと壊れた絵の状態だけを初期化し、場所�
   // Another place never carries a picture of the outing.
   const walk = initial({ place: "walk", remaining: 9, pending: false });
   Reflect.set(walk.daily, "outing", fallback);
-  assert.equal(restoreGameState(walk).daily.outing, undefined);
+  assert.deepEqual(restoreGameState(walk).daily.outing, {
+    art: "town",
+    next: ["bridge", "sunset"],
+    remaining: 12,
+  });
   assert.deepEqual(restoreOuting({ ...fallback, extra: 1 }), fallback);
 });
 
@@ -389,5 +397,98 @@ await test("デバッグの会話予約は表示中の絵と切替待ちを引�
   const elsewhere = initial();
   placeTalk(elsewhere, "diner.potato", own.daily);
   assert.equal(elsewhere.daily.place, "diner");
-  assert.equal(elsewhere.daily.outing, undefined);
+  assert.equal(elsewhere.daily.outing?.next.length, 2);
+});
+
+await test("日常全地点で6通りの入場順を使い切り、境界で同じ絵を続けない", () => {
+  const known = new Set<string>();
+  for (const place of Object.keys(pictures).filter(isDailyPlace)) {
+    const arts = ids(place);
+    for (const id of arts) {
+      assert(!known.has(id));
+      known.add(id);
+    }
+    const orders = new Set<string>();
+    for (const first of [0.1, 0.5, 0.9])
+      for (const second of [0, 0.8]) {
+        const rolls = [first, second, 0];
+        let state = newOuting(() => rolls.shift()!, undefined, place);
+        assert.equal(state.remaining, 8);
+        orders.add([state.art, ...state.next].join());
+        for (const id of state.next) {
+          state = nextOuting(state, () => 0.99, place);
+          assert.equal(state.art, id);
+          assert.equal(state.remaining, 16);
+        }
+        assert.deepEqual(state.next, []);
+        for (const r of [0, 0.99]) {
+          const round = nextOuting(state, () => r, place);
+          assert.notEqual(round.art, state.art);
+          assert.deepEqual(new Set([round.art, ...round.next]), new Set(arts));
+        }
+      }
+    assert.equal(orders.size, 6);
+  }
+});
+await test("日常全地点で切替待ちの復元、5Gと6G、別の場所の絵と重複の修復", () => {
+  for (const place of Object.keys(pictures).filter(isDailyPlace)) {
+    const [a, b, c] = ids(place);
+    const fallback = { art: a, next: [b, c], remaining: 12 };
+    for (const broken of [
+      undefined,
+      { art: place === "outing" ? "gate" : "street", next: [], remaining: 0 },
+      { art: b, next: [a, a], remaining: 4 },
+      { art: c, next: [b], remaining: -1 },
+    ]) {
+      assert.deepEqual(restoreOuting(broken, place), fallback);
+    }
+    for (const remaining of [5, 6]) {
+      const s = initial({
+        place,
+        remaining,
+        pending: false,
+        outing: { art: c, next: [b], remaining: 0 },
+      });
+      s.games = s.since = 160;
+      s.talks = { last: 160, recent: [] };
+      s.scenery = { place, alt: place === "river" || place === "duo" };
+      const resumed = restoreGameState(structuredClone(s));
+      assert.deepEqual(resumed.daily, s.daily);
+      lever(resumed);
+      assert.equal(art(resumed), remaining === 6 ? b : c);
+      assert.deepEqual(resumed.scenery, s.scenery);
+    }
+  }
+});
+
+await test("連作の最後の専用絵は該当する別オチだけで先読みする", () => {
+  for (const [id, other, ending, last] of [
+    ["walk.white-line", "bridge", "shoes", "walk-line-3"],
+    ["instruments.price", "dream", "coins", "instruments-coins"],
+    ["river.pigeons", "encore", "front-row", "river-cat"],
+  ]) {
+    const base = talkArt({ id });
+    assert.ok(base.length);
+    assert(!base.includes(last));
+    assert.deepEqual(talkArt({ id, ending: other }), base);
+    assert.deepEqual(talkArt({ id, ending }), [...base, last]);
+    for (const stops of [0, 1, 2])
+      assert.notEqual(talkBeat({ id, ending }, stops)?.art, last);
+    assert.equal(talkBeat({ id, ending }, 3)?.art, last);
+  }
+});
+
+await test("同じ場所の会話は移動待ちのときも背景の順番と0Gを引き継ぐ", () => {
+  const s = initial();
+  const previous = enterDaily("river", "water");
+  previous.pending = true;
+  previous.remaining = 0;
+  previous.outing!.remaining = 0;
+  placeTalk(s, "river.pigeons", previous);
+  assert.deepEqual(s.daily.outing, previous.outing);
+  assert(!s.daily.pending);
+  assert(
+    startTalk(s, { id: "river.pigeons", ending: "front-row" }, () => 0.98),
+  );
+  assert.deepEqual(s.daily.outing, previous.outing);
 });

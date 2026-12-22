@@ -118,6 +118,8 @@ export function setupDebug(host: Cabinet) {
     const state = structuredClone(resetForScene(own));
     const { id, ending, enters } = request;
     placeTalk(state, id, own.daily);
+    if (state.daily.place === own.daily.place && own.scenery)
+      state.scenery = { ...own.scenery };
     const details = inviteDetails(id, enters);
     prefs.force = details ? "boost" : "";
     delete prefs.details;
@@ -230,6 +232,13 @@ export function setupDebug(host: Cabinet) {
   const picture = element(HTMLSelectElement, "#scenery");
   destination.onchange = () => {
     picture.disabled = !hasScenery(destination.value);
+
+    const alt = picture.querySelector('option[value="alt"]');
+    if (alt)
+      alt.textContent =
+        destination.value === "training-room"
+          ? "小さな変化"
+          : "小さな変化（Aのみ）";
     if (picture.disabled) picture.value = "normal";
   };
   $("moveDaily").onclick = () => {

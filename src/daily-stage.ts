@@ -30,7 +30,7 @@ export interface DailyStage {
   remaining: number;
   pending: boolean;
   returnPending?: true;
-  // Which picture of the outing is on screen. Kept only during that stay.
+  // Which picture of this place is on screen. Kept only during that stay.
   outing?: Outing;
 }
 
@@ -70,25 +70,27 @@ export function newDaily(previous?: DailyPlace, rng?: Random): DailyStage {
   return stayAt(
     choices[Math.floor(venue * choices.length)],
     dailyDuration(duration),
-    rng,
   );
 }
 function stayAt(
   place: DailyPlace,
   remaining: number,
-  rng?: Random,
   art?: OutingArt,
 ): DailyStage {
   return {
     place,
     remaining,
     pending: false,
-    ...(place === "outing" ? { outing: newOuting(rng, art) } : {}),
+    outing: newOuting(undefined, art, place),
   };
 }
 // A new stay at a chosen place, for the debug menu.
 export function enterDaily(place: DailyPlace, art?: OutingArt) {
-  return stayAt(place, newDaily().remaining, undefined, art);
+  return stayAt(
+    place,
+    dailyDuration(crypto.getRandomValues(new Uint32Array(2))[1] / 2 ** 32),
+    art,
+  );
 }
 
 export function validDaily(value: unknown): value is DailyStage {
@@ -114,9 +116,7 @@ export function validDaily(value: unknown): value is DailyStage {
 
 // The picture is decoration. Repair it without touching the stay itself.
 export function restoreDaily({ outing, ...daily }: DailyStage): DailyStage {
-  return daily.place === "outing"
-    ? { ...daily, outing: restoreOuting(outing) }
-    : daily;
+  return { ...daily, outing: restoreOuting(outing, daily.place) };
 }
 
 function dailyScene(s: GameState) {
@@ -177,7 +177,6 @@ export function outingLever(s: GameState) {
   return (
     !!spin &&
     !spin.stopped.length &&
-    daily.place === "outing" &&
     !daily.pending &&
     daily.remaining > outingFinish &&
     dailyGame(s) &&
@@ -193,7 +192,7 @@ export function outingLever(s: GameState) {
 export function turnOuting(s: GameState, rng?: Random) {
   const { outing } = s.daily;
   if (!outing || outing.remaining || !outingLever(s)) return;
-  s.daily = { ...s.daily, outing: nextOuting(outing, rng) };
+  s.daily = { ...s.daily, outing: nextOuting(outing, rng, s.daily.place) };
 }
 
 export function completeDaily(s: GameState) {

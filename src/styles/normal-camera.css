@@ -129,6 +129,35 @@ main[inert] #backdrop[data-camera]::before {
 
 /* Only decoded shots are attached. Hold the same pan through the last
    frame of the return, independently of menu and playback pauses. */
-[data-location="outing"] .lcd:has(> [data-outing-shot]) #backdrop[data-camera] {
+.lcd:has(> [data-outing-shot]) #backdrop[data-camera] {
   animation-play-state: paused;
+}
+
+/* Alternate angles keep the pan, without projecting the original window. */
+[data-outing]:not([data-location="outing"])
+  #backdrop[data-camera]:not([data-original])::before {
+  background: radial-gradient(
+    ellipse 14% 14% at var(--daylight),
+    #fff7db29,
+    transparent
+  );
+}
+#backdrop:has(> .outing-view:not([data-settled]))::before,
+#backdrop:has(> .outing-view:not([data-settled])) .normal-atmosphere {
+  visibility: hidden;
+}
+
+/* The laces, prize bin, drinks and record sit low on the left. */
+main:is(
+    [data-outing="locker"],
+    [data-outing="prizes"],
+    [data-outing="drinks"],
+    [data-outing="turntable"]
+  )
+  .lcd:not(:has(> :is(#cueShot, .cue-shot-under)))
+  .lyric:has([data-speaker]) {
+  left: auto;
+  right: 3cqw;
+  max-width: 35cqw;
+  font-size: 3.5cqw;
 }

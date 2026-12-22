@@ -72,7 +72,12 @@ test("公園から規定G直前の日常へ復帰しても新しい場所を選�
       () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.daily,
     );
   const selected = await savedDaily();
-  expect(selected).toEqual({ place: "arcade", remaining: 40, pending: false });
+  expect(selected).toEqual({
+    place: "arcade",
+    remaining: 40,
+    pending: false,
+    outing: { art: "aisle", next: ["prizes", "rest"], remaining: 12 },
+  });
   await page.reload();
   await expect(page.locator("#stage")).toHaveText("ゲームセンター");
   await expect(page.locator(".spinning")).toHaveCount(3);
@@ -145,6 +150,7 @@ test("旧セーブの日常を初期化して保存し、途中のリールと�
     page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
   const restored = await saved();
   expect(restored.daily).toEqual({
+    outing: { art: "gate", next: ["locker", "passage"], remaining: 12 },
     place: "night",
     remaining: 40,
     pending: false,

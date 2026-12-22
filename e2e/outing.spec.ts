@@ -295,6 +295,7 @@ test("場所を離れたら、遅れて届いた絵も転換の途中の絵も�
   await stop(page);
   await openDebug(page, "draw");
   await page.selectOption("#dailyPlace", "river");
+  await page.selectOption("#outingArt", "grass");
   await page.click("#moveDaily");
   await expect(page.locator("#stage")).toHaveText("河川敷");
   deliver();
@@ -304,7 +305,7 @@ test("場所を離れたら、遅れて届いた絵も転換の途中の絵も�
     await image.decode();
   });
   await expect(page.locator(layer)).toHaveCount(0);
-  await expect(page.locator("main")).not.toHaveAttribute("data-outing");
+  await expect(page.locator("main")).toHaveAttribute("data-outing", "grass");
   await expect(page.locator("#backdrop")).toHaveCSS(
     "background-image",
     /daily-river[.]jpg/,
@@ -315,6 +316,7 @@ test("デバッグで絵を指定し、状態を見て、会話の後の静か�
   page,
 }) => {
   await openDebug(page, "draw");
+  await page.selectOption("#dailyPlace", "training-room");
   await expect(page.locator("#outingChoice")).toBeHidden();
   await expect(page.locator("#outingTools")).toBeHidden();
   await page.selectOption("#dailyPlace", "outing");

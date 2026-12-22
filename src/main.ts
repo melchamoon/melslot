@@ -1,4 +1,5 @@
 import { beginBar, barControls, barScreen, paintLamp } from "./session-bar.ts";
+import { drawScenery } from "./scenery.ts";
 import { newDaily } from "./daily-stage.ts";
 import { startRevival } from "./st-revival.ts";
 import { finaleGames } from "./engine/rules.ts";
@@ -161,6 +162,7 @@ function load(onlyChanged = false, startup = false) {
     if (!saved) {
       if (startup) {
         s.daily = newDaily();
+        s.scenery = drawScenery(s.daily.place);
         save();
       }
       return false;

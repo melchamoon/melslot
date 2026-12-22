@@ -3,7 +3,7 @@ sit | M 好きなとこ座って！ | = | N:doubt ……どこに？
 poster | N ポスター、また増えた？ | = | M 壁、まだ空いてるから！
 listen | M ここのドラム聴いて！ | = | N:sigh そこだけもう五回目。
 sticks #sticks | N スティック、何本あるの？ | = | M 数えたことない！
-cushion | M そのクッション、貸して？ | = | N 今、座ったとこだよ。
+cushion | M そのクッション、貸して？ | = | N 私も使いたいんだけど。
 newcomer #plush | N あ、この子…… | = | M うちの新入り！
 audience #plush | M:smug@duo-audience 特等席、ぜんぶ埋まった！ | N …… | N:doubt 私たちの席は？ | M:panic ……立ち見！
 > floor *0.6 | M:sly うさぎの膝、空いてるよ。

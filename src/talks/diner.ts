@@ -2,7 +2,7 @@ export const daily = `
 table-beat #tap | M 机、トントン、タン！ | = | N 最後だけ、トン。
 straw-color | N ストローの色、選べるね。 | = | M 私はこっち！
 fries #share | M ポテト、一緒に食べよ。 | = | N じゃあ半分こね。
-seat | N この席、落ち着くね。 | = | M ずっと話せちゃう！
+seat | N ここの席、落ち着くね。 | = | M ずっと話せちゃう！
 last-beat #tap | M もう一回、最後の一拍！ | = | N ふふ、ぴったり。
 refill | N ドリンク、おかわりする？ | = | M ちょっとだけ！
 potato #potato | M:sly@potato-reach ナギ、ちょっとあっち見て！ | N:doubt ……。 | M:panic@potato-caught ……。 | N:sigh 普通に一個ちょうだいって言えば？
@@ -36,7 +36,7 @@ coat | N 上着、冷えるなら貸すよ。 | = | M:joy ホットココアも�
 birthday | M:joy 知らない人の誕生日だ！ | = | N:joy 一緒に拍手しよう。
 crumb | N 口のまわり、パンくず。 | = | M:smug あとで食べる分！
 last-one #potato | N 最後の一本、どうぞ。 | M ナギこそ、どうぞ。 | N …… | M:laugh 冷めちゃうよ！
-hours | N もうこんな時間。 | = | M:surprise さっき座ったのに！
+hours | N もうこんな時間。 | = | M:surprise さっき来たのに！
 potato-turn #potato *0.3 | N@potato-point める、ちょっとあっち見て。 | M:joy えっ、どこどこ？ | M:surprise@potato-stolen ……あっ。 | N:smug ……こうやるんだよ。
 karaage #share | M 最後の唐揚げ、ナギどうぞ。 | N:shy いや、めるが食べて。 | MN:panic@diner-karaage ……あ。 | N:laugh 半分に切ろうか。
 tired | M ナギ、今日ちょっと疲れてる？ | N:surprise …… | = | N:shy ……なんでわかるの。

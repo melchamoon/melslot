@@ -86,14 +86,14 @@ const roles: Partial<Record<string, Flag>> = {
   live: "replay",
 };
 
-// A rehearsal of the outing keeps the stay and picture already on screen.
+// A rehearsal at the same place keeps the stay and picture already on screen.
 // Entering it anew here would drop a change that is waiting for a quiet game.
 function sameOuting(stay: DailyStage, pool: string) {
   return (
-    stay.place === "outing" &&
-    !stay.pending &&
     !stay.returnPending &&
-    ["daily.outing", "invite.outing", "invite", "key"].includes(pool)
+    ["daily." + stay.place, "invite." + stay.place, "invite", "key"].includes(
+      pool,
+    )
   );
 }
 
@@ -101,8 +101,16 @@ function sameOuting(stay: DailyStage, pool: string) {
 export function placeTalk(s: GameState, id: string, previous = s.daily) {
   const pool = talks.get(id)?.pool ?? "";
   const place = pool.slice(pool.indexOf(".") + 1);
-  if (sameOuting(previous, pool)) s.daily = structuredClone(previous);
-  else if (isDailyPlace(place)) s.daily = enterDaily(place);
+  if (sameOuting(previous, pool)) {
+    // At a place boundary the next ordinary lever would leave immediately.
+    // Give only the rehearsal a new stay and keep the queued picture.
+    s.daily = previous.pending
+      ? {
+          ...enterDaily(previous.place),
+          outing: structuredClone(previous.outing),
+        }
+      : structuredClone(previous);
+  } else if (isDailyPlace(place)) s.daily = enterDaily(place);
   if (pool.startsWith("studio")) {
     s.boost = 10;
     s.boostView = "stage";
