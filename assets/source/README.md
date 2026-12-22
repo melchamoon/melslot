@@ -105,7 +105,7 @@ Gemini で生成したインスト曲のメイン部分を16小節（64拍）に
 | `watermelon-win.mp3`      | `get_5.mp3`              | スイカ入賞       |
 | `cherry-win.mp3`          | `start_game.mp3`         | 通常チェリー入賞 |
 | `practice-blue.mp3`       | `get_3.mp3`              | 練習の青         |
-| `practice-green.mp3`      | `get_4.mp3`              | フルコンボ       |
+| `practice-green.mp3`      | `get_4.mp3`              | 練習の緑         |
 | `practice-red.mp3`        | `hanatsu (1).mp3`        | 練習の赤         |
 | `bonus-notice-unused.mp3` | `j_24.mp3`               | 旧確定音（保管） |
 

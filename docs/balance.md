@@ -176,8 +176,6 @@ done
 
 ## 音楽・映像・図柄
 
-- ドラムのタム回し、ギターのワイリング、セッションは
-  [GITADORA の遊び方](https://p.eagate.573.jp/game/gfdm/gitadora_galaxywave/s/howto/howto.html)を参考にしました。
 - ベル・チェリー・スイカは [melchamoon/melzon の slot ディレクトリ](https://github.com/melchamoon/melzon/tree/7c3f4c59956f31d0d1bc22f0cb96efefdd7f563b/public/games/slot)
   から取得した PNG を使用しています。
 - 赤7・青7は同じディレクトリの元絵とめるちゃもの顔を参照し、Mac 版 Gemini の「Neon 高」で再制作しました。
