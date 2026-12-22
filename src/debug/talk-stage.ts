@@ -1,4 +1,4 @@
-import { isDailyPlace, newDaily } from "../daily-stage.ts";
+import { type DailyStage, enterDaily, isDailyPlace } from "../daily-stage.ts";
 import { placeRush } from "../engine/entry.ts";
 import { broke, start } from "../engine/game.ts";
 import { prepareCZ } from "../engine/session-cz.ts";
@@ -84,11 +84,23 @@ const roles: Partial<Record<string, Flag>> = {
   opening: "cherry",
 };
 
+// A rehearsal of the outing keeps the stay and picture already on screen.
+// Entering it anew here would drop a change that is waiting for a quiet game.
+function sameOuting(stay: DailyStage, pool: string) {
+  return (
+    stay.place === "outing" &&
+    !stay.pending &&
+    !stay.returnPending &&
+    ["daily.outing", "invite.outing", "invite", "key"].includes(pool)
+  );
+}
+
 // Put a freshly reset cabinet one lever before a conversation.
-export function placeTalk(s: GameState, id: string) {
+export function placeTalk(s: GameState, id: string, previous = s.daily) {
   const pool = talks.get(id)?.pool ?? "";
   const place = pool.slice(pool.indexOf(".") + 1);
-  if (isDailyPlace(place)) s.daily = { ...newDaily(), place };
+  if (sameOuting(previous, pool)) s.daily = structuredClone(previous);
+  else if (isDailyPlace(place)) s.daily = enterDaily(place);
   if (pool.startsWith("studio")) {
     s.boost = 10;
     s.boostView = "stage";
@@ -135,6 +147,9 @@ export function startTalk(s: GameState, choice: TalkChoice, rng: Random) {
       id: choice.id,
       ...(choice.ending ? { ending: choice.ending } : {}),
     };
+    // The ordinary draw may have been silent and changed the picture.
+    if (next.daily.place === s.daily.place && s.daily.outing)
+      next.daily = { ...next.daily, outing: s.daily.outing };
     Object.assign(s, next);
     return true;
   }

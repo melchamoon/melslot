@@ -1,7 +1,15 @@
 import { boostCheckpointRates, boostPhase } from "./engine/boost.ts";
 import { parkDisplay, parkGates } from "./engine/park.ts";
 import { practiceCheckpointGame } from "./engine/practice.ts";
+import { rareRole } from "./engine/rules.ts";
 import type { GameState, Random } from "./engine/types.ts";
+import {
+  newOuting,
+  nextOuting,
+  type Outing,
+  type OutingArt,
+  restoreOuting,
+} from "./outing.ts";
 
 export const dailyLocations = {
   night: "放課後",
@@ -22,10 +30,14 @@ export interface DailyStage {
   remaining: number;
   pending: boolean;
   returnPending?: true;
+  // Which picture of the outing is on screen. Kept only during that stay.
+  outing?: Outing;
 }
 
 const places = Object.keys(dailyLocations).filter(isDailyPlace);
 const minimumDailyStay = 24;
+// The last games of a stay keep their picture, so two changes never meet.
+export const outingFinish = 5;
 const scheduledGames = [
   ...parkGates,
   ...Object.keys(boostCheckpointRates).map(Number),
@@ -55,11 +67,28 @@ export function newDaily(previous?: DailyPlace, rng?: Random): DailyStage {
         crypto.getRandomValues(new Uint32Array(2)),
         (n) => n / 2 ** 32,
       );
+  return stayAt(
+    choices[Math.floor(venue * choices.length)],
+    dailyDuration(duration),
+    rng,
+  );
+}
+function stayAt(
+  place: DailyPlace,
+  remaining: number,
+  rng?: Random,
+  art?: OutingArt,
+): DailyStage {
   return {
-    place: choices[Math.floor(venue * choices.length)],
-    remaining: dailyDuration(duration),
+    place,
+    remaining,
     pending: false,
+    ...(place === "outing" ? { outing: newOuting(rng, art) } : {}),
   };
+}
+// A new stay at a chosen place, for the debug menu.
+export function enterDaily(place: DailyPlace, art?: OutingArt) {
+  return stayAt(place, newDaily().remaining, undefined, art);
 }
 
 export function validDaily(value: unknown): value is DailyStage {
@@ -81,6 +110,13 @@ export function validDaily(value: unknown): value is DailyStage {
     pending === (remaining === 0) &&
     (!("returnPending" in value) || value.returnPending === true)
   );
+}
+
+// The picture is decoration. Repair it without touching the stay itself.
+export function restoreDaily({ outing, ...daily }: DailyStage): DailyStage {
+  return daily.place === "outing"
+    ? { ...daily, outing: restoreOuting(outing) }
+    : daily;
 }
 
 function dailyScene(s: GameState) {
@@ -135,6 +171,31 @@ export function beginDaily(s: GameState, rng?: Random) {
     s.daily = newDaily(s.daily.place, rng);
 }
 
+// Only a lever with nothing to say may change the picture of the outing.
+export function outingLever(s: GameState) {
+  const { spin, daily } = s;
+  return (
+    !!spin &&
+    !spin.stopped.length &&
+    daily.place === "outing" &&
+    !daily.pending &&
+    daily.remaining > outingFinish &&
+    dailyGame(s) &&
+    !spin.talk &&
+    !spin.nav &&
+    !spin.event &&
+    !spin.cue &&
+    !rareRole(spin.role)
+  );
+}
+// Called once per accepted lever, after the place and the conversation.
+// A postponed change keeps its order and waits at zero.
+export function turnOuting(s: GameState, rng?: Random) {
+  const { outing } = s.daily;
+  if (!outing || outing.remaining || !outingLever(s)) return;
+  s.daily = { ...s.daily, outing: nextOuting(outing, rng) };
+}
+
 export function completeDaily(s: GameState) {
   // An older save may have been restored partway through a special game.
   if (!dailyScene(s)) {
@@ -144,4 +205,7 @@ export function completeDaily(s: GameState) {
   if (!dailyGame(s) || s.daily.pending) return;
   const remaining = s.daily.remaining - 1;
   s.daily = { ...s.daily, remaining, pending: remaining === 0 };
+  const { outing } = s.daily;
+  if (outing?.remaining)
+    s.daily.outing = { ...outing, remaining: outing.remaining - 1 };
 }

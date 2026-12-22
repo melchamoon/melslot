@@ -92,7 +92,18 @@
 #queueFlag:disabled {
   opacity: 0.55;
 }
-#resetState {
+#outingChoice[hidden] {
+  display: none;
+}
+#outingChoice {
+  margin-top: 8px;
+}
+#turnOuting:disabled {
+  opacity: 0.55;
+}
+#resetState,
+#moveDaily,
+#turnOuting {
   width: 100%;
   min-height: 42px;
   margin-top: 16px;

@@ -2,6 +2,8 @@ import { releaseVideo } from "./background-video.ts";
 import "./styles/normal-camera.css";
 import "./styles/normal-atmosphere.css";
 import { showAtmosphere } from "./normal-atmosphere.ts";
+import { showOuting } from "./outing-view.ts";
+import { outingLever } from "./daily-stage.ts";
 import "./styles/stage-camera.css";
 import { $, element } from "./dom.ts";
 import { lastFrame } from "./scene-still.ts";
@@ -90,6 +92,15 @@ function frameStill(s: GameState, busy: boolean, prologue: boolean) {
     deck.dataset.camera && !cabinet.hasAttribute("data-calm")
       ? cabinet.dataset.location
       : undefined,
+  );
+  // Fast play pauses the camera but still finishes a dissolve.
+  deck.toggleAttribute("data-held", document.hidden || $("panel").open);
+  showOuting(
+    zone === "normal" && cabinet.dataset.location === "outing"
+      ? (s.daily.outing?.art ?? "street")
+      : undefined,
+    s.games + "/" + (s.spin ? s.spin.stopped.length : "idle"),
+    outingLever(s),
   );
   // Both CZs pan the art and its accents together. The encore moves its
   // individual cuts and stories instead, and the bonus has its own camera.

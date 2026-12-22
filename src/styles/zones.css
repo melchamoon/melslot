@@ -29,6 +29,12 @@
 [data-zone="normal"][data-location="outing"] .lcd {
   background-image: url(/assets/daily-outing.jpg);
 }
+[data-zone="normal"][data-location="outing"][data-outing="window"] .lcd {
+  background-image: url(/assets/daily-outing-window.jpg);
+}
+[data-zone="normal"][data-location="outing"][data-outing="bench"] .lcd {
+  background-image: url(/assets/daily-outing-bench.jpg);
+}
 
 [data-zone="chance"] .lcd {
   background-image: url(/assets/backstage.jpg);

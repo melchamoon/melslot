@@ -10,6 +10,7 @@ import { categories, categoryOf, flagLabel } from "./draw-fields.ts";
 import type { Draft, MarkBlock } from "./draw-fields.ts";
 import type { DebugPreferences } from "./preferences.ts";
 import { describe, firstPracticeEnd, practiceEnd } from "./draw-plans.ts";
+import { outingChoice, outingTools } from "./outing.ts";
 import { scenePicker, setupScenes } from "./scene-picker.ts";
 import { talkPane } from "./talk-view.ts";
 
@@ -54,7 +55,10 @@ export function drawPane() {
     Object.entries(dailyLocations)
       .map(([id, title]) => '<option value="' + id + '">' + title + "</option>")
       .join("") +
-    '</select></label><button type="button" id="moveDaily">この場所へ移動</button>' +
+    "</select></label>" +
+    outingChoice() +
+    '<button type="button" id="moveDaily">この場所へ移動</button>' +
+    outingTools() +
     "<p>進行中の特別区間・遊技はリセットされます。投入済みのメダルは戻りません。</p>" +
     '<div class="debug-heading"><h3>強制フラグ</h3><span>次の1Gのみ</span></div>' +
     '<div class="draw-picker" role="group" aria-label="フラグの種類">' +

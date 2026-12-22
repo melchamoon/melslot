@@ -1,4 +1,4 @@
-import { isDailyPlace, newDaily } from "../daily-stage.ts";
+import { enterDaily, isDailyPlace } from "../daily-stage.ts";
 import { bindFreeze } from "./freeze-panel.ts";
 import { freezePreview } from "./freeze-preview.ts";
 import { settings } from "../engine/settings.ts";
@@ -27,6 +27,7 @@ import {
 } from "../movie.ts";
 import { needsSceneReset, resetForScene } from "./scenes.ts";
 import { setupDraw } from "./draw-view.ts";
+import { chosenArt, setupOuting } from "./outing.ts";
 import { startDebug, stopDebug } from "./draw.ts";
 import { inviteDetails, placeTalk } from "./talk-stage.ts";
 import { setupTalks, type TalkRequest } from "./talk-view.ts";
@@ -112,9 +113,10 @@ export function setupDebug(host: Cabinet) {
   }
   // A conversation one lever ahead, on a cabinet with nothing else running.
   function prepareTalk(prefs: DebugPreferences, request: TalkRequest) {
-    const state = structuredClone(resetForScene(host.state()));
+    const own = host.state();
+    const state = structuredClone(resetForScene(own));
     const { id, ending, enters } = request;
-    placeTalk(state, id);
+    placeTalk(state, id, own.daily);
     const details = inviteDetails(id, enters);
     prefs.force = details ? "boost" : "";
     delete prefs.details;
@@ -197,6 +199,7 @@ export function setupDebug(host: Cabinet) {
     },
     waitingTalk,
   );
+  const displayOuting = setupOuting(host.state, commitDraw);
   $("setting").onchange = () => {
     const setting = settings[$("setting").selectedIndex];
     host.state().setting = setting ?? defaultSetting;
@@ -211,7 +214,7 @@ export function setupDebug(host: Cabinet) {
     const next = reset ? resetForScene(state) : { ...state };
     delete next.reply;
     delete next.scene;
-    next.daily = { ...newDaily(), place };
+    next.daily = enterDaily(place, chosenArt());
     if (reset) {
       const { autoSpeed, autoLimit, autoPause } = preferences;
       restore({ force: "", autoSpeed, autoLimit, autoPause });
@@ -398,6 +401,7 @@ export function setupDebug(host: Cabinet) {
     const s = host.state();
     syncChoice($("setting"), s.setting);
     displayDraw(s);
+    displayOuting();
     if (preview !== lastFilm) {
       lastFilm = preview;
       $("endPreview").disabled = !preview;

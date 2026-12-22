@@ -3,6 +3,7 @@ import {
   completeDaily,
   newDaily,
   prepareDaily,
+  turnOuting,
 } from "../daily-stage.ts";
 import {
   graphInterval,
@@ -179,6 +180,7 @@ export function start(
   rewriteStoryFailure(s, verdict);
   beginDaily(s);
   chooseTalk(s);
+  turnOuting(s);
   return true;
 }
 export function stop(

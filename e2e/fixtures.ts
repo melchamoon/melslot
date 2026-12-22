@@ -50,6 +50,11 @@ export const test = base.extend({
           values[1] = 2 ** 31;
           return values;
         }
+        // An outing starts on its original picture and stays for 12 games.
+        if (values instanceof Uint32Array && values.length === 3) {
+          values.set([0, 0, 2 ** 31]);
+          return values;
+        }
         return random(values);
       };
     });

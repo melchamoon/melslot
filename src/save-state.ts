@@ -1,4 +1,4 @@
-import { validDaily } from "./daily-stage.ts";
+import { restoreDaily, validDaily } from "./daily-stage.ts";
 import { restoreTalk } from "./training-room.ts";
 import { restoreTalks } from "./talk-draw.ts";
 import { giftLimit, livePointLimit } from "./engine/live-points.ts";
@@ -388,6 +388,7 @@ export function restoreGameState(saved: GameState | undefined) {
     if (!Object.hasOwn(saved, name)) throw Error("missing state field");
     Reflect.set(s, name, Reflect.get(saved, name));
   }
+  s.daily = restoreDaily(s.daily);
   s.meters = sanitizeMeters(saved.meters);
   restoreProgress(s, saved);
   restoreCabinet(s);
