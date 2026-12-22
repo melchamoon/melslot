@@ -2,8 +2,6 @@ import { enterDaily, isDailyPlace } from "../daily-stage.ts";
 import { stageLengths } from "../engine/boost.ts";
 import { drawScenery, hasScenery } from "../scenery.ts";
 import { beforeSettlement, holdScene } from "../scene-view.ts";
-import { bindFreeze } from "./freeze-panel.ts";
-import { freezePreview } from "./freeze-preview.ts";
 import { settings } from "../engine/settings.ts";
 import { $, element } from "../dom.ts";
 import type { Action } from "../dom.ts";
@@ -79,15 +77,14 @@ export function setupDebug(host: Cabinet) {
   const speed = () => (auto.running ? preferences.autoSpeed : 1);
   const previews =
     document.querySelectorAll<HTMLButtonElement>("[data-preview]");
-  let preview: Preview | "guide" | "freeze" | "talk" | null = null;
+  let preview: Preview | "guide" | "talk" | null = null;
   let rehearsal:
     { prefs: DebugPreferences; games: number; timer?: number } | undefined;
   const active = () => auto.running && !document.hidden && !$("panel").open;
   setupScreen(active);
 
-  let cancelFreeze: (() => void) | undefined;
   function stop() {
-    if (cancelFreeze || rehearsal) endPreview();
+    if (rehearsal) endPreview();
     auto.stop();
     view.close();
   }
@@ -305,30 +302,28 @@ export function setupDebug(host: Cabinet) {
     toCabinet();
   };
 
-  bindFreeze((plan) => {
-    auto.stop("プレビューで停止");
-    endPreview();
-    host.unlock();
-    preview = "freeze";
-    $("playFreeze").setAttribute("aria-pressed", "true");
-    cancelFreeze = freezePreview(plan, host.state().positions, endPreview);
-    host.update();
-    toCabinet();
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden && cancelFreeze) endPreview();
-  });
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "[data-session-preview]",
+  )) {
+    button.onclick = () => {
+      auto.stop();
+      endPreview();
+      const state = resetForScene(host.state());
+      const prefs = debugPreferences();
+      const route = button.dataset.sessionPreview;
+      prefs.force = route === "opening" ? "cz" : "extra";
+      prefs.details = describe(prefs.force, {
+        game: "4",
+        result:
+          route === "revive" ? "revive" : route === "legend" ? "auto" : "now",
+        role: route === "legend" ? "middleCherry" : "miss",
+        timing: "lever",
+      }).data;
+      perform(state, prefs, 2, true);
+    };
+  }
   function endPreview() {
     endRehearsal();
-    if (cancelFreeze) {
-      cancelFreeze();
-      cancelFreeze = undefined;
-      $("playFreeze").removeAttribute("aria-pressed");
-      preview = null;
-      host.resume();
-      host.update();
-      return;
-    }
     clearLightGuide();
     endMovie();
   }
@@ -440,7 +435,7 @@ export function setupDebug(host: Cabinet) {
     $("debugToggle").classList.toggle("active", running);
   }
 
-  type Playing = Preview | "guide" | "freeze" | "talk";
+  type Playing = Preview | "guide" | "talk";
   let lastFilm: Playing | null | undefined;
   function refresh(pace: { reveal: boolean }) {
     $("debug-run").inert = pace.reveal;
@@ -471,9 +466,6 @@ export function setupDebug(host: Cabinet) {
   }
 
   return {
-    get previewingFreeze() {
-      return !!cancelFreeze;
-    },
     preferences,
     judgeKind() {
       if (host.state().judge?.step !== "ready") return undefined;
@@ -499,6 +491,5 @@ export function setupDebug(host: Cabinet) {
     speed,
     stop,
     handlesKeys: view.handlesKeys,
-    openFreezePanel: view.openFreezePanel,
   };
 }

@@ -6,8 +6,9 @@ import { clearZone } from "./zone.ts";
 import type {
   GameState,
   Party,
+  Timing,
   Random,
-  FreezeColor,
+  SessionColor,
   Role,
   Spin,
 } from "./types.ts";
@@ -16,8 +17,7 @@ export interface CZPreset {
   kind: Party;
   game: number;
   result: "auto" | "miss" | "now" | "revive";
-  // The color plays on the next lever.
-  freeze?: "auto" | "none" | FreezeColor;
+  timing?: "auto" | Exclude<Timing, "revive">;
 }
 
 export const sessionGames = {
@@ -71,13 +71,13 @@ function atCeiling(s: GameState) {
   return s.mode === "cz" && s.since + 1 >= activeCeiling(s);
 }
 
-export const freezeColors = [
+export const sessionColors = [
   "blue",
   "green",
   "red",
   "rainbow",
-] as const satisfies readonly FreezeColor[];
-export const freezeWins: Record<FreezeColor, number> = {
+] as const satisfies readonly SessionColor[];
+export const colorWins: Record<SessionColor, number> = {
   blue: 0.05,
   green: 0.25,
   red: 0.5,
@@ -91,9 +91,8 @@ const plainColors = {
   extra: [0.53, 0.31, 0.125, 0.035],
 } as const;
 const rareColors = [0, 0.5, 0.375, 0.125] as const;
-// The chance of a freeze on the next lever. Rare roles always freeze, and so
-// does the last game, which reveals the session's end.
-const freezeRates = {
+// Internal chance weights. No reel lock is scheduled.
+const colorRates = {
   cz: { miss: 0.3, small: 0.6 },
   high: { miss: 0.8, small: 1 },
   extra: { miss: 0.39, small: 0.52 },
@@ -101,14 +100,14 @@ const freezeRates = {
 // A lost last game of wagakki can still come back with a rainbow.
 export const reviveRate = 0.125;
 
-// Adjust CZ success without changing the role or freeze-color draws.
+// Adjust CZ success without changing the role or internal color draws.
 const successWeights = [0.5, 1.13, 1.165, 1.195, 1.25, 1.285, 1, 1] as const;
-function pickColor(weights: readonly number[], r: number): FreezeColor {
+function pickColor(weights: readonly number[], r: number): SessionColor {
   for (const [i, weight] of weights.entries())
-    if ((r -= weight) < 0) return freezeColors[i];
+    if ((r -= weight) < 0) return sessionColors[i];
   return "rainbow";
 }
-function losingColor(s: GameState, r: number): FreezeColor {
+function losingColor(s: GameState, r: number): SessionColor {
   const weights =
     plainColors[s.mode === "extra" ? "extra" : s.high ? "high" : "cz"];
   const total = weights.slice(0, -1).reduce((a, b) => a + b, 0);
@@ -130,7 +129,7 @@ const zeroFinalColors = {
     miss: [0.760032, 0.125338, 0.11463],
   },
 };
-function finalColor(s: GameState, won: boolean, r: number): FreezeColor {
+function finalColor(s: GameState, won: boolean, r: number): SessionColor {
   const table = s.mode === "extra" ? "extra" : s.high ? "high" : "cz";
   const weights =
     s.setting === 0
@@ -140,48 +139,36 @@ function finalColor(s: GameState, won: boolean, r: number): FreezeColor {
   const [blue, green] = weights[won ? "win" : "miss"];
   return r < blue ? "blue" : r < blue + green ? "green" : "red";
 }
-function plainFreeze(s: GameState, role: Role, rng: Random) {
+function plainColor(s: GameState, role: Role, rng: Random) {
   const table = s.mode === "extra" ? "extra" : s.high ? "high" : "cz";
-  const rate = freezeRates[table][role === "miss" ? "miss" : "small"];
+  const rate = colorRates[table][role === "miss" ? "miss" : "small"];
   return rng() < rate * (s.setting === 0 ? 0.5 : 1)
     ? pickColor(plainColors[table], rng())
     : undefined;
 }
 
-// The role drawn on this lever decides the freeze of the next lever.
-// That freeze reveals this game's result. The current freeze is unrelated.
-export function freezeDraw(
+export function sessionDraw(
   s: GameState,
   role: Role,
   rng: Random,
   preset?: CZPreset,
-): { event: "pass" | ""; color?: FreezeColor; revive?: boolean } {
+): { event: "pass" | ""; color?: SessionColor; revive?: boolean } {
   const last = s.left === 1 || atCeiling(s);
   if (atCeiling(s)) return { event: "pass", color: "rainbow" };
   const result = preset?.result;
-  const fixed = preset?.freeze;
   const ceilingOnly =
-    s.setting === 0 &&
-    s.mode === "cz" &&
-    (!result || result === "auto") &&
-    fixed !== "rainbow";
+    s.setting === 0 && s.mode === "cz" && (!result || result === "auto");
   if (result === "revive")
     return { event: "pass", color: "rainbow", revive: true };
   const weak = role === "cherry" || role === "melon" || role === "chance";
-  let color: FreezeColor | undefined;
-  if (fixed && fixed !== "auto") color = fixed === "none" ? undefined : fixed;
-  else if (role === "strong" || role === "middleCherry" || (weak && last))
+  let color: SessionColor | undefined;
+  if (role === "strong" || role === "middleCherry" || (weak && last))
     color = "rainbow";
   else if (weak) color = pickColor(rareColors, rng());
-  else color = plainFreeze(s, role, rng);
+  else color = plainColor(s, role, rng);
   // A forced miss or a ceiling-only CZ cannot announce a natural rainbow.
-  if (
-    (ceilingOnly || result === "miss") &&
-    color === "rainbow" &&
-    fixed !== "rainbow"
-  )
-    color = "red";
-  const chance = color ? freezeWins[color] * successWeights[s.setting] : 0;
+  if ((ceilingOnly || result === "miss") && color === "rainbow") color = "red";
+  const chance = color ? colorWins[color] * successWeights[s.setting] : 0;
   let outcomeRoll: number | undefined;
   const won =
     !ceilingOnly &&
@@ -199,15 +186,12 @@ export function freezeDraw(
     rng() < reviveRate * successWeights[s.setting]
   )
     return { event: "pass", color: "rainbow", revive: true };
-  // A forced success without a freeze still needs a cue on the next lever.
   if (won && !color) color = "rainbow";
-  // The last game always freezes. A loss that drew none shows a losing color
-  // so the success rate stays the same.
+  // Preserve the legacy final game's random draw and use it for the cut.
   if (
     last &&
     color !== "rainbow" &&
     (s.setting === 0 || s.mode === "extra") &&
-    (!fixed || fixed === "auto") &&
     (!result || result === "auto")
   ) {
     // Conditional on the result, the unused part of the winning roll is

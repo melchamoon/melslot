@@ -31,9 +31,7 @@ export function showWagakki(s: GameState, covered: boolean) {
     covered ||
     s.verdict ||
     s.scene ||
-    cabinet.hasAttribute("data-calm") ||
-    // The freeze lever must not show that the session is still going.
-    !!spin.freeze
+    cabinet.hasAttribute("data-calm")
   ) {
     if (previous)
       for (const hit of stage.querySelectorAll("[data-wagakki]")) hit.remove();

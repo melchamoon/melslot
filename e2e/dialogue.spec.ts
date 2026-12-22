@@ -17,7 +17,6 @@ test("通常時のベルとリプレイ、CZの対象外の役で演出を足さ
     await forceDetails(page, kind, {
       result: "miss",
       role,
-      freeze: "none",
     });
     await page.click("#lowerPanel");
   };
@@ -67,7 +66,6 @@ test("通常時のベルとリプレイ、CZの対象外の役で演出を足さ
   await forceDetails(page, "high", {
     result: "fail",
     role: "replay",
-    freeze: "none",
   });
   await page.click("#lowerPanel");
   await page.keyboard.press("1");

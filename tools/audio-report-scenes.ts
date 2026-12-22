@@ -46,7 +46,7 @@ type CabinetCue =
   | "overlayResultRainbowA"
   | "overlayResultRainbowB";
 export const cueScenes: Record<CabinetCue, string> = {
-  freeze: "レバーでリールロックが始まるとき。",
+  freeze: "予備のリールロック音。現行のゲーム内では使用場面なし。",
   reveal:
     "セッション突入・STのチャレンジ開始、赤7シングル・ダブルの逆回転開始。セッション映像の試写にも使う。",
   power: "秘密の特訓場に移るレバー。専用曲の直前の2拍。",
@@ -66,7 +66,7 @@ export const cueScenes: Record<CabinetCue, string> = {
   reelStop:
     "通常のリール停止。DUAL DRIVEの上乗せ中も各停止で鳴る。7揃いでは大当り音と重なる。",
   jackpot:
-    "ボーナス確定の逆回転から確定画面まで。上位への突入・復帰告知や擬似導光板のプレビューにも使う。",
+    "セッションのBAR揃い、ボーナス確定の逆回転から確定画面まで。上位への突入・復帰告知や擬似導光板のプレビューにも使う。",
   stEntry:
     "各 ST の開始やボーナス後の復帰の初回レバー。ST 映像の試写にも使う。",
   giftMiss: "開封した宝箱がすべて空で、煙が出るとき。",
@@ -77,7 +77,7 @@ export const cueScenes: Record<CabinetCue, string> = {
   skillUp: "練習で青のマスが新しく点灯したとき。",
   fullCombo: "練習で緑のマスが新しく点灯したとき。",
   excellent: "練習で赤のマスが新しく点灯したとき。",
-  rise: "セッション突入・STのチャレンジ開始でセッション柄が揃うとき、STのV確定を知らせる停止、LIVE JUDGEの開始レバー。セッション映像の試写にも使う。",
+  rise: "BAR疑似遊技の第2停止、セッション突入・STのチャレンジ開始でセッション柄が揃うとき、STのV確定を知らせる停止、LIVE JUDGEの開始レバー。セッション映像の試写にも使う。",
   buildUp: "予備の上昇音。現行のゲーム内では使用場面なし。",
   normalCut:
     "STの必殺技の第1停止で通常カットが出たとき、練習継続のカットイン。",

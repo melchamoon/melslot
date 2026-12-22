@@ -75,15 +75,6 @@ for (const [flag, kind, title, settings] of cases) {
       }
       await page.click("#lowerPanel");
       const layer = page.locator("#failure");
-      if (kind === "extra") {
-        await expect(page.locator(".frame")).toHaveAttribute(
-          "data-reveal",
-          "freeze",
-        );
-        await expect(layer).toHaveCount(0);
-        expect(await failures()).toHaveLength(0);
-        await expect(page.locator(".spinning")).toHaveCount(0);
-      }
       await expect(recap).toBeHidden();
       await expect(layer).toHaveAttribute("data-kind", kind, { timeout: 7500 });
       await expect(layer.locator("b")).toHaveText(title);

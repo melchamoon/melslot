@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { forceNext, forceDetails, openDebug, toggleAuto } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
-import { bonusUnlock, flowerUnlock, freezeHold } from "./reveal-times.ts";
+import { bonusUnlock, flowerUnlock } from "./reveal-times.ts";
 import {
   acceptAward,
   pauseAwardClock,
@@ -600,23 +600,18 @@ test("上位CZだけは和楽器セッションの絵から専用映像へ。上
   await expect(award.locator("b")).toHaveText("和楽器セッション");
   await expect(award.locator("video")).toHaveCount(0);
   await page.click("#lowerPanel");
-  // Both locks play before the rainbow reverse spin and the success card.
-  await expect(page.locator('.frame[data-reveal="freeze"]')).toHaveCount(1);
-  await expect(page.locator(".frame[data-jackpot]")).toHaveCount(1, {
-    timeout: freezeHold + 2000,
-  });
-  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(
-    0,
-    { timeout: 12000 },
-  );
-  await expect(page.locator(".spinning")).toHaveCount(3);
+  for (const key of "321") await page.keyboard.press(key);
+  await expect(page.locator(".frame[data-bar]")).toHaveCount(0);
   await expect(award.locator("b")).toHaveText("成功！");
   await expect(award.locator("img")).toHaveAttribute(
     "src",
     /wagakki-win[.]jpg$/,
   );
-  await expect(award.locator("span")).toHaveText("和楽器セッション");
-  await expect(line.locator("> *")).toHaveText(["和楽器セッション", "成功！"]);
+  await expect(award.locator("span")).toHaveText("上位ライブRUSH確定");
+  await expect(line.locator("> *")).toHaveText([
+    "上位ライブRUSH確定",
+    "成功！",
+  ]);
   await expect(line.locator("> span")).toHaveAttribute("data-role", "name");
   await expect(line.locator("> b")).toHaveAttribute("data-role", "result");
   await expect(glow).toHaveCount(26);

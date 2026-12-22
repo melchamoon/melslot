@@ -1,4 +1,3 @@
-import { freezePanel } from "./freeze-panel.ts";
 import { challengeArt, isChallenge } from "../challenge-intro.ts";
 import { challenges } from "../engine/practice.ts";
 import { asset } from "../files.ts";
@@ -62,7 +61,11 @@ function previewPane() {
   return (
     '<div class="debug-heading"><h3>演出プレビュー</h3><button id="endPreview" disabled>再生停止</button></div>' +
     "<p>選ぶと液晶ですぐに再生します。メダル・履歴は変わりません。</p>" +
-    freezePanel() +
+    `<h4>SESSIONランプ・BAR揃い</h4><div class="debug-films">
+    <button data-session-preview="opening">プロローグBONUS</button>
+    <button data-session-preview="upper">上位ライブRUSH</button>
+    <button data-session-preview="revive">和楽器・復活</button>
+    <button data-session-preview="legend">DUAL DRIVE</button></div>` +
     '<button id="previewCredit">追加貸し出し<span>安心めるちゃもクレジット</span></button>' +
     '<button id="previewGuide">擬似導光板</button>' +
     '<div class="debug-films">' +

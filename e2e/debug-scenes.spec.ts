@@ -195,7 +195,7 @@ test("1本停止から復帰した回転中に別の見どころを予約でき�
   await pull(page);
   expect((await saved(page)).s.spin?.boostView).toBe("first");
 });
-test("超セッションのレバー停止中に別の見どころへ切り替えられる", async ({
+test("超セッションのBAR操作中に別の見どころへ切り替えられる", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -204,7 +204,7 @@ test("超セッションのレバー停止中に別の見どころへ切り替�
   await openDebug(page, "draw");
   await page.click("#drawScenes summary");
   await expect(page.locator("#sceneChoice")).toHaveValue("high");
-  await expect(page.locator("#sceneGuide")).toContainText("リール停止");
+  await expect(page.locator("#sceneGuide")).toContainText("BAR");
   if (await page.locator("#debugClose").isVisible())
     await page.click("#debugClose");
   await pull(page);
@@ -214,10 +214,9 @@ test("超セッションのレバー停止中に別の見どころへ切り替�
   }
   expect((await saved(page)).s).toMatchObject({
     verdict: { kind: "opening" },
-    czFreeze: "red",
   });
   await pull(page);
-  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
+  await expect(page.locator(".frame")).toHaveAttribute("data-bar");
   await reserve(page, "park-duo");
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(0);
@@ -225,7 +224,6 @@ test("超セッションのレバー停止中に別の見どころへ切り替�
     mode: "normal",
     verdict: null,
     spin: null,
-    czFreeze: "",
   });
   await pull(page);
   await expect(page.locator("main[data-location=night-park]")).toBeVisible();

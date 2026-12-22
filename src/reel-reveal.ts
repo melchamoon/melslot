@@ -1,11 +1,4 @@
-import { freezeScreen } from "./freeze-screen.ts";
-import { lockMove, motionMs, type Plan } from "./freeze-plan.ts";
-import {
-  holdSessionMusic,
-  playSample,
-  playSevenLanding,
-  stopSample,
-} from "./audio.ts";
+import { playSample, playSevenLanding, stopSample } from "./audio.ts";
 import { sevenApproach } from "./sample-bank.ts";
 import { $, element } from "./dom.ts";
 import {
@@ -33,8 +26,7 @@ import {
 } from "./guide-timing.ts";
 
 type StripMove = { cells: number; frames: Keyframe[]; duration: number };
-type RevealPhase =
-  "align" | "session" | "release" | "freeze" | "seven" | "drive";
+type RevealPhase = "align" | "session" | "release" | "seven" | "drive";
 
 // The wager is already saved. Only the last beat unlocks the physical
 // reels. A replacement save cancels the old sequence without resuming it.
@@ -57,9 +49,6 @@ export function reelReveal(
   }
   let entry: HTMLElement | undefined;
   let darkening = false;
-  let display: ReturnType<typeof freezeScreen> | undefined;
-  let painting = 0;
-  let moveStart = 0;
   const moves: Animation[] = [];
   function clearMoves() {
     while (moves.length) moves.pop()?.cancel();
@@ -69,14 +58,7 @@ export function reelReveal(
     if (next) frame.dataset.reveal = next;
     else delete frame.dataset.reveal;
   }
-  function reset(keepDisplay = false) {
-    if (display && !keepDisplay) {
-      cancelAnimationFrame(painting);
-      display.remove();
-      display = undefined;
-      holdSessionMusic(false);
-    }
-    moveStart = 0;
+  function reset() {
     clock?.cancel();
     clock = undefined;
     clearLightGuide();
@@ -100,8 +82,6 @@ export function reelReveal(
   function cancel() {
     if (!clock) return;
     stopSample("reveal");
-    stopSample("freeze");
-    if (display) stopSample("overlayResultMediumA");
     stopSample("rise");
     stopSample("mechanism");
     stopSample("jackpotHit");
@@ -117,10 +97,10 @@ export function reelReveal(
         // A shorter wheel may already be at rest. play() on a finished
         // animation would rewind it just before the final wheel lands.
         const duration = Number(move.effect?.getTiming().duration);
-        if (clock.elapsed() - moveStart >= duration) move.finish();
+        if (clock.elapsed() >= duration) move.finish();
         else {
           move.play();
-          move.currentTime = clock.elapsed() - moveStart;
+          move.currentTime = clock.elapsed();
         }
       }
     }
@@ -211,79 +191,18 @@ export function reelReveal(
     light(cue, onset);
     animateStrips(from, plan);
   }
-  function freeze(
-    from: number[],
-    plan: Plan,
-    then: (to: number[]) => void,
-    onset: number,
-  ) {
-    if (clock) return;
-    const { color, won } = plan;
-    const lcd = freezeScreen(plan);
-    display = lcd;
-    holdSessionMusic(true);
-    wheel.setAttribute("aria-busy", "true");
-    setPhase("freeze");
-    frame.classList.add("flash");
-    let position = from;
-    function advance(index: number) {
-      const tone = index === 0 ? "blue" : color;
-      frame.dataset.glow = tone;
-      lcd.lock(tone);
-      if (index) stopSample("freeze");
-      playSample(index ? "overlayResultMediumA" : "freeze");
-      const { next, upper, moves: strips } = lockMove(position, index);
-      moveStart = plan.locks[index];
-      animateStrips(upper, strips, "freeze");
-      position = next;
-    }
-    const steps: [number, () => void][] = [];
-    plan.locks.forEach((at, index) => {
-      if (index) steps.push([at, () => advance(index)]);
-      steps.push([at + motionMs[index], () => holdFreeze(position)]);
-    });
-    steps.push([
-      plan.duration,
-      () => {
-        stopSample(plan.locks.length === 1 ? "freeze" : "overlayResultMediumA");
-        if (won) lcd.result();
-        reset(won);
-        then(position);
-      },
-    ]);
-    clock = reelClock(onset, steps);
-    advance(0);
-    function draw() {
-      if (!clock || display !== lcd) return;
-      const elapsed = clock.elapsed();
-      lcd.paint(phase === "freeze" ? elapsed : plan.duration + elapsed);
-      painting = requestAnimationFrame(draw);
-    }
-    draw();
-  }
-  function holdFreeze(to: number[]) {
-    clearMoves();
-    // The ordinary spin replaces these strips when the reels are drawn again.
-    reels.forEach((reel, i) => {
-      const strip = makeStrip(i, to[i], 0);
-      reel.replaceChildren(strip);
-    });
-  }
-  function animateStrips(
-    from: number[],
-    plan: StripMove[],
-    kind: "reveal" | "freeze" = "reveal",
-  ) {
-    const easing = kind === "freeze" ? "ease-out" : "linear";
+  function animateStrips(from: number[], plan: StripMove[]) {
     reels.forEach((reel, i) => {
       const { cells, frames, duration } = plan[i];
       const strip = makeStrip(i, from[i], cells);
-      reel.dataset.id = kind;
+      reel.dataset.id = "reveal";
       reel.classList.remove("spinning", "paid");
       reel.replaceChildren(strip);
-      moves.push(strip.animate(frames, { duration, easing, fill: "both" }));
+      moves.push(
+        strip.animate(frames, { duration, easing: "linear", fill: "both" }),
+      );
     });
-    const elapsed = (clock?.elapsed() ?? 0) - moveStart;
+    const elapsed = clock?.elapsed() ?? 0;
     if (elapsed) for (const move of moves) move.currentTime = elapsed;
   }
   function lockSevens(kind: JudgeKind, to: number[]) {
@@ -358,9 +277,6 @@ export function reelReveal(
     get turning() {
       return phase === "align";
     },
-    get freezing() {
-      return phase === "freeze";
-    },
     get active() {
       return !!clock;
     },
@@ -372,7 +288,6 @@ export function reelReveal(
     },
     start,
     drive,
-    freeze,
     seven,
     showSeven,
     cancel,

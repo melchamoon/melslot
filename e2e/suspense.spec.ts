@@ -44,8 +44,6 @@ test("CZ最終Gの当たりとハズレはともに予告なし。下パネル�
       game: "8",
       result,
       role: "miss",
-      // The last game always freezes. The same color keeps both alike.
-      freeze: "blue",
     });
     await end(page);
     const text = await question(page, true);
@@ -65,20 +63,13 @@ test("CZ最終Gの当たりとハズレはともに予告なし。下パネル�
     await page.click("#lowerPanel");
     await expect(page.locator("#coins")).toHaveText("494");
     if (result === "now") {
-      await expect(page.locator(".frame")).toHaveAttribute(
-        "data-reveal",
-        "align",
-      );
+      for (const key of "123") await page.keyboard.press(key);
       await expect(page.locator("#suspense")).toBeHidden();
       await expect(
         page.locator(".light-guide[data-tone=rainbow]"),
       ).toBeVisible();
       await expect(page.locator("#awardArt")).toContainText("プロローグBONUS");
     } else {
-      await expect(page.locator(".frame")).toHaveAttribute(
-        "data-reveal",
-        "freeze",
-      );
       await expect(page.locator("#failure")).toContainText("セッション失敗");
       await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
     }

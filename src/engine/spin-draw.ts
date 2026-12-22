@@ -10,10 +10,11 @@ import { isPracticeFlag, presetCue } from "./practice.ts";
 import { stopCount, strips } from "./reels.ts";
 import { readyForFinale } from "./results.ts";
 import { bonusConsumption, isFlag, isRole, roles } from "./rules.ts";
-import { freezeDraw, takeCZ } from "./session-cz.ts";
+import { chooseTiming, sessionWin } from "./session-signal.ts";
+import { sessionDraw, takeCZ } from "./session-cz.ts";
 import type {
   Flag,
-  FreezeColor,
+  SessionColor,
   GameState,
   Outcome,
   Random,
@@ -84,18 +85,16 @@ export function drawSpin(
   {
     betCost,
     verdict,
-    shownFreeze,
   }: {
     betCost: number;
     verdict: GameState["verdict"];
-    shownFreeze: GameState["czFreeze"];
   },
   rng: Random,
 ) {
   if (s.ceiling === null) s.ceiling = nextCeiling(s.setting, rng());
   if (force || czPreset) s.forced++;
   let revive = false;
-  let nextFreeze: FreezeColor | undefined;
+  let intensity: SessionColor | undefined;
   const blueTurn = s.amount?.kind === "blue";
   const deciding = blueTurn || !!s.judge;
   const upperReveal = verdict?.kind === "upper";
@@ -143,18 +142,18 @@ export function drawSpin(
             : "miss";
   } else if (ceilingDrive) {
     event = "legend";
-    if (s.mode === "cz") nextFreeze = "rainbow";
+    if (s.mode === "cz") intensity = "rainbow";
   } else if (role === "middleCherry" && s.mode !== "rush" && !ceilingOnly) {
     event = cherryAward(s, rng);
-    if (s.mode === "cz" || s.mode === "extra") nextFreeze = "rainbow";
+    if (s.mode === "cz" || s.mode === "extra") intensity = "rainbow";
   } else if (s.mode === "rush") {
     rush = rushDraw(s, role, rng);
     event = "";
   } else if (s.mode === "normal") event = direct(s, rng) ? "at" : "";
   else if (s.mode === "cz" || s.mode === "extra") {
-    const outcome = freezeDraw(s, role, rng, czPreset);
+    const outcome = sessionDraw(s, role, rng, czPreset);
     event = outcome.event;
-    nextFreeze = outcome.color;
+    intensity = outcome.color;
     revive = !!outcome.revive;
   } else event = "";
   // 中段チェリーの直行分は cherryAward で決定済み。
@@ -209,8 +208,20 @@ export function drawSpin(
   };
   if (common) s.spin.common = true;
   if (verdict) s.spin.verdict = verdict;
-  if (shownFreeze) s.spin.freeze = shownFreeze;
-  if (nextFreeze) s.spin.nextFreeze = nextFreeze;
+  if (sessionWin(s.mode, event)) {
+    const timing = czPreset?.timing;
+    s.spin.signal = {
+      kind: s.mode === "extra" ? "extra" : s.high ? "high" : "cz",
+      timing: revive
+        ? "revive"
+        : timing && timing !== "auto"
+          ? timing
+          : chooseTiming(
+              crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32,
+            ),
+    };
+  }
+  if (intensity) s.spin.intensity = intensity;
   if (revive) s.spin.revive = true;
   if (ending || deciding || upperReveal) {
     if (blueTurn) startBlueTurn(s, s.spin, rng);

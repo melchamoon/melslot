@@ -1,0 +1,156 @@
+#sessionLamp {
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  width: 15cqw;
+  height: 9.5cqw;
+  right: 4.5cqw;
+  border-radius: 32% / 48%;
+  background: linear-gradient(#c6d4df, #4d576e 18%, #141724 72%, #7b879c);
+  box-shadow:
+    0 0.4cqw 0.65cqw #03040b,
+    inset 0 0.14cqw 0.25cqw #fff9;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0.52cqw;
+    border-radius: inherit;
+    background: radial-gradient(#282438, #080917);
+    box-shadow: inset 0 0.5cqw 1cqw #000;
+    z-index: -1;
+  }
+  & img {
+    width: 14cqw;
+    height: 9.1cqw;
+    object-fit: contain;
+    opacity: 0.42;
+    filter: grayscale(0.75) brightness(0.78);
+  }
+  &:is([data-state="on"], [data-state="rainbow"]) {
+    box-shadow:
+      0 0 1.5cqw white,
+      0 0 3cqw #fe339c;
+    background: linear-gradient(145deg, #fff, #75fdff, #fff, #ff50ac);
+    &::before {
+      background: radial-gradient(white, #ff6fbf 58%, #65f6ff);
+      box-shadow: inset 0 0 1cqw white;
+    }
+    & img {
+      opacity: 1;
+      filter: brightness(1.3) drop-shadow(0 0 0.36cqw white);
+    }
+  }
+  &[data-state="rainbow"]::before {
+    background: linear-gradient(
+        125deg,
+        #ff398b,
+        #ffca22,
+        #5fff93,
+        #00eeff,
+        #935dff,
+        #ff398b
+      )
+      0/200%;
+    animation: bar-spectrum 0.76s linear infinite alternate;
+  }
+}
+@keyframes bar-spectrum {
+  to {
+    background-position: 100%;
+  }
+}
+.bar-cut {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+  background: radial-gradient(#fff, #ffb6d1);
+  &:not([data-restored]) {
+    animation: bar-enter 0.18s ease-out;
+  }
+  & img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.19s;
+  }
+  & img.current {
+    opacity: 1;
+  }
+  & img:nth-child(5) {
+    transform: scale(1.72);
+    transform-origin: 18% 38%;
+  }
+  & img:nth-child(6) {
+    transform: scale(1.72);
+    transform-origin: 83% 38%;
+  }
+  & b {
+    position: absolute;
+    bottom: 6%;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    font:
+      8cqw/1.3 Dela,
+      var(--font-sans);
+    color: white;
+    transform: skew(-9deg) rotate(-4deg);
+    paint-order: stroke fill;
+    -webkit-text-stroke: 1cqw #651452;
+    text-shadow:
+      0 0.75cqw #ef3678,
+      0 0 2cqw #ffda59;
+  }
+}
+@keyframes bar-enter {
+  from {
+    opacity: 0;
+  }
+}
+.frame[data-bar-flash] .hit-lit {
+  animation: reelPulse calc(1s / 12) linear var(--bar-time) infinite;
+}
+#awardArt .session-tip {
+  position: absolute;
+  top: 5%;
+  right: 3%;
+  z-index: 3;
+  padding: 0.6cqw 2cqw;
+  border-radius: 4cqw;
+  border: 0.22cqw solid white;
+  color: white;
+  background: #482040db;
+  font:
+    2.6cqw/1.4 Dela,
+    var(--font-sans);
+  text-shadow: 0 0.2cqw 0.2cqw #390a42;
+}
+#awardArt[data-kind="upper"] > div > [data-role="name"] {
+  font-size: 6.2cqw;
+}
+/* The winning card stays bright behind the engraving. */
+main:has(.frame[data-bar]) .lcd > .light-guide {
+  background: transparent;
+  mix-blend-mode: screen;
+  & .guide-shade {
+    fill: transparent;
+  }
+}
+#sessionLamp[data-state="rainbow"] {
+  background: conic-gradient(
+    #ff398b,
+    #ffca22,
+    #5fff93,
+    #00eeff,
+    #935dff,
+    #ff398b
+  );
+  box-shadow:
+    -0.9cqw 0 2.5cqw #ffb500,
+    0.9cqw 0 2.5cqw #00ffdb;
+}

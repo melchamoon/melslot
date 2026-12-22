@@ -83,13 +83,13 @@ await test("高確・練習・後半・3G楽曲は途中G、目盛り色と抽�
   assert.equal(song.cue?.course?.target, 16);
   assert.equal(song.lastClip, "");
 });
-await test("詳細CZのレバーで指定G、成立役、次レバーの停止を確定。通常突入の選択も可能", () => {
+await test("詳細CZのレバーで指定G、成立役、告知タイミングを確定。通常突入の選択も可能", () => {
   const s = initial();
   const config = queued("high", {
     game: "6",
     result: "now",
     role: "cherry",
-    freeze: "red",
+    timing: "first",
   });
   assert(startDebug(s, config, () => 0.97));
   assert.equal(s.mode, "cz");
@@ -97,7 +97,7 @@ await test("詳細CZのレバーで指定G、成立役、次レバーの停止�
   assert.equal(s.left, 3);
   assert.equal(s.spin?.event, "pass");
   assert.equal(s.spin?.role, "cherry");
-  assert.equal(s.spin?.nextFreeze, "red");
+  assert.equal(s.spin?.signal?.timing, "first");
   assert.deepEqual(restored(s, config).s.spin, s.spin);
   complete(s, config);
   assert.equal(s.mode, "bonus");
@@ -115,30 +115,30 @@ await test("詳細CZのレバーで指定G、成立役、次レバーの停止�
   assert(startDebug(upper, queued("extra", { result: "revive" }), () => 0.97));
   assert.equal(upper.left, 1);
   assert.equal(upper.spin?.revive, true);
-  assert.equal(upper.spin?.nextFreeze, "rainbow");
+  assert.equal(upper.spin?.intensity, "rainbow");
 });
-await test("CZ予約の色は現行の選択肢のみ復元する", () => {
+await test("CZ予約の点灯タイミングは現行の選択肢のみ復元する", () => {
   for (const kind of ["cz", "high", "extra"] as const) {
     const { data, fields } = describe(kind, {
       game: "3",
       result: "now",
       role: "bell",
-      freeze: "green",
+      timing: "third",
     });
-    const colors = fields.find((field) => field.id === "freeze")?.options;
+    const colors = fields.find((field) => field.id === "timing")?.options;
     assert.deepEqual(
       colors?.map(([key]) => key),
-      ["auto", "none", "blue", "green", "red", "rainbow"],
+      ["auto", "lever", "first", "second", "third", "delay"],
     );
     const prefs = debugPreferences({
-      debug: { force: kind, details: { ...data, freeze: "yellow" } },
+      debug: { force: kind, details: { ...data, timing: "yellow" } },
     });
     assert.equal(prefs.details, undefined);
     const s = initial();
     prefs.details = data;
     assert(startDebug(s, prefs, () => 0.97));
     assert.equal(s.spin?.event, "pass");
-    assert.equal(s.spin?.nextFreeze, "green");
+    assert.equal(s.spin?.signal?.timing, "third");
     assert.equal(s.left, kind === "extra" ? 8 : 6);
   }
 });
@@ -149,8 +149,8 @@ await test("CZは当該Gの第3停止で移行。非当選・最終Gで失敗・
     const progress = setup(kind, { game: "1", result: "miss" });
     assert.equal(progress.mode, upper ? "extra" : "cz");
     assert.equal(progress.left, length - 1);
-    for (const freeze of ["none", "blue", "green", "red", "rainbow"]) {
-      const win = setup(kind, { game: "2", result: "now", freeze });
+    for (const timing of ["lever", "first", "second", "third", "delay"]) {
+      const win = setup(kind, { game: "2", result: "now", timing });
       assert.equal(win.mode, upper ? "rush" : "bonus");
       if (upper) assert(win.upper);
       else {

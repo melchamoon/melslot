@@ -29,7 +29,7 @@ export function storyBeat(s: GameState) {
       if (s.boost) return "training";
       break;
     case "cz":
-      // Red lines promise the rainbow freeze. A weak role only promises green.
+      // Red lines promise the rainbow. A weak role only promises green.
       if (special)
         return s.left === 1 || role === "strong" ? "break" : "session";
       if ((role === "bell" && !spin.common) || (s.high && role === "replay"))

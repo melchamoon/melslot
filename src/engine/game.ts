@@ -95,7 +95,6 @@ export function initial(daily = newDaily()): GameState {
     chain: 0,
     upper: false,
     high: false,
-    czFreeze: "",
     upperTicket: false,
     track: "drum",
     resume: 0,
@@ -175,10 +174,7 @@ export function start(
     if (kind === "blue") startBlueAmount(s);
   } else if (s.judge && !verdict) s.judge.step = "live";
   showVerdict(s, verdict);
-  // A session freeze waits through BET, menus and reloads for this lever.
-  const shownFreeze = s.czFreeze;
-  s.czFreeze = "";
-  drawSpin(s, draw, { betCost, verdict, shownFreeze }, rng);
+  drawSpin(s, draw, { betCost, verdict }, rng);
   rewriteStoryFailure(s, verdict);
   beginDaily(s);
   settleScenery(s);
@@ -194,7 +190,8 @@ export function stop(
   afterSettlement?: (s: GameState) => void,
 ) {
   const spin = s.spin;
-  if (!spin || ![0, 1, 2].includes(i) || spin.stopped.includes(i)) return false;
+  if (s.bar || !spin || ![0, 1, 2].includes(i) || spin.stopped.includes(i))
+    return false;
   land(s, i, elapsed);
   spin.stopped.push(i);
   if (s.amount?.kind === "blue") stopBlueTurn(s, spin);
@@ -218,8 +215,11 @@ function finishSpin(
   const bonus = activeBonus(s);
   paySpin(s, spin);
   advanceGame(s, spin);
-  s.czFreeze = spin.nextFreeze ?? "";
   s.verdict = settleVerdict(s, contest, stamp);
+  if (s.verdict?.won && spin.signal) {
+    s.verdict.session = spin.signal;
+    if (spin.signal.timing === "delay") spin.signal.due = Date.now() + 500;
+  }
   if (
     challenge?.story &&
     s.verdict &&

@@ -340,34 +340,24 @@ await test("CZ終了の失敗を通常・超・上位で区別。通常の途中
     assert.deepEqual(t.verdict, { won: false, kind });
     const saved = structuredClone(t.positions);
     assert(start(t, "miss", () => 0.99));
-    assert(t.spin?.freeze);
-    const steps = t.spin.freeze === "blue" ? 1 : 2;
-    assert.deepEqual(t.positions, [
-      wrap(saved[0] - steps),
-      wrap(saved[1] + steps),
-      wrap(saved[2] - steps),
-    ]);
+    assert.deepEqual(t.positions, saved);
     assert.deepEqual(t.spin?.verdict, s.verdict);
     finish(t);
     assert.equal(t.verdict, null);
   }
 });
 
-await test("上位CZからのAT直行もDUAL当選も、次のレバーでセッション柄を揃える", () => {
+await test("上位CZからのAT直行もDUAL当選も、次のレバーでBARから本回転に入る", () => {
   for (const role of ["strong", "middleCherry"] as const) {
     const s = initial();
     play(s, "extra");
     play(s, role);
     const t = restore(s);
     const dual = role === "middleCherry";
-    assert.deepEqual(
-      t.verdict,
-      dual
-        ? { won: true, kind: "legend", clip: "legend" }
-        : { won: true, kind: "upper", clip: "live" },
-    );
+    assert.equal(t.verdict?.kind, dual ? "legend" : "upper");
+    assert(t.verdict?.won && t.verdict.session?.kind === "extra");
     assert(start(t, "miss", () => 0.98));
-    assert.deepEqual(t.positions, revealPositions());
+    assert.deepEqual(t.centers, [5, 5, 5]);
     assert.deepEqual(t.spin?.verdict, s.verdict);
     assert.deepEqual(restore(t).spin, t.spin);
     assert.equal(t.verdict, null);

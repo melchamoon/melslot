@@ -252,9 +252,9 @@ function closingWords(s: GameState) {
 
 await test("掛け合いは停止に合わせて進み、第3停止の返事を保ち、抽選を変えない", (t) => {
   t.after(fixTalkDraw(0).restore);
-  // A bell without a freeze keeps the reply. A pending freeze would hide it.
+  // A bell keeps the reply.
   const s = draw({ mode: "cz", left: 5 }, "bell");
-  assert.equal(s.spin?.nextFreeze, undefined);
+  assert.equal(s.spin?.intensity, undefined);
   const old = structuredClone(s);
   const a = playLine(s);
   assert(a.speaker);
@@ -324,19 +324,19 @@ await test("練習中の一言・特訓場・ST・和楽器で最後の表情と
   }
 });
 
-await test("超セッションの赤い返事は赤のまま。フリーズの有無を伏せ、当落・V確定・加算結果の上には重ねない", () => {
+await test("超セッションの赤い返事は赤のまま。当落・V確定・加算結果の上には重ねない", () => {
   // A weak role only promises green or better, so it is never red.
   assert.equal(
     playLine(draw({ mode: "cz", high: true, left: 5 }, "cherry", 0.3)).strong,
     false,
   );
-  for (const freeze of ["none", "blue", "red"] as const) {
+  for (const timing of ["lever", "first", "delay"] as const) {
     const s = initial();
     prepareCZ(s, {
       kind: "high",
       game: 2,
       result: "miss",
-      freeze,
+      timing,
     });
     // A strong role promises the rainbow, so its lines stay red.
     assert(start(s, "strong", () => 0.98));
@@ -358,7 +358,7 @@ await test("超セッションの赤い返事は赤のまま。フリーズの�
     const reply = closingWords(s);
     assert(reply.text);
     const closing = third(s, 2);
-    if (s.czFreeze) assert.deepEqual(closing, reply);
+    if (s.verdict?.won && s.verdict.session) assert.deepEqual(closing, reply);
     else {
       assert.equal(closing.text, "");
       assert.equal(s.reply, undefined);

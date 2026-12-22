@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
-import { bonusUnlock, flowerUnlock, freezeHold } from "./reveal-times.ts";
+import { bonusUnlock, flowerUnlock } from "./reveal-times.ts";
 import { openDebug } from "./debug.ts";
 
 export async function pauseAwardClock(page: Page) {
@@ -15,34 +15,34 @@ export async function finishReveal(
   page: Page,
   clock: "live" | "paused" = "live",
 ) {
+  if (await page.locator(".frame[data-bar]").count()) {
+    for (const key of "123") await page.keyboard.press(key);
+    await expect(page.locator("#sessionLamp")).toHaveAttribute(
+      "data-state",
+      "rainbow",
+    );
+    if (clock === "paused") await page.clock.runFor(2630);
+    await expect(page.locator(".frame[data-bar]")).toHaveCount(0);
+    return;
+  }
   await expect(page.locator("#lowerPanel")).toHaveAttribute(
     "data-action",
     "wait",
   );
   if (clock === "paused") {
-    // A session lever spins the reels backward first. The symbols follow it.
-    if (await page.locator('.frame[data-reveal="freeze"]').count()) {
-      const color = await page.evaluate(
-        () => JSON.parse(window.testSave.getItem("melslot.v3")!).s.spin.freeze,
-      );
-      await page.clock.runFor(color === "blue" ? 2655 : freezeHold);
-      await expect(page.locator('.frame[data-reveal="freeze"]')).toHaveCount(0);
-    }
     const jackpot = await page.locator(".frame[data-jackpot]").count();
     await page.clock.runFor(jackpot ? bonusUnlock : flowerUnlock);
   }
   await expect(page.locator(".frame[data-reveal], .light-guide")).toHaveCount(
     0,
-    { timeout: freezeHold + bonusUnlock + 2000 },
+    { timeout: bonusUnlock + 2000 },
   );
   await expect(page.locator(".spinning")).toHaveCount(3);
 }
-// A winning lever plays its reveal before the physical reels spin. A session
-// freeze followed by the jackpot rise holds them for up to ten seconds, so
-// wait for the reveal itself rather than the reels' default timeout.
+// Wait for an automatic reverse spin to finish before stopping the reels.
 export async function spinAfterReveal(page: Page) {
   await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
-    timeout: freezeHold + bonusUnlock + 2000,
+    timeout: bonusUnlock + 2000,
   });
   await expect(page.locator(".spinning")).toHaveCount(3);
 }
@@ -52,7 +52,8 @@ export async function acceptAward(
 ) {
   await expect(page.locator("#awardArt")).toBeHidden();
   await page.click("#lowerPanel");
-  await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
+  if (!(await page.locator(".frame[data-bar]").count()))
+    await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
   await finishReveal(page, clock);
   await expect(page.locator("#awardArt")).toBeVisible();
 }

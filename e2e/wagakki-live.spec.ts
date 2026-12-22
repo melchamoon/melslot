@@ -37,7 +37,6 @@ async function win(page: Page) {
     result: "now",
     role: "miss",
     game: "4",
-    freeze: "none",
   });
   await lever(page);
   await halt(page);
@@ -67,12 +66,12 @@ test("和楽器成功の告知は成功画だけ。停止・復元後の次の�
   });
   await win(page);
   const card = page.locator('#awardArt[data-kind="upper"]');
-  // The win is revealed by a rainbow freeze before the upper live opens.
+
   await page.click("#lowerPanel");
-  await expect(page.locator(".frame")).toHaveAttribute("data-glow", "rainbow");
+  await halt(page);
   await expect(page.locator(".spinning")).toHaveCount(3, { timeout: 12000 });
   await expect(page.locator("#count")).toHaveText("残り 50 G");
-  await expect(card.locator("span")).toHaveText("和楽器セッション");
+  await expect(card.locator("span")).toHaveText("上位ライブRUSH確定");
   await expect(card.locator("b")).toHaveText("成功！");
   await expect(card.locator(".gold-letters")).toHaveCount(0);
   await expect(card.locator("> .wagakki-glow > i")).toHaveCount(26);
@@ -97,7 +96,7 @@ test("和楽器成功の告知は成功画だけ。停止・復元後の次の�
   await expect(page.locator("html")).toHaveAttribute("data-cuts", "1");
   await expect(page.locator("html")).toHaveAttribute(
     "data-letters",
-    "和楽器セッション|成功！",
+    "上位ライブRUSH確定|成功！",
   );
 });
 

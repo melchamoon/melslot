@@ -1,14 +1,12 @@
 import { $ } from "./dom.ts";
 import {
-  nextAlignedStep,
+  forwardTravel,
   period,
-  reelSteps,
   rows,
   stopCount,
   strips,
   symbolAt,
   winningRows,
-  wrap,
 } from "./engine/reels.ts";
 import type { GameState, Role } from "./engine/types.ts";
 import { symbolNames, symbolSource } from "./symbols.ts";
@@ -128,9 +126,7 @@ export function paidRole(s: GameState) {
 function landingStrip(i: number, pos: number, { from, elapsed }: ReelStop) {
   // Match the visible strip at the sampled spin phase, then move the legal
   // landing window into view without delaying settlement or the next input.
-  const steps = reelSteps(elapsed);
-  const next = nextAlignedStep(steps);
-  const travel = wrap(from - next - pos) + (next - steps);
+  const travel = forwardTravel(from, pos, elapsed);
   const strip = reuseStrip(i, pos, Math.ceil(travel), true);
   if (travel) {
     const extra = [...strip.children].slice(rows.length + 1);

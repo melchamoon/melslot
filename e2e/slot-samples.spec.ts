@@ -6,7 +6,6 @@ import {
   releaseSpan,
   plateEnd,
   flowerUnlock,
-  freezeHold,
 } from "./reveal-times.ts";
 import { finishReveal } from "./award-controls.ts";
 import type { Page } from "@playwright/test";
@@ -99,31 +98,19 @@ test.beforeEach(async ({ page }) => {
   await readyTakes(page);
 });
 
-test("セッションは停止で鳴らさず、次のレバーのフリーズで1度鳴り、当選の大当り音へ引き継ぐ", async ({
-  page,
-}) => {
-  await forceDetails(page, "cz", { result: "now", freeze: "red" });
+test("ランプは無音、BAR第2停止で昇格音、着地で大当り音", async ({ page }) => {
+  await forceDetails(page, "cz", { result: "now" });
   await page.click("#lowerPanel");
   await press(page, "123");
   await expect(page.locator("#suspense")).toBeHidden();
   await history(page).toEqual([]);
   await page.click("#lowerPanel");
-  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
-  await expect(page.locator(".lcd > .light-guide")).toHaveCount(0);
-  await history(page).toEqual(["freeze"]);
-  expect((await playLog(page)).map(({ key }) => key)).toContain("freeze");
-  const upgrades = async () =>
-    (await playLog(page)).filter((t) => t.key === "overlayResultMediumA");
-  const initial = (await upgrades()).length;
-  await page.clock.runFor(2654);
-  expect(await upgrades()).toHaveLength(initial);
-  await page.clock.runFor(1);
-  await expect.poll(upgrades).toHaveLength(initial + 1);
-  await page.clock.runFor(freezeHold - 2655);
-  await history(page).toEqual(["freeze", "jackpot"]);
-  await page.clock.runFor(2050);
+  await press(page, "32");
+  await history(page).toEqual([]);
+  expect((await playLog(page)).map((t) => t.key)).toContain("rise");
+  await press(page, "1");
+  await history(page).toEqual(["jackpot"]);
   await expect(page.locator(".lcd > .light-guide")).toHaveCount(1);
-  await history(page).toEqual(["freeze", "jackpot"]);
 });
 
 test("特訓場の入場音は3G目のレバーだけ。会話・復元・継続中は鳴らさず、再入場で鳴る", async ({
@@ -342,14 +329,11 @@ for (const setting of ["ミュート", "SEゼロ"]) {
       await page.fill("#fx", "0");
       await page.click("#ok");
     }
-    await forceDetails(page, "extra", { result: "miss", freeze: "red" });
+    await forceDetails(page, "extra", { result: "miss" });
     await page.click("#lowerPanel");
     await press(page, "123");
     await page.click("#lowerPanel");
-    await expect(page.locator(".frame")).toHaveAttribute(
-      "data-reveal",
-      "freeze",
-    );
+    await expect(page.locator(".spinning")).toHaveCount(3);
     await stopped(page, []);
     if (setting === "ミュート") await page.click("#sound");
     await stopped(page, []);

@@ -83,11 +83,6 @@ export function drawer(leaveFilms: () => void) {
   layout.observe(main);
   layout.observe(document.body);
   close();
-  function openFreezePanel() {
-    if (location.hash !== "#freeze") return;
-    select(tabs.findIndex(([id]) => id === "films"));
-    show(true);
-  }
   function handlesKeys(event: KeyboardEvent) {
     if (main.inert && event.key === "Escape") {
       event.preventDefault();
@@ -100,5 +95,5 @@ export function drawer(leaveFilms: () => void) {
         (panel.contains(event.target) || event.target === opener))
     );
   }
-  return { close, handlesKeys, openFreezePanel };
+  return { close, handlesKeys };
 }

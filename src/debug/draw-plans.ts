@@ -199,20 +199,18 @@ function session(kind: CZPreset["kind"], f: Form) {
     ],
     result === "auto" ? "" : "miss",
   );
-  // Every session reveals this game on the next lever's freeze.
-  const freeze = f.pick<NonNullable<CZPreset["freeze"]>>(
-    "freeze",
-    "次レバーの停止",
-    [
-      auto,
-      ["none", "なし"],
-      ["blue", "青"],
-      ["green", "緑"],
-      ["red", "赤"],
-      ["rainbow", "虹・成功"],
-    ],
-  );
-  const preset: CZPreset = { kind, result, game, freeze };
+  const timing =
+    result === "revive" || result === "miss"
+      ? "auto"
+      : f.pick("timing", "SESSIONランプ", [
+          auto,
+          ["lever", "レバーON"],
+          ["first", "第1停止"],
+          ["second", "第2停止"],
+          ["third", "第3停止"],
+          ["delay", "遅れ（500ms）"],
+        ]);
+  const preset: CZPreset = { kind, result, game, timing };
   return { zone: "cz", preset, role } as const;
 }
 

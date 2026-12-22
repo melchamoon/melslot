@@ -50,7 +50,8 @@ import { hasBetResult, validLive, validSummary } from "./engine/results.ts";
 import { initial, roles, symbols } from "./engine/game.ts";
 import { restoreBonus } from "./engine/bonus-result.ts";
 import { restoreVerdict } from "./engine/verdict.ts";
-import { freezeColors } from "./engine/session-cz.ts";
+import { restoreSession } from "./engine/session-signal.ts";
+import { sessionColors } from "./engine/session-cz.ts";
 import { validReels } from "./engine/reels.ts";
 import { stampCapacity } from "./engine/stamp.ts";
 import {
@@ -158,8 +159,8 @@ function validPoints(points: Points) {
 function validStamp(n: unknown) {
   return n == null || small(n, stampCapacity);
 }
-function validFreeze(color: unknown) {
-  return color === undefined || freezeColors.some((c) => c === color);
+function validIntensity(color: unknown) {
+  return color === undefined || sessionColors.some((c) => c === color);
 }
 function validRoll(roll: Spin) {
   const { points, rush } = roll;
@@ -172,8 +173,7 @@ function validRoll(roll: Spin) {
       (typeof roll.revive === "boolean" &&
         roll.revive &&
         ["pass", "legend"].includes(roll.event))) &&
-    validFreeze(roll.freeze) &&
-    validFreeze(roll.nextFreeze) &&
+    validIntensity(roll.intensity) &&
     (roll.boostView === undefined || validBoostPhase(roll.boostView)) &&
     (roll.boost == null ||
       (roll.boostView !== undefined &&
@@ -224,7 +224,7 @@ function restoreProgress(s: GameState, saved: GameState) {
   if (!validLegend(s)) throw Error("invalid legend");
   restoreLiveHistory(s);
   s.upperTicket = enabled(s.upperTicket);
-  if (!validFreeze(s.czFreeze) || !s.czFreeze) s.czFreeze = "";
+
   if (
     !(s.ceiling === null || ceilings.includes(s.ceiling)) ||
     !small(s.boost, maxStageGames + 1)
@@ -396,6 +396,7 @@ export function restoreGameState(saved: GameState | undefined) {
   s.meters = sanitizeMeters(saved.meters);
   restoreProgress(s, saved);
   restoreCabinet(s);
+  restoreSession(s, saved);
   if (!validReels(s, saved.positions)) throw Error("invalid reels");
   restorePendingPlay(s, saved);
   restoreDisplay(s, saved);

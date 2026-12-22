@@ -43,10 +43,10 @@ function song(flag: Flag, track: keyof typeof challenges): Highlight {
   };
 }
 
-function freeze(flag: Party): Highlight {
+function lamp(flag: Party): Highlight {
   return {
     id: flag,
-    label: flags[flag] + "・レバー停止",
+    label: flags[flag] + "・ランプ点灯",
     image: {
       cz: "assets/session",
       high: "assets/session-high",
@@ -57,10 +57,9 @@ function freeze(flag: Party): Highlight {
       game: "4",
       result: "now",
       role: "miss",
-      freeze: flag === "cz" ? "green" : "red",
+      timing: "lever",
     },
-    guide:
-      "1G遊ぶと次のレバーで青から始まる2回のリール停止。各2.5秒待って逆回転。",
+    guide: "ランプ点灯後、1G遊んで次のレバーでBARを狙おう！",
   };
 }
 
@@ -178,7 +177,7 @@ export function highlights(): Group[] {
     },
     {
       name: "セッション",
-      scenes: [freeze("cz"), freeze("high"), freeze("extra")],
+      scenes: [lamp("cz"), lamp("high"), lamp("extra")],
     },
     section("intro", "初回ST"),
     section("main", "前半ST"),

@@ -44,7 +44,6 @@ async function talk(page: Page, role = "replay", kind = "high") {
   await forceDetails(page, kind, {
     result: "miss",
     role,
-    freeze: "none",
   });
   await page.click("#lowerPanel");
   await expect(page.locator(".lyric img")).toBeVisible();

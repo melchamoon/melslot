@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { acceptAward } from "./award-controls.ts";
-import { freezeHold } from "./reveal-times.ts";
+
 import { forceDetails, forceNext } from "./debug.ts";
 import { expect, fixQuestionRoll, test } from "./fixtures.ts";
 
@@ -49,9 +49,7 @@ test("祭りのあと。屋上の二人より下で大見出しを先に、励�
   await expect(page.locator("#suspense")).toBeHidden();
   await page.keyboard.press("b");
   await page.keyboard.press("Space");
-  // The last game always freezes before the failure.
-  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
-  await page.clock.runFor(freezeHold);
+
   const card = page.locator("#failure");
   await expect(card).toHaveCSS("opacity", "1");
   await seek(card, 100);

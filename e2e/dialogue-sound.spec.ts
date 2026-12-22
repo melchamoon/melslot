@@ -61,12 +61,11 @@ const played = (page: Page, n: number) =>
   expect
     .poll(() => read(page))
     .toMatchObject({ played: n, muted: true, overlap: false });
-// Only wagakki still locks its stops. Normal and high sessions freeze levers.
+
 async function talk(page: Page) {
   await forceDetails(page, "high", {
     result: "miss",
     role: "replay",
-    freeze: "none",
   });
   await page.click("#lowerPanel");
 }

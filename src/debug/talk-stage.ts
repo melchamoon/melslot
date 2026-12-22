@@ -143,7 +143,6 @@ export function startTalk(s: GameState, choice: TalkChoice, rng: Random) {
         kind: pool === "unison" ? "high" : "cz",
         game: 2,
         result: "auto",
-        freeze: "none",
       });
     if (!start(next, roles[pool] ?? "miss", rng, undefined, true)) return false;
     if (!next.spin || talkPool(next) !== pool) continue;

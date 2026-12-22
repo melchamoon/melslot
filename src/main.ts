@@ -1,3 +1,5 @@
+import { beginBar, barControls, barScreen, paintLamp } from "./session-bar.ts";
+import { playLightGuide } from "./light-guide.ts";
 import { newDaily } from "./daily-stage.ts";
 import { startRevival } from "./st-revival.ts";
 import { finaleGames } from "./engine/rules.ts";
@@ -227,6 +229,33 @@ window.addEventListener("storage", (e) => {
 });
 const { stops, reels } = installReels(halt);
 const cabinet = element("main");
+const drawBar = barControls(
+  reels,
+  stops,
+  () => {
+    const win = s.spin?.verdict;
+    if (!s.bar || !win?.won) return;
+    s.bar.landedAt = Date.now();
+    liveVerdict = win;
+    bonusSound(s, true);
+    if (automatic())
+      debug?.auto.result(
+        { ...s, lastClip: win.clip },
+        debug.preferences.autoPause,
+      );
+    else feedback(s, "win");
+    save();
+    update();
+    playLightGuide({ tone: "rainbow", onset: performance.now(), silent: true });
+  },
+  () => {
+    if (!s.bar) return;
+    delete s.bar;
+    clearLightGuide();
+    save();
+    resume();
+  },
+);
 const lockControls = revealGuard();
 const reveal = reelReveal(
   reels,
@@ -241,7 +270,7 @@ const reelsHeld = () =>
 function action() {
   return buttonAction(s, {
     movie: blockingMovie(),
-    reveal: !!cancelRevival || reveal.active,
+    reveal: !!cancelRevival || reveal.active || s.bar?.stopped.length === 3,
   });
 }
 function update(
@@ -266,7 +295,7 @@ function update(
     reveal.cancel();
   reveal.pause(document.hidden);
   if (!reveal.darkening) reveal.showSeven(seven);
-  lockControls(!!cancelRevival || reveal.active || !!debug?.previewingFreeze);
+  lockControls(!!cancelRevival || reveal.active);
   // Other films own the speakers, but the finale shares them with its reels.
   if ($("panel").open || document.hidden || (showing() && !rollingFinale()))
     stopCabinetSamples();
@@ -276,8 +305,9 @@ function update(
     return;
   }
   if (reveal.darkening) return;
+  paintLamp(s, reveal.active);
   if (
-    renderPlayScreen(s, {
+    renderPlayScreen(barScreen(s), {
       auto: automatic(),
       reveal,
       speed: debug?.speed() ?? 1,
@@ -291,8 +321,8 @@ function update(
   scheduleAuto();
 }
 function updateControls(payout?: Role, landing?: ReelStop & { i: number }) {
-  paintStops(s, stops, reelsHeld());
-  if (!reveal.active) {
+  paintStops(s, stops, reelsHeld() || !!s.bar);
+  if (!drawBar(s, landing) && !reveal.active) {
     const award = payout ?? paidRole(s);
     reels.forEach((el, i) =>
       drawReel(s, el, i, {
@@ -309,6 +339,7 @@ function scheduleAuto() {
   const next = debug?.refresh({ reveal: reveal.active });
   if (
     next !== undefined &&
+    s.bar?.stopped.length !== 3 &&
     !$("panel").open &&
     !blockingMovie() &&
     !reveal.active
@@ -383,19 +414,14 @@ function play() {
   const effects = (debug?.speed() ?? 1) === 1;
   const chance =
     !verdict && !!story && s.hold?.story === story && s.mode === "rush";
-  const { align, freezeColor } = leverRevealTiming(s.spin, chance, effects);
+  const { align } = leverRevealTiming(s.spin, chance, effects);
   // A settled result stays visible through BET and credit. Only an
   // accepted lever may dissolve it into the next playable frame.
   const { song, movie, transition } = leverScene(
     s,
     previous,
     finale,
-    auto ||
-      !!notice ||
-      chance ||
-      !!verdict ||
-      !!freezeColor ||
-      continuingFinale,
+    auto || !!notice || chance || !!verdict || continuingFinale,
   );
   // Read the outgoing LCD while its styles are still clean. Clearing the
   // payout accent below restyles the whole cabinet, not the LCD itself.
@@ -431,9 +457,16 @@ function play() {
   if (showing() && !continuingFinale) endMovie();
   const accent = leverAccent(s, priorBonus);
   cancelAwardView(verdict);
+  if (verdict?.won && verdict.session) {
+    beginBar(s, from);
+    liveVerdict = undefined;
+    save();
+    unlock(sound, s);
+    update();
+    return;
+  }
   save();
-  // A freeze keeps the played stage until its color has been shown.
-  if ((align || freezeColor) && held) s.scene = held;
+  if (align && held) s.scene = held;
   if (chance || s.hold?.pursuit) waitForStoryArt(s);
   unlock(sound, s);
   if (
@@ -444,8 +477,7 @@ function play() {
     result?.story &&
     result.move &&
     !verdict &&
-    !align &&
-    !freezeColor
+    !align
   ) {
     cancelRevival = startRevival(result.move, () => {
       cancelRevival = undefined;
@@ -471,7 +503,6 @@ function play() {
       verdict,
       chance,
       align,
-      freezeColor,
       accent,
       onWin: (clip) => {
         if (auto)
@@ -503,12 +534,29 @@ function resume() {
 }
 function stopNext() {
   if (!s.spin) return;
-  const i = nextReel(s.spin, s);
+  const i = s.bar
+    ? [0, 1, 2].find((n) => !s.bar!.stopped.includes(n))
+    : nextReel(s.spin, s);
   if (i !== undefined) halt(i);
 }
 function halt(i: number) {
   if ($("panel").open || reelsHeld() || !s.spin || s.spin.stopped.includes(i))
     return;
+  if (s.bar) {
+    const bar = s.bar;
+    if (bar.stopped.includes(i)) return;
+    const elapsed = reelTime(reels[i]);
+    bar.stopped.push(i);
+    if (!automatic()) {
+      unlock(sound, s);
+      feedback(s, "stop");
+    }
+    if (bar.stopped.length < 3) playSample("reelStop");
+    if (bar.stopped.length === 2) playSample("rise");
+    save();
+    update(undefined, undefined, { i, from: bar.from[i], elapsed });
+    return;
+  }
   const auto = automatic();
   // Sample the reel at the actual press, before dismissing an intro or
   // switching the soundtrack. The same press stops the chosen reel.
@@ -670,5 +718,5 @@ $("cabinet").inert = false;
 $("startupLoading").remove();
 prepareLightGuide();
 if (broke(s)) credit();
-else debug?.openFreezePanel();
+
 registerServiceWorker();

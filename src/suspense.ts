@@ -13,8 +13,9 @@ export function showSuspense(s: GameState, aligning: boolean, auto = false) {
   const fresh = previous === s;
   previous = s;
   if (
-    s.czFreeze ||
-    s.spin?.freeze ||
+    s.scene?.mode === "cz" ||
+    s.scene?.mode === "extra" ||
+    (s.verdict?.won && s.verdict.session) ||
     s.resultBet ||
     s.bonusResult ||
     (playingResult(s) && !aligning) ||

@@ -167,7 +167,12 @@ export function setScene(
   const judging = judge || !!settled.verdict || !!playingResult(settled);
   $("trainingRoom").hidden =
     location !== "training-room" || aligning || judging;
-  showExchange(s, aligning || (judging && !settled.czFreeze), settled, recap);
+  showExchange(
+    s,
+    aligning || (judging && s.mode !== "cz" && s.mode !== "extra"),
+    settled,
+    recap,
+  );
   const result = $("event");
   const message = s.cue || judging || s.hold || aligning ? "" : s.message;
   if (result.textContent !== message) result.textContent = message;

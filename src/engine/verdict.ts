@@ -4,9 +4,9 @@ import { isHoldStory, isMove, performer } from "./hold-story.ts";
 import type { BonusNotice, Clip, GameState, Spin, Verdict } from "./types.ts";
 
 type Win = Extract<Verdict, { won: true }>;
-// Every win, including a return to upper RUSH, lands the session symbols.
+// A played session uses the BAR presentation instead.
 export function alignsReels(verdict: Verdict | null | undefined) {
-  return !!verdict?.won;
+  return !!verdict?.won && !verdict.session;
 }
 // Only a new bonus earns a screen and a jingle. Neither entering a CZ
 // nor returning straight to upper AT is itself a bonus.
@@ -113,6 +113,7 @@ function readVerdict(value: Verdict | null | undefined): Verdict | null {
     return { won, kind };
   if (!won || typeof value.clip !== "string") return null;
   const win = checkedAward(kind, value.clip);
+  if (win && value.session) win.session = value.session;
   if (
     win &&
     move &&

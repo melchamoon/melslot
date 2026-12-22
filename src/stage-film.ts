@@ -114,13 +114,13 @@ function frameStill(s: GameState, busy: boolean, prologue: boolean) {
   } else delete lcd.dataset.stagePan;
 }
 
-export function stageFilm(s: GameState, busy: boolean, frozen: boolean) {
+export function stageFilm(s: GameState, busy: boolean) {
   lastState = s;
   const prologue = s.mode === "bonus" && s.bonusType === "opening";
   frameStill(s, busy, prologue);
   showPrologue(prologue, busy || !!s.scene || document.hidden);
   showRushScenes(s, busy || document.hidden);
-  showSessionStage(s, frozen);
+  showSessionStage(s);
   showWagakki(s, busy || document.hidden);
   const next = camera(s, busy || document.hidden);
   if (!next) {

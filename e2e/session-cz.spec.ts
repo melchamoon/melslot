@@ -1,32 +1,15 @@
 import type { Page } from "@playwright/test";
 import type { GameState } from "../src/engine/types.ts";
 import { initial, start, stop } from "../src/engine/game.ts";
-import { parts } from "../src/zone-score.ts";
 import { enterBonus } from "./bonus-entry.ts";
-import {
-  createSave,
-  test,
-  expect,
-  fixQuestionRoll,
-  pullLever,
-} from "./fixtures.ts";
+import { test, expect, pullLever } from "./fixtures.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { finishReveal } from "./award-controls.ts";
-import { listenForBuffers, screenPrint } from "./screen-print.ts";
-import { observeTakes, readyTakes } from "./takes.ts";
-
 const guide = ".lcd > .light-guide";
 function read(page: Page): Promise<GameState> {
   return page.evaluate(
     () => JSON.parse(window.testSave.getItem("melslot.v3")!).s,
   );
-}
-// The symbols in the given row of each reel, from the top (0) to the bottom.
-// After the lever freeze the old centre sits at the bottom of the outer
-// reels and at the top of the middle one.
-async function moved(page: Page) {
-  const [top, bottom] = await Promise.all([row(page, 0), row(page, 2)]);
-  return [bottom[0], top[1], bottom[2]];
 }
 function row(page: Page, at: number) {
   return page
@@ -48,512 +31,109 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-for (const [kind, game, final] of [
-  ["cz", "5", false],
-  ["cz", "8", true],
-  ["high", "8", true],
-  ["extra", "10", true],
-] as const) {
-  test(`${kind}の${game}Gの外れは予告を出さず2段階の静止画を経て本回転に戻る`, async ({
-    page,
-  }) => {
-    const now = Date.now();
-    await page.clock.install({ time: now });
-    await page.clock.pauseAt(now + 60000);
-    await page.reload();
-    await forceDetails(page, kind, {
-      result: "miss",
-      game,
+for (const [step, timing] of [
+  "lever",
+  "first",
+  "second",
+  "third",
+  "delay",
+].entries()) {
+  test("SESSIONランプ " + timing, async ({ page }) => {
+    await forceDetails(page, "high", {
+      result: "now",
+      game: "4",
       role: "bell",
-      freeze: "red",
+      timing,
     });
+    const lamp = page.locator("#sessionLamp");
+    await pullLever(page);
+    for (let i = 0; i <= 3; i++) {
+      if (i) await press(page, String(i));
+      await expect(lamp).toHaveAttribute(
+        "data-state",
+        i >= step ? "on" : "off",
+      );
+    }
+    await expect(lamp).toHaveAttribute("data-state", "on");
+    await page.keyboard.press("b");
+    await page.reload();
+    await expect(lamp).toHaveAttribute("data-state", "on");
+    await forceNext(page, "bell");
+    await pullLever(page);
+    await expect(page.locator(".bar-cut")).toContainText("BARを狙え");
+    const held = await read(page);
+    for (const key of "3112") {
+      await press(page, key);
+      expect((await read(page)).spin).toEqual(held.spin);
+      if (key !== "2") await page.reload();
+    }
+    await expect(lamp).toHaveAttribute("data-state", "rainbow");
+    expect(await row(page, 1)).toEqual(["5", "5", "5"]);
+    await expect(page.locator(guide)).toHaveAttribute("data-tone", "rainbow");
+    await expect(page.locator("#awardArt")).toContainText("プロローグBONUS");
+    await page.reload();
+    await expect(page.locator(guide)).toHaveCount(0);
+    await expect(lamp).toHaveAttribute("data-state", "off");
+    expect(await read(page)).toMatchObject({
+      games: 1,
+      totalIn: 6,
+      spin: held.spin,
+      left: 100,
+    });
+    await press(page);
+    expect(await read(page)).toMatchObject({
+      games: 2,
+      totalIn: 6,
+      spin: null,
+      left: 85,
+    });
+  });
+}
+for (const kind of ["cz", "high", "extra"]) {
+  test(kind + " 最終Gの失敗は次のレバーで告知", async ({ page }) => {
+    await forceDetails(page, kind, { result: "fail", role: "miss" });
     await pullLever(page);
     await press(page);
-    await expect(page.locator("#suspense")).toBeHidden();
-    await expect(page.locator(".focus-lines")).toBeHidden();
-    await expect(page.locator(".freeze-screen")).toHaveCount(0);
+    await expect(page.locator("#sessionLamp")).toHaveAttribute(
+      "data-state",
+      "off",
+    );
     await pullLever(page);
-    const lcd = page.locator(".freeze-screen");
-    await expect(lcd).toHaveAttribute("data-st-level", "1");
-    await page.clock.runFor(400);
-    const still = () =>
-      lcd.evaluate((el) => el.querySelector("canvas")!.toDataURL());
-    const first = await still();
-    await page.clock.runFor(2254);
-    expect((await still()) === first).toBe(true);
-    await page.clock.runFor(1);
-    await expect(lcd).toHaveAttribute("data-st-level", "4");
-    await page.clock.runFor(400);
-    const second = await still();
-    expect(second !== first).toBe(true);
-    await page.clock.runFor(2294);
-    expect((await still()) === second).toBe(true);
-    await expect(page.locator("#failure")).toHaveCount(0);
-    await page.clock.runFor(1);
-    await expect(lcd).toHaveCount(0);
-    await expect(page.locator(".spinning")).toHaveCount(3);
-    await expect(page.locator("#failure")).toHaveCount(final ? 1 : 0);
-    await page.reload();
-    await expect(lcd).toHaveCount(0);
-    if (final)
-      await expect(page.locator("#failure")).toHaveAttribute(
-        "data-restored",
-        "",
-      );
+    await expect(page.locator("#failure")).toHaveAttribute("data-kind", kind);
+    await press(page);
   });
 }
-
-for (const [kind, color] of [
-  ["cz", "blue"],
-  ["high", "green"],
-]) {
-  test(
-    kind +
-      "は小役で決めた" +
-      color +
-      "の光が次のレバーで上下から差し込み、外れなら通常回転に戻る",
-    async ({ page }) => {
-      await forceDetails(page, kind, {
-        result: "miss",
-        game: "5",
-        role: "bell",
-        freeze: color,
-      });
-      await page.click("#lowerPanel");
-      // The lever that drew the bell shows nothing. Its freeze waits.
-      await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-      await press(page);
-      expect(await read(page)).toMatchObject({ mode: "cz", czFreeze: color });
-      // The menu and a reload keep the freeze for the next lever.
-      await page.click("#menu");
-      await page.click("#ok");
-      await page.reload();
-      const frame = page.locator(".frame");
-      const now = Date.now();
-      await page.clock.install({ time: now });
-      await page.clock.pauseAt(now + 60000);
-      await page.reload();
-      const centre = await row(page, 1);
-      await page.click("#lowerPanel");
-      await expect(frame).toHaveAttribute("data-reveal", "freeze");
-      await expect(frame).toHaveAttribute("data-glow", "blue");
-      await expect(frame).toHaveClass(/flash/);
-      // The glass stays dark until a win.
-      await expect(page.locator(guide)).toHaveCount(0);
-      await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-      // The reels move one cell and hold with their symbols fully lit.
-      await expect(page.locator(".spinning")).toHaveCount(0);
-      const wheels = page.locator("#reels");
-      await expect(wheels).toHaveCSS("background-image", /linear-gradient/);
-      const reels = wheels.locator(".reel");
-      await expect(reels).toHaveCount(3);
-      const freezeLight = await reels
-        .first()
-        .evaluate((el) => getComputedStyle(el, "::before").backgroundImage);
-      expect(freezeLight).toContain("linear-gradient");
-      const sideLamps = page.locator(".cabinet-glass > i");
-      expect(
-        await sideLamps.evaluateAll((lamps) =>
-          lamps.map((lamp) => getComputedStyle(lamp).backgroundImage),
-        ),
-      ).toEqual(Array(2).fill(expect.stringContaining(freezeLight)));
-      expect(
-        await reels.evaluateAll((elements) =>
-          elements.flatMap((reel) =>
-            ["::before", "::after"].map((part) => {
-              const style = getComputedStyle(reel, part);
-              return [
-                style.backgroundImage,
-                style.maskImage.includes("radial-gradient"),
-                style.mixBlendMode,
-                style.animationName,
-                style.animationDuration,
-                style.animationIterationCount,
-              ];
-            }),
-          ),
-        ),
-      ).toEqual(
-        Array(6).fill([
-          freezeLight,
-          true,
-          "screen",
-          "freezeBlink",
-          "0.2s",
-          "infinite",
-        ]),
-      );
-      expect(await read(page)).toMatchObject({
-        czFreeze: "",
-        spin: { freeze: color, stopped: [] },
-      });
-      // Stops are ignored while the reels are locked.
-      await page.keyboard.press("1");
-      expect((await read(page)).spin?.stopped).toEqual([]);
-      await page.clock.runFor(155);
-      expect(await moved(page)).toEqual(centre);
-      const prints = wheels.locator(".cell:nth-child(-n+3)");
-      await expect(prints).toHaveCount(9);
-      expect(
-        await prints.evaluateAll((nodes) =>
-          nodes.map((node) => [
-            getComputedStyle(node).filter,
-            node.getAnimations().length,
-          ]),
-        ),
-      ).toEqual(Array(9).fill(["none", 0]));
-      // They wait 2.5 s in the freeze color.
-      await page.clock.runFor(2499);
-      await expect(frame).toHaveAttribute("data-reveal", "freeze");
-      expect(await moved(page)).toEqual(centre);
-      if (color !== "blue") {
-        const first = await row(page, 1);
-        await page.clock.runFor(1);
-        await expect(frame).toHaveAttribute("data-glow", color);
-        await page.clock.runFor(195 + 2499);
-        expect(await moved(page)).toEqual(first);
-      }
-      const frozen = await row(page, 1);
-      await expect(page.locator(guide)).toHaveCount(0);
-      await page.clock.runFor(1);
-      await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-      await expect(page.locator(guide)).toHaveCount(0);
-      await expect(page.locator(".spinning")).toHaveCount(3);
-      expect(await row(page, 1)).toEqual(frozen);
-      await expect(wheels.locator(".cell").first()).toHaveCSS("filter", "none");
-      expect(
-        await reels.evaluateAll((elements) =>
-          elements.flatMap((reel) =>
-            ["::before", "::after"].map(
-              (part) => getComputedStyle(reel, part).animationName,
-            ),
-          ),
-        ),
-      ).toEqual(Array(6).fill("none"));
-      expect(
-        await sideLamps.evaluateAll((lamps) =>
-          lamps.map((lamp) => getComputedStyle(lamp).backgroundImage),
-        ),
-      ).toEqual(Array(2).fill(expect.not.stringContaining(freezeLight)));
-      expect(
-        await page
-          .locator(".reel .strip")
-          .evaluateAll((strips) =>
-            strips.map((strip) => getComputedStyle(strip).animationDirection),
-          ),
-      ).toEqual(["normal", "normal", "normal"]);
-      await expect(page.locator("#suspense")).toBeHidden();
-      await press(page);
-      expect(await read(page)).toMatchObject({ mode: "cz", czFreeze: "" });
-    },
-  );
-}
-
-for (const [kind, game] of [
-  ["cz", "3"],
-  ["extra", "3"],
-  ["cz", "8"],
-  ["extra", "10"],
-]) {
-  test(
-    kind +
-      "の" +
-      game +
-      "Gの当たりと外れは予告なしで第3停止まで画面も音も同じ。レバーでは同じ色でフリーズ",
-    async ({ page }, info) => {
-      await page.addInitScript(listenForBuffers);
-      await observeTakes(page);
-      await fixQuestionRoll(page, 0.98);
-      const now = Date.now();
-      await page.clock.install({ time: now });
-      await page.clock.pauseAt(now + 60000);
-      await page.reload();
-      const frame = page.locator(".frame");
-      const prints: Awaited<ReturnType<typeof screenPrint>>[] = [];
-      const loops = () =>
-        page.evaluate(() =>
-          window.heard.filter((cue) => cue.endsWith(" loop")),
-        );
-      const { beats, bpm } = kind === "extra" ? parts.festival : parts.session;
-      const loop = Math.round((beats * 60000) / bpm) + " loop";
-      for (const result of ["miss", "now"]) {
-        await createSave(page);
-        await page.reload();
-        await readyTakes(page);
-        await page.addStyleTag({
-          content:
-            ".strip[data-flashing] .cell { animation-play-state: paused !important }",
-        });
-        await forceDetails(page, kind, {
-          result,
-          game,
-          role: "bell",
-          freeze: "red",
-        });
-        await page.click("#lowerPanel");
-        // Finish decoding the session track before recording the stop sounds.
-        await expect.poll(loops).toEqual([loop]);
-        await press(page);
-        await expect(page.locator("#suspense")).toBeHidden();
-        await expect(page.locator(".focus-lines")).toBeHidden();
-        // CSS animation time is independent of the paused JS clock.
-        await expect(page.locator("#lever")).not.toHaveClass(/\bstrike\b/);
-        await expect(page.locator(".stops .stop-hit")).toHaveCount(0);
-        await expect(
-          page.locator('[data-flashing][data-payline="bell"] .hit-lit'),
-        ).toHaveCount(3);
-        // Landing strips temporarily include the extra symbols traversed by
-        // the brake. Compare only after all three landing motions settle.
-        await expect(page.locator(".reel .strip > .cell")).toHaveCount(12);
-        // The portrait reaction runs on an inner element of the speech bubble.
-        await expect
-          .poll(() =>
-            page
-              .locator(".lyric")
-              .evaluate(
-                (el) =>
-                  el
-                    .getAnimations({ subtree: true })
-                    .filter((a) => a.playState === "running").length,
-              ),
-          )
-          .toBe(0);
-        prints.push(await screenPrint(page));
-        await pullLever(page);
-        await expect(frame).toHaveAttribute("data-reveal", "freeze");
-        await expect(frame).toHaveAttribute("data-glow", "blue");
-        await expect(page.locator(guide)).toHaveCount(0);
-        await page.clock.runFor(2699);
-        await expect(frame).toHaveAttribute("data-reveal", "freeze");
-        await expect(frame).toHaveAttribute("data-glow", "red");
-        await page.clock.runFor(12000);
-        await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-        await expect(page.locator(".spinning")).toHaveCount(3);
-        // After the freeze the air shows the result: a middle miss cools down
-        // and a finished session leaves.
-        const middleMiss = result === "miss" && game === "3";
-        const air = page.locator(".session-air");
-        if (middleMiss) await expect(air).not.toHaveAttribute("data-finale");
-        else await expect(air).toHaveCount(0);
-        await press(page);
-        await page.evaluate(() => localStorage.clear());
-        await page.reload();
-      }
-      const [miss, won] = prints;
-      expect(won.seen).toEqual(miss.seen);
-      // WebKit and Firefox may decode the stop sample after the print.
-      if (info.project.name === "chrome") expect(won.heard).toEqual(miss.heard);
-    },
-  );
-}
-
-test("和楽器も小役で決めたフリーズを次のレバーで再生し、事前の字幕は出さない", async ({
-  page,
-}) => {
-  await forceDetails(page, "extra", {
-    result: "miss",
-    game: "5",
-    role: "bell",
-    freeze: "green",
-  });
-  await page.click("#lowerPanel");
-  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-  await press(page);
-  await expect(page.locator("#suspense")).toBeHidden();
-  expect(await read(page)).toMatchObject({ mode: "extra", czFreeze: "green" });
-  await page.reload();
-  await expect(page.locator("#suspense")).toBeHidden();
-  await page.click("#lowerPanel");
-  const frame = page.locator(".frame");
-  await expect(frame).toHaveAttribute("data-reveal", "freeze");
-  await expect(frame).toHaveAttribute("data-glow", "green");
-  await expect(page.locator(guide)).toHaveCount(0);
-  await expect(page.locator("#suspense")).toBeHidden();
-  await expect(page.locator(".frame[data-reveal]")).toHaveCount(0, {
-    timeout: 9000,
-  });
-  await expect(page.locator(guide)).toHaveCount(0);
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  await press(page);
-  expect(await read(page)).toMatchObject({ mode: "extra", left: 4 });
-});
-
-for (const [kind, game] of [
-  ["cz", "1"],
-  ["high", "4"],
-  ["cz", "8"],
-]) {
-  test(
-    kind +
-      "の" +
-      game +
-      "Gの第3停止で当落を伏せ、次のレバーでプロローグBONUS。追加のCZ消化なし",
-    async ({ page }) => {
-      await forceDetails(page, kind, {
-        result: "now",
-        game,
-        freeze: "red",
-      });
-      await page.click("#lowerPanel");
-      await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-      await press(page, "21");
-      await expect(page.locator(guide)).toHaveCount(0);
-      expect(await read(page)).toMatchObject({
-        mode: "cz",
-        games: 0,
-        at: 0,
-        left: 9 - Number(game),
-        spin: { stopped: [1, 0] },
-      });
-      await page.reload();
-      await press(page, "3");
-      const question = page.locator("#suspense");
-      await expect(question).toBeHidden();
-      await expect(page.locator(guide)).toHaveCount(0);
-      await expect(page.locator(".frame[data-reveal]")).toHaveCount(0);
-      await expect(page.locator(".lcd > video")).toBeHidden();
-      await expect(page.locator("#at")).toHaveText("0");
-      await expect(page.locator("#phrase")).toHaveCount(0);
-      const prior = await read(page);
-      expect(prior).toMatchObject({
-        mode: "bonus",
-        bonusType: "opening",
-        left: 100,
-        games: 1,
-        at: 1,
-        lastClip: "live",
-        verdict: { won: true, kind: "opening", clip: "live" },
-        spin: null,
-        totalIn: 3,
-      });
-      const now = Date.now();
-      await page.clock.install({ time: now });
-      await page.clock.pauseAt(now + 60000);
-      await page.reload();
-      await expect(page.locator(guide)).toHaveCount(0);
-      await expect(question).toBeHidden();
-      await expect(page.locator("#stage")).toHaveText(
-        kind === "high" ? "超セッション" : "セッション",
-      );
-      await forceNext(page, "bell");
-      const centre = await row(page, 1);
-      await page.click("#lowerPanel");
-      await expect(page.locator("#reels")).toHaveAttribute("aria-busy", "true");
-      await expect(question).toBeHidden();
-      await expect(page.locator(".frame")).toHaveAttribute("data-glow", "blue");
-      await expect(page.locator(guide)).toHaveCount(0);
-      await expect(page.locator(".frame[data-jackpot]")).toHaveCount(0);
-      await expect(page.locator("#awardArt")).toBeHidden();
-      // The colored one-cell hold turns back into the line with the rainbow
-      // glass after 2.5 s.
-      await page.clock.runFor(200);
-      expect(await moved(page)).toEqual(centre);
-      await expect(page.locator(guide)).toHaveCount(0);
-      await page.clock.runFor(5150);
-      const frame = page.locator(".frame");
-      await expect(frame).toHaveAttribute("data-reveal", "align");
-      await expect(page.locator(guide)).toHaveAttribute("data-tone", "rainbow");
-      // The bonus reverse spin is longer than the session one.
-      for (let step = 0; step < 12; step++) {
-        if ((await frame.getAttribute("data-reveal")) === "session") break;
-        await page.clock.runFor(250);
-      }
-      await expect(frame).toHaveAttribute("data-reveal", "session");
-      await expect(page.locator(".hit-lit")).toHaveCount(3);
-      await finishReveal(page, "paused");
-      await expect(question).toBeHidden();
-      await expect(page.locator("#awardArt")).toHaveText(/プロローグBONUS/);
-      await expect(page.locator("#stage")).toHaveText("プロローグBONUS");
-      await expect(page.locator("#count")).toHaveText("LAST 100");
-      await expect(page.locator("#at")).toHaveText("1");
-      await press(page);
-      await expect(page.locator(guide)).toHaveCount(0);
-      expect(await read(page)).toMatchObject({
-        mode: "bonus",
-        bonusType: "opening",
-        at: 1,
-        games: 2,
-        totalIn: 6,
-        left: 85,
-        spin: null,
-        verdict: null,
-      });
-    },
-  );
-}
-
-test("上位CZの和楽器合奏。途中当選も最終G復活も、次のレバーのフリーズから上位ATへ直行", async ({
-  page,
-}) => {
-  const now = Date.now();
-  await page.clock.install({ time: now });
-  await page.clock.pauseAt(now + 60_000);
-  await page.reload();
-
-  const movie = page.locator(".lcd > video");
-  const question = page.locator("#suspense");
-  const award = page.locator('#awardArt[data-kind="upper"]');
-  for (const result of ["now", "revive"]) {
+for (const result of ["now", "revive", "auto"]) {
+  test("和楽器 BAR " + result, async ({ page }) => {
     await forceDetails(
       page,
       "extra",
-      result === "now"
-        ? { result, game: "4", role: "replay", freeze: "red" }
-        : { result },
+      result === "auto" ? { result, role: "middleCherry" } : { result },
     );
-    await page.click("#lowerPanel");
-    await press(page, "31");
-    const prior = await read(page);
-    expect(prior.mode).toBe("extra");
-    expect(prior.left).toBe(result === "now" ? 7 : 1);
-    await press(page, "2");
-    await expect(question).toBeHidden();
-    await expect(page.locator(guide)).toHaveCount(0);
-    await expect(movie).toBeHidden();
-    await expect(award).toBeHidden();
-    expect(await read(page)).toMatchObject({
-      games: prior.games + 1,
-      mode: "rush",
-      phase: "main",
-      upper: true,
-      left: 50,
-      lastClip: "live",
-      czFreeze: result === "now" ? "red" : "rainbow",
-      verdict: { won: true, kind: "upper", clip: "live" },
-    });
-    if (result === "revive") expect((await read(page)).message).toMatch(/復活/);
-    await page.reload();
-    await expect(question).toBeHidden();
-    await forceNext(page, "miss");
-    await page.click("#lowerPanel");
-    // The freeze reveals the win before the upper live opens.
-    const frame = page.locator(".frame");
-    await expect(frame).toHaveAttribute("data-reveal", "freeze");
-    await expect(frame).toHaveAttribute("data-glow", "blue");
-    await page.clock.runFor(2655);
-    await expect(frame).toHaveAttribute(
-      "data-glow",
-      result === "now" ? "red" : "rainbow",
-    );
-    await expect(question).toBeHidden();
-    await expect(award).toBeHidden();
-    await finishReveal(page, "paused");
-    await expect(award.locator("b")).toHaveText("成功！");
-    await expect(movie).toBeHidden();
-    await expect(page.locator(guide)).toHaveCount(0);
-    await expect(page.locator(".spinning")).toHaveCount(3);
+    await pullLever(page);
     await press(page);
-    await expect(award).toBeVisible();
-    expect(await read(page)).toMatchObject({
-      resultNotice: { won: true, kind: "upper", clip: "live" },
-      games: prior.games + 2,
-      upper: true,
-      left: 50,
-      verdict: null,
-    });
-  }
-});
-
+    if (result === "revive")
+      await expect(page.locator("#sessionLamp")).toHaveAttribute(
+        "data-state",
+        "off",
+      );
+    await pullLever(page);
+    await expect(page.locator("#sessionLamp")).toHaveAttribute(
+      "data-state",
+      "on",
+    );
+    await finishReveal(page);
+    await expect(page.locator("#awardArt")).toContainText(
+      result === "auto"
+        ? "DUAL DRIVE"
+        : result === "revive"
+          ? "復活"
+          : "上位ライブRUSH",
+    );
+    await press(page);
+    expect((await read(page)).left).toBe(result === "auto" ? 7 : 50);
+  });
+}
 test("BONUSの期待演出からレバーでセッション柄を揃える", async ({ page }) => {
   await forceNext(page, "judge");
   await page.click("#lowerPanel");
@@ -601,4 +181,27 @@ test("BONUSの期待演出からレバーでセッション柄を揃える", asy
     await expect(page.locator(".spinning")).toHaveCount(3);
     await press(page);
   }
+});
+
+test("突入説明と非当選ではSESSIONランプの外枠も消灯したまま", async ({
+  page,
+}) => {
+  const lamp = page.locator("#sessionLamp");
+  const frame = () => lamp.evaluate((el) => getComputedStyle(el).boxShadow);
+  const dark = await frame();
+  await forceNext(page, "cz");
+  await pullLever(page);
+  await press(page);
+  await forceNext(page, "miss");
+  await pullLever(page);
+  await expect(page.locator(guide)).toHaveAttribute("data-tone", "cyan");
+  await expect(lamp).toHaveAttribute("data-state", "off");
+  await finishReveal(page);
+  await expect(page.locator(".session-tip")).toContainText(
+    "SESSIONランプが光れば成功！",
+  );
+  expect(await frame()).toBe(dark);
+  await press(page);
+  await expect(lamp).toHaveAttribute("data-state", "off");
+  expect(await frame()).toBe(dark);
 });

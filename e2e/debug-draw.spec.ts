@@ -160,14 +160,14 @@ test("後半の練習回数・目盛りを指定し、予約前と回転途中�
   for (const key of "123") await page.keyboard.press(key);
   expect((await read(page)).s.boost).toBe(18);
 });
-test("CZの5G目から指定した役・次レバーの停止で開始し途中停止を復元", async ({
+test("CZの5G目から指定した役・ランプの告知タイミングで開始し途中停止を復元", async ({
   page,
 }) => {
   await forceDetails(page, "high", {
     game: "5",
     role: "melon",
     result: "now",
-    freeze: "red",
+    timing: "first",
   });
   await page.click("#lowerPanel");
   await page.keyboard.press("2");
@@ -178,7 +178,7 @@ test("CZの5G目から指定した役・次レバーの停止で開始し途中�
     high: true,
     spin: {
       role: "melon",
-      nextFreeze: "red",
+      signal: { timing: "first" },
       stopped: [1],
     },
   });
@@ -190,6 +190,7 @@ test("CZの5G目から指定した役・次レバーの停止で開始し途中�
   await expect(page.locator("#count")).toHaveText("残り 3 G");
   await expect(page.locator("#suspense")).toBeHidden();
   await page.click("#lowerPanel");
+  for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator("#count")).toHaveText("LAST 100", {
     timeout: 12000,
   });

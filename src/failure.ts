@@ -30,7 +30,7 @@ let visible: { verdict: Verdict; layer: HTMLElement; key: string } | undefined;
 // can add the RUSH result. A new win is shown on the next lever.
 export function showFailure(s: GameState, fresh: boolean, held: boolean) {
   primeFailure(s);
-  // A lever freeze keeps the result hidden until the reels are released.
+
   const verdict = held ? null : playingResult(s);
   const run = s.lives[0];
   const afterLive =

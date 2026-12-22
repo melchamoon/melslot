@@ -95,8 +95,6 @@ test("和楽器の失敗画は屋上で表示し、MAX BET後はリザルトか�
   await turn(page);
   const card = page.locator("#failure");
   await expect(card).toContainText("和楽器セッション失敗", { timeout: 7500 });
-  // The last game always freezes, so the stops above landed in the freeze.
-  for (const i of "123") await page.keyboard.press(i);
   await expect(page.locator(".spinning")).toHaveCount(0);
   const image = await card.evaluate(
     (layer) => getComputedStyle(layer, "::before").backgroundImage,

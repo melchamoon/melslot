@@ -1,9 +1,4 @@
-import {
-  bonusLanding,
-  bonusUnlock,
-  freezeHold,
-  plateEnd,
-} from "./reveal-times.ts";
+import { plateEnd } from "./reveal-times.ts";
 import type { Page } from "@playwright/test";
 import { forceDetails, openDebug } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
@@ -164,7 +159,6 @@ test("セッション最終ゲームの虹色導光板は専用音と合成音�
     game: "8",
     role: "bell",
     result: "now",
-    freeze: "rainbow",
   });
   await page.click("#lowerPanel");
   await page.keyboard.press("1");
@@ -174,12 +168,9 @@ test("セッション最終ゲームの虹色導光板は専用音と合成音�
   await expect(page.locator(plate)).toHaveCount(0);
   expect((await read(page)).started).toBe(0);
   await page.click("#lowerPanel");
-  // The rainbow freeze comes first. The glass stays dark and the fanfare waits.
-  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "freeze");
   await expect(page.locator(plate)).toHaveCount(0);
   expect(await jackpots(page)).toHaveLength(0);
-  await page.clock.runFor(freezeHold);
-  await expect(page.locator(".frame")).toHaveAttribute("data-reveal", "align");
+  for (const key of "213") await page.keyboard.press(key);
   await expect(page.locator(plate)).toHaveAttribute("data-tone", "rainbow");
   const fanfare = await jackpots(page);
   expect(fanfare).toHaveLength(1);
@@ -188,23 +179,13 @@ test("セッション最終ゲームの虹色導光板は専用音と合成音�
   expect(await read(page)).toEqual(silent);
   await page.keyboard.press("Space");
   await expect(page.locator(plate)).toHaveCount(1);
-  await page.clock.runFor(bonusLanding);
-  await expect(page.locator(".frame")).toHaveAttribute(
-    "data-reveal",
-    "session",
-  );
-  expect(await read(page)).toEqual(silent);
-  await page.clock.runFor(plateEnd - bonusLanding - 1);
-  await expect(page.locator(plate)).toHaveCount(1);
+  await page.clock.runFor(2499);
+  await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
   await page.clock.runFor(1);
+  await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(0);
+  await expect(page.locator("#awardArt[data-confirmed]")).toBeVisible();
+  await page.clock.runFor(130);
   await expect(page.locator(plate)).toHaveCount(0);
-  // The artwork may already be primed under the plate. The completed
-  // notice appears only when the reels unlock.
-  const notice = page.locator("#awardArt[data-confirmed]:not([data-primed])");
-  await page.clock.runFor(bonusUnlock - plateEnd - 1);
-  await expect(notice).toBeHidden();
-  await page.clock.runFor(1);
-  await expect(notice).toBeVisible();
   expect(await jackpots(page)).toEqual(fanfare);
   expect(await read(page)).toEqual(silent);
 });

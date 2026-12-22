@@ -42,6 +42,7 @@ export interface LiveJudge extends JudgeRight {
 export type Verdict =
   | {
       won: true;
+      session?: SessionSignal;
       story?: HoldStory;
       rim?: StoryLevel | 5;
       move?: Technique;
@@ -88,8 +89,20 @@ export type Meter = ReturnType<typeof emptyMeter>;
 export type Meters = Record<number, Meter>;
 export type { Setting } from "./settings.ts";
 
-// The lever freeze of every session.
-export type FreezeColor = "blue" | "green" | "red" | "rainbow";
+export type Timing =
+  "lever" | "first" | "second" | "third" | "delay" | "revive";
+export interface SessionSignal {
+  kind: Party;
+  timing: Timing;
+  due?: number;
+}
+export interface BarPlay {
+  from: number[];
+  stopped: number[];
+  landedAt?: number;
+}
+
+export type SessionColor = "blue" | "green" | "red" | "rainbow";
 export interface Hold {
   // A story carries an entitlement only. LIVE JUDGE picks the seven later.
   right?: JudgeRight;
@@ -167,12 +180,9 @@ export interface Spin {
   afterFinale?: boolean;
   // A V ticket can skip all ten extra games. Store its 1/32 at the lever.
   ticketDrive?: boolean;
-  // A lost last game of wagakki that comes back with a rainbow freeze.
   revive?: boolean;
-  // Shown on this lever: the freeze decided by the previous game's role.
-  freeze?: FreezeColor;
-  // Decided on this lever from this role. It plays on the next lever.
-  nextFreeze?: FreezeColor;
+  intensity?: SessionColor;
+  signal?: SessionSignal;
   sessionOrigin?: SessionOrigin;
   common?: boolean;
   value?: number;
@@ -289,7 +299,7 @@ export interface GameState {
   chain: number;
   upper: boolean;
   high: boolean;
-  czFreeze: FreezeColor | "";
+  bar?: BarPlay;
   upperTicket: boolean;
   track: Instrument;
   resume: number;

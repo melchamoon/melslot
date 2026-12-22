@@ -81,7 +81,7 @@
 .light-guide[data-tone="white"] .guide-burst {
   filter: saturate(0);
 }
-/* Session freezes keep the cyan pulse and tint the plate to the lever color. */
+/* LIVE JUDGE tints the plate to the selected color. */
 .light-guide:is([data-tone="blue"], [data-tone="green"], [data-tone="red"])
   .guide-prism {
   animation-name: guide-cyan;

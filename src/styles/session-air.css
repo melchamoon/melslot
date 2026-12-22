@@ -187,3 +187,62 @@
     transform: translate(14%, 13%) rotate(9deg);
   }
 }
+
+/* Let the original room show between phrases. Slide the focus on quiet
+   beats and dissolve to solo or split portraits on accented beats. */
+.session-players {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: inherit;
+  transition: translate 0.3s ease;
+  &[data-step="1"] {
+    translate: 1.6% -0.7%;
+  }
+  &[data-step="2"] {
+    translate: -1.6% -0.8%;
+  }
+  &[data-room="high"][data-step="1"] {
+    translate: 2.4% -1.2%;
+  }
+  &[data-room="high"][data-step="2"] {
+    translate: -2.4% -1.2%;
+  }
+  & img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition:
+      opacity 0.22s ease,
+      clip-path 0.28s ease;
+  }
+  & img:first-child {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+  & img:last-child {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+  &:not([data-room="paper"]):is(
+      [data-intensity="green"],
+      [data-intensity="red"],
+      [data-intensity="rainbow"]
+    ) {
+    &[data-step="1"] img:first-child,
+    &[data-step="2"] img:last-child {
+      opacity: 1;
+    }
+    &:not([data-intensity="green"])[data-step="2"] {
+      & img:first-child {
+        opacity: 1;
+        clip-path: polygon(0 0, 57% 0, 44% 100%, 0 100%);
+        object-position: 40%;
+      }
+      & img:last-child {
+        clip-path: polygon(56% 0, 100% 0, 100% 100%, 43% 100%);
+      }
+    }
+  }
+}

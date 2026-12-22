@@ -140,7 +140,8 @@ export function hasResultFanfare(s: GameState) {
 }
 // Restoring a MAX BET result or a bonus announcement keeps it silent.
 export function bonusSound(s: GameState, fresh: boolean) {
-  if (hasResultFanfare(s)) beginBonusFanfare(fresh, "result");
+  if (s.bar && s.bar.landedAt === undefined) endBonusFanfare(fresh);
+  else if (hasResultFanfare(s)) beginBonusFanfare(fresh, "result");
   else if (s.bonusNotice || s.resultNotice?.kind === "upper")
     beginBonusFanfare(fresh, "notice");
   else endBonusFanfare(fresh);
@@ -202,14 +203,6 @@ export function trialMusic(mode: "session" | "festival" | null) {
       if (trial && activeMode !== mode) playLoop(mode, buffer);
     });
 }
-let locking = false;
-export function holdSessionMusic(active: boolean) {
-  locking = active;
-  if (active) {
-    target = null;
-    fadeLoop(true);
-  }
-}
 let soundEnabled = false;
 // The reversal may pause or be skipped. Use the actual picture change,
 // not a timer, and never carry a pending start into another spin.
@@ -233,7 +226,18 @@ export function syncSound(on: boolean, s: GameState) {
   // Keep the opening tail through BET if it still belongs to this set.
   const waiting = opening.waiting(s, on && !!levels.fx && !document.hidden);
   if ((s.scene ?? s).mode !== "rush") stopSample("stEntry", 0.09);
-  const view = displayedScene(s);
+  const win = s.spin?.verdict;
+  const view =
+    s.bar && s.bar.landedAt === undefined && win?.won
+      ? {
+          ...s,
+          mode:
+            win.session?.kind === "extra"
+              ? ("extra" as const)
+              : ("cz" as const),
+          legend: null,
+        }
+      : displayedScene(s);
   // Keep the current ST loop through the reversal. A revival comes
   // from a silent failure card and waits for its own artwork instead.
   const { mode, track } = sceneMusic(
@@ -258,10 +262,11 @@ export function syncSound(on: boolean, s: GameState) {
 
 function gameMusicAction(s: GameState, waiting: boolean) {
   // The lever unlocks audio just before it starts the announcement.
+  if (s.bar && s.bar.landedAt === undefined) return "play";
   if (fanfare || s.bonusNotice)
     return fanfare === "drive" ? "drive" : "fanfare";
   if (trial) return "trial";
-  if (locking) return "pause";
+
   // The displayed loss survives settlement, BET and reload. Only the
   // next accepted lever can choose the revival track or the ST loop.
   if (s.resultNotice?.kind === "hold") return "failure";

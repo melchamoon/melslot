@@ -42,7 +42,7 @@ function notice(
   };
 }
 
-function awardCard({ kind, clip }: Win): Card {
+function awardCard({ kind, clip, session }: Win): Card {
   switch (kind) {
     case "cz":
       return {
@@ -68,13 +68,18 @@ function awardCard({ kind, clip }: Win): Card {
     case "upper":
       return {
         art: "assets/wagakki-win",
-        title: "成功！",
-        detail: "和楽器セッション",
+        title: session?.timing === "revive" ? "復活！" : "成功！",
+        detail: session ? "上位ライブRUSH確定" : "和楽器セッション",
         color: "gold",
       };
     case "opening":
-      return notice(bonusCaption(kind));
+      return session
+        ? { ...notice(bonusCaption(kind)), detail: "確定！" }
+        : notice(bonusCaption(kind));
     case "legend":
+      return session
+        ? { ...notice("DUAL DRIVE"), detail: "確定！" }
+        : notice("");
     case "judge":
       return notice("");
     case "bonus":
@@ -216,6 +221,7 @@ function removeCard() {
   dropBacking();
   clearAwardFilm();
   lights.remove();
+  award.querySelector(".session-tip")?.remove();
   stopSessionEntry?.();
   stopSessionEntry = undefined;
   stopWagakki?.();
@@ -320,6 +326,14 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
   detail.dataset.headline = card.detail;
   title.textContent = card.title;
   const sessionEntry = isSessionEntry(win);
+  if (sessionEntry || win.kind === "extra") {
+    const tip = document.createElement("small");
+    tip.className = "session-tip";
+    tip.textContent =
+      "SESSIONランプが光れば成功！ " +
+      (win.kind === "extra" ? "上位ライブRUSHへ" : "プロローグBONUSへ");
+    award.append(tip);
+  }
   if (sessionEntry) {
     detail.textContent = " " + card.detail;
     band.append(title, detail);
@@ -363,6 +377,7 @@ function presentAward(s: GameState, win: Win, fresh: boolean) {
     spin &&
     !spin.stopped.length &&
     !sessionEntry &&
+    !win.session &&
     win.kind !== "judge" &&
     win.clip !== "legend" &&
     win.kind !== "upper"

@@ -7,12 +7,7 @@ import {
   stop as land,
 } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
-import {
-  bonusUnlock,
-  entryTitle,
-  flowerUnlock,
-  freezeHold,
-} from "./reveal-times.ts";
+import { entryTitle, flowerUnlock } from "./reveal-times.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { test, expect } from "./fixtures.ts";
@@ -251,7 +246,6 @@ for (const reload of [false, true])
         result: "now",
         role: "miss",
         game: "4",
-        freeze: "red",
       });
       await lever(page);
       const former = await playing(page, 1);
@@ -260,18 +254,16 @@ for (const reload of [false, true])
       await expect(page.locator("#suspense")).toBeHidden();
       await heard(page, 0, 1);
 
-      const announced = await page.evaluate(() => performance.now());
       await lever(page);
-      await expect(page.locator('.frame[data-reveal="freeze"]')).toHaveCount(1);
-      const { stopped } = await heard(page, 0, 1);
-      expect(stopped).toEqual([former.frames]);
-      await page.clock.runFor(freezeHold);
-      await expect(page.locator(".frame[data-jackpot]")).toHaveCount(1);
-      const jackpot = (await playLog(page)).filter(
-        ({ key }) => key === "jackpot",
-      );
-      expect(jackpot).toMatchObject([{ at: announced + freezeHold }]);
-      await page.clock.runFor(bonusUnlock);
+      await stop(page, "31");
+      expect((await heard(page, 0, 1)).stopped).toEqual([]);
+      await stop(page, "2");
+      await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
+      expect((await heard(page, 0, 1)).stopped).toEqual([former.frames]);
+      expect(
+        (await playLog(page)).filter((t) => t.key === "jackpot"),
+      ).toHaveLength(1);
+      await page.clock.runFor(2630);
       await expect(page.locator('#awardArt[data-kind="upper"]')).toBeVisible();
       await expect(page.locator("#encoreStart")).toHaveCount(0);
       await expect(page.locator("#awardArt b")).toHaveText("成功！");

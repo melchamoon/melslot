@@ -1,5 +1,5 @@
 import type { Reveal } from "./reveal-timing.ts";
-import type { FreezeColor } from "./engine/types.ts";
+import type { SessionColor } from "./engine/types.ts";
 
 export const driveStrike = 400 + 2500;
 export const driveEntryDuration = driveStrike + 2600;
@@ -12,7 +12,7 @@ export const guideTone = {
   bonus: "rainbow",
 } as const satisfies Record<Reveal, string>;
 // White is reserved for the LIVE JUDGE reverse spin.
-export type GuideTone = (typeof guideTone)[Reveal] | FreezeColor | "white";
+export type GuideTone = (typeof guideTone)[Reveal] | SessionColor | "white";
 // The rainbow cue already has a landing accent in its jackpot recording.
 export function flowerAccent(cue: Reveal) {
   return cue === "chance" || cue === "session" ? "rise" : undefined;

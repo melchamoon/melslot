@@ -28,7 +28,6 @@ export function renderPlayScreen(
     reveal: {
       active: boolean;
       turning: boolean;
-      freezing: boolean;
       sevenLanded: boolean;
     };
     speed: number;
@@ -60,7 +59,7 @@ export function renderPlayScreen(
   const movie = showing();
   const active = !reveal.active && !movie && !s.bonusResult && !recap;
   const fresh = active && !!liveVerdict && liveVerdict === s.spin?.verdict;
-  showFailure(s, fresh, reveal.freezing || recap);
+  showFailure(s, fresh, recap);
   showAward(s, active, fresh);
   const bonusResult = !!s.bonusResult && s.resultBet;
   showBonusResult(s, s.resultBet && !movie);
@@ -74,10 +73,9 @@ export function renderPlayScreen(
     !!s.judge ||
     !!s.amount ||
     !!s.amountResult ||
-    reveal.freezing ||
     panelOpen ||
     recap ||
     speed > 1;
-  stageFilm(view, filmCovered, reveal.freezing);
+  stageFilm(view, filmCovered);
   return fresh;
 }

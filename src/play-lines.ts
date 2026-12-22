@@ -139,7 +139,7 @@ export function keepReply(s: GameState, reply: GameState["reply"]) {
     reply.game !== s.games ||
     !s.games ||
     s.spin ||
-    (s.verdict && !s.czFreeze) ||
+    (s.verdict && !(s.verdict?.won && s.verdict.session)) ||
     playingResult(s) ||
     s.bonusResult ||
     s.judge ||
@@ -147,7 +147,9 @@ export function keepReply(s: GameState, reply: GameState["reply"]) {
     s.amountResult ||
     s.legend?.value ||
     s.scene?.legend?.value ||
-    (!s.czFreeze && s.mode === "bonus" && s.message) ||
+    (!(s.verdict?.won && s.verdict.session) &&
+      s.mode === "bonus" &&
+      s.message) ||
     latest(s) ||
     (s.hold?.guaranteed && s.hold.left === s.hold.total)
   )

@@ -59,13 +59,13 @@
 }
 @keyframes session-pair {
   from {
-    transform: translate(1.45%, -0.3%) scale(1.04);
+    transform: translate(1.45%, -0.3%) scale(1.06);
   }
   54% {
-    transform: translate(0, 0.4%) scale(1.022);
+    transform: translate(0, 0.4%) scale(1.06);
   }
   to {
-    transform: translate(-1.9%, -0.6%) scale(1.059);
+    transform: translate(-1.9%, -0.6%) scale(1.06);
   }
 }
 

@@ -167,7 +167,7 @@ await test("中段チェリー直撃と上位CZ成功からLIVE JUDGEに進む",
     const rolls = [0.006, upgrade];
     assert(start(s, "", () => rolls.shift() ?? 0.8));
     assert.equal(s.spin?.role, "cherry");
-    assert.equal(s.spin?.nextFreeze, "rainbow");
+    assert.equal(s.spin?.intensity, "rainbow");
     for (const reel of [0, 1, 2]) assert(stop(s, reel));
     assert.equal(s.mode, destination);
     assert.equal(s.judge?.drive, destination === "legend" ? true : undefined);

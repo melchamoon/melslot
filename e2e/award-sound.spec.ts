@@ -10,16 +10,10 @@ declare global {
       align: number;
       landed: number;
       plates: number;
-      guideAtLanding: boolean;
-      covered: boolean;
-      flowers: number;
-      peak: number;
       old: number;
       reveal: number;
       jackpot: number[];
-      alignWithJackpot: boolean;
     };
-    awardFlash: () => { afterglow: boolean; release: number };
     awardNotes: () => {
       session: number;
       bonus: number;
@@ -41,77 +35,23 @@ function observeAwards() {
     align: 0,
     landed: 0,
     plates: 0,
-    guideAtLanding: false,
-    covered: false,
-    flowers: 0,
-    peak: 0,
     old: 0,
     reveal: 0,
     jackpot: [] as number[],
-    alignWithJackpot: false,
   };
   window.bonusStart = () => timing;
-  const flash = { afterglow: false, release: 0 };
-  window.awardFlash = () => flash;
-  let plate: Element | null = null;
   new MutationObserver(() => {
-    const frame = document.querySelector(".frame[data-jackpot]");
-    if (!frame) return;
-    const phase = frame.getAttribute("data-reveal");
-    if (!timing.align && phase === "align") {
-      timing.align = performance.now();
-      plate = document.querySelector(".lcd > .light-guide[data-tone=rainbow]");
-    }
-    if (phase === "session" && timing.landed && plate && !plate.isConnected) {
-      flash.afterglow ||=
-        frame.classList.contains("flash") &&
-        frame.querySelectorAll(".hit-lit").length === 3 &&
-        !document.querySelector(
-          "#awardArt:not([hidden], [data-primed]),.spinning",
-        );
-    }
-    if (phase === "release" && !flash.release)
-      flash.release = performance.now();
-    if (!timing.landed && phase === "session") {
-      // Record the same frame as the landing time. A later Playwright
-      // round trip may run after the three-second signal has cleared.
+    if (!timing.landed && document.querySelector(".frame[data-bar-flash]")) {
       timing.landed = performance.now();
-      timing.plates = document.querySelectorAll(".lcd > .light-guide").length;
-      timing.guideAtLanding =
-        !!plate?.isConnected &&
-        plate.getClientRects().length > 0 &&
-        getComputedStyle(plate).visibility === "visible";
-      // The card may already wait under the plate, but it must not show.
-      const card = document.getElementById("awardArt");
-      timing.covered =
-        !!card &&
-        (card.hasAttribute("hidden") ||
-          getComputedStyle(card).visibility === "hidden");
-      timing.flowers = frame.querySelectorAll(
-        '.hit-lit[data-symbol="7"]',
-      ).length;
+      timing.plates = document.querySelectorAll(".light-guide").length;
     }
+    if (!timing.align && document.querySelector(".frame[data-jackpot]"))
+      timing.align = performance.now();
   }).observe(document, {
     subtree: true,
     childList: true,
-    attributeFilter: ["data-jackpot", "data-reveal", "data-tone"],
+    attributeFilter: ["data-jackpot", "data-bar-flash"],
   });
-  // Locate the sharp rise of the actual stereo cue. A 5 ms first-difference
-  // RMS responds to the high notes even while the bass is already loud.
-  function highNote(b: AudioBuffer) {
-    if (b.sampleRate !== 44100 || b.numberOfChannels !== 2) return -1;
-    const channels = [b.getChannelData(0), b.getChannelData(1)];
-    for (let ms = 1800; ms <= 2100; ms += 5) {
-      const first = Math.round((ms * b.sampleRate) / 1000);
-      const last = Math.round(((ms + 5) * b.sampleRate) / 1000);
-      let energy = 0;
-      for (const channel of channels)
-        for (let i = first; i < last; i++)
-          energy += (channel[i] - channel[i - 1]) ** 2;
-      if (Math.sqrt(energy / (2 * (last - first))) > 0.3) return ms;
-    }
-    return -1;
-  }
   const samples = AudioBufferSourceNode.prototype;
   samples.start = new Proxy(Reflect.get(samples, "start"), {
     apply(fn, node: AudioBufferSourceNode, args: number[]) {
@@ -124,19 +64,6 @@ function observeAwards() {
           const delay = Math.max(0, (args[0] ?? 0) - node.context.currentTime);
           const offset = args[1] ?? 0;
           timing.jackpot.push(performance.now() + (delay - offset) * 1000);
-          // The reverse starts in the same task as the sample. Observing
-          // its DOM mutations afterwards includes all synchronous painting
-          // work, which can take hundreds of milliseconds on a busy runner.
-          const beforeAlign = !timing.align;
-          queueMicrotask(() => {
-            timing.alignWithJackpot =
-              beforeAlign &&
-              Math.abs(delay - offset) < 0.15 &&
-              !!document.querySelector(
-                '.frame[data-jackpot][data-reveal="align"]',
-              );
-          });
-          timing.peak = highNote(node.buffer);
           const out = node.context.destination;
           muted &&= out instanceof GainNode && out.gain.value === 0;
         }
@@ -189,10 +116,7 @@ async function round(page: Page) {
   expect((await timing(page)).jackpot).toEqual([]);
   await page.click("#lowerPanel");
   if ((await page.locator("#reels").getAttribute("aria-busy")) === "true")
-    // A lever freeze keeps the glass dark until it turns into a win.
-    await expect(
-      page.locator('.light-guide, .frame[data-reveal="freeze"]').first(),
-    ).toBeVisible();
+    await expect(page.locator(".light-guide")).toBeVisible();
 }
 async function reset(page: Page) {
   await page.evaluate(() => localStorage.clear());
@@ -272,76 +196,38 @@ test("突入札を消さずに音を切り替え、停止・メニュー・復�
   expect(await read(page)).toEqual(silence);
 });
 
-for (const [view, label] of [["normal", "通常"]]) {
-  const guide = view === "normal";
-  const step = guide
-    ? "逆回転の開始から2秒でセッション柄が揃う"
-    : "導光板を挟まず本回転";
+for (const kind of ["high", "extra"]) {
   test(
-    "セッション成功の" +
-      label +
-      "時は" +
-      (guide ? "レバーのフリーズ後に" : "レバーで") +
-      "大当り音が一度だけ鳴り、" +
-      step,
+    kind + " BARの着地で大当り音と導光板を一度だけ開始する",
     async ({ page }) => {
       await readyTakes(page);
-      await forceDetails(page, "high", {
+      await forceDetails(page, kind, {
         game: "2",
         result: "now",
         role: "bell",
-        freeze: "green",
       });
       await round(page);
-      expect(await read(page)).toEqual(silence);
-      await expect
-        .poll(async () => (await timing(page)).jackpot.length, {
-          timeout: 7500,
-        })
-        .toBe(1);
-      if (guide)
-        await expect
-          .poll(async () => (await timing(page)).landed, {
-            intervals: [50, 100, 125],
-          })
-          .toBeGreaterThan(0);
-      const fresh = await timing(page);
-      expect(fresh).toMatchObject({ old: 0, reveal: 0, peak: 2000 });
-      if (guide) {
-        expect(fresh).toMatchObject({
-          plates: 1,
-          guideAtLanding: true,
-          covered: true,
-          flowers: 3,
-        });
-        expect(fresh.align).toBeGreaterThan(0);
-        const since = fresh.jackpot[0];
-        expect(fresh.alignWithJackpot).toBe(true);
-        const difference = fresh.landed - (since + fresh.peak);
-        expect(difference).toBeGreaterThanOrEqual(-80);
-        expect(difference).toBeLessThan(375);
-      } else {
-        await expect(page.locator(".lcd > .light-guide")).toHaveCount(0);
-        expect(fresh.align).toBe(0);
-        expect(fresh.landed).toBe(0);
-      }
-      // A primed card already waits under the plate; wait for its text.
+      await expect(page.locator(".bar-cut")).toBeVisible();
+      for (const key of "31") await page.keyboard.press(key);
+      expect((await timing(page)).jackpot).toEqual([]);
+      await expect(page.locator("#awardArt")).toBeHidden();
+      await page.keyboard.press("2");
+      await expect(page.locator(".frame[data-bar-flash] .hit-lit")).toHaveCount(
+        3,
+      );
+      await expect(page.locator("#awardArt")).toBeVisible();
       await expect(
-        page.locator("#awardArt[data-confirmed]:not([data-primed])"),
-      ).toBeVisible({ timeout: 6500 });
-      const flash = await page.evaluate(() => window.awardFlash());
-      if (guide) {
-        expect(flash.afterglow).toBe(true);
-        const release = flash.release - (fresh.jackpot[0] + fresh.peak + 2500);
-        expect(release).toBeGreaterThanOrEqual(-80);
-        expect(release).toBeLessThan(375);
-      } else expect(flash).toEqual({ afterglow: false, release: 0 });
+        page.locator(".light-guide[data-tone=rainbow]"),
+      ).toBeVisible();
+      const seen = await timing(page);
+      expect(seen.jackpot).toHaveLength(1);
+      expect(seen.align).toBe(0);
+      expect(seen.plates).toBe(1);
+      expect(Math.abs(seen.landed - seen.jackpot[0])).toBeLessThan(375);
+      await page.keyboard.press("Space");
       await expect(page.locator(".spinning")).toHaveCount(3);
-      await expect(page.locator(".light-guide")).toHaveCount(0);
-      await page.click("#lowerPanel");
-      expect(await timing(page)).toEqual(fresh);
+      expect((await timing(page)).jackpot).toEqual(seen.jackpot);
       expect(await read(page)).toEqual(silence);
-      await expect.poll(async () => (await read(page)).active).toBe(0);
     },
   );
 }
@@ -386,41 +272,4 @@ test("セッション試写と当選演出はミュート・SE 0を守る", asyn
   await round(page);
   expect(await read(page)).toEqual(silence);
   expect((await timing(page)).jackpot).toEqual([]);
-});
-
-test("上位CZから直接ライブに復帰するときも、色付きの停止から虹の逆回転でセッション柄を揃える", async ({
-  page,
-}) => {
-  await readyTakes(page);
-  await forceDetails(page, "extra", {
-    result: "now",
-    game: "4",
-    role: "replay",
-    freeze: "red",
-  });
-  await round(page);
-  await expect(page.locator('.frame[data-reveal="freeze"]')).toHaveCount(1);
-  // The rainbow reversal follows the red one and lands the session symbols.
-  await expect(
-    page.locator('.frame[data-jackpot][data-reveal="align"]'),
-  ).toHaveCount(1, { timeout: 7500 });
-  await expect(
-    page.locator(".lcd > .light-guide[data-tone=rainbow]"),
-  ).toBeVisible();
-  await expect(page.locator("#awardArt[data-kind=upper]")).toBeHidden();
-  await expect(
-    page.locator('.frame[data-reveal="session"] .hit-lit'),
-  ).toHaveCount(3, { timeout: 9000 });
-  await expect(page.locator(".light-guide,.frame[data-reveal]")).toHaveCount(
-    0,
-    { timeout: 9000 },
-  );
-  await expect(page.locator("#awardArt[data-kind=upper]")).toBeVisible();
-  await expect(page.locator(".spinning")).toHaveCount(3);
-  const seen = await timing(page);
-  expect(seen.align).toBeGreaterThan(0);
-  expect(seen.landed).toBeGreaterThan(seen.align);
-  // The bonus notice rings with the rainbow reverse, not after it.
-  expect(seen.jackpot).toHaveLength(1);
-  expect(seen.alignWithJackpot).toBe(true);
 });
