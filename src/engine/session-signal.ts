@@ -34,6 +34,9 @@ export function chooseTiming(r: number): Timing {
           ? "third"
           : "delay";
 }
+export function pendingSession(v: Verdict | null) {
+  return v?.won ? !!v.session : !!v && ["cz", "high", "extra"].includes(v.kind);
+}
 export function sessionResult(v: Verdict | null | undefined) {
   return v?.won ? v.session : undefined;
 }

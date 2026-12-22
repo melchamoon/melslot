@@ -358,7 +358,8 @@ await test("超セッションの赤い返事は赤のまま。当落・V確定�
     const reply = closingWords(s);
     assert(reply.text);
     const closing = third(s, 2);
-    if (s.verdict?.won && s.verdict.session) assert.deepEqual(closing, reply);
+    if (s.verdict?.won ? s.verdict.session : s.verdict?.kind === "cz")
+      assert.deepEqual(closing, reply);
     else {
       assert.equal(closing.text, "");
       assert.equal(s.reply, undefined);

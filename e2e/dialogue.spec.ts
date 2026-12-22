@@ -62,7 +62,7 @@ test("通常時のベルとリプレイ、CZの対象外の役で演出を足さ
   await expect(page.locator("#accent")).toHaveCount(0);
   await finish();
 
-  // Keep the reply until the lock begins, then clear it for the result.
+  // Keep the reply until the next lever, then clear it for the result.
   await forceDetails(page, "high", {
     result: "fail",
     role: "replay",

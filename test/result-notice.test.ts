@@ -68,7 +68,13 @@ await test("全セッションの突入・最終失敗・上位AT復帰を各停
     held(failed, { won: false, kind });
     if (kind === "extra") {
       play(s, "strong");
-      held(s, { won: true, kind: "upper", clip: "live" });
+      assert(s.verdict?.won && s.verdict.session?.kind === "extra");
+      held(s, {
+        won: true,
+        kind: "upper",
+        clip: "live",
+        session: structuredClone(s.verdict.session),
+      });
     }
   }
 });
@@ -128,7 +134,13 @@ await test("セッション突入画を出す1G目のボーナス当選を別に
   play(s, "strong");
   const t = reload(s);
   assert.deepEqual(t.resultNotice, shown);
-  assert.deepEqual(t.verdict, { won: true, kind: "opening", clip: "live" });
+  assert(s.verdict?.won && s.verdict.session?.kind === "cz");
+  assert.deepEqual(t.verdict, {
+    won: true,
+    kind: "opening",
+    clip: "live",
+    session: s.verdict.session,
+  });
   assert.equal(t.bonusNotice, null);
   assert.equal(t.left, 100);
   assert.equal(t.at, 1);

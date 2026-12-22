@@ -1,3 +1,4 @@
+import { pendingSession } from "./engine/session-signal.ts";
 import { shout } from "./st-shout.ts";
 import { playingResult } from "./verdict-still.ts";
 import { questionCut } from "./question-cut.ts";
@@ -13,9 +14,7 @@ export function showSuspense(s: GameState, aligning: boolean, auto = false) {
   const fresh = previous === s;
   previous = s;
   if (
-    s.scene?.mode === "cz" ||
-    s.scene?.mode === "extra" ||
-    (s.verdict?.won && s.verdict.session) ||
+    pendingSession(s.verdict) ||
     s.resultBet ||
     s.bonusResult ||
     (playingResult(s) && !aligning) ||

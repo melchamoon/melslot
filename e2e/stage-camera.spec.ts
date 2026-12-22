@@ -75,6 +75,7 @@ async function sample(art: Locator) {
           box.top <= frame.top + 0.01 &&
           box.right >= frame.right - 0.01 &&
           box.bottom >= frame.bottom - 0.01,
+        x: box.left,
         zoom: box.width / frame.width,
         dy: box.height / frame.height,
         light: getComputedStyle(node).filter,
@@ -87,7 +88,10 @@ async function sample(art: Locator) {
 async function cameraFrames(picture: Locator, pan: string, player: boolean) {
   const views = await sample(picture);
   expect(views[0].duration).toBeGreaterThanOrEqual(player ? 5000 : 10000);
-  expect(views[0].zoom).not.toBeCloseTo(views[4].zoom, 3);
+  if (pan === "session-pair") {
+    expect(views[0].x).not.toBeCloseTo(views[4].x, 3);
+    for (const view of views) expect(view.zoom).toBeCloseTo(views[0].zoom, 3);
+  } else expect(views[0].zoom).not.toBeCloseTo(views[4].zoom, 3);
   for (const view of views) {
     expect(view.full, pan).toBe(true);
     expect(view.zoom).toBeCloseTo(view.dy, 3);

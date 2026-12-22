@@ -1,3 +1,4 @@
+import { pendingSession } from "./engine/session-signal.ts";
 import type { SceneView } from "./scene-view.ts";
 import type { GameState } from "./engine/types.ts";
 import type { Beat, Speaker } from "./talk-script.ts";
@@ -134,12 +135,14 @@ function restoredReply(reply: NonNullable<GameState["reply"]>) {
 
 export function keepReply(s: GameState, reply: GameState["reply"]) {
   delete s.reply;
+  // Both outcomes keep the final exchange until the result lever.
+  const session = pendingSession(s.verdict);
   if (
     !reply ||
     reply.game !== s.games ||
     !s.games ||
     s.spin ||
-    (s.verdict && !(s.verdict?.won && s.verdict.session)) ||
+    (s.verdict && !session) ||
     playingResult(s) ||
     s.bonusResult ||
     s.judge ||
@@ -147,9 +150,7 @@ export function keepReply(s: GameState, reply: GameState["reply"]) {
     s.amountResult ||
     s.legend?.value ||
     s.scene?.legend?.value ||
-    (!(s.verdict?.won && s.verdict.session) &&
-      s.mode === "bonus" &&
-      s.message) ||
+    (!session && s.mode === "bonus" && s.message) ||
     latest(s) ||
     (s.hold?.guaranteed && s.hold.left === s.hold.total)
   )
