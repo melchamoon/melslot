@@ -8,6 +8,7 @@ import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { enterBonus } from "./bonus-entry.ts";
 import { forceDetails, forceNext } from "./debug.ts";
 import { test, expect } from "./fixtures.ts";
+import { talkRolls } from "./talks.ts";
 
 function play(s: GameState, flag: Flag, random = 0.93) {
   start(s, flag, () => random);
@@ -499,6 +500,7 @@ test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビ�
   const portrait = line.locator("img");
   await expect(line).toHaveText("好きなとこ座って！");
   await expect(portrait).toHaveAttribute("alt", "めるちゃも");
+  await expect(portrait).toHaveAttribute("data-sheet", "");
   const firstCrop = await portrait.evaluate((el) => getComputedStyle(el).left);
   const tail = await line.evaluate(
     (el) => getComputedStyle(el, "::after").clipPath,
@@ -507,19 +509,22 @@ test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビ�
   const t = initial();
   play(t, "cz");
   play(t, "miss");
+  // Nagi answers with another expression. The two sheets share their layout,
+  // so the same expression would sit at the same place on both.
+  const answer = fixTalkDraw(talkRolls("session.rain")[0]);
   start(t, "bell", () => 0.93);
+  answer.restore();
   await load(page, t);
-  const name = await portrait.getAttribute("alt");
+  await expect(line).toHaveText("雨みたいに細かく……");
+  await expect(portrait).toHaveAttribute("alt", "めるちゃも");
   for (const key of "32") await page.keyboard.press(key);
   await page.reload();
-  await expect(portrait).toHaveAttribute(
-    "alt",
-    name === "ナギ" ? "めるちゃも" : "ナギ",
-  );
-  if (name === "めるちゃも")
-    expect(
-      await portrait.evaluate((el) => getComputedStyle(el).left),
-    ).not.toEqual(firstCrop);
+  await expect(line).toHaveText("傘、差すね。長い音で。");
+  await expect(portrait).toHaveAttribute("alt", "ナギ");
+  await expect(portrait).toHaveAttribute("data-sheet", "");
+  expect(
+    await portrait.evaluate((el) => getComputedStyle(el).left),
+  ).not.toEqual(firstCrop);
   const nav = initial();
   play(nav, "at");
   play(nav, "common");
