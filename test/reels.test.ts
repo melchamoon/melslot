@@ -184,9 +184,11 @@ await test("スイカとBARは止めた位置から4コマまで引き込む。�
       a.verdict = null;
       a.positions = flag === "melon" ? [14, 14, 2] : [16, 10, 5];
       a.centers = at(a, [0, 0, 0]);
+      // Vary only the brake timing. A delayed lamp also records wall time.
+      assert(start(a, flag, () => 0.13));
+      if (a.spin?.signal) a.spin.signal.timing = "third";
       const results = [0, 4, 5].map((gap) => {
         const s = structuredClone(a);
-        start(s, flag, () => 0.13);
         const times = [
           ((stopCount - gap) * period) / stopCount - 10,
           period - 10,
