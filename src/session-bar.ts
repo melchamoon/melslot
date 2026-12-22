@@ -43,7 +43,9 @@ export function barScreen(s: GameState): GameState {
   if (!bar || !signal || bar.landedAt !== undefined) {
     // Dissolve directly into the result without exposing the stage underneath.
     if (cut.isConnected && bar?.landedAt !== undefined) {
-      const still = cut.querySelector("img")!.cloneNode() as HTMLImageElement;
+      const still = new Image();
+      still.alt = "";
+      still.src = cut.querySelector("img")!.src;
       cut.after(still);
       still.className = "bar-outgoing";
       const fade = still.animate({ opacity: [1, 0] }, 155);
