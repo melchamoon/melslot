@@ -123,12 +123,18 @@ export function paidRole(s: GameState) {
   return undefined;
 }
 
-function landingStrip(i: number, pos: number, { from, elapsed }: ReelStop) {
+function landingStrip(
+  i: number,
+  pos: number,
+  { from, elapsed }: ReelStop,
+  constantSpeed: boolean,
+) {
   // Match the visible strip at the sampled spin phase, then move the legal
   // landing window into view without delaying settlement or the next input.
   const travel = forwardTravel(from, pos, elapsed);
   const strip = reuseStrip(i, pos, Math.ceil(travel), true);
   if (travel) {
+    const duration = (travel * period) / stopCount;
     const extra = [...strip.children].slice(rows.length + 1);
     const animation = strip.animate(
       [
@@ -136,8 +142,10 @@ function landingStrip(i: number, pos: number, { from, elapsed }: ReelStop) {
         { transform: "translateY(0)" },
       ],
       {
-        duration: Math.min(220, Math.max(85, travel * (period / stopCount))),
-        easing: "cubic-bezier(0.18, 0.48, 0.4, 1)",
+        duration: constantSpeed
+          ? duration
+          : Math.min(220, Math.max(85, duration)),
+        easing: constantSpeed ? "linear" : "cubic-bezier(0.18, 0.48, 0.4, 1)",
       },
     );
     animation.id = "reel-landing";
@@ -178,7 +186,7 @@ export function drawReel(
     el.dataset.id = id;
     el.classList.toggle("spinning", running);
     const strip = landing
-      ? landingStrip(i, pos, landing)
+      ? landingStrip(i, pos, landing, !!s.bar)
       : reuseStrip(i, pos, running ? stopCount : 0, !running);
     if (running) {
       el.started = performance.now();

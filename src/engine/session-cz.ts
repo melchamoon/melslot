@@ -17,6 +17,7 @@ export interface CZPreset {
   kind: Party;
   game: number;
   result: "auto" | "miss" | "now" | "revive";
+  chime?: boolean;
   timing?: "auto" | Exclude<Timing, "revive">;
 }
 

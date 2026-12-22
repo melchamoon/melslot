@@ -214,3 +214,51 @@ test("突入画に説明を重ねず、リール左下のロゴは非当選な�
   await expect(lamp).toHaveAttribute("data-state", "off");
   expect(await frame()).toBe(dark);
 });
+test("BAR停止は次の中段まで等速で正回転する", async ({ page }) => {
+  await forceDetails(page, "cz", { result: "now", role: "miss" });
+  await pullLever(page);
+  await press(page);
+  await pullLever(page);
+  const speeds = await page.locator(".reel").evaluateAll((reels) =>
+    reels.map((reel, i) => {
+      const strip = reel.firstElementChild!;
+      const spin = strip.getAnimations()[0];
+      spin.pause();
+      const period = Number(spin.effect!.getTiming().duration);
+      const cells = strip.children.length - 4;
+      const bar = [...strip.children].findIndex(
+        (e) =>
+          e.getAttribute("data-symbol") === "5" &&
+          e !== strip.firstElementChild,
+      );
+      const travel = [0.5, 9.25, 19.75][i];
+      spin.currentTime = (2 - (bar - 1 + travel) / cells) * period;
+      if (!(reel instanceof HTMLElement)) throw Error("Missing reel");
+      reel.click();
+      const landed = reel.firstElementChild!;
+      const move = landed.getAnimations().find((a) => a.id === "reel-landing")!;
+      move.pause();
+      const duration = Number(move.effect!.getTiming().duration);
+      const top = (part: number) => {
+        move.currentTime = duration * part;
+        return landed.getBoundingClientRect().top;
+      };
+      const initialTop = top(0),
+        mid = top(0.5),
+        end = top(1);
+      move.finish();
+      return {
+        duration,
+        expected: (travel * period) / cells,
+        first: mid - initialTop,
+        second: end - mid,
+      };
+    }),
+  );
+  for (const s of speeds) {
+    expect(s.duration).toBeCloseTo(s.expected, 2);
+    expect(s.first).toBeGreaterThan(0);
+    expect(s.second).toBeCloseTo(s.first, 1);
+  }
+  await expect(page.locator(".frame[data-bar-flash]")).toHaveCount(1);
+});

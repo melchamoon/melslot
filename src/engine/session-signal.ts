@@ -56,6 +56,7 @@ function validate(signal: SessionSignal, settled: boolean) {
   if (
     !["cz", "high", "extra"].includes(kind) ||
     !timings.includes(timing) ||
+    (signal.chime !== undefined && typeof signal.chime !== "boolean") ||
     (timing === "revive" && kind !== "extra") ||
     (settled && timing === "delay"
       ? typeof due !== "number" ||

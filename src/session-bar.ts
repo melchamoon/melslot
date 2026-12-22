@@ -1,4 +1,5 @@
-import { element } from "./dom.ts";
+import { playSample } from "./audio.ts";
+import { $, element } from "./dom.ts";
 import { asset } from "./files.ts";
 import { barPositions } from "./engine/reels.ts";
 import { lit, sessionResult } from "./engine/session-signal.ts";
@@ -22,10 +23,20 @@ const pictures = ["session-win", "wagakki"].map((name) => {
   return image;
 });
 const frame = element(".frame");
+// A newly loaded state may already be lit. Only a live rising edge rings.
+const lampStates = new WeakMap<GameState, boolean>();
 let lampTimer: ReturnType<typeof setTimeout>;
 export function paintLamp(s: GameState, reversing = false) {
   clearTimeout(lampTimer);
   const state = lit(s, reversing) ? "on" : "off";
+  if (state === "on" && lampStates.get(s) === false) {
+    const signal = s.bar
+      ? sessionResult(s.spin?.verdict)
+      : (sessionResult(s.verdict) ?? s.spin?.signal);
+    if (signal?.chime && !document.hidden && !$("panel").open)
+      playSample("sessionChime");
+  }
+  lampStates.set(s, state === "on");
   lamp.dataset.state = state;
   lamp.alt = state === "on" ? "SESSION 点灯" : "SESSION 消灯";
   const due = sessionResult(s.verdict)?.due;

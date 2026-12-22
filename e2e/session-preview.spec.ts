@@ -1,4 +1,5 @@
 import { test, expect, createSave } from "./fixtures.ts";
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { openDebug } from "./debug.ts";
 for (const [kind, title] of [
   ["opening", "ボーナス確定"],
@@ -7,18 +8,25 @@ for (const [kind, title] of [
   ["legend", "DUAL DRIVE"],
 ]) {
   test("SESSION試写 " + kind, async ({ page }) => {
+    await observeTakes(page);
     await page.goto("/");
+    await readyTakes(page);
     await createSave(page);
     const saved = () =>
       page.evaluate(() => window.testSave.getItem("melslot.v3"));
     const before = await saved();
     await openDebug(page, "films");
+    const audible = kind === "opening" || kind === "revive";
+    await page.selectOption("#sessionChime", audible ? "on" : "off");
     await page.click('[data-session-preview="' + kind + '"]');
     await expect(page.locator(".bar-cut")).toBeVisible({ timeout: 10000 });
     await expect(page.locator("#sessionLamp")).toHaveAttribute(
       "data-state",
       "on",
     );
+    expect(
+      (await playLog(page)).filter((t) => t.key === "sessionChime"),
+    ).toHaveLength(audible ? 1 : 0);
     await expect(page.locator("#awardArt")).toContainText(title, {
       timeout: 8000,
     });

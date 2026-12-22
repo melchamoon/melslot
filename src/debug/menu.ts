@@ -318,6 +318,7 @@ export function setupDebug(host: Cabinet) {
           route === "revive" ? "revive" : route === "legend" ? "auto" : "now",
         role: route === "legend" ? "middleCherry" : "miss",
         timing: "lever",
+        chime: element(HTMLSelectElement, "#sessionChime").value,
       }).data;
       perform(state, prefs, 2, true);
     };

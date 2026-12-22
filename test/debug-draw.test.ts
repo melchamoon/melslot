@@ -90,6 +90,7 @@ await test("詳細CZのレバーで指定G、成立役、告知タイミング�
     result: "now",
     role: "cherry",
     timing: "first",
+    chime: "on",
   });
   assert(startDebug(s, config, () => 0.97));
   assert.equal(s.mode, "cz");
@@ -98,6 +99,7 @@ await test("詳細CZのレバーで指定G、成立役、告知タイミング�
   assert.equal(s.spin?.event, "pass");
   assert.equal(s.spin?.role, "cherry");
   assert.equal(s.spin?.signal?.timing, "first");
+  assert.equal(s.spin?.signal?.chime, true);
   assert.deepEqual(restored(s, config).s.spin, s.spin);
   complete(s, config);
   assert.equal(s.mode, "bonus");

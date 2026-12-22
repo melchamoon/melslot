@@ -251,11 +251,13 @@ test("メダル帯はリール・3灯の下、ボタンの上。大きな枚数�
       return {
         above:
           box("#reels").bottom < box(".diamonds").bottom &&
-          box(".diamonds").bottom <= arm.top + 1,
+          box(".diamonds i").bottom <= arm.top + 1,
         inside:
           left.left >= arm.left - 1 &&
           left.right < right.left &&
-          right.right <= arm.right + 1,
+          right.right <= arm.right + 1 &&
+          Math.abs(box("#pay").right - box(".reel:last-child").right) < 1 &&
+          box("#sessionLamp").right < left.left,
         below: arm.bottom <= box(".console").top + 1,
         height: box(".stops button").height,
       };

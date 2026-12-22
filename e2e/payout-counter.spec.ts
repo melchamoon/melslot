@@ -294,12 +294,22 @@ function meterLayout() {
   const rail = rect(".payout-rail");
   const meter = rect(".meter");
   return {
-    aligned: boxes.every(
-      (box, i) =>
-        box.top >= meter.top - 0.1 &&
-        box.bottom <= meter.bottom + 0.1 &&
-        (!i || box.left > boxes[i - 1].right),
-    ),
+    aligned:
+      boxes.every(
+        (box) => box.top >= meter.top - 0.1 && box.bottom <= meter.bottom + 0.1,
+      ) &&
+      [0, 2].every(
+        (i) =>
+          boxes[i].top > boxes[i + 1].bottom &&
+          Math.abs(
+            boxes[i].left +
+              boxes[i].right -
+              boxes[i + 1].left -
+              boxes[i + 1].right,
+          ) < 1,
+      ) &&
+      boxes[1].right < boxes[3].left &&
+      Math.abs(boxes[3].right - rect(".reel:last-child").right) < 1,
     reserved:
       rail.top >= Math.max(boxes[2].bottom, boxes[3].bottom) - 0.1 &&
       rail.bottom <= meter.bottom + 0.1 &&

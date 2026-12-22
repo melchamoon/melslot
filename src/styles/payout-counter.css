@@ -2,15 +2,20 @@
    Reserve the width of two digits so the label stays put at 9 → 10. */
 .meter > div:last-child {
   position: relative;
-  height: 100%;
   flex: none;
+  height: 100%;
+  justify-content: flex-end;
+}
+.meter > div:last-child > span {
+  position: absolute;
+  top: 5.1cqw;
 }
 .meter #pay {
   /* Reserve both digits and their spacing, with the padding outside. */
   box-sizing: content-box;
   flex: none;
   inline-size: calc(2ch + 0.14em);
-  text-align: right;
+  height: 4.6cqw;
   color: #ffb575;
   text-shadow:
     0 0.27cqw #532208,
@@ -46,7 +51,7 @@
   display: none;
   direction: rtl;
   grid-template-columns: repeat(var(--slots), minmax(0, 1fr));
-  gap: 0.33cqw;
+  gap: 0.13cqw;
 }
 .payout-rail > i {
   display: block;

@@ -94,6 +94,7 @@ export type Timing =
 export interface SessionSignal {
   kind: Party;
   timing: Timing;
+  chime?: boolean;
   due?: number;
 }
 export interface BarPlay {

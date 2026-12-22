@@ -98,10 +98,15 @@ test.beforeEach(async ({ page }) => {
   await readyTakes(page);
 });
 
-test("ランプは無音、BAR第2停止で昇格音、着地で大当り音", async ({ page }) => {
-  await forceDetails(page, "cz", { result: "now" });
+test("告知音なしのランプは無音、BAR第2停止で昇格音、着地で大当り音", async ({
+  page,
+}) => {
+  await forceDetails(page, "cz", { result: "now", chime: "off" });
   await page.click("#lowerPanel");
   await press(page, "123");
+  expect(
+    (await playLog(page)).filter((t) => t.key === "sessionChime"),
+  ).toHaveLength(0);
   await expect(page.locator("#suspense")).toBeHidden();
   await history(page).toEqual([]);
   await page.click("#lowerPanel");
@@ -337,5 +342,47 @@ for (const setting of ["ミュート", "SEゼロ"]) {
     await stopped(page, []);
     if (setting === "ミュート") await page.click("#sound");
     await stopped(page, []);
+  });
+}
+
+for (const timing of ["lever", "second", "third", "delay", "revive"]) {
+  test("キュイン4は点灯時だけ1回 " + timing, async ({ page }) => {
+    const revive = timing === "revive";
+    await forceDetails(page, revive ? "extra" : "cz", {
+      result: revive ? "revive" : "now",
+      ...(revive ? {} : { timing }),
+      chime: "on",
+    });
+    const check = async (lit: boolean) => {
+      await expect(page.locator("#sessionLamp")).toHaveAttribute(
+        "data-state",
+        lit ? "on" : "off",
+      );
+      expect(
+        (await playLog(page)).filter((t) => t.key === "sessionChime"),
+      ).toHaveLength(lit ? 1 : 0);
+    };
+    await page.click("#lowerPanel");
+    await check(timing === "lever");
+    await press(page, "12");
+    await check(timing === "lever" || timing === "second");
+    await press(page, "3");
+    if (timing === "delay") {
+      await page.clock.runFor(499);
+      await check(false);
+      await page.clock.runFor(1);
+    }
+    await check(!revive);
+    await page.click("#lowerPanel");
+    await check(true);
+    await page.reload();
+    await readyTakes(page);
+    await expect(page.locator("#sessionLamp")).toHaveAttribute(
+      "data-state",
+      "on",
+    );
+    expect(
+      (await playLog(page)).filter((t) => t.key === "sessionChime"),
+    ).toHaveLength(0);
   });
 }

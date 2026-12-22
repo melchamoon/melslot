@@ -210,15 +210,16 @@ export function drawSpin(
   if (verdict) s.spin.verdict = verdict;
   if (sessionWin(s.mode, event)) {
     const timing = czPreset?.timing;
+    // Neither presentation draw advances the gameplay RNG.
+    const [phase, sound] = crypto.getRandomValues(new Uint32Array(2));
     s.spin.signal = {
+      chime: czPreset?.chime ?? sound < 2 ** 31,
       kind: s.mode === "extra" ? "extra" : s.high ? "high" : "cz",
       timing: revive
         ? "revive"
         : timing && timing !== "auto"
           ? timing
-          : chooseTiming(
-              crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32,
-            ),
+          : chooseTiming(phase / 2 ** 32),
     };
   }
   if (intensity) s.spin.intensity = intensity;

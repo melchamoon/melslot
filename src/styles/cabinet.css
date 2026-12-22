@@ -213,23 +213,35 @@ header button svg {
 }
 .meter {
   position: relative;
-  width: 81cqw;
-  height: 7.2cqw;
+  --digit: 3.32cqw;
+  width: calc(var(--reel-window) * 1cqw);
+  height: 8.2cqw;
   white-space: nowrap;
-  margin: auto;
-  font: 400 2.75cqw var(--font-caption);
+  margin: -1cqw auto 0;
+  align-items: flex-start;
+  font:
+    700 2cqw/1 Arial,
+    sans-serif;
+  letter-spacing: 0.12em;
   color: #dde1e6;
 }
 .meter div {
   display: flex;
+  flex-direction: column-reverse;
   align-items: center;
-  gap: 1.6cqw;
+  gap: 0.5cqw;
+}
+.meter > div:first-child {
+  min-width: calc((var(--reel-window) - 2 * var(--reel-gap)) * 1cqw / 3);
 }
 /* Seven-segment readouts behind smoked glass, as on a medal counter. */
 .meter b {
-  font: 400 3.6cqw/1 var(--font-segment);
+  display: grid;
+  place-items: center;
+  height: 4.6cqw;
+  font: 400 var(--digit)/1 var(--font-segment);
   letter-spacing: 0.06em;
-  padding: 0.75cqw 1.2cqw 0.75cqw 0.9cqw;
+  padding: 0 1.2cqw;
   border-radius: 0.5cqw;
   background: linear-gradient(#0a0303, #1d0807);
   box-shadow:
@@ -242,10 +254,9 @@ header button svg {
 }
 /* Leave the payout and both labels clear even at the safe-integer limit. */
 #coins {
-  display: grid;
+  min-width: 100%;
   grid-template-areas: "digits";
-  justify-items: end;
-  font-size: min(3.6cqw, calc(40cqw / var(--characters, 1)));
+  font-size: min(var(--digit), calc(40cqw / var(--characters, 1)));
 
   & > span,
   &::after {
@@ -291,9 +302,6 @@ header button svg {
   width: 4.8cqw;
   right: calc(50% + 34cqw);
   clip-path: polygon(0 0, 100% 5%, 100% 95%, 0 100%, 12% 51%);
-}
-.bay:before {
-  height: 23.9cqw;
 }
 .bay:after {
   right: auto;

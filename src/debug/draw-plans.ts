@@ -211,6 +211,14 @@ function session(kind: CZPreset["kind"], f: Form) {
           ["delay", "遅れ（500ms）"],
         ]);
   const preset: CZPreset = { kind, result, game, timing };
+  if (result !== "miss") {
+    const chime = f.pick("chime", "告知音", [
+      auto,
+      ["on", "キュイン4"],
+      ["off", "無音"],
+    ]);
+    if (chime !== "auto") preset.chime = chime === "on";
+  }
   return { zone: "cz", preset, role } as const;
 }
 
