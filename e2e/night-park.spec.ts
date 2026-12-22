@@ -7,7 +7,7 @@ import { expect, test } from "./fixtures.ts";
 const location = 'main[data-location="night-park"]';
 const title = "夜の公園";
 const speech = ".lcd > .lyric[data-park]";
-const invitation = "スタジオで練習しよう！";
+const invitation = "今から練習しよう！";
 const cut = '.scene-cut[data-cut="night-park"]';
 const lever = (page: Page) => page.keyboard.press("Space");
 const saved = (page: Page): Promise<GameState> =>

@@ -10,7 +10,7 @@ test("通常10地点で構図とカメラを切り替え、液晶の端やHUDを
   for (const [place, picture] of [
     ["night", "daily-school"],
     ["arcade", "arcade"],
-    ["duo", "selection"],
+    ["duo", "daily-mel-room"],
     ["walk", "daily-walk"],
     ["diner", "daily-diner"],
     ["instruments", "daily-instruments"],

@@ -495,7 +495,7 @@ test("掛け合いは本人の顔と吹き出し。応答・再読込・ナビ�
   await load(page, s);
   const line = page.locator(".lyric");
   const portrait = line.locator("img");
-  await expect(line).toHaveText("ナギ、次の曲お願い！");
+  await expect(line).toHaveText("好きなとこ座って！");
   await expect(portrait).toHaveAttribute("alt", "めるちゃも");
   const firstCrop = await portrait.evaluate((el) => getComputedStyle(el).left);
   const tail = await line.evaluate(

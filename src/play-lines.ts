@@ -71,7 +71,7 @@ const scenes = {
   ],
   ...stageVoices,
   bonus: [
-    ["M", "今の、両足で踏めた！", "記録、伸びてるよ！"],
+    ["M", "今の、両足で踏めた！", "今のキック、響いたよ！"],
     ["N", "次の小節、見て！", "まだ上に行けるね！"],
   ],
 } as const satisfies Record<string, readonly Exchange[]>;
@@ -235,7 +235,7 @@ export function playLine(s: SceneView): Line {
   const place = screenPlace(s);
   const words =
     place === "night-park"
-      ? "スタジオで練習しよう！"
+      ? "今から練習しよう！"
       : place === "training-room"
         ? "せーの、合わせてみよ！"
         : "よし、練習いこう！";

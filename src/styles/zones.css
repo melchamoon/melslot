@@ -3,7 +3,7 @@
   background-image: url(/assets/arcade.jpg);
 }
 [data-zone="normal"][data-location="duo"] .lcd {
-  background-image: url(/assets/selection.jpg);
+  background-image: url(/assets/daily-mel-room.jpg);
 }
 [data-zone="normal"][data-location="night"] .lcd {
   background-image: url(/assets/daily-school.jpg);

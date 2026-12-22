@@ -94,7 +94,7 @@ async function watchStillStage(page: Page) {
 
 for (const [count, art, name, place] of [
   [31, "arcade", "ゲームセンター", "arcade"],
-  [151, "selection", "ふたりの選曲", "duo"],
+  [151, "daily-mel-room", "めるの部屋", "duo"],
   [191, "daily-walk", "帰り道", "walk"],
 ] as const) {
   test(

@@ -8,7 +8,7 @@ const montage = [
   "daily-school",
   "arcade",
   "credit",
-  "selection",
+  "daily-mel-room",
   "daily-walk",
   "training-room",
   "night-park",

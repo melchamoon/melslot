@@ -10,7 +10,7 @@ import { observeTakes, playLog, readyTakes } from "./takes.ts";
 const speech = ".lcd > .lyric";
 const invite = "よし、練習いこう！";
 const training = "せーの、合わせてみよ！";
-const park = "スタジオで練習しよう！";
+const park = "今から練習しよう！";
 const saved = (page: Page): Promise<GameState> =>
   page.evaluate(() => JSON.parse(window.testSave.getItem("melslot.v3")!).s);
 const lines = async (page: Page) =>

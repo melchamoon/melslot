@@ -83,7 +83,7 @@ test("日常10地点の幕開け。小画面でも第1停止で片付き、次�
   await page.setViewportSize({ width: 320, height: 568 });
   for (const [target, wipe] of [
     ["arcade", "arcade"],
-    ["duo", "pair"],
+    ["duo", "bedroom"],
     ["night", "school"],
     ["walk", "walk"],
     ["diner", "diner"],

@@ -37,11 +37,12 @@ DUAL DRIVE の上乗せ中は、hitoshi by Senses Circuit の「The BigFour」�
 ## 日常ステージ・特訓場と課題曲の BGM 5 点
 
 Gemini で生成したインスト曲のメイン部分を16小節（64拍）に編集し、44.1kHzのステレオMP3として `public/audio/` に配置します。ゲーム内の曲名とテンポは引き継ぎます。
+「三日月の帰り道」は旧題「三日月アーケード」から曲名だけを改めたもので、音源とテンポは変えていません。
 生成時の原本は `assets/source/bgm/` に保管し、編集済みのループだけを非公開リポジトリで管理します。
 
 | 曲名                 | 原本                    | 配布用ファイル   | BPM | ループ時間 |
 | -------------------- | ----------------------- | ---------------- | --- | ---------- |
-| 三日月アーケード     | `normal-gemini.mp3`     | `normal.mp3`     | 120 | 32.00秒    |
+| 三日月の帰り道       | `normal-gemini.mp3`     | `normal.mp3`     | 120 | 32.00秒    |
 | 星屑スネア           | `songDrum-gemini.mp3`   | `songDrum.mp3`   | 156 | 24.62秒    |
 | 群青リフレイン       | `songGuitar-gemini.mp3` | `songGuitar.mp3` | 174 | 22.07秒    |
 | 彗星ユニゾン         | `songDuo-gemini.mp3`    | `songDuo.mp3`    | 186 | 20.65秒    |

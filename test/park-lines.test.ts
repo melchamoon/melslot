@@ -73,7 +73,7 @@ await test("夜の公園は第2停止まで行き先を明かさず、練習に�
           destination === "normal"
             ? reply
             : {
-                text: "スタジオで練習しよう！",
+                text: "今から練習しよう！",
                 speaker: reply.speaker === "M" ? "N" : "M",
                 strong: true,
               };

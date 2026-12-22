@@ -32,12 +32,12 @@
   );
 }
 [data-location="duo"] #backdrop[data-camera] {
-  --pan: daily-drift 15s;
-  --glow-time: 7.8s;
+  --pan: daily-drift 23s;
+  --glow-time: 10s;
   --illumination: radial-gradient(
-    ellipse at 87% 18%,
-    #ffe2bc35,
-    transparent 40%
+    ellipse at 12% 14%,
+    #fffbe830,
+    transparent 54%
   );
 }
 [data-location="walk"] #backdrop[data-camera] {

@@ -1,112 +1,66 @@
-/* The arcade monitor faces the wall at left. Cold strands crawl across
-   the two pillars while warm dust drifts through the ceiling downlight. */
-.cabinet-wash {
+/* Mel's bedroom. The sheer curtain is a second copy of the same painting,
+   hinged on its rail, while daylight breathes over the bed and a few motes
+   drift below the sill. Nothing here blinks on the beat. */
+.bedroom-curtain {
+  inset: 0;
+  background: url(/assets/daily-mel-room.jpg) center / 100% 100%;
+  clip-path: polygon(0 0, 5.5% 0, 6% 47.3%, 0 49.1%);
+  transform-origin: 0 0;
+  animation: bedroom-breeze 9.4s ease-in-out -3s infinite;
+}
+@keyframes bedroom-breeze {
+  0%,
+  100% {
+    transform: none;
+  }
+  44% {
+    transform: skewX(1.6deg) scaleX(1.04);
+  }
+  70% {
+    transform: skewX(0.7deg) scaleX(1.02);
+  }
+}
+.bedroom-light {
+  top: 0;
+  left: 3%;
   width: 16%;
-  height: 55%;
-  top: 7%;
-  left: 0;
-  background:
-    radial-gradient(ellipse 35% 56% at 34% 58%, #79e6ff47, transparent),
-    radial-gradient(ellipse 23% 48% at 76% 41%, #a99aff51, transparent);
-  animation: screen-wash 5.5s ease-in-out -3.6s infinite alternate;
+  height: 40%;
+  background: radial-gradient(ellipse, #fffdf08c, transparent 70%);
+  animation: bedroom-light 11s ease-in-out -4s infinite alternate;
 }
-@keyframes screen-wash {
+@keyframes bedroom-light {
   from {
-    transform: translate(-28%, 30%);
-    opacity: 0.48;
-  }
-  53% {
-    transform: translate(4%, 10%);
-    opacity: 0.98;
+    opacity: 0.12;
+    transform: translateX(-2%);
   }
   to {
-    transform: translate(-13%, 0);
-    opacity: 0.64;
+    opacity: 0.6;
+    transform: translateX(3%);
   }
 }
-.cabinet-grille {
-  top: 23%;
-  left: 0;
-  width: 14%;
-  height: 14%;
-  background: linear-gradient(
-    166deg,
-    transparent 29%,
-    #a4dbff51 44%,
-    transparent 47%,
-    #a4dbff32 53%,
-    transparent 60%
-  );
-  mask-image: linear-gradient(
-    to right,
-    #0006,
-    #000 46%,
-    transparent 60%,
-    #000 61%,
-    transparent 95%
-  );
-  animation: cabinet-bars 6.6s ease-in-out -1.4s infinite;
-}
-@keyframes cabinet-bars {
-  0% {
-    opacity: 0;
-    transform: translateY(17cqw);
-  }
-  31% {
-    opacity: 0.81;
-    transform: translateY(5cqw);
-  }
-  61%,
-  100% {
-    opacity: 0;
-    transform: translateY(-6cqw);
-  }
-}
-.arcade-lamp {
-  top: 17.3%;
-  left: 84%;
-  width: 6.2%;
-  height: 27%;
-  background: linear-gradient(#ffe4b876, transparent);
-  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
-  transform-origin: 50% 0;
-  animation: rail-lamp 7.1s ease-in-out -1s alternate infinite;
-}
-@keyframes rail-lamp {
-  from {
-    transform: rotate(-2.8deg);
-    opacity: 0.54;
-  }
-  to {
-    transform: rotate(4.2deg);
-    opacity: 0.94;
-  }
-}
-.arcade-dust {
-  width: 0.37cqw;
-  height: 0.37cqw;
+.bedroom-dust {
+  top: 42%;
+  left: 9%;
+  width: 0.42cqw;
+  height: 0.42cqw;
   border-radius: 50%;
-  left: 88.7%;
-  top: 34%;
-  background: #ffecbf;
-  color: #ffe4ad;
+  background: #fffdf2;
+  color: #fff8e2;
   box-shadow:
-    -0.52cqw -3.2cqw 0.14cqw,
-    -1.7cqw 1cqw 0.21cqw,
-    -2cqw -1.9cqw 0.1cqw;
-  animation: lamp-dust 6.4s ease-in-out -2.1s infinite;
+    3.6cqw -3.8cqw 0.26cqw,
+    7.4cqw 1.2cqw 0.34cqw -0.08cqw;
+  animation: bedroom-dust 14s ease-in-out -5s infinite;
 }
-@keyframes lamp-dust {
+@keyframes bedroom-dust {
   0% {
-    transform: translate(0.6cqw, 4.4cqw);
+    transform: translate(-1cqw, 1.6cqw);
     opacity: 0;
   }
-  45% {
-    transform: translate(-0.65cqw, 0);
-    opacity: 0.75;
+  48% {
+    opacity: 0.6;
   }
   100% {
-    transform: translate(-0.25cqw, -3.4cqw);
+    transform: translate(2.2cqw, -3.4cqw);
     opacity: 0;
   }
 }

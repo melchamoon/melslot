@@ -24,6 +24,14 @@ await test("ゲームセンターの環境演出はケースの反射と筐体�
   assert.deepEqual(sceneryAt("arcade"), ["prize-glass", "game-screen-glow"]);
 });
 
+await test("めるの部屋はカーテンと窓明かり、ほこりだけ。筐体の格子や照明は残さない", () => {
+  assert.deepEqual(sceneryAt("duo"), [
+    "bedroom-curtain",
+    "bedroom-light",
+    "bedroom-dust",
+  ]);
+});
+
 await test("特訓場はカーテンと光の粒、シンバルと弦の反射だけ。照明器具や鏡は残さない", () => {
   assert.deepEqual(sceneryAt("training-room"), [
     "room-curtain",

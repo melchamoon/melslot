@@ -6,7 +6,7 @@ export const songTracks = {
 } as const;
 // Titles and beat grids for the loose music recordings.
 export const tracks = {
-  normal: ["三日月アーケード", 120],
+  normal: ["三日月の帰り道", 120],
   training: ["ないしょのリハーサル", 144],
   songDrum: [challenges.drum[0], 156],
   songGuitar: [challenges.guitar[0], 174],

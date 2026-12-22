@@ -20,6 +20,10 @@ await test("特訓場には窓からの明るい転換を使う。鏡や幕の�
   assert.equal(wipeFor("training-room", "training-room"), "window");
 });
 
+await test("めるの部屋は扉を開かず、ほかの日常と同じ柔らかな転換でつなぐ", () => {
+  assert.equal(wipeFor("place", "duo"), "bedroom");
+});
+
 await test("確定・復帰・ムービーの橋渡しには通常の装飾を持ち込まない", () => {
   for (const kind of ["", "film", "end", "return", undefined])
     for (const location of Object.keys(locations))
@@ -34,7 +38,7 @@ await test("通常時の12地点は場所名だけを出す", () => {
     "training-room": "秘密の特訓場",
     night: "放課後",
     arcade: "ゲームセンター",
-    duo: "ふたりの選曲",
+    duo: "めるの部屋",
     walk: "帰り道",
     diner: "ファミレス",
     instruments: "楽器屋",

@@ -37,7 +37,7 @@ await test("停電や物音には緊張、合図に決意、達成に笑顔。�
       captions.curtain[2],
     ],
     ["joy", "ぴったり重なった！", "今なら、ふたりでつながる！"],
-    ["talk", "足音、いいリズムだね。", "今日はどの曲からいく？"],
+    ["talk", "足音、いいリズムだね。", "スティック、何本あるの？"],
   ])
     for (const line of lines) assert.equal(expressionFor(line), mood, line);
 });
@@ -152,6 +152,25 @@ await test("楽器と鍵の会話は、嬉しさ・緊張・驚きを言葉に�
     ["目が合ったら、でしょ？", "focus"],
     ["せーの、合わせてみよ！", "focus"],
     ["あっ、飛んでった！", "surprise"],
+  ])
+    assert.equal(expressionFor(text), mood, text);
+});
+
+await test("寄り道と誘い、演奏への反応は、言葉に合う表情で話す", () => {
+  for (const [text, mood] of [
+    ["あと一回！", "focus"],
+    ["私が？", "surprise"],
+    ["この子、連れて帰りたい！", "joy"],
+    ["もうほぼ取れたよ！", "joy"],
+    ["部屋に置く場所ある？", "talk"],
+    ["好きなとこ座って！", "joy"],
+    ["……どこに？", "talk"],
+    ["ここのドラム聴いて！", "joy"],
+    ["そこだけもう五回目。", "talk"],
+    ["あ、この子……", "surprise"],
+    ["うちの新入り！", "joy"],
+    ["行く！　走ろう！", "joy"],
+    ["今のキック、響いたよ！", "joy"],
   ])
     assert.equal(expressionFor(text), mood, text);
 });

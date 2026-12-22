@@ -6,7 +6,8 @@ import type { GameState, Random } from "./engine/types.ts";
 export const dailyLocations = {
   night: "放課後",
   arcade: "ゲームセンター",
-  duo: "ふたりの選曲",
+  // Saves keep the original id of this slot.
+  duo: "めるの部屋",
   walk: "帰り道",
   diner: "ファミレス",
   instruments: "楽器屋",

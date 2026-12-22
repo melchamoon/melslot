@@ -23,6 +23,7 @@
 /* Everyday arrivals use a soft dissolve and a small wash of local light. */
 .scene-cut:is(
   [data-wipe="arcade"],
+  [data-wipe="bedroom"],
   [data-wipe="school"],
   [data-wipe="walk"],
   [data-wipe="diner"],
@@ -39,6 +40,7 @@
 }
 .scene-cut:is(
     [data-wipe="arcade"],
+    [data-wipe="bedroom"],
     [data-wipe="school"],
     [data-wipe="walk"],
     [data-wipe="diner"],
@@ -46,14 +48,17 @@
     [data-wipe="records"],
     [data-wipe="store"],
     [data-wipe="river"],
-    [data-wipe="outing"],
-    [data-wipe="pair"]
+    [data-wipe="outing"]
   )::after {
   content: none;
 }
 .scene-cut[data-wipe="arcade"] {
   --local-light: #b9f4ff55;
   --local-x: 88%;
+}
+.scene-cut[data-wipe="bedroom"] {
+  --local-light: #fffbe84d;
+  --local-x: 12%;
 }
 .scene-cut[data-wipe="walk"] {
   --local-light: #ffddb64d;
@@ -80,6 +85,7 @@
 }
 .scene-cut:is(
     [data-wipe="arcade"],
+    [data-wipe="bedroom"],
     [data-wipe="school"],
     [data-wipe="walk"],
     [data-wipe="diner"],
@@ -113,71 +119,6 @@
   }
   45% {
     opacity: 1;
-  }
-}
-
-/* Song selection. Two cabinet doors separate along the gap between the
-   players. Both edges belong to the same frozen frame. */
-.scene-cut[data-wipe="pair"] {
-  --window: select-pair;
-}
-@keyframes select-pair {
-  from {
-    clip-path: polygon(
-      0 0,
-      50% 0,
-      50% 100%,
-      50% 100%,
-      50% 0,
-      100% 0,
-      100% 100%,
-      0 100%
-    );
-  }
-  to {
-    clip-path: polygon(
-      0 0,
-      0 0,
-      0 100%,
-      100% 100%,
-      100% 0,
-      100% 0,
-      100% 100%,
-      0 100%
-    );
-  }
-}
-[data-wipe="pair"] > .stage-wipe::before,
-[data-wipe="pair"] > .stage-wipe::after {
-  --to: -50cqw;
-  --colour: #58e6ff;
-  inset: 0 auto 0 44%;
-  width: 12%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--colour) 45%, transparent) 36%,
-    color-mix(in srgb, var(--colour) 70%, white) 50%,
-    color-mix(in srgb, var(--colour) 45%, transparent) 64%,
-    transparent
-  );
-  animation: open-pair var(--wipe-time) cubic-bezier(0.54, 0.03, 0.18, 0.97)
-    both;
-}
-[data-wipe="pair"] > .stage-wipe::after {
-  --to: 50cqw;
-  --colour: #ffb083;
-}
-@keyframes open-pair {
-  from {
-    transform: translateX(0);
-  }
-  56% {
-    opacity: 0.78;
-  }
-  to {
-    transform: translateX(var(--to));
-    opacity: 0;
   }
 }
 

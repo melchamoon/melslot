@@ -3,7 +3,7 @@ import type { screenPlace } from "./story.ts";
 const details = {
   night: ["school-cloud"],
   arcade: ["prize-glass", "game-screen-glow"],
-  duo: ["cabinet-wash", "cabinet-grille", "arcade-lamp", "arcade-dust"],
+  duo: ["bedroom-curtain", "bedroom-light", "bedroom-dust"],
   walk: ["walk-cloud"],
   diner: ["diner-glow"],
   instruments: ["instrument-glow"],

@@ -187,3 +187,32 @@ await test("背景が変わらない見送り後は滞在途中の場所を引�
   }
   assert.equal(s.daily.remaining, 29);
 });
+
+await test("旧選曲画面のセーブは同じ滞在をめるの部屋で続け、消えた台詞だけを出さない", () => {
+  const s = initial({ place: "duo", remaining: 17, pending: false });
+  s.games = s.since = 48;
+  assert(start(s, "miss", () => 0.98));
+  assert.equal(playLine(s).text, "好きなとこ座って！");
+  turn(s);
+  s.reply = { game: s.games, text: "ふふ、もう決めてあるよ。", strong: false };
+  const restored = restoreGameState(structuredClone(s));
+  assert.equal(screenPlace(restored), "duo");
+  assert.equal(dailyLocations[restored.daily.place], "めるの部屋");
+  assert.deepEqual(restored.daily, s.daily);
+  assert.equal(playLine(restored).text, "");
+  assert.equal(restored.reply, undefined);
+  const { reply, ...before } = s;
+  assert(reply);
+  assert.deepEqual(restored, before);
+});
+
+await test("音楽ゲームを連想させる言葉を日常10か所の会話に残さない", () => {
+  for (const place of Object.keys(dailyLocations).filter(isDailyPlace)) {
+    assert.equal(cues[place].length, 6);
+    for (const [, ...words] of cues[place])
+      assert.doesNotMatch(
+        words.join(""),
+        /選曲|フォルダ|台、|譜面|スコア|記録|クリア|フルコン|カラオケ/,
+      );
+  }
+});

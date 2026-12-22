@@ -43,7 +43,7 @@ test("通常12地点で固有の動きがカメラに追随し、狭い画面で
   for (const [place, since, detail, minX, maxX] of [
     ["night", 2, "school-cloud", 0.08, 0.25],
     ["arcade", 18, "prize-glass", 0.09, 0.15],
-    ["duo", 60, "cabinet-wash", 0, 0.19],
+    ["duo", 60, "bedroom-light", 0.08, 0.19],
     ["walk", 92, "walk-cloud", 0.08, 0.25],
     ["diner", 92, "diner-glow", 0.85, 0.95],
     ["instruments", 92, "instrument-glow", 0.08, 0.16],
