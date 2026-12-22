@@ -305,19 +305,28 @@ for (const move of ["1", "6"]) {
               "overlayResultMediumA",
               "overlayResultRainbowA",
               "buildUp",
+              "revivalTitle",
             ].includes(t.key),
           )
           .map((t) => t.key);
       for (let i = 0; i < 3; i++) {
         await draw(page, "miss");
         await expect(page.locator("#stStory .st-last-cut")).toHaveCount(0);
-        await page.clock.runFor(i === 2 ? 1680 : 480);
+        if (i === 2) {
+          // The chime starts with the "今のはノーカン！" caption.
+          await page.clock.runFor(380);
+          expect(await cues()).toEqual(["moveTitle", "hotCut"]);
+          await page.clock.runFor(20);
+          expect(await cues()).toEqual(["moveTitle", "hotCut", "revivalTitle"]);
+        }
+        await page.clock.runFor(i === 2 ? 1280 : 480);
         if (i !== 1) await expect(page.locator("#stStory > b")).not.toBeEmpty();
         if (i === 0) expect(await cues()).toEqual(["moveTitle"]);
         if (i === 2)
           expect(await cues()).toEqual([
             "moveTitle",
             "hotCut",
+            "revivalTitle",
             "moveTitle",
             "overlayResultRainbowA",
           ]);
@@ -336,6 +345,7 @@ for (const move of ["1", "6"]) {
       expect(await cues()).toEqual([
         "moveTitle",
         "hotCut",
+        "revivalTitle",
         "moveTitle",
         "overlayResultRainbowA",
         "hotCut",
@@ -344,6 +354,7 @@ for (const move of ["1", "6"]) {
       expect(await cues()).toEqual([
         "moveTitle",
         "hotCut",
+        "revivalTitle",
         "moveTitle",
         "overlayResultRainbowA",
         "hotCut",

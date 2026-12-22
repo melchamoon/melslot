@@ -43,6 +43,8 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   bonusTitle: ["bonus-title.wav", 26, 5],
   sessionChime: ["session-chime.mp3", 18],
   pageTurn: ["page-turn.mp3", 40],
+  // -18.2 LUFS before gain. Plays over the reversal sound.
+  revivalTitle: ["revival-title.mp3", 100],
   // Killy（効果音ラボ）「ドーン」don-1.mp3, audition mix at -21 LUFS.
   episodeHit: ["episode-hit.mp3", 100],
   moveTitle: ["move-title.wav", 200, 116707 / 44100],
