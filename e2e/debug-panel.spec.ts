@@ -238,7 +238,7 @@ async function previewFilm(page: Page, name: string) {
     challenge
       ? `./assets/challenge-${name}.jpg`
       : name === "session"
-        ? "./assets/selection.jpg"
+        ? "./assets/session-entry.jpg"
         : name === "high-session"
           ? "./assets/high-session.jpg"
           : name === "finale"

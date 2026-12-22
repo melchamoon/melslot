@@ -84,7 +84,7 @@ test("最終色ごとの待機を保持し、範囲外の入力を拒否して�
   await expect(page.locator("#lockTotal")).toContainText("5.35秒");
   await page.selectOption("#trialColor", "青");
   await expect(page.locator("#wait-blue")).toHaveValue("2500");
-  await page.selectOption("#trialStage", { index: 1 });
+  await page.selectOption("#trialStage", { index: 2 });
   await page.selectOption("#trialResult", "外れ");
   await page.click("#playFreeze");
   await expect(page.locator(".freeze-screen")).toHaveAttribute(
@@ -166,7 +166,7 @@ test("リールロックの段階ごとに静止画とSTの枠色を切り替え
     ["赤", "4", "#ff354e"],
     ["虹", "5", "#ffadfa"],
   ]) {
-    await page.selectOption("#trialStage", { index: level === "5" ? 1 : 0 });
+    await page.selectOption("#trialStage", { index: level === "5" ? 2 : 0 });
     await page.selectOption("#trialColor", color);
     await page.click("#playFreeze");
     await expect(screen).toBeVisible();

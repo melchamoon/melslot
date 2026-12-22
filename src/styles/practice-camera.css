@@ -38,13 +38,13 @@
 .practice-face {
   position: absolute;
   inset: 0;
-  transform-origin: 59% 42%;
+  transform-origin: 63% 30%;
   background: var(--take-portrait, var(--take-photo)) center/cover no-repeat;
   animation: practice-push var(--take-time) cubic-bezier(0.14, 0.69, 0.23, 1)
     both;
 }
 .practice-take[data-player="guitar"] .practice-face {
-  transform-origin: 60% 33%;
+  transform-origin: 64% 20%;
 }
 .practice-face::after {
   content: "";
@@ -67,7 +67,7 @@
   content: "";
   inset: 0;
   background: conic-gradient(
-    from 254deg at 69% 39%,
+    from 254deg at 64% 27%,
     #ffae6e66,
     transparent 12deg 16deg,
     #ffca6452 19deg,
@@ -81,7 +81,7 @@
     #ffae6e66
   );
   mask-image: radial-gradient(
-    ellipse 28% 45% at 69% 39%,
+    ellipse 28% 45% at 64% 27%,
     transparent 63%,
     #000
   );
@@ -135,14 +135,14 @@
   }
 }
 
-/* A single reflection follows the pad rim or climbs the fingerboard. */
+/* A single reflection runs down the stick or climbs the fingerboard. */
 .practice-glint {
   position: absolute;
-  top: 18.3%;
-  left: 70.4%;
-  width: 7.6%;
+  top: 73%;
+  left: 57.9%;
+  width: 11.6%;
   height: 0.53cqw;
-  rotate: 31deg;
+  rotate: -24deg;
   border-radius: 50%;
   background: linear-gradient(
     90deg,
@@ -155,10 +155,10 @@
     both;
 }
 .practice-take[data-player="guitar"] .practice-glint {
-  top: 69%;
-  left: 81%;
+  top: 55.3%;
+  left: 69%;
   width: 12%;
-  rotate: -27deg;
+  rotate: -26deg;
 }
 .practice-glint::after {
   content: "";

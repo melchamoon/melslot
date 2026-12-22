@@ -54,7 +54,7 @@
 }
 .challenge-panel img {
   transform-origin: 50% 46%;
-  transform: scale(var(--lens));
+  transform: translateX(var(--aside, 0%)) scale(var(--lens));
 }
 .challenge-panel[data-part="duo"] {
   z-index: -1;
@@ -76,16 +76,18 @@
   );
 }
 .challenge-panel[data-part="drum"] img {
-  transform-origin: 75% 45%;
+  transform-origin: 50% 40%;
 }
 .challenge-panel[data-part="guitar"] img {
-  transform-origin: 25% 18%;
+  transform-origin: 45% 18%;
 }
+/* Both soloists stand mid-frame. Slide each face to the middle of her
+   half, so the diagonal never crosses an eye at any lens. */
 [data-cut="split"] .challenge-panel[data-part="drum"] img {
-  transform-origin: 24% 45%;
+  --aside: 28%;
 }
 [data-cut="split"] .challenge-panel[data-part="guitar"] img {
-  transform-origin: 76% 18%;
+  --aside: -23%;
 }
 .challenge-edge {
   position: absolute;

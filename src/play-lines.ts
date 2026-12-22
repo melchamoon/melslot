@@ -66,8 +66,10 @@ const scenes = {
     ["N", "三の糸、鳴らすよ！", "和太鼓もいっしょに！"],
   ],
   opening: [
-    ["M", "もう一度、頭から！", "今度はピックも揃った。"],
-    ["N", "スネア、少し前に出す？", "その音なら入りやすい！"],
+    ["M", "次、ナギの番ね！", "その前にひと口！"],
+    ["N", "ライブ、楽しみだね。", "うん。早く二人で立ちたいね。"],
+    ["N", "める、いま歌詞飛んだ？", "へへ、ハミングで乗り切る！"],
+    ["M", "サビ、いっしょに歌お！", "いいよ。私が下を歌うね。"],
   ],
   ...stageVoices,
   bonus: [
@@ -253,7 +255,7 @@ function currentLine(s: GameState): Line {
   if (practiceChange(s)) return line();
   if (s.mode === "normal" && s.cue && !inPractice(s.cue)) {
     if (!spin) {
-      if (s.cue.left === 3) return line("クリアでセッションへ！");
+      if (s.cue.left === 3) return line("演奏成功でセッションへ！");
       return line(
         bridges[s.cue.track][2 - s.cue.left],
         s.cue.left === 2 ? "M" : "N",

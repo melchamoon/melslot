@@ -3,6 +3,8 @@
 export type Expression = "talk" | "focus" | "surprise" | "joy";
 export type Player = "M" | "N";
 const surprise = [
+  "今のすごい",
+  "鳥肌",
   "停電",
   "音が消え",
   "あれ、",
@@ -32,7 +34,12 @@ const surprise = [
 const joy = [
   "やった",
   "名前見て",
-  "フルコン",
+  "ノッてきた",
+  "指が動く",
+  "いい感じ",
+  "ひと口",
+  "ライブ、楽しみ",
+  "立ちたい",
   "そろった",
   "揃った",
   "ぴったり",
@@ -135,8 +142,8 @@ export function expressionFor(text: string): Expression {
 type WindowCrop = readonly [file: string, x: number, y: number, size: number];
 const windows = {
   talk: {
-    M: ["selection", 754, 268, 330],
-    N: ["selection", 424, 258, 329],
+    M: ["session-entry", 422, 254, 212],
+    N: ["session-entry", 770, 216, 208],
   },
   focus: {
     M: ["st-unison", 396, 212, 289],
@@ -144,7 +151,7 @@ const windows = {
   },
   surprise: {
     M: ["st-count", 596, 285, 269],
-    N: ["backstage", 344, 272, 326],
+    N: ["rehearsal", 762, 246, 214],
   },
   joy: {
     M: ["cabinet", 842, 271, 343],

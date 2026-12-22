@@ -139,10 +139,10 @@ test("顔シートが開けないときはウィンクを繰り返さず、既�
   await page.route("**/assets/faces-*.jpg", (route) => route.abort());
   await page.goto("/");
   for (const [state, files] of [
-    [park("normal", 1), ["selection"]],
+    [park("normal", 1), ["session-entry"]],
     [park("red", 0), ["st-unison"]],
     [invitation(2), ["st-count"]],
-    [invitation(3), ["backstage"]],
+    [invitation(3), ["rehearsal"]],
     [park("special", 1), ["cabinet", "cabinet"]],
   ] as const) {
     await load(page, state);

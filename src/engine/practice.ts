@@ -18,9 +18,9 @@ export const practiceFlags = {
   retry16: "当選済み・楽曲失敗から継続",
   fail8: "未当選・楽曲で決着",
   fail16: "未当選・ギター練習へ続行",
-  skillUp: "青・スキルアップ",
-  fullCombo: "緑・フルコンボ",
-  excellent: "赤・エクセレント",
+  skillUp: "青・いい音！／いい感じ！",
+  fullCombo: "緑・ノッてきた！／指が動く！",
+  excellent: "赤・今のすごい！／鳥肌立った！",
   songDrum: "楽曲・ドラム",
   songGuitar: "楽曲・ギター",
   songDuo: "楽曲・セッション",
@@ -28,12 +28,16 @@ export const practiceFlags = {
 export function isPracticeFlag(key: string): key is keyof typeof practiceFlags {
   return Object.hasOwn(practiceFlags, key);
 }
-export const hints = [
-  "",
-  "スキルアップ",
-  "フルコンボ",
-  "エクセレント",
-] as const;
+// The color carries the odds. The words belong to the instrument in hand,
+// and a red mark is always the partner's reaction to it.
+export const hintNames = ["白", "青", "緑", "赤"] as const;
+export const cheers = {
+  drum: ["", "いい音！", "ノッてきた！", "今のすごい！"],
+  guitar: ["", "いい感じ！", "指が動く！", "鳥肌立った！"],
+} as const;
+export function cheerSpeaker(guitar: boolean, hint: Hint) {
+  return guitar === (hint === 3) ? "める" : "ナギ";
+}
 export const hintColors = ["white", "blue", "green", "red"] as const;
 export const challenges = {
   drum: ["星屑スネア", "DRUM", 1],

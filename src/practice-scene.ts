@@ -6,8 +6,10 @@ import "./styles/practice-score.css";
 import { symbolNames, symbolSource } from "./symbols.ts";
 import {
   challenges,
+  cheers,
+  cheerSpeaker,
   hintColors,
-  hints,
+  hintNames,
   inPractice,
   practiceChange,
   practiceCheckpoint,
@@ -17,7 +19,7 @@ import type { Cue, GameState, Hint } from "./engine/types.ts";
 
 const phrases = {
   drum: ["ビート", "フィル", "シンバル"],
-  guitar: ["リフ", "ソロ", "ワイリング"],
+  guitar: ["リフ", "ソロ", "ラストリフ"],
   duo: ["ドラム", "ギター", "ユニゾン"],
 };
 function row(id: string) {
@@ -35,6 +37,10 @@ const previous = row("practicePrevious");
 const rail = row("practiceRail");
 const result = $("practiceResult");
 const sub = element("span", result);
+// Color and instrument in words, for anyone who cannot see the plate.
+const spoken = document.createElement("i");
+spoken.className = "practice-spoken";
+result.prepend(spoken);
 const title = element("b", result);
 const steps = $("songSteps");
 const bloom = document.createElement("img");
@@ -79,7 +85,12 @@ function lightRow(
     const mark = marks[i];
     const color = hintColors[mark] ?? "";
     const active = running && i === marks.length;
-    const name = hints[mark] === "" ? "予告なし" : hints[mark];
+    const name =
+      mark === undefined
+        ? undefined
+        : mark
+          ? hintNames[mark] + "・" + cheers[offset ? "guitar" : "drum"][mark]
+          : "予告なし";
     const marker =
       i === 7 && root === rail.root ? checkpoint(lamp, !!offset) : "";
     lamp.dataset.color = color;
@@ -103,21 +114,23 @@ function lightRail(stage: Cue["course"], running: boolean) {
 function review(c: Cue) {
   const stage = c.course!;
   const mark = stage.marks.at(-1);
+  const guitar = !!stage.previous;
   if (mark)
     return [
       hintColors[mark],
-      hints[mark],
-      ["", "SKILL UP", "FULL COMBO", "EXCELLENT"][mark],
+      cheers[guitar ? "guitar" : "drum"][mark],
+      cheerSpeaker(guitar, mark),
+      (guitar ? "ギター" : "ドラム") + "練習・" + hintNames[mark] + "　",
     ];
   if (stage.marks.length) return undefined;
-  if (stage.continued === "retry") return ["retry", "練習継続！", "GUITAR"];
+  if (stage.continued === "retry") return ["retry", "もう一回！", "ギター練習"];
   if (stage.continued === "skip") return ["skip", "練習続行！", ""];
-  return ["entry", "練習開始！", "DRUM"];
+  return ["entry", "練習開始！", "ドラム練習"];
 }
 function notice(s: GameState, c: Cue) {
   if (s.resultNotice || !$("suspense").hidden) return undefined;
   // The next lever announces a new stamp card after the common failure.
-  if (songEnded(s)) return ["failed", "チャレンジ失敗", ""];
+  if (songEnded(s)) return ["failed", "もう一歩…", ""];
   if (!inPractice(c)) return undefined;
   if (!s.spin || practiceChange(s)) return review(c);
   // The opening badge now belongs to the first lever. The 8G pass
@@ -185,6 +198,7 @@ export function displayPractice(
     title.textContent = badge[1];
     sub.hidden = !badge[2];
     sub.textContent = badge[2];
+    spoken.textContent = badge[3] ?? "";
   }
   if (!steps.hidden) {
     const turn = songEnded(s) ? 3 : 3 - c.left;

@@ -7,7 +7,7 @@ import { test, expect } from "./fixtures.ts";
 
 async function noJudgement(page: Page) {
   await expect(page.locator("#lanes, #judge, .lcd .combo")).toHaveCount(0);
-  // FULL COMBO is a separate practice-story cue.
+  // fullCombo is a separate practice-story cue.
   await expect(page.locator(".lcd")).not.toContainText(
     /GREAT|PERFECT|GOOD|FAST|SLOW|(?<!FULL )COMBO/i,
   );

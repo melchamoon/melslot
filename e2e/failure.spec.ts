@@ -23,13 +23,13 @@ const cases = [
   [
     "fail8",
     "song",
-    "チャレンジ失敗",
+    "もう一歩…",
     { songGame: "3", game: "8", route: "short", prize: "" },
   ],
   [
     "fail16",
     "song",
-    "チャレンジ失敗",
+    "もう一歩…",
     { songGame: "3", game: "16", route: "retry", prize: "" },
   ],
   [
@@ -97,7 +97,7 @@ for (const [flag, kind, title, settings] of cases) {
       } else {
         if (kind === "song")
           await expect(layer).toHaveText(
-            "チャレンジ失敗あのフレーズ、もう一度やろう。",
+            "もう一歩…あのフレーズ、もう一度やろう。",
           );
         await expect(layer.locator("strong")).toHaveCount(0);
         await expect(layer.locator("small")).toHaveText(/\S/);

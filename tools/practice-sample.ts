@@ -2,7 +2,7 @@ import { decideJudge } from "../src/engine/live-judge.ts";
 import { initial, start, stop, borrow } from "../src/engine/game.ts";
 import {
   inPractice,
-  hints,
+  hintNames,
   challenges,
   practiceTotal,
 } from "../src/engine/practice.ts";
@@ -37,7 +37,7 @@ function tally(
   win: boolean,
 ) {
   const { count: n, peak } = total;
-  count(group + " 最高 " + (hints[peak] || "白"), win);
+  count(group + " 最高 " + hintNames[peak], win);
   count(group + " 発生 " + (n >= 7 ? "7回以上" : n + "回"), win);
 }
 let base = 0,

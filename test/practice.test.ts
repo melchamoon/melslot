@@ -8,11 +8,17 @@ import {
   highRoll,
   validCue,
   practiceTotal,
+  cheers,
+  cheerSpeaker,
+  hintColors,
+  practiceFlags,
 } from "../src/engine/practice.ts";
+import { expressionFor } from "../src/expression.ts";
 import type { Flag, GameState } from "../src/engine/types.ts";
 import { applyPracticeDetails } from "../src/debug/practice.ts";
 import { readTransfer, writeTransfer } from "../src/storage.ts";
 import { playLine } from "../src/play-lines.ts";
+import { restoreGameState } from "../src/save-state.ts";
 import { snapshot } from "./support.ts";
 
 function restore(s: GameState) {
@@ -154,7 +160,7 @@ await test("8G通過と1曲目失敗からの続行の区別を、16Gの最後�
     assert.equal(s.cue?.course?.marks.length, 8);
     play(s, 3);
     assert.equal(s.mode, flag === "fail16" ? "normal" : "cz");
-    if (flag === "fail16") assert.match(s.message, /チャレンジ失敗/);
+    if (flag === "fail16") assert.match(s.message, /^もう一歩…/);
     assert.equal(s.cue, null);
   }
 });
@@ -399,5 +405,34 @@ await test("同一設定の色別当選率は3経路と8G目の追加抽選で�
         }
       }
     }
+  }
+});
+await test("チャンスアップは楽器ごとの一言。赤だけ相方が驚き、内部キーは変わらない", () => {
+  assert.deepEqual(hintColors, ["white", "blue", "green", "red"]);
+  for (const [i, key] of (
+    ["skillUp", "fullCombo", "excellent"] as const
+  ).entries()) {
+    const hint = ([1, 2, 3] as const)[i];
+    const words = [cheers.drum[hint], cheers.guitar[hint]];
+    assert(practiceFlags[key].endsWith(words.join("／")));
+    for (const word of words)
+      assert.equal(expressionFor(word), hint === 3 ? "surprise" : "joy");
+    assert.equal(cheerSpeaker(false, hint), hint === 3 ? "ナギ" : "める");
+    assert.equal(cheerSpeaker(true, hint), hint === 3 ? "める" : "ナギ");
+  }
+});
+await test("改称前に保存した楽曲失敗の案内は、新しい言葉で復元する", () => {
+  const s = initial();
+  play(s, 3);
+  for (const [old, now] of [
+    ["チャレンジ失敗", "もう一歩…"],
+    ["チャレンジ失敗　スタンプ開始！", "もう一歩…　スタンプ開始！"],
+    ["まだまだ これから！", "まだまだ これから！"],
+  ]) {
+    const saved = { ...structuredClone(s), message: old };
+    const { message, ...rest } = restoreGameState(saved);
+    assert.equal(message, now);
+    const { message: _, ...before } = s;
+    assert.deepEqual(rest, before);
   }
 });

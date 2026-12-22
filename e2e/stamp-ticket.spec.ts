@@ -103,9 +103,7 @@ test("楽曲失敗中はカードを伏せ、次レバーの通常画面復帰�
   });
   await page.click("#lowerPanel");
   const failure = page.locator("#failure");
-  await expect(failure).toHaveText(
-    "チャレンジ失敗あのフレーズ、もう一度やろう。",
-  );
+  await expect(failure).toHaveText("もう一歩…あのフレーズ、もう一度やろう。");
   await expect(page.locator("#practiceResult")).toBeHidden();
   await expect(ticket).toBeEmpty();
   await expect(notice(page)).toHaveCount(0);

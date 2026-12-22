@@ -74,9 +74,9 @@
 .challenge-intro[data-track="duo"]::after {
   position: absolute;
   content: "";
-  left: 14%;
-  top: 43%;
-  width: 76%;
+  left: 36%;
+  top: 67%;
+  width: 58%;
   height: 0.46cqw;
   background: linear-gradient(
     90deg,
@@ -85,8 +85,8 @@
     #fff 57%,
     transparent 92%
   );
-  transform: rotate(-24deg);
-  transform-origin: 82% 50%;
+  transform: rotate(-34deg);
+  transform-origin: 50% 50%;
   pointer-events: none;
   --beam-spread: 2;
   filter: drop-shadow(0 0 0.9cqw var(--beam));
@@ -94,11 +94,11 @@
 }
 .challenge-intro[data-track="duo"]::after {
   --beam-spread: 1.12;
-  left: 49%;
-  top: 21%;
+  left: 59%;
+  top: 72%;
   width: 36%;
   height: 0.35cqw;
-  transform: rotate(-32deg);
+  transform: rotate(-34deg);
 }
 .lcd:has(> .challenge-intro:not(.challenge-preview)[data-track="drum"])
   .challenge-panel[data-part="drum"]

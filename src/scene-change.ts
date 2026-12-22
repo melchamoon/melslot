@@ -97,8 +97,11 @@ function announceRetry() {
   shade.setAttribute("aria-hidden", "true");
   const title = document.createElement("b");
   const go = document.createElement("em");
-  go.textContent = "継続！";
-  title.append("練習", go);
+  go.textContent = "一回！";
+  // Name the destination as well. A direct pass at 8G never comes here.
+  const next = document.createElement("small");
+  next.textContent = "ギター練習";
+  title.append(next, "もう", go);
   // Reduced motion keeps the close-up in the same order, only fading it.
   const cut = portraitCut(layer, "normal", "string");
   cut.onanimationend = (event) => {

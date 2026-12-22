@@ -182,7 +182,7 @@ test("和楽器・通常・超の各セッションは進捗マスを出さず�
     await begin(page, kind);
     await expect(page.locator(".lcd")).toHaveCSS(
       "background-image",
-      /session\.jpg/,
+      kind === "cz" ? /session\.jpg/ : /session-high\.jpg/,
     );
     await expect(page.locator("[data-wagakki]")).toHaveCount(0);
     await expect(page.locator("#backdrop")).toHaveCSS(

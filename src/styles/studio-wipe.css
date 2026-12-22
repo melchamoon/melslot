@@ -108,11 +108,11 @@
    strum travels across six strings there, clear of the two rows of lamps. */
 [data-wipe="strings"] > .stage-wipe::before {
   right: -3%;
-  top: 52%;
+  top: 26%;
   width: 40%;
   height: 6.14cqw;
   transform-origin: right center;
-  transform: rotate(-21deg);
+  transform: rotate(-26deg);
   background: linear-gradient(
     180deg,
     #d1e5ff 0 2%,

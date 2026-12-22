@@ -25,7 +25,7 @@ export function route(color: (typeof colors)[number]): Wait[] {
 export function freezePlan(
   color: (typeof colors)[number],
   won: boolean,
-  festival: boolean,
+  room: "studio" | "high" | "paper",
   waits = defaults,
 ) {
   let duration = 0;
@@ -34,7 +34,7 @@ export function freezePlan(
     duration += motionMs[i] + waits[key];
     return onset;
   });
-  return { color, locks, duration, won: won || color === "rainbow", festival };
+  return { color, locks, duration, won: won || color === "rainbow", room };
 }
 export type Plan = ReturnType<typeof freezePlan>;
 

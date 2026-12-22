@@ -149,7 +149,7 @@ function observeReveal(prepared: HTMLImageElement | undefined) {
 }
 
 for (const [flag, tone, label, title, still] of [
-  ["cz", "cyan", "#awardArt b", "セッション", "selection"],
+  ["cz", "cyan", "#awardArt b", "セッション", "session-entry"],
   ["high", "cyan", "#awardArt b", "超セッション", "high-session"],
   ["judge", "rainbow", "#awardArt > div", "ボーナス確定", "bonus-celebrate"],
 ] as const) {
@@ -231,7 +231,7 @@ for (const [flag, tone, label, title, still] of [
   );
 }
 for (const [kind, label, image] of [
-  ["cz", "セッション", /selection[.]jpg$/],
+  ["cz", "セッション", /session-entry[.]jpg$/],
   ["high", "超セッション", /high-session[.]jpg$/],
 ] as const) {
   test(
@@ -260,7 +260,7 @@ for (const [kind, label, image] of [
           page.evaluate(() =>
             window.awardPreloads.some(
               (photo) =>
-                /(?:selection|high-session)[.]jpg$/.test(photo.src) &&
+                /(?:session-entry|high-session)[.]jpg$/.test(photo.src) &&
                 photo.complete &&
                 photo.naturalWidth,
             ),

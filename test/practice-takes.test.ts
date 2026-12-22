@@ -52,13 +52,13 @@ await test("表情カットは赤限定。前半の赤だけを後半の2回目�
         );
       assert.deepEqual(
         practiceTake({ previous: row, marks: [...lead, 3] })?.reaction,
-        { cue: row === reds ? "repeat" : "first", eyeX: row ? 71.15 : 30.4 },
+        { cue: row === reds ? "repeat" : "first", eyeX: row ? 36 : 65.6 },
       );
       if (lead.length) {
         lead[0] = 3;
         assert.deepEqual(
           practiceTake({ previous: row, marks: [...lead, 3] })?.reaction,
-          { cue: "repeat", eyeX: row ? 71.15 : 30.4 },
+          { cue: "repeat", eyeX: row ? 36 : 65.6 },
         );
       }
     }

@@ -1,18 +1,27 @@
 import { playSample } from "./audio.ts";
 import { playingResult, useVerdictStill } from "./verdict-still.ts";
 import { element } from "./dom.ts";
+import { asset } from "./files.ts";
 import { primePortraits } from "./portrait-cut.ts";
 import type { GameState, Verdict } from "./engine/types.ts";
 import "./styles/failure.css";
 
 const screen = element(".lcd");
 const captions = {
-  song: ["", "チャレンジ失敗", "あのフレーズ、もう一度やろう。"],
+  song: ["もう", "一歩…", "あのフレーズ、もう一度やろう。"],
   cz: ["SESSION RESULT", "セッション失敗", "次は、一緒に息を吸ってから！"],
   high: ["SESSION RESULT", "超セッション失敗", "あと少し。次こそ決めよう！"],
   extra: ["祭りのあと", "和楽器セッション失敗", "次は太鼓の音を合図にしよう。"],
   hold: ["演奏結果", "チャレンジ失敗", "次の一音で合わせよう！"],
 } as const;
+// Load the picture during the challenge, whatever its result will be.
+// Until it arrives the card keeps the played stage underneath.
+let still: HTMLImageElement | undefined;
+function primeFailure(s: GameState) {
+  if (still || (s.mode !== "cz" && !s.cue)) return;
+  still = new Image();
+  still.src = asset("assets/session-miss.jpg");
+}
 let visible: { verdict: Verdict; layer: HTMLElement; key: string } | undefined;
 
 // Hold a single card (including its own script) through all three stops.
@@ -20,6 +29,7 @@ let visible: { verdict: Verdict; layer: HTMLElement; key: string } | undefined;
 // The story's last game runs behind its failure card. Its third stop
 // can add the RUSH result. A new win is shown on the next lever.
 export function showFailure(s: GameState, fresh: boolean, held: boolean) {
+  primeFailure(s);
   // A lever freeze keeps the result hidden until the reels are released.
   const verdict = held ? null : playingResult(s);
   const run = s.lives[0];
@@ -44,7 +54,7 @@ export function showFailure(s: GameState, fresh: boolean, held: boolean) {
   layer.toggleAttribute("data-restored", sameCard || !fresh);
   useVerdictStill(layer, verdict);
   if (verdict.kind === "song") {
-    challengeCard(layer, captions.song[2]);
+    challengeCard(layer, ...captions.song);
     screen.append(layer);
     visible = { verdict, layer, key };
     // Every branch decodes the same close-ups while the card holds.
@@ -53,7 +63,7 @@ export function showFailure(s: GameState, fresh: boolean, held: boolean) {
   }
   if (storyFailure) {
     layer.dataset.story = storyFailure;
-    challengeCard(layer);
+    challengeCard(layer, "チャレンジ", "失敗");
     screen.append(layer);
     visible = { verdict, layer, key };
     return;
@@ -79,16 +89,21 @@ export function showFailure(s: GameState, fresh: boolean, held: boolean) {
   visible = { verdict, layer, key };
 }
 
-// Song and story losses share the title and veil. The next accepted lever
+// Song and story losses share the title's setting and veil. The next accepted lever
 // announces the branch, so the held card only describes the played result.
-function challengeCard(layer: HTMLElement, line?: string) {
+function challengeCard(
+  layer: HTMLElement,
+  lead: string,
+  stress: string,
+  line?: string,
+) {
   const veil = document.createElement("i");
   veil.className = "failure-veil";
   veil.setAttribute("aria-hidden", "true");
   const title = document.createElement("b");
   const miss = document.createElement("em");
-  miss.textContent = "失敗";
-  title.append("チャレンジ", miss);
+  miss.textContent = stress;
+  title.append(lead, miss);
   layer.append(veil, title);
   if (!line) return;
   const words = document.createElement("small");

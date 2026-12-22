@@ -96,7 +96,7 @@ function closeUp(rows: PracticeRows) {
   };
   current = node;
   deck.append(node);
-  // At contact the hand takes the existing EXCELLENT sound. In both
+  // At contact the hand takes the existing red sound. In both
   // shutters the face first peeks out at 12% of the 2.11s exposure.
   const faceCut = node.querySelector(".practice-reaction");
   if (!faceCut) return;

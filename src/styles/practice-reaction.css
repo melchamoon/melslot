@@ -4,6 +4,7 @@
   --smile-punch: 1.31;
   --smile-settle: 1.218;
   --smile-tilt: 0.95deg;
+  --smile-level: 34.7%;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -18,17 +19,28 @@
      masked photo instead of enlarging a screen-sized bitmap. */
   --photo-base: 1.5;
   left: calc(70.5% - var(--smile-eye) * var(--photo-base));
-  top: calc(40% - 41.5% * var(--photo-base));
+  top: calc(40% - var(--smile-level) * var(--photo-base));
   width: calc(100% * var(--photo-base));
   height: calc(100% * var(--photo-base));
   object-fit: cover;
-  transform-origin: var(--smile-eye) 41.5%;
+  transform-origin: var(--smile-eye) var(--smile-level);
   mask-image: linear-gradient(90deg, transparent, #000 10%);
   animation: practice-smile-push var(--take-time)
     cubic-bezier(0.2, 0.74, 0.3, 1) both;
 }
-.practice-take[data-player="guitar"] .practice-reaction img {
-  mask-image: linear-gradient(90deg, transparent 44%, #000 53%);
+/* A drum take answers with the guitarist on the right of the photo.
+   Fade the drummer beside her out behind the instrument insert. */
+.practice-take[data-player="drum"] .practice-reaction {
+  background: #80604a;
+}
+.practice-take[data-player="drum"] .practice-reaction img {
+  mask-image: linear-gradient(90deg, transparent 47%, #000 55%);
+}
+/* The drummer sits further from the edge. Push in until her partner's
+   hair has left the right side of the glass. */
+.practice-take[data-player="guitar"] .practice-reaction {
+  --smile-punch: 1.45;
+  --smile-settle: 1.395;
 }
 .practice-reaction::after {
   content: "";
@@ -106,6 +118,10 @@
   --smile-settle: 1.296;
   --smile-tilt: -1.48deg;
   animation-name: practice-split-smile;
+}
+.practice-take[data-player="guitar"] .practice-reaction[data-cue="repeat"] {
+  --smile-punch: 1.49;
+  --smile-settle: 1.435;
 }
 .practice-reaction[data-cue="repeat"] .practice-gleam {
   animation: none;

@@ -1,7 +1,7 @@
 /* Keep a solid copy beneath the incoming image for every load state.
    Only the incoming layer can move. Both faces stay clear of the caption. */
 .failure-card {
-  --still: url(/assets/session.jpg);
+  --still: url(/assets/session-miss.jpg);
   --tone: #a2e4ff;
   --night: #101536;
   --ink: #0c1736;
@@ -36,7 +36,8 @@
     var(--still) center / cover;
 }
 .failure-card[data-kind="song"] {
-  --still: url(/assets/backstage.jpg);
+  /* The waiting pair stays underneath until the veil is opaque. */
+  --outgoing: url(/assets/backstage.jpg);
   --tone: #ffcf8c;
   --night: #25102a;
 }

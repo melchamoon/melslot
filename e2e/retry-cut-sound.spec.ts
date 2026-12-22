@@ -15,7 +15,7 @@ async function turn(page: Page) {
   for (const i of "123") await page.keyboard.press(i);
 }
 
-test("練習継続の目元カットインでSTのカットインと同じ音を一度だけ鳴らす", async ({
+test("「もう一回！」の目元カットインでSTのカットインと同じ音を一度だけ鳴らす", async ({
   page,
 }) => {
   await observeTakes(page);
@@ -43,7 +43,7 @@ test("練習継続の目元カットインでSTのカットインと同じ音を
   await turn(page);
   await page.click("#lowerPanel");
   await expect(page.locator("#failure")).toHaveText(
-    "チャレンジ失敗あのフレーズ、もう一度やろう。",
+    "もう一歩…あのフレーズ、もう一度やろう。",
   );
   for (const key of "132") await page.keyboard.press(key);
   // The failure card itself stays silent on this sound.

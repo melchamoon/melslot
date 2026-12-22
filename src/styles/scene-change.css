@@ -152,7 +152,7 @@
   background: url(/assets/practice.jpg) center/cover;
   /* Follow the live camera underneath the close-up. By the time the
      amber frame recedes, the two copies of her face line up exactly. */
-  transform-origin: 67% 38%;
+  transform-origin: 65% 26%;
   animation:
     studio-push var(--cut-time) cubic-bezier(0.11, 0.73, 0.38, 0.99) both,
     practice-drum 11s ease-in-out -3s alternate infinite;

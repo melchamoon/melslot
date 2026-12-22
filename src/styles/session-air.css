@@ -1,24 +1,27 @@
-/* Keep the public room lit even on a quiet spin. These are children of
-   the existing pan so the beam sources never slide away from the set. */
+/* The low sun through the music room's window and the dust it catches.
+   These are children of the existing pan, so the glow never slides away
+   from the window. No beam or stage lamp belongs in this room. */
 .session-air {
-  --lamp: #85e5ff;
-  --rim: #a182ff;
-  --swing: 3.8s;
+  --glow: #ffc988;
+  --mote: #fff0c4;
+  --far-mote: #ffd9a0;
+  --rise: 11s;
   position: absolute;
   inset: 0;
   pointer-events: none;
   overflow: hidden;
   mix-blend-mode: screen;
-  opacity: 0.55;
+  opacity: 0.5;
 }
 .session-air[data-room="high"] {
-  --lamp: #ff375c;
-  --rim: #ffb252;
-  --swing: 2.75s;
-  opacity: 0.84;
+  --glow: #ff9d5c;
+  --mote: #ffe28f;
+  --far-mote: #ff9fb0;
+  --rise: 7s;
+  opacity: 0.85;
   background:
-    radial-gradient(ellipse at 51% -17%, #f9bd68be, transparent 32%),
-    radial-gradient(ellipse at 50% 126%, #fa2352ac, transparent 44%);
+    radial-gradient(ellipse at 50% 124%, #ff6f5e8c, transparent 46%),
+    radial-gradient(ellipse at 88% 30%, #ff9f7a47, transparent 42%);
 }
 .session-air[data-finale] {
   opacity: 1;
@@ -27,31 +30,55 @@
 .session-air::after {
   content: "";
   position: absolute;
-  inset: -8% -7% -38%;
+  inset: 0;
 }
-.session-air:not([data-room="paper"])::before,
+.session-air:not([data-room="paper"])::before {
+  background: radial-gradient(
+    ellipse 46% 78% at 6% 26%,
+    color-mix(in srgb, var(--glow) 62%, transparent),
+    transparent
+  );
+}
+/* Two tiles of round motes. One tile height is one full loop of the rise. */
 .session-air:not([data-room="paper"])::after {
-  --beam: var(--lamp);
-  --tilt: 1;
-  --offset: 0%;
-  transform-origin: 12% 3%;
+  inset: 0 0 -56.25cqw;
   background:
-    radial-gradient(ellipse 23% 25% at 12% 5%, var(--beam), transparent),
-    conic-gradient(
-      from 124deg at 12% 3%,
-      transparent 15deg,
-      color-mix(in srgb, var(--beam) 38%, transparent) 27deg,
-      transparent 29deg 34deg,
-      color-mix(in srgb, var(--beam) 52%, transparent) 37deg,
-      transparent 54deg
-    );
-  mask-image: linear-gradient(#000, #0005 26%, #0001 70%);
+    radial-gradient(circle 0.42cqw at 9% 21%, var(--mote) 20%, transparent),
+    radial-gradient(circle 0.3cqw at 23% 63%, var(--far-mote) 20%, transparent),
+    radial-gradient(circle 0.34cqw at 48% 12%, var(--mote) 20%, transparent),
+    radial-gradient(
+      circle 0.27cqw at 57% 82%,
+      var(--far-mote) 20%,
+      transparent
+    ),
+    radial-gradient(circle 0.38cqw at 81% 47%, var(--mote) 20%, transparent),
+    radial-gradient(circle 0.29cqw at 94% 74%, var(--far-mote) 20%, transparent);
+  background-size: 100% 56.25cqw;
 }
-.session-air:not([data-room="paper"])::after {
-  --beam: var(--rim);
-  --tilt: -1;
-  --offset: 76%;
-  transform: translateX(76%) scaleX(-1);
+.session-air[data-room="high"]::after {
+  background:
+    radial-gradient(circle 0.95cqw at 6% 34%, var(--mote) 12%, transparent),
+    radial-gradient(circle 0.5cqw at 15% 77%, var(--far-mote) 18%, transparent),
+    radial-gradient(circle 0.62cqw at 27% 15%, var(--mote) 14%, transparent),
+    radial-gradient(
+      circle 0.44cqw at 41% 58%,
+      var(--far-mote) 18%,
+      transparent
+    ),
+    radial-gradient(circle 0.8cqw at 51% 88%, var(--mote) 12%, transparent),
+    radial-gradient(
+      circle 0.46cqw at 63% 24%,
+      var(--far-mote) 18%,
+      transparent
+    ),
+    radial-gradient(circle 0.7cqw at 76% 66%, var(--mote) 14%, transparent),
+    radial-gradient(
+      circle 1.05cqw at 89% 41%,
+      var(--far-mote) 10%,
+      transparent
+    ),
+    radial-gradient(circle 0.55cqw at 96% 9%, var(--mote) 16%, transparent);
+  background-size: 100% 56.25cqw;
 }
 .session-air[data-room="paper"] {
   /* A widening strip of daylight between the two paper doors. */
@@ -107,13 +134,13 @@
     );
 }
 
-.lcd[data-stage-pan] .session-air::before,
-.lcd[data-stage-pan] .session-air::after {
-  animation: session-swing var(--swing) -1s ease-in-out alternate infinite;
+.lcd[data-stage-pan] .session-air::before {
+  animation: session-glow 4.6s -1s ease-in-out alternate infinite;
   animation-play-state: var(--stage-play, running);
 }
 .lcd[data-stage-pan] .session-air::after {
-  animation-delay: -3.2s;
+  animation: session-motes var(--rise) -3.2s linear infinite;
+  animation-play-state: var(--stage-play, running);
 }
 .lcd[data-stage-pan] .session-air[data-room="paper"]::before {
   animation-name: session-sun;
@@ -125,12 +152,14 @@
   animation-direction: normal;
   animation-timing-function: linear;
 }
-@keyframes session-swing {
+@keyframes session-glow {
   from {
-    transform: translateX(var(--offset)) scaleX(var(--tilt)) rotate(-12deg);
+    opacity: 0.55;
   }
+}
+@keyframes session-motes {
   to {
-    transform: translateX(var(--offset)) scaleX(var(--tilt)) rotate(13deg);
+    transform: translateY(-50%);
   }
 }
 @keyframes session-sun {

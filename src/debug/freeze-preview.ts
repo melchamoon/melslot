@@ -11,7 +11,7 @@ const shift = (cells: number) => ({
   transform: `translateY(${(-100 * cells) / 3}%)`,
 });
 export function freezePreview(plan: Plan, from: number[], done: () => void) {
-  const { duration, locks, won, festival } = plan;
+  const { duration, locks, won, room } = plan;
   const display = freezeScreen(plan);
   const { screen, paint } = display;
   const frame = element(".frame");
@@ -26,7 +26,7 @@ export function freezePreview(plan: Plan, from: number[], done: () => void) {
   });
   $("reels").append(wheel);
   const stop = openTrial();
-  const music = festival ? "festival" : "session";
+  const music = room === "paper" ? "festival" : "session";
   trialMusic(music);
   const releases = [stop];
   let releaseLock: (() => void) | undefined;

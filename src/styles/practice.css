@@ -164,8 +164,17 @@ main[data-calm] #practiceResult:not([hidden]) {
   letter-spacing: 0.07em;
   -webkit-text-stroke-width: 1.15cqw;
 }
+/* Read aloud with the plate, never drawn. */
+#practiceResult .practice-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 #practiceResult span {
-  font: 1000 3.45cqw / 1.25 var(--font-sign);
+  font: 900 3.45cqw / 1.25 var(--font-caption);
   color: #101a2d;
   padding: 0 2.7cqw;
   letter-spacing: 0.08em;

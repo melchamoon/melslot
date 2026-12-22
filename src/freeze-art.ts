@@ -13,12 +13,15 @@ function photo(name: string) {
   return image;
 }
 export function freezeArt(canvas: HTMLCanvasElement, plan: Plan) {
-  const { won, duration, festival } = plan;
+  const { won, duration, room } = plan;
+  const festival = room === "paper";
   const ctx = canvas.getContext("2d")!;
   canvas.width = 960;
   canvas.height = 540;
-  const stage = photo(festival ? "wagakki" : "session");
-  const duo = photo(festival ? "wagakki-win" : "cut-duo");
+  const stage = photo(
+    { studio: "session", high: "session-high", paper: "wagakki" }[room],
+  );
+  const duo = photo(festival ? "wagakki-win" : "session-win");
   const left = festival ? stage : photo("cut-drum");
   const right = festival ? stage : photo("cut-string");
   const calm =

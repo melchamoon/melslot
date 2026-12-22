@@ -166,7 +166,7 @@ for (const game of [5, 12]) {
           game < 8 ? /\/assets\/practice[.]jpg/ : /\/assets\/frets[.]jpg/,
         );
         await expect(page.locator("#practiceResult")).toContainText(
-          "EXCELLENT",
+          game < 8 ? "今のすごい！" : "鳥肌立った！",
         );
         const pose = await smile.evaluate((node, drum) => {
           const img = node.querySelector("img")!;
@@ -191,16 +191,16 @@ for (const game of [5, 12]) {
           // single master. Check the actual zoom, pivot and moving backdrop.
           const mouthAndEyes = drum
             ? [
-                [25, 39],
-                [36, 44],
-                [28, 49],
-                [32, 54],
+                [61, 32],
+                [71, 37],
+                [64, 41],
+                [67, 45],
               ]
             : [
-                [66, 39],
-                [77, 44],
-                [69, 49],
-                [74, 54],
+                [31, 32],
+                [40, 38],
+                [34, 41],
+                [37, 46],
               ];
           const clear = mouthAndEyes.every(([x, y]) => {
             const point = scale.transformPoint(
@@ -248,7 +248,9 @@ for (const game of [5, 12]) {
         // Keep the full close-up without stretching a masked LCD-sized
         // image. At the peak even the tighter repeat must downsample.
         expect(pose.zoom).toBeLessThan(1);
-        expect(pose.zoom * pose.backing).toBeCloseTo(earlier ? 1.385 : 1.31, 1);
+        const peak =
+          game < 8 ? (earlier ? 1.385 : 1.31) : earlier ? 1.49 : 1.45;
+        expect(pose.zoom * pose.backing).toBeCloseTo(peak, 1);
         expect(await board.boundingBox()).toEqual(before);
         lens.push(pose.zoom);
         await page.keyboard.press("Space");
@@ -369,7 +371,7 @@ test("読み込みが遅い赤も従来の絵で演奏。途中で届いても�
     resume();
   }
 });
-test("表情の画像が壊れていても元の手元とエクセレントを保ち、次の回転を受け付ける", async ({
+test("表情の画像が壊れていても元の手元と相方の一言を保ち、次の回転を受け付ける", async ({
   page,
 }) => {
   const errors: Error[] = [];
@@ -388,7 +390,7 @@ test("表情の画像が壊れていても元の手元とエクセレントを�
     "background-image",
     /\/assets\/practice[.]jpg/,
   );
-  await expect(page.locator("#practiceResult")).toContainText("エクセレント");
+  await expect(page.locator("#practiceResult")).toContainText("今のすごい！");
   await page.keyboard.press("Space");
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(page.locator(take)).toHaveCount(0);

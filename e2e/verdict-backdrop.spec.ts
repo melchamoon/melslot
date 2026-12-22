@@ -134,7 +134,7 @@ for (const game of ["8", "16"] as const) {
       await pin(page);
       await page.click("#lowerPanel");
       const failure = page.locator("#failure");
-      await expect(failure).toContainText("チャレンジ失敗");
+      await expect(failure).toContainText("もう一歩…");
       await page
         .locator(".lcd")
         .screenshot({ path: info.outputPath("first.png") });
@@ -147,7 +147,7 @@ for (const game of ["8", "16"] as const) {
       await expect(failure).toHaveCSS("background-image", /backstage[.]jpg/);
       await expect(failure).toHaveCSS("opacity", "1");
       for (const key of "132") await page.keyboard.press(key);
-      await expect(failure).toContainText("チャレンジ失敗");
+      await expect(failure).toContainText("もう一歩…");
       await page.click("#lowerPanel");
       await expect(page.locator(".failure-card")).toHaveCount(0);
       await expect(page.locator("#stage")).toHaveText("ゲームセンター");
@@ -165,9 +165,7 @@ test("8G失敗から後半に続くときも共通の失敗画面。次のレバ
     const still = page.locator("#failure");
     await expect(still).toHaveCSS("background-image", /backstage[.]jpg/);
     await expect(still).toHaveCSS("opacity", "1");
-    await expect(still).toHaveText(
-      "チャレンジ失敗あのフレーズ、もう一度やろう。",
-    );
+    await expect(still).toHaveText("もう一歩…あのフレーズ、もう一度やろう。");
     await expect(still).not.toHaveAttribute("data-continued");
     await expect(page.locator(".scene-cut, .retry-cut")).toHaveCount(0);
     await expect(page.locator("#practiceResult")).toBeHidden();
@@ -185,7 +183,7 @@ test("8G失敗から後半に続くときも共通の失敗画面。次のレバ
   }
   await page.reload();
   await expect(page.locator("#failure")).toHaveText(
-    "チャレンジ失敗あのフレーズ、もう一度やろう。",
+    "もう一歩…あのフレーズ、もう一度やろう。",
   );
   await expect(page.locator(".retry-cut")).toHaveCount(0);
   await freezeExit(page);
@@ -206,7 +204,7 @@ test("8G失敗から後半に続くときも共通の失敗画面。次のレバ
     "0.34s",
   );
   const layer = page.locator(".retry-cut");
-  await expect(layer).toHaveText("練習継続！");
+  await expect(layer).toHaveText("ギター練習もう一回！");
   await expect(layer).toHaveCSS("pointer-events", "none");
   await expect(layer.locator(".st-last-cut")).toHaveCount(1);
   await expect(layer.locator(".st-last-cut")).toHaveAttribute(
@@ -240,7 +238,7 @@ test("8G失敗から後半に続くときも共通の失敗画面。次のレバ
 test("成功絵の読み込みは3停止を妨げず次のレバー後に届いても再表示しない", async ({
   page,
 }, info) => {
-  const release = await postpone(page, "selection");
+  const release = await postpone(page, "session-entry");
   // Firefox and WebKit reuse the copy loaded at startup without a request.
   // Reload so that copy waits too and the card really misses its picture.
   await page.reload({ waitUntil: "domcontentloaded" });

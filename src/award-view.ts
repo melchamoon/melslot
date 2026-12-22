@@ -45,7 +45,7 @@ function awardCard({ kind, clip }: Win): Card {
   switch (kind) {
     case "cz":
       return {
-        art: "assets/selection",
+        art: "assets/session-entry",
         title: "セッション",
         detail: "突入！",
         color: "aqua",

@@ -243,6 +243,9 @@ function restoreProgress(s: GameState, saved: GameState) {
   )
     throw Error("invalid rewards");
   if (typeof s.message !== "string") s.message = "";
+  // A song lost before the caption was renamed. Only normal play stores it.
+  if (s.mode === "normal")
+    s.message = s.message.replace(/^チャレンジ失敗/, "もう一歩…");
   if (typeof s.lastClip !== "string") s.lastClip = "";
   if (
     !s.judge &&

@@ -113,6 +113,7 @@ test("練習2面・楽曲・セッション・RUSH全5カットは絵だけが�
       "backstage-pair",
     ],
     [{ mode: "cz", left: 4 }, "session", "session-pair"],
+    [{ mode: "cz", left: 4, high: true }, "session-high", "session-pair"],
     [{ mode: "extra", left: 8 }, "wagakki", "wagakki-pair"],
     [rush, "stage-red", "red-stage"],
     [{ ...rush, upper: true, track: "guitar" }, "stage-blue", "blue-stage"],

@@ -7,6 +7,8 @@ import type { LeverAccent } from "./reveal-timing.ts";
 import { storyCue } from "./st-story.ts";
 import { hidesOrder } from "./stop-order.ts";
 import { rareNavigation } from "./play-lines.ts";
+import { displayedScene } from "./scene-view.ts";
+import { sessionRoom } from "./session-shot.ts";
 
 export function leverRevealTiming(
   spin: GameState["spin"],
@@ -61,7 +63,11 @@ export function leverReveal(
     const onset = performance.now();
     const lock =
       freezeColor &&
-      freezePlan(freezeColor, !!verdict?.won, (s.scene ?? s).mode === "extra");
+      freezePlan(
+        freezeColor,
+        !!verdict?.won,
+        sessionRoom(displayedScene(s)) ?? "studio",
+      );
     // The jackpot recording would give the freeze away.
     const heldAccent = freezeColor && verdict?.won ? accent : undefined;
     if (accent && !heldAccent) playAccent(accent, s);

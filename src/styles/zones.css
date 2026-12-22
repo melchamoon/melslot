@@ -42,6 +42,9 @@
 [data-zone="cz"] .lcd {
   background-image: url(/assets/session.jpg);
 }
+[data-zone="cz"][data-high] .lcd {
+  background-image: url(/assets/session-high.jpg);
+}
 [data-zone="at"][data-track="drum"] .lcd {
   background-image: url(/assets/stage-red.jpg);
   --spot: #ff984d;
@@ -75,15 +78,13 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    103deg,
-    transparent 6%,
-    #fec3632b 10%,
-    #fff5cfad 11%,
-    #ffd27727 13%,
-    transparent 29%
+  /* The low sun swells behind the curtain on the left. */
+  background: radial-gradient(
+    ellipse 40% 74% at 8% 28%,
+    #ffe0a08c,
+    #ffc66b38 48%,
+    transparent
   );
-  transform-origin: 12% 45%;
   mix-blend-mode: screen;
   animation: curtain-light calc(var(--beat) * 4) ease-in-out alternate infinite;
   animation-play-state: var(--stage-play, running);
@@ -112,12 +113,10 @@
 }
 @keyframes curtain-light {
   from {
-    opacity: 0.08;
-    transform: skewX(4deg);
+    opacity: 0.12;
   }
   to {
     opacity: 0.72;
-    transform: skewX(-6deg);
   }
 }
 @keyframes live-spots {

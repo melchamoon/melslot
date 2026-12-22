@@ -46,7 +46,11 @@ function freeze(flag: Party): Highlight {
   return {
     id: flag,
     label: flags[flag] + "・レバー停止",
-    image: flag === "extra" ? "assets/wagakki" : "assets/session",
+    image: {
+      cz: "assets/session",
+      high: "assets/session-high",
+      extra: "assets/wagakki",
+    }[flag],
     flag,
     details: {
       game: "4",

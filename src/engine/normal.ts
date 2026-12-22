@@ -162,9 +162,7 @@ export function settleNormal(s: GameState, spin: Spin) {
     s.lastClip = s.cue.track;
   } else if (prev && !s.cue && !spin.event) {
     s.message =
-      prev.card && s.stamps === 0
-        ? "チャレンジ失敗　スタンプ開始！"
-        : "チャレンジ失敗";
+      prev.card && s.stamps === 0 ? "もう一歩…　スタンプ開始！" : "もう一歩…";
   }
   if (!spin.event && s.returning && !s.cue && !s.park?.left && s.since >= 101)
     s.returning = false;

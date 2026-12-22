@@ -12,7 +12,7 @@ function poster(id: string) {
   const picture = isChallenge(id)
     ? challengeArt(id)
     : id === "session"
-      ? asset("assets/selection.jpg")
+      ? asset("assets/session-entry.jpg")
       : id === "high-session"
         ? asset("assets/high-session.jpg")
         : id === "finale"

@@ -31,10 +31,10 @@ export function playGuide() {
     "</div></section>" +
     arrow("練習へ") +
     scene("練習・楽曲チャレンジ", "rehearsal") +
-    arrow("クリア") +
+    arrow("演奏成功") +
     '<div class="flow-pair">' +
     scene("セッション", "session") +
-    scene("超セッション", "session", "成功期待度アップ") +
+    scene("超セッション", "session-high", "成功期待度アップ") +
     "</div>" +
     arrow("成功") +
     scene("プロローグBONUS", "prologue-sing", "100枚") +

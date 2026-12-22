@@ -80,10 +80,10 @@ test("予告中は通常画面を保ち、練習に入ると前半を残して�
   await expect(page.locator("#count")).toHaveText("1 / 8 G");
   await expect(rail.locator('[data-color=""]')).toHaveCount(8);
   await finish(page);
-  await expect(page.locator("#practiceResult")).toContainText("スキルアップ");
+  await expect(page.locator("#practiceResult")).toContainText("いい音！");
   for (const [flag, label] of [
-    ["fullCombo", "フルコンボ"],
-    ["excellent", "エクセレント"],
+    ["fullCombo", "ノッてきた！"],
+    ["excellent", "今のすごい！"],
   ]) {
     await play(page, flag);
     await expect(page.locator("#practiceResult")).toContainText(label);
@@ -182,8 +182,8 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
     await page.click("#lowerPanel");
     if (target === 16) {
       await expect(page.locator("#practiceResult")).toBeHidden();
-      await expect(page.locator("#failure b")).toHaveText("チャレンジ失敗");
-      await expect(page.locator("#failure")).not.toContainText("練習継続");
+      await expect(page.locator("#failure b")).toHaveText("もう一歩…");
+      await expect(page.locator("#failure")).not.toContainText("もう一回");
       await expect(page.locator(".retry-cut")).toHaveCount(0);
       await expect(page.locator(".lcd > .lyric")).toBeEmpty();
       await expect(page.locator("#suspense")).toBeHidden();
@@ -197,15 +197,15 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
     await finish(page);
     if (target === 16) {
       await page.reload({ waitUntil: "domcontentloaded" });
-      await expect(page.locator("#failure b")).toHaveText("チャレンジ失敗");
-      await expect(page.locator("#failure")).not.toContainText("練習継続");
+      await expect(page.locator("#failure b")).toHaveText("もう一歩…");
+      await expect(page.locator("#failure")).not.toContainText("もう一回");
       await expect(page.locator("#practiceResult")).toBeHidden();
       await secondHalf(page);
       // The restored card still announces the second half exactly once.
       await forceNext(page, "strong");
       await page.click("#lowerPanel");
       const cut = page.locator(".retry-cut");
-      await expect(cut).toContainText("練習継続！");
+      await expect(cut).toHaveText("ギター練習もう一回！");
       await expect(cut.locator(".st-last-cut")).toHaveCount(1);
       await expect(cut.locator(".st-last-cut")).toHaveAttribute(
         "data-cut",
@@ -226,7 +226,9 @@ test("8G失敗で次の練習へ。16Gの曲を3GでクリアしてCZ", async ({
       target - 1 + " / " + target + " G",
     );
     await expect(page.locator("#stage")).toContainText("練習");
-    await expect(page.locator("#practiceResult")).toContainText("エクセレント");
+    await expect(page.locator("#practiceResult")).toContainText(
+      target === 8 ? "今のすごい！" : "鳥肌立った！",
+    );
     await expect(page.locator("#songSteps")).toBeHidden();
     await expectMarks(page, target === 8 ? 8 : 16);
     await page.click("#lowerPanel");
@@ -331,13 +333,13 @@ test("7Gの札はBET・再読込でも維持。8Gを終えた次のレバーで�
   await play(page);
   const label = page.locator("#practiceResult");
   const stage = page.locator("#stage");
-  await expect(label).toContainText("フルコンボ");
+  await expect(label).toContainText("ノッてきた！");
   await page.click("#menu");
   await page.click("#ok");
   await page.keyboard.press("b");
   await page.reload();
   await expect(stage).toContainText("ドラム練習");
-  await expect(label).toContainText("フルコンボ");
+  await expect(label).toContainText("ノッてきた！");
   await expect(page.locator("#count")).toHaveText("7 / 8 G");
   const coins = await page.locator("#coins").innerText();
   await page.click("#lowerPanel");
@@ -372,7 +374,7 @@ test("7Gの札はBET・再読込でも維持。8Gを終えた次のレバーで�
   await expect(page.locator("#failure")).toBeHidden();
   await page.click("#lowerPanel");
   await expect(suspense).toBeHidden();
-  await expect(page.locator("#failure b")).toHaveText("チャレンジ失敗");
+  await expect(page.locator("#failure b")).toHaveText("もう一歩…");
   await expect(page.locator(".spinning")).toHaveCount(3);
   await expect(stage).not.toContainText("群青リフレイン");
   await expect(page.locator("#practiceBoard")).toBeHidden();

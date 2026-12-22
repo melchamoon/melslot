@@ -11,7 +11,7 @@
 }
 [data-practice="8"] .lcd[data-stage-pan] #backdrop {
   --drift: practice-drum 11s;
-  transform-origin: 67% 38%;
+  transform-origin: 65% 26%;
 }
 [data-practice="16"] .lcd[data-stage-pan] #backdrop {
   --drift: practice-frets 12s;

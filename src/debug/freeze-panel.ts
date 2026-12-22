@@ -21,7 +21,7 @@ const limit = 10000;
 export function freezePanel() {
   return `<section class="freeze-panel">
  <div class="debug-heading"><h3>リールロック（最大2回）</h3><span>プレビュー</span></div>
- <label class="debug-row">ステージ<select id="trialStage"><option>セッション</option><option>和楽器セッション</option></select></label>
+ <label class="debug-row">ステージ<select id="trialStage"><option>セッション</option><option>超セッション</option><option>和楽器セッション</option></select></label>
  <label class="debug-row">最終色<select id="trialColor"><option>青</option><option>緑</option><option selected>赤</option><option>虹</option></select></label>
  <label class="debug-row">結果<select id="trialResult"><option>当たり</option><option>外れ</option></select></label>
  <div class="debug-heading"><h3>停止後の待機時間</h3><button id="resetLocks">全色を初期値に</button></div>
@@ -41,7 +41,7 @@ export function bindFreeze(start: (plan: Plan) => void) {
     freezePlan(
       selected(),
       result.selectedIndex === 0,
-      stage.selectedIndex === 1,
+      (["studio", "high", "paper"] as const)[stage.selectedIndex],
       waits,
     );
   function update() {

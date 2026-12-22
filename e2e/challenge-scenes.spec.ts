@@ -104,17 +104,15 @@ test("各曲は3Gの停止に合わせて寄りと2人の切り返し。履歴�
     await expect(frame).toHaveCount(0);
     // Every song shares one card. Neither a follow-up nor a card leaks here.
     const failure = page.locator("#failure");
-    await expect(failure.locator("b")).toHaveText("チャレンジ失敗");
-    await expect(failure.locator("b em")).toHaveText("失敗");
-    await expect(failure).toHaveText(
-      "チャレンジ失敗あのフレーズ、もう一度やろう。",
-    );
+    await expect(failure.locator("b")).toHaveText("もう一歩…");
+    await expect(failure.locator("b em")).toHaveText("一歩…");
+    await expect(failure).toHaveText("もう一歩…あのフレーズ、もう一度やろう。");
     await expect(failure.locator("span, strong")).toHaveCount(0);
     expect(
       await failure.evaluate(
         (e) => getComputedStyle(e, "::before").backgroundImage,
       ),
-    ).toMatch(/backstage[.]jpg/);
+    ).toMatch(/session-miss[.]jpg/);
     for (const k of "231") await page.keyboard.press(k);
     await expect(failure).toBeVisible();
     await expect(page.locator("#stamp")).toBeEmpty();

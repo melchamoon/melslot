@@ -1,6 +1,6 @@
-/* Studio close-ups. The stick tip and the guitarist's fretting fingers
-   land in the space above the enamel title. A second view of the other
-   hand opens below the badge only on EXCELLENT. */
+/* Close-ups of the hands. The raised stick over the cymbal and the
+   guitarist's fretting fingers land in the space above the enamel title. A second view of the other
+   hand opens below the badge only on red. */
 .practice-detail {
   position: absolute;
   inset: 0;
@@ -19,14 +19,14 @@
   overflow: hidden;
 }
 .practice-instrument {
-  --take-x: -60%;
-  --take-y: -117.5%;
+  --take-x: -48.7%;
+  --take-y: -57.3%;
   --take-scale: 1.75;
   mask-image: linear-gradient(174deg, #000 29%, transparent 54%);
 }
 .practice-hand {
-  --take-x: -51%;
-  --take-y: -107%;
+  --take-x: -92.2%;
+  --take-y: -87%;
   --take-scale: 1.92;
   mask-image: linear-gradient(
     174deg,
@@ -38,13 +38,13 @@
     both;
 }
 .practice-take[data-player="guitar"] .practice-instrument {
-  --take-x: -113.5%;
-  --take-y: -115.3%;
+  --take-x: -109.5%;
+  --take-y: -74.4%;
   --take-scale: 1.76;
 }
 .practice-take[data-player="guitar"] .practice-hand {
-  --take-x: -92%;
-  --take-y: -109%;
+  --take-x: -88.6%;
+  --take-y: -62.2%;
   --take-scale: 1.88;
   mask-image: linear-gradient(
     174deg,
@@ -60,21 +60,21 @@
   transform-origin: 0 0;
   transform: translate(var(--take-x), var(--take-y)) scale(var(--take-scale));
 }
-/* Follow the tip of the raised stick down to the curved pad rim. Keep
-   the drummer's free hand just out of this crop until the stronger cut. */
+/* A strip of the snare head. Keep the stick that strikes it out of
+   sight until the stronger cut. */
 .practice-pad {
   position: absolute;
   inset: 0;
   background: var(--take-photo) center/cover;
   mask-image: linear-gradient(transparent 83%, #000 91% 97%, transparent);
   transform-origin: 0 0;
-  transform: translate(-51%, -191%) scale(2.83);
+  transform: translate(-145%, -132.4%) scale(2.83);
 }
 .practice-take .practice-detail .practice-glint {
-  top: 25%;
-  left: 19.4%;
+  top: 21.5%;
+  left: 3%;
   width: 20%;
-  rotate: 29deg;
+  rotate: 23deg;
   animation-delay: 206ms;
   z-index: 1;
 }
@@ -82,9 +82,9 @@
   animation-direction: reverse;
 }
 .practice-take[data-player="guitar"] .practice-detail .practice-glint {
-  top: 14.6%;
-  left: 21%;
-  rotate: -28deg;
+  top: 25%;
+  left: 10%;
+  rotate: -26deg;
 }
 .practice-detail .practice-glint::after {
   animation-delay: 206ms;
