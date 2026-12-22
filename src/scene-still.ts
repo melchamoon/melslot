@@ -157,6 +157,7 @@ export function sceneStill(screen: HTMLElement) {
     )
       continue;
     const layer = freeze(child);
+    if (layer && child.id === "stage") layer.dataset.oldStage = "";
     if (layer) still.append(layer);
   }
   return still;

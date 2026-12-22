@@ -35,11 +35,6 @@
 
 /* The diagonal is also the edge of the light ribbon, 20% of the LCD
    width from top to bottom. Both follow exactly the same easing curve. */
-.scene-cut:is([data-cut="place"], [data-cut="practice"], [data-cut="next"]) {
-  --wipe-time: 485ms;
-  --tint: #61eaff;
-  --edge: #14669c;
-}
 .scene-cut[data-cut="practice"] {
   --wipe-time: 420ms;
   --tint: #ffed9b;
@@ -50,16 +45,11 @@
   --tint: #b1f7ff;
   --edge: #3959b7;
 }
-.scene-cut:is([data-cut="place"], [data-cut="practice"], [data-cut="next"])
-  > .scene-frame {
-  animation: var(--window, open-scene) var(--wipe-time)
-    cubic-bezier(0.54, 0.03, 0.18, 0.97) both;
+.scene-cut:is([data-cut="practice"], [data-cut="next"]) > .scene-frame {
+  animation: open-scene var(--wipe-time) cubic-bezier(0.54, 0.03, 0.18, 0.97)
+    both;
 }
-.scene-cut:is(
-    [data-cut="place"],
-    [data-cut="practice"],
-    [data-cut="next"]
-  )::after {
+.scene-cut:is([data-cut="practice"], [data-cut="next"])::after {
   content: "";
   position: absolute;
   z-index: 5;
@@ -103,14 +93,14 @@
 /* Everyday place names stay in the margin above faces and hands. */
 .lcd:has(> .scene-cut[data-cut="place"]) > #stage {
   z-index: 3;
-  animation: daily-label 1140ms both;
+  animation: daily-label var(--page-time) both;
 }
 @keyframes daily-label {
   0%,
-  24% {
+  47% {
     opacity: 0;
   }
-  56%,
+  87%,
   100% {
     opacity: 1;
   }

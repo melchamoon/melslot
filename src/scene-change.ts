@@ -5,7 +5,7 @@ import { sceneStill, lastFrame } from "./scene-still.ts";
 import { dressCut } from "./stage-wipe.ts";
 import { dropLeavingShot } from "./cue-shots.ts";
 import { portraitCut } from "./portrait-cut.ts";
-import { playFinalCut } from "./audio.ts";
+import { playFinalCut, playSample } from "./audio.ts";
 import { holdTicket, presentTicket, releaseTicket } from "./stamp-ticket.ts";
 import "./styles/scene-change.css";
 import "./styles/training-room.css";
@@ -15,10 +15,9 @@ import "./styles/studio-wipe.css";
 import "./styles/retry-cut.css";
 
 const screen = element(".lcd");
-const cabinet = element("main");
 const player = element(HTMLVideoElement, ".lcd > video");
 const duration = {
-  place: 1140,
+  place: 610,
   "training-room": 1420,
   "night-park": 1320,
   practice: 1630,
@@ -28,6 +27,7 @@ const duration = {
   film: 235,
   end: 210,
 };
+screen.style.setProperty("--page-time", duration.place + "ms");
 type Cut = keyof typeof duration;
 // What the previous lever's song failure announces after it is dissolved.
 export type Follow = "retry" | "stamp";
@@ -66,6 +66,10 @@ function startCut() {
   if (!current) return;
   detach();
   delete current.node.dataset.waiting;
+  if (current.kind === "place") {
+    current.born = performance.now();
+    playSample("pageTurn");
+  }
   let wait = 0;
   if (current.kind === "retry") {
     wait = Math.max(0, retryWipe - (performance.now() - current.born));
@@ -77,7 +81,23 @@ function clearAnnouncement() {
   announcement?.remove();
   announcement = undefined;
 }
-// A stop, BET, menu, hidden tab or the next lever ends every part at once.
+// On the first stop keep only the turning background behind the live HUD.
+export function stopSceneChange() {
+  if (current?.kind !== "place" || current.node.hasAttribute("data-waiting"))
+    return clearSceneChange();
+  const cut = current.node;
+  if (cut.hasAttribute("data-finishing")) return;
+  cut.dataset.finishing = "";
+  for (const layer of cut.querySelectorAll(".scene-frame > :not(:first-child)"))
+    layer.remove();
+  const remaining = duration.place - (performance.now() - current.born);
+  if (remaining <= 150) return;
+  for (const animation of cut.getAnimations({ subtree: true }))
+    animation.playbackRate = remaining / 150;
+  clearTimeout(timer);
+  timer = setTimeout(finishCut, 150);
+}
+
 // The settled screen underneath already shows the destination and count.
 export function clearSceneChange() {
   bridge = false;
@@ -147,7 +167,7 @@ function display(kind: Cut, photo: HTMLElement, follow?: Follow) {
     card.append(document.createElement("i"));
     cut.append(card);
   }
-  dressCut(cut, cabinet.dataset.location);
+  dressCut(cut);
   bridge = kind === "film";
   const image = bridge ? undefined : incomingStill();
   current = { node: cut, kind, image, follow, born: performance.now() };

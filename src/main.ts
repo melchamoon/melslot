@@ -35,7 +35,11 @@ import type {
   Verdict,
 } from "./engine/types.ts";
 import { paintedStage } from "./show.ts";
-import { captureSceneChange, clearSceneChange } from "./scene-change.ts";
+import {
+  captureSceneChange,
+  clearSceneChange,
+  stopSceneChange,
+} from "./scene-change.ts";
 import { restartPrologue } from "./prologue-scenes.ts";
 import { clearChallengeIntro, showChallengeIntro } from "./challenge-intro.ts";
 import { stopCabinetSamples } from "./effects.ts";
@@ -127,12 +131,14 @@ const debug = SLOT_LOCAL_DEBUG
   : undefined;
 const automatic = () => debug?.auto.running ?? false;
 function changeScreen(state: GameState, commit?: () => void) {
+  const old = paintedStage();
   const change = captureSceneChange(
     state,
-    paintedStage(),
+    old,
     false,
     // The same place with another picture dissolves as well.
-    !!state.scenery?.alt !== !!s.scenery?.alt,
+    old?.location === screenPlace(state) &&
+      !!state.scenery?.alt !== !!s.scenery?.alt,
   );
   replaceState(state);
   commit?.();
@@ -278,14 +284,9 @@ function update(
   landing?: ReelStop & { i: number },
 ) {
   clearTimeout(autoTimer);
-  if (
-    s.spin?.stopped.length ||
-    s.bet ||
-    automatic() ||
-    $("panel").open ||
-    document.hidden
-  )
+  if (s.bet || automatic() || $("panel").open || document.hidden)
     clearSceneChange();
+  else if (s.spin?.stopped.length) stopSceneChange();
   const paused = showing() || $("panel").open || document.hidden;
   syncBonusStart(s, paused);
   syncLiveEntry(s, blockingMovie() || $("panel").open || document.hidden);

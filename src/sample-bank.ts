@@ -57,6 +57,7 @@ export const packedCues = [
   "bonusTitle",
   "episodeHit",
   "sessionChime",
+  "pageTurn",
 ] as const;
 export const cues = packedCues.filter((key) => key !== null);
 export type Cue = (typeof cues)[number];

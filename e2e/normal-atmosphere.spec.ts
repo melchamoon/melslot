@@ -106,7 +106,7 @@ test("窓・明かり・葉などがある9地点で固有の動きがカメラ�
   }
 });
 
-test("ゲームセンターは柔らかく切り替え、ケースと筐体の明かりを停止後も保つ", async ({
+test("ゲームセンターへページをめくり、ケースと筐体の明かりを停止後も保つ", async ({
   page,
 }) => {
   const now = Date.UTC(2026, 0, 1);
@@ -117,12 +117,12 @@ test("ゲームセンターは柔らかく切り替え、ケースと筐体の�
   for (const key of "123") await page.keyboard.press(key);
   await expect(page.locator("#stage")).toHaveText("放課後");
   await page.keyboard.press("Space");
-  const wipe = page.locator('.scene-cut[data-wipe="arcade"] .stage-wipe');
+  const wipe = page.locator('.scene-cut[data-wipe="page"] .stage-wipe');
   await expect(wipe).toHaveCount(1);
   const arrival = await wipe.evaluate(
     (layer) => getComputedStyle(layer, "::before").animationName,
   );
-  expect(arrival).toBe("daily-arrival");
+  expect(arrival).toBe("page-fold, fold-width");
   const room = page.locator(air + '[data-place="arcade"]');
   const checkLights = async () => {
     await expect(room.locator(":scope > div")).toHaveCount(2);
@@ -139,6 +139,7 @@ test("ゲームセンターは柔らかく切り替え、ケースと筐体の�
   };
   await checkLights();
   await page.keyboard.press("2");
+  await page.clock.fastForward(150);
   await expect(wipe).toHaveCount(0);
   await checkLights();
 });

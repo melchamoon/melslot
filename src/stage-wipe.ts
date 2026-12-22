@@ -1,37 +1,23 @@
-import type { screenPlace } from "./story.ts";
-
-const arrivals = {
-  night: "school",
-  arcade: "arcade",
-  duo: "bedroom",
-  walk: "walk",
-  diner: "diner",
-  instruments: "instruments",
-  records: "records",
-  store: "store",
-  river: "river",
-  outing: "outing",
-  "night-park": "lantern",
-  "training-room": "window",
-} as const satisfies Record<ReturnType<typeof screenPlace>, string>;
-
-function hasArrival(location: string): location is keyof typeof arrivals {
-  return Object.hasOwn(arrivals, location);
+// Movement follows the visible transition, never the spin or its outcome.
+export function wipeFor(kind?: string) {
+  switch (kind) {
+    case "place":
+      return "page";
+    case "practice":
+      return "sticks";
+    case "next":
+      return "strings";
+    case "training-room":
+      return "window";
+    case "night-park":
+      return "lantern";
+    default:
+      return undefined;
+  }
 }
 
-// Only use the scene being painted. No draw, character cue or future result
-// can change the movement or the colour of the cut.
-export function wipeFor(kind?: string, location = "") {
-  if (kind === "practice") return "sticks";
-  if (kind === "next") return "strings";
-  if (kind === "training-room" || kind === "night-park") return arrivals[kind];
-  return kind === "place" && hasArrival(location)
-    ? arrivals[location]
-    : undefined;
-}
-
-export function dressCut(cut: HTMLElement, location?: string) {
-  const wipe = wipeFor(cut.dataset.cut, location);
+export function dressCut(cut: HTMLElement) {
+  const wipe = wipeFor(cut.dataset.cut);
   if (!wipe) return;
 
   cut.dataset.wipe = wipe;

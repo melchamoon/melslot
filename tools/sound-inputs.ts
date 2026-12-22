@@ -41,8 +41,9 @@ export const sampleInputs: Record<Cue, [string, number, number?]> = {
   rareNav: ["rare-nav.mp3", 30],
   rapidStop: ["rapid-stop.wav", 26, 4],
   bonusTitle: ["bonus-title.wav", 26, 5],
-  // Killy（効果音ラボ）「ドーン」don-1.mp3, audition mix at -21 LUFS.
   sessionChime: ["session-chime.mp3", 18],
+  pageTurn: ["page-turn.mp3", 40],
+  // Killy（効果音ラボ）「ドーン」don-1.mp3, audition mix at -21 LUFS.
   episodeHit: ["episode-hit.mp3", 100],
   moveTitle: ["move-title.wav", 200, 116707 / 44100],
   bell: ["bell-win.mp3", 25],

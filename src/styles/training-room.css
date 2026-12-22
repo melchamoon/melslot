@@ -38,7 +38,15 @@ main[data-zone="normal"][data-location="training-room"][data-scenery] .lcd {
 
 /* A bright dissolve out of the evening window. */
 .scene-cut[data-cut="training-room"] > .scene-frame {
-  animation: daily-dissolve 640ms 60ms ease-in-out both;
+  animation: window-dissolve 640ms 60ms ease-in-out both;
+}
+@keyframes window-dissolve {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 [data-wipe="window"] > .stage-wipe::before {
   inset: 0;

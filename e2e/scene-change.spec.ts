@@ -1,3 +1,4 @@
+import { observeTakes, playLog, readyTakes } from "./takes.ts";
 import { finishReveal } from "./award-controls.ts";
 
 import type { Page } from "@playwright/test";
@@ -48,7 +49,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("精算後は旧背景を保ち、次のレバーで柔らかく切り替わり、第1停止で消える", async ({
+test("精算後は旧背景を保ち、次のレバーでページをめくり、第1停止で早送りする", async ({
   page,
 }) => {
   await fromGame(page, 9, "common");
@@ -87,15 +88,42 @@ test("精算後は旧背景を保ち、次のレバーで柔らかく切り替�
     wipe.pause();
     return [0, 205, 485].map((t) => {
       wipe.currentTime = t;
-      return getComputedStyle(el).opacity;
+      return getComputedStyle(el).clipPath;
     });
   });
   expect(new Set(clips).size).toBe(3);
   await page.click("#lowerPanel");
+  await expect(outgoing).toHaveAttribute("data-finishing", "");
+  await page.clock.fastForward(150);
   await expect(outgoing).toHaveCount(0);
   await expect(page.locator(".spinning")).toHaveCount(2);
   for (const key of "23") await page.keyboard.press(key);
   await expect(page.locator(".scene-cut")).toHaveCount(0);
+});
+
+test("日常のページめくり音は移動時だけ。停止と復元で再生し直さない", async ({
+  page,
+}) => {
+  await observeTakes(page);
+  await fromGame(page, 9, "common");
+  await readyTakes(page);
+  const turns = async () =>
+    (await playLog(page)).filter((t) => t.key === "pageTurn");
+  await finishSpin(page);
+  expect(await turns()).toHaveLength(0);
+  await page.keyboard.press("Space");
+  await expect(
+    page.locator('.scene-cut[data-wipe="page"]'),
+  ).not.toHaveAttribute("data-waiting", "");
+  await expect.poll(turns).toHaveLength(1);
+  await page.keyboard.press("1");
+  expect(await turns()).toHaveLength(1);
+  await page.reload();
+  await readyTakes(page);
+  await expect(page.locator(".scene-cut")).toHaveCount(0);
+  await page.keyboard.press("2");
+  await page.keyboard.press("3");
+  expect(await turns()).toHaveLength(0);
 });
 
 test("練習の寄り絵とタイトルは一度だけ。再開後と8G通過には出し直さない", async ({

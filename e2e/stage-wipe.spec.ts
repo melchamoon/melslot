@@ -1,8 +1,8 @@
-import { dailyLocations, type DailyPlace } from "../src/daily-stage.ts";
+import { dailyLocations } from "../src/daily-stage.ts";
 import type { Page, Request, TestInfo } from "@playwright/test";
 import { initial } from "../src/engine/game.ts";
 import type { GameState } from "../src/engine/types.ts";
-import { forceNext } from "./debug.ts";
+import { forceNext, openDebug } from "./debug.ts";
 import { expect, test } from "./fixtures.ts";
 import { diagnose } from "./diagnostics.ts";
 import { fixTalks } from "./talks.ts";
@@ -53,6 +53,15 @@ async function enter(page: Page, name: string) {
       ".lcd > :is(#stage,#count,.lyric,#practiceResult,#practiceBoard)",
     );
     const frame = surface.parentElement!.querySelector(".scene-frame")!;
+    if (surface.parentElement!.dataset.wipe === "page")
+      return (
+        depth(surface) > depth(frame) &&
+        Array.from(hud).every((label) =>
+          label.matches("#stage,.lyric")
+            ? depth(label) > depth(surface)
+            : depth(label) < depth(frame),
+        )
+      );
     return Array.from(hud).every(
       (label) => depth(surface) < depth(label) && depth(label) < depth(frame),
     );
@@ -74,28 +83,26 @@ async function still(page: Page, info: TestInfo, ms: number) {
   }, ms);
   expect(Number(frame.opacity)).toBeGreaterThanOrEqual(0);
   const name = await page.locator(cut).getAttribute("data-wipe");
-  await lcd.screenshot({ path: info.outputPath(name + "-" + ms + ".png") });
+  await lcd.screenshot({
+    path: info.outputPath(
+      name +
+        "-" +
+        (await page.locator("main").getAttribute("data-location")) +
+        "-" +
+        ms +
+        ".png",
+    ),
+  });
   return frame.aperture + "/" + frame.opacity;
 }
 
-test("日常10地点の幕開け。小画面でも第1停止で片付き、次の数字を妨げない", async ({
+test("日常10地点のページめくり。小画面でも第1停止から150ms以内に片付き、次の数字を妨げない", async ({
   page,
 }, info) => {
   // Stay silent before the change, then talk in the new place.
   await fixTalks(page, [0.99, 0, 0.4]);
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const [target, wipe] of [
-    ["arcade", "arcade"],
-    ["duo", "bedroom"],
-    ["night", "school"],
-    ["walk", "walk"],
-    ["diner", "diner"],
-    ["instruments", "instruments"],
-    ["records", "records"],
-    ["store", "store"],
-    ["river", "river"],
-    ["outing", "outing"],
-  ] as const satisfies ReadonlyArray<readonly [DailyPlace, string]>) {
+  for (const target of Object.keys(dailyLocations)) {
     const previous = target === "night" ? "arcade" : "night";
     const choices = Object.keys(dailyLocations).filter(
       (place) => place !== previous,
@@ -121,13 +128,45 @@ test("日常10地点の幕開け。小画面でも第1停止で片付き、次�
     );
     await lever(page);
     await stop(page);
-    await enter(page, wipe);
+    await enter(page, "page");
+    await expect(page.locator("main")).toHaveAttribute("data-location", target);
     await expect(page.locator(".lyric [data-speaker] span")).toBeVisible();
+    await expect(page.locator(cut + " > .scene-frame")).toHaveCSS(
+      "animation-name",
+      "turn-page",
+    );
     const halfway = await still(page, info, 205);
     expect(await still(page, info, 520)).not.toBe(halfway);
     await stop(page, "2");
+    await expect(page.locator(cut)).toHaveAttribute("data-finishing", "");
+    await page.clock.fastForward(150);
     await expect(page.locator(cut)).toHaveCount(0);
     await expect(page.locator(".spinning")).toHaveCount(2);
+  }
+});
+
+test("デバッグで別の場所の差分絵へ移動するときだけページをめくる", async ({
+  page,
+}) => {
+  await load(page, {
+    since: 3,
+    games: 3,
+    daily: { place: "night", remaining: 40, pending: false },
+  });
+  for (const variant of ["alt", "normal"]) {
+    await openDebug(page, "draw");
+    await page.selectOption("#dailyPlace", "river");
+    await page.selectOption("#scenery", variant);
+    await page.click("#moveDaily");
+    await expect(page.locator(cut)).toHaveAttribute(
+      "data-cut",
+      variant === "alt" ? "place" : "return",
+    );
+    await expect(page.locator(cut + '[data-wipe="page"]')).toHaveCount(
+      variant === "alt" ? 1 : 0,
+    );
+    await page.reload();
+    await expect(page.locator(cut)).toHaveCount(0);
   }
 });
 
